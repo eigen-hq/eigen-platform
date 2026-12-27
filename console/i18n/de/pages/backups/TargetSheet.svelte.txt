@@ -1,5 +1,5 @@
-online storage, a server or a share in the office
-  ein Online-Speicher, ein Server oder ein Netzlaufwerk im Büro
+cloud storage, a server or a share in the office
+  ein Cloud-Speicher, ein Server oder ein Netzlaufwerk im Büro
 
 check failed ${recheck ? ago(recheck.at) : ""}
   Prüfung nicht bestanden${recheck ? `, ${ago(recheck.at)}` : ""}
@@ -29,7 +29,7 @@ moving the backups to a new target
   der Umzug der Backups an ein neues Ziel
 
 I am trying that place …
-  Ich probiere den Ort aus …
+  Ich probiere den Speicherort aus …
 
 Checking the new target …
   Ich prüfe das neue Ziel …
@@ -65,7 +65,7 @@ Move the backups
   Backups umziehen
 
 Try another place
-  Anderen Ort probieren
+  Anderen Speicherort probieren
 
 Set a target
   Ziel wählen
@@ -73,8 +73,8 @@ Set a target
 Hetzner
   =
 
-I recommend online storage at Hetzner
-  Ich empfehle Online-Speicher bei Hetzner
+I recommend cloud storage at Hetzner
+  Ich empfehle Cloud-Speicher bei Hetzner
 
 A German company, away from this server. You pay {STORAGE_PRICE} a month there, which is enough for most.
   Eine deutsche Firma, und die Kopien liegen nicht auf diesem Server. Du zahlst dort {STORAGE_PRICE} im Monat, das reicht für die meisten.
@@ -170,7 +170,7 @@ Asking …
   Einen Moment …
 
 Use this place
-  Diesen Ort nehmen
+  Diesen Speicherort nehmen
 
 Check and use
   Prüfen und verwenden

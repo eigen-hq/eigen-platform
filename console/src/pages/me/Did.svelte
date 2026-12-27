@@ -57,9 +57,9 @@
 
 <!-- Before it did anything there is nothing to show, and the card beside it says what it may do. -->
 {#if lost || list?.length || (!list && before)}
-<Section icon="log" title="What it did for you" hold="assistant/did" ready={!!list || !!lost} statement={!list ? (lost ? "The record did not load" : "Reading …") : list.length ? `${more ? `At least ${word(list.length)}` : Word(list.length)} ${list.length === 1 ? "thing" : "things"} in 30 days` : "Nothing changed through it yet"}>
+<Section icon="log" title="What it did for you" hold="assistant/did" ready={!!list || !!lost} statement={!list ? (lost ? "The record did not load" : "Loading …") : list.length ? `${more ? `At least ${word(list.length)}` : Word(list.length)} ${list.length === 1 ? "thing" : "things"} in 30 days` : "Nothing changed through it yet"}>
   {#snippet link()}{#if list?.length}<a class="lk" href="/audit">Audit log ›</a>{/if}{/snippet}
-  {#if lost && !list}<Failure error={lost} doing="reading what it did" onretry={load} />{/if}
+  {#if lost && !list}<Failure error={lost} doing="loading what it did" onretry={load} />{/if}
   {#if list?.length}
     <ol>
       {#each all ? list : list.slice(0, 4) as a (a.id)}

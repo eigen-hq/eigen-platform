@@ -57,7 +57,7 @@
   {#if to}
     <div class="ax-pic"><Who bind:to {groups} {users} /></div>
     {#if call}<div class="ax-acts gap"><button class="b p" disabled={s.asking} onclick={saveWho}>{s.verb}</button></div>{/if}
-  {:else if !failed}<p class="ax-note">Reading who is here …</p>{/if}
+  {:else if !failed}<p class="ax-note">Loading who is here …</p>{/if}
 {:else}<p class="ax-says">It has no sign-in of the cell: everyone who reaches it may open it.</p>{/if}
 {#if app.reach}
   <h3 class="ax-h">From where it opens</h3>

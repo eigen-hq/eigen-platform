@@ -101,13 +101,13 @@ stopping the agent
   das Stoppen des Agenten
 
 I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}
-  Ich warte auf {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `Um ${clock24(t.waits.until)} Uhr` : "Gleich"} versuche ich es von selbst noch einmal und mache dort weiter, wo ich war.{need ? (admin ? "" : " Wer sich um eure IT kümmert, weiß Bescheid.") : " Du musst nichts tun."}
+  Ich warte auf {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `Um ${clock24(t.waits.until)} Uhr` : "Gleich"} versuche ich es von selbst erneut und mache dort weiter, wo ich war.{need ? (admin ? "" : " Wer sich um eure IT kümmert, weiß Bescheid.") : " Du musst nichts tun."}
 
 See the limit
   Limit ansehen
 
 Try again now
-  Jetzt noch einmal versuchen
+  Jetzt erneut versuchen
 
 Try now
   Jetzt versuchen
@@ -124,7 +124,7 @@ I left no answer.
 Answer with one click
   Mit einem Klick antworten
 
-reading the conversation
+loading the conversation
   das Laden des Gesprächs
 
 I could not open our conversation.
@@ -136,17 +136,17 @@ Your cell did not send all of it. Nothing that was said is lost.
 opening the conversation
   das Öffnen des Gesprächs
 
-Reading the conversation
+Loading the conversation
   Das Gespräch wird geladen
 
 sending your message
   das Senden deiner Nachricht
 
 I would like to talk to a person
-  Ich möchte mit einem Menschen sprechen
+  Ich möchte mit einer Person sprechen
 
 Gladly. Tell me in a sentence what it is about first, so I can pass it on and nobody has to ask you again.
-  Gern. Sag mir erst in einem Satz, worum es geht. Dann gebe ich es weiter, und niemand muss dich noch einmal fragen.
+  Gern. Sag mir erst in einem Satz, worum es geht. Dann gebe ich es weiter, und niemand muss dich erneut fragen.
 
 getting ready to bring in a person
   die Vorbereitung dafür
@@ -157,14 +157,14 @@ Getting it ready
 ${and(hand.done.names)} ${hand.done.names.length === 1 ? "has" : "have"} it now: a mail with your question, what I understood and checked, and a link to our conversation. Nobody has to tell it twice.
   ${and(hand.done.names)} ${hand.done.names.length === 1 ? "hat" : "haben"} jetzt alles: eine Mail mit deiner Frage, mit dem, was ich verstanden und geprüft habe, und mit einem Link zu unserem Gespräch. Niemand muss es zweimal erzählen.
 
-${and(hand.done.names)} got the same mail. They read our conversation once you let them in under Settings.
-  ${and(hand.done.names)} ${hand.done.names.length === 1 ? "hat" : "haben"} dieselbe Mail bekommen. Unser Gespräch sieht der Support erst, wenn du ihn unter Einstellungen hereinlässt.
+${and(hand.done.names)} got the same mail. They read our conversation once you give them access under Settings.
+  ${and(hand.done.names)} ${hand.done.names.length === 1 ? "hat" : "haben"} dieselbe Mail bekommen. Unser Gespräch sieht der Support erst, wenn du ihm unter „Einstellungen“ Zugriff gibst.
 
 Gladly. Whom shall I bring in? I pass on what it is about.
   Gern. Wen soll ich dazuholen? Ich gebe weiter, worum es geht.
 
 Gladly. I pass on what it is about, so you do not have to tell it again.
-  Gern. Ich gebe weiter, worum es geht, damit du es nicht noch einmal erzählen musst.
+  Gern. Ich gebe weiter, worum es geht, damit du es nicht erneut erzählen musst.
 
 What I pass on
   Was ich weitergebe
@@ -202,11 +202,11 @@ Bring in
 Support of {hand.host.name}<small>People at your host, by mail</small>
   Support von {hand.host.name}<small>Das Team bei deinem Hosting, per Mail</small>
 
-Let them in ›
-  Hereinlassen ›
+Give access ›
+  Zugriff erlauben ›
 
 Nobody else can be reached from here yet. Give a second person admin rights under <a>Team</a>, or let the person who supports you in under <a>Settings</a>.
-  Von hier aus erreiche ich sonst noch niemanden. Gib unter <a>Team</a> einer zweiten Person Adminrechte, oder lass unter <a>Einstellungen</a> deinen Support herein.
+  Von hier aus erreiche ich sonst noch niemanden. Gib unter <a>Team</a> einer zweiten Person Adminrechte, oder gib unter <a>Einstellungen</a> dem Support Zugriff.
 
 bringing in a person
   das Weitergeben deiner Frage
@@ -217,11 +217,11 @@ Delete this conversation
 Delete this conversation?
   Dieses Gespräch löschen?
 
-This deletes the conversation of ${whose} for good: every word, every file and every step in it. Nothing brings it back. What I changed for ${whose} stays as it is.
-  Damit lösche ich das Gespräch von ${whose} für immer: jedes Wort, jede Datei und jeden Schritt darin. Zurückholen lässt es sich nicht. Was ich für ${whose} geändert habe, bleibt, wie es ist.
+This deletes the conversation of ${whose} for good: every word, every file and every step in it. It cannot be restored. What I changed for ${whose} stays as it is.
+  Damit lösche ich das Gespräch von ${whose} für immer: jedes Wort, jede Datei und jeden Schritt darin. Wiederherstellen lässt es sich nicht. Was ich für ${whose} geändert habe, bleibt, wie es ist.
 
-This deletes our conversation for good: every word, every file and every step in it. Nothing brings it back. What I changed for you stays as it is.
-  Damit lösche ich unser Gespräch für immer: jedes Wort, jede Datei und jeden Schritt darin. Zurückholen lässt es sich nicht. Was ich für dich geändert habe, bleibt, wie es ist.
+This deletes our conversation for good: every word, every file and every step in it. It cannot be restored. What I changed for you stays as it is.
+  Damit lösche ich unser Gespräch für immer: jedes Wort, jede Datei und jeden Schritt darin. Wiederherstellen lässt es sich nicht. Was ich für dich geändert habe, bleibt, wie es ist.
 
 deleting the conversation
   das Löschen des Gesprächs
@@ -281,7 +281,7 @@ Add a file
   Datei hinzufügen
 
 Talk to a person
-  Menschen dazuholen
+  Personen dazuholen
 
 About {bound.about.title}
   Zu {bound.about.title}
@@ -305,13 +305,13 @@ Speak
   Sprechen
 
 A file, a person, delete the conversation
-  Datei, Menschen dazuholen, Gespräch löschen
+  Datei, Personen dazuholen, Gespräch löschen
 
 How thoroughly, model, files, a person
-  Gründlichkeit, Modell, Dateien, Menschen dazuholen
+  Gründlichkeit, Modell, Dateien, Personen dazuholen
 
 How thoroughly, files, a person
-  Gründlichkeit, Dateien, Menschen dazuholen
+  Gründlichkeit, Dateien, Personen dazuholen
 
 Send
   Senden

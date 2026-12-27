@@ -4,7 +4,7 @@ moved off {machine}
 // {backup}: …
 // {restored}: the database
 : restored {~restored} from {~backup}
-  : {restored|the database=die Datenbank|{restored}} aus {backup} zurückgeholt
+  : {restored|the database=die Datenbank|{restored}} aus {backup} wiederhergestellt
 
 {empty} had no backup and started empty
   {empty}: kein Backup, deshalb leer gestartet

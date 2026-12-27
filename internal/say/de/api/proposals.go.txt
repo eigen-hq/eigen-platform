@@ -5,29 +5,29 @@ the model provider is saved; the model gateway takes it up shortly; a new one co
   der KI-Anbieter ist gespeichert und gleich im Einsatz. Ein neuer steht am Ende der Reihenfolge und springt nur ein, wenn die davor ausfallen, bis ein Admin ihn weiter nach vorn holt
 
 The place for backups takes long to answer
-  Der Ort für die Backups antwortet noch nicht
+  Der Speicherort für die Backups antwortet noch nicht
 
 Its check did not end within {@backupWait}.
   Die Prüfung war nach {backupWait} noch nicht fertig.
 
 See under Backups how it went; if it failed, approve it again.
-  Sieh unter „Backups“ nach, wie es ausging. Hat es nicht geklappt, gib es noch einmal frei.
+  Sieh unter „Backups“ nach, wie es ausging. Hat es nicht geklappt, genehmige es erneut.
 
 The cell tried it and did not get through. Check address, folder and keys.
-  Die Plattform hat es versucht und kam nicht durch. Prüf Adresse, Ordner und Schlüssel.
+  Die Plattform hat es versucht und kam nicht durch. Prüfe Adresse, Ordner und Schlüssel.
 
 Backups cannot go there yet
   Dorthin können die Backups noch nicht
 
 // {message}:  | raw:  | This check could not start. Try again. | the check passed;  | …
 the backup target's check passed; {~message}
-  der Ort für die Backups hat die Prüfung bestanden. {message}
+  der Speicherort für die Backups hat die Prüfung bestanden. {message}
 
 the check passed;
   die Prüfung ist bestanden.
 
 the backup target is set: its check passed
-  der Ort für die Backups ist eingetragen und geprüft
+  der Speicherort für die Backups ist eingetragen und geprüft
 
 standin
   standin
@@ -65,10 +65,10 @@ There is nothing to approve here any more
   Hier gibt es nichts mehr freizugeben
 
 It was decided or taken back meanwhile.
-  Inzwischen wurde darüber entschieden, oder es wurde zurückgenommen.
+  Inzwischen wurde darüber entschieden, oder es wurde rückgängig gemacht.
 
 The agent took this proposal back
-  Der Agent hat diesen Vorschlag zurückgenommen
+  Der Agent hat diesen Vorschlag zurückgezogen
 
 The agent proposes something else by now
   Der Agent schlägt inzwischen etwas anderes vor
@@ -90,10 +90,10 @@ applied {operation} of step {#step} with credentials {names}
   {operation} ist erledigt
 
 {operation} went out of the cell, which cannot undo it
-  {operation} ging nach außen und lässt sich von hier aus nicht zurückholen
+  {operation} ging nach außen und lässt sich von hier aus nicht wiederherstellen
 
 sent {operation} of step {#step} out of the cell, which cannot undo it
-  {operation} aus Schritt {step} nach draußen geschickt, und das lässt sich hier nicht zurücknehmen
+  {operation} aus Schritt {step} nach außen geschickt, und das lässt sich hier nicht rückgängig machen
 
 it failed and may have run
   es hat nicht geklappt, ist aber vielleicht trotzdem gelaufen
@@ -123,7 +123,7 @@ Some of it may be done, and nothing is done twice.
   Ein Teil davon ist vielleicht schon erledigt, und nichts läuft doppelt.
 
 Write to the agent: it looks at what is done and finishes the rest.
-  Schreib dem Agenten: Er sieht nach, was erledigt ist, und macht den Rest.
+  Schreibe dem Agenten: Er sieht nach, was erledigt ist, und macht den Rest.
 
 This went out already
   Das ist schon rausgegangen
@@ -141,10 +141,10 @@ The agent does not know it yet.
   Der Agent weiß davon noch nichts.
 
 Write to it if it should go on.
-  Schreib ihm, wenn er weitermachen soll.
+  Schreibe ihm, wenn er weitermachen soll.
 
 It is done, but the agent has moved on meanwhile
   Es ist erledigt, aber der Agent ist inzwischen schon weiter
 
 Write to it if it matters.
-  Schreib ihm, wenn es wichtig ist.
+  Schreibe ihm, wenn es wichtig ist.

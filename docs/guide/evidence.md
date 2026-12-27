@@ -7,7 +7,7 @@ icon: shield
 page: /evidence
 ---
 
-A customer, an insurer or an auditor asks how your IT is controlled: who approves changes, who may do what, whether backups really bring data back, what went wrong and what was done about it, whether software is kept up to date and free of known security holes. The cell has recorded all of that by itself. You pick the period and download the proof; nobody writes anything by hand.
+A customer, an insurer or an auditor asks how your IT is controlled: who approves changes, who may do what, whether backups really bring data back, what went wrong and what was done about it, whether software is kept up to date and free of known security vulnerabilities. The cell has recorded all of that by itself. You pick the period and download the proof; nobody writes anything by hand.
 
 Before you start: you need the admin role.
 
@@ -22,7 +22,7 @@ Result: a zip named after the period, such as `evidence-2026-09-22-to-2026-12-21
 
 ## Fix what it shows first
 
-You can hand the proof over at any time. **What the auditor may ask about** lists what is still open, of all parts. Press **Fix them with me** and the agent goes through them with you, or **Look at it** beside one to open the page it is about. Then download again: the proof reads the cell as it is now.
+You can hand the proof over at any time. **What the auditor may ask about** lists what is still open, of all parts. Press **Fix them with me** and the agent goes through them with you, or **View** beside one to open the page it is about. Then download again: the proof reads the cell as it is now.
 
 Press a part of the proof to open it: its numbers, what is open in it and, under **Show for technicians**, the audit controls it supports and the files in the zip that hold it.
 

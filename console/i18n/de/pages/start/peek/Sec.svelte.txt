@@ -4,7 +4,7 @@ tonight
 tomorrow
   morgen
 
-reading the next updates
+loading the next updates
   das Laden der nächsten Updates
 
 Next update

@@ -83,7 +83,7 @@ Ready to install
   Kann installiert werden
 
 [Failed] Failed
-  Nicht geklappt
+  Fehlgeschlagen
 
 [Cancelled] Cancelled
   Abgebrochen
@@ -302,7 +302,7 @@ The new version with your changes runs on a copy of the app, with the data of it
   Die neue Version mit deinen Änderungen läuft in einer Kopie der App, mit den Daten aus dem letzten Backup. Niemand sieht die Kopie, sie erreicht nichts außerhalb, und danach verschwindet sie wieder.
 
 A person looks at what the app gets and installs it, entering credentials only they know. The platform takes a snapshot first and can roll it back.
-  Jemand sieht sich an, was die App bekommt, trägt die nötigen Zugangsdaten ein und installiert sie. Vorher macht die Plattform einen Schnappschuss und kann alles zurücknehmen.
+  Jemand sieht sich an, was die App bekommt, trägt die nötigen Zugangsdaten ein und installiert sie. Vorher macht die Plattform einen Schnappschuss und kann alles rückgängig machen.
 
 [title] Check
   Prüfen
@@ -332,7 +332,7 @@ The cell builds the result from the recipe in the repository and compares every 
   Update
 
 The app takes the new version: when you say so, or by itself where its update rules allow it. The platform takes a snapshot first and rolls back on its own if it does not start.
-  Die App bekommt die neue Version, sobald du Ja sagst, oder von selbst, wo ihre Update-Regeln es erlauben. Vorher macht die Plattform einen Schnappschuss. Startet die App danach nicht, nimmt die Plattform das Update von selbst zurück.
+  Die App bekommt die neue Version, sobald du es genehmigst, oder von selbst, wo ihre Update-Regeln es erlauben. Vorher macht die Plattform einen Schnappschuss. Startet die App danach nicht, macht die Plattform das Update von selbst rückgängig.
 
 Your changes do not fit
   Deine Änderungen passen nicht dazu

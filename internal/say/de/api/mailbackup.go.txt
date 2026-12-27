@@ -5,4 +5,4 @@ It was older than you keep them.
   Sie war älter, als du Kopien aufbewahrst.
 
 bring the mailboxes back to {@taken} UTC
-  die Postfächer so zurückholen, wie sie am {taken} UTC waren
+  die Postfächer so wiederherstellen, wie sie am {taken} UTC waren

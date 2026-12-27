@@ -46,8 +46,8 @@ Mail comes in again. What waited arrives by itself within hours.
 The cell sends through its own mail server now.
   Mails gehen jetzt über den eigenen Mailserver raus.
 
-bring the mailboxes back from the console
-  die Postfächer zurückholen, aus der Console
+restore the mailboxes from the console
+  die Postfächer wiederherstellen, aus der Console
 
 Nobody stops a mailbox that sends spam.
   Niemand hält ein Postfach auf, das Spam verschickt.
@@ -77,10 +77,10 @@ Mail to them bounces.
   Mails an sie kommen zurück.
 
 Give them one
-  Postfach anlegen
+  Postfach erstellen
 
 Give them ${without.length} mailboxes
-  ${without.length} Postfächer anlegen
+  ${without.length} Postfächer erstellen
 
 Mail to them arrives now.
   Mails an sie kommen jetzt an.
@@ -152,7 +152,7 @@ Who sent the most today
   Wer heute am meisten verschickt hat
 
 A limit of its own:
-  Eigene Grenze:
+  Eigenes Limit:
 
 ${o.day.toLocaleString("en")} a day
   ${o.day.toLocaleString("de-DE")} pro Tag
@@ -167,7 +167,7 @@ Everyone: ${[s.hour && `${s.hour} an hour`, s.day && `${s.day} a day`].filter(Bo
   Alle: ${[s.hour && `${s.hour} pro Stunde`, s.day && `${s.day} pro Tag`].filter(Boolean).join(", ")} ›
 
 Nobody has a limit ›
-  Niemand hat eine Grenze ›
+  Niemand hat ein Limit ›
 
 Spam
   =
@@ -227,7 +227,7 @@ ${plural(without.length, "person has", "people have")} none yet
   ${without.length === 1 ? "Eine Person hat" : `${without.length} Personen haben`} noch keins
 
 Everyone keeps the mail program they use today. Prefer mailboxes in your own house? Add the first one, and my mail server starts.
-  Alle behalten das Mailprogramm, das sie heute nutzen. Lieber Postfächer im eigenen Haus? Leg das erste an, dann startet mein Mailserver.
+  Alle behalten das Mailprogramm, das sie heute nutzen. Lieber Postfächer auf deinen eigenen Servern? Erstelle das erste, dann startet mein Mailserver.
 
 The mail server starts with the first one.
   Mit dem ersten startet der Mailserver.
@@ -275,10 +275,10 @@ Shared mailboxes
   Geteilte Postfächer
 
 ${plural(sharedList.length, "address", "addresses")} for several people
-  ${plural(sharedList.length, "Adresse", "Adressen")} für mehrere Menschen
+  ${plural(sharedList.length, "Adresse", "Adressen")} für mehrere Personen
 
 One address, several people
-  Eine Adresse, mehrere Menschen
+  Eine Adresse, mehrere Personen
 
 New ›
   Neu ›
@@ -286,8 +286,8 @@ New ›
 ${use.reads} read, ${use.sends || "nobody"} ${use.sends > 1 ? "answer" : "answers"}
   ${use.reads} ${use.reads === 1 ? "liest" : "lesen"} mit, ${use.sends || "niemand"} ${use.sends > 1 ? "antworten" : "antwortet"}
 
-Make one
-  Eins anlegen
+Create one
+  Eins erstellen
 
 Mail backup
   Backup der Mails
@@ -307,8 +307,8 @@ Nights kept
 The night of {dayIn(c.taken)}
   Stand {dayIn(c.taken).match(/\d/) ? "vom" : "von"} {dayIn(c.taken)}
 
-An admin has to say yes first. <a>See the change ›</a>
-  Erst muss ein Admin Ja sagen. <a>Änderung ansehen ›</a>
+An admin has to approve this first. <a>See the change ›</a>
+  Ein Admin muss das zuerst genehmigen. <a>Änderung ansehen ›</a>
 
 Every mailbox goes back to <b>{dayIn(copy.taken)}</b>; what came since is lost.
   Alle Postfächer gehen zurück auf den Stand <b>{dayIn(copy.taken).match(/\d/) ? "vom" : "von"} {dayIn(copy.taken)}</b>. Was danach kam, ist dann weg.
@@ -407,7 +407,7 @@ ${m.host}, port ${m.port}
   ${m.host}, Port ${m.port}
 
 Limits for every sender
-  Grenzen für alle Absender
+  Limits für alle Absender
 
 Mail records
   Einträge für Mails

@@ -85,7 +85,7 @@
     <h3 class="ax-h">Three steps</h3>
     <ol class="ax-card way">
       <li>
-        <Row title="Copy its source" note={a.project ? "Make a copy (a fork) in the Git host of your choice. Its history comes along, which later updates need." : "Find the project's repository (its website or its image names it) and make a copy (a fork) in the Git host of your choice."}>
+        <Row title="Copy its source" note={a.project ? "Create a copy (a fork) in the Git host of your choice. Its history comes along, which later updates need." : "Find the project's repository (its website or its image names it) and create a copy (a fork) in the Git host of your choice."}>
           {#snippet lead()}{#if a!.project}<AppIcon title={theirName || title} mark={mark([theirName, ...logoKeys(app)])} size={32} />{:else}<span class="mt neu"><b>1</b></span>{/if}{/snippet}
           {#snippet trail()}{#if a!.project && page(a!.project)}<a class="lk" href={page(a!.project)} target="_blank" rel="noopener noreferrer">Open the project ↗</a>{/if}{/snippet}
         </Row>

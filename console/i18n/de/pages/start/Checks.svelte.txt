@@ -32,7 +32,7 @@ Text of the log line of check {i + 1}
   Text der Logzeile von Prüfung {i + 1}
 
 Limit of check {i + 1} in {kinds[r.kind].unit}
-  Grenze von Prüfung {i + 1} in {kinds[r.kind].unit}
+  Limit von Prüfung {i + 1} in {kinds[r.kind].unit}
 
 for
   für
@@ -50,4 +50,4 @@ Add a check
   Prüfung hinzufügen
 
 Each check needs a limit above zero (a response time below 10 s) or the words of its log line, and 1 minute to 1 week.
-  Jede Prüfung braucht eine Grenze über null (die Antwortzeit unter 10 s) oder die Wörter ihrer Logzeile. Sie läuft 1 Minute bis 1 Woche.
+  Jede Prüfung braucht ein Limit über null (die Antwortzeit unter 10 s) oder die Wörter ihrer Logzeile. Sie läuft 1 Minute bis 1 Woche.

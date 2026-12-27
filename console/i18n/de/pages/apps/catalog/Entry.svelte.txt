@@ -10,7 +10,7 @@ It is noted and starts by itself once there is room.
 Everything that runs stays as it is.
   Was schon läuft, bleibt, wie es ist.
 
-reading what it needs
+loading what it needs
   das Laden der Angaben zur App
 
 How much room it takes shows once it runs. If it gets tight, I say so.

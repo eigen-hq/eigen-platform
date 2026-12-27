@@ -13,11 +13,11 @@ changing what {cap(a.name)} may do
 From its next step on, {SAYS[mode(a, p)!](cap(a.name))}. <button>Undo</button>
   Ab dem nächsten Schritt gilt: {SAYS[mode(a, p)!](cap(a.name))}. <button>Rückgängig</button>
 
-An undo brings it back
+Can be undone
   Lässt sich rückgängig machen
 
-When you ask for it, or say yes
-  Nur wenn du es willst oder Ja sagst
+When you ask for it, or approve it
+  Nur, wenn du es willst oder genehmigst
 
 {p.title}: {SAYS[m](cap(a.name))}. Change it
   {p.title}: {SAYS[m](cap(a.name))}. Ändern

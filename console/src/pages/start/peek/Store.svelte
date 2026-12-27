@@ -47,7 +47,7 @@
 {:else}
   <div class="hero"><b>{memory} %</b><span>of the memory taken</span></div>
 {/if}
-{#if failed}<Failure error={failed} doing="reading what fills the disks" onretry={load} />{/if}
+{#if failed}<Failure error={failed} doing="loading what fills the disks" onretry={load} />{/if}
 
 {#if problems.length || (d.planned ?? []).length}
   <div class="att">

@@ -1,5 +1,5 @@
-You manage
-  Du kümmerst dich
+Manage
+  Verwaltung
 
 Apps
   Apps
@@ -43,14 +43,14 @@ Devices
 computers laptops encrypted up to date
   computer laptops notebook verschlüsselt aktuell
 
-Runs by itself
-  Läuft von selbst
+Automated
+  Automatisch
 
 Backups
   Backups
 
-restore copies
-  sicherung zurückholen wiederherstellen kopien
+restore bring back copies
+  sicherung wiederherstellen zurückholen kopien
 
 Security and updates
   Schutz und Updates
@@ -70,11 +70,11 @@ Updates
 versions patches
   versionen patches aktualisieren
 
-In and out
-  Rein und raus
+[label] Network
+  Netzwerk
 
-firewall boundary outside traffic
-  firewall grenze außen verkehr internet
+in and out firewall boundary outside traffic
+  rein raus firewall grenze außen verkehr internet
 
 Malware
   Schadsoftware
@@ -83,7 +83,7 @@ virus quarantine scanner sensor
   virus viren quarantäne scanner sensor malware
 
 Audit log
-  Protokoll
+  Aktivitäten
 
 who did what record
   wer hat was gemacht audit verlauf
@@ -158,13 +158,13 @@ tasks work memory
   aufgaben arbeit gedächtnis
 
 Overview
-  Überblick
+  Übersicht
 
 [label] Changes
   Änderungen
 
 history approvals
-  verlauf freigaben
+  verlauf freigaben genehmigungen
 
 Map
   Karte

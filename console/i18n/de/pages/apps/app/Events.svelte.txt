@@ -19,8 +19,8 @@ Fetching its image
 Its image is here
   Das Image ist da
 
-Its container was made
-  Der Container ist angelegt
+Its container was created
+  Der Container ist erstellt
 
 Started
   Gestartet

@@ -94,7 +94,7 @@
     const c = running[0];
     if (c) return { title: running.length === 1 ? "An update is running." : `${Word(running.length)} updates are running.`, sub: `${title(c.app)} gets ${versionOf(c)}.`, dot: "" as const, acting: true };
     if (mine.length) return { title: mine.length === 1 ? "An update waits for your OK." : `${Word(mine.length)} updates wait for your OK.`, sub: mine.map((m) => title(m.app)).join(", "), dot: "bad" as const, acting: false };
-    if (blocked.length) return { title: blocked.length === 1 ? `${blocked[0]!.title} waits with its update.` : `${Word(blocked.length)} updates wait.`, sub: "I copy an app before I update it, so that I can bring it back. Tell me where the copies go, and I start.", dot: "warn" as const, acting: false };
+    if (blocked.length) return { title: blocked.length === 1 ? `${blocked[0]!.title} waits with its update.` : `${Word(blocked.length)} updates wait.`, sub: "I copy an app before I update it, so that I can restore it. Tell me where the copies go, and I start.", dot: "warn" as const, acting: false };
     const f = failedOnes[0];
     if (f) return { title: failedOnes.length === 1 ? `${title(f.app)} stayed on its version.` : `${Word(failedOnes.length)} updates did not work.`, sub: neverRan(f) ? `The update to ${versionOf(f)} did not start. Nothing changed${held.some((b) => b.app === f.app && b.auto) ? `, and I try again ${when}` : ""}.` : `${versionOf(f)} did not pass its check. Nothing is lost.`, dot: "warn" as const, acting: false };
     if (lost.changes || lost.apps) return { title: "I could not check for updates.", sub: "Nothing is lost. What runs keeps running on its version.", dot: "warn" as const, acting: false };
@@ -138,19 +138,19 @@
   const updateTo = (b: Item) =>
     act(b.id, async () => {
       const c = await patch(b.app, { version: b.version }, `update to ${b.version} from the console`);
-      return stillWaits(c) ? "Asked for. Someone says yes under Changes." : "On its way.";
+      return stillWaits(c) ? "Asked for. Someone approves it under Changes." : "On its way.";
     });
   /** Sets who decides for these apps; answers how many wait for someone's yes. */
   async function setAuto(names: string[], auto: boolean): Promise<number> {
     let waiting = 0;
     for (const n of names) {
-      const c = await patch(n, { autoUpdate: auto }, auto ? "takes the catalog's new versions by itself, set in the console" : "held at its version in the console: new versions wait for a yes");
+      const c = await patch(n, { autoUpdate: auto }, auto ? "takes the catalog's new versions by itself, set in the console" : "held at its version in the console: new versions wait for approval");
       if (stillWaits(c)) waiting++;
     }
     await load();
     return waiting;
   }
-  const hold = (b: Item) => act(b.id, async () => ((await setAuto([b.app], false)) ? "Asked for. Someone says yes under Changes." : `${title(b.app)} holds its version.`));
+  const hold = (b: Item) => act(b.id, async () => ((await setAuto([b.app], false)) ? "Asked for. Someone approves it under Changes." : `${title(b.app)} holds its version.`));
 
   // The apps the catalog updates: own apps, copies and charts follow their own source.
   const governed = $derived(
@@ -203,7 +203,7 @@
         run: async () => {
           const names = idle.map((b) => b.app);
           const w = await setAuto(names, true);
-          return { said: w ? "Asked for. Someone says yes under Changes." : `${idle.length === 1 ? "It comes" : "They come"} ${when}.`, undo: () => setAuto(names, false) };
+          return { said: w ? "Asked for. Someone approves it under Changes." : `${idle.length === 1 ? "It comes" : "They come"} ${when}.`, undo: () => setAuto(names, false) };
         },
       },
     ];
@@ -235,8 +235,8 @@
       {#if done[c.name]}{@render said(c.name)}{:else}
         {@render failure(c.name)}
         <div class="pact in" role="group" aria-label={headline(c, title(c.app))}>
-          <button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button>
-          <button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>
+          <button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Approve</button>
+          <button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>Decline</button>
           <button type="button" class="b q" onclick={() => readNotes(c.app, versionOf(c))}><Icon name="log" size={14} />What changes?</button>
           {#if ask.can}<button type="button" class="b q askq" aria-label="Ask first" onclick={() => ask.open("", `the update of the app ${c.app} that waits, change ${c.name}`, false, `What do you want to know about this update?`)}><Icon name="chat" size={14} /><span>Ask first</span></button>{/if}
         </div>
@@ -315,8 +315,8 @@
   {@render failure(i.id)}
   <div class="pact" role="group" aria-label={a.title}>
     {#if c}
-      {#if admin && i.kind === "done" && !done[i.id]}<button type="button" class="b" disabled={busy === c.name} onclick={() => undo(c)}><Icon name="undo" size={14} />Take it back</button>
-      {:else if i.kind === "wait" && c.mayDecide && !done[i.id]}<button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button><button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>{/if}
+      {#if admin && i.kind === "done" && !done[i.id]}<button type="button" class="b" disabled={busy === c.name} onclick={() => undo(c)}><Icon name="undo" size={14} />Undo</button>
+      {:else if i.kind === "wait" && c.mayDecide && !done[i.id]}<button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Approve</button><button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>Decline</button>{/if}
       <button type="button" class="b" onclick={() => readNotes(c.app, versionOf(c))}>What changes?</button>
       <a class="b q" href="/changes/{encodeURIComponent(c.name)}">Details ›</a>
     {:else if b}

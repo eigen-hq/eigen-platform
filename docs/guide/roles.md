@@ -14,7 +14,7 @@ Your own role stands under your name at the end of Settings.
 
 ## Admin
 
-Runs the cell: people, groups, roles, sign-in rules, apps and the catalog, machines, backups, mail, models and budgets, agents, outside agents and tools, and every decision on a change. Only admins see Agents, the Catalog, Outside agents and tools, and Evidence, the proof they hand an auditor; with auditors, they see Team, Access, the Audit log and In and out. Keep the admins few.
+Runs the cell: people, groups, roles, sign-in rules, apps and the catalog, machines, backups, mail, models and budgets, agents, outside agents and tools, and every decision on a change. Only admins see Agents, the Catalog, Outside agents and tools, and Evidence, the proof they hand an auditor; with auditors, they see Team, Access, the Audit log and Network. Keep the admins few.
 
 ## Manager
 
@@ -22,7 +22,7 @@ Sees the cell like a viewer and, in Changes, approves or rejects updates, restar
 
 ## Auditor
 
-Reads the cell and the record, and changes nothing: what a viewer sees, plus Team and Access: people, groups, who stands out, the sign-in rules, outside services and support accounts, the Audit log with its export, and In and out: who gets in, and what leaves for AI providers, the internet, backups and mail (Guide: See who gets in and what leaves). Through the API they also read the sign-ins per day (`getSignIns`). Settings such as mail, models and backups' keys stay hidden, and so do agents and what runs inside apps.
+Reads the cell and the record, and changes nothing: what a viewer sees, plus Team and Access: people, groups, who stands out, the sign-in rules, outside services and support accounts, the Audit log with its export, and Network: who gets in, and what leaves for AI providers, the internet, backups and mail (Guide: See who gets in and what leaves). Through the API they also read the sign-ins per day (`getSignIns`). Settings such as mail, models and backups' keys stay hidden, and so do agents and what runs inside apps.
 
 ## Viewer
 
@@ -44,7 +44,7 @@ Result: the role works at once; the console's tabs follow at its next load. Each
 
 ## Details
 
-- In short: people, groups, sign-in rules, single sign-on and support access are changed by admins and read by auditors. A change is decided by an admin, or by a manager for their departments' apps. The audit log and In and out are read by admins and auditors. Apps, changes, backups and machines are read by every role. Logs and containers are read by admins. Everyone reads their own conversations with the agents, admins read those of everyone, except where the agent opened something only its person may read: of those they see that they are there and whether they are done. Knowledge is for everyone with an account.
+- In short: people, groups, sign-in rules, single sign-on and support access are changed by admins and read by auditors. A change is decided by an admin, or by a manager for their departments' apps. The audit log and Network are read by admins and auditors. Apps, changes, backups and machines are read by every role. Logs and containers are read by admins. Everyone reads their own conversations with the agents, admins read those of everyone, except where the agent opened something only its person may read: of those they see that they are there and whether they are done. Knowledge is for everyone with an account.
 - For programs and assistants each role is a group of the platform's own: `cell-admins`, `cell-managers`, `cell-auditors` and `cell-viewers`. Who is in none has no role; who is in several has the one that may do most: admin, then manager, auditor, viewer. People read them as Admins, Managers, Auditors and Viewers.
 - Below admin, buttons that change things are missing, and a line under the tabs says what you cannot do.
 - What waits for an admin, even on a manager's department: a new app, more access, a port or address an app opens beyond the departments, a replacement of an app's setup, and anything about people, groups, settings, backups or machines. A manager sees the changes they may decide in full.

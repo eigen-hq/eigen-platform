@@ -103,10 +103,10 @@
         key: `factor-${bare.length}`,
         say: `${bare.length > 1 ? plural(bare.length, "person", "people") : bare[0]!.username === me.username ? "You" : firstName(bare[0]!)} can get in with a password alone.`,
         why: "Then one stolen password opens every app. A second lock is set up at the next sign-in.",
-        yes: "Ask everyone for the code",
+        yes: "Require two-factor sign-in",
         run: async () => (await setFactor(true), { said: "Two locks from now on, for everyone.", undo: () => setFactor(false) }),
       },
-      !!gone && { key: `gone-${gone.name}`, say: `Nobody can open ${gone.title || gone.name}.`, why: "The group it was for is gone.", yes: "Let someone in", open: () => (lifted = { app: gone.name, n: (lifted?.n ?? 0) + 1 }) },
+      !!gone && { key: `gone-${gone.name}`, say: `Nobody can open ${gone.title || gone.name}.`, why: "The group it was for is gone.", yes: "Give someone access", open: () => (lifted = { app: gone.name, n: (lifted?.n ?? 0) + 1 }) },
       admins.length === 1 && people.length > 1 && { key: "one-admin", say: `Only ${firstName(people.find((u) => u.username === admins[0]) ?? { username: admins[0]!, name: "", groups: [], active: true })} can decide here.`, why: "Nobody else can, when they are ill or away.", yes: "Add a second admin", open: () => show("cell-admins") },
       !!loose && some > 0 && ordered(d.groups).length > 0 && { key: `loose-${loose.username}`, say: `${firstName(loose)} is in no group yet.`, why: `So ${firstName(loose)} opens only what everyone opens.`, yes: "Pick a group", href: `/team/${encodeURIComponent(loose.username)}` },
     ];

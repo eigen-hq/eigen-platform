@@ -53,7 +53,7 @@ my promises
   =
 
 Sent for approval. It runs once someone approves it.
-  Angefragt. Es geht los, sobald jemand Ja sagt.
+  Angefragt. Es geht los, sobald jemand es genehmigt.
 
 It did not work, so I left it as it was.
   Das hat nicht geklappt. Ich habe alles gelassen, wie es war.
@@ -62,7 +62,7 @@ Backup started.
   Das Backup läuft.
 
 restored from the console
-  in der Console zurückgeholt
+  in der Console wiederhergestellt
 
 copied from the console
   in der Console kopiert
@@ -127,8 +127,8 @@ I ask before each new version from now on.
 New versions come by themselves from now on.
   Neue Versionen kommen ab jetzt von selbst.
 
-${t} is cut off from the network.
-  ${t} ist vom Netz abgeschnitten.
+${t} is disconnected from the network.
+  ${t} ist vom Netz getrennt.
 
 ${t} does not start.
   ${t} startet nicht.
@@ -188,7 +188,7 @@ What holds it up
   Das hält es auf
 
 Usually done within a few minutes. I backed it up first; if anything goes wrong, I put it back.
-  Meist dauert das ein paar Minuten. Vorher habe ich sie gesichert. Geht etwas schief, hole ich den alten Stand zurück.
+  Meist dauert das ein paar Minuten. Vorher habe ich sie gesichert. Geht etwas schief, stelle ich den alten Stand wieder her.
 
 Its sign-in starts anew, usually done within a minute or two. You need to do nothing.
   Ihre Anmeldung startet neu, meist dauert das ein, zwei Minuten. Du musst nichts tun.

@@ -23,7 +23,7 @@
 </script>
 
 {#if !notices || !draft}
-  <Section icon="sun" title="In the morning" statement="How I tell you what waits did not load"><Failure error={lost} doing="reading how I tell you what waits" {onretry} /></Section>
+  <Section icon="sun" title="In the morning" statement="How I tell you what waits did not load"><Failure error={lost} doing="loading how I tell you what waits" {onretry} /></Section>
 {:else}
   <Section icon="sun" title="In the morning" statement={!on ? "I leave you alone" : way === "none" ? "I have no way to reach you" : way === "assistant" ? "Your assistant tells you what waits" : `At ${hh(notices.hour)} I tell you what waits`}>
     <div class="note" class:off={!on || way === "none"} role="group" aria-label="An example">

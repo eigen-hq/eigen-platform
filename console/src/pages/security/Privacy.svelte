@@ -215,7 +215,7 @@
     {#if admin}
       <Section icon="out" title="Somebody asks for it" statement="One page to hand over" caption="A data protection authority may ask for this record at any time. What is still open is marked in it." wide>
         {#if made}<Notice>{made} is in your downloads. Open it and print it, or send it on.</Notice>{/if}
-        {#if makeFailed}<Failure error={makeFailed} doing="making the page" onretry={make} />{/if}
+        {#if makeFailed}<Failure error={makeFailed} doing="creating the page" onretry={make} />{/if}
         <div class="go"><button type="button" class="b" class:p={!questions.length} disabled={making} onclick={make}><Icon name="out" size={14} />{making ? "Making the page" : "Download the record"}</button><a class="lk" href="/guide/data-protection">What stays how long ›</a></div>
       </Section>
     {/if}

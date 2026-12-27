@@ -22,7 +22,7 @@ Find a job
 tasks, invoices
   Notizen, Rechnungen
 
-reading the list of jobs
+loading the list of jobs
   das Laden der Liste
 
 Picked
@@ -34,7 +34,7 @@ Pick
 No job matches.
   Keine Aufgabe passt.
 
-Reading the list …
+Loading the list …
   Die Liste wird geladen …
 
 saving what {title} is for

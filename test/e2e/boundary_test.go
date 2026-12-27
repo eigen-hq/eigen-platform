@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// An app's lookup of an outside name shows on In and out within the
+// An app's lookup of an outside name shows on Network within the
 // meter's minute (E-512); an admin marks it expected; an auditor reads and
 // changes nothing; a person without a role reads nothing (E-511).
 func TestBoundary(t *testing.T) {

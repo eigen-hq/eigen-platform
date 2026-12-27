@@ -96,8 +96,8 @@
 
 <Sheet title="Outside agents" icon="robot" wide onclose={onclose}>
   <div {@attach keepEscape}>
-    {#if note}<Failure error={note} doing="reading or changing outside agents" />{/if}
-    {#if remotes === null && !note}<p class="sh-p">Reading them …</p>{/if}
+    {#if note}<Failure error={note} doing="loading or changing outside agents" />{/if}
+    {#if remotes === null && !note}<p class="sh-p">Loading them …</p>{/if}
     {#if editing !== null}
       <form class="frm" onsubmit={save}>
         <h3 class="sh-h">{editing ? `Change ${editing}` : "Add an agent"}</h3>
@@ -106,7 +106,7 @@
           <label>What it does<input bind:value={form.description} placeholder="Stock, delivery dates and order status" /></label>
         </div>
         <label>Its address<input inputmode="url" bind:value={form.url} required placeholder="https://..." /><small>its A2A address (JSON-RPC)</small></label>
-        <AgentPick bind:value={form.agents} label="They may ask it without your yes" />
+        <AgentPick bind:value={form.agents} label="They may ask it without your approval" />
         <label>Token<input type="password" autocomplete="off" bind:value={form.token} disabled={form.dropToken} placeholder={tokenHint} /><small>goes only to this address</small></label>
         {#if credential}<label class="tick"><input type="checkbox" bind:checked={form.dropToken} />Drop the saved token</label>{/if}
         <div class="acts">
@@ -140,7 +140,7 @@
           {#snippet trail()}<button class="b" aria-label="Copy the card address of {c.name}" onclick={() => copy(c.card)}><Icon name="copy" size={14} />{copied === c.card ? "Copied" : "Copy"}</button>{/snippet}
         </Row>
       {:else}
-        <Row icon="robot" title={remotes ? "None answers yet" : "Reading the agents"}  />
+        <Row icon="robot" title={remotes ? "None answers yet" : "Loading the agents"}  />
       {/each}
     </div>
     {#if cards.length || remotes?.length}<Tech cells={[...(remotes ?? []).map((r): [string, string] => [r.name, r.url]), ...cards.map((c): [string, string] => [`${cap(c.name)} agent`, c.card])]} />{/if}

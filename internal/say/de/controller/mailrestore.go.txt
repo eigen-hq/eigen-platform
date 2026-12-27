@@ -1,5 +1,5 @@
 This does not work with the mail server. Only bringing it back from a backup does.
-  Das geht mit dem Mailserver nicht. Er lässt sich nur aus einem Backup zurückholen.
+  Das geht mit dem Mailserver nicht. Er lässt sich nur aus einem Backup wiederherstellen.
 
 // {copyName}: none
 {~copyName} is no copy of the mail server
@@ -9,13 +9,13 @@ stopping the mail server
   der Mailserver wird angehalten
 
 This cell sends its mail through another server. So there is none to bring back.
-  Mails laufen hier über einen anderen Server. Zum Zurückholen gibt es deshalb keinen.
+  Mails laufen hier über einen anderen Server. Zum Wiederherstellen gibt es deshalb keinen.
 
 stopping the mail server to roll back
   der Mailserver wird für den Weg zurück angehalten
 
 putting the store from before the restore back
-  der Stand von vor dem Zurückholen kommt wieder an seinen Platz
+  der Stand von vor dem Wiederherstellen kommt wieder an seinen Platz
 
 Going back did not work. The mail server starts with what it has now.
   Der Weg zurück hat nicht geklappt. Der Mailserver startet mit dem, was er jetzt hat.

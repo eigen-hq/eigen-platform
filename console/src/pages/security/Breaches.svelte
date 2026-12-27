@@ -69,7 +69,7 @@
     <Row icon="check" title={b.what} note={ended(b)}>{#snippet trail()}<a class="b" href={to(b)}>Open</a>{/snippet}</Row>
   {/each}
   {#if saved}<Notice>{saved} is in your downloads.</Notice>{/if}
-  {#if notMade}<Failure error={notMade} doing="making the page" onretry={register} />{/if}
+  {#if notMade}<Failure error={notMade} doing="creating the page" onretry={register} />{/if}
   <div class="go">
     <button type="button" class="b" onclick={() => (telling = true)}>Something happened</button>
     {#if admin && all?.length}<button type="button" class="lk" onclick={register}>Download all cases</button>{/if}

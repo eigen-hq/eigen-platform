@@ -129,7 +129,7 @@ func TestBreachTold(t *testing.T) {
 			_ = os.WriteFile(dir+"/"+strings.ReplaceAll(strings.TrimPrefix(path, "/v0/"), "/", "-")+".html", body, 0o600)
 		}
 	}
-	page("/v0/breaches/"+id+"/report", "I sent the wage list to &lt;the&gt; wrong address", "Wessen Daten", "Staff", "Etwa 12 Menschen", "Ja.", "noch nicht bekannt, wird nachgereicht")
+	page("/v0/breaches/"+id+"/report", "I sent the wage list to &lt;the&gt; wrong address", "Wessen Daten", "Staff", "Etwa 12 Personen", "Ja.", "noch nicht bekannt, wird nachgereicht")
 	patch("inform", map[string]any{"state": "reported"})
 	if got := waits(); got != "breach:"+id+":inform" {
 		t.Errorf("the people still have to hear it: %q", got)

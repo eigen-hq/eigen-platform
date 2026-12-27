@@ -132,7 +132,7 @@ Keep the master password somewhere safe on paper. Nobody can reset it, also not 
 2. To work with others, create a team there and invite them. They see each other's changes as they happen.
 3. Draw a flyer, a logo or the screens of your website, and export them as PDF or picture, or share a link to look at.
 
-Your own AI assistant can work in your designs: in Penpot, open your account, then Integrations, switch on the MCP server and give your assistant the address shown there.
+Your own AI assistant can work in your designs: in Penpot, open your account, then Integrations, turn on the MCP server and give your assistant the address shown there.
 
 ## If it does not work
 

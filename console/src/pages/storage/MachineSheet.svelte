@@ -96,7 +96,7 @@
   const marks = $derived((usage?.actions ?? []).map((a) => ({ at: Date.parse(a.startedAt), label: `${Whom(a.actor, a.actorKind)}: ${a.detail || said(a.action)}`, tone: a.actorKind === "person" ? ("plain" as const) : ("agent" as const) })));
 </script>
 
-{#snippet first()}<Row icon="reset" title="Look at it first" note={booked ? `Restart it at ${plan?.name ?? "your host"}. That often brings it back within minutes, and nothing has to move.` : "Is it switched on and online? If you rent it, restart it on your provider's page. That often brings it back within minutes, and nothing has to move."} />{/snippet}
+{#snippet first()}<Row icon="reset" title="Look at it first" note={booked ? `Restart it at ${plan?.name ?? "your host"}. That often restores it within minutes, and nothing has to move.` : "Is it turned on and online? If you rent it, restart it on your provider's page. That often restores it within minutes, and nothing has to move."} />{/snippet}
 
 {#snippet failure(key: string)}{#if tried[key]}<div class="tf"><Failure error={tried[key]!.error} onretry={tried[key]!.again} /></div>{/if}{/snippet}
 

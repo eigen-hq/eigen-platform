@@ -1,6 +1,6 @@
 ---
 title: "Restore data from a backup"
-summary: "Put an app's data back to an earlier backup, bring back one file or folder, bring a database back to a minute, look into a backup first, or restore the mailboxes."
+summary: "Put an app's data back to an earlier backup, restore one file or folder, bring a database back to a minute, look into a backup first, or restore the mailboxes."
 area: Data and backups
 order: 4
 icon: restore
@@ -15,7 +15,7 @@ Before you start: you need an admin role.
 
 1. Open Backups, `https://console.{{domain}}/backups`, and under **Bring something back** choose **An app** and pick it.
 2. Drag the line of time to the last backup before it went wrong. Each dot is a backup; the arrow keys move from one to the next.
-3. Read what it means, press the button that brings the app back and confirm with **Yes, bring it back**. That is your approval, so the restore starts at once. If it still needs someone else's approval, **Open the change** leads to it.
+3. Read what it means, press the button that brings the app back and confirm with **Yes, restore it**. That is your approval, so the restore starts at once. If it still needs someone else's approval, **Open the change** leads to it.
 4. Wait, or press **Follow it**. The cell takes a safety backup of the app as it is now, stops the app, puts the backup's data back and starts it again. Meanwhile the app's page says "<App> is restoring."
 
 Result: the page says the app is back, with **Undo** beside it, and the app runs with the restored data. What the app wrote after that backup is gone from the app; the safety backup holds it.
@@ -26,9 +26,9 @@ Tip: or ask the agents, for example "restore the wiki to yesterday". Your reques
 
 When a mistake hit an app's PostgreSQL database at a known time, such as orders deleted at 14:05, bring only its database back to the minute before. The app's files stay as they are.
 
-1. Open Databases, `https://console.{{domain}}/databases`, and pick the app's database under **Bring back**, or press it in the picture.
+1. Open Databases, `https://console.{{domain}}/databases`, and pick the app's database under **Restore**, or press it in the picture.
 2. Under **Back to**, drag the line to the minute before the mistake, or press a moment such as **An hour ago**; **A day**, **A week** and **All** say how far back the line reaches, and **The exact minute** takes it typed. A minute the database does not reach is refused, and the page says what it reaches.
-3. Press **Bring it back**, read what it means, and press **Bring it back** again. That is your approval, so it starts at once.
+3. Press **Restore**, read what it means, and press **Restore** again. That is your approval, so it starts at once.
 4. Wait. The cell takes a safety backup, stops the app, rebuilds its database from the base backup, replays every change up to that minute and starts the app.
 
 Result: the database is as it was when that minute began. What was written to it after that is gone from the app; the safety backup holds it, and undoing the change brings it back.
@@ -37,14 +37,14 @@ Tip: or ask Ops in the ask box, for example "someone deleted the orders in the s
 
 Note: a database reaches back to the oldest base backup in its archive, which the cell keeps as long as its backups. Each restore starts a new archive, whose first base backup comes with the app's next backup: until then the minutes after the restore cannot be reached, while those before it still can. The same holds after a time when the backup target did not answer and the database stopped collecting changes for it (Guide: How backups keep your data safe). MariaDB and MySQL come back only as a whole backup.
 
-## Bring back one file or folder
+## Restore one file or folder
 
 When someone deleted or overwrote a file, or deleted a whole folder, bring back how it was on a night. Nothing that is there gets overwritten, and the app keeps running.
 
 1. Open Backups, `https://console.{{domain}}/backups`, and under **Bring something back** choose **A file or folder**, then the app that held it.
 2. Drag the line of time to the last backup before the mistake.
 3. The cell compares that backup with the app's newest one, which takes from seconds to a few minutes. Then the files deleted or changed since show as a tree: open the folders to find the file.
-4. Press **Bring back** on the file, or on the folder for everything that is missing in it. That is your approval, so it starts at once.
+4. Press **Restore** on the file, or on the folder for everything that is missing in it. That is your approval, so it starts at once.
 
 Result: a file that was deleted comes back where it was. A file that is still there stays untouched, and the old version comes back next to it, with the day of the backup in its name, such as `Offer (2026-12-12).docx`. The page says under which name. A folder comes back where it was with every file that was deleted from it; files that are still there stay as they are, also those somebody changed.
 
@@ -63,7 +63,7 @@ Open a backup as a second app to see what it holds, for one entry that was delet
 1. On Backups, choose **A file** or **An app** under **Bring something back**, pick the app and the moment, and press **Open a copy** at the end.
 2. Press **Open the copy**. That is your approval, so it starts at once, like an install. It is ready once the data is in it: a few minutes, longer for an app with much data. Is there no room for it, the page says so instead, with the way to one more machine. **Open it once there is room** lets it wait and start by itself.
 3. Open the copy, `<app>-copy`, at the app's address with `-copy` added.
-4. Export what you need and import it into the original, or bring the whole backup back with **Bring back**.
+4. Export what you need and import it into the original, or bring the whole backup back with **Restore**.
 5. Remove the copy from its page, or under **Clean up** on Storage. This deletes only the copy.
 
 ## Restore the mailboxes
@@ -83,7 +83,7 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 
 - Not sure what you need: **Open a copy** first. It costs a little disk and memory while it lives and risks nothing.
 - Only the database was hit, and you know the minute: bring the database back to the minute before. Undo it like any restore.
-- You know the last good time: **Bring back** that backup. If it was the wrong one, open the restore under Changes and press **Undo this change**: it brings back the safety backup, the state just before the restore (Guide: Decide what waits for you).
+- You know the last good time: **Restore** that backup. If it was the wrong one, open the restore under Changes and press **Undo this change**: it restores the safety backup, the state just before the restore (Guide: Decide what waits for you).
 - The cell is lost: open your emergency sheet and follow it (Guide: Bring a lost cell back).
 
 ## If it does not work
@@ -93,8 +93,8 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 - The restore failed while it replaced the data: the cell put the safety backup back, so the app is as it was just before. The change's message names the step and the cause, often the target or the disk. Fix it and try again.
 - The data is back, but the app did not start: the cell could not prepare the app for its settings within 15 minutes (or the app's own health window plus 10 minutes) and says why, such as a sign-in it could not set up. Fix that cause; the app starts by itself once the cell can prepare it.
 - The app stays stopped after a failed restore: putting the safety backup back failed too, often because the target went away in the middle. The cell looks at the target every hour, and once it answers, it puts the safety backup back again by itself, up to 3 times. You need not wait for it: read both causes under Changes and bring back another backup, and the cell leaves that one alone.
-- A minute is refused for a database: it lies outside what the database reaches, and the answer names what it does reach. Pick a minute inside, or bring back a whole backup. Right after a restore, back the app up once to reach the minutes from then on.
-- A minute after which the database wrote nothing more works too: the database comes back as it was then. If a restore to a minute does fail at the database step, the cell gives up after 3 tries, within minutes, and puts the safety backup back, as for any failed restore: choose an earlier minute, or bring back a whole backup.
+- A minute is refused for a database: it lies outside what the database reaches, and the answer names what it does reach. Pick a minute inside, or restore a whole backup. Right after a restore, back the app up once to reach the minutes from then on.
+- A minute after which the database wrote nothing more works too: the database comes back as it was then. If a restore to a minute does fail at the database step, the cell gives up after 3 tries, within minutes, and puts the safety backup back, as for any failed restore: choose an earlier minute, or restore a whole backup.
 - The restore waits: a backup, a change or another restore of the same app is running. They run one at a time.
 - The app is broken and cannot be backed up any more: you can bring it back all the same. The cell tries the safety backup for a few minutes and goes on without it if it does not work. The change then shows that none was made, so this one restore cannot be undone. Every other backup stays.
 

@@ -5,10 +5,10 @@ waiting until the app of this name from before is gone
   wartet, bis die frühere App mit diesem Namen weg ist
 
 There is nothing to install in this. Start the install again.
-  Hier steht nicht, was installiert werden soll. Starte die Installation noch einmal.
+  Hier steht nicht, was installiert werden soll. Starte die Installation erneut.
 
 The platform cannot read what to install. Start the install again.
-  Die Plattform kann nicht lesen, was installiert werden soll. Starte die Installation noch einmal.
+  Die Plattform kann nicht lesen, was installiert werden soll. Starte die Installation erneut.
 
 Waits for room.
   Wartet auf Platz.
@@ -30,13 +30,13 @@ the data did not come back from the backup
   die Daten kamen nicht aus dem Backup zurück
 
 bringing the data back from the backup
-  die Daten werden aus dem Backup zurückgeholt
+  die Daten werden aus dem Backup wiederhergestellt
 
 setting the app up for its data
   die App wird für ihre Daten vorbereitet
 
 bringing back its data did not begin
-  das Zurückholen der Daten hat nicht begonnen
+  das Wiederherstellen der Daten hat nicht begonnen
 
 app installed and healthy; its checks stopped early, because the next change starts
   die App ist installiert und läuft. Ihre Prüfungen endeten früher, weil schon die nächste Änderung beginnt
@@ -51,7 +51,7 @@ The app stays installed, so an agent can find out why
   Die App bleibt installiert, damit ein Agent herausfinden kann, woran es liegt
 
 {of} itself was not touched. The copy stays, so an agent can find out why; remove it to try again
-  {of} selbst ist unverändert. Die Kopie bleibt, damit ein Agent herausfinden kann, woran es liegt. Entferne sie, um es noch einmal zu versuchen
+  {of} selbst ist unverändert. Die Kopie bleibt, damit ein Agent herausfinden kann, woran es liegt. Entferne sie, um es erneut zu versuchen
 
 // {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | health check passed | it did not get ready | its cache did not start | …
 the app did not become healthy, because {~why}
@@ -86,7 +86,7 @@ deleting the app's data
   die Daten der App werden gelöscht
 
 The app is removed, its data is still here. The cell was not sure it may go, so it kept it. Delete it under Machines and storage.
-  Die App ist entfernt, ihre Daten sind noch da. Die Plattform war nicht sicher, ob sie weg dürfen, und hat sie behalten. Lösch sie unter Server und Speicher.
+  Die App ist entfernt, ihre Daten sind noch da. Die Plattform war nicht sicher, ob sie weg dürfen, und hat sie behalten. Lösche sie unter Server und Speicher.
 
 // {backup}: none
 backup {~backup}
@@ -113,7 +113,7 @@ the database as of {@utc}
 // {message}: Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
 // {step}: check | database | keys | lookup | start | stop | volumes
 restore failed at step {~step} ({~message}), rolling back to backup {~backup}
-  das Zurückholen blieb beim Schritt {step} stehen ({message}), es geht zurück auf Backup {backup}
+  das Wiederherstellen blieb beim Schritt {step} stehen ({message}), es geht zurück auf Backup {backup}
 
 The backup did not come back.
   Das Backup kam nicht zurück.
@@ -164,14 +164,14 @@ it started again, but its health check did not pass
   die App ist neu gestartet, läuft aber nicht richtig
 
 Its settings and data are as before, so there is nothing to roll back
-  Einstellungen und Daten sind wie vorher, zurückzunehmen gibt es nichts
+  Einstellungen und Daten sind wie vorher, rückgängig zu machen gibt es nichts
 
 decided by {by}, but no agent made the change: a person decides
-  die automatische Freigabe ({by}) gilt nur für Änderungen von Agenten. Hier entscheidet ein Mensch
+  die automatische Genehmigung ({by}) gilt nur für Änderungen von Agenten. Hier entscheidet eine Person
 
 // {why}: it changes where the app keeps its data | it changes whose app it is | it deletes the app's data for good | it lets the app do more than before | it puts older data in place of today's | nobody asked to remove the app | only a person starts it | the app is not installed | the app reads and sends people's mail | the app's spec cannot be read | the command deletes something in the app | the spec it writes cannot be read | …
 decided by {by}, but {~why}: a person decides
-  darüber entscheidet ein Mensch und nicht die automatische Freigabe ({by}), denn {why}
+  darüber entscheidet eine Person und nicht die automatische Genehmigung ({by}), denn {why}
 
 {by} only cuts an app off and puts it back after a false alarm
   die automatische Regel {by} trennt eine App nur vom Netz und verbindet sie nach einem Fehlalarm wieder
@@ -189,11 +189,11 @@ app {app} exists already
   die App {app} gibt es schon
 
 decided by {by}, but app {app} is not personal: an admin decides
-  {app} ist keine persönliche App. Darüber entscheidet ein Admin und nicht die automatische Freigabe ({by})
+  {app} ist keine persönliche App. Darüber entscheidet ein Admin und nicht die automatische Genehmigung ({by})
 
 // {forAdmin}: the spec it writes cannot be read | …
 decided by {by}, but {~forAdmin}: an admin decides
-  darüber entscheidet ein Admin und nicht die automatische Freigabe ({by}), denn {forAdmin}
+  darüber entscheidet ein Admin und nicht die automatische Genehmigung ({by}), denn {forAdmin}
 
 {by} only removes an app
   die automatische Regel {by} kann eine App nur entfernen

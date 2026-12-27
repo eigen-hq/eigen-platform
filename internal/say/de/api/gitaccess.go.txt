@@ -17,7 +17,7 @@ Its link leads through a door the cell does not use.
   Der Link führt über einen Weg, den sie nicht nutzt.
 
 Take the link that starts with https://, and add a token.
-  Nimm den Link, der mit https:// beginnt, und füg ein Token hinzu.
+  Nimm den Link, der mit https:// beginnt, und füge ein Token hinzu.
 
 Something in this link is wrong
   Mit diesem Link stimmt etwas nicht
@@ -26,7 +26,7 @@ It has characters no repository has.
   Er enthält Zeichen, die im Link zu einem Repository nicht vorkommen.
 
 Copy it again from the page of the repository.
-  Kopier ihn noch einmal von der Seite des Repositorys.
+  Kopiere ihn erneut von der Seite des Repositorys.
 
 The host shows another key than when the cell first met it. If its operator changed it, make a new key for this repository.
   Der Git-Anbieter zeigt einen anderen Schlüssel als beim ersten Mal. Hat er ihn selbst geändert, mach für dieses Repository einen neuen.

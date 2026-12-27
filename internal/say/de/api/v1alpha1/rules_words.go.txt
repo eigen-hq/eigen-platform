@@ -70,7 +70,7 @@ of the rest,
 
 // {lead}: of the rest, 
 {~lead}anyone who reaches the cell's address (no allow rule)
-  {lead|of the rest, =sonst |{lead}}alle, die die Adresse der Plattform erreichen (keine Regel sagt, wer hereindarf)
+  {lead|of the rest, =sonst |{lead}}alle, die die Adresse der Plattform erreichen (keine Regel sagt, wer Zugriff hat)
 
 // {lead}: of the rest, 
 // {reachText}: anyone who reaches the cell | people signed in to the cell | the company network and the mesh
@@ -91,7 +91,7 @@ where the cell's sign-in stands, only {/~groups} (its groups)
   wo die Anmeldung der Plattform davorsteht, nur {groups} (die Gruppen der App)
 
 no limit
-  keine Grenze
+  kein Limit
 
 at most {#perMinute} a minute
   höchstens {perMinute|1=1 Aufruf|{perMinute} Aufrufe} pro Minute

@@ -38,9 +38,9 @@
       {#snippet trail()}
         {#if admin && !turning(x) && sure !== x.name}
           {#if x.name === "malware-scan" && !waits(x)}<a class="lk" href={extraPath(x)}>Open ›</a>
-          {:else if x.phase === "off"}<button type="button" class="b" disabled={d.busy === x.name} onclick={() => set(x, "auto")}>Switch on</button>
+          {:else if x.phase === "off"}<button type="button" class="b" disabled={d.busy === x.name} onclick={() => set(x, "auto")}>Turn on</button>
           {:else if squeezes(x)}<button type="button" class="b" onclick={() => (sure = x.name)}>Turn on anyway</button>
-          {:else}<button type="button" class="b" onclick={() => (sure = x.name)}>{waits(x) ? "Go without it" : "Switch off"}</button>{/if}
+          {:else}<button type="button" class="b" onclick={() => (sure = x.name)}>{waits(x) ? "Go without it" : "Turn off"}</button>{/if}
         {/if}
       {/snippet}
     </Row>
@@ -50,8 +50,8 @@
           <p>It takes {gib(x.need)} your apps could need. When they get busy, everything may get slow, and an app may stop and start again.</p>
           <div class="pact"><button type="button" class="b p" disabled={d.busy === x.name} onclick={() => set(x, "on")}>Turn it on anyway</button><button type="button" class="b" onclick={() => (sure = "")}>Keep waiting</button><button type="button" class="b" disabled={d.busy === x.name} onclick={() => set(x, "off")}>Go without it</button></div>
         {:else}
-          <p>{EXTRAS[x.name].without}{x.apps.length ? ` ${andList(x.apps.map((a) => a.title))} ${x.apps.length === 1 ? "uses" : "use"} it too and ${x.apps.length === 1 ? "goes" : "go"} without.` : ""} It stays off until you switch it on again.</p>
-          <div class="pact"><button type="button" class="b p" disabled={d.busy === x.name} onclick={() => set(x, "off")}>Switch it off</button>{#if x.mode === "on"}<button type="button" class="b" disabled={d.busy === x.name} onclick={() => set(x, "auto")}>Only while there is room</button>{/if}<button type="button" class="b" onclick={() => (sure = "")}>Cancel</button></div>
+          <p>{EXTRAS[x.name].without}{x.apps.length ? ` ${andList(x.apps.map((a) => a.title))} ${x.apps.length === 1 ? "uses" : "use"} it too and ${x.apps.length === 1 ? "goes" : "go"} without.` : ""} It stays off until you turn it on again.</p>
+          <div class="pact"><button type="button" class="b p" disabled={d.busy === x.name} onclick={() => set(x, "off")}>Turn it off</button>{#if x.mode === "on"}<button type="button" class="b" disabled={d.busy === x.name} onclick={() => set(x, "auto")}>Only while there is room</button>{/if}<button type="button" class="b" onclick={() => (sure = "")}>Cancel</button></div>
         {/if}
       </div>
     {/if}

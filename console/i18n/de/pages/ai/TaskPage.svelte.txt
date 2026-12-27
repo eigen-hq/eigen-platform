@@ -55,8 +55,8 @@ It asks you something
 Do
   Umsetzen
 
-${headline(waits, title(waits.app))}. Waits for your yes
-  ${headline(waits, title(waits.app))}. Wartet auf dein Ja
+${headline(waits, title(waits.app))}. Waits for your approval
+  ${headline(waits, title(waits.app))}. Wartet auf deine Genehmigung
 
 Did
   Umgesetzt
@@ -100,7 +100,7 @@ Every word, every file and every step in it is gone. What came of it stays as it
 I could not open this task.
   Ich konnte diese Aufgabe nicht öffnen.
 
-reading the task
+loading the task
   das Laden der Aufgabe
 
 Opening the conversation …

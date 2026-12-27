@@ -71,7 +71,7 @@ A change of its models is on its way
   {aiModels.length ? ", dazu " : ""}Diktieren und Vorlesen
 
 Your AI limit
-  Deine Grenze für KI
+  Dein Limit für KI
 
 {money(aiLimit.spent, aiLimit.currency)} of {money(aiLimit.limit, aiLimit.currency)} this month
   {money(aiLimit.spent, aiLimit.currency)} von {money(aiLimit.limit, aiLimit.currency)} diesen Monat
@@ -80,13 +80,13 @@ Your AI limit
   {money(aiLimit.spent, aiLimit.currency)} von {money(aiLimit.limit, aiLimit.currency)} diesen Monat verbraucht
 
 Used up: it gets no answer until next month, or until an admin raises it.
-  Aufgebraucht: Die App bekommt erst nächsten Monat wieder Antworten, oder sobald ein Admin die Grenze erhöht.
+  Aufgebraucht: Die App bekommt erst nächsten Monat wieder Antworten, oder sobald ein Admin das Limit erhöht.
 
 All your own apps count toward it together.
   Alle deine eigenen Apps zählen hier zusammen.
 
-reading your AI limit
-  das Laden deiner Grenze für KI
+loading your AI limit
+  das Laden deines Limits für KI
 
 Asked for: ${who(asked).toLowerCase()}
   Angefragt: ${who(asked).replace(/^./, (x) => x.toLowerCase())}
@@ -139,5 +139,5 @@ Provider and model
 Switch
   Wechseln
 
-reading what {title} used of the models
+loading what {title} used of the models
   das Laden der KI-Nutzung von {title}

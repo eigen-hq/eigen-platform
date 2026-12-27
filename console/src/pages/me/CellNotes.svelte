@@ -61,7 +61,7 @@
   const rest = $derived(apps.filter((a) => !shown.some((g) => g.app === a.name)));
 </script>
 
-{#if failed}<Failure error={failed} doing="reading the notes" onretry={load} />{/if}
+{#if failed}<Failure error={failed} doing="loading the notes" onretry={load} />{/if}
 
 {#each shown as g (g.key)}
   <section>

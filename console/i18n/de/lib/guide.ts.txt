@@ -40,6 +40,9 @@ Installs
 [/access] Access
   Zugriff
 
+[/in-and-out] Network
+  Netzwerk
+
 [/storage] Storage
   Speicher
 

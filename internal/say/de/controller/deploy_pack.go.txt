@@ -11,13 +11,13 @@ Nothing to install.
   Es gibt nichts zu installieren.
 
 The agent packages this source, and this cell has no model provider: an admin chooses one under AI. Then start the install again.
-  Aus dieser Quelle macht ein Agent eine App, aber hier ist noch keine KI eingerichtet. Ein Admin wählt unter „KI“ einen Anbieter. Starte die Installation danach noch einmal.
+  Aus dieser Quelle macht ein Agent eine App, aber hier ist noch keine KI eingerichtet. Ein Admin wählt unter „KI“ einen Anbieter. Starte die Installation danach erneut.
 
 the source of the scan below: rules found no cell.yaml, Compose file, Dockerfile or app the builder knows. Find how the app runs from its files, a published image its README or registry names for example, or answer why it cannot run
   =
 
 Reading the Compose file again: {error}
-  Die Compose-Datei wird noch einmal gelesen: {error}
+  Die Compose-Datei wird erneut gelesen: {error}
 
 the Compose file below
   =
@@ -34,7 +34,7 @@ An image does not resolve under the name {name}: {~error}
 
 // {error}: …
 Asking the registry again for an image under the name {name}: {~error}
-  Die Registry wird noch einmal nach einem Image unter dem Namen {name} gefragt: {error}
+  Die Registry wird erneut nach einem Image unter dem Namen {name} gefragt: {error}
 
 image {image}. The rules made the manifest below from its config (version, port, platforms) and put it behind the cell's login. You cannot read the image's files: from what you know of this image and its documentation, add only what you are sure it needs to run, such as its database, cache or bucket wired into the variables it reads, its storage, the settings it must have, its secrets, and sign-in with cell accounts when it supports OpenID Connect. Keep source.image as it is. When you know nothing to add, answer so, and the platform installs the rules' manifest
   =
@@ -91,7 +91,7 @@ The packer asks you something.
   Agent Packer hat eine Frage an dich.
 
 Nobody found the port image {image} listens on. Deploy it again and give the port: its documentation names it, often 80, 3000 or 8080.
-  Auf welchem Port das Image {image} antwortet, ließ sich nicht herausfinden. Installier es noch einmal und gib den Port an. Er steht in der Anleitung des Images, oft ist es 80, 3000 oder 8080.
+  Auf welchem Port das Image {image} antwortet, ließ sich nicht herausfinden. Installiere es erneut und gib den Port an. Er steht in der Anleitung des Images, oft ist es 80, 3000 oder 8080.
 
 // {firstLine}: Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
 The packer found no way to fix it: {~firstLine}

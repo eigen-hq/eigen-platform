@@ -2,7 +2,7 @@ Their mail address is still missing: the invite goes there.
   Die Mailadresse fehlt noch. Dorthin geht die Einladung.
 
 Tap what ${name.split(/\s+/)[0]} needs.
-  Tipp an, was ${name.split(/\s+/)[0]} braucht.
+  Tippe an, was ${name.split(/\s+/)[0]} braucht.
 
 [plural] other
   weitere Person|weitere Personen
@@ -106,7 +106,7 @@ Opens only
 someone from outside
   jemand von außen
 
-There is no app yet to let someone in to. <a>Find the first one</a>
+There is no app yet to give someone access to. <a>Find the first one</a>
   Noch gibt es keine App, auf die du Zugriff geben kannst. <a>Erste App aussuchen</a>
 
 Their mail address
@@ -127,11 +127,11 @@ Someone has this one. {free} is free.
 Invite ${crew.length} people
   ${crew.length} Personen einladen
 
-Let ${first || "them"} in
-  ${first ? `${first} hereinlassen` : "Hereinlassen"}
+Give ${first || "them"} access
+  ${first ? `${first} Zugriff geben` : "Zugriff erlauben"}
 
-Make the account
-  Konto anlegen
+Create the account
+  Konto erstellen
 
 Invite ${first}
   ${first} einladen

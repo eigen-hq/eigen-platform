@@ -42,7 +42,7 @@
       {/each}
     </div>
   </First>
-  {#if !mail}<Section icon="mail" title="Mail" statement="Your mail would stay where it is" caption="This cell has no mail server of its own yet. Switch it on first, and the mailboxes come along too." wide><div class="act"><a class="b p" href="/mail">Set up mail</a></div></Section>{/if}
+  {#if !mail}<Section icon="mail" title="Mail" statement="Your mail would stay where it is" caption="This cell has no mail server of its own yet. Turn it on first, and the mailboxes come along too." wide><div class="act"><a class="b p" href="/mail">Set up mail</a></div></Section>{/if}
   <Section icon="map" title="How it goes" statement="Three small steps for you, the work is mine" wide>
     <ol class="how">
       {#each HOW as [icon, t, note], i (t)}<li style:--i={i}><span class="ic"><Icon name={icon} size={18} /></span><b>{t}</b><small>{note}</small></li>{/each}

@@ -69,7 +69,7 @@
     {/each}
   </div>
 {/if}
-{#if failed}<Failure error={failed} doing="reading who used the apps today" onretry={load} />{/if}
+{#if failed}<Failure error={failed} doing="loading who used the apps today" onretry={load} />{/if}
 {#if top.length}
   <div class="ptop">
     <span class="cap2">Used most today</span>

@@ -38,7 +38,7 @@ Whoever may open ${title} finds all of it
   Wer ${title} öffnen darf, findet alles daraus
 
 ${who}. What someone keeps to themselves in ${title} stays out, also when it becomes private later.
-  ${who}. Was jemand in ${title} für sich behält, bleibt draußen, auch wenn es erst später privat wird.
+  ${who}. Was jemand in ${title} für sich behält, wird nicht aufgenommen, auch wenn es erst später privat wird.
 
 Also what someone keeps private in there, such as own notes or a board for two. ${who}.
   Auch, was jemand dort privat hält, etwa eigene Notizen oder ein Board zu zweit. ${who}.
@@ -56,13 +56,13 @@ What is read
   Was gelesen wird
 
 Only what everyone in {title} sees. What someone keeps to themselves there stays out.
-  Nur, was in {title} alle sehen. Was jemand dort für sich behält, bleibt draußen.
+  Nur, was in {title} alle sehen. Was jemand dort für sich behält, wird nicht aufgenommen.
 
 Keep {p.title} out
-  Draußen halten: {p.title}
+  {p.title} ausschließen
 
 Stays out, nobody finds it
-  Bleibt draußen, niemand findet es
+  Nicht im Wissen, niemand findet es
 
 Bring {o.title} in
   Aufnehmen: {o.title}

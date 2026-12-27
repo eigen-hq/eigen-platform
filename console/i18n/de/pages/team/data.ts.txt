@@ -8,7 +8,7 @@ what colleagues asked for
   die Anfragen aus dem Team
 
 the record
-  das Protokoll
+  das Aktivitätsprotokoll
 
 the company
   die Angaben zur Firma

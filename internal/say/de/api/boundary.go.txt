@@ -5,7 +5,7 @@ what they asked agents, and what the agents read for it
   Fragen an die Agenten und was die Agenten dafür gelesen haben
 
 what people put into it
-  was Menschen dort eingeben
+  was Personen dort eingeben
 
 what the program holding this key sends
   was das Programm mit diesem Schlüssel schickt

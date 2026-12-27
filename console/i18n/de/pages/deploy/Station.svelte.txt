@@ -5,7 +5,7 @@
   Läuft gerade
 
 [failed] Failed
-  Nicht geklappt
+  Fehlgeschlagen
 
 [stopped] Cancelled
   Abgebrochen

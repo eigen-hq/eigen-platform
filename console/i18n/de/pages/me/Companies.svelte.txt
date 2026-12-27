@@ -1,4 +1,4 @@
-reading your companies
+loading your companies
   das Laden deiner Firmen
 
 ${one.name} is on your list. You sign in there once, with your account there.

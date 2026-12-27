@@ -10,8 +10,8 @@ entries are gone, or it shows wrong data
 the whole cell is gone
   die ganze Plattform ist weg
 
-brought back to the backup of ${w}, asked on the Backups page
-  auf das Backup von ${w} zurückgeholt, angefragt auf der Seite Backups
+restored to the backup of ${w}, asked on the Backups page
+  auf das Backup von ${w} zurückgesetzt, angefragt auf der Seite Backups
 
 [what] app
   =
@@ -22,7 +22,7 @@ a look into the backup of ${w}, asked on the Backups page
 [what] copy
   =
 
-bring back one ${f.path.endsWith("/") ? "folder" : "file"} as it was ${w}, asked on the Backups page
+restore one ${f.path.endsWith("/") ? "folder" : "file"} as it was ${w}, asked on the Backups page
   ${f.path.endsWith("/") ? "einen Ordner" : "eine Datei"} zurück auf den Stand von ${w}, angefragt auf der Seite Backups
 
 [what] file
@@ -64,8 +64,8 @@ ${called(r.app)} itself is as it was.
 opening a copy of ${called(r.app)}
   das Öffnen einer Kopie von ${called(r.app)}
 
-bringing ${called(r.app)} back
-  das Zurückholen von ${called(r.app)}
+restoring ${called(r.app)}
+  das Wiederherstellen von ${called(r.app)}
 
 See or remove the copy ›
   Kopie ansehen oder entfernen ›
@@ -73,8 +73,8 @@ See or remove the copy ›
 Open the change ›
   Änderung öffnen ›
 
-Asked for. It waits for a yes.
-  Angefragt. Es wartet auf ein Ja.
+Asked for. It waits for approval.
+  Angefragt. Es wartet auf Genehmigung.
 
 {called(r.app)} is not yours to decide alone: it stands under Changes.
   Über {called(r.app)} entscheidest du nicht allein. Die Anfrage steht unter Änderungen.
@@ -164,7 +164,7 @@ Another app
   Andere App
 
 First a place for the backups
-  Zuerst ein Ort für die Backups
+  Zuerst ein Speicherort für die Backups
 
 Without copies outside the cell nothing can come back
   Ohne Kopien außerhalb der Plattform kann nichts zurückkommen
@@ -184,11 +184,11 @@ Download it again
 If the cell is ever gone, open the sheet
   Ist die Plattform einmal weg, öffne das Blatt
 
-It says what to do, step by step, and brings back everyone, every app and all data. You lose at most what changed since ${last?.ok ? when(last.at) : "the last backup"}
-  Es sagt Schritt für Schritt, was zu tun ist, und holt alle Konten, jede App und alle Daten zurück. Verloren geht höchstens, was sich seit ${last?.ok ? when(last.at) : "dem letzten Backup"} geändert hat
+It says what to do, step by step, and restores everyone, every app and all data. You lose at most what changed since ${last?.ok ? when(last.at) : "the last backup"}
+  Es sagt Schritt für Schritt, was zu tun ist, und stellt alle Konten, jede App und alle Daten wieder her. Verloren geht höchstens, was sich seit ${last?.ok ? when(last.at) : "dem letzten Backup"} geändert hat
 
-Your host brings it back
-  Dein Hosting holt alles zurück
+Your host restores it
+  Dein Hosting stellt alles wieder her
 
 They keep the backups and what it takes. If the cell is ever gone, write to them
   Dort liegen die Backups und alles, was es dafür braucht. Ist die Plattform einmal weg, melde dich dort
@@ -217,7 +217,7 @@ ${called(app)} goes back
 Nothing that is there gets overwritten
   Was da ist, wird nicht überschrieben
 
-reading what changed
+loading what changed
   das Laden der geänderten Dateien
 
 I compare the files of {called(app)} …
@@ -233,7 +233,7 @@ comparing the backups of ${called(app)}
   das Vergleichen der Backups von ${called(app)}
 
 No file of {called(app)} was deleted or changed between then and the newest backup, {until}. Did it happen after that? Back {called(app)} up now, then I look again. Was it earlier? Go back further on the line.
-  Zwischen damals und dem neuesten Backup ({until}) wurde keine Datei von {called(app)} gelöscht oder geändert. Ist es danach passiert? Dann sichere {called(app)} jetzt, und ich sehe noch einmal nach. War es früher? Dann geh auf der Linie weiter zurück.
+  Zwischen damals und dem neuesten Backup ({until}) wurde keine Datei von {called(app)} gelöscht oder geändert. Ist es danach passiert? Dann sichere {called(app)} jetzt, und ich sehe erneut nach. War es früher? Dann geh auf der Linie weiter zurück.
 
 No file of {called(app)} was deleted or changed since then. Was it earlier? Go back further on the line.
   Seitdem wurde keine Datei von {called(app)} gelöscht oder geändert. War es früher? Dann geh auf der Linie weiter zurück.
@@ -242,7 +242,7 @@ Was it an entry, not a file?
   War es ein Eintrag und keine Datei?
 
 What people write in ${called(app)} is no file. Open it as it was ${then}, and take what you miss from there.
-  Was Menschen in ${called(app)} schreiben, ist keine Datei. Öffne eine Kopie mit dem Stand von ${then} und hol dir dort, was dir fehlt.
+  Was Personen in ${called(app)} schreiben, ist keine Datei. Öffne eine Kopie mit dem Stand von ${then} und hol dir dort, was dir fehlt.
 
 Open a copy
   Kopie öffnen
@@ -250,14 +250,14 @@ Open a copy
 [text] back
   zurück
 
-waits for a yes
-  wartet auf ein Ja
+waits for approval
+  wartet auf Genehmigung
 
 coming back …
   kommt zurück …
 
-Bring back {base(f.shown)}
-  {base(f.shown)} zurückholen
+Restore {base(f.shown)}
+  {base(f.shown)} wiederherstellen
 
 More changed than shown. Not there? Ask me, or open a copy of the whole app.
   Es hat sich mehr geändert, als hier steht. Nicht dabei? Frag mich, oder öffne eine Kopie der ganzen App.
@@ -272,25 +272,25 @@ On this cell that does not matter; on a new one the app may not open its data.
   Hier macht das nichts. Auf einer neuen Plattform kommt die App vielleicht nicht an ihre Daten.
 
 From right before you went back
-  Von kurz vor dem Zurückholen
+  Von kurz vor dem Wiederherstellen
 
-${called(app)} as it was before an earlier backup came back. Pick it to take that back.
+${called(app)} as it was before an earlier backup came back. Pick it to undo that.
   So war ${called(app)}, bevor ein früheres Backup zurückkam. Nimm dieses, um das rückgängig zu machen.
 
 It lies in the former place
-  Es liegt am früheren Ort
+  Es liegt am früheren Speicherort
 
 It can only come back once that place is in use again.
-  Es kann erst zurückkommen, wenn dieser Ort wieder genutzt wird.
+  Es kann erst zurückkommen, wenn dieser Speicherort wieder genutzt wird.
 
 Away for a few minutes. What changed since {then} stays in a safety backup, so you can undo it.
   Die App ist ein paar Minuten weg. Was sich seit {then} geändert hat, bleibt in einem eigenen Backup. So kannst du es rückgängig machen.
 
-Yes, bring it back
-  Ja, zurückholen
+Yes, restore it
+  Ja, wiederherstellen
 
-Bring {called(app)} back
-  {called(app)} zurückholen
+Restore {called(app)}
+  {called(app)} wiederherstellen
 
 To the exact minute
   Auf die Minute genau

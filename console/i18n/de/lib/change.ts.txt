@@ -7,16 +7,16 @@ Remove ${title} and delete its data
 Remove ${title}, keep its data
   ${title} entfernen und die Daten behalten
 
-Bring back ${title} from a backup
-  ${title} aus einem Backup zurückholen
+Restore ${title} from a backup
+  ${title} aus einem Backup wiederherstellen
 
 Restart ${title}
   ${title} neu starten
 
-Make a new admin password for ${title}
-  Ein neues Admin-Passwort für ${title} anlegen
+Create a new admin password for ${title}
+  Ein neues Admin-Passwort für ${title} erstellen
 
-Cut ${title} off from the network
+Disconnect ${title} from the network
   ${title} vom Netz trennen
 
 Put ${title} back on the network
@@ -89,7 +89,7 @@ Change who gets in to ${title}
   Die Zugangsregeln von ${title} ändern
 
 Change what one visitor may do in ${title}
-  Die Grenze für Aufrufe von ${title} ändern
+  Das Limit für Aufrufe von ${title} ändern
 
 Change how fast ${title} sends
   Die Bandbreite von ${title} ändern
@@ -110,7 +110,7 @@ Start ${title}
   ${title} starten
 
 Keep a second copy of the data of ${title}
-  Eine zweite Kopie der Daten von ${title} anlegen
+  Eine zweite Kopie der Daten von ${title} erstellen
 
 Drop the second copy of the data of ${title}
   Die zweite Kopie der Daten von ${title} entfernen
@@ -157,8 +157,8 @@ Apply the change
 [update] Done
   Fertig
 
-Bring the backup back
-  Backup zurückholen
+Restore the backup
+  Backup wiederherstellen
 
 [restore] Done
   Fertig
@@ -175,7 +175,7 @@ Set the new password
 [remove] Done
   Fertig
 
-Cut off
+Disconnect
   Vom Netz trennen
 
 Stop what it ran
@@ -228,6 +228,15 @@ ${Math.round(b / 1024)} KB
 
 ${b} bytes
   ${b} Bytes
+
+almost nothing
+  fast nichts
+
+1 core
+  1 Kern
+
+${decimal(v / 1000, 2)} cores
+  ${decimal(v / 1000, 2)} Kerne
 
 a failed probe
   keine Antwort
@@ -302,7 +311,7 @@ To come
   =
 
 rolls the change back
-  wird die Änderung zurückgenommen
+  wird die Änderung rückgängig gemacht
 
 fails the install; the app stays for a diagnosis
   gilt die Installation als gescheitert. Die App bleibt da, damit sich die Ursache finden lässt
@@ -320,7 +329,7 @@ If the app does not get well with it, it keeps the room: a volume never gets sma
   Hilft das der App nicht, behält sie den Platz trotzdem: Speicher wird nie wieder kleiner. Verloren geht nichts
 
 A rollback puts the previous settings back on the data as it is: nothing written is lost${keeps}
-  Wird die Änderung zurückgenommen, gelten wieder die alten Einstellungen, und die Daten bleiben, wie sie sind. Verloren geht nichts${keeps}
+  Wird die Änderung rückgängig gemacht, gelten wieder die alten Einstellungen, und die Daten bleiben, wie sie sind. Verloren geht nichts${keeps}
 
 its database
   in ihre Datenbank
@@ -346,8 +355,8 @@ until the rollback, at the latest ${VERIFY / 60} minutes after it runs healthy
 until the health check gives up
   bis feststeht, dass sie nicht läuft
 
-A rollback brings back the backup taken right before the change: what the app writes into ${into} from then ${until} is lost${keeps}
-  Wird die Änderung zurückgenommen, kommt das Backup von kurz davor wieder. Was die App ab da ${into} schreibt, ${until}, ist dann weg${keeps}
+A rollback restores the backup taken right before the change: what the app writes into ${into} from then ${until} is lost${keeps}
+  Wird die Änderung rückgängig gemacht, kommt das Backup von kurz davor wieder. Was die App ab da ${into} schreibt, ${until}, ist dann weg${keeps}
 
 , ${passed} of ${t.checks.length} checks passed
   , ${passed} von ${t.checks.length} Prüfungen bestanden
@@ -368,7 +377,7 @@ Counts as running only once its health check passes
   Die App gilt erst als installiert, wenn sie wirklich läuft
 
 Backup first, rolls back by itself if the health check fails
-  Vorher wird gesichert. Läuft die App danach nicht, wird die Änderung von selbst zurückgenommen
+  Vorher wird gesichert. Läuft die App danach nicht, wird die Änderung von selbst rückgängig gemacht
 
 The current state is backed up first
   Der jetzige Stand wird vorher gesichert
@@ -385,7 +394,7 @@ Its data stays as it is; an admin puts it back on the network with one click
 Settings and data stay as they are; every night its packages are checked again
   Einstellungen und Daten bleiben, wie sie sind. Die Pakete werden jede Nacht neu geprüft
 
-Backup first, the call as a rule an admin gave lets it; the backup brings the app back if it went wrong
+Backup first, the call as a rule an admin gave lets it; the backup restores the app if it went wrong
   Vorher wird gesichert. Dann kommt der Aufruf, den ein Admin mit einer Regel erlaubt hat. Geht etwas schief, kommt die App aus dem Backup zurück
 
 It only reads the help
@@ -434,7 +443,7 @@ Applied
   Erledigt
 
 [label] Failed
-  Nicht geklappt
+  Fehlgeschlagen
 
 ${c.requester.kind === "Agent" ? "proposed" : "asked for"} by ${by}
   ${c.requester.kind === "Agent" ? "vorgeschlagen" : "angefragt"} von ${by}
@@ -443,7 +452,7 @@ done by ${by} because it was asked to
   erledigt von ${by}, weil jemand darum gebeten hat
 
 ${asked}, approved automatically (undoable)
-  ${asked}, automatisch freigegeben (lässt sich rückgängig machen)
+  ${asked}, automatisch genehmigt (lässt sich rückgängig machen)
 
 done by an agent because ${personName(c.requester.name)} asked for it
   erledigt von einem Agenten, weil ${personName(c.requester.name)} darum gebeten hat
@@ -469,17 +478,17 @@ ${asked}, set aside: another option was chosen
 ${asked}, replaced by the agent's revised change
   ${asked}, ersetzt durch einen überarbeiteten Vorschlag des Agenten
 
-${asked}, taken back by itself: the problem is gone
+${asked}, withdrawn by itself: the problem is gone
   ${asked}, von selbst zurückgezogen, weil das Problem weg ist
 
 ${asked}, ${d === "Approved" ? "approved" : "declined"} by ${byWhom(c.approval.by)}
-  ${asked}, ${d === "Approved" ? "freigegeben" : "abgelehnt"} von ${byWhom(c.approval.by)}
+  ${asked}, ${d === "Approved" ? "genehmigt" : "abgelehnt"} von ${byWhom(c.approval.by)}
 
 [step] Failed
-  Nicht geklappt
+  Fehlgeschlagen
 
 Rolling back
-  Wird zurückgenommen
+  Wird rückgängig gemacht
 
 you or an admin
   dich oder einen Admin
@@ -512,7 +521,7 @@ Keeps files on ${vols.map((v) => `${v.name} (${v.size})`).join(", ")}
   Speichert eigene Dateien: ${vols.map((v) => `${v.name} (${v.size})`).join(", ")}
 
 Gets keys a person enters: ${creds.map((k) => k.name).join(", ")}
-  Bekommt Schlüssel, die ein Mensch eingibt: ${creds.map((k) => k.name).join(", ")}
+  Bekommt Schlüssel, die eine Person eingibt: ${creds.map((k) => k.name).join(", ")}
 
 Uses ${models.map((x) => `${x.name} (${!x.model || x.model === "default" ? "the cell's AI model" : x.model})`).join(", ")} with a key of its own
   Nutzt ${models.map((x) => `${x.name} (${!x.model || x.model === "default" ? "das KI-Modell der Plattform" : x.model})`).join(", ")} mit einem eigenen Schlüssel
@@ -563,7 +572,7 @@ Everyone who may open the app and has a mailbox here
   Alle, die die App öffnen dürfen und hier ein Postfach haben
 
 Reads what people and the cell's agents write to each other, and what the agents did
-  Liest, was Menschen und Agenten einander schreiben und was die Agenten getan haben
+  Liest, was Personen und Agenten einander schreiben und was die Agenten getan haben
 
 What
   Was
@@ -581,13 +590,13 @@ It stays inside the cell
   Es bleibt hier auf der Plattform
 
 Shows what people write to its AI, and what it answers, to whoever opens the app for looking into AI
-  Zeigt, was Menschen der KI darin schreiben und was sie antwortet: allen, die die App für Einblicke in die KI öffnen
+  Zeigt, was Personen der KI darin schreiben und was sie antwortet: allen, die die App für Einblicke in die KI öffnen
 
 In the company's app that shows it, such as Langfuse. It stays inside the cell
   In der App, die es zeigt, etwa Langfuse. Es bleibt hier auf der Plattform
 
 Everything in it goes into Knowledge, also what people keep private there: whoever may open the app finds it
-  Alles darin kommt ins Wissen, auch was Menschen dort privat ablegen: Wer die App öffnen darf, findet es
+  Alles darin kommt ins Wissen, auch was Personen dort privat ablegen: Wer die App öffnen darf, findet es
 
 What its database, files and storage hold, without passwords and keys
   Was in Datenbank, Dateien und Speicher der App liegt, ohne Passwörter und Schlüssel
@@ -637,8 +646,8 @@ Reaches the internet: websites and services outside the cell
 Reaches the internet on ports 80 and 443 only
   Erreicht das Internet nur über die Ports 80 und 443
 
-Bring back one file of ${title}
-  Eine Datei von ${title} zurückholen
+Restore one file of ${title}
+  Eine Datei von ${title} wiederherstellen
 
 [deciders] you
   dich

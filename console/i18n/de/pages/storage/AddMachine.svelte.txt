@@ -22,14 +22,14 @@ Which server should we rent or buy as one more machine? Look up what the cell is
 Help me choose
   Hilf mir bei der Wahl
 
-making the key
-  das Anlegen des Schlüssels
+creating the key
+  das Erstellen des Schlüssels
 
 Run one line on it
   Führ einen Befehl darauf aus
 
 Open the server's window for commands, as root: most hosts have a button for it on the server's page, often called Console. Paste the first line and press Enter. When it asks for the key, paste the second one. It stays invisible, and that is right.
-  Öffne das Fenster für Befehle auf dem Server, als „root“. Bei den meisten Anbietern gibt es dafür auf der Seite des Servers einen Knopf, oft „Konsole“. Füg die erste Zeile ein und drück Enter. Fragt er nach dem Schlüssel, füg die zweite ein. Sie bleibt dabei unsichtbar, das ist richtig so.
+  Öffne das Fenster für Befehle auf dem Server, als „root“. Bei den meisten Anbietern gibt es dafür auf der Seite des Servers einen Knopf, oft „Konsole“. Füge die erste Zeile ein und drück Enter. Fragt er nach dem Schlüssel, füge die zweite ein. Sie bleibt dabei unsichtbar, das ist richtig so.
 
 [word] command
   =

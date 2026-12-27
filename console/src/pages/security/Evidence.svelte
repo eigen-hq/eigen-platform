@@ -134,7 +134,7 @@
         {#if made}
           <Notice>Saved as <b>{made}</b>. Give the auditor this one file, nothing else is needed.</Notice>
         {/if}
-        {#if makeFailed}<div class="fail"><Failure error={makeFailed} doing="making the package" onretry={make} /></div>{/if}
+        {#if makeFailed}<div class="fail"><Failure error={makeFailed} doing="creating the package" onretry={make} /></div>{/if}
       {/if}
     </Fence></section>
   </div>
@@ -144,10 +144,10 @@
 <div class="dgrid">
   {#if gaps.length}
     <Section icon="tools" title="What the auditor may ask about" statement={gaps.length === 1 ? "One thing is still open" : `${Word(gaps.length)} things are still open`} wide>
-      {#snippet link()}{#if ask.can}<button type="button" class="b p" onclick={() => ask.open(`Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evidence over:\n${gaps.map((g) => `- ${g.text}`).join("\n")}`, "Audit evidence", false)}>{gaps.length === 1 ? "Fix it with me" : "Fix them with me"}</button>{/if}{/snippet}
+      {#snippet link()}{#if ask.can}<button type="button" class="b p" onclick={() => ask.open(`Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evidence over:\n${gaps.map((g) => `- ${g.text}`).join("\n")}`, "Audit evidence", false)}>{gaps.length === 1 ? "Fix with agent" : "Fix them with me"}</button>{/if}{/snippet}
       {#each all ? gaps : gaps.slice(0, FEW) as g}
         <Row icon={ICONS[g.part.key]} title={g.text} note={g.part.title}>
-          {#snippet trail()}<a class="b" href={g.page}>Look at it</a>{/snippet}
+          {#snippet trail()}<a class="b" href={g.page}>View</a>{/snippet}
         </Row>
       {/each}
       {#if gaps.length > FEW}<div class="pline0"><button type="button" class="lk" onclick={() => (all = !all)}>{all ? "Only the first" : `${gaps.length - FEW} more ›`}</button></div>{/if}
@@ -166,7 +166,7 @@
       </div>
       {#if sel.gaps.length}
         <div class="pcard">
-          {#each sel.gaps as g}<Row icon="warn" title={g.text}>{#snippet trail()}<a class="b" href={g.page}>Look at it</a>{/snippet}</Row>{/each}
+          {#each sel.gaps as g}<Row icon="warn" title={g.text}>{#snippet trail()}<a class="b" href={g.page}>View</a>{/snippet}</Row>{/each}
         </div>
       {:else if sel.state === "missing"}
         <p class="sh-p">Nothing to fix here: the platform cannot record it yet. Tell your auditor how you cover it today.</p>

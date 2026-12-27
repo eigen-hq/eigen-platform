@@ -14,12 +14,12 @@ Before you start: admins decide everything. A manager decides updates, restarts 
 ## Decide on a change
 
 1. Open Changes. **Waits for you** on top shows each change only a person can decide, newest first, with who proposed it and why. A long list shows the first few and opens to the others.
-2. Press **Yes** to run it as proposed, or **No**. Nothing else changes until you answer. **Later** puts it off until tomorrow at eight, for you alone: it then stands under **Put off** at the end of the page, and **Bring back** gets it back right away.
+2. Press **Approve** to run it as proposed, or **Decline**. Nothing else changes until you answer. **Later** puts it off until tomorrow at eight, for you alone: it then stands under **Put off** at the end of the page, and **Show it now** gets it back right away.
    When several updates wait for the same yes, an offer names them and one press approves them all; each still backs up first and goes back by itself if its app does not come up.
 3. To see first what it does, press the change itself. Its page shows **Waits for you** on top: who proposed it and why, **Why it asks first**, and what the app gets with it. Below it, **What a yes does** draws the app before and after the change and the steps in between, and **If it goes wrong** says what a rollback would do.
 4. Optional: press **Change the checks** (or **Add checks**) to set what proves the change worked.
 5. Optional, for an update: press **Edit the change** to approve another version or setting than the one proposed, for example `"version": "2.3"` instead of `"2.4"`.
-6. Press **Yes** (or **Yes, as edited**), or press **No** and write why, then **Yes, decline**. The agent that proposed it hears your reason and proposes something else.
+6. Press **Approve** (or **Approve as edited**), or press **Decline** and write why, then **Yes, decline**. The agent that proposed it hears your reason and proposes something else.
 
 Result: an approved change runs, and the week below shows how it ended: done, or rolled back if the app was not healthy afterwards.
 
@@ -60,12 +60,12 @@ Result: a new change puts back what the first one replaced, with a backup first 
 - A check proves a change worked after the health check: memory, processor or response time below a limit, no restarts, or no log line with a given text, for a time you set.
 - A change's page shows **What changed**, **Why**, and what happens **If it goes wrong**. **Show for technicians** lists its backup, image and reference; **Show the exact change** shows what it writes.
 - On an app's or a machine's page, each chart marks the changes in its time span. Admins open one to compare processor, memory, response time and errors before and after it. It never says the change caused a difference.
-- Restarts and installs have no undo. To undo an install, remove the app (Guide: Remove an app). A restore of the mailboxes has none either: bring back an earlier copy on the Mail page, under Mail backup.
+- Restarts and installs have no undo. To undo an install, remove the app (Guide: Remove an app). A restore of the mailboxes has none either: restore an earlier copy on the Mail page, under Mail backup.
 - When an agent proposes another change for the same app in a later turn of its task, after your reply or after the news of a change, its earlier change that still waits is set aside: the log shows it "replaced by the agent's revised change", and you decide only the new one.
 
 ## If it does not work
 
-- Every failure in the console reads the same way: what happened, why, and what to do, with a button for the step that helps. **Try again** repeats what you did, where that helps. Admins press **Fix it with me**: Ops looks into it right there, with all of it as context, and you can answer it. **Show for technicians** shows the failure's code, the record that proves it and the technical text.
+- Every failure in the console reads the same way: what happened, why, and what to do, with a button for the step that helps. **Try again** repeats what you did, where that helps. Admins press **Fix with agent**: Ops looks into it right there, with all of it as context, and you can answer it. **Show for technicians** shows the failure's code, the record that proves it and the technical text.
 - **Waiting** for long: nobody with the right has decided. A change that waits does not expire. Approve it, or ask an admin.
 - **Rolled back**: the health check or a check failed, and the platform put the previous settings back. The data stays as it is; the change names the backup taken before, and a person decides whether to restore it (Guide: Restore data from a backup).
 - Failed: the change did not run to its end; its page says why. A failed install leaves the app so an agent can diagnose it.
@@ -79,8 +79,8 @@ Result: a new change puts back what the first one replaced, with a backup first 
 ## Details
 
 - The change's page also shows: for a restore, which backup it brings back, and the file when one file comes back; for an install or an update that touches access, what the app gets (who signs in, who may open it, ports past the sign-in, data, keys, models, the internet, the kind of machine it runs on), with what reaches past the sign-in marked as a warning; the image the version is fixed to, under **Image**; how a copy of the app ran when an agent tried the change there first; and **Show the exact change**.
-- A rollback either "puts the previous settings back on the data as it is", or "brings back the backup taken right before the change", losing what the app wrote since. A grown volume or database never shrinks again, so a change that only gave more room has no undo: its page says **The room stays**.
-- A yes holds for exactly what you saw. Choosing one option of an agent's answer sets the others aside. **Change the checks** turns the button into **Yes, with these checks**.
+- A rollback either "puts the previous settings back on the data as it is", or "restores the backup taken right before the change", losing what the app wrote since. A grown volume or database never shrinks again, so a change that only gave more room has no undo: its page says **The room stays**.
+- A yes holds for exactly what you saw. Choosing one option of an agent's answer sets the others aside. **Change the checks** turns the button into **Approve with these checks**.
 - **Edit the change** approves your edit in the same step, never before: the platform checks it as it checks a proposal, fixes the image of the version you set, and rates its risk again. The change keeps what was proposed beside what runs (`proposed` and `patch` in `getChange`), and your name as the one who approved, so the log shows who changed what. The agent hears what ran. A manager decides an edit only when they decide both the change as proposed and as edited.
 - What the cell still needs stands ready at once: the last month, and the newest 20 changes of each app. Everything older moves into the platform's database and comes when you ask for it, with the same page and the same words (`before` of `listChanges`). In a cell with more than 500 changes in a month the oldest go there sooner, never within a week. There they stay this year and the three after it.
 - A decline's reason takes up to 1000 characters; a manager's stays on the change. Everyone else sees the plan only, marked "Waits for an admin". Your assistant approves or declines for you when you tell it to; to delete data for good it needs your yes to exactly that.

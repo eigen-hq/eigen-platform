@@ -23,7 +23,7 @@
 
   let view = $state<View | null>(null);
   let failed = $state<unknown>("");
-  let failedDoing = $state("reading people's own apps");
+  let failedDoing = $state("loading people's own apps");
   // The app whose End waits for a second click, and the ones ending.
   let ending = $state("");
   let ended = $state<string[]>([]);
@@ -34,7 +34,7 @@
       view = must(await from.GET("/v0/own-apps"));
       failed = "";
     } catch (e) {
-      failedDoing = "reading people's own apps";
+      failedDoing = "loading people's own apps";
       failed = e;
     }
   }

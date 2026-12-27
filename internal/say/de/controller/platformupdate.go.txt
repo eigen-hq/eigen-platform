@@ -14,7 +14,7 @@ a backup of {app} is running
   gerade läuft ein Backup von {app}
 
 a restore of {app} is running
-  gerade wird {app} aus einem Backup zurückgeholt
+  gerade wird {app} aus einem Backup wiederhergestellt
 
 an export is running
   gerade läuft ein Export

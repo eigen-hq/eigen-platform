@@ -32,7 +32,7 @@
   const guests = $derived(app.cutOff || app.firstSignIn.pending || s.block || app.owner ? [] : (s.bound?.guests ?? []).map((g) => g.name || g.username));
   const all = $derived([...[...may].sort((x, y) => Number(signed.has(y)) - Number(signed.has(x))).map((u) => s.names[u] ?? u), ...guests]);
   const faces = $derived([...all.slice(0, 6 - Math.min(guests.length, 2)), ...guests].filter((x, i, l) => l.indexOf(x) === i).slice(0, 6));
-  const people = $derived(app.cutOff ? "Nobody, while it is cut off" : app.owner || app.open || s.block || app.firstSignIn.pending ? s.who : s.bound ? `${!app.groups.length && may.length > 2 ? "All " : ""}${plural(may.length, "person", "people")}${guests.length ? `${agents.length ? "," : " and"} ${guests.length} from outside` : ""}${agents.length ? ` and ${agents.length === 1 ? "an agent" : `${agents.length} agents`}` : ""}` : s.who);
+  const people = $derived(app.cutOff ? "Nobody, while it is disconnected" : app.owner || app.open || s.block || app.firstSignIn.pending ? s.who : s.bound ? `${!app.groups.length && may.length > 2 ? "All " : ""}${plural(may.length, "person", "people")}${guests.length ? `${agents.length ? "," : " and"} ${guests.length} from outside` : ""}${agents.length ? ` and ${agents.length === 1 ? "an agent" : `${agents.length} agents`}` : ""}` : s.who);
   const which = $derived(app.cutOff || app.owner || app.open || s.block || app.firstSignIn.pending || !s.bound || !app.groups.length ? "" : s.who);
 
   // In the house. Order by what people know first.
@@ -145,7 +145,7 @@
 
     <div class="out" data-at="out">
       <span class="cap">{s.bound?.hosts.length && !app.cutOff ? "Outside, this week" : "Outside"}</span>
-      {#if app.cutOff}<p class="none">Closed, while it is cut off.</p>
+      {#if app.cutOff}<p class="none">Closed, while it is disconnected.</p>
       {:else if shown.length || free}
         <div class="os">
           {#each shown as a, i (a.key)}

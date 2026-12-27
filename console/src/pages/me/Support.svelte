@@ -94,20 +94,20 @@
 </script>
 
 {#if said}<Notice kind={said.bad ? "care" : "done"}>{said.text}</Notice>{/if}
-{#if failed}<Failure error={failed} doing="reading the support accounts" onretry={load} />{/if}
+{#if failed}<Failure error={failed} doing="loading the support accounts" onretry={load} />{/if}
 {#if actFailed && !form}<Failure error={actFailed} doing="changing support's access" />{/if}
 
 {#if support}
   {#each support as a (a.username)}
     {#if form?.account === a.username}
       <form class="ed" onsubmit={save}>
-        <div class="who"><span class="fa on" data-i={initials(form.name)}></span><b>Let {form.name} in</b></div>
+        <div class="who"><span class="fa on" data-i={initials(form.name)}></span><b>Give {form.name} access</b></div>
         {#if actFailed}<Failure error={actFailed} doing="letting {form.name} in" />{/if}
         <label>What should they look at?<textarea bind:value={form.reason} rows="2" required placeholder="The wiki is slow since Monday"></textarea></label>
         <div class="pick"><span class="cap2">What they may do</span><Seg label="What they may do" options={LEVELS} bind:value={form.level} /><small>{levelHint[form.level]}</small></div>
         <label>For how long<select bind:value={form.minutes}>{#each FOR as [m, text] (m)}<option value={m}>{text}</option>{/each}</select><small>Then they are locked again.</small></label>
         <div class="pact">
-          <button class="b p" disabled={busy || !form.reason.trim()}>Let in</button>
+          <button class="b p" disabled={busy || !form.reason.trim()}>Give access</button>
           <button type="button" class="b" disabled={busy} onclick={() => ((form = null), (actFailed = null))}>Cancel</button>
         </div>
       </form>
@@ -117,7 +117,7 @@
         {#snippet trail()}
           {#if admin}
             {#if a.open}<button class="b" disabled={busy} onclick={() => end(a)}>End now</button>{/if}
-            <button class="b" disabled={busy} onclick={() => letIn(a)}>{a.open ? "Change" : "Let in"}</button>
+            <button class="b" disabled={busy} onclick={() => letIn(a)}>{a.open ? "Change" : "Give access"}</button>
           {/if}
         {/snippet}
       </Row>

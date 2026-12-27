@@ -22,7 +22,7 @@ ${a.title || a.name}: ${short[to].toLowerCase()}, from an agent's answer in the 
 ${reachLine(to)}, from now on.
   Ab jetzt gilt: ${reachLine(to)}.
 
-reading the address of {b.subject}
+loading the address of {b.subject}
   das Laden der Adresse von {b.subject}
 
 the address of {b.subject}

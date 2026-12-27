@@ -17,7 +17,7 @@ Tools outside the cell
   Programme von außen
 
 ${reach(c)} · added by ${byWhom(c.by)} ${ago(c.created)}
-  ${reach(c)} · angelegt von ${byWhom(c.by)} ${ago(c.created)}
+  ${reach(c)} · erstellt von ${byWhom(c.by)} ${ago(c.created)}
 
 waiting for the database's address
   das Warten auf die Adresse der Datenbank
@@ -29,7 +29,7 @@ The tool's name
   Name des Programms
 
 Give it a login
-  Zugang anlegen
+  Zugang erstellen
 
 Room
   Platz

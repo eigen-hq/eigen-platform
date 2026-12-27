@@ -1,4 +1,4 @@
-Door
+[door] Access
   Zugang
 
 The way of {way.host} from the browser to {a.what}

@@ -1,5 +1,5 @@
 ${f.name} has more than ${MAX.toLocaleString("en")} bytes: put it where the team keeps documents and link it.
-  ${f.name} ist länger als ${MAX.toLocaleString("de-DE")} Byte. Leg die Datei dort ab, wo dein Team Dokumente aufbewahrt, und verlinke sie hier.
+  ${f.name} ist länger als ${MAX.toLocaleString("de-DE")} Byte. Lege die Datei dort ab, wo dein Team Dokumente aufbewahrt, und verlinke sie hier.
 
 Change what you shared
   Deinen Eintrag ändern
@@ -20,7 +20,7 @@ Title
   Titel
 
 e.g. How we restore a deleted file
-  z. B. So holen wir eine gelöschte Datei zurück
+  z. B. So stellen wir eine gelöschte Datei wieder her
 
 At most 200 characters; this has {titleLength}.
   Höchstens 200 Zeichen, hier sind es {titleLength}.

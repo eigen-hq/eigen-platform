@@ -29,7 +29,7 @@
 
 <div class="dsec">
   {#if !notes}
-    <Failure error={lost} doing="reading what I remember about you" {onretry} />
+    <Failure error={lost} doing="loading what I remember about you" {onretry} />
   {:else}
     <div class="ds-b first"><b>{live === 1 ? "One note" : live ? `${Word(live)} notes` : "Nothing yet"}</b></div>
     <div class="gs">

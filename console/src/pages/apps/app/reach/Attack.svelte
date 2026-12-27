@@ -31,7 +31,7 @@
     busy = true;
     failed = null;
     try {
-      must(await api.PUT("/v0/apps/{name}/under-attack", { params: { path: { name: s.name } }, body: to ? { on: true, minutes: Number(long), reason: "switched on in the console" } : { on: false, reason: "switched off in the console" } }));
+      must(await api.PUT("/v0/apps/{name}/under-attack", { params: { path: { name: s.name } }, body: to ? { on: true, minutes: Number(long), reason: "turned on in the console" } : { on: false, reason: "turned off in the console" } }));
       await s.readAttack();
       now = Date.now();
     } catch (e) {
@@ -47,7 +47,7 @@
   <div class="t">
     {#if on}
       <b>Every browser is checked until {clock(on.until)}</b>
-      <small>Since {ago(on.since)}{on.by ? `, switched on by ${s.names[on.by] ?? byWhom(on.by)}` : ""}{on.paths?.length ? `, only ${either(on.paths)}` : ""}</small>
+      <small>Since {ago(on.since)}{on.by ? `, turned on by ${s.names[on.by] ?? byWhom(on.by)}` : ""}{on.paths?.length ? `, only ${either(on.paths)}` : ""}</small>
       <span class="left"><Bar pct={left * 100} label="{Math.round(left * 100)} percent of the time is left" /></span>
     {:else}
       <b>Under attack?</b>
@@ -55,7 +55,7 @@
       {#if s.admin}<span class="long"><Seg bind:value={long} options={[["60", "An hour"], ["360", "6 hours"], ["1440", "A day"], ["10080", "A week"]]} label="For how long" /></span>{/if}
     {/if}
   </div>
-  {#if s.admin}<button class="b" class:p={!on} disabled={busy} onclick={() => set(!on)}>{on ? "Stop the check" : busy ? "Switching on …" : "Check every visitor"}</button>{/if}
+  {#if s.admin}<button class="b" class:p={!on} disabled={busy} onclick={() => set(!on)}>{on ? "Stop the check" : busy ? "Turning on …" : "Check every visitor"}</button>{/if}
 </div>
 {#if failed}<Failure error={failed} doing="switching the visitor check of {s.title}" onretry={() => set(!on)} />{/if}
 

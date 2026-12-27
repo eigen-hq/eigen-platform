@@ -5,13 +5,13 @@ of {format(limit)}
   von {format(limit).replace(/Kerne$/, "Kernen")}
 
 , limit ${format(limit)}
-  , Grenze ${format(limit)}
+  , Limit ${format(limit)}
 
 ${read(sel)} at ${moment(sel.at)}
   ${read(sel)}, ${moment(sel.at)} Uhr
 
 limit
-  Grenze
+  Limit
 
 [$derived] lowest
   mindestens

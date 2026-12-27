@@ -62,10 +62,10 @@
   const holes = $derived(app.vulnerabilities ? holesSaid(app.vulnerabilities, obj(app.spec).autoUpdate === true, s.title) : undefined);
   const bad = $derived(serious(app.vulnerabilities?.counts));
   const safe = $derived<Line[]>([
-    ...on(!app.copyOf, () => ({ key: "net", icon: "globe", name: "Internet", is: app.cutOff ? "cut off" : fresh ? `${word(fresh)} new ${fresh === 1 ? "place" : "places"}` : s.online ? "open" : "closed", tone: fresh ? "warn" : undefined, go: () => s.show("outside") })),
+    ...on(!app.copyOf, () => ({ key: "net", icon: "globe", name: "Internet", is: app.cutOff ? "disconnected" : fresh ? `${word(fresh)} new ${fresh === 1 ? "place" : "places"}` : s.online ? "open" : "closed", tone: fresh ? "warn" : undefined, go: () => s.show("outside") })),
     { key: "malware", icon: "shield", name: "Malicious packages", is: finds ? `${finds} found` : app.malware ? (clean(app.malware).tone === "ok" ? "none" : "not all checked") : "not checked yet", tone: finds ? "bad" : undefined, ...(s.admin ? { href: MALWARE } : {}) },
     ...on(q, () => ({ key: "files", icon: "files", name: "Files people put in", is: q!.waiting ? `${q!.waiting} held back` : q!.ok ? "each one checked" : q!.unread ? "could not be read" : "not checked", tone: q!.waiting ? "bad" : q!.ok ? undefined : "warn", href: MALWARE })),
-    ...on(app.vulnerabilities || (s.admin && !app.copyOf), () => ({ key: "holes", icon: "bug", name: "Security holes", is: !holes ? "not scanned yet" : holes.act === "update" ? "update waits" : bad ? `${bad} serious` : "none serious", tone: holes?.tone === "warn" ? "warn" : undefined, go: () => s.show("holes") })),
+    ...on(app.vulnerabilities || (s.admin && !app.copyOf), () => ({ key: "holes", icon: "bug", name: "Security vulnerabilities", is: !holes ? "not scanned yet" : holes.act === "update" ? "update waits" : bad ? `${bad} serious` : "none serious", tone: holes?.tone === "warn" ? "warn" : undefined, go: () => s.show("holes") })),
     ...on(s.sensor && !app.owner, () => ({ key: "watched", icon: "eye", name: "Watched", is: alerts ? `${alerts} to look at` : s.sensor!.watched < s.sensor!.machines ? `on ${s.sensor!.watched} of ${s.sensor!.machines} machines` : "day and night", tone: alerts ? "bad" : undefined, href: "/malware" })),
   ]);
 

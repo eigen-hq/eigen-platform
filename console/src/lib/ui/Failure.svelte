@@ -122,7 +122,7 @@
         <div class="acts">
           {#each s.ways.filter((w) => w.href) as w}<a class="b" class:p={w === go} href={w.href} target={w.out ? "_blank" : undefined} rel={w.out ? "noreferrer" : undefined}>{w.label}{#if w.out}<span aria-hidden="true">↗</span>{/if}</a>{/each}
           {#if retry}<button type="button" class="b" class:p={main === "retry"} disabled={busy} onclick={again}>{trying ? "Trying again …" : "Try again"}</button>{/if}
-          {#if canAsk}<button type="button" class="b" class:p={main === "ask"} disabled={busy} onclick={ask}>{asking ? "On my way …" : "Fix it with me"}</button>{/if}
+          {#if canAsk}<button type="button" class="b" class:p={main === "ask"} disabled={busy} onclick={ask}>{asking ? "On my way …" : "Fix with agent"}</button>{/if}
         </div>
       {:else if !s.ways.length}
         <p>{signedIn()?.role === "admin" ? "Tell me below how you would like to go on." : "If it stays like this, tell whoever looks after your IT. They see here what happened."}</p>

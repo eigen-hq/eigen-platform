@@ -65,13 +65,13 @@ export function headline(c: Change, appTitle: string): string {
     case "remove":
       return c.deleteData ? `Remove ${title} and delete its data` : `Remove ${title}, keep its data`;
     case "restore":
-      return `Bring back ${title} from a backup`;
+      return `Restore ${title} from a backup`;
     case "restart":
       return `Restart ${title}`;
     case "password":
-      return `Make a new admin password for ${title}`;
+      return `Create a new admin password for ${title}`;
     case "isolate":
-      return `Cut ${title} off from the network`;
+      return `Disconnect ${title} from the network`;
     case "reconnect":
       return `Put ${title} back on the network`;
     // What runs in the app, by what it does (E-1289): a command, a path or a
@@ -147,13 +147,13 @@ export function steps(c: Change): string[] {
   const all = {
     install: ["Check the manifest", "Install", HEALTH, "Done"],
     update: [...(roomOnly(c) ? [] : [BACKUP]), "Apply the change", HEALTH, "Done"],
-    restore: [BACKUP_FIRST, "Bring the backup back", HEALTH, "Done"],
+    restore: [BACKUP_FIRST, "Restore the backup", HEALTH, "Done"],
     restart: ["Start it again", HEALTH, "Done"],
     password: ["Set the new password", "Done"],
     remove: [BACKUP, "Remove", "Done"],
     // A malicious package in a running app (E-463): first the cut, so
     // nothing leaves while the backup runs.
-    isolate: ["Cut off", "Stop what it ran", BACKUP, "Done"],
+    isolate: ["Disconnect", "Stop what it ran", BACKUP, "Done"],
     reconnect: ["Put back", "Done"],
     // A help, or a command an admin's rule says reads or adds, makes no
     // backup (E-531).
@@ -177,7 +177,8 @@ function figure(kind: Check["kind"], v: number): string {
     case "memoryBelow":
       return bytes(v);
     case "cpuBelow":
-      return `${decimal(v / 1000, 3)} ${v === 1000 ? "core" : "cores"}`;
+      // Under a hundredth of a core, "0 cores" would read like a fault.
+      return v < 10 ? "almost nothing" : v === 1000 ? "1 core" : `${decimal(v / 1000, 2)} cores`;
     case "responseTimeBelow":
       return v >= 10000 ? "a failed probe" : v >= 1000 ? `${decimal(v / 1000, 2)} s` : `${v} ms`;
     case "noRestarts":
@@ -259,7 +260,7 @@ export function rollbackLine(c: Change): string {
   );
   const into = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? "its data");
   const until = c.checks?.length ? `until the rollback, at the latest ${VERIFY / 60} minutes after it runs healthy` : "until the health check gives up";
-  return `A rollback brings back the backup taken right before the change: what the app writes into ${into} from then ${until} is lost${keeps}`;
+  return `A rollback restores the backup taken right before the change: what the app writes into ${into} from then ${until} is lost${keeps}`;
 }
 
 /** How the task's try of the change on the app's copy went (E-319), "" for none. */
@@ -297,7 +298,7 @@ export const safety = (c: Change): string =>
     // A copy or a personal app keeps no backups (E-189, E-318).
     isolate: "Its data stays as it is; an admin puts it back on the network with one click",
     reconnect: "Settings and data stay as they are; every night its packages are checked again",
-    call: "Backup first, the call as a rule an admin gave lets it; the backup brings the app back if it went wrong",
+    call: "Backup first, the call as a rule an admin gave lets it; the backup restores the app if it went wrong",
     command: c.command?.help?.length
       ? "It only reads the help"
       : !quiet(c)
@@ -384,7 +385,7 @@ export function people(c: Change): string {
   // The agent proposed a revised change in its place (E-527).
   if (d === "Rejected" && c.approval.by === "policy:revised") return `${asked}, replaced by the agent's revised change`;
   // The problem it was for is gone (E-841).
-  if (d === "Rejected" && c.approval.by === "policy:settled") return `${asked}, taken back by itself: the problem is gone`;
+  if (d === "Rejected" && c.approval.by === "policy:settled") return `${asked}, withdrawn by itself: the problem is gone`;
   return d && c.approval.by ? `${asked}, ${d === "Approved" ? "approved" : "declined"} by ${byWhom(c.approval.by)}` : asked;
 }
 
@@ -524,6 +525,6 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
 
 /** What a change does, in words for the first level. */
 export function named(c: Change, title: string): string {
-  if (c.action === "restore" && c.path) return `Bring back one file of ${title}`;
+  if (c.action === "restore" && c.path) return `Restore one file of ${title}`;
   return headline(c, title);
 }

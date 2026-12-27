@@ -13,7 +13,7 @@ const TO_APP: Record<string, (app: string) => string> = {
   updateApp: (a) => `Change ${a}: its settings, resources and version`,
   copyApp: (a) => `Copy ${a} to try a change on`,
   createBackup: (a) => `Back up ${a}`,
-  restoreApp: (a) => `Propose bringing back a backup of ${a}`,
+  restoreApp: (a) => `Propose restoring a backup of ${a}`,
   removeApp: (a) => `Propose removing ${a}`,
   callAppTool: (a) => `Use the tools of ${a}`,
 };

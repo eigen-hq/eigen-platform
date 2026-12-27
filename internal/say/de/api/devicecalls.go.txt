@@ -35,7 +35,7 @@ Computers look for exactly this name, and it has at most 32 characters.
   Computer suchen genau nach diesem Namen. Er hat höchstens 32 Zeichen.
 
 Copy it from the list of networks on a computer.
-  Kopier ihn aus der Liste der Netzwerke auf einem Computer.
+  Kopiere ihn aus der Liste der Netzwerke auf einem Computer.
 
 This cannot be the Wi-Fi's password
   Das kann nicht das Passwort des WLANs sein
@@ -59,7 +59,7 @@ An app is named by its id, such as org.mozilla.firefox.
   Eine App hat dort eine Kennung, zum Beispiel org.mozilla.firefox.
 
 Look for it by its name.
-  Such nach ihrem Namen.
+  Suche nach ihrem Namen.
 
 Groups say whose computers get the app.
   Über die Gruppen legst du fest, wessen Computer die App bekommen.
@@ -115,7 +115,7 @@ Sign in and see your computers
   Anmelden und deine Computer ansehen
 
 If you have the computer, open Devices, click it and press It turned up. It unlocks within a minute of being on.
-  Hast du den Computer, öffne Geräte, klick ihn an und drück auf „Er ist wieder da“. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
+  Hast du den Computer, öffne Geräte, klicke ihn an und dann auf „Er ist wieder da“. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
 
 Sign in and see your computer
   Anmelden und deinen Computer ansehen
@@ -151,7 +151,7 @@ Everything on it is gone, the system too, so there is nothing left to unlock.
   Alles darauf ist weg, auch das System. Zu entsperren gibt es nichts mehr.
 
 Install a system on it, then add it again.
-  Installier ein System darauf und füg ihn dann neu hinzu.
+  Installiere ein System darauf und füge ihn dann neu hinzu.
 
 Take it off the list.
   Nimm ihn von der Liste.
@@ -166,7 +166,7 @@ Only a locked computer can be erased
   Nur ein gesperrter Computer lässt sich löschen
 
 Reporting it lost locks it first, which can be undone. Erasing cannot.
-  Meldest du ihn als verloren, sperrt er sich erst einmal. Das kannst du zurücknehmen, das Löschen nicht.
+  Meldest du ihn als verloren, sperrt er sich erst einmal. Das kannst du rückgängig machen, das Löschen nicht.
 
 Report it lost.
   Melde ihn als verloren.
@@ -184,7 +184,7 @@ allowed is true or false.
   allowed ist true oder false.
 
 Send it again with one of the two.
-  Schick es noch einmal, mit einem von beiden.
+  Schicke es erneut, mit einem von beiden.
 
 may use company apps although it is not safe
   darf die Apps der Firma nutzen, obwohl er nicht sicher ist
@@ -208,7 +208,7 @@ It is not in the form a cell expects.
   Sie hat nicht die Form, die die Plattform erwartet.
 
 Nothing to do: it tries again by itself.
-  Nichts zu tun: Er versucht es von selbst noch einmal.
+  Nichts zu tun: Er versucht es von selbst erneut.
 
 the app store for these words
   =

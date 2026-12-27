@@ -4,7 +4,7 @@ ${firstName(u)} is locked: no sign-in, and their sessions ended. Their files and
 ${firstName(u)} can sign in again. Old app passwords stay ended.
   ${firstName(u)} kann sich wieder anmelden. Alte App-Passwörter bleiben ungültig.
 
-reading {b.subject}'s account
+loading {b.subject}'s account
   das Laden des Kontos von {b.subject}
 
 {b.subject}'s account

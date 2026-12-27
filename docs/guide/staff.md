@@ -25,10 +25,10 @@ Say it in the line at the bottom, or find it on its pages.
 - Shifts. Say what a team needs, and it writes the plan from how you worked, who is off and what the law allows. When someone falls ill it says who can step in, and asks them once you say yes. Two people can swap their shifts between them, and whoever cannot come on one day says so for that day only. For someone who should not be alone yet, such as an apprentice, say so with their times. Above the plan you see where the next weeks get tight.
 - Enough people next week. "Who is here" says for each day how many are at work and who is missing, or may be, and puts the week into one sentence.
 - A clock for people without a computer. In its settings, put up a clock and scan its code with a tablet or an old phone. People tap their name and type four digits of their own. It works without a network too.
-- Leave that holds. A yes to leave cannot be taken back. When you need someone after all, ask for the days in their file: they may say no. Time off for overtime that is not there yet is asked of whoever leads them.
+- Leave that holds. A yes to leave cannot be undone. When you need someone after all, ask for the days in their file: they may say no. Time off for overtime that is not there yet is asked of whoever leads them.
 - When life happens. A child on its way, a sick child, a relative who needs care, a cure, an accident at work, also one of a customer or a driver from outside: one sentence is enough. It knows what the law wants and by when, and writes the letters. The authority that has to know of a pregnancy is on the letter already, and where your state takes it online, the form is one press.
 - Someone new. Press "Hire someone" under People and say it in one sentence: name, first day, hours, pay. The contract is written along with it. What you did not say, such as the address, is marked in it and filled in beside it; then one yes sends it.
-- Someone new for a team. Whoever leads it says whom they need in one sentence. The ad is written then and waits for a yes of whoever looks after your staff. If they have found somebody already, they enter the name under People, and one yes hires them.
+- Someone new for a team. Whoever leads it says whom they need in one sentence. The ad is written then and waits for approval of whoever looks after your staff. If they have found somebody already, they enter the name under People, and one yes hires them.
 - Interviews. The applicant gets a link, picks one of the times that suit you, and it stands in both calendars.
 - An inspection. Say what your company does, and it knows which proofs and briefings you need, asks people for them in time and makes the list to show. When customs or the pension insurance want to see hours, take them as a table under Time, for one person or for everyone in a Minijob.
 - Time to talk. Once a year it finds a quiet day for each person and whoever leads them, and any other talk is set with a day and a time. Only the two read what they agree on.
@@ -48,7 +48,7 @@ Everyone gets all that is stored about them with one press, in the settings of E
 
 When someone who left, or an applicant, wants their data deleted, open them and choose "Delete on request". It says what goes, what the law makes you keep and until when, such as payslips for eight years. Everything else goes by itself when its time is over.
 
-Everyone's own assistant can do for them what they can do on the pages. What gives rights, leaves the company or is gone for good waits for a yes, and before the yes the whole mail or letter is there to read. It says times and projects as people do, "8:30" and "the trade fair", and reads back what it entered. Whether somebody gets their leave, or an applicant a no, is asked of the person and never decided by the assistant (Guide: Connect your own assistant).
+Everyone's own assistant can do for them what they can do on the pages. What gives rights, leaves the company or is gone for good waits for approval, and before the yes the whole mail or letter is there to read. It says times and projects as people do, "8:30" and "the trade fair", and reads back what it entered. Whether somebody gets their leave, or an applicant a no, is asked of the person and never decided by the assistant (Guide: Connect your own assistant).
 
 ## If it does not work
 

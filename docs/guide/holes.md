@@ -1,13 +1,13 @@
 ---
-title: "Close known security holes in your apps"
-summary: "See which apps carry known security holes, how serious they are, and take the update that closes them."
+title: "Close known security vulnerabilities in your apps"
+summary: "See which apps carry known security vulnerabilities, how serious they are, and take the update that closes them."
 area: Apps
 order: 15
 icon: shield
 page: /security
 ---
 
-Every app runs software other people wrote, and every week somebody finds a weakness in some of it. Every night the cell compares what each app brings along with a public list of known holes (CVEs), and tells you when there is something to do. Most holes need nothing from you: they close with the app's next update.
+Every app runs software other people wrote, and every week somebody finds a weakness in some of it. Every night the cell compares what each app brings along with a public list of known vulnerabilities (CVEs), and tells you when there is something to do. Most holes need nothing from you: they close with the app's next update.
 
 ## See where you stand
 
@@ -18,7 +18,7 @@ Open Security at `https://console.{{domain}}/security` and press **Known holes**
 - "fix not shipped yet": somebody fixed the package, but no version of the app carries the fix yet.
 - "no fix yet": nobody has published a fix.
 
-Press an app for its list: each hole with its package, the version the app runs and the one that fixes it. Press a hole's name to read about it. A link under the list adds the medium and low ones. On an app's own page, **Security holes** under **Protection** opens the same list.
+Press an app for its list: each hole with its package, the version the app runs and the one that fixes it. Press a hole's name to read about it. A link under the list adds the medium and low ones. On an app's own page, **Security vulnerabilities** under **Protection** opens the same list.
 
 ## Take the update
 
@@ -38,7 +38,7 @@ Result: the next night's scan shows which holes are gone. One that stays is stil
 
 - "Not scanned yet": the cell reads an app within minutes after it runs and compares it in the next round, a few minutes later. For your first app the cell first fetches the list, which takes a few minutes more.
 - "Could not be scanned" or "1 image not scanned": the scanner could not read that software, and the reason stands beside it with what happens next. A scan asks for the memory it needs and runs only where that much is free: one that waited 15 minutes for a machine with room tries again a day later, sooner once a machine has more memory. A scan that runs short is read again at once with twice as much, up to 2 GiB; software that needs more than that is read again only when the app runs a new version. Nothing else on the machine is affected by either. Other failures are tried again a day later.
-- The cell warns that its list of known holes is out of date: it could not fetch a new copy for three days. Check that the cell reaches the internet; it tries again every hour.
+- The cell warns that its list of known vulnerabilities is out of date: it could not fetch a new copy for three days. Check that the cell reaches the internet; it tries again every hour.
 
 ## Details
 

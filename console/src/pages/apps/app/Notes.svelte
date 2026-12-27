@@ -54,7 +54,7 @@
       gone = x;
     });
   const back = () =>
-    run("bringing the note back", async () => {
+    run("restoring the note", async () => {
       must(await api.POST("/v0/notes/{id}/restore", { params: { path: { id: gone!.id } } }));
       gone = null;
     });
@@ -91,7 +91,7 @@
       </form>
     </div>
     {#if s.notes.length > 3 && !all}<button class="lk more" onclick={() => (all = true)}>{plural(s.notes.length - 3, "more note")} ›</button>{/if}
-    {#if gone}<p class="ax-note" role="status">Forgotten. <button class="lk" onclick={back}>Take it back</button></p>{/if}
+    {#if gone}<p class="ax-note" role="status">Forgotten. <button class="lk" onclick={back}>Undo</button></p>{/if}
     {#if failed}<Failure error={failed} {doing} />{/if}
     {#if !app.cutOff && app.knowledge}<div class="ax-pills"><button class="ax-pill" onclick={() => s.show("knowledge")}><Icon name="book" size={15} />{app.knowledge.off && app.knowledge.data ? "Bring it into Knowledge" : `In Knowledge${app.knowledge.off ? ": stays out" : ""}`}</button></div>{/if}
   </Section>

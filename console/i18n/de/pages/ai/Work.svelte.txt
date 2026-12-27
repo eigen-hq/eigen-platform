@@ -43,7 +43,7 @@ Open {shelf.title} ›
 Look further back
   Weiter zurückschauen
 
-reading what is older
+loading what is older
   das Laden älterer Aufgaben
 
 Nothing yet. Ask below, or from any app's page.

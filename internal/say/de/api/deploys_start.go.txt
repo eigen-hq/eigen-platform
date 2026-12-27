@@ -11,7 +11,7 @@ This install did not work
   Diese Installation hat nicht geklappt
 
 Start it again once the cause is fixed.
-  Starte sie noch einmal, sobald die Ursache behoben ist.
+  Starte sie erneut, sobald die Ursache behoben ist.
 
 I am still reading it
   Ich sehe mir die App noch an
@@ -44,7 +44,7 @@ Settings can be read by others, secrets cannot.
   Einstellungen können andere lesen, Geheimnisse nicht.
 
 Add it under secrets; its value comes after the start.
-  Füg es bei den Geheimnissen hinzu. Den Wert trägst du nach dem Start ein.
+  Füge es bei den Geheimnissen hinzu. Den Wert trägst du nach dem Start ein.
 
 Sharing makes {app} an app for the company
   Mit dem Teilen wird {app} zur Firmen-App
@@ -92,7 +92,7 @@ It is an update of {name}.
   Es ist ein Update von {name}.
 
 Start it again on the app's page.
-  Starte es auf der Seite der App noch einmal.
+  Starte es auf der Seite der App erneut.
 
 It is too late to change this
   Das lässt sich jetzt nicht mehr ändern

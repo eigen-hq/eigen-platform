@@ -35,10 +35,10 @@ keeping your key for ${title}
   das Speichern deines Schlüssels für ${title}
 
 taking back your key for ${title}
-  das Zurücknehmen deines Schlüssels für ${title}
+  das Widerrufen deines Schlüssels für ${title}
 
 How do I make an API key or app password for myself in the app ${pick}?
-  Wie lege ich in der App ${pick} einen API-Schlüssel oder ein App-Passwort für mich an?
+  Wie erstelle ich in der App ${pick} einen API-Schlüssel oder ein App-Passwort für mich?
 
 the app ${pick}
   die App ${pick}
@@ -49,7 +49,7 @@ Your own key for ${title}
 In which app?
   In welcher App?
 
-reading your apps
+loading your apps
   das Laden deiner Apps
 
 Looking for your apps …
@@ -68,19 +68,22 @@ I work there as you since {ago(has.at)}.
   Ich arbeite dort in deinem Namen. Verbunden {ago(has.at)}.
 
 Delete it in {title} too: there it stays valid.
-  Lösch ihn auch in {title}, dort gilt er sonst weiter.
+  Lösche ihn auch in {title}, dort gilt er sonst weiter.
 
-Taking it back …
-  Wird zurückgenommen …
+Revoking …
+  Wird widerrufen …
 
-Yes, take it back
-  Ja, zurücknehmen
+Yes, revoke it
+  Ja, widerrufen
+
+Revoke
+  Widerrufen
 
 Replace it with a new one
   Durch einen neuen ersetzen
 
-Make a key in {title}
-  Leg in {title} einen Schlüssel an
+Create a key in {title}
+  Erstelle in {title} einen Schlüssel
 
 In your settings there: API tokens, access tokens or app passwords.
   Dort in deinen Einstellungen: API-Tokens, Zugangstokens oder App-Passwörter.

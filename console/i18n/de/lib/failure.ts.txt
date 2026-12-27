@@ -1,8 +1,8 @@
 Choose where backups go
-  Ort für Backups wählen
+  Speicherort für Backups wählen
 
 See where backups go
-  Ort der Backups ansehen
+  Speicherort der Backups ansehen
 
 See the backups
   Backups ansehen
@@ -25,7 +25,7 @@ See the machines
 Add a machine
   Server hinzufügen
 
-See what is switched on
+See what is turned on
   Ansehen, was an ist
 
 Open Machines

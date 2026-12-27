@@ -9,4 +9,4 @@ an admin decides on this build: {~buildOnly}
   darüber entscheidet ein Admin, denn {buildOnly}
 
 this was decided too long ago: run the deploy again
-  die automatische Freigabe ist zu lange her. Starte das Update noch einmal
+  die automatische Genehmigung ist zu lange her. Starte das Update erneut

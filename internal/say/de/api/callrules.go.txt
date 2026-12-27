@@ -12,10 +12,10 @@ a POST asks the app to act, and the app's description says this one makes nothin
   Ein POST lässt die App etwas tun, und laut ihrer Beschreibung entsteht dabei nichts Neues (kein 201 Created), also weiß nur sie, was genau passiert
 
 {titleOf} keeps no backups, so nothing would bring back what such a call changes
-  {titleOf} wird nicht gesichert, also ließe sich nicht zurückholen, was so ein Aufruf ändert
+  {titleOf} wird nicht gesichert, also ließe sich nicht wiederherstellen, was so ein Aufruf ändert
 
 the app itself wants a person's yes each time
-  die App selbst will jedes Mal das Ja eines Menschen
+  die App selbst will jedes Mal die Genehmigung einer Person
 
 the app marks the tool as one that may destroy data
   Laut der App kann dieses Werkzeug Daten zerstören
@@ -91,7 +91,7 @@ Step {#step} offers no such rule
   Schritt {step} bietet so eine Regel nicht an
 
 Open only places of the step's offer, or approve the plan without the rule.
-  Öffne nur Stellen, die der Schritt anbietet, oder gib den Plan ohne die Regel frei.
+  Öffne nur Stellen, die der Schritt anbietet, oder genehmige den Plan ohne die Regel.
 
 Only a plan's steps that call an app or use its tool offer a rule.
   Eine Regel bieten in einem Plan nur die Schritte an, die eine App aufrufen oder ihr Werkzeug nutzen.
@@ -117,7 +117,7 @@ The rules did not go in: the plan's answer does not read
   =
 
 approved in task {task}
-  freigegeben in Aufgabe {task}
+  genehmigt in Aufgabe {task}
 
 // {failureText}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 The rule for calls like {&likes} did not go in: {~failureText}.
@@ -136,7 +136,7 @@ That is one rule too many
   {titleOf} hätte dann {n} Regeln, und mehr als 32 gehen nicht.
 
 Take back one it no longer needs, on its page.
-  Nimm auf der Seite der App eine zurück, die sie nicht mehr braucht.
+  Nimm auf der Seite der App eine weg, die sie nicht mehr braucht.
 
 commands
   Befehle

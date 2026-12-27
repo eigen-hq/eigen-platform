@@ -101,10 +101,10 @@ give them more room on Storage, up to {bytes}
   gib ihnen unter „Speicher“ mehr Platz, bis zu {bytes}
 
 that is all the plan includes. Delete files or book more
-  mehr ist im Tarif nicht enthalten. Lösch Dateien oder buche mehr dazu
+  mehr ist im Tarif nicht enthalten. Lösche Dateien oder buche mehr dazu
 
 the disk of {machine} holds no more for them. Delete files or give the machine a larger disk
-  auf der Platte von {machine} ist für sie kein Platz mehr. Lösch Dateien oder gib dem Server eine größere Platte
+  auf der Platte von {machine} ist für sie kein Platz mehr. Lösche Dateien oder gib dem Server eine größere Platte
 
 volumes {bytes}
   Volumes {bytes}
@@ -131,10 +131,10 @@ channel
   Kanal
 
 Open Settings, press Channels and send it a test: once one arrives, the rest follows. If none does, remove the channel and add it again with a new address from the service.
-  Öffne Einstellungen, klick auf Kanäle, und schick ihm einen Test: Kommt einer an, folgt der Rest. Kommt keiner an, entferne den Kanal, und füg ihn mit einer neuen Adresse aus dem Dienst wieder hinzu.
+  Öffne Einstellungen, klicke auf Kanäle, und schicke ihm einen Test: Kommt einer an, folgt der Rest. Kommt keiner an, entferne den Kanal, und füge ihn mit einer neuen Adresse aus dem Dienst wieder hinzu.
 
 Open Mail and look at what your mail goes through. If its login or address changed, enter the new one: the cell tries it first, and the rest follows.
-  Öffne Mail, und sieh nach, worüber deine Mails gehen. Haben sich Anmeldung oder Adresse geändert, trag die neue ein: Die Plattform probiert sie erst aus, und der Rest folgt.
+  Öffne Mail, und sieh nach, worüber deine Mails gehen. Haben sich Anmeldung oder Adresse geändert, trage die neue ein: Die Plattform probiert sie erst aus, und der Rest folgt.
 
 // {count}: …
 Nothing got through since {@utc}, with {~count} waiting.
@@ -156,7 +156,7 @@ ask {list} to remove it: {lookup}
 // {value}: v=DMARC1; p=quarantine | …
 // {why}: …
 DNS no longer answers with the {type} record {name}, which it did before: {~why} Set it again: {~value}
-  im DNS fehlt der {type}-Eintrag {name}, der vorher da war: {why} Trag ihn wieder ein: {value}
+  im DNS fehlt der {type}-Eintrag {name}, der vorher da war: {why} Trage ihn wieder ein: {value}
 
 // {for}: certificates and web links (HTTP) | mail apps reading mail | mail apps sending mail | mail from other mail servers | the console and the apps (HTTPS)
 So {~for} cannot reach the cell.

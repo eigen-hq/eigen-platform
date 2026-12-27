@@ -31,7 +31,7 @@ Everyone's assistants
 Everyone's assistants did not load
   Die Assistenten im Team ließen sich nicht laden
 
-reading everyone's assistants
+loading everyone's assistants
   das Laden der Assistenten im Team
 
 Assistants in this cell
@@ -58,10 +58,10 @@ saving the assistants' settings
 Stop {running === 1 ? "one assistant" : `${Word(running).toLowerCase()} assistants`}?
   {running === 1 ? "Einen Assistenten" : `${Word(running)} Assistenten`} anhalten?
 
-They answer no mail until you switch them on again. Their memory stays.
+They answer no mail until you turn them on again. Their memory stays.
   Sie beantworten keine Mails, bis du sie wieder einschaltest. Ihr Gedächtnis bleibt.
 
-Yes, switch them off
+Yes, turn them off
   Ja, ausschalten
 
 Off

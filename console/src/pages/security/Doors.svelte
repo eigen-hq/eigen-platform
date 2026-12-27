@@ -46,7 +46,7 @@
     {#if d.href}<a href={d.href}>{@render door(d, i)}</a>{:else}<button type="button" onclick={() => onapp(d.key.slice(4))}>{@render door(d, i)}</button>{/if}
   {/each}
 </div>
-{#if failed}<Failure error={failed} doing="reading what connects from outside" onretry={load} />{/if}
+{#if failed}<Failure error={failed} doing="loading what connects from outside" onretry={load} />{/if}
 
 <style>
   .ds {

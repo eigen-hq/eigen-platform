@@ -13,7 +13,7 @@ ${m.title} on one side, ${company || "your cell"} on the other. ${kindsOf(m, v!.
 I could not read your move.
   Ich konnte deinen Umzug nicht laden.
 
-reading the move
+loading the move
   das Laden des Umzugs
 
 Looking where your company is
@@ -232,8 +232,8 @@ Who and what came along
 ${many(m.people.filter((x) => x.state === "here").length + m.teams.filter((x) => x.state === "here").length)} of ${many(chosen)} are here
   ${many(m.people.filter((x) => x.state === "here").length + m.teams.filter((x) => x.state === "here").length)} von ${many(chosen)} schon hier
 
-I would take everyone who still works there. Switch off whoever should stay.
-  Ich würde alle mitnehmen, die dort noch arbeiten. Stell den Schalter aus, wenn jemand dort bleiben soll.
+I would take everyone who still works there. Turn off whoever should stay.
+  Ich würde alle mitnehmen, die dort noch arbeiten. Stelle den Schalter aus, wenn jemand dort bleiben soll.
 
 changing who comes along
   das Ändern der Auswahl
@@ -268,7 +268,7 @@ Stopping …
 Yes, stop it
   Ja, stoppen
 
-Go on with it
+Continue with it
   Weitermachen
 
 Started by {byWhom(m.by)}, {dayIn(m.started)}. You can close this page: it goes on by itself.

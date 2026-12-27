@@ -6,7 +6,7 @@ addDatabaseClient
   Einem Programm Zugriff auf die Datenbank von {on} geben
   Einem Programm Zugriff auf die Datenbank von der Plattform geben
 addModelKey
-  Einen Schlüssel für die KI-Modelle anlegen
+  Einen Schlüssel für die KI-Modelle erstellen
 addMyCompany
   Eine weitere Firma in die eigene Liste setzen
 adjustDeploy
@@ -29,8 +29,8 @@ answerTodo
 appendTaskItems
   Die Schritte einer Aufgabe festhalten
 approveChange
-  Eine Änderung an {on} freigeben
-  Eine Änderung freigeben
+  Eine Änderung an {on} genehmigen
+  Eine Änderung genehmigen
 approveProposal
   Dem Vorschlag eines Agenten zustimmen
 askAgent
@@ -66,8 +66,8 @@ cancelDeploy
   Die Einrichtung von {on} stoppen
   Die Einrichtung von der Plattform stoppen
 cancelLeave
-  Den letzten Tag von {on} zurücknehmen
-  Den letzten Tag von der Plattform zurücknehmen
+  Den letzten Tag von {on} rückgängig machen
+  Den letzten Tag von der Plattform rückgängig machen
 changeGroupMembers
   Die Mitglieder von {group} ({others}) ändern
   Die Mitglieder von einer Gruppe ({others}) ändern
@@ -81,7 +81,7 @@ checkReach
   Die Erreichbarkeit von {on} prüfen
   Die Erreichbarkeit von der Plattform prüfen
 checkTodo
-  Die Aufgabe eines Menschen prüfen
+  Die Aufgabe einer Person prüfen
 chooseSwitchover
   Die Auswahl für den Umzug treffen
 claimTask
@@ -121,23 +121,23 @@ createEvidence
 createExport
   Einen Export von allem starten
 createGroup
-  {on} anlegen
-  Eine Gruppe anlegen
+  {on} erstellen
+  Eine Gruppe erstellen
 createJoin
   Mit dem Hinzufügen eines Servers beginnen
 createMailPassword
-  Ein Mail-Passwort für {on} anlegen
-  Ein Mail-Passwort für die Plattform anlegen
+  Ein Mail-Passwort für {on} erstellen
+  Ein Mail-Passwort für die Plattform erstellen
 createMailbox
-  Ein Postfach für {on} anlegen
-  Ein Postfach für die Plattform anlegen
+  Ein Postfach für {on} erstellen
+  Ein Postfach für die Plattform erstellen
 createMyData
   Die eigenen Daten mitnehmen
 createMyRequest
   Um {on} bitten
   Um eine App bitten
 createNote
-  Eine Notiz anlegen
+  Eine Notiz erstellen
 createProcessingRecord
   Das Verzeichnis der Verarbeitungen erstellen
 createPromise
@@ -146,13 +146,13 @@ createSSOClient
   Die Anmeldung für {on} einrichten
   Die Anmeldung für einen Dienst einrichten
 createSharedMailbox
-  Das geteilte Postfach {mailbox} anlegen
-  Das geteilte Postfach anlegen
+  Das geteilte Postfach {mailbox} erstellen
+  Das geteilte Postfach erstellen
 createTask
   Den Agenten eine Aufgabe zu {on} geben
   Den Agenten eine Aufgabe geben
 createTodo
-  Eine Aufgabe für einen Menschen notieren
+  Eine Aufgabe für eine Person notieren
 createUser
   {on} hinzufügen
   Ein Konto hinzufügen
@@ -160,8 +160,8 @@ createUserData
   Die Daten über {on} mitnehmen
   Die Daten über die Plattform mitnehmen
 createUserToken
-  Ein neues App-Passwort für {on} anlegen
-  Ein neues App-Passwort für die Plattform anlegen
+  Ein neues App-Passwort für {on} erstellen
+  Ein neues App-Passwort für die Plattform erstellen
 decideAlert
   Über einen Alarm zu {on} entscheiden
   Über einen Alarm entscheiden
@@ -200,7 +200,7 @@ editAppFile
 endCell
   Die ganze Plattform beenden
 endDuty
-  Einen Assistenten von den Rundgängen entbinden
+  Einen Assistenten von den Routinechecks entbinden
 endMachineBudget
   Das Budget für Server beenden
 endMySession
@@ -240,10 +240,10 @@ getSwitchoverWork
 giveSwitchoverAccess
   Dem Umzug Zugriff auf den alten Anbieter geben
 grantSupport
-  {on} für die Hilfe hereinlassen
-  Jemanden für die Hilfe hereinlassen
+  {on} für die Hilfe Zugriff geben
+  Jemandem für die Hilfe Zugriff geben
 handOver
-  Einen Menschen dazuholen
+  Eine Person dazuholen
 holdFind
   Eine Datei mit Schadsoftware zurückhalten
 holdMailSender
@@ -266,8 +266,8 @@ keepMachine
   {on} behalten
   Die Plattform behalten
 liftBan
-  {on} wieder hereinlassen
-  Die Plattform wieder hereinlassen
+  Die Sperre von {on} aufheben
+  Die Sperre von der Plattform aufheben
 listAppFiles
   Die Dateien von {on} durchsehen
   Die Dateien von der Plattform durchsehen
@@ -287,12 +287,12 @@ loseDevice
 loseMyDevice
   Den eigenen Computer als verloren melden
 makeFirstAccount
-  Das erste Konto anlegen
+  Das erste Konto erstellen
 moveOutName
   Den Namen der Plattform mitnehmen
 newAdminPassword
-  Ein neues Admin-Passwort für {on} anlegen
-  Ein neues Admin-Passwort für die Plattform anlegen
+  Ein neues Admin-Passwort für {on} erstellen
+  Ein neues Admin-Passwort für die Plattform erstellen
 openInvitation
   Die Einladung von {on} öffnen
   Die Einladung von der Plattform öffnen
@@ -407,7 +407,7 @@ removePlace
   Den Ort {on} entfernen
   Den Ort die Plattform entfernen
 removeRating
-  Eine Bewertung zurücknehmen
+  Eine Bewertung entfernen
 removeRemoteAgent
   Den Agenten {on} von außen trennen
   Den Agenten von außen trennen
@@ -454,22 +454,22 @@ restartApp
   {on} neu starten
   Die Plattform neu starten
 restoreApp
-  {on} aus einem Backup zurückholen
-  Die Plattform aus einem Backup zurückholen
+  {on} aus einem Backup wiederherstellen
+  Die Plattform aus einem Backup wiederherstellen
 restoreDatabase
-  Die Datenbank von {on} auf einen früheren Stand zurückholen
-  Die Datenbank von der Plattform auf einen früheren Stand zurückholen
+  Die Datenbank von {on} auf einen früheren Stand zurücksetzen
+  Die Datenbank von der Plattform auf einen früheren Stand zurücksetzen
 restoreMail
-  Die Postfächer aus einem Backup zurückholen
+  Die Postfächer aus einem Backup wiederherstellen
 restoreMyNote
-  Eine Notiz über sich zurückholen
+  Eine Notiz über sich wiederherstellen
 restoreNote
-  Eine Notiz zurückholen
+  Eine Notiz wiederherstellen
 restorePromise
   Ein Versprechen eines Agenten wieder einfordern
 resumeUpdate
-  Das Update von {on} wieder freigeben
-  Das Update von der Plattform wieder freigeben
+  Das Update von {on} fortsetzen
+  Das Update von der Plattform fortsetzen
 runAppCommand
   Einen Befehl in {on} ausführen
   Einen Befehl in der Plattform ausführen
@@ -615,12 +615,12 @@ setRemoteAgent
   Den Agenten {on} von außen verbinden
   Den Agenten von außen verbinden
 setRounds
-  Den Rhythmus der Rundgänge ändern
+  Den Rhythmus der Routinechecks ändern
 setRouteLimits
   Die Aufrufe von {on} begrenzen
   Die Aufrufe von der Plattform begrenzen
 setSenderLimit
-  Die Grenze eines Absenders ändern
+  Das Limit eines Absenders ändern
 setSensorAllowed
   Die Ausnahmen für {on} beim Schutz vor Schadsoftware ändern
   Die Ausnahmen für die Plattform beim Schutz vor Schadsoftware ändern
@@ -677,8 +677,8 @@ takeAgentRight
   {agent} ein Recht wieder nehmen
   Einem Agenten ein Recht wieder nehmen
 takeBackCommandRule
-  Eine Regel für Befehle in {on} zurücknehmen
-  Eine Regel für Befehle in der Plattform zurücknehmen
+  Eine Regel für Befehle in {on} entfernen
+  Eine Regel für Befehle in der Plattform entfernen
 takeMailAgain
   Mails von außen wieder annehmen
 takeRight
@@ -697,11 +697,11 @@ transcribe
 tryMyNotices
   Eine Probenachricht ans eigene Handy schicken
 undoAction
-  Einen Schritt mit {on} zurücknehmen
-  Einen Schritt zurücknehmen
+  Einen Schritt mit {on} rückgängig machen
+  Einen Schritt rückgängig machen
 undoChange
-  Eine Änderung an {on} zurücknehmen
-  Eine Änderung zurücknehmen
+  Eine Änderung an {on} rückgängig machen
+  Eine Änderung rückgängig machen
 unlockUser
   {on} entsperren
   Die Plattform entsperren

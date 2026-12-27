@@ -29,7 +29,7 @@ Send, receive and sort mail: a mail server or a mail program.
   Mails senden, empfangen und sortieren, mit einem Mailserver oder einem Mailprogramm.
 
 The cell can give people mailboxes itself.
-  Postfächer kann die Plattform auch selbst anlegen.
+  Postfächer kann die Plattform auch selbst erstellen.
 
 Team chat
   Teamchat
@@ -53,7 +53,7 @@ Contacts
   Kontakte
 
 A shared address book of people and companies.
-  Ein gemeinsames Adressbuch mit Menschen und Firmen.
+  Ein gemeinsames Adressbuch mit Personen und Firmen.
 
 Files and sharing
   Dateiablage
@@ -89,7 +89,7 @@ Forms and surveys
   Formulare und Umfragen
 
 Ask people something and collect the answers.
-  Menschen etwas fragen und die Antworten sammeln.
+  Personen etwas fragen und die Antworten sammeln.
 
 E-signatures
   Digitale Unterschriften

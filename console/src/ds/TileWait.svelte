@@ -7,7 +7,7 @@
   let { title, icon, kind = "", index = 0, hold = "" }: { title: string; icon: IconName; kind?: "" | "apps" | "door"; index?: number; /** Under which name the tile noted its height (Tile). */ hold?: string } = $props();
 </script>
 
-<div class="tw {kind}" style:--i={index} {@attach hold ? holds(hold, false) : undefined} aria-busy="true" aria-label="{title}: reading"><span><Icon name={icon} />{title}</span></div>
+<div class="tw {kind}" style:--i={index} {@attach hold ? holds(hold, false) : undefined} aria-busy="true" aria-label="{title}: loading"><span><Icon name={icon} />{title}</span></div>
 
 <style>
   @property --wx {

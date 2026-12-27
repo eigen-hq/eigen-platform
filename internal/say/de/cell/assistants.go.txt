@@ -8,4 +8,4 @@ They are times like 20:00 and 07:00.
   Möglich sind Uhrzeiten wie 20:00 und 07:00.
 
 Type them again.
-  Gib sie noch einmal ein.
+  Gib sie erneut ein.

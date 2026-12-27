@@ -43,7 +43,7 @@
       <span><b>{full(night.at)}</b>{#if best && best.holds?.length && !incomplete(best)}<span class="hd" role="img" aria-label={holds(best)}><small>{clock(doneAt(best))}</small>{#each best.holds as h (h)}<i title={PART[h]}><Icon name={SIGN[h]} size={14} /></i>{/each}</span>{:else}<small>{best ? `${clock(doneAt(best))} · ${incomplete(best) ? "Without its keys" : holds(best)}` : night.backups.length ? "It failed that night" : "No backup ran that night"}</small>{/if}</span>
       {#if s.admin && best}
         <span class="ax-acts">
-          <Sure {s} key="restore:{best.name}" label="Bring back" primary means="{s.title} as it was that night. What came after is backed up first." run={() => s.restore(best!)} />
+          <Sure {s} key="restore:{best.name}" label="Restore" primary means="{s.title} as it was that night. What came after is backed up first." run={() => s.restore(best!)} />
           {#if !incomplete(best)}<Sure {s} key="copy:{best.name}" label="Open as a copy" means="A copy opens next to it. {s.title} itself stays as it is." run={() => s.openCopy(best!)} />{/if}
         </span>
       {/if}
@@ -58,7 +58,7 @@
       {#snippet trail()}
         {#if s.admin && b.phase === "Completed"}
           {#if !incomplete(b)}<Sure {s} key="copy-row:{b.name}" label="Copy" run={() => s.openCopy(b)} />{/if}
-          <Sure {s} key="restore-row:{b.name}" label="Bring back" run={() => s.restore(b)} />
+          <Sure {s} key="restore-row:{b.name}" label="Restore" run={() => s.restore(b)} />
         {:else}<span class="okm">{incomplete(b) ? "Without its keys" : (PHASE[b.phase] ?? b.phase)}</span>{/if}
       {/snippet}
     </Row>

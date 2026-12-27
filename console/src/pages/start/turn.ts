@@ -2,7 +2,7 @@
 // what it is with it, from what the change carries. Where the platform
 // does not keep how it was, it says so in words instead of guessing.
 import type { components } from "../../lib/api/schema";
-import { grants, groupsOf, obj, open, type Change } from "../../lib/change";
+import { grants, groupsOf, obj, open, type Change } from "../../lib/change.ts";
 import { groupNames } from "../../lib/groupname.ts";
 
 type App = components["schemas"]["App"];
@@ -44,9 +44,9 @@ export function turn(c: Change, changes: Change[], app: App | undefined, when: (
     case "password":
       return to("The old password", "A new one", ["It shows on the app's page, under Sign-in"]);
     case "isolate":
-      return to("On the network", "Cut off", ["Its data stays as it is"]);
+      return to("On the network", "Disconnected", ["Its data stays as it is"]);
     case "reconnect":
-      return to("Cut off", "On the network");
+      return to("Disconnected", "On the network");
     case "command":
     case "direct":
       return to("As it is now", c.action === "command" ? "After the command" : "After the reach into its data");
@@ -57,6 +57,7 @@ export function turn(c: Change, changes: Change[], app: App | undefined, when: (
       const only = keys.length === 1 ? keys[0] : "";
       const access = obj(p.access), needs = obj(p.needs);
       if (typeof p.version === "string") return to(versionBefore(c, changes, app) || "An earlier version", p.version, [...gets, ...(keys.length > 1 ? [`Changes ${list(keys.filter((k) => k !== "version").map((k) => KEYS[k] ?? "its settings").filter((x, i, a) => a.indexOf(x) === i))} too`] : [])]);
+      if (c.memory) return to(c.memory.before ? `${c.memory.before} of memory` : "As it was set", `${c.memory.after} of memory`);
       if (only === "paused") return p.paused ? to("Runs", "Paused") : to("Paused", "Runs");
       if (only === "assistant" && typeof obj(p.assistant).paused === "boolean") return obj(p.assistant).paused ? to("Runs", "Paused") : to("Paused", "Runs");
       if (only === "secondCopy") return p.secondCopy ? to("On one machine", "On two machines") : to("On two machines", "On one machine");

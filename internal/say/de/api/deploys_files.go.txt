@@ -5,7 +5,7 @@ It points to something outside, or is damaged.
   Sie verweist auf etwas außerhalb oder ist beschädigt.
 
 Fix it where the app comes from, then run it again.
-  Behebe das dort, wo die App herkommt, und starte die Installation dann noch einmal.
+  Behebe das dort, wo die App herkommt, und starte die Installation dann erneut.
 
 The files of this version are no longer kept
   Die Dateien dieser Version sind nicht mehr da
@@ -26,7 +26,7 @@ The platform never got the app's files, so it has nothing to look into.
   Die Plattform hat die Dateien der App nie bekommen und kann deshalb nicht hineinsehen.
 
 Run it again.
-  Starte die Installation noch einmal.
+  Starte die Installation erneut.
 
 The file may hold credentials, which do not go to the model: ask for what the app needs as credentials.
   In der Datei können Zugangsdaten stehen, und die gehen nicht an das KI-Modell. Was die App davon braucht, trägst du selbst ein.

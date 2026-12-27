@@ -11,14 +11,14 @@ Each stands under its name. Nothing was done.
   Jedes steht unter seinem Namen. Getan wurde nichts.
 
 Call it again with that.
-  Ruf es damit noch einmal auf.
+  Ruf es damit erneut auf.
 
 Put what it says where it belongs, or leave it out, and call it again.
   =
 
 // {miss}: The app's name in the catalog. | The app's name. | The machine's name, as listNodes has it. | The person's account, by its username. | object | string | …
 Call it again with {~miss}{about} in its place.
-  Ruf es noch einmal auf, stattdessen mit {miss}{about}.
+  Ruf es erneut auf, stattdessen mit {miss}{about}.
 
 // {miss}: The app's name in the catalog. | The app's name. | The machine's name, as listNodes has it. | The person's account, by its username. | object | string | …
 Call it again without it, and with {~miss}.
@@ -44,7 +44,7 @@ The argument {name} is missing
   {name} braucht es{about}. Getan wurde nichts.
 
 Call it again with it.
-  Ruf es damit noch einmal auf.
+  Ruf es damit erneut auf.
 
 this speaks no version {v} of MCP
   =

@@ -2,9 +2,9 @@ Impact of the action
   Auswirkungen der Aktion
 
 Failed
-  Nicht geklappt
+  Fehlgeschlagen
 
-Reading the impact …
+Loading the impact …
   Auswirkungen werden geladen …
 
 This action touched nothing these charts show.

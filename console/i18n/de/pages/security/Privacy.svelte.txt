@@ -38,7 +38,7 @@ The platform knows this by itself
   Das weiß die Plattform von selbst
 
 what is kept about people
-  was über Menschen gespeichert ist
+  was über Personen gespeichert ist
 
 putting the record together
   das Zusammenstellen des Verzeichnisses
@@ -62,7 +62,7 @@ Your record is complete.
   Dein Verzeichnis ist vollständig.
 
 What your company does with people's data. I keep it up to date from what runs here.
-  Was deine Firma mit den Daten von Menschen macht. Ich halte es aktuell, nach dem, was hier läuft.
+  Was deine Firma mit den Daten von Personen macht. Ich halte es aktuell, nach dem, was hier läuft.
 
 Data protection
   Datenschutz
@@ -77,7 +77,7 @@ Only you know this
   {unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` und ${unknown.length - 5} weitere` : ""}. Ich sehe nach, wofür jede da ist, und schreibe es auf. Du liest es und änderst, was nicht stimmt.
 
 Please find out what these apps are for and whose data they hold, and put it into our record of processing: ${unknown.map(nameOf).join(", ")}.
-  Finde bitte heraus, wofür diese Apps da sind und wessen Daten darin liegen, und trag es in unser Verzeichnis der Verarbeitungen ein: ${unknown.map(nameOf).join(", ")}.
+  Finde bitte heraus, wofür diese Apps da sind und wessen Daten darin liegen, und trage es in unser Verzeichnis der Verarbeitungen ein: ${unknown.map(nameOf).join(", ")}.
 
 Find it out for me
   Finde es für mich heraus
@@ -95,7 +95,7 @@ An admin answers it here.
   Ein Admin beantwortet das hier.
 
 Where people's data goes
-  Wohin die Daten von Menschen gehen
+  Wohin die Daten von Personen gehen
 
 None of it leaves
   Nichts davon geht nach außen
@@ -149,9 +149,9 @@ A data protection authority may ask for this record at any time. What is still o
   Die Datenschutzaufsicht kann jederzeit nach diesem Verzeichnis fragen. Was noch offen ist, steht darin.
 
 {made} is in your downloads. Open it and print it, or send it on.
-  {made} liegt in deinen Downloads. Öffne die Seite und druck sie aus oder schick sie weiter.
+  {made} liegt in deinen Downloads. Öffne die Seite und druck sie aus oder schicke sie weiter.
 
-making the page
+creating the page
   das Erstellen der Seite
 
 Making the page

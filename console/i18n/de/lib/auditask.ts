@@ -29,10 +29,10 @@ const MEANS: [RegExp, string][] = [
   [starts("entfern|deinstallier"), "remove"],
   [DELETED, "remove"],
   [starts("gesperrt|sperr"), "lock"],
-  [starts("neue[nr]? (?:person|leute|mitarbeit|kolleg)|(?:person|personen|konto|konten) (?:hinzugefügt|angelegt)"), "new person"],
+  [starts("neue[nr]? (?:person|leute|mitarbeit|kolleg)|(?:person|personen|konto|konten) (?:hinzugefügt|angelegt|erstellt)"), "new person"],
   // How it went, and who did it.
   [starts("ausgefallen|ausf[aä]ll|ausfiel|kaputt|abgestürzt|abst[uü]rz|störung|vorf[aä]ll|angriff|angegriffen|nicht erreichbar|down|offline"), "outage"],
-  [starts("fehlgeschl|fehlschl|fehler|schief|daneben|gescheitert|scheiter|misslungen|zurückgenommen|nicht (?:\\S+ )?(?:geklappt|funktioniert|gegangen|gelungen|gelaufen|durch)"), "failed"],
+  [starts("fehlgeschl|fehlschl|fehler|schief|daneben|gescheitert|scheiter|misslungen|zurückgenommen|rückgängig gemacht|nicht (?:\\S+ )?(?:geklappt|funktioniert|gegangen|gelungen|gelaufen|durch)"), "failed"],
   [starts("sicherheit|admin[ -]?recht|zweite[nrm]? faktor|codes? vom handy|(?:verlorene|neue)[sn]? handy|(?:neue[rn]?|zum|als) admin|admin geworden"), "security"],
   [starts("agent"), "agents"],
   [starts("plattform|von selbst|von allein|automatisch"), "platform"],
@@ -42,9 +42,9 @@ const MEANS: [RegExp, string][] = [
 ];
 
 // What the log calls it in German, and what German says apart where English does not.
-const WORD: Record<string, string> = { restart: "neu gestartet", restore: "zurückgeholt", install: "installiert", approve: "freigegeben", lock: "gesperrt", user: "hinzugefügt" };
+const WORD: Record<string, string> = { restart: "neu gestartet", restore: "wiederhergestellt", install: "installiert", approve: "genehmigt", lock: "gesperrt", user: "hinzugefügt" };
 const APART: [RegExp, string][] = [
-  [starts("zurück(?:ge|zu)?hol|wiederher"), "zurückgeholt"],
+  [starts("zurück(?:ge|zu)?hol|wiederher"), "wiederhergestellt"],
   [starts("gesichert|sicher(?:n|t|te|ung|ungen)(?!\\p{L})"), "gesichert"],
   [starts("abgelehnt|ablehn"), "abgelehnt"],
   [starts("eingeladen|einlad|invit"), "eingeladen"],

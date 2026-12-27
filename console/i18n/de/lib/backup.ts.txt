@@ -1,8 +1,8 @@
-Online storage (S3)
-  Online-Speicher (S3)
+Cloud storage (S3)
+  Cloud-Speicher (S3)
 
-Online storage
-  Online-Speicher
+Cloud storage
+  Cloud-Speicher
 
 Hetzner Object Storage, AWS, MinIO
   =
@@ -56,7 +56,7 @@ Your emergency sheet leads to the old backups.
   Dein Notfallblatt führt zu den alten Backups.
 
 They go to another place now. Take a new sheet and throw the old one away.
-  Sie gehen jetzt an einen anderen Ort. Lade ein neues Blatt herunter und wirf das alte weg.
+  Sie gehen jetzt an einen anderen Speicherort. Lade ein neues Blatt herunter und wirf das alte weg.
 
 Download the new sheet
   Neues Blatt laden
@@ -64,8 +64,8 @@ Download the new sheet
 You have no emergency sheet yet.
   Du hast noch kein Notfallblatt.
 
-If the server is ever gone, this one page brings back everyone, every app and all data. It has to lie outside the cell, so only you can keep it.
-  Ist der Server einmal weg, holt diese eine Seite alle Konten, jede App und alle Daten zurück. Sie muss außerhalb der Plattform liegen, deshalb kannst nur du sie aufbewahren.
+If the server is ever gone, this one page restores everyone, every app and all data. It has to lie outside the cell, so only you can keep it.
+  Ist der Server einmal weg, stellt diese eine Seite alle Konten, jede App und alle Daten wieder her. Sie muss außerhalb der Plattform liegen, deshalb kannst nur du sie aufbewahren.
 
 The sheet is in your downloads. Put it into your password manager and on a USB stick in the safe: whoever has it can read all your backups.
-  Das Blatt liegt bei deinen Downloads. Leg es in deinen Passwortmanager und auf einem USB-Stick in den Safe. Wer es hat, kann alle deine Backups lesen.
+  Das Blatt liegt bei deinen Downloads. Lege es in deinen Passwortmanager und auf einem USB-Stick in den Safe. Wer es hat, kann alle deine Backups lesen.

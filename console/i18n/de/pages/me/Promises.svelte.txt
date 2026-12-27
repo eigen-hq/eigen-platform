@@ -13,7 +13,7 @@ ${Word(open)} ${open === 1 ? "thing is" : "things are"} still to come
 Nothing open right now
   Gerade ist nichts offen
 
-reading what I promised you
+loading what I promised you
   das Laden meiner Versprechen
 
 Something private

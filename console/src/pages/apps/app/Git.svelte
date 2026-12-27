@@ -40,7 +40,7 @@
     {#if git.key.hostKey}<p class="ax-note">The cell met {at.host} with the fingerprint <span class="ax-mono">{git.key.hostKey}</span> and trusts no other.</p>{/if}
   {:else}
     <p class="ax-note">The cell makes a key of its own for this repository. You add its public half there; the private half never leaves the cell.</p>
-    <div class="ax-acts"><button type="button" class="b p" disabled={git.busy} onclick={git.save}>{git.busy ? "Making it" : "Make a key"}</button></div>
+    <div class="ax-acts"><button type="button" class="b p" disabled={git.busy} onclick={git.save}>{git.busy ? "Making it" : "Create a key"}</button></div>
   {/if}
   {#if git.refused}<p class="ax-note bad" role="alert">{git.refused}</p>{/if}
   {#if git.failed}<Failure error={git.failed} doing="letting the cell read {at.path}" />{/if}

@@ -49,7 +49,7 @@
   <a class="tr" href="/agents/{encodeURIComponent(x.name)}">
     <i class="m" class:bad={waits(x)} class:warn={failed(x)} class:live={busy(x) && !x.waits}></i>
     <span class="tx"><b class:agentv={busy(x) && !x.waits}>{line(x, title(x.app), false)}</b><small>{busy(x) ? taskState(x, asksAgent(x, all)).label : says(x) || (x.withheld ? "Only they read what we wrote" : x.stopped?.why ? cap(x.stopped.why) : x.stopped ? `Stopped by ${byWhom(x.stopped.by)}` : "No answer")}</small></span>
-    <span class="by"><time class:bad={waits(x)} class:warn={failed(x)}>{waits(x) ? (x.phase === "WaitingForInput" ? "Asks you" : "Needs you") : x.stopped ? "Stopped" : failed(x) ? "Could not finish" : x.waits ? "Waits" : ago(when(x))}</time><small>{cap(agentName(x) ?? "An agent")}</small></span>
+    <span class="by"><time class:bad={waits(x)} class:warn={failed(x)}>{waits(x) ? (x.phase === "WaitingForInput" ? "Asks you" : "Action required") : x.stopped ? "Stopped" : failed(x) ? "Could not finish" : x.waits ? "Waits" : ago(when(x))}</time><small>{cap(agentName(x) ?? "An agent")}</small></span>
   </a>
 {/snippet}
 
@@ -85,8 +85,8 @@
     </div>
   {/if}
 {/if}
-{#if older && !older.end}<p class="small more"><button type="button" class="lk" disabled={older.busy} onclick={older.more}>{older.busy ? "Reading …" : "Look further back"}</button></p>{/if}
-{#if older?.failed}<Failure error={older.failed} doing="reading what is older" onretry={older.more} />{/if}
+{#if older && !older.end}<p class="small more"><button type="button" class="lk" disabled={older.busy} onclick={older.more}>{older.busy ? "Loading …" : "Look further back"}</button></p>{/if}
+{#if older?.failed}<Failure error={older.failed} doing="loading what is older" onretry={older.more} />{/if}
 {/if}
 {#if !tasks.length}<div class="none"><Mascot mood="hello" size={36} /><p class="small">{ask.brain || ask.duty ? "Nothing yet. Ask below, or from any app's page." : "What they do shows up here, once they can think."}</p></div>{/if}
 

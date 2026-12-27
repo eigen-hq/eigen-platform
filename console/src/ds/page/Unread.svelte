@@ -10,7 +10,7 @@
   let {
     what,
     error,
-    doing = `reading ${what}`,
+    doing = `loading ${what}`,
     stale = false,
     onretry,
   }: {

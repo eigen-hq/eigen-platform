@@ -11,7 +11,7 @@ Devices looks after the computers people work on. It shows whose each one is and
 
 Computers with Linux can join today: Ubuntu, Debian, Fedora and their relatives. Macs, Windows computers, iPhones and Android phones cannot join yet.
 
-Devices are switched off until an admin switches them on. Until then no computer joins, and what a computer sends is thrown away.
+Devices are turned off until an admin turns them on. Until then no computer joins, and what a computer sends is thrown away.
 
 ## Someone lost their computer
 
@@ -46,7 +46,7 @@ When you say goodbye to someone, their computer locks itself with their access: 
 You need an admin role.
 
 1. Open Devices, a tab of Team and access.
-2. Press **Switch it on**. The picture shows what a computer then tells, and what stays on it.
+2. Press **Turn it on**. The picture shows what a computer then tells, and what stays on it.
 
 Result: everyone who signs in to the cell can add their own computers. Nothing happens on any computer until its owner adds it.
 
@@ -90,17 +90,17 @@ Computers follow within a minute of being on.
 A computer is not safe when
 
 - its disk is not encrypted: whoever finds it can read its files. Its person has 30 days to put it right.
-- it had no update for 45 days: known holes are open. Its person has 14 days.
+- it had no update for 45 days: known vulnerabilities are open. Its person has 14 days.
 - it is lost: it is shut out at once.
 
 Its person sees a notice on the screen and gets a mail that says what to do and by when, again three days before. After that, company apps and company mail do not open on this computer any more. Everything else on it works on, the sign-in and the console too. Once it is put right, the apps open again by themselves within a minute.
 
 - For more time, or a computer that cannot be encrypted, an admin clicks it and presses **Let it in anyway**. **Put it under the rule again** ends that.
-- If your company does not want this, an admin switches it off beside **When a computer is not safe**. A lost computer is locked all the same.
+- If your company does not want this, an admin turns it off beside **When a computer is not safe**. A lost computer is locked all the same.
 
 This stops a computer, not a person: they still sign in on their phone or another computer.
 
-Linux encrypts the disk only while it is installed. To encrypt it later, save the files, install Linux again with encryption switched on, and copy the files back. The platform never does that by itself.
+Linux encrypts the disk only while it is installed. To encrypt it later, save the files, install Linux again with encryption turned on, and copy the files back. The platform never does that by itself.
 
 ## See how the computers are
 
@@ -122,9 +122,9 @@ Result: it leaves the list, and what it told is deleted. The company's settings 
 
 ## Switch devices off
 
-1. Press **What a computer tells and does**, then **Switch devices off**, then **Switch off**. Before the first computer joined, **Switch devices off** stands right under the picture.
+1. Press **What a computer tells and does**, then **Switch devices off**, then **Turn off**. Before the first computer joined, **Switch devices off** stands right under the picture.
 
-Result: what computers send is thrown away, none can join, and the company's settings go from every computer. Its apps stay, and a locked computer stays locked. Switched on again, everything is as before.
+Result: what computers send is thrown away, none can join, and the company's settings go from every computer. Its apps stay, and a locked computer stays locked. Turned on again, everything is as before.
 
 ## What a computer tells, and what the company can do on it
 

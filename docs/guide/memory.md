@@ -37,7 +37,7 @@ Add what is true and what agents cannot find out: a policy, a preference, the re
 
 To have agents stop reading a note, press **Forget** instead.
 
-Result: the old note stays 30 days under "forgotten, kept 30 days". **Bring back** returns it. Press it there and then **Delete for good** when it must not stay at all.
+Result: the old note stays 30 days under "forgotten, kept 30 days". **Restore** returns it. Press it there and then **Delete for good** when it must not stay at all.
 
 ## Good to know
 

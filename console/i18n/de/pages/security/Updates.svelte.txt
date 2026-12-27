@@ -11,7 +11,7 @@ The platform's update got stuck.
   Das Update der Plattform hängt fest.
 
 The machine tries again every hour. Your apps and data are there.
-  Der Server versucht es jede Stunde noch einmal. Deine Apps und Daten sind da.
+  Der Server versucht es jede Stunde erneut. Deine Apps und Daten sind da.
 
 An update is running.
   Gerade läuft ein Update.
@@ -23,10 +23,10 @@ ${title(c.app)} gets ${versionOf(c)}.
   ${title(c.app)} bekommt Version ${versionOf(c)}.
 
 An update waits for your OK.
-  Ein Update wartet auf dein Ja.
+  Ein Update wartet auf deine Genehmigung.
 
 ${Word(mine.length)} updates wait for your OK.
-  ${Word(mine.length)} Updates warten auf dein Ja.
+  ${Word(mine.length)} Updates warten auf deine Genehmigung.
 
 ${blocked[0]!.title} waits with its update.
   ${blocked[0]!.title} wartet noch mit dem Update.
@@ -34,8 +34,8 @@ ${blocked[0]!.title} waits with its update.
 ${Word(blocked.length)} updates wait.
   ${Word(blocked.length)} Updates warten noch.
 
-I copy an app before I update it, so that I can bring it back. Tell me where the copies go, and I start.
-  Vor jedem Update sichere ich die App, damit ich sie zurückholen kann. Sag mir, wohin die Kopien sollen, dann fange ich an.
+I copy an app before I update it, so that I can restore it. Tell me where the copies go, and I start.
+  Vor jedem Update sichere ich die App, damit ich sie wiederherstellen kann. Sag mir, wohin die Kopien sollen, dann fange ich an.
 
 ${title(f.app)} stayed on its version.
   ${title(f.app)} ist auf der alten Version geblieben.
@@ -44,7 +44,7 @@ ${Word(failedOnes.length)} updates did not work.
   ${Word(failedOnes.length)} Updates haben nicht geklappt.
 
 The update to ${versionOf(f)} did not start. Nothing changed${held.some((b) => b.app === f.app && b.auto) ? `, and I try again ${when}` : ""}.
-  Das Update auf ${versionOf(f)} ist nicht gestartet. Geändert hat sich nichts${held.some((b) => b.app === f.app && b.auto) ? `, und ich versuche es ${when} noch einmal` : ""}.
+  Das Update auf ${versionOf(f)} ist nicht gestartet. Geändert hat sich nichts${held.some((b) => b.app === f.app && b.auto) ? `, und ich versuche es ${when} erneut` : ""}.
 
 ${versionOf(f)} did not pass its check. Nothing is lost.
   ${versionOf(f)} hat die Prüfung nicht bestanden. Verloren ist nichts.
@@ -100,8 +100,8 @@ On its way.
 takes the catalog's new versions by itself, set in the console
   bekommt neue Versionen aus dem Katalog von selbst, in der Console eingestellt
 
-held at its version in the console: new versions wait for a yes
-  bleibt auf dieser Version, in der Console eingestellt: Neue Versionen warten auf ein Ja
+held at its version in the console: new versions wait for approval
+  bleibt auf dieser Version, in der Console eingestellt: Neue Versionen warten auf Genehmigung
 
 ${title(b.app)} holds its version.
   ${title(b.app)} bleibt auf dieser Version.
@@ -157,6 +157,9 @@ Looking at your updates
 Asked by {c.requester.kind === 'Human' ? personName(c.requester.name) : 'an agent'}, {ago(c.createdAt)}
   Angefragt von {c.requester.kind === 'Human' ? personName(c.requester.name) : 'einem Agenten'}, {ago(c.createdAt)}
 
+Approve
+  Genehmigen
+
 the update of the app ${c.app} that waits, change ${c.name}
   das wartende Update der App ${c.app}, Änderung ${c.name}
 
@@ -182,7 +185,7 @@ Apps update {shown.there}
   Apps werden aktualisiert: {shown.there}
 
 Own builds<small>{win.sourceUpdates === "apply" ? "by themselves" : "ask first"}</small>
-  Eigene Apps<small>{win.sourceUpdates === "apply" ? "von selbst" : "erst nach einem Ja"}</small>
+  Eigene Apps<small>{win.sourceUpdates === "apply" ? "von selbst" : "erst nach Genehmigung"}</small>
 
 I could not read when updates run
   Ich konnte nicht laden, wann Updates laufen
@@ -191,7 +194,7 @@ Lately
   Zuletzt
 
 ${back === 1 ? "One update" : `${Word(back)} updates`} did not work
-  ${back === 1 ? "Ein Update hat" : `${Word(back)} Updates haben`} nicht geklappt
+  ${back === 1 ? "Ein Update ist" : `${Word(back)} Updates sind`} fehlgeschlagen
 
 Every update went well
   Alle Updates haben geklappt

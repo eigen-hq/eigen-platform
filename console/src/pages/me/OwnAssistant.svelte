@@ -111,7 +111,7 @@
   // Where they read mail, for an assistant that has nowhere to write (E-953).
   let mail = $state<Mail | null>(null);
   const askMail = () =>
-    act("mail", "reading your mail address", async () => {
+    act("mail", "loading your mail address", async () => {
       mail = must(await api.GET("/v0/me/mail-address"));
     });
 
@@ -162,7 +162,7 @@
 
 <section class="dsec own" class:offer={mine?.state === "off"} id="own" {@attach holds("assistant/own", !!mine || !!lost)}><Fence>
   {#if !mine}
-    {#if lost}<Failure error={lost} doing="reading your assistant" onretry={load} />{:else}<div class="ds-b first"><b>Looking at your assistant …</b></div>{/if}
+    {#if lost}<Failure error={lost} doing="loading your assistant" onretry={load} />{:else}<div class="ds-b first"><b>Looking at your assistant …</b></div>{/if}
   {:else}
     <div class="l">
       <div class="ds-b first">
@@ -181,7 +181,7 @@
           <div class="pact">{@render tell()}</div>
         {:else}
           {#if mine.unavailable}<p class="small bad"><Icon name="lock" size={14} />{mine.unavailable}{#if admin}{" "}<a class="lk" href="/guide/own-assistant#everyone-s-assistants">What an admin changes ›</a>{/if}</p>{/if}
-          <div class="pact"><button class="b p" disabled={!!mine.unavailable || !!busy} onclick={switchOn}><Icon name="spark" size={14} />{busy === "on" ? "Opening the sign-in …" : "Switch on my assistant"}</button></div>
+          <div class="pact"><button class="b p" disabled={!!mine.unavailable || !!busy} onclick={switchOn}><Icon name="spark" size={14} />{busy === "on" ? "Opening the sign-in …" : "Turn on my assistant"}</button></div>
         {/if}
       {:else}
         {#if mine.state === "signedOut" || mine.state === "failed"}
@@ -212,7 +212,7 @@
       </div>
     {:else}
       <div class="pic">
-        <div class="who"><AppIcon title="Your assistant" mark={mark(["hermes"])} state={mood} size={48} />{#if naming === null}<span class="nm">{mine.name || "Your assistant"}<small>{mine.software}{mine.since ? `, switched on ${ago(mine.since)}` : ""}</small></span>
+        <div class="who"><AppIcon title="Your assistant" mark={mark(["hermes"])} state={mood} size={48} />{#if naming === null}<span class="nm">{mine.name || "Your assistant"}<small>{mine.software}{mine.since ? `, turned on ${ago(mine.since)}` : ""}</small></span>
           {#if mine.state !== "removing" && mine.state !== "starting"}<button class="b" disabled={!!busy || mine.changing} onclick={() => (naming = mine!.name ?? "")}>Rename</button>{/if}
         {:else}<form class="nf" onsubmit={rename}>
           <input aria-label="What you call it" maxlength="60" autocomplete="off" bind:value={naming} {@attach called} onkeydown={(e) => e.key === "Escape" && (e.stopPropagation(), (naming = null))} />

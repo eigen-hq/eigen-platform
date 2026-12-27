@@ -1,7 +1,7 @@
 It joined; its first report comes within a minute.
   Er ist dabei. Die erste Meldung kommt in einer Minute.
 
-It has not reported since ${ago(d.seen)}. It may be switched off, or no longer in use.
+It has not reported since ${ago(d.seen)}. It may be turned off, or no longer in use.
   Letzte Meldung: ${ago(d.seen)}. Vielleicht ist er aus oder wird nicht mehr genutzt.
 
 Nothing to do. It could not tell everything about itself.
@@ -46,7 +46,7 @@ letting it in
 removing the computer
   das Entfernen des Computers
 
-Everything on it goes for good, its person's own files too. Nothing brings them back.
+Everything on it goes for good, its person's own files too. They cannot be restored.
   Alles darauf ist dann endgültig weg, auch die eigenen Dateien der Person. Nichts bringt sie zurück.
 
 To be sure it is this one, type its name: {titleOf(d)}
@@ -85,7 +85,7 @@ As soon as it is on and online. It was last heard ${ago(d.seen)}.
 The company has it back
   Die Firma hat ihn zurück
 
-Switch it on: within a minute it {d.locked ? "unlocks and leaves" : "leaves"} this list. To get at the files on it you need {first}'s password for it. For its next person, install it anew; they then add it as theirs.
+Turn it on: within a minute it {d.locked ? "unlocks and leaves" : "leaves"} this list. To get at the files on it you need {first}'s password for it. For its next person, install it anew; they then add it as theirs.
   Schalte ihn ein: Innerhalb einer Minute {d.locked ? "entsperrt er sich und verschwindet" : "verschwindet er"} aus dieser Liste. Für die Dateien darauf brauchst du das Passwort, das {first} dort hatte. Bevor ihn jemand anderes bekommt, installiere ihn neu. Die Person fügt ihn dann als ihren eigenen hinzu.
 
 It erases itself
@@ -101,7 +101,7 @@ It comes back
   Er kommt zurück
 
 Say so once you have it: it unlocks and leaves this list by itself. If it will not come back, erase it.
-  Sag Bescheid, sobald du ihn hast. Dann entsperrt er sich und verschwindet von selbst aus dieser Liste. Kommt er nicht zurück, lösch ihn.
+  Sag Bescheid, sobald du ihn hast. Dann entsperrt er sich und verschwindet von selbst aus dieser Liste. Kommt er nicht zurück, lösche ihn.
 
 An admin can say so.
   Ein Admin kann das bestätigen.
@@ -125,7 +125,7 @@ It said so ${ago(d.erased)}. Everything on it is gone.
   Er hat es selbst gemeldet, ${ago(d.erased)}. Alles darauf ist weg.
 
 As soon as it is on and online. Until then you can still call it back.
-  Sobald er an und online ist. Bis dahin kannst du es noch zurücknehmen.
+  Sobald er an und online ist. Bis dahin kannst du es noch rückgängig machen.
 
 Not urgent: its disk is encrypted, so nobody can read it without the password.
   Das eilt nicht: Die Festplatte ist verschlüsselt, ohne das Passwort kann sie niemand lesen.
@@ -134,7 +134,7 @@ Better now than later: its disk is not encrypted, so someone who takes it out ca
   Besser jetzt als später: Die Festplatte ist nicht verschlüsselt. Wer sie ausbaut, kann alles darauf lesen. Ändere auch die Passwörter, die darauf gespeichert waren.
 
 It never said whether its disk is encrypted, so rather erase it than hope.
-  Er hat nie gemeldet, ob seine Festplatte verschlüsselt ist. Lösch ihn lieber, statt zu hoffen.
+  Er hat nie gemeldet, ob seine Festplatte verschlüsselt ist. Lösche ihn lieber, statt zu hoffen.
 
 An admin can do that.
   Das kann ein Admin.
@@ -167,7 +167,7 @@ It could not {f}
   Hat nicht geklappt: {f}
 
 It tries again by itself. Ask below if it stays like this.
-  Er versucht es von selbst noch einmal. Frag unten, wenn es so bleibt.
+  Er versucht es von selbst erneut. Frag unten, wenn es so bleibt.
 
 Lost or stolen?
   Verloren oder gestohlen?

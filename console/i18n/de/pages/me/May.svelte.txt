@@ -11,7 +11,7 @@ Ask the cell's agents
   Die Agenten hier fragen
 
 Your yes
-  Dein Ja
+  Deine Genehmigung
 
 Passwords and keys
   Passwörter und Schlüssel

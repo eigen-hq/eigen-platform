@@ -1,5 +1,5 @@
 the app no longer lets commands like it run by themselves: propose it again
-  solche Befehle lässt die App nicht mehr von selbst zu. Schlag den Befehl noch einmal vor
+  solche Befehle lässt die App nicht mehr von selbst zu. Schlag den Befehl erneut vor
 
 This does not say what should run. Ask for the change again.
   Hier steht nicht, was laufen soll. Frag die Änderung noch einmal an.
@@ -24,10 +24,10 @@ The app keeps running as the command left it
 
 // {backup}: none
 Backup {~backup} holds the data from right before it: restore it if the command left something half done
-  Backup {backup} enthält die Daten von direkt davor. Hol es zurück, wenn der Befehl etwas Halbfertiges hinterlassen hat
+  Backup {backup} enthält die Daten von direkt davor. Stelle es wieder her, wenn der Befehl etwas Halbfertiges hinterlassen hat
 
 What it made before it failed stays
-  Was er bis dahin angelegt hat, bleibt
+  Was er bis dahin erstellt hat, bleibt
 
 // {says}: …
 ran {~says}
@@ -57,7 +57,7 @@ the change names no call
   von {name} gibt es keine Backups, und von selbst geht ein Aufruf nur raus, wenn es ein Backup von direkt davor gibt
 
 the app no longer lets calls like it run by themselves: propose it again
-  solche Aufrufe lässt die App nicht mehr von selbst zu. Schlag ihn noch einmal vor
+  solche Aufrufe lässt die App nicht mehr von selbst zu. Schlag ihn erneut vor
 
 sending the call
   der Aufruf geht gerade raus
@@ -73,7 +73,7 @@ the platform API did not say within {@callWait} how it went
   die API der Plattform hat innerhalb von {callWait} nicht gesagt, wie es ausging
 
 It does not go again
-  Er geht nicht noch einmal raus
+  Er geht nicht erneut raus
 
 Look in {name} before it goes again.
   Sieh in {name} nach, bevor er noch einmal rausgeht.
@@ -86,7 +86,7 @@ The app keeps what the call left
 
 // {backup}: …
 {~backup}: restore it if the call left something half done
-  {backup}. Hol es zurück, wenn der Aufruf etwas Halbfertiges hinterlassen hat
+  {backup}. Stelle es wieder her, wenn der Aufruf etwas Halbfertiges hinterlassen hat
 
 {name} took it; checking that everything works
   {name} hat den Aufruf angenommen, die Plattform prüft noch, ob alles läuft

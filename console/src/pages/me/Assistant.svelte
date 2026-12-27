@@ -187,7 +187,7 @@
         onconnect={() => go("connect")}
         onown={() => go("own")}
       />
-      {#if appsLost && !apps}<Failure error={appsLost} doing="reading your apps" onretry={loadApps} />{/if}
+      {#if appsLost && !apps}<Failure error={appsLost} doing="loading your apps" onretry={loadApps} />{/if}
     </Fence></section>
   </div>
 
@@ -213,7 +213,7 @@
 
     {#if signedCard}<div class="cardslot" id="signed-in">
       <Section icon="login" title="Signed in with your account" statement={signedN ? `${Word(signedN)} ${signedN === 1 ? "assistant" : "assistants"} signed in` : said ? "None signed in now" : "Your sign-ins did not load"}>
-        {#if lost && assistants === null}<Failure error={lost} doing="reading your sign-ins" onretry={() => load()} />{/if}
+        {#if lost && assistants === null}<Failure error={lost} doing="loading your sign-ins" onretry={() => load()} />{/if}
         {#each assistants ?? [] as a (a.id)}
           {@const known = clientNamed(a.name)}
           <Row title={a.name} note={`agreed ${ago(a.since)}${a.lastUsed ? ` · active ${ago(a.lastUsed)}` : ""}`}>

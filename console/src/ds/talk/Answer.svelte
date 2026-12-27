@@ -152,7 +152,7 @@
   const answerRight = (r: Right, answer: "task" | "always" | "no") =>
     act(`right/${r.id}`, async () => must(await api.POST("/v0/tasks/{name}/rights/{id}", { params: { path: { name: r.task, id: r.id } }, body: { answer } })));
   const takeBack = (r: Right) => act(`right/${r.id}`, async () => must(await api.DELETE("/v0/tasks/{name}/rights/{id}", { params: { path: { name: r.task, id: r.id } } })));
-  const RIGHT_ENDED: Record<string, string> = { task: "given for this task", always: "given for good", refused: "refused", taken: "taken back", ended: "ended with the task" };
+  const RIGHT_ENDED: Record<string, string> = { task: "given for this task", always: "given for good", refused: "refused", taken: "undone", ended: "ended with the task" };
 
   // Something only a person can do for the task (E-461).
   let declining = $state(0);
@@ -365,7 +365,7 @@
       <li>
         <Icon name={r.state === "task" || r.state === "always" ? "key" : "x"} size={14} />
         <span>{rightDoes(r, f.title)}: {RIGHT_ENDED[r.state] ?? r.state}{r.by && r.state !== "ended" ? ` by ${r.by}` : ""}</span>
-        {#if r.state === "task" && admin}<button type="button" class="b sm q" disabled={!!busy} onclick={() => takeBack(r)}>Take back</button>{:else if r.state === "always"}<a class="lk" href="/agents">Change</a>{/if}
+        {#if r.state === "task" && admin}<button type="button" class="b sm q" disabled={!!busy} onclick={() => takeBack(r)}>Revoke</button>{:else if r.state === "always"}<a class="lk" href="/agents">Change</a>{/if}
       </li>
     {/each}
   </ul>

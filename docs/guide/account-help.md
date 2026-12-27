@@ -40,7 +40,7 @@ With the old phone at hand they need nobody: in their Settings, under **How you 
 
 ## Their phone is lost
 
-1. On their sheet, press **Lost it** under **Code from the phone**.
+1. On their sheet, press **Lost it** under **Two-factor sign-in**.
 2. Press **Block it and send the link** to confirm.
 3. Make sure the new invite reaches them: by mail, or hand over the one-time password the sheet shows.
 
@@ -74,7 +74,7 @@ Until then their open page says that the account is locked for now and which adm
 ## Details
 
 - You cannot unlock, sign out or disconnect the phone of yourself, a machine account, an agent's account or a superuser: another admin does it.
-- A person with no authenticator device shows "missing" under **Code from the phone**, or "at the next sign-in" when the cell requires one, with no **Lost it**: there is nothing to reset.
+- A person with no authenticator device shows "missing" under **Two-factor sign-in**, or "at the next sign-in" when the cell requires one, with no **Lost it**: there is nothing to reset.
 - **Change name or mail address** saves only what you changed, so two admins editing one person do not undo each other. An empty email takes the address away. With a mailbox on the cell, their mail goes there from then on; without one, apps know the person by an address the cell gives them, `firstname.lastname@{{domain}}`, and nobody mails them. Either way, invites then show a one-time password.
 - If the mail server does not answer at that moment, their mail passwords end once it does. Until then Team shows the person under **Stands out** with "mail still open".
 - Every one of these steps is in the audit log (Guide: Read the audit log). A phone disconnected this way also mails the other admins, and the person themselves: "Your second step to sign in was reset by" and your name.

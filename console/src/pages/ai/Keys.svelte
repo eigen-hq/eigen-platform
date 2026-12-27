@@ -92,7 +92,7 @@
         <button class="b p" onclick={() => (made = null)}>I have it</button>
       </div>
     {/if}
-    {#if failed}<Failure error={failed} doing="reading the keys" onretry={load} />{/if}
+    {#if failed}<Failure error={failed} doing="loading the keys" onretry={load} />{/if}
     {#if keys?.length}
       <div class="pcard">
         {#each keys as k (k.name)}
@@ -113,12 +113,12 @@
         {#if note?.bad}<Failure error={note.bad} doing="changing the key" />{/if}
         <label>What it is for<input bind:value={name} required pattern="[a-z]([a-z0-9\-]{'{0,38}'}[a-z0-9])?" maxlength="40" autocomplete="off" placeholder="laptop" /><small>small letters, digits and dashes</small></label>
         <div class="acts">
-          <button class="b p" disabled={busy}>{busy ? "Making …" : "Make the key"}</button>
+          <button class="b p" disabled={busy}>{busy ? "Making …" : "Create the key"}</button>
           <button type="button" class="b" onclick={() => (name = null)}>Cancel</button>
         </div>
       </form>
     {:else}
-      <Ghost title="Make a key" sub="One per program, such as an editor" onclick={() => ((name = ""), (note = null))} />
+      <Ghost title="Create a key" sub="One per program, such as an editor" onclick={() => ((name = ""), (note = null))} />
     {/if}
   </div>
 </Sheet>

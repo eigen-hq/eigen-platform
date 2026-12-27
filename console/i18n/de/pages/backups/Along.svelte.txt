@@ -2,4 +2,4 @@ Wherever you like
   Wohin du willst
 
 Every app's data, the people and the settings, {says.toLowerCase()}{note ? `, ${note}` : ''}, to {to.label.toLowerCase()}
-  Die Daten jeder App, die Menschen und die Einstellungen. {says}{note ? `, ${note}` : ''}. Ziel: {to.label}
+  Die Daten jeder App, die Personen und die Einstellungen. {says}{note ? `, ${note}` : ''}. Ziel: {to.label}

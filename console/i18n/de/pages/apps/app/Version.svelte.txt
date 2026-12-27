@@ -19,8 +19,8 @@ waits for a place for copies
 is out
   ist erschienen
 
-taken back
-  zurückgenommen
+undone
+  rückgängig gemacht
 
 By themselves
   Von selbst
@@ -29,10 +29,10 @@ Hold this one
   Auf dieser bleiben
 
 ${gone} does not come again by itself. A newer one does.
-  ${gone} kommt nicht noch einmal von selbst. Eine neuere schon.
+  ${gone} kommt nicht erneut von selbst. Eine neuere schon.
 
 ${gone} does not come again by itself.
-  ${gone} kommt nicht noch einmal von selbst.
+  ${gone} kommt nicht erneut von selbst.
 
 Whether a newer one is out, I do not know right now: where it comes from did not answer${at ? ` ${ago(at)}` : ""}. I ask again within the hour.
   Ob es eine neuere gibt, weiß ich gerade nicht: Die Quelle hat ${at ? `${ago(at)} ` : ""}nicht geantwortet. Ich frage innerhalb der nächsten Stunde noch einmal.
@@ -52,8 +52,8 @@ It goes back to ${next}
 An update runs right now
   Gerade läuft ein Update
 
-${next} waits for a yes
-  ${next} wartet auf ein Ja
+${next} waits for approval
+  ${next} wartet auf Genehmigung
 
 ${next} is on its way
   ${next} ist unterwegs

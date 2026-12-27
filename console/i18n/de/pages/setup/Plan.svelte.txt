@@ -61,10 +61,10 @@ You said ${quoted(o.words)}.
 Yours can stay where it is as long as you like.
   Deine Mails können bleiben, wo sie sind, solange du willst.
 
-Nothing on my shelf does this yet. Bring the app you like later, and I run it like the others.
+Nothing in my catalog does this yet. Bring the app you like later, and I run it like the others.
   Dafür habe ich noch nichts im Katalog. Bring später die App mit, die dir gefällt. Ich kümmere mich um sie wie um die anderen.
 
-Nothing on my shelf does these yet. Bring the apps you like later, and I run them like the others.
+Nothing in my catalog does these yet. Bring the apps you like later, and I run them like the others.
   Dafür habe ich noch nichts im Katalog. Bring später die Apps mit, die dir gefallen. Ich kümmere mich um sie wie um die anderen.
 
 Something else
@@ -104,7 +104,7 @@ Nothing starts before there is room.
   Sobald Platz da ist, geht es los.
 
 Put one back, or add something else.
-  Nimm eine doch wieder dazu oder such dir etwas anderes aus.
+  Nimm eine doch wieder dazu oder suche dir etwas anderes aus.
 
 [it] it
   sie

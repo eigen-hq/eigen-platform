@@ -5,7 +5,7 @@ paths starting with {t}
   Pfade, die mit {t} beginnen
 
 Change the rule and set the rules again.
-  Ändere die Regel und speichere die Regeln noch einmal.
+  Ändere die Regel und speichere die Regeln erneut.
 
 A personal app takes no rules
   Für eine persönliche App gibt es keine Regeln
@@ -35,7 +35,7 @@ Where an app connects is allowed or denied
   Wohin eine App sich verbindet, kann man nur erlauben oder sperren
 
 Rule "{name}" says {effect}: limits, checks and sign-ins are for who reaches the app.
-  Die Regel „{name}“ enthält {effect|limit=eine Grenze|check=eine Prüfung|signIn=eine Anmeldung|{effect}}. Grenzen, Prüfungen und Anmeldungen gibt es nur in Regeln dafür, wer die App erreicht.
+  Die Regel „{name}“ enthält {effect|limit=ein Limit|check=eine Prüfung|signIn=eine Anmeldung|{effect}}. Limits, Prüfungen und Anmeldungen gibt es nur in Regeln dafür, wer die App erreicht.
 
 A rule on where the app connects names no path or port of its own
   Eine Regel für Verbindungen nach außen hat keinen eigenen Pfad oder Port
@@ -50,19 +50,19 @@ Rule "{name}" names both.
   Die Regel „{name}“ nennt beides.
 
 A limit rule says its limit
-  Dieser Regel fehlt die Grenze
+  Dieser Regel fehlt das Limit
 
 Rule "{name}" names none: say how many requests a minute or a day one visitor may make, or how large an upload may be.
   Bei Regel „{name}“ fehlt sie: Gib an, wie viele Aufrufe pro Minute oder pro Tag ein Besucher machen darf oder wie groß ein Upload sein darf.
 
 Only a limit rule has a limit
-  Eine Grenze gehört nur in eine Regel, die begrenzt
+  Ein Limit gehört nur in eine Regel, die begrenzt
 
 Rule "{name}" is {effect}.
   Die Regel „{name}“ {effect|allow=erlaubt etwas|deny=sperrt etwas|signIn=verlangt die Anmeldung|check=prüft den Browser|ist {effect}}.
 
 Rule "{name}": give a size such as 2 MB, or leave it out for no limit.
-  Regel „{name}“: Gib eine Größe wie 2 MB an, oder lass sie weg, dann gibt es keine Grenze.
+  Regel „{name}“: Gib eine Größe wie 2 MB an, oder lass sie weg, dann gibt es kein Limit.
 
 That is no path a rule can hold
   Für diesen Pfad kann keine Regel gelten
@@ -83,7 +83,7 @@ A port is allowed or denied by address
   Einen Port kann man nur nach Adresse erlauben oder sperren
 
 Port {#port} sees only addresses and ports, no request: no sign-in, limit or check stands in front of it.
-  An Port {port} sind nur Adressen und Ports zu sehen, keine Aufrufe: Eine Anmeldung, Grenze oder Prüfung lässt sich nicht davorsetzen.
+  An Port {port} sind nur Adressen und Ports zu sehen, keine Aufrufe: Eine Anmeldung, Limit oder Prüfung lässt sich nicht davorsetzen.
 
 Allow or deny the addresses that reach it; the app checks who talks to it.
   Erlaube oder sperre die Adressen, die ihn erreichen. Die App prüft selbst, wer mit ihr spricht.
@@ -95,7 +95,7 @@ The cell's sign-in in front of it would turn away its apps on phones and compute
   Die Anmeldung der Plattform würde die Programme der App auf Handys und Computern abweisen, oder die Geräte unter ihren weiteren Adressen. Die melden sich selbst an.
 
 Let people in by where they are instead: its own sign-in stays.
-  Lass Leute stattdessen danach herein, wo sie sind. Die eigene Anmeldung der App bleibt.
+  Gib Leuten stattdessen danach Zugriff, wo sie sind. Die eigene Anmeldung der App bleibt.
 
 That condition is for where the app connects
   Diese Bedingung gilt nur für Verbindungen nach außen
@@ -119,22 +119,22 @@ Name the devices' addresses, or a place that holds them.
   Nenn die Adressen der Geräte, oder einen Ort, der sie enthält.
 
 The cell's sign-in lets people in; it keeps nobody out
-  Die Anmeldung der Plattform lässt Leute herein, sie sperrt niemanden aus
+  Die Anmeldung der Plattform gibt Leuten Zugriff, sie sperrt niemanden aus
 
 Rule "{name}" keeps out by who is signed in. The sign-in can let in groups and people, never all but some.
-  Die Regel „{name}“ sperrt danach aus, wer angemeldet ist. Die Anmeldung kann Gruppen und Personen hereinlassen, aber nie alle außer einigen.
+  Die Regel „{name}“ sperrt danach aus, wer angemeldet ist. Die Anmeldung kann Gruppen und Personen Zugriff geben, aber nie alle außer einigen.
 
 Allow the groups and people who may open it instead.
   Erlaube stattdessen die Gruppen und Personen, die die App öffnen dürfen.
 
 Limits and the check go by address
-  Grenzen und Prüfung richten sich nach der Adresse
+  Limits und Prüfung richten sich nach der Adresse
 
 Rule "{name}": a visitor is counted and checked by their address, before any sign-in.
   Regel „{name}“: Besucher werden nach ihrer Adresse gezählt und geprüft, noch vor jeder Anmeldung.
 
 Name the addresses or places the limit holds for.
-  Nenn die Adressen oder Orte, für die die Grenze gilt.
+  Nenn die Adressen oder Orte, für die das Limit gilt.
 
 A port sees addresses, not people
   Ein Port sieht Adressen, keine Personen
@@ -149,7 +149,7 @@ The mesh's devices always reach the web address
   Geräte im Netz der Plattform erreichen die Webadresse immer
 
 They arrive through the cell's own router, which every rule on the web lets in with the cell's health checks.
-  Sie kommen über den Router der Plattform, und den lässt jede Regel im Web herein, zusammen mit den Prüfungen der Plattform.
+  Sie kommen über den Router der Plattform, und den lässt jede Regel im Web zu, zusammen mit den Prüfungen der Plattform.
 
 Take the device out of the mesh, or ask for the sign-in.
   Nimm das Gerät aus dem Netz der Plattform heraus, oder verlange die Anmeldung.
@@ -182,7 +182,7 @@ Rule "{name}" names servers and addresses, places, the internet or the cell's ap
   Die Regel „{name}“ nennt in einer Bedingung Namen von Servern und dazu Adressen, Orte, das Internet oder Apps der Plattform. Eine Verbindung geht zu einem Namen oder zu einer Adresse, nie zu beidem.
 
 Put the names in a condition of their own, beside the others.
-  Setz die Namen in eine eigene Bedingung neben den anderen.
+  Setze die Namen in eine eigene Bedingung neben den anderen.
 
 A name is reached over TCP
   Ein Name ist nur über TCP erreichbar
@@ -206,7 +206,7 @@ Rule "{name}" names it.
   Die Regel „{name}“ nennt ihn.
 
 Make the place with its addresses.
-  Leg den Ort mit seinen Adressen an.
+  Erstelle den Ort mit seinen Adressen.
 
 "{a}": {err}. Give an address such as 203.0.113.7 or a range such as 203.0.113.0/24, IPv6 alike.
   „{a}“: {err}. Gib eine Adresse wie 203.0.113.7 oder einen Bereich wie 203.0.113.0/24 an, bei IPv6 genauso.
@@ -224,14 +224,14 @@ Rule "{name}": no address meets its conditions together (a place outside the com
   Regel „{name}“: Keine Adresse erfüllt alle Bedingungen zusammen. Vielleicht liegt ein Ort außerhalb des Firmennetzes, eine Ausnahme deckt alles ab, oder ein Ort hat keine Adressen.
 
 A deny keeps out everyone the rule lets in
-  Eine Sperre hält alle auf, die diese Regel hereinlässt
+  Eine Sperre hält alle auf, die diese Regel zulässt
 
 // {pathWords}: the whole app | …
 Rule "{name}" lets in only visitors that a deny of {~pathWords} keeps out: a deny always wins.
-  Wen die Regel „{name}“ hereinlässt, den hält schon eine Sperre auf, und eine Sperre gewinnt immer. Diese gilt für {pathWords}.
+  Wen die Regel „{name}“ zulässt, den hält schon eine Sperre auf, und eine Sperre gewinnt immer. Diese gilt für {pathWords}.
 
 Add the visitors as an exception to the deny.
-  Trag diese Besucher bei der Sperre als Ausnahme ein.
+  Trage diese Besucher bei der Sperre als Ausnahme ein.
 
 Nobody would reach port {port}
   Niemand käme mehr an Port {port}

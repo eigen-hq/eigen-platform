@@ -14,7 +14,7 @@ the cell, before it ran out of room
 // {by}: the cell, before it ran out of room | the cell, in the update window | …
 // {didTo}: brought back to an earlier state | changed | cut off from the network | installed | put back on the network | removed | restarted | worked on
 {app} was {~didTo} by {~by} on {@utc}.
-  Am {utc} hat {by|the cell, in the update window=die Plattform {app} im Zeitfenster für Updates aktualisiert|the cell, from the repository the app follows=die Plattform {app} auf den neuen Stand aus dem Repository gebracht|the cell, before it ran out of room=die Plattform {app} mehr Platz gegeben, bevor er ausging|{by} {app} {didTo|changed=geändert|installed=installiert|removed=entfernt|restarted=neu gestartet|cut off from the network=vom Netz getrennt|put back on the network=wieder ans Netz gebracht|brought back to an earlier state=auf einen früheren Stand zurückgeholt|worked on=bearbeitet|{didTo}}}.
+  Am {utc} hat {by|the cell, in the update window=die Plattform {app} im Zeitfenster für Updates aktualisiert|the cell, from the repository the app follows=die Plattform {app} auf den neuen Stand aus dem Repository gebracht|the cell, before it ran out of room=die Plattform {app} mehr Platz gegeben, bevor er ausging|{by} {app} {didTo|changed=geändert|installed=installiert|removed=entfernt|restarted=neu gestartet|cut off from the network=vom Netz getrennt|put back on the network=wieder ans Netz gebracht|brought back to an earlier state=auf einen früheren Stand zurückgesetzt|worked on=bearbeitet|{didTo}}}.
 
 That did not work out, so it is as it was before.
   Das hat nicht geklappt, deshalb ist die App wieder wie vorher.
@@ -45,7 +45,7 @@ See all changes
   Alle Änderungen ansehen
 
 brought back to an earlier state
-  auf einen früheren Stand zurückgeholt
+  auf einen früheren Stand zurückgesetzt
 
 changed
   geändert

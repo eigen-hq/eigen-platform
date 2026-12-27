@@ -121,7 +121,7 @@
 
   // The picture: what stands in an attacker's way, from the outside in.
   const ORDER: Key[] = ["edge", "second", "files", "packages", "holes", "updates", "sensor"];
-  const LABEL: Record<Key, string> = { second: "Code from the phone", edge: "Attacks", sensor: "Running apps", files: "Files and mail", packages: "Packages", holes: "Known holes", updates: "Updates" };
+  const LABEL: Record<Key, string> = { second: "Two-factor sign-in", edge: "Attacks", sensor: "Running apps", files: "Files and mail", packages: "Packages", holes: "Known vulnerabilities", updates: "Updates" };
   const shells = $derived(ORDER.flatMap((k) => ls.filter((l) => l.key === k)).map((l) => ({ key: l.key, icon: l.icon, label: l.label, value: l.value, done: l.done, tone: l.tone })));
   let picked = $state<string>();
   const shown = $derived(ls.find((l) => l.key === picked) ?? ls.find((l) => l.tone === "bad") ?? ls.find((l) => !l.done) ?? ls.find((l) => l.key === "edge") ?? ls[0]);
@@ -200,17 +200,17 @@
         key: `guard:${g.key}`,
         say: g.gap,
         why: g.risk,
-        yes: "Close the gate",
+        yes: "Turn on the protection",
         run: async () => {
           protection = applied(await api.PUT("/v0/protection", { body: g.on }));
-          return { said: "The gate is closed.", undo: async () => (protection = applied(await api.PUT("/v0/protection", { body: before }))) };
+          return { said: "The protection is on.", undo: async () => (protection = applied(await api.PUT("/v0/protection", { body: before }))) };
         },
       },
       missing.length > 0 && policy?.secondFactorRequired === false && {
         key: `second:${missing.join(",")}`,
         say: `${names(missing.map((n) => first(users, n)))} ${missing.length === 1 ? "signs" : "sign"} in with a password alone.`,
         why: "A stolen password is enough to get in.",
-        yes: "Ask everyone for the code",
+        yes: "Require two-factor sign-in",
         run: async () => {
           await setPolicy(true);
           return { said: "Done. They set it up at their next sign-in.", undo: () => setPolicy(false) };
@@ -263,10 +263,10 @@
         <div class="pact" role="group" aria-label={alertLine(a)}>
           {#if admin && a.state === "unsure"}
             {#if sure === a.name}
-              <button type="button" class="b p" disabled={busy === a.name} onclick={() => decide(a, "malicious")}>Yes, cut it off</button>
+              <button type="button" class="b p" disabled={busy === a.name} onclick={() => decide(a, "malicious")}>Yes, disconnect it</button>
               <button type="button" class="b" onclick={() => (sure = "")}>Cancel</button>
             {:else}
-              <button type="button" class="b p" onclick={() => (sure = a.name)}>Cut it off</button>
+              <button type="button" class="b p" onclick={() => (sure = a.name)}>Disconnect it</button>
               <button type="button" class="b" disabled={busy === a.name} onclick={() => decide(a, "harmless")}>It's harmless</button>
             {/if}
           {:else if admin}
@@ -278,7 +278,7 @@
       {/if}
     {/each}
     {#each infected as a (a.app)}
-      <Row title="{a.title} brought malware along" note={a.cutOff ? "cut off" : "still runs"}>
+      <Row title="{a.title} brought malware along" note={a.cutOff ? "disconnected" : "still runs"}>
         {#snippet lead()}<AppIcon title={a.title} mark={logo(a.app)} state="need" size={32} />{/snippet}
         {#snippet trail()}<a class="lk" href="/apps/{encodeURIComponent(a.app)}">{#if admin}Decide ›{:else}Look ›{/if}</a>{/snippet}
       </Row>
@@ -335,8 +335,8 @@
 
     {#if protection}
       <section class="dsec wide" id="gates"><Fence>
-        <div class="ch"><span class="ct"><Icon name="shield" /><h2>Gates</h2></span></div>
-        <div class="ds-b"><b>{open.length ? `${Word(open.length)} ${open.length === 1 ? "gate" : "gates"} should be closed` : "Every gate holds"}</b></div>
+        <div class="ch"><span class="ct"><Icon name="shield" /><h2>Protections</h2></span></div>
+        <div class="ds-b"><b>{open.length ? `${Word(open.length)} ${open.length === 1 ? "protection" : "protections"} should be on` : "Every protection is on"}</b></div>
         <Protection {protection} {admin} onchanged={(p) => ((protection = p), void load())} />
       </Fence></section>
     {/if}
@@ -403,7 +403,7 @@
     {#each bans?.bans ?? [] as b (b.address)}
       <Row icon="lock" title={b.address ?? "An address"} note="{b.reason ?? 'caught by the detection'} · {b.until ? `kept out until ${clock24(b.until)}` : 'kept out for now'}">
         {#snippet trail()}
-          {#if admin}<button type="button" class="b" disabled={busy === `ban/${b.address}`} onclick={() => liftBan(b.address ?? "")}>Let in</button>{/if}
+          {#if admin}<button type="button" class="b" disabled={busy === `ban/${b.address}`} onclick={() => liftBan(b.address ?? "")}>Give access</button>{/if}
         {/snippet}
       </Row>
       {@render failure(`ban/${b.address}`)}
@@ -418,14 +418,14 @@
       </Row>
       {@render failure(`check/${u.app}`)}
     {/each}
-    {#if lost.bans}<Failure error={lost.bans} doing="reading who is kept out" onretry={() => load()} />{/if}
+    {#if lost.bans}<Failure error={lost.bans} doing="loading who is kept out" onretry={() => load()} />{/if}
     {#if admin}<p class="says foot">Somebody of yours is on the list? <button type="button" class="lk" onclick={() => ((sheet = ""), toGates())}>Never refuse your office ›</button></p>{/if}
   </Sheet>
 {/if}
 
 {#if holes}
   {@const h = holes}
-  <Sheet title="Known holes in {h.title}" icon="bug" mid onclose={() => (holes = null)}>
+  <Sheet title="Known vulnerabilities in {h.title}" icon="bug" mid onclose={() => (holes = null)}>
     <Holes app={h.app} title={h.title} check={h.check} takesUpdates={h.takesUpdates} {admin} />
   </Sheet>
 {/if}

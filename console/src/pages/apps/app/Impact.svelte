@@ -26,14 +26,14 @@
         </span>
         {#if action.detail}<span class="ap-n">{action.detail}</span>{/if}
       {:else}
-        <span class="ap-n">Reading the impact …</span>
+        <span class="ap-n">Loading the impact …</span>
       {/if}
     </span>
     <button class="lk" onclick={onclose}>Close</button>
   </div>
 
   {#if impact.failed}
-    <Failure error={impact.failed} doing="reading what the action did" onretry={impact.again} />
+    <Failure error={impact.failed} doing="loading what the action did" onretry={impact.again} />
   {:else if impact.read && !impact.windows}
     <p class="ax-note">This action touched nothing these charts show.</p>
   {:else if impact.windows}

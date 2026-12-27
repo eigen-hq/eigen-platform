@@ -15,13 +15,13 @@ A new invitation would replace their password, and an app may not do that.
   Eine neue Einladung würde das Passwort ersetzen, und das darf eine App nicht.
 
 Did they lose it? Invite them again in the console, under Team.
-  Ist es verloren gegangen? Lade die Person in der Console unter Team noch einmal ein.
+  Ist es verloren gegangen? Lade die Person in der Console unter Team erneut ein.
 
 An app only says when someone leaves
   Eine App kann nur sagen, wann jemand geht
 
 What happens to their mail opens it to others, or deletes it.
-  Über die Mails entscheidet ein Mensch, denn danach können andere sie lesen, oder sie sind gelöscht.
+  Über die Mails entscheidet eine Person, denn danach können andere sie lesen, oder sie sind gelöscht.
 
 Say it in the console, under Team.
-  Leg das in der Console unter Team fest.
+  Lege das in der Console unter Team fest.

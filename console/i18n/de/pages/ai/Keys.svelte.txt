@@ -22,11 +22,11 @@ Address for OpenAI-compatible programs
 I have it
   Ich habe ihn
 
-reading the keys
+loading the keys
   das Laden der Schlüssel
 
 · stopped at its limit
-  · an der Grenze gestoppt
+  · am Limit gestoppt
 
 What it is for
   Wofür er da ist
@@ -38,10 +38,10 @@ small letters, digits and dashes
   Kleinbuchstaben, Ziffern und Bindestriche
 
 Making …
-  Wird angelegt …
+  Wird erstellt …
 
-Make the key
-  Schlüssel anlegen
+Create the key
+  Schlüssel erstellen
 
 One per program, such as an editor
   Einer pro Programm, zum Beispiel für einen Editor

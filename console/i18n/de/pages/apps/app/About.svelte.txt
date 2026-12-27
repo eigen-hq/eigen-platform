@@ -32,7 +32,7 @@ with your account
   mit deinem Konto
 
 Acts in people's names
-  Handelt im Namen von Menschen
+  Handelt im Namen von Personen
 
 [plural] link
   Verbindung|Verbindungen
@@ -97,7 +97,7 @@ each one checked
 could not be read
   nicht lesbar
 
-Security holes
+Security vulnerabilities
   Sicherheitslücken
 
 not scanned yet

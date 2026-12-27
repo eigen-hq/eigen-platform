@@ -2,13 +2,13 @@ the app ${s.name}
   die App ${s.name}
 
 in your house
-  in deinem Haus
+  auf deinen Servern
 
 refused: it may not go there
   abgelehnt: Dorthin darf sie nicht
 
 outside your house
-  außerhalb deines Hauses
+  außerhalb deiner Server
 
 It tried, and I did not let it
   Sie wollte hin, und ich habe sie nicht gelassen
@@ -47,7 +47,7 @@ Why does it go there?
   Warum geht sie dorthin?
 
 Stop it from reaching this place, and keep its other ways open. Check first what stops working.
-  Sperr nur diese Adresse für die App und lass ihre anderen Wege offen. Prüf vorher, was dann nicht mehr geht.
+  Sperr nur diese Adresse für die App und lass ihre anderen Wege offen. Prüfe vorher, was dann nicht mehr geht.
 
 Close only this way
   Nur diesen Weg sperren

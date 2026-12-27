@@ -39,7 +39,7 @@
     return Math.max(r!, g!, b!) - Math.min(r!, g!, b!) < 0.15 ? "" : tint(app);
   };
   // The point at an app's tile in words, for whoever cannot see its color.
-  const STATE: Record<string, string> = { need: ", needs you", work: ", being repaired", upd: ", updating", new: ", being set up", sleep: ", paused" };
+  const STATE: Record<string, string> = { need: ", action required", work: ", being repaired", upd: ", updating", new: ", being set up", sleep: ", paused" };
   const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
   // Names under the services that would touch their neighbours stand in two rows.
   const crowded = (half: number) => half < 26 || m.services.some((s) => s.title.length * 5.6 > half * 2);

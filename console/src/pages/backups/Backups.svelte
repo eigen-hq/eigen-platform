@@ -231,7 +231,7 @@
     return [
       !target.configured && { key: "target", say: "Nothing leaves the cell yet.", why: "Until then a lost machine takes the data with it.", yes: "Choose a place", open: () => (sheet = "target") },
       failing && { key: `target/${target.recheck?.at.slice(0, 10)}`, say: `No backup gets to ${kindTitle(target)}.`, why: `${causeOf(target, target.recheck?.message)} New backups wait until then.`, yes: "Open the target", open: () => (sheet = "target") },
-      !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${oneFewer}`, yes: "Fix it with me", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
+      !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${oneFewer}`, yes: "Fix with agent", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
       !failing && !!gap && { key: `sheet/${target.sheet?.at ?? ""}`, ...gap, run: async () => (await takeSheet(), { said: KEEP }) },
     ];
   });
@@ -240,7 +240,7 @@
     if (!d) return "";
     const r = (d.changes ?? []).filter((c) => c.action === "restore").sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
     const b = lastBackup(d.backups);
-    if (r && (!b || r.createdAt > b.at)) return `${r.path ? `A file of ${title(r.app)}` : title(r.app)} was brought back from a backup, ${ago(r.createdAt)}.`;
+    if (r && (!b || r.createdAt > b.at)) return `${r.path ? `A file of ${title(r.app)}` : title(r.app)} was restored from a backup, ${ago(r.createdAt)}.`;
     return !b ? "Nothing backed up yet." : b.ok ? `Backed up, ${ago(b.at)}.` : `A backup failed, ${ago(b.at)}.`;
   });
 </script>
@@ -284,14 +284,14 @@
     <AskBand title="Lost something?" placeholder="What should come back?" about="Backups" suggest={["Someone deleted something yesterday", "An app shows old data since today", "What happens if the cell is lost?"]} />
 
     {#if admin && !d.backups.length}
-      <Section icon="undo" title="Bring something back" statement="From the first backup on" caption="A file, an app or everything: you say what is missing, I bring it back." wide />
+      <Section icon="undo" title="Restore something" statement="From the first backup on" caption="A file, an app or everything: you say what is missing, I restore it." wide />
     {:else if admin}
       <BringBack apps={d.apps} backups={d.backups} changes={d.changes} day={picked < 0 ? undefined : night?.at} configured={!!target?.configured} sheet={target?.sheet} bind:kind bind:chosen onload={() => load()} onmove={() => (sheet = "move")} />
     {:else}
-      <Section icon="undo" title="Bring something back" statement="An admin does it for you" wide />
+      <Section icon="undo" title="Restore something" statement="An admin does it for you" wide />
     {/if}
 
-    <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next)}` : "Every backup gets a trial run" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Bringing back works"} caption={tested.length ? "" : "Once a week I bring a copy of each app back in secret and see whether it starts."} need={flops.length > 0}>
+    <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next)}` : "Every backup gets a trial run" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Restoring works"} caption={tested.length ? "" : "Once a week I bring a copy of each app back in secret and see whether it starts."} need={flops.length > 0}>
       {#if tested.length}<RestoreTests tests={tested.map((t) => ({ title: t.app.title || t.app.name, at: t.at, passed: t.passed, mark: logo(t.app) }))} {next} />{/if}
       {#each flops.slice(0, 3) as t (t.app.name)}
         <Row title={t.app.title || t.app.name} note={plainOf(t.message) || "The copy did not come up."}>
@@ -360,7 +360,7 @@
     {#if rt}<Row icon={rt.passed ? "check" : "warn"} title={rt.passed ? "A copy of it came up" : "Its copy did not come up"} note={`I tried it ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}`} />{/if}
     {#if admin}
       <div class="pact wrap">
-        {#if newest}<button class="b p" onclick={() => bring(oneApp.name, "app")}>Bring it back</button>{#if newest.holds?.includes("files")}<button class="b" onclick={() => bring(oneApp.name, "file")}>Bring a file back</button>{/if}{/if}
+        {#if newest}<button class="b p" onclick={() => bring(oneApp.name, "app")}>Restore</button>{#if newest.holds?.includes("files")}<button class="b" onclick={() => bring(oneApp.name, "file")}>Restore a file</button>{/if}{/if}
         {#if target?.configured && !own.some(running)}<button class="b" class:p={!newest} disabled={doing === `now:${oneApp.name}`} onclick={() => act(`now:${oneApp.name}`, async () => (await backUp([oneApp.name]), ""))}>Back up now</button>{/if}
       </div>
       {@render failure(`now:${oneApp.name}`)}

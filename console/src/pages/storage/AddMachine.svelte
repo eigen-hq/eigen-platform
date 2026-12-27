@@ -53,7 +53,7 @@
           <button class="b p" disabled={busy} onclick={begin}>I have one</button>
           {#if ask.can}<button class="b" onclick={() => ask.open("Which server should we rent or buy as one more machine? Look up what the cell is short of.", "Machines", true)}>Help me choose</button>{/if}
         </div>
-        {#if failed}<div class="tf"><Failure error={failed} doing="making the key" onretry={begin} /></div>{/if}
+        {#if failed}<div class="tf"><Failure error={failed} doing="creating the key" onretry={begin} /></div>{/if}
       {/if}
     </Step>
     <Step n={2} title="Run one line on it" note={join && !joined ? "Open the server's window for commands, as root: most hosts have a button for it on the server's page, often called Console. Paste the first line and press Enter. When it asks for the key, paste the second one. It stays invisible, and that is right." : ""} state={joined ? "done" : join ? "now" : "later"}>

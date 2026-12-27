@@ -20,13 +20,13 @@ It was not wanted
   Das war nicht gewollt
 
 It is going back
-  Es wird gerade zurückgenommen
+  Es wird gerade rückgängig gemacht
 
 It is on its way
   Es läuft gerade
 
 What a yes does
-  Was ein Ja bewirkt
+  Was die Genehmigung bewirkt
 
 It starts once there is room
   Es startet, sobald Platz ist
@@ -44,28 +44,28 @@ You can remove it again
   Du kannst die App wieder entfernen
 
 It went back by itself
-  Es wurde von selbst zurückgenommen
+  Es wurde von selbst rückgängig gemacht
 
-One press takes it back
-  Ein Klick nimmt es zurück
+One press undoes it
+  Ein Klick macht es rückgängig
 
-An admin can take it back
-  Ein Admin kann es zurücknehmen
+An admin can undo it
+  Ein Admin kann es rückgängig machen
 
 The room stays
   Der Platz bleibt
 
-Nothing to take back
-  Hier gibt es nichts zurückzunehmen
+Nothing to undo
+  Hier gibt es nichts rückgängig zu machen
 
 Nothing changed
   Es hat sich nichts geändert
 
 It goes back by itself if it fails
-  Klappt es nicht, wird es von selbst zurückgenommen
+  Klappt es nicht, wird es von selbst rückgängig gemacht
 
-It leaves nothing to take back
-  Danach gibt es nichts zurückzunehmen
+It leaves nothing to undo
+  Danach gibt es nichts rückgängig zu machen
 
 A volume never gets smaller again. It does no harm: the app works as before.
   Einmal vergrößerter Speicher wird nicht wieder kleiner. Das schadet nicht: Die App arbeitet wie vorher.
@@ -116,7 +116,7 @@ ${named(c, name)}: this change did not work out.
   ${named(c, name)}: Diese Änderung hat nicht geklappt.
 
 the {c.action} of {name}, change {c.name}
-  {({ install: 'die Installation von', update: 'das Anpassen von', restore: 'das Zurückholen von', restart: 'der Neustart von', password: 'das neue Passwort für', remove: 'das Entfernen von', isolate: 'das Abschneiden von', reconnect: 'der neue Anschluss von', command: 'der Befehl in', call: 'der Aufruf in', direct: 'der Zugriff auf die Daten von' })[c.action]} {name}, Änderung {c.name}
+  {({ install: 'die Installation von', update: 'das Anpassen von', restore: 'das Wiederherstellen von', restart: 'der Neustart von', password: 'das neue Passwort für', remove: 'das Entfernen von', isolate: 'das Trennen vom Netz von', reconnect: 'der neue Anschluss von', command: 'der Befehl in', call: 'der Aufruf in', direct: 'der Zugriff auf die Daten von' })[c.action]} {name}, Änderung {c.name}
 
 Questions about this change?
   Fragen zu dieser Änderung?
@@ -127,8 +127,8 @@ Why did this change run?
 How long will the room last now?
   Wie lange reicht der Platz jetzt?
 
-What happens if I take it back?
-  Was passiert, wenn ich sie zurücknehme?
+What happens if I undo it?
+  Was passiert, wenn ich sie rückgängig mache?
 
 Why
   Warum
@@ -170,10 +170,10 @@ none was made
   keins
 
 [cells] Restore
-  Zurückholen
+  Wiederherstellen
 
-Brings back
-  Holt zurück
+Restores
+  Stellt wieder her
 
 the newest backup
   das neueste Backup
@@ -206,10 +206,10 @@ with it
   danach
 
 Undo this change
-  Änderung zurücknehmen
+  Änderung rückgängig machen
 
 How it goes back
-  Wie es zurückgenommen wird
+  Wie es rückgängig gemacht wird
 
 The proof
   Der Beweis

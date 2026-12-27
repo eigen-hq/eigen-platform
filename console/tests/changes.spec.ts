@@ -11,10 +11,10 @@ test("the old addresses of changes and approvals lead to Changes", async ({ page
 
 test("a no to a change asks once more and takes a reason along, and Keep it leaves it waiting", async ({ page }) => {
   await page.goto("/changes/paperless-nas-7h3c");
-  await page.getByRole("button", { name: "No", exact: true }).click();
+  await page.getByRole("button", { name: "Decline", exact: true }).click();
   await expect(page.getByRole("textbox", { name: /^Why, optional/ })).toBeVisible();
   await page.getByRole("button", { name: "Keep it" }).click();
-  await expect(page.getByRole("button", { name: "Yes", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve", exact: true })).toBeVisible();
 });
 
 test("the changes narrow to who made them and go out as a table", async ({ page }) => {
@@ -39,7 +39,7 @@ test("a yes is for the change as it was seen", async ({ page }) => {
   for (const at of ["/changes/made-up", "/changes"]) {
     sent = undefined;
     await page.goto(at);
-    await page.getByRole("button", { name: "Yes", exact: true }).click();
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
     await expect.poll(() => sent, at).toEqual({ revision: "r7" });
   }
 });

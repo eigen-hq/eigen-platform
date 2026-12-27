@@ -1,5 +1,5 @@
 That part has a limit already.
-  Dieser Bereich hat schon eine Grenze.
+  Dieser Bereich hat schon ein Limit.
 
 Say how much.
   Sag, wie viel.
@@ -8,10 +8,10 @@ ${fresh.upload}Mi
   =
 
 what one visitor may do on ${s.title}, from the console
-  Grenzen pro Besucher für ${s.title}, in der Console festgelegt
+  Limits pro Besucher für ${s.title}, in der Console festgelegt
 
 no limits for visitors of ${s.title}, from the console
-  keine Grenzen mehr für Besucher von ${s.title}, in der Console festgelegt
+  keine Limits mehr für Besucher von ${s.title}, in der Console festgelegt
 
 ${s.title} sends at most ${mbit} Mbit/s, from the console
   ${s.title} sendet höchstens ${mbit} Mbit/s, in der Console festgelegt
@@ -32,10 +32,10 @@ large downloads for many
   große Downloads für viele
 
 changing how much {s.title} takes and sends
-  das Ändern der Grenzen von {s.title}
+  das Ändern der Limits von {s.title}
 
-A change of this {waits(asked) ? "waits for a yes" : "is on its way"}.
-  Eine Änderung daran {waits(asked) ? "wartet auf ein Ja" : "ist unterwegs"}.
+A change of this {waits(asked) ? "waits for approval" : "is on its way"}.
+  Eine Änderung daran {waits(asked) ? "wartet auf Genehmigung" : "ist unterwegs"}.
 
 What one visitor may do
   Was ein Besucher darf
@@ -58,11 +58,11 @@ For which part
 / is the whole app
   / ist die ganze App
 
-Add a limit
-  Grenze hinzufügen
-
-Never mind
+Cancel
   Verwerfen
+
+Add a limit
+  Limit hinzufügen
 
 How fast it sends
   Wie schnell sie sendet

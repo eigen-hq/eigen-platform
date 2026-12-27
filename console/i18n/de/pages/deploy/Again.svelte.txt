@@ -1,5 +1,5 @@
 Run it again
-  Noch einmal ausführen
+  Erneut ausführen
 
 New files, as .zip, .tar.gz or .tgz
   Neue Dateien, als .zip, .tar.gz oder .tgz
@@ -11,4 +11,4 @@ The new version of the file
   Die neue Version der Datei
 
 Nothing installs before you say so
-  Installiert wird erst, wenn du Ja sagst
+  Installiert wird erst nach deiner Genehmigung

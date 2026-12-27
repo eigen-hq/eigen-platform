@@ -7,7 +7,7 @@ what changed
 ${named(back)}'s database comes back.
   Die Datenbank von ${named(back)} kommt zurück.
 
-I am bringing it back to ${when(back.at!)} and check that the app starts.
+I am restoring it to ${when(back.at!)} and check that the app starts.
   Ich hole sie auf den Stand von ${when(back.at!)} Uhr zurück und prüfe, ob die App startet.
 
 No database to look after yet.
@@ -17,7 +17,7 @@ An app that needs one brings it along.
   Eine App, die eine braucht, bringt sie mit.
 
 Your data goes back to any minute.
-  Deine Daten lassen sich auf die Minute zurückholen.
+  Deine Daten lassen sich auf die Minute wiederherstellen.
 
 The one database
   Die einzige Datenbank
@@ -65,7 +65,7 @@ Looking at your databases
   Datenbanken
 
 I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
-  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Noch einmal versuchen</button>
+  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Erneut versuchen</button>
 
 {plural(dbs.length, "database")}, by size
   {dbs.length === 1 ? "Eine Datenbank" : `${dbs.length} Datenbanken, nach Größe`}
@@ -113,7 +113,7 @@ Nothing to do here
   Hier gibt es nichts zu tun
 
 A database is where an app keeps its records. I create it, look after it and save it. If something goes wrong, you say how far back it goes.
-  In einer Datenbank speichert eine App ihre Einträge. Ich lege sie an, kümmere mich um sie und sichere sie. Geht etwas schief, sagst du, wie weit es zurückgehen soll.
+  In einer Datenbank speichert eine App ihre Einträge. Ich erstelle sie, kümmere mich um sie und sichere sie. Geht etwas schief, sagst du, wie weit es zurückgehen soll.
 
 Something broken?
   Ist etwas kaputt?
@@ -160,6 +160,9 @@ Together
 Earliest minute
   Früheste Minute
 
+[title] Restore
+  Wiederherstellen
+
 With its app's backup, night by night
   Mit dem Backup der App, Nacht für Nacht
 
@@ -202,8 +205,8 @@ Which database may it read?
 ${named(lastBack)} went back to a minute ${ago(lastBack.createdAt)}.
   Zuletzt ging ${named(lastBack)} auf einen früheren Stand zurück (${ago(lastBack.createdAt)}).
 
-No database was brought back yet.
-  Noch wurde keine Datenbank zurückgeholt.
+No database was restored yet.
+  Noch wurde keine Datenbank wiederhergestellt.
 
 databases
   die Datenbanken

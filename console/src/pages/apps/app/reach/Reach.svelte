@@ -85,7 +85,7 @@
   });
   const arrivals = $derived<Arrival[]>(spots.map((o) => ({ ...o, answer: heard.is[o.key], was: differs ? heard.was[o.key] : undefined })));
   const says = $derived.by(() => {
-    if (!arrivals.every((a) => a.answer)) return "Asking the door …";
+    if (!arrivals.every((a) => a.answer)) return "Loading the access rules …";
     const ins = arrivals.filter((a) => a.answer!.allow), world = ins.find((a) => a.kind === "world"), some = ins.filter((a) => a.kind !== "mesh");
     const outs = arrivals.filter((a) => !a.answer!.allow).map((a) => a.title);
     if (world) return `Open from anywhere${outs.length ? ` but ${andList(outs)}` : ""}${world.answer!.signIn ? ", with an account" : ""}`;
@@ -100,7 +100,7 @@
   const starts = $derived<[string, Form][]>([
     ...(web ? ([[`${only} from some countries`, blank({})], [`${only} for some people`, blank({ who: "groups" })]] as [string, Form][]) : []),
     [`${only} from an office`, blank({ places: places.slice(0, 1).map((p) => p.name!), target: web ? "" : `port:${ports[0]}` })],
-    ["Keep someone out", blank({ effect: "deny", target: web ? "" : `port:${ports[0]}` })],
+    ["Block someone", blank({ effect: "deny", target: web ? "" : `port:${ports[0]}` })],
     ...(web ? ([["Another rule for a part of it", blank({ target: "/api" })], ["Slow visitors down", blank({ effect: "limit", perMinute: 120 })]] as [string, Form][]) : []),
   ]);
   const put = (at: number, r?: Rule) => ((draft = [...rules.slice(0, at), ...(r ? [r] : []), ...rules.slice(at + 1)]), (edit = null));
@@ -140,15 +140,15 @@
 {/snippet}
 
 <div class="rc">
-  <div class="tabs"><Seg bind:value={view} options={[["door", "The door"], ["much", "How much"], ["places", "Places"]]} label="Part of the door" /></div>
+  <div class="tabs"><Seg bind:value={view} options={[["door", "Access rules"], ["much", "How much"], ["places", "Places"]]} label="Part of the access rules" /></div>
   {#if view === "much"}<Much {s} />
   {:else if view === "places"}<Places admin={s.admin} title={(a) => s.others.find((x) => x.name === a)?.title || a} onchange={read} />
-  {:else if unread}<Failure error={unread} doing="reading who gets in to {s.title}" onretry={read} />
-  {:else if !s.rules}<p class="ax-note">Asking the door …</p>
+  {:else if unread}<Failure error={unread} doing="loading who gets in to {s.title}" onretry={read} />
+  {:else if !s.rules}<p class="ax-note">Loading the access rules …</p>
   {:else}
-    {#if app.cutOff || app.firstSignIn.pending}<p class="wait"><b>{app.cutOff ? "Cut off: nobody gets in now." : "Only admins get in until its setup is done."}</b></p>{/if}
+    {#if app.cutOff || app.firstSignIn.pending}<p class="wait"><b>{app.cutOff ? "Disconnected: nobody gets in now." : "Only admins get in until its setup is done."}</b></p>{/if}
     {#if s.attack}<Attack {s} />{/if}
-    {#if asked}<p class="wait"><b>New rules {waits(asked) ? "wait for a yes" : "are on their way"}.</b></p>{/if}
+    {#if asked}<p class="wait"><b>New rules {waits(asked) ? "wait for approval" : "are on their way"}.</b></p>{/if}
     <div class="top">
       <h3>{differs ? "How it would be" : says}</h3>
       {#if parts.length > 1}<Seg bind:value={() => shown, (v) => (part = v)} options={parts} label="Part of the app" />{/if}
@@ -156,10 +156,10 @@
     <Door {arrivals} app={{ title: s.title, mark: s.mark }} part={shown ? (parts.find(([k]) => k === shown)?.[1] ?? "") : ""} names={s.names} checked={!!s.attack} picked={from} onpick={(o) => (from = o.key)} />
     {#if refused}<Failure error={refused} doing="trying rules for who gets in to {s.title}" />{/if}
     {#if differs}
-      <div class="bar" role="status"><span><b>A draft.</b> Nothing changed yet.</span><span class="ax-acts"><button class="b p" disabled={s.asking || !!refused} onclick={save}>{s.verb}</button><button class="b" onclick={() => ((draft = null), (edit = null))}>Never mind</button></span></div>
+      <div class="bar" role="status"><span><b>A draft.</b> Nothing changed yet.</span><span class="ax-acts"><button class="b p" disabled={s.asking || !!refused} onclick={save}>{s.verb}</button><button class="b" onclick={() => ((draft = null), (edit = null))}>Cancel</button></span></div>
     {/if}
 
-    <h3 class="ax-h">Ask the door</h3>
+    <h3 class="ax-h">Test access</h3>
     <Check app={s.name} title={s.title} names={s.names} {spots} {parts} {web} rules={differs && !refused ? rules : undefined} part={shown} onpart={(p) => (part = p)} bind:from />
 
     <h3 class="ax-h">What it lets through</h3>

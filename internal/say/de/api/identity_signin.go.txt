@@ -5,10 +5,10 @@ unlock
   {name} ist ein Support-Konto
 
 Support gets in for a while, not for good.
-  Der Support kommt für eine Weile herein, nicht auf Dauer.
+  Der Support bekommt nur vorübergehend Zugriff, nicht auf Dauer.
 
 Let them in under Support, for as long as you need them.
-  Lass die Person unter „Support“ herein, solange du sie brauchst.
+  Gib der Person unter „Support“ Zugriff, solange du sie brauchst.
 
 // {name}: Support | person
 {~name} can sign in again, but their computers are still locked
@@ -27,7 +27,7 @@ replace the password of
   das Passwort ersetzen von
 
 The old password of {name} opens nothing any more, but no way to a new one went out yet; invite them again
-  Das alte Passwort von {name} gilt nicht mehr, aber der Link zu einem neuen ging noch nicht raus. Lade die Person noch einmal ein
+  Das alte Passwort von {name} gilt nicht mehr, aber der Link zu einem neuen ging noch nicht raus. Lade die Person erneut ein
 
 the password of {name} is replaced
   das Passwort von {name} ist ersetzt

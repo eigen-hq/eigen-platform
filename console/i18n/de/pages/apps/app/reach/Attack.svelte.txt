@@ -1,13 +1,13 @@
-switched on in the console
+turned on in the console
   in der Console eingeschaltet
 
-switched off in the console
+turned off in the console
   in der Console ausgeschaltet
 
 Every browser is checked until {clock(on.until)}
   Bis {clock(on.until)} Uhr wird jeder Browser geprüft
 
-Since {ago(on.since)}{on.by ? `, switched on by ${s.names[on.by] ?? byWhom(on.by)}` : ""}{on.paths?.length ? `, only ${either(on.paths)}` : ""}
+Since {ago(on.since)}{on.by ? `, turned on by ${s.names[on.by] ?? byWhom(on.by)}` : ""}{on.paths?.length ? `, only ${either(on.paths)}` : ""}
   Eingeschaltet {ago(on.since)}{on.by ? ` von ${s.names[on.by] ?? byWhom(on.by)}` : ""}{on.paths?.length ? `, nur für ${either(on.paths)}` : ""}
 
 {Math.round(left * 100)} percent of the time is left
@@ -17,7 +17,7 @@ Under attack?
   Angriff auf die App?
 
 Every browser proves itself first. People hardly notice, floods stop.
-  Jeder Browser löst erst eine kleine Aufgabe. Menschen merken davon kaum etwas, eine Flut von Aufrufen kommt nicht mehr durch.
+  Jeder Browser löst erst eine kleine Aufgabe. Personen merken davon kaum etwas, eine Flut von Aufrufen kommt nicht mehr durch.
 
 An hour
   Eine Stunde
@@ -31,7 +31,7 @@ For how long
 Stop the check
   Prüfung beenden
 
-Switching on …
+Turning on …
   Wird eingeschaltet …
 
 Check every visitor

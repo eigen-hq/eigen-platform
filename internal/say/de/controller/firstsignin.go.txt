@@ -5,14 +5,14 @@ The setup command failed {#tries} times, so the platform stopped trying. Ask the
   Der Befehl zum Einrichten hat {tries}-mal nicht geklappt, deshalb versucht die Plattform es nicht weiter. Frag den Agenten, woran es liegt. Er kann das Log der App lesen.
 
 The setup command failed (try {#tries} of {#signInTries}); the platform tries again in a few minutes.
-  Der Befehl zum Einrichten hat nicht geklappt (Versuch {tries} von {signInTries}). In ein paar Minuten versucht die Plattform es noch einmal.
+  Der Befehl zum Einrichten hat nicht geklappt (Versuch {tries} von {signInTries}). In ein paar Minuten versucht die Plattform es erneut.
 
 This operator cannot run commands in apps.
   Die Plattform kann hier keine Befehle in Apps ausführen.
 
 // {container}: app
 Waiting for container {~container} to run, to make the first admin in it.
-  Wartet, bis der Container {container} läuft, um darin den ersten Admin anzulegen.
+  Wartet, bis der Container {container} läuft, um darin den ersten Admin zu erstellen.
 
 The setup command did not end within {@signInRun} (try {#tries} of {#signInTries}).
   Der Befehl zum Einrichten war nach {signInRun} noch nicht fertig (Versuch {tries} von {signInTries}).

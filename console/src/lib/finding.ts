@@ -25,7 +25,7 @@ const names: Record<string, string> = {
   "malware-index": "The list of malicious packages is out of date",
   "malware-scanner": "Files and mail are not checked for malware",
   "malware-signatures": "The malware scanner's signatures are out of date",
-  "vuln-db": "The list of known holes is out of date",
+  "vuln-db": "The list of known vulnerabilities is out of date",
   duty: "The assistant that looks after the cell stays away",
   "database-version": "A database stays on its earlier version",
   "names-address": "The naming service does not take the cell's address",
@@ -81,8 +81,8 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "backup") return names[f.id] ?? `${who} has no working backup`;
   if (f.id.startsWith("restore-test/held-")) return `${who}'s backup could not be tried out for weeks`;
   if (kind === "restore-test") return `${who}'s backup did not come back as a working app`;
-  if (kind === "malware") return SPOKEN.falseAlarm.test(f.detail ?? "") ? `${who} was cut off by a false alarm` : `${who} is cut off: it brings a malicious package`;
-  if (kind === "vulns") return `${who} has serious holes, and an update waits`;
+  if (kind === "malware") return SPOKEN.falseAlarm.test(f.detail ?? "") ? `${who} was disconnected by a false alarm` : `${who} is disconnected: it brings a malicious package`;
+  if (kind === "vulns") return `${who} has serious vulnerabilities, and an update waits`;
   if (kind === "mail") return "The cell's mail is at risk";
   if (kind === "channel" && name) return `The channel ${name} takes no messages from the cell`;
   if (kind === "models" && name) return `The AI provider ${name} refuses the cell`;

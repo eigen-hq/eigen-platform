@@ -11,7 +11,7 @@ Which single apps they open is chosen on their own page.
   Welche einzelnen Apps diese Person öffnet, legst du auf ihrer eigenen Seite fest.
 
 Add {titleOf} there.
-  Füg {titleOf} dort hinzu.
+  Füge {titleOf} dort hinzu.
 
 Everyone who works here opens {titleOf} already
   {titleOf} öffnen schon alle, die hier arbeiten

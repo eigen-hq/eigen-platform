@@ -29,7 +29,7 @@ Its access was removed.
   Der Zugriff wurde ihr entzogen.
 
 Start the move again.
-  Starte den Umzug noch einmal.
+  Starte den Umzug erneut.
 
 Where the company is today is missing
   Es fehlt noch, wo deine Firma heute ist
@@ -77,7 +77,7 @@ The sign-in there was cancelled, or your company allows it to nobody.
   Jemand hat sie abgebrochen, oder deine Firma erlaubt sie niemandem.
 
 Try again, or sign in with the link instead.
-  Versuch es noch einmal, oder melde dich lieber per Link an.
+  Versuche es erneut, oder melde dich lieber per Link an.
 
 This account may not let the cell in
   Dieses Konto darf der Plattform keinen Zugriff geben
@@ -86,7 +86,7 @@ Only a global administrator of your company at Microsoft can.
   Das kann bei Microsoft nur ein globaler Administrator deiner Firma.
 
 Sign in once more with that account.
-  Melde dich noch einmal mit so einem Konto an.
+  Melde dich erneut mit so einem Konto an.
 
 Google does not let the cell in yet
   Google gibt der Plattform noch keinen Zugriff
@@ -95,7 +95,7 @@ The key is there, the permission for it is missing. It takes a few minutes to co
   Der Schlüssel ist da, nur die Erlaubnis dafür fehlt noch. Hast du sie gerade gegeben, dauert es ein paar Minuten, bis sie gilt.
 
 Press Authorize on the page the button opens.
-  Klick auf der Seite, die der Knopf öffnet, auf „Autorisieren“.
+  Klicke auf der Seite, die der Knopf öffnet, auf „Autorisieren“.
 
 This address is no super administrator at Google
   Diese Adresse gehört bei Google keinem Super Admin
@@ -114,7 +114,7 @@ Somebody removed it at {~there}, or it ran out.
   Jemand hat ihn bei {there} entfernt, oder er ist abgelaufen.
 
 Let the cell in again.
-  Gib der Plattform noch einmal Zugriff.
+  Gib der Plattform erneut Zugriff.
 
 One part of Google is still switched off for the key
   Ein Teil von Google ist für den Schlüssel noch ausgeschaltet
@@ -123,7 +123,7 @@ The script switches it on; that takes a minute or two to count.
   Der Befehl schaltet ihn ein. Bis das gilt, dauert es ein, zwei Minuten.
 
 Wait a little: the platform tries by itself.
-  Warte ein wenig. Die Plattform versucht es von selbst noch einmal.
+  Warte ein wenig. Die Plattform versucht es von selbst erneut.
 
 // {there}: Google Workspace | Microsoft 365
 {~there} does not answer
@@ -140,7 +140,7 @@ It gave a reason of its own.
   Der Grund kommt von dort und steht in den Details.
 
 Try again in a few minutes; if it stays so, let the assistant look at the details.
-  Versuch es in ein paar Minuten noch einmal. Bleibt es so, lass den Assistenten die Details ansehen.
+  Versuche es in ein paar Minuten erneut. Bleibt es so, lass den Assistenten die Details ansehen.
 
 Nothing waits for this now
   Darauf wartet gerade nichts
@@ -155,7 +155,7 @@ It is the one your browser shows after the sign-in, on the page that does not lo
   Gemeint ist die Adresse der Seite, die nach der Anmeldung nicht lädt. Sie steht oben im Browser und beginnt mit http://localhost.
 
 Copy all of it, or start again for a new link.
-  Kopier die ganze Adresse, oder fang mit einem neuen Link noch einmal an.
+  Kopiere die ganze Adresse, oder fang mit einem neuen Link erneut an.
 
 Something is missing
   Etwas fehlt noch
@@ -164,13 +164,13 @@ All three are needed: the tenant, the client id and the secret.
   Nötig sind alle drei: die Verzeichnis-ID (Mandant), die Anwendungs-ID (Client) und der geheime Clientschlüssel.
 
 Fill them in.
-  Trag sie ein.
+  Trage sie ein.
 
 This is not the key file
   Das ist nicht die Schlüsseldatei
 
 It is the file Google downloads when you make a key for the service account; its name ends in .json.
-  Gemeint ist die Datei, die Google herunterlädt, wenn du einen Schlüssel für das Dienstkonto anlegst. Ihr Name endet auf .json.
+  Gemeint ist die Datei, die Google herunterlädt, wenn du einen Schlüssel für das Dienstkonto erstellst. Ihr Name endet auf .json.
 
 Choose that file, and enter the address you manage Google with.
   Wähle diese Datei aus und gib die Adresse ein, mit der du Google verwaltest.
@@ -188,16 +188,16 @@ The key did not arrive whole
   Der Schlüssel ist nicht vollständig angekommen
 
 It comes with the address of the administrator it belongs to.
-  Zum Schlüssel gehört auch die Adresse des Admins, der ihn angelegt hat.
+  Zum Schlüssel gehört auch die Adresse des Admins, der ihn erstellt hat.
 
 Paste the command once more.
-  Füg den Befehl noch einmal ein.
+  Füge den Befehl erneut ein.
 
 {name} is here already
   {name} ist schon hier
 
 The account and the mailbox are made.
-  Konto und Postfach sind angelegt.
+  Konto und Postfach sind erstellt.
 
 Remove the person under Team, if they should not be here.
   Entferne die Person unter „Team“, wenn sie nicht hier sein soll.
@@ -255,7 +255,7 @@ Without it nobody can tell that {domain} belongs to this cell, and your mail wou
   Ohne ihn kann niemand erkennen, dass {domain} zu deiner Plattform gehört, und deine Mails würden im Spam landen.
 
 Add the entry the page shows where you manage your domain. The platform sees it within a minute or two.
-  Füg den Eintrag, den die Seite zeigt, dort hinzu, wo du deine Domain verwaltest. Die Plattform merkt es nach ein, zwei Minuten.
+  Füge den Eintrag, den die Seite zeigt, dort hinzu, wo du deine Domain verwaltest. Die Plattform merkt es nach ein, zwei Minuten.
 
 everyone works here now, {domain} included
   alle arbeiten jetzt hier, auch die Mails von {domain} kommen hier an

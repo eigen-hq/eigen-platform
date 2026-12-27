@@ -1,8 +1,8 @@
 gets in after a check
-  kommt nach einer Prüfung herein
+  hat nach einer Prüfung Zugriff
 
 gets in
-  kommt herein
+  hat Zugriff
 
 only ${either(who)}, signed in
   nur ${either(who)}, angemeldet

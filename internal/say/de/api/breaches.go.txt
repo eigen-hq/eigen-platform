@@ -2,7 +2,7 @@ Your cases cannot be read right now: the platform's database does not answer
   Deine Fälle lassen sich gerade nicht lesen: Die Datenbank der Plattform antwortet nicht
 
 The cell cut the app off when it saw the attack: it reaches nothing, and nobody reaches it.
-  Die Zelle hat die App abgeschnitten, als sie den Angriff sah: Sie erreicht nichts, und niemand erreicht sie.
+  Die Zelle hat die App vom Netz getrennt, als sie den Angriff sah: Sie erreicht nichts, und niemand erreicht sie.
 
 Its person was signed out everywhere, and the computer locks itself as soon as it is on.
   Die Person wurde überall abgemeldet, und der Computer sperrt sich, sobald er an ist.
@@ -23,7 +23,7 @@ It was erased.
   Er wurde gelöscht.
 
 Did somebody get at people's data, or is some of it gone for good?
-  Ist jemand an Daten von Menschen gekommen, oder sind welche endgültig weg?
+  Ist jemand an Daten von Personen gekommen, oder sind welche endgültig weg?
 
 Is something in it like health, bank details, passwords or identity papers?
   Ist etwas dabei wie Gesundheit, Bankdaten, Passwörter oder Ausweise?
@@ -35,7 +35,7 @@ Which data is it?
   Welche Daten sind es?
 
 About how many people does it concern?
-  Wie viele Menschen betrifft es ungefähr?
+  Wie viele Personen betrifft es ungefähr?
 
 When did it happen?
   Wann ist es passiert?
@@ -65,7 +65,7 @@ The disk is encrypted, so nobody can read what is on it. Note it as closed, and 
   Die Festplatte ist verschlüsselt, niemand kann lesen, was darauf ist. Schließ den Fall, er bleibt mit diesem Grund in den Akten.
 
 Nobody got at people's data and none is lost, so there is no risk for them. Note it as closed, and it stays on file with this reason.
-  Niemand ist an Daten von Menschen gekommen, und keine sind verloren. Es besteht also keine Gefahr für sie. Schließ den Fall, er bleibt mit diesem Grund in den Akten.
+  Niemand ist an Daten von Personen gekommen, und keine sind verloren. Es besteht also keine Gefahr für sie. Schließ den Fall, er bleibt mit diesem Grund in den Akten.
 
 Report it today
   Melde es noch heute
@@ -83,16 +83,16 @@ Report it, then tell the people it is about
   Melde es, dann sag es den Betroffenen
 
 With such data people may be harmed. The authority hears it within 72 hours, the people as soon as you can.
-  Mit solchen Daten kann Menschen geschadet werden. Die Behörde erfährt es innerhalb von 72 Stunden, die Betroffenen, so schnell du kannst.
+  Mit solchen Daten kann Personen geschadet werden. Die Behörde erfährt es innerhalb von 72 Stunden, die Betroffenen, so schnell du kannst.
 
 Report it to the authority
   Melde es der Behörde
 
 People's data got out or is lost. The authority has to hear it within 72 hours of when you noticed. What you do not know yet can follow later.
-  Daten von Menschen sind nach außen gelangt oder verloren. Die Behörde muss es innerhalb von 72 Stunden erfahren, nachdem ihr es bemerkt habt. Was du noch nicht weißt, darf später folgen.
+  Daten von Personen sind nach außen gelangt oder verloren. Die Behörde muss es innerhalb von 72 Stunden erfahren, nachdem ihr es bemerkt habt. Was du noch nicht weißt, darf später folgen.
 
 Find out whether somebody got at people's data
-  Finde heraus, ob jemand an Daten von Menschen gekommen ist
+  Finde heraus, ob jemand an Daten von Personen gekommen ist
 
 That decides whether you have to report it. If it is still not clear on the last day, report it with what you know.
   Davon hängt ab, ob du es melden musst. Ist es am letzten Tag noch unklar, melde, was du weißt.
@@ -143,7 +143,7 @@ It is open, reported, or closed because nobody has to be told.
   Er ist offen, gemeldet oder geschlossen, weil niemand davon erfahren muss.
 
 This cannot be a number of people
-  Das kann keine Zahl von Menschen sein
+  Das kann keine Zahl von Personen sein
 
 It is zero or more.
   Sie ist null oder größer.
@@ -170,16 +170,16 @@ Say in a sentence why nobody is at risk.
   Sag in einem Satz, warum für niemanden Gefahr besteht.
 
 Nobody got at people's data, and none is lost.
-  Niemand ist an Daten von Menschen gekommen, und keine sind verloren.
+  Niemand ist an Daten von Personen gekommen, und keine sind verloren.
 
 The disk is encrypted, so nobody can read what is on it.
   Die Festplatte ist verschlüsselt, niemand kann lesen, was darauf ist.
 
 People's data may have got out
-  Daten von Menschen sind vielleicht nach außen gelangt
+  Daten von Personen sind vielleicht nach außen gelangt
 
 If it did, the data protection authority has to hear it within 72 hours. The case is open, with what I know and what to do next.
-  Wenn ja, muss die Datenschutzbehörde es innerhalb von 72 Stunden erfahren. Der Fall ist angelegt, mit allem, was ich weiß, und dem nächsten Schritt.
+  Wenn ja, muss die Datenschutzbehörde es innerhalb von 72 Stunden erfahren. Der Fall ist erstellt, mit allem, was ich weiß, und dem nächsten Schritt.
 
 Two minutes are enough for the first answers. I write the report from them.
   Für die ersten Antworten reichen zwei Minuten. Daraus schreibe ich die Meldung.
@@ -214,7 +214,7 @@ Cases of lost or exposed data
   Fälle verlorener oder offengelegter Daten
 
 Every case in which people's data may have got out or got lost, what was done about it and why it was reported or not (GDPR, Art. 33(5)).
-  Jeder Fall, in dem Daten von Menschen vielleicht nach außen gelangt oder verloren sind, was dagegen getan wurde und warum er gemeldet wurde oder nicht (DSGVO, Art. 33 Abs. 5).
+  Jeder Fall, in dem Daten von Personen vielleicht nach außen gelangt oder verloren sind, was dagegen getan wurde und warum er gemeldet wurde oder nicht (DSGVO, Art. 33 Abs. 5).
 
 There was none.
   Es gab keinen.
@@ -244,7 +244,7 @@ the people were told
   die Betroffenen wurden informiert
 
 About {#count} people
-  Etwa {count} Menschen
+  Etwa {count} Personen
 
 not known yet, will follow
   noch nicht bekannt, wird nachgereicht
@@ -265,10 +265,10 @@ This is a first report. What is not known yet follows later (GDPR, Art. 33(4)).
   Dies ist eine erste Meldung. Was noch nicht bekannt ist, wird nachgereicht (DSGVO, Art. 33 Abs. 4).
 
 Others may write to these people under a false name or misuse what they know about them.
-  Andere können diesen Menschen unter falschem Namen schreiben oder missbrauchen, was sie über sie wissen.
+  Andere können diesen Personen unter falschem Namen schreiben oder missbrauchen, was sie über sie wissen.
 
 These people may lose money, be impersonated or be exposed with what is private.
-  Diese Menschen können Geld verlieren, jemand kann sich für sie ausgeben, oder Privates über sie wird bekannt.
+  Diese Personen können Geld verlieren, jemand kann sich für sie ausgeben, oder Privates über sie wird bekannt.
 
 When it happened
   Wann es passiert ist
@@ -286,7 +286,7 @@ Health, bank details, passwords or identity papers among it
   Gesundheit, Bankdaten, Passwörter oder Ausweise dabei
 
 How many people
-  Wie viele Menschen
+  Wie viele Personen
 
 Whose data it is
   Wessen Daten es sind

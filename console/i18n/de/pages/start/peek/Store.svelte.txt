@@ -10,7 +10,7 @@ of {sizeOf(fill.size)} used
 of the memory taken
   des Arbeitsspeichers belegt
 
-reading what fills the disks
+loading what fills the disks
   das Laden der Speicherbelegung
 
 {p.machine}: planned work<small>{p.line}</small>

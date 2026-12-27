@@ -69,10 +69,10 @@ test("The first questions of the setup", async ({ page }, info) => {
 
 // What came of a press is said, and the keyboard stays where it was (E-1096).
 const SAID: [what: string, path: string, press: (string | RegExp)[], said: RegExp][] = [
-  ["Yes to a change", "/changes", ["Yes"], /I am on it\./],
+  ["Yes to a change", "/changes", ["Approve"], /I am on it\./],
   ["Not now", "/me", ["Not now"], /All right, not now\./],
   ["A tool loses its login", "/databases", ["Remove", "Close it"], /no longer gets in\./],
-  ["A service goes off", "/machines", ["Switch off", "Switch it off"], /It stops within a minute\./],
+  ["A service goes off", "/machines", ["Turn off", "Turn it off"], /It stops within a minute\./],
   ["An app of one's own goes", "/own", ["Remove", "Remove with its data"], /is gone, and its data too\./],
   ["A look from outside", "/addresses", ["Check now"], /The internet (reaches|does not reach)/],
 ];

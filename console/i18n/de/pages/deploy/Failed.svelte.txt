@@ -38,7 +38,7 @@ Try this way
   So versuchen
 
 Once more, as it is
-  Noch einmal, genau so
+  Erneut, genau so
 
 When a registry or the network was away.
   Falls nur das Netz oder eine Registry kurz weg war.
@@ -50,7 +50,7 @@ Or tell me: build it with Node 22 …
   Oder sag es mir: Bau es mit Node 22 …
 
 Try again with this
-  Damit noch einmal versuchen
+  Damit erneut versuchen
 
 Ask Ops about it
   Ops dazu fragen

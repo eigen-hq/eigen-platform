@@ -29,7 +29,7 @@ export function extraSaid(x: Extra): string {
   if (waits(x)) return `Waits for memory: it needs ${gib(x.need)}, ${squeezes(x) ? `and with it less than a fifth would stay free` : `and the most free on one machine is ${left(x.free)}`}. ${w.without}`;
   switch (x.phase) {
     case "off":
-      return x.chosen ? `Switched off. ${w.without}` : w.does;
+      return x.chosen ? `Turned off. ${w.without}` : w.does;
     case "idle":
       return "Starts by itself with the first mailbox, or the first app that has its files checked.";
     case "starting":
@@ -56,7 +56,7 @@ export const voiceOff = (all: Extra[]) => all.some((e) => e.name === "voice-inpu
 export function voiceAway(all: Extra[], admin = false): string {
   const x = all.find((e) => e.name === "voice-input");
   if (!x || (x.phase === "on" && x.mode !== "off")) return "";
-  if (x.mode === "off") return admin ? "Voice input is switched off. Once it is on, you speak and I write it down here." : "Voice input is switched off. An admin can switch it on under Machines. Type your question meanwhile.";
+  if (x.mode === "off") return admin ? "Voice input is turned off. Once it is on, you speak and I write it down here." : "Voice input is turned off. An admin can turn it on under Machines. Type your question meanwhile.";
   if (waits(x)) return `Voice input waits for memory: it needs ${gib(x.need)}. It starts by itself once a machine has room. Type your question meanwhile.`;
   return "Voice input is starting. Try again in a few minutes, or type meanwhile.";
 }

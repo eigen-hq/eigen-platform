@@ -32,7 +32,7 @@ an assistant's sign-in I no longer use
   die Anmeldung eines Assistenten, den ich nicht mehr nutze
 
 It can still come in. Last active ${ago(old.lastUsed ?? old.since)}.
-  Er kommt noch herein. Zuletzt aktiv ${ago(old.lastUsed ?? old.since)}.
+  Er hat noch Zugriff. Zuletzt aktiv ${ago(old.lastUsed ?? old.since)}.
 
 Sign it out
   Abmelden
@@ -43,7 +43,7 @@ Done. ${title(old)} is signed out.
 Your own
   Dein eigener
 
-reading your apps
+loading your apps
   das Laden deiner Apps
 
 Connect another one
@@ -76,7 +76,7 @@ None signed in now
 Your sign-ins did not load
   Deine Anmeldungen ließen sich nicht laden
 
-reading your sign-ins
+loading your sign-ins
   das Laden deiner Anmeldungen
 
 agreed ${ago(a.since)}${a.lastUsed ? ` · active ${ago(a.lastUsed)}` : ""}

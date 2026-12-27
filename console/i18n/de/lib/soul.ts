@@ -19,12 +19,12 @@ export function offerWords(o: Offer): { title: string; question: string; why: st
     return {
       title,
       question: `Ich würde den Agenten „${A}“ Apps allein ${update ? "aktualisieren" : "neu starten"} lassen.`,
-      why: `Ein Admin hat ${times(o.count)} Ja gesagt. Es geht nur um das, was sich zurücknehmen lässt.`,
+      why: `Ein Admin hat ${times(o.count)} genehmigt. Es geht nur um das, was sich rückgängig machen lässt.`,
       yes: "Allein machen lassen",
       no: "Weiter fragen",
       take: false,
       keep: true,
-      taken: `Agent ${A} ${update ? "aktualisiert Apps jetzt allein" : "startet Apps jetzt allein neu"}, wo es sich zurücknehmen lässt.`,
+      taken: `Agent ${A} ${update ? "aktualisiert Apps jetzt allein" : "startet Apps jetzt allein neu"}, wo es sich rückgängig machen lässt.`,
     };
   return {
     title,

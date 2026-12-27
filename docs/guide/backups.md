@@ -12,14 +12,14 @@ The cell copies every company app's data on a schedule, but only once you tell i
 
 Before you start: you need an admin role and a place for the copies with its own login. Any of these works:
 
-- Online storage (S3): a folder at Hetzner Object Storage, AWS, MinIO or another S3 service. You need only two keys from them, which work like a user name and a password: the access key and the secret key. The cell makes its own folder there, which they call a bucket.
+- Cloud storage (S3): a folder at Hetzner Object Storage, AWS, MinIO or another S3 service. You need only two keys from them, which work like a user name and a password: the access key and the secret key. The cell makes its own folder there, which they call a bucket.
 - SFTP or a Hetzner Storage Box: a server you reach over SSH, with a password or an SSH key.
 - WebDAV: a folder on Nextcloud, ownCloud or another WebDAV server, with a user and password.
 - SMB: a share on a NAS or file server in your own network.
 
 ## No place yet
 
-The simplest one is online storage at a company that offers it: it is away from your machine, and nobody has to look after it. The console recommends Hetzner, a German company, where up to 1 TB costs about €6.50 a month plus VAT. It takes some ten minutes, and you need no name, address or region from there, only two keys:
+The simplest one is cloud storage at a company that offers it: it is away from your machine, and nobody has to look after it. The console recommends Hetzner, a German company, where up to 1 TB costs about €6.50 a month plus VAT. It takes some ten minutes, and you need no name, address or region from there, only two keys:
 
 1. Sign in at `https://console.hetzner.com`, or make an account, and open a project.
 2. Once you were there, the form shows what to press (with the keys at hand already, press **I have the keys already**). Open Security, then S3 Credentials, and press Generate credentials. You get an access key, the upper one, and a secret key, the lower one. Leave that page open until both are in the cell: the secret one shows only once.
@@ -28,7 +28,7 @@ The simplest one is online storage at a company that offers it: it is away from 
 ## Set the target
 
 1. Open Backups, `https://console.{{domain}}/backups`, and press **Choose a place** in the picture. It opens **Where the backups go**; press **Set a target** there.
-2. Without a place yet, follow the three steps the form shows. With one, press **I have room elsewhere**, say **Where do you have room?** and fill in what the form asks for: for **Online storage** the **Provider** and the two keys; for SFTP the server and a **Password** or an **SSH key**; for WebDAV the folder's **URL**; for SMB the **Address** and **Share**.
+2. Without a place yet, follow the three steps the form shows. With one, press **I have room elsewhere**, say **Where do you have room?** and fill in what the form asks for: for **Cloud storage** the **Provider** and the two keys; for SFTP the server and a **Password** or an **SSH key**; for WebDAV the folder's **URL**; for SMB the **Address** and **Share**.
 3. Press **Check and use**. The cell writes a small test file to the target, reads it back and deletes it. This takes a few seconds, at most two minutes.
 
 Result: the target shows **in use**, and the picture under **Copies** shows it as the first copy. From now on each app with data is backed up on its schedule, daily unless its maker set another. To have copies right away, see Guide: Back up now, or keep a backup.
@@ -45,7 +45,7 @@ Under **Copies**, press the target in the picture, then **Move the backups**, an
 
 One place outside the cell is enough to survive a lost machine. A second place also survives a lost provider, a closed account or a target someone wiped. Each place holds a copy of the same backups, still encrypted with your backup key.
 
-Before you start: online storage (S3) in another place than the target, with keys that may read, write and delete in it. Another provider or location works, and so does a machine in your office that runs an S3 server.
+Before you start: cloud storage (S3) in another place than the target, with keys that may read, write and delete in it. Another provider or location works, and so does a machine in your office that runs an S3 server.
 
 1. Under **Copies** on Backups, press **Add a place**.
 2. Pick **Hetzner Object Storage**, or **Another service** and its address, and paste the two keys. The cell makes the folder there itself; **Change** lets you name one that exists. For a machine in your office reached over plain `http`, tick that it stands in your own network.
@@ -69,7 +69,7 @@ If the cell is lost, your emergency sheet brings it back from the target. If the
 - The cell tests the target in use every hour (a write, a read, a delete), and again within 10 minutes after a failure. A failure that lasts 15 minutes is mailed to the admins and sent to the warning channels (Guide: Get warnings by mail or chat).
 - While the target moves, new backups, restores and changes wait. Copies on the former target show as made there; the cell never prunes them, and none of them can be kept beyond the retention any more.
 - A copy runs after the backups, while no backup runs and the target answers its check; one that fails is tried again an hour later. The first copy of large backups takes hours. A check means the place holds every app backup that had ended when its last copy started; the mailboxes and the platform's own records follow with the next copy.
-- A place that lacks the backups for more than a day (a key expired, a full bucket, a machine that is off) is a warning: Backups says so on top with the reason and offers **Fix it with me**, the line to the place breaks in the picture, and the admins get a mail, also in their quiet hours, since one copy fewer than you set puts data at risk. It ends once the place holds every backup again.
+- A place that lacks the backups for more than a day (a key expired, a full bucket, a machine that is off) is a warning: Backups says so on top with the reason and offers **Fix with agent**, the line to the place breaks in the picture, and the admins get a mail, also in their quiet hours, since one copy fewer than you set puts data at risk. It ends once the place holds every backup again.
 - A place's name stays: to point it at another bucket, remove it and add it again.
 - A copy mirrors the target's folder: when the cell removes old backups from the target, the next copy removes them from the place too. Nothing goes at once: what a copy would delete waits in a folder next to it (its name ends in `.removed`) through the cell's retention, so a target that was wiped does not empty a place.
 - After the target moves, the next copy to each place holds the new target's backups; the former ones wait in that folder too.

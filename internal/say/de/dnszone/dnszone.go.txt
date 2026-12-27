@@ -1,5 +1,5 @@
 Copy the key's name, algorithm and secret again from where your DNS shows them.
-  Kopier Name, Algorithmus und Geheimnis des Schlüssels noch einmal von dort, wo dein DNS sie anzeigt.
+  Kopiere Name, Algorithmus und Geheimnis des Schlüssels erneut von dort, wo dein DNS sie anzeigt.
 
 {server} does not accept the key {keyName}
   {server} nimmt den Schlüssel {keyName} nicht an
@@ -17,19 +17,19 @@ Allow the key to update {zone} at your DNS (BIND: update-policy; Knot: an ACL wi
   {server} lässt mit diesem Schlüssel keine Änderungen an {zone} zu
 
 Check the zone's name, and that the server is its primary.
-  Prüf, ob der Name der Zone stimmt und ob der Server ihr primärer ist.
+  Prüfe, ob der Name der Zone stimmt und ob der Server ihr primärer ist.
 
 {server} does not hold the zone {zone}
   {server} verwaltet die Zone {zone} nicht
 
 Check the server's name and port (53 by default), and that it lets the cell's address in.
-  Prüf Name und Port des Servers (sonst gilt 53) und ob er die Adresse der Plattform hereinlässt.
+  Prüfe Name und Port des Servers (sonst gilt 53) und ob er die Adresse der Plattform zulässt.
 
 {server} did not answer on TCP
   {server} hat über TCP nicht geantwortet
 
 Try again; if it fails again, ask the ops agent.
-  Versuch es noch einmal. Klappt es wieder nicht, frag Ops.
+  Versuche es erneut. Klappt es wieder nicht, frag Ops.
 
 {server} did not take the update
   {server} hat die Änderung nicht angenommen

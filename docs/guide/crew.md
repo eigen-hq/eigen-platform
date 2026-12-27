@@ -42,14 +42,14 @@ Result: the room says "Saved". A tool or model counts from the agent's next call
 - **Instructions**: what the agent is told in every task, for example "Answer in German; restarts only after 18:00". Use this for rules that must hold.
 - **Tasks at once**: how many tasks it runs in parallel. More run at once and spend faster; the rest queue.
 - **Takes**: the kinds of task it takes: **Diagnose problems**, **Package apps**, **Answer questions**, **Sort out what apps did** (what the sensor saw, Guide: An app did something no app should), **Look after everything** (its round, Guide: Read the agent's letter).
-- **Tools**: one switch for each platform call it may use, such as "restart app". The platform refuses a tool you switch off, so an agent cannot get around it.
+- **Tools**: one switch for each platform call it may use, such as "restart app". The platform refuses a tool you turn off, so an agent cannot get around it.
 
 ## Take back a right you gave
 
 An agent that lacks a right asks for it (Guide: Ask the agents). What you answered with **Always** it keeps until you take it back.
 
 1. Open the agent's room.
-2. Under **Given when it asked**, press **Take back** next to the right.
+2. Under **Given when it asked**, press **Revoke** next to the right.
 
 Result: the agent's next call is refused, also in a running task.
 
@@ -63,7 +63,7 @@ Result: the agent's next call is refused, also in a running task.
 
 - **Paused**: its tasks wait. Press **Resume**.
 - An agent takes no task: every kind under **Takes** is unticked. Tick one.
-- An agent says a call is refused (403): the tool is switched off, or outside its task's app. It can ask you for the right; you can also switch the tool on.
+- An agent says a call is refused (403): the tool is turned off, or outside its task's app. It can ask you for the right; you can also switch the tool on.
 - "changed meanwhile; open it again": another admin saved first. Open the agent again and repeat your change.
 
 ## Details
@@ -72,7 +72,7 @@ Result: the agent's next call is refused, also in a running task.
 - **Another model** takes `provider/model` of a provider on AI, or a model the cell runs (`cell-` and its name). A provider cannot be changed or removed while an agent uses one of its models.
 - **Instructions** take up to 8192 characters and count from the next task. **Tasks at once** is 1 to 20, default 3.
 - Access, storage, a new version of an app with data, removals and restores always wait for a person, whatever its mark says.
-- An unticked kind under **Takes**: a task addressed to the agent is refused; others go to another agent that takes them, or wait. **Tools** shows "N of M on". A release keeps what you switched off; a tool a newer release dropped shows no switch but stays off.
+- An unticked kind under **Takes**: a task addressed to the agent is refused; others go to another agent that takes them, or wait. **Tools** shows "N of M on". A release keeps what you turned off; a tool a newer release dropped shows no switch but stays off.
 - A right under **Given when it asked** is one tool for one app, past the switches under **Tools**: the agent keeps it for that app also when you switch the tool off. Take both away to stop it.
 - Ops has every tool agents may use. Packer reads the catalog, installs, reads the deploy's files and manifest, logs, events and notes, and the web.
 - What no agent may do also includes making keys and budgets from outside, the order and limits of models, and removing a provider. An agent may propose who may open an app as part of an update, and that waits for you.

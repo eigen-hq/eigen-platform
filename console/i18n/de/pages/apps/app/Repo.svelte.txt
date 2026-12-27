@@ -29,7 +29,7 @@ Later versions
   Spätere Versionen
 
 Each one waits for an admin's yes
-  Jede wartet auf das Ja eines Admins
+  Jede wartet auf die Genehmigung eines Admins
 
 Each one runs once it is built, backed up first
   Jede läuft, sobald sie gebaut ist, nach einem Backup

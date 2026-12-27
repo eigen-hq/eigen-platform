@@ -61,13 +61,13 @@ Reads the shared mailboxes you give it by itself, and answers there
   Liest von selbst die geteilten Postfächer, die du ihr gibst, und antwortet dort
 
 Reads what people and the cell's agents write to each other, and what the agents did
-  Liest, was Menschen und Agenten einander schreiben und was die Agenten getan haben
+  Liest, was Personen und Agenten einander schreiben und was die Agenten getan haben
 
 Shows what people write to its AI, and what it answers, to whoever opens the app for looking into AI
-  Zeigt, was Menschen der KI darin schreiben und was sie antwortet: allen, die die App für Einblicke in die KI öffnen
+  Zeigt, was Personen der KI darin schreiben und was sie antwortet: allen, die die App für Einblicke in die KI öffnen
 
 Everything in it goes into Knowledge, also what people keep private there: whoever may open the app finds it
-  Alles darin kommt ins Wissen, auch was Menschen dort privat ablegen: Wer die App öffnen darf, findet es
+  Alles darin kommt ins Wissen, auch was Personen dort privat ablegen: Wer die App öffnen darf, findet es
 
 // {says}: A2A 1.0 over JSON-RPC 2.0 | Adds a channel or replaces its URL | Deletes an entry for good | Deletes the copy of a find for good | For the computer, not for people | Forgets the token or key of a repository | Forgets the zone's key | How long the cell keeps backups | Registers a remote agent or changes it | Removes a department, a team or a group | Removes a mailbox with all its mail | Removes a person from the cell | …
 Asks the platform in the name of who uses it: {~says}
@@ -145,16 +145,16 @@ It does not run right now: look at it on its page, or have Ops repair it. They g
   Die App läuft gerade nicht. Sieh sie dir auf ihrer Seite an, oder lass sie von Ops reparieren. Zugriff gibt es, sobald sie läuft.
 
 Its first setup is not done: until then only the cell's admins get in.
-  Die erste Einrichtung ist noch nicht fertig. Bis dahin kommen nur Admins herein.
+  Die erste Einrichtung ist noch nicht fertig. Bis dahin haben nur Admins Zugriff.
 
 An earlier {titleOf} left its data here. The new one takes it over, and who gets in finds it there.
   Hier liegen noch Daten von einer früheren Installation von {titleOf}. Die neue übernimmt sie, und wer Zugriff bekommt, findet sie dort.
 
 It needs a first setup by an admin before anyone else gets in.
-  Ein Admin muss sie erst einrichten, vorher kommt sonst niemand herein.
+  Ein Admin muss sie erst einrichten, vorher hat sonst niemand Zugriff.
 
 An app named {name} runs already: remove it first, or install this one by hand under another name.
-  Eine App namens {name} läuft schon. Entferne sie zuerst, oder installier diese von Hand unter einem anderen Namen.
+  Eine App namens {name} läuft schon. Entferne sie zuerst, oder installiere diese von Hand unter einem anderen Namen.
 
 // {name}: commit watch
 It was built by {~name} or their coding tool, and nobody else has reviewed it.
@@ -164,7 +164,7 @@ It starts without the data of the personal app.
   Sie startet ohne die Daten der persönlichen App.
 
 It is not from the catalog: nobody tested it here. Check who makes it before you say yes.
-  Sie ist nicht aus dem Katalog, hier hat sie niemand getestet. Prüf, wer sie macht, bevor du Ja sagst.
+  Sie ist nicht aus dem Katalog, hier hat sie niemand getestet. Prüfe, wer sie macht, bevor du es genehmigst.
 
 Is built from {url}
   Wird aus {url} gebaut
@@ -253,7 +253,7 @@ That takes a few seconds.
   Das dauert ein paar Sekunden.
 
 Try again in a moment.
-  Versuch es gleich noch einmal.
+  Versuche es gleich erneut.
 
 This choice is not there any more
   Diese Auswahl gibt es nicht mehr
@@ -262,7 +262,7 @@ Who gets access was changed meanwhile.
   Inzwischen hat jemand geändert, wer Zugriff bekommt.
 
 Load the page again and choose.
-  Lade die Seite neu, und wähle noch einmal.
+  Lade die Seite neu, und wähle erneut.
 
 {app} runs here, and each app needs a name of its own.
   {app} läuft hier schon, und jede App braucht einen eigenen Namen.

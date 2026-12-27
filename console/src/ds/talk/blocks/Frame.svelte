@@ -23,7 +23,7 @@
 {:else if r.error}
   <div class="fail"><Failure error={r.error} doing={reading} onretry={r.run} /></div>
 {:else}
-  <div class="wait" aria-label="Reading" aria-busy="true"><span></span><span></span></div>
+  <div class="wait" aria-label="Loading" aria-busy="true"><span></span><span></span></div>
 {/if}
 
 <style>

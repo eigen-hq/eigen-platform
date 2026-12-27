@@ -1,8 +1,8 @@
 It stays as it is.
   Es bleibt, wie es ist.
 
-Taken back.
-  Zurückgenommen.
+Undone.
+  Rückgängig gemacht.
 
 Applies from now on
   Gilt ab jetzt

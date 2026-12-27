@@ -21,7 +21,7 @@ function lineOf(i: Item, first: (username: string) => string): string {
     case "breach":
       return ended(`People's data may have got out. ${i.title}`);
     default:
-      return ended(`Something waits for your yes: ${i.title}`);
+      return ended(`Something waits for your approval: ${i.title}`);
   }
 }
 
@@ -29,5 +29,5 @@ function lineOf(i: Item, first: (username: string) => string): string {
 export function waitLine(items: Item[], first: (username: string) => string): { says: string; yes: string } | undefined {
   if (!items[0]) return undefined;
   const one = lineOf(items[0], first);
-  return items.length === 1 ? { says: one, yes: "Look at it" } : { says: `${items.length} things wait for you. ${one}`, yes: "Look at them" };
+  return items.length === 1 ? { says: one, yes: "View" } : { says: `${items.length} things wait for you. ${one}`, yes: "Look at them" };
 }

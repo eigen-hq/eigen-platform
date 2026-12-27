@@ -38,4 +38,4 @@ What is there already stays there until someone deletes it.
   Was schon dort ist, bleibt, bis es jemand löscht.
 
 Whoever may open ${names} can then read what people write to the AI in ${s.title}. Let those people know first.
-  Wer ${names} öffnen darf, kann dann lesen, was Menschen in ${s.title} an die KI schreiben. Sag ihnen vorher Bescheid.
+  Wer ${names} öffnen darf, kann dann lesen, was Personen in ${s.title} an die KI schreiben. Sag ihnen vorher Bescheid.

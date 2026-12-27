@@ -14,10 +14,10 @@ your exports
   die Exporte
 
 As soon as an admin chooses a place outside the cell, I back up everything every night.
-  Sobald ein Admin einen Ort außerhalb der Plattform wählt, sichere ich jede Nacht alles.
+  Sobald ein Admin einen Speicherort außerhalb der Plattform wählt, sichere ich jede Nacht alles.
 
 The last restore test of the app ${a.name} failed. Look up why, and say what we do.
-  Der letzte Probelauf der App ${a.name} hat nicht geklappt. Schau nach, warum, und sag mir, was wir tun.
+  Der letzte Wiederherstellungstest der App ${a.name} hat nicht geklappt. Schau nach, warum, und sag mir, was wir tun.
 
 The export is being written.
   Der Export wird jetzt geschrieben.
@@ -44,10 +44,10 @@ one more, in your own network
   eine weitere, in deinem Netz
 
 one more, in another place
-  eine weitere, an einem anderen Ort
+  eine weitere, an einem anderen Speicherort
 
 copy failed
-  nicht geklappt
+  fehlgeschlagen
 
 behind
   nicht aktuell
@@ -59,7 +59,7 @@ Until then a lost machine takes the data with it.
   Geht ein Server verloren, sind auch die Daten weg.
 
 Choose a place
-  Ort wählen
+  Speicherort wählen
 
 No backup gets to ${kindTitle(target)}.
   Am Ziel${target.kind ? ` (${kindTitle(target)})` : ""} kommt kein Backup an.
@@ -74,9 +74,9 @@ The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.
   Die Kopie bei ${placeTitle(p)} ist seit ${when(p.late ?? p.added)} nicht aktuell.
 
 The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.
-  Die Kopie unserer Backups bei ${placeTitle(p)} ist seit ${when(p.late ?? p.added)} nicht aktuell. Schau nach, warum, und bring es mit mir in Ordnung.
+  Die Kopie unserer Backups bei ${placeTitle(p)} ist seit ${when(p.late ?? p.added)} nicht aktuell. Schau nach, warum, und behebe es mit dem Agenten.
 
-${r.path ? `A file of ${title(r.app)}` : title(r.app)} was brought back from a backup, ${ago(r.createdAt)}.
+${r.path ? `A file of ${title(r.app)}` : title(r.app)} was restored from a backup, ${ago(r.createdAt)}.
   Zuletzt kam ${r.path ? `eine Datei von ${title(r.app)}` : title(r.app)} aus einem Backup zurück (${ago(r.createdAt)}).
 
 Nothing backed up yet.
@@ -95,7 +95,7 @@ Looking at your backups
   Ich sehe nach deinen Backups
 
 I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
-  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Noch einmal versuchen</button>
+  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Erneut versuchen</button>
 
 Every backup and setting ›
   Alle Backups und Einstellungen ›
@@ -104,7 +104,7 @@ Checking {placeCheck.target} before it holds a copy …
   Ich prüfe {placeCheck.target}, bevor dort eine Kopie liegt …
 
 adding a place for the backups
-  das Hinzufügen eines Orts für Backups
+  das Hinzufügen eines Speicherorts für Backups
 
 , today
   , heute
@@ -116,7 +116,7 @@ Not backed up that night: {told.out.map((a) => a.title || a.name).join(', ')}
   {a.title || a.name}: in dieser Nacht nicht gesichert
 
 Each night shows here once the backups have a place.
-  Sobald die Backups einen Ort haben, siehst du hier jede Nacht.
+  Sobald die Backups einen Speicherort haben, siehst du hier jede Nacht.
 
 The first backup is being made right now.
   Das erste Backup läuft gerade.
@@ -142,29 +142,29 @@ What happens if the cell is lost?
 From the first backup on
   Geht ab dem ersten Backup
 
-A file, an app or everything: you say what is missing, I bring it back.
-  Eine Datei, eine App oder alles: Du sagst, was fehlt, ich hole es zurück.
+A file, an app or everything: you say what is missing, I restore it.
+  Eine Datei, eine App oder alles: Du sagst, was fehlt, ich stelle es wieder her.
 
 An admin does it for you
   Das macht ein Admin für dich
 
 Restore test
-  Probelauf
+  Wiederherstellungstest
 
 The first try is ${onDay(next)}
   Der erste läuft ${onDay(next)}
 
 Every backup gets a trial run
-  Jedes Backup bekommt einen Probelauf
+  Jedes Backup bekommt einen Wiederherstellungstest
 
 ${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back
   ${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "App|Apps")} ${flops.length === 1 ? "kam" : "kamen"} nicht zurück
 
-Bringing back works
-  Das Zurückholen klappt
+Restoring works
+  Das Wiederherstellen klappt
 
 Once a week I bring a copy of each app back in secret and see whether it starts.
-  Einmal in der Woche hole ich im Hintergrund von jeder App eine Kopie zurück und prüfe, ob sie startet.
+  Einmal in der Woche stelle ich im Hintergrund von jeder App eine Kopie wieder her und prüfe, ob sie startet.
 
 The copy did not come up.
   Die Kopie ist nicht gestartet.
@@ -173,7 +173,7 @@ the app ${t.app.name}
   die App ${t.app.name}
 
 Not tested: ${plainOf(a.restoreTestHeld!.message)}. I try again in a day.
-  Kein Probelauf: ${plainOf(a.restoreTestHeld!.message)}. In einem Tag versuche ich es noch einmal.
+  Kein Wiederherstellungstest: ${plainOf(a.restoreTestHeld!.message)}. In einem Tag versuche ich es erneut.
 
 How long they stay
   Wie lange sie bleiben
@@ -191,7 +191,7 @@ Change
   Ändern
 
 See all
-  Alle ansehen
+  Alle anzeigen
 
 {stock.filter((x) => x.n).length} of the last {stock.length} days have copies{pinned ? `, ${pinned} kept for good` : ''}
   Von {stock.filter((x) => x.n).length} der letzten {stock.length} Tage gibt es Backups{pinned ? `, ${pinned} ${pinned === 1 ? "bleibt" : "bleiben"} dauerhaft` : ''}
@@ -278,22 +278,22 @@ the backup of ${oneApp.title || oneApp.name}
   das Backup von ${oneApp.title || oneApp.name}
 
 Last backed up ${when(newest.completedAt ?? newest.createdAt)}, ${plural(own.filter(restorable).length, "backup")} to go back to.
-  Zuletzt gesichert: ${when(newest.completedAt ?? newest.createdAt)}. ${plural(own.filter(restorable).length, "Backup steht|Backups stehen")} zum Zurückholen bereit.
+  Zuletzt gesichert: ${when(newest.completedAt ?? newest.createdAt)}. ${plural(own.filter(restorable).length, "Backup steht|Backups stehen")} zum Wiederherstellen bereit.
 
 There is no backup of it yet.
   Davon gibt es noch kein Backup.
 
 A copy of it came up
-  Beim Probelauf ist die Kopie gestartet
+  Beim Wiederherstellungstest ist die Kopie gestartet
 
 Its copy did not come up
-  Beim Probelauf ist die Kopie nicht gestartet
+  Beim Wiederherstellungstest ist die Kopie nicht gestartet
 
 I tried it ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}
   Ausprobiert ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}
 
-Bring a file back
-  Datei zurückholen
+Restore a file
+  Datei wiederherstellen
 
 Every backup and setting
   Alle Backups und Einstellungen
@@ -317,7 +317,7 @@ Where the backups go
   Wohin die Backups gehen
 
 Add a place for a copy
-  Noch ein Ort für Kopien
+  Noch ein Speicherort für Kopien
 
 [cells] unknown
   unbekannt

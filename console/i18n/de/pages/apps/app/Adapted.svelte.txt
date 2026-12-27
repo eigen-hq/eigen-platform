@@ -68,7 +68,7 @@ Take my new commits
   Neue Commits übernehmen
 
 Look again
-  Noch einmal prüfen
+  Erneut prüfen
 
 Or let your own assistant solve it ›
   Oder lass es deinen eigenen Assistenten lösen ›
@@ -124,7 +124,7 @@ Closed
 Closes
   Schließt
 
-security hole
+security vulnerability
   Sicherheitslücke|Sicherheitslücken
 
 What you changed
@@ -208,5 +208,5 @@ The way back leads to
 Last run
   Letzter Durchlauf
 
-reading how the changes to {title} stand
+loading how the changes to {title} stand
   das Laden deiner Änderungen an {title}

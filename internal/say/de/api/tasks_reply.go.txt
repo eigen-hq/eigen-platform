@@ -14,7 +14,7 @@ Look at it again in a moment.
   Sieh es dir gleich noch einmal an.
 
 Write your answer first.
-  Schreib zuerst deine Antwort.
+  Schreibe zuerst deine Antwort.
 
 It cannot take a message right now.
   Er kann gerade keine Nachricht annehmen.
@@ -26,7 +26,7 @@ It cannot be used in two.
   Sie kann nur zu einem gehören.
 
 Attach it again here.
-  Hänge sie hier noch einmal an.
+  Hänge sie hier erneut an.
 
 This is over already
   Das ist schon vorbei

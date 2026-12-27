@@ -107,7 +107,7 @@
 
 {#if failed && !v}
   <Head title="I could not read your move." dot="none" />
-  <div class="dwrap dtop"><Failure error={failed} doing="reading the move" onretry={reload.run} /></div>
+  <div class="dwrap dtop"><Failure error={failed} doing="loading the move" onretry={reload.run} /></div>
 {:else if !v}
   <Waiting title="Looking where your company is" icon="cloud" />
 {:else if !m || anew}
@@ -202,7 +202,7 @@
       {/if}
 
       {#if m.stage !== "look" && (m.people.length || m.teams.length)}
-        <Section icon="team" title={m.stage === "choose" ? "Who comes along" : "Everyone"} statement={m.stage === "choose" ? `${many(chosen)} of ${many(m.people.length + m.teams.length)} come along` : m.stage === "done" ? "Who and what came along" : `${many(m.people.filter((x) => x.state === "here").length + m.teams.filter((x) => x.state === "here").length)} of ${many(chosen)} are here`} caption={m.stage === "choose" ? "I would take everyone who still works there. Switch off whoever should stay." : ""} wide>
+        <Section icon="team" title={m.stage === "choose" ? "Who comes along" : "Everyone"} statement={m.stage === "choose" ? `${many(chosen)} of ${many(m.people.length + m.teams.length)} come along` : m.stage === "done" ? "Who and what came along" : `${many(m.people.filter((x) => x.state === "here").length + m.teams.filter((x) => x.state === "here").length)} of ${many(chosen)} are here`} caption={m.stage === "choose" ? "I would take everyone who still works there. Turn off whoever should stay." : ""} wide>
           <Who {m} choose={m.stage === "choose"} busy={doing.busy} onflip={flip} />
           {#each [...m.people.map((x) => x.address), ...m.teams.map((x) => x.id)].filter((k) => doing.tried[k]) as k (k)}{@render trouble(k, "changing who comes along")}{/each}
         </Section>
@@ -224,7 +224,7 @@
       <div class="dlast">
         {#if sure === "stop"}
           <span>Stop the move? {m.copying ? "What is here stays here. " : ""}At {m.title} nothing changes, and I take my access away.</span>
-          <span class="act"><button class="b" disabled={busy} onclick={stop}>{doing.busy === "stop" ? "Stopping …" : "Yes, stop it"}</button><button class="b" disabled={busy} onclick={() => (sure = "")}>Go on with it</button></span>
+          <span class="act"><button class="b" disabled={busy} onclick={stop}>{doing.busy === "stop" ? "Stopping …" : "Yes, stop it"}</button><button class="b" disabled={busy} onclick={() => (sure = "")}>Continue with it</button></span>
         {:else}<span>Started by {byWhom(m.by)}, {dayIn(m.started)}. You can close this page: it goes on by itself.</span><button type="button" class="lk" onclick={() => (sure = "stop")}>Stop the move</button>{/if}
         {@render trouble("stop", "stopping the move")}
       </div>

@@ -144,7 +144,7 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 		l.Say = append(l.Say, fmt.Sprintf("%s adds: %s", cmp.Or(u.Name, cell.Who(c.Username)), oneLine(req.Note, 1000)))
 	}
 	if req.To == "support" {
-		l.Say = append(l.Say, "To open it, ask an admin of the cell to let you in (Settings, Let someone in).")
+		l.Say = append(l.Say, "To open it, ask an admin of the cell to let you in (Settings, Give someone access).")
 	}
 	understood, checked := req.Understood, []string(nil)
 	for _, x := range req.Checked {

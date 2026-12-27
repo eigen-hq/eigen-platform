@@ -1,17 +1,17 @@
 No, ${who} stays out.
-  Nein, ${who} bleibt draußen.
+  Nein, ${who} hat keinen Zugriff.
 
 No, not from there.
   Nein, von dort nicht.
 
 Yes, ${who} gets in.
-  Ja, ${who} kommt herein.
+  Ja, ${who} hat Zugriff.
 
 Yes, anyone does.
-  Ja, alle kommen herein.
+  Ja, alle haben Zugriff.
 
 Yes, ${who} gets in after signing in.
-  Ja, ${who} kommt nach der Anmeldung herein.
+  Ja, ${who} hat nach der Anmeldung Zugriff.
 
 Only after signing in.
   Nur nach der Anmeldung.
@@ -19,8 +19,8 @@ Only after signing in.
 Your rule "${answer.rule}" ${answer.allow ? "lets them in" : "keeps them out"}.
   Deine Regel „${answer.rule}“ ${answer.allow ? "erlaubt das" : "verbietet das"}.
 
-None of the rules that let people in fits.
-  Keine Regel lässt in diesem Fall jemanden herein.
+None of the rules that give people access fits.
+  Keine Regel erlaubt in diesem Fall den Zugriff.
 
 no rule of its own decides; it opens for
   keine eigene Regel greift. Offen ist sie für
@@ -32,7 +32,7 @@ someone without an account
   jemand ohne Konto
 
 get in from
-  von hier aus herein:
+  Zugriff, von hier aus:
 
 Known to the cell
   Hier bekannt

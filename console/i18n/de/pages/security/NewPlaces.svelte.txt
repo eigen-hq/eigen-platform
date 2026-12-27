@@ -10,8 +10,8 @@ The app ${a.name} looked up ${hosts.length === 1 ? "a place" : "places"} on the 
 Why does it reach them, and is that expected for this app?
   Warum tut sie das, und ist das bei dieser App so gewollt?
 
-the app ${a.name}, In and out
-  die App ${a.name}, Rein und raus
+the app ${a.name}, Network
+  die App ${a.name}, Netzwerk
 
 marking new places expected for {a.title}
   das Bestätigen der neuen Adressen für {a.title}

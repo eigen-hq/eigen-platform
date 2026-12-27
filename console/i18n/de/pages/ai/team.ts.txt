@@ -37,6 +37,9 @@ Alarms
 take round tasks
   sehe regelmäßig nach dem Rechten
 
+routine check
+  Routinecheck
+
 Questions
   Fragen
 
@@ -101,7 +104,7 @@ Install an app
   Eine App installieren
 
 From the catalog. Other software waits for you.
-  Aus dem Katalog. Andere Software wartet auf dein Ja.
+  Aus dem Katalog. Andere Software wartet auf deine Genehmigung.
 
 Work inside an app
   In einer App arbeiten
@@ -109,17 +112,17 @@ Work inside an app
 Calls you let run by themselves, backed up first. Others wait for you.
   Was du ohne Nachfrage erlaubt hast. Vorher wird gesichert. Alles andere wartet auf dich.
 
-Bring back a backup
-  Ein Backup zurückholen
+Restore a backup
+  Ein Backup wiederherstellen
 
 Only when you ask it to. Its own idea waits for you.
-  Nur wenn du es sagst. Eigene Ideen warten auf dein Ja.
+  Nur wenn du es sagst. Eigene Ideen warten auf deine Genehmigung.
 
 Remove an app
   Eine App entfernen
 
 Only when you ask it to, and the data stays. Its own idea waits for you.
-  Nur wenn du es sagst, und die Daten bleiben. Eigene Ideen warten auf dein Ja.
+  Nur wenn du es sagst, und die Daten bleiben. Eigene Ideen warten auf deine Genehmigung.
 
 Change the cell's settings
   Einstellungen der Plattform ändern
@@ -133,14 +136,11 @@ Act outside the cell
 It reads in systems you lent it, and does there what you ask for.
   Liest in Systemen, die du ihm geöffnet hast, und erledigt dort, worum du bittest.
 
-My rounds
-  Meine Rundgänge
+My routine checks
+  Meine Routinechecks
 
 The cell itself
   Die Plattform selbst
 
 [about] server
   =
-
-[round] round
-  Rundgang

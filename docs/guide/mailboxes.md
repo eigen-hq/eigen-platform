@@ -15,7 +15,7 @@ Before you start: you need an admin role and the cell's own mail server (Guide: 
 
 1. Open Mail, `https://console.{{domain}}/mail`. Under **Mailboxes**, each person without a mailbox shows with **Add one**.
 2. Press **Add one** for the person. Their mailbox opens. The very first one starts the cell's mail server, which takes up to two minutes; a note on the page says so, and the mailbox is made by itself then.
-3. Enter where the password is used, for example `Phone`, and press **Make one**.
+3. Enter where the password is used, for example `Phone`, and press **Create one**.
 4. Press **Copy** and put the password into the device now: the console shows it only this once.
 5. In the mail app, add an account by hand (IMAP):
    - Email and login: the person's full address. Password: the mail password.
@@ -41,7 +41,7 @@ An app of the cell with a mail app inside, such as an office suite, can open eac
 
 A shared mailbox is an address such as `contact@{{domain}}` that several people read and answer. Each signs in as themselves, in their own mail app and in the cell's apps: nobody shares a password, and taking one person away leaves the others as they are.
 
-1. Under **Shared mailboxes**, press **New ›** (or **Make one**), type the address, such as `contact`, and what people call it, such as `Contact`, and press **Make it**. If an account such as `contact` already has a mailbox, open that mailbox under **Mailboxes** instead and press **Share it**, then **Turn it into a shared mailbox**, then **Turn it into a shared mailbox**: every folder and mail stays, mail keeps arriving at all its addresses, and the mail passwords of that mailbox end. A large mailbox takes a while; the person keeps using it until its address changes hands.
+1. Under **Shared mailboxes**, press **New ›** (or **Create one**), type the address, such as `contact`, and what people call it, such as `Contact`, and press **Create**. If an account such as `contact` already has a mailbox, open that mailbox under **Mailboxes** instead and press **Share it**, then **Turn it into a shared mailbox**, then **Turn it into a shared mailbox**: every folder and mail stays, mail keeps arriving at all its addresses, and the mail passwords of that mailbox end. A large mailbox takes a while; the person keeps using it until its address changes hands.
 2. Under **Who reads it**, pick a person and press **Add**. Tick **Answers too** if they answer as the shared address. Only people with a mailbox of their own here can be added.
 3. The switch beside a person lets them answer as the shared address, or only read. **Take away** ends a person's access at once.
 
@@ -80,7 +80,7 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 ## Good to know
 
 - Mail to `postmaster@{{domain}}` and `abuse@{{domain}}` reaches the admins' mailboxes. The row **postmaster@ and abuse@** under **Mailboxes** says how many admins it reaches. When no admin has a mailbox, it says the mail reaches nobody and is refused: give an admin one.
-- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore brings back all of them, not one: under **Mail backup** pick the night and press **Bring back**. It waits for an approval, since mail that came after that night is lost.
+- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore brings back all of them, not one: under **Mail backup** pick the night and press **Restore**. It waits for an approval, since mail that came after that night is lost.
 
 ## If it does not work
 

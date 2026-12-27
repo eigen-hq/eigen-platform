@@ -46,7 +46,7 @@ What runs on the computer
 It has an ARM processor (rare)
   Er hat einen ARM-Prozessor (selten)
 
-making the file
+creating the file
   das Erstellen der Datei
 
 Run this line in its terminal
@@ -62,7 +62,7 @@ It is in Downloads, named cell-device. The computer asks for its own password.
   Sie liegt unter Downloads und heißt cell-device. Der Computer fragt nach seinem eigenen Passwort.
 
 Download it again
-  Noch einmal herunterladen
+  Erneut herunterladen
 
 Rather use a terminal
   Lieber im Terminal

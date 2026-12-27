@@ -5,7 +5,7 @@ Only who wrote it changes it, or it is gone.
   Das kann nur, wer ihn geschrieben hat. Vielleicht gibt es ihn auch nicht mehr.
 
 Write one of your own instead.
-  Schreib stattdessen einen eigenen.
+  Schreibe stattdessen einen eigenen.
 
 Someone changed this entry meanwhile
   Jemand hat diesen Eintrag inzwischen geändert
@@ -14,7 +14,7 @@ Your version is older.
   Du hast eine ältere Fassung vor dir.
 
 Open it again and change what it says now.
-  Öffne ihn noch einmal und ändere, was jetzt darin steht.
+  Öffne ihn erneut und ändere, was jetzt darin steht.
 
 This is no day
   Das ist kein Datum

@@ -35,7 +35,7 @@ It finds words, and by meaning only what it has read so far.
   Die Suche findet genaue Wörter, sinngemäß aber nur, was sie schon gelesen hat.
 
 It tries again by itself. {now === "provider" ? "If it stays like this, look at the provider and the budget on AI, or let the cell read the texts itself." : "If it stays like this, look at the machines: the model needs memory and the internet once, to download."}
-  Sie versucht es von selbst noch einmal. {now === "provider" ? "Wenn es so bleibt, sieh dir unter KI den Anbieter und das Budget an oder lass die Texte hier auf der Plattform lesen." : "Wenn es so bleibt, sieh dir die Server an: Das Modell braucht Arbeitsspeicher und zum Herunterladen einmal das Internet."}
+  Sie versucht es von selbst erneut. {now === "provider" ? "Wenn es so bleibt, sieh dir unter KI den Anbieter und das Budget an oder lass die Texte hier auf der Plattform lesen." : "Wenn es so bleibt, sieh dir die Server an: Das Modell braucht Arbeitsspeicher und zum Herunterladen einmal das Internet."}
 
 <b>It finds by meaning.</b> It has read everything, and reads what is new or changed within a minute.{#if now === "provider"}{" "}What it costs counts on <a>AI</a>.{/if}
   <b>Die Suche findet auch, was dasselbe meint.</b> Sie hat alles gelesen. Was neu ist oder sich ändert, liest sie innerhalb einer Minute.{#if now === "provider"}{" "}Was das kostet, steht unter <a>KI</a>.{/if}
@@ -56,7 +56,7 @@ It finds words only.
   Die Suche findet nur die genauen Wörter.
 
 It starts to understand meaning by itself once people or apps have shared something and a machine has plenty of memory free.
-  Sinngemäß sucht sie von selbst, sobald Menschen oder Apps etwas geteilt haben und ein Server reichlich Arbeitsspeicher frei hat.
+  Sinngemäß sucht sie von selbst, sobald Personen oder Apps etwas geteilt haben und ein Server reichlich Arbeitsspeicher frei hat.
 
 Who reads the texts
   Wer die Texte liest
@@ -65,7 +65,7 @@ This cell<small>A small model on your own machine. No text leaves the cell.</sma
   Diese Plattform<small>Ein kleines Modell auf deinem eigenen Server. Kein Text verlässt die Plattform.</small> {#if search.room}<small>Gerade ist kein Platz: {search.room}. Es startet, sobald welcher frei wird.</small> {:else}<small>Braucht {bytes(search.memory)} Arbeitsspeicher{#if search.machine}, auf {search.machine} sind {bytes(search.free)} frei{/if}.</small>{/if}
 
 A provider {#if able.length} <small>The text of every entry goes to {host || "the provider"}, and so does every search. Takes no memory here.</small> {#if chosen?.cost != null}<small>Reading everything there is now costs {dollars(chosen.cost)}, with a small model it has for this.</small>{/if} {:else}<small>{unable.length ? `${unable.join(" and ")} ${unable.length > 1 ? "have" : "has"} no model for this.` : "The cell has no model provider."} Many others do: <a>add one on AI</a>.</small>{/if}
-  Ein Anbieter {#if able.length} <small>Der Text jedes Eintrags geht an {host || "den Anbieter"}, jede Suche auch. Hier braucht das keinen Arbeitsspeicher.</small> {#if chosen?.cost != null}<small>Alles zu lesen, was jetzt da ist, kostet {dollars(chosen.cost)} mit dem kleinen Modell, das er dafür hat.</small>{/if} {:else}<small>{unable.length ? `${unable.join(" und ")} ${unable.length > 1 ? "haben" : "hat"} kein Modell dafür. Viele andere schon` : "Noch ist kein Anbieter verbunden. Viele können das"}: <a>Füg unter KI einen hinzu</a>.</small>{/if}
+  Ein Anbieter {#if able.length} <small>Der Text jedes Eintrags geht an {host || "den Anbieter"}, jede Suche auch. Hier braucht das keinen Arbeitsspeicher.</small> {#if chosen?.cost != null}<small>Alles zu lesen, was jetzt da ist, kostet {dollars(chosen.cost)} mit dem kleinen Modell, das er dafür hat.</small>{/if} {:else}<small>{unable.length ? `${unable.join(" und ")} ${unable.length > 1 ? "haben" : "hat"} kein Modell dafür. Viele andere schon` : "Noch ist kein Anbieter verbunden. Viele können das"}: <a>Füge unter KI einen hinzu</a>.</small>{/if}
 
 Its model for embeddings
   Sein Modell für Embeddings

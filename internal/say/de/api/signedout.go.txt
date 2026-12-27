@@ -18,10 +18,10 @@ Ask {~called} to unlock it.
   Bitte {called|whoever looks after the IT here=die Person, die sich hier um die IT kümmert,|{called}}, es zu entsperren.
 
 who can let you in again.
-  dort kann man dich wieder hereinlassen.
+  dort kann man dir wieder Zugriff geben.
 
 who invited you and can let you in again.
-  denn wer dich eingeladen hat, kann dich auch wieder hereinlassen.
+  denn wer dich eingeladen hat, kann dir auch wieder Zugriff geben.
 
 Your time as a guest here is over
   Deine Zeit als Gast ist hier vorbei

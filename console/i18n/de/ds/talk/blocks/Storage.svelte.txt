@@ -19,7 +19,7 @@ lasts about ${Math.round(days / 30)} months
 lasts for years
   reicht Jahre
 
-reading how full the disks are
+loading how full the disks are
   das Laden der Speicherbelegung
 
 The cell has no disks to measure.

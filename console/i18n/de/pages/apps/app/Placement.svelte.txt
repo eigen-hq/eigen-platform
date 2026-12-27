@@ -14,7 +14,7 @@ ${title} may run on any machine with room.
   ${title} darf auf jedem Server laufen, der Platz hat.
 
 No ready machine fits this. Give a machine its site or trust under Machines first.
-  Gerade passt kein Server dazu. Leg unter „Server“ zuerst einen Standort fest oder gib dort einen Server frei.
+  Gerade passt kein Server dazu. Lege unter „Server“ zuerst einen Standort fest oder gib dort einen Server frei.
 
 ${title} stays where it is; from now on only ${to} may take it.
   ${title} bleibt, wo sie ist. Ab jetzt kommt nur noch ${to} infrage.

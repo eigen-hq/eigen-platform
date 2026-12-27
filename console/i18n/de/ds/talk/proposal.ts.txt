@@ -1,5 +1,5 @@
 Set where backups go
-  Ort für Backups festlegen
+  Speicherort für Backups festlegen
 
 Set the mail server
   Mailserver einstellen
@@ -25,8 +25,8 @@ Call a tool outside the cell
 Prepare an app to install
   Eine App zum Installieren vorbereiten
 
-Let support in for a while
-  Den Support für eine Weile hereinlassen
+Give support access for a while
+  Dem Support vorübergehend Zugriff geben
 
 Carry out a plan
   Einen Plan abarbeiten
@@ -38,7 +38,7 @@ Change how the cell protects itself
   Den Schutz der Plattform ändern
 
 Give a sender a limit of its own
-  Einem Absender eine eigene Grenze geben
+  Einem Absender ein eigenes Limit geben
 
 Change a place apps' rules name
   Einen Ort aus den Zugangsregeln ändern

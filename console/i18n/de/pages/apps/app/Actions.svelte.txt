@@ -1,8 +1,8 @@
 , did not go through
-  , hat nicht geklappt
+  , fehlgeschlagen
 
 , rolled back
-  , zurückgenommen
+  , rückgängig gemacht
 
 What was done in this span
   Was in dieser Zeit passiert ist

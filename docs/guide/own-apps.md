@@ -15,7 +15,7 @@ Before you start: you need an admin role and one of these: the app's name, a lin
 
 1. Open Apps, `https://console.{{domain}}/apps`, or the catalog, and press **Your own app**.
 2. Give what you have and press **Read it** (for an app's name, **Find it**). For a repository, paste the link of the page you look at, such as a branch, a folder or a release. For a private repository, the cell asks for read access right there: a token, or a key it makes. The cell reads it and shows what it found as a picture: who opens it, its address and what it brings. Nothing installs yet.
-3. Give the app a name, which is also its address, and choose who it is for: everyone, some groups, or **Just me** (Guide: Run an app just for yourself). Below, switch on what it needs from the cell, such as a database. **Details** holds the sign-in, ports, folders, settings and keys.
+3. Give the app a name, which is also its address, and choose who it is for: everyone, some groups, or **Just me** (Guide: Run an app just for yourself). Below, turn on what it needs from the cell, such as a database. **Details** holds the sign-in, ports, folders, settings and keys.
 4. Press **Prepare it**. The cell builds the image if the app has none. When the rules cannot settle how to run the app, the cell's packer agent works it out. You follow its work on the deploy page and can answer its questions there.
 
 ## Check it and install

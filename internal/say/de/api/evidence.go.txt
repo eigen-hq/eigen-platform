@@ -35,7 +35,7 @@ Who changed what is kept for three whole years and the one under way, then it go
   Wer was geändert hat, bleibt drei volle Jahre und das laufende gespeichert, danach wird es gelöscht. Der erste Tag, den es jetzt noch gibt, ist der {first}.
 
 The cell has no action record
-  Hier gibt es kein Protokoll
+  Hier gibt es kein Aktivitätsprotokoll
 
 The record of what was done lives in the platform database, which this cell does not have.
   Was getan wurde, steht in der Datenbank der Plattform, und die gibt es hier nicht.
@@ -47,7 +47,7 @@ No report was made: who may do what cannot be read right now
   Es gibt noch keine Nachweise: Wer was darf, lässt sich gerade nicht lesen
 
 No report was made: the record of what happened cannot be read right now
-  Es gibt noch keine Nachweise: Das Protokoll lässt sich gerade nicht lesen
+  Es gibt noch keine Nachweise: Das Aktivitätsprotokoll lässt sich gerade nicht lesen
 
 Changes
   Änderungen
@@ -60,7 +60,7 @@ changes in all
   Änderungen insgesamt
 
 approved by a person
-  von einem Menschen freigegeben
+  von einer Person genehmigt
 
 decided by a rule
   von einer Regel entschieden
@@ -69,7 +69,7 @@ turned down
   abgelehnt
 
 rolled back
-  zurückgenommen
+  rückgängig gemacht
 
 did not work
   hat nicht geklappt
@@ -78,18 +78,18 @@ waiting now
   warten jetzt
 
 Audit log
-  Protokoll
+  Aktivitätsprotokoll
 
 // {count}: …
 // {count2}: …
 {~count} recorded in the period: who did what, a person, an agent or the platform, written before it ran; {~count2}.
-  {count} im Zeitraum, darunter {count2}. Aufgeschrieben ist, wer was getan hat, ob Mensch, Agent oder Plattform, und zwar jedes Mal, bevor es losging.
+  {count} im Zeitraum, darunter {count2}. Aufgeschrieben ist, wer was getan hat, ob Person, Agent oder Plattform, und zwar jedes Mal, bevor es losging.
 
 actions in all
   Aktionen insgesamt
 
 by people
-  von Menschen
+  von Personen
 
 by agents
   von Agenten
@@ -113,13 +113,13 @@ security events
   Im neuesten Backup von {title} fehlen die Schlüssel der App.
 
 {title}'s last restore test failed.
-  Der letzte Probelauf von {title} hat nicht geklappt.
+  Der letzte Wiederherstellungstest von {title} hat nicht geklappt.
 
 No restore test has proven {title}'s backup yet.
-  Noch kein Probelauf hat gezeigt, dass das Backup von {title} funktioniert.
+  Noch kein Wiederherstellungstest hat gezeigt, dass das Backup von {title} funktioniert.
 
 Backups and restore tests
-  Backups und Probeläufe
+  Backups und Wiederherstellungstests
 
 // {count}: …
 // {count2}: …
@@ -138,10 +138,10 @@ backups failed
   Backups, die nicht geklappt haben
 
 restore tests
-  Probeläufe
+  Wiederherstellungstests
 
 restore tests failed
-  Probeläufe, die nicht geklappt haben
+  Wiederherstellungstests, die nicht geklappt haben
 
 apps with a proven restore
   Apps mit bestätigtem Backup
@@ -194,7 +194,7 @@ changes to rights
   {title} bleibt auf {from}, obwohl es schon {to} gibt. Die App aktualisiert sich nicht von selbst.
 
 The update of {title} to {to} went back once and waits for a person.
-  Das Update von {title} auf {to} wurde schon einmal zurückgenommen und wartet jetzt auf eine Entscheidung.
+  Das Update von {title} auf {to} wurde schon einmal rückgängig gemacht und wartet jetzt auf eine Entscheidung.
 
 Updates
   Updates
@@ -248,13 +248,13 @@ no app has data to back up
   keine App hat Daten, die ein Backup brauchen
 
 no restore test has proven a backup yet
-  noch kein Probelauf hat gezeigt, dass ein Backup funktioniert
+  noch kein Wiederherstellungstest hat gezeigt, dass ein Backup funktioniert
 
 a restore has proven the backup of every app
-  bei jeder App hat ein Probelauf gezeigt, dass das Backup funktioniert
+  bei jeder App hat ein Wiederherstellungstest gezeigt, dass das Backup funktioniert
 
 a restore has proven the backup of {#proven} of them
-  bei {proven} davon hat ein Probelauf gezeigt, dass das Backup funktioniert
+  bei {proven} davon hat ein Wiederherstellungstest gezeigt, dass das Backup funktioniert
 
 {@since} to {@until}, fingerprint sha256:{fingerprint}
   {since} bis {until}, Fingerabdruck sha256:{fingerprint}
@@ -269,16 +269,16 @@ The change log: each change, who asked, who decided and how it ended.
   Alle Änderungen: wer sie angefragt hat, wer entschieden hat und wie sie ausgingen.
 
 The action record: every action of a person, an agent or the platform.
-  Das Protokoll: alles, was ein Mensch, ein Agent oder die Plattform getan hat.
+  Das Aktivitätsprotokoll: alles, was eine Person, ein Agent oder die Plattform getan hat.
 
 Every backup the platform ran in the period.
   Jedes Backup, das die Plattform im Zeitraum gemacht hat.
 
 Every restore test of the period.
-  Jeder Probelauf im Zeitraum.
+  Jeder Wiederherstellungstest im Zeitraum.
 
 Each app's backups as they stand now, and its last proven restore.
-  Wie es jetzt um die Backups jeder App steht und wann zuletzt ein Probelauf geklappt hat.
+  Wie es jetzt um die Backups jeder App steht und wann zuletzt ein Wiederherstellungstest geklappt hat.
 
 What broke or was at risk in the period: when it began, when it was over and what became of it.
   Was im Zeitraum ausgefallen oder in Gefahr war: wann es anfing, wann es vorbei war und was daraus wurde.
@@ -308,7 +308,7 @@ went through
   hat geklappt
 
 waiting for a yes
-  wartet auf ein Ja
+  wartet auf Genehmigung
 
 under way
   läuft gerade
@@ -350,7 +350,7 @@ by rule: an unused own app ends after 14 days
   nach Regel: eine unbenutzte eigene App endet nach 14 Tagen
 
 by rule: an agent's change the platform can undo
-  nach Regel: Änderung eines Agenten, die sich zurücknehmen lässt
+  nach Regel: Änderung eines Agenten, die sich rückgängig machen lässt
 
 by rule: the catalog's update in the update window
   nach Regel: Update aus dem Katalog im Zeitfenster für Updates
@@ -365,7 +365,7 @@ by rule: malware found
   nach Regel: Schadsoftware gefunden
 
 by rule: the sensor saw an attack
-  nach Regel: der Wächter hat einen Angriff gesehen
+  nach Regel: die Überwachung hat einen Angriff gesehen
 
 by rule: another option was approved
   nach Regel: ein anderer Vorschlag wurde angenommen
@@ -377,4 +377,4 @@ by rule: the problem it was for is gone
   nach Regel: das Problem dahinter ist weg
 
 needed no approval
-  brauchte keine Freigabe
+  brauchte keine Genehmigung

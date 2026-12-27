@@ -16,9 +16,9 @@ Open Updates, `https://console.{{domain}}/updates`. Admins and auditors see it.
 - The headline says what matters now: an update that runs, one that waits for your OK, one that did not work, or that everything is up to date.
 - **This week** draws the apps along a line of time: the ones updated in the last days, what runs now, what comes in the next window, and at the end **Waits for you**: what needs your OK or holds its version.
 - Press an app to see its update below the line: the app stands where it is on its way from one version to the next, through the backup, the update and the check, with the way back when the check fails. Beside its name stands when it starts: "tonight at 01:00", or "Sat night at 01:00" for one an admin moved. The platform works this out from the window and the app's state.
-- For an app that takes updates by itself, **Not now** moves it past the next windows and **Hold this version** keeps it where it is. For one that holds its version, **Update to** starts the update to the catalog's version. For a finished one, **Take it back** undoes it.
+- For an app that takes updates by itself, **Not now** moves it past the next windows and **Hold this version** keeps it where it is. For one that holds its version, **Update to** starts the update to the catalog's version. For a finished one, **Undo** undoes it.
 - No place for backups yet: an app with data waits at the end of the line, as every update copies it first. Press **Choose where copies go** (Guide: Set where backups go); the update then comes in the next window. A new version you ask for yourself waits for the same reason.
-- An update that waits for an approval stands at the top under **Waits for you**: press **Yes** or **No**.
+- An update that waits for an approval stands at the top under **Waits for you**: press **Approve** or **Decline**.
 
 ## Move an update, and see what it brings
 
@@ -107,7 +107,7 @@ An app you changed in a copy of its source takes the project's new versions with
 1. Open Changes, `https://console.{{domain}}/changes`, and open the finished update.
 2. Press **Undo this change**. Only admins can.
 
-Or on the app's page, under **Version**, press **Undo** next to its last update. Or on Updates, press the app on the line and press **Take it back**.
+Or on the app's page, under **Version**, press **Undo** next to its last update. Or on Updates, press the app on the line and press **Undo**.
 
 Result: a new update puts back the settings the update replaced, with a backup first. A version you went back from does not come again by itself; a newer one does. It does not put back data: if the new version changed data, see Guide: Restore data from a backup.
 

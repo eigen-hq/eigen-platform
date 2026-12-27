@@ -26,7 +26,7 @@ It could not be set up.
   Das Einrichten hat nicht geklappt.
 
 {by}, who said yes, is no admin any more.
-  {by} hat Ja gesagt, ist aber kein Admin mehr.
+  {by} hat es genehmigt, ist aber kein Admin mehr.
 
 // {title}: An app | …
 About your request: {~title}
@@ -72,10 +72,10 @@ If you still need it, ask again and say what you need it for. That helps them de
   Brauchst du es trotzdem, frag noch einmal und sag, wofür. Das hilft bei der Entscheidung.
 
 You can ask where you asked before. If you use your own assistant, tell it: "ask again for my last request", and why it matters.
-  Frag dort, wo du vorher gefragt hast. Hast du einen eigenen Assistenten, sag ihm: „Stell meine letzte Anfrage noch einmal“, und warum sie wichtig ist.
+  Frag dort, wo du vorher gefragt hast. Hast du einen eigenen Assistenten, sag ihm: „Stell meine letzte Anfrage erneut“, und warum sie wichtig ist.
 
 Ask again in {titleOf}
-  In {titleOf} noch einmal fragen
+  In {titleOf} erneut fragen
 
 Open it
   Öffnen
@@ -92,7 +92,7 @@ In their own words: {what}
   In eigenen Worten: {what}
 
 It was approved before, but setting it up did not work. It needs another look.
-  Freigegeben war es schon, aber das Einrichten hat nicht geklappt. Sieh es dir bitte noch einmal an.
+  Genehmigt war es schon, aber das Einrichten hat nicht geklappt. Sieh es dir bitte noch einmal an.
 
 Hi {first},
   Hallo {first}.

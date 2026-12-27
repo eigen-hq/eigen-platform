@@ -5,7 +5,7 @@ ${a.title} reaches the internet again.
   ${a.title} kommt wieder ins Internet.
 
 Closed. ${a.title} reaches nothing outside.
-  Geschlossen. ${a.title} erreicht draußen nichts mehr.
+  Geschlossen. ${a.title} hat keinen Zugriff nach außen mehr.
 
 This is about a place on the internet that the app ${a.name} looked up. Its name:
   Es geht um eine Adresse im Internet, die die App ${a.name} aufgerufen hat. Ihr Name:
@@ -52,8 +52,8 @@ Close it for {a.title}
 Can we close only this place for the app, for example in its own settings, and keep the rest working?
   Können wir der App nur diese eine Adresse sperren, zum Beispiel in ihren eigenen Einstellungen, und der Rest läuft weiter?
 
-the app ${a.name}, In and out
-  die App ${a.name}, Rein und raus
+the app ${a.name}, Network
+  die App ${a.name}, Netzwerk
 
 Ask for another way
   Anderen Weg suchen

@@ -2,7 +2,7 @@ Nothing has changed
   Es hat sich nichts geändert
 
 You did not sign in once more, so I left everything as it was.
-  Du hast dich nicht noch einmal angemeldet, darum habe ich alles gelassen, wie es war.
+  Du hast dich nicht erneut angemeldet, darum habe ich alles gelassen, wie es war.
 
 The cell does not accept your sign-in. You signed in, but the platform does not know the account yet. Ask an admin. Details: ${body.error ?? "HTTP 401"}
   Die Plattform nimmt deine Anmeldung nicht an. Du bist angemeldet, aber dein Konto ist hier noch nicht bekannt. Frag einen Admin. Details: ${body.error ?? "HTTP 401"}
@@ -29,7 +29,7 @@ It may be starting up after an update. Your apps run on meanwhile.
   Vielleicht startet sie gerade nach einem Update. Deine Apps laufen inzwischen weiter.
 
 Try again in a minute.
-  Versuch es in einer Minute noch einmal.
+  Versuche es in einer Minute erneut.
 
 HTTP ${r.response.status} without a body the API writes
   HTTP ${r.response.status}, ohne Inhalt von der API

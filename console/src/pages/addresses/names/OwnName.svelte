@@ -102,7 +102,7 @@
   {#if asked && a}
     <h3 class="sh-h"><i class="n">3</i>{st?.state === "Live" ? "It is live" : st?.state === "Issuing" ? "Nearly there" : "Its record"}</h3>
     {#if change}
-      <p class="sh-p">Someone has to say yes first. <a class="lk" href="/changes/{encodeURIComponent(change)}">See the change ›</a></p>
+      <p class="sh-p">Someone has to approve this first. <a class="lk" href="/changes/{encodeURIComponent(change)}">See the change ›</a></p>
     {:else if !st}
       <p class="sh-p">Setting it up …</p>
     {:else}

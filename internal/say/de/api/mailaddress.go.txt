@@ -26,7 +26,7 @@ It needs a name, an @ and where the mail is, such as anna@example.com.
   Sie besteht aus einem Namen, einem @ und dem Anbieter, zum Beispiel anna@example.com.
 
 Check it for a typo and try again.
-  Prüf sie auf Tippfehler und versuch es noch einmal.
+  Prüfe sie auf Tippfehler und versuche es erneut.
 
 {address} is not your mailbox
   {address} ist nicht dein Postfach
@@ -89,7 +89,7 @@ Your address stays as it was.
   Deine Adresse bleibt, wie sie war.
 
 Check the address for a typo and try again.
-  Prüf die Adresse auf Tippfehler und versuch es noch einmal.
+  Prüfe die Adresse auf Tippfehler und versuche es erneut.
 
 If it fails again, ask an admin whether the cell's mail works.
   Klappt es wieder nicht, frag einen Admin, ob die Plattform Mails verschicken kann.
@@ -113,7 +113,7 @@ It has six digits and is in the newest mail to {address}.
   Er hat sechs Ziffern und steht in der neuesten Mail an {address}.
 
 Compare it with the mail and type it again.
-  Vergleiche ihn mit der Mail und gib ihn noch einmal ein.
+  Vergleiche ihn mit der Mail und gib ihn erneut ein.
 
 {address} belongs to another account here
   {address} gehört hier zu einem anderen Konto

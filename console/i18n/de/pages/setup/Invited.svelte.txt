@@ -7,11 +7,11 @@ A link that is over ·
 Hello, ${first} ·
   Hallo, ${first} ·
 
-${first} at the door of ${place}.
-  ${first} vor der Tür von ${place}.
+${first} on the way to ${place}.
+  ${first} auf dem Weg zu ${place}.
 
-The door of ${place}.
-  Die Tür von ${place}.
+Invitation from ${place}.
+  Einladung von ${place}.
 
 Nothing is broken.
   Es ist nichts kaputt.

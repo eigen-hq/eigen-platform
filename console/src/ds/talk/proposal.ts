@@ -21,7 +21,7 @@ export const proposalTitle: Record<Proposal["operation"], string> = {
   setCellModel: "Run a model in the cell",
   callMCPTool: "Call a tool outside the cell",
   createDeploy: "Prepare an app to install",
-  grantSupport: "Let support in for a while",
+  grantSupport: "Give support access for a while",
   runPlan: "Carry out a plan",
   setMyAppKey: "Give your key for an app",
   setProtection: "Change how the cell protects itself",

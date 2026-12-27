@@ -42,7 +42,7 @@
 
 <Section icon="todo" title="Promised" wide={wide || !admin} statement={!promises ? "I could not read what I promised" : open ? `${Word(open)} ${open === 1 ? "thing is" : "things are"} still to come` : "Nothing open right now"}>
   {#if !promises}
-    <Failure error={lost} doing="reading what I promised you" {onretry} />
+    <Failure error={lost} doing="loading what I promised you" {onretry} />
   {:else if promised.length}
     <div class="rail prm" class:wd={wide || !admin}>
       {#each promised as g (g.key)}

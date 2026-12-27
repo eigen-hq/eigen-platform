@@ -72,7 +72,7 @@
       <button type="button" class="b p" disabled={doing.busy === "hold"} onclick={go}>Let it send</button>
     {:else if stopping}
       <p>Its mail waits until you let it go. Nothing is lost.</p>
-      <form class="frm" onsubmit={(e) => (e.preventDefault(), stop())}><label>Why? <input bind:value={why} maxlength="200" placeholder="It sent the wrong offer, for example" autocomplete="off" /></label><div class="acts"><button class="b p" disabled={!valid || doing.busy === "hold"}>Stop it now</button><button type="button" class="b" onclick={() => (stopping = false)}>Never mind</button></div></form>
+      <form class="frm" onsubmit={(e) => (e.preventDefault(), stop())}><label>Why? <input bind:value={why} maxlength="200" placeholder="It sent the wrong offer, for example" autocomplete="off" /></label><div class="acts"><button class="b p" disabled={!valid || doing.busy === "hold"}>Stop it now</button><button type="button" class="b" onclick={() => (stopping = false)}>Cancel</button></div></form>
     {:else}
       <button type="button" class="b" disabled={!valid} onclick={() => (stopping = true)}>Stop this sender</button>
     {/if}

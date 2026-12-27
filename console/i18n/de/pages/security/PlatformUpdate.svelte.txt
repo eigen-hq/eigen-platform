@@ -41,7 +41,7 @@ ${says} Held by ${byWhom(it.by)}${it.reason ? `: ${it.reason}` : ""}.
   ${says} Angehalten von ${byWhom(it.by)}${it.reason ? `: ${it.reason}` : ""}.
 
 went back
-  zurückgenommen:
+  rückgängig gemacht:
 
 got stuck
   hängen geblieben:
@@ -53,13 +53,13 @@ It starts within a few minutes. Your apps keep running, the console may be away 
   Das Update startet in ein paar Minuten. Deine Apps laufen weiter, die Console ist vielleicht kurz nicht da.
 
 I could not look for a new version. I try again within the hour.
-  Ich konnte nicht nach einer neuen Version suchen. In der nächsten Stunde versuche ich es noch einmal.
+  Ich konnte nicht nach einer neuen Version suchen. In der nächsten Stunde versuche ich es erneut.
 
 Let it update by itself
   Von selbst aktualisieren
 
 Try it again now
-  Noch einmal versuchen
+  Erneut versuchen
 
 What is new?
   Was ist neu?

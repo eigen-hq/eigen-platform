@@ -9,7 +9,7 @@ Ask from your own account.
   Frag mit deinem eigenen Konto.
 
 It is just being changed. Try again in a few minutes.
-  Die App wird gerade geändert. Versuch es in ein paar Minuten noch einmal.
+  Die App wird gerade geändert. Versuche es in ein paar Minuten erneut.
 
 Just me
   Nur ich
@@ -30,10 +30,10 @@ There is a question for you.
   {name} fragt: {text}
 
 Approved. It goes on by itself, and you hear when it is ready.
-  Freigegeben. Es geht von selbst weiter, und ich melde mich, wenn es fertig ist.
+  Genehmigt. Es geht von selbst weiter, und ich melde mich, wenn es fertig ist.
 
 Approved, and being set up now. You hear when it is ready.
-  Freigegeben, und ich richte es gerade ein. Ich melde mich, wenn es fertig ist.
+  Genehmigt, und ich richte es gerade ein. Ich melde mich, wenn es fertig ist.
 
 // {title}: An app | …
 {~title} is ready.
@@ -47,7 +47,7 @@ Declined: {~why}
   Abgelehnt: {why}
 
 You took it back.
-  Du hast sie zurückgenommen.
+  Du hast sie zurückgezogen.
 
 An admin of your company decides about it.
   Jemand mit Admin-Rechten in deiner Firma entscheidet darüber.
@@ -59,7 +59,7 @@ You are an admin and can decide about it yourself.
   {oneOf} entscheidet darüber.
 
 With a yes the rest happens by itself, and you hear of it.
-  Mit einem Ja passiert der Rest von selbst, und du erfährst davon.
+  Nach der Genehmigung passiert der Rest von selbst, und du erfährst davon.
 
 An app needs at least one group that opens it.
   Eine App braucht mindestens eine Gruppe, die sie öffnen darf.
@@ -152,28 +152,28 @@ That is the most one person can have at a time.
   Mehr gehen nicht gleichzeitig.
 
 Add this to one of them, or take one back first.
-  Schreib es zu einer davon dazu, oder nimm erst eine zurück.
+  Schreibe es zu einer davon dazu, oder zieh erst eine zurück.
 
 You have no such request
   So eine Anfrage hast du nicht
 
 It was taken back, or belongs to someone else.
-  Sie wurde zurückgenommen oder gehört jemand anderem.
+  Sie wurde zurückgezogen oder gehört jemand anderem.
 
 This request is closed
   Diese Anfrage ist abgeschlossen
 
 Nothing can be added or taken back.
-  Dazuschreiben oder zurücknehmen geht nicht mehr.
+  Dazuschreiben oder zurückziehen geht nicht mehr.
 
 Make a new one if something is still open.
-  Stell eine neue, wenn noch etwas offen ist.
+  Stelle eine neue, wenn noch etwas offen ist.
 
 A request holds {#maxRequestMessages} messages at most.
   Eine Anfrage fasst höchstens {maxRequestMessages} Nachrichten.
 
 Make a new request for what is still open.
-  Stell eine neue Anfrage für das, was noch offen ist.
+  Stelle eine neue Anfrage für das, was noch offen ist.
 
 // {what}: An app
 Access to {~what}

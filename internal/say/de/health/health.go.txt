@@ -98,7 +98,7 @@ the backup of {~what} cannot be read: {error}
 
 // {what}: the accounts and passwords | the platform's records
 the backup target holds no full copy of {~what} yet, so they could not be brought back
-  {what} liegen noch nicht vollständig am Ziel der Backups und ließen sich deshalb nicht zurückholen
+  {what} liegen noch nicht vollständig am Ziel der Backups und ließen sich deshalb nicht wiederherstellen
 
 // {what}: the accounts and passwords | the platform's records
 the last base backup of {~what} failed: {failed}
@@ -136,7 +136,7 @@ the hourly check failed: {~why}.
 
 // {deletes}: …
 The bucket {~deletes}, by a rule of its own. Every backup needs files older than that, so soon none can be brought back. Remove the rule at the provider, who may call it lifecycle or expiration, then make a new backup of every app. The cell removes old backups by itself
-  Der Bucket {deletes}. Das ist eine eigene Regel von ihm. Jedes Backup braucht aber auch ältere Dateien, bald lässt sich also keines mehr zurückholen. Entferne die Regel beim Anbieter, dort heißt sie oft Lifecycle oder Ablauf, und mach dann von jeder App ein neues Backup. Alte Backups entfernt die Plattform selbst
+  Der Bucket {deletes}. Das ist eine eigene Regel von ihm. Jedes Backup braucht aber auch ältere Dateien, bald lässt sich also keines mehr wiederherstellen. Entferne die Regel beim Anbieter, dort heißt sie oft Lifecycle oder Ablauf, und mach dann von jeder App ein neues Backup. Alte Backups entfernt die Plattform selbst
 
 No new backup is made until it works again
   Bis es wieder geht, gibt es kein neues Backup
@@ -159,7 +159,7 @@ databases
 
 // {summary}: the accounts | the platform itself | …
 The new version of the database did not take the data of {~summary}. They run on the version before, and nothing is lost. The cell tries again with its next update, or after a week.
-  Die neue Version der Datenbank hat die Daten von {summary} nicht übernommen. Dort läuft alles auf der bisherigen Version weiter, und nichts ist verloren. Die Plattform versucht es mit ihrem nächsten Update noch einmal, spätestens nach einer Woche.
+  Die neue Version der Datenbank hat die Daten von {summary} nicht übernommen. Dort läuft alles auf der bisherigen Version weiter, und nichts ist verloren. Die Plattform versucht es mit ihrem nächsten Update erneut, spätestens nach einer Woche.
 
 // {summary}: the accounts | the platform itself | …
 the backup target answers, but not everything arrives: What people changed in {~summary} since {@utc} is not saved outside the cell.
@@ -194,7 +194,7 @@ daily
 
 // {message}: the copy came up healthy | …
 the restore test of backup {backup} failed: {~message}
-  der Probelauf mit dem Backup {backup} hat nicht geklappt: {message}
+  der Wiederherstellungstest mit dem Backup {backup} hat nicht geklappt: {message}
 
 // {message}: Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
 No backup of it could be tried out since {@utc}: {~message}. The cell tries again every day. If room is what is missing, one more machine gives it
@@ -226,7 +226,7 @@ reading what the naming service took: {error}
   was der Namensdienst übernommen hat, ließ sich nicht lesen: {error}
 
 the cell moved: another server holds its name since {@utc}. End this one: sudo cell-remove --purge on its first machine. To stay here instead, run on its first machine sudo k3s kubectl -n cell-system delete configmap cell-names-address and it takes its name back within ten minutes
-  die Plattform ist umgezogen: Seit dem {utc} hat ein anderer Server ihren Namen. Beende diese hier mit sudo cell-remove --purge auf ihrem ersten Server. Soll sie stattdessen hier bleiben, führe auf ihrem ersten Server sudo k3s kubectl -n cell-system delete configmap cell-names-address aus. Dann holt sie sich ihren Namen in spätestens zehn Minuten zurück
+  die Plattform ist umgezogen: Seit dem {utc} hat ein anderer Server ihren Namen. Beende diese hier mit sudo cell-remove --purge auf ihrem ersten Server. Soll sie stattdessen hier bleiben, führe auf ihrem ersten Server sudo k3s kubectl -n cell-system delete configmap cell-names-address aus. Dann stellt sie sich ihren Namen in spätestens zehn Minuten wieder her
 
 the naming service did not take the cell's address since {@utc}; it takes the cell's name away after 30 days
   der Namensdienst hat die Adresse der Plattform seit dem {utc} nicht übernommen. Nach 30 Tagen nimmt er ihr den Namen weg
@@ -253,7 +253,7 @@ the platform's update did not even begin, {#n} times in a row. The last one, to 
 
 // {error}: …
 the platform's update to {version} failed, and so did going back to {from}: {~error}. The first machine tries again every hour; sudo journalctl -u cell-update on it says more
-  das Update der Plattform auf {version} hat nicht geklappt, und der Weg zurück auf {from} auch nicht: {error}. Der erste Server versucht es jede Stunde noch einmal. Mehr zeigt dort sudo journalctl -u cell-update
+  das Update der Plattform auf {version} hat nicht geklappt, und der Weg zurück auf {from} auch nicht: {error}. Der erste Server versucht es jede Stunde erneut. Mehr zeigt dort sudo journalctl -u cell-update
 
 operator
   Operator
@@ -276,7 +276,7 @@ backup {name} of {app}
   das Backup {name} von {app}
 
 restore {name} of {app}
-  das Zurückholen {name} von {app}
+  das Wiederherstellen {name} von {app}
 
 // {long}: …
 still running: {~long}. The platform's updates and the tests of the backups wait for it

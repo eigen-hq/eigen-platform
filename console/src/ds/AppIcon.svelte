@@ -1,6 +1,6 @@
 <script lang="ts" module>
   export type AppState = "" | "upd" | "work" | "need" | "sleep" | "new";
-  export const STATE_LABEL: Record<Exclude<AppState, "">, string> = { upd: "Updating", work: "The agent is repairing it", need: "Needs you", sleep: "Paused", new: "Being set up" };
+  export const STATE_LABEL: Record<Exclude<AppState, "">, string> = { upd: "Updating", work: "The agent is repairing it", need: "Action required", sleep: "Paused", new: "Being set up" };
 </script>
 
 <script lang="ts">

@@ -27,7 +27,7 @@
       v = must(await api.GET("/v0/me/sign-in"));
       failed = null;
     } catch (error) {
-      failed = { error, doing: "reading how you sign in", again: load };
+      failed = { error, doing: "loading how you sign in", again: load };
     }
   }
   $effect(() => {
@@ -70,7 +70,7 @@
 <Section
   icon="login"
   title="How you sign in"
-  statement={!v ? (failed ? "Your sign-in did not load" : "Reading …") : v.phones.length ? "Your password, then your phone" : "Your password"}
+  statement={!v ? (failed ? "Your sign-in did not load" : "Loading …") : v.phones.length ? "Your password, then your phone" : "Your password"}
   caption={!v ? "" : v.forgotten === "mail" ? "Forgot it one day? The sign-in page mails you a link." : "Forgot it one day? An admin lets you in again."}
 >
   {#if done && v}

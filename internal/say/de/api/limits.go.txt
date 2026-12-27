@@ -11,7 +11,7 @@ builds
   neue Apps und Versionen
 
 backups and restores
-  Aufträge zum Sichern und Zurückholen
+  Aufträge zum Sichern und Wiederherstellen
 
 tasks for agents
   Aufgaben für Agenten
@@ -41,7 +41,7 @@ The cell takes at most {~per}.
 
 // {waitText}: …
 Try again in {~waitText}.
-  Versuch es in {waitText} noch einmal.
+  Versuche es in {waitText} erneut.
 
 {#n} an hour
   {n} pro Stunde

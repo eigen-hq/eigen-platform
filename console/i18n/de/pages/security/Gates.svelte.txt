@@ -2,10 +2,10 @@ at most ${most(f.key).toLocaleString("en")}
   höchstens ${most(f.key).toLocaleString("de-DE")}
 
 Outside
-  Draußen
+  Außerhalb
 
-Your house
-  Dein Haus
+Your servers
+  Deine Server
 
 Whoever hosts your cell keeps it on.
   Dein Hosting lässt das immer eingeschaltet.

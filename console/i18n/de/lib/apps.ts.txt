@@ -41,7 +41,7 @@ No apps yet.
   Noch keine Apps.
 
 Pick one from the catalog, or bring your own. I set it up and look after it.
-  Such dir eine aus dem Katalog aus oder bring deine eigene mit. Ich richte sie ein und kümmere mich darum.
+  Suche dir eine aus dem Katalog aus oder bring deine eigene mit. Ich richte sie ein und kümmere mich darum.
 
 An admin adds them from the catalog.
   Ein Admin holt sie aus dem Katalog.
@@ -49,8 +49,8 @@ An admin adds them from the catalog.
 ${list.length} apps
   ${list.length} Apps
 
-${name(cut)} ${are(cut)} cut off from the network.
-  ${name(cut)} ${cut.length === 1 ? "ist" : "sind"} vom Netz abgeschnitten.
+${name(cut)} ${are(cut)} disconnected from the network.
+  ${name(cut)} ${cut.length === 1 ? "ist" : "sind"} vom Netz getrennt.
 
 Something malicious came along. The data is untouched${admin ? "" : "; an admin decides"}.
   Etwas Schädliches war dabei. Die Daten sind unberührt${admin ? "" : ", ein Admin entscheidet"}.

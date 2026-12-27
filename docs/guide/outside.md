@@ -17,7 +17,7 @@ Before you start: you need an admin role, and the other system's address and tok
 2. Enter a **Name** such as `supplier-desk`. It cannot change later.
 3. Enter **Its address**, the https A2A address the other system gave you.
 4. Under **What it does**, write one line. Agents read it to decide when to ask.
-5. Under **They may ask it without your yes**, press the agents that may, or **Every agent**.
+5. Under **They may ask it without your approval**, press the agents that may, or **Every agent**.
 6. Enter the **Token**, if the other system gave you one.
 7. Press **Add**.
 

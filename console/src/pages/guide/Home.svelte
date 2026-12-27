@@ -60,7 +60,7 @@
 {/if}
 
 {#if todo}
-  <div class="dh"><span class="ct"><Icon name="todo" /><h2>Set up your cell</h2></span><a class="lk" href="/setup">{count ? "Go on with it" : "Start it"} ›</a></div>
+  <div class="dh"><span class="ct"><Icon name="todo" /><h2>Set up your cell</h2></span><a class="lk" href="/setup">{count ? "Continue with it" : "Start it"} ›</a></div>
   <div class="dwrap">
     <section class="dsec"><Fence>
       <div class="ds-b first">

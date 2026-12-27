@@ -14,7 +14,7 @@ Nothing can be made from it.
   Daraus lässt sich nichts machen.
 
 Paste its whole content.
-  Füg den ganzen Inhalt ein.
+  Füge den ganzen Inhalt ein.
 
 This file cannot be read
   Diese Datei lässt sich nicht lesen
@@ -23,7 +23,7 @@ Something in it is not written the way such a file has to be.
   An einer Stelle stimmt die Schreibweise nicht.
 
 Copy it again, whole.
-  Kopier sie noch einmal vollständig.
+  Kopiere sie erneut vollständig.
 
 This is no folder of the repository
   Das ist kein Ordner im Repository
@@ -59,7 +59,7 @@ This file's name is too long
   Höchstens 200 Zeichen sind möglich.
 
 Rename it and try again.
-  Benenne sie um und versuch es noch einmal.
+  Benenne sie um und versuche es erneut.
 
 This is no archive
   Das ist kein Archiv

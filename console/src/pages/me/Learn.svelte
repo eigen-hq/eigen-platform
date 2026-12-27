@@ -40,10 +40,10 @@
     </div>
   {/if}
   {#if said}
-    <p class="said">{said === "yes" ? w.taken : said === "no" ? "It stays as it is." : "Taken back."}</p>
+    <p class="said">{said === "yes" ? w.taken : said === "no" ? "It stays as it is." : "Undone."}</p>
     <div class="lrn-r">
       <Ok text={said === "yes" ? "Applies from now on" : "Stays as it is"} />
-      {#if said === "yes"}<a class="lk" href="/agents">Agents ›</a><button type="button" class="b" disabled={busy} onclick={() => decide(w.keep, "back")}>Take back</button>{/if}
+      {#if said === "yes"}<a class="lk" href="/agents">Agents ›</a><button type="button" class="b" disabled={busy} onclick={() => decide(w.keep, "back")}>Undo</button>{/if}
     </div>
   {:else}
     <p>{w.question}</p>

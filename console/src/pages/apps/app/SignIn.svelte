@@ -99,7 +99,7 @@
       case "password":
         return `Sign in as ${login ?? "its admin"} with the password below. The platform made it when it installed ${title}.`;
       case "command":
-        return `The platform made ${login ?? "an admin"} in ${title} for you. Sign in with the password below.`;
+        return `The platform created ${login ?? "an admin"} in ${title} for you. Sign in with the password below.`;
       case "log":
         return first ? `${title} printed ${an(first.label)} ${named(first.label).toLowerCase()} as it started. Enter it where ${title} asks for it.` : `${title} prints its first login as it starts. It shows here a minute after.`;
       case "file":
@@ -239,7 +239,7 @@
   {#if app.url}<div class="ax-acts top"><a class="b p" href={app.url} target="_blank" rel="noopener noreferrer">Open {title}<Icon name="go" size={11} /></a></div>{/if}
 {/if}
 {#if asked?.bad}<p class="ax-note bad" role="alert">{asked.text}</p>{/if}
-{#if failed}<Failure error={failed} doing="reading how to sign in to {title}" onretry={() => tries++} />{/if}
+{#if failed}<Failure error={failed} doing="loading how to sign in to {title}" onretry={() => tries++} />{/if}
 
 <style>
   .ax-n {

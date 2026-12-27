@@ -1,14 +1,14 @@
 What I changed
   Was ich geändert habe
 
-Taken back. Everything is as it was before.
-  Zurückgenommen. Alles ist wieder, wie es war.
+Undone. Everything is as it was before.
+  Rückgängig gemacht. Alles ist wieder, wie es war.
 
-Taken back
-  Zurückgenommen
+Undone
+  Rückgängig gemacht
 
 Taking it back
-  Wird zurückgenommen
+  Wird rückgängig gemacht
 
 Everything is as it was before.{#if parts.some((p) => p.action === "inviteUser" && !p.stays)}{" "}The link in the invitation opens nothing any more.{/if}
   Alles ist wieder, wie es war.{#if parts.some((p) => p.action === "inviteUser" && !p.stays)}{" "}Der Link in der Einladung öffnet nichts mehr.{/if}
@@ -17,7 +17,7 @@ This stays
   Das bleibt
 
 Undo cannot reach this
-  Das lässt sich nicht zurücknehmen
+  Das lässt sich nicht rückgängig machen
 
 taking it back
-  das Zurücknehmen
+  das Rückgängigmachen

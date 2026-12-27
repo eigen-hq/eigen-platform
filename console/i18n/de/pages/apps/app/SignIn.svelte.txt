@@ -16,8 +16,8 @@ Sign in with your cell account. The cell's admins are ${title}'s admins; everyon
 Sign in as ${login ?? "its admin"} with the password below. The platform made it when it installed ${title}.
   Melde dich als ${login ?? "Admin"} mit dem Passwort unten an. Die Plattform hat es beim Installieren von ${title} erzeugt.
 
-The platform made ${login ?? "an admin"} in ${title} for you. Sign in with the password below.
-  Die Plattform hat in ${title} ${login ? `das Konto ${login}` : "ein Admin-Konto"} für dich angelegt. Melde dich mit dem Passwort unten an.
+The platform created ${login ?? "an admin"} in ${title} for you. Sign in with the password below.
+  Die Plattform hat in ${title} ${login ? `das Konto ${login}` : "ein Admin-Konto"} für dich erstellt. Melde dich mit dem Passwort unten an.
 
 ${title} printed ${an(first.label)} ${named(first.label).toLowerCase()} as it started. Enter it where ${title} asks for it.
   ${title} hat beim Start einen Zugang genannt: ${named(first.label)}. Gib ihn ein, wo ${title} danach fragt.
@@ -50,7 +50,7 @@ Signing in to ${title} the first time did not work. The platform says: ${problem
   Die erste Anmeldung bei ${title} hat nicht geklappt. Die Plattform sagt: ${problem} Was soll ich tun?
 
 I need a new password for the admin of ${title}. Find ${title}'s own way to set one without the old password, in its docs and the help of its commands, and propose it as firstSignIn.reset, so that its page makes one from then on.
-  Ich brauche ein neues Passwort für das Admin-Konto von ${title}. Such in der Dokumentation von ${title} und in der Hilfe der Befehle, wie man eines ohne das alte Passwort setzt. Schlag das als firstSignIn.reset vor, damit man auf der Seite der App ab dann selbst eines erzeugen kann.
+  Ich brauche ein neues Passwort für das Admin-Konto von ${title}. Suche in der Dokumentation von ${title} und in der Hilfe der Befehle, wie man eines ohne das alte Passwort setzt. Schlag das als firstSignIn.reset vor, damit man auf der Seite der App ab dann selbst eines erzeugen kann.
 
 Asking
   Wird gefragt
@@ -115,5 +115,5 @@ Opening it
 Setup done
   Einrichtung fertig
 
-reading how to sign in to {title}
+loading how to sign in to {title}
   das Laden des Zugangs zu {title}

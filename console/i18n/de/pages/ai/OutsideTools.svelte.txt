@@ -1,5 +1,5 @@
 A server named ${form.name.trim()} exists: change it instead.
-  Ein System namens ${form.name.trim()} gibt es schon. Ändere es, statt es neu anzulegen.
+  Ein System namens ${form.name.trim()} gibt es schon. Ändere es, statt es neu zu erstellen.
 
 No longer offered.
   Wird nicht mehr angeboten.
@@ -13,7 +13,7 @@ ${r.agents.map(cap).join(", ")} ${r.agents.length === 1 ? "calls" : "call"} it
 no agent calls it
   kein Agent nutzt es
 
-reading or changing outside tools
+loading or changing outside tools
   das Laden oder Ändern der Werkzeuge von außen
 
 Change ${editing}
@@ -56,7 +56,7 @@ not called yet
   noch nicht genutzt
 
 Check its address and token.
-  Prüf Adresse und Token.
+  Prüfe Adresse und Token.
 
 Asking {r.name} for its tools …
   {r.name} wird nach seinen Werkzeugen gefragt …

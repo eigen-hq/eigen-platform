@@ -126,7 +126,7 @@
       {#if b.state === "open"}<Hours left={hoursLeft(b, now)} label={leftFor(b, now)} />
         <p class="hint">Known since {day(b.knownAt)}. The law gives 72 hours from then to tell the authority, if you have to.</p>{/if}
       {#if made}<Notice>{made} is in your downloads. Copy the answers from it into the form of your authority, or send it to them.</Notice>{/if}
-      {#if makeFailed}<Failure error={makeFailed} doing="making the report" onretry={report} />{/if}
+      {#if makeFailed}<Failure error={makeFailed} doing="creating the report" onretry={report} />{/if}
       {#if admin}
         <div class="go">
           {#if b.advice.do === "find"}

@@ -77,7 +77,7 @@
   const back = $derived((d?.changes ?? []).find((c) => c.action === "restore" && !!c.at && c.phase === "Running"));
   const head = $derived.by(() => {
     if (!d) return null;
-    if (back) return { title: `${named(back)}'s database comes back.`, sub: `I am bringing it back to ${when(back.at!)} and check that the app starts.`, acting: true, dot: undefined };
+    if (back) return { title: `${named(back)}'s database comes back.`, sub: `I am restoring it to ${when(back.at!)} and check that the app starts.`, acting: true, dot: undefined };
     if (!dbs.length) return { title: "No database to look after yet.", sub: "An app that needs one brings it along.", acting: false, dot: undefined };
     return timed.length
       ? { title: "Your data goes back to any minute.", sub: `${timed.length === dbs.length ? (dbs.length === 1 ? "The one database" : `All ${dbs.length} databases`) : `${timed.length} of ${dbs.length} databases`}${earliest ? `, every minute since ${dayIn(earliest)}` : ""}.`, acting: false, dot: "" as const }
@@ -192,7 +192,7 @@
 
     {#if timed.length && chosen}
       <section class="dsec wide" id="back"><Fence>
-        <div class="ch"><span class="ct"><Icon name="backup" /><h2>Bring back</h2></span></div>
+        <div class="ch"><span class="ct"><Icon name="backup" /><h2>Restore</h2></span></div>
         <div class="ds-b"><b>To the minute before it broke</b></div>
         <div class="pick" role="group" aria-label="The database">
           {#each timed as x (x.app)}<button type="button" class="b" class:on={x === chosen} aria-pressed={x === chosen} onclick={() => (picked = x.app)}>{@render lead(x.app)}{named(x)}</button>{/each}
@@ -202,7 +202,7 @@
         <Tech cells={[...ENGINES.filter((e) => dbs.some((x) => x.engine === e.key)).map((e): [string, string] => [e.name, plural(dbs.filter((x) => x.engine === e.key).length, "database")]), ["Together", big(total)], ["Earliest minute", earliest ? when(earliest) : "none"]]} />
       </Fence></section>
     {:else if whole.length}
-      <Section icon="backup" title="Bring back" statement="With its app's backup, night by night">{#snippet link()}<a class="lk" href="/backups">Backups ›</a>{/snippet}</Section>
+      <Section icon="backup" title="Restore" statement="With its app's backup, night by night">{#snippet link()}<a class="lk" href="/backups">Backups ›</a>{/snippet}</Section>
     {/if}
 
     {#if dbs.length}
@@ -238,7 +238,7 @@
       </Fence></section>
     {/if}
 
-    {#if dbs.length}<Last text={lastBack ? `${named(lastBack)} went back to a minute ${ago(lastBack.createdAt)}.` : "No database was brought back yet."} label="databases" did={(d.changes ?? []).filter((c) => c.action === "restore" && !!c.at)} />{/if}
+    {#if dbs.length}<Last text={lastBack ? `${named(lastBack)} went back to a minute ${ago(lastBack.createdAt)}.` : "No database was restored yet."} label="databases" did={(d.changes ?? []).filter((c) => c.action === "restore" && !!c.at)} />{/if}
   </div>
 {/if}
 

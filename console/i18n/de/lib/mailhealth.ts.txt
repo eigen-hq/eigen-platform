@@ -20,7 +20,7 @@ The server's name ${s.host} and its address lead to each other, as receivers che
   Der Servername ${s.host} und seine Adresse verweisen aufeinander. Genau das prüfen Empfänger.
 
 Receivers check that the server's name and address lead to each other: set ${and(name.filter((r) => !r.set).map((r) => (r.type === "PTR" ? "PTR at the hosting provider" : r.type)))}.
-  Empfänger prüfen, ob Name und Adresse des Servers aufeinander verweisen. Trag noch ein: ${and(name.filter((r) => !r.set).map((r) => (r.type === "PTR" ? "PTR beim Hosting" : r.type)))}.
+  Empfänger prüfen, ob Name und Adresse des Servers aufeinander verweisen. Trage noch ein: ${and(name.filter((r) => !r.set).map((r) => (r.type === "PTR" ? "PTR beim Hosting" : r.type)))}.
 
 The daily check of blocklists and MTA-STS has not looked at ${s.domain} yet; it does within the hour.
   ${s.domain} war bei der täglichen Prüfung von Sperrlisten und MTA-STS noch nicht dran. In der nächsten Stunde ist es so weit.

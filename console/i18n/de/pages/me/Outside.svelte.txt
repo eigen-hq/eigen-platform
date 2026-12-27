@@ -13,7 +13,7 @@ No mail address yet
 Your mail address did not load
   Deine Mailadresse ließ sich nicht laden
 
-reading your mail address
+loading your mail address
   das Laden deiner Mailadresse
 
 A new password comes there too

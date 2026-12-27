@@ -5,13 +5,13 @@ runs the cell: this console with every to-do
   betreut die Plattform: diese Console mit allen Aufgaben
 
 Manager
-  Leitung
+  Manager
 
 Managers
-  Leitung
+  Manager
 
 decides updates, restarts and restores of their departments' apps
-  entscheidet, ob Apps der eigenen Abteilungen aktualisiert, neu gestartet oder zurückgeholt werden
+  entscheidet, ob Apps der eigenen Abteilungen aktualisiert, neu gestartet oder wiederhergestellt werden
 
 Auditor
   Prüfung
@@ -20,13 +20,13 @@ Auditors
   Prüfung
 
 reads the cell and its record, changes nothing
-  sieht alles samt Protokoll, ändert nichts
+  sieht alles samt Aktivitätsprotokoll, ändert nichts
 
 Viewer
-  Einblick
+  Betrachter
 
 Viewers
-  Einblick
+  Betrachter
 
 reads the state of the apps
   sieht, wie es den Apps geht

@@ -1,4 +1,4 @@
-The internet does not reach ${closed.length === 1 ? "one door" : `${closed.length} doors`}
+The internet does not reach ${closed.length === 1 ? "one access point" : `${closed.length} access points`}
   ${closed.length === 1 ? "Ein Zugang ist" : `${closed.length} Zugänge sind`} aus dem Internet nicht erreichbar
 
 The internet reaches your cell

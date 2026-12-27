@@ -52,7 +52,7 @@ The other way round, for someone who left the company and still helps out: press
 
 ## Good to know
 
-- An app's own page shows who from outside opens it, under **People**, and so does In and out (Guide: See who gets in and what leaves).
+- An app's own page shows who from outside opens it, under **People**, and so does Network (Guide: See who gets in and what leaves).
 - When an app is limited to some groups, someone from outside still gets in when you picked it for them.
 - They can be in a group, too: then they open what that group opens. Most need none.
 - An app they have open while you close it, or when their day comes, goes too: within a minute where the cell's sign-in stands in front of the app, at once in an app that hears sign-outs from the cell, such as Nextcloud. Other apps with a sign-in of their own keep an open browser signed in until their own session ends, and what someone connected with a password of the app itself, such as a synced folder, stays connected. When that matters, end it inside the app too.

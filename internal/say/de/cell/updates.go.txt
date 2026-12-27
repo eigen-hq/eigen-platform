@@ -20,4 +20,4 @@ How new versions come in is not chosen
   Wie neue Versionen kommen, ist noch nicht gewählt
 
 They come in by themselves or wait for a yes.
-  Sie kommen von selbst oder warten auf ein Ja.
+  Sie kommen von selbst oder warten auf Genehmigung.

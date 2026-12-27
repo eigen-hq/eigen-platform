@@ -3,7 +3,7 @@
   {titleOf} ist ausgefallen: {why}.
 
 The cell is cutting the app off.
-  Die App wird gerade vom Netz abgeschnitten.
+  Die App wird gerade vom Netz getrennt.
 
 // {became}:  An admin allowed the app to do this. |  It belongs to the app's work. |  The app was removed. |  The cell is cutting the app off. | …
 // {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
@@ -14,7 +14,7 @@ An agent could not tell whether this is an attack, so an admin decides.
   Ein Agent konnte nicht sagen, ob das ein Angriff ist. Deshalb entscheidet ein Admin.
 
 The cell cut the app off: it reaches nothing, and nobody reaches it.
-  Die App ist vom Netz abgeschnitten: Sie erreicht nichts, und niemand erreicht sie.
+  Die App ist vom Netz getrennt: Sie erreicht nichts, und niemand erreicht sie.
 
 The app was removed; its data is still in the cell.
   Die App ist entfernt, ihre Daten sind noch hier.
@@ -23,7 +23,7 @@ It belongs to the app's work.
   Das gehört zur Arbeit der App.
 
 The cell cut the app off, and an admin let it run again.
-  Die App war vom Netz abgeschnitten, und ein Admin hat sie wieder laufen lassen.
+  Die App war vom Netz getrennt, und ein Admin hat sie wieder laufen lassen.
 
 An admin allowed the app to do this.
   Ein Admin hat der App das erlaubt.
@@ -36,7 +36,7 @@ Not over yet: {~what}
   Noch nicht vorbei: {what}
 
 Nothing broke in the period, and nothing put data or people at risk.
-  Im Zeitraum ist nichts ausgefallen, und weder Daten noch Menschen waren in Gefahr.
+  Im Zeitraum ist nichts ausgefallen, und weder Daten noch Personen waren in Gefahr.
 
 // {count}: …
 // {count2}: …

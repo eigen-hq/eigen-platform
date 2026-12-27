@@ -109,10 +109,10 @@ Yes
 Apps
   Apps
 
-Reading …
+Loading …
   Wird geladen …
 
-Reading them …
+Loading them …
   Wird geladen …
 
 Everyone
@@ -146,10 +146,10 @@ Add an app
   App hinzufügen
 
 Add a place
-  Ort hinzufügen
+  Speicherort hinzufügen
 
 Try again
-  Noch einmal versuchen
+  Erneut versuchen
 
 Your assistant
   Dein Assistent
@@ -181,17 +181,14 @@ Not now
 Later
   Später
 
-Never mind
-  Schon gut
-
 Discard
   Verwerfen
 
-Asked for. It waits for a yes under Changes.
-  Angefragt. Unter Änderungen wartet es auf ein Ja.
+Asked for. It waits for approval under Changes.
+  Angefragt. Unter Änderungen wartet es auf Genehmigung.
 
-Asked for. Someone says yes under Changes.
-  Angefragt. Unter Änderungen gibt es jemand frei.
+Asked for. Someone approves it under Changes.
+  Angefragt. Unter Änderungen genehmigt es jemand.
 
 {b.subject} is no longer in the cell.
   {b.subject} gibt es hier nicht mehr.
@@ -244,11 +241,11 @@ Processor
 Certificate
   Zertifikat
 
-Cut off
-  Abgeschnitten
+Disconnected
+  Vom Netz getrennt
 
-cut off
-  abgeschnitten
+disconnected
+  Vom Netz getrennt
 
 Declined
   Abgelehnt
@@ -322,10 +319,10 @@ nobody yet
 Nobody yet
   Noch niemand
 
-Go on
+Continue
   Weiter
 
-Go on with it
+Continue with it
   Damit weitermachen
 
 Next
@@ -425,7 +422,7 @@ Backups ›
   Backups ›
 
 All of them ›
-  Alle ansehen ›
+  Alle anzeigen ›
 
 See why ›
   Ansehen, warum ›
@@ -443,7 +440,7 @@ Follow Ops ›
   Ops zusehen ›
 
 I could not read everything just now. <button>Try again</button>
-  Gerade konnte ich nicht alles laden. <button>Noch einmal versuchen</button>
+  Gerade konnte ich nicht alles laden. <button>Erneut versuchen</button>
 
 What do you want to know?
   Was möchtest du wissen?
@@ -466,8 +463,8 @@ Image
 Groups
   Gruppen
 
-Needs you
-  Braucht dich
+Action required
+  Aktion erforderlich
 
 Hide technical detail
   Technik ausblenden
@@ -490,17 +487,17 @@ Update now
 Back up now
   Jetzt sichern
 
-Switch it on
+Turn it on
   Einschalten
 
 Could not finish
   Nicht fertig geworden
 
 Did not go through
-  Nicht geklappt
+  Fehlgeschlagen
 
 failed
-  nicht geklappt
+  fehlgeschlagen
 
 The change
   Die Änderung
@@ -529,8 +526,8 @@ Key
 Keys
   Schlüssel
 
-Make a key
-  Schlüssel anlegen
+Create a key
+  Schlüssel erstellen
 
 Everything
   Alles
@@ -568,17 +565,14 @@ Who
 Until
   Bis
 
-In and out
-  Rein und raus
-
 Map
   Karte
 
 Audit log
-  Protokoll
+  Aktivitätsprotokoll
 
-Code from the phone
-  Code vom Handy
+Two-factor sign-in
+  Zwei-Faktor-Anmeldung
 
 not needed
   nicht nötig
@@ -586,11 +580,11 @@ not needed
 Asked
   Angefragt
 
-Fix it with me
-  Bring es mit mir in Ordnung
+Fix with agent
+  Mit dem Agenten beheben
 
 Fix with me
-  Mit mir beheben
+  Mit dem Agenten beheben
 
 Find an app
   App finden
@@ -623,7 +617,7 @@ Token
   Token
 
 Protocol
-  Protokoll
+  Aktivitätsprotokoll
 
 Close it
   Schließen
@@ -641,7 +635,7 @@ Folder
   Ordner
 
 No place yet
-  Noch kein Ort
+  Noch kein Speicherort
 
 place
   Ort
@@ -652,23 +646,14 @@ Delete
 File
   Datei
 
-Cut it off
+Disconnect it
   Vom Netz trennen
 
-Take it back
-  Zurücknehmen
+Restore
+  Wiederherstellen
 
-Take back
-  Zurücknehmen
-
-Bring back
-  Zurückholen
-
-Bring it back
-  Zurückholen
-
-Bring something back
-  Etwas zurückholen
+Restore something
+  Etwas wiederherstellen
 
 Models
   Modelle
@@ -704,16 +689,16 @@ steps
   Schritte
 
 no limit
-  keine Grenze
+  kein Limit
 
 Backed up
   Gesichert
 
 went back
-  zurückgenommen
+  rückgängig gemacht
 
 Rolled back
-  Zurückgenommen
+  Rückgängig gemacht
 
 renews itself
   erneuert sich von selbst
@@ -847,8 +832,8 @@ Branch, tag or commit
 more name
   weiterer Name|weitere Namen
 
-Let in
-  Hereinlassen
+Give access
+  Zugriff erlauben
 
 Uploads
   Uploads
@@ -896,7 +881,7 @@ Looking
   Speicher
 
 [title] People
-  Menschen
+  Personen
 
 Change
   Ändern
@@ -946,7 +931,7 @@ Trusted with sensitive data
 Engine
   Datenbanksystem
 
-Look at it
+View
   Ansehen
 
 Hold this version
@@ -1043,7 +1028,7 @@ iPhone and iPad
   Paperless-ngx
 
 No limit
-  Keine Grenze
+  Kein Limit
 
 a month
   im Monat
@@ -1088,7 +1073,7 @@ This browser did not let me copy
   Dieser Browser lässt mich nicht kopieren
 
 Select the text and copy it by hand.
-  Markiere den Text und kopier ihn von Hand.
+  Markiere den Text und kopiere ihn von Hand.
 
 Optional
   Optional
@@ -1097,7 +1082,7 @@ Leave empty to keep the saved one
   Leer lassen, dann bleibt das gespeicherte
 
 A new address needs the token again
-  Eine neue Adresse braucht das Token noch einmal
+  Eine neue Adresse braucht das Token erneut
 
 goes only to this address
   geht nur an diese Adresse
@@ -1115,7 +1100,7 @@ Pause it
   Pausieren
 
 [word] Approved
-  Freigegeben
+  Genehmigt
 
 See why
   Ansehen, warum
@@ -1132,13 +1117,13 @@ Show as
 We need shared files and calendars
   Wir brauchen gemeinsame Dateien und Kalender
 
-Switch on
+Turn on
   Einschalten
 
-Switch off
+Turn off
   Ausschalten
 
-Switch it off
+Turn it off
   Ausschalten
 
 What your apps do
@@ -1202,7 +1187,7 @@ Ended
   Beendet
 
 Restore a backup
-  Backup zurückholen
+  Backup wiederherstellen
 
 What to do, step by step
   Was zu tun ist, Schritt für Schritt
@@ -1232,7 +1217,7 @@ Sign in
   Anmelden
 
 [Failed] Failed
-  Nicht geklappt
+  Fehlgeschlagen
 
 The cell may not read this repository yet
   Die Plattform darf dieses Repository noch nicht lesen
@@ -1253,12 +1238,12 @@ Let the cell read it
   Lesen lassen
 
 I added it: check
-  Eingetragen, prüf es
+  Eingetragen, prüfe es
 
 Making it
-  Wird angelegt
+  Wird erstellt
 
-reading what the action did
+loading what the action did
   das Laden der Auswirkungen
 
 Key figures before and after
@@ -1277,7 +1262,7 @@ Its database
   Ihre Datenbank
 
 stays out
-  bleibt draußen
+  wird nicht aufgenommen
 
 Name in the cell
   Name in der Plattform
@@ -1330,8 +1315,8 @@ Move it
 everyone who works here
   alle, die hier arbeiten
 
-Keep out
-  Draußen halten
+Exclude
+  Ausschließen
 
 Each new release
   Jedes neue Release
@@ -1375,8 +1360,8 @@ New builds
 What people call it
   Wie ihr sie nennt
 
-waits for a yes
-  wartet auf ein Ja
+waits for approval
+  wartet auf Genehmigung
 
 its own
   eigene
@@ -1406,7 +1391,7 @@ Every app is in use
   Alle Apps werden genutzt
 
 Run again
-  Noch einmal ausführen
+  Erneut ausführen
 
 Left out
   Weggelassen
@@ -1418,7 +1403,7 @@ Cell's login
   Anmeldung der Plattform
 
 How people sign in
-  Wie sich Menschen anmelden
+  Wie sich Personen anmelden
 
 See my work
   Meine Arbeit ansehen
@@ -1432,7 +1417,7 @@ From the cell
 Add one ›
   Hinzufügen ›
 
-Ordinary security holes
+Ordinary security vulnerabilities
   Gewöhnliche Sicherheitslücken
 
 Prepare it
@@ -1463,10 +1448,10 @@ No role
   Keine Rolle
 
 The sensor watches ${x.title} for it again.
-  Der Wächter achtet bei ${x.title} wieder darauf.
+  Die Überwachung achtet bei ${x.title} wieder darauf.
 
-Asked for; it waits for a yes under Changes.
-  Angefragt. Unter Änderungen wartet es auf ein Ja.
+Asked for; it waits for approval under Changes.
+  Angefragt. Unter Änderungen wartet es auf Genehmigung.
 
 Sorted out as harmless.
   Als harmlos eingeordnet.
@@ -1492,7 +1477,7 @@ It is harmless
 What I cannot see
   Was ich nicht sehe
 
-Yes, cut it off
+Yes, disconnect it
   Ja, vom Netz trennen
 
 Decide about its data
@@ -1510,8 +1495,8 @@ Go without it
 is here already
   ist schon hier
 
-${a.title} cut off from the internet on In and out
-  ${a.title} unter Rein und raus vom Internet getrennt
+${a.title} disconnected from the internet on Network
+  ${a.title} unter „Netzwerk“ vom Internet getrennt
 
 Who gets in
   Wer hineinkommt
@@ -1522,7 +1507,7 @@ Period
 security
   Sicherheit
 
-reading what connects from outside
+loading what connects from outside
   das Laden der Verbindungen von außen
 
 Not expected
@@ -1531,11 +1516,11 @@ Not expected
 Ask why
   Fragen, warum
 
-Close the gate
-  Tor schließen
+Turn on the protection
+  Schutz einschalten
 
 went back once
-  einmal zurückgenommen
+  einmal rückgängig gemacht
 
 holds its version
   bleibt auf dieser Version
@@ -1591,8 +1576,8 @@ Select it instead
 Waking up your cell
   Deine Plattform wacht auf
 
-Make my account
-  Mein Konto anlegen
+Create my account
+  Mein Konto erstellen
 
 One more machine
   Noch ein Server
@@ -1627,8 +1612,8 @@ What would you like to know?
 The machines report no disk use yet.
   Die Server melden noch keinen belegten Platz.
 
-Ask everyone for the code
-  Code vom Handy verlangen
+Require two-factor sign-in
+  Zwei-Faktor-Anmeldung verlangen
 
 New group
   Neue Gruppe

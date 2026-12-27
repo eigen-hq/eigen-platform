@@ -26,7 +26,7 @@ You can also ask Ops on the page of the app that should use the other one, in yo
 
 ## See who reaches an app's data
 
-- On In and out, `https://console.{{domain}}/in-and-out`, press the app. Under **Who can open it**, each app that reaches it for people is listed, with the groups.
+- On Network, `https://console.{{domain}}/in-and-out`, press the app. Under **Who can open it**, each app that reaches it for people is listed, with the groups.
 - On the app's own page, **Acts in people's names** lists the apps that use it.
 
 ## Take it away
@@ -40,7 +40,7 @@ Result: from the moment the change runs, the cell refuses the app any call to th
 
 - "... cannot use other apps' tools": the app signs people in through the cell's login, so it holds no token of theirs to hand on. Ask the app's makers for a sign-in with cell accounts (OpenID Connect).
 - "... offers no tools to other apps": the other app has no MCP server, so there is nothing to call. Ask Ops whether one exists for it.
-- The app finds nothing in the other app for someone: that person may not open the other app, or is not in the groups you chose. Check **Who can open it** for both apps on In and out.
+- The app finds nothing in the other app for someone: that person may not open the other app, or is not in the groups you chose. Check **Who can open it** for both apps on Network.
 - The app needs the other app while nobody is signed in, such as a nightly sync: this does not cover that. The app acts only for a person who is signed in.
 
 ## For an app's maintainer
