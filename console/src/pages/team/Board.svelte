@@ -111,7 +111,8 @@
       await onchanged();
       // Whoever took up something else meanwhile keeps it in hand.
       if (!e || done?.change !== mine.change) return;
-      hand = lift(a.name);
+      // What did not work stays in hand, to try again or to change.
+      hand = e.phase === "Succeeded" ? lift(a.name) : { app: a.name, picks };
       if (e.phase !== "Succeeded") {
         done = null;
         throw new Error(e.message || "It did not work");
