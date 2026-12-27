@@ -4,8 +4,11 @@ Your changes to {title} need a look
 See what to do
   Ansehen, was zu tun ist
 
-You or your coding tool can fix it. This is the task to hand to it:
-  Du oder dein Coding-Agent könnt das lösen. Diese Aufgabe kannst du ihm so geben:
+You or your coding tool can fix it. The page has the task for it, ready to copy.
+  Du oder dein Coding-Agent könnt das lösen. Die Aufgabe dafür steht auf der Seite bereit, zum Kopieren.
+
+This is the task, for whoever wants to read it here:
+  Das ist die Aufgabe, falls du sie gleich hier lesen möchtest:
 
 It comes as a Helm chart, which several images belong to: the cell builds one image from one repository.
   Die App kommt als Helm-Chart mit mehreren Images. Die Plattform baut aus einem Repository immer nur ein Image.
@@ -99,6 +102,12 @@ The cell looks in a few minutes whether your changes fit.
 {~what} is out, and
   {what} ist da, aber
 
+your changed copy does not build.
+  deine geänderte Kopie lässt sich nicht bauen.
+
+your changed copy does not run with the app's data.
+  deine geänderte Kopie läuft mit den Daten der App nicht.
+
 // {out}: …
 // {plural}: …
 {~out}your changes do not fit: {~plural}.
@@ -107,15 +116,9 @@ The cell looks in a few minutes whether your changes fit.
 The copy shares no history with its project: say which version it started from.
   Deine Kopie hat mit dem Projekt keinen gemeinsamen Ursprung. Gib an, von welcher Version sie stammt.
 
-your changed copy does not build.
-  deine geänderte Kopie lässt sich nicht bauen.
-
 // {out}: …
 {~out}with your changes it does not build.
   {out|=Mit deinen Änderungen lässt sie sich nicht bauen|Eine neue Version ist da, aber mit deinen Änderungen lässt sie sich nicht bauen}.
-
-your changed copy does not run with the app's data.
-  deine geänderte Kopie läuft mit den Daten der App nicht.
 
 // {out}: …
 {~out}with your changes it does not run with the app's data.

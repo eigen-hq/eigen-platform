@@ -223,7 +223,7 @@ func memoryOf(cr *cellv1.ChangeRequest, app *cellv1.App) *memoryView {
 		return v
 	}
 	for i, l := range limits {
-		var at any = spec["source"]
+		at := spec["source"]
 		for _, k := range l.path {
 			m, _ := at.(map[string]any)
 			at = m[k]

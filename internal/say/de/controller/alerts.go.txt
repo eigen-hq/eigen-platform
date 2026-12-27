@@ -21,9 +21,6 @@ Why it matters: {~why}
 What the sensor saw (the app's own words, quoted):
   =
 
-Look at it and decide
-  Ansehen und entscheiden
-
 The cell has done nothing yet: the app runs as before, and you decide.
   Die Plattform hat noch nichts unternommen. Die App läuft weiter wie vorher, und du entscheidest.
 

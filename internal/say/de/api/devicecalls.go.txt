@@ -111,17 +111,17 @@ Give your mail programs a new password.
 If you read mail in a mail program, it needs a new password. An admin makes one for you.
   Liest du Mails in einem Mailprogramm, braucht es ein neues Passwort. Ein Admin macht dir eins.
 
-If you have the computer, open Devices, click it and press It turned up. It unlocks within a minute of being on.
-  Hast du den Computer, öffne Geräte, klick ihn an und drück auf „Er ist wieder da“. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
-
 Sign in and see your computers
   Anmelden und deine Computer ansehen
 
-If you have the computer, open its page with the link below and slide the lock back. It unlocks within a minute of being on.
-  Hast du den Computer, öffne seine Seite mit dem Link hier unten und schieb das Schloss zurück. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
+If you have the computer, open Devices, click it and press It turned up. It unlocks within a minute of being on.
+  Hast du den Computer, öffne Geräte, klicke ihn an und dann auf „Er ist wieder da“. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
 
 Sign in and see your computer
   Anmelden und deinen Computer ansehen
+
+If you have the computer, open its page and slide the lock back. It unlocks within a minute of being on.
+  Hast du den Computer, öffne seine Seite und schieb das Schloss zurück. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
 
 Your computer is reported lost, so you are signed out everywhere
   Dein Computer ist als verloren gemeldet, deshalb bist du überall abgemeldet
@@ -129,14 +129,14 @@ Your computer is reported lost, so you are signed out everywhere
 It locks itself as soon as it is on and online.
   Er sperrt sich selbst, sobald er an und online ist.
 
-You are signed out on your phone and other computers too, because nobody can tell which sign-in was on the lost one. Your account and your files on the cell are safe.
-  Du bist auch auf deinem Handy und anderen Computern abgemeldet, weil niemand sagen kann, welche Anmeldung auf dem verlorenen war. Dein Konto und deine Dateien hier sind sicher.
-
 What to do now:
   Was jetzt zu tun ist:
 
 Sign in again on the devices you still have.
   Melde dich auf den Geräten, die du noch hast, neu an.
+
+You are signed out on your phone and other computers too, because nobody can tell which sign-in was on the lost one. Your account and your files on the cell are safe.
+  Du bist auch auf deinem Handy und anderen Computern abgemeldet, weil niemand sagen kann, welche Anmeldung auf dem verlorenen war. Dein Konto und deine Dateien hier sind sicher.
 
 {name} is signed out
   {name} ist abgemeldet

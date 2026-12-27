@@ -193,9 +193,9 @@ func deviceNews(d store.Device, issues []DeviceIssue, page string) (*device.Noti
 		n.Text = "It is not safe yet. " + why + " After that day company apps stay closed on it. " + how
 		lead = fmt.Sprintf("Your computer %s is not safe for company apps yet. You have until %s; after that they stay closed on it until this is done:", d.Report.Name, day)
 	}
-	return n, cell.Letter{Subject: n.Title, Say: []string{lead, strings.Join(do, "\n"), "On every other computer and on your phone nothing changes.",
+	return n, cell.Letter{Subject: n.Title, Feels: cell.Asks, Say: []string{lead, strings.Join(do, "\n")}, More: []string{"On every other computer and on your phone nothing changes.",
 		"If you need more time, tell your admin: they can let the computer in with one click."},
-		See: "See your computer, and help with it", Link: page}
+		See: "See what helps", Link: page}
 }
 
 // deviceLocked is what a lost computer shows to whoever has it.

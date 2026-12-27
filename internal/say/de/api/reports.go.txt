@@ -99,8 +99,8 @@ The platform sees that {titleOf} does not run properly right now.
 Answer it here
   Hier antworten
 
-Read all of it, or write back
-  Alles lesen oder zurückschreiben
+Read all of it
+  Alles lesen
 
 // {oneLine}: \nWhat people wrote back:\n\n | Look at the attached file. | This is the first round in this cell. | …
 News on: {~oneLine}

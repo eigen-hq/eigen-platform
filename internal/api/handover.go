@@ -136,48 +136,42 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 	who := cmp.Or(t.Person().Name, "The platform")
 	asked, _, _ := strings.Cut(strings.TrimSpace(t.Spec.Input), "\n")
 	subject := fmt.Sprintf("%s needs your help: %s", who, oneLine(asked, 80))
-	var b strings.Builder
-	fmt.Fprintf(&b, "%s asked an agent for help, and the agent could not solve it alone. Can you take over?\n\nWhat %s asked:\n%s\n", who, who, oneLine(t.Spec.Input, 1000))
-	if req.Understood != "" || len(req.Checked) > 0 {
-		if req.Understood != "" {
-			fmt.Fprintf(&b, "\nHow the agent understood it: %s\n", oneLine(req.Understood, 400))
-		}
-		if len(req.Checked) > 0 {
-			b.WriteString("\nWhat it has checked so far:\n")
-			for _, x := range req.Checked {
-				fmt.Fprintf(&b, "- %s\n", oneLine(x, 300))
-			}
-		}
-	} else if a := t.Status.Answer; a != nil {
-		if a.Understood != "" {
-			fmt.Fprintf(&b, "\nHow the agent understood it: %s\n", oneLine(a.Understood, 400))
-		}
-		if a.Summary != "" {
-			fmt.Fprintf(&b, "\nWhere it stands: %s\n", oneLine(a.Summary, 1000))
-		}
-		if len(a.Findings) > 0 {
-			b.WriteString("\nWhat it has checked so far:\n")
-			for _, f := range a.Findings[:min(len(a.Findings), 10)] {
-				state := map[string]string{"confirmed": "This is it", "ruledOut": "Not the reason"}[f.Status]
-				fmt.Fprintf(&b, "- %s: %s\n", cmp.Or(state, "Not sure"), oneLine(f.Claim, 300))
-			}
-		}
-	}
+	l := cell.Letter{Subject: subject, Feels: cell.Asks, Domain: reach.cfg.Domain, Say: []string{
+		fmt.Sprintf("%s asked an agent for help, and the agent could not solve it alone. Can you take over?", who),
+		fmt.Sprintf("What %s asked:\n%s", who, oneLine(t.Spec.Input, 1000))}}
 	if req.Note != "" {
 		u, _ := userNamed(reach.users, c.Username)
-		fmt.Fprintf(&b, "\n%s adds: %s\n", cmp.Or(u.Name, cell.Who(c.Username)), oneLine(req.Note, 1000))
+		l.Say = append(l.Say, fmt.Sprintf("%s adds: %s", cmp.Or(u.Name, cell.Who(c.Username)), oneLine(req.Note, 1000)))
 	}
-	in := ""
 	if req.To == "support" {
-		in = "To open it, ask an admin of the cell to let you in (Settings, Let someone in)."
+		l.Say = append(l.Say, "To open it, ask an admin of the cell to let you in (Settings, Give someone access).")
 	}
-	see := "Read the whole conversation and answer there"
+	understood, checked := req.Understood, []string(nil)
+	for _, x := range req.Checked {
+		checked = append(checked, "- "+oneLine(x, 300))
+	}
+	if a := t.Status.Answer; a != nil && understood == "" && len(checked) == 0 {
+		understood = a.Understood
+		if a.Summary != "" {
+			l.More = append(l.More, "Where it stands: "+cell.Excerpt(stepRef.ReplaceAllString(a.Summary, ""), 1000))
+		}
+		for _, f := range a.Findings[:min(len(a.Findings), 10)] {
+			state := map[string]string{"confirmed": "This is it", "ruledOut": "Not the reason"}[f.Status]
+			checked = append(checked, fmt.Sprintf("- %s: %s", cmp.Or(state, "Not sure"), oneLine(f.Claim, 300)))
+		}
+	}
+	if understood != "" {
+		l.More = append(l.More, "How the agent understood it: "+oneLine(understood, 400))
+	}
+	if len(checked) > 0 {
+		l.More = append(l.More, "What it has checked so far:\n"+strings.Join(checked, "\n"))
+	}
+	see := "Read it and answer"
 	if t.IsPrivate() {
 		// Its agent reads as that person, for that person alone (E-236).
-		see = "Read the whole conversation"
+		see = "Read the conversation"
 	}
-	l := cell.Letter{Subject: subject, Say: []string{b.String(), in}, See: see,
-		Link: fmt.Sprintf("https://%s/agents/%s", reach.cfg.Host("console"), t.Name), Domain: reach.cfg.Domain}
+	l.See, l.Link = see, fmt.Sprintf("https://%s/agents/%s", reach.cfg.Host("console"), t.Name)
 	if err := s.post(ctx, *reach.mail, to, l); err != nil {
 		return upstream(http.StatusBadGateway, err, "The mail with the handover did not go out")
 	}

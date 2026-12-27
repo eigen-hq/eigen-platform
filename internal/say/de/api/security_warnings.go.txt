@@ -179,8 +179,8 @@ If you know about it, all is well. If not, ask {~oneOf} right away: they see wha
 an admin of your company
   die Admins deiner Firma
 
-See what happened before and after
-  Ansehen, was davor und danach passiert ist
+See what happened
+  Ansehen, was passiert ist
 
 Something could not be closed, so they may still get in somewhere. Open Team and look at them: it says what is still open.
   Etwas ließ sich nicht schließen, vielleicht gibt es also noch irgendwo Zugriff. Öffne „Team“, und sieh dir die Person an: Dort steht, was noch offen ist.
