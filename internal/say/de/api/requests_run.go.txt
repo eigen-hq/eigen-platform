@@ -88,9 +88,6 @@ Open it
 {who} asks for: {~title}.
   {who} fragt nach: {title}.
 
-See what it is, what it may do and whether there is room, and decide
-  Ansehen, was es ist, was es darf und ob Platz da ist, und entscheiden
-
 In their own words: {what}
   In eigenen Worten: {what}
 

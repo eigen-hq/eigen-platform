@@ -4,9 +4,6 @@ The AI assistant of {name} looked after the cell's work. It was last here on {@u
 What to do: {name} opens the assistant and looks whether its plan still runs and whether it is still connected to the cell. If nobody wants to keep that up, give the cell an AI of its own.
   Was zu tun ist: {name} öffnet den Assistenten und sieht nach, ob sein Zeitplan noch läuft und ob er noch mit der Plattform verbunden ist. Will sich darum niemand mehr kümmern, gib der Plattform eine eigene KI.
 
-See what waits, and the other way
-  Ansehen, was wartet und was sonst noch geht
-
 Open AI
   KI öffnen
 
@@ -104,9 +101,6 @@ The findings of the cell's health checks then (cellHealth has them as they are n
 
 The cell told you before. It tells you again when it gets worse, and once a week until it is solved.
   Davon hat dir die Plattform schon geschrieben. Sie meldet sich wieder, wenn es schlimmer wird, und einmal in der Woche, bis es gelöst ist.
-
-See what helps
-  Sehen, was hilft
 
 // {what}: A database stays on its earlier version | An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | …
 It got worse: {~what}, and {#more} more
