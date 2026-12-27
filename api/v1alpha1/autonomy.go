@@ -143,7 +143,7 @@ func (s ChangeRequestSpec) updates(app *App) (cur, next AppSpec, why string) {
 	if cur, err = app.Spec.plain(); err != nil {
 		return cur, next, "the app's spec cannot be read"
 	}
-	if app.HasData() && !app.Backed() && cur.CopyOf == nil && movesBuild(cur, next) {
+	if app.HasData() && !app.Backed() && cur.CopyOf == nil && MovesBuild(cur, next) {
 		return cur, next, "a new version may change the app's data, which has no backup"
 	}
 	return cur, next, ""
@@ -390,9 +390,9 @@ func (s *AppSpec) plain() (AppSpec, error) {
 	return out, err
 }
 
-// movesBuild tells whether next runs another build than cur: it may change
+// MovesBuild tells whether next runs another build than cur: it may change
 // the data on start, and the old one may not run on it again.
-func movesBuild(cur, next AppSpec) bool {
+func MovesBuild(cur, next AppSpec) bool {
 	return slices.ContainsFunc(changedKeys(cur, next), func(k string) bool {
 		return k == "version" || strings.HasPrefix(k, "digests") || k == "source.image.tag" || k == "source.image.repository" ||
 			strings.HasPrefix(k, "source.helm.") && !strings.Contains(k, ".resources.") || strings.HasPrefix(k, "source.image.containers.") && (strings.HasSuffix(k, ".tag") || strings.HasSuffix(k, ".repository"))
@@ -416,7 +416,7 @@ func (s ChangeRequestSpec) KeepsData(before AppSpec) bool {
 		return false
 	}
 	next, ok, err := s.Next(&App{Spec: before})
-	return !ok || err != nil || !movesBuild(before, next)
+	return !ok || err != nil || !MovesBuild(before, next)
 }
 
 // AroundApp tells whether the change only sets what the platform does around
@@ -460,7 +460,7 @@ func (s ChangeRequestSpec) NeedsCopy(app *App) bool {
 	if !ok || err != nil {
 		return true
 	}
-	return movesBuild(app.Spec, next) || movesData(app.Spec, next)
+	return MovesBuild(app.Spec, next) || movesData(app.Spec, next)
 }
 
 // asRoomy is next with the volumes and the database it grows as large as in
@@ -531,6 +531,11 @@ func (s ChangeRequestSpec) ByPerson() bool {
 	return s.Requester.Kind == "Human" || s.AskedFor != "" || s.Proposed != nil
 }
 
+// Held tells whether a person holds the app at its version.
+func (a *App) Held() bool {
+	return !a.Spec.AutoUpdate && slices.Contains(a.Chosen(), "autoUpdate")
+}
+
 // choices are the keys next changes that a person set, and the version of
 // an app a person holds at it. A size is none: who gave an app 10 GB wanted
 // it to have room, not to stop when they are full (E-942).
@@ -538,8 +543,7 @@ func (a *App) choices(cur, next AppSpec) []string {
 	chosen := a.Chosen()
 	var out []string
 	for _, k := range changedKeys(cur, asRoomy(cur, next)) {
-		held := k == "version" && !cur.AutoUpdate && slices.Contains(chosen, "autoUpdate")
-		if held || slices.ContainsFunc(chosen, func(c string) bool {
+		if k == "version" && a.Held() || slices.ContainsFunc(chosen, func(c string) bool {
 			return c == k || strings.HasPrefix(k, c+".") || strings.HasPrefix(c, k+".")
 		}) {
 			out = append(out, k)

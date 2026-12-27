@@ -508,7 +508,31 @@ func (q request) covers(spec cellv1.ChangeRequestSpec, app *cellv1.App) bool {
 	if !writes || spec.Action == "install" {
 		return !slices.ContainsFunc(next.Access.Groups, func(g string) bool { return !q.names(g) })
 	}
-	return q.opens(cellv1.Widens(spec.App, cur, next))
+	return q.opens(cellv1.Widens(spec.App, cur, next)) && q.unguards(app, next)
+}
+
+// unguards tells whether the request has a word for each guard next takes off
+// app: what one visitor may do at most, the machines it was kept on, the setup
+// it waits for, the version it is held at. "Take the limit off" is one, so a
+// sentence that takes something away counts, too.
+func (q request) unguards(app *cellv1.App, next cellv1.AppSpec) bool {
+	if app == nil {
+		return true
+	}
+	cur := app.Spec
+	says := func(words *regexp.Regexp) bool {
+		return words.MatchString(spoken(q.Words)) || words.MatchString(spoken(q.Seen))
+	}
+	switch {
+	case !cur.HoldsBack(next) && !says(saysLimit):
+	case (cur.Placement.Sensitive && !next.Placement.Sensitive || cur.Placement.Site != "" && cur.Placement.Site != next.Placement.Site) &&
+		!says(saysMachine) && !q.names(next.Placement.Site):
+	case cur.Guarded() && !next.Guarded() && !says(saysSetup):
+	case app.Held() && (next.AutoUpdate || cellv1.MovesBuild(cur, next)) && !says(saysVersion) && !q.names(next.Version):
+	default:
+		return true
+	}
+	return false
 }
 
 // person is the caller the request's person is, for what runs as them.
