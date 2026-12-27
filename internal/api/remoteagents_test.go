@@ -274,3 +274,18 @@ type noTargets struct{ *store.Memory }
 func (noTargets) AddTargets(context.Context, int64, []string) error {
 	return errors.New("database down")
 }
+
+// TestRemoteClientOnlyPublic: remoteCall and the MCP-server calls dial through
+// remoteClient, so like pushClient it refuses a non-public address at dial
+// time. A registered URL that names, or a name that resolves to, the cell's
+// own network or the cloud metadata service must get nowhere, so the stored
+// bearer is never sent there (P-01, E-146). oci.Public covers loopback,
+// private and link-local (the metadata IP) alike; that is tested in
+// internal/oci, here we check remoteClient is wired to it.
+func TestRemoteClientOnlyPublic(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }))
+	defer srv.Close()
+	if _, err := remoteClient.Get(srv.URL); err == nil || !strings.Contains(err.Error(), "not a public address") {
+		t.Errorf("remoteClient reached a loopback address, want refusal at dial: %v", err)
+	}
+}

@@ -338,6 +338,34 @@ func TestStaysBetween(t *testing.T) {
 	sees("admin", true, false) // the agent reads as its person, for them alone
 }
 
+// A conversation that read what only its person reads (private, E-236) must
+// not let its agent carry that content to the admins who read a diagnose task
+// and the agent set on it. reportProblem is handover's sibling, so from a
+// private conversation it waits the same way for the person's own words
+// (reviewer round 2, finding 3; E-892 said nothing of private ones).
+func TestReportProblemStaysPrivate(t *testing.T) {
+	h := colleagueHarness(t)
+	ctx := t.Context()
+	talk := h.taskNow("talk")
+	talk.Status.Private = true
+	if err := h.kube.Status().Update(ctx, talk); err != nil {
+		t.Fatal(err)
+	}
+	report := func(in map[string]any) (int, any) { return h.do("POST", "/v0/problems", "agent", in) }
+	// Without the person's own words it stays in the conversation, and opens no
+	// diagnose task that admins would read.
+	h.asked = ""
+	if code, body := report(map[string]any{"app": "notes", "what": "the person's private note says ..."}); code != 403 || !strings.Contains(textOf(body), "stays in the conversation") {
+		t.Fatalf("a private conversation reports without the person's words: %d %v", code, body)
+	}
+	if f := followsOf(h.taskNow("talk")); len(f) != 0 {
+		t.Fatalf("a private conversation opened a diagnose task without the person's words: %v", f)
+	}
+	// It is not blocked outright: with the person's own words asking for it
+	// (askedFor, validated against what they wrote, E-860) it goes, as a
+	// handover does — the non-private happy path is TestReportProblem.
+}
+
 // What does not work for them goes to an agent with the cell's rights, one
 // per problem, and how it ends comes back into the conversation, and by
 // mail when nobody is there (E-892).
