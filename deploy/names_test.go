@@ -2,6 +2,7 @@ package deploy
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -21,7 +22,12 @@ type certDoc struct {
 	Spec struct {
 		DNSNames []string `json:"dnsNames"`
 		// An Ingress's entries, or an IngressRouteTCP's one.
-		TLS any `json:"tls"`
+		TLS             any `json:"tls"`
+		NameConstraints struct {
+			Permitted struct {
+				DNSDomains []string `json:"dnsDomains"`
+			}
+		} `json:"nameConstraints"`
 	}
 }
 
@@ -150,5 +156,27 @@ func TestOneCertificateOnNamedCells(t *testing.T) {
 	}
 	if wildcards != 1 || ingresses == 0 {
 		t.Fatalf("found %d wildcard certificates and %d Ingresses with TLS in base/", wildcards, ingresses)
+	}
+}
+
+// The CA of a cell that signs its own certificates signs for the cell's domain
+// and for the one of people's own apps, where there is one (E-1446). Never for
+// an empty name: that is every name.
+func TestOwnCASignsForTheCellsDomains(t *testing.T) {
+	line := regexp.MustCompile(`(?m)^export CELL_DOMAINS=.*$`).FindString(read(t, "bootstrap.sh"))
+	for second, want := range map[string][]string{"": {"cell.example"}, "example-apps.com": {"cell.example", "example-apps.com"}} {
+		cmd := exec.Command("bash", "-euc", line+`; printf %s "$CELL_DOMAINS"`)
+		cmd.Env = append(os.Environ(), "CELL_DOMAIN=cell.example", "CELL_APPS_DOMAIN="+second)
+		domains, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("bootstrap.sh: %q: %v", line, err)
+		}
+		var got []string
+		for _, o := range renderBase(t, filepath.Join("base", "issuer-selfsigned.yaml"), map[string]string{"CELL_DOMAIN": "cell.example", "CELL_DOMAINS": string(domains)}) {
+			got = append(got, o.Spec.NameConstraints.Permitted.DNSDomains...)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("second domain %q: the CA signs for %q, want %q", second, got, want)
+		}
 	}
 }

@@ -411,7 +411,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_UPDATES` | `early`: the cell takes each release before the others, as our own production does (E-750); `default` ends that. Kept until set anew | a release that already ran well elsewhere |
 | `CELL_REPO` | The GitHub repository the releases come from, `<owner>/<name>`, for whoever publishes their own. Kept until set anew | `eigen-hq/eigen-platform` |
 | `CELL_DOMAIN` | Domain of the cell | asked for |
-| `CELL_APPS_DOMAIN` | A second domain for people's own apps (E-500), such as `example-apps.com` for a cell at `cell.example.com`: another registrable domain, not a subdomain of the cell's, so an own app's scripts never see the cell's cookies. Point `*.CELL_APPS_DOMAIN` at the cell; each own app gets a certificate of its own. Until it is set, only admins start own apps; `none` removes a saved one | none |
+| `CELL_APPS_DOMAIN` | A second domain for people's own apps (E-500), such as `example-apps.com` for a cell at `cell.example.com`: another registrable domain, not a subdomain of the cell's, so an own app's scripts never see the cell's cookies. Point `*.CELL_APPS_DOMAIN` at the cell; each own app gets a certificate of its own. Until it is set, only admins start own apps; `none` removes a saved one. On a cell that signs its own certificates, set it with the installation: its own authority is made once, for the domains it knows then (E-1446) | none |
 | `CELL_ACME_EMAIL` | Email for Let's Encrypt | asked for; empty: self-signed certificates |
 | `CELL_INGRESS_IP` | Public address of the cell | address of the default route |
 | `CELL_NODE_IP` | Address for traffic between the machines | address in the private network, otherwise `CELL_INGRESS_IP` |
