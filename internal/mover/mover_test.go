@@ -26,6 +26,7 @@ type dav struct {
 	n        int
 	puts     []string
 	refuse   func(path string) int
+	silent   bool // about the version it made of what was put
 }
 
 func (d *dav) put(p, body string) {
@@ -56,7 +57,7 @@ func (d *dav) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			for f, tag := range d.tags {
-				if path.Dir(f)+"/" == p {
+				if path.Dir(f)+"/" == p || f == p {
 					out += say(f, `<d:getetag>`+strings.ReplaceAll(tag, `"`, "&quot;")+`</d:getetag>`)
 				}
 			}
@@ -89,7 +90,9 @@ func (d *dav) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		d.put(p, string(body))
 		d.puts = append(d.puts, p)
-		w.Header().Set("Etag", d.tags[p])
+		if !d.silent {
+			w.Header().Set("Etag", d.tags[p])
+		}
 		w.WriteHeader(http.StatusCreated)
 	}
 }
@@ -257,5 +260,45 @@ END
 	}
 	if _, err := (&Mover{Rclone: tool}).copyFiles(t.Context(), "conf", t.TempDir(), "OneDrive", func(switchover.Part) {}); err == nil || !strings.Contains(err.Error(), "no way in") {
 		t.Error(err)
+	}
+}
+
+// An entry whose version here nobody knows is never written over: one that
+// stood here before the first run, and one the app took without saying which
+// version it made of it.
+func TestDatesOfAnUnknownVersionStayTheirs(t *testing.T) {
+	const from, to = "/dav/cal/anna@example.com/7/", "/cal/anna/moved-7/"
+	src := &dav{at: map[string]string{}, tags: map[string]string{}, made: map[string]bool{from: true}}
+	dst := &dav{home: "/cal/anna/", at: map[string]string{}, tags: map[string]string{}, made: map[string]bool{to: true}, silent: true}
+	a, b := httptest.NewServer(src), httptest.NewServer(dst)
+	defer a.Close()
+	defer b.Close()
+	brought := map[string]string{}
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	run := func(version string) {
+		t.Helper()
+		for _, n := range []string{"here", "new"} {
+			src.put(from+n+".ics", event(n+version))
+		}
+		var p switchover.Part
+		d := &davCopy{http: client, from: davPlace{base: a.URL}, to: davPlace{base: b.URL}, part: &p, brought: brought}
+		if err := d.all(t.Context(), davKinds[0], "anna@example.com"); err != nil || p.Events != 2 {
+			t.Fatalf("%+v %v", p, err)
+		}
+	}
+	dst.put(to+"here.ics", "mine")
+	run(" 1")
+	run(" 2")
+	if dst.at[to+"here.ics"] != "mine" {
+		t.Error("written over what stood here before:", dst.at[to+"here.ics"])
+	}
+	if !strings.Contains(dst.at[to+"new.ics"], "new 2") {
+		t.Error("the change at the source did not come:", dst.at[to+"new.ics"])
+	}
+	dst.put(to+"new.ics", "mine")
+	run(" 3")
+	run(" 4")
+	if dst.at[to+"new.ics"] != "mine" {
+		t.Error("written over what a person changed here:", dst.at[to+"new.ics"])
 	}
 }

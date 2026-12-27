@@ -308,7 +308,10 @@ func (d *davCopy) one(ctx context.Context, k davKind, from, to, tag string) erro
 	was, known := d.brought[target]
 	old, mine, _ := strings.Cut(was, " ")
 	n := k.count(d.part)
-	if known && old == tag {
+	if known && (old == tag || mine == "") {
+		// Without its version here nobody can tell whether a person changed
+		// it, so it is theirs.
+		d.brought[target] = tag + " " + mine
 		*n++
 		return nil
 	}
@@ -339,7 +342,13 @@ func (d *davCopy) one(ctx context.Context, k davKind, from, to, tag string) erro
 	}
 	switch {
 	case resp.StatusCode/100 == 2:
-		d.brought[target] = tag + " " + resp.Header.Get("Etag")
+		mine = resp.Header.Get("Etag")
+		if mine == "" { // it kept it in another form, and says so when asked
+			if at, err := d.list(ctx, d.to, target, "0"); err == nil && len(at) == 1 {
+				mine = at[0].tag
+			}
+		}
+		d.brought[target] = tag + " " + mine
 		*n++
 	case resp.StatusCode == http.StatusPreconditionFailed, known && resp.StatusCode == http.StatusNotFound:
 		// It is theirs by now: changed, removed or put there by them.
