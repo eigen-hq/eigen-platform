@@ -227,6 +227,49 @@ func TestProposals(t *testing.T) {
 	}
 }
 
+// A setting applied, and the task cannot be read when the agent is to hear of
+// it: whoever approved gets an answer, and the approval's mark goes.
+func TestApprovalTaskUnread(t *testing.T) {
+	ctx := context.Background()
+	work := pendingTask("work")
+	work.UID = "u-work"
+	work.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}
+	applied, refused := false, 0
+	h := newHarnessWith(t, interceptor.Funcs{Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+		if _, ok := obj.(*cellv1.Task); ok && applied && refused == 0 {
+			refused++
+			return errors.New("the API server is away")
+		}
+		return c.Get(ctx, key, obj, opts...)
+	}}, work)
+	h.agentTask = "work"
+	mem := &store.Memory{}
+	h.server.Transcripts, h.server.Actions = mem, mem
+	if err := mem.Append(ctx, "u-work", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"brief"}]}`)}); err != nil {
+		t.Fatal(err)
+	}
+	h.server.CheckMail = func(context.Context, keycloak.Mail) error { applied = true; return nil }
+	code, body := h.do("PUT", "/v0/mail", "agent", map[string]any{"host": "smtp.example.com", "username": "cell", "from": "cell@example.com"})
+	if code != 202 {
+		t.Fatalf("propose: %d %v", code, body)
+	}
+	var tk cellv1.Task
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "work"}, &tk); err != nil {
+		t.Fatal(err)
+	}
+	tk.Status.Phase = cellv1.RunWaitingForInput
+	if err := h.kube.Status().Update(ctx, &tk); err != nil {
+		t.Fatal(err)
+	}
+	code, body = h.do("POST", "/v0/tasks/work/proposal/approve", "admin", map[string]any{"step": field(body, "step"), "credentials": map[string]any{"password": "s3cret-pass"}})
+	if code != 500 || refused != 1 {
+		t.Errorf("approved, and the task unread: %d %v, refused %d times", code, body, refused)
+	}
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "work"}, &tk); err != nil || tk.Status.Proposal == nil || tk.Status.Proposal.ApprovingUntil != nil {
+		t.Errorf("the approval's mark: %v, proposal %+v", err, tk.Status.Proposal)
+	}
+}
+
 // Every setting an agent may call is one it only proposes, with the
 // contract's credentials (x-credential).
 func TestProposable(t *testing.T) {
