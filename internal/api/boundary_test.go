@@ -25,7 +25,7 @@ import (
 // host has are dropped, and the next read starts where this one ended
 // (E-512).
 func TestMeterLookups(t *testing.T) {
-	now := time.Date(2026, 12, 12, 10, 5, 0, 0, time.UTC)
+	now := time.Now().UTC().Truncate(time.Second) // the store forgets what is a month old
 	var asked url.Values
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked = r.URL.Query()
