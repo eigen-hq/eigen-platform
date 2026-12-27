@@ -367,6 +367,7 @@
     release: { word: "yes", note: "It may send again. What waited goes out now." },
     lock: { word: "yes", mood: "neutral", note: "The mailbox is locked. Mail to it still arrives." },
     off: { word: "yes", note: "The check is off. Visitors get in as before." },
+    close: { word: "yes", mood: "neutral", note: "The case is closed. What was found out stays on file." },
     day: { word: "yes", note: "It stays on for a day. I watch it." },
   };
   const reply = (card: Card & { i: Item }, a: Answer) =>
