@@ -124,7 +124,7 @@
         {#if s.badge === "work"}<span class="cflag warn"><i></i><span>I am repairing it</span></span>
         {:else if s.badge === "new"}<span class="cflag warn"><i></i><span>Being set up</span></span>
         {:else}<span class="zs {st.tone}"><i></i>{s.badge === "upd" && st.tone === "ok" ? "Updating" : st.label}</span>{/if}
-        {#if s.paused && s.admin}{#if s.pauseAsked}<small>It starts in a moment</small>{:else}<button class="b p" onclick={() => s.setPaused(false)}>Start</button>{/if}
+        {#if s.paused && s.admin}{#if s.startAsked}<small>It starts in a moment</small>{:else if !s.pauseAsked}<button class="b p" onclick={() => s.setPaused(false)}>Start</button>{/if}
         {:else if app.url && !app.cutOff && !s.paused}<a class="b p" href={app.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={11} /></a>{#if s.adminPassword}<button class="lk" onclick={() => s.show("signin")}>Admin password ›</button>{/if}{/if}
       </div>
     </div>

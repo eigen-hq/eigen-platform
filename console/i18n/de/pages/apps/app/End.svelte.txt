@@ -49,8 +49,8 @@ Nobody can open it any more. An app of the same name finds the data again.{yes}
 Remove it and delete the data
   Entfernen und Daten löschen
 
-Everything goes for good. That cannot be undone.{yes}
-  Alles ist dann für immer weg. Das lässt sich nicht rückgängig machen.{yes}
+{where ? `Everything at ${where} goes for good.` : "Everything goes for good."} That cannot be undone.{yes}
+  {where ? `Alles unter ${where} ist dann für immer weg.` : "Alles ist dann für immer weg."} Das lässt sich nicht rückgängig machen.{yes}
 
 Remove and delete
   Entfernen und löschen

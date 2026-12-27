@@ -40,3 +40,25 @@ test("an app that was cut off leads to its backups", async ({ page }) => {
   await page.getByRole("link", { name: "Restore a backup" }).click();
   await expect(page.getByRole("dialog", { name: /backups/i })).toBeVisible();
 });
+
+test("a paused app that starts again says so until it is up", async ({ page }) => {
+  const app = { ...made.apps.find((a) => a.phase === "Paused")! };
+  const asked = { ...made.changes.find((c) => c.app === app.name && "paused" in Object(c.patch))!, phase: "Running", finishedAt: null };
+  let now: Record<string, unknown>[] = [];
+  await answers(page, {
+    "GET /v0/apps": () => [now[0]],
+    [`GET /v0/apps/${app.name}`]: () => now[0],
+    "GET /v0/changes": () => now.slice(1),
+  });
+  const { paused: _, ...running } = app;
+  for (const [is, paused, title, says] of [
+    [app, false, "Start it again", "It starts in a moment"],
+    [{ ...running, phase: "Progressing" }, false, "Start it again", "It starts in a moment"],
+    [{ ...running, phase: "Ready" }, true, "Pause it", "A pause is on its way"],
+    [app, true, "Pause it", "A pause is on its way"],
+  ] as const) {
+    now = [is, { ...asked, patch: { paused } }];
+    await page.goto(`/apps/${app.name}`);
+    await expect(page.getByRole("group", { name: title })).toContainText(says);
+  }
+});
