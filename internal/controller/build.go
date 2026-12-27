@@ -436,6 +436,10 @@ func (b *Builder) buildDaemon(d *cellv1.Deploy) *corev1.Pod {
 // buildDeadline is how long a build may take, in seconds.
 const buildDeadline = 1800
 
+// noAnswer is what a build says whose BuildKit did not come up: no fault of
+// the source.
+const noAnswer = "the build's BuildKit did not answer within 3 minutes"
+
 // buildClient waits for the build's BuildKit to answer, then has it build:
 // buildctl sends the folders it names and writes the image it gets back.
 // With PLATFORMS set it first builds one image for each of them; a source
@@ -443,7 +447,7 @@ const buildDeadline = 1800
 // cell emulates none, and is built for the building machine alone (E-572).
 const buildClient = `addr=$1; shift; i=0
 until buildctl --addr "$addr" debug workers >/dev/null 2>&1; do
-  i=$((i+1)); [ "$i" -lt 180 ] || { echo "the build's BuildKit did not answer within 3 minutes" >&2; exit 1; }
+  i=$((i+1)); [ "$i" -lt 180 ] || { echo "` + noAnswer + `" >&2; exit 1; }
   sleep 1
 done
 if [ -n "$PLATFORMS" ]; then
@@ -898,6 +902,13 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		return ctrl.Result{}, r.stopJobs(ctx, d)
 	}
 	switch {
+	case err != nil && done && strings.Contains(msg, noAnswer):
+		// A new one mostly does (E-1450).
+		building()
+		if err := r.anew(ctx, d, &job); !errors.Is(err, errCutOff) {
+			return ctrl.Result{RequeueAfter: 5 * time.Second}, err
+		}
+		return r.fail(d, "The part of the platform that builds apps did not start, three times in a row. Your app is not the cause, and nothing is lost. Deploy it again in a while.")
 	case err != nil && done:
 		if outOfMemory(runs) {
 			msg += "\nThe build ran out of memory: it may take " + health.Size(float64(daemon.Spec.Containers[0].Resources.Limits.Memory().Value())) + "."

@@ -973,7 +973,8 @@ spec:
               cutOff:
                 description: |-
                   CutOff is how often a step of it was stopped from outside, for room or
-                  by a power cut, and began anew (E-1245).
+                  by a power cut (E-1245), or got no answer from the part that builds
+                  (E-1450), and began anew.
                 format: int32
                 type: integer
               detected:
