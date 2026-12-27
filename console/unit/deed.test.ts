@@ -15,7 +15,7 @@ test("an action reads as a person would tell it", () => {
   assert.equal(deed(a("approveChange", ["change/x", "app/wiki"]), word), "approved a change in Wiki");
   assert.equal(deed([a("noticeOutage", ["app/wiki"]), a("noticeOutage", ["app/crm"])], word), "noticed an outage of Wiki and CRM");
   assert.equal(deed(a("noticeOutage", ["cell"]), word), "noticed an outage of a part of the cell");
-  assert.equal(deed(a("approveChange", ["change/x"], "failed"), word), "tried to say yes to a change");
+  assert.equal(deed(a("approveChange", ["change/x"], "failed"), word), "tried to approve a change");
   assert.equal(deedLine(a("update", ["app/wiki"], "rolledBack"), word), "Updated Wiki and undid it");
 });
 
