@@ -214,9 +214,13 @@ func TestExportAndMoveIn(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Two of one title are two entries.
-	for _, body := range []string{"Monday", "Tuesday"} {
-		if _, err := old.server.ContextIndex.AddContextEntry(ctx, store.ContextEntry{Title: "Meeting notes", Body: body, Owner: "ada", OwnerID: "uid-ada", Readers: []string{"*"}}); err != nil {
+	// Two of one title are two entries. The second is for bob and for the
+	// admin, who has another account in the new cell.
+	admin := id.users["admin-user"]
+	admin.UID = "uid-admin-before"
+	id.users["admin-user"] = admin
+	for body, readers := range map[string][]string{"Monday": {"*"}, "Tuesday": {"user:uid-bob", "user:uid-admin-before"}} {
+		if _, err := old.server.ContextIndex.AddContextEntry(ctx, store.ContextEntry{Title: "Meeting notes", Body: body, Owner: "ada", OwnerID: "uid-ada", Readers: readers}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -505,6 +509,12 @@ func TestExportAndMoveIn(t *testing.T) {
 	knows := []string{"ada: In the drawer.", "ada: Monday", "ada: Tuesday"}
 	if got := adas(); !slices.Equal(got, knows) {
 		t.Errorf("knowledge %q, want %q", got, knows)
+	}
+	for _, who := range []string{"uid-bob", "uid-admin-user"} {
+		es, _ := fresh.server.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: who, Principals: []string{"user:" + who}, Limit: 10})
+		if len(es) != 1 || es[0].Body != "Tuesday" {
+			t.Errorf("%s reads %v, want what was shared with them", who, es)
+		}
 	}
 	var changes cellv1.ChangeRequestList
 	if err := fresh.kube.List(ctx, &changes); err != nil || len(changes.Items) != 1 {
