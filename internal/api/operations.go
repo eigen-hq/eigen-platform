@@ -970,6 +970,11 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 	if op.ID == "setAccess" {
 		return s.accessAsked(ctx, q, p)
 	}
+	if op.ID == "setGuestApps" {
+		if less, err := s.guestLoses(ctx, p); err != nil || less && !opensLess.MatchString(spoken(q.Words)) && !opensLess.MatchString(spoken(q.Seen)) {
+			return false, err
+		}
+	}
 	if tellsOthers[op.ID] && op.ID != "createMyRequest" {
 		// What a private task read goes to others only after its person saw
 		// it (E-236).

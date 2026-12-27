@@ -3,6 +3,7 @@ package api
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
@@ -277,6 +278,20 @@ func (s *Server) guestsReady() error {
 
 func noRole(who, group string) error {
 	return errorf(http.StatusConflict, "%s is from outside | They open single apps and get no part in running the platform. | If they work here now, say so first, then give them the role. | raw: %s and %s", who, GroupGuests, group)
+}
+
+// guestLoses tells whether p, a call of setGuestApps, takes an app from them:
+// the list it brings replaces the one they have.
+func (s *Server) guestLoses(ctx context.Context, p *planOperation) (bool, error) {
+	var apps []string
+	if raw := p.Body["apps"]; raw != nil && json.Unmarshal(raw, &apps) != nil {
+		return true, nil // refused as it runs
+	}
+	have, err := s.Identity.GuestApps(ctx, p.Path["name"])
+	if err != nil {
+		return false, identityError(err)
+	}
+	return slices.ContainsFunc(have, func(a string) bool { return !slices.Contains(apps, a) }), nil
 }
 
 // setGuestApps says which apps someone from outside opens.
