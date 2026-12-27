@@ -144,13 +144,15 @@ LOCK
   sed -i 's/^POSTGRES_VERSION=.*/POSTGRES_VERSION=19.0/; s/^PGVECTOR_VERSION=.*/PGVECTOR_VERSION=1.0.0-19-trixie/' "$d/versions.env"
   grep -q "BEFORE" "$d/base/operator.yaml" && grep -q "value: \"$pg:$POSTGRES_VERSION-standard" "$d/base/operator.yaml" || fail "the later release does not know the images from before"
 }
-# on_major <major>: the accounts, the platform's records and the app's are all
-# on it, and each has a full copy of its own in the target since.
+# on_major <major> [<namespace>/<database>...]: the accounts, the platform's
+# records and the app's, or those named, are all on it, and each has a full copy of its own in the target since.
 on_major() {
-  local c ns name sn
-  for c in cell-system/identity-db cell-system/cell-db app-umami/db; do
+  local c ns name sn major=$1
+  shift
+  [ $# -gt 0 ] || set -- cell-system/identity-db cell-system/cell-db app-umami/db
+  for c in "$@"; do
     ns=${c%/*} name=${c#*/}
-    [ "$(kc -n "$ns" exec "$(kc -n "$ns" get cluster "$name" -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres -Atc 'show server_version_num' | cut -c1-2)" = "$1" ] || { echo "$c is not on $1"; return 1; }
+    [ "$(kc -n "$ns" exec "$(kc -n "$ns" get cluster "$name" -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres -Atc 'show server_version_num' | cut -c1-2)" = "$major" ] || { echo "$c is not on $major"; return 1; }
     sn=$(kc -n "$ns" get cluster "$name" -o jsonpath='{.spec.plugins[0].parameters.serverName}')
     [ -n "$(kc -n "$ns" get objectstores.barmancloud.cnpg.io -o jsonpath="{.items[*].status.serverRecoveryWindow.$sn.firstRecoverabilityPoint}")" ] || { echo "$c has no full copy in $sn"; return 1; }
   done

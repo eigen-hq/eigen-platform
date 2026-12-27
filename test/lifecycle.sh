@@ -57,6 +57,10 @@ app_new
 
 log "a backup from now, for later"
 old=$(backup_now)
+# pg_upgrade refuses a database that nobody may connect to: the app's stays
+# where it is, whatever comes.
+app_sql "create database odd" >/dev/null
+app_sql "alter database odd allow_connections false" >/dev/null
 
 log "1. they stop the cell in the console and keep the data"
 now=$(kc -n cell-system get configmap cell-format -o jsonpath='{.data.format}')
@@ -72,8 +76,13 @@ off
 log "1. months later, the installation of a release with the next major version of the database brings it back"
 later_release
 back
-within 20 "the databases do not get to the next major version" on_major 19
-holds_note || fail "the app lost its file or its record on the way to the next major version"
+within 20 "the platform's databases do not get to the next major version" on_major 19 cell-system/identity-db cell-system/cell-db
+log "1. the app's database does not get over, and goes on as before"
+held() { [[ $(umami get cluster db -o jsonpath='{.metadata.annotations.cell\.internal/version-held}') == *" failed" ]]; }
+within 20 "nothing says that the app's database stayed" held
+within 10 "the app's database is not back on its own version, with a full copy" on_major 18 app-umami/db
+within 10 "the app does not run on its own version" ready
+holds_note || fail "the app lost its file or its record where the move failed"
 person sign-in || fail "the person cannot sign in after the accounts moved"
 [ "$(kc -n cell-system get configmap cell-format -o jsonpath='{.data.format}')" = "$now" ] || fail "the data did not move on to form $now"
 
