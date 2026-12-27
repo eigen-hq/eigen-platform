@@ -87,13 +87,17 @@ func TestBackupBatchAndHooks(t *testing.T) {
 		}
 		return nil
 	})
-	var hooks []string
-	for _, h := range tc.backupStatus(t, name).Hooks {
-		hooks = append(hooks, h.When+" "+h.Name+" "+h.Phase)
-	}
-	if got := strings.Join(hooks, ", "); got != "before quiet Succeeded, before flaky Failed, after wake Succeeded" {
-		t.Errorf("hooks: %s", got)
-	}
+	// wake runs with the backup, or right after it had the app just been away (E-1444).
+	waitFor(t, 2*time.Minute, func() error {
+		var hooks []string
+		for _, h := range tc.backupStatus(t, name).Hooks {
+			hooks = append(hooks, h.When+" "+h.Name+" "+h.Phase)
+		}
+		if got := strings.Join(hooks, ", "); got != "before quiet Succeeded, before flaky Failed, after wake Succeeded" {
+			return fmt.Errorf("hooks: %s", got)
+		}
+		return nil
+	})
 	if m := marked(); m != "none" {
 		t.Errorf("the after hook left the mark: %q", m)
 	}

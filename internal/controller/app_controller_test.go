@@ -251,9 +251,10 @@ func TestMain(m *testing.M) {
 // way: what has not happened by then does not happen.
 const passes = 600 * time.Millisecond
 
-// hasty is a manager whose controllers look again after a tenth of the time
-// they ask for, where that is seconds: what they wait for a test puts there at
-// once, and nobody has to wait with them.
+// hasty is a manager whose controllers look again after a twentieth of the time
+// they ask for, where that is at most ten seconds: what they wait for a test
+// puts there at once, and nobody has to wait with them. Ten seconds stay
+// shorter than passes that way.
 type hasty struct{ ctrl.Manager }
 
 func (m hasty) Add(r manager.Runnable) error {
@@ -263,7 +264,7 @@ func (m hasty) Add(r manager.Runnable) error {
 		do.Set(reflect.ValueOf(reconcile.Reconciler(reconcile.Func(func(ctx context.Context, req reconcile.Request) (reconcile.Result, error) {
 			res, err := pass.Reconcile(ctx, req)
 			if res.RequeueAfter <= 10*time.Second {
-				res.RequeueAfter /= 10
+				res.RequeueAfter /= 20
 			}
 			return res, err
 		}))))
