@@ -504,22 +504,33 @@ check "wait_ready waits for named deployments not created yet" "1:1 of 2" "$rc:$
 check "wait_ready says what the operator failed at" "1" "$(grep -c 'not made yet: a, b (the operator said last: identity: "admin" refused)' <<<"$out")"
 # The sign-in (E-1225): the new one beside the old one only for the same version
 # and with room for it. Where only what the apps asked for leaves none, the old
-# one lends it what it asked for (E-1252).
+# one lends it what it asked for (E-1252). A scan that waits for room, $WAITS of
+# memory, takes that at once, and goes first again (E-1454).
 sign_in() { # <version that runs> <memory asked for, %> <free, MiB> [what the machine counts for the old one]: prints the way, and what the old one was told to ask for; what it lends is 8 %
   (
     asked=$(mktemp)
+    render() { echo "strategy: $IDENTITY_STRATEGY"; }
     kubectl() {
       case "$*" in
+        *"get deployment keycloak"*'{.spec.template}'*) echo '{"spec":"this"}' ;;
+        *"apply --dry-run=server"*) [ "$(cat)" = "strategy: RollingUpdate" ] && printf %s "${NEXT-'{"spec":"next"}'}" ;;
+        *"get pods -A"*cell-background*) echo "cell-build/scan " ;;
         *"get deployment keycloak"*requests.memory*) echo 640Mi ;;
         *"get deployment keycloak"*) printf '%s' "quay.io/keycloak/keycloak:$RUNS@sha256:0123" ;;
-        *"describe node"*) printf 'Capacity:\n  memory:  16384000Ki\nAllocatable:\n  cpu:     4\n  memory:  8192000Ki\nAllocated resources:\n  Resource  Requests  Limits\n  cpu     1 (25%%)  0 (0%%)\n  memory  4000Mi (%s%%)  9Gi (110%%)\n' "$([ -s "$asked" ] && [ "$COUNTS" = 64Mi ] && echo $((ASKED - 8)) || echo "$ASKED")" ;;
+        *"describe node"*)
+          [ -s "$asked" ] && [ "$COUNTS" = 64Mi ] && ASKED=$((ASKED - 8)) || WAITS=""
+          printf 'Capacity:\n  memory:  16384000Ki\nAllocatable:\n  cpu:     4\n  memory:  %s\n' "${MEMORY:-8192000Ki}"
+          printf 'Non-terminated Pods:  (2 in total)\n  Namespace  Name  CPU Requests  CPU Limits  Memory Requests  Memory Limits  Age\n  app-x  scan  10m (0%%)  0 (0%%)  3Gi (38%%)  9Gi (110%%)  5s\n'
+          [ -z "$WAITS" ] || printf '  cell-build  scan  0 (0%%)  0 (0%%)  %s (7%%)  2Gi (25%%)  5s\n' "$WAITS"
+          printf 'Allocated resources:\n  Resource  Requests  Limits\n  cpu     1 (25%%)  0 (0%%)\n  memory  4000Mi (%s%%)  9Gi (110%%)\n' $((ASKED + ${WAITS:+7} + 0))
+          ;;
         *"get pods"*custom-columns*) printf 'keycloak-0   2026-12-26T15:03:51Z\nkeycloak-1   <none>\n' ;;
         *"get pods"*) echo "$COUNTS" ;;
         *"patch pod keycloak-1 --subresource resize"*) grep -o '[0-9]*Mi' <<<"$*" >>"$asked" ;;
         *) return 1 ;;
       esac
     }
-    RUNS=$1 ASKED=$2 COUNTS=${4:-640Mi} MEMINFO=$(mktemp) KEYCLOAK_VERSION=26.8.3 RETRY_DELAY=0
+    RUNS=$1 ASKED=$2 COUNTS=${4:-640Mi} WAITS=${WAITS:-} MEMINFO=$(mktemp) KEYCLOAK_VERSION=26.8.3 RETRY_DELAY=0
     printf 'MemTotal: 16384000 kB\nMemFree: 1 kB\nMemAvailable: %s kB\n' $(($3 * 1024)) >"$MEMINFO"
     way=$(identity_strategy)
     [ -z "${5:-}" ] || identity_whole
@@ -534,6 +545,10 @@ check "the apps asked for all: the old one lends its part" "RollingUpdate 64Mi" 
 check "a sign-in that stayed gets it back" "RollingUpdate 64Mi 640Mi" "$(sign_in 26.8.3 95 6000 64Mi back)"
 check "a machine that does not count it so gets no second one" "Recreate 64Mi" "$(sign_in 26.8.3 95 6000 640Mi)"
 check "a second one would make the machine stop apps" "Recreate" "$(sign_in 26.8.3 50 1600)"
+check "a scan that waits for room gives back what it took of that" "RollingUpdate 64Mi" "$(WAITS=560Mi sign_in 26.8.3 95 6000 64Mi)"
+check "in whatever unit the machine tells it" "RollingUpdate 64Mi RollingUpdate 64Mi" "$(WAITS=587202560 sign_in 26.8.3 95 6000 64Mi) $(MEMORY=8000Mi sign_in 26.8.3 95 6000 64Mi)"
+check "a sign-in that stays as it is lends nothing" "RollingUpdate" "$(NEXT='{"spec":"this"}' sign_in 26.8.3 100 100 64Mi)"
+check "nobody can say whether it stays: it changes" "RollingUpdate 64Mi" "$(NEXT="" sign_in 26.8.3 95 6000 64Mi)"
 check "a machine that says nothing gets no second one" "Recreate 0 0" "$(
   kubectl() { case "$*" in *deployment*) echo keycloak:26.8.3 ;; *) return 1 ;; esac; }
   KEYCLOAK_VERSION=26.8.3 MEMINFO=/nowhere
