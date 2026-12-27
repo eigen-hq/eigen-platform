@@ -148,8 +148,8 @@ catalog-test: tools console/node_modules ## Do the catalog's apps keep what peop
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
 	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
 
-e2e-world: tools ## Those of the end-to-end tests that need no server, in a whole cell on this computer (RUN=TestMCPGateway; docs/testing.md)
-	go run ./test/world/run go test -tags e2e -count=1 -timeout 30m -v -run '^($(or $(RUN),$(error RUN=TestName is missing)))$$' ./test/e2e
+e2e-world: tools ## The end-to-end tests that need no server, in a whole cell on this computer (RUN=TestMCPGateway takes one; docs/testing.md)
+	go run ./test/world/run go test -tags e2e -count=1 -timeout 150m -v $(if $(RUN),-run '^($(RUN))$$') ./test/e2e
 
 demo: cell-up ## Target demo on the local cell, step by step (docs/status.md)
 	test/demo.sh

@@ -1,3 +1,5 @@
+//go:build linux
+
 // Command faults measures what the tests of a package are worth. It plants
 // small mistakes into the code, one at a time (a check left out, a condition the
 // wrong way round, a limit one off), and looks which tests notice. A mistake
