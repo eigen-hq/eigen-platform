@@ -214,6 +214,13 @@ func TestExportAndMoveIn(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Two of one title are two entries.
+	for _, body := range []string{"Monday", "Tuesday"} {
+		if _, err := old.server.ContextIndex.AddContextEntry(ctx, store.ContextEntry{Title: "Meeting notes", Body: body, Owner: "ada", OwnerID: "uid-ada", Readers: []string{"*"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	if code, body := old.do("POST", "/v0/exports", "viewer", nil); code != 403 {
 		t.Errorf("a viewer exports: %d %v", code, body)
 	}
@@ -487,8 +494,17 @@ func TestExportAndMoveIn(t *testing.T) {
 	if got := box.mail["acc-ada/f1"]; len(got) != 1 || !strings.Contains(got[0], "Subject: plan") {
 		t.Errorf("mail: %v %v", box.folders, box.mail)
 	}
-	if es, _ := fresh.server.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: "uid-ada", Owners: []string{"uid-ada"}, Limit: 10}); len(es) != 1 || es[0].Owner != "ada" {
-		t.Errorf("knowledge %v", es)
+	adas := func() (out []string) {
+		es, _ := fresh.server.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: "uid-ada", Owners: []string{"uid-ada"}, Limit: 10})
+		for _, e := range es {
+			out = append(out, e.Owner+": "+e.Body)
+		}
+		slices.Sort(out)
+		return out
+	}
+	knows := []string{"ada: In the drawer.", "ada: Monday", "ada: Tuesday"}
+	if got := adas(); !slices.Equal(got, knows) {
+		t.Errorf("knowledge %q, want %q", got, knows)
 	}
 	var changes cellv1.ChangeRequestList
 	if err := fresh.kube.List(ctx, &changes); err != nil || len(changes.Items) != 1 {
@@ -515,6 +531,9 @@ func TestExportAndMoveIn(t *testing.T) {
 	waitMoved(t, fresh.server)
 	if got := box.mail["acc-ada/f1"]; len(got) != 1 {
 		t.Errorf("mail twice: %v", got)
+	}
+	if got := adas(); !slices.Equal(got, knows) {
+		t.Errorf("knowledge after the second move %q, want %q", got, knows)
 	}
 	if code, body := old.do("DELETE", "/v0/exports/"+folder, "admin", nil); code != 204 {
 		t.Errorf("delete: %d %v", code, body)
