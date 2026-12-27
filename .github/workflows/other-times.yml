@@ -1,0 +1,60 @@
+# The tests of the platform and of our products on the days ahead, each at another hour, and half a year on
+# (E-1449): what holds only on a working day in the afternoon turns red here, and not at the turn of the
+# year, when a release waits for it.
+name: other-times
+on:
+  schedule:
+    - cron: '23 2 * * 6'
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: 'Only this one, such as eigen-erp; empty: all'
+      times:
+        description: 'Only these times, such as 2027-03-28 03:20 2028-02-29 10:00; empty: the days ahead'
+permissions:
+  contents: read
+concurrency:
+  group: other-times-${{ github.ref }}-${{ inputs.repo }}
+env:
+  GOFLAGS: -buildvcs=false
+jobs:
+  times:
+    name: ${{ matrix.repo }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        repo: ${{ inputs.repo && fromJSON(format('["{0}"]', inputs.repo)) || fromJSON('["eigen-platform", "eigen-crm", "eigen-erp", "eigen-hr", "eigen-service", "eigen-start"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: platform, persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: matrix.repo != 'eigen-platform'
+        with: { repository: 'eigen-hq/${{ matrix.repo }}', path: app, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26 }
+      # At another time no certificate of the internet holds, so everything is here before.
+      - name: What the tests need of the network
+        run: |
+          if [ "${{ matrix.repo }}" = eigen-platform ]; then
+            cd platform
+            go vet ./...
+            make console-test
+            make test-pkg PKG=./internal/controller RUN=^None$
+          else
+            cd app
+            npm ci --no-audit --no-fund
+            npx playwright install --with-deps chromium
+            npm run -s build
+            [ ! -f go.mod ] || go vet ./...
+            [ ! -f scripts/kit.sh ] || go -C kit vet ./...
+          fi
+      - name: The tests
+        env:
+          CELL_TEST_MACHINE: throwaway
+          TIMES: ${{ inputs.times }}
+        run: |
+          cd "${{ matrix.repo == 'eigen-platform' && 'platform' || 'app' }}"
+          read -ra times <<<"$TIMES"
+          "$GITHUB_WORKSPACE/platform/test/other-times.sh" "${times[@]}"
