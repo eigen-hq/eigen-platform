@@ -23,6 +23,9 @@ fail() {
   kc get clusters.postgresql.cnpg.io -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name}{" "}{.status.phase}{" "}{.status.conditions}{"\n"}{end}' >&2 || true
   kc get pods -A --no-headers 2>/dev/null | grep -v 'Running\|Completed' >&2 || true
   not_ready >&2 || true
+  # Why an image does not come, a volume is not there or a pod finds no room.
+  kc get events -A --field-selector type=Warning --sort-by=.lastTimestamp --no-headers \
+    -o custom-columns=NS:.metadata.namespace,OF:.involvedObject.name,WHY:.reason,SAYS:.message 2>/dev/null | tail -n 40 >&2 || true
   kc -n cell-system logs deploy/cell-operator --tail=60 >&2 || true
   kc -n cell-system logs deploy/cell-api --tail=40 >&2 || true
   kc get apps.cell.internal,backups.cell.internal,restores.cell.internal,changerequests.cell.internal -A >&2 || true
