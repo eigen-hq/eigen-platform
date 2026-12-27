@@ -22,10 +22,6 @@ fail_more() {
   journalctl -u cell-end --no-pager -n 60 || true
   cell-remove --check || true
 }
-field() { python3 -c 'import json, sys
-v = json.load(sys.stdin)
-for k in sys.argv[1].split("."): v = (v or {}).get(k)
-print("" if v is None else v)' "$1"; }
 stopped() { [ -s /etc/cell/kept ] && [ ! -e /usr/local/bin/k3s ] && ! systemctl is-active --quiet cell-end; }
 # off: nothing of the cell runs, and its data is there.
 off() {
@@ -104,7 +100,8 @@ off
 log "2. the installation brings it back"
 back
 
-log "3. the final export"
+log "3. they start with a second app, and take the final export"
+sealed_new
 folder=$(person ask POST /v0/exports '{"final":true}' | field folder)
 [ -n "$folder" ] || fail "no export could be asked for"
 exported() {
@@ -128,6 +125,8 @@ CELL_PLATFORM_SECRET=$pt person arrive "http://$(kc -n cell-system get svc keycl
 person sign-in || fail "the person cannot sign in on the new cell"
 within 30 "the app does not come along" ready
 within 15 "the app came without its file or its record" holds_note
+within 30 "the second app does not come along" sealed_up
+within 15 "the second app came without its note, its key or its bucket" holds_sealed
 moved() { [ "$(person ask GET /v0/move-in | field run.phase)" = Completed ]; }
 within 10 "the move does not end" moved
 
