@@ -334,7 +334,7 @@ export function setupFrom(found: Setup | undefined, d: Draft, personal: boolean)
         use: x.use,
         ...(x.use && x.env !== b.env ? { env: x.env } : {}),
         ...(x.use && b.keyEnv && x.keyEnv !== b.keyEnv ? { keyEnv: x.keyEnv } : {}),
-        ...(b.key === "database" && x.use && d.engine !== "postgres" ? { engine: d.engine } : {}),
+        ...(engine ? { engine: d.engine } : {}),
       };
     }
   }
