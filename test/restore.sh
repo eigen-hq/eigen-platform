@@ -145,7 +145,8 @@ done
 ! grep -rqa "$llm" "$stored" || fail "the target holds the provider's key in the clear"
 [ -z "$(find "$stored/apps/cell-identity" -name '*backup.info*' -o -name '*0000000100000000*')" ] || fail "the target shows the names of the files"
 
-apps() { kc get apps.cell.internal -o name | sort | xargs; }
+# The copies in which the platform rehearses a restore come and go by themselves.
+apps() { kc get apps.cell.internal -o name | sed '/-rtest$/d' | sort | xargs; }
 only_theirs() { apps=$(apps) && [[ $apps == *umami* && $apps != *-copy* ]]; }
 within 10 "the copies do not go" only_theirs
 
