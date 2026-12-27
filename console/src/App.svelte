@@ -250,6 +250,8 @@
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       // A link to a section of this page: the browser scrolls to it.
       if (a.hash && a.pathname === location.pathname && a.search === location.search) return;
+      // What an address asks for behind its "?", such as a new password (E-933), is read as the page loads.
+      if (a.search) return;
       e.preventDefault();
       navigate(a.pathname + a.hash, a);
     });
