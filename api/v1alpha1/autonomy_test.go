@@ -82,6 +82,7 @@ func TestWhyPerson(t *testing.T) {
 		"a looser path":          {app: limited, patch: `{"access":{"limits":[{"path":"/api","perMinute":10},{"path":"/api/x","perMinute":100000}]}}`, want: asked},
 		"a path without it":      {app: limited, patch: `{"access":{"limits":[{"path":"/api","perMinute":10},{"path":"/api/x","perDay":5}]}}`, want: asked},
 		"a wider limit":          {app: limited, patch: `{"access":{"limits":[{"path":"/","perMinute":10}]}}`, want: alone},
+		"people's keys":          {app: image, patch: `{"access":{"auth":{"personKey":{"command":["sh"]}}}}`, want: yes},
 		"backups":                {app: image, patch: `{"backup":{"schedule":"weekly"}}`, want: yes},
 		"safe list":              {app: image, patch: `{"safeConfig":{"env":["ADMIN"]}}`, want: yes},
 		"owner":                  {app: image, patch: `{"owner":"bob"}`, want: yes},

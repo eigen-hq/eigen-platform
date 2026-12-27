@@ -176,7 +176,7 @@ func standing(cur, next AppSpec) string {
 	switch {
 	case cur.Owner != next.Owner || !same(cur.CopyOf, next.CopyOf) || !same(cur.Assistant, next.Assistant):
 		return "it changes whose app it is"
-	case AddsCommandRules(&cur, &next) || SetsReset(&cur, &next) || setsSetup(&cur, &next) || !same(cur.SafeConfig, next.SafeConfig):
+	case AddsCommandRules(&cur, &next) || SetsReset(&cur, &next) || setsSetup(&cur, &next) || setsPersonKey(&cur, &next) || !same(cur.SafeConfig, next.SafeConfig):
 		return "it changes what runs in the app without anyone deciding"
 	case !same(cur.Backup, next.Backup):
 		return "it changes how long the app's backups are kept"
@@ -304,6 +304,17 @@ func setsSetup(cur, next *AppSpec) bool {
 	}
 	n := next.FirstSignIn
 	return n != nil && len(n.Command) > 0 && (!slices.Equal(n.Command, f.Command) || n.Container != f.Container)
+}
+
+// setsPersonKey tells whether next makes people's keys for the app with a
+// command cur does not have (E-1196): the operator runs it by itself, too.
+func setsPersonKey(cur, next *AppSpec) bool {
+	var k PersonKey
+	if cur.Access.Auth.PersonKey != nil {
+		k = *cur.Access.Auth.PersonKey
+	}
+	n := next.Access.Auth.PersonKey
+	return n != nil && (!slices.Equal(n.Command, k.Command) || n.Container != k.Container)
 }
 
 // sameRoom is a chart's values next with the memory and processor they give
