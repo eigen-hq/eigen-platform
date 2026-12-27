@@ -10,11 +10,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -38,17 +41,74 @@ const remoteAgentsSecret = "cell-remote-agents"
 // answer: below the minute an agent waits for the API.
 var remoteWait = 45 * time.Second
 
-// remoteClient calls the URL an admin registered, a public address only,
-// checked on the address it dials after the name resolved (oci.SafeClient, as
-// pushClient): a URL that names, or a name that resolves to, the cell's own
-// network or the cloud metadata service gets nowhere, and the stored bearer is
-// not sent there (E-146). It follows no redirect.
+// errInside marks a dial the cell refused because the address is its own
+// network or the cloud metadata service; the send paths turn it into a
+// message that says what to do (E-1480).
+var errInside = errors.New("an address inside the cell")
+
+// cellNets are the cell's own pod and service networks (deploy/node.sh): the
+// platform's services and the apps both live here. An admin may point an
+// outside agent or MCP server at the company's own network or mesh, but not
+// in here — an own app's tools are reached through the gateway, or by the
+// app's public address, not by its cluster service name.
+var cellNets = []netip.Prefix{
+	netip.MustParsePrefix("10.42.0.0/16"), netip.MustParsePrefix("10.43.0.0/16"),
+	netip.MustParsePrefix("fd42::/56"), netip.MustParsePrefix("fd43::/112"),
+}
+
+// metadataV6 is the cloud metadata service's IPv6 address; the IPv4 one,
+// 169.254.169.254, is link-local and caught by reachable below.
+var metadataV6 = netip.MustParseAddr("fd00:ec2::254")
+
+// reachable says whether the cell may dial ip for an admin-registered outside
+// agent or MCP server (E-1480). An admin may point one at the company's own
+// network or mesh — that worked before and keeps working — but never at the
+// cloud metadata service, the cell's own network, loopback, link-local or the
+// unspecified and multicast ranges.
+func reachable(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	if !ip.IsValid() || ip == metadataV6 || ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() ||
+		ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsInterfaceLocalMulticast() {
+		return false
+	}
+	return !slices.ContainsFunc(cellNets, func(n netip.Prefix) bool { return n.Contains(ip) })
+}
+
+// remoteClient calls the URL an admin registered, checked on the address it
+// dials after the name resolved (as pushClient): a URL that names, or a name
+// that resolves to, the cell's own network or the cloud metadata service gets
+// nowhere, and the stored bearer is not sent there (E-146, E-1480). It follows
+// no redirect.
 var remoteClient = func() *http.Client {
 	c := oci.SafeClient()
+	// SafeClient dials public addresses only; widen it to the company's own
+	// network and mesh for an admin-registered endpoint, keeping the cell and
+	// the metadata service out (reachable).
+	c.Transport.(*http.Transport).DialContext = (&net.Dialer{Timeout: 10 * time.Second,
+		Control: func(_, address string, _ syscall.RawConn) error {
+			host, _, err := net.SplitHostPort(address)
+			if err != nil {
+				return err
+			}
+			if ip, err := netip.ParseAddr(host); err != nil || !reachable(ip) {
+				return fmt.Errorf("%w: %s", errInside, host)
+			}
+			return nil
+		}}).DialContext
 	c.Timeout = time.Minute
 	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return c
 }()
+
+// insideSays is the message when the cell refused to dial a registered
+// address as its own network or the metadata service (E-1480): what it was
+// and what to do. An existing entry pointed inside gets this, not a bare
+// "did not answer".
+func insideSays(what string, err error) *Error {
+	return errorf(http.StatusBadGateway,
+		"%s has an address inside the cell | An outside agent or tool needs a public address; the cell's own network and the cloud metadata service stay blocked, so a registered server cannot be turned against the cell. | Register it again with a public address — an app the cell runs offers its tools through the gateway already. | raw: %v",
+		what, err)
+}
 
 var (
 	remoteName  = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`)
@@ -388,6 +448,12 @@ func (s *Server) remoteCall(ctx context.Context, ra *cellv1.RemoteAgent, c remot
 	}
 	resp, err := remoteClient.Do(req)
 	if err != nil {
+		if errors.Is(err, errInside) {
+			if ue := (*url.Error)(nil); errors.As(err, &ue) {
+				err = ue.Err // without the URL
+			}
+			return nil, insideSays("The outside agent "+ra.Name, err)
+		}
 		return nil, upstream(http.StatusBadGateway, err, "The outside agent %s did not answer", ra.Name)
 	}
 	defer func() { _ = resp.Body.Close() }()

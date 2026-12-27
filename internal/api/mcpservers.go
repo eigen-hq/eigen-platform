@@ -741,6 +741,9 @@ func mcpSend(ctx context.Context, m *cellv1.MCPServer, c remoteCred, h http.Head
 		err = ue.Err // without the URL, which may carry a key
 	}
 	if err != nil {
+		if errors.Is(err, errInside) {
+			return nil, nil, notSent{insideSays("The outside tool "+m.Name, err)}
+		}
 		return nil, nil, upstream(http.StatusBadGateway, err, "The outside tool %s did not answer", m.Name)
 	}
 	defer func() { _ = resp.Body.Close() }()
