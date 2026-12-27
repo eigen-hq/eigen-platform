@@ -163,7 +163,7 @@ A part of the platform does not run as it should
 
 // {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who} is near its memory limit
-  {who} stößt beim Arbeitsspeicher fast an die Grenze
+  {who} stößt beim Arbeitsspeicher fast ans Limit
 
 The mailboxes or the platform's own data run out of room
   Die Postfächer oder die eigenen Daten der Plattform haben bald keinen Platz mehr
@@ -219,7 +219,7 @@ The system's disk of machine {rest} fills up
 
 // {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who}'s backup did not come back as a working app
-  {who} kam im Probelauf aus dem Backup nicht zum Laufen
+  {who} kam im Wiederherstellungstest aus dem Backup nicht zum Laufen
 
 // {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who} has known vulnerabilities, and an update waits
@@ -272,7 +272,7 @@ People may not reach the cell or some of its apps.
   Die Plattform oder einige ihrer Apps sind vielleicht nicht erreichbar.
 
 Nothing is lost now. But a rule at the provider takes the older parts of each backup away, and then none can be brought back.
-  Jetzt ist noch nichts verloren. Aber eine Regel beim Anbieter nimmt von jedem Backup die älteren Teile weg, und dann lässt sich keines mehr zurückholen.
+  Jetzt ist noch nichts verloren. Aber eine Regel beim Anbieter nimmt von jedem Backup die älteren Teile weg, und dann lässt sich keines mehr wiederherstellen.
 
 Everything keeps running. But until it works again the cell does not notice in time when an app or a machine runs short of memory or room, and the charts have a gap.
   Alles läuft weiter. Aber bis das wieder geht, merkt die Plattform nicht rechtzeitig, wenn einer App oder einem Server Arbeitsspeicher oder Platz ausgeht, und die Kurven haben eine Lücke.
@@ -287,16 +287,16 @@ Nothing is lost: the senders' servers try again for a few days.
   Verloren geht nichts: Die Server der Absender versuchen es ein paar Tage lang immer wieder.
 
 Your apps keep running. But until it ends, the platform gets no updates and nobody tests whether the backups can be brought back.
-  Deine Apps laufen weiter. Aber bis es endet, bekommt die Plattform keine Updates, und niemand prüft, ob sich die Backups zurückholen lassen.
+  Deine Apps laufen weiter. Aber bis es endet, bekommt die Plattform keine Updates, und niemand prüft, ob sich die Backups wiederherstellen lassen.
 
 Your apps and backups are fine. But without a complete export you cannot take everything along to another place. Ask an agent to put right what is missing, then press Export now.
-  Deine Apps und Backups sind in Ordnung. Aber ohne einen vollständigen Export kannst du nicht alles an einen anderen Ort mitnehmen. Lass einen Agenten in Ordnung bringen, was fehlt, und drück dann auf „Jetzt exportieren“.
+  Deine Apps und Backups sind in Ordnung. Aber ohne einen vollständigen Export kannst du nicht alles an einen anderen Ort mitnehmen. Lass einen Agenten in Ordnung bringen, was fehlt, und drücke dann auf „Jetzt exportieren“.
 
 Your apps keep running, but fixes no longer reach the platform, those that close a security hole among them.
   Deine Apps laufen weiter, aber die Plattform bekommt keine Verbesserungen mehr, auch keine, die eine Sicherheitslücke schließen.
 
 Everything the platform does by itself goes on: updates, backups, checks and undoing what went wrong. But what needs someone to think waits until somebody comes by.
-  Was die Plattform von selbst tut, läuft weiter: Updates, Backups und Prüfungen, und was schiefgeht, nimmt sie zurück. Aber was jemand durchdenken muss, wartet, bis wieder jemand vorbeikommt.
+  Was die Plattform von selbst tut, läuft weiter: Updates, Backups und Prüfungen, und was schiefgeht, macht sie rückgängig. Aber was jemand durchdenken muss, wartet, bis wieder jemand vorbeikommt.
 
 Everything runs. If it gets tighter, apps get slow, and new ones have no room.
   Alles läuft. Wird es noch enger, werden Apps langsam, und für neue ist kein Platz mehr.
@@ -326,7 +326,7 @@ Everything runs. If it gets tighter, apps on this machine are stopped to make ro
   Alles läuft. Wird es noch enger, werden auf diesem Server Apps angehalten, um Platz zu schaffen.
 
 Everything runs. But someone could use a known hole in the machine's system to get in.
-  Alles läuft. Aber über eine bekannte Lücke im System des Servers könnte jemand hereinkommen.
+  Alles läuft. Aber über eine bekannte Lücke im System des Servers könnte jemand eindringen.
 
 Everything runs. But once the clock is off, the codes from people's phones no longer fit, and backups may stop.
   Alles läuft. Aber sobald die Uhr falsch geht, passen die Codes aus den Handys nicht mehr, und Backups können ausbleiben.
@@ -347,13 +347,13 @@ Once it is full, apps cannot save anything new.
   Ist der Platz aufgebraucht, können Apps nichts Neues mehr speichern.
 
 Nothing is lost now. But if something broke today, the newest data could not be brought back.
-  Noch ist nichts verloren. Ginge aber heute etwas kaputt, ließen sich die neuesten Daten nicht zurückholen.
+  Noch ist nichts verloren. Ginge aber heute etwas kaputt, ließen sich die neuesten Daten nicht wiederherstellen.
 
 The cell tries out backups to be sure of them. This one is there, but do not rely on it yet.
   Die Plattform probiert Backups aus, damit auf sie Verlass ist. Dieses ist da, aber verlass dich noch nicht darauf.
 
 Someone could use a known hole to get in. The update closes it.
-  Über eine bekannte Lücke könnte jemand hereinkommen. Das Update schließt sie.
+  Über eine bekannte Lücke könnte jemand eindringen. Das Update schließt sie.
 
 Mail from your company may end up in spam or not arrive.
   Mails von deiner Firma landen vielleicht im Spam oder kommen gar nicht an.

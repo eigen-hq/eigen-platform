@@ -34,7 +34,7 @@
   const updateNow = (u: Pending) =>
     act.run("update", async () => {
       const c = must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: u.app } }, body: { patch: { version: u.to }, reason: `update to ${u.to} from an agent's answer in the console` } }));
-      return waits(c) ? "Asked for. It waits for a yes under Changes." : `${u.title} takes ${u.to} now, with a backup first.`;
+      return waits(c) ? "Asked for. It waits for approval under Changes." : `${u.title} takes ${u.to} now, with a backup first.`;
     });
   const postpone = (u: Pending) =>
     act.run("postpone", async () => {
@@ -48,7 +48,7 @@
     });
 </script>
 
-<Frame {r} {act} reading="reading the update of {b.subject}" doing="the update of {b.subject}" gone="{b.subject} is no longer in the cell.">
+<Frame {r} {act} reading="loading the update of {b.subject}" doing="the update of {b.subject}" gone="{b.subject} is no longer in the cell.">
   {#snippet children(g)}
     {@const a = g.app}
     {@const u = g.u}

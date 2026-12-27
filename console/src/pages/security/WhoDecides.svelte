@@ -40,7 +40,7 @@
       if (waits) for (const n of names) delete moved[n];
       const what = names.length === 1 ? (apps.find((a) => a.app === names[0])?.title ?? "The app") : plural(names.length, "app");
       done = {
-        said: waits ? "Asked for. Someone says yes under Changes." : auto ? `${what} ${names.length === 1 ? "takes" : "take"} new versions by ${names.length === 1 ? "itself" : "themselves"} now.` : `I ask you before ${what} ${names.length === 1 ? "takes" : "take"} a new version.`,
+        said: waits ? "Asked for. Someone approves it under Changes." : auto ? `${what} ${names.length === 1 ? "takes" : "take"} new versions by ${names.length === 1 ? "itself" : "themselves"} now.` : `I ask you before ${what} ${names.length === 1 ? "takes" : "take"} a new version.`,
         undo: back && !waits ? () => void move(names, !auto, false) : undefined,
       };
     } catch (error) {

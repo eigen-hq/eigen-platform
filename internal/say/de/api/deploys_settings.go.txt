@@ -5,7 +5,7 @@ It was made from files, so nothing new comes by itself.
   Sie ist aus Dateien entstanden, deshalb kommt nichts Neues von selbst.
 
 Run it again with the new files.
-  Starte die Installation mit den neuen Dateien noch einmal.
+  Starte die Installation mit den neuen Dateien erneut.
 
 This install does not run yet
   Diese Installation läuft noch nicht
@@ -32,7 +32,7 @@ The repository does not say which versions it has
   Das Repository nennt seine Versionen nicht
 
 Follow the releases, or start it again from a branch.
-  Folge den Releases, oder starte die Installation noch einmal mit einem Branch.
+  Folge den Releases, oder starte die Installation erneut mit einem Branch.
 
 This install does not run
   Diese Installation läuft nicht
@@ -47,7 +47,7 @@ So there is nothing to change.
   Es gibt also nichts zu ändern.
 
 Install it again; its last backup can come back with it.
-  Installier die App noch einmal. Dabei kannst du ihr letztes Backup zurückholen.
+  Installiere die App erneut. Dabei kannst du ihr letztes Backup wiederherstellen.
 
 There is a newer install of {name}
   Es gibt eine neuere Installation von {name}
@@ -56,7 +56,7 @@ It is the one that waits for keys.
   Auf die Schlüssel wartet nur noch die neuere.
 
 Enter them there.
-  Trag sie dort ein.
+  Trage sie dort ein.
 
 An update is on its way in
   Ein Update ist gerade unterwegs
@@ -74,4 +74,4 @@ This install did not work, so nothing takes this key
   {name} fragt nicht nach {name2}.
 
 Install it again.
-  Installier die App noch einmal.
+  Installiere die App erneut.

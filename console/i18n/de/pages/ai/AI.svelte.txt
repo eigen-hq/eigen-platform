@@ -92,7 +92,7 @@ the unusual use of models by the ${u.who.kind} ${u.who.name}
   die ungewöhnliche Nutzung der Modelle ${u.who.kind === "key" ? "über den Schlüssel" : "durch"} ${u.who.name}
 
 It has no limit of its own. I would stop it at ${money(limit)} a month, so a lost key costs no more.
-  Er hat keine eigene Grenze. Ich würde ihn bei ${money(limit)} im Monat stoppen, dann kostet ein verlorener Schlüssel nicht mehr als das.
+  Er hat kein eigenes Limit. Ich würde ihn bei ${money(limit)} im Monat stoppen, dann kostet ein verlorener Schlüssel nicht mehr als das.
 
 Stop it at ${money(limit)}
   Bei ${money(limit)} stoppen
@@ -151,8 +151,8 @@ set a model in the cell
 removed a model from the cell
   hat ein eigenes Modell entfernt
 
-made a key from outside
-  hat einen Schlüssel für außen angelegt
+created a key from outside
+  hat einen Schlüssel für außen erstellt
 
 removed a key from outside
   hat einen Schlüssel für außen entfernt
@@ -205,11 +205,11 @@ set up, look into, repair
 You say what you need, a model thinks about it, and the agents do it.
   Du sagst, was du brauchst, ein Modell denkt darüber nach, und die Agenten erledigen es.
 
-I need a brain to work with
+I need a model to work with
   Ich brauche ein Modell zum Denken
 
 With a provider's key I answer everyone at once, and you set what it may cost a month. A model in your own cell does that too, and no question leaves it. Or the assistant you already pay for comes by and does the work.
-  Mit dem Schlüssel eines Anbieters antworte ich sofort allen, und du legst fest, was das im Monat kosten darf. Ein eigenes Modell hier kann das auch, und keine Frage geht nach draußen. Oder der Assistent, den du schon bezahlst, kommt vorbei und erledigt die Arbeit.
+  Mit dem Schlüssel eines Anbieters antworte ich sofort allen, und du legst fest, was das im Monat kosten darf. Ein eigenes Modell hier kann das auch, und keine Frage geht nach außen. Oder der Assistent, den du schon bezahlst, kommt vorbei und erledigt die Arbeit.
 
 Connect a provider
   Anbieter verbinden
@@ -227,7 +227,7 @@ How much may it cost
   Wie viel es kosten darf
 
 Each one's limit ›
-  Einzelne Grenzen ›
+  Einzelne Limits ›
 
 Budget for all AI per month
   Budget für alle KI pro Monat
@@ -242,7 +242,7 @@ I do not know what {d.spend.unpriced.map(pretty).join(", ")} {d.spend.unpriced.l
   Was {d.spend.unpriced.map(pretty).join(", ")} {d.spend.unpriced.length === 1 ? "kostet" : "kosten"}, weiß ich nicht und rechne deshalb mit einem hohen Preis. <button>Preis eintragen ›</button>
 
 {stopped.slice(0, 2).map((u) => u.title).join(" and ")}{stopped.length > 2 ? ` and ${stopped.length - 2} more` : ""} stopped at {stopped.length === 1 ? "its" : "their"} limit. <button>Raise it ›</button>
-  {stopped.slice(0, 2).map((u) => u.title).join(stopped.length > 2 ? ", " : " und ")}{stopped.length > 2 ? ` und ${stopped.length - 2} weitere` : ""} {stopped.length === 1 && stopped[0]!.who.kind !== "own" ? "hat" : "haben"} die eigene Grenze erreicht. <button>Erhöhen ›</button>
+  {stopped.slice(0, 2).map((u) => u.title).join(stopped.length > 2 ? ", " : " und ")}{stopped.length > 2 ? ` und ${stopped.length - 2} weitere` : ""} {stopped.length === 1 && stopped[0]!.who.kind !== "own" ? "hat" : "haben"} das eigene Limit erreicht. <button>Erhöhen ›</button>
 
 We pause at ${money(shown)}
   Bei ${money(shown)} pausieren wir
@@ -250,13 +250,13 @@ We pause at ${money(shown)}
 Spend in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${shown ? `, budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.
   Ausgaben im ${name}: bisher ${money(m.now)}${m.end !== undefined ? `, bei diesem Tempo am Ende etwa ${money(m.end)}` : ""}${shown ? `, Budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.
 
-Which brain works for what
-  Welches Modell wofür denkt
+Models by task
+  Modelle nach Aufgabe
 
 ${pretty(d.models.providers[0].model)} does the thinking
   ${pretty(d.models.providers[0].model)} übernimmt das Denken
 
-No brain yet
+No model yet
   Noch kein Modell
 
 Run one at home ›
@@ -290,16 +290,16 @@ Can I change the budget?
   Kann ich das Budget ändern?
 
 What leaves the cell with AI?
-  Was geht über die KI nach draußen?
+  Was geht über die KI nach außen?
 
-What never leaves the house
-  Was nie das Haus verlässt
+What never goes outside
+  Was nie nach außen geht
 
 Only what a question needs goes out
   Raus geht nur, was eine Frage braucht
 
 Nothing leaves your cell
-  Nichts geht nach draußen
+  Nichts geht nach außen
 
 Your models ›
   Deine Modelle ›

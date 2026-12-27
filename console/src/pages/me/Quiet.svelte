@@ -26,7 +26,7 @@
 </script>
 
 {#if !mine || !draft}
-  <Section icon="moon" title="When I get in touch" statement="Your quiet hours did not load"><Failure error={lost} doing="reading your quiet hours" {onretry} /></Section>
+  <Section icon="moon" title="When I get in touch" statement="Your quiet hours did not load"><Failure error={lost} doing="loading your quiet hours" {onretry} /></Section>
 {:else}
   <Section
     icon="moon"

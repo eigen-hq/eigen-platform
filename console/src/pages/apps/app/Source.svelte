@@ -39,7 +39,7 @@
 <div class="from">
   <AppIcon title={hostName(at.host)} mark={sourceMark("git", page(url))} size={44} />
   <span><b>{at.path || url}</b><small>on {hostName(at.host)}{says ? ` · ${says}` : ""}</small></span>
-  {#if page(url)}<a class="b" href={page(url)} target="_blank" rel="noopener noreferrer">Look at it<Icon name="go" size={11} /></a>{/if}
+  {#if page(url)}<a class="b" href={page(url)} target="_blank" rel="noopener noreferrer">View<Icon name="go" size={11} /></a>{/if}
 </div>
 {#if failed}<Failure error={failed} doing="asking whether the cell may read the source of {s.title}" onretry={read} />
 {:else if !a}<p class="ax-note">Asking {hostName(at.host)} …</p>

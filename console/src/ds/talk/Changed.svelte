@@ -49,7 +49,7 @@
       must(await api.POST("/v0/actions/{id}/undo", { params: { path: { id: a.id } } }));
       await onback();
       lookAgain();
-      say("Taken back. Everything is as it was before.");
+      say("Undone. Everything is as it was before.");
       await tick();
       head?.focus();
     } catch (e) {
@@ -60,9 +60,9 @@
   }
 </script>
 
-<section class="tk-card did" class:back aria-label={back ? "Taken back" : says}>
+<section class="tk-card did" class:back aria-label={back ? "Undone" : says}>
   <div class="tk-ch">
-    <Icon name={back ? "undo" : "check"} size={15} /><b bind:this={head} tabindex="-1">{back ? "Taken back" : says}</b>
+    <Icon name={back ? "undo" : "check"} size={15} /><b bind:this={head} tabindex="-1">{back ? "Undone" : says}</b>
     {#if may && a.undo === "open"}<button type="button" class="b sm" disabled={busy} onclick={undo}>{#if busy}Taking it back{:else}<Icon name="undo" size={14} />Undo{/if}</button>{/if}
   </div>
   {#if did.length}<ul>{#each did as x, i (i)}<li>{deedLine(x, word)}</li>{/each}</ul>{/if}

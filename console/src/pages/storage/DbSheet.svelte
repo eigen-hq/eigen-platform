@@ -68,7 +68,7 @@
     <span>{engineOf(db.engine).name} database{app && app.title !== title ? ` of ${app.title || app.name}` : ""}{db.size === null ? "." : db.growth ? `, ${big(Math.abs(db.growth))} ${db.growth > 0 ? "more" : "less"} since ${dayIn(db.growthSince ?? "")}.` : ", hardly growing."}{app && app.phase !== "Ready" ? (app.phase === "Paused" ? " The app is paused." : " The app needs a look.") : ""}</span>
   </div>
 
-  <h3 class="sh">Bring it back</h3>
+  <h3 class="sh">Restore</h3>
   {#if db.restore.length}<BackTo {db} {title} {changes} ondone={onload} />
   {:else}
     <Row icon="backup" title="Only whole backups" note={db.engine === "postgres" ? "It reaches no minute yet: that starts with the app's next backup." : `${engineOf(db.engine).name} comes back only as a whole backup of the app.`}>

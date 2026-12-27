@@ -129,7 +129,7 @@ const pages: Record<string, string> = {
   "/devices": "Devices",
   "/security": "Security",
   "/updates": "Updates",
-  "/in-and-out": "In and out",
+  "/in-and-out": "Network",
   "/storage": "Storage",
   "/databases": "Databases",
   "/addresses": "Addresses",

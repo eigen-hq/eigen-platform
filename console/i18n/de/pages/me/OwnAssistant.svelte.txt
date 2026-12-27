@@ -2,7 +2,7 @@ You did not agree, so nothing changed.
   Du hast nicht zugestimmt, deshalb hat sich nichts geändert.
 
 The sign-in did not finish (${q.get("error_description") || error}). Try again.
-  Die Anmeldung kam nicht zu Ende (${q.get("error_description") || error}). Versuch es noch einmal.
+  Die Anmeldung kam nicht zu Ende (${q.get("error_description") || error}). Versuche es erneut.
 
 signing in your assistant
   die Anmeldung deines Assistenten
@@ -16,11 +16,11 @@ renaming it
 removing it
   das Entfernen
 
-reading your mail address
+loading your mail address
   das Laden deiner Mailadresse
 
 saving its limit
-  das Speichern der Grenze
+  das Speichern des Limits
 
 saving its quiet hours
   das Speichern der Ruhezeiten
@@ -70,7 +70,7 @@ What is on my plate today? Look at my mail and my tasks.
 Say where you read mail
   Sag mir, wo du Mails liest
 
-reading your assistant
+loading your assistant
   das Laden deines Assistenten
 
 Looking at your assistant …
@@ -91,7 +91,7 @@ What an admin changes ›
 Opening the sign-in …
   Anmeldung wird geöffnet …
 
-Switch on my assistant
+Turn on my assistant
   Meinen Assistenten einschalten
 
 Sign it in and start it again
@@ -104,7 +104,7 @@ What to do
   Was zu tun ist
 
 Write to it
-  Schreib ihm
+  Schreibe ihm
 
 An example
   Ein Beispiel
@@ -118,7 +118,7 @@ Done, always on the 3rd.
 <small>On the 3rd, 08:00</small>Two receipts are missing. Shall I ask?
   <small>Am 3., 08:00 Uhr</small>Zwei Belege fehlen. Soll ich nachfragen?
 
-, switched on ${ago(mine.since)}
+, turned on ${ago(mine.since)}
   , eingeschaltet ${ago(mine.since)}
 
 Rename
@@ -146,7 +146,7 @@ Quiet from ${hh(from)} until ${hh(until)}
   Ruhig von ${hh(from)} bis ${hh(until)} Uhr
 
 Morning brief at {hh(until)}, Monday to Friday
-  Morgens um {hh(until)} Uhr ein Überblick, Montag bis Freitag
+  Morgens um {hh(until)} Uhr eine Übersicht, Montag bis Freitag
 
 Quiet from 20:00 until 07:00 ›
   Ruhig von 20:00 bis 07:00 Uhr ›

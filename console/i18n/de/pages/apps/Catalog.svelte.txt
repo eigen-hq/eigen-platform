@@ -4,8 +4,8 @@ Asking
 installed from the catalog
   aus dem Katalog installiert
 
-Waits for a yes
-  Wartet auf ein Ja
+Waits for approval
+  Wartet auf Genehmigung
 
 ${coming[0]!.title} is on the way.
   ${coming[0]!.title} ist unterwegs.
@@ -16,8 +16,8 @@ ${coming.length} apps are on the way.
 I am setting up. You can go on.
   Ich richte alles ein. Du kannst weitermachen.
 
-${unsaid.length === 1 ? `${unsaid[0]!.title} waits` : `${unsaid.length} apps wait`} for a yes.
-  ${unsaid.length === 1 ? `${unsaid[0]!.title} wartet` : `${unsaid.length} Apps warten`} auf ein Ja.
+${unsaid.length === 1 ? `${unsaid[0]!.title} waits` : `${unsaid.length} apps wait`} for approval.
+  ${unsaid.length === 1 ? `${unsaid[0]!.title} wartet` : `${unsaid.length} Apps warten`} auf Genehmigung.
 
 ${unsaid.length === 1 ? "It starts" : "They start"} right after it.
   Danach geht es sofort los.
@@ -28,7 +28,7 @@ ${held.length === 1 ? `${held[0]!.title} waits` : `${held.length} apps wait`} fo
 ${held.length === 1 ? "It starts by itself" : "They start by themselves"} once there is some.
   Sobald Platz ist, ${held.length === 1 ? "startet die App" : "starten sie"} von selbst.
 
-The shelf is empty.
+The catalog is empty.
   Der Katalog ist leer.
 
 Bring your own app instead.
@@ -37,7 +37,7 @@ Bring your own app instead.
 ${plural(free.length, "app is", "apps are")} ready for you.
   ${free.length === 1 ? "Eine App steht" : `${free.length} Apps stehen`} für dich bereit.
 
-You have the whole shelf.
+You have every app in the catalog.
   Du hast schon alle Apps aus dem Katalog.
 
 ${a.title || n} is ready.
@@ -55,7 +55,7 @@ Add ${r.plan!.title}
 the catalog
   den Katalog
 
-Looking at the shelf
+Looking at the catalog
   Ich sehe im Katalog nach
 
 Picked and tested
@@ -65,15 +65,15 @@ Picked and tested
   {purpose(e) && purpose(e) !== e.title ? `${purpose(e)}: ` : ""}{e.title}. Ansehen, was dazugehört
 
 Try again: ${e.title}
-  Noch einmal: ${e.title}
+  Erneut: ${e.title}
 
 Install ${e.title}
   ${e.title} installieren
 
 Try again
-  Noch einmal
+  Erneut versuchen
 
-Switch on {e.title}
+Turn on {e.title}
   {e.title} einschalten
 
 Open {e.title}

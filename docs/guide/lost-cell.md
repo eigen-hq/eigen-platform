@@ -40,7 +40,7 @@ What you had set comes back with them: the model providers with their keys, the 
 
 So do the cell's own records: the conversations with the agents, their notes, the audit log, the knowledge and what the models cost. The old conversations read as they were, but they no longer run: start a new task to go on. Nothing the lost cell finished runs again, and what was still running when it was lost shows as ended.
 
-Warning: name the target at the install (step 1). A target set later under Backups brings back the apps, not the people, the settings and these records: install the cell once more with the target, as long as nobody works on it yet.
+Warning: name the target at the install (step 1). A target set later under Backups restores the apps, not the people, the settings and these records: install the cell once more with the target, as long as nobody works on it yet.
 
 Note: choose the cell's own mail server again under Mail if the lost cell used it, since the new machine may not be allowed to send yet; then restore the mailboxes. Programs outside the cell that read an app's database get a new login, as the address is another.
 

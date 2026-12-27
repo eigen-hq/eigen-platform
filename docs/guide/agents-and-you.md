@@ -67,14 +67,14 @@ Admins bring in a person themselves at any time:
 1. In the ask box, open the options (the sliders) and press **Talk to a person**.
 2. Press **Bring in** beside your admins or beside your host's support.
 
-Result: they get a mail with your question, what the agent understood and checked, and a link to the conversation, so nobody tells it twice. Support opens the conversation once an admin lets them in: in Settings, **Let someone in ›** (Guide: Let outside support in). The agent never sends anything outside the cell itself.
+Result: they get a mail with your question, what the agent understood and checked, and a link to the conversation, so nobody tells it twice. Support opens the conversation once an admin lets them in: in Settings, **Give someone access ›** (Guide: Let outside support in). The agent never sends anything outside the cell itself.
 
 ## What the agents keep about you
 
 Agents keep notes about you when you tell them something about how you work, for example "I decide on costs, Jonas on technology". Only your own conversations read notes about you.
 
 1. Open **What I remember** in Settings: what is about you, your words ("the cloud" means Files) and your rules, each with where it came from.
-2. To forget a note, press it, then **Forget**; **Bring back** returns it within 30 days. A lock on a note means only your own conversations read it, the people mean everyone's do.
+2. To forget a note, press it, then **Forget**; **Restore** returns it within 30 days. A lock on a note means only your own conversations read it, the people mean everyone's do.
 
 Admins also see the company's words and rules there, correct a note with **Correct**, and write a new one on the empty slip that ends each group (**Something about me**, **A word of ours**, **A rule**), as you would tell a new colleague. **Every note of the cell ›** opens all notes, the ones about each app too (Guide: Read what the agents remember).
 
@@ -84,7 +84,7 @@ Your conversations with the agents go by themselves a year after their last word
 
 Admins see under **Learned from you** what an agent noticed in their decisions: after 5 yeses in a row to the same kind of change, it offers to do it alone where the platform can undo it; after an admin undid 2 of its own changes, it offers to ask first. The ticks are the decisions it rests on.
 
-- Answer the question; it applies at once. **Take back** puts it the way it was.
+- Answer the question; it applies at once. **Undo** puts it the way it was.
 - Keeping it as it is lets the offer rest until new decisions come in.
 - When an offer waits, the ask box says **I noticed something** and asks once when you open it.
 
@@ -98,7 +98,7 @@ Most apps know you by your cell account, and the agents and your assistant work 
 2. Make the key in the app, where it lists access tokens or app passwords. When you do not find it, press **Show me how**: the agent looks it up.
 3. Paste it and press **Keep the key**.
 
-Result: your agents and your assistant work in that app as you, with your rights there. The key stays in the cell and goes to that app only; no agent reads it and the console never shows it again. To end it, open the app's key and press **Take it back**. If the app knows you without a key, Settings says so, and there is nothing to do.
+Result: your agents and your assistant work in that app as you, with your rights there. The key stays in the cell and goes to that app only; no agent reads it and the console never shows it again. To end it, open the app's key and press **Revoke**. If the app knows you without a key, Settings says so, and there is nothing to do.
 
 ## What is yours
 

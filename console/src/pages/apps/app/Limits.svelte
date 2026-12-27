@@ -28,7 +28,7 @@
     {/if}
     <ul>
       <li>New malicious code that nobody has reported yet. Without a find, an app is not proven harmless.</li>
-      <li>Ordinary security holes. They never stop an app, and they are not in this list.</li>
+      <li>Ordinary security vulnerabilities. They never stop an app, and they are not in this list.</li>
       <li>Packages of PHP and of the Linux system inside an image. The list covers npm, PyPI, RubyGems, crates.io, NuGet, Go and Maven.</li>
       {#each check?.unread ?? [] as u, i (i)}<li><span class="ax-mono">{u.what}</span>: not read. {u.why}</li>{/each}
     </ul>

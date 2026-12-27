@@ -105,7 +105,7 @@
   </ul>
 {/if}
 
-{#if unsaved}<Failure error={unsaved} doing="making the emergency sheet" onretry={save} />{/if}
+{#if unsaved}<Failure error={unsaved} doing="creating the emergency sheet" onretry={save} />{/if}
 
 <div class="act">
   <button class="b p big" disabled={busy} onclick={() => ondone()}>Open my cell</button>

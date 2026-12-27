@@ -15,7 +15,7 @@ A {~one} of backup {~backup}
 // {backup}: none
 // {where}: next to the original | where it was
 brought back from backup {~backup}, {~where}
-  aus Backup {backup} zurückgeholt, {where}
+  aus Backup {backup} wiederhergestellt, {where}
 
 // {what}: …
 {~what} is back, but the app is not healthy after {@timeout}
@@ -33,7 +33,7 @@ the {~one} overwrote nothing, which stops no app
   {what} kam nicht zurück
 
 Try again, or ask an agent
-  Versuch es noch einmal oder frag einen Agenten
+  Versuche es erneut oder frag einen Agenten
 
 the backup is gone
   das Backup gibt es nicht mehr
@@ -44,7 +44,7 @@ the backup holds no files of the app
 // {backup}: none
 // {one}: file | folder
 bringing back a {~one} from backup {~backup}
-  {one|file=eine Datei|folder=ein Ordner|{one}} aus Backup {backup} wird zurückgeholt
+  {one|file=eine Datei|folder=ein Ordner|{one}} aus Backup {backup} wird wiederhergestellt
 
 Nothing was overwritten
   Überschrieben wurde nichts

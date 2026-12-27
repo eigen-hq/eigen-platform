@@ -1,5 +1,5 @@
 Every day I copy your apps to a safe place, and test that they come back.
-  Jeden Tag kopiere ich deine Apps an einen sicheren Ort und teste, ob sie sich zurückholen lassen.
+  Jeden Tag kopiere ich deine Apps an einen sicheren Ort und teste, ob sie sich wiederherstellen lassen.
 
 At night${on.zone ? `, ${city(on.zone)} time,` : ""} I bring updates. If one goes wrong, I undo it.
   Nachts${on.zone ? ` (Ortszeit ${city(on.zone)})` : ""} spiele ich Updates ein. Geht eins schief, nehme ich es zurück.
@@ -35,7 +35,7 @@ Until then the rest works without {waiting(on.weighed).length === 1 ? 'it' : 'th
   Bis Platz da ist, läuft der Rest auch so.
 
 taking it back
-  das Zurücknehmen
+  das Rückgängigmachen
 
 From now on
   Ab jetzt
@@ -56,12 +56,12 @@ Your own mail server cannot send yet. ${s.words.without}
   Dein eigener Mailserver kann noch nichts verschicken. ${s.words.without}
 
 ${s.words.without} I ask again ${againOn(s.until)}.
-  ${s.words.without} Ich frage ${againOn(s.until)} noch einmal.
+  ${s.words.without} Ich frage ${againOn(s.until)} erneut.
 
 Do it now
   Jetzt erledigen
 
-making the emergency sheet
+creating the emergency sheet
   das Erstellen des Notfallblatts
 
 Open my cell

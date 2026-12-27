@@ -13,8 +13,8 @@ Its own empty data
 See the request ›
   Anfrage ansehen ›
 
-A copy from the last backup, never the live data. It replaces what {title} holds now{admin ? "" : ", once an admin says yes"}.
-  Eine Kopie aus dem letzten Backup, nie die echten Daten. Sie ersetzt alles, was jetzt in {title} liegt{admin ? "" : ", sobald ein Admin Ja sagt"}.
+A copy from the last backup, never the live data. It replaces what {title} holds now{admin ? "" : ", once an admin approves it"}.
+  Eine Kopie aus dem letzten Backup, nie die echten Daten. Sie ersetzt alles, was jetzt in {title} liegt{admin ? "" : ", sobald ein Admin es genehmigt"}.
 
 ${quantity(s.size)}, from ${ago(s.at)}
   ${quantity(s.size)}, Stand ${ago(s.at)}

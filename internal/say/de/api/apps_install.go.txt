@@ -26,7 +26,7 @@ Pick another one, such as {name}-data.
   Wähle einen anderen, etwa {name}-data.
 
 add database {name}, for apps and clients to share
-  Datenbank {name} anlegen, gemeinsam für Apps und Programme
+  Datenbank {name} erstellen, gemeinsam für Apps und Programme
 
 Everyone has their own copy of {title}
   {title} gibt es für jede Person einzeln
@@ -81,4 +81,4 @@ It does not have the form the platform knows.
   Sie ist anders aufgebaut, als die Plattform es kennt.
 
 Check it, or take the app from the catalog.
-  Prüf sie oder nimm die App aus dem Katalog.
+  Prüfe sie oder nimm die App aus dem Katalog.

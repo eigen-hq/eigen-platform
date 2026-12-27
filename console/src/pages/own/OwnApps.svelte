@@ -124,7 +124,7 @@
   <Head title={head} />
 
   <div class="dwrap dtop stack">
-    {#if failed}<Failure error={failed} doing="reading your own apps again" onretry={() => load()} />{/if}
+    {#if failed}<Failure error={failed} doing="loading your own apps again" onretry={() => load()} />{/if}
     {#if actFailed}<Failure error={actFailed} doing="that step" onretry={retry && !busy ? () => void act(retry!) : undefined} />{/if}
     {#if ask}
       {#key ask.deploy}<Asks asks={ask.asks} title={titled(ask.app)} {busy} later="" ondecide={(allow, refuse) => decide(ask.deploy, allow, refuse)} />{/key}

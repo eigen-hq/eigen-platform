@@ -110,4 +110,4 @@ This {drafted}. It applies once you save it.
   Das {drafted}. Es gilt, sobald du speicherst.
 
 ${note.text.slice(16)}. Take it off the list and save again.
-  ${note.text.slice(16)}. Nimm das Gerät aus der Liste und speichere noch einmal.
+  ${note.text.slice(16)}. Nimm das Gerät aus der Liste und speichere erneut.

@@ -8,7 +8,7 @@ App settings
   Einstellungen der Apps
 
 [people] People
-  Menschen
+  Personen
 
 Groups and departments
   Gruppen und Abteilungen
@@ -44,7 +44,7 @@ stored object
   Schlüssel|Schlüssel
 
 People, knowledge, settings
-  Menschen, Wissen, Einstellungen
+  Personen, Wissen, Einstellungen
 
 Writing: ${done} of ${plural(x.apps.length, "app")}
   Wird geschrieben: ${done} von ${plural(x.apps.length, "App|Apps")}
@@ -80,16 +80,16 @@ An unfinished export
   Ein unfertiger Export
 
 From an early version of the platform. You can download it, but no cell can bring it in: its apps could not open their data. Export everything again for one that can.
-  Er stammt aus einer frühen Version der Plattform. Du kannst ihn herunterladen, aber keine Plattform kann ihn hereinholen: Die Apps kämen nicht an ihre Daten. Exportiere alles noch einmal, dann geht es.
+  Er stammt aus einer frühen Version der Plattform. Du kannst ihn herunterladen, aber keine Plattform kann ihn importieren: Die Apps kämen nicht an ihre Daten. Exportiere alles erneut, dann geht es.
 
 From a newer version of the platform than this cell runs. Update this cell and it can come in.
   Er stammt aus einer neueren Version, als hier läuft. Aktualisiere diese Plattform, dann kannst du ihn hierher holen.
 
 It stopped halfway, or another cell is writing it right now. If none is, delete it.
-  Er brach mittendrin ab, oder eine andere Plattform schreibt ihn gerade. Schreibt keine daran, lösch ihn.
+  Er brach mittendrin ab, oder eine andere Plattform schreibt ihn gerade. Schreibt keine daran, lösche ihn.
 
 The list of what it holds cannot be read. Delete it and export again.
-  Das Verzeichnis seines Inhalts lässt sich nicht lesen. Lösch ihn und exportiere noch einmal.
+  Das Verzeichnis seines Inhalts lässt sich nicht lesen. Lösche ihn und exportiere erneut.
 
 comes with its data
   kommt mit ihren Daten
@@ -122,16 +122,16 @@ ${a.title} did not come in
   ${a.title} ist nicht angekommen
 
 Its install or the restore of its data stopped.
-  Die Installation oder das Zurückholen der Daten brach ab.
+  Die Installation oder das Wiederherstellen der Daten brach ab.
 
 Open ${a.title}'s change under Changes for every step and its cause
   Öffne die Änderung von ${a.title} unter Änderungen. Dort steht jeder Schritt und der Grund
 
 Remove ${a.title} on its page, press Look again below, then bring it in again: it comes with its backup
-  Entferne ${a.title} auf der Seite der App, klick unten auf „Noch einmal nachsehen“ und hol sie dann noch einmal hierher. Sie kommt mit ihrem Backup
+  Entferne ${a.title} auf der Seite der App, klicke unten auf „Erneut nachsehen“ und hol sie dann erneut hierher. Sie kommt mit ihrem Backup
 
 Remove ${a.title} on its page, then bring the export in again: ${a.title} comes again with its data
-  Entferne ${a.title} auf der Seite der App und hol dann den Export noch einmal hierher. ${a.title} kommt wieder mit ihren Daten
+  Entferne ${a.title} auf der Seite der App und hol dann den Export erneut hierher. ${a.title} kommt wieder mit ihren Daten
 
 restore ${a.restore}
   =
@@ -148,7 +148,7 @@ Working
 waiting
   wartet
 
-reading the exports
+loading the exports
   das Laden der Exporte
 
 Take everything out
@@ -167,7 +167,7 @@ The last export is not complete.
   Der letzte Export ist nicht vollständig.
 
 ${bad} failed
-  ${bad} nicht geklappt
+  ${bad} fehlgeschlagen
 
 ${latest.apps.filter((a) => a.phase === "Completed").length} copied
   ${latest.apps.filter((a) => a.phase === "Completed").length} kopiert
@@ -323,7 +323,7 @@ Not looked yet.
   Noch nicht nachgesehen.
 
 Look again
-  Noch einmal nachsehen
+  Erneut nachsehen
 
 I could not look for a lost cell's backups.
   Ich konnte nicht nach den Backups einer verlorenen Plattform suchen.
@@ -334,7 +334,7 @@ looking for a lost cell's backups
 The exports in the backup target could not be read. Details: ${list.foundError}
   Die Exporte am Ziel der Backups ließen sich nicht laden. Details: ${list.foundError}
 
-reading the exports in the backup target
+loading the exports in the backup target
   das Laden der Exporte am Ziel der Backups
 
 asking the cell to look for a lost cell's backups
@@ -344,7 +344,7 @@ reading what a move would bring
   die Vorschau auf den Umzug
 
 Bring the lost cell's apps back
-  Die Apps der verlorenen Plattform zurückholen
+  Die Apps der verlorenen Plattform wiederherstellen
 
 Bring ${p.from} here
   ${p.from} hierher holen
@@ -386,10 +386,10 @@ Reading the exports …
   Ich lade die Exporte …
 
 [partLine] failed
-  nicht geklappt
+  fehlgeschlagen
 
 [appLine] failed
-  nicht geklappt
+  fehlgeschlagen
 
 [appLine] waiting
   wartet

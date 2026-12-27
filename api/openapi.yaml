@@ -11560,8 +11560,11 @@ paths:
         console icon, the console page where the task is done and its body
         in light Markdown (paragraphs, ## subheadings, lists, bold console
         labels, code values, console addresses). The same sections are in the
-        context index as entries of kind guide.
+        context index as entries of kind guide. With section, only that one.
+      parameters:
+        - {name: section, in: query, description: "Only the section with this slug, such as glossary.", schema: {type: string, maxLength: 60}}
       responses:
+        "404": {$ref: "#/components/responses/Error"}
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The guide., content: {application/json: {schema: {$ref: "#/components/schemas/Guide"}}}}
@@ -14929,6 +14932,14 @@ components:
               type: array
               items: {type: string}
               description: "What the change grows, which no rollback shrinks again (E-383), such as \"volume data from 1Gi to 2Gi\"."
+        memory:
+          type: object
+          additionalProperties: false
+          required: [after]
+          description: "An update that only gives the app more or less memory: how much it may use with the change, and how much before it."
+          properties:
+            before: {type: string, description: "Such as \"512 MB\". Absent where the app's own settings named no amount."}
+            after: {type: string, description: "Such as \"1 GB\"."}
         tried:
           type: object
           additionalProperties: false

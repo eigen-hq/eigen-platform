@@ -50,7 +50,7 @@ Build it without ${many ? "them" : "it"}, or take an older version.
   Bau es ohne Schadsoftware oder nimm eine ältere Version.
 
 From these files and the lock file, then deploy it again.
-  Aus diesen Dateien und der Lock-Datei. Dann installiere die App noch einmal.
+  Aus diesen Dateien und der Lock-Datei. Dann installiere die App erneut.
 
 Cancel this deploy
   Installation abbrechen
@@ -65,10 +65,10 @@ Cleaned
   Bereinigt
 
 The malicious packages are out.
-  Die Schadsoftware ist draußen.
+  Die Schadsoftware ist entfernt.
 
 The malicious package is out.
-  Die Schadsoftware ist draußen.
+  Die Schadsoftware ist entfernt.
 
 Your repository still has them: make the same change there.
   In deinem Repository steckt sie noch. Ändere es dort genauso.

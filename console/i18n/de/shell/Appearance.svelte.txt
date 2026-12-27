@@ -8,7 +8,7 @@ Like my device
   Wie mein Gerät
 
 Copied. Send it to someone, they paste it here.
-  Kopiert. Schick es jemandem, der fügt es hier ein.
+  Kopiert. Schicke es jemandem, der fügt es hier ein.
 
 This browser did not let me copy. Here is the look: select it and copy it yourself.
   Dieser Browser lässt mich nicht kopieren. Hier steht das Aussehen: Markiere es und kopiere es selbst.
@@ -62,7 +62,7 @@ Paste a look
   Stil einfügen
 
 Paste the text someone copied with Copy look
-  Füg den Text ein, den jemand mit „Stil kopieren“ kopiert hat
+  Füge den Text ein, den jemand mit „Stil kopieren“ kopiert hat
 
 A look to take
   Ein Stil zum Übernehmen

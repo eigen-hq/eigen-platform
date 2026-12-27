@@ -9,7 +9,7 @@
     Killing: "Was stopped",
     Pulling: "Fetching its image",
     Pulled: "Its image is here",
-    Created: "Its container was made",
+    Created: "Its container was created",
     Started: "Started",
     Scheduled: "Got a machine to run on",
     FailedScheduling: "Found no machine with room",

@@ -94,7 +94,7 @@
   const takeBack = (r: { tool: string; app: string }) =>
     run(`taking a right back from the ${title}`, () => takeBack(r), async () => {
       const a = must(await api.DELETE("/v0/agents/{name}/rights/{tool}", { params: { path: { name: agent.name, tool: r.tool }, query: r.app ? { app: r.app } : {} } }));
-      saved = `Taken back: ${rightDoes(r, appTitle)}. Its next call is refused, also in a running task.`;
+      saved = `Undone: ${rightDoes(r, appTitle)}. Its next call is refused, also in a running task.`;
       onsaved(a);
     });
 </script>
@@ -144,7 +144,7 @@
         <div class="pcard">
           {#each rights as r (`${r.tool}/${r.app}`)}
             <Row icon="key" title={rightDoes(r, appTitle)} note="By {byWhom(r.by)}, {ago(r.at)}">
-              {#snippet trail()}<button class="b" disabled={busy} onclick={() => takeBack(r)}>Take back</button>{/snippet}
+              {#snippet trail()}<button class="b" disabled={busy} onclick={() => takeBack(r)}>Revoke</button>{/snippet}
             </Row>
           {/each}
         </div>
@@ -166,7 +166,7 @@
         />
       {:else}
         <div class="how">
-          <div class="md">{#if model}<AppIcon title={pretty(model)} mark={mark(modelLogo(bare(model)))} size={36} />{/if}<span>{agent.model === "fast" ? "Fast brain" : agent.model ? "Its own brain" : "Usual brain"}</span><b>{model ? pretty(model) : "Not set"}</b></div>
+          <div class="md">{#if model}<AppIcon title={pretty(model)} mark={mark(modelLogo(bare(model)))} size={36} />{/if}<span>{agent.model === "fast" ? "Fast model" : agent.model ? "Its own model" : "Usual model"}</span><b>{model ? pretty(model) : "Not set"}</b></div>
           <div><span>Tasks at once</span><b class="at"><i>{agent.maxTasks ?? 3}</i><span class="pt" style:width="{Math.min(agent.maxTasks ?? 3, 10) * 15}px"><Points of={Array.from({ length: Math.min(agent.maxTasks ?? 3, 10) }, () => 1)} on={99} height={14} /></span></b></div>
           <div><span>Tools</span><b>{agent.allTools?.length ? `${toolsOn} of ${agent.allTools.length}` : "None"}</b>{#if agent.allTools?.length}<Bar pct={(toolsOn / agent.allTools.length) * 100} label="{toolsOn} of {agent.allTools.length} tools on" />{/if}</div>
           <div class="full"><span>Told in every task</span><b>{agent.instructions.trim() || "Nothing yet"}</b></div>

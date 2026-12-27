@@ -19,7 +19,7 @@
 </script>
 
 <Section icon="team" title="When I get stuck" statement="Then I bring in a person">
-  {#snippet link()}{#if oversees}<button class="lk" onclick={() => onsupport()}>{admin ? "Let someone in ›" : "Support ›"}</button>{/if}{/snippet}
+  {#snippet link()}{#if oversees}<button class="lk" onclick={() => onsupport()}>{admin ? "Give someone access ›" : "Support ›"}</button>{/if}{/snippet}
   <ol>
     <li><Mascot mood="worry" size={56} ring /><b>Me</b></li>
     <li class="w" aria-hidden="true"><Thread state={way} /><span><Icon name="mail" size={15} /></span><Thread state={way} /></li>

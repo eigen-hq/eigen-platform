@@ -23,8 +23,8 @@
 </script>
 
 <Sheet title="What the new {title} brings" icon="log" {onclose}>
-  {#if failed}<Failure error={failed} doing="reading the release notes" onretry={read} />
-  {:else if !notes}<p class="says">Reading …</p>
+  {#if failed}<Failure error={failed} doing="loading the release notes" onretry={read} />
+  {:else if !notes}<p class="says">Loading …</p>
   {:else if !notes.available}<p class="says">{notes.why || "The project has no release notes I can read."}</p>
   {:else}
     <p class="says"><b>{version}</b>, in the project's own words</p>

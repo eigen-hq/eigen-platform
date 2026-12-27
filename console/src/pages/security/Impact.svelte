@@ -20,7 +20,7 @@
 
 <span class="cap2 apc">{action && action.id !== first ? `${said(action.action)} by ${who(action)}: before and after` : "Before and after"}</span>
 {#if impact.failed}
-  <Failure error={impact.failed} doing="reading what the action did" onretry={impact.again} />
+  <Failure error={impact.failed} doing="loading what the action did" onretry={impact.again} />
 {:else if impact.read && !impact.windows}
   <p class="quiet">This action touched no app or machine with figures.</p>
 {:else if impact.windows}
@@ -52,7 +52,7 @@
     <p class="quiet">Nothing else happened to it in the week before and after.</p>
   {/each}
 {:else}
-  <p class="quiet">Reading the figures …</p>
+  <p class="quiet">Loading the figures …</p>
 {/if}
 
 <style>

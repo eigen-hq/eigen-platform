@@ -1,7 +1,7 @@
 What the new {title} brings
   {title}: Das bringt die neue Version
 
-reading the release notes
+loading the release notes
   das Laden der Versionshinweise
 
 The project has no release notes I can read.
@@ -11,7 +11,7 @@ The project has no release notes I can read.
   <b>{version}</b>, in den Worten des Projekts
 
 What does the newer version of ${app ? title : "the platform"} change for us, in plain words?
-  Was ändert sich für uns mit der neueren Version ${app ? `von ${title}` : "der Plattform"}? Erklär es mir in einfachen Worten.
+  Was ändert sich für uns mit der neueren Version ${app ? `von ${title}` : "der Plattform"}? Erkläre es mir in einfachen Worten.
 
 Say it in plain words
   In einfachen Worten

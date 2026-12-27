@@ -9,7 +9,7 @@ Written on {@utc}, how things were then: “{~why}”
   =
 
 Approve
-  Freigeben
+  Genehmigen
 
 Decline
   Ablehnen
@@ -27,19 +27,19 @@ Remove {title}, keep its data
   {title} entfernen und die Daten behalten
 
 Bring back a folder of {title} from a backup
-  Einen Ordner von {title} aus einem Backup zurückholen
+  Einen Ordner von {title} aus einem Backup wiederherstellen
 
 Bring back a file of {title} from a backup
-  Eine Datei von {title} aus einem Backup zurückholen
+  Eine Datei von {title} aus einem Backup wiederherstellen
 
 Bring back {title} from a backup
-  {title} aus einem Backup zurückholen
+  {title} aus einem Backup wiederherstellen
 
 Restart {title}
   {title} neu starten
 
 Make a new admin password for {title}
-  Ein neues Admin-Passwort für {title} anlegen
+  Ein neues Admin-Passwort für {title} erstellen
 
 Cut {title} off from the network
   {title} vom Netz trennen
@@ -85,13 +85,13 @@ Change what {title} reaches outside the cell
   Die Verbindungen von {title} nach außen ändern
 
 Change what one visitor may do on {title}
-  Die Grenze für Aufrufe von {title} ändern
+  Das Limit für Aufrufe von {title} ändern
 
 Change what {title} sends out at most
   Die Bandbreite von {title} ändern
 
 Keep a second copy of the data of {title}
-  Eine zweite Kopie der Daten von {title} anlegen
+  Eine zweite Kopie der Daten von {title} erstellen
 
 Drop the second copy of the data of {title}
   Die zweite Kopie der Daten von {title} entfernen
@@ -137,7 +137,7 @@ Prepare an app to install
   Eine App zum Installieren vorbereiten
 
 Let support in for a while
-  Den Support für eine Weile hereinlassen
+  Dem Support vorübergehend Zugriff geben
 
 Carry out a plan
   Einen Plan abarbeiten
@@ -146,7 +146,7 @@ Change how the cell protects itself
   Den Schutz der Plattform ändern
 
 Give a mail sender a limit of its own
-  Einem Absender eine eigene Grenze geben
+  Einem Absender ein eigenes Limit geben
 
 The agent asks you something
   Der Agent fragt dich etwas

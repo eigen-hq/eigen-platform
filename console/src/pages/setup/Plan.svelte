@@ -84,7 +84,7 @@
   {#if plan.gaps.length}
     <li>
       <span class="none"><Icon name="search" size={18} /></span>
-      <div><b>{listed(plan.gaps.map((g) => g.title))}</b><span>{plan.gaps.length === 1 ? "Nothing on my shelf does this yet. Bring the app you like later, and I run it like the others." : "Nothing on my shelf does these yet. Bring the apps you like later, and I run them like the others."}</span></div>
+      <div><b>{listed(plan.gaps.map((g) => g.title))}</b><span>{plan.gaps.length === 1 ? "Nothing in my catalog does this yet. Bring the app you like later, and I run it like the others." : "Nothing in my catalog does these yet. Bring the apps you like later, and I run them like the others."}</span></div>
     </li>
   {/if}
 </ul>

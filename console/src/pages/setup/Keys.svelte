@@ -192,7 +192,7 @@
   {/key}
 
   <div class="act">
-    {#if step.state === "done"}<button class="b p big" onclick={() => go("", at!)}>Go on</button>
+    {#if step.state === "done"}<button class="b p big" onclick={() => go("", at!)}>Continue</button>
     {:else if at === "backups" && checking}<button class="b big" onclick={() => go("I check that place and tell you if it does not work.", "backups")}>Go on while I check</button>
     {:else if at === "mail" && on.mailStarts}<button class="b p big" onclick={() => go("Your mail server starts, and I send with it once it is up.", "mail")}>Go on while it starts</button>
     {:else}

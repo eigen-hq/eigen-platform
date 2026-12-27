@@ -2,13 +2,13 @@ ${titleOf(x)} joined.
   ${titleOf(x)} ist dabei.
 
 Nobody can say, until the computers tell it themselves. That takes one click here and a minute per person.
-  Das kann niemand sagen, solange die Computer es nicht selbst melden. Dafür reichen ein Klick hier und eine Minute pro Person.
+  Das kann niemand sagen, solange die Computer es nicht selbst melden. Dafür reichen ein Klicke hier und eine Minute pro Person.
 
 An admin switches this on. Then you add yours in about a minute.
   Das schaltet ein Admin ein. Danach kannst du deinen hinzufügen, das dauert etwa eine Minute.
 
 Add it in about a minute, and see at one look that it is safe.
-  Füg ihn hinzu, das dauert etwa eine Minute. Dann siehst du auf einen Blick, ob er sicher ist.
+  Füge ihn hinzu, das dauert etwa eine Minute. Dann siehst du auf einen Blick, ob er sicher ist.
 
 The computers can tell now. Each person adds their own in about a minute.
   Die Computer können sich jetzt melden. Alle fügen ihren eigenen hinzu, das dauert etwa eine Minute.
@@ -179,7 +179,7 @@ A laptop was stolen
   Ein Laptop wurde gestohlen
 
 Put Firefox on everyone's computer
-  Installier Firefox auf allen Computern
+  Installiere Firefox auf allen Computern
 
 How do I encrypt a laptop?
   Wie verschlüssle ich einen Laptop?
@@ -220,7 +220,7 @@ For this its program runs with full rights on the computer. It does nothing beyo
 Stop it
   Nicht mehr nutzen
 
-Nothing comes in any more, and the company's settings go from every computer. Apps stay, and a locked computer stays locked. You can switch it on again at any time.
+Nothing comes in any more, and the company's settings go from every computer. Apps stay, and a locked computer stays locked. You can turn it on again at any time.
   Dann meldet sich kein Computer mehr, und die Einstellungen der Firma verschwinden von allen. Die Apps bleiben, und ein gesperrter Computer bleibt gesperrt. Du kannst es jederzeit wieder einschalten.
 
 Keep it on

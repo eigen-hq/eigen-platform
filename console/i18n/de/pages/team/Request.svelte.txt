@@ -28,14 +28,14 @@ I set up one for the company. Theirs stays as it is.
 I set it up and tell ${who}. Undo removes it.
   Ich richte sie ein und sage ${who} Bescheid. Rückgängig machen entfernt sie wieder.
 
-Taken back
+Withdrawn
   Zurückgezogen
 
 Waits for an answer
   Wartet auf eine Antwort
 
 [title] Approved
-  Freigegeben
+  Genehmigt
 
 Set up
   Eingerichtet
@@ -43,7 +43,7 @@ Set up
 [title] Ready
   Bereit
 
-reading the request
+loading the request
   das Laden der Anfrage
 
 Reading the request …
@@ -158,7 +158,7 @@ Decided
   Entschieden
 
 ${r.decision.outcome} by ${r.decision.by}, ${full(r.decision.at)}
-  ${r.decision.outcome === "yes" ? "Ja" : "Nein"} von ${r.decision.by}, ${full(r.decision.at)}
+  ${r.decision.outcome === "yes" ? "Genehmigt" : "Abgelehnt"} von ${r.decision.by}, ${full(r.decision.at)}
 
 Changed
   Geändert

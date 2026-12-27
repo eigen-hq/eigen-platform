@@ -1,7 +1,7 @@
 ending the cell
   das Beenden der Plattform
 
-making the emergency sheet
+creating the emergency sheet
   das Erstellen des Notfallblatts
 
 All data
@@ -13,22 +13,22 @@ Recommended. The cell only stops, and comes back whenever you like.
 Only the backups
   Nur die Backups
 
-The servers are emptied. The backups can bring the cell back.
-  Die Server werden geleert. Aus den Backups lässt sich die Plattform zurückholen.
+The servers are emptied. The backups can restore the cell.
+  Die Server werden geleert. Aus den Backups lässt sich die Plattform wiederherstellen.
 
 Nothing
   Nichts
 
-Everything is deleted. Nothing can bring it back.
+Everything is deleted. It cannot be restored.
   Alles wird gelöscht. Nichts davon kommt zurück.
 
-To bring it back, sign in to {machineName(v!.machines.at(-1) ?? "")} as root and run this. Everyone then signs in as before.
-  Zum Zurückholen melde dich auf {machineName(v!.machines.at(-1) ?? "")} als root an und führe das hier aus. Danach melden sich alle an wie bisher.
+To restore it, sign in to {machineName(v!.machines.at(-1) ?? "")} as root and run this. Everyone then signs in as before.
+  Zum Wiederherstellen melde dich auf {machineName(v!.machines.at(-1) ?? "")} als root an und führe das hier aus. Danach melden sich alle an wie bisher.
 
-the command that brings the cell back
+the command that restores the cell
   Befehl, der die Plattform zurückbringt
 
-reading what ends with the cell
+loading what ends with the cell
   das Laden dieser Seite
 
 {v.plan.name} runs this cell for you. It ends with your plan there, and they delete its servers and what is on them.
@@ -40,7 +40,7 @@ Open {v.plan.name}
 {personName(v.ordered.by)} ended the cell. Within a few minutes sign-in, every app and this page go away.{#if v.ordered.stays === "nothing"}{" "}The backups go first; large ones take longer.{/if}
   {personName(v.ordered.by)} hat die Plattform beendet. In wenigen Minuten sind Anmeldung, alle Apps und diese Seite weg.{#if v.ordered.stays === "nothing"}{" "}Zuerst werden die Backups gelöscht, große brauchen länger.{/if}
 
-Your emergency sheet says how the backups bring the cell back on any server.
+Your emergency sheet says how the backups restore the cell on any server.
   Im Notfallblatt steht, wie die Plattform aus den Backups auf jedem Server zurückkommt.
 
 Details: ${v.failed.raw}
@@ -74,7 +74,7 @@ Nobody has the current sheet yet.
   Das aktuelle Notfallblatt hat noch niemand.
 
 Download it again
-  Noch einmal herunterladen
+  Erneut herunterladen
 
 Download the sheet
   Notfallblatt herunterladen

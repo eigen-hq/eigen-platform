@@ -48,7 +48,7 @@
       {@render node("lock", "Locked", "with the cell's own key")}
       {@render node("backup", "Backup target", "outside the cell")}
     </div>
-    <div class="back" aria-hidden="true"><Icon name="undo" size={14} /><span>Bring back an earlier copy when you need it</span></div>
+    <div class="back" aria-hidden="true"><Icon name="undo" size={14} /><span>Restore an earlier copy when you need it</span></div>
     <figcaption>{#if kept}In this cell every copy stays {kept.retentionDays} days, and the newest {kept.keepCopies} of each app stay however old they are.{:else}Copies stay as long as the cell's retention says, and each app's newest stay however old they are.{/if}</figcaption>
   {:else if name === "change"}
     <div class="chain steps" role="img" aria-label="A change is proposed, the cell backs up the app's data, makes the change and checks the app's health; when the check fails it puts the app back as it was.">
@@ -67,7 +67,7 @@
       </div>
       <div>
         <b><Icon name="user" size={14} />Waits for you</b>
-        <p>What an undo cannot bring back, reaches outside the cell, costs money or widens rights.</p>
+        <p>What cannot be undone, reaches outside the cell, costs money or widens rights.</p>
       </div>
     </div>
   {:else if name === "cell"}

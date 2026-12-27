@@ -195,7 +195,7 @@
   {#if !asks}<h3 class="sh-h">{known ? `Change ${f.name}` : "Add a provider"}</h3>{/if}
   {#if !failed && provider?.refused}
     {@const at = serviceOf(provider)}
-    <Notice kind="care">{#if provider.refused.reason === "refused"}Make a new key {#if at}<a class="lk" href={at.keys} target="_blank" rel="noreferrer">at {at.title} ↗</a>{:else}in your account there{/if} and enter it here.{:else if provider.refused.reason === "unknown"}It does not have {pretty(provider.model)}{provider.fast ? ` or ${pretty(provider.fast)}` : ""} any more. Choose another one below.{:else}There is nothing to change here. Add credit {#if at?.credit}<a class="lk" href={at.credit} target="_blank" rel="noreferrer">at {at.title} ↗</a>{:else}in your account there{/if}, or raise the limit there.{/if}</Notice>
+    <Notice kind="care">{#if provider.refused.reason === "refused"}Create a new key {#if at}<a class="lk" href={at.keys} target="_blank" rel="noreferrer">at {at.title} ↗</a>{:else}in your account there{/if} and enter it here.{:else if provider.refused.reason === "unknown"}It does not have {pretty(provider.model)}{provider.fast ? ` or ${pretty(provider.fast)}` : ""} any more. Choose another one below.{:else}There is nothing to change here. Add credit {#if at?.credit}<a class="lk" href={at.credit} target="_blank" rel="noreferrer">at {at.title} ↗</a>{:else}in your account there{/if}, or raise the limit there.{/if}</Notice>
   {/if}
   <fieldset disabled={!!busy} role="none">
     <legend>Where do the answers come from?</legend>
@@ -206,7 +206,7 @@
   {#if guide}
     {@const pasted = !!f.apiKey.trim()}
     <ol class="steps">
-      <Step n={1} title="Open {guide.title} and sign in" note="Or make an account there, with your mail address. You pay {guide.title} for what I use." state={went || pasted ? "done" : "now"} always>
+      <Step n={1} title="Open {guide.title} and sign in" note="Or create an account there, with your mail address. You pay {guide.title} for what I use." state={went || pasted ? "done" : "now"} always>
         <div class="go"><a class="b" class:p={!went && !pasted} href={guide.keys} target="_blank" rel="noreferrer" onclick={go}>Open {guide.title} <span aria-hidden="true">↗</span></a>{#if !went}<button type="button" class="lk" onclick={go}>I have the key already</button>{/if}</div>
       </Step>
       <Step n={2} title={went ? `Press “${guide.press}” and copy the key` : "Copy a key there"} note={went ? "It shows only once." : "It lets me think there for you, like a password. I show you what to press once you are there."} state={pasted ? "done" : went ? "now" : "later"}>

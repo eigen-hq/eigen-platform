@@ -38,7 +38,7 @@ Agents {#if counts}<b>{counts.agents}</b>{/if}
   Agenten {#if counts}<b>{counts.agents}</b>{/if}
 
 People {#if counts}<b>{counts.people}</b>{/if}
-  Menschen {#if counts}<b>{counts.people}</b>{/if}
+  Personen {#if counts}<b>{counts.people}</b>{/if}
 
 Planned <b>{plan.filter((m) => m.hit).length}</b>
   Geplant <b>{plan.filter((m) => m.hit).length}</b>

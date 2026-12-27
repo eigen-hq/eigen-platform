@@ -32,11 +32,11 @@
   const bringBack = (x: Db, t: number) =>
     act.run("restore", async () => {
       const c = must(await api.POST("/v0/apps/{name}/database/restore", { params: { path: { name: x.app } }, body: { at: new Date(t).toISOString(), reason: `the database back to ${time(t)}, from an agent's answer in the console` } }));
-      return waits(c) ? "Asked for. It waits for a yes under Changes." : `On its way: the database of ${x.title} goes back to ${time(t)}. What it holds now stays in a safety backup, so this can be undone.`;
+      return waits(c) ? "Asked for. It waits for approval under Changes." : `On its way: the database of ${x.title} goes back to ${time(t)}. What it holds now stays in a safety backup, so this can be undone.`;
     });
 </script>
 
-<Frame {r} {act} reading="reading the database of {b.subject}" doing="the database of {b.subject}" gone="{b.subject} is no longer in the cell.">
+<Frame {r} {act} reading="loading the database of {b.subject}" doing="the database of {b.subject}" gone="{b.subject} is no longer in the cell.">
   {#snippet children(g)}
     {#if !g.db}
       <p class="none">{b.subject} has no database of its own.</p>
@@ -51,7 +51,7 @@
         <div class="pline0">
           <span class="cap2">Back to</span>
           <Stepper value={time(t)} label="Back to which hour" down={() => (back = h + 1)} up={() => (back = h - 1)} min={h >= most} max={h <= 1} />
-          {#if admin}<button type="button" class="b sm p" disabled={!!act.busy || !reached(x, t)} onclick={() => bringBack(x, t)}>Bring back</button>{/if}
+          {#if admin}<button type="button" class="b sm p" disabled={!!act.busy || !reached(x, t)} onclick={() => bringBack(x, t)}>Restore</button>{/if}
         </div>
         {#if !reached(x, t)}<p class="none">No copy reaches that hour: step to another.</p>{/if}
       {:else}

@@ -47,7 +47,7 @@ About this mail:
   Zu dieser Mail:
 
 Add a machine first.
-  Füg zuerst einen Server hinzu.
+  Füge zuerst einen Server hinzu.
 
 All fields are empty.
   Alle Felder sind leer.
@@ -107,7 +107,7 @@ Ask whoever set up this cell: the storage its installer brings can do it.
   Frag, wer die Plattform eingerichtet hat: Mit dem Speicher, den der Installer mitbringt, geht es.
 
 Attach it again.
-  Hänge sie noch einmal an.
+  Hänge sie erneut an.
 
 Backup
   Backup
@@ -136,10 +136,10 @@ Change {name} {~does} the app.
   Die Änderung {name} {does|installs=installiert|updates=aktualisiert|{does}} die App.
 
 Check it for a typo.
-  Prüf die Schreibweise.
+  Prüfe die Schreibweise.
 
 Checking the packages again: {error}
-  Die Pakete werden noch einmal geprüft: {error}
+  Die Pakete werden erneut geprüft: {error}
 
 Choose another one.
   Wähle etwas anderes.
@@ -166,16 +166,16 @@ Contact
   Kontakt
 
 Copy it again, all of it at once.
-  Kopier alles noch einmal, in einem Stück.
+  Kopiere alles erneut, in einem Stück.
 
 Copy it from the page of the repository.
-  Kopier ihn von der Seite des Repositorys.
+  Kopiere ihn von der Seite des Repositorys.
 
 Copy it from the project's page.
-  Kopier ihn von der Seite des Projekts.
+  Kopiere ihn von der Seite des Projekts.
 
 Copy it from your provider's page.
-  Kopier den Wert von der Seite deines Anbieters.
+  Kopiere den Wert von der Seite deines Anbieters.
 
 Data protection officer
   Datenschutzbeauftragter
@@ -192,10 +192,10 @@ Everyone in the company
   Alle in der Firma
 
 Export again, or ask Ops
-  Exportiere noch einmal oder frag Ops
+  Exportiere erneut oder frag Ops
 
 Failed
-  Nicht geklappt
+  Fehlgeschlagen
 
 Fill in one, then save.
   Fülle mindestens eins aus und speichere dann.
@@ -208,7 +208,7 @@ Give {~name} another address first.
   Gib {name} zuerst eine andere Adresse.
 
 Go back and start from the overview.
-  Geh zurück und fang beim Überblick an.
+  Geh zurück und fang bei der Übersicht an.
 
 Groups
   Gruppen
@@ -238,7 +238,7 @@ If it stays like this, let the Ops agent look into it.
   Bleibt es so, lass Ops nachsehen.
 
 Install this as a new app.
-  Installier das hier als neue App.
+  Installiere das hier als neue App.
 
 It came back from the backup of a cell that was lost, so it no longer goes on.
   Das kam aus dem Backup einer verlorenen Plattform zurück und geht deshalb nicht weiter.
@@ -274,7 +274,7 @@ It keeps the company's computers.
   Darin stehen die Computer der Firma.
 
 It keeps what agents and people note down.
-  Darin steht, was Agenten und Menschen notieren.
+  Darin steht, was Agenten und Personen notieren.
 
 It lets agents act in an app without asking.
   Damit dürfen Agenten in einer App handeln, ohne zu fragen.
@@ -320,7 +320,7 @@ It was set up that way, so no second one can join.
   So wurde sie eingerichtet, deshalb kann kein zweiter dazukommen.
 
 It was taken back, or the link is old.
-  Sie wurde zurückgenommen, oder der Link ist alt.
+  Sie wurde zurückgezogen, oder der Link ist alt.
 
 It worked for seven days.
   Er galt sieben Tage lang.
@@ -338,7 +338,7 @@ Look at it and decide
   Ansehen und entscheiden
 
 Look at the repository for its name.
-  Such im Repository nach dem richtigen Namen.
+  Suche im Repository nach dem richtigen Namen.
 
 Look at your open requests.
   Sieh dir deine offenen Anfragen an.
@@ -356,7 +356,7 @@ Make it a company app if its data matters.
   Mach sie zur Firmen-App, wenn ihre Daten wichtig sind.
 
 Make it shorter.
-  Schreib es kürzer.
+  Schreibe es kürzer.
 
 Malware scan
   Prüfung auf Schadsoftware
@@ -371,7 +371,7 @@ No
   Nein
 
 No backup holds it, so nothing brings it back.
-  Davon gibt es kein Backup. Danach lässt sich also nichts mehr zurückholen.
+  Davon gibt es kein Backup. Danach lässt sich also nichts mehr wiederherstellen.
 
 Nobody here has this name
   So heißt hier niemand
@@ -500,10 +500,10 @@ Say it in a few sentences.
   Sag es in ein paar Sätzen.
 
 Say it shorter.
-  Schreib es kürzer.
+  Schreibe es kürzer.
 
 Search for it under Knowledge.
-  Such unter „Wissen“ danach.
+  Suche unter „Wissen“ danach.
 
 See how your cell is now
   Sehen, wie es deiner Plattform jetzt geht
@@ -533,7 +533,7 @@ See yours under Your own apps.
   Sieh unter „Eigene Apps“ nach, welche dir gehören.
 
 Send it again.
-  Schick sie noch einmal.
+  Schicke sie erneut.
 
 Sent by your cell
   Gesendet von deiner Plattform
@@ -654,7 +654,7 @@ The key is missing
   Der Schlüssel fehlt
 
 The largest upload is more than 0
-  Die Grenze für einen Upload muss größer als 0 sein
+  Das Limit für einen Upload muss größer als 0 sein
 
 The link is missing
   Der Link fehlt
@@ -690,13 +690,13 @@ The place your backups go to did not hand over this export
   Der Ort deiner Backups hat diesen Export nicht herausgegeben
 
 The platform tries again by itself.
-  Die Plattform versucht es von selbst noch einmal.
+  Die Plattform versucht es von selbst erneut.
 
 The program's documentation names it.
   Er steht in der Anleitung des Programms.
 
 The record of what happened cannot be read right now
-  Das Protokoll lässt sich gerade nicht lesen
+  Das Aktivitätsprotokoll lässt sich gerade nicht lesen
 
 The value for {name} is empty or too long
   Der Wert für {name} ist leer oder zu lang
@@ -729,7 +729,7 @@ There is nothing at this address
   Unter dieser Adresse ist nichts
 
 There is nothing to bring back
-  Es gibt nichts zurückzuholen
+  Es gibt nichts wiederherzustellen
 
 These quiet hours do not work
   Diese Ruhezeiten gehen nicht
@@ -816,7 +816,7 @@ This key does not work
   Dieser Schlüssel geht nicht
 
 This limit does not work
-  Diese Grenze geht nicht
+  Dieses Limit geht nicht
 
 This link does not work any more
   Dieser Link gilt nicht mehr
@@ -852,19 +852,19 @@ To grow, move it to a new server: Backups, Take it along.
   Soll sie wachsen, zieh auf einen neuen Server um: „Backups“, „Alles mitnehmen“.
 
 Try again in a few minutes.
-  Versuch es in ein paar Minuten noch einmal.
+  Versuche es in ein paar Minuten erneut.
 
 Try again in a minute.
-  Versuch es in einer Minute noch einmal.
+  Versuche es in einer Minute erneut.
 
 Try again later.
-  Versuch es später noch einmal.
+  Versuche es später erneut.
 
 Try again, or ask Ops
-  Versuch es noch einmal oder frag Ops
+  Versuche es erneut oder frag Ops
 
 Try again.
-  Versuch es noch einmal.
+  Versuche es erneut.
 
 Try one like anna.weber.
   Nimm zum Beispiel anna.weber.
@@ -879,7 +879,7 @@ Type a name.
   Gib einen Namen ein.
 
 Type it again.
-  Gib es noch einmal ein.
+  Gib es erneut ein.
 
 Understood
   =
@@ -918,7 +918,7 @@ Whoever hosts the cell does not allow that
   Dein Hosting lässt das nicht zu
 
 Whoever set up this cell runs its installer once more: it adds what is missing.
-  Wer die Plattform eingerichtet hat, startet den Installer noch einmal. Er ergänzt, was fehlt.
+  Wer die Plattform eingerichtet hat, startet den Installer erneut. Er ergänzt, was fehlt.
 
 Whose data
   Wessen Daten
@@ -1002,7 +1002,7 @@ copying
   wird kopiert
 
 cut off from the network
-  vom Netz abgeschnitten
+  vom Netz getrennt
 
 database
   =
@@ -1084,7 +1084,7 @@ mail
   =
 
 making a new admin password
-  ein neues Admin-Passwort wird angelegt
+  ein neues Admin-Passwort wird erstellt
 
 medium
   =
@@ -1165,7 +1165,7 @@ restore
 // {copyName}: …
 // {copyName}: none
 restoring {~copyName}
-  {copyName} wird zurückgeholt
+  {copyName} wird wiederhergestellt
 
 rule "{name}" keeps it out
   die Regel „{name}“ verbietet das
@@ -1262,13 +1262,13 @@ via assistant
   über den Assistenten
 
 viewer
-  Einblick
+  Betrachter
 
 volumes
   =
 
 waiting for approval
-  wartet auf Freigabe
+  wartet auf Genehmigung
 
 waiting for the change to roll out
   wartet, bis die App mit der Änderung läuft
@@ -1416,7 +1416,7 @@ warn
 
 // {username}: the installation
 {~username} was not made by the cell's sign-in.
-  {username|the installation=Die Installation|{username}} wurde nicht in der Anmeldung der Plattform angelegt.
+  {username|the installation=Die Installation|{username}} wurde nicht in der Anmeldung der Plattform erstellt.
 
 // {what}: …
 {~what} did not run

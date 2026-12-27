@@ -151,7 +151,7 @@
     delete tried[a.name];
     try {
       const c = must(await api.DELETE("/v0/apps/{name}", { params: { path: { name: a.name }, query: { deleteData: true, reason: "a copy from a backup, removed to free storage on the Storage page" } } }));
-      did[a.name] = waits(c) ? "Asked for; it waits for a yes under Changes." : "Going. Its room comes back in a minute.";
+      did[a.name] = waits(c) ? "Asked for; it waits for approval under Changes." : "Going. Its room comes back in a minute.";
       asking = "";
       await load();
     } catch (e) {
@@ -168,7 +168,7 @@
     delete tried[key];
     try {
       const c = must(await api.DELETE("/v0/leftovers/{name}", { params: { path: { name }, query: { reason: `delete the data ${name} left when it was removed, to free storage on the Storage page` } } }));
-      did[key] = waits(c) ? "Asked for; it waits for a yes under Changes." : "Going. Its room comes back in a minute.";
+      did[key] = waits(c) ? "Asked for; it waits for approval under Changes." : "Going. Its room comes back in a minute.";
       asking = "";
       await load();
     } catch (e) {

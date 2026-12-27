@@ -16,14 +16,17 @@ Its log says
 It looked for
   Gesucht hat sie
 
+Approve
+  Genehmigen
+
 deciding on a change of {s.title}
   die Entscheidung über eine Änderung an {s.title}
 
 It ran until the last change
   Bis zur letzten Änderung lief sie
 
-{headline(because, s.title)}, {ago(because.finishedAt!)}. Take that back first: it often helps, and no data is lost.
-  {headline(because, s.title)}, {ago(because.finishedAt!)}. Nimm das zuerst zurück: Es hilft oft, und es gehen keine Daten verloren.
+{headline(because, s.title)}, {ago(because.finishedAt!)}. Undo that first: it often helps, and no data is lost.
+  {headline(because, s.title)}, {ago(because.finishedAt!)}. Mach das zuerst rückgängig: Es hilft oft, und es gehen keine Daten verloren.
 
 Undo it
   Rückgängig machen
@@ -35,10 +38,10 @@ It often helps, takes a minute or two, and no data is lost.
   Das hilft oft, dauert ein, zwei Minuten, und es gehen keine Daten verloren.
 
 Go back to a backup
-  Hol ein Backup zurück
+  Stelle ein Backup wieder her
 
 If that does not help, go back to a backup
-  Hilft das nicht, hol ein Backup zurück
+  Hilft das nicht, stelle ein Backup wieder her
 
 You pick a moment when it still worked. What it holds now stays in a safety backup.
   Du wählst einen Zeitpunkt, an dem sie noch lief. Was jetzt darin ist, bleibt in einem eigenen Backup.
@@ -52,8 +55,8 @@ I find out why and repair it
 With an AI, I find out why and repair it
   Mit einer KI finde ich heraus, warum, und repariere sie
 
-I look at its logs and what changed before. What cannot be taken back, I ask you first.
-  Ich sehe mir die Logs an und was sich vorher geändert hat. Bevor ich etwas tue, das sich nicht zurücknehmen lässt, frage ich dich.
+I look at its logs and what changed before. What cannot be undone, I ask you first.
+  Ich sehe mir die Logs an und was sich vorher geändert hat. Bevor ich etwas tue, das sich nicht rückgängig machen lässt, frage ich dich.
 
 It takes a few minutes to connect one, and helps the next time too.
   Eine zu verbinden dauert ein paar Minuten und hilft auch beim nächsten Mal.

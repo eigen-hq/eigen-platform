@@ -33,7 +33,7 @@ const face = (y: number) => Math.max(EDGE, 10 + Math.sqrt(Math.max(0, 28 * 28 - 
 
 /** The canvas lies over the host; each gate's row carries data-gate, its wall data-wall with the switch in it, its two ways data-lane near and far. */
 export function gates(el: HTMLCanvasElement, host: HTMLElement, get: () => Gate[]) {
-  const ctx = el.getContext("2d")!, look = palette(el), R = dice(31), at = hand(el, host), glow = lights();
+  const ctx = el.getContext("2d")!, look = palette(), R = dice(31), at = hand(el, host), glow = lights();
   const bodies = new Map<string, Body[]>(), grains = new Map<string, Grain[]>(), bumps: { key: string; y: number; t: number; way: number }[] = [];
   const beads = Array.from({ length: 1600 }, () => ({ u: R(), v: spread(R), sp: 0.5 + R(), s: 2.2 + R() * R() * 3.4, seed: R() * 40 }));
   let rows = new Map<string, Row>(), warn: HTMLCanvasElement | undefined, of: unknown;

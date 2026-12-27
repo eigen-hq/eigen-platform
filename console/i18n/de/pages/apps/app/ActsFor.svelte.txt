@@ -4,7 +4,7 @@ ${groupNames(groups).join(", ")} and their teams
 everyone who may open both apps
   alle, die beide Apps öffnen dürfen
 
-reading the apps and groups of the cell
+loading the apps and groups of the cell
   das Laden der Apps und Gruppen
 
 Let ${title} use ${other} for ${forWhom(pickGroups)}, from the console
@@ -14,13 +14,13 @@ letting ${title} use ${other}
   der Zugriff von ${title} auf ${other}
 
 Stop ${title} from using ${u.app} for people, from the console
-  In der Console beendet: ${title} nutzt ${u.app} nicht mehr für Menschen
+  In der Console beendet: ${title} nutzt ${u.app} nicht mehr für Personen
 
 taking ${u.title} away from ${title}
   das Trennen von ${title} und ${u.title}
 
 Stop ${title} from calling ${op} for people, from the console
-  In der Console entzogen: ${title} ruft ${op} nicht mehr für Menschen auf
+  In der Console entzogen: ${title} ruft ${op} nicht mehr für Personen auf
 
 taking that away from ${title}
   das Entziehen dieses Rechts bei ${title}

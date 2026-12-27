@@ -11,7 +11,7 @@ Which data
   Welche Daten
 
 How many people
-  Wie viele Menschen
+  Wie viele Personen
 
 When it happened
   Wann es passiert ist
@@ -74,13 +74,13 @@ Known since {day(b.knownAt)}. The law gives 72 hours from then to tell the autho
   Bekannt seit {day(b.knownAt)}. Ab da gibt das Gesetz 72 Stunden, um es der Behörde zu melden, falls du musst.
 
 {made} is in your downloads. Copy the answers from it into the form of your authority, or send it to them.
-  {made} liegt in deinen Downloads. Übertrag die Antworten in das Formular deiner Behörde, oder schick ihr die Seite.
+  {made} liegt in deinen Downloads. Übertrag die Antworten in das Formular deiner Behörde, oder schicke ihr die Seite.
 
-making the report
+creating the report
   das Erstellen der Meldung
 
 Please find out whether somebody got at people's data, whose and how many, and write what you find into the case: ${b!.what}
-  Bitte finde heraus, ob jemand an Daten von Menschen gekommen ist, an wessen und wie viele, und trag in den Fall ein, was du findest: ${b!.what}
+  Bitte finde heraus, ob jemand an Daten von Personen gekommen ist, an wessen und wie viele, und trage in den Fall ein, was du findest: ${b!.what}
 
 Find it out for me
   Finde es für mich heraus
@@ -92,7 +92,7 @@ I have sent it
   Ich habe sie abgeschickt
 
 Please write a short letter to the people this is about, in plain words: what happened, what it can mean for them, what we did and what they can do. The case: ${b!.what}
-  Bitte schreib den Betroffenen einen kurzen Brief in einfachen Worten: was passiert ist, was es für sie bedeuten kann, was wir getan haben und was sie tun können. Der Fall: ${b!.what}
+  Bitte schreibe den Betroffenen einen kurzen Brief in einfachen Worten: was passiert ist, was es für sie bedeuten kann, was wir getan haben und was sie tun können. Der Fall: ${b!.what}
 
 Write the letter for me
   Schreib mir den Brief

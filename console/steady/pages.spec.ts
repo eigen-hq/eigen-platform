@@ -124,7 +124,7 @@ test("Pressing a deleted folder brings it back", async ({ page }) => {
   await page.mouse.down();
   await page.waitForTimeout(200); // a finger stays a moment, and the button has moved by then
   await page.mouse.up();
-  await expect(line.getByRole("button", { name: "Bring back Scans" })).toHaveCount(0);
+  await expect(line.getByRole("button", { name: "Restore Scans" })).toHaveCount(0);
 });
 
 // The page of an app once ended its own reloads with the first answer: what a

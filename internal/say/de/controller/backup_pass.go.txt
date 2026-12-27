@@ -12,7 +12,7 @@ The backup of {title} did not finish
   Das Backup von {title} ist nicht fertig geworden
 
 Back it up again from the app's page; if it fails again, ask an agent
-  Sichere die App auf ihrer Seite noch einmal. Klappt das wieder nicht, frag einen Agenten
+  Sichere die App auf ihrer Seite erneut. Klappt das wieder nicht, frag einen Agenten
 
 The backup of {app} did not run
   Das Backup von {app} ist nicht gelaufen
@@ -21,10 +21,10 @@ Nothing was copied
   Gesichert wurde nichts
 
 the cell has no backup target yet
-  es gibt noch keinen Ort für die Backups
+  es gibt noch keinen Speicherort für die Backups
 
 Set one under Backups
-  Leg unter „Backups“ einen Ort fest
+  Lege unter „Backups“ einen Speicherort fest
 
 app {app} does not exist
   die App {app} gibt es nicht

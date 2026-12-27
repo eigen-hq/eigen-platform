@@ -79,7 +79,7 @@
   <canvas bind:this={cv} aria-hidden="true"></canvas>
   {#each sides as { side, list } (side)}
     <div class="side {side}">
-      <div class="ends"><span><Icon name="globe" size={16} />Outside</span><span><Icon name="home" size={16} />Your house</span></div>
+      <div class="ends"><span><Icon name="globe" size={16} />Outside</span><span><Icon name="home" size={16} />Your servers</span></div>
       {#each list as g, i (g.key)}
         {@const on = isOn(s, g.key)}
         <div class="g {g.side} {g.way}" class:on class:gap={!on && !g.extra} class:extra={g.extra} style:--i={i} data-gate={g.key} role="group" aria-label="{g.label}: {on ? 'on' : 'off'}">

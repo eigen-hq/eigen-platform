@@ -28,8 +28,8 @@ Apps
 None yet
   Noch keine
 
-Needs you
-  Braucht dich
+Action required
+  Aktion erforderlich
 
 Agent repairing
   Agent repariert
@@ -82,8 +82,8 @@ last backup, complete
 the last backup failed
   das letzte Backup hat nicht geklappt
 
-Bring back a file from yesterday
-  Hol eine Datei von gestern zurück
+Restore a file from yesterday
+  Stelle eine Datei von gestern wieder her
 
 Where are the copies kept?
   Wo liegen die Kopien?
@@ -181,8 +181,8 @@ What does most of it go to?
 Can I change the budget?
   Kann ich das Budget ändern?
 
-Cut off from the network
-  Vom Netz abgeschnitten
+Disconnected from the network
+  Vom Netz getrennt
 
 ${t(a.name)} brought a malicious package.
   ${t(a.name)} hat ein schädliches Paket mitgebracht.
@@ -193,8 +193,8 @@ It runs, but reaches nothing until the package is gone.
 See what to do
   Ansehen, was zu tun ist
 
-The brain of your agents
-  Das Gehirn deiner Agenten
+The model of your agents
+  Das Modell deiner Agenten
 
 Your changes need a look
   Deine Änderungen brauchen einen Blick
@@ -227,7 +227,7 @@ ${held.length} files with malware are in quarantine
   ${held.length} Dateien mit Schadsoftware sind in Quarantäne
 
 No machine has the room for the scanner. Add one, start it anyway, or go without it.
-  Kein Server hat Platz für den Scanner. Füg einen hinzu, starte ihn trotzdem oder verzichte darauf.
+  Kein Server hat Platz für den Scanner. Füge einen hinzu, starte ihn trotzdem oder verzichte darauf.
 
 Its signatures do not renew. See why, and have Ops repair it.
   Seine Signaturen erneuern sich nicht. Sieh nach, warum, und lass es Ops reparieren.
@@ -244,7 +244,7 @@ Shall I update ${hole(first)}?
 Shall I update ${names(holes.map(hole))}?
   Soll ich ${names(holes.map(hole))} aktualisieren?
 
-${holes.length === 1 ? "It has" : "They have"} serious holes that attackers know, and the new version may close them. I make a backup first and go back if it does not work.
+${holes.length === 1 ? "It has" : "They have"} serious vulnerabilities that attackers know, and the new version may close them. I make a backup first and go back if it does not work.
   ${holes.length === 1 ? "Die App hat" : "Die Apps haben"} ernste Lücken, die Angreifer kennen. Die neue Version schließt sie voraussichtlich. Ich sichere vorher alles und gehe zurück, falls es nicht klappt.
 
 Look and update
@@ -271,7 +271,7 @@ See what helps
 Your move from ${m.title}
   Dein Umzug von ${m.title}
 
-Go on
+Continue
   Weiter
 
 Your cell's setup
@@ -302,7 +302,7 @@ ${names} and ${done.length - 2} more
   ${names} und ${done.length - 2} weitere
 
 ${Word(needed)} needed a person's yes.
-  ${needed === 1 ? "Eine davon brauchte" : `${Word(needed)} davon brauchten`} das Ja eines Menschen.
+  ${needed === 1 ? "Eine davon brauchte" : `${Word(needed)} davon brauchten`} die Genehmigung einer Person.
 
 None of it needed you.
   Nichts davon brauchte dich.
@@ -317,13 +317,13 @@ ${wrong === 1 ? "One thing" : `${Word(wrong)} things`} you should know first: ${
   ${wrong === 1 ? "Eine Sache" : `${Word(wrong)} Sachen`} solltest du zuerst wissen: ${wrong === 1 ? "Das war mein Fehler" : "Das waren meine Fehler"}.
 
 Quiet days. Here is what I did, and what people changed.
-  Ruhige Tage. Das habe ich gemacht, und das haben Menschen geändert.
+  Ruhige Tage. Das habe ich gemacht, und das haben Personen geändert.
 
 Quiet days. Here is what I did.
   Ruhige Tage. Das habe ich gemacht.
 
 My mistake: ${undoneBy.get(c.name)} undid it.
-  Mein Fehler: ${undoneBy.get(c.name)} hat es zurückgenommen.
+  Mein Fehler: ${undoneBy.get(c.name)} hat es rückgängig gemacht.
 
 My mistake: it did not work${c.phase === "RolledBack" ? ", so I put it back as it was" : ""}.
   Mein Fehler: Es hat nicht geklappt${c.phase === "RolledBack" ? ", deshalb ist alles wieder, wie es war" : ""}.
@@ -332,7 +332,7 @@ My mistakes
   Meine Fehler
 
 What people changed
-  Was Menschen geändert haben
+  Was Personen geändert haben
 
 What I did
   Was ich gemacht habe

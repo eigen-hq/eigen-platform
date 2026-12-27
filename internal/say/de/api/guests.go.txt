@@ -14,7 +14,7 @@ Only they open it.
   Nur sie kann die App öffnen.
 
 Share it with the company first, then let others in.
-  Gib sie zuerst für die Firma frei, dann kannst du andere hereinlassen.
+  Gib sie zuerst für die Firma frei, dann kannst du anderen Zugriff geben.
 
 {title} is nothing people open
   {title} ist keine App, die man öffnet
@@ -32,7 +32,7 @@ Until that is done only admins open it.
   Bis das erledigt ist, können nur Admins sie öffnen.
 
 Finish its setup, then let them in.
-  Schließ zuerst die Einrichtung ab, dann kannst du sie hereinlassen.
+  Schließ zuerst die Einrichtung ab, dann kannst du ihnen Zugriff geben.
 
 {title} needs nobody let in
   Für {title} braucht niemand eine Einladung
@@ -42,7 +42,7 @@ The cell's sign-in does not guard it: whoever has the address opens it.
 
 // {url}: it comes once the app runs
 Send them the address: {~url}
-  Schick einfach die Adresse: {url}
+  Schicke einfach die Adresse: {url}
 
 it comes once the app runs
   sie kommt, sobald die App läuft
@@ -72,10 +72,10 @@ Someone from outside gets their invite there.
   Wer von außen kommt, bekommt die Einladung dorthin.
 
 Enter the address they read.
-  Trag die Adresse ein, unter der du die Person erreichst.
+  Trage die Adresse ein, unter der du die Person erreichst.
 
 Nobody from outside can come in yet
-  Noch kann niemand von außen herein
+  Noch hat niemand von außen Zugriff
 
 The sign-in still learns to keep them to their apps, which takes a minute after a start.
   Die Anmeldung stellt sich gerade noch darauf ein, dass jede Person von außen nur ihre Apps öffnen kann. Nach einem Start dauert das eine Minute.
@@ -106,7 +106,7 @@ Give them the app itself: it names them among its people.
   Gib ihr die App auf der Seite der App: Dort steht sie dann bei den einzelnen Personen.
 
 Add them to a group that opens it.
-  Füg die Person einer Gruppe hinzu, die die App öffnen darf.
+  Füge die Person einer Gruppe hinzu, die die App öffnen darf.
 
 let in to {name}
   hat jetzt Zugang zu {name}
@@ -132,7 +132,7 @@ Take the role from them first.
   {name} ist ein Programm
 
 Only people are from outside.
-  Von außen kommen nur Menschen.
+  Von außen kommen nur Personen.
 
 Leave it out.
   Lass es weg.

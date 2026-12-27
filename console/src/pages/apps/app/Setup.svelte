@@ -196,7 +196,7 @@
     {/if}
   {/each}
 </div>
-{#if mineFailed}<Failure error={mineFailed} doing="reading what your own apps may spend on AI" onretry={() => tries++} />{/if}
+{#if mineFailed}<Failure error={mineFailed} doing="loading what your own apps may spend on AI" onretry={() => tries++} />{/if}
 
 <h3 class="ax-h">How people get in</h3>
 <div class="ax-card">

@@ -38,10 +38,10 @@ Nobody opens ${title(held)} without a group.
   Niemand öffnet ${title(held)} ohne Gruppe.
 
 Choose people ›
-  Menschen auswählen ›
+  Personen auswählen ›
 
 Each of them was given an app without a group. Tap a face to see which.
-  Sie haben eine App bekommen, ohne dass eine Gruppe im Spiel ist. Tipp auf ein Gesicht, um zu sehen, welche.
+  Sie haben eine App bekommen, ohne dass eine Gruppe im Spiel ist. Tippe auf ein Gesicht, um zu sehen, welche.
 
 ${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "open" : "opens"} ${title(held)}, whatever you set for the groups.
   ${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "dürfen" : "darf"} ${title(held)} öffnen, egal was du für die Gruppen festlegst.
@@ -50,7 +50,7 @@ Nobody from outside opens ${title(held)}.
   Niemand von außen darf ${title(held)} öffnen.
 
 Each of them opens only single apps. Tap a face to see which.
-  Sie dürfen nur einzelne Apps öffnen. Tipp auf ein Gesicht, dann siehst du, welche.
+  Sie dürfen nur einzelne Apps öffnen. Tippe auf ein Gesicht, dann siehst du, welche.
 
 until set up
   bis zur Einrichtung
@@ -71,7 +71,7 @@ I set the doors of {title(held)}. It takes a moment.
   Ich ändere den Zugriff auf {title(held)}. Das dauert einen Moment.
 
 Asked for. Someone must say yes.
-  Angefragt. Jemand muss noch Ja sagen.
+  Angefragt. Jemand muss das noch genehmigen.
 
 {plural(openNow.length, "person", "people")} may open {title(held)} now.
   {!openNow.length ? "Jetzt darf niemand" : openNow.length === 1 ? "Jetzt darf eine Person" : `Jetzt dürfen ${openNow.length} Personen`} {title(held)} öffnen.
@@ -106,7 +106,7 @@ Nobody gains or loses it.
 The change
   Zur Änderung
 
-Let them in
+Give access
   Zugriff geben
 
 Take it away

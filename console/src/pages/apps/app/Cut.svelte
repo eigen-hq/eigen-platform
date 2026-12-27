@@ -92,7 +92,7 @@
   const askOps = () =>
     run("asking Ops", async () => {
       const list = open.map((f) => `${f.name} ${f.version ?? ""} (${f.ecosystem}, ${f.id})`).join(", ");
-      const t = must(await api.POST("/v0/tasks", { body: { kind: "ask", app: app.name, input: `${title} is cut off from the network because it brings ${list}, known as malicious. Which version of it comes without, and how do I get there?` } }));
+      const t = must(await api.POST("/v0/tasks", { body: { kind: "ask", app: app.name, input: `${title} is disconnected from the network because it brings ${list}, known as malicious. Which version of it comes without, and how do I get there?` } }));
       onnavigate(itemPath("/agents", t.name));
     });
   function accept(e: SubmitEvent) {
@@ -105,7 +105,7 @@
 
 {#snippet num(n: number)}<span class="mt neu ax-n">{n}</span>{/snippet}
 
-<div class="ch"><span class="ct"><Icon name="shield" /><h2>Cut off from the network</h2></span></div>
+<div class="ch"><span class="ct"><Icon name="shield" /><h2>Disconnected from the network</h2></span></div>
 
 {#if sensed}
   <div class="ds-b"><b>It {sensed.text.short}</b><span>{returning ? "It is on its way back to the network." : `The sensor saw it ${ago(sensed.lastAt)}, and the platform cut ${title} off at once${backed ? ", then took a backup" : ""}.`}</span></div>
@@ -117,14 +117,14 @@
     <a class="b p" href={itemPath(MALWARE, sensed.name)}>See what it did and decide</a>
     {#if backups}<button class="b" onclick={onbackups}>Restore a backup</button>{/if}
   </div>
-  <div class="ax-card gap"><Row icon="book" title="What to do, step by step" note="The guide: an app the sensor cut off" href="/guide/sensor" /></div>
+  <div class="ax-card gap"><Row icon="book" title="What to do, step by step" note="The guide: an app the sensor disconnected" href="/guide/sensor" /></div>
 {:else if cut?.approval.by === "policy:sensor"}
   <div class="ds-b"><b>The sensor saw it do something no app does for its work</b><span>Reading what it was …</span></div>
 {:else}
   <div class="ds-b">
     <b>{open.length ? `It brings ${badPackages(open.length)}` : falseAlarm ? "It was a false alarm" : "The malicious package is gone"}</b>
     <span>
-      {#if open.length}The nightly check found it{said(check?.at)}{backed ? ", and a backup was taken right after the cut" : ""}. {check?.exposed?.length ? "Three" : "Two"} steps bring {title} back.
+      {#if open.length}The nightly check found it{said(check?.at)}{backed ? ", and a backup was taken right after the cut" : ""}. {check?.exposed?.length ? "Three" : "Two"} steps restore {title}.
       {:else if falseAlarm}Checked again{said(check?.at)}: no known malicious package. The platform puts it back by itself within minutes, and no password needs to change.
       {:else}What {title} runs now was checked{said(check?.at)} and brings no known malicious package. It stays off the network until an admin puts it back.{/if}
     </span>

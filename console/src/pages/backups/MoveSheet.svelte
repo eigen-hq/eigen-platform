@@ -208,7 +208,7 @@
   {#if phase === "Completed" || phase === "Succeeded"}<Ok text="done" />{:else if phase === "Failed"}<span class="bad"><Icon name="warn" size={14} />failed</span>{:else if phase === "Running"}<span class="cflag warn"><i></i>Working</span>{:else}<span class="okm">waiting</span>{/if}
 {/snippet}
 
-{#if failed}<Failure error={failed} doing="reading the exports" onretry={load} />{/if}
+{#if failed}<Failure error={failed} doing="loading the exports" onretry={load} />{/if}
 
 {#if list}
   {#if !only}
@@ -347,12 +347,12 @@
     {/if}
     {#each list.found as f, i (i)}
       <Row icon="server" title={f.cell} note={`Exported ${ago(f.completed)}: ${plural(f.apps, "app")}, ${plural(f.people, "person", "people")}, ${bytes(f.bytes)}`}>
-        {#snippet trail()}<button class="b" disabled={!!doing || moving} onclick={() => look(f.folder)}>{doing === `look:${f.folder}` ? "Reading …" : "Look inside"}</button>{/snippet}
+        {#snippet trail()}<button class="b" disabled={!!doing || moving} onclick={() => look(f.folder)}>{doing === `look:${f.folder}` ? "Loading …" : "Look inside"}</button>{/snippet}
       </Row>
     {/each}
     {#if found?.apps.length}
       <Row icon="backup" title={`Backups of ${plural(found.apps.length, "app")} that do not run here`} note={`${found.newest ? `Newest ${ago(found.newest)}, ` : ""}${bytes(found.bytes)}, the apps alone`}>
-        {#snippet trail()}<button class="b" disabled={!!doing || moving} onclick={() => look(BACKUPS)}>{doing === `look:${BACKUPS}` ? "Reading …" : "Look inside"}</button>{/snippet}
+        {#snippet trail()}<button class="b" disabled={!!doing || moving} onclick={() => look(BACKUPS)}>{doing === `look:${BACKUPS}` ? "Loading …" : "Look inside"}</button>{/snippet}
       </Row>
       <details>
         <summary class="prow">
@@ -377,7 +377,7 @@
       </p>
       {#if found.error}<Failure error={quoted("I could not look for a lost cell's backups.", found.error)} doing="looking for a lost cell's backups" onretry={lookAgain} />{/if}
     {/if}
-    {#if list.foundError}<Failure error={`The exports in the backup target could not be read. Details: ${list.foundError}`} doing="reading the exports in the backup target" onretry={load} />{/if}
+    {#if list.foundError}<Failure error={`The exports in the backup target could not be read. Details: ${list.foundError}`} doing="loading the exports in the backup target" onretry={load} />{/if}
     {@render failure("again", "asking the cell to look for a lost cell's backups")}
     {#each Object.keys(tried).filter((k) => k.startsWith("look:")) as k (k)}{@render failure(k, "reading what a move would bring")}{/each}
   </section>

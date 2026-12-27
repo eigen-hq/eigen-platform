@@ -37,7 +37,7 @@
     <div class="n14" style:--n={Math.max(7, nights.length) + 1}>
       {#each nights as n, i (n.at)}
         {@const stamp = new Date(n.at).toDateString() === triedOn}
-        <button type="button" class:now={i === nights.length - 1} title="{n.label}{stamp ? `, ${tried!.passed ? 'brought back and checked' : 'its copy did not come up'}` : ''}" aria-label="{n.label}. See what was kept." onclick={() => open(new Date(n.at).toDateString())}><Moon state={n.state} p={i / Math.max(1, nights.length - 1)} size={22} /><em class:bad={stamp && !tried!.passed}>{#if stamp}<Icon name={tried!.passed ? "check" : "warn"} size={13} />{/if}</em></button>
+        <button type="button" class:now={i === nights.length - 1} title="{n.label}{stamp ? `, ${tried!.passed ? 'restored and checked' : 'its copy did not come up'}` : ''}" aria-label="{n.label}. See what was kept." onclick={() => open(new Date(n.at).toDateString())}><Moon state={n.state} p={i / Math.max(1, nights.length - 1)} size={22} /><em class:bad={stamp && !tried!.passed}>{#if stamp}<Icon name={tried!.passed ? "check" : "warn"} size={13} />{/if}</em></button>
       {/each}
       <span class="soon" title="The next one, tonight"><Moon state="none" size={22} /></span>
     </div>

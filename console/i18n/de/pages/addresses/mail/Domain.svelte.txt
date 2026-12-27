@@ -23,7 +23,7 @@ Not proven yet
   Noch nicht nachgewiesen
 
 add its DKIM record first
-  trag zuerst den DKIM-Eintrag ein
+  trage zuerst den DKIM-Eintrag ein
 
 ${missing} of ${p.records.length} records missing
   ${missing} von ${p.records.length} Einträgen ${missing === 1 ? "fehlt" : "fehlen"}
@@ -32,7 +32,7 @@ Every record answers
   Alle Einträge sind da
 
 Add to an SPF record that exists. Set MX last.
-  Gibt es schon einen SPF-Eintrag, ergänze ihn. Setz MX zuletzt.
+  Gibt es schon einen SPF-Eintrag, ergänze ihn. Setze MX zuletzt.
 
 Mail would land in the wrong mailbox
   Mails kämen im falschen Postfach an

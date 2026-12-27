@@ -9,11 +9,11 @@ page: /malware
 
 An app can be taken over while it runs: through a hole in its code, a stolen password, or a bad update. A sensor on every machine watches what the apps do and acts on what no app does for its work. Ops, the cell's agent, looks at every case first, so you only hear about what needs you. You set nothing up.
 
-**Malware protection** shows it behind the lens **What apps do**: on how many machines the sensor runs, what is open, what cuts an app off at once and what Ops looks at first. An alert that waits for you also stands at the top of Security, under **Waits for you**, with **Cut it off** and **It's harmless** right there (Guide: See whether you are protected).
+**Malware protection** shows it behind the lens **What apps do**: on how many machines the sensor runs, what is open, what disconnects an app at once and what Ops looks at first. An alert that waits for you also stands at the top of Security, under **Waits for you**, with **Disconnect it** and **It's harmless** right there (Guide: See whether you are protected).
 
-## An app was cut off
+## An app was disconnected
 
-The sensor cuts an app off at once when it mines a cryptocurrency, hands a command line to a network connection, or reads the system's password file. A web server that answers its visitors on the app's own port is not one of these. Nobody opens a cut-off app any more, and it reaches nothing outside its own database and files. The cell takes a backup when the app has backups; its data is untouched. You get one mail, and the overview says "<App> is cut off from the network" with what it did.
+The sensor disconnects an app at once when it mines a cryptocurrency, hands a command line to a network connection, or reads the system's password file. A web server that answers its visitors on the app's own port is not one of these. Nobody opens a cut-off app any more, and it reaches nothing outside its own database and files. The cell takes a backup when the app has backups; its data is untouched. You get one mail, and the overview says "<App> is disconnected from the network" with what it did.
 
 1. Open the app and press **See what it did and decide**. You see the command line or the file, the address it connected to, why that matters, and what Ops found.
 2. If Ops found it malicious: **Restore a backup** from before it started, update the app, or remove it. Change the passwords and keys it held.
@@ -26,7 +26,7 @@ Result: people open the app again at its address. Who decided and when stays in 
 Starting a command line or running a program it downloaded is part of the work of many apps, and of someone who took one over. The cell does not cut such an app off; Ops looks at its logs and recent changes first. What it finds harmless stays under **Sorted out** with its reason, and nobody is bothered. When it cannot tell, you get a mail and a row on the overview.
 
 1. Open the alert and read what Ops checked. **Answer Ops, or see what it checked** opens its conversation.
-2. Press **Cut it off** if you do not trust it, **It is harmless** if you know why the app does it, or **Allow it for good** when it does this for its work.
+2. Press **Disconnect it** if you do not trust it, **It is harmless** if you know why the app does it, or **Allow it for good** when it does this for its work.
 
 ## The app is removed since
 
@@ -39,11 +39,11 @@ Result: the alert leaves Start. It stays to read on **Malware protection**.
 
 ## Allow something for good
 
-**Allow it for good** lets one app do one kind of thing from now on, such as Forgejo starting a command line for every push. The sensor keeps no alert of it for that app, and other apps are watched as before. The apps you allowed something are listed under **Allowed for good** on the same page; **Take it back** watches them again. An app you install again starts watched.
+**Allow it for good** lets one app do one kind of thing from now on, such as Forgejo starting a command line for every push. The sensor keeps no alert of it for that app, and other apps are watched as before. The apps you allowed something are listed under **Allowed for good** on the same page; **Undo** watches them again. An app you install again starts watched.
 
 ## Good to know
 
-- An app the sensor cut off comes back only when an admin puts it back. Ops cannot do that, nor can an assistant.
+- An app the sensor disconnected comes back only when an admin puts it back. Ops cannot do that, nor can an assistant.
 - The sensor knows miners by their names and by the mining pools they name. A miner under a new name, or one built into the app's own program, passes it.
 - It cannot see what an app does with the rights it has for its work, such as sending its own data somewhere.
 - It costs about 110 MiB of memory and a tenth of a core on every machine.
@@ -56,7 +56,7 @@ Result: the alert leaves Start. It stays to read on **Malware protection**.
 
 ## Details
 
-- The rules: `miner`, `reverse-shell`, `secrets` and `fan-out` (the app reached more servers in a minute than the cell allows) cut the app off at once; `shell` (a command line started by the app's own program) and `new-program` (a program the app wrote while it ran) go to Ops first. An admin's own command line in an app is not counted.
-- An alert stays 90 days after the app last did it, and repeats count up. Once you put an app back, doing it again is a new alert, and the app is cut off again.
+- The rules: `miner`, `reverse-shell`, `secrets` and `fan-out` (the app reached more servers in a minute than the cell allows) disconnect the app at once; `shell` (a command line started by the app's own program) and `new-program` (a program the app wrote while it ran) go to Ops first. An admin's own command line in an app is not counted.
+- An alert stays 90 days after the app last did it, and repeats count up. Once you put an app back, doing it again is a new alert, and the app is disconnected again.
 - Apps in the sandbox are watched through the sandbox itself, apps on the machine through the machine's kernel. What the platform runs beside an app, such as its database, is left out.
 - Scripts and assistants read it through the API: `listAlerts` and `getAlert`. The decisions are `decideAlert`, `setSensorAllowed` and `reconnectApp`, for an admin; an agent asks them for a yes first, or follows their words about the alert.

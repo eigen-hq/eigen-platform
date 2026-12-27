@@ -4,8 +4,8 @@ ${name} did not start.
 ${name} is down.
   ${name} ist ausgefallen.
 
-Cut off
-  Abgeschnitten
+Disconnected
+  Vom Netz getrennt
 
 Did not start
   Nicht gestartet
@@ -44,13 +44,13 @@ ${plural(needs, "thing waits", "things wait")} for you.
   ${plural(needs, "Sache wartet", "Sachen warten")} auf dich.
 
 ${plural(waiting.length, "change waits", "changes wait")} for your OK.
-  ${plural(waiting.length, "Änderung wartet", "Änderungen warten")} auf dein Ja.
+  ${plural(waiting.length, "Änderung wartet", "Änderungen warten")} auf deine Genehmigung.
 
-${name(cut)} is cut off from the network.
-  ${name(cut)} ist vom Netz abgeschnitten.
+${name(cut)} is disconnected from the network.
+  ${name(cut)} ist vom Netz getrennt.
 
-${cut.length} apps are cut off from the network.
-  ${cut.length} Apps sind vom Netz abgeschnitten.
+${cut.length} apps are disconnected from the network.
+  ${cut.length} Apps sind vom Netz getrennt.
 
 ${cut.length === 1 ? "It brought" : "They brought"} a malicious package: see what to change.
   ${cut.length === 1 ? "Ein schädliches Paket war dabei" : "Schädliche Pakete waren dabei"}. Sieh dir an, was zu ändern ist.
@@ -68,7 +68,7 @@ ${out.length} apps wait for ${on}.
   ${out.length} Apps warten auf ${on}.
 
 A fix is waiting for your OK.
-  Eine Lösung wartet auf dein Ja.
+  Eine Lösung wartet auf deine Genehmigung.
 
 Ops can find out why.
   Ops kann herausfinden, warum.
@@ -143,7 +143,7 @@ The cell is ready.
   Alles ist bereit.
 
 Add the first app.
-  Füg die erste App hinzu.
+  Füge die erste App hinzu.
 
 Nothing waits for you.
   Nichts wartet auf dich.

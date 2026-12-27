@@ -196,15 +196,15 @@
       <button class="b no" disabled={busy} onclick={() => decide("reject")}>Yes, decline</button>
       <button class="b" disabled={busy} onclick={() => (declining = false)}>Keep it</button>
     {:else}
-      <button class="b p" disabled={busy || (draft !== null && !draftOk) || edited === null} onclick={() => decide("approve")}>{edited ? "Yes, as edited" : draft ? "Yes, with these checks" : "Yes"}</button>
-      <button class="b" disabled={busy} onclick={() => (declining = true)}>No</button>
+      <button class="b p" disabled={busy || (draft !== null && !draftOk) || edited === null} onclick={() => decide("approve")}>{edited ? "Approve as edited" : draft ? "Approve with these checks" : "Approve"}</button>
+      <button class="b" disabled={busy} onclick={() => (declining = true)}>Decline</button>
       {#if !put}<button class="b q" disabled={busy} onclick={() => later(tomorrow())}>Later</button>{/if}
       {#if editable && !draft}<button type="button" class="lk more" onclick={() => ((draft = []), (draftOk = true))}>{c.checks.length ? "Change the checks" : "Add checks"}</button>{/if}
       {#if patchable && edit === null}<button type="button" class="lk" class:more={!editable || !!draft} onclick={startEdit}>Edit the change</button>{/if}
     {/if}
   </div>
 {/if}
-{#if c.mayDecide && put}<p class="small put" role="status">All right, it waits. I bring it up again {put.later ? when(put.later) : "soon"}. <button type="button" class="lk" disabled={busy} onclick={() => later()}>Bring back</button></p>{/if}
+{#if c.mayDecide && put}<p class="small put" role="status">All right, it waits. I bring it up again {put.later ? when(put.later) : "soon"}. <button type="button" class="lk" disabled={busy} onclick={() => later()}>Show it now</button></p>{/if}
 {#if lateFailed}<div class="ff"><Failure error={lateFailed} /></div>{/if}
 {#if failed}<div class="ff"><Failure error={failed} doing="the decision on {title}, change {c.name}" onretry={() => decide(last)} /></div>{/if}
 

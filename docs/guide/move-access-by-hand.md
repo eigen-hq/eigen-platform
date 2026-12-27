@@ -21,17 +21,17 @@ Sign in at entra.microsoft.com as a global administrator.
    - `Files.Read.All`, `Sites.Read.All`
 4. Press "Grant admin consent" and confirm.
 5. Under "Certificates & secrets", press "New client secret", choose three months, and copy its "Value" at once: it is shown only now.
-6. In the console, open `https://console.{{domain}}/move`, choose Microsoft 365, and open **Microsoft does not take the code?**, **Sign in with a link**, **That does not work either?** and **Enter a registration**. Enter the three values and press **Go on**.
+6. In the console, open `https://console.{{domain}}/move`, choose Microsoft 365, and open **Microsoft does not take the code?**, **Sign in with a link**, **That does not work either?** and **Enter a registration**. Enter the three values and press **Continue**.
 
 ## At Google
 
 Sign in at console.cloud.google.com as a super administrator.
 
 1. Make a new project, named "Move".
-2. Under "APIs & Services", switch on these five: Admin SDK, Gmail, Google Calendar, People and Google Drive.
+2. Under "APIs & Services", turn on these five: Admin SDK, Gmail, Google Calendar, People and Google Drive.
 3. Under "IAM & Admin", "Service Accounts", press "Create service account", name it "move" and press "Done". It needs no roles.
 4. Open it, then "Keys", "Add key", "Create new key", "JSON" and "Create". The key file downloads.
-5. In the console, open `https://console.{{domain}}/move`, choose Google Workspace, press **I have a key file already**, choose the file, enter the address you manage Google with and press **Go on**.
+5. In the console, open `https://console.{{domain}}/move`, choose Google Workspace, press **I have a key file already**, choose the file, enter the address you manage Google with and press **Continue**.
 6. The console now shows a page at Google where everything is filled in: press "Authorize" there.
 
 Result: the cell looks at what you have there, and you go on in the console as with the easy way.
@@ -43,5 +43,5 @@ The cell cannot delete a registration somebody else made. The page says so at th
 ## If it does not work
 
 - Google says that keys are not allowed: a rule of your company forbids them ("Disable service account key creation"). Someone who manages Google Cloud can lift it for this one project.
-- "One part of Google is still switched off for the key": one of the five is missing, or it was switched on only a minute ago. The cell tries again by itself.
+- "One part of Google is still turned off for the key": one of the five is missing, or it was turned on only a minute ago. The cell tries again by itself.
 - "The key does not work any more": the secret ran out or was copied from the wrong column. Make a new one and take its value, not its ID.

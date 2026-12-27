@@ -17,10 +17,10 @@ Each copy is locked with the cell's key and kept outside the cell.
   Jede Kopie ist mit dem Schlüssel der Plattform verschlüsselt und liegt außerhalb der Plattform.
 
 Restore test of ${title(apps.find((a) => a.name === n)!)}
-  Probelauf mit dem Backup von ${title(apps.find((a) => a.name === n)!)}
+  Wiederherstellungstest mit dem Backup von ${title(apps.find((a) => a.name === n)!)}
 
 Restore tests of ${n} apps
-  Probeläufe mit den Backups von ${n} Apps
+  Wiederherstellungstests mit den Backups von ${n} Apps
 
 A copy of the newest backup comes up, is checked and goes again.
   Eine Kopie des neuesten Backups startet, wird geprüft und verschwindet wieder.

@@ -32,7 +32,7 @@ const PAGES: Record<string, [href: string, label: string]> = {
   listNodes: ["/machines", "See the machines"],
   bookMachine: ["/machines", "Add a machine"],
   createJoin: ["/machines", "Add a machine"],
-  listExtras: ["/machines", "See what is switched on"],
+  listExtras: ["/machines", "See what is turned on"],
   setExtra: ["/machines", "Open Machines"],
   updateApp: ["/apps", "See your apps"],
   getStorage: ["/storage", "See what fills it"],

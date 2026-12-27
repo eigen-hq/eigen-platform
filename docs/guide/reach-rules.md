@@ -23,9 +23,9 @@ Result: every app's rules can name it. Each place shows which apps do; one a rul
 ## See and change the door
 
 1. Open the app's page and under **How one gets in** press **From where**. The picture shows where visitors come from, each place, country and the rest of the world, and at the wall whether they get in, sign in first or stay out. An app with ports or rules for a part of it has a picture for each.
-2. Under **Ask the door**, pick a person and a place: "Would Lea get in from France?" The cell answers yes or no, and **Why?** shows the rule that decides. Nothing is sent to the app.
-3. Pick what to change, such as "Only from some countries", "Only for some people", "Only from an office" or **Keep someone out**, and press **Put it at the door**. For where the app itself connects, pick **Only to some servers** or **Never to somewhere**.
-4. The picture now shows how it would be, as a draft. Ask it again, then press **Save**, or **Never mind**.
+2. Under **Test access**, pick a person and a place: "Would Lea get in from France?" The cell answers yes or no, and **Why?** shows the rule that decides. Nothing is sent to the app.
+3. Pick what to change, such as "Only from some countries", "Only for some people", "Only from an office" or **Block someone**, and press **Save the rule**. For where the app itself connects, pick **Only to some servers** or **Never to somewhere**.
+4. The picture now shows how it would be, as a draft. Ask it again, then press **Save**, or **Cancel**.
 
 Result: the new rules hold in a moment. An undo of the change, under Changes, `https://console.{{domain}}/changes`, brings the door back as it was.
 
@@ -52,11 +52,11 @@ A rule that only keeps people out, or keeps an app from places, applies by itsel
 Under **From where**, **How much** holds two things for the app:
 
 - What one visitor may do: press **Add a limit**, say for which part (`/` is the whole app), how many requests a minute or a day, and how large an upload may be. Press **Add it**, then **Save**.
-- How fast it sends to the internet, all visitors together. A pick is a change that waits for a yes.
+- How fast it sends to the internet, all visitors together. A pick is a change that waits for approval.
 
 ## When it gets too much
 
-When far too many visitors or crawlers come at once, press **Check every visitor** at the foot of **From where** and pick for how long. Each browser then solves a small sum before it gets in, which people hardly notice. It applies at once and ends by itself; **Stop the check** ends it earlier. The app's page says so while it runs. The cell switches it on by itself in a flood (Guide: How the cell protects itself).
+When far too many visitors or crawlers come at once, press **Check every visitor** at the foot of **From where** and pick for how long. Each browser then solves a small sum before it gets in, which people hardly notice. It applies at once and ends by itself; **Stop the check** ends it earlier. The app's page says so while it runs. The cell turns it on by itself in a flood (Guide: How the cell protects itself).
 
 ## How the rules decide
 

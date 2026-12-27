@@ -94,7 +94,7 @@ Adding …
 Add ${picked.title}
   ${picked.title} hinzufügen
 
-reading the models in your cell
+loading the models in your cell
   das Laden der eigenen Modelle
 
 Finds your documents
@@ -125,7 +125,7 @@ No machine has room for it right now.
   Gerade hat kein Server Platz dafür.
 
 Free per question, and nothing leaves
-  Fragen kosten nichts, und nichts geht nach draußen
+  Fragen kosten nichts, und nichts geht nach außen
 
 Memory for more
   Arbeitsspeicher für weitere

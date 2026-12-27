@@ -8,7 +8,7 @@ This title does not work
   Dieser Titel geht nicht
 
 Make it shorter, or type it again.
-  Kürze ihn oder gib ihn noch einmal ein.
+  Kürze ihn oder gib ihn erneut ein.
 
 It is no web address.
   Das ist keine Webadresse.

@@ -25,7 +25,7 @@
 {#if line || wrong}
   <div class="waits">
     {#if line}<Notice kind="care">{line.says} {#if only}<a class="lk" href={whole(only)}>{line.yes}</a>{:else}<button type="button" class="lk" onclick={onall}>{line.yes}</button>{/if}</Notice>{/if}
-    {#if wrong}<Notice kind="care">{wrong} <button type="button" class="lk" onclick={onall}>Look at it</button></Notice>{/if}
+    {#if wrong}<Notice kind="care">{wrong} <button type="button" class="lk" onclick={onall}>View</button></Notice>{/if}
   </div>
 {/if}
 

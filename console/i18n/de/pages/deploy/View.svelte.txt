@@ -38,7 +38,7 @@ ${t} needs ${n === 1 ? "a value" : `${n} values`} from you.
   ${t} braucht ${n === 1 ? "einen Wert" : `${n} Werte`} von dir.
 
 ${t} wants to reach outside.
-  ${t} will nach draußen.
+  ${t} will nach außen.
 
 I have a question for you.
   Ich habe eine Frage an dich.
@@ -97,7 +97,7 @@ Source code without a Dockerfile
 This deploy did not open.
   Diese Installation ließ sich nicht öffnen.
 
-reading the deploy {name}
+loading the deploy {name}
   das Laden der Installation {name}
 
 Opening the install
@@ -145,7 +145,7 @@ My work on it
 Open the task ›
   Aufgabe öffnen ›
 
-reading its files
+loading its files
   das Laden der Dateien
 
 This install

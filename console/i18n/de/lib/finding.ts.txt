@@ -55,7 +55,7 @@ Files and mail are not checked for malware
 The malware scanner's signatures are out of date
   Der Scanner kennt die neueste Schadsoftware nicht
 
-The list of known holes is out of date
+The list of known vulnerabilities is out of date
   Die Liste bekannter Sicherheitslücken ist veraltet
 
 The assistant that looks after the cell stays away
@@ -137,7 +137,7 @@ ${who} restarts again and again
   ${who} startet immer wieder neu
 
 ${who} near its memory limit
-  ${who} stößt beim Arbeitsspeicher fast an die Grenze
+  ${who} stößt beim Arbeitsspeicher fast ans Limit
 
 ${who} is running out of room
   ${who} hat bald keinen Platz mehr
@@ -173,15 +173,15 @@ ${who}'s backup could not be tried out for weeks
   Das Backup von ${who} ließ sich seit Wochen nicht ausprobieren
 
 ${who}'s backup did not come back as a working app
-  ${who} kam im Probelauf aus dem Backup nicht zum Laufen
+  ${who} kam im Wiederherstellungstest aus dem Backup nicht zum Laufen
 
-${who} was cut off by a false alarm
-  ${who} wurde durch einen Fehlalarm abgeschnitten
+${who} was disconnected by a false alarm
+  ${who} wurde durch einen Fehlalarm vom Netz getrennt
 
-${who} is cut off: it brings a malicious package
-  ${who} ist abgeschnitten, weil ein schädliches Paket dabei ist
+${who} is disconnected: it brings a malicious package
+  ${who} ist vom Netz getrennt, weil ein schädliches Paket dabei ist
 
-${who} has serious holes, and an update waits
+${who} has serious vulnerabilities, and an update waits
   ${who} hat schwere Sicherheitslücken, und ein Update wartet
 
 The cell's mail is at risk

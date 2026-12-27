@@ -20,7 +20,10 @@ Looking at your apps
   Ich sehe nach deinen Apps
 
 I could not read everything just now ({[...missed, ...(weekMissed ? ["the last seven days"] : [])].join(", ")}). <button>Try again</button>
-  Gerade konnte ich nicht alles laden ({[...missed, ...(weekMissed ? ["die letzten sieben Tage"] : [])].join(", ")}). <button>Noch einmal versuchen</button>
+  Gerade konnte ich nicht alles laden ({[...missed, ...(weekMissed ? ["die letzten sieben Tage"] : [])].join(", ")}). <button>Erneut versuchen</button>
+
+Approve
+  Genehmigen
 
 deciding on {headline(c, titleOf(c.app)).toLowerCase()}
   die Entscheidung über „{headline(c, titleOf(c.app))}“
@@ -68,7 +71,7 @@ Your apps will stand here
   Hier stehen bald deine Apps
 
 Try as many as you like. What you do not need, I take away again.
-  Probier so viele aus, wie du magst. Was du nicht brauchst, nehme ich wieder weg.
+  Probiere so viele aus, wie du magst. Was du nicht brauchst, nehme ich wieder weg.
 
 As soon as an admin adds one, you open it from here with the account you have.
   Sobald ein Admin eine hinzufügt, öffnest du sie hier mit dem Konto, das du schon hast.
@@ -139,8 +142,8 @@ People's own apps
 Last here: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}
   Zuletzt hier: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}
 
-{title(a)} is cut off from the network
-  {title(a)} ist vom Netz abgeschnitten
+{title(a)} is disconnected from the network
+  {title(a)} ist vom Netz getrennt
 
 Its data is untouched
   Die Daten sind unberührt

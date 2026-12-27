@@ -45,7 +45,7 @@
 
 {#if failed}
   <Head title="The guide did not load." />
-  <div class="dwrap fl"><Failure error={failed} doing="reading the guide" onretry={() => load()} /></div>
+  <div class="dwrap fl"><Failure error={failed} doing="loading the guide" onretry={() => load()} /></div>
 {:else if !guide}
   <Waiting title="Opening the guide" />
 {:else if open && section}

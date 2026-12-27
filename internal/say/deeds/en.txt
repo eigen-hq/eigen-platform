@@ -6,7 +6,7 @@ addDatabaseClient
   Give a program access to the database of {on}
   Give a program access to the database of the cell
 addModelKey
-  Make a key for the AI models
+  Create a key for the AI models
 addMyCompany
   Put another company on your own list
 adjustDeploy
@@ -66,8 +66,8 @@ cancelDeploy
   Stop setting up {on}
   Stop setting up the cell
 cancelLeave
-  Take back the last day of {on}
-  Take back the last day of the cell
+  Undo the last day of {on}
+  Undo the last day of the cell
 changeGroupMembers
   Change who is in {group} ({others})
   Change who is in a group ({others})
@@ -104,9 +104,9 @@ createBackups
 createBreach
   Say that data may have got out
 createBreachRegister
-  Make the list of all cases of lost data
+  Create the list of all cases of lost data
 createBreachReport
-  Make the report for the authority
+  Create the report for the authority
 createContextEntry
   Share something with the team
 createDeploy
@@ -117,17 +117,17 @@ createDeviceCode
 createEmergencySheet
   Take the emergency sheet
 createEvidence
-  Make the proof for an audit
+  Create the proof for an audit
 createExport
   Start an export of everything
 createGroup
-  Make {on}
-  Make a group
+  Create {on}
+  Create a group
 createJoin
   Start to add a machine
 createMailPassword
-  Make a mail password for {on}
-  Make a mail password for the cell
+  Create a mail password for {on}
+  Create a mail password for the cell
 createMailbox
   Give {on} a mailbox
   Give the cell a mailbox
@@ -139,15 +139,15 @@ createMyRequest
 createNote
   Keep a note
 createProcessingRecord
-  Make the record of processing
+  Create the record of processing
 createPromise
   Promise to come back later
 createSSOClient
   Set up the sign-in for {on}
   Set up the sign-in for a service
 createSharedMailbox
-  Make the shared mailbox {mailbox}
-  Make the shared mailbox
+  Create the shared mailbox {mailbox}
+  Create the shared mailbox
 createTask
   Give the agents a task about {on}
   Give the agents a task
@@ -160,8 +160,8 @@ createUserData
   Take along what is kept about {on}
   Take along what is kept about the cell
 createUserToken
-  Make a new app password for {on}
-  Make a new app password for the cell
+  Create a new app password for {on}
+  Create a new app password for the cell
 decideAlert
   Decide about an alert about {on}
   Decide about an alert
@@ -266,8 +266,8 @@ keepMachine
   Keep {on}
   Keep the cell
 liftBan
-  Let {on} back in
-  Let the cell back in
+  Unblock {on}
+  Unblock the cell
 listAppFiles
   Look through the files of {on}
   Look through the files of the cell
@@ -287,12 +287,12 @@ loseDevice
 loseMyDevice
   Report your own computer as lost
 makeFirstAccount
-  Make the first account
+  Create the first account
 moveOutName
   Take the cell's name along
 newAdminPassword
-  Make a new admin password for {on}
-  Make a new admin password for the cell
+  Create a new admin password for {on}
+  Create a new admin password for the cell
 openInvitation
   Open the invitation of {on}
   Open the invitation of the cell
@@ -391,8 +391,8 @@ removeModelProvider
   Disconnect the AI provider {on}
   Disconnect the AI provider
 removeMyAppKey
-  Take back your own key for {on}
-  Take back your own key for the cell
+  Revoke your own key for {on}
+  Revoke your own key for the cell
 removeMyAssistant
   Remove your assistant
 removeMyCompany
@@ -407,7 +407,7 @@ removePlace
   Remove the place {on}
   Remove the place the cell
 removeRating
-  Take back a rating
+  Remove a rating
 removeRemoteAgent
   Disconnect the outside agent {on}
   Disconnect the outside agent
@@ -454,17 +454,17 @@ restartApp
   Restart {on}
   Restart the cell
 restoreApp
-  Bring {on} back from a backup
-  Bring the cell back from a backup
+  Restore {on} from a backup
+  Restore the cell from a backup
 restoreDatabase
-  Bring the database of {on} back to an earlier minute
-  Bring the database of the cell back to an earlier minute
+  Restore the database of {on} to an earlier minute
+  Restore the database of the cell to an earlier minute
 restoreMail
-  Bring the mailboxes back from a backup
+  Restore the mailboxes from a backup
 restoreMyNote
-  Bring back a note about themselves
+  Restore a note about themselves
 restoreNote
-  Bring back a note
+  Restore a note
 restorePromise
   Hold an agent to a promise again
 resumeUpdate
@@ -674,15 +674,15 @@ switchSource
   Change where {on} comes from
   Change where the cell comes from
 takeAgentRight
-  Take back a right of {agent}
-  Take back a right of an agent
+  Revoke a right of {agent}
+  Revoke a right of an agent
 takeBackCommandRule
-  Take back a rule for commands in {on}
-  Take back a rule for commands in the cell
+  Remove a rule for commands in {on}
+  Remove a rule for commands in the cell
 takeMailAgain
   Let mail from outside in again
 takeRight
-  Take back a right of an agent
+  Revoke a right of an agent
 takeSensorHits
   Report what stood out
 takeSwitchoverKey
@@ -697,11 +697,11 @@ transcribe
 tryMyNotices
   Send a message to try to your own phone
 undoAction
-  Take back what was done with {on}
-  Take back what was done
+  Undo what was done with {on}
+  Undo what was done
 undoChange
-  Take back a change in {on}
-  Take back a change
+  Undo a change in {on}
+  Undo a change
 unlockUser
   Unlock {on}
   Unlock the cell

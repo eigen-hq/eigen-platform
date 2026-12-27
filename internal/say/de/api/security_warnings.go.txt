@@ -46,11 +46,11 @@ You may now manage how everyone signs in, allowed by {~who}
 
 // {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
 You may no longer manage how everyone signs in, taken back by {~who}
-  {who|a person=Jemand hat dir das Recht genommen, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat dir das Recht genommen, die Anmeldung von allen zu verwalten|Du darfst die Anmeldung von allen nicht mehr verwalten, zurückgenommen hat das {who}}
+  {who|a person=Jemand hat dir das Recht genommen, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat dir das Recht genommen, die Anmeldung von allen zu verwalten|Du darfst die Anmeldung von allen nicht mehr verwalten, rückgängig gemacht hat das {who}}
 
 // {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
 {names} may no longer manage how everyone signs in, taken back by {~who}
-  {who|a person=Jemand hat {names} das Recht genommen, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat {names} das Recht genommen, die Anmeldung von allen zu verwalten|{names} darf die Anmeldung von allen nicht mehr verwalten, zurückgenommen hat das {who}}
+  {who|a person=Jemand hat {names} das Recht genommen, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat {names} das Recht genommen, die Anmeldung von allen zu verwalten|{names} darf die Anmeldung von allen nicht mehr verwalten, rückgängig gemacht hat das {who}}
 
 // {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
 One of your ways to sign in was removed by {~who}
@@ -80,13 +80,13 @@ The account of {names} was used by {~who}
 // {guardWho}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
 // {targets}: assistants | cell | devices | mail | switchover
 Mail from {~targets} is held back by {~guardWho}: {~detail}
-  {guardWho|a person=Jemand hält|an agent=Ein Agent hält|an admin of the identity=Ein Admin der Anmeldung hält|the cell's flood rule=Der Flut-Wächter der Plattform hält|the cell's mail guard=Der Mail-Wächter der Plattform hält|{guardWho} hält} Mails von {targets} zurück: {detail}
+  {guardWho|a person=Jemand hält|an agent=Ein Agent hält|an admin of the identity=Ein Admin der Anmeldung hält|the cell's flood rule=Der Überlastungsschutz der Plattform hält|the cell's mail guard=Der Mail-Schutz der Plattform hält|{guardWho} hält} Mails von {targets} zurück: {detail}
 
 // {detail}:  and the bucket | , app healthy | , the database | , with the mailbox | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | …
 // {guardWho}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
 // {targets}: assistants | cell | devices | mail | switchover
 {~targets} now checks its visitors, switched on by {~guardWho} ({~detail})
-  {targets} prüft jetzt alle Besucher, eingeschaltet hat das {guardWho|a person=jemand|an agent=ein Agent|an admin of the identity=ein Admin der Anmeldung|the cell's flood rule=der Flut-Wächter der Plattform|the cell's mail guard=der Mail-Wächter der Plattform|{guardWho}} ({detail})
+  {targets} prüft jetzt alle Besucher, eingeschaltet hat das {guardWho|a person=jemand|an agent=ein Agent|an admin of the identity=ein Admin der Anmeldung|the cell's flood rule=der Überlastungsschutz der Plattform|the cell's mail guard=der Mail-Schutz der Plattform|{guardWho}} ({detail})
 
 now open:
   jetzt offen:

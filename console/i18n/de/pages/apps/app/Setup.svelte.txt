@@ -23,13 +23,13 @@ A certificate for its names, renewed by itself
   Ein Zertifikat für ihre Namen, es erneuert sich von selbst
 
 Counts toward your AI limit: ${money(mine.spent, mine.currency)} of ${money(mine.limit, mine.currency)} this month
-  Zählt zu deiner Grenze für KI: diesen Monat ${money(mine.spent, mine.currency)} von ${money(mine.limit, mine.currency)}
+  Zählt zu deinem Limit für KI: diesen Monat ${money(mine.spent, mine.currency)} von ${money(mine.limit, mine.currency)}
 
 Finds nothing outside the cell
   Erreicht nichts außerhalb der Plattform
 
 Enter the value of ${s.name}: the app would stop and wait for it.
-  Trag den Wert für ${s.name} ein, sonst bleibt die App stehen und wartet darauf.
+  Trage den Wert für ${s.name} ein, sonst bleibt die App stehen und wartet darauf.
 
 Becomes a secret
   Wird geheim
@@ -101,7 +101,7 @@ A change applies at once; the app restarts with it.
   Eine Änderung gilt sofort, die App startet dabei neu.
 
 A change goes through the app's approval; the app restarts with it.
-  Eine Änderung braucht die übliche Freigabe, danach startet die App neu.
+  Eine Änderung braucht die übliche Genehmigung, danach startet die App neu.
 
 Changed, not saved yet
   Geändert, noch nicht gespeichert
@@ -121,8 +121,8 @@ and its port from
 and its key from
   und den Schlüssel aus
 
-reading what your own apps may spend on AI
-  das Laden deiner Grenze für KI
+loading what your own apps may spend on AI
+  das Laden deines Limits für KI
 
 How people get in
   Wie man hineinkommt
@@ -212,7 +212,7 @@ Remove secret {s.name}
   Entfernen: Geheimnis {s.name}
 
 Others could read the old value until now, and past changes may still show it. If you can, get a new one and enter it here.
-  Den alten Wert konnten andere bisher lesen, und frühere Änderungen zeigen ihn vielleicht noch. Besorg dir wenn möglich einen neuen und trag ihn hier ein.
+  Den alten Wert konnten andere bisher lesen, und frühere Änderungen zeigen ihn vielleicht noch. Besorg dir wenn möglich einen neuen und trage ihn hier ein.
 
 Make {s.name || 'this setting'} a secret
   Geheim machen: {s.name || 'diese Einstellung'}
@@ -227,7 +227,7 @@ Add a setting
   Einstellung hinzufügen
 
 Paste an .env file into a name to add all of it.
-  Füg eine .env-Datei in ein Feld für den Namen ein, dann kommen alle Werte auf einmal dazu.
+  Füge eine .env-Datei in ein Feld für den Namen ein, dann kommen alle Werte auf einmal dazu.
 
 What changes
   Was sich ändert

@@ -39,7 +39,7 @@ Result: once the change ran, the app answers only from where you chose. The app 
 
 For more than these three, such as single countries, your offices or one part of the app, press **Finer: countries, places, parts of it** there (Guide: Say who reaches an app and where it connects).
 
-The same choice is on In and out, under **How it is reached** (Guide: See who gets in and what leaves).
+The same choice is on Network, under **How it is reached** (Guide: See who gets in and what leaves).
 
 ## Read the rule
 

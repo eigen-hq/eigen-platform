@@ -97,7 +97,7 @@
   <form class="f" onsubmit={create}>
     <label>Name<input bind:value={name} required maxlength="60" autocomplete="off" placeholder="Sales" />{#if taken}<small>There is a {taken.title} already.</small>{/if}</label>
     {@render kinds()}
-    <span><button class="b p" disabled={!!busy || !name.trim() || !!taken || (kind === "team" && !parent)}>Make the group</button></span>
+    <span><button class="b p" disabled={!!busy || !name.trim() || !!taken || (kind === "team" && !parent)}>Create the group</button></span>
   </form>
 {:else if removing}
   <RemoveGroup {g} {d} onback={() => (removing = false)} onopen={(name) => onopen?.(name)} onremoved={(said) => onremoved?.(said)} />
@@ -141,7 +141,7 @@
   </div>
   {#if kind === "team"}
     <div class="chips" role="group" aria-label="Its department">
-      {#each departments as x (x.name)}<button type="button" class:on={parent === x.name} aria-pressed={parent === x.name} onclick={() => (parent = x.name)}>{x.title}</button>{:else}<span class="none">Make a department first.</span>{/each}
+      {#each departments as x (x.name)}<button type="button" class:on={parent === x.name} aria-pressed={parent === x.name} onclick={() => (parent = x.name)}>{x.title}</button>{:else}<span class="none">Create a department first.</span>{/each}
     </div>
   {/if}
 {/snippet}

@@ -64,7 +64,7 @@
   const smaller = $derived(best && best !== picked && best.copies ? best : undefined);
 </script>
 
-{#if failed}<Failure error={failed} doing="reading the open models" onretry={load} />{/if}
+{#if failed}<Failure error={failed} doing="loading the open models" onretry={load} />{/if}
 {#if known}
   <div class="models" role="radiogroup" aria-label="Which model">
     {#each all as m (m.file)}

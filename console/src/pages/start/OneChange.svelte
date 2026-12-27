@@ -86,17 +86,17 @@
       ? "It went back by itself"
       : undoable(c)
         ? admin
-          ? "One press takes it back"
-          : "An admin can take it back"
+          ? "One press undoes it"
+          : "An admin can undo it"
         : c.phase === "Succeeded" && roomOnly(c)
           ? "The room stays"
         : c.phase === "Succeeded" || c.phase === "Failed"
-          ? "Nothing to take back"
+          ? "Nothing to undo"
           : c.phase === "Rejected"
             ? "Nothing changed"
             : rollbackLine(c)
               ? "It goes back by itself if it fails"
-              : "It leaves nothing to take back",
+              : "It leaves nothing to undo",
   );
   // What going back costs, short where it is decided; the whole rule one click deeper.
   const rule = $derived(open(c) ? [rollbackLine(c), onFail(c)].filter(Boolean).join(". ") : "");
@@ -151,7 +151,7 @@
     {/if}
   </Fence></section>
 
-  <AskBand title="Questions about this change?" placeholder="What do you want to know?" about={named(c, name)} suggest={["Why did this change run?", roomOnly(c) ? "How long will the room last now?" : "What happens if I take it back?"]} />
+  <AskBand title="Questions about this change?" placeholder="What do you want to know?" about={named(c, name)} suggest={["Why did this change run?", roomOnly(c) ? "How long will the room last now?" : "What happens if I undo it?"]} />
 
   <Section icon="info" title="Why" statement={c.phase === "WaitingForApproval" ? "How it came about" : c.reason ? sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) : "No reason given"} caption={c.approval.reason ? `${c.approval.by === "policy:settled" ? "The problem is gone" : "Declined because"}: ${c.approval.reason}` : c.message && !mistake && !bad ? sentence(c.message) : ""}>
     {#if c.askedFor}<blockquote>{c.askedFor}<small>{c.requester.kind === "Human" ? `What ${personName(c.requester.name)} wrote to an agent` : `What a person wrote to ${byWhom(c.requester.name, c.requester.kind)}`}</small></blockquote>{/if}
@@ -164,7 +164,7 @@
         ...(c.finishedAt ? [["Ended", full(c.finishedAt)] as [string, string]] : []),
         ...(c.backup ? [["Backup before", c.backup === "none" ? "none was made" : c.backup] as [string, string]] : []),
         ...(c.restore ? [["Restore", c.restore] as [string, string]] : []),
-        ...(c.action === "restore" ? [["Brings back", c.restores || "the newest backup"] as [string, string]] : []),
+        ...(c.action === "restore" ? [["Restores", c.restores || "the newest backup"] as [string, string]] : []),
         ...(c.path ? [["File", c.path] as [string, string]] : []),
         ...(pinOf(c) ? [["Image", pinOf(c)] as [string, string]] : []),
         ...(exactly(c) ? [["Exactly", exactly(c)] as [string, string]] : []),

@@ -13,7 +13,7 @@ export const incomplete = (b: Backup) => b.phase === "Completed" && !b.holds?.in
 
 /** plain is what the first setup calls it (E-680). */
 export const protocols = [
-  { id: "s3", title: "Online storage (S3)", plain: "Online storage", hint: "Hetzner Object Storage, AWS, MinIO", icon: "cloud" },
+  { id: "s3", title: "Cloud storage (S3)", plain: "Cloud storage", hint: "Hetzner Object Storage, AWS, MinIO", icon: "cloud" },
   { id: "sftp", title: "Storage Box or SFTP", plain: "Storage Box or server", hint: "Hetzner Storage Box, any SSH server", icon: "server" },
   { id: "webdav", title: "WebDAV folder", plain: "Nextcloud folder", hint: "Nextcloud, ownCloud, a NAS", logo: "nextcloud" },
   { id: "smb", title: "SMB share", plain: "Network drive", hint: "A NAS or Windows share in the office", icon: "lan" },
@@ -127,7 +127,7 @@ export function requestOf(f: TargetForm): Request {
 }
 
 const kinds = {
-  s3: "Online storage (S3)",
+  s3: "Cloud storage (S3)",
   sftp: "SFTP server",
   webdav: "WebDAV folder",
   smb: "SMB share",
@@ -157,7 +157,7 @@ export const sheetGap = (s: components["schemas"]["BackupTarget"]["sheet"]): { s
     ? null
     : s.at
       ? { say: "Your emergency sheet leads to the old backups.", why: "They go to another place now. Take a new sheet and throw the old one away.", yes: "Download the new sheet" }
-      : { say: "You have no emergency sheet yet.", why: "If the server is ever gone, this one page brings back everyone, every app and all data. It has to lie outside the cell, so only you can keep it.", yes: "Download it" };
+      : { say: "You have no emergency sheet yet.", why: "If the server is ever gone, this one page restores everyone, every app and all data. It has to lie outside the cell, so only you can keep it.", yes: "Download it" };
 
 /** Where it belongs, said once it is saved. */
 export const KEEP = "The sheet is in your downloads. Put it into your password manager and on a USB stick in the safe: whoever has it can read all your backups.";

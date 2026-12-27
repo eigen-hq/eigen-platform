@@ -46,8 +46,8 @@ The app was removed
 Ops looks at it now
   Ops sieht es sich gerade an
 
-Ops looks at it now; nothing is cut off yet
-  Ops sieht es sich gerade an, abgeschnitten ist noch nichts
+Ops looks at it now; nothing is disconnected yet
+  Ops sieht es sich gerade an, vom Netz getrennt ist noch nichts
 
 Ops
   =

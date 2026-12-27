@@ -35,4 +35,4 @@ Computers get their apps from Flathub, and it did not answer the search. The app
   Computer bekommen ihre Apps von Flathub, und von dort kam auf die Suche keine Antwort. Für die Apps, die du schon ausgesucht hast, ändert sich nichts.
 
 Search again in a minute.
-  Such in einer Minute noch einmal.
+  Suche in einer Minute erneut.

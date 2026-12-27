@@ -16,7 +16,7 @@ test("an action reads as a person would tell it", () => {
   assert.equal(deed([a("noticeOutage", ["app/wiki"]), a("noticeOutage", ["app/crm"])], word), "noticed an outage of Wiki and CRM");
   assert.equal(deed(a("noticeOutage", ["cell"]), word), "noticed an outage of a part of the cell");
   assert.equal(deed(a("approveChange", ["change/x"], "failed"), word), "tried to say yes to a change");
-  assert.equal(deedLine(a("update", ["app/wiki"], "rolledBack"), word), "Updated Wiki and took it back");
+  assert.equal(deedLine(a("update", ["app/wiki"], "rolledBack"), word), "Updated Wiki and undid it");
 });
 
 test("the same thing done several times is one", () => {
@@ -46,7 +46,7 @@ test("what was done in one go is told by what it did", () => {
     { action: "joinGroup", targets: ["group/office", "user/ben", "user/clara"] },
     { action: "leaveGroup", targets: ["group/sales", "user/clara"] },
   ];
-  assert.deepEqual(things(parts).map((x) => deedLine(x, called)), ["Made Office", "Added Ben Krause and Clara Vogt", "Added Ben Krause and Clara Vogt to Office", "Took Clara Vogt out of Sales"]);
+  assert.deepEqual(things(parts).map((x) => deedLine(x, called)), ["Created Office", "Added Ben Krause and Clara Vogt", "Added Ben Krause and Clara Vogt to Office", "Took Clara Vogt out of Sales"]);
   assert.equal(deed({ ...a("runPlan", []), parts }, called), "added Ben Krause and Clara Vogt, and 3 more things");
   assert.equal(deed({ ...a("callOperation", []), parts: parts.slice(3, 4) }, called), "added Ben Krause and Clara Vogt to Office");
   assert.equal(deed({ ...a("runPlan", [], "failed"), parts }, called), "tried to work through a plan");

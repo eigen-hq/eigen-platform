@@ -1,5 +1,5 @@
 A limit is not possible here
-  Eine Grenze ist hier nicht möglich
+  Ein Limit ist hier nicht möglich
 
 This cell does not measure how much room files take.
   Diese Plattform misst nicht, wie viel Platz Dateien brauchen.

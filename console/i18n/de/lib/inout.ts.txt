@@ -14,10 +14,10 @@ Your apps reached ${fresh.length} new places on the internet.
   Deine Apps haben ${fresh.length} neue Adressen im Internet aufgerufen.
 
 Nothing outside reaches your cell.
-  Von außen kommt nichts herein.
+  Von außen hat niemand Zugriff.
 
 People sign in; devices use ${plural(ports, "app's port", "apps' ports")}.
-  Menschen melden sich an, Geräte kommen über ${ports === 1 ? "den Port einer App" : `die Ports von ${ports} Apps`}.
+  Personen melden sich an, Geräte kommen über ${ports === 1 ? "den Port einer App" : `die Ports von ${ports} Apps`}.
 
 Everyone signs in before getting in.
-  Wer hereinwill, meldet sich erst an.
+  Zugriff gibt es erst nach der Anmeldung.

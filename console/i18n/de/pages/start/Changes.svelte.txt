@@ -29,16 +29,16 @@ ${plural(n, "change")} this week
   ${plural(n, "Änderung", "Änderungen")} diese Woche
 
 ${word(wrong)} did not work out
-  ${wrong === 1 ? "eine hat" : `${word(wrong)} haben`} nicht geklappt
+  ${wrong === 1 ? "eine ist" : `${word(wrong)} sind`} fehlgeschlagen
 
-${back} can be taken back
-  ${back} ${back === 1 ? "lässt" : "lassen"} sich zurücknehmen
+${back} can be undone
+  ${back} ${back === 1 ? "lässt" : "lassen"} sich rückgängig machen
 
 ${theirs === 1 ? "One waits" : `${theirs} wait`} for an admin.
   ${theirs === 1 ? "Eine wartet" : `${theirs} warten`} auf einen Admin.
 
 ${Word(asks)} ${asks === 1 ? "thing waits" : "things wait"} for your yes.
-  ${asks === 1 ? "Eine Sache wartet" : `${Word(asks)} Sachen warten`} auf dein Ja.
+  ${asks === 1 ? "Eine Sache wartet" : `${Word(asks)} Sachen warten`} auf deine Genehmigung.
 
 Nothing changed this week.
   Diese Woche hat sich nichts geändert.
@@ -62,16 +62,16 @@ Every change went well.
   Alle Änderungen haben geklappt.
 
 ${Word(bulk.length)} updates wait for the same yes.
-  ${Word(bulk.length)} Updates warten auf dasselbe Ja.
+  ${Word(bulk.length)} Updates warten auf Genehmigung.
 
 ${new Intl.ListFormat("en").format(bulk.map((c) => title(c.app)))}. Each backs up first and goes back by itself if the app does not come up.
   ${new Intl.ListFormat("de-DE").format(bulk.map((c) => title(c.app)))}. Vor jedem Update wird gesichert. Startet eine App danach nicht, kommt von selbst die alte Version zurück.
 
 Yes to both
-  Ja zu beiden
+  Beide genehmigen
 
 Yes to all ${word(bulk.length)}
-  Ja zu allen ${word(bulk.length)}
+  Alle ${word(bulk.length)} genehmigen
 
 Good. I take ${list.length === 2 ? "both" : `all ${word(list.length)}`} one after the other.
   Gut. Ich mache ${list.length === 2 ? "beide" : `alle ${word(list.length)}`} nacheinander.
@@ -80,7 +80,7 @@ What agents changed
   Was Agenten geändert haben
 
 What people changed
-  Was Menschen geändert haben
+  Was Personen geändert haben
 
 What changed
   Was sich geändert hat
@@ -89,7 +89,7 @@ The agents work at night, you by day
   Die Agenten arbeiten nachts, du am Tag
 
 Taking it back
-  Wird zurückgenommen
+  Wird rückgängig gemacht
 
 changes-${new Date().toISOString().slice(0, 10)}.csv
   Änderungen-${new Date().toISOString().slice(0, 10)}.csv
@@ -125,10 +125,10 @@ Looking at your changes
   Ich sehe mir deine Änderungen an
 
 I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
-  Gerade konnte ich nicht alles laden. Es fehlt: {missed.join(", ")}. <button>Noch einmal versuchen</button>
+  Gerade konnte ich nicht alles laden. Es fehlt: {missed.join(", ")}. <button>Erneut versuchen</button>
 
 [options] People
-  Menschen
+  Personen
 
 Who made it
   Wer es geändert hat
@@ -163,7 +163,7 @@ That is everything.
 Show older changes
   Ältere Änderungen zeigen
 
-reading older changes
+loading older changes
   das Laden älterer Änderungen
 
 Put off
@@ -175,17 +175,20 @@ Put off
 Comes back {i.later ? when(i.later) : "soon"}
   Kommt {i.later ? `${when(i.later)} Uhr` : "bald"} wieder
 
-Want something taken back?
-  Möchtest du etwas zurücknehmen?
+Show it now
+  Jetzt anzeigen
+
+Want something undone?
+  Möchtest du etwas rückgängig machen?
 
 What should go back?
-  Was soll ich zurücknehmen?
+  Was soll ich rückgängig machen?
 
 What did you change last night?
   Was hast du letzte Nacht geändert?
 
-Take back the last change
-  Nimm die letzte Änderung zurück
+Undo the last change
+  Mach die letzte Änderung rückgängig
 
 What went wrong this week?
   Was ging diese Woche schief?

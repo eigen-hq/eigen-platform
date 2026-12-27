@@ -28,7 +28,7 @@ Result: once the change ran, the row turns Open. On a hosted cell it says Openin
 
 ## Calls
 
-Video and voice calls need a helper when people sit behind strict networks: a TURN server. The cell runs one for all its apps, and you do nothing per call. To give an app calls, switch on "Calls" in its setup: when you deploy it, or on a running app under **Settings** at the top of its page. An app's manifest can also declare it.
+Video and voice calls need a helper when people sit behind strict networks: a TURN server. The cell runs one for all its apps, and you do nothing per call. To give an app calls, turn on "Calls" in its setup: when you deploy it, or on a running app under **Settings** at the top of its page. An app's manifest can also declare it.
 
 A call of more than about 8 people needs a call server: browsers can no longer send everyone's video to everyone. An app that brings one in its manifest gets a call server of its own, which the cell runs, updates and repairs for it. An admin approves it once, since it opens two ports. Nobody else's app can join its calls.
 
@@ -41,7 +41,7 @@ The overview shows the call server on the machine it runs on, with a dot that tu
 
 ## Encryption on its ports
 
-Some apps encrypt their own connections on their ports, such as a mail, chat or database server. They need a certificate that people's devices trust for the name they type. Switch on "Encryption on its ports" in the app's setup: when you deploy it, or on a running app under **Settings** at the top of its page. The app reads where its certificate and key are from `TLS_CERT_FILE` and `TLS_KEY_FILE`; press **Change** there if it reads other variables.
+Some apps encrypt their own connections on their ports, such as a mail, chat or database server. They need a certificate that people's devices trust for the name they type. Turn on "Encryption on its ports" in the app's setup: when you deploy it, or on a running app under **Settings** at the top of its page. The app reads where its certificate and key are from `TLS_CERT_FILE` and `TLS_KEY_FILE`; press **Change** there if it reads other variables.
 
 Result: under **Ports besides the web** a line says which names the certificate is valid for: the app's address on the cell and every domain of your own that is live. The cell renews it by itself and restarts the app then. Until the first one is issued, the app waits and the line says why.
 

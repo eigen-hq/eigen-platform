@@ -31,13 +31,13 @@ Filter lines
 Filter the log
   Log filtern
 
-reading the log of {container}
+loading the log of {container}
   das Laden des Logs von {container}
 
 Log of {container}
   Log von {container}
 
-Reading the log.
+Loading the log.
   Das Log wird geladen.
 
 No line matches.

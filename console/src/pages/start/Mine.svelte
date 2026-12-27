@@ -62,7 +62,7 @@
     {/each}
   </ul>
 {:else if apps && out}
-  <div class="dwrap"><First title="No app is open to you right now" label="Someone lets you in, the app shows up here, you open it." why="{out.invitedBy || `Your contact at ${out.company || 'the company'}`} can let you in to one. It shows up here by itself." stops={[{ key: "in", title: `${out.invitedBy?.split(/\s+/)[0] || "Your contact"} lets you in`, icon: "team" }, { key: "here", title: "It shows up here", icon: "apps", empty: true }, { key: "open", title: "You open it, signed in already", icon: "check", empty: true }]} /></div>
+  <div class="dwrap"><First title="No app is open to you right now" label="Someone gives you access, the app shows up here, you open it." why="{out.invitedBy || `Your contact at ${out.company || 'the company'}`} can let you in to one. It shows up here by itself." stops={[{ key: "in", title: `${out.invitedBy?.split(/\s+/)[0] || "Your contact"} gives you access`, icon: "team" }, { key: "here", title: "It shows up here", icon: "apps", empty: true }, { key: "open", title: "You open it, signed in already", icon: "check", empty: true }]} /></div>
 {:else if apps}
   <div class="dwrap"><First title="Nothing to open yet" label="An admin adds an app, it shows up here, you open it." why="Your admins are still setting up the first apps. Each one shows up here by itself as soon as you can use it." stops={[{ key: "admin", title: "An admin adds an app", icon: "team" }, { key: "here", title: "It shows up here", icon: "apps", empty: true }, { key: "in", title: "You open it, signed in already", icon: "check", empty: true }]} /></div>
 {/if}

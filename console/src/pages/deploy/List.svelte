@@ -97,7 +97,7 @@
 
 {#if failed && !all}
   <Head title="Installs" />
-  <div class="dwrap dtop"><Failure error={failed} doing="reading the installs" onretry={() => load()} /></div>
+  <div class="dwrap dtop"><Failure error={failed} doing="loading the installs" onretry={() => load()} /></div>
 {:else if !all}
   <Waiting title="Looking at the installs" />
 {:else}

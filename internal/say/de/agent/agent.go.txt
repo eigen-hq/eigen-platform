@@ -2,7 +2,7 @@ something on the platform's side went wrong
   bei der Plattform ist etwas schiefgegangen
 
 Reply to let it try again
-  Antworte, dann versucht er es noch einmal
+  Antworte, dann versucht er es erneut
 
 its model {agentModel} does not answer yet
   =

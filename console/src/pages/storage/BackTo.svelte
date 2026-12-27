@@ -51,7 +51,7 @@
     failed = null;
     try {
       const c = must(await api.POST("/v0/apps/{name}/database/restore", { params: { path: { name: db.app } }, body: { at: new Date(at).toISOString(), reason: `the database back to ${when(at)}, asked on the Databases page` } }));
-      done = { text: waits(c) ? "Asked for. It waits for a yes under Changes." : `On its way back to ${when(at)}. This can be undone.`, href: `/changes/${encodeURIComponent(c.name)}` };
+      done = { text: waits(c) ? "Asked for. It waits for approval under Changes." : `On its way back to ${when(at)}. This can be undone.`, href: `/changes/${encodeURIComponent(c.name)}` };
       asking = false;
       if (!waits(c)) moment.show("happy", `${title} goes back to ${when(at)}.`);
       await ondone();
@@ -84,10 +84,10 @@
     {#if asking}
       <div class="ask" transition:slide={{ duration: moves() ? 200 : 0 }}>
         <p>{title} stops for a few minutes. Its data goes back to <b>{when(at)}</b>, its files stay. What came after is kept in a safety backup.</p>
-        <span class="ac"><button class="b p" disabled={doing || !ok} onclick={restore}>{doing ? "Asking …" : "Bring it back"}</button><button class="b" disabled={doing} onclick={() => (asking = false)}>Cancel</button></span>
+        <span class="ac"><button class="b p" disabled={doing || !ok} onclick={restore}>{doing ? "Asking …" : "Restore"}</button><button class="b" disabled={doing} onclick={() => (asking = false)}>Cancel</button></span>
       </div>
-    {:else}<span class="ac"><button class="b p" disabled={!ok} onclick={() => (asking = true)}>Bring it back</button></span>{/if}
-    {#if failed}<Failure error={failed} doing="bringing the database back" onretry={restore} />{/if}
+    {:else}<span class="ac"><button class="b p" disabled={!ok} onclick={() => (asking = true)}>Restore</button></span>{/if}
+    {#if failed}<Failure error={failed} doing="restoring the database" onretry={restore} />{/if}
   </div>
 {/if}
 

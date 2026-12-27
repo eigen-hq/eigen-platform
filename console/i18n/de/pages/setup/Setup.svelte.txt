@@ -1,9 +1,6 @@
 [back] backups
   =
 
-Reading …
-  Ich überlege …
-
 Starting …
   Ich lege los …
 
@@ -52,7 +49,7 @@ the first setup
 The way through the setup
   Der Weg durch die Einrichtung
 
-reading the setup
+loading the setup
   das Laden der Einrichtung
 
 You need not wait for it.

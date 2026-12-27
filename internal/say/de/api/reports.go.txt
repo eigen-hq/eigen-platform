@@ -50,7 +50,7 @@ An agent is on it already and hears of this too. How it ends comes back here by 
   =
 
 This is known: an agent found out what helps, and an admin has yet to say yes or do something. How it ends comes back here by itself, and by mail if they are away.
-  Das ist schon bekannt. Ein Agent hat herausgefunden, was hilft, und ein Admin muss noch Ja sagen oder etwas tun. Wie es ausgeht, kommt von selbst in dieses Gespräch, und per Mail, wenn die Person nicht da ist.
+  Das ist schon bekannt. Ein Agent hat herausgefunden, was hilft, und ein Admin muss es noch genehmigen oder etwas tun. Wie es ausgeht, kommt von selbst in dieses Gespräch, und per Mail, wenn die Person nicht da ist.
 
 to task {name}
   an die Aufgabe {name}
@@ -85,7 +85,7 @@ The problem with {app}
   {about}: Das sagt der Agent, der nachgesehen hat.
 
 It is not over: an admin has to say yes or do something first, and it is in front of them. You hear of it again.
-  Es ist noch nicht vorbei. Ein Admin muss erst Ja sagen oder etwas tun und weiß schon Bescheid. Du hörst wieder davon.
+  Es ist noch nicht vorbei. Ein Admin muss es erst genehmigen oder etwas tun und weiß schon Bescheid. Du hörst wieder davon.
 
 It found no way to solve it alone, so the admins were told.
   Allein hat der Agent keine Lösung gefunden, deshalb wissen jetzt die Admins Bescheid.

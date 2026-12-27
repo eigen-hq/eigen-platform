@@ -38,7 +38,7 @@ Add a service
   Dienst hinzufügen
 
 Enter these three in {made.title}, under single sign-on (OIDC).
-  Trag diese drei Werte in {made.title} ein, unter Single Sign-on (OIDC).
+  Trage diese drei Werte in {made.title} ein, unter Single Sign-on (OIDC).
 
 Issuer
   =

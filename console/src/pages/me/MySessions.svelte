@@ -35,7 +35,7 @@
     list = must(await api.GET("/v0/me/sessions"));
     return "";
   };
-  const load = () => void run("reading where you are signed in", read, load);
+  const load = () => void run("loading where you are signed in", read, load);
   $effect(() => load());
   const end = (s: S) =>
     void run("signing you out there", async () => {
@@ -59,7 +59,7 @@
 <Section
   icon="login"
   title="Where you are signed in"
-  statement={!list ? (failed ? "Your sign-ins did not load" : "Reading …") : others.length ? `Here and in ${plural(others.length, "other place")}` : "Only here"}
+  statement={!list ? (failed ? "Your sign-ins did not load" : "Loading …") : others.length ? `Here and in ${plural(others.length, "other place")}` : "Only here"}
   caption={others.length ? "One you do not know? Sign out there, then choose a new password." : ""}
 >
   {#if out}<Notice>{out} An app that is open there may take a while to notice.</Notice>{/if}

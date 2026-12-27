@@ -2,7 +2,7 @@ This cell runs a build of its own, so the platform's releases do not come to it.
   Hier läuft eine selbst gebaute Version der Plattform, deshalb kommen die offiziellen Versionen hier nicht an.
 
 The update to {version} failed, and so did going back. The machine tries again every hour.
-  Das Update auf {version} hat nicht geklappt, und der Weg zurück auch nicht. Der Server versucht es jede Stunde noch einmal.
+  Das Update auf {version} hat nicht geklappt, und der Weg zurück auch nicht. Der Server versucht es jede Stunde erneut.
 
 The platform updates itself right now. Your apps keep running.
   Die Plattform aktualisiert sich gerade. Deine Apps laufen weiter.

@@ -1,5 +1,5 @@
 The cell may not read the repository: it is private, or the link is wrong. Give the cell read access on this page, then try again.
-  Die Plattform darf das Repository nicht lesen: Es ist privat, oder der Link stimmt nicht. Gib ihr auf dieser Seite Lesezugriff und versuch es dann noch einmal.
+  Die Plattform darf das Repository nicht lesen: Es ist privat, oder der Link stimmt nicht. Gib ihr auf dieser Seite Lesezugriff und versuche es dann erneut.
 
 // {lastLines}: …
 The repository does not fetch: {~lastLines}
@@ -57,7 +57,7 @@ the app has no backup yet where backups go now
   die App hat dort, wo Backups jetzt hinkommen, noch keins
 
 Waits for a restore test of {labels} to end: the cell runs one copy at a time.
-  Wartet, bis der Probelauf von {labels} fertig ist. Es läuft immer nur eine Kopie auf einmal.
+  Wartet, bis der Testlauf von {labels} fertig ist. Es läuft immer nur eine Kopie auf einmal.
 
 the cell was not well for an hour
   die Plattform lief eine Stunde lang nicht rund
@@ -72,7 +72,7 @@ no machine has the memory free for a copy
   kein Server hat genug Arbeitsspeicher für eine Kopie frei
 
 the cell cannot make a copy of it: {firstLine}
-  die Plattform kann keine Kopie davon anlegen: {firstLine}
+  die Plattform kann keine Kopie davon erstellen: {firstLine}
 
 the deploy ended first
   die Installation war vorher zu Ende

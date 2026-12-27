@@ -43,7 +43,7 @@
     return [
       ...old.map((c): Stop => ({ v: versionOf(c), note: day(whenOf(c)), at: "old" })),
       { v: s.runs || "?", note: now ? `since ${day(whenOf(now))}` : coming ? "coming now" : s.paused || isDown(app) ? "" : "runs now", at: "on" },
-      ...(next && next !== s.runs ? [{ v: next, note: running ? (back ? "comes back now" : "coming now") : s.updating ? (waits(s.updating) ? "waits for a yes" : "coming now") : plan?.state === "window" && plan.runsAt ? runsIn(plan.runsAt) : plan?.state === "postponed" ? "put off" : plan?.state === "wentBack" ? "waits for you" : plan?.state === "noBackup" ? "waits for a place for copies" : "is out", at: running ? "run" : "next" } satisfies Stop] : left ? [{ v: left, note: "taken back", at: "old" } satisfies Stop] : []),
+      ...(next && next !== s.runs ? [{ v: next, note: running ? (back ? "comes back now" : "coming now") : s.updating ? (waits(s.updating) ? "waits for approval" : "coming now") : plan?.state === "window" && plan.runsAt ? runsIn(plan.runsAt) : plan?.state === "postponed" ? "put off" : plan?.state === "wentBack" ? "waits for you" : plan?.state === "noBackup" ? "waits for a place for copies" : "is out", at: running ? "run" : "next" } satisfies Stop] : left ? [{ v: left, note: "undone", at: "old" } satisfies Stop] : []),
     ];
   });
 
@@ -78,7 +78,7 @@
     return at ? `I look for a newer one every hour, last ${ago(at)}.` : "I look for a newer one every hour.";
   });
   const unread = $derived(!!app.catalog?.follows?.unread);
-  const statement = $derived(coming ? "It is being set up" : running ? (back ? `It goes back to ${next}` : "An update runs right now") : s.updating ? (waits(s.updating) ? `${next} waits for a yes` : `${next} is on its way`) : (s.newer ? plan?.state === "wentBack" : left) ? `It stays at ${s.runs}` : s.newer ? `${s.newer} is out` : app.adapted ? "Runs with your changes" : s.soon ? `${s.soon} ${s.autoUpdate ? `comes on ${day(app.catalog!.follows!.from!)}` : "is out"}` : s.offered && !unread ? `${s.runs} is the newest I know` : `Runs ${s.runs}`);
+  const statement = $derived(coming ? "It is being set up" : running ? (back ? `It goes back to ${next}` : "An update runs right now") : s.updating ? (waits(s.updating) ? `${next} waits for approval` : `${next} is on its way`) : (s.newer ? plan?.state === "wentBack" : left) ? `It stays at ${s.runs}` : s.newer ? `${s.newer} is out` : app.adapted ? "Runs with your changes" : s.soon ? `${s.soon} ${s.autoUpdate ? `comes on ${day(app.catalog!.follows!.from!)}` : "is out"}` : s.offered && !unread ? `${s.runs} is the newest I know` : `Runs ${s.runs}`);
 </script>
 
 <Section icon="up" title="Version" {statement} {caption} wide>

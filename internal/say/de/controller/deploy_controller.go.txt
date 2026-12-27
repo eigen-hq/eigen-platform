@@ -1,11 +1,11 @@
 It was stopped three times before it was done: this machine is short of memory, or it went off. Nothing is lost. Pause an app nobody needs right now or give the cell a larger machine, then deploy it again.
-  Das wurde dreimal unterbrochen, bevor es fertig war: Auf dieser Maschine ist der Arbeitsspeicher knapp, oder sie war aus. Verloren ist nichts. Pausiere eine App, die gerade niemand braucht, oder gib der Plattform eine größere Maschine. Starte es dann noch einmal.
+  Das wurde dreimal unterbrochen, bevor es fertig war: Auf dieser Maschine ist der Arbeitsspeicher knapp, oder sie war aus. Verloren ist nichts. Pausiere eine App, die gerade niemand braucht, oder gib der Plattform eine größere Maschine. Starte es dann erneut.
 
 This app describes itself in too many words. The cell cannot keep a description that long. Make it shorter.
   Die Beschreibung dieser App ist zu lang. So viel Text kann die Plattform nicht speichern. Kürze sie.
 
 Deploy {name} names no account it runs for: start it again.
-  Bei der Installation {name} fehlt das Konto, für das sie läuft. Starte sie noch einmal.
+  Bei der Installation {name} fehlt das Konto, für das sie läuft. Starte sie erneut.
 
 The packages it brings are fine now: it goes on.
   Die Pakete darin sind jetzt in Ordnung, es geht weiter.
@@ -17,7 +17,7 @@ You decided what it reaches: the installation goes on.
   Du hast entschieden, was die App erreichen darf. Die Installation geht weiter.
 
 App {name} is removed or replaced: deploy it again.
-  Die App {name} wurde entfernt oder ersetzt. Installier sie noch einmal.
+  Die App {name} wurde entfernt oder ersetzt. Installiere sie erneut.
 
 Everything is entered: the installation goes on.
   Alles ist eingetragen. Die Installation geht weiter.

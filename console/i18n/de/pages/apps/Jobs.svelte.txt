@@ -49,7 +49,7 @@ open
 not known
   nicht bekannt
 
-reading what your apps do
+loading what your apps do
   das Laden der Aufgaben deiner Apps
 
 Reading what your apps do
@@ -109,7 +109,7 @@ Do we have an app for invoices?
 Not right?
   Stimmt nicht?
 
-On the shelf ›
+In the catalog ›
   Im Katalog ›
 
 Which app should we use?

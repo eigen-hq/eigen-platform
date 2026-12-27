@@ -26,7 +26,7 @@ The file is longer than 65,536 characters.
   Die Datei ist länger als 65.536 Zeichen.
 
 Install ${wanted}: find the app and propose its deploy.
-  Installiere ${wanted}: Such die App und schlag mir ihre Installation vor.
+  Installiere ${wanted}: Suche die App und schlag mir ihre Installation vor.
 
 What you have
   Was du hast
@@ -44,7 +44,7 @@ The app's name, its repository or its image
   Name der App, ihr Repository oder ihr Image
 
 Paste a link, type a name, or drop a file here.
-  Füg einen Link ein, tipp einen Namen oder zieh eine Datei hierher.
+  Füge einen Link ein, tipp einen Namen oder zieh eine Datei hierher.
 
 Folder of the app
   Ordner der App
@@ -80,7 +80,7 @@ Drop a Compose file or App manifest here
   Zieh eine Compose-Datei oder ein App-Manifest hierher
 
 or {touch ? "" : "choose it, or "}paste it below
-  {touch ? "oder füg den Text unten ein" : "oder klick zum Auswählen. Den Text kannst du auch unten einfügen"}
+  {touch ? "oder füge den Text unten ein" : "oder klick zum Auswählen. Den Text kannst du auch unten einfügen"}
 
 Its text
   Der Text

@@ -5,7 +5,7 @@ It starts with https:// and leads to a service on the internet.
   Sie beginnt mit https:// und führt zu einem Dienst im Internet.
 
 Copy the whole ping address from the service again.
-  Kopier die ganze Ping-Adresse noch einmal aus dem Dienst.
+  Kopiere die ganze Ping-Adresse erneut aus dem Dienst.
 
 The service at {host} did not take the call
   Der Dienst unter {host} hat den Aufruf nicht angenommen

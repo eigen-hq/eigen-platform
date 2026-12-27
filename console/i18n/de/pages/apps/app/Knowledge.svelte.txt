@@ -20,13 +20,13 @@ ${title} does not let Knowledge in
   ${title} lässt mich nicht mehr hinein
 
 The account Knowledge reads with was changed or deleted in ${title}. A restart of ${title} sets it up again.
-  Das Konto, mit dem ich dort für das Wissen lese, wurde in ${title} geändert oder gelöscht. Ein Neustart von ${title} legt es wieder an.
+  Das Konto, mit dem ich dort für das Wissen lese, wurde in ${title} geändert oder gelöscht. Ein Neustart von ${title} erstellt es wieder.
 
 Some of it did not arrive
   Ein Teil ist nicht angekommen
 
 It tries again every minute. If this stays, let Ops look at it.
-  Ich versuche es jede Minute noch einmal. Bleibt es so, lass Ops nachsehen.
+  Ich versuche es jede Minute erneut. Bleibt es so, lass Ops nachsehen.
 
 It stopped looking for changes
   Neues wird nicht mehr gelesen
@@ -107,7 +107,7 @@ each by their rights
   alle nach ihren Rechten
 
 People
-  Menschen
+  Personen
 
 and their assistants
   und ihre Assistenten

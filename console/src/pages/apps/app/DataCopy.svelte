@@ -60,7 +60,7 @@
 </div>
 
 {#if !dataCopy && !dataAsked}
-  <p class="ax-says">A copy from the last backup, never the live data. It replaces what {title} holds now{admin ? "" : ", once an admin says yes"}.</p>
+  <p class="ax-says">A copy from the last backup, never the live data. It replaces what {title} holds now{admin ? "" : ", once an admin approves it"}.</p>
   {#if sources}
     <div class="ax-card">
       {#each sources as s (s.app)}

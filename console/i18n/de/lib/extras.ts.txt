@@ -34,7 +34,7 @@ It starts within a minute or two.
 Waits for memory: it needs ${gib(x.need)}, ${squeezes(x) ? `and with it less than a fifth would stay free` : `and the most free on one machine is ${left(x.free)}`}. ${w.without}
   Wartet auf Arbeitsspeicher. Nötig sind ${gib(x.need)}, ${squeezes(x) ? "damit bliebe aber weniger als ein Fünftel frei" : `auf einem einzelnen Server sind aber höchstens ${left(x.free)} frei`}. ${w.without}
 
-Switched off. ${w.without}
+Turned off. ${w.without}
   Ausgeschaltet. ${w.without}
 
 Starts by itself with the first mailbox, or the first app that has its files checked.
@@ -61,14 +61,14 @@ Not everything is up
 There is room for all of it
   Für alles ist Platz
 
-Voice input is switched off. Once it is on, you speak and I write it down here.
+Voice input is turned off. Once it is on, you speak and I write it down here.
   Die Spracheingabe ist aus. Ist sie an, sprichst du und ich schreibe hier mit.
 
-Voice input is switched off. An admin can switch it on under Machines. Type your question meanwhile.
+Voice input is turned off. An admin can turn it on under Machines. Type your question meanwhile.
   Die Spracheingabe ist aus. Ein Admin kann sie unter „Server“ einschalten. Tipp deine Frage so lange ein.
 
 Voice input waits for memory: it needs ${gib(x.need)}. It starts by itself once a machine has room. Type your question meanwhile.
   Die Spracheingabe wartet auf ${gib(x.need)} Arbeitsspeicher. Sie startet von selbst, sobald ein Server Platz hat. Tipp deine Frage so lange ein.
 
 Voice input is starting. Try again in a few minutes, or type meanwhile.
-  Die Spracheingabe startet gerade. Versuch es in ein paar Minuten noch einmal oder tipp so lange.
+  Die Spracheingabe startet gerade. Versuche es in ein paar Minuten erneut oder tippe so lange.

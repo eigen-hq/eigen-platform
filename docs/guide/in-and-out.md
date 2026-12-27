@@ -13,11 +13,11 @@ Before you start: you need the admin or auditor role. Auditors read everything h
 
 ## See the picture
 
-Open In and out, `https://console.{{domain}}/in-and-out`. It is a tab of **Security and updates** in the sidebar, as **In and out**.
+Open Network, `https://console.{{domain}}/in-and-out`. It is a tab of **Security and updates** in the sidebar, as **Network**.
 
 The sentence at the top says what wants a look first: an app open to anyone with the link, support staff let in, or a new place on the internet. When nothing does, it says how people get in. The line under it counts who reaches how many apps.
 
-Under **Your cell's edge** stands the picture:
+Under **Traffic of your cell** stands the picture:
 
 - On the left, **Comes in**: everyone who works here, each group, people from outside you let in, the owners of their own apps, anyone with the link, devices and programs that use ports, people's assistants and support staff you let in.
 - In the middle the house, **Your cell**, with its apps.
@@ -61,11 +61,11 @@ The cell never reads or keeps what was sent for this page: the kind of data come
    - **It's expected**: it belongs to the app. It is no longer shown as new.
    - **Ask why**: the agent looks at the app and tells you why it goes there.
    - **Close it**: the cell opens or closes the whole internet for an app, not a single place, so it names what else the app loses before you press. **Undo** opens it again, and **Ask for another way** lets the agent look for a way to close only this place.
-3. On an app's own sheet the same is **Cut it**, beside **Reaches the internet**, then **Cut it off**.
+3. On an app's own sheet the same is **Cut it**, beside **Reaches the internet**, then **Disconnect it**.
 
 ## What else leaves, and who else gets in
 
-- In the picture, press backups, mail, warning channels, outside agents and tools, web search or the services that sign in with your accounts to read where it goes, whether it is encrypted and who uses it. Web search for agents is switched on and off under AI (Guide: Let agents look things up on the web).
+- In the picture, press backups, mail, warning channels, outside agents and tools, web search or the services that sign in with your accounts to read where it goes, whether it is encrypted and who uses it. Web search for agents is turned on and off under AI (Guide: Let agents look things up on the web).
 - On its left side, press people's assistants or support staff to read whose they are and until when they get in.
 - **Doors for devices and tools** draws each door as open or shut: apps whose ports or extra names let devices in without a sign-in, in amber, and, for admins, the sign-in for outside services, models for tools on laptops, mail programs and database logins. Press a door to open its page. **Databases and logins** lists the cell's own databases, where an admin also adds one, and every tool with a login to a database.
 

@@ -2,7 +2,7 @@ an admin
   Admin
 
 a manager
-  Leitung
+  Manager
 
 an auditor
   Prüfung

@@ -33,17 +33,17 @@
   };
   const bringBack = (app: components["schemas"]["App"], x: Backup) =>
     act.run("restore", async () => {
-      const c = must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: app.name } }, body: { backup: x.name, reason: `brought back to the backup of ${when(x)}, from an agent's answer in the console` } }));
-      return waits(c) ? "Asked for. It waits for a yes under Changes." : `On its way: ${app.title || app.name} comes back to ${when(x)}. What it holds now stays in a safety backup, so this can be undone.`;
+      const c = must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: app.name } }, body: { backup: x.name, reason: `restored to the backup of ${when(x)}, from an agent's answer in the console` } }));
+      return waits(c) ? "Asked for. It waits for approval under Changes." : `On its way: ${app.title || app.name} comes back to ${when(x)}. What it holds now stays in a safety backup, so this can be undone.`;
     });
 </script>
 
-<Frame {r} {act} reading="reading the backups of {b.subject}" doing="the backups of {b.subject}" gone="{b.subject} is no longer in the cell.">
+<Frame {r} {act} reading="loading the backups of {b.subject}" doing="the backups of {b.subject}" gone="{b.subject} is no longer in the cell.">
   {#snippet children(g)}
     {@const a = g.app}
     {@const i = Math.min(at, Math.max(0, g.backups.length - 1))}
     {@const x = g.backups[i]}
-    <Row title={a.title || a.name} note={g.backups.length ? `${plural(g.backups.length, "backup")} kept · newest: ${when(g.backups[0]!)}` : "no backup to bring back yet"}>
+    <Row title={a.title || a.name} note={g.backups.length ? `${plural(g.backups.length, "backup")} kept · newest: ${when(g.backups[0]!)}` : "no backup to restore yet"}>
       {#snippet lead()}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={32} />{/snippet}
     </Row>
     {#if x}
@@ -51,7 +51,7 @@
         <span class="cap2">Back to</span>
         <!-- Older is a step back in time: down goes older. -->
         <Stepper value={when(x)} label="Which backup" down={() => (at = i + 1)} up={() => (at = i - 1)} min={i >= g.backups.length - 1} max={i <= 0} />
-        {#if admin}<button type="button" class="b sm p" disabled={!!act.busy} onclick={() => bringBack(a, x)}>Bring back</button>{/if}
+        {#if admin}<button type="button" class="b sm p" disabled={!!act.busy} onclick={() => bringBack(a, x)}>Restore</button>{/if}
       </div>
     {/if}
   {/snippet}

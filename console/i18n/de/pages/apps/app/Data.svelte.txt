@@ -16,8 +16,8 @@ Backed up ${when(doneAt(s.lastOk))}
 Backup and data
   Backup und Daten
 
-brought back and checked
-  zurückgeholt und geprüft
+restored and checked
+  wiederhergestellt und geprüft
 
 its copy did not come up
   die Kopie ist nicht gestartet
@@ -35,10 +35,10 @@ tonight
   {plural(none, "Nacht|Nächte")} ohne Backup
 
 Tried for real, {ago(tried.at)}
-  Probelauf bestanden, {ago(tried.at)}
+  Wiederherstellungstest bestanden, {ago(tried.at)}
 
 Its copy did not come up ›
   Die Kopie ist nicht gestartet ›
 
 The next try waits: {localTimes(app.restoreTestHeld.message)}
-  Der nächste Probelauf wartet: {localTimes(app.restoreTestHeld.message)}
+  Der nächste Wiederherstellungstest wartet: {localTimes(app.restoreTestHeld.message)}

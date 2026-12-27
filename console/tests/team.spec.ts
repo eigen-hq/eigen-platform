@@ -34,7 +34,7 @@ test("trying again who may open an app asks for the same groups", async ({ page 
   const board = page.getByRole("group", { name: "Who can use which app" });
   await board.getByRole("button", { name: /^BookStack: change/ }).click();
   await board.getByRole("button", { name: "Finance: may not open it" }).click();
-  await board.getByRole("button", { name: "Let them in" }).click();
+  await board.getByRole("button", { name: "Give access" }).click();
   await board.getByRole("button", { name: "Try again" }).click();
   await expect.poll(() => asked.length).toBe(2);
   expect(asked[0]).toContain("finance");

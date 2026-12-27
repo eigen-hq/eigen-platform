@@ -1,5 +1,5 @@
-reading where the backups are kept
-  das Laden der Orte für Backups
+loading where the backups are kept
+  das Laden der Speicherorte für Backups
 
 The backup target is gone.
   Das Ziel der Backups gibt es nicht mehr.

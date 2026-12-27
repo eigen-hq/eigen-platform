@@ -84,7 +84,7 @@ export function layers(p: Parts): Layer[] {
     out.push({
       key: "second",
       icon: "key",
-      label: "Code from the phone",
+      label: "Two-factor sign-in",
       note: missing.length ? `missing for ${who}${required ? ", asked at their next sign-in" : ""}` : invited ? `everyone who came in signs in with password and phone; ${invited === 1 ? "one more connects theirs" : `${invited} more connect theirs`} at the first sign-in` : "everyone signs in with password and phone",
       value: `${people.length - invited - missing.length} of ${people.length - invited}`,
       done: !missing.length,
@@ -176,16 +176,16 @@ export function layers(p: Parts): Layer[] {
     out.push({
       key: "holes",
       icon: "bug",
-      label: "Known holes",
-      note: idle ? "every app is scanned from its first night on" : coming ? "the first list of known holes is on its way" : stale ? "I am getting a newer list of known holes" : `${plural(scanned, "app")} scanned every night`,
+      label: "Known vulnerabilities",
+      note: idle ? "every app is scanned from its first night on" : coming ? "the first list of known vulnerabilities is on its way" : stale ? "I am getting a newer list of known vulnerabilities" : `${plural(scanned, "app")} scanned every night`,
       value: idle ? "no app yet" : due.length ? `${due.length} to update` : coming ? "on its way" : stale ? "renewing my list" : scanned ? "nothing to do" : "not scanned yet",
       done: !due.length && !stale && !coming,
       coming,
       mine: stale && !due.length,
       tone: due.length || stale ? "warn" : "ok",
       gap: due.length
-        ? `${due.length === 1 ? `${due[0]!.title} has` : `${Word(due.length)} apps have`} serious holes with a fix, and ${due.length === 1 ? "its update waits" : "their updates wait"} for ${who}.`
-        : "My list of known holes is a few days old. I am getting a newer one.",
+        ? `${due.length === 1 ? `${due[0]!.title} has` : `${Word(due.length)} apps have`} serious vulnerabilities with a fix, and ${due.length === 1 ? "its update waits" : "their updates wait"} for ${who}.`
+        : "My list of known vulnerabilities is a few days old. I am getting a newer one.",
     });
   }
   if (p.behind) {

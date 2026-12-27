@@ -41,7 +41,7 @@ Goes after {until}, unless it is opened.
   Wird sie nicht geöffnet, verschwindet sie nach dem {until}.
 
 Others can use it then, after an admin's OK
-  Dann können auch andere sie nutzen, sobald ein Admin Ja sagt
+  Dann können auch andere sie nutzen, sobald ein Admin es genehmigt
 
 Who else may go in
   Weiteren Personen Zugriff geben

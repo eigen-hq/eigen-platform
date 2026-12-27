@@ -25,8 +25,8 @@ only from your company's network and its devices
 from nowhere outside the cell
   von außen gar nicht
 
-A database: the apps that share it and the connections made for it reach it
-  Eine Datenbank: Zu ihr kommen nur die Apps, die sie sich teilen, und eigens angelegte Verbindungen
+A database: the apps that share it and the connections created for it reach it
+  Eine Datenbank: Zu ihr kommen nur die Apps, die sie sich teilen, und eigens erstellte Verbindungen
 
 No web page: only through its ports
   Keine Webseite, nur über die Ports
@@ -50,7 +50,7 @@ Behind the cell's sign-in
   Hinter der Anmeldung der Plattform
 
 No people: apps and database connections
-  Keine Menschen, nur Apps und Datenbankverbindungen
+  Keine Personen, nur Apps und Datenbankverbindungen
 
 Nobody through a web page
   Niemand über eine Webseite
@@ -80,7 +80,7 @@ ${parts.join(", ")} on ${plural(days, "day")} of 7
   ${parts.join(", ")}, an ${days} von 7 Tagen
 
 For people, through agents
-  Für Menschen, über Agenten
+  Für Personen, über Agenten
 
 People's own apps
   Persönliche Apps
@@ -119,7 +119,7 @@ Agents search and read pages
   Agenten suchen und lesen Seiten
 
 People from outside
-  Menschen von außen
+  Personen von außen
 
 Each owner, their own apps
   Alle mit persönlichen Apps

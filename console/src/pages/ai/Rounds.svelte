@@ -30,14 +30,14 @@
   }
   const set = (every: Rounds["every"]) => every !== rounds.every && run("every", "changing how often I look", async () => onsaved(must(await api.PUT("/v0/rounds", { body: { every } }))));
   const now = () =>
-    run("now", "starting my round", async () => {
+    run("now", "starting my routine check", async () => {
       const t: components["schemas"]["Task"] = must(await api.POST("/v0/tasks", { body: { kind: "round" } }));
       onopen(itemPath("/agents", t.name));
     });
   const says = $derived(rhythm(rounds));
 </script>
 
-<Section icon="sun" title="My round" wide statement={says.statement} caption={says.next}>
+<Section icon="sun" title="My routine check" wide statement={says.statement} caption={says.next}>
   {#snippet link()}{#if rounds.letter}<a class="lk" href={itemPath("/agents", rounds.letter.task)}>The whole letter ›</a>{/if}{/snippet}
   <div class="rd">
     <Mascot mood={rounds.running ? "think" : rounds.letter?.recommends ? "ask" : rounds.letter ? "happy" : "neutral"} size={56} ring={!!rounds.running} />

@@ -1,11 +1,11 @@
 Manager
-  Leitung
+  Manager
 
 Auditor
   Prüfung
 
 Viewer
-  Einblick
+  Betrachter
 
 Knowledge, the guide and their own assistant
   Wissen, Anleitung und der eigene Assistent
@@ -14,16 +14,16 @@ Read apps, changes, backups and machines
   Apps, Änderungen, Backups und Server ansehen
 
 Decide on updates, restarts and restores of their departments' apps
-  Bei Apps der eigenen Abteilung über Updates, Neustarts und das Zurückholen entscheiden
+  Bei Apps der eigenen Abteilung über Updates, Neustarts und das Wiederherstellen entscheiden
 
 Read the team, access and the audit log
-  Team, Zugriff und Protokoll ansehen
+  Team, Zugriff und Aktivitätsprotokoll ansehen
 
 Change the cell: apps, people, settings
-  Alles hier ändern: Apps, Menschen, Einstellungen
+  Alles hier ändern: Apps, Personen, Einstellungen
 
 Your apps' data is copied on a schedule, locked with the cell's key and kept at a backup target outside the cell; you bring an earlier copy back when you need it.
-  Die Daten deiner Apps werden nach Zeitplan kopiert, mit dem Schlüssel der Plattform verschlüsselt und an einem Ort außerhalb der Plattform aufbewahrt. Brauchst du einen früheren Stand, holst du ihn zurück.
+  Die Daten deiner Apps werden nach Zeitplan kopiert, mit dem Schlüssel der Plattform verschlüsselt und an einem Ort außerhalb der Plattform aufbewahrt. Brauchst du einen früheren Stand, stellst du ihn wieder her.
 
 Locked
   Verschlüsselt
@@ -43,8 +43,8 @@ with the cell's own key
 outside the cell
   außerhalb der Plattform
 
-Bring back an earlier copy when you need it
-  Brauchst du einen früheren Stand, holst du ihn zurück
+Restore an earlier copy when you need it
+  Brauchst du einen früheren Stand, stellst du ihn wieder her
 
 In this cell every copy stays {kept.retentionDays} days, and the newest {kept.keepCopies} of each app stay however old they are.
   Hier bleibt jede Kopie {kept.retentionDays} {kept.retentionDays === 1 ? "Tag" : "Tage"}. {kept.keepCopies === 1 ? "Die neueste jeder App bleibt immer, egal wie alt sie ist." : `Die ${kept.keepCopies} neuesten jeder App bleiben immer, egal wie alt sie sind.`}
@@ -71,7 +71,7 @@ Health check
   Fertig
 
 by an agent or a person
-  von einem Agenten oder Menschen
+  von einem Agenten oder Personen
 
 [node] Backup
   =
@@ -98,13 +98,13 @@ Applies by itself
   Geht von selbst
 
 What can be undone: restarts, small updates, safe settings, installs from the catalog.
-  Was sich zurücknehmen lässt: Neustarts, kleine Updates, sichere Einstellungen, Apps aus dem Katalog.
+  Was sich rückgängig machen lässt: Neustarts, kleine Updates, sichere Einstellungen, Apps aus dem Katalog.
 
-What an undo cannot bring back, reaches outside the cell, costs money or widens rights.
-  Was sich nicht zurücknehmen lässt, nach außen wirkt, Geld kostet oder mehr Rechte gibt.
+What cannot be undone, reaches outside the cell, costs money or widens rights.
+  Was sich nicht rückgängig machen lässt, nach außen wirkt, Geld kostet oder mehr Rechte gibt.
 
 You run the cell from the console. Inside the cell: people, apps, agents and backups, on your machines. Backups go to a target outside the cell.
-  Du steuerst die Plattform über die Console. Zu ihr gehören Menschen, Apps, Agenten und Backups, alles auf deinen Servern. Die Backups gehen zusätzlich an einen Ort außerhalb.
+  Du steuerst die Plattform über die Console. Zu ihr gehören Personen, Apps, Agenten und Backups, alles auf deinen Servern. Die Backups gehen zusätzlich an einen Ort außerhalb.
 
 in the console
   in der Console
@@ -113,7 +113,7 @@ Your cell<small>{domain}</small>
   Deine Plattform<small>{domain}</small>
 
 [node] People
-  Menschen
+  Personen
 
 one account each
   alle mit eigenem Konto

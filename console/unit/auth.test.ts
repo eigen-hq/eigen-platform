@@ -198,3 +198,39 @@ test("a token that ends while a call waits for the sign-in is renewed, and the c
   );
   assert.deepEqual([a.status, calls, logins.length], [200, ["", "Bearer second"], 0]);
 });
+
+test("a page that says where to sign in leaves at once, and is asked back in once (E-1465)", { timeout: 2000 }, async () => {
+  const where = { ...((await login().json()) as object), company: "Bakery" };
+  const page = { search: "", pathname: "/apps", hash: "", assign: (u: URL) => went.push(String(u)) };
+  const asked: string[] = [];
+  Object.assign(globalThis, {
+    location: page,
+    history: { replaceState: () => {} },
+    document: { getElementById: (id: string) => (id === "cell-login" ? { textContent: JSON.stringify(where) } : null) },
+    fetch: async (url: string) => (asked.push(url), new Response(JSON.stringify({ access_token: "a", refresh_token: "r", expires_in: 300 }))),
+  });
+  went.length = 0;
+  store.clear();
+  const out = await anew("told");
+  assert.equal(out.leaves(), true);
+  void out.signIn();
+  await redirected(1);
+  assert.deepEqual(asked, [], "nothing is asked on the way out");
+  // Back with a code there is something to do here; the code is redeemed once, whoever waits for it.
+  page.search = `?code=c&state=${(JSON.parse(store.get("cell.login")!) as { state: string }).state}`;
+  const back = await anew("told-back");
+  assert.equal(back.leaves(), false);
+  assert.deepEqual(await Promise.all([back.finishSignIn(), back.finishSignIn()]), [true, true]);
+  assert.deepEqual(asked, ["https://auth.test/token"]);
+  // Pages that greet somebody new are shown first.
+  for (const [pathname, search] of [["/welcome", ""], ["/invite", ""], ["/me", "?change=password"], ["/", "?error=access_denied"]]) {
+    store.clear();
+    Object.assign(page, { pathname, search });
+    assert.equal((await anew(`told-${pathname}`)).leaves(), false, pathname);
+  }
+  // A link that waits for somebody else to be signed out opens first, and only then the sign-in.
+  Object.assign(page, { pathname: "/", search: "" });
+  store.set("cell.link", "/invite#tok");
+  const waits = await anew("told-link");
+  assert.deepEqual([waits.leaves(), waits.linkAgain(), waits.leaves()], [false, "/invite#tok", true]);
+});

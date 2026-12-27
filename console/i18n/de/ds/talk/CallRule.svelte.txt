@@ -2,7 +2,7 @@ Any name or number in place of ${list(parts.filter((p) => open.includes(p.place)
   Egal, was an der Stelle von ${list(parts.filter((p) => open.includes(p.place)).map((p) => p.value))} steht, solange es ein Name oder eine Zahl ist. Der Rest bleibt genau so.
 
 Exactly this call again. Press a part to let it differ.
-  Nur genau dieser Aufruf noch einmal. Tipp auf einen Teil, der anders sein darf.
+  Nur genau dieser Aufruf erneut. Tippe auf einen Teil, der anders sein darf.
 
 {covers.length ? "From now on, let calls like these run in" : "From now on, let calls like this run in"} {title} without asking{#if covers.length} <span>this step and {covers.length > 1 ? "steps" : "step"} {list(covers.map(String))}</span>{/if}
   {covers.length ? "Solche Aufrufe" : "Einen solchen Aufruf"} in {title} ab jetzt ohne Nachfrage ausführen{#if covers.length} <span>dieser Schritt und {covers.length > 1 ? "die Schritte" : "Schritt"} {list(covers.map(String))}</span>{/if}

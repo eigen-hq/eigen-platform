@@ -2,13 +2,13 @@ Hetzner ${hetznerRegions.find((r) => r.id === form.region)?.city}
   =
 
 {placeTitle(place)} is removed: no copy goes there any more. What it holds stays at {place.where}; delete it there once you no longer need it.
-  {placeTitle(place)} ist entfernt: Dorthin geht keine Kopie mehr. Was dort liegt, bleibt unter {place.where}. Lösch es dort, sobald du es nicht mehr brauchst.
+  {placeTitle(place)} ist entfernt: Dorthin geht keine Kopie mehr. Was dort liegt, bleibt unter {place.where}. Lösche es dort, sobald du es nicht mehr brauchst.
 
 first copy soon
   erste Kopie folgt
 
 [note] failed${c.ended ? ` ${when(c.ended)}` : ""}
-  nicht geklappt${c.ended ? `, ${when(c.ended)}` : ""}
+  fehlgeschlagen${c.ended ? `, ${when(c.ended)}` : ""}
 
 first copy on its way
   erste Kopie ist unterwegs
@@ -17,7 +17,7 @@ up to ${when(c.holds ?? c.copied ?? c.started)}
   Stand von ${when(c.holds ?? c.copied ?? c.started)}
 
 The backups themselves are safe in {target.where}. I try again within the hour.
-  Die Backups selbst liegen sicher am Ziel ({target.where}). In der nächsten Stunde versuche ich es noch einmal.
+  Die Backups selbst liegen sicher am Ziel ({target.where}). In der nächsten Stunde versuche ich es erneut.
 
 The last copy to ${placeTitle(place)} failed.
   Die letzte Kopie bei ${placeTitle(place)} hat nicht geklappt.
@@ -47,13 +47,13 @@ ${place.root}.removed: what a copy would delete waits there through the retentio
   ${place.root}.removed: Was eine Kopie löschen würde, wartet dort, bis die Aufbewahrung endet
 
 removing the place
-  das Entfernen des Orts
+  das Entfernen des Speicherorts
 
 No copy goes to {placeTitle(place)} any more. What it holds stays there.
   Dann geht keine Kopie mehr zu {placeTitle(place)}. Was dort liegt, bleibt.
 
 Remove this place
-  Diesen Ort entfernen
+  Diesen Speicherort entfernen
 
 {placeTitle(added)} passed its check and is added. The first copy starts now.
   {placeTitle(added)} hat die Prüfung bestanden und ist dabei. Die erste Kopie startet jetzt.
@@ -65,7 +65,7 @@ One copy is safe already. A second one at another company also helps if the firs
   Eine Kopie ist schon sicher. Eine zweite bei einer anderen Firma hilft auch dann, wenn die erste ausfällt oder dein Konto sperrt.
 
 adding a place for the backups
-  das Hinzufügen eines Orts für Backups
+  das Hinzufügen eines Speicherorts für Backups
 
 Hetzner Object Storage
   =

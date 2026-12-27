@@ -56,7 +56,7 @@
 </script>
 
 {#if failed}<Failure error={failed} doing="changing how much {s.title} takes and sends" />{/if}
-{#if asked}<p class="ax-says">A change of this {waits(asked) ? "waits for a yes" : "is on its way"}.</p>{/if}
+{#if asked}<p class="ax-says">A change of this {waits(asked) ? "waits for approval" : "is on its way"}.</p>{/if}
 {#if s.app?.url}
   <h3 class="ax-h">What one visitor may do</h3>
   <div class="ax-card">
@@ -78,7 +78,7 @@
     {/if}
     <div class="ax-acts gap">
       {#if !fresh}<button class="b" onclick={() => (fresh = { path: "/", perMinute: 120, perDay: 0, upload: 0 })}>Add a limit</button>{/if}
-      {#if !same}<button class="b p" disabled={s.asking || !!fresh} onclick={save}>{s.verb}</button><button class="b" onclick={() => (limits = $state.snapshot(set) as Limit[])}>Never mind</button>{/if}
+      {#if !same}<button class="b p" disabled={s.asking || !!fresh} onclick={save}>{s.verb}</button><button class="b" onclick={() => (limits = $state.snapshot(set) as Limit[])}>Cancel</button>{/if}
     </div>
   {/if}
 {/if}

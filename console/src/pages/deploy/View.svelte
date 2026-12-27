@@ -127,7 +127,7 @@
 
 {#if !d && s.failed}
   <Head title="This deploy did not open." />
-  <div class="dwrap dtop"><Failure error={s.failed} doing="reading the deploy {name}" onretry={() => s.load()} /></div>
+  <div class="dwrap dtop"><Failure error={s.failed} doing="loading the deploy {name}" onretry={() => s.load()} /></div>
 {:else if !d}
   <Waiting title="Opening the install" />
 {:else}
@@ -195,7 +195,7 @@
         {/if}
       </Fence></section>
     {/if}
-    {#if s.treeFailed}<Failure error={s.treeFailed} doing="reading its files" onretry={() => ((s.tree = null), s.treeTry++)} />{/if}
+    {#if s.treeFailed}<Failure error={s.treeFailed} doing="loading its files" onretry={() => ((s.tree = null), s.treeTry++)} />{/if}
   </div>
 
   <div class="dgrid">

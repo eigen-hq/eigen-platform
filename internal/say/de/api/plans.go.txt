@@ -21,7 +21,7 @@ Give it one, such as Sales.
   Gib ihr einen, zum Beispiel Vertrieb.
 
 The platform's role groups stay as they are: nobody makes, changes or removes one. Who is in them can change.
-  Die Gruppen für die Rollen der Plattform bleiben, wie sie sind: Niemand kann eine anlegen, ändern oder entfernen. Wer darin ist, lässt sich ändern.
+  Die Gruppen für die Rollen der Plattform bleiben, wie sie sind: Niemand kann eine erstellen, ändern oder entfernen. Wer darin ist, lässt sich ändern.
 
 To give or take a role, use a step with members.
   Willst du eine Rolle geben oder entziehen, ändere die Mitglieder der Gruppe.
@@ -36,13 +36,13 @@ Colleagues see it everywhere.
   Alle im Team sehen ihn überall.
 
 Enter it as they are called.
-  Trag ihn so ein, wie die Person heißt.
+  Trage ihn so ein, wie die Person heißt.
 
 They need their account back first.
   Zuerst muss das Konto zurückkommen.
 
 An admin brings them back under Team.
-  Ein Admin holt es unter „Team“ zurück.
+  Ein Admin stellt es unter „Team“ wieder her.
 
 {username} is not a person.
   {username} ist keine Person.
@@ -81,7 +81,7 @@ a team of {~calledAll}
 
 // {what}: a department | a plain group | …
 Create {title} as {~what}
-  {title} als {what} anlegen
+  {title} als {what} erstellen
 
 // {title}: …
 // {what}: a department | a plain group | …
@@ -102,13 +102,13 @@ an admin
   ein Admin
 
 a manager
-  jemand mit der Rolle Leitung
+  jemand mit der Rolle Manager
 
 an auditor
   jemand mit der Rolle Prüfung
 
 a viewer
-  jemand mit der Rolle Einblick
+  jemand mit der Rolle Betrachter
 
 count {&come} as from outside: they open only the apps they are let in to
   {come} als Gast führen, nur mit den dafür freigegebenen Apps
@@ -118,15 +118,15 @@ count {&leave} as working here from now on
 
 // {add}: a manager | a viewer | an admin | an auditor
 make {&come} {~add} of the cell
-  die Rolle {add|an admin=Admin|a manager=Leitung|an auditor=Prüfung|a viewer=Einblick|admins=Admin|managers=Leitung|auditors=Prüfung|viewers=Einblick|{add}} geben: {come}
+  die Rolle {add|an admin=Admin|a manager=Manager|an auditor=Auditor|a viewer=Betrachter|admins=Admin|managers=Manager|auditors=Auditor|viewers=Betrachter|{add}} geben: {come}
 
 // {role}: a manager | a viewer | an admin | an auditor
 {&leave} is no longer {~role} of the cell
-  die Rolle {role|an admin=Admin|a manager=Leitung|an auditor=Prüfung|a viewer=Einblick|{role}} entziehen: {leave}
+  die Rolle {role|an admin=Admin|a manager=Manager|an auditor=Auditor|a viewer=Betrachter|{role}} entziehen: {leave}
 
 // {remove}: a manager | a viewer | an admin | an auditor
 {&leave} are no longer {~remove} of the cell
-  die Rolle {remove|admins=Admin|managers=Leitung|auditors=Prüfung|viewers=Einblick|{remove}} entziehen: {leave}
+  die Rolle {remove|admins=Admin|managers=Manager|auditors=Auditor|viewers=Betrachter|{remove}} entziehen: {leave}
 
 // {called}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | …
 add {&come} to {~called}
@@ -140,10 +140,10 @@ take {&leave} out of {~called}
   {username} hat schon ein Konto, genau wie geplant (nichts zu ändern)
 
 Create an account for {name} ({who})
-  Ein Konto für {name} anlegen ({who})
+  Ein Konto für {name} erstellen ({who})
 
 Create an account for {name} ({who}) and mail an invite
-  Ein Konto für {name} anlegen ({who}) und eine Einladung mailen
+  Ein Konto für {name} erstellen ({who}) und eine Einladung mailen
 
 // {s}: …
 {~s}; their access ends on {@utc}
@@ -154,13 +154,13 @@ Create an account for {name} ({who}) and mail an invite
   {name} hat schon ein Konto
 
 This step only makes new accounts. It would change nothing about the apps they open or when their access ends.
-  Dieser Schritt legt nur neue Konten an. Welche Apps die Person öffnet und wann ihr Zugang endet, würde er nicht ändern.
+  Dieser Schritt erstellt nur neue Konten. Welche Apps die Person öffnet und wann ihr Zugang endet, würde er nicht ändern.
 
 Say which apps they open in a step of its own.
-  Leg in einem eigenen Schritt fest, welche Apps die Person öffnet.
+  Lege in einem eigenen Schritt fest, welche Apps die Person öffnet.
 
 Set when their access ends in a step of its own.
-  Leg in einem eigenen Schritt fest, wann der Zugang endet.
+  Lege in einem eigenen Schritt fest, wann der Zugang endet.
 
 Someone who works here becomes a person from outside, or the other way round, through the group cell-guests.
   Wer hier arbeitet, wird über die Gruppe cell-guests zum Gast, und umgekehrt.
@@ -169,7 +169,7 @@ Someone who works here becomes a person from outside, or the other way round, th
   {username} hat schon ein Konto ({now})
 
 A plan only creates accounts. It never changes the name or mail address of one that is there: the address is where a new password goes.
-  Ein Plan legt nur Konten an. Name und Mailadresse eines bestehenden Kontos ändert er nie, denn an diese Adresse geht ein neues Passwort.
+  Ein Plan erstellt nur Konten. Name und Mailadresse eines bestehenden Kontos ändert er nie, denn an diese Adresse geht ein neues Passwort.
 
 Leave this step out if the account is the right one.
   Lass diesen Schritt weg, wenn es das richtige Konto ist.
@@ -240,7 +240,7 @@ The mail to {username} did not go out.
   Die Mail an {username} ging nicht raus.
 
 Invite {username} again under Team.
-  Lade {username} unter „Team“ noch einmal ein.
+  Lade {username} unter „Team“ erneut ein.
 
 the plan ran as follows:
   so ist der Plan gelaufen:

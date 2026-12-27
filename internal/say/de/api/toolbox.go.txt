@@ -6,7 +6,7 @@ initialize
 
 // {takes}: any | object | …
 Call it again with arguments as it takes them: {~takes}
-  Ruf es noch einmal auf, mit Argumenten, wie es sie nimmt: {takes}
+  Ruf es erneut auf, mit Argumenten, wie es sie nimmt: {takes}
 
 Where … stands, something is left out: ask with operation "{name} {name2}" for all of it.
   Wo … steht, fehlt etwas: Frag mit operation „{name} {name2}“ nach allem.

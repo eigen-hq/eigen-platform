@@ -11,4 +11,4 @@ One of the entries does not fit. Nothing was changed.
   Eine der Angaben passt nicht. Geändert wurde nichts.
 
 Check what you entered and try again.
-  Prüf, was du eingetragen hast, und versuch es noch einmal.
+  Prüfe, was du eingetragen hast, und versuche es erneut.

@@ -24,13 +24,13 @@ App {app} is a company app already.
   {app} ist schon eine Firmen-App.
 
 App {app} is another app than the one shared: share it anew.
-  {app} ist inzwischen eine andere App als die, die geteilt wurde. Teile sie noch einmal.
+  {app} ist inzwischen eine andere App als die, die geteilt wurde. Teile sie erneut.
 
 App {app} runs image {img} by tag, so what was tested is not known: update it from its image, then share it.
   Das Image {img} von {app} ist nur über einen Tag benannt, deshalb lässt sich nicht sagen, was genau getestet wurde. Aktualisiere die App aus ihrem Image und teile sie dann.
 
 Personal app {name} of {owner}, as tested: a company app once an admin approves it.
-  Die persönliche App {name} von {owner}, so wie sie getestet wurde. Sobald ein Admin Ja sagt, wird sie zur Firmen-App.
+  Die persönliche App {name} von {owner}, so wie sie getestet wurde. Sobald ein Admin es genehmigt, wird sie zur Firmen-App.
 
 // {kind}: git | upload
 The platform does not deploy from {~kind}.
@@ -40,7 +40,7 @@ The image does not resolve: {error}
   Das Image lässt sich nicht finden: {error}
 
 Asking the registry again: {error}
-  Die Registry wird noch einmal gefragt: {error}
+  Die Registry wird erneut gefragt: {error}
 
 Waits for the image {awaitsImage} to be built: its registry does not have it yet.
   Wartet, bis das Image {awaitsImage} gebaut ist. In der Registry liegt es noch nicht.
@@ -55,13 +55,13 @@ Check in the repository that its build ran. The platform looks for the image aga
   Sieh im Repository nach, ob der Build gelaufen ist. Die Plattform sucht noch einen Tag lang nach dem Image. Kommt es erst danach, aktualisiere die App aus ihrer Quelle
 
 Add a machine, or pause an app nobody needs right now, then deploy it again
-  Füg einen Server hinzu oder pausiere eine App, die gerade niemand braucht. Starte die Installation dann noch einmal
+  Füge einen Server hinzu oder pausiere eine App, die gerade niemand braucht. Starte die Installation dann erneut
 
 Pause an app nobody needs right now, then deploy it again
-  Pausiere eine App, die gerade niemand braucht, und starte die Installation dann noch einmal
+  Pausiere eine App, die gerade niemand braucht, und starte die Installation dann erneut
 
 Add a machine or a bigger disk, or make room on the disks, then deploy it again
-  Füg einen Server oder eine größere Platte hinzu, oder schaff Platz auf den Platten. Starte die Installation dann noch einmal
+  Füge einen Server oder eine größere Platte hinzu, oder schaff Platz auf den Platten. Starte die Installation dann erneut
 
 App {name} does not fit on the cell's machines
   Für {name} ist auf den Servern kein Platz

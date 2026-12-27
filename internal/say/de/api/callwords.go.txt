@@ -146,7 +146,7 @@ At most
   Höchstens
 
 Limits
-  Grenzen
+  Limits
 
 For a program
   Für ein Programm
@@ -302,7 +302,7 @@ Ask the admins to let you open {app}
   Die Admins bitten, dass du {app} öffnen darfst
 
 Ask the admins to open {app} to more people
-  Die Admins bitten, {app} für mehr Menschen zu öffnen
+  Die Admins bitten, {app} für mehr Personen zu öffnen
 
 Ask the admins for {begin}
   Die Admins um {begin} bitten

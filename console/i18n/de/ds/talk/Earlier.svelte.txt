@@ -10,7 +10,7 @@ Asks you
 Waits
   Wartet
 
-Go on with
+Continue with
   Weitermachen mit
 
 A word or a number

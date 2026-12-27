@@ -14,7 +14,7 @@ Each agent
   Jeder Agent
 
 Pauses at its limit
-  Pausiert, wenn die Grenze erreicht ist
+  Pausiert, wenn das Limit erreicht ist
 
 [line] agent
   =
@@ -29,7 +29,7 @@ The agents' work for a department
   Arbeit der Agenten für eine Abteilung
 
 Its tasks wait at the limit
-  Ist die Grenze erreicht, warten ihre Aufgaben
+  Ist das Limit erreicht, warten ihre Aufgaben
 
 [line] own
   =
@@ -41,7 +41,7 @@ Apps that ask by themselves
   Apps, die selbst fragen
 
 No answers at the limit; the app keeps running
-  Ist die Grenze erreicht, gibt es keine Antworten mehr, aber die App läuft weiter
+  Ist das Limit erreicht, gibt es keine Antworten mehr, aber die App läuft weiter
 
 [line] app
   =
@@ -50,7 +50,7 @@ stopped until next month
   gestoppt bis nächsten Monat
 
 No answers at the limit
-  Ist die Grenze erreicht, gibt es keine Antworten mehr
+  Ist das Limit erreicht, gibt es keine Antworten mehr
 
 [line] key
   =
@@ -64,11 +64,11 @@ ${n} key
 Who may spend how much
   Wer wie viel ausgeben darf
 
-reading the budgets
+loading the budgets
   das Laden der Budgets
 
 I could not read {missed.join(", ")} just now, so some may be missing. <button>Try again</button>
-  Gerade konnte ich {missed.join(", ")} nicht laden, deshalb kann etwas fehlen. <button>Noch einmal versuchen</button>
+  Gerade konnte ich {missed.join(", ")} nicht laden, deshalb kann etwas fehlen. <button>Erneut versuchen</button>
 
 All AI together, per month
   Die gesamte KI, pro Monat
@@ -89,7 +89,7 @@ Agents, apps, assistants and keys count toward it. Then their AI pauses; your ap
   Agenten, Apps, Assistenten und Schlüssel zählen dazu. Danach pausiert ihre KI, deine Apps laufen weiter.
 
 No limit yet.
-  Noch keine Grenze.
+  Noch kein Limit.
 
 All AI together
   Die gesamte KI
@@ -110,19 +110,19 @@ Each person's own apps
   , gestoppt
 
 , nearly
-  , fast an der Grenze
+  , fast am Limit
 
 · ${people.length - 3} more
   · ${people.length - 3} weitere
 
 Closed until you set a limit
-  Gesperrt, bis du eine Grenze setzt
+  Gesperrt, bis du ein Limit setzt
 
 Closed
   Gesperrt
 
 {s.knowledge > 0 && s.knowledge < 0.01 ? `under ${money(0.01)}` : money(s.knowledge)} so far. {s.knowledgeReached ? "Used up: it finds by words alone." : "Then it finds by words alone."}
-  Bisher {s.knowledge > 0 && s.knowledge < 0.01 ? `unter ${money(0.01)}` : money(s.knowledge)}. {s.knowledgeReached ? "Aufgebraucht. Sie sucht nur noch nach Wörtern." : "Ist die Grenze erreicht, sucht sie nur noch nach Wörtern."}
+  Bisher {s.knowledge > 0 && s.knowledge < 0.01 ? `unter ${money(0.01)}` : money(s.knowledge)}. {s.knowledgeReached ? "Aufgebraucht. Sie sucht nur noch nach Wörtern." : "Ist das Limit erreicht, sucht sie nur noch nach Wörtern."}
 
 Counted since
   Gezählt seit

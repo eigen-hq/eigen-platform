@@ -14,7 +14,7 @@ Back it up first.
   Sichere sie zuerst.
 
 restore backup {backup}
-  Backup {backup} zurückholen
+  Backup {backup} wiederherstellen
 
 This backup belongs to another app
   Dieses Backup gehört zu einer anderen App
@@ -26,10 +26,10 @@ Pick one from the list of {name}.
   Wähle eins aus der Liste von {name}.
 
 bring back one file of backup {name} next to the original
-  eine Datei aus Backup {name} zurückholen, neben das Original
+  eine Datei aus Backup {name} wiederherstellen, neben das Original
 
 bring back what is missing in one folder, from backup {name}
-  zurückholen, was in einem Ordner fehlt, aus Backup {name}
+  wiederherstellen, was in einem Ordner fehlt, aus Backup {name}
 
 {name} is {owner}'s own assistant, and nobody gets a copy of it.
   {name} ist der persönliche Assistent von {owner}, und davon bekommt niemand eine Kopie.
@@ -38,7 +38,7 @@ This is a copy already
   Das ist schon eine Kopie
 
 Copy the original, {app}, instead.
-  Kopier stattdessen das Original, {app}.
+  Kopiere stattdessen das Original, {app}.
 
 This app cannot be copied safely
   Diese App lässt sich nicht gefahrlos kopieren
@@ -47,13 +47,13 @@ This app cannot be copied safely
   {name} arbeitet mit der gemeinsamen Datenbank {sharedDatabase}, und eine Kopie würde die echten Daten ändern.
 
 Try it at a quiet time in the app itself.
-  Probier es in einer ruhigen Stunde direkt in der App aus.
+  Probiere es in einer ruhigen Stunde direkt in der App aus.
 
 {name} keeps no data.
   {name} speichert keine Daten.
 
 Install it again instead.
-  Installier sie stattdessen neu.
+  Installiere sie stattdessen neu.
 
 There is already a copy
   Es gibt schon eine Kopie
@@ -62,7 +62,7 @@ It is called {name}.
   Sie heißt {name}.
 
 Remove it before you make another copy of {name}.
-  Entferne sie, bevor du {name} noch einmal kopierst.
+  Entferne sie, bevor du {name} erneut kopierst.
 
 restore backup {backup} of {name} as a copy
   Backup {backup} von {name} als Kopie öffnen

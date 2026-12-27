@@ -28,10 +28,10 @@ ${big(m.diskUsed)} of ${big(m.disk)}
 Look at it first
   Sieh zuerst nach
 
-Restart it at ${plan?.name ?? "your host"}. That often brings it back within minutes, and nothing has to move.
+Restart it at ${plan?.name ?? "your host"}. That often restores it within minutes, and nothing has to move.
   Starte ihn bei ${plan?.name ?? "deinem Hosting"} neu. Oft ist er dann in ein paar Minuten wieder da, und nichts muss umziehen.
 
-Is it switched on and online? If you rent it, restart it on your provider's page. That often brings it back within minutes, and nothing has to move.
+Is it turned on and online? If you rent it, restart it on your provider's page. That often restores it within minutes, and nothing has to move.
   Ist er eingeschaltet und am Netz? Hast du ihn gemietet, starte ihn auf der Seite des Anbieters neu. Oft ist er dann in ein paar Minuten wieder da, und nichts muss umziehen.
 
 A check failed
@@ -131,10 +131,10 @@ Declared gone
   Als verloren gemeldet
 
 Its apps run on the other machines; if it comes back it takes work again. If moving an app failed, declare it again.
-  Seine Apps laufen auf den anderen Servern. Kommt er zurück, übernimmt er wieder Arbeit. Ist eine App nicht umgezogen, gib ihn noch einmal auf.
+  Seine Apps laufen auf den anderen Servern. Kommt er zurück, übernimmt er wieder Arbeit. Ist eine App nicht umgezogen, gib ihn erneut auf.
 
 Declare gone again
-  Noch einmal melden
+  Erneut melden
 
 Gone for good?
   Endgültig weg?

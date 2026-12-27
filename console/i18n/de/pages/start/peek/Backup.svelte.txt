@@ -4,20 +4,20 @@ The last {nights.length} nights: {nights.map((n) => n.label).join('; ')}
 Today: the backup runs tonight
   Heute: Das Backup läuft in der Nacht
 
-reading where the copies are
-  das Laden der Orte für die Kopien
+loading where the copies are
+  das Laden der Speicherorte für die Kopien
 
 places
-  Orte
+  Speicherorte
 
 nowhere yet
   noch nirgends
 
 Restore test
-  Probelauf
+  Wiederherstellungstest
 
 failed ${ago(tested.at)}
-  ${ago(tested.at)} nicht geklappt
+  ${ago(tested.at)} fehlgeschlagen
 
 {kept.filter((a) => a.lastBackup).length} of {kept.length} apps
   {kept.filter((a) => a.lastBackup).length} von {kept.length} {kept.length === 1 ? "App" : "Apps"}

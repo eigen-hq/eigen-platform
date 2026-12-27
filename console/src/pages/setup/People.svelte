@@ -109,7 +109,7 @@
 {#if nobody}
   <p class="over">{said || "Before the others come:"}</p>
   <h1 bind:this={title} tabindex="-1">Who are you?</h1>
-  <p class="why">You are signed in with the account the installation made. Make one in your own name: it runs the cell too, and the record then says who did what.</p>
+  <p class="why">You are signed in with the account the installation created. Create one in your own name: it runs the cell too, and the record then says who did what.</p>
   <div class="dsec">
     <Invite d={team} setup="you" onchanged={async () => { mine = true; await on.readPeople(); }}>
       {#snippet next()}<p class="note">Sign out here and come back with your own account. The setup goes on where you left it.</p><div class="act"><button class="b p" onclick={() => signOut().catch((e) => (failed = e))}>Sign out now</button><button class="b" onclick={() => (skip = true)}>Go on for now</button></div>{/snippet}
@@ -162,7 +162,7 @@
   {#each refused as s (s.username)}<Failure error={s.failed} doing="inviting {s.name}" onretry={() => invite([s])} />{/each}
 
   <div class="act">
-    {#if joined.length}<button class="b big" class:p={!coming.length} disabled={busy} onclick={onnext}>Go on</button>
+    {#if joined.length}<button class="b big" class:p={!coming.length} disabled={busy} onclick={onnext}>Continue</button>
     {:else if !coming.length}
       <button class="b big" disabled={busy} onclick={() => put("later")}>Later</button>
       <button class="lk" disabled={busy} onclick={() => put("skipped")}>I work alone</button>

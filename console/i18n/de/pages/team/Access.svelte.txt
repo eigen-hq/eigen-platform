@@ -28,7 +28,7 @@ Nobody can open ${gone.title || gone.name}.
 The group it was for is gone.
   Die Gruppe, die Zugriff hatte, gibt es nicht mehr.
 
-Let someone in
+Give someone access
   Zugriff geben
 
 Only ${firstName(people.find((u) => u.username === admins[0]) ?? { username: admins[0]!, name: "", groups: [], active: true })} can decide here.
@@ -65,7 +65,7 @@ No app to open yet.
   Noch ist keine App da.
 
 I could not read {lostWords(lost)} just now. <button>Try again</button>
-  Das konnte ich gerade nicht laden: {lostWords(lost)}. <button>Noch einmal versuchen</button>
+  Das konnte ich gerade nicht laden: {lostWords(lost)}. <button>Erneut versuchen</button>
 
 Export as a list
   Als Liste exportieren

@@ -11,7 +11,7 @@ ${a.title}, kept twice, on two machines
   , Daten doppelt auf zwei Servern
 
 Choose a place
-  Ort wählen
+  Speicherort wählen
 
 for a second copy, if you like
   für eine zweite Kopie, wenn du magst

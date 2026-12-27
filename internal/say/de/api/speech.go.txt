@@ -14,7 +14,7 @@ The recording is empty.
   Die Aufnahme ist leer.
 
 Check the microphone, then say it again.
-  Prüf das Mikrofon, und sag es noch einmal.
+  Prüfe das Mikrofon, und sag es noch einmal.
 
 The speech model does not answer
   Die Spracherkennung antwortet nicht
@@ -26,4 +26,4 @@ The speech model sent an error.
   Die Spracherkennung hat einen Fehler gemeldet.
 
 Try again in a minute, or type it.
-  Versuch es in einer Minute noch einmal, oder tipp es ein.
+  Versuche es in einer Minute erneut, oder tipp es ein.

@@ -17,7 +17,7 @@ Calls it
   Ruft sie auf
 
 Uses its tools for people
-  Nutzt ihre Werkzeuge für Menschen
+  Nutzt ihre Werkzeuge für Personen
 
 A database it shares
   Eine gemeinsame Datenbank
@@ -26,7 +26,7 @@ Asked for answers
   Beantwortet ihre Fragen
 
 Called for its people
-  Aufgerufen für die Menschen, die sie nutzen
+  Aufgerufen für die Personen, die sie nutzen
 
 An agent of it
   Einer ihrer Agenten
@@ -35,7 +35,7 @@ Called by ${title}
   Wird von ${title} aufgerufen
 
 Its tools, used for ${title}'s people
-  Ihre Werkzeuge, genutzt für Menschen in ${title}
+  Ihre Werkzeuge, genutzt für Personen in ${title}
 
 tool call
   Werkzeugaufruf
@@ -73,7 +73,7 @@ and {ids.length - 4} more
 declared
   vorgesehen
 
-reading what uses {title}
+loading what uses {title}
   das Laden der Verbindungen von {title}
 
 Use it

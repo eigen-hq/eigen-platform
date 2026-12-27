@@ -62,12 +62,12 @@
     }
   }
   const end = () => act("ending the cell", async () => void (v = must(await api.POST("/v0/end", { body: { stays: picked, domain: typed.trim() } }))));
-  const getSheet = () => act("making the emergency sheet", async () => (await takeSheet(), void (saved = true)));
+  const getSheet = () => act("creating the emergency sheet", async () => (await takeSheet(), void (saved = true)));
 
   const options = $derived([
     { v: "data" as Stays, title: "All data", note: "Recommended. The cell only stops, and comes back whenever you like.", icon: "undo" as IconName },
-    ...(v?.backups ? [{ v: "backups" as Stays, title: "Only the backups", note: "The servers are emptied. The backups can bring the cell back.", icon: "backup" as IconName }] : []),
-    { v: "nothing" as Stays, title: "Nothing", note: "Everything is deleted. Nothing can bring it back.", icon: "x" as IconName },
+    ...(v?.backups ? [{ v: "backups" as Stays, title: "Only the backups", note: "The servers are emptied. The backups can restore the cell.", icon: "backup" as IconName }] : []),
+    { v: "nothing" as Stays, title: "Nothing", note: "Everything is deleted. It cannot be restored.", icon: "x" as IconName },
   ]);
   const signs: Record<S["EndPart"]["about"], IconName> = { apps: "apps", people: "team", mail: "mail", data: "server", since: "clock", backups: "backup", exports: "files", copies: "copy", rent: "card" };
   const shown = $derived(apps.filter((a) => !a.owner && !a.copyOf).map((a) => ({ title: a.title || a.name, mark: mark(logoKeys(a)) })));
@@ -76,11 +76,11 @@
 </script>
 
 {#snippet back()}
-  <p class="sh-p">To bring it back, sign in to {machineName(v!.machines.at(-1) ?? "")} as root and run this. Everyone then signs in as before.</p>
-  <div class="cmd"><CopyValue value={v!.command} box label="the command that brings the cell back" /></div>
+  <p class="sh-p">To restore it, sign in to {machineName(v!.machines.at(-1) ?? "")} as root and run this. Everyone then signs in as before.</p>
+  <div class="cmd"><CopyValue value={v!.command} box label="the command that restores the cell" /></div>
 {/snippet}
 
-{#if failed}<Failure error={failed} doing="reading what ends with the cell" onretry={load} />{/if}
+{#if failed}<Failure error={failed} doing="loading what ends with the cell" onretry={load} />{/if}
 
 {#if v?.plan}
   <p class="sh-p">{v.plan.name} runs this cell for you. It ends with your plan there, and they delete its servers and what is on them.</p>
@@ -88,7 +88,7 @@
 {:else if v?.ordered}
   <Notice kind="wait">{personName(v.ordered.by)} ended the cell. Within a few minutes sign-in, every app and this page go away.{#if v.ordered.stays === "nothing"}{" "}The backups go first; large ones take longer.{/if}</Notice>
   {#if v.ordered.stays === "data"}{@render back()}
-  {:else if v.ordered.stays === "backups"}<p class="sh-p">Your emergency sheet says how the backups bring the cell back on any server.</p>{/if}
+  {:else if v.ordered.stays === "backups"}<p class="sh-p">Your emergency sheet says how the backups restore the cell on any server.</p>{/if}
 {:else if v}
   {#if v.failed}<div class="why"><Failure error={`${v.failed.what} ${v.failed.todo}${v.failed.raw ? ` Details: ${v.failed.raw}` : ""}`} doing="ending the cell" /></div>{/if}
 
@@ -113,7 +113,7 @@
       </section>
     </div>
     <p class="back" class:never={picked === "nothing"}><Icon name={picked === "nothing" ? "warn" : "undo"} size={16} />{way.back}</p>
-    {#if picked === "data"}<div class="cmd"><CopyValue value={v.command} box label="the command that brings the cell back" /></div>{/if}
+    {#if picked === "data"}<div class="cmd"><CopyValue value={v.command} box label="the command that restores the cell" /></div>{/if}
 
     {#if picked === "backups" && sheet}
       <div class="acts sheet"><span>{sheet.current || saved ? "You have the current sheet. Keep it outside the cell." : "Nobody has the current sheet yet."}</span><button class="b" class:p={!sheet.current && !saved} disabled={busy} onclick={getSheet}>{sheet.current || saved ? "Download it again" : "Download the sheet"}</button></div>

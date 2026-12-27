@@ -66,13 +66,13 @@ You are about to delete everything, for good
   Du löschst gleich alles, für immer
 
 Nobody can bring any of this back, and neither can we.
-  Niemand kann davon etwas zurückholen, auch wir nicht.
+  Niemand kann davon etwas wiederherstellen, auch wir nicht.
 
 The platform was updating itself just then. Nothing was removed.
   Die Plattform hat sich in dem Moment gerade aktualisiert. Es wurde nichts entfernt.
 
 Wait until the update is through, then end the cell again.
-  Warte, bis das Update durch ist, und beende die Plattform dann noch einmal.
+  Warte, bis das Update durch ist, und beende die Plattform dann erneut.
 
 This cell's address leads to another server, which may be using the backups. Nothing was removed.
   Die Adresse dieser Plattform führt zu einem anderen Server, der die Backups vielleicht gerade nutzt. Es wurde nichts entfernt.
@@ -84,13 +84,13 @@ The storage did not delete all of the backups. The cell and its data are still h
   Der Speicher hat nicht alle Backups gelöscht. Die Plattform und ihre Daten sind noch da, ein Teil der Backups kann schon weg sein.
 
 Look at the storage whether something protects them from being deleted, then try again. Or let the backups stay and delete them there yourself.
-  Sieh beim Speicher nach, ob dort etwas die Backups vor dem Löschen schützt, und versuche es dann noch einmal. Oder lass die Backups stehen und lösche sie dort selbst.
+  Sieh beim Speicher nach, ob dort etwas die Backups vor dem Löschen schützt, und versuche es dann erneut. Oder lass die Backups stehen und lösche sie dort selbst.
 
 The server did not get to it. Nothing was removed.
   Der Server ist nicht dazu gekommen. Es wurde nichts entfernt.
 
 Try again. If it stays like this, run sudo cell-remove on the server itself.
-  Versuche es noch einmal. Klappt es wieder nicht, führe auf dem Server selbst sudo cell-remove aus.
+  Versuche es erneut. Klappt es wieder nicht, führe auf dem Server selbst sudo cell-remove aus.
 
 There are no backups that could stay
   Es gibt keine Backups, die bleiben könnten
@@ -135,4 +135,4 @@ Typing it makes sure that the right cell ends.
   Du tippst sie ein, damit die richtige Plattform beendet wird.
 
 Type {domain} and try again.
-  Gib {domain} ein und versuche es noch einmal.
+  Gib {domain} ein und versuche es erneut.

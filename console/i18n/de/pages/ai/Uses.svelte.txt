@@ -2,7 +2,7 @@ Who uses the models
   Wer die Modelle nutzt
 
 , limit ${money(u.cap)}
-  , Grenze ${money(u.cap)}
+  , Limit ${money(u.cap)}
 
 stopped at it
   erreicht

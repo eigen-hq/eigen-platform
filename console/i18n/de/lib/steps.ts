@@ -50,7 +50,7 @@ export const SEES: Record<string, string | ((a: Name) => string)> = {
   getSignIns: "die Anmeldungen",
   listSessions: "wer angemeldet ist",
   getLoginPolicy: "wie sich alle anmelden",
-  listActions: "das Protokoll",
+  listActions: "das Aktivitätsprotokoll",
   actionImpact: "was eine Änderung bewirkt hat",
   getMalware: "die Prüfung auf Schadsoftware",
   getQuarantine: "was in Quarantäne ist",
@@ -63,12 +63,12 @@ export const SEES: Record<string, string | ((a: Name) => string)> = {
   listPlaces: "wo deine Daten liegen",
   getEvidence: "die Nachweise",
   listBreaches: "ob Daten nach außen gelangt sind",
-  getProcessing: "was über Menschen gespeichert ist",
+  getProcessing: "was über Personen gespeichert ist",
   listDevices: "die Computer der Firma",
   listMyDevices: "deine Computer",
   findDeviceApps: "Apps für die Computer",
 
-  listUsers: "die Menschen im Team",
+  listUsers: "die Personen im Team",
   listGroups: "die Gruppen",
   getGroupRemoval: "was mit der Gruppe wegfällt",
   listSupport: "wer von außen hilft",
@@ -152,7 +152,7 @@ export const SEES: Record<string, string | ((a: Name) => string)> = {
   listMyNotes: "was ich über dich weiß",
   listNotes: "meine Notizen",
   listLearning: "was ich aus deinen Entscheidungen gelernt habe",
-  getRounds: "meine Rundgänge",
+  getRounds: "meine Routinechecks",
   getDuty: "wessen Assistent vorbeikommt",
   listTasks: "die Aufgaben der Agenten",
   getTask: "die Aufgabe",
@@ -190,11 +190,11 @@ const it = (a: Name) => a() || "die App";
 const inIt = (a: Name) => a() || "der App";
 export const DOES: Record<string, (a: Name) => [now: string, did: string]> = {
   installApp: (a) => [`Ich bereite ${it(a)} vor`, `${upper(it(a))} vorbereitet`],
-  undoAction: () => ["Ich nehme es zurück", "Zurückgenommen"],
+  undoAction: () => ["Ich mache es rückgängig", "Rückgängig gemacht"],
   updateApp: (a) => [`Ich bereite eine Änderung an ${inIt(a)} vor`, `Änderung an ${inIt(a)} vorbereitet`],
   removeApp: (a) => [`Ich bereite vor, ${it(a)} zu entfernen`, `Entfernen von ${inIt(a)} vorbereitet`],
   restartApp: (a) => [`Ich bereite einen Neustart von ${inIt(a)} vor`, `Neustart von ${inIt(a)} vorbereitet`],
-  restoreApp: (a) => [`Ich bereite vor, ${it(a)} zurückzuholen`, `Zurückholen von ${inIt(a)} vorbereitet`],
+  restoreApp: (a) => [`Ich bereite vor, ${it(a)} wiederherzustellen`, `Wiederherstellen von ${inIt(a)} vorbereitet`],
   copyApp: (a) => [`Ich mache eine Kopie von ${inIt(a)} zum Ausprobieren`, `Kopie von ${inIt(a)} zum Ausprobieren gemacht`],
   createBackup: (a) => [`Ich sichere ${it(a)}`, `Backup von ${inIt(a)} gestartet`],
   createBackups: () => ["Ich sichere deine Apps", "Backup deiner Apps gestartet"],
@@ -215,7 +215,7 @@ export const DOES: Record<string, (a: Name) => [now: string, did: string]> = {
   createTodo: () => ["Ich schreibe auf, was nur du tun kannst", "Aufgeschrieben, was nur du tun kannst"],
   checkTodo: () => ["Ich prüfe, was du getan hast", "Geprüft, was du getan hast"],
   requestRight: () => ["Ich bitte um ein Recht, das mir fehlt", "Um ein Recht gebeten, das mir fehlt"],
-  handOver: () => ["Ich hole einen Menschen dazu", "Einen Menschen dazugeholt"],
+  handOver: () => ["Ich hole eine Person dazu", "Eine Person dazugeholt"],
 };
 
 function upper(s: string): string {
@@ -225,7 +225,7 @@ const asks = /^(ob|wie|was|wer|wen|wem|wessen|wo|wohin|wofür|wann|worum|welche)
 export const looks = (at: string): Look =>
   asks.test(at) ? { now: `Ich sehe nach, ${at}`, did: `Nachgesehen, ${at}`, saw: at } : { now: `Ich sehe mir ${at} an`, did: `${upper(at)} angesehen`, saw: at.replace(/^den /, "der ").replace(/^deinen /, "dein ") };
 // Die Themen, in denen ein Agent nachliest (internal/agent/topics).
-const TOPIC: Record<string, string> = { alert: "Alarme", colleague: "Zusammenarbeit", data: "Daten", diagnose: "Ursachen finden", help: "Hilfe", "inside-apps": "Arbeit in Apps", install: "Installieren", "last-resort": "der letzte Ausweg", machines: "Server", mail: "Mail", manifest: "Manifest einer App", models: "KI-Modelle", move: "Umzug", outside: "Verbindungen nach außen", package: "Apps verpacken", people: "Menschen im Team", protection: "Schutz", reach: "Erreichbarkeit", request: "Anfragen", round: "Rundgang" };
+const TOPIC: Record<string, string> = { alert: "Alarme", colleague: "Zusammenarbeit", data: "Daten", diagnose: "Ursachen finden", help: "Hilfe", "inside-apps": "Arbeit in Apps", install: "Installieren", "last-resort": "der letzte Ausweg", machines: "Server", mail: "Mail", manifest: "Manifest einer App", models: "KI-Modelle", move: "Umzug", outside: "Verbindungen nach außen", package: "Apps verpacken", people: "Personen im Team", protection: "Schutz", reach: "Erreichbarkeit", request: "Anfragen", round: "Routinecheck" };
 export const readsUp = (topics: string[]): Look => {
   const on = topics.length ? `: ${topics.map((t) => TOPIC[t] ?? t).join(", ")}` : "";
   return { now: `Ich lese nach${on}`, did: `Nachgelesen${on}` };

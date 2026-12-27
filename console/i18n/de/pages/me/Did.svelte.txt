@@ -2,7 +2,7 @@ What it did for you
   Was er für dich getan hat
 
 The record did not load
-  Das Protokoll ließ sich nicht laden
+  Das Aktivitätsprotokoll ließ sich nicht laden
 
 ${more ? `At least ${word(list.length)}` : Word(list.length)} ${list.length === 1 ? "thing" : "things"} in 30 days
   ${more ? `Mindestens ${list.length === 1 ? "eine Sache" : `${word(list.length)} Sachen`}` : list.length === 1 ? "Eine Sache" : `${Word(list.length)} Sachen`} in 30 Tagen
@@ -11,13 +11,13 @@ Nothing changed through it yet
   Noch hat er nichts geändert
 
 Audit log ›
-  Protokoll ›
+  Aktivitätsprotokoll ›
 
-reading what it did
-  das Laden des Protokolls
+loading what it did
+  das Laden des Aktivitätsprotokolls
 
 , did not go through
-  , hat nicht geklappt
+  , fehlgeschlagen
 
 ${list.length - 4} more ›
   ${list.length - 4} weitere ›

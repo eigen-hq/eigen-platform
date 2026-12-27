@@ -116,7 +116,7 @@ function apps(d: Data, markOf: MarkOf): TileModel {
     hero: String(d.apps.length), unit: d.apps.length === 1 ? "app" : "apps",
     caption: d.apps.length ? parts.join(", ") : "None yet",
     state: n("need") ? "bad" : working ? "warn" : undefined,
-    flag: n("need") ? "Needs you" : n("work") ? "Agent repairing" : n("new") ? "Agent setting up" : undefined,
+    flag: n("need") ? "Action required" : n("work") ? "Agent repairing" : n("new") ? "Agent setting up" : undefined,
     visual: { kind: "apps", more: Math.max(0, lie.length - fit), apps: lie.slice(0, fit).map(({ a, s }) => ({ title: say.short(a.name), mark: markOf(a), state: s, href: `/apps/${encodeURIComponent(a.name)}` })) },
     peek: {
       wide: true,
@@ -145,7 +145,7 @@ function backup(d: Data): TileModel | null {
     tone: last && !last.ok && !nowhere ? "bad" : undefined,
     state: last && !last.ok && !nowhere ? "bad" : undefined,
     visual: { kind: "nights", nights: nowhere ? [] : nights(d.backups, now, 14, d.apps) },
-    peek: { suggest: ["Bring back a file from yesterday", "Where are the copies kept?"] },
+    peek: { suggest: ["Restore a file from yesterday", "Where are the copies kept?"] },
   };
 }
 
@@ -156,7 +156,7 @@ function security(d: Data): TileModel | null {
   const labels = open.map((l) => l.label);
   return {
     key: "sec", title: "Security", icon: "sec", page: "/security",
-    hero: bad ? "Needs you" : open.length > 1 ? String(open.length) : "Protected", unit: !bad && open.length > 1 ? "gaps to close" : undefined,
+    hero: bad ? "Action required" : open.length > 1 ? String(open.length) : "Protected", unit: !bad && open.length > 1 ? "gaps to close" : undefined,
     tone: bad ? "bad" : undefined, state: bad ? "bad" : undefined,
     caption: bad ? bad.gap : open.length > 1 ? labels.join(", ") : open.length ? open[0]!.gap : mendingSaid(layers) || "every layer holds",
     visual: { kind: "arcs", layers },
@@ -179,7 +179,7 @@ function storage(d: Data): TileModel | null {
     key: "store", title: "Storage", icon: "server", page: "/storage",
     hero: String(pct), unit: "%",
     caption: disk ? why : problems.length ? `of the memory in use; ${plural(problems.length, "problem")} under the apps` : c.enough ? "of the memory in use" : "too little room for what should run",
-    tone: tight ? "bad" : undefined, state: tight ? "bad" : undefined, flag: tight ? "Needs you" : undefined,
+    tone: tight ? "bad" : undefined, state: tight ? "bad" : undefined, flag: tight ? "Action required" : undefined,
     visual: { kind: "bar", pct, bad: full, label: `${pct} percent used` },
     peek: { suggest: [...(problems.length ? ["What did the checks find?"] : []), "What takes the most room?", "What would more storage cost?"].slice(0, 2) },
   };
@@ -201,7 +201,7 @@ function ai(d: Data): TileModel | null {
   return {
     key: "ai", title: "AI", icon: "ai", page: "/ai",
     hero: money(sum), caption: refuses ? what(refuses) : spent ? `of ${money(budget!)}: the budget is used up` : budget ? `of ${money(budget)} in ${month}` : `in ${month}, no budget set`,
-    tone: bad || (budget && sum > budget) ? "bad" : undefined, state: bad ? "bad" : undefined, flag: bad ? "Needs you" : undefined,
+    tone: bad || (budget && sum > budget) ? "bad" : undefined, state: bad ? "bad" : undefined, flag: bad ? "Action required" : undefined,
     visual: { kind: "spark", sofar, days, budget, label: `Spend in ${month}: ${money(sum)} so far${budget ? `, budget ${money(budget)}` : ""}` },
     peek: { wide: true, suggest: ["What does most of it go to?", "Can I change the budget?"] },
   };
@@ -232,12 +232,12 @@ export type Wait = { key: string; lead: Lead; head: string; question: string; su
 export function waits(d: Data, admin: boolean): Wait[] {
   const t = calls(d.apps).full;
   const cut = admin ? d.apps.filter((a) => a.cutOff).map((a): Wait => ({
-    key: `cut/${a.name}`, lead: { icon: "shield" }, head: "Cut off from the network",
+    key: `cut/${a.name}`, lead: { icon: "shield" }, head: "Disconnected from the network",
     question: `${t(a.name)} brought a malicious package.`, sub: "It runs, but reaches nothing until the package is gone.", href: "/malware", go: "See what to do",
   })) : [];
   // An AI provider that refuses (E-1055): the agents' work waits for it, and none of them can end that.
   const refuses = admin ? (d.findings?.all ?? []).filter((f) => f.id.startsWith("models/")).map((f): Wait => ({
-    key: f.id, lead: { icon: "ai" }, head: "The brain of your agents", question: what(f), sub: (f.detail ?? "").split(/ (?:What to do|Das hilft):/)[0]!, href: "/ai", go: "See what to do", soon: true,
+    key: f.id, lead: { icon: "ai" }, head: "The model of your agents", question: what(f), sub: (f.detail ?? "").split(/ (?:What to do|Das hilft):/)[0]!, href: "/ai", go: "See what to do", soon: true,
   })) : [];
   // Own changes that do not fit a new version (E-497).
   const misfit = d.apps.filter((a) => a.adapted && misfits(a.adapted.state)).map((a): Wait => ({
@@ -263,7 +263,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
     ? [{
         key: `holes/${holes.map((a) => a.app).join("+")}`, lead: { icon: "bug" }, head: "Protection",
         question: holes.length === 1 ? `Shall I update ${hole(first)}?` : `Shall I update ${names(holes.map(hole))}?`,
-        sub: `${holes.length === 1 ? "It has" : "They have"} serious holes that attackers know, and the new version may close them. I make a backup first and go back if it does not work.`,
+        sub: `${holes.length === 1 ? "It has" : "They have"} serious vulnerabilities that attackers know, and the new version may close them. I make a backup first and go back if it does not work.`,
         href: "/updates", go: "Look and update",
       }]
     : [];
@@ -276,7 +276,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
     : [];
   // The move from the old provider (E-960), where it goes on only with a person: the API says it in their words.
   const m = d.switchover?.move;
-  const move: Wait[] = admin && m?.next && m.stage !== "done" ? [{ key: `move/${m.stage}`, lead: { icon: "home" }, head: `Your move from ${m.title}`, question: m.says, sub: m.what, href: "/move", go: "Go on" }] : [];
+  const move: Wait[] = admin && m?.next && m.stage !== "done" ? [{ key: `move/${m.stage}`, lead: { icon: "home" }, head: `Your move from ${m.title}`, question: m.says, sub: m.what, href: "/move", go: "Continue" }] : [];
   // The setup (E-652): only its next step, so what is left never fills the page.
   const next = admin && d.setup ? nextStep(d.setup.steps) : undefined;
   const set: Wait[] = next
@@ -401,5 +401,5 @@ export function wishes(admin: boolean, empty = false, d?: Pick<Data, "switchover
   const s = d?.switchover, begun = Date.parse(d?.setup?.startedAt ?? ""), young = !(now - begun > 90 * DAY);
   const over: Wish[] = s && !s.move && (s.found || young) ? [{ key: "move", icon: "cloud", label: s.found ? `Move here from ${providerOf(s.found).title}` : "Move here from Microsoft or Google", href: "/move" }] : [];
   const add: Wish = { key: "app", icon: "apps", label: "Add an app", href: "/catalog" }, invite: Wish = { key: "invite", icon: "team", label: "Invite someone", href: "/team#invite" };
-  return empty ? [add, invite, ...over] : [invite, add, ...over, { key: "back", icon: "undo", label: "Bring something back", href: "/backups#back" }, { key: "proof", icon: "shield", label: "Proof for an auditor", href: "/evidence" }];
+  return empty ? [add, invite, ...over] : [invite, add, ...over, { key: "back", icon: "undo", label: "Restore something", href: "/backups#back" }, { key: "proof", icon: "shield", label: "Proof for an auditor", href: "/evidence" }];
 }

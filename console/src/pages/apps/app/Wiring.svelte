@@ -91,9 +91,9 @@
 {/snippet}
 
 {#if failed}
-  <Failure error={failed} doing="reading what uses {title}" onretry={() => tries++} />
+  <Failure error={failed} doing="loading what uses {title}" onretry={() => tries++} />
 {:else if !view}
-  <p class="ax-note">Reading …</p>
+  <p class="ax-note">Loading …</p>
 {:else}
   <div class="ax-pic">
     <div class="wp" role="img" aria-label={said}>

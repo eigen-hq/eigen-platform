@@ -17,10 +17,10 @@ Rolling back
   Geht zurück
 
 [Restoring] Restoring
-  Wird zurückgeholt
+  Wird wiederhergestellt
 
 Needs attention
-  Braucht dich
+  Aktion erforderlich
 
 [Removing] Removing
   Wird entfernt

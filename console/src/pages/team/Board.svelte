@@ -235,7 +235,7 @@
           {#if done}
             <a class="b" href={itemPath("/changes", done.change)}>The change</a>
             {#if done.at === "ended" && done.before}<button class="b" disabled={busy} onclick={() => save(done?.before)}><Icon name="undo" size={14} />Undo</button>{/if}
-          {:else if !same}<button class="b p" disabled={busy} onclick={() => save()}>{busy ? "Saving …" : sway.more.length && !sway.less.length ? "Let them in" : sway.less.length && !sway.more.length ? "Take it away" : "Save"}</button>
+          {:else if !same}<button class="b p" disabled={busy} onclick={() => save()}>{busy ? "Saving …" : sway.more.length && !sway.less.length ? "Give access" : sway.less.length && !sway.more.length ? "Take it away" : "Save"}</button>
           {:else}<a class="b" href={itemPath("/apps", held.name)}>Its page</a>{/if}
           <button class="b q" disabled={busy} onclick={drop} aria-label="Put it back"><Icon name="x" size={14} /></button>
         </span>

@@ -34,8 +34,8 @@ ${on ? "opened to" : "closed for"} ${nameOf(u)}, from an agent's answer in the c
 ${firstName(u)} is in ${groupName(w.group)} now and opens ${title(a)} from the next sign-in.
   ${firstName(u)} gehört jetzt zu ${groupName(w.group)} und kann ${title(a)} ab der nächsten Anmeldung öffnen.
 
-Taken back: ${firstName(u)} left ${groupName(w.group)} again.
-  Zurückgenommen: ${firstName(u)} gehört nicht mehr zu ${groupName(w.group)}.
+Undone: ${firstName(u)} left ${groupName(w.group)} again.
+  Rückgängig gemacht: ${firstName(u)} gehört nicht mehr zu ${groupName(w.group)}.
 
 Everyone may open ${title(a)} by now, so I changed nothing.
   Inzwischen dürfen alle ${title(a)} öffnen, darum habe ich nichts geändert.
@@ -58,7 +58,7 @@ ${groupName(group)} opens ${title(a)} now, from their next sign-in.
 ${title(a)} is closed for ${groupName(group)} from their next sign-in.
   ${title(a)} ist ab der nächsten Anmeldung für ${groupName(group)} geschlossen.
 
-reading who opens {b.subject}
+loading who opens {b.subject}
   das Laden der Zugriffe auf {b.subject}
 
 who opens {b.subject}

@@ -137,7 +137,7 @@
   // Where each part of the map is run.
   const PLACE: Record<string, [string, string]> = {
     login: ["/access", "Access"], db: ["/databases", "Databases"], files: ["/storage", "Storage"], mail: ["/mail", "Mail"], ai: ["/ai", "AI"], know: ["/knowledge", "Knowledge"], tools: ["/agents", "Agents"],
-    net: ["/in-and-out", "In and out"], lan: ["/in-and-out", "In and out"], prov: ["/ai", "AI"], mx: ["/mail", "Mail"], bk: ["/backups", "Backups"],
+    net: ["/in-and-out", "Network"], lan: ["/in-and-out", "Network"], prov: ["/ai", "AI"], mx: ["/mail", "Mail"], bk: ["/backups", "Backups"],
   };
   const place = (k: string): [string, string] | undefined => PLACE[k] ?? (byName.has(k) ? [`/apps/${encodeURIComponent(k)}`, title(k)] : undefined);
   const down = $derived(m ? m.apps.filter((a) => stateOf(a.name) === "need") : []);

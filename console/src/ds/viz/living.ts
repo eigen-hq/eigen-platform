@@ -21,7 +21,7 @@ const GLOW = Array.from({ length: 14 }, (_, i) => {
 });
 
 export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
-  const ctx = canvas.getContext("2d")!, paint = palette(canvas, true), at = hand(canvas, stage), R = dice(7);
+  const ctx = canvas.getContext("2d")!, paint = palette(true), at = hand(canvas, stage), R = dice(7);
   // The membrane: how far each point is off its circle, and how fast it moves.
   const off = new Float32Array(N), vel = new Float32Array(N);
   let all: B[] = [], rings: Ring[] = [], bits: Bit[] = [], stirred = 0, radius = 0, want = 0, wake = 0, awake = 0, copy = 0, copied = 0, age = 0;

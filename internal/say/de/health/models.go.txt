@@ -20,4 +20,4 @@ What to do: open AI in the console and choose another model for {name}.
   Das hilft: Öffne in der Console KI, und wähle für {name} ein anderes Modell.
 
 What to do: make a new key in your account at {name}, then open AI in the console and enter it there.
-  Das hilft: Leg in deinem Konto bei {name} einen neuen Schlüssel an, öffne dann in der Console KI, und trag ihn dort ein.
+  Das hilft: Erstelle in deinem Konto bei {name} einen neuen Schlüssel, öffne dann in der Console KI, und trage ihn dort ein.

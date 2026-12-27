@@ -43,7 +43,7 @@
 <div class="online">
   {#if guided}
     <ol class="steps">
-      <Step n={1} title="Open Hetzner" note="Sign in, or make an account in about ten minutes. Then choose a project." state={pasted || begun ? "done" : "now"} always>
+      <Step n={1} title="Open Hetzner" note="Sign in, or create an account in about ten minutes. Then choose a project." state={pasted || begun ? "done" : "now"} always>
         <div class="go"><a class="b" class:p={!begun && !pasted} href={HETZNER} target="_blank" rel="noreferrer" onclick={went}>Open Hetzner <span aria-hidden="true">↗</span></a>{#if !begun}<button type="button" class="lk" onclick={went}>I have the keys already</button>{/if}</div>
       </Step>
       <Step n={2} title="Get two keys there" note={begun ? "They let me store there, like a user name and a password. Hetzner shows them only once, so leave that page open until both are here." : "They let me store there, like a user name and a password. I show you what to press once you are there."} state={pasted ? "done" : begun ? "now" : "later"}>

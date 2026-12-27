@@ -1,5 +1,5 @@
 agent {name} was removed, made again or given fewer rights while it worked
-  Agent {name} wurde währenddessen entfernt, neu angelegt oder bekam weniger Rechte
+  Agent {name} wurde währenddessen entfernt, neu erstellt oder bekam weniger Rechte
 
 Ask again in a new task
   Frag in einer neuen Aufgabe noch einmal

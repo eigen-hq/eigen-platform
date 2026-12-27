@@ -9,16 +9,16 @@ rule "{name}" lets it in
   die Regel „{name}“ erlaubt das
 
 rule "{name}" lets {person} in, signed in
-  die Regel „{name}“ lässt {person} nach der Anmeldung herein
+  die Regel „{name}“ gibt {person} nach der Anmeldung Zugriff
 
 rule "{name}" lets in who signs in
-  die Regel „{name}“ lässt herein, wer sich anmeldet
+  die Regel „{name}“ gibt allen Zugriff, die sich anmelden
 
 signed in as {person}, but no allow rule of this target lets them in ({names})
-  {person} ist angemeldet, aber keine der Regeln hier lässt diese Person herein ({names})
+  {person} ist angemeldet, aber keine der Regeln hier gibt dieser Person Zugriff ({names})
 
 only the allow rules of this target let people in ({names}), and none holds
-  hier kommt nur herein, wen eine der Regeln zulässt ({names}), und keine davon passt
+  hier hat nur Zugriff, wen eine der Regeln zulässt ({names}), und keine davon passt
 
 its port is open to everyone who reaches the cell's address
   der Port steht allen offen, die die Adresse der Plattform erreichen

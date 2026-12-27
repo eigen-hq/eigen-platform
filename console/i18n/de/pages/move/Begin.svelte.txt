@@ -91,7 +91,7 @@ Gmail, Calendar, Drive
 Your mail would stay where it is
   Deine Mails würden bleiben, wo sie sind
 
-This cell has no mail server of its own yet. Switch it on first, and the mailboxes come along too.
+This cell has no mail server of its own yet. Turn it on first, and the mailboxes come along too.
   Dein eigener Mailserver läuft noch nicht. Schalte ihn zuerst ein, dann kommen auch die Postfächer mit.
 
 Set up mail

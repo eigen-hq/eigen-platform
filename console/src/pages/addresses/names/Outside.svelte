@@ -15,7 +15,7 @@
 
   let { ports, doing, oncheck }: { ports?: components["schemas"]["OutsidePorts"]; doing: Doing; oncheck: () => Promise<boolean> } = $props();
   const closed = $derived((ports?.ports ?? []).filter((p) => p.state !== "open"));
-  const head = $derived(!ports ? "Not checked yet" : closed.length ? `The internet does not reach ${closed.length === 1 ? "one door" : `${closed.length} doors`}` : "The internet reaches your cell");
+  const head = $derived(!ports ? "Not checked yet" : closed.length ? `The internet does not reach ${closed.length === 1 ? "one access point" : `${closed.length} access points`}` : "The internet reaches your cell");
   const check = async () => {
     if (await oncheck()) say(head);
   };

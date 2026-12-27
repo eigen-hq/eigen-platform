@@ -86,12 +86,14 @@
   type Part = [string, boolean, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
   const raw: Record<string, unknown> = {};
   let due = $state<string[]>([]);
+  const left = new Set<string>();
   /** All that is asked for: whose tiles have a place before anything answered. */
   let asks = $state<string[]>([]);
   let drawn: ReturnType<typeof setTimeout> | undefined;
   function draw() {
     clearTimeout(drawn);
     drawn = undefined;
+    due = [...left]; // together with what came, not once per answer: each time the whole page is counted again
     if (!raw.apps || !raw.changes) return;
     const h = health, tasks = (raw.tasks as Data["tasks"]) ?? [], nodes = (raw.nodes as components["schemas"]["Node"][] | undefined) ?? [];
     const next = {
@@ -132,7 +134,7 @@
         ["setup", admin, () => from.GET("/v0/setup")],
         ["switchover", admin, () => from.GET("/v0/switchover")],
         ["todos", admin, () => from.GET("/v0/todos")],
-        ["broke", admin, () => from.GET("/v0/actions", { params: { query: { broke: true, since: new Date(Date.now() - 7 * 864e5).toISOString() } } })],
+        ["broke", admin, () => from.GET("/v0/actions", { params: { query: { broke: true, since: new Date((Math.floor(Date.now() / 864e5) - 7) * 864e5).toISOString() } } })],
         ["rounds", admin, () => from.GET("/v0/rounds")],
         ["nodes", true, () => from.GET("/v0/nodes")],
         ["quarantine", oversees, () => from.GET("/v0/quarantine")],
@@ -144,6 +146,7 @@
       ];
       const on = parts.filter(([, may]) => may), lost: string[] = [];
       due = asks = on.map(([k]) => k);
+      for (const k of due) left.add(k);
       const rest = on.map(([key, , p]) =>
         p()
           .then(must)
@@ -153,7 +156,7 @@
             (e: unknown) => void (isForbidden(e) ? delete raw[key] : lost.push(key)),
           )
           .then(() => {
-            due = due.filter((k) => k !== key);
+            left.delete(key);
             drawn ??= setTimeout(draw, 30);
           }),
       );
@@ -348,7 +351,7 @@
     done: { word: "yes", note: "Thanks. I will check that it took and tell you." },
     declined: { word: "no", mood: "neutral", note: "All right. I will look for another way." },
     harmless: { word: "yes", note: "Good to know. I leave it alone." },
-    malicious: { word: "yes", mood: "neutral", note: "I cut it off: nothing gets in or out. Nothing is lost." },
+    malicious: { word: "yes", mood: "neutral", note: "I disconnected it: nothing gets in or out. Nothing is lost." },
     delete: { word: "yes", mood: "neutral", note: "Its data goes now. Its backups stay." },
     do: { word: "yes" },
     release: { word: "yes", note: "It may send again. What waited goes out now." },
@@ -378,7 +381,7 @@
   const undo = (card: Card, c: Change) =>
     act(card, async () => {
       must(await api.POST("/v0/changes/{name}/undo", { params: { path: { name: c.name } } }));
-      return { word: "no", mood: "neutral", note: "Taken back. I am putting it the way it was." };
+      return { word: "no", mood: "neutral", note: "Undone. I am putting it the way it was." };
     });
   const later = (card: Card & { i: Item }) =>
     act(card, async () => {
@@ -412,7 +415,7 @@
   };
   // A person's change names who asks; what an agent proposes is a recommendation (E-589).
   const kind = (i: Item) => (i.actions.some((a) => a.answer === "delete") ? "I would delete its data" : i.kind === "change" && i.by.kind === "person" ? `${nameOf(i.by.name).split(" ")[0]} asks` : i.kind === "app" ? i.appTitle : KIND[i.kind]);
-  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would cut it off", hold: "Held mail", pause: "Mail waits", attack: "Protection", breach: "Data may have got out", app: "In an app", budget: "The agents wait" };
+  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would disconnect it", hold: "Held mail", pause: "Mail waits", attack: "Protection", breach: "Data may have got out", app: "In an app", budget: "The agents wait" };
   // Of an app's answers the first is what it recommends.
   const primary = (a: Answer, i: Item) => (i.kind === "app" ? a === i.actions[0] : ["yes", "task", "done", "malicious", "delete", "release", "off", "close"].includes(a.answer));
 
@@ -566,7 +569,7 @@
               {#if asking !== card.key}<button class="b p" onclick={() => (asking = card.key)}>Answer</button>{/if}
             {:else}
               {#if i.kind === "app" && !taps.length}<a class="b p" {href} target="_blank" rel="noreferrer">Open {i.appTitle} <Icon name="out" size={13} /></a>{/if}
-              {#if i.actions.some((a) => primary(a, i) && !taps.includes(a))}<a class="b p" {href}>{i.kind === "request" ? "Look at it" : "Look and decide"}</a>{/if}
+              {#if i.actions.some((a) => primary(a, i) && !taps.includes(a))}<a class="b p" {href}>{i.kind === "request" ? "View" : "Look and decide"}</a>{/if}
               {#each taps as a}
                 <button class="b" class:p={primary(a, i)} disabled={busy === card.key} onclick={() => reply(card, a)}>{a.answer === "done" ? "It's done" : i.kind === "proposal" || i.kind === "change" ? (a.answer === "yes" ? "Yes, do it" : "No") : a.label}</button>
               {/each}
@@ -698,7 +701,7 @@
       {#each inbox.later as i (i.id)}
         {@const x = say(i)}
         <div class="prow">
-          {@render lead({ lead: x.lead, name: x.q, note: "" })}<span class="nm">{flat(i, x.q)}<small>Comes back {i.later ? when(i.later) : "soon"}</small></span><button class="b sm" disabled={busy === i.id} onclick={() => bring(i.id)}>Bring back</button>
+          {@render lead({ lead: x.lead, name: x.q, note: "" })}<span class="nm">{flat(i, x.q)}<small>Comes back {i.later ? when(i.later) : "soon"}</small></span><button class="b sm" disabled={busy === i.id} onclick={() => bring(i.id)}>Restore</button>
         </div>
       {/each}
       {#if backFailed}<Failure error={backFailed} />{/if}

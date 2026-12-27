@@ -2,10 +2,10 @@
   {address} ist ein Name innerhalb der Plattform: Eine App erreicht deren eigene Dienste nur, wenn sie dafür eingerichtet ist, nie als Gerät
 
 {address} is no address: write one such as 192.168.1.20, a range such as 192.168.1.0/24, or the device's full name such as nas.office.lan
-  {address} ist keine Adresse: Schreib eine wie 192.168.1.20, einen Bereich wie 192.168.1.0/24 oder den vollen Namen des Geräts wie nas.buero.lan
+  {address} ist keine Adresse: Schreibe eine wie 192.168.1.20, einen Bereich wie 192.168.1.0/24 oder den vollen Namen des Geräts wie nas.buero.lan
 
 {address} is an IPv4 address written as IPv6: write it as {string}
-  {address} ist eine IPv4-Adresse in der Schreibweise von IPv6: Schreib sie als {string}
+  {address} ist eine IPv4-Adresse in der Schreibweise von IPv6: Schreibe sie als {string}
 
 {address} is an IPv6 address, and this cell runs IPv4 only: it was installed with CELL_IPV6=0; give the device's IPv4 address or its name
   {address} ist eine IPv6-Adresse, und diese Plattform läuft nur mit IPv4: Sie wurde mit CELL_IPV6=0 installiert. Nimm die IPv4-Adresse des Geräts oder seinen Namen

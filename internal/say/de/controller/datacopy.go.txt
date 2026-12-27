@@ -12,7 +12,7 @@ the cell has no backup target, so it has no copy of {app}
   es gibt keinen Ort für die Backups, deshalb gibt es auch keine Kopie von {app}
 
 backup {backup} of {app} is gone: ask for the copy again on the app's page
-  Backup {backup} von {app} gibt es nicht mehr. Fordere die Kopie auf der Seite der App noch einmal an
+  Backup {backup} von {app} gibt es nicht mehr. Fordere die Kopie auf der Seite der App erneut an
 
 copying the data of {app}
   die Daten von {app} werden kopiert

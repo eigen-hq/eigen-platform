@@ -14,7 +14,7 @@ Or its last change stopped halfway.
   Oder die letzte Änderung ist auf halbem Weg stehen geblieben.
 
 Try again in a minute. If it stays like this, an admin saves it once more.
-  Versuch es in einer Minute noch einmal. Bleibt es so, hilft es, wenn ein Admin das System noch einmal speichert.
+  Versuche es in einer Minute erneut. Bleibt es so, hilft es, wenn ein Admin das System erneut speichert.
 
 The outside tool {name} did not say what it can do
   Das System {name} hat nicht gesagt, was es kann
@@ -23,10 +23,10 @@ The outside tool {name} did not say what it can do
   {name} wurde geändert, nachdem der Agent gefragt hat
 
 This yes would go to another place than the one you saw.
-  Dein Ja würde jetzt für etwas anderes gelten, als du gesehen hast.
+  Deine Genehmigung würde jetzt für etwas anderes gelten, als du gesehen hast.
 
 Say no. The agent can ask again.
-  Sag Nein. Der Agent kann noch einmal fragen.
+  Sag Nein. Der Agent kann erneut fragen.
 
 The outside tool {name} and this cell do not understand each other
   Das System {name} und die Plattform verstehen einander nicht
@@ -38,13 +38,13 @@ Update that tool, or this cell if an update waits.
   Aktualisiere das System oder, wenn ein Update bereitsteht, die Plattform.
 
 The outside tool {name} did not let the cell in
-  Das System {name} hat die Plattform nicht hereingelassen
+  Das System {name} hat der Plattform keinen Zugriff gegeben
 
 Its server refused the first call, often because its token is wrong or ran out.
   Sein Server hat schon die erste Anfrage abgelehnt. Oft ist das Token falsch oder abgelaufen.
 
 Check its address and token under AI, Outside tools.
-  Prüf Adresse und Token unter „KI“, „Werkzeuge von außen“.
+  Prüfe Adresse und Token unter „KI“, „Werkzeuge von außen“.
 
 the tool ran
   das Werkzeug ist gelaufen
@@ -75,7 +75,7 @@ Its server refused the call.
   Sein Server hat die Anfrage abgelehnt.
 
 Check under AI, Outside tools, whether its token may do this.
-  Prüf unter „KI“, „Werkzeuge von außen“, ob das Token das darf.
+  Prüfe unter „KI“, „Werkzeuge von außen“, ob das Token das darf.
 
 At this address no outside tool answers
   Unter dieser Adresse gibt es keine Werkzeuge
@@ -84,7 +84,7 @@ The server of {name} is there, but it does not speak MCP, the language agents us
   Der Server von {name} ist da, spricht aber nicht MCP, die Sprache, in der Agenten Werkzeuge nutzen.
 
 Check the address: it often ends in /mcp.
-  Prüf die Adresse. Oft endet sie auf /mcp.
+  Prüfe die Adresse. Oft endet sie auf /mcp.
 
 The outside tool {name}
   {name}, ein Werkzeug von außen,

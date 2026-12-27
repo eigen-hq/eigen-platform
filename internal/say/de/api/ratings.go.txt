@@ -41,4 +41,4 @@ The agent said nothing at this place of the conversation.
   An dieser Stelle des Gesprächs hat der Agent nichts gesagt.
 
 Open the conversation again and rate the answer there.
-  Öffne das Gespräch noch einmal und bewerte die Antwort dort.
+  Öffne das Gespräch erneut und bewerte die Antwort dort.

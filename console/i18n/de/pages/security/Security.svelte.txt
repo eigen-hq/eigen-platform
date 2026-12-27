@@ -7,17 +7,17 @@ Attacks
 Running apps
   Laufende Apps
 
-Known holes
+Known vulnerabilities
   Bekannte Lücken
 
 ${a.title} goes off the network within a minute. Its data stays as it is.
   ${a.title} geht innerhalb einer Minute vom Netz. Die Daten bleiben, wie sie sind.
 
 Sorted out as harmless. It stays in the record with your name.
-  Als harmlos eingeordnet. Das steht mit deinem Namen im Protokoll.
+  Als harmlos eingeordnet. Das steht mit deinem Namen im Aktivitätsprotokoll.
 
 ${address} gets in again. The detection only counts what it does from now on.
-  ${address} kommt wieder herein. Die Erkennung zählt nur, was ab jetzt passiert.
+  ${address} ist nicht mehr blockiert. Die Erkennung zählt nur, was ab jetzt passiert.
 
 Done. Whoever signs in with a password alone connects their phone at the next sign-in.
   Erledigt. Wer sich bisher nur mit dem Passwort anmeldet, verbindet beim nächsten Anmelden sein Handy.
@@ -26,22 +26,22 @@ ended in the console
   in der Console beendet
 
 ${name} lets every visitor in again without a check.
-  ${name} lässt wieder alle ohne Prüfung herein.
+  ${name} ist wieder für alle ohne Prüfung offen.
 
 it was flooded with requests
   wurde mit Aufrufen überflutet
 
-The gate is closed.
-  Das Tor ist zu.
+The protection is on.
+  Der Schutz ist an.
 
 ${names(missing.map((n) => first(users, n)))} ${missing.length === 1 ? "signs" : "sign"} in with a password alone.
   ${names(missing.map((n) => first(users, n)))} ${missing.length === 1 ? "meldet" : "melden"} sich nur mit dem Passwort an.
 
 A stolen password is enough to get in.
-  Ein gestohlenes Passwort reicht dann, um hereinzukommen.
+  Ein gestohlenes Passwort reicht dann, für den Zugriff.
 
-Ask everyone for the code
-  Zweiten Faktor verlangen
+Require two-factor sign-in
+  Zwei-Faktor-Anmeldung verlangen
 
 Done. They set it up at their next sign-in.
   Erledigt. Eingerichtet wird er bei der nächsten Anmeldung.
@@ -97,14 +97,14 @@ I could not check ${unknown.length === 1 ? "one layer" : `${Word(unknown.length)
 reading {unknown.map((k) => LABEL[k].toLowerCase()).join(', ')}
   die Prüfung von {unknown.map((k) => `„${LABEL[k]}“`).join(', ')}
 
-Gates
-  Tore
+Protections
+  Schutzfunktionen
 
-${Word(open.length)} ${open.length === 1 ? "gate" : "gates"} should be closed
-  ${open.length === 1 ? "Ein Tor sollte" : `${Word(open.length)} Tore sollten`} geschlossen sein
+${Word(open.length)} ${open.length === 1 ? "protection" : "protections"} should be on
+  ${open.length === 1 ? "Eine Schutzfunktion sollte" : `${Word(open.length)} Schutzfunktionen sollten`} eingeschaltet sein
 
-Every gate holds
-  Alle Tore halten
+Every protection is on
+  Alle Schutzfunktionen sind an
 
 Kept out
   Abgewehrt
@@ -214,13 +214,13 @@ Nobody is kept out right now. An address that attacks is refused for 4 hours and
 Stop checking
   Nicht mehr prüfen
 
-reading who is kept out
+loading who is kept out
   das Laden der ausgesperrten Adressen
 
 Somebody of yours is on the list? <button>Never refuse your office ›</button>
-  Steht jemand von euch auf der Liste? <button>Dein Büro immer hereinlassen ›</button>
+  Steht jemand von euch auf der Liste? <button>Dein Büro nie blockieren ›</button>
 
-Known holes in {h.title}
+Known vulnerabilities in {h.title}
   Bekannte Lücken in {h.title}
 
 What stood out in {a.title}

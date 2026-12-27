@@ -31,7 +31,7 @@ ${cap(agentName(working[0]!) ?? "An agent")} is at work.
 Your team is at work.
   Deine Agenten arbeiten.
 
-Your team waits for a brain.
+Your team waits for a model.
   Deine Agenten warten auf ein Modell.
 
 It starts as soon as you give it an AI model.

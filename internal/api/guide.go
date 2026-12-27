@@ -32,10 +32,18 @@ const (
 
 // getGuide answers the guide of this release with this cell's addresses,
 // for the console's Guide page and its help on every page.
-func (s *Server) getGuide(w http.ResponseWriter, _ *http.Request, _ *Caller) error {
+// or the one section somebody asks for: all of them are a book.
+func (s *Server) getGuide(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	sections, err := guide.Sections(s.Domain)
 	if err != nil {
 		return err
+	}
+	if slug := r.URL.Query().Get("section"); slug != "" {
+		i := slices.IndexFunc(sections, func(x guide.Section) bool { return x.Slug == slug })
+		if i < 0 {
+			return errorf(http.StatusNotFound, "The guide has no such page | No section is named %q. | Read the whole guide and choose one of its sections (getGuide)", slug)
+		}
+		sections = sections[i : i+1]
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"areas": guide.Areas, "sections": sections})
 	return nil

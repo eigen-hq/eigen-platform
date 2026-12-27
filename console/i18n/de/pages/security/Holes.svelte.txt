@@ -28,16 +28,16 @@ no fix yet
 critical
   kritisch
 
-reading the known holes of {title}
+loading the known vulnerabilities of {title}
   das Laden der bekannten Lücken von {title}
 
-Reading the holes...
+Loading the vulnerabilities...
   Lücken werden geladen …
 
 Show all {list.length.toLocaleString("en")} ›
   Alle {list.length.toLocaleString("de-DE")} zeigen ›
 
-No critical or high hole is known.
+No critical or high vulnerability is known.
   Keine bekannte Lücke ist als kritisch oder hoch eingestuft.
 
 Also the {plural(minor, "minor one")} ›

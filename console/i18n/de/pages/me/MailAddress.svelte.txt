@@ -11,7 +11,7 @@ taking your address out
   das Entfernen deiner Adresse
 
 going back
-  das Zurücknehmen
+  das Rückgängigmachen
 
 I write to ${n.address} again.
   Ich schreibe wieder an ${n.address}.
@@ -37,8 +37,8 @@ A mailbox of your own here
 Then private mail stays private
   Dann bleibt Privates privat
 
-Make one ›
-  Anlegen ›
+Create one ›
+  Erstellen ›
 
 Take it out
   Entfernen

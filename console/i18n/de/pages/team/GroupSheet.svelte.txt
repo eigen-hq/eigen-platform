@@ -37,8 +37,8 @@ Sales
 There is a {taken.title} already.
   {taken.title} gibt es schon.
 
-Make the group
-  Gruppe anlegen
+Create the group
+  Gruppe erstellen
 
 Who is in {g.title}
   Wer zu {g.title} gehört
@@ -79,5 +79,5 @@ Kind of group
 Its department
   Zu welcher Abteilung
 
-Make a department first.
-  Leg zuerst eine Abteilung an.
+Create a department first.
+  Erstelle zuerst eine Abteilung.

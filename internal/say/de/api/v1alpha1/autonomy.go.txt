@@ -20,16 +20,16 @@ it puts older data in place of today's
   die Änderung ersetzt die Daten von heute durch ältere
 
 only a person starts it
-  so etwas startet nur ein Mensch
+  so etwas startet nur eine Person
 
 the app reads and sends people's mail
   die App liest und verschickt die Mails der Leute
 
 the app reads what people and agents write to each other
-  die App liest mit, was Menschen und Agenten einander schreiben
+  die App liest mit, was Personen und Agenten einander schreiben
 
 it shows others what people write to the app's AI
-  andere sehen dann, was Menschen der KI der App schreiben
+  andere sehen dann, was Personen der KI der App schreiben
 
 everything in the app becomes findable for all who may open it
   alles in der App wird auffindbar für alle, die sie öffnen dürfen
@@ -39,7 +39,7 @@ the app uses other apps' tools in people's names
 
 // {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what it says of people from outside | what of the app goes to Knowledge | …
 a person set {~inWords}
-  ein Mensch hat festgelegt, {inWords}
+  eine Person hat festgelegt, {inWords}
 
 // {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what it says of people from outside | what of the app goes to Knowledge | …
 nobody asked to change {~inWords}
@@ -100,7 +100,7 @@ whether the app runs
   ob die App läuft
 
 who sees what people write to the app's AI
-  wer sieht, was Menschen der KI der App schreiben
+  wer sieht, was Personen der KI der App schreiben
 
 what of the app goes to Knowledge
   was aus der App ins Wissen kommt

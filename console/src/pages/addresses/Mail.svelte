@@ -179,7 +179,7 @@
   const mailLate = $derived(!!backup.v?.error && backup.v.at !== backup.v.tried);
   let night = $state<string>();
   const copy = $derived(copies.find((c) => c.name === night));
-  const restore = (name: string) => doing.act("restore", async () => must(await api.POST("/v0/mail/restore", { body: { copy: name, reason: "bring the mailboxes back from the console" } })).name);
+  const restore = (name: string) => doing.act("restore", async () => must(await api.POST("/v0/mail/restore", { body: { copy: name, reason: "restore the mailboxes from the console" } })).name);
 
   const offers = $derived.by((): (Offer | false)[] => {
     const s = senders.v, over = moveOffer(move.v) ?? false;
@@ -341,7 +341,7 @@
           {@const use = sharedUse(m)}
           <Fan address={m.address} note={use.reads ? `${use.reads} read, ${use.sends || "nobody"} ${use.sends > 1 ? "answer" : "answers"}` : "nobody yet"} people={m.people.map((p) => ({ name: p.name || p.username, on: p.state === "reads", sends: p.sends }))} onopen={() => (sheet = { of: "shared", id: m.name })} />
         {:else}
-          <div class="pline0 end"><button class="b" class:p={!elsewhere} onclick={() => (sheet = { of: "new" })}>Make one</button></div>
+          <div class="pline0 end"><button class="b" class:p={!elsewhere} onclick={() => (sheet = { of: "new" })}>Create one</button></div>
         {/each}
       </Section>
     {/if}
@@ -356,8 +356,8 @@
         {#if copies.length}
           <div class="nights" role="group" aria-label="Nights kept">{#each [...copies].reverse() as c, i (c.name)}<button type="button" class:on={night === c.name} aria-pressed={night === c.name} title={day(c.taken)} aria-label="The night of {dayIn(c.taken)}" onclick={() => ((night = night === c.name ? undefined : c.name), delete doing.said.restore)}><Moon state="ok" size={20} p={i / Math.max(1, copies.length - 1)} /></button>{/each}</div>
           <div class="nk"><span>{day(copies.at(-1)!.taken)}</span><span>{day(copies[0]!.taken)}</span></div>
-          {#if doing.said.restore}<p class="said">An admin has to say yes first. <a class="lk" href="/changes/{encodeURIComponent(doing.said.restore)}">See the change ›</a></p>
-          {:else if copy}<div class="cfm"><span>Every mailbox goes back to <b>{dayIn(copy.taken)}</b>; what came since is lost.</span><button class="b" disabled={doing.busy === "restore"} onclick={() => restore(copy.name)}>Bring back</button></div>{/if}
+          {#if doing.said.restore}<p class="said">An admin has to approve this first. <a class="lk" href="/changes/{encodeURIComponent(doing.said.restore)}">See the change ›</a></p>
+          {:else if copy}<div class="cfm"><span>Every mailbox goes back to <b>{dayIn(copy.taken)}</b>; what came since is lost.</span><button class="b" disabled={doing.busy === "restore"} onclick={() => restore(copy.name)}>Restore</button></div>{/if}
           {@render failure("restore")}
         {/if}
       </Section>

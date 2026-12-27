@@ -1,7 +1,7 @@
 The guide did not load.
   Die Anleitung ließ sich nicht laden.
 
-reading the guide
+loading the guide
   das Laden der Anleitung
 
 Opening the guide

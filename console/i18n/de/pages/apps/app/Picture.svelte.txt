@@ -1,5 +1,5 @@
-Nobody, while it is cut off
-  Niemand, solange sie abgeschnitten ist
+Nobody, while it is disconnected
+  Niemand, solange sie vom Netz getrennt ist
 
 ${agents.length ? "," : " and"} ${guests.length} from outside
   ${agents.length ? "," : " und"} ${guests.length} von außen
@@ -95,13 +95,13 @@ It sleeps, and all of it stays
   Sie schläft, und alles bleibt da
 
 ${Word(ways)} ${ways === 1 ? "way leads" : "ways lead"} outside
-  ${ways === 1 ? "Ein Weg führt" : `${Word(ways)} Wege führen`} nach draußen
+  ${ways === 1 ? "Ein Weg führt" : `${Word(ways)} Wege führen`} nach außen
 
 Nothing leaves your house
-  Nichts verlässt dein Haus
+  Nichts geht nach außen
 
 Everything it needs is in your house
-  Alles, was sie braucht, ist im Haus
+  Alles, was sie braucht, ist auf deinen Servern
 
 Who goes in
   Wer hineinkommt
@@ -131,7 +131,7 @@ Admin password ›
   Admin-Passwort ›
 
 In your house
-  In deinem Haus
+  Auf deinen Servern
 
 Nothing but itself.
   Nur sie selbst.
@@ -143,13 +143,13 @@ Works with
   {friends.length - 5} weitere ›
 
 Outside, this week
-  Draußen, diese Woche
+  Außerhalb, diese Woche
 
 Outside
-  Draußen
+  Außerhalb
 
-Closed, while it is cut off.
-  Zu, solange sie abgeschnitten ist.
+Closed, while it is disconnected.
+  Zu, solange sie vom Netz getrennt ist.
 
 open, not used
   offen, nicht genutzt

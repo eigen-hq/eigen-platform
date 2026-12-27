@@ -68,11 +68,11 @@
       <details class="other"><summary>What does the command do?</summary><p>It sets up a project for the move in your Google account and a key in it, and sends the key here. The key can do nothing until you allow it, and I delete it at the end.</p><pre class="cmd">{c.script}</pre></details>
       <p class="other"><button type="button" class="lk" disabled={busy} onclick={() => onway("key")}>I have a key file already</button></p>
     {:else if google}
-      <div class="ds-b first"><b>Give me the key file</b><span>The key of a service account that may read for everyone in your company. The guide says how to make one.</span></div>
+      <div class="ds-b first"><b>Give me the key file</b><span>The key of a service account that may read for everyone in your company. The guide says how to create one.</span></div>
       <form class="frm" onsubmit={(e) => (e.preventDefault(), ongive({ key: key!.text, admin: admin.trim() }))}>
         <label class="file" class:has={key}><Icon name={key ? "check" : "key"} size={18} /><span>{key?.name ?? "Choose the key file"}<small>ends in .json</small></span><input class="vh" type="file" accept=".json,application/json" onchange={took} /></label>
         <label>The address you manage Google with<input type="email" spellcheck="false" bind:value={admin} placeholder="you@example.com" autocomplete="email" /></label>
-        <div class="acts"><button class="b p" disabled={busy || !key || !admin.trim()}>{busy ? "One moment …" : "Go on"}</button><a class="b" href="/guide/move-access-by-hand">How to make one</a></div>
+        <div class="acts"><button class="b p" disabled={busy || !key || !admin.trim()}>{busy ? "One moment …" : "Continue"}</button><a class="b" href="/guide/move-access-by-hand">How to create one</a></div>
       </form>
       <p class="other"><button type="button" class="lk" disabled={busy} onclick={() => onway("code")}>Back to the easy way</button></p>
     {:else if c.way === "code"}
@@ -96,18 +96,18 @@
         <Step n={2} state={went ? "now" : "later"} title="Copy the address of that page" note="All of it, from the line at the top of your browser. It begins with http://localhost." always>
           <form class="frm" onsubmit={(e) => (e.preventDefault(), ongive({ address: address.trim() }))}>
             <input bind:value={address} aria-label="The address of that page" placeholder="http://localhost/?code=…" autocomplete="off" spellcheck="false" />
-            <div class="acts"><button class="b" class:p={went} disabled={busy || !address.trim()}>{busy ? "One moment …" : "Go on"}</button></div>
+            <div class="acts"><button class="b" class:p={went} disabled={busy || !address.trim()}>{busy ? "One moment …" : "Continue"}</button></div>
           </form>
         </Step>
       </ol>
       <details class="other"><summary>That does not work either?</summary><p>Then someone who looks after your Microsoft 365 makes the registration by hand, and you enter it here.</p><button type="button" class="b" disabled={busy} onclick={() => onway("key")}>Enter a registration</button></details>
     {:else}
-      <div class="ds-b first"><b>Enter a registration made by hand</b><span>For companies whose rules allow nothing else. The guide lists the rights it needs.</span></div>
+      <div class="ds-b first"><b>Enter a registration created by hand</b><span>For companies whose rules allow nothing else. The guide lists the rights it needs.</span></div>
       <form class="frm" onsubmit={(e) => (e.preventDefault(), ongive({ tenant: tenant.trim(), clientId: client.trim(), clientSecret: secret.trim() }))}>
         <label>Directory (tenant) ID<input bind:value={tenant} autocomplete="off" spellcheck="false" /></label>
         <label>Application (client) ID<input bind:value={client} autocomplete="off" spellcheck="false" /></label>
         <label>Client secret, its value<input type="password" bind:value={secret} autocomplete="new-password" /></label>
-        <div class="acts"><button class="b p" disabled={busy || !tenant.trim() || !client.trim() || !secret.trim()}>{busy ? "One moment …" : "Go on"}</button><a class="b" href="/guide/move-access-by-hand">How to make one</a></div>
+        <div class="acts"><button class="b p" disabled={busy || !tenant.trim() || !client.trim() || !secret.trim()}>{busy ? "One moment …" : "Continue"}</button><a class="b" href="/guide/move-access-by-hand">How to create one</a></div>
       </form>
       <p class="other"><button type="button" class="lk" disabled={busy} onclick={() => onway("code")}>Back to the easy way</button></p>
     {/if}

@@ -92,7 +92,7 @@ Result: Apps shows it in grey as "Paused", at the end of the list, with who paus
 
 To start it again, press **Start** on its page, or next to it under **Use**. It is back within a minute or two, checked as after an update. If it does not come up, it stays paused and the change says why.
 
-- While an app is paused, the cell answers "start it first" to an update, a restart or bringing back a backup. You can still remove it.
+- While an app is paused, the cell answers "start it first" to an update, a restart or restoring a backup. You can still remove it.
 - An agent pauses an app at once when you ask it to. When it suggests one itself, for example because memory runs low, the pause waits for your yes under Changes.
 - A person's own app, a copy and a database on its own cannot be paused.
 
@@ -129,7 +129,7 @@ Result: the app restarts with it within a minute. The key goes straight into the
 - None of your machines can run the app: read the message and ask the agent in the ask box what it needs. Machines are in Guide: Add a machine.
 - The app's page says why it could not get a sign-in value, such as a file that is not there or a setup command that failed: press **Ask the agent**.
 - A new admin password could not be set: the one under **Sign-in** stays. Read what the app said and press **Make a new one** again, or ask the agent.
-- The password under **Sign-in** does not work after you brought the database back to an earlier minute, or in a copy of an app whose admin password you made new: press **Make a new one** there. After you bring back a whole backup, **Sign-in** shows the password of that time, and it works.
+- The password under **Sign-in** does not work after you brought the database back to an earlier minute, or in a copy of an app whose admin password you made new: press **Make a new one** there. After you restore a whole backup, **Sign-in** shows the password of that time, and it works.
 
 ## Details
 

@@ -2,13 +2,13 @@ Sign in in the small window. Then it closes, and what you started goes on by its
   Melde dich im kleinen Fenster an. Dann schließt es sich, und was du angefangen hast, geht von selbst weiter.
 
 That did not work, and nothing has changed. Try it once more.
-  Das hat nicht geklappt, und es hat sich nichts geändert. Versuch es noch einmal.
+  Das hat nicht geklappt, und es hat sich nichts geändert. Versuche es erneut.
 
 Show the window
   Fenster zeigen
 
 Sign in once more
-  Noch einmal anmelden
+  Erneut anmelden
 
 Your sign-in opens and brings you back to this page. Then press it here once more.
   Die Anmeldung öffnet sich und bringt dich hierher zurück. Dann mach es hier noch einmal.

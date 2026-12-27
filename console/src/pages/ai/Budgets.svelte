@@ -136,8 +136,8 @@
 
 <Sheet title="Who may spend how much" icon="sliders" wide {onclose}>
   <div {@attach keepEscape}>
-    {#if failed}<Failure error={failed} doing="reading the budgets" onretry={load} />{/if}
-    {#if !form && !failed}<p class="sh-p">Reading them …</p>{/if}
+    {#if failed}<Failure error={failed} doing="loading the budgets" onretry={load} />{/if}
+    {#if !form && !failed}<p class="sh-p">Loading them …</p>{/if}
     {#if form && budget}
       {@const f = form}
       {@const s = budget.spent}

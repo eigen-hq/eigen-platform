@@ -14,19 +14,19 @@ The person you answer, right here: ask them in one friendly sentence, by what it
   {title} ist pausiert
 
 Nothing of it runs while it is paused, so it cannot be changed, restarted, backed up or brought back. Its data is as it was when it was paused.
-  Eine pausierte App läuft nicht. Deshalb lässt sie sich nicht ändern, neu starten, sichern oder zurückholen. Ihre Daten sind noch so wie beim Pausieren.
+  Eine pausierte App läuft nicht. Deshalb lässt sie sich nicht ändern, neu starten, sichern oder wiederherstellen. Ihre Daten sind noch so wie beim Pausieren.
 
 Start {title} again, then try once more.
-  Starte {title} wieder und versuch es dann noch einmal.
+  Starte {title} wieder und versuche es dann erneut.
 
 {title} cannot take this yet
   Das geht bei {title} noch nicht
 
 Before a step like this I copy the app's data, so that I can bring it back if something goes wrong. There is no place for such copies yet. {title} keeps running as it is.
-  Vor so einem Schritt kopiere ich die Daten der App, damit ich sie zurückholen kann, wenn etwas schiefgeht. Für solche Kopien gibt es noch keinen Ort. {title} läuft weiter wie bisher.
+  Vor so einem Schritt kopiere ich die Daten der App, damit ich sie wiederherstellen kann, wenn etwas schiefgeht. Für solche Kopien gibt es noch keinen Ort. {title} läuft weiter wie bisher.
 
 Choose where the copies go, then try once more.
-  Wähle einen Ort für die Kopien und versuch es dann noch einmal.
+  Wähle einen Ort für die Kopien und versuche es dann erneut.
 
 This is someone's own assistant
   Das ist der persönliche Assistent von jemand anderem
@@ -56,13 +56,13 @@ a person set the agent to ask first
   Jemand hat eingestellt, dass der Agent erst fragt
 
 whoever asked for it signed in on an earlier day, and it gives rights or cannot be undone
-  Wer darum gebeten hat, war seit einem früheren Tag angemeldet, und es gibt Rechte oder lässt sich nicht zurücknehmen
+  Wer darum gebeten hat, war seit einem früheren Tag angemeldet, und es gibt Rechte oder lässt sich nicht rückgängig machen
 
 // {action}: call | command | direct | install | isolate | password | reconnect | remove | restart | restore | update
 // {name2}: commit watch
 // {warn}: …
 {~action} of {app} by task {name}, which read what only {~name2} reads: its reasons stay in the task{~warn}
-  {action|update=Die Änderung an|restart=Der Neustart von|restore=Das Zurückholen von|install=Die Installation von|remove=Das Entfernen von|isolate=Das Abschneiden von|reconnect=Das Wiederverbinden von|password=Das neue Passwort für|command=Der Befehl in|call=Der Aufruf in|direct=Der Zugriff auf die Daten von|Die Änderung an} {app} kommt aus der Aufgabe {name}. Darin steht etwas, das nur {name2} lesen darf, deshalb bleiben die Gründe dort{warn}
+  {action|update=Die Änderung an|restart=Der Neustart von|restore=Das Wiederherstellen von|install=Die Installation von|remove=Das Entfernen von|isolate=Das Trennen vom Netz von|reconnect=Das Wiederverbinden von|password=Das neue Passwort für|command=Der Befehl in|call=Der Aufruf in|direct=Der Zugriff auf die Daten von|Die Änderung an} {app} kommt aus der Aufgabe {name}. Darin steht etwas, das nur {name2} lesen darf, deshalb bleiben die Gründe dort{warn}
 
 replaced by change {name}
   ersetzt durch die Änderung {name}

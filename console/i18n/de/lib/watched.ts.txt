@@ -1,10 +1,10 @@
 Nothing to check yet
   Noch nichts zu prüfen
 
-Switching off
+Turning off
   Wird ausgeschaltet
 
-Switching on
+Turning on
   Wird eingeschaltet
 
 Starting

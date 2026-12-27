@@ -4,7 +4,7 @@ When I get in touch
 Your quiet hours did not load
   Deine Ruhezeiten ließen sich nicht laden
 
-reading your quiet hours
+loading your quiet hours
   das Laden deiner Ruhezeiten
 
 Quiet from ${hh(from)} until ${hh(until)}

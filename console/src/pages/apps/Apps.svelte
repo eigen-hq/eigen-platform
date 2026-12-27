@@ -259,8 +259,8 @@
           {#snippet trail()}
             {#if s?.word}<span class="okm"><Icon name="check" size={14} />{s.word}</span>
             {:else}
-              <button class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button>
-              <button class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>
+              <button class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Approve</button>
+              <button class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>Decline</button>
               <a class="lk" href="/changes/{encodeURIComponent(c.name)}">Details</a>
             {/if}
           {/snippet}
@@ -343,7 +343,7 @@
 
 {#snippet broken(n: number)}
   {#each cut.slice(0, n) as a (a.name)}
-    <Row title="{title(a)} is cut off from the network" note="Its data is untouched" href={admin ? "/malware" : `/apps/${encodeURIComponent(a.name)}`}>
+    <Row title="{title(a)} is disconnected from the network" note="Its data is untouched" href={admin ? "/malware" : `/apps/${encodeURIComponent(a.name)}`}>
       {#snippet lead()}<AppIcon title={title(a)} mark={markOf(a)} state="need" size={32} />{/snippet}
       {#snippet trail()}<span class="lk">{admin ? "See what to do" : "Open"} ›</span>{/snippet}
     </Row>

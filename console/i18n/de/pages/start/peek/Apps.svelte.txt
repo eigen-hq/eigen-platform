@@ -7,20 +7,20 @@ Table
 How to show the apps
   Ansicht der Apps
 
-reading who used the apps today
+loading who used the apps today
   das Laden der heutigen Nutzung
 
 Used most today
   Heute am meisten genutzt
 
 People who used each app today
-  Wie viele Menschen heute jede App genutzt haben
+  Wie viele Personen heute jede App genutzt haben
 
 ${plural(x.people, "person", "people")} today
   heute ${plural(x.people, "Person", "Personen")}
 
 Need you
-  Braucht dich
+  Aktion erforderlich
 
 Being repaired
   In Reparatur

@@ -11,7 +11,7 @@ No copy
   Keine Kopie
 
 [failed] Failed
-  Nicht geklappt
+  Fehlgeschlagen
 
 Late
   Überfällig
@@ -86,7 +86,7 @@ Back up ${plural(chosen.length, "app")}
   {live ? `${plural(batchRows.length, "App wird|Apps werden")} gesichert: ${tally("ok")} fertig, ${live} ${live === 1 ? "läuft" : "laufen"}` : bad ? `${bad} von ${batchRows.length} Backups ${bad === 1 ? "hat" : "haben"} nicht geklappt` : `${plural(batchRows.length, "App|Apps")} gesichert`} (gestartet {ago(batchRows[0]!.createdAt)}).
 
 [note] failed
-  nicht geklappt
+  fehlgeschlagen
 
 skipped: ${k.reason}
   übersprungen: ${k.reason}
@@ -97,7 +97,7 @@ Without a working backup
 Backing up
   Wird gesichert
 
-reading the mail backup
+loading the mail backup
   das Laden der Mail-Backups
 
 Backed up ${ago(mail.at)}
@@ -116,7 +116,7 @@ The first copy goes up the night after the mail server started.
   Die erste Kopie entsteht in der Nacht nach dem Start des Mailservers.
 
 Restore a copy
-  Kopie zurückholen
+  Kopie wiederherstellen
 
 nightly
   jede Nacht
@@ -134,7 +134,7 @@ Every mailbox goes back to this copy; mail that came after it is lost. The mail 
   Jedes Postfach geht auf den Stand dieser Kopie zurück. Mails, die danach kamen, gehen verloren. Der Mailserver steht ein paar Minuten still, andere Server halten Mails so lange für ihn zurück. Startet er danach nicht, stelle ich die Postfächer wieder so her, wie sie jetzt sind.
 
 Restore this copy
-  Diese Kopie zurückholen
+  Diese Kopie wiederherstellen
 
 By app, the last 14 days
   Nach App, die letzten 14 Tage
@@ -146,13 +146,13 @@ no backup yet
   Backup|Backups
 
 restore tested ${ago(rt.at)}
-  Probelauf geklappt, ${ago(rt.at)}
+  Wiederherstellungstest geklappt, ${ago(rt.at)}
 
 restore test failed ${ago(rt.at)}
-  Probelauf nicht geklappt, ${ago(rt.at)}
+  Wiederherstellungstest nicht geklappt, ${ago(rt.at)}
 
 The last 14 days: ${p.days.filter((x) => x.mark === "ok").length} backed up, ${p.days.filter((x) => x.mark === "warn").length} failed
-  Die letzten 14 Tage: ${p.days.filter((x) => x.mark === "ok").length} gesichert, ${p.days.filter((x) => x.mark === "warn").length} nicht geklappt
+  Die letzten 14 Tage: ${p.days.filter((x) => x.mark === "ok").length} gesichert, ${p.days.filter((x) => x.mark === "warn").length} fehlgeschlagen
 
 never
   nie
@@ -179,7 +179,7 @@ ${part} without keys
   ${part} ohne Schlüssel
 
 ${bad} failed
-  ${bad} nicht geklappt
+  ${bad} fehlgeschlagen
 
 without its keys
   ohne Schlüssel
@@ -206,7 +206,7 @@ No backup ran yet.
   Noch lief kein Backup.
 
 [warn] failed
-  nicht geklappt
+  fehlgeschlagen
 
 [wait] running
   läuft
@@ -224,4 +224,4 @@ No backup ran yet.
   fertig
 
 [Failed] failed
-  nicht geklappt
+  fehlgeschlagen

@@ -44,7 +44,7 @@ Give it one anyway ›
   Trotzdem einen eintragen ›
 
 I try again with the next update.
-  Beim nächsten Update versuche ich es noch einmal.
+  Beim nächsten Update versuche ich es erneut.
 
 The host's fingerprint
   Fingerabdruck des Anbieters

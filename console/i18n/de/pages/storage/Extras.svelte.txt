@@ -19,7 +19,7 @@ Turn it on anyway
 Keep waiting
   Weiter warten
 
-{EXTRAS[x.name].without}{x.apps.length ? ` ${andList(x.apps.map((a) => a.title))} ${x.apps.length === 1 ? "uses" : "use"} it too and ${x.apps.length === 1 ? "goes" : "go"} without.` : ""} It stays off until you switch it on again.
+{EXTRAS[x.name].without}{x.apps.length ? ` ${andList(x.apps.map((a) => a.title))} ${x.apps.length === 1 ? "uses" : "use"} it too and ${x.apps.length === 1 ? "goes" : "go"} without.` : ""} It stays off until you turn it on again.
   {EXTRAS[x.name].without}{x.apps.length ? ` ${andList(x.apps.map((a) => a.title))} ${x.apps.length === 1 ? "nutzt" : "nutzen"} es auch und ${x.apps.length === 1 ? "muss" : "müssen"} dann ohne auskommen.` : ""} Es bleibt aus, bis du es wieder einschaltest.
 
 Only while there is room

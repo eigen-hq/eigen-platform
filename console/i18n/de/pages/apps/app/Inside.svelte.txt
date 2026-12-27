@@ -23,7 +23,7 @@ Namespace
   =
 
 Memory limit
-  Grenze für Arbeitsspeicher
+  Limit für Arbeitsspeicher
 
 ${mb(s.week.limit)}, most used this week ${mb(s.week.peak)}
   ${mb(s.week.limit)}, diese Woche höchstens ${mb(s.week.peak)} genutzt

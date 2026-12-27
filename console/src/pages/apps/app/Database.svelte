@@ -131,7 +131,7 @@
   {/if}
   <p class="ax-note">Your laptop needs the Tailscale app, signed in at mesh.{domain}.</p>
 {/if}
-{#if failed && !refused}<Failure error={failed} doing="reading who reaches the database of {title}" onretry={load} />{/if}
+{#if failed && !refused}<Failure error={failed} doing="loading who reaches the database of {title}" onretry={load} />{/if}
 
 <style>
   form {

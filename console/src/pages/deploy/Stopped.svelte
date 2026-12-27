@@ -90,9 +90,9 @@
       <div class="ways">
         {#if inSource && !r}<Choice pick icon="spark" title={many ? "I swap them" : "I swap it"} note="For {many ? 'others that do' : 'one that does'} the same job. Your repository stays as it is." go="Replace it" disabled={busy} onclick={onreplace} />{/if}
         <Choice icon="x" title={built && !inSource ? "Use another image" : many ? "Take them out yourself" : "Take it out yourself"} note={built && !inSource ? `Build it without ${many ? "them" : "it"}, or take an older version.` : "From these files and the lock file, then deploy it again."} go="Cancel this deploy" disabled={busy} onclick={oncancel} />
-        {#if !alarm}<Choice icon="shield" title="Go on with it" note="Only if you are sure the report is wrong." go="It is a false alarm" disabled={busy} onclick={() => (alarm = true)} />{/if}
+        {#if !alarm}<Choice icon="shield" title="Continue with it" note="Only if you are sure the report is wrong." go="It is a false alarm" disabled={busy} onclick={() => (alarm = true)} />{/if}
       </div>
-      {#if alarm}<Alarm finds={open} verb="Go on with it" {busy} {onaccept} oncancel={() => (alarm = false)} />{/if}
+      {#if alarm}<Alarm finds={open} verb="Continue with it" {busy} {onaccept} oncancel={() => (alarm = false)} />{/if}
     {/if}
     {#snippet buttons()}<Limits {check} title="What was checked" /><a class="b q" href="/guide/malware">What to do, step by step</a>{/snippet}
   </Todo>

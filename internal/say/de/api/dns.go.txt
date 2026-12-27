@@ -14,7 +14,7 @@ The cell signs its changes with a key your DNS knows by name.
   Die Plattform unterschreibt ihre Änderungen mit einem Schlüssel, den dein DNS-Anbieter mit Namen kennt.
 
 Copy the name as your DNS shows it.
-  Kopier den Namen so, wie dein DNS-Anbieter ihn anzeigt.
+  Kopiere den Namen so, wie dein DNS-Anbieter ihn anzeigt.
 
 The cell does not know this kind of key
   Diese Art von Schlüssel kennt die Plattform nicht
@@ -23,7 +23,7 @@ Your DNS shows the kind beside the key.
   Dein DNS-Anbieter zeigt die Art neben dem Schlüssel an.
 
 Choose one of these: {dnsAlgorithms}.
-  Wähl eine von diesen: {dnsAlgorithms}.
+  Wähle eine von diesen: {dnsAlgorithms}.
 
 This key is not complete
   Dieser Schlüssel ist nicht vollständig
@@ -32,7 +32,7 @@ It is a long word that often ends in =.
   Er ist eine lange Reihe von Buchstaben und Ziffern, oft mit einem = am Ende.
 
 Copy it again from your DNS.
-  Kopier ihn noch einmal bei deinem DNS-Anbieter.
+  Kopiere ihn erneut bei deinem DNS-Anbieter.
 
 secret
   =
@@ -41,7 +41,7 @@ The cell cannot update {zone}
   Die Plattform kann {zone} nicht ändern
 
 Then connect the zone again.
-  Verbinde die Domain danach noch einmal.
+  Verbinde die Domain danach erneut.
 
 The cell has no key for {zone}
   Die Plattform hat keinen Schlüssel für {zone}
@@ -62,4 +62,4 @@ The cell could not set {#failed} of the records
   {failed|1=Ein Eintrag ließ|{failed} Einträge ließen} sich nicht setzen
 
 done; {#waiting} records wait for a person's choice
-  erledigt. {waiting|0=Zu entscheiden ist nichts mehr|1=Bei einem Eintrag muss noch ein Mensch entscheiden|Bei {waiting} Einträgen muss noch ein Mensch entscheiden}
+  erledigt. {waiting|0=Zu entscheiden ist nichts mehr|1=Bei einem Eintrag muss noch eine Person entscheiden|Bei {waiting} Einträgen muss noch eine Person entscheiden}

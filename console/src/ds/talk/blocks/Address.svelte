@@ -29,11 +29,11 @@
   const set = (a: App, to: Reach) =>
     act.run("reach", async () => {
       const c = must(await api.PUT("/v0/apps/{name}/reach", { params: { path: { name: a.name } }, body: { reach: to, reason: `${a.title || a.name}: ${short[to].toLowerCase()}, from an agent's answer in the console` } }));
-      return waits(c) ? "Asked for. It waits for a yes under Changes." : `${reachLine(to)}, from now on.`;
+      return waits(c) ? "Asked for. It waits for approval under Changes." : `${reachLine(to)}, from now on.`;
     });
 </script>
 
-<Frame {r} {act} reading="reading the address of {b.subject}" doing="the address of {b.subject}" gone="{b.subject} is no longer in the cell.">
+<Frame {r} {act} reading="loading the address of {b.subject}" doing="the address of {b.subject}" gone="{b.subject} is no longer in the cell.">
   {#snippet children(g)}
     {@const a = g.app}
     {@const now = a.reach as Reach | ""}

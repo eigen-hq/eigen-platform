@@ -1,4 +1,4 @@
-reading people's own apps
+loading people's own apps
   das Laden der persönlichen Apps
 
 ending ${a.title}

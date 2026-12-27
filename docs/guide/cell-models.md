@@ -11,16 +11,16 @@ An open model is an AI model whose file is free to download, such as Gemma or Qw
 
 ## Let an open model answer everything
 
-1. Open AI, `https://console.{{domain}}/ai`, under **Which brain works for what** press **Change ›**, then **Add a provider**. The first setup asks the same question.
+1. Open AI, `https://console.{{domain}}/ai`, under **Models by task** press **Change ›**, then **Add a provider**. The first setup asks the same question.
 2. Under **Where do the answers come from?**, tap **Your own cell**.
 3. Take the model marked **Recommended**: the best one your machines have room for now. Each says what it is good for, how much memory it needs and whether it fits.
 4. Press **Save**.
 
-Result: the cell downloads the model once and starts it, which takes some minutes. Agents and apps wait until it answers. With another provider there too, the order under **Which brain works for what** says which answers first.
+Result: the cell downloads the model once and starts it, which takes some minutes. Agents and apps wait until it answers. With another provider there too, the order under **Models by task** says which answers first.
 
 ## Run one beside your provider
 
-On AI, press **Your models ›** beside **What never leaves the house**; while the cell runs none, **Run one at home ›** leads there too.
+On AI, press **Your models ›** beside **What never goes outside**; while the cell runs none, **Run one at home ›** leads there too.
 
 1. Press **Add a model** and pick one.
 2. For a model that is not in the list, press **Another model, by its link** and paste the address of its page on Hugging Face, or of a GGUF file anywhere else. The cell finds the file that runs on your machines and works out the memory.
@@ -33,7 +33,7 @@ Result: the model's row says **Starting**, then **Answers**. Apps and agents can
 - An admin lets an agent run on the model in the agent's room on Agents (see Guide: Control what the agents may do), and a single task can pick it in the ask box. An outside tool reaches it with a key (see Guide: Let outside tools use the cell's models).
 - **Change** on a model changes its memory, its copies and its file. Each copy answers one request at a time, so more copies answer more at once, and **Where a copy fits now** shows how many fit. `0` copies stops it and keeps it listed. **Remove the model** in the same form deletes it and its file; whatever still asks for it by name fails until it names another. The model that answers everything can go only once another one does.
 - A model that **Finds your documents** is the small one that lets the search find by meaning. It answers no questions, and **Knowledge** on its card takes you to where you change it (see Guide: Share knowledge with people and agents).
-- Speech input (the microphone in the ask box) and **Read aloud** run on small models in the cell, never at a provider. They are off until you switch them on under Machines or pick them in the first setup, or an app needs them; then they run while a machine has room for them (Guide: Add a machine).
+- Speech input (the microphone in the ask box) and **Read aloud** run on small models in the cell, never at a provider. They are off until you turn them on under Machines or pick them in the first setup, or an app needs them; then they run while a machine has room for them (Guide: Add a machine).
 
 Tip: ask the agents "run an open model in the cell". The agent proposes it with **Where a copy fits now**, and you press **Yes, do it**.
 
@@ -46,7 +46,7 @@ Tip: ask the agents "run an open model in the cell". The agent proposes it with 
 - A task with images or PDFs fails on an open model: it cannot see them. If the cell has another provider, pick its model for that task in the ask box.
 - An app or agent fails on a `cell-` model: nothing runs that model, and it never falls back to a hosted provider. Name another model, or run it under **Models in your cell**.
 - The microphone does not show: the browser cannot record.
-- The microphone says that voice input is off: nobody asked for it yet, or an admin switched it off. An admin presses **Switch it on** right there, or **Switch on** under Machines; anyone else asks an admin.
+- The microphone says that voice input is off: nobody asked for it yet, or an admin switched it off. An admin presses **Turn it on** right there, or **Turn on** under Machines; anyone else asks an admin.
 - The microphone says that voice input waits for memory: no machine has room for it, so it waits instead of taking it from an app. It starts by itself once there is room. Machines says how much it needs, and lets you turn it on anyway or go without it (Guide: Add a machine). Type your question meanwhile. **Read aloud** works the same way.
 - **Read aloud** takes a moment, or the voice does not answer: the first reading after a restart downloads the voices again, which needs outbound internet. The task page shows the error.
 

@@ -142,7 +142,7 @@
     <input class="cl-find" type="search" placeholder="Filter lines" aria-label="Filter the log" bind:value={filter} autocomplete="off" spellcheck="false" />
     <button class="b" onclick={copy} disabled={!shown.length}><Icon name="copy" size={13} />{copied || "Copy"}</button>
   </div>
-  {#if failed}<Failure error={failed} doing="reading the log of {container}" onretry={() => again++} />{/if}
+  {#if failed}<Failure error={failed} doing="loading the log of {container}" onretry={() => again++} />{/if}
   <div class="cl-frame">
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="cl-body ax-mono" role="log" aria-label="Log of {container}" tabindex="0" bind:this={box} {onscroll}>
@@ -150,7 +150,7 @@
         {@const x = lineOf(l)}
         <div class="cl-ln" class:warn={x.warn}><time>{x.time}</time><span>{x.text || " "}</span></div>
       {:else}
-        <p class="cl-none">{phase === "opening" ? "Reading the log." : needle ? "No line matches." : phase === "failed" ? "" : "The log is empty."}</p>
+        <p class="cl-none">{phase === "opening" ? "Loading the log." : needle ? "No line matches." : phase === "failed" ? "" : "The log is empty."}</p>
       {/each}
     </div>
     {#if !pinned}<button class="cl-new" onclick={newest}><Icon name="arrow" size={13} />Jump to newest</button>{/if}

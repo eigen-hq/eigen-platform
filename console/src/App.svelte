@@ -2,7 +2,7 @@
   // The console: login, then the shell (cell, tabs, account) with the view
   // the path picks.
   import { onMount, tick } from "svelte";
-  import { asked, change, confirmed, finishSignIn, handsOver, lasts, signIn, signOut, SomebodyElse } from "./lib/api/auth";
+  import { asked, change, confirmed, finishSignIn, handsOver, lasts, linkAgain, signIn, signOut, SomebodyElse } from "./lib/api/auth";
   import { api, ApiError, isEnded, must, noAnswer, onEnded, onWho, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { say, turned } from "@cell/ui/keyboard";
@@ -10,7 +10,7 @@
   import { newest, STALE } from "@cell/ui/newest";
   import { speak } from "./lib/languages";
   import { route } from "./lib/route";
-  import { teach } from "./lib/api/memory";
+  import { frames, teach } from "./lib/api/memory";
   import { READS } from "./lib/api/reads";
   import { ready, warm } from "./lib/visit";
   import Icon from "@cell/ui/Icon.svelte";
@@ -269,6 +269,8 @@
       try {
         await finishSignIn();
         path = location.pathname; // the login came back to the page it left
+        const link = linkAgain();
+        if (link) return location.replace(link);
         // A link of the agent's: straight to the new password or phone (E-933).
         const own = asked();
         if (own) await change(own);
@@ -280,6 +282,8 @@
         // pages of their own stay where links lead to them.
         if (me.role === "none" && path === "/" && location.hostname.startsWith("console.")) return location.replace(`https://start.${cell}/`);
         setCaller(me);
+        // The next visit asks for them before this code is here.
+        frames(me.role in roles ? ["/v0/apps", "/v0/health", "/v0/inbox", ...(me.role === "admin" ? ["/v0/tasks", "/v0/setup", "/v0/learning"] : []), ...(["admin", "auditor"].includes(me.role) ? ["/v0/hosting"] : [])] : []);
         // A new cell opens with its setup (E-652); one in use does not wait for the answer.
         if (me.role === "admin") {
           const isNew = setup.load().catch((e: unknown) => console.error("the setup did not load", e)); // Start stands in for it
@@ -382,7 +386,7 @@
     <h1>{screen.title ?? "I could not open the console."}</h1>
     <p>{screen.message}</p>
     {#if screen.away}
-      <p>I keep trying and open it as soon as it answers. If the whole cell is lost, your emergency sheet brings it back.</p>
+      <p>I keep trying and open it as soon as it answers. If the whole cell is lost, your emergency sheet restores it.</p>
       <button class="b p" onclick={() => location.reload()}>Try again</button>
     {:else if screen.out}<button class="b p" onclick={() => leave(signOut)}>Sign out</button>
     {:else}<button class="b p" onclick={() => leave(() => signIn())}>Sign in again</button>{/if}

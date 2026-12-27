@@ -7,8 +7,8 @@ Runs here
 No room now
   Gerade kein Platz
 
-reading the open models
-  beim Lesen der offenen Modelle
+loading the open models
+  beim Laden der offenen Modelle
 
 Which model
   Welches Modell

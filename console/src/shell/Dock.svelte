@@ -225,8 +225,8 @@
       </header>
       {#if list}
         <div class="past">
-          {#if listFailed}<Failure error={listFailed} doing="reading your conversations" onretry={readTalks} />{:else}<Earlier tasks={talks} {title} older={past} onpick={resume} />{/if}
-          {#if past.failed}<Failure error={past.failed} doing="reading what is older" onretry={past.more} />{/if}
+          {#if listFailed}<Failure error={listFailed} doing="loading your conversations" onretry={readTalks} />{:else}<Earlier tasks={talks} {title} older={past} onpick={resume} />{/if}
+          {#if past.failed}<Failure error={past.failed} doing="loading what is older" onretry={past.more} />{/if}
           {#if admin}<p class="all"><a class="lk" href="/agents" onclick={() => (open = false)}>Everything the agents did ›</a></p>{/if}
         </div>
       {:else}

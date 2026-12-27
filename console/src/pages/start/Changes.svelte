@@ -145,7 +145,7 @@
   const head = $derived.by(() => {
     if (!changes) return { title: "Reading the changes …", sub: "" };
     const n = weekly.length;
-    const did = n ? `${[`${plural(n, "change")} this week`, wrong && `${word(wrong)} did not work out`, back && `${back} can be taken back`].filter(Boolean).join(", ")}.` : "";
+    const did = n ? `${[`${plural(n, "change")} this week`, wrong && `${word(wrong)} did not work out`, back && `${back} can be undone`].filter(Boolean).join(", ")}.` : "";
     const more = [theirs && `${theirs === 1 ? "One waits" : `${theirs} wait`} for an admin.`];
     return {
       title: asks ? `${Word(asks)} ${asks === 1 ? "thing waits" : "things wait"} for your yes.` : !n ? "Nothing changed this week." : wrong ? (wrong * 3 <= n ? "Most of it went well." : wrong === n ? (n === 1 ? "The change did not work out." : "No change worked out.") : wrong === 1 ? "One change did not work out." : `${Word(wrong)} changes did not work out.`) : "Every change went well.",
@@ -397,9 +397,9 @@
           {#if picked}<button class="lk" onclick={() => (picked = "")}>Show every day</button>
           {:else if !full7 && !filtering && byDay(weekly, (c) => c.createdAt).length > 2}<button class="lk" onclick={() => (full7 = true)}>Show the whole week</button>
           {:else if past.end}That is everything.
-          {:else}<button class="lk" disabled={past.busy} onclick={past.more}>{past.busy ? "Reading …" : "Show older changes"}</button>{/if}
+          {:else}<button class="lk" disabled={past.busy} onclick={past.more}>{past.busy ? "Loading …" : "Show older changes"}</button>{/if}
         </p>
-        {#if past.failed}<Failure error={past.failed} doing="reading older changes" onretry={past.more} />{/if}
+        {#if past.failed}<Failure error={past.failed} doing="loading older changes" onretry={past.more} />{/if}
       </div>
     </div>
     <div class="dgrid">
@@ -409,13 +409,13 @@
             <div class="prow">
               <span class="ld">{#if i.by.kind === "agent"}<Mascot mood="neutral" size={28} />{:else}<span class="fa" data-i={initials(i.by.name)}></span>{/if}</span>
               <a class="nm" href={whole(i)}>{i.title}<small>Comes back {i.later ? when(i.later) : "soon"}</small></a>
-              <span class="tr"><button class="b" disabled={busy === i.id} onclick={() => bring(i.id)}>Bring back</button></span>
+              <span class="tr"><button class="b" disabled={busy === i.id} onclick={() => bring(i.id)}>Show it now</button></span>
             </div>
             {@render failure(i.id, true)}
           {/each}
         </Section>
       {/if}
-      <AskBand title="Want something taken back?" placeholder="What should go back?" about="/changes" suggest={["What did you change last night?", "Take back the last change", "What went wrong this week?"]} />
+      <AskBand title="Want something undone?" placeholder="What should go back?" about="/changes" suggest={["What did you change last night?", "Undo the last change", "What went wrong this week?"]} />
     </div>
   {/if}
 {/if}

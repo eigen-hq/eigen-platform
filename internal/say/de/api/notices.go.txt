@@ -20,7 +20,7 @@ What it gave me is not an address for messages.
   Was er mir gegeben hat, ist keine Adresse für Nachrichten.
 
 Load the page again and press the button once more.
-  Lade die Seite neu und klick noch einmal auf den Knopf.
+  Lade die Seite neu und klick erneut auf den Knopf.
 
 The address it gave me is not on the internet.
   Die Adresse, die er mir gegeben hat, liegt nicht im Internet.
@@ -41,7 +41,7 @@ You took it away, or the browser on it did.
   Du hast es herausgenommen, oder der Browser darauf hat es getan.
 
 Connect it again on the device itself.
-  Verbinde es auf dem Gerät selbst noch einmal.
+  Verbinde es auf dem Gerät selbst erneut.
 
 This is how I tell you
   So gebe ich dir Bescheid
@@ -59,7 +59,7 @@ The service that carries messages there did not answer.
   {name} nimmt keine Nachrichten mehr von mir an
 
 The browser on it took that back.
-  Der Browser darauf hat das zurückgenommen.
+  Der Browser darauf hat das rückgängig gemacht.
 
 This waits for you.
   Das wartet auf dich.

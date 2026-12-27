@@ -71,7 +71,7 @@ One visitor may
   Pro Besucher
 
 0 sets no limit.
-  0 heißt: keine Grenze.
+  0 heißt: kein Limit.
 
 Connect only to
   Nur verbinden mit
@@ -97,5 +97,5 @@ A server by its name
 A server by its name; *.example.com is every name below it.
   Der Name eines Servers. *.example.com meint alle Namen darunter.
 
-Put it at the door
-  An die Tür stellen
+Save the rule
+  Regel speichern

@@ -188,7 +188,7 @@
     const asked = { icon: "chat" as const, title: "Asked", note: ago(r.createdAt) };
     const d = r.decision;
     if (r.state === "declined") return [asked, { icon: "x", title: "Declined", note: d ? ago(d.at) : "" }];
-    if (r.state === "withdrawn") return [asked, { icon: "undo", title: "Taken back", note: ago(r.changedAt) }];
+    if (r.state === "withdrawn") return [asked, { icon: "undo", title: "Withdrawn", note: ago(r.changedAt) }];
     if (open(r)) return [asked, { icon: "todo", title: r.state === "question" && !r.preparing ? "Waits for an answer" : standing(r).label, note: "", now: true }];
     const going = r.state === "approved" || r.state === "setup";
     return [asked, { icon: "check", title: "Approved", note: d ? ago(d.at) : "" }, { icon: "tools", title: going ? "Setting up" : "Set up", note: "", now: going }, ...(going ? [] : [{ icon: "apps" as const, title: "Ready", note: ago(r.changedAt) }])];
@@ -196,7 +196,7 @@
 </script>
 
 {#if failed && !r}
-  <Failure error={failed} doing="reading the request" onretry={() => load()} />
+  <Failure error={failed} doing="loading the request" onretry={() => load()} />
 {:else if !r}
   <p class="wait">Reading the request …</p>
 {:else}

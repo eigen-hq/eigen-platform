@@ -58,7 +58,7 @@ Your apps can be reached.
 For mail, your domain still misses ${plural(byHand.length, "entry", "entries")}.
   Für Mails ${byHand.length === 1 ? "fehlt deiner Domain noch ein Eintrag" : `fehlen deiner Domain noch ${byHand.length} Einträge`}.
 
-The internet does not reach ${closed.length === 1 ? "one door" : `${closed.length} doors`}.
+The internet does not reach ${closed.length === 1 ? "one access point" : `${closed.length} access points`}.
   ${closed.length === 1 ? "Ein Zugang ist" : `${closed.length} Zugänge sind`} aus dem Internet nicht erreichbar.
 
 Everything is reachable.
@@ -164,7 +164,7 @@ ${Word(hands.length)} entries of your domain are missing or wrong
   ${Word(hands.length)} Einträge deiner Domain fehlen oder sind falsch
 
 Without {hands.length === 1 ? 'it' : 'them'}, {handsFor} may not be found. Send this message to whoever looks after your domain{admin && !domains.length ? ', or leave it to me' : ''}.
-  Ohne {hands.length === 1 ? 'ihn' : 'sie'} sind {handsFor} vielleicht nicht erreichbar. Schick diese Nachricht an die Person, die sich um deine Domain kümmert{admin && !domains.length ? ', oder überlass es mir' : ''}.
+  Ohne {hands.length === 1 ? 'ihn' : 'sie'} sind {handsFor} vielleicht nicht erreichbar. Schicke diese Nachricht an die Person, die sich um deine Domain kümmert{admin && !domains.length ? ', oder überlass es mir' : ''}.
 
 Copy the message
   Nachricht kopieren
@@ -194,7 +194,7 @@ I could not read the DNS
   Ich konnte das DNS nicht abfragen
 
 ${decide.length === 1 ? "One record waits" : `${Word(decide.length)} records wait`} for your yes
-  ${decide.length === 1 ? "Ein Eintrag wartet" : `${Word(decide.length)} Einträge warten`} auf dein Ja
+  ${decide.length === 1 ? "Ein Eintrag wartet" : `${Word(decide.length)} Einträge warten`} auf deine Genehmigung
 
 I keep ${domains.join(" and ")} in order
   ${domains.join(" und ")} halte ich in Ordnung

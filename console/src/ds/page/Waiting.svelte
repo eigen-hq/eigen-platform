@@ -30,7 +30,7 @@
 </script>
 
 <div class="wt" bind:this={box} data-waiting aria-busy="true" role="status" out:leave>
-  {#if title}<h1 class="h1 agentv">{title}</h1>{:else}<span class="vh">Reading</span>{/if}
+  {#if title}<h1 class="h1 agentv">{title}</h1>{:else}<span class="vh">Loading</span>{/if}
   <canvas bind:this={cv} aria-hidden="true" style:height="{height}px"></canvas>
 </div>
 

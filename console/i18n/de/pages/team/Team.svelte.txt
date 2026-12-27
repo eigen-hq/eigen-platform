@@ -38,7 +38,7 @@ ${at} · Admin
   =
 
 [removed] Restore
-  Zurückholen
+  Wiederherstellen
 
 Remind
   Erinnern
@@ -67,8 +67,8 @@ finds apps
 looks into alerts
   prüft Alarme
 
-makes rounds
-  macht Rundgänge
+makes routine checks
+  macht Routinechecks
 
 prepares apps
   bereitet Apps vor
@@ -94,8 +94,8 @@ ${sent} No mail can go to ${byHand.map(firstName).join(", ")}: hand over the ${b
 ${firstName(away)} has been away since ${new Date(away.lastLogin!).toLocaleDateString("en", { month: "long", day: "numeric" })}.
   ${firstName(away)} war seit dem ${new Date(away.lastLogin!).toLocaleDateString("de-DE", { month: "long", day: "numeric" })} nicht mehr da.
 
-An account nobody uses is an open door.
-  Ein Konto, das niemand nutzt, ist eine offene Tür.
+An account nobody uses is a risk.
+  Ein Konto, das niemand nutzt, ist ein Risiko.
 
 Locked. ${firstName(away)}'s files and mail stay.
   Gesperrt. Dateien und Mails von ${firstName(away)} bleiben.
@@ -116,7 +116,7 @@ Looking at your team
   Ich sehe nach deinem Team
 
 I could not read {lostWords(lost)} just now. <button>Try again</button>
-  Das konnte ich gerade nicht laden: {lostWords(lost)}. <button>Noch einmal versuchen</button>
+  Das konnte ich gerade nicht laden: {lostWords(lost)}. <button>Erneut versuchen</button>
 
 ${plural(waiting.length - 3, "more waits", "more wait")} for you
   ${plural(waiting.length - 3, "weitere Anfrage wartet", "weitere Anfragen warten")} auf dich

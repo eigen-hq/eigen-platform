@@ -126,7 +126,7 @@ export function stripLines(ns: Night[]): { title: string; caption: string } {
     const w = ns.map((n, i) => (i ? dayIn : day)(new Date(n.at).toISOString()));
     return w.length > 1 ? `${w.slice(0, -1).join(", ")} and ${w.at(-1)}` : w[0]!;
   };
-  const tap = "Tap a night to see what it can bring back.";
+  const tap = "Tap a night to see what it can restore.";
   if (!miss.length && !part.length && !late.length) return { title: ns.length === 1 ? "Backed up last night" : `Backed up every night`, caption: tap };
   // Each night's own line names the app.
   if (!miss.length && part.length) return { title: "A backup every night, not always of every app", caption: `${list(part)}: an app is missing. ${tap}` };
@@ -154,7 +154,7 @@ export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?
   const re = d.target?.recheck;
   if (re?.state === "failed" && re.target === d.target?.where) return { title: "The backups cannot reach their target.", sub: `${causeOf(d.target, re.message)} New backups wait until then.`, dot: "bad", acting: false };
   const restoring = (d.changes ?? []).filter((c) => c.action === "restore" && c.phase === "Running" && !c.path);
-  if (restoring.length) return { title: `${names(restoring)} ${restoring.length === 1 ? "comes" : "come"} back from a backup.`, sub: `I am bringing ${restoring.length === 1 ? "it" : "them"} back now and check that ${restoring.length === 1 ? "it starts" : "they start"}. `, dot: "warn", acting: true };
+  if (restoring.length) return { title: `${names(restoring)} ${restoring.length === 1 ? "comes" : "come"} back from a backup.`, sub: `I am restoring ${restoring.length === 1 ? "it" : "them"} now and check that ${restoring.length === 1 ? "it starts" : "they start"}. `, dot: "warn", acting: true };
   const busy = d.backups.filter(running);
   if (busy.length) return { title: busy.length === 1 ? `${t(busy[0]!.app)} is being backed up.` : `${busy.length} apps are being backed up.`, sub: "The apps keep running meanwhile.", dot: "warn", acting: true };
   const gaps = d.gaps ?? [];

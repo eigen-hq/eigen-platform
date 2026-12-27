@@ -517,7 +517,7 @@ export class AppPage {
     const a = this.app;
     if (!a) return "";
     const t = calls(this.others.length ? this.others : [a]).full(a.name);
-    if (a.cutOff) return `${t} is cut off from the network.`;
+    if (a.cutOff) return `${t} is disconnected from the network.`;
     if (isDown(a)) return this.working ? `${t} does not start.` : downSaid(a, t);
     if (this.certWait) return `${t} waits for its certificate.`;
     if (a.phase === "Installing" || a.phase === "") return `${t} is on the way.`;

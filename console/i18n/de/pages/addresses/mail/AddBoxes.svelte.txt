@@ -2,10 +2,10 @@ New mailboxes
   Neue Postfächer
 
 open it for a mail password
-  öffne es, um ein Mail-Passwort anzulegen
+  öffne es, um ein Mail-Passwort zu erstellen
 
 added
-  angelegt
+  erstellt
 
 Add one
-  Anlegen
+  Erstellen

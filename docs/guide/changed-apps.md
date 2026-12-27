@@ -59,7 +59,7 @@ Under **Your changes**, press **Back to the original**, then **Yes, go back**. T
 
 - The cell only reads both repositories. It never writes to them, and no agent of the cell changes your code. Git alone decides whether changes fit.
 - It looks every 5 minutes. A version is a version tag such as `v2.8.0`, never a pre-release. Pushed commits are taken by themselves after a run that did not fit, also when the app holds its version.
-- The security holes shown are those the project names itself, in its commits and its change log.
+- The security vulnerabilities shown are those the project names itself, in its commits and its change log.
 - The try uses the newest backup. Without a backup, without room for a copy, or with a database shared between apps, there is no try, and the update says so.
 - Git works over https, and over ssh on port 22. A token or key is kept in the cell, is read only by the job that fetches that repository, and nobody reads it back. Submodules and large files in Git LFS are not fetched; chart apps and Compose projects cannot be changed this way.
 - `getAdaptation` gives an agent or assistant how the changes stand and the task; an admin reads it, and whoever looks after the app's changes.

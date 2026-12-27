@@ -36,7 +36,7 @@
 
   let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
   onMount(() => {
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el, area), glow = lights(), R = dice(9), N = 64;
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el, area), glow = lights(), R = dice(9), N = 64;
     const y = new Float32Array(N), v = new Float32Array(N);
     const bits = Array.from({ length: round ? 14 : 420 }, () => ({ x: R(), k: R(), s: 2 + R() * R() * 5, seed: R() * 40 }));
     let level = 0, red: HTMLCanvasElement | undefined, of: unknown;

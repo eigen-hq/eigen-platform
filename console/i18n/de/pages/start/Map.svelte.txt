@@ -17,7 +17,7 @@ asks the model
   fragt das Modell
 
 asks the platform for its people
-  fragt für ihre Menschen die Plattform
+  fragt für ihre Personen die Plattform
 
 is worked on by
   wird bearbeitet von
@@ -66,6 +66,12 @@ ${x.title} is open without it
 
 [files] Storage
   Speicher
+
+[net] Network
+  Netzwerk
+
+[lan] Network
+  Netzwerk
 
 ${o.title} opens without the sign-in.
   ${o.title} lässt sich ohne Anmeldung öffnen.
@@ -137,7 +143,7 @@ Nothing was measured
   Nichts gemessen
 
 I could not read everything just now ({gone.join(", ")}). <button>Try again</button>
-  Gerade konnte ich nicht alles laden. Es fehlt: {gone.join(", ")}. <button>Noch einmal versuchen</button>
+  Gerade konnte ich nicht alles laden. Es fehlt: {gone.join(", ")}. <button>Erneut versuchen</button>
 
 Questions about how it fits?
   Fragen, wie alles zusammenhängt?

@@ -155,9 +155,9 @@
   <button type="button" class="lk bk" onclick={back.go}><Icon name="back" size={14} />Back to {back.title}</button>
 {/if}
 {#if failed}
-  <Failure error={failed} doing="reading entry {id} of the knowledge" onretry={() => read(id)} />
+  <Failure error={failed} doing="loading entry {id} of the knowledge" onretry={() => read(id)} />
 {:else if !entry}
-  <p class="small">Reading …</p>
+  <p class="small">Loading …</p>
 {:else}
   <article>
     <header>

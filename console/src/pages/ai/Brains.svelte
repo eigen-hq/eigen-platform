@@ -131,7 +131,7 @@
       ? ""
       : models?.pending
         ? `${pretty(models.model ?? "")} is ready in about a minute.`
-        : "No brain yet. The agents wait for one.",
+        : "No model yet. The agents wait for one.",
   );
 </script>
 
@@ -139,7 +139,7 @@
   <div class="j"><AppIcon title={pretty(model)} mark={mark(modelLogo(bare(model)))} size={28} /><span><small>{job}</small><b>{say}</b></span></div>
 {/snippet}
 
-<Sheet title="Which brain works for what" icon="spark" wide {onclose}>
+<Sheet title="Models by task" icon="spark" wide {onclose}>
   <div {@attach keepEscape}>
     {#if form}
       <ProviderForm provider={form.provider} first={!models?.providers.length} {currency} {save} onclose={() => (form = null)} />
@@ -158,9 +158,9 @@
         </div>
       </form>
     {:else}
-      {#if models}{#if lead}<p class="sh-p">{lead}</p>{/if}{:else if !failed}<p class="sh-p">Reading them …</p>{/if}
+      {#if models}{#if lead}<p class="sh-p">{lead}</p>{/if}{:else if !failed}<p class="sh-p">Loading them …</p>{/if}
       {#if note}{#if note.bad}<Failure error={note.bad} doing="changing the models" />{:else}<Notice>{note.text}</Notice>{/if}{/if}
-      {#if failed}<Failure error={failed} doing="reading the model providers" onretry={load} />{/if}
+      {#if failed}<Failure error={failed} doing="loading the model providers" onretry={load} />{/if}
       {#each models?.providers ?? [] as p, i (p.name)}
         {@const s = p.provider !== "cell" ? fastFor(p) : undefined}
         {#if i}<div class="then"><Thread down state="rest" /><span>if it fails</span></div>{/if}
