@@ -805,3 +805,15 @@ func TestMoveSaysWhatItWaitsFor(t *testing.T) {
 		t.Error("files that never arrive say nothing:", v["trouble"])
 	}
 }
+
+// What is left of a move is never no minutes at all.
+func TestSpell(t *testing.T) {
+	for d, want := range map[time.Duration]string{
+		119 * time.Second: "a minute", 2 * time.Minute: "5 minutes", 149 * time.Second: "5 minutes", 8 * time.Minute: "10 minutes",
+		89 * time.Minute: "90 minutes", 2 * time.Hour: "2 hours", 48 * time.Hour: "2 days",
+	} {
+		if got := spell(d); got != want {
+			t.Errorf("%v is %q, want %q", d, got, want)
+		}
+	}
+}
