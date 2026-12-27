@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { env, signIn, watchErrors } from "./helpers";
+import { conversation, env, made, signIn, watchErrors } from "./helpers";
 
 // The agents, their work and one task with every step. The local cell may
 // have no tasks yet; with one, the test opens its page from the work list
@@ -51,4 +51,18 @@ test("the admin stops a task", async ({ page, baseURL }) => {
   await expect(ask.getByText(`Stopped by ${user}.`, { exact: true }).first()).toBeVisible();
   await expect(ask.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("a budget set in a conversation keeps the limits set since", async ({ page }) => {
+  const budget = { ...made.modelsBudget, apps: {} as Record<string, number> };
+  let sent: typeof budget | undefined;
+  await conversation(page, { blocks: [{ id: "budget", component: "Budget" }] }, {
+    "GET /v0/models/budget": () => budget,
+    "GET /v0/models/spend": { currency: "EUR", timeZone: "UTC", thisMonth: [], lastMonth: [], models: [] },
+    "PUT /v0/models/budget": (b: typeof budget) => ((sent = b), { ...budget, ...b }),
+  });
+  await page.getByRole("group", { name: "Budget a month" }).getByRole("button", { name: "More" }).click();
+  budget.apps = { nextcloud: 5 };
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect.poll(() => sent?.apps).toEqual({ nextcloud: 5 });
 });
