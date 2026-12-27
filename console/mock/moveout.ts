@@ -41,7 +41,7 @@ const left = (domain: string): S["ExportLeft"][] => [
   { what: "The keys of your model providers", why: "they belong to your accounts there, and the cell never reads them back", todo: "Enter them again under AI on the new cell" },
 ];
 const PAPERLESS_STOPPED =
-  "The export of Paperless-ngx stopped after 38 minutes: the copy to the export made no progress for 10 minutes. The app runs as before; this export holds no complete copy of it. Export again, or ask Ops. Details: copy: rclone: 2026/11/09 04:12:31 ERROR : media/documents/originals/0004812.pdf: Failed to copy: write tcp 10.42.1.18:44120->10.43.0.9:9000: i/o timeout\nWarnings: BackOff: Back-off restarting failed container copy"
+  "The export of Paperless-ngx stopped after 38 minutes: the copy to the export made no progress for 10 minutes. Nothing in the app changed; this export holds no complete copy of it. Export again, or ask Ops. Details: copy: rclone: 2026/11/09 04:12:31 ERROR : media/documents/originals/0004812.pdf: Failed to copy: write tcp 10.42.1.18:44120->10.43.0.9:9000: i/o timeout\nWarnings: BackOff: Back-off restarting failed container copy"
 const total = (x: S["Export"]) => x.apps.reduce((s, a) => s + (a.bytes ?? 0) + (a.databaseBytes ?? 0) + (a.bucketBytes ?? 0), 0) + x.parts.reduce((s, p) => s + (p.bytes ?? 0), 0);
 
 let exports: S["Export"][] | undefined;

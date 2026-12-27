@@ -1,3 +1,6 @@
+only its database runs, until the export has its copy
+  nur ihre Datenbank läuft, bis der Export seine Kopie hat
+
 {#left} of its pods still stopping
   {left|1=ein Teil von ihr stoppt noch|{left} Teile von ihr stoppen noch}
 

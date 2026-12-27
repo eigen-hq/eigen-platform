@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -25,7 +27,9 @@ import (
 // backups stay; nothing else of the app is reconciled until it starts. A
 // shared database (E-372) is another app's and keeps running. The app is
 // Ready, as Paused, once no pod of it runs: that is what the pause's
-// change waits for.
+// change waits for. While an export copies the app its database runs, and
+// nothing else of it (E-1482): each look goes by who holds the app, so the
+// database sleeps again however the export ended.
 func (r *AppReconciler) pause(ctx context.Context, app *cellv1.App, target *backupTarget, act activity, before *cellv1.AppStatus) (ctrl.Result, error) {
 	ns := Namespace(app.Name)
 	if app.Status.Stopped == nil {
@@ -43,25 +47,50 @@ func (r *AppReconciler) pause(ctx context.Context, app *cellv1.App, target *back
 	if _, err := suspendReleases(ctx, r, ns); err != nil {
 		return ctrl.Result{}, err
 	}
+	exported := false
+	if holder := app.Annotations[lockKey]; strings.HasPrefix(holder, exportHolder) {
+		var err error
+		if exported, err = operationActive(ctx, apiReader(r.Reader, r), holder); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
 	if app.Postgres() {
 		cluster := obj(gvkCluster, ns, dbCluster)
-		hibernate := client.RawPatch(types.MergePatchType, []byte(`{"metadata":{"annotations":{"`+hibernateKey+`":"on"}}}`))
+		sleep := `"on"`
+		if exported {
+			sleep = "null"
+		}
+		hibernate := client.RawPatch(types.MergePatchType, []byte(`{"metadata":{"annotations":{"`+hibernateKey+`":`+sleep+`}}}`))
 		if err := r.Patch(ctx, cluster, hibernate); client.IgnoreNotFound(err) != nil {
 			return ctrl.Result{}, err
 		}
 	}
-	if err := scaleWorkloads(ctx, r, apiReader(r.Reader, r), ns, app.Status.Stopped, true, nil); err != nil {
+	stopped := app.Status.Stopped
+	if exported && app.MySQL() {
+		server := "Deployment/" + mysqlName
+		stopped = maps.Clone(stopped)
+		delete(stopped, server)
+		if err := scaleWorkloads(ctx, r, apiReader(r.Reader, r), ns, map[string]int32{server: 1}, false, nil); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+	if err := scaleWorkloads(ctx, r, apiReader(r.Reader, r), ns, stopped, true, nil); err != nil {
 		return ctrl.Result{}, err
 	}
 	left, err := runningPods(ctx, r, ns)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
+	if exported {
+		left = 0 // its database, which runs for the export
+	}
 	// Nothing answers for its tools while it sleeps.
 	app.Status.MCPEndpoint = ""
 	app.Status.ObservedGeneration, app.Status.WorkloadGeneration = app.Generation, app.Generation
 	app.Status.Phase = cmp.Or(act.phase, cellv1.PhasePaused)
-	if left > 0 {
+	if exported {
+		r.condition(app, condReady, true, "Paused", "paused: only its database runs, until the export has its copy")
+	} else if left > 0 {
 		r.condition(app, condReady, false, "Pausing", fmt.Sprintf("pausing: %d of its pods still stopping", left))
 	} else {
 		r.condition(app, condReady, true, "Paused", "paused: nothing of it runs, its data stays")
