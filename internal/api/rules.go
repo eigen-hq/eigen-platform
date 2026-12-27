@@ -411,10 +411,8 @@ func (s *Server) ahead(ctx context.Context, app *cellv1.App, path, port string) 
 		if at, on := cell.UnderAttackOf(cm.Data, app.Name, s.now()); on && at.Checks(path) {
 			out = append(out, "it is under attack: every browser passes the visitor check first")
 		}
-		for _, l := range app.Spec.Access.Limits {
-			if cell.Below(path, l.Path) {
-				out = append(out, fmt.Sprintf("its limit on %s holds for each visitor (setRouteLimits)", l.Path))
-			}
+		if l, ok := cellv1.LimitAt(app.Spec.Access.Limits, path); ok {
+			out = append(out, fmt.Sprintf("its limit on %s holds for each visitor (setRouteLimits)", l.Path))
 		}
 		out = append(out, "an address the cell's detection caught is refused for 4 hours whatever the rules say (listBans)")
 	}

@@ -203,6 +203,17 @@ func TestProtectionAPI(t *testing.T) {
 	if code != 202 || field(body, "risk") != "low" || field(body, "approval", "by") != cellv1.PolicyAutonomy {
 		t.Errorf("an agent tightens a limit: %d %v", code, body)
 	}
+	// A looser limit below it lifts it there.
+	code, body = h.do("PUT", "/v0/apps/site/limits", "admin", map[string]any{"limits": []map[string]any{{"path": "/api", "perMinute": 10}, {"path": "/api/x", "perMinute": 1000}}})
+	if code != 202 || field(body, "risk") != "low" {
+		t.Errorf("limits where none was: %d %v", code, body)
+	}
+	hb := newHarness(t, tight.DeepCopy())
+	hb.inPerson()
+	code, body = hb.do("PUT", "/v0/apps/notes/limits", "agent", map[string]any{"limits": []map[string]any{{"path": "/api/transcribe", "perMinute": 20}, {"path": "/api/transcribe/x", "perMinute": 1000}}})
+	if code != 202 || field(body, "risk") != "high" || field(body, "approval", "by") != nil {
+		t.Errorf("an agent lifts a limit further down: %d %v", code, body)
+	}
 	// A size of 0 is no limit at the ingress: refused, and never tighter.
 	code, body = ha.do("PUT", "/v0/apps/notes/limits", "agent", map[string]any{"limits": []map[string]any{{"path": "/api/transcribe", "perMinute": 10, "maxBody": "0"}}})
 	if code != 400 || field(body, "code") != "limits-body" {

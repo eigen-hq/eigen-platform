@@ -214,7 +214,7 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 			}
 		}
 		var limits []string
-		if l, ok := limitAt(app, rt.Path); ok {
+		if l, ok := cellv1.LimitAt(app.Spec.Access.Limits, rt.Path); ok {
 			for _, m := range limitMiddlewares(app, edgeKey(l.Path), l) {
 				limits = append(limits, m.GetName())
 			}
@@ -309,21 +309,6 @@ func pathMatch(path string, asWritten bool) string {
 		parts[i] = regexp.QuoteMeta(p)
 	}
 	return "PathRegexp(`(?i)^" + slashes + strings.Join(parts, `(?:;[^/\\]*?)?`+slashes) + "`)"
-}
-
-// limitAt is the app's route limit that holds at path: the longest whose
-// path path starts with, as its own routes pick it (E-541).
-func limitAt(app *cellv1.App, path string) (cellv1.RouteLimit, bool) {
-	best := -1
-	for i, l := range app.Spec.Access.Limits {
-		if cell.Below(path, l.Path) && (best < 0 || len(l.Path) > len(app.Spec.Access.Limits[best].Path)) {
-			best = i
-		}
-	}
-	if best < 0 {
-		return cellv1.RouteLimit{}, false
-	}
-	return app.Spec.Access.Limits[best], true
 }
 
 // rulePaths are the paths the rules' routes must hold besides the rules'
