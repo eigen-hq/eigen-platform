@@ -241,6 +241,7 @@ func TestStopHoldsWhatWaits(t *testing.T) {
 	}{
 		{"nobody stopped it", cellv1.PolicyAutonomy, at(-time.Minute), nil, true},
 		{"stopped while it waited", cellv1.PolicyAutonomy, at(-time.Minute), at(0), false},
+		{"stopped while the agent still sent it", cellv1.PolicyAutonomy, at(0), at(-time.Second), false},
 		{"stopped before the person said yes", "ada", at(0), at(-30 * time.Second), true},
 		{"stopped after the person said yes", "ada", at(-30 * time.Second), at(0), false},
 	} {
