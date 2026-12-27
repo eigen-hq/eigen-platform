@@ -24,6 +24,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
+	"github.com/eigen-hq/eigen-platform/internal/passon"
 )
 
 // withFit serves what the fetch Job of deploy found beside the sources of reg.
@@ -44,7 +45,7 @@ func withFit(t *testing.T, reg *oci.Registry, deploy string, fit cellv1.DeployFi
 		case "/blobs/" + oci.Digest(blob):
 			_, _ = w.Write(blob)
 		default:
-			rest.ServeHTTP(w, r)
+			passon.Whole(rest, w, r)
 		}
 	}))
 	t.Cleanup(srv.Close)

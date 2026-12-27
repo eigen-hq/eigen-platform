@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/eigen-hq/eigen-platform/internal/passon"
 	"github.com/eigen-hq/eigen-platform/internal/switchover"
 )
 
@@ -49,7 +50,7 @@ func (a *apps) open() error {
 			http.Error(w, "not for you", http.StatusUnauthorized)
 			return
 		}
-		p.ServeHTTP(w, r)
+		passon.Whole(p, w, r)
 	})}
 	go func() { _ = a.s.Serve(l) }()
 	return nil

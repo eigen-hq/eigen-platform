@@ -49,6 +49,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/movefake"
+	"github.com/eigen-hq/eigen-platform/internal/passon"
 )
 
 const (
@@ -617,7 +618,7 @@ var registries = []string{"registry-1.docker.io", "auth.docker.io", "index.docke
 // passOn is this computer's way out to them, which may lead through a proxy
 // of its own. It follows a registry to where that keeps what is in an image.
 func passOn() http.Handler {
-	pass := &httputil.ReverseProxy{ErrorLog: slog.NewLogLogger(slog.DiscardHandler, slog.LevelError), Transport: follows{}, Rewrite: func(r *httputil.ProxyRequest) {
+	proxy := &httputil.ReverseProxy{ErrorLog: slog.NewLogLogger(slog.DiscardHandler, slog.LevelError), Transport: follows{}, Rewrite: func(r *httputil.ProxyRequest) {
 		r.Out.URL.Scheme, r.Out.URL.Host, r.Out.Host = "https", r.In.Host, r.In.Host
 	}}
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
@@ -625,7 +626,7 @@ func passOn() http.Handler {
 			http.NotFound(rw, r)
 			return
 		}
-		pass.ServeHTTP(rw, r)
+		passon.Whole(proxy, rw, r)
 	})
 }
 

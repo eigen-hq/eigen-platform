@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/passon"
 )
 
 // front stands before the cell's mail server on this pod's own address, for
@@ -68,7 +70,7 @@ func (f *front) open(at string) error {
 			}
 			r.Body, r.ContentLength = io.NopCloser(bytes.NewReader(raw)), int64(len(raw))
 		}
-		p.ServeHTTP(w, r)
+		passon.Whole(p, w, r)
 	})}
 	go func() { _ = f.s.Serve(l) }()
 	return nil
