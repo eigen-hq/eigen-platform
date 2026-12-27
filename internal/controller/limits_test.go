@@ -279,7 +279,7 @@ func TestExportStopsAtTimeLimit(t *testing.T) {
 	for range 3 {
 		reconcile()
 	}
-	want := "The export of Quill stopped after 25 minutes: the copy to the export made no progress for 10 minutes. The app runs as before; this export holds no complete copy of it. Export again, or ask Ops."
+	want := "The export of Quill stopped after 25 minutes: the copy to the export made no progress for 10 minutes. Nothing in the app changed; this export holds no complete copy of it. Export again, or ask Ops."
 	if q := exportedApp(ex, "quill"); q == nil || q.Phase != cellv1.RunFailed || q.Message != want || !ex.Status.AppsDone {
 		t.Fatalf("quill: %+v\nwant %q", q, want)
 	}
