@@ -2256,6 +2256,19 @@ check "and brings along every function it calls" "" "$(script=$(remove_script)
 check "cell-remove takes no name of a unit that is gone for the unit" "unit cell-a.service|unit k3s.service" "$(
   printf '%s\n' 'k3s.service not-found inactive dead k3s.service' 'k3s.service not-found active running k3s.service' 'cell-a.service loaded inactive dead x' |
     awk "$(grep -m1 "systemctl list-units --all --plain" "$(dirname "$0")/remove.sh" | sed "s/.*| awk '//; s/'\$//")" | sort | paste -sd'|' -)"
+# A process of the sandbox is not k3s's to end, and one whose file is gone
+# still counts (found by lifecycle-test).
+ours=$(mktemp -d)
+cp "$(command -v sleep)" "$ours/shim"
+"$ours/shim" 300 &
+pid=$!
+disown "$pid"
+sleep 0.2
+rm "$ours/shim"
+check "a process whose program is gone is still found" "$pid" "$(remove_processes "^$ours/")"
+remove_stop "^$ours/"
+check "cell-remove ends what k3s leaves running" "" "$(remove_processes "^$ours/")"
+rmdir "$ours"
 # What runs cell-remove from a pod is a unit of the cell itself: named as
 # left behind, a removal that went well would end as one that did not.
 check "cell-remove does not count the units it runs in as left behind" "" "$(grep -rhoE -- '--unit=cell-[a-z-]+' "$(dirname "$0")/base" | sed 's/.*=cell-//' | sort -u | while read -r u; do
