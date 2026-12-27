@@ -103,6 +103,8 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Post-quantum signatures: ML-DSA for the cell's certificates (cert-manager, Let's Encrypt), the cell CA, Keycloak's token signatures and the release signature (`ssh-ed25519` in `get.sh`) once the Web PKI, OpenSSH and the libraries offer it (E-249) | open, waits on upstream | Web PKI, cert-manager, Keycloak, OpenSSH |
 | The sensor cuts off an app whose web server hands each connection to a program as its input and output (busybox `httpd`, inetd, CGI), as a reverse shell does: the rule should tell a connection the app took from one it opened. Seen in the update test (2026-12-22); static pages in tiny images are served this way | open | Falco (`fd.is_server`) |
 | A sensor alert keeps the verdict "harmless" after an admin allows the capability for good, where "allowed" is expected (`test/e2e/sensor_test.go`, live test 2026-12-13); whether the product or the test is wrong is not known yet | open | |
+| The summary an auditor reads names changes and actions as the code does (`install`, `createUser`) and people by their sign-in names. It should read as the console does: "Installed Nextcloud", "Anna Weber" (`internal/api/evidence.go`; found telling C7, 2026-12-27) | open | |
+| An outage ends in the log up to half a minute after the app is back: nobody waits for it, but an auditor reads a little too much (`recordIncidents`, `internal/api/incidents.go`; found telling C7, 2026-12-27) | open | |
 
 ### Before the first customer cell (E-52)
 

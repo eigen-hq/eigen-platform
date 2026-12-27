@@ -18,6 +18,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	appcatalog "github.com/eigen-hq/eigen-platform/catalog"
@@ -280,6 +281,24 @@ func TestMoveFromMicrosoft(t *testing.T) {
 	if !strings.HasPrefix(last, "Bearer files-token-for:"+m.ident.users["anna.berger"].UID+" ") || !strings.HasSuffix(last, "PUT /dav/anna.berger/OneDrive/a.txt text") {
 		t.Error(last)
 	}
+	// A token for somebody who is not here holds for half a minute, and the app refuses it after that.
+	m.server.Exchange = fakeExchange{ends: func() time.Time { return m.server.now().Add(30 * time.Second) }}
+	m.server.switching.unsign("anna.berger")
+	var with []string
+	for range 3 {
+		if code := put("anna.berger@nordlicht.example", "PUT", "/dav/anna.berger/OneDrive/a.txt"); code != 200 {
+			t.Error(code)
+		}
+		m.mu.Lock()
+		with = append(with, strings.Fields(m.calls[len(m.calls)-1])[1])
+		m.clock = m.clock.Add(15 * time.Second)
+		m.mu.Unlock()
+	}
+	if with[0] != with[1] || with[1] == with[2] {
+		t.Error("signed in with a token that has ended:", with)
+	}
+	m.server.Exchange = fakeExchange{}
+	m.server.switching.unsign("anna.berger")
 	if code := put("dirk.alt@nordlicht.example", "PUT", "/x"); code != 404 {
 		t.Error("someone who does not move:", code)
 	}
@@ -359,7 +378,7 @@ func TestMoveFromMicrosoft(t *testing.T) {
 		t.Fatal(code, no)
 	}
 	m.dns["mail._domainkey.nordlicht.example"] = []string{"v=DKIM1; k=rsa; p=KEY"}
-	m.later(2 * time.Minute)
+	m.later(10 * time.Second) // whoever enters it sits there and waits for it to count
 	if v := m.stage("copy"); v["proven"] != true || field(v["next"], "operation") != "switchOver" {
 		t.Error(v["proven"], v["next"], v["says"])
 	}
@@ -528,6 +547,38 @@ func TestMoveFromGoogle(t *testing.T) {
 	}
 	if w := m.old.Writes(); len(w) != 1 || !strings.HasPrefix(w[0], "DELETE iam.googleapis.com") {
 		t.Error("the move changed something there:", w)
+	}
+}
+
+// mute is an old provider that does not answer.
+type mute struct{}
+
+func (mute) RoundTrip(r *http.Request) (*http.Response, error) {
+	<-r.Context().Done()
+	return nil, r.Context().Err()
+}
+
+// A move ends also when nobody answers at the old provider: the page says
+// that somebody removes the access there by hand.
+func TestMoveEndsWithoutTheOldProvider(t *testing.T) {
+	m := movingOver(t)
+	m.starts()
+	leaveFor = 50 * time.Millisecond
+	t.Cleanup(func() { leaveFor = time.Minute })
+	m.server.switching.provider = &switchover.Client{HTTP: &http.Client{Transport: mute{}}}
+	// Kubernetes does nothing after the end of a request.
+	m.server.Kube = interceptor.NewClient(m.server.Kube, interceptor.Funcs{Patch: func(ctx context.Context, c client.WithWatch, obj client.Object, patch client.Patch, opts ...client.PatchOption) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		return c.Patch(ctx, obj, patch, opts...)
+	}})
+	m.ok("DELETE", "/v0/switchover", nil)
+	if v := m.stage("done"); v["stopped"] != true || v["left"] == true {
+		t.Error(v["stopped"], v["left"])
+	}
+	if d := m.secret(); len(d["key"])+len(d["access"]) != 0 {
+		t.Error("keys are left:", d)
 	}
 }
 

@@ -279,7 +279,7 @@ func (w *World) serve(ctx context.Context) error {
 		return err
 	}
 	through := httputil.NewSingleHostReverseProxy(inside)
-	for _, path := range []string{"/mails", "/model", "/model/", "/microsoft", "/keep", "/registries"} {
+	for _, path := range []string{"/mails", "/model", "/model/", "/microsoft", "/entry", "/keep", "/registries"} {
 		mux.HandleFunc(path, func(rw http.ResponseWriter, r *http.Request) { passon.Whole(through, rw, r) })
 	}
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}

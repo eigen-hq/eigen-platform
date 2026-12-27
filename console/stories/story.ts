@@ -72,6 +72,8 @@ export type Hands = {
   browser: Browser;
   /** Leaves the story out where this cell cannot tell it, with the reason. */
   skip(when: boolean, why: string): void;
+  /** Gives the story three times the time of the others, for what takes long by itself. */
+  long(): void;
   /** Does this after the story, also when it failed: what the others must not meet. */
   undo(what: () => Promise<unknown>): void;
 };
@@ -85,6 +87,7 @@ export function story(id: string, tell: (hands: Hands) => Promise<void>) {
     await tell({
       browser,
       skip: (when, why) => test.skip(when, why),
+      long: () => test.slow(),
       undo,
       as: (who, device) => open(browser, who, device),
       async must(line, see) {

@@ -73,6 +73,7 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 | `POST $WORLD_CONTROL/fill?namespace=app-office&percent=90` | fills what an app keeps, 0 takes it out again |
 | `POST $WORLD_CONTROL/host?planName=…` | the offer of the cell's host, as `cell.ReadHosting` takes it; without a word the company runs the cell on its own |
 | `POST $WORLD_CONTROL/microsoft` | the admin of the company at Microsoft 365 says yes to the move; `GET` answers whether anything was written there, `DELETE` takes the yes back |
+| `POST $WORLD_CONTROL/entry?type=TXT&name=…&value=…` | an entry at a domain, as somebody makes it where they manage theirs (in a story `enters`); `DELETE` takes them all back. The cell asks the world for every name, so a missing entry is missing here too |
 | `POST $WORLD_CONTROL/keep?app=office&title=…&text=…` | what people keep in a played app: its search finds it, its page shows it; without a title it is gone |
 | `$WORLD_FILES/<namespace>/<claim>` | the files an app keeps, as they lie in its volume: a test deletes or changes one as a person would in the app |
 | `GET $WORLD_CONTROL/mails?to=…` | the mails someone got, with the files that hang on them |

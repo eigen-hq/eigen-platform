@@ -73,8 +73,13 @@ func TestMicrosoft(t *testing.T) {
 	if w := p.Writes(); len(w) != before {
 		t.Error("looking wrote:", w[before:])
 	}
-	if err := c.Leave(ctx, a); err != nil || len(p.Apps()) != 0 {
+	if err := c.Leave(ctx, a, true); err != nil || len(p.Apps()) != 0 {
 		t.Error("the registration stays:", err, p.Apps())
+	}
+	// The admin tidied up there and removed it by hand: that is no fresh one, so nobody waits for it.
+	c.Pause = func(context.Context, time.Duration) error { t.Error("waits for what is gone"); return nil }
+	if err := c.Leave(ctx, a, true); err != nil {
+		t.Error("the registration is gone:", err)
 	}
 	if u := p.Unknown(); len(u) != 0 {
 		t.Error("the fake does not know:", u)
@@ -139,7 +144,7 @@ func TestGoogle(t *testing.T) {
 	if w := p.Writes(); len(w) != 0 {
 		t.Error("looking wrote:", w)
 	}
-	if err := c.Leave(ctx, a); err != nil {
+	if err := c.Leave(ctx, a, true); err != nil {
 		t.Error(err)
 	}
 	if err := c.GoogleReady(ctx, a); KindOf(err) != WrongKey {

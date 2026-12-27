@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -32,6 +33,9 @@ type fakeExchange struct {
 	ident *fakeIdentity
 	// down is an identity that does not answer.
 	down bool
+	// ends is when a token for a person who is not here ends; without it the
+	// token says nothing of that.
+	ends func() time.Time
 }
 
 func (fakeExchange) ForApp(_ context.Context, token, app string) (string, error) {
@@ -48,6 +52,9 @@ func (f fakeExchange) ForPerson(_ context.Context, id, app string) (string, erro
 		if !slices.Contains(f.ident.known, id) {
 			return "", errNotThem
 		}
+	}
+	if f.ends != nil {
+		return app + "-token-for:" + id + "." + base64.RawURLEncoding.EncodeToString(fmt.Appendf(nil, `{"exp":%d}`, f.ends().Unix())) + ".", nil
 	}
 	return app + "-token-for:" + id, nil
 }

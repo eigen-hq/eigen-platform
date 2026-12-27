@@ -22,6 +22,7 @@ import (
 	"net/url"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -79,7 +80,7 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string, registries []
 	}
 	mails, ai := openMailbox("/mails.json"), newModel()
 	// What stands on the internet, by its name.
-	old := movefake.New(movefake.Sample("mueller-bau.example", 12))
+	old, domains := movefake.New(movefake.Sample("nordlicht.example", 12)), &entries{}
 	sites := map[string]http.Handler{aiHost: ai, "s3.provider.example": leadsTo(provider)}
 	for _, h := range movefake.Hosts {
 		sites[h] = old
@@ -127,7 +128,7 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string, registries []
 	go n.follow(context.Background(), kube)
 	for _, proto := range []string{"udp", "tcp"} {
 		go func() {
-			log.Fatal((&dns.Server{Addr: net.JoinHostPort(own.String(), "53"), Net: proto, Handler: dns.HandlerFunc(outside(at))}).ListenAndServe())
+			log.Fatal((&dns.Server{Addr: net.JoinHostPort(own.String(), "53"), Net: proto, Handler: dns.HandlerFunc(outside(at, domains))}).ListenAndServe())
 		}()
 	}
 	mux := http.NewServeMux()
@@ -146,6 +147,8 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string, registries []
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"writes": old.Writes(), "unknown": old.Unknown(), "apps": old.Apps()})
 	})
+	mux.HandleFunc("POST /entry", domains.add)
+	mux.HandleFunc("DELETE /entry", domains.clear)
 	mux.HandleFunc("POST /keep", played.keep)
 	mux.HandleFunc("POST /registries", func(http.ResponseWriter, *http.Request) { fetches.Store(true) })
 	mux.HandleFunc("GET /open", open)
@@ -255,8 +258,9 @@ func join(a, b net.Conn) {
 // outside answers for the internet: every name of a *.example domain and the
 // sites' are this container, and no other name exists. So nothing a test does
 // leaves the computer, and a program that needs the internet shows it. Only an
-// app that runs for real has its image looked up where it comes from.
-func outside(at func(name string) netip.Addr) dns.HandlerFunc {
+// app that runs for real has its image looked up where it comes from. What
+// people entered at their domains it answers as they entered it.
+func outside(at func(name string) netip.Addr, domains *entries) dns.HandlerFunc {
 	return func(w dns.ResponseWriter, q *dns.Msg) {
 		m := new(dns.Msg)
 		m.SetReply(q)
@@ -268,9 +272,53 @@ func outside(at func(name string) netip.Addr) dns.HandlerFunc {
 			} else if q.Question[0].Qtype == dns.TypeA {
 				m.Answer = append(m.Answer, &dns.A{Hdr: dns.RR_Header{Name: q.Question[0].Name, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 30}, A: ip.AsSlice()})
 			}
+			m.Answer = append(m.Answer, domains.of(name, q.Question[0].Qtype)...)
 		}
 		_ = w.WriteMsg(m)
 	}
+}
+
+// entries are what people entered where they manage a domain.
+type entries struct {
+	mu  sync.Mutex
+	all []dns.RR
+}
+
+// add takes one the way such a page asks for it: type, name and value.
+func (e *entries) add(w http.ResponseWriter, r *http.Request) {
+	value := r.FormValue("value")
+	if r.FormValue("type") == "TXT" { // a longer one, such as a key for signing mail, goes in pieces
+		var parts []string
+		for part := range slices.Chunk([]byte(value), 255) {
+			parts = append(parts, strconv.Quote(string(part)))
+		}
+		value = strings.Join(parts, " ")
+	}
+	rr, err := dns.NewRR(dns.Fqdn(r.FormValue("name")) + " 30 IN " + r.FormValue("type") + " " + value)
+	if err != nil || rr == nil {
+		http.Error(w, fmt.Sprintf("no entry of a domain: %v", err), http.StatusBadRequest)
+		return
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.all = append(e.all, rr)
+}
+
+func (e *entries) clear(http.ResponseWriter, *http.Request) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.all = nil
+}
+
+func (e *entries) of(name string, kind uint16) (out []dns.RR) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, rr := range e.all {
+		if h := rr.Header(); h.Rrtype == kind && strings.EqualFold(h.Name, name) {
+			out = append(out, rr)
+		}
+	}
+	return out
 }
 
 // network knows where the cell's Services lead.

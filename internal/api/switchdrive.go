@@ -32,6 +32,9 @@ const (
 	// switchAgain is how long what failed waits, and what is looked at now
 	// and then: DNS, the app for files.
 	switchAgain = time.Minute
+	// askedAgain is how often DNS is looked at as long as somebody may just
+	// be entering what the page asked for: askedFor.
+	askedAgain, askedFor = 10 * time.Second, 10 * time.Minute
 	// readyEvery is how often Google is asked whether the key is allowed.
 	readyEvery = 10 * time.Second
 	// lastPass is how long the switch waits for what is new in the old
@@ -615,7 +618,12 @@ func (s *Server) shareAgain(ctx context.Context, v *switchRun) error {
 // lookDomain looks up the DNS records of the company's domain now and then,
 // and notes when its mail starts to come here.
 func (s *Server) lookDomain(ctx context.Context, v *switchRun, o *ownMail) error {
-	if o == nil || v.Domain == "" || !hasMail(v) || v.Looked != nil && s.now().Sub(*v.Looked) < switchAgain {
+	again := switchAgain
+	// Whoever was just asked for an entry sits there and waits for it to count.
+	if at := cmp.Or(v.Switched, v.Here); at != nil && s.now().Sub(*at) < askedFor {
+		again = askedAgain
+	}
+	if o == nil || v.Domain == "" || !hasMail(v) || v.Looked != nil && s.now().Sub(*v.Looked) < again {
 		return nil
 	}
 	lookup, cancel := context.WithTimeout(ctx, 10*time.Second)
