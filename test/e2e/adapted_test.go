@@ -236,7 +236,8 @@ func TestAdaptedApp(t *testing.T) {
 
 	// Back to the project's own.
 	back := r.admin.do(t, http.MethodDelete, "/v0/apps/"+app+"/adaptation", nil, http.StatusCreated)
-	take(field(back, "name").(string))
+	// The admin's click is the yes (E-690): nothing waits for a second one.
+	r.admin.waitDeploy(t, field(back, "name").(string), "Ready", 45*time.Minute)
 	if body := r.opens(t, link, r.owner.username); !strings.Contains(body, "Board 1.2") || strings.Contains(body, "Department") {
 		t.Fatalf("back on the project's own: %.500s", body)
 	}
