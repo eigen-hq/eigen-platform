@@ -235,8 +235,10 @@
       path = location.pathname;
       if (!stays) scrollTo(0, 0);
     };
-    if (stays || to.replace(/#.*/, "") === path) show();
-    else go(to, show, from);
+    if (stays || to.replace(/#.*/, "") === path) {
+      click++; // whatever was on its way to another page is called off
+      show();
+    } else go(to, show, from);
   }
 
   onMount(() => {
