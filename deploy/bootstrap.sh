@@ -185,7 +185,7 @@ longhorn_settings() {
 # What the volumes need of a new cell's first machine is still on its way
 # (node.sh). Longhorn would start without it, end and wait.
 disk_tools_here() {
-  local state end=$(($(date +%s) + 600))
+  local state end=$(($(date +%s) + 1200))
   while state=$(cat /run/cell-node.tools 2>/dev/null); do
     [ "$state" != failed ] && [ "$(date +%s)" -lt "$end" ] ||
       die "the packages the storage needs did not install; run the installer again:"$'\n'"$(tail -n 5 /run/cell-node.tools.log 2>/dev/null)"

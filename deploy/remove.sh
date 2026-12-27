@@ -266,7 +266,7 @@ remove_run() {
     REMOVE_KEPT=$(comm -23 "$REMOVE_PACKAGES_FILE" <(echo "$f") | paste -sd' ')
     printf '%s' "${f:+$f$'\n'}" >"$REMOVE_PACKAGES_FILE"
     # shellcheck disable=SC2046 # one package a line
-    DEBIAN_FRONTEND=noninteractive apt-get purge -yq $(cat "$REMOVE_PACKAGES_FILE") >/dev/null 2>&1
+    DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 purge -yq $(cat "$REMOVE_PACKAGES_FILE") >/dev/null 2>&1
   fi
   # nfs-common's mount outlives its purge.
   ! remove_orphan_mount || umount /run/rpc_pipefs
