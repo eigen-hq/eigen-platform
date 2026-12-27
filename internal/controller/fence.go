@@ -80,7 +80,7 @@ func (r *ChangeReconciler) isolate(ctx context.Context, cr *cellv1.ChangeRequest
 		}
 		for i := range pods.Items {
 			p := &pods.Items[i]
-			if platformPod(p) || p.Labels[componentLabel] == backupClient || p.Labels[componentLabel] == loginProxy {
+			if cell.PlatformPod(p.Labels) {
 				continue
 			}
 			if err := r.Delete(ctx, p); client.IgnoreNotFound(err) != nil {

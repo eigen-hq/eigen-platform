@@ -695,6 +695,16 @@ func TestCacheWorkload(t *testing.T) {
 	if m := c.Resources.Limits.Memory().String(); m != "256Mi" {
 		t.Errorf("memory limit %s, want 256Mi", m)
 	}
+	// It is the platform's: no finding in it is one of the app's, and it
+	// stays when the app is cut off. So are the app's other helpers.
+	for what, l := range map[string]map[string]string{"cache": pods, "Postgres": {"cnpg.io/cluster": dbCluster}, "MySQL": {labelDatabase: "x"},
+		"connector": {componentLabel: cell.Connector}, "login proxy": {componentLabel: loginProxy}, "backup": {componentLabel: backupClient}} {
+		pod := corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-x", Labels: l},
+			Status: corev1.PodStatus{ContainerStatuses: []corev1.ContainerStatus{{ImageID: "registry.example/helper@sha256:1"}}}}
+		if images, _ := runningImages([]corev1.Pod{pod}); len(images) > 0 || !cell.PlatformPod(l) {
+			t.Errorf("the %s counts as the app: %v", what, images)
+		}
+	}
 }
 
 // Whoever opens an app the moment it is there reaches it: it counts as there

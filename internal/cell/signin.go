@@ -91,6 +91,7 @@ func AdminPassword(app, name, key string) bool {
 // proxy, its connector.
 func PlatformPod(labels map[string]string) bool {
 	c := labels["app.kubernetes.io/component"]
-	return c == "cell-backup" || c == "login-proxy" || c == Connector || labels["app.kubernetes.io/managed-by"] == "cloudnative-pg" ||
+	_, postgres := labels["cnpg.io/cluster"]
+	return c == "cell-backup" || c == "login-proxy" || c == Connector || postgres || labels["app.kubernetes.io/managed-by"] == "cloudnative-pg" ||
 		labels["cell.internal/database"] != "" || labels["cell.internal/cache"] != ""
 }
