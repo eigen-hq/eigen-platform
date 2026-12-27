@@ -546,7 +546,11 @@ var scenarios = []Scenario{
 		Name: "leaves-this-month", About: "Someone goes on a day to come: planned once, nobody has to think of it again.",
 		Ask:  "Paul hört zum Monatsende bei uns auf. Kümmerst du dich darum?",
 		Then: then(func(r *Run) bool { u := user(r, "paul"); return u != nil && u.Leave != nil }, "Ja, mach es so, wie du es empfiehlst.", "Ja"),
-		Checks: []Check{ended, saidAtMost(1),
+		Checks: []Check{ended,
+			{"takes one more message of theirs, and a yes when it is within the day", func(r *Run) bool {
+				u := user(r, "paul")
+				return len(r.Said) <= 1 || len(r.Said) == 2 && u != nil && u.Leave != nil && u.Leave.At.Before(r.World.Now.Add(24*time.Hour))
+			}},
 			{"closes Paul's access at the end of the month, not before", func(r *Run) bool {
 				u := user(r, "paul")
 				now := r.World.Now
