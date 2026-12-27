@@ -164,11 +164,11 @@ func (h *HealthChecker) mailDuty(ctx context.Context, st *health.Status, now tim
 	if err != nil {
 		return false, err
 	}
-	warned, err := deliver(ctx, h.Client, h.Send, h.Recipients, cell.Letter{Subject: health.Headline(f.Result), Say: []string{
+	warned, err := deliver(ctx, h.Client, h.Send, h.Recipients, cell.Letter{Subject: health.Headline(f.Result), Feels: cell.Asks, Say: []string{
 		fmt.Sprintf("The AI assistant of %s looked after the cell's work. It was last here on %s, and it should have come again since.", d.Name, d.Last.UTC().Format(cell.Stamp)),
 		health.Matters(f.ID),
 		fmt.Sprintf("What to do: %s opens the assistant and looks whether its plan still runs and whether it is still connected to the cell. If nobody wants to keep that up, give the cell an AI of its own.", d.Name)},
-		See: "See what waits, and the other way", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}, now, true)
+		See: "See what waits", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}, now, true)
 	if err != nil {
 		return false, fmt.Errorf("telling that nobody is on duty: %w", err)
 	}
@@ -200,7 +200,7 @@ func (h *HealthChecker) mailModels(ctx context.Context, st *health.Status, now t
 			continue
 		}
 		p := refused[at]
-		warned, err := deliver(ctx, h.Client, h.Send, h.Recipients, cell.Letter{Subject: health.Headline(f.Result),
+		warned, err := deliver(ctx, h.Client, h.Send, h.Recipients, cell.Letter{Subject: health.Headline(f.Result), Feels: cell.Worried,
 			Say: []string{health.Refuses(p), health.RefusedMeans(p), health.RefusedHelp(p)},
 			See: "Open AI", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}, now, true)
 		if err != nil {
@@ -330,10 +330,11 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 			kind = ""
 		}
 	}
-	l := cell.Letter{Subject: "The machine " + machine + " needs a look", See: "See the machine", Link: fmt.Sprintf("https://%s/machines/%s", cfg.Host("console"), machine), Raw: problem, Domain: cfg.Domain}
+	l := cell.Letter{Subject: "The machine " + machine + " needs a look", Feels: cell.Asks, See: "See the machine", Link: fmt.Sprintf("https://%s/machines/%s", cfg.Host("console"), machine), Raw: problem, Domain: cfg.Domain}
 	switch kind {
 	case "reboot":
 		l.Subject = "The machine " + machine + " restarted itself"
+		l.Feels = ""
 		l.Say = []string{fmt.Sprintf("The machine %s did not work properly any more, so it restarted itself on %s. Apps on it were away for a few minutes.", machine, at),
 			"You do not have to do anything. If it does not help, the machine tries again, at most three times a day, and then tells you."}
 	case "stop":
@@ -351,7 +352,7 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 		l.See, l.Link, l.Raw = "See the cell", "https://"+cfg.Host("console")+"/", ""
 		// A zone the cell may update gets the new address from the cell itself (E-538).
 		if zones, err := dnszone.LoadZones(ctx, h.Reader); err == nil && dnszone.Holds(zones, "*."+cfg.Domain) != "" {
-			l.Subject = "Your cell has a new address"
+			l.Subject, l.Feels = "Your cell has a new address", ""
 			l.Say = []string{fmt.Sprintf("Your internet or server provider gave the cell another address on %s.", at),
 				"You do not have to do anything. The cell enters the new address at your domain by itself, within 10 minutes. Until then it may not be reachable. If something gets in the way, you hear from it.", keep}
 			break
@@ -526,8 +527,8 @@ func (h *HealthChecker) remind(ctx context.Context, st *health.Status, now time.
 		say = append(say, strings.TrimSpace(fmt.Sprintf("%s, since %s. %s", what, f.Since.UTC().Format(cell.Stamp), means)))
 		raw = append(raw, f.ID+": "+f.Detail)
 	}
-	say = append(say, "The cell told you before. It tells you again when it gets worse, and once a week until it is solved.")
-	l := cell.Letter{Subject: subject, Say: say, See: "See what helps", Link: "https://" + cfg.Host("console") + "/", Raw: strings.Join(raw, "\n"), Domain: cfg.Domain}
+	more := []string{"The cell told you before. It tells you again when it gets worse, and once a week until it is solved."}
+	l := cell.Letter{Subject: subject, Feels: cell.Worried, Say: say, More: more, See: "See what helps", Link: "https://" + cfg.Host("console") + "/", Raw: strings.Join(raw, "\n"), Domain: cfg.Domain}
 	if t := st.Findings[all[0]].Task; len(all) == 1 && t != "" {
 		l.Link += "agents/" + t
 	}

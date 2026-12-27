@@ -279,9 +279,10 @@ func movedLetter(v *moveView, invited int, byHand []string, cfg cell.Config) cel
 	case 1:
 		came = "1 app came with its data"
 	}
-	l := cell.Letter{Subject: movedSubject(v), Say: []string{fmt.Sprintf("Everything from your old cell %s is here: %s.", v.Run.From, came)},
+	l := cell.Letter{Subject: movedSubject(v), Feels: cell.Glad, Say: []string{fmt.Sprintf("Everything from your old cell %s is here: %s.", v.Run.From, came)},
 		See: "See how the move went", Link: "https://" + cfg.Host("console") + "/backups", Domain: cfg.Domain}
 	if gaps := movedGaps(v); len(gaps) > 0 {
+		l.Feels = cell.Asks
 		l.Say = []string{fmt.Sprintf("Your old cell %s has moved here, but not all of it: %s. This is missing:", v.Run.From, came),
 			"- " + strings.Join(gaps, "\n- "),
 			"It is not lost: your export still holds it. Open Backups, then Move or bring a cell here. It shows what to do for each."}
@@ -292,15 +293,15 @@ func movedLetter(v *moveView, invited int, byHand []string, cfg cell.Config) cel
 			l.Say = append(l.Say, "This did not come back by itself:", "- "+strings.Join(gaps, "\n- "),
 				"Its backups are still there. Open Backups: it shows what to do for each.")
 		}
-		l.Say = append(l.Say, "The emergency sheet you used names the old server. Get a new one under Backups and keep it where the old one was.")
+		l.More = append(l.More, "The emergency sheet you used names the old server. Get a new one under Backups and keep it where the old one was.")
 		return l
 	}
 	if invited > 0 {
-		l.Say = append(l.Say, fmt.Sprintf("%s got an invite by mail to set a new password.", plural(int32(invited), "person", "people")))
+		l.More = append(l.More, fmt.Sprintf("%s got an invite by mail to set a new password.", plural(int32(invited), "person", "people")))
 	}
 	if len(byHand) > 0 {
 		l.Say = append(l.Say, fmt.Sprintf("These people get no mail before they first sign in: %s. Under Backups, Move or bring a cell here, press Send the invites and hand each of them their one-time password.", strings.Join(byHand, ", ")))
 	}
-	l.Say = append(l.Say, "Please keep the old cell until you have looked around here.")
+	l.More = append(l.More, "Please keep the old cell until you have looked around here.")
 	return l
 }

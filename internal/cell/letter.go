@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"html"
 	"maps"
 	"regexp"
 	"slices"
@@ -22,27 +21,31 @@ const (
 	sentBy      = "Sent by your cell"
 )
 
-var (
-	blank = regexp.MustCompile(`\n\s*\n`)
-	// pageLink is the paragraph Letter ends with: what to see, and where.
-	pageLink = regexp.MustCompile(`^([^\n]{1,120}):\n(https://[^\s"'<>]+)$`)
-)
+var blank = regexp.MustCompile(`\n\s*\n`)
 
-// Letter is a mail or a channel's warning as a person reads it (E-730):
+// Letter is a mail or a channel's warning as a person reads it (E-730, E-1540):
 // first what happened, then why it matters and what the platform does about
-// it, then what they do, and one page to open. What only a technician reads
-// comes last, under its own name. The code writes it in English, and it goes
+// it, then what they do, and one page to open. What only some want to know
+// follows that, and what only a technician reads comes last, under its own
+// name. The code writes it in English, and it goes
 // out in the language of whoever reads it (E-1134).
 type Letter struct {
 	// Subject is the mail's, and the headline of its page.
 	Subject string `json:"subject"`
-	// Say are the paragraphs in the order a person needs them. Empty ones
-	// are left out.
+	// Feels is the face it opens with.
+	Feels Feeling `json:"feels,omitempty"`
+	// Say are the paragraphs in the order a person needs them, only what they
+	// have to know before they act. Empty ones are left out. They may hold
+	// Markdown, as what an agent wrote does.
 	Say []string `json:"say,omitempty"`
-	// Quoted follows them as it is: words of somebody else's, or a task for
-	// a coding tool.
+	// Code is one to type in somewhere, drawn large. Say names it too.
+	Code string `json:"code,omitempty"`
+	// More are paragraphs for whoever wants to know more, below the button.
+	More []string `json:"more,omitempty"`
+	// Quoted follows them as it is: a task for a coding tool, in Markdown.
 	Quoted string `json:"quoted,omitempty"`
-	// See names what the page at Link shows ("See how it is going").
+	// See is the button, the page at Link: a few words that say what one does
+	// there ("Look at it and decide").
 	See  string `json:"see,omitempty"`
 	Link string `json:"link,omitempty"`
 	// About is why a mail that comes again and again comes, and how it ends:
@@ -84,12 +87,15 @@ func (l Letter) text(lang string) string {
 		}
 	}
 	for _, s := range l.Say {
-		add(say.In(lang, strings.TrimSpace(s)))
+		add(plain(say.In(lang, strings.TrimSpace(s))))
 	}
-	add(l.Quoted)
 	if l.Link != "" {
 		add(say.In(lang, cmp.Or(l.See, "Have a look")) + ":\n" + l.Link)
 	}
+	for _, s := range l.More {
+		add(plain(say.In(lang, strings.TrimSpace(s))))
+	}
+	add(l.Quoted)
 	if l.About != "" {
 		add(say.In(lang, aboutMail) + " " + say.In(lang, l.About))
 	}
@@ -107,6 +113,23 @@ func (l Letter) text(lang string) string {
 	return strings.Join(parts, "\n\n") + "\n"
 }
 
+// plain is a text without the marks that only a drawn page has a use for.
+func plain(s string) string { return strings.NewReplacer("**", "", "`", "").Replace(s) }
+
+// Excerpt is the start of a Markdown text, at most n characters of it: it
+// keeps its lines, and ends with one where it can.
+func Excerpt(s string, n int) string {
+	r := []rune(strings.TrimSpace(s))
+	if len(r) <= n {
+		return string(r)
+	}
+	s = string(r[:n])
+	if at := strings.LastIndex(s, "\n"); at > len(s)/2 {
+		return strings.TrimSpace(s[:at]) + "\n\n..."
+	}
+	return strings.TrimSpace(s) + " ..."
+}
+
 // Reader is somebody the cell writes to, with the language they read; "" for
 // one who never said.
 type Reader struct {
@@ -119,6 +142,7 @@ type Copy struct {
 	Language      string
 	To            []string
 	Subject, Body string
+	Page          Page
 }
 
 // Letters is a letter that calls something by the word its readers have for
@@ -145,7 +169,7 @@ func (ls Letters) Copies(to []Reader, company string, zone *time.Location) (copi
 	}
 	for _, lang := range slices.Sorted(maps.Keys(in)) {
 		subject, body := ls(lang).In(lang, zone)
-		copies = append(copies, Copy{Language: lang, To: in[lang], Subject: subject, Body: body})
+		copies = append(copies, Copy{Language: lang, To: in[lang], Subject: subject, Body: body, Page: ls(lang).page(lang, cmp.Or(zone, time.UTC))})
 	}
 	return copies
 }
@@ -157,7 +181,7 @@ func (ls Letters) Post(ctx context.Context, m Mail, to []Reader, company string,
 	copies := ls.Copies(to, company, zone)
 	var failed []error
 	for _, c := range copies {
-		m.Language = c.Language
+		m.Language, m.Page = c.Language, c.Page
 		if err := send(ctx, m, c.To, c.Subject, c.Body); err != nil {
 			failed = append(failed, err)
 		}
@@ -168,67 +192,8 @@ func (ls Letters) Post(ctx context.Context, m Mail, to []Reader, company string,
 	return errors.Join(failed...)
 }
 
-// mailStyle is how every mail of the cell looks: one quiet sheet in the
-// console's ink and paper, in the reader's own light or dark. The mails of
-// the sign-in look the same (email.template.html.ftl).
-const mailStyle = `body{margin:0;padding:32px 16px;background:#f1f2f5;color:#121317;font:16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-.s{max-width:464px;margin:0 auto;padding:28px;background:#ffffff;border-radius:20px}
-h1{margin:0 0 16px;font-size:26px;line-height:1.2;letter-spacing:-0.025em;font-weight:700}
-p{margin:0 0 16px}ul{margin:0 0 16px;padding-left:20px}li{margin:0 0 8px}
-.b{display:inline-block;margin:8px 0;padding:12px 22px;border-radius:999px;background:#121317;color:#ffffff;text-decoration:none;font-weight:600}
-.t{margin:12px 0 0;padding-top:16px;border-top:1px solid #e3e4e8;color:#5c5e63;font-size:14px;overflow-wrap:anywhere}
-.f{max-width:464px;margin:16px auto 0;padding:0 28px;color:#5c5e63;font-size:14px}
-@media (prefers-color-scheme:dark){body{background:#0e0f11;color:#f1f2f4}.s{background:#1b1c1f}.b{background:#f1f2f4;color:#121317}.t{border-color:#33343a;color:#a4a5a8}.f{color:#a4a5a8}}`
-
-// letterHTML draws a mail's text (Letter.Text, or any plain text) as a
-// page: the subject as its headline, lists as lists, the link it ends with
-// as a button. Every word is escaped, and only that last link is one: a text
-// someone else wrote stays text.
-func letterHTML(lang, subject, text string) string {
-	parts := blank.Split(strings.TrimSpace(strings.ReplaceAll(text, "\r\n", "\n")), -1)
-	is := func(part, end string) bool {
-		return strings.HasPrefix(part, end) || strings.HasPrefix(part, say.In(lang, end))
-	}
-	button := len(parts) - 1
-	for button > 0 && (is(parts[button], sentBy) || is(parts[button], technicians) || is(parts[button], aboutMail)) {
-		button--
-	}
-	lines := func(s string) string { return strings.ReplaceAll(html.EscapeString(s), "\n", "<br>\n") }
-	var b strings.Builder
-	b.WriteString("<!doctype html>\n<html lang=\"" + cmp.Or(lang, "en") + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><meta name=\"color-scheme\" content=\"light dark\">\n<title>" + html.EscapeString(subject) + "</title>\n<style>" +
-		mailStyle + "</style></head>\n<body><div class=\"s\">\n<h1>" + html.EscapeString(subject) + "</h1>\n")
-	foot := ""
-	for i, p := range parts {
-		link := pageLink.FindStringSubmatch(p)
-		switch {
-		case i == 0 && strings.TrimSuffix(p, ".") == subject:
-			// The headline says it already.
-		case i == button && link != nil:
-			b.WriteString("<p><a class=\"b\" href=\"" + html.EscapeString(link[2]) + "\">" + html.EscapeString(link[1]) + "</a></p>\n")
-		case i > button && is(p, sentBy):
-			foot = "<p class=\"f\">" + lines(p) + "</p>\n"
-		case i > button:
-			b.WriteString("<p class=\"t\">" + lines(p) + "</p>\n")
-		default:
-			said, list, ok := strings.Cut("\n"+p, "\n- ")
-			if said = strings.TrimPrefix(said, "\n"); said != "" {
-				b.WriteString("<p>" + lines(said) + "</p>\n")
-			}
-			if !ok {
-				break
-			}
-			b.WriteString("<ul>\n")
-			for _, item := range strings.Split(list, "\n- ") {
-				b.WriteString("<li>" + lines(item) + "</li>\n")
-			}
-			b.WriteString("</ul>\n")
-		}
-	}
-	return b.String() + "</div>\n" + foot + "</body></html>\n"
-}
-
 // Unfit is why a value a person entered does not fit, in the parts of a
-// message (E-730): "What is wrong | Why | What to do | raw: technical text".
+// message (E-730, E-1540): "What is wrong | Why | What to do | raw: technical text".
 // The API answers with the parts.
 func Unfit(format string, args ...any) error { return unfit(fmt.Sprintf(format, args...)) }
 

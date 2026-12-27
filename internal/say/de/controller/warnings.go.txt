@@ -13,14 +13,14 @@ An agent found nothing for you to do, but it is still there a day later. Please 
 found
   gefunden
 
-What the agent found: {oneLine}
-  Das hat der Agent herausgefunden: {oneLine}
+What the agent found: {excerpt}
+  Das hat der Agent herausgefunden: {excerpt}
 
 What the agent found:
   Das hat der Agent herausgefunden:
 
-See what the agent did and answer it there
-  Ansehen, was der Agent getan hat, und dort antworten
+See it and answer the agent
+  Ansehen und dem Agenten antworten
 
 // {who}: The Ops agent | The agent that proposed the change
 {~who} is already looking into it and repairs what it can undo. If it needs your yes, it asks you there.

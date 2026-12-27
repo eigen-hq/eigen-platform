@@ -82,9 +82,6 @@ Waits for you in {appTitle}
 {#items} things wait for you
   {items} Dinge warten auf dich
 
-See what waits
-  Ansehen, was wartet
-
 Waits for you in {app}: {title}
   Wartet in {app} auf dich: {title}
 

@@ -251,9 +251,10 @@ func (s *Server) tellKeepers(ctx context.Context, deploys []cellv1.Deploy) error
 		if len(to) > 0 {
 			v := s.viewAdaptation(app, deploys)
 			title := cmp.Or(app.Spec.Title, app.Name)
-			l := cell.Letter{Subject: fmt.Sprintf("Your changes to %s need a look", title), Say: []string{v.Line}, See: "See what to do", Link: fmt.Sprintf("https://%s/apps/%s#changes", cfg.Host("console"), app.Name), Domain: cfg.Domain}
+			l := cell.Letter{Subject: fmt.Sprintf("Your changes to %s need a look", title), Feels: cell.Asks, Say: []string{v.Line}, See: "See what to do", Link: fmt.Sprintf("https://%s/apps/%s#changes", cfg.Host("console"), app.Name), Domain: cfg.Domain}
 			if v.Task != nil {
-				l.Say, l.Quoted = append(l.Say, "You or your coding tool can fix it. This is the task to hand to it:"), v.Task.Text
+				l.Say = append(l.Say, "You or your coding tool can fix it. The page has the task for it, ready to copy.")
+				l.More, l.Quoted = []string{"This is the task, for whoever wants to read it here:"}, v.Task.Text
 			}
 			if err := s.post(ctx, *mail, to, l); err != nil {
 				return err
@@ -497,7 +498,12 @@ func misfitState(d *cellv1.Deploy, what, runs string) (state, line string) {
 	if d.Spec.Adapts.Take != "" {
 		out = what + " is out, and "
 	}
-	sentence := func(s string) string { return strings.ToUpper(s[:1]) + s[1:] + " " + runs }
+	sentence := func(s string) string {
+		if out == "" { // a version keeps its small letter
+			s = strings.ToUpper(s[:1]) + s[1:]
+		}
+		return s + " " + runs
+	}
 	switch f := d.Status.Fit; f.Result {
 	case cellv1.FitCollides:
 		return adaptCollides, sentence(out + "your changes do not fit: " + plural(f.CollisionCount, "file collides", "files collide") + ".")

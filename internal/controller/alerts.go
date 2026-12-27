@@ -213,11 +213,12 @@ func (r *AlertReconciler) allHarmless(ctx context.Context, a *cellv1.Alert) (boo
 func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg cell.Config, mistaken bool) cell.Letter {
 	title := cmp.Or(app.Spec.Title, app.Name)
 	rule := cell.RuleText(a.Spec.Rule)
-	l := cell.Letter{See: "Look at it and decide", Link: fmt.Sprintf("https://%s/malware/%s", cfg.Host("console"), a.Name), Raw: cell.AlertSeen(a), Domain: cfg.Domain}
+	l := cell.Letter{Feels: cell.Worried, See: "Look at it and decide", Link: fmt.Sprintf("https://%s/malware/%s", cfg.Host("console"), a.Name), Raw: cell.AlertSeen(a), Domain: cfg.Domain}
 	did := "The cell has done nothing yet: the app runs as before, and you decide."
 	switch {
 	case a.Status.Cut != "" && cr != nil && cr.Status.RolledOutAt == nil && finished(cr.Status.Phase):
 		l.Subject = title + " " + rule.Short + " and still runs: please act now"
+		l.Feels = cell.Alarmed
 		did = "The cell tried to cut the app off and could not, so it still runs. Please remove it now, or let someone who knows it look at it right away."
 		l.Raw += "Why it could not be cut off: " + cr.Status.Message
 	case mistaken:
@@ -235,6 +236,7 @@ func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg c
 		}
 	default:
 		l.Subject = title + " " + rule.Short + ": is that its work?"
+		l.Feels = cell.Asks
 	}
 	often := ""
 	if a.Status.Count > 1 {
@@ -270,7 +272,7 @@ func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg c
 		todo += "- The app does this for its work? Open the alert and press It is harmless, or Allow it for good.\n" +
 			"- It does not, or you are not sure? Press Cut it off there. Nothing is lost by that, and you can put it back any time."
 	}
-	l.Say = []string{title + " did something apps rarely do. " + rule.Did + often, rule.Why, did, agent, todo}
+	l.Say, l.More = []string{title + " did something apps rarely do. " + rule.Did + often, did, agent}, []string{rule.Why, todo}
 	return l
 }
 
@@ -278,11 +280,12 @@ func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg c
 // found harmless: it leads with that, and with the one step that is left.
 func falseAlarm(l cell.Letter, title string, a *cellv1.Alert) cell.Letter {
 	l.Subject = title + " is stopped, most likely for no reason"
-	l.See = "Let it run again"
+	l.See, l.Feels = "Let it run again", cell.Sorry
 	l.Say = []string{
 		title + " did something that attackers do too, so the cell cut it off at once. The agent then looked at it and thinks it is the app's normal work: " + a.Status.Reason,
 		"Until you decide, nobody can open the app, and it sends nothing out. Its data stays as it is.",
-		"I recommend that you open the alert and press Let it run again. If it stops for this again, press Allow it for good.",
+		"I recommend that you open the alert and press Let it run again. If it stops for this again, press Allow it for good."}
+	l.More = []string{
 		"You do not trust it? Leave it cut off. Nothing gets worse by waiting, and you can ask the agent there.",
 	}
 	return l

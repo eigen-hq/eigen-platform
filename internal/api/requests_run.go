@@ -664,9 +664,9 @@ func (s *Server) mailPerson(ctx context.Context, now *requestsNow, r *outreach, 
 		}
 		switch q.Status.State {
 		case cellv1.RequestReady:
-			l.Subject = v.Title + " is ready for you"
+			l.Subject, l.Feels = v.Title+" is ready for you", cell.Glad
 		case cellv1.RequestQuestion:
-			l.Subject = "A question about your request: " + v.Title
+			l.Subject, l.Feels = "A question about your request: "+v.Title, cell.Asks
 			back("Answer in %s", "Please answer where you asked for it. If you use your own assistant, tell it: \"answer the question about my request\".")
 		case cellv1.RequestDeclined:
 			if q.Status.App != "" {
@@ -679,7 +679,7 @@ func (s *Server) mailPerson(ctx context.Context, now *requestsNow, r *outreach, 
 			l.Subject = "Not this time: " + v.Title
 			l.Say = []string{"An admin of your company looked at your request and said no. Their reason: " + q.Status.Why}
 			if firstLine(q.Spec.What) != v.Title && q.Spec.What != "" {
-				l.Say = append(l.Say, "You had written: "+q.Spec.What)
+				l.More = append(l.More, "You had written: "+q.Spec.What)
 			}
 			l.Say = append(l.Say, "If you still need it, ask again and say what you need it for. That helps them decide.")
 			back("Ask again in %s", "You can ask where you asked before. If you use your own assistant, tell it: \"ask again for my last request\", and why it matters.")
@@ -707,7 +707,7 @@ func (s *Server) tellAdmins(ctx context.Context, now *requestsNow, r *outreach, 
 		}
 		if err := r.tell(ctx, s, q.Spec.Person.ID, func(lang string) cell.Letter {
 			title := now.in(lang).title(q)
-			l := cell.Letter{Subject: who + " asks for: " + title, Say: []string{who + " asks for: " + title + "."}, See: "See what it is, what it may do and whether there is room, and decide",
+			l := cell.Letter{Subject: who + " asks for: " + title, Feels: cell.Asks, Say: []string{who + " asks for: " + title + "."}, See: "Look at it and decide",
 				Link: fmt.Sprintf("https://%s/changes/requests/%s", r.cfg.Host("console"), q.Name), Raw: q.Status.Failed, Domain: r.cfg.Domain}
 			if q.Spec.What != "" {
 				l.Say = []string{"In their own words: " + q.Spec.What}
