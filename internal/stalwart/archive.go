@@ -90,6 +90,82 @@ func (c *Client) Folders(ctx context.Context, accountID string) ([]Folder, error
 	return out, nil
 }
 
+// stored is a message as the server lists it, without its text.
+type stored struct {
+	BlobID   string          `json:"blobId"`
+	Keywords map[string]bool `json:"keywords"`
+	Received time.Time       `json:"receivedAt"`
+	Size     int             `json:"size"`
+}
+
+func (e stored) message() Message {
+	m := Message{Received: e.Received}
+	for k, on := range e.Keywords {
+		if on {
+			m.Keywords = append(m.Keywords, k)
+		}
+	}
+	slices.Sort(m.Keywords)
+	return m
+}
+
+// messageIDs are the ids of a folder's messages, oldest first. People use
+// the folder meanwhile: a message that goes moves all after it up by one, so
+// each page starts with the last one of the page before, and where that is
+// another, the page before is read again.
+func (c *Client) messageIDs(ctx context.Context, accountID, folderID string) ([]string, error) {
+	const page = 500
+	var ids []string
+	seen := map[string]bool{}
+	for pos := 0; ; {
+		var q struct {
+			IDs   []string `json:"ids"`
+			Total int      `json:"total"`
+		}
+		if err := c.callWith(ctx, mailUsing, "Email/query", map[string]any{"accountId": accountID, "filter": map[string]any{"inMailbox": folderID},
+			"sort": []any{map[string]any{"property": "receivedAt", "isAscending": true}}, "position": pos, "limit": page, "calculateTotal": true}, &q); err != nil {
+			return nil, err
+		}
+		if pos > 0 && (len(q.IDs) == 0 || !seen[q.IDs[0]]) {
+			pos = max(0, pos-page)
+			continue
+		}
+		for _, id := range q.IDs {
+			if !seen[id] {
+				seen[id], ids = true, append(ids, id)
+			}
+		}
+		if len(q.IDs) == 0 || pos+len(q.IDs) >= q.Total {
+			return ids, nil
+		}
+		pos += max(1, len(q.IDs)-1)
+	}
+}
+
+// eachStored hands fn every message of a folder, oldest first, as the
+// server lists it.
+func (c *Client) eachStored(ctx context.Context, accountID, folderID string, fn func(stored) error) error {
+	ids, err := c.messageIDs(ctx, accountID, folderID)
+	if err != nil {
+		return err
+	}
+	for some := range slices.Chunk(ids, 200) {
+		var g struct {
+			List []stored `json:"list"`
+		}
+		if err := c.callWith(ctx, mailUsing, "Email/get", map[string]any{"accountId": accountID, "ids": some,
+			"properties": []string{"blobId", "keywords", "receivedAt", "size"}}, &g); err != nil {
+			return err
+		}
+		for _, e := range g.List {
+			if err := fn(e); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // EachMessage hands fn every message of a folder, oldest first, with its
 // text as the server keeps it (RFC 5322).
 func (c *Client) EachMessage(ctx context.Context, accountID, folderID string, fn func(m Message, raw []byte) error) error {
@@ -97,50 +173,13 @@ func (c *Client) EachMessage(ctx context.Context, accountID, folderID string, fn
 	if err != nil {
 		return err
 	}
-	for pos := 0; ; {
-		var q struct {
-			IDs   []string `json:"ids"`
-			Total int      `json:"total"`
-		}
-		if err := c.callWith(ctx, mailUsing, "Email/query", map[string]any{"accountId": accountID, "filter": map[string]any{"inMailbox": folderID},
-			"sort": []any{map[string]any{"property": "receivedAt", "isAscending": true}}, "position": pos, "limit": 200, "calculateTotal": true}, &q); err != nil {
+	return c.eachStored(ctx, accountID, folderID, func(e stored) error {
+		raw, err := c.blob(ctx, download, accountID, e.BlobID)
+		if err != nil {
 			return err
 		}
-		if len(q.IDs) == 0 {
-			return nil
-		}
-		var g struct {
-			List []struct {
-				BlobID   string          `json:"blobId"`
-				Keywords map[string]bool `json:"keywords"`
-				Received time.Time       `json:"receivedAt"`
-			} `json:"list"`
-		}
-		if err := c.callWith(ctx, mailUsing, "Email/get", map[string]any{"accountId": accountID, "ids": q.IDs,
-			"properties": []string{"blobId", "keywords", "receivedAt"}}, &g); err != nil {
-			return err
-		}
-		for _, e := range g.List {
-			raw, err := c.blob(ctx, download, accountID, e.BlobID)
-			if err != nil {
-				return err
-			}
-			m := Message{Received: e.Received}
-			for k, on := range e.Keywords {
-				if on {
-					m.Keywords = append(m.Keywords, k)
-				}
-			}
-			slices.Sort(m.Keywords)
-			if err := fn(m, raw); err != nil {
-				return err
-			}
-		}
-		pos += len(q.IDs)
-		if pos >= q.Total {
-			return nil
-		}
-	}
+		return fn(e.message(), raw)
+	})
 }
 
 // MessageKey tells a message a folder holds from another without reading
@@ -160,34 +199,14 @@ func KeyOf(m Message, raw []byte) MessageKey {
 // again adds only what is missing (E-631).
 func (c *Client) Held(ctx context.Context, accountID, folderID string) (map[MessageKey]int, error) {
 	out := map[MessageKey]int{}
-	for pos := 0; ; {
-		var q struct {
-			IDs   []string `json:"ids"`
-			Total int      `json:"total"`
-		}
-		if err := c.callWith(ctx, mailUsing, "Email/query", map[string]any{"accountId": accountID, "filter": map[string]any{"inMailbox": folderID},
-			"sort": []any{map[string]any{"property": "receivedAt", "isAscending": true}}, "position": pos, "limit": 500, "calculateTotal": true}, &q); err != nil {
-			return nil, err
-		}
-		if len(q.IDs) == 0 {
-			return out, nil
-		}
-		var g struct {
-			List []struct {
-				Size     int       `json:"size"`
-				Received time.Time `json:"receivedAt"`
-			} `json:"list"`
-		}
-		if err := c.callWith(ctx, mailUsing, "Email/get", map[string]any{"accountId": accountID, "ids": q.IDs, "properties": []string{"size", "receivedAt"}}, &g); err != nil {
-			return nil, err
-		}
-		for _, e := range g.List {
-			out[MessageKey{Received: e.Received.Unix(), Size: e.Size}]++
-		}
-		if pos += len(q.IDs); pos >= q.Total {
-			return out, nil
-		}
+	err := c.eachStored(ctx, accountID, folderID, func(e stored) error {
+		out[MessageKey{Received: e.Received.Unix(), Size: e.Size}]++
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
+	return out, nil
 }
 
 // EnsureFolder is the id of the folder at path, made with its parents
