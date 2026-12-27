@@ -69,6 +69,9 @@ func (s *Server) fileBackup(ctx context.Context, name string) (*cellv1.Backup, *
 	if err := fileBackupOK(&b); err != nil {
 		return nil, nil, nil, err
 	}
+	if err := agentApp(ctx, &b.Spec.App); err != nil {
+		return nil, nil, nil, err
+	}
 	app, err := s.app(ctx, b.Spec.App)
 	if err != nil {
 		return nil, nil, nil, err

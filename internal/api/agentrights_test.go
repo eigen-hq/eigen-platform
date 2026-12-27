@@ -14,6 +14,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/sensor"
 )
 
 // rightsHarness has Agent ops working on app notes for an admin, and Agent
@@ -377,4 +378,45 @@ func TestRightsEndWithTheTask(t *testing.T) {
 func refusedStep(body any) (int, error) {
 	text, _ := field(nth(field(body, "next"), 0), "text").(string)
 	return strconv.Atoi(strings.TrimSuffix(text[strings.LastIndex(text, " ")+1:], "."))
+}
+
+// What the agent reads through callOperation it reads as an admin, and still
+// of its task's app only: another app's command lines and files stay out. Its
+// app's copy it reads, as with its own tools (E-319).
+func TestOneAppThroughCallOperation(t *testing.T) {
+	alert := func(app string) *cellv1.Alert {
+		return &cellv1.Alert{ObjectMeta: metav1.ObjectMeta{Name: app + "-shell", Labels: map[string]string{cellv1.LabelApp: app}},
+			Spec: cellv1.AlertSpec{App: app, Rule: sensor.RuleShell, Command: "sh -c " + app}}
+	}
+	night := func(app string) *cellv1.Backup {
+		at := metav1.Now()
+		return &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: app + "-1"}, Spec: cellv1.BackupSpec{App: app},
+			Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, CompletedAt: &at, VolumesSnapshot: "a", Claims: []string{"data"}}}
+	}
+	h := newHarness(t, installed("notes", "oidc"), installed("notes-copy", "none"), installed("other", "none"),
+		alert("notes"), alert("notes-copy"), alert("other"), night("notes"), night("other"))
+	call := func(op string, req map[string]any) (int, string) {
+		t.Helper()
+		code, body := h.do("POST", "/v0/operations/"+op, "agent", req)
+		return code, fmt.Sprint(body)
+	}
+	if code, body := call("listAlerts", map[string]any{}); code != 200 || !strings.Contains(body, "sh -c notes") || strings.Contains(body, "sh -c other") {
+		t.Errorf("the alerts: %d %s", code, body)
+	}
+	if code, body := call("listAlerts", map[string]any{"query": map[string]any{"app": "notes-copy"}}); code != 200 || !strings.Contains(body, "sh -c notes-copy") {
+		t.Errorf("the copy's alerts: %d %s", code, body)
+	}
+	if code, body := call("getBackupChanges", map[string]any{"path": map[string]any{"name": "notes-1"}}); code != 200 {
+		t.Errorf("what changed in its files: %d %s", code, body)
+	}
+	if code, body := call("getBackupChanges", map[string]any{"path": map[string]any{"name": "other-1"}}); code != 403 {
+		t.Errorf("what changed in another app's files: %d %s", code, body)
+	}
+	if code, body := call("getUpdateNotes", map[string]any{"path": map[string]any{"name": "other"}, "query": map[string]any{"version": "2"}}); code != 403 {
+		t.Errorf("another app's update: %d %s", code, body)
+	}
+	// A person reads the whole cell.
+	if code, body := h.do("GET", "/v0/alerts", "admin", nil); code != 200 || !strings.Contains(fmt.Sprint(body), "sh -c other") {
+		t.Errorf("an admin's alerts: %d %v", code, body)
+	}
 }

@@ -60,7 +60,7 @@ const sizeWindow = 30 * 24 * time.Hour
 func (s *Server) listDatabases(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
 	only := ""
-	if err := agentApp(ctx, c, &only); err != nil {
+	if err := agentApp(ctx, &only); err != nil {
 		return err
 	}
 	var apps cellv1.AppList

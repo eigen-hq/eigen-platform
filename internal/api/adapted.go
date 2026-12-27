@@ -681,7 +681,7 @@ func collisionWords(kind string) string {
 func mayReadAdaptation(ctx context.Context, c *Caller, app *cellv1.App, d *cellv1.Deploy) error {
 	if c.Role == RoleAgent && !forViewer(c) {
 		only := app.Name
-		return agentApp(ctx, c, &only)
+		return agentApp(ctx, &only)
 	}
 	name, id := c.Username, c.ID
 	if c.Role == RoleAgent {

@@ -366,7 +366,7 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	app := r.URL.Query().Get("app")
-	if err := agentApp(r.Context(), c, &app); err != nil {
+	if err := agentApp(r.Context(), &app); err != nil {
 		return err
 	}
 	mine, _, err := s.decider(r.Context(), c)
@@ -428,18 +428,21 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 
 // agentApp keeps an agent in an app's task to that app: a change's reason
 // and message can quote what the app's logs say. An empty app becomes the
-// task's; another app is refused unless an admin gave the agent that one
-// (E-462). A cell's task reads the whole log, and so does a person's
-// conversation (E-880).
+// task's; another app is refused, unless it is the copy of the task's (E-319)
+// or an admin gave the agent that one (E-462). A cell's task reads the whole
+// log, and so does a person's conversation (E-880).
+//
+// The task decides, not the caller's role: through callOperation the agent
+// reads as an admin (mayCallFor). A person's own call has no task.
 //
 // Collections (apps, changes) and installs go through it too, not only the
 // routes under /v0/apps/{name}.
-func agentApp(ctx context.Context, c *Caller, app *string) error {
+func agentApp(ctx context.Context, app *string) error {
 	task := taskOf(ctx)
-	if c.Role != RoleAgent || task.only() == "" {
+	if task.only() == "" {
 		return nil
 	}
-	if *app != "" && *app != task.App && task.reaches(*app) {
+	if *app != "" && *app != task.App && (*app == copyName(task.App) || task.reaches(*app)) {
 		return nil
 	}
 	if *app != "" && *app != task.App {
@@ -484,7 +487,7 @@ func (s *Server) getChange(w http.ResponseWriter, r *http.Request, c *Caller) er
 	// (E-319), and of the app its task is about.
 	app := cr.Spec.App
 	if task := taskOf(r.Context()); c.Role != RoleAgent || task.Name == "" || cr.Spec.Task != task.Name {
-		if err := agentApp(r.Context(), c, &app); err != nil {
+		if err := agentApp(r.Context(), &app); err != nil {
 			return err
 		}
 	}

@@ -137,7 +137,7 @@ func (s *Server) pendingUpdates(ctx context.Context, now time.Time, only string)
 // listUpdates answers which updates wait and when each runs (E-562).
 func (s *Server) listUpdates(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	only := ""
-	if err := agentApp(r.Context(), c, &only); err != nil {
+	if err := agentApp(r.Context(), &only); err != nil {
 		return err
 	}
 	list, err := s.pendingUpdates(r.Context(), time.Now(), only)
@@ -260,7 +260,7 @@ type atomFeed struct {
 // the app. The cell asks the project's host only when someone opens them.
 func (s *Server) getUpdateNotes(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	name, version := r.PathValue("name"), r.URL.Query().Get("version")
-	if err := agentApp(r.Context(), c, &name); err != nil {
+	if err := agentApp(r.Context(), &name); err != nil {
 		return err
 	}
 	if version == "" {

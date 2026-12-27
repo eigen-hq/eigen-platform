@@ -356,6 +356,9 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request, c *Caller) e
 	var alerts cellv1.AlertList
 	var opts []client.ListOption
 	only := r.URL.Query().Get("app")
+	if err := agentApp(ctx, &only); err != nil {
+		return err
+	}
 	if only != "" {
 		opts = append(opts, client.MatchingLabels{cellv1.LabelApp: only})
 	}
