@@ -66,6 +66,30 @@ func TestReleaseNotes(t *testing.T) {
 	}
 }
 
+// The notes are of the project the app comes from, whatever it is called here:
+// neither missing for one under another name, nor another project's for a
+// company's own app that is called like an entry (E-636).
+func TestNotesOfTheAppsProject(t *testing.T) {
+	// The entry notes runs example/notes and names no page of its project.
+	own := installed("notes", "none")
+	own.Spec.Source.Image.Repository = "registry.example.com/our/notes"
+	h := newHarness(t, installed("cloud", "oidc"), own)
+	why := func(app string) string {
+		t.Helper()
+		code, body := h.do("GET", "/v0/updates/"+app+"/notes?version=2.0", "admin", nil)
+		if code != 200 {
+			t.Fatalf("the notes of %s: %d %v", app, code, body)
+		}
+		return fmt.Sprint(field(body, "why"))
+	}
+	if got := why("cloud"); !strings.Contains(got, "The catalog does not say") {
+		t.Errorf("the catalog's app under another name: %s", got)
+	}
+	if got := why("notes"); !strings.Contains(got, "does not come from the catalog") {
+		t.Errorf("an own app called like an entry: %s", got)
+	}
+}
+
 // The updates list shows what the app list shows: no person's assistant, no
 // restore test's copy, and one app for an agent scoped to it (E-562).
 func TestUpdatesListedLikeApps(t *testing.T) {

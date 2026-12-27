@@ -19,6 +19,9 @@ This is no version
 It has 40 characters at most, like 1.4.0.
   Eine Version hat höchstens 40 Zeichen und sieht zum Beispiel so aus: 1.4.0.
 
+This app does not come from the catalog, so I do not know where its project publishes its releases.
+  Diese App kommt nicht aus dem Katalog. Deshalb weiß ich nicht, wo ihr Projekt seine Versionen veröffentlicht.
+
 The catalog does not say where this project publishes its releases.
   Im Katalog steht nicht, wo dieses Projekt seine Versionen veröffentlicht.
 
