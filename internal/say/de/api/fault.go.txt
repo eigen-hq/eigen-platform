@@ -1,0 +1,14 @@
+That did not work
+  Das hat nicht geklappt
+
+A part of the platform failed, not you. What was there before is still there.
+  Es lag an einem Teil der Plattform, nicht an dir. Was vorher da war, ist noch da.
+
+This cannot be saved as it is
+  So lässt sich das nicht speichern
+
+One of the entries does not fit. Nothing was changed.
+  Eine der Angaben passt nicht. Geändert wurde nichts.
+
+Check what you entered and try again.
+  Prüf, was du eingetragen hast, und versuch es noch einmal.

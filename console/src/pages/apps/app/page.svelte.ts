@@ -150,7 +150,7 @@ export class AppPage {
       // push down what stands below (E-1360).
       const othersP = this.app ? undefined : from.GET("/v0/apps").then(must);
       othersP?.catch(() => {}); // the slow round reads them again and says so
-      // Each part only for who may read it (the routes in server.go): what
+      // Each part only for who may read it (the routes in internal/api/routes.go): what
       // runs inside is for admins (E-63).
       const readP = each([
         ["containers", this.admin, async () => (this.pods = must(await from.GET("/v0/apps/{name}/pods", at)))],

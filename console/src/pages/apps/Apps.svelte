@@ -72,7 +72,7 @@
 
   async function load(from: Api = api) {
     try {
-      // Each part only for who may read it (the routes in server.go); all start at once.
+      // Each part only for who may read it (the routes in internal/api/routes.go); all start at once.
       const parts = [
         ["agents", admin, async () => (given = must(await from.GET("/v0/tasks")))],
         ["use", admin, async () => (map = must(await from.GET("/v0/capabilities")))],

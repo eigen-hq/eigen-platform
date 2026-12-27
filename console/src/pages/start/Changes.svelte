@@ -78,7 +78,7 @@
     try {
       // Everything starts at once; the list shows as soon as it and the apps are in, the rest joins.
       const cp = from.GET("/v0/changes").then(must), ap = from.GET("/v0/apps").then(must);
-      // Receipts and what staff asked for are for admins (server.go).
+      // Receipts and what staff asked for are for admins (internal/api/routes.go).
       const held = inbox.load().then(() => true, () => false);
       const asking = admin ? from.GET("/v0/requests") : undefined;
       const rest = parts({

@@ -1,0 +1,42 @@
+This proposal is gone
+  Diesen Vorschlag gibt es nicht mehr
+
+The agent changed its plan meanwhile.
+  Der Agent hat seinen Plan inzwischen geändert.
+
+Someone else is answering this right now
+  Jemand anderes antwortet gerade darauf
+
+Two answers would get in each other's way.
+  Zwei Antworten kämen sich in die Quere.
+
+Look at it again in a moment.
+  Sieh es dir gleich noch einmal an.
+
+Write your answer first.
+  Schreib zuerst deine Antwort.
+
+It cannot take a message right now.
+  Er kann gerade keine Nachricht annehmen.
+
+One file belongs to another conversation
+  Eine Datei gehört zu einem anderen Gespräch
+
+It cannot be used in two.
+  Sie kann nur zu einem gehören.
+
+Attach it again here.
+  Hänge sie hier noch einmal an.
+
+This is over already
+  Das ist schon vorbei
+
+There is nothing left to stop.
+  Es gibt nichts mehr zu stoppen.
+
+// {who}: the platform | …
+Stopped by {~who}.
+  Gestoppt von {who|the platform=der Plattform|{who}}.
+
+the task was stopped
+  die Aufgabe wurde gestoppt

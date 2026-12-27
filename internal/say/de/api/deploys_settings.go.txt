@@ -1,0 +1,77 @@
+This app follows no repository
+  Diese App folgt keinem Repository
+
+It was made from files, so nothing new comes by itself.
+  Sie ist aus Dateien entstanden, deshalb kommt nichts Neues von selbst.
+
+Run it again with the new files.
+  Starte die Installation mit den neuen Dateien noch einmal.
+
+This install does not run yet
+  Diese Installation läuft noch nicht
+
+Nobody started it.
+  Niemand hat sie gestartet.
+
+Start it first.
+  Starte sie zuerst.
+
+{name} belongs to {owner}, and only they decide on its updates.
+  {name} gehört {owner}. Nur diese Person entscheidet über die Updates.
+
+There is a newer try of this
+  Davon gibt es schon einen neueren Versuch
+
+Changes belong there.
+  Änderungen gehören dorthin.
+
+Change the newer one.
+  Ändere den neueren.
+
+The repository does not say which versions it has
+  Das Repository nennt seine Versionen nicht
+
+Follow the releases, or start it again from a branch.
+  Folge den Releases, oder starte die Installation noch einmal mit einem Branch.
+
+This install does not run
+  Diese Installation läuft nicht
+
+It was stopped, or nobody started it.
+  Sie wurde abgebrochen, oder niemand hat sie gestartet.
+
+Start it from its page.
+  Starte sie auf ihrer Seite.
+
+So there is nothing to change.
+  Es gibt also nichts zu ändern.
+
+Install it again; its last backup can come back with it.
+  Installier die App noch einmal. Dabei kannst du ihr letztes Backup zurückholen.
+
+There is a newer install of {name}
+  Es gibt eine neuere Installation von {name}
+
+It is the one that waits for keys.
+  Auf die Schlüssel wartet nur noch die neuere.
+
+Enter them there.
+  Trag sie dort ein.
+
+An update is on its way in
+  Ein Update ist gerade unterwegs
+
+{name} already gets {name2} with it.
+  {name} bekommt {name2} schon mit diesem Update.
+
+Change it once the update is done.
+  Ändere den Wert, sobald das Update fertig ist.
+
+This install did not work, so nothing takes this key
+  Der Schlüssel wird nicht gebraucht, weil diese Installation nicht geklappt hat
+
+{name} does not ask for {name2}.
+  {name} fragt nicht nach {name2}.
+
+Install it again.
+  Installier die App noch einmal.

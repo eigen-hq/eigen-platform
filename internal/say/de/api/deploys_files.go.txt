@@ -1,0 +1,50 @@
+A file of this app cannot be read
+  Eine Datei dieser App lässt sich nicht lesen
+
+It points to something outside, or is damaged.
+  Sie verweist auf etwas außerhalb oder ist beschädigt.
+
+Fix it where the app comes from, then run it again.
+  Behebe das dort, wo die App herkommt, und starte die Installation dann noch einmal.
+
+The files of this version are no longer kept
+  Die Dateien dieser Version sind nicht mehr da
+
+The cell keeps the files of an app's last builds, and those of a removed app for a while. This version is older. Nothing that runs is affected.
+  Aufgehoben werden die Dateien der letzten Builds einer App und eine Zeit lang die einer entfernten App. Diese Version ist älter. Was läuft, ist davon nicht betroffen.
+
+Open the app to look into the version it runs now.
+  Öffne die App, dann siehst du die Version, die gerade läuft.
+
+The original is where the files came from: in the repository, or with whoever sent them.
+  Das Original liegt dort, wo die Dateien herkamen: im Repository oder bei der Person, die sie geschickt hat.
+
+There are no files to show
+  Es gibt keine Dateien zum Ansehen
+
+The platform never got the app's files, so it has nothing to look into.
+  Die Plattform hat die Dateien der App nie bekommen und kann deshalb nicht hineinsehen.
+
+Run it again.
+  Starte die Installation noch einmal.
+
+The file may hold credentials, which do not go to the model: ask for what the app needs as credentials.
+  In der Datei können Zugangsdaten stehen, und die gehen nicht an das KI-Modell. Was die App davon braucht, trägst du selbst ein.
+
+The file is a Kubernetes Secret, whose values do not go to the model: ask for what the app needs as credentials.
+  Die Datei ist ein Kubernetes-Secret, und dessen Werte gehen nicht an das KI-Modell. Was die App davon braucht, trägst du selbst ein.
+
+Only the names: the values of an env file do not go to the model.
+  Hier stehen nur die Namen. Die Werte einer env-Datei gehen nicht an das KI-Modell.
+
+Values set under names of secrets, URL passwords and private keys do not go to the model: ask for what the app needs as credentials.
+  Passwörter, private Schlüssel und andere geheime Werte fehlen hier, denn sie gehen nicht an das KI-Modell. Was die App davon braucht, trägst du selbst ein.
+
+This file is not there
+  Diese Datei gibt es nicht
+
+The app's files have no such path.
+  Diesen Pfad gibt es in den Dateien der App nicht.
+
+Go back to the list and pick one.
+  Geh zurück zur Liste und wähle eine aus.

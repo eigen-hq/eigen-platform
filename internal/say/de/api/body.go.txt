@@ -1,0 +1,19 @@
+The request body does not fit this call
+  =
+
+unknown field
+  =
+
+This call needs a JSON body
+  =
+
+// {field}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
+It has the field {~field}, which this call does not take.
+  =
+
+// {value}: list or an object
+The field "{field}" holds a {~value}, which does not fit it.
+  =
+
+It is not valid JSON.
+  =

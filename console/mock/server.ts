@@ -172,7 +172,7 @@ function aiSaysNo(baseUrl = "https://api.anthropic.com", key: string, model = ""
   if (key === "closed" && /opus|sol/.test(model)) throw no(400, "model", `${name} does not answer with ${model} | The key is right. Your account there cannot use this model, or it ended. Nothing was saved. | Choose another model (askOfferedModels)${host === "api.openai.com" ? " | See which ones you have at OpenAI (https://platform.openai.com/settings/organization/limits)" : ""} | raw: ${host} answered 404 (model_not_found)`);
 }
 
-// nameFree refuses a name an app has, or another install is setting up (internal/api/deploys.go, nameTaken and nameInUse).
+// nameFree refuses a name an app has, or another install is setting up (internal/api/deploys_start.go, nameTaken and nameInUse).
 function nameFree(c: Cell, name: string, self: string) {
   if (c.apps.some((a) => a.name === name))
     throw new Refused(409, `App "${name}" is already installed`, { code: "name-taken", detail: "The name is the app's address, so each app needs its own.", next: [{ text: `Give this one another name, such as ${name}-2.` }], evidence: `/v0/apps/${name}` });

@@ -9,7 +9,7 @@ import (
 // staysInsideTool lists the agent's non-read tools that do NOT take what the
 // conversation read past the person it works for, each with why. Its
 // counterpart is carriesOut (the tools that do, held back from a private task
-// in prepareAgentCall, server.go). Together they must cover every non-read
+// in agentCall, gate.go). Together they must cover every non-read
 // tool an agent can call in a task, so a new one cannot slip through ungated:
 // the gate only holds back what carriesOut names, and a missing entry fails
 // open (round-2 code review, finding 3; found the reportProblem slip). When a
