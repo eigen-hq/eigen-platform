@@ -35,12 +35,12 @@ Before a merge runs only what takes a minute or two. The rest runs by itself, af
 |---|---|---|---|
 | While you work, and once before the merge | `make check`: the packages you changed | seconds; the operator 1 min | you |
 | Before the merge, when a person meets what you changed | its story, or `make smoke` if it has none | 2 min | you |
-| After every merge to `main`, on GitHub: `tests` | all Go tests, those against a test API server too; the console's; ours against the real database, sign-in, mail server, storage and ingress; the smoke test and all stories in a whole cell | 10 min, the cell 20 | who merged. Red is repaired first, or taken back |
-| Every night on `main`: `nightly` | the tests of `test/e2e` that need no server, everyone can use the pages (`make a11y`, `a11y-signin`), they hold still (`make steady`), speed (`make perf`) | an hour | who deploys |
-| Every night on `main`: `update-test`, `restore-test`, `outage-test` | a real machine: the last release takes `main`, a cell comes back from its backup, and lives through outages | 1 to 2 h | who deploys |
-| Every Sunday: `catalog-test`, `footprint` | the catalog's apps keep what people put into them; what a cell takes of a machine | 3 h | who deploys |
-| On the test cell | only what is marked *(real cell)* | | who deploys |
-| When it is about that | `make problems`, `make evals`, `make faults` | | who asked |
+| After every merge to `main`, on GitHub: `tests` | all Go tests, those against a test API server too; the console's; ours against the real database, sign-in, mail server, storage and ingress; the smoke test and all stories in a whole cell | 10 min, the cell half an hour | whoever merged, at the latest whoever deploys. Red comes before anything else: repaired, or the merge is taken back |
+| Every night on `main`: `nightly` | the tests of `test/e2e` that need no server, everyone can use the pages (`make a11y`, `a11y-signin`), they hold still (`make steady`), speed (`make perf`) | an hour | whoever deploys |
+| Every night on `main`: `update-test`, `restore-test`, `outage-test` | a real machine: the last release takes `main`, a cell comes back from its backup, and lives through outages | 1 to 2 h | whoever deploys |
+| Every Sunday on `main`: `catalog-test`, `footprint`, `lifecycle-test` | the catalog's apps keep what people put into them; what a cell takes of a machine; a cell ends, comes back over its kept data and moves | 3 h | whoever deploys |
+| On the test cell | only what is marked *(real cell)* | | whoever deploys |
+| When it is about that | how well people solve their problems (`make problems`), how good the agents are (`make evals`), what the tests are worth (`make faults`) | | whoever asked |
 
 Only a `main` whose `tests` are green goes to the test cell. Each of our products has a workflow `check` of its own: at every push and pull request its Go tests and pages in one job, its browser tests beside it, and on `main` a new version is released once both are green.
 
