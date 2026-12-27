@@ -306,7 +306,7 @@ func (p *backupPass) copyDatabase(ctx context.Context) (ctrl.Result, error) {
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	if sn == "" || missing {
+	if sn == "" || missing || cluster.GetAnnotations()[cell.VersionMoving] != "" {
 		if p.running() > p.patience() {
 			return p.stopped(ctx, "the database's archive was not switched on", "")
 		}
@@ -339,6 +339,16 @@ func (p *backupPass) databaseCopied(ctx context.Context, pg *unstructured.Unstru
 		a := pg.GetAnnotations()
 		if from == "" || from != a[annotationCluster] || a[annotationServer] == "" {
 			return p.fail(ctx, "database backup "+id+" is not of the database it was asked of (replaced during the backup?)")
+		}
+		// The database may have changed its archive since, for a move to a new
+		// major version or back (E-1431): then nobody would find the copy.
+		cluster := &unstructured.Unstructured{}
+		cluster.SetGroupVersionKind(gvkCluster)
+		if err := p.Get(ctx, client.ObjectKey{Namespace: p.ns, Name: dbCluster}, cluster); err != nil {
+			return ctrl.Result{}, err
+		}
+		if now := serverName(cluster); now != "" && now != a[annotationServer] {
+			return ctrl.Result{RequeueAfter: time.Second}, client.IgnoreNotFound(p.Delete(ctx, pg))
 		}
 		p.b.Status.Database = &cellv1.DatabaseBackup{ServerName: a[annotationServer], BackupID: id}
 		p.b.Status.Message = "volumes"

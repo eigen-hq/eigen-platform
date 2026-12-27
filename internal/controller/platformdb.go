@@ -395,7 +395,8 @@ func (p *PlatformDB) ensureStore(ctx context.Context, db platformDatabase, t *ba
 func (p *PlatformDB) ensureBase(ctx context.Context, rd client.Reader, db platformDatabase, cluster *unstructured.Unstructured) error {
 	// Only once WAL reaches the target, else it waits for that.
 	sn := serverName(cluster)
-	if sn == "" || !archiving(cluster) {
+	// While it moves to a new version (E-1431) the archive is the next one's.
+	if sn == "" || !archiving(cluster) || cluster.GetAnnotations()[cell.VersionMoving] != "" {
 		return nil
 	}
 	store := &unstructured.Unstructured{}

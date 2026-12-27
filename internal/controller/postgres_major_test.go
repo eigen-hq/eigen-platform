@@ -126,25 +126,29 @@ func TestMoveMajor(t *testing.T) {
 		arrived bool
 		held    string // the reason, "-" when dropped
 	}{
-		"it runs":                          {image: app18, files: 18, want: app20, fresh: true, held: "-"},
-		"it does not run yet":              {image: app18, files: 18, with: []func(*unstructured.Unstructured){condition("Ready", "False")}, want: app18},
-		"its pod is gone since":            {image: app18, files: 18, noPod: true, want: app18},
-		"nobody knows its files":           {image: app18, want: app18},
-		"a backup runs":                    {image: app18, files: 18, objs: []client.Object{backup("running", time.Minute)}, want: app18},
-		"a backup ended":                   {image: app18, files: 18, objs: []client.Object{backup("completed", time.Minute)}, want: app20, fresh: true, held: "-"},
-		"the target takes nothing":         {image: app18, files: 18, with: []func(*unstructured.Unstructured){condition("ContinuousArchiving", "False")}, want: app18, held: cell.HeldArchive},
-		"it is ahead of the release":       {image: "r.example/postgresql:21.0-standard-trixie", files: 21, want: "r.example/postgresql:21.0-standard-trixie", held: cell.HeldNewer},
-		"a minor version":                  {image: "r.example/postgresql:20.0-standard-trixie", files: 20, want: app20},
-		"the move runs":                    {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(3 * time.Hour)}, objs: []client.Object{job(batchv1.JobStatus{Active: 1, Ready: ptr(int32(1))})}, want: app20},
-		"the move starts":                  {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(time.Minute)}, want: app20},
-		"the move does not start":          {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(time.Hour)}, objs: []client.Object{job(batchv1.JobStatus{Active: 1})}, want: app18, fresh: true, held: cell.HeldFailed},
-		"the move failed":                  {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(time.Minute)}, objs: []client.Object{job(failed)}, want: app18, fresh: true, held: cell.HeldFailed},
-		"it failed yesterday":              {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now.Add(-24*time.Hour), cell.HeldFailed))}, want: app18},
-		"it failed long ago":               {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now.Add(-8*24*time.Hour), cell.HeldFailed))}, want: app20, fresh: true, held: "-"},
-		"it failed in the release before":  {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion("other", now, cell.HeldFailed))}, want: app20, fresh: true, held: "-"},
-		"the move is done":                 {image: app20, files: 20, with: []func(*unstructured.Unstructured){note(cell.VersionMoving, "2027-06-01T09:58:00Z")}, want: app20, arrived: true},
-		"the move is done, not yet up":     {image: app20, files: 20, with: []func(*unstructured.Unstructured){note(cell.VersionMoving, "2027-06-01T09:58:00Z"), condition("Ready", "False")}, want: app20},
-		"held back once, now on the image": {image: app20, files: 20, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now, cell.HeldArchive))}, want: app20, held: "-"},
+		"it runs":                              {image: app18, files: 18, want: app20, fresh: true, held: "-"},
+		"it does not run yet":                  {image: app18, files: 18, with: []func(*unstructured.Unstructured){condition("Ready", "False")}, noPod: true, want: app18},
+		"its copy is on a machine that is off": {image: app18, files: 18, with: []func(*unstructured.Unstructured){condition("Ready", "False")}, want: app18, held: cell.HeldStandby},
+		"it went back and is not up yet":       {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now.Add(-time.Minute), cell.HeldBack)), condition("Ready", "False")}, noPod: true, want: app18},
+		"it went back and runs":                {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now.Add(-time.Minute), cell.HeldBack))}, want: app18, arrived: true, held: cell.HeldFailed},
+		"it went back and does not come up":    {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now.Add(-time.Hour), cell.HeldBack)), condition("Ready", "False")}, noPod: true, want: app20, fresh: true, held: "-"},
+		"its pod is gone since":                {image: app18, files: 18, noPod: true, want: app18},
+		"nobody knows its files":               {image: app18, want: app18},
+		"a backup runs":                        {image: app18, files: 18, objs: []client.Object{backup("running", time.Minute)}, want: app18},
+		"a backup ended":                       {image: app18, files: 18, objs: []client.Object{backup("completed", time.Minute)}, want: app20, fresh: true, held: "-"},
+		"the target takes nothing":             {image: app18, files: 18, with: []func(*unstructured.Unstructured){condition("ContinuousArchiving", "False")}, want: app18, held: cell.HeldArchive},
+		"it is ahead of the release":           {image: "r.example/postgresql:21.0-standard-trixie", files: 21, want: "r.example/postgresql:21.0-standard-trixie", held: cell.HeldNewer},
+		"a minor version":                      {image: "r.example/postgresql:20.0-standard-trixie", files: 20, want: app20},
+		"the move runs":                        {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(3 * time.Hour)}, objs: []client.Object{job(batchv1.JobStatus{Active: 1, Ready: ptr(int32(1))})}, want: app20},
+		"the move starts":                      {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(time.Minute)}, want: app20},
+		"the move does not start":              {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(time.Hour)}, objs: []client.Object{job(batchv1.JobStatus{Active: 1})}, want: app18, fresh: true, held: cell.HeldBack},
+		"the move failed":                      {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(time.Minute)}, objs: []client.Object{job(failed)}, want: app18, fresh: true, held: cell.HeldBack},
+		"it failed yesterday":                  {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now.Add(-24*time.Hour), cell.HeldFailed))}, want: app18},
+		"it failed long ago":                   {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now.Add(-8*24*time.Hour), cell.HeldFailed))}, want: app20, fresh: true, held: "-"},
+		"it failed in the release before":      {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion("other", now, cell.HeldFailed))}, want: app20, fresh: true, held: "-"},
+		"the move is done":                     {image: app20, files: 20, with: []func(*unstructured.Unstructured){note(cell.VersionMoving, "2027-06-01T09:58:00Z")}, want: app20, arrived: true},
+		"the move is done, not yet up":         {image: app20, files: 20, with: []func(*unstructured.Unstructured){note(cell.VersionMoving, "2027-06-01T09:58:00Z"), condition("Ready", "False")}, want: app20},
+		"held back once, now on the image":     {image: app20, files: 20, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now, cell.HeldArchive))}, want: app20, held: "-"},
 	} {
 		u, pod := pgCluster("app-x", "db", c.image, c.files, archive)
 		if c.files == 0 {
@@ -276,5 +280,48 @@ func TestAppDatabaseMajor(t *testing.T) {
 	}
 	if u.GetAnnotations()[cell.VersionMoving] != "" {
 		t.Error("the move does not end")
+	}
+}
+
+// While a database moves nobody asks it for a backup, and one that was asked
+// before its archive changed is never recorded under the wrong one.
+func TestBackupWhileItMoves(t *testing.T) {
+	ctx := context.Background()
+	release20(t)
+	now := time.Date(2027, 6, 1, 11, 0, 0, 0, time.UTC)
+	u, pod := pgCluster("app-x", dbCluster, app20, 18, "crypt-20270601t110000-pg20")
+	u.SetUID("u")
+	u.SetAnnotations(map[string]string{cell.VersionMoving: now.Format(time.RFC3339)})
+	pod.Spec.InitContainers = []corev1.Container{{Name: archiverSidecar}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "x"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
+	b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "b", UID: "b"}, Spec: cellv1.BackupSpec{App: "x"}, Status: cellv1.BackupStatus{Phase: cellv1.RunRunning, StartedAt: ptr(metav1.NewTime(now))}}
+	c := fakeClient(k8s.Scheme(), u, pod, app, b)
+	p := &backupPass{BackupReconciler: &BackupReconciler{Client: c, Now: func() time.Time { return now }}, b: b, app: app, ns: "app-x"}
+	pg := &unstructured.Unstructured{}
+	pg.SetGroupVersionKind(gvkCNPGBackup)
+	key := client.ObjectKey{Namespace: "app-x", Name: "b"}
+	if res, err := p.copyDatabase(ctx); err != nil || res.RequeueAfter == 0 || c.Get(ctx, key, pg) == nil {
+		t.Errorf("asked for a backup while it moves: %v %v", res, err)
+	}
+	pg.SetNamespace("app-x")
+	pg.SetName("b")
+	pg.SetAnnotations(map[string]string{annotationCluster: "u", annotationServer: "crypt-20270501t000000"})
+	pg.Object["status"] = map[string]any{"phase": "completed", "backupId": "i", "pluginMetadata": map[string]any{"clusterUID": "u"}}
+	if err := c.Create(ctx, pg); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.databaseCopied(ctx, pg); err != nil || b.Status.Database != nil || c.Get(ctx, key, pg) == nil {
+		t.Errorf("recorded %+v, %v", b.Status.Database, err)
+	}
+
+	// A cell back on its earlier release: the dump comes from the database's
+	// own version, else pg_dump refuses it.
+	PostgresImage = app18
+	job := &batchv1.Job{Spec: batchv1.JobSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{InitContainers: []corev1.Container{{Image: app18}, {Image: "other"}}}}}}
+	if err := dumpWithItsOwn(ctx, c, job, app); err != nil {
+		t.Fatal(err)
+	}
+	if cs := job.Spec.Template.Spec.InitContainers; cs[0].Image != app20 || cs[1].Image != "other" {
+		t.Errorf("dumps with %v", cs)
 	}
 }

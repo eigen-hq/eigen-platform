@@ -224,6 +224,9 @@ func (p *exportPass) copy(ctx context.Context) (ctrl.Result, error) {
 		withDump(job, p.app, false)
 	case p.app.Postgres():
 		withPostgresDump(job, p.app, false)
+		if err := dumpWithItsOwn(ctx, p, job, p.app); err != nil {
+			return ctrl.Result{}, err
+		}
 	}
 	if err := withKeys(ctx, apiReader(p.Reader, p), job, p.app, exportMain); err != nil {
 		return ctrl.Result{}, err

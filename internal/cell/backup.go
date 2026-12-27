@@ -490,7 +490,9 @@ const (
 	VersionMoving = "cell.internal/version-moving"
 	VersionHeld   = "cell.internal/version-held"
 
-	HeldFailed  = "failed"  // the move did not work, its files are as before
+	HeldBack    = "back"    // the move did not work, it is going back to its own
+	HeldFailed  = "failed"  // the move did not work, it runs on its own again
+	HeldStandby = "standby" // it serves, but its copy on another machine is away
 	HeldArchive = "archive" // the backup target does not take its changes now
 	HeldNewer   = "newer"   // it is ahead of the cell's release
 )

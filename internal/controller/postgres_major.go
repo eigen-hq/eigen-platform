@@ -43,6 +43,10 @@ const (
 	// its image. One that runs is never cut off: it may be past the point
 	// from which the version before still opens the files.
 	moveStarts = 30 * time.Minute
+	// backWithin is how long a database may take to run again after a move
+	// that failed. One that does not may be past the point from which its own
+	// version opens the files, and only the move, run again, gets it up.
+	backWithin = 10 * time.Minute
 	// lostBackup: a backup asked for this long before its database started
 	// is not running any more.
 	lostBackup = 10 * time.Minute
@@ -129,7 +133,8 @@ type pgMove struct {
 	fresh bool
 	// notes are the annotations to set, nil to drop.
 	notes map[string]any
-	// arrived: the database has just been moved.
+	// arrived: the database runs again after a move, on the new version or,
+	// when that failed, on its own. Its archive is new and empty.
 	arrived bool
 }
 
@@ -176,21 +181,46 @@ func moveMajor(ctx context.Context, rd client.Reader, cluster *unstructured.Unst
 		// files of a later one, so it stays, and works with this release too.
 		return hold(cell.HeldNewer)
 	}
-	if image, at, why := cell.HeldVersion(cluster); image == want && why == cell.HeldFailed && now.Sub(at) < moveRetry {
-		m.image = cur
+	m.image = cur
+	ready, _, err := readyCondition(cluster)
+	if err != nil {
+		return m, err
+	}
+	image, at, why := cell.HeldVersion(cluster)
+	switch {
+	case why == cell.HeldBack && ready:
+		m.notes[cell.VersionHeld], m.arrived = cell.HoldVersion(image, at, cell.HeldFailed), true
+		return m, nil
+	case why == cell.HeldBack && now.Sub(at) < backWithin:
+		return m, nil
+	case why == cell.HeldBack:
+		return m.start(cluster, want, now), nil
+	case why == cell.HeldFailed && image == want && now.Sub(at) < moveRetry:
 		return m, nil
 	}
 	if serverName(cluster) != "" && !archiving(cluster) {
 		// What the backup target does not have yet would never reach it.
 		return hold(cell.HeldArchive)
 	}
-	if ok, err := canMove(ctx, rd, cluster, int(files) == has); err != nil || !ok {
-		m.image = cur
+	serves, free, err := canMove(ctx, rd, cluster)
+	switch {
+	case err != nil || !serves || int(files) != has:
 		return m, err
+	case !ready:
+		// CloudNativePG stops every instance first, and would wait for one on
+		// a machine that is off while nobody is served.
+		return hold(cell.HeldStandby)
+	case !free:
+		return m, nil
 	}
-	m.fresh, m.notes[cell.VersionMoving], m.notes[cell.VersionHeld] = true, now.UTC().Format(time.RFC3339), nil
-	ctrl.Log.Info("moving a database to a new major version", "database", cluster.GetNamespace()+"/"+cluster.GetName(), "from", has, "to", wants)
-	return m, nil
+	return m.start(cluster, want, now), nil
+}
+
+// start begins the move to want.
+func (m pgMove) start(cluster *unstructured.Unstructured, want string, now time.Time) pgMove {
+	m.image, m.fresh, m.notes[cell.VersionMoving], m.notes[cell.VersionHeld] = want, true, now.UTC().Format(time.RFC3339), nil
+	ctrl.Log.Info("moving a database to a new major version", "database", cluster.GetNamespace()+"/"+cluster.GetName(), "to", want)
+	return m
 }
 
 // moving watches over a move that is under way.
@@ -212,32 +242,29 @@ func moving(ctx context.Context, rd client.Reader, cluster *unstructured.Unstruc
 		return pgMove{image: cur}, nil
 	}
 	ctrl.Log.Info("a database did not get to its new major version and goes on with the one before", "database", cluster.GetNamespace()+"/"+cluster.GetName(), "back to", before)
-	return pgMove{image: before, fresh: true, notes: map[string]any{cell.VersionMoving: nil, cell.VersionHeld: cell.HoldVersion(cur, now, cell.HeldFailed)}}, nil
+	return pgMove{image: before, fresh: true, notes: map[string]any{cell.VersionMoving: nil, cell.VersionHeld: cell.HoldVersion(cur, now, cell.HeldBack)}}, nil
 }
 
-// canMove tells whether the database runs well enough to be stopped for its
-// move: pg_upgrade takes only files that were closed in order, and a backup
-// under way would end in the wrong archive.
-func canMove(ctx context.Context, rd client.Reader, cluster *unstructured.Unstructured, known bool) (bool, error) {
-	if ready, _, err := readyCondition(cluster); err != nil || !ready || !known {
-		return false, err
-	}
+// canMove tells whether the database serves, as pg_upgrade takes only files
+// that were closed in order, and is free: a backup under way would end in the
+// wrong archive.
+func canMove(ctx context.Context, rd client.Reader, cluster *unstructured.Unstructured) (serves, free bool, err error) {
 	primary, _, _ := unstructured.NestedString(cluster.Object, "status", "currentPrimary")
 	var pods corev1.PodList
 	if err := rd.List(ctx, &pods, client.InNamespace(cluster.GetNamespace()), client.MatchingLabels{"cnpg.io/cluster": cluster.GetName(), "cnpg.io/podRole": "instance"}); err != nil {
-		return false, err
+		return false, false, err
 	}
 	i := slices.IndexFunc(pods.Items, func(p corev1.Pod) bool { return p.Name == primary && podReady(&p) })
 	if i < 0 {
-		return false, nil
+		return false, false, nil
 	}
 	pod := &pods.Items[i]
 	backups := &unstructured.UnstructuredList{}
 	backups.SetGroupVersionKind(gvkCNPGBackup.GroupVersion().WithKind("BackupList"))
 	if err := rd.List(ctx, backups, client.InNamespace(cluster.GetNamespace())); err != nil {
-		return false, err
+		return true, false, err
 	}
-	return !slices.ContainsFunc(backups.Items, func(b unstructured.Unstructured) bool {
+	return true, !slices.ContainsFunc(backups.Items, func(b unstructured.Unstructured) bool {
 		of, _, _ := unstructured.NestedString(b.Object, "spec", "cluster", "name")
 		phase, _, _ := unstructured.NestedString(b.Object, "status", "phase")
 		// One from before this start went down with the database.
@@ -278,6 +305,6 @@ func vectors(image string) []any {
 func (r *AppReconciler) afterMove(ctx context.Context, app, archive string) error {
 	return client.IgnoreAlreadyExists(r.Create(ctx, &cellv1.Backup{
 		ObjectMeta: metav1.ObjectMeta{Name: jobName(app, strings.TrimPrefix(archive, cryptArchive)), Labels: map[string]string{cellv1.LabelApp: app}},
-		Spec:       cellv1.BackupSpec{App: app, Reason: fmt.Sprintf("its database moved to PostgreSQL %d", archiveMajor(archive))},
+		Spec:       cellv1.BackupSpec{App: app, Reason: "after the update of its database"},
 	}))
 }
