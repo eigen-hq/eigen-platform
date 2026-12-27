@@ -94,7 +94,7 @@ func TestVersionPinnedWhenAsked(t *testing.T) {
 		version, want string
 		code          int
 	}{
-		{"9.9", "Check the version's tag at the registry. Nothing changed", 409},
+		{"9.9", "does not have it, or it is not public. Nothing changed: it runs as before.", 409},
 		{"2.0", "Nothing changed: it runs as before.", 502},
 	} {
 		code, body := h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"patch": map[string]any{"version": c.version}})
@@ -164,5 +164,14 @@ func TestOwnManifestPlacedByItsImages(t *testing.T) {
 	code, body = arm.do("POST", "/v0/apps", "admin", map[string]any{"name": "legacy", "manifest": own})
 	if msg, _ := field(body, "error").(string); code != 409 || msg != "The image runs on linux/amd64; the cell's machines are arm64. Nothing changed." {
 		t.Errorf("arm64 cell: %d %v", code, body)
+	}
+
+	// Nothing runs yet that could go on as before.
+	for want, err := range map[int]error{409: fmt.Errorf("%w: no such image", oci.ErrPermanent), 502: errors.New("429 Too Many Requests")} {
+		arm.server.Resolve = func(context.Context, string) (*oci.Image, error) { return nil, err }
+		code, body = arm.do("POST", "/v0/apps", "admin", map[string]any{"name": "legacy", "manifest": own})
+		if code != want || !strings.Contains(fmt.Sprint(field(body, "detail")), "Nothing was installed.") {
+			t.Errorf("%v: %d %v", err, code, body)
+		}
 	}
 }

@@ -99,6 +99,51 @@ func TestResolve(t *testing.T) {
 	}
 }
 
+// TestABusyRegistryIsAskedAgain: a registry turns requests away for a moment
+// (GHCR, when all its visitors together ask too much a minute), and nobody
+// has to try again by hand. One that stays busy is left alone after a while.
+func TestABusyRegistryIsAskedAgain(t *testing.T) {
+	cfg := []byte(`{"os":"linux","architecture":"amd64","config":{}}`)
+	image := fmt.Appendf(nil, `{"mediaType":"application/vnd.oci.image.manifest.v1+json","config":{"digest":%q}}`, digest(cfg))
+	asked, busy, wait := map[string]int{}, 0, "0"
+	var srv *httptest.Server
+	srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if asked[r.URL.Path]++; asked[r.URL.Path] <= busy {
+			w.Header().Set("Retry-After", wait)
+			w.WriteHeader(map[bool]int{true: http.StatusServiceUnavailable, false: http.StatusTooManyRequests}[r.URL.Path == "/token"])
+			return
+		}
+		switch {
+		case r.URL.Path == "/token":
+			_, _ = w.Write([]byte(`{"token":"t"}`))
+		case r.Header.Get("Authorization") == "":
+			w.Header().Set("WWW-Authenticate", `Bearer realm="`+srv.URL+`/token",service="reg"`)
+			w.WriteHeader(http.StatusUnauthorized)
+		case strings.Contains(r.URL.Path, "/manifests/"):
+			_, _ = w.Write(image)
+		default:
+			_, _ = w.Write(cfg)
+		}
+	}))
+	defer srv.Close()
+	ask := func(times int, after string) error {
+		clear(asked)
+		busy, wait = times, after
+		_, err := (&Resolver{Client: srv.Client()}).Resolve(context.Background(), strings.TrimPrefix(srv.URL, "https://")+"/o/app:1.0")
+		return err
+	}
+	if err := ask(3, "0"); err != nil {
+		t.Errorf("busy for a moment: %v", err)
+	}
+	const manifest = "/v2/o/app/manifests/1.0"
+	if err := ask(99, "0"); err == nil || errors.Is(err, ErrPermanent) || !strings.Contains(err.Error(), "429") || asked[manifest] != 4 {
+		t.Errorf("busy for good: %v after %d requests, want it said after 4", err, asked[manifest])
+	}
+	if err := ask(1, "3600"); err == nil || asked[manifest] != 1 {
+		t.Errorf("busy for an hour: %v after %d requests, want it said after 1", err, asked[manifest])
+	}
+}
+
 // TestResolveMirror: the cell's registry answers for its host over plain
 // HTTP on a private address, which the public client never reaches.
 func TestResolveMirror(t *testing.T) {

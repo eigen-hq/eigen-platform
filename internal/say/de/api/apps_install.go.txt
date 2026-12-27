@@ -52,12 +52,6 @@ Another install of this app is under way
 Finish it, or stop it first.
   Schließ sie zuerst ab oder stoppe sie.
 
-the manifest's images
-  die Images aus dem Manifest
-
-Check their names and tags
-  Prüf ihre Namen und Tags
-
 {sub} leads to the app {name}.
   {sub} führt zur App {name}.
 

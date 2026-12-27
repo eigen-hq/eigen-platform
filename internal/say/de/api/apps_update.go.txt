@@ -64,9 +64,6 @@ Its value can only come with a secret this change adds.
 A key the app has already is replaced under Keys.
   Ersetze einen Schlüssel, den die App schon hat, unter „Schlüssel“.
 
-Check the version's tag at the registry
-  Prüf den Tag der Version in der Registry
-
 {name} would stop with this change
   Mit dieser Änderung würde {name} stehen bleiben
 
@@ -80,19 +77,35 @@ Leave that setting out, or give {name} what it needs in the same change.
 Someone changed this app at the same time
   Jemand hat diese App gleichzeitig geändert
 
-// {what}: the manifest's images | …
-The cell cannot fetch {~what}
-  Die Plattform kann {what} nicht laden
+The cell cannot fetch this app
+  Die Plattform kann diese App nicht laden
 
-Nothing changed: it runs as before.
-  Nichts wurde geändert, die App läuft wie vorher.
+The place its images come from does not have them, or they are not public. Nothing was installed.
+  An der Quelle gibt es ihre Images nicht, oder sie sind nicht öffentlich. Nichts wurde installiert.
+
+Check their names and tags.
+  Prüf ihre Namen und Tags.
+
+The place this app comes from did not answer
+  Die Quelle dieser App hat nicht geantwortet
+
+It is busy or out of reach. Nothing was installed.
+  Sie ist überlastet oder nicht erreichbar. Nichts wurde installiert.
+
+The cell cannot fetch version {version}
+  Die Plattform kann Version {version} nicht laden
+
+The place it comes from does not have it, or it is not public. Nothing changed: it runs as before.
+  An der Quelle gibt es sie nicht, oder sie ist nicht öffentlich. Nichts wurde geändert, die App läuft wie vorher.
 
 Check the version's name.
   Prüf den Namen der Version.
 
-// {what}: the manifest's images | …
-The place {~what} comes from did not answer
-  Die Quelle für {what} hat nicht geantwortet
+The place version {version} comes from did not answer
+  Die Quelle von Version {version} hat nicht geantwortet
+
+It is busy or out of reach. Nothing changed: it runs as before.
+  Sie ist überlastet oder nicht erreichbar. Nichts wurde geändert, die App läuft wie vorher.
 
 This can only get larger
   Das kann nur größer werden

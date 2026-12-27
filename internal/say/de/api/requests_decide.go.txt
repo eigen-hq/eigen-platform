@@ -169,6 +169,9 @@ It is not from the catalog: nobody tested it here. Check who makes it before you
 Is built from {url}
   Wird aus {url} gebaut
 
+version {ref}
+  Version {ref}
+
 What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then.
   Was sie braucht, zeigt sich beim Vorbereiten. Geht das über die App selbst hinaus, wirst du dann gefragt.
 

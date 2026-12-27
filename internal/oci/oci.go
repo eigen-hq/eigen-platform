@@ -306,7 +306,7 @@ func (c *session) get(ctx context.Context, path, accept string) (*response, erro
 		if c.token != "" {
 			req.Header.Set("Authorization", "Bearer "+c.token)
 		}
-		res, err := c.client.Do(req)
+		res, err := do(c.client, req)
 		if err != nil {
 			return nil, err
 		}
@@ -326,7 +326,7 @@ func (c *session) get(ctx context.Context, path, accept string) (*response, erro
 			return nil, &Missing{Repository: c.ref.host + "/" + c.ref.repo, Tag: c.ref.tag}
 		case res.StatusCode == http.StatusNotFound:
 			return nil, fmt.Errorf("%w: %s/%s has no %s", ErrPermanent, c.ref.host, c.ref.repo, path)
-		case res.StatusCode == http.StatusTooManyRequests || res.StatusCode >= 500:
+		case busy(res.StatusCode):
 			return nil, fmt.Errorf("registry %s: %s", c.ref.host, res.Status)
 		case res.StatusCode != http.StatusOK:
 			return nil, fmt.Errorf("%w: registry %s: %s", ErrPermanent, c.ref.host, res.Status)
@@ -334,6 +334,35 @@ func (c *session) get(ctx context.Context, path, accept string) (*response, erro
 			return nil, fmt.Errorf("%w: %s is larger than %d bytes", ErrPermanent, path, maxManifest)
 		}
 		return &response{body: body, media: res.Header.Get("Content-Type"), link: res.Header.Get("Link")}, nil
+	}
+}
+
+// busy says that a registry may answer in a moment: it takes only so many
+// requests a minute, from everybody together, or one of its machines is down.
+func busy(status int) bool { return status == http.StatusTooManyRequests || status >= 500 }
+
+// do sends req, and up to three times more while the registry is busy, so
+// that nobody has to try again by hand. It waits as long as the registry
+// says; one that wants more than ten seconds is not asked again here.
+func do(c *http.Client, req *http.Request) (*http.Response, error) {
+	for wait := time.Second; ; wait *= 2 {
+		res, err := c.Do(req)
+		if err != nil || !busy(res.StatusCode) || wait > 4*time.Second {
+			return res, err
+		}
+		pause := wait
+		if s, err := strconv.Atoi(res.Header.Get("Retry-After")); err == nil && s >= 0 {
+			pause = time.Duration(s) * time.Second
+		}
+		if pause > 10*time.Second {
+			return res, nil
+		}
+		_ = res.Body.Close()
+		select {
+		case <-req.Context().Done():
+			return nil, req.Context().Err()
+		case <-time.After(pause):
+		}
 	}
 }
 
@@ -362,13 +391,13 @@ func (c *session) login(ctx context.Context, challenge string) error {
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrPermanent, err)
 	}
-	res, err := c.client.Do(req)
+	res, err := do(c.client, req)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = res.Body.Close() }()
 	switch {
-	case res.StatusCode == http.StatusTooManyRequests || res.StatusCode >= 500:
+	case busy(res.StatusCode):
 		return fmt.Errorf("token service of %s: %s", c.ref.host, res.Status)
 	case res.StatusCode != http.StatusOK:
 		return fmt.Errorf("%w: %s/%s needs credentials: only public images for now", ErrPermanent, c.ref.host, c.ref.repo)
