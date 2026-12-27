@@ -121,18 +121,11 @@ func TestBucketApp(t *testing.T) {
 	if a := phase(t, "pail", cellv1.PhaseInstalling); !strings.Contains(fmt.Sprint(a.Status.Conditions), "starting the object storage") {
 		t.Errorf("the app does not say it waits for the object storage: %+v", a.Status.Conditions)
 	}
-	// The Deployment controller: the block runs (again after the operator
-	// notes the image that ran, which moves its generation).
+	// The Deployment controller: the block runs, and again whenever the
+	// operator changes it, which it does once it runs (the image that ran).
+	keepsRunning(t, bucketBlock)
 	var key corev1.Secret
 	eventually(t, func() error {
-		var d appsv1.Deployment
-		if err := k8s.Get(ctx, system(bucketBlock), &d); err != nil {
-			return err
-		}
-		d.Status = appsv1.DeploymentStatus{ObservedGeneration: d.Generation, Replicas: 1, UpdatedReplicas: 1, ReadyReplicas: 1, AvailableReplicas: 1}
-		if err := k8s.Status().Update(ctx, &d); err != nil {
-			return err
-		}
 		return k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: bucketSecret}, &key)
 	})
 	bucket := string(key.Data["bucket"])

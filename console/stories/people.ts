@@ -222,8 +222,11 @@ export async function shutOut(page: Page, who: Person, from: string) {
     await page.goto(app(from));
     await expect(page.locator("#username")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 90_000 });
-  await knock(page, who);
-  await expect(page.getByRole("alert")).toContainText("Dieses Konto ist geschlossen. Wieder öffnen kann es, wer sich bei euch um die IT kümmert.");
+  // An account that closes while its sign-in is open begins that anew and says so: one types once more.
+  await expect(async () => {
+    await knock(page, who);
+    await expect(page.getByRole("alert")).toContainText("Dieses Konto ist geschlossen. Wieder öffnen kann es, wer sich bei euch um die IT kümmert.", { timeout: 10_000 });
+  }).toPass();
 }
 
 /** What a page of this person's sends along with each question, seen in a tab beside the ones they have. */

@@ -64,7 +64,7 @@ echo "$ip auth.$domain api.$domain console.$domain" >>/etc/hosts
 # target_new makes the backup target beside the cell, which outlives it, as a
 # bucket at a provider does; target_up and target_down start and stop it.
 target_new() {
-  curl -fsSL -o "$work/rclone.zip" "https://github.com/rclone/rclone/releases/download/v$RCLONE_VERSION/rclone-v$RCLONE_VERSION-linux-$(dpkg --print-architecture).zip"
+  curl -fsSL --retry 5 --retry-connrefused -o "$work/rclone.zip" "https://github.com/rclone/rclone/releases/download/v$RCLONE_VERSION/rclone-v$RCLONE_VERSION-linux-$(dpkg --print-architecture).zip"
   python3 -m zipfile -e "$work/rclone.zip" "$work/rclone"
   rclone=$(echo "$work"/rclone/*/rclone)
   chmod +x "$rclone"

@@ -68,7 +68,8 @@ fi
 if has '^console/|^api/openapi\.yaml$|^(Dockerfile|\.dockerignore)$'; then
   step console
   ( cd console
-    if [ ! -d node_modules ] || has '^console/package(-lock)?\.json$'; then npm ci --no-audit --no-fund; fi
+    # Also when main brought other packages since the last install.
+    if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.json ] || has '^console/package(-lock)?\.json$'; then npm ci --no-audit --no-fund; fi
     npm run build )
   # The image runs these tests too, and there lies only what the Dockerfile copies for the console and
   # .dockerignore lets through. So once more in a folder with just that, or only main's build tells (E-1301).
