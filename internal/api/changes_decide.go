@@ -138,8 +138,18 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 			return err
 		}
 		if decision == "Approved" && cr.Spec.DeleteData {
-			if err := saidYes(r.Context(), c, "It removes "+cr.Spec.App+" and deletes its data for good"); err != nil {
+			now, err := s.appNow(r.Context(), cr.Spec.App)
+			if err != nil {
 				return err
+			}
+			goes, err := s.removal(r.Context(), cr, now)
+			if err != nil {
+				return err
+			}
+			if goes != nil {
+				if err := saidYes(r.Context(), c, goes.line()); err != nil {
+					return err
+				}
 			}
 		}
 		// One who edits decides on the change as proposed and as edited

@@ -54,8 +54,10 @@ export const isUpdate = (c: Change) => {
   return c.action === "update" && c.catalog !== "rights" && (changed(p).length === 1 || c.catalog === "update") && typeof p.version === "string";
 };
 
-/** One sentence for the change; title is the app's name for people. */
-export function headline(c: Change, title: string): string {
+/** One sentence for the change; title is the app's name for people. Where another
+ * app has the same title, the change brings a name that tells them apart (E-1496). */
+export function headline(c: Change, appTitle: string): string {
+  const title = c.called || appTitle;
   const p = obj(c.patch);
   switch (c.action) {
     case "install":

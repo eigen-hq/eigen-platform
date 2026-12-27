@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -42,7 +43,7 @@ func TestRemovalSays(t *testing.T) {
 		"left, with backups": {nil, true, &last, []string{"The data notes left", "No new backup", "stay"}, "nothing brings"},
 		"left, without":      {nil, true, nil, []string{"The data notes left", "nothing brings it back"}, "stay"},
 	} {
-		v := removalOf(&cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "remove", DeleteData: c.purge}}, c.app, c.newest)
+		v := removalOf(&cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "remove", DeleteData: c.purge}}, c.app, "Notes", c.newest)
 		for _, w := range c.want {
 			if !strings.Contains(v.Says, w) {
 				t.Errorf("%s: %q holds no %q", name, v.Says, w)
@@ -84,6 +85,49 @@ func TestRemovalSays(t *testing.T) {
 	_, body = h.do("GET", "/v0/inbox", "admin", nil)
 	if it := nth(field(body, "items"), 0); field(it, "title") != "Remove Notes and delete its data" || !strings.HasSuffix(fmt.Sprint(field(it, "means")), "The backups stay. The last one is of 2026-12-21 03:00 UTC.") || field(it, "why") != "No backup is needed." {
 		t.Errorf("the inbox: %v", body)
+	}
+}
+
+// Two apps with the same title are told apart wherever somebody says yes to
+// deleting one of them (E-1496): in the inbox, which the start page reads too,
+// in the change itself and in what an assistant asks its person.
+func TestRemovalTellsAppsApart(t *testing.T) {
+	crm, try := installed("crm", "oidc"), installed("crm-try", "oidc")
+	crm.Spec.Title, try.Spec.Title = "Eigen CRM", "eigen CRM"
+	waits := func(app string) *cellv1.ChangeRequest {
+		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "remove-" + app}, Spec: cellv1.ChangeRequestSpec{App: app, Action: "remove", DeleteData: true, Risk: "high",
+			Requester: cellv1.Requester{Kind: "Agent", Name: "ops"}, Approval: cellv1.Approval{Required: true}}, Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunWaitingForApproval}}
+	}
+	h := newHarness(t, crm, try, installed("notes", "oidc"), waits("crm"), waits("crm-try"), waits("notes"))
+	_, body := h.do("GET", "/v0/inbox", "admin", nil)
+	raw, _ := json.Marshal(body)
+	for _, want := range []string{"Remove Eigen CRM (crm) and delete its data", "Remove eigen CRM (crm-try) and delete its data", "Remove Notes and delete its data"} {
+		if !strings.Contains(string(raw), `"`+want+`"`) {
+			t.Errorf("the inbox lacks %q: %s", want, raw)
+		}
+	}
+	for app, want := range map[string]any{"crm": "Eigen CRM (crm)", "crm-try": "eigen CRM (crm-try)", "notes": nil} {
+		_, one := h.do("GET", "/v0/changes/remove-"+app, "admin", nil)
+		if got := field(one, "called"); got != want {
+			t.Errorf("%s is called %v, want %v", app, got, want)
+		}
+		if says := fmt.Sprint(field(one, "removal", "says")); want != nil && !strings.HasPrefix(says, want.(string)) {
+			t.Errorf("%s: %s", app, says)
+		}
+	}
+	_, all := h.do("GET", "/v0/changes?app=crm-try", "admin", nil)
+	if got := field(nth(all, 0), "called"); got != "eigen CRM (crm-try)" {
+		t.Errorf("in the list it is called %v", got)
+	}
+	for method, path := range map[string]string{"DELETE": "/v0/apps/crm-try?deleteData=true", "POST": "/v0/changes/remove-crm-try/approve"} {
+		var in any
+		if method == "POST" {
+			in = map[string]any{"revision": revisionOf(try)}
+		}
+		code, asks := h.do(method, path, "assistant", in)
+		if code != 409 || field(asks, "code") != "needs-yes" || !strings.HasPrefix(fmt.Sprint(field(asks, "detail")), "eigen CRM (crm-try)") {
+			t.Errorf("%s %s asks the person of an assistant: %d %v", method, path, code, asks)
+		}
 	}
 }
 

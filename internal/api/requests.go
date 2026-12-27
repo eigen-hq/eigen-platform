@@ -216,6 +216,26 @@ func ofCompany(g string) bool { return !strings.HasPrefix(g, "cell-") }
 
 func titleOf(a *cellv1.App) string { return cmp.Or(a.Spec.Title, a.Name) }
 
+// toldApart is what a is called where somebody decides about it: its title, and its
+// name beside it when another app of apps has the same one, as a copy to try
+// things on has (E-1496).
+func toldApart(a *cellv1.App, apps []cellv1.App) string {
+	title := titleOf(a)
+	if slices.ContainsFunc(apps, func(o cellv1.App) bool { return o.Name != a.Name && strings.EqualFold(titleOf(&o), title) }) {
+		return title + " (" + a.Name + ")"
+	}
+	return title
+}
+
+// toldApart is toldApart among all apps of the cell.
+func (s *Server) toldApart(ctx context.Context, a *cellv1.App) (string, error) {
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return "", err
+	}
+	return toldApart(a, apps.Items), nil
+}
+
 // calledTo is how the platform calls a when it turns username away: what
 // somebody else made for themselves only by the name they asked with, as its
 // title is none of their business.
@@ -224,6 +244,19 @@ func calledTo(username string, a *cellv1.App) string {
 		return a.Name
 	}
 	return titleOf(a)
+}
+
+// calledApart is calledTo for what c decides about: no other app here is called
+// the same.
+func (s *Server) calledApart(ctx context.Context, c *Caller, a *cellv1.App) string {
+	if title := calledTo(c.Username, a); title == a.Name {
+		return title
+	}
+	title, err := s.toldApart(ctx, a)
+	if err != nil {
+		return a.Name // which nothing else has
+	}
+	return title
 }
 
 // audiencesOf are those c may ask for: themselves, groups they are in, all.

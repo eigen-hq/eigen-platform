@@ -19,8 +19,8 @@ type removalView struct {
 
 // removalOf says it for cr, a removal that has not ended, of app as it is
 // now (nil once it is gone), by the change controller's rules; newest is
-// the app's newest completed backup.
-func removalOf(cr *cellv1.ChangeRequest, app *cellv1.App, newest *time.Time) *removalView {
+// the app's newest completed backup, title what the app is called (toldApart).
+func removalOf(cr *cellv1.ChangeRequest, app *cellv1.App, title string, newest *time.Time) *removalView {
 	if cr.Spec.Action != "remove" || cr.Status.Phase.Ended() {
 		return nil
 	}
@@ -35,7 +35,6 @@ func removalOf(cr *cellv1.ChangeRequest, app *cellv1.App, newest *time.Time) *re
 		}
 		return v
 	}
-	title := titleOf(app)
 	if app.Spec.CopyOf != nil {
 		v.Says, v.LastBackup = title+" is a copy. It goes with everything in it; the original and its backups stay.", nil
 		return v
@@ -88,7 +87,13 @@ func (s *Server) removal(ctx context.Context, cr *cellv1.ChangeRequest, app *cel
 	if err != nil {
 		return nil, err
 	}
-	return removalOf(cr, app, newest[cr.Spec.App]), nil
+	title := ""
+	if app != nil {
+		if title, err = s.toldApart(ctx, app); err != nil {
+			return nil, err
+		}
+	}
+	return removalOf(cr, app, title, newest[cr.Spec.App]), nil
 }
 
 // line is the removal as text, with the last backup's time.
