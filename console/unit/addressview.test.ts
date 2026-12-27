@@ -42,6 +42,10 @@ test("mail statements and today's sums come from the API's fields", () => {
   assert.equal(delivery(server(true)).statement, "Receivers trust your mail");
   assert.equal(delivery(server(false)).statement, "Receivers may file your mail as spam");
   assert.equal(delivery(server(false)).tone, "warn");
+  // DNS did not answer: neither good nor bad.
+  const lost = server(false);
+  const d = delivery({ ...lost, records: lost.records.map((r) => (r.type === "TXT" ? { ...r, unknown: true } : r)) });
+  assert.deepEqual([d.statement, d.tone], ["I could not check whether receivers trust your mail", "neutral"]);
 });
 
 test("a host's certificate is its own name's, else its domain's wildcard; the bar is the life that is over", async () => {

@@ -40,6 +40,8 @@ export function delivery(s: S["MailServer"], now = Date.now()): { statement: str
     .filter((m) => m.key !== "check")
     .map((m) => ({ key: m.key, icon: ICON[m.icon] ?? "info", title: title(m.key, m.tone), note: m.text, tone: m.tone, links: m.links }));
   const warn = rows.filter((r) => r.tone === "warn");
+  // Without its row the lookup failed (mailStates).
+  const trust = rows.some((r) => r.key === "trust");
   const statement = rows.some((r) => r.key.startsWith("list-"))
     ? `${s.domain} is on a blocklist`
     : warn.some((r) => r.key === "trust")
@@ -48,8 +50,10 @@ export function delivery(s: S["MailServer"], now = Date.now()): { statement: str
         ? warn.length === 1
           ? "One thing keeps mail from arriving well"
           : `${warn.length} things keep mail from arriving well`
-        : "Receivers trust your mail";
-  return { statement, tone: warn.length ? "warn" : "ok", rows };
+        : trust
+          ? "Receivers trust your mail"
+          : "I could not check whether receivers trust your mail";
+  return { statement, tone: warn.length ? "warn" : trust ? "ok" : "neutral", rows };
 }
 
 /** The senders with a limit of their own (E-541); 0 is no limit. */
