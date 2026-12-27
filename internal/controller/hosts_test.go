@@ -227,7 +227,7 @@ func TestAppHosts(t *testing.T) {
 		t.Fatal(err)
 	}
 	touch()
-	says(office, "host turn: TCP route chart-tcp of the app serves relay.cell.localhost")
+	says(office, cell.PartAddress.Waits("turn: TCP route chart-tcp of the app serves relay.cell.localhost"))
 	if err := k8s.Delete(ctx, chartTCP); err != nil {
 		t.Fatal(err)
 	}

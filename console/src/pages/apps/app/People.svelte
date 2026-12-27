@@ -72,6 +72,9 @@
   <!-- After the faces above it, else they push it down. -->
   {#if s.week && app.url && (b || s.whole || !s.sees)}
     <div class="wk"><span class="ax-cap">How busy it was</span><Bars days={s.week.use} down={s.week.down} small label="Requests to {s.title} through its address on each of the last seven days" /></div>
+  {:else if app.owner && app.url && s.admin && !s.whole}
+    <!-- What stands below it here waits where it will be. -->
+    <div class="wk coming" aria-hidden="true"><span class="ax-cap">How busy it was</span><Bars days={[0, 0, 0, 0, 0, 0, 0]} down={[]} small label="" /></div>
   {/if}
   {#if until}<p class="small until">Goes after {until}, unless it is opened.</p>{/if}
   {#if app.owner && s.admin}
@@ -185,6 +188,9 @@
     display: grid;
     gap: 2px;
     margin-top: 20px;
+  }
+  .coming {
+    visibility: hidden;
   }
   .until {
     margin-top: 12px;
