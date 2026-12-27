@@ -859,13 +859,14 @@ func (s *Server) warnBudget(ctx context.Context) error {
 		for _, l := range []struct {
 			due     []due
 			subject string
+			feels   cell.Feeling
 			say     []string
 		}{
-			{usedUp, "An AI budget is used up", []string{
+			{usedUp, "An AI budget is used up", cell.Asks, []string{
 				"An AI budget for this month is used up:",
 				"Agents, apps and tools that use it pause now, and the search of the knowledge finds exact words only. What people ask the agents waits and is not lost. The rest keeps running: your apps, your backups and your updates.",
 				"At the start of next month everything goes on by itself. If it should go on now, raise the budget: what waits goes on at once."}},
-			{nearBy, "An AI budget is nearly used up", []string{
+			{nearBy, "An AI budget is nearly used up", "", []string{
 				"An AI budget for this month is nearly used up:",
 				"Everything still works. Once a budget is used up, agents, apps and tools that use it pause until next month, and the search of the knowledge finds exact words only.",
 				"Is that fine for you? Then you do not have to do anything. If they should go on, raise the budget."}},
@@ -879,13 +880,13 @@ func (s *Server) warnBudget(ctx context.Context) error {
 			if len(lines) == 0 {
 				continue
 			}
-			say := slices.Clone(l.say)
+			say, more := slices.Clone(l.say), []string(nil)
 			say[0] += "\n\n- " + strings.Join(lines, "\n- ")
 			if len(sp.Unpriced) > 0 {
-				say = append(say, "I do not know what "+strings.Join(sp.Unpriced, ", ")+" costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under \"What a model costs\".")
+				more = append(more, "I do not know what "+strings.Join(sp.Unpriced, ", ")+" costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under \"What a model costs\".")
 			}
-			mail := cell.Letter{Subject: l.subject, Say: say,
-				See: "See what the AI was used for and change the budget", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}
+			mail := cell.Letter{Subject: l.subject, Feels: l.feels, Say: say, More: more,
+				See: "See the AI budget", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}
 			if err := s.post(ctx, m, []cell.Reader{reader(u)}, mail); err != nil {
 				failed = append(failed, fmt.Errorf("%s: %w", u.Email, err))
 				continue

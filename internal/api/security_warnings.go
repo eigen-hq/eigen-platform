@@ -455,12 +455,12 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 			}
 		}
 		slices.Sort(admins)
-		return what, cell.Letter{Subject: "Did you know? " + what, Say: []string{at,
+		return what, cell.Letter{Subject: "Did you know? " + what, Feels: cell.Asks, Say: []string{at,
 			"If you know about it, all is well. If not, ask " + cmp.Or(oneOf(admins), "an admin of your company") + " right away: they see what happened, and can undo it."},
 			Domain: cfg.Domain}
 	}
-	l = cell.Letter{Subject: "Did you know? " + what, Say: []string{at, help},
-		See: "See what happened before and after", Link: fmt.Sprintf("https://%s/audit", cfg.Host("console")),
+	l = cell.Letter{Subject: "Did you know? " + what, Feels: cell.Asks, Say: []string{at, help},
+		See: "See what happened", Link: fmt.Sprintf("https://%s/audit", cfg.Host("console")),
 		Raw: fmt.Sprintf("%s by %s on %s", a.Action, a.Actor, strings.Join(a.Targets, ", ")), Domain: cfg.Domain}
 	if a.Detail != "" {
 		l.Raw += ", " + a.Detail
@@ -469,9 +469,10 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 		l.Raw += ", task " + a.Task
 	}
 	if a.Action == leaveAction {
-		l.Subject = what
+		l.Subject, l.Feels = what, ""
 		l.Say[1] = "You do not have to do anything."
 		if a.Outcome == store.Failed {
+			l.Feels = cell.Worried
 			l.Say[1] = "Something could not be closed, so they may still get in somewhere. Open Team and look at them: it says what is still open."
 		}
 	}

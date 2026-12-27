@@ -58,7 +58,7 @@ func (s Sender) mail(ctx context.Context, c client.Client, m cell.Mail, to []cel
 	refused, away := &cell.Refused{By: map[string]error{}}, []error(nil)
 	company, zone := reads(ctx, c)
 	for _, copied := range l.Copies(to, company, zone) {
-		if m.Language = copied.Language; s != nil {
+		if m.Language, m.Page = copied.Language, copied.Page; s != nil {
 			err = s(ctx, m, copied.To, copied.Subject, copied.Body)
 		} else {
 			err = m.Send(ctx, copied.To, copied.Subject, copied.Body)
@@ -250,8 +250,11 @@ func short(l cell.Letter) cell.Letter {
 	if over <= 0 {
 		return l
 	}
-	l.Say = slices.Clone(l.Say)
+	l.Say, l.More = slices.Clone(l.Say), slices.Clone(l.More)
 	parts := []*string{&l.Raw, &l.Quoted}
+	for i := range slices.Backward(l.More) {
+		parts = append(parts, &l.More[i])
+	}
 	for i := range slices.Backward(l.Say) {
 		parts = append(parts, &l.Say[i])
 	}

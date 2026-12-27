@@ -72,7 +72,7 @@ func (s *Server) watchChecks() func(context.Context) error {
 			if now.Sub(back) < backAfter {
 				return nil
 			}
-			if _, err := s.tellAll(ctx, cell.Letter{Subject: "Your cell looks after itself again", Say: []string{
+			if _, err := s.tellAll(ctx, cell.Letter{Subject: "Your cell looks after itself again", Feels: cell.Glad, Say: []string{
 				fmt.Sprintf("It had stopped on %s. For the last %s it has checked itself every minute again.", stopped.Since.UTC().Format(cell.Stamp), cell.Took(backAfter)),
 				"Backups, updates and repairs that were due meanwhile come by themselves. You do not have to do anything."},
 				See: "See how your cell is now"}, now); err != nil {
@@ -95,7 +95,7 @@ func (s *Server) watchChecks() func(context.Context) error {
 		if now.Sub(st.Checked) < stoppedAfter || now.Sub(watched) < stoppedAfter {
 			return nil
 		}
-		went, err := s.tellAll(ctx, cell.Letter{Subject: "Your cell has stopped looking after itself", Say: []string{
+		went, err := s.tellAll(ctx, cell.Letter{Subject: "Your cell has stopped looking after itself", Feels: cell.Alarmed, Say: []string{
 			fmt.Sprintf("Since %s your cell has not checked itself. Your apps keep running, but until that works again nothing is repaired, no new backup is made, no update comes, and you hear of no other problem.", st.Checked.UTC().Format(cell.Stamp)),
 			"What helps most often: restart the cell's first machine, with the restart button at its hosting provider or on the machine itself. The apps on it are away for a few minutes. The cell tells you once it looks after itself again."},
 			See: "See what else is known",

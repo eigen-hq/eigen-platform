@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -216,6 +217,8 @@ type Mail struct {
 	TLS      bool
 	// Language is the one of the mail it sends (Letter.Post); "" is English.
 	Language string
+	// Page is that mail drawn; without one Send draws its text.
+	Page Page
 }
 
 // Own reports whether m is the cell's own mail server.
@@ -392,12 +395,12 @@ func Reached(err error) error {
 }
 
 // Send mails body to the given addresses, all in To: as plain text, and
-// drawn as a page for programs that show one (letterHTML). An address the
+// drawn as a page for programs that show one (Letter.page). An address the
 // server refuses keeps no other from the mail: the error is a Refused then.
 func (m Mail) Send(ctx context.Context, to []string, subject, body string) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	msg, err := message(m.Language, m.From, to, subject, body)
+	msg, err := message(m, to, subject, body)
 	if err != nil {
 		return err
 	}
@@ -445,34 +448,41 @@ func handOver(c *smtp.Client, from string, to []string, msg string) error {
 	return nil
 }
 
-// message is the whole mail, headers and both its forms.
-func message(lang, from string, to []string, subject, body string) (string, error) {
+// message is the whole mail, headers and both its forms, the drawn one with
+// its picture.
+func message(m Mail, to []string, subject, body string) (string, error) {
 	id := make([]byte, 12)
 	if _, err := rand.Read(id); err != nil {
 		return "", err
 	}
-	_, domain, _ := strings.Cut(from, "@")
-	var forms strings.Builder
-	w := multipart.NewWriter(&forms)
-	for _, form := range [][2]string{{"text/plain", body}, {"text/html", letterHTML(lang, subject, body)}} {
-		p, err := w.CreatePart(textproto.MIMEHeader{"Content-Type": {form[0] + "; charset=utf-8"}, "Content-Transfer-Encoding": {"quoted-printable"}})
-		if err != nil {
-			return "", err
-		}
-		q := quotedprintable.NewWriter(p)
-		if _, err := q.Write([]byte(form[1])); err != nil {
-			return "", err
-		}
-		if err := q.Close(); err != nil {
-			return "", err
-		}
+	page := m.Page
+	if page.HTML == "" {
+		page = Letter{Subject: subject, Say: blank.Split(body, -1)}.page("", time.UTC)
+	}
+	_, domain, _ := strings.Cut(m.From, "@")
+	var forms, drawn strings.Builder
+	w, inner := multipart.NewWriter(&forms), multipart.NewWriter(&drawn)
+	err := errors.Join(
+		words(w, "text/plain", body),
+		words(inner, "text/html", page.HTML),
+		picture(inner, page.Face),
+		inner.Close())
+	if err != nil {
+		return "", err
+	}
+	p, err := w.CreatePart(textproto.MIMEHeader{"Content-Type": {"multipart/related; type=\"text/html\"; boundary=" + inner.Boundary()}})
+	if err != nil {
+		return "", err
+	}
+	if _, err := p.Write([]byte(drawn.String())); err != nil {
+		return "", err
 	}
 	if err := w.Close(); err != nil {
 		return "", err
 	}
 	var msg strings.Builder
 	for _, h := range [][2]string{
-		{"From", from}, {"To", strings.Join(to, ", ")}, {"Subject", mime.QEncoding.Encode("utf-8", subject)},
+		{"From", m.From}, {"To", strings.Join(to, ", ")}, {"Subject", mime.QEncoding.Encode("utf-8", subject)},
 		{"Date", time.Now().UTC().Format(time.RFC1123Z)}, {"Message-ID", "<" + hex.EncodeToString(id) + "@" + domain + ">"},
 		{"MIME-Version", "1.0"}, {"Content-Type", "multipart/alternative; boundary=" + w.Boundary()},
 		{"Auto-Submitted", "auto-generated"},
@@ -483,4 +493,34 @@ func message(lang, from string, to []string, subject, body string) (string, erro
 		fmt.Fprintf(&msg, "%s: %s\r\n", h[0], h[1])
 	}
 	return msg.String() + "\r\n" + forms.String(), nil
+}
+
+// words adds a text to a mail.
+func words(w *multipart.Writer, kind, s string) error {
+	p, err := w.CreatePart(textproto.MIMEHeader{"Content-Type": {kind + "; charset=utf-8"}, "Content-Transfer-Encoding": {"quoted-printable"}})
+	if err != nil {
+		return err
+	}
+	q := quotedprintable.NewWriter(p)
+	if _, err := q.Write([]byte(s)); err != nil {
+		return err
+	}
+	return q.Close()
+}
+
+// picture adds the face a page shows, which no program lists as a file.
+func picture(w *multipart.Writer, png string) error {
+	p, err := w.CreatePart(textproto.MIMEHeader{"Content-Type": {"image/png"}, "Content-Transfer-Encoding": {"base64"},
+		"Content-Id": {"<" + faceID + ">"}, "Content-Disposition": {"inline"}})
+	if err != nil {
+		return err
+	}
+	for s := base64.StdEncoding.EncodeToString([]byte(png)); s != ""; {
+		line := s[:min(76, len(s))]
+		if _, err := p.Write([]byte(line + "\r\n")); err != nil {
+			return err
+		}
+		s = s[len(line):]
+	}
+	return nil
 }

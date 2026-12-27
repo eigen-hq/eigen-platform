@@ -103,9 +103,9 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	if len(due) > 1 {
 		subject, happened = fmt.Sprintf("Your cell made %d changes for you", len(due)), fmt.Sprintf("%d changes ran by themselves since the last mail.", len(due))
 	}
-	l := cell.Letter{Subject: subject, Say: []string{happened + " You do not have to do anything.", b.String(),
-		"Not happy with one? Open it and undo it. You also decide there what agents may do alone and where they ask you first."},
-		See: "See all changes", Link: "https://" + cfg.Host("console") + "/changes", Domain: cfg.Domain}
+	l := cell.Letter{Subject: subject, Feels: cell.Glad, Say: []string{happened + " You do not have to do anything.", b.String()},
+		More: []string{"Not happy with one? Open it and undo it. You also decide there what agents may do alone and where they ask you first."},
+		See:  "See all changes", Link: "https://" + cfg.Host("console") + "/changes", Domain: cfg.Domain}
 	// Sent before it is marked: a mark that fails lists the change again.
 	if err := notify.Sender(s.Send).Mail(ctx, s.Client, *m, to, l); err != nil {
 		return fmt.Errorf("summary of what applied itself: %w", err)
