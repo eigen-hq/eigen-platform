@@ -33,6 +33,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -46,6 +47,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/movefake"
 )
 
@@ -177,7 +179,7 @@ func Up(ctx context.Context, root string) (*World, error) {
 	}
 	w.doing.Go(func() { m.run(ctx) })
 	w.doing.Go(func() { (&around{w: w, kube: w.kube, seen: w.seen, ca: w.ca, cleared: map[types.UID]bool{}}).run(ctx) })
-	if err := w.install(ctx); err != nil {
+	if err := errors.Join(w.install(ctx), w.day(ctx)); err != nil {
 		return w, err
 	}
 	if err := w.storage(ctx); err != nil {
@@ -761,6 +763,21 @@ func (w *World) install(ctx context.Context) error {
 		return fmt.Errorf("the installer: %w\n%s", err, text)
 	}
 	return nil
+}
+
+// day keeps the cell's night half a day away. Between one and five in the
+// morning it would bring its apps new versions while a test is at them; a test
+// that wants that says so (Update).
+func (w *World) day(ctx context.Context) error {
+	var night corev1.ConfigMap
+	if err := w.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Updates}, &night); err != nil {
+		return err
+	}
+	if night.Data == nil {
+		night.Data = map[string]string{}
+	}
+	night.Data["start"], night.Data["hours"] = strconv.Itoa(time.Now().UTC().Add(12*time.Hour).Hour()), "1"
+	return w.kube.Update(ctx, &night)
 }
 
 // curlShim is the installer's curl: what it downloads stays for the next
