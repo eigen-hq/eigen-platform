@@ -5,7 +5,7 @@ import { audience, lookupWords, picture, signedInWords, summary, wayIn, type BAp
 
 const app = (a: Partial<BApp> & Pick<BApp, "name">): BApp => ({
   title: a.name, wayIn: "proxy", groups: [], mayOpen: [], ports: [], names: [], internet: false, outbound: [],
-  hosts: [], models: [], jobs: [], expected: [], waiting: 0, ...a,
+  hosts: [], models: [], jobs: [], expected: [], waiting: 0, appTools: [], usedBy: [], ...a,
 });
 const host = (h: Partial<BHost> & Pick<BHost, "host">): BHost => ({
   lookups: 1, refused: 0, days: [0, 0, 0, 0, 0, 0, 1], first: "", last: "", new: false, expected: false, ...h,
@@ -55,7 +55,7 @@ test("an app's way in and audience read in plain words", () => {
 
 test("the head answers the three questions", () => {
   const anthropic = { name: "anthropic", kind: "anthropic" as const, country: "US", inside: false, models: ["claude-x"], input: 1, output: 1, cost: 0, unpriced: [],
-    users: [{ kind: "app" as const, name: "wiki", data: "", models: [], input: 1, output: 1 }] };
+    users: [{ kind: "app" as const, name: "wiki", data: "", models: [], input: 1, output: 1, cost: 0 }] };
   assert.deepEqual(summary(cell([payroll, wiki, forms, db], { models: { providers: [anthropic], targets: [] } })), [
     "2 people reach 3 apps; 1 is open to anyone with the link.",
     "This month 1 app and the agents sent data to 1 AI provider.",

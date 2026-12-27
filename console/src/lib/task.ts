@@ -38,7 +38,7 @@ const packer = { name: "Packer", does: "makes an open-source project installable
 const agents = { diagnose: ops, package: packer, ask: ops, request: ops, alert: ops, round: ops } as const satisfies Record<Task["kind"], { name: string; does: string }>;
 
 /** The agent a task names, else the one whose account took it, if any. */
-export function agentName(t: Task): string | undefined {
+export function agentName(t: Pick<Task, "agent" | "assignee">): string | undefined {
   return t.agent ?? agentOf(t.assignee);
 }
 

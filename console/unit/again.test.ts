@@ -77,7 +77,7 @@ test("a refused step waits for the sign-in and goes out once more as it was", { 
     store.set("cell.tokens", JSON.stringify({ access: "new", idToken: "", expires: Date.now() + 200_000, obtained: Date.now() }));
     return true;
   });
-  const done = await client.DELETE("/v0/users/{username}", { params: { path: { username: "tom" } }, body: { successor: "mira" } as never });
+  const done = await client.DELETE("/v0/users/{name}", { params: { path: { name: "tom" } }, body: { successor: "mira" } as never });
   assert.equal(done.response.status, 204);
   assert.deepEqual(asked, [["Please confirm that it is you", 3600]]);
   assert.deepEqual(got, ['DELETE Bearer old en {"successor":"mira"}', 'DELETE Bearer new en {"successor":"mira"}']);
@@ -85,7 +85,7 @@ test("a refused step waits for the sign-in and goes out once more as it was", { 
   // They leave it: it is not sent again, and nothing is called a failure.
   old();
   onWho(async () => false);
-  await assert.rejects(client.DELETE("/v0/users/{username}", { params: { path: { username: "tom" } } }), isLeft);
+  await assert.rejects(client.DELETE("/v0/users/{name}", { params: { path: { name: "tom" } } }), isLeft);
   assert.equal(got.length, 3);
 
   // What a page only reads takes the whole page to the sign-in.

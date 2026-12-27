@@ -62,7 +62,7 @@ const me = { ...people[guest ? "guest" : role], role, agentReady: !process.env.M
 // Who decides a change (the API's mayDecide): an admin each, a manager those of apps open only to
 // their departments, nobody else. Who does not decide one reads no patch of
 // it, an auditor aside.
-const decides = (c: Cell, x: S["Change"]): S["Change"] => {
+const decides = (c: Cell, x: Change): Change => {
   const groups = c.apps.find((a) => a.name === x.app)?.groups ?? [];
   return role === "admin" || (role === "manager" && groups.length > 0 && groups.every((g) => me.groups.includes(g))) ? x : { ...x, mayDecide: false, ...(role === "auditor" ? {} : { patch: null }) };
 };
@@ -308,14 +308,14 @@ function ownAnswer(method: string, d: string | undefined, body: Record<string, u
 function ownedBy(c: Cell, person: string): S["OwnedApp"][] {
   const apps: S["OwnedApp"][] = c.apps
     .filter((a) => a.owner === person)
-    .map((a) => ({ name: a.name, title: a.title, image: (a.spec.source as { image?: { repository?: string } } | undefined)?.image?.repository }));
+    .map((a) => ({ name: a.name, title: a.title || a.name, image: (a.spec.source as { image?: { repository?: string } } | undefined)?.image?.repository }));
   const helper = others.find((o) => o.person === person);
   if (helper) apps.push({ name: helper.app, title: `${helper.name.split(" ")[0]}'s assistant`, image: "registry.cell-system/apps/hermes", assistant: true });
   return apps;
 }
 
 function everyone(quiet?: boolean): S["AssistantsOverview"] {
-  const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as "running", since: own.since, spent: own.spent }];
+  const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as S["AssistantsOverview"]["people"][number]["state"], since: own.since, spent: own.spent }];
   const people = [...mine, ...others].map((p) => {
     const limit = p.person === me.username ? Math.min(ownLimit ?? ownSettings.limit, ownSettings.limit) : ownSettings.limit;
     // In the design's quiet states nobody's assistant sits at its limit.
@@ -329,6 +329,20 @@ function everyone(quiet?: boolean): S["AssistantsOverview"] {
 let domain = "localhost";
 const streams = new Set<ServerResponse>();
 const tell = (e: object) => streams.forEach((s) => s.write(`data: ${JSON.stringify(e)}\n\n`));
+
+type Change = S["ChangeRequest"];
+/** A change this person asks for, as it waits for a yes. */
+const asks = (app: string, action: Change["action"], name: string, more: Partial<Change> = {}): Change => ({
+  name, app, action, requester: { kind: "Human", name: me.username }, reason: "", risk: "low", patch: null, approval: { required: true, at: null }, phase: "WaitingForApproval", revision: "",
+  createdAt: new Date().toISOString(), startedAt: null, finishedAt: null, checks: [], mayDecide: true, checkedFrom: null, platformApi: [],
+  rollback: action === "update" ? { kind: "restore", loses: ["database", "volume:data"] } : { kind: "none" }, ...more,
+});
+/** Adds a change to the history, and tells the pages that look at it. */
+const add = (c: Cell, ch: Change): Change => {
+  c.changes.unshift(ch);
+  tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
+  return ch;
+};
 
 // A task as the API shows it: its steps only when read alone (E-245).
 // What ended long ago is in the lists only for those who go back to it (E-1057).
@@ -885,7 +899,7 @@ function fileRoom(): NonNullable<S["Storage"]["files"]> {
 }
 
 /** What the apps find in the demo, by the words in it. */
-const FOUND = [
+const FOUND: { app: string; title: string; url: string; found: { title: string; text?: string; url: string }[] }[] = [
   { app: "crm", title: "Eigen CRM", url: "https://crm.example-apps.com", found: [
     { title: "Hoffmann Dental", text: "Customer since May. An offer for the onboarding is open.", url: "https://crm.example-apps.com/to/company/12" },
     { title: "Petra Hoffmann", text: "Runs the practice of Hoffmann Dental", url: "https://crm.example-apps.com/to/person/31" },
@@ -907,7 +921,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   const out = respond(c, method, path, query, body);
   // What the person asks for and may decide themselves runs at once (E-692).
   const ch = out as Partial<S["ChangeRequest"]> | null;
-  if (method === "GET" || path.startsWith("/v0/changes/") || !ch?.approval || ch.phase !== "WaitingForApproval" || !ch.mayDecide || role === "agent") return out;
+  if (method === "GET" || path.startsWith("/v0/changes/") || !ch?.approval || ch.phase !== "WaitingForApproval" || !ch.mayDecide) return out;
   return ch.requester?.name === me.username ? respond(c, "POST", `/v0/changes/${ch.name}/approve`, new URLSearchParams(), { revision: ch.revision ?? "" }) : out;
 }
 /** An app goes back to a backup: first it is backed up itself, as on a cell, then it takes a moment. */
@@ -1276,12 +1290,11 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         }, after);
       step(1500, "Build", () => (deploy.detected = { kind: "manifest", path: "cell.yaml" }));
       step(4000, "WaitingForApproval", () => {
-        const change: S["ChangeRequest"] = {
-          name: `${deploy.name}-update`, app: b!, action: "update", requester: { kind: "Human", name: me.username }, risk: "medium", createdAt: new Date().toISOString(), startedAt: null, finishedAt: null,
+        const change = asks(b!, "update", `${deploy.name}-update`, {
+          risk: "medium", revision: `${b}-uid/1`, editable: false,
           reason: `Takes ${b} from its repository ${r.url} at ${ref} from now on. Its data, settings, addresses and who may open it stay. It then ${follow === "releases" ? "follows each new release" : follow === "commits" ? "follows every new commit" : "holds its version"}.`,
-          patch: { version: ref.replace(/^v/, ""), source: { image: { repository: `registry.cell/${b}` } } }, approval: { required: true, at: null }, phase: "WaitingForApproval", checks: [], mayDecide: true, revision: `${b}-uid/1`,
-          checkedFrom: null, rollback: { kind: "restore", loses: ["database", "volume:data"] }, platformApi: [], editable: false,
-        };
+          patch: { version: ref.replace(/^v/, ""), source: { image: { repository: `registry.cell/${b}` } } },
+        });
         c.changes.unshift(change);
         deploy.change = change.name;
       });
@@ -1483,29 +1496,14 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const day = pick ? (c.backups.find((x) => x.name === pick)!.completedAt ?? now).slice(0, 10) : "";
       const fit = copy ? weigh(c, { apps: [{ copyOf: a.name }] }).wishes[0]! : undefined;
       if (fit?.fits === "no" && !body.whenRoom) throw new Refused(409, `There is no room for ${a.title} (copy) yet`, { code: "no-room", detail: `${fit.why} Nothing was installed.`, ways: ways(c) });
-      const ch: Cell["changes"][number] = {
-        name: `${a.name}-${copy ? "copy" : "restore"}-${Math.random().toString(36).slice(2, 7)}`,
-        app: copy ? `${a.name}-copy` : a.name,
-        action: copy ? "install" : "restore",
-        ...(pick ? { restores: pick } : {}),
-        ...(file ? { path: file, risk: "low", output: file.includes("Invoice") ? file : file.replace(/(\.[^./]+)?$/, (ext) => ` (${day})${ext}`) } : {}),
-        ...(minute ? { at: minute.replace(/:\d\d(\.\d+)?Z$/, ":00Z") } : {}),
-        requester: { kind: "Human", name: me.username },
+      const ch = asks(copy ? `${a.name}-copy` : a.name, copy ? "install" : "restore", `${a.name}-${copy ? "copy" : "restore"}-${Math.random().toString(36).slice(2, 7)}`, {
         reason: String(body.reason || (copy ? "look into a backup" : "bring the data back")),
-        risk: "high",
-        patch: null,
-        approval: { required: true, at: null },
-        phase: "WaitingForApproval",
-        createdAt: now,
-        startedAt: null,
-        finishedAt: null,
-        checks: [],
-        mayDecide: true,
-        checkedFrom: null,
-        rollback: { kind: "none" },
-        platformApi: [],
+        risk: file ? "low" : "high",
+        ...(pick ? { restores: pick } : {}),
+        ...(file ? { path: file, output: file.includes("Invoice") ? file : file.replace(/(\.[^./]+)?$/, (ext) => ` (${day})${ext}`) } : {}),
+        ...(minute ? { at: minute.replace(/:\d\d(\.\d+)?Z$/, ":00Z") } : {}),
         ...(fit?.fits === "no" ? { phase: "Pending" as const, waitsFor: "no-room" as const, message: `Waits for room. ${fit.why}`, approval: { required: true, decision: "Approved" as const, by: me.username, at: now } } : {}),
-      };
+      });
       c.changes.unshift(ch);
       // The copy shows at once, so Storage's clean up has something to remove.
       if (copy && pick && fit?.fits !== "no" && !c.apps.some((x) => x.name === ch.app)) c.apps.push({ ...a, name: ch.app, title: `${a.title} (copy)`, copyOf: { app: a.name, backup: pick } });
@@ -1515,26 +1513,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     // A restart (E-552's app page): a change that waits for a yes, as the restore does.
     case "POST apps/:name/restart": {
       const a = find(c.apps, b!, "app");
-      const ch: Cell["changes"][number] = {
-        ...c.changes[0]!,
-        name: `${a.name}-restart-${Math.random().toString(36).slice(2, 7)}`,
-        app: a.name,
-        action: "restart",
-        requester: { kind: "Human", name: me.username },
-        reason: String(body.reason ?? ""),
-        risk: "low",
-        patch: null,
-        approval: { required: true, at: null },
-        phase: "WaitingForApproval",
-        createdAt: now,
-        startedAt: null,
-        finishedAt: null,
-        task: undefined,
-        mayDecide: true,
-      };
-      c.changes.unshift(ch);
-      tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
-      return ch;
+      return add(c, asks(a.name, "restart", `${a.name}-restart-${Math.random().toString(36).slice(2, 7)}`, { reason: String(body.reason ?? "") }));
     }
     // A backup now is no change: it starts at once and ends a little later.
     case "POST apps/:name/backups": {
@@ -1579,36 +1558,13 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "POST apps/:name/first-sign-in/done": {
       const a = find(c.apps, b!, "app");
       if (!a.firstSignIn.pending) throw new Refused(409, `The setup is done already | ${a.name} does not wait for anything. | Open it on its page.`);
-      const ch = {
-        ...c.changes[0],
-        name: `${a.name}-update-mock-${c.changes.length}`,
-        app: a.name,
-        action: "update" as const,
-        requester: { kind: "Human" as const, name: me.username },
-        reason: "setup done: open the app to the people its access names",
-        risk: "low",
-        patch: { firstSignIn: { pending: null } } as never,
-        approval: { required: true, at: null },
-        phase: "WaitingForApproval" as const,
-        revision: "",
-        createdAt: new Date().toISOString(),
-        startedAt: null,
-        finishedAt: null,
-        task: undefined,
-        mayDecide: true,
-      };
-      c.changes.unshift(ch);
-      tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
-      return ch;
+      return add(c, asks(a.name, "update", `${a.name}-update-mock-${c.changes.length}`, { reason: "setup done: open the app to the people its access names", patch: { firstSignIn: { pending: null } } }));
     }
     case "POST apps/:name/first-sign-in/password": {
       // A new password for its admin (E-635), by the app's own command.
       const a = find(c.apps, b!, "app");
       if (!a.firstSignIn.reset) throw new Refused(409, `The platform does not know how ${a.title} sets a new admin password.`);
-      const ch = { ...c.changes[0], name: `${a.name}-password-mock-${c.changes.length}`, app: a.name, action: "password" as const, requester: { kind: "Human" as const, name: me.username }, reason: "a new password for its admin", risk: "low", patch: undefined, approval: { required: true, at: null }, phase: "WaitingForApproval" as const, revision: "", createdAt: new Date().toISOString(), startedAt: null, finishedAt: null, task: undefined, mayDecide: true };
-      c.changes.unshift(ch);
-      tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
-      return ch;
+      return add(c, asks(a.name, "password", `${a.name}-password-mock-${c.changes.length}`, { reason: "a new password for its admin" }));
     }
     case "GET apps/:name/logs":
       return Array.from({ length: 40 }, (_, i) => logLine(b!, Date.now() - (40 - i) * 7000, i, query.get("previous") === "true")).join("\n");
@@ -1677,23 +1633,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         if (v.endsWith(".8")) throw new Refused(502, `The registry did not answer for version ${v}: nothing changed, try again in a minute. (registry ${repo.split("/")[0]}: 503 Service Unavailable)`);
         body.patch = { ...asked, digests: { [v]: mockDigest(`${repo}:${v}`) } };
       }
-      const ch = {
-        ...c.changes[0],
-        name: `${a.name}-update-mock-${c.changes.length}`,
-        app: a.name,
-        action: "update" as const,
-        requester: { kind: "Human" as const, name: me.username },
-        reason: String(body.reason ?? ""),
-        risk: "high",
-        patch: (body.patch ?? null) as never,
-        approval: { required: true, at: null },
-        phase: "WaitingForApproval" as const,
-        createdAt: new Date().toISOString(),
-        startedAt: null,
-        finishedAt: null,
-        task: undefined,
-        mayDecide: true,
-      };
+      const ch = asks(a.name, "update", `${a.name}-update-mock-${c.changes.length}`, { reason: String(body.reason ?? ""), risk: "high", patch: (body.patch as Record<string, unknown> | undefined) ?? null });
       // The owner's own change is theirs to decide and runs at once (E-190).
       const net = (body.setup as S["DeploySetup"] | undefined)?.internet;
       if (a.owner === me.username && net) {
@@ -1701,9 +1641,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         spec.needs = { ...spec.needs, internet: net.use };
         Object.assign(ch, { phase: "Succeeded", patch: { needs: { internet: net.use } }, approval: { required: true, decision: "Approved", by: "policy:personal", at: ch.createdAt }, finishedAt: ch.createdAt });
       }
-      c.changes.unshift(ch);
-      tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
-      return ch;
+      return add(c, ch);
     }
     case "GET hosting":
       return process.env.MOCK_HOSTED ? { plan: { name: "Example Hosting", url: "https://hosting.example/account", machine: { price: 59, currency: "EUR", disk: 240 * 2 ** 30 }, books: true } } : {};
@@ -1724,7 +1662,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         .filter((a) => a.data && a.data.volumes > 0)
         .map((a, i) => {
           const copies = a.data!.secondCopy === "On" ? 2 : 1;
-          const db = a.spec.needs?.database ? roomOf(a.spec.needs.database.size ?? "1Gi") * 0.4 : 0;
+          const base = (a.spec.needs as { database?: { size?: string } } | undefined)?.database;
+          const db = base ? roomOf(base.size ?? "1Gi") * 0.4 : 0;
           return { app: a.name, files: Math.round(roomOf(a.data!.size) * Math.max(0.1, 0.7 - i * 0.08) * copies), database: Math.round(db * copies) };
         })
         .sort((x, y) => y.files + y.database - (x.files + x.database));
@@ -1736,15 +1675,13 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return fileRoom();
     }
     case "DELETE leftovers/:name": {
-      if (role !== "admin" && role !== "agent") throw new Refused(403, "admins only");
+      if (role !== "admin") throw new Refused(403, "admins only");
       if (c.apps.some((a) => a.name === b)) throw new Refused(409, `This data is still in use | ${b} runs with it. | Remove the app together with its data if you need neither.`);
       if (!leftovers.some((l) => l.app === b)) throw new Refused(404, `There is no such data any more | Nothing of ${b} is left here. | Its backups may still hold it (listBackups)`);
       // Recorded waiting; the page's confirm approves it, and the data goes.
       const left = leftovers.find((l) => l.app === b)!;
       leftovers = leftovers.filter((l) => l.app !== b);
-      const ch = { ...c.changes[0], name: `${b}-remove-${Math.random().toString(36).slice(2, 7)}`, app: b!, action: "remove" as const, deleteData: true, requester: { kind: "Human" as const, name: me.username }, reason: `delete the data ${b} left when it was removed; ${left.backup ? "its newest backup stays" : "no backup holds it, so it is gone for good"}`, risk: "high", approval: { required: true, at: null }, phase: "WaitingForApproval" as const, mayDecide: role === "admin", revision: "", createdAt: new Date().toISOString() };
-      c.changes.unshift(ch);
-      return ch;
+      return add(c, asks(b!, "remove", `${b}-remove-${Math.random().toString(36).slice(2, 7)}`, { deleteData: true, risk: "high", mayDecide: role === "admin", reason: `delete the data ${b} left when it was removed; ${left.backup ? "its newest backup stays" : "no backup holds it, so it is gone for good"}` }));
     }
     case "GET extras":
       return listExtras(c);
@@ -1852,7 +1789,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return between(taskView(find(c.tasks, b!, "task"), true));
     case "GET tasks/:name/items": {
       const t = c.tasks.find((x) => x.name === b);
-      if (t && between(t).withheld) throw new Refused(403, `This stays between ${t.requester.name} and the agent`);
+      if (t && between(taskView(t)).withheld) throw new Refused(403, `This stays between ${t.requester.name} and the agent`);
       return c.items[b!] ?? [];
     }
     case "GET catalog":
@@ -1870,7 +1807,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const r = body as S["UserRequest"];
       if (!/^[a-z0-9][a-z0-9._-]{1,62}$/.test(r.username ?? "")) throw new Refused(400, "username: small letters, digits and . _ -, 2 to 63 characters");
       if (c.users.some((u) => u.username === r.username)) throw new Refused(409, `${r.username} is taken`);
-      const u: S["User"] = { username: r.username, name: r.name, ...(r.email ? { email: r.email } : {}), groups: [...(r.groups ?? []), ...(r.guest ? ["cell-guests"] : [])], active: true, ...(r.machine ? { machine: true } : {}), ...(r.guest ? { guest: true, apps: r.apps ?? [] } : {}), ...(r.until ? { leave: { at: r.until, mailbox: "stays" as const, by: me.username } } : {}) };
+      const u: S["User"] = { username: r.username!, name: r.name ?? r.username!, ...(r.email ? { email: r.email } : {}), groups: [...(r.groups ?? []), ...(r.guest ? ["cell-guests"] : [])], active: true, ...(r.machine ? { machine: true } : {}), ...(r.guest ? { guest: true, apps: r.apps ?? [] } : {}), ...(r.until ? { leave: { at: r.until, mailbox: "stays" as const, by: me.username } } : {}) };
       if (r.guest && !u.email) throw new Refused(400, "Their mail address is missing | The invite goes there, and a new password when they forget theirs. | Type their address.");
       // The invite goes along where mail reaches them (E-1136).
       if (r.invite && u.email && c.mail.configured) u.invite = { state: "pending", sentAt: new Date().toISOString(), expires: new Date(Date.now() + 7 * 864e5).toISOString(), by: me.username };
@@ -2054,28 +1991,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "POST mail/restore": {
       const copy = String(body.copy ?? "");
       if (!c.mailBackup.copies.some((k) => k.name === copy)) throw new Refused(404, `This copy of the mail is not there any more | It was older than you keep them. | Pick another night (getMail) | raw: ${copy}; GET /v0/mail/backup lists those it holds`);
-      const change: Cell["changes"][number] = {
-        name: `cell-mail-restore-${Math.random().toString(36).slice(2, 7)}`,
-        app: "cell-mail",
-        action: "restore",
-        backup: copy,
-        requester: { kind: "Human", name: me.username },
-        reason: String(body.reason || "bring the mailboxes back"),
-        risk: "high",
-        patch: null,
-        approval: { required: true, at: null },
-        phase: "WaitingForApproval",
-        createdAt: now,
-        startedAt: null,
-        finishedAt: null,
-        checks: [],
-        mayDecide: true,
-        checkedFrom: null,
-        rollback: { kind: "none" },
-      };
-      c.changes.unshift(change);
-      tell({ type: "ADDED", kind: "ChangeRequest", name: change.name, app: change.app, phase: change.phase });
-      return change;
+      return add(c, asks("cell-mail", "restore", `cell-mail-restore-${Math.random().toString(36).slice(2, 7)}`, { backup: copy, risk: "high", reason: String(body.reason || "bring the mailboxes back") }));
     }
     // The mail domain (E-340): a domain whose name starts with "new" lacks
     // its DKIM record, so the switch waits for it.
@@ -2619,7 +2535,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       // setup on top, and the install waiting for their one look (E-355).
       deploy.found = { login: setup?.login ?? "proxy", database: setup?.database ?? { use: true, engine: "postgres" }, storage: setup?.storage ?? [{ path: "/data", size: "5Gi" }] };
       if (mode === "company") {
-        const change = { ...c.changes[0], name: `${deploy.name}-r0`, app: appName, action: "install", phase: "WaitingForApproval", revision: "", reason: `Deploy ${deploy.name}`, requester: { kind: "Human" as const, name: me.username }, approval: { required: true }, task: undefined, createdAt: now, startedAt: null, finishedAt: null } as S["ChangeRequest"];
+        const change = asks(appName, "install", `${deploy.name}-r0`, { reason: `Deploy ${deploy.name}` });
         c.changes.unshift(change);
         deploy.change = change.name;
         deploy.stage = "WaitingForApproval";
@@ -2658,7 +2574,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "DELETE apps/:name": {
       c.ended = [...(c.ended ?? []), b!];
       c.apps = c.apps.filter((a) => a.name !== b);
-      return { ...c.changes[0], name: `${b}-remove-${Math.random().toString(36).slice(2, 7)}`, app: b!, action: "remove" as const, requester: { kind: "Human" as const, name: me.username }, reason: "remove " + b, phase: "Running" as const, createdAt: new Date().toISOString() };
+      return asks(b!, "remove", `${b}-remove-${Math.random().toString(36).slice(2, 7)}`, { reason: "remove " + b, phase: "Running" });
     }
     case "GET apps/:name/data-copy":
       return [
@@ -2669,27 +2585,10 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "POST apps/:name/data-copy": {
       const a = find(c.apps, b!, "app");
       const from = String((body as { from?: string }).from);
-      const ch = {
-        ...c.changes[0],
-        name: `${a.name}-update-${Math.random().toString(36).slice(2, 7)}`,
-        app: a.name,
-        action: "update" as const,
-        requester: { kind: "Human" as const, name: me.username },
+      return add(c, asks(a.name, "update", `${a.name}-update-${Math.random().toString(36).slice(2, 7)}`, {
+        risk: "medium", patch: { needs: { database: { engine: "postgres", copyOf: { app: from, backup: `${from}-20261211-0200` } } } },
         reason: `Put a copy of the data of ${from}, from its backup of last night, into ${a.name}, the own app of ${me.username}. Only ${me.username} opens it; it replaces what its database holds now, and goes when the app goes.`,
-        risk: "medium",
-        patch: { needs: { database: { engine: "postgres", copyOf: { app: from, backup: `${from}-20261211-0200` } } } } as never,
-        approval: { required: true, at: null },
-        phase: "WaitingForApproval" as const,
-        revision: "",
-        createdAt: new Date().toISOString(),
-        startedAt: null,
-        finishedAt: null,
-        task: undefined,
-        mayDecide: true,
-      };
-      c.changes.unshift(ch);
-      tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
-      return ch;
+      }));
     }
     case "GET apps/:name/wishes": {
       const a = find(c.apps, b!, "app");
@@ -2807,7 +2706,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         const links = new Map<string, S["ContextGraph"]["links"][number]>();
         for (const t of all) {
           const was = links.get(pair(t.from, t.to));
-          const by = says(t.kind) as S["ContextLink"]["by"];
+          const by = says(t.kind) as S["ContextGraph"]["links"][number]["by"];
           if (!was || order.indexOf(by) < order.indexOf(was.by)) links.set(pair(t.from, t.to), { from: t.from, to: t.to, by });
         }
         return { entries: es.map(({ id, title, app, kind, externalId, owner, updatedAt }) => ({ id, title, app, kind, externalId, mine: owner === me.username && !externalId, updatedAt })), links: [...links.values()], more: false };
@@ -2901,7 +2800,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (c.mailboxes.mailboxes.some((m) => m.name === b)) throw new Refused(409, "There is already such a mailbox | Each address has one. | Open the one that is there (getMail)");
       startMail(c);
       const m = { name: b!, address: `${b}@${c.mailboxes.domain}`, description: u.name, created: now, used: 0, person: "active" as const, passwords: [],
-        apps: c.apps.filter((a) => (a.spec as { needs?: { mailboxes?: boolean } }).needs?.mailboxes).map((a) => ({ name: a.name, title: a.title })) };
+        apps: c.apps.filter((a) => (a.spec as { needs?: { mailboxes?: boolean } }).needs?.mailboxes).map((a) => ({ name: a.name, title: a.title || a.name })) };
       c.mailboxes.mailboxes = [...c.mailboxes.mailboxes, m].sort((x, y) => x.name.localeCompare(y.name));
       return m;
     }
@@ -2975,44 +2874,21 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       // A database of the cell on its own (E-372): asked like an install.
       if (body.database) {
         const name = String(body.name ?? "");
-        const engine = String(body.database.engine ?? "");
+        const engine = String((body.database as { engine?: string }).engine ?? "");
         if (c.apps.some((a) => a.name === name)) throw new Refused(409, `app "${name}" is already installed`);
         if (engine !== "postgres" && ["mysql", "sys", "information_schema", "performance_schema"].includes(name.replaceAll("-", "_")))
           throw new Refused(400, `${name} is the name of a schema the ${engine === "mariadb" ? "MariaDB" : "MySQL"} server keeps for itself: pick another name, such as ${name}-data`);
-        const change: S["ChangeRequest"] = {
-          name: `${name}-install-${c.changes.length}`, app: name, action: "install", requester: { kind: "Human", name: me.username },
-          reason: `add database ${name}, for apps and clients to share`, risk: "low", patch: null, approval: { required: true, at: null },
-          phase: "WaitingForApproval", createdAt: now, startedAt: null, finishedAt: null, checks: [], mayDecide: true, checkedFrom: null, rollback: { kind: "none" },
-        };
-        c.changes.unshift(change);
-        return change;
+        return add(c, asks(name, "install", `${name}-install-${c.changes.length}`, { reason: `add database ${name}, for apps and clients to share` }));
       }
       // An install from the catalog; its approval adds the app as Installing.
       const entry = find(c.catalog, String(body.catalog ?? ""), "catalog entry");
       if (c.apps.some((a) => a.name === entry.name)) throw new Refused(409, `app "${entry.name}" is already installed`);
       const fit = weigh(c, { apps: [{ catalog: entry.name }] }).wishes[0]!;
       if (fit.fits === "no" && !body.whenRoom) throw new Refused(409, `${entry.title} has no room yet`, { code: "no-room", detail: fit.why, ways: ways(c) });
-      const change: S["ChangeRequest"] = {
-        name: `${entry.name}-install-${c.changes.length}`,
-        app: entry.name,
-        action: "install",
-        requester: { kind: "Human", name: me.username },
+      return add(c, asks(entry.name, "install", `${entry.name}-install-${c.changes.length}`, {
         reason: String(body.reason ?? ""),
-        risk: "low",
-        patch: null,
-        approval: { required: true, at: null },
-        phase: "WaitingForApproval",
-        createdAt: now,
-        startedAt: null,
-        finishedAt: null,
-        checks: [],
-        mayDecide: true,
-        checkedFrom: null,
-        rollback: { kind: "none" },
         ...(fit.fits === "no" ? { phase: "Pending" as const, waitsFor: "no-room" as const, message: `Waits for room. ${fit.why}`, approval: { required: true, decision: "Approved" as const, by: me.username, at: now } } : {}),
-      };
-      c.changes.unshift(change);
-      return change;
+      }));
     }
     case "POST room":
       return weigh(c, body);
@@ -3160,10 +3036,10 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "POST changes/:name/undo": {
       const done = find(c.changes, b!, "change");
       if (!["update", "restore"].includes(done.action) || done.phase !== "Succeeded") throw new Refused(409, `change ${b} is no update or restore that went through: nothing to undo`);
-      const undo = {
+      const undo: Change = {
         ...done,
         name: `${done.app}-${done.action}-undo-${c.changes.length}`,
-        ...(done.action === "restore" ? { risk: "high", restores: done.backup ?? `${done.name}-pre` } : {}),
+        ...(done.action === "restore" ? { risk: "high" as const, restores: done.backup ?? `${done.name}-pre` } : {}),
         reason: `Undo of ${done.name}`,
         undoes: done.name,
         requester: { kind: "Human" as const, name: me.username },
@@ -3174,9 +3050,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         finishedAt: now,
       };
       if (undo.action === "restore") goesBack(c, undo);
-      c.changes.unshift(undo);
-      tell({ type: "ADDED", kind: "ChangeRequest", name: undo.name, app: undo.app, phase: undo.phase });
-      return undo;
+      return add(c, undo);
     }
     case "POST tasks": {
       const kind = body.kind as Cell["tasks"][number]["kind"];
@@ -3198,6 +3072,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         result: "",
         answer: null,
         reply: null,
+        queued: [],
         proposal: null,
         todos: [],
         rights: [],

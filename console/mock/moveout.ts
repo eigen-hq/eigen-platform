@@ -291,9 +291,9 @@ export function endPlan(c: Cell, domain: string, hosted: boolean, by: string, or
   const failed = ending?.stays === "nothing" && Date.now() - Date.parse(ending.at) > 8000;
   const t = c.backupTarget;
   return {
-    domain, machines: serverLast(c), backups: t.configured ? t.where : undefined, places: (t.places ?? []).map((p) => p.title), exports: exports.length,
+    domain, machines: serverLast(c), backups: t.configured ? t.where : undefined, places: (t.places ?? []).map((p) => p.title || p.name), exports: exports.length,
     plan: hosted ? { name: "Example Hosting", url: "https://hosting.example/account" } : undefined,
-    ways: endWays(c, t.configured ? t.where : "", (t.places ?? []).map((p) => p.title)),
+    ways: endWays(c, t.where ?? "", (t.places ?? []).map((p) => p.title || p.name)),
     command: "curl -fsSL https://get.eigen-platform.com | bash",
     ordered: failed ? undefined : ending,
     failed: failed ? { what: "The storage did not delete all of the backups. The cell and its data are still here, part of the backups may be gone.", todo: "Look at the storage whether something protects them from being deleted, then try again. Or let the backups stay and delete them there yourself.", raw: "AccessDenied: object is locked until 2027-01-31" } : undefined,

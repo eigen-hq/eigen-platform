@@ -23,6 +23,8 @@ Object.assign(globalThis, {
   fetch: () => new Promise<Response>((r) => answers.push(r)),
 });
 const { signIn, signOut } = await import("../src/lib/api/auth.ts");
+/** The module as another tab loads it, with nothing in its memory. */
+const anew = (tab: string) => import(`../src/lib/api/auth.ts?${tab}`) as Promise<typeof import("../src/lib/api/auth.ts")>;
 
 const login = () =>
   new Response(
@@ -78,7 +80,7 @@ test("a login that cannot keep its state can be tried again", { timeout: 2000 },
   went.length = 0;
   full = true;
   // A fresh page: the last test's login left it.
-  const { signIn } = await import("../src/lib/api/auth.ts?fresh");
+  const { signIn } = await anew("fresh");
   const first = signIn().catch((e: Error) => e);
   await answer(0, login());
   assert.match(String(await first), /QuotaExceeded/);
@@ -115,7 +117,7 @@ test("an open page renews its token in place, once for everyone who asks", { tim
   went.length = 0;
   store.clear();
   store.set("cell.login", JSON.stringify({ verifier: "v", state: "s", back: "/team" }));
-  const { finishSignIn, fresh, lasts, signOut } = await import("../src/lib/api/auth.ts?renew");
+  const { finishSignIn, fresh, lasts, signOut } = await anew("renew");
   // A page loaded again has a token and nothing to renew it with.
   store.set("cell.tokens", JSON.stringify({ access: "short", idToken: "", expires: Date.now() + 200_000, obtained: 0 }));
   assert.equal(lasts(), false, "it signs in now, not in the middle of a form");
@@ -162,7 +164,7 @@ test("an open page renews its token in place, once for everyone who asks", { tim
 
 test("a session that ended needs a login", { timeout: 2000 }, async () => {
   store.set("cell.login", JSON.stringify({ verifier: "v", state: "s", back: "/" }));
-  const { finishSignIn, fresh } = await import("../src/lib/api/auth.ts?ended");
+  const { finishSignIn, fresh } = await anew("ended");
   let n = 0;
   const fetches = globalThis.fetch;
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
@@ -177,7 +179,7 @@ test("a session that ended needs a login", { timeout: 2000 }, async () => {
 
 test("a token that ends while a call waits for the sign-in is renewed, and the call goes on (E-1056)", { timeout: 2000 }, async () => {
   store.set("cell.login", JSON.stringify({ verifier: "v", state: "s", back: "/" }));
-  const { finishSignIn, fresh } = await import("../src/lib/api/auth.ts?waits");
+  const { finishSignIn, fresh } = await anew("waits");
   const { untilStarted } = await import("../src/lib/api/starts.ts");
   const gone = () => new Response(JSON.stringify({ error: "The sign-in does not answer right now", code: "sign-in-away" }), { status: 503, headers: { "Retry-After": "0.001" } });
   // Its own login; away and back for the one that asks; away once more for the renewal.

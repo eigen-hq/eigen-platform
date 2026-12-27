@@ -37,7 +37,7 @@ export function brokeAI(c: Cell): void {
 }
 
 /** There is money again: what waited for it goes on. */
-export function paidAgain(c: Cell): S["Task"][] {
+export function paidAgain(c: Cell): Cell["tasks"] {
   const on = c.tasks.filter((t) => t.waits?.reason === "budget");
   for (const t of on) Object.assign(t, { phase: "Running", waits: undefined });
   return on;

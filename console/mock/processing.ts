@@ -40,7 +40,7 @@ export function processing(c: Cell, expected: Parameters<typeof boundary>[2]): V
   const activities: View["activities"] = c.apps.filter((a) => !a.owner && !a.copyOf).map((a) => {
     const s = said.apps[a.name], h = HOLDS[a.name];
     return {
-      key: `app/${a.name}`, app: a.name, title: a.title, purpose: s?.purpose || a.usedFor || "", people: s?.people || h?.[0] || "", data: s?.data || h?.[1] || "", keeps: s?.keeps || "Until somebody deletes it in the app",
+      key: `app/${a.name}`, app: a.name, title: a.title || a.name, purpose: s?.purpose || a.usedFor || "", people: s?.people || h?.[0] || "", data: s?.data || h?.[1] || "", keeps: s?.keeps || "Until somebody deletes it in the app",
       to: [...models.filter((p) => p.users.some((u) => u.kind === "app" && u.name === a.name)).map((p) => `model/${p.name}`), ...(a.lastBackup ? kept : [])],
       says: s ? "person" as const : h ? "rule" as const : "nobody" as const, ...(s ? { by: "anna", saidAt: new Date().toISOString() } : {}),
     };

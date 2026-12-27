@@ -100,6 +100,10 @@ func TestBreachTold(t *testing.T) {
 	d.refused(400, "PATCH", "/v0/breaches/"+id, "admin", map[string]any{"gotOut": "maybe"})
 	d.refused(404, "PATCH", "/v0/breaches/99", "admin", map[string]any{"gotOut": "no"})
 	patch("close", map[string]any{"gotOut": "no"})
+	// The answer that closes it is one the contract knows: do checks that.
+	if raw, _ := json.Marshal(d.ok("GET", "/v0/inbox", "admin", nil)); !strings.Contains(string(raw), `"answer":"close"`) {
+		t.Errorf("nobody can close it from the inbox: %s", raw)
+	}
 	if v := patch("nothing", map[string]any{"state": "notNeeded"}); v.Reason == "" || v.DecidedBy != "admin-user" {
 		t.Errorf("closed: %+v", v)
 	}

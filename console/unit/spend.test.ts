@@ -19,7 +19,7 @@ test("the projection goes by the full days and waits for three of them", () => {
 
 test("a month reads all that AI costs, not the agents alone", () => {
   const day = (d: number, agents: number, all: number) => ({ day: `2026-12-0${d}T00:00:00Z`, agents, all });
-  const m = month({ currency: "EUR", timeZone: "UTC", monthly: 0, unpriced: [], thisMonth: [day(1, 1, 3), day(2, 1, 3)], lastMonth: [day(1, 2, 2)] });
+  const m = month({ currency: "EUR", timeZone: "UTC", monthly: 0, unpriced: [], models: [], thisMonth: [day(1, 1, 3), day(2, 1, 3)], lastMonth: [day(1, 2, 2)] });
   assert.deepEqual(m.sofar, [3, 6]);
   assert.deepEqual(m.last, [2]);
   assert.equal(m.length, 31);

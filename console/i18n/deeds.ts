@@ -4,7 +4,7 @@
 // and the platform fills the names in.
 import { readFileSync } from "node:fs";
 
-type Told = typeof import("../src/lib/told.ts");
+type Told = Omit<typeof import("../src/lib/told.ts"), "TOOK_BACK"> & { TOOK_BACK: string };
 const OUT = new URL("../../internal/say/deeds/", import.meta.url).pathname;
 
 /** The operations of the contract, those that only read apart. */
@@ -50,7 +50,7 @@ const ways = (of: readonly string[]): string[][] => of.reduce<string[][]>((all, 
 
 /** The files as they should be, by their path: the lines of each language in the same order. */
 export async function deeds(): Promise<Map<string, string>> {
-  const all: Record<string, Told> = { en: await import("../src/lib/told.ts"), de: (await import("./de/lib/told.ts")) as Told };
+  const all: Record<string, Told> = { en: await import("../src/lib/told.ts"), de: await import("./de/lib/told.ts") };
   const { change } = operations();
   return new Map(
     Object.entries(all).map(([lang, told]) => {
