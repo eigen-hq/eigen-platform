@@ -267,7 +267,7 @@ export async function ask<T = Record<string, unknown>>(page: Page, method: strin
 }
 
 /** Waits until a change of an app is through. */
-const through = (page: Page, { name }: { name: string }) => expect.poll(async () => (await ask<{ phase: string }>(page, "GET", `/v0/changes/${name}`)).phase, { timeout: 5 * 60_000 }).toBe("Succeeded");
+export const through = (page: Page, { name }: { name: string }) => expect.poll(async () => (await ask<{ phase: string }>(page, "GET", `/v0/changes/${name}`)).phase, { timeout: 5 * 60_000 }).toBe("Succeeded");
 /** How far an app of the cell is, nothing for one that is not there. */
 export const phaseOf = async (page: Page, name: string) => (await ask<{ name: string; phase: string }[]>(page, "GET", "/v0/apps")).find((a) => a.name === name)?.phase;
 /** Puts an app of the catalog into the cell for one story, open for everyone. */
@@ -332,6 +332,11 @@ const pull = async (path: string, how: Record<string, string>) => {
 };
 /** Pulls a lever of the world (test/world/levers.go): an app falls over, goes on starting, or is well again. */
 export const lever = (what: "break" | "hold" | "heal", namespace: string, workload = "") => pull(what, { namespace, workload });
+/** An app falls over and stays down until it is healed. What breaks amid a change is for that change to put right and no outage yet, so first the one before has to be through. */
+export async function fallsOver(page: Page, name: string) {
+  await expect.poll(() => phaseOf(page, name), { timeout: 60_000 }).toBe("Ready");
+  await lever("break", `app-${name}`, name);
+}
 /** Lets the cell find the registries, so that it can look up another version of a played app. */
 export const registries = () => pull("registries", {});
 /** Runs somebody else's app for real from its next start on, with its database, instead of playing it. */

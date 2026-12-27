@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { connectAssistant, type Assistant } from "./assistant.ts";
-import { anna, api, app, ask, ben, carla, comeIn, confirms, expect, forget, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelHeard, modelSaw, modelSays, modelSaysSlowly, newcomer, phaseOf, remember, removeApp, setPassword, shutOut, signIn, start, withdraw, within, type Person } from "./people.ts";
+import { anna, api, app, ask, ben, carla, comeIn, confirms, expect, fallsOver, forget, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelHeard, modelSaw, modelSays, modelSaysSlowly, newcomer, phaseOf, remember, removeApp, setPassword, shutOut, signIn, start, withdraw, within, type Person } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A8", async ({ must, as }) => {
@@ -170,9 +170,9 @@ story("B3", async ({ must, as, browser }) => {
 });
 
 story("B4", async ({ must, as, undo }) => {
-  const back = () => lever("heal", "app-vaultwarden", "vaultwarden");
+  const annas = await as(anna), back = () => lever("heal", "app-vaultwarden", "vaultwarden");
   undo(back);
-  await lever("break", "app-vaultwarden", "vaultwarden");
+  await fallsOver(annas, "vaultwarden");
   const hers = await as(lea);
   await must("She reads in plain words that it is down and that it is being looked after.", async () => {
     await expect(async () => {
@@ -195,7 +195,7 @@ story("B4", async ({ must, as, undo }) => {
     }
   });
   // Longer than a restart takes, though far from what the operator waits before it gives up: an outage people remember (E-1329).
-  const annas = await as(anna), known = () => ask<{ actions: { detail: string; endedAt?: string }[] }>(annas, "GET", "/v0/actions?broke=true").then((a) => a.actions.some((x) => !x.endedAt && x.detail.startsWith("Vaultwarden is down")));
+  const known = () => ask<{ actions: { detail: string; endedAt?: string }[] }>(annas, "GET", "/v0/actions?broke=true").then((a) => a.actions.some((x) => !x.endedAt && x.detail.startsWith("Vaultwarden is down")));
   await expect.poll(known, { timeout: 75_000, intervals: [3000] }).toBe(true);
   // What kept it from starting is over; nobody does anything about the app.
   await back();
