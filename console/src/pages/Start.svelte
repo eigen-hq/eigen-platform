@@ -86,12 +86,14 @@
   type Part = [string, boolean, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
   const raw: Record<string, unknown> = {};
   let due = $state<string[]>([]);
+  const left = new Set<string>();
   /** All that is asked for: whose tiles have a place before anything answered. */
   let asks = $state<string[]>([]);
   let drawn: ReturnType<typeof setTimeout> | undefined;
   function draw() {
     clearTimeout(drawn);
     drawn = undefined;
+    due = [...left]; // together with what came, not once per answer: each time the whole page is counted again
     if (!raw.apps || !raw.changes) return;
     const h = health, tasks = (raw.tasks as Data["tasks"]) ?? [], nodes = (raw.nodes as components["schemas"]["Node"][] | undefined) ?? [];
     const next = {
@@ -132,7 +134,7 @@
         ["setup", admin, () => from.GET("/v0/setup")],
         ["switchover", admin, () => from.GET("/v0/switchover")],
         ["todos", admin, () => from.GET("/v0/todos")],
-        ["broke", admin, () => from.GET("/v0/actions", { params: { query: { broke: true, since: new Date(Date.now() - 7 * 864e5).toISOString() } } })],
+        ["broke", admin, () => from.GET("/v0/actions", { params: { query: { broke: true, since: new Date((Math.floor(Date.now() / 864e5) - 7) * 864e5).toISOString() } } })],
         ["rounds", admin, () => from.GET("/v0/rounds")],
         ["nodes", true, () => from.GET("/v0/nodes")],
         ["quarantine", oversees, () => from.GET("/v0/quarantine")],
@@ -144,6 +146,7 @@
       ];
       const on = parts.filter(([, may]) => may), lost: string[] = [];
       due = asks = on.map(([k]) => k);
+      for (const k of due) left.add(k);
       const rest = on.map(([key, , p]) =>
         p()
           .then(must)
@@ -153,7 +156,7 @@
             (e: unknown) => void (isForbidden(e) ? delete raw[key] : lost.push(key)),
           )
           .then(() => {
-            due = due.filter((k) => k !== key);
+            left.delete(key);
             drawn ??= setTimeout(draw, 30);
           }),
       );

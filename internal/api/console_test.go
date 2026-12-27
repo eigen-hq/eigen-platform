@@ -50,6 +50,42 @@ func TestLogin(t *testing.T) {
 	}
 }
 
+// A page says itself where to sign in, so it leaves for the identity and
+// comes back from it without asking first (E-1465).
+func TestPageSaysWhereToSignIn(t *testing.T) {
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Company}, Data: map[string]string{"name": "</script><b>Bakery"}})
+	h.server.Login = &Login{Issuer: "https://auth.x/", ClientID: "cell-console", RedirectURI: "https://console.x/"}
+	files := fstest.MapFS{"index.html": {Data: []byte("<!doctype html><head><title>x</title></head><body></body>")}}
+	h.server.Console = &Console{Host: "console.x", Files: files, Start: &StartPage{Host: "start.x", Files: files}}
+	page := func(host string) (string, string) {
+		t.Helper()
+		req, _ := http.NewRequest("GET", h.srv.URL+"/", nil)
+		req.Host = host
+		resp, err := h.srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		data, _ := io.ReadAll(resp.Body)
+		return string(data), resp.Header.Get("ETag")
+	}
+	for host, client := range map[string]string{"console.x": "cell-console", "start.x": "cell-start"} {
+		body, _ := page(host)
+		_, said, _ := strings.Cut(body, `<title>x</title><script type="application/json" id="cell-login">`)
+		said, rest, _ := strings.Cut(said, "</script>")
+		var l Login
+		if err := json.Unmarshal([]byte(said), &l); err != nil || l.ClientID != client || l.Company != "</script><b>Bakery" || rest != "</head><body></body>" {
+			t.Errorf("%s: %v %+v in %q", host, err, l, body)
+		}
+	}
+	// While the identity is away the page comes all the same, and asks by itself.
+	_, tag := page("console.x")
+	h.server.Identity.(*fakeIdentity).away = keycloak.ErrAway
+	if body, other := page("console.x"); body != string(files["index.html"].Data) || other == tag {
+		t.Errorf("while the identity is away: %q, the same tag: %t", body, other == tag)
+	}
+}
+
 // The console host serves the console's files, but every /v0/ path stays
 // the API's; the API host never serves the console.
 func TestConsole(t *testing.T) {

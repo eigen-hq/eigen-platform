@@ -10,7 +10,7 @@
   import { newest, STALE } from "@cell/ui/newest";
   import { speak } from "./lib/languages";
   import { route } from "./lib/route";
-  import { teach } from "./lib/api/memory";
+  import { frames, teach } from "./lib/api/memory";
   import { READS } from "./lib/api/reads";
   import { ready, warm } from "./lib/visit";
   import Icon from "@cell/ui/Icon.svelte";
@@ -280,6 +280,8 @@
         // pages of their own stay where links lead to them.
         if (me.role === "none" && path === "/" && location.hostname.startsWith("console.")) return location.replace(`https://start.${cell}/`);
         setCaller(me);
+        // The next visit asks for them before this code is here.
+        frames(me.role in roles ? ["/v0/apps", "/v0/health", "/v0/inbox", ...(me.role === "admin" ? ["/v0/tasks", "/v0/setup", "/v0/learning"] : []), ...(["admin", "auditor"].includes(me.role) ? ["/v0/hosting"] : [])] : []);
         // A new cell opens with its setup (E-652); one in use does not wait for the answer.
         if (me.role === "admin") {
           const isNew = setup.load().catch((e: unknown) => console.error("the setup did not load", e)); // Start stands in for it

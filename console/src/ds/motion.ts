@@ -11,12 +11,18 @@ import { moves } from "./alive";
 // same look, and every picture does while the person works in another window.
 // The computer rests in between; one pace is drawn in one frame.
 const TOUCHED = 2000, CHANGED = 4000;
-type Run = { /** When it is to be drawn again. */ next: number; step(now: number): void };
+type Run = { el: Element; /** When it is to be drawn again. */ next: number; step(now: number): void };
 const runs = new Set<Run>();
+/** How large each picture of the frame being drawn is. */
+let sizes: Map<Element, [number, number]> | undefined;
 let raf = 0, nap: ReturnType<typeof setTimeout> | 0 = 0, awake = 0;
 function tick(now: number) {
   raf = 0;
-  for (const r of runs) if (now < awake || now > r.next - 5) r.step(now);
+  const drawn = [...runs].filter((r) => now < awake || now > r.next - 5);
+  // All are measured before the first is drawn: a size read after a canvas changed lays the whole page out again.
+  sizes = new Map(drawn.map(({ el }) => [el, [el.clientWidth, el.clientHeight]]));
+  for (const r of drawn) r.step(now);
+  sizes = undefined;
   if (!runs.size) return;
   const wait = now < awake ? 0 : Math.min(...[...runs].map((r) => r.next)) - now;
   if (wait < 20) raf = requestAnimationFrame(tick);
@@ -37,6 +43,7 @@ for (const e of ["pointermove", "pointerdown", "keydown", "wheel", "scroll"]) ad
 export function loop(el: Element, frame: (dt: number, t: number, live: boolean) => void, pace = 60) {
   let last = 0, seen = true, gone = false, t = Math.random() * 100, busy = 0;
   const run: Run = {
+    el,
     next: 0,
     step(now) {
       const live = moves(), dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
@@ -146,34 +153,38 @@ export function shown(c: RGB, dark: boolean): RGB {
 
 const STEPS = 24;
 export type Paint = { ink: RGB; surface: RGB; accent: RGB; bad: RGB; ok: RGB; /** The look's gradient, in steps. */ ramp: RGB[]; dark: boolean; /** Any color the styles name, resolved. */ css: (color: string) => RGB };
-/** The look's paint for a canvas, read again only when the look changed. */
 /** How far along the gradient what is fine goes: green over blue to violet. Orange and red mean something to do (E-587). */
 export const CALM = 0.5;
 
-/** The look's colors, resolved for a canvas; whole takes the gradient to its end, for a picture that tells no state. */
+let stamp: string | undefined, looks: [Paint?, Paint?] = [];
+/** The look's colors, resolved for a canvas, read again only when the look changed and once for all pictures; whole takes the gradient to its end, for a picture that tells no state. */
 export function palette(el: HTMLCanvasElement, whole = false): () => Paint {
-  let stamp = "", p: Paint | undefined;
   return () => {
     const root = document.documentElement, now = root.getAttribute("style") ?? "";
-    if (now !== stamp || !p) {
-      stamp = now;
-      const s = getComputedStyle(root), v = (n: string) => rgb(s.getPropertyValue(n).trim() || "#888"), dark = root.style.colorScheme !== "light", known = new Map<string, RGB>();
-      p = {
-        ink: v("--ink"), surface: v("--surface"), accent: v("--accent"), bad: v("--bad"), ok: v("--ok"), dark,
-        ramp: Array.from({ length: STEPS }, (_, i) => rgb(theme.ramp((i / (STEPS - 1)) * (whole ? 1 : CALM)))),
-        css(color) {
-          let c = known.get(color);
-          if (!c) {
-            // On the canvas itself, which shows no color: a new element would lay the page out again.
-            el.style.color = color;
-            known.set(color, (c = rgb(getComputedStyle(el).color)));
-            el.style.color = "";
-          }
-          return c;
-        },
-      };
-    }
-    return p;
+    if (now !== stamp) [stamp, looks] = [now, []];
+    return (looks[+whole] ??= paint(el, root, whole));
+  };
+}
+/** A color made of the look's own. On the canvas itself, which shows no color: a new element would lay the page out again. */
+function mixed(el: HTMLCanvasElement, color: string): RGB {
+  el.style.color = color;
+  const c = rgb(getComputedStyle(el).color);
+  el.style.color = "";
+  return c;
+}
+function paint(el: HTMLCanvasElement, root: HTMLElement, whole: boolean): Paint {
+  const s = getComputedStyle(root), v = (n: string) => rgb(s.getPropertyValue(n).trim() || "#888"), dark = root.style.colorScheme !== "light", known = new Map<string, RGB>();
+  return {
+    ink: v("--ink"), surface: v("--surface"), accent: v("--accent"), bad: v("--bad"), ok: v("--ok"), dark,
+    ramp: Array.from({ length: STEPS }, (_, i) => rgb(theme.ramp((i / (STEPS - 1)) * (whole ? 1 : CALM)))),
+    css(color) {
+      let c = known.get(color);
+      if (!c) {
+        const name = /^var\((--[\w-]+)\)$/.exec(color)?.[1];
+        known.set(color, (c = name ? v(name) : color.includes("var(") ? mixed(el, color) : rgb(color)));
+      }
+      return c;
+    },
   };
 }
 /** A color along the gradient, 0 to 1. */
@@ -193,12 +204,12 @@ export function spark(c: RGB, core = 0.16): HTMLCanvasElement {
 }
 
 const LIGHTS = 24;
-/** Points of light along the look's gradient, painted again only when the look changes; in plain ink where the look is calm. */
+const glows = new WeakMap<Paint, HTMLCanvasElement[]>();
+/** Points of light along the look's gradient, painted again only when the look changes and shared by all pictures; in plain ink where the look is calm. */
 export function lights(): (c: Paint) => HTMLCanvasElement[] {
-  let of: Paint | undefined, out: HTMLCanvasElement[] = [];
   return (c) => {
-    if (c !== of) out = Array.from({ length: LIGHTS }, (_, i) => spark(theme.level ? along(c.ramp, i / (LIGHTS - 1)) : c.ink));
-    of = c;
+    let out = glows.get(c);
+    if (!out) glows.set(c, (out = Array.from({ length: LIGHTS }, (_, i) => spark(theme.level ? along(c.ramp, i / (LIGHTS - 1)) : c.ink))));
     return out;
   };
 }
@@ -209,7 +220,7 @@ export const spread = (r: () => number) => (r() + r() + r() - 1.5) / 1.5;
 
 /** Sizes a canvas to its box in device pixels; answers its size in CSS pixels. */
 export function fit(el: HTMLCanvasElement, most = 2): { w: number; h: number; dpr: number } {
-  const dpr = Math.min(most, devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight;
+  const dpr = Math.min(most, devicePixelRatio || 1), [w, h] = sizes?.get(el) ?? [el.clientWidth, el.clientHeight];
   const [W, H] = [Math.round(w * dpr), Math.round(h * dpr)];
   if (el.width !== W || el.height !== H) [el.width, el.height] = [W, H];
   return { w, h, dpr };
