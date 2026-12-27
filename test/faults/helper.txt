@@ -1,0 +1,233 @@
+// Package zzfault wakes one planted fault at a time (test/faults). It is only
+// there while the tests of a package are weighed.
+package zzfault
+
+import (
+	"bufio"
+	"cmp"
+	"encoding/json"
+	"fmt"
+	"os"
+	"runtime"
+	"slices"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+const most = 1 << 17
+
+var (
+	on   atomic.Int32
+	mode = os.Getenv("FAULTS_MODE")
+	out  *os.File
+	hits [most]atomic.Bool
+	todo []int32 // what is left for the one test of a run
+	left atomic.Int64
+	bad  bool // the last fault was noticed: does the test still pass without one?
+	used bool
+)
+
+func init() {
+	on.Store(-1)
+	if mode == "" {
+		return
+	}
+	var err error
+	if out, err = os.OpenFile(os.Getenv("FAULTS_OUT"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err != nil {
+		panic(err)
+	}
+	if mode == "seen" {
+		return
+	}
+	f, err := os.Open(os.Getenv("FAULTS_LIST"))
+	if err != nil {
+		panic(err)
+	}
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		n, err := strconv.Atoi(strings.TrimSpace(sc.Text()))
+		if err != nil {
+			panic(err)
+		}
+		todo = append(todo, int32(n))
+	}
+	go func() { // a fault that never comes to an end, or eats the machine
+		for {
+			time.Sleep(100 * time.Millisecond)
+			if t := left.Load(); t != 0 && time.Now().UnixNano() > t {
+				say(line{ID: int(max(on.Load(), 0)), Failed: true, How: "hangs"})
+				os.Exit(3)
+			}
+			var m runtime.MemStats
+			if runtime.ReadMemStats(&m); m.HeapAlloc > 3<<30 {
+				say(line{ID: int(max(on.Load(), 0)), Failed: true, How: "memory"})
+				os.Exit(3)
+			}
+		}
+	}()
+}
+
+type line struct {
+	Test   string  `json:"test,omitempty"`
+	ID     int     `json:"id"`
+	Failed bool    `json:"failed,omitempty"`
+	How    string  `json:"how,omitempty"`
+	Took   float64 `json:"took,omitempty"`
+	Seen   []int   `json:"seen,omitempty"`
+}
+
+func say(l line) {
+	b, _ := json.Marshal(l)
+	_, _ = out.Write(append(b, '\n'))
+}
+
+func taken() (ids []int) {
+	for i := range hits {
+		if hits[i].Swap(false) {
+			ids = append(ids, i)
+		}
+	}
+	return ids
+}
+
+// Test is called as a test begins; false sends it home.
+func Test(t *testing.T) bool {
+	switch mode {
+	case "seen":
+		if !used {
+			used = true
+			say(line{Test: "", Seen: taken()})
+		}
+		start := time.Now()
+		taken()
+		t.Cleanup(func() {
+			say(line{Test: t.Name(), Failed: t.Failed(), How: map[bool]string{true: "skipped"}[t.Skipped()], Took: time.Since(start).Seconds(), Seen: taken()})
+		})
+	case "run", "once":
+		if len(todo) == 0 {
+			return false
+		}
+		id := int32(0) // first without a fault, and again after each one that was noticed
+		if mode == "once" || used && !bad {
+			id = todo[0]
+			todo = todo[1:]
+		}
+		used = true
+		limit, _ := time.ParseDuration(os.Getenv("FAULTS_LIMIT"))
+		start := time.Now()
+		left.Store(start.Add(limit).UnixNano())
+		t.Cleanup(func() {
+			on.Store(-1)
+			left.Store(0)
+			if id == 0 {
+				bad = false
+				if t.Failed() {
+					say(line{ID: 0, Failed: true, How: "fails without a fault"})
+					os.Exit(4)
+				}
+				say(line{ID: 0, Took: time.Since(start).Seconds()})
+				return
+			}
+			bad = t.Failed()
+			say(line{ID: int(id), Failed: t.Failed(), Took: time.Since(start).Seconds()})
+		})
+		if id > 0 {
+			say(line{ID: int(id), How: "begins"})
+			on.Store(id)
+		}
+	}
+	return true
+}
+
+// Alone stands where a test would have run beside others.
+func Alone(*testing.T) {}
+
+func hit(id int32) bool {
+	if mode == "seen" {
+		hits[id].Store(true)
+	}
+	return on.Load() == id
+}
+
+// On is whether the fault is awake.
+func On(id int32) bool { return hit(id) }
+
+// B is a condition that is always or never so.
+func B(yes, no int32, c bool) bool {
+	if yes > 0 && hit(yes) {
+		return true
+	}
+	if no > 0 && hit(no) {
+		return false
+	}
+	return c
+}
+
+// N answers the opposite.
+func N[T ~bool](id int32, v T) T {
+	if hit(id) {
+		return !v
+	}
+	return v
+}
+
+// Z answers nothing.
+func Z[T any](id int32, v T) T {
+	if hit(id) {
+		var zero T
+		return zero
+	}
+	return v
+}
+
+func Lt[T cmp.Ordered](id int32, a, b T) bool {
+	if hit(id) {
+		return a <= b
+	}
+	return a < b
+}
+
+func Le[T cmp.Ordered](id int32, a, b T) bool {
+	if hit(id) {
+		return a < b
+	}
+	return a <= b
+}
+
+func Gt[T cmp.Ordered](id int32, a, b T) bool {
+	if hit(id) {
+		return a >= b
+	}
+	return a > b
+}
+
+func Ge[T cmp.Ordered](id int32, a, b T) bool {
+	if hit(id) {
+		return a > b
+	}
+	return a >= b
+}
+
+type number interface {
+	~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr | ~float32 | ~float64
+}
+
+func Plus[T number](id int32, a, b T) T {
+	if hit(id) {
+		return a - b
+	}
+	return a + b
+}
+
+func Minus[T number](id int32, a, b T) T {
+	if hit(id) {
+		return a + b
+	}
+	return a - b
+}
+
+var _ = slices.Contains[[]int]
+var _ = fmt.Sprint

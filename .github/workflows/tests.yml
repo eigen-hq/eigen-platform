@@ -1,0 +1,59 @@
+# main tests itself (E-1440): after every merge everything that is done within a quarter of an hour, so
+# that whoever merged knows soon, and nobody has to wait for it before. While one run goes on, only
+# the newest merge waits for the next.
+name: tests
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+env:
+  GOFLAGS: -buildvcs=false
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make test-go
+  console:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make console lint
+  # The program against the real database, sign-in, mail server and storage.
+  neighbours:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make db-test
+      - run: make live-test
+        if: always()
+      - run: make edge
+        if: always()
+      - run: make detection
+        if: always()
+  # A whole cell: does it work at all, then what docs/stories.md promises.
+  stories:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make stories
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: stories
+          path: |
+            console/test-results/stories
+            bin/world/logs
+          retention-days: 7

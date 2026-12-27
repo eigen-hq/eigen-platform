@@ -191,6 +191,16 @@ func Up(ctx context.Context, root string) (*World, error) {
 	return w, w.serve(ctx)
 }
 
+// Tell writes down what every part of the cell said so far, in bin/world/logs:
+// once the world is gone, it is all there is to see of what went wrong in it.
+func (w *World) Tell(ctx context.Context) error {
+	names, err := docker(ctx, "ps", "-a", "--filter", "label="+label, "--format", "{{.Names}}")
+	for _, name := range strings.Fields(names) {
+		w.keepLog(ctx, name, strings.TrimPrefix(name, label+"-"))
+	}
+	return err
+}
+
 // Down ends the world and takes everything of it away that Docker holds.
 func (w *World) Down(ctx context.Context) error {
 	w.stop()

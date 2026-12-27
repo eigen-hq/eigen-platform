@@ -91,7 +91,8 @@ export function guests(text: string, users: { username: string; email?: string; 
     if (out.some(same)) continue;
     const known = users.find((u) => (p.email ? same(u) : u.name?.toLowerCase() === p.name.toLowerCase()));
     if (known) {
-      out.push({ ...p, name: known.name || p.name, username: known.username, here: true });
+      // Named with their address and once more without it.
+      if (!out.some((g) => g.username === known.username)) out.push({ ...p, name: known.name || p.name, username: known.username, here: true });
       continue;
     }
     const last = p.name.split(/\s+/).slice(1).at(-1)?.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
@@ -106,6 +107,9 @@ export function guests(text: string, users: { username: string; email?: string; 
 /** The text without those just asked in: who else was named in it stays, one per line. */
 export const unasked = (text: string, users: Parameters<typeof guests>[1], asked: Guest[]) =>
   guests(text, users).filter((g) => !asked.some((a) => a.username === g.username)).map((g) => (g.email ? `${g.name} <${g.email}>` : g.name)).join("\n");
+
+/** Who stands at the door: those asked in, then whom the text still names. Someone whose invite failed is both, and stands there once. */
+export const atDoor = (asked: Guest[], coming: Guest[]) => [...asked, ...coming.filter((g) => !asked.some((a) => a.username === g.username))];
 
 /** What someone writes to a colleague whose access no mail brings. */
 export const note = (g: { name: string; username: string }, company: string, link: string, password: string) =>

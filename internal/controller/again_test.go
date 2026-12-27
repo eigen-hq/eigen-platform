@@ -2,6 +2,8 @@ package controller
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -52,6 +54,29 @@ func TestEveryPassEnds(t *testing.T) {
 		})
 		if passes != 2 {
 			t.Errorf("%d passes, want the one after the silence", passes)
+		}
+	})
+}
+
+// The first pass of a day's work finds the operator still starting: what built
+// images leave behind was then never cleaned up where it starts daily.
+func TestAPassThatFailedComesAgainSoon(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		start, at := time.Now(), []time.Duration{}
+		_ = again(ctx, 24*time.Hour, "failing at first", func(context.Context) error {
+			switch at = append(at, time.Since(start)); len(at) {
+			case 1:
+				return errors.New("Kind=Deploy is not cached")
+			case 2:
+				panic("not yet")
+			case 4:
+				cancel()
+			}
+			return nil
+		})
+		if want := []time.Duration{0, passAgain, 2 * passAgain, 2*passAgain + 24*time.Hour}; !slices.Equal(at, want) {
+			t.Errorf("passes at %v, want %v", at, want)
 		}
 	})
 }

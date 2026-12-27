@@ -83,7 +83,7 @@ How to read the columns:
 | cavaliergopher/cpio, klauspost/pgzip, ulikunitz/xz, which it brings | v1.0.1, v1.2.6, v0.5.18 | BSD-3-Clause, MIT, BSD-3-Clause (LICENSE) | yes | as above | none |
 | Flathub, on the computers people join, never in the cell (E-830) | the store as it is | each app its own, shown by the store; the admin picks them | yes, as a store the admin uses | none: we redistribute no app | function: computers fetch the apps an admin chose from `dl.flathub.org`; the cell sends an admin's search words to `flathub.org`, nothing else and only then |
 
-Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), kubectl (Apache-2.0).
+Dev and test only, never in a cell: golangci-lint 2.14.0 (GPL-3.0), k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), kubectl (Apache-2.0).
 
 ## Catalog and test apps
 

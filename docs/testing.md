@@ -9,12 +9,12 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | You want to know | It goes to | Run it | Takes |
 |---|---|---|---|
 | A rule, a number, a text, a parser is right | a unit test beside the code: `*_test.go`, `console/unit` | `make check`, only for what you changed | seconds |
-| A controller or an operation of the API does its job in Kubernetes | envtest, beside the code in `internal/controller`, `internal/api` | `make test-pkg PKG=./internal/api RUN=TestName` | up to a minute |
+| A controller or an operation of the API does its job in Kubernetes | envtest, beside the code in `internal/controller`, `internal/api`, and only where a fake client (`fakeClient`) cannot show it: `make check` runs what needs no test API server | `make test-pkg PKG=./internal/api RUN=TestName` | up to a minute |
 | Our client understands the real Keycloak, mail server or S3 gateway | `TestLive…` beside the client | `make live-test` | 1 min |
 | It works at all | the smoke test: a new cell, its first day, every page of the console | `make smoke` | 2 min |
 | A person reaches what they came for, over every part of the cell | a story: its line in [stories.md](stories.md), its test in `console/stories` | `make stories RUN=B1` | 2 min |
 | How well somebody who has never seen the product solves their problem with it | a problem: its lines in [problems.md](problems.md), its situation and check in `console/problems/of` | `make problems RUN=P5` and a test person | 5 min a run |
-| What our own parts do together behind the pages: sign-in, tokens, gateways, rights, changes, deploys | `test/e2e`, which asks their interfaces | `make e2e-world RUN=TestMCPGateway`, in the world | 1 to 10 min |
+| What our own parts do together behind the pages: sign-in, tokens, gateways, rights, changes, deploys | `test/e2e`, which asks their interfaces | `make e2e-world RUN=TestMCPGateway`, in the world; without `RUN` all that need no server | 1 to 10 min |
 | An app of the catalog keeps what people put into it: over an update, and from its backup alone | its lines in `console/stories/keeps/apps.ts` | `make catalog-test APP=paperless`, weekly the workflow `catalog-test` | 5 to 15 min an app |
 | It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e` against the cell of `KUBECONFIG`, the workflows in `.github/workflows` | 10 to 60 min |
 | The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory left, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, each night on main, or by hand with the `parts` you want, on a branch too | 15 to 40 min a machine |
@@ -27,7 +27,22 @@ Every behavior is proven once, at the lowest place in this table that can show i
 
 How a page looks in all its states is looked at, in `make console-mock`. The mock is for eyes: no test of a flow runs on made-up data when a story can walk it for real.
 
-**While you work:** `make check`. **When you changed what a person meets:** its story as well, or `make smoke` if it has none. **On the test server:** only what is marked *(real cell)*.
+## When what runs
+
+Before a merge runs only what takes a minute or two. The rest runs by itself, after the merge or at night, and nobody waits for it (E-1440).
+
+| When | What | Takes | Who looks |
+|---|---|---|---|
+| While you work, and once before the merge | `make check`: the packages you changed | seconds; the operator 1 min | you |
+| Before the merge, when a person meets what you changed | its story, or `make smoke` if it has none | 2 min | you |
+| After every merge to `main`, on GitHub: `tests` | all Go tests, those against a test API server too; the console's; ours against the real database, sign-in, mail server, storage and ingress; the smoke test and all stories in a whole cell | 10 min, the cell half an hour | whoever merged, at the latest whoever deploys. Red comes before anything else: repaired, or the merge is taken back |
+| Every night on `main`: `nightly` | the tests of `test/e2e` that need no server, everyone can use the pages (`make a11y`, `a11y-signin`), they hold still (`make steady`), speed (`make perf`) | an hour | whoever deploys |
+| Every night on `main`: `update-test`, `restore-test`, `outage-test` | a real machine: the last release takes `main`, a cell comes back from its backup, and lives through outages | 1 to 2 h | whoever deploys |
+| Every Sunday on `main`: `catalog-test`, `footprint`, `lifecycle-test` | the catalog's apps keep what people put into them; what a cell takes of a machine; a cell ends, comes back over its kept data and moves | 3 h | whoever deploys |
+| On the test cell | only what is marked *(real cell)* | | whoever deploys |
+| When it is about that | how well people solve their problems (`make problems`), how good the agents are (`make evals`), what the tests are worth (`make faults`) | | whoever asked |
+
+Only a `main` whose `tests` are green goes to the test cell. Each of our products has a workflow `check` of its own: at every push and pull request its Go tests and pages in one job, its browser tests beside it, and on `main` a new version is released once both are green.
 
 ## The world
 

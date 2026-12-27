@@ -67,6 +67,11 @@ func run() int {
 	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
 	cmd.WaitDelay = 10 * time.Second
 	err = cmd.Run()
+	if err != nil && w != nil {
+		if e := w.Tell(context.Background()); e != nil {
+			failed(e)
+		}
+	}
 	if exit := new(exec.ExitError); errors.As(err, &exit) && exit.ExitCode() > 0 {
 		return exit.ExitCode()
 	}

@@ -6,8 +6,8 @@ import { writeFileSync } from "node:fs";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { PLACES } from "../a11y/places";
 
-/** What one row more or less moves is no jump. */
-const LIMIT = 48;
+/** What one row more or less moves is no jump: 49 px with the letters GitHub's machines have. */
+const LIMIT = 52;
 /** The first time only what one sees at once has to stand still: how long a list gets nobody knows beforehand. */
 const SEEN = 800;
 type Jump = { part: string; px: number; from: number; to: number; ms: number };

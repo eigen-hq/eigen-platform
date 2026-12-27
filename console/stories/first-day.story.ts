@@ -177,11 +177,13 @@ story("A6", async ({ must, as, skip }) => {
   // The backups can wait; mail goes out through their provider.
   const people = page.getByLabel(/^Names or mail/), later = page.getByRole("button", { name: /^Later/ });
   const server = page.getByLabel("Server"), other = page.getByText("Send through another server");
+  const on = page.getByRole("button", { name: "Go on", exact: true }); // where a slow cell let the page wait for its answer
   for (;;) {
-    await people.or(later).first().waitFor();
+    await people.or(later).or(on).first().waitFor();
     if (await people.isVisible()) break;
     const step = new URL(page.url()).hash;
-    if (step === "#mail") {
+    if (await on.isVisible()) await on.click();
+    else if (step === "#mail") {
       await server.or(other).first().waitFor();
       if (await other.isVisible()) await other.click();
       await server.fill("smtp.provider.example");
@@ -191,7 +193,7 @@ story("A6", async ({ must, as, skip }) => {
       await page.getByLabel("Sender").fill(anna.mail);
       await page.getByRole("button", { name: "Check and save" }).click();
     } else await later.click();
-    await expect.poll(async () => new URL(page.url()).hash !== step || (await people.isVisible())).toBe(true);
+    await expect.poll(async () => new URL(page.url()).hash !== step || (await people.or(on).first().isVisible())).toBe(true);
   }
   await people.fill(`Jonas Keller <${jonas.mail}>, Lea Hoffmann <${lea.mail}>\nMira Schulz ${mira.mail}\nJonas Keller <${jonas.mail}>`);
   await must("Names and addresses are read right, and nobody twice.", async () => {
