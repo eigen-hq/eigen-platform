@@ -31,6 +31,9 @@ Generate credentials
 Paste both here
   Beide hier einfügen
 
+Once both are here, I try them right away.
+  Sobald beide hier sind, probiere ich sie gleich aus.
+
 The upper one (Access Key)
   Oberer Schlüssel (Access Key)
 

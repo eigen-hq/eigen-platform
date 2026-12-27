@@ -3,23 +3,36 @@
   // for one more: where it is made, the two keys to it and nothing else. The
   // folder there is the platform's own work; who has one names it one click deeper.
   import { hetznerRegions, plainHttp, type TargetForm } from "../../lib/backup";
+  import { fetches, fetching, pasted as inOneGo } from "../../lib/fetching";
   import { HETZNER } from "../../lib/keyhelp";
   import Icon from "@cell/ui/Icon.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Step from "../../ds/page/Step.svelte";
 
-  let { form = $bindable(), existing = false, begun = $bindable(false) }: { form: TargetForm; /** It holds copies already: no new folder, no way to an account. */ existing?: boolean; /** They were at the provider, or have the keys: until then only the way there shows, for its words help nobody who is not in front of its page (E-1334). */ begun?: boolean } = $props();
+  let { form = $bindable(), existing = false, begun = $bindable(false), onpasted }: { form: TargetForm; /** It holds copies already: no new folder, no way to an account. */ existing?: boolean; /** They were at the provider, or have the keys: until then only the way there shows, for its words help nobody who is not in front of its page (E-1334). */ begun?: boolean; /** Both keys are here and the last one was pasted: what comes next needs no press of its own (E-1520). */ onpasted?: () => void } = $props();
 
   let adjusting = $state(false);
   const guided = $derived(form.provider === "hetzner" && !existing);
   const city = $derived(hetznerRegions.find((r) => r.id === form.region)?.city ?? "");
+  // Whoever comes back from there, also in another tab, goes on where they left.
+  // svelte-ignore state_referenced_locally
+  if (form.provider === "hetzner" && !existing && fetching("hetzner")) begun = true;
+  function went() {
+    begun = true;
+    fetches("hetzner");
+  }
+  function key(at: "accessKey" | "secretKey", now: string) {
+    const whole = inOneGo(form[at], now);
+    form[at] = now;
+    if (whole && guided && !adjusting && form.accessKey.trim() && form.secretKey.trim()) onpasted?.();
+  }
   const pasted = $derived(!!form.accessKey.trim() && !!form.secretKey.trim());
 </script>
 
 {#snippet keys(upper: string, lower: string)}
   <div class="pair">
-    <label>{upper}<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
-    <label>{lower}<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
+    <label>{upper}<input bind:value={() => form.accessKey, (v) => key("accessKey", v)} required autocomplete="off" spellcheck="false" /></label>
+    <label>{lower}<input type="password" bind:value={() => form.secretKey, (v) => key("secretKey", v)} required autocomplete="new-password" /></label>
   </div>
 {/snippet}
 {#snippet region()}
@@ -31,12 +44,12 @@
   {#if guided}
     <ol class="steps">
       <Step n={1} title="Open Hetzner" note="Sign in, or make an account in about ten minutes. Then choose a project." state={pasted || begun ? "done" : "now"} always>
-        <div class="go"><a class="b" class:p={!begun && !pasted} href={HETZNER} target="_blank" rel="noreferrer" onclick={() => (begun = true)}>Open Hetzner <span aria-hidden="true">↗</span></a>{#if !begun}<button type="button" class="lk" onclick={() => (begun = true)}>I have the keys already</button>{/if}</div>
+        <div class="go"><a class="b" class:p={!begun && !pasted} href={HETZNER} target="_blank" rel="noreferrer" onclick={went}>Open Hetzner <span aria-hidden="true">↗</span></a>{#if !begun}<button type="button" class="lk" onclick={went}>I have the keys already</button>{/if}</div>
       </Step>
       <Step n={2} title="Get two keys there" note={begun ? "They let me store there, like a user name and a password. Hetzner shows them only once, so leave that page open until both are here." : "They let me store there, like a user name and a password. I show you what to press once you are there."} state={pasted ? "done" : begun ? "now" : "later"}>
         <ol class="path" aria-label="What to press at Hetzner"><li>Security</li><li>S3 Credentials</li><li>Generate credentials</li></ol>
       </Step>
-      <Step n={3} title="Paste both here" state={pasted ? "now" : "later"} always={begun}>
+      <Step n={3} title="Paste both here" note={begun && onpasted ? "Once both are here, I try them right away." : ""} state={pasted ? "now" : "later"} always={begun}>
         {@render keys("The upper one (Access Key)", "The lower one (Secret Key)")}
       </Step>
     </ol>

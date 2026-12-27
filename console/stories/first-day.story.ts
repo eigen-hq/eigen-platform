@@ -61,7 +61,7 @@ story("A2", async ({ must, as, skip }) => {
   await must("One yes sets them up, and what she took out stays out.", async () => {
     await page.getByRole("button", { name: "Leave out Signatures" }).click();
     await page.getByRole("button", { name: "Set it all up" }).click();
-    await page.getByRole("button", { name: /^Later/ }).waitFor();
+    await page.getByRole("button", { name: "All three later" }).waitFor();
     await page.goto("/apps");
     const main = page.locator("main");
     await expect(main).toContainText("Office");
@@ -116,7 +116,7 @@ story("A9", async ({ must, as, skip }) => {
   // She puts one question off and goes home at the next.
   await page.goto("/setup");
   await off.waitFor();
-  await page.getByRole("button", { name: "Later" }).click();
+  await page.getByRole("button", { name: "Next question" }).click();
   await page.getByRole("heading", { name: next }).waitFor();
   await page.goto("/");
   await must("The console offers the next open step, one at a time.", async () => {
@@ -175,7 +175,7 @@ story("A6", async ({ must, as, skip }) => {
   const page = await as(anna);
   await page.goto("/setup");
   // The backups can wait; mail goes out through their provider.
-  const people = page.getByLabel(/^Names or mail/), later = page.getByRole("button", { name: /^Later/ });
+  const people = page.getByLabel(/^Names or mail/), later = page.getByRole("button", { name: /^(Later|Next question)$/ });
   const server = page.getByLabel("Server"), other = page.getByText("Send through another server");
   const on = page.getByRole("button", { name: "Go on", exact: true }); // where a slow cell let the page wait for its answer
   for (;;) {

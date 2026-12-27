@@ -7,6 +7,8 @@
   import type { components } from "../../lib/api/schema";
   import type { Duty } from "../../lib/duty";
   import { waiting, type RoomCheck } from "../../lib/fits";
+  import { fetched } from "../../lib/fetching";
+  import { AI_SERVICES, ANTHROPIC } from "../../lib/keyhelp";
   import { isKey, KEYS, missing, type Key } from "../../lib/onboard";
   import { sizeOf } from "../../lib/room";
   import { WORDS } from "../../lib/setup";
@@ -77,14 +79,28 @@
       busy = "";
     }
   }
+  // Whoever goes for a login later need not be led back to it now.
+  const forget = (k: Key) => (k === "models" ? fetched(ANTHROPIC.id, ...AI_SERVICES.map((s) => s.id)) : k === "backups" && fetched("hetzner"));
+  // The others that are still open: each wants a login from somewhere else, so whoever has no time for one has none for them (E-1520).
+  const others = $derived(open.filter((k) => k !== at));
+  const putAll = () => act("later", async () => {
+    for (const k of [at!, ...others]) {
+      await on.put(k, "later");
+      forget(k);
+    }
+    said = "All right, they can wait. I ask you again.";
+    onnext();
+  });
   const put = (state: "later" | "skipped") => act(state, async () => {
     const k = at!;
     await on.put(k, state);
+    forget(k);
     go(state === "skipped" ? "All right, we go without." : k === "models" ? "All right, the AI can wait." : k === "backups" ? "All right, the backups can wait until tomorrow." : "All right, mail can wait.", k);
   });
   async function saveModel(body: S["ModelsRequest"]) {
     applied(await api.PUT("/v0/models", { body }));
     await setup.load();
+    forget("models");
     go(body.provider === "cell" ? "Your own AI downloads once, about 2.5 GB. Then I can help." : `Thank you. I can think now, and you can ask me anything. ${body.monthly ? `I spend at most $${body.monthly} a month.` : "Nothing limits what I spend."}`, "models");
   }
   // Their own assistant came by for the first time, while they were here.
@@ -105,6 +121,7 @@
   $effect(() => {
     if (!checking || on.steps.find((s) => s.id === "backups")?.state !== "done") return;
     checking = false;
+    forget("backups");
     if (untrack(() => at) === "backups") untrack(() => go("That place works. The first copy goes there right away, then one every day.", "backups"));
   });
   async function mailed() {
@@ -179,7 +196,10 @@
     {:else if at === "backups" && checking}<button class="b big" onclick={() => go("I check that place and tell you if it does not work.", "backups")}>Go on while I check</button>
     {:else if at === "mail" && on.mailStarts}<button class="b p big" onclick={() => go("Your mail server starts, and I send with it once it is up.", "mail")}>Go on while it starts</button>
     {:else}
-      <button class="b big" disabled={!!busy} onclick={() => put("later")}>Later</button>
+      {#if others.length}
+        <button class="b big" disabled={!!busy} onclick={putAll}>{others.length > 1 ? "All three later" : "Both later"}</button>
+        <button class="lk" disabled={!!busy} onclick={() => put("later")}>Next question</button>
+      {:else}<button class="b big" disabled={!!busy} onclick={() => put("later")}>Later</button>{/if}
       {#if words.skip}<button class="lk" disabled={!!busy} onclick={() => put("skipped")}>{words.skip}</button>{/if}
     {/if}
     {#if thinks && ask.can && isKey(at)}<button class="lk ask" onclick={() => ask.open("", `the setup question "${words.question}"`, false, words.question)}><Icon name="chat" size={14} />Ask me about this</button>{/if}

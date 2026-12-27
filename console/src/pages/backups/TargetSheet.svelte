@@ -3,6 +3,7 @@
   // and the last one an admin asked for; and, for admins, the form that
   // sets a new one. The cell checks a new target before it uses it, so a
   // wrong one changes nothing.
+  import { tick } from "svelte";
   import { arrived } from "@cell/ui/keyboard";
   import { quoted } from "../../lib/text";
   import { byWhom } from "../../lib/who";
@@ -63,6 +64,9 @@
   const ready = $derived(form.protocol !== "s3" || form.provider !== "hetzner" || existing || (!!form.accessKey.trim() && !!form.secretKey.trim()));
   let begun = $state(false);
   let sending = $state(false);
+  let formEl = $state<HTMLFormElement>();
+  // In the setup nothing is replaced, so both keys are the yes: the cell tries them before it uses the place.
+  const onpasted = () => void tick().then(() => formEl?.requestSubmit());
   let failed = $state<unknown>(null);
   async function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -116,7 +120,7 @@
   {:else if !editing}
     <div class="pact"><button class="b" class:p={!t.configured} disabled={busy} onclick={() => ((editing = true), (failed = null))}>{busy ? "Checking …" : t.configured ? "Move the backups" : asks ? "Try another place" : "Set a target"}</button></div>
   {:else}
-    <form class:asks use:arrived onsubmit={submit}>
+    <form bind:this={formEl} class:asks use:arrived onsubmit={submit}>
       {#if recommended}
         <div class="rec">
           <AppIcon title="Hetzner" mark={mark(["hetzner"])} size={40} />
@@ -131,7 +135,7 @@
         {/if}
       {/if}
       {#if form.protocol === "s3"}
-        <Online bind:form {existing} bind:begun />
+        <Online bind:form {existing} bind:begun onpasted={asks && recommended ? onpasted : undefined} />
       {:else if form.protocol === "sftp"}
         <span class="cap2">Server</span>
         <Seg bind:value={form.server} options={[["storagebox", "Hetzner Storage Box", "hetzner"], ["other", "Another SFTP server"]]} label="Server" />

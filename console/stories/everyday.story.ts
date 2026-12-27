@@ -277,7 +277,9 @@ story("B7", async ({ must, as, browser, undo }) => {
   // Nobody is asked before there is an address (E-1339).
   await expect(sheet.getByRole("button", { name: "From outside" })).toHaveCount(0);
   await sheet.getByLabel("Name or mail address").fill(`${carla.name} ${carla.mail}`);
-  await expect(sheet.getByRole("button", { name: "From outside" })).toHaveAttribute("aria-pressed", "true");
+  // What the address says stands there in words, and no choice beside it that one could press by mistake (E-1521).
+  await expect(sheet.getByText(/is another company, so Carla comes in from outside/)).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "From outside" })).toHaveCount(0);
   await sheet.getByRole("button", { name: "Vaultwarden" }).click();
   await ends.last().click();
   await sheet.getByRole("button", { name: "Let Carla in" }).click();

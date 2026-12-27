@@ -11,6 +11,7 @@
   import LivingCell, { type CellApp, type CellPerson } from "../../ds/viz/LivingCell.svelte";
   import { api, must, type Caller } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
+  import { fetching } from "../../lib/fetching";
   import { nowhere } from "../../lib/fits";
   import { callOf, goesOn, isKey, KEYS, listed, missing, sceneOf, SCENES, TITLES, type Guest, type Key, type Scene } from "../../lib/onboard";
   import { logoKeys, mark } from "../../lib/logos";
@@ -72,7 +73,9 @@
         // An address left behind by a question that is answered now leads on to the next one.
         const over = !!setup.view?.startedAt && !setup.view.finishedAt && on.steps.some((s) => s.id === hash && s.state === "done");
         const to = over ? went : (sceneOf(hash) ?? went);
-        go(to, "", !over && isKey(hash) ? hash : undefined);
+        // Back from the page of a provider: that question first, wherever they come in (E-1520).
+        const back = to === "keys" && !isKey(hash) && fetching("hetzner") && missing(on.steps).includes("backups") ? "backups" : undefined;
+        go(to, "", !over && isKey(hash) ? hash : back);
       }
       failed = null;
     } catch (e) {

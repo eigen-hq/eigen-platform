@@ -23,7 +23,7 @@ The simplest one is online storage at a company that offers it: it is away from 
 
 1. Sign in at `https://console.hetzner.com`, or make an account, and open a project.
 2. Once you were there, the form shows what to press (with the keys at hand already, press **I have the keys already**). Open Security, then S3 Credentials, and press Generate credentials. You get an access key, the upper one, and a secret key, the lower one. Leave that page open until both are in the cell: the secret one shows only once.
-3. Paste both into the form and press **Use this place** in the first setup, or **Check and use** later. The cell makes its folder there and puts the copies in it.
+3. Paste both into the form. The first setup tries them right away (typed by hand, press **Use this place**); later, press **Check and use**. The cell makes its folder there and puts the copies in it.
 
 ## Set the target
 
