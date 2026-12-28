@@ -15,7 +15,7 @@ FLUX := $(BIN)/flux-$(FLUX_VERSION)
 LINT := $(BIN)/golangci-lint-$(GOLANGCI_LINT_VERSION)
 RCLONE := $(BIN)/rclone-$(RCLONE_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices db-test live-test console console-mock console-test perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge faults release mail-image platform-image catalog-malware evals problems
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices db-test live-test console console-mock console-next console-test perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge faults release mail-image platform-image catalog-malware evals problems
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -79,6 +79,9 @@ edge: ## Ask the cell's real ingress as a stranger: plain HTTP, an app's rules i
 
 console-mock: ## Show the console without a cell, on made-up data (http://localhost:5210)
 	cd console && npm ci --no-audit --no-fund && npm run mock
+
+console-next: ## Show the new console without a cell, on made-up data (http://localhost:5211; E-1621)
+	cd console-next && npm ci --no-audit --no-fund && npm run dev
 
 console-test: ## What the console's pages do with answers no cell gives when asked, in a browser on made-up data (30 s; RUN="stops" takes some)
 	cd console && npm ci --no-audit --no-fund && npx playwright install chromium

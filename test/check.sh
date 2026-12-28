@@ -92,6 +92,14 @@ if has '^console/|^api/openapi\.yaml$|^(Dockerfile|\.dockerignore)$'; then
   rm -rf "$IMAGE"
 fi
 
+# The new console (E-1621) reads the current one's made-up cell and its way to German.
+if has '^console-next/|^console/(mock|i18n)/|^api/openapi\.yaml$'; then
+  step "new console"
+  ( cd console-next
+    if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.json ] || has '^console-next/package(-lock)?\.json$'; then npm ci --no-audit --no-fund; fi
+    npm run build )
+fi
+
 SH=$(grep -E '\.sh$' <<<"$CODE" | while read -r f; do [ -f "$f" ] && echo "$f"; done || true)
 for f in $SH; do bash -n "$f"; done
 # Unquoted, or as all that is in it, a folder whose name is missing or has a space in it is another one (E-1116).
