@@ -8,7 +8,9 @@ const port = 5225;
 export default defineConfig({
   testDir: ".",
   outputDir: "../test-results/pages",
-  timeout: 30_000,
+  timeout: 60_000,
+  // The dev server hands a page out in hundreds of files: with four at once on a small computer the first look takes five seconds.
+  expect: { timeout: 15_000 },
   fullyParallel: true,
   workers: 4,
   reporter: "line",
