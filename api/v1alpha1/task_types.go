@@ -702,11 +702,19 @@ func (t *Task) Person() Requester {
 // TaskWord is a word of a person's, and how it came.
 type TaskWord struct {
 	At metav1.Time `json:"at"`
+	// Nanos is what At leaves out: a resource keeps times to the second, and
+	// a new password may be set within the same one.
+	Nanos int64 `json:"nanos,omitempty"`
 	// Via is "assistant" or "a2a" when an assistant or an outside agent they
 	// signed in brought it, and With is its client at the identity; both
 	// empty when they wrote it themselves.
 	Via  string `json:"via,omitempty"`
 	With string `json:"with,omitempty"`
+}
+
+// Said is when they said it, as exactly as it is known.
+func (w *TaskWord) Said() time.Time {
+	return w.At.Truncate(time.Second).Add(time.Duration(w.Nanos))
 }
 
 type TaskReply struct {

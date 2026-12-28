@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -148,6 +149,72 @@ func TestWorkGoesOnForSomebodyWhoIsNotHere(t *testing.T) {
 				// The record says on what word it went, and which way.
 				if as, _ := field(body, "as").(string); code == 200 && (!strings.Contains(as, "admin-user's word of 2026-11-") || strings.Contains(as, "own key") != (by == "key")) {
 					t.Errorf("as %q", as)
+				}
+			})
+		}
+	}
+}
+
+// A resource keeps times to the second. What somebody asks within the second
+// they got their password in counts all the same, and what was asked before it
+// in the same second does not, whenever the platform wrote it down (E-1459).
+func TestAskedInTheSecondOfANewPassword(t *testing.T) {
+	second := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
+	for name, c := range map[string]struct {
+		password, signedOut time.Time
+		takes               time.Duration // until the platform knows who asks
+		code                int
+	}{
+		"asked after it":                   {password: second.Add(100 * time.Millisecond), code: 200},
+		"asked before it":                  {password: second.Add(900 * time.Millisecond), code: 409},
+		"asked before, written down after": {password: second.Add(600 * time.Millisecond), takes: 300 * time.Millisecond, code: 409},
+		"asked as they were signed out":    {signedOut: second, code: 409},
+		"asked in the second after those":  {password: second.Add(-time.Millisecond), signedOut: second.Add(-time.Second), code: 200},
+	} {
+		for _, wrote := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s, in a conversation of before %v", name, wrote), func(t *testing.T) {
+				h, reqs, _ := appHarness(t, okJSON)
+				asks, ctx := second.Add(500*time.Millisecond), context.Background()
+				now, known := asks, h.server.Authenticate
+				h.server.Now = func() time.Time { return now }
+				h.server.Authenticate = func(ctx context.Context, token string) (*Caller, error) {
+					now = now.Add(c.takes)
+					return known(ctx, token)
+				}
+				if wrote {
+					now = now.Add(-time.Hour)
+				}
+				code, body := h.do("POST", "/v0/tasks", "admin", map[string]any{"kind": "ask", "input": "How much leave is left?"})
+				if code != 201 {
+					t.Fatal(code, body)
+				}
+				var x cellv1.Task
+				if err := h.kube.Get(ctx, client.ObjectKey{Name: field(body, "name").(string)}, &x); err != nil {
+					t.Fatal(err)
+				}
+				x.CreationTimestamp = metav1.NewTime(now.Truncate(time.Second)) // as the cluster has it
+				if err := h.kube.Update(ctx, &x); err != nil {
+					t.Fatal(err)
+				}
+				x.Status.Phase, x.Status.Assignee = cellv1.RunRunning, opsAccount
+				if err := h.kube.Status().Update(ctx, &x); err != nil {
+					t.Fatal(err)
+				}
+				if wrote {
+					now = asks
+					if code, body := h.do("POST", "/v0/tasks/"+x.Name+"/reply", "admin", map[string]any{"text": "And now?"}); code != 200 {
+						t.Fatal(code, body)
+					}
+				}
+				who := h.server.Identity.(*fakeIdentity)
+				if u := who.users["admin-user"]; !c.signedOut.IsZero() {
+					u.SignedOut = c.signedOut
+					who.users["admin-user"] = u
+				}
+				who.passwordSet = map[string]time.Time{"admin-user": c.password}
+				h.agentTask = x.Name
+				if code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/api/v1/tasks"}); code != c.code || (len(*reqs) == 1) != (c.code == 200) {
+					t.Errorf("%d %v, want %d", code, body, c.code)
 				}
 			})
 		}

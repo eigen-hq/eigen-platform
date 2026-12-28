@@ -154,6 +154,7 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 		t.Spec.Requester = cellv1.Requester{Kind: "Operator", Name: "cell-operator"}
 		metav1.SetMetaDataAnnotation(&t.ObjectMeta, cellv1.AnnotationAskedBy, c.Username)
 	}
+	metav1.SetMetaDataAnnotation(&t.ObjectMeta, openedAtAnnotation, c.said(s.now()).UTC().Format(time.RFC3339Nano))
 	if after := int64(c.signedInFor(s.now()) / time.Second); after > 0 {
 		metav1.SetMetaDataAnnotation(&t.ObjectMeta, openedAfterAnnotation, strconv.FormatInt(after, 10))
 	}
