@@ -313,7 +313,12 @@ if [ "$(id -u)" -ne 0 ]; then
   # sudo drops the environment: the settings go along by name.
   keep=$(compgen -e | grep -E '^(CELL_[A-Z0-9_]+|NO_COLOR|LANG|LC_ALL|LC_MESSAGES)$' | paste -sd, -) || keep=
   run=(sudo ${keep:+--preserve-env=$keep} bash -c "set -euo pipefail; $(declare -f cell_get on_terminal); cell_get")
-  if on_terminal; then exec "${run[@]}" </dev/tty; fi
+  # As what it prints to, where that is the terminal: sudo takes /dev/tty for
+  # another one and keeps the command in the background (1.9.15, Ubuntu 24.04),
+  # so the installer would show no progress and could not ask.
+  if on_terminal; then
+    if [ -t 1 ]; then exec "${run[@]}" <&1; else exec "${run[@]}" </dev/tty; fi
+  fi
   exec "${run[@]}" </dev/null
 fi
 cell_get

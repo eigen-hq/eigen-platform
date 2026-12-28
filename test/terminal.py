@@ -9,7 +9,7 @@ never came.
 """
 import codecs, fcntl, json, os, pty, re, select, struct, sys, termios, time
 
-COLS, ROWS, MINUTES = 80, 40, 40
+COLS, ROWS, MINUTES = 80, 40, 20
 
 
 def play(text):
@@ -39,7 +39,7 @@ def main():
         os.execvp("runuser", ["runuser", "-u", user, "--", "bash", "-c", "cd && " + command])
     fcntl.ioctl(terminal, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
     start, decode, everything, new = time.time(), codecs.getincrementaldecoder("utf-8")("replace").decode, "", ""
-    with open(recording, "w") as f:
+    with open(recording, "w", buffering=1) as f:
         f.write(json.dumps({"version": 2, "width": COLS, "height": ROWS}) + "\n")
         while True:
             if time.time() - start > MINUTES * 60:
