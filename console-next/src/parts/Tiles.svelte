@@ -3,7 +3,8 @@
   // columns as far apart as those of Office's task board: the picture at the left,
   // beside it the name and a line about it. They stand side by side and share the
   // width. A part with more than three rows of them stays three rows high and goes
-  // on to the right, its tiles as wide as the side bar.
+  // on to the right, its tiles as wide as the side bar. The parts follow each other
+  // without an empty row: their titles part them.
   import type { Snippet } from "svelte";
   import { tiles } from "../shell/look.svelte";
   import { closed, opened, router } from "../shell/router.svelte";
@@ -37,7 +38,7 @@
 
 <div bind:clientWidth={width}>
   {#each parts as part (part.title)}
-    <section aria-label={part.title} class="mb-10 flex pointer-coarse:mb-11 flex-col gap-1">
+    <section aria-label={part.title} class="mb-1 flex flex-col gap-1">
       <h2 class="flex h-8 items-center gap-2 pl-2.5 text-sm font-medium pointer-coarse:h-9">{part.title}<span class="font-normal text-muted-foreground">{part.items.length}</span></h2>
       <ul class={["grid gap-x-4 gap-y-1", on(part.items) && "shelf"]} style:--columns={columns} style:--column="{least}px" style:--high={HIGH}>
         {#each part.items as item (key(item))}
