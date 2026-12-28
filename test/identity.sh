@@ -1,5 +1,6 @@
 # The cell's identity in a throwaway container, for the tests that need the real one (test/live.sh,
 # test/signin.sh): sourced, with the folder WORK for its files.
+. test/images.sh
 pinned() { grep "^$1:" deploy/images.lock | cut -d@ -f1; }
 
 # identity_start <container> <port> [docker run flags]: the realm and the theme as
@@ -18,7 +19,7 @@ identity_start() {
   docker run -d --name "$name" -p "127.0.0.1:$port:8080" "$@" -v "$WORK/realm:/opt/keycloak/data/import:ro" -v "$WORK/theme:/opt/keycloak/themes/cell:ro" \
     -e cell_platform_token=throwaway -e cell_admin_password=throwaway-password -e KC_CACHE=local \
     -e "$(sed -nE 's/.*\{name: (KC_FEATURES), value: "([^"]+)"\}$/\1=\2/p' $I)" \
-    "${IDENTITY_IMAGE:-$(pinned quay.io/keycloak/keycloak)}" start-dev --import-realm >/dev/null
+    "$(loaded "${IDENTITY_IMAGE:-$(pinned quay.io/keycloak/keycloak)}")" start-dev --import-realm >/dev/null
 }
 
 # Up once it answers; a container that ended never will.

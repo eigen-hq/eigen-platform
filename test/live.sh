@@ -28,7 +28,7 @@ chmod -R a+rX "$WORK"
 
 # The sign-in on its own PostgreSQL, with what the cell says about its connections (E-1455).
 docker network create cell-live >/dev/null
-docker run -d --name cell-live-identity-db --network cell-live --entrypoint bash "${POSTGRES_IMAGE:-$(grep '^ghcr.io/cloudnative-pg/postgresql:.*-minimal-' deploy/images.lock)}" -ec \
+docker run -d --name cell-live-identity-db --network cell-live --entrypoint bash "$(loaded "${POSTGRES_IMAGE:-$(grep '^ghcr.io/cloudnative-pg/postgresql:.*-minimal-' deploy/images.lock)}")" -ec \
   'cd /usr/lib/postgresql/*/bin; [ -d ~/d ] || { ./initdb -D ~/d -U keycloak -E UTF8 --locale=C; echo "host all all all trust" >>~/d/pg_hba.conf; }; exec ./postgres -D ~/d -c listen_addresses="*" -c unix_socket_directories=/tmp' >/dev/null
 answers='until docker exec cell-live-identity-db pg_isready -q -h /tmp -U keycloak; do sleep 0.2; done'
 timeout 60 sh -c "$answers"
@@ -38,10 +38,10 @@ identity_start cell-live-identity 25433 --network cell-live -e KC_DB=postgres -e
 # Its data stays when it starts again, which a new listener takes.
 docker run -d --name cell-live-mail -p 127.0.0.1:25434:8080 -p 127.0.0.1:25435:465 -p 127.0.0.1:25436:25 -p 127.0.0.1:25437:993 \
   -p 127.0.0.1:25439:2525 -p 127.0.0.1:25440:587 -v /var/lib/stalwart -v "$WORK/mail:/etc/stalwart:ro" -v "$WORK/dkim:/etc/stalwart-dkim:ro" -v "$WORK/tls:/etc/stalwart-tls:ro" \
-  -e STALWART_RECOVERY_ADMIN=admin:throwaway "${MAIL_IMAGE:-$(pinned ghcr.io/eigen-hq/cell-mail)}" >/dev/null
+  -e STALWART_RECOVERY_ADMIN=admin:throwaway "$(loaded "${MAIL_IMAGE:-$(pinned ghcr.io/eigen-hq/cell-mail)}")" >/dev/null
 docker run -d --name cell-live-clamd -p 127.0.0.1:25441:3310 --tmpfs /tmp:mode=1777 -v "$WORK/clamd:/settings:ro" -v "$WORK/signatures:/signatures:ro" \
-  --entrypoint clamd "${CLAMAV_IMAGE:-$(pinned clamav/clamav-debian)}" --config-file=/settings/clamd.conf >/dev/null
-docker run -d --name cell-live-s3 -p 127.0.0.1:25438:8080 "${RCLONE_IMAGE:-$(pinned rclone/rclone)}" \
+  --entrypoint clamd "$(loaded "${CLAMAV_IMAGE:-$(pinned clamav/clamav-debian)}")" --config-file=/settings/clamd.conf >/dev/null
+docker run -d --name cell-live-s3 -p 127.0.0.1:25438:8080 "$(loaded "${RCLONE_IMAGE:-$(pinned rclone/rclone)}")" \
   serve s3 /tmp --addr :8080 --auth-key cell-exports,s3cret >/dev/null
 up cell-live-s3 http://127.0.0.1:25438/
 up cell-live-mail http://127.0.0.1:25434/
