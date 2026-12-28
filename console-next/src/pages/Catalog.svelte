@@ -4,13 +4,14 @@
   import { holds, letter, under } from "$lib/words";
   import { Choice } from "../shell/look.svelte";
   import { make, said, send } from "$lib/api/write";
-  import { admin } from "$lib/rights";
+  import { admin, works } from "$lib/rights";
   import { appAt } from "$lib/say";
   import { Button } from "$lib/components/ui/button";
   import Go from "../parts/Go.svelte";
   import Part from "../parts/Part.svelte";
   import { follow, go, router } from "../shell/router.svelte";
   import Fact from "../parts/Fact.svelte";
+  import Own from "./app/Own.svelte";
   import Logo from "../parts/Logo.svelte";
   import Page from "../parts/Page.svelte";
   import Panel from "../parts/Panel.svelte";
@@ -38,7 +39,7 @@
 {#snippet mark(e: Entry)}<Logo names={[e.name]} title={e.title} />{/snippet}
 
 <Page of={[catalog]} bind:find findLabel="Search the catalog">
-  {#snippet tools()}<SortBy {order} names={orders} />{/snippet}
+  {#snippet tools()}<SortBy {order} names={orders} />{#if works(me.value)}<Own />{/if}{/snippet}
   <Tiles {parts} key={(e) => e.name} name={(e) => e.title} {...none}>
     {#snippet picture(e)}<Logo names={[e.name]} title={e.title} large />{/snippet}
     {#snippet line(e)}{e.usedFor}{/snippet}

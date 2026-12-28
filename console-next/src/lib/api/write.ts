@@ -16,6 +16,8 @@ type With<O> = {
   at?: Record<string, string>;
   query?: Record<string, string | boolean>;
   body?: Body<O>;
+  /** What is sent instead, as it is. */
+  file?: Blob;
 };
 
 /** The platform said no, or did not answer: in its words, for a person. */
@@ -45,11 +47,11 @@ async function patiently(ask: () => Promise<Response>): Promise<Response> {
 }
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function send<P extends keyof paths, M extends Method>(method: M, path: P, { at = {}, query, body }: With<Of<P, M>> = {}): Promise<Answer<Of<P, M>>> {
+export async function send<P extends keyof paths, M extends Method>(method: M, path: P, { at = {}, query, body, file }: With<Of<P, M>> = {}): Promise<Answer<Of<P, M>>> {
   const to = path.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(at[k]!)) + (query ? `?${new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)]))}` : "");
   let r: Response, said: unknown;
   try {
-    r = await patiently(() => fetch(to, { method: method.toUpperCase(), headers: { Accept: "application/json", ...(body !== undefined && { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) }));
+    r = await patiently(() => fetch(to, { method: method.toUpperCase(), headers: { Accept: "application/json", ...((body !== undefined || file) && { "Content-Type": file ? "application/octet-stream" : "application/json" }) }, body: file ?? (body === undefined ? undefined : JSON.stringify(body)) }));
     const text = await r.text();
     said = text ? JSON.parse(text) : undefined;
   } catch (e) {

@@ -10,10 +10,11 @@
   import Sheet from "../parts/Sheet.svelte";
   import Split from "../parts/Split.svelte";
   import More, { type Deed } from "../parts/More.svelte";
+  import Own from "./app/Own.svelte";
   import Next from "./app/Next.svelte";
   import { ask } from "../shell/asked.svelte";
   import { carry, send } from "$lib/api/write";
-  import { admin } from "$lib/rights";
+  import { admin, works } from "$lib/rights";
   import StopIcon from "phosphor-svelte/lib/ProhibitIcon";
   import Stand, { type Standing } from "../parts/Stand.svelte";
 
@@ -58,7 +59,10 @@
   );
 </script>
 
+{#snippet add()}<Own />{/snippet}
+
 <Split
+  tools={works(me.value) ? add : undefined}
   of={[deploys, apps, catalog, users]}
   counts={appCounts(apps.value, deploys.value, storage.value)}
   bind:find

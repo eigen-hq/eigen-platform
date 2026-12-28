@@ -21,6 +21,8 @@
   import Word from "../../parts/Word.svelte";
   import { follow } from "../../shell/router.svelte";
   import { patch, start } from "./deeds";
+  import Source from "./Source.svelte";
+  import Names from "./Names.svelte";
 
   let { a, who }: { a: App; /** Who opens it, in words. */ who: string } = $props();
   const me = read("/v0/whoami"), apps = read("/v0/apps"), groups = read("/v0/groups"), users = read("/v0/users"), nodes = read("/v0/nodes"), updates = read("/v0/updates"), changes = read("/v0/changes"), tasks = read("/v0/tasks");
@@ -103,8 +105,10 @@
         {#each waits as c (c.name)}<Line text={changeTitle(c, appTitle(apps.value, a.name))} stands={changeStands(c)} more={changeStands(c).tone ? "" : changeStands(c).say} href="/security/changes?open={encodeURIComponent(c.name)}" />{/each}
       </Part>
     {/if}
+    {#if a.url}<Names {a} title={appTitle(apps.value, a.name)} sets={company} />{/if}
     <Part title="Version">
       <Fact label="Has" text={a.version} />
+      <Source {a} title={appTitle(apps.value, a.name)} sets={sets && !a.copyOf} />
       {#if newer && company}
         <Fact label="Newer">{#snippet control()}<Pick label="When it is updated" value={"waits" as When} says={comes} options={whens} onpick={move} />{/snippet}</Fact>
       {:else}
