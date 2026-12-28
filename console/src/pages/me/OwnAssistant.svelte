@@ -1,6 +1,6 @@
 <script lang="ts">
   // The person's own assistant in the cell (E-502 to E-506): switch it on
-  // with one sign-in, write it a mail, see what it spent and when it keeps
+  // with one sign-in, talk to it, see what it spent and when it keeps
   // quiet, set both right there, pause it, remove it with its memory. The identity sends the browser back here with the code of the
   // sign-in, which this page hands to the API.
   import { api, must } from "../../lib/api/client";
@@ -23,7 +23,7 @@
   import Fence from "../../ds/page/Fence.svelte";
 
   type Mine = components["schemas"]["MyAssistant"];
-  let { admin, mine = $bindable() }: { admin: boolean; /** What the API says of it, for the page's picture too. */ mine: Mine | null } = $props();
+  let { admin, cell, mine = $bindable() }: { admin: boolean; cell: string; /** What the API says of it, for the page's picture too. */ mine: Mine | null } = $props();
   // A failed read shows until the next read works; a failed action until the next one.
   let lost = $state<unknown>(null);
   let failed = $state<{ what: string; error: unknown; again: () => void } | null>(null);
@@ -154,20 +154,19 @@
 
   // What it does by itself from the first day.
   const does = $derived([
-    ["calendar", "Prepares your day", `Monday to Friday at ${mine?.quietTo ?? "07:00"}`],
+    ["calendar", "Prepares your day", `Monday to Friday at ${mine ? hh(until) : "07:00"}`],
     ["mail", "Drafts your replies", "You read them and press send"],
     ["check", "Keeps track of what is open", "A review every Friday"],
   ] as const);
-  // What people hand over first, as a mail to start from.
-  const asks = [
-    ["Draft my replies", "Look through my mail for people who wait for an answer from me, and draft the replies."],
-    ["Prepare my next meeting", "Prepare me for my next meeting: who comes, what we last wrote, and what is still open."],
-    ["What did I promise?", "What did I promise people in my mail in the last two weeks, and what of it is still open?"],
-  ] as const;
-  const mailto = (subject: string, body: string) => `mailto:${mine?.address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 </script>
 
 {#snippet tell()}<button class="b p" disabled={!!busy} onclick={askMail}><Icon name="mail" size={14} />{busy === "mail" ? "One moment …" : "Say where you read mail"}</button>{/snippet}
+
+{#snippet list()}
+  <ul class="does">
+    {#each does as [icon, what, when]}<li><Icon name={icon} size={16} /><span>{what}<small>{when}</small></span></li>{/each}
+  </ul>
+{/snippet}
 
 <section class="dsec own" class:offer={mine?.state === "off"} id="own" {@attach holds("assistant/own", !!mine || !!lost)}><Fence>
   {#if !mine}
@@ -180,9 +179,7 @@
       </div>
 
       {#if mine.state === "off"}
-        <ul class="does">
-          {#each does as [icon, what, when]}<li><Icon name={icon} size={16} /><span>{what}<small>{when}</small></span></li>{/each}
-        </ul>
+        {@render list()}
         {#if mine.needsAddress}
           <p class="small">{mine.unavailable}</p>
           <div class="pact">{@render tell()}</div>
@@ -200,11 +197,11 @@
         {/if}
         {#if mine.state === "noAddress"}<div class="pact">{@render tell()}</div>{/if}
         {#if mine.address && mine.state !== "removing" && mine.state !== "noAddress"}
-          <div class="addr"><Copy value={mine.address} box label="Its address" /></div>
           {#if mine.state === "running"}
-            <div class="asks">{#each asks as [subject, body]}<a href={mailto(subject, body)}><Icon name="mail" size={14} />{subject}</a>{/each}</div>
-            <div class="pact"><a class="b p" href="mailto:{mine.address}"><Icon name="mail" size={14} />Write to {mine.name || "it"}</a></div>
+            <div class="pact"><a class="b p" href="https://start.{cell}/ask"><Icon name="chat" size={14} />Talk to {mine.name || "it"}</a><a class="b" href="mailto:{mine.address}"><Icon name="mail" size={14} />Write a mail</a></div>
+            {@render list()}
           {/if}
+          <div class="addr"><Copy value={mine.address} box label="Its address" /></div>
         {/if}
       {/if}
       {#if failed}<div class="fl"><Failure error={failed.error} doing={failed.what} onretry={failed.again} /></div>{/if}
@@ -241,7 +238,7 @@
             </div>
           </div>
           <div class="m">
-            <div class="h"><span>{from === until ? "No quiet hours" : `Quiet from ${hh(from)} until ${hh(until)}`}<small>Morning brief at {hh(until)}, Monday to Friday</small></span></div>
+            <div class="h"><span>{from === until ? "No quiet hours" : `Quiet from ${hh(from)} until ${hh(until)}`}</span></div>
             <Day small step={0.5} bind:from={() => from, (v) => (moving = { from: v, until })} bind:until={() => until, (v) => (moving = { from, until: v })} now={hourIn(mine.timeZone)} ondone={saveQuiet} />
             {#if from === until}<button type="button" class="lk nights" onclick={() => ((moving = { from: 20, until: 7 }), saveQuiet())}>Quiet from 20:00 until 07:00 ›</button>{/if}
           </div>
@@ -338,29 +335,6 @@
     align-self: center;
     font-size: var(--t-cap);
     color: var(--mute);
-  }
-  .asks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: var(--s4);
-  }
-  .asks a {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 36px;
-    padding: 0 14px 0 12px;
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
-    color: inherit;
-    font-size: var(--t-sm);
-    font-weight: 500;
-    text-decoration: none;
-  }
-  .asks a:is(:hover, :focus-visible) {
-    outline: 0;
-    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .pic {
     display: grid;
