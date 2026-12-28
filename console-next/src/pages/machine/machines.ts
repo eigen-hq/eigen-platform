@@ -1,4 +1,8 @@
-// How a machine stands, and what one does with it as a whole.
+// How a machine stands, the sides one looks at it from, and what one does with it as a whole.
+import AppsIcon from "phosphor-svelte/lib/SquaresFourIcon";
+import AboutIcon from "phosphor-svelte/lib/InfoIcon";
+import LoadIcon from "phosphor-svelte/lib/ChartBarIcon";
+import PlaceIcon from "phosphor-svelte/lib/MapPinIcon";
 import OutIcon from "phosphor-svelte/lib/SignOutIcon";
 import type { components } from "$lib/api/schema";
 import { carry, make, Refused, send } from "$lib/api/write";
@@ -10,6 +14,17 @@ import { ask } from "../../shell/asked.svelte";
 export type Machine = components["schemas"]["Node"];
 
 export const stands = (n: Machine): Standing => (n.gone ? { say: "Gone" } : !n.ready ? { say: "Not reachable", tone: "bad" } : n.leaving ? { say: "Being emptied" } : { say: "Runs", well: true });
+
+/** The apps that run on them. */
+export const running = (of: Machine[]) => [...new Set(of.flatMap((n) => n.apps))];
+
+/** One machine and all of them together are looked at from the same sides. */
+export const views = (of: Machine[]) => [
+  { id: "about", label: "Overview", icon: AboutIcon },
+  { id: "apps", label: "Apps", icon: AppsIcon, count: running(of).length },
+  { id: "load", label: "Load", icon: LoadIcon },
+  { id: "place", label: "Location", icon: PlaceIcon },
+];
 
 /** What becomes of its apps and data is worked out first, and stands in the question. */
 const letGo = (n: Machine, at: HTMLElement) =>

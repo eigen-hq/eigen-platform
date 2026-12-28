@@ -10,6 +10,18 @@ Being emptied
 Runs
   Läuft
 
+Overview
+  Übersicht
+
+Apps
+  Apps
+
+Load
+  Auslastung
+
+Location
+  Standort
+
 ${n.name} cannot go
   ${n.name} kann nicht gehen
 

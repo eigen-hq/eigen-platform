@@ -1,0 +1,23 @@
+Processor
+  Prozessor
+
+Memory
+  Arbeitsspeicher
+
+Disk
+  Platte
+
+core
+  Kern|Kerne
+
+${say(used)} of ${say(all)}
+  ${say(used)} von ${say(all)}
+
+Not measured
+  Nicht gemessen
+
+All together
+  Alle zusammen
+
+Each machine
+  Jeder Server

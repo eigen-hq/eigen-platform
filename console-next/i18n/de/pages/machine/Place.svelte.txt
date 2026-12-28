@@ -1,0 +1,23 @@
+Location
+  Standort
+
+Such as Office Berlin
+  Zum Beispiel Büro Berlin
+
+Not set
+  Nicht eingetragen
+
+The map did not load. <button>Try again</button>
+  Die Karte wurde nicht geladen. <button>Noch einmal versuchen</button>
+
+The map does not know this place. Name the nearest bigger town too, such as Office Berlin.
+  Die Karte kennt diesen Ort nicht. Nenne die nächste größere Stadt dazu, etwa Büro Berlin.
+
+Say where it stands, and it is on the map.
+  Trag ein, wo er steht, dann ist er auf der Karte.
+
+Not on the map
+  Nicht auf der Karte
+
+No location set
+  Kein Standort

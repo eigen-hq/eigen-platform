@@ -1,15 +1,10 @@
 <script lang="ts">
   // The machines it all runs on: how they are and how full, and what runs on each.
-  import AppsIcon from "phosphor-svelte/lib/SquaresFourIcon";
-  import AboutIcon from "phosphor-svelte/lib/InfoIcon";
   import MachineIcon from "phosphor-svelte/lib/HardDrivesIcon";
   import { read } from "$lib/api/read.svelte";
   import { admin } from "$lib/rights";
-  import { appAt, appTitle } from "$lib/say";
-  import { beside, holds, many, size, under, upper } from "$lib/words";
+  import { beside, holds, many, under, upper } from "$lib/words";
   import { Choice } from "../shell/look.svelte";
-  import Line from "../parts/Line.svelte";
-  import Logo from "../parts/Logo.svelte";
   import More from "../parts/More.svelte";
   import Sheet from "../parts/Sheet.svelte";
   import SortBy from "../parts/SortBy.svelte";
@@ -17,9 +12,12 @@
   import About from "./machine/About.svelte";
   import All from "./machine/All.svelte";
   import Add from "./machine/Add.svelte";
-  import { deeds, stands, type Machine } from "./machine/machines";
+  import Load from "./machine/Load.svelte";
+  import Place from "./machine/Place.svelte";
+  import Runs from "./machine/Runs.svelte";
+  import { deeds, stands, views, type Machine } from "./machine/machines";
 
-  const nodes = read("/v0/nodes"), apps = read("/v0/apps"), storage = read("/v0/storage"), me = read("/v0/whoami");
+  const nodes = read("/v0/nodes"), apps = read("/v0/apps"), me = read("/v0/whoami");
   let find = $state("");
   const all = $derived(nodes.value ?? []);
   const order = new Choice("machines-by", ["name", "site", "apps", "cpu", "memory", "disk"] as const, "name");
@@ -45,39 +43,33 @@
     const f = full(n, by);
     return f === undefined ? "Not measured" : `${Math.round(f * 100)} % ${{ cpu: "processor", memory: "memory", disk: "disk" }[by]}`;
   };
-  /** All of them together, as the overview says it. */
-  const together = $derived(nodes.value && beside(many(all.length, "machine"), many(new Set(all.flatMap((n) => n.apps)).size, "app")));
-  const views = (n: Machine) => [
-    { id: "about", label: "Overview", icon: AboutIcon },
-    { id: "apps", label: "Apps", icon: AppsIcon, count: n.apps.length },
-  ];
-  const bytes = (app: string) => {
-    const t = storage.value?.measured ? storage.value.apps.find((s) => s.app === app) : undefined;
-    return t && t.files + t.database;
-  };
 </script>
 
-<Split of={[nodes, apps]} bind:find findLabel="Search machines" {parts} {all} key={(n) => n.name} name={(n) => n.name} empty="No machines yet" overviewLine={together} plain stands={(n) => (stands(n).well ? undefined : stands(n))}>
+<Split of={[nodes, apps]} bind:find findLabel="Search machines" {parts} {all} key={(n) => n.name} name={(n) => n.name} empty="No machines yet" plain stands={(n) => (stands(n).well ? undefined : stands(n))}>
   {#snippet tools()}<SortBy {order} names={orders} small />{#if admin(me.value)}<Add />{/if}{/snippet}
   {#snippet picture()}<span class="flex size-6 items-center justify-center rounded-[25%] bg-foreground text-background"><MachineIcon class="size-3.5" /></span>{/snippet}
   {#snippet line(n)}{beside(n.site && upper(n.site), says(n))}{/snippet}
   {#snippet children(n)}
     {#snippet tools()}<More deeds={deeds(n)} />{/snippet}
-    <Sheet of={n.name} title={n.name} views={views(n)} tools={admin(me.value) && deeds(n).length ? tools : undefined}>
+    <Sheet of={n.name} title={n.name} views={views([n])} tools={admin(me.value) && deeds(n).length ? tools : undefined}>
       {#snippet mark()}<MachineIcon />{/snippet}
       {#snippet children(view)}
-        {#if view === "about"}
-          <About {n} />
-        {:else}
-          {#each [...n.apps].sort((a, b) => (bytes(b) ?? 0) - (bytes(a) ?? 0)) as a (a)}
-            {@const b = bytes(a)}
-            <Line text={appTitle(apps.value, a)} more={b === undefined ? "" : size(b)} href={appAt(apps.value, a)}>{#snippet mark()}<Logo names={[a]} title={appTitle(apps.value, a)} />{/snippet}</Line>
-          {:else}
-            <p class="flex min-h-8 items-center px-1 text-muted-foreground">No app runs on it.</p>
-          {/each}
-        {/if}
+        {#if view === "about"}<About {n} />
+        {:else if view === "apps"}<Runs of={[n]} />
+        {:else if view === "load"}<Load of={[n]} />
+        {:else}<Place {all} {n} />{/if}
       {/snippet}
     </Sheet>
   {/snippet}
-  {#snippet overview()}<All />{/snippet}
+  {#snippet overview()}
+    <Sheet of="overview" title="Machines" here="Overview" views={views(all)}>
+      {#snippet mark()}<MachineIcon />{/snippet}
+      {#snippet children(view)}
+        {#if view === "about"}<All {all} />
+        {:else if view === "apps"}<Runs of={all} where />
+        {:else if view === "load"}<Load of={all} />
+        {:else}<Place {all} />{/if}
+      {/snippet}
+    </Sheet>
+  {/snippet}
 </Split>

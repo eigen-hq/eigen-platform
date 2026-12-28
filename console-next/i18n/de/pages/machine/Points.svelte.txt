@@ -1,0 +1,5 @@
+[many] machine
+  Server|Server
+
+[many] app
+  App|Apps

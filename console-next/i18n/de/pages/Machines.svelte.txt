@@ -25,23 +25,17 @@ No place set
 Not measured
   Nicht gemessen
 
-[many] machine
-  Server|Server
-
-Overview
-  Übersicht
-
-Apps
-  Apps
-
 Search machines
   Server suchen
 
 No machines yet
   Noch keine Server
 
-No app runs on it.
-  Darauf läuft keine App.
+Machines
+  Server
+
+Overview
+  Übersicht
 
 [cpu] processor
   Prozessor

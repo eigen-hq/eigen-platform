@@ -1,16 +1,15 @@
 <script lang="ts">
-  // One machine: how it is, where it stands and what it may hold, whether somebody
-  // works on it, how full it is, and what happens without it.
+  // One machine: how it is and what it may hold, whether somebody works on it, and what
+  // happens without it.
   import { read } from "$lib/api/read.svelte";
   import { carry, make, send } from "$lib/api/write";
   import { admin } from "$lib/rights";
   import { appTitle } from "$lib/say";
-  import { many, ram, size, stamp, upper, when } from "$lib/words";
+  import { many, size, stamp, when } from "$lib/words";
   import Fact from "../../parts/Fact.svelte";
   import Flip from "../../parts/Flip.svelte";
   import Go from "../../parts/Go.svelte";
   import Halves from "../../parts/Halves.svelte";
-  import Meter from "../../parts/Meter.svelte";
   import Notice from "../../parts/Notice.svelte";
   import Part from "../../parts/Part.svelte";
   import Pick from "../../parts/Pick.svelte";
@@ -23,10 +22,7 @@
   const me = read("/v0/whoami"), nodes = read("/v0/nodes"), apps = read("/v0/apps");
   const may = $derived(admin(me.value));
   const at = $derived({ name: n.name });
-  const share = (used: number | undefined, of: number) => (used === undefined ? undefined : used / of);
-  const used = (n: number | undefined, of: number, say = size) => `${n === undefined ? "" : `${say(n)} of `}${say(of)}`;
-
-  const describe = (body: { site?: string; trusted?: boolean }) => make(() => send("patch", "/v0/nodes/{name}", { at, body }));
+  const describe = (body: { trusted: boolean }) => make(() => send("patch", "/v0/nodes/{name}", { at, body }));
 
   type Hours = "" | "1" | "2" | "4" | "8" | "on";
   const planned = $derived(n.planned?.kind === "window" ? n.planned.until : undefined);
@@ -53,13 +49,6 @@
   });
 </script>
 
-{#snippet full(label: string, part: number | undefined, says: string)}
-  <Fact {label}>
-    <span class="flex h-5 items-center"><Meter of={part} {label} /></span>
-    <span class="text-muted-foreground">{says}</span>
-  </Fact>
-{/snippet}
-
 <Halves>
   {#if n.gone}
     <Notice title="It counts as gone" text="Its apps run on the other machines. If it comes back, it takes work again." />
@@ -75,25 +64,16 @@
   <Fact label="State"><Stand {...stands(n)} /></Fact>
   <Fact label="Since" text={when(n.since)} />
   {#if may}
-    <Fact label="Place">{#snippet control()}<Word label="Place" value={n.site ? upper(n.site) : ""} placeholder="Such as Office Berlin" most={63} onkeep={(site) => describe({ site })} />{/snippet}</Fact>
     <Fact label="Trusted with sensitive data">{#snippet control()}<Flip label="Trusted with sensitive data" on={!!n.trusted} onflip={(trusted) => describe({ trusted })} />{/snippet}</Fact>
     {#if !n.gone && !n.leaving}
       <Fact label="Planned work">{#snippet control()}<Pick label="Planned work" value={(planned ? "on" : "") as Hours} says={planned ? `No alarm until ${stamp(planned)}` : "None"} options={planned ? [{ value: "on", label: `Until ${stamp(planned)}` }, ...hours, { value: "", label: "It is done" }] : [{ value: "", label: "None" }, ...hours.map((h) => ({ ...h, hint: h.value === "1" ? "Nobody is alarmed when it is away meanwhile." : undefined }))]} onpick={plan} />{/snippet}</Fact>
     {/if}
   {:else}
-    <Fact label="Place" text={n.site ? upper(n.site) : undefined} />
     <Fact label="Sensitive data" text={n.trusted ? "Trusted with it" : undefined} />
     <Fact label="Planned work" text={planned ? `No alarm until ${stamp(planned)}` : undefined} />
   {/if}
   <Fact label="System" text={n.os} />
   <Fact label="Address" text={[n.address, n.address6].filter(Boolean).join(" | ")} />
   <Fact label="Here since" text={stamp(n.joined)} />
-  {#snippet more()}
-    <Part title="How full it is">
-      {@render full("Processor", share(n.cpuUsed, n.cpu), many(n.cpu, "core"))}
-      {@render full("Memory", share(n.memoryUsed, n.memory), used(n.memoryUsed, n.memory, ram))}
-      {@render full("Disk", share(n.diskUsed, n.disk), used(n.diskUsed, n.disk))}
-    </Part>
-    {#if !n.gone && !n.leaving}<Part title="If it fails"><p class="px-1 py-1.5">{without}</p></Part>{/if}
-  {/snippet}
+  {#snippet more()}{#if !n.gone && !n.leaving}<Part title="If it fails"><p class="px-1 py-1.5">{without}</p></Part>{/if}{/snippet}
 </Halves>

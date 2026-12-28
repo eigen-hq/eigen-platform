@@ -28,7 +28,8 @@
     before = row.scrollLeft > 1;
     after = row.scrollLeft < row.scrollWidth - row.clientWidth - 1;
   };
-  // The counts and the font come later than the tabs, and make them wider.
+  // The counts and the font come later than the tabs, and make them wider; the line
+  // under the picked one counts too, so it is looked at again once that stands still.
   $effect(() => {
     if (!row) return;
     const wider = new ResizeObserver(() => showPicked(row)), room = new ResizeObserver(look);
@@ -38,7 +39,7 @@
   });
 </script>
 
-<nav bind:this={row} {@attach sideways} onscroll={look} data-tabs data-before={before ? "" : undefined} data-after={after ? "" : undefined} aria-label={label} class="line-tabs goes-on no-scrollbar max-w-full min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain {more}">
+<nav bind:this={row} {@attach sideways} onscroll={look} ontransitionend={look} data-tabs data-before={before ? "" : undefined} data-after={after ? "" : undefined} aria-label={label} class="line-tabs goes-on no-scrollbar max-w-full min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain {more}">
   {#each tabs as t (t.id)}
     {@const here = t.id === at}
     <a href={t.href} onclick={follow} aria-current={here ? "page" : undefined} data-picked={here ? "" : undefined} class="line-tab">
