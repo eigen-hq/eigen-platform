@@ -48,6 +48,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 	"github.com/eigen-hq/eigen-platform/internal/movefake"
 	"github.com/eigen-hq/eigen-platform/internal/passon"
 )
@@ -59,7 +60,8 @@ const (
 	Domain = "mueller-bau.cell.example"
 	// Address is the public address of the cell's machine.
 	Address = "203.0.113.10"
-	// ownImage is what the installer is told to run as the platform.
+	// ownImage is what the installer is told to run as the platform; each
+	// Release adds its number.
 	ownImage = "cell-operator:world"
 
 	// The world's own places in the cell's network. The addresses of pods and
@@ -125,8 +127,10 @@ type World struct {
 	stores bool
 
 	// runs is which build of each program runs, by its name.
-	runs   map[string]string
-	renews sync.Mutex
+	runs map[string]string
+	// releases is how often the installer ran again.
+	releases int
+	renews   sync.Mutex
 }
 
 // Up builds a cell from this checkout and returns once the installer is done.
@@ -335,6 +339,11 @@ func (w *World) Renew(ctx context.Context) error {
 		}
 	}
 	w.runs = now
+	if was[steps] != now[steps] {
+		// Only the installer brings the data along, and until then the new API
+		// would change nothing (E-1580).
+		return w.release(ctx)
+	}
 	ids, err := docker(ctx, "ps", "-q", "--filter", "label="+label, "--filter", "ancestor="+w.base)
 	if err != nil {
 		return err
@@ -384,11 +393,37 @@ func (w *World) Renew(ctx context.Context) error {
 	return nil
 }
 
-// sums tells the world's programs apart, by their names.
+// Release gives a world that is up a release, as a cell takes one: the
+// installer of this checkout runs over it again. Its data counts as the first
+// release left it, so every step for it runs, and every program gets another
+// image, so each is replaced while people work.
+func (w *World) Release(ctx context.Context) error {
+	w.renews.Lock()
+	defer w.renews.Unlock()
+	return w.release(ctx)
+}
+
+func (w *World) release(ctx context.Context) error {
+	var data corev1.ConfigMap
+	if err := w.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: "cell-format"}, &data); err != nil {
+		return err
+	}
+	data.Data = map[string]string{"format": strconv.Itoa(format.First)}
+	if err := w.kube.Update(ctx, &data); err != nil {
+		return err
+	}
+	w.releases++
+	return w.install(ctx)
+}
+
+// steps are what a release does to the cell's data (E-670).
+const steps = "steps.go"
+
+// sums tells the world's programs apart, by their names, and the steps.
 func (w *World) sums() map[string]string {
 	out := map[string]string{}
 	files, _ := filepath.Glob(filepath.Join(w.dir, "image", "*"))
-	for _, at := range append(files, filepath.Join(w.dir, "inside")) {
+	for _, at := range append(files, filepath.Join(w.dir, "inside"), filepath.Join(w.root, "internal", "format", steps)) {
 		f, err := os.Open(at)
 		if err != nil {
 			continue
@@ -722,7 +757,7 @@ func (w *World) image(name string, trusts bool) (string, []string) {
 			}
 		}
 		return name, trust
-	case name == ownImage:
+	case strings.HasPrefix(name, ownImage):
 		return w.base, append(trust, w.own...)
 	case strings.Contains(name, "/keycloak:"):
 		return name, []string{"-v", filepath.Join(w.dir, "ca.crt") + ":/opt/keycloak/conf/truststores/world.pem:ro"}
@@ -756,7 +791,11 @@ func (w *World) install(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	out, err := os.Create(filepath.Join(w.dir, "logs", "install.log"))
+	log, image := "install.log", ownImage
+	if w.releases > 0 {
+		log, image = fmt.Sprintf("release-%d.log", w.releases), fmt.Sprintf("%s-%d", ownImage, w.releases)
+	}
+	out, err := os.Create(filepath.Join(w.dir, "logs", log))
 	if err != nil {
 		return err
 	}
@@ -766,7 +805,7 @@ func (w *World) install(ctx context.Context) error {
 	cmd.Env = append(os.Environ(),
 		"PATH="+shims+":"+filepath.Join(w.root, "bin")+":"+os.Getenv("PATH"), "KUBECONFIG="+filepath.Join(w.dir, "kubeconfig"), "RETRY_DELAY=1",
 		"CELL_DOMAIN="+Domain, "CELL_INGRESS_IP="+Address, "CELL_PUBLIC_IP="+Address, "CELL_TLS=acme", "CELL_ACME_EMAIL=it@"+Domain,
-		"CELL_JOIN_SERVER=https://"+Address+":6443", "CELL_DNS01_RESOLVERS="+insideIP+":53", "OPERATOR_IMAGE="+ownImage, "BRIDGE_IMAGE=cell-bridge:world", "CELL_RELEASE=v0.0.0", "CELL_LANGUAGE=de",
+		"CELL_JOIN_SERVER=https://"+Address+":6443", "CELL_DNS01_RESOLVERS="+insideIP+":53", "OPERATOR_IMAGE="+image, "BRIDGE_IMAGE=cell-bridge:world", "CELL_RELEASE=v0.0.0", "CELL_LANGUAGE=de",
 		"WORLD_CURL="+real, "WORLD_KUBECTL="+filepath.Join(w.root, "bin", "kubectl"), "WORLD_FRONT="+strings.TrimPrefix(w.front, "http://"), "WORLD_CA="+filepath.Join(w.dir, "ca.crt"), "WORLD_CACHE="+filepath.Join(w.dir, "cache"))
 	if err := cmd.Run(); err != nil {
 		text, _ := os.ReadFile(out.Name())

@@ -25,7 +25,7 @@ var turns atomic.Int64
 // docker runs a docker command and returns what it prints.
 func docker(ctx context.Context, args ...string) (string, error) {
 	switch args[0] {
-	case "run", "start", "kill", "rm", "network":
+	case "run", "start", "stop", "kill", "rm", "network":
 		defer turns.Add(1)
 	}
 	cmd := exec.CommandContext(ctx, "docker", args...)

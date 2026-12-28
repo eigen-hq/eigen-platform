@@ -221,7 +221,7 @@ func (w *World) serve(ctx context.Context) error {
 	mux.HandleFunc("POST /hold", quiet(w.Hold))
 	mux.HandleFunc("POST /heal", quiet(w.Heal))
 	mux.HandleFunc("POST /real", pull(func(ctx context.Context, namespace, _ string) error { return w.Real(ctx, namespace) }))
-	for path, do := range map[string]func(context.Context) error{"POST /renew": w.Renew, "POST /update": w.Update, "POST /monday": w.Monday} {
+	for path, do := range map[string]func(context.Context) error{"POST /renew": w.Renew, "POST /release": w.Release, "POST /update": w.Update, "POST /monday": w.Monday} {
 		mux.HandleFunc(path, func(rw http.ResponseWriter, r *http.Request) {
 			if err := do(r.Context()); err != nil {
 				http.Error(rw, err.Error(), http.StatusInternalServerError)
