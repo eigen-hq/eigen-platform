@@ -35,11 +35,8 @@ type around struct {
 	seen client.Reader
 	ca   *authority
 	// measures is when the machine next tells the metrics how it is, unless a
-	// test changed it since: knows is how many of the changes they know. told
-	// is whether they know its last days.
+	// test changed it since; zero until they know its last days.
 	measures time.Time
-	knows    int
-	told     bool
 	// cleared are the claims whose folder was emptied before their first use.
 	cleared map[types.UID]bool
 }

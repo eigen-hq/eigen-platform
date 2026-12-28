@@ -3,17 +3,14 @@ package world
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
 	"net/http"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -42,9 +39,6 @@ const (
 	// the disk. It grows by aDay, as on a machine people work on.
 	system, aDay = 30 * gib, gib
 	longhorn     = "longhorn-system"
-	// changes is the machine's own figure among the cell's: how many times a
-	// test changed it (known).
-	changes = "world_changes"
 )
 
 // theirs is a kind of Longhorn's.
@@ -146,29 +140,11 @@ func (w *World) known(ctx context.Context) error {
 	change := w.changed
 	w.mu.Unlock()
 	knows := func() bool {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, cell.MetricsURL+"/api/v1/query?query="+url.QueryEscape("last_over_time("+changes+"[5m])"), nil)
-		if err != nil {
-			return false
-		}
-		resp, err := w.probes.Do(req)
-		if err != nil {
-			return false
-		}
-		defer func() { _ = resp.Body.Close() }()
-		var says struct {
-			Data struct {
-				Result []struct {
-					Value [2]any `json:"value"`
-				} `json:"result"`
-			} `json:"data"`
-		}
-		if json.NewDecoder(resp.Body).Decode(&says) != nil || len(says.Data.Result) == 0 {
-			return false
-		}
-		n, err := strconv.Atoi(fmt.Sprint(says.Data.Result[0].Value[1]))
-		return err == nil && n >= change
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		return w.told >= change
 	}
-	for end := time.Now().Add(20 * time.Second); !knows(); sleep(ctx, 200*time.Millisecond) {
+	for end := time.Now().Add(20 * time.Second); !knows(); sleep(ctx, 50*time.Millisecond) {
 		if ctx.Err() != nil || time.Now().After(end) {
 			return errors.New("the cell's metrics do not take what the machine says")
 		}
@@ -475,9 +451,9 @@ func (a *around) grown(ctx context.Context) error {
 // before the world began are told once, so that the cell knows how it grows.
 func (a *around) measure(ctx context.Context) error {
 	a.w.mu.Lock()
-	change := a.w.changed
+	change, told := a.w.changed, a.w.told
 	a.w.mu.Unlock()
-	if time.Now().Before(a.measures) && change == a.knows {
+	if time.Now().Before(a.measures) && change == told {
 		return nil
 	}
 	// The store answers with what it knew half a minute ago, in case something
@@ -502,7 +478,6 @@ func (a *around) measure(ctx context.Context) error {
 		say(now, "kubelet_volume_stats_capacity_bytes", where, room)
 		say(now, "kubelet_volume_stats_available_bytes", where, max(0, room-holds))
 	}
-	say(now, changes, "", int64(change))
 	busy := memory / 5
 	for i := range pods.Items {
 		p := &pods.Items[i]
@@ -517,7 +492,7 @@ func (a *around) measure(ctx context.Context) error {
 		}
 	}
 	from := now
-	if !a.told {
+	if a.measures.IsZero() {
 		from = now.Add(-48 * time.Hour)
 	}
 	for at := from; !at.After(now); at = at.Add(5 * time.Minute) {
@@ -527,18 +502,27 @@ func (a *around) measure(ctx context.Context) error {
 		say(at, "node_memory_working_set_bytes", "", min(busy, memory*9/10))
 		say(at, "node_cpu_usage_seconds_total", "", at.Unix()) // one of its processors
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, cell.MetricsURL+"/api/v1/import/prometheus", strings.NewReader(lines.String()))
-	if err != nil {
-		return err
+	// The store shows what it takes in parts, up to two seconds apart, unless
+	// it is asked to show all of it.
+	for _, to := range []string{"/api/v1/import/prometheus", "/internal/force_flush"} {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, cell.MetricsURL+to, strings.NewReader(lines.String()))
+		if err != nil {
+			return err
+		}
+		resp, err := a.w.probes.Do(req)
+		if err != nil {
+			return nil //nolint:nilerr // the store is not up yet
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode >= 300 {
+			return nil
+		}
+		lines.Reset()
 	}
-	resp, err := a.w.probes.Do(req)
-	if err != nil {
-		return nil //nolint:nilerr // the store is not up yet
-	}
-	_ = resp.Body.Close()
-	if resp.StatusCode < 300 {
-		a.told, a.knows, a.measures = true, change, time.Now().Add(15*time.Second)
-	}
+	a.measures = time.Now().Add(15 * time.Second)
+	a.w.mu.Lock()
+	a.w.told = change
+	a.w.mu.Unlock()
 	return nil
 }
 
