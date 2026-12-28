@@ -34,7 +34,7 @@ Before a merge runs only what takes a few minutes. The rest runs by itself, afte
 
 | When | What | Takes | Who looks |
 |---|---|---|---|
-| While you work, and once before the merge | `make check`: the packages you changed | seconds; the operator 1 min | you |
+| While you work, and once before the merge | `make check`: the packages you changed, and what the console's pages do in a browser when it changed | seconds; the operator 1 min, the console 2 min | you |
 | Before the merge, when a person meets what you changed | the stories `make check` names, by the words they look for on a page (E-1650): `make stories RUN='B6 \|C12 '` | 5 min, the first time 10 | you |
 | After every merge to `main`, on GitHub: `tests` | all Go tests, those against a test API server too; the console's, those in a browser on made-up data too; ours against the real database, sign-in, mail server, storage and ingress; the smoke test and all stories in a whole cell | 10 min, the cell 20 min | whoever merged, at the latest whoever deploys. Red comes before anything else: repaired, or the merge is taken back |
 | Every night on `main`: `nightly` | `test/e2e` on three real machines, all Go tests again under the race detector, everyone can use the pages (`make a11y`, `a11y-signin`), they hold still (`make steady`), speed (`make perf`) | 1 to 2 h | whoever deploys |
