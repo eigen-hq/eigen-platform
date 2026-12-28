@@ -41,7 +41,7 @@
   {:else if r.state === "change"}
     <Notice title="Something else is there" text="Someone set it for another purpose, so it is replaced only when {sets ? 'you say' : 'an admin says'} so.">{#if sets && r.zone}<Go does={replace}>Replace it</Go>{/if}</Notice>
   {:else if r.state === "hand"}
-    <Notice title="Only you can set it" text={r.type === "PTR" ? "The company that hosts the machine sets it: send them the name and what it should hold." : "Set it where the domain is kept, or connect the domain and the platform does it."} />
+    <Notice title={sets ? "Only you can set it" : "It is set by hand"} text={r.type === "PTR" ? "The company that hosts the machine sets it: send them the name and what it should hold." : "Set it where the domain is kept, or connect the domain and the platform does it."} />
   {:else if r.state === "unknown"}
     <Notice title="Nobody answered" text="The server that keeps this domain did not answer just now. The platform looks again by itself." />
   {/if}
