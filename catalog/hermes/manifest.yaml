@@ -32,12 +32,12 @@ spec:
     de:
       usedFor: Assistent
       description: Dein eigener KI-Assistent. Er bereitet deinen Tag vor, schreibt Antworten vor und erledigt, was jede Woche wiederkommt, in deinen Apps und mit deinen Rechten.
-  version: "1.0.2"
+  version: "1.1.1"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified
-  # 2026-12-12 (amd64 and arm64). A new version needs a new entry.
+  # 2026-12-28 (amd64 and arm64). A new version needs a new entry.
   digests:
-    "1.0.2": sha256:08cb9e4a747055943ab6e7d9c3940c1a622cd032e7bf2f0c63cf9afcb080158a
+    "1.1.1": sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f
   source:
     image:
       repository: nousresearch/hermes-agent

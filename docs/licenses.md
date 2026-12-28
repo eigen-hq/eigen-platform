@@ -96,7 +96,7 @@ Dev and test only, never in a cell: golangci-lint 2.14.0 (GPL-3.0), k3d v5.9.0 (
 | Documenso | 2.23.1 | AGPL-3.0; the image also carries `packages/ee` under upstream's commercial license, which stays off without a key the cell never sets (docs.documenso.com, Enterprise Edition, read 2026-12-24) | telemetry: **off** (`DOCUMENSO_DISABLE_TELEMETRY`); its license check asks only with a key |
 | ERPNext with the Frappe framework | 16.63.0 | GPL-3.0 (license.txt in the image); Frappe MIT | update check: **off** (E-1004); usage reports need a key the image has not; a print preview's font from Google: stopped by a header; its assistant searches the web when somebody asks it to (function) |
 | Forgejo (chart 17.3.3, runner 13.3.0) | 15.0.12 | GPL-3.0-or-later; chart MIT; runner GPL-3.0 | weekly version check: **off** (E-548); offline mode already on |
-| Hermes | v1.0.2 | MIT | update check already off; may fetch models.dev for a model's context size (**open**, E-550) |
+| Hermes | v1.1.1 | MIT | update check already off; may fetch models.dev for a model's context size (**open**, E-550) |
 | Kaneo | 2.53.0 | MIT (image label) | none found; GitHub only once somebody connects a repository (function) |
 | listmonk | 6.2.0 | AGPL-3.0 (image label); the container that writes its settings is `postgres:18.4-alpine`, PostgreSQL License | update check: **off** (E-1001) |
 | Nextcloud | 34.0.6 | AGPL-3.0; user_oidc and files_antivirus from its app store, AGPL | version check and news feed: **off** (E-548); its app store: at first start for the two apps the cell installs, and from its admin pages; its connectivity check when an admin opens the overview (function) |
