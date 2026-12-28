@@ -38,7 +38,7 @@
     /** Its place under this name until ready (holds.ts). */
     hold?: string;
     ready?: boolean;
-    /** The picture the page is there for: on a phone it stands open, where the others are lines that open (E-1612). */
+    /** The picture the page is there for: on a phone it stands open, where the others are lines that open (E-1613). */
     main?: boolean;
     /** What its line on a phone says instead of the statement. */
     is?: string;

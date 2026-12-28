@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Who can use what, on a phone (E-1612): the groups as lines with how many
+  // Who can use what, on a phone (E-1613): the groups as lines with how many
   // are in and what they open; a group opens as itself, the rest as its apps.
   // Who may open one app is set where the app is.
   import type { components } from "../../lib/api/schema";

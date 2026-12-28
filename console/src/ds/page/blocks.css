@@ -141,14 +141,14 @@
   .dsec.dask{grid-template-columns:minmax(0,1fr)}
   .dsec>.ap-t{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-/* A list on a phone (E-1612): lines in one card, and what follows it as lines goes on in the same card. */
+/* A list on a phone (E-1613): lines in one card, and what follows it as lines goes on in the same card. */
 .taplist{grid-column:1 / -1;min-width:0;overflow:hidden;border-radius:var(--r-lg);background:var(--surface)}
 :is(.dgrid,.dwrap.col)>.taplist+.taplist{margin-top:calc(-1*var(--s3));border-top-left-radius:0;border-top-right-radius:0}
 :is(.dgrid,.dwrap.col)>.taplist:has(+.taplist){border-bottom-left-radius:0;border-bottom-right-radius:0}
 @media (max-width:720px){
   .dsec>.ch{height:auto;min-height:20px;flex-wrap:wrap}
   .dwrap,.dgrid,.dh{padding-left:var(--s4);padding-right:var(--s4)}
-  /* A button is hit by a thumb, in passing (E-1612). */
+  /* A button is hit by a thumb, in passing (E-1613). */
   :root{--h-b:44px}
   .dsec .b{padding:0 16px}
   .dsec{padding:var(--s4)}

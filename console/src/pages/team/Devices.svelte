@@ -668,7 +668,7 @@
       justify-content: flex-start;
     }
   }
-  /* On a phone a list, each computer a line (E-1612). */
+  /* On a phone a list, each computer a line (E-1613). */
   @media (max-width: 720px) {
     .dsec:has(> :global(*) > .desk),
     .dsec:has(> .desk) {

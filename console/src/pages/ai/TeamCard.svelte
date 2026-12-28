@@ -236,7 +236,7 @@
     color: var(--bad);
     font-weight: 600;
   }
-  /* On a phone who it is and what it is at; its jobs and its week are in its room (E-1612). */
+  /* On a phone who it is and what it is at; its jobs and its week are in its room (E-1613). */
   @media (max-width: 720px) {
     .tc {
       grid-template-rows: auto auto;

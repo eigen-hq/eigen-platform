@@ -1,4 +1,4 @@
-// What came up from the bottom goes back down by a pull (E-1612), as in every
+// What came up from the bottom goes back down by a pull (E-1613), as in every
 // app of a phone: at its head, or anywhere in it while it stands at its top.
 import { phone } from "./phone.svelte";
 

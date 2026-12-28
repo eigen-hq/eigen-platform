@@ -1,4 +1,4 @@
-// On a phone (E-1612) a page is one answer and one step at a time: what else
+// On a phone (E-1613) a page is one answer and one step at a time: what else
 // there is stands as lines, each a press away. The same width as the shell's.
 import { MediaQuery } from "svelte/reactivity";
 

@@ -32,7 +32,7 @@
 
   type S = components["schemas"];
 
-  let { admin = false, bar }: { admin?: boolean; /** The bar of a phone, which has the agent in its middle (E-1612). */ bar?: Snippet<[{ mood: Mood; open: boolean; ask: () => void; face: (el: HTMLElement | undefined) => void }]> } = $props();
+  let { admin = false, bar }: { admin?: boolean; /** The bar of a phone, which has the agent in its middle (E-1613). */ bar?: Snippet<[{ mood: Mood; open: boolean; ask: () => void; face: (el: HTMLElement | undefined) => void }]> } = $props();
 
   // The conversation goes on after a reload, as it does from page to page.
   const KEPT = `cell.talk.${signedIn()?.username ?? ""}`;

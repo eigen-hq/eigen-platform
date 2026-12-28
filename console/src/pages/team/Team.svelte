@@ -209,7 +209,7 @@
     }
   }
 
-  // On a phone one list (E-1612): who may need a hand first, each with the one press that helps.
+  // On a phone one list (E-1613): who may need a hand first, each with the one press that helps.
   const folk = $derived.by(() => {
     if (!d || !phone.current) return [];
     const first = new Map(out.map((o, i) => [o.u.username, i]));

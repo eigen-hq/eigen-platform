@@ -123,7 +123,7 @@ export const SETTINGS: Place = { href: "/me", label: "Settings", icon: "set", wo
 /** The way here from Microsoft 365 or Google Workspace (E-960): done once, so it takes no place in the side bar. */
 export const MOVE: Place = { href: "/move", label: "Bring your company here", icon: "login", for: admin, words: "move microsoft 365 google workspace outlook exchange gmail onedrive sharepoint drive teams migrate migration import switch from" };
 
-/** Everything there is, on one screen of a phone (E-1612): its bar has room for the few places people open most. */
+/** Everything there is, on one screen of a phone (E-1613): its bar has room for the few places people open most. */
 export const ALL: Place = { href: "/all", label: "All", icon: "dots", words: "menu overview everything" };
 const GUIDE: Place = { href: "/guide", label: "Guide", icon: "book" };
 const ASSISTANT: Place = { href: "/assistant", label: "Your assistant", icon: "ai" };

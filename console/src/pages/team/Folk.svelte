@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-  // The people on a phone (E-1612), as in its contacts: a face, a name, how it
+  // The people on a phone (E-1613), as in its contacts: a face, a name, how it
   // stands, and where somebody needs a hand the one press that gives it.
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";

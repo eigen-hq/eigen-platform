@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A group of lines on a phone (E-1612): one line that says what the group is
+  // A group of lines on a phone (E-1613): one line that says what the group is
   // about and what is off in it; a press brings its lines up as a sheet.
   import type { IconName } from "@cell/ui/icons";
   import Sheet from "../Sheet.svelte";

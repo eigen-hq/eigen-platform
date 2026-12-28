@@ -66,7 +66,7 @@
     newPage(path);
   });
 
-  // A phone (E-1612): the strip on top says where one is and leads back; the bar at the thumb leads everywhere.
+  // A phone (E-1613): the strip on top says where one is and leads back; the bar at the thumb leads everywhere.
   const root = $derived(guest || bar(role).some((t) => t.href === path));
   const here = $derived.by(() => {
     const { section, rest } = route(path);
@@ -474,7 +474,7 @@
     }
   }
 
-  /* A phone (E-1612): the page is the whole screen, with a strip on top and the bar at the thumb. */
+  /* A phone (E-1613): the page is the whole screen, with a strip on top and the bar at the thumb. */
   .strip {
     position: sticky;
     top: 0;

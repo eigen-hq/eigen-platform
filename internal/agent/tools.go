@@ -426,7 +426,14 @@ func (a *Agent) call(ctx context.Context, method, path, task string, in any) (st
 	if err != nil {
 		return "", err
 	}
-	return step + apidoc.Told(method, path, body, maxResult, loc), nil
+	told := step + apidoc.Told(method, path, body, maxResult, loc)
+	if loc != nil && apidoc.ToolCalled(method, path) {
+		asked, _ := json.Marshal(in)
+		if days := inwords.Days(string(asked)+" "+string(body), time.Now(), loc); days != "" {
+			told += "\n" + days
+		}
+	}
+	return told, nil
 }
 
 // answer makes one API call in task: the line that names its step, its whole

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The bar at the thumb of a phone (E-1612): the few places people open most,
+  // The bar at the thumb of a phone (E-1613): the few places people open most,
   // and the agent in the middle of them, for it is the main way. It is always
   // there, so nobody has to know where something hides.
   import Icon from "@cell/ui/Icon.svelte";

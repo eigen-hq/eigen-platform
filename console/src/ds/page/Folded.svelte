@@ -1,6 +1,6 @@
 <script lang="ts">
   // A part of a page that is a card at a computer and one line on a phone
-  // (E-1612), which brings the same card up as a sheet.
+  // (E-1613), which brings the same card up as a sheet.
   import { getContext, type Snippet } from "svelte";
   import type { IconName } from "@cell/ui/icons";
   import Sheet from "../Sheet.svelte";

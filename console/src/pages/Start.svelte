@@ -270,7 +270,7 @@
     for (const h of [...held].sort((x, y) => x.at - y.at)) open.splice(h.at, 0, h.card);
     return open;
   });
-  /** Two beside each other; on a phone a row of them, one at a time under the thumb (E-1612). */
+  /** Two beside each other; on a phone a row of them, one at a time under the thumb (E-1613). */
   const SHOWN = $derived(phone.current ? 5 : 2);
   $effect(() => {
     stood = cards.slice(0, SHOWN).map((k) => k.key);
@@ -1254,7 +1254,7 @@
   .how {
     margin: var(--s3) var(--s4) 0;
   }
-  /* On a phone what waits lies side by side (E-1612): one question at a time, the edge of the next says there is more. */
+  /* On a phone what waits lies side by side (E-1613): one question at a time, the edge of the next says there is more. */
   @media (max-width: 720px) {
     .head {
       padding-top: var(--s3);

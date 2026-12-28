@@ -45,7 +45,7 @@ Every area of the console is laid out the same (E-1610), so people know where to
 5. **More** (`More`): the rest as rows, each with how it stands. One press opens it over the page, `/page#key` from a link. A row without a value is fine only where nothing can be known.
 6. **What happened here** (`Last` with `changes`): what the agents did, with **Undo**.
 
-**On a phone** (E-1612) the same frame is an app of its own. Whoever works there wants the most important things and large buttons:
+**On a phone** (E-1613) the same frame is an app of its own. Whoever works there wants the most important things and large buttons:
 
 - One sentence, the round signs (`AskBand` with `deeds`), one decision or recommendation at a time, one picture. The agent is the face in the middle of the bar.
 - Everything else is a row that says how it stands and opens from below. `Section` and `More` do it by themselves; a card of your own goes into `Folded`, a group of rows into `Lines`. `main` on a `Section` keeps the one picture open.

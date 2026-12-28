@@ -8,7 +8,7 @@
 
   let { title = "Waits for you", children }: { title?: string; children: Snippet } = $props();
 
-  // On a phone one at a time, on a computer three (E-1612): the others are behind one press.
+  // On a phone one at a time, on a computer three (E-1613): the others are behind one press.
   const ONE = ":is(.prow, .hold, .way)";
   let n = $state(0);
   let all = $state(false);

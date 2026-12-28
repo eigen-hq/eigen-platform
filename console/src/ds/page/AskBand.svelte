@@ -41,7 +41,7 @@
     deeds?: (Deed | false | null | undefined)[];
   } = $props();
   const ways = $derived((deeds ?? []).filter((x): x is Deed => !!x));
-  // Beside the ways one question as an example is enough (E-1612).
+  // Beside the ways one question as an example is enough (E-1613).
   const asked = $derived(ways.length ? suggest.slice(0, 1) : suggest);
 
   let task = $state("");
@@ -56,7 +56,7 @@
     ask.says(placeholder, suggest);
     return () => ask.says("", []);
   });
-  // On a phone the agent is in the bar at the thumb (E-1612); here stay the ways.
+  // On a phone the agent is in the bar at the thumb (E-1613); here stay the ways.
   const here = $derived(!phone.current || !!task);
 </script>
 

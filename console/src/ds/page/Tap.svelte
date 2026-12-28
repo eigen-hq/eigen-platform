@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One line of a list on a phone (E-1612): a sign, what it is, and under it
+  // One line of a list on a phone (E-1613): a sign, what it is, and under it
   // how it stands. Two short lines wrap nowhere, where a name and its value
   // beside each other broke both. One press opens it.
   import type { IconName } from "@cell/ui/icons";
