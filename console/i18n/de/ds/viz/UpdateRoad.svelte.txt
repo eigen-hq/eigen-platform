@@ -19,6 +19,9 @@ went back
 to ${it.version}
   auf ${it.version}
 
+nothing planned
+  nichts geplant
+
 Waits for {mine ? "you" : "an admin"}
   Wartet auf {mine ? "dich" : "einen Admin"}
 

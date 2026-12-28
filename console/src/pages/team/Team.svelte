@@ -217,8 +217,9 @@
     return [
       ...[...people].sort((x, y) => at(x) - at(y)).map((u) => {
         const m = marks(u, d!.security, undefined, d!.revoking), k = m[0]?.kind, l = loudest(m);
-        const may = admin && k && first.has(u.username) && QUICK[k] && !(k === "leave" && (u.leave?.failed || u.username === me.username));
-        return { key: u.username, name: nameOf(u), initials: initials(nameOf(u)), is: l?.short ?? groupsLine(u), tone: l?.tone, off: !u.active, done: did[u.username], act: may ? { label: doing === u.username ? "…" : k === "leave" ? "Stays" : quickly(u, k)!, aria: k === "leave" ? `${firstName(u)} stays` : `${quickly(u, k)} ${firstName(u)}`, off: !!doing, go: () => quick(u, k) } : undefined };
+        const gone = k === "removed" && !did[u.username];
+        const may = admin && k && !gone && first.has(u.username) && QUICK[k] && !(k === "leave" && (u.leave?.failed || u.username === me.username));
+        return { key: u.username, name: nameOf(u), initials: initials(nameOf(u)), is: l?.short ?? groupsLine(u), tone: l?.tone, off: !u.active, gone, done: did[u.username], act: may ? { label: doing === u.username ? "…" : k === "leave" ? "Stays" : quickly(u, k)!, aria: k === "leave" ? `${firstName(u)} stays` : `${quickly(u, k)} ${firstName(u)}`, off: !!doing, go: () => quick(u, k) } : undefined };
       }),
       ...agents.map((a) => ({ key: `agents/${a.key}`, name: a.name, is: a.paused ? "paused" : agentOf(a.key)?.kinds.map((k) => DOES[k] ?? k).join(", ") || "an agent's account", off: a.paused })),
     ];

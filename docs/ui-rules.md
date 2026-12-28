@@ -50,6 +50,7 @@ Every area of the console is laid out the same (E-1610), so people know where to
 - One sentence, the round signs (`AskBand` with `deeds`), one decision or recommendation at a time, one picture. The agent is the face in the middle of the bar.
 - Everything else is a row that says how it stands and opens from below. `Section` and `More` do it by themselves; a card of your own goes into `Folded`, a group of rows into `Lines`. `main` on a `Section` keeps the one picture open.
 - A list of things is lines with one button at the end, never a grid of cards with three.
+- Back (the button, the swipe, the key) closes what lies over the page before it leaves the page. `Sheet` does it by itself; an overlay of your own calls `backCloses` from `ds/back.ts`.
 - 44 px for whatever one presses, the main button over the width. No frame inside a frame.
 - Look at it at 390 px and at 320 px in German. More than two and a half screens is a sign that something should be a row.
 

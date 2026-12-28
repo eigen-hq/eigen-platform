@@ -9,6 +9,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Talk from "../../ds/talk/Talk.svelte";
+  import { backCloses } from "../../ds/back";
 
   let {
     title,
@@ -39,6 +40,7 @@
   const say = (text: string) => talk?.put(text, true);
   let box = $state<HTMLElement>();
   let top = $state(64);
+  $effect(() => backCloses(() => onclose()));
   // Where the tile was, kept inside the window while the conversation grows.
   $effect(() => {
     const el = box;

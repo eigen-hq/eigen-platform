@@ -340,5 +340,8 @@ Your assistant is being removed.
 your own
   dein eigener
 
+${all.length} assistants work in your name.
+  ${all.length} Assistenten arbeiten in deinem Namen.
+
 ${names(all)} ${all.length === 1 ? "works" : "work"} in your name.
   ${names(all)} ${all.length === 1 ? "arbeitet" : "arbeiten"} in deinem Namen.

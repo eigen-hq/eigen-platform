@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type Folk = { key: string; name: string; /** None for an agent: it has its face. */ initials?: string; is: string; tone?: string; off?: boolean; done?: string; act?: { label: string; aria: string; off: boolean; go: () => void } };
+  export type Folk = { key: string; name: string; /** None for an agent: it has its face. */ initials?: string; is: string; tone?: string; off?: boolean; /** No longer here: the last of them, once all are asked for. */ gone?: boolean; done?: string; act?: { label: string; aria: string; off: boolean; go: () => void } };
 </script>
 
 <script lang="ts">
@@ -11,7 +11,8 @@
   let { rows, onpick }: { rows: Folk[]; onpick: (key: string) => void } = $props();
   const FEW = 7;
   let all = $state(false);
-  const shown = $derived(all || rows.length <= FEW + 1 ? rows : rows.slice(0, FEW));
+  const here = $derived(rows.filter((r) => !r.gone));
+  const shown = $derived(all ? [...here, ...rows.filter((r) => r.gone)] : here.length <= FEW + 1 ? here : here.slice(0, FEW));
 </script>
 
 <ul class="taplist" aria-label="People">

@@ -94,6 +94,7 @@ export function stands(nodes: Node[], apps: App[], cap?: S["Capacity"]): string 
   if (!cap) return "";
   if (!cap.spare) return cap.enough ? "Any one may: every app finds a place on the others." : "";
   const t = cap.spare.apps.map((a) => apps.find((x) => x.name === a)?.title || a);
+  if (t.length > 3) return `If ${machineName(cap.spare.machine)} failed, ${t.length} apps would find no place.`;
   return `If ${machineName(cap.spare.machine)} failed, ${t.length > 1 ? `${t.slice(0, -1).join(", ")} and ${t.at(-1)}` : t[0]} would find no place.`;
 }
 

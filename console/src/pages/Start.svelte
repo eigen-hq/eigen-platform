@@ -27,6 +27,7 @@
   import { moment } from "../shell/moment.svelte";
   import AppIcon from "../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { abreast } from "../ds/abreast";
   import { more } from "../ds/more";
   import { phone } from "../ds/phone.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
@@ -517,7 +518,7 @@
 <div class="first" {@attach holds("start/first", settled || !!failed, FIRST_ROOM)}>
 {#if !settled && !failed}<Waiting height={Math.min(440, roomOf("start/first", FIRST_ROOM))} />{/if}
 {#if cards.length}
-  <div class="ctodos" {...phone.current && cards.length > 1 ? { role: "region", "aria-label": "Waits for you", tabindex: 0 } : {}} class:one={!!asking} transition:grow>
+  <div class="ctodos" {...phone.current && cards.length > 1 ? { role: "region", "aria-label": "Waits for you", tabindex: 0 } : {}} class:one={!!asking} transition:grow {@attach abreast}>
     {#each cards.slice(0, SHOWN) as card (card.key)}
       {@const s = said[card.key]}
       {@const c = "i" in card ? changeOf(card.i) : undefined}
@@ -1273,7 +1274,9 @@
     .ctodos {
       display: flex;
       margin-top: var(--s5);
-      overflow-x: auto;
+      align-items: flex-start;
+      overflow: auto hidden;
+      transition: height var(--d2) var(--ease);
       scroll-snap-type: x mandatory;
       scroll-padding: 0 var(--s4);
       scrollbar-width: none;
@@ -1287,6 +1290,10 @@
     }
     .todo:only-child {
       width: 100%;
+    }
+    .tq small {
+      -webkit-line-clamp: 6;
+      line-clamp: 6;
     }
     .btns .b {
       height: 44px;

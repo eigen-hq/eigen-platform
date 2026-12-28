@@ -169,8 +169,16 @@ func (c *CrowdSec) alerts(ctx context.Context, active bool) ([]csAlert, error) {
 		q = url.Values{"has_active_decision": {"true"}, "limit": {"1000"}}
 	}
 	var out []csAlert
-	return out, c.call(ctx, http.MethodGet, "/v1/alerts?"+q.Encode(), &out)
+	err := c.call(ctx, http.MethodGet, "/v1/alerts?"+q.Encode(), &out)
+	if !active {
+		out = slices.DeleteFunc(out, func(a csAlert) bool { return listUpdate(a.Scenario) })
+	}
+	return out, err
 }
+
+// listUpdate says that an alert is no attacker but the community's list
+// coming in, "update : +15000/-0 IPs" in the detection's words; its bans count.
+func listUpdate(scenario string) bool { return strings.HasPrefix(scenario, "update :") }
 
 // caughtDays are the alerts of each of the last n UTC days, today last;
 // lately are those of the last 24 hours. It asks only for the finished days
@@ -212,11 +220,12 @@ func (c *dayCount) read(body io.Reader) error {
 	for dec.More() {
 		var a struct {
 			CreatedAt time.Time `json:"created_at"`
+			Scenario  string    `json:"scenario"`
 		}
 		if err := dec.Decode(&a); err != nil {
 			return fmt.Errorf("the detection's answer: %w", err)
 		}
-		if a.CreatedAt.UTC().Truncate(24 * time.Hour).Equal(c.day) {
+		if !listUpdate(a.Scenario) && a.CreatedAt.UTC().Truncate(24*time.Hour).Equal(c.day) {
 			c.n++
 		}
 	}
@@ -322,12 +331,15 @@ var banReasons = []struct{ word, text string }{
 
 // banReason is a scenario in plain words.
 func banReason(scenario string) string {
+	if listUpdate(scenario) {
+		return "attacked others before and is on the shared list of attackers"
+	}
 	for _, r := range banReasons {
 		if strings.Contains(strings.ToLower(scenario), r.word) {
 			return r.text
 		}
 	}
-	return "acted as attackers do (" + scenario + ")"
+	return "acted as attackers do"
 }
 
 // banView is one address the ingress refuses.

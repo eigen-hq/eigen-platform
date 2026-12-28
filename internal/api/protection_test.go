@@ -3,6 +3,8 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"regexp"
 	"slices"
@@ -125,8 +127,31 @@ func TestBans(t *testing.T) {
 	if r := banReason("crowdsecurity/CVE-2024-1234"); !strings.Contains(r, "known weakness") {
 		t.Errorf("a CVE: %q", r)
 	}
-	if r := banReason("someone/new-thing"); !strings.Contains(r, "someone/new-thing") {
+	// Its name is for the scenario's own field, not for a sentence.
+	if r := banReason("someone/new-thing"); strings.Contains(r, "/") {
 		t.Errorf("an unknown scenario: %q", r)
+	}
+}
+
+// The community's list coming in is no attacker of the day.
+func TestListIsNoAttacker(t *testing.T) {
+	const answer = `[{"created_at": "2026-12-13T10:00:00Z", "scenario": "update : +15000/-0 IPs"},
+	 {"created_at": "2026-12-13T11:00:00Z", "scenario": "crowdsecurity/http-probing"}]`
+	c := dayCount{day: time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC)}
+	if err := c.read(strings.NewReader(answer)); err != nil || c.n != 1 {
+		t.Errorf("counted %d of the day: %v", c.n, err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/login") {
+			_, _ = w.Write([]byte(`{"token": "t"}`))
+			return
+		}
+		_, _ = w.Write([]byte(answer))
+	}))
+	defer srv.Close()
+	got, err := (&CrowdSec{URL: srv.URL}).alerts(t.Context(), false)
+	if err != nil || len(got) != 1 {
+		t.Errorf("caught %+v: %v", got, err)
 	}
 }
 

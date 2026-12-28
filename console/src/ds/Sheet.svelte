@@ -9,6 +9,7 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import { dialog } from "@cell/ui/keyboard";
   import { more } from "./more";
+  import { backCloses } from "./back";
   import { INSIDE, phone } from "./phone.svelte";
   import { pull } from "./pull";
   import Fence from "./page/Fence.svelte";
@@ -48,6 +49,8 @@
   // A sheet may open another: Escape closes the one on top.
   let self = $state<HTMLElement>();
   const onTop = () => [...document.querySelectorAll("[data-sheet]")].at(-1) === self;
+
+  $effect(() => backCloses(() => onclose()));
 
   function send() {
     if (!q.trim()) return;

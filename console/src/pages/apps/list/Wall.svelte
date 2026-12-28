@@ -89,7 +89,7 @@
         {@const t = d.start?.name ?? d.proposedName ?? d.name}
         <li style:--i={hit.length + i}>
           <a class="w" href="/deploys/{encodeURIComponent(d.name)}" title={given(d)}>
-            <span class="ic way" class:bad={s.tone === "bad"} style:--p={step(d)}><AppIcon title={t} mark={mark(logoKeys({ name: t }))} state={s.tone === "bad" ? "need" : "new"} size={68} /></span>
+            <span class="ic way" class:bad={s.tone === "bad"} style:--p={step(d)}><AppIcon title={t} mark={mark(logoKeys({ name: t }))} state={s.tone === "bad" ? "need" : "new"} size={phone.current ? 60 : 68} /></span>
             <b>{t}</b>
             <small class={s.tone === "bad" ? "bad" : "warn"}>{s.label}</small>
           </a>
@@ -162,7 +162,8 @@
     font-size: var(--t-cap);
     line-height: 1.3;
     color: var(--mute);
-    overflow-wrap: anywhere;
+    hyphens: auto;
+    overflow-wrap: break-word;
   }
   .w small.bad {
     color: var(--bad);
@@ -347,6 +348,8 @@
     }
     .w small {
       min-height: 0;
+      max-width: calc(100% + 10px);
+      margin-inline: -5px;
     }
   }
   @media (max-width: 21.25em) {
