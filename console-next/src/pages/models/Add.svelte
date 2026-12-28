@@ -56,7 +56,7 @@
       await send("put", "/v0/models", { body: { ...it, model, fast: fast && fast !== model ? fast : undefined, ...(first && { monthly: amount(monthly) }) } });
     });
     key = "";
-    if (!old) go(opened(`provider-${called}`));
+    if (!old) go(opened(`provider-${it.name}`));
   }
 
   // One that runs here.

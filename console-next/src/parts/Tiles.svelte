@@ -16,9 +16,10 @@
     picture,
     name,
     line,
+    side,
     empty = "Nothing here",
     emptyText,
-  }: { parts: { title: string; items: T[] }[]; key: (item: T) => string; picture: Snippet<[T]>; name: (item: T) => string; line: Snippet<[T]>; empty?: string; emptyText?: string } = $props();
+  }: { parts: { title: string; items: T[] }[]; key: (item: T) => string; picture: Snippet<[T]>; name: (item: T) => string; line: Snippet<[T]>; /** What one can do with it, at the tile's right. */ side?: Snippet<[T]>; empty?: string; emptyText?: string } = $props();
 
   const HIGH = 3;
   const GAP = 16;
@@ -42,7 +43,8 @@
         {#each part.items as item (key(item))}
           {@const here = router.open === key(item)}
           <li class="min-w-0">
-            <Tile href={here ? closed() : opened(key(item))} {here} name={name(item)}>
+            {#snippet beside()}{@render side?.(item)}{/snippet}
+            <Tile href={here ? closed() : opened(key(item))} {here} name={name(item)} side={side && beside}>
               {#snippet picture()}{@render pictureOf(item)}{/snippet}
               {#snippet line()}{@render lineOf(item)}{/snippet}
             </Tile>

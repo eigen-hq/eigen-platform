@@ -31,8 +31,8 @@ Knowledge
 None, it is stopped
   Keine, es ist gestoppt
 
-${fits} have room now, the rest wait.
-  ${fits} haben jetzt Platz, der Rest wartet.
+There is room for ${fits} now, the rest wait.
+  Gerade ist Platz für ${fits}, der Rest wartet.
 
 No machine has room now, it waits.
   Gerade hat kein Server Platz, es wartet.

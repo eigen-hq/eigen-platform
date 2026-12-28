@@ -5,7 +5,8 @@
   // with how it stands on it where there is something to say; then the line about it,
   // and a small mark and the name at the foot. A tall one without a cover has the same
   // three rows the other way round: picture, name and line in the upper two, how it
-  // stands in the last.
+  // stands in the last. One of two rows may have a button of its own at the right:
+  // then its name is the link, and reaches over all the rest of it.
   import type { Snippet } from "svelte";
   import Stand, { type Standing } from "./Stand.svelte";
   import { follow } from "../shell/router.svelte";
@@ -19,12 +20,25 @@
     cover,
     tall = false,
     stands,
-  }: { href: string; /** It stands open. */ here: boolean; name: string; picture: Snippet; line: Snippet; /** The place whose picture it wears. */ cover?: string; /** As high as one with a cover. */ tall?: boolean; /** How it stands, for one three rows high: "Runs" goes without saying. */ stands?: Standing } = $props();
+    side,
+  }: { href: string; /** It stands open. */ here: boolean; name: string; picture: Snippet; line: Snippet; /** The place whose picture it wears. */ cover?: string; /** As high as one with a cover. */ tall?: boolean; /** How it stands, for one three rows high: "Runs" goes without saying. */ stands?: Standing; /** What one can do with it right there. */ side?: Snippet } = $props();
   const urls = $derived(cover ? coverUrls(coverOf(cover)) : []);
   /** Each shows a part of the picture of its own, always the same one. */
   const part = $derived(([...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 101, 7) * 37) % 101);
 </script>
 
+{#if side}
+  <div class={["@container relative rounded-lg text-sm has-[a.over:focus-visible]:bg-foreground/12", here ? "is-open" : "bg-muted/50 hover:bg-muted"]}>
+    <div class="flex h-(--tile-height) items-center gap-(--tile-gap) px-(--tile-gap)">
+      {@render picture()}
+      <span class="flex min-w-0 flex-1 flex-col">
+        <a {href} onclick={follow} aria-current={here ? "true" : undefined} title={name} class="over truncate font-medium outline-none after:absolute after:inset-0">{name}</a>
+        <span class="tile-line truncate text-xs text-muted-foreground">{@render line()}</span>
+      </span>
+      <span class="relative shrink-0">{@render side()}</span>
+    </div>
+  </div>
+{:else}
 <a
   {href}
   onclick={follow}
@@ -50,6 +64,7 @@
     {@render upper()}
   {/if}
 </a>
+{/if}
 
 {#snippet upper()}
   {@render picture()}

@@ -7,6 +7,24 @@ In the store
 Every company computer
   Jeder Firmencomputer
 
+Install ${o.name}?
+  ${o.name} installieren?
+
+It comes to every company computer within minutes. Afterwards you can pick who has it.
+  Es kommt in wenigen Minuten auf jeden Firmencomputer. Danach kannst du wählen, wer es bekommt.
+
+Install
+  Installieren
+
+Remove ${o.name} from the computers?
+  ${o.name} von den Computern entfernen?
+
+Where somebody installed it themselves, it stays. So do everyone's files.
+  Wo jemand es selbst installiert hat, bleibt es. Auch die Dateien bleiben.
+
+Remove
+  Entfernen
+
 Search the store
   Store durchsuchen
 
@@ -19,8 +37,14 @@ Try another word, such as what you want to do with it.
 Who has it
   Wer es hat
 
+Pick at least one.
+  Wähle mindestens eine aus.
+
 No company computer yet
   Noch kein Firmencomputer
 
 What it does
   Beschreibung
+
+Remove from the computers
+  Von den Computern entfernen

@@ -7,6 +7,7 @@
   import { admin, works } from "$lib/rights";
   import { appAt } from "$lib/say";
   import { Button } from "$lib/components/ui/button";
+  import Get from "../parts/Get.svelte";
   import Go from "../parts/Go.svelte";
   import Part from "../parts/Part.svelte";
   import { follow, go, router } from "../shell/router.svelte";
@@ -23,9 +24,8 @@
   /** Whether it is here already, or on its way. */
   const here = (e: Entry) => apps.value?.find((a) => a.name === e.name && !a.owner && !a.copyOf);
   const comes = (e: Entry) => changes.value?.some((c) => c.app === e.name && c.action === "install" && ["Pending", "Running", "WaitingForApproval"].includes(c.phase));
-  const install = async (e: Entry) => {
-    if (await make(() => said(send("post", "/v0/apps", { body: { catalog: e.name, reason: "installed from the catalog in the console" } })))) go(`/apps?open=${encodeURIComponent(e.name)}`);
-  };
+  const may = (e: Entry) => admin(me.value) && !e.perPerson;
+  const install = (e: Entry) => make(() => said(send("post", "/v0/apps", { body: { catalog: e.name, reason: "installed from the catalog in the console" } })));
   let find = $state("");
   const all = $derived([...(catalog.value ?? [])].sort((a, b) => a.title.localeCompare(b.title)));
   const shown = $derived(all.filter((e) => holds(find, e.title, e.usedFor, e.category, e.description, ...e.capabilities.map((c) => c.title))));
@@ -43,6 +43,7 @@
   <Tiles {parts} key={(e) => e.name} name={(e) => e.title} {...none}>
     {#snippet picture(e)}<Logo names={[e.name]} title={e.title} large />{/snippet}
     {#snippet line(e)}{e.usedFor}{/snippet}
+    {#snippet side(e)}<Get name={e.title} href={here(e) && appAt(apps.value, e.name)} comes={comes(e)} does={may(e) ? () => install(e) : undefined} />{/snippet}
   </Tiles>
   {#snippet panel()}
     {#if open}
@@ -59,8 +60,8 @@
         <div class="px-1 pt-3">
           {#if here(open)}
             <Button variant="outline" class="pointer-coarse:h-9" href={appAt(apps.value, open.name)} onclick={follow as never}>It is here. Show it</Button>
-          {:else if admin(me.value) && !open.perPerson}
-            <Go disabled={comes(open)} does={() => install(open)}>{comes(open) ? "Being installed" : "Install"}</Go>
+          {:else if may(open)}
+            <Go disabled={comes(open)} does={async () => (await install(open)) && go(`/apps?open=${encodeURIComponent(open.name)}`)}>{comes(open) ? "Being installed" : "Install"}</Go>
           {/if}
         </div>
       </Panel>
