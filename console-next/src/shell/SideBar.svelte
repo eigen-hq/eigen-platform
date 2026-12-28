@@ -11,7 +11,7 @@
   import * as Sidebar from "$lib/components/ui/sidebar";
   import Mark from "./Mark.svelte";
   import { GROUPS, SETTINGS, placeOf, type Place } from "./places";
-  import { follow, opened, router, settingsAt } from "./router.svelte";
+  import { closed, follow, router, settingsAt } from "./router.svelte";
 
   const bar = Sidebar.useSidebar();
   const late = "duration-0 group-data-[collapsible=icon]:delay-(--fold-ms)";
@@ -98,7 +98,7 @@
       size="icon"
       variant={router.settings ? "default" : "ghost"}
       class={["settings", router.settings ? "" : "text-muted-foreground"].join(" ")}
-      href={router.settings ? opened() : settingsAt(SETTINGS[0].id)}
+      href={router.settings ? closed() : settingsAt(SETTINGS[0].id)}
       title="Settings"
       aria-label="Settings"
       aria-expanded={!!router.settings}

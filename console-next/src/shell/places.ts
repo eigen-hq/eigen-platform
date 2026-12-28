@@ -20,21 +20,23 @@ import UpdatesIcon from "phosphor-svelte/lib/ArrowsClockwiseIcon";
 import ModelsIcon from "phosphor-svelte/lib/BrainIcon";
 import WeakIcon from "phosphor-svelte/lib/BugIcon";
 import CertificateIcon from "phosphor-svelte/lib/CertificateIcon";
-import DatabaseIcon from "phosphor-svelte/lib/DatabaseIcon";
 import ChangesIcon from "phosphor-svelte/lib/GitCommitIcon";
 import DomainIcon from "phosphor-svelte/lib/GlobeIcon";
 import SignInIcon from "phosphor-svelte/lib/KeyIcon";
 import DeviceIcon from "phosphor-svelte/lib/LaptopIcon";
 import TasksIcon from "phosphor-svelte/lib/ListChecksIcon";
 import AgentIcon from "phosphor-svelte/lib/RobotIcon";
-import RoomIcon from "phosphor-svelte/lib/StackIcon";
 import AppearanceIcon from "phosphor-svelte/lib/PaletteIcon";
 import PersonIcon from "phosphor-svelte/lib/UserIcon";
 import GroupsIcon from "phosphor-svelte/lib/UsersThreeIcon";
 
 type Link = { href: string; label: string; icon: Component };
 /** A place with several lists has one tab for each; the first has the place's own address. */
-export type Place = Link & { tabs?: Link[] };
+export type Place = Link & {
+  tabs?: Link[];
+  /** Its list stands in a column beside the side bar, what is open has the page (parts/Split.svelte). */
+  column?: boolean;
+};
 export type Group = { label?: string; places: Place[] };
 
 export const GROUPS: Group[] = [
@@ -62,10 +64,12 @@ export const GROUPS: Group[] = [
         href: "/apps",
         label: "My apps",
         icon: AppsIcon,
+        column: true,
         tabs: [
           { href: "/apps", label: "Company", icon: OrganizationIcon },
           { href: "/apps/personal", label: "Personal", icon: PersonIcon },
           { href: "/apps/on-the-way", label: "On the way", icon: ArrivingIcon },
+          { href: "/apps/removed", label: "Removed", icon: KeptIcon },
         ],
       },
       {
@@ -121,11 +125,7 @@ export const GROUPS: Group[] = [
         href: "/machines",
         label: "Machines",
         icon: MachinesIcon,
-        tabs: [
-          { href: "/machines", label: "Machines", icon: MachinesIcon },
-          { href: "/machines/storage", label: "Storage", icon: RoomIcon },
-          { href: "/machines/databases", label: "Databases", icon: DatabaseIcon },
-        ],
+        column: true,
       },
       {
         href: "/backups",

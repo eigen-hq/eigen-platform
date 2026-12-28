@@ -35,7 +35,7 @@
   onMount(coversAhead);
 </script>
 
-<div class="cover" aria-hidden="true">
+<div class={["cover", place?.column && "beside"]} aria-hidden="true">
   {#key shown.urls.join()}
     <div class="layer" data-ink={shown.ink} transition:fade={{ duration: time() }}>
       {#each shown.urls as url, i (url)}
@@ -73,6 +73,12 @@
       .cover {
         height: 9.5rem;
       }
+    }
+  }
+  /* Right of the column with the list. */
+  @media (width >= 64rem) {
+    .beside {
+      left: 17.5rem;
     }
   }
   .layer {

@@ -18,7 +18,7 @@
   // A page's list, as Office's: rows of 32px, 4px apart, a mark, a name, and
   // what else there is to say in columns. A row opens what it is about beside
   // the list.
-  import { follow, opened, router } from "../shell/router.svelte";
+  import { closed, follow, opened, router } from "../shell/router.svelte";
   import Nothing from "./Nothing.svelte";
 
   type Part = { title?: string; items: T[] };
@@ -81,7 +81,7 @@
           {@const here = opens && router.open === key(item)}
           <li class="resting">
             {#if opens}
-              <a href={opened(here ? undefined : key(item))} onclick={follow} aria-current={here ? "true" : undefined} class={[row, "outline-none hover:bg-muted focus-visible:bg-muted", here && "bg-muted"]}>
+              <a href={here ? closed() : opened(key(item))} onclick={follow} aria-current={here ? "true" : undefined} class={[row, here ? "is-open outline-none" : "keyed hover:bg-muted"]}>
                 {@render inside(item)}
               </a>
             {:else}

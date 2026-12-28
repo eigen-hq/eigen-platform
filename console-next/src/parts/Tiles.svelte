@@ -6,8 +6,9 @@
   // on to the right, its tiles as wide as the side bar.
   import type { Snippet } from "svelte";
   import { tiles } from "../shell/look.svelte";
-  import { follow, opened, router } from "../shell/router.svelte";
+  import { closed, opened, router } from "../shell/router.svelte";
   import Nothing from "./Nothing.svelte";
+  import Tile from "./Tile.svelte";
 
   let {
     parts,
@@ -41,19 +42,10 @@
         {#each part.items as item (key(item))}
           {@const here = router.open === key(item)}
           <li class="min-w-0">
-            <a
-              href={opened(here ? undefined : key(item))}
-              onclick={follow}
-              aria-current={here ? "true" : undefined}
-              title={name(item)}
-              class={["flex h-(--tile-height) items-center gap-(--tile-gap) rounded-lg bg-muted/50 px-(--tile-gap) text-sm ring-inset outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50", here && "bg-muted ring-2 ring-foreground!"]}
-            >
-              {@render picture(item)}
-              <span class="flex min-w-0 flex-1 flex-col">
-                <span class="truncate font-medium">{name(item)}</span>
-                <span class="tile-line truncate text-xs text-muted-foreground">{@render line(item)}</span>
-              </span>
-            </a>
+            <Tile href={here ? closed() : opened(key(item))} {here} name={name(item)}>
+              {#snippet picture()}{@render pictureOf(item)}{/snippet}
+              {#snippet line()}{@render lineOf(item)}{/snippet}
+            </Tile>
           </li>
         {/each}
       </ul>
@@ -62,6 +54,9 @@
     <Nothing title={empty} text={emptyText} />
   {/each}
 </div>
+
+{#snippet pictureOf(item: T)}{@render picture(item)}{/snippet}
+{#snippet lineOf(item: T)}{@render line(item)}{/snippet}
 
 <style>
   ul {
@@ -76,9 +71,5 @@
     & > li {
       scroll-snap-align: start;
     }
-  }
-  /* One row high there is room for the name alone. */
-  :global(:root[data-tiles="small"]) .tile-line {
-    display: none;
   }
 </style>

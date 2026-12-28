@@ -9,7 +9,6 @@
   import Certificates from "./pages/Certificates.svelte";
   import Changes from "./pages/Changes.svelte";
   import Computers from "./pages/Computers.svelte";
-  import Databases from "./pages/Databases.svelte";
   import Devices from "./pages/Devices.svelte";
   import Groups from "./pages/Groups.svelte";
   import History from "./pages/History.svelte";
@@ -21,7 +20,7 @@
   import Places from "./pages/Places.svelte";
   import Records from "./pages/Records.svelte";
   import SignIn from "./pages/SignIn.svelte";
-  import Storage from "./pages/Storage.svelte";
+  import Removed from "./pages/Removed.svelte";
   import Tasks from "./pages/Tasks.svelte";
   import Vulnerabilities from "./pages/Vulnerabilities.svelte";
   import Nothing from "./parts/Nothing.svelte";
@@ -42,6 +41,7 @@
     "/apps": Apps,
     "/apps/personal": Apps,
     "/apps/on-the-way": Arriving,
+    "/apps/removed": Removed,
     "/catalog": Catalog,
     "/catalog/computers": Computers,
     "/organization": People,
@@ -54,8 +54,6 @@
     "/ai/agents": Agents,
     "/ai/models": Models,
     "/machines": Machines,
-    "/machines/storage": Storage,
-    "/machines/databases": Databases,
     "/backups": Backups,
     "/backups/history": History,
     "/backups/places": Places,

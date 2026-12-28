@@ -1,81 +1,80 @@
 <script lang="ts">
+  // The machines it all runs on: how they are and how full, and what runs on each.
+  import AppsIcon from "phosphor-svelte/lib/SquaresFourIcon";
+  import AboutIcon from "phosphor-svelte/lib/InfoIcon";
   import MachineIcon from "phosphor-svelte/lib/HardDrivesIcon";
   import { read } from "$lib/api/read.svelte";
   import type { components } from "$lib/api/schema";
-  import { appTitle } from "$lib/say";
-  import { holds, size, stamp, upper, when } from "$lib/words";
+  import { appAt, appTitle } from "$lib/say";
+  import { beside, holds, many, size, stamp, upper, when } from "$lib/words";
   import type { Standing } from "../parts/Stand.svelte";
-  import { router } from "../shell/router.svelte";
   import Fact from "../parts/Fact.svelte";
+  import Halves from "../parts/Halves.svelte";
   import Line from "../parts/Line.svelte";
   import Logo from "../parts/Logo.svelte";
   import Meter from "../parts/Meter.svelte";
-  import Page from "../parts/Page.svelte";
-  import Panel from "../parts/Panel.svelte";
   import Part from "../parts/Part.svelte";
-  import Rows from "../parts/Rows.svelte";
+  import Sheet from "../parts/Sheet.svelte";
+  import Split from "../parts/Split.svelte";
   import Stand from "../parts/Stand.svelte";
 
   type Machine = components["schemas"]["Node"];
-  const nodes = read("/v0/nodes"), apps = read("/v0/apps");
+  const nodes = read("/v0/nodes"), apps = read("/v0/apps"), storage = read("/v0/storage");
   let find = $state("");
   const all = $derived(nodes.value ?? []);
   const parts = $derived([{ items: all.filter((n) => holds(find, n.name, n.site, n.address)) }]);
-  const open = $derived(all.find((n) => n.name === router.open));
   const share = (used: number | undefined, of: number) => (used === undefined ? undefined : used / of);
   const stands = (n: Machine): Standing => (!n.ready ? { say: "Not reachable", tone: "bad" } : n.leaving ? { say: "Being emptied" } : { say: "Runs" });
+  const views = (n: Machine) => [
+    { id: "about", label: "Overview", icon: AboutIcon },
+    { id: "apps", label: "Apps", icon: AppsIcon, count: n.apps.length },
+  ];
+  const bytes = (app: string) => {
+    const t = storage.value?.measured ? storage.value.apps.find((s) => s.app === app) : undefined;
+    return t && t.files + t.database;
+  };
+  const used = (n: number | undefined, of: number) => `${n === undefined ? "" : `${size(n)} of `}${size(of)}`;
 </script>
 
-{#snippet mark(_: Machine)}<MachineIcon class="size-5" />{/snippet}
-{#snippet stand(n: Machine)}<Stand {...stands(n)} />{/snippet}
-{#snippet cpu(n: Machine)}<Meter of={share(n.cpuUsed, n.cpu)} label="Processor" />{/snippet}
-{#snippet memory(n: Machine)}<Meter of={share(n.memoryUsed, n.memory)} label="Memory" />{/snippet}
-{#snippet disk(n: Machine)}<Meter of={share(n.diskUsed, n.disk)} label="Disk" />{/snippet}
+{#snippet full(label: string, part: number | undefined, says: string)}
+  <Fact {label}>
+    <span class="flex h-5 items-center"><Meter of={part} {label} /></span>
+    <span class="text-muted-foreground">{says}</span>
+  </Fact>
+{/snippet}
 
-<Page of={[nodes, apps]} bind:find findLabel="Search machines">
-  <Rows
-    label="Name"
-    {parts}
-    {mark}
-    key={(n) => n.name}
-    name={(n) => n.name}
-    columns={[
-      { label: "Place", width: "w-24", from: "lg", text: (n) => (n.site ? upper(n.site) : undefined) },
-      { label: "Processor", width: "w-32", from: "lg", cell: cpu },
-      { label: "Memory", width: "w-32", from: "md", cell: memory },
-      { label: "Disk", width: "w-32", from: "md", cell: disk },
-      { label: "Apps", width: "w-10", from: "xl", end: true, text: (n) => String(n.apps.length) },
-      { label: "State", width: "w-32", cell: stand },
-    ]}
-    empty="No machine found"
-  />
-  {#snippet panel()}
-    {#if open}
-      <Panel title={open.name}>
-        {#snippet mark()}<MachineIcon class="size-5" />{/snippet}
-        <Fact label="State">{@render stand(open)}<span class="block text-muted-foreground">Since {when(open.since)}</span></Fact>
-        <Fact label="Place" text={open.site ? upper(open.site) : undefined} />
-        <Fact label="Processor">
-          <span class="flex h-5 items-center">{@render cpu(open)}</span>
-          <span class="text-muted-foreground">{open.cpu} cores</span>
-        </Fact>
-        <Fact label="Memory">
-          <span class="flex h-5 items-center">{@render memory(open)}</span>
-          <span class="text-muted-foreground">{open.memoryUsed === undefined ? "" : `${size(open.memoryUsed)} of `}{size(open.memory)}</span>
-        </Fact>
-        <Fact label="Disk">
-          <span class="flex h-5 items-center">{@render disk(open)}</span>
-          <span class="text-muted-foreground">{open.diskUsed === undefined ? "" : `${size(open.diskUsed)} of `}{size(open.disk)}</span>
-        </Fact>
-        <Fact label="System" text={open.os} />
-        <Fact label="Address" text={[open.address, open.address6].filter(Boolean).join("\n")} />
-        <Fact label="Here since" text={stamp(open.joined)} />
-        {#if open.apps.length}
-          <Part title="Apps on it" count={open.apps.length}>
-            {#each open.apps as a}<Line text={appTitle(apps.value, a)}>{#snippet mark()}<Logo names={[a]} title={appTitle(apps.value, a)} />{/snippet}</Line>{/each}
-          </Part>
+<Split of={[nodes, apps]} bind:find findLabel="Search machines" {parts} {all} key={(n) => n.name} name={(n) => n.name} empty="No machines yet">
+  {#snippet picture()}<span class="flex size-(--tile-logo) shrink-0 items-center justify-center rounded-[25%] bg-foreground/8"><MachineIcon class="size-1/2" /></span>{/snippet}
+  {#snippet line(n)}{@const s = stands(n)}{#if s.say === "Runs"}{beside(n.site && upper(n.site), many(n.apps.length, "app"))}{:else}<Stand {...s} />{/if}{/snippet}
+  {#snippet children(n)}
+    <Sheet of={n.name} title={n.name} views={views(n)}>
+      {#snippet mark()}<MachineIcon />{/snippet}
+      {#snippet children(view)}
+        {#if view === "about"}
+          <Halves>
+            <Fact label="State"><Stand {...stands(n)} /></Fact>
+            <Fact label="Since" text={when(n.since)} />
+            <Fact label="Place" text={n.site ? upper(n.site) : undefined} />
+            <Fact label="System" text={n.os} />
+            <Fact label="Address" text={[n.address, n.address6].filter(Boolean).join(" | ")} />
+            <Fact label="Here since" text={stamp(n.joined)} />
+            {#snippet more()}
+              <Part title="How full it is">
+                {@render full("Processor", share(n.cpuUsed, n.cpu), many(n.cpu, "core"))}
+                {@render full("Memory", share(n.memoryUsed, n.memory), used(n.memoryUsed, n.memory))}
+                {@render full("Disk", share(n.diskUsed, n.disk), used(n.diskUsed, n.disk))}
+              </Part>
+            {/snippet}
+          </Halves>
+        {:else}
+          {#each [...n.apps].sort((a, b) => (bytes(b) ?? 0) - (bytes(a) ?? 0)) as a (a)}
+            {@const b = bytes(a)}
+            <Line text={appTitle(apps.value, a)} more={b === undefined ? "" : size(b)} href={appAt(apps.value, a)}>{#snippet mark()}<Logo names={[a]} title={appTitle(apps.value, a)} />{/snippet}</Line>
+          {:else}
+            <p class="flex min-h-8 items-center px-1 text-muted-foreground">No app runs on it.</p>
+          {/each}
         {/if}
-      </Panel>
-    {/if}
+      {/snippet}
+    </Sheet>
   {/snippet}
-</Page>
+</Split>

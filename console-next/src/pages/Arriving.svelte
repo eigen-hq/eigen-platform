@@ -3,16 +3,15 @@
   import { read } from "$lib/api/read.svelte";
   import { appCounts, appTitle, arriving, byWhom, personName, type Deploy } from "$lib/say";
   import { holds, stamp, upper } from "$lib/words";
-  import { router } from "../shell/router.svelte";
   import Fact from "../parts/Fact.svelte";
   import Logo from "../parts/Logo.svelte";
-  import Page from "../parts/Page.svelte";
-  import Panel from "../parts/Panel.svelte";
+  import Halves from "../parts/Halves.svelte";
   import Part from "../parts/Part.svelte";
+  import Sheet from "../parts/Sheet.svelte";
+  import Split from "../parts/Split.svelte";
   import Stand, { type Standing } from "../parts/Stand.svelte";
-  import Tiles from "../parts/Tiles.svelte";
 
-  const deploys = read("/v0/deploys"), apps = read("/v0/apps"), catalog = read("/v0/catalog"), users = read("/v0/users");
+  const deploys = read("/v0/deploys"), apps = read("/v0/apps"), catalog = read("/v0/catalog"), users = read("/v0/users"), storage = read("/v0/storage");
   let find = $state("");
 
   const stages: Record<Deploy["stage"], Standing> = {
@@ -46,31 +45,43 @@
       { title: "Did not work", items: shown.filter((d) => d.stage === "Failed") },
     ].filter((p) => p.items.length),
   );
-  const open = $derived(all.find((d) => d.name === router.open));
 </script>
 
-<Page of={[deploys, apps, catalog, users]} counts={appCounts(apps.value, deploys.value)} bind:find findLabel="Search apps">
-  <Tiles {parts} key={(d) => d.name} {name} empty={find ? "No app found" : "Nothing is on its way"} emptyText={find ? "Try another word." : "An app that is being set up shows up here until it runs."}>
-    {#snippet picture(d)}<Logo names={[id(d)]} title={name(d)} large />{/snippet}
-    {#snippet line(d)}<Stand {...stages[d.stage]} />{/snippet}
-  </Tiles>
-  {#snippet panel()}
-    {#if open}
-      <Panel title={name(open)}>
-        {#snippet mark()}<Logo names={[id(open)]} title={name(open)} />{/snippet}
-        <p class="px-1 pt-1.5 pb-3">{open.summary}</p>
-        <Fact label="State"><Stand {...stages[open.stage]} /></Fact>
-        <Fact label="For whom" text={open.start?.mode === "personal" ? `Only ${personName(users.value, open.start.owner ?? open.requester.name)}` : open.start ? "The company" : undefined} />
-        <Fact label="Asked by" text={byWhom(users.value, open.requester)} />
-        <Fact label="Since" text={stamp(open.createdAt)} />
-        <Fact label="Comes from" text={from[open.input.kind]} />
-        <Fact label="Address" text={open.input.url?.replace(/^https:\/\//, "") ?? open.input.file} />
-        {#if open.asks?.length}
-          <Part title="Wants to reach" count={open.asks.length}>
-            {#each open.asks as a (a.key)}<p class="px-1 py-1.5">{upper(a.text)}</p>{/each}
-          </Part>
-        {/if}
-      </Panel>
-    {/if}
+<Split
+  of={[deploys, apps, catalog, users]}
+  counts={appCounts(apps.value, deploys.value, storage.value)}
+  bind:find
+  findLabel="Search apps"
+  {parts}
+  {all}
+  key={(d) => d.name}
+  {name}
+  empty="Nothing is on its way"
+  emptyText="An app that is being set up shows up here until it runs."
+>
+  {#snippet picture(d)}<Logo names={[id(d)]} title={name(d)} large />{/snippet}
+  {#snippet line(d)}<Stand {...stages[d.stage]} />{/snippet}
+  {#snippet children(d)}
+    <Sheet of={d.name} title={name(d)}>
+      {#snippet mark()}<Logo names={[id(d)]} title={name(d)} />{/snippet}
+      {#snippet children()}
+        <Halves>
+          <Fact label="State"><Stand {...stages[d.stage]} /></Fact>
+          <Fact label="For whom" text={d.start?.mode === "personal" ? `Only ${personName(users.value, d.start.owner ?? d.requester.name)}` : d.start ? "The company" : undefined} />
+          <Fact label="Asked by" text={byWhom(users.value, d.requester)} />
+          <Fact label="Since" text={stamp(d.createdAt)} />
+          <Fact label="Comes from" text={from[d.input.kind]} />
+          <Fact label="Address" text={d.input.url?.replace(/^https:\/\//, "") ?? d.input.file} />
+          {#snippet more()}
+            {#if d.summary}<Part title="How far it is"><p class="px-1 py-1.5">{d.summary}</p></Part>{/if}
+            {#if d.asks?.length}
+              <Part title="Wants to reach" count={d.asks.length}>
+                {#each d.asks as a (a.key)}<p class="px-1 py-1.5">{upper(a.text)}</p>{/each}
+              </Part>
+            {/if}
+          {/snippet}
+        </Halves>
+      {/snippet}
+    </Sheet>
   {/snippet}
-</Page>
+</Split>

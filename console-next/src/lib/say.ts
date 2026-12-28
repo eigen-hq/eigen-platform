@@ -1,6 +1,7 @@
 // What the API answers, in the words of the person who reads it.
 import type { components } from "./api/schema";
 import type { Standing } from "../parts/Stand.svelte";
+import { beside, upper } from "./words";
 
 type S = components["schemas"];
 export type App = S["App"];
@@ -12,10 +13,11 @@ export type Deploy = S["Deploy"];
 /** Not here yet, or did not get here; an update of an app that is here is no arrival. */
 export const arriving = (d: Deploy) => d.stage !== "Ready" && d.stage !== "Cancelled" && !d.start?.appUID;
 /** How many there are behind each tab of My apps. */
-export const appCounts = (apps: App[] = [], deploys: Deploy[] = []): Record<string, number> => ({
+export const appCounts = (apps: App[] = [], deploys: Deploy[] = [], storage?: S["Storage"]): Record<string, number> => ({
   "/apps": apps.filter((a) => !a.owner).length,
   "/apps/personal": apps.filter((a) => a.owner).length,
   "/apps/on-the-way": deploys.filter(arriving).length,
+  "/apps/removed": storage?.leftovers?.length ?? 0,
 });
 
 /** The name people know an app by; one that is not here is called as it was asked for. */
@@ -24,6 +26,12 @@ export function appTitle(apps: { name: string; title?: string }[] | undefined, n
   if (!title) return name;
   // Two of one kind: their own names tell them apart.
   return apps!.some((a) => a.title === title && a.name !== name) ? `${title} (${name})` : title;
+}
+
+/** Where an app stands open among the apps, if it is here. */
+export function appAt(apps: App[] | undefined, name: string | undefined): string | undefined {
+  const app = apps?.find((a) => a.name === name);
+  return app && `${app.owner ? "/apps/personal" : "/apps"}?open=${encodeURIComponent(app.name)}`;
 }
 
 /** The name of a person, by their account. */
@@ -52,6 +60,11 @@ export function appStands(a: App): Standing {
       return { say: a.phase };
   }
 }
+
+/** What a backup of an app holds. */
+export const holdsWord: Record<NonNullable<S["Backup"]["holds"]>[number], string> = { files: "files", database: "database", bucket: "stored files", keys: "passwords and keys" };
+/** What there is to say of a backup beside its time: why it was made, where not by the night, and that it stays. */
+export const ofBackup = (b: S["Backup"]) => beside(b.reason && b.reason !== "scheduled" && upper(b.reason), b.keep && "Kept for good");
 
 /** The names an app's logo may be filed under. */
 export const logoNames = (a: App) => [a.name, (a.spec as { source?: { helm?: { chart?: string } } }).source?.helm?.chart];
