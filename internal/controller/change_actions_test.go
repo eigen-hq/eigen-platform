@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -25,6 +26,7 @@ import (
 	"k8s.io/client-go/util/retry"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -696,6 +698,42 @@ func TestInstallWaitsForCache(t *testing.T) {
 	now = start.Add(2 * time.Minute)
 	if got := step(); got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Message, "was removed while it ran") {
 		t.Fatalf("install whose app stays gone: %s %q", got.Status.Phase, got.Status.Message)
+	}
+}
+
+// A change that is refused right after it took the app lets go of it, also
+// while the cache does not know yet that it has it: the app stayed held by a
+// change that was over.
+func TestRefusedChangeLetsGoBeforeTheCacheKnows(t *testing.T) {
+	ctx := context.Background()
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "held", UID: "uid-held"}, Spec: cellv1.AppSpec{Version: "1.0",
+		Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "x"}}, Access: cellv1.Access{Subdomain: "held", Port: 80, Groups: []string{"sales"}}}}
+	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "held-other", Finalizers: []string{changeFinalizer}},
+		Spec: cellv1.ChangeRequestSpec{App: "held", Action: actionRestart, Requester: cellv1.Requester{Kind: "Agent", Name: "ops"},
+			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: "lena", Scope: []string{"finance"}, AppUID: "uid-held"}}}
+	live := fakeClient(app, cr).(client.WithWatch)
+	var before cellv1.App
+	if err := live.Get(ctx, client.ObjectKeyFromObject(app), &before); err != nil {
+		t.Fatal(err)
+	}
+	behind := interceptor.NewClient(live, interceptor.Funcs{Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, o client.Object, opts ...client.GetOption) error {
+		if a, ok := o.(*cellv1.App); ok {
+			before.DeepCopyInto(a)
+			return nil
+		}
+		return c.Get(ctx, key, o, opts...)
+	}})
+	r := &ChangeReconciler{Client: behind, Reader: live}
+	for range 2 { // the refusal, and the look after it
+		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := errors.Join(live.Get(ctx, client.ObjectKeyFromObject(cr), cr), live.Get(ctx, client.ObjectKeyFromObject(app), app)); err != nil {
+		t.Fatal(err)
+	}
+	if cr.Status.Phase != cellv1.RunFailed || app.Annotations[lockKey] != "" {
+		t.Errorf("change %s (%s), app still held by %q", cr.Status.Phase, cr.Status.Message, app.Annotations[lockKey])
 	}
 }
 

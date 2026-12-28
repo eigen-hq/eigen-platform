@@ -45,7 +45,7 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 
 // release lets go of the app and the target.
 func (p *backupPass) release(ctx context.Context) error {
-	if err := releaseApp(ctx, p, p.b.Spec.App, p.holder); err != nil {
+	if err := releaseApp(ctx, p, p.app, p.b.Spec.App, p.holder); err != nil {
 		return err
 	}
 	return releaseGateway(ctx, p, apiReader(p.Reader, p), "backup/"+p.b.Name)
