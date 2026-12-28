@@ -167,7 +167,7 @@
   /* What people come for stands before what I would do: the page's own steps first, a proposal after them. */
   .rounds{order:-1}
   /* What people come for, as round signs with a word under each: seen at once, hit without aiming. */
-  .rounds{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:var(--s2)!important;justify-items:center;margin:0;padding:var(--s2) 0}
+  .rounds{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:var(--s2)!important;align-items:start!important;justify-items:center;margin:0;padding:var(--s2) 0}
   .rounds>:is(a,button){display:grid!important;justify-items:center;align-content:start;gap:6px!important;width:100%;height:auto!important;min-height:0;padding:0!important;border:0;background:none!important;box-shadow:none;color:var(--ink)!important;font-size:var(--t-cap)!important;font-weight:500;line-height:1.25;text-align:center!important;white-space:normal!important;hyphens:auto;hyphenate-limit-chars:10 5 4;overflow-wrap:break-word}
   .rounds>:is(a,button)>svg{order:-1;box-sizing:content-box;width:22px;height:22px;padding:15px;border-radius:50%;background:var(--surface);transition:transform var(--d1) var(--ease)}
   .rounds>.p>svg{background:var(--ink);color:var(--bg-page)}
