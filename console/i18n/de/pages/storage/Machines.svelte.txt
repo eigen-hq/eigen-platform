@@ -40,8 +40,8 @@ The disks are running short.
 See what helps
   Ansehen, was hilft
 
-If ${machineName(spare.machine)} failed, ${names} would stand still.
-  Fällt ${machineName(spare.machine)} aus, ${spare.apps.length === 1 ? "steht" : "stehen"} ${names || "seine Apps"} still.
+If ${machineName(spare.machine)} failed, ${list(names)} would stand still.
+  Fällt ${machineName(spare.machine)} aus, ${spare.apps.length === 1 ? "steht" : "stehen"} ${list(names) || "seine Apps"} still.
 
 The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with ${big(d.cap.add.memory)} or more` : ""} closes the gap.
   Den anderen Servern fehlen dafür ${big(spare.short)} Arbeitsspeicher. Ein weiterer Server${d.cap?.add?.memory ? ` mit mindestens ${big(d.cap.add.memory)}` : ""} schließt die Lücke.

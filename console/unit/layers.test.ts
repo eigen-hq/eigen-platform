@@ -93,6 +93,7 @@ test("a rolled-back update stays stuck until a later one works; a memory change 
   const now = Date.parse("2026-12-14T12:00:00Z");
   const cs = [change("a1", "wiki", "RolledBack", "2026-12-12T03:00:00Z"), change("b1", "files", "RolledBack", "2026-12-11T03:00:00Z"), change("b2", "files", "Succeeded", "2026-12-13T03:00:00Z"), change("c1", "mail", "Failed", "2026-12-13T03:00:00Z", { needs: {} })];
   assert.deepEqual(stuck(cs, now).map((c) => c.name), ["a1"]);
+  assert.deepEqual(stuck([{ ...cs[0]!, gone: true }], now), []); // its app was deleted, such as the assistant of somebody who left
 });
 
 test("the timeline puts what runs today, what comes in the window and what waits", () => {
