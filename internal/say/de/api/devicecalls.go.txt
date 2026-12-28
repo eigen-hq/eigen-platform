@@ -128,9 +128,6 @@ Sign in again on the devices you still have.
 Your account and your files on the cell are safe.
   Dein Konto und deine Dateien hier sind sicher.
 
-{name} is signed out
-  {name} ist abgemeldet
-
 is back
   ist wieder da
 

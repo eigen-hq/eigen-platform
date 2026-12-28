@@ -145,7 +145,7 @@ Your role still applies: only admins bring in apps for the company. Without a ro
 
 ## Sign your assistants out
 
-**Your assistant** lists under **Signed in with your account** each assistant you agreed to, by the name the sign-in page showed, with when you agreed and when it was last active. **Sign out** next to one ends its sign-in, **Sign out all** ends every one; a signed-out assistant asks you to agree again next time, and what it already holds works for a few minutes more. You can also ask an assistant to sign itself out.
+**Your assistant** lists under **Signed in with your account** each assistant you agreed to, by the name the sign-in page showed, with when you agreed and when it was last active. **Sign out** next to one ends its sign-in, **Sign out all** ends every one; a signed-out assistant asks you to agree again next time, and what it already holds works for a few minutes more. You can also ask an assistant to sign itself out. After a new password of your own, those outside the cell are signed out by themselves.
 
 ## Details
 

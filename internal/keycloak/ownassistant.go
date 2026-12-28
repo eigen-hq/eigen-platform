@@ -9,7 +9,11 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // The client of a person's assistant in the cell (E-504): an assistant's
@@ -29,6 +33,86 @@ func (c *Client) OwnAssistant(ctx context.Context, clientID, name, redirect stri
 		return c.createAssistant(ctx, clientID, name, []string{redirect}, nil)
 	}
 	return c.do(ctx, http.MethodPut, "clients/"+id, map[string]any{"clientId": clientID, "name": name, "redirectUris": []string{redirect}}, nil)
+}
+
+// inCell tells the client of an assistant that runs in the cell from one that
+// registered from outside, whose id is letters and digits alone.
+func inCell(clientID string) bool {
+	return strings.HasPrefix(clientID, AssistantPrefix+cell.AssistantAccountPrefix)
+}
+
+// SignedInAssistant tells whether the account id is signed in to the client
+// clientID with access that still renews: used since they were last signed out
+// everywhere (User.SignedOut), which ends what was given before.
+func (c *Client) SignedInAssistant(ctx context.Context, id, clientID string, signedOut time.Time) (bool, error) {
+	uuid, err := c.clientUUID(ctx, clientID)
+	if err != nil || uuid == "" {
+		return false, err
+	}
+	var offline []struct {
+		LastAccess int64 `json:"lastAccess"`
+	}
+	if err := c.do(ctx, http.MethodGet, "users/"+id+"/offline-sessions/"+uuid, nil, &offline); err != nil && !notFound(err) {
+		return false, err
+	}
+	for _, s := range offline {
+		if !time.UnixMilli(s.LastAccess).Before(signedOut) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// EndOutsideAssistants signs people out of their assistants outside the cell
+// where they gave themselves a new password or signed out their other devices
+// since since: whoever knew the old one may have connected one (E-1600). What
+// they connected after that stays. It returns how many ended.
+func (c *Client) EndOutsideAssistants(ctx context.Context, since time.Time) (int, error) {
+	last := map[string]time.Time{}
+	for page := 0; ; page += 1000 {
+		q := url.Values{"type": {"UPDATE_PASSWORD", "LOGOUT"}, "dateFrom": {strconv.FormatInt(since.UnixMilli(), 10)}, "first": {strconv.Itoa(page)}, "max": {"1000"}}
+		var part []struct {
+			Time    int64             `json:"time"`
+			Type    string            `json:"type"`
+			UserID  string            `json:"userId"`
+			Details map[string]string `json:"details"`
+		}
+		if err := c.do(ctx, http.MethodGet, "events?"+q.Encode(), nil, &part); err != nil {
+			return 0, err
+		}
+		for _, e := range part {
+			if e.Type == "LOGOUT" && e.Details["logout_triggered_by_required_action"] == "" && e.Details["logout_triggered_by_action_token"] == "" {
+				continue
+			}
+			if at := time.UnixMilli(e.Time); e.UserID != "" && at.After(last[e.UserID]) {
+				last[e.UserID] = at
+			}
+		}
+		if len(part) < 1000 {
+			break
+		}
+	}
+	n := 0
+	for id, at := range last {
+		var cs []struct {
+			ClientID string `json:"clientId"`
+			Created  int64  `json:"createdDate"`
+		}
+		// An account removed since has none.
+		if err := c.do(ctx, http.MethodGet, "users/"+id+"/consents", nil, &cs); err != nil && !notFound(err) {
+			return n, err
+		}
+		for _, k := range cs {
+			if !IsAssistant(k.ClientID) || inCell(k.ClientID) || time.UnixMilli(k.Created).After(at) {
+				continue
+			}
+			if err := c.deleteGone(ctx, "users/"+id+"/consents/"+esc(k.ClientID)); err != nil {
+				return n, err
+			}
+			n++
+		}
+	}
+	return n, nil
 }
 
 // RemoveOwnAssistant deletes the client, and with it every sign-in of it.

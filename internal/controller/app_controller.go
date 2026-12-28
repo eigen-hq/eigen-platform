@@ -80,6 +80,13 @@ type AppReconciler struct {
 	People interface {
 		ListUsers(ctx context.Context) ([]keycloak.User, error)
 	}
+	// SignIns tells whether an assistant is signed in to its person's
+	// account. Nil: taken as signed in.
+	SignIns interface {
+		SignedInAssistant(ctx context.Context, id, clientID string, signedOut time.Time) (bool, error)
+	}
+	// Send is cell.Mail.Send; tests replace it.
+	Send func(ctx context.Context, m cell.Mail, to []string, subject, body string) error
 	// Teams tells each group's department, so a reach rule that names a
 	// department lets its teams in (E-545). Nil: groups as named.
 	Teams interface {

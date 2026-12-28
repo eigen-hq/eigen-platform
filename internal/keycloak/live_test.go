@@ -473,6 +473,7 @@ func TestLive(t *testing.T) {
 	if as := theirs(); len(as) > 0 {
 		t.Fatalf("assistants after the sign-out: %+v", as)
 	}
+	liveAssistantsStay(t, c, base, p, pu.ID)
 	_, err = c.SetLoginPolicy(ctx, before)
 	must(err)
 	if code != http.StatusOK {
@@ -650,6 +651,110 @@ func agree(t *testing.T, base, assistant, username, password string) string {
 	}
 	return token(t, base, url.Values{"grant_type": {"authorization_code"}, "client_id": {assistant},
 		"code": {to.Query().Get("code")}, "redirect_uri": {back}, "code_verifier": {verifier}})
+}
+
+// liveAssistantsStay: who signs out their other devices keeps the assistant
+// that runs in the cell and loses those outside it (E-1600); signed out
+// everywhere, the one in the cell is out too, and its client stays.
+func liveAssistantsStay(t *testing.T, c *Client, base, name, id string) {
+	t.Helper()
+	ctx := context.Background()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	const back = "https://assistant.example.test/cb"
+	inside := AssistantPrefix + "assistant-" + name
+	must(c.OwnAssistant(ctx, inside, "Ada", back))
+	t.Cleanup(func() { _ = c.RemoveOwnAssistant(ctx, inside) })
+	outside, _, err := c.RegisterAssistant(ctx, "Claude", []string{back})
+	must(err)
+	t.Cleanup(func() { _ = c.RemoveOwnAssistant(ctx, outside) })
+	in := func(client string, since time.Time) bool {
+		t.Helper()
+		ok, err := c.SignedInAssistant(ctx, id, client, since)
+		must(err)
+		return ok
+	}
+	if in(inside, time.Time{}) {
+		t.Error("signed in before anybody was")
+	}
+	start := time.Now()
+	for _, client := range []string{inside, outside} {
+		agree(t, base, client, name, "a long enough password")
+		if !in(client, time.Time{}) || in(client, time.Now().Add(time.Minute)) {
+			t.Fatalf("%s is not signed in", client)
+		}
+	}
+	if n, err := c.EndOutsideAssistants(ctx, start); err != nil || n != 0 {
+		t.Fatalf("%d ended without a new password, %v", n, err)
+	}
+	// The page of a new password, which signs out the other devices.
+	must(c.do(ctx, http.MethodPut, "users/"+id, map[string]any{"requiredActions": []string{"UPDATE_PASSWORD"}}, nil))
+	newPassword(t, base, outside, name, "a long enough password", "another long password")
+	if !in(inside, time.Time{}) {
+		t.Error("a new password signed out the assistant in the cell")
+	}
+	if n, err := c.EndOutsideAssistants(ctx, start); err != nil || n != 1 || in(outside, time.Time{}) || !in(inside, time.Time{}) {
+		t.Errorf("after a new password %d ended (%v): outside %v, inside %v", n, err, in(outside, time.Time{}), in(inside, time.Time{}))
+	}
+	// Connected after that, it stays.
+	agree(t, base, outside, name, "another long password")
+	if n, err := c.EndOutsideAssistants(ctx, start); err != nil || n != 0 || !in(outside, time.Time{}) {
+		t.Errorf("one connected since: %d ended, %v", n, err)
+	}
+	time.Sleep(1100 * time.Millisecond)
+	_, err = c.EndSessions(ctx, name)
+	must(err)
+	u, err := c.user(ctx, name)
+	must(err)
+	if in(inside, time.Unix(u.NotBefore, 0)) {
+		t.Error("signed out everywhere, it still counts as signed in")
+	}
+	must(c.SignOutAssistant(ctx, name, inside))
+	if _, err := c.PruneAssistants(ctx, time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if id, err := c.clientUUID(ctx, inside); err != nil || id == "" {
+		t.Errorf("the client of the assistant in the cell went with its sign-in: %v", err)
+	}
+	must(c.setPassword(ctx, id, "a long enough password", false))
+}
+
+// newPassword signs name in at client and fills in the page that asks for a
+// new password.
+func newPassword(t *testing.T, base, client, name, old, password string) {
+	t.Helper()
+	browser := &http.Client{Jar: cookies{}, CheckRedirect: func(r *http.Request, _ []*http.Request) error {
+		if !strings.HasPrefix(r.URL.String(), base) {
+			return http.ErrUseLastResponse
+		}
+		return nil
+	}}
+	resp, err := browser.Get(Issuer(base) + "/protocol/openid-connect/auth?" + url.Values{"client_id": {client}, "redirect_uri": {"https://assistant.example.test/cb"}, "response_type": {"code"},
+		"scope": {"openid"}, "code_challenge_method": {"S256"}, "code_challenge": {base64.RawURLEncoding.EncodeToString(make([]byte, 32))}}.Encode())
+	for _, fill := range []url.Values{{"username": {name}, "password": {old}}, {"password-new": {password}, "password-confirm": {password}, "logout-sessions": {"on"}}} {
+		if err != nil {
+			t.Fatal(err)
+		}
+		page, _ := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		to := regexp.MustCompile(`<form[^>]*action="([^"]+)"`).FindSubmatch(page)
+		if to == nil {
+			t.Fatalf("no form at %s (HTTP %d): %.2000s", resp.Request.URL, resp.StatusCode, page)
+		}
+		at, perr := resp.Request.URL.Parse(html.UnescapeString(string(to[1])))
+		if perr != nil {
+			t.Fatal(perr)
+		}
+		resp, err = browser.PostForm(at.String(), fill)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
 }
 
 // exchange is what the MCP gateway does with a person's token: the claims

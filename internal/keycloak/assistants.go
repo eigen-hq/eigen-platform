@@ -482,7 +482,8 @@ func (c *Client) SignOutAssistants(ctx context.Context, username string) (int, e
 
 // PruneAssistants deletes the clients of assistants that registered before
 // a time and have no sign-in left, and returns how many went. Registration
-// is open to anyone, so this bounds what it leaves behind.
+// is open to anyone, so this bounds what it leaves behind. One that runs in
+// the cell goes with its app: signed out, its person signs it in again.
 func (c *Client) PruneAssistants(ctx context.Context, before time.Time) (int, error) {
 	cs, err := c.assistantClients(ctx)
 	if err != nil {
@@ -491,7 +492,7 @@ func (c *Client) PruneAssistants(ctx context.Context, before time.Time) (int, er
 	n := 0
 	for _, k := range cs {
 		at, err := strconv.ParseInt(k.Attributes[registeredAttr], 10, 64)
-		if err != nil || !time.Unix(at, 0).Before(before) {
+		if err != nil || !time.Unix(at, 0).Before(before) || inCell(k.ClientID) {
 			continue
 		}
 		used := false

@@ -959,7 +959,9 @@ func (p *installPass) settle(ctx context.Context) (string, error) {
 func (p *installPass) answers(ctx context.Context) (string, error) {
 	if stop, err := p.stopped(ctx, p.app); err != nil || stop {
 		// Nothing runs to answer the health check (E-506).
-		p.rests = stop
+		if p.rests = stop; stop && err == nil {
+			err = p.tellSignedOut(ctx, p.app)
+		}
 		return "", err
 	}
 	path := p.app.Spec.Health.Path

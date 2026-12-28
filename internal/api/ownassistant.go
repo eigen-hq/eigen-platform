@@ -244,17 +244,19 @@ func (s *Server) readsMail(ctx context.Context, u *keycloak.User) (bool, error) 
 	return box != "", err
 }
 
-// personReadsMail is readsMail for the person of that name.
-func (s *Server) personReadsMail(ctx context.Context, username string) (bool, error) {
+// personReadsMail is readsMail for the person of that name, and their account;
+// nil for one there is not.
+func (s *Server) personReadsMail(ctx context.Context, username string) (bool, *keycloak.User, error) {
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {
-		return false, identityError(err)
+		return false, nil, identityError(err)
 	}
 	i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == username })
 	if i < 0 {
-		return false, nil
+		return false, nil, nil
 	}
-	return s.readsMail(ctx, &users[i])
+	reads, err := s.readsMail(ctx, &users[i])
+	return reads, &users[i], err
 }
 
 // myAssistantView is the caller's assistant as the console shows it.
@@ -298,7 +300,7 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		if out.Unavailable, err = s.assistantUnavailable(ctx, set); err != nil || out.Unavailable != "" {
 			return out, err
 		}
-		reads, err := s.personReadsMail(ctx, username)
+		reads, _, err := s.personReadsMail(ctx, username)
 		if err == nil && !reads {
 			out.Unavailable, out.NeedsAddress = "It talks to you by mail, and I do not know yet where you read yours. Tell me, then switch it on.", true
 		}
@@ -323,15 +325,15 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 	if out.Changing, err = s.assistantChanging(ctx, a.Name); err != nil {
 		return out, err
 	}
-	reads, err := s.personReadsMail(ctx, username)
+	reads, u, err := s.personReadsMail(ctx, username)
 	if err != nil {
 		return out, err
 	}
 	signedIn := false
-	if as, err := s.Identity.Assistants(ctx, username); err != nil {
-		return out, identityError(err)
-	} else {
-		signedIn = slices.ContainsFunc(as, func(x keycloak.Assistant) bool { return x.ID == keycloak.AssistantPrefix+a.Name })
+	if u != nil {
+		if signedIn, err = s.Identity.SignedInAssistant(ctx, u.UID, keycloak.AssistantPrefix+a.Name, u.SignedOut); err != nil {
+			return out, identityError(err)
+		}
 	}
 	why := func(t string) string {
 		if c := meta.FindStatusCondition(a.Status.Conditions, t); c != nil && c.Status != metav1.ConditionTrue {
@@ -420,7 +422,7 @@ func (s *Server) switchOnAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 		if why != "" {
 			return errorf(http.StatusConflict, "Your assistant cannot start yet | %s", why)
 		}
-		if reads, err := s.personReadsMail(ctx, c.Username); err != nil {
+		if reads, _, err := s.personReadsMail(ctx, c.Username); err != nil {
 			return err
 		} else if !reads {
 			return &Error{Status: http.StatusConflict, Code: "nowhere-to-write", Msg: "Your assistant does not know where to write you",

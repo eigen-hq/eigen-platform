@@ -66,6 +66,24 @@ func (s *Server) pruneAssistants() {
 	}()
 }
 
+// endOutsideAssistants signs people out of their assistants outside the cell
+// after they gave themselves a new password (E-1600). The first look goes back
+// a week, a later one to a little before the last.
+func (s *Server) endOutsideAssistants() func(context.Context) error {
+	since := s.now().Add(-7 * 24 * time.Hour)
+	return func(ctx context.Context) error {
+		now := s.now()
+		n, err := s.Identity.EndOutsideAssistants(ctx, since)
+		if n > 0 {
+			s.log().Info("signed out outside assistants after a new password", "count", n)
+		}
+		if err == nil {
+			since = now.Add(-5 * time.Minute)
+		}
+		return err
+	}
+}
+
 // getAssistants lists the caller's assistants: each one they agreed to.
 func (s *Server) getAssistants(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	as, err := s.Identity.Assistants(r.Context(), c.Username)

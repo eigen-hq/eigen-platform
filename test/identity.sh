@@ -17,6 +17,7 @@ identity_start() {
   chmod -R a+rX "$WORK"
   docker run -d --name "$name" -p "127.0.0.1:$port:8080" "$@" -v "$WORK/realm:/opt/keycloak/data/import:ro" -v "$WORK/theme:/opt/keycloak/themes/cell:ro" \
     -e cell_platform_token=throwaway -e cell_admin_password=throwaway-password -e KC_CACHE=local \
+    -e "$(sed -nE 's/.*\{name: (KC_FEATURES), value: "([^"]+)"\}$/\1=\2/p' $I)" \
     "${IDENTITY_IMAGE:-$(pinned quay.io/keycloak/keycloak)}" start-dev --import-realm >/dev/null
 }
 

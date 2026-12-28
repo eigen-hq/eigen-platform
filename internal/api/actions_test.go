@@ -563,6 +563,14 @@ func (f *fakeIdentity) SignOutAssistants(ctx context.Context, username string) (
 
 func (f *fakeIdentity) PruneAssistants(context.Context, time.Time) (int, error) { return 0, nil }
 
+func (f *fakeIdentity) EndOutsideAssistants(context.Context, time.Time) (int, error) { return 0, nil }
+
+func (f *fakeIdentity) SignedInAssistant(_ context.Context, _, clientID string, _ time.Time) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.own[clientID] != "", nil
+}
+
 // Anyone signed in sees and ends their own assistants' sign-ins, in the
 // console: an assistant cannot sign the person out.
 func TestOwnAssistants(t *testing.T) {

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -89,6 +90,11 @@ type person struct {
 	language string
 	addrs    []string
 	reads    bool
+	// id is their account, signedOut when it was last signed out everywhere,
+	// and active whether it is open.
+	id        string
+	signedOut time.Time
+	active    bool
 }
 
 // personOf is the person of the assistant app.
@@ -125,6 +131,7 @@ func (r *AppReconciler) lookUpPerson(ctx context.Context, owner, domain string) 
 				continue
 			}
 			p.name, p.language = cmp.Or(u.Name, p.name), u.Preferences.Language
+			p.id, p.signedOut, p.active = u.UID, u.SignedOut, u.Active
 			if !strings.EqualFold(u.Email, box) {
 				email = strings.ToLower(u.Email)
 			}

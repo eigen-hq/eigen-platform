@@ -209,7 +209,7 @@ func reachPods(cfg *rest.Config) (p pods, err error) {
 // objects of the cell, and what looks at the cell by the clock.
 func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) error {
 	kube, live := mgr.GetClient(), mgr.GetAPIReader()
-	apps := &controller.AppReconciler{Client: kube, Reader: live, Identity: identity, People: identity, Teams: identity,
+	apps := &controller.AppReconciler{Client: kube, Reader: live, Identity: identity, People: identity, SignIns: identity, Teams: identity,
 		SystemCAs: s.systemCAs, BridgeImage: os.Getenv("BRIDGE_IMAGE"), RcloneImage: s.rclone,
 		// What apps hand their first admin (E-420).
 		Run: in.run, Logs: in.logs}
