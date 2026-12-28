@@ -88,6 +88,7 @@
   // The space: the newest entries, a hub per group, laid out once per graph.
   const CAP = 400;
   const model = $derived(graph ? graphOf(graph, title, CAP) : null);
+  const drawn = $derived(!!model?.nodes.length);
   const pos = $derived(model ? layout(model.nodes, model.edges) : new Map());
   const points = $derived(new Map((graph?.entries ?? []).map((e) => [e.id, e])));
   const groups = $derived.by(() => {
@@ -302,10 +303,11 @@
 <div class="dgrid of"><Offers offers={proposals} about="Knowledge" max={1} /></div>
 {/if}
 
-{#if model && model.nodes.length}
+<!-- What is open or found shows also while there is no space to draw yet. -->
+{#if drawn || open || hits}
   <div class="dwrap space">
-    <div class="kgrid" class:open={!!open || !!hits}>
-      <div class="kgwrap">
+    <div class="kgrid" class:open={drawn && (!!open || !!hits)}>
+      {#if drawn && model}<div class="kgwrap">
         <KnowledgeSpace nodes={model.nodes} edges={model.edges} {pos} {selected} {lit} {colorOf} {pathOf} {imageOf} onpick={pick} />
         <div class="info" class:quiet={!connecting && (!info || open === info.n.id)} aria-live="polite">
           {#if connecting}
@@ -327,7 +329,7 @@
             </div>
           {:else if graph && !open && graph.entries.length > CAP}The newest {CAP} are drawn. The search finds all.{/if}
         </div>
-      </div>
+      </div>{/if}
       {#if open}
         <aside class="dsec entry" aria-label="The entry">
           <div class="ch"><span class="ct"><Icon name="know" /><h2>Entry</h2></span><a class="lk" href="/knowledge" aria-label="Close the entry"><Icon name="x" size={14} /></a></div>
@@ -383,12 +385,12 @@
         </aside>
       {/if}
     </div>
-    <div class="src" role="group" aria-label="Where it comes from">
+    {#if groups.length}<div class="src" role="group" aria-label="Where it comes from">
       <span class="cap2">Where it comes from</span>
       {#each groups as g (g.key)}
         <button type="button" aria-pressed={selected === hubId(g.key)} onclick={() => pick(selected === hubId(g.key) ? "" : hubId(g.key))}>{@render mark(g.key.startsWith("/") ? undefined : g.key, g.key === "/guide" ? "guide" : undefined, 20)}{title(g.key)}<small>{g.count}</small></button>
       {/each}
-    </div>
+    </div>{/if}
   </div>
 {/if}
 

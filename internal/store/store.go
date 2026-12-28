@@ -426,6 +426,11 @@ var migrations = []string{
 	// (E-1350). Before, a quarter of it was added to the input.
 	`alter table model_usage add column written_tokens bigint not null default 0 check (written_tokens >= 0);
 	alter table gateway_usage add column written_tokens bigint not null default 0 check (written_tokens >= 0)`,
+	// A page of the guide may be longer than what people and apps write, and
+	// how long each may be is the API's to say (E-1620): this only keeps the
+	// table from what nobody meant to put there.
+	`alter table context_entries drop constraint context_entries_body_check,
+		add constraint context_entries_body_check check (octet_length(body) <= 100000)`,
 }
 
 // usableFrom is the version of the schema whose code can still work with

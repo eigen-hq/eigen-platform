@@ -43,3 +43,19 @@ test("what one shares keeps its link when only the title changes", async ({ page
   expect(new URL((await gone).url()).pathname).toMatch(/^\/v0\/context\/[^/]+$/);
   await expect(page.getByText(`${title} changed`)).toHaveCount(0);
 });
+
+// Before anybody shared a thing there is no space to draw, and a search still
+// says what it found, or that it found nothing.
+test("a search answers also while nothing is shared yet", async ({ page }) => {
+  await page.route("**/v0/context/graph", (r) => r.fulfill({ json: { entries: [], links: [] } }));
+  let hits: object[] = [];
+  await page.route("**/v0/context?*", (r) => r.fulfill({ json: hits }));
+  await page.goto("/knowledge");
+  const search = page.getByRole("searchbox", { name: "Search the knowledge" });
+  const found = page.getByRole("complementary", { name: "Found" });
+  await search.fill("sick note");
+  await expect(found.getByText("Nothing shared with you matches.")).toBeVisible();
+  hits = [{ id: "7", title: "Guide: Restore a file", body: "", kind: "guide", owner: "platform", readers: ["*"], mine: false, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" }];
+  await search.fill("restore");
+  await expect(found.getByRole("link", { name: /Restore a file/ })).toBeVisible();
+});
