@@ -1,5 +1,12 @@
 package cell
 
+import (
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+)
+
 // OpenModel is an open model the platform knows (E-1560): its file is pinned
 // and was run here with the pinned llama.cpp, so an admin picks it by name
 // and enters nothing.
@@ -54,6 +61,14 @@ func OpenModelOf(name string) *OpenModel {
 		}
 	}
 	return nil
+}
+
+// Model is m as the cell runs it.
+func (m *OpenModel) Model() *cellv1.Model {
+	out := &cellv1.Model{Spec: cellv1.ModelSpec{File: m.File, Storage: resource.NewQuantity(ModelStorage(m.Size), resource.BinarySI),
+		Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: *resource.NewQuantity(m.Memory, resource.BinarySI)}}}}
+	out.Name = m.Name
+	return out
 }
 
 // RecommendedModel is the best open model a machine with free bytes has room

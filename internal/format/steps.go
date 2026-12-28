@@ -16,4 +16,8 @@ var steps = [][]Change{
 		Drop(Base, "Deployment/cell-system/cell-llm"), Drop(Base, "Service/cell-system/cell-llm"),
 		Drop(Base, "NetworkPolicy/cell-system/cell-llm"), Drop(Base, "PersistentVolumeClaim/cell-system/cell-llm"),
 	},
+	{ // E-1560: the open model of before is not in the list; the operator starts the one named here
+		Value("Secret/cell-agent-llm", "{}", "cell-qwen3-4b-instruct-2507", "cell-gemma-4-e2b"),
+		Value("Agent", "spec.model", "cell-qwen3-4b-instruct-2507", "cell-gemma-4-e2b"),
+	},
 }

@@ -1,6 +1,7 @@
 package format
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/yaml"
 )
 
@@ -139,6 +141,22 @@ func TestAppsOfFormat2(t *testing.T) {
 		} else if app.Spec.Title == "" || app.Spec.Version == "" {
 			t.Errorf("%s: no title or version", f)
 		}
+	}
+}
+
+// A cell that thought with the open model of before E-1560 thinks with one of
+// the list after the update; its other providers stay.
+func TestOpenModelMovesAlong(t *testing.T) {
+	enc := func(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }
+	raw, _ := json.Marshal(map[string]any{"apiVersion": "v1", "kind": "Secret", "metadata": map[string]any{"name": "cell-agent-llm"}, "data": map[string]any{
+		"order": enc("open big"), "open.provider": enc("cell"), "open.model": enc("cell-qwen3-4b-instruct-2507"), "big.provider": enc("openai"), "big.model": enc("large")}})
+	o, err := Stored(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, _, _ := unstructured.NestedStringMap(o.Object, "data")
+	if data["open.model"] != enc("cell-gemma-4-e2b") || data["big.model"] != enc("large") || data["order"] != enc("open big") {
+		t.Errorf("%v", data)
 	}
 }
 

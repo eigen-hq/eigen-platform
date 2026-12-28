@@ -561,6 +561,25 @@ func TestOpenModel(t *testing.T) {
 	}
 }
 
+// Settings that name a model of the list which the cell does not run, of an
+// older release or a lost cell, start it: nobody picks it again (E-670).
+func TestNamedModelStarts(t *testing.T) {
+	ctx := context.Background()
+	c := fakeClient(&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-agent-llm"},
+		Data: map[string][]byte{"order": []byte("own"), "own.provider": []byte("cell"), "own.model": []byte("cell-" + cell.DefaultOpenModel)}},
+		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-models"}})
+	r := &ModelsReconciler{Client: c}
+	for range 2 {
+		if _, err := r.Reconcile(ctx, ctrl.Request{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var m cellv1.Model
+	if err := c.Get(ctx, client.ObjectKey{Name: cell.DefaultOpenModel}, &m); err != nil || m.Spec.File != cell.OpenModelOf(cell.DefaultOpenModel).File {
+		t.Errorf("%q: %v", m.Spec.File, err)
+	}
+}
+
 // An app reaches each model it declared under its own name for it, and
 // the first one under any other name: software that sends a name of its
 // own still works, and its key reaches no other hosted model (E-230,

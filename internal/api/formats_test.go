@@ -53,6 +53,9 @@ func TestFormats(t *testing.T) {
 	} {
 		formattest.Keep(t, kind, formattest.Type(v))
 	}
+	// The providers of models: plain text under each one's name.
+	formattest.Keep(t, "Secret/"+cell.ModelSettings, formattest.Names(cell.ModelsOrder, cell.ModelsTokensPerHour, cell.ModelsLongContextModel, cell.ModelsLongContextTokens,
+		"{}.provider", "{}.model", "{}.fast", "{}.baseUrl", "{}.apiKey"))
 }
 
 // An export of format 2, as a cell wrote it on 2026-12-22, comes into every
