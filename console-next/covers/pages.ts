@@ -62,19 +62,36 @@ const box = (x: number, y: number, w: number, h: number, r: number, fill: string
 const across = (id: string, of: (x: number) => Ink) =>
   `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="0">${count(13, (i) => `<stop offset="${(i / 12).toFixed(3)}" stop-color="${css(of((i / 12) * W))}"/>`).join("")}</linearGradient>`;
 
-/** Needs you: a call, heard all around. */
-function call({ tone, edge, bright }: Light) {
-  const y = 62;
-  const rings = count(19, (i) => 34 + 26 * i + 1.35 * i * i).reverse();
-  return (
-    rings
-      .map((r, i) => {
-        const near = (i + 1) / rings.length;
-        const ink = tone(MIDDLE, near * near, -36);
-        return `<circle cx="${MIDDLE}" cy="${y}" r="${r.toFixed(1)}" fill="${css(ink)}" stroke="${edge(ink)}"/>`;
-      })
-      .join("") + box(MIDDLE - 17, y - 17, 34, 34, 8, bright, bright, FALL)
-  );
+/** Needs you: all of it runs by itself, and one waits for a person. */
+function stream({ tone, edge, bright }: Light) {
+  const rand = seeded(14), pitch = 33, high = 23, [mine, wide] = [MIDDLE - 34, 68];
+  const flow = (x: number, row: number) => 62 + (row - 3) * pitch + 13 * Math.sin(x / 210 + 0.4) + 7 * Math.sin(x / 88 + row * 0.22);
+  const bar = (x: number, long: number, row: number, stroke: string, thick: number, more = "") => {
+    const line = count(Math.ceil(long / 6) + 1, (k) => Math.min(x + k * 6, x + long)).map((at, k) => `${k ? "L" : "M"}${at.toFixed(1)} ${flow(at, row).toFixed(1)}`);
+    return `<path d="${line.join("")}" stroke="${stroke}" stroke-width="${thick}"${more}/>`;
+  };
+  const all = count(10, (row) => {
+    const some = (x: number, long: number) => {
+      const ink = tone(x, 0.08 + 0.9 * hills(x + long / 2, row * 64, 5.2) ** 1.4, -34);
+      return bar(x, long, row, edge(ink), high) + bar(x, long, row, css(ink), high - 1.6);
+    };
+    const length = () => 6 + rand() ** 1.5 * 170, gap = high + 8;
+    // From the middle out to both sides, so the one that waits has its place.
+    const start = row === 3 ? mine : mine - rand() * 90;
+    let out = "", right = row === 3 ? mine + wide + gap : start, left = start;
+    while (right < W + 40) {
+      const long = length();
+      out += some(right, long);
+      right += long + gap;
+    }
+    while (left > -60) {
+      const long = length();
+      left -= long + gap;
+      out += some(left, long);
+    }
+    return out;
+  });
+  return `<g fill="none" stroke-linecap="round">${all.join("")}${bar(mine, wide, 3, bright, high + 5, FALL)}</g>`;
 }
 
 /** My apps: tile by tile, some a little more in use than others. */
@@ -89,24 +106,34 @@ function tiles({ tone, edge }: Light) {
   ).join("");
 }
 
-/** Catalog: shelves full of it, to pick from. */
-function shelves({ tone, edge }: Light) {
-  const rand = seeded(11);
-  return [98, 210]
-    .map((floor, row) => {
-      let x = -10 - row * 17, all = "";
-      while (x < W) {
-        const wide = 13 + rand() * 25, high = 52 + rand() * 38, gap = rand() < 0.1 ? 22 : 3;
-        const ink = tone(x, 0.15 + 0.85 * rand(), rand() < 0.5 ? 46 : -22);
-        // Beside a gap one leans on the next.
-        const lean = gap > 3 ? ` transform="rotate(9 ${(x + wide).toFixed(1)} ${floor})"` : "";
-        all += box(x, floor - high, wide, high, 3.5, css(ink), edge(ink), lean);
-        x += wide + gap;
-      }
-      const board = tone(MIDDLE, 0.55, 10);
-      return `${all}${box(-10, floor + 1, W + 20, 6, 0, css(board), edge(board))}`;
-    })
-    .join("");
+/** Catalog: all kinds of things to pick from, no two alike side by side. */
+function kinds({ tone, edge }: Light) {
+  const rand = seeded(8), pitch = 74, g = pitch / 2 - 2;
+  let above: number[] = [];
+  return count(4, (row) => {
+    const here: number[] = [];
+    const drawn = count(27, (column) => {
+      const x = MIDDLE + (column - 13) * pitch, y = 28 + row * pitch;
+      const t = 0.1 + 0.85 * hills(x * 1.3, y * 1.7, 6.1) ** 1.2;
+      const [strong, faint] = [tone(x, t, rand() < 0.4 ? -42 : 44), tone(x, t * 0.35)].map((ink) => ` fill="${css(ink)}" stroke="${edge(ink)}"`) as [string, string];
+      const all = [
+        `<circle r="${g}"${strong}/>`,
+        `<path d="M${-g} ${g}V${-g}A${2 * g} ${2 * g} 0 0 1 ${g} ${g}Z"${strong}/>`,
+        `<path d="M${-g} ${-g}H0A${g} ${g} 0 0 1 ${g} 0V${g}H0A${g} ${g} 0 0 1 ${-g} 0Z"${strong}/>`,
+        `<path d="M${-g} -1A${g} ${g} 0 0 1 ${g} -1Z"${strong}/><path d="M${-g} ${g}A${g} ${g} 0 0 1 ${g} ${g}Z"${faint}/>`,
+        `<rect x="${-g}" y="${-g}" width="${2 * g}" height="${2 * g}" rx="17"${strong}/><circle r="${g / 2}"${faint}/>`,
+        `<circle r="${g}"${strong}/><circle r="${g * 0.45}"${faint}/>`,
+        count(4, (i) => `<circle cx="${g / 2 + 0.5}" cy="${g / 2 + 0.5}" r="${g / 2 - 0.5}" transform="rotate(${i * 90})"${i % 2 ? faint : strong}/>`).join(""),
+        `<rect x="${-g}" y="${-g}" width="${2 * g}" height="${g - 1}" rx="${g / 2}"${strong}/><rect x="${-g}" y="1" width="${2 * g}" height="${g - 1}" rx="${g / 2}"${faint}/>`,
+      ];
+      let kind = Math.floor(rand() * all.length);
+      while (kind === here[column - 1] || kind === above[column]) kind = (kind + 1) % all.length;
+      here[column] = kind;
+      return `<g transform="translate(${x} ${y}) rotate(${Math.floor(rand() * 4) * 90})">${all[kind]}</g>`;
+    }).join("");
+    above = here;
+    return drawn;
+  }).join("");
 }
 
 /** Organization: circles of people, each part of the next. */
@@ -185,36 +212,69 @@ function layers({ tone, edge }: Light) {
   }).join("");
 }
 
-/** Security: shield over shield, no gap between them. */
-function shields({ tone, edge }: Light) {
-  const [w, h, pitch] = [92, 104, 50];
-  const shield = (x: number, y: number, s: number) => {
-    const [a, b] = [(w / 2) * s, h * s];
-    return `M${x - a} ${y}Q${x - a / 2} ${y} ${x} ${y - b * 0.1}Q${x + a / 2} ${y} ${x + a} ${y}V${y + b * 0.42}Q${x + a} ${y + b * 0.78} ${x} ${y + b}Q${x - a} ${y + b * 0.78} ${x - a} ${y + b * 0.42}Z`;
-  };
-  // From below up: each row lies over the one under it.
-  return count(6, (n) => {
-    const row = 5 - n;
-    return count(22, (column) => {
-      const x = MIDDLE + (column - 10.5) * w + (row % 2 ? w / 2 : 0), y = -46 + row * pitch;
-      const t = 0.1 + 0.8 * hills(x, y * 1.4, 4.4);
-      const [outer, inner] = [tone(x, t, 28), tone(x, t * 0.62, 28)];
-      return `<path d="${shield(x, y, 1)}" fill="${css(outer)}" stroke="${edge(outer)}"/><path d="${shield(x, y + 14, 0.72)}" fill="${css(inner)}" stroke="${edge(inner)}" stroke-width=".6"/>`;
-    }).join("");
-  }).join("");
+/** Security: the print of a finger, one person's alone. */
+function print({ tone }: Light) {
+  type Point = [x: number, y: number];
+  const pitch = 17, soft = 10, step = 5, out = 20;
+  const curve = (of: (t: number) => Point) => count(41, (i) => of(i / 40));
+  // The loop in the middle, and what the skin runs along beside it.
+  const curves = [
+    curve((t) => [860 + 190 * t, 215 - 175 * Math.sin(Math.PI * (0.12 + 0.62 * t))]),
+    curve((t) => [-60 + 640 * t, 40 + 210 * t * t]),
+    curve((t) => [W + 60 - 600 * t, 10 + 250 * t * t]),
+  ];
+  const away = (x: number, y: number, points: Point[]) =>
+    Math.min(
+      ...points.slice(1).map(([bx, by], i) => {
+        const [ax, ay] = points[i]!;
+        const t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2));
+        return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay));
+      }),
+    );
+  // How many ridges from the nearest curve each place is; where two are as near, softly joined.
+  const field = count((H + 2 * out) / step + 1, (j) =>
+    count((W + 2 * out) / step + 1, (i) => {
+      const x = i * step - out, y = j * step - out;
+      const near = curves.reduce((sum, c) => sum + Math.exp(-away(x + 5 * Math.sin(y / 31 + x / 90), y + 5 * Math.sin(x / 47), c) / soft), 0);
+      return (-soft * Math.log(near)) / pitch;
+    }),
+  );
+  // Here a ridge ends and goes on.
+  const rand = seeded(4);
+  const ends = count(40, (): Point => [rand() * W, rand() * H]);
+  // A ridge runs where the field is a whole and a half: found square by square (marching squares).
+  const lines: string[] = [];
+  for (let j = 0; j + 1 < field.length; j++)
+    for (let i = 0; i + 1 < field[j]!.length; i++) {
+      const x = i * step - out, y = j * step - out;
+      const corners: [Point, number][] = [[[x, y], field[j]![i]!], [[x + step, y], field[j]![i + 1]!], [[x + step, y + step], field[j + 1]![i + 1]!], [[x, y + step], field[j + 1]![i]!]];
+      const values = corners.map(([, v]) => v);
+      for (let at = Math.ceil(Math.min(...values) - 0.5) + 0.5; at < Math.max(...values); at++) {
+        const cuts = corners.flatMap(([[px, py], p], n): Point[] => {
+          const [[qx, qy], q] = corners[(n + 1) % 4]!;
+          const t = (at - p) / (q - p);
+          return p < at !== q < at ? [[px + t * (qx - px), py + t * (qy - py)]] : [];
+        });
+        for (let n = 0; n + 1 < cuts.length; n += 2) {
+          const [[ax, ay], [bx, by]] = [cuts[n]!, cuts[n + 1]!];
+          if (!ends.some(([ex, ey]) => Math.hypot(ax - ex, ay - ey) < 10)) lines.push(`M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}`);
+        }
+      }
+    }
+  return `${across("ridge", (x) => tone(x, 0.2 + 0.6 * Math.exp(-(((x - MIDDLE) / 520) ** 2)), 30))}<path d="${lines.join("")}" fill="none" stroke="url(#ridge)" stroke-width="${pitch * 0.62}" stroke-linecap="round"/>`;
 }
 
 /** Each picture by its name, with its page's own hue by light and in the dark. */
 const PAGES: Record<string, { draw: (light: Light) => string; hue: [light: number, dark: number] }> = {
-  call: { draw: call, hue: [62, 48] },
+  stream: { draw: stream, hue: [62, 48] },
   tiles: { draw: tiles, hue: [248, 255] },
-  shelves: { draw: shelves, hue: [158, 165] },
+  kinds: { draw: kinds, hue: [158, 165] },
   circles: { draw: circles, hue: [352, 345] },
   arcs: { draw: arcs, hue: [222, 232] },
   attention: { draw: attention, hue: [300, 295] },
   towers: { draw: towers, hue: [272, 275] },
   layers: { draw: layers, hue: [192, 198] },
-  shields: { draw: shields, hue: [138, 150] },
+  print: { draw: print, hue: [138, 150] },
 };
 export const NAMES = Object.keys(PAGES);
 
@@ -240,5 +300,5 @@ export function page(name: string, part: Part, look: Tone): string {
   const fall = dark ? css([0.1, 0.04, own], 0.7) : css([0.45, 0.12, own], 0.4);
   return `<!doctype html><meta charset="utf-8"><style>
 *{margin:0}body{width:${W}px;height:${H}px;overflow:hidden;background:linear-gradient(90deg,${css(left)},${css(right)})}svg{display:block}</style>
-<svg width="${W}" height="${H}" stroke-width=".9"><defs><filter id="fall" x="-60%" y="-60%" width="220%" height="240%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="${fall}"/></filter></defs>${draw(light)}</svg>`;
+<svg width="${W}" height="${H}" stroke-width=".9"><defs><filter id="fall" filterUnits="userSpaceOnUse" x="0" y="-60" width="${W}" height="${H + 120}"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="${fall}"/></filter></defs>${draw(light)}</svg>`;
 }

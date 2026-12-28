@@ -7,15 +7,15 @@ import { GROUPS } from "./places";
 
 /** The picture each place has of its own, by its address. */
 const OWN: Record<string, string> = {
-  "/": "call",
+  "/": "stream",
   "/apps": "tiles",
-  "/catalog": "shelves",
+  "/catalog": "kinds",
   "/organization": "circles",
   "/mail": "arcs",
   "/ai": "attention",
   "/machines": "towers",
   "/backups": "layers",
-  "/security": "shields",
+  "/security": "print",
 };
 /** What is kept for a file of their own, in place of a motif's name. */
 const FILE = "file";
@@ -74,7 +74,7 @@ export function coverOf(place: string): Cover {
   if (now?.startsWith(FILE) && theirs[place]) return theirs[place];
   return { name: MOTIFS.find((m) => m.name === now)?.name ?? ownOf(place) };
 }
-export const ownOf = (place: string) => OWN[place] ?? "call";
+export const ownOf = (place: string) => OWN[place] ?? "stream";
 /** What is picked for it, "" for its own. */
 export const pickedOf = (place: string) => (picked[place]?.startsWith(FILE) ? FILE : MOTIFS.find((m) => m.name === picked[place])?.name) ?? "";
 /** Shows one over the head while the menu is on it. */

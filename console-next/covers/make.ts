@@ -3,7 +3,7 @@
 // ../console (npm ci there), an installed Chrome and an ffmpeg with SVT-AV1.
 //
 //   node covers/make.ts                    the pages' own, drawn from pages.ts
-//   node covers/make.ts tiles shields      only these
+//   node covers/make.ts tiles print        only these
 //   node covers/make.ts --office <folder>  the motifs to pick, from the
 //                                          apps/web/public/covers of Eigen Office
 import { execFile } from "node:child_process";
