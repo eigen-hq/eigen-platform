@@ -958,10 +958,11 @@ if [ -n "$names_zone" ]; then
   wait_ready "Naming service" cell-system 10 cell-names-dns ${ns2_node:+cell-names-dns-2} cell-names
 fi
 
-# mesh_joins waits for the mesh and brings the cell's router into it.
+# mesh_joins waits for the mesh and brings the cell's router into it. One that
+# sleeps because no device is in it (E-1468) stays asleep, unless the cell's
+# address is another one now.
 mesh_joins() {
-  local router_url id key
-  wait_ready Mesh cell-system 10 cell-mesh
+  local router_url id key asleep
   # A cell that moved to another domain (E-151): the router's state names
   # the old mesh address, and once logged in it never takes the new one.
   # It starts over: its node goes and it logs in with a new key.
@@ -970,6 +971,14 @@ import base64, json, sys
 d = json.load(sys.stdin).get("data") or {}
 p = base64.b64decode(d.get("_current-profile", "")).decode()
 print(json.loads(base64.b64decode(d[p])).get("ControlURL", "") if p in d else "")')
+  # It gets ten more minutes before it sleeps, so not while this looks at it.
+  kubectl -n cell-system annotate deployment/cell-mesh cell.internal/unused-since- >/dev/null
+  asleep=$(kubectl -n cell-system get deployment cell-mesh -o 'jsonpath={.spec.replicas}')
+  if [ "$asleep" = 0 ]; then
+    [ "$router_url" != "https://mesh.$CELL_DOMAIN" ] || return 0
+    kubectl -n cell-system scale deployment/cell-mesh --replicas=1 >/dev/null
+  fi
+  wait_ready Mesh cell-system 10 cell-mesh
   if [ -n "$router_url" ] && [ "$router_url" != "https://mesh.$CELL_DOMAIN" ]; then
     # Stopped first, so it cannot write its old state back.
     kubectl -n cell-system scale deployment/cell-mesh-router --replicas=0 >/dev/null

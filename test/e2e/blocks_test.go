@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -414,6 +415,18 @@ echo DONE`
 		!strings.Contains(got["BI-PLAIN"], "SSL required") || got["BI-TLS"] != "t" {
 		t.Errorf("logins: %v", got)
 	}
+
+	// The mesh sleeps until a device comes (E-1468): its first question wakes it.
+	waitFor(t, 3*time.Minute, func() error {
+		res, err := tc.browser(t).Get("https://mesh." + tc.cfg.Domain + "/key?v=130")
+		if err != nil {
+			return err
+		}
+		defer res.Body.Close()
+		key, err := io.ReadAll(res.Body)
+		return errors.Join(err, check(strings.Contains(string(key), "mkey:"), "the mesh's key: %s %s", res.Status, key))
+	})
+	kubectl(t, "-n", "cell-system", "rollout", "status", "deployment/cell-mesh-router", "--timeout=3m")
 
 	// Devices in the mesh: the router forwards the port to the database.
 	router := kubectl(t, "-n", "cell-system", "get", "pod", "-l", "app.kubernetes.io/name=cell-mesh-router", "-o", "jsonpath={.items[0].metadata.name}")

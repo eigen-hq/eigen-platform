@@ -299,6 +299,8 @@ Through the mesh, staff members reach the cell from their devices over an encryp
 
 3. Sign in in the browser with the cell account.
 
+The mesh sleeps while no device is in it (E-1468). The first device wakes it and waits up to a minute.
+
 Administrators and members of the group `cell-mesh` are allowed. You manage groups in the console under *Organization*.
 
 ## Updates

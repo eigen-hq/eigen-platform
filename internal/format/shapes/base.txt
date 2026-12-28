@@ -43,6 +43,7 @@ ConfigMap/cell-system/cell-machines-gone name
 ConfigMap/cell-system/cell-mail-guard name
 ConfigMap/cell-system/cell-mailboxes name
 ConfigMap/cell-system/cell-mesh name
+ConfigMap/cell-system/cell-mesh-use name
 ConfigMap/cell-system/cell-metrics-collector name
 ConfigMap/cell-system/cell-model-keys name
 ConfigMap/cell-system/cell-models-refused name
@@ -115,10 +116,12 @@ Middleware/kube-system/cell-crowdsec name
 Middleware/kube-system/cell-flood-guard name
 MutatingAdmissionPolicy/-/cell-early-ready name
 MutatingAdmissionPolicy/-/cell-lean-elections name
+MutatingAdmissionPolicy/-/cell-lean-engine name
 MutatingAdmissionPolicy/-/cell-lean-longhorn name
 MutatingAdmissionPolicy/-/cell-lean-memory name
 MutatingAdmissionPolicyBinding/-/cell-early-ready name
 MutatingAdmissionPolicyBinding/-/cell-lean-elections name
+MutatingAdmissionPolicyBinding/-/cell-lean-engine name
 MutatingAdmissionPolicyBinding/-/cell-lean-longhorn name
 MutatingAdmissionPolicyBinding/-/cell-lean-memory name
 Namespace/-/cell-build name
@@ -131,6 +134,7 @@ NetworkPolicy/cell-system/cell-crowdsec name
 NetworkPolicy/cell-system/cell-db name
 NetworkPolicy/cell-system/cell-logs name
 NetworkPolicy/cell-system/cell-mcp name
+NetworkPolicy/cell-system/cell-mesh name
 NetworkPolicy/cell-system/cell-metrics name
 NetworkPolicy/cell-system/cell-model name
 NetworkPolicy/cell-system/cell-models name

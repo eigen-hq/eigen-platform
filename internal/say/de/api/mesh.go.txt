@@ -1,0 +1,14 @@
+The network for your devices is starting
+  Das Netz für eure Geräte startet gerade
+
+It rests while no device uses it.
+  Es ruht, solange kein Gerät es nutzt.
+
+This address is for devices
+  Diese Adresse ist für Geräte
+
+It only answers one that joins the network.
+  Sie antwortet nur einem, das dem Netz beitritt.
+
+Open the Tailscale app on the device and sign in there.
+  Öffne die Tailscale-App auf dem Gerät und melde dich dort an.

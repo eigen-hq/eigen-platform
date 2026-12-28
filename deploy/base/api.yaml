@@ -827,7 +827,7 @@ rules:
     verbs: [watch]
   - apiGroups: [""]
     resources: [configmaps]
-    resourceNames: [cell-budget, cell-mailboxes, cell-shared-mailboxes, cell-machines, cell-machines-gone, cell-model-keys, cell-mail-dns, cell-database-clients]
+    resourceNames: [cell-budget, cell-mailboxes, cell-shared-mailboxes, cell-machines, cell-machines-gone, cell-model-keys, cell-mail-dns, cell-database-clients, cell-mesh-use]
     verbs: [patch]
   - apiGroups: [""]
     resources: [secrets]
