@@ -157,6 +157,7 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 - Add a machine over SSH from the console, building on the join command
 - Latency per site
 - An update that gives stored data another form while a machine with an API pod is switched off: the job waits two minutes for that pod, which nobody ends, and the update goes back (E-1580). It should count a pod on a machine that is gone as gone, once nothing there can write any more
+- An update cut off while it gave stored data another form, whose way back failed too, and then a newer release instead of the same one again (E-670): only what the first had changed gets the newer one's steps. It should go back first and then forward like any other update
 - Access for people through the mesh: the console shows how a device joins; the mesh joined to the company network (apps already reach office devices, E-419)
 - Mesh shown on the test cell (built, not yet checked there): a device logs in through the browser (E-56); a client outside the cell joins and reaches the cell's apps; an app with reach "company network and mesh" refuses an internet client and admits a mesh device (E-528); a personal app's database reaches only its owner's devices (E-431)
 
