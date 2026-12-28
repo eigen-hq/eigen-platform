@@ -1,0 +1,20 @@
+Its data goes for good. That cannot be undone.
+  Ihre Daten sind endgültig weg. Das lässt sich nicht rückgängig machen.
+
+This one can do harm, so look at what it does first. It is backed up before, where there is data.
+  Das kann Schaden anrichten, sieh dir also zuerst an, was es tut. Vorher wird gesichert, wo es Daten gibt.
+
+Yes, do it
+  Ja, mach das
+
+It waits for your yes
+  Es wartet auf dein Ja
+
+It waits for somebody else
+  Es wartet auf jemand anderen
+
+Someone who runs the platform decides it.
+  Das entscheidet jemand, der die Plattform betreut.
+
+No
+  Nein

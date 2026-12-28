@@ -1,0 +1,86 @@
+Disconnect it?
+  Vom Netz trennen?
+
+Nobody can open it, and it reaches nothing any more, until you connect it again. Its data stays.
+  Niemand kann sie öffnen, und sie erreicht nichts mehr, bis du sie wieder verbindest. Ihre Daten bleiben.
+
+Disconnect it
+  Vom Netz trennen
+
+Delete its data?
+  Daten löschen?
+
+It goes for good. Its backups stay, so it can come back from the newest one.
+  Sie sind endgültig weg. Die Backups bleiben, aus dem neuesten lassen sie sich zurückholen.
+
+Delete it
+  Löschen
+
+Lock this mailbox?
+  Dieses Postfach sperren?
+
+Its person cannot sign in any more, and the mail that waits is deleted. Unlock them once they have a new password.
+  Die Person kann sich nicht mehr anmelden, und die wartende Mail wird gelöscht. Entsperre sie, sobald sie ein neues Passwort hat.
+
+Lock it
+  Sperren
+
+Switch the check off?
+  Prüfung ausschalten?
+
+Whoever opens the app is not checked any more. If the attack goes on, it reaches the app.
+  Wer die App öffnet, wird nicht mehr geprüft. Geht der Angriff weiter, erreicht er die App.
+
+Switch it off
+  Ausschalten
+
+AI may then cost up to that much every month. What waits goes on at once.
+  KI darf dann jeden Monat bis zu so viel kosten. Was wartet, geht sofort weiter.
+
+Raise it
+  Erhöhen
+
+This one can do harm, so look at what it does first.
+  Das kann Schaden anrichten, sieh dir also zuerst an, was es tut.
+
+Yes, do it
+  Ja, mach das
+
+Nothing
+  Nichts
+
+Yes
+  Ja
+
+No
+  Nein
+
+What a yes means
+  Was ein Ja bedeutet
+
+What a yes does
+  Was ein Ja bewirkt
+
+Word for word
+  Wort für Wort
+
+It needs what only you know
+  Sie braucht etwas, das nur du weißt
+
+It is kept safe here, and the agent does not get to see it. What you leave empty stays as it is set now.
+  Es ist hier sicher aufbewahrt, und der Agent bekommt es nicht zu sehen. Was du leer lässt, bleibt, wie es jetzt ist.
+
+It is disconnected
+  Sie ist vom Netz getrennt
+
+Nobody opens it, and it reaches nothing. On its own page you connect it again or remove it.
+  Niemand öffnet sie, und sie erreicht nichts. Auf ihrer Seite verbindest du sie wieder oder entfernst sie.
+
+Your answer
+  Deine Antwort
+
+It cannot be answered here yet
+  Das lässt sich hier noch nicht beantworten
+
+Tell an agent or your assistant what you decided, and they do it for you.
+  Sag einem Agenten oder deinem Assistenten, was du entschieden hast, und sie erledigen es für dich.

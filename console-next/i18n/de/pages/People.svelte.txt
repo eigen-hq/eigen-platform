@@ -1,0 +1,65 @@
+Work here
+  Arbeiten hier
+
+From outside
+  Von außen
+
+Programs
+  Programme
+
+Deleted ${when(u.deleteAt)}
+  Wird ${when(u.deleteAt)} gelöscht
+
+Locked
+  Gesperrt
+
+Until
+  Endet
+
+Leaves
+  Geht
+
+Chooses a new password
+  Wählt ein neues Passwort
+
+Invited
+  Eingeladen
+
+New password ran out
+  Neues Passwort abgelaufen
+
+Invitation ran out
+  Einladung abgelaufen
+
+Not invited yet
+  Noch nicht eingeladen
+
+Active
+  Aktiv
+
+Search people
+  Personen suchen
+
+Name
+  Name
+
+Mail
+  Mail
+
+Groups
+  Gruppen
+
+Last here
+  Zuletzt hier
+
+Never
+  Nie
+
+State
+  Zustand
+
+Nobody found
+  Niemand gefunden
+
+Try another name.
+  Versuch es mit einem anderen Namen.

@@ -1,0 +1,5 @@
+Sort by
+  Sortieren nach
+
+Sort by {names[order.value]}
+  Sortiert nach {names[order.value]}

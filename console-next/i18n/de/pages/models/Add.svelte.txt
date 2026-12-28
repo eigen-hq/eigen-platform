@@ -1,0 +1,131 @@
+provider
+  =
+
+other
+  =
+
+A new key for ${service?.title ?? of.name}
+  Ein neuer Schlüssel für ${service?.title ?? of.name}
+
+Connect a provider
+  Anbieter verbinden
+
+The key is tried first, and stays here. No agent and no app sees it.
+  Der Schlüssel wird zuerst ausprobiert und bleibt hier. Kein Agent und keine App sieht ihn.
+
+Try it and save
+  Ausprobieren und speichern
+
+Connect
+  Verbinden
+
+Which of its models should think?
+  Welches Modell soll denken?
+
+It has models of many makers. You can change it at any time.
+  Dort gibt es Modelle von vielen Herstellern. Du kannst es jederzeit ändern.
+
+${room(m.memory)} of memory, ${size(m.size)} to download${m.copies === 0 ? ". No machine has room now, it waits." : ""}
+  ${room(m.memory)} Arbeitsspeicher, ${size(m.size)} Download${m.copies === 0 ? ". Gerade hat kein Server Platz, es wartet." : ""}
+
+Run a model of your own
+  Eigenes Modell laufen lassen
+
+No question costs, and nothing leaves. It knows less than a provider's, and without a graphics card an answer takes minutes.
+  Keine Frage kostet etwas, und nichts geht raus. Es weiß weniger als das eines Anbieters, und ohne Grafikkarte dauert eine Antwort Minuten.
+
+Run it
+  Laufen lassen
+
+There is no model behind this link
+  Hinter diesem Link ist kein Modell
+
+Copy it from the address bar, on the model's own page.
+  Kopiere ihn aus der Adresszeile, auf der Seite des Modells.
+
+A key for a program elsewhere
+  Ein Schlüssel für ein Programm anderswo
+
+Such as an editor on a laptop. With it the program uses the models here, and what it spends counts here.
+  Zum Beispiel ein Editor auf einem Laptop. Mit dem Schlüssel nutzt das Programm die Modelle hier, und was es ausgibt, zählt hier.
+
+Make the key
+  Schlüssel erzeugen
+
+key-${k.name}
+  =
+
+The key for ${program.trim()}
+  Der Schlüssel für ${program.trim()}
+
+Enter it in the program. It is shown only now.
+  Trag ihn im Programm ein. Du siehst ihn nur jetzt.
+
+[label] key
+  Schlüssel
+
+address for programs made for Anthropic
+  Adresse für Programme, die für Anthropic gemacht sind
+
+address for all others
+  Adresse für alle anderen
+
+From
+  Von
+
+Another one
+  Ein anderer
+
+Any that speaks as OpenAI's does, also a server of your own.
+  Jeder, der wie der von OpenAI antwortet, auch ein eigener Server.
+
+[label] Address
+  Adresse
+
+[aria-label] Address
+  Adresse
+
+<a>Open {service.title}</a>, sign in, press “{service.press}” and copy the key.
+  Öffne <a>{service.title}</a>, melde dich an, klicke auf „{service.press}“ und kopiere den Schlüssel.
+
+Key
+  Schlüssel
+
+If it asks for one
+  Wenn einer verlangt wird
+
+Thinks with
+  Denkt mit
+
+Pick one
+  Auswählen
+
+At most a month
+  Höchstens im Monat
+
+No limit
+  Kein Limit
+
+Then all AI pauses till the next month. You hear of it before.
+  Danach pausiert alle KI bis zum nächsten Monat. Du erfährst es vorher.
+
+Model
+  Modell
+
+${m.title}, recommended
+  ${m.title}, empfohlen
+
+Another, by its link
+  Ein anderes, per Link
+
+Link
+  =
+
+To its page or its file. What it needs is worked out. Nobody has tried it here yet.
+  Zu seiner Seite oder Datei. Was es braucht, wird ausgerechnet. Hier hat es noch niemand ausprobiert.
+
+For what
+  Wofür
+
+Editor on my laptop
+  Editor auf meinem Laptop

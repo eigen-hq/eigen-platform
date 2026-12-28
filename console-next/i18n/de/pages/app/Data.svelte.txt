@@ -1,0 +1,113 @@
+${d.growth < 0 ? "-" : "+"}${size(Math.abs(d.growth))} since ${stamp(d.growthSince)}
+  ${d.growth < 0 ? "-" : "+"}${size(Math.abs(d.growth))} seit ${stamp(d.growthSince)}
+
+${n / 1024} TB
+  =
+
+${Math.round(n * 1024)} MB
+  =
+
+${n} GB
+  =
+
+Give ${what} ${says(to)}?
+  Mehr Platz für ${what}: ${says(to)}?
+
+Room only grows: it cannot be made smaller again.
+  Platz wächst nur: Er lässt sich nicht wieder verkleinern.
+
+Give it
+  Platz geben
+
+more room for ${what}: ${says(to)}, from the console
+  mehr Platz für ${what}: ${says(to)}, in der Console
+
+One machine holds it
+  Auf einem Server
+
+Being copied to a second machine
+  Wird auf einen zweiten Server kopiert
+
+Two machines hold it
+  Auf zwei Servern
+
+Waits for a second machine that has room
+  Wartet auf einen zweiten Server mit Platz
+
+${to}Gi
+  =
+
+All
+  Alle
+
+Files
+  Dateien
+
+[label] Database
+  Datenbank
+
+Not measured
+  Nicht gemessen
+
+None
+  Keine
+
+Not measured yet
+  Noch nicht gemessen
+
+It keeps nothing
+  Sie speichert nichts
+
+Lies on
+  Liegt auf
+
+and
+  und
+
+On two machines
+  Auf zwei Servern
+
+Keep it on two machines
+  Auf zwei Servern halten
+
+second copy of the data turned on in the console
+  zweite Kopie der Daten in der Console eingeschaltet
+
+second copy of the data turned off in the console
+  zweite Kopie der Daten in der Console ausgeschaltet
+
+Room it has
+  Platz, den sie hat
+
+For files
+  Für Dateien
+
+the files of ${name}
+  die Dateien von ${name}
+
+For its database
+  Für die Datenbank
+
+the database of ${name}
+  die Datenbank von ${name}
+
+Its database
+  Ihre Datenbank
+
+Kind
+  Art
+
+Size
+  Größe
+
+Growth
+  Wachstum
+
+Goes back to
+  Reicht zurück bis
+
+Any moment from ${stamp(r.from)} until ${r.now ? "now" : stamp(r.to)}
+  Jeder Moment vom ${stamp(r.from)} bis ${r.now ? "jetzt" : stamp(r.to)}
+
+Its last backup
+  Letztes Backup

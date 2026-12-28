@@ -1,0 +1,26 @@
+Of the company
+  Der Firma
+
+Who runs this
+  Wer sich hier kümmert
+
+Search groups
+  Gruppen suchen
+
+Name
+  Name
+
+Kind
+  Art
+
+Who is in it
+  Wer dabei ist
+
+[label] People
+  Personen
+
+No group found
+  Keine Gruppe gefunden
+
+Try another name.
+  Versuch es mit einem anderen Namen.

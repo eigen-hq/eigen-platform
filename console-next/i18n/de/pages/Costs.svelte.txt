@@ -1,0 +1,71 @@
+Used up
+  Aufgebraucht
+
+Nearly used
+  Fast aufgebraucht
+
+All AI together
+  Die gesamte KI
+
+Each person's own apps
+  Eigene Apps, pro Person
+
+Search in what you know
+  Suche in eurem Wissen
+
+Set by you
+  Von dir gesetzt
+
+From the list
+  Aus der Liste
+
+A guess
+  Geschätzt
+
+This month
+  Diesen Monat
+
+Agents
+  Agenten
+
+The agents' work for a department
+  Arbeit der Agenten für eine Abteilung
+
+Apps that ask by themselves
+  Apps, die selbst fragen
+
+Programs elsewhere
+  Programme anderswo
+
+What a model costs
+  Was ein Modell kostet
+
+Closed
+  Geschlossen
+
+No limit
+  Kein Limit
+
+Search costs
+  Kosten suchen
+
+Who
+  Wer
+
+State
+  Zustand
+
+Of its limit
+  Vom Limit
+
+At most
+  Höchstens
+
+So far
+  Bisher
+
+Nothing found
+  Nichts gefunden
+
+Try another name.
+  Versuch es mit einem anderen Namen.

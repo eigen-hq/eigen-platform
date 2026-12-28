@@ -1,0 +1,11 @@
+Sign out everywhere else
+  Überall sonst abmelden
+
+Sign out on ${many(others, "other device")}?
+  Auf ${many(others, "anderem Gerät|anderen Geräten")} abmelden?
+
+You stay signed in here. If somebody else was in, change your password too.
+  Hier bleibst du angemeldet. War jemand anderes drin, ändere auch dein Passwort.
+
+Sign out
+  Abmelden

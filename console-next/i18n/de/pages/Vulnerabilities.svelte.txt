@@ -1,0 +1,80 @@
+Not looked at yet
+  Noch nicht geprüft
+
+Nothing serious
+  Nichts Ernstes
+
+No fix out yet
+  Noch keine Lösung
+
+Fix not here yet
+  Lösung noch nicht hier
+
+Update comes by itself
+  Update kommt von selbst
+
+Update is ready
+  Update steht bereit
+
+Looked at
+  Geprüft
+
+Critical
+  Kritisch
+
+High
+  Hoch
+
+Medium
+  Mittel
+
+Low
+  Gering
+
+Not rated
+  Nicht bewertet
+
+Search apps
+  Apps suchen
+
+[label] App
+  App
+
+Serious
+  Ernst
+
+With a fix
+  Mit Lösung
+
+State
+  Zustand
+
+No app found
+  Keine App gefunden
+
+A new version closes some of them
+  Eine neue Version schließt einige davon
+
+It comes by itself in the night. You can also take it now.
+  Sie kommt nachts von selbst. Du kannst sie auch jetzt nehmen.
+
+It is backed up first, and goes back by itself if it does not work.
+  Vorher wird gesichert, und wenn es nicht klappt, geht sie von selbst zurück.
+
+version ${open.check!.update}, which closes known vulnerabilities, from the console
+  Version ${open.check!.update}, die bekannte Sicherheitslücken schließt, in der Console
+
+Update to {open.check!.update}
+  Auf {open.check!.update} aktualisieren
+
+[label] Update
+  Update
+
+Version ${open.check.update}
+  Version ${open.check.update}
+
+Known vulnerabilities
+  Bekannte Lücken
+
+All
+  Alle

@@ -1,0 +1,41 @@
+Keep backups for ${many(to.retentionDays, "day")} only?
+  Backups nur noch ${many(to.retentionDays, "Tag|Tage")} behalten?
+
+Keep only the newest ${many(to.keepCopies, "backup")} for sure?
+  Sicher nur ${many(to.keepCopies, "neuestes Backup|neueste Backups")} behalten?
+
+Older ones are deleted for good, and no app can go back further. The ones you keep for good stay.
+  Ältere werden endgültig gelöscht, und keine App kann weiter zurück. Was dauerhaft bleiben soll, bleibt.
+
+Older ones are deleted for good once their time is over.
+  Ältere werden endgültig gelöscht, sobald ihre Zeit um ist.
+
+Keep fewer
+  Weniger behalten
+
+How long backups stay
+  Wie lange Backups bleiben
+
+Every backup stays for
+  Jedes Backup bleibt
+
+So long an app can go back to any of its days.
+  So lange kann eine App zu jedem ihrer Tage zurück.
+
+[many] day
+  Tag|Tage
+
+Each app's newest ones stay anyway
+  Die neuesten jeder App bleiben immer
+
+However old they are, so an app nobody backs up any more can still come back.
+  Egal, wie alt sie sind. So lässt sich auch eine App zurückholen, die niemand mehr sichert.
+
+[many] backup
+  Backup|Backups
+
+[among] day
+  Tag|Tage
+
+[among] backup
+  Backup|Backups

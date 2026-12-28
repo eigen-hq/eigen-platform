@@ -1,0 +1,107 @@
+Waits its turn
+  Kommt noch dran
+
+Being read
+  Wird gelesen
+
+Waits for its start
+  Startbereit
+
+Waits for you
+  Wartet auf dich
+
+Ready to install
+  Kann installiert werden
+
+Being prepared
+  Wird vorbereitet
+
+Being installed
+  Wird installiert
+
+Tried on a copy
+  An einer Kopie ausprobiert
+
+Being checked
+  Wird geprüft
+
+Runs
+  Läuft
+
+Did not work
+  Hat nicht geklappt
+
+Called off
+  Abgebrochen
+
+A Git repository
+  Ein Git-Repository
+
+A container image
+  Ein Container-Image
+
+A Compose file
+  Compose-Datei
+
+A manifest
+  Ein Manifest
+
+The catalog
+  Der Katalog
+
+An uploaded file
+  Eine hochgeladene Datei
+
+An app that is here
+  Eine App, die schon hier ist
+
+Call it off
+  Abbrechen
+
+Call off ${name(d)}?
+  ${name(d)} abbrechen?
+
+It is not set up, and leaves this list. You can start over at any time.
+  Sie wird nicht eingerichtet und verschwindet aus dieser Liste. Du kannst jederzeit neu anfangen.
+
+Goes on with you
+  Geht mit dir weiter
+
+Under way
+  In Arbeit
+
+Search apps
+  Apps suchen
+
+Nothing is on its way
+  Nichts ist unterwegs
+
+An app that is being set up shows up here until it runs.
+  Eine App, die gerade eingerichtet wird, steht hier, bis sie läuft.
+
+State
+  Zustand
+
+For whom
+  Für wen
+
+Only ${personName(users.value, d.start.owner ?? d.requester.name)}
+  Nur ${personName(users.value, d.start.owner ?? d.requester.name)}
+
+The company
+  Die Firma
+
+Asked by
+  Angefragt von
+
+Since
+  Seit
+
+Comes from
+  Kommt von
+
+[label] Address
+  Adresse
+
+How far it is
+  Wie weit sie ist

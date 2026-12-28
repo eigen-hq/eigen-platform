@@ -1,0 +1,44 @@
+How many people get its mail on one day?
+  Wie viele bekommen an einem Tag Mail von ihr?
+
+For a newsletter, say how many read it. What is above that waits and goes out the next day.
+  Sag bei einem Newsletter, wie viele ihn lesen. Was darüber liegt, wartet und geht am nächsten Tag raus.
+
+Set it
+  Speichern
+
+People a day
+  Personen am Tag
+
+Sent today
+  Heute gesendet
+
+[many] mail
+  Mail|Mails
+
+, usually ${number(today.usual)}
+  , sonst ${number(today.usual)}
+
+, ${number(today.bounced)} came back
+  , ${number(today.bounced)} zurückgekommen
+
+At most
+  Höchstens
+
+{number(own?.day ?? s.day)} a day
+  {number(own?.day ?? s.day)} am Tag
+
+${number(s.day)} a day
+  ${number(s.day)} am Tag
+
+As everyone here.
+  Wie alle hier.
+
+${number(own.day)} a day
+  ${number(own.day)} am Tag
+
+More, for this address
+  Mehr, für diese Adresse
+
+For a newsletter, for example.
+  Zum Beispiel für einen Newsletter.

@@ -57,6 +57,14 @@ export async function change(name: string, what: (now: Agent) => Change) {
 export const without = <T extends string>(now: T[] | undefined, seen: T[], keep: string[]): T[] => [...new Set([...(now ?? []).filter((x) => !seen.includes(x)), ...seen.filter((x) => !keep.includes(x))])];
 
 const READS: Record<string, string> = { getApp: "state and settings", appLogs: "logs", appEvents: "events", appUsage: "use", listPods: "parts", listBackups: "backups", listAppTools: "tools" };
-const DOES: Record<string, string> = { restartApp: "Restart", updateApp: "Change", copyApp: "Copy", createBackup: "Back up", restoreApp: "Propose going back for", removeApp: "Propose removing", callAppTool: "Use the tools of" };
+const DOES: Record<string, (app: string) => string> = {
+  restartApp: (app) => `Restart ${app}`,
+  updateApp: (app) => `Change ${app}`,
+  copyApp: (app) => `Copy ${app}`,
+  createBackup: (app) => `Back up ${app}`,
+  restoreApp: (app) => `Propose going back for ${app}`,
+  removeApp: (app) => `Propose removing ${app}`,
+  callAppTool: (app) => `Use the tools of ${app}`,
+};
 /** What a right it was given lets it do: Restart Wiki. */
-export const rightDoes = (r: { tool: string }, app?: string) => (app && READS[r.tool] ? `Read the ${READS[r.tool]} of ${app}` : app && DOES[r.tool] ? `${DOES[r.tool]} ${app}` : `${toolName(r.tool)}${app ? ` for ${app}` : ""}`);
+export const rightDoes = (r: { tool: string }, app?: string) => (app && READS[r.tool] ? `Read the ${READS[r.tool]} of ${app}` : app && DOES[r.tool] ? DOES[r.tool]!(app) : `${toolName(r.tool)}${app ? ` for ${app}` : ""}`);

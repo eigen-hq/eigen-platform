@@ -1,0 +1,68 @@
+Agents, apps, assistants and keys count toward it. Once it is used up they get no answers till the next month. The apps themselves go on running.
+  Agenten, Apps, Assistenten und Schlüssel zählen mit. Ist es aufgebraucht, bekommen sie bis zum nächsten Monat keine Antworten. Die Apps selbst laufen weiter.
+
+For each person who builds or runs apps of their own that ask a model. Without a limit these get no answers.
+  Für jede Person, die eigene Apps baut oder betreibt, die ein Modell fragen. Ohne Limit bekommen diese keine Antworten.
+
+Once it is used up it finds by words alone, and no longer by what they mean.
+  Ist es aufgebraucht, findet sie nur noch nach Wörtern und nicht mehr nach Bedeutung.
+
+Once it is used up the agent pauses till the next month.
+  Ist es aufgebraucht, pausiert der Agent bis zum nächsten Monat.
+
+Once it is used up the agents' tasks for it wait till the next month.
+  Ist es aufgebraucht, warten die Aufgaben der Agenten dafür bis zum nächsten Monat.
+
+Once it is used up the app gets no answers till the next month. It goes on running.
+  Ist es aufgebraucht, bekommt die App bis zum nächsten Monat keine Antworten. Sie läuft weiter.
+
+Once it is used up the program gets no answers till the next month.
+  Ist es aufgebraucht, bekommt das Programm bis zum nächsten Monat keine Antworten.
+
+That is no amount
+  Das ist kein Betrag
+
+Enter one such as 50, or leave it empty.
+  Gib einen ein, etwa 50, oder lass das Feld leer.
+
+Closed
+  Geschlossen
+
+No limit
+  Kein Limit
+
+It does not last to the end of the month
+  Es reicht nicht bis zum Monatsende
+
+{money(enough, b.currency)} would, if everyone goes on as so far.
+  {money(enough, b.currency)} würden reichen, wenn alle so weitermachen wie bisher.
+
+Raise it to {money(enough, b.currency)}
+  Auf {money(enough, b.currency)} erhöhen
+
+This month
+  Diesen Monat
+
+At most
+  Höchstens
+
+At most a month
+  Höchstens im Monat
+
+Used
+  Verbraucht
+
+Currency
+  Währung
+
+Counted since
+  Gezählt seit
+
+Who
+  Wer
+
+Used up
+  Aufgebraucht
+
+Nearly used
+  Fast aufgebraucht

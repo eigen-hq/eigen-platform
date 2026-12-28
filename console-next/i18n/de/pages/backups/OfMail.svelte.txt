@@ -1,0 +1,35 @@
+Take all mail back to ${stamp(c.taken)}?
+  Alle Mail auf den ${stamp(c.taken)} zurücksetzen?
+
+Every mailbox becomes what it was then. Mail that came or was sent since is gone for good. Nobody gets at their mail for a few minutes meanwhile.
+  Jedes Postfach wird, wie es damals war. Mail, die seitdem ankam oder gesendet wurde, ist endgültig weg. In dieser Zeit kommt ein paar Minuten lang niemand an seine Mail.
+
+Take all mail back
+  Alle Mail zurücksetzen
+
+all mail taken back from the console
+  alle Mail in der Console zurückgesetzt
+
+Last night's backup did not work
+  Das Backup der letzten Nacht hat nicht geklappt
+
+The ones before are safe. The platform tries again tonight.
+  Die früheren sind sicher. Die Plattform versucht es heute Nacht noch einmal.
+
+Newest
+  Das Neueste
+
+None yet
+  Noch keine
+
+Holds
+  Enthält
+
+Every mailbox, with all its mail
+  Jedes Postfach mit aller Mail
+
+Goes back to
+  Reicht zurück bis
+
+Take all mail back to this
+  Alle Mail darauf zurücksetzen

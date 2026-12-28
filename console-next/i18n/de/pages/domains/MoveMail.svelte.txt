@@ -1,0 +1,11 @@
+Which domain should mail come from?
+  Von welcher Domain soll Mail kommen?
+
+One of the company's own, so that addresses end in it. First you see what it takes, nothing moves yet.
+  Eine der Firma, damit Adressen darauf enden. Zuerst siehst du, was dafür nötig ist, noch zieht nichts um.
+
+Look at it
+  Ansehen
+
+Domain
+  Domain

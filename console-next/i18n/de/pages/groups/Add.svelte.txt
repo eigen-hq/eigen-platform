@@ -1,0 +1,23 @@
+department
+  =
+
+A new group
+  Eine neue Gruppe
+
+Make it
+  Anlegen
+
+Name
+  Name
+
+Kind
+  Art
+
+[label] People
+  Personen
+
+Nobody yet
+  Noch niemand
+
+[yes] Done
+  Fertig

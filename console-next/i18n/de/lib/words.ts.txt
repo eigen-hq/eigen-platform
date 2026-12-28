@@ -1,0 +1,11 @@
+[when] now
+  gerade eben
+
+${Math.round(bytes / 2 ** 30).toLocaleString("en")} GB
+  =
+
+minute
+  Minute|Minuten
+
+hour
+  Stunde|Stunden

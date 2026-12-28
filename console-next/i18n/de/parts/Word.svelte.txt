@@ -1,0 +1,2 @@
+border-transparent bg-transparent pr-8 not-focus:hover:bg-muted dark:bg-transparent dark:not-focus:hover:bg-muted/50
+  =

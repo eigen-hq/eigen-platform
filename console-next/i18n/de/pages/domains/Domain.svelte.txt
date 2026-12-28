@@ -1,0 +1,71 @@
+the apps
+  die Apps
+
+Stop setting the records of ${d.name}?
+  Einträge von ${d.name} nicht mehr verwalten?
+
+The key is forgotten. What is set there stays, but nobody keeps it in line, and what is missing is set by hand from then on.
+  Der Schlüssel wird vergessen. Was dort eingetragen ist, bleibt, aber niemand hält es aktuell, und was fehlt, wird dann von Hand eingetragen.
+
+Stop
+  Stoppen
+
+Use another domain for mail
+  Andere Domain für Mail nehmen
+
+Use it for mail
+  Für Mail verwenden
+
+Move mail back to ${home}
+  Mail zurück zu ${home} verschieben
+
+Enter a new key
+  Neuen Schlüssel eintragen
+
+Stop setting its records
+  Einträge nicht mehr verwalten
+
+Its records are set by hand
+  Ihre Einträge werden von Hand gesetzt
+
+With a key from the company that keeps the domain, the platform sets them itself and keeps them right.
+  Mit einem Schlüssel der Firma, die die Domain verwaltet, trägt die Plattform sie selbst ein und hält sie richtig.
+
+Connect it
+  Verbinden
+
+Used for
+  Wofür
+
+Nothing yet
+  Noch nichts
+
+Addresses
+  Adressen
+
+Records
+  Einträge
+
+The platform sets them
+  Die Plattform trägt sie ein
+
+Connected
+  Verbunden
+
+Last looked at
+  Zuletzt gelesen
+
+Its server
+  Ihr Server
+
+Name of the key
+  Name des Schlüssels
+
+Its records
+  Die Einträge dazu
+
+Copy the domain
+  Domain kopieren
+
+[listed] mail
+  Mail

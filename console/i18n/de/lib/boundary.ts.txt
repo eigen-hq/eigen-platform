@@ -183,6 +183,3 @@ No app looked up a place on the internet in 7 days.
 
 Where apps go is recorded from now on.
   Ab jetzt wird festgehalten, wohin sich Apps verbinden.
-
-[DisplayNames] en
-  de

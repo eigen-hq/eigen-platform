@@ -1,0 +1,29 @@
+Change this picture
+  Dieses Bild ändern
+
+Picture of this page
+  Bild dieser Seite
+
+Change
+  Ändern
+
+As it came
+  Wie am Anfang
+
+This page's own
+  Das Bild dieser Seite
+
+From your files…
+  Aus deinen Dateien …
+
+This picture cannot be shown
+  Dieses Bild lässt sich nicht zeigen
+
+Close
+  Schließen
+
+This browser cannot open {refused}. Photos straight from an iPhone are often like that. The picture before stays.
+  Dieser Browser kann {refused} nicht öffnen. Bei Fotos direkt vom iPhone ist das oft so. Das vorherige Bild bleibt.
+
+Choose a JPG or PNG
+  Wähle ein JPG oder PNG

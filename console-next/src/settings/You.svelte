@@ -8,6 +8,7 @@
   import { read } from "$lib/api/read.svelte";
   import type { components } from "$lib/api/schema";
   import { carry, make, save, send } from "$lib/api/write";
+  import { LANG, LANGUAGES, speak } from "$lib/language";
   import { admin } from "$lib/rights";
   import { personName } from "$lib/say";
   import { stamp, when } from "$lib/words";
@@ -85,12 +86,12 @@
       {#each signIn.value.phones as p (p.id)}
         <Own label="Phone"><span class="py-1.5">{p.name || "Your phone"}</span>{#if signIn.value.phones.length > 1}<span class="-mr-1 ml-1"><Tool label="Take {p.name || 'this phone'} out" icon={RemoveIcon} does={takeOut(p)} /></span>{/if}</Own>
       {:else}
-        <Own label="Phone" text="None" />
+        <Own label="Phone" text="Not set up" />
       {/each}
       <Does label="Download a copy of your data" end="ZIP" icon={CopyIcon} does={() => make(() => save("/v0/me/data", "your-data.zip"))} />
     </Part>
     <Part title="How agents work with you">
-      <Own label="Language"><Pick label="Language" value={l.language ?? "en"} options={[{ value: "en", label: "English" }, { value: "de", label: "Deutsch" }]} onpick={(language) => set({ language })} /></Own>
+      <Own label="Language"><Pick label="Language" value={LANG} options={LANGUAGES} onpick={speak} /></Own>
       <Own label="Answers"><Pick label="Answers" value={l.length} options={[{ value: "short", label: "Short" }, { value: "normal", label: "Normal" }, { value: "long", label: "Long" }]} onpick={(length) => set({ length })} /></Own>
       <Own label="Words"><Pick label="Words" value={l.words} options={[{ value: "plain", label: "Plain", hint: "Technical terms are explained." }, { value: "technical", label: "Technical", hint: "With versions, limits and logs." }]} onpick={(words) => set({ words })} /></Own>
       <Own label="Quiet hours">

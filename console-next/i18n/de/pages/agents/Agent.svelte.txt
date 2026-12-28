@@ -1,0 +1,110 @@
+Which model?
+  Welches Modell?
+
+By its name, as Models has it: the provider, a slash and the model.
+  Mit seinem Namen, wie er unter Modelle steht: der Anbieter, ein Schrägstrich und das Modell.
+
+Use it
+  Verwenden
+
+By itself
+  Von selbst
+
+Asks first
+  Fragt vorher
+
+Not at all
+  Gar nicht
+
+Its name
+  Name
+
+State
+  Zustand
+
+Works
+  In Ordnung
+
+[label] Paused
+  Pausiert
+
+Its tasks wait for another agent.
+  Seine Aufgaben warten auf einen anderen Agenten.
+
+Looks after
+  Kümmert sich um
+
+All apps and the cell
+  Alle Apps und die Plattform
+
+Takes
+  Übernimmt
+
+What it takes
+  Was er übernimmt
+
+All it is made for
+  Alles, wofür er da ist
+
+Nothing new
+  Nichts Neues
+
+Model
+  Modell
+
+The fast one
+  Das schnelle
+
+The usual one
+  Das übliche
+
+Thinks things through${usual ? `: ${usual}` : ""}.
+  Denkt gründlich nach${usual ? `: ${usual}` : ""}.
+
+For short, simple work, and cheaper${fast ? `: ${fast}` : ""}.
+  Für kurze, einfache Arbeit, und günstiger${fast ? `: ${fast}` : ""}.
+
+Another one
+  Ein anderes
+
+At once
+  Gleichzeitig
+
+[many] task
+  Aufgabe|Aufgaben
+
+What it may do
+  Was er darf
+
+When you ask for it, or say yes
+  Wenn du darum bittest oder zustimmst
+
+It waits for your yes each time.
+  Er wartet jedes Mal auf dein Ja.
+
+What it is told in every task
+  Was ihm bei jeder Aufgabe gesagt wird
+
+Such as: restart apps only after 18:00
+  Zum Beispiel: Apps erst nach 18 Uhr neu starten
+
+Nothing
+  Nichts
+
+What you gave it when it asked
+  Was du ihm auf seine Bitte hin gegeben hast
+
+Take it back
+  Zurücknehmen
+
+Every single tool
+  Jedes einzelne Werkzeug
+
+May use
+  Darf nutzen
+
+Tools
+  Werkzeuge
+
+{uses.length} of {tools.length}
+  {uses.length} von {tools.length}

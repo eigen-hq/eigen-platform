@@ -1,0 +1,32 @@
+One more machine
+  Noch ein Server
+
+{came.name} is here
+  {came.name} ist da
+
+Apps can run on it from now on.
+  Ab jetzt können Apps auf ihm laufen.
+
+Show it
+  Anzeigen
+
+Run this on the new machine
+  Führ das auf dem neuen Server aus
+
+Open its command window as its administrator (root). Most providers have a button for it, often called Console. Paste the first line, then the key when it asks. The key stays invisible there.
+  Öffne sein Befehlsfenster als Administrator (root). Die meisten Anbieter haben dafür einen Knopf, oft heißt er Console. Füge die erste Zeile ein, dann den Schlüssel, wenn danach gefragt wird. Der Schlüssel bleibt dort unsichtbar.
+
+Copy the line
+  Zeile kopieren
+
+Copy the key
+  Schlüssel kopieren
+
+It shows up here by itself. The key works once, until {stamp(join.expiresAt)}.
+  Er erscheint hier von selbst. Der Schlüssel gilt einmal, bis {stamp(join.expiresAt)}.
+
+Rented or your own, with Ubuntu LTS on it, and able to reach the others. More machines give your apps more room, and somewhere to go when one fails.
+  Gemietet oder eigener, mit Ubuntu LTS, und er muss die anderen erreichen. Mehr Server geben deinen Apps mehr Platz und einen Ausweg, wenn einer ausfällt.
+
+I have one
+  Ich habe einen

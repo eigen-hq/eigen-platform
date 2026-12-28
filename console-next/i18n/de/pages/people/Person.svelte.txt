@@ -1,0 +1,173 @@
+None
+  Keine
+
+Uses the apps
+  Nutzt die Apps
+
+Has nothing to do with running them.
+  Hat mit dem Betreuen nichts zu tun.
+
+Is ${first} from outside the company?
+  Kommt ${first} von außerhalb der Firma?
+
+They then open only the apps you let them in to, and no longer what is open to everyone who works here.
+  Dann öffnen sich nur noch die Apps, die du freigibst, und nicht mehr, was allen offensteht, die hier arbeiten.
+
+From outside
+  Von außen
+
+Does ${first} work here now?
+  Arbeitet ${first} jetzt hier?
+
+They then open everything that is open to everyone who works here.
+  Dann öffnet sich alles, was allen offensteht, die hier arbeiten.
+
+Works here
+  Arbeitet hier
+
+${u.name} leaves
+  ${u.name} geht
+
+Set it
+  Festlegen
+
+${personName(users.value, u.leave.reader ?? "")} reads it
+  ${personName(users.value, u.leave.reader ?? "")} liest mit
+
+Deleted
+  Gelöscht
+
+Kept
+  Gehalten
+
+It is over for them
+  Der Zugang endet
+
+They leave the company
+  Verlässt die Firma
+
+When
+  Wann
+
+Right now
+  Sofort
+
+Their mail
+  Die Mail
+
+A colleague reads it
+  Jemand aus dem Team liest sie
+
+Also what still comes in.
+  Auch, was noch ankommt.
+
+It is kept
+  Sie wird aufbewahrt
+
+Nobody reads it for now.
+  Vorerst liest sie niemand.
+
+It is deleted with the account
+  Sie wird mit dem Konto gelöscht
+
+Who reads it
+  Wer mitliest
+
+{when === NOW ? "They are out at once" : "Then they are out everywhere"}, and their computers lock. For 20 days you can bring them back, then the account goes. {#if u.ownApps?.length}Their own apps go with it: {u.ownApps.map((a) => a.title || a.name).join(", ")}.{/if} {#if sealed.length}What only {first} can open in {sealed.join(" and ")} stays shut for everyone, so let them share it first.{/if}
+  {when === NOW ? "Der Zugang endet sofort überall" : "Dann endet der Zugang überall"}, und die Computer der Person werden gesperrt. 20 Tage lang kannst du sie zurückholen, dann wird das Konto gelöscht. {#if u.ownApps?.length}Eigene Apps gehen mit: {u.ownApps.map((a) => a.title || a.name).join(", ")}.{/if} {#if sealed.length}Was nur {first} in {sealed.join(" und ")} öffnen kann, bleibt für alle zu. Lass es also vorher teilen.{/if}
+
+Not all of it worked yet
+  Noch hat nicht alles geklappt
+
+{first} does not know of this account yet
+  {first} weiß noch nichts von diesem Konto
+
+Invite them, and they choose their own password.
+  Lade die Person ein, dann wählt sie ihr Passwort selbst.
+
+Invite {first}
+  {first} einladen
+
+The invitation ran out
+  Die Einladung ist abgelaufen
+
+{first} did not use it in time.
+  {first} hat sie nicht rechtzeitig genutzt.
+
+Invite {first} again
+  {first} erneut einladen
+
+State
+  Zustand
+
+Name
+  Name
+
+Mail
+  Mail
+
+Signs in as
+  Anmeldename
+
+Who
+  Wer
+
+A tax adviser, a freelancer, a customer.
+  Steuerberatung, freie Mitarbeit, Kundschaft.
+
+Role
+  Rolle
+
+Groups
+  Gruppen
+
+Opens
+  Hat Zugriff auf
+
+No app yet
+  Noch keine App
+
+Gets in until
+  Zugang bis
+
+No end
+  Unbefristet
+
+Last here
+  Zuletzt hier
+
+Never
+  Nie
+
+Invited
+  Eingeladen
+
+by ${personName(users.value, u.invite.by)}
+  von ${personName(users.value, u.invite.by)}
+
+Deleted on
+  Gelöscht am
+
+Leaves
+  Geht
+
+[label] On
+  Am
+
+Change it
+  Ändern
+
+{first} stays
+  {first} bleibt
+
+Was let in to
+  Eigens freigegeben
+
+Apps of their own
+  Eigene Apps
+
+Write a mail
+  Mail schreiben
+
+Copy the address
+  Adresse kopieren

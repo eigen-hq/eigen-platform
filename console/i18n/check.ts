@@ -46,7 +46,8 @@ function carried(key: string, gone: Words): string | undefined {
 }
 
 let [bad, missing] = [0, 0];
-for (const [path, now] of await deeds()) {
+// What the platform says of a deed comes from the first console alone.
+for (const [path, now] of process.env.WORDS_OF ? [] : await deeds()) {
   if (mode === "--write") {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, now);

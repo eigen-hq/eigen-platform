@@ -1,0 +1,164 @@
+${newer} is out
+  ${newer} ist da
+
+${update.to} did not work here and was taken back
+  ${update.to} hat hier nicht geklappt und wurde zurückgenommen
+
+${update.to}, once backups have a place
+  ${update.to}, sobald Backups einen Ort haben
+
+${update.to} is out
+  ${update.to} ist da
+
+[label] Now
+  Jetzt
+
+It is backed up first, and goes back by itself if it does not work.
+  Vorher wird gesichert, und wenn es nicht klappt, geht sie von selbst zurück.
+
+In the next night for updates
+  In der nächsten Nacht für Updates
+
+One night later
+  Eine Nacht später
+
+A week later
+  Eine Woche später
+
+version ${newer} from the catalog, from the console
+  Version ${newer} aus dem Katalog, in der Console
+
+moved in the console
+  in der Console verschoben
+
+Computer
+  Computer
+
+iPhone and iPad
+  iPhone und iPad
+
+Android
+  Android
+
+See what the agent found
+  Ansehen, was der Agent gefunden hat
+
+Let an agent repair it
+  Agenten reparieren lassen
+
+It is paused
+  Sie ist pausiert
+
+${a.paused.reason}. Nobody can open it; its data and settings stay.
+  ${a.paused.reason}. Niemand kann sie öffnen. Daten und Einstellungen bleiben.
+
+Nobody can open it; its data and settings stay.
+  Niemand kann sie öffnen. Daten und Einstellungen bleiben.
+
+Start it
+  Anfangen
+
+State
+  Zustand
+
+Used for
+  Wofür
+
+Say it in a word
+  Sag es in einem Wort
+
+what the app is for, named in the console
+  in der Console benannt, wofür sie da ist
+
+[label] Access
+  Zugriff
+
+who opens it, set in the console
+  in der Console festgelegt, wer sie öffnet
+
+From where
+  Von wo
+
+from where it opens, set in the console
+  in der Console festgelegt, von wo sie sich öffnet
+
+[label] Address
+  Adresse
+
+Removed on
+  Wird entfernt am
+
+${stamp(a.expiresAt)}, unless its owner opens it
+  ${stamp(a.expiresAt)}, wenn sie bis dahin niemand öffnet, dem sie gehört
+
+Being changed
+  Wird gerade geändert
+
+Version
+  Version
+
+Has
+  Hat
+
+Newer
+  Neuer
+
+When it is updated
+  Wann sie aktualisiert wird
+
+None, it is up to date
+  Keins, sie ist aktuell
+
+By itself
+  Von selbst
+
+Take new versions by itself
+  Neue Versionen von selbst nehmen
+
+updates from the catalog turned on in the console
+  Updates aus dem Katalog in der Console eingeschaltet
+
+held at its version in the console
+  in der Console auf ihrer Version festgehalten
+
+Where it runs
+  Wo sie läuft
+
+Now on
+  Gerade auf
+
+No machine
+  Kein Server
+
+Stays in
+  Bleibt in
+
+Anywhere
+  Überall
+
+The platform picks the machine with the most room.
+  Die Plattform nimmt den Server mit dem meisten Platz.
+
+It moves there with its data, if it is not there yet.
+  Sie zieht mit ihren Daten dorthin um, wenn sie noch nicht dort ist.
+
+stays in ${site}, set in the console
+  bleibt in ${site}, in der Console festgelegt
+
+runs anywhere, set in the console
+  läuft überall, in der Console festgelegt
+
+Only on trusted machines
+  Nur auf freigegebenen Servern
+
+trusted machines only, set in the console
+  nur freigegebene Server, in der Console festgelegt
+
+any machine, set in the console
+  jeder Server, in der Console festgelegt
+
+What it goes without
+  Worauf sie verzichtet
+
+For computers and phones
+  Für Computer und Handys

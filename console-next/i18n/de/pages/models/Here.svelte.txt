@@ -1,0 +1,59 @@
+It stopped by itself
+  Es ist von selbst stehen geblieben
+
+No machine has room for it
+  Kein Server hat Platz dafür
+
+It starts by itself once there is some. Less memory or another machine helps.
+  Es startet von selbst, sobald es welchen gibt. Weniger Arbeitsspeicher oder ein weiterer Server helfen.
+
+Used for
+  Wofür
+
+Everything that names no other
+  Alles, was kein anderes nennt
+
+Search
+  Suchen
+
+Knowledge
+  Wissen
+
+[label] Copies
+  Kopien
+
+[many] copy
+  Kopie
+
+[many] copies
+  Kopien
+
+None, it is stopped
+  Keine, es ist gestoppt
+
+${fits} have room now, the rest wait.
+  ${fits} haben jetzt Platz, der Rest wartet.
+
+No machine has room now, it waits.
+  Gerade hat kein Server Platz, es wartet.
+
+Memory for each
+  Arbeitsspeicher für jede
+
+Memory
+  Arbeitsspeicher
+
+8 GB
+  =
+
+Disk
+  Platte
+
+Used by
+  Genutzt von
+
+Nobody yet
+  Noch niemand
+
+Its file
+  Datei

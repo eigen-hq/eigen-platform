@@ -1,0 +1,59 @@
+installed from the catalog in the console
+  in der Console aus dem Katalog installiert
+
+Category
+  Kategorie
+
+Name
+  Name
+
+No app found
+  Keine App gefunden
+
+Try another word, such as what you want to do with it.
+  Versuch es mit einem anderen Wort, etwa mit dem, was du damit tun willst.
+
+Search the catalog
+  Katalog durchsuchen
+
+For whom
+  Für wen
+
+Each person switches on their own
+  Jede Person schaltet ihre eigene ein
+
+Used for
+  Wofür
+
+Can do
+  Kann
+
+Kind
+  Art
+
+[label] Sign-in
+  Anmeldung
+
+With accounts of its own
+  Mit eigenen Konten
+
+With the account people have here
+  Mit dem Konto, das alle hier haben
+
+Version
+  Version
+
+Also for
+  Auch für
+
+What it does
+  Beschreibung
+
+It is here. Show it
+  Sie ist schon hier. Anzeigen
+
+Being installed
+  Wird installiert
+
+Install
+  Installieren

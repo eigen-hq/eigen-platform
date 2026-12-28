@@ -6,6 +6,21 @@ import { existsSync } from "node:fs";
 import type { Plugin } from "vite";
 import { commonFile, enums, ownModule, said, textFile, wordsFile } from "./files.ts";
 
+/** Both languages in one build, for a console in which one switches: when says as it runs whether it is lang. */
+export function alsoIn(lang: string, when: string): Plugin {
+  const api = enums();
+  return {
+    name: "words",
+    enforce: "pre",
+    transform(code, id) {
+      const file = textFile(id);
+      if (!file) return null;
+      for (const f of [wordsFile(lang, file), commonFile(lang)]) if (existsSync(f)) this.addWatchFile(f);
+      return { code: said(lang, file, code, api, when).code, map: null };
+    },
+  };
+}
+
 export function inLanguage(lang: string): Plugin {
   const api = enums();
   return {

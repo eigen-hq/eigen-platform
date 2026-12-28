@@ -121,9 +121,6 @@ The whole app
 Port ${p}
   =
 
-[DisplayNames] en
-  de
-
 [inWords] everyone
   alle
 

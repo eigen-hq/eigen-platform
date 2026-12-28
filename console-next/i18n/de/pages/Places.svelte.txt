@@ -1,0 +1,131 @@
+New main place
+  Neuer Hauptort
+
+One more place
+  Noch ein Ort
+
+Nothing yet, it is being tried
+  Noch nichts, er wird ausprobiert
+
+Nothing, it did not work
+  Nichts, es hat nicht geklappt
+
+Being tried
+  Wird ausprobiert
+
+Did not work
+  Hat nicht geklappt
+
+Main place
+  Hauptort
+
+Every backup goes here first
+  Jedes Backup landet zuerst hier
+
+Not reachable
+  Nicht erreichbar
+
+Works
+  In Ordnung
+
+A copy of every backup, in your own network
+  Eine Kopie jedes Backups, in eurem eigenen Netz
+
+A copy of every backup
+  Eine Kopie jedes Backups
+
+Last copy failed
+  Letzte Kopie fehlgeschlagen
+
+Behind
+  Nicht aktuell
+
+[say] Copying
+  Kopiert
+
+Send no backups to ${name} any more?
+  Keine Backups mehr an ${name} senden?
+
+What lies there stays there, and only you can delete it. New backups lie in the main place alone, or in the other ones you have.
+  Was dort liegt, bleibt dort, und nur du kannst es löschen. Neue Backups liegen dann nur noch am Hauptort oder an deinen anderen Orten.
+
+Send nothing there
+  Nichts mehr senden
+
+Add
+  Hinzufügen
+
+Move the backups
+  Backups umziehen
+
+The main place
+  Der Hauptort
+
+Name
+  Name
+
+What lies there
+  Was dort liegt
+
+Last done
+  Zuletzt fertig
+
+State
+  Zustand
+
+Backups have no place yet
+  Backups haben noch keinen Ort
+
+Until they have one, nothing is backed up.
+  Bis sie einen haben, wird nichts gesichert.
+
+It is being tried
+  Er wird ausprobiert
+
+A small file is written there and deleted again. That takes two minutes at most.
+  Dort wird eine kleine Datei geschrieben und wieder gelöscht. Das dauert höchstens zwei Minuten.
+
+It did not work there
+  Dort hat es nicht geklappt
+
+Nothing changed: backups go where they went before.
+  Nichts hat sich geändert: Backups gehen dorthin, wohin sie vorher gingen.
+
+Backups have no place yet.
+  Backups haben noch keinen Ort.
+
+Try again
+  Erneut versuchen
+
+Your emergency sheet leads to the old backups
+  Dein Notfallblatt führt zu den alten Backups
+
+You have no emergency sheet yet
+  Du hast noch kein Notfallblatt
+
+If the server is ever gone, this one page brings back everyone, every app and all data. Keep it outside, such as in a safe: whoever has it can read all your backups.
+  Falls der Server einmal weg ist, bringt dieses eine Blatt alle Personen, alle Apps und alle Daten zurück. Bewahre es außerhalb auf, etwa in einem Safe: Wer es hat, kann alle deine Backups lesen.
+
+Save the sheet
+  Blatt speichern
+
+Kind
+  Art
+
+Holds
+  Enthält
+
+Asked for
+  Angefragt
+
+Size
+  Größe
+
+Here since
+  Hier seit
+
+Set up by
+  Eingerichtet von
+
+Send nothing there any more
+  Dorthin nichts mehr senden

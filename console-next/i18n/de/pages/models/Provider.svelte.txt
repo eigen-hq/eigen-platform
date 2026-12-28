@@ -1,0 +1,26 @@
+Enter a new key
+  Neuen Schlüssel eintragen
+
+Thinks with
+  Denkt mit
+
+Quick work
+  Schnelle Arbeit
+
+The same one
+  Dasselbe
+
+Suggested. ${o.hint ?? ""}
+  Empfohlen. ${o.hint ?? ""}
+
+From
+  Von
+
+[label] Address
+  Adresse
+
+{suggested} would do the quick work for less
+  {suggested} würde die schnelle Arbeit günstiger machen
+
+Use it
+  Verwenden

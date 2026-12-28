@@ -1,0 +1,167 @@
+concorde
+  =
+
+Concorde
+  Concorde
+
+zeppelin
+  =
+
+Zeppelin
+  Zeppelin
+
+rocket
+  =
+
+Rocket
+  Rakete
+
+saturn
+  =
+
+Saturn
+  Saturn
+
+train
+  =
+
+Express train
+  Schnellzug
+
+racer
+  =
+
+Racing car
+  Rennwagen
+
+cruiser
+  =
+
+Road cruiser
+  Straßenkreuzer
+
+eight
+  =
+
+Rowing eight
+  Ruderachter
+
+whale
+  =
+
+Blue whale
+  Blauwal
+
+dachshund
+  =
+
+Dachshund
+  Dackel
+
+pencil
+  =
+
+Pencil
+  Bleistift
+
+bridge
+  =
+
+Suspension bridge
+  Hängebrücke
+
+blueprint
+  =
+
+Eigen
+  =
+
+ways
+  =
+
+Workspace
+  Arbeitsplatz
+
+[name] trail
+  =
+
+Platform
+  Plattform
+
+stars
+  =
+
+Starry sky
+  Sternenhimmel
+
+poppies
+  =
+
+Poppy field
+  Mohnfeld
+
+lilies
+  =
+
+Water lilies
+  Seerosen
+
+ink
+  =
+
+Ink
+  Tusche
+
+cutouts
+  =
+
+Paper cut-outs
+  Scherenschnitt
+
+glass
+  =
+
+Stained glass
+  Buntglas
+
+riso
+  =
+
+Risograph
+  Risografie
+
+pixels
+  =
+
+Pixels
+  Pixel
+
+bauhaus
+  =
+
+Bauhaus
+  Bauhaus
+
+deco
+  =
+
+Art deco
+  Art déco
+
+opart
+  =
+
+Op art
+  Op-Art
+
+marble
+  =
+
+Marble
+  Marmor
+
+flow
+  =
+
+Flow
+  Strömung

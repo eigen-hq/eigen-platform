@@ -1,0 +1,2 @@
+Toggle Sidebar
+  Seitenleiste ein- oder ausklappen

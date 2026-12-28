@@ -36,7 +36,8 @@ export function closings(now = new Date()): string[] {
 export function size(bytes: number): string {
   let n = bytes, u = 0;
   while (n >= 1000 && u < 5) [n, u] = [n / 1000, u + 1];
-  return `${n < 10 && u > 1 ? n.toFixed(1) : Math.round(n)} ${["B", "KB", "MB", "GB", "TB", "PB"][u]}`;
+  const places = n < 10 && u > 1 ? 1 : 0;
+  return `${n.toLocaleString("en", { minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: false })} ${["B", "KB", "MB", "GB", "TB", "PB"][u]}`;
 }
 
 /** Memory, as it is sold: 16 GB are 16 times 1024 MB of 1024 KB each. */
@@ -45,7 +46,11 @@ export const ram = (bytes: number) => `${Math.round(bytes / 2 ** 30).toLocaleStr
 /** "8Gi", as the cell writes a size, for people. */
 export const room = (s: string | undefined) => s?.replace(/^(\d+)([KMGT])i$/, "$1 $2B");
 
-export const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : more}`;
+/** "3 apps". A language that builds more than one in its own way says both: "App|Apps". */
+export function many(n: number, one: string, more = `${one}s`) {
+  const [single, several = more] = one.split("|") as [string, string?];
+  return `${n.toLocaleString("en")} ${n === 1 ? single : several}`;
+}
 
 /** How long something takes, as one would say it. */
 export const lasts = (minutes: number) => (minutes < 90 ? many(Math.max(1, minutes), "minute") : many(Math.round(minutes / 60), "hour"));

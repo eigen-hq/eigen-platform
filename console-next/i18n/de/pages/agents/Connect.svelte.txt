@@ -1,0 +1,107 @@
+ops
+  =
+
+same
+  =
+
+none
+  =
+
+new
+  =
+
+Address and token of ${named(of.name)}
+  Adresse und Token von ${named(of.name)}
+
+Connect an agent of another company
+  Agenten einer anderen Firma verbinden
+
+Connect a system for the agents
+  System für die Agenten verbinden
+
+The token goes only to this address.
+  Das Token geht nur an diese Adresse.
+
+Yours may then ask it by themselves, such as a supplier's order desk.
+  Deine dürfen ihn dann von selbst fragen, etwa die Bestellannahme eines Lieferanten.
+
+Such as a wiki or a ticket desk. You then pick which of its tools the agents use.
+  Etwa ein Wiki oder ein Ticketsystem. Du wählst dann, welche seiner Werkzeuge die Agenten nutzen.
+
+Save
+  Speichern
+
+Connect
+  Verbinden
+
+${named(id)} is connected already
+  ${named(id)} ist schon verbunden
+
+Change that one, or take another name.
+  Ändere ihn oder nimm einen anderen Namen.
+
+Name
+  Name
+
+Supplier desk
+  Lieferant
+
+Wiki
+  Wiki
+
+What it does
+  Beschreibung
+
+Stock and delivery dates
+  Lagerbestand und Liefertermine
+
+Finds and reads our pages
+  Findet und liest unsere Seiten
+
+[label] Address
+  Adresse
+
+[aria-label] Address
+  Adresse
+
+It has to begin with https://.
+  Sie muss mit https:// beginnen.
+
+Its address for other agents (A2A).
+  Seine Adresse für andere Agenten (A2A).
+
+Its address for agents (MCP).
+  Seine Adresse für Agenten (MCP).
+
+At a new one you pick its tools anew.
+  Bei einer neuen wählst du die Werkzeuge neu.
+
+Used by
+  Genutzt von
+
+[yes] Done
+  Fertig
+
+Every agent
+  Alle Agenten
+
+[label] Token
+  Token
+
+Stays as it is
+  Bleibt, wie es ist
+
+Another one
+  Ein anderes
+
+None
+  Keins
+
+New token
+  Neues Token
+
+[aria-label] Token
+  Token
+
+Only if it asks for one
+  Nur, wenn eins verlangt wird

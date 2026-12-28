@@ -1,0 +1,26 @@
+The 72 hours are over
+  Die 72 Stunden sind vorbei
+
+Less than an hour
+  Weniger als eine Stunde
+
+hour
+  Stunde|Stunden
+
+${many(Math.floor(h / 24), "day")} and ${many(h % 24, "hour")}
+  ${many(Math.floor(h / 24), "Tag|Tage")} und ${many(h % 24, "Stunde|Stunden")}
+
+Tell the people
+  Betroffene informieren
+
+Reported
+  Gemeldet
+
+Closed
+  Geschlossen
+
+Report it now
+  Jetzt melden
+
+[say] Open
+  Offen

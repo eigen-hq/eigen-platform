@@ -1,0 +1,44 @@
+It did not answer the last time
+  Beim letzten Mal kam keine Antwort
+
+Look whether its address and its token are still right.
+  Prüfe, ob Adresse und Token noch stimmen.
+
+State
+  Zustand
+
+Did not answer
+  Hat nicht geantwortet
+
+Connected
+  Verbunden
+
+What it does
+  Beschreibung
+
+In a few words, so the agents know
+  In ein paar Worten, damit die Agenten es wissen
+
+Not said
+  Nicht gesagt
+
+Used by
+  Genutzt von
+
+Every agent
+  Alle Agenten
+
+Last used
+  Zuletzt genutzt
+
+[label] Address
+  Adresse
+
+[label] Token
+  Token
+
+Goes along with each call
+  Geht bei jedem Aufruf mit
+
+None
+  Keins

@@ -1,0 +1,50 @@
+All mailboxes
+  Alle Postfächer
+
+First one comes soon
+  Das erste kommt bald
+
+No backup
+  Kein Backup
+
+Last one failed
+  Letztes fehlgeschlagen
+
+Late
+  Überfällig
+
+Not everything in it
+  Unvollständig
+
+Backed up
+  Gesichert
+
+None yet
+  Noch keine
+
+Needs a look
+  Braucht einen Blick
+
+Search apps
+  Apps suchen
+
+Back up everything now
+  Jetzt alles sichern
+
+[label] App
+  App
+
+Newest
+  Das Neueste
+
+Kept
+  Gehalten
+
+State
+  Zustand
+
+No app found
+  Keine App gefunden
+
+See the mailboxes
+  Postfächer ansehen

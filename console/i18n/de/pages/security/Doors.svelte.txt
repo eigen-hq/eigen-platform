@@ -10,11 +10,11 @@ shut
 mailbox
   Postfach
 
+[many] mailboxes
+  Postfächer
+
 [title] Databases
   Datenbanken
 
 [unit] login
   Zugang|Zugänge
-
-[many] mailboxes
-  Postfächer

@@ -1,0 +1,185 @@
+[Agent] Agent
+  Agent
+
+The platform
+  Die Plattform
+
+Disconnected
+  Vom Netz getrennt
+
+Down
+  Ausgefallen
+
+Runs
+  Läuft
+
+Needs a look
+  Braucht einen Blick
+
+Going back
+  Geht zurück
+
+Starting
+  Startet
+
+Being installed
+  Wird installiert
+
+Being updated
+  Wird aktualisiert
+
+Being restored
+  Wird wiederhergestellt
+
+Being removed
+  Wird entfernt
+
+[say] Paused
+  Pausiert
+
+stored files
+  gespeicherte Dateien
+
+passwords and keys
+  Passwörter und Schlüssel
+
+Kept for good
+  Bleibt dauerhaft
+
+Nobody opens it in a browser
+  Niemand öffnet sie im Browser
+
+Anyone who reaches the cell
+  Alle, die die Plattform erreichen
+
+Only people who are signed in
+  Nur wer angemeldet ist
+
+Only from the company network
+  Nur aus dem Firmennetz
+
+The cell's sign-in stands in front of it.
+  Davor steht die Anmeldung der Plattform.
+
+In the office, and on devices in the company's network.
+  Im Büro und auf Geräten im Firmennetz.
+
+On the internet too. Its own sign-in still asks, if it has one.
+  Auch aus dem Internet. Ihre eigene Anmeldung fragt trotzdem, wenn sie eine hat.
+
+A private conversation with ${personName(users, t.requester.name)}
+  Ein privates Gespräch mit ${personName(users, t.requester.name)}
+
+${t.reportedBy} needs help${t.app ? ` with ${title}` : ""}
+  ${t.reportedBy} braucht Hilfe${t.app ? ` mit ${title}` : ""}
+
+Find out what is wrong with ${t.app ? title : "the cell"}
+  Herausfinden, was mit ${t.app ? title : "der Plattform"} los ist
+
+Get ${title} ready to run here
+  ${title} hier startklar machen
+
+Find out what someone's request would be
+  Klären, was aus einer Anfrage werden kann
+
+Sort out what ${title} did while it ran
+  Einordnen, was ${title} gemacht hat
+
+Look after everything
+  Nach dem Rechten sehen
+
+A question about the cell
+  Eine Frage zur Plattform
+
+Waits for an agent
+  Wartet auf einen Agenten
+
+Working on it
+  In Arbeit
+
+Waits for a reply
+  Wartet auf eine Antwort
+
+[say] Done
+  Fertig
+
+Stopped
+  Gestoppt
+
+Could not finish
+  Nicht fertig geworden
+
+Install ${name}
+  ${name} installieren
+
+Remove ${name} and delete its data
+  ${name} mit allen Daten entfernen
+
+Remove ${name}, keep its data
+  ${name} entfernen, Daten behalten
+
+Restore ${name} from a backup
+  ${name} aus einem Backup wiederherstellen
+
+Restart ${name}
+  ${name} neu starten
+
+Create a new admin password for ${name}
+  Neues Admin-Passwort für ${name} erzeugen
+
+Disconnect ${name} from the network
+  ${name} vom Netz trennen
+
+Put ${name} back on the network
+  ${name} wieder mit dem Netz verbinden
+
+Do something in ${name}
+  Etwas in ${name} tun
+
+Change something in ${name} by a rule
+  Etwas in ${name} nach einer Regel ändern
+
+Work in the database of ${name}
+  In der Datenbank von ${name} arbeiten
+
+Work in the files of ${name}
+  In den Dateien von ${name} arbeiten
+
+Let ${name} do more since its update
+  ${name} seit dem Update mehr erlauben
+
+Update ${name} to ${p.version}
+  ${name} auf ${p.version} aktualisieren
+
+Pause ${name}
+  ${name} pausieren
+
+Start ${name}
+  ${name} starten
+
+Change who can open ${name}
+  Ändern, wer ${name} öffnen darf
+
+Change the settings of ${name}
+  Einstellungen von ${name} ändern
+
+Waits for a yes
+  Wartet auf Genehmigung
+
+Did not work
+  Hat nicht geklappt
+
+Taken back
+  Zurückgenommen
+
+Declined
+  Abgelehnt
+
+Under way
+  In Arbeit
+
+[files] files
+  Dateien
+
+[database] database
+  Datenbank

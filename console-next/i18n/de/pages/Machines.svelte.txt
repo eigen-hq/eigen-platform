@@ -1,0 +1,50 @@
+Name
+  Name
+
+Place
+  Standort
+
+Number of apps
+  Anzahl der Apps
+
+Processor in use
+  Prozessorauslastung
+
+Memory in use
+  Belegter Arbeitsspeicher
+
+Disk in use
+  Belegte Platte
+
+No place set
+  Kein Standort
+
+[many] app
+  App|Apps
+
+Not measured
+  Nicht gemessen
+
+Overview
+  Übersicht
+
+Apps
+  Apps
+
+Search machines
+  Server suchen
+
+No machines yet
+  Noch keine Server
+
+No app runs on it.
+  Darauf läuft keine App.
+
+[cpu] processor
+  Prozessor
+
+[memory] memory
+  Arbeitsspeicher
+
+[disk] disk
+  Platte

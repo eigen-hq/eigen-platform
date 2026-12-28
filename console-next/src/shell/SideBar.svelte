@@ -7,7 +7,10 @@
   // ground of the picked place ends where the bar does. The look of the folded
   // bar (a row as wide as its icon) comes once the edge has arrived (`late`).
   import SettingsIcon from "phosphor-svelte/lib/GearSixIcon";
+  import LanguageIcon from "phosphor-svelte/lib/TranslateIcon";
+  import { LANG, LANGUAGES, speak, type Language } from "$lib/language";
   import { Button } from "$lib/components/ui/button";
+  import * as Menu from "$lib/components/ui/dropdown-menu";
   import * as Sidebar from "$lib/components/ui/sidebar";
   import Mark from "./Mark.svelte";
   import { GROUPS, SETTINGS, placeOf, type Place } from "./places";
@@ -84,8 +87,8 @@
     {/if}
   </Sidebar.Content>
 
-  <!-- Folded, the settings go up over the fold button, along with the edge. -->
-  <Sidebar.Footer class="relative group-data-[collapsible=icon]:pt-11">
+  <!-- Folded, the settings and the language go up over the fold button, along with the edge. -->
+  <Sidebar.Footer class="relative group-data-[collapsible=icon]:pt-20">
     {#if !bar.isMobile}
       <Sidebar.Trigger
         size="icon"
@@ -106,12 +109,23 @@
     >
       <SettingsIcon />
     </Button>
+    <Menu.Root>
+      <Menu.Trigger>
+        {#snippet child({ props })}<Button {...props} size="icon" variant="ghost" class="language text-muted-foreground" title="Language" aria-label="Language"><LanguageIcon /></Button>{/snippet}
+      </Menu.Trigger>
+      <Menu.Content side="top" align="start" class="w-auto">
+        <Menu.RadioGroup bind:value={() => LANG as string, (v) => void speak(v as Language)} aria-label="Language">
+          {#each LANGUAGES as l (l.value)}<Menu.RadioItem value={l.value} closeOnSelect class="cursor-pointer pointer-coarse:min-h-9"><span lang={l.value}>{l.label}</span></Menu.RadioItem>{/each}
+        </Menu.RadioGroup>
+      </Menu.Content>
+    </Menu.Root>
   </Sidebar.Footer>
 </Sidebar.Root>
 
 <style>
   :global {
-    .settings {
+    .settings,
+    .language {
       position: absolute;
       bottom: 0.5rem;
       left: 2.75rem;
@@ -119,12 +133,22 @@
         left var(--fold-ms) linear,
         bottom var(--fold-ms) linear;
     }
+    .language {
+      left: 5rem;
+    }
     [data-collapsible="icon"] .settings {
       bottom: 2.75rem;
       left: 0.5rem;
     }
+    [data-collapsible="icon"] .language {
+      bottom: 5rem;
+      left: 0.5rem;
+    }
     [data-mobile="true"] .settings {
       left: 0.5rem;
+    }
+    [data-mobile="true"] .language {
+      left: 2.75rem;
     }
     /* A length, so the ground and the rows in it move by it as one. */
     @property --down {

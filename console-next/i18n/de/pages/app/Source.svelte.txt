@@ -1,0 +1,86 @@
+The catalog
+  Der Katalog
+
+Files that were uploaded${from.file ? `: ${from.file}` : ""}
+  Hochgeladene Dateien${from.file ? `: ${from.file}` : ""}
+
+A Compose file
+  Compose-Datei
+
+Take ${title} from a repository
+  ${title} aus einem Repository nehmen
+
+The platform reads and builds it, then shows you what changes. ${title} keeps its data, its settings and who opens it, is backed up first, and goes back by itself if the new one does not start.
+  Die Plattform liest und baut sie und zeigt dir dann, was sich ändert. ${title} behält Daten, Einstellungen und wer sie öffnet, wird vorher gesichert und geht von selbst zurück, wenn die neue nicht startet.
+
+Read it
+  Lesen
+
+May the platform still read it?
+  Darf die Plattform es noch lesen?
+
+It looks now. If a token ran out or a key is gone, it asks you for a new one here.
+  Sie schaut jetzt nach. Ist ein Token abgelaufen oder ein Schlüssel weg, fragt sie dich hier nach einem neuen.
+
+Look
+  Nachsehen
+
+Forget the token or key for it?
+  Token oder Schlüssel dafür vergessen?
+
+${title} keeps running. When the repository is private, no new versions come from there any more.
+  ${title} läuft weiter. Ist das Repository privat, kommen von dort keine neuen Versionen mehr.
+
+Forget it
+  Vergessen
+
+Take it from another repository
+  Aus einem anderen Repository nehmen
+
+Take it from a repository
+  Aus einem Repository nehmen
+
+Look whether it can be read
+  Prüfen, ob es lesbar ist
+
+Forget its token or key
+  Token oder Schlüssel vergessen
+
+Repository
+  Repository
+
+Follows
+  Folgt
+
+Each new release
+  Jedem neuen Release
+
+Every change
+  Jeder Änderung
+
+The newest state of a branch, finished or not.
+  Dem neuesten Stand eines Branches, fertig oder nicht.
+
+Branch
+  =
+
+The usual one
+  Das übliche
+
+Later versions
+  Spätere Versionen
+
+Wait for a yes
+  Warten auf Genehmigung
+
+Come by themselves
+  Kommen von selbst
+
+Comes from
+  Kommt von
+
+Not known
+  Unbekannt
+
+Where it comes from
+  Woher es kommt

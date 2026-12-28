@@ -1,0 +1,29 @@
+Newest
+  Das Neueste
+
+Being made now
+  Wird gerade gemacht
+
+None yet
+  Noch keine
+
+Holds
+  Enthält
+
+Restore tested
+  Wiederherstellung getestet
+
+Did not work
+  Hat nicht geklappt
+
+Kept for
+  Bleiben
+
+[many] day
+  Tag|Tage
+
+Back up now
+  Jetzt sichern
+
+Goes back to
+  Zurück zu

@@ -1,0 +1,155 @@
+Where do they read this mail?
+  Wo wird diese Mail gelesen?
+
+Each phone and program gets a password of its own, so that one can be ended alone.
+  Jedes Handy und jedes Programm bekommt ein eigenes Passwort, damit sich eins allein beenden lässt.
+
+Make a password
+  Passwort erzeugen
+
+For ${name}
+  Für ${name}
+
+Enter this in the mail program. The password is shown only now.
+  Trag das im Mail-Programm ein. Das Passwort siehst du nur jetzt.
+
+name to sign in with
+  Anmeldename
+
+[label] password
+  Passwort
+
+server for incoming mail (IMAP)
+  Server für eingehende Mail (IMAP)
+
+server for outgoing mail (SMTP)
+  Server für ausgehende Mail (SMTP)
+
+End the password for ${name || "this program"}?
+  Passwort für ${name || "dieses Programm"} beenden?
+
+Mail no longer arrives there. In the mailbox nothing changes.
+  Dort kommt keine Mail mehr an. Im Postfach ändert sich nichts.
+
+End it
+  Beenden
+
+Only reads
+  Darf nur lesen
+
+Also answers
+  Antwortet auch
+
+In the name of this address.
+  Im Namen dieser Adresse.
+
+Make a new password
+  Neues Passwort erzeugen
+
+Share it with others
+  Mit anderen teilen
+
+Make ${b.address} a shared mailbox?
+  ${b.address} zum geteilten Postfach machen?
+
+All its mail stays and new mail keeps arriving. It is no longer ${first}'s own: their mail programs stop, and only who you add reads it. That cannot be undone.
+  Alle Mail bleibt, und neue kommt weiter an. Es gehört dann nicht mehr ${first}: Die eigenen Mail-Programme hören auf, und nur wen du hinzufügst, liest mit. Das lässt sich nicht rückgängig machen.
+
+Share it
+  Teilen
+
+Delete the mailbox
+  Postfach löschen
+
+Delete ${b.address}?
+  ${b.address} löschen?
+
+All its mail goes for good, and mail sent to it comes back to the sender. The person keeps their account.
+  Alle Mail darin ist endgültig weg, und Mail dorthin geht zurück an den Absender. Das Konto der Person bleibt.
+
+Delete for good
+  Endgültig löschen
+
+All its mail goes for good, for everyone who reads it, and mail sent to it comes back to the sender.
+  Alle Mail darin ist endgültig weg, für alle, die es lesen, und Mail dorthin geht zurück an den Absender.
+
+Phone or program
+  Handy oder Programm
+
+Phone, Outlook at the office…
+  Handy, Outlook im Büro …
+
+[label] Address
+  Adresse
+
+State
+  Zustand
+
+Size
+  Größe
+
+Since
+  Seit
+
+Who reads it
+  Wer mitliest
+
+Add people
+  Personen hinzufügen
+
+Add
+  Hinzufügen
+
+Locked
+  Gesperrt
+
+Has no mailbox
+  Ohne Postfach
+
+What {p.name} may do
+  Was {p.name} darf
+
+Take {p.name} out
+  {p.name} herausnehmen
+
+Nobody yet. Mail to it is kept.
+  Noch niemand. Mail dorthin wird aufbewahrt.
+
+Apps that read along
+  Apps, die mitlesen
+
+Add apps
+  Apps hinzufügen
+
+Cannot sign in yet
+  Kann sich noch nicht anmelden
+
+What {a.title} may do
+  Was {a.title} darf
+
+Take {a.title} out
+  {a.title} herausnehmen
+
+None. A help desk can answer from here, for example.
+  Keine. Von hier kann zum Beispiel ein Helpdesk antworten.
+
+Phones and mail programs
+  Handys und Mail-Programme
+
+Add a phone or program
+  Handy oder Programm hinzufügen
+
+No name
+  Ohne Namen
+
+End the password for {p.description}
+  Passwort für {p.description} beenden
+
+None yet. In the company's apps they read it without one.
+  Noch keine. In den Apps der Firma geht es ohne.
+
+Write a mail
+  Mail schreiben
+
+Copy the address
+  Adresse kopieren

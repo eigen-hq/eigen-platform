@@ -1,0 +1,2 @@
+max-width: ${breakpoint - 1}px
+  =

@@ -1,0 +1,44 @@
+On GitHub: Settings, Developer settings, Fine-grained tokens. Pick this repository alone and give it Contents, read-only.
+  Bei GitHub: Settings, Developer settings, Fine-grained tokens. Wähle nur dieses Repository aus und gib ihm „Contents“ mit „Read-only“.
+
+On GitLab: the project's Settings, Access tokens, with the role Reporter and the scope read_repository.
+  Bei GitLab: im Projekt unter Settings, Access tokens, mit der Rolle Reporter und dem Scope read_repository.
+
+On Forgejo or Gitea: your Settings, Applications, a token that may only read repositories.
+  Bei Forgejo oder Gitea: in deinen Einstellungen unter „Anwendungen“ ein Token, das nur Repositorys lesen darf.
+
+Where it is kept, make an access token that may only read this repository.
+  Erstelle dort, wo das Repository liegt, ein Access Token, das nur dieses Repository lesen darf.
+
+ssh://git@${this.at.host}/${this.at.path}.git
+  =
+
+${this.at.host} does not answer
+  ${this.at.host} antwortet nicht
+
+Look whether the link is right, or try again in a moment.
+  Prüfe, ob der Link stimmt, oder versuch es gleich noch einmal.
+
+[way] token
+  =
+
+[way] key
+  =
+
+The platform may not read it yet
+  Die Plattform darf es noch nicht lesen
+
+It is private, or the link is wrong. Let it read this one repository: it never changes anything there.
+  Es ist privat, oder der Link stimmt nicht. Lass sie dieses eine Repository lesen: Sie ändert dort nie etwas.
+
+This token does not open it
+  Dieses Token öffnet es nicht
+
+Look whether it may read this repository, and whether the link is right.
+  Prüfe, ob es dieses Repository lesen darf und ob der Link stimmt.
+
+The key does not open it yet
+  Der Schlüssel öffnet es noch nicht
+
+Add it to the repository first, then try again.
+  Trag ihn zuerst beim Repository ein und versuch es dann noch einmal.

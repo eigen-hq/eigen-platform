@@ -1,0 +1,119 @@
+Does not answer
+  Antwortet nicht
+
+Being connected
+  Wird verbunden
+
+Takes over
+  Springt ein
+
+Answers first
+  Antwortet zuerst
+
+Stopped
+  Gestoppt
+
+Runs
+  Läuft
+
+Stopped by itself
+  Abgebrochen
+
+Not enough room
+  Nicht genug Platz
+
+Starting
+  Startet
+
+This cell
+  Diese Plattform
+
+A key
+  Ein Schlüssel
+
+Stopped at its limit
+  Limit erreicht
+
+Works
+  In Ordnung
+
+From a provider
+  Von einem Anbieter
+
+In your own cell
+  Auf deiner eigenen Plattform
+
+Used by programs elsewhere
+  Für Programme anderswo
+
+Remove ${r.from}?
+  ${r.from} entfernen?
+
+Remove ${r.name}?
+  ${r.name} entfernen?
+
+Remove the key for ${r.name}?
+  Schlüssel für ${r.name} entfernen?
+
+${next ? `${next.model} answers then.` : "The agents and apps get no answers then."} Its key is forgotten here.
+  ${next ? `Dann antwortet ${next.model}.` : "Dann bekommen die Agenten und Apps keine Antworten."} Der Schlüssel wird hier vergessen.
+
+${users.length ? `${users.map(named).join(", ")} ${users.length === 1 ? "gets" : "get"} no answers then.` : "Nobody uses it."} Its file goes too.
+  ${users.length ? `${users.map(named).join(", ")} ${users.length === 1 ? "bekommt" : "bekommen"} dann keine Antworten.` : "Niemand nutzt es."} Die Datei wird auch gelöscht.
+
+The program gets no more answers, within seconds.
+  Das Programm bekommt in wenigen Sekunden keine Antworten mehr.
+
+Remove
+  Entfernen
+
+How calls go
+  Wie die Modelle gefragt werden
+
+Add
+  Hinzufügen
+
+A provider
+  Ein Anbieter
+
+A model in your own cell
+  Ein Modell auf deiner Plattform
+
+A key for a program elsewhere
+  Ein Schlüssel für ein Programm anderswo
+
+Search models
+  Modelle suchen
+
+Model
+  Modell
+
+From
+  Von
+
+State
+  Zustand
+
+No model found
+  Kein Modell gefunden
+
+No model yet
+  Noch kein Modell
+
+Try another name.
+  Versuch es mit einem anderen Namen.
+
+The agents wait for one. Connect a provider, or run one here.
+  Die Agenten warten auf eins. Verbinde einen Anbieter oder lass hier eins laufen.
+
+Made by
+  Erstellt von
+
+Made
+  Erstellt
+
+A new key
+  Ein neuer Schlüssel
+
+Let it answer everything
+  Für alles verwenden

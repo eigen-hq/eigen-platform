@@ -1,0 +1,11 @@
+[join] on
+  auf
+
+Somewhere
+  Irgendwo
+
+Signed in now
+  Gerade angemeldet
+
+That did not load just now.
+  Das wurde gerade nicht geladen.

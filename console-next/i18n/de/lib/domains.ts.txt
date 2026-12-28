@@ -1,0 +1,17 @@
+Set
+  Eingetragen
+
+Missing
+  Fehlt
+
+Holds something else
+  Etwas anderes eingetragen
+
+Set it by hand
+  Von Hand eintragen
+
+Not needed
+  Nicht nötig
+
+Nobody answered
+  Niemand hat geantwortet

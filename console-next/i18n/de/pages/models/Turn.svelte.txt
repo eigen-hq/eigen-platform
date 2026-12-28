@@ -1,0 +1,26 @@
+First
+  Als Erstes
+
+Second
+  Als Zweites
+
+Third
+  Als Drittes
+
+Fourth
+  Als Viertes
+
+Fifth
+  Als Fünftes
+
+Answers
+  Antwortet
+
+Number ${i + 1}
+  Als Nummer ${i + 1}
+
+Takes over while the ones before do not answer.
+  Springt ein, solange die davor nicht antworten.
+
+For all that name no other.
+  Für alle, die kein anderes nennen.

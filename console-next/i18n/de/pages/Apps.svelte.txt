@@ -1,0 +1,65 @@
+Name
+  Name
+
+Category
+  Kategorie
+
+[who] Access
+  Zugriff
+
+State
+  Zustand
+
+Size
+  Größe
+
+Only ${personName(users.value, a.owner)}
+  Nur ${personName(users.value, a.owner)}
+
+Anyone, without signing in
+  Alle, ohne Anmeldung
+
+Everyone
+  Alle
+
+Not filed yet
+  Ohne Kategorie
+
+Overview
+  Übersicht
+
+Data
+  Daten
+
+Backups
+  Backups
+
+Activity
+  Verlauf
+
+Search apps
+  Apps suchen
+
+No personal apps
+  Keine persönlichen Apps
+
+No apps yet
+  Noch keine Apps
+
+An app that someone runs for themselves shows up here.
+  Eine App, die jemand für sich allein betreibt, erscheint hier.
+
+What you install from the catalog shows up here.
+  Was du aus dem Katalog installierst, erscheint hier.
+
+Not measured
+  Nicht gemessen
+
+Open {name(a)}
+  {name(a)} öffnen
+
+Open
+  Öffnen
+
+Nothing happened to it yet.
+  Mit ihr ist noch nichts passiert.

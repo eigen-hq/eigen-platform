@@ -46,10 +46,12 @@
   const outside = $derived(providers.filter((p) => p.provider !== "cell").map((p): Row => ({ key: `provider-${p.name}`, name: p.model, from: providerName(p), provider: p, stands: turn(p) })));
   const how = (m: Own): Standing =>
     !m.replicas ? { say: "Stopped" } : m.ready >= m.replicas ? { say: m.main ? (providers[0]?.provider === "cell" ? "Answers first" : "Takes over") : "Runs" } : m.problem ? { say: "Stopped by itself", tone: "bad" } : m.room || m.waiting ? { say: "Not enough room", tone: "look" } : { say: "Starting" };
+  /** On its way without a reason to wait. */
+  const starts = (m: Own) => m.ready < m.replicas && !m.problem && !m.room && !m.waiting;
   const cell = $derived((here.value ?? []).map((m): Row => ({ key: `here-${m.name}`, name: m.name, from: "This cell", here: m, stands: how(m) })));
   const programs = $derived(keys.map((k): Row => ({ key: `key-${k.name}`, name: named(k.name), from: "A key", program: k, stands: k.stopped ? { say: "Stopped at its limit", tone: "look" } : { say: "Works" } })));
   until(models, () => !!models.value?.pending);
-  until(here, () => cell.some((r) => r.stands.say === "Starting"));
+  until(here, () => (here.value ?? []).some((m) => starts(m)));
 
   const found = (r: Row) => holds(find, r.name, r.from);
   const parts = $derived([

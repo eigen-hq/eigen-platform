@@ -1,0 +1,23 @@
+That is no amount
+  Das ist kein Betrag
+
+Enter one such as 2.50.
+  Gib einen ein, etwa 2,50.
+
+Price
+  Preis
+
+What it reads
+  Fürs Lesen
+
+What it writes
+  Fürs Schreiben
+
+For a million tokens. {mine ? "" : listed ? "The list came with this version of the platform." : "Nobody knows its price, so it counts rather high. Your provider's page has it."}
+  Für eine Million Tokens. {mine ? "" : listed ? "Die Liste kam mit dieser Version der Plattform." : "Niemand kennt den Preis, deshalb wird eher hoch gerechnet. Er steht auf der Seite deines Anbieters."}
+
+Take the list's price again
+  Wieder den Preis der Liste nehmen
+
+Forget this price
+  Diesen Preis vergessen

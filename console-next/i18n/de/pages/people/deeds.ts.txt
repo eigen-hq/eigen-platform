@@ -1,0 +1,152 @@
+Hand this to ${first}
+  Gib das an ${first} weiter
+
+No mail reaches ${first} yet. The password works once, then they choose their own.
+  Mail erreicht ${first} noch nicht. Das Passwort gilt einmal, danach wählt die Person ein eigenes.
+
+address to sign in
+  Adresse zum Anmelden
+
+one-time password
+  Einmalpasswort
+
+The password of ${u.name}
+  Das Passwort von ${u.name}
+
+Enter it in the program. It is shown only now.
+  Trag ihn im Programm ein. Du siehst ihn nur jetzt.
+
+name to sign in with
+  Anmeldename
+
+[label] password
+  Passwort
+
+New password
+  Neues Passwort
+
+New password for ${u.name}?
+  Neues Passwort für ${u.name}?
+
+The one it has now stops working at once.
+  Das jetzige gilt sofort nicht mehr.
+
+Make a new one
+  Neues erzeugen
+
+Remove it
+  Entfernen
+
+Remove ${u.name}?
+  ${u.name} entfernen?
+
+The program gets in nowhere from now on. That cannot be undone.
+  Das Programm kommt ab jetzt nirgends mehr hinein. Das lässt sich nicht rückgängig machen.
+
+Remove
+  Entfernen
+
+Save their data
+  Daten speichern
+
+Bring them back
+  Zurückholen
+
+Delete for good now
+  Jetzt endgültig löschen
+
+Delete ${u.name} for good?
+  ${u.name} endgültig löschen?
+
+They cannot be brought back after that.${hasMailbox && !u.mailboxGoes ? " Their mailbox stays, under Mail and domains." : ""}
+  Danach lässt sich das Konto nicht mehr zurückholen.${hasMailbox && !u.mailboxGoes ? " Das Postfach bleibt, unter Mail und Domains." : ""}
+
+Delete for good
+  Endgültig löschen
+
+Unlock
+  Entsperren
+
+Lock them out
+  Sperren
+
+Lock ${u.name} out?
+  ${u.name} sperren?
+
+They get in nowhere until you unlock them. Their files and mail stay, their mail passwords end.
+  Bis du entsperrst, ist nirgends ein Zugang möglich. Dateien und Mail bleiben, die Mail-Passwörter enden.
+
+Lock
+  Sperren
+
+Invite them again
+  Erneut einladen
+
+Invite them
+  Alle einladen
+
+Take the account back
+  Konto zurücknehmen
+
+Take back the account of ${u.name}?
+  Konto von ${u.name} zurücknehmen?
+
+They were never here. The invitation stops working, and the account goes for good${hasMailbox ? ", with their mailbox" : ""}.
+  Hier war noch keine Anmeldung. Die Einladung gilt nicht mehr, und das Konto wird endgültig gelöscht${hasMailbox ? ", mit dem Postfach" : ""}.
+
+Take it back
+  Zurücknehmen
+
+They forgot their password
+  Passwort vergessen
+
+A new password for ${first}?
+  Neues Passwort für ${first}?
+
+They get a way to choose a new one. The old one works until then.
+  Die Person bekommt einen Weg, ein neues zu wählen. Bis dahin gilt das alte.
+
+Send it
+  Senden
+
+Someone knows their password
+  Jemand kennt das Passwort
+
+End their password?
+  Passwort beenden?
+
+It stops working at once, and whoever is signed in as ${first} is out, their mail apps too. They choose a new one.
+  Es gilt sofort nicht mehr, und wer als ${first} angemeldet ist, ist draußen, auch in den Mail-Apps. Die Person wählt ein neues.
+
+End it
+  Beenden
+
+Their phone is lost
+  Handy verloren
+
+Did ${first} lose their phone?
+  Ist das Handy von ${first} verloren?
+
+It lets nobody in any more. Their password ends too, they are signed out everywhere, and they set up both anew.
+  Es lässt niemanden mehr hinein. Auch das Passwort endet, überall wird abgemeldet, und die Person richtet beides neu ein.
+
+Block it
+  Sperren
+
+${first} has no phone set up here
+  ${first} hat hier kein Handy verbunden
+
+They sign in with their password alone, so nothing was changed.
+  Die Anmeldung geht allein mit dem Passwort, deshalb wurde nichts geändert.
+
+Sign them out everywhere
+  Überall abmelden
+
+Sign ${first} out everywhere?
+  ${first} überall abmelden?
+
+They sign in again where they need to. An app may keep them signed in a little longer.
+  Die Person meldet sich dort wieder an, wo es nötig ist. In einer App kann die Anmeldung noch etwas länger bestehen.
+
+Sign out
+  Abmelden

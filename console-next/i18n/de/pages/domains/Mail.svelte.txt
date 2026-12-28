@@ -1,0 +1,80 @@
+Proves that mail from it is yours
+  Beweist, dass Mail von dort von dir ist
+
+Names who may send for it
+  Nennt, wer für sie senden darf
+
+Says what happens to forged mail
+  Sagt, was mit gefälschter Mail passiert
+
+Brings mail for it here, set it last
+  Bringt Mail für sie hierher, zuletzt eintragen
+
+Names the mail server by its number, set where the machine is hosted
+  Nennt den Mailserver zu seiner Nummer, wird beim Hosting des Servers eingetragen
+
+Where the mail server is
+  Wo der Mailserver ist
+
+Move all mail to @${name}?
+  Alle Mail zu @${name} verschieben?
+
+Every mailbox gets its address there, and phones and mail programs sign in with the new one. Mail to @${now} is no longer taken.${missing.length ? ` Mail to ${listed(missing)} comes back to the sender until they have a mailbox.` : ""}
+  Jedes Postfach bekommt dort seine Adresse, und Handys und Mail-Programme melden sich mit der neuen an. Mail an @${now} wird nicht mehr angenommen.${missing.length ? ` Mail an ${listed(missing)} geht zurück an den Absender, bis es dafür ein Postfach gibt.` : ""}
+
+Move it
+  Verschieben
+
+Mail from {name}
+  Mail von {name}
+
+Look again
+  Erneut prüfen
+
+It is not shown to be yours yet
+  Es ist noch nicht bewiesen, dass sie dir gehört
+
+Set the records below where the domain is kept. The first that counts is the one that proves mail from it is yours. It can take an hour until they are seen.
+  Trag die Einträge unten dort ein, wo die Domain verwaltet wird. Der erste, der zählt, beweist, dass Mail von dort von dir ist. Bis sie sichtbar sind, kann eine Stunde vergehen.
+
+Mail would land with the wrong person
+  Mail käme bei der falschen Person an
+
+{listed(taken)} would belong to someone else's mailbox here. Give them another address first, under People.
+  {listed(taken)} würde hier zum Postfach einer anderen Person gehören. Gib ihr zuerst unter Personen eine andere Adresse.
+
+It is yours, but not all records are set
+  Sie gehört dir, aber es fehlen noch Einträge
+
+It is ready
+  Sie ist fertig
+
+Mail can move now. Until the rest is set, some of it may not arrive.
+  Mail kann jetzt umziehen. Bis der Rest eingetragen ist, kommt manche vielleicht nicht an.
+
+Mail can move there now.
+  Mail kann jetzt dorthin umziehen.
+
+Move mail here
+  Mail hierher verschieben
+
+Mail now
+  Mail jetzt
+
+Then
+  Danach
+
+Have no mailbox
+  Ohne Postfach
+
+Its records
+  Die Einträge dazu
+
+Copy what it holds
+  Inhalt kopieren
+
+Set
+  Eingetragen
+
+Missing
+  Fehlt

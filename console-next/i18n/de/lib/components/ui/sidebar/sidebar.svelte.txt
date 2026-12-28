@@ -1,0 +1,5 @@
+Sidebar
+  Seitenleiste
+
+Displays the mobile sidebar.
+  Zeigt die Seitenleiste auf dem Handy.

@@ -1,0 +1,50 @@
+Every night
+  Jede Nacht
+
+Tried again
+  Noch einmal versucht
+
+[say] Done
+  Fertig
+
+Did not work
+  Hat nicht geklappt
+
+Under way
+  In Arbeit
+
+Search by app
+  Nach App suchen
+
+[label] App
+  App
+
+Why
+  Warum
+
+When
+  Wann
+
+State
+  Zustand
+
+No backup found
+  Kein Backup gefunden
+
+No backups yet
+  Noch keine Backups
+
+Started
+  Gestartet
+
+[label] Done
+  Beendet
+
+Holds
+  Enthält
+
+Kept
+  Gehalten
+
+For good
+  Dauerhaft

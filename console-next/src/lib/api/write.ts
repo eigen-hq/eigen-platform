@@ -2,6 +2,7 @@
 // of its own there (backed up first, checked, taken back when it fails): it is
 // followed to its end, so what asked for it stands as busy until it is true.
 import type { components, paths } from "./schema";
+import { LANG } from "../language";
 import { renew, type Failure } from "./read.svelte";
 import { tell } from "../../shell/told.svelte";
 
@@ -51,7 +52,7 @@ export async function send<P extends keyof paths, M extends Method>(method: M, p
   const to = path.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(at[k]!)) + (query ? `?${new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)]))}` : "");
   let r: Response, said: unknown;
   try {
-    r = await patiently(() => fetch(to, { method: method.toUpperCase(), headers: { Accept: "application/json", ...((body !== undefined || file) && { "Content-Type": file ? "application/octet-stream" : "application/json" }) }, body: file ?? (body === undefined ? undefined : JSON.stringify(body)) }));
+    r = await patiently(() => fetch(to, { method: method.toUpperCase(), headers: { Accept: "application/json", "Accept-Language": LANG, ...((body !== undefined || file) && { "Content-Type": file ? "application/octet-stream" : "application/json" }) }, body: file ?? (body === undefined ? undefined : JSON.stringify(body)) }));
     const text = await r.text();
     said = text ? JSON.parse(text) : undefined;
   } catch (e) {
@@ -64,7 +65,7 @@ export async function send<P extends keyof paths, M extends Method>(method: M, p
 
 /** A file that comes as an answer, for the browser to save. */
 export async function save(path: string, name: string) {
-  const r = await fetch(path, { method: "POST" }).catch(() => undefined);
+  const r = await fetch(path, { method: "POST", headers: { "Accept-Language": LANG } }).catch(() => undefined);
   if (!r?.ok) throw new Refused({ ...silent, ...((await r?.json().catch(() => ({}))) as Partial<Failure>) }, r?.status);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(await r.blob());

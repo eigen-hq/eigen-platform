@@ -1,0 +1,50 @@
+Wants it for everyone
+  Möchte es für alle
+
+Wants it
+  Möchte es
+
+Needed until
+  Gebraucht bis
+
+The last yes did not work out
+  Das letzte Ja hat nicht geklappt
+
+What a yes does
+  Was ein Ja bewirkt
+
+They get
+  Zugriff bekommt
+
+Room
+  Platz
+
+It also
+  Außerdem
+
+{upper(r.found.by)} found
+  {upper(r.found.by)} hat gefunden
+
+Who may open it
+  Wer sie öffnen darf
+
+Nobody knows yet what it would be
+  Noch weiß niemand, was daraus würde
+
+An agent looks for it. You can decide as soon as it has found something.
+  Ein Agent sucht danach. Du kannst entscheiden, sobald er etwas gefunden hat.
+
+Look for it in the catalog and install it there, or say no.
+  Such im Katalog danach und installiere es dort, oder sag Nein.
+
+Why not? They read this
+  Warum nicht? Die Person liest das
+
+Let them in
+  Hereinlassen
+
+Set it up
+  Einrichten
+
+No
+  Nein

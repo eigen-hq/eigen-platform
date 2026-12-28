@@ -1,0 +1,23 @@
+Access: {says}
+  Zugriff: {says}
+
+Everyone who works here
+  Alle, die hier arbeiten
+
+Search groups and people
+  Gruppen und Personen suchen
+
+Search groups and people…
+  Gruppen und Personen suchen …
+
+Nobody by that name
+  Niemand mit diesem Namen
+
+Pick at least one.
+  Wähle mindestens eine aus.
+
+Cancel
+  Abbrechen
+
+Save
+  Speichern

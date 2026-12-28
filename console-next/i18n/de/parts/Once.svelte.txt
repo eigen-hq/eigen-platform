@@ -1,0 +1,5 @@
+Copy the {l.label}
+  {l.label} kopieren
+
+I have it
+  Ich habe ihn

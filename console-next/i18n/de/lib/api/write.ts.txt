@@ -1,0 +1,32 @@
+That did not reach the platform
+  Das kam nicht bei der Plattform an
+
+Nothing was changed. Try again in a moment.
+  Nichts wurde geändert. Versuch es gleich noch einmal.
+
+[ended] Succeeded
+  =
+
+[ended] Failed
+  =
+
+[ended] Rejected
+  =
+
+Sent on for a yes
+  Zur Genehmigung weitergegeben
+
+It is done once someone who may decide it says yes.
+  Es passiert, sobald jemand zustimmt, der das entscheiden darf.
+
+It did not work, so everything is as it was before
+  Es hat nicht geklappt, deshalb ist alles wie vorher
+
+That did not work
+  Das hat nicht geklappt
+
+Not every backup worked
+  Nicht jedes Backup hat geklappt
+
+The ones before stay. The platform tries again tonight.
+  Die früheren bleiben. Die Plattform versucht es heute Nacht noch einmal.

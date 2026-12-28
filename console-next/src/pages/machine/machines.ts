@@ -9,7 +9,7 @@ import { ask } from "../../shell/asked.svelte";
 
 export type Machine = components["schemas"]["Node"];
 
-export const stands = (n: Machine): Standing => (n.gone ? { say: "Gone" } : !n.ready ? { say: "Not reachable", tone: "bad" } : n.leaving ? { say: "Being emptied" } : { say: "Runs" });
+export const stands = (n: Machine): Standing => (n.gone ? { say: "Gone" } : !n.ready ? { say: "Not reachable", tone: "bad" } : n.leaving ? { say: "Being emptied" } : { say: "Runs", well: true });
 
 /** What becomes of its apps and data is worked out first, and stands in the question. */
 const letGo = (n: Machine, at: HTMLElement) =>

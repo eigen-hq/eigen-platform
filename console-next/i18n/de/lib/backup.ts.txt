@@ -1,0 +1,26 @@
+Falkenstein
+  =
+
+Nuremberg
+  Nürnberg
+
+Helsinki
+  =
+
+Hetzner ${cities[p.at as keyof typeof cities]}
+  =
+
+Hetzner Storage Box
+  =
+
+Cloud storage
+  Cloud-Speicher
+
+A server
+  Ein Server
+
+A folder in the cloud
+  Ein Ordner in der Cloud
+
+A network drive
+  Ein Netzlaufwerk

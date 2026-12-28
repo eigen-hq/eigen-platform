@@ -1,0 +1,158 @@
+Please find out whether somebody got at people's data, whose and how many, and write what you find into the case ${b.id}: ${b.what}
+  Bitte finde heraus, ob jemand an Daten von Personen gekommen ist, an wessen und an wie viele, und schreib dein Ergebnis in den Fall ${b.id}: ${b.what}
+
+Nobody is at risk?
+  Besteht für niemanden Gefahr?
+
+Then nobody has to be told. Your reason stays on file, the authority may ask for it later.
+  Dann muss niemand informiert werden. Deine Begründung bleibt in den Akten, die Behörde kann später danach fragen.
+
+Close the case
+  Fall schließen
+
+Did you send it to the authority?
+  Hast du sie an die Behörde geschickt?
+
+The platform sends nothing itself. The case counts as reported from then on.
+  Die Plattform schickt selbst nichts. Ab dann gilt der Fall als gemeldet.
+
+Yes, it is sent
+  Ja, sie ist abgeschickt
+
+Not answered yet
+  Noch nicht beantwortet
+
+Yes
+  Ja
+
+No
+  Nein
+
+Not known yet
+  Noch nicht bekannt
+
+Got out or lost
+  Nach draußen gelangt oder verloren
+
+Somebody got at the data, or it is gone for good.
+  Jemand kam an die Daten, oder sie sind endgültig weg.
+
+Sensitive data
+  Sensible Daten
+
+Such as health, bank details, passwords or identity papers.
+  Etwa Gesundheit, Bankdaten, Passwörter oder Ausweise.
+
+[words] people
+  =
+
+Whose data
+  Wessen Daten
+
+Such as: customers
+  Zum Beispiel: Kunden
+
+[words] data
+  =
+
+Which data
+  Welche Daten
+
+Such as: names and addresses
+  Zum Beispiel: Namen und Adressen
+
+[words] began
+  =
+
+When it was
+  Wann es war
+
+Such as: Tuesday around noon
+  Zum Beispiel: Dienstag gegen Mittag
+
+[words] done
+  =
+
+What you did
+  Was du getan hast
+
+Such as: asked for the mail to be deleted
+  Zum Beispiel: um Löschung der Mail gebeten
+
+Why
+  Warum
+
+Our tax adviser got it and deleted the mail.
+  Unsere Steuerberatung hat sie bekommen und die Mail gelöscht.
+
+A computer is lost
+  Ein Computer ist verloren
+
+An app was attacked
+  Eine App wurde angegriffen
+
+Data may have got out
+  Vielleicht eine Datenpanne
+
+Let an agent find out
+  Agenten herausfinden lassen
+
+Save the report
+  Meldung speichern
+
+I have sent it
+  Ich habe sie abgeschickt
+
+They know
+  Sie wissen Bescheid
+
+Goes to
+  Geht an
+
+The authority of the place your company is in:
+  Die Behörde des Ortes, an dem deine Firma sitzt:
+
+State
+  Zustand
+
+Time left
+  Restzeit
+
+What happened
+  Was passiert ist
+
+Said by
+  Gemeldet von
+
+Known since
+  Bekannt seit
+
+Decided
+  Entschieden
+
+People told
+  Betroffene informiert
+
+What the report says
+  Was in der Meldung steht
+
+How many
+  Wie viele
+
+A number, roughly
+  Ungefähr, eine Zahl
+
+About ${b.count}
+  Etwa ${b.count}
+
+Whose data and which comes from your record of what you keep about people. Please check it.
+  Wessen Daten und welche, kommt aus deinem Verzeichnis darüber, was ihr über Personen speichert. Bitte prüfe es.
+
+What the platform knows and did
+  Was die Plattform weiß und getan hat
+
+Nobody is at risk
+  Für niemanden besteht Gefahr
+
+Open it again
+  Wieder öffnen

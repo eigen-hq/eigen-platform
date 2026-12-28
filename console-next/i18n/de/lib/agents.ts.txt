@@ -1,0 +1,125 @@
+Find what is wrong
+  Fehler finden
+
+Answer questions
+  Fragen beantworten
+
+Get apps ready to run
+  Apps startklar machen
+
+Look into requests
+  Anfragen prüfen
+
+Sort out alerts
+  Alarme einordnen
+
+Look after everything
+  Nach dem Rechten sehen
+
+Every agent
+  Alle Agenten
+
+None
+  Keine
+
+Look into an app
+  In eine App hineinsehen
+
+Its state, its log and what it uses. Never a password or a key.
+  Ihren Zustand, ihr Log und was sie verbraucht. Nie ein Passwort oder einen Schlüssel.
+
+Restart an app
+  Eine App neu starten
+
+The platform looks whether it comes back.
+  Die Plattform schaut nach, ob sie wieder läuft.
+
+Change or update an app
+  Eine App ändern oder aktualisieren
+
+Backed up first, and it goes back if it fails.
+  Vorher wird gesichert, und wenn es nicht klappt, geht es zurück.
+
+Install an app
+  Eine App installieren
+
+From the catalog. Other software waits for you.
+  Aus dem Katalog. Andere Software wartet auf deine Genehmigung.
+
+Work inside an app
+  In einer App arbeiten
+
+Only what you let run by itself, backed up first.
+  Nur, was du von selbst laufen lässt. Vorher wird gesichert.
+
+Restore a backup
+  Backup wiederherstellen
+
+When you ask for it. Its own idea waits for you.
+  Wenn du darum bittest. Seine eigene Idee wartet auf dich.
+
+Remove an app
+  Eine App entfernen
+
+When you ask for it, and the data stays. Its own idea waits for you.
+  Wenn du darum bittest, und die Daten bleiben. Seine eigene Idee wartet auf dich.
+
+Change settings
+  Einstellungen ändern
+
+At once when you ask for one without a password or a key. The rest waits for you.
+  Sofort, wenn du darum bittest und weder Passwort noch Schlüssel dabei ist. Der Rest wartet auf dich.
+
+Act outside
+  Außerhalb handeln
+
+In systems you lent it, what you ask for.
+  In Systemen, die du ihm geliehen hast, worum du bittest.
+
+state and settings
+  Zustand und Einstellungen
+
+Restart ${app}
+  ${app} neu starten
+
+Change ${app}
+  ${app} ändern
+
+Copy ${app}
+  ${app} kopieren
+
+Back up ${app}
+  ${app} sichern
+
+Propose going back for ${app}
+  Rückkehr für ${app} vorschlagen
+
+Propose removing ${app}
+  Entfernen von ${app} vorschlagen
+
+Use the tools of ${app}
+  Werkzeuge von ${app} nutzen
+
+Read the ${READS[r.tool]} of ${app}
+  ${READS[r.tool]} von ${app} lesen
+
+for ${app}
+  für ${app}
+
+[appLogs] logs
+  Log
+
+[appEvents] events
+  Ereignisse
+
+[appUsage] use
+  Verbrauch
+
+[listPods] parts
+  Teile
+
+[listBackups] backups
+  Backups
+
+[listAppTools] tools
+  Werkzeuge

@@ -1,0 +1,20 @@
+Lock ${b.name} out?
+  ${b.name} sperren?
+
+They can sign in nowhere until you unlock them, and the mail that waits is deleted. Mail to them still arrives. The right step when someone else got hold of their password.
+  Eine Anmeldung ist nirgends mehr möglich, bis du entsperrst, und die wartende Mail wird gelöscht. Mail an die Person kommt weiter an. Das ist richtig, wenn jemand anderes an ihr Passwort gekommen ist.
+
+Lock
+  Sperren
+
+Its mail waits
+  Mails warten
+
+{held.why ?? 'It sent far more than usual'}{held.at ? `, ${when(held.at)}` : ''}. Nothing is lost: what waits goes out once {sets ? 'you let' : 'an admin lets'} it.
+  {held.why ?? 'Es hat weit mehr als sonst gesendet'}{held.at ? `, ${when(held.at)}` : ''}. Nichts ist verloren: Was wartet, geht raus, sobald {sets ? 'du es zulässt' : 'ein Admin es zulässt'}.
+
+Let it send
+  Senden lassen
+
+Lock {b.name} out
+  {b.name} sperren

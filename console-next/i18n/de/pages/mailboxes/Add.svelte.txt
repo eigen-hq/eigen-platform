@@ -1,0 +1,62 @@
+own
+  =
+
+shared
+  =
+
+A new mailbox
+  Ein neues Postfach
+
+Make it
+  Anlegen
+
+Kind
+  Art
+
+For one person
+  Für eine Person
+
+Shared
+  Geteilt
+
+Several read it, such as contact or invoices.
+  Mehrere lesen es, etwa kontakt oder rechnungen.
+
+[label] Person
+  Person
+
+Before the @
+  Vor dem @
+
+[placeholder] contact
+  kontakt
+
+Name
+  Name
+
+Contact
+  Kontakt
+
+Who reads it
+  Wer mitliest
+
+Nobody yet
+  Noch niemand
+
+[yes] Done
+  Fertig
+
+An address takes letters from a to z, digits, dots and dashes.
+  Eine Adresse besteht aus Buchstaben von a bis z, Ziffern, Punkten und Bindestrichen.
+
+{address} is there already.
+  {address} gibt es schon.
+
+The address is {address}.
+  Die Adresse ist {address}.
+
+Everyone who reads it can also answer in its name.
+  Alle, die es lesen, können auch in seinem Namen antworten.
+
+It is the first one here, so this takes a few minutes.
+  Es ist das erste hier, deshalb dauert das ein paar Minuten.

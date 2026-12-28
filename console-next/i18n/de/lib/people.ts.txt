@@ -1,0 +1,41 @@
+Admin
+  Admin
+
+Runs everything here.
+  Betreut hier alles.
+
+Manager
+  Manager
+
+Decides updates, restarts and restores of their departments' apps.
+  Entscheidet über Updates, Neustarts und Wiederherstellungen bei den Apps der eigenen Abteilungen.
+
+Auditor
+  Prüfung
+
+Sees everything and its record, changes nothing.
+  Sieht alles samt Protokoll, ändert nichts.
+
+Viewer
+  Betrachter
+
+Sees how the apps are.
+  Sieht, wie es den Apps geht.
+
+Team in ${all.find((d) => d.name === g.parent)?.title}
+  Team in ${all.find((d) => d.name === g.parent)?.title}
+
+Department
+  Abteilung
+
+Sales, accounting, the workshop.
+  Vertrieb, Buchhaltung, die Werkstatt.
+
+Team in ${d.title}
+  Team in ${d.title}
+
+Group
+  Gruppe
+
+People from anywhere, such as a project or a board.
+  Personen von überall, etwa für ein Projekt oder einen Vorstand.

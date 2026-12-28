@@ -1,0 +1,149 @@
+One more place for backups
+  Noch ein Ort für Backups
+
+Move the backups
+  Backups umziehen
+
+Where shall backups go?
+  Wohin sollen Backups gehen?
+
+It gets a copy of every backup. At another company it also helps when the first one closes or locks your account.
+  Er bekommt eine Kopie jedes Backups. Bei einer anderen Firma hilft er auch, wenn die erste schließt oder dein Konto sperrt.
+
+New backups go there once it works. The ones there are stay where they are.
+  Neue Backups gehen dorthin, sobald es klappt. Die bisherigen bleiben, wo sie sind.
+
+Best away from this server, so a fire or a theft does not take both.
+  Am besten weit weg von diesem Server, damit ein Brand oder Diebstahl nicht beide trifft.
+
+Try it and add it
+  Ausprobieren und hinzufügen
+
+Try it and use it
+  Ausprobieren und verwenden
+
+Cloud storage
+  Cloud-Speicher
+
+Hetzner Object Storage, or any other that speaks S3.
+  Hetzner Object Storage oder jeder andere, der S3 spricht.
+
+Storage Box or server
+  Storage Box oder Server
+
+A Hetzner Storage Box, or a server one reaches by SSH.
+  Eine Hetzner Storage Box oder ein Server, der per SSH erreichbar ist.
+
+Nextcloud folder
+  Nextcloud-Ordner
+
+Also ownCloud, or a NAS that offers WebDAV.
+  Auch ownCloud oder ein NAS mit WebDAV.
+
+Network drive
+  Netzlaufwerk
+
+A NAS or a Windows share in the office.
+  Ein NAS oder eine Windows-Freigabe im Büro.
+
+Another service
+  Anderer Dienst
+
+Hetzner in ${city}
+  Hetzner in ${city}
+
+Hetzner Storage Box
+  =
+
+Another server
+  Anderer Server
+
+Kind
+  Art
+
+Where
+  Wo
+
+[label] Address
+  Adresse
+
+[aria-label] Address
+  Adresse
+
+Region
+  =
+
+Can stay empty
+  Kann leer bleiben
+
+Open a project at <a>Hetzner</a>, then Security, S3 Credentials, Generate credentials. It shows both keys once.
+  Öffne bei <a>Hetzner</a> ein Projekt, dann Security, S3 Credentials, Generate credentials. Dort siehst du beide Schlüssel einmal.
+
+Access key
+  Zugriffsschlüssel
+
+Secret key
+  Geheimer Schlüssel
+
+Bucket
+  Bucket
+
+Empty: a new one is made
+  Leer: Ein neuer wird angelegt
+
+Made by
+  Erstellt von
+
+Nextcloud
+  Nextcloud
+
+[label] ownCloud
+  =
+
+Something else
+  Etwas anderes
+
+Share
+  Freigabe
+
+[placeholder] backups
+  =
+
+User
+  Benutzername
+
+Signs in with
+  Meldet sich an mit
+
+A password
+  Passwort
+
+A key
+  Ein Schlüssel
+
+Its public half has to be on the server already.
+  Die öffentliche Hälfte muss schon auf dem Server sein.
+
+Private key
+  Privater Schlüssel
+
+[label] Password
+  Passwort
+
+[aria-label] Password
+  Passwort
+
+Port
+  Port
+
+Domain
+  Domain
+
+Without encryption
+  Ohne Verschlüsselung
+
+The address begins with http. That is fine only inside your own network.
+  Die Adresse beginnt mit http. Das ist nur im eigenen Netz in Ordnung.
+
+Folder
+  Ordner

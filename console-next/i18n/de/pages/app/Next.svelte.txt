@@ -1,0 +1,83 @@
+${personName(users.value, owner)} decides this, it is their own app.
+  Das entscheidet ${personName(users.value, owner)}, es ist eine eigene App.
+
+Someone who runs the platform decides this.
+  Das entscheidet jemand, der die Plattform betreut.
+
+How shall it be set up?
+  Wie soll sie eingerichtet werden?
+
+It is read and understood. Say what it is called here and who it is for.
+  Sie ist gelesen und verstanden. Sag, wie sie hier heißt und für wen sie ist.
+
+Its name here
+  Ihr Name hier
+
+For whom
+  Für wen
+
+The company
+  Die Firma
+
+Only me
+  Nur ich
+
+It runs as your own app, and nobody else opens it.
+  Sie läuft als deine eigene App, und niemand sonst öffnet sie.
+
+Set it up
+  Einrichten
+
+It wants to reach further than itself
+  Sie will mehr erreichen als sich selbst
+
+What you do not allow it goes without.
+  Worauf du nicht zustimmst, darauf verzichtet sie.
+
+Go on without them
+  Ohne weitermachen
+
+Allow only these
+  Nur diese erlauben
+
+Allow and go on
+  Erlauben und weiter
+
+It needs what only you know
+  Sie braucht etwas, das nur du weißt
+
+What you enter is kept safe here, and nobody can read it again.
+  Was du einträgst, ist hier sicher aufbewahrt, und niemand kann es wieder lesen.
+
+Can stay empty
+  Kann leer bleiben
+
+Enter and go on
+  Eintragen und weiter
+
+It brings something dangerous
+  Sie bringt etwas Gefährliches mit
+
+Let an agent replace it
+  Agenten ersetzen lassen
+
+The agent asks you
+  Der Agent fragt dich
+
+Your answer
+  Deine Antwort
+
+It is ready
+  Sie ist fertig
+
+Everything is prepared and checked. It runs once you install it.
+  Alles ist vorbereitet und geprüft. Sie läuft, sobald du sie installierst.
+
+Install it
+  Installieren
+
+It did not get here
+  Sie ist nicht hier angekommen
+
+Try again
+  Erneut versuchen

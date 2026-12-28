@@ -66,13 +66,23 @@ export function appStands(a: App): Standing {
   if (a.trouble) return { say: "Down", tone: "bad" };
   switch (a.phase) {
     case "Ready":
-      return { say: "Runs" };
+      return { say: "Runs", well: true };
     case "NeedsAttention":
       return { say: "Needs a look", tone: "look" };
     case "RollingBack":
       return { say: "Going back" };
     case "":
       return { say: "Starting" };
+    case "Installing":
+      return { say: "Being installed" };
+    case "Updating":
+      return { say: "Being updated" };
+    case "Restoring":
+      return { say: "Being restored" };
+    case "Removing":
+      return { say: "Being removed" };
+    case "Paused":
+      return { say: "Paused" };
     default:
       return { say: a.phase };
   }

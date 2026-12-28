@@ -1,0 +1,2 @@
+flex min-h-8 gap-3 rounded-md px-1 pointer-coarse:min-h-9 pointer-coarse:items-center
+  =

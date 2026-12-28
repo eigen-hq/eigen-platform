@@ -1,0 +1,35 @@
+[title] Open
+  Offen
+
+Decided
+  Entschieden
+
+Save the list of all cases
+  Liste aller Fälle speichern
+
+Say that data got out
+  Datenpanne melden
+
+Search cases
+  Fälle suchen
+
+What happened
+  Was passiert ist
+
+Known since
+  Bekannt seit
+
+Time left
+  Restzeit
+
+State
+  Zustand
+
+No case found
+  Kein Fall gefunden
+
+No data got out
+  Keine Datenpanne
+
+When a mail went to the wrong address or a stick is lost, say so here. The platform opens a case itself when an app was attacked or a computer is lost.
+  Wenn eine Mail an die falsche Adresse ging oder ein Stick verloren ist, sag es hier. Die Plattform legt selbst einen Fall an, wenn eine App angegriffen wurde oder ein Computer verloren ist.

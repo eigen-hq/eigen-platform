@@ -1,0 +1,11 @@
+Page not found
+  Seite nicht gefunden
+
+{title} | Console
+  =
+
+There is no page here
+  Hier ist keine Seite
+
+The address may be old. Every page is in the side bar.
+  Vielleicht ist die Adresse alt. Alle Seiten findest du in der Seitenleiste.

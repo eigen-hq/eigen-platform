@@ -1,0 +1,35 @@
+Try again in a moment.
+  Versuch es gleich noch einmal.
+
+Says it only reads.
+  Liest nach eigener Angabe nur.
+
+No longer offered.
+  Wird nicht mehr angeboten.
+
+What the agents use there
+  Was die Agenten dort nutzen
+
+Its tools
+  Die Werkzeuge
+
+It does not say what it can do
+  Es sagt nicht, was es kann
+
+No longer offered
+  Nicht mehr angeboten
+
+Do not use {n}
+  {n} nicht nutzen
+
+Asking it what it can do
+  Fragt, was es kann
+
+It offers nothing to use.
+  Es bietet nichts zum Nutzen an.
+
+Nothing yet. Pick what they may use.
+  Noch nichts. Wähle, was sie nutzen dürfen.
+
+Nothing yet.
+  Noch nichts.

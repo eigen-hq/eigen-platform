@@ -1,0 +1,50 @@
+the apps
+  die Apps
+
+Connected
+  Verbunden
+
+Set by hand
+  Von Hand eingetragen
+
+Domains
+  Domains
+
+Records still to do
+  Offene Einträge
+
+Records in place
+  Fertige Einträge
+
+Add
+  Hinzufügen
+
+Connect a domain
+  Domain verbinden
+
+Use another domain for mail
+  Andere Domain für Mail nehmen
+
+Search domains
+  Domains suchen
+
+Name
+  Name
+
+Where
+  Wo
+
+Type
+  Art
+
+State
+  Zustand
+
+Nothing found
+  Nichts gefunden
+
+No domains yet
+  Noch keine Domains
+
+[listed] mail
+  Mail

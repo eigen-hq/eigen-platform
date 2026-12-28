@@ -1,0 +1,182 @@
+Turn it off
+  Ausschalten
+
+Keep attackers out
+  Angreifer aussperren
+
+Who guesses passwords or looks for weak spots is refused for 4 hours.
+  Wer Passwörter rät oder nach Schwachstellen sucht, wird 4 Stunden lang abgewiesen.
+
+Let attackers try on?
+  Angreifer weiter probieren lassen?
+
+They can guess passwords as long as they like. It also stops looking for known attacks.
+  Sie können Passwörter raten, so lange sie wollen. Auch nach bekannten Angriffen wird dann nicht mehr gesucht.
+
+Stop known attacks
+  Bekannte Angriffe stoppen
+
+What uses a known vulnerability is stopped before it reaches an app.
+  Was eine bekannte Sicherheitslücke ausnutzt, wird gestoppt, bevor es eine App erreicht.
+
+Stop looking for known attacks?
+  Nicht mehr nach bekannten Angriffen suchen?
+
+A known vulnerability in an app then lets them in.
+  Eine bekannte Sicherheitslücke in einer App lässt sie dann hinein.
+
+Learn from others
+  Von anderen lernen
+
+Who attacked other servers is refused here too. In return yours are told who attacked here.
+  Wer andere Server angegriffen hat, wird auch hier abgewiesen. Dafür erfahren die anderen, wer hier angegriffen hat.
+
+Share who attacks you?
+  Weitergeben, wer dich angreift?
+
+The addresses that attack you go to CrowdSec, who keep the list for everyone. Nothing about your people or data does.
+  Die Adressen, die dich angreifen, gehen an CrowdSec. Dort wird die Liste für alle geführt. Über deine Leute oder Daten geht nichts raus.
+
+Share and learn
+  Weitergeben und lernen
+
+No limit
+  Kein Limit
+
+Mail one person sends
+  Mails, die eine Person sendet
+
+The rest waits and goes out later.
+  Der Rest wartet und geht später raus.
+
+an hour
+  pro Stunde
+
+A stolen mailbox can then send spam without end.
+  Ein gestohlenes Postfach kann dann ohne Ende Spam senden.
+
+Mail one person sends in a day
+  Mails, die eine Person am Tag sendet
+
+a day
+  pro Tag
+
+What one app sends out
+  Was eine App nach außen sendet
+
+So nobody can use it to flood others. Running apps take it in the next night for updates.
+  Damit niemand mit ihr andere überlasten kann. Laufende Apps übernehmen es in der nächsten Nacht für Updates.
+
+Somebody who gets into an app can then flood others with it.
+  Wer in eine App eindringt, kann dann mit ihr andere überlasten.
+
+Servers one app talks to
+  Server, mit denen eine App spricht
+
+One that reaches for more is cut off at once.
+  Eine, die nach mehr greift, wird sofort getrennt.
+
+a minute
+  pro Minute
+
+Somebody who gets into an app can then look for victims from here.
+  Wer in eine App eindringt, kann dann von hier aus nach Opfern suchen.
+
+AI one app uses
+  KI, die eine App nutzt
+
+Past it, its AI stops for the day, so nothing runs up your bill.
+  Danach pausiert ihre KI für den Tag, damit nichts deine Rechnung hochtreibt.
+
+tokens a day
+  Tokens pro Tag
+
+A program that runs wild can then use up your budget.
+  Ein Programm, das aus dem Ruder läuft, kann dann dein Budget aufbrauchen.
+
+${l.title}: no limit any more?
+  ${l.title}: kein Limit mehr?
+
+How people sign in
+  Wie sich Personen anmelden
+
+With the phone too, for everyone
+  Auch mit dem Handy, für alle
+
+Who has none set up does so at the next sign-in.
+  Wer noch keins verbunden hat, tut es bei der nächsten Anmeldung.
+
+Let people in with a password alone?
+  Nur mit Passwort hereinlassen?
+
+Who gets hold of a password then gets into everything that person may open.
+  Wer an ein Passwort kommt, kommt dann an alles, was diese Person öffnen darf.
+
+A new password has at least
+  Ein neues Passwort hat mindestens
+
+The ones people have stay as they are.
+  Bestehende Passwörter bleiben, wie sie sind.
+
+character
+  Zeichen|Zeichen
+
+What is kept out
+  Was ausgesperrt wird
+
+Never refuse the office
+  Das Büro nie abweisen
+
+Its address on the internet, such as 203.0.113.7. Several with a comma between.
+  Seine Adresse im Internet, etwa 203.0.113.7. Mehrere mit Komma getrennt.
+
+No address yet
+  Noch keine Adresse
+
+None
+  Keine
+
+What goes out
+  Was rausgeht
+
+Hold who sends spam
+  Anhalten, wer Spam sendet
+
+A mailbox that suddenly sends far more than usual waits for you.
+  Ein Postfach, das plötzlich weit mehr als sonst sendet, wartet auf dich.
+
+Let a mailbox send on?
+  Ein Postfach weitersenden lassen?
+
+Spam from a stolen mailbox goes on until somebody notices.
+  Spam aus einem gestohlenen Postfach geht weiter, bis es jemand merkt.
+
+When everything updates
+  Wann alles aktualisiert wird
+
+Begins at
+  Beginnt um
+
+Each app is backed up first, and goes back by itself if it does not work.
+  Jede App wird vorher gesichert und geht von selbst zurück, wenn es nicht klappt.
+
+Is over by
+  Ist vorbei um
+
+hour
+  Stunde|Stunden
+
+By the clock of
+  Nach der Uhr von
+
+UTC, none was set
+  UTC, keine eingestellt
+
+Where you are now
+  Wo du gerade bist
+
+Own apps, when their code changes
+  Eigene Apps, wenn sich ihr Code ändert
+
+Otherwise each new version of them waits for a yes.
+  Sonst wartet jede neue Version auf Genehmigung.

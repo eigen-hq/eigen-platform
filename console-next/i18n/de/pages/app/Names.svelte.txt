@@ -1,0 +1,101 @@
+Being set up
+  Wird eingerichtet
+
+Works
+  In Ordnung
+
+No certificate yet
+  Noch kein Zertifikat
+
+Almost there
+  Gleich fertig
+
+Points elsewhere
+  Zeigt woandershin
+
+Not possible here
+  Geht hier nicht
+
+${reason}, from the console
+  ${reason}, in der Console
+
+That one belongs to the platform. Take a name of a domain of your own.
+  Der gehört der Plattform. Nimm einen Namen deiner eigenen Domain.
+
+It leads here already.
+  Er führt schon hierher.
+
+A name looks like shop.example.com.
+  Ein Name sieht aus wie shop.example.com.
+
+A name of your own for ${title}
+  Ein eigener Name für ${title}
+
+It leads people to ${access.domain ?? here}. The app restarts once for it.
+  Er führt zu ${access.domain ?? here}. Die App startet dafür einmal neu.
+
+It becomes the address of ${title}. ${here} goes on working. The app restarts once for it.
+  Er wird die Adresse von ${title}. ${here} funktioniert weiter. Die App startet dafür einmal neu.
+
+Use it
+  Verwenden
+
+lead ${clean} to ${title}
+  ${clean} zu ${title} führen
+
+Make it the address
+  Als Adresse nehmen
+
+make ${n.name} the address of ${title}
+  ${n.name} zur Adresse von ${title} machen
+
+Remove
+  Entfernen
+
+Remove ${n.name}?
+  ${n.name} entfernen?
+
+Links to it stop working.${n.role === "first" ? ` ${title} is at ${here} again.` : ""}
+  Links dorthin funktionieren nicht mehr.${n.role === "first" ? ` ${title} ist dann wieder unter ${here} erreichbar.` : ""}
+
+remove ${n.name} from ${title}
+  ${n.name} von ${title} entfernen
+
+Name
+  Name
+
+Leads to
+  Führt zu
+
+Use a name of your own
+  Eigenen Namen verwenden
+
+Names of your own
+  Eigene Namen
+
+Its address
+  Adresse
+
+Leads there
+  Führt dorthin
+
+The domain does not point here yet. The platform can set that for you.
+  Die Domain zeigt noch nicht hierher. Die Plattform kann das für dich eintragen.
+
+Set it for me
+  Für mich eintragen
+
+Set {records.length > 1 ? "these records" : "this record"} where the domain is kept. The rest happens by itself.
+  Trag {records.length > 1 ? "diese Einträge" : "diesen Eintrag"} dort ein, wo die Domain verwaltet wird. Der Rest passiert von selbst.
+
+Record {r.type}
+  Eintrag {r.type}
+
+Copy the name
+  Name kopieren
+
+Copy what it holds
+  Inhalt kopieren
+
+None yet. It is at {here}.
+  Noch keine. Sie ist unter {here} erreichbar.

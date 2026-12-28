@@ -1,0 +1,29 @@
+Anthropic
+  Anthropic
+
+Create key
+  =
+
+OpenAI
+  =
+
+Create new secret key
+  =
+
+Mistral
+  =
+
+Create new key
+  =
+
+OpenRouter
+  =
+
+Create API Key
+  =
+
+This cell
+  Diese Plattform
+
+${dollars(m.input)} to read, ${dollars(m.output)} to write a million tokens
+  ${dollars(m.input)} fürs Lesen, ${dollars(m.output)} fürs Schreiben von einer Million Tokens

@@ -1,0 +1,86 @@
+Replace what ${r.name} holds?
+  Ersetzen, was ${r.name} enthält?
+
+Mail for this domain then arrives here and no longer where it does now.
+  Mail für diese Domain kommt dann hier an und nicht mehr dort, wo sie es jetzt tut.
+
+Who may send for this domain now still may. This platform's mail server is added.
+  Wer jetzt für diese Domain senden darf, darf es weiterhin. Der Mailserver dieser Plattform kommt dazu.
+
+Whatever is reached under this name now is then no longer reached.
+  Was jetzt unter diesem Namen erreichbar ist, ist es dann nicht mehr.
+
+Replace it
+  Austauschen
+
+It is missing
+  Er fehlt
+
+The platform can set it for you.
+  Die Plattform kann ihn für dich eintragen.
+
+An admin can have the platform set it.
+  Ein Admin kann ihn von der Plattform eintragen lassen.
+
+Set it where the domain is kept.
+  Trag ihn dort ein, wo die Domain verwaltet wird.
+
+Set it
+  Eintragen
+
+Something else is there
+  Dort steht etwas anderes
+
+Someone set it for another purpose, so it is replaced only when {sets ? 'you say' : 'an admin says'} so.
+  Jemand hat es für einen anderen Zweck eingetragen. Deshalb wird es nur ersetzt, wenn {sets ? 'du es sagst' : 'ein Admin es sagt'}.
+
+Only you can set it
+  Das kannst nur du eintragen
+
+It is set by hand
+  Er wird von Hand eingetragen
+
+The company that hosts the machine sets it: send them the name and what it should hold.
+  Die Firma, bei der der Server steht, trägt ihn ein: Schick ihr den Namen und den Inhalt.
+
+Set it where the domain is kept, or connect the domain and the platform does it.
+  Trag ihn dort ein, wo die Domain verwaltet wird, oder verbinde die Domain, dann macht es die Plattform.
+
+Nobody answered
+  Niemand hat geantwortet
+
+The server that keeps this domain did not answer just now. The platform looks again by itself.
+  Der Server, der diese Domain verwaltet, hat gerade nicht geantwortet. Die Plattform schaut von selbst noch einmal nach.
+
+State
+  Zustand
+
+Name
+  Name
+
+Type
+  Art
+
+Kept by
+  Verwaltet von
+
+The platform keeps it right
+  Die Plattform hält ihn richtig
+
+Set by hand
+  Von Hand eingetragen
+
+What it holds
+  Was darin steht
+
+What it should hold
+  Was darin stehen soll
+
+What it holds now
+  Der Stand jetzt
+
+Domain
+  Domain
+
+Copy what it should hold
+  Sollinhalt kopieren

@@ -1,12 +1,14 @@
 // Where the texts and their words lie.
 import { existsSync, globSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { put, type Put } from "./put.ts";
 import { read, type Words } from "./words.ts";
 
 /** The languages besides English: how each writes dates and numbers, and whether all its words are there. Until then only CELL_LANG shows it, and what is missing fails nothing. */
 export const LANGUAGES: Record<string, { locale: string; ready: boolean }> = { de: { locale: "de-DE", ready: true } };
 
-const ROOT = new URL("..", import.meta.url).pathname;
+/** The console whose words these are: this one, or the one WORDS_OF names, such as ../console-next. */
+const ROOT = process.env.WORDS_OF ? `${resolve(process.env.WORDS_OF)}/` : new URL("..", import.meta.url).pathname;
 const UI = "node_modules/@cell/ui/dist/src/";
 // Names of products and of code, and the tests of the shared parts: nobody reads them on a page.
 const SKIP = /\/(logos[\w-]*|highlight|schema\.d|icons)\.(ts|js)$|\.d\.ts$|\/a11y\//;
@@ -14,6 +16,8 @@ const SKIP = /\/(logos[\w-]*|highlight|schema\.d|icons)\.(ts|js)$|\.d\.ts$|\/a11
 /** A source file by its path below console/, undefined when nobody reads anything in it. */
 export function textFile(path: string): string | undefined {
   const file = path.startsWith(ROOT) ? path.slice(ROOT.length) : path;
+  // The other console takes hardly anything of the shared parts, and nothing one reads.
+  if (process.env.WORDS_OF && file.startsWith(UI)) return undefined;
   return /^(src\/|node_modules\/@cell\/ui\/dist\/src\/).*\.(svelte|ts|js)$/.test(file) && !SKIP.test(file) ? file : undefined;
 }
 export const textFiles = (): string[] => globSync(["src/**/*.{svelte,ts}", `${UI}**/*.{svelte,js}`], { cwd: ROOT }).filter(textFile).sort();
@@ -34,5 +38,5 @@ export const words = (path: string): Words => (existsSync(path) ? read(readFileS
 export const enums = (): Set<string> =>
   new Set([...readFileSync(`${ROOT}../api/openapi.yaml`, "utf8").matchAll(/\benum: *\[([^\]]*)\]/g)].flatMap((m) => m[1]!.split(",").map((w) => w.trim().replace(/^["']|["']$/g, ""))));
 
-/** A file in another language. */
-export const said = (lang: string, file: string, code: string, api: ReadonlySet<string>): Put => put(file, code, words(wordsFile(lang, file)), words(commonFile(lang)), LANGUAGES[lang]!.locale, api);
+/** A file in another language, or in both where when picks one. */
+export const said = (lang: string, file: string, code: string, api: ReadonlySet<string>, when?: string): Put => put(file, code, words(wordsFile(lang, file)), words(commonFile(lang)), LANGUAGES[lang]!.locale, api, when);

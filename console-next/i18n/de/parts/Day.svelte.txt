@@ -1,0 +1,8 @@
+Another day
+  Anderer Tag
+
+{label}, the date
+  {label}, das Datum
+
+Set this day
+  Diesen Tag nehmen

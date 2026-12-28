@@ -1,0 +1,32 @@
+Read it with
+  Lesen mit
+
+A token
+  Ein Token
+
+You make it where the repository is kept.
+  Du erstellst es dort, wo das Repository liegt.
+
+A key
+  Ein Schlüssel
+
+The platform makes one, and you add it to the repository.
+  Die Plattform erzeugt einen, und du trägst ihn beim Repository ein.
+
+[label] Token
+  Token
+
+[aria-label] Token
+  Token
+
+User
+  Benutzername
+
+Mostly not needed
+  Meist nicht nötig
+
+Add this key to the repository's settings, as a deploy key that only reads.
+  Trag diesen Schlüssel in den Einstellungen des Repositorys ein, als Deploy-Schlüssel, der nur liest.
+
+Copy the key
+  Schlüssel kopieren

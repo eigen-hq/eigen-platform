@@ -1,0 +1,83 @@
+The cell
+  Die Plattform
+
+Under way
+  In Arbeit
+
+[title] Ended
+  Beendet
+
+Stop the agent?
+  Agenten stoppen?
+
+It ends here. What it has done so far stays as it is.
+  Hier ist dann Schluss. Was er bisher getan hat, bleibt.
+
+Stop it
+  Stoppen
+
+Search tasks
+  Aufgaben suchen
+
+[label] Task
+  Aufgabe
+
+Asked by
+  Angefragt von
+
+[label] Agent
+  Agent
+
+When
+  Wann
+
+State
+  Zustand
+
+No task found
+  Keine Aufgabe gefunden
+
+No tasks yet
+  Noch keine Aufgaben
+
+Try another word.
+  Versuch es mit einem anderen Wort.
+
+What agents work on shows up here.
+  Woran Agenten arbeiten, erscheint hier.
+
+About
+  Thema
+
+Started
+  Gestartet
+
+[label] Ended
+  Beendet
+
+Work done
+  Erledigt
+
+[many] step
+  Schritt|Schritte
+
+What it asks
+  Was er fragt
+
+What it says
+  Was im Log steht
+
+What a person has to do
+  Was eine Person tun muss
+
+What it waits for
+  Worauf er wartet
+
+Your answer
+  Deine Antwort
+
+Files
+  Dateien
+
+Stop the agent
+  Agenten stoppen

@@ -1,0 +1,41 @@
+All of
+  Alle von
+
+Did not renew
+  Nicht verlängert
+
+Valid
+  Gültig
+
+Not there yet
+  Noch nicht da
+
+Search addresses
+  Adressen suchen
+
+[label] Address
+  Adresse
+
+Renews itself
+  Verlängert sich selbst
+
+Valid until
+  Gültig bis
+
+State
+  Zustand
+
+No address found
+  Keine Adresse gefunden
+
+No certificates yet
+  Noch keine Zertifikate
+
+Valid since
+  Gültig seit
+
+What it is for
+  Wofür es da ist
+
+It lets browsers open this address safely. The platform gets it and renews it by itself.
+  Damit öffnen Browser diese Adresse sicher. Die Plattform holt und verlängert es von selbst.

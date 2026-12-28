@@ -1,0 +1,158 @@
+Take ${p.name || "this phone"} out?
+  ${p.name || "Dieses Handy"} entfernen?
+
+Its codes sign you in no more.
+  Mit seinen Codes kannst du dich dann nicht mehr anmelden.
+
+Take it out
+  Entfernen
+
+Your account
+  Dein Konto
+
+Company
+  Firma
+
+May do
+  Darf
+
+Change everything here
+  Hier alles ändern
+
+See everything here
+  Hier alles sehen
+
+Mail goes to
+  Mailadresse
+
+Add an address
+  Adresse hinzufügen
+
+Code from the mail to {to}
+  Code aus der Mail an {to}
+
+Code from the mail
+  Code aus der Mail
+
+Six digits
+  Sechs Ziffern
+
+Until now it went to {before}
+  Bisher ging sie an {before}
+
+Take it back
+  Zurücknehmen
+
+[title] Sign-in
+  Anmeldung
+
+Name
+  Name
+
+[label] Password
+  Passwort
+
+Set ${stamp(signIn.value.passwordSet)}
+  Gesetzt am ${stamp(signIn.value.passwordSet)}
+
+None yet
+  Noch keine
+
+Phone
+  Handy
+
+Your phone
+  Dein Handy
+
+Take {p.name || 'this phone'} out
+  {p.name || 'Dieses Handy'} entfernen
+
+Not set up
+  Nicht verbunden
+
+Download a copy of your data
+  Kopie deiner Daten herunterladen
+
+How agents work with you
+  Wie Agenten mit dir arbeiten
+
+Language
+  Sprache
+
+Answers
+  Antworten
+
+Short
+  Kurz
+
+Normal
+  =
+
+Long
+  Lang
+
+Words
+  Ausdrucksweise
+
+Plain
+  Einfach
+
+Technical terms are explained.
+  Fachbegriffe werden erklärt.
+
+Technical
+  Technisches
+
+With versions, limits and logs.
+  Mit Versionen, Grenzwerten und Logs.
+
+Quiet hours
+  Ruhezeiten
+
+Quiet from
+  Ruhig ab
+
+None
+  Keine
+
+to
+  bis
+
+Quiet until
+  Ruhig bis
+
+Time zone
+  Zeitzone
+
+A word in the morning on what waits
+  Morgens kurz sagen, was wartet
+
+In an emergency
+  Im Notfall
+
+Mail me too
+  Auch mir mailen
+
+Also in your quiet hours.
+  Auch in deinen Ruhezeiten.
+
+Only the company's channels
+  Nur über die Kanäle der Firma
+
+Without any, you get a mail still.
+  Gibt es keine, bekommst du trotzdem eine Mail.
+
+Where you are signed in
+  Wo du angemeldet bist
+
+${s.browser} on ${s.system}
+  ${s.browser} auf ${s.system}
+
+Another device
+  Anderes Gerät
+
+Here
+  Hier
+
+Sign out {where}
+  {where} abmelden

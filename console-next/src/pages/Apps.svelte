@@ -67,7 +67,7 @@
     if (order.value === "size") return [{ items: [...shown].sort((a, b) => bytes(b) - bytes(a)) }];
     // First what needs a look, last what simply runs.
     if (order.value === "state") {
-      const urgent = (a: App) => ({ bad: 0, look: 1, none: appStands(a).say === "Runs" ? 3 : 2 })[appStands(a).tone ?? "none"];
+      const urgent = (a: App) => ({ bad: 0, look: 1, none: appStands(a).well ? 3 : 2 })[appStands(a).tone ?? "none"];
       return under([...shown].sort((a, b) => urgent(a) - urgent(b)), (a) => appStands(a).say);
     }
     return under(shown, order.value === "category" ? category : who).sort((a, b) => Number(a.title === OTHER) - Number(b.title === OTHER) || a.title.localeCompare(b.title));
@@ -98,7 +98,7 @@
   {all}
   key={(a) => a.name}
   {name}
-  stands={(a) => (appStands(a).say === "Runs" ? undefined : appStands(a))}
+  stands={(a) => (appStands(a).well ? undefined : appStands(a))}
   empty={personal ? "No personal apps" : "No apps yet"}
   emptyText={personal ? "An app that someone runs for themselves shows up here." : "What you install from the catalog shows up here."}
 >

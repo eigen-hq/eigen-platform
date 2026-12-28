@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** How something stands: a color only where there is something to do. */
-  export type Standing = { say: string; tone?: "look" | "bad" };
+  export type Standing = { say: string; tone?: "look" | "bad"; /** As it should be, so where little room is nothing is said of it. */ well?: true };
 </script>
 
 <script lang="ts">

@@ -1,0 +1,122 @@
+${say(n)} of
+  ${say(n)} von
+
+For ${many(Number(h), "hour")} from now
+  Ab jetzt für ${many(Number(h), "Stunde|Stunden")}
+
+Is ${n.name} gone for good?
+  Ist ${n.name} endgültig weg?
+
+Its apps start on the other machines. Data that lay only on it comes back from each app's newest backup; what no backup holds starts empty.
+  Seine Apps starten auf den anderen Servern. Daten, die nur auf ihm lagen, kommen aus dem neuesten Backup jeder App zurück. Was kein Backup enthält, beginnt leer.
+
+It is gone
+  Er ist weg
+
+It is all there is: a new one brings back every app from the backups.
+  Es gibt nur ihn: Ein neuer holt jede App aus den Backups zurück.
+
+It runs the platform itself. While it is away the apps go on, but nothing new starts.
+  Auf ihm läuft die Plattform selbst. Ist er weg, laufen die Apps weiter, aber nichts Neues startet.
+
+While it is away its apps start on the other machines, unless their data is only here.
+  Ist er weg, starten seine Apps auf den anderen Servern, außer ihre Daten sind nur hier.
+
+Its apps start on the other machines.
+  Seine Apps starten auf den anderen Servern.
+
+Nothing is missing, no app runs on it.
+  Nichts fehlt, auf ihm läuft keine App.
+
+${alone.join(", ")} ${alone.length === 1 ? "comes" : "come"} back from the newest backup.
+  ${alone.join(", ")} ${alone.length === 1 ? "kommt" : "kommen"} aus dem neuesten Backup zurück.
+
+It counts as gone
+  Er gilt als weg
+
+Its apps run on the other machines. If it comes back, it takes work again.
+  Seine Apps laufen auf den anderen Servern. Kommt er zurück, übernimmt er wieder Arbeit.
+
+It is being emptied
+  Er wird geleert
+
+${n.leaving.data ? `${size(n.leaving.data)} still to move. ` : ""}Its apps go to the other machines, then it leaves by itself.
+  ${n.leaving.data ? `Noch ${size(n.leaving.data)} zu verschieben. ` : ""}Seine Apps ziehen auf die anderen Server, dann geht er von selbst.
+
+Keep it after all
+  Doch behalten
+
+It stopped answering {when(n.since)}
+  Er hat {when(n.since)} aufgehört zu antworten
+
+Is it on, and online? If you rent it, restart it on your provider's page. That often brings it back within minutes, and nothing has to move.
+  Ist er an und online? Wenn du ihn mietest, starte ihn auf der Seite deines Anbieters neu. Oft ist er so in wenigen Minuten zurück, und nichts muss umziehen.
+
+It will not come back
+  Er kommt nicht zurück
+
+State
+  Zustand
+
+Since
+  Seit
+
+Place
+  Standort
+
+Such as Office Berlin
+  Zum Beispiel Büro Berlin
+
+Trusted with sensitive data
+  Für sensible Daten freigegeben
+
+Planned work
+  Geplante Arbeiten
+
+No alarm until ${stamp(planned)}
+  Kein Alarm bis ${stamp(planned)}
+
+None
+  Keine
+
+Until ${stamp(planned)}
+  Bis ${stamp(planned)}
+
+It is done
+  Sie sind fertig
+
+Nobody is alarmed when it is away meanwhile.
+  Niemand wird alarmiert, wenn er in dieser Zeit weg ist.
+
+Sensitive data
+  Sensible Daten
+
+Trusted with it
+  Dafür freigegeben
+
+System
+  System
+
+[label] Address
+  Adresse
+
+Here since
+  Hier seit
+
+How full it is
+  Wie voll er ist
+
+Processor
+  Prozessor
+
+core
+  Kern|Kerne
+
+Memory
+  Arbeitsspeicher
+
+Disk
+  Platte
+
+If it fails
+  Wenn er ausfällt

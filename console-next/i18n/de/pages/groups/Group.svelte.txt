@@ -1,0 +1,80 @@
+Group
+  Gruppe
+
+${many(it.members.length, "person stays", "people stay")} here, with everything of theirs.
+  ${many(it.members.length, "Person bleibt", "Personen bleiben")} hier, mit allem, was ihnen gehört.
+
+Nobody is in it.
+  Niemand ist darin.
+
+${a.title} then opens to admins only${a.lose.length ? `, no longer to ${named(a.lose)}` : ""}.
+  ${a.title} öffnet sich dann nur noch für Admins${a.lose.length ? `, nicht mehr für ${named(a.lose)}` : ""}.
+
+${a.title} closes for ${named(a.lose)}.
+  ${a.title} schließt sich für ${named(a.lose)}.
+
+${listed([...new Set(it.tools.map((t) => t.title))])} can no longer use other apps for them.
+  ${listed([...new Set(it.tools.map((t) => t.title))])} kann dann keine anderen Apps mehr für sie nutzen.
+
+That cannot be undone.
+  Das lässt sich nicht rückgängig machen.
+
+Remove ${g.title}?
+  ${g.title} entfernen?
+
+Remove
+  Entfernen
+
+${g.title} still has teams
+  ${g.title} hat noch Teams
+
+${listed(teams.map((t) => t.title))} ${teams.length === 1 ? "goes" : "go"} first, or ${teams.length === 1 ? "moves" : "move"} to another department.
+  Zuerst ${teams.length === 1 ? "muss" : "müssen"} ${listed(teams.map((t) => t.title))} weg oder in eine andere Abteilung.
+
+Open ${teams[0]!.title}
+  ${teams[0]!.title} öffnen
+
+Name
+  Name
+
+Kind
+  Art
+
+Runs the platform
+  Betreut die Plattform
+
+[title] People
+  Personen
+
+Add people
+  Personen hinzufügen
+
+Add
+  Hinzufügen
+
+Program
+  Programm
+
+From outside
+  Von außen
+
+Take {p.name} out
+  {p.name} herausnehmen
+
+Nobody yet
+  Noch niemand
+
+Teams
+  Teams
+
+[many] person
+  Person
+
+[many] people
+  Personen
+
+Opens for them
+  Öffnet sich für sie
+
+Remove this group
+  Gruppe entfernen

@@ -1,0 +1,14 @@
+keyed flex size-8 items-center justify-center rounded-lg text-foreground enabled:cursor-pointer disabled:opacity-50 [&_svg]:size-4
+  =
+
+Where you were
+  Wo du warst
+
+Back
+  Zurück
+
+Forward
+  Vorwärts
+
+Path
+  Pfad

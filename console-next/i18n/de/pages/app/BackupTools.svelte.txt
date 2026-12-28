@@ -1,0 +1,29 @@
+Not keep it for good any more?
+  Nicht mehr dauerhaft behalten?
+
+It goes with the others once it is older than ${many(kept.value?.retentionDays ?? 30, "day")}.
+  Es geht mit den anderen, sobald es älter ist als ${many(kept.value?.retentionDays ?? 30, "Tag|Tage")}.
+
+Let it go
+  Freigeben
+
+Take ${name} back to ${stamp(b.completedAt)}?
+  ${name} auf den ${stamp(b.completedAt)} zurücksetzen?
+
+What people did in it since then is gone from the app. It is backed up first, so you can come back to today.
+  Was seitdem darin passiert ist, ist dann aus der App verschwunden. Zuerst wird gesichert, damit du zu heute zurückkannst.
+
+Take it back
+  Zurücknehmen
+
+back to ${stamp(b.completedAt)}, from the console
+  zurück auf den ${stamp(b.completedAt)}, in der Console
+
+Kept for good. Let it go
+  Bleibt dauerhaft. Freigeben
+
+Keep for good
+  Dauerhaft behalten
+
+Take the app back to this
+  App darauf zurücksetzen

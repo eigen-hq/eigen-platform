@@ -1,0 +1,35 @@
+Installed
+  Installiert
+
+Did not start, the one before runs again
+  Ist nicht gestartet, die vorherige läuft wieder
+
+Got stuck
+  Ist hängen geblieben
+
+Did not load
+  Wurde nicht geladen
+
+Version
+  Version
+
+Newest
+  Das Neueste
+
+You have it
+  Du hast sie
+
+What happens
+  Was passiert
+
+When
+  Wann
+
+From ${stamp(u.runsAt)}
+  Ab ${stamp(u.runsAt)}
+
+Last looked
+  Zuletzt nachgesehen
+
+Before
+  Früher

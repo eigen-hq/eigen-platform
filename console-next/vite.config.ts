@@ -8,8 +8,12 @@ import { defineConfig, type Plugin } from "vite";
 // this package takes the other console along.
 const mock = async (): Promise<Plugin> => ((await import(new URL("../console/mock/server.ts", import.meta.url).href)) as { mock: () => Plugin }).mock();
 
+// The words of the current console's tools, for this one's files (i18n/de): both languages are in one build, and the side bar switches.
+process.env.WORDS_OF = fileURLToPath(new URL(".", import.meta.url));
+const german = async (): Promise<Plugin> => ((await import(new URL("../console/i18n/plugin.ts", import.meta.url).href)) as { alsoIn: (lang: string, when: string) => Plugin }).alsoIn("de", "globalThis.german");
+
 export default defineConfig(async ({ mode }) => ({
-  plugins: [tailwindcss(), svelte(), ...(mode === "mock" ? [await mock()] : [])],
+  plugins: [await german(), tailwindcss(), svelte(), ...(mode === "mock" ? [await mock()] : [])],
   // No data: URLs: the rules below allow fonts only from the console itself.
   build: { assetsInlineLimit: 0 },
   // What the API sends with the console on a cell (internal/api/console.go), so a build is looked at under the same rules.

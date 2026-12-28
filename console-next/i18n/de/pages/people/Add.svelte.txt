@@ -1,0 +1,65 @@
+here
+  =
+
+Somebody new
+  Jemand Neues
+
+Add them
+  Hinzufügen
+
+Who
+  Wer
+
+Works here
+  Arbeitet hier
+
+From outside
+  Von außen
+
+A tax adviser, a freelancer, a customer. They open only what you pick.
+  Steuerberatung, freie Mitarbeit, Kundschaft. Sie öffnen nur, was du auswählst.
+
+A program
+  Ein Programm
+
+A script or a scanner that signs in by itself.
+  Ein Skript oder ein Scanner, der sich selbst anmeldet.
+
+Name
+  Name
+
+Mail
+  Mail
+
+Can stay empty
+  Kann leer bleiben
+
+Opens
+  Hat Zugriff auf
+
+No app yet
+  Noch keine App
+
+[yes] Done
+  Fertig
+
+Gets in until
+  Zugang bis
+
+No end
+  Unbefristet
+
+Groups
+  Gruppen
+
+None
+  Keine
+
+It gets a password of its own, shown to you once.
+  Es bekommt ein eigenes Passwort, das du einmal siehst.
+
+They get an invitation by mail and choose their own password.
+  Die Person bekommt eine Einladung per Mail und wählt ihr Passwort selbst.
+
+Without an address you get a one-time password to hand over.
+  Ohne Adresse bekommst du ein Einmalpasswort zum Weitergeben.

@@ -1,0 +1,80 @@
+It takes a .zip, .tar.gz or .tgz with the app's files, or a Compose file.
+  Möglich ist ein .zip, .tar.gz oder .tgz mit den Dateien der App oder eine Compose-Datei.
+
+It is larger than 100 MB. Leave out what the app does not need, such as node_modules.
+  Sie ist größer als 100 MB. Lass weg, was die App nicht braucht, etwa node_modules.
+
+Such as github.com/team/app, ghcr.io/team/app:1.2, or just Mattermost.
+  Etwa github.com/team/app, ghcr.io/team/app:1.2 oder einfach Mattermost.
+
+The repository ${repoOf(repo.url).path} at ${repo.at.host}
+  Das Repository ${repoOf(repo.url).path} bei ${repo.at.host}
+
+The link still lacks the repository.
+  Im Link fehlt noch das Repository.
+
+A container image, ready to run
+  Ein Container-Image, startklar
+
+Looked for in the catalog; if it is not there, an agent finds it.
+  Wird im Katalog gesucht. Ist sie dort nicht, findet ein Agent sie.
+
+Bring an app of your own
+  Eigene App mitbringen
+
+The platform reads it and says what it found. Nothing is installed before you say so.
+  Die Plattform liest sie und sagt, was sie gefunden hat. Installiert wird erst, wenn du es sagst.
+
+Read it
+  Lesen
+
+That is too long for a Compose file
+  Das ist zu lang für eine Compose-Datei
+
+It may have 65,536 characters. Bring the app as an archive instead.
+  Sie darf 65.536 Zeichen haben. Bring die App stattdessen als Archiv.
+
+Install ${link}: find the app and propose its deploy.
+  ${link} installieren: Finde die App und schlage ihre Installation vor.
+
+It comes as
+  Sie kommt als
+
+A link or a name
+  Link oder Name
+
+A file
+  Datei
+
+The app's files as an archive, or its Compose file.
+  Die Dateien der App als Archiv oder ihre Compose-Datei.
+
+Text
+  Text
+
+A Compose file, pasted.
+  Eine Compose-Datei, eingefügt.
+
+Link or name
+  Link oder Name
+
+File
+  Datei
+
+Its text
+  Der Text
+
+services:\n  wiki:\n    image: …
+  =
+
+Branch
+  =
+
+The usual one
+  Das übliche
+
+Folder
+  Ordner
+
+Empty: the top one
+  Leer: der oberste

@@ -1,0 +1,35 @@
+Send through another server
+  Über einen anderen Server senden
+
+The platform signs in there first. Only when that works does mail go out through it. Your mailboxes stay as they are.
+  Die Plattform meldet sich dort zuerst an. Nur wenn das klappt, geht Mail darüber raus. Deine Postfächer bleiben, wie sie sind.
+
+Try it and send there
+  Ausprobieren und dorthin senden
+
+Server
+  Server
+
+Login
+  Anmeldename
+
+Often the mail address
+  Oft die Mailadresse
+
+[label] Password
+  Passwort
+
+[aria-label] Password
+  Passwort
+
+Stays as it is
+  Bleibt, wie es ist
+
+Sender
+  Absender
+
+Port
+  Port
+
+Encrypted from the start
+  Von Anfang an verschlüsselt

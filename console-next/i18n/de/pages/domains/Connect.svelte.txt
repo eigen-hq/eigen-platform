@@ -1,0 +1,35 @@
+hmac-sha256
+  =
+
+A new key for ${of.name}
+  Ein neuer Schlüssel für ${of.name}
+
+Connect ${of.name}
+  ${of.name} verbinden
+
+Connect a domain
+  Domain verbinden
+
+The platform then sets its records by itself. The company that keeps the domain gives you this key, often under dynamic updates (RFC 2136).
+  Die Plattform trägt dann alles von selbst ein. Diesen Schlüssel gibt dir die Firma, die die Domain verwaltet, oft unter dynamischen Updates (RFC 2136).
+
+Try it and connect
+  Ausprobieren und verbinden
+
+Domain
+  Domain
+
+Its server
+  Ihr Server
+
+Name of the key
+  Name des Schlüssels
+
+Kind of key
+  Art des Schlüssels
+
+The usual one.
+  Der übliche.
+
+Key
+  Schlüssel

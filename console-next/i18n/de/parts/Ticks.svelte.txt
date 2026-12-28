@@ -1,0 +1,17 @@
+Save
+  Speichern
+
+Search
+  Suchen
+
+Search…
+  Suchen …
+
+Nothing by that name
+  Nichts mit diesem Namen
+
+There is nothing to pick yet
+  Hier gibt es noch nichts auszuwählen
+
+Cancel
+  Abbrechen

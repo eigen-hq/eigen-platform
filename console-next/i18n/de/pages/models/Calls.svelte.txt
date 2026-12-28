@@ -1,0 +1,41 @@
+How much does ${modelName(model)} take?
+  Wie viel fasst ${modelName(model)}?
+
+Its maker calls it the context window. Longer conversations than that stop.
+  Der Hersteller nennt es Kontextfenster. Längere Gespräche brechen ab.
+
+Use it
+  Verwenden
+
+That is no number
+  Das ist keine Zahl
+
+Enter how many tokens, such as 200,000, or leave it empty.
+  Gib an, wie viele Tokens, etwa 200.000, oder lass das Feld leer.
+
+Tokens
+  Tokens
+
+At most an hour
+  Höchstens pro Stunde
+
+No limit
+  Kein Limit
+
+Tokens, for each agent and each app.
+  Tokens, für jeden Agenten und jede App.
+
+Long conversations
+  Lange Gespräche
+
+The usual one
+  Das übliche
+
+It takes
+  Es fasst
+
+{tokens(models.longContext?.tokens)} tokens
+  {tokens(models.longContext?.tokens)} Tokens
+
+From 100,000 tokens on.
+  Ab 100.000 Tokens.

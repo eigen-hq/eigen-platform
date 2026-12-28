@@ -1,0 +1,53 @@
+removed from the console
+  in der Console entfernt
+
+[label] Start
+  Starten
+
+Restart
+  Neu starten
+
+Restart ${name}?
+  ${name} neu starten?
+
+It is away for a moment. Its data and settings stay.
+  Sie ist einen Moment weg. Daten und Einstellungen bleiben.
+
+restarted from the console
+  in der Console neu gestartet
+
+Pause
+  Pausieren
+
+Pause ${name}?
+  ${name} pausieren?
+
+Nobody can open it until you start it again. Its data and settings stay.
+  Niemand kann sie öffnen, bis du sie wieder startest. Daten und Einstellungen bleiben.
+
+Back up now
+  Jetzt sichern
+
+Remove, keep its data
+  Entfernen, Daten behalten
+
+Remove ${name}?
+  ${name} entfernen?
+
+Nobody can open it any more. Its data stays under Removed: when you install it again, it finds it there.
+  Niemand kann sie mehr öffnen. Ihre Daten bleiben unter Entfernt: Wenn du sie wieder installierst, findet sie sie dort.
+
+Remove
+  Entfernen
+
+Remove with its data
+  Mit Daten entfernen
+
+Remove ${name} and delete its data?
+  ${name} mit allen Daten entfernen?
+
+Everything in it goes for good. That cannot be undone.
+  Alles darin ist endgültig weg. Das lässt sich nicht rückgängig machen.
+
+Delete for good
+  Endgültig löschen

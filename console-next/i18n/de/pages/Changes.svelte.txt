@@ -1,0 +1,59 @@
+Waits for a yes
+  Wartet auf Genehmigung
+
+Before
+  Früher
+
+Undo this?
+  Rückgängig machen?
+
+${app(c)} goes back to how it was before. It is backed up first.
+  ${app(c)} wird wieder wie vorher. Zuerst wird gesichert.
+
+Undo it
+  Rückgängig machen
+
+Low
+  Gering
+
+Medium
+  Mittel
+
+High
+  Hoch
+
+Search changes
+  Änderungen suchen
+
+What changed
+  Was sich geändert hat
+
+By
+  Von
+
+When
+  Wann
+
+State
+  Zustand
+
+No change found
+  Keine Änderung gefunden
+
+Nothing changed yet
+  Noch nichts geändert
+
+[label] App
+  App
+
+Risk
+  Risiko
+
+Since
+  Seit
+
+[label] Ended
+  Beendet
+
+What was asked for
+  Was gewünscht war

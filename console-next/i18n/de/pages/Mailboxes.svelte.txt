@@ -1,0 +1,50 @@
+Of one person
+  Einer Person
+
+Shared
+  Geteilt
+
+Only send
+  Nur senden
+
+Nobody yet
+  Noch niemand
+
+Its mail waits
+  Mails warten
+
+Person gone
+  Person nicht mehr da
+
+Person locked
+  Person gesperrt
+
+Active
+  Aktiv
+
+How mail goes out
+  Wie Mail rausgeht
+
+Search mailboxes
+  Postfächer suchen
+
+[label] Address
+  Adresse
+
+Who reads it
+  Wer mitliest
+
+State
+  Zustand
+
+Size
+  Größe
+
+No mailbox found
+  Kein Postfach gefunden
+
+No mailboxes yet
+  Noch keine Postfächer
+
+Try another name.
+  Versuch es mit einem anderen Namen.

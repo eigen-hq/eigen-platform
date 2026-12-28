@@ -1,0 +1,53 @@
+Your color
+  Deine Farbe
+
+Green
+  Grün
+
+Blue
+  Blau
+
+Yellow
+  Gelb
+
+Red
+  Rot
+
+Violet
+  Violett
+
+Light or dark
+  Hell oder dunkel
+
+Light
+  Hell
+
+System
+  System
+
+Dark
+  Dunkel
+
+Side bar
+  Seitenleiste
+
+Folded
+  Eingeklappt
+
+[label] Open
+  Offen
+
+Tile size
+  Kachelgröße
+
+Small
+  Klein
+
+Normal
+  =
+
+Large
+  Groß
+
+Animation in ms
+  Animation in ms

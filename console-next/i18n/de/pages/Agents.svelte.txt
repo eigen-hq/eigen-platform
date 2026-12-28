@@ -1,0 +1,110 @@
+finds what is wrong
+  findet Fehler
+
+answers questions
+  beantwortet Fragen
+
+gets apps ready to run
+  macht Apps startklar
+
+looks into requests
+  prüft Anfragen
+
+sorts out alerts
+  ordnet Alarme ein
+
+looks after everything
+  sieht nach dem Rechten
+
+[say] Paused
+  Pausiert
+
+Works
+  In Ordnung
+
+Connected
+  Verbunden
+
+outside
+  =
+
+The web
+  Das Web
+
+Searches it and reads pages
+  Durchsucht es und liest Seiten
+
+[say] On
+  An
+
+[say] Off
+  Aus
+
+Did not answer
+  Hat nicht geantwortet
+
+[what] tools
+  =
+
+Work here
+  Arbeiten hier
+
+Of other companies
+  Von anderen Firmen
+
+What they use
+  Was sie nutzen
+
+Remove ${r.name}?
+  ${r.name} entfernen?
+
+Your agents can no longer ask it, and its token is forgotten here.
+  Deine Agenten können ihn nicht mehr fragen, und sein Token wird hier vergessen.
+
+The agents can no longer use it, and its token is forgotten here. Nothing changes there.
+  Die Agenten können es nicht mehr nutzen, und sein Token wird hier vergessen. Dort ändert sich nichts.
+
+Remove
+  Entfernen
+
+Connect
+  Verbinden
+
+An agent of another company
+  Ein Agent einer anderen Firma
+
+A system for the agents
+  Ein System für die Agenten
+
+Search agents
+  Agenten suchen
+
+Name
+  Name
+
+What it does
+  Was er tut
+
+State
+  Zustand
+
+No agent found
+  Kein Agent gefunden
+
+Try another name.
+  Versuch es mit einem anderen Namen.
+
+Agents may use it
+  Agenten dürfen es nutzen
+
+They search through a search engine of your own, without an account anywhere. What they search for leaves the platform.
+  Sie suchen über eine eigene Suchmaschine, ohne Konto woanders. Was sie suchen, verlässt die Plattform.
+
+Copy its address for other agents
+  Adresse für andere Agenten kopieren
+
+Copy its address
+  Adresse kopieren
+
+Address and token
+  Adresse und Token

@@ -96,3 +96,17 @@ test("a number as a word grows together with mal: Zweimal, but 13-mal", () => {
   assert.ok(files.length > 100);
   assert.deepEqual(bad, []);
 });
+
+test("one build holds both languages, and each text is picked as it runs", () => {
+  const both = (file: string, code: string, words: string) => put(file, code, read(words, "words"), none, "de-DE", API, "de").code;
+  assert.equal(both("src/x.ts", 'const title = "Not " + "Up to 5" + `, ${n} left`;', "Up to 5\n  Bis zu 5\n\n, ${n} left\n  noch ${n}\n"), 'const title = "Not " + (de ? "Bis zu 5" : "Up to 5") + (de ? ` noch ${n}` : `, ${n} left`);');
+  assert.equal(both("src/x.ts", 'const d = new Intl.DateTimeFormat("en-GB");', ""), 'const d = new Intl.DateTimeFormat((de ? "de-DE" : "en-GB"));');
+  // An attribute becomes an expression, a sentence keeps its tags and their own words in either language.
+  assert.equal(both("src/x.svelte", '<A title="Hold {n}" />', "Hold {n}\n  {n} halten\n"), '<A title="{de ? `${n} halten` : `Hold ${n}`}" />');
+  assert.equal(both("src/x.svelte", '<p>See <b title="All of it">all</b> here</p>', "See <b>all</b> here\n  Hier <b>alles</b> sehen\n\nAll of it\n  Alles\n"), '<p>{#if de}Hier <b title="{de ? `Alles` : `All of it`}">alles</b> sehen{:else}See <b title="{de ? `Alles` : `All of it`}">all</b> here{/if}</p>');
+});
+
+test("class names are no text, in whichever call they stand", () => {
+  const code = 'const look = tv({ base: "flex items-center", variants: { size: { small: "h-8 px-2" } } });\nconst all = cn("rounded-md border", other);\nconst label = "Not a class";';
+  assert.deepEqual(find("src/x.ts", code, API).texts.map((t) => t.key), ["Not a class"]);
+});

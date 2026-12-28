@@ -15,12 +15,33 @@ export type Put = {
   compared: string[];
 };
 
-/** A file in another language. own are its words, common those for every file, locale how it writes numbers and dates. */
-export function put(file: string, code: string, own: Words, common: Words, locale: string, enums: ReadonlySet<string>): Put {
+/**
+ * A file in another language. own are its words, common those for every file, locale how it writes numbers and dates.
+ * With when, a condition such as "globalThis.german", the file holds both: each text stands there twice, and the condition picks one as the page runs.
+ */
+export function put(file: string, code: string, own: Words, common: Words, locale: string, enums: ReadonlySet<string>, when?: string): Put {
   const { texts, doubts, locales, compared } = find(file, code, enums);
   const out: Put = { code: "", keys: [], missing: [], wrong: [], compared: [] };
   type Change = { start: number; end: number; to: (piece: (start: number, end: number) => string) => string };
-  const changes: Change[] = locales.map((l) => ({ ...l, to: () => locale }));
+  const changes: Change[] = [];
+  /** Puts the words in: in the place of the text, or beside it. */
+  const change = (t: { start: number; end: number; quote: string; as?: Text["as"]; tags?: Tag[] }, words: (piece: Change["to"] extends (p: infer P) => string ? P : never) => string) => {
+    if (!when) return changes.push({ start: t.start, end: t.end, to: words });
+    if (t.as === "run") {
+      const tags = t.tags!.toSorted((a, b) => a.start - b.start);
+      // The attributes of its tags have words of their own, in either language.
+      const was = (piece: (start: number, end: number) => string) => tags.reduce(([s, at], g) => [s + code.slice(at, g.start) + piece(g.start, g.end), g.end] as const, ["", t.start] as readonly [string, number]);
+      return changes.push({ start: t.start, end: t.end, to: (piece) => { const [s, at] = was(piece); return `{#if ${when}}${words(piece)}{:else}${s}${code.slice(at, t.end)}{/if}`; } });
+    }
+    // An attribute becomes an expression inside its quotes.
+    if (!t.quote) return changes.push({ start: t.start, end: t.end, to: (piece) => `{${when} ? ${template(words(piece))} : ${template(code.slice(t.start, t.end))}}` });
+    // A literal is taken with its quotes, and keeps the space at its ends.
+    let [from, till] = [t.start, t.end];
+    while (code[from - 1] !== t.quote) from--;
+    while (code[till] !== t.quote) till++;
+    return changes.push({ start: from - 1, end: till + 1, to: (piece) => `(${when} ? ${code.slice(from - 1, t.start)}${words(piece)}${code.slice(t.end, till + 1)} : ${code.slice(from - 1, till + 1)})` });
+  };
+  for (const l of locales) change({ ...l, quote: code[l.start - 1]! }, () => locale);
   const names = namesOf(file, code);
 
   for (const t of texts) {
@@ -31,14 +52,14 @@ export function put(file: string, code: string, own: Words, common: Words, local
     if (t.quote && compared.has(t.key)) out.compared.push(t.key);
     const w = wrong(t, said, names);
     if (w) out.wrong.push({ key: t.key, why: w });
-    else changes.push({ ...t, to: (piece) => apart(t.key, t.as === "run" ? run(said, t.tags, piece) : quoted(said, t.quote)) });
+    else change(t, (piece) => apart(t.key, t.as === "run" ? run(said, t.tags, piece) : quoted(said, t.quote)));
   }
   // A doubtful word is a text once it has words.
   for (const d of doubts) {
     const said = own.get(d.key);
     if (said === undefined) continue;
     out.keys.push(d.key);
-    if (said !== "=" && said !== "?") changes.push({ ...d, to: () => quoted(said, d.quote) });
+    if (said !== "=" && said !== "?") change(d, () => quoted(said, d.quote));
   }
 
   changes.sort((a, b) => a.start - b.start || b.end - a.end);
@@ -54,6 +75,17 @@ export function put(file: string, code: string, own: Words, common: Words, local
   };
   out.code = piece(0, code.length);
   return out;
+}
+
+/** What stands between the quotes of an attribute, as a template literal: Up to {n} is `Up to ${n}`. */
+function template(said: string): string {
+  let out = "";
+  for (let i = 0; i < said.length; ) {
+    const end = said[i] === "{" ? closing(said, i) : i + 1;
+    out += end > i + 1 ? `$${said.slice(i, end)}` : /[`\\$]/.test(said[i]!) ? `\\${said[i]}` : said[i];
+    i = end;
+  }
+  return `\`${out.replaceAll("&amp;", "&").replaceAll("&quot;", '"').replaceAll("&nbsp;", "\u00a0")}\``;
 }
 
 /** A text that starts with a comma (", and 2 more") stands right behind a word: words that start without one get the space between. */

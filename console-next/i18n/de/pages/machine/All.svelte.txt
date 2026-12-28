@@ -1,0 +1,71 @@
+Processor
+  Prozessor
+
+core
+  Kern|Kerne
+
+Memory
+  Arbeitsspeicher
+
+${ram(sum((n) => n.memoryUsed, on))} of ${ram(sum((n) => n.memory, on))}
+  ${ram(sum((n) => n.memoryUsed, on))} von ${ram(sum((n) => n.memory, on))}
+
+Disk
+  Platte
+
+${size(sum((n) => n.diskUsed, on))} of ${size(sum((n) => n.disk, on))}
+  ${size(sum((n) => n.diskUsed, on))} von ${size(sum((n) => n.disk, on))}
+
+If ${spare.machine} fails, not everything fits on the others
+  Wenn ${spare.machine} ausfällt, passt nicht alles auf die anderen
+
+${spare.apps.map((a) => appTitle(apps.value, a)).join(" and ")} would stand still till it is back.
+  ${spare.apps.map((a) => appTitle(apps.value, a)).join(" und ")} ${spare.apps.length === 1 ? "würde" : "würden"} stillstehen, bis er zurück ist.
+
+The machines get too full
+  Die Server werden zu voll
+
+Apps become slow, and new ones may not start.
+  Apps werden langsam, und neue starten vielleicht nicht.
+
+${ram(add.memory)} of memory
+  ${ram(add.memory)} Arbeitsspeicher
+
+${size(add.disk)} of disk
+  ${size(add.disk)} Platte
+
+and
+  und
+
+Machines
+  Server
+
+Overview
+  Übersicht
+
+Another machine with at least ${least} solves it.
+  Noch ein Server mit mindestens ${least} löst das.
+
+Places
+  Orte
+
+Apps
+  Apps
+
+Room
+  Platz
+
+Enough, also when one machine fails
+  Genug, auch wenn ein Server ausfällt
+
+Each machine
+  Jeder Server
+
+How full they are together
+  Wie voll sie zusammen sind
+
+Not measured yet.
+  Noch nicht gemessen.
+
+What takes the most room
+  Was am meisten Platz braucht

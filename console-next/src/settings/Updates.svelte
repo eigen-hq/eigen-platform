@@ -1,12 +1,12 @@
 <script lang="ts">
   import { read } from "$lib/api/read.svelte";
-  import { stamp } from "$lib/words";
+  import { beside, stamp } from "$lib/words";
   import Fact from "../parts/Fact.svelte";
   import Part from "../parts/Part.svelte";
   import There from "../parts/There.svelte";
 
   const update = read("/v0/platform-update");
-  const ended = { updated: "Runs", wentBack: "Did not start, the one before runs again", stuck: "Got stuck", notLoaded: "Did not load" };
+  const ended = { updated: "Installed", wentBack: "Did not start, the one before runs again", stuck: "Got stuck", notLoaded: "Did not load" };
 </script>
 
 <There of={[update]}>
@@ -19,7 +19,7 @@
     <Fact label="Last looked" text={stamp(u.looked)} />
     {#if u.history.length}
       <Part title="Before">
-        {#each u.history as h (h.version + h.at)}<Fact label={h.version} text={`${ended[h.state]}, since ${stamp(h.at)}`} />{/each}
+        {#each u.history as h (h.version + h.at)}<Fact label={h.version} text={beside(ended[h.state], stamp(h.at))} />{/each}
       </Part>
     {/if}
   {/if}

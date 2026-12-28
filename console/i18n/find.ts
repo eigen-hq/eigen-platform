@@ -40,14 +40,14 @@ const INLINE = new Set("a abbr b bdi br button code em i kbd mark q s small span
 // The attributes of an element that a browser or a screen reader reads out.
 const READ = /^(title|placeholder|alt|label|aria-(label|description|roledescription|valuetext|placeholder)|data-(label|title|text|say|note))$/;
 // Properties, attributes and functions that a lone word is a text for.
-const SAID = new Set("about again alt answer ask back body button caption cap counted ds doing did empty errors gone head hint join label line link long meta more name no note now once out plain placeholder plural question reason said say says sentence short sub statement sum tag tags text texts tip title told unit was way what when where who why word words yes".split(" "));
+const SAID = new Set("about again alt answer ask back body button caption cap counted ds doing did empty errors gone head hint join label line link long many meta more name no note now once out plain placeholder plural question reason said say says sentence short sub statement sum tag tags text texts tip title told unit was way what when where who why word words yes".split(" "));
 // Those that never hold one, and those where a lone word is a name.
 const NEVER = new Set("animation background border class classes color cursor d dashoffset easing fill filter font gradient href icon mask path points rel src stroke style transform transition url viewBox width height z".split(" "));
 const NAMED = new Set("id key kind role target type".split(" "));
 // Functions of an object that take names of the code, and those that stand alone: a sign() or has() of ours is neither.
 const NAMES = /^(GET|POST|PUT|PATCH|DELETE|HEAD|querySelector(All)?|closest|matches|getElementById|getElementsBy\w+|(add|remove)EventListener|(get|set|has|remove|toggle)Attribute|createElement(NS)?|getContext|matchMedia|startsWith|endsWith|includes|indexOf|lastIndexOf|split|has|get|set|delete|getItem|setItem|removeItem|localeCompare|log|warn|error|info|debug|getPropertyValue|setProperty|removeProperty|animate|observe|test|match|matchAll|search|padStart|padEnd|normalize|scrollIntoView|focus|dispatchEvent|supports|append|importKey|deriveBits|digest|encrypt|decrypt|sign)$/;
-const ALONE = /^(RegExp|Event|CustomEvent|URL|URLSearchParams|fetch|matchMedia|addEventListener|removeEventListener|import|logoKeys)$/;
-const WRITTEN = /^(toLocale\w+|DateTimeFormat|NumberFormat|ListFormat|RelativeTimeFormat|PluralRules|Collator)$/;
+const ALONE = /^(cn|RegExp|Event|CustomEvent|URL|URLSearchParams|fetch|matchMedia|addEventListener|removeEventListener|import|logoKeys)$/;
+const WRITTEN = /^(toLocale\w+|DisplayNames|DateTimeFormat|NumberFormat|ListFormat|RelativeTimeFormat|PluralRules|Collator)$/;
 
 /** Every text of a file. enums are the API's own words: alone they are values, unless they are given to something that shows them. */
 export function find(file: string, code: string, enums: ReadonlySet<string>): Found {
@@ -110,6 +110,8 @@ class Finder {
     const file = ts.createSourceFile("x.ts", src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
     const visit = (x: ts.Node): void => {
       if (ts.isTypeNode(x) || ts.isImportDeclaration(x) || ts.isExportDeclaration(x) || ts.isInterfaceDeclaration(x) || ts.isTypeAliasDeclaration(x)) return;
+      // Class names in every state of a part (tailwind-variants).
+      if (ts.isCallExpression(x) && x.expression.getText() === "tv") return;
       if ((ts.isStringLiteralLike(x) || ts.isTemplateExpression(x)) && this.literal(x, src, from, place(x, into))) return;
       ts.forEachChild(x, visit);
     };

@@ -1,0 +1,56 @@
+Send through your own mail server?
+  Über deinen eigenen Mailserver senden?
+
+The platform first tries whether other mail servers take mail from here. Some hosts block that until you ask them.
+  Die Plattform probiert zuerst, ob andere Mailserver Mail von hier annehmen. Manche Hoster sperren das, bis man sie darum bittet.
+
+Try it and send from here
+  Ausprobieren und von hier senden
+
+How mail goes out
+  Wie Mail rausgeht
+
+No mail goes out yet
+  Noch geht keine Mail raus
+
+Invitations and warnings do not reach anybody until it does.
+  Bis dahin erreichen Einladungen und Warnungen niemanden.
+
+Through
+  Über
+
+Nothing yet
+  Noch nichts
+
+Your own mail server
+  Deinen eigenen Mailserver
+
+Sender
+  Absender
+
+Login
+  Anmeldename
+
+None
+  Keine
+
+Port
+  Port
+
+Encrypted
+  Verschlüsselt
+
+From the start
+  Von Anfang an
+
+Once connected
+  Nach dem Verbinden
+
+Send through your own server
+  Über den eigenen Server senden
+
+Change the login
+  Anmeldung ändern
+
+Send through another server
+  Über einen anderen Server senden

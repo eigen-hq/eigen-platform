@@ -1,0 +1,101 @@
+All good
+  Alles gut
+
+Needs a look
+  Braucht einen Blick
+
+Not known yet
+  Noch nicht bekannt
+
+Not heard of lately
+  Lange nichts gehört
+
+Waits to join
+  Will dazukommen
+
+Company apps closed
+  Firmen-Apps geschlossen
+
+Reported lost
+  Als verloren gemeldet
+
+Its person left
+  Person ist gegangen
+
+Erased
+  Gelöscht
+
+Search devices
+  Geräte suchen
+
+Name
+  Name
+
+[label] Person
+  Person
+
+Computer
+  Computer
+
+System
+  System
+
+Last heard of
+  Zuletzt gehört
+
+State
+  Zustand
+
+No device found
+  Kein Gerät gefunden
+
+No devices yet
+  Noch keine Geräte
+
+Try another name.
+  Versuch es mit einem anderen Namen.
+
+Last updated
+  Zuletzt aktualisiert
+
+Encrypted
+  Verschlüsselt
+
+Not known
+  Unbekannt
+
+Yes
+  Ja
+
+No
+  Nein
+
+Disk
+  Platte
+
+Disk in use
+  Belegte Platte
+
+{size(open.free)} of {size(open.size)} free
+  {size(open.free)} von {size(open.size)} frei
+
+Apps close
+  Apps schließen sich
+
+${stamp(open.closes)}, unless it is made safe
+  ${stamp(open.closes)}, wenn es bis dahin nicht sicher ist
+
+Lost since
+  Verloren seit
+
+What to do on it
+  Was daran zu tun ist
+
+Company apps on it
+  Firmen-Apps darauf
+
+Comes
+  Kommt
+
+Did not install
+  Nicht installiert

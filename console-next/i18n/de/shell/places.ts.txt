@@ -1,0 +1,125 @@
+Needs you
+  Braucht dich
+
+All
+  Alle
+
+Urgent
+  Dringend
+
+Approvals
+  Genehmigungen
+
+To do
+  Zu tun
+
+Put off
+  Verschoben
+
+Apps
+  Apps
+
+My apps
+  Meine Apps
+
+Company
+  Firma
+
+Personal
+  Persönlich
+
+On the way
+  Unterwegs
+
+Removed
+  Entfernt
+
+Catalog
+  Katalog
+
+For the company
+  Für die Firma
+
+For computers
+  Für Computer
+
+Organization
+  Organisation
+
+[label] People
+  Personen
+
+Groups
+  Gruppen
+
+Devices
+  Geräte
+
+Mail and domains
+  Mail und Domains
+
+Mailboxes
+  Postfächer
+
+Domains
+  Domains
+
+Certificates
+  Zertifikate
+
+AI
+  KI
+
+Tasks
+  Aufgaben
+
+Agents
+  Agenten
+
+Models
+  Modelle
+
+Costs
+  Kosten
+
+System
+  System
+
+Machines
+  Server
+
+Backups
+  Backups
+
+History
+  Verlauf
+
+Where they lie
+  Speicherorte
+
+Rules
+  Regeln
+
+Security
+  Sicherheit
+
+[label] Sign-in
+  Anmeldung
+
+Vulnerabilities
+  Sicherheitslücken
+
+Data breaches
+  Datenpannen
+
+[label] Changes
+  Änderungen
+
+Profile
+  Profil
+
+Appearance
+  Aussehen
+
+Updates
+  Updates

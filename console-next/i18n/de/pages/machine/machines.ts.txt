@@ -1,0 +1,32 @@
+Gone
+  Weg
+
+Not reachable
+  Nicht erreichbar
+
+Being emptied
+  Wird geleert
+
+Runs
+  Läuft
+
+${n.name} cannot go
+  ${n.name} kann nicht gehen
+
+${many(plan.apps.length, "app")} ${plan.apps.length === 1 ? "moves" : "move"} to the other machines
+  ${many(plan.apps.length, "App|Apps")} ${plan.apps.length === 1 ? "zieht" : "ziehen"} auf die anderen Server
+
+No app runs on it
+  Auf ihm läuft keine App
+
+Empty ${n.name} and let it go?
+  ${n.name} leeren und herausnehmen?
+
+${moves}${plan.data ? `, with ${size(plan.data)} of data` : ""}. It takes about ${lasts(plan.minutes)}.
+  ${moves}${plan.data ? `, mit ${size(plan.data)} Daten` : ""}. Das dauert ungefähr ${lasts(plan.minutes)}.
+
+Let it go
+  Server herausnehmen
+
+Take it out
+  Herausnehmen

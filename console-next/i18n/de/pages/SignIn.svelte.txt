@@ -1,0 +1,32 @@
+Sign in with a password alone
+  Melden sich nur mit Passwort an
+
+Not here for ${many(s.dormantAfterDays, "day")}
+  Seit ${many(s.dormantAfterDays, "Tag|Tagen")} nicht hier
+
+Not here for long
+  Lange nicht hier
+
+May change everything
+  Dürfen alles ändern
+
+Programs that may change everything
+  Programme, die alles ändern dürfen
+
+Search people
+  Personen suchen
+
+Name
+  Name
+
+Last here
+  Zuletzt hier
+
+Never
+  Nie
+
+Nobody found
+  Niemand gefunden
+
+All good
+  Alles gut

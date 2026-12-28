@@ -1,0 +1,47 @@
+brought back with the data it left, from the console
+  in der Console mit den alten Daten zurückgeholt
+
+Delete the data of ${name(l)}?
+  Daten von ${name(l)} löschen?
+
+It is deleted here for good. The backup of ${stamp(l.backup)} stays, and can bring it back.
+  Sie werden hier endgültig gelöscht. Das Backup vom ${stamp(l.backup)} bleibt und kann sie zurückholen.
+
+No backup holds it, so it is gone for good. That cannot be undone.
+  Kein Backup enthält sie, sie sind also endgültig weg. Das lässt sich nicht rückgängig machen.
+
+Delete for good
+  Endgültig löschen
+
+Search apps
+  Apps suchen
+
+Nothing left behind
+  Nichts zurückgeblieben
+
+The data of an app you remove shows up here, if you keep it.
+  Die Daten einer App, die du entfernst, stehen hier, wenn du sie behältst.
+
+Delete its data
+  Daten löschen
+
+Bring it back
+  Zurückholen
+
+No backup holds this data
+  Kein Backup enthält diese Daten
+
+Once it is deleted here, it is gone.
+  Sind sie hier gelöscht, sind sie weg.
+
+State
+  Zustand
+
+Removed, its data was kept
+  Entfernt, Daten behalten
+
+Takes up
+  Belegt
+
+Last backup
+  Letztes Backup
