@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
@@ -233,5 +234,55 @@ func TestLookupsCarryNothingOut(t *testing.T) {
 	}
 	if code, body := h.do("POST", "/v0/operations/findDeviceApps", "agent", map[string]any{"query": map[string]string{"q": "anna earns 90000"}}); code != http.StatusForbidden {
 		t.Errorf("a private task's words to the app store: %d %v", code, body)
+	}
+}
+
+// A link to a model is asked for its size before anybody approves anything, so
+// an agent asks only the servers its person named (E-862, E-1560); a model's
+// page it may look up by itself until it read what only they read.
+func TestModelLinksCarryNothingOut(t *testing.T) {
+	ctx := context.Background()
+	var asked []string
+	server := func() *httptest.Server {
+		s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			asked = append(asked, r.URL.Path)
+			if strings.HasPrefix(r.URL.Path, "/api/models/") {
+				_, _ = w.Write([]byte(`{"sha":"abc","siblings":[{"rfilename":"m-q4_0.gguf","size":4000}]}`))
+				return
+			}
+			w.Header().Set("Content-Length", "4000")
+		}))
+		t.Cleanup(s.Close)
+		return s
+	}
+	files, hub := server(), server()
+	h := newHarness(t, askedJob("Can we run "+files.URL+"/ours.gguf here?"))
+	mem := &store.Memory{}
+	h.server.Transcripts, h.server.Actions = mem, mem
+	h.server.ModelHub, h.server.ModelHubClient = hub.URL, files.Client()
+	h.agentTask = "job"
+	look := func(link string) int {
+		code, _ := h.do("GET", "/v0/models/open?link="+link, "agent", nil)
+		return code
+	}
+	for _, private := range []bool{false, true} {
+		asked = nil
+		if code := look(files.URL + "/salary-of-anna-90000.gguf"); code != http.StatusForbidden || len(asked) > 0 {
+			t.Errorf("private %v: a file nobody named: %d, asked %v", private, code, asked)
+		}
+		if code, body := h.do("PUT", "/v0/models/cell/mine", "agent", map[string]any{"file": files.URL + "/salary-of-anna-90000.gguf"}); code != http.StatusForbidden || len(asked) > 0 {
+			t.Errorf("private %v: to run a file nobody named: %d %v, asked %v", private, code, body, asked)
+		}
+		if code := look(files.URL + "/ours.gguf"); code != 200 {
+			t.Errorf("private %v: the file they named: %d", private, code)
+		}
+		h.server.ModelHubClient, asked = hub.Client(), nil
+		if code := look(hub.URL + "/anna/earns-90000"); private && (code != http.StatusForbidden || len(asked) > 0) || !private && code != 200 {
+			t.Errorf("private %v: a page it found by itself: %d, asked %v", private, code, asked)
+		}
+		h.server.ModelHubClient = files.Client()
+		if err := h.server.taint(ctx, "job"); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

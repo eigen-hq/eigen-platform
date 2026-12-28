@@ -176,7 +176,13 @@ func (s *Server) readModelLink(ctx context.Context, link string) (m cell.OpenMod
 	}
 	hub, _ := url.Parse(cmp.Or(s.ModelHub, modelHub))
 	host := strings.TrimPrefix(strings.ToLower(u.Host), "www.")
-	if host != hub.Host && host != "huggingface.co" {
+	atHub := host == hub.Host || host == "huggingface.co"
+	if ok, err := s.mayFollow(ctx, link, u, atHub); err != nil {
+		return m, err
+	} else if !ok {
+		return m, notNamed("a model at " + u.Host)
+	}
+	if !atHub {
 		return s.readModelFile(ctx, u)
 	}
 	p := hubPath.FindStringSubmatch(u.Path)
@@ -214,6 +220,31 @@ func (s *Server) readModelLink(ctx context.Context, link string) (m cell.OpenMod
 		}
 	}
 	return m, errorf(http.StatusBadRequest, "There is no file here that your machines can run | The model comes only in a form for large graphics cards. | Look for the same model with GGUF in its name and send me that link.")
+}
+
+// mayFollow tells whether the agent's task may ask the server of link for a
+// model: the link itself carries what it says out of the cell (E-862). An
+// agent finds a model's page by its name, so only a task that read what its
+// person alone reads needs their word for one; for any other server it always
+// does. What the list or a model here names already is no news to anyone.
+func (s *Server) mayFollow(ctx context.Context, link string, u *url.URL, atHub bool) (bool, error) {
+	task := taskOf(ctx)
+	if task.Name == "" || slices.ContainsFunc(cell.OpenModels, func(m cell.OpenModel) bool { return link == m.Page || link == m.File }) {
+		return true, nil
+	}
+	var here cellv1.ModelList
+	if err := s.Kube.List(ctx, &here); err != nil {
+		return false, err
+	}
+	if slices.ContainsFunc(here.Items, func(m cellv1.Model) bool { return link == m.Spec.File }) {
+		return true, nil
+	}
+	if atHub {
+		if private, err := s.readPrivately(ctx, task.Name); err != nil || !private {
+			return err == nil, err
+		}
+	}
+	return s.cameUp(ctx, link, u.Host+u.Path)
 }
 
 type hubPage struct {
