@@ -216,6 +216,18 @@ Only {&~people}
 Everyone in {~groupsCalled} ({~count})
   Alle in {groupsCalled} ({count})
 
+A few words are missing
+  Ein paar Worte fehlen
+
+The person wants to know why, or what you ask.
+  Die Person möchte wissen, warum, oder was du fragst.
+
+Write 1 to {#maxRequestText} characters.
+  Schreib 1 bis {maxRequestText} Zeichen.
+
+1000 characters are the most.
+  Höchstens 1000 Zeichen sind möglich.
+
 This is not possible any more
   Das geht nicht mehr
 

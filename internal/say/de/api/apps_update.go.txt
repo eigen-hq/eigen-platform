@@ -77,6 +77,15 @@ Leave that setting out, or give {name} what it needs in the same change.
 Someone changed this app at the same time
   Jemand hat diese App gleichzeitig geändert
 
+One of the values is not possible. Nothing was changed.
+  Einer der Werte ist nicht möglich. Es wurde nichts geändert.
+
+This app does not fit your machines
+  Diese App läuft nicht auf deinen Servern
+
+Take another version, or add a machine it runs on.
+  Nimm eine andere Version oder füge einen passenden Server hinzu.
+
 The cell cannot fetch this app
   Die Plattform kann diese App nicht laden
 

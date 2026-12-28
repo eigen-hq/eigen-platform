@@ -52,6 +52,15 @@ Keep it as a note of that app: give its name as app.
 Is it what the person of this task told you? Then write it in their own words.
   Hat dir das die Person dieser Aufgabe gesagt? Dann schreibe es in ihren eigenen Worten auf.
 
+This account keeps no notes
+  Dieses Konto kann keine Notizen speichern
+
+It was not made by the platform's sign-in.
+  Es stammt nicht aus der Anmeldung der Plattform.
+
+Sign in with your own account.
+  Melde dich mit deinem eigenen Konto an.
+
 A note does not rename their assistant
   =
 

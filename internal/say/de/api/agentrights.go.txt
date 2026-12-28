@@ -44,5 +44,14 @@ It was revoked or ran out.
 Ask again if it is still needed.
   Frag noch einmal, wenn es noch gebraucht wird.
 
+The agent does not have this right any more
+  Der Agent hat dieses Recht nicht mehr
+
+This question is not open any more
+  Diese Frage ist nicht mehr offen
+
+The task it came from went on.
+  Die Aufgabe, aus der sie kam, ist schon weiter.
+
 If the task needs it, ask for the right: requestRight with step {#step}.
   =

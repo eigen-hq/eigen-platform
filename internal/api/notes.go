@@ -334,7 +334,7 @@ func (s *Server) createNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 		n.WriterKind, n.Task = store.ByAgent, task.Name
 	} else if req.Person {
 		if c.ID == "" {
-			return errorf(http.StatusBadRequest, "your account has no id to keep a note about")
+			return errorf(http.StatusBadRequest, "This account keeps no notes | It was not made by the platform's sign-in. | Sign in with your own account.")
 		}
 		n.Scope = store.PersonScope(c.ID)
 	} else if req.App == "" {
@@ -508,7 +508,7 @@ func (s *Server) myNotes(r *http.Request, c *Caller) (Notes, []store.Note, error
 		return nil, nil, err
 	}
 	if c.Role == RoleAgent || c.ID == "" {
-		return nil, nil, errorf(http.StatusForbidden, "notes about a person are that person's")
+		return nil, nil, errorf(http.StatusForbidden, "This account keeps no notes | It was not made by the platform's sign-in. | Sign in with your own account.")
 	}
 	mine, err := ns.Notes(r.Context(), []store.Scope{store.PersonScope(c.ID)}, true)
 	return ns, mine, err

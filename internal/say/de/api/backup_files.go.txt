@@ -18,3 +18,12 @@ The backups could not be compared: {lines}
 
 The backups could not be compared: the list of files did not arrive in full.
   Die Backups ließen sich nicht vergleichen: Die Liste der Dateien kam nicht vollständig an.
+
+This file is not in this backup
+  Diese Datei ist nicht in diesem Backup
+
+The backup does not cover the place where it lies.
+  Der Ort, an dem sie liegt, gehört nicht zum Backup.
+
+Choose another backup.
+  Wähle ein anderes Backup.

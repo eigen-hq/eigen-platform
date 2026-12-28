@@ -61,6 +61,18 @@ You are an admin and can decide about it yourself.
 Once it is approved, the rest happens by itself, and you hear of it.
   Nach der Genehmigung passiert der Rest von selbst, und du erfährst davon.
 
+It has {#n} characters, and {#maxRequestText} are the most.
+  Es sind {n} Zeichen, höchstens {maxRequestText} sind möglich.
+
+The product does not fit
+  Das Produkt passt nicht
+
+A name or a link goes here, on one line of at most 300 characters.
+  Hier steht ein Name oder ein Link, in einer Zeile mit höchstens 300 Zeichen.
+
+Shorten it.
+  Kürze die Angabe.
+
 An app needs at least one group that opens it.
   Eine App braucht mindestens eine Gruppe, die sie öffnen darf.
 
@@ -168,6 +180,15 @@ Nothing can be added or withdrawn.
 
 Make a new one if something is still open.
   Stelle eine neue, wenn noch etwas offen ist.
+
+Your message does not fit
+  Deine Nachricht passt nicht
+
+It has 1 to {#maxRequestText} characters.
+  Sie hat 1 bis {maxRequestText} Zeichen.
+
+Write a few words.
+  Schreib ein paar Worte.
 
 A request holds {#maxRequestMessages} messages at most.
   Eine Anfrage fasst höchstens {maxRequestMessages} Nachrichten.

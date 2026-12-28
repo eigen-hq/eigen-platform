@@ -48,9 +48,6 @@ App {name} belongs to {~owner} now.
 No earlier deploy of app {name} put it in place to compare with: change the app itself, or remove it and deploy again.
   Von {name} gibt es keine frühere Installation zum Vergleichen. Ändere die App selbst, oder entferne sie und installiere sie neu.
 
-Nothing changed.
-  Es hat sich nichts geändert.
-
 // {why}: …
 App {name}: {~why}. Change the app itself, or remove it and deploy again.
   {name}: {why}. Ändere die App selbst, oder entferne sie und installiere sie neu.

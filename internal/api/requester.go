@@ -112,9 +112,9 @@ func (s *Server) activeRequester(ctx context.Context, task string, r cellv1.Requ
 func stillActive(u *keycloak.User, task string, r cellv1.Requester, ran string) error {
 	switch {
 	case u == nil:
-		return errorf(http.StatusForbidden, "task %s works for %s, who has no active account: nothing runs for them", task, r.Name)
+		return errorf(http.StatusForbidden, "Nothing runs for %[2]s any more | The account is locked or gone. | An admin can open it again under Team. | raw: task %[1]s", task, r.Name)
 	case rank[RoleOf(u.Groups)] < rank[ran]:
-		return errorf(http.StatusForbidden, "task %s works for %s, who lost the role (%s) it ran under", task, u.Username, ran)
+		return errorf(http.StatusForbidden, "%[2]s may not do this any more | The account has fewer rights than when the task started. | An admin can change that under Team. | raw: task %[1]s, role %[3]s", task, u.Username, ran)
 	}
 	return nil
 }
@@ -372,5 +372,5 @@ func onlyRequester(ctx context.Context, c *Caller, t *cellv1.Task) error {
 	if !t.IsPrivate() || c.ID != "" && c.ID == t.Person().ID && (c.Via != ViaA2A || t.Annotations[openedAnnotation] == ViaA2A) || c.Role == RoleAgent && t.Spec.Parent != "" && taskOf(ctx).Name == t.Spec.Parent {
 		return nil
 	}
-	return errorf(http.StatusForbidden, "task %s read what only %s reads: only %s replies to it", t.Name, t.Person().Name, t.Person().Name)
+	return errorf(http.StatusForbidden, "Only %[2]s can answer here | The task read what nobody else may see. | Start a task of your own. | raw: task %[1]s", t.Name, t.Person().Name)
 }

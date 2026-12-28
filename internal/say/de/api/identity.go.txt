@@ -4,9 +4,6 @@ The sign-in service did not accept this
 Something in it does not fit its rules.
   Etwas davon passt nicht zu seinen Regeln.
 
-Check what you entered.
-  Prüfe, was du eingegeben hast.
-
 Nobody and no group of this name is here
   Unter diesem Namen gibt es hier niemanden und keine Gruppe
 

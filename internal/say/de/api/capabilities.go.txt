@@ -156,6 +156,15 @@ Nobody signed in to it yet, but it is here for less than 30 days.
 {#n} more minutes
   {n} weitere Minuten
 
+This app is not on the map
+  Diese App ist nicht auf der Karte
+
+It is somebody's own app, a copy or a database.
+  Sie ist die persönliche App von jemandem, eine Kopie oder eine Datenbank.
+
+Choose one of the company's apps.
+  Wähle eine App der Firma.
+
 what it is for
   wofür die App da ist
 

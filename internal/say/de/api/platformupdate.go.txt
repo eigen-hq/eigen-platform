@@ -53,9 +53,6 @@ After that a cell would miss too many fixes. To stay longer, hold this version.
 Pick how long it waits.
   Wähle, wie lange es wartet.
 
-The reason is too long
-  Der Grund ist zu lang
-
 It holds up to 200 characters, so everyone can read it at a glance.
   Er darf höchstens 200 Zeichen haben, damit ihn alle auf einen Blick lesen können.
 

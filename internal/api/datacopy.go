@@ -108,7 +108,7 @@ func (s *Server) askDataCopy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	i := slices.IndexFunc(sources, func(d dataSource) bool { return d.App == req.From })
 	if i < 0 {
-		return errorf(http.StatusBadRequest, "from: %q is no company database with a backup; GET this path's sources names them", req.From)
+		return errorf(http.StatusBadRequest, "This database cannot be copied | It has no backup yet, or it was removed. | Choose another one, or back it up first. | raw: %q", req.From)
 	}
 	src := sources[i]
 	if !src.Fits {

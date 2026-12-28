@@ -7,6 +7,15 @@ This recording is too long
 Say it in two parts.
   Sag es in zwei Teilen.
 
+The recording did not arrive
+  Die Aufnahme ist nicht angekommen
+
+The connection broke off.
+  Die Verbindung ist abgebrochen.
+
+Say it again.
+  Sprich es noch einmal.
+
 I heard nothing
   Ich habe nichts gehört
 

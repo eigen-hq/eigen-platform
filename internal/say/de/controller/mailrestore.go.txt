@@ -23,9 +23,8 @@ Going back did not work. The mail server starts with what it has now.
 The mail did not come back from this copy. The mail server runs as before.
   Aus diesem Backup kamen die Mails nicht zurück. Der Mailserver läuft wie vorher.
 
-// {copyName}: none
-the mail server did not become ready on {~copyName} within {@mailHealthWait}; it runs on its store from before the restore
-  mit {copyName} lief der Mailserver auch nach {mailHealthWait} nicht. Er läuft wieder mit seinem Stand von vorher
+The mail server did not start with the backup within {@mailHealthWait}. It runs again with the mail it had before.
+  Der Mailserver ist mit dem Backup nicht innerhalb von {mailHealthWait} gestartet. Er läuft wieder mit den Mails von vorher.
 
 // {copyName}: none
 starting the mail server on {~copyName}

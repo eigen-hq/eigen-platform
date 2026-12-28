@@ -13,6 +13,15 @@ It becomes part of the address: small letters, digits and dashes, 40 at most, a 
 Try one like my-app.
   Nimm zum Beispiel my-app.
 
+This file does not describe an app
+  Diese Datei beschreibt keine App
+
+An app's file starts like the ones in the catalog.
+  Die Datei einer App beginnt wie die im Katalog.
+
+Take one of those as a start.
+  Nimm eine davon als Vorlage.
+
 Every database needs one.
   Jede Datenbank braucht einen.
 
@@ -40,6 +49,9 @@ Each person switches theirs on under Your assistant.
 install {catalog} from the catalog
   {catalog} aus dem Katalog installieren
 
+Every app needs one.
+  Jede App braucht einen.
+
 install {name}, which is not in the catalog
   {name} installieren, die App ist nicht aus dem Katalog
 
@@ -60,6 +72,16 @@ The address {domain} cannot be used
 
 Pick another one, or free it there first.
   Wähle eine andere oder gib sie dort zuerst frei.
+
+The app cannot reach this address in your network
+  Die App erreicht diese Adresse in deinem Netzwerk nicht
+
+// {notFound}: …
+This is what stands in the way: {~notFound}.
+  Das steht im Weg: {notFound}.
+
+Change the address, then try again.
+  Ändere die Adresse und versuch es noch einmal.
 
 The cell could not ask public DNS whether {address} is a public name
   Die Plattform konnte im öffentlichen DNS nicht nachsehen, ob {address} ein öffentlicher Name ist

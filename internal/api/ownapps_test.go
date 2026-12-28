@@ -179,7 +179,7 @@ func TestMyOwnApps(t *testing.T) {
 	if code, body := h.do("POST", "/v0/deploys/waits/allow", "none", map[string]any{"allow": []string{"internet"}}); code != 200 {
 		t.Errorf("the owner allows the internet: %d %v", code, body)
 	}
-	if code, body := h.do("GET", "/v0/deploys/someone-elses", "none", nil); code != http.StatusForbidden || !strings.Contains(fmt.Sprint(body), "not yours") {
+	if code, body := h.do("GET", "/v0/deploys/someone-elses", "none", nil); code != http.StatusForbidden || !strings.Contains(fmt.Sprint(body), "belongs to somebody else") {
 		t.Errorf("another's deploy: %d %v", code, body)
 	}
 	// A new commit's run of their app is theirs to answer.

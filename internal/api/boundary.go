@@ -828,7 +828,7 @@ func (s *Server) setExpectedHosts(w http.ResponseWriter, r *http.Request, c *Cal
 		return err
 	}
 	if len(req.Hosts) > 200 {
-		return errorf(http.StatusBadRequest, "at most 200 names, not %d", len(req.Hosts))
+		return errorf(http.StatusBadRequest, "These are too many addresses | 200 are the most, and this would be %d. | Take out those the app no longer uses.", len(req.Hosts))
 	}
 	hosts := []string{}
 	for _, h := range req.Hosts {

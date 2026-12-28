@@ -578,7 +578,7 @@ func (s *Server) setAppCapabilities(w http.ResponseWriter, r *http.Request, c *C
 		return err
 	}
 	if !mapped(app) {
-		return errorf(http.StatusConflict, "app %s is not on the map: it is a personal app, a copy or a database", app.Name)
+		return errorf(http.StatusConflict, "This app is not on the map | It is somebody's own app, a copy or a database. | Choose one of the company's apps. | raw: %s", app.Name)
 	}
 	for _, id := range req.Capabilities {
 		if _, ok := capability.Get(id); !ok {

@@ -889,10 +889,10 @@ func (s *Server) decideRequest(w http.ResponseWriter, r *http.Request, c *Caller
 	case "no", "ask":
 		text, terr := requestText(req.Text)
 		if terr != nil {
-			return errorf(http.StatusBadRequest, "text: the reason of a no or the question, 1 to %d characters", maxRequestText)
+			return errorf(http.StatusBadRequest, "A few words are missing | The person wants to know why, or what you ask. | Write 1 to %d characters.", maxRequestText)
 		}
 		if req.Outcome == "no" && utf8.RuneCountInString(text) > 1000 {
-			return errorf(http.StatusBadRequest, "text: a reason has at most 1000 characters")
+			return errorf(http.StatusBadRequest, "The reason is too long | 1000 characters are the most. | Say it shorter.")
 		}
 		now := metav1.NewTime(s.now())
 		if req.Outcome == "no" {

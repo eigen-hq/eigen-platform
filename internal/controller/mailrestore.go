@@ -131,7 +131,7 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 			_, _, why, _ := ran(restore, true)
 			return end(ctx, cellv1.RunFailed, "The mail did not come back from this copy. The mail server runs as before. "+why)
 		}
-		return end(ctx, cellv1.RunRolledBack, "the mail server did not become ready on "+copyName+" within "+cell.Took(mailHealthWait)+"; it runs on its store from before the restore")
+		return end(ctx, cellv1.RunRolledBack, "The mail server did not start with the backup within "+cell.Took(mailHealthWait)+". It runs again with the mail it had before.")
 	}
 
 	if cr.Status.AppliedAt == nil {

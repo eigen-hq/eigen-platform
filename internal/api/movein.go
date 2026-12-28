@@ -339,7 +339,7 @@ func (s *Server) readMoveSource(ctx context.Context, folder string) (*moveSource
 			err = json.Unmarshal(raw, out)
 		}
 		if err != nil {
-			return errorf(http.StatusConflict, "%s of export %s: %v", key, folder, err)
+			return errorf(http.StatusConflict, "This export cannot be read | One of its files is damaged or incomplete. | Choose another export. | raw: %s of %s: %v", key, folder, err)
 		}
 		return nil
 	}

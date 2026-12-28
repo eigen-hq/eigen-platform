@@ -43,7 +43,7 @@ func (s *Server) setAppCredentials(w http.ResponseWriter, r *http.Request, c *Ca
 		at := slices.IndexFunc(app.Spec.Needs.Credentials, func(c cellv1.Credential) bool { return c.Name == name })
 		switch {
 		case at < 0:
-			return errorf(http.StatusBadRequest, "app %s reads no credential %q", app.Name, name)
+			return errorf(http.StatusBadRequest, "The app does not use this key any more | It changed since you opened the page. | Load the page again. | raw: %s, %q", app.Name, name)
 		case v == "" && !app.Spec.Needs.Credentials[at].Optional:
 			return errorf(http.StatusBadRequest, "This key is needed | %[2]s does not work without %[1]s. | Enter a new one instead. | raw: 1 to %[3]d bytes", name, app.Name, maxCredential)
 		case len(v) > maxCredential:

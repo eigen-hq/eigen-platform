@@ -25,9 +25,6 @@ I read pictures (PNG, JPEG, GIF, WebP), PDFs and plain text, and I take an app a
 Save it as one of these and send it again.
   Speichere sie in einem dieser Formate und schicke sie erneut.
 
-This text is too long
-  Dieser Text ist zu lang
-
 The agent reads all of it, and {#x} KB is the most.
   Der Agent liest ihn ganz, und mehr als {x} KB gehen nicht.
 
@@ -51,6 +48,15 @@ A message takes {#maxFiles} at most.
 
 Send the rest in a second message.
   Schicke den Rest in einer zweiten Nachricht.
+
+The same file is in this message twice
+  Dieselbe Datei hängt zweimal an der Nachricht
+
+Once is enough.
+  Einmal reicht.
+
+Take one of them out.
+  Entferne eine davon.
 
 It holds {#maxTaskFiles} files and {#x} MB at most.
   Es fasst höchstens {maxTaskFiles} Dateien und {x} MB.

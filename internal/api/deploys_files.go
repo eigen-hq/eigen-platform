@@ -158,7 +158,7 @@ func (s *Server) withheldNames(ctx context.Context, d *cellv1.Deploy) (secrets, 
 			continue
 		}
 		if err := composeNames(texts[n], path.Dir(n), secrets, envs); err != nil {
-			return nil, nil, errorf(http.StatusConflict, "deploy %s: the Compose file %s %v", d.Name, n[1:], err)
+			return nil, nil, errorf(http.StatusConflict, "The Compose file cannot be read | It has a typing mistake, or a line is indented wrongly. | Correct the place the details name. | raw: deploy %s: %s %v", d.Name, n[1:], err)
 		}
 	}
 	for l := range links {

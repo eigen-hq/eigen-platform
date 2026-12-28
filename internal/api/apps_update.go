@@ -373,7 +373,7 @@ func (s *Server) prepareUpdate(ctx context.Context, app *cellv1.App, req *update
 		return err
 	})
 	if apierrors.IsInvalid(err) || apierrors.IsBadRequest(err) {
-		return nil, errorf(http.StatusBadRequest, "manifest: %v", err)
+		return nil, errorf(http.StatusBadRequest, "This change does not fit the app | One of the values is not possible. Nothing was changed. | Check what you entered. | raw: %v", err)
 	} else if err != nil {
 		return nil, err
 	}
@@ -431,7 +431,7 @@ func (s *Server) pinImages(ctx context.Context, name string, spec *cellv1.AppSpe
 	case err == nil:
 		return nil
 	case errors.As(err, &p):
-		return errorf(http.StatusConflict, "%s Nothing changed.", p.Why)
+		return errorf(http.StatusConflict, "This app does not fit your machines | %s Nothing changed. | Take another version, or add a machine it runs on.", p.Why)
 	case !runs && errors.Is(err, oci.ErrPermanent):
 		return errorf(http.StatusConflict, "The cell cannot fetch this app | The place its images come from does not have them, or they are not public. Nothing was installed. | Check their names and tags. | raw: %v", err)
 	case !runs:
@@ -612,7 +612,7 @@ func checkPatch(app *cellv1.App, patch json.RawMessage, held ...string) (*cellv1
 	dec.DisallowUnknownFields()
 	var spec cellv1.AppSpec
 	if err := dec.Decode(&spec); err != nil {
-		return nil, errorf(http.StatusBadRequest, "patched manifest: %v", err)
+		return nil, errorf(http.StatusBadRequest, "This change does not fit the app | One of the values is not possible. Nothing was changed. | Check what you entered. | raw: %v", err)
 	}
 	if len(spec.Access.Groups) > 0 && spec.Open() {
 		return nil, errorf(http.StatusBadRequest, "%s is open to everyone | Without a sign-in nobody can tell who comes. | Put the cell's sign-in in front first.", app.Name)

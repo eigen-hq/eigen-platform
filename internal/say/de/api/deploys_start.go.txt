@@ -127,6 +127,3 @@ Or give this one another name.
 
 Start it as your own app, or ask an admin.
   Starte sie als deine eigene App oder frag einen Admin.
-
-Only an admin adds apps here
-  Apps fügt hier nur ein Admin hinzu

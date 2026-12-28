@@ -610,7 +610,9 @@ func (s *Server) sendRemoteMessage(w http.ResponseWriter, r *http.Request, _ *Ca
 				// The remote works on: say which run to read later.
 				e := errorf(http.StatusBadGateway, "The other agent takes longer than expected | It is still at work, and nothing is lost. | Ask for its answer again in a few minutes. | raw: %v", err)
 				errors.As(err, &e)
-				return errorf(e.Status, "remote task %s (context %s) was accepted, but reading it failed: %s", run.ID, run.ContextID, e.Msg)
+				named := *e
+				named.Raw = strings.TrimSuffix(fmt.Sprintf("remote task %s (context %s) was accepted: %s", run.ID, run.ContextID, e.Raw), ": ")
+				return &named
 			}
 		}
 		break

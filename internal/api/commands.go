@@ -364,7 +364,7 @@ func (s *Server) takeBackCommandRule(w http.ResponseWriter, r *http.Request, c *
 	}
 	n, err := strconv.Atoi(r.PathValue("n"))
 	if err != nil || n < 1 || n > len(app.Spec.CommandRules) {
-		return errorf(http.StatusNotFound, "app %s has %d rules for commands; give the number of one, from 1", app.Name, len(app.Spec.CommandRules))
+		return errorf(http.StatusNotFound, "This rule is not there any more | Someone took it back meanwhile. | Load the page again. | raw: app %s has %d rules, numbered from 1", app.Name, len(app.Spec.CommandRules))
 	}
 	gone := app.Spec.CommandRules[n-1]
 	patch, err := json.Marshal(map[string]any{"commandRules": slices.Delete(slices.Clone(app.Spec.CommandRules), n-1, n)})

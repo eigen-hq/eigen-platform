@@ -138,6 +138,9 @@ Change {name} {~does} the app.
 Check it for a typo.
   Prüfe die Schreibweise.
 
+Check what you entered.
+  Prüfe, was du eingegeben hast.
+
 Checking the packages again: {error}
   Die Pakete werden erneut geprüft: {error}
 
@@ -179,6 +182,12 @@ Copy it from the project's page.
 
 Copy it from your provider's page.
   Kopiere den Wert von der Seite deines Anbieters.
+
+Correct the place the details name.
+  Korrigiere die Stelle, die in den Details steht.
+
+Correct what the details name, or let an agent do it.
+  Korrigiere, was in den Details steht, oder überlass es einem Agenten.
 
 Data protection officer
   Datenschutzbeauftragter
@@ -246,11 +255,17 @@ Install this as a new app.
 It came back from the backup of a cell that was lost, so it no longer goes on.
   Das kam aus dem Backup einer verlorenen Plattform zurück und geht deshalb nicht weiter.
 
+It changed since you opened the page.
+  Sie hat sich geändert, seit du die Seite geöffnet hast.
+
 It does not run again
   Das wird nicht wiederholt
 
 It ended more than a month ago. You can still read all of it here, but it no longer goes on.
   Es ist seit mehr als einem Monat zu Ende. Du kannst hier noch alles lesen, aber es geht nicht weiter.
+
+It has a typing mistake, or a line is indented wrongly. Nothing was installed.
+  Sie enthält einen Tippfehler, oder eine Zeile ist falsch eingerückt. Es wurde nichts installiert.
 
 It has {#n} characters, and {#maxAsk} is the most.
   Dein Text hat {n} Zeichen, und mehr als {maxAsk} gehen nicht.
@@ -407,6 +422,9 @@ Note
 Nothing changed
   Geändert hat sich nichts
 
+Nothing changed.
+  Es hat sich nichts geändert.
+
 // {whoDecides}: An admin, on the console's Changes page. | …
 // {whoDecides}: …
 Nothing has happened yet. Write what will be once they say yes ("Say yes, and Anna becomes an admin"), never that you did it. Who says yes: {~whoDecides}
@@ -436,11 +454,17 @@ Nothing was installed.
 Nothing was kept of how far it got.
   Wie weit es war, ist nirgends festgehalten.
 
+One of its settings does not fit. Nothing was installed.
+  Eine ihrer Einstellungen passt nicht. Es wurde nichts installiert.
+
 One sentence is missing
   Ein Satz fehlt noch
 
 Only admins start own apps in this cell. An admin can let everyone, on the Apps page under People's own apps.
   Eigene Apps dürfen hier nur Admins starten. Ein Admin kann es allen erlauben, auf der Seite „Apps“ unter „Persönliche Apps“.
+
+Only an admin adds apps here
+  Apps fügt hier nur ein Admin hinzu
 
 Only those it is shared with can read it.
   Lesen können ihn nur die, mit denen er geteilt ist.
@@ -583,6 +607,9 @@ Someone changed {name} meanwhile. This was made for how it was before. Make the 
 Someone deleted it, or the link is old.
   Jemand hat ihn gelöscht, oder der Link ist alt.
 
+Someone took it back meanwhile.
+  Jemand hat es inzwischen zurückgenommen.
+
 Someone was faster.
   Jemand war schneller.
 
@@ -594,6 +621,9 @@ Start a new one.
 
 Start it again from its page.
   Starte sie auf ihrer Seite neu.
+
+Start it first.
+  Starte sie zuerst.
 
 Succeeded
   =
@@ -640,6 +670,12 @@ The agent stopped before an answer
 The agent stopped before it finished
   Der Agent hat aufgehört, bevor er fertig war
 
+The app cannot be installed as it is described
+  Die App lässt sich so nicht installieren
+
+The app does not use this key any more
+  Die App verwendet diesen Schlüssel nicht mehr
+
 The app {name}
   Die App {name}
 
@@ -664,6 +700,9 @@ The change: {~reason}
 
 The file did not arrive whole
   Die Datei kam nicht vollständig an
+
+The file of this app cannot be read
+  Die Datei dieser App lässt sich nicht lesen
 
 The key is missing
   Der Schlüssel fehlt
@@ -712,6 +751,9 @@ The platform updates itself right now
 
 The program's documentation names it.
   Er steht in der Anleitung des Programms.
+
+The reason is too long
+  Der Grund ist zu lang
 
 The record of what happened cannot be read right now
   Das Aktivitätsprotokoll lässt sich gerade nicht lesen
@@ -791,6 +833,9 @@ This cell runs on one machine only
 This cell sends its mail through another server
   Die Plattform verschickt ihre Mails über einen anderen Server
 
+This change does not fit the app
+  Diese Änderung passt nicht zur App
+
 This conversation cannot go on
   Dieses Gespräch lässt sich nicht fortsetzen
 
@@ -865,6 +910,9 @@ This request is not there any more
 
 This sign-in is over
   Diese Anmeldung ist abgelaufen
+
+This text is too long
+  Dieser Text ist zu lang
 
 This version does not exist there
   Diese Version gibt es dort nicht

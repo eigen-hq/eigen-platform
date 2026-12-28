@@ -407,8 +407,8 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 	if c.Support != "" {
 		return errorf(http.StatusForbidden, "%s may not do this as support | The access an admin gave does not cover it. | Ask an admin for more, or ask them to do it. | raw: %s (%s)", c.Username, call, c.Support)
 	}
-	if why := s.memberWhy(r, c, rt); why != "" {
-		return errorf(http.StatusForbidden, "%s", why)
+	if why := s.memberWhy(r, c, rt); why != nil {
+		return why
 	}
 	if name := r.PathValue("name"); ownTaskCalls[call] && name != "" && strings.HasPrefix(rt.path, "/v0/tasks/") && onlyTheirs(c) {
 		if _, _, err := s.taskToRead(r.Context(), name); err != nil {

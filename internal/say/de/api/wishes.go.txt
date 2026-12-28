@@ -10,6 +10,12 @@ Look at the install again.
 {name} belongs to {owner}, and only they say what it may reach.
   {name} gehört {owner}, und nur diese Person sagt, was die App erreichen darf.
 
+The app does not ask for this any more
+  Die App fragt danach nicht mehr
+
+Its new version wants something else.
+  Ihre neue Version möchte etwas anderes.
+
 Your decision is missing
   Dein Ja oder Nein fehlt noch
 

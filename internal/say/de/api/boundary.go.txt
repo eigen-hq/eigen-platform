@@ -62,6 +62,15 @@ their
 what {username}'s assistant reads and does in the cell, with their rights
   was der Assistent von {username} hier liest und tut, mit den Rechten dieser Person
 
+These are too many addresses
+  Das sind zu viele Adressen
+
+200 are the most, and this would be {#hosts}.
+  Höchstens 200 sind möglich, das wären {hosts}.
+
+Take out those the app no longer uses.
+  Entferne die, die die App nicht mehr braucht.
+
 "{h}" is no address on the internet
   „{h}“ ist keine Adresse im Internet
 
