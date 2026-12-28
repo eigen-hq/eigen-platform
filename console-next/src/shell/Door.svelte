@@ -5,6 +5,7 @@
   import { Button } from "$lib/components/ui/button";
   import { arrive, confirmed, handsOver, signIn } from "$lib/api/auth";
   import { call } from "$lib/api/call";
+  import { appsOf } from "$lib/begin";
   import type { Away } from "$lib/api/starts";
   import Busy from "../parts/Busy.svelte";
   import Raw from "../parts/Raw.svelte";
@@ -18,13 +19,13 @@
   /** The small window of somebody who signed in once more, and whether a page still waited for it. */
   let handed = $state<{ waited: boolean }>();
 
-  /** Who looks after nothing here, as most people who were invited, begins at their apps (E-981). Only on a cell: they have an address of their own there. */
+  /** Leaves for one's apps where the console is not the place to begin. */
   async function elsewhere() {
-    if (location.pathname !== "/" || !location.hostname.startsWith("console.")) return false;
+    if (!appsOf(location, "none")) return false;
     const me = await call("/v0/whoami").then((r) => (r.ok ? (r.json() as Promise<{ role?: string }>) : undefined)).catch(() => undefined);
-    if (me?.role !== "none") return false;
-    location.replace(`https://${location.hostname.replace("console.", "start.")}/`);
-    return true;
+    const to = appsOf(location, me?.role);
+    if (to) location.replace(to);
+    return !!to;
   }
 
   async function open() {
