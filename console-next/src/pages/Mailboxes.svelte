@@ -5,13 +5,15 @@
   import { heldOf, sendOnly, type Box as B } from "$lib/mail";
   import { admin } from "$lib/rights";
   import { holds, size } from "$lib/words";
-  import { router } from "../shell/router.svelte";
+  import { opened, router } from "../shell/router.svelte";
   import Face from "../parts/Face.svelte";
   import Page from "../parts/Page.svelte";
   import Rows from "../parts/Rows.svelte";
   import Stand, { type Standing } from "../parts/Stand.svelte";
   import Add from "./mailboxes/Add.svelte";
   import Box from "./mailboxes/Box.svelte";
+  import Out from "./mailboxes/Out.svelte";
+  import Tool from "../parts/Tool.svelte";
 
   const me = read("/v0/whoami"), mail = read("/v0/mailboxes"), senders = read("/v0/mail/senders");
   let find = $state("");
@@ -36,9 +38,9 @@
 
 {#snippet mark(b: B)}{#if b.own}<Face name={b.name} own={b.own.name === me.value?.username} />{:else if b.shared}<SharedIcon class="size-5" />{:else}<SendIcon class="size-5" />{/if}{/snippet}
 {#snippet stand(b: B)}<Stand {...stands(b)} />{/snippet}
-{#snippet tools()}<Add />{/snippet}
+{#snippet tools()}<Tool label="How mail goes out" icon={SendIcon} href={opened("out")} />{#if admin(me.value) && mail.value}<Add />{/if}{/snippet}
 
-<Page of={[me, mail]} bind:find findLabel="Search mailboxes" tools={admin(me.value) && mail.value ? tools : undefined}>
+<Page of={[me, mail]} bind:find findLabel="Search mailboxes" {tools}>
   <Rows
     label="Address"
     {parts}
@@ -53,5 +55,5 @@
     empty={find ? "No mailbox found" : "No mailboxes yet"}
     emptyText={find ? "Try another name." : undefined}
   />
-  {#snippet panel()}{#if open}<Box b={open} stands={stands(open)} />{/if}{/snippet}
+  {#snippet panel()}{#if router.open === "out"}<Out />{:else if open}<Box b={open} stands={stands(open)} />{/if}{/snippet}
 </Page>
