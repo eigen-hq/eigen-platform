@@ -46,7 +46,7 @@ When someone deleted or overwrote a file, or deleted a whole folder, restore how
 3. The cell compares that backup with the app's newest one, which takes from seconds to a few minutes. Then the files deleted or changed since show as a tree: open the folders to find the file.
 4. Press **Restore** on the file, or on the folder for everything that is missing in it. That is your approval, so it starts at once.
 
-Result: a file that was deleted comes back where it was. A file that is still there stays untouched, and the old version comes back next to it, with the day of the backup in its name, such as `Offer (2026-12-12).docx`. The page says under which name. A folder comes back where it was with every file that was deleted from it; files that are still there stay as they are, also those somebody changed.
+Result: a file that was deleted comes back where it was. A file that is still there stays untouched, and the old version comes back next to it, with the day of the backup in its name, such as `Logo (2026-12-12).png`. The page says under which name. A folder comes back where it was with every file that was deleted from it; files that are still there stay as they are, also those somebody changed.
 
 Tip: a note, a card, an order or a contact is usually no file: the app keeps it in its database. When the page says that no file changed, press **Open a copy** there and take the entry from the copy, or restore the database to a minute.
 

@@ -80,7 +80,7 @@ func linkKeys(e ContextEntry, console string) (is, names []string) {
 	}
 	if platform {
 		if console != "" && e.Kind == "guide" {
-			key(&is, LinkAddress, address(console+"/guide/"+e.ExternalID))
+			key(&is, LinkAddress, address(console+"/guide/"+strings.TrimPrefix(e.ExternalID, GuideLang(e)+"/")))
 		}
 		return is, names
 	}

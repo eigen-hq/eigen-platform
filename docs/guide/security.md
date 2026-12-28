@@ -18,7 +18,7 @@ The headline counts the layers of protection that are complete, such as "Four of
 - **Running apps**: whether the sensor watches every machine, and whether an alert waits for you (Guide: An app did something no app should).
 - **Files and mail**: whether the scanner checks uploads and mail, and what it holds.
 - **Packages**: whether a package known as malicious was found in an app.
-- **Known holes**: whether an app carries a serious known security hole that an update waiting for you would close (Guide: Close known security vulnerabilities in your apps).
+- **Known vulnerabilities**: whether an app carries a serious known security hole that an update waiting for you would close (Guide: Close known security vulnerabilities in your apps).
 - **Updates**: whether an app runs an older version than the catalog has (Guide: Keep apps up to date).
 
 Press a layer to see what stands behind it: the people, addresses, alerts or apps, each leading to its page. A layer the cell could not read just now says so, and the headline then never claims you are protected.

@@ -11845,6 +11845,7 @@ paths:
         in light Markdown (paragraphs, ## subheadings, lists, bold console
         labels, code values, console addresses). The same sections are in the
         context index as entries of kind guide. With section, only that one.
+        A page that asks in German (Accept-Language) gets it in German (E-1620).
       parameters:
         - {name: section, in: query, description: "Only the section with this slug, such as glossary.", schema: {type: string, maxLength: 60}}
       responses:
@@ -18914,9 +18915,10 @@ components:
     Guide:
       type: object
       additionalProperties: false
-      required: [areas, sections]
+      required: [language, areas, sections]
       properties:
-        areas: {type: array, items: {type: string}, description: "The guide's groups, in order: Get started (the start path), How it works (concepts), the task areas, Reference (E-427)."}
+        language: {$ref: "#/components/schemas/Language"}
+        areas: {type: array, items: {type: string}, description: "The guide's groups by their English names, in order: Get started (the start path), How it works (concepts), the task areas, Reference (E-427)."}
         sections:
           type: array
           description: "The pages, by area and order."
@@ -18933,7 +18935,7 @@ components:
               icon: {type: string, description: A console icon's name.}
               page: {type: string, description: "The console page where the task is done, such as /backups."}
               picture: {type: string, description: "A diagram the console draws above the body: cell, change, backup or roles."}
-              body: {type: string, description: "Light Markdown: paragraphs, ## subheadings, - lists, 1. steps, **console labels**, `values and operationIds`, https://console.<domain>/<page> addresses, Guide: <title> references, and paragraphs that start with Note:, Tip:, Warning:, Before you start: or Result:. A ## If it does not work part lists problems, a ## Details part holds the depth (E-427)."}
+              body: {type: string, description: "Light Markdown: paragraphs, ## subheadings, - lists, 1. steps, **console labels**, `values and operationIds`, https://console.<domain>/<page> addresses, Guide: <title> references, and paragraphs that start with Note:, Tip:, Warning:, Before you start: or Result:. A ## If it does not work part lists problems, a ## Details part holds the depth (E-427). In German these marks are Anleitung:, Hinweis:, Tipp:, Achtung:, Bevor du anfängst:, Ergebnis: and ## Wenn es nicht klappt."}
     Search:
       type: object
       additionalProperties: false

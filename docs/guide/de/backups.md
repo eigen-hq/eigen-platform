@@ -1,0 +1,73 @@
+---
+title: "Den Speicherort für Backups festlegen"
+summary: "Wähle einen Ort außerhalb der Plattform für die Kopien deiner Apps, damit du ihre Daten wiederherstellen kannst."
+english: a3b8900c3944
+---
+
+Die Plattform sichert die Daten jeder App der Firma nach einem Zeitplan, aber erst, wenn du sagst, wohin: in ein Backup-Ziel, einen Ort außerhalb der Plattform. Bis dahin wird keine App gesichert, und Apps mit Daten bekommen keine neuen Versionen, weil die Plattform eine App vor jedem Update sichert. Wer eine App öffnen darf und ihre Einstellungen kannst du trotzdem ändern. Leg das Ziel also fest, bevor das Team Daten in die Apps bringt. Wie die Backups funktionieren, steht in Anleitung: Wie Backups deine Daten schützen.
+
+Bevor du anfängst: Du brauchst die Rolle Admin und einen Ort für die Kopien mit eigenem Zugang. Jeder davon geht:
+
+- Cloud-Speicher (S3): ein Ordner bei Hetzner Object Storage, AWS, MinIO oder einem anderen S3-Dienst. Du brauchst von dort nur zwei Schlüssel, die wie Benutzername und Passwort funktionieren: den Access Key und den Secret Key. Ihren eigenen Ordner, dort Bucket genannt, erstellt die Plattform selbst.
+- SFTP oder eine Hetzner Storage Box: ein Server, den du über SSH erreichst, mit Passwort oder SSH-Schlüssel.
+- WebDAV: ein Ordner bei Nextcloud, ownCloud oder einem anderen WebDAV-Server, mit Benutzername und Passwort.
+- SMB: eine Freigabe auf einem NAS oder Dateiserver in deinem eigenen Netz.
+
+## Noch kein Ort
+
+Am einfachsten ist Cloud-Speicher bei einem Anbieter: Er steht nicht neben deinem Server, und niemand muss sich darum kümmern. Die Console empfiehlt Hetzner, eine deutsche Firma. Bis 1 TB kostet es dort etwa 6,50 € im Monat plus Mehrwertsteuer. Es dauert etwa zehn Minuten, und du brauchst von dort weder Namen noch Adresse oder Region, nur zwei Schlüssel:
+
+1. Melde dich unter `https://console.hetzner.com` an, oder erstelle ein Konto, und öffne ein Projekt.
+2. Warst du dort, zeigt das Formular, worauf du klickst (hast du die Schlüssel schon, klicke auf **Ich habe die Schlüssel schon**). Öffne Security, dann S3 Credentials, und klicke auf Generate credentials. Du bekommst einen Access Key, den oberen, und einen Secret Key, den unteren. Lass die Seite offen, bis beide auf der Plattform sind: Den geheimen zeigt sie nur einmal.
+3. Füge beide in das Formular ein. Beim ersten Einrichten probiert die Plattform sie sofort aus (hast du sie abgetippt, klicke auf **Diesen Speicherort nehmen**), später klickst du auf **Prüfen und verwenden**. Sie erstellt dort ihren Ordner und legt die Kopien hinein.
+
+## Das Ziel festlegen
+
+1. Öffne Backups, `https://console.{{domain}}/backups`, und klicke im Bild auf **Speicherort wählen**. Damit öffnet sich **Wohin die Backups gehen**. Klicke dort auf **Ziel wählen**.
+2. Hast du noch keinen Ort, folge den drei Schritten im Formular. Sonst klicke auf **Ich habe schon woanders Platz**, beantworte **Wo hast du Platz?** und fülle aus, was das Formular verlangt: bei **Cloud-Speicher** den **Anbieter** und die zwei Schlüssel, bei SFTP den Server und ein **Passwort** oder einen **SSH-Schlüssel**, bei WebDAV die **URL** des Ordners, bei SMB die **Adresse** und die **Freigabe**.
+3. Klicke auf **Prüfen und verwenden**. Die Plattform schreibt eine kleine Testdatei in das Ziel, liest sie zurück und löscht sie. Das dauert ein paar Sekunden, höchstens zwei Minuten.
+
+Ergebnis: Beim Ziel steht **wird genutzt**, und das Bild unter **Kopien** zeigt es als erste Kopie. Ab jetzt wird jede App mit Daten nach ihrem Zeitplan gesichert, täglich, wenn ihr Hersteller nichts anderes vorgesehen hat. Willst du sofort Kopien, siehe Anleitung: Jetzt sichern oder ein Backup behalten.
+
+Tipp: Du kannst auch die Agenten im Fragefeld bitten, etwa „Sichere in meinen Bucket bei Hetzner“. Der Agent schlägt das Ziel vor, du genehmigst es und gibst die Schlüssel selbst ein: Agenten sehen nie einen Schlüssel.
+
+Danach: Lade dein Notfallblatt herunter, die eine Seite, mit der sich alles wiederherstellen lässt, falls die Plattform einmal weg ist (Anleitung: Wie Backups deine Daten schützen).
+
+## Mit den Backups umziehen
+
+Klicke unter **Kopien** im Bild auf das Ziel, dann auf **Backups umziehen**, und trag das neue Ziel genauso ein. Die Plattform wartet, bis laufende Backups und Wiederherstellungen fertig sind, wechselt dann und sichert sofort jede App dorthin. Die Konten, ihre eigenen Aufzeichnungen und deine Einstellungen folgen innerhalb einer Stunde. Frühere Kopien bleiben, wo sie waren, und wiederherstellen kann die Plattform nur aus dem neuen Ziel. Brauchst du eine alte Kopie, zieh mit dem Ziel zurück.
+
+## An mehreren Orten eine Kopie behalten
+
+Ein Ort außerhalb der Plattform reicht, um einen verlorenen Server zu überstehen. Ein zweiter hilft auch, wenn der Anbieter ausfällt, ein Konto gesperrt wird oder jemand das Ziel leert. Jeder Ort enthält eine Kopie derselben Backups, weiterhin mit deinem Backup-Schlüssel verschlüsselt.
+
+Bevor du anfängst: Du brauchst Cloud-Speicher (S3) an einem anderen Ort als das Ziel, mit Schlüsseln, die dort lesen, schreiben und löschen dürfen. Ein anderer Anbieter oder Standort geht, auch ein Computer im Büro mit einem S3-Server.
+
+1. Klicke auf der Seite Backups unter **Kopien** auf **Speicherort hinzufügen**.
+2. Wähle **Hetzner Object Storage** oder **Anderer Dienst** und dessen Adresse, und füge die zwei Schlüssel ein. Den Ordner dort erstellt die Plattform selbst, mit **Ändern** nennst du einen, den es schon gibt. Bei einem Computer im Büro, der nur über `http` erreichbar ist, kreuze an, dass er in deinem eigenen Netz steht.
+3. Klicke auf **Prüfen und hinzufügen**. Die Plattform prüft den Ort wie ein Ziel und behält ihn dann. Das Backup-Ziel bleibt, wie es ist.
+
+Ergebnis: Das Bild unter **Kopien** zeigt den Ort neben dem Ziel. Sind die Backups einer Nacht fertig, kopiert die Plattform sie an jeden Ort, und an jedem steht ein Haken mit der Zeit der letzten vollständigen Kopie. Klicke auf einen Ort, um zu sehen, was er enthält, oder auf **Diesen Speicherort entfernen**, um die Kopien zu beenden. Was er enthält, bleibt dort.
+
+Ist die Plattform verloren, stellt dein Notfallblatt sie aus dem Ziel wieder her. Ist auch das Ziel weg, installiere die neue Plattform mit deinem Backup-Schlüssel und einem der Orte als Backup-Ziel: Er enthält dieselben Backups, die neue stellt die Apps also daraus wieder her (Anleitung: Eine verlorene Plattform wiederherstellen). Ist nur das Ziel verloren, laufen die Apps weiter: Leg ein neues fest, die Orte behalten die bisherigen Kopien.
+
+## Wenn es nicht klappt
+
+- **Das neue Ziel hat die Prüfung nicht bestanden**: Die Plattform konnte es nicht nutzen, deshalb hat sich nichts geändert, und die Zeile darunter sagt, warum. Meist ist es ein falscher Schlüssel, ein Ordner, den es nicht gibt, ein Schlüssel, der keinen Ordner erstellen oder nur lesen darf, ein falscher Port (eine Storage Box antwortet mit eingeschaltetem SSH auf 23, sonst auf 22) oder eine Firewall. Behebe es und klicke noch einmal auf **Prüfen und verwenden**.
+- **Die letzte Prüfung hat nicht geklappt** beim genutzten Ziel, und oben auf der Seite Backups steht es auch, mit **Ziel öffnen**: Die Plattform erreicht es nicht mehr, etwa weil ein Schlüssel abgelaufen, der Bucket gelöscht oder das Ziel voll ist. Die Zeile darunter sagt, was davon es ist und was zu tun ist. Behebe es beim Ziel, die Plattform prüft innerhalb von 10 Minuten erneut.
+- Eine SMB-Adresse wird abgelehnt: SMB ist über das Internet nicht sicher, deshalb nimmt die Plattform nur eine Adresse in deinem privaten Netz an.
+
+## Details
+
+- Was jede Art verlangt: S3 mit **Hetzner Object Storage** oder **Anderer Dienst** (dessen **Adresse (Endpoint)**). **Ändern** öffnet, was für dich entschieden ist: den **Standort** bei Hetzner, sonst eine Region, wenn nötig, und einen Bucket, den du dort schon hast. Ohne ihn erstellt die Plattform einen mit dem Namen ihrer Domain, etwa `mueller-bau-de-backups-x7k2qa`, und das müssen die Schlüssel dürfen. SFTP mit **Hetzner Storage Box** (ein Benutzername wie `u123456`) oder **Anderer SFTP-Server** (Host, Port, Benutzername), mit einem Passwort oder einem privaten Schlüssel ohne Passphrase, dessen öffentlicher Teil schon auf dem Server liegt. WebDAV mit der Art des Servers (**Nextcloud**, **ownCloud** oder **Anderer**). SMB mit **Port** (445) und bei Bedarf einer **Domain** wie `WORKGROUP`.
+- Jede Art nimmt auch einen Ordner. Lässt du ihn leer, heißt er wie die Domain der Plattform, mehrere Plattformen können sich also einen Bucket oder eine Storage Box teilen. Mit demselben Zugang könnte jede aber den Ordner der anderen öffnen: Gib jeder einen eigenen, der nur ihren Ordner sieht, bei einer Storage Box einen Unteraccount (ein Benutzername wie `u123456-sub1`).
+- Einfaches `http` ohne TLS wird abgelehnt, außer du kreuzt an, dass es absichtlich in einem privaten Netz liegt, und auch dann nur zu einer privaten Adresse.
+- Bei SFTP vertraut die Plattform dem Host-Schlüssel, den sie bei der Prüfung liest, und nur diesem (`Trusts host key` auf der Seite). Vergleiche den Fingerabdruck mit dem, den dein Anbieter zeigt.
+- Das genutzte Ziel prüft die Plattform jede Stunde (schreiben, lesen, löschen), nach einem Fehler innerhalb von 10 Minuten erneut. Einen Fehler, der 15 Minuten anhält, meldet sie den Admins per Mail und in den Kanälen für Warnungen (Anleitung: Warnungen per Mail oder Chat bekommen).
+- Während des Umzugs warten neue Backups, Wiederherstellungen und Änderungen. Kopien im früheren Ziel sind als solche gekennzeichnet. Die Plattform löscht dort nichts mehr, und länger als die Aufbewahrung lassen sie sich nicht mehr behalten.
+- Kopiert wird nach den Backups, wenn keines läuft und das Ziel seine Prüfung besteht. Klappt eine Kopie nicht, folgt der nächste Versuch eine Stunde später. Die erste Kopie großer Backups dauert Stunden. Ein Haken heißt, dass der Ort jedes Backup einer App enthält, das beim Start der letzten Kopie fertig war. Die Postfächer und die eigenen Aufzeichnungen der Plattform folgen mit der nächsten.
+- Fehlen einem Ort die Backups länger als einen Tag (ein Schlüssel ist abgelaufen, ein Bucket voll, ein Computer aus), ist das eine Warnung: Oben auf der Seite Backups steht der Grund, mit **Mit dem Agenten beheben**, die Linie zu dem Ort bricht im Bild ab, und die Admins bekommen eine Mail, auch in ihrer Ruhezeit, weil eine Kopie weniger als gewollt Daten gefährdet. Sie endet, sobald der Ort wieder jedes Backup enthält.
+- Der Name eines Ortes bleibt: Um einen anderen Bucket zu nehmen, entferne ihn und füge ihn neu hinzu.
+- Eine Kopie spiegelt den Ordner des Ziels: Löscht die Plattform dort alte Backups, löscht die nächste Kopie sie auch am Ort. Nichts verschwindet sofort: Was eine Kopie löschen würde, wartet für die Dauer der Aufbewahrung in einem Ordner daneben (sein Name endet auf `.removed`). Ein geleertes Ziel leert also keinen Ort.
+- Nach einem Umzug des Ziels enthält die nächste Kopie an jedem Ort die Backups des neuen. Die früheren warten ebenfalls in diesem Ordner.
+- Skripte nutzen `setBackupTarget`, `getBackupTarget`, `setBackupPlace` und `removeBackupPlace`. Weder das Ziel noch die Orte zeigen je ein Geheimnis.

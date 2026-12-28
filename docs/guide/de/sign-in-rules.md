@@ -1,0 +1,48 @@
+---
+title: "Regeln für die Anmeldung festlegen"
+summary: "Entscheide, ob alle einen Code vom Handy brauchen und wie lang Passwörter sein müssen, und sieh, wer die Regeln noch nicht erfüllt."
+english: a69e513c3d49
+---
+
+Zwei Regeln gelten für jede Anmeldung: ob ein Code vom Handy Pflicht ist (zweiter Faktor) und wie lang ein Passwort sein muss. Wer sie noch nicht erfüllt, steht auf der Seite Team unter **Fällt auf**. Was ein zweiter Faktor ist: Anleitung: Wie die Anmeldung funktioniert.
+
+Bevor du anfängst: Du brauchst die Rolle Admin. Auditoren können die Regeln und die Liste lesen.
+
+## Die Regeln ändern
+
+1. Öffne Zugriff, `https://console.{{domain}}/access`, und klicke auf **Anmeldung**.
+2. Wechsle unter **Zwei-Faktor-Anmeldung** zwischen **Pflicht** und **Empfohlen**. Ab Werk ist sie Pflicht. Die Wahl gilt sofort.
+3. Stelle unter **Passwort**, wo ein Punkt für jedes Zeichen steht, mit Minus und Plus die Länge neuer Passwörter ein, von 8 bis 128 Zeichen. Ab Werk sind es 12. Klicke auf **Speichern**.
+
+Ergebnis: Der Abschnitt bestätigt, was sich geändert hat.
+
+## Was die Regeln bewirken
+
+- **Pflicht**: Wer noch kein Handy verbunden hat, tut es bei der nächsten Anmeldung, bevor es weitergeht. Bis dahin könnte jemand mit dem Passwort statt der Person ein Handy verbinden. Bitte sie also, sich bald anzumelden. Wer noch keins hat, steht dort mit Gesicht.
+- **Empfohlen**: Jede Person entscheidet selbst über den Code. Wer ein Handy verbunden hat, nutzt es weiter, und **Fällt auf** auf der Seite Team zeigt, wer sich nur mit Passwort anmeldet.
+- Die Länge gilt für jedes neue Passwort: bei Einladungen, ersten Passwörtern und Änderungen. Bestehende Passwörter bleiben. Ein Passwort darf nicht gleich dem Anmeldenamen sein.
+
+## Sehen, wer auffällt
+
+Auf der Seite Team, `https://console.{{domain}}/team`, zeigt **Fällt auf** aus den Daten der Plattform:
+
+- wer sich nur mit Passwort anmeldet oder das verlangte Handy noch nicht verbunden hat.
+- Konten, mit denen sich 90 Tage lang niemand angemeldet hat. Sperre oder entferne die, die niemand braucht (Anleitung: Eine Person entfernen oder wiederherstellen).
+- wer sich noch nie angemeldet hat und wer gesperrt ist.
+
+Jedes Gesicht öffnet die Person, und was meistens hilft, steht gleich darunter. Wie viele Konten alles ändern können, also die Admins, zeigt die oberste Stufe von **Rollen in der Console** unter Zugriff. Halte sie klein.
+
+## Gut zu wissen
+
+- Die Regeln gelten für Personen. Das Konto eines Skripts meldet sich mit einem App-Passwort und ohne Code an, Agenten und Apps mit eigenen Tokens.
+- Wie lange eine Anmeldung gilt, gehört nicht zu diesen Regeln, siehe Anleitung: Wie die Anmeldung funktioniert.
+
+## Wenn es nicht klappt
+
+- Ein neues Passwort wird abgelehnt: Es ist kürzer, als die Plattform verlangt, oder gleich dem Anmeldenamen.
+- Die Knöpfe fehlen: Nur Admins ändern die Regeln.
+
+## Details
+
+- Ein nie genutztes Konto zählt ab dem Tag, an dem es hinzugefügt wurde. Gesperrte Konten und Konten für Skripte stehen nicht auf der Liste.
+- Skripte lesen die Regeln mit `getLoginPolicy` und setzen sie mit `setLoginPolicy`, das beide Einstellungen braucht.

@@ -10,6 +10,7 @@
   import { andList } from "../../lib/deploy";
   import { boxOf, recall } from "../../lib/draft";
   import { groupNames } from "../../lib/groupname";
+  import { bare } from "../../lib/guide";
   import { graphOf, groupOf, hubId, layout, type KKind } from "../../lib/kg3";
   import { logoKeys, mark as logo } from "../../lib/logos";
   import { newest, STALE } from "@cell/ui/newest";
@@ -193,7 +194,7 @@
     });
   });
   const before = $derived(trail.length > 1 ? trail.at(-2) : undefined);
-  const back = $derived(before ? { title: points.get(before)?.title.replace(/^Guide: /, "") ?? "the entry before", go: () => history.back() } : undefined);
+  const back = $derived(before ? { title: bare(points.get(before)?.title ?? "") || "the entry before", go: () => history.back() } : undefined);
   const go = (id: string) => onnavigate(`/knowledge/${id}`);
 
   // Connecting: the next point picked, or found by name, belongs to the open entry (E-467).
@@ -353,7 +354,7 @@
                 onchange={() => load()}
                 onedit={(entry) => (form = { entry })}
                 ongone={() => (onnavigate("/knowledge"), load())}
-                onconnect={(e) => ((connecting = { id: e.id, title: e.title.replace(/^Guide: /, "") }), (wanted = ""), (connectFailed = null))}
+                onconnect={(e) => ((connecting = { id: e.id, title: bare(e.title) }), (wanted = ""), (connectFailed = null))}
               />
             {/key}
           {/if}
@@ -373,7 +374,7 @@
           <div class="ds-b first" role="status"><b>{told}</b>{#if inApps.length}<span class="vh">{plural(inApps.length, "match", "matches")} in your apps</span>{/if}</div>
           {#each hits as e, i (e.id)}
             {#if e.similar && i > 0 && !hits[i - 1]?.similar}<h3 class="lg-d">Means something similar</h3>{/if}
-            <Row title={e.title.replace(/^Guide: /, "")} note={e.snippet || title(groupOf(e))} href="/knowledge/{e.id}">
+            <Row title={bare(e.title)} note={e.snippet || title(groupOf(e))} href="/knowledge/{e.id}">
               {#snippet lead()}{@render mark(e.app, e.kind, 32)}{/snippet}
             </Row>
           {/each}

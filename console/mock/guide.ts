@@ -7,19 +7,26 @@ import type { components } from "../src/lib/api/schema";
 
 type Guide = components["schemas"]["Guide"];
 const dir = fileURLToPath(new URL("../../docs/guide/", import.meta.url));
+const lang = process.env.CELL_LANG === "de" ? "de" : "en";
 const areas = ["Get started", "How it works", "People and sign-in", "Apps", "Data and backups", "Machines and health", "Mail", "AI models", "Agents and changes", "Reference"];
 
 // ponytail: one key: value per line, as the guide writes them; not YAML.
+function read(path: string, domain: string) {
+  const text = readFileSync(dir + path, "utf8").replaceAll("{{domain}}", domain);
+  const [, front = "", body = ""] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
+  const fields: Record<string, string> = Object.fromEntries(front.split("\n").map((l) => l.split(/:\s(.*)/s).map((v) => v.trim().replace(/^"(.*)"$/, "$1"))));
+  return { fields, body: body.trim() };
+}
+
 export function guide(domain: string): Guide {
   const sections = readdirSync(dir)
     .filter((f) => f.endsWith(".md") && f !== "README.md")
     .sort()
     .map((f) => {
-      const text = readFileSync(dir + f, "utf8").replaceAll("{{domain}}", domain);
-      const [, front = "", body = ""] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
-      const fields = Object.fromEntries(front.split("\n").map((l) => l.split(/:\s(.*)/s).map((v) => v.trim().replace(/^"(.*)"$/, "$1"))));
-      return { slug: f.replace(/\.md$/, ""), title: fields.title ?? f, summary: fields.summary ?? "", area: fields.area ?? areas[0]!, order: Number(fields.order ?? 99), icon: fields.icon ?? "draft", ...(fields.page ? { page: fields.page } : {}), ...(fields.picture ? { picture: fields.picture } : {}), body: body.trim() };
+      const { fields, body } = read(f, domain);
+      const said = lang === "en" ? { fields, body } : read(`${lang}/${f}`, domain);
+      return { slug: f.replace(/\.md$/, ""), title: said.fields.title ?? f, summary: said.fields.summary ?? "", area: fields.area ?? areas[0]!, order: Number(fields.order ?? 99), icon: fields.icon ?? "draft", ...(fields.page ? { page: fields.page } : {}), ...(fields.picture ? { picture: fields.picture } : {}), body: said.body };
     })
     .sort((a, b) => areas.indexOf(a.area) - areas.indexOf(b.area) || a.order - b.order);
-  return { areas, sections };
+  return { language: lang, areas, sections };
 }

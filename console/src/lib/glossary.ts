@@ -1,21 +1,22 @@
 // The glossary's words as data (E-552), apart from the store that loads
 // them, so node can check them.
 
+import { ENDING, PLAIN, REF } from "./guidemarks.ts";
+
 export type Term = { word: string; says: string; re: RegExp };
 
-// Words everyone knows stay plain: the design explains technical words
-// only (a second factor, a certificate), never "app" or "team".
-const PLAIN = new Set(["Admin", "Agent", "App", "Ask box", "Assistant", "Audit log", "Auditor", "Backup", "Catalog", "Cell", "Change", "Change log", "Console", "Department", "Group", "Machine", "Manager", "Personal app", "Restore", "Role", "Task", "Team", "Viewer", "Warning"]);
-
-/** Turns the guide's glossary lines into terms. */
+/**
+ * Turns the guide's glossary lines into terms. The design explains technical
+ * words only (a second factor, a certificate), never "app" or "team".
+ */
 export function parse(md: string): Term[] {
   const out: Term[] = [];
   for (const line of md.split("\n")) {
     const m = /^- ([^:]{2,40}): (.+)$/.exec(line.trim());
     if (!m || PLAIN.has(m[1]!)) continue;
-    const says = m[2]!.replace(/\s*\(Guide: [^)]*\)/, "").replace(/`/g, "");
+    const says = m[2]!.replace(new RegExp(`\\s*\\(${REF}[^)]*\\)`), "").replace(/`/g, "");
     const w = m[1]!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    out.push({ word: m[1]!, says, re: new RegExp(`\\b${w}s?\\b`, "i") });
+    out.push({ word: m[1]!, says, re: new RegExp(`\\b${w}${ENDING}\\b`, "i") });
   }
   return out;
 }

@@ -9,7 +9,7 @@ page: /me
 
 When the person who helps you is not on your staff, such as an IT contractor or the cell's maker, give them a support account instead of an admin account. It stays locked until you let it in, for a reason, a level and a time you choose. Then it locks again by itself.
 
-Before you start: you need an admin role. You add the person under Team; letting them in is in Settings, `https://console.{{domain}}/me`, under **When I get stuck**: press **Let someone in**.
+Before you start: you need an admin role. You add the person under Team; letting them in is in Settings, `https://console.{{domain}}/me`, under **When I get stuck**: press **Let someone in from outside**.
 
 ## Set up a support person once
 
@@ -21,7 +21,7 @@ Note: when a company hosts your cell for you, its support account may be there f
 
 ## Let them in
 
-1. In Settings, press **Let someone in**, then under **Support from outside** press **Give access** on their row.
+1. In Settings, press **Let someone in from outside**, then under **Support from outside** press **Give access** on their row.
 2. Under **What should they look at?**, write the reason. It is required and stays in the record.
 3. Under **What they may do**, pick **Look only** or **Look and fix**.
 4. Under **For how long**, pick 1 hour, 4 hours, 8 hours, 1 day or 3 days.

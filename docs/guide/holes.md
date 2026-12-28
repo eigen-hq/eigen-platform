@@ -11,7 +11,7 @@ Every app runs software other people wrote, and every week somebody finds a weak
 
 ## See where you stand
 
-Open Security at `https://console.{{domain}}/security` and press **Known holes**. Each app has one row: a light for each serious hole (critical or high), a big one for critical, lit where a newer package already fixes it. Beside the lights it says what removes them:
+Open Security at `https://console.{{domain}}/security` and press **Known vulnerabilities**. Each app has one row: a light for each serious hole (critical or high), a big one for critical, lit where a newer package already fixes it. Beside the lights it says what removes them:
 
 - "waits for your approval": the catalog has a newer version that may close them, and this app takes updates only when you say so. Only this turns the layer orange.
 - "comes in the update window by itself": the app takes updates on its own. Nothing to do.

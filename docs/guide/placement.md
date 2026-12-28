@@ -9,7 +9,7 @@ page: /machines
 
 The cell picks a machine with room for each app, and most apps need nothing more. Choose yourself when it matters where an app runs and where its data lies: data that must stay in one country or office, sensitive data that must never sit next to apps people only try out, or an app that should keep working if a machine dies.
 
-Before you start: you need an admin role, and machines with their **Site** and **Trusted** set (Guide: Add a machine).
+Before you start: you need an admin role, and machines with their **Site** and **Trusted with sensitive data** set (Guide: Add a machine).
 
 ## Choose where it runs
 

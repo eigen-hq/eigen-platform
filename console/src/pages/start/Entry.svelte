@@ -10,6 +10,7 @@
   import { arrived } from "@cell/ui/keyboard";
   import { newest, STALE } from "@cell/ui/newest";
   import { groupName } from "../../lib/groupname";
+  import { bare } from "../../lib/guide";
   import { opens, plural, readable } from "../../lib/text";
   import { ago } from "../../lib/time";
   import { personName } from "../../lib/who";
@@ -148,7 +149,6 @@
   const FEW = 8;
   const links = $derived(entry?.links ?? []);
   const shown = $derived(all || links.length <= FEW + 2 ? links : links.slice(0, FEW));
-  const clean = (t: string) => t.replace(/^Guide: /, "");
 </script>
 
 {#if back}
@@ -162,7 +162,7 @@
   <article>
     <header>
       <span class="from">{@render mark(entry.app, entry.kind, 22)}{from}</span>
-      {#key entry.id}<h2 use:arrived>{clean(entry.title)}</h2>{/key}
+      {#key entry.id}<h2 use:arrived>{bare(entry.title)}</h2>{/key}
       {#if !guide}<p class="small">{who(entry)}, {ago(entry.updatedAt)}{#if entry.reviewBy}; <span class:due>{due ? "review due since" : "review by"} {entry.reviewBy}</span>{/if}</p>{/if}
       <!-- Who found it here goes on in its app: the way there comes before its text. -->
       {#if entry.externalId && !guide && opens(entry.ref)}<a class="b p" href={opens(entry.ref)} target="_blank" rel="noreferrer"><Icon name="go" size={14} />Open in {title(entry.app ?? "")}</a>{/if}
@@ -206,7 +206,7 @@
       {/if}
       {#each shown as l (l.id)}
         <div class="prow ln">
-          <button type="button" class="pick" onclick={() => onopen(l.id)}>{@render mark(l.app, l.kind, 28)}<span class="nm">{clean(l.title)}<small>{l.why.join(". ")}</small></span></button>
+          <button type="button" class="pick" onclick={() => onopen(l.id)}>{@render mark(l.app, l.kind, 28)}<span class="nm">{bare(l.title)}<small>{l.why.join(". ")}</small></span></button>
           <span class="tr"><button type="button" class="x" disabled={busy} title="Does not belong here" aria-label="{l.title} does not belong here" onclick={() => apart(l)}><Icon name="x" size={14} /></button></span>
         </div>
       {/each}
@@ -219,7 +219,7 @@
         <div class="bh"><b id="h-offers">May belong to this</b></div>
         {#each offers as l (l.id)}
           <div class="prow ln">
-            <button type="button" class="pick" onclick={() => onopen(l.id)}>{@render mark(l.app, l.kind, 28)}<span class="nm">{clean(l.title)}<small>{l.app ? title(l.app) : l.kind === "guide" ? "Platform guide" : "Shared by people"}, {ago(l.updatedAt)}</small></span></button>
+            <button type="button" class="pick" onclick={() => onopen(l.id)}>{@render mark(l.app, l.kind, 28)}<span class="nm">{bare(l.title)}<small>{l.app ? title(l.app) : l.kind === "guide" ? "Platform guide" : "Shared by people"}, {ago(l.updatedAt)}</small></span></button>
             <span class="tr">
               <button type="button" class="b sm" disabled={busy} aria-label="Connect {l.title}" onclick={() => join(l)}>Connect</button>
               <button type="button" class="x" disabled={busy} title="Does not belong here" aria-label="{l.title} does not belong here" onclick={() => notThis(l)}><Icon name="x" size={14} /></button>

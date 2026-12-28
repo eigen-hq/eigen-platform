@@ -55,6 +55,7 @@ Result: the picture under **Copies** shows the place next to the target. Once th
 
 If the cell is lost, your emergency sheet restores it from the target. If the target is gone as well, install the new cell with your backup key and one of the places as its backup target: the place holds the same backups, so the new cell restores the apps from them (Guide: Restore a lost cell). If only the target is lost, the apps keep running: set a new target, and the places keep the copies made so far.
 
+## If it does not work
 
 - **The new target did not pass**: the cell could not use the target, so nothing changed, and the line under it says why. Usually a wrong key or secret, a folder that does not exist, a key that may not make a folder or may only read, a wrong port (a Storage Box answers on 23 with SSH support on, else on 22), or a firewall. Fix it and press **Check and use** again.
 - **check failed** on the target in use, and the top of Backups says so, with **Open the target**: the cell can no longer reach it, for example because a key expired, the bucket was deleted or the target is full. The line under it says which of these it is and what to do. Fix it at the target; the cell checks again within 10 minutes.
