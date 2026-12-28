@@ -343,7 +343,7 @@ func (s *Server) carryOutLeave(ctx context.Context, u keycloak.User, l *keycloak
 	if !l.Closed {
 		stays := &cell.Failure{What: who + " still has access", State: "Nothing is changed"}
 		if err := s.Identity.CheckPerson(ctx, u.Username); err != nil {
-			stays.Why, stays.Next = failureText(identityError(err)), "Remove them in the identity itself"
+			stays.Why, stays.Next = causeText(identityError(err)), "Remove them in the identity itself"
 			return "", stays
 		}
 		// Whoever set the date was an admin then; they may be gone too.
@@ -356,7 +356,7 @@ func (s *Server) carryOutLeave(ctx context.Context, u keycloak.User, l *keycloak
 		v, detail, err := s.closeAccess(ctx, u.Username, l.Mailbox == keycloak.MailboxGoes)
 		if err != nil {
 			stays.What, stays.State = "The access of "+who+" is not closed in full", ""
-			stays.Why, stays.Next = failureText(err), "The platform tries again every minute"
+			stays.Why, stays.Next = causeText(err), "The platform tries again every minute"
 			return "", stays
 		}
 		l.Closed, done = true, detail
@@ -378,12 +378,12 @@ func (s *Server) carryOutLeave(ctx context.Context, u keycloak.User, l *keycloak
 		done += "; their own apps go: " + strings.Join(titles, ", ")
 	}
 	if appsErr != nil {
-		return "", &cell.Failure{What: "The own apps of " + who + " are not removed", Why: failureText(appsErr), State: "Their access is closed", Next: "The platform tries again every minute"}
+		return "", &cell.Failure{What: "The own apps of " + who + " are not removed", Why: causeText(appsErr), State: "Their access is closed", Next: "The platform tries again every minute"}
 	}
 	if l.Mailbox == keycloak.MailboxShared {
 		says, err := s.handOverMail(ctx, u, l, users)
 		if err != nil {
-			return "", &cell.Failure{What: "The mailbox of " + who + " is not handed over", Why: failureText(err), State: "Their access is closed and no mail is lost",
+			return "", &cell.Failure{What: "The mailbox of " + who + " is not handed over", Why: causeText(err), State: "Their access is closed and no mail is lost",
 				Next: "The platform tries again every minute; you can also choose who reads it on Mail"}
 		}
 		done += "; " + says

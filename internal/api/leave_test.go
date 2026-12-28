@@ -11,6 +11,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -299,6 +300,29 @@ func TestLeaveWithoutTheMailServer(t *testing.T) {
 	u := h.user("lea")
 	if u.Active || !u.DropMailbox || u.Leave != nil {
 		t.Fatalf("with the mail server away: %+v", u)
+	}
+
+	// One that runs and does not answer may still take the passwords: only the
+	// next try can end that, and it is said once that there is one.
+	h = newLeaveHarness(t)
+	h.set("admin", time.Hour, map[string]any{"mailbox": "goes"}, 200)
+	h.now = h.now.Add(2 * time.Hour)
+	h.mail.revokeErr = errors.New("no answer")
+	if err := h.kube.Create(context.Background(), &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "mail-1", Labels: map[string]string{"app.kubernetes.io/name": cell.OwnMailApp}}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.server.runLeaves(context.Background()); err == nil {
+		t.Fatal("no error for mail passwords that may still work")
+	}
+	if u = h.user("lea"); u.Active || u.Leave == nil || !strings.HasSuffix(u.Leave.Failed, "The platform tries again every minute.") || strings.Contains(u.Leave.Failed, "Next: ") {
+		t.Fatalf("with a mail server that does not answer: %+v %+v", u, u.Leave)
+	}
+	h.mail.revokeErr = nil
+	if err := h.server.runLeaves(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if u = h.user("lea"); u.Active || u.Leave != nil {
+		t.Fatalf("once it answers: %+v", u)
 	}
 }
 

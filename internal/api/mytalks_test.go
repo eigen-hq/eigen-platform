@@ -50,7 +50,11 @@ func (p *talkProgram) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.runs = append(p.runs, fmt.Sprint(in["session_id"]))
 		out(fmt.Sprintf(`{"run_id":"run_%d","status":"started"}`, len(p.runs)))
 	case strings.HasSuffix(path, "/approval"):
-		p.denied, p.status = fmt.Sprint(in["choice"], in["request_id"], in["execution_generation"], len(in)), "running"
+		p.denied = fmt.Sprint(in["choice"], in["request_id"], in["execution_generation"], len(in))
+		// Two may say no to the same command; the second one starts nothing anew.
+		if p.status == "waiting_for_approval" {
+			p.status = "running"
+		}
 		out("{}")
 	case strings.HasSuffix(path, "/stop"):
 		p.status = "cancelled"
@@ -89,9 +93,6 @@ const talkMessages = `{"role":"user","content":"When can Weber come?","timestamp
 // with what they may want to say next, and nobody else reads it.
 func TestMyTalks(t *testing.T) {
 	ctx := context.Background()
-	wasLook, wasSoon := talkLook, readSoon
-	talkLook, readSoon = 20*time.Millisecond, 50*time.Millisecond
-	defer func() { talkLook, readSoon = wasLook, wasSoon }()
 	h := newHarness(t, cellConfigured(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Assistants}})
 	p := &talkProgram{status: "running"}
 	srv := httptest.NewServer(p)
