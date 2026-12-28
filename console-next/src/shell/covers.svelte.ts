@@ -7,7 +7,6 @@ import { GROUPS } from "./places";
 
 /** The picture each place has of its own, by its address. */
 const OWN: Record<string, string> = {
-  "/": "stream",
   "/apps": "tiles",
   "/catalog": "kinds",
   "/organization": "circles",

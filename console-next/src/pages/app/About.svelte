@@ -1,12 +1,14 @@
 <script lang="ts">
   // What an app is, who opens it and from where, its version and its place: each
-  // is set right where it stands. What is being changed in it stands beside it.
+  // is set right where it stands. What is wrong with it stands over all that, with the
+  // way out; what is being changed in it, or waits for a yes, beside it.
   import { read } from "$lib/api/read.svelte";
   import { make, send } from "$lib/api/write";
   import { admin, mayChange } from "$lib/rights";
-  import { appStands, appTitle, changeStands, changeTitle, reaches, reachPicks, type App } from "$lib/say";
+  import { appStands, appTitle, changeStands, changeTitle, plain, reaches, reachPicks, type App } from "$lib/say";
   import { stamp, upper } from "$lib/words";
   import { Button } from "$lib/components/ui/button";
+  import Decide from "../../parts/Decide.svelte";
   import Fact from "../../parts/Fact.svelte";
   import Flip from "../../parts/Flip.svelte";
   import Go from "../../parts/Go.svelte";
@@ -21,11 +23,14 @@
   import Word from "../../parts/Word.svelte";
   import { follow } from "../../shell/router.svelte";
   import { patch, start } from "./deeds";
+  import Answers from "../needs/Answers.svelte";
+  import { warned } from "./warned";
+  import Cut from "./Cut.svelte";
   import Source from "./Source.svelte";
   import Names from "./Names.svelte";
 
   let { a, who }: { a: App; /** Who opens it, in words. */ who: string } = $props();
-  const me = read("/v0/whoami"), apps = read("/v0/apps"), groups = read("/v0/groups"), users = read("/v0/users"), nodes = read("/v0/nodes"), updates = read("/v0/updates"), changes = read("/v0/changes"), tasks = read("/v0/tasks");
+  const me = read("/v0/whoami"), apps = read("/v0/apps"), groups = read("/v0/groups"), users = read("/v0/users"), nodes = read("/v0/nodes"), updates = read("/v0/updates"), changes = read("/v0/changes"), tasks = read("/v0/tasks"), inbox = read("/v0/inbox");
   const at = $derived({ name: a.name });
   const mine = $derived(mayChange(me.value, a));
   // Nothing of a paused app changes until it runs again.
@@ -41,7 +46,7 @@
   const raw = $derived(a.trouble?.raw ?? (a.phase === "NeedsAttention" ? a.conditions.find((c) => c.type === "Ready" && c.status === "False")?.message : undefined));
 
   const waits = $derived((changes.value ?? []).filter((c) => c.app === a.name && ["Pending", "WaitingForApproval", "Running"].includes(c.phase)));
-  const looks = $derived((tasks.value ?? []).find((t) => t.app === a.name && t.kind === "diagnose" && ["Pending", "Running", "WaitingForInput"].includes(t.phase)));
+  const looks = $derived((tasks.value ?? []).find((t) => t.app === a.name && t.kind === "diagnose" && (["Pending", "Running", "WaitingForInput"].includes(t.phase) || (t.proposal && !t.proposal.sent && !t.proposal.ended))));
 
   const update = $derived(updates.value?.find((u) => u.app === a.name));
   /** The version one can go to. */
@@ -67,18 +72,26 @@
 </script>
 
 <Halves>
-  {#if a.trouble}
+  {#if a.cutOff}
+    <Cut {a} title={appTitle(apps.value, a.name)} />
+  {:else if a.trouble}
     <Notice title={a.trouble.error} text={a.trouble.detail} bad>
       {#if looks}
-        <Button variant="outline" class="pointer-coarse:h-9" href="/agents?open={encodeURIComponent(looks.name)}" onclick={follow as never}>See what the agent found</Button>
+        <Button variant="outline" class="pointer-coarse:h-9" href="/agents?open={encodeURIComponent(looks.name)}" onclick={follow as never}>See what was found</Button>
       {:else if mine}
-        <Go does={() => make(() => send("post", "/v0/tasks", { body: { kind: "diagnose", app: a.name } }))}>Let an agent repair it</Go>
+        <Go does={() => make(() => send("post", "/v0/tasks", { body: { kind: "diagnose", app: a.name } }))}>Have it repaired</Go>
       {/if}
     </Notice>
   {:else if a.paused}
     <Notice title="It is paused" text={a.paused.reason ? `${a.paused.reason}. Nobody can open it; its data and settings stay.` : "Nobody can open it; its data and settings stay."}>
       {#if mine}<Go does={() => start(a)}>Start it</Go>{/if}
     </Notice>
+  {/if}
+  {#if !a.cutOff}
+    {#each warned(inbox.value, a) as i (i.id)}
+      <Notice title={plain(i.title)} text={i.why && plain(i.why)} />
+      <Answers item={i} ondone={() => {}} />
+    {/each}
   {/if}
   <Fact label="State"><Stand {...appStands(a)} /></Fact>
   {#if sets}
@@ -102,7 +115,7 @@
   {#snippet more()}
     {#if waits.length}
       <Part title="Being changed" count={waits.length}>
-        {#each waits as c (c.name)}<Line text={changeTitle(c, appTitle(apps.value, a.name))} stands={changeStands(c)} more={changeStands(c).tone ? "" : changeStands(c).say} href="/records/changes?open={encodeURIComponent(c.name)}" />{/each}
+        {#each waits as c (c.name)}<Line text={changeTitle(c, appTitle(apps.value, a.name))} stands={changeStands(c)} more={changeStands(c).tone ? "" : changeStands(c).say} href="/records/changes?open={encodeURIComponent(c.name)}" /><Decide {c} title={changeTitle(c, appTitle(apps.value, a.name))} />{/each}
       </Part>
     {/if}
     {#if a.url}<Names {a} title={appTitle(apps.value, a.name)} sets={company} />{/if}

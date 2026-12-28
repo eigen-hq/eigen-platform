@@ -1,72 +1,3 @@
-Needs you
-  Braucht dich
-
-All
-  Alle
-
-Urgent
-  Dringend
-
-Approvals
-  Genehmigungen
-
-To do
-  Zu tun
-
-Put off
-  Verschoben
-
-Agents
-  Agenten
-
-Conversations
-  Gespräche
-
-Ask an agent anything and read along while it answers
-  Agenten frei fragen und die Antwort live mitlesen
-
-Give it pictures and files
-  Bilder und Dateien mitgeben
-
-Talk to it, and have its answers read out
-  Sprechen statt tippen, Antworten vorlesen lassen
-
-Say whether an answer helped
-  Sagen, ob eine Antwort geholfen hat
-
-Bring in a person when it gets stuck
-  Einen Menschen dazuholen, wenn er nicht weiterkommt
-
-Team
-  Team
-
-What they learned from your decisions, and what they no longer have to ask
-  Was sie aus deinen Entscheidungen gelernt haben und nicht mehr fragen müssen
-
-What they remember for next time
-  Was sie sich für das nächste Mal merken
-
-What they worked on in the last days, and how well it went
-  Woran sie in den letzten Tagen gearbeitet haben und wie gut es lief
-
-Let your own AI assistant do their work
-  Den eigenen KI-Assistenten ihre Arbeit machen lassen
-
-Rounds
-  Rundgänge
-
-Set how often an agent looks after everything by itself
-  Festlegen, wie oft ein Agent von sich aus nach allem sieht
-
-Read the letter it writes afterwards
-  Den Brief lesen, den er danach schreibt
-
-See when it comes next
-  Sehen, wann er das nächste Mal kommt
-
-Apps
-  Apps
-
 My apps
   Meine Apps
 
@@ -160,8 +91,8 @@ Removed
 Catalog
   Katalog
 
-For the company
-  Für die Firma
+Answer what your people ask for
+  Beantworten, was deine Leute sich wünschen
 
 Say what you want to do and find the app for it
   Sagen, was du vorhast, und die passende App finden
@@ -169,14 +100,11 @@ Say what you want to do and find the app for it
 See whether it fits on your machines before you install it
   Vor dem Installieren sehen, ob sie auf deine Server passt
 
-For computers
-  Für Computer
-
-Organization
-  Organisation
-
 [label] People
-  Personen
+  Leute
+
+Accounts
+  =
 
 Groups
   Gruppen
@@ -198,6 +126,30 @@ Set updates, screen lock and Wi-Fi for all of them
 
 Take one out
   Einen entfernen
+
+Programs
+  Programme
+
+Machines
+  Server
+
+Book another machine where yours are rented
+  Einen weiteren Server dort buchen, wo deine gemietet sind
+
+Set how much booked machines may cost a month
+  Festlegen, was gebuchte Server im Monat kosten dürfen
+
+Set how much room the files of all apps may take
+  Festlegen, wie viel Platz die Dateien aller Apps haben
+
+History
+  Verlauf
+
+How full and how busy it was over time
+  Wie voll und wie ausgelastet er im Verlauf war
+
+What changed against the time before
+  Was sich gegenüber der Zeit davor geändert hat
 
 Domains and addresses
   Domains und Adressen
@@ -226,77 +178,14 @@ Choose who moves, and see how far it is
 Switch over on the day you pick
   An dem Tag umschalten, den du festlegst
 
-Knowledge
-  Wissen
-
-Entries
-  Einträge
-
-Search what your apps and people know
-  Durchsuchen, was Apps und Leute wissen
-
-Write something down and share it with everyone, a group or a person
-  Etwas aufschreiben und mit allen, einer Gruppe oder einer Person teilen
-
-Connect what belongs together
-  Verbinden, was zusammengehört
-
-Choose how the search finds things
-  Wählen, wie die Suche etwas findet
-
-Map
-  Karte
-
-See all entries and how they hang together
-  Alle Einträge sehen und wie sie zusammenhängen
-
-Open one from the picture
-  Einen direkt aus dem Bild öffnen
-
-AI
-  KI
-
-Models
-  Modelle
-
-Let the platform understand speech and read aloud
-  Die Plattform Sprache verstehen und vorlesen lassen
-
-Costs
-  Kosten
-
-What each agent and app used, by model
-  Was jeder Agent und jede App verbraucht hat, nach Modell
-
-What was spent day by day, and last month
-  Was Tag für Tag und im letzten Monat ausgegeben wurde
-
-System
-  System
-
-Machines
-  Server
-
-Book another machine where yours are rented
-  Einen weiteren Server dort buchen, wo deine gemietet sind
-
-Set how much booked machines may cost a month
-  Festlegen, was gebuchte Server im Monat kosten dürfen
-
-Set how much room the files of all apps may take
-  Festlegen, wie viel Platz die Dateien aller Apps haben
-
-History
-  Verlauf
-
-How full and how busy it was over time
-  Wie voll und wie ausgelastet er im Verlauf war
-
-What changed against the time before
-  Was sich gegenüber der Zeit davor geändert hat
+Take mail again if you stay after all
+  Wieder Mail annehmen, falls du doch bleibst
 
 Backups
   Backups
+
+Apps
+  Apps
 
 Where they lie
   Speicherorte
@@ -336,9 +225,6 @@ See what was found in files, mail and apps
 
 Release a false alarm or delete what was found
   Falschen Alarm freigeben oder den Fund löschen
-
-Put an app back on the network after a warning
-  Eine App nach einer Warnung wieder ans Netz lassen
 
 Hold back the mail of a sender that looks taken over
   Mails eines Absenders zurückhalten, der gekapert wirkt
@@ -396,6 +282,99 @@ See what you can prove for a time you pick, and what is still missing
 
 Save everything for the auditor in one file
   Alles für die Prüfung in einer Datei speichern
+
+AI
+  KI
+
+Models
+  Modelle
+
+Let the platform understand speech and read aloud
+  Die Plattform Sprache verstehen und vorlesen lassen
+
+Costs
+  Kosten
+
+What each agent and app used, by model
+  Was jeder Agent und jede App verbraucht hat, nach Modell
+
+What was spent day by day, and last month
+  Was Tag für Tag und im letzten Monat ausgegeben wurde
+
+Agents
+  Agenten
+
+Conversations
+  Gespräche
+
+Ask an agent anything and read along while it answers
+  Agenten frei fragen und die Antwort live mitlesen
+
+Give it pictures and files
+  Bilder und Dateien mitgeben
+
+Talk to it, and have its answers read out
+  Sprechen statt tippen, Antworten vorlesen lassen
+
+Say whether an answer helped
+  Sagen, ob eine Antwort geholfen hat
+
+Bring in a person when it gets stuck
+  Einen Menschen dazuholen, wenn er nicht weiterkommt
+
+Team
+  Team
+
+What they learned from your decisions, and what they no longer have to ask
+  Was sie aus deinen Entscheidungen gelernt haben und nicht mehr fragen müssen
+
+What they remember for next time
+  Was sie sich für das nächste Mal merken
+
+What they worked on in the last days, and how well it went
+  Woran sie in den letzten Tagen gearbeitet haben und wie gut es lief
+
+Let your own AI assistant do their work
+  Den eigenen KI-Assistenten ihre Arbeit machen lassen
+
+Rounds
+  Rundgänge
+
+Set how often an agent looks after everything by itself
+  Festlegen, wie oft ein Agent von sich aus nach allem sieht
+
+Read the letter it writes afterwards
+  Den Brief lesen, den er danach schreibt
+
+See when it comes next
+  Sehen, wann er das nächste Mal kommt
+
+Knowledge
+  Wissen
+
+Entries
+  Einträge
+
+Search what your apps and people know
+  Durchsuchen, was Apps und Leute wissen
+
+Write something down and share it with everyone, a group or a person
+  Etwas aufschreiben und mit allen, einer Gruppe oder einer Person teilen
+
+Connect what belongs together
+  Verbinden, was zusammengehört
+
+Choose how the search finds things
+  Wählen, wie die Suche etwas findet
+
+Map
+  Karte
+
+See all entries and how they hang together
+  Alle Einträge sehen und wie sie zusammenhängen
+
+Open one from the picture
+  Einen direkt aus dem Bild öffnen
 
 Profile
   Profil

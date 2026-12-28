@@ -40,11 +40,11 @@ iPhone and iPad
 Android
   Android
 
-See what the agent found
-  Ansehen, was der Agent gefunden hat
+See what was found
+  Ansehen, was gefunden wurde
 
-Let an agent repair it
-  Agenten reparieren lassen
+Have it repaired
+  Reparieren lassen
 
 It is paused
   Sie ist pausiert

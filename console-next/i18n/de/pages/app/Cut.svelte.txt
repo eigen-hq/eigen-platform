@@ -1,0 +1,20 @@
+Connect ${title} again?
+  ${title} wieder verbinden?
+
+People can open it again, and it reaches what it may read. Do it only if you are sure that this was a false alarm, or that what did harm is out of it.
+  Dann kann man sie wieder öffnen, und sie erreicht wieder, was sie lesen darf. Tu das nur, wenn du sicher bist, dass es falscher Alarm war oder das Schädliche nicht mehr drin ist.
+
+Connect it again
+  Wieder verbinden
+
+Why it is safe
+  Warum es sicher ist
+
+It is disconnected
+  Sie ist vom Netz getrennt
+
+Nobody can open it, and it reaches nothing. Its data stays.
+  Niemand kann sie öffnen, und sie erreicht nichts. Ihre Daten bleiben.
+
+Why
+  Warum

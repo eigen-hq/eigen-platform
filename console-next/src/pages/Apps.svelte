@@ -1,7 +1,8 @@
 <script lang="ts">
   // The apps of the company, or those that belong to one person each: all of them
   // beside the side bar, and the page of the one that is open. What belongs to an
-  // app stands there: its data and database, its backups, what happened to it.
+  // app stands there: its data and database, its backups, what happened to it, and
+  // what is wrong with it. An app that needs somebody stands first.
   import OpenIcon from "phosphor-svelte/lib/ArrowSquareOutIcon";
   import BackupsIcon from "phosphor-svelte/lib/ClockCounterClockwiseIcon";
   import DataIcon from "phosphor-svelte/lib/DatabaseIcon";
@@ -11,7 +12,7 @@
   import ActivityIcon from "phosphor-svelte/lib/PulseIcon";
   import { Button } from "$lib/components/ui/button";
   import { read } from "$lib/api/read.svelte";
-  import { appCounts, appStands, appTitle, byWhom, changeStands, changeTitle, logoNames, opensTo, personName, taskStands, taskTitle, type App } from "$lib/say";
+  import { appCounts, appTitle, byWhom, changeStands, changeTitle, logoNames, opensTo, personName, taskStands, taskTitle, type App } from "$lib/say";
   import { beside, holds, size, under, upper, when } from "$lib/words";
   import type { Standing } from "../parts/Stand.svelte";
   import { Choice } from "../shell/look.svelte";
@@ -25,13 +26,14 @@
   import About from "./app/About.svelte";
   import Backups from "./app/Backups.svelte";
   import Data from "./app/Data.svelte";
+  import { standing } from "./app/warned";
   import { deeds } from "./app/deeds";
   import More from "../parts/More.svelte";
   import { mayChange } from "$lib/rights";
 
   const apps = read("/v0/apps"), groups = read("/v0/groups"), users = read("/v0/users"), jobs = read("/v0/capabilities"), deploys = read("/v0/deploys"), me = read("/v0/whoami");
   const storage = read("/v0/storage"), backups = read("/v0/backups");
-  const changes = read("/v0/changes"), tasks = read("/v0/tasks");
+  const changes = read("/v0/changes"), tasks = read("/v0/tasks"), inbox = read("/v0/inbox");
   // The page is made anew for each tab.
   const personal = router.path === "/apps/personal";
   const order = new Choice("my-apps-by", ["name", "category", "who", "state", "size"] as const, "name");
@@ -62,13 +64,14 @@
     const t = takes(a);
     return t ? t.files + t.database : 0;
   };
+  const stand = (a: App) => standing(inbox.value, a);
+  const urgent = (a: App) => ({ bad: 0, look: 1, none: 2 })[stand(a).tone ?? "none"];
   const parts = $derived.by(() => {
-    if (order.value === "name") return [{ items: shown }];
+    if (order.value === "name") return [{ items: [...shown].sort((a, b) => urgent(a) - urgent(b)) }];
     if (order.value === "size") return [{ items: [...shown].sort((a, b) => bytes(b) - bytes(a)) }];
     // First what needs a look, last what simply runs.
     if (order.value === "state") {
-      const urgent = (a: App) => ({ bad: 0, look: 1, none: appStands(a).well ? 3 : 2 })[appStands(a).tone ?? "none"];
-      return under([...shown].sort((a, b) => urgent(a) - urgent(b)), (a) => appStands(a).say);
+      return under([...shown].sort((a, b) => urgent(a) - urgent(b) || Number(!!stand(a).well) - Number(!!stand(b).well)), (a) => stand(a).say);
     }
     return under(shown, order.value === "category" ? category : who).sort((a, b) => Number(a.title === OTHER) - Number(b.title === OTHER) || a.title.localeCompare(b.title));
   });
@@ -90,7 +93,7 @@
 </script>
 
 <Split
-  of={[apps, groups, users, jobs, storage]}
+  of={[apps, groups, users, jobs, storage, inbox]}
   counts={appCounts(apps.value, deploys.value, storage.value)}
   bind:find
   findLabel="Search apps"
@@ -98,7 +101,7 @@
   {all}
   key={(a) => a.name}
   {name}
-  stands={(a) => (appStands(a).well ? undefined : appStands(a))}
+  stands={(a) => (stand(a).well ? undefined : stand(a))}
   empty={personal ? "No personal apps" : "No apps yet"}
   emptyText={personal ? "An app that someone runs for themselves shows up here." : "What you install from the catalog shows up here."}
 >
@@ -111,7 +114,7 @@
       {#snippet mark()}<Logo names={logoNames(a)} title={name(a)} />{/snippet}
       {#snippet tools()}
         {#if mayChange(me.value, a)}<More deeds={deeds(a, name(a))} />{/if}
-        {#if a.url && !a.paused}<Button href={a.url} target="_blank" rel="noreferrer" aria-label="Open {name(a)}" class="pointer-coarse:h-9">Open<OpenIcon data-icon="inline-end" /></Button>{/if}
+        {#if a.url && !a.paused && !a.cutOff}<Button href={a.url} target="_blank" rel="noreferrer" aria-label="Open {name(a)}" class="pointer-coarse:h-9">Open<OpenIcon data-icon="inline-end" /></Button>{/if}
       {/snippet}
       {#snippet children(view)}
         {#if view === "about"}

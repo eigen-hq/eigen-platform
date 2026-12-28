@@ -18,7 +18,6 @@
   import Mailboxes from "./pages/Mailboxes.svelte";
   import Costs from "./pages/Costs.svelte";
   import Models from "./pages/Models.svelte";
-  import NeedsYou from "./pages/NeedsYou.svelte";
   import People from "./pages/People.svelte";
   import Places from "./pages/Places.svelte";
   import Domains from "./pages/Domains.svelte";
@@ -40,20 +39,15 @@
 
   // The page behind each address of places.ts.
   const pages: Record<string, Component> = {
-    "/": NeedsYou,
-    "/urgent": NeedsYou,
-    "/approvals": NeedsYou,
-    "/to-do": NeedsYou,
-    "/later": NeedsYou,
     "/apps": Apps,
     "/apps/personal": Apps,
     "/apps/on-the-way": Arriving,
     "/apps/removed": Removed,
     "/catalog": Catalog,
-    "/catalog/computers": Computers,
     "/organization": People,
     "/organization/groups": Groups,
     "/organization/devices": Devices,
+    "/organization/programs": Computers,
     "/mail": Mailboxes,
     "/mail/domains": Domains,
     "/mail/certificates": Certificates,

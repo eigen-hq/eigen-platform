@@ -1,10 +1,11 @@
 // The page's address, and links that change it without loading the page anew.
-import { placeOf } from "./places";
+import { placeOf, START } from "./places";
 
 // Whether there is a page of ours before and after it; a browser that cannot tell: maybe.
 const steps = () => (window as { navigation?: { canGoBack: boolean; canGoForward: boolean } }).navigation;
 const here = () => ({
-  path: location.pathname,
+  // The root is the first place, so whoever opens the console is there at once.
+  path: location.pathname === "/" ? START : location.pathname,
   open: new URLSearchParams(location.search).get("open"),
   view: new URLSearchParams(location.search).get("view"),
   settings: new URLSearchParams(location.search).get("settings"),

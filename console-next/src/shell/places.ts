@@ -1,7 +1,6 @@
 // The places of the side bar, in its order. A place is one line here: the bar,
 // the address and the page's title all come from it.
 import type { Component } from "svelte";
-import NeedsYouIcon from "phosphor-svelte/lib/BellIcon";
 import BackupsIcon from "phosphor-svelte/lib/ClockCounterClockwiseIcon";
 import OrganizationIcon from "phosphor-svelte/lib/BuildingsIcon";
 import MailIcon from "phosphor-svelte/lib/EnvelopeSimpleIcon";
@@ -10,11 +9,7 @@ import SecurityIcon from "phosphor-svelte/lib/ShieldCheckIcon";
 import AiIcon from "phosphor-svelte/lib/SparkleIcon";
 import AppsIcon from "phosphor-svelte/lib/SquaresFourIcon";
 import CatalogIcon from "phosphor-svelte/lib/StorefrontIcon";
-import YesIcon from "phosphor-svelte/lib/CheckCircleIcon";
-import LaterIcon from "phosphor-svelte/lib/ClockIcon";
-import HandIcon from "phosphor-svelte/lib/HandIcon";
 import ArrivingIcon from "phosphor-svelte/lib/PackageIcon";
-import UrgentIcon from "phosphor-svelte/lib/WarningCircleIcon";
 import KeptIcon from "phosphor-svelte/lib/ArchiveIcon";
 import UpdatesIcon from "phosphor-svelte/lib/ArrowsClockwiseIcon";
 import CostsIcon from "phosphor-svelte/lib/CoinsIcon";
@@ -26,6 +21,7 @@ import ChangesIcon from "phosphor-svelte/lib/GitCommitIcon";
 import DomainIcon from "phosphor-svelte/lib/GlobeIcon";
 import SignInIcon from "phosphor-svelte/lib/KeyIcon";
 import RulesIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
+import ProgramsIcon from "phosphor-svelte/lib/AppWindowIcon";
 import DeviceIcon from "phosphor-svelte/lib/LaptopIcon";
 import AgentIcon from "phosphor-svelte/lib/RobotIcon";
 import AppearanceIcon from "phosphor-svelte/lib/PaletteIcon";
@@ -62,65 +58,11 @@ export type Place = Link & {
   /** Sides of what is open there that are only to come (parts/Sheet.svelte), by the side's id; for one that is there, what it lacks. */
   sides?: Record<string, Coming & { label?: string; icon?: Component }>;
 };
-export type Group = { label?: string; places: Place[] };
+export type Group = { /** Folded away under one row till somebody opens it (shell/SideBar.svelte). */ more?: boolean; places: Place[] };
 
 export const GROUPS: Group[] = [
-  // What needs a person: the first thing they see.
+  // What the console is for: apps, the people who use them, the machines they run on.
   {
-    places: [
-      {
-        href: "/",
-        label: "Needs you",
-        icon: NeedsYouIcon,
-        tabs: [
-          { href: "/", label: "All", icon: NeedsYouIcon },
-          { href: "/urgent", label: "Urgent", icon: UrgentIcon },
-          { href: "/approvals", label: "Approvals", icon: YesIcon },
-          { href: "/to-do", label: "To do", icon: HandIcon },
-          { href: "/later", label: "Put off", icon: LaterIcon },
-        ],
-      },
-      {
-        href: "/agents",
-        label: "Agents",
-        icon: AgentIcon,
-        tabs: [
-          {
-            href: "/agents",
-            label: "Conversations",
-            icon: TalkIcon,
-            lacks: [
-              "Ask an agent anything and read along while it answers",
-              "Give it pictures and files",
-              "Talk to it, and have its answers read out",
-              "Say whether an answer helped",
-              "Bring in a person when it gets stuck",
-            ],
-          },
-          {
-            href: "/agents/team",
-            label: "Team",
-            icon: AgentIcon,
-            lacks: [
-              "What they learned from your decisions, and what they no longer have to ask",
-              "What they remember for next time",
-              "What they worked on in the last days, and how well it went",
-              "Let your own AI assistant do their work",
-            ],
-          },
-          {
-            href: "/agents/rounds",
-            label: "Rounds",
-            icon: RoundsIcon,
-            roles: ["admin"],
-            soon: ["Set how often an agent looks after everything by itself", "Read the letter it writes afterwards", "See when it comes next"],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    label: "Apps",
     places: [
       {
         href: "/apps",
@@ -159,22 +101,14 @@ export const GROUPS: Group[] = [
         href: "/catalog",
         label: "Catalog",
         icon: CatalogIcon,
-        tabs: [
-          { href: "/catalog", label: "For the company", icon: OrganizationIcon, lacks: ["Say what you want to do and find the app for it", "See whether it fits on your machines before you install it"] },
-          { href: "/catalog/computers", label: "For computers", icon: DeviceIcon, roles: ["admin"] },
-        ],
+        lacks: ["Answer what your people ask for", "Say what you want to do and find the app for it", "See whether it fits on your machines before you install it"],
       },
-    ],
-  },
-  {
-    label: "Company",
-    places: [
       {
         href: "/organization",
-        label: "Organization",
-        icon: OrganizationIcon,
+        label: "People",
+        icon: GroupsIcon,
         tabs: [
-          { href: "/organization", label: "People", icon: PersonIcon },
+          { href: "/organization", label: "Accounts", icon: PersonIcon },
           { href: "/organization/groups", label: "Groups", icon: GroupsIcon },
           {
             href: "/organization/devices",
@@ -189,8 +123,24 @@ export const GROUPS: Group[] = [
               "Take one out",
             ],
           },
+          // What runs on their computers themselves; the catalog has what runs here and opens in a browser.
+          { href: "/organization/programs", label: "Programs", icon: ProgramsIcon, roles: ["admin"] },
         ],
       },
+      {
+        href: "/machines",
+        label: "Machines",
+        icon: MachinesIcon,
+        column: true,
+        lacks: ["Book another machine where yours are rented", "Set how much booked machines may cost a month", "Set how much room the files of all apps may take"],
+        sides: { history: { label: "History", icon: UsageIcon, soon: ["How full and how busy it was over time", "What changed against the time before"] } },
+      },
+    ],
+  },
+  // What looks after itself, and what only some ever need.
+  {
+    more: true,
+    places: [
       {
         href: "/mail",
         label: "Domains and addresses",
@@ -204,45 +154,9 @@ export const GROUPS: Group[] = [
             label: "Moving in",
             icon: MoveIcon,
             roles: ["admin"],
-            soon: ["Move over from Microsoft 365 or Google Workspace", "Bring mail, calendars, contacts and files along", "Choose who moves, and see how far it is", "Switch over on the day you pick"],
+            soon: ["Move over from Microsoft 365 or Google Workspace", "Bring mail, calendars, contacts and files along", "Choose who moves, and see how far it is", "Switch over on the day you pick", "Take mail again if you stay after all"],
           },
         ],
-      },
-      {
-        href: "/knowledge",
-        label: "Knowledge",
-        icon: KnowledgeIcon,
-        tabs: [
-          {
-            href: "/knowledge",
-            label: "Entries",
-            icon: EntriesIcon,
-            soon: ["Search what your apps and people know", "Write something down and share it with everyone, a group or a person", "Connect what belongs together", "Choose how the search finds things"],
-          },
-          { href: "/knowledge/map", label: "Map", icon: MapIcon, soon: ["See all entries and how they hang together", "Open one from the picture"] },
-        ],
-      },
-      {
-        href: "/ai",
-        label: "AI",
-        icon: AiIcon,
-        tabs: [
-          { href: "/ai", label: "Models", icon: ModelsIcon, lacks: ["Let the platform understand speech and read aloud"] },
-          { href: "/ai/costs", label: "Costs", icon: CostsIcon, lacks: ["What each agent and app used, by model", "What was spent day by day, and last month"] },
-        ],
-      },
-    ],
-  },
-  {
-    label: "System",
-    places: [
-      {
-        href: "/machines",
-        label: "Machines",
-        icon: MachinesIcon,
-        column: true,
-        lacks: ["Book another machine where yours are rented", "Set how much booked machines may cost a month", "Set how much room the files of all apps may take"],
-        sides: { history: { label: "History", icon: UsageIcon, soon: ["How full and how busy it was over time", "What changed against the time before"] } },
       },
       {
         href: "/backups",
@@ -282,7 +196,6 @@ export const GROUPS: Group[] = [
             soon: [
               "See what was found in files, mail and apps",
               "Release a false alarm or delete what was found",
-              "Put an app back on the network after a warning",
               "Hold back the mail of a sender that looks taken over",
               "Turn the scanner on or off",
             ],
@@ -326,9 +239,72 @@ export const GROUPS: Group[] = [
           },
         ],
       },
+      {
+        href: "/ai",
+        label: "AI",
+        icon: AiIcon,
+        tabs: [
+          { href: "/ai", label: "Models", icon: ModelsIcon, lacks: ["Let the platform understand speech and read aloud"] },
+          { href: "/ai/costs", label: "Costs", icon: CostsIcon, lacks: ["What each agent and app used, by model", "What was spent day by day, and last month"] },
+        ],
+      },
+      {
+        href: "/agents",
+        label: "Agents",
+        icon: AgentIcon,
+        tabs: [
+          {
+            href: "/agents",
+            label: "Conversations",
+            icon: TalkIcon,
+            lacks: [
+              "Ask an agent anything and read along while it answers",
+              "Give it pictures and files",
+              "Talk to it, and have its answers read out",
+              "Say whether an answer helped",
+              "Bring in a person when it gets stuck",
+            ],
+          },
+          {
+            href: "/agents/team",
+            label: "Team",
+            icon: AgentIcon,
+            lacks: [
+              "What they learned from your decisions, and what they no longer have to ask",
+              "What they remember for next time",
+              "What they worked on in the last days, and how well it went",
+              "Let your own AI assistant do their work",
+            ],
+          },
+          {
+            href: "/agents/rounds",
+            label: "Rounds",
+            icon: RoundsIcon,
+            roles: ["admin"],
+            soon: ["Set how often an agent looks after everything by itself", "Read the letter it writes afterwards", "See when it comes next"],
+          },
+        ],
+      },
+      {
+        href: "/knowledge",
+        label: "Knowledge",
+        icon: KnowledgeIcon,
+        tabs: [
+          {
+            href: "/knowledge",
+            label: "Entries",
+            icon: EntriesIcon,
+            soon: ["Search what your apps and people know", "Write something down and share it with everyone, a group or a person", "Connect what belongs together", "Choose how the search finds things"],
+          },
+          { href: "/knowledge/map", label: "Map", icon: MapIcon, soon: ["See all entries and how they hang together", "Open one from the picture"] },
+        ],
+      },
     ],
   },
 ];
+
+/** Where the console opens: the root shows it too (router.svelte.ts). */
+export const START = GROUPS[0]!.places[0]!.href;
 
 /** At the bar's foot, open beside the page one is on: its tabs. */
 export const SETTINGS: (Coming & { id: string; label: string; icon: Component; roles?: string[] })[] = [
