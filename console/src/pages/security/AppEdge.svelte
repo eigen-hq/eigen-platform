@@ -88,7 +88,7 @@
   const opens = (q: AccessCall, before?: string[]) =>
     act(
       async () => {
-        const c = await setAccess(a.name, q, `who can open ${a.title} changed on Network`);
+        const c = await setAccess(a.name, q);
         to = null;
         return c ? outcome(c) : cameWords(a.title, { add: q.people?.add ?? [], remove: q.people?.remove ?? [] }, users);
       },

@@ -145,7 +145,7 @@ a11y-signin: ## Accessibility of the way in, on purpose only: invitation, sign-i
 # A whole cell in Docker, without a server (test/world), one at a time on a
 # computer. The two below run in the one "make world" keeps up, or bring one up
 # and take it down again.
-STORIES = go run ./test/world/run sh -c 'cd console && npx playwright test --config stories/playwright.config.ts --trace $(if $(RUN),on,off) $(1)'
+STORIES = go run ./test/world/run sh -c 'cd console && npx playwright test --config stories/playwright.config.ts --trace $(if $(findstring |,$(RUN)),retain-on-failure,$(if $(RUN),on,off)) $(1)'
 console/node_modules: console/package-lock.json
 	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
 	@touch $@
@@ -157,7 +157,7 @@ smoke: tools console/node_modules ## Does it work at all: a new cell, its first 
 	$(call STORIES,--project smoke)
 
 stories: tools console/node_modules ## The smoke test and the stories of docs/stories.md in a real browser, in a whole cell (10 min; RUN=B1 tells one, with a trace; KEYS=1 without a mouse)
-	KEYS=$(KEYS) $(call STORIES,--project stories $(if $(RUN),--grep "$(RUN)",--project smoke))
+	KEYS=$(KEYS) $(call STORIES,--project stories --project smoke $(if $(RUN),--grep "$(RUN)"))
 
 problems: tools console/node_modules ## How well a problem of docs/problems.md is solved: makes its situation and waits for a test person, a "READY" line says what to give them (RUN=P5; docs/testing.md)
 	@test -n "$(RUN)" || { echo "Which one? make problems RUN=P5"; exit 1; }

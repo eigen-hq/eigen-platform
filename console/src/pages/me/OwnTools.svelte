@@ -14,8 +14,8 @@
   import ToolLogin from "./ToolLogin.svelte";
 
   type S = components["schemas"];
-  let { admin }: { admin: boolean } = $props();
-  let all = $state<S["MyTools"] | null>(null);
+  // The page may have read them already.
+  let { admin, all = $bindable(null) }: { admin: boolean; all?: S["MyTools"] | null } = $props();
   let lost = $state<unknown>(null);
   let failed = $state<{ what: string; error: unknown; again: () => void } | null>(null);
   let said = $state("");
@@ -57,7 +57,7 @@
   }
   $effect(() => {
     asked();
-    back().then(load);
+    back().then(() => (all ? undefined : load()));
   });
 
   async function act(id: string, what: string, run: () => Promise<unknown>) {

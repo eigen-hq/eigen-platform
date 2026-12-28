@@ -585,6 +585,10 @@
       left: var(--s4);
       align-items: stretch;
     }
+    /* What the keyboard comes to stands above the line, not under it. */
+    :global(html:has(.dock .bar)) {
+      scroll-padding-bottom: calc(56px + 2 * var(--s4) + env(safe-area-inset-bottom));
+    }
     /* While one types, the keyboard leaves little room: the face steps aside. */
     :global(body:has(main :is(input:not([type="checkbox"], [type="radio"]), textarea):focus)) .dock:not(.open) {
       display: none;
