@@ -17,6 +17,7 @@ import ArrivingIcon from "phosphor-svelte/lib/PackageIcon";
 import UrgentIcon from "phosphor-svelte/lib/WarningCircleIcon";
 import KeptIcon from "phosphor-svelte/lib/ArchiveIcon";
 import UpdatesIcon from "phosphor-svelte/lib/ArrowsClockwiseIcon";
+import CostsIcon from "phosphor-svelte/lib/CoinsIcon";
 import ModelsIcon from "phosphor-svelte/lib/BrainIcon";
 import BreachIcon from "phosphor-svelte/lib/WarningIcon";
 import WeakIcon from "phosphor-svelte/lib/BugIcon";
@@ -116,6 +117,7 @@ export const GROUPS: Group[] = [
           { href: "/ai", label: "Tasks", icon: TasksIcon },
           { href: "/ai/agents", label: "Agents", icon: AgentIcon },
           { href: "/ai/models", label: "Models", icon: ModelsIcon },
+          { href: "/ai/costs", label: "Costs", icon: CostsIcon },
         ],
       },
     ],

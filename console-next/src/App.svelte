@@ -15,6 +15,7 @@
   import History from "./pages/History.svelte";
   import Machines from "./pages/Machines.svelte";
   import Mailboxes from "./pages/Mailboxes.svelte";
+  import Costs from "./pages/Costs.svelte";
   import Models from "./pages/Models.svelte";
   import NeedsYou from "./pages/NeedsYou.svelte";
   import People from "./pages/People.svelte";
@@ -58,6 +59,7 @@
     "/ai": Tasks,
     "/ai/agents": Agents,
     "/ai/models": Models,
+    "/ai/costs": Costs,
     "/machines": Machines,
     "/backups": Backups,
     "/backups/history": History,
