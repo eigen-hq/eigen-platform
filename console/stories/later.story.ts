@@ -85,8 +85,11 @@ story("C1", async ({ must, as, browser, undo }) => {
     await expect(assistant.call("whoami")).rejects.toThrow("account-closed");
   });
   await must("His mailbox goes to the colleague Anna chose.", async () => {
-    const { shared } = await ask<{ shared: { name: string; people: { username: string }[] }[] }>(hers, "GET", "/v0/mailboxes");
-    expect(shared.find((box) => box.name === tom.id)?.people.map((p) => p.username)).toEqual([lea.id]);
+    // His account closes first, his mailbox follows.
+    await expect(async () => {
+      const { shared } = await ask<{ shared: { name: string; people: { username: string }[] }[] }>(hers, "GET", "/v0/mailboxes");
+      expect(shared.find((box) => box.name === tom.id)?.people.map((p) => p.username)).toEqual([lea.id]);
+    }).toPass({ timeout: 60_000 });
   });
   await must("It can be undone for 20 days.", async () => {
     await hers.goto("/team");
