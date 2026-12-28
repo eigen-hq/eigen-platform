@@ -44,7 +44,7 @@
           <Sidebar.MenuItem>
             <Sidebar.MenuButton
               tooltipContent={lit ? undefined : p.label}
-              class={["ring-inset", late, lit ? "text-primary-foreground" : "text-muted-foreground [&_svg]:text-foreground"].join(" ")}
+              class={[late, lit ? "text-primary-foreground" : "text-muted-foreground [&_svg]:text-foreground"].join(" ")}
             >
               {#snippet child({ props })}
                 {#if lit}
@@ -62,8 +62,10 @@
 {/snippet}
 
 <Sidebar.Root collapsible="icon" class="overflow-x-clip border-none">
-  <!-- Under the mark a row stays free, as in Office: the places begin in the third. -->
-  <Sidebar.Header class="min-w-(--sidebar-width) pb-8">
+  <!-- Under the mark a row stays free, as in Office: the places begin in the third. Folded, it is no
+       wider than the bar: Safari gives a trackpad's gestures to what lies over the page, even where
+       that is clipped, so the tabs beside the bar would not go sideways. -->
+  <Sidebar.Header class="min-w-(--sidebar-width) pb-8 transition-[min-width] {late} group-data-[collapsible=icon]:min-w-0">
     <Sidebar.MenuButton class="{late} hover:bg-transparent active:bg-transparent">
       {#snippet child({ props })}
         <a {...props} href="/" aria-label="Eigen Console, start" onclick={go}>
@@ -93,7 +95,7 @@
     {#if !bar.isMobile}
       <Sidebar.Trigger
         size="icon"
-        class="text-muted-foreground aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground"
+        class="text-muted-foreground aria-expanded:not-hover:not-focus-visible:bg-transparent aria-expanded:not-hover:text-muted-foreground"
         aria-expanded={bar.open}
         title={bar.open ? "Fold the side bar" : "Unfold the side bar"}
       />
@@ -179,6 +181,6 @@
     min-width: var(--sidebar-width);
   }
   :global(nav:has([aria-current]:focus-visible)) + .ground {
-    box-shadow: 0 0 0 2px var(--ring);
+    background: color-mix(in oklab, var(--primary) 85%, var(--background));
   }
 </style>

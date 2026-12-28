@@ -37,7 +37,7 @@
     bind:value={() => draft ?? value, (v) => (draft = v)}
     onblur={keep}
     onkeydown={escape}
-    class="field-sizing-content max-h-80 min-h-8 max-w-full min-w-40 resize-none rounded-lg border px-2.5 py-1.5 text-base leading-5 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm pointer-coarse:min-h-9 {plain}"
+    class="field-sizing-content max-h-80 min-h-8 max-w-full min-w-40 resize-none rounded-lg border px-2.5 py-1.5 text-base leading-5 outline-none placeholder:text-muted-foreground focus-visible:border-ring md:text-sm pointer-coarse:min-h-9 {plain}"
   ></textarea>
   <span class="pointer-events-none absolute top-2 right-2.5">{@render mark()}</span>
 </span>
