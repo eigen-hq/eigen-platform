@@ -26,7 +26,7 @@ Tip: both together say, for example, "the HR app stays in Germany and on trusted
 
 ## Keep a second copy of its data
 
-With two machines, the platform keeps a second copy of each company app's data on the other one by itself, as long as a quarter of that disk stays free. If one machine dies, the app starts on the other without losing data. With one machine, the backups cover its loss.
+With two machines, the platform keeps a second copy of each company app's data on the other one by itself, as long as a quarter of that disk stays free. When an app needs the room, the copy makes way. If one machine dies, the app starts on the other without losing data. With one machine, the backups cover its loss.
 
 To have one where the platform found no room, or to do without:
 

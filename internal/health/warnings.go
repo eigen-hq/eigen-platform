@@ -758,6 +758,21 @@ func StoppedFull(ctx context.Context, rd client.Reader) string {
 type Disk struct {
 	Machine       string
 	Free, Promise int64
+	// Total is all the disk may promise, Size how large it is.
+	Total, Size int64
+	// Name and ID are Longhorn's for it.
+	Name, ID string
+}
+
+// SpareAnnotation on Longhorn's Node says what the second copies take there
+// that the platform made by itself and gives up for whatever needs the room
+// (E-1675): a Yield for each disk by its name, as JSON.
+const SpareAnnotation = "cell.internal/spare"
+
+// Yield is what goes free of a disk's Free and Promise.
+type Yield struct {
+	Free    int64 `json:"free"`
+	Promise int64 `json:"promise"`
 }
 
 // Room is the largest volume the disk takes.
@@ -769,8 +784,19 @@ func (d Disk) Room() int64 { return max(0, min(d.Free, d.Promise)) }
 // nobody else's, as Longhorn places volumes down to 5 % (E-1053); and what
 // volumes ask for together stays within twice the disk less its reserve, as
 // Longhorn checks too (over-provisioning 200 %, E-487). Both are set in
-// deploy/base/storage-longhorn.yaml. ok as in Room.
+// deploy/base/storage-longhorn.yaml. What a second copy takes that the
+// platform made by itself counts as free: it makes way (Yield). ok as in Room.
 func Disks(ctx context.Context, rd client.Reader) (room []Disk, ok bool, err error) {
+	return disks(ctx, rd, true)
+}
+
+// DisksNow are the disks as they are right now, second copies and all.
+func DisksNow(ctx context.Context, rd client.Reader) ([]Disk, error) {
+	room, _, err := disks(ctx, rd, false)
+	return room, err
+}
+
+func disks(ctx context.Context, rd client.Reader, gives bool) (room []Disk, ok bool, err error) {
 	list := &unstructured.UnstructuredList{}
 	list.SetGroupVersionKind(schema.GroupVersionKind{Group: "longhorn.io", Version: "v1beta2", Kind: "NodeList"})
 	if err := rd.List(ctx, list, client.InNamespace("longhorn-system")); err != nil {
@@ -780,12 +806,22 @@ func Disks(ctx context.Context, rd client.Reader) (room []Disk, ok bool, err err
 		return nil, false, err
 	}
 	for _, n := range list.Items {
+		spare := map[string]Yield{}
+		if raw := n.GetAnnotations()[SpareAnnotation]; gives && raw != "" {
+			if err := json.Unmarshal([]byte(raw), &spare); err != nil {
+				return nil, false, fmt.Errorf("%s of %s: %w", SpareAnnotation, n.GetName(), err)
+			}
+		}
 		disks, _, _ := unstructured.NestedMap(n.Object, "status", "diskStatus")
-		for name, d := range disks {
-			m, _ := d.(map[string]any)
+		for _, name := range slices.Sorted(maps.Keys(disks)) {
+			m, _ := disks[name].(map[string]any)
 			size := number(m["storageMaximum"])
 			reserved, _, _ := unstructured.NestedFieldNoCopy(n.Object, "spec", "disks", name, "storageReserved")
-			room = append(room, Disk{n.GetName(), number(m["storageAvailable"]) - size/4, 2*(size-number(reserved)) - number(m["storageScheduled"])})
+			total := 2 * (size - number(reserved))
+			id, _ := m["diskUUID"].(string)
+			room = append(room, Disk{Machine: n.GetName(), Name: name, ID: id, Size: size, Total: total,
+				Free:    number(m["storageAvailable"]) - size/4 + spare[name].Free,
+				Promise: total - number(m["storageScheduled"]) + spare[name].Promise})
 		}
 	}
 	return room, len(list.Items) > 0, nil
