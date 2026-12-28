@@ -185,7 +185,7 @@ func (d *DB) Spend(ctx context.Context, key string, every time.Duration, burst i
 const maxSeen = 5000
 
 // SeenByAssistant is the task under which the addresses that person's
-// assistant came across that day are kept (E-1613). Forget goes by the day.
+// assistant came across that day are kept (E-1614). Forget goes by the day.
 func SeenByAssistant(personID string, day time.Time) string {
 	return "assistant/" + day.UTC().Format(time.DateOnly) + "/" + personID
 }

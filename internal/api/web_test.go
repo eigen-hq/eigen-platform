@@ -23,7 +23,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
-// Web access is on from the start (E-1613), and an admin turns it off; on, agents search through
+// Web access is on from the start (E-1614), and an admin turns it off; on, agents search through
 // the cell's search engine and read pages as Markdown (E-359).
 func TestWebAccess(t *testing.T) {
 	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -97,7 +97,7 @@ func TestWebAccess(t *testing.T) {
 		t.Errorf("a person reads any page: %d", code)
 	}
 	// A person's assistant reads what its searches found, and what they wrote
-	// to it (E-1613).
+	// to it (E-1614).
 	as := "assistant"
 	for _, x := range []struct {
 		path string

@@ -47,6 +47,8 @@
   import Reach from "./Reach.svelte";
   import Stuck from "./Stuck.svelte";
   import Support from "./Support.svelte";
+  import Folded from "../../ds/page/Folded.svelte";
+  import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
@@ -280,11 +282,12 @@
     </Fence></section>
   </div>
 
-  <div class="dh"><span class="ct"><Icon name="chat" /><h2>How I talk to you</h2></span></div>
-  <div class="dwrap"><HowTalk {draft} lost={d.lost.prefs} result={of("talk")} {save} onretry={() => load()} /></div>
+  {#if !phone.current}<div class="dh"><span class="ct"><Icon name="chat" /><h2>How I talk to you</h2></span></div>{/if}
+  <div class="dwrap talk"><Folded icon="chat" title="How I talk to you" is="how much, which words, which language" wide><HowTalk {draft} lost={d.lost.prefs} result={of("talk")} {save} onretry={() => load()} /></Folded></div>
 
   <div class="dgrid">
     <More
+      named
       title="When and where I reach you"
       wide
       lines={[
@@ -295,6 +298,7 @@
       ]}
     />
     <More
+      named
       title="What I know"
       wide
       lines={[
@@ -305,6 +309,7 @@
       ]}
     />
     <More
+      named
       title="Your account"
       wide
       lines={[
@@ -317,6 +322,7 @@
       ]}
     />
     <More
+      named
       title="Also yours"
       wide
       lines={[
@@ -394,5 +400,10 @@
     color: var(--bg-page);
     font-size: var(--t-lead);
     font-weight: 600;
+  }
+  @media (max-width: 720px) {
+    .talk {
+      margin-top: var(--s3);
+    }
   }
 </style>

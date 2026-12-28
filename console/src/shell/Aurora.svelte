@@ -95,8 +95,8 @@
   }
   @media (max-width: 720px) {
     .aur {
-      height: 360px;
-      border-radius: var(--r-screen) var(--r-screen) 0 0;
+      height: 300px;
+      border-radius: 0;
     }
   }
 </style>

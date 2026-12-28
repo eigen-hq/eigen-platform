@@ -35,7 +35,7 @@ func TestSearchEngine(t *testing.T) {
 		t.Fatalf("a search engine runs while nobody has a model to search with: %+v", d.Spec)
 	}
 
-	// On from the start, once a model is there (E-1613).
+	// On from the start, once a model is there (E-1614).
 	models.Data = map[string]string{cell.ModelsStatusKey: `{"providers":[{"name":"one"}]}`}
 	if err := c.Update(ctx, models); err != nil {
 		t.Fatal(err)

@@ -326,7 +326,7 @@ func (s *Server) sayTalk(ctx context.Context, c *Caller, a *cellv1.App, id, text
 	// Who loses the connection now has said it all the same.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 	defer cancel()
-	// What they name it may read on the web (E-1613).
+	// What they name it may read on the web (E-1614).
 	if err := s.shared().Saw(ctx, store.SeenByAssistant(c.ID, said), addressesIn(text)); err != nil {
 		return dbDown(err)
 	}

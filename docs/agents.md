@@ -271,7 +271,7 @@ A model does not answer the same twice, so each task runs three times by default
 
 ## The web
 
-**On by default** (E-1613); an admin turns it off under *Agents*, *On the web* (E-359). How it works for you: [Guide: Work with the cell's agents](guide/agents.md). Searches run through the cell's own search engine (SearXNG, AGPL-3.0), which runs only while web access is on and the cell has an AI model, and asks public search engines without an account, a key or a contract; the platform API reads pages itself and turns them into plain text.
+**On by default** (E-1614); an admin turns it off under *Agents*, *On the web* (E-359). How it works for you: [Guide: Work with the cell's agents](guide/agents.md). Searches run through the cell's own search engine (SearXNG, AGPL-3.0), which runs only while web access is on and the cell has an AI model, and asks public search engines without an account, a key or a contract; the platform API reads pages itself and turns them into plain text.
 
 ## Use the cell from your own assistant
 

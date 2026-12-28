@@ -30,6 +30,7 @@
   import Bring from "./catalog/Bring.svelte";
   import EntrySheet from "./catalog/Entry.svelte";
   import Find from "./catalog/Find.svelte";
+  import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
@@ -160,7 +161,7 @@
           {@const moving = (st === "coming" && underway.get(e.name) !== YES) || st === "asked"}
           <li class:here={st === "here"} style:--i={i}>
             <button type="button" class="t" onclick={() => (peek = e.name)} aria-label="{purpose(e) && purpose(e) !== e.title ? `${purpose(e)}: ` : ""}{e.title}. See what comes with it">
-              <span class="ic" class:moving><AppIcon title={e.title} mark={markOf(e)} state={moving ? "new" : st === "here" ? "" : undefined} size={84} />{#if st === "here"}<i><Icon name="check" size={13} /></i>{/if}</span>
+              <span class="ic" class:moving><AppIcon title={e.title} mark={markOf(e)} state={moving ? "new" : st === "here" ? "" : undefined} size={phone.current ? 56 : 84} />{#if st === "here"}<i><Icon name="check" size={13} /></i>{/if}</span>
               <b>{e.usedFor || e.capabilities[0]?.title || e.title}</b>{" "}<small>{(e.usedFor || e.capabilities[0]?.title || e.title) === e.title ? "" : e.title}</small>
             </button>
             {#if st === "free"}<button type="button" class="b" onclick={() => install(e)} aria-label={asked[e.name]?.error ? `Try again: ${e.title}` : `Install ${e.title}`}>{asked[e.name]?.error ? "Try again" : "Install"}</button>
@@ -274,9 +275,50 @@
     }
   }
   @media (max-width: 720px) {
+    .top {
+      margin-top: var(--s4);
+    }
+    /* As in the store of a phone: a line each, and the button at its end. */
     .shelf {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--s5) var(--s2);
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      padding: var(--s2) 0 0;
+    }
+    li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      align-content: center;
+      min-height: 76px;
+    }
+    .t {
+      grid-template-columns: 56px minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      column-gap: 14px;
+      width: 100%;
+      justify-items: start;
+      text-align: left;
+    }
+    .ic {
+      grid-row: 1 / span 2;
+    }
+    .t b {
+      align-self: end;
+      margin: 0;
+      font-weight: 500;
+    }
+    .t b:has(+ small:empty) {
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+    .t small {
+      min-height: 0;
+      font-size: var(--t-sm);
+    }
+    li .b {
+      height: 36px;
+      background: var(--bg-page);
+      color: var(--link);
+      font-weight: 600;
     }
   }
 </style>

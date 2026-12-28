@@ -42,6 +42,8 @@
   import FileRoom from "./FileRoom.svelte";
   import { roomOn, takesAgain, tight } from "./disks";
   import { cleaning, copies, fileFill, head, lastsWith, partsOf, rooms, SMALL, span } from "./storage";
+  import Folded from "../../ds/page/Folded.svelte";
+  import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
@@ -117,8 +119,10 @@
     if (key.startsWith("app:")) onnavigate(itemPath("/storage", key.slice(4)));
     else opened = key;
   }
+  let tidying = $state(false);
   function clean(key = "") {
     asking = admin ? key : "";
+    if (phone.current) return void (tidying = true);
     document.getElementById("clean")?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
@@ -299,6 +303,7 @@
     </Fence></section>
 
 
+    <Folded icon="files" title="Clean up" is={canGo ? `${big(canGo)} can go right away` : "nothing to clean up"} hash="clean" bind:open={tidying}>
     <section class="dsec" id="clean"><Fence>
       <div class="ch"><span class="ct"><Icon name="files" /><h2>Clean up</h2></span></div>
       <div class="ds-b"><b>{canGo ? `${big(canGo)} can go right away` : "Nothing to clean up"}</b></div>
@@ -329,7 +334,7 @@
         </div>
       {/each}
       </div>
-    </Fence></section>
+    </Fence></section></Folded>
 
     <Section icon="up" title="How it grows" statement={!fill || Number.isNaN(fill.growth) ? "Not measured yet" : fill.growth > 0 ? `${big(fill.growth)} more each day` : "It does not grow"}>
       {#if fill}<Forecast pct={fill.pct} until={Number.isFinite(fill.days) && fill.growth > 0 ? (fill.days >= 730 ? "in years" : `in ${lasts(fill.days)}`) : ""} tight={short} label="{fill.pct} % used today{Number.isFinite(fill.days) && fill.growth > 0 ? `, full ${fill.days >= 730 ? 'in years' : `in ${lasts(fill.days)}`} at this pace` : fill.growth === 0 ? ', and not growing' : ''}" />{/if}

@@ -11566,7 +11566,7 @@ paths:
     get:
       operationId: getWebAccess
       x-asked: may the agents search the web
-      description: Whether the cell's agents may search and read the web (E-359). On until an admin turns it off (E-1613).
+      description: Whether the cell's agents may search and read the web (E-359). On until an admin turns it off (E-1614).
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}

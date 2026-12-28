@@ -67,17 +67,8 @@ Everything the agents did ›
 Ask me anything about your IT, or give me a task.
   Frag mich alles zu deiner IT oder gib mir eine Aufgabe.
 
-Ask the agent.
-  Frag den Agenten.
-
 I noticed something
   Mir ist etwas aufgefallen
-
-Ask me or give me a task …
-  Frag mich oder gib mir eine Aufgabe …
-
-Speak
-  Sprechen
 
 Ask me
   Frag mich

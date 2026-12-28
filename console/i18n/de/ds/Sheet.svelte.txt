@@ -4,11 +4,11 @@ In the guide
 Open page
   Seite öffnen
 
-Ask about this …
-  Frag etwas dazu …
-
 Ask the agent about {title}
   Den Agenten zu „{title}“ fragen
+
+Ask about this …
+  Frag etwas dazu …
 
 Send
   Senden

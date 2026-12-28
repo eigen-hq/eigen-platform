@@ -2,7 +2,7 @@ package cell
 
 // WebAccess is the ConfigMap in SystemNamespace that says whether the
 // cell's agents and people's assistants may search and read the web (E-359):
-// key "enabled", on unless it is "false" (E-1613), and "since", when that was set (E-943). It ships without data, so an update keeps what an admin set;
+// key "enabled", on unless it is "false" (E-1614), and "since", when that was set (E-943). It ships without data, so an update keeps what an admin set;
 // the API writes it, the operator runs the search engine while it is on.
 const WebAccess = "cell-web"
 

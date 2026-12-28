@@ -292,6 +292,9 @@ Check from outside
 What can be reached from outside?
   Was ist von außen erreichbar?
 
+Who reaches what
+  Wer was erreicht
+
 From the browser to the app
   Vom Browser zur App
 

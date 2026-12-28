@@ -7,7 +7,7 @@ icon: overview
 page: /
 ---
 
-The console is where you run the cell: `https://console.{{domain}}`. Its places are in the bar on the left; on a phone the menu button at the top opens it. What you see depends on your role (Guide: Who may do what).
+The console is where you run the cell: `https://console.{{domain}}`. Its places are in the bar on the left; on a phone the bar at the bottom has Start, Apps, Team and **All**, which shows every place. What you see depends on your role (Guide: Who may do what).
 
 ## The pages
 
@@ -25,7 +25,7 @@ Most pages are built the same: the headline says how things stand; under it stan
 ## In the corner
 
 - **Settings**, at the bottom of the bar: how the agents talk to you, when they leave you alone, what they remember and promised you, your own app keys, the cell you work in, and how the console looks (Guide: Tell the agents how you like it).
-- On a phone each page shows one recommendation at a time, and more of what stands on a page is a row under **More**.
+- On a phone each page shows one thing to decide at a time. The rest are rows: press one to open it, swipe down to close it.
 - **Search** at the top, also with Ctrl K or Cmd K, finds a place or an app by name, and the guide.
 - Your initials lead to Settings too. **Your account** holds your password and the look, **Also yours** leads to **Your assistant**, **Your own apps** and **Help and guide**.
 - When a company hosts your cell for you, Settings leads to your plan and bills, under **Runs the machines**. It opens that company's website, where you change your plan and see your bills. The console itself holds no prices and no payment data.
@@ -33,7 +33,7 @@ Most pages are built the same: the headline says how things stand; under it stan
 ## Help where you are
 
 - Many pages have a **How it works** button. It opens the matching page of this guide right there.
-- The agent sits in the bottom right corner of every page (admins); on a phone it is the line at the bottom, with a microphone to speak instead of type. Press it, or use the line at the bottom of a tile's detail, and write a question or a task in your own words, for example "why is the wiki slow?" or "how do I invite someone?". The agents answer from the cell itself and from this guide, right there.
+- The agent sits in the bottom right corner of every page (admins); on a phone it is the face in the middle of the bar, with a microphone to speak instead of type. Press it, or use the line at the bottom of a tile's detail, and write a question or a task in your own words, for example "why is the wiki slow?" or "how do I invite someone?". The agents answer from the cell itself and from this guide, right there.
 
 ## Details
 

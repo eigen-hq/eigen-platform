@@ -1,4 +1,4 @@
-# Web access for agents (E-359): on until an admin turns it off (E-1613). Ships
+# Web access for agents (E-359): on until an admin turns it off (E-1614). Ships
 # without data, so an update keeps the admin's choice; the API writes
 # "enabled", the operator runs the cell's own search engine (SearXNG) while
 # a model is there and it is not "false".

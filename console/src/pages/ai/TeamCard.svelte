@@ -15,6 +15,7 @@
   import type { Mood } from "@cell/ui/mascot";
   import { failed, job, signOf, signs, type Agent, type Day } from "./team";
   import { cap } from "./words";
+  import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
   let { agent: a, tasks, now, asks, last, week, title, logo, onopen }: {
@@ -53,7 +54,7 @@
 
 <section class="dsec tc" class:off={a.paused}><Fence>
   <div class="hd">
-    <button type="button" class="face" onclick={onopen} aria-hidden="true" tabindex="-1"><Mascot {mood} hover="hello" size={72} ring={on && !a.paused} /></button>
+    <button type="button" class="face" onclick={onopen} aria-hidden="true" tabindex="-1"><Mascot {mood} hover="hello" size={phone.current ? 48 : 72} ring={on && !a.paused} /></button>
     <div>
       <button type="button" class="n" onclick={onopen} aria-label="{cap(a.name)} agent: open. {job(a)}">{cap(a.name)}<Icon name="arrow" size={15} /></button>
       <span class="f"><b><Num text={String(done)} /></b> this week{#if bad}<em title="{bad} not finished">{bad} not finished</em>{/if}</span>
@@ -234,5 +235,23 @@
   .s.ask small {
     color: var(--bad);
     font-weight: 600;
+  }
+  /* On a phone who it is and what it is at; its jobs and its week are in its room (E-1613). */
+  @media (max-width: 720px) {
+    .tc {
+      grid-template-rows: auto auto;
+      gap: var(--s3);
+    }
+    .tc ul,
+    .tc .bars {
+      display: none;
+    }
+    .face {
+      width: 48px;
+      height: 48px;
+    }
+    .hd {
+      gap: 12px;
+    }
   }
 </style>

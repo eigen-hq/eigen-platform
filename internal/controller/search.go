@@ -66,7 +66,7 @@ func (r *SearchReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	}
 	on := cell.WebOn(cm.Data)
 	if on {
-		// Without an AI model nobody searches yet (E-1613).
+		// Without an AI model nobody searches yet (E-1614).
 		models, err := cell.ToldModels(ctx, r)
 		if err != nil {
 			return ctrl.Result{}, err

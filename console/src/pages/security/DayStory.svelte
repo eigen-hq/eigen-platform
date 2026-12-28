@@ -218,4 +218,10 @@
       line-height: 20px;
     }
   }
+  @media (max-width: 720px) {
+    p {
+      font-size: var(--t-body);
+      line-height: 25px;
+    }
+  }
 </style>

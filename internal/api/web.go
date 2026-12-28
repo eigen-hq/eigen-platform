@@ -38,7 +38,7 @@ import (
 // Web access for agents (E-359): a search through the cell's own search
 // engine (SearXNG, which asks public search engines without an account)
 // and the readable text of a page, read by the API itself. On until an
-// admin turns it off (E-1613).
+// admin turns it off (E-1614).
 
 const (
 	// pageChunk is the most of a page's text one call returns; an agent
@@ -57,7 +57,7 @@ const (
 var linkPattern = regexp.MustCompile(`https?://[^\s<>"'()\[\]{}|\\^` + "`" + `]+`)
 
 // readsFor names whose addresses a call reads: the agent's task, or for a
-// person's assistant the person and the day (E-1613), as it has no task that
+// person's assistant the person and the day (E-1614), as it has no task that
 // ends. "" for a person who opens a page.
 func readsFor(ctx context.Context, c *Caller, day time.Time) string {
 	if ref := taskOf(ctx); ref.Name != "" {

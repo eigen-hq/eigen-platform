@@ -12,6 +12,7 @@
   import { plural } from "../../../lib/text";
   import { ask } from "../../../shell/ask.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
+  import { phone } from "../../../ds/phone.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Pulse from "../../../ds/viz/Pulse.svelte";
 
@@ -76,9 +77,9 @@
       {@const s = says(a)}
       <li style:--i={i}>
         <a class="w" href="/apps/{encodeURIComponent(a.name)}" onpointerenter={() => (over = a.name)} onfocus={() => (over = a.name)}>
-          <span class="ic {b}"><AppIcon title={title(a)} mark={mark(logoKeys(a))} state={b === "upd" ? "" : b} size={68} /></span>
+          <span class="ic {b}"><AppIcon title={title(a)} mark={mark(logoKeys(a))} state={b === "upd" ? "" : b} size={phone.current ? 60 : 68} /></span>
           <b>{brief(a)}</b>
-          <small class={s?.tone}>{s ? s.text : a.owner ? `${a.owner}'s own` : below(a, brief(a))}</small>
+          <small class={s?.tone}>{phone.current && !s ? "" : s ? s.text : a.owner ? `${a.owner}'s own` : below(a, brief(a))}</small>
         </a>
       </li>
     {/each}
@@ -107,7 +108,7 @@
   </div>
 {/if}
 
-{#if at}
+{#if at && !phone.current}
   {@const u = use.get(at.name)}
   {@const days = week[at.name]?.use ?? []}
   <div class="told" aria-hidden="true">
@@ -326,6 +327,31 @@
     .wall {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: var(--s4) 4px;
+    }
+  }
+  /* On a phone as on its own first screen: four in a row, a sign and its name. */
+  @media (max-width: 720px) {
+    .wall {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--s3) 2px;
+      padding: var(--s4) 0 0;
+    }
+    .w {
+      padding: 4px 0;
+    }
+    .w b {
+      margin-top: 6px;
+      font-size: var(--t-cap);
+      font-weight: 500;
+      hyphens: auto;
+    }
+    .w small {
+      min-height: 0;
+    }
+  }
+  @media (max-width: 21.25em) {
+    .wall {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 </style>

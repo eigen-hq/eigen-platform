@@ -43,6 +43,7 @@
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
+  import { phone } from "../../ds/phone.svelte";
   import WeekClock from "../../ds/viz/WeekClock.svelte";
   import type { PageProps } from "../page";
   import Waiting from "./Waiting.svelte";
@@ -390,7 +391,7 @@
     <div class="dwrap">
       <div class="dsec">
         <div class="ds-b first"><b>{lede}</b></div>
-        <WeekClock {days} {picked} onpick={(k) => (picked = k)} plan={planMarks} counts={{ agents: weekly.filter((c) => hit(c) && byAgent(c)).length, people: weekly.filter((c) => hit(c) && !byAgent(c)).length }} />
+        {#if !phone.current}<WeekClock {days} {picked} onpick={(k) => (picked = k)} plan={planMarks} counts={{ agents: weekly.filter((c) => hit(c) && byAgent(c)).length, people: weekly.filter((c) => hit(c) && !byAgent(c)).length }} />{/if}
         {#if present.length > 2}
           <div class="fchips" role="group" aria-label="Area">
             {#each present as [k, t] (k)}<button type="button" class:on={area === k} aria-pressed={area === k} onclick={() => (area = k)}>{t}</button>{/each}
@@ -584,6 +585,18 @@
     .prow .tr time,
     .prow .tr:not(:has(:not(time))) {
       display: none;
+    }
+  }
+  @media (max-width: 720px) {
+    .fchips {
+      flex-wrap: nowrap;
+      margin-inline: calc(-1 * var(--s4));
+      padding-inline: var(--s4);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .fchips > * {
+      flex: none;
     }
   }
 </style>
