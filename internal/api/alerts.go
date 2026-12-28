@@ -98,7 +98,7 @@ func (s *Server) recordHit(ctx context.Context, h sensor.Hit, allowed cell.Allow
 		return err
 	}
 	name, ok := strings.CutPrefix(pod.Namespace, "app-")
-	if !ok || cell.PlatformPod(pod.Labels) || h.Rule == sensor.RuleReverseShell && h.Answers && visits(pod, h.Connection) {
+	if !ok || cell.PlatformPod(pod.Labels) || h.Rule == "shell" && cell.ForPrograms(pod.Labels) || h.Rule == sensor.RuleReverseShell && h.Answers && visits(pod, h.Connection) {
 		return nil
 	}
 	app, err := s.app(ctx, name)

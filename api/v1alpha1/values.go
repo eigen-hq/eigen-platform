@@ -82,6 +82,7 @@ func (a *App) Values() map[string]any {
 		{"assistant", s.IsAssistant(), "name client mcpUrl person allowed personName language quietFrom quietTo briefCron timeZone"},
 		{"database", n.Database != nil || n.SharedDatabase != "", "host port name user secretName scheme"},
 		{"cache", n.Cache != nil, "host port secretName"},
+		{"computer", n.Computer != nil && s.Source.Image != nil, "host port user home secretName"},
 		{"bucket", n.Bucket, bucket},
 	} {
 		if b.has {
@@ -106,7 +107,7 @@ func (a *App) Unfilled() string {
 	if a.Spec.CopyOf != nil {
 		return ""
 	}
-	texts := []any{a.Spec.Source, a.Spec.Access.Service}
+	texts := []any{a.Spec.Source, a.Spec.Access.Service, a.Spec.Needs.Computer}
 	for _, p := range a.Spec.Access.Ports {
 		texts = append(texts, p.Service)
 	}

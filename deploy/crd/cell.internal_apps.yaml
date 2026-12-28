@@ -1276,6 +1276,126 @@ spec:
                       at {{ .certificate.certFile }} and {{ .certificate.keyFile }}. Its pods
                       restart when the certificate is renewed or its names change.
                     type: boolean
+                  computer:
+                    description: |-
+                      Computer gives the app a computer of its own beside it (E-1616), for
+                      programs it runs for people and for an agent's browser and shell: the
+                      app's image in a sandbox of its own, with a disk, the internet as far
+                      as the app has it, and no way to anything in the cell. The app works
+                      on it over SSH; templates see {{ .computer.host }}, {{ .computer.port }},
+                      {{ .computer.user }}, {{ .computer.home }} and {{ .computer.secretName }}
+                      (key "key", the private key that lets it in).
+                    properties:
+                      env:
+                        description: |-
+                          Env of everything that runs there. No secrets: whoever makes the
+                          app's agent run a program reads them.
+                        items:
+                          properties:
+                            name:
+                              maxLength: 100
+                              pattern: ^[A-Za-z_][A-Za-z0-9_]*$
+                              type: string
+                            value:
+                              maxLength: 2000
+                              type: string
+                          required:
+                          - name
+                          - value
+                          type: object
+                        maxItems: 32
+                        type: array
+                      home:
+                        default: /home/user
+                        description: |-
+                          Home is that user's folder: the disk, which stays when the computer
+                          starts again. The rest of the image is as new then.
+                        maxLength: 200
+                        pattern: ^/[^/]
+                        type: string
+                      resources:
+                        description: 'Resources of the computer; default: at most
+                          2Gi of memory.'
+                        properties:
+                          claims:
+                            description: |-
+                              Claims lists the names of resources, defined in spec.resourceClaims,
+                              that are used by this container.
+
+                              This field depends on the
+                              DynamicResourceAllocation feature gate.
+
+                              This field is immutable. It can only be set for containers.
+                            items:
+                              description: ResourceClaim references one entry in PodSpec.ResourceClaims.
+                              properties:
+                                name:
+                                  description: |-
+                                    Name must match the name of one entry in pod.spec.resourceClaims of
+                                    the Pod where this field is used. It makes that resource available
+                                    inside a container.
+                                  type: string
+                                request:
+                                  description: |-
+                                    Request is the name chosen for a request in the referenced claim.
+                                    If empty, everything from the claim is made available, otherwise
+                                    only the result of this request.
+                                  type: string
+                              required:
+                              - name
+                              type: object
+                            type: array
+                            x-kubernetes-list-map-keys:
+                            - name
+                            x-kubernetes-list-type: map
+                          limits:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Limits describes the maximum amount of compute resources allowed.
+                              More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+                            type: object
+                          requests:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Requests describes the minimum amount of compute resources required.
+                              If Requests is omitted for a container, it defaults to Limits if that is explicitly specified,
+                              otherwise to an implementation-defined value. Requests cannot exceed Limits.
+                              More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+                            type: object
+                        type: object
+                      size:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        default: 5Gi
+                        description: |-
+                          Size of the disk. It is not backed up: a computer is for work under
+                          way, what the app keeps goes on its own volumes.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
+                        x-kubernetes-validations:
+                        - message: the computer's disk grows only
+                          rule: quantity(string(self)).compareTo(quantity(string(oldSelf)))
+                            >= 0
+                      user:
+                        default: 1000
+                        description: User is the number of the user everything on
+                          it runs as, never root.
+                        format: int64
+                        maximum: 65535
+                        minimum: 1
+                        type: integer
+                    type: object
                   context:
                     description: |-
                       Context gives the app a key to write what it holds (documents,

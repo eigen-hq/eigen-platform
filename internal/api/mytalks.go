@@ -102,6 +102,8 @@ type myTalk struct {
 	Why string `json:"why,omitempty" said:"platform"`
 	// Queued is what the person said that it reads next.
 	Queued []string `json:"queued,omitempty"`
+	// Waits: it is at other conversations, and begins with this one after them.
+	Waits bool `json:"waits,omitempty"`
 	// Next is what the person may want to say now, in a tap.
 	Next []string `json:"next,omitempty"`
 	// Entries is the conversation, left out in a list.
@@ -496,7 +498,7 @@ func (t talkSession) view(k talkKeep, queued []string) myTalk {
 	}
 	v := myTalk{ID: t.ID, Title: cmp.Or(strings.TrimSpace(t.Title), begin(t.Preview, 80)), At: unixTime(cmp.Or(t.Active, t.Started)), State: cmp.Or(k.End, "done"), Queued: queued}
 	if len(k.Runs) > 0 {
-		v.State = "running"
+		v.State, v.Waits = "running", len(queued) == len(k.Runs)
 	}
 	return v
 }

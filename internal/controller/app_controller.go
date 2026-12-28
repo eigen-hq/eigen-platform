@@ -206,7 +206,7 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// apps' mail logins (E-340, E-341), and the cell's time zone, which
 		// assistants go by.
 		Watches(&corev1.ConfigMap{}, allApps, named(cell.ConfigName, cell.Updates, cell.BackupSettings,
-			cell.Assistants, cell.PlacesConfig, cell.ProtectionConfig, cell.HostingProfile, cell.Company, cell.OwnMail)).
+			cell.Assistants, cell.PlacesConfig, cell.ProtectionConfig, cell.HostingProfile, cell.Company, cell.OwnMail, cell.WebAccess)).
 		// The machine listens on another port itself: the apps it is about.
 		Watches(&corev1.ConfigMap{}, r.wakes(portApps(mgr.GetClient())), named(cell.HostPortsConfigMap)).
 		// An app comes under attack or the attack ends (E-541): the apps

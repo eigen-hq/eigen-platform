@@ -15,6 +15,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/yaml"
@@ -266,6 +267,7 @@ func TestAssistantForm(t *testing.T) {
 		a.Spec.Owner, a.Spec.Title, a.Spec.Assistant = name, "Ada", &cellv1.AssistantSettings{QuietFrom: "21:00"}
 		a.Spec.Needs.Volumes = nil // no backup needed here
 		a.Spec.Source.Image.Files[0].Content = "the start script of an older release"
+		a.Spec.Source.Image.Resources.Limits = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("1Gi")}
 		a.Status = cellv1.AppStatus{Phase: cellv1.PhaseReady}
 		if edit != nil {
 			edit(a)
@@ -276,6 +278,8 @@ func TestAssistantForm(t *testing.T) {
 	current := older("current", func(a *cellv1.App) { a.Spec.Source = *entries[i].Spec.Source.DeepCopy() })
 	paused := older("paused", func(a *cellv1.App) { a.Status.Phase = cellv1.PhaseInstalling })
 	behind := older("behind", func(a *cellv1.App) { a.Spec.Version = "1.0.1" })
+	// The room somebody gave one stays.
+	current.Spec.Source.Image.Resources.Limits = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("4Gi")}
 	c := fakeClient(first, current, paused, behind)
 	u := &Updater{Client: c, Reader: c, Catalog: catalog.FS}
 	changes := func(at time.Time) map[string]*cellv1.ChangeRequest {

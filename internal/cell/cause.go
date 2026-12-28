@@ -38,6 +38,7 @@ const (
 	PartHealth          Part = "health check"
 	PartDatabase        Part = "database"
 	PartCache           Part = "cache"
+	PartComputer        Part = "computer"
 	PartBucket          Part = "bucket"
 	PartMail            Part = "mail"
 	PartMailboxes       Part = "mailboxes"
@@ -96,6 +97,8 @@ func PlainCause(msg string) (why, raw string) {
 		return "its database did not start", rest
 	case PartCache:
 		return "its cache did not start", rest
+	case PartComputer:
+		return "its computer did not start", rest
 	case PartBucket, partStorage:
 		return "the cell's file storage does not answer", rest
 	case PartMail, PartMailboxes, partMailServer:

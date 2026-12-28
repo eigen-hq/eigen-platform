@@ -51,7 +51,7 @@ ARG TARGETOS TARGETARCH
 # The Go build cache is keyed by the hash of every input (sources, flags,
 # target): a changed file always compiles again, a cached result is only
 # reused for identical inputs. The workflow keeps it between runs (E-253).
-RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/platform ./cmd/helpers ./cmd/light ./cmd/bridge
+RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/platform ./cmd/helpers ./cmd/light ./cmd/bridge ./cmd/computer
 # Each program is a link to the binary that holds it (E-1111).
 RUN mkdir /out/programs && cd /out/programs && \
     ln -s platform operator && ln -s platform api && \
@@ -83,6 +83,8 @@ COPY internal/malware/index.NOTICE /notices/malware-index/NOTICE
 COPY --from=build /out/platform /platform
 COPY --from=build /out/helpers /helpers
 COPY --from=build /out/light /light
+# What makes an app's image its computer (E-1616).
+COPY --from=build /out/computer /computer
 COPY --from=build /out/programs /
 COPY --from=build /out/devices /devices
 COPY --from=console /src/console/dist /console

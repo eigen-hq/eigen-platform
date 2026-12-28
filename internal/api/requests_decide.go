@@ -203,6 +203,9 @@ func gains(app string, s *cellv1.AppSpec, called func([]string) []string) []gain
 	if n.Cache != nil {
 		own("cache", "A cache of its own")
 	}
+	if n.Computer != nil {
+		own("computer", "A computer of its own for what it runs, kept apart from the cell")
+	}
 	if n.MalwareScan {
 		own("malwarescan", "Has its uploads checked for malware")
 	}

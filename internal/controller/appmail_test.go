@@ -455,7 +455,8 @@ func TestAssistantMail(t *testing.T) {
 		t.Fatal(err)
 	}
 	img, err := cell.Render(*hermes.Spec.Source.Image, map[string]any{"assistant": a, "mail": m, "app": map[string]any{"version": hermes.Spec.Version}, "cell": map[string]any{"domain": cfg.Domain},
-		"models": map[string]any{"names": map[string]any{"assistant": "m1"}, "openaiUrl": "http://cell-models/v1", "secretName": "models"}, "secrets": map[string]any{"api": "api-secret"}})
+		"models": map[string]any{"names": map[string]any{"assistant": "m1"}, "openaiUrl": "http://cell-models/v1", "secretName": "models"}, "secrets": map[string]any{"api": "api-secret"},
+		"computer": map[string]any{"host": "computer", "port": "2222", "user": "10000", "home": "/opt/data", "secretName": "computer"}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -48,6 +48,11 @@ func pullOf(image string) corev1.PullPolicy {
 	return ""
 }
 
+// imageRef is the app's own image of src, pinned to its version's digest.
+func imageRef(app *cellv1.App, src cellv1.ImageSource) string {
+	return src.Repository + ":" + cmp.Or(src.Tag, app.Spec.Version) + digestSuffix(app)
+}
+
 // imageWorkload is the Deployment, Service, volumes and files of an image app.
 // bridgeImage, if set, adds the loopback bridge of local cells (see bridge.go).
 // restart are annotations of its pods whose change starts them again: the
@@ -55,11 +60,7 @@ func pullOf(image string) corev1.PullPolicy {
 // ports the app's published routes still reach.
 func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, restart map[string]string, routed []int32) []client.Object {
 	var objs []client.Object
-	tag := src.Tag
-	if tag == "" {
-		tag = app.Spec.Version
-	}
-	image := src.Repository + ":" + tag + digestSuffix(app)
+	image := imageRef(app, src)
 	// Every container trusts the cell CA and sees the app's files.
 	shared := []corev1.EnvVar{
 		{Name: "SSL_CERT_FILE", Value: "/etc/ssl/certs/ca-certificates.crt"},

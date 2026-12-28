@@ -535,6 +535,9 @@ Gets generated passwords of its own: ${secrets.join(", ")}
 Keeps a cache of its own
   Hat einen eigenen Cache
 
+Has a computer of its own for what it runs, kept apart from the cell
+  Hat einen eigenen Computer für das, was sie ausführt, getrennt von der Plattform
+
 Keeps files in a bucket of its own (S3), backed up with the app
   Speichert Dateien in einem eigenen Bucket (S3), der mit der App gesichert wird
 

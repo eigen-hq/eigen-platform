@@ -135,6 +135,9 @@ A place for files of its own, backed up
 A cache of its own
   Ein eigener Cache
 
+A computer of its own for what it runs, kept apart from the cell
+  Ein eigener Computer für das, was sie ausführt, getrennt von der Plattform
+
 Has its uploads checked for malware
   Lässt hochgeladene Dateien auf Schadsoftware prüfen
 

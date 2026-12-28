@@ -54,6 +54,7 @@ func TestCatalogRenders(t *testing.T) {
 			"turn":        map[string]any{"host": "turn", "port": "3478", "tlsHost": "turn.cell.test", "iceServers": "[]", "secretName": "turn"},
 			"firstSignIn": signInData(&app, "cell.test"),
 			"adminKey":    map[string]any{"secretName": cell.AppAdminKeySecret},
+			"computer":    map[string]any{"host": "computer", "port": "2222", "user": "10000", "home": "/opt/data", "secretName": "computer"},
 			"traces":      map[string]any{"secretName": cell.AppTracesSecret},
 		}
 		out, err := cell.Render(app.Spec.Source, data)

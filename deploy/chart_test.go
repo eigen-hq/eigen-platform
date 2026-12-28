@@ -91,6 +91,7 @@ func TestChartStaysInItsNamespace(t *testing.T) {
 		"pods outside the way out's fence":         deployment("x", map[string]string{"cnpg.io/cluster": "x"}),
 		"pods with the backups' way":               &appsv1.StatefulSet{ObjectMeta: meta("x"), Spec: appsv1.StatefulSetSpec{Selector: &metav1.LabelSelector{MatchLabels: map[string]string{"app": "x"}}, Template: pod(component("cell-backup"))}},
 		"pods with the relay's way":                &appsv1.DaemonSet{ObjectMeta: meta("x"), Spec: appsv1.DaemonSetSpec{Selector: &metav1.LabelSelector{MatchLabels: map[string]string{"app": "x"}}, Template: pod(component("cell-relay"))}},
+		"pods with a computer's way":               &appsv1.DaemonSet{ObjectMeta: meta("x"), Spec: appsv1.DaemonSetSpec{Selector: &metav1.LabelSelector{MatchLabels: map[string]string{"app": "x"}}, Template: pod(component("cell-computer"))}},
 		"a job with the login's way":               &batchv1.Job{ObjectMeta: meta("x"), Spec: job(component("login-proxy"))},
 		"a scheduled job with the connector's way": &batchv1.CronJob{ObjectMeta: meta("x"), Spec: batchv1.CronJobSpec{Schedule: "* * * * *", JobTemplate: batchv1.JobTemplateSpec{Spec: job(component("cell-connector"))}}},
 		"pods of an old controller":                &corev1.ReplicationController{ObjectMeta: meta("x"), Spec: corev1.ReplicationControllerSpec{Selector: map[string]string{"app": "x"}, Template: new(pod(map[string]string{"cnpg.io/cluster": "x"}))}},

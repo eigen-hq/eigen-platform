@@ -1,7 +1,10 @@
 // {size}: …
-// {what}: the database | …
+// {what}: its computer | the database | …
 room beyond {~size} for {~what}
   mehr als {size} Platz für {what}
+
+its computer
+  ihr Computer
 
 volume {name}
   das Volume {name}

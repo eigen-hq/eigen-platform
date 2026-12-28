@@ -351,7 +351,7 @@ func TestPersonalEgress(t *testing.T) {
 	}
 	np := objs[1].(*networkingv1.NetworkPolicy)
 	dns := func(np *networkingv1.NetworkPolicy) int { return np.Spec.Egress[1].Ports[0].Port.IntValue() }
-	if len(np.Spec.PodSelector.MatchLabels) != 0 || len(np.Spec.PodSelector.MatchExpressions) != 1 || len(np.Spec.Egress) != 2 ||
+	if len(np.Spec.PodSelector.MatchLabels) != 0 || len(np.Spec.PodSelector.MatchExpressions) != 2 || len(np.Spec.Egress) != 2 ||
 		len(np.Spec.Egress[0].To) != 1 || np.Spec.Egress[0].To[0].NamespaceSelector != nil || dns(np) != insideDNSPort {
 		t.Errorf("closed: egress %+v", np.Spec)
 	}

@@ -23,7 +23,7 @@ import (
 // own, which would add to what the pods may reach. helmWorkload leaves those
 // out of the release while it is cut off, or Flux would put them back.
 func (r *AppReconciler) fence(ctx context.Context, app *cellv1.App) error {
-	if _, err := r.apply(ctx, network(app, cellv1.Network{}, nil)...); err != nil {
+	if _, err := r.apply(ctx, append(network(app, cellv1.Network{}, nil), computerEgress(app, cellv1.Network{}, nil, false))...); err != nil {
 		return err
 	}
 	// The relay to servers by name would still reach them (E-547).

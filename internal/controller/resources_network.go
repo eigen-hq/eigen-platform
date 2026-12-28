@@ -180,11 +180,13 @@ func network(app *cellv1.App, cellNet cellv1.Network, env *cellv1.RuleEnv) []cli
 		ObjectMeta: fenceMeta(app, appEgress),
 		Spec: networkingv1.NetworkPolicySpec{
 			// Every pod of the namespace, also the cache's, which carry no app
-			// label. Only the database's are left out: its operator's instance
+			// label. Left out are the database's: its operator's instance
 			// manager talks to the Kubernetes API, and the app's own user is
-			// no superuser, so it cannot make Postgres connect out.
+			// no superuser, so it cannot make Postgres connect out. And the
+			// computer, which reaches less (computerEgress).
 			PodSelector: metav1.LabelSelector{MatchExpressions: []metav1.LabelSelectorRequirement{
-				{Key: "cnpg.io/cluster", Operator: metav1.LabelSelectorOpDoesNotExist}}},
+				{Key: "cnpg.io/cluster", Operator: metav1.LabelSelectorOpDoesNotExist},
+				{Key: componentLabel, Operator: metav1.LabelSelectorOpNotIn, Values: []string{computerName}}}},
 			PolicyTypes: []networkingv1.PolicyType{networkingv1.PolicyTypeEgress},
 			Egress:      append(append(egress, bucketEgress(app)...), scanEgress(app)...),
 		},

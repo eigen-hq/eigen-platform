@@ -44,6 +44,7 @@ const (
 	appNetwork     = "cell-ingress"
 	appEgress      = "cell-egress"
 	cacheName      = "cell-cache"
+	computerName   = cell.Computer
 	hostRoutes     = "cell-hosts"
 	aliasRoutes    = "cell-aliases"
 	cachePort      = 6379

@@ -702,6 +702,9 @@ func dataClaims(ctx context.Context, c client.Client, app *cellv1.App) ([]string
 	}
 	var claims []string
 	for _, p := range pvcs.Items {
+		if p.Name == computerName {
+			continue // work under way and a browser's sign-ins (E-1616)
+		}
 		_, isDB := p.Labels["cnpg.io/cluster"]
 		if _, dumped := p.Labels[labelDatabase]; !isDB && !dumped {
 			claims = append(claims, p.Name)

@@ -164,6 +164,23 @@ spec.needs.bucketPublic boolean
 spec.needs.cache object
 spec.needs.cache.memory any
 spec.needs.certificate boolean
+spec.needs.computer object
+spec.needs.computer.env array
+spec.needs.computer.env[] object
+spec.needs.computer.env[].name string required
+spec.needs.computer.env[].value string required
+spec.needs.computer.home string
+spec.needs.computer.resources object
+spec.needs.computer.resources.claims array
+spec.needs.computer.resources.claims[] object
+spec.needs.computer.resources.claims[].name string required
+spec.needs.computer.resources.claims[].request string
+spec.needs.computer.resources.limits object
+spec.needs.computer.resources.limits{} any
+spec.needs.computer.resources.requests object
+spec.needs.computer.resources.requests{} any
+spec.needs.computer.size any
+spec.needs.computer.user integer
 spec.needs.context boolean
 spec.needs.credentials array
 spec.needs.credentials[] object

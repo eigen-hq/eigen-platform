@@ -467,6 +467,7 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   const secrets = Array.isArray(needs.secrets) ? needs.secrets : [];
   if (secrets.length) out.push({ icon: "key", text: `Gets generated passwords of its own: ${secrets.join(", ")}` });
   if (needs.cache) out.push({ icon: "disk", text: "Keeps a cache of its own" });
+  if (needs.computer) out.push({ icon: "cpu", text: "Has a computer of its own for what it runs, kept apart from the cell" });
   if (needs.bucket) out.push({ icon: "disk", text: "Keeps files in a bucket of its own (S3), backed up with the app" });
   if (needs.bucketPublic) out.push({ icon: "globe", text: "Opens its bucket to browsers at the cell's s3 address, through signed links only" });
   if (m.mcp && mode === "oidc")
