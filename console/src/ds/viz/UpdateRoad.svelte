@@ -73,7 +73,7 @@
     <div class="z night" class:dark={n.dark} style:--n={Math.max(1, n.items.length)}>
       {#if n.dark}<span class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>{/if}
       <span class="l"><b><Icon name={n.dark ? "moon" : "log"} size={14} />{n.label}</b><small>{n.note}</small></span>
-      <div class="r">{#each n.items as it, j (it.id)}{@render stop(it, `to ${it.version}`, j + k)}{:else}<span class="none">none</span>{/each}</div>
+      <div class="r">{#each n.items as it, j (it.id)}{@render stop(it, `to ${it.version}`, j + k)}{:else}<span class="none">nothing planned</span>{/each}</div>
     </div>
   {/each}
   {#if waits.length || held.length}

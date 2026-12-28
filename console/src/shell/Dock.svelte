@@ -8,6 +8,7 @@
   import { tick, untrack, type Snippet } from "svelte";
   import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
+  import { backCloses } from "../ds/back";
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Mood } from "@cell/ui/mascot";
   import Earlier from "../ds/talk/Earlier.svelte";
@@ -123,6 +124,9 @@
     if (admin) learning.load().catch((e: unknown) => console.error("what the agents learned did not load; the dock just asks", e));
   });
   const noticed = $derived(learning.waiting.length > 0 && !said);
+
+  // On a phone it lies over the page: Back closes it.
+  $effect(() => (open && phone.current ? backCloses(() => (open = false)) : undefined));
 
   let face = $state<HTMLElement>();
   async function toggle() {

@@ -29,6 +29,7 @@
   import Seg from "../../ds/page/Seg.svelte";
   import PunchCard, { type Puncher } from "../../ds/viz/PunchCard.svelte";
   import ActionSheet from "./ActionSheet.svelte";
+  import { phone } from "../../ds/phone.svelte";
   import DayStory from "./DayStory.svelte";
   import type { PageProps } from "../page";
   import Fence from "../../ds/page/Fence.svelte";
@@ -157,7 +158,7 @@
     });
   });
   const col = $derived(span ? cols.findIndex((c) => c.from === span!.from && c.to === span!.to) : -1);
-  const ROWS = 7;
+  const ROWS = $derived(phone.current ? 4 : 7);
   let everyone = $state(false);
   const all = $derived(top((rows ?? []).map(row), 99));
   const card = $derived<Puncher[]>(
@@ -234,6 +235,7 @@
   });
 </script>
 
+{#snippet older()}{#if next}<div class="pline0 end"><button class="b" onclick={loadMore} disabled={more}>{more ? "Loading …" : "Show older"}</button></div>{/if}{/snippet}
 {#if failed && !rows}
   <Unread what="the audit log" error={failed} onretry={() => load()} />
 {:else if !head}
@@ -302,11 +304,11 @@
   </div>
   {#if exportFailed}<div class="dwrap"><Failure error={exportFailed} doing="exporting the audit log" onretry={exportCsv} /></div>{/if}
   <div class="dwrap col">
-    {#if shown.length}<DayStory actions={shown} {row} {nameOf} word={inWords} {appOf} {titles} onopen={(a) => (open = a)} />
+    {#if shown.length}<DayStory actions={shown} {row} {nameOf} word={inWords} {appOf} {titles} onopen={(a) => (open = a)} full={narrowed} {older} />
     {:else}
       <section class="dsec"><Fence><p class="small">Nothing {narrowed ? "that fits " : ""}in the last {told} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button class="lk" onclick={clear}>Show everything</button>{/if}</p></Fence></section>
+      {@render older()}
     {/if}
-    {#if next}<div class="pline0 end"><button class="b" onclick={loadMore} disabled={more}>{more ? "Loading …" : "Show older"}</button></div>{/if}
     {#if failed}<Failure error={failed} doing="loading older actions" onretry={loadMore} />{/if}
   </div>
 {/if}
@@ -483,6 +485,16 @@
     }
     .flt.apps {
       display: none;
+    }
+    .find p:has(button) {
+      flex-wrap: nowrap;
+      margin-inline: calc(-1 * var(--s4));
+      padding-inline: var(--s4);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .find p button {
+      flex: none;
     }
   }
 </style>

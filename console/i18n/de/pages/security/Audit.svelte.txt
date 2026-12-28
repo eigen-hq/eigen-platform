@@ -22,6 +22,9 @@ Trying once more will not help.
 ${stuckSays} What stands in its way?
   ${stuckSays} Was steht im Weg?
 
+Show older
+  Ältere zeigen
+
 the audit log
   das Aktivitätsprotokoll
 
@@ -129,9 +132,6 @@ exporting the audit log
 
 Nothing {narrowed ? "that fits " : ""}in the last {told} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button>Show everything</button>{/if}
   In den letzten {told} Tagen gibt es nichts{narrowed ? ", das dazu passt" : ""}{next ? ", soweit schon geladen" : ""}. {#if narrowed}<button>Alles zeigen</button>{/if}
-
-Show older
-  Ältere zeigen
 
 loading older actions
   das Laden älterer Aktionen

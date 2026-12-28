@@ -456,8 +456,13 @@
     color: var(--link) !important;
   }
   @container sheet (max-width: 899px) {
+    /* The line beside the headline keeps its place there, the picture takes the whole width. */
     .cost {
-      grid-template-columns: minmax(0, 1fr);
+      display: block;
+    }
+    .cost > div + div {
+      clear: both;
+      padding-top: var(--s5);
     }
   }
 </style>

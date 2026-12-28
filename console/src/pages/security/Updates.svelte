@@ -77,7 +77,7 @@
 
   // The window in words, in the company's time and the reader's.
   const shown = $derived(win ? span(win.start, win.hours, win.timeZone) : undefined);
-  const when = $derived(shown ? (shown.night ? "tonight" : "in the update window") : "in the update window");
+  const when = $derived(shown ? (shown.night ? "tonight" : shown.from ? "in the update window" : "in the next hours") : "in the update window");
 
   const versions = $derived((changes ?? []).filter(isVersion));
   const running = $derived(versions.filter((c) => c.phase === "Running" || c.phase === "Pending"));
@@ -102,12 +102,12 @@
     if (lost.changes || lost.apps) return { title: "I could not check for updates.", sub: "Nothing is lost. What runs keeps running on its version.", dot: "warn" as const, acting: false };
     if (due.length) return { title: "Everything is up to date.", sub: `${due.length === 1 ? "One update comes" : `${Word(due.length)} updates come`} ${when}.`, dot: "" as const, acting: false };
     if (holding.length) return { title: holding.length === 1 ? `${holding[0]!.title} holds its version.` : `${Word(holding.length)} apps hold their version.`, sub: holding.length === 1 ? `${holding[0]!.to} is out.` : "Newer ones are out.", dot: "" as const, acting: false };
-    return { title: "Everything is up to date.", sub: `I look again ${when}.`, dot: "" as const, acting: false };
+    return { title: "Everything is up to date.", sub: shown && !shown.from ? "New versions come by themselves, at any hour." : `I look again ${when}.`, dot: "" as const, acting: false };
   });
   $effect(() => dots.set("/updates", mine.length ? "bad" : hd.acting ? "warn" : undefined));
 
   // The line of time: the last days, now, the nights ahead, and what stands.
-  const slots = $derived(changes ? timeline(changes, held, shown?.night ? "Tonight" : "Next window", Date.now(), plans ?? []) : []);
+  const slots = $derived(changes ? timeline(changes, held, shown?.night ? "Tonight" : shown && !shown.from ? "Coming next" : "Next window", Date.now(), plans ?? []) : []);
   const items = $derived(slots.flatMap((s) => s.items));
   const road = $derived({
     past: items.filter((i) => i.kind === "done" || i.kind === "failed").slice(-5),
@@ -201,7 +201,7 @@
         key: `auto:${idle.map((b) => b.app + b.to).join(",")}`,
         say: idle.length === 1 ? `${idle[0]!.title} is behind.` : `${Word(idle.length)} apps are behind.`,
         why: `I take ${idle.length === 1 ? "it" : "them"} ${when}, and the next ones by myself.`,
-        yes: shown?.night ? "Take them tonight" : "Take them in the next window",
+        yes: shown?.night ? "Take them tonight" : shown && !shown.from ? "Update them" : "Take them in the next window",
         run: async () => {
           const names = idle.map((b) => b.app);
           const w = await setAuto(names, true);
@@ -224,7 +224,7 @@
 {/snippet}
 {#snippet hours()}
   {#if win && shown}
-    <Section icon="moon" title="Update window" statement={shown.night ? "While everyone sleeps" : "In the hours you chose"}>
+    <Section icon="moon" title="Update window" statement={shown.night ? "While everyone sleeps" : shown.from ? "In the hours you chose" : "At any hour"}>
       {#snippet link()}{#if admin}<button type="button" class="lk" onclick={() => (windowing = true)}>Change</button>{/if}{/snippet}
       <div class="dial">
         <NightDial start={win.start} hours={win.hours} now={Number(clockIn(win.timeZone).slice(0, 2)) + Number(clockIn(win.timeZone).slice(3)) / 60} label="Apps update {shown.there}" />
@@ -319,7 +319,7 @@
       lines={[
         phone.current && (!!platform || !!lost.platform) && { key: "platform", icon: "cloud", name: "The platform itself", is: platform ? platform.version.replace(/^v/, "") : "could not be read", body: platformPart, wide: true },
         governed.length > 0 && { key: "decides", icon: "check", name: "Who decides", is: governed.every((a) => a.auto) ? "all by themselves" : `${governed.filter((a) => !a.auto).length} ask first`, body: decides },
-        (!!shown || !!lost.window) && { key: "window", icon: "moon", name: "Update window", is: win && shown ? `from ${shown.there}` : "could not be read", body: hours },
+        (!!shown || !!lost.window) && { key: "window", icon: "moon", name: "Update window", is: win && shown ? (shown.from ? `from ${shown.there}` : shown.there) : "could not be read", body: hours },
         lately.length > 0 && { key: "lately", icon: "log", name: "The last 30 days", is: back ? `${back} did not work` : plural(lately.length, "update"), tone: back ? "warn" : undefined, body: month30, wide: true },
       ]}
     />

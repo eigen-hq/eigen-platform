@@ -24,11 +24,11 @@ Add a machine with at least {~what}.
 
 // {size}: …
 // {size2}: …
-Memory: the cell needs {~size} at its peak, {#pct}% of {~size2}.
-  Arbeitsspeicher: Die Plattform braucht in der Spitze {size}, das sind {pct} % von {size2}.
+At its peak the cell needs {~size} of memory, {#pct}% of {~size2}.
+  In der Spitze braucht die Plattform {size} Arbeitsspeicher, das sind {pct} % von {size2}.
 
-Processor: the cell needs {#need} cores at its peak, {#pct}% of {#size}.
-  Prozessor: Die Plattform braucht in der Spitze {need} Kerne, das sind {pct} % von {size}.
+At its peak the cell needs {#need} processor cores, {#pct}% of {#size}.
+  In der Spitze braucht die Plattform {need} Prozessorkerne, das sind {pct} % von {size}.
 
 {#x} MB
   {x} MB
