@@ -301,6 +301,8 @@
   --own-red: #fc6064;
   --own-violet: #a259ff;
   --own: var(--own-blue);
+  /* What stands on it. */
+  --on-own: white;
   --motion-ms: 300ms;
   --fold-ms: 150ms;
   /* A tile is two rows high and at least as wide as the side bar's rows. */
@@ -313,6 +315,7 @@
   }
   &[data-color="yellow"] {
     --own: var(--own-yellow);
+    --on-own: black;
   }
   &[data-color="red"] {
     --own: var(--own-red);

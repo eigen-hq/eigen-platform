@@ -58,7 +58,7 @@
   {#snippet tools()}{#if works(me.value)}<Own />{/if}{/snippet}
   <Entries items={shown} key={(e) => e.name} name={(e) => e.title} line={(e) => e.usedFor} text={(e) => e.description} empty="No app found" emptyText={hits.length ? "There are some under All." : "Try another word, such as what you want to do with it."}>
     {#snippet picture(e)}<Logo names={[e.name]} title={e.title} large />{/snippet}
-    {#snippet side(e)}<Get name={e.title} href={here(e) && appAt(apps.value, e.name)} comes={comes(e)} does={may(e) ? () => install(e) : undefined} />{/snippet}
+    {#snippet side(e)}<Get small name={e.title} href={here(e) && appAt(apps.value, e.name)} comes={comes(e)} does={may(e) ? () => install(e) : undefined} />{/snippet}
   </Entries>
   {#snippet panel()}
     {#if open}
