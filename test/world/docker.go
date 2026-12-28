@@ -22,19 +22,27 @@ const label = "cell-world"
 // what Docker tells of by itself.
 var turns atomic.Int64
 
-// docker runs a docker command and returns what it prints.
+// docker runs a docker command and returns what it prints. A registry that is
+// busy for a moment turns docker run away at once: it is asked again, twice
+// (test/images.sh does the same).
 func docker(ctx context.Context, args ...string) (string, error) {
 	switch args[0] {
 	case "run", "start", "stop", "kill", "rm", "network":
 		defer turns.Add(1)
 	}
-	cmd := exec.CommandContext(ctx, "docker", args...)
-	var out, errs bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &errs
-	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("docker %s: %w: %s", args[0], err, strings.TrimSpace(errs.String()))
+	for pauses := []time.Duration{5 * time.Second, 20 * time.Second}; ; pauses = pauses[1:] {
+		cmd := exec.CommandContext(ctx, "docker", args...)
+		var out, errs bytes.Buffer
+		cmd.Stdout, cmd.Stderr = &out, &errs
+		err := cmd.Run()
+		if err == nil {
+			return strings.TrimSpace(out.String()), nil
+		}
+		busy := args[0] == "run" && strings.Contains(errs.String(), "toomanyrequests")
+		if !busy || len(pauses) == 0 || !sleep(ctx, pauses[0]) {
+			return "", fmt.Errorf("docker %s: %w: %s", args[0], err, strings.TrimSpace(errs.String()))
+		}
 	}
-	return strings.TrimSpace(out.String()), nil
 }
 
 // state is what Docker says of a container: whether it runs, how it ended and
