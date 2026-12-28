@@ -156,6 +156,7 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 
 - Add a machine over SSH from the console, building on the join command
 - Latency per site
+- An update that gives stored data another form while a machine with an API pod is switched off: the job waits two minutes for that pod, which nobody ends, and the update goes back (E-1580). It should count a pod on a machine that is gone as gone, once nothing there can write any more
 - Access for people through the mesh: the console shows how a device joins; the mesh joined to the company network (apps already reach office devices, E-419)
 - Mesh shown on the test cell (built, not yet checked there): a device logs in through the browser (E-56); a client outside the cell joins and reaches the cell's apps; an app with reach "company network and mesh" refuses an internet client and admits a mesh device (E-528); a personal app's database reaches only its owner's devices (E-431)
 
@@ -187,6 +188,7 @@ Each of these is worth it when somebody works at that place anyway, not on its o
 | `Start.svelte` in two: the page, and one card that waits for an answer with its states and texts | open | |
 | The mock server's answers in one file per area with the API's types; today one function of 2,400 lines that returns `unknown` | open | |
 | `BackupTargetReconciler.check` in two: testing a place, and switching the cell to it under the lock | open | |
+| Eigen Start sends a change again by itself while the platform updates itself or the sign-in restarts (503 `updating` and `sign-in-away`, E-1580, E-1056), as the console does (`src/lib/api/patient.ts` there); today the person reads why and presses again | open; seconds, a few times a year | |
 | Eigen Start takes the console's core (reading, freshness, errors) from `@cell/ui` instead of its own copies | open; the two have different licenses, so whoever owns both decides first | |
 | The platform's shared mailboxes in the kit of our own apps; ERP, HR and Service call them by hand | open | |
 | Rights and settings read once per request in CRM, ERP and Service; 150 to 280 ms per page with some thousand entries, nothing to feel in a small company | open | |

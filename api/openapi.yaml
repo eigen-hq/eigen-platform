@@ -24,6 +24,10 @@ info:
     with Retry-After instead of 401: the token may be good, nothing of the
     call was done, and the same call works once the identity is back.
 
+    While the platform updates itself, a call that changes something may get
+    503 `updating` with Retry-After: nothing of it was done, and the same
+    call works a few seconds later. Reading goes on.
+
     An answer in JSON that is sent compressed carries an `ETag`. Who asks
     again with it in `If-None-Match` gets 304 and no body while the answer
     is the same.
