@@ -44,7 +44,15 @@ The platform is deep technical work, and that makes it easy to ship mechanisms i
 
 ## World-class UX from the first commit
 
-The bar is the UX of the best products (Linear is the usual example): people enjoy opening the console because it makes their task easy. Easy is the floor, delight is the bar ("Delightful, not just efficient" above). This is a quality bar, not a look to copy, and it holds for the first slice of every feature, not "later, when there is time". A screen that only works is not done.
+The bar is the UX of the best products (which ones: "Start from the best" below): people enjoy opening the console because it makes their task easy. Easy is the floor, delight is the bar ("Delightful, not just efficient" above). This is a quality bar, not a look to copy, and it holds for the first slice of every feature, not "later, when there is time". A screen that only works is not done.
+
+### Start from the best, then ask whether it can be better
+
+Good design needs judgment and stays partly a matter of taste. So we do not invent the wheel again: whatever a person meets (a page, a form, a setup, a mail, the installer's output in the terminal, an agent's answer) starts from the products that do exactly this best and that people already know.
+
+1. **Look first.** Before the first line, name two or three best-in-class products for this very job, not for software in general (Vercel and Render for an app's page, 1Password for people and access, Linear for a list of work, Stripe for money, Tailscale for devices). Look at how they do it today: the order, what they leave out, the words. Take what works and note it as "Learned from".
+2. **Then add what only we can.** They give people tools; our agents do the work (E-95, guardrail 14). Where their page has a form, a filter or a button, ask what is left of it once the platform has already done the job: the person steers and reviews. That part is ours to invent, the rest is not.
+3. **Then ask again, every time:** can it be simpler, clearer, cleaner, more modern, more agentic, more of a delight? A yes is work to do now, a "different, but not better" is none.
 
 ### The main goal: it feels like a great person helping you
 

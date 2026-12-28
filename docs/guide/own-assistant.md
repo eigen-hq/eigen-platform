@@ -54,6 +54,7 @@ On **Your assistant**:
 - **Pause** stops it: it does nothing and answers no mail, and keeps its memory. **Start it again** brings it back.
 - **At most a month** sets what it may spend on the AI models, up to what an admin allows: press + or −, then **Save**. The row of lights shows what it spent this month. At the limit it gets no answers until next month.
 - The day under it shows your quiet hours: pull the two handles. Letting go saves.
+- **Update now** stands there when there is something new for it. It installs by itself overnight anyway. It is backed up first, is away for a few minutes and keeps its memory.
 - **Remove** asks once more and names what goes: what it learned about you, its schedules, its mailbox and every mail in it. **Yes, remove it and its memory** cannot be undone; you can turn on a new one later, which starts from nothing.
 
 It also shows under **Signed in with your account** as "Your assistant in the cell". Signing it out there stops it from working in your apps until you press **Sign it in again** on its card.
@@ -82,6 +83,6 @@ Admins see **Everyone's assistants** on the same page: who switched theirs on, i
 
 The program behind it is Hermes Agent by Nous Research, from the cell's catalog.
 
-The operations: `getMyAssistant` reads your assistant, `switchOnAssistant` takes its name and starts the sign-in, `finishAssistantSignin` takes the sign-in back and installs it, `updateMyAssistant` pauses it and sets its limit and quiet hours, `removeMyAssistant` removes it. For admins, `listAssistants` and `setAssistantSettings`. An assistant calls all of them for you but the last step of the sign-in; removing one needs your approval to exactly that.
+The operations: `getMyAssistant` reads your assistant, `switchOnAssistant` takes its name and starts the sign-in, `finishAssistantSignin` takes the sign-in back and installs it, `updateMyAssistant` pauses it and sets its limit and quiet hours, `updateMyAssistantNow` updates it at once, `removeMyAssistant` removes it. For admins, `listAssistants` and `setAssistantSettings`. An assistant calls all of them for you but the last step of the sign-in; removing one needs your approval to exactly that.
 
 Its copy is an app named `assistant-` followed by your user name, in the cell's sandbox. It reaches only the cell's AI models, its MCP address, the sign-in and the mail server; nothing on the internet. Its memory is backed up every night like the company's apps and updated in the update window, and it never expires like personal apps do. When it restarts, for a new name or an update, it finishes the answer it is at, and what you write it meanwhile gets its answer a minute later; you get no mail about the restart itself. Its spend counts apart from your own apps' limit. Its sign-in is a client of its own at the identity, `cell-assistant-` followed by the app's name, which removing it deletes.

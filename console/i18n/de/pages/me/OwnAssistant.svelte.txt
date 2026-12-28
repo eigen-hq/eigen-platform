@@ -10,6 +10,9 @@ signing in your assistant
 opening the sign-in
   das Öffnen der Anmeldung
 
+updating it
+  das Aktualisieren
+
 Mika
   Mika
 
@@ -79,6 +82,9 @@ loading your assistant
 Looking at your assistant …
   Ich sehe nach deinem Assistenten …
 
+Updating …
+  Wird aktualisiert …
+
 What an admin changes ›
   Was ein Admin ändert ›
 
@@ -129,6 +135,9 @@ Rename
 
 What you call it
   Wie du ihn nennst
+
+Update available<small>Installs by itself overnight</small>
+  Update verfügbar<small>Wird nachts von selbst installiert</small>
 
 {" "}of {fmt(mine.limit)} this month
   {" "}von {fmt(mine.limit)} diesen Monat

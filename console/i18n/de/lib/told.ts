@@ -260,6 +260,7 @@ export const TOLD: Record<string, string> = {
   setWebAccess: "den Zugriff der Agenten auf das Web ändern",
   switchOnAssistant: "den eigenen Assistenten einschalten",
   updateMyAssistant: "den eigenen Assistenten ändern",
+  updateMyAssistantNow: "den eigenen Assistenten aktualisieren",
   removeMyAssistant: "den eigenen Assistenten entfernen",
   finishAssistantSignin: "den eigenen Assistenten anmelden",
   setAssistantSettings: "die Regeln für Assistenten ändern",
