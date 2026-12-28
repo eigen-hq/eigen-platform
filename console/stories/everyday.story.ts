@@ -508,6 +508,10 @@ story("B11", async ({ must, as, browser, undo }) => {
     expect(await assistant.call("callAppTool", { name: "crm", tool: "createCompany", arguments: { name } })).toMatchObject({ refused: false });
     expect(await known()).toBe(true);
   });
+  await must("When the books open to everyone again, it gets in there a moment later.", async () => {
+    expect((await books({ people: { remove: [jonas.id] } })).ok()).toBe(true);
+    await expect.poll(() => ask("erp", "listMine"), { timeout: 20_000 }).toMatchObject({ refused: false });
+  });
 });
 
 story("B12", async ({ must, as, browser, undo }) => {

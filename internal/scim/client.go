@@ -242,6 +242,9 @@ func (c *Client) Sync(ctx context.Context, known func(externalID string) bool, w
 		byID[h.ExternalID] = h
 	}
 	for _, w := range want {
+		if err := ctx.Err(); err != nil { // each of the rest would say the same
+			return errors.Join(append(errs, fmt.Errorf("stopped before %s: %w", w.UserName, err))...)
+		}
 		h, exists := byID[w.ExternalID]
 		switch {
 		case exists && h.Same(w):

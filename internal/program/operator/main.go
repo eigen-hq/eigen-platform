@@ -244,6 +244,8 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		&controller.SearchReconciler{Client: kube, Image: os.Getenv("SEARCH_IMAGE")},
 		&controller.CertificateReconciler{Client: kube, Reader: live},
 		&controller.DoorReconciler{Client: kube},
+		// Apps that ask for the cell's people get them pushed over SCIM (E-428).
+		&controller.Provisioner{Client: kube, Reader: live, People: identity, HTTP: &http.Client{Timeout: 20 * time.Second}},
 		&controller.JoinKeyReconciler{Client: kube, Reader: live},
 		&controller.MeshReconciler{Client: kube},
 		&controller.BackupTargetReconciler{Client: kube, Reader: live, RcloneImage: s.rclone, Rule: controller.BucketRule},
@@ -294,8 +296,6 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		&controller.Updater{Client: kube, Reader: live, Catalog: catalog.FS},
 		// The platform's own releases (E-750).
 		&controller.PlatformUpdater{Client: kube, Reader: live, HTTP: &http.Client{Timeout: 30 * time.Second}},
-		// Apps that ask for the cell's people get them pushed over SCIM (E-428).
-		&controller.Provisioner{Client: kube, Reader: live, People: identity, HTTP: &http.Client{Timeout: 20 * time.Second}},
 	} {
 		if err := mgr.Add(r); err != nil {
 			return err

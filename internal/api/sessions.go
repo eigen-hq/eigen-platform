@@ -178,7 +178,7 @@ func (s *Server) endMySession(w http.ResponseWriter, r *http.Request, c *Caller)
 	case err != nil:
 		return identityError(err)
 	}
-	s.accessChanged(r.Context(), u.Username)
+	s.askAnew(r.Context(), u.Username)
 	return s.listMySessions(w, r, c)
 }
 
@@ -194,7 +194,7 @@ func (s *Server) endMySessions(w http.ResponseWriter, r *http.Request, c *Caller
 		return identityError(err)
 	}
 	// Also when the last of them fails: what ended counts no more.
-	defer s.accessChanged(ctx, u.Username)
+	defer s.askAnew(ctx, u.Username)
 	n := 0
 	for _, x := range ss {
 		if x.ID == c.here() {

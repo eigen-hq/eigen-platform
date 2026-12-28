@@ -384,6 +384,7 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 		}
 		return err
 	}
+	s.accessChanged(ctx, u.Username)
 	v, err := s.viewPerson(ctx, u)
 	if err != nil {
 		return err
