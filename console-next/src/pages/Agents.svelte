@@ -2,57 +2,73 @@
   import AgentIcon from "phosphor-svelte/lib/RobotIcon";
   import OutsideIcon from "phosphor-svelte/lib/GlobeIcon";
   import ToolsIcon from "phosphor-svelte/lib/PlugsIcon";
+  import AddIcon from "phosphor-svelte/lib/PlusIcon";
+  import DeleteIcon from "phosphor-svelte/lib/TrashIcon";
+  import KeyIcon from "phosphor-svelte/lib/KeyIcon";
+  import WebIcon from "phosphor-svelte/lib/BinocularsIcon";
   import type { Component } from "svelte";
   import { read } from "$lib/api/read.svelte";
-  import type { components } from "$lib/api/schema";
-  import { appTitle } from "$lib/say";
-  import { holds, many, upper, when } from "$lib/words";
+  import { carry, make, send } from "$lib/api/write";
+  import { named, type Agent as Of } from "$lib/agents";
+  import { admin } from "$lib/rights";
+  import { holds, upper } from "$lib/words";
   import type { Standing } from "../parts/Stand.svelte";
-  import { router } from "../shell/router.svelte";
+  import { ask } from "../shell/asked.svelte";
+  import { closed, go, router } from "../shell/router.svelte";
+  import Agent from "./agents/Agent.svelte";
+  import Connect from "./agents/Connect.svelte";
+  import Outside from "./agents/Outside.svelte";
+  import type { Outside as Other, What } from "./agents/outside";
   import Fact from "../parts/Fact.svelte";
+  import Flip from "../parts/Flip.svelte";
+  import More from "../parts/More.svelte";
   import Page from "../parts/Page.svelte";
   import Panel from "../parts/Panel.svelte";
   import Part from "../parts/Part.svelte";
-  import Raw from "../parts/Raw.svelte";
   import Rows from "../parts/Rows.svelte";
   import Stand from "../parts/Stand.svelte";
   import Tool from "../parts/Tool.svelte";
 
-  type S = components["schemas"];
-  type Row = { key: string; name: string; does: string; icon: Component; stands: Standing; agent?: S["Agent"]; url?: string; for?: string[]; last?: string };
-  const agents = read("/v0/agents"), remote = read("/v0/remote-agents"), servers = read("/v0/mcp-servers"), apps = read("/v0/apps");
+  type Row = { key: string; name: string; does: string; icon: Component; stands: Standing; agent?: Of; other?: Other; what?: What; web?: true };
+  const me = read("/v0/whoami"), agents = read("/v0/agents"), remote = read("/v0/remote-agents"), servers = read("/v0/mcp-servers"), web = read("/v0/web-access");
   let find = $state("");
   const jobs: Record<string, string> = { diagnose: "finds what is wrong", ask: "answers questions", package: "gets apps ready to run", request: "looks into requests", alert: "sorts out alerts", round: "looks after everything" };
-  const does = (a: S["Agent"]) => upper(a.kinds.map((k) => jobs[k] ?? k).join(", "));
+  const does = (a: Of) => upper(a.kinds.map((k) => jobs[k] ?? k).join(", "));
 
-  const own = $derived((agents.value ?? []).map((a): Row => ({ key: `agent-${a.name}`, name: upper(a.name), does: does(a), icon: AgentIcon, stands: { say: a.paused ? "Paused" : "Works" }, agent: a })));
-  const outside = $derived((remote.value ?? []).map((r): Row => ({ key: `outside-${r.name}`, name: upper(r.name.replaceAll("-", " ")), does: r.description, icon: OutsideIcon, stands: { say: "Connected" }, url: r.url, for: r.agents })));
-  const tools = $derived(
-    (servers.value ?? []).map((s): Row => ({
-      key: `tools-${s.name}`,
-      name: upper(s.name),
-      does: s.description,
-      icon: ToolsIcon,
-      stands: s.lastCall && !s.lastCall.ok ? { say: "Did not answer", tone: "look" } : { say: "Connected" },
-      url: s.url,
-      for: s.agents,
-      last: s.lastCall?.at,
-    })),
-  );
+  const own = $derived((agents.value ?? []).map((a): Row => ({ key: `agent-${a.name}`, name: named(a.name), does: does(a), icon: AgentIcon, stands: { say: a.paused ? "Paused" : "Works" }, agent: a })));
+  const outside = $derived((remote.value ?? []).map((r): Row => ({ key: `outside-${r.name}`, name: named(r.name), does: r.description, icon: OutsideIcon, stands: { say: "Connected" }, other: r, what: "outside" })));
+  const tools = $derived([
+    ...(web.value ? [{ key: "web", name: "The web", does: "Searches it and reads pages", icon: WebIcon, stands: { say: web.value.enabled ? "On" : "Off" }, web: true } as Row] : []),
+    ...(servers.value ?? []).map((s): Row => ({ key: `tools-${s.name}`, name: named(s.name), does: s.description, icon: ToolsIcon, stands: s.lastCall && !s.lastCall.ok ? { say: "Did not answer", tone: "look" } : { say: "Connected" }, other: s, what: "tools" })),
+  ]);
   const found = (r: Row) => holds(find, r.name, r.does);
   const parts = $derived([
     { title: "Work here", items: own.filter(found) },
     { title: "Of other companies", items: outside.filter(found) },
-    { title: "Tools they use", items: tools.filter(found) },
+    { title: "What they use", items: tools.filter(found) },
   ]);
   const open = $derived([...own, ...outside, ...tools].find((r) => r.key === router.open));
-  const asks: Record<string, string> = { update: "updates", restart: "restarts", call: "calls inside apps" };
+  const sets = $derived(admin(me.value));
+  let connect = $state<Connect>();
+  const part = (r: Row) => (at: HTMLElement) =>
+    ask(at, {
+      title: `Remove ${r.name}?`,
+      text: r.what === "outside" ? "Your agents can no longer ask it, and its token is forgotten here." : "The agents can no longer use it, and its token is forgotten here. Nothing changes there.",
+      yes: "Remove",
+      bad: true,
+      does: async () => {
+        await carry(() => send("delete", r.what === "outside" ? "/v0/remote-agents/{name}" : "/v0/mcp-servers/{name}", { at: { name: r.other!.name } }));
+        go(closed());
+      },
+    });
 </script>
 
+<Connect bind:this={connect} />
+{#snippet add()}<More label="Connect" icon={AddIcon} deeds={[{ label: "An agent of another company", icon: OutsideIcon, does: (at) => connect!.begin(at, "outside") }, { label: "A system for the agents", icon: ToolsIcon, does: (at) => connect!.begin(at, "tools") }]} />{/snippet}
 {#snippet mark(r: Row)}<r.icon class="size-5" />{/snippet}
 {#snippet stand(r: Row)}<Stand {...r.stands} />{/snippet}
 
-<Page of={[agents, remote, servers, apps]} bind:find findLabel="Search agents">
+<Page tools={sets ? add : undefined} of={[me, agents, remote, servers, web]} bind:find findLabel="Search agents">
   <Rows
     label="Name"
     {parts}
@@ -70,23 +86,22 @@
     {#if open}
       <Panel title={open.name}>
         {#snippet mark()}<open.icon class="size-5" />{/snippet}
-        <Fact label="State">{@render stand(open)}</Fact>
-        {#if open.agent}
-          {@const a = open.agent}
-          <Fact label="Looks after" text={a.apps.includes("*") ? "All apps and the cell" : a.apps.map((n) => appTitle(apps.value, n)).join(", ")} />
-          <Fact label="Model" text={a.model ?? "The one set for everyone"} />
-          <Fact label="At once" text={a.maxTasks ? many(a.maxTasks, "task") : undefined} />
-          <Fact label="Asks before" text={a.askFirst?.map((k) => asks[k] ?? k).join(", ")} />
-          <Fact label="May use" text={a.allTools ? many(a.allTools.length, "tool") : undefined} />
-          <Raw text={a.allTools?.join("\n")} label="Which tools" />
-        {:else}
-          <Fact label="Used by" text={open.for?.map(upper).join(", ")} />
-          <Fact label="Last used" text={when(open.last)} />
-          <Fact label="Address" text={open.url} />
-        {/if}
-        {#if open.does}<Part title="What it does"><p class="px-1 py-1.5">{open.does}</p></Part>{/if}
-        {#if open.agent?.instructions}<Part title="What it was told"><p class="px-1 py-1.5 whitespace-pre-wrap">{open.agent.instructions}</p></Part>{/if}
-        {#snippet foot()}{#if open.url}<Tool label="Copy its address" copies={open.url} />{/if}{/snippet}
+        {#key open.key}
+          {#if open.agent}<Agent a={open.agent} {sets} />
+          {:else if open.other}<Outside of={open.other} what={open.what!} agents={agents.value ?? []} {sets} />
+          {:else}
+            <Fact label="Agents may use it">{#snippet control()}<Flip label="Agents may use it" off={!sets} on={!!web.value?.enabled} onflip={(enabled) => make(() => send("put", "/v0/web-access", { body: { enabled } }))} />{/snippet}</Fact>
+            <p class="px-1 py-1.5 text-muted-foreground">They search through a search engine of your own, without an account anywhere. What they search for leaves the platform.</p>
+          {/if}
+        {/key}
+        {#snippet foot()}
+          {#if open.agent?.card}<Tool label="Copy its address for other agents" copies={open.agent.card} />{/if}
+          {#if open.other?.url}<Tool label="Copy its address" copies={open.other.url} />{/if}
+          {#if open.other && sets}
+            <Tool label="Address and token" icon={KeyIcon} does={(at) => connect!.begin(at, open.what!, open.other)} />
+            <span class="ml-auto"><Tool label="Remove" icon={DeleteIcon} bad does={part(open)} /></span>
+          {/if}
+        {/snippet}
       </Panel>
     {/if}
   {/snippet}
