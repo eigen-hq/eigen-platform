@@ -103,10 +103,36 @@ def containers():
     return names
 
 
+def spent(names, services):
+    """The CPU time of every part of the cell and of all of it together, by the
+    kernel's own count for its control group: a program that came and went
+    between two looks is in it (a probe's command, a check every minute)."""
+    seen = defaultdict(float)
+    root = "/sys/fs/cgroup"
+    for top in ("system.slice", "kubepods.slice"):
+        for folder, _, files in os.walk(os.path.join(root, top)):
+            group = folder.removeprefix(root)
+            of = part(group + "/", names)
+            leaf = re.search(r"(\.scope|\.service)$", group) and "/" not in re.split(r"\.(?:scope|service)", group)[1]
+            if "cpu.stat" not in files or not (leaf or folder == os.path.join(root, top)):
+                continue
+            try:
+                used = int(open(os.path.join(folder, "cpu.stat")).read().split()[1]) / 1e6
+            except OSError:
+                continue
+            if folder == os.path.join(root, top):
+                seen[""] += used
+            elif of and of.removeprefix("machine/") in services:
+                seen[""] -= used
+            elif of:
+                seen[of] += used
+    return seen
+
+
 def processes(before):
     """Every program that came with the cell: its name, its control group, its
-    memory by its share of what it maps (PSS), its CPU time and the bytes it
-    wrote to the disk."""
+    memory by its share of what it maps (PSS), its CPU time, the bytes it
+    wrote to the disk, and who started it."""
     found = {}
     for pid in set(filter(str.isdigit, os.listdir("/proc"))) - before:
         try:
@@ -115,7 +141,7 @@ def processes(before):
             stat = read("stat").rsplit(")", 1)[1].split()
             name = os.path.basename(read("cmdline").split("\0")[0]) or read("comm").strip()
             found[pid] = (name, read("cgroup").strip().rsplit("::", 1)[-1], pss * 1024, int(stat[11]) + int(stat[12]),
-                          int(re.search(r"^write_bytes: (\d+)", read("io"), re.M).group(1)))
+                          int(re.search(r"^write_bytes: (\d+)", read("io"), re.M).group(1)), stat[1])
         except (OSError, AttributeError):
             pass
     return found
@@ -174,32 +200,43 @@ def at_rest(folder, window, log):
     there = lambda name: set(open(os.path.join(folder, name)).read().split())
     machine, services = there("programs-before"), there("services-before")
     names, first, asked_before, start = containers(), processes(machine), asked(), time.time()
+    cpu_before = spent(names, services)
     time.sleep(window)
     end = time.time()
+    cpu_after = spent(names, services)
     asked_after, last = asked(), processes(machine)
     names |= containers()
+    # What a program wrote counts for its parent once it ends, all of it since
+    # it started: what it had written before the watch began is taken off again.
+    ended = defaultdict(int)
+    for pid, was in first.items():
+        if pid not in last:
+            ended[was[5]] += was[4]
     ticks, seconds = os.sysconf("SC_CLK_TCK"), end - start
     programs, parts = (defaultdict(lambda: [0, 0.0, 0.0, 0.0]) for _ in range(2))
-    for pid, (name, group, memory, cpu, wrote) in last.items():
+    for pid, (name, group, memory, cpu, wrote, _) in last.items():
         of = part(group, names)
         if of is None or of.removeprefix("machine/") in services:
             continue
         # One that came since then did all its work since then.
-        before = first.get(pid, (0, 0, 0, 0, 0))
+        before = first.get(pid, (0, 0, 0, 0, 0, ""))
         for one in programs[re.sub(r"^(postgres: \S+).*", r"\1", name)], parts[of]:
             one[0] += 1
             one[1] += memory / MB
             one[2] += (cpu - before[3]) / ticks / seconds * 1000
-            one[3] += (wrote - before[4]) / MB / seconds * 3600
+            one[3] += max(wrote - before[4] - ended[pid], 0) / MB / seconds * 3600
     requests = {k: round((n - asked_before.get(k, 0)) / seconds * 60, 1) for k, n in asked_after.items()}
+    rate = {of: round((cpu_after[of] - cpu_before.get(of, 0)) / (end - start) * 1000, 1) for of in cpu_after}
     listed = lambda kind, all: [{kind: n, "count": c, "mb": round(m), "cpu_m": round(u, 1), "written_mb_h": round(w)} for n, (c, m, u, w) in sorted(all.items(), key=lambda p: -p[1][1])]
     return {
         "memory_mb": round(sum(p[1] for p in parts.values())),
         "cpu_m": round(sum(p[2] for p in parts.values())),
+        "cpu_all_m": round(rate.pop("", 0)),
         "requests_per_min": round(sum(requests.values())),
         "written_mb_h": round(sum(p[3] for p in parts.values())),
         "programs": listed("program", programs),
         "parts": listed("part", parts),
+        "cpu_of_parts_m": dict(sorted(((of, m) for of, m in rate.items() if m >= 0.5), key=lambda r: -r[1])),
         "requests": dict(sorted(((k, n) for k, n in requests.items() if n >= 1), key=lambda r: -r[1])[:40]),
         "asked": askers(log, start, end),
     }
@@ -220,13 +257,14 @@ def on_disk():
 def table(r):
     i, rest, disk = r["installation"], r["at_rest"], r["disk"]
     print(f'**Installed in {i["seconds"] // 60}:{i["seconds"] % 60:02d}**, {i["received_mb"]} MB received, {i["disk_mb"]} MB on the disk '
-          f'(images {disk["images_mb"]} MB compressed). At rest {rest["memory_mb"]} MB of memory, {rest["cpu_m"]} m of CPU, {rest["requests_per_min"]} requests a minute, {rest["written_mb_h"]} MB written an hour.\n')
+          f'(images {disk["images_mb"]} MB compressed). At rest {rest["memory_mb"]} MB of memory, {rest["cpu_m"]} m of CPU ({rest["cpu_all_m"]} m with every program that came and went), {rest["requests_per_min"]} requests a minute, {rest["written_mb_h"]} MB written an hour.\n')
     row = lambda *cells: print("| " + " | ".join(str(c) for c in cells) + " |")
     for head, rows in (
         (("Step", "starts at s", "takes s"), [(s["step"], s["at"], s["s"]) for s in i["steps"]]),
         (("The log stood still after", "at s", "for s"), [(s["after"].replace("|", "/"), s["at"], s["s"]) for s in i["log"]]),
         (("Program at rest", "how many", "MB", "CPU m", "MB written an hour"), [(p["program"], p["count"], p["mb"], p["cpu_m"], p["written_mb_h"]) for p in rest["programs"]]),
         (("Part at rest", "programs", "MB", "CPU m", "MB written an hour"), [(p["part"], p["count"], p["mb"], p["cpu_m"], p["written_mb_h"]) for p in rest["parts"]]),
+        (("Part at rest", "CPU m with what came and went"), rest["cpu_of_parts_m"].items()),
         (("Image", "MB", "pulled at s", "took", "waited", "for"), [(p["image"], p["mb"], p["at"], p["took"], p["waited"], p["for"]) for p in sorted(i["pulls"], key=lambda p: -p["mb"])]),
         (("Pod", "made at s", "placed", "started", "ready"), [(p["pod"], p["made"], p["placed"], p["started"], p["ready"]) for p in i["pods"]]),
         (("Ended and started again", "times", "its last words"), [(a["container"], a["times"], a["said"].replace("|", "/").replace("\n", "<br>")) for a in i["again"]]),
