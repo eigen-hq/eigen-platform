@@ -701,7 +701,7 @@ func (s *Server) mayCallFor(ctx context.Context, c *Caller, op *callable, p plan
 		return nil, errorf(http.StatusForbidden, "This is the conversation we are in | It cannot go while you answer in it. | Tell them where they delete it themselves: behind the sliders in the box under it, Delete this conversation. | raw: %s", task.Name)
 	}
 	if op.Method != http.MethodGet && strings.HasPrefix(op.Path, "/v0/tasks/{name}") && p.Path["name"] == task.Name {
-		return nil, errorf(http.StatusForbidden, "%s decides about your own task: the person you answer does that, once approved or a word right here", op.ID)
+		return nil, errorf(http.StatusForbidden, "%s decides about your own task: the person you answer does that, with a yes or a word right here", op.ID)
 	}
 	app := ""
 	if strings.HasPrefix(op.Path, "/v0/apps/{name}") {
