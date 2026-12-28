@@ -2047,7 +2047,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (!own) throw new Refused(409, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)");
       const raw = String((method === "GET" ? query.get("name") : body.domain) ?? "").trim().toLowerCase().replace(/\.$/, "");
       const name = raw || own.cellDomain;
-      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(name)) throw new Refused(400, "This is no domain | It looks like example.com, without https:// and without a path. | Check it for a typo.");
+      if (raw && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(raw)) throw new Refused(400, "This is no domain | It looks like example.com, without https:// and without a path. | Check it for a typo.");
       const proven = name === own.cellDomain || !name.startsWith("new");
       const ip = own.records.find((r) => r.type === "A")?.value ?? "203.0.113.11";
       const view: S["MailServer"] = {
@@ -2068,6 +2068,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       c.mail = { ...c.mail, from: c.mail.own ? view.from : c.mail.from, ownServer: view };
       c.mailboxes.domain = name;
       c.mailboxes.mailboxes = c.mailboxes.mailboxes.map((m) => ({ ...m, address: `${m.name}@${name}` }));
+      c.mailboxes.shared = c.mailboxes.shared.map((m) => ({ ...m, address: `${m.name}@${name}` }));
       return c.mail;
     }
     case "GET models":
@@ -2814,8 +2815,13 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const next = new Date(Math.max(Date.parse(now), at.ms + 1)).toISOString();
       return asRead((c.context[i] = { id, owner, createdAt, updatedAt: next, ...fresh }), c);
     }
-    case "GET mailboxes":
+    case "GET mailboxes": {
+      // Whose mailbox it is and who reads a shared one go by the account as it is now.
+      const on = (n: string) => c.users.find((u) => u.username === n);
+      for (const m of c.mailboxes.mailboxes) m.person = !on(m.name) ? "removed" : on(m.name)!.active ? "active" : "locked";
+      for (const m of c.mailboxes.shared) for (const x of m.people) x.state = !on(x.username)?.active ? "locked" : c.mailboxes.mailboxes.some((b) => b.name === x.username) ? "reads" : "noMailbox";
       return c.mailboxes;
+    }
 
     case "DELETE users/:name": {
       const u = c.users.find((x) => x.username === b);
