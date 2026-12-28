@@ -140,6 +140,9 @@
     />
   </div>
 
+  {#if phone.current}
+    <div class="dwrap folk"><Board {d} {admin} ongroup={show} onnew={() => (sheet = "new")} onchanged={() => load()} /></div>
+  {:else}
   <div class="dh">
     <span class="ct"><Icon name="team" /><h2>{WHO}</h2></span>
     {#if apps.length}<button class="b sm" onclick={exportList}><Icon name="files" />Export as a list</button>{/if}
@@ -149,6 +152,7 @@
       {#key lifted?.n}<Board {d} {admin} start={lifted?.app} ongroup={show} onnew={() => (sheet = "new")} onchanged={() => load()} />{/key}
     </Fence></section>
   </div>
+  {/if}
 
   <div class="dgrid">
     {#snippet alonePart()}{#if d}

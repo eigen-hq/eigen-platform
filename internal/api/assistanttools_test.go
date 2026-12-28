@@ -57,7 +57,7 @@ func (h *harness) useTool(token, tool string, args map[string]any) (string, bool
 func TestToolsOfPerson(t *testing.T) {
 	staff := []string{"answerMyRequest", "approveProposal", "callAppApi", "callOperation", "createMyRequest", "createTask", "describeAppData", "findAppApi",
 		"findOperation", "findSoftware", "getContextEntry", "getMyHandoff", "getTask", "listChanges", "listInbox", "listMyApps", "listMyRequests", "listTasks", "queryAppData",
-		"readAppApi", "readOperation", "replyTask", "searchEverything", "stopTask", "webSearch", "whoami", "withdrawMyRequest"}
+		"readAppApi", "readOperation", "readWebPage", "replyTask", "searchEverything", "stopTask", "webSearch", "whoami", "withdrawMyRequest"}
 	owner := append(slices.Clone(staff), "approveChange", "getChange", "rejectChange")
 	deploys := append(slices.Clone(staff), "cancelDeploy", "createDeploy", "getDeploy", "startDeploy")
 	h := newHarness(t, cellConfigWith("example-apps.com"), installed("notes", "oidc"),
@@ -73,7 +73,7 @@ func TestToolsOfPerson(t *testing.T) {
 		}
 	}
 	check("someone from outside", "guest:gwen", []string{"listInbox", "listMyApps", "whoami"}, 2300)
-	check("staff", "none", staff, 24000)
+	check("staff", "none", staff, 24500)
 	check("support that was not let in", "support:sue", []string{"whoami"}, 1000)
 
 	// What only some can do is there for those who can.
@@ -81,7 +81,7 @@ func TestToolsOfPerson(t *testing.T) {
 	if err := h.kube.Create(context.Background(), mine); err != nil {
 		t.Fatal(err)
 	}
-	check("staff with an own app", "none", owner, 28000)
+	check("staff with an own app", "none", owner, 28500)
 	if err := h.kube.Delete(context.Background(), mine); err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestToolsOfPerson(t *testing.T) {
 	if err := h.kube.Update(context.Background(), &policy); err != nil {
 		t.Fatal(err)
 	}
-	check("staff who may start own apps", "none", deploys, 28000)
+	check("staff who may start own apps", "none", deploys, 28500)
 
 	admin, size := h.toolsOf("assistant")
 	// No app here has tools of its own, so there is nothing to call them with.

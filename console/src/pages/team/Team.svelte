@@ -51,6 +51,8 @@
   import { didOf, lastSaid, lostWords, readTeam, type TeamData } from "./data";
   import Secret from "./Secret.svelte";
   import Fence from "../../ds/page/Fence.svelte";
+  import { phone } from "../../ds/phone.svelte";
+  import Folk from "./Folk.svelte";
 
   let { admin, me, open, onnavigate }: PageProps = $props();
 
@@ -207,6 +209,22 @@
     }
   }
 
+  // On a phone one list (E-1613): who may need a hand first, each with the one press that helps.
+  const folk = $derived.by(() => {
+    if (!d || !phone.current) return [];
+    const first = new Map(out.map((o, i) => [o.u.username, i]));
+    const at = (u: User) => first.get(u.username) ?? 1e6;
+    return [
+      ...[...people].sort((x, y) => at(x) - at(y)).map((u) => {
+        const m = marks(u, d!.security, undefined, d!.revoking), k = m[0]?.kind, l = loudest(m);
+        const gone = k === "removed" && !did[u.username];
+        const may = admin && k && !gone && first.has(u.username) && QUICK[k] && !(k === "leave" && (u.leave?.failed || u.username === me.username));
+        return { key: u.username, name: nameOf(u), initials: initials(nameOf(u)), is: l?.short ?? groupsLine(u), tone: l?.tone, off: !u.active, gone, done: did[u.username], act: may ? { label: doing === u.username ? "…" : k === "leave" ? "Stays" : quickly(u, k)!, aria: k === "leave" ? `${firstName(u)} stays` : `${quickly(u, k)} ${firstName(u)}`, off: !!doing, go: () => quick(u, k) } : undefined };
+      }),
+      ...agents.map((a) => ({ key: `agents/${a.key}`, name: a.name, is: a.paused ? "paused" : agentOf(a.key)?.kinds.map((k) => DOES[k] ?? k).join(", ") || "an agent's account", off: a.paused })),
+    ];
+  });
+
   const appsMap = $derived(new Map((d?.apps ?? []).map((a) => [a.name, a])));
   const agentOf = (name: string) => d?.agents?.find((a) => a.name === name);
   // What an agent does, in words.
@@ -267,7 +285,7 @@
       ] : []}
     />
 
-    {#if out.length}
+    {#if out.length && !phone.current}
       <Section icon="sec" title="Stands out" statement={hands ? `${plural(hands, "person", "people")} may need a hand` : out.length === 1 ? `${firstName(out[0]!.u)} leaves soon` : `${out.length} people leave soon`} wide>
         <ul class="hands">
           {#each out as { u, m } (u.username)}
@@ -288,6 +306,9 @@
 
   </div>
 
+  {#if phone.current}
+    <div class="dwrap"><Folk rows={folk} onpick={pick} />{#if slipped}<Failure error={slipped.error} onretry={slipped.again} />{/if}</div>
+  {:else}
   <div class="dh">
     <span class="ct"><Icon name="team" /><h2>{plural(here.length, "person", "people")}{guests.length ? `, ${guests.length} from outside` : ""}{agents.length ? `, ${plural(agents.length, "agent")}` : ""}</h2></span>
     <Seg bind:value={view} options={[["org", "Org chart"], ["cards", "Cards"]]} label="View" />
@@ -321,6 +342,8 @@
         </button>
       {/each}
     </div>
+  {/if}
+
   {/if}
 
   <div class="dgrid">

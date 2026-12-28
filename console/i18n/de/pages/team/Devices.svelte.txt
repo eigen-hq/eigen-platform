@@ -2,7 +2,7 @@ ${titleOf(x)} joined.
   ${titleOf(x)} ist dabei.
 
 Nobody can say, until the computers tell it themselves. That takes one click here and a minute per person.
-  Das kann niemand sagen, solange die Computer es nicht selbst melden. Dafür reichen ein Klicke hier und eine Minute pro Person.
+  Das kann niemand sagen, solange die Computer es nicht selbst melden. Dafür reichen ein Klick hier und eine Minute pro Person.
 
 An admin switches this on. Then you add yours in about a minute.
   Das schaltet ein Admin ein. Danach kannst du deinen hinzufügen, das dauert etwa eine Minute.
@@ -187,6 +187,12 @@ more people
 About a minute
   Etwa eine Minute
 
+What a computer tells
+  Was ein Computer meldet
+
+never files, websites or messages
+  nie Dateien, Webseiten oder Nachrichten
+
 What a computer tells and does ›
   Was ein Computer meldet und tut ›
 
@@ -195,9 +201,6 @@ Which computer is gone?
 
 What a computer tells and does
   Was ein Computer meldet und tut
-
-What a computer tells
-  Was ein Computer meldet
 
 What it tells
   Was er meldet

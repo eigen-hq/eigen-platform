@@ -30,6 +30,8 @@
   import DeviceSheet from "./DeviceSheet.svelte";
   import { appKeys, day, head, inviteMail, joinOf, lenses, mailTo, noteOf, partsOf, PRIVATE, PROMISE, signs, speaks, titleOf, toCome, type Code, type Device, type Devices, type Lens } from "./devices";
   import { mark } from "../../lib/logos";
+  import Folded from "../../ds/page/Folded.svelte";
+  import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
   let { role, admin, me }: PageProps = $props();
@@ -225,7 +227,7 @@
       {/each}
     {:else if d.enabled || d.devices.length}
       <section class="dsec wide" class:still={!d.enabled} aria-label="Everyone's computers"><Fence>
-        {#if d.devices.length}
+        {#if d.devices.length && !phone.current}
           <div class="lens" role="group" aria-label="Show whose computer is">
             {#each asked as a (a.key)}
               <button type="button" class="q" class:on={lens === a.key} aria-pressed={lens === a.key} onclick={() => (lens = lens === a.key ? "" : a.key)}>
@@ -239,13 +241,13 @@
           {#each sorted as x, i (x.id)}
             {@const s = lens ? answers(x) : undefined}
             <li class="cp {x.state}" class:dim={lens && s?.tone !== "warn" && s?.tone !== "open"} style:--i={i}>
-              <Laptop state={!lens ? x.state : s?.tone === "ok" ? "good" : s?.tone === "warn" ? "attention" : "unknown"} os={x.os} />
+              <Laptop state={!lens ? x.state : s?.tone === "ok" ? "good" : s?.tone === "warn" ? "attention" : "unknown"} os={x.os} size={phone.current ? 60 : undefined} />
               <button type="button" class="pick" onclick={() => open(x.id)}><b>{whose(x)}</b><small class={lens ? s?.tone : ""}>{lens ? (s?.say ?? "No word yet") : noteOf(x, ago)}</small></button>
             </li>
           {/each}
           {#each outlines as u (u.username)}
             <li class="cp gone" class:dim={lens}>
-              <Laptop state="none" />
+              <Laptop state="none" size={phone.current ? 60 : undefined} />
               {#if admin && u.email}<a class="pick" href={inviteMail([u.email], link)}><b>{nameOf(u)}</b><small class="lkc">Invite</small></a>
               {:else}<span class="pick"><b>{nameOf(u)}</b><small>None yet</small></span>{/if}
             </li>
@@ -261,10 +263,11 @@
     {#if d.enabled && !mine}<DeviceSetup bind:d {admin} {groups} />{/if}
 
     {#if d.enabled && d.devices.length}
-      <section class="dsec wide strip"><Fence>
+      <Folded icon="shield" title="What a computer tells" is="never files, websites or messages">
+    <section class="dsec wide strip"><Fence>
         {@render never()}
         <button type="button" class="lk" onclick={() => (words = true)}>What a computer tells and does ›</button>
-      </Fence></section>
+      </Fence></section></Folded>
     {/if}
   </div>
 {/if}
@@ -663,6 +666,49 @@
     }
     .beads {
       justify-content: flex-start;
+    }
+  }
+  /* On a phone a list, each computer a line (E-1613). */
+  @media (max-width: 720px) {
+    .dsec:has(> :global(*) > .desk),
+    .dsec:has(> .desk) {
+      padding: 6px 0;
+    }
+    .desk {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    .cp,
+    .gone {
+      grid-template-columns: 60px minmax(0, 1fr);
+      justify-items: stretch;
+      align-items: center;
+      align-content: center;
+      min-height: 68px;
+      padding: 8px 16px 8px 12px;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      text-align: left;
+    }
+    .cp:hover {
+      translate: none;
+    }
+    .cp .pick {
+      justify-items: start;
+      text-align: left;
+    }
+    .pick b {
+      font-weight: 500;
+    }
+    .pick small {
+      font-size: var(--t-sm);
+    }
+    .cp .n {
+      font-size: var(--t-body);
+    }
+    .slot {
+      display: none;
     }
   }
 </style>

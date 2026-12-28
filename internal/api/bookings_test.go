@@ -351,7 +351,7 @@ func TestBookItself(t *testing.T) {
 	ordered(1)
 	made := 0
 	for _, a := range actionsOf(t, mem) {
-		if a.Action == "bookMachine" && a.Actor == operator && strings.Contains(a.Detail, "59.00 EUR a month at Example Hosting, within the budget of 59.00. Memory: ") {
+		if a.Action == "bookMachine" && a.Actor == operator && strings.Contains(a.Detail, "59.00 EUR a month at Example Hosting, within the budget of 59.00. At its peak the cell needs ") {
 			made++
 		}
 	}
@@ -362,7 +362,7 @@ func TestBookItself(t *testing.T) {
 	f.budget = `,"budget":{"limit":59,"used":59,"currency":"EUR"}`
 	v := pass(0, false)
 	m := field(v, "machines").([]any)[0]
-	if field(m, "itself") != true || field(m, "state") != "booked" || !strings.HasPrefix(field(m, "why").(string), "Memory: ") {
+	if field(m, "itself") != true || field(m, "state") != "booked" || !strings.HasPrefix(field(m, "why").(string), "At its peak the cell needs ") {
 		t.Errorf("the machine: %v", m)
 	}
 	// One on its way is enough.

@@ -13,6 +13,9 @@
   import Wires from "../../ds/viz/Wires.svelte";
   import { AREA, icon } from "./icons";
   import TopicArt from "./TopicArt.svelte";
+  import Tap from "../../ds/page/Tap.svelte";
+  import { phone } from "../../ds/phone.svelte";
+  import { plural } from "../../lib/text";
   import Fence from "../../ds/page/Fence.svelte";
 
   let { guide, admin, onsearch }: { guide: Guide; admin: boolean; onsearch: () => void } = $props();
@@ -89,6 +92,9 @@
 </div>
 
 <div class="dh"><span class="ct"><Icon name="book" /><h2>Every topic</h2></span>{#if admin}<button type="button" class="lk" onclick={onsearch}>Search {guide.sections.length} pages ›</button>{:else}<span class="dh-n">{guide.sections.length} pages</span>{/if}</div>
+{#if phone.current}
+<div class="dwrap"><div class="taplist">{#each topics as t (t.area)}<Tap icon={AREA[t.area] ?? "book"} name={areaName(t.area)} is={plural(t.list.length, "page")} onpress={() => (open = t.area)} />{/each}</div></div>
+{:else}
 <div class="dwrap topics">
   {#each topics as t (t.area)}
     <section class="dsec topic"><Fence>
@@ -101,6 +107,7 @@
     </Fence></section>
   {/each}
 </div>
+{/if}
 <div class="dwrap end">
   <div class="dlast"><a class="lk" href="/assistant">Your assistant ›</a></div>
 </div>

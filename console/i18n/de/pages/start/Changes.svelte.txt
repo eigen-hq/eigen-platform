@@ -134,7 +134,7 @@ What should go back?
   Was soll ich rückgängig machen?
 
 Undo the last change
-  Mach die letzte Änderung rückgängig
+  Letzte Änderung rückgängig
 
 When updates run
   Wann Updates laufen

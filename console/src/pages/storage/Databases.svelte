@@ -37,6 +37,8 @@
   import BackTo from "./BackTo.svelte";
   import { reach, when, type Client, type Db } from "./databases";
   import DbSheet from "./DbSheet.svelte";
+  import Folded from "../../ds/page/Folded.svelte";
+  import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
   type App = components["schemas"]["App"];
@@ -102,9 +104,11 @@
   // One database in the sheet, the one the address names; the card below goes back to a minute for the one picked there.
   let give = $state(false);
   let giving = $state(false);
+  // On a phone these two are lines that open (E-1613).
+  let backing = $state(false), tooling = $state(false);
   function letIn() {
     if (dbs.length === 1) return open(dbs[0]!.app, true);
-    giving = true;
+    giving = tooling = true;
     document.getElementById("tools")?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   const db = $derived(dbs.find((x) => x.app === shown));
@@ -167,7 +171,7 @@
 
   <div class="dgrid lead">
     <Offers {offers} about="Databases" />
-    {#if dbs.length}<AskBand title="Something broken?" placeholder="What happened?" about="Databases" deeds={[]} suggest={[...(chosen ? [`Restore ${named(chosen)} to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
+    {#if dbs.length}<AskBand title="Something broken?" placeholder="What happened?" about="Databases" deeds={phone.current ? [timed.length > 0 && { icon: "backup", label: "Restore", go: () => (backing = true) }, { icon: "key", label: "Give a tool access", go: letIn }] : []} suggest={[...(chosen ? [`Restore ${named(chosen)} to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
     {:else}<AskBand title="Moving from another system?" placeholder="Where are your records today?" about="Databases" suggest={["Our records are in Excel lists", "Can you take over our old database?"]} />{/if}
   </div>
   <div class="dgrid top">
@@ -198,7 +202,8 @@
 
 
     {#if timed.length && chosen}
-      <section class="dsec wide" id="back"><Fence>
+      <Folded icon="backup" title="Restore" is="to the minute before it broke" hash="back" wide bind:open={backing}>
+    <section class="dsec wide" id="back"><Fence>
         <div class="ch"><span class="ct"><Icon name="backup" /><h2>Restore</h2></span></div>
         <div class="ds-b"><b>To the minute before it broke</b></div>
         <div class="pick" role="group" aria-label="The database">
@@ -207,7 +212,7 @@
         </div>
         {#key chosen.app}<BackTo db={chosen} title={named(chosen)} changes={d.changes ?? []} ondone={() => load()} />{/key}
         <Tech cells={[...ENGINES.filter((e) => dbs.some((x) => x.engine === e.key)).map((e): [string, string] => [e.name, plural(dbs.filter((x) => x.engine === e.key).length, "database")]), ["Together", big(total)], ["Earliest minute", earliest ? when(earliest) : "none"]]} />
-      </Fence></section>
+      </Fence></section></Folded>
     {:else if whole.length}
       <Section icon="backup" title="Restore" statement="With its app's backup, night by night">{#snippet link()}<a class="lk" href="/backups">Backups ›</a>{/snippet}</Section>
     {/if}
@@ -222,7 +227,8 @@
         {/if}
       </Section>
 
-      <section class="dsec" id="tools"><Fence>
+      <Folded icon="key" title="Tools outside the cell" is={clients.length ? `${plural(clients.length, "tool")} with a login` : "none has a login"} hash="tools" bind:open={tooling}>
+    <section class="dsec" id="tools"><Fence>
         <div class="ch"><span class="ct"><Icon name="key" /><h2>Tools outside the cell</h2></span></div>
         <div class="ds-b"><b>{clients.length ? `${plural(clients.length, "tool")} with a login of ${clients.length === 1 ? "its" : "their"} own` : "No outside tool has a login"}</b></div>
         {#each clients as c (`${c.app}/${c.name}`)}
@@ -242,7 +248,7 @@
           <span class="cap2">Which database may it read?</span>
           <div class="pick">{#each dbs as x (x.app)}<button type="button" class="b" onclick={() => ((giving = false), open(x.app, true))}>{@render lead(x.app)}{named(x)}</button>{/each}<button type="button" class="b" onclick={() => (giving = false)}>Cancel</button></div>
         {:else}<div class="pact"><button class="b" onclick={letIn}><Icon name="plus" size={14} />Give a tool access</button></div>{/if}
-      </Fence></section>
+      </Fence></section></Folded>
     {/if}
 
     {#if dbs.length}<Last text={lastBack ? `${named(lastBack)} went back to a minute ${ago(lastBack.createdAt)}.` : "No database was restored yet."} label="databases" did={(d.changes ?? []).filter((c) => c.action === "restore" && !!c.at)} />{/if}

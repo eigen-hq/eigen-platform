@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { backCloses, went } from "../ds/back";
   // Search (E-552): a place, an app, or, when nothing fits, a question for
   // the agent. Arrows move, Enter opens, Esc closes.
   import { onMount } from "svelte";
@@ -52,10 +53,12 @@
     active = 0;
   });
 
+  $effect(() => backCloses(() => onclose()));
+
   function go(h: Hit) {
     onclose();
     if (h.href) {
-      history.pushState(null, "", h.href);
+      went(h.href);
       dispatchEvent(new PopStateEvent("popstate"));
     } else ask.open(q.trim());
   }

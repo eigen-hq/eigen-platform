@@ -20,7 +20,6 @@
   import { placeOf } from "../../shell/nav";
   import Fence from "./Fence.svelte";
   import { phone } from "../phone.svelte";
-  import { more } from "../more";
 
   let {
     title,
@@ -42,6 +41,8 @@
     deeds?: (Deed | false | null | undefined)[];
   } = $props();
   const ways = $derived((deeds ?? []).filter((x): x is Deed => !!x));
+  // Beside the ways one question as an example is enough (E-1613).
+  const asked = $derived(ways.length ? suggest.slice(0, 1) : suggest);
 
   let task = $state("");
   let followed = $state.raw<Followed | null>(null);
@@ -55,7 +56,7 @@
     ask.says(placeholder, suggest);
     return () => ask.says("", []);
   });
-  // On a phone one line asks, the shell's at the thumb; here stay the ways.
+  // On a phone the agent is in the bar at the thumb (E-1613); here stay the ways.
   const here = $derived(!phone.current || !!task);
 </script>
 
@@ -72,10 +73,10 @@
     {#if task && followed?.t}
       <div class="da-w"><Where f={followed} small /><button type="button" class="lk" onclick={() => (task = "")}>Ask something else</button><a class="lk" href="/agents/{encodeURIComponent(task)}">Open as a page ›</a></div>
     {/if}
-    <Talk bind:task bind:followed at="band" face {placeholder} {suggest} lead={ways.length ? row : undefined} about={`the console page ${about}`} {item} />
+    <Talk bind:task bind:followed at="band" face {placeholder} suggest={asked} lead={ways.length ? row : undefined} about={`the console page ${about}`} {item} />
   </Fence></section>
 {:else if ways.length}
-  <div class="ways" role="group" aria-label={title} use:more>{@render row()}</div>
+  <div class="ways rounds" role="group" aria-label={title}>{@render row()}</div>
 {/if}
 
 <style>
@@ -132,20 +133,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--s2);
-  }
-  /* One row under the thumb, moved sideways. */
-  @media (max-width: 720px) {
-    .ways {
-      flex-wrap: nowrap;
-      margin: 0 calc(-1 * var(--s4));
-      padding: 0 var(--s4);
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .way {
-      flex: none;
-      white-space: nowrap;
-    }
   }
   @media (pointer: coarse) {
     .way {

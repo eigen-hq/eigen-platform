@@ -1,6 +1,9 @@
 in the update window
   im nächsten Zeitfenster
 
+in the next hours
+  in den nächsten Stunden
+
 The platform updates itself.
   Die Plattform aktualisiert sich gerade.
 
@@ -76,11 +79,17 @@ ${holding[0]!.to} is out.
 Newer ones are out.
   Neuere sind erschienen.
 
+New versions come by themselves, at any hour.
+  Neue Versionen kommen von selbst, rund um die Uhr.
+
 I look again ${when}.
   Ich sehe ${when} wieder nach.
 
 Tonight
   Heute Nacht
+
+Coming next
+  Als Nächstes
 
 Next window
   Zeitfenster
@@ -133,6 +142,9 @@ I take ${idle.length === 1 ? "it" : "them"} ${when}, and the next ones by myself
 Take them tonight
   Heute Nacht aktualisieren
 
+Update them
+  Aktualisieren
+
 Take them in the next window
   Im Zeitfenster aktualisieren
 
@@ -156,6 +168,9 @@ While everyone sleeps
 
 In the hours you chose
   In den Stunden, die du gewählt hast
+
+At any hour
+  Rund um die Uhr
 
 Apps update {shown.there}
   Apps werden aktualisiert: {shown.there}

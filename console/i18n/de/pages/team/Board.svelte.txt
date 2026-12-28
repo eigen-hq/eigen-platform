@@ -1,3 +1,12 @@
+until set up
+  bis zur Einrichtung
+
+admins only
+  nur für Admins
+
+its group is gone
+  Gruppe gelöscht
+
 It did not work
   Das hat nicht geklappt
 
@@ -19,14 +28,17 @@ may not open it
 empty
   leer
 
+Single people
+  Einzelne Personen
+
+No sign-in
+  Ohne Anmeldung
+
 Who can use which app
   Wer welche App nutzen darf
 
 Find the first app
   Erste App aussuchen
-
-Single people
-  Einzelne Personen
 
 ${andList(alone.map(firstName))} ${alone.length > 1 ? "open" : "opens"} ${title(held)} without a group.
   ${andList(alone.map(firstName))} ${alone.length > 1 ? "öffnen" : "öffnet"} ${title(held)} ohne Gruppe.
@@ -48,18 +60,6 @@ Nobody from outside opens ${title(held)}.
 
 Each of them opens only single apps. Tap a face to see which.
   Sie dürfen nur einzelne Apps öffnen. Tippe auf ein Gesicht, dann siehst du, welche.
-
-until set up
-  bis zur Einrichtung
-
-admins only
-  nur für Admins
-
-its group is gone
-  Gruppe gelöscht
-
-No sign-in
-  Ohne Anmeldung
 
 changing who may open it
   das Ändern des Zugriffs

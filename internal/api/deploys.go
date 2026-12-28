@@ -24,6 +24,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
@@ -254,10 +255,56 @@ func deployText(kind, text string) error {
 	if strings.TrimSpace(text) == "" {
 		return errorf(http.StatusBadRequest, "The file is empty | Nothing can be made from it. | Paste its whole content. | raw: text of kind %s", kind)
 	}
-	if _, err := oneYAMLDocument(text); err != nil && kind == "manifest" {
-		return errorf(http.StatusBadRequest, "This file cannot be read | Something in it is not written the way such a file has to be. | Copy it again, whole. | raw: %v", err)
+	if kind == "manifest" {
+		js, err := oneYAMLDocument(text)
+		if err != nil {
+			return unreadFile(err)
+		}
+		// A manifest written for an earlier release still works (E-670).
+		if js, err = format.AppJSON(js); err != nil {
+			return unreadFile(err)
+		}
+		if js, err = cell.AppSpecJSON(js); err != nil {
+			return unreadFile(err)
+		}
+		dec := json.NewDecoder(bytes.NewReader(js))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&cellv1.AppSpec{}); err != nil {
+			return unreadFile(err)
+		}
+		return nil
+	}
+	if err := format.TooLarge([]byte(text)); err != nil {
+		return unreadFile(err)
+	}
+	var doc struct {
+		Services map[string]any `json:"services"`
+	}
+	if err := yaml.Unmarshal([]byte(text), &doc); err != nil {
+		return unreadFile(err)
+	}
+	if len(doc.Services) == 0 {
+		return errorf(http.StatusBadRequest, "This file starts nothing | A Compose file lists what it starts under services, and this one has nothing there. | Check whether all of it was copied.")
 	}
 	return nil
+}
+
+// unknownField is what the JSON decoder says of a field nobody defined.
+var unknownField = regexp.MustCompile(`unknown field "([^"]+)"`)
+
+// unreadFile is the answer to a file somebody wrote that err kept from being
+// read: it names the place, so they find it without the details.
+func unreadFile(err error) error {
+	line := cell.YAMLLine(err)
+	switch m := unknownField.FindStringSubmatch(err.Error()); {
+	case m != nil:
+		return errorf(http.StatusBadRequest, "There is a mistake in this file | It says %q, which means nothing in an app's file: a typo, or a line that is indented wrongly. | Correct it and send the file again. | raw: %v", m[1], err)
+	case line > 0 && strings.Contains(err.Error(), "already defined"):
+		return errorf(http.StatusBadRequest, "There is a mistake in this file | Line %d sets something a second time. | Keep one of the two and send the file again. | raw: %v", line, err)
+	case line > 0:
+		return errorf(http.StatusBadRequest, "There is a mistake in this file | It is in line %d or just before it. Often a colon or a quotation mark is missing there, or a line is indented wrongly. | Correct it and send the file again. | raw: %v", line, err)
+	}
+	return errorf(http.StatusBadRequest, "This file cannot be read | Something in it is not written the way such a file has to be. | Check whether all of it was copied. | raw: %v", err)
 }
 
 var (

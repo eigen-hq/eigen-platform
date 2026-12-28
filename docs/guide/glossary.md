@@ -11,7 +11,7 @@ The words you meet in the console and in this guide, from A to Z. Each one names
 - Admin: a person who runs the cell and may change everything in it (Guide: Who may do what).
 - Agent: a helper that works in the cell for you, in your own words. Ops looks after the apps, Packer packages your own apps (Guide: Ask the agents).
 - App: software your company uses, such as a wiki or a file share, with its own address in the cell (Guide: Install an app).
-- Ask box: the field of the agent in the bottom right corner of every page, on a phone the line at the bottom, where you ask the agents a question or hand them a task.
+- Ask box: the field of the agent in the bottom right corner of every page, on a phone the face in the middle of the bar, where you ask the agents a question or hand them a task.
 - Assistant: your own AI, such as Claude or Claude Code, connected to the cell with your account and your rights (Guide: Connect your own assistant).
 - Audit log: the record of who did what in the cell, and when (Guide: Read the audit log).
 - Auditor: a person who reads the whole cell and its audit log, and changes nothing.

@@ -25,7 +25,7 @@ const oversees: Role[] = ["admin", "auditor"];
 const admin: Role[] = ["admin"];
 
 // Pages everyone has, a person without a role too.
-const personal = ["/guide", "/assistant", "/own", "/devices", "/me"];
+const personal = ["/all", "/guide", "/assistant", "/own", "/devices", "/me"];
 // A section that belongs to a tab and is for fewer people than it.
 const fewer: Record<string, Role[]> = { "/jobs": admin };
 
@@ -123,6 +123,28 @@ export const SETTINGS: Place = { href: "/me", label: "Settings", icon: "set", wo
 /** The way here from Microsoft 365 or Google Workspace (E-960): done once, so it takes no place in the side bar. */
 export const MOVE: Place = { href: "/move", label: "Bring your company here", icon: "login", for: admin, words: "move microsoft 365 google workspace outlook exchange gmail onedrive sharepoint drive teams migrate migration import switch from" };
 
+/** Everything there is, on one screen of a phone (E-1613): its bar has room for the few places people open most. */
+export const ALL: Place = { href: "/all", label: "All", icon: "dots", words: "menu overview everything" };
+const GUIDE: Place = { href: "/guide", label: "Guide", icon: "book" };
+const ASSISTANT: Place = { href: "/assistant", label: "Your assistant", icon: "ai" };
+const OWN: Place = { href: "/own", label: "Your own apps", icon: "wrench" };
+/** The places of the role as signs under four headings, by what people look for and not by the areas of the side bar. */
+export function everything(role: Role): { name: string; places: Place[] }[] {
+  const of = (...hrefs: string[]) => hrefs.map((h) => pages.find((p) => p.href === h)).filter((p): p is Place => !!p && visible(p, role));
+  return [
+    { name: "Company", places: of("/apps", "/catalog", "/team", "/access", "/devices", "/mail", "/addresses", "/knowledge") },
+    { name: "Security", places: of("/backups", "/security", "/updates", "/changes", "/in-and-out", "/malware", "/audit", "/privacy", "/evidence") },
+    { name: "Machines and AI", places: of("/storage", "/machines", "/databases", "/map", "/ai", "/agents") },
+    { name: "You", places: [...of("/own", "/assistant", "/guide"), SETTINGS] },
+  ].filter((g) => g.places.length);
+}
+/** The bar of a phone, beside the agent in its middle: at most two on each side. */
+export function bar(role: Role): Place[] {
+  const start: Place = { href: "/", label: "Start", icon: "home" };
+  const [apps, team] = role === "none" ? [OWN, GUIDE] : [{ href: "/apps", label: "Apps", icon: "apps" } as Place, pages.find((p) => p.href === "/team" && visible(p, role)) ?? ({ href: "/changes", label: "Changes", icon: "log" } as Place)];
+  return [start, apps, team, ALL];
+}
+
 export const visible = (p: Place, role: Role) => (p.for ?? (personal.includes(p.href) ? [...runs, "none"] : runs)).includes(role);
 
 /** Who has a conversation of their own with the agents (E-892): everyone but the support an admin let in. */
@@ -149,7 +171,7 @@ export function areaOf(path: string, role: Role): Area | undefined {
 /** The place a path opens. */
 export function placeOf(path: string): Place | undefined {
   const areas = AREAS.filter((a): a is Area => typeof a !== "string");
-  const own: Place[] = [{ href: "/setup", label: "Set up your cell", icon: "todo" }, { href: "/guide", label: "Guide", icon: "book" }, { href: "/assistant", label: "Your assistant", icon: "ai" }, { href: "/own", label: "Your own apps", icon: "apps" }, MOVE, SETTINGS];
+  const own: Place[] = [{ href: "/setup", label: "Set up your cell", icon: "todo" }, GUIDE, ASSISTANT, OWN, ALL, MOVE, SETTINGS];
   return [...START_TABS, ...areas.flatMap((a) => a.tabs), ...areas, ...own].find((t) => at(t, path));
 }
 /** The sign of the page a path opens, for the light it opens with. */
@@ -160,3 +182,6 @@ export function at(p: Place, path: string) {
   const s = route(path).section;
   return p.href === "/" ? s === "/" : s === p.href || !!p.also?.includes(s);
 }
+
+/** Every page with a sign of its own. */
+const pages: Place[] = [...START_TABS, ...AREAS.flatMap((a): Place[] => (typeof a === "string" ? [] : a.tabs.length ? a.tabs : [a])), OWN, ASSISTANT, GUIDE];

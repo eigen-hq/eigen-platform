@@ -15,6 +15,8 @@
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Fence from "../../../ds/page/Fence.svelte";
+  import { phone } from "../../../ds/phone.svelte";
+  import Lines from "../../../ds/page/Lines.svelte";
   import Limits from "./Limits.svelte";
   import type { AppPage } from "./page.svelte";
 
@@ -80,12 +82,13 @@
     ...on(s.sees, () => ({ key: "wiring", icon: "tools", name: "Wiring", is: s.wiring ? plural(s.wiring.links.length, "link") : "what uses it", go: () => s.show("wiring") })),
     ...on(true, () => ({ key: "picture", icon: "map", name: "What belongs to it", is: "as a picture", go: () => s.show("picture") })),
   ]);
+  const logs = $derived<Line[]>(on(phone.current && s.admin && s.pods?.length, () => ({ key: "log", icon: "log", name: "Log", is: "what it writes", go: s.openLog })));
   const groups = $derived(
     ([
       ["in", "How one gets in", inside],
       ["set", "How it is set up", own],
       ["safe", "Protection", safe],
-      ["look", "Data and workings", look],
+      ["look", "Data and workings", [...logs, ...look]],
     ] as [string, string, Line[]][]).filter(([, , lines]) => lines.length),
   );
 </script>
@@ -95,6 +98,9 @@
 {/snippet}
 
 {#each groups as [key, name, lines] (key)}
+  {#if phone.current}
+    <Lines {name} {lines} />
+  {:else}
   <section class="dsec">
     <Fence>
       <h2>{name}</h2>
@@ -106,6 +112,7 @@
       {#if key === "safe" && !app.cutOff}<div class="lim"><Limits check={app.malware} bare /></div>{/if}
     </Fence>
   </section>
+  {/if}
 {/each}
 
 <style>

@@ -48,6 +48,8 @@
     const begins = Y(last[Math.max(0, Math.floor(last.length * (1 - 96 / (wide || 300))))] ?? 0);
     let old = l > e ? Math.max(begins + 13, up + gap) : Math.min(l - 12, up - gap);
     if (l > e && Math.abs(old - b) < 11) old = b + 13;
+    // It stays above the days, and a month that cost nothing needs no name.
+    old = Math.min(old, h(30) - 4);
     return { today: X(n), now: now && n > 2 && n < days - 3, end: up, last: old, budget: b - 9, over: (end ?? 0) > (budget ?? 0) };
   });
 
@@ -128,7 +130,7 @@
   {#if says && wide}
     {#if budget}<span class:r={!at.over} style:top="{at.budget}px">{says.budget}</span>{/if}
     {#if says.end}<span class="r" style:top="{at.end}px"><b>{says.end}</b></span>{/if}
-    {#if last.length}<span class="r" style:top="{at.last}px">{says.last}</span>{/if}
+    {#if last.at(-1)}<span class="r" style:top="{at.last}px">{says.last}</span>{/if}
     <span style:top="{H - 8}px">{says.first}</span>
     {#if at.now}<span class="c" style:top="{H - 8}px" style:left="{at.today}px"><b>today</b></span>{/if}
     {#if !at.now || at.today < wide - 90}<span class="r" style:top="{H - 8}px">{says.final}</span>{/if}

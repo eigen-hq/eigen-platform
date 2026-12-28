@@ -2,7 +2,7 @@
   // The console: login, then the shell (cell, tabs, account) with the view
   // the path picks.
   import { onMount, tick } from "svelte";
-  import { asked, change, confirmed, finishSignIn, handsOver, lasts, linkAgain, signIn, signOut, SomebodyElse } from "./lib/api/auth";
+  import { asked, change, confirmed, finishSignIn, fullName, handsOver, lasts, linkAgain, signIn, signOut, SomebodyElse } from "./lib/api/auth";
   import { api, ApiError, isEnded, must, noAnswer, onEnded, onWho, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { say, turned } from "@cell/ui/keyboard";
@@ -18,6 +18,7 @@
   import { isDown } from "./lib/home";
   import { draw } from "./lib/logos";
   import { turn } from "./ds/alive";
+  import { arrived, leaves, OVER, returned, stepped, went } from "./ds/back";
   import Shell from "./shell/Shell.svelte";
   import Page from "./shell/Page.svelte";
   import { Code, TALK } from "./shell/code.svelte";
@@ -26,6 +27,7 @@
   import { moment } from "./shell/moment.svelte";
   import { setup } from "./shell/setup.svelte";
   import Starting from "./shell/Starting.svelte";
+  import All from "./shell/All.svelte";
   import Again from "./shell/Again.svelte";
   import { again } from "./shell/again.svelte.ts";
   import { asks, opens, whose, type Role } from "./shell/nav";
@@ -213,7 +215,6 @@
 
   // Addresses of earlier consoles lead to where their content lives now.
   const moved = (p: string) => p.replace(/^\/(approvals|history)(?=\/|$)/, "/changes").replace(/^\/organization(?=\/|$)/, "/team");
-  const OVER = ["/malware", "/machines", "/databases", "/storage", "/backups", "/team", "/access"];
   let click = 0;
   // The page's code first, so the old page gives way to the new one and not
   // to a wait; after a moment it goes ahead and shows that it waits.
@@ -221,31 +222,36 @@
   async function go(to: string, show: () => void, from?: Element) {
     const mine = ++click;
     await soon(to);
-    if (mine !== click) return;
+    if (mine !== click) return false;
     turn(() => {
       show();
       void tick().then(() => turned()); // its name is said, and the keyboard goes on there
     }, from);
+    return true;
   }
   function navigate(href: string, from?: Element) {
     const to = moved(href);
     // An item that opens and closes over its page: the page stays where it is.
     const stays = OVER.includes(section) && route(to).section === section;
     const show = () => {
-      history.pushState(null, "", to);
+      if (stays && returned(to)) return void (path = to);
+      went(to, stays && route(to).rest && path === section ? path : undefined);
       path = location.pathname;
       if (!stays) scrollTo(0, 0);
     };
     if (stays || to.replace(/#.*/, "") === path) {
       click++; // whatever was on its way to another page is called off
       show();
-    } else go(to, show, from);
+    } else {
+      leaves();
+      void go(to, () => (show(), arrived()), from).then((went) => went || arrived());
+    }
   }
 
   onMount(() => {
     if (moved(location.pathname) !== location.pathname) history.replaceState(null, "", moved(location.pathname));
     path = location.pathname;
-    addEventListener("popstate", () => go(location.pathname, () => (path = moved(location.pathname))));
+    addEventListener("popstate", () => stepped(path) || go(location.pathname, () => (path = moved(location.pathname))));
     // Links inside the console stay in the page instead of loading it again.
     addEventListener("click", (e) => {
       const a = e.target instanceof Element ? e.target.closest("a") : null;
@@ -406,7 +412,9 @@
     {mood}
     {dots}
   >
-    {#if guest && section === "/me"}
+    {#if !guest && section === "/all"}
+      <All role={role as Role} name={fullName() || me.username} roleLine={roles[role]?.is ?? "Works with the apps here"} {dots} />
+    {:else if guest && section === "/me"}
       <Page of={OUTSIDE}>{#snippet children(P)}<P {me} onsignout={() => leave(signOut)} />{/snippet}</Page>
     {:else if guest}
       <Page of={MINE}>{#snippet children(P)}<P {role} {admin} {cell} {me} onnavigate={navigate} />{/snippet}</Page>

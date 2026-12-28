@@ -349,6 +349,13 @@ func (s *Server) agentCall(r *http.Request, c *Caller, rt route) (*http.Request,
 			return r, c, err
 		}
 	}
+	// What it reads comes in the language of whoever reads its answer, so it
+	// names each button as it stands on their screen (E-1620).
+	language, err := s.readsIn(ctx, person)
+	if err != nil {
+		return r, c, err
+	}
+	ctx = context.WithValue(ctx, languageKey{}, language)
 	narrow, err := forRequester(c, rt, task, person)
 	if err != nil {
 		return r, c, err

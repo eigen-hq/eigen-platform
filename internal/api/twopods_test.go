@@ -73,11 +73,11 @@ func TestTwoPods(t *testing.T) {
 	}
 
 	ctx := context.WithValue(context.Background(), taskKey{}, taskRef{Name: "web", UID: "uid-web"})
-	if err := h.server.saw(ctx, "https://example.org/found."); err != nil {
+	if err := h.server.saw(ctx, &Caller{}, "https://example.org/found."); err != nil {
 		t.Fatal(err)
 	}
 	for raw, want := range map[string]bool{"https://example.org/found": true, "https://example.org/found/": true, "https://example.org/made-up": false} {
-		if ok, err := other.server.mayRead(ctx, raw); err != nil || ok != want {
+		if ok, err := other.server.mayRead(ctx, &Caller{}, raw); err != nil || ok != want {
 			t.Errorf("may read %s on the other pod: %v %v", raw, ok, err)
 		}
 	}

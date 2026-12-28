@@ -160,6 +160,9 @@
     line-height: 1.25;
     text-wrap: balance;
   }
+  .h:not(:has(+ p)) {
+    margin-bottom: var(--s4);
+  }
   .say p {
     margin: 8px 0 var(--s5);
     font-size: var(--t-body);

@@ -132,7 +132,7 @@
     reload.run();
   };
 
-  // Web access (E-359): off until an admin turns it on.
+  // Web access (E-359): on until an admin turns it off.
   let webBusy = $state(false);
   let webFailed = $state<unknown>(null);
   const web = async (on: boolean) => {

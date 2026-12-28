@@ -40,8 +40,11 @@ asked for many pages that do not exist, as a scan does
 scanned the cell for weaknesses
   die Plattform nach Sicherheitslücken abgesucht
 
-acted as attackers do ({scenario})
-  sich wie bei einem Angriff verhalten ({scenario})
+attacked others before and is on the shared list of attackers
+  schon andere angegriffen, laut gemeinsamer Liste der Angreifer
+
+acted as attackers do
+  sich wie bei einem Angriff verhalten
 
 "{x}" is no IPv4 or IPv6 address.
   „{x}“ ist keine IPv4- oder IPv6-Adresse.

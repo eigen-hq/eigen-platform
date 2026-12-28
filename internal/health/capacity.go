@@ -186,11 +186,11 @@ func Judge(machines []MachineLoad, memPeak, cpuPeak *float64, disk *DiskRoom) Ca
 }
 
 func memoryNeed(r ResourceRoom) string {
-	return fmt.Sprintf("Memory: the cell needs %s at its peak, %d%% of %s.", Size(r.Need()), pct(r.Need(), r.Size), Size(r.Size))
+	return fmt.Sprintf("At its peak the cell needs %s of memory, %d%% of %s.", Size(r.Need()), pct(r.Need(), r.Size), Size(r.Size))
 }
 
 func cpuNeed(r ResourceRoom) string {
-	return fmt.Sprintf("Processor: the cell needs %.1f cores at its peak, %d%% of %.0f.", r.Need(), pct(r.Need(), r.Size), r.Size)
+	return fmt.Sprintf("At its peak the cell needs %.1f processor cores, %d%% of %.0f.", r.Need(), pct(r.Need(), r.Size), r.Size)
 }
 
 // upGiB rounds bytes up to whole GiB; nothing below zero.

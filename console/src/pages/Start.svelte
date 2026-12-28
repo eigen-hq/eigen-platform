@@ -27,11 +27,13 @@
   import { moment } from "../shell/moment.svelte";
   import AppIcon from "../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { abreast } from "../ds/abreast";
   import { more } from "../ds/more";
   import { phone } from "../ds/phone.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import Sheet from "../ds/Sheet.svelte";
   import Talk from "../ds/talk/Talk.svelte";
+  import Tap from "../ds/page/Tap.svelte";
   import Tile from "../ds/Tile.svelte";
   import TileWait from "../ds/TileWait.svelte";
   import { holds, roomOf } from "@cell/ui/holds";
@@ -269,7 +271,8 @@
     for (const h of [...held].sort((x, y) => x.at - y.at)) open.splice(h.at, 0, h.card);
     return open;
   });
-  const SHOWN = 2;
+  /** Two beside each other; on a phone a row of them, one at a time under the thumb (E-1613). */
+  const SHOWN = $derived(phone.current ? 5 : 2);
   $effect(() => {
     stood = cards.slice(0, SHOWN).map((k) => k.key);
   });
@@ -504,7 +507,7 @@
 {/snippet}
 
 {#snippet askBtn(key: string)}
-  {#if ask.can}<button class="b ab" aria-expanded={asking === key} onclick={() => (asking = asking === key ? "" : key)}><Icon name={asking === key ? "x" : "chat"} size={14} />{asking === key ? "Close" : "Ask back"}</button>{/if}
+  {#if ask.can}<button class="b ab" aria-expanded={asking === key} onclick={() => (asking = asking === key ? "" : key)}><Icon name={asking === key ? "x" : "chat"} size={14} /><span>{asking === key ? "Close" : "Ask back"}</span></button>{/if}
 {/snippet}
 
 {#snippet face(l: Row["lead"], who?: string)}
@@ -515,7 +518,7 @@
 <div class="first" {@attach holds("start/first", settled || !!failed, FIRST_ROOM)}>
 {#if !settled && !failed}<Waiting height={Math.min(440, roomOf("start/first", FIRST_ROOM))} />{/if}
 {#if cards.length}
-  <div class="ctodos" class:one={!!asking} transition:grow>
+  <div class="ctodos" {...phone.current && cards.length > 1 ? { role: "region", "aria-label": "Waits for you", tabindex: 0 } : {}} class:one={!!asking} transition:grow {@attach abreast}>
     {#each cards.slice(0, SHOWN) as card (card.key)}
       {@const s = said[card.key]}
       {@const c = "i" in card ? changeOf(card.i) : undefined}
@@ -602,8 +605,8 @@
 {/if}
 
 {#if wants.length}
-  <nav class="wish" aria-label="What would you like to do?" use:more>
-    {#each wants as w (w.key)}<a class="b" href={w.href}><Icon name={w.icon} size={15} />{w.label}</a>{/each}
+  <nav class="wish" class:rounds={phone.current} aria-label="What would you like to do?" use:more>
+    {#each phone.current ? wants.slice(0, 4) : wants as w (w.key)}<a class="b" href={w.href}><Icon name={w.icon} size={15} />{w.label}</a>{/each}
     {#if ask.can && !phone.current}<button class="b" onclick={() => ask.open()}><Icon name="chat" size={15} />Something else</button>{/if}
   </nav>
 {/if}
@@ -612,7 +615,15 @@
 </div>
 
 <!-- The first time nobody knows yet how much stands above: then the tiles come with it. -->
-{#if settled || (failed ? d : known)}
+{#if phone.current}
+  {#if settled || (failed ? d : known)}
+    <div class="taplist how">
+      {#each grid as { o, t } (o.key)}
+        <Tap icon={o.icon} name={o.title} is={t ? (t.sentence ? t.hero : `${t.hero}${t.unit ? ` ${t.unit}` : ""}, ${t.caption}`) : "…"} tone={t?.state} onpress={t ? () => (t.peek ? (open = { t, at: 0 }) : t.page && go(t.page)) : undefined} />
+      {/each}
+    </div>
+  {/if}
+{:else if settled || (failed ? d : known)}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="cgrid" class:three onclickcapture={(e) => (tileTop = (e.target as Element).closest(".cw")?.getBoundingClientRect().top ?? tileTop)} onkeydowncapture={(e) => (tileTop = (e.target as Element).closest(".cw")?.getBoundingClientRect().top ?? tileTop)}>
     {#each grid as { o, t }, i (o.key)}
@@ -1241,15 +1252,74 @@
       padding-right: var(--s4);
     }
   }
-  /* On a phone one row, moved sideways, as on every page (E-1611). */
+  .how {
+    margin: var(--s3) var(--s4) 0;
+  }
+  /* On a phone what waits lies side by side (E-1613): one question at a time, the edge of the next says there is more. */
   @media (max-width: 720px) {
-    .wish {
-      flex-wrap: nowrap;
-      overflow-x: auto;
+    .head {
+      padding-top: var(--s3);
+    }
+    .h1 {
+      font-size: 36px;
+    }
+    .sub {
+      font-size: var(--t-body);
+      min-height: 0;
+      gap: 8px;
+    }
+    .sdot {
+      margin-top: 10px;
+    }
+    .ctodos {
+      display: flex;
+      margin-top: var(--s5);
+      align-items: flex-start;
+      overflow: auto hidden;
+      transition: height var(--d2) var(--ease);
+      scroll-snap-type: x mandatory;
+      scroll-padding: 0 var(--s4);
       scrollbar-width: none;
     }
-    .wish .b {
+    .todo {
       flex: none;
+      width: calc(100% - 28px);
+      padding: var(--s4);
+      gap: var(--s3);
+      scroll-snap-align: start;
+    }
+    .todo:only-child {
+      width: 100%;
+    }
+    .tq small {
+      -webkit-line-clamp: 6;
+      line-clamp: 6;
+    }
+    .btns .b {
+      height: 44px;
+    }
+    .btns .b.p {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+    .btns .b.q {
+      padding: 0 10px;
+    }
+    .btns .b.ab {
+      width: 44px;
+      padding: 0;
+      justify-content: center;
+      background: var(--bg-page);
+    }
+    .ab span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .tail {
+      min-height: 0;
     }
   }
 </style>

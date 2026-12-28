@@ -94,12 +94,12 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		}
 		js, err := oneYAMLDocument(req.ManifestYAML)
 		if err != nil {
-			return errorf(http.StatusBadRequest, "The file of this app cannot be read | It has a typing mistake, or a line is indented wrongly. Nothing was installed. | Correct the place the details name. | raw: %v", err)
+			return unreadFile(err)
 		}
 		dec := json.NewDecoder(bytes.NewReader(js))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&doc); err != nil {
-			return errorf(http.StatusBadRequest, "The file of this app cannot be read | It has a typing mistake, or a line is indented wrongly. Nothing was installed. | Correct the place the details name. | raw: %v", err)
+			return unreadFile(err)
 		}
 		if doc.APIVersion != cellv1.GroupVersion.String() || doc.Kind != "App" || len(doc.Spec) == 0 || string(doc.Spec) == "null" {
 			return errorf(http.StatusBadRequest, "This file does not describe an app | An app's file starts like the ones in the catalog. | Take one of those as a start. | raw: expected apiVersion %s, kind App and a spec", cellv1.GroupVersion)

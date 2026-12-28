@@ -46,6 +46,7 @@
   import Way from "./names/Way.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import { toClipboard } from "../../lib/clipboard";
+  import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
@@ -332,9 +333,11 @@
     {@const way = wayOf(a, c)}
     <div class="dwrap top">
       <section class="dsec"><Fence>
-        <div class="ch"><span class="ct"><Icon name="globe" /><h2>From the browser to the app</h2></span><button type="button" class="lk" onclick={() => (sheet = "all")}>All addresses ›</button></div>
+        <div class="ch"><span class="ct"><Icon name="globe" /><h2>{phone.current ? "Who reaches what" : "From the browser to the app"}</h2></span><button type="button" class="lk" onclick={() => (sheet = "all")}>All addresses ›</button></div>
+        {#if !phone.current}
         <div class="top2"><p class="host">{way.host}</p><button type="button" class="b" onclick={() => (open = a.key)}>Details</button></div>
         {#key a.key}<Way {a} cert={c} />{/key}
+        {/if}
         <div class="dock">
           {#each ZONES as z, i}
             {@const inside = list.filter((x) => x.zone === i)}
@@ -343,7 +346,7 @@
               {#if inside.length || (i === 1 && admin)}
                 <div class="tl">
                   {#each inside as x (x.key)}
-                    <button type="button" class:on={x === a} aria-pressed={x === a} title={x.host} aria-label="{x.what}, {x.host}" onclick={() => (picked = x.key)}>{@render lead(x.key)}{#if broken(x)}<i></i>{/if}</button>
+                    <button type="button" class:on={x === a && !phone.current} aria-pressed={phone.current ? undefined : x === a} title={x.host} aria-label="{x.what}, {x.host}" onclick={() => (phone.current ? (open = x.key) : (picked = x.key))}>{@render lead(x.key)}{#if broken(x)}<i></i>{/if}</button>
                   {/each}
                   {#if i === 1 && admin}<button type="button" class="own" onclick={() => (sheet = "name")}><Icon name="plus" size={14} />Own name</button>{/if}
                 </div>

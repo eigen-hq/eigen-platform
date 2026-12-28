@@ -162,6 +162,15 @@ func TestGuide(t *testing.T) {
 	if code, body := h.do("GET", path, "agent", nil); code != 200 || !strings.Contains(field(body, "body").(string), "https://mcp.office.example.org/mcp") {
 		t.Errorf("an agent reads the section: %d %v", code, body)
 	}
+	// An agent sends no language: it reads in the one of its task's person.
+	u := id.users["admin-user"]
+	u.Preferences.Language = "de"
+	id.users["admin-user"] = u
+	for _, id := range []int64{first["restore"].ID, first["de/restore"].ID} {
+		if code, e := h.do("GET", "/v0/context/"+strconv.FormatInt(id, 10), "agent", nil); code != 200 || !strings.HasPrefix(field(e, "title").(string), "Anleitung: ") || strings.Contains(field(e, "body").(string), "Guide: ") {
+			t.Errorf("an agent reads for somebody with German: %d %v", code, e)
+		}
+	}
 	if code, _ := h.do("PUT", path, "admin", map[string]any{"title": "Mine", "body": "x", "readers": []string{"*"}, "updatedAt": a.UpdatedAt}); code != 404 {
 		t.Errorf("an admin changes the guide: %d", code)
 	}

@@ -3,6 +3,7 @@
   // name and always in the same place: each leads right to where it is done.
   import { itemPath } from "../../../lib/route";
   import Icon from "@cell/ui/Icon.svelte";
+  import { phone } from "../../../ds/phone.svelte";
   import type { AppPage } from "./page.svelte";
   import Sure from "./Sure.svelte";
 
@@ -13,16 +14,19 @@
 </script>
 
 {#if app.url || s.admin}
-  <div class="deeds dsec" role="group" aria-label="What would you like to do?">
-    {#if s.paused && s.admin && !s.pauseAsked}<button class="b p" onclick={() => s.setPaused(false)}>Start</button>
-    {:else if app.url && !app.cutOff && !s.paused}<a class="b p" href={app.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={12} /></a>{/if}
+  {@const alone = phone.current && (s.confirming === "restart" || s.restarting)}
+  <div class="deeds dsec" class:rounds={phone.current && !alone} role="group" aria-label="What would you like to do?">
+    {#if !alone}
+    {#if s.paused && s.admin && !s.pauseAsked}<button class="b p" onclick={() => s.setPaused(false)}>{#if phone.current}<Icon name="up" size={15} />{/if}Start</button>
+    {:else if app.url && !app.cutOff && !s.paused}<a class="b p" href={app.url} target="_blank" rel="noopener noreferrer">Open<Icon name={phone.current ? "out" : "go"} size={12} /></a>{/if}
     {#if s.admin && !app.owner && !s.block && !app.copyOf}<button class="b" onclick={() => s.show("access")}><Icon name="team" size={15} />Give access</button>{/if}
     {#if kept}<a class="b" href="{itemPath('/backups', s.name)}"><Icon name="reset" size={15} />Restore something</a>{/if}
-    {#if s.admin && s.pods?.length}<button class="b" onclick={s.openLog}><Icon name="log" size={15} />Log</button>{/if}
+    {#if !phone.current && s.admin && s.pods?.length}<button class="b" onclick={s.openLog}><Icon name="log" size={15} />Log</button>{/if}
     {#if s.admin && app.setup}<button class="b" onclick={() => s.show("setup")}><Icon name="sliders" size={15} />Settings</button>{/if}
+    {/if}
     {#if runs && !s.block}
       {#if s.restarting}<span class="okm">A restart is on its way</span>
-      {:else if !s.asking}<Sure {s} key="restart" label="Restart" means="It is away for a moment. Its data and settings stay." run={s.restart} />{/if}
+      {:else if !s.asking}<Sure {s} key="restart" label="Restart" icon={phone.current ? "turn" : undefined} means="It is away for a moment. Its data and settings stay." run={s.restart} />{/if}
     {/if}
   </div>
 {/if}
@@ -54,6 +58,10 @@
     }
     .deeds :global(.b) {
       height: 44px;
+    }
+    .deeds:not(.rounds) :global(.b) {
+      flex: 1;
+      justify-content: center;
     }
   }
 </style>

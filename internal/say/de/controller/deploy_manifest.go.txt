@@ -1,3 +1,15 @@
+something in it is not written the way such a file has to be
+  an einer Stelle stimmt die Schreibweise nicht
+
+there is a mistake in line {#line} or just before it
+  in Zeile {line} oder kurz davor ist ein Fehler
+
+{file} cannot be read
+  {file} lässt sich nicht lesen
+
+Correct it where the app comes from, then try again
+  Korrigiere die Datei dort, wo die App herkommt, und versuche es dann erneut
+
 It declares {#ports} UDP ports, a range: open the ones it needs on the app's page.
   Das Image nennt {ports} UDP-Ports, also einen ganzen Bereich. Öffne auf der Seite der App nur die, die sie braucht.
 

@@ -10,8 +10,11 @@ Fix it where the app comes from, then run it again.
 The Compose file cannot be read
   Die Compose-Datei lässt sich nicht lesen
 
-It has a typing mistake, or a line is indented wrongly.
-  Sie enthält einen Tippfehler, oder eine Zeile ist falsch eingerückt.
+There is a mistake in {n}, or it is written in a way the platform does not know.
+  In {n} ist ein Fehler, oder die Plattform kennt die Schreibweise nicht.
+
+Correct it where the app comes from, then read it again.
+  Korrigiere die Datei dort, wo die App herkommt, und lies sie dann erneut ein.
 
 The files of this version are no longer kept
   Die Dateien dieser Version sind nicht mehr da

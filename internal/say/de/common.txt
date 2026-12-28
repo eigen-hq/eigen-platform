@@ -183,9 +183,6 @@ Copy it from the project's page.
 Copy it from your provider's page.
   Kopiere den Wert von der Seite deines Anbieters.
 
-Correct the place the details name.
-  Korrigiere die Stelle, die in den Details steht.
-
 Correct what the details name, or let an agent do it.
   Korrigiere, was in den Details steht, oder überlass es einem Agenten.
 
@@ -263,9 +260,6 @@ It does not run again
 
 It ended more than a month ago. You can still read all of it here, but it no longer goes on.
   Es ist seit mehr als einem Monat zu Ende. Du kannst hier noch alles lesen, aber es geht nicht weiter.
-
-It has a typing mistake, or a line is indented wrongly. Nothing was installed.
-  Sie enthält einen Tippfehler, oder eine Zeile ist falsch eingerückt. Es wurde nichts installiert.
 
 It has {#n} characters, and {#maxAsk} is the most.
   Dein Text hat {n} Zeichen, und mehr als {maxAsk} gehen nicht.
@@ -700,9 +694,6 @@ The change: {~reason}
 
 The file did not arrive whole
   Die Datei kam nicht vollständig an
-
-The file of this app cannot be read
-  Die Datei dieser App lässt sich nicht lesen
 
 The key is missing
   Der Schlüssel fehlt
