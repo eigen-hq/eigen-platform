@@ -1,3 +1,12 @@
+Open {name} in My apps
+  {name} in Meine Apps öffnen
+
+Open in My apps
+  In Meine Apps öffnen
+
+Open
+  Öffnen
+
 Show {name} in My apps
   {name} in Meine Apps anzeigen
 

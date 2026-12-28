@@ -31,7 +31,11 @@
 </script>
 
 {#if href}
-  <Button variant={small ? "default" : "ghost"} size={small ? "icon-xs" : "icon"} class={small ? "relative bg-foreground bg-clip-border text-background after:absolute after:-inset-1.25 hover:bg-foreground/80" : "pointer-coarse:size-9"} {href} onclick={follow as never} aria-label="Show {name} in My apps" title="Show in My apps"><GoIcon class={small ? "size-3.5" : ""} /></Button>
+  {#if small}
+    <Button size="xs" class="relative bg-foreground bg-clip-border text-background after:absolute after:-inset-1.25 hover:bg-foreground/80 focus-visible:bg-foreground/80 @max-[14rem]:w-6 @max-[14rem]:px-0!" {href} onclick={follow as never} aria-label="Open {name} in My apps" title="Open in My apps"><span class="@max-[14rem]:hidden">Open</span><GoIcon class="size-3.5 @min-[14rem]:hidden" /></Button>
+  {:else}
+    <Button variant="ghost" size="icon" class="pointer-coarse:size-9" {href} onclick={follow as never} aria-label="Show {name} in My apps" title="Show in My apps"><GoIcon /></Button>
+  {/if}
 {:else if here}
   <span class="flex size-8 items-center justify-center" title={here}><HereIcon class="size-4" role="img" aria-label={here} /></span>
 {:else if comes || busy}
