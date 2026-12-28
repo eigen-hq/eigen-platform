@@ -17,7 +17,7 @@ Devices are turned off until an admin turns them on. Until then no computer join
 
 Do this first, everything else can wait. You can do it for your own computer from any other one; an admin can do it for everyone's.
 
-1. Open Devices, `https://console.{{domain}}/devices`. For your own computer press **Lost it?**; for someone else's click it and press **It is lost**.
+1. Open Devices, `https://console.{{domain}}/devices`. Press **Lost or stolen**, pick the computer when there are several, then press **It is lost**.
 2. Press **Lock it now**.
 
 Result: its person is signed out everywhere at once, on the phone too, because nobody can tell which sign-in is on that computer. They sign in again on their other devices, and mail programs need a new password. A mail tells them why and what to do. The computer locks itself as soon as it is on and online: whoever is signed in is thrown out, nobody gets in any more, and its screen says that it was reported lost.

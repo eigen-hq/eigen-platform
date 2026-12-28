@@ -24,7 +24,7 @@ Some apps keep documents, uploads and recordings in one shared storage. **Room f
 
 An admin can set another size:
 
-1. Press **Change** next to **Room for files**. It also lists which apps keep how much.
+1. Press **Room for files**, then **Change**. It also lists which apps keep how much.
 2. Press **Change** again, choose **My own** and set the size. The line under it says what stays free. **Automatic** goes back to the size the cell picks.
 3. Press **Save**. It applies within a minute; nothing restarts.
 

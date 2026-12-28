@@ -35,7 +35,7 @@ Umami counts more than page views: a sign-up, a purchase, a pressed button. Your
 ## If it does not work
 
 - No visitors appear: the line is not on the pages yet, or a browser's ad blocker held it back. Open your website, then Umami's Realtime view: your own visit shows within seconds.
-- Your own assistant says it needs a key of yours: the cell's key serves its admins only. Make a key in Umami under Settings, API keys, and keep it in the console on your own page, **Your own app keys**, **Add a key** (Guide: Let agents work inside your apps).
+- Your own assistant says it needs a key of yours: the cell's key serves its admins only. Make a key in Umami under Settings, API keys, and keep it in the console on your own page, **Apps the agents use for you**, **Add a key** (Guide: Let agents work inside your apps).
 - Umami says it could not sign you in with your cell account: the page says why. When Umami's admin password was changed inside Umami, or its own second factor was turned on, use the link on that page to Umami's own login.
 - Umami does not start and its log says "no country data yet": the cell could not reach github.com for the country list. It tries again every 30 seconds; once the cell reaches the internet, it starts.
 

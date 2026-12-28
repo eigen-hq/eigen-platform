@@ -55,48 +55,6 @@ Locked, it keeps its mail and files.
 ${first(users, asleep)}'s account is locked. Nothing of it is lost.
   Das Konto von ${first(users, asleep)} ist gesperrt. Verloren ist nichts.
 
-Looking at your protection
-  Ich prüfe deinen Schutz
-
-Ops is looking at ${sorting[0]!.title}.
-  Ops sieht sich ${sorting[0]!.title} an.
-
-Nobody opens {a.title}, and it reaches nothing outside its own data, until you put it back. A backup is taken when it has backups.
-  Bis du {a.title} wieder ans Netz lässt, kann niemand die App öffnen, und sie erreicht nur noch ihre eigenen Daten. Hat sie Backups, kommt vorher noch eins dazu.
-
-It's harmless
-  Das ist harmlos
-
-Decide how it comes back
-  Entscheiden, wie sie zurückkommt
-
-What it did
-  Was passiert ist
-
-the alert ${a.name} of the app ${a.app}
-  der Alarm ${a.name} der App ${a.app}
-
-${alertLine(a)}. What do you want to know about it?
-  ${alertLine(a)}. Was möchtest du dazu wissen?
-
-{a.title} brought malware along
-  {a.title} hat Schadsoftware mitgebracht
-
-Decide ›
-  Entscheiden ›
-
-{Word(ls.length)} layers of protection
-  {ls.length === 1 ? "Eine Schutzschicht" : `${Word(ls.length)} Schutzschichten`}
-
-I could not check any layer
-  Ich konnte keine Schicht prüfen
-
-I could not check ${unknown.length === 1 ? "one layer" : `${Word(unknown.length).toLowerCase()} layers`}
-  Ich konnte ${unknown.length === 1 ? "eine Schicht" : `${Word(unknown.length).toLowerCase()} Schichten`} nicht prüfen
-
-reading {unknown.map((k) => LABEL[k].toLowerCase()).join(', ')}
-  die Prüfung von {unknown.map((k) => `„${LABEL[k]}“`).join(', ')}
-
 Protections
   Schutzfunktionen
 
@@ -172,14 +130,89 @@ never here
 I could not read the accounts
   Ich konnte die Konten nicht laden
 
+Looking at your protection
+  Ich prüfe deinen Schutz
+
+Ops is looking at ${sorting[0]!.title}.
+  Ops sieht sich ${sorting[0]!.title} an.
+
+Nobody opens {a.title}, and it reaches nothing outside its own data, until you put it back. A backup is taken when it has backups.
+  Bis du {a.title} wieder ans Netz lässt, kann niemand die App öffnen, und sie erreicht nur noch ihre eigenen Daten. Hat sie Backups, kommt vorher noch eins dazu.
+
+It's harmless
+  Das ist harmlos
+
+Decide how it comes back
+  Entscheiden, wie sie zurückkommt
+
+What it did
+  Was passiert ist
+
+the alert ${a.name} of the app ${a.app}
+  der Alarm ${a.name} der App ${a.app}
+
+${alertLine(a)}. What do you want to know about it?
+  ${alertLine(a)}. Was möchtest du dazu wissen?
+
+{a.title} brought malware along
+  {a.title} hat Schadsoftware mitgebracht
+
+Decide ›
+  Entscheiden ›
+
 Unsure about something?
   Bist du dir bei etwas unsicher?
 
 Someone clicked a bad link
   Jemand hat auf einen gefährlichen Link geklickt
 
+Data got out
+  Datenpanne melden
+
+A computer is gone
+  Computer verloren
+
+Someone is blocked
+  Jemand ist gesperrt
+
 What was blocked today?
   Was wurde heute abgewehrt?
+
+{Word(ls.length)} layers of protection
+  {ls.length === 1 ? "Eine Schutzschicht" : `${Word(ls.length)} Schutzschichten`}
+
+I could not check any layer
+  Ich konnte keine Schicht prüfen
+
+I could not check ${unknown.length === 1 ? "one layer" : `${Word(unknown.length).toLowerCase()} layers`}
+  Ich konnte ${unknown.length === 1 ? "eine Schicht" : `${Word(unknown.length).toLowerCase()} Schichten`} nicht prüfen
+
+reading {unknown.map((k) => LABEL[k].toLowerCase()).join(', ')}
+  die Prüfung von {unknown.map((k) => `„${LABEL[k]}“`).join(', ')}
+
+${open.length} should be on
+  ${open.length} sollte an sein
+
+all on
+  alle an
+
+[name] Blocked
+  Abgewehrt
+
+nobody today
+  heute niemand
+
+[name] Sign-ins
+  Anmeldungen
+
+could not be read
+  nicht lesbar
+
+${signIns!.days.at(-1)?.signIns ?? 0} today
+  heute ${signIns!.days.at(-1)?.signIns ?? 0}
+
+[plural] admin
+  Admin|Admins
 
 Last here: {latest.security ?? `${deedLine(latest, inWords)}, by ${latest.actorKind === "person" ? fullName(latest.actor) : who(latest)}`}, {ago(latest.startedAt)}
   Zuletzt hier: {latest.security ?? `${latest.actorKind === "person" ? fullName(latest.actor) : Who(latest)} ${deed(latest, inWords)}`}, {ago(latest.startedAt)}

@@ -34,6 +34,19 @@ Each rule says how firm it stands:
 
 What is quoted often and does not carry a rule here: "seven plus or minus two" is about lists held in memory, not about menus. Hick's law (more choices take longer) has known limits: practice, well matched answers and very large sets [13]. It is no reason to hide what people need.
 
+## The frame of a page
+
+Every area of the console is laid out the same (E-1610), so people know where to look before they read:
+
+1. **Head**: how it stands, in one sentence.
+2. **Waits for you** (`Need`): only what a person decides. Nothing waits, nothing shows.
+3. **What I recommend** (`Offers`) beside **the line for the agent** (`AskBand` with `deeds`): each recommendation with its reason and the button that does it; the ready deeds are what people come for most.
+4. **The picture** that answers the page's question. One, not three.
+5. **More** (`More`): the rest as rows, each with how it stands. One press opens it over the page, `/page#key` from a link. A row without a value is fine only where nothing can be known.
+6. **What happened here** (`Last` with `changes`): what the agents did, with **Undo**.
+
+Something new for a page is first a recommendation or a row. It becomes a section of its own only when it is the picture.
+
 ## How a page holds still
 
 A page may fill up bit by bit, and what happens may show while somebody looks. The room for it is there before (E-1360):

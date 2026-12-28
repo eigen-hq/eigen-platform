@@ -20,7 +20,7 @@ Every mail and message is built the same way: what happened, what it means for y
 
 ## Send warnings to chat
 
-1. Open Settings, `https://console.{{domain}}/me`, and under **Where I reach you** press **Channels**.
+1. Open Settings, `https://console.{{domain}}/me`, press **Where I reach you**, then **Channels**.
 2. Press **Add a channel**.
 3. Give it a **Name** of lowercase letters, digits and hyphens, such as `ops-chat`.
 4. Paste the service's address into **Webhook or service URL**: for Slack, Discord, Google Chat, Microsoft Teams (a workflow) and ntfy.sh the webhook address the service gives, as it is. For other services, see Details.
@@ -35,7 +35,7 @@ A page inside the cell cannot tell you that the cell is down.
 The cell calls a service outside every minute, and the service warns you when the calls stop:
 
 1. In a service such as healthchecks.io or Better Stack, or in an Uptime Kuma on a machine outside this cell, add a check that waits for a call (there it is called check, heartbeat or push monitor). Let it wait 15 minutes, since an update of the platform is silent for a while. Copy its address.
-2. Open Settings, `https://console.{{domain}}/me`, and under **Where I reach you** press **Channels**.
+2. Open Settings, `https://console.{{domain}}/me`, press **Where I reach you**, then **Channels**.
 3. Under **If I go silent** press **Add a ping address** and paste it.
 4. Press **Call it once and save**.
 
@@ -66,7 +66,7 @@ Result: the service warns you when the cell is down and cannot warn you itself. 
 - "no admin has a mail address" under a finding: give at least one admin a mail address or a mailbox.
 - "An admin gets no mail from the cell": the mail server refuses that person's address, or has put it off for a day, as with a mistyped domain. The other admins got the mail, this one did not. Correct the address under Team; the warning goes once a mail gets through or the address is another.
 - "The channel ... takes no messages from the cell" or "The mail server takes no mail from the cell": nothing got through there for a day. The other ways told you. Send the channel a test, or add it again with a new address from the service; for the mail server, look at the login and address under Mail. What waited comes within a minute after that.
-- Warnings go to an old or private address: change it in Settings under **Where I reach you**.
+- Warnings go to an old or private address: change it in Settings, **Where I reach you**.
 - The channel is not saved: the test message did not arrive. Check the address. A channel can reach only services on the internet, never one inside the cell.
 
 ## Details

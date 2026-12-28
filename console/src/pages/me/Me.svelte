@@ -19,6 +19,8 @@
   import Sheet from "../../ds/Sheet.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
+  import { plural } from "../../lib/text";
+  import More from "../../ds/page/More.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
   import { parts } from "../../lib/api/parts";
@@ -45,7 +47,6 @@
   import Reach from "./Reach.svelte";
   import Stuck from "./Stuck.svelte";
   import Support from "./Support.svelte";
-  import Yours from "./Yours.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
@@ -189,7 +190,80 @@
     auditor: "Auditor, reads everything",
     viewer: "Viewer, sees how it goes",
   };
+
+  const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
+  // Their computers, once devices are switched on (E-623); who oversees all has the Devices page.
+  let devices = $state(false);
+  $effect(() => {
+    if (!oversees) api.GET("/v0/me/devices").then((r) => (devices = !!r.data?.enabled || !!r.data?.devices.length), () => {});
+  });
 </script>
+
+{#snippet quietPart()}
+  {#if d}
+    <Quiet {draft} {mine} lost={d.lost.prefs} result={of("quiet")} {save} onretry={() => load()} />
+  {/if}
+{/snippet}
+{#snippet reachPart()}
+  {#if d}
+    {#if mine && draft && d.mail}<Reach {draft} {mine} {admin} mail={d.mail} channels={d.channels} result={of("reach")} {save} onopen={() => (sheet = "channels")} onmail={() => (sheet = "mail")} />
+    {:else if d.lost.mail}<Section icon="bell" title="Where I reach you" statement="Your mail address did not load"><Failure error={d.lost.mail} doing="reading where your mail goes" onretry={() => load()} /></Section>{/if}
+  {/if}
+{/snippet}
+{#snippet morningPart()}
+  {#if d}
+    <Morning {draft} notices={d.notices} lost={d.lost.notices ?? d.lost.prefs} result={of("morning")} {save} onmail={() => (sheet = "mail")} onretry={() => load()} />
+  {/if}
+{/snippet}
+{#snippet stuckPart()}
+  {#if d}
+    <Stuck users={d.users} {host} username={me.username} {admin} {oversees} onsupport={() => (sheet = "support")} />
+  {/if}
+{/snippet}
+{#snippet memoryPart()}
+  {#if d}
+    <Memory notes={d.notes} cell={d.cell} lost={d.lost.notes} {admin} username={me.username} put={putNote} onretry={() => load()} />
+  {/if}
+{/snippet}
+{#snippet learnedPart()}
+  {#if admin && learning.offers?.length}
+    {@const n = learning.waiting.length}
+    <Section icon="ai" title="Learned from you" statement={n ? `${Word(n)} ${n === 1 ? "thing" : "things"} I noticed` : "Nothing new right now"}>
+      <div class="lrns">{#each learning.offers as o (o.agent + o.kind)}<Learn offer={o} />{/each}</div>
+    </Section>
+  {/if}
+{/snippet}
+{#snippet promisedPart()}
+  {#if d}
+    <Promises wide={!(admin && learning.offers?.length)} promises={d.promises} lost={d.lost.promises} {admin} onchange={(list) => d && (d.promises = list)} onretry={() => load()} />
+  {/if}
+{/snippet}
+{#snippet signInPart()}
+  <MySignIn />
+{/snippet}
+{#snippet sessionsPart()}
+  <MySessions />
+{/snippet}
+{#snippet lookPart()}
+  <Looks />
+{/snippet}
+{#snippet companiesPart()}
+  <Companies />
+{/snippet}
+{#snippet keysPart()}
+  <AppKeys wide />
+{/snippet}
+{#snippet dataPart()}
+  <MyData />
+{/snippet}
+{#snippet wrongPart()}
+  <Section icon="shield" title="When something went wrong" statement="Say so right away" caption="A mail to the wrong address, a lost stick, a link you should not have clicked. The first hours count."><TellBreach /></Section>
+{/snippet}
+{#snippet factsPart()}
+  {#if d}
+    {#if role !== "none"}<CellFacts company={d.company?.name} domain={cell} zone={mine?.timeZone} {host} support={d.support} {admin} {oversees} onsupport={() => (sheet = "support")} />{/if}
+  {/if}
+{/snippet}
 
 {#if !d}
   <Waiting title="Looking at your settings" />
@@ -197,46 +271,63 @@
   <Head title="I adapt to you.">
     {#if missed.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
-  <div class="dwrap of"><Offers {offers} about="Settings" /></div>
-
-  <div class="dh"><span class="ct"><Icon name="chat" /><h2>How I talk to you</h2></span></div>
-  <div class="dwrap"><HowTalk {draft} lost={d.lost.prefs} result={of("talk")} {save} onretry={() => load()} /></div>
-
-  <div class="dh"><span class="ct"><Icon name="know" /><h2>What I remember</h2></span>{#if admin}<button class="lk" onclick={openNotes}>Every note of the cell ›</button>{/if}</div>
-  <div class="dwrap"><Memory notes={d.notes} cell={d.cell} lost={d.lost.notes} {admin} username={me.username} put={putNote} onretry={() => load()} /></div>
-
-  <div class="dh"><span class="ct"><Icon name="bell" /><h2>When and where I reach you</h2></span></div>
-  <div class="dgrid mid">
-    <Quiet {draft} {mine} lost={d.lost.prefs} result={of("quiet")} {save} onretry={() => load()} />
-    {#if mine && draft && d.mail}<Reach {draft} {mine} {admin} mail={d.mail} channels={d.channels} result={of("reach")} {save} onopen={() => (sheet = "channels")} onmail={() => (sheet = "mail")} />
-    {:else if d.lost.mail}<Section icon="bell" title="Where I reach you" statement="Your mail address did not load"><Failure error={d.lost.mail} doing="reading where your mail goes" onretry={() => load()} /></Section>{/if}
-    <Morning {draft} notices={d.notices} lost={d.lost.notices ?? d.lost.prefs} result={of("morning")} {save} onmail={() => (sheet = "mail")} onretry={() => load()} />
-    <Stuck users={d.users} {host} username={me.username} {admin} {oversees} onsupport={() => (sheet = "support")} />
-    {#if admin && learning.offers?.length}
-      {@const n = learning.waiting.length}
-      <Section icon="ai" title="Learned from you" statement={n ? `${Word(n)} ${n === 1 ? "thing" : "things"} I noticed` : "Nothing new right now"}>
-        <div class="lrns">{#each learning.offers as o (o.agent + o.kind)}<Learn offer={o} />{/each}</div>
-      </Section>
-    {/if}
-    <Promises wide={!(admin && learning.offers?.length)} promises={d.promises} lost={d.lost.promises} {admin} onchange={(list) => d && (d.promises = list)} onretry={() => load()} />
-  </div>
-
-  <div class="dh"><span class="ct"><Icon name="user" /><h2>What is yours</h2></span></div>
-  <div class="dgrid">
-    <Companies />
-    <MySignIn />
-    <MySessions />
-    <Yours {role} />
-    <AppKeys wide />
-    <Looks />
-    <MyData />
-    <Section icon="shield" title="When something went wrong" statement="Say so right away" caption="A mail to the wrong address, a lost stick, a link you should not have clicked. The first hours count."><TellBreach /></Section>
-    {#if role !== "none"}<CellFacts company={d.company?.name} domain={cell} zone={mine?.timeZone} {host} support={d.support} {admin} {oversees} onsupport={() => (sheet = "support")} />{/if}
+  <div class="dgrid lead">
+    <Offers {offers} about="Settings" />
     <section class="dsec wide you"><Fence>
       <span class="face" data-i={initials(name)}></span>
       <div><b>{name}</b><span>{ROLE[role] ?? "Uses the company's apps"}</span></div>
       <button type="button" class="b" onclick={onsignout}><Icon name="out" size={14} />Sign out</button>
     </Fence></section>
+  </div>
+
+  <div class="dh"><span class="ct"><Icon name="chat" /><h2>How I talk to you</h2></span></div>
+  <div class="dwrap"><HowTalk {draft} lost={d.lost.prefs} result={of("talk")} {save} onretry={() => load()} /></div>
+
+  <div class="dgrid">
+    <More
+      title="When and where I reach you"
+      wide
+      lines={[
+        { key: "quiet", icon: "moon", name: "Quiet hours", is: !draft ? "could not be read" : draft.quietFrom === draft.quietUntil ? "none" : `${hour(draft.quietFrom)} to ${hour(draft.quietUntil)}`, body: quietPart },
+        ((!!mine && !!draft && !!d.mail) || !!d.lost.mail) && { key: "reach", icon: "bell", name: "Where I reach you", is: d.lost.mail ? "could not be read" : [d.mail?.address, d.channels?.length && plural(d.channels.length, "channel")].filter(Boolean).join(", ") || "only in here", tone: mine?.warned && !d.mail?.address && !d.channels?.length ? "bad" : undefined, body: reachPart },
+        { key: "morning", icon: "sun", name: "In the morning", is: !draft ? "could not be read" : draft.morning === "off" ? "off" : "what waits for you", body: morningPart },
+        { key: "stuck", icon: "team", name: "When I get stuck", is: "who I bring in", body: stuckPart },
+      ]}
+    />
+    <More
+      title="What I know"
+      wide
+      lines={[
+        { key: "memory", icon: "know", name: "What I remember", is: d.notes ? plural([...d.notes, ...(d.cell ?? []).filter((n) => n.scope.kind === "cell" && n.kind !== "fact")].filter((n) => !n.retiredAt).length, "note") : "could not be read", body: memoryPart, wide: true },
+        admin && !!learning.offers?.length && { key: "learned", icon: "ai", name: "Learned from you", is: learning.waiting.length ? `${learning.waiting.length} new` : "nothing new", tone: learning.waiting.length ? "warn" : undefined, body: learnedPart },
+        { key: "promised", icon: "todo", name: "Promised", is: d.promises ? `${d.promises.filter((p) => p.state === "open").length || "none"} open` : "could not be read", body: promisedPart },
+        admin && { key: "every-note", icon: "files", name: "Every note of the cell", is: "", go: openNotes },
+      ]}
+    />
+    <More
+      title="Your account"
+      wide
+      lines={[
+        { key: "password", icon: "key", name: "Password and phone", is: "", body: signInPart },
+        { key: "signed-in", icon: "desktop", name: "Where you are signed in", is: "", body: sessionsPart },
+        { key: "look", icon: "palette", name: "Appearance", is: "", body: lookPart, wide: true },
+        { key: "companies", icon: "home", name: "Your companies", is: "", body: companiesPart, wide: true },
+        { key: "keys", icon: "login", name: "Apps the agents use for you", is: "", body: keysPart, wide: true },
+        { key: "data", icon: "files", name: "What is stored about you", is: "", body: dataPart },
+      ]}
+    />
+    <More
+      title="Also yours"
+      wide
+      lines={[
+        { key: "assistant", icon: "spark", name: "Your assistant", is: "", href: "/assistant" },
+        { key: "own", icon: "apps", name: "Your own apps", is: "", href: "/own" },
+        devices && { key: "computers", icon: "desktop", name: "Your computers", is: "", href: "/devices" },
+        { key: "guide", icon: "book", name: "Help and guide", is: "", href: "/guide" },
+        { key: "wrong", icon: "warn", name: "When something went wrong", is: "", body: wrongPart },
+        role !== "none" && { key: "work", icon: "server", name: "Where you work", is: d.company?.name ?? "", body: factsPart, wide: true },
+      ]}
+    />
   </div>
 {/if}
 
@@ -261,23 +352,6 @@
     color: var(--mute);
   }
   .missed .lk,
-  .dh .lk {
-    border: 0;
-    padding: 0;
-    background: none;
-    font: inherit;
-    font-size: var(--t-sm);
-    cursor: pointer;
-  }
-  .of {
-    margin-top: var(--s5);
-  }
-  .of:not(:has(*)) {
-    display: none;
-  }
-  .mid {
-    padding-bottom: 0;
-  }
   .small {
     font-size: var(--t-cap);
     color: var(--mute);

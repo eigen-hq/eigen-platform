@@ -6,6 +6,7 @@
   import { api, must } from "../../lib/api/client";
   import { ended, hoursLeft, leftFor, type Case } from "../../lib/breach";
   import { saveAnswer } from "../../lib/save";
+  import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -14,7 +15,7 @@
   import Hours from "../../ds/viz/Hours.svelte";
   import TellBreach from "./TellBreach.svelte";
 
-  let { admin, onnavigate, onopen, children }: { admin: boolean; /** What stands between the open cases and the rest. */ children?: Snippet; onnavigate: (href: string) => void; /** How many are open. */ onopen?: (n: number) => void } = $props();
+  let { admin, onnavigate, onopen, children }: { admin: boolean; /** What stands between the open cases and the rest. */ children?: Snippet<[{ is: string; body: Snippet; tell: () => void }]>; onnavigate: (href: string) => void; /** How many are open. */ onopen?: (n: number) => void } = $props();
   let all = $state<Case[]>();
   let failed = $state<unknown>(null);
   let now = $state(Date.now());
@@ -50,6 +51,21 @@
   }
 </script>
 
+{#snippet cases()}
+  <Section icon="shield" title="When something goes wrong" statement={past.length ? (past.length === 1 ? "One case on file" : `${past.length} cases on file`) : failed ? "The cases did not load" : "No case so far"} caption="A mail to the wrong address, a lost stick, a folder everyone could open: say so, and I tell you whether an authority has to know." wide>
+    {#if failed}<Failure error={failed} doing="reading the cases" onretry={load} />{/if}
+    {#each past.slice(0, 5) as b (b.id)}
+      <Row icon="check" title={b.what} note={ended(b)}>{#snippet trail()}<a class="b" href={to(b)}>Open</a>{/snippet}</Row>
+    {/each}
+    {#if saved}<Notice>{saved} is in your downloads.</Notice>{/if}
+    {#if notMade}<Failure error={notMade} doing="creating the page" onretry={register} />{/if}
+    <div class="go">
+      <button type="button" class="b" onclick={() => (telling = true)}>Something happened</button>
+      {#if admin && all?.length}<button type="button" class="lk" onclick={register}>Download all cases</button>{/if}
+    </div>
+  </Section>
+{/snippet}
+
 {#each open as b (b.id)}
   <Section icon="warn" title="Data may have got out" statement={b.what} caption={b.by ? `${b.by} said so.` : ""} wide need>
     {#if b.state === "open"}
@@ -61,20 +77,7 @@
   </Section>
 {/each}
 
-{@render children?.()}
-
-<Section icon="shield" title="When something goes wrong" statement={past.length ? (past.length === 1 ? "One case on file" : `${past.length} cases on file`) : failed ? "The cases did not load" : "No case so far"} caption="A mail to the wrong address, a lost stick, a folder everyone could open: say so, and I tell you whether an authority has to know." wide>
-  {#if failed}<Failure error={failed} doing="reading the cases" onretry={load} />{/if}
-  {#each past.slice(0, 5) as b (b.id)}
-    <Row icon="check" title={b.what} note={ended(b)}>{#snippet trail()}<a class="b" href={to(b)}>Open</a>{/snippet}</Row>
-  {/each}
-  {#if saved}<Notice>{saved} is in your downloads.</Notice>{/if}
-  {#if notMade}<Failure error={notMade} doing="creating the page" onretry={register} />{/if}
-  <div class="go">
-    <button type="button" class="b" onclick={() => (telling = true)}>Something happened</button>
-    {#if admin && all?.length}<button type="button" class="lk" onclick={register}>Download all cases</button>{/if}
-  </div>
-</Section>
+{@render children?.({ is: past.length ? plural(past.length, "case") : failed ? "could not be read" : "no case so far", body: cases, tell: () => (telling = true) })}
 
 {#if telling}
   <Sheet title="What happened?" icon="shield" about="Data may have got out" onclose={() => (telling = false)}>

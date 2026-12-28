@@ -36,7 +36,7 @@ Note: a new link alone does not do this, and neither does "Forgot your password?
 
 ## Someone has a new phone
 
-With the old phone at hand they need nobody: in their Settings, under **How you sign in**, they press **New phone**, scan the code with the new one and take the old one out (Guide: How people sign in). Only a phone that is gone is yours to reset.
+With the old phone at hand they need nobody: in their Settings, under **Password and phone**, they press **New phone**, scan the code with the new one and take the old one out (Guide: How people sign in). Only a phone that is gone is yours to reset.
 
 ## Their phone is lost
 

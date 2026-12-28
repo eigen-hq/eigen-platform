@@ -122,7 +122,7 @@ story("C2", async ({ must, as }) => {
   writeFileSync(notes, "Kran ab Dienstag\n");
 
   await must("Anna finds the night before it went and brings back that one folder.", async () => {
-    await page.goto("/backups");
+    await page.goto("/backups#back");
     const back = page.locator("#back");
     await back.getByRole("button", { name: /^A file or folder/ }).click();
     await back.getByRole("button", { name: "Eigen Office" }).click();

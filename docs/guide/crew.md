@@ -23,7 +23,7 @@ Result: its card says **Paused**. It takes no new task, and its running tasks wa
 
 ## Give a right, or take it
 
-Under **What they may do**, each line is something an agent can do, such as "Restart an app", with a mark for each agent: a tick means by itself, a question mark that it asks you first, a dash not at all. On the left is what an undo restores, on the right what never happens without your yes. **What I may do** in an agent's room says the same with a switch for each.
+On Agents, press **What they may do**: each line is something an agent can do, such as "Restart an app", with a mark for each agent: a tick means by itself, a question mark that it asks you first, a dash not at all. On the left is what an undo restores, on the right what never happens without your yes. **What I may do** in an agent's room says the same with a switch for each.
 
 1. Tap the mark.
 2. Pick **By itself**, **Asks you** or **Not at all**.

@@ -13,7 +13,7 @@ Before you start: you need an admin role. The notes are in Settings, `https://co
 
 ## Read the notes
 
-1. In Settings, beside **What I remember**, press **Every note of the cell ›**. The notes lie there as slips: first those **Every task** reads, then those of each app, which only tasks about that app read.
+1. In Settings, press **Every note of the cell**. The notes lie there as slips: first those **Every task** reads, then those of each app, which only tasks about that app read.
 2. Look at the face on a slip: an agent's, or a person's initials. Press the slip to see who wrote it, with **Conversation ›** for the task it came from.
 
 Or open an app's page and press **My notes**: it shows what stands there about this app, with what an agent promised to do about it and when.

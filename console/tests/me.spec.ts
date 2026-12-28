@@ -1,7 +1,7 @@
 import { answers, conversation, expect, made, test } from "./helpers";
 
 test("light or dark stays as picked", async ({ page }) => {
-  await page.goto("/me");
+  await page.goto("/me#look");
   const tone = () => page.evaluate(() => document.documentElement.dataset.tone);
   const before = await tone();
   await page.getByRole("group", { name: "Light or dark" }).getByRole("button", { name: before === "night" ? "Light" : "Dark" }).click();

@@ -1,4 +1,5 @@
-import { defineConfig } from "@playwright/test";
+import { existsSync } from "node:fs";
+import { chromium, defineConfig } from "@playwright/test";
 
 // The console's accessibility tests (make a11y, E-591). A port of their own:
 // make console-mock may be running. A mock of their own too, since it keeps
@@ -20,6 +21,8 @@ export default defineConfig({
     timezoneId: "UTC",
     // What a page looks like once it stands still; that it does is a check of its own.
     contextOptions: { reducedMotion: "reduce" },
+    // A computer that has another build of the browser uses that one.
+    launchOptions: { executablePath: existsSync(chromium.executablePath()) ? undefined : "/opt/pw-browsers/chromium" },
   },
   projects: [
     { name: "desktop", testMatch: "pages.spec.ts" },

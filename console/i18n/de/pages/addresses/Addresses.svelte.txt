@@ -124,72 +124,6 @@ I add it
 not answered
   keine Antwort
 
-your addresses
-  deine Adressen
-
-Looking at your addresses
-  Ich sehe nach deinen Adressen
-
-replaces someone else's entry
-  ersetzt einen fremden Eintrag
-
-[note] new
-  neu
-
-[title] Done
-  Erledigt
-
-Change them
-  Alle ändern
-
-About the DNS change of ${decide.map((r) => r.name).join(", ")}:
-  Zur DNS-Änderung für ${decide.map((r) => r.name).join(", ")}:
-
-Certificate of {certFor(c)}
-  Zertifikat für {certFor(c)}
-
-ends ${shortDay(c.notAfter)}
-  ${Date.parse(c.notAfter) < Date.now() ? `am ${shortDay(c.notAfter)} abgelaufen` : `läuft am ${shortDay(c.notAfter)} ab`}
-
-not issued yet
-  noch nicht ausgestellt
-
-The certificate ${c.name} (${c.names.join(", ")}) did not renew:
-  Das Zertifikat ${c.name} (${c.names.join(", ")}) hat sich nicht erneuert:
-
-One entry of your domain is missing or wrong
-  Ein Eintrag deiner Domain fehlt oder ist falsch
-
-${Word(hands.length)} entries of your domain are missing or wrong
-  ${Word(hands.length)} Einträge deiner Domain fehlen oder sind falsch
-
-Without {hands.length === 1 ? 'it' : 'them'}, {handsFor} may not be found. Send this message to whoever looks after your domain{admin && !domains.length ? ', or leave it to me' : ''}.
-  Ohne {hands.length === 1 ? 'ihn' : 'sie'} sind {handsFor} vielleicht nicht erreichbar. Schicke diese Nachricht an die Person, die sich um deine Domain kümmert{admin && !domains.length ? ', oder überlass es mir' : ''}.
-
-Copy the message
-  Nachricht kopieren
-
-Let me set them
-  Überlass es mir
-
-holds ${r.now?.join(", ") || "something else"}; I would write ${r.value}
-  jetzt steht dort ${r.now?.join(", ") || "etwas anderes"}, ich würde ${r.value} eintragen
-
-Certificate ${c.name}
-  Zertifikat ${c.name}
-
-no reason given
-  kein Grund genannt
-
-From the browser to the app
-  Vom Browser zur App
-
-All addresses ›
-  Alle Adressen ›
-
-Own name
-  Eigener Name
-
 I could not read the DNS
   Ich konnte das DNS nicht abfragen
 
@@ -280,26 +214,113 @@ renew themselves
 for every address, renews itself
   für alle Adressen, erneuert sich von selbst
 
+not issued yet
+  noch nicht ausgestellt
+
 until ${day(x.notAfter)}
   bis ${dayIn(x.notAfter)}
 
-I could not read the mail server
-  Ich konnte den Mailserver nicht abfragen
+your addresses
+  deine Adressen
+
+Looking at your addresses
+  Ich sehe nach deinen Adressen
+
+replaces someone else's entry
+  ersetzt einen fremden Eintrag
+
+[note] new
+  neu
+
+[title] Done
+  Erledigt
+
+Change them
+  Alle ändern
+
+About the DNS change of ${decide.map((r) => r.name).join(", ")}:
+  Zur DNS-Änderung für ${decide.map((r) => r.name).join(", ")}:
+
+Certificate of {certFor(c)}
+  Zertifikat für {certFor(c)}
+
+ends ${shortDay(c.notAfter)}
+  ${Date.parse(c.notAfter) < Date.now() ? `am ${shortDay(c.notAfter)} abgelaufen` : `läuft am ${shortDay(c.notAfter)} ab`}
+
+The certificate ${c.name} (${c.names.join(", ")}) did not renew:
+  Das Zertifikat ${c.name} (${c.names.join(", ")}) hat sich nicht erneuert:
+
+One entry of your domain is missing or wrong
+  Ein Eintrag deiner Domain fehlt oder ist falsch
+
+${Word(hands.length)} entries of your domain are missing or wrong
+  ${Word(hands.length)} Einträge deiner Domain fehlen oder sind falsch
+
+Without {hands.length === 1 ? 'it' : 'them'}, {handsFor} may not be found. Send this message to whoever looks after your domain{admin && !domains.length ? ', or leave it to me' : ''}.
+  Ohne {hands.length === 1 ? 'ihn' : 'sie'} sind {handsFor} vielleicht nicht erreichbar. Schicke diese Nachricht an die Person, die sich um deine Domain kümmert{admin && !domains.length ? ', oder überlass es mir' : ''}.
+
+Copy the message
+  Nachricht kopieren
+
+Let me set them
+  Überlass es mir
+
+holds ${r.now?.join(", ") || "something else"}; I would write ${r.value}
+  jetzt steht dort ${r.now?.join(", ") || "etwas anderes"}, ich würde ${r.value} eintragen
+
+Certificate ${c.name}
+  Zertifikat ${c.name}
+
+no reason given
+  kein Grund genannt
 
 Something does not open?
   Geht etwas nicht auf?
 
-Which address?
-  Welche Adresse?
+An app opens only in the office
+  Eine App geht nur im Büro auf
 
-Set up a new address
-  Richte eine neue Adresse ein
+Your own name for an app
+  Eigener Name für eine App
+
+Connect a domain
+  Domain verbinden
+
+Check from outside
+  Von außen prüfen
 
 What can be reached from outside?
   Was ist von außen erreichbar?
 
-An app opens only in the office
-  Eine App geht nur im Büro auf
+From the browser to the app
+  Vom Browser zur App
+
+All addresses ›
+  Alle Adressen ›
+
+Own name
+  Eigener Name
+
+I could not read the mail server
+  Ich konnte den Mailserver nicht abfragen
+
+could not be read
+  nicht lesbar
+
+${plural(decide.length, "record")} to approve
+  ${plural(decide.length, "Eintrag|Einträge")} zu genehmigen
+
+set by hand
+  von Hand eingerichtet
+
+${lateCerts} did not renew
+  ${lateCerts} nicht erneuert
+
+all valid
+  alle gültig
+
+${closed.length} not reached
+  ${closed.length} nicht erreichbar
 
 Latest here: {latest.text}, {ago(latest.at)}
   Zuletzt hier: {latest.text}, {ago(latest.at)}
@@ -321,3 +342,6 @@ DNS records
 
 [hand] missing
   fehlt
+
+[is] reached
+  erreichbar

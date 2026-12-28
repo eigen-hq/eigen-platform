@@ -13,7 +13,7 @@ Before you start: you need an admin role, and the other system's address and tok
 
 ## Let the agents ask an outside agent
 
-1. Open AI, `https://console.{{domain}}/ai`. Under **Outside agents**, press **Open ›** (**Add ›** while there is none), then **Add an agent**.
+1. Open AI, `https://console.{{domain}}/ai`. Press **Outside agents**, then **Add an agent**.
 2. Enter a **Name** such as `supplier-desk`. It cannot change later.
 3. Enter **Its address**, the https A2A address the other system gave you.
 4. Under **What it does**, write one line. Agents read it to decide when to ask.
@@ -27,7 +27,7 @@ Note: what an agent sends leaves the cell. Check what you allow it to ask about.
 
 ## Let the agents call outside tools
 
-1. On AI, under **Outside tools**, press **Open ›** (**Add ›** while there is none), then **Add a system**.
+1. On AI, press **Outside tools**, then **Add a system**.
 2. Enter a **Name** such as `wiki`, **Its address** (its https MCP address) and **What it does**.
 3. Under **They may call the tools you mark**, press the agents that may, or **Every agent**. Add a **Token** if the server needs one.
 4. Press **Add**.
@@ -38,7 +38,7 @@ Result: agents call the tools you marked. A call of any other tool becomes a pro
 
 ## Let an outside agent ask the cell
 
-1. On AI, under **Outside agents**, press **Open ›**.
+1. On AI, press **Outside agents**.
 2. Under **Outside agents ask yours**, press **Copy** beside the agent, such as Ops.
 3. Give the address to the other system.
 

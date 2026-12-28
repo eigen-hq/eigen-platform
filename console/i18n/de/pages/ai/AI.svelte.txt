@@ -172,11 +172,56 @@ set outside tools
 removed outside tools
   hat Werkzeuge von außen getrennt
 
+What never goes outside
+  Was nie nach außen geht
+
+Only what a question needs goes out
+  Raus geht nur, was eine Frage braucht
+
+Nothing leaves your cell
+  Nichts geht nach außen
+
+Your models ›
+  Deine Modelle ›
+
+Run one at home ›
+  Eigenes Modell starten ›
+
+Passwords and keys
+  Passwörter und Schlüssel
+
+Speech
+  Gesprochenes
+
+The question
+  Die Frage
+
+and what was read for it
+  und was dafür gelesen wurde
+
 what AI costs
   was KI kostet
 
 Looking at your AI
   Ich sehe nach deiner KI
+
+Questions about AI?
+  Fragen zur KI?
+
+What does most of the money go to?
+  Wohin geht das meiste Geld?
+
+Limits
+  Limits
+
+Connect a provider
+  Anbieter verbinden
+
+A key for a program
+  Schlüssel für ein Programm
+
+Can I change the budget?
+  Kann ich das Budget ändern?
 
 You say what you need
   Du sagst, was du brauchst
@@ -210,9 +255,6 @@ I need a model to work with
 
 With a provider's key I answer everyone at once, and you set what it may cost a month. A model in your own cell does that too, and no question leaves it. Or the assistant you already pay for comes by and does the work.
   Mit dem Schlüssel eines Anbieters antworte ich sofort allen, und du legst fest, was das im Monat kosten darf. Ein eigenes Modell hier kann das auch, und keine Frage geht nach außen. Oder der Assistent, den du schon bezahlst, kommt vorbei und erledigt die Arbeit.
-
-Connect a provider
-  Anbieter verbinden
 
 Run one at home
   Eigenes Modell starten
@@ -259,9 +301,6 @@ ${pretty(d.models.providers[0].model)} does the thinking
 No model yet
   Noch kein Modell
 
-Run one at home ›
-  Eigenes Modell starten ›
-
 Who uses it
   Wer die KI nutzt
 
@@ -277,86 +316,17 @@ Nobody asks yet
 Give a program a key ›
   Schlüssel für ein Programm ›
 
-Questions about AI?
-  Fragen zur KI?
+passwords, keys, speech
+  Passwörter, Schlüssel, Gesprochenes
 
-Ask about AI
-  Frag etwas zur KI
-
-What does most of the money go to?
-  Wohin geht das meiste Geld?
-
-Can I change the budget?
-  Kann ich das Budget ändern?
-
-What leaves the cell with AI?
-  Was geht über die KI nach außen?
-
-What never goes outside
-  Was nie nach außen geht
-
-Only what a question needs goes out
-  Raus geht nur, was eine Frage braucht
-
-Nothing leaves your cell
-  Nichts geht nach außen
-
-Your models ›
-  Deine Modelle ›
-
-Passwords and keys
-  Passwörter und Schlüssel
-
-Speech
-  Gesprochenes
-
-The question
-  Die Frage
-
-and what was read for it
-  und was dafür gelesen wurde
-
-${Word(r.length)} outside ${r.length === 1 ? "agent works" : "agents work"} with yours
-  ${r.length === 1 ? "Ein Agent von außen arbeitet" : `${Word(r.length)} Agenten von außen arbeiten`} mit deinen zusammen
-
-Your agents work alone
-  Deine Agenten arbeiten allein
-
-{r.length ? "Open" : "Add"} outside agents
-  Agenten von außen {r.length ? "öffnen" : "hinzufügen"}
-
-say, a supplier's order desk
-  etwa die Bestellannahme eines Lieferanten
-
-The outside agents yours may ask
-  Die Agenten von außen, die deine fragen dürfen
+${d.remote.length} connected
+  ${d.remote.length} verbunden
 
 ${failing[0]!.name} did not answer
   ${failing[0]!.name} hat nicht geantwortet
 
-${Word(t.length)} ${t.length === 1 ? "system lends its" : "systems lend their"} tools
-  ${t.length === 1 ? "Ein System leiht uns seine" : `${Word(t.length)} Systeme leihen uns ihre`} Werkzeuge
-
-Only the cell's own tools
-  Nur die eigenen Werkzeuge
-
-{t.length ? "Open" : "Add"} outside tools
-  Werkzeuge von außen {t.length ? "öffnen" : "hinzufügen"}
-
-say, your ticket desk
-  etwa dein Ticketsystem
-
-The systems that lend their tools
-  Die Systeme, die uns ihre Werkzeuge leihen
-
-did not answer
-  keine Antwort
-
-[plural] tool
-  Werkzeug|Werkzeuge
-
-no tool yet
-  noch kein Werkzeug
+${d.mcp.length} connected
+  ${d.mcp.length} verbunden
 
 Latest here: ${last}
   Zuletzt hier: ${last}
@@ -372,3 +342,9 @@ Your own assistant does the work
 
 letting my own AI assistant do the agents' work
   mein eigener KI-Assistent für die Arbeit der Agenten
+
+[is] anything
+  alles
+
+[is] none
+  keine

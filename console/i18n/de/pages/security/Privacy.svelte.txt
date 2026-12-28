@@ -37,6 +37,51 @@ Nobody has said it yet
 The platform knows this by itself
   Das weiß die Plattform von selbst
 
+What there is
+  Was es gibt
+
+{v.activities.filter((a) => a.app).length} apps, and what I keep myself
+  {v.activities.filter((a) => a.app).length} Apps und was ich selbst speichere
+
+not said yet
+  noch nicht gesagt
+
+Who works with it for you
+  Wer für dich damit arbeitet
+
+Each needs a contract about it
+  Mit jedem braucht es einen Vertrag darüber
+
+How it is protected
+  Wie sie geschützt sind
+
+Protected, with something to fix
+  Geschützt, mit etwas zu beheben
+
+Protected
+  Geschützt
+
+{m.fix} to fix
+  {m.fix} zu beheben
+
+Somebody asks for it
+  Jemand fragt danach
+
+One page to hand over
+  Eine Seite zum Weitergeben
+
+A data protection authority may ask for this record at any time. What is still open is marked in it.
+  Die Datenschutzaufsicht kann jederzeit nach diesem Verzeichnis fragen. Was noch offen ist, steht darin.
+
+Making the page
+  Wird erstellt
+
+Download the record
+  Verzeichnis herunterladen
+
+What stays how long ›
+  Was wie lange bleibt ›
+
 what is kept about people
   was über Personen gespeichert ist
 
@@ -66,6 +111,27 @@ What your company does with people's data. I keep it up to date.
 
 Data protection
   Datenschutz
+
+A question on data protection?
+  Eine Frage zum Datenschutz?
+
+Someone wants their data deleted
+  Jemand möchte seine Daten gelöscht haben
+
+Data got out
+  Datenpanne melden
+
+Do we need a data protection officer?
+  Brauchen wir einen Datenschutzbeauftragten?
+
+Which data leaves Europe?
+  Welche Daten verlassen Europa?
+
+{made} is in your downloads. Open it and print it, or send it on.
+  {made} liegt in deinen Downloads. Öffne die Seite und druck sie aus oder schicke sie weiter.
+
+creating the page
+  das Erstellen der Seite
 
 Only you know this
   Das weißt nur du
@@ -109,68 +175,26 @@ ${Word(out)} companies outside get some of it
 All of it lies on your machines.
   Alles liegt auf deinen Servern.
 
-What there is
-  Was es gibt
+${plural(owed, "contract")} missing
+  ${plural(owed, "Vertrag|Verträge")} offen
 
-{v.activities.filter((a) => a.app).length} apps, and what I keep myself
-  {v.activities.filter((a) => a.app).length} Apps und was ich selbst speichere
+all under contract
+  alle mit Vertrag
 
-not said yet
-  noch nicht gesagt
+${toFix} to fix
+  ${toFix} zu beheben
 
-Who works with it for you
-  Wer für dich damit arbeitet
+When something goes wrong
+  Wenn etwas schiefgeht
 
-Each needs a contract about it
-  Mit jedem braucht es einen Vertrag darüber
+Something happened
+  Etwas ist passiert
 
-How it is protected
-  Wie sie geschützt sind
+72 hours to report it
+  72 Stunden zum Melden
 
-Protected, with something to fix
-  Geschützt, mit etwas zu beheben
-
-Protected
-  Geschützt
-
-{m.fix} to fix
-  {m.fix} zu beheben
-
-Somebody asks for it
-  Jemand fragt danach
-
-One page to hand over
-  Eine Seite zum Weitergeben
-
-A data protection authority may ask for this record at any time. What is still open is marked in it.
-  Die Datenschutzaufsicht kann jederzeit nach diesem Verzeichnis fragen. Was noch offen ist, steht darin.
-
-{made} is in your downloads. Open it and print it, or send it on.
-  {made} liegt in deinen Downloads. Öffne die Seite und druck sie aus oder schicke sie weiter.
-
-creating the page
-  das Erstellen der Seite
-
-Making the page
-  Wird erstellt
-
-Download the record
-  Verzeichnis herunterladen
-
-What stays how long ›
-  Was wie lange bleibt ›
-
-A question on data protection?
-  Eine Frage zum Datenschutz?
-
-Do we need a data protection officer?
-  Brauchen wir einen Datenschutzbeauftragten?
-
-Which data leaves Europe?
-  Welche Daten verlassen Europa?
-
-What do I do when someone wants their data deleted?
-  Was tue ich, wenn jemand seine Daten gelöscht haben will?
+one page to hand over
+  eine Seite zum Weitergeben
 
 Data protection: {one.title}
   Datenschutz: {one.title}
@@ -204,3 +228,6 @@ Contract
 
 Signed on ${new Date(`${who.signed}T00:00:00`).toLocaleDateString(undefined, { dateStyle: "long" })}
   Unterschrieben am ${new Date(`${who.signed}T00:00:00`).toLocaleDateString(undefined, { dateStyle: "long" })}
+
+[is] protected
+  geschützt
