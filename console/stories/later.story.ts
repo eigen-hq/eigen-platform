@@ -410,6 +410,8 @@ story("C9", async ({ must, as, undo }) => {
     expect((await budget()).monthly).toBeGreaterThan(spent.all + 2);
   });
   await must("Lea's question was not lost: she gets her answer without asking again.", async () => {
+    // Her answer is there before she looks: one that came in between "is it hers" and the press below was put away with it.
+    await expect.poll(async () => (await task())?.phase, { timeout: 60_000 }).toBe("Succeeded");
     await hers.goto(start("/"));
     // The page tells one thing at a time: what else is new, such as an app, stands before it until she puts it away.
     const done = hers.getByRole("button", { name: `Fertig: ${later}` }), away = hers.getByRole("button", { name: "Ausblenden" });
