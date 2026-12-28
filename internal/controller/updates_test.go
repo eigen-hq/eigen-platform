@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -14,6 +15,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/catalog"
@@ -278,7 +280,8 @@ func TestAssistantForm(t *testing.T) {
 		}
 		out := map[string]*cellv1.ChangeRequest{}
 		for i := range list.Items {
-			out[list.Items[i].Name] = &list.Items[i]
+			name := list.Items[i].Name // without what it brings
+			out[name[:strings.LastIndex(name, "-20")+len("-20261224")]] = &list.Items[i]
 		}
 		return out
 	}
@@ -315,9 +318,56 @@ func TestAssistantForm(t *testing.T) {
 		t.Errorf("with a new version: %s", next.Version)
 	}
 
+	// What failed waits for the next night, and what is new since does not
+	// (E-1608): each is a change of its own, so each has its own backup.
+	of := func(at time.Time) []string {
+		t.Helper()
+		if err := u.Update(ctx, at); err != nil {
+			t.Fatal(err)
+		}
+		var list cellv1.ChangeRequestList
+		if err := c.List(ctx, &list); err != nil {
+			t.Fatal(err)
+		}
+		var names []string
+		for i := range list.Items {
+			if x := &list.Items[i]; x.Spec.App == "anna" {
+				names = append(names, x.Name)
+				x.Status.Phase = cellv1.RunFailed
+				if err := c.Status().Update(ctx, x); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		return names
+	}
+	of(now)
+	if again := of(now.Add(10 * time.Minute)); len(again) != 1 {
+		t.Errorf("one that failed runs again the same night: %v", again)
+	}
+	newer, err := catalog.Entries(catalog.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newer[i].Spec.Source.Image.Files[0].Content = "a start script that came later the same night"
+	raw, err := yaml.Marshal(newer[i])
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.Catalog = fstest.MapFS{"hermes/manifest.yaml": {Data: raw}}
+	if both := of(now.Add(20 * time.Minute)); len(both) != 2 {
+		t.Errorf("a newer one the same night: %v", both)
+	}
+	if next := of(now.Add(24 * time.Hour)); len(next) != 3 {
+		t.Errorf("the night after: %v", next)
+	}
+	if n := len(updateName(strings.Repeat("a", 40), "20261224", raw)); n > 63 {
+		t.Errorf("a name of %d letters is no label", n)
+	}
+
 	// A release of its program that went back holds up nothing else: the
 	// catalog's form for the version it has comes all the same (E-1606).
-	raw, err := json.Marshal(map[string]cell.Followed{"hermes": {LookedAt: now, Releases: []cell.Release{{Version: "1.0.9", Digest: "sha256:" + cellv1.Digest(strings.Repeat("a", 64)), SeenAt: now.AddDate(0, 0, -9)}}}})
+	raw, err = json.Marshal(map[string]cell.Followed{"hermes": {LookedAt: now, Releases: []cell.Release{{Version: "1.0.9", Digest: "sha256:" + cellv1.Digest(strings.Repeat("a", 64)), SeenAt: now.AddDate(0, 0, -9)}}}})
 	if err != nil {
 		t.Fatal(err)
 	}

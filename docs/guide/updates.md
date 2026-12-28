@@ -56,7 +56,7 @@ Your assistant can do all of this for you: "keep the platform as it is until Jan
 
 ## Which apps update by themselves
 
-An app installed from the catalog takes new versions by itself, one update a night. The cell asks once an hour whether the project has published one, and takes it once it has been out for a few days, so that a bad release is found before it reaches you. A bigger step, such as a new major version, comes with an update of the platform, once its way over is checked. **Versions** on the app's page says under **Where new versions come from** which rule the app has, what is out and when it comes.
+An app installed from the catalog takes new versions by itself, in the update window. One that did not work is tried again the next night, a newer one at once. The cell asks once an hour whether the project has published one, and takes it once it has been out for a few days, so that a bad release is found before it reaches you. A bigger step, such as a new major version, comes with an update of the platform, once its way over is checked. **Versions** on the app's page says under **Where new versions come from** which rule the app has, what is out and when it comes.
 
 An update brings what the new version needs with it, such as a new setting or more space. What you set yourself stays. When the new version could do more than the app may do now, such as using another app in people's names or reaching something outside the cell, the app works on without that and an admin is asked: "Let Eigen HR do more since its update" stands under **Waits for you** on Start, with what is new. Press **Yes** or **No**. A no stands, and the question does not come back.
 

@@ -77,7 +77,7 @@ func (w UpdateWindow) Open(t time.Time) bool {
 }
 
 // Night is the day the window open at t opened on, in the cell's time zone
-// (20061231): one try per app a night, also when the window spans midnight.
+// (20061231): one try a night for the same update, also when the window spans midnight.
 func (w UpdateWindow) Night(t time.Time) string {
 	l := t.In(w.Location())
 	if l.Hour() < w.Start {
