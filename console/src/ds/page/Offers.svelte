@@ -33,6 +33,7 @@
   import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
+  import { phone } from "../phone.svelte";
 
   let { offers, about, max = 2 }: { offers: (Offer | null | undefined | false)[]; /** The page, for "Ask back". */ about: string; max?: number } = $props();
 
@@ -49,13 +50,17 @@
   let off = $state(kept());
   type State = { at: "doing" } | { at: "done"; said: string; undo?: () => Promise<unknown>; href?: string; label?: string } | { at: "failed"; error: unknown; doing: string; again: () => void };
   let now = $state<Record<string, State>>({});
+  // On a phone one thing at a time: the next stands behind one press.
+  let all = $state(false);
+  const top = $derived(phone.current && !all ? 1 : max);
+  const open = $derived(offers.filter((o) => !!o && !off[o.key]).length);
   // What was accepted stays as its receipt, also once the page no longer proposes it.
   let held = $state<Record<string, Offer>>({});
 
   const shown = $derived.by(() => {
     const list = offers.filter((o): o is Offer => !!o && (!off[o.key] || o.key in held));
     const gone = Object.values(held).filter((h) => !list.some((o) => o.key === h.key));
-    return [...gone, ...list].slice(0, Math.max(max, gone.length));
+    return [...gone, ...list].slice(0, Math.max(top, gone.length));
   });
 
   function notNow(o: Offer) {
@@ -124,10 +129,16 @@
         </div>
       </Fence></section>
     {/each}
+    {#if phone.current && !all && Math.min(open, max) > shown.length}<button type="button" class="lk next" onclick={() => (all = true)}>{Math.min(open, max) - shown.length} more ›</button>{/if}
   </div>
 {/if}
 
 <style>
+  .next {
+    justify-self: start;
+    min-height: 32px;
+    margin-left: var(--s4);
+  }
   .offers {
     grid-column: 1 / -1;
     display: grid;

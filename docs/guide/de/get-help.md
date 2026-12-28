@@ -10,7 +10,7 @@ Bevor du anfängst: Melde dich unter `https://console.{{domain}}` mit deinem gew
 
 ## Fragen
 
-1. Klicke unten rechts auf den Agenten oder auf der Seite Start auf **Frag mich**.
+1. Klicke unten rechts auf den Agenten (am Handy auf die Zeile ganz unten) oder auf der Seite Start auf **Frag mich**.
 2. Schreib, worum es geht: „Notizen zeigt eine leere Seite“, „Ich brauche etwas für Rechnungen“, „Ich habe auf einen komischen Link geklickt“, „Mein Laptop ist weg“.
 3. Drück Enter. Fragt er etwas, klicke auf eine der Antworten oder schreib deine eigene.
 

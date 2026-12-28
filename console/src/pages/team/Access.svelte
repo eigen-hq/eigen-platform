@@ -35,6 +35,7 @@
   import Sso from "./Sso.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import Fence from "../../ds/page/Fence.svelte";
+  import { phone } from "../../ds/phone.svelte";
 
   let { admin, me, open, onnavigate }: PageProps = $props();
 
@@ -133,7 +134,6 @@
       placeholder="Sales may use the CRM too"
       about="Access"
       deeds={admin ? [
-        { icon: "team", label: "New group", go: () => (sheet = "new") },
         (d.security?.admins ?? []).length > 0 && { icon: "key", label: "Add an admin", go: () => show("cell-admins") },
       ] : []}
       suggest={[...(apps[0] ? [`Who can open ${apps[0].title || apps[0].name}?`] : []), ...(d.agents ? ["What may the agents do alone?"] : [])]}
@@ -151,11 +151,14 @@
   </div>
 
   <div class="dgrid">
-    {#if d.agents?.length}<Alone {d} {admin} {title} deciders={people.filter((u) => u.active && u.groups.includes("cell-admins")).map((u) => initials(nameOf(u)))} onchanged={() => load()} />{/if}
+    {#snippet alonePart()}{#if d}
+    {#if d.agents?.length}<Alone {d} {admin} {title} deciders={people.filter((u) => u.active && u.groups.includes("cell-admins")).map((u) => initials(nameOf(u)))} onchanged={() => load()} />{/if}{/if}{/snippet}
+    {#if !phone.current}{@render alonePart()}{/if}
     <More
       title="Rules and other ways in"
       wide
       lines={[
+        phone.current && !!d.agents?.length && { key: "alone", icon: "robot", name: "What agents do alone", is: "all that can be undone", body: alonePart, wide: true },
         !!d.policy && { key: "sign-in", icon: "login", name: "Signing in", is: d.policy.secondFactorRequired ? "password and phone" : "password alone is enough", tone: d.policy.secondFactorRequired ? undefined : "warn", body: signingIn, wide: true },
         d.groups.some((g) => ROLES.some((r) => r.group === g.name)) && { key: "roles", icon: "home", name: "Console roles", is: plural((d.groups.find((g) => g.name === "cell-admins")?.members ?? []).filter((m) => people.some((u) => u.username === m)).length, "admin"), body: roles },
         !!d.sso && { key: "services", icon: "globe", name: "Other services", is: d.sso.length ? `${d.sso.length} with your accounts` : "none yet", body: services },

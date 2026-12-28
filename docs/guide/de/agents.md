@@ -10,7 +10,7 @@ Bevor du anfängst: Diese Seite ist für Admins, deren Agenten auf der ganzen Pl
 
 ## Fragen
 
-1. Klicke auf einer beliebigen Seite unten rechts auf den Agenten, oder öffne Agenten, `https://console.{{domain}}/agents`, und schreib ganz unten in **Etwas für die Agenten?**: Die Antwort erscheint direkt dort. Geht es um eine App, nutze das Fragefeld auf ihrer Seite. Geht es um einen Server, eine Person, eine Datenbank, ein Backup oder einen Befund, öffne das zuerst.
+1. Klicke auf einer beliebigen Seite unten rechts auf den Agenten, oder öffne Agenten, `https://console.{{domain}}/agents`, und schreib dort ins Fragefeld: Die Antwort erscheint direkt dort. Geht es um eine App, nutze das Fragefeld auf ihrer Seite. Geht es um einen Server, eine Person, eine Datenbank, ein Backup oder einen Befund, öffne das zuerst.
 2. Schreib, was du möchtest, etwa „Warum ist das Wiki langsam?“ oder „Richte Backups in meinen Bucket bei Hetzner ein“. Oder klicke auf das Mikrofon und sprich.
 3. Optional: Häng Dateien an: Zieh sie auf das Feld, füge ein Bild ein, oder klicke auf die Regler im Feld und auf **Datei hinzufügen**.
 4. Drück Enter, oder klicke auf den Pfeil.

@@ -167,7 +167,7 @@
 
   <div class="dgrid lead">
     <Offers {offers} about="Databases" />
-    {#if dbs.length}<AskBand title="Something broken?" placeholder="What happened?" about="Databases" deeds={dbs.length ? [{ icon: "key", label: "Give a tool access", go: letIn }] : []} suggest={[...(chosen ? [`Restore ${named(chosen)} to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
+    {#if dbs.length}<AskBand title="Something broken?" placeholder="What happened?" about="Databases" deeds={[]} suggest={[...(chosen ? [`Restore ${named(chosen)} to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
     {:else}<AskBand title="Moving from another system?" placeholder="Where are your records today?" about="Databases" suggest={["Our records are in Excel lists", "Can you take over our old database?"]} />{/if}
   </div>
   <div class="dgrid top">

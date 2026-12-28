@@ -460,6 +460,8 @@
   });
 
   /** Starts the box with words; send sends them at once. */
+  /** Listens at once: the microphone of the line at the bottom of a phone. */
+  export const hear = () => (mic ? undefined : speak());
   export function put(text: string, now = false) {
     draft = text;
     if (now && text.trim()) void send();

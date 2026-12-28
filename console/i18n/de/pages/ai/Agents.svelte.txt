@@ -181,6 +181,12 @@ ${Word(doneWeek)} done this week
 Nothing done yet this week
   Diese Woche noch nichts erledigt
 
+${doneWeek} done this week
+  ${doneWeek} diese Woche erledigt
+
+nothing yet this week
+  diese Woche noch nichts
+
 all that can be undone
   was sich rückgängig machen lässt
 

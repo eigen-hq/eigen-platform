@@ -45,6 +45,7 @@
   import Provider from "./Provider.svelte";
   import type { PageProps } from "../page";
   import Fence from "../../ds/page/Fence.svelte";
+  import { phone } from "../../ds/phone.svelte";
 
   let { admin }: PageProps = $props();
 
@@ -283,7 +284,7 @@
       suggest={["What do we send to AI providers?", "Which apps reach the internet?"]}
     />
   </div>
-  <div class="dwrap top">
+  {#snippet trafficPart()}{#if b}
     <section class="dsec"><Fence>
       <div class="ch"><span class="ct"><Icon name="home" /><h2>Traffic of your cell</h2></span><span class="cap2">{reachWords[b.reach]}</span></div>
       <Crossing {inn} apps={inside} {out} {picked} label="Your cell" sub={plural(b.apps.length, "app")} onapp={(id) => (picked = id)} onopen={(id) => (shown = id)} />
@@ -294,14 +295,15 @@
           <button class="b" onclick={() => (shown = picked)}>Details</button>
         </div>
       {/if}
-    </Fence></section>
-  </div>
+    </Fence></section>{/if}{/snippet}
+  {#if !phone.current}<div class="dwrap top">{@render trafficPart()}</div>{/if}
 
   <div class="dgrid">
     <More
       title="More"
       wide
       lines={[
+        phone.current && { key: "traffic", icon: "home", name: "Traffic of your cell", is: plural(b.apps.length, "app"), body: trafficPart, wide: true },
         sortedApps.length > 0 && { key: "apps", icon: "team", name: "Who opens your apps", is: unused ? `${unused} nobody opened` : "all in use", body: sheetApps },
         { key: "models", icon: "ai", name: "AI providers", is: providers.some((p) => !p.inside) ? `${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month` : "nothing went outside", body: sheetModels },
         { key: "internet", icon: "net", name: "The internet", is: net?.count ? plural(net.count, "place") : "none", body: sheetPlaces },

@@ -51,6 +51,7 @@
   import Page from "../../shell/Page.svelte";
   import { ONE_APP } from "./one";
   import Fence from "../../ds/page/Fence.svelte";
+  import { phone } from "../../ds/phone.svelte";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -177,6 +178,7 @@
     must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { paused: on } } }));
     load();
   }
+  const idle = $derived(lie.filter((a) => a.phase !== "Paused" && useOf.has(a.name) && hardlyUsed(useOf.get(a.name)!)).length);
   const pauseOpen = (a: App) => changes.some((c) => c.app === a.name && c.action === "update" && isOpen(c) && "paused" in obj(c.patch));
 
   // What could be less: the app hardly anyone opens that holds the most
@@ -325,13 +327,17 @@
     {/if}
 
 
+    {#snippet usePart()}
     {#if used}<UseCard apps={lie} use={useOf} {admin} changing={pauseOpen} onpause={setPaused} />{/if}
+    {/snippet}
+    {#if !phone.current}{@render usePart()}{/if}
 
     {#if apps.length}
       <More
         title="More"
         wide
         lines={[
+          phone.current && used && { key: "use", icon: "team", name: "People in 30 days", is: idle ? `${idle} hardly used` : "all in use", body: usePart, wide: true },
           (weekWait || (known.length > 0 && (outApps > 0 || wholeWeek))) && { key: "outages", icon: "sec", name: "Outages this week", is: weekWait ? "…" : outApps ? plural(outApps, "app") : "none", tone: outApps ? "warn" : undefined, body: weekWait ? undefined : outages },
           admin && { key: "jobs", icon: "todo", name: "What they do", is: map?.overlaps.length ? `${plural(map.overlaps.length, "job")} twice` : "each job once", href: "/jobs" },
           adaptedApps.length > 0 && { key: "yours", icon: "wrench", name: "With your changes", is: plural(adaptedApps.length, "app"), body: yours },

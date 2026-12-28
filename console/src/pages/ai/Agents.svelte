@@ -47,6 +47,7 @@
   import { cap, lastLine, Word } from "./words";
   import { RHYTHMS } from "../../lib/rounds";
   import Work from "./Work.svelte";
+  import { phone } from "../../ds/phone.svelte";
 
   type S = components["schemas"];
   type Data = { tasks: Task[]; agents: Agent[]; apps?: S["App"][]; changes?: Change[]; notes?: Note[]; web?: S["WebAccess"]; report?: S["AIReport"]; rounds?: S["Rounds"]; actions?: S["ActionPage"] };
@@ -312,14 +313,17 @@
 
   <div class="dgrid">
 
+    {#snippet workPart()}{#if d}
     <Section icon="todo" title="Their work" wide statement={doneWeek ? `${Word(doneWeek)} done this week` : "Nothing done yet this week"}>
       <Work tasks={together(tasks, past.rows).sort(newest)} all={tasks} apps={d.apps ?? []} {title} older={past} />
-    </Section>
+    </Section>{/if}{/snippet}
+    {#if !phone.current}{@render workPart()}{/if}
 
     <More
       title="More"
       wide
       lines={[
+        phone.current && { key: "work", icon: "todo", name: "Their work", is: doneWeek ? `${doneWeek} done this week` : "nothing yet this week", body: workPart, wide: true },
         { key: "may", icon: "shield", name: "What they may do", is: "all that can be undone", body: mayPart, wide: true },
         !!d.rounds && { key: "check", icon: "sun", name: "Routine check", is: (RHYTHMS.find(([k]) => k === d!.rounds!.every)?.[1] ?? "").toLowerCase(), body: checkPart, wide: true },
         !!d.report?.tasks && { key: "went", icon: "spark", name: "How it went", is: wentWell(d.report), body: wentPart, wide: true },

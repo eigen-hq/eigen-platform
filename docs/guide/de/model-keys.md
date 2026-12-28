@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Ein Schlüssel öffnet Zugriff 
 
 ## Einen Schlüssel erstellen
 
-1. Öffne KI, `https://console.{{domain}}/ai`, klicke unter **Wer die KI nutzt** auf **Schlüssel für ein Programm ›** und dann auf **Schlüssel erstellen**.
+1. Öffne KI, `https://console.{{domain}}/ai`, klicke auf **Schlüssel für ein Programm** und dann auf **Schlüssel erstellen**.
 2. Trag unter **Wofür er da ist** einen kurzen, klein geschriebenen Namen ein, etwa `laptop`.
 3. Klicke auf **Schlüssel erstellen**.
 4. Kopiere sofort den Schlüssel und die Adresse, die dein Programm verlangt, und klicke auf **Ich habe ihn**. Die Console zeigt den Schlüssel nur dieses eine Mal.
