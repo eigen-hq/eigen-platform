@@ -1413,6 +1413,52 @@ func TestMailSetUp(t *testing.T) {
 	}
 }
 
+// restarting is a mail server that answers nobody until it is up again, and
+// keeps the way out for apps' mail it was set up with then. Its certificate is
+// not there yet, as on a cell's first day.
+type restarting struct {
+	*fakeMailboxes
+	up    time.Time
+	took  *stalwart.Relay
+	setUp int
+}
+
+func (m *restarting) Setup(context.Context) error {
+	if time.Now().Before(m.up) {
+		return fmt.Errorf("%w: connection reset by peer", stalwart.ErrDown)
+	}
+	m.took = m.relay
+	m.setUp++
+	return stalwart.ErrNoCertificate
+}
+
+// The provider an admin enters while the cell's own mail server restarts is
+// not lost (E-1459): the first setup ends with a restart, and the first day of
+// a cell enters it just then.
+func TestARestartingMailServerGetsTheRelay(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		own := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail},
+			Data: map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}}
+		provider := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings},
+			Data: keycloak.Mail{Host: "smtp.provider.example", Port: 587, Username: "cell", Password: "pw", From: "cell@example.org"}.Data()}
+		server := &restarting{fakeMailboxes: &fakeMailboxes{}, up: time.Now().Add(20 * time.Second)}
+		s := &Server{Kube: fake.NewClientBuilder().WithObjects(own, provider).Build(), Mailboxes: server}
+		asked, end := context.WithCancel(t.Context())
+		s.relayNow(asked)
+		end() // whoever entered it has their answer and is gone
+		time.Sleep(30 * time.Second)
+		synctest.Wait()
+		if server.took == nil || server.took.Host != "smtp.provider.example" {
+			t.Errorf("it sends the apps' mail through %+v", server.took)
+		}
+		time.Sleep(time.Minute)
+		synctest.Wait()
+		if server.setUp != 1 {
+			t.Errorf("it was set up %d times for one change", server.setUp)
+		}
+	})
+}
+
 // A person goes at once and whole while the mail server is stopped: nothing
 // is sent to it, since the cell drops that and the call would hang (E-797).
 func TestRemoveWhileMailServerSleeps(t *testing.T) {

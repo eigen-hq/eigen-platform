@@ -640,21 +640,31 @@ func (s *Server) setMail(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 	return s.saveMail(w, r, m)
 }
 
-// relayNow gives the own mail server the new way out for apps' mail at
-// once; the setup pass does it within 10 minutes otherwise.
+// relayNow gives the own mail server the new way out for apps' mail at once,
+// or as soon as it answers: one that restarts right now would hear of it only
+// with the setup pass, and send the apps' mail the old way for up to 10 minutes
+// (E-1459).
 func (s *Server) relayNow(ctx context.Context) {
 	if s.Mailboxes == nil {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
-	defer cancel()
-	if err := s.SyncMailDomain(ctx); err != nil {
-		s.log().Info("apps' mail relay not set", "error", err)
+	ctx = context.WithoutCancel(ctx)
+	set := func() error {
+		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		if err := s.setupMail(ctx); !errors.Is(err, stalwart.ErrAsleep) {
+			return err
+		}
+		return nil // it takes it when it wakes
+	}
+	if set() == nil {
 		return
 	}
-	if err := s.Mailboxes.Setup(ctx); err != nil && !errors.Is(err, stalwart.ErrAsleep) {
-		s.log().Info("apps' mail relay not set", "error", err)
-	}
+	go func() {
+		ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+		defer cancel()
+		_ = Retry(ctx, s.log(), "the mail server, to give it the way out for apps' mail", set)
+	}()
 }
 
 // setOwnMail sends through the cell's own mail server (E-84), once it
