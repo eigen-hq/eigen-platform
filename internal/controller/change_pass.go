@@ -79,7 +79,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 
 // release lets go of the app and the backup target.
 func (p *changePass) release(ctx context.Context) error {
-	if err := releaseApp(ctx, p, p.cr.Spec.App, p.holder); err != nil {
+	if err := releaseApp(ctx, p, p.app, p.cr.Spec.App, p.holder); err != nil {
 		return err
 	}
 	return releaseGateway(ctx, p, apiReader(p.Reader, p), p.lockUser)

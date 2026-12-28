@@ -35,4 +35,4 @@ ready cell-db-mysql mysqladmin ping -h 127.0.0.1 -uwiki -pw
 
 export CELL_TEST_DATABASE='postgres://postgres:throwaway@127.0.0.1:55432/postgres?sslmode=disable' \
   CELL_TEST_MARIADB='wiki:w@tcp(127.0.0.1:55433)/wiki?tls=skip-verify' CELL_TEST_MYSQL='wiki:w@tcp(127.0.0.1:55434)/wiki?tls=skip-verify'
-go test -count=1 -run "${1:-^(TestDB|TestRunSQL$)}" ./internal/store ./internal/controller
+go test -count=1 -run "${1:-^(TestDB|TestRunSQL$)}" ./internal/store ./internal/api ./internal/controller

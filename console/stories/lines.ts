@@ -53,8 +53,9 @@ const ENGLISH = /(?<![\p{L}\d_-])(?:the|and|of|your|you|is|are|were|with|for|fro
 export function english(line: string, theirs: string[]): boolean {
   if (!ENGLISH.test(line)) return false;
   if (ours.some((o) => o.test(line))) return true;
-  const bare = line.replace(/[.…]+$/, "");
-  if (theirs.some((t) => t.includes(bare))) return false;
+  // A page may begin their words with a capital.
+  const bare = line.replace(/[.…]+$/, "").toLowerCase();
+  if (theirs.some((t) => t.toLowerCase().includes(bare))) return false;
   return ENGLISH.test(theirs.reduce((rest, t) => (t.length > 2 ? rest.replaceAll(t, " ") : rest), line));
 }
 

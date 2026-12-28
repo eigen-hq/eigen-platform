@@ -148,7 +148,7 @@ func (r *ExportReconciler) letGo(ctx context.Context, ex *cellv1.Export, holder 
 		} else if err != nil {
 			return err
 		}
-		if err := releaseApp(ctx, r, e.Name, holder); client.IgnoreNotFound(err) != nil {
+		if err := releaseApp(ctx, r, nil, e.Name, holder); client.IgnoreNotFound(err) != nil {
 			return err
 		}
 		ns := Namespace(e.Name)
