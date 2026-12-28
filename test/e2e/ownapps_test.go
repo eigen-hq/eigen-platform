@@ -196,9 +196,9 @@ func TestOwnAppAttack(t *testing.T) {
 	holds := func(t *testing.T, what string) {
 		t.Helper()
 		// Both apps are back before anything is judged, so a later attempt
-		// fails on the wall and not on a pod that restarts. A pod that just
-		// fell is still ready by its status, so the app itself is asked: it
-		// takes commands, and nothing of the attempt runs on in it.
+		// fails on the wall and not on a pod that restarts. For a second after
+		// it fell a pod is still ready by its status, so the app itself is
+		// asked: it takes commands, and nothing of the attempt runs on in it.
 		for _, a := range []string{app, other} {
 			waitFor(t, 5*time.Minute, func() error {
 				if out, ok := inside(t, a, `[ "$(ps | wc -l)" -lt 20 ]`); !ok {

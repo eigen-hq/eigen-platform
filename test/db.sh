@@ -9,7 +9,8 @@ NAMES="cell-db-test cell-db-mariadb cell-db-mysql"
 cleanup() { docker rm -f -v $NAMES >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
-image() { grep "^$1" deploy/images.lock; }
+. test/images.sh
+image() { loaded "$(grep "^$1" deploy/images.lock)"; }
 # ready <container> <command...>: once it answers; a container that ended never will.
 ready() {
   local name=$1

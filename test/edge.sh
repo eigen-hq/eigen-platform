@@ -21,12 +21,13 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 W=$here/bin/edge
 HELM=v4.0.4
 . "$here/deploy/versions.env"
+. "$here/test/images.sh"
 kube() { "$KUBEBUILDER_ASSETS/kubectl" --kubeconfig "$W/kubeconfig.host" "$@"; }
 address() { docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "cell-edge-$1"; }
 
 serve() { # name server: an nginx that answers so
   mkdir -p "$W/serve/$1" && echo "server { $2 }" >"$W/serve/$1/default.conf"
-  docker run -d --name "cell-edge-$1" -v "$W/serve/$1:/etc/nginx/conf.d:ro" "nginx:$RELAY_NGINX_VERSION" >/dev/null
+  docker run -d --name "cell-edge-$1" -v "$W/serve/$1:/etc/nginx/conf.d:ro" "$(loaded "nginx:$RELAY_NGINX_VERSION")" >/dev/null
 }
 
 service() { # namespace name port address: a Service and what stands behind it
@@ -92,7 +93,7 @@ K
   serve nobody 'listen 4180; location / { return 401; }'
   serve anna 'listen 4180; location / { add_header X-Auth-Request-User anna always; add_header X-Auth-Request-Preferred-Username anna always; return 202; }'
   # One that says which headers it got.
-  docker run -d --name cell-edge-echo traefik/whoami:v1.11.0 >/dev/null
+  docker run -d --name cell-edge-echo "$(loaded traefik/whoami:v1.11.0)" >/dev/null
   service app-wiki wiki 80 "$(address page)"
   service app-crm crm 80 "$(address page)"
   service app-crm login-proxy 4180 "$(address nobody)"
@@ -160,7 +161,7 @@ ingress() { # Traefik with the chart's arguments; its ports differ, and that a r
   [[ "${args[*]}" == *eadTimeout=15s* ]] || { echo "error: the limit of a request is not where this test looks for it" >&2; exit 1; }
   docker rm -f cell-edge-ingress >/dev/null 2>&1 || true
   docker run -d --name cell-edge-ingress --network host --add-host "login-proxy.app-crm.svc.cluster.local:$(address nobody)" --add-host "login-proxy.app-board.svc.cluster.local:$(address anna)" \
-    -e KUBECONFIG=/edge/kubeconfig -v "$W:/edge:ro" "$image" "${args[@]}" >/dev/null
+    -e KUBECONFIG=/edge/kubeconfig -v "$W:/edge:ro" "$(loaded "$image")" "${args[@]}" >/dev/null
   for _ in $(seq 60); do case $(get https shop.cell.example /) in 200*) return ;; esac; sleep 0.5; done
   docker logs cell-edge-ingress 2>&1 | tail -5 >&2
   echo "error: the ingress does not answer" >&2
