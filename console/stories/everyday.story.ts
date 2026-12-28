@@ -164,7 +164,7 @@ story("B3", async ({ must, as, browser }) => {
       expect(links.length).toBe(had[who.id as "lea" | "jonas"] + 1);
       const page = await elsewhere();
       await page.goto(links.at(-1)!);
-      await expect(page.getByText(/^Dieser Link (geht|gilt) nicht mehr/)).toBeVisible();
+      await expect(page.getByText(/^Dieser Link (geht|gilt) nicht mehr/).first()).toBeVisible(); // the page says it to a screen reader too
     }
   });
   const annas = await as(anna);
