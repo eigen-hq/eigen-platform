@@ -27,7 +27,7 @@
   import { setup } from "./shell/setup.svelte";
   import Starting from "./shell/Starting.svelte";
   import Again from "./shell/Again.svelte";
-  import { again } from "./shell/again.svelte";
+  import { again } from "./shell/again.svelte.ts";
   import { asks, opens, whose, type Role } from "./shell/nav";
   import { ask } from "./shell/ask.svelte";
   import type { Component } from "svelte";
