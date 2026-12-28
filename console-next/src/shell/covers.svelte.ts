@@ -16,6 +16,7 @@ const OWN: Record<string, string> = {
   "/machines": "towers",
   "/backups": "layers",
   "/security": "print",
+  "/you": "stream",
 };
 /** What is kept for a file of their own, in place of a motif's name. */
 const FILE = "file";
@@ -42,7 +43,8 @@ export const coverUrls = (c: Cover) => ("name" in c ? [coverFile(c.name, "light"
 const key = (place: string) => `cover:${place}`;
 const files = () => caches.open("covers");
 const fileAt = (place: string) => `/own-cover${place}`;
-const places = GROUPS.flatMap((g) => g.places.map((p) => p.href));
+/** Each place, and one's own profile. */
+const places = [...GROUPS.flatMap((g) => g.places.map((p) => p.href)), "/you"];
 
 const picked = $state<Record<string, string | null>>(Object.fromEntries(places.map((p) => [p, localStorage.getItem(key(p))])));
 const theirs = $state<Record<string, { url: string; ink: "light" | "dark" } | undefined>>({});

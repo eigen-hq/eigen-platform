@@ -9,6 +9,8 @@
   import { router, settingsAt } from "../shell/router.svelte";
   import Appearance from "./Appearance.svelte";
   import Updates from "./Updates.svelte";
+  import Does from "./Does.svelte";
+  import Elsewhere from "./Elsewhere.svelte";
   import You from "./You.svelte";
 
   const views = { you: You, appearance: Appearance, updates: Updates };
@@ -30,9 +32,9 @@
   {/each}
   {#snippet foot()}
     {#if tab.id === "appearance"}
-      <button type="button" onclick={reset} disabled={asItCame} class="flex h-8 w-full items-center justify-between rounded-lg px-1 keyed text-sm enabled:cursor-pointer enabled:hover:bg-foreground/8 disabled:opacity-50 pointer-coarse:h-9">
-        Reset to default<ResetIcon class="size-4 text-muted-foreground" />
-      </button>
+      <Does label="Reset to default" icon={ResetIcon} off={asItCame} does={reset} />
+    {:else if tab.id === "you"}
+      <Elsewhere />
     {/if}
   {/snippet}
 </Panel>

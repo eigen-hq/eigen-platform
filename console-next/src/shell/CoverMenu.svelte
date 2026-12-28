@@ -10,7 +10,8 @@
   import { coverFile, ownOf, pick, pickFile, pickedOf, tryOn } from "./covers.svelte";
   import { MOTIFS } from "./motifs";
 
-  let { place }: { place: string } = $props();
+  let { place, over = false }: { place: string; /** The menu opens from anywhere on the picture, which it lies over. */ over?: boolean } = $props();
+  const label = $derived(over ? "Change this picture" : "Picture of this page");
   let input: HTMLInputElement;
   /** The file that could not be shown. */
   let refused = $state("");
@@ -42,16 +43,22 @@
   </Menu.RadioItem>
 {/snippet}
 
-<div class="relative ml-auto shrink-0">
+<div class={over ? "absolute inset-0" : "relative ml-auto shrink-0"}>
   <Menu.Root onOpenChange={(open) => (open ? (refused = "") : tryOn(place))}>
     <Menu.Trigger>
       {#snippet child({ props })}
-        <Button {...props} variant="ghost" size="icon" title="Picture of this page" aria-label="Picture of this page" class="pointer-coarse:size-9"><PictureIcon /></Button>
+        {#if over}
+          <button {...props} type="button" aria-label={label} class="group flex size-full cursor-pointer items-center justify-center rounded-lg keyed pointer-coarse:items-end pointer-coarse:pb-2">
+            <span class="flex h-6 items-center gap-1.5 rounded-full bg-background px-2.5 text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-data-[state=open]:opacity-0 pointer-coarse:opacity-100"><PictureIcon />Change</span>
+          </button>
+        {:else}
+          <Button {...props} variant="ghost" size="icon" title={label} aria-label={label} class="pointer-coarse:size-9"><PictureIcon /></Button>
+        {/if}
       {/snippet}
     </Menu.Trigger>
-    <Menu.Content align="end" class="max-h-[min(28rem,var(--bits-dropdown-menu-content-available-height))] w-64">
-      <Menu.RadioGroup bind:value={() => pickedOf(place), (v) => pick(place, v)} aria-label="Picture of this page">
-        {@render choice("", ownOf(place), "This page's own")}
+    <Menu.Content align={over ? "start" : "end"} class="max-h-[min(28rem,var(--bits-dropdown-menu-content-available-height))] w-64">
+      <Menu.RadioGroup bind:value={() => pickedOf(place), (v) => pick(place, v)} aria-label={label}>
+        {@render choice("", ownOf(place), over ? "As it came" : "This page's own")}
         <Menu.Item onfocus={() => tryOn(place)} onSelect={() => input.click()} class="cursor-pointer gap-2.5 pointer-coarse:min-h-9"><span class="flex w-16 shrink-0 justify-center"><FilesIcon /></span>From your files…</Menu.Item>
         <Menu.Separator />
         {#each MOTIFS as m (m.name)}{@render choice(m.name, m.name, m.label)}{/each}
@@ -66,7 +73,7 @@
         <p class="min-w-0 flex-1 font-medium">This picture cannot be shown</p>
         <Button variant="ghost" size="icon-xs" aria-label="Close" title="Close" onclick={() => (refused = "")}><CloseIcon /></Button>
       </div>
-      <p class="mt-1 wrap-anywhere">This browser cannot open {refused}. Photos straight from an iPhone are often like that. Your page keeps the picture it had.</p>
+      <p class="mt-1 wrap-anywhere">This browser cannot open {refused}. Photos straight from an iPhone are often like that. The picture before stays.</p>
       <Button class="mt-3" onclick={() => input.click()}>Choose a JPG or PNG</Button>
     </div>
   {/if}

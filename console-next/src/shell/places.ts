@@ -158,7 +158,7 @@ export const GROUPS: Group[] = [
 
 /** At the bar's foot, open beside the page one is on: its tabs. */
 export const SETTINGS = [
-  { id: "you", label: "You", icon: PersonIcon },
+  { id: "you", label: "Profile", icon: PersonIcon },
   { id: "appearance", label: "Appearance", icon: AppearanceIcon },
   { id: "updates", label: "Updates", icon: UpdatesIcon },
 ] as const;
