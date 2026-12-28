@@ -119,7 +119,7 @@
         <There {of}>
           {#each shown as part, i (part.title ?? i)}
             <section aria-label={part.title} class={["flex flex-col gap-1", i && "mt-1"]}>
-              {#if part.title}<h2 class="flex h-8 items-center gap-2 pl-2.5 text-sm text-muted-foreground pointer-coarse:h-9"><span class="truncate">{part.title}</span><span class="font-mono text-xs">{part.items.length}</span></h2>{/if}
+              {#if part.title}<h2 class="flex h-8 items-center gap-2 px-1 text-sm text-muted-foreground before:h-px before:min-w-3 before:flex-1 before:bg-border after:h-px after:min-w-3 after:flex-1 after:bg-border pointer-coarse:h-9"><span class="truncate">{part.title}</span><span class="font-mono text-xs">{part.items.length}</span></h2>{/if}
               <ul class="flex flex-col gap-1">
                 {#each part.items as item (key(item))}
                   <li>
