@@ -61,8 +61,8 @@ Your record is written, ${Word(questions.length).toLowerCase()} answers are miss
 Your record is complete.
   Dein Verzeichnis ist vollständig.
 
-What your company does with people's data. I keep it up to date from what runs here.
-  Was deine Firma mit den Daten von Personen macht. Ich halte es aktuell, nach dem, was hier läuft.
+What your company does with people's data. I keep it up to date.
+  Was deine Firma mit den Daten von Personen macht. Ich halte es aktuell.
 
 Data protection
   Datenschutz
@@ -106,17 +106,14 @@ One company outside gets some of it
 ${Word(out)} companies outside get some of it
   ${Word(out)} Firmen außerhalb bekommen etwas davon
 
-All of it lies on your machines. Point at a name to follow it.
-  Alles liegt auf deinen Servern. Zeig auf einen Namen, um ihm zu folgen.
+All of it lies on your machines.
+  Alles liegt auf deinen Servern.
 
 What there is
   Was es gibt
 
 {v.activities.filter((a) => a.app).length} apps, and what I keep myself
   {v.activities.filter((a) => a.app).length} Apps und was ich selbst speichere
-
-Press one to see whose data it holds, what for and how long.
-  Drück auf eine App und sieh, wessen Daten darin liegen, wofür und wie lange.
 
 not said yet
   noch nicht gesagt

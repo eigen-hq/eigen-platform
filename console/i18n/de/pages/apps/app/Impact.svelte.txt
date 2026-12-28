@@ -10,8 +10,8 @@ Loading the impact …
 This action touched nothing these charts show.
   An dem, was diese Diagramme zeigen, hat die Aktion nichts geändert.
 
-Before it started, then after it ended, as means over each window. A figure that moved is no proof the action moved it.
-  Erst der Wert vor dem Start, dann der nach dem Ende, jeweils im Durchschnitt über den Zeitraum. Dass sich ein Wert ändert, beweist nicht, dass es an der Aktion lag.
+Averages before and after. Something else may have moved them.
+  Durchschnitt vorher und nachher. Es kann auch an etwas anderem liegen.
 
 Around it, in the week before and after:
   Drumherum, in der Woche davor und danach:

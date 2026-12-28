@@ -230,7 +230,7 @@
     <AppKeys wide />
     <Looks />
     <MyData />
-    <Section icon="shield" title="When something went wrong" statement="Say so right away" caption="A mail to the wrong address, a lost stick, a link you should not have clicked. It happens to everyone, and the first hours count."><TellBreach /></Section>
+    <Section icon="shield" title="When something went wrong" statement="Say so right away" caption="A mail to the wrong address, a lost stick, a link you should not have clicked. The first hours count."><TellBreach /></Section>
     {#if role !== "none"}<CellFacts company={d.company?.name} domain={cell} zone={mine?.timeZone} {host} support={d.support} {admin} {oversees} onsupport={() => (sheet = "support")} />{/if}
     <section class="dsec wide you"><Fence>
       <span class="face" data-i={initials(name)}></span>

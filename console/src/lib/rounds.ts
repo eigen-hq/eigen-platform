@@ -17,7 +17,7 @@ const STATEMENT: Record<Rounds["every"], string> = {
 
 /** The section's statement, and when the next round comes or why none does. */
 export function rhythm(r: Rounds, now = Date.now()): { statement: string; next: string } {
-  const next = r.next ? `The next time ${whenAt(r.next, now)}. A warning never waits for it.` : r.every === "off" ? "Warnings I handle at once in any case." : (r.why ?? "");
+  const next = r.next ? `The next time ${whenAt(r.next, now)}.` : r.every === "off" ? "Warnings I handle at once in any case." : (r.why ?? "");
   return { statement: STATEMENT[r.every], next };
 }
 

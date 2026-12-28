@@ -41,7 +41,7 @@
     {#if shows.length}
       <Row
         title={on ? `You see every question and answer in ${names}` : `See every question and answer in ${names}`}
-        note={on ? "Each one is there a few seconds after it, with its model, its length and how long it took." : `Good for finding out why ${s.title} answers as it does, and what it costs.`}
+        note={on ? "With model, length and duration." : `Shows why ${s.title} answers as it does, and what it costs.`}
       >
         {#snippet lead()}<AppIcon title={names} mark={mark(logoKeys(shows![0]!))} size={32} />{/snippet}
         {#snippet trail()}{#if on && shows![0]!.url}<a class="lk" href={shows![0]!.url} target="_blank" rel="noreferrer">Open ›</a>{/if}{/snippet}

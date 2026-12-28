@@ -118,8 +118,8 @@ When something went wrong
 Say so right away
   Sag es gleich
 
-A mail to the wrong address, a lost stick, a link you should not have clicked. It happens to everyone, and the first hours count.
-  Eine Mail an die falsche Adresse, ein verlorener Stick, ein Link, auf den du besser nicht geklickt hättest. Das passiert jedem, und die ersten Stunden zählen.
+A mail to the wrong address, a lost stick, a link you should not have clicked. The first hours count.
+  Eine Mail an die falsche Adresse, ein verlorener Stick, ein Link, auf den du besser nicht geklickt hättest. Die ersten Stunden zählen.
 
 Uses the company's apps
   Nutzt die Apps der Firma

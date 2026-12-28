@@ -132,7 +132,7 @@
           <span>One file with a summary to print and the data for the auditor's tools, {words}.</span>
         </div>
         {#if made}
-          <Notice>Saved as <b>{made}</b>. Give the auditor this one file, nothing else is needed.</Notice>
+          <Notice>Saved as <b>{made}</b>.</Notice>
         {/if}
         {#if makeFailed}<div class="fail"><Failure error={makeFailed} doing="creating the package" onretry={make} /></div>{/if}
       {/if}

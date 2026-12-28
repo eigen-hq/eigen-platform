@@ -64,8 +64,8 @@ loading what is older
 Everything the agents did ›
   Alles, was die Agenten gemacht haben ›
 
-Ask me anything about your IT, or give me a task. It does not have to be exact.
-  Frag mich alles zu deiner IT oder gib mir eine Aufgabe. Du musst es nicht genau sagen.
+Ask me anything about your IT, or give me a task.
+  Frag mich alles zu deiner IT oder gib mir eine Aufgabe.
 
 I noticed something
   Mir ist etwas aufgefallen

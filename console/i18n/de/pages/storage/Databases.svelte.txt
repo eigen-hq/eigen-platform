@@ -112,8 +112,8 @@ You pick an app, I set up a database of its own, and from then on its past is ke
 Nothing to do here
   Hier gibt es nichts zu tun
 
-A database is where an app keeps its records. I create it, look after it and save it. If something goes wrong, you say how far back it goes.
-  In einer Datenbank speichert eine App ihre Einträge. Ich erstelle sie, kümmere mich um sie und sichere sie. Geht etwas schief, sagst du, wie weit es zurückgehen soll.
+A database is where an app keeps its records. If something goes wrong, you say how far back it goes.
+  In einer Datenbank speichert eine App ihre Einträge. Geht etwas schief, sagst du, wie weit es zurückgehen soll.
 
 Something broken?
   Ist etwas kaputt?

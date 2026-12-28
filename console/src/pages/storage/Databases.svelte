@@ -183,7 +183,7 @@
         ]}
         label="You pick an app, I set up a database of its own, and from then on its past is kept."
         title="Nothing to do here"
-        why="A database is where an app keeps its records. I create it, look after it and save it. If something goes wrong, you say how far back it goes."
+        why="A database is where an app keeps its records. If something goes wrong, you say how far back it goes."
       ><a class="b p" href="/catalog">Find an app</a></First>
     {/if}
 

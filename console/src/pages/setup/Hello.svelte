@@ -47,7 +47,7 @@
 >
   <div class="box tell">
     <Say bind:value={on.about} {words} label="What does {on.called || 'your company'} do?" oninput={() => soon(320)} onenter={onshow} />
-    <p class="heard" role="status">{heard.length ? `I would set up ${listed(heard)}.` : on.about.trim().length > 24 ? "Go on, or show me what you need below." : "A sentence is enough. Say it as you would to a colleague."}</p>
+    <p class="heard" role="status">{heard.length ? `I would set up ${listed(heard)}.` : on.about.trim().length > 24 ? "Go on, or show me what you need below." : "A sentence is enough."}</p>
     <button class="b p big" disabled={busy}>{#if busy}Loading …{:else}Show me my cell<Icon name="arrow" size={14} />{/if}</button>
   </div>
 

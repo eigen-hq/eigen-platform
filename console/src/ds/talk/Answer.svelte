@@ -467,7 +467,7 @@
 
 {#if techOpen && steps.length}
   <div class="tk-tech">
-    <span class="cap2">Every step: {steps.length} API {steps.length === 1 ? "call" : "calls"}, recorded before they were served</span>
+    <span class="cap2">Every step: {steps.length} API {steps.length === 1 ? "call" : "calls"}</span>
     <ol>
       {#each steps as st, i (i)}
         <li id="{t.name}-step-{i + 1}" class:hit={hit === i + 1}><span class="n mono">{i + 1}</span><time class="mono" datetime={st.at}>{stamp(st.at)}</time><code class="mono">{st.call}</code></li>

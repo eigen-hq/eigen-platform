@@ -85,5 +85,5 @@ saving how I talk to you
 An example
   Ein Beispiel
 
-I write to you like this, in mails and answers. The sign-in, these pages and your apps speak the same language.
-  So schreibe ich dir, in Mails und Antworten. Die Anmeldung, diese Seiten und deine Apps sprechen dieselbe Sprache.
+The language also holds for mails, the sign-in and your apps.
+  Die Sprache gilt auch für Mails, die Anmeldung und deine Apps.

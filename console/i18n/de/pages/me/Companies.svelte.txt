@@ -31,8 +31,8 @@ You work at ${v.here.name}
 Each has its own sign-in. None sees what you do in the other.
   Jede hat ihre eigene Anmeldung. Keine sieht, was du in der anderen machst.
 
-Do you have an account at another company too? Then switch there from here.
-  Hast du noch in einer anderen Firma ein Konto? Dann wechsle von hier aus dorthin.
+An account at another company? Add it here.
+  Ein Konto in einer anderen Firma? Füge es hier hinzu.
 
 You are here
   Hier bist du

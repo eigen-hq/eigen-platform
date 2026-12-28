@@ -284,14 +284,14 @@
     <AskBand title="Lost something?" placeholder="What should come back?" about="Backups" suggest={["Someone deleted something yesterday", "An app shows old data since today", "What happens if the cell is lost?"]} />
 
     {#if admin && !d.backups.length}
-      <Section icon="undo" title="Restore something" statement="From the first backup on" caption="A file, an app or everything: you say what is missing, I restore it." wide />
+      <Section icon="undo" title="Restore something" statement="From the first backup on" caption="A file, an app or everything" wide />
     {:else if admin}
       <BringBack apps={d.apps} backups={d.backups} changes={d.changes} day={picked < 0 ? undefined : night?.at} configured={!!target?.configured} sheet={target?.sheet} bind:kind bind:chosen onload={() => load()} onmove={() => (sheet = "move")} />
     {:else}
       <Section icon="undo" title="Restore something" statement="An admin does it for you" wide />
     {/if}
 
-    <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next)}` : "Every backup gets a trial run" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Restoring works"} caption={tested.length ? "" : "Once a week I restore a copy of each app in secret and see whether it starts."} need={flops.length > 0}>
+    <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next)}` : "Every backup gets a trial run" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Restoring works"} caption={tested.length ? "" : "Once a week I restore a copy of each app and check that it starts."} need={flops.length > 0}>
       {#if tested.length}<RestoreTests tests={tested.map((t) => ({ title: t.app.title || t.app.name, at: t.at, passed: t.passed, mark: logo(t.app) }))} {next} />{/if}
       {#each flops.slice(0, 3) as t (t.app.name)}
         <Row title={t.app.title || t.app.name} note={plainOf(t.message) || "The copy did not come up."}>

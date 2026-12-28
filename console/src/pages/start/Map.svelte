@@ -215,7 +215,7 @@
   </div>
 {:else if apps}
   <div class="dgrid of">
-    <First title="Your first app lands in here" why="Then you see at a glance who gets in, which apps work together and what leaves your cell. I draw it, you only look." label={`Your cell, still without an app${people.length ? `, with ${plural(people.length, "person", "people")} in it` : ""}.`}>
+    <First title="Your first app lands in here" why="Then you see at a glance who gets in, which apps work together and what leaves your cell." label={`Your cell, still without an app${people.length ? `, with ${plural(people.length, "person", "people")} in it` : ""}.`}>
       {#snippet picture()}<LivingCell apps={[]} {people} mood="happy" awake label="" />{/snippet}
       <a class="b p" href="/catalog">Find the first app</a>
     </First>

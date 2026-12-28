@@ -112,7 +112,7 @@ export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, 
   const mended = down.filter((a) => workOn(tasks, a.name));
   if (down.length && mended.length === down.length)
     return { title: `${name(down)} ${down.length === 1 ? "does" : "do"} not start.`, sub: `I am repairing ${down.length === 1 ? "it" : "them"} right now.`, acting: true, dot: "warn" };
-  if (down.length) return { title: down.length === 1 ? downSaid(down[0]!, title(down[0]!)) : `${name(down)} are down.`, sub: admin && agents ? "Open it, or ask me to look." : "Open it to see why.", acting: false, dot: "bad" };
+  if (down.length) return { title: down.length === 1 ? downSaid(down[0]!, title(down[0]!)) : `${name(down)} are down.`, sub: admin && agents ? "Open it to see why." : "Open it to see why.", acting: false, dot: "bad" };
   const coming = apps.filter((a) => a.phase === "Installing" || a.phase === "");
   if (coming.length) return { title: `${name(coming)} ${coming.length === 1 ? "is" : "are"} on the way.`, sub: `I am setting ${coming.length === 1 ? "it" : "them"} up.`, acting: true, dot: "warn" };
   const up = apps.filter(isUp).length;

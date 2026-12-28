@@ -55,8 +55,5 @@ Search {guide.sections.length} pages ›
 {t.list.length - FEW} more ›
   {t.list.length - FEW} weitere ›
 
-Your own assistant reads this guide too.
-  Auch dein eigener Assistent liest diese Anleitung.
-
 Your assistant ›
   Dein Assistent ›

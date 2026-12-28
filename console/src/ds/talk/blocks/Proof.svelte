@@ -44,7 +44,7 @@
           onclick={() =>
             act.run("make", async () => {
               const file = await downloadEvidence(since, until);
-              return `Saved as ${file}. Give the auditor this one file, nothing else is needed.`;
+              return `Saved as ${file}.`;
             })}><Icon name="out" size={14} />{act.busy ? "Making the package" : "Download the proof"}</button
         >
         <a class="b q" href="/evidence">Open Evidence ›</a>

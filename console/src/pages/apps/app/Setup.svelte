@@ -252,7 +252,7 @@
   <Row icon="key" title="Settings and secrets" note={reads}>{#snippet trail()}{@render change("values", "settings and secrets")}{/snippet}</Row>
   {#if open === "values"}
     <div class="ax-open ax-form">
-      <p class="ax-note">What the app reads when it starts. A password, a key or any access is a secret: only the app gets it, and nobody reads it back. A setting can be read by everyone who sees this page.</p>
+      <p class="ax-note">Use a secret for every password and key: nobody can read it back. Everyone who sees this page can read a setting.</p>
       {#each draft.secrets as s, i (i)}
         {@const has = kept(s.name)}
         <div class="ed three">

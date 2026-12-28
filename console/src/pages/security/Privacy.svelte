@@ -147,7 +147,7 @@
 {:else}
   <Head
     title={running ? (running === 1 ? "Data may have got out. One case needs you." : `Data may have got out. ${Word(running)} cases need you.`) : questions.length ? (questions.length === 1 ? "Your record is written, one answer is missing." : `Your record is written, ${Word(questions.length).toLowerCase()} answers are missing.`) : "Your record is complete."}
-    sub="What your company does with people's data. I keep it up to date from what runs here."
+    sub="What your company does with people's data. I keep it up to date."
     dot={running ? "bad" : questions.length ? "warn" : ""}
     about="Data protection"
   />
@@ -180,11 +180,11 @@
       </Section>
     {/if}
 
-    <Section icon="globe" title="Where people's data goes" statement={out === 0 ? "None of it leaves" : out === 1 ? "One company outside gets some of it" : `${Word(out)} companies outside get some of it`} caption="All of it lies on your machines. Point at a name to follow it." wide>
+    <Section icon="globe" title="Where people's data goes" statement={out === 0 ? "None of it leaves" : out === 1 ? "One company outside gets some of it" : `${Word(out)} companies outside get some of it`} caption="All of it lies on your machines." wide>
       <Flow left={flow.left} right={flow.right} bands={flow.bands} {lead} label="Where people's data goes" onopen={(id) => id !== HERE && (open = id)} />
     </Section>
 
-    <Section icon="files" title="What there is" statement="{v.activities.filter((a) => a.app).length} apps, and what I keep myself" caption="Press one to see whose data it holds, what for and how long." wide>
+    <Section icon="files" title="What there is" statement="{v.activities.filter((a) => a.app).length} apps, and what I keep myself" wide>
       <ul class="all">
         {#each v.activities as a (a.key)}
           <li><button type="button" class:todo={a.says === "nobody"} onclick={() => (open = a.key)}>{@render lead({ id: a.key, title: a.title })}<span>{a.title}{#if a.says === "nobody"}<small>not said yet</small>{/if}</span></button></li>

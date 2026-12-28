@@ -14,7 +14,7 @@
 
 <div class="inside">
   {#each says as a (a.name)}<p><b>{title(a)}</b> {a.guests}</p>{/each}
-  {#if !apps.length}<p>Tap an app, and I say what they see in it. The rest of your company stays closed.</p>
+  {#if !apps.length}<p>Tap an app to see what they see in it.</p>
   {:else if silent.length}<p><b>{names}</b> {who || "The person"} sees what a new colleague would see there. Whether {who || "the person"} may only look or change things too, you set in the app, where it tells the two apart.</p>{/if}
 </div>
 

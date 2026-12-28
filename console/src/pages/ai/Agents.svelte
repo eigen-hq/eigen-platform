@@ -280,7 +280,7 @@
           {/each}
         </div>
         {#if !noted.length}
-          <p class="none">What they learn about your apps and how you like things goes here, and they never ask twice.</p>
+          <p class="none">What they learn about your apps and how you like things.</p>
           {#if ask.can}<button type="button" class="b" onclick={() => ask.open("Remember this about how we work: ", "Agents")}>Tell them something</button>{/if}
         {/if}
       </Section>
@@ -293,7 +293,7 @@
       </Section>
     {/if}
 
-    <Last text={last ? `${cap(last)}.` : d.changes?.length ? `Every change they make is in the log, ${ago(d.changes[0]!.createdAt)} the latest.` : "Every change they make is in the log."} label="the agents" did={d.changes ?? []} />
+    <Last text={last ? `${cap(last)}.` : d.changes?.length ? `Last change ${ago(d.changes[0]!.createdAt)}.` : "No changes yet."} label="the agents" did={d.changes ?? []} />
   </div>
 {/if}
 

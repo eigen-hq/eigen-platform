@@ -85,7 +85,7 @@
         <span><b>{x.to ? `${big(x.name)} was down for ${lasted(x.to - x.from)}` : `${big(x.name)} is down`}</b><small>{x.to ? `${big(spanned(x, now))}. It runs again.` : `For ${lasted(now - x.from)} so far.`}</small></span>
       </a>
     {/each}
-    {#if broke.length > LINES}<a href="/changes"><i class="sign"><Icon name="log" size={15} /></i><span><b>{plural(broke.length - LINES, "more outage")}</b><small>All of them are in the list of what happened.</small></span></a>{/if}
+    {#if broke.length > LINES}<a href="/changes"><i class="sign"><Icon name="log" size={15} /></i><span><b>{plural(broke.length - LINES, "more outage")}</b></span></a>{/if}
     {#if working.length}
       <a href="/agents/{encodeURIComponent(working[0]!.name)}">
         <Mascot mood="think" size={28} ring />
@@ -104,7 +104,7 @@
         <span><b>{did.did}</b><small>{did.note}</small></span>
       </button>
     {/if}
-    {#if calm}<p>Nothing broke, and nothing was changed. It just ran.</p>{/if}
+    {#if calm}<p>Nothing broke, and nothing was changed.</p>{/if}
   </div>
 </section>
 

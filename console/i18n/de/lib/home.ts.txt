@@ -73,8 +73,8 @@ A fix is waiting for your OK.
 Ops can find out why.
   Ops kann herausfinden, warum.
 
-See what I know about it.
-  Sieh dir an, was ich darüber weiß.
+Open it to see why.
+  Öffne sie, um zu sehen, warum.
 
 ${down.length} apps are down.
   ${down.length} Apps sind ausgefallen.

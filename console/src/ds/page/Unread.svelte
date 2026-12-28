@@ -28,7 +28,7 @@
 {#if stale}
   <div class="dwrap st"><Notice kind="note">This is from a moment ago: I could not read {what} again just now. <button type="button" class="lk" onclick={onretry}>Try again</button></Notice></div>
 {:else}
-  <Head title="I could not read {what}." sub="Nothing is lost. Only this page has nothing to show yet." dot="warn" />
+  <Head title="I could not read {what}." sub="Nothing is lost." dot="warn" />
   <div class="dwrap un"><Failure {error} {doing} {onretry} /></div>
 {/if}
 

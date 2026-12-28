@@ -88,7 +88,7 @@
 {#if older && !older.end}<p class="small more"><button type="button" class="lk" disabled={older.busy} onclick={older.more}>{older.busy ? "Loading …" : "Look further back"}</button></p>{/if}
 {#if older?.failed}<Failure error={older.failed} doing="loading what is older" onretry={older.more} />{/if}
 {/if}
-{#if !tasks.length}<div class="none"><Mascot mood="hello" size={36} /><p class="small">{ask.brain || ask.duty ? "Nothing yet. Ask below, or from any app's page." : "What they do shows up here, once they can think."}</p></div>{/if}
+{#if !tasks.length}<div class="none"><Mascot mood="hello" size={36} /><p class="small">{ask.brain || ask.duty ? "Nothing yet." : "What they do shows up here, once they can think."}</p></div>{/if}
 
 <style>
   .find {

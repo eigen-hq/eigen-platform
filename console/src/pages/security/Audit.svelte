@@ -255,7 +255,7 @@
       ]}
       label="Someone changes something, I write down who, what and when, and you ask about it later."
       title="Nothing gets lost here"
-      why="Every change in your cell is kept, and nobody can alter the record. You never have to fill it in."
+      why="Every change in your cell is kept, and nobody can alter the record."
     >{#if days !== "90"}<button class="b" onclick={() => (days = "90")}>Look at the last 90 days</button>{/if}</First>
   </div>
 {:else}
