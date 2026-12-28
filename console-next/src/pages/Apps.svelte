@@ -7,7 +7,7 @@
   import { appStands, appTitle, logoNames, personName, reaches, type App } from "$lib/say";
   import { beside, holds, many, room, stamp, when } from "$lib/words";
   import { router } from "../shell/router.svelte";
-  import { view } from "../shell/view.svelte";
+  import { view } from "../shell/look.svelte";
   import Choice from "../parts/Choice.svelte";
   import Fact from "../parts/Fact.svelte";
   import Logo from "../parts/Logo.svelte";
@@ -20,6 +20,7 @@
   import Tiles from "../parts/Tiles.svelte";
 
   const apps = read("/v0/apps"), groups = read("/v0/groups"), users = read("/v0/users");
+  const show = view();
   let find = $state("");
 
   const name = (a: App) => appTitle(apps.value, a.name);
@@ -45,16 +46,12 @@
 
 <Page of={[apps, groups, users]} bind:find findLabel="Search apps" note={apps.value ? beside(many(all.length, "app"), look > 0 && `${look} to look at`) : ""}>
   {#snippet tools()}
-    <Choice bind:value={view.apps} label="Show as" iconOnly options={[{ value: "tiles", label: "Tiles", icon: TilesIcon }, { value: "rows", label: "Rows", icon: RowsIcon }]} />
+    <Choice bind:value={show.as} label="Show as" options={[{ value: "tiles", label: "Tiles", icon: TilesIcon }, { value: "rows", label: "Rows", icon: RowsIcon }]} />
   {/snippet}
-  {#if view.apps === "tiles"}
-    <Tiles {parts} key={(a) => a.name} {...said}>
+  {#if show.as === "tiles"}
+    <Tiles {parts} key={(a) => a.name} {name} {...said}>
       {#snippet picture(a)}<Logo names={logoNames(a)} title={name(a)} large />{/snippet}
-      {#snippet title(a)}
-        {@const s = appStands(a)}
-        <span class="truncate">{name(a)}</span>
-        {#if s.say !== "Runs"}<span class="ml-auto shrink-0 text-xs text-muted-foreground"><Stand {...s} /></span>{/if}
-      {/snippet}
+      {#snippet line(a)}{@const s = appStands(a)}{#if s.say === "Runs"}{a.usedFor ?? who(a)}{:else}<Stand {...s} />{/if}{/snippet}
     </Tiles>
   {:else}
     <Rows

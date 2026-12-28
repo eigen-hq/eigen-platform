@@ -5,7 +5,6 @@ import NeedsYouIcon from "phosphor-svelte/lib/BellIcon";
 import BackupsIcon from "phosphor-svelte/lib/ClockCounterClockwiseIcon";
 import OrganizationIcon from "phosphor-svelte/lib/BuildingsIcon";
 import MailIcon from "phosphor-svelte/lib/EnvelopeSimpleIcon";
-import SettingsIcon from "phosphor-svelte/lib/GearSixIcon";
 import MachinesIcon from "phosphor-svelte/lib/HardDrivesIcon";
 import SecurityIcon from "phosphor-svelte/lib/ShieldCheckIcon";
 import AiIcon from "phosphor-svelte/lib/SparkleIcon";
@@ -24,6 +23,7 @@ import DeviceIcon from "phosphor-svelte/lib/LaptopIcon";
 import TasksIcon from "phosphor-svelte/lib/ListChecksIcon";
 import AgentIcon from "phosphor-svelte/lib/RobotIcon";
 import RoomIcon from "phosphor-svelte/lib/StackIcon";
+import AppearanceIcon from "phosphor-svelte/lib/PaletteIcon";
 import PersonIcon from "phosphor-svelte/lib/UserIcon";
 import GroupsIcon from "phosphor-svelte/lib/UsersThreeIcon";
 
@@ -114,18 +114,12 @@ export const GROUPS: Group[] = [
   },
 ];
 
-/** At the bar's foot. */
-export const SETTINGS: Place = {
-  href: "/settings",
-  label: "Settings",
-  icon: SettingsIcon,
-  tabs: [
-    { href: "/settings", label: "You", icon: PersonIcon },
-    { href: "/settings/updates", label: "Updates", icon: UpdatesIcon },
-  ],
-};
-
-const all = [...GROUPS.flatMap((g) => g.places), SETTINGS];
+/** At the bar's foot, open beside the page one is on: its tabs. */
+export const SETTINGS = [
+  { id: "you", label: "You", icon: PersonIcon },
+  { id: "appearance", label: "Appearance", icon: AppearanceIcon },
+  { id: "updates", label: "Updates", icon: UpdatesIcon },
+] as const;
 
 /** The place whose page or tab a path is. */
-export const placeOf = (path: string) => all.find((p) => p.href === path || p.tabs?.some((t) => t.href === path));
+export const placeOf = (path: string) => GROUPS.flatMap((g) => g.places).find((p) => p.href === path || p.tabs?.some((t) => t.href === path));

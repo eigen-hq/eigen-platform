@@ -6,37 +6,55 @@
   // at the open width and is covered as the edge comes, uncovered as it goes; the
   // ground of the picked place ends where the bar does. The look of the folded
   // bar (a row as wide as its icon) comes once the edge has arrived (`late`).
+  import SettingsIcon from "phosphor-svelte/lib/GearSixIcon";
   import { Button } from "$lib/components/ui/button";
   import * as Sidebar from "$lib/components/ui/sidebar";
   import Mark from "./Mark.svelte";
   import { GROUPS, SETTINGS, placeOf, type Place } from "./places";
-  import { follow, router } from "./router.svelte";
+  import { follow, opened, router, settingsAt } from "./router.svelte";
 
   const bar = Sidebar.useSidebar();
-  const late = "duration-0 group-data-[collapsible=icon]:delay-150";
+  const late = "duration-0 group-data-[collapsible=icon]:delay-(--fold-ms)";
   const here = $derived(placeOf(router.path));
+  // Where the ground of the picked place lies, in px from the first row's top.
+  let rows = $state<HTMLElement>();
+  let down = $state<number>();
+  $effect(() => {
+    const picked = here && rows?.querySelector<HTMLElement>("[aria-current]");
+    down = picked && rows ? picked.getBoundingClientRect().top - rows.getBoundingClientRect().top : undefined;
+  });
   const go = (e: MouseEvent & { currentTarget: EventTarget & HTMLAnchorElement }) => {
     follow(e);
     bar.setOpenMobile(false);
   };
 </script>
 
-{#snippet row(p: Place)}
-  {@const picked = p === here}
-  <Sidebar.MenuItem>
-    <Sidebar.MenuButton
-      isActive={picked}
-      tooltipContent={p.label}
-      class={["ring-inset", late, picked ? "picked" : "text-muted-foreground [&_svg]:text-foreground"].join(" ")}
-    >
-      {#snippet child({ props })}
-        <a {...props} type={undefined} href={p.href} aria-current={picked ? "page" : undefined} onclick={go}>
-          <p.icon />
-          <span>{p.label}</span>
-        </a>
-      {/snippet}
-    </Sidebar.MenuButton>
-  </Sidebar.MenuItem>
+<!-- The places; a second time in the ground's own ink, only to look at (`lit`). -->
+{#snippet places(lit: boolean)}
+  {#each GROUPS as group (group.places[0]!.href)}
+    <Sidebar.Group>
+      <!-- Folded, its name goes and its room stays: no row moves up or down. -->
+      {#if group.label}<Sidebar.GroupLabel class="{late} group-data-[collapsible=icon]:mt-0">{group.label}</Sidebar.GroupLabel>{/if}
+      <Sidebar.Menu class="gap-1">
+        {#each group.places as p (p.href)}
+          <Sidebar.MenuItem>
+            <Sidebar.MenuButton
+              tooltipContent={lit ? undefined : p.label}
+              class={["ring-inset", late, lit ? "text-primary-foreground" : "text-muted-foreground [&_svg]:text-foreground"].join(" ")}
+            >
+              {#snippet child({ props })}
+                {#if lit}
+                  <div {...props}><p.icon /><span>{p.label}</span></div>
+                {:else}
+                  <a {...props} type={undefined} href={p.href} aria-current={p === here ? "page" : undefined} onclick={go}><p.icon /><span>{p.label}</span></a>
+                {/if}
+              {/snippet}
+            </Sidebar.MenuButton>
+          </Sidebar.MenuItem>
+        {/each}
+      </Sidebar.Menu>
+    </Sidebar.Group>
+  {/each}
 {/snippet}
 
 <Sidebar.Root collapsible="icon" class="overflow-x-clip border-none">
@@ -56,18 +74,14 @@
   </Sidebar.Header>
 
   <Sidebar.Content class="@container relative isolate overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
-    <nav aria-label="Main" class="min-w-(--sidebar-width)">
-      {#each GROUPS as group (group.places[0]!.href)}
-        <Sidebar.Group>
-          <!-- Folded, its name goes and its room stays: no row moves up or down. -->
-          {#if group.label}<Sidebar.GroupLabel class="{late} group-data-[collapsible=icon]:mt-0">{group.label}</Sidebar.GroupLabel>{/if}
-          <Sidebar.Menu class="gap-1">
-            {#each group.places as p (p.href)}{@render row(p)}{/each}
-          </Sidebar.Menu>
-        </Sidebar.Group>
-      {/each}
-    </nav>
-    {#if here && here !== SETTINGS}<div class="ground"></div>{/if}
+    <nav bind:this={rows} aria-label="Main" class="min-w-(--sidebar-width)">{@render places(false)}</nav>
+    <!-- The ground of the place one is on: one for all rows, so it glides to the next. In it lie
+         the same rows in light ink, in the same spot: words turn light only where it is just now. -->
+    {#if down !== undefined}
+      <div class="ground" style:--down="{down}px" inert aria-hidden="true">
+        <div class="lit">{@render places(true)}</div>
+      </div>
+    {/if}
   </Sidebar.Content>
 
   <!-- Folded, the settings go up over the fold button, along with the edge. -->
@@ -82,40 +96,28 @@
     {/if}
     <Button
       size="icon"
-      variant={here === SETTINGS ? "default" : "ghost"}
-      class={["settings", here === SETTINGS ? "" : "text-muted-foreground"].join(" ")}
-      href={SETTINGS.href}
-      title={SETTINGS.label}
-      aria-label={SETTINGS.label}
-      aria-current={here === SETTINGS ? "page" : undefined}
+      variant={router.settings ? "default" : "ghost"}
+      class={["settings", router.settings ? "" : "text-muted-foreground"].join(" ")}
+      href={router.settings ? opened() : settingsAt(SETTINGS[0].id)}
+      title="Settings"
+      aria-label="Settings"
+      aria-expanded={!!router.settings}
       onclick={go as never}
     >
-      <SETTINGS.icon />
+      <SettingsIcon />
     </Button>
   </Sidebar.Footer>
 </Sidebar.Root>
 
 <style>
   :global {
-    [data-sidebar="menu-button"] svg {
-      transition: color 300ms cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    [data-sidebar="menu-button"].picked {
-      anchor-name: --picked;
-      &,
-      &:hover,
-      &:active {
-        background: var(--primary);
-        color: var(--primary-foreground);
-      }
-    }
     .settings {
       position: absolute;
       bottom: 0.5rem;
       left: 2.75rem;
       transition:
-        left 150ms linear,
-        bottom 150ms linear;
+        left var(--fold-ms) linear,
+        bottom var(--fold-ms) linear;
     }
     [data-collapsible="icon"] .settings {
       bottom: 2.75rem;
@@ -124,39 +126,34 @@
     [data-mobile="true"] .settings {
       left: 0.5rem;
     }
+    /* A length, so the ground and the rows in it move by it as one. */
+    @property --down {
+      syntax: "<length>";
+      inherits: true;
+      initial-value: 0px;
+    }
   }
-  /* The ground of the place one is on: one for all rows, so it glides to the
-     next. As high as its row, as wide as the bar. */
+  /* As high as a row, as wide as the bar. */
   .ground {
-    display: none;
+    position: absolute;
+    top: var(--down);
+    left: 0.5rem;
+    width: calc(100cqw - 1rem);
+    height: 2rem;
+    overflow: clip;
+    pointer-events: none;
+    border-radius: var(--radius-md);
+    background: var(--primary);
+    transition: --down var(--motion-ms) cubic-bezier(0.4, 0, 0.2, 1);
   }
-  @supports (anchor-name: --picked) {
-    :global([data-sidebar="menu-button"].picked) {
-      &,
-      &:hover,
-      &:active {
-        background: transparent;
-      }
-    }
-    .ground {
-      display: block;
-      position: absolute;
-      position-anchor: --picked;
-      top: anchor(top);
-      left: 0.5rem;
-      width: calc(100cqw - 1rem);
-      height: 2rem;
-      z-index: -1;
-      border-radius: var(--radius-md);
-      background: var(--primary);
-      transition: top 300ms cubic-bezier(0.4, 0, 0.2, 1);
-    }
+  .lit {
+    position: absolute;
+    top: calc(-1 * var(--down));
+    left: -0.5rem;
+    width: max-content;
+    min-width: var(--sidebar-width);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .ground,
-    :global(.settings),
-    :global([data-sidebar="menu-button"] svg) {
-      transition: none;
-    }
+  :global(nav:has([aria-current]:focus-visible)) + .ground {
+    box-shadow: 0 0 0 2px var(--ring);
   }
 </style>

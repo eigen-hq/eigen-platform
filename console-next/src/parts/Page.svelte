@@ -1,15 +1,18 @@
 <script lang="ts">
   // A page as Eigen Office lays it out, each part a row of 32px on the side
-  // bar's grid: the title beside the mark, a free row, the tabs beside the
-  // first place, the list under them. What is open stands at the right.
-  import type { Snippet } from "svelte";
-  import FindIcon from "phosphor-svelte/lib/MagnifyingGlassIcon";
-  import { Input } from "$lib/components/ui/input";
+  // bar's grid: the path beside the mark, a free row, the title beside the first
+  // place, the tabs and tools, then the list. What is open lies over it at the
+  // right; the head's buttons give way to it, the list goes on under it.
+  import { onMount, type Snippet } from "svelte";
+  import BackIcon from "phosphor-svelte/lib/CaretLeftIcon";
+  import OnIcon from "phosphor-svelte/lib/CaretRightIcon";
   import * as Sidebar from "$lib/components/ui/sidebar";
   import type { Failure } from "$lib/api/read.svelte";
   import { follow, router } from "../shell/router.svelte";
   import { placeOf } from "../shell/places";
-  import Nothing from "./Nothing.svelte";
+  import { arrive } from "../shell/slide";
+  import There from "./There.svelte";
+  import Search from "./Search.svelte";
 
   let {
     note = "",
@@ -33,82 +36,95 @@
   } = $props();
 
   const place = $derived(placeOf(router.path));
-  const missing = $derived(of.filter((r) => r.value === undefined));
-  const failed = $derived(missing.find((r) => r.failure));
+  /** The tab one is on, where it is not the place's own page. */
+  const tab = $derived(place?.tabs?.find((t) => t.href === router.path && t.href !== place.href));
+  const ready = $derived(of.every((r) => r.value !== undefined) || of.some((r) => r.value === undefined && r.failure));
+  let searching = $state(false);
+
+  let list: HTMLElement;
+  let tabs = $state<HTMLElement>();
+  let there = $state.raw(() => {});
+  onMount(() => {
+    there = arrive(router.path, list, tabs);
+  });
+  $effect(() => {
+    if (ready) there();
+  });
+
+  const step = "flex size-8 items-center justify-center rounded-lg text-foreground/60 outline-none enabled:cursor-pointer enabled:hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 [&_svg]:size-4";
 </script>
 
-{#snippet search()}
-  {#if find !== undefined}
-    <label class="relative flex items-center">
-      <FindIcon class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
-      <Input type="search" bind:value={find} placeholder={findLabel} aria-label={findLabel} class="h-8 border-none bg-input/50 pl-8.5 shadow-none sm:w-52 pointer-coarse:h-9 dark:bg-input/30" />
-    </label>
-  {/if}
+{#snippet ends()}
+  <div class={["ml-auto flex h-full items-center gap-2", searching ? "min-w-0 max-sm:flex-1" : "shrink-0"]}>
+    {#if find !== undefined}<Search bind:value={find} bind:open={searching} label={findLabel} />{/if}
+    {@render tools?.()}
+  </div>
 {/snippet}
 
-<div class="flex h-svh min-w-0 flex-1 overflow-x-clip">
-  <div class="flex min-w-0 flex-1 flex-col p-2 pb-0">
-    <header class="flex h-8 shrink-0 items-center gap-3 pointer-coarse:h-9">
-      <Sidebar.Trigger size="icon" class="-mr-1 md:hidden" />
-      <h1 class="shrink-0 text-2xl font-semibold tracking-tight md:pl-2.5">{place?.label}</h1>
-      <p class="min-w-0 truncate pt-1 text-sm text-muted-foreground">{note}</p>
-    </header>
-    <div class="mt-10 flex h-8 shrink-0 items-center gap-2 pointer-coarse:h-9">
-      {#if place?.tabs}
-        <nav aria-label={place.label} class="no-scrollbar tabs relative flex h-full min-w-0 items-center gap-1 overflow-x-auto">
-          {#each place.tabs as t (t.href)}
-            {@const here = t.href === router.path}
-            <a
-              href={t.href}
-              onclick={follow}
-              aria-current={here ? "page" : undefined}
-              class={["tab flex h-full shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset", here ? "text-foreground" : "text-foreground/60 hover:text-foreground"]}
-            >
-              <t.icon class="size-4 shrink-0" />
-              {t.label}
-            </a>
-          {/each}
-          <div class="line"></div>
-        </nav>
-      {/if}
-      <div class="ml-auto flex shrink-0 items-center gap-2">
-        <div class="max-sm:hidden">{@render search()}</div>
-        {@render tools?.()}
-      </div>
+<div class="page flex h-svh min-w-0 flex-1 flex-col overflow-x-clip p-2 pb-0">
+  <div class="gives-way flex h-8 shrink-0 items-center gap-2 pl-0.5 pointer-coarse:h-9">
+    <Sidebar.Trigger size="icon" class="md:hidden" />
+    <div role="group" aria-label="Where you were" class="flex shrink-0 max-md:hidden">
+      <button type="button" class={step} disabled={!router.back} onclick={() => history.back()} aria-label="Back" title="Back"><BackIcon /></button>
+      <button type="button" class={step} disabled={!router.forward} onclick={() => history.forward()} aria-label="Forward" title="Forward"><OnIcon /></button>
     </div>
-    <!-- A phone has no room for it beside the tabs. -->
-    <div class="mt-1 sm:hidden">{@render search()}</div>
-    <div class="no-scrollbar @container mt-1 min-h-0 flex-1 overflow-y-auto pb-8">
-      {#if failed?.failure}
-        <Nothing title={failed.failure.error} text={failed.failure.detail} again={() => missing.forEach((r) => r.again())} />
-      {:else if !missing.length}
-        {@render children()}
-      {/if}
+    <nav aria-label="Path" class="min-w-0">
+      <ol class="flex items-center gap-1.5 text-sm text-muted-foreground">
+        {#if place && tab}
+          <li class="flex min-w-0 items-center gap-1"><a href={place.href} onclick={follow} class="truncate rounded-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">{place.label}</a><OnIcon class="size-3.5 shrink-0" /></li>
+        {/if}
+        <li class="min-w-0 truncate text-foreground" aria-current="page">{(tab ?? place)?.label}</li>
+      </ol>
+    </nav>
+  </div>
+
+  <!-- The tools stand beside the tabs; without tabs beside the title. On a phone the open search takes the row. -->
+  <header class="gives-way mt-10 flex h-8 shrink-0 items-center gap-2 pointer-coarse:h-9">
+    <div class={["flex min-w-0 items-baseline gap-3 pl-2.5", searching && !place?.tabs && "max-sm:hidden"]}>
+      <h1 class="shrink-0 text-2xl font-semibold tracking-tight">{place?.label}</h1>
+      <p class="min-w-0 truncate text-sm text-muted-foreground">{note}</p>
+    </div>
+    {#if !place?.tabs}{@render ends()}{/if}
+  </header>
+
+  {#if place?.tabs}
+    <div class="gives-way mt-1 flex h-8 shrink-0 items-center gap-2 pointer-coarse:h-9">
+      <nav bind:this={tabs} data-tabs aria-label={place.label} class={["line-tabs no-scrollbar min-w-0 overflow-x-auto overflow-y-hidden", searching && "max-sm:hidden"]}>
+        {#each place.tabs as t (t.href)}
+          {@const here = t.href === router.path}
+          <a href={t.href} onclick={follow} aria-current={here ? "page" : undefined} data-picked={here ? "" : undefined} class="line-tab"><t.icon />{t.label}</a>
+        {/each}
+      </nav>
+      {@render ends()}
+    </div>
+  {/if}
+
+  <div class="relative mt-1 min-h-0 flex-1 overflow-x-clip">
+    <div bind:this={list} data-list class="no-scrollbar @container relative h-full overflow-auto pb-8">
+      <There {of} {children} />
+      <div class="room"></div>
     </div>
   </div>
   {@render panel?.()}
 </div>
 
 <style>
-  .tab[aria-current] {
-    anchor-name: --tab;
+  .gives-way {
+    transition: margin-right var(--motion-ms) cubic-bezier(0.4, 0, 0.2, 1);
   }
-  /* The picked tab's line, one for all of them, so it glides to the next. */
-  .line {
+  /* Scrolled sideways, what lies under the panel comes out. */
+  .room {
     position: absolute;
-    position-anchor: --tab;
-    bottom: 0;
-    left: anchor(left);
-    width: anchor-size(width);
-    height: 2px;
-    background: var(--foreground);
-    transition:
-      left 200ms ease-out,
-      width 200ms ease-out;
+    top: 0;
+    left: 100%;
+    height: 1px;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .line {
-      transition: none;
+  @media (width >= 64rem) {
+    :global(main:has([data-panel]:not([inert]))) .gives-way {
+      margin-right: var(--spacing-panel);
+    }
+    :global(main:has([data-panel]:not([inert]))) .room {
+      width: calc(var(--spacing-panel) + 1rem);
     }
   }
 </style>

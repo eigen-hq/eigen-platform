@@ -14,7 +14,7 @@
   import Rows from "../parts/Rows.svelte";
   import Stand from "../parts/Stand.svelte";
 
-  const users = read("/v0/users"), groups = read("/v0/groups"), apps = read("/v0/apps");
+  const me = read("/v0/whoami"), users = read("/v0/users"), groups = read("/v0/groups"), apps = read("/v0/apps");
   let find = $state("");
   const all = $derived([...(users.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)));
   const shown = $derived(all.filter((u) => holds(find, u.name, u.email, u.username)));
@@ -36,10 +36,10 @@
   }
 </script>
 
-{#snippet mark(u: User)}<Face name={u.name} />{/snippet}
+{#snippet mark(u: User)}<Face name={u.name} own={u.username === me.value?.username} />{/snippet}
 {#snippet stand(u: User)}<Stand {...stands(u)} />{/snippet}
 
-<Page of={[users, groups, apps]} bind:find findLabel="Search people">
+<Page of={[me, users, groups, apps]} bind:find findLabel="Search people">
   <Rows
     label="Name"
     {parts}
@@ -58,7 +58,7 @@
   {#snippet panel()}
     {#if open}
       <Panel title={open.name}>
-        {#snippet mark()}<Face name={open.name} />{/snippet}
+        {#snippet mark()}<Face name={open.name} own={open.username === me.value?.username} />{/snippet}
         <Fact label="State">{@render stand(open)}</Fact>
         <Fact label="Mail" text={open.email} />
         <Fact label="Signs in as" text={open.username} />

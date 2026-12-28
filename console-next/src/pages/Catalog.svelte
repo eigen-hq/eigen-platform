@@ -5,7 +5,7 @@
   import { read } from "$lib/api/read.svelte";
   import { holds, many } from "$lib/words";
   import { router } from "../shell/router.svelte";
-  import { view } from "../shell/view.svelte";
+  import { view } from "../shell/look.svelte";
   import Choice from "../parts/Choice.svelte";
   import Fact from "../parts/Fact.svelte";
   import Logo from "../parts/Logo.svelte";
@@ -16,6 +16,7 @@
 
   type Entry = components["schemas"]["CatalogEntry"];
   const catalog = read("/v0/catalog");
+  const show = view();
   let find = $state("");
   const all = $derived([...(catalog.value ?? [])].sort((a, b) => a.title.localeCompare(b.title)));
   const parts = $derived([{ items: all.filter((e) => holds(find, e.title, e.usedFor, e.category, e.description, ...e.capabilities.map((c) => c.title))) }]);
@@ -27,12 +28,12 @@
 
 <Page of={[catalog]} bind:find findLabel="Search the catalog" note={catalog.value ? many(all.length, "app") : ""}>
   {#snippet tools()}
-    <Choice bind:value={view.apps} label="Show as" iconOnly options={[{ value: "tiles", label: "Tiles", icon: TilesIcon }, { value: "rows", label: "Rows", icon: RowsIcon }]} />
+    <Choice bind:value={show.as} label="Show as" options={[{ value: "tiles", label: "Tiles", icon: TilesIcon }, { value: "rows", label: "Rows", icon: RowsIcon }]} />
   {/snippet}
-  {#if view.apps === "tiles"}
-    <Tiles {parts} key={(e) => e.name} {...said}>
+  {#if show.as === "tiles"}
+    <Tiles {parts} key={(e) => e.name} name={(e) => e.title} {...said}>
       {#snippet picture(e)}<Logo names={[e.name]} title={e.title} large />{/snippet}
-      {#snippet title(e)}<span class="truncate">{e.title}</span><span class="ml-auto min-w-0 truncate text-xs text-muted-foreground">{e.usedFor}</span>{/snippet}
+      {#snippet line(e)}{e.usedFor}{/snippet}
     </Tiles>
   {:else}
     <Rows

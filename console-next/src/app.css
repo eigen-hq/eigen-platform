@@ -47,6 +47,130 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --spacing-panel: min(clamp(32rem, 30vw, 64rem), 100vw);
+}
+
+/* A side panel, over the page; on a phone a sheet, which is not glass. */
+@utility panel-glass {
+  background-color: var(--popover);
+  box-shadow: var(--shadow-2xl);
+  @media (width >= 48rem) {
+    background-color: color-mix(in oklab, var(--popover) 50%, transparent);
+    backdrop-filter: blur(12px) saturate(1.5);
+    /* Its grey words nearer to the ink: they stay readable over what lies under the glass. */
+    --muted-foreground: color-mix(in oklab, var(--foreground) 72%, var(--background));
+  }
+}
+
+/* Tabs in a row, the picked one underlined (shadcn's line variant). One line for all of them, so it
+   glides to the next. */
+@utility line-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: --spacing(1);
+  height: 100%;
+  padding: 3px;
+  anchor-scope: --picked-tab;
+  & > [data-picked] {
+    color: var(--foreground);
+    anchor-name: --picked-tab;
+  }
+  @supports (anchor-scope: --picked-tab) {
+    &::after {
+      content: "";
+      position: absolute;
+      position-anchor: --picked-tab;
+      bottom: 0;
+      left: anchor(left);
+      width: anchor-size(width);
+      height: 2px;
+      background: var(--foreground);
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          left 200ms ease-out,
+          width 200ms ease-out;
+      }
+    }
+  }
+  @supports not (anchor-scope: --picked-tab) {
+    & > [data-picked] {
+      box-shadow: 0 3px 0 -1px var(--foreground);
+    }
+  }
+}
+/* What sets a value: the same tabs on one ground, the picked one raised (shadcn's default look). */
+@utility value-tabs {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 3px;
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  anchor-scope: --picked-value;
+  & > [data-picked] {
+    color: var(--foreground);
+    anchor-name: --picked-value;
+  }
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    position-anchor: --picked-value;
+    top: anchor(top);
+    left: anchor(left);
+    width: anchor-size(width);
+    height: anchor-size(height);
+    border-radius: var(--radius-md);
+    background: var(--background);
+    box-shadow: var(--shadow-sm);
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        left 200ms ease-out,
+        width 200ms ease-out;
+    }
+  }
+  .dark &::before {
+    border: 1px solid var(--input);
+    background: color-mix(in oklab, var(--input) 30%, transparent);
+  }
+  @supports not (anchor-scope: --picked-value) {
+    &::before {
+      display: none;
+    }
+    & > [data-picked] {
+      background: var(--background);
+    }
+  }
+}
+@utility line-tab {
+  display: inline-flex;
+  height: calc(100% - 1px);
+  flex: none;
+  align-items: center;
+  gap: --spacing(1.5);
+  padding-inline: calc(--spacing(1.5) + 1px);
+  border-radius: var(--radius-md);
+  outline: none;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--foreground) 60%, transparent);
+  transition: color 200ms ease-out;
+  &:hover {
+    color: var(--foreground);
+  }
+  &:focus-visible,
+  &:has(:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--ring);
+  }
+  & svg {
+    width: --spacing(4);
+    height: --spacing(4);
+    flex-shrink: 0;
+  }
 }
 
 :root {
@@ -118,11 +242,59 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* What one sets under Settings, Appearance (shell/look.svelte.ts). */
+:root {
+  --own-green: #1eaa6d;
+  --own-blue: #6595e5;
+  --own-yellow: #ffb100;
+  --own-red: #fc6064;
+  --own-violet: #a259ff;
+  --own: var(--own-blue);
+  --motion-ms: 300ms;
+  --fold-ms: 150ms;
+  /* A tile is two rows high and at least as wide as the side bar's rows. */
+  --tile-height: 4.25rem;
+  --tile-width: 16rem;
+  --tile-gap: --spacing(2);
+  --tile-logo: calc(var(--tile-height) - 2 * var(--tile-gap));
+  &[data-color="green"] {
+    --own: var(--own-green);
+  }
+  &[data-color="yellow"] {
+    --own: var(--own-yellow);
+  }
+  &[data-color="red"] {
+    --own: var(--own-red);
+  }
+  &[data-color="violet"] {
+    --own: var(--own-violet);
+  }
+  &[data-tiles="small"] {
+    --tile-height: 2rem;
+    --tile-width: 11rem;
+    --tile-gap: --spacing(1);
+  }
+  &[data-tiles="large"] {
+    --tile-height: 6.5rem;
+    --tile-width: 22rem;
+    --tile-gap: --spacing(3);
+  }
+  /* Wins over what is set: who wants no movement gets none. */
+  @media (prefers-reduced-motion: reduce) {
+    --motion-ms: 0ms !important;
+    --fold-ms: 0ms !important;
+  }
+}
+::selection {
+  background: color-mix(in oklab, var(--own) 35%, transparent);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;
+    caret-color: var(--own);
   }
 }

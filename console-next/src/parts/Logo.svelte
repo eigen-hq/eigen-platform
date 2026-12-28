@@ -8,7 +8,7 @@
   const initials = $derived(kind.split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join(""));
 </script>
 
-<span class={["inline-flex shrink-0 items-center justify-center rounded-[25%] bg-white font-medium text-neutral-600 ring-1 ring-black/8 ring-inset", large ? "size-14 text-lg" : "size-6 text-[0.625rem]"]}>
+<span class={["inline-flex shrink-0 items-center justify-center rounded-[25%] bg-white font-medium text-neutral-600 ring-1 ring-black/8 ring-inset", large ? "size-(--tile-logo) text-base" : "size-6 text-[0.625rem]"]}>
   {#if found && "url" in found}
     <img src={found.url} alt="" class="size-3/5 object-contain" />
   {:else if found}

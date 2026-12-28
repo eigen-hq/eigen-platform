@@ -21,13 +21,13 @@
   import SignIn from "./pages/SignIn.svelte";
   import Storage from "./pages/Storage.svelte";
   import Tasks from "./pages/Tasks.svelte";
-  import Updates from "./pages/Updates.svelte";
   import Vulnerabilities from "./pages/Vulnerabilities.svelte";
-  import You from "./pages/You.svelte";
   import Nothing from "./parts/Nothing.svelte";
+  import Settings from "./settings/Settings.svelte";
   import SideBar from "./shell/SideBar.svelte";
   import { placeOf } from "./shell/places";
   import { router } from "./shell/router.svelte";
+  import { leave } from "./shell/slide";
 
   // The page behind each address of places.ts.
   const pages: Record<string, Component> = {
@@ -52,10 +52,14 @@
     "/security": SignIn,
     "/security/vulnerabilities": Vulnerabilities,
     "/security/changes": Changes,
-    "/settings": You,
-    "/settings/updates": Updates,
   };
-  const View = $derived(pages[router.path]);
+  const path = $derived(router.path);
+  // Told before the page of a path goes, while it still stands as it was.
+  $effect.pre(() => {
+    const p = path;
+    return () => leave(p);
+  });
+  const View = $derived(pages[path]);
   const title = $derived(placeOf(router.path)?.label ?? "Page not found");
   // Folded or open as they left it (the bar writes this down itself).
   const open = !document.cookie.includes("sidebar_state=false");
@@ -75,5 +79,6 @@
         <Nothing title="There is no page here" text="The address may be old. Every page is in the side bar." />
       </div>
     {/if}
+    {#if router.settings}<Settings />{/if}
   </main>
 </Sidebar.Provider>
