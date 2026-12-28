@@ -20,15 +20,6 @@ Back up the original instead.
 manual, by {~who}
   von Hand, durch {who|the platform=die Plattform|{who}}
 
-The backup is running already
-  Das Backup läuft schon
-
-One of {name} started just now.
-  Eins von {name} hat gerade erst begonnen.
-
-Wait until it is done; it shows under Backups.
-  Warte, bis es fertig ist. Du siehst es unter Backups.
-
 // {count}: …
 // {who}: the platform | …
 manual, by {~who}, {~count} at once
