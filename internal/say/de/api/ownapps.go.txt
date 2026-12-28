@@ -8,5 +8,11 @@ Own apps answer under a domain of their own, so none of them reads along in the 
 Whoever set up this cell gives its installer a second domain.
   Wer die Plattform eingerichtet hat, gibt dem Installer eine zweite Domain an.
 
-deploy {x} is not yours: you see and change only the deploys of your own apps
-  Die Installation {x} gehört nicht dir: Du siehst und änderst nur die deiner eigenen Apps
+This app belongs to somebody else
+  Diese App gehört jemand anderem
+
+You see and change only your own apps.
+  Du siehst und änderst nur deine eigenen Apps.
+
+Ask the person it belongs to.
+  Frag die Person, der sie gehört.

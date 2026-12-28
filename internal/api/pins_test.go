@@ -162,7 +162,7 @@ func TestOwnManifestPlacedByItsImages(t *testing.T) {
 	arm := newHarness(t, machine("m2", "arm64"))
 	arm.server.Resolve = h.server.Resolve
 	code, body = arm.do("POST", "/v0/apps", "admin", map[string]any{"name": "legacy", "manifest": own})
-	if msg, _ := field(body, "error").(string); code != 409 || msg != "The image runs on linux/amd64; the cell's machines are arm64. Nothing changed." {
+	if msg, _ := field(body, "detail").(string); code != 409 || msg != "The image runs on linux/amd64; the cell's machines are arm64. Nothing changed." {
 		t.Errorf("arm64 cell: %d %v", code, body)
 	}
 

@@ -170,7 +170,7 @@ func (s *Server) postponeUpdate(w http.ResponseWriter, r *http.Request, c *Calle
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
 	if in.Windows < 1 || in.Windows > 30 || len([]rune(in.Reason)) > 200 {
-		return errorf(http.StatusBadRequest, "windows is 1 to 30, reason at most 200 characters")
+		return errorf(http.StatusBadRequest, "The update cannot wait like this | It waits for 30 nights at most, and the reason has at most 200 characters. | Choose fewer nights, or shorten the reason.")
 	}
 	now := time.Now()
 	name := r.PathValue("name")
@@ -273,7 +273,7 @@ func (s *Server) getUpdateNotes(w http.ResponseWriter, r *http.Request, c *Calle
 		}
 		i := slices.IndexFunc(list, func(u pendingUpdate) bool { return u.App == name })
 		if i < 0 {
-			return errorf(http.StatusNotFound, "no update of %q waits; name the version to read its notes", name)
+			return errorf(http.StatusNotFound, "No update of this app waits | It was installed meanwhile. | Load the page again. | raw: %q; name the version to read its notes", name)
 		}
 		version = list[i].To
 	}

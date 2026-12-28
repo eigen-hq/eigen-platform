@@ -422,7 +422,7 @@ func (s *Server) againDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 		}
 	default:
 		if req.Text != "" {
-			return errorf(http.StatusBadRequest, "text: only a compose or manifest deploy takes a new file")
+			return errorf(http.StatusBadRequest, "This app takes no new file | It does not come from a file. | Start it again without one.")
 		}
 	}
 	if ref := strings.TrimSpace(req.Ref); ref != "" {
@@ -440,7 +440,7 @@ func (s *Server) againDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	case len(note) > 2000:
 		return errorf(http.StatusBadRequest, "This note is too long | About 2000 characters are the most. | Make it shorter.")
 	case note != "" && start == nil:
-		return errorf(http.StatusBadRequest, "note: deploy %s was never started, so no packer reads it", old.Name)
+		return errorf(http.StatusBadRequest, "Nobody would read this note | The app was never started, so no agent works on it. | Start it first. | raw: deploy %s", old.Name)
 	}
 	if start != nil {
 		if err := s.mayStartPersonal(r.Context(), c, start.Mode); err != nil {

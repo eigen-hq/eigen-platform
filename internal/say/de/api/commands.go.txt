@@ -88,6 +88,9 @@ Change the database of {title}
 command
   Befehl
 
+This rule is not there any more
+  Diese Regel gibt es nicht mehr
+
 // {like}: …
 Commands like `{~like}` wait for a person again in {name}
   Befehle wie `{like}` brauchen in {name} wieder eine Genehmigung

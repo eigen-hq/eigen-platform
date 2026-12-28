@@ -94,15 +94,15 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		}
 		js, err := oneYAMLDocument(req.ManifestYAML)
 		if err != nil {
-			return errorf(http.StatusBadRequest, "manifest: %v", err)
+			return errorf(http.StatusBadRequest, "The file of this app cannot be read | It has a typing mistake, or a line is indented wrongly. Nothing was installed. | Correct the place the details name. | raw: %v", err)
 		}
 		dec := json.NewDecoder(bytes.NewReader(js))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&doc); err != nil {
-			return errorf(http.StatusBadRequest, "manifest: %v", err)
+			return errorf(http.StatusBadRequest, "The file of this app cannot be read | It has a typing mistake, or a line is indented wrongly. Nothing was installed. | Correct the place the details name. | raw: %v", err)
 		}
 		if doc.APIVersion != cellv1.GroupVersion.String() || doc.Kind != "App" || len(doc.Spec) == 0 || string(doc.Spec) == "null" {
-			return errorf(http.StatusBadRequest, "manifest: an App with apiVersion %s, kind App and a spec, as in the catalog", cellv1.GroupVersion)
+			return errorf(http.StatusBadRequest, "This file does not describe an app | An app's file starts like the ones in the catalog. | Take one of those as a start. | raw: expected apiVersion %s, kind App and a spec", cellv1.GroupVersion)
 		}
 		if req.Name == "" {
 			req.Name = doc.Metadata.Name
@@ -161,7 +161,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return err
 		}
 		if name == "" {
-			return errorf(http.StatusBadRequest, "name is required with a manifest")
+			return errorf(http.StatusBadRequest, "The name is missing | Every app needs one. | Type a name.")
 		}
 		// Nobody maintains this manifest: approvers must read it.
 		risk = "high"
@@ -234,7 +234,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := s.Kube.Create(r.Context(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: spec}, client.DryRunAll); err != nil {
 		switch {
 		case apierrors.IsInvalid(err), apierrors.IsBadRequest(err):
-			return errorf(http.StatusBadRequest, "manifest: %v", err)
+			return errorf(http.StatusBadRequest, "The app cannot be installed as it is described | One of its settings does not fit. Nothing was installed. | Correct what the details name, or let an agent do it. | raw: %v", err)
 		case apierrors.IsAlreadyExists(err):
 			return nameTaken(name)
 		}
@@ -329,7 +329,7 @@ func (s *Server) officeFree(ctx context.Context, was, spec *cellv1.AppSpec) erro
 	}
 	for _, o := range spec.Needs.Outbound {
 		if _, why := o.Office(cellNet); o.Address != "" && why != "" {
-			return errorf(http.StatusBadRequest, "needs.outbound: %s", why)
+			return errorf(http.StatusBadRequest, "The app cannot reach this address in your network | This is what stands in the way: %s. | Change the address, then try again.", why)
 		}
 		// A name is looked up now, so a name the cell cannot resolve or
 		// one that points at what stays closed is refused at once (E-424).
@@ -340,10 +340,10 @@ func (s *Server) officeFree(ctx context.Context, was, spec *cellv1.AppSpec) erro
 		addrs, err := cellv1.LookupAddrs(at, lookup, o.Address, cellNet.IPv6)
 		cancel()
 		if err != nil {
-			return errorf(http.StatusBadRequest, "needs.outbound: %s", o.NotFound())
+			return errorf(http.StatusBadRequest, "The app cannot reach this address in your network | This is what stands in the way: %s. | Change the address, then try again.", o.NotFound())
 		}
 		if why := o.Checked(addrs, cellNet); why != "" {
-			return errorf(http.StatusBadRequest, "needs.outbound: %s", why)
+			return errorf(http.StatusBadRequest, "The app cannot reach this address in your network | This is what stands in the way: %s. | Change the address, then try again.", why)
 		}
 		at, cancel = context.WithTimeout(ctx, 5*time.Second)
 		public, err := s.publicLookup(at, o.Address)

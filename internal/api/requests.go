@@ -432,10 +432,10 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 	spec := cellv1.RequestSpec{Kind: req.Kind, Person: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Via: viaOf(c),
 		What: strings.TrimSpace(req.What), For: cmp.Or(req.For, "me"), Groups: req.Groups, Until: req.Until, Product: strings.TrimSpace(req.Product)}
 	if n := utf8.RuneCountInString(spec.What); n > maxRequestText {
-		return errorf(http.StatusBadRequest, "what: %d characters, at most %d", n, maxRequestText)
+		return errorf(http.StatusBadRequest, "This is too long | It has %d characters, and %d are the most. | Say it shorter.", n, maxRequestText)
 	}
 	if utf8.RuneCountInString(spec.Product) > 300 || strings.ContainsAny(spec.Product, "\r\n") {
-		return errorf(http.StatusBadRequest, "product: a name or a link, at most 300 characters on one line")
+		return errorf(http.StatusBadRequest, "The product does not fit | A name or a link goes here, on one line of at most 300 characters. | Shorten it.")
 	}
 	switch spec.For {
 	case "me", "everyone":
@@ -716,7 +716,7 @@ func (s *Server) onMine(w http.ResponseWriter, r *http.Request, c *Caller, chang
 func requestText(s string) (string, error) {
 	s = strings.TrimSpace(s)
 	if n := utf8.RuneCountInString(s); n == 0 || n > maxRequestText {
-		return "", errorf(http.StatusBadRequest, "text: 1 to %d characters", maxRequestText)
+		return "", errorf(http.StatusBadRequest, "Your message does not fit | It has 1 to %d characters. | Write a few words.", maxRequestText)
 	}
 	return s, nil
 }

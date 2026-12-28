@@ -1,3 +1,12 @@
+The update cannot wait like this
+  Das Update lässt sich so nicht verschieben
+
+It waits for 30 nights at most, and the reason has at most 200 characters.
+  Es wartet höchstens 30 Nächte, und die Begründung hat höchstens 200 Zeichen.
+
+Choose fewer nights, or shorten the reason.
+  Wähle weniger Nächte oder kürze die Begründung.
+
 No update waits here
   Hier wartet kein Update
 
@@ -12,6 +21,12 @@ This update is not there any more
 
 See what waits now.
   Sieh nach, was jetzt wartet.
+
+No update of this app waits
+  Für diese App steht kein Update an
+
+It was installed meanwhile.
+  Es wurde inzwischen installiert.
 
 This is no version
   Das ist keine Version

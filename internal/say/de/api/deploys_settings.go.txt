@@ -13,9 +13,6 @@ This install does not run yet
 Nobody started it.
   Niemand hat sie gestartet.
 
-Start it first.
-  Starte sie zuerst.
-
 {name} belongs to {owner}, and only they decide on its updates.
   {name} gehört {owner}. Nur diese Person entscheidet über die Updates.
 

@@ -738,7 +738,7 @@ func TestUpdateChecksManifest(t *testing.T) {
 	port := func(n int) map[string]any {
 		return map[string]any{"patch": map[string]any{"access": map[string]any{"ports": []any{map[string]any{"name": "media", "port": n, "protocol": "UDP"}}}}}
 	}
-	if code, body := h.do("PATCH", "/v0/apps/notes", "admin", port(30080)); code != 400 || !strings.Contains(field(body, "error").(string), "30000-32767") {
+	if code, body := h.do("PATCH", "/v0/apps/notes", "admin", port(30080)); code != 400 || !strings.Contains(fmt.Sprint(field(body, "raw")), "30000-32767") {
 		t.Errorf("a port the cell keeps: %d %v", code, body)
 	}
 	conflicts = 1

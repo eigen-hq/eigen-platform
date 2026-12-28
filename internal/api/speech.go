@@ -52,7 +52,7 @@ func (s *Server) transcribe(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		return errorf(http.StatusRequestEntityTooLarge, "This recording is too long | %d MB is the most. | Say it in two parts.", maxRecording>>20)
 	}
 	if err != nil {
-		return errorf(http.StatusBadRequest, "recording: %v", err)
+		return errorf(http.StatusBadRequest, "The recording did not arrive | The connection broke off. | Say it again. | raw: %v", err)
 	}
 	if len(rec) == 0 {
 		return errorf(http.StatusBadRequest, "I heard nothing | The recording is empty. | Check the microphone, then say it again.")

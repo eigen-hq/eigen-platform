@@ -11,6 +11,15 @@ The platform restarted in the middle of this move, and it cannot go on.
 The platform restarted in the middle of this, and it goes on once this works again: {~error}
   Die Plattform ist mittendrin neu gestartet. Es geht weiter, sobald das hier wieder klappt: {error}
 
+This export cannot be read
+  Dieser Export lässt sich nicht lesen
+
+One of its files is damaged or incomplete.
+  Eine seiner Dateien ist beschädigt oder unvollständig.
+
+Choose another export.
+  Wähle einen anderen Export.
+
 One app in this export cannot be read
   Eine App in diesem Export lässt sich nicht lesen
 

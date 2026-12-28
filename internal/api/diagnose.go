@@ -332,7 +332,7 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	}
 	stream, err := s.Pods.Pods(ns).GetLogs(pod.Name, opts).Stream(ctx)
 	if err != nil {
-		return errorf(http.StatusBadRequest, "logs of %s/%s: %v", pod.Name, container, err)
+		return errorf(http.StatusBadRequest, "The log cannot be read right now | This part of the app is still starting, or a new one took its place. | Try again in a minute. | raw: %s/%s: %v", pod.Name, container, err)
 	}
 	defer func() { _ = stream.Close() }()
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")

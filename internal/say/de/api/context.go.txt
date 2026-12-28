@@ -16,6 +16,39 @@ Your version is older.
 Open it again and change what it says now.
   Öffne ihn erneut und ändere, was jetzt darin steht.
 
+The title does not fit
+  Der Titel passt nicht
+
+It is one line of at most {#maxEntryTitle} characters.
+  Er steht in einer Zeile und hat höchstens {maxEntryTitle} Zeichen.
+
+Write a short one.
+  Schreib einen kurzen.
+
+About {#maxEntryBody} characters are the most.
+  Höchstens etwa {maxEntryBody} Zeichen sind möglich.
+
+Shorten it, or link the document instead.
+  Kürze ihn oder verlinke stattdessen das Dokument.
+
+This link does not work
+  Dieser Link funktioniert nicht
+
+It starts with https:// and has at most {#maxEntryRef} characters.
+  Er beginnt mit https:// und hat höchstens {maxEntryRef} Zeichen.
+
+Copy it again from the browser.
+  Kopiere ihn noch einmal aus dem Browser.
+
+This entry is empty
+  Dieser Eintrag ist leer
+
+It needs a text or a link.
+  Er braucht einen Text oder einen Link.
+
+Add one of them.
+  Füge eines davon hinzu.
+
 This is no day
   Das ist kein Datum
 
@@ -24,3 +57,12 @@ It looks like 2027-01-31.
 
 Pick one from the calendar.
   Wähle eins im Kalender.
+
+These are too many names
+  Das sind zu viele Namen
+
+An entry goes to {#maxEntryReaders} at most.
+  Einen Eintrag kannst du mit höchstens {maxEntryReaders} teilen.
+
+Share it with a group instead.
+  Teile ihn stattdessen mit einer Gruppe.

@@ -39,3 +39,9 @@ Only an admin reads this log
 
 {x} works with passwords and keys, and they may show up in it.
   {x} arbeitet mit Passwörtern und Schlüsseln, und die können darin auftauchen.
+
+The log cannot be read right now
+  Das Log lässt sich gerade nicht laden
+
+This part of the app is still starting, or a new one took its place.
+  Dieser Teil der App startet noch, oder ein neuer hat ihn ersetzt.

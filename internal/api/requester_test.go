@@ -100,7 +100,7 @@ func TestAgentCallsWithRequesterRights(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.agentTask = "demoted-ask"
-	if code, body := h.do("GET", "/v0/apps/notes/tools", "agent", nil); code != 403 || !strings.Contains(field(body, "error").(string), "lost the role") {
+	if code, body := h.do("GET", "/v0/apps/notes/tools", "agent", nil); code != 403 || !strings.Contains(field(body, "error").(string), "may not do this any more") {
 		t.Errorf("a call after the person lost the role: %d %v", code, body)
 	}
 	h.agentTask = "viewer-ask"
@@ -127,7 +127,7 @@ func TestAgentCallsWithRequesterRights(t *testing.T) {
 	u := id.users["viewer-user"]
 	u.Active = false
 	id.users["viewer-user"] = u
-	if code, body := h.do("GET", "/v0/apps/notes", "agent", nil); code != 403 || !strings.Contains(field(body, "error").(string), "no active account") {
+	if code, body := h.do("GET", "/v0/apps/notes", "agent", nil); code != 403 || !strings.Contains(field(body, "error").(string), "Nothing runs for viewer-user") {
 		t.Errorf("call for a locked account: %d %v", code, body)
 	}
 }

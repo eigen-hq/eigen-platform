@@ -475,7 +475,7 @@ func (s *Server) takeAgentRight(w http.ResponseWriter, r *http.Request, _ *Calle
 		}
 		rest := slices.DeleteFunc(slices.Clone(a.Spec.Rights), func(x cellv1.AgentRight) bool { return x.Right == right })
 		if len(rest) == len(a.Spec.Rights) {
-			return errorf(http.StatusNotFound, "agent %s was not given the right to %s", a.Name, rightWords(right))
+			return errorf(http.StatusNotFound, "The agent does not have this right any more | Someone took it back meanwhile. | Load the page again. | raw: %s, %s", a.Name, rightWords(right))
 		}
 		return s.setRights(r.Context(), &a, rest)
 	})
@@ -498,7 +498,7 @@ func (s *Server) oneRight(w http.ResponseWriter, r *http.Request, name string, c
 	t, err := s.changeTask(r.Context(), name, func(t *cellv1.Task) error {
 		i := slices.IndexFunc(t.Status.Rights, func(x cellv1.TaskRight) bool { return int64(x.ID) == id })
 		if i < 0 {
-			return errorf(http.StatusNotFound, "task %s has no request %d for a right", name, id)
+			return errorf(http.StatusNotFound, "This question is not open any more | The task it came from went on. | Load the page again. | raw: task %s, request %d", name, id)
 		}
 		x = &t.Status.Rights[i]
 		return change(t, x)

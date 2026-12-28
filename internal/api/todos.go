@@ -285,7 +285,7 @@ func (s *Server) oneTodo(w http.ResponseWriter, r *http.Request, name string, ch
 	t, err := s.changeTask(r.Context(), name, func(t *cellv1.Task) error {
 		i := slices.IndexFunc(t.Status.Todos, func(x cellv1.TaskTodo) bool { return int64(x.ID) == id })
 		if i < 0 {
-			return errorf(http.StatusNotFound, "task %s has no to-do %d", name, id)
+			return errorf(http.StatusNotFound, "This to-do is not there any more | It was settled meanwhile. | Load the page again. | raw: task %s, to-do %d", name, id)
 		}
 		if d = &t.Status.Todos[i]; !d.Waits() {
 			return errorf(http.StatusConflict, "This is off the list already | Someone was faster. | Nothing to do here. | raw: to-do %d is %s", id, d.State)

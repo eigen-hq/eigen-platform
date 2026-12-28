@@ -3,7 +3,6 @@ package api
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -317,15 +316,15 @@ func (s *Server) ownerMay(r *http.Request, c *Caller, rt route) bool {
 }
 
 // memberWhy says why a person who is no admin may not call a deploy route,
-// and what to do; "" when it is no such route.
-func (s *Server) memberWhy(r *http.Request, c *Caller, rt route) string {
+// and what to do; nil when it is no such route.
+func (s *Server) memberWhy(r *http.Request, c *Caller, rt route) error {
 	if !memberDeploys[rt.method+" "+rt.path] || c.Support != "" || c.Role == RoleAgent {
-		return ""
+		return nil
 	}
 	if p, err := s.ownPolicy(r.Context()); err != nil || p.Who != "everyone" {
-		return onlyAdminsStart
+		return errorf(http.StatusForbidden, "Only an admin adds apps here | %s", onlyAdminsStart)
 	}
-	return fmt.Sprintf("deploy %s is not yours: you see and change only the deploys of your own apps", r.PathValue("name"))
+	return errorf(http.StatusForbidden, "This app belongs to somebody else | You see and change only your own apps. | Ask the person it belongs to. | raw: deploy %s", r.PathValue("name"))
 }
 
 // onlyAdminsStart is why a person who is no admin starts no own app.

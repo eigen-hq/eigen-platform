@@ -85,6 +85,21 @@ This app gets its updates from the catalog
 It needs no repository.
   Sie braucht kein Repository.
 
+This app takes no new file
+  Diese App nimmt keine neue Datei an
+
+It does not come from a file.
+  Sie stammt nicht aus einer Datei.
+
+Start it again without one.
+  Starte sie ohne Datei noch einmal.
+
+Nobody would read this note
+  Diese Notiz würde niemand lesen
+
+The app was never started, so no agent works on it.
+  Die App wurde nie gestartet, deshalb arbeitet kein Agent daran.
+
 This was never started
   Diese Installation wurde nie gestartet
 

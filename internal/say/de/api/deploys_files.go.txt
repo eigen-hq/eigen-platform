@@ -7,6 +7,12 @@ It points to something outside, or is damaged.
 Fix it where the app comes from, then run it again.
   Behebe das dort, wo die App herkommt, und starte die Installation dann erneut.
 
+The Compose file cannot be read
+  Die Compose-Datei lässt sich nicht lesen
+
+It has a typing mistake, or a line is indented wrongly.
+  Sie enthält einen Tippfehler, oder eine Zeile ist falsch eingerückt.
+
 The files of this version are no longer kept
   Die Dateien dieser Version sind nicht mehr da
 

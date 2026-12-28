@@ -48,7 +48,7 @@ func (s *Server) allowDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 		}
 		for _, k := range slices.Concat(req.Allow, req.Refuse) {
 			if !asked(k) {
-				return errorf(http.StatusBadRequest, "deploy %s does not ask for %q", d.Name, k)
+				return errorf(http.StatusBadRequest, "The app does not ask for this any more | Its new version wants something else. | Load the page again. | raw: deploy %s, %q", d.Name, k)
 			}
 		}
 		if slices.Contains(req.Allow, cellv1.WishModels) {

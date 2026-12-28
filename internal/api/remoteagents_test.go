@@ -204,7 +204,7 @@ func TestRemoteAgents(t *testing.T) {
 	h.server.Actions = h.server.Actions.(noTargets).Memory
 	// A run accepted but not readable names itself, to be read later.
 	remoteWait = 5 * time.Second
-	if code, body := h.do("POST", "/v0/remote-agents/peer/messages", "agent", map[string]any{"text": "lost"}); code != 404 || !strings.Contains(fmt.Sprint(field(body, "error")), "remote task lost (context c-1)") {
+	if code, body := h.do("POST", "/v0/remote-agents/peer/messages", "agent", map[string]any{"text": "lost"}); code != 404 || !strings.Contains(fmt.Sprint(field(body, "raw")), "remote task lost (context c-1)") {
 		t.Fatalf("lost run: %d %v", code, body)
 	}
 

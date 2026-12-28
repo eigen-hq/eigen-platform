@@ -447,19 +447,19 @@ func entry(req contextRequest, c *Caller) (store.ContextEntry, error) {
 		return e, errorf(http.StatusForbidden, "This account cannot do this | %s was not made by the cell's sign-in. | Sign out and in again.", c.Username)
 	}
 	if n := utf8.RuneCountInString(e.Title); n == 0 || n > maxEntryTitle || strings.ContainsFunc(e.Title, func(ch rune) bool { return ch < 0x20 }) {
-		return e, errorf(http.StatusBadRequest, "title: 1 to %d characters on one line", maxEntryTitle)
+		return e, errorf(http.StatusBadRequest, "The title does not fit | It is one line of at most %d characters. | Write a short one.", maxEntryTitle)
 	}
 	if len(e.Body) > maxEntryBody || !utf8.ValidString(e.Body) {
-		return e, errorf(http.StatusBadRequest, "body: at most %d bytes of UTF-8; link a longer document by ref", maxEntryBody)
+		return e, errorf(http.StatusBadRequest, "This text is too long | About %d characters are the most. | Shorten it, or link the document instead.", maxEntryBody)
 	}
 	if e.Ref != "" {
 		u, err := url.Parse(e.Ref)
 		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || len(e.Ref) > maxEntryRef {
-			return e, errorf(http.StatusBadRequest, "ref: an http or https URL of at most %d bytes", maxEntryRef)
+			return e, errorf(http.StatusBadRequest, "This link does not work | It starts with https:// and has at most %d characters. | Copy it again from the browser.", maxEntryRef)
 		}
 	}
 	if e.Body == "" && e.Ref == "" {
-		return e, errorf(http.StatusBadRequest, "an entry needs a body, a ref or both")
+		return e, errorf(http.StatusBadRequest, "This entry is empty | It needs a text or a link. | Add one of them.")
 	}
 	if e.App != "" && !appName.MatchString(e.App) {
 		return e, errorf(http.StatusBadRequest, "app %q is no app name", e.App)
@@ -468,7 +468,7 @@ func entry(req contextRequest, c *Caller) (store.ContextEntry, error) {
 		return e, errorf(http.StatusBadRequest, "This is no day | It looks like 2027-01-31. | Pick one from the calendar.")
 	}
 	if len(e.Readers) > maxEntryReaders {
-		return e, errorf(http.StatusBadRequest, "readers: at most %d; share with a group instead", maxEntryReaders)
+		return e, errorf(http.StatusBadRequest, "These are too many names | An entry goes to %d at most. | Share it with a group instead.", maxEntryReaders)
 	}
 	for _, rd := range e.Readers {
 		if !entryReader.MatchString(rd) {

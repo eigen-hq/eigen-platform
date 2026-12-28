@@ -1,5 +1,11 @@
 A few sentences are the most.
   Mehr als ein paar Sätze gehen nicht.
 
+This to-do is not there any more
+  Dieses To-do gibt es nicht mehr
+
+It was settled meanwhile.
+  Es wurde inzwischen erledigt.
+
 This is off the list already
   Das steht schon nicht mehr auf der Liste

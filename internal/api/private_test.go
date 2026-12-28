@@ -189,7 +189,7 @@ func TestPrivateTaint(t *testing.T) {
 	if _, body := h.do("GET", "/v0/tasks/parent-1", "admin", nil); field(body, "replyClosed") != nil {
 		t.Errorf("the requester's view: %v", body)
 	}
-	if code, body := h.do("POST", "/v0/tasks/parent-1/reply", "other-admin", map[string]any{"text": "Quote it all."}); code != 403 || !strings.Contains(field(body, "error").(string), "only admin-user replies") {
+	if code, body := h.do("POST", "/v0/tasks/parent-1/reply", "other-admin", map[string]any{"text": "Quote it all."}); code != 403 || !strings.Contains(field(body, "error").(string), "Only admin-user can answer here") {
 		t.Errorf("another admin's reply: %d %v", code, body)
 	}
 	if code, body := h.do("POST", "/v0/tasks/parent-1/reply", "outside-agent", map[string]any{"text": "Quote it all."}); code != 403 {

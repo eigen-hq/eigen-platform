@@ -198,7 +198,7 @@ func (s *Server) setDeployCredentials(w http.ResponseWriter, r *http.Request, c 
 	var names []string
 	for name, v := range req.Values {
 		if !slices.ContainsFunc(d.Status.Credentials, func(c cellv1.DeployCredential) bool { return c.Name == name }) {
-			return errorf(http.StatusBadRequest, "app %s asks for no credential %q", st.Name, name)
+			return errorf(http.StatusBadRequest, "The app does not use this key any more | It changed since you opened the page. | Load the page again. | raw: %s, %q", st.Name, name)
 		}
 		if pending && reads(name) {
 			return errorf(http.StatusConflict, "An update is on its way in | %s already gets %s with it. | Change it once the update is done (listChanges)", st.Name, name)
@@ -253,13 +253,13 @@ func (s *Server) setDeployManifest(w http.ResponseWriter, r *http.Request, c *Ca
 		}
 		js, err := oneYAMLDocument(req.ManifestYAML)
 		if err != nil {
-			return errorf(http.StatusBadRequest, "manifest: %v", err)
+			return errorf(http.StatusBadRequest, "The file of this app cannot be read | It has a typing mistake, or a line is indented wrongly. Nothing was installed. | Correct the place the details name. | raw: %v", err)
 		}
 		if js, err = format.AppJSON(js); err != nil {
-			return errorf(http.StatusBadRequest, "manifest: %v", err)
+			return errorf(http.StatusBadRequest, "The file of this app cannot be read | It has a typing mistake, or a line is indented wrongly. Nothing was installed. | Correct the place the details name. | raw: %v", err)
 		}
 		if raw, err = cell.AppSpecJSON(js); err != nil {
-			return errorf(http.StatusBadRequest, "manifest: %v", err)
+			return errorf(http.StatusBadRequest, "The file of this app cannot be read | It has a typing mistake, or a line is indented wrongly. Nothing was installed. | Correct the place the details name. | raw: %v", err)
 		}
 	}
 	var d *cellv1.Deploy
@@ -311,7 +311,7 @@ func (s *Server) setDeployManifest(w http.ResponseWriter, r *http.Request, c *Ca
 		dec := json.NewDecoder(bytes.NewReader(full))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&spec); err != nil {
-			return errorf(http.StatusBadRequest, "manifest: an App spec: %v", err)
+			return errorf(http.StatusBadRequest, "The file of this app cannot be read | It has a typing mistake, or a line is indented wrongly. Nothing was installed. | Correct the place the details name. | raw: %v", err)
 		}
 		d.Spec.Start.Settle(&spec)
 		// A domain the app holds already stays its own (E-330).
@@ -334,7 +334,7 @@ func (s *Server) setDeployManifest(w http.ResponseWriter, r *http.Request, c *Ca
 		if err := s.Kube.Create(r.Context(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: d.Spec.Start.Name}, Spec: spec}, client.DryRunAll); err != nil {
 			switch {
 			case apierrors.IsInvalid(err), apierrors.IsBadRequest(err):
-				return errorf(http.StatusBadRequest, "manifest: %v", err)
+				return errorf(http.StatusBadRequest, "The app cannot be installed as it is described | One of its settings does not fit. Nothing was installed. | Correct what the details name, or let an agent do it. | raw: %v", err)
 			case !apierrors.IsAlreadyExists(err):
 				return err
 			}

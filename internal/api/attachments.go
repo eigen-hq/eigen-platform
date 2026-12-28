@@ -159,7 +159,7 @@ func (s *Server) files(ctx context.Context, c *Caller, task string, ids []string
 	}
 	for i, id := range ids {
 		if slices.Contains(ids[:i], id) {
-			return nil, errorf(http.StatusBadRequest, "file %s is named twice", id)
+			return nil, errorf(http.StatusBadRequest, "The same file is in this message twice | Once is enough. | Take one of them out. | raw: %s", id)
 		}
 	}
 	rows, err := as.Attachments(ctx, task, ids)

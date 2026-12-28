@@ -254,7 +254,7 @@ func filePath(b *cellv1.Backup, p string) error {
 		return errorf(http.StatusBadRequest, "path %q: a file as getBackupChanges lists it, its volume and then its path there, or a folder on that way with a / at its end, without ..", p)
 	}
 	if !slices.Contains(b.Status.Claims, claim) {
-		return errorf(http.StatusBadRequest, "path %q: backup %s holds no volume %s; it holds %s", p, b.Name, claim, strings.Join(b.Status.Claims, ", "))
+		return errorf(http.StatusBadRequest, "This file is not in this backup | The backup does not cover the place where it lies. | Choose another backup. | raw: %q, backup %s has no volume %s, only %s", p, b.Name, claim, strings.Join(b.Status.Claims, ", "))
 	}
 	return nil
 }

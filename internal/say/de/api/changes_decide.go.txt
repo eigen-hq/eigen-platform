@@ -65,9 +65,6 @@ One of them has a value it cannot take.
 Look at them again.
   Sieh sie dir noch einmal an.
 
-This change does not fit the app
-  Diese Änderung passt nicht zur App
-
 One of the values has a form it cannot take. Nothing was changed.
   Einer der Werte hat eine Form, die so nicht geht. Geändert wurde nichts.
 
