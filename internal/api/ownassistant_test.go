@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
@@ -119,10 +120,19 @@ func TestOwnAssistant(t *testing.T) {
 	if code, _ := h.do("POST", "/v0/me/assistant/signin", "none", map[string]any{"code": "code-none-user", "state": q.Get("state")}); code != 409 {
 		t.Fatalf("a state used twice: %d", code)
 	}
+	// They agreed on the sign-in page and it went no further: nothing of
+	// theirs is on, so nothing works in their name.
+	ident.own[keycloak.AssistantPrefix+"assistant-none-user"] = "none-user"
+	if code, body := h.do("GET", "/v0/me/assistants", "none", nil); code != 200 || strings.Contains(fmt.Sprint(body), "assistant-none-user") {
+		t.Fatalf("at work without being switched on: %d %v", code, body)
+	}
 
-	// The browser may bring the code back to another API pod (E-620).
+	// The browser may bring the code back to another API pod (E-620), and
+	// hours later: the sign-in page takes their password then too.
 	q = signin()
-	code, body = h.pod().do("POST", "/v0/me/assistant/signin", "none", map[string]any{"code": "code-none-user", "state": q.Get("state")})
+	later := h.pod()
+	later.server.Now = func() time.Time { return h.server.now().Add(5 * time.Hour) }
+	code, body = later.do("POST", "/v0/me/assistant/signin", "none", map[string]any{"code": "code-none-user", "state": q.Get("state")})
 	if code != 200 || field(body, "state") != "starting" || field(body, "app") != "assistant-none-user" {
 		t.Fatalf("signed in: %d %v", code, body)
 	}

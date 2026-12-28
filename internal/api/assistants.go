@@ -6,9 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -103,14 +106,26 @@ func (s *Server) getAssistants(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return identityError(err)
 	}
-	// Their own goes by the name they gave it.
-	if own, err := s.assistantOf(r.Context(), c.Username); err != nil {
+	own, err := s.assistantOf(r.Context(), c.Username)
+	if err != nil {
 		return err
-	} else if own != nil {
-		for i := range as {
-			if as[i].ID == keycloak.AssistantPrefix+own.Name {
-				as[i].Name = cmp.Or(own.Spec.Title, own.Name)
-			}
+	}
+	name := ""
+	if own != nil {
+		name = own.Name
+	} else if name, err = s.installing(r.Context(), c.Username); err != nil {
+		return err
+	}
+	// They agree to their own before it is there: where that went no further,
+	// nothing works in their name.
+	as = slices.DeleteFunc(as, func(a keycloak.Assistant) bool {
+		app, inCell := strings.CutPrefix(a.ID, keycloak.AssistantPrefix)
+		return inCell && strings.HasPrefix(app, cell.AssistantAccountPrefix) && app != name
+	})
+	// Their own goes by the name they gave it.
+	for i := range as {
+		if own != nil && as[i].ID == keycloak.AssistantPrefix+own.Name {
+			as[i].Name = cmp.Or(own.Spec.Title, own.Name)
 		}
 	}
 	writeJSON(w, http.StatusOK, as)

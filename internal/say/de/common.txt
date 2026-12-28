@@ -346,6 +346,9 @@ It was withdrawn, or the link is old.
 It worked for seven days.
   Er galt sieben Tage lang.
 
+It works once, and waits half a day.
+  Sie gilt einen halben Tag und nur einmal.
+
 Load the page again.
   Lade die Seite neu.
 
