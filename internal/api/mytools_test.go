@@ -97,6 +97,11 @@ func (o *outsideTool) serve(w http.ResponseWriter, r *http.Request) {
 		_ = r.ParseForm()
 		o.revoked = append(o.revoked, r.Form.Get("token"))
 	case "/mcp":
+		// GitHub refuses what does not look like a key of its own so.
+		if strings.HasSuffix(r.Header.Get("Authorization"), "malformed") {
+			http.Error(w, "bad request: Authorization header is badly formatted", http.StatusBadRequest)
+			return
+		}
 		if o.access == "" || r.Header.Get("Authorization") != "Bearer "+o.access {
 			w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token", resource_metadata="`+o.URL+`/meta"`)
 			w.WriteHeader(http.StatusUnauthorized)
@@ -319,8 +324,10 @@ func TestMyToolKey(t *testing.T) {
 	if code, body := connect("none", nil); code != 409 || field(body, "code") != "tool-wants-key" {
 		t.Fatalf("without a key: %d %v", code, body)
 	}
-	if code, body := connect("none", map[string]any{"key": "wrong"}); code != 409 || !strings.Contains(fmt.Sprint(body), "does not take this key") {
-		t.Fatalf("a wrong key: %d %v", code, body)
+	for _, key := range []string{"wrong", "malformed"} {
+		if code, body := connect("none", map[string]any{"key": key}); code != 409 || !strings.Contains(fmt.Sprint(body), "does not take this key") {
+			t.Fatalf("a %s key: %d %v", key, code, body)
+		}
 	}
 	if code, body := connect("none", map[string]any{"key": "two words"}); code != 400 {
 		t.Fatalf("no key: %d %v", code, body)

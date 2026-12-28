@@ -643,8 +643,11 @@ func mcpHeaderValue(v string) string {
 // echo the endpoint, which may carry a key.
 func mcpRefused(m *cellv1.MCPServer, e *rpcError) error {
 	err := errorf(http.StatusBadGateway, "The outside tool %s said no | Its server refused the call. | Check under AI, Outside tools, whether its token may do this. | raw: MCP error %d", m.Name, e.Code)
-	if e.Code == http.StatusUnauthorized {
+	switch e.Code {
+	case http.StatusUnauthorized:
 		err.Code = codeToolOut
+	case http.StatusBadRequest, http.StatusForbidden: // GitHub's words for a key that is none
+		err.Code = codeToolDenied
 	}
 	if e.Code < 0 { // a JSON-RPC error, not an HTTP status
 		return mcpAnswered{err}

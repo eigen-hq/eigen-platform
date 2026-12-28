@@ -128,6 +128,9 @@ const (
 	myToolRest = time.Minute
 	// codeToolOut is the code of a tool whose sign-in ended.
 	codeToolOut = "tool-signed-out"
+	// codeToolDenied is the code of a tool that let the call go no further. Of
+	// the first call with a key, it says that the key is none.
+	codeToolDenied = "tool-denied"
 	// outsideMark marks what stands for a person's tool among the apps.
 	outsideMark = "cell.internal/outside"
 	// outsidePrefix is before the name of a person's tool where it stands
@@ -448,7 +451,7 @@ func (s *Server) connectMyTool(w http.ResponseWriter, r *http.Request, c *Caller
 			return errorf(http.StatusBadRequest, "This is no key | A key is one word of letters, digits and signs. | Copy it again from your account there.")
 		}
 		t.Access, t.Keyed = key, true
-		if err := s.tryMyTool(ctx, &t); turnedOut(err) {
+		if err := s.tryMyTool(ctx, &t); turnedOut(err) || denied(err) {
 			return errorf(http.StatusConflict, "%s does not take this key | It is not complete, has run out, or was withdrawn. | Copy it again from your account there, or make a new one.", t.Title)
 		} else if err != nil {
 			return cannotConnect(t.Title, err)
@@ -1163,6 +1166,11 @@ func (s *Server) callOutside(ctx context.Context, app *cellv1.App, p whom, metho
 func turnedOut(err error) bool {
 	var e *Error
 	return errors.As(err, &e) && e.Code == codeToolOut
+}
+
+func denied(err error) bool {
+	var e *Error
+	return errors.As(err, &e) && e.Code == codeToolDenied
 }
 
 // freshTool is the tool with an access that still holds. used is one the tool

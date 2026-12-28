@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Whether the assistant gets to its computer and works there (E-1621): the real
+# image and the real manifest, both in the sandbox of a cell (gVisor), where
+# disks, sockets and names behave in another way than in a plain container. The
+# AI model is played. Docker has to know the runtime runsc: INSTALL=1 puts it
+# there, on a machine that is thrown away. SITE and TITLE are a website to open,
+# SITE_IP its address where this computer has no internet, NET a network of
+# Docker.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. deploy/versions.env
+SITE=${SITE:-https://example.com/} TITLE=${TITLE:-Example Domain} NET=${NET:-bridge}
+
+if [ "${INSTALL:-}" = 1 ] && ! docker info -f '{{json .Runtimes}}' | grep -q runsc; then
+  g=$(mktemp -d)
+  curl -fsSL --retry 3 -o "$g/g.tar.bz2" "https://storage.googleapis.com/gvisor/releases/release/$GVISOR_VERSION/$(uname -m)/gvisor.tar.bz2"
+  sum=GVISOR_SHA256_AMD64; [ "$(uname -m)" = x86_64 ] || sum=GVISOR_SHA256_ARM64
+  echo "${!sum} $g/g.tar.bz2" | sha256sum -c -
+  sudo tar -xjf "$g/g.tar.bz2" -C /usr/local/bin
+  sudo /usr/local/bin/runsc install
+  sudo systemctl restart docker
+fi
+docker info -f '{{json .Runtimes}}' | grep -q runsc || { echo "Docker has no runtime runsc here (INSTALL=1 on a machine that is thrown away)"; exit 1; }
+
+version=$(sed -n 's/^  version: *"\{0,1\}\([0-9.]*\)"\{0,1\}$/\1/p' catalog/hermes/manifest.yaml | head -1)
+image=nousresearch/hermes-agent:v$version-desktop
+W=$(mktemp -d) N=computer-test-$$
+done_() {
+  code=$?
+  [ $code = 0 ] || docker logs "$N-assistant" 2>&1 | tail -n 40 || true
+  docker container rm -f "$N-assistant" "$N-computer" >/dev/null 2>&1 || true
+  docker volume rm "$N-a" "$N-c" >/dev/null 2>&1 || true
+  exit $code
+}
+trap done_ EXIT
+
+CGO_ENABLED=0 go build -o "$W/computer" ./cmd/computer
+mkdir "$W/keys" "$W/app"
+chmod 755 "$W"; chmod 777 "$W/app"
+login=$(docker run --rm --network none -v "$W/keys:/k" --entrypoint sh "$image" -c 'cd /k; for k in client host; do ssh-keygen -q -t ed25519 -N "" -C "" -f $k; done; cat client; rm client; chmod 755 .; chmod 644 *')
+docker run --rm --network none -v "$PWD:/repo:ro" -v "$W/app:/out" --entrypoint /opt/hermes/.venv/bin/python3 "$image" /repo/test/computer.py render /repo/catalog/hermes/manifest.yaml /out
+docker run --rm --network none -v "$N-c:/v" --entrypoint chown "$image" 10000:10000 /v
+
+host=${SITE#*://}; host=${host%%/*}
+docker run -d --runtime runsc --name "$N-computer" --network "$NET" --add-host inside.example.com:10.0.0.7 ${SITE_IP:+--add-host "$host:$SITE_IP"} \
+  --memory 3g --shm-size 1g --user 10000:10000 --cap-drop ALL --security-opt no-new-privileges \
+  -e HOME=/opt/data -e PATH=/opt/data/.cell/bin:/opt/hermes/.venv/bin:/usr/local/bin:/usr/bin:/bin -e PLAYWRIGHT_BROWSERS_PATH=/opt/data/.cell/browsers \
+  -v "$N-c:/opt/data" -v "$W/computer:/run/cell/computer:ro" -v "$W/keys:/etc/computer:ro" --entrypoint /run/cell/computer "$image" >/dev/null
+at=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$N-computer")
+# As in a cell, it knows no name of the internet: only its computer does.
+docker run -d --runtime runsc --name "$N-assistant" --network "$NET" --dns 127.0.0.1 --add-host "computer:$at" --memory 2g \
+  --env-file "$W/app/env" -e CELL_COMPUTER_LOGIN="$login" -e CELL_COMPUTER_KNOWN="$(cat "$W/keys/host.pub")" \
+  -v "$W/app/etc/cell:/etc/cell:ro" -v "$PWD/test/computer.py:/computer.py:ro" -v "$N-a:/opt/data" --entrypoint /bin/sh "$image" /etc/cell/start.sh >/dev/null
+py() { docker exec "$N-assistant" /opt/hermes/.venv/bin/python3 "$@"; }
+up=
+for _ in $(seq 90); do
+  sleep 2
+  py -c 'import urllib.request as u; u.urlopen("http://127.0.0.1:8642/health", timeout=2)' 2>/dev/null && { up=1; break; }
+done
+[ -n "$up" ] || { echo "FAIL the assistant does not start"; exit 1; }
+
+py /computer.py works "$SITE" "$TITLE"
+docker stop -t 1 "$N-computer" >/dev/null
+py /computer.py without "$SITE" "$TITLE"
