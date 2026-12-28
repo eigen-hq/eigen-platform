@@ -46,7 +46,7 @@ Before a merge runs only what takes a minute or two. The rest runs by itself, af
 
 **What skips itself.** A test that needs something the computer does not have skips itself, and the run is green all the same. So whatever a Go test asks for (`STALWART_TEST_URL`) is set by the Makefile or a script in `test/`; `console/unit/runs.test.ts` fails where it is not. In `test/e2e` only the test cell shows these: `TestMachines` and `TestPlatformDatabaseFailover` (two machines), `TestMailboxes` and `TestOwnAssistant` (a public address, without which a cell has no mail server of its own), `TestAdaptedApp` (public certificates), `TestGuideAnswers`, `TestDeployCompose` and a part of `TestDeployPlacement` (an AI provider).
 
-Only a `main` whose `tests` are green goes to the test cell. Each of our products has a workflow `check` of its own: at every push and pull request its Go tests and pages in one job, its browser tests beside it, and on `main` a new version is released once both are green.
+Only a `main` whose `tests` are green goes to the test cell. A run that has begun always ends: a merge replaces only one that still waits, and the newer commit holds the change of the older one. So whoever deploys takes the newest green commit instead of waiting for a certain one: `gh api 'repos/eigen-hq/eigen-platform/actions/workflows/tests.yml/runs?branch=main&status=success&per_page=1' --jq '.workflow_runs[0].head_sha'`. Each of our products has a workflow `check` of its own: at every push and pull request its Go tests and pages in one job, its browser tests beside it, and on `main` a new version is released once both are green.
 
 ## The world
 

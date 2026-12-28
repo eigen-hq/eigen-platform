@@ -822,13 +822,13 @@ func (st *planStep) on(noted []string) []string {
 	return slices.Clone(noted)
 }
 
-// failureText is an error as one line: its headline and its cause.
+// failureText is an error as one line: its headline, its cause and what to do.
 func failureText(err error) string {
+	out := []string{causeText(err)}
 	var e *Error
 	if !errors.As(err, &e) {
-		return err.Error()
+		return out[0]
 	}
-	out := []string{e.Msg, e.Detail}
 	if len(e.Next) > 0 {
 		out = append(out, "Next: "+e.Next[0].Text)
 		if link := e.Next[0].Link; link != "" {
@@ -836,6 +836,15 @@ func failureText(err error) string {
 		}
 	}
 	return inSentences(out...)
+}
+
+// causeText is failureText for who says themselves what comes next.
+func causeText(err error) string {
+	var e *Error
+	if !errors.As(err, &e) {
+		return err.Error()
+	}
+	return inSentences(e.Msg, e.Detail)
 }
 
 // inSentences joins what each part says into running text.
