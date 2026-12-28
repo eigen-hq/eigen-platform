@@ -186,6 +186,7 @@ func TestMyTools(t *testing.T) {
 	}
 
 	// Their assistants find its tools and use them; others know nothing of it.
+	name = "my--" + name
 	tools := "/v0/apps/" + name + "/tools"
 	if code, body := h.do("GET", tools, "none", nil); code != 200 || len(field(body, "tools").([]any)) != 2 {
 		t.Fatalf("its tools: %d %v", code, body)

@@ -268,7 +268,7 @@ export const TOLD: Record<string, string> = {
   connectMyTool: "ein eigenes Tool verbinden",
   finishMyTool: "ein eigenes Tool verbinden",
   disconnectMyTool: "ein eigenes Tool trennen",
-  setToolLogin: "die Firma für das Verbinden von Tools registrieren",
+  setToolLogin: "Tools zum Verbinden für alle einrichten",
   registerAssistant: "einen Assistenten anmelden",
   serveTools: "einem Assistenten seine Werkzeuge geben",
   hearSignOut: "eine Abmeldung aufnehmen",

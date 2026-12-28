@@ -639,7 +639,7 @@ setSharedMailboxPerson
   {user} Zugriff auf das geteilte Postfach {mailbox} geben
   {user} Zugriff auf das geteilte Postfach geben
 setToolLogin
-  Die Firma für das Verbinden von Tools registrieren
+  Tools zum Verbinden für alle einrichten
 setUnderAttack
   Den Schutz von {on} vor Angriffen umschalten
   Den Schutz von der Plattform vor Angriffen umschalten

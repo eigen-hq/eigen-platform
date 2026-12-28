@@ -639,7 +639,7 @@ setSharedMailboxPerson
   Let {user} read the shared mailbox {mailbox}
   Let {user} read the shared mailbox
 setToolLogin
-  Register the company for connecting tools
+  Set up tools for everyone to connect
 setUnderAttack
   Switch the protection of {on} against attacks
   Switch the protection of the cell against attacks

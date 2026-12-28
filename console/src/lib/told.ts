@@ -272,7 +272,7 @@ export const TOLD: Record<string, string> = {
   connectMyTool: "connect a tool of their own",
   finishMyTool: "connect a tool of their own",
   disconnectMyTool: "disconnect a tool of their own",
-  setToolLogin: "register the company for connecting tools",
+  setToolLogin: "set up tools for everyone to connect",
   registerAssistant: "register an assistant",
   serveTools: "give an assistant its tools",
   hearSignOut: "take note of a sign-out",

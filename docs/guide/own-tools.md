@@ -18,7 +18,7 @@ These are ready: Notion, Jira and Confluence, Todoist, monday.com, ClickUp, Line
 
 Another tool: press **Another tool, by its MCP address ›** and enter the address from its help. It works when the tool speaks MCP and lets programs sign up by themselves.
 
-You can also ask your assistant: "Connect my Notion". It gives you the link to sign in.
+You can also ask your assistant: "Connect my Notion". It gives you the link.
 
 ## What your assistant may do there
 
@@ -29,7 +29,7 @@ You can also ask your assistant: "Connect my Notion". It gives you the link to s
 
 ## Disconnect
 
-Press **Disconnect** beside the tool. The access is given back, and nothing in the tool changes. When you leave the company's cell, all of yours are disconnected.
+Press **Disconnect** beside the tool. Your assistants no longer reach it, and nothing in the tool changes. When you leave the company's cell, all of yours are disconnected.
 
 A tool shows **Signed out** when it ended the sign-in, for example after a new password there. Press **Sign in again**.
 

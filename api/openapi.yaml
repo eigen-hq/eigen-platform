@@ -10796,7 +10796,8 @@ paths:
         Connects a tool outside the cell with the caller's own account there, or signs it in
         again: by the name it has in the list of tools, or by its MCP address. The answer is the address
         where they sign in and agree; an assistant hands them that link. A tool that wants no
-        sign-in is connected at once, and the answer is the list of tools.
+        sign-in is connected at once, and the answer is the list of tools; asked by an
+        assistant, the link leads to the page where the person connects it.
       requestBody:
         required: true
         content:

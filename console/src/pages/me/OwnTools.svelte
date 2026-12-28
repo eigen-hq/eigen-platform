@@ -30,6 +30,15 @@
     }
   }
 
+  // An assistant's link to a tool without a sign-in: the person presses Connect.
+  function asked() {
+    const a = new URLSearchParams(location.search).get("connect");
+    if (!a?.startsWith("https://")) return;
+    history.replaceState(null, "", location.pathname);
+    address = a;
+    byAddress = true;
+  }
+
   // Back from a tool's sign-in; the assistant's own is OwnAssistant's.
   async function back() {
     const q = new URLSearchParams(location.search);
@@ -47,6 +56,7 @@
     });
   }
   $effect(() => {
+    asked();
     back().then(load);
   });
 
@@ -130,7 +140,7 @@
       </div>
     {/if}
     {#if byAddress}
-      <form class="frm by" onsubmit={(e) => (e.preventDefault(), connect("address", "this tool", { address: address.trim() }))}>
+      <form class="frm by" {@attach (f) => f.scrollIntoView({ block: "center" })} onsubmit={(e) => (e.preventDefault(), connect("address", "this tool", { address: address.trim() }))}>
         <label>MCP address<input type="url" bind:value={address} required maxlength="512" pattern="https://.+" placeholder="https://mcp.example.com/mcp" autocomplete="off" disabled={!!busy} /></label>
         <div class="acts"><button class="b p" disabled={!!busy || !address.trim()}>{busy === "address" ? "Connecting …" : "Connect"}</button><button type="button" class="b" disabled={!!busy} onclick={() => (byAddress = false)}>Cancel</button></div>
       </form>

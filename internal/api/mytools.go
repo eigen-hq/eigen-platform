@@ -114,6 +114,11 @@ func (l toolLogin) view(back string, done bool) toolLoginView {
 const (
 	// maxMyTools is how many one person connects.
 	maxMyTools = 20
+	// maxMyTool and maxMyToolsKept bound what one tool and all of one person
+	// keep: a Secret takes 1 MiB, and colleagues share it.
+	maxMyTool, maxMyToolsKept = 16 << 10, 64 << 10
+	// maxMyToolList is what the list of a tool's own tools takes at most.
+	maxMyToolList = 256 << 10
 	// myToolState names a started connection in the shared state; the
 	// browser's page tells it by myToolPrefix from the assistant's sign-in.
 	myToolState  = signinState + myToolPrefix
@@ -124,6 +129,9 @@ const (
 	codeToolOut = "tool-signed-out"
 	// outsideMark marks what stands for a person's tool among the apps.
 	outsideMark = "cell.internal/outside"
+	// outsidePrefix is before the name of a person's tool where it stands
+	// among the apps, so that none is taken for an app of that name.
+	outsidePrefix = "my--"
 )
 
 // webClient reaches the tools people connect, and the sign-ins they name. A
@@ -241,13 +249,24 @@ func (s *Server) myToolOf(ctx context.Context, uid, name string) (*myTool, error
 
 // forgetMyTools drops every tool of a person who goes.
 func (s *Server) forgetMyTools(ctx context.Context, uid string) error {
-	all, err := s.myTools(ctx, uid)
-	for i := range all {
-		if err = errors.Join(err, s.setSecretKey(ctx, myToolsSecret(uid), all[i].key(), nil)); err == nil {
-			s.giveBack(ctx, &all[i])
-		}
+	unlock, err := s.lock(ctx, lockMyTools+uid) // a renewal under way would write one back
+	if err != nil {
+		return err
 	}
-	return err
+	defer unlock()
+	all, err := s.myTools(ctx, uid)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for i := range all {
+		if err := s.setSecretKey(ctx, myToolsSecret(uid), all[i].key(), nil); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		s.giveBack(ctx, &all[i], nil)
+	}
+	return errors.Join(errs...)
 }
 
 // loginOf is the company's registration with a maker, nil for none yet.
@@ -383,6 +402,7 @@ func (s *Server) connectMyTool(w http.ResponseWriter, r *http.Request, c *Caller
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
+	req.Name = strings.TrimPrefix(req.Name, outsidePrefix)
 	all, err := s.myTools(ctx, c.ID)
 	if err != nil {
 		return err
@@ -409,7 +429,7 @@ func (s *Server) connectMyTool(w http.ResponseWriter, r *http.Request, c *Caller
 		t.Name = nameFor(t.Title, all)
 	}
 	if len(all) >= maxMyTools && !slices.ContainsFunc(all, func(x myTool) bool { return x.Name == t.Name }) {
-		return errorf(http.StatusConflict, "That is one tool too many | %d are the most one person connects. | Disconnect one you do not use.", maxMyTools)
+		return tooManyTools()
 	}
 	cfg, err := cell.LoadConfig(ctx, s.Kube)
 	if err != nil {
@@ -418,6 +438,12 @@ func (s *Server) connectMyTool(w http.ResponseWriter, r *http.Request, c *Caller
 	m, err := findSignin(ctx, t.URL)
 	if err != nil {
 		return cannotConnect(t.Title, err)
+	}
+	if m == nil && c.Via != "" {
+		// Nobody is asked at a sign-in, so the person presses the button: what
+		// an assistant reads must not open a way out of the cell.
+		writeJSON(w, http.StatusOK, map[string]string{"authorizeUrl": assistantRedirect(cfg) + "?" + url.Values{"connect": {t.URL}}.Encode()})
+		return nil
 	}
 	if m == nil {
 		// It lets everybody in, or its address holds the key.
@@ -568,7 +594,9 @@ func (s *Server) finishMyTool(w http.ResponseWriter, r *http.Request, c *Caller)
 		return cannotConnect(p.Title, err)
 	}
 	if err := s.tryMyTool(ctx, &p.myTool); err != nil {
-		s.giveBack(ctx, &p.myTool)
+		if all, lerr := s.myTools(ctx, c.ID); lerr == nil {
+			s.giveBack(ctx, &p.myTool, all)
+		}
 		return cannotConnect(p.Title, err)
 	}
 	return s.myToolConnected(w, r, c, &p.myTool)
@@ -582,19 +610,53 @@ func (s *Server) myToolConnected(w http.ResponseWriter, r *http.Request, c *Call
 		return err
 	}
 	defer unlock()
-	old, err := s.myToolOf(ctx, c.ID, t.Name)
+	all, err := s.myTools(ctx, c.ID)
 	if err != nil {
 		return err
 	}
+	// What was connected since this one began counts too.
+	same := func(x myTool) bool { return x.Name == t.Name }
+	if i := slices.IndexFunc(all, same); i >= 0 && all[i].URL != t.URL && t.Known == "" {
+		t.Name = nameFor(siteOf(t.URL), all)
+	}
+	var old *myTool
+	kept := 0
+	for i := range all {
+		if same(all[i]) {
+			old = &all[i]
+			continue
+		}
+		raw, err := json.Marshal(&all[i])
+		if err != nil {
+			return err
+		}
+		kept += len(raw)
+	}
 	t.Since = s.now().UTC()
+	raw, err := json.Marshal(t)
+	if err != nil {
+		return err
+	}
+	full := old == nil && len(all) >= maxMyTools
+	if full || len(raw) > maxMyTool || kept+len(raw) > maxMyToolsKept {
+		s.giveBack(ctx, t, all)
+		if !full && len(raw) > maxMyTool {
+			return cannotConnect(t.Title, errors.New("its sign-in is too long to keep"))
+		}
+		return tooManyTools()
+	}
 	if err := s.keepMyTool(ctx, t); err != nil {
 		return err
 	}
 	if old != nil && old.Refresh != t.Refresh {
-		s.giveBack(ctx, old)
+		s.giveBack(ctx, old, []myTool{*t})
 	}
 	actionDetail(ctx, t.Title)
 	return s.getMyTools(w, r, c)
+}
+
+func tooManyTools() error {
+	return errorf(http.StatusConflict, "That is one tool too many | %d are the most one person connects. | Disconnect one you do not use.", maxMyTools)
 }
 
 // tryMyTool asks t what it can do: only a tool that says so is connected.
@@ -615,7 +677,9 @@ func (s *Server) tryMyTool(ctx context.Context, t *myTool) error {
 	return nil
 }
 
-func (t *myTool) cred() remoteCred { return remoteCred{URL: t.URL, Token: t.Access, http: webClient} }
+func (t *myTool) cred() remoteCred {
+	return remoteCred{URL: t.URL, Token: t.Access, http: webClient, most: maxMyToolList}
+}
 
 // disconnectMyTool forgets a tool and gives its access back.
 func (s *Server) disconnectMyTool(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -628,15 +692,17 @@ func (s *Server) disconnectMyTool(w http.ResponseWriter, r *http.Request, c *Cal
 		return err
 	}
 	defer unlock()
-	t, err := s.myToolOf(ctx, c.ID, r.PathValue("name"))
+	all, err := s.myTools(ctx, c.ID)
 	if err != nil {
 		return err
 	}
-	if t != nil {
+	name := strings.TrimPrefix(r.PathValue("name"), outsidePrefix)
+	if i := slices.IndexFunc(all, func(t myTool) bool { return t.Name == name }); i >= 0 {
+		t := &all[i]
 		if err := s.setSecretKey(ctx, myToolsSecret(c.ID), t.key(), nil); err != nil {
 			return err
 		}
-		s.giveBack(ctx, t)
+		s.giveBack(ctx, t, slices.Delete(slices.Clone(all), i, i+1))
 		actionDetail(ctx, t.Title)
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -644,9 +710,11 @@ func (s *Server) disconnectMyTool(w http.ResponseWriter, r *http.Request, c *Cal
 }
 
 // giveBack tells the tool that nobody here uses its access any more
-// (RFC 7009). It is gone here either way.
-func (s *Server) giveBack(ctx context.Context, t *myTool) {
-	if t.Revoke == "" || t.Refresh+t.Access == "" {
+// (RFC 7009). It is gone here either way. With rest, the person's others,
+// one that shares its registration with any of them is only forgotten: Google
+// takes back all a person gave to a registration, not the one access.
+func (s *Server) giveBack(ctx context.Context, t *myTool, rest []myTool) {
+	if t.Revoke == "" || t.Refresh+t.Access == "" || slices.ContainsFunc(rest, func(x myTool) bool { return !x.Out && x.Client == t.Client && sameIssuer(x.Issuer, t.Issuer) }) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
@@ -867,7 +935,7 @@ func (f *signinFound) register(ctx context.Context, t *myTool, name, back string
 		Secret string `json:"client_secret"`
 		How    string `json:"token_endpoint_auth_method"`
 	}
-	if err := json.Unmarshal(raw, &got); err != nil || got.Client == "" {
+	if err := json.Unmarshal(raw, &got); err != nil || got.Client == "" || len(got.Client)+len(got.Secret) > 2<<10 {
 		return errors.New("signing up gave no client")
 	}
 	t.Client, t.Secret, t.How = got.Client, got.Secret, cmp.Or(got.How, t.How)
@@ -943,7 +1011,7 @@ func (t *myTool) redeem(ctx context.Context, now time.Time, form url.Values) err
 		Refresh string  `json:"refresh_token"`
 		Seconds float64 `json:"expires_in"`
 	}
-	if err := json.Unmarshal(raw, &got); err != nil || got.Access == "" || len(got.Access)+len(got.Refresh) > 32<<10 || !remoteToken.MatchString(got.Access) {
+	if err := json.Unmarshal(raw, &got); err != nil || got.Access == "" || len(got.Access)+len(got.Refresh) > 12<<10 || !remoteToken.MatchString(got.Access) {
 		return errors.New("its sign-in gave no access")
 	}
 	t.Access, t.Refresh, t.Until = got.Access, cmp.Or(got.Refresh, t.Refresh), time.Time{}
@@ -975,7 +1043,7 @@ func (s *Server) outsideApps(ctx context.Context, p whom) ([]*cellv1.App, error)
 }
 
 func (t *myTool) asApp() *cellv1.App {
-	return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: t.Name, UID: k8stypes.UID(t.ID), Annotations: map[string]string{outsideMark: t.UID}},
+	return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: outsidePrefix + t.Name, UID: k8stypes.UID(t.ID), Annotations: map[string]string{outsideMark: t.UID}},
 		Spec: cellv1.AppSpec{Title: t.Title, MCP: &cellv1.MCP{}}}
 }
 
@@ -985,8 +1053,19 @@ func isOutside(app *cellv1.App) bool { return app.Annotations[outsideMark] != ""
 
 // workplace is what p calls name: an app of the cell, or a tool of their own.
 func (s *Server) workplace(ctx context.Context, name string, p whom) (*cellv1.App, error) {
+	own, outside := strings.CutPrefix(name, outsidePrefix)
+	if outside && p.Outside {
+		t, err := s.myToolOf(ctx, p.ID, own)
+		if err != nil {
+			return nil, err
+		}
+		if t != nil {
+			return t.asApp(), nil
+		}
+	}
 	app, err := s.app(ctx, name)
-	if e := (*Error)(nil); !p.Outside || !errors.As(err, &e) || e.Status != http.StatusNotFound {
+	// Without the prefix, only one everybody knows by that name.
+	if e := (*Error)(nil); !p.Outside || !slices.ContainsFunc(knownTools, func(k knownTool) bool { return k.Name == name }) || !errors.As(err, &e) || e.Status != http.StatusNotFound {
 		return app, err
 	}
 	t, terr := s.myToolOf(ctx, p.ID, name)
@@ -1007,7 +1086,8 @@ func (s *Server) callOutside(ctx context.Context, app *cellv1.App, p whom, metho
 	if method != "tools/list" && method != "tools/call" {
 		return nil, errors.New("asked of apps only")
 	}
-	t, err := s.freshTool(ctx, p.ID, app.Name, "")
+	name := strings.TrimPrefix(app.Name, outsidePrefix)
+	t, err := s.freshTool(ctx, p.ID, name, "")
 	if err != nil {
 		return nil, err
 	}
@@ -1019,7 +1099,7 @@ func (s *Server) callOutside(ctx context.Context, app *cellv1.App, p whom, metho
 	if turnedOut(err) {
 		// It ended before its time: the tool did nothing yet, so once more
 		// with a new one is safe.
-		if t, err = s.freshTool(ctx, p.ID, app.Name, t.Access); err != nil {
+		if t, err = s.freshTool(ctx, p.ID, name, t.Access); err != nil {
 			return nil, err
 		}
 		if res, err = send(); turnedOut(err) {
@@ -1148,7 +1228,7 @@ func (s *Server) outsideSays(ctx context.Context, p whom) (string, error) {
 		if t.Out {
 			out = append(out, t.Title)
 		} else {
-			in = append(in, fmt.Sprintf("%s (%s)", t.Title, t.Name))
+			in = append(in, fmt.Sprintf("%s (%s)", t.Title, outsidePrefix+t.Name))
 		}
 	}
 	var b strings.Builder
