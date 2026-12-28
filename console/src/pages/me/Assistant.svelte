@@ -61,9 +61,14 @@
   let lost = $state<unknown>(null);
   async function load(from = api) {
     try {
-      // Their own is one of the sign-ins, so the page knows both before it shows either.
-      const [all, mine] = await Promise.all([from.GET("/v0/me/assistants").then(must), untrack(() => own) ?? from.GET("/v0/me/assistant").then(must).catch(() => null)]);
+      // Their own is one of the sign-ins, and its tools stand above the way to connect another, so the page knows all three before it shows any.
+      const [all, mine, has] = await Promise.all([
+        from.GET("/v0/me/assistants").then(must),
+        untrack(() => own) ?? from.GET("/v0/me/assistant").then(must).catch(() => null),
+        untrack(() => tools) ?? from.GET("/v0/me/tools").then(must).catch(() => null),
+      ]);
       own ??= mine;
+      tools ??= has;
       assistants = all;
       lost = null;
     } catch (e) {
@@ -74,6 +79,7 @@
   // The connected ones: their own in the cell signs in too, but lives and
   // sleeps there, and its card says how it is.
   let own = $state<components["schemas"]["MyAssistant"] | null>(null);
+  let tools = $state<components["schemas"]["MyTools"] | null>(null);
   const connected = $derived((assistants ?? []).filter((a) => !own?.app || a.id !== `cell-assistant-${own.app}`));
   const n = $derived(connected.length);
   const signedN = $derived(assistants?.length ?? 0);
@@ -175,7 +181,7 @@
 {#snippet theirs()}
   <div class="dh"><span class="ct"><Icon name="mail" /><h2>Your own assistant</h2></span></div>
   <div class="dwrap"><OwnAssistant {admin} {cell} bind:mine={own} /></div>
-  <div class="dwrap tools" id="tools"><OwnTools {admin} /></div>
+  <div class="dwrap tools" id="tools"><OwnTools {admin} bind:all={tools} /></div>
 {/snippet}
 
 {#snippet outside()}

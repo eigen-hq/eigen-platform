@@ -42,7 +42,7 @@
   }
   const saveWho = () =>
     save(async () => {
-      const change = await setAccess(s.name, call!, "access changed in the console");
+      const change = await setAccess(s.name, call!);
       if (change) return s.outcome(change);
       s.recount();
       return { text: cameWords(s.title, call!.people!, users) };

@@ -1,6 +1,3 @@
-access changed in the console
-  Zugriff in der Console geändert
-
 ${s.title}: ${reachLabel(r).toLowerCase()}, from the console
   ${s.title}: „${reachLabel(r)}“, in der Console festgelegt
 

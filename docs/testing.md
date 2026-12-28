@@ -30,12 +30,12 @@ How a page looks in all its states is looked at, in `make console-mock`. No test
 
 ## When what runs
 
-Before a merge runs only what takes a minute or two. The rest runs by itself, after the merge or at night, and nobody waits for it (E-1440).
+Before a merge runs only what takes a few minutes. The rest runs by itself, after the merge or at night, and nobody waits for it (E-1440).
 
 | When | What | Takes | Who looks |
 |---|---|---|---|
 | While you work, and once before the merge | `make check`: the packages you changed | seconds; the operator 1 min | you |
-| Before the merge, when a person meets what you changed | its story, or `make smoke` if it has none | 2 min | you |
+| Before the merge, when a person meets what you changed | the stories `make check` names, by the words they look for on a page (E-1650): `make stories RUN='B6 \|C12 '` | 5 min, the first time 10 | you |
 | After every merge to `main`, on GitHub: `tests` | all Go tests, those against a test API server too; the console's, those in a browser on made-up data too; ours against the real database, sign-in, mail server, storage and ingress; the smoke test and all stories in a whole cell | 10 min, the cell 20 min | whoever merged, at the latest whoever deploys. Red comes before anything else: repaired, or the merge is taken back |
 | Every night on `main`: `nightly` | `test/e2e` on three real machines, all Go tests again under the race detector, everyone can use the pages (`make a11y`, `a11y-signin`), they hold still (`make steady`), speed (`make perf`) | 1 to 2 h | whoever deploys |
 | Every night on `main`: `update-test`, `restore-test`, `outage-test` | a real machine: the last release takes `main`, a cell comes back from its backup, and lives through outages | 1 to 2 h | whoever deploys |
@@ -46,7 +46,7 @@ Before a merge runs only what takes a minute or two. The rest runs by itself, af
 
 **What skips itself.** A test that needs something the computer does not have skips itself, and the run is green all the same. So whatever a Go test asks for (`STALWART_TEST_URL`) is set by the Makefile or a script in `test/`; `console/unit/runs.test.ts` fails where it is not. In `test/e2e` only the test cell shows these: `TestMachines` and `TestPlatformDatabaseFailover` (two machines), `TestMailboxes` and `TestOwnAssistant` (a public address, without which a cell has no mail server of its own), `TestAdaptedApp` (public certificates), `TestGuideAnswers`, `TestDeployCompose` and a part of `TestDeployPlacement` (an AI provider).
 
-Only a `main` whose `tests` are green goes to the test cell. A run that has begun always ends: a merge replaces only one that still waits, and the newer commit holds the change of the older one. So whoever deploys takes the newest green commit instead of waiting for a certain one: `gh api 'repos/eigen-hq/eigen-platform/actions/workflows/tests.yml/runs?branch=main&status=success&per_page=1' --jq '.workflow_runs[0].head_sha'`. Each of our products has a workflow `check` of its own: at every push and pull request its Go tests and pages in one job, its browser tests beside it, and on `main` a new version is released once both are green.
+Only a `main` whose `tests` are green goes to the test cell. Every merge has a run of its own beside the others, so a red one keeps none waiting. Whoever deploys takes the newest green commit instead of waiting for a certain one: `gh api 'repos/eigen-hq/eigen-platform/actions/workflows/tests.yml/runs?branch=main&status=success&per_page=1' --jq '.workflow_runs[0].head_sha'`. Each of our products has a workflow `check` of its own: at every push and pull request its Go tests and pages in one job, its browser tests beside it, and on `main` a new version is released once both are green.
 
 ## The world
 

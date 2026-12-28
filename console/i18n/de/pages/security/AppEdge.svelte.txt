@@ -1,6 +1,3 @@
-who can open ${a.title} changed on Network
-  Wer ${a.title} öffnen darf, wurde unter „Netzwerk“ geändert
-
 ${a.title}: ${reachLabel(to).toLowerCase()}, on Network
   ${a.title} unter „Netzwerk“: ${reachLabel(to)}
 

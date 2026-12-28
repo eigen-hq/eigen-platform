@@ -92,6 +92,9 @@ if has '^console/|^api/openapi\.yaml$|^(Dockerfile|\.dockerignore)$'; then
   rm -rf "$IMAGE"
 fi
 
+# What people read or press changed: which stories meet it, for whoever changed it to walk them before main does.
+if has '^(console/(src|i18n)|internal|deploy/base/identity-theme)/'; then WALK=$(node console/stories/touched.ts "$BASE"); fi
+
 SH=$(grep -E '\.sh$' <<<"$CODE" | while read -r f; do [ -f "$f" ] && echo "$f"; done || true)
 for f in $SH; do bash -n "$f"; done
 # Unquoted, or as all that is in it, a folder whose name is missing or has a space in it is another one (E-1116).
@@ -105,5 +108,6 @@ if has '^deploy/(lib(_test)?|node|remove)\.sh$'; then step deploy/lib_test.sh; d
 # in the files that decide on it. Keep the list short, each name on it costs a review.
 RISKY=$(git diff --numstat --no-renames "$BASE" | awk '$1 + $2 >= 10 { print $3 }' | grep -E '^internal/api/(asked(_clear|_yes|_without)?|auth|gate|routes|access|rights|agentrights|asperson|callrules|ending|removal)\.go$|^internal/controller/(app_remove|removal|restore[a-z_]*|newrights)\.go$|^internal/format/steps\.go$|^deploy/(install|update|node|remove)\.sh$' || true)
 [ -z "$RISKY" ] || printf 'check: before the merge an agent with a fresh context tries to break this (CLAUDE.md, "Who builds does not judge"):\n%s\n' "$(sed 's/^/  /' <<<"$RISKY")"
+[ -z "${WALK:-}" ] || printf 'check: before the merge walk the stories that meet this, else main turns red with them and every deploy waits (5 min, 10 the first time; it starts Docker by itself, also where none runs):\n  %s\n' "$WALK"
 [ -z "${NOTED:-}" ] || echo "check: internal/format/shapes changed with this: commit it along"
 echo "check: ok"
