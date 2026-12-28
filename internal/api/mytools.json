@@ -4,8 +4,7 @@
     {"name": "google-calendar", "title": "Google Calendar", "url": "https://calendarmcp.googleapis.com/mcp/v1", "login": "google", "scopes": ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly"], "extra": {"access_type": "offline", "prompt": "consent"}},
     {"name": "google-drive", "title": "Google Drive", "url": "https://drivemcp.googleapis.com/mcp/v1", "login": "google", "scopes": ["https://www.googleapis.com/auth/drive.readonly"], "extra": {"access_type": "offline", "prompt": "consent"}},
     {"name": "slack", "title": "Slack", "url": "https://mcp.slack.com/mcp", "login": "slack", "scopes": ["search:read.public", "search:read.private", "search:read.mpim", "search:read.im", "search:read.files", "search:read.users", "channels:history", "groups:history", "mpim:history", "im:history", "channels:read", "groups:read", "mpim:read", "im:read", "users:read", "users:read.email", "files:read", "canvases:read", "chat:write"]},
-    {"name": "notion", "title": "Notion", "url": "https://mcp.notion.com/mcp"},
-    {"name": "figma", "title": "Figma", "url": "https://mcp.figma.com/mcp"}
+    {"name": "notion", "title": "Notion", "url": "https://mcp.notion.com/mcp"}
   ],
   "logins": [
     {"name": "google", "title": "Google", "page": "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp&clientType=web&isAgent=true"},

@@ -44,7 +44,7 @@ func TestOwnAssistant(t *testing.T) {
 	// Without the cell's own mail server it cannot be switched on, and the
 	// card says why.
 	code, body := h.do("GET", "/v0/me/assistant", "none", nil)
-	if code != 200 || field(body, "state") != "off" || !strings.Contains(field(body, "unavailable").(string), "mail server") || field(body, "software") != "Hermes Agent 1.0.2" {
+	if code != 200 || field(body, "state") != "off" || !strings.Contains(field(body, "unavailable").(string), "mail server") || field(body, "software") != "Hermes Agent 1.1.1" {
 		t.Fatalf("without mail: %d %v", code, body)
 	}
 	if code, _ := h.do("POST", "/v0/me/assistant", "none", nil); code != 409 {
@@ -183,6 +183,10 @@ func TestOwnAssistant(t *testing.T) {
 	}
 	if err := h.kube.Create(ctx, app); err != nil {
 		t.Fatal(err)
+	}
+	// Among their sign-ins it goes by the name they gave it.
+	if code, body := h.do("GET", "/v0/me/assistants", "none", nil); code != 200 || field(body.([]any)[2], "name") != "assistant-none-user" {
+		t.Errorf("their sign-ins: %d %v", code, body)
 	}
 	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "running" || field(body, "address") != "assistant-none-user@example.test" {
 		t.Fatalf("running: %d %v", code, body)
