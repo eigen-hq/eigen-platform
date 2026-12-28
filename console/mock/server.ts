@@ -26,6 +26,7 @@ import { requests, withInstead } from "./requests.ts";
 import { endPlan, moves, outPlan } from "./moveout.ts";
 import { switchover } from "./switchover.ts";
 import { identity, soul } from "./soul.ts";
+import { atTheDoor } from "./door.ts";
 import { ai, awayAI, brokeAI, paidAgain } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
 import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts";
@@ -70,8 +71,8 @@ const decides = (c: Cell, x: Change): Change => {
 // The token the console's login would have stored, with the person's name. It
 // expires never and was "obtained" long ago, so the client neither logs in
 // nor treats it as new.
-const idToken = `mock.${Buffer.from(JSON.stringify({ name: cell(Date.now(), "").users.find((u) => u.username === me.username)?.name })).toString("base64url")}.mock`;
-const signedIn = `sessionStorage.setItem("cell.tokens", JSON.stringify({ access: "mock", idToken: "${idToken}", expires: 8.64e15, obtained: 0 }));`;
+const idToken = (at?: number) => `mock.${Buffer.from(JSON.stringify({ name: cell(Date.now(), "").users.find((u) => u.username === me.username)?.name, sub: at && me.username, auth_time: at })).toString("base64url")}.mock`;
+const signedIn = `sessionStorage.setItem("cell.tokens", JSON.stringify({ access: "mock", idToken: "${idToken()}", expires: 8.64e15, obtained: 0 }));`;
 
 // What the API refuses of a device in the company's network (E-419), in
 // its words, for the addresses people try most.
@@ -3329,10 +3330,11 @@ const slowness = (path: string) => SLOW[path.split("/")[2] ?? ""] ?? 40;
 // The path as sent: URL parsing would resolve %2e segments the API refuses.
 export const rawPath = (url = "/") => url.split(/[?#]/)[0];
 
-export function mock(): Plugin {
+/** With door, one signs in first and can sign out (door.ts), and every call needs its token; without, the page is signed in as it loads. */
+export function mock({ door = false } = {}): Plugin {
   return {
     name: "mock-cell",
-    transformIndexHtml: () => [{ tag: "script", children: signedIn, injectTo: "head-prepend" }],
+    transformIndexHtml: () => (door ? [] : [{ tag: "script", children: signedIn, injectTo: "head-prepend" }]),
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url ?? "/", "http://mock");
@@ -3374,6 +3376,12 @@ export function mock(): Plugin {
           res.writeHead(status, { "Content-Type": text ? "text/plain; charset=utf-8" : "application/json" });
           res.end(text ? body : JSON.stringify(body));
         };
+        if (door) {
+          const here = atTheDoor(req, () => identity(new URL(req.url!, "http://x").searchParams), () => idToken(Math.floor(Date.now() / 1000)));
+          if (here?.json) return send(200, here.json);
+          if (here) return void res.writeHead(here.status, here.headers).end(here.page);
+          if (path !== "/v0/login" && req.headers.authorization !== "Bearer mock") return send(401, { error: "You are not signed in", detail: "The cell does not know who asks.", next: [{ text: "Sign in." }] });
+        }
         const over = ENDS[process.env.MOCK_ENDED ?? ""];
         if (over && path !== "/v0/login" && Date.now() > (opened ||= Date.now()) + 15_000) {
           const { message, parts } = new Refused(401, over);

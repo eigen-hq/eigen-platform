@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Signs one out on every other device, in the profile's last row.
+  // Signs one out on every other device, under the list of them.
   import OutIcon from "phosphor-svelte/lib/SignOutIcon";
   import { read } from "$lib/api/read.svelte";
   import { carry, send } from "$lib/api/write";

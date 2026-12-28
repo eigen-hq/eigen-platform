@@ -1,0 +1,50 @@
+Try again in a minute.
+  Versuch es in einer Minute noch einmal.
+
+The platform does not answer
+  Die Plattform antwortet nicht
+
+Either your internet is down, or the platform itself is. Nothing you did caused it.
+  Entweder ist dein Internet weg oder die Plattform selbst. Du hast nichts falsch gemacht.
+
+Open another website: if that does not work either, it is your internet.
+  Öffne eine andere Website: Geht die auch nicht, liegt es an deinem Internet.
+
+The sign-in does not answer
+  Die Anmeldung antwortet nicht
+
+The platform may be starting.
+  Vielleicht startet die Plattform gerade.
+
+HTTP ${r.status} from /v0/login
+  =
+
+The sign-in does not answer right now
+  Die Anmeldung antwortet gerade nicht
+
+You stay signed in, and nothing is lost.
+  Du bleibst angemeldet, und nichts ist verloren.
+
+HTTP ${r.status}
+  =
+
+no answer
+  keine Antwort
+
+The sign-in did not work
+  Die Anmeldung hat nicht geklappt
+
+The sign-in service did not let you through. Nothing has changed.
+  Du wurdest nicht angemeldet. Sonst hat sich nichts geändert.
+
+Sign in again.
+  Melde dich noch einmal an.
+
+This sign-in is too old
+  Diese Anmeldung ist zu alt
+
+It was started in another window, or a while ago.
+  Sie wurde in einem anderen Fenster begonnen oder ist schon eine Weile her.
+
+HTTP ${r.status} without a token
+  HTTP ${r.status} ohne Token

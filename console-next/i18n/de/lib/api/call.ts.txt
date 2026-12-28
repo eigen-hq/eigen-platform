@@ -1,0 +1,14 @@
+Nothing has changed
+  Nichts hat sich geändert
+
+You did not sign in once more, so everything stays as it was.
+  Du hast dich nicht noch einmal angemeldet, deshalb bleibt alles, wie es war.
+
+The platform does not accept your sign-in
+  Die Plattform nimmt deine Anmeldung nicht an
+
+You signed in, but it does not know your account yet.
+  Du hast dich angemeldet, aber sie kennt dein Konto noch nicht.
+
+Ask an admin.
+  Frag jemanden mit Admin-Rechten.

@@ -3,15 +3,17 @@
   // reached, how one signs in and how the agents speak to one, each value set where
   // it stands.
   import CopyIcon from "phosphor-svelte/lib/DownloadSimpleIcon";
+  import PasswordIcon from "phosphor-svelte/lib/PasswordIcon";
   import OutIcon from "phosphor-svelte/lib/SignOutIcon";
   import RemoveIcon from "phosphor-svelte/lib/TrashIcon";
   import { read } from "$lib/api/read.svelte";
   import type { components } from "$lib/api/schema";
-  import { carry, make, save, send } from "$lib/api/write";
+  import { change, LoginError } from "$lib/api/auth";
+  import { carry, make, Refused, save, send } from "$lib/api/write";
   import { LANG, LANGUAGES, speak } from "$lib/language";
   import { admin } from "$lib/rights";
   import { personName } from "$lib/say";
-  import { stamp, when } from "$lib/words";
+  import { when } from "$lib/words";
   import Face from "../parts/Face.svelte";
   import Flip from "../parts/Flip.svelte";
   import Go from "../parts/Go.svelte";
@@ -25,6 +27,7 @@
   import { coverOf, coverUrls } from "../shell/covers.svelte";
   import Picture from "../shell/Picture.svelte";
   import Does from "./Does.svelte";
+  import Elsewhere from "./Elsewhere.svelte";
   import Own from "./Own.svelte";
 
   type S = components["schemas"];
@@ -44,6 +47,13 @@
     const until = likes.value!.quietUntil;
     return set(from === "none" ? { quietFrom: until } : { quietFrom: Number(from), quietUntil: Number(from) === until || likes.value!.quietFrom === until ? (Number(from) === 8 ? 9 : 8) : until });
   };
+  /** It is chosen at the sign-in, which comes back to here. */
+  const password = () =>
+    make(() =>
+      change("password").catch((e: unknown) => {
+        throw e instanceof LoginError ? new Refused(e.failure) : e;
+      }),
+    );
   const takeOut = (p: S["MySignIn"]["phones"][number]) => (at: HTMLElement) =>
     ask(at, { title: `Take ${p.name || "this phone"} out?`, text: "Its codes sign you in no more.", yes: "Take it out", bad: true, does: () => carry(() => send("delete", "/v0/me/sign-in/phones/{id}", { at: { id: p.id } })) });
 </script>
@@ -82,7 +92,7 @@
     </Part>
     <Part title="Sign-in">
       <Own label="Name" text={signIn.value.username} />
-      <Own label="Password" text={signIn.value.passwordSet ? `Set ${stamp(signIn.value.passwordSet)}` : "None yet"} />
+      <Does label={signIn.value.passwordSet ? "Change password" : "Set a password"} end={signIn.value.passwordSet && `Set ${when(signIn.value.passwordSet)}`} icon={PasswordIcon} does={password} />
       {#each signIn.value.phones as p (p.id)}
         <Own label="Phone"><span class="py-1.5">{p.name || "Your phone"}</span>{#if signIn.value.phones.length > 1}<span class="-mr-1 ml-1"><Tool label="Take {p.name || 'this phone'} out" icon={RemoveIcon} does={takeOut(p)} /></span>{/if}</Own>
       {:else}
@@ -110,6 +120,7 @@
           {#if !s.here}<span class="-mr-1 ml-1"><Tool label="Sign out {where}" icon={OutIcon} does={() => make(() => send("delete", "/v0/me/sessions/{id}", { at: { id: s.id } }))} /></span>{/if}
         </Own>
       {/each}
+      <Elsewhere />
     </Part>
   {/if}
 </There>

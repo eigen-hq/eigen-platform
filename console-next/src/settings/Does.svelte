@@ -12,5 +12,5 @@
 </script>
 
 <button type="button" onclick={go} disabled={off || busy} class="flex h-8 w-full items-center justify-between gap-4 rounded-lg px-1 keyed text-sm enabled:cursor-pointer enabled:hover:bg-foreground/8 disabled:opacity-50 pointer-coarse:h-9">
-  {label}<span class="flex items-center gap-2 text-muted-foreground">{end}{#if busy}<Busy />{:else}<Icon class="size-4" />{/if}</span>
+  <span class="truncate">{label}</span><span class="flex shrink-0 items-center gap-2 text-muted-foreground">{end}{#if busy}<Busy />{:else}<Icon class="size-4" />{/if}</span>
 </button>

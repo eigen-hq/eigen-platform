@@ -49,14 +49,14 @@ Take it back
 Name
   Name
 
-[label] Password
-  Passwort
+Change password
+  Passwort ändern
 
-Set ${stamp(signIn.value.passwordSet)}
-  Gesetzt am ${stamp(signIn.value.passwordSet)}
+Set a password
+  Passwort festlegen
 
-None yet
-  Noch keine
+Set ${when(signIn.value.passwordSet)}
+  Gesetzt: ${when(signIn.value.passwordSet)}
 
 Phone
   Handy

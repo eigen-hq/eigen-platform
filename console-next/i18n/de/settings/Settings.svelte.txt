@@ -3,3 +3,6 @@ Settings
 
 Reset to default
   Auf Standard zurücksetzen
+
+Sign out
+  Abmelden

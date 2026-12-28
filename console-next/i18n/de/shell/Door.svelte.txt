@@ -1,0 +1,50 @@
+You are signed in again
+  Du bist wieder angemeldet
+
+What you wanted to do is not done yet. Do it once more.
+  Was du vorhattest, ist noch nicht passiert. Mach es bitte noch einmal.
+
+The sign-in is restarting
+  Die Anmeldung startet neu
+
+That takes a minute or two. You stay signed in, and it goes on by itself.
+  Das dauert ein, zwei Minuten. Du bleibst angemeldet, und es geht von selbst weiter.
+
+Your mail server is starting
+  Dein Mailserver startet
+
+The first time takes up to two minutes. Keep this page open, it goes on by itself.
+  Beim ersten Mal dauert das bis zu zwei Minuten. Lass diese Seite offen, es geht von selbst weiter.
+
+You are signed in
+  Du bist angemeldet
+
+{title} | Console
+  =
+
+This page also tries by itself, every ten seconds.
+  Diese Seite versucht es auch von selbst, alle zehn Sekunden.
+
+Close this window. What you started goes on in the other one.
+  Du kannst dieses Fenster schließen. Im anderen geht es von selbst weiter.
+
+The page you came from is not open any more, and nothing has changed there.
+  Die Seite, von der du kommst, ist nicht mehr offen. Dort hat sich nichts geändert.
+
+Sign out
+  Abmelden
+
+Try again
+  Erneut versuchen
+
+Sign in again
+  Noch einmal anmelden
+
+Open the console
+  Console öffnen
+
+Signing you in
+  Du wirst angemeldet
+
+That takes a minute or two. Then the console opens by itself.
+  Das dauert ein, zwei Minuten. Dann öffnet sich die Console von selbst.

@@ -3,15 +3,16 @@
   // slide as a page's; all of them stay there, so what one began in one is kept.
   import { grid } from "$lib/grid";
   import ResetIcon from "phosphor-svelte/lib/ArrowCounterClockwiseIcon";
+  import OutIcon from "phosphor-svelte/lib/SignOutIcon";
   import * as Sidebar from "$lib/components/ui/sidebar";
   import Panel from "../parts/Panel.svelte";
   import { motion, theme, tiles } from "../shell/look.svelte";
   import { SETTINGS } from "../shell/places";
   import { router, settingsAt } from "../shell/router.svelte";
+  import { leave } from "../shell/session.svelte";
   import Appearance from "./Appearance.svelte";
   import Updates from "./Updates.svelte";
   import Does from "./Does.svelte";
-  import Elsewhere from "./Elsewhere.svelte";
   import You from "./You.svelte";
 
   const views = { you: You, appearance: Appearance, updates: Updates };
@@ -35,7 +36,7 @@
     {#if tab.id === "appearance"}
       <Does label="Reset to default" icon={ResetIcon} off={asItCame} does={reset} />
     {:else if tab.id === "you"}
-      <Elsewhere />
+      <Does label="Sign out" icon={OutIcon} does={leave} />
     {/if}
   {/snippet}
 </Panel>

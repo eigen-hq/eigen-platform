@@ -2,7 +2,8 @@
 // of its own there (backed up first, checked, taken back when it fails): it is
 // followed to its end, so what asked for it stands as busy until it is true.
 import type { components, paths } from "./schema";
-import { LANG } from "../language";
+import { LoginError } from "./auth";
+import { call, isLeft } from "./call";
 import { renew, type Failure } from "./read.svelte";
 import { settled, tell } from "../../shell/told.svelte";
 
@@ -33,29 +34,17 @@ export class Refused extends Error {
 }
 const silent: Failure = { error: "That did not reach the platform", detail: "Nothing was changed. Try again in a moment." };
 
-/** The mail server runs only once it is needed: the first call that needs it starts it, which takes minutes at most (E-797). */
-const STARTS = 12 * 60_000;
-/** Asks again as long as the answer is that it is starting, or that it is not one's turn yet. */
-async function patiently(ask: () => Promise<Response>): Promise<Response> {
-  const till = Date.now() + STARTS;
-  for (;;) {
-    const r = await ask(), wait = (Number(r.headers.get("Retry-After")) || 3) * 1000;
-    const starts = r.status === 503 && ((await r.clone().json().catch(() => ({}))) as { code?: string }).code === "mail-starts";
-    const turn = r.status === 429 && wait <= 30_000;
-    if ((!starts && !turn) || Date.now() + wait > till) return r;
-    await pause(wait);
-  }
-}
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function send<P extends keyof paths, M extends Method>(method: M, path: P, { at = {}, query, body, file }: With<Of<P, M>> = {}): Promise<Answer<Of<P, M>>> {
   const to = path.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(at[k]!)) + (query ? `?${new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)]))}` : "");
   let r: Response, said: unknown;
   try {
-    r = await patiently(() => fetch(to, { method: method.toUpperCase(), headers: { Accept: "application/json", "Accept-Language": LANG, ...((body !== undefined || file) && { "Content-Type": file ? "application/octet-stream" : "application/json" }) }, body: file ?? (body === undefined ? undefined : JSON.stringify(body)) }));
+    r = await call(to, { method: method.toUpperCase(), headers: file ? { "Content-Type": "application/octet-stream" } : body === undefined ? {} : { "Content-Type": "application/json" }, body: file ?? (body === undefined ? undefined : JSON.stringify(body)) });
     const text = await r.text();
     said = text ? JSON.parse(text) : undefined;
   } catch (e) {
+    if (e instanceof LoginError) throw new Refused(e.failure);
     console.error(`${method} ${to} got no answer`, e);
     throw new Refused(silent);
   }
@@ -65,7 +54,9 @@ export async function send<P extends keyof paths, M extends Method>(method: M, p
 
 /** A file that comes as an answer, for the browser to save. */
 export async function save(path: string, name: string) {
-  const r = await fetch(path, { method: "POST", headers: { "Accept-Language": LANG } }).catch(() => undefined);
+  const r = await call(path, { method: "POST" }).catch((e: unknown) => {
+    if (e instanceof LoginError) throw new Refused(e.failure);
+  });
   if (!r?.ok) throw new Refused({ ...silent, ...((await r?.json().catch(() => ({}))) as Partial<Failure>) }, r?.status);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(await r.blob());
@@ -134,7 +125,7 @@ export async function make(what: () => Promise<unknown>): Promise<boolean> {
     return true;
   } catch (e) {
     if (!(e instanceof Refused)) throw e;
-    tell({ ...e.failure, title: e.failure.error, text: why(e), bad: true });
+    if (!isLeft(e.failure)) tell({ ...e.failure, title: e.failure.error, text: why(e), bad: true });
     return false;
   }
 }

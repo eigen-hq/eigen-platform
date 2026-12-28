@@ -2,6 +2,9 @@
 // picked before anything is drawn (public/theme.js) and stays till the page loads anew.
 import type { components } from "./api/schema";
 import { send } from "./api/write";
+import { LANG } from "./lang";
+
+export { LANG };
 
 export type Language = components["schemas"]["Language"];
 
@@ -10,8 +13,6 @@ export const LANGUAGES: { value: Language; label: string }[] = [
   { value: "de", label: "Deutsch" },
   { value: "en", label: "English" },
 ];
-/** The one this page speaks. */
-export const LANG: Language = document.documentElement.lang === "en" ? "en" : "de";
 
 /** Speaks another one from now on: this page, the other pages of the platform, its mails and the agents. The page loads anew where one is. */
 export async function speak(to: Language) {

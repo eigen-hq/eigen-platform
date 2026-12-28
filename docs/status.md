@@ -777,7 +777,7 @@ Status 2026-12-19: Svelte console served by `cell-api` (E-39), PKCE login (E-40,
 | Knowledge: search and share with groups, single people (E-161) or everyone (E-147) | `npm run check` (`unit/mock.test.ts`); `make console-test RUN=shares`; story D1 | after each merge |
 | Outside agents drawer for admins (E-146) | `npm run check`; `make console-mock` | passed on the mock (2026-12-01) |
 | Outside tools drawer for admins: MCP servers, their tools and read-only marks (E-163) | `npm run check`; `make console-mock` | passed on the mock (2026-12-01) |
-| New console beside the current one, laid out as Eigen Office: apps, catalog, people, mail, AI, machines, backups and security, read and changed, in German and English; no sign-in of its own yet, so on made-up data only (E-1621) | `npm run check` in `console-next`; `make console-next` | on the mock (2026-12-28) |
+| New console beside the current one, laid out as Eigen Office: apps, catalog, people, mail, AI, machines, backups and security, read and changed, in German and English; one signs in and out and chooses a new password, so far at a made-up sign-in only (E-1621) | `npm run check` in `console-next`; `make console-next` | on the mock (2026-12-28) |
 | Devices: everyone in the company with their computer or its outline, a question that lights up whose is not encrypted, up to date or has no room, one's own explained as a picture; the company's apps and settings for computers, what happens to an unsafe one, a lost one step by step; a file that adds one's own (E-623, E-740, E-830) | `npm run check` (`unit/devices.test.ts`); `make a11y`; `make console-mock` | passed on the mock (2026-12-22) |
 
 ## Risks

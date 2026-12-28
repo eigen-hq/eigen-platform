@@ -1,0 +1,14 @@
+Sign in in the small window. Then it closes, and what you started goes on by itself.
+  Melde dich im kleinen Fenster an. Dann schließt es sich, und es geht von selbst weiter.
+
+That did not work, and nothing has changed. Try it once more.
+  Das hat nicht geklappt, und nichts hat sich geändert. Versuch es noch einmal.
+
+Not now
+  Jetzt nicht
+
+Show the window
+  Fenster zeigen
+
+Sign in once more
+  Noch einmal anmelden

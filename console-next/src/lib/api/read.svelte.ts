@@ -3,7 +3,8 @@
 // once, and is read anew each time a page asks.
 import { onDestroy } from "svelte";
 import type { paths } from "./schema";
-import { LANG } from "../language";
+import { LoginError } from "./auth";
+import { call } from "./call";
 
 type Reads = { [P in keyof paths]: paths[P] extends { get: { responses: { 200: { content: { "application/json": infer R } } } } } ? R : never };
 type Path = { [P in keyof Reads]: [Reads[P]] extends [never] ? never : P }[keyof Reads];
@@ -38,13 +39,13 @@ export class Read<T> {
 
   #get = async () => {
     try {
-      const r = await fetch(this.#path, { headers: { Accept: "application/json", "Accept-Language": LANG } });
+      const r = await call(this.#path);
       const said: unknown = await r.json();
       if (r.ok) [this.value, this.failure] = [said as T, undefined];
       else this.failure = (said as Partial<Failure>).error ? (said as Failure) : away;
     } catch (e) {
       console.error(`${this.#path} was not read`, e);
-      this.failure = away;
+      this.failure = e instanceof LoginError ? e.failure : away;
     }
   };
 }

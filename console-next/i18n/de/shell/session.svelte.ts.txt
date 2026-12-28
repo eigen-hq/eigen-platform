@@ -1,0 +1,17 @@
+The console did not open
+  Die Console hat sich nicht geöffnet
+
+Nothing was changed.
+  Nichts wurde geändert.
+
+Try again in a minute.
+  Versuch es in einer Minute noch einmal.
+
+You are not signed out everywhere yet
+  Du bist noch nicht überall abgemeldet
+
+This page forgot your sign-in, but the platform did not answer. Its other pages may still be open to whoever uses this device.
+  Diese Seite hat deine Anmeldung vergessen, aber die Plattform hat nicht geantwortet. Ihre anderen Seiten sind an diesem Gerät vielleicht noch offen.
+
+Sign out once more.
+  Melde dich noch einmal ab.

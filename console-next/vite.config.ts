@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from "vite";
 // The made-up cell of the current console answers /v0/* for this one too: one
 // mock for both. Node loads it as it is, so neither the check nor a build of
 // this package takes the other console along.
-const mock = async (): Promise<Plugin> => ((await import(new URL("../console/mock/server.ts", import.meta.url).href)) as { mock: () => Plugin }).mock();
+const mock = async (): Promise<Plugin> => ((await import(new URL("../console/mock/server.ts", import.meta.url).href)) as { mock: (how: { door: boolean }) => Plugin }).mock({ door: true });
 
 // The words of the current console's tools, for this one's files (i18n/de): both languages are in one build, and the side bar switches.
 process.env.WORDS_OF = fileURLToPath(new URL(".", import.meta.url));

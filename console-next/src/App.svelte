@@ -32,7 +32,7 @@
   import Question from "./shell/Question.svelte";
   import Cover from "./shell/Cover.svelte";
   import SideBar from "./shell/SideBar.svelte";
-  import Messages from "./shell/Messages.svelte";
+  import OnceMore from "./shell/OnceMore.svelte";
   import { placeOf } from "./shell/places";
   import { router } from "./shell/router.svelte";
   import { leave } from "./shell/slide";
@@ -103,4 +103,4 @@
   </main>
 </Sidebar.Provider>
 <Question />
-<Messages />
+<OnceMore />

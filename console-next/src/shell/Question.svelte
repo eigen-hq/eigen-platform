@@ -1,11 +1,13 @@
 <script lang="ts">
   import { Button } from "$lib/components/ui/button";
   import * as Popover from "$lib/components/ui/popover";
+  import { isLeft } from "$lib/api/call";
   import { Refused, why } from "$lib/api/write";
   import Busy from "../parts/Busy.svelte";
   import { untrack } from "svelte";
   import { router } from "./router.svelte";
   import { answered, asked, type Asked } from "./asked.svelte";
+  import { who } from "./who.svelte";
 
   // What it said stays while it goes.
   let last = $state.raw<(Asked & { at: HTMLElement }) | undefined>();
@@ -33,14 +35,15 @@
       if (asked.now === it) answered();
     } catch (e) {
       if (!(e instanceof Refused)) throw e;
-      failed = e;
+      if (!isLeft(e.failure)) failed = e;
     } finally {
       busy = false;
     }
   }
 </script>
 
-<Popover.Root bind:open={() => !!asked.now, (open) => !open && answered()}>
+<!-- It makes way while it is asked whether it is still them. -->
+<Popover.Root bind:open={() => !!asked.now && !who.now, (open) => !open && answered()}>
   {#if last}
     <Popover.Content role="alertdialog" aria-label={last.title} customAnchor={last.at} {align} collisionPadding={8} class={last.fields ? "w-96 max-w-[calc(100vw-1rem)]" : "w-80 max-w-[calc(100vw-1rem)]"}>
       <form class="contents" onsubmit={(e) => (e.preventDefault(), void yes())}>
