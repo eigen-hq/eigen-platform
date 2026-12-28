@@ -612,6 +612,7 @@ status.sfu.tcpPort integer
 status.sfu.udpPort integer
 status.sfu.url string required
 status.sfu.webhook string
+status.signedOutTold string
 status.stopped object
 status.stopped{} integer
 status.url string

@@ -23,7 +23,9 @@ import (
 
 // stopped tells whether app runs no pod: an assistant its person paused, any
 // assistant while an admin switched them off (E-506), and one whose person
-// reads mail nowhere: it could neither write them nor hear them (E-953).
+// reads mail nowhere: it could neither write them nor hear them (E-953). Nor
+// does one that is signed out of their account: it reaches nothing, and would
+// write them so every morning (E-1600).
 func (r *AppReconciler) stopped(ctx context.Context, app *cellv1.App) (bool, error) {
 	if !app.Spec.IsAssistant() || app.Spec.AssistantPaused() {
 		return app.Spec.AssistantPaused(), nil
@@ -37,7 +39,11 @@ func (r *AppReconciler) stopped(ctx context.Context, app *cellv1.App) (bool, err
 		return false, err
 	}
 	p, err := r.personOf(ctx, app, domain)
-	return !p.reads, err
+	if err != nil || !p.reads {
+		return true, err
+	}
+	in, err := r.signedIn(ctx, app, p)
+	return !in, err
 }
 
 // rolledOut reports whether d runs as many pods of its current template as

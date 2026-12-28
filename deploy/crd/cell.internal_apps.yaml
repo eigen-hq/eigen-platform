@@ -3931,6 +3931,12 @@ spec:
                 - ready
                 - url
                 type: object
+              signedOutTold:
+                description: |-
+                  SignedOutTold is when the person of an assistant was told that it is
+                  signed out of their account; unset while it is signed in.
+                format: date-time
+                type: string
               stopped:
                 additionalProperties:
                   format: int32

@@ -20,6 +20,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -959,7 +960,13 @@ func (p *installPass) settle(ctx context.Context) (string, error) {
 func (p *installPass) answers(ctx context.Context) (string, error) {
 	if stop, err := p.stopped(ctx, p.app); err != nil || stop {
 		// Nothing runs to answer the health check (E-506).
-		p.rests = stop
+		if p.rests = stop; stop && err == nil {
+			// A mail server that is away does not make it broken.
+			if err := p.tellSignedOut(ctx, p.app); err != nil {
+				log.FromContext(ctx).Error(err, "its person is told later")
+				p.calm.by(p.app.Name, p.now().Add(time.Minute))
+			}
+		}
 		return "", err
 	}
 	path := p.app.Spec.Health.Path

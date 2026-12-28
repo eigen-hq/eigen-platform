@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
@@ -37,6 +38,15 @@ type fakeAppMail struct {
 type fakePeople []keycloak.User
 
 func (f fakePeople) ListUsers(context.Context) ([]keycloak.User, error) { return f, nil }
+
+type fakeSignIns struct {
+	in  bool
+	err error
+}
+
+func (f *fakeSignIns) SignedInAssistant(context.Context, string, string, time.Time) (bool, error) {
+	return f.in, f.err
+}
 
 func (f *fakeAppMail) SetDomain(d string) { f.domain = d }
 
@@ -299,7 +309,7 @@ func TestAssistantMail(t *testing.T) {
 	ctx := context.Background()
 	c := fakeClient(
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: map[string]string{"domain": "cell.example", cell.OwnMailDomain: "example.com"}},
-		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings}, Data: map[string][]byte{"host": []byte(cell.OwnMailHost)}},
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings}, Data: map[string][]byte{"host": []byte(cell.OwnMailHost), "port": []byte("465"), "from": []byte("cell@example.com")}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.example"}})
 	mail := &fakeAppMail{}
 	r := &AppReconciler{Client: c, Mail: mail, People: fakePeople{{Username: "ada", Name: "Ada Lovelace", Email: "Ada@Home.example", Preferences: cell.Preferences{Language: "de"}}}}
@@ -348,6 +358,62 @@ func TestAssistantMail(t *testing.T) {
 		}
 	}
 	r.People, mail.boxes = people, nil
+	// Signed out of its person's account it rests too, and tells them once
+	// where they sign it in again (E-1600), not every morning what failed.
+	in, told := &fakeSignIns{}, []string{}
+	r.SignIns, r.People = in, fakePeople{{Username: "ada", UID: "u1", Email: "ada@home.example", Active: true, Preferences: cell.Preferences{Language: "de"}}}
+	r.Send = func(_ context.Context, _ cell.Mail, to []string, subject, body string) error {
+		told = append(told, to[0]+" | "+subject+" | "+body)
+		return nil
+	}
+	rests := func() bool {
+		t.Helper()
+		p := &installPass{AppReconciler: r, app: app}
+		if !in.in {
+			if wait, err := p.answers(ctx); err != nil || wait != "" {
+				t.Fatalf("waits for %q %v", wait, err)
+			}
+		}
+		stop, err := r.stopped(ctx, app)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return stop
+	}
+	send := r.Send
+	r.Send = func(context.Context, cell.Mail, []string, string, string) error { return errors.New("away") }
+	if !rests() || app.Status.SignedOutTold != nil {
+		t.Errorf("told by a mail server that is away: %v", app.Status.SignedOutTold)
+	}
+	r.Send = send
+	for range 2 {
+		if !rests() {
+			t.Error("it runs signed out")
+		}
+	}
+	r.condition(app, condReady, true, cell.AssistantRests, resting)
+	if len(told) != 1 || !strings.HasPrefix(told[0], "ada@home.example | assistant-ada ist abgemeldet | ") || !strings.Contains(told[0], "https://console.cell.example/assistant") {
+		t.Errorf("signed out: told %q", told)
+	}
+	in.err = keycloak.ErrAway
+	if !rests() || len(told) != 1 {
+		t.Errorf("signed out, the identity away: told %q", told)
+	}
+	in.in, in.err = true, nil
+	if rests() || app.Status.SignedOutTold != nil {
+		t.Errorf("signed in again, told at %v", app.Status.SignedOutTold)
+	}
+	r.condition(app, condReady, true, "Healthy", "")
+	in.err = keycloak.ErrAway
+	if rests() {
+		t.Error("it rests while the identity is away")
+	}
+	// Whoever is locked reads of nothing.
+	in.in, in.err, r.People = false, nil, fakePeople{{Username: "ada", UID: "u1", Email: "ada@home.example"}}
+	if !rests() || len(told) != 1 {
+		t.Errorf("locked: told %q", told)
+	}
+	r.SignIns, r.People = nil, people
 	cfg, err := cell.LoadConfig(ctx, c)
 	if err != nil {
 		t.Fatal(err)

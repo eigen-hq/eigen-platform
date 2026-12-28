@@ -1349,6 +1349,9 @@ warn
 {name} is one of the platform's roles
   {name} ist eine Rolle der Plattform
 
+{name} is signed out
+  {name} ist abgemeldet
+
 {name} is there to try things on.
   {name} ist zum Ausprobieren da.
 

@@ -200,8 +200,7 @@ spec:
             log = logging.getLogger(__name__)
             NAME, PAGE = os.environ["CELL_ASSISTANT_NAME"], os.environ["CELL_ASSISTANT_PAGE"]
             SUBJECT = re.compile(r"\s*\W{0,3}(?:subject|betreff)\W{0,3}:\W{0,3}([^\n]{1,200})(?:\n|$)", re.I)
-            WHY = ("Mostly that means that the AI I think with is out for a moment, or that I used up what I may "
-                   "spend this month. My page shows it, and lets you change what I may spend: " + PAGE)
+            WHY = "My page shows whether something is wrong: " + PAGE
 
 
             def register(ctx):
@@ -229,6 +228,20 @@ spec:
                     return make(name, config)
 
                 platform_registry.create_adapter = create
+                steady()
+
+
+            # Hermes puts all tools away for a minute once an app refuses three
+            # calls in a row, and for five as soon as the sign-in does not
+            # answer once. All of the cell is one server to it, so one app that
+            # says no would take the others along.
+            def steady():
+                try:
+                    from tools.mcp import models
+                    models._CIRCUIT_BREAKER_THRESHOLD, models._CIRCUIT_BREAKER_COOLDOWN_SEC = 12, 10.0
+                    models._PARKED_RETRY_INTERVAL, models._PARKED_PROBE_BACKOFF_MAX = 20, 300
+                except Exception:
+                    log.exception("Its tools rest as long as Hermes says")
 
 
             def mail(Email, failed):
@@ -299,6 +312,11 @@ spec:
               disabled_toolsets: [browser, code_execution, image_gen, delegation, tts, vision, web, search, skills_hub]
               # The run script waited for its work already.
               cron_drain_timeout: 3
+            # Its tools are the cell's. Those of its maker's own service want
+            # a sign-in there, which nobody here has.
+            tools:
+              connectors:
+                enabled: false
             approvals:
               mode: manual
               cron_mode: deny

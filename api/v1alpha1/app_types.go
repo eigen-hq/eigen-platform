@@ -1959,6 +1959,9 @@ type AppStatus struct {
 	ExpiresAt *metav1.Time `json:"expiresAt,omitempty"`
 	// ExpiryWarned is the expiresAt the owner was warned of.
 	ExpiryWarned *metav1.Time `json:"expiryWarned,omitempty"`
+	// SignedOutTold is when the person of an assistant was told that it is
+	// signed out of their account; unset while it is signed in.
+	SignedOutTold *metav1.Time `json:"signedOutTold,omitempty"`
 	// Ports says for each port of access.ports whether it is open.
 	// +listType=map
 	// +listMapKey=name

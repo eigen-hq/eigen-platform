@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -55,7 +56,18 @@ func (s *Server) pruneAssistants() {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
-		n, err := s.Identity.PruneAssistants(ctx, now.Add(-24*time.Hour))
+		var apps cellv1.AppList
+		err := s.Kube.List(ctx, &apps)
+		var keep []string
+		for _, a := range apps.Items {
+			if a.Spec.IsAssistant() {
+				keep = append(keep, keycloak.AssistantPrefix+a.Name)
+			}
+		}
+		n := 0
+		if err == nil {
+			n, err = s.Identity.PruneAssistants(ctx, now.Add(-24*time.Hour), keep)
+		}
 		if err != nil {
 			s.log().Error("pruning unused assistants' clients", "error", err)
 			return
@@ -64,6 +76,24 @@ func (s *Server) pruneAssistants() {
 			s.log().Info("pruned unused assistants' clients", "count", n)
 		}
 	}()
+}
+
+// endOutsideAssistants signs people out of their assistants outside the cell
+// after they gave themselves a new password (E-1600). The first look goes back
+// a week, a later one to a little before the last.
+func (s *Server) endOutsideAssistants() func(context.Context) error {
+	since := s.now().Add(-7 * 24 * time.Hour)
+	return func(ctx context.Context) error {
+		now := s.now()
+		n, err := s.Identity.EndOutsideAssistants(ctx, since)
+		if n > 0 {
+			s.log().Info("signed out outside assistants after a new password", "count", n)
+		}
+		if err == nil {
+			since = now.Add(-5 * time.Minute)
+		}
+		return err
+	}
 }
 
 // getAssistants lists the caller's assistants: each one they agreed to.

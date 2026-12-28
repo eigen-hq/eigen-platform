@@ -575,6 +575,10 @@ spec:
             - &health {name: KC_HEALTH_ENABLED, value: "true"}
             # One instance: no cluster cache to discover.
             - &cache {name: KC_CACHE, value: local}
+            # "Sign out my other devices" ends sign-ins on devices. Without
+            # this it ends people's assistants too; the platform ends those
+            # that run outside the cell itself (E-1600).
+            - &features {name: KC_FEATURES, value: "logout-all-sessions:v1"}
             # Held to this it takes 390 instead of 680 MiB and no longer, no
             # more than Keycloak itself as it starts: during an update it does
             # this beside the old one (E-1252).
@@ -628,6 +632,7 @@ spec:
             - *database
             - *health
             - *cache
+            - *features
             - name: KC_DB_URL
               value: jdbc:postgresql://identity-db-rw.cell-system.svc:5432/keycloak
             - name: KC_DB_USERNAME

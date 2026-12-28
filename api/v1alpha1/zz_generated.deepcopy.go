@@ -642,6 +642,10 @@ func (in *AppStatus) DeepCopyInto(out *AppStatus) {
 		in, out := &in.ExpiryWarned, &out.ExpiryWarned
 		*out = (*in).DeepCopy()
 	}
+	if in.SignedOutTold != nil {
+		in, out := &in.SignedOutTold, &out.SignedOutTold
+		*out = (*in).DeepCopy()
+	}
 	if in.Ports != nil {
 		in, out := &in.Ports, &out.Ports
 		*out = make([]PortStatus, len(*in))
