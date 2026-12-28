@@ -10,4 +10,5 @@ test("the page says who works in the person's name, their own assistant only whi
   assert.equal(atWork(["Claude"], "running"), "Claude and your own work in your name.");
   assert.equal(atWork(["Claude", "Claude"], "noAddress"), "Claude works in your name.");
   assert.equal(atWork(["Claude", "ChatGPT", "Langdock"], "running"), "Claude, ChatGPT and 2 more work in your name.");
+  assert.equal(atWork(["Claude Code on this computer", "ChatGPT on the other one"]), "2 assistants work in your name.");
 });

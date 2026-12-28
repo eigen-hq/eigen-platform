@@ -426,5 +426,7 @@ export function atWork(connected: string[], own: Own = "off"): string {
   const all = [...new Set(connected)];
   if (!all.length) return OWN[own];
   if (own === "running") all.push("your own");
+  // The headline is read at a glance: many names, or long ones, are a number there.
+  if (all.length > 1 && all.join().length > 36) return `${all.length} assistants work in your name.`;
   return `${names(all)} ${all.length === 1 ? "works" : "work"} in your name.`;
 }

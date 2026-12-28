@@ -4,6 +4,7 @@
   // every knob of the look one click deeper. Each change shows at once on
   // the console behind the panel; there is nothing to save.
   import { LOOKS } from "./look.svelte";
+  import { backCloses } from "../ds/back";
   import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
@@ -32,6 +33,7 @@
   const value = (k: Knob) => theme.knobs[k.key];
   const shown = (k: Knob, v: number | string) => ("unit" in k && k.unit ? `${String(+(+v).toFixed(3)).replace(/^0\./, ".")}${k.unit}` : String(+(+v).toFixed(3)));
 
+  $effect(() => backCloses(() => onclose()));
   async function copy() {
     failed = "";
     try {

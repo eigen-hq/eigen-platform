@@ -1,0 +1,60 @@
+import { expect, test } from "./helpers";
+
+// Back closes what lies over the page before it leaves the page: the button, the swipe and the key alike.
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+const path = (page: import("@playwright/test").Page) => page.evaluate(() => location.pathname);
+const sheet = (page: import("@playwright/test").Page) => page.locator("[data-sheet]");
+
+test("back closes the sheet, then leaves the page", async ({ page }) => {
+  await page.goto("/apps");
+  await page.getByRole("navigation").getByRole("link", { name: "Team" }).click();
+  await expect.poll(() => path(page)).toBe("/team");
+  const line = page.locator(".taplist button:not(.who)").last();
+  await line.click();
+  await expect(sheet(page)).toBeVisible();
+  await page.goBack();
+  await expect(sheet(page)).toHaveCount(0);
+  expect(await path(page)).toBe("/team");
+
+  // Closed another way, it leaves nothing behind in the history.
+  await line.click();
+  await sheet(page).getByRole("button", { name: "Close" }).click();
+  await expect(sheet(page)).toHaveCount(0);
+
+  // A person has an address of their own, and closing it is not a page to go back to.
+  await page.locator(".taplist .who").first().click();
+  await expect.poll(() => path(page)).toMatch(/^\/team\/./);
+  await sheet(page).getByRole("button", { name: "Close" }).click();
+  await expect.poll(() => path(page)).toBe("/team");
+  await page.locator(".taplist .who").first().click();
+  await expect(sheet(page)).toBeVisible();
+  await page.goBack();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect.poll(() => path(page)).toBe("/team");
+  await page.goBack();
+  await expect.poll(() => path(page)).toBe("/apps");
+});
+
+test("a sheet that leads to a page gives its place to it", async ({ page }) => {
+  await page.goto("/backups");
+  await page.getByRole("button", { name: /^Restore something/ }).first().click();
+  await sheet(page).getByRole("link", { name: /In the guide/ }).click();
+  await expect.poll(() => path(page)).toBe("/guide/restore");
+  await page.goBack();
+  await expect.poll(() => path(page)).toBe("/backups");
+  await expect(sheet(page)).toHaveCount(0);
+  await page.goForward();
+  await expect.poll(() => path(page)).toBe("/guide/restore");
+});
+
+test("back closes the conversation and the search", async ({ page }) => {
+  await page.goto("/apps");
+  for (const [open, name] of [[/^Ask the agent/, "Conversation with the agent"], [/^Search/, "Search"]] as const) {
+    await page.getByRole("button", { name: open }).first().click();
+    await expect(page.getByRole("dialog", { name })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("dialog", { name })).toHaveCount(0);
+    expect(await path(page)).toBe("/apps");
+  }
+});

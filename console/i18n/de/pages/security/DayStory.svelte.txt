@@ -6,3 +6,12 @@ not over yet
 
 under way
   läuft noch
+
+and {p.deeds.length - n} more
+  und {p.deeds.length - n} weitere
+
+One more day
+  Ein weiterer Tag
+
+${story.length - 1} more days
+  ${story.length - 1} weitere Tage

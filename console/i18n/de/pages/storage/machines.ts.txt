@@ -133,5 +133,8 @@ Every app comes back from the backups, on a new one.
 Any one may: every app finds a place on the others.
   Kein Problem, egal welcher es ist. Jede App findet auf den anderen Platz.
 
+If ${machineName(cap.spare.machine)} failed, ${t.length} apps would find no place.
+  Fällt ${machineName(cap.spare.machine)} aus, finden ${t.length} Apps keinen Platz.
+
 If ${machineName(cap.spare.machine)} failed, ${t.length > 1 ? `${t.slice(0, -1).join(", ")} and ${t.at(-1)}` : t[0]} would find no place.
   Fällt ${machineName(cap.spare.machine)} aus, ${t.length === 1 ? "findet" : "finden"} ${t.length > 1 ? `${t.slice(0, -1).join(", ")} und ${t.at(-1)}` : (t[0] ?? "seine Apps")} keinen Platz.
