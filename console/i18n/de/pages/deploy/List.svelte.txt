@@ -55,6 +55,21 @@ loading the installs
 Looking at the installs
   Ich sehe nach den Installationen
 
+Something stuck?
+  Hängt etwas?
+
+Which install?
+  Welche Installation?
+
+Why does an install take so long?
+  Warum dauert eine Installation so lange?
+
+What did not work this week?
+  Was hat diese Woche nicht geklappt?
+
+Can you run an app we built?
+  Kannst du eine App betreiben, die wir gebaut haben?
+
 Where each install is
   Wo jede Installation steht
 
@@ -108,18 +123,3 @@ app runs
 
 apps run
   Apps laufen
-
-Something stuck?
-  Hängt etwas?
-
-Which install?
-  Welche Installation?
-
-Why does an install take so long?
-  Warum dauert eine Installation so lange?
-
-What did not work this week?
-  Was hat diese Woche nicht geklappt?
-
-Can you run an app we built?
-  Kannst du eine App betreiben, die wir gebaut haben?

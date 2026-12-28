@@ -15,10 +15,10 @@ Before you start: you need an admin role, the cell's own mail server (Guide: Set
 
 ## Move mail to your domain
 
-1. Open Mail, `https://console.{{domain}}/mail`, and under **Address and sending**, beside **Your own domain**, press **Set up**.
+1. Open Mail, `https://console.{{domain}}/mail`, press **Address and sending** and, beside **Your own domain**, **Set up**.
 2. Type your domain, such as `example.com`, and press **Check**.
 3. Add each record shown as **Missing** at your domain provider, with the value the console shows: DKIM, SPF and DMARC. Press **Check** again until the console says the domain is proven yours.
-4. Look at the people listed. Give each one under **taken** another address or their own mailbox: the switch waits for them. Add a mailbox for each one under **missing**, or mail to them bounces.
+4. Look at the people listed. Give each one under **Mail would land in the wrong mailbox** another address or their own mailbox: the switch waits for them. Add a mailbox for each one under **No mailbox here yet**, or mail to them bounces.
 5. Add the MX record last. Until then, mail to your domain still goes to its current provider. After the switch the cell delivers that mail itself, so without MX it goes missing.
 6. Press **Switch to** `example.com`. The page first says what will happen.
 
@@ -26,18 +26,18 @@ Result: within a minute or so, every mailbox, the cell's sender `cell@example.co
 
 ## Go back
 
-Under **Address and sending**, beside your domain, press **Change**, then **Back to** `{{domain}}`. No DNS record is needed, and everything moves back the same way.
+Press **Address and sending** and, beside your domain, **Change**, then **Back to** `{{domain}}`. No DNS record is needed, and everything moves back the same way.
 
 ## Good to know
 
 - A cell has one mail domain at a time: all mailboxes, shared ones too, move together, and there is no second domain or nickname for a person. For an address several people answer, such as `contact@`, make a shared mailbox (Guide: Give people a mailbox).
 - An app that sends mail, such as a wiki's notifications, gets a login of its own on the cell's mail server, so you hand out no password. Its page says under **Mail** what it sends as, such as `wiki@example.com`. Mail to that address is refused. An app that answers mail gets a shared mailbox instead (Guide: Give people a mailbox).
 
-Tip: ask the agents "move our mail to example.com". They tell you which records to add and propose the switch once the domain is proven and nobody is taken. You approve it, and you add the DNS records yourself.
+Tip: ask the agents "move our mail to example.com". They tell you which records to add and propose the switch once the domain is proven and no mail would land in the wrong mailbox. You approve it, and you add the DNS records yourself.
 
 ## If it does not work
 
-- **Switch to** is disabled: the domain is not proven yet (the DKIM record does not answer, or DNS has not spread: wait and press **Check** again), or someone is taken.
+- **Switch to** is disabled: the domain is not proven yet (the DKIM record does not answer, or DNS has not spread: wait and press **Check** again), or mail of someone would land in the wrong mailbox.
 - The switch fails with "add the TXT record ... first": the cell does not see the DKIM record yet.
 - Mail to the domain does not arrive after the switch: MX is not set or still names your old provider, or ports 25, 465 and 993 are closed (Guide: Give people a mailbox).
 - Mail from the cell lands in spam: SPF, DKIM or DMARC for the new domain is not set; **Delivery** says which. An SPF record from before may lack the cell's address.
@@ -53,7 +53,7 @@ Tip: ask the agents "move our mail to example.com". They tell you which records 
 - DMARC: TXT at `_dmarc.example.com`, `v=DMARC1; p=quarantine`.
 - MX: at `example.com`, `10 mail.{{domain}}`. Until it is set the console says mail "goes elsewhere until its MX record names mail.{{domain}}".
 - The server keeps the name `mail.{{domain}}`, so its A and PTR records and its certificate need no change.
-- **taken**: the switch would put someone's mail into a mailbox not theirs, such as `anna@example.com` of the person `anna.smith` while the mailbox `anna` is another person's, or an address an app sends from. The cell never lets an app take a person's address.
+- **Mail would land in the wrong mailbox**: the switch would put someone's mail into a mailbox not theirs, such as `anna@example.com` of the person `anna.smith` while the mailbox `anna` is another person's, or an address an app sends from. The cell never lets an app take a person's address.
 - The switch also moves the logins of mail apps and the lists `postmaster@` and `abuse@`. Invites and the delivery check follow the new domain.
 - An app asks for mail with `needs.mail` in its manifest and gets the login `<app>@` the mail domain. **Login** on its page shows the server (inside the cell only), the user and where the password is kept.
 - An app's From must be exactly its own address. Its mail is signed with DKIM for the mail domain, or relayed through the other server when one is set for system mail.

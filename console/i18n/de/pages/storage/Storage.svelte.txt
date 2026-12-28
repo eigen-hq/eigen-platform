@@ -160,6 +160,21 @@ I recommend another machine
 {Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} Then nothing more can be saved, and backups fail. {canGo ? "Cleaning up alone is not enough." : ""}
   {Number.isFinite(fill.days) ? `In ${lasts(fill.days, "in")} ist der Speicher voll.` : `${fill.pct} % sind belegt.`} Dann lässt sich nichts mehr speichern, und Backups schlagen fehl. {canGo ? "Aufräumen allein reicht nicht." : ""}
 
+Getting tight?
+  Wird es eng?
+
+What takes the most room?
+  Was braucht am meisten Platz?
+
+More room
+  Mehr Platz
+
+Can something be cleaned up?
+  Kann etwas weg?
+
+When do we need more room?
+  Wann brauchen wir mehr Platz?
+
 Room for a new app
   Platz für eine neue App
 
@@ -177,9 +192,6 @@ ${canGo ? "Cleaning up alone is not enough." : "There is nothing to clean up."} 
 
 Show what can go
   Zeigen, was weg kann
-
-More room
-  Mehr Platz
 
 ${big(fill.size)} of storage
   ${big(fill.size)} Speicher
@@ -210,18 +222,6 @@ Second copies
 
 ${big(n.diskUsed!)} of ${big(n.disk)}, ${growth(n)}
   ${big(n.diskUsed!)} von ${big(n.disk)}, ${growth(n)}
-
-Getting tight?
-  Wird es eng?
-
-What takes the most room?
-  Was braucht am meisten Platz?
-
-Can something be cleaned up?
-  Kann etwas weg?
-
-When do we need more room?
-  Wann brauchen wir mehr Platz?
 
 ${big(canGo)} can go right away
   ${big(canGo)} können sofort weg
@@ -289,20 +289,11 @@ in ${lasts(fill.days)}
 The last week
   Die letzte Woche
 
-${big(files.used)} of ${big(files.limit)} used
-  ${big(files.used)} von ${big(files.limit)} belegt
+${big(files.used)} of ${big(files.limit)}
+  ${big(files.used)} von ${big(files.limit)}
 
 ${big(files.limit)}, still empty
   ${big(files.limit)}, noch leer
-
-Documents, uploads and recordings your apps keep in the shared storage. {files.used ? f.text.replace(/(\d) /, '$1\u00a0') : 'It takes room only as files come in.'}
-  Dokumente, Uploads und Aufnahmen, die deine Apps im gemeinsamen Speicher ablegen. {files.used ? f.text.replace(/(\d) /, '$1\u00a0') : 'Platz braucht das erst, wenn Dateien dazukommen.'}
-
-Open
-  Öffnen
-
-{f.pct} % of the room for files is used
-  {f.pct} % des Platzes für Dateien sind belegt
 
 ${machineName(newest.name)} joined ${ago(newest.joined)}.
   Zuletzt kam ${machineName(newest.name)} dazu (${ago(newest.joined)}).

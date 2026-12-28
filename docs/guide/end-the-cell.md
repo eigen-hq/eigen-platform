@@ -19,7 +19,7 @@ Before you start: you need an admin role. Tell people first, since it ends for e
 
 ## Stop or delete it
 
-1. Open Backups, `https://console.{{domain}}/backups`, find **Take it along** and press **Stop or delete it**.
+1. Open Backups, `https://console.{{domain}}/backups`, press **Leave, stop or delete** and there **Stop or delete it**.
 2. Choose under **What should stay?** and press **Continue**. Nothing has happened yet.
 3. Read what you are about to do: what is **Gone for good** or only stops, what **Stays**, and what restores the cell. With **All data**, copy the command that restores it and keep it: this page goes away with the cell. With **Only the backups**, press **Download the sheet** if nobody has the current emergency sheet: without it nobody can open the backups. **Back** changes your choice.
 4. Type the cell's address, then press **Stop the cell**, **Delete it, keep the backups** or **Delete everything for good**.

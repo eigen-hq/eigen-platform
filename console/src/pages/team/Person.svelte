@@ -5,6 +5,7 @@
   // tap, and a guided goodbye. Someone from outside (E-939) has the apps they
   // were let in to, to tap, and the day it ends instead. An auditor reads it
   // all and changes nothing.
+  import { untrack } from "svelte";
   import { savePersonData } from "../../lib/save";
   import { api, isForbidden, must } from "../../lib/api/client";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
@@ -30,7 +31,7 @@
   import Notice from "../../lib/ui/Notice.svelte";
   import { groupName } from "../../lib/groupname";
 
-  let { u, d, admin, me, onchanged, onnavigate }: { u: User; d: TeamData; admin: boolean; me: string; onchanged: () => Promise<void>; onnavigate: (href: string) => void } = $props();
+  let { u, d, admin, me, leaves = false, onchanged, onnavigate }: { /** Opens with the way out, for who came to do that. */ leaves?: boolean; u: User; d: TeamData; admin: boolean; me: string; onchanged: () => Promise<void>; onnavigate: (href: string) => void } = $props();
 
   const first = $derived(firstName(u));
   const stands = $derived(marks(u, d.security, undefined, d.revoking));
@@ -63,7 +64,7 @@
   // Whose password was ended just now.
   let ended = $state("");
   let confirm = $state<"" | "factor" | "lock" | "delete" | "withdraw" | "script" | "password" | "end" | "here" | "outside">("");
-  let leaving = $state(false);
+  let leaving = $state(untrack(() => leaves && admin && !u.leave && !u.guest && u.username !== me));
   let edit = $state<{ name: string; email: string } | null>(null);
 
   // Where they are signed in right now: each open sign-in with what it opened.

@@ -5,6 +5,7 @@
 // moment and always the same way. Pure: the canvas only draws what this
 // computes.
 import type { components } from "./api/schema";
+import { bare } from "./guide.ts";
 
 type Graph = components["schemas"]["ContextGraph"];
 type Entry = Graph["entries"][number];
@@ -25,7 +26,7 @@ export function graphOf(g: Graph, title: (group: string) => string, cap = 400): 
   const groups = [...new Set(shown.map(groupOf))];
   const nodes: KNode[] = [
     ...groups.map((k) => ({ id: hubId(k), label: title(k), kind: "hub" as const, group: k })),
-    ...shown.map((e) => ({ id: e.id, label: e.title.replace(/^Guide: /, ""), kind: (e.kind ?? (e.app ? "document" : "note")) as KKind, group: groupOf(e) })),
+    ...shown.map((e) => ({ id: e.id, label: bare(e.title), kind: (e.kind ?? (e.app ? "document" : "note")) as KKind, group: groupOf(e) })),
   ];
   const edges: KEdge[] = [
     ...shown.map((e) => ({ a: e.id, b: hubId(groupOf(e)), kind: "app" as const })),

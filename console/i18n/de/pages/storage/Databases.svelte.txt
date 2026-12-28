@@ -67,6 +67,30 @@ Looking at your databases
 I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
   Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Erneut versuchen</button>
 
+Something broken?
+  Ist etwas kaputt?
+
+Restore ${named(chosen)} to yesterday 17:00
+  Hol ${named(chosen)} zurück auf gestern 17 Uhr
+
+What grows fastest?
+  Was wächst am schnellsten?
+
+Which tools read our data?
+  Welche Programme lesen unsere Daten?
+
+Moving from another system?
+  Umzug von einem anderen System?
+
+Where are your records today?
+  Wo liegen deine Daten heute?
+
+Our records are in Excel lists
+  Unsere Daten stehen in Excel-Listen
+
+Can you take over our old database?
+  Kannst du unsere alte Datenbank übernehmen?
+
 {plural(dbs.length, "database")}, by size
   {dbs.length === 1 ? "Eine Datenbank" : `${dbs.length} Datenbanken, nach Größe`}
 
@@ -114,30 +138,6 @@ Nothing to do here
 
 A database is where an app keeps its records. If something goes wrong, you say how far back it goes.
   In einer Datenbank speichert eine App ihre Einträge. Geht etwas schief, sagst du, wie weit es zurückgehen soll.
-
-Something broken?
-  Ist etwas kaputt?
-
-Restore ${named(chosen)} to yesterday 17:00
-  Hol ${named(chosen)} zurück auf gestern 17 Uhr
-
-What grows fastest?
-  Was wächst am schnellsten?
-
-Which tools read our data?
-  Welche Programme lesen unsere Daten?
-
-Moving from another system?
-  Umzug von einem anderen System?
-
-Where are your records today?
-  Wo liegen deine Daten heute?
-
-Our records are in Excel lists
-  Unsere Daten stehen in Excel-Listen
-
-Can you take over our old database?
-  Kannst du unsere alte Datenbank übernehmen?
 
 To the minute before it broke
   Bis zur Minute, bevor es schiefging

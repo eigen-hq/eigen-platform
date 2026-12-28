@@ -1606,9 +1606,6 @@ The last 24 hours
 System
   System
 
-What would you like to know?
-  Was möchtest du wissen?
-
 The machines report no disk use yet.
   Die Server melden noch keinen belegten Platz.
 

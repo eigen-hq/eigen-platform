@@ -20,6 +20,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Sheet from "../../ds/Sheet.svelte";
+  import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
@@ -192,6 +193,60 @@
   });
 </script>
 
+{#snippet sheetApps()}
+  {#if b}
+    {#if sortedApps.length}<Section icon="team" title="Who opens your apps" statement={unused ? `${unused === 1 ? "One app" : `${Word(unused)} apps`} nobody opened` : "Every app is in use"}>
+      {#snippet link()}<span class="cap2">in 30 days</span>{/snippet}
+      {@render appTiles(sortedApps.slice(0, 8))}
+      {#if sortedApps.length > 8}<div class="pline0 end"><button class="lk" onclick={() => (shown = "all-apps")}>All {sortedApps.length} apps ›</button></div>{/if}
+    </Section>{/if}
+  {/if}
+{/snippet}
+{#snippet sheetModels()}
+  {#if b}
+    <Section icon="ai" title="AI providers" statement={providers.some((p) => !p.inside) ? `${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month` : "Nothing went outside"}>
+      {#each providers as p (p.name)}
+        {@const m = p.inside ? undefined : mark(providerLogo(p))}
+        <button type="button" class="prow sr" onclick={() => (shown = `out:provider:${p.name}`)}>
+          {#if m}<AppIcon title={providerTitle(p)} mark={m} size={32} />{:else}{@render icon(p.inside ? "server" : "spark")}{/if}
+          <span class="nm">{providerTitle(p)}<small>{[p.inside ? "in your cell" : p.country ? countryName(p.country) : "", `${tokens(p.input + p.output)} tokens`].filter(Boolean).join(", ")}</small><Bar pct={((p.input + p.output) / toks) * 100} label="" /></span>
+          <span class="tr">{#if !p.inside && !p.country && p.name}<span class="nw">Country?</span>{/if}<time>{p.inside ? "free" : money(p.cost, b.models.currency)}</time></span>
+        </button>
+      {:else}
+        <p class="small">No app, agent or person used a model this month.</p>
+      {/each}
+    </Section>
+  {/if}
+{/snippet}
+{#snippet sheetPlaces()}
+  {#if b}
+    <Section icon="net" title="The internet" statement={net?.count ? `${plural(net.count, "place")}${net.fresh.length ? `, ${net.fresh.length} new` : ""}` : all.length ? "Only the platform itself went out" : b.lookups.since ? "Nothing went out" : "Recorded from now on"} wide>
+      {#snippet link()}<span class="cap2">in 7 days</span>{/snippet}
+      {#if all.length}
+        {@const most = Math.max(...all.map((p) => p.lookups + p.refused), 1)}
+        <div class="bub">
+          {#each all.slice(0, 28) as p, i}
+            {@const m = mark(hostLogo(p.host))}
+            {@const size = 34 + Math.sqrt((p.lookups + p.refused) / most) * 50}
+            <button type="button" class:new={p.fresh} title="{p.host}, {times(p.lookups + p.refused)}" aria-label="{p.host}, {times(p.lookups + p.refused)}{p.fresh ? ', new' : ''}" style:--s="{size}px" style:--j={i} onclick={() => (shown = `out:host:${p.host}`)}>{#if m}<AppIcon title={p.host} mark={m} size={Math.round(size * 0.56)} />{:else}<b>{p.host.replace(/^www\./, "").slice(0, 1).toUpperCase()}</b>{/if}</button>
+          {/each}
+        </div>
+      {/if}
+      {#if all.length}<div class="pline0 end"><button class="lk" onclick={() => (shown = "out:internet")}>Every place, by app ›</button></div>{/if}
+    </Section>
+  {/if}
+{/snippet}
+{#snippet sheetDoors()}
+  {#if b}
+    {#if admin || ported.length}
+      <Section icon="login" title="Doors for devices and tools" statement={ported.length ? `${ported.length === 1 ? "One app lets" : `${Word(ported.length)} apps let`} devices in without a sign-in` : "Nobody gets in without a sign-in"} wide>
+        {#snippet link()}{#if admin}<button class="lk" onclick={() => (shown = "outside")}>Databases and logins ›</button>{/if}{/snippet}
+        <Doors {admin} ported={ported.map((a) => ({ name: a.name, title: a.title, mark: appMark(a.name), doors: a.ports.length + a.names.length }))} onapp={(n) => (shown = `app:${n}`)} />
+      </Section>
+    {/if}
+  {/if}
+{/snippet}
+
 {#snippet logo(name: string, title: string)}<AppIcon {title} mark={appMark(name)} size={32} />{/snippet}
 {#snippet icon(n: IconName)}<span class="mt neu"><Icon name={n} size={17} /></span>{/snippet}
 {#snippet appTiles(list: BApp[])}<Tiles items={list.map((a) => ({ id: `app:${a.name}`, label: a.title, sub: opened(a), mark: appMark(a.name), warn: openToAll(a), people: a.signedIn && a.mayOpen.length ? ([a.signedIn.length, a.mayOpen.length] as [number, number]) : undefined }))} onpick={(id) => (shown = id)} />{/snippet}
@@ -215,6 +270,19 @@
 
   {#if admin}<NewPlaces {b} {appMark} onchanged={() => load()} onlook={(id) => (shown = id)} />{/if}
 
+  <div class="dgrid lead">
+    <Offers {offers} about="Network" />
+    <AskBand
+      title="Worried about what leaves?"
+      placeholder="Who can open our apps from outside?"
+      about="Network"
+      deeds={admin ? [
+        { icon: "team", label: "Let someone in from outside", href: "/team" },
+        { icon: "db", label: "Connect a tool to a database", go: () => (shown = "outside") },
+      ] : []}
+      suggest={["What do we send to AI providers?", "Which apps reach the internet?"]}
+    />
+  </div>
   <div class="dwrap top">
     <section class="dsec"><Fence>
       <div class="ch"><span class="ct"><Icon name="home" /><h2>Traffic of your cell</h2></span><span class="cap2">{reachWords[b.reach]}</span></div>
@@ -230,52 +298,18 @@
   </div>
 
   <div class="dgrid">
-    <Offers {offers} about="Network" />
+    <More
+      title="More"
+      wide
+      lines={[
+        sortedApps.length > 0 && { key: "apps", icon: "team", name: "Who opens your apps", is: unused ? `${unused} nobody opened` : "all in use", body: sheetApps },
+        { key: "models", icon: "ai", name: "AI providers", is: providers.some((p) => !p.inside) ? `${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month` : "nothing went outside", body: sheetModels },
+        { key: "internet", icon: "net", name: "The internet", is: net?.count ? plural(net.count, "place") : "none", body: sheetPlaces },
+        (admin || ported.length > 0) && { key: "doors", icon: "login", name: "Doors for devices and tools", is: ported.length ? plural(ported.length, "app") : "none open", body: sheetDoors },
+      ]}
+    />
 
-    {#if sortedApps.length}<Section icon="team" title="Who opens your apps" statement={unused ? `${unused === 1 ? "One app" : `${Word(unused)} apps`} nobody opened` : "Every app is in use"}>
-      {#snippet link()}<span class="cap2">in 30 days</span>{/snippet}
-      {@render appTiles(sortedApps.slice(0, 8))}
-      {#if sortedApps.length > 8}<div class="pline0 end"><button class="lk" onclick={() => (shown = "all-apps")}>All {sortedApps.length} apps ›</button></div>{/if}
-    </Section>{/if}
-
-    <Section icon="ai" title="AI providers" statement={providers.some((p) => !p.inside) ? `${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month` : "Nothing went outside"}>
-      {#each providers as p (p.name)}
-        {@const m = p.inside ? undefined : mark(providerLogo(p))}
-        <button type="button" class="prow sr" onclick={() => (shown = `out:provider:${p.name}`)}>
-          {#if m}<AppIcon title={providerTitle(p)} mark={m} size={32} />{:else}{@render icon(p.inside ? "server" : "spark")}{/if}
-          <span class="nm">{providerTitle(p)}<small>{[p.inside ? "in your cell" : p.country ? countryName(p.country) : "", `${tokens(p.input + p.output)} tokens`].filter(Boolean).join(", ")}</small><Bar pct={((p.input + p.output) / toks) * 100} label="" /></span>
-          <span class="tr">{#if !p.inside && !p.country && p.name}<span class="nw">Country?</span>{/if}<time>{p.inside ? "free" : money(p.cost, b.models.currency)}</time></span>
-        </button>
-      {:else}
-        <p class="small">No app, agent or person used a model this month.</p>
-      {/each}
-    </Section>
-
-    <Section icon="net" title="The internet" statement={net?.count ? `${plural(net.count, "place")}${net.fresh.length ? `, ${net.fresh.length} new` : ""}` : all.length ? "Only the platform itself went out" : b.lookups.since ? "Nothing went out" : "Recorded from now on"} wide>
-      {#snippet link()}<span class="cap2">in 7 days</span>{/snippet}
-      {#if all.length}
-        {@const most = Math.max(...all.map((p) => p.lookups + p.refused), 1)}
-        <div class="bub">
-          {#each all.slice(0, 28) as p, i}
-            {@const m = mark(hostLogo(p.host))}
-            {@const size = 34 + Math.sqrt((p.lookups + p.refused) / most) * 50}
-            <button type="button" class:new={p.fresh} title="{p.host}, {times(p.lookups + p.refused)}" aria-label="{p.host}, {times(p.lookups + p.refused)}{p.fresh ? ', new' : ''}" style:--s="{size}px" style:--j={i} onclick={() => (shown = `out:host:${p.host}`)}>{#if m}<AppIcon title={p.host} mark={m} size={Math.round(size * 0.56)} />{:else}<b>{p.host.replace(/^www\./, "").slice(0, 1).toUpperCase()}</b>{/if}</button>
-          {/each}
-        </div>
-      {/if}
-      {#if all.length}<div class="pline0 end"><button class="lk" onclick={() => (shown = "out:internet")}>Every place, by app ›</button></div>{/if}
-    </Section>
-
-    {#if admin || ported.length}
-      <Section icon="login" title="Doors for devices and tools" statement={ported.length ? `${ported.length === 1 ? "One app lets" : `${Word(ported.length)} apps let`} devices in without a sign-in` : "Nobody gets in without a sign-in"} wide>
-        {#snippet link()}{#if admin}<button class="lk" onclick={() => (shown = "outside")}>Databases and logins ›</button>{/if}{/snippet}
-        <Doors {admin} ported={ported.map((a) => ({ name: a.name, title: a.title, mark: appMark(a.name), doors: a.ports.length + a.names.length }))} onapp={(n) => (shown = `app:${n}`)} />
-      </Section>
-    {/if}
-
-    <AskBand title="Worried about what leaves?" sub="" placeholder="What do you want to know?" about="Network" suggest={["Who can open our apps from outside?", "What do we send to AI providers?", "Which apps reach the internet?"]} />
-
-    {#if latest}<Last text="Latest here: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}" label="who gets in and what leaves" {did} />{/if}
+    {#if latest}<Last text="Latest here: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}" label="who gets in and what leaves" changes={did} title={(n) => apps.find((a) => a.name === n)?.title ?? n} {admin} onundone={() => load()} />{/if}
   </div>
 
   {#if app}

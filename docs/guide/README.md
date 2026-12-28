@@ -91,6 +91,16 @@ The console and the agents read the same text, so every mark is plain Markdown t
 - console pages as `https://console.{{domain}}/<page>`: the console turns them into buttons that open the page;
 - another page as `Guide: <its exact title>`: the console links it.
 
-No tables, no links, no images, no HTML. `{{domain}}` stands for the cell's domain. A page stays under 19,000 bytes, and far below in practice.
+No tables, no links, no images, no HTML. `{{domain}}` stands for the cell's domain. A page stays under 19,000 bytes, its German one under 24,000, and both far below in practice.
 
 `go test ./docs/guide` fails when a page names an operation the API does not have, a console page the console does not have, a bold label the console does not show, an icon or picture it does not know, or a title of the guide that does not exist, and when a **How it works** button names a page the guide does not have.
+
+## In German
+
+`de/<slug>.md` says the same in German (E-1620). The console, the search and the agents' answers take the page in the language of who reads it.
+
+- You changed an English page: bring the change over into the German one in the same commit, then run `go run ./docs/guide/follow <slug>`. It notes in `english:` which state of the English page the German one follows; `make check` fails while the two differ, and names the pages.
+- Front matter holds only `title`, `summary` and `english`. Area, order, icon, page and picture come from the English page.
+- Tone and words: `console/i18n/README.md`. Translate what a paragraph means, not its sentences. Headings, steps, list items and commands stay the same in number and order, and so do the pages it names.
+- Labels are the German ones of the console, exactly: look them up in `console/i18n/de`. `…` with a space on both sides stands for what the console fills in: **Auf … aktualisieren**.
+- The marks are `Hinweis: `, `Tipp: `, `Achtung: `, `Bevor du anfängst: `, `Ergebnis: `, `## Wenn es nicht klappt`, `## Details` and `Anleitung: <title>`. The console knows them from `console/i18n/de/lib/guidemarks.ts`.

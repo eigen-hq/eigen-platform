@@ -9,12 +9,14 @@
   import { mark } from "../../lib/logos";
   import { Word } from "../../lib/layers";
   import { saveAnswer } from "../../lib/save";
+  import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import { ask } from "../../shell/ask.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Icon from "@cell/ui/Icon.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -128,7 +130,53 @@
       making = false;
     }
   }
+
+  const owed = $derived((v?.recipients ?? []).filter((r) => r.contract === "missing").length);
+  const toFix = $derived((v?.measures ?? []).reduce((n, m) => n + (m.fix ?? 0), 0));
 </script>
+
+{#snippet record()}
+  {#if v}
+    <Section icon="files" title="What there is" statement="{v.activities.filter((a) => a.app).length} apps, and what I keep myself" wide>
+      <ul class="all">
+        {#each v.activities as a (a.key)}
+          <li><button type="button" class:todo={a.says === "nobody"} onclick={() => (open = a.key)}>{@render lead({ id: a.key, title: a.title })}<span>{a.title}{#if a.says === "nobody"}<small>not said yet</small>{/if}</span></button></li>
+        {/each}
+      </ul>
+    </Section>
+  {/if}
+{/snippet}
+{#snippet contracts()}
+  {#if v}
+    <Section icon="team" title="Who works with it for you" statement="Each needs a contract about it">
+      {#each v.recipients.filter((r) => r.contract !== "notNeeded" || r.kind === "hosting") as r (r.key)}
+        <button type="button" class="prow sr" onclick={() => (open = r.key)}>
+          {#if mark(keysOf(r))}<AppIcon title={r.name} mark={mark(keysOf(r))} size={32} />{:else}<span class="mt neu"><Icon name={KIND[r.kind]} /></span>{/if}
+          <span class="nm">{r.name}{#if place(r)}<small>{place(r)}</small>{/if}</span>
+          <span class="tr" class:todo={r.contract === "missing"}>{contract(r)}</span>
+        </button>
+      {/each}
+    </Section>
+  {/if}
+{/snippet}
+{#snippet measures()}
+  {#if v}
+    <Section icon="shield" title="How it is protected" statement={v.measures.some((m) => m.fix) ? "Protected, with something to fix" : "Protected"}>
+      {#each v.measures as m}
+        <Row icon={m.fix ? "warn" : "check"} title={m.title} note={m.says}>
+          {#snippet trail()}{#if m.fix && m.page}<a class="b" href={m.page}>{m.fix} to fix</a>{/if}{/snippet}
+        </Row>
+      {/each}
+    </Section>
+  {/if}
+{/snippet}
+{#snippet hand()}
+  {#if admin}
+    <Section icon="out" title="Somebody asks for it" statement="One page to hand over" caption="A data protection authority may ask for this record at any time. What is still open is marked in it." wide>
+      <div class="go"><button type="button" class="b" class:p={!questions.length} disabled={making} onclick={make}><Icon name="out" size={14} />{making ? "Making the page" : "Download the record"}</button><a class="lk" href="/guide/data-protection">What stays how long ›</a></div>
+    </Section>
+  {/if}
+{/snippet}
 
 {#snippet lead(n: FlowNode)}
   {@const a = activity(n.id)}{@const r = recipient(n.id)}
@@ -152,8 +200,21 @@
     about="Data protection"
   />
 
-  <div class="dgrid">
+  <div class="dgrid top">
     <Breaches {admin} {onnavigate} onopen={(n) => (running = n)}>
+    {#snippet children(cases)}
+    <AskBand
+      title="A question on data protection?"
+      placeholder="Someone wants their data deleted"
+      about="Data protection"
+      deeds={[
+        { icon: "warn", label: "Data got out", go: cases.tell },
+        admin && { icon: "out", label: making ? "Making the page" : "Download the record", go: () => void make() },
+      ]}
+      suggest={["Do we need a data protection officer?", "Which data leaves Europe?"]}
+    />
+    {#if made}<div class="said"><Notice>{made} is in your downloads. Open it and print it, or send it on.</Notice></div>{/if}
+    {#if makeFailed}<div class="said"><Failure error={makeFailed} doing="creating the page" onretry={make} /></div>{/if}
     {#if front}
       <Section icon="chat" title="Only you know this" statement={front.text} wide>
         {#snippet link()}{#if questions.length > 1}<span class="left">{questions.length - 1} more after this</span>{/if}{/snippet}
@@ -184,42 +245,21 @@
       <Flow left={flow.left} right={flow.right} bands={flow.bands} {lead} label="Where people's data goes" onopen={(id) => id !== HERE && (open = id)} />
     </Section>
 
-    <Section icon="files" title="What there is" statement="{v.activities.filter((a) => a.app).length} apps, and what I keep myself" wide>
-      <ul class="all">
-        {#each v.activities as a (a.key)}
-          <li><button type="button" class:todo={a.says === "nobody"} onclick={() => (open = a.key)}>{@render lead({ id: a.key, title: a.title })}<span>{a.title}{#if a.says === "nobody"}<small>not said yet</small>{/if}</span></button></li>
-        {/each}
-      </ul>
-    </Section>
-
-    <Section icon="team" title="Who works with it for you" statement="Each needs a contract about it">
-      {#each v.recipients.filter((r) => r.contract !== "notNeeded" || r.kind === "hosting") as r (r.key)}
-        <button type="button" class="prow sr" onclick={() => (open = r.key)}>
-          {#if mark(keysOf(r))}<AppIcon title={r.name} mark={mark(keysOf(r))} size={32} />{:else}<span class="mt neu"><Icon name={KIND[r.kind]} /></span>{/if}
-          <span class="nm">{r.name}{#if place(r)}<small>{place(r)}</small>{/if}</span>
-          <span class="tr" class:todo={r.contract === "missing"}>{contract(r)}</span>
-        </button>
-      {/each}
-    </Section>
-
-    <Section icon="shield" title="How it is protected" statement={v.measures.some((m) => m.fix) ? "Protected, with something to fix" : "Protected"}>
-      {#each v.measures as m}
-        <Row icon={m.fix ? "warn" : "check"} title={m.title} note={m.says}>
-          {#snippet trail()}{#if m.fix && m.page}<a class="b" href={m.page}>{m.fix} to fix</a>{/if}{/snippet}
-        </Row>
-      {/each}
-    </Section>
-
+    <More
+      title="More"
+      wide
+      lines={[
+        { key: "record", icon: "files", name: "What there is", is: plural(v!.activities.filter((a) => a.app).length, "app"), body: record, wide: true },
+        { key: "contracts", icon: "team", name: "Who works with it for you", is: owed ? `${plural(owed, "contract")} missing` : "all under contract", tone: owed ? "warn" : undefined, body: contracts },
+        { key: "measures", icon: "shield", name: "How it is protected", is: toFix ? `${toFix} to fix` : "protected", tone: toFix ? "warn" : undefined, body: measures },
+        { key: "cases", icon: "warn", name: "When something goes wrong", is: cases.is, body: cases.body },
+        { key: "tell", icon: "chat", name: "Something happened", is: "72 hours to report it", go: cases.tell },
+        admin && { key: "hand", icon: "out", name: "Somebody asks for it", is: "one page to hand over", body: hand },
+      ]}
+    />
+    {/snippet}
     </Breaches>
 
-    {#if admin}
-      <Section icon="out" title="Somebody asks for it" statement="One page to hand over" caption="A data protection authority may ask for this record at any time. What is still open is marked in it." wide>
-        {#if made}<Notice>{made} is in your downloads. Open it and print it, or send it on.</Notice>{/if}
-        {#if makeFailed}<Failure error={makeFailed} doing="creating the page" onretry={make} />{/if}
-        <div class="go"><button type="button" class="b" class:p={!questions.length} disabled={making} onclick={make}><Icon name="out" size={14} />{making ? "Making the page" : "Download the record"}</button><a class="lk" href="/guide/data-protection">What stays how long ›</a></div>
-      </Section>
-    {/if}
-    <AskBand title="A question on data protection?" placeholder="What do you want to know?" about="Data protection" suggest={["Do we need a data protection officer?", "Which data leaves Europe?", "What do I do when someone wants their data deleted?"]} />
   </div>
 {/if}
 
@@ -261,6 +301,9 @@
 {/if}
 
 <style>
+  .said {
+    grid-column: 1 / -1;
+  }
   .left,
   .hint,
   .by {

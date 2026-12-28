@@ -168,6 +168,8 @@ func TestLive(t *testing.T) {
 	access(map[string]bool{p: true, q: false}) // p through the team in the department
 	must(c.EnsureAccess(ctx, app, nil, q, app))
 	access(map[string]bool{p: false, q: true})
+	must(c.EnsureAccess(ctx, app, nil, "gone-"+q, app)) // its owner's account was removed
+	access(map[string]bool{p: false, q: false})
 	must(c.EnsureAccess(ctx, app, nil, "", app))
 	access(map[string]bool{p: true, q: true})
 	if id, err := c.flowID(ctx, appFlow+" "+app); err != nil || id != "" {

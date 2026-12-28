@@ -32,7 +32,7 @@ Result: it tells you first whether the app is down for everyone or only for you.
 
 Result: the people who look after your IT get a mail with your question, what the agent understood and checked, and a link to the conversation. You do not have to tell it twice.
 
-## If something goes wrong
+## If it does not work
 
 - "I am still on what you asked before": the agent works on three things for you already. Wait until one is done, or write to it there.
 - "I cannot reach anyone from here yet": the people who look after your IT have no mail address in the cell. Tell them in person; they find your conversation under Agents, unless it is yours alone.

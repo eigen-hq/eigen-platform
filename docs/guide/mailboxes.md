@@ -41,7 +41,7 @@ An app of the cell with a mail app inside, such as an office suite, can open eac
 
 A shared mailbox is an address such as `contact@{{domain}}` that several people read and answer. Each signs in as themselves, in their own mail app and in the cell's apps: nobody shares a password, and taking one person away leaves the others as they are.
 
-1. Under **Shared mailboxes**, press **New ›** (or **Create one**), type the address, such as `contact`, and what people call it, such as `Contact`, and press **Create**. If an account such as `contact` already has a mailbox, open that mailbox under **Mailboxes** instead and press **Share it**, then **Turn it into a shared mailbox**, then **Turn it into a shared mailbox**: every folder and mail stays, mail keeps arriving at all its addresses, and the mail passwords of that mailbox end. A large mailbox takes a while; the person keeps using it until its address changes hands.
+1. Under **Shared mailboxes**, press **New ›** (or **Create one**), type the address, such as `contact`, and what people call it, such as `Contact`, and press **Create**. If an account such as `contact` already has a mailbox, open that mailbox under **Mailboxes** instead and press **Share it**, then **Turn it into a shared mailbox**: every folder and mail stays, mail keeps arriving at all its addresses, and the mail passwords of that mailbox end. A large mailbox takes a while; the person keeps using it until its address changes hands.
 2. Under **Who reads it**, pick a person and press **Add**. Tick **Answers too** if they answer as the shared address. Only people with a mailbox of their own here can be added.
 3. The switch beside a person lets them answer as the shared address, or only read. **Take away** ends a person's access at once.
 

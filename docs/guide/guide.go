@@ -3,11 +3,17 @@
 // it matches the cell's version. The API serves it with the cell's own
 // addresses filled in and writes it into the context index, where agents
 // and assistants find it.
+//
+// Below de stands each page in German (E-1620). A page there holds its title,
+// its summary and its body; the rest comes from the English one, and english
+// says which state of that it follows.
 package guide
 
 import (
 	"cmp"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"fmt"
 	"io/fs"
 	"slices"
@@ -16,8 +22,12 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
-//go:embed *.md
+//go:embed *.md de/*.md
 var files embed.FS
+
+// Mark is what a text names another page with, by language: "Guide: Add a
+// person".
+var Mark = map[string]string{"": "Guide: ", "de": "Anleitung: "}
 
 // Placeholder stands for the cell's domain in the files.
 const Placeholder = "{{domain}}"
@@ -48,6 +58,60 @@ type Section struct {
 	Body    string `json:"body"`
 }
 
+// said is a page in another language.
+type said struct {
+	Title   string `json:"title"`
+	Summary string `json:"summary"`
+	// English is the state of the English page this one follows (State).
+	English string `json:"english"`
+}
+
+// State is a short name for what a page says right now: another text,
+// another name.
+func State(page []byte) string {
+	sum := sha256.Sum256(page)
+	return hex.EncodeToString(sum[:6])
+}
+
+// split takes a page's fields into front and gives its body.
+func split(name string, data []byte, domain string, front any) (string, error) {
+	text := strings.ReplaceAll(string(data), Placeholder, domain)
+	fields, body, ok := strings.Cut(strings.TrimPrefix(text, "---\n"), "\n---\n")
+	if !ok || !strings.HasPrefix(text, "---\n") {
+		return "", fmt.Errorf("%s: no fields between --- lines at its start", name)
+	}
+	if err := yaml.UnmarshalStrict([]byte(fields), front); err != nil {
+		return "", fmt.Errorf("%s: %w", name, err)
+	}
+	return strings.TrimSpace(body), nil
+}
+
+// In are the guide's sections in a language: those of Sections, with the
+// words of the language where it has them.
+func In(lang, domain string) ([]Section, error) {
+	sections, err := Sections(domain)
+	if err != nil || lang == "" || Mark[lang] == "" {
+		return sections, err
+	}
+	for i := range sections {
+		name := lang + "/" + sections[i].Slug + ".md"
+		data, err := files.ReadFile(name)
+		if err != nil {
+			return nil, err
+		}
+		var its said
+		body, err := split(name, data, domain, &its)
+		if err != nil {
+			return nil, err
+		}
+		if its.Title == "" || its.Summary == "" || body == "" {
+			return nil, fmt.Errorf("%s: needs a title, a summary and a body", name)
+		}
+		sections[i].Title, sections[i].Summary, sections[i].Body = its.Title, its.Summary, body
+	}
+	return sections, nil
+}
+
 // Sections are the guide's sections, by area and order, with domain
 // filled in.
 func Sections(domain string) ([]Section, error) {
@@ -65,16 +129,12 @@ func Sections(domain string) ([]Section, error) {
 		if err != nil {
 			return nil, err
 		}
-		text := strings.ReplaceAll(string(data), Placeholder, domain)
-		front, body, ok := strings.Cut(strings.TrimPrefix(text, "---\n"), "\n---\n")
-		if !ok || !strings.HasPrefix(text, "---\n") {
-			return nil, fmt.Errorf("%s: no fields between --- lines at its start", name)
-		}
 		var s Section
-		if err := yaml.UnmarshalStrict([]byte(front), &s); err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
+		body, err := split(name, data, domain, &s)
+		if err != nil {
+			return nil, err
 		}
-		s.Slug, s.Body = strings.TrimSuffix(name, ".md"), strings.TrimSpace(body)
+		s.Slug, s.Body = strings.TrimSuffix(name, ".md"), body
 		if s.Title == "" || s.Summary == "" || s.Icon == "" || s.Body == "" || s.Order < 1 || !slices.Contains(Areas, s.Area) {
 			return nil, fmt.Errorf("%s: needs a title, a summary, an icon, a body, an order from 1 and an area of %s", name, strings.Join(Areas, ", "))
 		}
@@ -86,19 +146,22 @@ func Sections(domain string) ([]Section, error) {
 	return out, nil
 }
 
-// Refs are the slugs of the sections s names as Guide: <title>.
+// Refs are the slugs of the sections s names, by the mark of either
+// language: Guide: <title>.
 func Refs(s Section, all []Section) []string {
 	refs := []string{}
-	for _, part := range strings.Split(s.Body, "Guide: ")[1:] {
-		// The longest title that fits: one may start with another.
-		var to Section
-		for _, o := range all {
-			if strings.HasPrefix(part, o.Title) && len(o.Title) > len(to.Title) {
-				to = o
+	for _, mark := range Mark {
+		for _, part := range strings.Split(s.Body, mark)[1:] {
+			// The longest title that fits: one may start with another.
+			var to Section
+			for _, o := range all {
+				if strings.HasPrefix(part, o.Title) && len(o.Title) > len(to.Title) {
+					to = o
+				}
 			}
-		}
-		if to.Slug != "" && to.Slug != s.Slug && !slices.Contains(refs, to.Slug) {
-			refs = append(refs, to.Slug)
+			if to.Slug != "" && to.Slug != s.Slug && !slices.Contains(refs, to.Slug) {
+				refs = append(refs, to.Slug)
+			}
 		}
 	}
 	slices.Sort(refs)

@@ -22,6 +22,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { ask } from "../../shell/ask.svelte";
+  import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
@@ -44,6 +45,7 @@
   import { and, days, failed as missedIt, inWeek, isOf, wentWell, when, type Agent } from "./team";
   import Web from "./Web.svelte";
   import { cap, lastLine, Word } from "./words";
+  import { RHYTHMS } from "../../lib/rounds";
   import Work from "./Work.svelte";
 
   type S = components["schemas"];
@@ -210,6 +212,59 @@
   );
 </script>
 
+{#snippet checkPart()}
+  {#if d}
+    {#if d.rounds}<Rounds rounds={d.rounds} onsaved={(r) => d && (d.rounds = r)} onopen={onnavigate} />{/if}
+  {/if}
+{/snippet}
+{#snippet mayPart()}
+  {#if d}
+    <Section icon="shield" title="What they may do" wide statement="They do what can be undone">
+      <Powers agents={d.agents} onsaved={put} />
+    </Section>
+  {/if}
+{/snippet}
+{#snippet wentPart()}
+  {#if d}
+    {#if d.report?.tasks}
+      <Section icon="spark" title="How it went" wide statement={wentWell(d.report)}>
+        {#snippet link()}<a class="lk" href="/ai">What AI costs ›</a>{/snippet}
+        <Report report={d.report} {tasks} {title} />
+      </Section>
+    {/if}
+  {/if}
+{/snippet}
+{#snippet notesPart()}
+  {#if d}
+    {#if d.notes}
+      <Section icon="know" title="What they remember" statement={notes.length ? `${Word(notes.length)} ${notes.length === 1 ? "note" : "notes"} they keep` : "Nothing noted yet"}>
+        {#snippet link()}<a class="lk" href="/me">{notes.length > noted.length ? "All of them ›" : "Settings ›"}</a>{/snippet}
+        <div class="slips">
+          {#each noted as n, i (n.id)}
+            <div style:--i={i}>
+              <Slip {n} me={me.username} app={n.scope.kind === "app" ? { title: title(n.scope.name), mark: appMark(n.scope.name) } : undefined} href={n.task && itemPath("/agents", n.task)} onsave={(t) => correct(n, t).then(putNote)} onforget={() => forget(n).then((x) => ((thrown = [...thrown, n.id]), putNote(x)))} onrestore={() => restore(n).then(putNote)} />
+            </div>
+          {/each}
+        </div>
+        {#if !noted.length}
+          <p class="none">What they learn about your apps and how you like things.</p>
+          {#if ask.can}<button type="button" class="b" onclick={() => ask.open("Remember this about how we work: ", "Agents")}>Tell them something</button>{/if}
+        {/if}
+      </Section>
+    {/if}
+  {/if}
+{/snippet}
+{#snippet webPart()}
+  {#if d}
+    {#if d.web}
+      <Section icon="globe" title="On the web" statement={d.web.enabled ? "They look things up" : "They work without the web"}>
+        {#if webFailed}<Failure error={webFailed} doing="switching the agents' web access" onretry={() => setWeb(!d?.web?.enabled)} />{/if}
+        <Web on={d.web.enabled} busy={webBusy} onflip={() => setWeb(!d?.web?.enabled)} />
+      </Section>
+    {/if}
+  {/if}
+{/snippet}
+
 {#if failed && !d}
   <Unread what="what the agents do" error={failed} onretry={reload.run} />
 {:else if !d || !head}
@@ -234,7 +289,19 @@
       {#if waiting.length > 5}<p class="small more2">{waiting.length - 5} more. <a class="lk" href="/">Answer them all on Start ›</a></p>{/if}
     </Need>
   {/if}
-  <div class="dwrap of"><Offers {offers} about="Agents" max={1} /></div>
+  <div class="dgrid lead">
+    <Offers {offers} about="Agents" max={1} />
+    <AskBand
+      title="Something for the agents?"
+      placeholder="What should they do?"
+      about="Agents"
+      deeds={[
+        { icon: "shield", label: "What they may do", href: "#may" },
+        !!d.rounds && { icon: "sun", label: "Routine check", href: "#check" },
+      ]}
+      suggest={["What did you do today?", ...(failedLast ? [`What went wrong with ${failedLast.app ? title(failedLast.app) : `the task ${failedLast.name}`}?`] : []), "What do you remember about our apps?"]}
+    />
+  </div>
 
   <div class="dh"><span class="ct"><Icon name="robot" /><h2>Your team</h2></span></div>
   <div class="dwrap tm" class:two={team.length === 2 || team.length === 4} class:one={team.length === 1}>
@@ -244,56 +311,24 @@
   </div>
 
   <div class="dgrid">
-    {#if d.rounds}<Rounds rounds={d.rounds} onsaved={(r) => d && (d.rounds = r)} onopen={onnavigate} />{/if}
-
-    <Section icon="shield" title="What they may do" wide statement="They do what can be undone">
-      <Powers agents={d.agents} onsaved={put} />
-    </Section>
 
     <Section icon="todo" title="Their work" wide statement={doneWeek ? `${Word(doneWeek)} done this week` : "Nothing done yet this week"}>
       <Work tasks={together(tasks, past.rows).sort(newest)} all={tasks} apps={d.apps ?? []} {title} older={past} />
     </Section>
 
-    {#if d.report?.tasks}
-      <Section icon="spark" title="How it went" wide statement={wentWell(d.report)}>
-        {#snippet link()}<a class="lk" href="/ai">What AI costs ›</a>{/snippet}
-        <Report report={d.report} {tasks} {title} />
-      </Section>
-    {/if}
-
-    <AskBand
-      title="Something for the agents?"
-      sub=""
-      placeholder="What should they do?"
-      about="Agents"
-      suggest={["What did you do today?", ...(failedLast ? [`What went wrong with ${failedLast.app ? title(failedLast.app) : `the task ${failedLast.name}`}?`] : []), "What do you remember about our apps?"]}
+    <More
+      title="More"
+      wide
+      lines={[
+        { key: "may", icon: "shield", name: "What they may do", is: "all that can be undone", body: mayPart, wide: true },
+        !!d.rounds && { key: "check", icon: "sun", name: "Routine check", is: (RHYTHMS.find(([k]) => k === d!.rounds!.every)?.[1] ?? "").toLowerCase(), body: checkPart, wide: true },
+        !!d.report?.tasks && { key: "went", icon: "spark", name: "How it went", is: wentWell(d.report), body: wentPart, wide: true },
+        !!d.notes && { key: "notes", icon: "know", name: "What they remember", is: plural(notes.length, "note"), body: notesPart, wide: true },
+        !!d.web && { key: "web", icon: "globe", name: "On the web", is: d.web.enabled ? "on" : "off", body: webPart },
+      ]}
     />
 
-    {#if d.notes}
-      <Section icon="know" title="What they remember" statement={notes.length ? `${Word(notes.length)} ${notes.length === 1 ? "note" : "notes"} they keep` : "Nothing noted yet"}>
-        {#snippet link()}<a class="lk" href="/me">{notes.length > noted.length ? "All of them ›" : "Settings ›"}</a>{/snippet}
-        <div class="slips">
-          {#each noted as n, i (n.id)}
-            <div style:--i={i}>
-              <Slip {n} me={me.username} app={n.scope.kind === "app" ? { title: title(n.scope.name), mark: appMark(n.scope.name) } : undefined} href={n.task && itemPath("/agents", n.task)} onsave={(t) => correct(n, t).then(putNote)} onforget={() => forget(n).then((x) => ((thrown = [...thrown, n.id]), putNote(x)))} onrestore={() => restore(n).then(putNote)} />
-            </div>
-          {/each}
-        </div>
-        {#if !noted.length}
-          <p class="none">What they learn about your apps and how you like things.</p>
-          {#if ask.can}<button type="button" class="b" onclick={() => ask.open("Remember this about how we work: ", "Agents")}>Tell them something</button>{/if}
-        {/if}
-      </Section>
-    {/if}
-
-    {#if d.web}
-      <Section icon="globe" title="On the web" statement={d.web.enabled ? "They look things up" : "They work without the web"}>
-        {#if webFailed}<Failure error={webFailed} doing="switching the agents' web access" onretry={() => setWeb(!d?.web?.enabled)} />{/if}
-        <Web on={d.web.enabled} busy={webBusy} onflip={() => setWeb(!d?.web?.enabled)} />
-      </Section>
-    {/if}
-
-    <Last text={last ? `${cap(last)}.` : d.changes?.length ? `Last change ${ago(d.changes[0]!.createdAt)}.` : "No changes yet."} label="the agents" did={d.changes ?? []} />
+    <Last text={last ? `${cap(last)}.` : d.changes?.length ? `Last change ${ago(d.changes[0]!.createdAt)}.` : "No changes yet."} label="the agents" changes={d.changes ?? []} {title} admin onundone={reload.run} />
   </div>
 {/if}
 
@@ -319,12 +354,6 @@
     margin: var(--s3) 0 0;
     font-size: var(--t-sm);
     color: var(--mute);
-  }
-  .of {
-    margin-top: var(--s5);
-  }
-  .of:not(:has(*)) {
-    display: none;
   }
   time.bad {
     color: var(--bad);

@@ -7,6 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . deploy/versions.env
+. test/images.sh
 dir=$(mktemp -d) name=cell-detection-$$
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$dir"' EXIT
 
@@ -30,7 +31,7 @@ mounts=(--tmpfs /etc/crowdsec --tmpfs /var/lib/crowdsec/data -v "$dir/logs:/logs
 [ -n "${WITHOUT:-}" ] || mounts+=(-v "$dir/signed-in.yaml:/etc/crowdsec/parsers/s02-enrich/cell-signed-in.yaml:ro")
 docker run -d --name "$name" -p 127.0.0.1::7422 -e BOUNCER_KEY_traefik=test \
   -e COLLECTIONS="crowdsecurity/traefik crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules" -e PARSERS=crowdsecurity/cri-logs \
-  -e DISABLE_PARSERS=crowdsecurity/geoip-enrich -e DISABLE_ONLINE_API=true -e NO_HUB_UPGRADE=true "${mounts[@]}" "crowdsecurity/crowdsec:$CROWDSEC_VERSION" >/dev/null
+  -e DISABLE_PARSERS=crowdsecurity/geoip-enrich -e DISABLE_ONLINE_API=true -e NO_HUB_UPGRADE=true "${mounts[@]}" "$(loaded "crowdsecurity/crowdsec:$CROWDSEC_VERSION")" >/dev/null
 
 # requests ADDRESS STATUS ROUTER COUNT PATH: COUNT requests, # in PATH counts up.
 requests() {

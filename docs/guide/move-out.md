@@ -13,7 +13,7 @@ Before you start: you need an admin role and a backup target (see Guide: Set whe
 
 ## Export everything
 
-1. Open Backups, `https://console.{{domain}}/backups`, and find **Take it along**.
+1. Open Backups, `https://console.{{domain}}/backups`, and press **Export everything**.
 2. Press **Export now**. The apps keep running; each pauses only as long as its backup would. An app you paused stays paused: only its database wakes until its copy is made.
 3. The section counts the apps done. Under **Details** (it opens **Take everything out**), watch the parts fill in: each app, then the mail, people, groups, knowledge and settings, each with its size and a check mark once the cell read it back from the target.
 
@@ -33,12 +33,12 @@ The export is **not encrypted**: whoever can read your backup target or the zip 
 
 ## Export by itself
 
-Under **Take it along**, next to **Export now**, pick **Monthly** or **Quarterly**. The newest 4 complete exports made this way stay; older ones are deleted. One that comes out incomplete is tried again on the next two days; if it still does not work, the platform tells you what is missing and tries again with the next month or quarter. **By hand** stops it.
+Behind **Export everything**, next to **Export now**, pick **Monthly** or **Quarterly**. The newest 4 complete exports made this way stay; older ones are deleted. One that comes out incomplete is tried again on the next two days; if it still does not work, the platform tells you what is missing and tries again with the next month or quarter. **By hand** stops it.
 
 ## Move to another cell
 
 1. Install the new cell with the public installer and give it the same backup target as the old one.
-2. On the new cell, open Backups, choose **Everything** under **Restore something**, press **Open** on **Move or bring a cell here**, and find **Bring a cell here**. The old cell's export shows up with its size.
+2. On the new cell, open Backups, press **Restore something**, choose **Everything**, press **Open** on **Move or bring a cell here**, and find **Bring a cell here**. The old cell's export shows up with its size.
 3. Press **Look inside**. You see which apps come with their data, which stay as they are because an app of that name runs here already, and which cannot come and why. Nothing changes yet.
 4. Press **Bring it all in**. Groups, people, settings, knowledge, mail and then each app come in. Each app shows its steps as one line: Install, Keys, Files, Database, Start, Opens. Once it runs, its row says how much data came and **Open** opens it. You can close the page: the move goes on, also after a restart of the platform.
 5. Press **Send the invites**. Passwords never leave a cell, so each person sets a new password, and a second factor where your cell asks for one. Apps know everyone as before. Where the cell sends no mail, and for an address on the cell's own mail domain (that mailbox opens only after the first sign-in), the list shows a one-time password to hand over.

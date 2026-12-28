@@ -42,6 +42,9 @@
     children: Snippet;
   } = $props();
   let q = $state("");
+  // A sheet may open another: Escape closes the one on top.
+  let self = $state<HTMLElement>();
+  const onTop = () => [...document.querySelectorAll("[data-sheet]")].at(-1) === self;
 
   function send() {
     if (!q.trim()) return;
@@ -50,11 +53,11 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && onclose()} />
+<svelte:window onkeydown={(e) => e.key === "Escape" && onTop() && onclose()} />
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="back" onclick={onclose}></div>
-<div class="sheet" class:wide class:mid class:still role="dialog" aria-label={title} tabindex="-1" use:dialog>
+<div bind:this={self} data-sheet class="sheet" class:wide class:mid class:still role="dialog" aria-label={title} tabindex="-1" use:dialog>
   <div class="hd">
     <span class="t">{#if lead}{@render lead()}{:else}<Icon name={icon} size={18} />{/if}<h2>{title}</h2></span>
     <span class="r">

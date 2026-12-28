@@ -23,6 +23,7 @@
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
+  import More from "../../ds/page/More.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -263,6 +264,18 @@
     </Need>
   {/if}
 
+  <div class="dgrid lead">
+    <AskBand
+      title="Getting tight?"
+      placeholder="What takes the most room?"
+      about="Storage"
+      deeds={admin ? [
+        canGo > 0 && { icon: "files", label: "Clean up", go: () => clean() },
+        { icon: "plus", label: "More room", go: () => (opened = "more") },
+      ] : []}
+      suggest={["Can something be cleaned up?", "When do we need more room?"]}
+    />
+  </div>
   <div class="dgrid top">
     {#if disks?.shut && !short && !freed && admin}
       <Section wide icon="apps" title="Room for a new app" statement={cleanFits ? `Clean up ${big(canGo)}, and one fits again` : "Another machine makes room for one"} caption={cleanFits ? "You see what it is before anything goes." : `${canGo ? "Cleaning up alone is not enough." : "There is nothing to clean up."} What runs keeps its room.`}>
@@ -285,7 +298,6 @@
       />
     </Fence></section>
 
-    <AskBand title="Getting tight?" placeholder="What would you like to know?" about="Storage" suggest={["What takes the most room?", "Can something be cleaned up?", "When do we need more room?"]} />
 
     <section class="dsec" id="clean"><Fence>
       <div class="ch"><span class="ct"><Icon name="files" /><h2>Clean up</h2></span></div>
@@ -323,20 +335,15 @@
       {#if fill}<Forecast pct={fill.pct} until={Number.isFinite(fill.days) && fill.growth > 0 ? (fill.days >= 730 ? "in years" : `in ${lasts(fill.days)}`) : ""} tight={short} label="{fill.pct} % used today{Number.isFinite(fill.days) && fill.growth > 0 ? `, full ${fill.days >= 730 ? 'in years' : `in ${lasts(fill.days)}`} at this pace` : fill.growth === 0 ? ', and not growing' : ''}" />{/if}
       <div class="ac">
         {#if d.history.length > 1 && fill}<button class="b" onclick={() => (opened = "week")}>The last week</button>{/if}
-        {#if !short && admin}<button class="b" onclick={() => (opened = "more")}>More room</button>{/if}
       </div>
     </Section>
 
     {#if d.use?.files}
       {@const files = d.use.files}
-      {@const f = fileFill(files)}
-      <Section wide icon="files" title="Room for files" statement={files.used ? `${big(files.used)} of ${big(files.limit)} used` : `${big(files.limit)}, still empty`} caption="Documents, uploads and recordings your apps keep in the shared storage. {files.used ? f.text.replace(/(\d) /, '$1\u00a0') : 'It takes room only as files come in.'}">
-        {#snippet link()}<button class="lk" onclick={() => (opened = "files")}>{admin ? "Change" : "Open"} ›</button>{/snippet}
-        <Bar pct={f.pct} warn={f.warn} label="{f.pct} % of the room for files is used" />
-      </Section>
+      <More title="More" wide lines={[{ key: "files", icon: "files", name: "Room for files", is: files.used ? `${big(files.used)} of ${big(files.limit)}` : `${big(files.limit)}, still empty`, tone: fileFill(files).warn ? "warn" : undefined, go: () => (opened = "files") }]} />
     {/if}
 
-    <Last text={newest ? `${machineName(newest.name)} joined ${ago(newest.joined)}.` : "No machine yet."} label="storage" did={d.changes.filter((c) => areas(c).includes("store"))} />
+    <Last text={newest ? `${machineName(newest.name)} joined ${ago(newest.joined)}.` : "No machine yet."} label="storage" changes={d.changes.filter((c) => areas(c).includes("store"))} title={(app) => d?.apps.find((a) => a.name === app)?.title || app} {admin} onundone={() => load()} />
   </div>
 {/if}
 

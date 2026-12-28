@@ -24,6 +24,7 @@
   import { dots } from "../../shell/dots.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
+  import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
@@ -227,6 +228,64 @@
   });
 </script>
 
+{#snippet sendersPart()}
+  {#if server && senders.v}
+    {@const s = senders.v}
+    {@const most = Math.max(1, ...today.map((t) => Math.max(t.sent, t.usual)))}
+    <Section icon="out" title="Who sends" statement={today.length ? `${called(today[0]!.address)} sent the most today` : "Nobody sent mail today"}>
+      {#snippet link()}{#if today.length}<span class="cap2 us"><i></i>usual day</span>{/if}{/snippet}
+      {#if today.length}
+        <MailBars label="Who sent the most today" rows={today.slice(0, 6).map((t) => ({ key: t.address, face: initials(called(t.address)), label: called(t.address), pct: (t.sent / most) * 100, usual: (t.usual / most) * 100, num: String(t.sent) }))} onopen={(a) => (sheet = { of: "sender", id: a })} />
+      {/if}
+      {#if own.length}<div class="chips"><span>A limit of its own:</span>{#each own as o (o.address)}<button type="button" onclick={() => (sheet = { of: "sender", id: o.address })}>{called(o.address)} <b>{o.day ? `${o.day.toLocaleString("en")} a day` : `${o.hour.toLocaleString("en")} an hour`}</b></button>{/each}</div>{/if}
+      <div class="pline0 end">
+        <button class="lk" onclick={() => (sheet = { of: "sender" })}>Another sender ›</button>
+        {#if protection.v}<button class="lk" onclick={() => (sheet = { of: "limits" })}>{s.hour || s.day ? `Everyone: ${[s.hour && `${s.hour} an hour`, s.day && `${s.day} a day`].filter(Boolean).join(", ")} ›` : "Nobody has a limit ›"}</button>{/if}
+      </div>
+    </Section>
+  {/if}
+{/snippet}
+{#snippet spam()}
+  {#if quarantine.err}
+    <Section icon="sec" title="Spam" statement="I could not read the held mail"><Failure error={quarantine.err} onretry={() => load()} /></Section>
+  {:else if (server && !asleep) || heldMail.length}
+    <Section icon="sec" title="Spam" statement={heldMail.length ? (heldMail.length === 1 ? "A mail waits for your look" : `${Word(heldMail.length)} mails wait for your look`) : out.spam ? `${plural(out.spam, "mail")} went to Junk today` : out.spam === undefined ? "Nothing waits for a look" : "No spam came today"} need={heldMail.length > 0}>
+      {#each heldMail as f (f.id)}
+        <Row title={f.subject || "(no subject)"} note="{f.from ?? 'unknown sender'}, {ago(f.at)}" href="/malware/{encodeURIComponent(f.id)}">
+          {#snippet lead()}<span class="jar"><Jar seed={f.id} size={40} /></span>{/snippet}
+          {#snippet trail()}<span class="lk">Look ›</span>{/snippet}
+        </Row>
+      {/each}
+      {#if in14}
+        <!-- A hill of mails that arrived, and beside it the hollow ones that were caught. -->
+        <Piles bare height={96} label="{in14 - spam14} of {in14} mails went to the inboxes, {spam14} to Junk" days={[{ when: "Inboxes", note: "", up: in14 - spam14 }, { when: "Junk", note: "", up: spam14, hollow: [spam14, 0] }]} />
+        <p class="sk" aria-hidden="true"><span><b>{(in14 - spam14).toLocaleString("en")}</b> to the inboxes</span><span><b>{spam14.toLocaleString("en")}</b> into Junk</span></p>
+      {:else if senders.v}<p class="small">Counted from today on.</p>{/if}
+      {#if ask.can}<div class="pline0 end"><button class="lk" onclick={() => ask.open("A mail went to Junk or did not arrive: ", "Mail")}>A mail is missing?</button></div>{/if}
+    </Section>
+  {/if}
+{/snippet}
+{#snippet deliveryPart()}
+  {#if server}<Delivery {server} onrecords={() => (sheet = { of: "records" })} />{/if}
+{/snippet}
+{#snippet sendingPart()}
+  {@render sending(false)}
+{/snippet}
+{#snippet backupPart()}
+  {#if server && (!asleep || copies.length)}
+    <Section icon="backup" title="Mail backup" statement={mailLate ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={plainOf(backup.v?.error)} need={mailLate}>
+      {#if backup.err}<Failure error={backup.err} onretry={() => load()} />{/if}
+      {#if copies.length}
+        <div class="nights" role="group" aria-label="Nights kept">{#each [...copies].reverse() as c, i (c.name)}<button type="button" class:on={night === c.name} aria-pressed={night === c.name} title={day(c.taken)} aria-label="The night of {dayIn(c.taken)}" onclick={() => ((night = night === c.name ? undefined : c.name), delete doing.said.restore)}><Moon state="ok" size={20} p={i / Math.max(1, copies.length - 1)} /></button>{/each}</div>
+        <div class="nk"><span>{day(copies.at(-1)!.taken)}</span><span>{day(copies[0]!.taken)}</span></div>
+        {#if doing.said.restore}<p class="said">An admin has to approve this first. <a class="lk" href="/changes/{encodeURIComponent(doing.said.restore)}">See the change ›</a></p>
+        {:else if copy}<div class="cfm"><span>Every mailbox goes back to <b>{dayIn(copy.taken)}</b>; what came since is lost.</span><button class="b" disabled={doing.busy === "restore"} onclick={() => restore(copy.name)}>Restore</button></div>{/if}
+        {@render failure("restore")}
+      {/if}
+    </Section>
+  {/if}
+{/snippet}
+
 {#snippet failure(key: string)}{#if doing.tried[key]}<div class="tfail"><Failure error={doing.tried[key].error} onretry={doing.tried[key].again} /></div>{/if}{/snippet}
 
 {#if failed && !mail}
@@ -246,6 +305,21 @@
     </Need>
   {/if}
 
+  <div class="dgrid lead">
+    <Offers {offers} about="Mail" />
+    {#if mail?.configured || server}<AskBand
+        title="Missing a mail?"
+        placeholder="A customer did not get my mail"
+        about="Mail"
+        deeds={[
+          !!server && without.length > 0 && { icon: "plus", label: "New mailbox", go: () => (sheet = { of: "add" }) },
+          !!server && !!boxes.v && { icon: "team", label: "New shared mailbox", go: () => (sheet = { of: "new" }) },
+          !!server && { icon: "globe", label: "Your own domain", go: () => (sheet = { of: "domain" }) },
+        ]}
+        suggest={["A mail does not arrive"]}
+      />
+    {:else}<AskBand title="Not sure which mailbox?" placeholder="Where is your mail today?" about="Mail" suggest={["We use Microsoft 365", "We use Google Workspace", "We have no company mail yet"]} />{/if}
+  </div>
   <div class="dwrap top">
     {#if server && !asleep}
       <section class="dsec"><Fence>
@@ -273,42 +347,7 @@
   </div>
 
   <div class="dgrid">
-    <Offers {offers} about="Mail" />
-
-    {#if server && senders.v}
-      {@const s = senders.v}
-      {@const most = Math.max(1, ...today.map((t) => Math.max(t.sent, t.usual)))}
-      <Section icon="out" title="Who sends" statement={today.length ? `${called(today[0]!.address)} sent the most today` : "Nobody sent mail today"}>
-        {#snippet link()}{#if today.length}<span class="cap2 us"><i></i>usual day</span>{/if}{/snippet}
-        {#if today.length}
-          <MailBars label="Who sent the most today" rows={today.slice(0, 6).map((t) => ({ key: t.address, face: initials(called(t.address)), label: called(t.address), pct: (t.sent / most) * 100, usual: (t.usual / most) * 100, num: String(t.sent) }))} onopen={(a) => (sheet = { of: "sender", id: a })} />
-        {/if}
-        {#if own.length}<div class="chips"><span>A limit of its own:</span>{#each own as o (o.address)}<button type="button" onclick={() => (sheet = { of: "sender", id: o.address })}>{called(o.address)} <b>{o.day ? `${o.day.toLocaleString("en")} a day` : `${o.hour.toLocaleString("en")} an hour`}</b></button>{/each}</div>{/if}
-        <div class="pline0 end">
-          <button class="lk" onclick={() => (sheet = { of: "sender" })}>Another sender ›</button>
-          {#if protection.v}<button class="lk" onclick={() => (sheet = { of: "limits" })}>{s.hour || s.day ? `Everyone: ${[s.hour && `${s.hour} an hour`, s.day && `${s.day} a day`].filter(Boolean).join(", ")} ›` : "Nobody has a limit ›"}</button>{/if}
-        </div>
-      </Section>
-    {/if}
-
-    {#if quarantine.err}
-      <Section icon="sec" title="Spam" statement="I could not read the held mail"><Failure error={quarantine.err} onretry={() => load()} /></Section>
-    {:else if (server && !asleep) || heldMail.length}
-      <Section icon="sec" title="Spam" statement={heldMail.length ? (heldMail.length === 1 ? "A mail waits for your look" : `${Word(heldMail.length)} mails wait for your look`) : out.spam ? `${plural(out.spam, "mail")} went to Junk today` : out.spam === undefined ? "Nothing waits for a look" : "No spam came today"} need={heldMail.length > 0}>
-        {#each heldMail as f (f.id)}
-          <Row title={f.subject || "(no subject)"} note="{f.from ?? 'unknown sender'}, {ago(f.at)}" href="/malware/{encodeURIComponent(f.id)}">
-            {#snippet lead()}<span class="jar"><Jar seed={f.id} size={40} /></span>{/snippet}
-            {#snippet trail()}<span class="lk">Look ›</span>{/snippet}
-          </Row>
-        {/each}
-        {#if in14}
-          <!-- A hill of mails that arrived, and beside it the hollow ones that were caught. -->
-          <Piles bare height={96} label="{in14 - spam14} of {in14} mails went to the inboxes, {spam14} to Junk" days={[{ when: "Inboxes", note: "", up: in14 - spam14 }, { when: "Junk", note: "", up: spam14, hollow: [spam14, 0] }]} />
-          <p class="sk" aria-hidden="true"><span><b>{(in14 - spam14).toLocaleString("en")}</b> to the inboxes</span><span><b>{spam14.toLocaleString("en")}</b> into Junk</span></p>
-        {:else if senders.v}<p class="small">Counted from today on.</p>{/if}
-        {#if ask.can}<div class="pline0 end"><button class="lk" onclick={() => ask.open("A mail went to Junk or did not arrive: ", "Mail")}>A mail is missing?</button></div>{/if}
-      </Section>
-    {/if}
+    {#if heldMail.length}{@render spam()}{/if}
 
     {#if server}
       <Section icon="team" title="Mailboxes" statement={!boxes.v ? "Mailboxes" : elsewhere ? "Yours can stay where they are" : without.length ? `${plural(without.length, "person has", "people have")} none yet` : "Everyone has one"}>
@@ -346,27 +385,19 @@
       </Section>
     {/if}
 
-    {#if server}
-      {#if !asleep}<Delivery {server} onrecords={() => (sheet = { of: "records" })} />{/if}
-      {@render sending(false)}
-    {/if}
-    {#if server && (!asleep || copies.length)}
-      <Section icon="backup" title="Mail backup" statement={mailLate ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={plainOf(backup.v?.error)} need={mailLate}>
-        {#if backup.err}<Failure error={backup.err} onretry={() => load()} />{/if}
-        {#if copies.length}
-          <div class="nights" role="group" aria-label="Nights kept">{#each [...copies].reverse() as c, i (c.name)}<button type="button" class:on={night === c.name} aria-pressed={night === c.name} title={day(c.taken)} aria-label="The night of {dayIn(c.taken)}" onclick={() => ((night = night === c.name ? undefined : c.name), delete doing.said.restore)}><Moon state="ok" size={20} p={i / Math.max(1, copies.length - 1)} /></button>{/each}</div>
-          <div class="nk"><span>{day(copies.at(-1)!.taken)}</span><span>{day(copies[0]!.taken)}</span></div>
-          {#if doing.said.restore}<p class="said">An admin has to approve this first. <a class="lk" href="/changes/{encodeURIComponent(doing.said.restore)}">See the change ›</a></p>
-          {:else if copy}<div class="cfm"><span>Every mailbox goes back to <b>{dayIn(copy.taken)}</b>; what came since is lost.</span><button class="b" disabled={doing.busy === "restore"} onclick={() => restore(copy.name)}>Restore</button></div>{/if}
-          {@render failure("restore")}
-        {/if}
-      </Section>
-    {/if}
+    <More
+      title="More"
+      wide
+      lines={[
+        !!server && !!senders.v && { key: "senders", icon: "out", name: "Who sends", is: today.length ? `${called(today[0]!.address)} the most today` : "nobody today", body: sendersPart },
+        !heldMail.length && (!!quarantine.err || (!!server && !asleep)) && { key: "spam", icon: "sec", name: "Spam", is: quarantine.err ? "could not be read" : `${out.spam || "none"} today`, body: spam },
+        !!del && { key: "delivery", icon: "net", name: "Delivery", is: del.tone === "ok" ? "receivers trust your mail" : del.statement, tone: del.tone === "warn" ? "warn" : undefined, body: deliveryPart, wide: true },
+        !!server && { key: "address", icon: "globe", name: "Address and sending", is: `@${server.domain}`, body: sendingPart },
+        !!server && (!asleep || copies.length > 0) && { key: "copies", icon: "backup", name: "Mail backup", is: mailLate ? "the last one failed" : backup.v?.at ? ago(backup.v.at) : "none yet", tone: mailLate ? "bad" : undefined, body: backupPart },
+      ]}
+    />
 
-    {#if mail?.configured || server}<AskBand title="Missing a mail?" sub="" placeholder="Which mail is missing?" about="Mail" suggest={["A customer did not get my mail", "A mail does not arrive", "We need a shared address"]} />
-    {:else}<AskBand title="Not sure which mailbox?" sub="" placeholder="Where is your mail today?" about="Mail" suggest={["We use Microsoft 365", "We use Google Workspace", "We have no company mail yet"]} />{/if}
-
-    {#if latest}<Last text="Latest here: {headline(latest, 'the mailboxes')}, {ago(latest.createdAt)}" label="addresses and mail" did={changes.v} />{/if}
+    {#if latest}<Last text="Latest here: {headline(latest, 'the mailboxes')}, {ago(latest.createdAt)}" label="addresses and mail" changes={changes.v} title={() => "the mailboxes"} {admin} onundone={() => load()} />{/if}
   </div>
 {/if}
 

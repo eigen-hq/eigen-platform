@@ -102,6 +102,11 @@
   // One database in the sheet, the one the address names; the card below goes back to a minute for the one picked there.
   let give = $state(false);
   let giving = $state(false);
+  function letIn() {
+    if (dbs.length === 1) return open(dbs[0]!.app, true);
+    giving = true;
+    document.getElementById("tools")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
   const db = $derived(dbs.find((x) => x.app === shown));
   function open(name: string, tool = false) {
     give = tool;
@@ -160,8 +165,12 @@
   </Head>
   {#if failed}<Unread what="your databases" error={failed} stale onretry={() => load()} />{/if}
 
-  <div class="dgrid top">
+  <div class="dgrid lead">
     <Offers {offers} about="Databases" />
+    {#if dbs.length}<AskBand title="Something broken?" placeholder="What happened?" about="Databases" deeds={dbs.length ? [{ icon: "key", label: "Give a tool access", go: letIn }] : []} suggest={[...(chosen ? [`Restore ${named(chosen)} to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
+    {:else}<AskBand title="Moving from another system?" placeholder="Where are your records today?" about="Databases" suggest={["Our records are in Excel lists", "Can you take over our old database?"]} />{/if}
+  </div>
+  <div class="dgrid top">
 
     {#if dbs.length}
       <section class="dsec wide"><Fence>
@@ -187,8 +196,6 @@
       ><a class="b p" href="/catalog">Find an app</a></First>
     {/if}
 
-    {#if dbs.length}<AskBand title="Something broken?" placeholder="What happened?" about="Databases" suggest={[...(chosen ? [`Restore ${named(chosen)} to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
-    {:else}<AskBand title="Moving from another system?" sub="" placeholder="Where are your records today?" about="Databases" suggest={["Our records are in Excel lists", "Can you take over our old database?"]} />{/if}
 
     {#if timed.length && chosen}
       <section class="dsec wide" id="back"><Fence>
@@ -234,7 +241,7 @@
         {#if giving}
           <span class="cap2">Which database may it read?</span>
           <div class="pick">{#each dbs as x (x.app)}<button type="button" class="b" onclick={() => ((giving = false), open(x.app, true))}>{@render lead(x.app)}{named(x)}</button>{/each}<button type="button" class="b" onclick={() => (giving = false)}>Cancel</button></div>
-        {:else}<div class="pact"><button class="b" onclick={() => (dbs.length === 1 ? open(dbs[0]!.app, true) : (giving = true))}><Icon name="plus" size={14} />Give a tool access</button></div>{/if}
+        {:else}<div class="pact"><button class="b" onclick={letIn}><Icon name="plus" size={14} />Give a tool access</button></div>{/if}
       </Fence></section>
     {/if}
 

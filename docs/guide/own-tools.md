@@ -1,6 +1,6 @@
 ---
 title: "Connect Gmail, Notion and your other tools"
-summary: "Your assistant also works in the tools you use outside the cell: Gmail, Google Calendar, Google Drive, Slack, Notion and Figma."
+summary: "Your assistant also works in the tools you use outside the cell: Gmail, Google Calendar, Google Drive, Slack and Notion."
 area: Get started
 order: 7
 icon: wrench
@@ -14,9 +14,9 @@ Connect a tool once, with your own account there. From then on every assistant o
 1. Open **Your assistant**, `https://console.{{domain}}/assistant`. Under **Connected tools**, press the tool.
 2. Sign in there and agree. You come back to the page, and the tool is in the list.
 
-These are ready: Notion and Figma. Gmail, Google Calendar, Google Drive and Slack need an admin once (below).
+Notion is ready. Gmail, Google Calendar, Google Drive and Slack need an admin once (below).
 
-Another tool, such as Jira or Todoist: press **Another tool, by its MCP address ›** and enter the address from its help. It works when the tool speaks MCP and lets programs sign up by themselves.
+Another tool, such as Jira or Todoist: press **Another tool, by its MCP address ›** and enter the address from its help. It works when the tool speaks MCP and lets programs sign up by themselves. Figma does not yet: it lets in only the programs on its own list.
 
 You can also ask your assistant: "Connect my Notion". It gives you the link.
 

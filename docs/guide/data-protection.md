@@ -70,7 +70,7 @@ The cell never sends anything to an authority by itself.
 Everyone gets it with one press, whatever their role, guests included, and nobody has to say why.
 
 1. Open Settings, `https://console.{{domain}}/me`.
-2. Under **What is yours**, in the part **What is kept about you**, press **Download it**.
+2. Press **What is stored about you**, then **Download it**.
 3. Unpack the file and open `your-data.html`.
 
 Result: a page that says what the platform keeps about you, what for and how long: your account, your conversations with the agents and who else opened them, what the agents noted about you, what you wrote in Knowledge, your requests, your computers, your sign-ins and how much AI you used. `your-data.json` holds the same for another program, and each conversation has a page of its own with its files.

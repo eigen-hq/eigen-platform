@@ -307,4 +307,25 @@ func testAppEntries(t *testing.T, s appIndex) {
 	if got, err := s.ContextEntries(ctx, ContextQuery{User: "a1", Principals: []string{ReadersAll}, Limit: 10}); err != nil || len(got) != 1 || got[0].ID != person.ID {
 		t.Fatalf("left: %+v %v", got, err)
 	}
+	// The platform's guide is there once a language: a search and a list hold
+	// the reader's, one page by its ID is there in any (E-1620).
+	guide := func(id, title string) ContextEntry {
+		return ContextEntry{ExternalID: id, Kind: "guide", Title: title, Body: "Start.", Owner: "platform", OwnerID: "platform", Readers: []string{ReadersAll}}
+	}
+	if _, err := s.PutAppEntries(ctx, "", []ContextEntry{guide("restore", "Guide: Start again"), guide("de/restore", "Anleitung: Start von vorn")}, nil); err != nil {
+		t.Fatal(err)
+	}
+	ids := map[string]int64{}
+	for lang, want := range map[string]int{"": 2, "en": 1, "de": 1} {
+		for _, text := range []string{"", "start"} {
+			got, err := s.ContextEntries(ctx, ContextQuery{Text: text, Lang: lang, Principals: []string{ReadersAll}, Owners: []string{"platform"}, Limit: 10})
+			if err != nil || len(got) != want || want == 1 && GuideLang(got[0]) != lang {
+				t.Fatalf("%q in %q: %+v %v", text, lang, got, err)
+			}
+			ids[lang] = got[0].ID
+		}
+	}
+	if got, err := s.ContextEntries(ctx, ContextQuery{ID: ids["en"], Lang: "de", Principals: []string{ReadersAll}, Limit: 1}); err != nil || len(got) != 1 {
+		t.Fatalf("a page by its ID: %+v %v", got, err)
+	}
 }

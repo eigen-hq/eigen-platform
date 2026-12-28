@@ -129,7 +129,17 @@ func TestMyTalks(t *testing.T) {
 
 	// Said, and shown before the assistant wrote it down.
 	code, body := h.do("POST", talks, "none", map[string]any{"text": "When can Weber come?"})
-	if code != 201 || field(body, "state") != "running" || fmt.Sprint(field(body, "queued")) != "[When can Weber come?]" {
+	asked := func(body any) (n int) {
+		t.Helper()
+		said, _ := field(body, "entries").([]any)
+		for _, e := range said {
+			if it := field(e, "item"); field(it, "role") == "user" && strings.Contains(fmt.Sprint(field(it, "parts")), "When can Weber come?") {
+				n++
+			}
+		}
+		return n
+	}
+	if code != 201 || field(body, "state") != "running" || field(body, "queued") != nil || asked(body) != 1 {
 		t.Fatalf("start: %d %v", code, body)
 	}
 	id := field(body, "id").(string)
@@ -141,7 +151,9 @@ func TestMyTalks(t *testing.T) {
 	p.Lock()
 	p.status = "waiting_for_approval"
 	p.Unlock()
-	_, _ = h.do("GET", at, "none", nil)
+	if _, body = h.do("GET", at, "none", nil); asked(body) != 1 || field(body, "title") != "Weber" {
+		t.Errorf("before it wrote down the question: %v", body)
+	}
 	p.Lock()
 	if p.denied != "denyp14 3" {
 		t.Errorf("a command that waits for a yes: %q", p.denied)
@@ -174,11 +186,12 @@ func TestMyTalks(t *testing.T) {
 		t.Errorf("list: %d %v", code, body)
 	}
 
-	// More, and stopped.
+	// More, and stopped: what its program says of that in English is not shown.
 	p.Lock()
 	p.status = "running"
+	p.messages += `,{"role":"assistant","content":"Operation interrupted: waiting for model response (0.3s elapsed).","timestamp":1798452625,"finish_reason":"interrupted"}`
 	p.Unlock()
-	if code, body = h.do("POST", at+"/messages", "none", map[string]any{"text": "Book it"}); code != 200 || field(body, "state") != "running" || field(body, "next") != nil {
+	if code, body = h.do("POST", at+"/messages", "none", map[string]any{"text": "Book it"}); code != 200 || field(body, "state") != "running" || field(body, "next") != nil || strings.Contains(fmt.Sprint(body), "interrupted") || len(field(body, "entries").([]any)) != 6 {
 		t.Errorf("more: %d %v", code, body)
 	}
 	if code, body = h.do("POST", at+"/stop", "none", nil); code != 200 || field(body, "state") != "stopped" {

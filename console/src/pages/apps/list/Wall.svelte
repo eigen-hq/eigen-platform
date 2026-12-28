@@ -25,7 +25,6 @@
     arriving,
     find = "",
     admin = false,
-    onown,
   }: {
     /** In the order they lie there. */
     apps: App[];
@@ -38,7 +37,6 @@
     find?: string;
     admin?: boolean;
     /** Opens "Your own app". */
-    onown: () => void;
   } = $props();
 
   const title = (a: App) => a.title || a.name;
@@ -98,10 +96,6 @@
       {/each}
       {#if arriving.length > coming.length}
         <li style:--i={hit.length + coming.length}><a class="w add" href="/deploys"><span class="plus num">+{arriving.length - coming.length}</span><b>More installs</b><small></small></a></li>
-      {/if}
-      {#if admin}
-        <li style:--i={hit.length + coming.length + 1}><a class="w add" href="/catalog"><span class="plus"><Icon name="plus" size={24} /></span><b>New app</b><small>From the catalog</small></a></li>
-        <li style:--i={hit.length + coming.length + 2}><button type="button" class="w add" onclick={onown}><span class="plus"><Icon name="tools" size={22} /></span><b>Your own app</b><small>A link or its files</small></button></li>
       {/if}
     {/if}
   </ul>

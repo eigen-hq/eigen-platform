@@ -19,12 +19,6 @@ ${a.owner}'s own
 More installs
   Weitere Installationen
 
-From the catalog
-  Aus dem Katalog
-
-A link or its files
-  Link oder Dateien
-
 None of your apps is called that or does that.
   Keine deiner Apps heißt so oder macht das.
 

@@ -27,7 +27,7 @@ Note: the page says "Look at your mail" for every name, also for one nobody has,
 
 ## Change your password or connect a new phone
 
-1. Open Settings, `https://console.{{domain}}/me`, and find **How you sign in**.
+1. Open Settings, `https://console.{{domain}}/me`, and press **Password and phone**.
 2. Press **Change it** beside **Password**, or **New phone** beside your phone. The sign-in page asks who you are once more.
 3. Choose the new password, or scan the code with the new phone and type the six digits.
 
@@ -37,7 +37,7 @@ Or ask an agent or your own assistant: "I want to change my password." It gives 
 
 ## See where you are signed in
 
-1. Open Settings, `https://console.{{domain}}/me`, and find **Where you are signed in**. It lists the device you hold and every other one, with its browser and when you last used it.
+1. Open Settings, `https://console.{{domain}}/me`, and press **Where you are signed in**. It lists the device you hold and every other one, with its browser and when you last used it.
 2. Press **Sign out** beside one, or **Sign out everywhere else** to keep only the one you hold.
 
 Result: that device has to sign in again. An app that is open there may stay open for a while, until its own sign-in ends.
@@ -60,7 +60,7 @@ After the password people type a 6-digit code from an authenticator app on their
 
 Every company has its own platform, with its own account and its own sign-in. If you work at several, keep them in one list and go over with one press.
 
-1. Open Settings, `https://console.{{domain}}/me`, and find **Your companies**. Without a role in the cell you find the same behind your initials on the start page, `https://start.{{domain}}`.
+1. Open Settings, `https://console.{{domain}}/me`, and press **Your companies**. Without a role in the cell you find the same behind your initials on the start page, `https://start.{{domain}}`.
 2. Press **Add a company** and paste an address you use there: what stands at the top of the browser, or the one in your invitation.
 3. Press **Add it**. The cell looks whether a platform like this one answers there and takes the company's name from it.
 
@@ -81,7 +81,7 @@ On a device that only you use, tick "Stay signed in on this device" on the sign-
 - Lost the device? A computer of the company you lock yourself (Guide: Look after everyone's computers); for any other one ask an admin for **Sign out everywhere** (Guide: Remove a person, or restore them).
 - What the agents do for you in apps goes on for a week after you last wrote to them, however long you stay signed in.
 
-### Why it asks for your password again
+## Why it asks for your password again
 
 Before something that cannot be undone, the console and your start page ask whether it is still you, in case somebody else sits at your device. A small window opens at the cell's sign-in. You type your password there, the window closes, and what you started goes on by itself. If you press **Not now** instead, nothing changes.
 
@@ -105,7 +105,7 @@ Services outside the cell, such as a CRM or a chat, can use the same account (Gu
 
 ## How many sign in
 
-Security draws it under **Sign-ins** (Guide: See whether you are protected). For assistants, scripts and the agents, `getSignIns` gives for each day of the last 30 the sign-ins to the console and the apps, how many different people signed in, and how many tries failed for any reason (a wrong password or second factor, an unknown or locked account, a person the app does not let in, a sign-in page left open too long). It also says, per app, how many different people signed in to it today. Admins and auditors read it.
+Security draws it behind **Sign-ins** (Guide: See whether you are protected). For assistants, scripts and the agents, `getSignIns` gives for each day of the last 30 the sign-ins to the console and the apps, how many different people signed in, and how many tries failed for any reason (a wrong password or second factor, an unknown or locked account, a person the app does not let in, a sign-in page left open too long). It also says, per app, how many different people signed in to it today. Admins and auditors read it.
 
 It counts sign-ins, not use: a person who stays signed in, or an app that keeps its own session, makes no new sign-in. The agents' own sign-ins are left out. Days are UTC days.
 

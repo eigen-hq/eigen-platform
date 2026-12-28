@@ -32,12 +32,12 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
-  import Ghost from "../../ds/page/Ghost.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
+  import More from "../../ds/page/More.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
@@ -79,10 +79,17 @@
 
   // What is open over the page: a person, an agent, the invite, a request.
   // A person and an agent by the address, the others here.
-  type Open = { person: string } | { agent: string } | { invite: "here" | "outside" } | { request: Request };
+  type Open = { person: string } | { agent: string } | { invite: "here" | "outside" } | { request: Request } | { pick: "leaving" | "signin" };
   let over = $state<Open | null>(null);
   const sheet = $derived<Open | null>(over ?? (!open ? null : open.startsWith("agents/") ? { agent: open.slice(7) } : { person: open }));
-  const shut = () => (over ? (over = null) : onnavigate("/team"));
+  // Who it is about, before their own page opens where that is done.
+  let leaves = $state("");
+  function about(u: User, why: "leaving" | "signin") {
+    over = null;
+    leaves = why === "leaving" ? u.username : "";
+    pick(u.username);
+  }
+  const shut = () => ((leaves = ""), over ? (over = null) : onnavigate("/team"));
   // Start leads right to the invite (E-1320).
   $effect(() => {
     if (location.hash !== "#invite" || !admin) return;
@@ -102,11 +109,15 @@
   const here = $derived(staffOf(d?.users ?? []));
   // From outside (E-939): beside the company, not in it.
   const guests = $derived(guestsOf(d?.users ?? []));
+  // Whom an admin can help or see off: everyone but themselves.
+  const others = $derived(people.filter((u) => u.username !== me.username && !u.deleteAt));
   const agentUsers = $derived((d?.users ?? []).filter((u) => u.groups.includes(AGENTS)));
   // Admins read the agents themselves; an auditor sees their accounts.
   const agents = $derived(d?.agents ? d.agents.map((a) => ({ key: a.name, name: `Agent ${a.name}`, paused: !!a.paused })) : agentUsers.map((u) => ({ key: u.username.replace(/^agent-/, ""), name: nameOf(u), paused: false })));
   const admins = $derived(new Set(d?.security ? [...d.security.admins, ...d.security.adminScripts] : d?.groups.find((g) => g.name === "cell-admins")?.members ?? []));
-  const out = $derived(d ? people.map((u) => ({ u, m: marks(u, d!.security, undefined, d!.revoking) })).filter((x) => x.m.length && (did[x.u.username] || !(justInvited(x.u) && x.m.every((m) => m.kind === "new")))) : []);
+  const out = $derived(d ? people.map((u) => ({ u, m: marks(u, d!.security, undefined, d!.revoking) })).filter((x) => x.m.length && !(stale.includes(x.u) && !did[x.u.username] && x.m.every((m) => m.kind === "new")) && (did[x.u.username] || !(justInvited(x.u) && x.m.every((m) => m.kind === "new")))) : []);
+  // Who let the invitation run out: one press for all of them, so they do not stand below as well.
+  const stale = $derived(admin ? here.filter((u) => u.active && u.email && u.invite?.state === "expired" && !u.lastLogin) : []);
   // A set date is news, not a call for help, unless it did not go through.
   const hands = $derived(out.filter((x) => x.m.some((m) => m.kind !== "leave" || m.tone === "warn")).length);
   const outside = $derived(here.filter((u) => !u.active || !u.lastLogin));
@@ -201,15 +212,11 @@
   // What an agent does, in words.
   const DOES: Record<string, string> = { diagnose: "repairs", ask: "answers", request: "finds apps", alert: "looks into alerts", round: "makes routine checks", package: "prepares apps" };
 
-  // What a rule sees from here: who was left standing at the door, and who has not come back.
   const path = (u: User) => ({ params: { path: { name: u.username } } });
   const offers = $derived.by((): (Offer | false | undefined)[] => {
     if (!d || !admin) return [];
-    const stale = here.filter((u) => u.active && u.email && u.invite?.state === "expired" && !u.lastLogin);
-    const away = here.find((u) => u.active && d!.security?.dormant.includes(u.username) && u.lastLogin && u.username !== me.username);
     const bare = here.filter((u) => u.active && d!.security?.noSecondFactor.includes(u.username));
     return [
-      moveOffer(d.move),
       stale.length > 0 && {
         key: `stale-${stale.map((u) => u.username).join("-")}`,
         say: stale.length === 1 ? `${firstName(stale[0]!)}'s invitation ran out.` : `${stale.length} invitations ran out.`,
@@ -223,17 +230,7 @@
           return { said: byHand.length ? `${sent} No mail can go to ${byHand.map(firstName).join(", ")}: hand over the ${byHand.length > 1 ? "passwords" : "password"} below.`.trim() : sent };
         },
       },
-      !!away && {
-        key: `away-${away.username}`,
-        say: `${firstName(away)} has been away since ${new Date(away.lastLogin!).toLocaleDateString("en", { month: "long", day: "numeric" })}.`,
-        why: "An account nobody uses is a risk.",
-        yes: "Lock it",
-        run: async () => {
-          must(await api.POST("/v0/users/{name}/lock", path(away)));
-          await load();
-          return { said: `Locked. ${firstName(away)}'s files and mail stay.`, undo: async () => (must(await api.POST("/v0/users/{name}/unlock", path(away))), await load()) };
-        },
-      },
+      moveOffer(d.move),
       !!d.policy && !d.policy.secondFactorRequired && bare.length > 0 && { key: `bare-${bare.length}`, say: `${bare.length > 1 ? plural(bare.length, "person", "people") : bare[0]!.username === me.username ? "You" : firstName(bare[0]!)} can get in with a password alone.`, why: "One stolen password would open every app.", yes: "Look at signing in", href: "/access" },
     ];
   });
@@ -255,6 +252,42 @@
     </Need>
   {/if}
 
+  <div class="dgrid lead">
+    <Offers about="Team" {offers} />
+    {#if handed.length}<section class="dsec wide"><Fence>{#each handed as h (h.who)}<Secret label={h.label} value={h.value} note={h.note} />{/each}</Fence></section>{/if}
+    <AskBand
+      title="Is someone joining or leaving?"
+      placeholder="Jonas no longer works here"
+      about="Team"
+      deeds={admin ? [
+        { icon: "plus", label: "Invite someone", go: () => (over = { invite: "here" }) },
+        { icon: "login", label: "Let someone in from outside", go: () => (over = { invite: "outside" }) },
+        others.length > 0 && { icon: "out", label: "Someone is leaving", go: () => (over = { pick: "leaving" }) },
+        others.length > 0 && { icon: "key", label: "Someone cannot sign in", go: () => (over = { pick: "signin" }) },
+      ] : []}
+    />
+
+    {#if out.length}
+      <Section icon="sec" title="Stands out" statement={hands ? `${plural(hands, "person", "people")} may need a hand` : out.length === 1 ? `${firstName(out[0]!.u)} leaves soon` : `${out.length} people leave soon`} wide>
+        <ul class="hands">
+          {#each out as { u, m } (u.username)}
+            {@const k = m[0]!.kind}
+            <li>
+              <button type="button" class="hp" onclick={() => pick(u.username)} aria-label="{firstName(u)} {loudest(m)!.short}. {nameOf(u)}: {m.map((x) => x.text).join(', ')}">
+                <span class="fa hf {loudest(m)!.tone}" class:off={!u.active} data-i={initials(nameOf(u))}><i><Icon name={k === "factor" ? "phone" : k === "new" || k === "mail" ? "mail" : k === "away" ? "moon" : k === "removed" ? "out" : k === "leave" ? "clock" : "lock"} size={13} /></i></span>
+                <b>{firstName(u)}</b>{" "}<small>{loudest(m)!.short}</small>
+              </button>
+              {#if did[u.username]}<span class="ok" role="status"><Icon name="check" size={14} />{did[u.username]}</span>
+              {:else if admin && QUICK[k] && !(k === "leave" && (u.leave?.failed || u.username === me.username))}<button class="b sm" disabled={!!doing} aria-label={k === "leave" ? `${firstName(u)} stays` : `${quickly(u, k)} ${firstName(u)}`} onclick={() => quick(u, k)}>{doing === u.username ? "…" : k === "leave" ? `${firstName(u)} stays` : quickly(u, k)}</button>{/if}
+            </li>
+          {/each}
+        </ul>
+        {#if slipped}<Failure error={slipped.error} onretry={slipped.again} />{/if}
+      </Section>
+    {/if}
+
+  </div>
+
   <div class="dh">
     <span class="ct"><Icon name="team" /><h2>{plural(here.length, "person", "people")}{guests.length ? `, ${guests.length} from outside` : ""}{agents.length ? `, ${plural(agents.length, "agent")}` : ""}</h2></span>
     <Seg bind:value={view} options={[["org", "Org chart"], ["cards", "Cards"]]} label="View" />
@@ -264,7 +297,6 @@
     <div class="dwrap">
       <section class="dsec"><Fence>
         <OrgChart root={d.company?.name || "Your company"} sub={plural(here.length, "person", "people")} {boxes} onpick={pick} onbox={(k) => !k.startsWith("/") && onnavigate(`/access/${encodeURIComponent(k)}`)} />
-        {#if admin}<div class="og-f"><button type="button" class="og-add" onclick={() => (over = { invite: "here" })}><Icon name="plus" size={14} />Invite someone</button><button type="button" class="og-add" onclick={() => (over = { invite: "outside" })}><Icon name="login" size={14} />Let someone in from outside</button></div>{/if}
       </Fence></section>
     </div>
   {:else}
@@ -288,34 +320,24 @@
           <span class="pa-b"><span class="zs {a.paused ? 'sleep' : ''}"><i></i><span>{a.paused ? "paused" : "works when there is work"}</span></span></span>
         </button>
       {/each}
-      {#if admin}<Ghost title="Invite someone" sub="I set up everything" onclick={() => (over = { invite: "here" })} /><Ghost title="Let someone in from outside" sub="Only the apps they need" onclick={() => (over = { invite: "outside" })} />{/if}
     </div>
   {/if}
 
   <div class="dgrid">
-    <Offers about="Team" {offers} />
-    <AskBand title="Is someone joining or leaving?" sub="" placeholder="Jonas no longer works here" about="Team" suggest={["Someone starts on Monday", "Someone is leaving us", "Our tax adviser needs one app", "Someone cannot sign in"]} />
+    <More
+      title="More"
+      wide
+      lines={[
+        asked.length > 0 && { key: "asked", icon: "chat", name: "Asked by colleagues", is: plural(asked.length, "earlier wish", "earlier wishes"), body: wishes },
+        (d.company?.name !== undefined || !!d.settings) && { key: "company", icon: "home", name: "Your company", is: d.company?.name || "no name yet", body: company },
+      ]}
+    />
 
-    {#if out.length}
-      <Section icon="sec" title="Stands out" statement={hands ? `${plural(hands, "person", "people")} may need a hand` : out.length === 1 ? `${firstName(out[0]!.u)} leaves soon` : `${out.length} people leave soon`} wide>
-        <ul class="hands">
-          {#each out as { u, m } (u.username)}
-            {@const k = m[0]!.kind}
-            <li>
-              <button type="button" class="hp" onclick={() => pick(u.username)} aria-label="{firstName(u)} {loudest(m)!.short}. {nameOf(u)}: {m.map((x) => x.text).join(', ')}">
-                <span class="fa hf {loudest(m)!.tone}" class:off={!u.active} data-i={initials(nameOf(u))}><i><Icon name={k === "factor" ? "phone" : k === "new" || k === "mail" ? "mail" : k === "away" ? "moon" : k === "removed" ? "out" : k === "leave" ? "clock" : "lock"} size={13} /></i></span>
-                <b>{firstName(u)}</b>{" "}<small>{loudest(m)!.short}</small>
-              </button>
-              {#if did[u.username]}<span class="ok" role="status"><Icon name="check" size={14} />{did[u.username]}</span>
-              {:else if admin && QUICK[k] && !(k === "leave" && (u.leave?.failed || u.username === me.username))}<button class="b sm" disabled={!!doing} aria-label={k === "leave" ? `${firstName(u)} stays` : `${quickly(u, k)} ${firstName(u)}`} onclick={() => quick(u, k)}>{doing === u.username ? "…" : k === "leave" ? `${firstName(u)} stays` : quickly(u, k)}</button>{/if}
-            </li>
-          {/each}
-        </ul>
-        {#if slipped}<Failure error={slipped.error} onretry={slipped.again} />{/if}
-        {#each handed as h (h.who)}<Secret label={h.label} value={h.value} note={h.note} />{/each}
-      </Section>
-    {/if}
+    {#if mine[0]}<Last text="Last here: {lastSaid(mine[0], d)}" href="/audit" label="the team" did={didOf(mine)} />{/if}
+  </div>
+{/if}
 
+{#snippet wishes()}
     {#if asked.length}
       <Section icon="chat" title="Asked by colleagues" statement={plural(asked.length, "earlier wish", "earlier wishes")}>
         <ul class="asked">
@@ -336,11 +358,8 @@
       </Section>
     {/if}
 
-    <Company name={d.company?.name} language={d.company?.language} zone={d.settings?.timeZone} {admin} onchanged={() => load()} />
-
-    {#if mine[0]}<Last text="Last here: {lastSaid(mine[0], d)}" href="/audit" label="the team" did={didOf(mine)} />{/if}
-  </div>
-{/if}
+{/snippet}
+{#snippet company()}<Company name={d?.company?.name} language={d?.company?.language} zone={d?.settings?.timeZone} {admin} onchanged={() => load()} />{/snippet}
 
 {#if d && sheet}
   {@const s = sheet}
@@ -350,7 +369,7 @@
     {#if u}
       <Sheet title={nameOf(u)} icon="user" mid onclose={shut}>
         {#snippet lead()}<span class="fa" data-i={initials(nameOf(u))}></span>{/snippet}
-        <Part of={PERSON} height={220}>{#snippet children(P)}<P {u} d={team} {admin} me={me.username} onchanged={() => load()} {onnavigate} />{/snippet}</Part>
+        <Part of={PERSON} height={220}>{#snippet children(P)}<P {u} d={team} leaves={leaves === u.username} {admin} me={me.username} onchanged={() => load()} {onnavigate} />{/snippet}</Part>
       </Sheet>
     {/if}
   {:else if "agent" in s}
@@ -362,6 +381,10 @@
   {:else if "invite" in s}
     <Sheet title={s.invite === "outside" ? "Let someone in from outside" : "Invite someone"} icon={s.invite === "outside" ? "login" : "plus"} still onclose={shut}>
       <Part of={INVITE} height={220}>{#snippet children(P)}<P d={team} outside={s.invite === "outside"} onlook={() => (over = null)} onchanged={() => load()} />{/snippet}</Part>
+    </Sheet>
+  {:else if "pick" in s}
+    <Sheet title={s.pick === "leaving" ? "Who is leaving?" : "Who cannot sign in?"} icon={s.pick === "leaving" ? "out" : "key"} onclose={shut}>
+      <ul class="whom">{#each others as u (u.username)}<li><button type="button" onclick={() => about(u, s.pick)}><span class="fa" data-i={initials(nameOf(u))}></span><b>{nameOf(u)}</b><small>{groupsLine(u)}</small></button></li>{/each}</ul>
     </Sheet>
   {:else}
     {@const r = s.request}
@@ -381,34 +404,7 @@
   .note {
     margin-top: var(--s3);
   }
-  .og-f {
-    display: flex;
-    align-items: center;
-    gap: var(--s4);
-    flex-wrap: wrap;
-    margin-top: var(--s4);
-  }
-  .og-add {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 32px;
-    padding: 0 16px 0 12px;
-    border: 0;
-    border-radius: var(--r-pill);
-    background: none;
-    font: inherit;
-    font-size: var(--t-sm);
-    font-weight: 500;
-    color: var(--ink);
-    box-shadow: inset 0 0 0 1.5px var(--line);
-    cursor: pointer;
-  }
-  .og-add:hover,
-  .og-add:focus-visible {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-
+  /* Whom it is about. */
   /* People as cards. */
   .cgrid {
     display: grid;

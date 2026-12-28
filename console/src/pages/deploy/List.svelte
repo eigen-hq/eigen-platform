@@ -102,6 +102,11 @@
   <Waiting title="Looking at the installs" />
 {:else}
   <Head title={head} />
+  <div class="dgrid lead">
+    <Offers {offers} about="Installs" />
+    {#if all.length}<AskBand title="Something stuck?" placeholder="Which install?" about="Installs" deeds={[{ icon: "plus", label: "New app", href: "/catalog" }]} suggest={["Why does an install take so long?", "What did not work this week?"]} />
+    {:else}<AskBand title="Not sure what you need?" placeholder="What does your company do?" about="Installs" suggest={["We need shared files and calendars", "Can you run an app we built?"]} />{/if}
+  </div>
   <div class="dgrid top" class:first={!all.length}>
     {#if moving.length}
       <section class="dsec wide" aria-label="Where each install is"><Fence>
@@ -139,7 +144,6 @@
     {:else}
       <section class="dsec wide calm"><Fence><Mascot mood="happy" size={64} ring /><b>Shall I set something up?</b><a class="b p" href="/catalog">New app</a></Fence></section>
     {/if}
-    <Offers {offers} about="Installs" />
     {#if broke.length}
       <Section icon="warn" title="Did not work" statement={plural(broke.length, "install")}>
         <div class="bad">
@@ -159,8 +163,6 @@
         </div>
       </Section>
     {/if}
-    {#if all.length}<AskBand title="Something stuck?" sub="" placeholder="Which install?" about="Installs" suggest={["Why does an install take so long?", "What did not work this week?"]} />
-    {:else}<AskBand title="Not sure what you need?" sub="" placeholder="What does your company do?" about="Installs" suggest={["We need shared files and calendars", "Can you run an app we built?"]} />{/if}
     {#if all[0]}<Last text="{titled(nameOf(all[0]))}: {lower(WORDS[all[0].stage] ?? all[0].stage)}, {ago(all[0].createdAt)}" label="your apps" />{/if}
   </div>
 {/if}

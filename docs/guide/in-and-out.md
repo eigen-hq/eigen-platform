@@ -35,7 +35,7 @@ When an app looked up a place it never reached before, it waits for an admin und
 
 ## Who can see an app
 
-1. Under **Who opens your apps**, press the app. Around it stands a light for each person who may open it, lit when they did in the last 30 days. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
+1. Press **Who opens your apps**, then the app. Around it stands a light for each person who may open it, lit when they did in the last 30 days. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
 2. The line at the top of its sheet shows who comes in, through a sign-in or not, and how far the app goes out. Read **Who can open it**: the groups, or everyone who works here, who was let in from outside, and every person by name. A greyed name has not signed in within 30 days.
 3. Read **How it is reached**: its sign-in, and whether it is reached from the internet or only from your company's network. Ports and extra names that skip the sign-in stand below it; press **Show** to list them.
 4. To narrow it, press **Change** beside **Who can open it**, tap the groups, or choose someone under **+ Person**, and press **Change it**. It takes effect in a moment; **Undo** takes it back.
@@ -46,17 +46,17 @@ Result: once the change ran, people outside the groups get the cell's page inste
 
 ## What goes to the AI provider
 
-1. Under **AI providers**, press a provider.
+1. Press **AI providers**, then a provider.
 2. Read what it got this month: tokens in and out, and the cost at your cell's prices. Below, each app, agent, person, key and person's own assistant that used it, and what kind of data that is: for an app, what people put into it; for an agent, what it reads for its tasks.
 3. To move an app to another model, press the app and, under **AI models**, tap one of the cell's own models, so nothing leaves, or another provider, then **Move them**.
 
-Result: the app asks the new model once the change ran (Guide: Choose the AI models an app uses).
+Result: the app asks the new model once the change ran (Guide: Choose the models an app uses).
 
 The cell never reads or keeps what was sent for this page: the kind of data comes from who sent it. The numbers are the platform's own counts.
 
 ## Where apps reach on the internet
 
-1. Under **The internet**, each place looked up in the last 7 days is a circle: the bigger, the more often, with a soft orange glow when it is new. Press **Every place, by app** to see them all, per app and per part of the platform, with a light for each day.
+1. Press **The internet**: each place looked up in the last 7 days is a circle: the bigger, the more often, with a soft orange glow when it is new. Press **Every place, by app** to see them all, per app and per part of the platform, with a light for each day.
 2. Press a place to see each day's lookups, since when, and which apps go there. For each app:
    - **It's expected**: it belongs to the app. It is no longer shown as new.
    - **Ask why**: the agent looks at the app and tells you why it goes there.

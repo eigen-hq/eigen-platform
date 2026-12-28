@@ -26,6 +26,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
+  import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -140,7 +141,7 @@
   let sheet = $state<"" | "kept">("");
   // The app whose known holes are open.
   let holes = $state<S["Vulnerabilities"]["apps"][number] | null>(null);
-  const toGates = () => document.getElementById("gates")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const toGates = () => void (location.hash = "gates");
   async function act(key: string, run: () => Promise<string>) {
     busy = key;
     delete tried[key];
@@ -238,6 +239,70 @@
   const did = $derived(secured.filter((a) => !incident(a)).map((a) => ({ createdAt: a.startedAt, requester: { kind: a.actorKind === "person" ? "Human" : "Agent" } })));
 </script>
 
+{#snippet gates()}
+  {#if protection}
+    <section class="dsec wide" id="gates"><Fence>
+      <div class="ch"><span class="ct"><Icon name="shield" /><h2>Protections</h2></span></div>
+      <div class="ds-b"><b>{open.length ? `${Word(open.length)} ${open.length === 1 ? "protection" : "protections"} should be on` : "Every protection is on"}</b></div>
+      <Protection {protection} {admin} onchanged={(p) => ((protection = p), void load())} />
+    </Fence></section>
+  {/if}
+{/snippet}
+{#snippet blocked()}
+  {#if edge}
+    <Section icon="net" title="Blocked" statement={edge.caught ? `${plural(edge.caught, "attacker")} today` : "Nobody tried today"} >
+      {#if edge.days.length}<Piles foes days={edge.days.map((n, i) => ({ when: i === edge.days.length - 1 ? "Today" : day(new Date(Date.now() - (edge.days.length - 1 - i) * 864e5).toISOString()), note: `${n} caught`, up: n }))} label="Caught in the last {edge.days.length} days: {edge.days.reduce((n, v) => n + v, 0)}, {edge.days.at(-1)} today" />{/if}
+      <div class="why">
+        {#each edge.reasons as r}<div><b>{r.count}</b><span>{r.reason}</span></div>{/each}
+      </div>
+      {#if bans?.bans?.length || attacked.length}<div class="pline0 end"><button type="button" class="lk" onclick={() => (sheet = "kept")}>{bans?.bans?.length ? `${plural(bans.bans.length, "address", "addresses")} blocked now ›` : "Apps that check their visitors ›"}</button></div>{/if}
+    </Section>
+  {/if}
+{/snippet}
+{#snippet comings()}
+  {#if signIns && si}
+    <Section icon="login" title="Sign-ins" statement={si.statement}>
+      <Piles days={signIns.days.map((d, i) => ({ when: i === signIns!.days.length - 1 ? "Today" : day(d.day), note: `${d.signIns} signed in, ${d.failed} failed`, up: d.signIns, down: d.failed }))} legend={["signed in", "failed"]} label="Sign-ins of the last {signIns.days.length} days: {signIns.days.reduce((n, d) => n + d.signIns, 0)} sign-ins, {si.failed} failed tries" />
+      {#if signIns.today.length}
+        <Folk who={signIns.today.map((t) => ({ key: t.app, name: title(t.app), note: plural(t.people, "person", "people"), kind: "app" as const, mark: logo(t.app), href: `/apps/${encodeURIComponent(t.app)}` }))} />
+      {:else}<p class="small">Nobody signed in to an app today yet.</p>{/if}
+      <Tech
+        cells={[
+          ["Sign-ins in 30 days", String(signIns.days.reduce((n, d) => n + d.signIns, 0))],
+          ["Failed tries in 30 days", String(si.failed)],
+          ["Failed tries today", String(si.today?.failed ?? 0)],
+          ["Since", day(signIns.since)],
+        ]}
+      />
+    </Section>
+  {:else if lost.signIns}
+    <Section icon="login" title="Sign-ins" statement="I could not read the sign-ins"><Failure error={lost.signIns} onretry={() => load()} /></Section>
+  {/if}
+{/snippet}
+{#snippet accounts()}
+  {#if security}
+    <Section icon="team" title="Accounts" statement="{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`}{scripts.length ? ` and ${Word(scripts.length).toLowerCase()} ${scripts.length === 1 ? 'script' : 'scripts'}` : ''} can change everything" wide>
+      <div class="acc">
+        <Folk who={admins.map((u) => ({ key: u, name: fullName(u), href: page(u) }))} />
+        {#if scripts.length}
+          <div>
+            <p class="lbl"><Icon name="tools" size={14} />Scripts</p>
+            <Folk who={scripts.map((u) => ({ key: u, name: fullName(u), note: "full rights", href: page(u) }))} />
+          </div>
+        {/if}
+        {#if dormant.length}
+          <div>
+            <p class="lbl"><Icon name="moon" size={14} />Asleep</p>
+            <Folk who={dormant.map((u) => ({ key: u, name: fullName(u), note: lastLogin(u) ? `since ${ago(lastLogin(u))}` : "never here", tone: "warn" as const, href: page(u) }))} />
+          </div>
+        {/if}
+      </div>
+    </Section>
+  {:else if lost.security}
+    <Section icon="team" title="Accounts" statement="I could not read the accounts"><Failure error={lost.security} onretry={() => load()} /></Section>
+  {/if}
+{/snippet}
+
 {#snippet failure(key: string)}{#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
 {#snippet asking(about: string, hello: string)}{#if ask.can}<button type="button" class="b q askq" aria-label="Ask" onclick={() => ask.open("", about, false, hello)}><Icon name="chat" size={14} /><span>Ask</span></button>{/if}{/snippet}
 
@@ -287,6 +352,20 @@
 {/if}
 
 {#if loaded}
+  <div class="dgrid lead">
+    <Offers {offers} about="Security" />
+    <AskBand
+      title="Unsure about something?"
+      placeholder="Someone clicked a bad link"
+      about="Security"
+      deeds={[
+        { icon: "warn", label: "Data got out", href: "/privacy#tell" },
+        { icon: "desktop", label: "A computer is gone", href: "/devices" },
+        !!edge && { icon: "lock", label: "Someone is blocked", go: () => (sheet = "kept") },
+      ]}
+      suggest={["What was blocked today?", "Are we safe from ransomware?"]}
+    />
+  </div>
   <div class="dwrap top">
     <section class="dsec pic"><Fence>
       <div class="ch"><span class="ct"><Icon name="sec" /><h2>{Word(ls.length)} layers of protection</h2></span></div>
@@ -331,68 +410,16 @@
   </div>
 
   <div class="dgrid">
-    <Offers {offers} about="Security" />
-
-    {#if protection}
-      <section class="dsec wide" id="gates"><Fence>
-        <div class="ch"><span class="ct"><Icon name="shield" /><h2>Protections</h2></span></div>
-        <div class="ds-b"><b>{open.length ? `${Word(open.length)} ${open.length === 1 ? "protection" : "protections"} should be on` : "Every protection is on"}</b></div>
-        <Protection {protection} {admin} onchanged={(p) => ((protection = p), void load())} />
-      </Fence></section>
-    {/if}
-
-    {#if edge}
-      <Section icon="net" title="Blocked" statement={edge.caught ? `${plural(edge.caught, "attacker")} today` : "Nobody tried today"} >
-        {#if edge.days.length}<Piles foes days={edge.days.map((n, i) => ({ when: i === edge.days.length - 1 ? "Today" : day(new Date(Date.now() - (edge.days.length - 1 - i) * 864e5).toISOString()), note: `${n} caught`, up: n }))} label="Caught in the last {edge.days.length} days: {edge.days.reduce((n, v) => n + v, 0)}, {edge.days.at(-1)} today" />{/if}
-        <div class="why">
-          {#each edge.reasons as r}<div><b>{r.count}</b><span>{r.reason}</span></div>{/each}
-        </div>
-        {#if bans?.bans?.length || attacked.length}<div class="pline0 end"><button type="button" class="lk" onclick={() => (sheet = "kept")}>{bans?.bans?.length ? `${plural(bans.bans.length, "address", "addresses")} blocked now ›` : "Apps that check their visitors ›"}</button></div>{/if}
-      </Section>
-    {/if}
-
-    {#if signIns && si}
-      <Section icon="login" title="Sign-ins" statement={si.statement}>
-        <Piles days={signIns.days.map((d, i) => ({ when: i === signIns!.days.length - 1 ? "Today" : day(d.day), note: `${d.signIns} signed in, ${d.failed} failed`, up: d.signIns, down: d.failed }))} legend={["signed in", "failed"]} label="Sign-ins of the last {signIns.days.length} days: {signIns.days.reduce((n, d) => n + d.signIns, 0)} sign-ins, {si.failed} failed tries" />
-        {#if signIns.today.length}
-          <Folk who={signIns.today.map((t) => ({ key: t.app, name: title(t.app), note: plural(t.people, "person", "people"), kind: "app" as const, mark: logo(t.app), href: `/apps/${encodeURIComponent(t.app)}` }))} />
-        {:else}<p class="small">Nobody signed in to an app today yet.</p>{/if}
-        <Tech
-          cells={[
-            ["Sign-ins in 30 days", String(signIns.days.reduce((n, d) => n + d.signIns, 0))],
-            ["Failed tries in 30 days", String(si.failed)],
-            ["Failed tries today", String(si.today?.failed ?? 0)],
-            ["Since", day(signIns.since)],
-          ]}
-        />
-      </Section>
-    {:else if lost.signIns}
-      <Section icon="login" title="Sign-ins" statement="I could not read the sign-ins"><Failure error={lost.signIns} onretry={() => load()} /></Section>
-    {/if}
-
-    {#if security}
-      <Section icon="team" title="Accounts" statement="{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`}{scripts.length ? ` and ${Word(scripts.length).toLowerCase()} ${scripts.length === 1 ? 'script' : 'scripts'}` : ''} can change everything" wide>
-        <div class="acc">
-          <Folk who={admins.map((u) => ({ key: u, name: fullName(u), href: page(u) }))} />
-          {#if scripts.length}
-            <div>
-              <p class="lbl"><Icon name="tools" size={14} />Scripts</p>
-              <Folk who={scripts.map((u) => ({ key: u, name: fullName(u), note: "full rights", href: page(u) }))} />
-            </div>
-          {/if}
-          {#if dormant.length}
-            <div>
-              <p class="lbl"><Icon name="moon" size={14} />Asleep</p>
-              <Folk who={dormant.map((u) => ({ key: u, name: fullName(u), note: lastLogin(u) ? `since ${ago(lastLogin(u))}` : "never here", tone: "warn" as const, href: page(u) }))} />
-            </div>
-          {/if}
-        </div>
-      </Section>
-    {:else if lost.security}
-      <Section icon="team" title="Accounts" statement="I could not read the accounts"><Failure error={lost.security} onretry={() => load()} /></Section>
-    {/if}
-
-    <AskBand title="Unsure about something?" sub="" placeholder="What happened?" about="Security" suggest={["Someone clicked a bad link", "What was blocked today?", "Are we safe from ransomware?"]} />
+    <More
+      title="More"
+      wide
+      lines={[
+        !!protection && { key: "gates", icon: "shield", name: "Protections", is: open.length ? `${open.length} should be on` : "all on", tone: open.length ? "warn" : undefined, body: gates, wide: true },
+        !!edge && { key: "blocked", icon: "net", name: "Blocked", is: edge.caught ? `${plural(edge.caught, "attacker")} today` : "nobody today", body: blocked },
+        ((!!signIns && !!si) || !!lost.signIns) && { key: "sign-ins", icon: "login", name: "Sign-ins", is: lost.signIns ? "could not be read" : `${signIns!.days.at(-1)?.signIns ?? 0} today`, body: comings },
+        (!!security || !!lost.security) && { key: "accounts", icon: "team", name: "Accounts", is: lost.security ? "could not be read" : plural(admins.length, "admin"), body: accounts },
+      ]}
+    />
 
     {#if latest}<Last text="Last here: {latest.security ?? `${deedLine(latest, inWords)}, by ${latest.actorKind === "person" ? fullName(latest.actor) : who(latest)}`}, {ago(latest.startedAt)}" href="/audit" label="security" {did} />{/if}
   </div>

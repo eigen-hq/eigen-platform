@@ -17,6 +17,7 @@
   import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
+  import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
@@ -240,6 +241,22 @@
   );
 </script>
 
+{#snippet staysPart()}
+  <Section
+    icon="sec"
+    title="What never goes outside"
+    wide
+    statement={outside.length ? "Only what a question needs goes out" : "Nothing leaves your cell"}
+  >
+    {#snippet link()}<button class="lk" onclick={() => (deeper = "cell")}>{cellModels.length ? "Your models ›" : "Run one at home ›"}</button>{/snippet}
+    <House
+      stays={[{ icon: "lock", title: "Passwords and keys" }, { icon: "mic", title: "Speech" }, ...cellModels.filter((c) => c.ready > 0).map((c) => ({ icon: "server" as const, title: pretty(c.name) }))]}
+      arrow={{ title: "The question", note: "and what was read for it", sealed }}
+      out={outside.map((p) => ({ title: host(p), mark: mark(hostLogo(p)) }))}
+    />
+  </Section>
+{/snippet}
+
 {#if failed && !d}
   <Unread what="what AI costs" error={failed} onretry={reload.run} />
 {:else if !d || !head || !m}
@@ -248,7 +265,20 @@
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={dot} about="AI">
     {#if missed.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={reload.run}>Try again</button></p>{/if}
   </Head>
-  <div class="dwrap of"><Offers {offers} about="AI" /></div>
+  <div class="dgrid lead">
+    <Offers {offers} about="AI" />
+    {#if !none}<AskBand
+        title="Questions about AI?"
+        placeholder="What does most of the money go to?"
+        about="AI"
+        deeds={[
+          { icon: "card", label: "Limits", go: () => (deeper = "budgets") },
+          { icon: "plus", label: "Connect a provider", go: () => (deeper = "add") },
+          { icon: "key", label: "A key for a program", go: () => (deeper = "keys") },
+        ]}
+        suggest={["Can I change the budget?"]}
+      />{/if}
+  </div>
 
   {#if none}
   <div class="dgrid none">
@@ -331,38 +361,18 @@
       <button class="more" onclick={() => (deeper = "keys")}><Icon name="key" size={16} />Give a program a key ›</button>
     </Section>
 
-    <AskBand title="Questions about AI?" sub="" placeholder="Ask about AI" about="AI" suggest={["What does most of the money go to?", "Can I change the budget?", "What leaves the cell with AI?"]} />
-
-    <Section
-      icon="sec"
-      title="What never goes outside"
-      wide
-      statement={outside.length ? "Only what a question needs goes out" : "Nothing leaves your cell"}
-    >
-      {#snippet link()}<button class="lk" onclick={() => (deeper = "cell")}>{cellModels.length ? "Your models ›" : "Run one at home ›"}</button>{/snippet}
-      <House
-        stays={[{ icon: "lock", title: "Passwords and keys" }, { icon: "mic", title: "Speech" }, ...cellModels.filter((c) => c.ready > 0).map((c) => ({ icon: "server" as const, title: pretty(c.name) }))]}
-        arrow={{ title: "The question", note: "and what was read for it", sealed }}
-        out={outside.map((p) => ({ title: host(p), mark: mark(hostLogo(p)) }))}
-      />
-    </Section>
 
     {#if duty?.by}<Duty {duty} onsteps={() => (deeper = "duty")} onended={reload.run} />{/if}
 
-    {#if d.remote}
-      {@const r = d.remote}
-      <Section icon="robot" title="Outside agents" statement={r.length ? `${Word(r.length)} outside ${r.length === 1 ? "agent works" : "agents work"} with yours` : "Your agents work alone"}>
-        {#snippet link()}<button class="lk" aria-label="{r.length ? "Open" : "Add"} outside agents" onclick={() => (deeper = "agents")}>{r.length ? "Open ›" : "Add ›"}</button>{/snippet}
-        <Lend icon="robot" eg="say, a supplier's order desk" label="The outside agents yours may ask" items={r.map((x) => ({ title: x.name }))} />
-      </Section>
-    {/if}
-    {#if d.mcp}
-      {@const t = d.mcp}
-      <Section icon="tools" title="Outside tools" need={failing.length > 0} statement={failing.length ? `${failing[0]!.name} did not answer` : t.length ? `${Word(t.length)} ${t.length === 1 ? "system lends its" : "systems lend their"} tools` : "Only the cell's own tools"}>
-        {#snippet link()}<button class="lk" aria-label="{t.length ? "Open" : "Add"} outside tools" onclick={() => (deeper = "tools")}>{t.length ? "Open ›" : "Add ›"}</button>{/snippet}
-        <Lend icon="tools" eg="say, your ticket desk" label="The systems that lend their tools" items={t.map((x) => ({ title: x.name, note: x.lastCall && !x.lastCall.ok ? "did not answer" : x.readOnly.length ? plural(x.readOnly.length, "tool") : "no tool yet", bad: !!x.lastCall && !x.lastCall.ok }))} />
-      </Section>
-    {/if}
+    <More
+      title="More"
+      wide
+      lines={[
+        { key: "stays", icon: "sec", name: "What never goes outside", is: outside.length ? "passwords, keys, speech" : "anything", body: staysPart, wide: true },
+        !!d.remote && { key: "agents", icon: "robot", name: "Outside agents", is: d.remote.length ? `${d.remote.length} connected` : "none", go: () => (deeper = "agents") },
+        !!d.mcp && { key: "tools", icon: "tools", name: "Outside tools", is: failing.length ? `${failing[0]!.name} did not answer` : d.mcp.length ? `${d.mcp.length} connected` : "none", tone: failing.length ? "bad" : undefined, go: () => (deeper = "tools") },
+      ]}
+    />
 
     <Last text={last ? `Latest here: ${last}` : "Nothing changed here lately."} label="the AI" />
   </div>
@@ -400,12 +410,6 @@
     padding: 0;
     font: inherit;
     cursor: pointer;
-  }
-  .of {
-    margin-top: var(--s5);
-  }
-  .of:not(:has(*)) {
-    display: none;
   }
   .cost {
     display: grid;

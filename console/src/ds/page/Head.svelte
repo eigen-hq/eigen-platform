@@ -11,7 +11,6 @@
   let {
     title,
     sub = "",
-    lang,
     acting = false,
     dot = "",
     about,
@@ -21,8 +20,6 @@
   }: {
     title: string;
     sub?: string;
-    /** The language of both, where it is not the page's. */
-    lang?: string;
     /** The agent acts here right now: the line says what it does. */
     acting?: boolean;
     /** The state dot before the line: calm, warn or bad; none where nothing is known yet. */
@@ -37,7 +34,7 @@
 </script>
 
 <div class="head" {@attach hold ? holds(hold, ready) : undefined}>
-  <h1 class="h1" class:long={title.length > 48} {lang}>{title}</h1>
+  <h1 class="h1" class:long={title.length > 48}>{title}</h1>
   {#if sub}
     <div class="sub">
       {#if acting}
@@ -46,7 +43,7 @@
           ><span class="agentv">{sub}</span>{#if about && ask.can}<button class="lk" onclick={() => ask.open("What exactly are you doing?", about, true)}>What exactly are you doing?</button>{/if}</span
         >
       {:else}
-        {#if dot !== "none"}<span class="sdot {dot}"></span>{/if}<span class="hst" {lang}><Gloss text={sub} /></span>
+        {#if dot !== "none"}<span class="sdot {dot}"></span>{/if}<span class="hst"><Gloss text={sub} /></span>
       {/if}
     </div>
   {/if}

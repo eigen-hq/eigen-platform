@@ -37,8 +37,6 @@ const (
 	// calledAnnotation is what the catalog calls a person's copy until they
 	// say otherwise: a name they can call, not that of the program.
 	calledAnnotation = "cell.internal/called"
-	// assistantClientName is what the identity's consent page calls it.
-	assistantClientName = "Your assistant in the cell"
 	// assistantMemory is what one switched on takes of the cell (E-503).
 	assistantMemory = "about 400 MB"
 	// signinFor is how long a started sign-in waits for the browser.
@@ -546,8 +544,14 @@ func (s *Server) switchOnAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 	if err != nil {
 		return err
 	}
+	// The page that asks for their yes calls it what they call it.
+	consents := title
+	if a != nil {
+		consents = cmp.Or(title, a.Spec.Title)
+	}
+	consents = cmp.Or(consents, "Your assistant")
 	client := keycloak.AssistantPrefix + name
-	if err := s.Identity.OwnAssistant(ctx, client, assistantClientName, assistantRedirect(cfg)); err != nil {
+	if err := s.Identity.OwnAssistant(ctx, client, consents, assistantRedirect(cfg)); err != nil {
 		return identityError(err)
 	}
 	state, verifier := rand.Text(), rand.Text()+rand.Text()

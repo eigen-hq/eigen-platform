@@ -1,15 +1,3 @@
-Data may have got out
-  Vielleicht eine Datenpanne
-
-${b.by} said so.
-  ${b.by} hat es gesagt.
-
-{leftFor(b, now)} to tell the data protection authority, if you have to.
-  {leftFor(b, now)}, um es der Datenschutzbehörde zu melden, falls du musst.
-
-Open the case
-  Fall öffnen
-
 When something goes wrong
   Wenn etwas schiefgeht
 
@@ -45,6 +33,27 @@ Something happened
 
 Download all cases
   Alle Fälle herunterladen
+
+Data may have got out
+  Vielleicht eine Datenpanne
+
+${b.by} said so.
+  ${b.by} hat es gesagt.
+
+{leftFor(b, now)} to tell the data protection authority, if you have to.
+  {leftFor(b, now)}, um es der Datenschutzbehörde zu melden, falls du musst.
+
+Open the case
+  Fall öffnen
+
+case
+  Fall|Fälle
+
+could not be read
+  nicht lesbar
+
+no case so far
+  bisher keiner
 
 A sentence is enough. The 72 hours the law gives start now, so say it even if you are not sure.
   Ein Satz reicht. Die 72 Stunden, die das Gesetz gibt, laufen ab jetzt. Sag es deshalb auch, wenn du nicht sicher bist.

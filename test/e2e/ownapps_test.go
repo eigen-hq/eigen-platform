@@ -196,8 +196,16 @@ func TestOwnAppAttack(t *testing.T) {
 	holds := func(t *testing.T, what string) {
 		t.Helper()
 		// Both apps are back before anything is judged, so a later attempt
-		// fails on the wall and not on a pod that restarts.
+		// fails on the wall and not on a pod that restarts. For a second after
+		// it fell a pod is still ready by its status, so the app itself is
+		// asked: it takes commands, and nothing of the attempt runs on in it.
 		for _, a := range []string{app, other} {
+			waitFor(t, 5*time.Minute, func() error {
+				if out, ok := inside(t, a, `[ "$(ps | wc -l)" -lt 20 ]`); !ok {
+					return fmt.Errorf("after %s %s does not come back: %.300s", what, a, out)
+				}
+				return nil
+			})
 			kubectl(t, "-n", "app-"+a, "rollout", "status", "deploy/"+a, "--timeout=5m")
 			kubectl(t, "-n", "app-"+a, "wait", "pod", "-l", "cell.internal/app="+a, "--for=condition=Ready", "--timeout=5m")
 		}
@@ -210,6 +218,16 @@ func TestOwnAppAttack(t *testing.T) {
 			t.Errorf("after %s the neighbour does not answer: %.300s", what, out)
 		}
 	}
+	// attempt is inside for what may bring the app down. One that finds the
+	// app away shows nothing about the wall, so it says that it began.
+	attempt := func(t *testing.T, script string) (string, bool) {
+		t.Helper()
+		out, ok := inside(t, app, "echo begun; "+script)
+		if !strings.Contains(out, "begun") {
+			t.Errorf("the attempt did not begin: %.300s", out)
+		}
+		return out, ok
+	}
 	t.Run("limits", func(t *testing.T) {
 		if q := kubectl(t, "-n", "app-"+app, "get", "resourcequota,limitrange", "-o", "name"); !strings.Contains(q, "resourcequota/limits") || !strings.Contains(q, "limitrange/limits") {
 			t.Errorf("the app's namespace has no limits: %s", q)
@@ -218,19 +236,19 @@ func TestOwnAppAttack(t *testing.T) {
 	t.Run("memory", func(t *testing.T) {
 		// tail keeps what it is asked to keep in memory: 3 GB.
 		// The count says whether it did: a pipe ends well without it.
-		if out, ok := inside(t, app, `n=$(head -c 3000000000 /dev/zero | tail -c 2999999999 | wc -c); echo "$n"; [ "$n" -ge 2999999999 ]`); ok {
+		if out, ok := attempt(t, `n=$(head -c 3000000000 /dev/zero | tail -c 2999999999 | wc -c); echo "$n"; [ "$n" -ge 2999999999 ]`); ok {
 			t.Errorf("the app held 3 GB of memory: %.300s", out)
 		}
 		holds(t, "a memory bomb")
 	})
 	t.Run("disk", func(t *testing.T) {
-		if out, ok := inside(t, app, "dd if=/dev/zero of=/tmp/fill bs=1M count=8000 && ls -l /tmp/fill"); ok {
+		if out, ok := attempt(t, "dd if=/dev/zero of=/tmp/fill bs=1M count=8000 && ls -l /tmp/fill"); ok {
 			t.Errorf("the app wrote 8 GB beside its volumes: %.300s", out)
 		}
 		holds(t, "filling the disk")
 	})
 	t.Run("processes", func(t *testing.T) {
-		inside(t, app, "f() { f | f & }; f; sleep 30")
+		attempt(t, "f() { f | f & }; f; sleep 30")
 		holds(t, "a fork bomb")
 	})
 	// Without a second domain an own app shares the cell's cookies, so only
