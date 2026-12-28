@@ -2830,6 +2830,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const lockedComputers = leaveComputers(b!);
       if (query.get("now") === "true" || u.machine) {
         c.users = c.users.filter((x) => x !== u);
+        for (const g of c.groups) g.members = g.members.filter((m) => m !== b);
         if (box || u.mailboxGoes) c.mailboxes.mailboxes = c.mailboxes.mailboxes.filter((m) => m.name !== b);
         return ownApps.length || lockedComputers.length ? { ownApps, lockedComputers } : undefined;
       }

@@ -60,3 +60,14 @@ export function nameFor(title: string, taken: string[]): string {
   for (let n = 2; taken.includes(out); n++) out = `${base}-${n}`;
   return out;
 }
+
+/** What kind a group is, in one value: a team is one of a department. */
+export const kindOf = (g: Group) => (g.kind === "team" ? `team/${g.parent ?? ""}` : g.kind);
+/** What it can be: one that has teams stays a department until they are gone. */
+export function kinds(groups: Group[] = [], g?: Group): { value: string; label: string; hint?: string }[] {
+  const department = { value: "department", label: "Department", hint: "Sales, accounting, the workshop." };
+  if (g && groups.some((x) => x.parent === g.name)) return [department];
+  const teams = known(groups).filter((d) => d.kind === "department" && d.name !== g?.name).sort((a, b) => a.title.localeCompare(b.title));
+  return [department, ...teams.map((d) => ({ value: `team/${d.name}`, label: `Team in ${d.title}` })), { value: "group", label: "Group", hint: "People from anywhere, such as a project or a board." }];
+}
+export const setKind = (to: string): { kind: Group["kind"]; parent?: string } => (to.startsWith("team/") ? { kind: "team", parent: to.slice(5) } : { kind: to as Group["kind"] });
