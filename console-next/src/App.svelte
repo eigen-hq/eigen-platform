@@ -19,7 +19,7 @@
   import NeedsYou from "./pages/NeedsYou.svelte";
   import People from "./pages/People.svelte";
   import Places from "./pages/Places.svelte";
-  import Records from "./pages/Records.svelte";
+  import Domains from "./pages/Domains.svelte";
   import SecurityRules from "./pages/SecurityRules.svelte";
   import SignIn from "./pages/SignIn.svelte";
   import Removed from "./pages/Removed.svelte";
@@ -52,7 +52,7 @@
     "/organization/groups": Groups,
     "/organization/devices": Devices,
     "/mail": Mailboxes,
-    "/mail/domains": Records,
+    "/mail/domains": Domains,
     "/mail/certificates": Certificates,
     "/ai": Tasks,
     "/ai/agents": Agents,

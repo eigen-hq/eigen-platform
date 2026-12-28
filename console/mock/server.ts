@@ -843,7 +843,7 @@ function dnsView(c: Cell): S["DNS"] {
       { type: "TXT", name: `cell._domainkey.${domain}`, value: "v=DKIM1; k=rsa; p=MIIBIjANBgkq...", for: "proves mail from the domain is yours (DKIM)", zone: domain, state: "set", managed: true },
       { type: "TXT", name: domain, value: `v=spf1 a:${host} include:_spf.google.com -all`, for: "names the servers that may send for the domain (SPF)", zone: domain, state: dnsDecided ? "set" : "change", ...(dnsDecided ? { managed: true } : { now: ["v=spf1 include:_spf.google.com -all"] }) },
       { type: "A", name: "files.example.com", value: "203.0.113.7", for: "Nextcloud's own name", zone: domain, state: "set", managed: true },
-      { type: "A", name: "turn.example.com", value: "203.0.113.7", for: "Huddle's own name", zone: domain, state: "add" },
+      { type: "A", name: "turn.example.com", value: "203.0.113.7", for: "Huddle's own name", zone: domain, ...(dnsAdded.has("turn.example.com") ? { state: "set" as const, managed: true } : { state: "add" as const }) },
       { type: "PTR", name: "203.0.113.11", value: host, for: "lets receivers check the mail server's address", state: "hand" },
     ],
     setByCell: [
@@ -859,6 +859,7 @@ function dnsView(c: Cell): S["DNS"] {
   return c.quiet ? { ...v, records: v.records.filter((r) => r.state !== "add" && r.state !== "hand").map((r) => ({ ...r, state: "set", managed: true, now: undefined })), lastRun: { at: v.lastRun!.at, waiting: 0 } } : v;
 }
 let dnsDecided = false;
+const dnsAdded = new Set<string>();
 // What an admin moved past the update window (E-562), by app.
 let postponed: Record<string, { until: string; by: string; reason?: string }> = {};
 
@@ -2006,6 +2007,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (role !== "admin") throw new Refused(403, "only admins set records");
       const wanted = ((body.records ?? []) as { name: string }[]).map((r) => r.name);
       if (wanted.some((n) => dnsView(c).records.some((r) => r.name === n && r.state === "change"))) dnsDecided = true;
+      for (const n of wanted) dnsAdded.add(n);
       leads(c, wanted);
       return dnsView(c);
     }
@@ -2047,7 +2049,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (!own) throw new Refused(409, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)");
       const raw = String((method === "GET" ? query.get("name") : body.domain) ?? "").trim().toLowerCase().replace(/\.$/, "");
       const name = raw || own.cellDomain;
-      if (raw && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(raw)) throw new Refused(400, "This is no domain | It looks like example.com, without https:// and without a path. | Check it for a typo.");
+      if (name !== own.cellDomain && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(name)) throw new Refused(400, "This is no domain | It looks like example.com, without https:// and without a path. | Check it for a typo.");
       const proven = name === own.cellDomain || !name.startsWith("new");
       const ip = own.records.find((r) => r.type === "A")?.value ?? "203.0.113.11";
       const view: S["MailServer"] = {

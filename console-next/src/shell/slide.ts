@@ -108,12 +108,28 @@ export function arrive(path: string, list: HTMLElement, tabs: HTMLElement | unde
 const out = () => (matchMedia("(width >= 48rem)").matches ? "100% 0" : "0 100%");
 const slideOut = (e: HTMLElement) => e.animate([{ translate: "0 0" }, { translate: out() }], { duration: time(), easing: EASE, fill: "forwards" });
 
+/** Those that move now: one that comes as another goes takes its place on the spot. */
+let coming: { e: HTMLElement; way: Animation } | undefined, going: HTMLElement | undefined;
+function inPlace() {
+  if (!coming || !going || coming.e === going) return;
+  coming.way.finish();
+  going.style.display = "none";
+}
 /** A side panel comes in from its edge, and goes back out there. */
 export function panelIn(e: HTMLElement) {
-  e.animate([{ translate: out() }, { translate: "0 0" }], { duration: time(), easing: EASE });
+  // One that was leaving and is wanted again.
+  e.style.display = "";
+  const it = { e, way: e.animate([{ translate: out() }, { translate: "0 0" }], { duration: time(), easing: EASE }) };
+  coming = it;
+  inPlace();
+  // Only what happens in the same moment belongs together.
+  setTimeout(() => coming === it && (coming = undefined));
   return { duration: time() };
 }
 export function panelOut(e: HTMLElement) {
   slideOut(e);
+  going = e;
+  inPlace();
+  setTimeout(() => going === e && (going = undefined));
   return { duration: time() };
 }

@@ -103,7 +103,7 @@ export const GROUPS: Group[] = [
         icon: MailIcon,
         tabs: [
           { href: "/mail", label: "Mailboxes", icon: MailIcon },
-          { href: "/mail/domains", label: "Domain records", icon: DomainIcon },
+          { href: "/mail/domains", label: "Domains", icon: DomainIcon },
           { href: "/mail/certificates", label: "Certificates", icon: CertificateIcon },
         ],
       },
