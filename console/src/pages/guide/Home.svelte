@@ -106,7 +106,7 @@
   {/each}
 </div>
 <div class="dwrap end">
-  <div class="dlast"><span>Your own assistant reads this guide too.</span><a class="lk" href="/assistant">Your assistant ›</a></div>
+  <div class="dlast"><a class="lk" href="/assistant">Your assistant ›</a></div>
 </div>
 
 {#if topic}

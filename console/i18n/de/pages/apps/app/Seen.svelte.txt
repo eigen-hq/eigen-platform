@@ -10,11 +10,11 @@ You see every question and answer in ${names}
 See every question and answer in ${names}
   Jede Frage und Antwort in ${names} ansehen
 
-Each one is there a few seconds after it, with its model, its length and how long it took.
-  Jede steht nach ein paar Sekunden dort, mit Modell, Länge und Dauer.
+With model, length and duration.
+  Mit Modell, Länge und Dauer.
 
-Good for finding out why ${s.title} answers as it does, and what it costs.
-  Damit findest du heraus, warum ${s.title} so antwortet und was das kostet.
+Shows why ${s.title} answers as it does, and what it costs.
+  Zeigt, warum ${s.title} so antwortet und was das kostet.
 
 Every question and answer, to look into
   Jede Frage und Antwort nachlesen

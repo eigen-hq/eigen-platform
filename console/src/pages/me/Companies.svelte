@@ -88,7 +88,7 @@
   hold="me/companies"
   ready={!!v || !!failed}
   statement={!v ? (failed ? "Your companies did not load" : "Loading …") : v.items.length ? `You switch between ${word(v.items.length + 1)} companies` : `You work at ${v.here.name}`}
-  caption={!v ? "" : v.items.length ? "Each has its own sign-in. None sees what you do in the other." : "Do you have an account at another company too? Then switch there from here."}
+  caption={!v ? "" : v.items.length ? "Each has its own sign-in. None sees what you do in the other." : "An account at another company? Add it here."}
 >
   {#if news}{@const back = news.back}<Notice {busy} onundo={back && (() => add(back.domain))}>{news.text}</Notice>{/if}
   {#if v}

@@ -265,7 +265,7 @@
 
   <div class="dgrid top">
     {#if disks?.shut && !short && !freed && admin}
-      <Section wide icon="apps" title="Room for a new app" statement={cleanFits ? `Clean up ${big(canGo)}, and one fits again` : "Another machine makes room for one"} caption={cleanFits ? "You see what it is before anything goes. There is no hurry: what runs keeps its room." : `${canGo ? "Cleaning up alone is not enough." : "There is nothing to clean up."} There is no hurry: what runs keeps its room.`}>
+      <Section wide icon="apps" title="Room for a new app" statement={cleanFits ? `Clean up ${big(canGo)}, and one fits again` : "Another machine makes room for one"} caption={cleanFits ? "You see what it is before anything goes." : `${canGo ? "Cleaning up alone is not enough." : "There is nothing to clean up."} What runs keeps its room.`}>
         <div class="ac">{#if cleanFits}<button class="b p" onclick={() => clean()}>Show what can go</button><button class="b" onclick={() => (opened = "more")}>Other ways</button>{:else}<button class="b p" onclick={() => (opened = "more")}>More room</button>{/if}</div>
       </Section>
     {/if}

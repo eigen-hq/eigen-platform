@@ -142,8 +142,8 @@ What happens if the cell is lost?
 From the first backup on
   Geht ab dem ersten Backup
 
-A file, an app or everything: you say what is missing, I restore it.
-  Eine Datei, eine App oder alles: Du sagst, was fehlt, ich stelle es wieder her.
+A file, an app or everything
+  Eine Datei, eine App oder alles
 
 An admin does it for you
   Das macht ein Admin für dich
@@ -163,8 +163,8 @@ ${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flop
 Restoring works
   Das Wiederherstellen klappt
 
-Once a week I restore a copy of each app in secret and see whether it starts.
-  Einmal in der Woche stelle ich im Hintergrund von jeder App eine Kopie wieder her und prüfe, ob sie startet.
+Once a week I restore a copy of each app and check that it starts.
+  Einmal in der Woche stelle ich von jeder App eine Kopie wieder her und prüfe, ob sie startet.
 
 The copy did not come up.
   Die Kopie ist nicht gestartet.

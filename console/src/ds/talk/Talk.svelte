@@ -610,14 +610,14 @@
       {@render q("I would like to talk to a person")}
       <div class="tk-a">
         {#if !task}
-          <span class="tx">Gladly. Tell me in a sentence what it is about first, so I can pass it on and nobody has to ask you again.</span>
+          <span class="tx">Tell me in a sentence what it is about, so I can pass it on.</span>
         {:else if hand.failed}
           <Failure error={hand.failed} doing="getting ready to bring in a person" onretry={human} />
         {:else if !hand.t}
           {@render dots("Getting it ready")}
         {:else}
           {@const a = hand.t.answer}
-          <span class="tx">{hand.done ? (hand.done.to === "admins" ? `${and(hand.done.names)} ${hand.done.names.length === 1 ? "has" : "have"} it now: a mail with your question, what I understood and checked, and a link to our conversation. Nobody has to tell it twice.` : `${and(hand.done.names)} got the same mail. They read our conversation once you give them access under Settings.`) : admin ? "Gladly. Whom shall I bring in? I pass on what it is about." : "Gladly. I pass on what it is about, so you do not have to tell it again."}</span>
+          <span class="tx">{hand.done ? (hand.done.to === "admins" ? `${and(hand.done.names)} ${hand.done.names.length === 1 ? "has" : "have"} it now: a mail with your question, what I understood and checked, and a link to our conversation.` : `${and(hand.done.names)} got the same mail. They read our conversation once you give them access under Settings.`) : admin ? "Whom shall I bring in?" : "Gladly. I pass on what it is about."}</span>
           <div class="tk-card tk-hand" use:sight>
             <span class="cap2">What I pass on</span>
             <q>{spoken(hand.t.input).text}</q>

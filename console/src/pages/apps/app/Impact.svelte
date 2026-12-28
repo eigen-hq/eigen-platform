@@ -37,7 +37,7 @@
   {:else if impact.read && !impact.windows}
     <p class="ax-note">This action touched nothing these charts show.</p>
   {:else if impact.windows}
-    <p class="ax-note">Before it started, then after it ended, as means over each window. A figure that moved is no proof the action moved it.</p>
+    <p class="ax-note">Averages before and after. Something else may have moved them.</p>
     <div class="im-t" role="table" aria-label="Key figures before and after">
       <div class="im-r im-hd" role="row">
         <span role="columnheader"></span>

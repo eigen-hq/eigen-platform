@@ -56,7 +56,7 @@
   {#each days as d (d.key)}
     <div class="list"><span class="cap2">{d.day}</span>{#each d.items as t (t.name)}{@render row(t)}{/each}</div>
   {:else}
-    <p class="none">{q.trim() ? `Nothing about "${q.trim()}".` : "We have not talked yet. What you ask me stays here, so you can go on with it later."}</p>
+    <p class="none">{q.trim() ? `Nothing about "${q.trim()}".` : "No conversations yet."}</p>
   {/each}
   {#if hits.length > shown}<button type="button" class="lk more" onclick={() => (shown += PAGE)}>{hits.length - shown} more</button>
   {:else if older && !older.end}<button type="button" class="lk more" disabled={older.busy} onclick={() => older.more().then(() => (shown += PAGE))}>{older.busy ? "Loading …" : "Look further back"}</button>{/if}

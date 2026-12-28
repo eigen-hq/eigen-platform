@@ -120,7 +120,7 @@ export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: 
 
 /** What the strip says above itself: every night fine, or which was not. */
 export function stripLines(ns: Night[]): { title: string; caption: string } {
-  if (!ns.length) return { title: "No backup yet", caption: "The first one comes as soon as an app runs; then a night appears here each day." };
+  if (!ns.length) return { title: "No backup yet", caption: "The first one comes as soon as an app runs." };
   const miss = ns.filter((n) => n.state === "miss"), part = ns.filter((n) => n.state === "part"), late = ns.filter((n) => n.state === "late");
   const list = (ns: Night[]) => {
     const w = ns.map((n, i) => (i ? dayIn : day)(new Date(n.at).toISOString()));

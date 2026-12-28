@@ -37,9 +37,6 @@ For ${lasted(now - x.from)} so far.
 more outage
   weiterer Ausfall|weitere Ausfälle
 
-All of them are in the list of what happened.
-  Alle stehen in der Liste der Änderungen.
-
 I am at it right now, and at ${plural(working.length - 1, "more thing", "more things")}.
   Ich bin gerade dabei und an ${plural(working.length - 1, "weiteren Sache", "weiteren Sachen")}.
 
@@ -49,5 +46,5 @@ I am at it right now.
 Read my letter
   Meinen Brief lesen
 
-Nothing broke, and nothing was changed. It just ran.
-  Nichts ist ausgefallen, und nichts wurde geändert. Es lief einfach.
+Nothing broke, and nothing was changed.
+  Nichts ist ausgefallen, und nichts wurde geändert.

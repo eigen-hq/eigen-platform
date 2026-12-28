@@ -22,8 +22,8 @@ I would set up ${listed(heard)}.
 Go on, or show me what you need below.
   Erzähl ruhig weiter oder tipp unten an, was du brauchst.
 
-A sentence is enough. Say it as you would to a colleague.
-  Ein Satz reicht, ganz in deinen Worten.
+A sentence is enough.
+  Ein Satz reicht.
 
 Show me my cell
   Zeig mir, was passt

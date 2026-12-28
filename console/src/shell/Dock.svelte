@@ -238,7 +238,7 @@
           at="dock"
           about={about ?? ""}
           {item}
-          first={hello ?? "Ask me anything about your IT, or give me a task. It does not have to be exact."}
+          first={hello ?? "Ask me anything about your IT, or give me a task."}
           suggest={about || item ? [] : SUGGEST}
           before={first}
           after={goOn}

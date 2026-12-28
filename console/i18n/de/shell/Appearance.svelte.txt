@@ -22,8 +22,8 @@ Appearance
 Close
   Schließen
 
-Changes show at once and stay in this browser.
-  Alles wirkt sofort und bleibt in diesem Browser.
+Only in this browser
+  Nur in diesem Browser
 
 Light or dark
   Hell oder dunkel
@@ -34,8 +34,8 @@ How lively
 Look
   Stil
 
-Your own look. Pick one above to start over from it.
-  Dein eigener Stil. Wähle oben einen aus, um von dort neu anzufangen.
+Your own look
+  Dein eigener Stil
 
 Fine-tune
   Feinheiten

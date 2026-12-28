@@ -324,7 +324,7 @@ export function since(changes: Change[], last: string, title: (app: string) => s
       : own ? `I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and you changed ${word(people)}` : `I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and people made ${word(people)} ${people === 1 ? "change" : "changes"}`;
   const names = done.slice(0, 2).map((c) => named(c, title(c.app))).join(", ");
   const note = !mine ? (done.length > 2 ? `${names} and ${done.length - 2} more` : names) : [needed ? `${Word(needed)} needed a person's approval.` : "None of it needed you.", wrong ? (wrong === 1 ? "One was my mistake." : `${Word(wrong)} were my mistakes.`) : ""].filter(Boolean).join(" ");
-  const says = wrong ? `${wrong === 1 ? "One thing" : `${Word(wrong)} things`} you should know first: ${wrong === 1 ? "it was" : "they were"} my mistake.` : people ? "Quiet days. Here is what I did, and what people changed." : "Quiet days. Here is what I did.";
+  const says = wrong ? `${wrong === 1 ? "One thing" : `${Word(wrong)} things`} you should know first: ${wrong === 1 ? "it was" : "they were"} my mistake.` : "Quiet days.";
   const who = (c: Change) => Whom(c.requester.name, c.requester.kind);
   const row = (c: Change, section: string): Row => {
     const e = ended(c), sorry = oops(c);

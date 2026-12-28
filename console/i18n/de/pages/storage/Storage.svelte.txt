@@ -169,11 +169,11 @@ Clean up ${big(canGo)}, and one fits again
 Another machine makes room for one
   Dafür braucht es noch einen Server
 
-You see what it is before anything goes. There is no hurry: what runs keeps its room.
-  Du siehst vorher, was weggeht. Es eilt nicht, denn was läuft, behält seinen Platz.
+You see what it is before anything goes.
+  Du siehst vorher, was weggeht.
 
-${canGo ? "Cleaning up alone is not enough." : "There is nothing to clean up."} There is no hurry: what runs keeps its room.
-  ${canGo ? "Aufräumen allein reicht nicht." : "Aufzuräumen gibt es nichts."} Es eilt nicht, denn was läuft, behält seinen Platz.
+${canGo ? "Cleaning up alone is not enough." : "There is nothing to clean up."} What runs keeps its room.
+  ${canGo ? "Aufräumen allein reicht nicht." : "Aufzuräumen gibt es nichts."} Was läuft, behält seinen Platz.
 
 Show what can go
   Zeigen, was weg kann

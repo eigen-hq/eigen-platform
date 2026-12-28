@@ -52,8 +52,8 @@ Someone changes something, I write down who, what and when, and you ask about it
 Nothing gets lost here
   Hier geht nichts verloren
 
-Every change in your cell is kept, and nobody can alter the record. You never have to fill it in.
-  Jede Änderung bleibt hier stehen, und niemand kann das Aktivitätsprotokoll nachträglich ändern. Du musst nichts eintragen.
+Every change in your cell is kept, and nobody can alter the record.
+  Jede Änderung bleibt hier stehen, und niemand kann das Aktivitätsprotokoll nachträglich ändern.
 
 Look at the last 90 days
   Die letzten 90 Tage ansehen

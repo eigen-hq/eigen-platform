@@ -145,8 +145,8 @@ sending your message
 I would like to talk to a person
   Ich möchte mit einer Person sprechen
 
-Gladly. Tell me in a sentence what it is about first, so I can pass it on and nobody has to ask you again.
-  Gern. Sag mir erst in einem Satz, worum es geht. Dann gebe ich es weiter, und niemand muss dich erneut fragen.
+Tell me in a sentence what it is about, so I can pass it on.
+  Sag mir in einem Satz, worum es geht. Dann gebe ich es weiter.
 
 getting ready to bring in a person
   die Vorbereitung dafür
@@ -154,17 +154,17 @@ getting ready to bring in a person
 Getting it ready
   Wird vorbereitet
 
-${and(hand.done.names)} ${hand.done.names.length === 1 ? "has" : "have"} it now: a mail with your question, what I understood and checked, and a link to our conversation. Nobody has to tell it twice.
-  ${and(hand.done.names)} ${hand.done.names.length === 1 ? "hat" : "haben"} jetzt alles: eine Mail mit deiner Frage, mit dem, was ich verstanden und geprüft habe, und mit einem Link zu unserem Gespräch. Niemand muss es zweimal erzählen.
+${and(hand.done.names)} ${hand.done.names.length === 1 ? "has" : "have"} it now: a mail with your question, what I understood and checked, and a link to our conversation.
+  ${and(hand.done.names)} ${hand.done.names.length === 1 ? "hat" : "haben"} jetzt alles: eine Mail mit deiner Frage, mit dem, was ich verstanden und geprüft habe, und mit einem Link zu unserem Gespräch.
 
 ${and(hand.done.names)} got the same mail. They read our conversation once you give them access under Settings.
   ${and(hand.done.names)} ${hand.done.names.length === 1 ? "hat" : "haben"} dieselbe Mail bekommen. Unser Gespräch sieht der Support erst, wenn du ihm unter „Einstellungen“ Zugriff gibst.
 
-Gladly. Whom shall I bring in? I pass on what it is about.
-  Gern. Wen soll ich dazuholen? Ich gebe weiter, worum es geht.
+Whom shall I bring in?
+  Wen soll ich dazuholen?
 
-Gladly. I pass on what it is about, so you do not have to tell it again.
-  Gern. Ich gebe weiter, worum es geht, damit du es nicht erneut erzählen musst.
+Gladly. I pass on what it is about.
+  Gern. Ich gebe weiter, worum es geht.
 
 What I pass on
   Was ich weitergebe

@@ -37,8 +37,8 @@ Download the proof
 One file with a summary to print and the data for the auditor's tools, {words}.
   Eine Datei mit einer Zusammenfassung zum Ausdrucken und den Daten für Prüfprogramme, {words}.
 
-Saved as <b>{made}</b>. Give the auditor this one file, nothing else is needed.
-  Gespeichert als <b>{made}</b>. Gib dem Prüfer diese eine Datei, mehr braucht er nicht.
+Saved as <b>{made}</b>.
+  Gespeichert als <b>{made}</b>.
 
 creating the package
   das Erstellen des Pakets

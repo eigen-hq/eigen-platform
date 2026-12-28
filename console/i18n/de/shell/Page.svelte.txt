@@ -1,8 +1,8 @@
 I could not draw this page.
   Diese Seite kann ich nicht zeigen.
 
-The mistake is in the console. Your cell and your data are fine.
-  Der Fehler liegt in der Console. Deine Plattform und deine Daten sind in Ordnung.
+Your cell and your data are fine.
+  Deine Plattform und deine Daten sind in Ordnung.
 
 showing the page {placeOf(location.pathname)?.label ?? ''}
   die Seite {placeOf(location.pathname)?.label ?? ''}

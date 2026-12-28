@@ -157,8 +157,8 @@ Which app talks to the internet?
 Your first app lands in here
   Hier landet deine erste App
 
-Then you see at a glance who gets in, which apps work together and what leaves your cell. I draw it, you only look.
-  Dann siehst du auf einen Blick, wer reinkommt, welche Apps zusammenarbeiten und was rausgeht. Ich zeichne, du schaust nur.
+Then you see at a glance who gets in, which apps work together and what leaves your cell.
+  Dann siehst du auf einen Blick, wer reinkommt, welche Apps zusammenarbeiten und was rausgeht.
 
 Your cell, still without an app${people.length ? `, with ${plural(people.length, "person", "people")} in it` : ""}.
   Deine Plattform, noch ohne App${people.length ? `, mit ${plural(people.length, "Person", "Personen")} darin` : ""}.

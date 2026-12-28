@@ -184,8 +184,8 @@ Affected
 Works
   In Ordnung
 
-Every step: {steps.length} API {steps.length === 1 ? "call" : "calls"}, recorded before they were served
-  Jeder Schritt: {steps.length} {steps.length === 1 ? "API-Aufruf" : "API-Aufrufe"}, festgehalten noch vor der Antwort
+Every step: {steps.length} API {steps.length === 1 ? "call" : "calls"}
+  Jeder Schritt: {steps.length} {steps.length === 1 ? "API-Aufruf" : "API-Aufrufe"}
 
 What it was given
   Womit er gestartet ist

@@ -7,8 +7,8 @@ the proof since {since ? dayIn(since) : 'then'}
 The evidence is gone.
   Die Nachweise gibt es nicht mehr.
 
-Saved as ${file}. Give the auditor this one file, nothing else is needed.
-  Gespeichert als ${file}. Gib dem Prüfer diese eine Datei, mehr braucht er nicht.
+Saved as ${file}.
+  Gespeichert als ${file}.
 
 Making the package
   Paket wird erstellt

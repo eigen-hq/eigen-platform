@@ -31,7 +31,7 @@
   let {
     stops,
     title,
-    why,
+    why = "",
     label,
     picture,
     children,
@@ -39,7 +39,8 @@
     /** The picture: what leads to what. */
     stops?: Stop[];
     title: string;
-    why: string;
+    /** Only what somebody learns by it; the title and the button often say it all. */
+    why?: string;
     /** The picture in words, for a screen reader. */
     label: string;
     /** A picture of its own instead of the stops. */
@@ -70,7 +71,7 @@
   </div>
   <div class="say">
     <b class="h">{title}</b>
-    <p>{why}</p>
+    {#if why}<p>{why}</p>{/if}
     {@render children?.()}
   </div>
 </Fence></section>

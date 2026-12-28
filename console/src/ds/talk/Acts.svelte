@@ -123,7 +123,7 @@
     </span>
   </form>
 {:else if noted !== undefined && noted === at}
-  <div class="why"><Notice>Thank you. I keep that with this answer.</Notice></div>
+  <div class="why"><Notice>Thank you.</Notice></div>
 {/if}
 
 <style>

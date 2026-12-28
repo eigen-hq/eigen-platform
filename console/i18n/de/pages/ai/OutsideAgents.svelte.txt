@@ -40,8 +40,8 @@ Such as a supplier's order desk
 Outside agents ask yours
   Agenten von außen fragen deine
 
-Each with its card. They sign in as an admin.
-  Jeder hat eine Karte mit seiner Adresse. Wer fragt, meldet sich als Admin an.
+They sign in as an admin.
+  Wer fragt, meldet sich als Admin an.
 
 {cap(c.name)} agent
   Agent {cap(c.name)}

@@ -73,8 +73,8 @@ Finished its work
 Something happened
   Etwas ist passiert
 
-What the cluster said about {title}, the newest first.
-  Was der Cluster zu {title} gemeldet hat, das Neueste zuerst.
+Messages of the cluster, the newest first
+  Meldungen des Clusters, das Neueste zuerst
 
 warning
   Warnung|Warnungen

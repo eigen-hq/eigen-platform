@@ -55,7 +55,7 @@
 
 <div class="ap-h">
   <div class="ap-s">
-    <span class="ap-n">What the cluster said about {title}, the newest first.</span>
+    <span class="ap-n">Messages of the cluster, the newest first</span>
     <span class="ap-z"><span class="zs {warnings ? 'warn' : 'ok'}"><i></i>{warnings ? plural(warnings, "warning") : "No warnings"}</span>{#if events.length}<span>{plural(events.length, "event")}</span>{/if}</span>
   </div>
 </div>
