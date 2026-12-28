@@ -58,8 +58,8 @@ Pick yours.
 The cell's address for assistants
   Die Adresse der Plattform für Assistenten
 
-One of your own, in the cell
-  Dein eigener, hier auf der Plattform
+Your own assistant
+  Dein eigener Assistent
 
 In your hands
   In deiner Hand

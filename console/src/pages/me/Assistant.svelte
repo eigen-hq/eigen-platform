@@ -204,7 +204,7 @@
     </Fence></section>
   </div>
 
-  <div class="dh"><span class="ct"><Icon name="mail" /><h2>One of your own, in the cell</h2></span></div>
+  <div class="dh"><span class="ct"><Icon name="mail" /><h2>Your own assistant</h2></span></div>
   <div class="dwrap"><OwnAssistant {admin} bind:mine={own} /></div>
 
   <div class="dh"><span class="ct"><Icon name="sec" /><h2>In your hands</h2></span></div>

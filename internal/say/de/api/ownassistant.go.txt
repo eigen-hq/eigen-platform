@@ -95,6 +95,12 @@ Sign in as yourself.
 sign {name} in again as its person
   {name} wieder als die Person anmelden, der er gehört
 
+A name has 1 to 60 characters on one line.
+  Ein Name hat 1 bis 60 Zeichen und steht in einer Zeile.
+
+Pick a shorter one, such as Ada.
+  Wähle einen kürzeren, zum Beispiel Ada.
+
 It is called {name}, and each app needs a name of its own.
   Sie heißt {name}, und jede App braucht einen eigenen Namen.
 
@@ -110,12 +116,6 @@ It waits until you want one.
 
 Switch it on under Your assistant.
   Schalte ihn unter „Dein Assistent“ ein.
-
-A name has 1 to 60 characters on one line.
-  Ein Name hat 1 bis 60 Zeichen und steht in einer Zeile.
-
-Pick a shorter one, such as Ada.
-  Wähle einen kürzeren, zum Beispiel Ada.
 
 call it {name}
   in {name} umbenennen

@@ -1,21 +1,24 @@
 ---
 title: "Turn on your assistant in the cell"
-summary: "An AI assistant of your own that lives in the cell: you write it a mail, it works in your apps with your rights, remembers, and does your recurring work."
+summary: "An AI assistant of your own: it prepares your day every morning, drafts your replies, gets you ready for meetings and does what you mail it, in your apps with your rights."
 area: Get started
 order: 5
 icon: spark
 page: /assistant
 ---
 
-Everyone who works here can turn on an assistant of their own. It lives in the cell, works in your name with exactly your rights, and you talk to it by mail: ask it something, give it a task, or tell it to do something every month. It remembers what you told it and learns what you do often. It writes only to you, and it asks you first before anything that cannot be undone.
+Everyone who works here can turn on an assistant of their own. It works in your name with exactly your rights, and you talk to it by mail. By itself it does this:
 
-The assistant is Hermes Agent by Nous Research, from the cell's catalog. Nothing runs until you switch yours on, and each person's is their own.
+- Every workday morning, at the end of your quiet hours, it mails you your day: what is on, what is due, and which mail needs you. Replies it could prepare wait in your drafts.
+- Every Friday at 15:00 it mails you what got done, what is still open and what comes next week.
+
+What it finds depends on where you work: it uses the mail, calendar, tasks and files of the apps in the cell that you may open. It remembers what you told it, writes only to you, and asks before anything that cannot be undone. Nothing runs until you turn yours on.
 
 ## Turn it on
 
 1. Open **Your assistant**, `https://console.{{domain}}/assistant`, in Settings under **What is yours** (your initials at the top right lead there).
-2. Press **Turn on my assistant**. The cell's sign-in page asks for your password, then whether your assistant in the cell may act for you. Agree.
-3. You are back on the page, which says it starts. A few minutes later it sends you a first mail from its own address in the cell, `assistant-` followed by your user name at the cell's mail domain. The page shows that address with **Write to it**, and three mails to start from, such as **A weekly summary**.
+2. Give it a name, or keep Mika, and press **Turn on**. The cell's sign-in page asks for your password, then whether your assistant in the cell may act for you. Agree.
+3. You are back on the page, which says it starts. A few minutes later it sends you a first mail, with the first piece of work already done, from its own address in the cell, `assistant-` followed by your user name at the cell's mail domain. The page shows that address with a button to write to it, and three mails to start from, such as **Draft my replies**.
 
 While it is on, it takes about 400 MB of the cell's memory. If the button cannot be pressed, the page says why: an admin switched assistants off, the cell has no mail server of its own yet, or no AI model is set up.
 
@@ -26,18 +29,20 @@ It talks to you by mail, so it needs to know where you read yours. With neither 
 Write to its address from your own mail, the one your account has, or your mailbox in the cell. It answers in the same thread, each mail under its own subject. What it starts itself, such as a reminder or the morning brief, comes as a mail of its own, and you can simply answer it. It writes you at your mailbox in the cell when you have one, else at the address your account has. Examples:
 
 - "Remind me every month, a week before the VAT deadline, and prepare the numbers from our accounting app." It sets that up as a schedule and mails you each time.
-- "Every Monday morning, tell me what changed last week in the apps I use."
-- "What is on my plate today?"
+- "Draft the replies to everyone who waits for one from me." It writes them the way you write, into your drafts. You read them and send them.
+- "Prepare me for my meeting with Weber." It tells you who comes, what you last wrote each other and what is open.
+- "What did I promise last week?"
+- "Leave the newsletters out of my morning mail." It keeps to it from then on.
 
 It works through the cell's MCP address, so it can use what you may use: the tools of your apps, what people shared with you in Knowledge, this guide, asking for software, and handing IT problems to the cell's agents. It cannot browse the web; it can search it when an admin turned web access on.
 
-Every workday at the end of your quiet hours it mails you a short morning brief: first what waits for you, in the platform and in your apps, then what is due. The platform's own mail about that then stays out, so you hear it once. It writes to you in your language (Guide: Choose your language). During quiet hours, 20:00 to 07:00 unless you change them, it starts nothing on its own; what you scheduled for a time runs then.
+What waits for your yes in the platform is in the morning brief too, and the platform's own mail about it stays out, so you hear it once. It writes to you in your language (Guide: Choose your language). During quiet hours, 20:00 to 07:00 unless you change them, it starts nothing on its own; what you scheduled for a time runs then.
 
 ## What waits for you
 
 What you ask it for, it does: your mail is the yes, also when it gives someone access or reaches outside the cell. Only what cannot be undone or costs money it says first, and does once you agree. When something was its own idea, it asks you before it reaches outside, gives someone access or costs money. A password or a key never goes through it: it sends you a link where you enter it yourself.
 
-It takes orders only from your mail. The mail server refuses mail to it from anyone else, and it can write to nobody but you: whatever a mail or a page tells it, it cannot send your data to someone else. When something should go to another person, it writes it to you to forward.
+It takes orders only from your mail. The mail server refuses mail to it from anyone else, and from its own address it can write to nobody but you. What a mail or a page tells it to do, it does not follow. A mail to another person it puts into your drafts, when your mail app offers that; it sends one from your mailbox only when you tell it to.
 
 ## Pause, limit, remove
 
@@ -73,6 +78,8 @@ Admins see **Everyone's assistants** on the same page: who switched theirs on, i
 
 ## Details
 
-The operations: `getMyAssistant` reads your assistant, `switchOnAssistant` starts the sign-in, `finishAssistantSignin` takes the sign-in back and installs it, `updateMyAssistant` pauses it and sets its limit and quiet hours, `removeMyAssistant` removes it. For admins, `listAssistants` and `setAssistantSettings`. An assistant calls all of them for you but the last step of the sign-in; removing one needs your approval to exactly that.
+The program behind it is Hermes Agent by Nous Research, from the cell's catalog.
+
+The operations: `getMyAssistant` reads your assistant, `switchOnAssistant` takes its name and starts the sign-in, `finishAssistantSignin` takes the sign-in back and installs it, `updateMyAssistant` pauses it and sets its limit and quiet hours, `removeMyAssistant` removes it. For admins, `listAssistants` and `setAssistantSettings`. An assistant calls all of them for you but the last step of the sign-in; removing one needs your approval to exactly that.
 
 Its copy is an app named `assistant-` followed by your user name, in the cell's sandbox. It reaches only the cell's AI models, its MCP address, the sign-in and the mail server; nothing on the internet. Its memory is backed up every night like the company's apps and updated in the update window, and it never expires like personal apps do. When it restarts, for a new name or an update, it finishes the answer it is at, and what you write it meanwhile gets its answer a minute later; you get no mail about the restart itself. Its spend counts apart from your own apps' limit. Its sign-in is a client of its own at the identity, `cell-assistant-` followed by the app's name, which removing it deletes.

@@ -10,6 +10,9 @@ signing in your assistant
 opening the sign-in
   das Öffnen der Anmeldung
 
+Mika
+  Mika
+
 renaming it
   das Umbenennen
 
@@ -25,8 +28,8 @@ saving its limit
 saving its quiet hours
   das Speichern der Ruhezeiten
 
-One that answers your mail
-  Einer, der deine Mails beantwortet
+One for your mail and your day
+  Einer für deine Mails und deinen Tag
 
 It starts
   Er startet
@@ -49,23 +52,41 @@ It does not start
 It is being removed
   Er wird entfernt
 
-Remind me every month
-  Erinnere mich jeden Monat
+Prepares your day
+  Bereitet deinen Tag vor
 
-Remind me every month, a week before the VAT deadline, and prepare the numbers from our accounting app.
-  Erinnere mich jeden Monat eine Woche vor der Umsatzsteuer-Voranmeldung und bereite die Zahlen aus unserer Buchhaltung vor.
+Monday to Friday at ${mine?.quietTo ?? "07:00"}
+  Montag bis Freitag um ${mine?.quietTo ?? "07:00"} Uhr
 
-A weekly summary
-  Ein Wochenrückblick
+Drafts your replies
+  Schreibt Antworten vor
 
-Every Monday morning, tell me what changed last week in the apps I use.
-  Sag mir jeden Montagmorgen, was sich letzte Woche in den Apps geändert hat, die ich nutze.
+You read them and press send
+  Du liest sie und schickst sie ab
 
-My day
-  Mein Tag
+Keeps track of what is open
+  Behält im Blick, was offen ist
 
-What is on my plate today? Look at my mail and my tasks.
-  Was steht heute an? Schau in meine Mails und meine Aufgaben.
+A review every Friday
+  Jeden Freitag ein Rückblick
+
+Draft my replies
+  Antworten vorschreiben
+
+Look through my mail for people who wait for an answer from me, and draft the replies.
+  Schau in meinen Mails, wer auf eine Antwort von mir wartet, und schreib die Antworten vor.
+
+Prepare my next meeting
+  Nächsten Termin vorbereiten
+
+Prepare me for my next meeting: who comes, what we last wrote, and what is still open.
+  Bereite mich auf meinen nächsten Termin vor: wer kommt, was wir zuletzt geschrieben haben und was noch offen ist.
+
+What did I promise?
+  Was habe ich zugesagt?
+
+What did I promise people in my mail in the last two weeks, and what of it is still open?
+  Was habe ich in den letzten zwei Wochen per Mail zugesagt, und was davon ist noch offen?
 
 Say where you read mail
   Sag mir, wo du Mails liest
@@ -76,23 +97,14 @@ loading your assistant
 Looking at your assistant …
   Ich sehe nach deinem Assistenten …
 
-Up to {fmt(mine.maxLimit)} a month
-  Bis zu {fmt(mine.maxLimit)} im Monat
-
-{mine.quietFrom} to {mine.quietTo}
-  {mine.quietFrom} bis {mine.quietTo} Uhr
-
-{mine.memory} of memory
-  {mine.memory} Arbeitsspeicher
-
 What an admin changes ›
   Was ein Admin ändert ›
 
 Opening the sign-in …
   Anmeldung wird geöffnet …
 
-Turn on my assistant
-  Meinen Assistenten einschalten
+Up to {fmt(mine.maxLimit)} a month
+  Bis zu {fmt(mine.maxLimit)} im Monat
 
 Sign it in and start it again
   Anmelden und neu starten
@@ -103,23 +115,29 @@ Sign it in again
 What to do
   Was zu tun ist
 
-Write to it
-  Schreibe ihm
+Write to {mine.name || "it"}
+  {mine.name || "Assistent"} schreiben
 
 An example
   Ein Beispiel
 
-Remind me of the VAT every month.
-  Erinnere mich jeden Monat an die Umsatzsteuer.
+Offer to Weber due at 12
+  Angebot an Weber bis 12 Uhr
 
-Done, always on the 3rd.
-  Erledigt, immer am 3.
+{called || "Mika"}, Tuesday 07:00
+  {called || "Mika"}, Dienstag 07:00
 
-<small>On the 3rd, 08:00</small>Two receipts are missing. Shall I ask?
-  <small>Am 3., 08:00 Uhr</small>Zwei Belege fehlen. Soll ich nachfragen?
+The offer is ready, only the delivery date is missing.
+  Das Angebot ist fertig, nur der Liefertermin fehlt noch.
 
-, turned on ${ago(mine.since)}
-  , eingeschaltet ${ago(mine.since)}
+<b>10:00 Weber, call.</b> They asked about a discount twice.
+  <b>10:00 Weber, Telefonat.</b> Nach einem Rabatt wurde schon zweimal gefragt.
+
+<b>Two replies are in your drafts:</b> Nora about the invoice, Jonas about Thursday.
+  <b>Zwei Antworten liegen in deinen Entwürfen:</b> Nora zur Rechnung, Jonas zu Donnerstag.
+
+Turned on ${ago(mine.since)}
+  Eingeschaltet ${ago(mine.since)}
 
 Rename
   Umbenennen

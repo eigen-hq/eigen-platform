@@ -10688,6 +10688,16 @@ paths:
         identity's sign-in address to send the browser to. The identity asks the person for
         their password and to agree, and sends the browser back to the console's /assistant with a code,
         which finishAssistantSignin takes. An assistant hands its person the address.
+        name is what its person calls it, Mika unless they say otherwise.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: {type: string, minLength: 1, maxLength: 60, description: "What its person calls it."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}

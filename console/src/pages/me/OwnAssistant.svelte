@@ -79,7 +79,8 @@
     busy = "on";
     failed = null;
     try {
-      location.assign(must(await api.POST("/v0/me/assistant")).authorizeUrl);
+      const name = mine?.state === "off" ? called.trim() : "";
+      location.assign(must(await api.POST("/v0/me/assistant", name ? { body: { name } } : {})).authorizeUrl);
     } catch (e) {
       failed = { what: "opening the sign-in", error: e, again: switchOn };
       busy = "";
@@ -90,6 +91,8 @@
       mine = must(await api.PATCH("/v0/me/assistant", { body }));
     });
 
+  // What it is called once it is on.
+  let called = $state("Mika");
   // What its person calls it; null while nobody renames it.
   let naming = $state<string | null>(null);
   async function rename(e: SubmitEvent) {
@@ -98,7 +101,7 @@
     if (!name || name === mine?.name) naming = null;
     else if (await change({ name }, "name", "renaming it")) naming = null;
   }
-  const called = (el: HTMLInputElement) => el.select();
+  const picked = (el: HTMLInputElement) => el.select();
 
   let removing = $state(false);
   const remove = () =>
@@ -135,7 +138,7 @@
 
   const live = $derived(!!mine && (mine.state === "starting" || mine.state === "removing" || mine.changing || busy === "signin"));
   const LABEL: Record<Mine["state"], string> = {
-    off: "One that answers your mail",
+    off: "One for your mail and your day",
     starting: "It starts",
     running: "It works for you",
     paused: "Paused",
@@ -149,11 +152,17 @@
   const sign = $derived(/^[A-Za-z]{3}$/.test(mine?.currency ?? "") ? (new Intl.NumberFormat("en", { style: "currency", currency: mine!.currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? "") : "");
   const mood = $derived(live ? "work" : mine?.state === "paused" || mine?.state === "stopped" ? "sleep" : mine?.state === "failed" || mine?.state === "signedOut" || mine?.state === "noAddress" ? "need" : "");
 
-  // What people ask it most, as a mail to start from.
+  // What it does by itself from the first day.
+  const does = $derived([
+    ["calendar", "Prepares your day", `Monday to Friday at ${mine?.quietTo ?? "07:00"}`],
+    ["mail", "Drafts your replies", "You read them and press send"],
+    ["check", "Keeps track of what is open", "A review every Friday"],
+  ] as const);
+  // What people hand over first, as a mail to start from.
   const asks = [
-    ["Remind me every month", "Remind me every month, a week before the VAT deadline, and prepare the numbers from our accounting app."],
-    ["A weekly summary", "Every Monday morning, tell me what changed last week in the apps I use."],
-    ["My day", "What is on my plate today? Look at my mail and my tasks."],
+    ["Draft my replies", "Look through my mail for people who wait for an answer from me, and draft the replies."],
+    ["Prepare my next meeting", "Prepare me for my next meeting: who comes, what we last wrote, and what is still open."],
+    ["What did I promise?", "What did I promise people in my mail in the last two weeks, and what of it is still open?"],
   ] as const;
   const mailto = (subject: string, body: string) => `mailto:${mine?.address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 </script>
@@ -171,17 +180,16 @@
       </div>
 
       {#if mine.state === "off"}
-        <div class="facts">
-          <span><Icon name="card" size={14} />Up to {fmt(mine.maxLimit)} a month</span>
-          <span><Icon name="moon" size={14} />{mine.quietFrom} to {mine.quietTo}</span>
-          <span><Icon name="server" size={14} />{mine.memory} of memory</span>
-        </div>
+        <ul class="does">
+          {#each does as [icon, what, when]}<li><Icon name={icon} size={16} /><span>{what}<small>{when}</small></span></li>{/each}
+        </ul>
         {#if mine.needsAddress}
           <p class="small">{mine.unavailable}</p>
           <div class="pact">{@render tell()}</div>
         {:else}
           {#if mine.unavailable}<p class="small bad"><Icon name="lock" size={14} />{mine.unavailable}{#if admin}{" "}<a class="lk" href="/guide/own-assistant#everyone-s-assistants">What an admin changes ›</a>{/if}</p>{/if}
-          <div class="pact"><button class="b p" disabled={!!mine.unavailable || !!busy} onclick={switchOn}><Icon name="spark" size={14} />{busy === "on" ? "Opening the sign-in …" : "Turn on my assistant"}</button></div>
+          {#if !mine.unavailable}<label class="call"><span>Its name</span><input maxlength="60" autocomplete="off" bind:value={called} /></label>{/if}
+          <div class="pact"><button class="b p" disabled={!!mine.unavailable || !!busy || !called.trim()} onclick={switchOn}><Icon name="spark" size={14} />{busy === "on" ? "Opening the sign-in …" : "Turn on"}</button><small>Up to {fmt(mine.maxLimit)} a month</small></div>
         {/if}
       {:else}
         {#if mine.state === "signedOut" || mine.state === "failed"}
@@ -195,7 +203,7 @@
           <div class="addr"><Copy value={mine.address} box label="Its address" /></div>
           {#if mine.state === "running"}
             <div class="asks">{#each asks as [subject, body]}<a href={mailto(subject, body)}><Icon name="mail" size={14} />{subject}</a>{/each}</div>
-            <div class="pact"><a class="b p" href="mailto:{mine.address}"><Icon name="mail" size={14} />Write to it</a></div>
+            <div class="pact"><a class="b p" href="mailto:{mine.address}"><Icon name="mail" size={14} />Write to {mine.name || "it"}</a></div>
           {/if}
         {/if}
       {/if}
@@ -206,16 +214,19 @@
     {#if mine.state === "off"}
       <div class="pic" aria-label="An example">
         <span class="cap2">An example</span>
-        <div class="mail you"><p>Remind me of the VAT every month.</p><span class="fa">You</span></div>
-        <div class="mail it"><AppIcon title="Your assistant" mark={mark(["hermes"])} size={32} /><p>Done, always on the 3rd.</p></div>
-        <div class="mail it later"><AppIcon title="Your assistant" mark={mark(["hermes"])} size={32} /><p><small>On the 3rd, 08:00</small>Two receipts are missing. Shall I ask?</p></div>
+        <article class="brief">
+          <header><AppIcon title={called || "Your assistant"} mark={mark(["hermes"])} size={32} /><span><b>Offer to Weber due at 12</b><small>{called || "Mika"}, Tuesday 07:00</small></span></header>
+          <p>The offer is ready, only the delivery date is missing.</p>
+          <p><b>10:00 Weber, call.</b> They asked about a discount twice.</p>
+          <p><b>Two replies are in your drafts:</b> Nora about the invoice, Jonas about Thursday.</p>
+        </article>
       </div>
     {:else}
       <div class="pic">
-        <div class="who"><AppIcon title="Your assistant" mark={mark(["hermes"])} state={mood} size={48} />{#if naming === null}<span class="nm">{mine.name || "Your assistant"}<small>{mine.software}{mine.since ? `, turned on ${ago(mine.since)}` : ""}</small></span>
+        <div class="who"><AppIcon title="Your assistant" mark={mark(["hermes"])} state={mood} size={48} />{#if naming === null}<span class="nm">{mine.name || "Your assistant"}<small>{mine.since ? `Turned on ${ago(mine.since)}` : ""}</small></span>
           {#if mine.state !== "removing" && mine.state !== "starting"}<button class="b" disabled={!!busy || mine.changing} onclick={() => (naming = mine!.name ?? "")}>Rename</button>{/if}
         {:else}<form class="nf" onsubmit={rename}>
-          <input aria-label="What you call it" maxlength="60" autocomplete="off" bind:value={naming} {@attach called} onkeydown={(e) => e.key === "Escape" && (e.stopPropagation(), (naming = null))} />
+          <input aria-label="What you call it" maxlength="60" autocomplete="off" bind:value={naming} {@attach picked} onkeydown={(e) => e.key === "Escape" && (e.stopPropagation(), (naming = null))} />
           <button class="b p" disabled={!!busy || !naming.trim()}>{busy === "name" ? "Saving …" : "Save"}</button>
           <button type="button" class="b" onclick={() => (naming = null)}>Cancel</button>
         </form>{/if}</div>
@@ -294,22 +305,39 @@
     color: var(--white);
     box-shadow: none;
   }
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: var(--s4);
+  .does {
+    display: grid;
+    gap: var(--s3);
+    margin: var(--s4) 0 0;
+    padding: 0;
+    list-style: none;
   }
-  .facts span {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 32px;
-    padding: 0 14px 0 12px;
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
-    font-size: var(--t-cap);
+  .does li {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 12px;
+    font-size: var(--t-sm);
     font-weight: 500;
+    line-height: 1.35;
+  }
+  .does small {
+    display: block;
+    font-size: var(--t-cap);
+    font-weight: 400;
+    color: var(--mute);
+  }
+  .call {
+    display: grid;
+    gap: 6px;
+    margin-top: var(--s5);
+    max-width: 260px;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .pact small {
+    align-self: center;
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .asks {
     display: flex;
@@ -341,45 +369,34 @@
     border-radius: var(--r-lg);
     background: var(--bg-page);
   }
-  /* Off: what a mail to it and its answers read like. */
-  .mail {
+  /* Off: what the first mail of a day reads like. */
+  .brief {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
     gap: 12px;
-    align-items: end;
-    padding-right: 32px;
-  }
-  .mail.you {
-    grid-template-columns: minmax(0, 1fr) 32px;
-    padding: 0 0 0 32px;
-  }
-  .mail p {
-    margin: 0;
-    padding: 12px 16px;
-    border-radius: var(--r-lg) var(--r-lg) var(--r-lg) 4px;
+    padding: 20px;
+    border-radius: var(--r-lg);
     background: var(--surface);
     font-size: var(--t-sm);
     line-height: 1.45;
-    text-wrap: pretty;
   }
-  .mail.you p {
-    border-radius: var(--r-lg) var(--r-lg) 4px var(--r-lg);
-    background: var(--ink);
-    color: var(--bg-page);
+  .brief header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
-  .mail small {
+  .brief header b {
     display: block;
-    font-size: var(--t-micro);
+    font-weight: 600;
+  }
+  .brief small {
+    font-size: var(--t-cap);
     color: var(--mute);
   }
-  .fa {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: var(--surface);
-    font-size: 10px;
+  .brief p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .brief p b {
     font-weight: 600;
   }
   .who {
@@ -410,7 +427,9 @@
     flex-wrap: wrap;
     gap: 8px;
   }
+  .call input,
   .nf input {
+    color: var(--ink);
     flex: 1 1 190px;
     min-width: 0;
     height: 40px;
@@ -419,10 +438,10 @@
     border-radius: var(--r-pill);
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--edge);
-    color: inherit;
     font: inherit;
     font-weight: 500;
   }
+  .call input:focus-visible,
   .nf input:focus-visible {
     outline: 0;
     box-shadow: inset 0 0 0 1.5px var(--ink);
@@ -482,14 +501,8 @@
     flex: 1;
   }
   @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) .mail {
+    :global(:root[data-lv]) .brief {
       animation: rise 0.5s var(--ease) 0.2s backwards;
-    }
-    :global(:root[data-lv]) .mail.it {
-      animation-delay: 0.7s;
-    }
-    :global(:root[data-lv]) .mail.later {
-      animation-delay: 1.3s;
     }
   }
   @media (max-width: 1000px) {

@@ -34,6 +34,9 @@ import (
 const (
 	// assistantEntry is the catalog's assistant, one copy per person.
 	assistantEntry = "hermes"
+	// calledAnnotation is what the catalog calls a person's copy until they
+	// say otherwise: a name they can call, not that of the program.
+	calledAnnotation = "cell.internal/called"
 	// assistantClientName is what the identity's consent page calls it.
 	assistantClientName = "Your assistant in the cell"
 	// assistantMemory is what one switched on takes of the cell (E-503).
@@ -47,6 +50,7 @@ const (
 // every API pod (E-620): the browser may bring the code back to another.
 type assistantSignin struct {
 	Username string    `json:"username"`
+	Title    string    `json:"title,omitempty"`
 	App      string    `json:"app"`
 	Verifier string    `json:"verifier"`
 	Until    time.Time `json:"until"`
@@ -398,6 +402,21 @@ func assistantRedirect(cfg cell.Config) string {
 // on, or signs it in again: the console sends the browser to the address.
 func (s *Server) switchOnAssistant(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
+	var req struct {
+		Name string `json:"name"`
+	}
+	if r.ContentLength != 0 {
+		if err := readJSON(r, &req); err != nil {
+			return err
+		}
+	}
+	title := ""
+	if req.Name != "" {
+		var err error
+		if title, err = calledAssistant(req.Name); err != nil {
+			return err
+		}
+	}
 	set, err := cell.LoadAssistants(ctx, s.Kube)
 	if err != nil {
 		return err
@@ -447,7 +466,7 @@ func (s *Server) switchOnAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 	}
 	state, verifier := rand.Text(), rand.Text()+rand.Text()
 	sum := sha256.Sum256([]byte(verifier))
-	raw, err := json.Marshal(assistantSignin{Username: c.Username, App: name, Verifier: verifier, Until: s.now().Add(signinFor)})
+	raw, err := json.Marshal(assistantSignin{Username: c.Username, App: name, Title: title, Verifier: verifier, Until: s.now().Add(signinFor)})
 	if err != nil {
 		return err
 	}
@@ -512,9 +531,16 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 	if err != nil {
 		return err
 	}
+	program, called, err := s.assistantTitles()
+	if err != nil {
+		return err
+	}
 	switch {
 	case a == nil && pending == "":
-		err = s.installAssistant(ctx, c, p.App)
+		err = s.installAssistant(ctx, c, p.App, cmp.Or(p.Title, called))
+	case a != nil && (p.Title != "" && p.Title != a.Spec.Title || a.Spec.Title == program && program != called):
+		// It starts anew with its name, and with that the sign-in.
+		err = s.changeAssistant(ctx, c, a, "update", map[string]any{"title": cmp.Or(p.Title, called)}, "sign "+a.Name+" in again as its person")
 	case a != nil:
 		// A new sign-in reaches its copy at its next start.
 		err = s.changeAssistant(ctx, c, a, "restart", nil, "sign "+a.Name+" in again as its person")
@@ -525,15 +551,35 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 	return s.getMyAssistant(w, r, c)
 }
 
+// assistantTitles are the title of the catalog's assistant, which one that was
+// never given a name still has, and what one is called at first.
+func (s *Server) assistantTitles() (program, called string, err error) {
+	e, err := s.catalogEntry(assistantEntry)
+	if err != nil {
+		return "", "", err
+	}
+	return e.Spec.Title, cmp.Or(e.Annotations[calledAnnotation], e.Spec.Title), nil
+}
+
+// calledAssistant is the name somebody gives their assistant.
+func calledAssistant(name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || utf8.RuneCountInString(name) > 60 || strings.ContainsFunc(name, unicode.IsControl) {
+		return "", errorf(http.StatusBadRequest, "This name does not work | A name has 1 to 60 characters on one line. | Pick a shorter one, such as Ada.")
+	}
+	return name, nil
+}
+
 // installAssistant records the install of the caller's assistant from the
 // catalog, decided by its person (E-190, E-503).
-func (s *Server) installAssistant(ctx context.Context, c *Caller, name string) error {
+func (s *Server) installAssistant(ctx context.Context, c *Caller, name, title string) error {
 	entry, err := s.catalogEntry(assistantEntry)
 	if err != nil {
 		return err
 	}
 	spec := entry.Spec
 	spec.Words = nil // they stay in the catalog (E-1135)
+	spec.Title = title
 	spec.Owner, spec.Assistant = c.Username, &cellv1.AssistantSettings{}
 	spec.Access.Subdomain = name
 	raw, err := json.Marshal(spec)
@@ -609,9 +655,9 @@ func (s *Server) updateMyAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 	patch, change := map[string]any{}, map[string]any{}
 	var did []string
 	if req.Name != nil {
-		name := strings.TrimSpace(*req.Name)
-		if name == "" || utf8.RuneCountInString(name) > 60 || strings.ContainsFunc(name, unicode.IsControl) {
-			return errorf(http.StatusBadRequest, "This name does not work | A name has 1 to 60 characters on one line. | Pick a shorter one, such as Ada.")
+		name, err := calledAssistant(*req.Name)
+		if err != nil {
+			return err
 		}
 		if name != a.Spec.Title {
 			change["title"] = name

@@ -267,6 +267,7 @@ const ownSettings: S["AssistantSettings"] = { off: false, limit: 5, quietFrom: "
 const ownOff = (): Own => ({ state: "off", paused: false, limit: ownSettings.limit, maxLimit: ownSettings.limit, spent: 0, reached: false, currency: "USD", quietFrom: ownSettings.quietFrom, quietTo: ownSettings.quietTo, timeZone: "Europe/Berlin", software: "Hermes Agent 1.0.2", memory: "about 400 MB", changing: false });
 let own: Own = ownOff();
 let ownLimit: number | undefined;
+let ownName = "Mika";
 const others = [
   { person: "jonas", name: "Jonas Keller", app: "assistant-jonas", state: "running" as const, since: new Date(Date.now() - 9 * 86_400_000).toISOString(), spent: 3.12 },
   { person: "mira", name: "Mira Schulz", app: "assistant-mira", state: "paused" as const, since: new Date(Date.now() - 20 * 86_400_000).toISOString(), spent: 0.48 },
@@ -290,10 +291,11 @@ function ownAnswer(method: string, d: string | undefined, body: Record<string, u
   if (method === "GET" && !d) return ownView();
   if (method === "POST" && !d) {
     if (ownSettings.off) throw new Refused(409, "An admin switched assistants off for this cell.");
+    ownName = (body as { name?: string } | undefined)?.name?.trim() || "Mika";
     return { authorizeUrl: "/assistant?code=mock&state=mock" };
   }
   if (method === "POST" && d === "signin") {
-    if (own.state === "off") own = { ...own, state: "starting", name: "Hermes Agent", app: `assistant-${me.username}`, address: `assistant-${me.username}@${domain}`, since: new Date().toISOString(), spent: 0 };
+    if (own.state === "off") own = { ...own, state: "starting", name: ownName, app: `assistant-${me.username}`, address: `assistant-${me.username}@${domain}`, since: new Date().toISOString(), spent: 0 };
     else own = { ...own, state: "starting" };
     setTimeout(() => own.state === "starting" && (own = { ...own, state: "running", spent: 0.37 }), 8000);
     return ownView();
