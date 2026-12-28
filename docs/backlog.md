@@ -104,6 +104,7 @@ They are written outside, with the tools people like; the platform runs them (E-
 | A sensor alert keeps the verdict "harmless" after an admin allows the capability for good, where "allowed" is expected (`test/e2e/sensor_test.go`, live test 2026-12-13); whether the product or the test is wrong is not known yet | open | |
 | The summary an auditor reads names changes and actions as the code does (`install`, `createUser`) and people by their sign-in names. It should read as the console does: "Installed Nextcloud", "Anna Weber" (`internal/api/evidence.go`; found telling C7, 2026-12-27) | open | |
 | An outage ends in the log up to half a minute after the app is back: nobody waits for it, but an auditor reads a little too much (`recordIncidents`, `internal/api/incidents.go`; found telling C7, 2026-12-27) | open | |
+| Files past the malware scanner's limits by number and depth (10,000 files in an archive, archives nested more than sixteen deep) pass unseen, so malware as the last of 10,001 files gets in. Refusing them (`AlertExceedsMax`, the front telling the names apart) also stops ordinary archives of source code and photos; raising the numbers costs time instead, which has its own bound now. Weigh which does less harm (E-1473) | open | |
 
 ### Before the first customer cell (E-52)
 

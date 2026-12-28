@@ -42,8 +42,9 @@ const (
 	streams = 16
 	// idle ends a client that sends nothing.
 	idle = 2 * time.Minute
-	// scanTime outlasts clamd's own bound for one file (MaxScanTime, two
-	// minutes) after it loaded new signatures, when scans wait.
+	// scanTime ends before clamd's own bound for one file (MaxScanTime of
+	// deploy/base/scan.yaml), after which clamd calls it clean without having
+	// seen all of it: what takes longer is refused, not let through (E-1473).
 	scanTime = 4 * time.Minute
 )
 
