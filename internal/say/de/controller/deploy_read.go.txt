@@ -13,9 +13,6 @@ An App manifest for {title}, version {version}.
 {title} {version} from the catalog.
   {title} {version} aus dem Katalog.
 
-The Compose file does not read: {error}
-  Die Compose-Datei lässt sich nicht lesen: {error}
-
 // {servicesText}: …
 A Compose file with {~servicesText}: the packer turns it into an app once you start it.
   Eine Compose-Datei, darin {servicesText}. Sobald du die Installation startest, macht Agent Packer eine App daraus.

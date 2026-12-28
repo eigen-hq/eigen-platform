@@ -714,7 +714,7 @@ func (r *DeployReconciler) fetch(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	case "manifest":
 		s, metaName, err := parseManifest(files[file])
 		if err != nil {
-			return r.fail(d, manifestFile+" does not read as an app manifest: "+err.Error()+". Fix it in the repository, then deploy again.")
+			return r.fail(d, unreadFile(det.Path, err))
 		}
 		if why, res, err := r.pin(ctx, d, metaName, s); why != "" || err != nil || !res.IsZero() {
 			return res, err
@@ -724,7 +724,7 @@ func (r *DeployReconciler) fetch(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	case "compose":
 		services, project, err := composeServices(files[file])
 		if err != nil {
-			return r.fail(d, det.Path+" does not read: "+err.Error())
+			return r.fail(d, unreadFile(det.Path, err))
 		}
 		if len(files[file]) > maxPackerText {
 			return r.fail(d, fmt.Sprintf("%s is larger than %d KB, more than the packer reads: deploy its app with a %s instead.", det.Path, maxPackerText>>10, manifestFile))

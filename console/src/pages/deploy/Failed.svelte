@@ -60,7 +60,8 @@
   const given = (a: GitAccess) => (a.url.startsWith("ssh:") === closed.startsWith("ssh:") ? onagain("") : (other = a.url));
   let other = $state("");
   const findings = $derived(ans?.findings ?? []);
-  const said = $derived(ans?.summary ?? (d.summary || record?.note || "Nothing recorded the cause."));
+  // The upstream's own words after "Details:" stand in the evidence.
+  const said = $derived(ans?.summary ?? ((d.summary || record?.note || "Nothing recorded the cause.").split(" Details: ")[0] ?? ""));
 </script>
 
 <Todo bad label={updating(d) ? "The app runs as before" : ""} when={ago(when)} mood="sorry" question={misfit ? `${failure(d, phase)}.` : "What shall I try?"}>

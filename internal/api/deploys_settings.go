@@ -253,13 +253,13 @@ func (s *Server) setDeployManifest(w http.ResponseWriter, r *http.Request, c *Ca
 		}
 		js, err := oneYAMLDocument(req.ManifestYAML)
 		if err != nil {
-			return errorf(http.StatusBadRequest, "The file of this app cannot be read | It has a typing mistake, or a line is indented wrongly. Nothing was installed. | Correct the place the details name. | raw: %v", err)
+			return unreadFile(err)
 		}
 		if js, err = format.AppJSON(js); err != nil {
-			return errorf(http.StatusBadRequest, "The file of this app cannot be read | It has a typing mistake, or a line is indented wrongly. Nothing was installed. | Correct the place the details name. | raw: %v", err)
+			return unreadFile(err)
 		}
 		if raw, err = cell.AppSpecJSON(js); err != nil {
-			return errorf(http.StatusBadRequest, "The file of this app cannot be read | It has a typing mistake, or a line is indented wrongly. Nothing was installed. | Correct the place the details name. | raw: %v", err)
+			return unreadFile(err)
 		}
 	}
 	var d *cellv1.Deploy
@@ -311,7 +311,7 @@ func (s *Server) setDeployManifest(w http.ResponseWriter, r *http.Request, c *Ca
 		dec := json.NewDecoder(bytes.NewReader(full))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&spec); err != nil {
-			return errorf(http.StatusBadRequest, "The file of this app cannot be read | It has a typing mistake, or a line is indented wrongly. Nothing was installed. | Correct the place the details name. | raw: %v", err)
+			return unreadFile(err)
 		}
 		d.Spec.Start.Settle(&spec)
 		// A domain the app holds already stays its own (E-330).
