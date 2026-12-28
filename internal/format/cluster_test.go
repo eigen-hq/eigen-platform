@@ -2,12 +2,19 @@ package format
 
 import (
 	"context"
+	"errors"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -15,6 +22,7 @@ import (
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 	"sigs.k8s.io/yaml"
 
@@ -67,7 +75,7 @@ func TestUpdateCluster(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := client.New(cfg, client.Options{Scheme: scheme.Scheme})
+	c, err := client.NewWithWatch(cfg, client.Options{Scheme: scheme.Scheme})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +93,7 @@ func TestUpdateCluster(t *testing.T) {
 		return cm.Data
 	}
 	// The installer's job works with these rights and past these policies.
-	var job client.Client
+	var job client.WithWatch
 	{
 		for _, f := range []string{"format.yaml", "change-approval.yaml"} {
 			raw, err := os.ReadFile("../../deploy/base/" + f)
@@ -100,7 +108,7 @@ func TestUpdateCluster(t *testing.T) {
 		}
 		as := rest.CopyConfig(cfg)
 		as.Impersonate = rest.ImpersonationConfig{UserName: "system:serviceaccount:cell-system:cell-format", Groups: []string{"system:serviceaccounts", "system:authenticated"}}
-		job, err = client.New(as, client.Options{Scheme: scheme.Scheme})
+		job, err = client.NewWithWatch(as, client.Options{Scheme: scheme.Scheme})
 		must(err)
 	}
 	// Three at once, as for a cell whose data lay there for months (E-1431):
@@ -256,5 +264,173 @@ func TestUpdateCluster(t *testing.T) {
 	must(c.Update(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: systemNamespace, Name: noted}, Data: map[string]string{formatKey: "9", beforeKey: "8"}}))
 	if err := update(ctx, job, steps, t.Logf); err == nil || !strings.Contains(err.Error(), "install the newer release") {
 		t.Errorf("data of a newer release: %v", err)
+	}
+
+	whoGoesOn(t, c, job)
+}
+
+// whoGoesOn looks at the programs that write the data while an update is at
+// it (E-1580): people are in the console and on the start page meanwhile, and
+// both come from the API.
+func whoGoesOn(t *testing.T, c, job client.WithWatch) {
+	ctx, end := context.WithCancel(context.Background())
+	defer end()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	defer func(s, l time.Duration) { settle, lastCalls = s, l }(settle, lastCalls)
+	settle, lastCalls = 10*time.Millisecond, 500*time.Millisecond
+	note := func(data map[string]string) {
+		t.Helper()
+		must(client.IgnoreNotFound(c.Delete(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: systemNamespace, Name: noted}})))
+		if data != nil {
+			must(c.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: systemNamespace, Name: noted}, Data: data}))
+		}
+	}
+	noted := func() map[string]string {
+		t.Helper()
+		var cm corev1.ConfigMap
+		must(c.Get(ctx, client.ObjectKey{Namespace: systemNamespace, Name: noted}, &cm))
+		return cm.Data
+	}
+	runs := func(name string) bool {
+		t.Helper()
+		var pods corev1.PodList
+		must(c.List(ctx, &pods, client.InNamespace(systemNamespace), client.MatchingLabels{"app.kubernetes.io/name": name}))
+		return len(pods.Items) > 0
+	}
+	// Each has a Deployment and a pod on a machine. Nothing here takes a pod
+	// away with its Deployment but gone, as a cluster and its machine do: at
+	// once, unless the pod still answers somebody, who then has five minutes.
+	start := func(name string, waits bool) {
+		labels := map[string]string{"app.kubernetes.io/name": name}
+		spec := corev1.PodSpec{NodeName: "m1", TerminationGracePeriodSeconds: new(int64(320)), Containers: []corev1.Container{{Name: "x", Image: "x"}}}
+		meta := metav1.ObjectMeta{Namespace: systemNamespace, Name: name, Labels: labels}
+		if waits {
+			meta.Annotations = map[string]string{waitsAnnotation: "true"}
+		}
+		of := spec
+		of.NodeName = ""
+		must(c.Create(ctx, &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: systemNamespace, Name: name}, Spec: appsv1.DeploymentSpec{
+			Selector: &metav1.LabelSelector{MatchLabels: labels}, Template: corev1.PodTemplateSpec{ObjectMeta: metav1.ObjectMeta{Labels: labels}, Spec: of}}}))
+		must(c.Create(ctx, &corev1.Pod{ObjectMeta: meta, Spec: spec}))
+	}
+	var busy atomic.Bool
+	gone := func(name string) {
+		var d appsv1.Deployment
+		var p corev1.Pod
+		at := client.ObjectKey{Namespace: systemNamespace, Name: name}
+		if !apierrors.IsNotFound(c.Get(ctx, at, &d)) || c.Get(ctx, at, &p) != nil {
+			return
+		}
+		if g := p.DeletionGracePeriodSeconds; busy.Load() && (g == nil || *g > 1) {
+			_ = c.Delete(ctx, &p)
+		} else {
+			_ = c.Delete(ctx, &p, client.GracePeriodSeconds(0))
+		}
+	}
+	go func() {
+		for ctx.Err() == nil {
+			gone(operator)
+			gone(platformAPI)
+			time.Sleep(20 * time.Millisecond)
+		}
+	}()
+	// What is noted and who still runs at the first look and at the first change.
+	type moment struct {
+		looking       string
+		operator, api bool
+	}
+	var looked, wrote *moment
+	now := func() *moment { return &moment{noted()[lookingKey], runs(operator), runs(platformAPI)} }
+	watched := interceptor.NewClient(job, interceptor.Funcs{
+		List: func(ctx context.Context, w client.WithWatch, list client.ObjectList, opts ...client.ListOption) error {
+			if u, ok := list.(*unstructured.UnstructuredList); ok && u.GetKind() == "AppList" && looked == nil {
+				looked = now()
+			}
+			return w.List(ctx, list, opts...)
+		},
+		Update: func(ctx context.Context, w client.WithWatch, o client.Object, opts ...client.UpdateOption) error {
+			if o.GetObjectKind().GroupVersionKind().Kind == "App" && wrote == nil {
+				wrote = now()
+			}
+			return w.Update(ctx, o, opts...)
+		},
+	})
+	nothing := [][]Change{{Rename("App", "spec.nobody", "spec.has")}}
+	something := [][]Change{{Rename("App", "spec.database", "spec.store")}}
+	bricks := [][]Change{{Drop(Base, "Deployment/cell-system/cell-old")}}
+	for _, step := range []struct {
+		name          string
+		steps         [][]Change
+		waits, busy   bool
+		looked, wrote *moment
+		operator, api bool // who runs afterwards
+	}{
+		{"nothing changes: only the operator goes, and people notice nothing", nothing, true, false, &moment{"3", false, true}, nil, false, true},
+		{"something changes: nobody runs who would misread it", something, true, false, &moment{"3", false, true}, &moment{"", false, false}, false, false},
+		{"an API that would write on goes before anybody looks", nothing, false, false, &moment{"", false, false}, nil, false, false},
+		{"a download holds nobody up for more than its last calls", something, true, true, &moment{"3", false, true}, &moment{"", false, false}, false, false},
+		{"a release that only drops parts stops nobody", bricks, true, false, nil, nil, true, true},
+	} {
+		o := &unstructured.Unstructured{Object: map[string]any{"spec": map[string]any{"database": "postgres"}}}
+		o.SetAPIVersion("cell.internal/v1alpha1")
+		o.SetKind("App")
+		o.SetName("notes")
+		must(c.Create(ctx, o))
+		note(map[string]string{formatKey: "2"})
+		start(operator, false)
+		start(platformAPI, step.waits)
+		looked, wrote = nil, nil
+		busy.Store(step.busy)
+		must(update(ctx, watched, step.steps, t.Logf))
+		if !reflect.DeepEqual(looked, step.looked) || !reflect.DeepEqual(wrote, step.wrote) {
+			t.Errorf("%s: at the first look %+v, at the first change %+v", step.name, looked, wrote)
+		}
+		if op, api := runs(operator), runs(platformAPI); op != step.operator || api != step.api {
+			t.Errorf("%s: afterwards the operator runs %v, the API %v", step.name, op, api)
+		}
+		if d := noted(); !maps.Equal(d, map[string]string{formatKey: "3", beforeKey: "2"}) {
+			t.Errorf("%s: %v", step.name, d)
+		}
+		// The update fails later on: the release before finds its data again,
+		// also where nothing had changed.
+		busy.Store(false)
+		must(update(ctx, job, nil, t.Logf))
+		must(c.Get(ctx, client.ObjectKeyFromObject(o), o))
+		if spec, _, _ := unstructured.NestedMap(o.Object, "spec"); noted()[formatKey] != "2" || len(noted()) != 1 || len(spec) != 1 || spec["database"] != "postgres" {
+			t.Errorf("%s, and back: %v, %v", step.name, noted(), spec)
+		}
+		must(c.Delete(ctx, o))
+	}
+
+	// An update that ended while it looked: the release before, installed
+	// again, takes the note away, or its API would never write again.
+	note(map[string]string{formatKey: "2", beforeKey: "2", lookingKey: "3"})
+	must(update(ctx, job, nil, t.Logf))
+	if d := noted(); !maps.Equal(d, map[string]string{formatKey: "2", beforeKey: "2"}) {
+		t.Errorf("after an update that ended while it looked: %v", d)
+	}
+
+	// What the API asks before it writes.
+	mine, next := strconv.Itoa(Current), strconv.Itoa(Current+1)
+	for _, at := range []struct {
+		data map[string]string
+		held bool
+	}{
+		{nil, false},
+		{map[string]string{formatKey: mine}, false},
+		{map[string]string{formatKey: mine, beforeKey: "2"}, false},
+		{map[string]string{formatKey: mine, lookingKey: next}, true},
+		{map[string]string{formatKey: mine, beforeKey: mine, runningKey: next}, true},
+		{map[string]string{formatKey: next, beforeKey: mine}, true},
+	} {
+		note(at.data)
+		if err := Held(ctx, c); at.held != errors.Is(err, ErrHeld) || !at.held && err != nil {
+			t.Errorf("%v: %v", at.data, err)
+		}
 	}
 }

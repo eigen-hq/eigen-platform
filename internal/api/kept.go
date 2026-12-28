@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"slices"
 	"strings"
 	"sync"
@@ -20,6 +21,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/apiutil"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 )
 
 // kept is the cluster as the API reads it (E-585). The platform's own
@@ -290,29 +293,70 @@ func (k *kept) lately(uid types.UID) bool {
 	return time.Since(k.moved[uid]) < replay
 }
 
+// codeUpdating: an update is at the cell's data, and nothing of the call was
+// done. The same call works in a moment; the console repeats it.
+const codeUpdating = "updating"
+
+// updating answers a call that would change something meanwhile.
+func updating() *Error {
+	e := errorf(http.StatusServiceUnavailable, "The platform updates itself right now | For less than a minute nothing can be changed, so that nothing gets lost on the way. Your apps keep running. | Try again in a minute.")
+	e.Code, e.Retry = codeUpdating, 3*time.Second
+	return e
+}
+
 // writer writes o: what is kept in memory through own, so a list after it
-// waits until the memory holds it. A dry run writes nothing to wait for.
-func (k *kept) writer(o client.Object, dry []string) client.Client {
-	if len(dry) > 0 || !k.synced.Load() || keptKind(o) == nil {
-		return k.WithWatch
+// waits until the memory holds it. A dry run writes nothing to wait for. While
+// an update is at what the cell stores, nothing of it is written (E-1580).
+func (k *kept) writer(ctx context.Context, o client.Object, dry []string) (client.Client, error) {
+	if len(dry) > 0 {
+		return k.WithWatch, nil
 	}
-	return k.own
+	kind, err := k.GroupVersionKindFor(o)
+	if err != nil {
+		return nil, err
+	}
+	setting := kind.Group == "" && (kind.Kind == "ConfigMap" || kind.Kind == "Secret") && o.GetNamespace() == cell.SystemNamespace
+	if kind.Group == cellv1.GroupVersion.Group || setting {
+		if err := format.Held(ctx, k.WithWatch); err != nil {
+			return nil, err
+		}
+	}
+	if !k.synced.Load() || keptKind(o) == nil {
+		return k.WithWatch, nil
+	}
+	return k.own, nil
 }
 
 func (k *kept) Create(ctx context.Context, o client.Object, opts ...client.CreateOption) error {
-	return k.writer(o, (&client.CreateOptions{}).ApplyOptions(opts).DryRun).Create(ctx, o, opts...)
+	c, err := k.writer(ctx, o, (&client.CreateOptions{}).ApplyOptions(opts).DryRun)
+	if err != nil {
+		return err
+	}
+	return c.Create(ctx, o, opts...)
 }
 
 func (k *kept) Update(ctx context.Context, o client.Object, opts ...client.UpdateOption) error {
-	return k.writer(o, (&client.UpdateOptions{}).ApplyOptions(opts).DryRun).Update(ctx, o, opts...)
+	c, err := k.writer(ctx, o, (&client.UpdateOptions{}).ApplyOptions(opts).DryRun)
+	if err != nil {
+		return err
+	}
+	return c.Update(ctx, o, opts...)
 }
 
 func (k *kept) Patch(ctx context.Context, o client.Object, p client.Patch, opts ...client.PatchOption) error {
-	return k.writer(o, (&client.PatchOptions{}).ApplyOptions(opts).DryRun).Patch(ctx, o, p, opts...)
+	c, err := k.writer(ctx, o, (&client.PatchOptions{}).ApplyOptions(opts).DryRun)
+	if err != nil {
+		return err
+	}
+	return c.Patch(ctx, o, p, opts...)
 }
 
 func (k *kept) Delete(ctx context.Context, o client.Object, opts ...client.DeleteOption) error {
-	return k.writer(o, (&client.DeleteOptions{}).ApplyOptions(opts).DryRun).Delete(ctx, o, opts...)
+	c, err := k.writer(ctx, o, (&client.DeleteOptions{}).ApplyOptions(opts).DryRun)
+	if err != nil {
+		return err
+	}
+	return c.Delete(ctx, o, opts...)
 }
 
 func (k *kept) Status() client.SubResourceWriter {
@@ -325,9 +369,17 @@ type keptStatus struct {
 }
 
 func (s keptStatus) Update(ctx context.Context, o client.Object, opts ...client.SubResourceUpdateOption) error {
-	return s.k.writer(o, (&client.SubResourceUpdateOptions{}).ApplyOptions(opts).DryRun).Status().Update(ctx, o, opts...)
+	c, err := s.k.writer(ctx, o, (&client.SubResourceUpdateOptions{}).ApplyOptions(opts).DryRun)
+	if err != nil {
+		return err
+	}
+	return c.Status().Update(ctx, o, opts...)
 }
 
 func (s keptStatus) Patch(ctx context.Context, o client.Object, p client.Patch, opts ...client.SubResourcePatchOption) error {
-	return s.k.writer(o, (&client.SubResourcePatchOptions{}).ApplyOptions(opts).DryRun).Status().Patch(ctx, o, p, opts...)
+	c, err := s.k.writer(ctx, o, (&client.SubResourcePatchOptions{}).ApplyOptions(opts).DryRun)
+	if err != nil {
+		return err
+	}
+	return c.Status().Patch(ctx, o, p, opts...)
 }

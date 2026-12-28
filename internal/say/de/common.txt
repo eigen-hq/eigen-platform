@@ -692,6 +692,9 @@ The place your backups go to did not hand over this export
 The platform tries again by itself.
   Die Plattform versucht es von selbst erneut.
 
+The platform updates itself right now
+  Die Plattform aktualisiert sich gerade
+
 The program's documentation names it.
   Er steht in der Anleitung des Programms.
 

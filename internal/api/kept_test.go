@@ -6,17 +6,24 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/watch"
 	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 	"github.com/eigen-hq/eigen-platform/test/apiserver"
 )
 
@@ -153,5 +160,109 @@ func TestKept(t *testing.T) {
 	}
 	if kind, c := next(); kind != watch.Modified || c.Name != "c-07" || c.Status.Phase != cellv1.RunSucceeded {
 		t.Errorf("then %s %s %s", kind, c.Name, c.Status.Phase)
+	}
+
+	// While an update is at the cell's data the API writes none of it, whoever
+	// in it wants to; what belongs to an app and what only asks goes on (E-1580).
+	system := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: cell.SystemNamespace}}
+	if err := k.Create(ctx, system); client.IgnoreAlreadyExists(err) != nil {
+		t.Fatal(err)
+	}
+	setting := func(namespace, name string) *corev1.ConfigMap {
+		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: namespace, Name: name}}
+	}
+	key := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-model-keys"}}
+	budget := setting(cell.SystemNamespace, "cell-budget")
+	for _, o := range []client.Object{key, budget} {
+		if err := k.Create(ctx, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := change("c-07")
+	if err := k.Get(ctx, client.ObjectKeyFromObject(now), now); err != nil {
+		t.Fatal(err)
+	}
+	same := client.RawPatch(types.MergePatchType, []byte(`{"metadata":{"labels":{"by":"hand"}}}`))
+	writes := map[string]func(...client.UpdateOption) error{
+		"a change":          func(...client.UpdateOption) error { return k.Create(ctx, change("late")) },
+		"a change again":    func(o ...client.UpdateOption) error { return k.Update(ctx, now.DeepCopy(), o...) },
+		"a change in part":  func(...client.UpdateOption) error { return k.Patch(ctx, now.DeepCopy(), same) },
+		"how a change went": func(...client.UpdateOption) error { return k.Status().Update(ctx, now.DeepCopy()) },
+		"part of how":       func(...client.UpdateOption) error { return k.Status().Patch(ctx, now.DeepCopy(), same) },
+		"a change gone":     func(...client.UpdateOption) error { return k.Delete(ctx, change("late")) },
+		"a setting":         func(...client.UpdateOption) error { return k.Update(ctx, budget.DeepCopy()) },
+		"a key":             func(...client.UpdateOption) error { return k.Patch(ctx, key.DeepCopy(), same) },
+	}
+	here := strconv.Itoa(format.Current)
+	note := setting(cell.SystemNamespace, "cell-format")
+	note.Data = map[string]string{"format": strconv.Itoa(format.Current + 1)}
+	if err := k.WithWatch.Create(ctx, note); err != nil {
+		t.Fatal(err)
+	}
+	for i, at := range []map[string]string{note.Data, {"format": here, "looking": "9"}, {"format": here, "running": "9"}} {
+		note.Data = at
+		if err := k.WithWatch.Update(ctx, note); err != nil {
+			t.Fatal(err)
+		}
+		for what, write := range writes {
+			if err := write(); !errors.Is(err, format.ErrHeld) {
+				t.Errorf("%v: %s was written: %v", at, what, err)
+			}
+		}
+		if err := k.Update(ctx, now.DeepCopy(), client.DryRunAll); err != nil {
+			t.Errorf("%v: a dry run: %v", at, err)
+		}
+		if err := k.Create(ctx, setting("default", fmt.Sprintf("an-apps-%d", i))); err != nil {
+			t.Errorf("%v: what is an app's: %v", at, err)
+		}
+		if err := k.List(get, &seen); err != nil {
+			t.Errorf("%v: a list: %v", at, err)
+		}
+	}
+	note.Data = map[string]string{"format": here, "before": "2"}
+	if err := k.WithWatch.Update(ctx, note); err != nil {
+		t.Fatal(err)
+	}
+	for _, what := range []string{"a change", "a change in part", "part of how", "a key", "a change gone"} {
+		if err := writes[what](); err != nil {
+			t.Errorf("after the update, %s: %v", what, err)
+		}
+	}
+}
+
+// TestWhileUpdating: somebody who changes something while an update is at the
+// cell's data hears that nothing of it has begun and that it works in a
+// moment. Everything else is there as always (E-1580).
+func TestWhileUpdating(t *testing.T) {
+	note := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-format"},
+		Data: map[string]string{"format": strconv.Itoa(format.Current), "looking": strconv.Itoa(format.Current + 1)}}
+	h := newHarness(t, installed("notes", "oidc"), note)
+	for _, call := range [][2]string{{"POST", "/v0/apps/notes/restart"}, {"PUT", "/v0/apps/notes/access"}, {"DELETE", "/v0/apps/notes"}} {
+		req := httptest.NewRequest(call[0], call[1], nil)
+		req.Header.Set("Authorization", "Bearer admin")
+		w := httptest.NewRecorder()
+		h.srv.Config.Handler.ServeHTTP(w, req)
+		if w.Code != http.StatusServiceUnavailable || !strings.Contains(w.Body.String(), `"code":"updating"`) || w.Header().Get("Retry-After") != "3" {
+			t.Errorf("%s: %d %s, again after %q", call, w.Code, w.Body, w.Header().Get("Retry-After"))
+		}
+	}
+	if code, body := h.do("GET", "/v0/apps", "admin", nil); code != http.StatusOK {
+		t.Errorf("a list meanwhile: %d %v", code, body)
+	}
+	if code, body := h.do("POST", toolsPath, "admin", map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}); code != http.StatusOK || field(body, "result") == nil {
+		t.Errorf("an assistant's tools meanwhile: %d %v", code, body)
+	}
+	// One that had begun is not for its caller to repeat blindly.
+	w := httptest.NewRecorder()
+	h.server.fail(w, httptest.NewRequest("POST", "/v0/apps/notes/restart", nil), fmt.Errorf("create: %w", format.ErrHeld))
+	if w.Code != http.StatusServiceUnavailable || strings.Contains(w.Body.String(), `"updating"`) || !strings.Contains(w.Body.String(), "updates itself") {
+		t.Errorf("one that had begun: %d %s", w.Code, w.Body)
+	}
+	delete(note.Data, "looking")
+	if err := h.kube.Update(context.Background(), note); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("POST", "/v0/apps/notes/restart", "admin", nil); code != http.StatusAccepted {
+		t.Errorf("the same call afterwards: %d %v", code, body)
 	}
 }

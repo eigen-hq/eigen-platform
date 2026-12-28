@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/eigen-hq/eigen-platform/internal/format"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/say"
 )
@@ -24,9 +25,12 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 			s.log().Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
 		}
 		if apiErr = unexpected(err); errors.Is(err, keycloak.ErrAway) {
-			if apiErr = signInAway(err); r.Method != http.MethodGet {
-				apiErr.Code = "" // it had begun, so it is not repeated blindly
-			}
+			apiErr = signInAway(err)
+		} else if errors.Is(err, format.ErrHeld) {
+			apiErr = updating()
+		}
+		if apiErr.Retry > 0 && r.Method != http.MethodGet {
+			apiErr.Code = "" // it had begun, so it is not repeated blindly
 		}
 	}
 	writeError(w, apiErr)
