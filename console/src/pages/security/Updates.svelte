@@ -21,6 +21,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
+  import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -217,6 +218,36 @@
   const ended = (c: Change) => (c.phase === "Succeeded" ? `updated to ${versionOf(c)}` : neverRan(c) ? `did not start on ${versionOf(c)}, nothing changed` : `could not take ${versionOf(c)}, back as it was`);
 </script>
 
+{#snippet decides()}
+  {#if governed.length}<WhoDecides apps={governed} {admin} set={setAuto} />{/if}
+{/snippet}
+{#snippet hours()}
+  {#if win && shown}
+    <Section icon="moon" title="Update window" statement={shown.night ? "While everyone sleeps" : "In the hours you chose"}>
+      {#snippet link()}{#if admin}<button type="button" class="lk" onclick={() => (windowing = true)}>Change</button>{/if}{/snippet}
+      <div class="dial">
+        <NightDial start={win.start} hours={win.hours} now={Number(clockIn(win.timeZone).slice(0, 2)) + Number(clockIn(win.timeZone).slice(3)) / 60} label="Apps update {shown.there}" />
+        <div class="by">
+          <span><Icon name="globe" size={16} />{zoneTime(win.timeZone)}{#if shown.yours}<small>{shown.yours}</small>{/if}</span>
+          <span><Icon name="tools" size={16} />Own builds<small>{win.sourceUpdates === "apply" ? "by themselves" : "ask first"}</small></span>
+        </div>
+      </div>
+    </Section>
+  {:else if lost.window}
+    <Section icon="log" title="Update window" statement="I could not read when updates run"><Failure error={lost.window} onretry={() => load()} /></Section>
+  {/if}
+{/snippet}
+{#snippet month30()}
+  {#if lately.length}
+    <Section icon="log" title="Lately" statement={back ? `${back === 1 ? "One update" : `${Word(back)} updates`} did not work` : "Every update went well"} wide>
+      <div class="month" role="img" aria-label="{plural(lately.length, 'update')} in the last 30 days, {back} did not work">{#each month as d, i (i)}<span title={d.length ? d.map((c) => `${title(c.app)} ${ended(c)}`).join("\n") : undefined}>{#each d.slice(0, 4) as c (c.name)}<i class:bk={c.phase !== "Succeeded"} style:--c={theme.level ? theme.ramp((0.45 * i) / (month.length - 1)) : undefined}></i>{/each}</span>{/each}</div>
+      <div class="ax" aria-hidden="true"><span>30 days ago</span><span>today</span></div>
+      <Folk who={lately.slice(0, 8).map((c) => ({ key: c.name, name: title(c.app), note: c.phase === "Succeeded" ? `${versionOf(c)}, ${dayUnder(whenOf(c), dayIn(whenOf(c)))}` : `${neverRan(c) ? "did not start" : "went back"}, ${dayUnder(whenOf(c), dayIn(whenOf(c)))}`, kind: "app" as const, mark: logo(c.app).mark, tone: c.phase === "Succeeded" ? undefined : ("warn" as const), href: `/changes/${encodeURIComponent(c.name)}` }))} />
+      {#if lately.length > 8}<div class="pline0 end"><a class="lk" href="/changes">All {lately.length} in Changes ›</a></div>{/if}
+    </Section>
+  {/if}
+{/snippet}
+
 {#snippet failure(key: string)}{#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
 {#snippet said(key: string)}{#if done[key]}<Notice>{done[key]}</Notice>{/if}{/snippet}
 
@@ -246,6 +277,19 @@
 {/if}
 
 {#if loaded}
+  <div class="dgrid lead">
+    <Offers {offers} about="Updates" />
+    <AskBand
+      title="Bad time for an update?"
+      placeholder="No updates tonight, please"
+      about="Updates"
+      deeds={[
+        admin && !!win && { icon: "clock", label: "When updates run", go: () => (windowing = true) },
+        admin && governed.length > 0 && { icon: "check", label: "Which ask first", href: "#decides" },
+      ]}
+      suggest={["An app is slow since its update", "What changes with the next update?"]}
+    />
+  </div>
   <div class="dwrap top">
     <section class="dsec"><Fence>
       <div class="ch"><span class="ct"><Icon name="up" /><h2>This week</h2></span></div>
@@ -261,40 +305,21 @@
   </div>
 
   <div class="dgrid">
-    <Offers {offers} about="Updates" />
-
     {#if platform}<PlatformUpdate it={platform} {admin} night={!!shown?.night} onchanged={(v) => (platform = v)} />
     {:else if lost.platform}<Section icon="cloud" title="The platform itself" statement="I could not read which version runs"><Failure error={lost.platform} onretry={() => load()} /></Section>{/if}
 
-    {#if governed.length}<WhoDecides apps={governed} {admin} set={setAuto} />{/if}
 
-    {#if win && shown}
-      <Section icon="moon" title="Update window" statement={shown.night ? "While everyone sleeps" : "In the hours you chose"}>
-        {#snippet link()}{#if admin}<button type="button" class="lk" onclick={() => (windowing = true)}>Change</button>{/if}{/snippet}
-        <div class="dial">
-          <NightDial start={win.start} hours={win.hours} now={Number(clockIn(win.timeZone).slice(0, 2)) + Number(clockIn(win.timeZone).slice(3)) / 60} label="Apps update {shown.there}" />
-          <div class="by">
-            <span><Icon name="globe" size={16} />{zoneTime(win.timeZone)}{#if shown.yours}<small>{shown.yours}</small>{/if}</span>
-            <span><Icon name="tools" size={16} />Own builds<small>{win.sourceUpdates === "apply" ? "by themselves" : "ask first"}</small></span>
-          </div>
-        </div>
-      </Section>
-    {:else if lost.window}
-      <Section icon="log" title="Update window" statement="I could not read when updates run"><Failure error={lost.window} onretry={() => load()} /></Section>
-    {/if}
+    <More
+      title="More"
+      wide
+      lines={[
+        governed.length > 0 && { key: "decides", icon: "check", name: "Who decides", is: governed.every((a) => a.auto) ? "all by themselves" : `${governed.filter((a) => !a.auto).length} ask first`, body: decides },
+        (!!shown || !!lost.window) && { key: "window", icon: "moon", name: "Update window", is: win && shown ? `from ${shown.there}` : "could not be read", body: hours },
+        lately.length > 0 && { key: "lately", icon: "log", name: "The last 30 days", is: back ? `${back} did not work` : plural(lately.length, "update"), tone: back ? "warn" : undefined, body: month30, wide: true },
+      ]}
+    />
 
-    {#if lately.length}
-      <Section icon="log" title="Lately" statement={back ? `${back === 1 ? "One update" : `${Word(back)} updates`} did not work` : "Every update went well"} wide>
-        <div class="month" role="img" aria-label="{plural(lately.length, 'update')} in the last 30 days, {back} did not work">{#each month as d, i (i)}<span title={d.length ? d.map((c) => `${title(c.app)} ${ended(c)}`).join("\n") : undefined}>{#each d.slice(0, 4) as c (c.name)}<i class:bk={c.phase !== "Succeeded"} style:--c={theme.level ? theme.ramp((0.45 * i) / (month.length - 1)) : undefined}></i>{/each}</span>{/each}</div>
-        <div class="ax" aria-hidden="true"><span>30 days ago</span><span>today</span></div>
-        <Folk who={lately.slice(0, 8).map((c) => ({ key: c.name, name: title(c.app), note: c.phase === "Succeeded" ? `${versionOf(c)}, ${dayUnder(whenOf(c), dayIn(whenOf(c)))}` : `${neverRan(c) ? "did not start" : "went back"}, ${dayUnder(whenOf(c), dayIn(whenOf(c)))}`, kind: "app" as const, mark: logo(c.app).mark, tone: c.phase === "Succeeded" ? undefined : ("warn" as const), href: `/changes/${encodeURIComponent(c.name)}` }))} />
-        {#if lately.length > 8}<div class="pline0 end"><a class="lk" href="/changes">All {lately.length} in Changes ›</a></div>{/if}
-      </Section>
-    {/if}
-
-    <AskBand title="Bad time for an update?" sub="" placeholder="What is going on?" about="Updates" suggest={["No updates tonight, please", "An app is slow since its update", "What changes with the next update?"]} />
-
-    {#if latest}<Last text="Last here: {title(latest.app)} {ended(latest)}, {ago(whenOf(latest))}" label="the apps" did={versions} />{/if}
+    {#if latest}<Last text="Last here: {title(latest.app)} {ended(latest)}, {ago(whenOf(latest))}" label="the apps" changes={versions} {title} {admin} onundone={() => load()} />{/if}
   </div>
 {/if}
 
