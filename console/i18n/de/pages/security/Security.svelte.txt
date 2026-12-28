@@ -38,7 +38,7 @@ ${names(missing.map((n) => first(users, n)))} ${missing.length === 1 ? "signs" :
   ${names(missing.map((n) => first(users, n)))} ${missing.length === 1 ? "meldet" : "melden"} sich nur mit dem Passwort an.
 
 A stolen password is enough to get in.
-  Ein gestohlenes Passwort reicht dann, für den Zugriff.
+  Ein gestohlenes Passwort reicht dann für den Zugriff.
 
 Require two-factor sign-in
   Zwei-Faktor-Anmeldung verlangen

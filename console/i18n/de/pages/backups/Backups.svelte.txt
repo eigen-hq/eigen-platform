@@ -172,8 +172,8 @@ The copy did not come up.
 the app ${t.app.name}
   die App ${t.app.name}
 
-Not tested: ${plainOf(a.restoreTestHeld!.message)}. I try again in a day.
-  Kein Wiederherstellungstest: ${plainOf(a.restoreTestHeld!.message)}. In einem Tag versuche ich es erneut.
+Not tested: ${sentenceOf(plainOf(a.restoreTestHeld!.message))} I try again in a day.
+  Kein Wiederherstellungstest: ${sentenceOf(plainOf(a.restoreTestHeld!.message))} In einem Tag versuche ich es erneut.
 
 How long they stay
   Wie lange sie bleiben

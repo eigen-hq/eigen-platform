@@ -14,10 +14,10 @@ decides updates, restarts and restores of their departments' apps
   entscheidet, ob Apps der eigenen Abteilungen aktualisiert, neu gestartet oder wiederhergestellt werden
 
 Auditor
-  Prüfung
+  Auditor
 
 Auditors
-  Prüfung
+  Auditor
 
 reads the cell and its record, changes nothing
   sieht alles samt Aktivitätsprotokoll, ändert nichts

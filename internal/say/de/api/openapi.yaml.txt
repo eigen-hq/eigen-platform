@@ -182,7 +182,7 @@ The report on a case as one page, in the language of who asks, with all the law 
   Die Meldung zu einem Fall als eine Seite, in der Sprache dessen, der fragt, mit allem, was das Gesetz verlangt, in der Reihenfolge der Formulare der Behörden
 
 Who gets in and what leaves the cell, where the company's data goes, for admins and auditors
-  Wer Zugriff hat und was die Plattform verlässt, wohin also die Daten der Firma gehen, für Admins und die Prüfung
+  Wer Zugriff hat und was die Plattform verlässt, wohin also die Daten der Firma gehen, für Admins und Auditoren
 
 Which app, agent or person's own assistant uses which app, shared database or model: as they declare it, and as the cell measured it over the range
   Welche App, welcher Agent oder persönliche Assistent welche App, gemeinsame Datenbank oder welches Modell nutzt: so wie sie es angeben und wie die Plattform es im gewählten Zeitraum gemessen hat
