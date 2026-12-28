@@ -107,14 +107,7 @@ spec:
     - host: mcp.${CELL_DOMAIN}
       http:
         paths:
-          # The cell's icon, which assistants show beside its tools, and the
-          # bare address, which leads to the page that connects one: the API.
-          - path: /
-            pathType: Exact
-            backend:
-              service:
-                name: cell-api
-                port: {name: http}
+          # The cell's icon, which assistants show beside its tools: the API.
           - path: /favicon.ico
             pathType: Exact
             backend:
@@ -138,6 +131,29 @@ spec:
             backend:
               service:
                 name: cell-mcp
+                port: {name: http}
+---
+# The bare address leads to the page that connects an assistant: the API. An
+# Ingress of its own for its rank: Traefik takes the longer rule, and that is
+# the one of everything below this address.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cell-mcp-page
+  namespace: cell-system
+  annotations:
+    traefik.ingress.kubernetes.io/router.priority: "1000"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: mcp.${CELL_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Exact
+            backend:
+              service:
+                name: cell-api
                 port: {name: http}
 ---
 # The listener on 3001 sets the person an app sees from a header: only the

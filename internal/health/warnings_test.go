@@ -391,20 +391,14 @@ func TestDiskGrowth(t *testing.T) {
 		{"busy days on a disk that is nearly full", "2", "1.7e6", 864000},
 		{"quieter than usual", "50", "1e9", 864000},
 	} {
-		q := func(_ context.Context, promql string) ([]cell.Series, error) {
-			v := "10"
-			switch {
-			case strings.Contains(promql, "[24h:"):
-				v = "100"
-			case strings.Contains(promql, "[14d:"):
-				v = c.usual
-			case strings.HasPrefix(promql, "min by (node) (0.75"):
-				v = c.room
+		q := func(context.Context, string) ([]cell.Series, error) {
+			var out []cell.Series
+			for part, v := range map[string]string{"long": "100", "short": "10", "usual": c.usual, "room": c.room} {
+				if v != "" {
+					out = append(out, cell.Series{Metric: map[string]string{"node": "m1", "part": part}, Value: []any{1.0, v}})
+				}
 			}
-			if v == "" {
-				return nil, nil
-			}
-			return []cell.Series{{Metric: map[string]string{"node": "m1"}, Value: []any{1.0, v}}}, nil
+			return out, nil
 		}
 		if g := diskGrowth(context.Background(), q); g["m1"] != c.want {
 			t.Errorf("%s: %v, want %v", c.name, g, c.want)

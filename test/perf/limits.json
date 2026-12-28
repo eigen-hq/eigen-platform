@@ -47,7 +47,7 @@
         "/v0/malware": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 2}, "why": "From memory, plus the scanner's state."},
         "/v0/models/budget": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 2, "kB": 2}, "why": "One setting; the time zone is read once a minute (E-1460)."},
         "/v0/models/spend": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 2, "kB": 2}, "why": "One setting, the rest from the platform's database."},
-        "/v0/nodes": {"max": {"cluster": 25, "identity": 0, "other": 5, "row": 8, "kB": 2}, "why": "As capacity: the pods of each app, read at once, and the machines' figures."},
+        "/v0/nodes": {"max": {"cluster": 26, "identity": 0, "other": 4, "row": 8, "kB": 2}, "why": "As capacity: the pods of each app, read at once, and the machines' figures. One read says which disk the health check warns of (E-1472)."},
         "/v0/own-apps": {"max": {"cluster": 3, "identity": 0, "other": 0, "row": 8, "kB": 2}, "why": "Settings read live."},
         "/v0/protection": {"max": {"cluster": 5, "identity": 0, "other": 3, "row": 2, "kB": 2}, "why": "Settings, the detection's last day and its bans, all at once. The 13 days before are counted once and kept."},
         "/v0/protection/bans": {"max": {"cluster": 2, "identity": 0, "other": 1, "row": 6, "kB": 2}, "why": "The detection's bans."},
@@ -72,7 +72,7 @@
       "each": {
         "Start page": {"max": {"cluster": 65, "identity": 45, "other": 15, "kB": 360}, "why": "The page everyone opens first. Reads that ask for the people, or for the pods of all apps, in the same moment share one answer."},
         "Apps page": {"max": {"cluster": 15, "identity": 30, "other": 5, "kB": 380}, "why": "Its figures per app come from the metrics store and are not part of this."},
-        "Changes page": {"max": {"cluster": 41, "identity": 0, "other": 5, "kB": 340}, "why": "Nearly all of it from memory."},
+        "Changes page": {"max": {"cluster": 42, "identity": 0, "other": 4, "kB": 340}, "why": "Nearly all of it from memory."},
         "Security page": {"max": {"cluster": 25, "identity": 65, "other": 5, "kB": 350}, "why": "People, second factors and sign-ins; the list of people is shared."},
         "Team page": {"max": {"cluster": 16, "identity": 55, "other": 0, "kB": 200}, "why": "Four of its reads need the people and share one answer."},
         "Map page": {"max": {"cluster": 25, "identity": 75, "other": 5, "kB": 200}, "why": "As long as the boundary takes."}

@@ -416,7 +416,10 @@ echo DONE`
 		t.Errorf("logins: %v", got)
 	}
 
-	// The mesh sleeps until a device comes (E-1468): its first question wakes it.
+	// The mesh sleeps until a device comes (E-1468): its first question wakes
+	// it. This cell may be too young for it to sleep yet.
+	kubectl(t, "-n", "cell-system", "scale", "--replicas=0", "deployment/cell-mesh", "deployment/cell-mesh-router")
+	kubectl(t, "-n", "cell-system", "wait", "pod", "-l", "app.kubernetes.io/name in (cell-mesh, cell-mesh-router)", "--for=delete", "--timeout=2m")
 	waitFor(t, 3*time.Minute, func() error {
 		res, err := tc.browser(t).Get("https://mesh." + tc.cfg.Domain + "/key?v=130")
 		if err != nil {

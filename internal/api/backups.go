@@ -278,10 +278,13 @@ func (s *Server) createBackup(w http.ResponseWriter, r *http.Request, c *Caller)
 		},
 		Spec: cellv1.BackupSpec{App: app.Name, Reason: "manual, by " + cell.Who(c.Username)},
 	}
-	if err := s.Kube.Create(r.Context(), b); err != nil {
-		if apierrors.IsAlreadyExists(err) {
-			return errorf(http.StatusConflict, "The backup is running already | One of %s started just now. | Wait until it is done; it shows under Backups (listBackups)", app.Name)
-		}
+	err = s.Kube.Create(r.Context(), b)
+	if apierrors.IsAlreadyExists(err) {
+		// One began in this very second, the cell's own after an install or
+		// somebody else's: it is the backup of now that was asked for.
+		err = s.Kube.Get(r.Context(), client.ObjectKeyFromObject(b), b)
+	}
+	if err != nil {
 		return err
 	}
 	affects(r.Context(), "backup/"+b.Name)

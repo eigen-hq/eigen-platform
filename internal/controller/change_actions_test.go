@@ -800,25 +800,13 @@ func TestRestoreChangeEndsWhenUnhealthy(t *testing.T) {
 	approvedChange(t, "restore-sick", cellv1.ChangeRequestSpec{App: "sick", Action: "restore", Backup: "sick-keep"})
 	completeBackup(t, "app-sick", "restore-sick-pre", "pre-s", "snap-pre-s")
 	lookedUp(t, "app-sick", "restore-sick-restore")
-	// Play a restore that finished while the app stays down.
+	// The data comes back, and the app does not answer any more. The restore
+	// ends by itself: one ended by hand is over before the operator has seen
+	// the app stop, and what it remembers of it still reads healthy.
 	healthy.Store("sick", false)
-	eventually(t, func() error {
-		var rs cellv1.Restore
-		if err := k8s.Get(ctx, client.ObjectKey{Name: "restore-sick-restore"}, &rs); err != nil {
-			return err
-		}
-		// The restore has taken the app down; before that, the app's last
-		// health check still reads ready.
-		var a cellv1.App
-		if err := k8s.Get(ctx, client.ObjectKey{Name: "sick"}, &a); err != nil {
-			return err
-		}
-		if rs.Status.Phase != cellv1.RunRunning || !apimeta.IsStatusConditionFalse(a.Status.Conditions, "Ready") {
-			return fmt.Errorf("restore %s, app ready %v", rs.Status.Phase, apimeta.FindStatusCondition(a.Status.Conditions, "Ready"))
-		}
-		rs.Status.Phase, rs.Status.CompletedAt = cellv1.RunCompleted, ptr(metav1.Now())
-		return k8s.Status().Update(ctx, &rs)
-	})
+	completeJob(t, "app-sick", jobName("restore", "restore-sick-restore"), "[]")
+	setReady(t, recoveredBy(t, "sick", "restore-sick-restore"))
+	restorePhase(t, "restore-sick-restore", cellv1.RunCompleted)
 	changePhase(t, "restore-sick", cellv1.RunRunning)
 	skew.Store(int64(2 * time.Minute)) // past the app's health timeout
 	defer skew.Store(0)

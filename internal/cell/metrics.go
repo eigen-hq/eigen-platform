@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -14,7 +13,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -225,35 +223,32 @@ const diskRoom = "min by (node) (0.75 * " + FilesystemSize + " - on (node, devic
 // two weeks counts where that is lower, unless the disk would be full within
 // diskSoon days as it goes now.
 func DiskGrowth(ctx context.Context, query func(ctx context.Context, promql string) ([]Series, error)) (map[string]float64, error) {
-	read := func(promql string, times float64) (map[string]float64, error) {
-		list, err := query(ctx, promql)
-		out := map[string]float64{}
-		for _, s := range list {
-			if _, v, ok := Sample(s.Value); ok {
-				out[s.Metric["node"]] = v * times
-			}
-		}
-		return out, err
-	}
-	var long, short, usual, room map[string]float64
-	var longErr, shortErr, usualErr, roomErr error
-	var wg sync.WaitGroup
-	wg.Go(func() { long, longErr = read(diskGrowth("24h", "5m", 12), 86400) })
-	wg.Go(func() { short, shortErr = read(diskGrowth("6h", "5m", 12), 86400) })
-	wg.Go(func() { usual, usualErr = read(diskGrowth("14d", "1h", 4*24), 86400) })
-	wg.Go(func() { room, roomErr = read(diskRoom, 1) })
-	wg.Wait()
-	if err := errors.Join(longErr, shortErr, usualErr, roomErr); err != nil {
+	const day = 86400
+	// One question for all of it, each part told by its label.
+	part := func(name, promql string) string { return fmt.Sprintf("label_set(%s, %q, %q)", promql, "part", name) }
+	list, err := query(ctx, "union("+strings.Join([]string{
+		part("long", diskGrowth("24h", "5m", 12)),
+		part("short", diskGrowth("6h", "5m", 12)),
+		part("usual", diskGrowth("14d", "1h", 4*24)),
+		part("room", diskRoom),
+	}, ", ")+")")
+	if err != nil {
 		return nil, err
 	}
+	read := map[string]map[string]float64{"long": {}, "short": {}, "usual": {}, "room": {}}
+	for _, s := range list {
+		if _, v, ok := Sample(s.Value); ok && read[s.Metric["part"]] != nil {
+			read[s.Metric["part"]][s.Metric["node"]] = v
+		}
+	}
 	out := map[string]float64{}
-	for node, v := range long {
-		if w, ok := short[node]; ok {
+	for node, v := range read["long"] {
+		if w, ok := read["short"][node]; ok {
 			now := min(v, w)
-			if u, ok := usual[node]; ok && room[node] > diskSoon*now {
+			if u, ok := read["usual"][node]; ok && read["room"][node] > diskSoon*day*now {
 				now = min(now, u)
 			}
-			out[node] = now
+			out[node] = now * day
 		}
 	}
 	return out, nil

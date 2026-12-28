@@ -1607,8 +1607,10 @@ func TestBackups(t *testing.T) {
 	if code != 201 || field(body, "name") != "notes-20261119-120000" || field(body, "reason") != "manual, by admin-user" {
 		t.Fatalf("backup: %d %v", code, body)
 	}
-	if code, _ = h.do("POST", "/v0/apps/notes/backups", "admin", nil); code != 409 {
-		t.Errorf("same second: %d", code)
+	// Whoever asks in the second one began gets that one: the cell begins the
+	// first of a new app by itself, just when a person asks for it too.
+	if code, body = h.do("POST", "/v0/apps/notes/backups", "admin", nil); code != 201 || field(body, "name") != "notes-20261119-120000" {
+		t.Errorf("same second: %d %v", code, body)
 	}
 	if code, body = h.do("GET", "/v0/apps/notes/backups", "viewer", nil); code != 200 || len(body.([]any)) != 1 {
 		t.Errorf("backups: %d %v", code, body)
