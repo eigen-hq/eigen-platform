@@ -1,7 +1,7 @@
 <script lang="ts">
-  // One's profile, as Eigen Office's: a picture over it, who one is, then how one is
-  // reached, how one signs in and how the agents speak to one, each value set where
-  // it stands.
+  // One's profile, laid out as Eigen Office's: who one is, then how one is reached, how
+  // one signs in and how the agents speak to one, each value set where it stands. No
+  // picture over it as there: one would pick it twice.
   import CopyIcon from "phosphor-svelte/lib/DownloadSimpleIcon";
   import PhoneIcon from "phosphor-svelte/lib/DeviceMobileIcon";
   import PasswordIcon from "phosphor-svelte/lib/PasswordIcon";
@@ -24,16 +24,12 @@
   import Tool from "../parts/Tool.svelte";
   import Word from "../parts/Word.svelte";
   import { ask } from "../shell/asked.svelte";
-  import CoverMenu from "../shell/CoverMenu.svelte";
-  import { coverOf, coverUrls } from "../shell/covers.svelte";
-  import Picture from "../shell/Picture.svelte";
   import Does from "./Does.svelte";
   import Elsewhere from "./Elsewhere.svelte";
   import Own from "./Own.svelte";
 
   type S = components["schemas"];
   const me = read("/v0/whoami"), users = read("/v0/users"), company = read("/v0/company"), signIn = read("/v0/me/sign-in"), sessions = read("/v0/me/sessions"), likes = read("/v0/me/preferences"), mail = read("/v0/me/mail-address");
-  const cover = $derived(coverOf("/you"));
 
   const set = (to: Partial<S["Preferences"]>) => {
     const { length, words, language, quietFrom, quietUntil, emergency, morning } = likes.value!;
@@ -64,12 +60,6 @@
     {@const name = personName(users.value, me.value.username)}
     {@const l = likes.value}
     {@const none = l.quietFrom === l.quietUntil}
-    <div class="px-1">
-      <div class="relative isolate h-26 rounded-lg">
-        <div class="absolute inset-0 -z-10 overflow-hidden rounded-lg" aria-hidden="true"><Picture urls={coverUrls(cover)} ink={"ink" in cover ? cover.ink : undefined} /></div>
-        <CoverMenu place="/you" over />
-      </div>
-    </div>
     <div class="flex gap-4 px-1">
       <Face {name} own large />
       <div class="flex min-w-0 flex-1 flex-col justify-center gap-1">
