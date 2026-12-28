@@ -3,7 +3,6 @@
 // and the picked tab's line glides along. What goes is a picture of the list, a
 // copy of its nodes. Until the next list is there, the last one stands.
 import { motion } from "./look.svelte";
-import { placeOf } from "./places";
 
 export const EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 /** How long a movement takes: none for who wants none. */
@@ -76,7 +75,7 @@ export function showPicked(tabs: HTMLElement | undefined) {
 export function arrive(path: string, list: HTMLElement, tabs: HTMLElement | undefined): () => void {
   const from = left;
   left = held = undefined;
-  const all = placeOf(path)?.tabs?.map((t) => t.href) ?? [];
+  const all = [...(tabs?.querySelectorAll("a") ?? [])].map((a) => a.pathname);
   if (!from || !all.includes(from.path) || from.path === path) return () => {};
   const ms = time();
   if (tabs) {

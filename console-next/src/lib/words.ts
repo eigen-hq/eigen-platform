@@ -73,7 +73,5 @@ export function under<T>(items: T[], title: (item: T) => string): { title: strin
   return [...parts].map(([title, items]) => ({ title, items }));
 }
 
-/** The letter a name stands under; one that begins with none stands under #. */
-export const letter = (name: string) => name.normalize("NFD").charAt(0).toUpperCase().replace(/\P{L}/u, "#");
 /** "Mira, Lea and Tom". */
 export const listed = (all: string[]) => new Intl.ListFormat("en-GB").format(all);

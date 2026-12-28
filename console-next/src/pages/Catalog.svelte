@@ -1,50 +1,65 @@
-<script lang="ts">
+<script lang="ts" module>
   import type { components } from "$lib/api/schema";
+
+  type Entry = components["schemas"]["CatalogEntry"];
+  /** What is searched for, from tab to tab. */
+  let find = $state("");
+</script>
+
+<script lang="ts">
+  // What one can install here: all of it, and a tab for each category.
+  import AllIcon from "phosphor-svelte/lib/SquaresFourIcon";
   import { read } from "$lib/api/read.svelte";
-  import { holds, letter, under } from "$lib/words";
-  import { Choice } from "../shell/look.svelte";
+  import { holds } from "$lib/words";
   import { make, said, send } from "$lib/api/write";
   import { admin, works } from "$lib/rights";
   import { appAt } from "$lib/say";
   import { Button } from "$lib/components/ui/button";
+  import Entries from "../parts/Entries.svelte";
   import Get from "../parts/Get.svelte";
   import Go from "../parts/Go.svelte";
   import Part from "../parts/Part.svelte";
+  import { placeOf } from "../shell/places";
   import { follow, go, router } from "../shell/router.svelte";
   import Fact from "../parts/Fact.svelte";
   import Own from "./app/Own.svelte";
   import Logo from "../parts/Logo.svelte";
   import Page from "../parts/Page.svelte";
   import Panel from "../parts/Panel.svelte";
-  import SortBy from "../parts/SortBy.svelte";
-  import Tiles from "../parts/Tiles.svelte";
+  import { kind } from "./catalog/kinds";
 
-  type Entry = components["schemas"]["CatalogEntry"];
   const catalog = read("/v0/catalog"), apps = read("/v0/apps"), me = read("/v0/whoami"), changes = read("/v0/changes");
   /** Whether it is here already, or on its way. */
   const here = (e: Entry) => apps.value?.find((a) => a.name === e.name && !a.owner && !a.copyOf);
   const comes = (e: Entry) => changes.value?.some((c) => c.app === e.name && c.action === "install" && ["Pending", "Running", "WaitingForApproval"].includes(c.phase));
   const may = (e: Entry) => admin(me.value) && !e.perPerson;
   const install = (e: Entry) => make(() => said(send("post", "/v0/apps", { body: { catalog: e.name, reason: "installed from the catalog in the console" } })));
-  let find = $state("");
+  // Whoever comes back later finds all of it again.
+  $effect(() => () => {
+    // As it goes, the router still answers with the address it had.
+    if (placeOf(location.pathname)?.href !== "/catalog") find = "";
+  });
   const all = $derived([...(catalog.value ?? [])].sort((a, b) => a.title.localeCompare(b.title)));
-  const shown = $derived(all.filter((e) => holds(find, e.title, e.usedFor, e.category, e.description, ...e.capabilities.map((c) => c.title))));
-  const order = new Choice("catalog-by", ["category", "name"] as const, "category");
-  const orders = { category: "Category", name: "Name" };
-  const parts = $derived(order.value === "name" ? under(shown, (e) => letter(e.title)) : under(shown, (e) => e.category).sort((a, b) => a.title.localeCompare(b.title)));
+  const hits = $derived(all.filter((e) => holds(find, e.title, e.usedFor, e.category, kind(e.category).label, e.description, ...e.capabilities.map((c) => c.title))));
+  /** All of it first; behind each tab as many as the search leaves there. */
+  const tabs = $derived([
+    { href: "/catalog", label: "All", icon: AllIcon, count: hits.length },
+    ...[...new Map(all.map((e) => [kind(e.category).href, kind(e.category)])).values()]
+      .sort((a, b) => a.label.localeCompare(b.label))
+      .map((k) => ({ ...k, count: hits.filter((e) => kind(e.category).href === k.href).length })),
+  ]);
+  const shown = $derived(router.path === "/catalog" ? hits : hits.filter((e) => kind(e.category).href === router.path));
   const open = $derived(all.find((e) => e.name === router.open));
-  const none = { empty: "No app found", emptyText: "Try another word, such as what you want to do with it." };
 </script>
 
 {#snippet mark(e: Entry)}<Logo names={[e.name]} title={e.title} />{/snippet}
 
-<Page of={[catalog]} bind:find findLabel="Search the catalog">
-  {#snippet tools()}<SortBy {order} names={orders} />{#if works(me.value)}<Own />{/if}{/snippet}
-  <Tiles {parts} key={(e) => e.name} name={(e) => e.title} {...none}>
+<Page of={[catalog]} {tabs} bind:find findLabel="Search the catalog">
+  {#snippet tools()}{#if works(me.value)}<Own />{/if}{/snippet}
+  <Entries items={shown} key={(e) => e.name} name={(e) => e.title} line={(e) => e.usedFor} text={(e) => e.description} empty="No app found" emptyText={hits.length ? "There are some under All." : "Try another word, such as what you want to do with it."}>
     {#snippet picture(e)}<Logo names={[e.name]} title={e.title} large />{/snippet}
-    {#snippet line(e)}{e.usedFor}{/snippet}
     {#snippet side(e)}<Get name={e.title} href={here(e) && appAt(apps.value, e.name)} comes={comes(e)} does={may(e) ? () => install(e) : undefined} />{/snippet}
-  </Tiles>
+  </Entries>
   {#snippet panel()}
     {#if open}
       <Panel title={open.title}>
@@ -52,7 +67,7 @@
         {#if open.perPerson}<Fact label="For whom" text="Each person switches on their own" />{/if}
         <Fact label="Used for" text={open.usedFor} />
         <Fact label="Can do" text={open.capabilities.map((c) => c.title).join(", ")} />
-        <Fact label="Kind" text={open.category} />
+        <Fact label="Kind" text={kind(open.category).label} />
         <Fact label="Sign-in" text={open.auth === "none" ? "With accounts of its own" : "With the account people have here"} />
         <Fact label="Version" text={open.version} />
         <Fact label="Also for" text={[...new Set(open.downloads.map((d) => d.name))].join(", ")} />

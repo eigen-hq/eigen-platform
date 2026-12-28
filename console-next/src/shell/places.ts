@@ -34,6 +34,8 @@ type Link = { href: string; label: string; icon: Component };
 /** A place with several lists has one tab for each; the first has the place's own address. */
 export type Place = Link & {
   tabs?: (Link & { /** The only roles that may see it; without any, all of them. */ roles?: string[] })[];
+  /** Its tabs come with what it lists, each at an address under its own: `/catalog/finance`. */
+  under?: boolean;
   /** Its list stands in a column beside the side bar, what is open has the page (parts/Split.svelte). */
   column?: boolean;
 };
@@ -54,7 +56,7 @@ export const GROUPS: Group[] = [
           { href: "/apps/removed", label: "Removed", icon: KeptIcon },
         ],
       },
-      { href: "/catalog", label: "Catalog", icon: CatalogIcon },
+      { href: "/catalog", label: "Catalog", icon: CatalogIcon, under: true },
     ],
   },
   {
@@ -151,4 +153,4 @@ export const SETTINGS: { id: "you" | "appearance" | "updates"; label: string; ic
 ];
 
 /** The place whose page or tab a path is. */
-export const placeOf = (path: string) => GROUPS.flatMap((g) => g.places).find((p) => p.href === path || p.tabs?.some((t) => t.href === path));
+export const placeOf = (path: string) => GROUPS.flatMap((g) => g.places).find((p) => p.href === path || p.tabs?.some((t) => t.href === path) || (p.under && path.startsWith(`${p.href}/`)));

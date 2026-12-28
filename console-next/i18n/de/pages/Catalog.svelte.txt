@@ -1,20 +1,20 @@
 installed from the catalog in the console
   in der Console aus dem Katalog installiert
 
-Category
-  Kategorie
+All
+  Alle
 
-Name
-  Name
+Search the catalog
+  Katalog durchsuchen
 
 No app found
   Keine App gefunden
 
+There are some under All.
+  Unter „Alle“ gibt es welche.
+
 Try another word, such as what you want to do with it.
   Versuch es mit einem anderen Wort, etwa mit dem, was du damit tun willst.
-
-Search the catalog
-  Katalog durchsuchen
 
 For whom
   Für wen

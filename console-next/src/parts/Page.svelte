@@ -10,10 +10,11 @@
   import Head from "./Head.svelte";
   import There from "./There.svelte";
   import Search from "./Search.svelte";
-  import Tabs from "./Tabs.svelte";
+  import Tabs, { type Tab } from "./Tabs.svelte";
 
   let {
     counts = {},
+    tabs: own,
     find = $bindable(),
     findLabel = "Search",
     tools,
@@ -23,6 +24,8 @@
   }: {
     /** How many there are behind a tab, by its address. */
     counts?: Record<string, number>;
+    /** Its tabs, where they come with what it lists. */
+    tabs?: (Omit<Tab, "id">)[];
     /** What is searched for; left out, the page has no search. */
     find?: string;
     findLabel?: string;
@@ -37,9 +40,9 @@
   const me = read("/v0/whoami");
   const place = $derived(placeOf(router.path));
   /** Those they may see. */
-  const theirs = $derived(place?.tabs?.filter((t) => !t.roles || !me.value || t.roles.includes(me.value.role)));
+  const theirs = $derived<Omit<Tab, "id">[] | undefined>(own ?? place?.tabs?.filter((t) => !t.roles || !me.value || t.roles.includes(me.value.role)));
   /** The tab one is on, where it is not the place's own page. */
-  const tab = $derived(place?.tabs?.find((t) => t.href === router.path && t.href !== place.href));
+  const tab = $derived((own ?? place?.tabs)?.find((t) => t.href === router.path && t.href !== place?.href));
   const ready = $derived(of.every((r) => r.value !== undefined) || of.some((r) => r.value === undefined && r.failure));
   let searching = $state(false);
 
@@ -60,7 +63,7 @@
   <!-- There without tabs too, so every list begins in the same row. On a phone the open search takes it. -->
   <div class="gives-way mt-1 flex h-8 shrink-0 items-center gap-2 pointer-coarse:h-9">
     {#if place && theirs}
-      <Tabs bind:row={tabs} label={place.label} at={router.path} tabs={theirs.map((t) => ({ ...t, id: t.href, count: counts[t.href] }))} class={searching ? "max-sm:hidden" : ""} />
+      <Tabs bind:row={tabs} label={place.label} at={router.path} tabs={theirs.map((t) => ({ ...t, id: t.href, count: t.count ?? counts[t.href] }))} class={searching ? "max-sm:hidden" : ""} />
     {/if}
     <div class={["ml-auto flex h-full items-center gap-2", searching ? "min-w-0 max-sm:flex-1" : "shrink-0"]}>
       {#if find !== undefined}<Search bind:value={find} bind:open={searching} label={findLabel} />{/if}

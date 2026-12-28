@@ -71,7 +71,7 @@
     const p = path;
     return () => leave(p);
   });
-  const View = $derived(pages[path]);
+  const View = $derived(pages[path] ?? pages[placeOf(path)?.href ?? ""]);
   const title = $derived(placeOf(router.path)?.label ?? "Page not found");
   // Folded or open as they left it (the bar writes this down itself).
   const open = !document.cookie.includes("sidebar_state=false");
