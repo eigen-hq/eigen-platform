@@ -187,10 +187,18 @@ func passing(err error) bool {
 	return !errors.Is(err, context.Canceled) && (errors.As(err, &lost) || errors.Is(err, io.ErrUnexpectedEOF))
 }
 
+// unbegun tells whether the API says that it did nothing of a call and takes
+// the same one in a moment: an update is at the cell's data (E-1580), or the
+// sign-in restarts (E-1056).
+func unbegun(code int, body []byte) bool {
+	var said struct{ Code string }
+	return code == http.StatusServiceUnavailable && json.Unmarshal(body, &said) == nil && (said.Code == "updating" || said.Code == "sign-in-away")
+}
+
 // do is Do with the answer's headers. While the platform is away it asks
-// again what may be asked twice (E-1055): a read, and a call of the model's,
-// which has a key the API runs a change once by (E-184). What else changes
-// something is its caller's to send again.
+// again what may be asked twice (E-1055): a read, a call of the model's,
+// which has a key the API runs a change once by (E-184), and any call the API
+// did not begin. What else changes something is its caller's to send again.
 func (c *API) do(ctx context.Context, method, path, task string, in any) (int, []byte, http.Header, error) {
 	var payload []byte
 	if in != nil {
@@ -211,6 +219,11 @@ func (c *API) do(ctx context.Context, method, path, task string, in any) (int, [
 			var slow net.Error
 			tooLong := errors.As(err, &slow) && slow.Timeout()
 			again = passing(err) && (read || tool) && (!tool || !tooLong)
+		case unbegun(code, body):
+			again = true
+			if s, err := strconv.Atoi(head.Get("Retry-After")); err == nil {
+				wait = time.Duration(s) * time.Second
+			}
 		case code >= http.StatusInternalServerError:
 			// The model may do without a read that keeps failing.
 			again = read && (!tool || attempt < 2)
