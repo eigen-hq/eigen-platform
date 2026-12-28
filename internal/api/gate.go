@@ -11,6 +11,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -183,6 +184,18 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			if err := s.callerMay(r, c, rt); err != nil {
 				s.refuse(rt, w, r, c, err)
 				return
+			}
+			// What changes something waits for the end of an update that is at
+			// the cell's data (E-1580). Here nothing of it has begun, so the
+			// same call works in a moment. An assistant's tools say it one by one.
+			if rt.method != http.MethodGet && rt.path != toolsPath {
+				if err := format.Held(r.Context(), s.Kube); errors.Is(err, format.ErrHeld) {
+					writeError(w, updating(false))
+					return
+				} else if err != nil {
+					s.fail(w, r, err)
+					return
+				}
 			}
 			if err := s.recentForRoute(r.Context(), c, rt); err != nil {
 				s.fail(w, r, err)

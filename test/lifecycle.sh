@@ -81,11 +81,12 @@ news=$(diff <(echo "$was") <(parts)) || fail "the same release starts parts of t
 log "1. they stop the cell in the console and keep the data"
 now=$(kc -n cell-system get configmap cell-format -o jsonpath='{.data.format}')
 # The first release left its data, every step of internal/format/steps.go
-# behind: they all run at once.
+# behind: they all run at once. The order comes first: from then on the API
+# takes the cell for one that is being updated, and changes nothing.
 first=$(sed -n 's/^const First = //p' "$root/internal/format/format.go")
 [ "$first" -lt "$now" ] || fail "no older form of the data to start from: $first, $now"
-kc -n cell-system patch configmap cell-format --type merge -p "{\"data\":{\"format\":\"$first\"}}" >/dev/null
 [ "$(person ask POST /v0/end '{"stays":"data","domain":"'"$domain"'"}' | field ordered.stays)" = data ] || fail "the order was not taken"
+kc -n cell-system patch configmap cell-format --type merge -p "{\"data\":{\"format\":\"$first\"}}" >/dev/null
 within 15 "the cell does not stop" stopped
 ! journalctl -u cell-end --no-pager | grep 'Not everything went' -A 5 || fail "the removal from the console did not end well"
 off

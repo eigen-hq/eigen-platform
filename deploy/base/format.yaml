@@ -46,9 +46,11 @@ rules:
   - apiGroups: [""]
     resources: [secrets]
     verbs: [get, list, create, update, deletecollection]
+  # delete: one that is on its way out answers its last calls for a minute at
+  # most (E-1580).
   - apiGroups: [""]
     resources: [pods]
-    verbs: [list]
+    verbs: [list, delete]
   - apiGroups: [apps]
     resources: [deployments]
     resourceNames: [cell-operator, cell-api]

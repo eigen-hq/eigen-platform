@@ -659,6 +659,29 @@ out=$(: >"$CELL_STEP_FILE"; echo 0 >"$tmp/clock"
 check "wait_ready goes on while services get ready" "0:120" "$rc:$(cat "$tmp/clock")"
 unset -f kubectl
 
+# What the job at the cell's data says goes on: whether people wait for this
+# release's API (E-1580), and what the release no longer runs.
+brought() { # <what the job says>: whether the API comes next | what goes
+  (
+    said=$1
+    apply() { :; }
+    render() { :; }
+    kubectl() {
+      case "$*" in
+        *"get job cell-format"*) echo "Complete " ;;
+        *"logs job/cell-format"*) printf '%s\n' "$said" ;;
+        "-n cell-old delete "*) echo "$4/$5" >>"$tmp/went" ;;
+      esac
+    }
+    : >"$tmp/went"
+    bring_format
+    echo "${api_next:-no}|$(paste -sd' ' "$tmp/went")"
+  )
+}
+check "where the cell's data changed, the API comes next" "1|" "$(brought $'2 objects have format 9 now\nnext cell-api')"
+check "where it did not, in its own step, and what is over goes" "no|Deployment/web Service/web" \
+  "$(brought $'0 objects have format 9 now\ngone Deployment cell-old web\ngone Service cell-old web')"
+
 # pin_images adds the digest from the lock; strict refuses an unlisted image field.
 sum=sha256:$(printf 'a%.0s' {1..64})
 printf '# comment\nquay.io/x/y:v1@%s\n' "$sum" >"$tmp/images.lock"

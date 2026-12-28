@@ -658,6 +658,10 @@ if [ -n "$mail_ip" ] && [ -z "$(kubectl -n cell-system get secret cell-mail-admi
   ensure_secret cell-system cell-mail-admin Opaque password="$(rand)"
 fi
 apply operator.yaml
+# The API was ended for the cell's data, or takes no changes any more, and
+# people wait for it. It has all it needs, so it comes now and not a minute
+# later in its own step (E-1580).
+[ -z "$api_next" ] || apply api.yaml
 apply host-ports.yaml
 # The object storage the operator starts for the first app with a bucket (E-300).
 apply bucket.yaml

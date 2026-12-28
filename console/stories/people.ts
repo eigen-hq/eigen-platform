@@ -341,6 +341,8 @@ export const registries = () => pull("registries", {});
 export const runsForReal = (namespace: string) => pull("real", { namespace });
 /** Gives the apps that update themselves what they would get tonight. */
 export const tonightsUpdates = () => pull("update", {});
+/** Gives the platform a release, which has steps for what the cell stores. */
+export const newRelease = () => pull("release", {});
 /** The cell asked a moment ago what the newest version of an app is, and this is it. */
 export const looked = (app: string, newest: string) => pull("looked", { app, newest });
 /** Lets the agents' round begin that comes by itself on a Monday morning, and mails its letter once it is written. */

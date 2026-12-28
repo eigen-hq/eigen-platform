@@ -432,7 +432,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		writeError(speaking(w, r), errorf(http.StatusNotFound, "There is nothing at this address | It may be old or mistyped. | Go back and start from the overview. | raw: %s %s", r.Method, r.URL.Path))
 	})
-	return compress(mux)
+	return asCall(compress(mux))
 }
 
 func (s *Server) log() *slog.Logger {

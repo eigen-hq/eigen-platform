@@ -7,6 +7,12 @@ That takes a minute or two. You stay signed in, what you wrote is kept, and I go
 I go on by myself.
   Ich mache von selbst weiter.
 
+The platform updates itself right now.
+  Die Plattform aktualisiert sich gerade.
+
+What you just did goes through in a moment, by itself.
+  Was du gerade gemacht hast, geht gleich von selbst durch.
+
 Your mail server is starting.
   Dein Mailserver startet.
 

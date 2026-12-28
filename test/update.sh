@@ -5,7 +5,8 @@
 # get.sh a customer's cell uses:
 #   1. to a release that does not come up: it goes back by itself, says so,
 #      and everything is there as before
-#   2. to this commit, in the update window, with nobody asking for it
+#   2. to this commit, in the update window, with nobody asking for it, while
+#      someone keeps the console and the start page open
 #
 # With `power` instead of the first, the power goes twice in the middle of the
 # second, and the update goes on by itself each time the machine is back.
@@ -166,6 +167,15 @@ print(json.dumps({"data": {"state": json.dumps(st)}}))' >"$work/patch"
   kc -n cell-system patch configmap cell-platform-updates --type merge --patch-file "$work/patch" >/dev/null
 }
 offered() { [ "$(view '.get("latest", "")')" = "$1" ]; }
+# watch <page> notes every second whether it answers, and longest <page> is the
+# most seconds in a row in which it did not.
+watch() {
+  while :; do
+    if web "$1" / --max-time 5 >/dev/null 2>&1; then echo "$SECONDS up"; else echo "$SECONDS away"; fi
+    sleep 1
+  done >"$work/$1.seen"
+}
+longest() { awk '$2 == "up" { since = "" } $2 == "away" { if (since == "") since = $1; if ($1 - since > most) most = $1 - since } END { print most + 0 }' "$work/$1.seen"; }
 
 if [ "$mode" != power ]; then
   log "a release that does not come up: an admin takes it"
@@ -195,6 +205,9 @@ this "$src"
 make_release "$good" "$src" "$image"
 api /v0/platform-update -X PUT -d '{"do":"auto"}' >/dev/null
 api /v0/update-settings -X PUT -d '{"start":0,"hours":24}' >/dev/null
+watch console & watchers=$!
+watch start & watchers+=" $!"
+trap 'kill "$server" $watchers 2>/dev/null || true' EXIT
 look_again
 within 20 "the update to $good does not come by itself" begun "$good"
 if [ "$mode" = power ]; then
@@ -218,6 +231,13 @@ within 60 "the update to $good did not end" ended "$good"
 all_there
 up_to_date() { [ "$(view '["version"]') $(view '["state"]')" = "$good current" ]; }
 within 5 "the cell does not say it is up to date" up_to_date
+kill $watchers
+for page in console start; do
+  echo "$page: away for $(longest "$page") seconds in a row at most"
+  # The release before may have to end the platform while the cell's data gets
+  # another form (E-1580): that takes seconds and not minutes.
+  [ "$mode" = power ] || [ "$(longest "$page")" -lt 60 ] || fail "$page was away for $(longest "$page") seconds in a row: $(grep -m 1 -B 1 -A 3 away "$work/$page.seen" | tr '\n' ' ')"
+done
 in_history=$(view '["history"]')
 [[ ($mode == power || $in_history == *wentBack*) && $in_history == *updated* ]] || fail "the history says $in_history"
 

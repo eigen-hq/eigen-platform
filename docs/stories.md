@@ -299,6 +299,13 @@ For half a year nobody needs the platform.
 - Anna stops it in the console, and the data stays on her server. (real cell)
 - One line brings it back months later, on the newest release, and everyone signs in as before. (real cell)
 
+### C12 The platform takes a release while people work
+
+Anna works late, and the platform brings itself the newest release.
+
+- The console and everyone's start page answer the whole time.
+- What she changes just then goes through by itself, and a line says why it takes a moment.
+
 ## D. Never
 
 ### D1 Nobody sees what is not theirs

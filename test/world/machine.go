@@ -57,8 +57,10 @@ type machine struct {
 type pod struct {
 	real bool
 	// stop ends what runs of it for real, and done says that it has ended.
-	stop context.CancelFunc
-	done chan struct{}
+	// asked is when somebody took it away.
+	stop  context.CancelFunc
+	done  chan struct{}
+	asked time.Time
 	// since is when the machine first saw it.
 	since time.Time
 	// restarts counts how often a broken one has been started again.
@@ -201,6 +203,12 @@ func (m *machine) look(ctx context.Context) {
 		have := m.pods[p.UID]
 		if p.DeletionTimestamp != nil {
 			if have != nil && have.real {
+				if have.asked.IsZero() {
+					have.asked = time.Now()
+				}
+				if time.Since(have.asked) < answersOn(p) {
+					continue
+				}
 				have.stop()
 				select {
 				case <-have.done:
@@ -235,6 +243,30 @@ func (m *machine) look(ctx context.Context) {
 			delete(m.pods, uid)
 		}
 	}
+}
+
+// answersOn is how long a pod that goes answers on before it stops, because
+// it asks for that (preStop): the ingress hears a moment later that it goes,
+// and who is sent there meanwhile would wait for nothing.
+func answersOn(p *corev1.Pod) time.Duration {
+	var seconds int64
+	for _, c := range p.Spec.Containers {
+		if l := c.Lifecycle; l != nil && l.PreStop != nil && l.PreStop.Sleep != nil {
+			seconds = max(seconds, l.PreStop.Sleep.Seconds)
+		}
+	}
+	if grace := p.DeletionGracePeriodSeconds; grace != nil {
+		seconds = min(seconds, *grace)
+	}
+	return time.Duration(seconds) * time.Second
+}
+
+// goes is whether somebody took the pod away, and not the whole world.
+func (m *machine) goes(uid types.UID) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	have := m.pods[uid]
+	return have != nil && !have.asked.IsZero()
 }
 
 // play says of a pod that it is up, or that it keeps falling over while a
@@ -373,6 +405,9 @@ func (m *machine) start(ctx context.Context, p *corev1.Pod) {
 	}
 	dir := filepath.Join(m.w.dir, "pods", string(p.UID))
 	defer func() {
+		if answersOn(p) > 0 && m.goes(p.UID) { // and it finishes what it has begun
+			_, _ = docker(context.WithoutCancel(ctx), append([]string{"stop", "-t", "30"}, names...)...)
+		}
 		_, _ = docker(context.WithoutCancel(ctx), append([]string{"rm", "-fv", container + "-init", container + "-pod"}, names...)...)
 		_ = m.w.remove("pods", string(p.UID)) // what stays goes with the next world
 	}()
@@ -750,7 +785,7 @@ func (m *machine) containerArgs(ctx context.Context, p *corev1.Pod, c *corev1.Co
 	// it stands for the public ones.
 	args = append(append(args, mounts...), "--env", "NODE_EXTRA_CA_CERTS="+roots)
 	command := c.Command
-	if len(command) == 0 && c.Image == ownImage {
+	if len(command) == 0 && strings.HasPrefix(c.Image, ownImage) {
 		command = []string{"/operator"} // the image's entrypoint
 	}
 	if len(command) > 0 {

@@ -178,6 +178,7 @@ keep_pods() {
 # the job through, so this release's come first; a new cell has none to pass.
 bring_format() {
   local end out="" failed=0 kind ns name
+  api_next=""
   ! kubectl get crd apps.cell.internal >/dev/null 2>&1 || apply change-approval.yaml
   kubectl -n cell-system delete job cell-format --ignore-not-found >/dev/null
   apply format.yaml
@@ -191,6 +192,7 @@ bring_format() {
   out=$(kubectl -n cell-system logs job/cell-format --tail=200 2>&1) || true
   render format.yaml | kubectl delete --ignore-not-found -f - >/dev/null
   [ "$failed" = 0 ] || die "the cell's data did not come into this release's format: $out"
+  ! grep -xq "next cell-api" <<<"$out" || api_next=1
   while read -r kind ns name; do
     [ "$ns" != - ] || ns=default # kubectl ignores it for what has no namespace
     kubectl -n "$ns" delete "$kind" "$name" --ignore-not-found >/dev/null || note "$kind $name of an earlier release is still there"

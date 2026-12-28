@@ -34,7 +34,7 @@
   import type { PageProps } from "./pages/page";
   import { adoptZone } from "./lib/adoptzone";
 
-  let waiting = $state({ mail: 0, signin: 0 });
+  let waiting = $state({ mail: 0, signin: 0, update: 0 });
   onAway((on, what) => (waiting[what] += on ? 1 : -1));
   onWho(again.ask);
 

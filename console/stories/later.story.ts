@@ -1,10 +1,11 @@
 // The weeks and months after. Who and what comes and goes here is a story's own.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { setTimeout as wait } from "node:timers/promises";
 import { connectAssistant } from "./assistant.ts";
 import { entry, kubectl } from "./keeps/entry.ts";
 import { slide } from "./keys.ts";
-import { addApp, anna, api, app, asBefore, ask, comeIn, consoleURL, enters, expect, fallsOver, fill, forget, fresh, host, jonas, lea, letIn, lever, machine, mailsTo, modelSays, mondayMorning, newcomer, oldSide, phaseOf, remember, removeApp, shutOut, signIn, start, through, tom, tonightsUpdates } from "./people.ts";
+import { addApp, anna, api, app, asBefore, ask, comeIn, consoleURL, enters, expect, fallsOver, fill, forget, fresh, host, jonas, lea, letIn, lever, machine, mailsTo, modelSays, mondayMorning, newcomer, newRelease, oldSide, phaseOf, remember, removeApp, shutOut, signIn, start, startURL, through, tom, tonightsUpdates } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A3", async ({ must, as, undo }) => {
@@ -471,5 +472,34 @@ story("C10", async ({ must, as, browser, undo }) => {
     await phone.getByRole("button", { name: /^Leas ThinkPad.*Gesperrt/ }).click();
     await remember(phone, lea);
     await expect(phone.getByText("Er hat es gehört und ist zu.")).toBeVisible();
+  });
+});
+
+story("C12", async ({ must, as, undo }) => {
+  const page = await as(anna), sheet = page.getByRole("dialog");
+  undo(() => api(page, "DELETE", "/v0/groups/night-shift"));
+  await page.goto("/access");
+  await page.getByRole("button", { name: "New group" }).click();
+  await sheet.getByRole("textbox", { name: "Name" }).fill("Night shift");
+  const form = () => kubectl(["-n", "cell-system", "get", "configmap", "cell-format", "-o", "jsonpath={.data.format}"]), today = form();
+  // Somebody asks for each of them ten times a second until the release is in.
+  let done = false;
+  const missed: string[] = [];
+  const release = newRelease().finally(() => (done = true));
+  const asked = Promise.all([`${consoleURL}/`, `${consoleURL}/v0/login`, `${startURL}/`].map(async (url) => {
+    for (; !done; await wait(100)) {
+      const at = new Date().toISOString(), got = await page.request.get(url, { timeout: 5000 }).then((a) => a.status(), (e: Error) => e.message.split("\n")[0]);
+      if (got !== 200) missed.push(`${at} ${url}: ${got}`);
+    }
+  }));
+  await must("What she changes just then goes through by itself, and a line says why it takes a moment.", async () => {
+    await expect.poll(form).not.toBe(today);
+    await sheet.getByRole("button", { name: "Create the group" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "The platform updates itself right now." })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: `Let ${lea.name} in` })).toBeVisible({ timeout: 60_000 });
+  });
+  await must("The console and everyone's start page answer the whole time.", async () => {
+    await Promise.all([release, asked]);
+    expect(missed).toEqual([]);
   });
 });

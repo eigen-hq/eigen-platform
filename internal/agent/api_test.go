@@ -45,8 +45,10 @@ func TestAPIWaitsForWhatStarts(t *testing.T) {
 // so is a tool call that changes something, under its key, so it runs once
 // (E-1055). What the harness itself sends goes out once: its caller knows
 // whether to send it again. A tool does not wait long for a read that fails.
+// What the API says it did not begin, as while an update is at the cell's
+// data, everybody sends again until it is done (E-1580).
 func TestAPIAway(t *testing.T) {
-	const cutOff = 0
+	const cutOff, updating = 0, -1
 	tool := withCall(context.Background(), 7)
 	for name, tc := range map[string]struct {
 		ctx         context.Context
@@ -59,6 +61,8 @@ func TestAPIAway(t *testing.T) {
 		"the harness's post":  {context.Background(), "POST", []int{cutOff}, 0, 1},
 		"a change that fails": {tool, "POST", []int{500}, 500, 1},
 		"a tool's read":       {tool, "GET", []int{500, 500, 500, 500}, 500, 3},
+		"during an update":    {context.Background(), "POST", []int{updating, updating, updating, updating, updating}, 200, 6},
+		"a tool in an update": {tool, "POST", []int{updating, updating, updating, updating, updating}, 200, 6},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -75,7 +79,14 @@ func TestAPIAway(t *testing.T) {
 				if len(keys) > len(tc.fails) {
 					return
 				}
-				if code := tc.fails[len(keys)-1]; code != cutOff {
+				switch code := tc.fails[len(keys)-1]; code {
+				case cutOff:
+				case updating:
+					w.Header().Set("Retry-After", "0")
+					w.WriteHeader(http.StatusServiceUnavailable)
+					_, _ = w.Write([]byte(`{"error":"The platform updates itself right now","code":"updating"}`))
+					return
+				default:
 					w.WriteHeader(code)
 					return
 				}

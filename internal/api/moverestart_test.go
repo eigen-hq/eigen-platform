@@ -131,6 +131,50 @@ func TestMoveGoesOnAfterRestart(t *testing.T) {
 	}
 }
 
+// meanwhile does something else as soon as a mail is brought in.
+type meanwhile struct {
+	*fakeArchive
+	do func()
+}
+
+func (m *meanwhile) Import(ctx context.Context, account, folder string, msg stalwart.Message, raw []byte) error {
+	if m.do != nil {
+		m.do()
+		m.do = nil
+	}
+	return m.fakeArchive.Import(ctx, account, folder, msg, raw)
+}
+
+// An update that looks at the cell's data in the middle of a move does not end
+// it: what the move writes waits, and then it goes on (E-1580). One that failed
+// there would stay so; only one that stands still is taken up by the next API.
+func TestMoveWaitsForAnUpdate(t *testing.T) {
+	ctx := context.Background()
+	h, _, v := halfMoved(t, func(v *moveShared) { v.Run.Ended = new(time.Now()) })
+	h.writesAsKept(t)
+	looks, note := make(chan error, 1), updateLooks()
+	h.server.Mailboxes = &meanwhile{fakeArchive: h.server.Mailboxes.(*fakeArchive), do: func() { looks <- h.kube.Create(ctx, note) }}
+	// Somebody started it, and has their answer long before.
+	if code, body := h.do("POST", "/v0/move-in", "admin", map[string]any{"folder": v.Run.Folder}); code != http.StatusAccepted {
+		t.Fatalf("the move did not start: %d %v", code, body)
+	}
+	if err := <-looks; err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if run, _, err := h.server.moveNow(ctx); err != nil || run.Ended != nil {
+		t.Errorf("the update ended the move: %+v %v", run, err)
+	}
+	if err := h.kube.Delete(ctx, note); err != nil {
+		t.Fatal(err)
+	}
+	for _, st := range waitMoved(t, h.server).Steps {
+		if (st.Name == "mail" || st.Name == "apps") && st.Phase != string(cellv1.RunCompleted) {
+			t.Errorf("after the update: %+v", st)
+		}
+	}
+}
+
 // What another pod still runs is left alone; what cannot go on ends and
 // says why; what may work later stays.
 func TestMoveThatDoesNotGoOn(t *testing.T) {
