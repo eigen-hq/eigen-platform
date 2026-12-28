@@ -89,7 +89,7 @@ func TestRounds(t *testing.T) {
 	if len(sent) != 1 || sent[0].subject != "I looked after your IT and recommend something" {
 		t.Fatalf("the letter: %v", sent)
 	}
-	for _, want := range []string{"All runs. Paperless fills its disk by the end of January.", "- I gave the wiki more memory.", "- Give Paperless 20 GB more. Else it takes no scans from then on.", "https://console.cell.example.com/agents/round-20261221"} {
+	for _, want := range []string{"All runs. Paperless fills its disk by the end of January.", "- I gave the wiki more memory.", "- Give Paperless 20 GB more\n  Else it takes no scans from then on.", "https://console.cell.example.com/agents/round-20261221"} {
 		if !strings.Contains(sent[0].body, want) {
 			t.Errorf("the letter lacks %q:\n%s", want, sent[0].body)
 		}

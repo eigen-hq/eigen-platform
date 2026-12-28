@@ -52,8 +52,8 @@ func TestSummary(t *testing.T) {
 	if err := s.Summarize(ctx, now); err != nil || len(bodies) != 1 {
 		t.Fatalf("with one a day old: %v %v", err, bodies)
 	}
-	if b := bodies[0]; !strings.Contains(b, "2 changes ran by themselves") || !strings.Contains(b, "- wiki was restarted by the agent ops on ") ||
-		!strings.Contains(b, "https://console.cell.example.com/changes") || !strings.Contains(b, "Why: It hung.") || strings.Contains(b, "t-1") ||
+	if b := bodies[0]; !strings.Contains(b, "- wiki (") || !strings.Contains(b, "\n  Restarted. By the agent ops. It hung.\n") ||
+		!strings.Contains(b, "https://console.cell.example.com/changes") || strings.Contains(b, "t-1") ||
 		// The time as the office in Sydney reads it, UTC beside it (E-426).
 		!strings.Contains(b, now.Add(-time.Hour).In(sydney).Format("2006-01-02 15:04 MST")+" (") {
 		t.Errorf("summary: %s", b)

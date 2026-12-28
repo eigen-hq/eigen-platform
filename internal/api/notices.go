@@ -710,38 +710,32 @@ func (s *Server) morningLetter(items []inboxItem, now time.Time) cell.Letter {
 	default:
 		l.Subject = "Waits for you: " + title
 	}
-	lines, more := []string{}, ""
 	for _, it := range items[:min(len(items), noticeLines)] {
-		lines = append(lines, "- "+waitsLine(it, now))
+		l.Rows = append(l.Rows, waitsRow(it, now))
 	}
-	switch n := len(items) - noticeLines; {
-	case n == 1:
-		more = "One more thing is on your page."
-	case n > 1:
-		more = fmt.Sprintf("%d more things are on your page.", n)
+	if n := len(items) - noticeLines; n > 0 {
+		l.Rows = append(l.Rows, cell.Row{Name: fmt.Sprintf("And %d more", n)})
 	}
-	l.Say = []string{strings.Join(lines, "\n"), more}
-	l.About = "It comes once in the morning, and only when there is something new. You turn it off on your own page, under your initials."
+	l.About = "You turn this mail off on your own page, under your initials."
 	if at := s.phoneLink(); at != "" {
-		l.About = fmt.Sprintf("It comes once in the morning, and only when there is something new. Rather on your phone? Open %s there. You turn it off on your own page, under your initials.", at)
+		l.About = fmt.Sprintf("Rather on your phone? Open %s there. You turn this mail off on your own page, under your initials.", at)
 	}
 	return l
 }
 
-// waitsLine names one thing in a mail, where it waits and until when.
-func waitsLine(it inboxItem, now time.Time) string {
-	title, d := oneLine(it.Title, 160), dueOf(it, now)
+// waitsRow is one thing in a mail: where it waits and until when.
+func waitsRow(it inboxItem, now time.Time) cell.Row {
+	r, d := cell.Row{Name: oneLine(it.Title, 160), About: it.AppTitle, Theirs: it.AppTitle != ""}, dueOf(it, now)
 	switch {
 	case it.AppTitle == "":
-		return title
 	case d.late:
-		return fmt.Sprintf("%s, overdue: %s", it.AppTitle, title)
+		r.Beside = "Overdue"
 	case d.today && d.at != "":
-		return fmt.Sprintf("%s, until %s today: %s", it.AppTitle, d.at, title)
+		r.Beside = fmt.Sprintf("until %s today", d.at)
 	case d.today:
-		return fmt.Sprintf("%s, until this evening: %s", it.AppTitle, title)
+		r.Beside = "until this evening"
 	case d.tomorrow:
-		return fmt.Sprintf("%s, until tomorrow: %s", it.AppTitle, title)
+		r.Beside = "until tomorrow"
 	}
-	return it.AppTitle + ": " + title
+	return r
 }

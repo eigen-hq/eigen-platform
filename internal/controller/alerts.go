@@ -213,8 +213,8 @@ func (r *AlertReconciler) allHarmless(ctx context.Context, a *cellv1.Alert) (boo
 func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg cell.Config, mistaken bool) cell.Letter {
 	title := cmp.Or(app.Spec.Title, app.Name)
 	rule := cell.RuleText(a.Spec.Rule)
-	l := cell.Letter{Feels: cell.Worried, See: "Look at it and decide", Link: fmt.Sprintf("https://%s/malware/%s", cfg.Host("console"), a.Name), Raw: cell.AlertSeen(a), Domain: cfg.Domain}
-	did := "The cell has done nothing yet: the app runs as before, and you decide."
+	l := cell.Letter{Feels: cell.Worried, App: cell.MarkOf(app), See: "Look at it and decide", Link: fmt.Sprintf("https://%s/malware/%s", cfg.Host("console"), a.Name), Raw: cell.AlertSeen(a), Domain: cfg.Domain}
+	did := "It still runs."
 	switch {
 	case a.Status.Cut != "" && cr != nil && cr.Status.RolledOutAt == nil && finished(cr.Status.Phase):
 		l.Subject = title + " " + rule.Short + " and still runs: please act now"
@@ -238,20 +238,19 @@ func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg c
 		l.Subject = title + " " + rule.Short + ": is that its work?"
 		l.Feels = cell.Asks
 	}
-	often := ""
 	if a.Status.Count > 1 {
-		often = fmt.Sprintf(" The cell saw it %d times since %s.", a.Status.Count, a.Status.FirstAt.UTC().Format(cell.Stamp))
+		l.Facts = []cell.Fact{{Name: "Seen", Is: fmt.Sprintf("%d times", a.Status.Count)}, {Name: "First", Is: a.Status.FirstAt.UTC().Format(cell.Stamp)}}
 	}
 	agent := "The agent could not tell whether this is an attack: " + a.Status.Reason
 	switch a.Status.Verdict {
 	case "":
-		agent = "The agent has not looked at it yet. What it thinks will be on the page below."
+		agent = "The agent has not looked at it yet."
 	case cellv1.VerdictHarmless:
 		agent = "The agent thinks this is the app's normal work, not an attack: " + a.Status.Reason
 	case cellv1.VerdictMalicious:
 		agent = "The agent thinks this is an attack: " + a.Status.Reason
 	}
-	todo := "What to do:\n\n"
+	todo := ""
 	if a.Status.Cut != "" {
 		todo += "- The app does this for its work? Open the alert and press Let it run again, or Allow it for good, so it is not stopped for this again.\n"
 		no := "- It does not, or you are not sure? "
@@ -272,7 +271,7 @@ func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg c
 		todo += "- The app does this for its work? Open the alert and press It is harmless, or Allow it for good.\n" +
 			"- It does not, or you are not sure? Press Disconnect it there. Nothing is lost by that, and you can put it back any time."
 	}
-	l.Say, l.More = []string{title + " did something apps rarely do. " + rule.Did + often, did, agent}, []string{rule.Why, todo}
+	l.Say, l.More = []string{rule.Did, did, agent}, []string{rule.Why, todo}
 	return l
 }
 
@@ -283,10 +282,10 @@ func falseAlarm(l cell.Letter, title string, a *cellv1.Alert) cell.Letter {
 	l.See, l.Feels = "Let it run again", cell.Sorry
 	l.Say = []string{
 		title + " did something that attackers do too, so the cell disconnected it at once. The agent then looked at it and thinks it is the app's normal work: " + a.Status.Reason,
-		"Until you decide, nobody can open the app, and it sends nothing out. Its data stays as it is.",
-		"I recommend that you open the alert and press Let it run again. If it stops for this again, press Allow it for good."}
+		"Until you decide, nobody can open it. Its data stays as it is.",
+		"I recommend Let it run again. If it stops for this again, press Allow it for good."}
 	l.More = []string{
-		"You do not trust it? Leave it disconnected. Nothing gets worse by waiting, and you can ask the agent there.",
+		"You do not trust it? Leave it disconnected. Nothing gets worse by waiting.",
 	}
 	return l
 }

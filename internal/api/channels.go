@@ -107,7 +107,7 @@ func (s *Server) sendTest(ctx context.Context, name, u string) error {
 		return err
 	}
 	subject, body := cell.Letter{Subject: "It works: your cell reaches you here", Feels: cell.Glad,
-		Say: []string{"This is only a test. From now on you hear here when your cell needs you."}, Raw: "channel " + name, Domain: cfg.Domain}.In(company, zone)
+		Say: []string{"This was a test."}, Domain: cfg.Domain}.In(company, zone)
 	if err := send(ctx, u, subject, body); err != nil {
 		return errorf(http.StatusBadRequest, "The test message did not reach %s | The server is there, but it did not take it. | Check the address and what the server allows. | raw: %v", name, err)
 	}

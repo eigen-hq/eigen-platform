@@ -677,11 +677,11 @@ func (s *Server) mailPerson(ctx context.Context, now *requestsNow, r *outreach, 
 				break
 			}
 			l.Subject = "Not this time: " + v.Title
-			l.Say = []string{"An admin of your company looked at your request and said no. Their reason: " + q.Status.Why}
+			l.Say = []string{"An admin declined it: " + q.Status.Why}
 			if firstLine(q.Spec.What) != v.Title && q.Spec.What != "" {
 				l.More = append(l.More, "You had written: "+q.Spec.What)
 			}
-			l.Say = append(l.Say, "If you still need it, ask again and say what you need it for. That helps them decide.")
+			l.Say = append(l.Say, "Still need it? Ask again and say what for.")
 			back("Ask again in %s", "You can ask where you asked before. If you use your own assistant, tell it: \"ask again for my last request\", and why it matters.")
 		}
 		if v.App != nil && v.App.URL != "" {
@@ -707,13 +707,13 @@ func (s *Server) tellAdmins(ctx context.Context, now *requestsNow, r *outreach, 
 		}
 		if err := r.tell(ctx, s, q.Spec.Person.ID, func(lang string) cell.Letter {
 			title := now.in(lang).title(q)
-			l := cell.Letter{Subject: who + " asks for: " + title, Feels: cell.Asks, Say: []string{who + " asks for: " + title + "."}, See: "Look at it and decide",
+			l := cell.Letter{Subject: who + " asks for: " + title, Feels: cell.Asks, See: "Look at it and decide",
 				Link: fmt.Sprintf("https://%s/changes/requests/%s", r.cfg.Host("console"), q.Name), Raw: q.Status.Failed, Domain: r.cfg.Domain}
 			if q.Spec.What != "" {
 				l.Say = []string{"In their own words: " + q.Spec.What}
 			}
 			if q.Status.Failed != "" {
-				l.Say = append(l.Say, "It was approved before, but setting it up did not work. It needs another look.")
+				l.Say = append(l.Say, "It was approved before, but setting it up did not work.")
 			}
 			return l
 		}); err != nil {

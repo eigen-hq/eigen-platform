@@ -36,6 +36,9 @@ Nobody signed in to it yet, but it is here for less than 30 days.
 {~count} who may open it may not open {title} yet.
   {count|1 person=Eine Person, die sie öffnen darf, darf|{count}, die sie öffnen dürfen, dürfen} {title} noch nicht öffnen.
 
+1 more step
+  noch 1 Schritt
+
 1 rule
   1 Regel
 
@@ -84,9 +87,6 @@ Nobody signed in to it yet, but it is here for less than 30 days.
 1 image
   1 Image
 
-1 more step
-  noch 1 Schritt
-
 1 shared mailbox
   1 geteiltes Postfach
 
@@ -95,6 +95,9 @@ Nobody signed in to it yet, but it is here for less than 30 days.
 
 1 more minute
   1 weitere Minute
+
+{#n} more steps
+  noch {n} Schritte
 
 {#n} rules
   {n} Regeln
@@ -143,9 +146,6 @@ Nobody signed in to it yet, but it is here for less than 30 days.
 
 {#n} images
   {n} Images
-
-{#n} more steps
-  noch {n} Schritte
 
 {#n} shared mailboxes
   {n} geteilte Postfächer

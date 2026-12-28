@@ -425,7 +425,7 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 		u, _ := userNamed(users, name)
 		return cmp.Or(u.Name, name)
 	}
-	who, help := cmp.Or(called(a.Actor), "someone"), "If you know about it, all is well. If not, tell the Ops agent right away: it checks what else happened and helps you undo it."
+	who, help := cmp.Or(called(a.Actor), "someone"), "If not, tell the Ops agent right away: it checks what else happened and helps you undo it."
 	switch a.ActorKind {
 	case store.ByAgent:
 		who = cell.Who(a.Actor)
@@ -433,19 +433,19 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 		who = "the cell itself"
 	default:
 		if mine := reader != nil && a.Actor == reader.Username; mine && throughAssistant(a) {
-			who, help = "your assistant", "If you asked it to, all is well. If not, sign it out right away under Your assistant, then tell the Ops agent: it checks what else happened and helps you undo it."
+			who, help = "your assistant", "If you did not ask it to, sign it out right away under Your assistant, then tell the Ops agent: it checks what else happened and helps you undo it."
 			break
 		}
 		if who == "someone" {
 			break
 		}
-		help = "If you know about it, all is well. If not, ask " + who + ". If they do not know either, tell the Ops agent right away: it checks what else happened and helps you undo it."
+		help = "If not, ask " + who + ". If they do not know either, tell the Ops agent right away: it checks what else happened and helps you undo it."
 		if throughAssistant(a) {
 			who = "the assistant of " + who
 		}
 	}
 	what = securityWords(a, who, called)
-	at := fmt.Sprintf("%s. That was on %s.", strings.TrimSuffix(what, "."), a.StartedAt.UTC().Format(cell.Stamp))
+	at := []cell.Fact{{Name: "When", Is: a.StartedAt.UTC().Format(cell.Stamp)}}
 	if reader != nil && !slices.Contains(reader.Groups, GroupAdmins) {
 		// They run nothing here: whom to ask is all that helps, no page.
 		var admins []string
@@ -455,11 +455,10 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 			}
 		}
 		slices.Sort(admins)
-		return what, cell.Letter{Subject: "Did you know? " + what, Feels: cell.Asks, Say: []string{at,
-			"If you know about it, all is well. If not, ask " + cmp.Or(oneOf(admins), "an admin of your company") + " right away: they see what happened, and can undo it."},
+		return what, cell.Letter{Subject: "Did you know? " + what, Feels: cell.Asks, Facts: at, Say: []string{"If not, ask " + cmp.Or(oneOf(admins), "an admin of your company") + " right away: they see what happened, and can undo it."},
 			Domain: cfg.Domain}
 	}
-	l = cell.Letter{Subject: "Did you know? " + what, Feels: cell.Asks, Say: []string{at, help},
+	l = cell.Letter{Subject: "Did you know? " + what, Feels: cell.Asks, Facts: at, Say: []string{help},
 		See: "See what happened", Link: fmt.Sprintf("https://%s/audit", cfg.Host("console")),
 		Raw: fmt.Sprintf("%s by %s on %s", a.Action, a.Actor, strings.Join(a.Targets, ", ")), Domain: cfg.Domain}
 	if a.Detail != "" {
@@ -470,10 +469,10 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 	}
 	if a.Action == leaveAction {
 		l.Subject, l.Feels = what, ""
-		l.Say[1] = "You do not have to do anything."
+		l.Say = nil
 		if a.Outcome == store.Failed {
 			l.Feels = cell.Worried
-			l.Say[1] = "Something could not be closed, so they may still get in somewhere. Open Team and look at them: it says what is still open."
+			l.Say = []string{"Something could not be closed, so they may still get in somewhere. Their page under Team says where."}
 		}
 	}
 	return what, l

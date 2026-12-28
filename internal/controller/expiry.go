@@ -164,9 +164,8 @@ func (r *ExpiryReconciler) warn(ctx context.Context, app *cellv1.App, expires, n
 	}
 	day := expires.In(loc).Format("Monday, 2 January 2006")
 	title := cmp.Or(app.Spec.Title, app.Name)
-	l := cell.Letter{Subject: fmt.Sprintf("Do you still need %s? It goes on %s", title, expires.In(loc).Format("Monday, 2 January")), Say: []string{
-		fmt.Sprintf("You have not opened your app %s for %d days. To keep things tidy, the cell removes it with its data on %s.", title, int(now.Sub(expires.Add(-expireAfter)).Hours()/24), day),
-		"Want to keep it? Just open it once before then. If you do not need it any more, you do not have to do anything."},
+	l := cell.Letter{Subject: fmt.Sprintf("Do you still need %s? It goes on %s", title, expires.In(loc).Format("Monday, 2 January")), App: cell.MarkOf(app), Say: []string{
+		fmt.Sprintf("You have not opened it for %d days. Open it once before %s to keep it. Otherwise it goes, with its data.", int(now.Sub(expires.Add(-expireAfter)).Hours()/24), day)},
 		See: "Open it and keep it", Link: link, Domain: cfg.Domain}
 	if err := notify.Sender(r.Send).Mail(ctx, r.Client, *m, []cell.Reader{to}, l); err != nil {
 		return fmt.Errorf("expiry warning for %s: %w", app.Name, err)

@@ -40,9 +40,8 @@ There is no department {name}
 It may have been removed or renamed.
   Vielleicht wurde sie entfernt oder umbenannt.
 
-// {what}: All AI together | The search of the knowledge | …
-{~what}: {#spent} of {#cap} {currency} spent this month.
-  {what}: diesen Monat {spent} von {cap} {currency} ausgegeben.
+{#spent} of {#cap} {currency}
+  {spent} von {cap} {currency}
 
 All AI together
   Die gesamte KI
@@ -65,30 +64,21 @@ The search of the knowledge
 An AI budget is used up
   Ein KI-Budget ist aufgebraucht
 
-An AI budget for this month is used up:
-  Ein KI-Budget für diesen Monat ist aufgebraucht:
+Agents, apps and tools that use it pause until next month, or until you raise it. What people ask the agents waits and is not lost.
+  Agenten, Apps und Werkzeuge, die es nutzen, pausieren bis zum nächsten Monat oder bis du es erhöhst. Fragen an die Agenten warten und gehen nicht verloren.
 
-Agents, apps and tools that use it pause now, and the search of the knowledge finds exact words only. What people ask the agents waits and is not lost. The rest keeps running: your apps, your backups and your updates.
-  Agenten, Apps und Werkzeuge, die es nutzen, machen jetzt Pause, und die Suche im Wissen findet nur noch genaue Wörter. Was Personen die Agenten fragen, wartet und geht nicht verloren. Alles andere läuft weiter: deine Apps, deine Backups und deine Updates.
-
-At the start of next month everything goes on by itself. If it should go on now, raise the budget: what waits goes on at once.
-  Anfang nächsten Monats geht alles von selbst weiter. Soll es schon jetzt weitergehen, erhöhe das Budget: Dann geht es auch mit dem, was wartet, sofort weiter.
+Your apps, backups and updates keep running. The search of the knowledge finds exact words only.
+  Deine Apps, Backups und Updates laufen weiter. Die Suche im Wissen findet nur noch genaue Wörter.
 
 An AI budget is nearly used up
   Ein KI-Budget ist fast aufgebraucht
 
-An AI budget for this month is nearly used up:
-  Ein KI-Budget für diesen Monat ist fast aufgebraucht:
-
-Everything still works. Once a budget is used up, agents, apps and tools that use it pause until next month, and the search of the knowledge finds exact words only.
-  Noch läuft alles. Ist ein Budget aufgebraucht, pausieren die Agenten, Apps und Programme, die es nutzen, bis zum nächsten Monat, und die Suche im Wissen findet nur noch die genauen Wörter.
-
-Is that fine for you? Then you do not have to do anything. If they should go on, raise the budget.
-  Passt das so? Dann musst du nichts tun. Sollen sie weiterarbeiten, erhöhe das Budget.
+Once it is used up, agents, apps and tools that use it pause until next month, or until you raise it.
+  Ist es aufgebraucht, pausieren die Agenten, Apps und Werkzeuge, die es nutzen, bis zum nächsten Monat oder bis du es erhöhst.
 
 // {unpriced}: any
-I do not know what {~unpriced} costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under "What a model costs".
-  Ich weiß nicht, was {unpriced} kostet. Deshalb rechne ich es als teuer und warne dich vielleicht zu früh. Der Preis steht auf der Seite deines Anbieters. Trage ihn unter „Was ein Modell kostet“ ein.
+I do not know what {~unpriced} costs, so I count it as expensive and may warn you too early. Enter the price under "What a model costs".
+  Ich weiß nicht, was {unpriced} kostet. Deshalb rechne ich es als teuer und warne dich vielleicht zu früh. Trage den Preis unter „Was ein Modell kostet“ ein.
 
 See the AI budget
   KI-Budget ansehen

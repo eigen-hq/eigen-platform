@@ -251,10 +251,17 @@ func (s *Server) tellKeepers(ctx context.Context, deploys []cellv1.Deploy) error
 		if len(to) > 0 {
 			v := s.viewAdaptation(app, deploys)
 			title := cmp.Or(app.Spec.Title, app.Name)
-			l := cell.Letter{Subject: fmt.Sprintf("Your changes to %s need a look", title), Feels: cell.Asks, Say: []string{v.Line}, See: "See what to do", Link: fmt.Sprintf("https://%s/apps/%s#changes", cfg.Host("console"), app.Name), Domain: cfg.Domain}
+			l := cell.Letter{Subject: fmt.Sprintf("Your changes to %s need a look", title), Feels: cell.Asks, App: cell.MarkOf(app), Say: []string{v.Line}, See: "See what to do", Link: fmt.Sprintf("https://%s/apps/%s#changes", cfg.Host("console"), app.Name), Domain: cfg.Domain}
 			if v.Task != nil {
-				l.Say = append(l.Say, "You or your coding tool can fix it. The page has the task for it, ready to copy.")
-				l.More, l.Quoted = []string{"This is the task, for whoever wants to read it here:"}, v.Task.Text
+				l.Say, l.See = append(l.Say, "You or your coding tool can fix it."), "Get the task"
+			}
+			if v.Fit != nil {
+				for _, c := range v.Fit.Collisions[:min(len(v.Fit.Collisions), 5)] {
+					l.Rows = append(l.Rows, cell.Row{Name: "`" + inCode(c.Path) + "`", About: bothSides(c.Kind)})
+				}
+				if n := int(v.Fit.CollisionCount) - len(l.Rows); n > 0 && len(l.Rows) > 0 {
+					l.Rows = append(l.Rows, cell.Row{Name: fmt.Sprintf("And %d more", n)})
+				}
 			}
 			if err := s.post(ctx, *mail, to, l); err != nil {
 				return err
@@ -666,6 +673,19 @@ func fitTask(app *cellv1.App, d, ran *cellv1.Deploy) *adaptTask {
 	p("- Our changes still do what they are for, and the app builds from the recipe in the repository (its Dockerfile).")
 	p("- It is pushed. Nobody has to tell the cell: it looks every few minutes, builds it, tries it on a copy of the app with its data and then updates the app.")
 	return &adaptTask{Title: title, Text: b.String()}
+}
+
+// bothSides is collisionWords for a person's mail.
+func bothSides(kind string) string {
+	switch {
+	case strings.Contains(kind, "modify/delete"):
+		return "Changed on one side, deleted on the other"
+	case strings.Contains(kind, "rename"):
+		return "Moved on one side, changed on the other"
+	case strings.Contains(kind, "add/add"):
+		return "Added on both sides"
+	}
+	return "Changed on both sides"
 }
 
 func collisionWords(kind string) string {

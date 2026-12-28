@@ -97,39 +97,32 @@ func (r *Rounds) post(ctx context.Context, t *cellv1.Task, now time.Time) error 
 // what the agent recommends.
 func roundLetter(t *cellv1.Task, cfg cell.Config) cell.Letter {
 	a := t.Status.Letter.Answer
-	list := func(head string, items []string) string {
-		if len(items) == 0 {
-			return ""
-		}
-		return head + "\n- " + strings.Join(items, "\n- ")
-	}
-	var found, advice []string
+	var found []string
+	var advice []cell.Row
 	for _, f := range a.Findings {
 		if f.Status != "ruledOut" {
 			found = append(found, agentWords(f.Claim))
 		}
 	}
 	for _, o := range a.Options {
-		s := agentWords(o.Title)
-		if o.Why != "" {
-			s = strings.TrimRight(s, ".") + ". " + agentWords(o.Why)
-		}
-		advice = append(advice, s)
+		advice = append(advice, cell.Row{Name: strings.TrimRight(agentWords(o.Title), "."), About: agentWords(o.Why), Theirs: true})
 	}
-	subject, see, feels := "I looked after your IT: all is well", "Read it in the console", cell.Glad
+	subject, see, feels := "I looked after your IT: all is well", "Read more", cell.Glad
 	say, more := []string{agentWords(a.Summary)}, []string(nil)
 	switch {
 	case len(advice) > 0:
-		subject, see, feels = "I looked after your IT and recommend something", "Approve it, or ask me about it", cell.Asks
-		say, more = append(say, list("What I recommend:", advice)), []string{list("What I found:", found)}
+		subject, see, feels = "I looked after your IT and recommend something", "Approve or ask me", cell.Asks
+		if len(found) > 0 {
+			more = []string{"What I found:\n- " + strings.Join(found, "\n- ")}
+		}
 		if len(advice) > 1 {
 			subject = fmt.Sprintf("I looked after your IT and recommend %d things", len(advice))
 		}
 	case len(found) > 0:
 		subject, feels = "I looked after your IT: here is what I found", ""
-		say = append(say, list("What I found:", found))
+		say = append(say, "- "+strings.Join(found, "\n- "))
 	}
-	return cell.Letter{Subject: subject, Feels: feels, Say: say, More: more,
+	return cell.Letter{Subject: subject, Feels: feels, Say: say, Rows: advice, More: more,
 		See: see, Link: "https://" + cfg.Host("console") + "/agents/" + t.Name, Domain: cfg.Domain}
 }
 

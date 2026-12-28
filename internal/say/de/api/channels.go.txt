@@ -16,8 +16,8 @@ Connect it again if you want messages there.
 It works: your cell reaches you here
   Es klappt: Hier erreicht dich deine Plattform
 
-This is only a test. From now on you hear here when your cell needs you.
-  Das ist nur ein Test. Ab jetzt erfährst du hier, wenn deine Plattform dich braucht.
+This was a test.
+  Das war ein Test.
 
 The test message did not reach {name}
   Die Testnachricht ist bei {name} nicht angekommen

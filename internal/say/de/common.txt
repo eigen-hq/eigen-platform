@@ -43,9 +43,6 @@ A model the cell runs itself starts with cell-, then small letters, digits and d
 About 2000 characters are the most.
   Höchstens etwa 2000 Zeichen sind möglich.
 
-About this mail:
-  Zu dieser Mail:
-
 Add a machine first.
   Füge zuerst einen Server hinzu.
 
@@ -66,6 +63,9 @@ An app
 
 An app asked for it in your name.
   Eine App wollte das in deinem Namen tun.
+
+And {#n} more
+  Und {n} weitere
 
 App {name} did not answer as it should
   Die App {name} hat nicht so geantwortet, wie sie soll
@@ -162,6 +162,9 @@ Code
 Company
   Firma
 
+Computer
+  Computer
+
 Contact
   Kontakt
 
@@ -200,8 +203,8 @@ Failed
 Fill in one, then save.
   Fülle mindestens eins aus und speichere dann.
 
-For technicians:
-  Für die Technik:
+From
+  Von
 
 // {name}: Support | person
 Give {~name} another address first.
@@ -293,6 +296,9 @@ It may be old or mistyped.
 
 It starts with https://.
   Am Anfang steht https://.
+
+It still runs.
+  Die App läuft weiter.
 
 It takes small letters, digits and dashes, 40 at most, a letter first.
   Möglich sind Kleinbuchstaben, Ziffern und Bindestriche, höchstens 40 Zeichen. Am Anfang steht ein Buchstabe.
@@ -534,9 +540,6 @@ See yours under Your own apps.
 
 Send it again.
   Schicke sie erneut.
-
-Sent by your cell
-  Gesendet von deiner Plattform
 
 Set that place again to use it.
   Richte den Ort wieder ein, wenn du es nutzen willst.
@@ -932,9 +935,6 @@ Yes
 You cannot open this app
   Du kannst diese App nicht öffnen
 
-You do not have to do anything.
-  Du musst nichts tun.
-
 You see an older state.
   Du siehst einen älteren Stand.
 
@@ -1009,9 +1009,6 @@ database
 
 devices
   Geräte
-
-disconnected from the network
-  vom Netz getrennt
 
 // {name}: backups
 export {~name}
@@ -1122,9 +1119,6 @@ ok
 on
   =
 
-on {@utc}
-  am {utc}
-
 people
   =
 
@@ -1152,9 +1146,6 @@ rejected by {by}
 remove
   =
 
-removed
-  =
-
 // {n}: …
 removed {~n}
   {n} entfernt
@@ -1179,6 +1170,9 @@ running {~says}
 
 settings
   Einstellungen
+
+since {@~at}
+  seit dem {at}
 
 start
   =
@@ -1227,9 +1221,6 @@ the company
 
 the database
   die Datenbank
-
-the default branch
-  der Standard-Branch
 
 the first one is being made
   sie wird gerade geholt
@@ -1306,9 +1297,6 @@ warn
 
 {#n} files collide
   {n} Dateien überschneiden sich
-
-{#n} more
-  =
 
 {#n} people
   {n} Personen

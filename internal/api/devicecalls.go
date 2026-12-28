@@ -8,7 +8,6 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -257,29 +256,28 @@ func (s *Server) lose(w http.ResponseWriter, r *http.Request, c *Caller, personI
 // everywhere: they may not be the one who reported it.
 func (s *Server) mailLost(ctx context.Context, d store.Device) error {
 	return s.mailOwner(ctx, d, func(p keycloak.User, users []keycloak.User) cell.Letter {
-		name := ""
+		var facts []cell.Fact
 		if d.Report != nil {
-			name = " " + d.Report.Name
+			facts = append(facts, cell.Fact{Name: "Computer", Is: d.Report.Name})
 		}
-		by := fmt.Sprintf("Your computer%s was reported lost.", name)
 		if d.Care.LostBy == d.Person {
-			by = fmt.Sprintf("You reported your computer%s lost.", name)
+			facts = append(facts, cell.Fact{Name: "Reported by", Is: "you"})
 		} else if i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == d.Care.LostBy }); i >= 0 {
-			by = fmt.Sprintf("%s reported your computer%s lost.", cmp.Or(users[i].Name, d.Care.LostBy), name)
+			facts = append(facts, cell.Fact{Name: "Reported by", Is: cmp.Or(users[i].Name, d.Care.LostBy)})
 		}
 		role := RoleOf(p.Groups)
 		mail := "Give your mail programs a new password."
 		if role != RoleAdmin {
 			mail = "If you read mail in a mail program, it needs a new password. An admin makes one for you."
 		}
-		back, see := "If you have the computer, open Devices, click it and press It turned up. It unlocks within a minute of being on.", "Sign in and see your computers"
+		back, see := "Found it? Open Devices, click it and press It turned up. It unlocks within a minute of being on.", "Sign in and see your computers"
 		if role == RoleNone && s.start() != nil {
-			back, see = "If you have the computer, open its page and slide the lock back. It unlocks within a minute of being on.", "Sign in and see your computer"
+			back, see = "Found it? Open its page and slide the lock back. It unlocks within a minute of being on.", "Sign in and see your computer"
 		}
-		return cell.Letter{Subject: "Your computer is reported lost, so you are signed out everywhere", Feels: cell.Worried, Say: []string{
-			by + " It locks itself as soon as it is on and online.",
-			"What to do now:\n- Sign in again on the devices you still have.\n- " + mail},
-			More: []string{"You are signed out on your phone and other computers too, because nobody can tell which sign-in was on the lost one. Your account and your files on the cell are safe.", back},
+		return cell.Letter{Subject: "Your computer is reported lost, so you are signed out everywhere", Feels: cell.Worried, Facts: facts, Say: []string{
+			"It locks itself as soon as it is on and online.",
+			"- Sign in again on the devices you still have.\n- " + mail},
+			More: []string{"Your account and your files on the cell are safe.", back},
 			See:  see, Link: s.devicePage(p.Groups, d.ID), Domain: strings.TrimPrefix(s.APIHost, "api.")}
 	})
 }
@@ -702,7 +700,6 @@ func (s *Server) mailOwner(ctx context.Context, d store.Device, write func(p key
 	if l.Subject == "" {
 		return nil
 	}
-	l.Say = append([]string{hello(*p)}, l.Say...)
 	return s.post(ctx, *r.mail, []cell.Reader{reader(*p)}, l)
 }
 

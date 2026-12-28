@@ -76,11 +76,11 @@ Your code: {shown}
 Your code is {shown}.
   Dein Code ist {shown}.
 
-Type it where you changed your mail address. From then on the platform writes to you here. The code works for {@codeValid}.
-  Gib ihn dort ein, wo du deine Mailadresse geändert hast. Ab dann schreibe ich dir hierher. Der Code gilt {codeValid}.
+Type it where you changed your mail address. It works for {@codeValid}.
+  Gib ihn dort ein, wo du deine Mailadresse geändert hast. Er gilt {codeValid}.
 
-You did not ask for this? Then ignore this mail: without the code nothing changes.
-  Das warst nicht du? Dann kannst du diese Mail vergessen: Ohne den Code ändert sich nichts.
+Not you? Then ignore this mail. Without the code nothing changes.
+  Nicht du? Dann ignoriere diese Mail. Ohne den Code ändert sich nichts.
 
 The code did not reach {address}
   Der Code kam bei {address} nicht an

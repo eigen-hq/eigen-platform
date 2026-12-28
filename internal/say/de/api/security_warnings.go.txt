@@ -99,6 +99,12 @@ The cell is less protected now, changed by {~who}: {~open}
 The record of who changes sign-ins was off, and the cell turned it on again
   Das Protokoll, wer Anmeldungen ändert, war aus, und die Plattform hat es wieder eingeschaltet
 
+added
+  hinzugefügt
+
+removed
+  =
+
 an admin of the identity
   ein Admin der Anmeldung
 
@@ -108,9 +114,6 @@ in the identity's own admin console
 // {x}: added  | removed 
 {~x}{user}, in the identity's own admin console
   {x|added ={user} hinzugefügt|removed ={user} entfernt|{user}{x}}, direkt in der Verwaltung der Anmeldung
-
-added
-  hinzugefügt
 
 {roles}, in the identity's own admin console
   {roles}, direkt in der Verwaltung der Anmeldung
@@ -143,8 +146,8 @@ nobody at first: {~what}
 not yet everywhere, the cell tries again: {error}
   noch nicht überall, die Plattform versucht es weiter: {error}
 
-If you know about it, all is well. If not, tell the Ops agent right away: it checks what else happened and helps you undo it.
-  Weißt du davon, ist alles gut. Wenn nicht, sag gleich dem Ops-Agenten Bescheid: Er prüft, was sonst noch passiert ist, und hilft dir, es rückgängig zu machen.
+If not, tell the Ops agent right away: it checks what else happened and helps you undo it.
+  Wenn nicht, sag es sofort dem Ops-Agenten: Er prüft, was noch passiert ist, und hilft dir, es rückgängig zu machen.
 
 someone
   jemand
@@ -152,29 +155,26 @@ someone
 the cell itself
   die Plattform selbst
 
-If you asked it to, all is well. If not, sign it out right away under Your assistant, then tell the Ops agent: it checks what else happened and helps you undo it.
-  Hast du ihn darum gebeten, ist alles gut. Wenn nicht, melde ihn gleich unter „Dein Assistent“ ab, und sag dann dem Ops-Agenten Bescheid: Er prüft, was sonst noch passiert ist, und hilft dir, es rückgängig zu machen.
+If you did not ask it to, sign it out right away under Your assistant, then tell the Ops agent: it checks what else happened and helps you undo it.
+  Hast du ihn nicht darum gebeten, melde ihn sofort unter „Dein Assistent“ ab und sag es dem Ops-Agenten: Er prüft, was noch passiert ist, und hilft dir, es rückgängig zu machen.
 
 your assistant
   dein Assistent
 
 // {who}: an admin of the identity | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
-If you know about it, all is well. If not, ask {~who}. If they do not know either, tell the Ops agent right away: it checks what else happened and helps you undo it.
-  Weißt du davon, ist alles gut. Wenn nicht, frag {who|an admin of the identity=die Admins der Anmeldung|{who}}. Weiß man auch dort nichts davon, sag gleich dem Ops-Agenten Bescheid: Er prüft, was sonst noch passiert ist, und hilft dir, es rückgängig zu machen.
+If not, ask {~who}. If they do not know either, tell the Ops agent right away: it checks what else happened and helps you undo it.
+  Wenn nicht, frag {who}. Ist es auch dort nicht bekannt, sag es sofort dem Ops-Agenten: Er prüft, was noch passiert ist, und hilft dir, es rückgängig zu machen.
 
 // {who}: an admin of the identity | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
 the assistant of {~who}
   der Assistent von {who}
 
-That was on {@utc}.
-  Das war am {utc}.
-
 Did you know?
   Wusstest du das?
 
 // {oneOf}: an admin of your company
-If you know about it, all is well. If not, ask {~oneOf} right away: they see what happened, and can undo it.
-  Weißt du davon, ist alles gut. Wenn nicht, frag gleich {oneOf}: Dort sieht man, was passiert ist, und kann es rückgängig machen.
+If not, ask {~oneOf} right away: they see what happened, and can undo it.
+  Wenn nicht, frag sofort {oneOf}: Dort ist zu sehen, was passiert ist, und es lässt sich rückgängig machen.
 
 an admin of your company
   die Admins deiner Firma
@@ -182,5 +182,5 @@ an admin of your company
 See what happened
   Ansehen, was passiert ist
 
-Something could not be closed, so they may still get in somewhere. Open Team and look at them: it says what is still open.
-  Etwas ließ sich nicht schließen, vielleicht gibt es also noch irgendwo Zugriff. Öffne „Team“, und sieh dir die Person an: Dort steht, was noch offen ist.
+Something could not be closed, so they may still get in somewhere. Their page under Team says where.
+  Etwas ließ sich nicht schließen, vielleicht gibt es irgendwo noch Zugang. Wo, steht auf der Seite der Person unter Team.

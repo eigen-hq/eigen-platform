@@ -165,9 +165,9 @@ func (h *HealthChecker) mailDuty(ctx context.Context, st *health.Status, now tim
 		return false, err
 	}
 	warned, err := deliver(ctx, h.Client, h.Send, h.Recipients, cell.Letter{Subject: health.Headline(f.Result), Feels: cell.Asks, Say: []string{
-		fmt.Sprintf("The AI assistant of %s looked after the cell's work. It was last here on %s, and it should have come again since.", d.Name, d.Last.UTC().Format(cell.Stamp)),
+		fmt.Sprintf("The AI assistant of %s was last here on %s and should have come again since.", d.Name, d.Last.UTC().Format(cell.Stamp)),
 		health.Matters(f.ID),
-		fmt.Sprintf("What to do: %s opens the assistant and looks whether its plan still runs and whether it is still connected to the cell. If nobody wants to keep that up, give the cell an AI of its own.", d.Name)},
+		fmt.Sprintf("%s opens the assistant and looks whether its plan still runs and whether it is still connected to the cell. If nobody wants to keep that up, give the cell an AI of its own.", d.Name)},
 		See: "See what waits", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}, now, true)
 	if err != nil {
 		return false, fmt.Errorf("telling that nobody is on duty: %w", err)
@@ -335,39 +335,43 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 	case "reboot":
 		l.Subject = "The machine " + machine + " restarted itself"
 		l.Feels = ""
-		l.Say = []string{fmt.Sprintf("The machine %s did not work properly any more, so it restarted itself on %s. Apps on it were away for a few minutes.", machine, at),
-			"You do not have to do anything. If it does not help, the machine tries again, at most three times a day, and then tells you."}
+		l.Say = []string{"It did not work properly any more. Apps on it were away for a few minutes.",
+			"If that did not help, it tries again, at most three times a day, and then tells you."}
+		l.Facts = []cell.Fact{{Name: "When", Is: at}}
 	case "stop":
 		l.Subject = "The machine " + machine + " needs you"
-		l.Say = []string{fmt.Sprintf("The machine %s has not been working properly since %s. It restarted itself, and that did not help.", machine, at),
-			"To do no harm, it does not try again for now.",
-			"What to do: restart the machine yourself, for example on your hosting provider's page. If the problem is still there after that, ask your provider to check the machine."}
+		l.Say = []string{"It does not work properly. It restarted itself, and that did not help.",
+			"Restart it yourself, for example on your hosting provider's page. If the problem is still there after that, ask your provider to check the machine."}
+		l.Facts = []cell.Fact{{Name: "Since", Is: at}}
 	case "full":
 		l.Subject = "The disk of the machine " + machine + " is full"
 		l.See, l.Link = "See what can go", "https://"+cfg.Host("console")+"/storage"
-		l.Say = []string{fmt.Sprintf("The machine %s has not been working properly since %s, and its disk is full. It did not restart itself: that frees no room, and your apps might not come back after it.", machine, at),
-			"What to do: open Storage in the console and remove what nobody needs. If the console does not open, make the disk bigger on your hosting provider's page. As soon as there is room again, the machine goes on by itself."}
+		l.Say = []string{"The machine does not work properly until there is room again.",
+			"Open Storage and remove what nobody needs. If the console does not open, make the disk bigger on your hosting provider's page."}
+		l.Facts = []cell.Fact{{Name: "Since", Is: at}}
 	case "address":
 		keep := "So this does not happen again, ask your internet or server provider for a fixed address."
 		l.See, l.Link, l.Raw = "See the cell", "https://"+cfg.Host("console")+"/", ""
 		// A zone the cell may update gets the new address from the cell itself (E-538).
 		if zones, err := dnszone.LoadZones(ctx, h.Reader); err == nil && dnszone.Holds(zones, "*."+cfg.Domain) != "" {
 			l.Subject, l.Feels = "Your cell has a new address", ""
-			l.Say = []string{fmt.Sprintf("Your internet or server provider gave the cell another address on %s.", at),
-				"You do not have to do anything. The cell enters the new address at your domain by itself, within 10 minutes. Until then it may not be reachable. If something gets in the way, you hear from it.", keep}
+			l.Say = []string{"Your internet or server provider changed it. The cell enters it at your domain by itself, within 10 minutes. Until then it may not be reachable.", keep}
+			l.Facts = []cell.Fact{{Name: "When", Is: at}}
 			break
 		}
 		l.Subject = "Your cell has a new address: please change it at your domain"
-		records := fmt.Sprintf("*.%s A %s", cfg.Domain, ip4)
+		l.Facts = []cell.Fact{{Name: "Name", Is: "*." + cfg.Domain}, {Name: "A", Is: ip4}}
+		without := ""
 		if ip6 == "none" {
-			records += fmt.Sprintf("\n\nIf there is an AAAA record for *.%s, remove it.", cfg.Domain)
+			without = fmt.Sprintf("If there is an AAAA record for *.%s, remove it.", cfg.Domain)
 		} else {
-			records += fmt.Sprintf("\n*.%s AAAA %s", cfg.Domain, ip6)
+			l.Facts = append(l.Facts, cell.Fact{Name: "AAAA", Is: ip6})
 		}
-		l.Say = []string{fmt.Sprintf("Your internet or server provider gave the cell another address on %s. Your domain still points to the old one, so people may not reach the cell.", at),
-			"What to do: sign in where you manage the domain, and under DNS set\n\n" + records, keep}
+		l.Say = []string{"Your internet or server provider changed it, and your domain still points to the old one. People may not reach the cell.",
+			"Sign in where you manage the domain, and enter this under DNS.", without}
+		l.More = []string{keep}
 	default:
-		l.Say, l.Raw = []string{"The machine " + machine + " reported something the cell does not know. Please have a look at it."}, report
+		l.Say, l.Raw = []string{"It reported something the cell does not know."}, report
 	}
 	warned, err := tell(ctx, h.Client, h.Send, h.Recipients, l, time.Now())
 	if err != nil {
@@ -512,7 +516,8 @@ func (h *HealthChecker) remind(ctx context.Context, st *health.Status, now time.
 	if err != nil {
 		return false, err
 	}
-	var say, raw []string
+	var rows []cell.Row
+	var raw []string
 	subject := ""
 	for _, i := range all {
 		f := st.Findings[i]
@@ -524,11 +529,10 @@ func (h *HealthChecker) remind(ctx context.Context, st *health.Status, now time.
 			means = health.Worse(f.Result)
 		}
 		subject = cmp.Or(subject, toldAgain(what, f.GotWorse(now), len(all)-1))
-		say = append(say, strings.TrimSpace(fmt.Sprintf("%s, since %s. %s", what, f.Since.UTC().Format(cell.Stamp), means)))
+		rows = append(rows, cell.Row{Name: what, Beside: "since " + f.Since.UTC().Format(cell.Stamp), About: means})
 		raw = append(raw, f.ID+": "+f.Detail)
 	}
-	more := []string{"The cell told you before. It tells you again when it gets worse, and once a week until it is solved."}
-	l := cell.Letter{Subject: subject, Feels: cell.Worried, Say: say, More: more, See: "See what helps", Link: "https://" + cfg.Host("console") + "/", Raw: strings.Join(raw, "\n"), Domain: cfg.Domain}
+	l := cell.Letter{Subject: subject, Feels: cell.Worried, Rows: rows, About: "This mail comes again when it gets worse, and once a week until it is solved.", See: "See what helps", Link: "https://" + cfg.Host("console") + "/", Raw: strings.Join(raw, "\n"), Domain: cfg.Domain}
 	if t := st.Findings[all[0]].Task; len(all) == 1 && t != "" {
 		l.Link += "agents/" + t
 	}

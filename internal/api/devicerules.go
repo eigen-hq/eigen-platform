@@ -187,14 +187,14 @@ func deviceNews(d store.Device, issues []DeviceIssue, page string) (*device.Noti
 	if d.Care.Told == toldShut {
 		n.Title = "Company apps are closed on this computer"
 		n.Text = "They open again by themselves once it is safe. " + why + " " + how
-		lead = fmt.Sprintf("Company apps are closed on your computer %s, because it is not safe for them right now. They open again by themselves within a minute once this is done:", d.Report.Name)
+		lead = fmt.Sprintf("%s is not safe for them right now. They open again within a minute once this is done:", d.Report.Name)
 	} else {
 		n.Title = "This computer needs a hand by " + day
 		n.Text = "It is not safe yet. " + why + " After that day company apps stay closed on it. " + how
-		lead = fmt.Sprintf("Your computer %s is not safe for company apps yet. You have until %s; after that they stay closed on it until this is done:", d.Report.Name, day)
+		lead = fmt.Sprintf("After that, company apps stay closed on %s until this is done:", d.Report.Name)
 	}
-	return n, cell.Letter{Subject: n.Title, Feels: cell.Asks, Say: []string{lead, strings.Join(do, "\n")}, More: []string{"On every other computer and on your phone nothing changes.",
-		"If you need more time, tell your admin: they can let the computer in with one click."},
+	return n, cell.Letter{Subject: n.Title, Feels: cell.Asks, Say: []string{lead, strings.Join(do, "\n")}, More: []string{"Your phone and other computers are not affected.",
+		"Need more time? Your admin can let the computer in."},
 		See: "See what helps", Link: page}
 }
 

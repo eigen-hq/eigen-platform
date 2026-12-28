@@ -31,8 +31,8 @@ Company apps are closed on this computer
 They open again by themselves once it is safe.
   Sie öffnen sich von selbst wieder, sobald er sicher ist.
 
-Company apps are closed on your computer {name}, because it is not safe for them right now. They open again by themselves within a minute once this is done:
-  Firmen-Apps sind auf deinem Computer {name} geschlossen, weil er gerade nicht sicher genug für sie ist. Sobald das hier erledigt ist, öffnen sie sich innerhalb einer Minute von selbst wieder:
+{name} is not safe for them right now. They open again within a minute once this is done:
+  {name} ist gerade nicht sicher genug. Sobald das erledigt ist, öffnen sie sich innerhalb einer Minute wieder:
 
 This computer needs a hand by {@day}
   Dieser Computer braucht bis {day} deine Hilfe
@@ -43,14 +43,14 @@ It is not safe yet.
 After that day company apps stay closed on it.
   Danach bleiben Firmen-Apps darauf geschlossen.
 
-Your computer {name} is not safe for company apps yet. You have until {@day}; after that they stay closed on it until this is done:
-  Dein Computer {name} ist noch nicht sicher genug für Firmen-Apps. Du hast bis {day} Zeit. Danach bleiben sie darauf geschlossen, bis das hier erledigt ist:
+After that, company apps stay closed on {name} until this is done:
+  Danach bleiben Firmen-Apps auf {name} geschlossen, bis das erledigt ist:
 
-On every other computer and on your phone nothing changes.
-  Auf jedem anderen Computer und auf deinem Handy ändert sich nichts.
+Your phone and other computers are not affected.
+  Dein Handy und andere Computer sind nicht betroffen.
 
-If you need more time, tell your admin: they can let the computer in with one click.
-  Brauchst du mehr Zeit, sag deinem Admin Bescheid: Ein Klick, und der Computer ist trotzdem zugelassen.
+Need more time? Your admin can let the computer in.
+  Brauchst du mehr Zeit? Dein Admin kann den Computer zulassen.
 
 This computer was reported lost and is locked. If you found it, please tell its owner: {domain}
   Dieser Computer wurde als verloren gemeldet und ist gesperrt. Wer ihn gefunden hat, meldet sich bitte hier: {domain}

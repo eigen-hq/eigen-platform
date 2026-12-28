@@ -83,13 +83,13 @@ The platform
 {~who} needs your help: {~oneLine}
   {who|The platform=Die Plattform|{who}} braucht deine Hilfe: {oneLine}
 
-// {who}: The platform
-{~who} asked an agent for help, and the agent could not solve it alone. Can you take over?
-  {who|The platform=Die Plattform|{who}} hat einen Agenten um Hilfe gebeten, und der kam allein nicht weiter. Kannst du übernehmen?
+The agent could not solve it alone.
+  Der Agent kam allein nicht weiter.
 
+// {all}: \nWhat people wrote back:\n\n | Look at the attached file. | This is the first round in this cell. | …
 // {who}: The platform
-What {~who} asked:
-  Darum ging es {who|The platform=der Plattform|{who}}:
+{~who} wrote: {~all}
+  {who|The platform=Die Plattform|{who}} schrieb: {all}
 
 // {name}: Support | person | the platform | …
 {~name} adds: {oneLine}
@@ -113,8 +113,8 @@ Not sure
 How the agent understood it: {oneLine}
   So hat der Agent es verstanden: {oneLine}
 
-What it has checked so far:
-  Das hat er bisher geprüft:
+Checked so far:
+  Bisher geprüft:
 
 Read it and answer
   Lesen und antworten

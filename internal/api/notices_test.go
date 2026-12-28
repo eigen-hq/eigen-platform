@@ -354,7 +354,7 @@ func TestTheWordInTheMorning(t *testing.T) {
 	if phones.last.Badge != "2" || phones.last.Navigate != "https://start.cell.example/waiting" {
 		t.Errorf("the number on the icon and the page: %+v", phones.last)
 	}
-	if !strings.Contains(letter, "- Eigen CRM: Sign the contract") || !strings.Contains(letter, "https://start.cell.example/waiting") || !strings.Contains(letter, "Zu dieser Mail: Sie kommt einmal am Morgen, und nur, wenn es etwas Neues gibt. Lieber aufs Handy? Öffne dort https://start.cell.example/phone.") {
+	if !strings.Contains(letter, "- Sign the contract\n  Eigen CRM") || !strings.Contains(letter, "https://start.cell.example/waiting") || !strings.Contains(letter, "Lieber aufs Handy? Öffne dort https://start.cell.example/phone.") {
 		t.Errorf("the mail says\n%s", letter)
 	}
 	expect("five minutes later", at(29, 7, 5))
@@ -374,7 +374,7 @@ func TestTheWordInTheMorning(t *testing.T) {
 	expect("a moment later", at(29, 14, 5))
 	waits(anna, offer, call)
 	expect("on Wednesday nothing is new to Anna", at(30, 7, 0), "lea@example.com 2 Dinge warten auf dich")
-	if !strings.Contains(letter, "- Eigen CRM: Berger is waiting on the phone\n- Eigen CRM: Sign the contract") {
+	if !strings.Contains(letter, "- Berger is waiting on the phone\n  Eigen CRM\n- Sign the contract\n  Eigen CRM") {
 		t.Errorf("the most pressing comes first:\n%s", letter)
 	}
 
@@ -502,18 +502,18 @@ func TestHowTheWordReads(t *testing.T) {
 		it         inboxItem
 		en, de, ln string
 	}{
-		{inboxItem{Title: "Settings", AppTitle: "Home", App: "home"}, "Waits for you in Home", "Wartet in Home auf dich", "Home: Settings"},
-		{inboxItem{Title: "Settings", AppTitle: "Home", Due: due(-time.Hour)}, "Waits for you in Home and is overdue", "Wartet in Home auf dich und ist überfällig", "Home, overdue: Settings"},
-		{inboxItem{Title: "Settings", AppTitle: "Home", Due: due(8 * time.Hour)}, "Waits for you in Home until 15:00 today", "Wartet in Home auf dich, heute bis 15:00 Uhr", "Home, until 15:00 today: Settings"},
-		{inboxItem{Title: "Settings", AppTitle: "Home", Due: due(17*time.Hour - time.Minute)}, "Waits for you in Home until this evening", "Wartet in Home auf dich, bis heute Abend", "Home, until this evening: Settings"},
-		{inboxItem{Title: "Settings", AppTitle: "Home", Due: due(30 * time.Hour)}, "Waits for you in Home until tomorrow", "Wartet in Home auf dich, bis morgen", "Home, until tomorrow: Settings"},
-		{inboxItem{Title: "Settings", AppTitle: "Home", Due: due(100 * time.Hour)}, "Waits for you in Home", "Wartet in Home auf dich", "Home: Settings"},
+		{inboxItem{Title: "Settings", AppTitle: "Home", App: "home"}, "Waits for you in Home", "Wartet in Home auf dich", ""},
+		{inboxItem{Title: "Settings", AppTitle: "Home", Due: due(-time.Hour)}, "Waits for you in Home and is overdue", "Wartet in Home auf dich und ist überfällig", "Overdue"},
+		{inboxItem{Title: "Settings", AppTitle: "Home", Due: due(8 * time.Hour)}, "Waits for you in Home until 15:00 today", "Wartet in Home auf dich, heute bis 15:00 Uhr", "until 15:00 today"},
+		{inboxItem{Title: "Settings", AppTitle: "Home", Due: due(17*time.Hour - time.Minute)}, "Waits for you in Home until this evening", "Wartet in Home auf dich, bis heute Abend", "until this evening"},
+		{inboxItem{Title: "Settings", AppTitle: "Home", Due: due(30 * time.Hour)}, "Waits for you in Home until tomorrow", "Wartet in Home auf dich, bis morgen", "until tomorrow"},
+		{inboxItem{Title: "Settings", AppTitle: "Home", Due: due(100 * time.Hour)}, "Waits for you in Home", "Wartet in Home auf dich", ""},
 	} {
 		if en, de := noticeOf([]inboxItem{c.it}, now, "en"), noticeOf([]inboxItem{c.it}, now, "de"); en.Body != c.en || de.Body != c.de || de.Title != "Settings" {
 			t.Errorf("%v: %q and %q (%q), want %q and %q", c.it.Due, en.Body, de.Body, de.Title, c.en, c.de)
 		}
-		if ln := waitsLine(c.it, now); ln != c.ln {
-			t.Errorf("in a mail: %q, want %q", ln, c.ln)
+		if r := waitsRow(c.it, now); r.Name != "Settings" || r.About != "Home" || r.Beside != c.ln {
+			t.Errorf("in a mail: %+v, want %q", r, c.ln)
 		}
 	}
 }

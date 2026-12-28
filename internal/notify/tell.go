@@ -251,7 +251,7 @@ func short(l cell.Letter) cell.Letter {
 		return l
 	}
 	l.Say, l.More = slices.Clone(l.Say), slices.Clone(l.More)
-	parts := []*string{&l.Raw, &l.Quoted}
+	parts := []*string{&l.Raw}
 	for i := range slices.Backward(l.More) {
 		parts = append(parts, &l.More[i])
 	}
@@ -471,20 +471,20 @@ func catchUp(ctx context.Context, rd client.Reader, missed []*later, now time.Ti
 	first := missed[0]
 	if letter := first.Letter; len(missed) == 1 {
 		if now.Sub(first.At) >= lateAfter {
-			letter.Say = append([]string{"This comes late: it is from " + first.At.Format(cell.Stamp) + ", and nothing got through here until now. It may be over already."}, letter.Say...)
+			letter.Say = append([]string{"From " + first.At.Format(cell.Stamp) + ", delivered late. It may be over already."}, letter.Say...)
 		}
 		return letter
 	}
 	list := missed[max(0, len(missed)-mostListed):]
-	var lines []string
+	var rows []cell.Row
 	if more := len(missed) - len(list); more > 0 {
-		lines = append(lines, fmt.Sprintf("%d more before that", more))
+		rows = append(rows, cell.Row{Name: fmt.Sprintf("%d more before that", more)})
 	}
 	for _, l := range list {
-		lines = append(lines, l.At.Format(cell.Stamp)+": "+l.Letter.Subject)
+		rows = append(rows, cell.Row{Name: l.Letter.Subject, Beside: l.At.Format(cell.Stamp)})
 	}
 	letter := cell.Letter{Subject: fmt.Sprintf("%d messages from your cell that you missed", len(missed)),
-		Say: []string{"Nothing got through here for a while, so this comes late. Some of it may be over already:", "- " + strings.Join(lines, "\n- ")}}
+		Say: []string{"They could not be delivered until now. Some may be over already."}, Rows: rows}
 	if cfg, err := cell.LoadConfig(ctx, rd); err == nil {
 		letter.See, letter.Link, letter.Domain = "See how your cell is now", "https://"+cfg.Host("console")+"/", cfg.Domain
 	}

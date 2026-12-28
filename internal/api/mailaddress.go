@@ -296,9 +296,9 @@ func (s *Server) mailCode(ctx context.Context, m cell.Mail, u *keycloak.User, ad
 		return identityError(err)
 	}
 	shown := code[:3] + " " + code[3:]
-	l := cell.Letter{Subject: "Your code: " + shown, Code: shown, Say: []string{hello(*u), "Your code is " + shown + ".",
-		fmt.Sprintf("Type it where you changed your mail address. From then on the platform writes to you here. The code works for %s.", cell.Took(codeValid))},
-		More: []string{"You did not ask for this? Then ignore this mail: without the code nothing changes."}}
+	l := cell.Letter{Subject: "Your code: " + shown, Code: shown, Say: []string{"Your code is " + shown + ".",
+		fmt.Sprintf("Type it where you changed your mail address. It works for %s.", cell.Took(codeValid))},
+		More: []string{"Not you? Then ignore this mail. Without the code nothing changes."}}
 	if err := s.post(ctx, m, []cell.Reader{{Address: address, Language: u.Preferences.Language}}, l); err != nil {
 		if _, uerr := s.Identity.SetNewAddress(ctx, u.Username, nil); uerr != nil {
 			s.log().Error("a code nobody got stays until it runs out", "error", uerr)

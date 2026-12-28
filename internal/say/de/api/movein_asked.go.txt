@@ -32,48 +32,50 @@ Your cell has moved, and everything is here
   Deine Plattform ist umgezogen, und alles ist da
 
 // {plural}: …
-{~plural} came with their data
-  {plural} sind mit ihren Daten angekommen
+{~plural} with their data
+  {plural} mit ihren Daten
 
-no app came yet
-  noch keine App ist angekommen
+none yet
+  noch keine
 
-1 app came with its data
-  eine App ist mit ihren Daten angekommen
+1 app with its data
+  1 App mit ihren Daten
 
-// {came}: 1 app came with its data | no app came yet | …
-Everything from your old cell {from} is here: {~came}.
-  Von deiner alten Plattform {from} ist alles hier: {came}.
+Here now
+  Schon hier
 
 See how the move went
   Umzug ansehen
 
-// {came}: 1 app came with its data | no app came yet | …
-Your old cell {from} has moved here, but not all of it: {~came}. This is missing:
-  Deine alte Plattform {from} ist hierher umgezogen, aber noch nicht ganz: {came}. Das fehlt:
+This is missing:
+  Das fehlt:
 
-It is not lost: your export still holds it. Open Backups, then Move or bring a cell here. It shows what to do for each.
-  Verloren ist nichts davon, es steckt noch in deinem Export. Öffne „Backups“ und dort „Umziehen oder hierher holen“. Dort steht zu jedem Punkt, was zu tun ist.
+It is not lost: your export still holds it. Under Backups, Move or bring a cell here shows what to do for each.
+  Verloren ist nichts, es steckt noch in deinem Export. Unter Backups, „Umziehen oder hierher holen“, steht zu jedem, was zu tun ist.
 
-// {came}: 1 app came with its data | no app came yet | …
-Your cell {domain} runs again on its new server: {~came}, as of their last backup. Everyone signs in as before.
-  Deine Plattform {domain} läuft wieder, jetzt auf ihrem neuen Server: {came}, auf dem Stand vom letzten Backup. Anmelden können sich alle wie bisher.
+Your cell {domain} runs again on its new server. Everyone signs in as before.
+  Deine Plattform {domain} läuft wieder, auf dem neuen Server. Alle melden sich an wie bisher.
+
+As of
+  Stand
+
+their last backup
+  ihr letztes Backup
 
 This did not come back by itself:
   Das hier kam nicht von selbst zurück:
 
-Its backups are still there. Open Backups: it shows what to do for each.
-  Die Backups davon sind noch da. Öffne „Backups“, dort steht zu jedem Punkt, was zu tun ist.
+Its backups are still there. Backups shows what to do for each.
+  Die Backups davon sind noch da. Unter Backups steht zu jedem, was zu tun ist.
 
 The emergency sheet you used names the old server. Get a new one under Backups and keep it where the old one was.
   Auf dem Notfallblatt, das du benutzt hast, steht der alte Server. Lade unter „Backups“ ein neues herunter und lege es dorthin, wo das alte lag.
 
-// {plural}: …
-{~plural} got an invite by mail to set a new password.
-  {plural|1 person=Eine Person hat|{plural} haben} eine Einladung per Mail bekommen, um ein neues Passwort festzulegen.
+Invited by mail
+  Per Mail eingeladen
 
 These people get no mail before they first sign in: {byHand}. Under Backups, Move or bring a cell here, press Send the invites and hand each of them their one-time password.
   Diese Personen bekommen vor ihrer ersten Anmeldung keine Mail: {byHand}. Öffne „Backups“ und dort „Umziehen oder hierher holen“, klicke auf „Einladungen senden“ und gib jeder Person ihr Einmalpasswort.
 
-Please keep the old cell until you have looked around here.
-  Behalte die alte Plattform bitte noch, bis du dich hier umgesehen hast.
+Keep the old cell until you have looked around here.
+  Behalte die alte Plattform, bis du dich hier umgesehen hast.

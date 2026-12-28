@@ -788,10 +788,13 @@ func (s *Server) warnBudget(ctx context.Context) error {
 	}
 	// The budgets at 80 percent or more and those used up, with what to tell
 	// about each. One that was raised and is used up again is told again.
-	type due struct{ key, line string }
+	type due struct {
+		key string
+		row cell.Row
+	}
 	var nearBy, usedUp []due
 	add := func(key, what string, spent, cap float64) {
-		line := fmt.Sprintf("%s: %.2f of %.2f %s spent this month.", what, spent, cap, b.Currency)
+		line := cell.Row{Name: what, Beside: fmt.Sprintf("%.2f of %.2f %s", spent, cap, b.Currency), Full: int(100 * spent / max(cap, 0.01))}
 		switch {
 		case over(spent, cap):
 			usedUp = append(usedUp, due{fmt.Sprintf("%s%s/used-%g", month, key, cap), line})
@@ -863,29 +866,26 @@ func (s *Server) warnBudget(ctx context.Context) error {
 			say     []string
 		}{
 			{usedUp, "An AI budget is used up", cell.Asks, []string{
-				"An AI budget for this month is used up:",
-				"Agents, apps and tools that use it pause now, and the search of the knowledge finds exact words only. What people ask the agents waits and is not lost. The rest keeps running: your apps, your backups and your updates.",
-				"At the start of next month everything goes on by itself. If it should go on now, raise the budget: what waits goes on at once."}},
+				"Agents, apps and tools that use it pause until next month, or until you raise it. What people ask the agents waits and is not lost.",
+				"Your apps, backups and updates keep running. The search of the knowledge finds exact words only."}},
 			{nearBy, "An AI budget is nearly used up", "", []string{
-				"An AI budget for this month is nearly used up:",
-				"Everything still works. Once a budget is used up, agents, apps and tools that use it pause until next month, and the search of the knowledge finds exact words only.",
-				"Is that fine for you? Then you do not have to do anything. If they should go on, raise the budget."}},
+				"Once it is used up, agents, apps and tools that use it pause until next month, or until you raise it."}},
 		} {
-			var lines, mine []string
+			var rows []cell.Row
+			var mine []string
 			for _, d := range l.due {
 				if k := d.key + "|" + u.Email; !slices.Contains(marks, k) {
-					lines, mine = append(lines, d.line), append(mine, k)
+					rows, mine = append(rows, d.row), append(mine, k)
 				}
 			}
-			if len(lines) == 0 {
+			if len(rows) == 0 {
 				continue
 			}
-			say, more := slices.Clone(l.say), []string(nil)
-			say[0] += "\n\n- " + strings.Join(lines, "\n- ")
+			var more []string
 			if len(sp.Unpriced) > 0 {
-				more = append(more, "I do not know what "+strings.Join(sp.Unpriced, ", ")+" costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under \"What a model costs\".")
+				more = append(more, "I do not know what "+strings.Join(sp.Unpriced, ", ")+" costs, so I count it as expensive and may warn you too early. Enter the price under \"What a model costs\".")
 			}
-			mail := cell.Letter{Subject: l.subject, Feels: l.feels, Say: say, More: more,
+			mail := cell.Letter{Subject: l.subject, Feels: l.feels, Say: l.say, Rows: rows, More: more,
 				See: "See the AI budget", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}
 			if err := s.post(ctx, m, []cell.Reader{reader(u)}, mail); err != nil {
 				failed = append(failed, fmt.Errorf("%s: %w", u.Email, err))

@@ -156,7 +156,7 @@ func TestAdaptedWatch(t *testing.T) {
 			t.Fatalf("a misfit ran again by itself: %s", d.Name)
 		}
 	}
-	if len(mails) != 1 || !strings.HasPrefix(mails[0], "admin@example.com|Your changes to board need a look|") || !strings.Contains(mails[0], "git merge v2.10.0") {
+	if len(mails) != 1 || !strings.HasPrefix(mails[0], "admin@example.com|Your changes to board need a look|") || strings.Contains(mails[0], "git merge") || !strings.Contains(mails[0], "\n- pkg/models/tasks.go\n  Changed on both sides\n") {
 		t.Fatalf("mails: %q", mails)
 	}
 	// The solution is pushed: it goes on with the same version.

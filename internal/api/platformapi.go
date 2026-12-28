@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"path"
 	"slices"
 	"sort"
 	"strings"
@@ -15,6 +14,7 @@ import (
 
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
 
@@ -182,18 +182,6 @@ type myApp struct {
 	Logo string `json:"logo,omitempty"`
 }
 
-// logoOf names the product an app runs, as its chart or image does.
-func logoOf(a *cellv1.App) string {
-	if h := a.Spec.Source.Helm; h != nil && h.Chart != "" {
-		return h.Chart
-	}
-	if i := a.Spec.Source.Image; i != nil {
-		name, _, _ := strings.Cut(path.Base(i.Repository), ":")
-		return name
-	}
-	return ""
-}
-
 // listMyApps answers which apps the caller may open (E-445): each the
 // check of its login lets them in, reachable and not leaving. With ?for=
 // only those that do what the words ask for, so nobody asks for a second
@@ -238,7 +226,7 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 			continue
 		}
 		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), Named: slices.Contains(a.Chosen(), "title"), URL: a.Status.URL, UsedFor: words.usedFor(a, languageOf(r.Context())), Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username,
-			Down: isDown(a), State: awayState(a), Logo: logoOf(a)}
+			Down: isDown(a), State: awayState(a), Logo: cell.Product(a)}
 		byName := named(a)
 		if asks != nil && !asks(a, m.Capabilities, words) && !byName {
 			continue

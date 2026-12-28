@@ -349,7 +349,7 @@ func TestHealthCheckerTalksToWatchdogs(t *testing.T) {
 	annotations(3*time.Minute, "slider-1")
 	if got := annotations(4*time.Minute, "slider-1")[WatchdogMailedAnnotation]; got != rebooted || len(mails) != 1 ||
 		!strings.HasPrefix(mails[0], "it@example.com|The machine slider-1 restarted itself|") ||
-		!strings.Contains(mails[0], "For technicians: the kubelet does not answer") {
+		!strings.Contains(mails[0], "When: "+t0.UTC().Format(cell.Stamp)+"\n") {
 		t.Fatalf("reboot mail: %q %q", got, mails)
 	}
 	report(strconv.FormatInt(t0.Unix(), 10) + " stop pods on it do not stop")
@@ -385,8 +385,8 @@ func TestHealthCheckerTalksToWatchdogs(t *testing.T) {
 	report(strconv.FormatInt(t0.Unix()+1, 10) + " address 192.0.2.10 none")
 	annotations(7*time.Minute, "slider-1")
 	if len(mails) != 4 || !strings.HasPrefix(mails[2], "it@example.com|Your cell has a new address: please change it at your domain|") ||
-		!strings.Contains(mails[2], "*.example.com A 192.0.2.9\n*.example.com AAAA 2001:db8::9\n") ||
-		!strings.Contains(mails[3], "*.example.com A 192.0.2.10\n") || !strings.Contains(mails[3], "an AAAA record for *.example.com, remove it") {
+		!strings.Contains(mails[2], "Name: *.example.com\nA: 192.0.2.9\nAAAA: 2001:db8::9\n") ||
+		!strings.Contains(mails[3], "A: 192.0.2.10\n") || !strings.Contains(mails[3], "an AAAA record for *.example.com, remove it") {
 		t.Fatalf("address mails: %q", mails)
 	}
 }
