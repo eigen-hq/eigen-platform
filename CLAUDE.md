@@ -71,6 +71,12 @@ A message (an error, a warning, a notice, a success, an empty state, a wait, a m
 2. **Why**, as one clear cause, and what it means for them: what still works, that nothing is lost, or what is.
 3. **What now**: one recommended step as a button that does it, then at most two other ways. A message without a way out is a bug. If only time helps, say how long; if only someone else can do it, say who.
 
+**No sentence without a gain (E-1147).** This holds for every text: the console, our products, mails, messages. Before a sentence stays, name what the person learns or decides by it. Nothing? Delete it; shorter is not enough. One word is better than a sentence: "Details" says that one can read it and need not ("This is the task, for whoever wants to read it here:" says no more).
+
+- **Goes:** what the title, the button or the picture beside it says already; what the page is for or how to look at it ("Here you watch each one come in"); comfort nobody needed ("Nobody has to notice first"); what everyone knows how to do ("Press one to see …"); a second sentence that says the first again; "Gladly", "simply", "at a glance" as a filler. An empty state is often its title and its button.
+- **Stays:** what somebody needs before a click that costs money, deletes, gives rights or takes long; what is lost and what is not when something failed; why, in a recommendation; how long to wait.
+- **The test:** cover the sentence with a finger. Does anyone now do something else, or ask? If not, it goes.
+
 **Words that never reach a person outside Details:** format numbers, status codes, codes such as `conflict`, file, folder and resource names, field names, API operations, Go or upstream errors, "invalid", "failed to", "unexpected". They go into `raw`, one click deeper, for agents and IT. A chain of clauses with colons is not a sentence. No blame, no "oops", no exclamation marks.
 
 **It looks like our product, not like a framework.** Messages come from the console's one family: `Failure.svelte` for what did not work (the agent's face with the fitting mood, a headline to read at a glance, the way out as the main button, an agent who fixes it with the person right there) and `Notice.svelte` for a line of news (done, under way, good to know). Need more? Extend them. No yellow box with a warning triangle, no second message style beside it, no bare red line of text. Color says how serious it is and nothing else: most messages stay neutral.

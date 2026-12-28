@@ -57,7 +57,7 @@
 </ul>
 
 {#if report.traces.length}
-  <p class="small steps">Every answer step by step, to look into and compare: {#each report.traces as t, i (t.app)}{i ? ", " : ""}<a class="lk" href="/apps/{encodeURIComponent(t.app)}">{title(t.app)} ›</a>{/each}{report.traces.some((t) => !t.last) ? " The first ones arrive within a few minutes." : ""}</p>
+  <p class="small steps">Every answer step by step: {#each report.traces as t, i (t.app)}{i ? ", " : ""}<a class="lk" href="/apps/{encodeURIComponent(t.app)}">{title(t.app)} ›</a>{/each}{report.traces.some((t) => !t.last) ? " The first ones arrive within a few minutes." : ""}</p>
 {/if}
 
 {#if missed.length}
@@ -70,7 +70,7 @@
   {/each}
   {#if report.missed.length > FEW}<p class="small more"><button type="button" class="lk" onclick={() => (every = !every)}>{every ? "Show fewer" : `${report.missed.length - FEW} more`}</button></p>{/if}
 {:else if missedOf(report) === 0 && ended(report)}
-  <p class="small">Nothing went wrong. If an answer misses the point, say so with the thumb under it; it shows here.</p>
+  <p class="small">Nothing went wrong.</p>
 {/if}
 
 <style>

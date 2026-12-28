@@ -62,7 +62,7 @@
     <h2>Appearance</h2>
     <button class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
   </header>
-  <p class="intro">Changes show at once and stay in this browser.</p>
+  <p class="intro">Only in this browser</p>
 
   <section>
     <h3>Light or dark</h3>
@@ -97,7 +97,7 @@
         </button>
       {/each}
     </div>
-    {#if !theme.preset}<p class="own"><Icon name="sliders" size={14} />Your own look. Pick one above to start over from it.</p>{/if}
+    {#if !theme.preset}<p class="own"><Icon name="sliders" size={14} />Your own look</p>{/if}
   </section>
 
   <section>

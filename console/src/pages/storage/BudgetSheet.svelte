@@ -58,7 +58,7 @@
 
 <Sheet title="Machines I book by myself" icon="server" mid {onclose}>
   {#if set && budget}
-    <div class="done"><Mascot mood="happy" size={44} /><p><b>Up to {money(budget.limit, budget.currency)} a month.</b> When it gets tight from now on, I book a machine and tell you. You have nothing to watch.</p></div>
+    <div class="done"><Mascot mood="happy" size={44} /><p><b>Up to {money(budget.limit, budget.currency)} a month.</b> When it gets tight from now on, I book a machine and tell you.</p></div>
     <div class="acts"><button class="b p" onclick={onclose}>Done</button></div>
   {:else}
     {#if budget}
@@ -67,7 +67,7 @@
       <div class="ends"><span><b>{money(budget.used, budget.currency)}</b> a month in use</span><span>up to <b>{money(budget.limit, budget.currency)}</b></span></div>
       {#if budget.over}<p class="tight"><Icon name="warn" size={14} />The next machine is beyond it.</p>{/if}
     {:else}
-      <p class="lead">You say once how much more machines may cost a month. When the cell runs short for an hour, I book the one that fits, it joins by itself, and you get a mail. Nobody has to notice first.</p>
+      <p class="lead">You say once how much more machines may cost a month. When the cell runs short for an hour, I book the one that fits, it joins by itself, and you get a mail.</p>
       <ul class="points">
         <li><Icon name="check" size={14} />It costs nothing until a machine is really here{plan.machine ? `, from ${money(plan.machine.price, plan.machine.currency)} a month` : ""}.</li>
         <li><Icon name="check" size={14} />I never go past your budget.</li>

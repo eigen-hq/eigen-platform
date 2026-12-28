@@ -290,7 +290,7 @@
         ]}
         label="{admin ? "You pick" : "An admin picks"} an app, I set it up, everyone signs in with one account, and I look after it from then on."
         title={admin ? "What does your company need first?" : "Your apps will stand here"}
-        why={admin ? "Try as many as you like. What you do not need, I take away again." : "As soon as an admin adds one, you open it from here with the account you have."}
+        why={admin ? "" : "An admin adds the first one."}
       >{#if admin}<div class="start"><a class="b p" href="/catalog">Find an app</a><button type="button" class="b" onclick={() => (adding = true)}>Bring your own</button></div>{/if}</First>
     {:else}
     <section class="dsec wide"><Fence>

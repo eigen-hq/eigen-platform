@@ -190,8 +190,8 @@ Settings and secrets
 settings and secrets
   Einstellungen und Geheimnisse
 
-What the app reads when it starts. A password, a key or any access is a secret: only the app gets it, and nobody reads it back. A setting can be read by everyone who sees this page.
-  Was die App beim Start liest. Ein Passwort, ein Schlüssel oder ein anderer Zugang ist ein Geheimnis: Nur die App bekommt es, und niemand kann es wieder auslesen. Eine Einstellung können alle lesen, die diese Seite sehen.
+Use a secret for every password and key: nobody can read it back. Everyone who sees this page can read a setting.
+  Passwörter und Schlüssel gehören in ein Geheimnis: Niemand kann es wieder auslesen. Eine Einstellung können alle lesen, die diese Seite sehen.
 
 Value<span>Set. Replace it under Keys</span>
   Wert<span>Eingetragen. Ersetzen kannst du es unter „Schlüssel“</span>

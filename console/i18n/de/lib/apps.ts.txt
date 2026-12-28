@@ -64,9 +64,6 @@ I am repairing ${down.length === 1 ? "it" : "them"} right now.
 ${name(down)} are down.
   ${name(down)} sind ausgefallen.
 
-Open it, or ask me to look.
-  Öffne sie oder lass mich nachsehen.
-
 Open it to see why.
   Öffne sie, um zu sehen, warum.
 

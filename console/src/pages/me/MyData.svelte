@@ -28,7 +28,7 @@
   }
 </script>
 
-<Section icon="shield" title="What is kept about you" statement="All of it, in one file for you" caption={guest ? "Your account, your sign-ins and what you did here. It says how long each of it stays." : "Your account, our conversations, what I noted about you, your sign-ins. It says how long each of it stays."}>
+<Section icon="shield" title="What is kept about you" statement="All of it, in one file for you" caption={guest ? "Your account, your sign-ins and what you did here" : "Your account, our conversations, what I noted about you, your sign-ins"}>
   {#if file}<Notice>{file} is in your downloads. Unpack it and open your-data.html.</Notice>{/if}
   {#if failed}<Failure error={failed} doing="putting your data together" onretry={take} />
   {:else}

@@ -101,7 +101,7 @@
 {:else if !all}
   <Waiting title="Looking at the installs" />
 {:else}
-  <Head title={head} sub={all.length ? undefined : "Here you watch each one come in."} />
+  <Head title={head} />
   <div class="dgrid top" class:first={!all.length}>
     {#if moving.length}
       <section class="dsec wide" aria-label="Where each install is"><Fence>
@@ -134,7 +134,7 @@
         ]}
         label="You say which app, I try it out, I set it up, and your people use it."
         title="Which app shall I set up?"
-        why="You see each step here while I work. I only come to you when something is yours to decide."
+        why="I only come to you when something is yours to decide."
       ><a class="b p" href="/catalog">Find an app</a></First>
     {:else}
       <section class="dsec wide calm"><Fence><Mascot mood="happy" size={64} ring /><b>Shall I set something up?</b><a class="b p" href="/catalog">New app</a></Fence></section>

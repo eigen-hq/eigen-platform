@@ -22,8 +22,8 @@ Find a conversation
 Nothing about "${q.trim()}".
   Nichts zu „${q.trim()}“.
 
-We have not talked yet. What you ask me stays here, so you can go on with it later.
-  Wir haben noch nicht gesprochen. Was du mich fragst, bleibt hier, und du kannst später damit weitermachen.
+No conversations yet.
+  Noch keine Gespräche.
 
 {hits.length - shown} more
   {hits.length - shown} weitere

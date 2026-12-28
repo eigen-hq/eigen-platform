@@ -14,7 +14,7 @@
   {@render children?.()}
   {#snippet failed(e, reset)}
     <Failure
-      error={new ApiError({ error: "I could not draw this part.", code: "", detail: "The mistake is in the console. The rest of the page works, and your data is fine.", raw: e instanceof Error ? e.message : String(e) })}
+      error={new ApiError({ error: "I could not draw this part.", code: "", detail: "The rest of the page works, and your data is fine.", raw: e instanceof Error ? e.message : String(e) })}
       doing="showing a part of this page"
       onretry={reset}
     />

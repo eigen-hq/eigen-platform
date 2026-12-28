@@ -7,8 +7,8 @@ ending the budget
 Machines I book by myself
   Server, die ich selbst buche
 
-<b>Up to {money(budget.limit, budget.currency)} a month.</b> When it gets tight from now on, I book a machine and tell you. You have nothing to watch.
-  <b>Bis zu {money(budget.limit, budget.currency)} im Monat.</b> Wird es ab jetzt eng, buche ich einen Server und sage dir Bescheid. Du musst auf nichts achten.
+<b>Up to {money(budget.limit, budget.currency)} a month.</b> When it gets tight from now on, I book a machine and tell you.
+  <b>Bis zu {money(budget.limit, budget.currency)} im Monat.</b> Wird es ab jetzt eng, buche ich einen Server und sage dir Bescheid.
 
 When the cell runs short for an hour, I book the machine that fits. All booked machines together never cost more than this.
   Reicht der Platz eine Stunde lang nicht, buche ich den passenden Server. Alle gebuchten Server zusammen kosten nie mehr als dein Budget.
@@ -25,8 +25,8 @@ up to <b>{money(budget.limit, budget.currency)}</b>
 The next machine is beyond it.
   Für den nächsten Server reicht es nicht mehr.
 
-You say once how much more machines may cost a month. When the cell runs short for an hour, I book the one that fits, it joins by itself, and you get a mail. Nobody has to notice first.
-  Du sagst einmal, was weitere Server im Monat kosten dürfen. Reicht der Platz eine Stunde lang nicht, buche ich den passenden. Er kommt von selbst dazu, und du bekommst eine Mail. Dass es eng wird, muss niemandem erst auffallen.
+You say once how much more machines may cost a month. When the cell runs short for an hour, I book the one that fits, it joins by itself, and you get a mail.
+  Du sagst einmal, was weitere Server im Monat kosten dürfen. Reicht der Platz eine Stunde lang nicht, buche ich den passenden. Er kommt von selbst dazu, und du bekommst eine Mail.
 
 It costs nothing until a machine is really here{plan.machine ? `, from ${money(plan.machine.price, plan.machine.currency)} a month` : ""}.
   Es kostet erst etwas, wenn wirklich ein Server da ist{plan.machine ? `, ab ${money(plan.machine.price, plan.machine.currency)} im Monat` : ""}.

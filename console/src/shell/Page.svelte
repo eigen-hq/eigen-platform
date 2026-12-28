@@ -17,7 +17,7 @@
     <svelte:boundary onerror={(e) => console.error(e)}>
       {@render page(P)}
       {#snippet failed(e, reset)}
-        <div class="dwrap dtop"><Failure error={new ApiError({ error: "I could not draw this page.", code: "", detail: "The mistake is in the console. Your cell and your data are fine.", raw: e instanceof Error ? e.message : String(e) })} doing="showing the page {placeOf(location.pathname)?.label ?? ''}" onretry={reset} /></div>
+        <div class="dwrap dtop"><Failure error={new ApiError({ error: "I could not draw this page.", code: "", detail: "Your cell and your data are fine.", raw: e instanceof Error ? e.message : String(e) })} doing="showing the page {placeOf(location.pathname)?.label ?? ''}" onretry={reset} /></div>
       {/snippet}
     </svelte:boundary>
   {/snippet}

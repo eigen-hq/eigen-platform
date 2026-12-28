@@ -7,5 +7,5 @@ This is from a moment ago: I could not read {what} again just now. <button>Try a
 I could not read {what}.
   {what.match(/^(was|wer|wie|wo|ob) /) ? `Ich konnte nicht laden, ${what}` : `Ich konnte ${what} nicht laden`}.
 
-Nothing is lost. Only this page has nothing to show yet.
-  Verloren ist nichts. Nur diese Seite kann noch nichts zeigen.
+Nothing is lost.
+  Verloren ist nichts.

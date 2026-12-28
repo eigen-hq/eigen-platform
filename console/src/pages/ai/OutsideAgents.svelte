@@ -133,7 +133,7 @@
       <div class="gh"><Ghost title="Add an agent" sub="Such as a supplier's order desk" onclick={() => edit()} /></div>
     {/if}
     <h3 class="sh-h">Outside agents ask yours</h3>
-    <p class="sh-p">Each with its card. They sign in as an admin.</p>
+    <p class="sh-p">They sign in as an admin.</p>
     <div class="pcard">
       {#each cards as c (c.name)}
         <Row icon="robot" title="{cap(c.name)} agent" >

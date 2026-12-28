@@ -97,7 +97,7 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
     const first = !out.length ? `Planned work on ${planned.machine}.` : out.length === 1 ? `${name(out)} waits for ${on}.` : `${out.length} apps wait for ${on}.`;
     return { lines: [first, planned.line], mood: "busy" };
   }
-  if (down.length === 1) return { lines: [downSaid(down[0]!, name(down)), fixFor(down[0]!) ? "A fix is waiting for your OK." : agents ? "Ops can find out why." : "See what I know about it."], mood: "you" };
+  if (down.length === 1) return { lines: [downSaid(down[0]!, name(down)), fixFor(down[0]!) ? "A fix is waiting for your OK." : agents ? "Ops can find out why." : "Open it to see why."], mood: "you" };
   if (down.length > 1) return { lines: [`${down.length} apps are down.`, "Open them to see why."], mood: "you" };
   const stuck = apps.filter((a) => a.phase === "NeedsAttention" && !waitsForCert(a));
   if (stuck.length) {

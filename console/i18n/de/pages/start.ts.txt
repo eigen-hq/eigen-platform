@@ -316,11 +316,8 @@ ${Word(wrong)} were my mistakes.
 ${wrong === 1 ? "One thing" : `${Word(wrong)} things`} you should know first: ${wrong === 1 ? "it was" : "they were"} my mistake.
   ${wrong === 1 ? "Eine Sache" : `${Word(wrong)} Sachen`} solltest du zuerst wissen: ${wrong === 1 ? "Das war mein Fehler" : "Das waren meine Fehler"}.
 
-Quiet days. Here is what I did, and what people changed.
-  Ruhige Tage. Das habe ich gemacht, und das haben Personen geändert.
-
-Quiet days. Here is what I did.
-  Ruhige Tage. Das habe ich gemacht.
+Quiet days.
+  Ruhige Tage.
 
 My mistake: ${undoneBy.get(c.name)} undid it.
   Mein Fehler: ${undoneBy.get(c.name)} hat es rückgängig gemacht.

@@ -70,11 +70,8 @@ What does your company need first?
 Your apps will stand here
   Hier stehen bald deine Apps
 
-Try as many as you like. What you do not need, I take away again.
-  Probiere so viele aus, wie du magst. Was du nicht brauchst, nehme ich wieder weg.
-
-As soon as an admin adds one, you open it from here with the account you have.
-  Sobald ein Admin eine hinzufügt, öffnest du sie hier mit dem Konto, das du schon hast.
+An admin adds the first one.
+  Ein Admin fügt die erste hinzu.
 
 Bring your own
   Eigene mitbringen
