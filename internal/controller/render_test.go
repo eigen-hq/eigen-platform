@@ -705,6 +705,12 @@ func TestCacheWorkload(t *testing.T) {
 			t.Errorf("the %s counts as the app: %v", what, images)
 		}
 	}
+	// A label any chart may set hides none of its pods.
+	own := corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-x", Labels: map[string]string{"app.kubernetes.io/managed-by": "cloudnative-pg"}},
+		Status: corev1.PodStatus{ContainerStatuses: []corev1.ContainerStatus{{ImageID: "registry.example/app@sha256:1"}}}}
+	if images, _ := runningImages([]corev1.Pod{own}); len(images) != 1 {
+		t.Errorf("an app's pod passes for its database: %v", images)
+	}
 }
 
 // Whoever opens an app the moment it is there reaches it: it counts as there
