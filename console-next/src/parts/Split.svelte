@@ -10,10 +10,11 @@
   import FindIcon from "phosphor-svelte/lib/MagnifyingGlassIcon";
   import type { Failure } from "$lib/api/read.svelte";
   import { follow, opened, router } from "../shell/router.svelte";
-  import { placeOf } from "../shell/places";
+  import { placeOf, tabOf } from "../shell/places";
   import { arrive } from "../shell/slide";
   import Head from "./Head.svelte";
   import Nothing from "./Nothing.svelte";
+  import Soon from "./Soon.svelte";
   import Tabs from "./Tabs.svelte";
   import type { Standing } from "./Stand.svelte";
   import There from "./There.svelte";
@@ -152,7 +153,7 @@
     </div>
   </aside>
   <div class={["relative flex min-w-0 flex-1 flex-col overflow-x-clip", !router.open && "max-lg:hidden"]}>
-    {#if ready && together}{@render overview!()}{:else if ready && open}{@render children(open)}{:else}<Head title={place?.label ?? ""} here={(tab ?? place)?.label} above={tab && place} />{#if ready && router.open}<Nothing title="That is not here any more" text="It was removed or has another name now. Pick another one from the list." />{/if}{/if}
+    {#if ready && together}{@render overview!()}{:else if ready && open}{@render children(open)}{:else}<Head title={place?.label ?? ""} here={(tab ?? place)?.label} above={tab && place} />{#if ready && router.open}<Nothing title="That is not here any more" text="It was removed or has another name now. Pick another one from the list." />{:else if ready}<div class="mt-10 pr-1 pl-1.5"><Soon of={tabOf(router.path)} /></div>{/if}{/if}
   </div>
 </div>
 

@@ -70,7 +70,7 @@
   {#if a.trouble}
     <Notice title={a.trouble.error} text={a.trouble.detail} bad>
       {#if looks}
-        <Button variant="outline" class="pointer-coarse:h-9" href="/ai?open={encodeURIComponent(looks.name)}" onclick={follow as never}>See what the agent found</Button>
+        <Button variant="outline" class="pointer-coarse:h-9" href="/agents?open={encodeURIComponent(looks.name)}" onclick={follow as never}>See what the agent found</Button>
       {:else if mine}
         <Go does={() => make(() => send("post", "/v0/tasks", { body: { kind: "diagnose", app: a.name } }))}>Let an agent repair it</Go>
       {/if}
@@ -102,7 +102,7 @@
   {#snippet more()}
     {#if waits.length}
       <Part title="Being changed" count={waits.length}>
-        {#each waits as c (c.name)}<Line text={changeTitle(c, appTitle(apps.value, a.name))} stands={changeStands(c)} more={changeStands(c).tone ? "" : changeStands(c).say} href="/security/changes?open={encodeURIComponent(c.name)}" />{/each}
+        {#each waits as c (c.name)}<Line text={changeTitle(c, appTitle(apps.value, a.name))} stands={changeStands(c)} more={changeStands(c).tone ? "" : changeStands(c).say} href="/records/changes?open={encodeURIComponent(c.name)}" />{/each}
       </Part>
     {/if}
     {#if a.url}<Names {a} title={appTitle(apps.value, a.name)} sets={company} />{/if}

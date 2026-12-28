@@ -12,8 +12,9 @@
   import { Button } from "$lib/components/ui/button";
   import * as Menu from "$lib/components/ui/dropdown-menu";
   import * as Sidebar from "$lib/components/ui/sidebar";
+  import Dot from "../parts/Dot.svelte";
   import Mark from "./Mark.svelte";
-  import { GROUPS, SETTINGS, placeOf, type Place } from "./places";
+  import { GROUPS, SETTINGS, placeOf, comingAt, type Place } from "./places";
   import { closed, follow, router, settingsAt } from "./router.svelte";
 
   const bar = Sidebar.useSidebar();
@@ -32,6 +33,9 @@
   };
 </script>
 
+<!-- The dot stands at the row's end; folded, at the icon's corner. -->
+{#snippet inside(p: Place)}<p.icon /><Dot of={comingAt(p)} class="{late} absolute top-[13px] right-2.5 transition-[top,right] group-data-[collapsible=icon]:top-1 group-data-[collapsible=icon]:right-1" /><span>{p.label}</span>{/snippet}
+
 <!-- The places; a second time in the ground's own ink, only to look at (`lit`). -->
 {#snippet places(lit: boolean)}
   {#each GROUPS as group (group.places[0]!.href)}
@@ -44,13 +48,13 @@
           <Sidebar.MenuItem>
             <Sidebar.MenuButton
               tooltipContent={lit ? undefined : p.label}
-              class={[late, lit ? "text-primary-foreground" : "text-muted-foreground [&_svg]:text-foreground"].join(" ")}
+              class={["relative", late, lit ? "text-primary-foreground" : "text-muted-foreground [&_svg]:text-foreground"].join(" ")}
             >
               {#snippet child({ props })}
                 {#if lit}
-                  <div {...props}><p.icon /><span>{p.label}</span></div>
+                  <div {...props}>{@render inside(p)}</div>
                 {:else}
-                  <a {...props} type={undefined} href={p.href} aria-current={p === here ? "page" : undefined} onclick={go}><p.icon /><span>{p.label}</span></a>
+                  <a {...props} type={undefined} href={p.href} aria-current={p === here ? "page" : undefined} onclick={go}>{@render inside(p)}</a>
                 {/if}
               {/snippet}
             </Sidebar.MenuButton>
@@ -104,13 +108,14 @@
       size="icon"
       variant={router.settings ? "default" : "ghost"}
       class={["settings", router.settings ? "" : "text-muted-foreground"].join(" ")}
-      href={router.settings ? closed() : settingsAt(SETTINGS[0].id)}
+      href={router.settings ? closed() : settingsAt(SETTINGS[0]!.id)}
       title="Settings"
       aria-label="Settings"
       aria-expanded={!!router.settings}
       onclick={go as never}
     >
       <SettingsIcon />
+      <Dot of={{ lacks: SETTINGS.flatMap((s) => s.soon ?? s.lacks ?? []) }} class="absolute top-1 right-1" />
     </Button>
     <Menu.Root>
       <Menu.Trigger>

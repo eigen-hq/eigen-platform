@@ -1,11 +1,13 @@
 <script lang="ts" module>
   import type { Component } from "svelte";
-  export type Tab = { id: string; href: string; label: string; icon?: Component; /** How many there are behind it; none, and it says nothing. */ count?: number };
+  import type { Coming } from "../shell/places";
+  export type Tab = Coming & { id: string; href: string; label: string; icon?: Component; /** How many there are behind it; none, and it says nothing. */ count?: number };
 </script>
 
 <script lang="ts">
   // The sides of something, or a page's lists, the picked one underlined.
   import { sideways } from "$lib/sideways";
+  import Dot from "./Dot.svelte";
   import { follow } from "../shell/router.svelte";
   import { showPicked } from "../shell/slide";
 
@@ -42,7 +44,7 @@
   {#each tabs as t (t.id)}
     {@const here = t.id === at}
     <a href={t.href} onclick={follow} aria-current={here ? "page" : undefined} data-picked={here ? "" : undefined} class="line-tab">
-      {#if t.icon}<t.icon />{/if}<span>{t.label}</span>{#if t.count}<span class="font-mono tabular-nums">{t.count}</span>{/if}
+      {#if t.icon}<t.icon />{/if}<span>{t.label}</span>{#if t.count}<span class="font-mono tabular-nums">{t.count}</span>{/if}<Dot of={t} />
     </a>
   {/each}
 </nav>

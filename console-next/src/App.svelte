@@ -9,6 +9,7 @@
   import Catalog from "./pages/Catalog.svelte";
   import Certificates from "./pages/Certificates.svelte";
   import Changes from "./pages/Changes.svelte";
+  import Coming from "./pages/Coming.svelte";
   import Computers from "./pages/Computers.svelte";
   import Devices from "./pages/Devices.svelte";
   import Groups from "./pages/Groups.svelte";
@@ -56,9 +57,9 @@
     "/mail": Mailboxes,
     "/mail/domains": Domains,
     "/mail/certificates": Certificates,
-    "/ai": Tasks,
-    "/ai/agents": Agents,
-    "/ai/models": Models,
+    "/agents": Tasks,
+    "/agents/team": Agents,
+    "/ai": Models,
     "/ai/costs": Costs,
     "/machines": Machines,
     "/backups": Backups,
@@ -67,9 +68,9 @@
     "/backups/rules": BackupRules,
     "/security": SignIn,
     "/security/vulnerabilities": Vulnerabilities,
-    "/security/breaches": Breaches,
-    "/security/changes": Changes,
     "/security/rules": SecurityRules,
+    "/records": Breaches,
+    "/records/changes": Changes,
   };
   const path = $derived(router.path);
   // Told before the page of a path goes, while it still stands as it was.
@@ -77,7 +78,8 @@
     const p = path;
     return () => leave(p);
   });
-  const View = $derived(pages[path]);
+  /** One of places.ts without a page says what comes there. */
+  const View = $derived(pages[path] ?? (placeOf(path) && Coming));
   const title = $derived(placeOf(router.path)?.label ?? "Page not found");
   // Folded or open as they left it (the bar writes this down itself).
   const open = !document.cookie.includes("sidebar_state=false");

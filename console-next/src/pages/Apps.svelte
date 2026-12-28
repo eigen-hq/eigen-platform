@@ -78,8 +78,8 @@
   type Done = { key: string; at: string; title: string; by: string; stands: Standing; href: string; task: boolean };
   const activityOf = (a: App): Done[] =>
     [
-      ...(changes.value ?? []).filter((c) => c.app === a.name).map((c): Done => ({ key: `change-${c.name}`, at: c.createdAt, title: changeTitle(c, name(a)), by: byWhom(users.value, c.requester), stands: changeStands(c), href: `/security/changes?open=${encodeURIComponent(c.name)}`, task: false })),
-      ...(tasks.value ?? []).filter((t) => t.app === a.name).map((t): Done => ({ key: `task-${t.name}`, at: t.createdAt, title: taskTitle(t, name(a), users.value), by: byWhom(users.value, t.requester), stands: taskStands(t), href: `/ai?open=${encodeURIComponent(t.name)}`, task: true })),
+      ...(changes.value ?? []).filter((c) => c.app === a.name).map((c): Done => ({ key: `change-${c.name}`, at: c.createdAt, title: changeTitle(c, name(a)), by: byWhom(users.value, c.requester), stands: changeStands(c), href: `/records/changes?open=${encodeURIComponent(c.name)}`, task: false })),
+      ...(tasks.value ?? []).filter((t) => t.app === a.name).map((t): Done => ({ key: `task-${t.name}`, at: t.createdAt, title: taskTitle(t, name(a), users.value), by: byWhom(users.value, t.requester), stands: taskStands(t), href: `/agents?open=${encodeURIComponent(t.name)}`, task: true })),
     ].sort((x, y) => y.at.localeCompare(x.at));
   const views = (a: App) => [
     { id: "about", label: "Overview", icon: AboutIcon },

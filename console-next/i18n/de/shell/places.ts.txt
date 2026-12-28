@@ -16,11 +16,125 @@ To do
 Put off
   Verschoben
 
+Agents
+  Agenten
+
+Conversations
+  Gespräche
+
+Ask an agent anything and read along while it answers
+  Agenten frei fragen und die Antwort live mitlesen
+
+Give it pictures and files
+  Bilder und Dateien mitgeben
+
+Talk to it, and have its answers read out
+  Sprechen statt tippen, Antworten vorlesen lassen
+
+Say whether an answer helped
+  Sagen, ob eine Antwort geholfen hat
+
+Bring in a person when it gets stuck
+  Einen Menschen dazuholen, wenn er nicht weiterkommt
+
+Team
+  Team
+
+What they learned from your decisions, and what they no longer have to ask
+  Was sie aus deinen Entscheidungen gelernt haben und nicht mehr fragen müssen
+
+What they remember for next time
+  Was sie sich für das nächste Mal merken
+
+What they worked on in the last days, and how well it went
+  Woran sie in den letzten Tagen gearbeitet haben und wie gut es lief
+
+Let your own AI assistant do their work
+  Den eigenen KI-Assistenten ihre Arbeit machen lassen
+
+Rounds
+  Rundgänge
+
+Set how often an agent looks after everything by itself
+  Festlegen, wie oft ein Agent von sich aus nach allem sieht
+
+Read the letter it writes afterwards
+  Den Brief lesen, den er danach schreibt
+
+See when it comes next
+  Sehen, wann er das nächste Mal kommt
+
 Apps
   Apps
 
 My apps
   Meine Apps
+
+Take the database back to any minute
+  Die Datenbank auf jede beliebige Minute zurücksetzen
+
+Let a program outside read the database
+  Ein Programm von außen die Datenbank lesen lassen
+
+Bring a copy of company data into an app of your own
+  Eine Kopie von Firmendaten in eine eigene App holen
+
+Make a copy of the app from a backup
+  Aus einem Backup eine Kopie der App machen
+
+See what changed since a backup and bring back single things
+  Sehen, was sich seit einem Backup geändert hat, und Einzelnes zurückholen
+
+Usage
+  Auslastung
+
+Memory, processor and network over time
+  Arbeitsspeicher, Prozessor und Netzwerk im Verlauf
+
+How well people could reach it
+  Wie gut sie erreichbar war
+
+What it works together with
+  Womit sie zusammenarbeitet
+
+Log
+  Protokoll
+
+Read and search what the app writes down
+  Lesen und durchsuchen, was die App mitschreibt
+
+See what happened to it last on its machine
+  Sehen, was auf ihrem Server zuletzt mit ihr passiert ist
+
+Connections
+  Verbindungen
+
+Say who reaches it from where, in your own words
+  In eigenen Worten sagen, wer sie von wo erreicht
+
+Say what it may connect to outside
+  Sagen, wohin sie sich nach außen verbinden darf
+
+Limit how much one visitor may call and how much it sends
+  Begrenzen, wie viel ein Besucher abrufen darf und wie viel sie sendet
+
+Setup
+  Einrichtung
+
+Enter keys and passwords it needs
+  Schlüssel und Passwörter eintragen, die sie braucht
+
+Change its settings, storage and addresses
+  Einstellungen, Speicher und Adressen ändern
+
+Make a new password for its admin
+  Ein neues Passwort für ihren Admin erstellen
+
+Run a changed version of it
+  Eine angepasste Version von ihr nutzen
+
+Say what it is for
+  Sagen, wofür sie da ist
 
 Company
   Firma
@@ -31,6 +145,15 @@ Personal
 On the way
   Unterwegs
 
+Change its settings while it is being set up
+  Einstellungen ändern, während sie eingerichtet wird
+
+Look at the files it is made of
+  Die Dateien ansehen, aus denen sie besteht
+
+Let it go on when a warning was a false alarm
+  Weitermachen lassen, wenn eine Warnung falscher Alarm war
+
 Removed
   Entfernt
 
@@ -39,6 +162,12 @@ Catalog
 
 For the company
   Für die Firma
+
+Say what you want to do and find the app for it
+  Sagen, was du vorhast, und die passende App finden
+
+See whether it fits on your machines before you install it
+  Vor dem Installieren sehen, ob sie auf deine Server passt
 
 For computers
   Für Computer
@@ -55,6 +184,21 @@ Groups
 Devices
   Geräte
 
+Add a computer
+  Einen Computer hinzufügen
+
+Lock a lost one, find it again or erase it
+  Einen verlorenen sperren, wiederfinden oder löschen
+
+Let one in although it is not safe
+  Einen zulassen, obwohl er nicht sicher ist
+
+Set updates, screen lock and Wi-Fi for all of them
+  Updates, Bildschirmsperre und WLAN für alle festlegen
+
+Take one out
+  Einen entfernen
+
 Domains and addresses
   Domains und Adressen
 
@@ -67,20 +211,65 @@ Domains
 Certificates
   Zertifikate
 
+Moving in
+  Umzug
+
+Move over from Microsoft 365 or Google Workspace
+  Von Microsoft 365 oder Google Workspace umziehen
+
+Bring mail, calendars, contacts and files along
+  Mails, Kalender, Kontakte und Dateien mitnehmen
+
+Choose who moves, and see how far it is
+  Auswählen, wer umzieht, und sehen, wie weit es ist
+
+Switch over on the day you pick
+  An dem Tag umschalten, den du festlegst
+
+Knowledge
+  Wissen
+
+Entries
+  Einträge
+
+Search what your apps and people know
+  Durchsuchen, was Apps und Leute wissen
+
+Write something down and share it with everyone, a group or a person
+  Etwas aufschreiben und mit allen, einer Gruppe oder einer Person teilen
+
+Connect what belongs together
+  Verbinden, was zusammengehört
+
+Choose how the search finds things
+  Wählen, wie die Suche etwas findet
+
+Map
+  Karte
+
+See all entries and how they hang together
+  Alle Einträge sehen und wie sie zusammenhängen
+
+Open one from the picture
+  Einen direkt aus dem Bild öffnen
+
 AI
   KI
-
-Tasks
-  Aufgaben
-
-Agents
-  Agenten
 
 Models
   Modelle
 
+Let the platform understand speech and read aloud
+  Die Plattform Sprache verstehen und vorlesen lassen
+
 Costs
   Kosten
+
+What each agent and app used, by model
+  Was jeder Agent und jede App verbraucht hat, nach Modell
+
+What was spent day by day, and last month
+  Was Tag für Tag und im letzten Monat ausgegeben wurde
 
 System
   System
@@ -88,17 +277,47 @@ System
 Machines
   Server
 
-Backups
-  Backups
+Book another machine where yours are rented
+  Einen weiteren Server dort buchen, wo deine gemietet sind
+
+Set how much booked machines may cost a month
+  Festlegen, was gebuchte Server im Monat kosten dürfen
+
+Set how much room the files of all apps may take
+  Festlegen, wie viel Platz die Dateien aller Apps haben
 
 History
   Verlauf
+
+How full and how busy it was over time
+  Wie voll und wie ausgelastet er im Verlauf war
+
+What changed against the time before
+  Was sich gegenüber der Zeit davor geändert hat
+
+Backups
+  Backups
 
 Where they lie
   Speicherorte
 
 Rules
   Regeln
+
+Export and move
+  Export und Umzug
+
+Take everything along in one export, once or regularly
+  Alles in einem Export mitnehmen, einmal oder regelmäßig
+
+Bring in what another platform exported
+  Einspielen, was eine andere Plattform exportiert hat
+
+Move the whole platform to a new server
+  Mit der ganzen Plattform auf einen neuen Server umziehen
+
+End the platform and see before what is lost
+  Die Plattform beenden und vorher sehen, was verloren geht
 
 Security
   Sicherheit
@@ -109,17 +328,125 @@ Security
 Vulnerabilities
   Sicherheitslücken
 
+Malware
+  Malware
+
+See what was found in files, mail and apps
+  Sehen, was in Dateien, Mails und Apps gefunden wurde
+
+Release a false alarm or delete what was found
+  Falschen Alarm freigeben oder den Fund löschen
+
+Put an app back on the network after a warning
+  Eine App nach einer Warnung wieder ans Netz lassen
+
+Hold back the mail of a sender that looks taken over
+  Mails eines Absenders zurückhalten, der gekapert wirkt
+
+Turn the scanner on or off
+  Den Scanner ein- oder ausschalten
+
+See who gets in and what leaves the platform, and to which country
+  Sehen, wer hereinkommt, was hinausgeht und in welches Land
+
+See who is locked out right now, and let them in again
+  Sehen, wer gerade ausgesperrt ist, und wieder hereinlassen
+
+Let people sign in to outside services with their account here
+  Leute sich bei fremden Diensten mit ihrem Konto von hier anmelden lassen
+
+See which programs outside may read a database
+  Sehen, welche Programme von außen eine Datenbank lesen dürfen
+
+Check what can be reached from the internet
+  Prüfen, was aus dem Internet erreichbar ist
+
+Records
+  Nachweise
+
 Data breaches
   Datenpannen
 
 [label] Changes
   Änderungen
 
+See every single step, who took it and what it did
+  Jeden einzelnen Schritt sehen, von wem er kam und was er bewirkt hat
+
+Undo what was done with people, groups and access
+  Rückgängig machen, was mit Leuten, Gruppen und Zugriffen gemacht wurde
+
+Data protection
+  Datenschutz
+
+See which app keeps whose data, and what for
+  Sehen, welche App wessen Daten hat und wofür
+
+Fill in what only you know
+  Ergänzen, was nur du weißt
+
+Save the record the authority asks for
+  Das Verzeichnis speichern, nach dem die Behörde fragt
+
+Audit documents
+  Prüfunterlagen
+
+See what you can prove for a time you pick, and what is still missing
+  Sehen, was du für einen Zeitraum nachweisen kannst und was noch fehlt
+
+Save everything for the auditor in one file
+  Alles für die Prüfung in einer Datei speichern
+
 Profile
   Profil
+
+Get told on your phone what waits for you
+  Auf dem Handy erfahren, was auf dich wartet
+
+See and forget what agents remember about you
+  Sehen und löschen, was Agenten sich über dich merken
+
+See what agents promised you
+  Sehen, was Agenten dir versprochen haben
+
+Switch to another company of yours
+  Zu einer anderen Firma von dir wechseln
+
+Assistant
+  Assistent
+
+Turn on an AI assistant of your own
+  Einen eigenen KI-Assistenten einschalten
+
+Connect Claude, ChatGPT or another one you use
+  Claude, ChatGPT oder einen anderen verbinden, den du nutzt
+
+Give it keys to apps with a sign-in of their own
+  Ihm Schlüssel für Apps mit eigener Anmeldung geben
 
 Appearance
   Aussehen
 
 Updates
   Updates
+
+Install a new version now or later
+  Eine neue Version jetzt oder später installieren
+
+Read what a version brings
+  Lesen, was eine Version bringt
+
+Change the company's name and language
+  Name und Sprache der Firma ändern
+
+Send warnings to Slack or another channel as well
+  Warnungen auch an Slack oder einen anderen Kanal schicken
+
+Get warned when the whole platform is down
+  Gewarnt werden, wenn die ganze Plattform ausfällt
+
+Let support look inside for a while
+  Den Support eine Zeit lang hineinsehen lassen
+
+Say who may run apps of their own and have an assistant
+  Festlegen, wer eigene Apps und einen Assistenten haben darf

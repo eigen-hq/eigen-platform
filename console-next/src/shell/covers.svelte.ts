@@ -12,10 +12,13 @@ const OWN: Record<string, string> = {
   "/catalog": "kinds",
   "/organization": "circles",
   "/mail": "arcs",
-  "/ai": "attention",
+  "/knowledge": "stars",
+  "/agents": "attention",
+  "/ai": "flow",
   "/machines": "towers",
   "/backups": "layers",
   "/security": "print",
+  "/records": "ink",
   "/you": "stream",
 };
 /** What is kept for a file of their own, in place of a motif's name. */

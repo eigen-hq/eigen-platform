@@ -52,7 +52,7 @@
     if (kind === "image") return way(await send("post", "/v0/deploys", { body: { kind, url: link } }));
     const known = (await send("get", "/v0/catalog")).find((e) => [e.name, e.title].some((x) => x.toLowerCase() === link.toLowerCase()));
     if (known) return `/catalog?open=${encodeURIComponent(known.name)}`;
-    return `/ai?open=${encodeURIComponent((await send("post", "/v0/tasks", { body: { kind: "ask", input: `Install ${link}: find the app and propose its deploy.` } })).name)}`;
+    return `/agents?open=${encodeURIComponent((await send("post", "/v0/tasks", { body: { kind: "ask", input: `Install ${link}: find the app and propose its deploy.` } })).name)}`;
   }
   const field = { autocomplete: "off", autocapitalize: "none", spellcheck: false, class: "pointer-coarse:h-9" } as const;
 </script>
