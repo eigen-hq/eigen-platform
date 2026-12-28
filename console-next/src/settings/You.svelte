@@ -1,7 +1,7 @@
 <script lang="ts">
   // One's profile, laid out as Eigen Office's: who one is, then how one is reached, how
   // one signs in and how the agents speak to one, each value set where it stands. No
-  // picture over it as there: one would pick it twice.
+  // pictures as there: one would pick them twice.
   import CopyIcon from "phosphor-svelte/lib/DownloadSimpleIcon";
   import PhoneIcon from "phosphor-svelte/lib/DeviceMobileIcon";
   import PasswordIcon from "phosphor-svelte/lib/PasswordIcon";
@@ -15,7 +15,6 @@
   import { admin } from "$lib/rights";
   import { personName } from "$lib/say";
   import { beside, when } from "$lib/words";
-  import Face from "../parts/Face.svelte";
   import Flip from "../parts/Flip.svelte";
   import Go from "../parts/Go.svelte";
   import Part from "../parts/Part.svelte";
@@ -60,13 +59,7 @@
     {@const name = personName(users.value, me.value.username)}
     {@const l = likes.value}
     {@const none = l.quietFrom === l.quietUntil}
-    <div class="flex gap-4 px-1">
-      <Face {name} own large />
-      <div class="flex min-w-0 flex-1 flex-col justify-center gap-1">
-        <p class="flex h-8 items-center text-xl font-semibold pointer-coarse:h-9"><span class="truncate">{name}</span></p>
-        <p class="flex h-8 items-center text-muted-foreground pointer-coarse:h-9"><span class="truncate">{mail.value?.address || signIn.value.email || signIn.value.username}</span></p>
-      </div>
-    </div>
+    <p class="flex h-8 items-center px-1 text-xl font-semibold pointer-coarse:h-9"><span class="truncate">{name}</span></p>
     <Part title="Your account">
       <Own label="Company" text={company.value?.name} />
       <Own label="May do" text={admin(me.value) ? "Change everything here" : "See everything here"} />
