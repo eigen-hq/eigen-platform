@@ -106,6 +106,9 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 		if apimeta.IsStatusConditionFalse(app.Status.Conditions, condReady) {
 			continue
 		}
+		if app.Spec.IsAssistant() && cell.CatalogOf(app, deploys.Items, shipped) == nil {
+			log.FromContext(ctx).Info("an assistant is in no entry of the catalog, so it takes no updates", "app", app.Name)
+		}
 		entry := cell.NextUpdate(app, deploys.Items, entries, shipped, changes.Items)
 		if entry == nil {
 			continue

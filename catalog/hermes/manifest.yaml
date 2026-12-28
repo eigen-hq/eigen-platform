@@ -170,23 +170,29 @@ spec:
             # took out stays out. A failure of these is no mail: nobody waits for
             # one, and the next one comes. They think briefly: looking and
             # writing down needs no more, and thinking costs the most (E-1604).
-            job() { # <key> <name> <schedule> <skill> <prompt>
-              if [ "$(cat "$H/.cell-job-$1" 2>/dev/null || true)" != "$3 $5" ]; then
-                setpriv --reuid=10000 --regid=10000 --init-groups $PY -c 'import json, os, sys
+            drop() { # <name>
+              setpriv --reuid=10000 --regid=10000 --init-groups $PY -c 'import json, os, sys
             p = os.path.join(sys.argv[1], "cron", "jobs.json")
             if os.path.exists(p):
                 d = json.load(open(p))
                 d["jobs"] = [j for j in d.get("jobs", []) if j.get("name") != sys.argv[2]]
-                json.dump(d, open(p, "w"), indent=2)' "$H" "$2"
+                json.dump(d, open(p, "w"), indent=2)' "$H" "$1"
+            }
+            job() { # <key> <name> <schedule> <skill> <prompt>
+              if [ "$(cat "$H/.cell-job-$1" 2>/dev/null || true)" != "$3 $5" ]; then
+                drop "$2"
                 hermes cron create "$3" "$5" --name "$2" --skill "$4" --reasoning-effort low --deliver email --failure-deliver local --timezone "$TZ" >/dev/null
                 echo "$3 $5" > "$H/.cell-job-$1"
               fi
             }
+            # The first mail counts once it went out (cell-mail.py), not once it
+            # was asked for: a run that sends none comes again, three in all,
+            # and once more at its next start.
             if [ ! -f "$H/.cell-welcomed" ]; then
-              hermes cron create 2m "Write your first mail to your person, as the skill first-mail says." --name Welcome --skill first-mail --deliver email --failure-deliver local --repeat 1 >/dev/null
-              touch "$H/.cell-welcomed"
+              drop Welcome
+              hermes cron create "every 3m" "Write your first mail to your person, as the skill first-mail says. It always goes out: [SILENT] is no answer here, whatever this says above. They have never heard from you, so all of it is new to them." --name Welcome --skill first-mail --deliver email --failure-deliver local --repeat 3 >/dev/null
             fi
-            job brief "Morning brief" "$CELL_BRIEF_CRON" morning-brief "Write your person their morning brief, as the skill morning-brief above says."
+            job brief "Morning brief" "$CELL_BRIEF_CRON" morning-brief "Write your person their morning brief, as the skill morning-brief above says. One appointment today, one mail without an answer or one thing that is due is enough for a brief, also when you told them before: [SILENT] is only for a day with none of these."
             job week "Weekly review" "0 15 * * 5" weekly-review "Write your person their weekly review, as the skill weekly-review above says."
             chown -R 10000:10000 "$H"
             exec setpriv --reuid=10000 --regid=10000 --init-groups env HOME="$H" HERMES_GATEWAY_NO_SUPERVISE=1 PATH="/opt/hermes/bin:/opt/hermes/.venv/bin:$H/.local/bin:$PATH" $PY -P /etc/cell/run.py
@@ -255,6 +261,7 @@ spec:
         - path: /etc/cell/cell-mail.py
           content: |
             import logging, os, re
+            from pathlib import Path
             from email.utils import formataddr
 
             log = logging.getLogger(__name__)
@@ -335,9 +342,10 @@ spec:
 
                     def _send_own(self, to, text, job):
                         """A mail it starts itself: a reminder, a brief, the welcome."""
-                        from cron.jobs import get_job
+                        from cron.jobs import get_job, remove_job
 
-                        subject = (get_job(job) or {}).get("name") or NAME
+                        name = (get_job(job) or {}).get("name")
+                        subject = name or NAME
                         if text.startswith("\u26a0\ufe0f Cron"):
                             text = FAILED + subject + ". " + WHY
                         elif found := SUBJECT.match(text):
@@ -348,6 +356,9 @@ spec:
                             del msg[header]
                         msg["Subject"] = subject
                         self._smtp_send(msg)
+                        if name == "Welcome" and not (done := Path(os.environ["HERMES_HOME"], ".cell-welcomed")).exists():
+                            done.touch()
+                            remove_job(job)
                         return msg_id
 
                     def _new_reply(self, to, body, reply_to_msg_id=None, **more):
@@ -1476,6 +1487,8 @@ spec:
                - What you did already, with its link. That is the heart of the mail. A date that runs out by tomorrow stands in it with the hour, and in the subject.
                - What comes by itself: a brief on workday mornings with their day and drafts for what needs an answer, a review on Friday afternoon. Only what their apps make possible.
                - One question: what they would like to hand over first. They answer this mail. You found no mail or no calendar of theirs? Then ask instead that they connect the one they use, at https://console.{{ .cell.domain }}/assistant, and say what you do with it from the next morning on.
+
+            This mail always goes out, also when you found little or could not look: then it is your name, what comes by itself and the question.
 
             At most 120 words. No list of what you can do. Note which draft you left, for whom and about what: the next brief says that it is yours.
         - path: /etc/cell/skills/morning-brief/SKILL.md
