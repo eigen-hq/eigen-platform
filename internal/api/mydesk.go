@@ -71,6 +71,15 @@ type routine struct {
 // deskCall asks the assistant's program for its desk; status is what it
 // answered, for what is no trouble of its own.
 func (s *Server) deskCall(ctx context.Context, a *cellv1.App, method, at string, body io.Reader, most int64) (raw []byte, status int, err error) {
+	raw, status, err = s.deskCallAny(ctx, a, method, at, body, most)
+	if err == nil && status >= 500 {
+		return nil, 0, talkAsleep(a, fmt.Errorf("%s %s: HTTP %d: %s", method, at, status, cut(string(raw), 300)))
+	}
+	return raw, status, err
+}
+
+// deskCallAny is deskCall where a trouble of its own is an answer too.
+func (s *Server) deskCallAny(ctx context.Context, a *cellv1.App, method, at string, body io.Reader, most int64) (raw []byte, status int, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	res, err := s.sendTalk(ctx, a, method, at, body)
@@ -80,9 +89,6 @@ func (s *Server) deskCall(ctx context.Context, a *cellv1.App, method, at string,
 	defer func() { _ = res.Body.Close() }()
 	if raw, err = io.ReadAll(io.LimitReader(res.Body, most)); err != nil {
 		return nil, 0, talkAsleep(a, err)
-	}
-	if res.StatusCode >= 500 {
-		return nil, 0, talkAsleep(a, fmt.Errorf("%s %s: HTTP %d: %s", method, at, res.StatusCode, cut(string(raw), 300)))
 	}
 	return raw, res.StatusCode, nil
 }

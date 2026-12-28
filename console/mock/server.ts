@@ -388,6 +388,14 @@ function toolsAnswer(role: string, method: string, d: string | undefined, body: 
   if (method === "POST" && !d) {
     if (body.address) {
       if (!String(body.address).includes("mcp")) throw new Refused(502, "This address is no tool for assistants | It answers, but not the way assistants need it (MCP). | Look for its MCP address in the tool's help.");
+      // GitHub lets no program sign up by itself, so it takes a key; "wrong" is none.
+      if (/github/.test(String(body.address))) {
+        const site = new URL(String(body.address)).hostname;
+        if (!body.key) throw new Refused(409, `${site} wants a key | It has no sign-in for assistants. A key from your account there does the same. | Make one in your account there, mostly under API keys or access tokens, and enter it under Your assistant. (connectMyTool)`, { code: "tool-wants-key" });
+        if (body.key === "wrong") throw new Refused(409, `${site} does not take this key | It is not complete, has run out, or was withdrawn. | Copy it again from your account there, or make a new one.`);
+        myTools = [...myTools, { name: site.replaceAll(".", "-"), title: site, site, since: new Date().toISOString(), state: "connected", key: true }];
+        return toolsView(role);
+      }
       return { authorizeUrl: `/assistant?code=mock&state=tool.${encodeURIComponent(String(body.address))}` };
     }
     return { authorizeUrl: `/assistant?code=mock&state=tool.${body.name}` };

@@ -1494,6 +1494,10 @@ warn
 {~name} does not answer right now
   {name} antwortet gerade nicht
 
+// {name}: The AI provider
+{~name} does not take this key
+  {name} nimmt diesen Schlüssel nicht an
+
 // {ref}: the default branch
 {~ref} never changes
   {ref|the default branch=Der Standard-Branch|{ref}} ändert sich nie

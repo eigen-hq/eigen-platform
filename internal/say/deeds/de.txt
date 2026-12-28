@@ -706,6 +706,8 @@ switchSource
 takeAgentRight
   {agent} ein Recht wieder nehmen
   Einem Agenten ein Recht wieder nehmen
+takeAssistantScreen
+  Den Bildschirm des eigenen Assistenten übernehmen
 takeBackCommandRule
   Eine Regel für Befehle in {on} entfernen
   Eine Regel für Befehle in der Plattform entfernen
@@ -726,6 +728,8 @@ transcribe
   Gesprochenes aufschreiben
 tryMyNotices
   Eine Probenachricht ans eigene Handy schicken
+typeOnAssistantScreen
+  Am Bildschirm des eigenen Assistenten arbeiten
 undoAction
   Einen Schritt mit {on} rückgängig machen
   Einen Schritt rückgängig machen

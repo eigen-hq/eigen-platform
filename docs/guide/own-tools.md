@@ -16,7 +16,9 @@ Connect a tool once, with your own account there. From then on every assistant o
 
 Notion is ready. Gmail, Google Calendar, Google Drive and Slack need an admin once (below).
 
-Another tool, such as Jira or Todoist: press **Another tool, by its MCP address ›** and enter the address from its help. It works when the tool speaks MCP and lets programs sign up by themselves. Figma does not yet: it lets in only the programs on its own list.
+Another tool, such as Jira or Todoist: press **Another tool, by its MCP address ›** and enter the address from its help. It works when the tool speaks MCP. Figma does not work yet: it lets in only the programs on its own list.
+
+Some tools, such as GitHub, have no sign-in for assistants and take a key instead. The page then asks for it: make one in your account there, mostly under API keys or access tokens, and enter it. Your assistant may do what the key allows, so give it only those rights.
 
 You can also ask your assistant: "Connect my Notion". It gives you the link.
 
@@ -25,13 +27,13 @@ You can also ask your assistant: "Connect my Notion". It gives you the link.
 - It has your rights in the tool, never more. In Gmail it reads and writes drafts, and cannot send. In Google Drive it only reads. In Google Calendar it also makes and changes appointments. In Slack it reads what you can read, and writes as you.
 - Only you and your assistants reach it. Admins, the cell's agents and the apps do not.
 - What it reads there goes to the AI model your assistant uses.
-- The sign-in is kept in the cell. No assistant and no model sees it.
+- The sign-in or the key is kept in the cell. No assistant and no model sees it.
 
 ## Disconnect
 
 Press **Disconnect** beside the tool. Your assistants no longer reach it, and nothing in the tool changes. When you leave the company's cell, all of yours are disconnected.
 
-A tool shows **Signed out** when it ended the sign-in, for example after a new password there. Press **Sign in again**.
+A tool shows **Signed out** when it ended the sign-in, for example after a new password there. Press **Sign in again**. One with a key shows **The key no longer works**: press **New key**.
 
 ## Set up Google or Slack (admins)
 

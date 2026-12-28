@@ -34,11 +34,17 @@ Only you and your assistant get in.
 loading your tools
   das Laden deiner Tools
 
+The key no longer works
+  Der Schlüssel gilt nicht mehr
+
 Signed out
   Abgemeldet
 
 Connected ${ago(t.since)}
   Verbunden ${ago(t.since)}
+
+New key
+  Neuer Schlüssel
 
 Sign in again
   Neu anmelden
@@ -54,6 +60,12 @@ Set up once for everyone
 
 Your IT has to set these up first
   Richtet zuerst deine IT ein
+
+Key from your {k.title} account
+  Schlüssel aus deinem Konto bei {k.title}
+
+Under API keys or access tokens in the settings there. Your assistant may do what the key allows.
+  Dort in den Einstellungen unter API-Schlüssel oder Zugriffstoken. Dein Assistent darf, was der Schlüssel erlaubt.
 
 this tool
   dieses Tools

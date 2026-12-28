@@ -1,6 +1,9 @@
 calls from your address
   Aufrufe über deinen Internetanschluss
 
+movements on a screen
+  Bewegungen auf einem Bildschirm
+
 mails to people
   Mails an andere
 
@@ -31,7 +34,7 @@ assistant registrations from your address
 assistant sign-ins from your address
   Anmeldungen von Assistenten über deinen Internetanschluss
 
-// {what}: assistant sign-ins from your address | backups and restores | builds | calls | calls from your address | calls to services outside the cell | changes of your mail address | mails to people | requests | tasks for agents | voice requests | …
+// {what}: assistant sign-ins from your address | backups and restores | builds | calls | calls from your address | calls to services outside the cell | changes of your mail address | mails to people | movements on a screen | requests | tasks for agents | voice requests | …
 Too many {~what}
   Zu viele {what|calls=Aufrufe|builds=neue Apps und Versionen|requests=Anfragen|{what}}
 

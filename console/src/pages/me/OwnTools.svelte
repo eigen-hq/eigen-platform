@@ -3,7 +3,7 @@
   // in there, and their assistants work in it too. A maker that wants the
   // company to register first is an admin's to do once, in ToolLogin. The
   // sign-in sends the browser back to this page with its code.
-  import { api, must } from "../../lib/api/client";
+  import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { mark } from "../../lib/logos";
   import { ago } from "../../lib/time";
@@ -17,7 +17,7 @@
   // The page may have read them already.
   let { admin, all = $bindable(null) }: { admin: boolean; all?: S["MyTools"] | null } = $props();
   let lost = $state<unknown>(null);
-  let failed = $state<{ what: string; error: unknown; again: () => void } | null>(null);
+  let failed = $state<{ what: string; error: unknown; again?: () => void } | null>(null);
   let said = $state("");
   let busy = $state("");
 
@@ -73,7 +73,7 @@
   }
 
   // The tile stays busy while the browser leaves for the sign-in.
-  async function connect(id: string, title: string, body: { name: string } | { address: string }) {
+  async function connect(id: string, title: string, body: { name?: string; address?: string; key?: string }) {
     busy = id;
     failed = null;
     said = "";
@@ -82,9 +82,17 @@
       if (r.authorizeUrl) return location.assign(r.authorizeUrl);
       address = "";
       byAddress = false;
+      keyFor = null;
       await load();
     } catch (e) {
-      failed = { what: `connecting ${title}`, error: e, again: () => connect(id, title, body) };
+      if (e instanceof ApiError && e.problem.code === "tool-wants-key") {
+        keyFor = body.name ? { id, title, body } : { id, title: new URL(body.address!).hostname, body };
+        key = "";
+        byAddress = false;
+        busy = "";
+        return;
+      }
+      failed = { what: `connecting ${title}`, error: e, again: body.key ? undefined : () => connect(id, title, body) }; // a key is put right in its field
     }
     busy = "";
   }
@@ -95,6 +103,9 @@
     });
 
   let byAddress = $state(false);
+  // A tool that has no sign-in for assistants takes a key from their account there (E-1618).
+  let keyFor = $state<{ id: string; title: string; body: { name?: string; address?: string } } | null>(null);
+  let key = $state("");
   let address = $state("");
   let register = $state<S["ToolLogin"] | null>(null);
   const tools = $derived(all?.tools ?? []);
@@ -120,10 +131,10 @@
 >
   {#if lost && !all}<Failure error={lost} doing="loading your tools" onretry={load} />{/if}
   {#each tools as t (t.name)}
-    <Row title={t.title} note={t.state === "signedOut" ? "Signed out" : `Connected ${ago(t.since)}`}>
+    <Row title={t.title} note={t.state === "signedOut" ? (t.key ? "The key no longer works" : "Signed out") : `Connected ${ago(t.since)}`}>
       {#snippet lead()}<AppIcon title={t.title} mark={mark([t.name, t.title])} size={32} state={t.state === "signedOut" ? "need" : ""} />{/snippet}
       {#snippet trail()}
-        {#if t.state === "signedOut"}<button class="b p" disabled={!!busy} onclick={() => connect(t.name, t.title, { name: t.name })}>Sign in again</button>{/if}
+        {#if t.state === "signedOut"}<button class="b p" disabled={!!busy} onclick={() => connect(t.name, t.title, { name: t.name })}>{t.key ? "New key" : "Sign in again"}</button>{/if}
         <button class="b" disabled={!!busy} aria-label="Disconnect {t.title}" onclick={() => disconnect(t)}>{busy === t.name ? "One moment …" : "Disconnect"}</button>
       {/snippet}
     </Row>
@@ -139,7 +150,13 @@
         {#each waiting as o (o.name)}{@render tile(o, admin ? () => (register = all?.logins?.find((l) => l.name === o.login) ?? null) : undefined)}{/each}
       </div>
     {/if}
-    {#if byAddress}
+    {#if keyFor}{@const k = keyFor}
+      <form class="frm by" {@attach (f) => (f.scrollIntoView({ block: "center" }), f.querySelector("input")?.focus())} onsubmit={(e) => (e.preventDefault(), connect("key", k.title, { ...k.body, key: key.trim() }))}>
+        <label>Key from your {k.title} account<input type="password" bind:value={key} required maxlength="4000" autocomplete="off" disabled={!!busy} /></label>
+        <p class="small">Under API keys or access tokens in the settings there. Your assistant may do what the key allows.</p>
+        <div class="acts"><button class="b p" disabled={!!busy || !key.trim()}>{busy === "key" ? "Connecting …" : "Connect"}</button><button type="button" class="b" disabled={!!busy} onclick={() => (keyFor = null)}>Cancel</button></div>
+      </form>
+    {:else if byAddress}
       <form class="frm by" {@attach (f) => f.scrollIntoView({ block: "center" })} onsubmit={(e) => (e.preventDefault(), connect("address", "this tool", { address: address.trim() }))}>
         <label>MCP address<input type="url" bind:value={address} required maxlength="512" pattern="https://.+" placeholder="https://mcp.example.com/mcp" autocomplete="off" disabled={!!busy} /></label>
         <div class="acts"><button class="b p" disabled={!!busy || !address.trim()}>{busy === "address" ? "Connecting …" : "Connect"}</button><button type="button" class="b" disabled={!!busy} onclick={() => (byAddress = false)}>Cancel</button></div>
@@ -194,6 +211,9 @@
   }
   .by {
     margin-top: var(--s4);
+  }
+  .by .small {
+    margin: calc(-1 * var(--s2)) 0 0;
   }
   .acts {
     display: flex;

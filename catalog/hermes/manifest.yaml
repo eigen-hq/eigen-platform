@@ -368,7 +368,7 @@ spec:
             description: What it remembers and the files of its person, for the platform.
         - path: /etc/cell/cell-desk.py
           content: |
-            import asyncio, hashlib, json, logging, os, secrets, shlex, shutil, stat, subprocess, sys, tarfile, threading
+            import asyncio, hashlib, json, logging, os, secrets, shlex, shutil, stat, subprocess, sys, tarfile, threading, time
             from pathlib import Path
 
             from gateway.platform_adapter import RouteResponse
@@ -386,6 +386,7 @@ spec:
                 for method, path, handle in (
                     ("GET", "/memory", notes), ("POST", "/memory", note),
                     ("GET", "/files", files), ("GET", "/file", read), ("POST", "/file", write), ("DELETE", "/file", drop),
+                    ("GET", "/screen", screen), ("PUT", "/screen", hands), ("GET", "/screen/picture", picture), ("POST", "/screen/input", typed),
                 ):
                     ctx.register_sdk_http_route(method, path, handle)
                 ctx.register_hook("pre_tool_call", lambda tool_name="", **_: share(tool_name, only_new=True))
@@ -393,6 +394,7 @@ spec:
                 if "gateway" in sys.argv:
                     in_turn()
                     threading.Thread(target=share, daemon=True).start()
+                    threading.Thread(target=let_go, daemon=True).start()
 
 
             # Each conversation it answers takes memory here and on its computer, so
@@ -660,6 +662,133 @@ spec:
                 path.unlink()
                 share()
                 return says()
+
+
+            # The screen of its computer, for its person to watch and to take over
+            # (E-1617). Its program has the screen and says who works on it; this
+            # hands the picture and the keys through, in the RFB protocol. A view is
+            # one window of theirs, n the connection it has now.
+            lines, seen = {}, {}
+
+
+            class Line:
+                def __init__(self, view, n):
+                    from bots.desktop import lease, runtime
+                    from bots.desktop.rfb_filter import RfbClientFilter
+
+                    if not runtime.sandbox_screen_running():
+                        runtime.start()
+                    self.n, self.proc = n, runtime.open_rfb_stream()
+                    self.out = self.proc.stdout.fileno()
+                    os.set_blocking(self.out, False)
+                    # What is typed gets through only while this window has it in hand.
+                    self.passes = RfbClientFilter(lambda: lease.viewer_may_send_input(view))
+                    self.lock = threading.Lock()
+
+                def end(self):
+                    self.proc.kill()
+                    self.proc.wait()
+
+
+            def screen(request):
+                from bots.desktop import lease, runtime
+
+                now = lease.get()
+                by = "assistant" if now.holder != lease.HUMAN else "you" if now.viewer_id == request.query.get("view") else "elsewhere"
+                return says(on=runtime.sandbox_screen_running(), hands=by)
+
+
+            def hands(request):
+                """The person takes it over, or gives it back."""
+                from bots.desktop import lease, runtime
+
+                view = request.query["view"]
+                seen[view] = time.time()
+                if json.loads(request.body)["yours"]:
+                    runtime.touch_activity()
+                    lease.acquire(view)
+                else:
+                    lease.release(view)
+                return screen(request)
+
+
+            async def picture(request):
+                """What the screen sent since the last call; without news it waits."""
+                view, n = request.query["view"], request.query["n"]
+                line = lines.get(view)
+                if request.query.get("new"):
+                    if line:
+                        await asyncio.to_thread(line.end)
+                    try:
+                        line = lines[view] = await asyncio.to_thread(Line, view, n)
+                    except Exception as e:
+                        lines.pop(view, None)
+                        log.warning("Its screen does not come on: %s", e)
+                        return says(503, error=str(e)[:300])
+                if not line or line.n != n:
+                    return says(410)
+                seen[view] = time.time()
+                loop = asyncio.get_running_loop()
+                ready = loop.create_future()
+                loop.add_reader(line.out, lambda: ready.done() or ready.set_result(None))
+                try:
+                    await asyncio.wait_for(ready, 15)
+                except TimeoutError:
+                    return RouteResponse(204)
+                finally:
+                    loop.remove_reader(line.out)
+                got = bytearray()
+                while len(got) < 1 << 21:
+                    try:
+                        some = os.read(line.out, 1 << 18)
+                    except BlockingIOError:
+                        break
+                    if not some:
+                        break
+                    got += some
+                if not got:
+                    lines.pop(view, None)
+                    await asyncio.to_thread(line.end)
+                    return says(410)
+                return RouteResponse(200, bytes(got), "application/octet-stream")
+
+
+            def typed(request):
+                line = lines.get(request.query["view"])
+                if not line or line.n != request.query["n"]:
+                    return says(410)
+                try:
+                    with line.lock:
+                        line.proc.stdin.write(line.passes.feed(request.body))
+                        line.proc.stdin.flush()
+                except (OSError, ValueError) as e:
+                    return says(410, error=str(e)[:300])
+                return says()
+
+
+            def let_go():
+                """A window that is gone keeps no line, and after ten minutes no hands on
+                the screen: a sleeping laptop comes back to it, a lost one does not
+                hold up the work."""
+                from bots.desktop import lease, runtime
+
+                while True:
+                    now = time.time()
+                    try:
+                        for view, line in list(lines.items()):
+                            if now - seen.get(view, 0) > 45:
+                                lines.pop(view, None)
+                                line.end()
+                            else:
+                                runtime.touch_activity()
+                        held = lease.get()
+                        if held.holder == lease.HUMAN and now - seen.setdefault(held.viewer_id, now) > 600:
+                            lease.release(held.viewer_id)
+                        for view in [v for v, at in seen.items() if now - at > 900]:
+                            del seen[view]
+                    except Exception:
+                        log.exception("Who has its screen")
+                    time.sleep(20)
         - path: /etc/cell/lib/papers.py
           content: |
             """Finished files that look good: a text as PDF or Word, tables as Excel, slides
@@ -696,6 +825,11 @@ spec:
                 return MarkdownIt("commonmark").enable(["table", "strikethrough"])
 
 
+            def _lines(text):
+                """A short line ends where it was ended, as in an address; a long one only wrapped."""
+                return re.sub(r"(?m)^(.{0,58}\S)$(?=\n[^\n])", r"\1  ", text)
+
+
             CSS = """
             @font-face { font-family: Paper; src: url('%s'); font-weight: 200 900; }
             @page { size: A4; margin: 22mm 21mm 20mm; @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Paper, sans-serif; color: #5B6472; } }
@@ -703,7 +837,7 @@ spec:
             h1 { font-size: 23pt; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 14pt; font-weight: 700; }
             h2 { font-size: 14pt; line-height: 1.25; margin: 20pt 0 5pt; font-weight: 650; letter-spacing: -.01em; }
             h3 { font-size: 11pt; margin: 14pt 0 3pt; font-weight: 650; }
-            h1, h2, h3 { break-after: avoid; } p, ul, ol { margin: 0 0 8pt; } li { margin: 0 0 3pt; } ul, ol { padding-left: 15pt; }
+            * + h1 { margin-top: 24pt; } h1, h2, h3 { break-after: avoid; } p, ul, ol { margin: 0 0 8pt; } li { margin: 0 0 3pt; } ul, ol { padding-left: 15pt; }
             a { color: #2F5BEA; text-decoration: none; } code { font: 9pt 'DejaVu Sans Mono', monospace; }
             pre { background: #F3F5F9; border-radius: 4pt; padding: 8pt 10pt; white-space: pre-wrap; }
             blockquote { margin: 0 0 9pt; padding: 1pt 0 1pt 11pt; border-left: 2.5pt solid #2F5BEA; color: #5B6472; }
@@ -716,7 +850,7 @@ spec:
             def pdf(name, text, page=""):
                 """`text` is Markdown (or HTML with html tags of its own); `page` more CSS, such as "@page { size: A4 landscape }"."""
                 path = _keep(name, ".pdf")
-                body = text if text.lstrip().startswith("<") else _markdown().render(text)
+                body = text if text.lstrip().startswith("<") else _markdown().render(_lines(text))
                 with tempfile.TemporaryDirectory() as tmp:
                     source = Path(tmp) / "page.html"
                     source.write_text(f"<!doctype html><meta charset=utf-8><title>{html.escape(path.stem)}</title><style>{CSS % (FONT.as_uri() if FONT else '')}{page}</style>{body}")
@@ -799,7 +933,7 @@ spec:
 
                 lists, quote, rows, head = [], 0, None, False
                 numbered = {}
-                tokens = _markdown().parse(text)
+                tokens = _markdown().parse(_lines(text))
                 for i, t in enumerate(tokens):
                     if t.type in ("bullet_list_open", "ordered_list_open"):
                         lists.append("Bullet" if t.type[0] == "b" else "Number")
@@ -857,9 +991,181 @@ spec:
                 return _link(path)
 
 
-            def excel(name, sheets):
+            def _number(v):
+                return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+            class _Text(str):
+                """Excel's & between texts and numbers."""
+                def __and__(self, o): return _Text(self + _said(o))
+                def __rand__(self, o): return _Text(_said(o) + self)
+
+
+            def _said(v):
+                return "" if v is None else str(int(v)) if isinstance(v, float) and v.is_integer() else str(v)
+
+
+            def _flat(args):
+                for a in args:
+                    if isinstance(a, list): yield from a
+                    else: yield a
+
+
+            def _fits(want):
+                """What SUMIF and COUNTIF look for: 5, "Berlin" or ">=10"."""
+                import operator as op
+
+                sign, rest = re.fullmatch(r"(>=|<=|<>|>|<|=)?(.*)", str(want), re.S).groups()
+                test = {">=": op.ge, "<=": op.le, "<>": op.ne, ">": op.gt, "<": op.lt}.get(sign, op.eq)
+                try: rest = float(rest)
+                except ValueError: return lambda v: isinstance(v, str) and test(v.lower(), rest.lower()) or v is None and sign == "<>"
+                return lambda v: _number(v) and test(v, rest) or sign == "<>" and not _number(v)
+
+
+            def _round(v, n=0):
+                from decimal import ROUND_HALF_UP, Decimal
+
+                return float(Decimal(repr(float(v))).quantize(Decimal(1).scaleb(-int(n)), ROUND_HALF_UP))
+
+
+            def _iferror(a, b):
+                try: return a()
+                except ZeroDivisionError: return b()
+
+
+            def _nums(args): return [v for v in _flat(args) if _number(v)]
+
+
+            FUNCTIONS = {
+                "SUM": lambda *a: sum(_nums(a)), "MIN": lambda *a: min(_nums(a), default=0), "MAX": lambda *a: max(_nums(a), default=0),
+                "AVERAGE": lambda *a: sum(_nums(a)) / len(_nums(a)), "COUNT": lambda *a: len(_nums(a)), "COUNTA": lambda *a: sum(v is not None for v in _flat(a)),
+                "PRODUCT": lambda *a: __import__("math").prod(_nums(a)), "MEDIAN": lambda *a: __import__("statistics").median(_nums(a)),
+                "ROUND": _round, "ABS": abs, "AND": lambda *a: all(_flat(a)), "OR": lambda *a: any(_flat(a)), "NOT": lambda a: not a,
+                "IF": lambda test, yes, no=lambda: False: yes() if test() else no(), "IFERROR": _iferror,
+                "SUMIF": lambda where, want, what=None: sum(v for w, v in zip(where, what or where) if _fits(want)(w) and _number(v)),
+                "COUNTIF": lambda where, want: sum(map(_fits(want), where)),
+                "SUMPRODUCT": lambda *a: sum(__import__("math").prod(v if _number(v) else 0 for v in row) for row in zip(*a, strict=True)),
+            }
+
+
+            def _reckon(book):
+                """What each formula gives: {(sheet, cell): value}, and what is wrong with the others.
+                A file keeps both, and only a program that calculates shows more than the value."""
+                from openpyxl.formula import Tokenizer
+                from openpyxl.utils.datetime import to_excel
+
+                got, wrong, at = {}, {}, []
+
+                def one(sheet, cell):
+                    v = cell.value
+                    if isinstance(v, (date, datetime)): return to_excel(v)
+                    if not (isinstance(v, str) and v.startswith("=")): return _Text(v) if isinstance(v, str) else v
+                    key = (sheet, cell.coordinate)
+                    if key in at: raise ValueError("counts itself")
+                    if key not in got:
+                        at.append(key)
+                        try: got[key] = value(sheet, v)
+                        finally: at.pop()
+                    return got[key]
+
+                def ref(sheet, where, single):
+                    if "!" in where:
+                        sheet, where = where.rsplit("!", 1)
+                        sheet = sheet.strip("'").replace("''", "'")
+                    found = book[sheet][where.replace("$", "")]
+                    if single: return one(sheet, found) if found.value is not None else 0
+                    return [one(sheet, c) for row in found for c in (row if isinstance(row, tuple) else (row,))]
+
+                def value(sheet, formula):
+                    out, opens = [], []
+                    for t in Tokenizer(formula).items:
+                        kind, sub, text = t.type, t.subtype, t.value
+                        if kind == "OPERAND" and sub == "RANGE": out.append(f"ref({sheet!r}, {text!r}, {':' not in text})")
+                        elif kind == "OPERAND" and sub == "NUMBER": out.append(text)
+                        elif kind == "OPERAND" and sub == "TEXT": out.append(f"_Text({text[1:-1].replace(chr(34) * 2, chr(34))!r})")
+                        elif kind == "OPERAND" and sub == "LOGICAL": out.append(text.title())
+                        elif kind == "FUNC" and sub == "OPEN":
+                            opens.append(text[:-1].upper())
+                            out.append(f"FUNCTIONS[{opens[-1]!r}](" + ("lambda: " if opens[-1] in ("IF", "IFERROR") else ""))
+                        elif kind == "PAREN" and sub == "OPEN": opens.append(""), out.append("(")
+                        elif kind in ("FUNC", "PAREN"): opens.pop(), out.append(")")
+                        elif kind == "SEP" and sub == "ARG": out.append(", " + ("lambda: " if opens[-1] in ("IF", "IFERROR") else ""))
+                        elif kind == "OPERATOR-INFIX": out.append({"^": "**", "=": "==", "<>": "!="}.get(text, text))
+                        elif kind == "OPERATOR-PREFIX" and "^" not in formula: out.append(text)
+                        elif kind == "OPERATOR-POSTFIX" and out[-1][-1] != ")" or kind == "OPERATOR-POSTFIX" and out[-1].startswith("ref("): out[-1] = f"({out[-1]} / 100)"
+                        elif kind != "WHITE-SPACE": raise NotImplementedError(text)
+                    return eval("".join(out), {"ref": ref, "FUNCTIONS": FUNCTIONS, "_Text": _Text, "__builtins__": {}})
+
+                for sheet in book:
+                    for row in sheet.iter_rows():
+                        for c in row:
+                            if isinstance(c.value, str) and c.value.startswith("="):
+                                try: one(sheet.title, c)
+                                except ZeroDivisionError: wrong[sheet.title, c.coordinate] = "divides by zero"
+                                except (NotImplementedError, KeyError) as e: wrong[sheet.title, c.coordinate] = f"shows its value only once Excel opens it ({e})"
+                                except Exception as e: wrong[sheet.title, c.coordinate] = f"does not work: {e}"
+                return got, wrong
+
+
+            def _with_values(path, titles, got):
+                """Writes the values beside the formulas, which openpyxl leaves out."""
+                import zipfile
+                from lxml import etree
+
+                ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+                new = path.with_suffix(".tmp")
+                with zipfile.ZipFile(path) as old, zipfile.ZipFile(new, "w", zipfile.ZIP_DEFLATED) as out:
+                    for item in old.infolist():
+                        raw = old.read(item)
+                        if m := re.fullmatch(r"xl/worksheets/sheet(\d+)\.xml", item.filename):
+                            tree = etree.fromstring(raw)
+                            for c in tree.iter(ns + "c"):
+                                v = got.get((titles[int(m[1]) - 1], c.get("r")))
+                                if c.find(ns + "f") is None or v is None: continue
+                                for e in c.findall(ns + "v"): c.remove(e)
+                                c.attrib.pop("t", None)
+                                if isinstance(v, bool): c.set("t", "b")
+                                elif isinstance(v, str): c.set("t", "str")
+                                etree.SubElement(c, ns + "v").text = str(int(v)) if isinstance(v, bool) else str(v) if isinstance(v, str) else repr(v)
+                            raw = etree.tostring(tree, xml_declaration=True, encoding="UTF-8", standalone=True)
+                        out.writestr(item, raw)
+                new.replace(path)
+
+
+            def _chart(sheet, want):
+                from openpyxl.chart import BarChart, LineChart, Reference
+                from openpyxl.chart.shapes import GraphicalProperties
+                from openpyxl.utils import get_column_letter
+
+                line = want.get("kind") == "line"
+                heads = [c.value for c in sheet[1]]
+                columns = [heads.index(h) + 1 for h in want["columns"]] if want.get("columns") else [x for x in range(2, len(heads) + 1) if sheet.cell(2, x).alignment.horizontal == "right"]
+                last = sheet.max_row
+                # A total under the rows is none of them.
+                while last > 2 and any(isinstance(v := sheet.cell(last, x).value, str) and v.startswith("=") and ":" in v for x in columns): last -= 1
+                chart = LineChart() if line else BarChart()
+                for x in columns: chart.add_data(Reference(sheet, min_col=x, min_row=1, max_row=last), titles_from_data=True)
+                chart.set_categories(Reference(sheet, min_col=1, min_row=2, max_row=last))
+                for s, color in zip(chart.series, (MARK, "9DB2F5", SOFT, "C8CEDA", INK, "7A5AF8")):
+                    if line: s.graphicalProperties.line.solidFill, s.graphicalProperties.line.width, s.smooth = color, 28575, False
+                    else: s.graphicalProperties.solidFill = color
+                chart.title = want.get("title") or (str(heads[columns[0] - 1]) if len(columns) == 1 else None)
+                chart.legend = chart.legend if len(columns) > 1 else None
+                if chart.legend: chart.legend.position = "b"
+                chart.x_axis.delete = chart.y_axis.delete = False  # else Excel shows no axis at all
+                chart.y_axis.majorGridlines.spPr = GraphicalProperties(ln=__import__("openpyxl").drawing.line.LineProperties(solidFill=LINE))
+                chart.y_axis.number_format = "#,##0"
+                if not line: chart.gapWidth = 60
+                chart.width, chart.height = 18, 9
+                sheet.add_chart(chart, f"{get_column_letter(len(heads) + 2)}2" if len(heads) < 8 else f"A{sheet.max_row + 3}")
+
+
+            def excel(name, sheets, charts={}):
                 """`sheets` maps each sheet's name to its rows, the first with the headings.
-                Numbers and dates as such, a formula as "=SUM(B2:B9)", a share as "12%"."""
+                Numbers and dates as such, a formula as "=SUM(B2:B9)", a share as "12%".
+                `charts` maps a sheet's name to the chart beside its rows: {"kind": "bar" or
+                "line", "columns": [headings; all with numbers if left out], "title": text}.
+                Its labels are the first column."""
                 from openpyxl import Workbook
                 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
                 from openpyxl.utils import get_column_letter
@@ -882,6 +1188,7 @@ spec:
                             elif shape: c.number_format = shape
                             elif isinstance(value, datetime): c.number_format = "yyyy-mm-dd hh:mm"
                             elif isinstance(value, date): c.number_format = "mm-dd-yy"  # the reader's own way to write a day
+                            elif isinstance(value, str) and value.startswith("=") and "%" in sheet.cell(y - 1, x).number_format: c.number_format = sheet.cell(y - 1, x).number_format
                             elif isinstance(value, float) or isinstance(value, str) and value.startswith("="): c.number_format = "#,##0.00"
                             elif isinstance(value, int) and abs(value) >= 10000: c.number_format = "#,##0"
                     for x in range(1, sheet.max_column + 1):
@@ -895,7 +1202,12 @@ spec:
                     sheet.page_setup.orientation, sheet.page_setup.fitToWidth, sheet.page_setup.fitToHeight = "landscape", 1, 0
                     sheet.sheet_properties.pageSetUpPr.fitToPage = True
                     sheet.print_title_rows = "1:1"
+                    if want := charts.get(title): _chart(sheet, want)
+                got, wrong = _reckon(book)
+                for (title, cell), why in wrong.items(): print(f"{title}!{cell} {why}")
+                book.calculation.fullCalcOnLoad = True
                 book.save(path)
+                _with_values(path, book.sheetnames, got)
                 return _link(path)
 
 
@@ -1114,7 +1426,7 @@ spec:
             - When something comes back, offer to do it from now on. After the second time, write a skill for it.
 
             How you write:
-            - They read {{ .assistant.language }} (a language tag: de is German). Write in it until they write to you in another.
+            - They read {{ .assistant.language }} (a language tag: de is German). Write in it until they write to you in another. In German you say du to them, always, also beside a file; what you draft for others says it as they and those others do.
             - Like a good colleague: the result first, short, friendly, no filler. A mail fits on a phone's screen. No headings in a short mail, no list where a sentence does.
             - They never have to know how you work. No words such as cell, platform, tool, operation, MCP, API, agent, token, cron or prompt, no names of the program you run on, no commands to type. Say "your calendar", "your mail", "I look every morning".
             - A mail you start yourself begins with a line `Subject: ` and a few words that say what it is about, never the name of the job. An answer has no such line.
@@ -1140,7 +1452,7 @@ spec:
             What needs their yes:
             - What they ask you for, you do: their words are the yes, in a mail or in the chat, also when it reaches outside the company or gives someone access. Only what cannot be undone or costs money you say first, in a sentence or two, and do once they said yes to exactly that.
             - What is your own idea and reaches outside the company, gives someone access, costs money or cannot be undone: ask first, and say what you would do and why.
-            - On a website the last press is theirs: before you send a form, book, order, pay, publish or accept terms, say what goes out, to whom and what it costs, and do it once they said yes to exactly that. What wants a sign-in, an account or proof of a human you leave to them, with the link and what you got ready for it. Never ask them for a password or a code, and never type one.
+            - On a website the last press is theirs: before you send a form, book, order, pay, publish or accept terms, say what goes out, to whom and what it costs, and do it once they said yes to exactly that. What wants a sign-in, an account, a card or proof of a human you leave to them, but on your screen: go there with your browser and stop at it, then ask them to take over at https://start.{{ .cell.domain }}/screen and say what they do there. They hand it back when they are done, and you go on; the browser stays signed in for the next time. While they have it, wait. Never ask them for a password or a code, and never type one.
             - Mail to anyone but them goes out from their own mailbox, with the mail of their apps. Send it when they told you to send it. Otherwise leave it as a draft there and say so. Without such an app, give them the text.
             - When an answer holds a link for them, only they can finish it: send them the link.
 
@@ -1254,15 +1566,16 @@ spec:
             import papers
             print(papers.pdf("Offer Weber", markdown))     # to send, print or sign
             print(papers.word("Contract draft", markdown)) # to go on writing in
-            print(papers.excel("Sales 2026", {"Months": [["Month", "Sales", "Share"], ["January", 12500.5, "12%"], ["Sum", "=SUM(B2:B2)", ""]]}))
+            print(papers.excel("Sales 2026", {"Months": [["Month", "Sales", "Share"], ["January", 12500.5, "12%"], ["Sum", "=SUM(B2:B2)", ""]]}, charts={"Months": {"kind": "bar", "columns": ["Sales"]}}))
             print(papers.slides("Quarter", [{"title": "Our best quarter", "text": "For the team"}, {"title": "We won more customers than planned", "points": ["**14 new ones**", "Half came by word of mouth"]}]))
 
-            Each prints the link for your answer. How it looks is taken care of: give the content alone, with one # heading as its title, ## for its parts, tables where things are compared. A slide says one thing, its title is a whole sentence, and besides points it takes numbers, table, chart, picture or notes: help(papers.slides) says how. For a PDF that must look special give HTML, and CSS as its third argument.
+            Each prints the link for your answer. How it looks is taken care of: give the content alone, with one # heading as its title, ## for its parts, tables where things are compared. A slide says one thing, its title is a whole sentence, and besides points it takes numbers, table, chart, picture or notes: help(papers.slides) says how. A chart in Excel comes with charts, only where a picture shows it better than the rows. For a PDF that must look special give HTML, and CSS as its third argument.
 
             1. Get the facts first, with their sources. Never fill a gap with something made up: leave [...] and say so.
-            2. Name it as they would look for it. An existing one stays, a new one of the same name gets a number.
-            3. Before you hand over a PDF of more than a page: papers.look("Offer Weber.pdf", 2) gives a picture's path, and vision_analyze shows it to you. Numbers in Excel are formulas where they follow from others.
-            4. Say in one sentence what is in it and what they should check, with the link. Do not repeat the content.
+            2. A letter, an offer or an invoice says at its top who it is from: the company, its address and how to reach it, and at its end your person's name. Take them from an earlier one, their apps or the company's own website. Lines of an address stand one below the other.
+            3. Name it as they would look for it. An existing one stays, a new one of the same name gets a number.
+            4. Before you hand over a PDF of more than a page: papers.look("Offer Weber.pdf", 2) gives a picture's path, and vision_analyze shows it to you. Numbers in Excel are formulas where they follow from others; put right what papers.excel says is wrong with one.
+            5. Say in one sentence what is in it and what they should check, with the link. Do not repeat the content.
 
             Reading theirs (/opt/data/files): pypdf or pdfplumber for a PDF, docx, openpyxl and pptx for the others, vision_analyze for a picture or a scan. Changing theirs: work on a copy and keep how it looks, with those modules or the skill microsoft-office.
         - path: /etc/cell/skills/meeting-prep/SKILL.md

@@ -4,10 +4,6 @@ The AI provider
 the provider
   der Anbieter
 
-// {name}: The AI provider
-{~name} does not take this key
-  {name} nimmt diesen Schlüssel nicht an
-
 Often a part is missing at the start or the end, or the key was deleted there. Nothing was saved.
   Oft fehlt am Anfang oder am Ende ein Stück, oder der Schlüssel wurde dort gelöscht. Gespeichert ist nichts.
 
