@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/pem"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"golang.org/x/crypto/ssh"
@@ -160,7 +161,7 @@ func computerWorkload(app *cellv1.App, m cellv1.Computer, image string, stop boo
 	if res.Limits.Memory().IsZero() {
 		res.Limits[corev1.ResourceMemory] = resource.MustParse("2Gi")
 	}
-	env := []corev1.EnvVar{{Name: "HOME", Value: home}}
+	env := []corev1.EnvVar{{Name: "HOME", Value: home}, {Name: "COMPUTER_MEMORY", Value: strconv.FormatInt(res.Limits.Memory().Value(), 10)}}
 	for _, e := range m.Env {
 		// A $ is a $: Kubernetes would fill in other variables.
 		env = append(env, corev1.EnvVar{Name: e.Name, Value: strings.ReplaceAll(e.Value, "$", "$$")})
