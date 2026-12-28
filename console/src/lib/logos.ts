@@ -73,6 +73,7 @@ const alias: Record<string, string> = {
   ovhcloud: "ovh",
   alpine: "alpinelinux",
   vlc: "vlcmediaplayer",
+  calcom: "caldotcom",
   obs: "obsstudio",
   eclipsetemurin: "openjdk",
   temurin: "openjdk",

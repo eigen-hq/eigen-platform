@@ -10,6 +10,51 @@ connecting ${title}
 disconnecting ${t.title}
   das Trennen von ${t.title}
 
+Calendar
+  Kalender
+
+Chat
+  =
+
+Notes
+  Notizen
+
+Tasks
+  Aufgaben
+
+Meetings
+  =
+
+Customers
+  Kunden
+
+Contracts
+  Verträge
+
+Marketing
+  =
+
+Forms
+  Formulare
+
+Websites
+  =
+
+Design
+  =
+
+Translation
+  Übersetzung
+
+Data
+  Daten
+
+Automation
+  Automatisierung
+
+Software
+  =
+
 Opening …
   Wird geöffnet …
 
@@ -55,11 +100,20 @@ Disconnect {t.title}
 Disconnect
   Trennen
 
+Search tools
+  Tools suchen
+
+Show all {ready.length}
+  Alle {ready.length} anzeigen
+
 Set up once for everyone
   Einmal für alle einrichten
 
 Your IT has to set these up first
   Richtet zuerst deine IT ein
+
+No tool found
+  Kein Tool gefunden
 
 Key from your {k.title} account
   Schlüssel aus deinem Konto bei {k.title}

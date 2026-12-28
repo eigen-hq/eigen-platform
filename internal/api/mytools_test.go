@@ -32,10 +32,11 @@ type outsideTool struct {
 	n               int
 	challenge, back string
 	registers       bool
-	knownOnly       bool
-	revoked         []string
-	resources       []string
-	redeemed        []string
+	// knownOnly is by what it lets in only programs it knows, "" for all.
+	knownOnly string
+	revoked   []string
+	resources []string
+	redeemed  []string
 }
 
 func newOutsideTool(t *testing.T) *outsideTool {
@@ -71,7 +72,11 @@ func (o *outsideTool) serve(w http.ResponseWriter, r *http.Request) {
 			Back []string `json:"redirect_uris"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
-		if o.knownOnly {
+		if o.knownOnly == "address" {
+			http.Error(w, `{"error":"invalid_redirect_uri"}`, http.StatusBadRequest)
+			return
+		}
+		if o.knownOnly != "" {
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}
@@ -176,11 +181,13 @@ func TestMyTools(t *testing.T) {
 	address := map[string]any{"address": o.URL + "/mcp"}
 
 	// One that lets in only the programs on its own list says so, not to try again.
-	o.knownOnly = true
-	if code, body := h.do("POST", "/v0/me/tools", "none", address); code != 409 || !strings.Contains(fmt.Sprint(body), "lets in only programs it knows") {
-		t.Fatalf("a tool that does not know it: %d %v", code, body)
+	for _, by := range []string{"name", "address"} {
+		o.knownOnly = by
+		if code, body := h.do("POST", "/v0/me/tools", "none", address); code != 409 || !strings.Contains(fmt.Sprint(body), "lets in only programs it knows") {
+			t.Fatalf("a tool that does not know it: %d %v", code, body)
+		}
 	}
-	o.knownOnly = false
+	o.knownOnly = ""
 
 	// Somebody else's browser, another sign-in's answer, and a second time end nothing.
 	if code, body := finish("viewer", start(address).Get("state"), nil); code != 409 {
@@ -376,7 +383,7 @@ func TestToolLogin(t *testing.T) {
 	o.registers = false
 	was := knownTools
 	t.Cleanup(func() { knownTools = was })
-	knownTools = []knownTool{{Name: "mail", Title: "Mail", URL: o.URL + "/mcp", Login: "google", Scopes: []string{"read"}, Extra: map[string]string{"access_type": "offline"}}}
+	knownTools = []knownTool{{Name: "mail", Title: "Mail", For: "mail", URL: o.URL + "/mcp", Login: "google", Scopes: []string{"read"}, Extra: map[string]string{"access_type": "offline"}}}
 
 	mail := map[string]any{"name": "mail"}
 	for who, next := range map[string]string{"none": "createMyRequest", "admin": "setToolLogin"} {

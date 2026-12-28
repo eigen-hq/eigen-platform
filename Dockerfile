@@ -16,6 +16,7 @@ COPY docs/guide /src/docs/guide
 COPY docs/problems.md /src/docs/problems.md
 # The mock's capability list and the words of the first setup come from the Go
 # source (E-464, E-680).
+COPY internal/api/mytools.json /src/internal/api/mytools.json
 COPY internal/capability/capability.go internal/capability/company.go /src/internal/capability/
 # The check compares what a yes says with the words the platform has for it
 # (E-1282).

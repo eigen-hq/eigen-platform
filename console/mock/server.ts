@@ -42,6 +42,7 @@ import { memoryOf, stepWaits, ways, weigh, wishOf } from "./room.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
 import { play } from "./talk.ts";
+import knownTools from "../../internal/api/mytools.json" with { type: "json" };
 import { headline } from "../src/lib/change.ts";
 import type { components } from "../src/lib/api/schema";
 
@@ -363,13 +364,7 @@ function ownAnswer(method: string, d: string | undefined, body: Record<string, u
 }
 // Their tools outside the cell (E-1602): one press connects at once, by way of
 // a made-up sign-in; Google and Slack wait for the company's registration.
-const TOOLS: [name: string, title: string, site: string, login?: string][] = [
-  ["gmail", "Gmail", "gmailmcp.googleapis.com", "google"],
-  ["google-calendar", "Google Calendar", "calendarmcp.googleapis.com", "google"],
-  ["google-drive", "Google Drive", "drivemcp.googleapis.com", "google"],
-  ["slack", "Slack", "mcp.slack.com", "slack"],
-  ["notion", "Notion", "mcp.notion.com"],
-];
+const TOOLS = knownTools.tools as { name: string; title: string; for: S["ToolOffer"]["for"]; url: string; login?: string }[];
 const makers: S["ToolLogin"][] = [
   { name: "google", title: "Google", page: "https://console.cloud.google.com/auth/overview/personal", done: false },
   { name: "slack", title: "Slack", page: "https://api.slack.com/apps?new_app=1", filled: true, done: false },
@@ -380,7 +375,7 @@ let myTools: S["MyTool"][] = [
 ];
 const toolsView = (role: string): S["MyTools"] => ({
   tools: myTools,
-  offers: TOOLS.filter(([n]) => !myTools.some((t) => t.name === n)).map(([name, title, , login]) => ({ name, title, ...(login && !makers.find((m) => m.name === login)!.done ? { login } : {}) })),
+  offers: TOOLS.filter((k) => !myTools.some((t) => t.name === k.name)).map(({ name, title, login, ...k }) => ({ name, title, for: k.for, ...(login && !makers.find((m) => m.name === login)!.done ? { login } : {}) })),
   ...(role === "admin" ? { logins: makers, back: `https://console.${domain}/assistant` } : {}),
 });
 function toolsAnswer(role: string, method: string, d: string | undefined, body: Record<string, unknown>): unknown {
@@ -401,9 +396,9 @@ function toolsAnswer(role: string, method: string, d: string | undefined, body: 
     return { authorizeUrl: `/assistant?code=mock&state=tool.${body.name}` };
   }
   if (method === "POST" && d === "signin") {
-    const what = String(body.state).slice(5), known = TOOLS.find(([n]) => n === what);
-    const site = known ? known[2] : new URL(what).hostname;
-    const t: S["MyTool"] = { name: known ? what : site.replaceAll(".", "-"), title: known ? known[1] : site, site, since: new Date().toISOString(), state: "connected" };
+    const what = String(body.state).slice(5), known = TOOLS.find((k) => k.name === what);
+    const site = known ? new URL(known.url).hostname : new URL(what).hostname;
+    const t: S["MyTool"] = { name: known ? what : site.replaceAll(".", "-"), title: known ? known.title : site, site, since: new Date().toISOString(), state: "connected" };
     myTools = [...myTools.filter((x) => x.name !== t.name), t];
     return toolsView(role);
   }

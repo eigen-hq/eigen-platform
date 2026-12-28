@@ -1,19 +1,19 @@
 ---
 title: "Gmail, Notion und deine anderen Tools verbinden"
-summary: "Dein Assistent arbeitet auch in den Tools, die du außerhalb der Plattform nutzt: Gmail, Google Calendar, Google Drive, Slack und Notion."
-english: bb680d443554
+summary: "Dein Assistent arbeitet auch in den Tools, die du außerhalb der Plattform nutzt: Gmail, Google Calendar, Slack, Notion, Jira, Todoist und rund fünfzig weitere."
+english: a3d48f55413c
 ---
 
 Verbinde ein Tool einmal, mit deinem eigenen Konto dort. Ab dann arbeiten alle deine Assistenten darin: der, den du hier eingeschaltet hast, und auch ChatGPT, Claude oder ein anderer, den du verbunden hast. „Was hat Weber zum Angebot geschrieben?“ sucht dann auch in Gmail, und der Überblick am Morgen liest deinen Google Calendar.
 
 ## Ein Tool verbinden
 
-1. Öffne **Dein Assistent**, `https://console.{{domain}}/assistant`. Klicke unter **Verbundene Tools** auf das Tool.
+1. Öffne **Dein Assistent**, `https://console.{{domain}}/assistant`. Such unter **Verbundene Tools** das Tool und klicke darauf.
 2. Melde dich dort an und stimme zu. Du kommst zur Seite zurück, und das Tool steht in der Liste.
 
-Notion ist sofort bereit. Gmail, Google Calendar, Google Drive und Slack muss ein Admin einmal einrichten (siehe unten).
+Die meisten sind sofort bereit, zum Beispiel Notion, Jira, Todoist, Miro, Airtable, Calendly, Mailchimp oder Fireflies. Gmail, Google Calendar, Google Drive und Slack muss ein Admin einmal einrichten (siehe unten).
 
-Ein anderes Tool, zum Beispiel Jira oder Todoist: Klicke auf **Anderes Tool über seine MCP-Adresse ›** und trage die Adresse aus der Hilfe des Tools ein. Es klappt, wenn das Tool MCP spricht. Figma geht noch nicht: Es lässt nur Programme zu, die auf seiner eigenen Liste stehen.
+Ein Tool, das nicht in der Liste steht: Klicke auf **Anderes Tool über seine MCP-Adresse ›** und trage die Adresse aus der Hilfe des Tools ein. Es klappt, wenn das Tool MCP spricht. Figma, Canva und Dropbox gehen noch nicht: Sie lassen nur Programme zu, die auf ihrer eigenen Liste stehen.
 
 Manche Tools wie GitHub haben keine Anmeldung für Assistenten und nehmen stattdessen einen Schlüssel. Die Seite fragt dann danach: Erstelle einen in deinem Konto dort, meist unter API-Schlüssel oder Zugriffstoken, und trage ihn ein. Dein Assistent darf, was der Schlüssel erlaubt, also gib ihm nur diese Rechte.
 
