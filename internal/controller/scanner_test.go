@@ -66,7 +66,7 @@ func TestScanner(t *testing.T) {
 	}
 	// The app's address answers although the engine has no room.
 	st := sync()
-	if st.Phase != cell.ScanPhaseNoRoom || st.Armed || st.Need != 1232<<20 || st.Free != 1<<30 || st.Machine != "a" || len(st.Apps) != 1 || !runs(cell.Scan) || runs(scanEngine) {
+	if st.Phase != cell.ScanPhaseNoRoom || st.Armed || st.Need != 1132<<20 || st.Free != 1<<30 || st.Machine != "a" || len(st.Apps) != 1 || !runs(cell.Scan) || runs(scanEngine) {
 		t.Fatalf("no room: %+v", st)
 	}
 	var key corev1.Secret

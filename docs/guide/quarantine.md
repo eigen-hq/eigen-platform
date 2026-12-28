@@ -30,7 +30,7 @@ Exactly this content passes from then on, in every app and in mail; a file that 
 
 ## There is no room for the scanner
 
-The scanner needs 1.2 GB of memory for its signatures. When no machine has that much left and keeps a fifth of its memory free, it does not start. Voice input and reading aloud make way for it first (Guide: Add a machine). Files and mail then pass unchecked, and the page and the overview say so. Choose one:
+The scanner needs 1.1 GB of memory for its signatures. When no machine has that much left and keeps a fifth of its memory free, it does not start. Voice input and reading aloud make way for it first (Guide: Add a machine). Files and mail then pass unchecked, and the page and the overview say so. Choose one:
 
 - **Add a machine**, and the scanner starts by itself.
 - **Start it anyway**. The apps have less room on a busy day.
@@ -41,12 +41,13 @@ The scanner needs 1.2 GB of memory for its signatures. When no machine has that 
 - "The scanner does not answer": until it does, apps refuse new files and mail waits at its sender, who tries again by itself, so nothing gets in unchecked. The cell restarts the scanner by itself; the page says why it stopped. Press **Ask Ops why** if it stays so. If work cannot wait, press **Let files and mail through for now**, and turn it on again afterwards.
 - "checked against old signatures": the cell could not fetch new ones for four days, so newer malware goes unnoticed. The page shows the error. Most often the cell cannot reach `database.clamav.net` on the internet.
 - "The scanner is starting": the first start downloads the signatures, which takes a few minutes. Until then everything passes.
+- A very large archive is refused although nothing was found in it: checking it takes longer than four minutes, and what is not checked to the end does not get in. Hand it in as several smaller archives.
 - Nextcloud says "Virus ... is detected in the file. Upload cannot be completed.": the check works. The file is in quarantine.
 
 ## What it cannot see
 
 - New malware nobody has written a signature for yet, and what is inside an archive or document with a password.
-- What comes after the first 100 MB of a file, or after 200 MB of an unpacked archive.
+- What comes after the first 100 MB of a file, or after 200 MB of an unpacked archive. The same goes for an archive with more than 10,000 files, or with archives in archives more than sixteen deep.
 - Files people give to an app that does not have them checked. Press **Files** on the page to see the apps that do.
 - Files that were in an app before. Nextcloud checks its own little by little.
 

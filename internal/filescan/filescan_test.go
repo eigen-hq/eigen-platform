@@ -15,10 +15,13 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
@@ -322,5 +325,24 @@ func TestNotArmed(t *testing.T) {
 	}
 	if len(fk.finds) > 0 || slices.Contains(fk.commands, "INSTREAM") {
 		t.Errorf("finds %v, clamd got %v", fk.finds, fk.commands)
+	}
+}
+
+// clamd calls a file clean that it did not finish within MaxScanTime, so the
+// front has to give up before that (E-1473).
+func TestNothingPassesHalfChecked(t *testing.T) {
+	settings, err := os.ReadFile("../../deploy/base/scan.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?m)^\s+MaxScanTime (\d+)$`).FindSubmatch(settings)
+	if m == nil {
+		t.Fatal("clamd gives a file its own two minutes and calls it clean then")
+	}
+	if ms, _ := strconv.Atoi(string(m[1])); time.Duration(ms)*time.Millisecond <= scanTime {
+		t.Errorf("clamd ends a check after %d ms, the front waits %s: a file it did not finish passes as clean", ms, scanTime)
+	}
+	if !regexp.MustCompile(`(?m)^\s+DisableCache yes$`).Match(settings) {
+		t.Error("clamd remembers the parts of a file it did not finish as clean: the second try passes")
 	}
 }

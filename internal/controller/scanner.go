@@ -390,9 +390,10 @@ done`
 // scanEngineDeployment is ClamAV: clamd and the updater of its signatures.
 //
 // Its memory is measured (clamd 1.5.5 with the 3.6 million signatures of
-// December 2026): 1.0 GiB at rest, 1.1 GiB after it loaded new ones; with
-// four archives of 100 MB at once while it loads, it is killed at a limit
-// of 1.5 GiB and runs through at 2 GiB. The updater peaks at 190 MiB.
+// December 2026): 950 MiB, also after it loaded new ones, as it hands back
+// what the old ones took (E-1473); with four archives of 100 MB at once while
+// it loads, it is killed at a limit of 1.5 GiB and runs through at 2 GiB. The
+// updater peaks at 190 MiB.
 func scanEngineDeployment(image string) *appsv1.Deployment {
 	labels := map[string]string{"app.kubernetes.io/name": scanEngine}
 	shell := func(name, script string, mounts []corev1.VolumeMount, request, limit string) corev1.Container {
@@ -404,12 +405,14 @@ func scanEngineDeployment(image string) *appsv1.Deployment {
 			SecurityContext: scanSecure()}
 	}
 	settings := corev1.VolumeMount{Name: "settings", MountPath: "/settings", ReadOnly: true}
-	clamd := shell("clamd", scanStart, []corev1.VolumeMount{settings, {Name: "signatures", MountPath: "/signatures", ReadOnly: true}, {Name: "tmp", MountPath: "/tmp"}}, "1200Mi", "2Gi")
+	clamd := shell("clamd", scanStart, []corev1.VolumeMount{settings, {Name: "signatures", MountPath: "/signatures", ReadOnly: true}, {Name: "tmp", MountPath: "/tmp"}}, "1100Mi", "2Gi")
+	// glibc keeps the room of the old signatures otherwise, 100 MiB of it.
+	clamd.Env = []corev1.EnvVar{{Name: "MALLOC_TRIM_THRESHOLD_", Value: "131072"}}
 	clamd.Ports = []corev1.ContainerPort{scanPort("clamd", cell.ScanClamd)}
 	clamd.ReadinessProbe = &corev1.Probe{ProbeHandler: corev1.ProbeHandler{TCPSocket: &corev1.TCPSocketAction{Port: intstr.FromString("clamd")}}, PeriodSeconds: 5}
 	// clamd says nothing while it loads new signatures, as those before go first
 	// (ConcurrentDatabaseReload), and it lets running checks end before, up to
-	// two minutes each: ten minutes of silence are none of that.
+	// four minutes each: ten minutes of silence are none of that.
 	clamd.LivenessProbe = &corev1.Probe{ProbeHandler: corev1.ProbeHandler{Exec: &corev1.ExecAction{Command: []string{"/bin/sh", "-c", scanAlive}}},
 		PeriodSeconds: 60, TimeoutSeconds: 30, FailureThreshold: 10}
 	update := shell("signatures", scanUpdate, []corev1.VolumeMount{settings, {Name: "signatures", MountPath: "/signatures"}, {Name: "tmp", MountPath: "/tmp", SubPath: "update"}}, "32Mi", "512Mi")

@@ -32,6 +32,12 @@ data:
     StreamMaxLength 101M
     MaxFileSize 101M
     MaxScanSize 200M
+    # Past this clamd stops looking and calls a file clean. The front waits less
+    # (scanTime of internal/filescan), so such a file is refused (E-1473).
+    MaxScanTime 250000
+    # Its cache remembers what it did not finish as clean, so the next try of
+    # the same mail would pass (E-1473).
+    DisableCache yes
     # Links in mail are the spam filter's.
     PhishingScanURLs no
   freshclam.conf: |

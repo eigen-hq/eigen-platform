@@ -2572,7 +2572,7 @@ export function cell(now: number, domain: string): Cell {
     sensor,
     quarantine: {
       scanner: {
-        mode: "auto", phase: "on", since: at(9 * DAY), checking: true, apps: [{ app: "nextcloud", title: "Nextcloud" }], mail: true, need: 1232 * 1024 ** 2,
+        mode: "auto", phase: "on", since: at(9 * DAY), checking: true, apps: [{ app: "nextcloud", title: "Nextcloud" }], mail: true, need: 1132 * 1024 ** 2,
         engine: "ClamAV 1.5.5", signatures: "28208", signaturesAt: at(5 * HOUR), old: false, maxBytes: 100 * 1024 ** 2,
       },
       // Made-up names: the fingerprints are no real malware's.
