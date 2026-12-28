@@ -2,8 +2,8 @@
   // A list of what one can get: two rows of the page's grid, at least as wide as the
   // side bar's entries, as many side by side as there is room for. Its picture is as
   // high as both; beside it its name and what one can do with it, then what it is for.
-  // All but the button opens it beside the list. A free row between them; a ground only
-  // under the pointer and on the open one, as in the other lists.
+  // All but the button opens it beside the list. A free row above each, the first ones
+  // too; a ground only under the pointer and on the open one, as in the other lists.
   import type { Snippet } from "svelte";
   import { closed, follow, opened, router } from "../shell/router.svelte";
   import Nothing from "./Nothing.svelte";
@@ -48,6 +48,8 @@
     grid-template-columns: repeat(auto-fill, minmax(min(var(--tile-width), 100%), 1fr));
     /* A row and what always stands between two. */
     row-gap: calc(var(--line) + 0.25rem);
+    /* The same above the first: the page has its 4px there already. */
+    padding-top: var(--line);
   }
   /* Out of sight it costs nothing. */
   .entry {
@@ -66,6 +68,7 @@
   :global(:root[data-tiles="small"]) {
     ul {
       row-gap: 0.25rem;
+      padding-top: 0;
     }
     .second {
       display: none;
