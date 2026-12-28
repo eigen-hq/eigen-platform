@@ -41,6 +41,11 @@ func TestManifests(t *testing.T) {
 			if w := app.Spec.Words[lang]; app.Spec.UsedFor == "" || w.UsedFor == "" || w.Description == "" {
 				t.Errorf("%s: words.%s has its usedFor and its description", f, lang)
 			}
+			for _, c := range app.Spec.Needs.Credentials {
+				if w := app.Spec.Words[lang].Credentials[c.Name]; (w.Description == "") != (c.Description == "") || (w.Without == "") != (c.Without == "") {
+					t.Errorf("%s: words.%s.credentials.%s says what the key says", f, lang, c.Name)
+				}
+			}
 		}
 		// Who maintains an entry decides how far it follows its releases, for
 		// each that updates by itself (E-640).

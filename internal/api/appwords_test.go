@@ -23,8 +23,9 @@ metadata:
 spec:
   title: Vaultwarden
   usedFor: Passwords
-  words: {de: {usedFor: Passwörter, description: Passwörter aufheben., guests: Sieht nichts.}}
+  words: {de: {usedFor: Passwörter, description: Passwörter aufheben., guests: Sieht nichts., credentials: {MAP_KEY: {description: Schlüssel für Karten., without: Keine Karten}}}}
   guests: Sees nothing.
+  needs: {credentials: [{name: MAP_KEY, description: Key for maps., optional: true, without: No maps}]}
   sealed: true
   version: "2"
   source: {image: {repository: example/vault}}
@@ -48,6 +49,8 @@ func TestAppsSpeakTheirLanguage(t *testing.T) {
 	// runs one from before.
 	vault, safe := app("vault", "example/vault", "Passwords", false, nil), app("safe", "example/vault", "Passwords", true, nil)
 	vault.Spec.Guests, safe.Spec.Guests = "Sees nothing.", "Sees nothing."
+	vault.Spec.Needs.Credentials = []cellv1.Credential{{Name: "MAP_KEY", Description: "Key for maps.", Optional: true, Without: "No maps"}}
+	vault.Status.Without = []cellv1.Without{{Need: "credential", Name: "MAP_KEY", Message: "No maps: MAP_KEY is not set"}}
 	h := newHarness(t, vault, safe, app("keys", "example/vault", "Our keys", false, nil),
 		app("times", "example/times", "Time sheets", false, map[string]cellv1.Words{"de": {UsedFor: "Stundenzettel"}}))
 	h.server.Catalog = fstest.MapFS{"vault/manifest.yaml": {Data: []byte(vaultEntry)}}
@@ -99,6 +102,14 @@ func TestAppsSpeakTheirLanguage(t *testing.T) {
 	}
 	if got := field(get("admin", "/v0/apps/vault", "de"), "usedFor"); got != "Passwörter" {
 		t.Errorf("the app alone: %v", got)
+	}
+	// The keys an admin enters say what they are for in it too.
+	for lang, want := range map[string]string{"de": "Schlüssel für Karten.|Keine Karten|Keine Karten: MAP_KEY", "en": "Key for maps.|No maps|No maps: MAP_KEY"} {
+		one := get("admin", "/v0/apps/vault", lang)
+		key, without := field(one, "credentials").([]any)[0], field(one, "without").([]any)[0]
+		if got := fmt.Sprint(field(key, "description"), "|", field(key, "without"), "|", field(without, "message")); !strings.HasPrefix(got, want) {
+			t.Errorf("the key in %s: %s, want %s", lang, got, want)
+		}
 	}
 	// What the entry says of the app holds for one installed before it did,
 	// and whatever people call it (E-627).

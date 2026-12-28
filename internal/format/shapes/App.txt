@@ -446,6 +446,10 @@ spec.usedFor string
 spec.version string required
 spec.words object
 spec.words{} object
+spec.words{}.credentials object
+spec.words{}.credentials{} object
+spec.words{}.credentials{}.description string
+spec.words{}.credentials{}.without string
 spec.words{}.description string
 spec.words{}.guests string
 spec.words{}.usedFor string

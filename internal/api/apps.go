@@ -467,6 +467,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
 		v.UsedFor, v.Sealed = appWords(entries).usedFor(a, languageOf(r.Context())), appWords(entries).sealed(a)
 		v.Guests = appWords(entries).guests(a, languageOf(r.Context()))
+		appWords(entries).credentials(a, languageOf(r.Context()), &v)
 		v.AppTools, v.UsedBy = s.appToolsOf(a, list.Items)
 		v.Paused = pausedOf(c, a, changes)
 		v.Spec = specInList(v.Spec)
@@ -524,6 +525,7 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
 	v.UsedFor, v.Sealed = appWords(entries).usedFor(a, languageOf(r.Context())), appWords(entries).sealed(a)
 	v.Guests = appWords(entries).guests(a, languageOf(r.Context()))
+	appWords(entries).credentials(a, languageOf(r.Context()), &v)
 	if !forViewer(c) {
 		v.Vulnerabilities = a.Status.Vulnerabilities
 	}
