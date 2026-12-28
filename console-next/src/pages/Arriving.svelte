@@ -67,11 +67,12 @@
   {all}
   key={(d) => d.name}
   {name}
+  stands={(d) => stages[d.stage]}
   empty="Nothing is on its way"
   emptyText="An app that is being set up shows up here until it runs."
 >
   {#snippet picture(d)}<Logo names={[id(d)]} title={name(d)} large />{/snippet}
-  {#snippet line(d)}<Stand {...stages[d.stage]} />{/snippet}
+  {#snippet line(d)}{from[d.input.kind]}{/snippet}
   {#snippet children(d)}
     {#snippet tools()}<More deeds={deeds(d)} />{/snippet}
     <Sheet of={d.name} title={name(d)} tools={deeds(d).length ? tools : undefined}>

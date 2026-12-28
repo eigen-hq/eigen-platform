@@ -21,7 +21,6 @@
   import Sheet from "../parts/Sheet.svelte";
   import SortBy from "../parts/SortBy.svelte";
   import Split from "../parts/Split.svelte";
-  import Stand from "../parts/Stand.svelte";
   import There from "../parts/There.svelte";
   import About from "./app/About.svelte";
   import Backups from "./app/Backups.svelte";
@@ -99,12 +98,13 @@
   {all}
   key={(a) => a.name}
   {name}
+  stands={(a) => (appStands(a).say === "Runs" ? undefined : appStands(a))}
   empty={personal ? "No personal apps" : "No apps yet"}
   emptyText={personal ? "An app that someone runs for themselves shows up here." : "What you install from the catalog shows up here."}
 >
   {#snippet tools()}<SortBy {order} names={orders} small />{/snippet}
   {#snippet picture(a)}<Logo names={logoNames(a)} title={name(a)} large />{/snippet}
-  {#snippet line(a)}{@const s = appStands(a)}{#if order.value === "size"}{storage.value?.measured ? size(bytes(a)) : "Not measured"}{:else if s.say === "Runs"}{a.usedFor ?? who(a)}{:else}<Stand {...s} />{/if}{/snippet}
+  {#snippet line(a)}{#if order.value === "size"}{storage.value?.measured ? size(bytes(a)) : "Not measured"}{:else}{a.usedFor ?? who(a)}{/if}{/snippet}
 
   {#snippet children(a)}
     <Sheet of={a.name} title={name(a)} views={views(a)}>

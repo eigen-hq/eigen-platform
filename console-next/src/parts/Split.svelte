@@ -54,7 +54,7 @@
     emptyText?: string;
     /** Each wears the page's picture. */
     covers?: boolean;
-    /** How it stands, where that is worth saying on its picture. */
+    /** How it stands, where that is worth saying. */
     stands?: (item: T) => Standing | undefined;
     /** What is open. */
     children: Snippet<[T]>;
@@ -92,7 +92,7 @@
   <aside aria-label={place?.label} class={["relative flex min-w-0 flex-col gap-1 max-lg:flex-1 lg:w-64 lg:shrink-0", router.open && "max-lg:hidden"]}>
     <div class="-mb-1 flex flex-col lg:hidden"><Head title={place?.label ?? ""} here={(tab ?? place)?.label} above={tab && place} /></div>
     {#if place?.tabs}
-      <div class="flex h-8 shrink-0 pointer-coarse:h-9 max-lg:mt-1"><Tabs bind:row={tabs} short label={place.label} at={router.path} tabs={place.tabs.map((t) => ({ ...t, id: t.href, count: counts[t.href] }))} /></div>
+      <div class="flex h-8 shrink-0 pointer-coarse:h-9 max-lg:mt-1"><Tabs bind:row={tabs} label={place.label} at={router.path} tabs={place.tabs.map((t) => ({ ...t, id: t.href, count: counts[t.href] }))} /></div>
     {/if}
     <search class="flex h-8 shrink-0 items-center gap-1 pl-1 pointer-coarse:h-9 max-lg:mt-1">
       <label class="flex h-full min-w-0 flex-1 items-center gap-3">
@@ -124,7 +124,7 @@
                 {#each part.items as item (key(item))}
                   <li>
                     <!-- From one to the next one stays on the same side of it. -->
-                    <Tile href={opened(key(item), router.view)} here={item === open && (both.current || !!router.open)} name={name(item)} cover={covers ? place?.href : undefined} stands={stands?.(item)}>
+                    <Tile href={opened(key(item), router.view)} here={item === open && (both.current || !!router.open)} name={name(item)} cover={covers ? place?.href : undefined} tall stands={stands?.(item)}>
                       {#snippet picture()}{@render pictureOf(item)}{/snippet}
                       {#snippet line()}{@render lineOf(item)}{/snippet}
                     </Tile>

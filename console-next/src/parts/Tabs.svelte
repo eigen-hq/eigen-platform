@@ -12,10 +12,9 @@
     tabs,
     at,
     label,
-    short = false,
     row = $bindable(),
     class: more = "",
-  }: { tabs: Tab[]; at: string; label: string; /** Where there is little room: only the picked one shows its word. */ short?: boolean; row?: HTMLElement; class?: string } = $props();
+  }: { tabs: Tab[]; at: string; label: string; row?: HTMLElement; class?: string } = $props();
 
   $effect(() => {
     void at;
@@ -51,8 +50,8 @@
 <nav bind:this={row} {@attach wheel} onscroll={look} data-tabs data-before={before ? "" : undefined} data-after={after ? "" : undefined} aria-label={label} class="line-tabs goes-on no-scrollbar max-w-full min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain {more}">
   {#each tabs as t (t.id)}
     {@const here = t.id === at}
-    <a href={t.href} onclick={follow} aria-current={here ? "page" : undefined} data-picked={here ? "" : undefined} title={short && !here ? t.label : undefined} class="line-tab">
-      {#if t.icon}<t.icon />{/if}<span class={short && !here ? "sr-only" : ""}>{t.label}</span>{#if t.count}<span class="font-mono tabular-nums">{t.count}</span>{/if}
+    <a href={t.href} onclick={follow} aria-current={here ? "page" : undefined} data-picked={here ? "" : undefined} class="line-tab">
+      {#if t.icon}<t.icon />{/if}<span>{t.label}</span>{#if t.count}<span class="font-mono tabular-nums">{t.count}</span>{/if}
     </a>
   {/each}
 </nav>
