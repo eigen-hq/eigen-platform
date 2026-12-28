@@ -11,7 +11,7 @@ Devices looks after the computers people work on. It shows whose each one is and
 
 Computers with Linux can join today: Ubuntu, Debian, Fedora and their relatives. Macs, Windows computers, iPhones and Android phones cannot join yet.
 
-Devices are turned off until an admin turns them on. Until then no computer joins, and what a computer sends is thrown away.
+Everyone who signs in to the cell can add their own computers. Nothing happens on any computer until its owner adds it. An admin can switch all of it off.
 
 ## Someone lost their computer
 
@@ -40,15 +40,6 @@ When you say goodbye to someone, their computer locks itself with their access: 
 - If you installed it anew before it was on again, click it and press **Remove this computer**: it cannot tell any more that it is back.
 - If the person comes back, restore their account: their computer unlocks with it.
 - A computer that is the person's own stays open if you say so in the goodbye, with the button that says it is theirs. It leaves the company's list instead.
-
-## Switch devices on
-
-You need an admin role.
-
-1. Open Devices, a tab of Team and access.
-2. Press **Turn it on**. The picture shows what a computer then tells, and what stays on it.
-
-Result: everyone who signs in to the cell can add their own computers. Nothing happens on any computer until its owner adds it.
 
 ## Add your computer
 
@@ -122,9 +113,11 @@ Result: it leaves the list, and what it told is deleted. The company's settings 
 
 ## Switch devices off
 
+You need an admin role.
+
 1. Press **What a computer tells and does**, then **Switch devices off**, then **Turn off**. Before the first computer joined, **Switch devices off** stands right under the picture.
 
-Result: what computers send is thrown away, none can join, and the company's settings go from every computer. Its apps stay, and a locked computer stays locked. Turned on again, everything is as before.
+Result: what computers send is thrown away, none can join, and the company's settings go from every computer. Its apps stay, and a locked computer stays locked. **Switch devices on again** brings everything back as it was.
 
 ## What a computer tells, and what the company can do on it
 

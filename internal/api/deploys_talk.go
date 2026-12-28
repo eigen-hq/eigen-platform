@@ -187,8 +187,8 @@ func (s *Server) installAsked(ctx context.Context, q request, cr *cellv1.ChangeR
 		return false, nil
 	}
 	cur.Source = next.Source // what it runs is what they asked for
-	if next.Owner == "" && cur.Internet() {
-		cur.Needs.Internet = next.Needs.Internet // a company app reaches it unless told otherwise
+	if next.Owner == "" && cur.Internet() || app == nil && !next.HoldsCopy() {
+		cur.Needs.Internet = next.Needs.Internet // a new app reaches it unless told otherwise (E-1670)
 	}
 	if cellv1.AddsMailboxes(&cur, &next) || cellv1.AddsTraces(&cur, &next) || cellv1.AddsModelTraces(&cur, &next) || cellv1.ReadsMore(&cur, &next) {
 		return false, nil

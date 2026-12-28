@@ -1,11 +1,11 @@
-Computers cannot join yet
-  Computer können noch nicht dazukommen
+Computers cannot join
+  Computer können nicht beitreten
 
-Your company has not switched devices on.
-  Deine Firma hat das noch nicht eingeschaltet.
+Your company switched devices off.
+  Deine Firma hat Geräte ausgeschaltet.
 
-An admin switches them on, on the Devices page.
-  Ein Admin schaltet es auf der Seite „Geräte“ ein.
+An admin switches them on again, on the Devices page.
+  Ein Admin schaltet sie auf der Seite Geräte wieder ein.
 
 This computer is not on the list
   Dieser Computer steht nicht auf der Liste

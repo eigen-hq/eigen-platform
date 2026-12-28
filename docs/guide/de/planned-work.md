@@ -1,7 +1,7 @@
 ---
 title: "Wartung an einem Server planen"
 summary: "Sag der Plattform Bescheid, bevor du einen Server aktualisierst oder dein Hoster daran arbeitet, damit sie es nicht für einen Ausfall hält."
-english: c1224413d0fc
+english: 9e285a137dd0
 ---
 
 Bevor du das System eines Servers aktualisierst (etwa von Ubuntu 24.04 auf 26.04), dein Hoster ihn wartet oder eine Festplatte tauscht, sag es der Plattform, damit sie deine Arbeit nicht für einen Ausfall hält.
@@ -29,7 +29,8 @@ Mit **Eine Stunde länger** verlängerst du sie, mit **Jetzt beenden** endet sie
 Die Plattform aktualisiert sich selbst und die Apps. Das System eines Servers, etwa Ubuntu, aktualisiert sich selbst, und die Plattform sagt es dir, wenn das nicht klappt:
 
 - Er „aktualisiert sein System nicht von selbst“: Führe auf dem Server `sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades` aus und antworte mit Ja. Ist die Warnung eine Stunde später noch da, führe `sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer` aus. `apt-config dump APT::Periodic` zeigt, was die Updates sonst noch aufhält.
-- Er „wartet auf einen Neustart“: Vor mehr als 14 Tagen kam ein Update, das erst nach einem Neustart wirkt. Bis dahin läuft die alte Version, mit Lücken, die inzwischen bekannt sind. Starte den Server zu einer ruhigen Zeit neu, mit dem Knopf bei deinem Hoster oder mit `sudo reboot` auf dem Server. Die Apps darauf sind ein paar Minuten weg, und die Plattform erkennt, dass es geplant ist.
+- Ein Update, das erst nach einem Neustart wirkt, bekommt ihn von selbst im Zeitfenster für Updates (Anleitung: Apps aktuell halten). Es startet immer nur ein Server neu, und nur wenn alles gesund ist und kein Backup, keine Änderung und keine Wiederherstellung läuft. Seine Apps sind ein paar Minuten weg. Willst du es selbst tun, öffne Updates, klicke auf **Zeitfenster für Updates** und wähle unter **Neustarts deiner Server** **Von Hand**.
+- Er „wartet auf einen Neustart“: Ein Update wartet seit mehr als 14 Tagen auf seinen Neustart, weil du es von Hand machst oder keine Nacht ruhig genug war. Bis dahin läuft die alte Version, mit Lücken, die inzwischen bekannt sind. Starte den Server zu einer ruhigen Zeit neu, mit dem Knopf bei deinem Hoster oder mit `sudo reboot` auf dem Server. Die Apps darauf sind ein paar Minuten weg, und die Plattform erkennt, dass es geplant ist.
 - „Niemand stellt die Uhr“ des Servers: Seine Zeit läuft davon, und ab einer halben Minute Abweichung passen bei der Anmeldung die Codes vom Handy nicht mehr. Führe auf dem Server `sudo apt-get install -y systemd-timesyncd && sudo timedatectl set-ntp true` aus. Ist die Warnung eine Stunde später noch da, bekommt sein Zeitdienst keine Antwort: Lass in der Firewall deines Hosters oder Büros UDP-Port 123 hinaus.
 
 ## Gut zu wissen

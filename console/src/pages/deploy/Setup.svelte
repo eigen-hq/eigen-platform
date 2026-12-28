@@ -84,10 +84,10 @@
     );
   });
   const shut = (b: (typeof BLOCKS)[number]) => (!personal ? "" : b.personal || (b.key === "models" && mine?.closed) || "");
-  // The internet starts as it is for whom the app is, until the person says.
+  // The internet starts as the app has it, until the person says.
   let chose = false;
   $effect(() => {
-    if (!chose) draft.blocks.internet.use = has(d.found, "internet", personal);
+    if (!chose) draft.blocks.internet.use = has(d.found, "internet");
   });
   const nameProblem = $derived(appName && !NAME.test(appName) ? "Lowercase letters, digits and dashes, up to 40." : "");
   const isTaken = $derived(!!taken && taken.name === appName);

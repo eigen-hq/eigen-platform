@@ -63,7 +63,7 @@ const (
 	open = "joinDevice registerAssistant reportDevice"
 	// own is what everybody who works here changes: things of their own.
 	own   = open + " callAgent createBreach createContextEntry createMyRequest disconnectMyTool endMySessions setMyPreferences signOutAssistants"
-	staff = own + " createMyData removeMyAssistant"
+	staff = own + " createDeviceCode createMyData removeMyAssistant"
 	// bensOwn is what ben alone changes of the marked things.
 	bensOwn = " answerMyRequest connectContextEntries deleteContextEntry disconnectContextEntries findMyDevice forgetMyNote loseMyDevice rateAnswer rejectChange " +
 		"releasePromise removeApp removeMyDevice removeRating replyTask stopTask updateContextEntry withdrawMyRequest"

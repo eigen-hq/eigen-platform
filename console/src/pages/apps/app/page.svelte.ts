@@ -477,7 +477,8 @@ export class AppPage {
 
   /* Its data. */
   lastOk = $derived(this.backups?.filter((b) => b.phase === "Completed").reduce<Backup | undefined>((n, b) => (!n || doneAt(b) > doneAt(n) ? b : n), undefined));
-  copyOn = $derived(this.spec.secondCopy === true);
+  /** The platform keeps one by itself where there is room (E-1673), so what is there counts, not what was asked for. */
+  copyOn = $derived(this.spec.secondCopy === true || (!!this.app?.data && this.app.data.secondCopy !== "Off"));
   copyAsked = $derived(this.#asked((p) => typeof p.secondCopy === "boolean"));
   tracedAsked = $derived(this.#asked((p) => typeof p.traceModels === "boolean"));
   placementAsked = $derived(this.#asked((p) => "placement" in p));

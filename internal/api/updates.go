@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -50,7 +49,7 @@ func (s *Server) setUpdateSettings(w http.ResponseWriter, r *http.Request, _ *Ca
 	if why := win.Valid(); why != "" {
 		return unfit(errors.New(why))
 	}
-	if err := s.patchConfig(r.Context(), cell.Updates, map[string]string{"start": strconv.Itoa(win.Start), "hours": strconv.Itoa(win.Hours), "timeZone": win.TimeZone, "sourceUpdates": win.SourceUpdates}); err != nil {
+	if err := s.patchConfig(r.Context(), cell.Updates, win.Data()); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, win)

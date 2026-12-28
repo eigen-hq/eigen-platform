@@ -89,6 +89,9 @@ type catalogEntry struct {
 	Bucket   bool   `json:"bucket,omitempty"`
 	// Knowledge: its content arrives in the cell's Knowledge (E-479).
 	Knowledge bool `json:"knowledge,omitempty"`
+	// Readable: the first setup recommends to have Knowledge read it, what
+	// people keep to themselves in it included (E-1672).
+	Readable bool `json:"readable,omitempty"`
 	// The vendor's apps for people's devices (E-358).
 	Downloads []cellv1.Download `json:"downloads"`
 	// Capabilities are the jobs it does (E-464).
@@ -112,6 +115,7 @@ func viewEntry(a *cellv1.App, lang string, full bool) (catalogEntry, error) {
 	if a.Spec.Source.Helm != nil {
 		e.Source = "helm"
 	}
+	e.Readable = a.Readable() && a.Annotations[cellv1.AnnotationShared] == "true" && (a.Spec.Knowledge == nil || !a.Spec.Knowledge.Read)
 	if d := a.Spec.Needs.Database; d != nil {
 		e.Database = d.Engine
 	}

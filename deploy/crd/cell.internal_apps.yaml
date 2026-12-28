@@ -1104,8 +1104,9 @@ spec:
               knowledge:
                 description: |-
                   Knowledge has the platform read what the app holds into the cell's
-                  knowledge, whatever app it is (E-920). Off until a person turns it on:
-                  whoever may open the app then finds everything in it.
+                  knowledge, whatever app it is (E-920). Whoever may open the app then
+                  finds everything in it, so the catalog turns it on only where shared
+                  says what is private (E-1672); of the others a person says so.
                 properties:
                   leaveOut:
                     description: |-
@@ -1376,8 +1377,8 @@ spec:
                   internet:
                     description: |-
                       Internet opens the internet to the app on ports 80 and 443 (E-491).
-                      Unset: a company app reaches it, a person's own app does not. One
-                      switch, as the network holds back addresses, not names. An own app
+                      Unset: a company app reaches it, a person's own app does not; the
+                      deploy of a new own app sets it (E-1670). One switch, as the network holds back addresses, not names. An own app
                       without it, and without outbound, finds no name outside the cell
                       either.
                     type: boolean
@@ -2069,6 +2070,8 @@ spec:
                   SecondCopy keeps a second copy of each of the app's volumes, its
                   database's included, on another machine (E-244): it moves off a
                   machine that dies without data loss, for double the disk and writes.
+                  Unset, the platform keeps one by itself where two machines may run the
+                  app and a disk has room (E-1673); false keeps none.
                 type: boolean
               source:
                 description: |-

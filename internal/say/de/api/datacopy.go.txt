@@ -32,5 +32,9 @@ A copy of {title} takes {size}, more than any machine has left.
 Free some room, or add a disk.
   Schaff Platz oder füge eine Platte hinzu.
 
-Put a copy of the data of {title}, from its backup of {@utc} ({size}), into {name}, the own app of {owner}. Only {owner2} opens it; it replaces what its database holds now, and goes when the app goes.
-  Eine Kopie der Daten von {title}, aus dem Backup vom {utc} ({size}), kommt in {name}, die eigene App von {owner}. Öffnen kann sie nur {owner2}. Die Kopie ersetzt, was jetzt in der Datenbank der App steht, und verschwindet mit der App.
+The internet closes for it, until its owner opens it again.
+  Der Zugang zum Internet geht dabei zu, bis die Person, der sie gehört, ihn wieder öffnet.
+
+// {closes}: …
+Put a copy of the data of {title}, from its backup of {@utc} ({size}), into {name}, the own app of {owner}. Only {owner2} opens it; it replaces what its database holds now, and goes when the app goes.{~closes}
+  Eine Kopie der Daten von {title}, aus dem Backup vom {utc} ({size}), kommt in {name}, die eigene App von {owner}. Öffnen kann sie nur {owner2}. Die Kopie ersetzt, was jetzt in der Datenbank der App steht, und verschwindet mit der App.{closes}

@@ -40,8 +40,8 @@ Keep a second copy
 Frees ${quantity(app.data.size)} of disk.
   Macht ${quantity(app.data.size)} Speicherplatz frei.
 
-Takes ${quantity(app.data.size)} more disk. Most apps do not need it.
-  Braucht ${quantity(app.data.size)} mehr Speicherplatz. Die meisten Apps kommen ohne aus.
+Takes ${quantity(app.data.size)} more disk.
+  Braucht ${quantity(app.data.size)} mehr Speicherplatz.
 
 Give it more room
   Mehr Platz geben

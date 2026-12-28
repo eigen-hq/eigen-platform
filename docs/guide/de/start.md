@@ -1,12 +1,12 @@
 ---
 title: "Die Plattform einrichten"
 summary: "Sag, was deine Firma macht. Die Plattform richtet sich danach ein und fragt nur, was sie nicht selbst herausfindet. Die Anleitung hakt jeden Schritt ab, der hier erledigt ist."
-english: fbeba18941d5
+english: b09fe2d1cfa5
 ---
 
 Am Ende der Installation steht ein Link. Er fragt, wer du bist, und erstellt ein Konto auf deinen Namen, mit dem du die Plattform betreust. Du wählst ein Passwort und verbindest eine Authenticator-App. Hat dein Hosting die Plattform eingerichtet, führt dich die Einladung in deiner Mail genauso dorthin.
 
-Dann kommt eine einzige Frage: „Was macht deine Firma?“ Antworte in einem Satz, wie du es jemandem im Team erzählen würdest, auf Deutsch oder Englisch. Die Plattform liest daraus, welche Apps du brauchst, zeigt zu jeder, welche Worte dafür sprachen, und richtet alle ein, sobald du zustimmst. Unter den Apps empfiehlt sie, was sie selbst noch übernehmen kann, zum Beispiel Dateien auf Schadsoftware prüfen oder mitschreiben, was du sagst. Jedes davon schaltest du ein oder aus. Anmeldung, Schutz, Updates und Reparaturen sind immer dabei, dafür richtest du nichts ein.
+Dann kommt eine einzige Frage: „Was macht deine Firma?“ Antworte in einem Satz, wie du es jemandem im Team erzählen würdest, auf Deutsch oder Englisch. Die Plattform liest daraus, welche Apps du brauchst, zeigt zu jeder, welche Worte dafür sprachen, und richtet alle ein, sobald du zustimmst. Unter den Apps empfiehlt sie, was sie selbst noch übernehmen kann, zum Beispiel Dateien auf Schadsoftware prüfen, mitschreiben, was du sagst, oder in allen Apps zugleich suchen. Jedes davon schaltest du ein oder aus. Anmeldung, Schutz, Updates und Reparaturen sind immer dabei, dafür richtest du nichts ein.
 
 Was sie von selbst herausfindet, steht auf derselben Seite, und du kannst es ändern: den Namen deiner Firma und wo eure Mails heute liegen, beides aus deiner Mailadresse, dazu deine Zeitzone. Eure Postfächer bleiben, wo sie sind, bis du sie hierher holst (Anleitung: Von Microsoft 365 oder Google Workspace umziehen).
 

@@ -98,7 +98,7 @@
   </div>
 {/if}
 
-{#if on.services.length}
+{#if on.services.length || on.readable.length}
   <h2>What your cell can do beside them</h2>
   <ul class="apps with">
     {#each on.services as s (s.name)}
@@ -109,6 +109,13 @@
         <Switch on={yes} label={s.title} onflip={() => on.flipped.set(s.name, !yes)} />
       </li>
     {/each}
+    {#if on.readable.length}
+      <li class:off={!on.reads}>
+        <span class="none"><Icon name="search" size={18} /></span>
+        <div><b>Knowledge</b><span>One search across {listed(on.readable.map(callOf))}. Whoever may open an app finds everything in it, also what others keep private there.</span><em>Nobody has to know which app holds the answer.</em></div>
+        <Switch on={on.reads} label="Knowledge" onflip={() => (on.reads = !on.reads)} />
+      </li>
+    {/if}
   </ul>
 {/if}
 

@@ -61,7 +61,7 @@ func TestToolsOfPerson(t *testing.T) {
 	owner := append(slices.Clone(staff), "approveChange", "getChange", "rejectChange")
 	deploys := append(slices.Clone(staff), "cancelDeploy", "createDeploy", "getDeploy", "startDeploy")
 	h := newHarness(t, cellConfigWith("example-apps.com"), installed("notes", "oidc"),
-		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}})
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}, Data: map[string]string{"who": "admins"}})
 	check := func(who, token string, want []string, most int) {
 		t.Helper()
 		got, size := h.toolsOf(token)

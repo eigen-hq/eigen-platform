@@ -51,7 +51,7 @@
   {/if}
 </div>
 {#if s.admin && app.data && app.data.volumes > 0 && !app.owner}
-  <div class="ax-acts end">{#if s.copyAsked}<small>A change of the second copy is on its way</small>{:else}<Sure {s} key="copy" label={s.copyOn ? "Drop the second copy" : "Keep a second copy"} means={s.copyOn ? `Frees ${quantity(app.data.size)} of disk.` : `Takes ${quantity(app.data.size)} more disk. Most apps do not need it.`} run={() => s.setCopy(!s.copyOn)} />{/if}</div>
+  <div class="ax-acts end">{#if s.copyAsked}<small>A change of the second copy is on its way</small>{:else}<Sure {s} key="copy" label={s.copyOn ? "Drop the second copy" : "Keep a second copy"} means={s.copyOn ? `Frees ${quantity(app.data.size)} of disk.` : `Takes ${quantity(app.data.size)} more disk.`} run={() => s.setCopy(!s.copyOn)} />{/if}</div>
 {/if}
 
 {#if s.growable && s.admin}

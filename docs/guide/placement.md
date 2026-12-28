@@ -26,12 +26,14 @@ Tip: both together say, for example, "the HR app stays in Germany and on trusted
 
 ## Keep a second copy of its data
 
-An app's data has one copy, on the machine it runs on, and backups cover the loss of that machine. With a second copy on another machine, the app starts there without losing data if one machine dies.
+With two machines, the platform keeps a second copy of each company app's data on the other one by itself, as long as a quarter of that disk stays free. If one machine dies, the app starts on the other without losing data. With one machine, the backups cover its loss.
+
+To have one where the platform found no room, or to do without:
 
 1. On the app's page, under **Backup and data**, press the machine its data lies on.
 2. Press **Keep a second copy**, then "Yes, keep a second copy".
 
-Result: the state shows Copying, then On. The data takes twice the disk, and writes get a little slower. **Drop the second copy** undoes it.
+Result: the state shows Copying, then On. The data takes twice the disk, and writes get a little slower. **Drop the second copy** frees it, and the platform makes none again until you ask.
 
 ## Good to know
 

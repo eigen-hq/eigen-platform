@@ -61,6 +61,12 @@ ${callOf(e)} is in.
 What your cell can do beside them
   Was deine Plattform außerdem kann
 
+One search across {listed(on.readable.map(callOf))}. Whoever may open an app finds everything in it, also what others keep private there.
+  Eine Suche über {listed(on.readable.map(callOf))}. Wer eine App öffnen darf, findet alles darin, auch was andere dort privat halten.
+
+Nobody has to know which app holds the answer.
+  Niemand muss wissen, in welcher App die Antwort steht.
+
 Starting …
   Ich lege los …
 

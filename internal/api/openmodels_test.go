@@ -21,6 +21,7 @@ func openHarness(t *testing.T, free int64, objs ...client.Object) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
+	objs = append(objs, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-budget"}})
 	return newHarness(t, append(objs, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.ModelsRoom}, Data: map[string]string{cell.ModelsRoomKey: string(b)}})...)
 }
 

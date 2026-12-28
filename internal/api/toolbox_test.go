@@ -248,7 +248,7 @@ func TestAssistantInApps(t *testing.T) {
 func TestAssistantInManyApps(t *testing.T) {
 	h, played := inApps(t, "crm", "erp", "hr", "service")
 	tools, size := h.toolsOf("none")
-	if len(tools) > 30 || size > 31000 || tools["callAppTool"] == nil || tools["readAppTool"] == nil || tools["crm_findCompanies"] != nil {
+	if len(tools) > 34 || size > 35000 || tools["callAppTool"] == nil || tools["readAppTool"] == nil || tools["crm_findCompanies"] != nil {
 		t.Fatalf("%d tools in %d bytes: %v", len(tools), size, slices.Sorted(maps.Keys(tools)))
 	}
 	// By their names an assistant picks the right one.

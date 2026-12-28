@@ -899,9 +899,11 @@ func (s *Server) moveSettings(ctx context.Context, src *moveSource, _ *movePrevi
 		}
 	}
 	s.moving.step("settings", func(m *moveStep) { m.Done++ })
+	// An export from before E-1674 says nothing of restarts.
+	f.Updates.Restarts = cmp.Or(f.Updates.Restarts, cell.DefaultUpdateWindow.Restarts)
 	if u := f.Updates; u.Valid() != "" {
 		kept = append(kept, "the update window ("+u.Valid()+")")
-	} else if err := s.patchConfig(ctx, cell.Updates, map[string]string{"start": strconv.Itoa(u.Start), "hours": strconv.Itoa(u.Hours), "timeZone": u.TimeZone, "sourceUpdates": u.SourceUpdates}); err != nil {
+	} else if err := s.patchConfig(ctx, cell.Updates, u.Data()); err != nil {
 		return err
 	}
 	// An export from before E-891 says nothing: the cell keeps its own.

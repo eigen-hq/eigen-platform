@@ -479,8 +479,10 @@ paths:
           the Frankfurt machine"), and sensitive data only on machines an admin
           trusts (E-350)
         - a second copy of its volumes on another machine, so it moves off a
-          dead one by itself and loses nothing: `{"secondCopy": true}`. It costs
-          its `data.size` once more, and takes two machines (E-244)
+          dead one by itself and loses nothing: the platform keeps one by
+          itself where there is room (E-1673). `{"secondCopy": true}` insists
+          on it, false drops it. It costs its `data.size` once more, and takes
+          two machines (E-244)
         - a device in the company's own network it has to reach: `{"needs":
           {"outbound": [{"address": "192.168.1.20", "port": 445, "purpose":
           "Office file server"}]}}`, by address or full name. The list replaces
@@ -11546,7 +11548,7 @@ paths:
       x-opens: true
       description: |
         Says who may start own apps (admins, E-191, E-500): admins, or
-        everyone. Everyone is refused (409) while the cell lacks a wall a
+        everyone, the default (E-1670). Everyone is refused (409) while the cell lacks a wall a
         member's app needs, such as a second domain.
       requestBody:
         required: true
@@ -12694,6 +12696,7 @@ components:
         storage: {type: string, description: "Size of the volumes the cell gives it, such as 10Gi; absent without any."}
         bucket: {type: boolean, description: "It gets a bucket of its own in the cell's object storage."}
         knowledge: {type: boolean, description: "What people write in it arrives in the cell's Knowledge (E-479), where each finds what they may read in the app."}
+        readable: {type: boolean, description: "Recommended for Knowledge: people share in it what others work with, and installApp with `knowledge` brings it in (E-1672). Whoever may open the app then finds everything in it, also what a person keeps private there. Absent where it goes in by itself, and where most of it is not for everyone."}
         downloads:
           type: array
           description: "The vendor's apps for people's computers and phones (E-358)."
@@ -14094,6 +14097,7 @@ components:
         groups: {type: array, items: {type: string}, description: Groups who may use the app (empty means everyone).}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
         whenRoom: {type: boolean, description: "Where the machines have no room for it, the install waits (`waitsFor` of the change) and starts by itself once there is some, instead of 409 `no-room`."}
+        knowledge: {type: boolean, description: "true brings what is in the app into Knowledge from its first day, for everyone who may open it, also what others keep private there (recommended where the catalog entry is `readable`); false keeps it out. Left out, it is as the catalog says."}
         checks:
           type: array
           maxItems: 8
@@ -15737,7 +15741,7 @@ components:
     UpdateSettings:
       type: object
       additionalProperties: false
-      required: [start, hours, timeZone, sourceUpdates]
+      required: [start, hours, timeZone, sourceUpdates, restarts]
       properties:
         start: {type: integer, minimum: 0, maximum: 23, description: "The hour the window opens, in the cell's time zone."}
         hours: {type: integer, minimum: 1, maximum: 24, description: "How many hours it stays open; the night the clocks go forward it is an hour shorter, back an hour longer."}
@@ -15746,6 +15750,10 @@ components:
           type: string
           enum: [apply, wait]
           description: "Whether a company app's update from the commits or releases it follows applies itself when it takes only a new build (apply), or waits for an admin (wait); apply is the default (E-385, E-690). An app's own apply on its deploy wins. A new company app, more access, outbound ports or more storage always wait for an admin."
+        restarts:
+          type: string
+          enum: [apply, wait]
+          description: "Whether a machine that waits for a restart after an update of its system restarts by itself in the window, one machine at a time and only while the cell is well (apply, the default), or somebody restarts it by hand (wait) (E-1674)."
     Language:
       type: string
       enum: [en, de]
@@ -15930,6 +15938,7 @@ components:
         hours: {type: integer, minimum: 1, maximum: 24, description: How many hours it stays open.}
         timeZone: {type: string, description: "An IANA time zone name (Europe/Berlin, America/New_York, UTC); not an offset or a city that is no zone name."}
         sourceUpdates: {type: string, enum: [apply, wait]}
+        restarts: {type: string, enum: [apply, wait], description: "Whether machines restart by themselves in the window when an update of their system needs it."}
     User:
       type: object
       additionalProperties: false

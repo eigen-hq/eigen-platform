@@ -684,6 +684,21 @@ planned_work() {
     echo shutdown
   fi
 }
+# restart_now <root> <state folder> <now> <until> <system_state> tells whether
+# the machine restarts for an update of its system (E-1674): the operator said
+# so for these minutes (until, unix seconds), an update waits for it, its last
+# such restart is most of a day ago (one that did not help is not tried over
+# and over), no installation runs, and the disk has room to come back (E-1053).
+restart_now() {
+  local last since
+  [[ $4 =~ ^[0-9]+$ ]] && [ "$4" -gt "$3" ] && [ "$4" -lt $(($3 + 600)) ] || return 1
+  read -r _ since _ <<<"$5"
+  [[ $since =~ ^[1-9][0-9]*$ ]] || return 1
+  last=$(cat "$2/updated" 2>/dev/null)
+  [ $(($3 - ${last:-0})) -ge 72000 ] || return 1
+  flock -n "$1/run/cell-install.lock" true || return 1
+  ! disk_full "$1"
+}
 # disk_full <root> tells whether less than 5 % of the disk under k3s or the
 # volumes is free, room or files. A reboot frees none of it, and at that
 # line Longhorn brings no volume back after one (storage-longhorn.yaml): the
@@ -811,7 +826,7 @@ watchdog_run() {
   node=$(hostname | tr '[:upper:]' '[:lower:]')
   # What the Node says, in one question, a line each: every question starts a
   # large program (E-1469). None says that the API did not answer.
-  says=$(watchdog_kubectl get node "$node" -o jsonpath='{"on\n"}{.metadata.annotations.cell\.internal/watchdog-mailed}{"\n"}{.metadata.annotations.cell\.internal/addresses6}|{.metadata.annotations.cell\.internal/disks}|{.metadata.annotations.cell\.internal/system}{"\n"}{.metadata.annotations.cell\.internal/planned-until}{"\n"}{.metadata.annotations.cell\.internal/heal}{"\n"}' 2>/dev/null) || says=
+  says=$(watchdog_kubectl get node "$node" -o jsonpath='{"on\n"}{.metadata.annotations.cell\.internal/watchdog-mailed}{"\n"}{.metadata.annotations.cell\.internal/addresses6}|{.metadata.annotations.cell\.internal/disks}|{.metadata.annotations.cell\.internal/system}{"\n"}{.metadata.annotations.cell\.internal/planned-until}{"\n"}{.metadata.annotations.cell\.internal/heal}{"\n"}{.metadata.annotations.cell\.internal/restart-until}{"\n"}' 2>/dev/null) || says=
   mapfile -t seen <<<"$says"
   # Its reports wait in line until the operator mailed them, one at a time.
   if [ -s "$state/reports" ] && [ "${seen[1]:-}" = "$(head -n 1 "$state/reports")" ]; then
@@ -894,6 +909,13 @@ watchdog_run() {
         systemctl --no-block restart "$service"
       fi
     fi
+    # Nothing is wrong and nothing runs: the best moment for the restart an
+    # update waits for. Without the record of it, none.
+    if restart_now "$root" "$state" "$now" "${seen[5]:-}" "$system" && echo "$now" >"$state/updated"; then
+      sync
+      echo "an update of the system waits for a restart: rebooting"
+      systemctl reboot
+    fi
     return 0
   fi
   # Stopped at its limits, it leaves the machine to a person until a check
@@ -962,7 +984,7 @@ watchdog_shutdown() {
 # watchdog_script prints the watchdog's program.
 watchdog_script() {
   printf '#!/usr/bin/env bash\n# The machine'"'"'s watchdog (E-212), written by node.sh.\nset -uo pipefail\n'
-  declare -f watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s system_state disk_faults watchdog_kubectl watchdog_run watchdog_shutdown
+  declare -f watchdog_next planned_work restart_now disk_full certificate_ends machine_addresses6 stable_ip6s system_state disk_faults watchdog_kubectl watchdog_run watchdog_shutdown
   printf 'if [ "${1:-}" = --shutdown ]; then shift; watchdog_shutdown "$@"; else watchdog_run "$@"; fi\n'
 }
 # planned_unit <watchdog arguments> prints the unit whose stop says a

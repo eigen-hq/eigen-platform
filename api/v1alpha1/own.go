@@ -23,6 +23,11 @@ func (s *AppSpec) Internet() bool {
 	return s.Owner == ""
 }
 
+// HoldsCopy tells whether the app works on a copy of company data (E-493).
+func (s *AppSpec) HoldsCopy() bool {
+	return s.Needs.Database != nil && s.Needs.Database.CopyOf != nil
+}
+
 // Inside tells whether an app reaches nothing outside the cell: a person's
 // own app its owner opened nothing for. It is told no name from outside
 // either, as a question for one can carry data out.
@@ -289,11 +294,25 @@ func (s *AppSpec) Refuse(keys []string) {
 // decided, after taking out the ones they refused. What they switched on
 // themselves, and what the app they update reaches already (cur), is
 // decided; what an app switched on for them is not.
+//
+// A new own app has the internet and the AI models without a question
+// (E-1670), unless its manifest or its owner closed the internet. The spec
+// then says so, so that an app from before keeps what its owner knows of it.
+// One that holds company data asks.
 func (d *DeploySpec) Asks(spec *AppSpec, cur *AppSpec) []Wish {
+	own := spec.Owner != "" && !spec.IsAssistant()
+	fresh := own && cur == nil && !spec.HoldsCopy()
+	if own && spec.Needs.Internet == nil && !slices.Contains(d.Answers.Refused, WishInternet) && (fresh || cur != nil && cur.Internet()) {
+		on := true
+		spec.Needs.Internet = &on
+	}
 	spec.Refuse(d.Answers.Refused)
 	var has []Wish
 	if cur != nil {
 		has = cur.Wishes()
+	}
+	if fresh {
+		has = append(has, Wish{Key: WishInternet}, Wish{Key: WishModels})
 	}
 	on := func(b *SetupBlock) bool { return b != nil && b.Use }
 	if st := d.Start; st != nil && st.Setup != nil && !st.Assistant {

@@ -1,14 +1,14 @@
 ---
 title: "Die Computer im Team verwalten"
 summary: "Alle fügen ihren Computer mit einer einzigen Datei hinzu. Geräte zeigt dann, ob jeder sicher ist, installiert die Apps und Einstellungen der Firma und sperrt einen, der verloren ist oder dessen Person gegangen ist."
-english: 7a7ca1659cf1
+english: 0595ad810fbc
 ---
 
 Geräte kümmert sich um die Computer, an denen gearbeitet wird. Die Seite zeigt, wem jeder gehört und ob er sicher ist, installiert die Apps der Firma, hält ihn aktuell und sperrt ihn, wenn er verloren ist oder die Person geht.
 
 Heute können Computer mit Linux dazukommen: Ubuntu, Debian, Fedora und Verwandte. Macs, Windows-Computer, iPhones und Android-Handys noch nicht.
 
-Die Funktion ist aus, bis ein Admin sie einschaltet. Bis dahin kommt kein Computer dazu, und was einer sendet, wird verworfen.
+Alle, die sich hier anmelden, können ihre Computer hinzufügen. Auf keinem Computer passiert etwas, bis die Person es selbst tut. Ein Admin kann die Funktion ausschalten.
 
 ## Jemand hat den Computer verloren
 
@@ -37,15 +37,6 @@ Verabschiedest du jemanden, sperrt sich der Computer zusammen mit dem Zugriff: s
 - Hast du ihn neu installiert, bevor er wieder an war, klicke auf ihn und auf **Computer entfernen**: Er kann nicht mehr selbst sagen, dass er zurück ist.
 - Kommt die Person zurück, stelle ihr Konto wieder her. Ihr Computer entsperrt sich damit.
 - Ein Computer, der der Person selbst gehört, bleibt offen, wenn du das beim Abschied mit dem Knopf dafür sagst. Er verschwindet dann von der Liste der Firma.
-
-## Die Funktion einschalten
-
-Du brauchst die Rolle Admin.
-
-1. Öffne Geräte, einen Reiter von Team und Zugriff.
-2. Klicke auf **Einschalten**. Das Bild zeigt, was ein Computer dann meldet und was auf ihm bleibt.
-
-Ergebnis: Alle, die sich hier anmelden, können ihre Computer hinzufügen. Auf keinem Computer passiert etwas, bis die Person es selbst tut.
 
 ## Deinen Computer hinzufügen
 
@@ -118,6 +109,8 @@ Deine eigenen kannst du selbst entfernen, ein Admin alle. Einer, der als verlore
 Ergebnis: Er verschwindet von der Liste, und was er gemeldet hat, wird gelöscht. Die Einstellungen der Firma verschwinden von ihm, die Apps bleiben. Um das zurückzunehmen, füge ihn wieder hinzu.
 
 ## Die Funktion ausschalten
+
+Du brauchst die Rolle Admin.
 
 1. Klicke auf **Was ein Computer meldet und tut**, dann auf **Funktion ausschalten** und auf **Ausschalten**. Solange noch kein Computer dabei ist, steht **Funktion ausschalten** direkt unter dem Bild.
 

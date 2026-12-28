@@ -18,7 +18,7 @@ export function draftThings(found: Setup | undefined, d: Draft, personal: boolea
   const out: Thing[] = [];
   for (const b of BLOCKS) {
     const x = d.blocks[b.key];
-    const was = has(found, b.key, personal);
+    const was = has(found, b.key);
     if ((personal && b.personal) || (!x.use && !was)) continue;
     out.push({ icon: ic(b.icon), mark: blockMark(b.key, d.engine), name: SHORT[b.key], size: b.key === "database" ? engineName(d.engine) : undefined, change: x.use === was ? undefined : x.use ? "+" : "-" });
   }

@@ -198,7 +198,7 @@ func (r *AppReconciler) glance(ctx context.Context, app *cellv1.App) (time.Durat
 	if was.url != "" && r.probe(ctx, was.url, was.host) != nil {
 		return 0, nil
 	}
-	if app.Spec.SecondCopy {
+	if d := app.Status.Data; d != nil && d.SecondCopy != cellv1.CopyOff {
 		before := app.Status.DeepCopy()
 		if err := r.keepCopies(ctx, app); err != nil {
 			return 0, err

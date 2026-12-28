@@ -14,6 +14,7 @@ const Search = "cell-search"
 func WebOn(data map[string]string) bool { return data["enabled"] != "false" }
 
 // OwnAppsPolicy is the ConfigMap in SystemNamespace that says who may start
-// own apps (E-191, E-500): key "who", "everyone" or absent for admins only.
+// own apps (E-191, E-500): key "who", "admins" or absent for everyone, once
+// the cell has a second domain for them (E-1670).
 // It ships without data, so an update keeps what an admin set.
 const OwnAppsPolicy = "cell-own-apps"

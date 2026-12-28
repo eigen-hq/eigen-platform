@@ -102,7 +102,7 @@ func (s ChangeRequestSpec) whyInstall(asked bool) string {
 		return "the app reads what people and agents write to each other"
 	case !asked && spec.TraceModels:
 		return "it shows others what people write to the app's AI"
-	case !asked && spec.Knowledge != nil && spec.Knowledge.Read:
+	case !asked && spec.Knowledge != nil && spec.Knowledge.Read && len(spec.Knowledge.Shared) == 0:
 		return "everything in the app becomes findable for all who may open it"
 	case !asked && len(spec.Access.AppTools) > 0:
 		return "the app uses other apps' tools in people's names"

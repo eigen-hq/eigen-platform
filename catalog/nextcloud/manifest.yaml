@@ -15,6 +15,7 @@ metadata:
     cell.internal/category: Files and documents
     cell.internal/follows: patch
     cell.internal/follows-after-days: "3"
+    cell.internal/shared: "true"
     cell.internal/capabilities: calendar, contacts, file-storage
     # Where a move from Microsoft or Google puts files, how a team's folder
     # is shared, and what keeps old appointments from being mailed again.

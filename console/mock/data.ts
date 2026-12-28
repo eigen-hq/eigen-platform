@@ -541,6 +541,8 @@ export function cell(now: number, domain: string): Cell {
     umami: { rule: "minor", afterDays: 3, image: "docker.io/umamisoftware/umami", version: "3.5.1" },
   };
   for (const e of catalog) if (follows[e.name]) e.follows = follows[e.name];
+  // What the setup recommends for Knowledge (E-1672).
+  for (const e of catalog) if (["forgejo", "kaneo", "nextcloud", "penpot"].includes(e.name)) e.readable = true;
 
   // The short word for what each app is for (E-562).
   const usedFor: Record<string, string> = { crm: "Customers and sales", hr: "People and hours", nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", langfuse: "AI quality", paperless: "Letters and receipts", documenso: "Signatures", kaneo: "Projects", erp: "Invoices and expenses", listmonk: "Newsletters", penpot: "Design", erpnext: "Stock and books", service: "Customer service" };
@@ -2870,7 +2872,7 @@ export function cell(now: number, domain: string): Cell {
     },
     backupSettings: { retentionDays: 30, keepCopies: 3 },
     // No zone yet: the first admin's console sets it from the browser (E-416).
-    updateSettings: { start: 1, hours: 4, timeZone: "", sourceUpdates: "apply" },
+    updateSettings: { start: 1, hours: 4, timeZone: "", sourceUpdates: "apply", restarts: "apply" },
     platformUpdate: {
       version: "v0.6.1",
       latest: "v0.7.0",

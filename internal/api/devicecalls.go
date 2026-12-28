@@ -49,8 +49,8 @@ type deviceBinary struct {
 	sum  string
 }
 
-var deviceOff = &Error{Status: http.StatusConflict, Code: "devices-off", Msg: "Computers cannot join yet", Detail: "Your company has not switched devices on.",
-	Next: []Step{{Text: "An admin switches them on, on the Devices page.", Operation: "switchDevices"}}}
+var deviceOff = &Error{Status: http.StatusConflict, Code: "devices-off", Msg: "Computers cannot join", Detail: "Your company switched devices off.",
+	Next: []Step{{Text: "An admin switches them on again, on the Devices page.", Operation: "switchDevices"}}}
 
 func deviceError(err error) error {
 	if errors.Is(err, store.ErrNoDevice) {

@@ -1,12 +1,12 @@
 ---
 title: "Eine App nur für dich nutzen"
 summary: "Betreibe eine App, die nur du nutzt, ohne Genehmigung, und mach sie zur App der Firma, sobald auch andere sie brauchen."
-english: 1f6a5fafead7
+english: ae6397731558
 ---
 
 Eine persönliche App nutzt nur du: dein Feedreader, eine Notiz-App oder ein Tool zum Ausprobieren. Niemand sonst kann sie öffnen, niemand genehmigt sie, und sie verschwindet von selbst, wenn du sie nicht mehr nutzt.
 
-Bevor du anfängst: Persönliche Apps starten nur Admins, bis ein Admin es allen erlaubt, auf der Seite Apps unter **Persönliche Apps** (**Alle dürfen persönliche Apps starten**). Die App muss hinter der Anmeldung der Plattform funktionieren. Eine mit eigener Anmeldung muss eine App der Firma sein.
+Bevor du anfängst: Wer hier arbeitet, darf persönliche Apps starten, sobald die Plattform eine zweite Domain dafür hat, bis dahin nur Admins. Ein Admin ändert das auf der Seite Apps unter **Persönliche Apps** (**Alle dürfen persönliche Apps starten**). Die App muss hinter der Anmeldung der Plattform funktionieren. Eine mit eigener Anmeldung muss eine App der Firma sein.
 
 ## Eine persönliche App starten
 
@@ -20,11 +20,11 @@ Achtung: Eine persönliche App hat keine Backups. Wird sie entfernt oder läuft 
 
 ## Eine über deinen Assistenten starten
 
-Sobald alle es dürfen, brauchst du dafür weder Admin noch Console: Bitte deinen Assistenten, dein Tool auf die Plattform zu bringen. Er startet es als App nur für dich.
+Du brauchst dafür weder Admin noch Console: Bitte deinen Assistenten, dein Tool auf die Plattform zu bringen. Er startet es als App nur für dich.
 
-Was sie erreichen darf, entscheidest du. Will die App etwas außerhalb ihrer Mauern erreichen, sag deinem Assistenten, was er antworten soll, oder antworte selbst unter **Eigene Apps** in der Console (auch in den Einstellungen, unter https://console.{{domain}}/own):
+Das Internet und die KI-Modelle der Firma hat sie von Anfang an. Will sie mehr erreichen, etwa ein Gerät im Büro, sag deinem Assistenten, was er antworten soll, oder antworte selbst unter **Eigene Apps** in der Console (auch in den Einstellungen, unter https://console.{{domain}}/own):
 
-1. Lies, was sie erreichen will, etwa das Internet oder die KI-Modelle der Firma.
+1. Lies, was sie erreichen will, etwa den Drucker im Büro.
 2. Klicke auf **Ja**, wenn du weißt, warum sie es braucht, oder auf **Nein**, um sie ohne zu installieren. Um nur einen Teil zu erlauben, schalte den Rest vorher aus.
 
 Ergebnis: Sie wird innerhalb weniger Minuten installiert und steht unter „Läuft für dich“, mit dem, was sie erreicht, und **Öffnen**.
@@ -39,13 +39,14 @@ Wenige Programme brauchen etwas vom Server, das die Sandbox nicht gibt, etwa ein
 
 ## Sie ins Internet lassen
 
-Deine App erreicht beim Start nichts außerhalb: keine Website, keinen Dienst, keine andere App. Die meisten kleinen Tools brauchen das nicht. Wenn doch, entscheidest du.
+Deine App erreicht von Anfang an Websites und Dienste im Internet, aber keine andere App und nichts im Netz deiner Firma.
 
-- Vor der Installation fragt die Seite, ob die App ins Internet darf. Klicke auf **Ja**, wenn du weißt, warum sie es braucht, oder auf **Nein**, um sie ohne zu installieren.
-- Sucht die App im Betrieb einen Server, den sie nicht erreichen darf, nennt ihre Seite ihn. Klicke auf **Internet erlauben** oder auf **Jetzt nicht**.
+- Soll sie ohne starten, schalte bei der Installation **Internet** aus.
+- Bekommt sie eine Kopie von Firmendaten, geht ihr Internet zu. Will eine neue Version dann ins Internet, wirst du vorher gefragt.
+- Ist es zu und die App sucht einen Server, nennt ihre Seite ihn. Klicke auf **Internet erlauben** oder auf **Jetzt nicht**.
 - Jederzeit kannst du auf der Seite der App unter **Schutz** auf **Internet** klicken und **Das Internet** öffnen oder schließen.
 
-Hinweis: Ist es offen, kann die App alles, was du eingibst, an jeden Server schicken. Öffne es nur für ein Tool, dem du diese Daten anvertraust.
+Hinweis: Solange es offen ist, kann die App alles, was du eingibst, an jeden Server schicken. Schließ es für ein Tool, dem du diese Daten nicht anvertraust.
 
 Eigene Datenbank, Cache, Bucket und Ordner brauchen keine Frage, sie gehören nur dieser App. Schalte sie in ihren Einstellungen ein, siehe unten.
 
@@ -54,7 +55,7 @@ Eigene Datenbank, Cache, Bucket und Ordner brauchen keine Frage, sie gehören nu
 Klicke oben auf der Seite der App auf **Einstellungen**. Dort schaltest du ein, was sie von der Plattform braucht:
 
 - Eigenes, so viel du willst: eine Datenbank, einen Cache, einen Bucket und Ordner. Sie entstehen für diese App, nur sie liest sie, und sie verschwinden mit ihr.
-- Geteiltes, innerhalb deines Limits: die **KI-Modelle** der Firma. Ein Admin legt einmal fest, was die persönlichen Apps jeder Person im Monat ausgeben dürfen. Bevor eine App sie nutzt, wirst du gefragt, und ihre Seite zeigt den Verbrauch. Solange kein Limit festgelegt ist, bleibt der Schalter aus und sagt es.
+- Geteiltes, innerhalb deines Limits: die **KI-Modelle** der Firma. Die persönlichen Apps jeder Person dürfen 5 im Monat ausgeben, in der Währung des Budgets, wenn kein Admin etwas anderes festlegt. Ihre Seite zeigt den Verbrauch. Bei 0 sind die Modelle für sie gesperrt, und der Schalter sagt es.
 - Nicht für eine persönliche App: ein Zugang zu einer Datenbank der Firma oder zu Daten einer anderen App, Diktieren und Vorlesen, Schreiben ins Wissen der Firma, Anrufe, Postfächer und Mailversand. Braucht eine App etwas davon, wird sie eine App der Firma.
 
 ## Behalten oder gehen lassen

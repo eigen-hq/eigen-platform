@@ -83,7 +83,7 @@
     {#if view.policy.who === "admins" && view.policy.missing.length}
       <Row icon="team" title="Everyone may start own apps" note="Not yet: {view.policy.missing.join('; ')}" />
     {:else}
-      <Row icon="team" title="Everyone may start own apps" note={view.policy.who === "everyone" ? "Each reaches only what its owner allowed" : "Only admins start them now"}>
+      <Row icon="team" title="Everyone may start own apps" note={view.policy.who === "everyone" ? undefined : "Only admins start them now"}>
         {#snippet trail()}<Seg bind:value={() => view!.policy.who, (w) => setWho(w)} options={[["admins", "Off"], ["everyone", "On"]]} label="Everyone may start own apps" />{/snippet}
       </Row>
     {/if}

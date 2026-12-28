@@ -313,7 +313,7 @@ func (s *Server) prepareUpdate(ctx context.Context, app *cellv1.App, req *update
 			pin = append(pin, app)
 		}
 	}
-	if spec.SecondCopy && !app.Spec.SecondCopy {
+	if wants := func(s *cellv1.AppSpec) bool { return s.SecondCopy != nil && *s.SecondCopy }; wants(spec) && !wants(&app.Spec) {
 		if req.Reason, err = s.secondCopy(ctx, app, spec, req.Reason); err != nil {
 			return nil, err
 		}
@@ -525,7 +525,7 @@ func (s *Server) placementFits(ctx context.Context, app *cellv1.App, spec *cellv
 	switch {
 	case n == 0:
 		return "", errorf(http.StatusConflict, "No machine fits this choice | %s needs %s. | Say under Machines where a machine stands or that you trust it (listNodes)", app.Name, where)
-	case spec.SecondCopy && n < 2:
+	case spec.SecondCopy != nil && *spec.SecondCopy && n < 2:
 		return "", errorf(http.StatusConflict, "Two machines are needed for this | %s keeps a second copy of its data on another machine, and only one here fits: %s. | Add a machine, or give up the second copy first (listNodes)", app.Name, where)
 	}
 	on, err := s.running(ctx)

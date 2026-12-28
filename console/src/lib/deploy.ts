@@ -257,15 +257,15 @@ const gib = (q?: string) => {
   return String(Math.round(n * 100) / 100);
 };
 
-/** Whether the app has a block: a company app reaches the internet unless it says no, a person's own app only when it says so (E-491). */
-export const has = (found: Setup | undefined, key: BlockKey, personal: boolean) => found?.[key]?.use ?? (key === "internet" && !personal);
+/** Whether the app has a block: it reaches the internet unless it says no (E-1670). */
+export const has = (found: Setup | undefined, key: BlockKey) => found?.[key]?.use ?? key === "internet";
 
 /** An amount as people write it, in the budget's currency. */
 export const money = (n: number, currency: string) => n.toLocaleString("en", { style: "currency", currency });
 
 /** The draft a person starts from: what the platform found, or nothing switched on. */
 export function draftOf(found?: Setup, personal = false): Draft {
-  const block = (b: (typeof BLOCKS)[number]) => ({ use: has(found, b.key, personal), env: b.env, keyEnv: b.keyEnv ?? "" });
+  const block = (b: (typeof BLOCKS)[number]) => ({ use: has(found, b.key), env: b.env, keyEnv: b.keyEnv ?? "" });
   return {
     blocks: Object.fromEntries(BLOCKS.map((b) => [b.key, block(b)])) as Draft["blocks"],
     engine: found?.database?.engine || "postgres",
@@ -326,7 +326,7 @@ export function setupFrom(found: Setup | undefined, d: Draft, personal: boolean)
   for (const b of BLOCKS) {
     if (personal && b.personal) continue;
     const x = d.blocks[b.key];
-    const was = has(found, b.key, personal);
+    const was = has(found, b.key);
     const named = x.use && (x.env !== b.env || (b.keyEnv ?? "") !== x.keyEnv);
     const engine = b.key === "database" && x.use && d.engine !== (found?.database?.engine || "postgres");
     if (x.use !== was || named || engine) {
@@ -426,7 +426,7 @@ export function receipt(found: Setup | undefined, d: Draft, personal: boolean): 
   out.push({ icon: "lock", text: { proxy: "Behind the cell's login", oidc: "Signs people in with cell accounts", none: "Open to anyone with the address" }[login], mark: login !== (found?.login || "proxy") ? "+" : "" });
   for (const b of BLOCKS) {
     const x = d.blocks[b.key];
-    const was = has(found, b.key, personal);
+    const was = has(found, b.key);
     if (personal && b.personal) continue;
     const engine = b.key === "database" ? ENGINES.find(([k]) => k === d.engine)?.[1] : "";
     const changed = b.key === "database" && d.engine !== (found?.database?.engine || "postgres");

@@ -89,6 +89,26 @@ const (
 	PlannedAnnotation      = "cell.internal/planned"
 )
 
+// RestartAnnotation lets a machine restart now for an update of its system
+// (E-1674), until then (unix seconds). The operator puts it on one Node at a
+// time and renews it while nothing speaks against it; the watchdog restarts
+// the machine when it finds nothing against it either.
+const RestartAnnotation = "cell.internal/restart-until"
+
+// WaitsForRestart is since when an update of n's system waits for a restart,
+// as its watchdog says (SystemAnnotation); zero for none.
+func WaitsForRestart(n *corev1.Node) time.Time {
+	says := strings.Split(n.Annotations[SystemAnnotation], " ")
+	if len(says) < 2 {
+		return time.Time{}
+	}
+	since, err := strconv.ParseInt(says[1], 10, 64)
+	if err != nil || since <= 0 {
+		return time.Time{}
+	}
+	return time.Unix(since, 0)
+}
+
 // SystemAnnotation is what a machine's watchdog says of the machine's own
 // system (E-1053): "<updates> <since> <clock>", whether it installs security
 // updates by itself (on, off or unknown), since when one waits for a restart
@@ -202,19 +222,30 @@ func Allows(spec *cellv1.AppSpec, n *corev1.Node, m Machine) bool {
 
 // Machines counts the ready, schedulable machines an app of spec may run on.
 func Machines(ctx context.Context, rd client.Reader, spec *cellv1.AppSpec) (int, error) {
+	n, _, err := Places(ctx, rd, spec)
+	return n, err
+}
+
+// Places counts as Machines does, and all the machines the app may run on,
+// those that are down or on their way out too.
+func Places(ctx context.Context, rd client.Reader, spec *cellv1.AppSpec) (ready, all int, err error) {
 	var nodes corev1.NodeList
 	if err := rd.List(ctx, &nodes); err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	said, err := ReadMachines(ctx, rd)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	n := 0
 	for _, node := range nodes.Items {
-		if m := said[node.Name]; NodeReady(&node) && !node.Spec.Unschedulable && m.Leaving == "" && Allows(spec, &node, m) {
-			n++
+		m := said[node.Name]
+		if !Allows(spec, &node, m) {
+			continue
+		}
+		all++
+		if NodeReady(&node) && !node.Spec.Unschedulable && m.Leaving == "" {
+			ready++
 		}
 	}
-	return n, nil
+	return ready, all, nil
 }

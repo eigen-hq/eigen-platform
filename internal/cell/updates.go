@@ -26,7 +26,9 @@ import (
 // the company is (an IANA name, E-416; empty until an admin's console sets
 // it, and UTC until then); "sourceUpdates", whether a company app's update
 // from the commits or releases it follows applies itself (apply, the default;
-// E-690) or waits for an admin (wait). It ships without data, so an
+// E-690) or waits for an admin (wait); "restarts", whether a machine whose
+// system waits for a restart after an update gets it in the window (apply, the
+// default; E-1674) or by hand (wait). It ships without data, so an
 // update keeps what an admin set; the API writes it, the operator reads it.
 const Updates = "cell-updates"
 
@@ -36,9 +38,11 @@ type UpdateWindow struct {
 	Hours         int    `json:"hours"`
 	TimeZone      string `json:"timeZone"`
 	SourceUpdates string `json:"sourceUpdates"`
+	Restarts      string `json:"restarts"`
 }
 
-// Whether updates from a followed source apply themselves (E-385).
+// Whether updates from a followed source apply themselves (E-385), and the
+// restarts of machines (E-1674).
 const (
 	SourceApply = "apply"
 	SourceWait  = "wait"
@@ -46,7 +50,7 @@ const (
 
 // DefaultUpdateWindow is 01:00 to 05:00 in the cell's time zone; new
 // builds of the company's own apps apply themselves at any time (E-690).
-var DefaultUpdateWindow = UpdateWindow{Start: 1, Hours: 4, SourceUpdates: SourceApply}
+var DefaultUpdateWindow = UpdateWindow{Start: 1, Hours: 4, SourceUpdates: SourceApply, Restarts: SourceApply}
 
 // Valid says what is wrong with w, "" for nothing.
 func (w UpdateWindow) Valid() string {
@@ -58,6 +62,9 @@ func (w UpdateWindow) Valid() string {
 	}
 	if w.SourceUpdates != SourceApply && w.SourceUpdates != SourceWait {
 		return "How new versions come in is not chosen | They come in by themselves or wait for approval. | Choose one. | raw: sourceUpdates is apply or wait"
+	}
+	if w.Restarts != SourceApply && w.Restarts != SourceWait {
+		return "How machines restart after an update is not chosen | They restart by themselves in the update window, or somebody does it by hand. | Choose one. | raw: restarts is apply or wait"
 	}
 	return ""
 }
@@ -74,6 +81,11 @@ func (w UpdateWindow) Location() *time.Location {
 // Open says whether the window is open at t.
 func (w UpdateWindow) Open(t time.Time) bool {
 	return (t.In(w.Location()).Hour()-w.Start+24)%24 < w.Hours
+}
+
+// Data is w as the ConfigMap Updates keeps it.
+func (w UpdateWindow) Data() map[string]string {
+	return map[string]string{"start": strconv.Itoa(w.Start), "hours": strconv.Itoa(w.Hours), "timeZone": w.TimeZone, "sourceUpdates": w.SourceUpdates, "restarts": w.Restarts}
 }
 
 // Night is the day the window open at t opened on, in the cell's time zone
@@ -95,7 +107,7 @@ func ReadUpdateWindow(ctx context.Context, c client.Reader) (UpdateWindow, error
 	}
 	d := cm.Data
 	w := DefaultUpdateWindow
-	w.TimeZone, w.SourceUpdates = d["timeZone"], cmp.Or(d["sourceUpdates"], w.SourceUpdates)
+	w.TimeZone, w.SourceUpdates, w.Restarts = d["timeZone"], cmp.Or(d["sourceUpdates"], w.SourceUpdates), cmp.Or(d["restarts"], w.Restarts)
 	var err error
 	if d["start"] != "" {
 		w.Start, err = strconv.Atoi(d["start"])
@@ -104,7 +116,7 @@ func ReadUpdateWindow(ctx context.Context, c client.Reader) (UpdateWindow, error
 		}
 	}
 	if err != nil || w.Valid() != "" {
-		return UpdateWindow{}, fmt.Errorf("ConfigMap %s: start %q, hours %q, timeZone %q, sourceUpdates %q: %s", Updates, d["start"], d["hours"], d["timeZone"], d["sourceUpdates"], w.Valid())
+		return UpdateWindow{}, fmt.Errorf("ConfigMap %s: start %q, hours %q, timeZone %q, sourceUpdates %q, restarts %q: %s", Updates, d["start"], d["hours"], d["timeZone"], d["sourceUpdates"], d["restarts"], w.Valid())
 	}
 	return w, nil
 }

@@ -131,7 +131,7 @@ func (p *PlatformUpdater) step(ctx context.Context, cfg cell.Config, u *cell.Pla
 	}
 	// A cell stuck between two releases is not well for that very reason.
 	stuck := u.Result != nil && u.Result.State == cell.PlatformStuck
-	if st.Waits, err = p.busy(ctx, now, wished || stuck || now.Sub(st.RunsAt) > platformHurt); err != nil || st.Waits != "" {
+	if st.Waits, err = busy(ctx, p.Client, p.Reader, now, wished || stuck || now.Sub(st.RunsAt) > platformHurt); err != nil || st.Waits != "" {
 		return err
 	}
 	// Asked again right before it starts: a release taken back since then
@@ -198,15 +198,16 @@ func remember(st *cell.PlatformUpdateState, r cell.PlatformUpdateResult, now tim
 	}
 }
 
-// busy says what an update waits for, "" for nothing.
-func (p *PlatformUpdater) busy(ctx context.Context, now time.Time, anyway bool) (string, error) {
+// busy says what an update of the platform or a restart of a machine waits
+// for, "" for nothing.
+func busy(ctx context.Context, c, reader client.Reader, now time.Time, anyway bool) (string, error) {
 	var changes cellv1.ChangeRequestList
 	var backups cellv1.BackupList
 	var restores cellv1.RestoreList
 	var exports cellv1.ExportList
 	var deploys cellv1.DeployList
 	for _, l := range []client.ObjectList{&changes, &backups, &restores, &exports, &deploys} {
-		if err := p.Client.List(ctx, l); err != nil {
+		if err := c.List(ctx, l); err != nil {
 			return "", err
 		}
 	}
@@ -242,7 +243,7 @@ func (p *PlatformUpdater) busy(ctx context.Context, now time.Time, anyway bool) 
 	if anyway {
 		return "", nil
 	}
-	h, err := health.Load(ctx, p.Reader, now)
+	h, err := health.Load(ctx, reader, now)
 	if err != nil || h.State == health.StateOK {
 		return "", err
 	}

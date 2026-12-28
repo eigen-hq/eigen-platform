@@ -144,7 +144,9 @@ type AppSpec struct {
 	// SecondCopy keeps a second copy of each of the app's volumes, its
 	// database's included, on another machine (E-244): it moves off a
 	// machine that dies without data loss, for double the disk and writes.
-	SecondCopy bool `json:"secondCopy,omitempty"`
+	// Unset, the platform keeps one by itself where two machines may run the
+	// app and a disk has room (E-1673); false keeps none.
+	SecondCopy *bool `json:"secondCopy,omitempty"`
 	// AutoUpdate lets the operator update the app to the catalog's version
 	// of its image in the cell's update window (E-380). The catalog's
 	// manifests set it; turning it off holds the app at its version.
@@ -155,8 +157,9 @@ type AppSpec struct {
 	// admin wants it.
 	TraceModels bool `json:"traceModels,omitempty"`
 	// Knowledge has the platform read what the app holds into the cell's
-	// knowledge, whatever app it is (E-920). Off until a person turns it on:
-	// whoever may open the app then finds everything in it.
+	// knowledge, whatever app it is (E-920). Whoever may open the app then
+	// finds everything in it, so the catalog turns it on only where shared
+	// says what is private (E-1672); of the others a person says so.
 	Knowledge *Knowledge `json:"knowledge,omitempty"`
 	// Paused stops the app on purpose until an admin starts it again
 	// (E-569): nothing of it runs, its data and settings stay. A pause is
@@ -554,6 +557,23 @@ func (a *App) Readable() bool {
 	n := a.Spec.Needs
 	return a.Spec.Owner == "" && a.Spec.CopyOf == nil && !a.Block() && !n.Context &&
 		(n.Database != nil || len(n.Volumes) > 0 || n.Bucket || a.Spec.Source.Helm != nil)
+}
+
+// KeepsCopy tells whether the app's data has a second copy on another
+// machine (E-244), and whether that is the platform's own doing, which gives
+// way where there is no room (E-1673). A person's own app and a copy keep
+// one. A person who dropped it before the platform did it by itself has
+// nothing in the spec, only among what they chose.
+func (a *App) KeepsCopy() (on, byItself bool) {
+	switch {
+	case a.Spec.Owner != "" || a.Spec.CopyOf != nil:
+		return false, false
+	case a.Spec.SecondCopy != nil:
+		return *a.Spec.SecondCopy, false
+	case slices.Contains(a.Chosen(), "secondCopy"):
+		return false, false
+	}
+	return true, true
 }
 
 // Connected tells whether a connector brings the app's content into the
@@ -1073,8 +1093,8 @@ type Needs struct {
 	// +listType=atomic
 	Outbound []Outbound `json:"outbound,omitempty"`
 	// Internet opens the internet to the app on ports 80 and 443 (E-491).
-	// Unset: a company app reaches it, a person's own app does not. One
-	// switch, as the network holds back addresses, not names. An own app
+	// Unset: a company app reaches it, a person's own app does not; the
+	// deploy of a new own app sets it (E-1670). One switch, as the network holds back addresses, not names. An own app
 	// without it, and without outbound, finds no name outside the cell
 	// either.
 	// +optional

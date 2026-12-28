@@ -851,7 +851,7 @@ func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 	spec.Title = cmp.Or(spec.Title, a.Name) + " (" + title + ")"
 	spec.Access.Subdomain = cmp.Or(spec.Access.Subdomain, a.Name) + suffix
 	spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Access.Clients, spec.Access.AppTools = nil, nil, "", nil, nil, nil
-	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes, spec.Needs.SFU, spec.Needs.Traces, spec.Connector = nil, false, false, false, nil, nil, nil
+	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes, spec.Needs.SFU, spec.Needs.Traces, spec.Connector = nil, nil, false, false, nil, nil, nil
 	spec.TraceModels, spec.Knowledge = false, nil
 	// What it goes without is no longer an optional need: the schema takes
 	// the name of a need the app declares, and nothing else (E-987).

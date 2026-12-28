@@ -111,7 +111,7 @@ func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
 	if err := h.store(ctx, &cm, exists, st); err != nil {
 		return err
 	}
-	err = errors.Join(h.machines(ctx, st, now), h.labelMachines(ctx, cfg, now), h.removeMachines(ctx, cfg), h.endCell(ctx, now), h.moveOff(ctx, cfg), h.moveCopied(ctx, cfg, now), h.sweepEvicted(ctx, now))
+	err = errors.Join(h.machines(ctx, st, now), h.labelMachines(ctx, cfg, now), h.restartMachines(ctx, now), h.removeMachines(ctx, cfg), h.endCell(ctx, now), h.moveOff(ctx, cfg), h.moveCopied(ctx, cfg, now), h.sweepEvicted(ctx, now))
 	if st.State == health.StateDegraded {
 		err = errors.Join(err, h.askAgent(ctx, st))
 	}

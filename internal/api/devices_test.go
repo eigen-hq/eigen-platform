@@ -112,11 +112,9 @@ func (d *deviceTest) good() device.Report {
 // everyone sees what they may; off, nothing joins and nothing is kept.
 func TestDevices(t *testing.T) {
 	d := newDeviceTest(t)
-	d.refused(409, "POST", "/v0/me/devices/codes", "none", nil)
 	for _, token := range []string{"none", "viewer", "auditor", "agent"} {
-		d.refused(403, "PUT", "/v0/devices/switch", token, map[string]any{"enabled": true})
+		d.refused(403, "PUT", "/v0/devices/switch", token, map[string]any{"enabled": false})
 	}
-	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
 	key := d.join("none", "h1")
 	if got := d.ok("POST", "/v0/devices/join", "", device.Join{Code: "nope", Host: "h2"}); field(got, "key") != nil {
 		t.Errorf("a wrong code: %v", got)
@@ -147,6 +145,7 @@ func TestDevices(t *testing.T) {
 	}
 
 	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": false})
+	d.refused(409, "POST", "/v0/me/devices/codes", "none", nil)
 	later := d.good()
 	later.Name = "later"
 	if w := d.report(key, later); !w.Off || w.Updates {
@@ -166,7 +165,6 @@ func TestDevices(t *testing.T) {
 // the Wi-Fi's password again.
 func TestDeviceSettings(t *testing.T) {
 	d := newDeviceTest(t)
-	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
 	mine, other := d.join("admin", "h1"), d.join("viewer", "h2")
 	d.ok("PUT", "/v0/devices/settings", "admin", map[string]any{"screen": 5, "updates": false})
 	d.ok("PUT", "/v0/device-apps/org.videolan.VLC", "admin", map[string]any{"name": "VLC"})
@@ -208,7 +206,6 @@ func TestDeviceSettings(t *testing.T) {
 // left (E-861); the one it has stays, or it would hear nothing any more.
 func TestDeviceWiFiChanged(t *testing.T) {
 	d := newDeviceTest(t)
-	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
 	set := func(password string) {
 		t.Helper()
 		d.ok("PUT", "/v0/devices/wifi", "admin", map[string]any{"name": "Office", "password": password})
@@ -252,7 +249,6 @@ func TestDeviceWiFiChanged(t *testing.T) {
 // times, then company apps close on it; made safe it opens by itself.
 func TestDeviceKeepOut(t *testing.T) {
 	d := newDeviceTest(t)
-	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
 	key := d.join("admin", "h1")
 	open := d.good()
 	no := false
@@ -307,7 +303,6 @@ func TestDeviceKeepOut(t *testing.T) {
 // opens. Erasing takes an admin, a lost computer and its name.
 func TestDeviceLost(t *testing.T) {
 	d := newDeviceTest(t)
-	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
 	key := d.join("none", "h1")
 	d.report(key, d.good())
 	id := d.only("/v0/devices", "admin")["id"].(string)
@@ -374,7 +369,6 @@ func TestDeviceLost(t *testing.T) {
 // it; an address that ran out leads back to the page.
 func TestDevicePackage(t *testing.T) {
 	d := newDeviceTest(t)
-	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
 	d.server.DeviceDir = t.TempDir()
 	if err := os.WriteFile(filepath.Join(d.server.DeviceDir, "linux-amd64"), []byte("#!/bin/true\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -443,7 +437,6 @@ func TestDeviceState(t *testing.T) {
 // once the company has it.
 func TestDeviceLeft(t *testing.T) {
 	d := newDeviceTest(t)
-	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
 	key, other := d.join("none", "h1"), d.join("viewer", "h2")
 	d.report(key, d.good())
 	d.report(other, d.good())
