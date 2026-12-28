@@ -1,9 +1,11 @@
 <script lang="ts">
+  // The apps of the company, or those that belong to one person each.
   import OpenIcon from "phosphor-svelte/lib/ArrowSquareOutIcon";
   import { Button } from "$lib/components/ui/button";
   import { read } from "$lib/api/read.svelte";
-  import { appStands, appTitle, logoNames, personName, reaches, type App } from "$lib/say";
-  import { beside, holds, many, room, stamp, under, when } from "$lib/words";
+  import { appCounts, appStands, appTitle, logoNames, personName, reaches, type App } from "$lib/say";
+  import { beside, holds, letter, room, stamp, under } from "$lib/words";
+  import { Choice } from "../shell/look.svelte";
   import { router } from "../shell/router.svelte";
   import Fact from "../parts/Fact.svelte";
   import Logo from "../parts/Logo.svelte";
@@ -11,10 +13,15 @@
   import Panel from "../parts/Panel.svelte";
   import Part from "../parts/Part.svelte";
   import Raw from "../parts/Raw.svelte";
+  import SortBy from "../parts/SortBy.svelte";
   import Stand from "../parts/Stand.svelte";
   import Tiles from "../parts/Tiles.svelte";
 
-  const apps = read("/v0/apps"), groups = read("/v0/groups"), users = read("/v0/users");
+  const apps = read("/v0/apps"), groups = read("/v0/groups"), users = read("/v0/users"), jobs = read("/v0/capabilities"), deploys = read("/v0/deploys");
+  // The page is made anew for each tab.
+  const personal = router.path === "/apps/personal";
+  const order = new Choice("my-apps-by", ["category", "name", "who", "state"] as const, "category");
+  const orders = { category: "Category", name: "Name", who: "Who opens it", state: "State" };
   let find = $state("");
 
   const name = (a: App) => appTitle(apps.value, a.name);
@@ -24,21 +31,33 @@
       : a.open
         ? "Anyone, without signing in"
         : a.groups.map((g) => groups.value?.find((x) => x.name === g)?.title ?? g).join(", ") || "Everyone";
-  const all = $derived([...(apps.value ?? [])].sort((a, b) => name(a).localeCompare(name(b))));
+  const all = $derived((apps.value ?? []).filter((a) => !!a.owner === personal).sort((a, b) => name(a).localeCompare(name(b))));
   const shown = $derived(all.filter((a) => holds(find, name(a), a.usedFor, a.name)));
-  /** The letter it stands under; what begins with none of them stands under #. */
-  const letter = (a: App) => name(a).normalize("NFD").charAt(0).toUpperCase().replace(/\P{L}/u, "#");
-  const parts = $derived(under(shown, letter));
+  /** Where the first of its jobs is filed. */
+  const category = (a: App) => {
+    const job = jobs.value?.capabilities.find((j) => j.id === a.purpose?.capabilities[0]?.capability);
+    return jobs.value?.groups.find((g) => g.id === job?.group)?.title ?? OTHER;
+  };
+  const OTHER = "Not filed yet";
+  const parts = $derived.by(() => {
+    if (order.value === "name") return under(shown, (a) => letter(name(a)));
+    // First what needs a look, last what simply runs.
+    if (order.value === "state") {
+      const urgent = (a: App) => ({ bad: 0, look: 1, none: appStands(a).say === "Runs" ? 3 : 2 })[appStands(a).tone ?? "none"];
+      return under([...shown].sort((a, b) => urgent(a) - urgent(b)), (a) => appStands(a).say);
+    }
+    return under(shown, order.value === "category" ? category : who).sort((a, b) => Number(a.title === OTHER) - Number(b.title === OTHER) || a.title.localeCompare(b.title));
+  });
   const open = $derived(all.find((a) => a.name === router.open));
-  const look = $derived(all.filter((a) => appStands(a).tone).length);
-  const said = $derived({ empty: find ? "No app found" : "No apps yet", emptyText: find ? "Try another word." : "What you install from the catalog shows up here." });
+  const said = $derived({ empty: find ? "No app found" : personal ? "No personal apps" : "No apps yet", emptyText: find ? "Try another word." : personal ? "An app that someone runs for themselves shows up here." : "What you install from the catalog shows up here." });
   /** Why it is not as it should be, as the platform's checks wrote it down. */
   const raw = (a: App) => a.trouble?.raw ?? (a.phase === "NeedsAttention" ? a.conditions.find((c) => c.type === "Ready" && c.status === "False")?.message : undefined);
 </script>
 
 {#snippet stand(a: App)}<Stand {...appStands(a)} />{/snippet}
 
-<Page of={[apps, groups, users]} bind:find findLabel="Search apps" note={apps.value ? beside(many(all.length, "app"), look > 0 && `${look} to look at`) : ""}>
+<Page of={[apps, groups, users, jobs]} counts={appCounts(apps.value, deploys.value)} bind:find findLabel="Search apps">
+  {#snippet tools()}<SortBy {order} names={orders} />{/snippet}
   <Tiles {parts} key={(a) => a.name} {name} {...said}>
     {#snippet picture(a)}<Logo names={logoNames(a)} title={name(a)} large />{/snippet}
     {#snippet line(a)}{@const s = appStands(a)}{#if s.say === "Runs"}{a.usedFor ?? who(a)}{:else}<Stand {...s} />{/if}{/snippet}

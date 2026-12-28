@@ -10,6 +10,11 @@ import SecurityIcon from "phosphor-svelte/lib/ShieldCheckIcon";
 import AiIcon from "phosphor-svelte/lib/SparkleIcon";
 import AppsIcon from "phosphor-svelte/lib/SquaresFourIcon";
 import CatalogIcon from "phosphor-svelte/lib/StorefrontIcon";
+import YesIcon from "phosphor-svelte/lib/CheckCircleIcon";
+import LaterIcon from "phosphor-svelte/lib/ClockIcon";
+import HandIcon from "phosphor-svelte/lib/HandIcon";
+import ArrivingIcon from "phosphor-svelte/lib/PackageIcon";
+import UrgentIcon from "phosphor-svelte/lib/WarningCircleIcon";
 import KeptIcon from "phosphor-svelte/lib/ArchiveIcon";
 import UpdatesIcon from "phosphor-svelte/lib/ArrowsClockwiseIcon";
 import ModelsIcon from "phosphor-svelte/lib/BrainIcon";
@@ -34,12 +39,44 @@ export type Group = { label?: string; places: Place[] };
 
 export const GROUPS: Group[] = [
   // What needs a person: the first thing they see.
-  { places: [{ href: "/", label: "Needs you", icon: NeedsYouIcon }] },
+  {
+    places: [
+      {
+        href: "/",
+        label: "Needs you",
+        icon: NeedsYouIcon,
+        tabs: [
+          { href: "/", label: "All", icon: NeedsYouIcon },
+          { href: "/urgent", label: "Urgent", icon: UrgentIcon },
+          { href: "/approvals", label: "Approvals", icon: YesIcon },
+          { href: "/to-do", label: "To do", icon: HandIcon },
+          { href: "/later", label: "Put off", icon: LaterIcon },
+        ],
+      },
+    ],
+  },
   {
     label: "Apps",
     places: [
-      { href: "/apps", label: "My apps", icon: AppsIcon },
-      { href: "/catalog", label: "Catalog", icon: CatalogIcon },
+      {
+        href: "/apps",
+        label: "My apps",
+        icon: AppsIcon,
+        tabs: [
+          { href: "/apps", label: "Company", icon: OrganizationIcon },
+          { href: "/apps/personal", label: "Personal", icon: PersonIcon },
+          { href: "/apps/on-the-way", label: "On the way", icon: ArrivingIcon },
+        ],
+      },
+      {
+        href: "/catalog",
+        label: "Catalog",
+        icon: CatalogIcon,
+        tabs: [
+          { href: "/catalog", label: "For the company", icon: OrganizationIcon },
+          { href: "/catalog/computers", label: "For computers", icon: DeviceIcon },
+        ],
+      },
     ],
   },
   {

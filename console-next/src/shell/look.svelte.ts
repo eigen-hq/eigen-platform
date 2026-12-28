@@ -1,6 +1,6 @@
 // How the console looks for the person at this device, as they set it under
-// Settings, Appearance. Kept in the browser: the platform has no place for it yet.
-class Choice<T extends string> {
+// Settings, Appearance, and by what they sort a page. Kept in the browser: the platform has no place for it yet.
+export class Choice<T extends string> {
   #now = $state.raw() as T;
   constructor(
     readonly key: string,

@@ -3,10 +3,12 @@
   import * as Sidebar from "$lib/components/ui/sidebar";
   import Agents from "./pages/Agents.svelte";
   import Apps from "./pages/Apps.svelte";
+  import Arriving from "./pages/Arriving.svelte";
   import Backups from "./pages/Backups.svelte";
   import Catalog from "./pages/Catalog.svelte";
   import Certificates from "./pages/Certificates.svelte";
   import Changes from "./pages/Changes.svelte";
+  import Computers from "./pages/Computers.svelte";
   import Databases from "./pages/Databases.svelte";
   import Devices from "./pages/Devices.svelte";
   import Groups from "./pages/Groups.svelte";
@@ -32,8 +34,15 @@
   // The page behind each address of places.ts.
   const pages: Record<string, Component> = {
     "/": NeedsYou,
+    "/urgent": NeedsYou,
+    "/approvals": NeedsYou,
+    "/to-do": NeedsYou,
+    "/later": NeedsYou,
     "/apps": Apps,
+    "/apps/personal": Apps,
+    "/apps/on-the-way": Arriving,
     "/catalog": Catalog,
+    "/catalog/computers": Computers,
     "/organization": People,
     "/organization/groups": Groups,
     "/organization/devices": Devices,
@@ -72,7 +81,8 @@
   <SideBar />
   <main class="flex min-w-0 flex-1">
     {#if View}
-      <View />
+      <!-- Anew for each address: several of them have one page behind them. -->
+      {#key path}<View />{/key}
     {:else}
       <div class="flex-1 p-2">
         <Sidebar.Trigger size="icon" class="md:hidden" />

@@ -7,6 +7,16 @@ export type App = S["App"];
 export type User = S["User"];
 export type Task = S["Task"];
 export type Change = S["ChangeRequest"];
+export type Deploy = S["Deploy"];
+
+/** Not here yet, or did not get here; an update of an app that is here is no arrival. */
+export const arriving = (d: Deploy) => d.stage !== "Ready" && d.stage !== "Cancelled" && !d.start?.appUID;
+/** How many there are behind each tab of My apps. */
+export const appCounts = (apps: App[] = [], deploys: Deploy[] = []): Record<string, number> => ({
+  "/apps": apps.filter((a) => !a.owner).length,
+  "/apps/personal": apps.filter((a) => a.owner).length,
+  "/apps/on-the-way": deploys.filter(arriving).length,
+});
 
 /** The name people know an app by; one that is not here is called as it was asked for. */
 export function appTitle(apps: { name: string; title?: string }[] | undefined, name: string): string {

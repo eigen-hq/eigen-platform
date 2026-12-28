@@ -1,5 +1,5 @@
 // How times, sizes and sums read.
-const minute = 60_000, hour = 60 * minute, day = 24 * hour;
+const minute = 60_000, hour = 60 * minute, aDay = 24 * hour;
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto", style: "short" });
 const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 const dated = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -11,13 +11,17 @@ export function when(at: string | null | undefined): string {
   const t = new Date(at), off = t.getTime() - Date.now(), far = Math.abs(off);
   if (far < minute) return "now";
   if (far < hour) return relative.format(Math.round(off / minute), "minute");
-  if (far < day) return relative.format(Math.round(off / hour), "hour");
-  if (far < 7 * day) return relative.format(Math.round(off / day), "day");
+  if (far < aDay) return relative.format(Math.round(off / hour), "hour");
+  if (far < 7 * aDay) return relative.format(Math.round(off / aDay), "day");
   return (t.getFullYear() === new Date().getFullYear() ? date : dated).format(t);
 }
 
 /** The date and time in full, for a row of facts. */
 export const stamp = (at: string | null | undefined) => (at ? exact.format(new Date(at)) : "");
+
+const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" });
+/** The day it was, as a list is parted by: "Friday 25 December". */
+export const day = (at: string) => weekday.format(new Date(at));
 
 export function size(bytes: number): string {
   let n = bytes, u = 0;
@@ -27,8 +31,6 @@ export function size(bytes: number): string {
 
 /** "8Gi", as the cell writes a size, for people. */
 export const room = (s: string | undefined) => s?.replace(/^(\d+)([KMGT])i$/, "$1 $2B");
-
-export const money = (n: number, currency: string) => new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: n < 100 ? 2 : 0 }).format(n);
 
 export const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : more}`;
 
@@ -49,3 +51,6 @@ export function under<T>(items: T[], title: (item: T) => string): { title: strin
   for (const i of items) parts.set(title(i), [...(parts.get(title(i)) ?? []), i]);
   return [...parts].map(([title, items]) => ({ title, items }));
 }
+
+/** The letter a name stands under; one that begins with none stands under #. */
+export const letter = (name: string) => name.normalize("NFD").charAt(0).toUpperCase().replace(/\P{L}/u, "#");

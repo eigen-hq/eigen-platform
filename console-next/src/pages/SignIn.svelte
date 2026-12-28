@@ -7,7 +7,7 @@
   import Rows from "../parts/Rows.svelte";
 
   type Row = { username: string; name: string; last?: string };
-  const security = read("/v0/security"), users = read("/v0/users"), policy = read("/v0/login-policy");
+  const security = read("/v0/security"), users = read("/v0/users");
   let find = $state("");
   const people = (names: string[] | undefined) =>
     (names ?? []).map((n): Row => ({ username: n, name: personName(users.value, n), last: users.value?.find((u) => u.username === n)?.lastLogin })).filter((r) => holds(find, r.name));
@@ -18,16 +18,14 @@
     { title: "May change everything", items: people(s?.admins) },
     { title: "Programs that may change everything", items: people(s?.adminScripts) },
   ]);
-  const p = $derived(policy.value);
 </script>
 
 {#snippet mark(r: Row)}<Face name={r.name} />{/snippet}
 
 <Page
-  of={[security, users, policy]}
+  of={[security, users]}
   bind:find
   findLabel="Search people"
-  note={p ? `Passwords have at least ${p.passwordMinLength} characters${p.secondFactorRequired ? ", and a phone is asked for too" : ""}` : ""}
 >
   <Rows
     label="Name"

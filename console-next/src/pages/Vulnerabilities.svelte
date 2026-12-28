@@ -1,7 +1,7 @@
 <script lang="ts">
   import { read } from "$lib/api/read.svelte";
   import type { components } from "$lib/api/schema";
-  import { holds, stamp, when } from "$lib/words";
+  import { holds, stamp } from "$lib/words";
   import type { Standing } from "../parts/Stand.svelte";
   import { router } from "../shell/router.svelte";
   import Fact from "../parts/Fact.svelte";
@@ -32,7 +32,7 @@
 {#snippet mark(a: Row)}<Logo names={[a.app]} title={a.title} />{/snippet}
 {#snippet stand(a: Row)}<Stand {...stands(a)} />{/snippet}
 
-<Page of={[scan]} bind:find findLabel="Search apps" note={scan.value?.database.scanned ? `Last looked ${when(scan.value.database.scanned)}` : ""}>
+<Page of={[scan]} bind:find findLabel="Search apps">
   <Rows
     label="App"
     {parts}

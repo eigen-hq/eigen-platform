@@ -20,7 +20,6 @@
     { title: "Left by removed apps", items: left.filter(found) },
   ]);
   const open = $derived([...here, ...left].find((r) => r.app === router.open));
-  const sum = $derived([...here, ...left].reduce((n, r) => n + r.all, 0));
   const most = $derived(Math.max(1, ...here.map((r) => r.all)));
 </script>
 
@@ -29,7 +28,7 @@
   <svg viewBox="0 0 100 4" preserveAspectRatio="none" class="h-1 w-full overflow-hidden rounded-full" aria-hidden="true"><rect width={Math.max(1, (r.all / most) * 100)} height="4" class="fill-foreground/70" /></svg>
 {/snippet}
 
-<Page of={[storage, apps]} bind:find findLabel="Search apps" note={storage.value?.measured ? `${size(sum)} on the disks, every copy counted` : ""}>
+<Page of={[storage, apps]} bind:find findLabel="Search apps">
   {#if storage.value?.measured}
     <Rows
       label="App"

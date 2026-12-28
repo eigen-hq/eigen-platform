@@ -45,7 +45,7 @@
 {#snippet mark(r: Row)}<Logo names={[r.app]} title={r.title} />{/snippet}
 {#snippet stand(r: Row)}<Stand {...stands(r)} />{/snippet}
 
-<Page of={[backups, gaps, apps, kept]} bind:find findLabel="Search apps" note={kept.value ? `Kept for ${many(kept.value.retentionDays, "day")}` : ""}>
+<Page of={[backups, gaps, apps, kept]} bind:find findLabel="Search apps">
   <Rows
     label="App"
     {parts}
@@ -64,6 +64,7 @@
       <Panel title={open.title}>
         {#snippet mark()}<Logo names={[open.app]} title={open.title} />{/snippet}
         <Fact label="State">{@render stand(open)}</Fact>
+        <Fact label="Kept for" text={kept.value && many(kept.value.retentionDays, "day")} />
         {#if open.gap?.message}<p class="px-1 pb-2 text-muted-foreground">{open.gap.message}</p>{/if}
         <Fact label="Newest" text={stamp(open.done[0]?.completedAt)} />
         <Fact label="Holds" text={open.done[0]?.holds?.map((h) => holdsWord[h]).join(", ")} />

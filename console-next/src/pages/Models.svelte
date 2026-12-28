@@ -3,7 +3,7 @@
   import { read } from "$lib/api/read.svelte";
   import type { components } from "$lib/api/schema";
   import { appTitle } from "$lib/say";
-  import { beside, holds, money, room, upper } from "$lib/words";
+  import { beside, holds, room, upper } from "$lib/words";
   import type { Standing } from "../parts/Stand.svelte";
   import { router } from "../shell/router.svelte";
   import Fact from "../parts/Fact.svelte";
@@ -17,7 +17,7 @@
   type S = components["schemas"];
   type Here = S["CellModel"];
   type Row = { key: string; name: string; from: string; stands: Standing; provider?: string; here?: Here; url?: string };
-  const models = read("/v0/models"), here = read("/v0/models/cell"), spend = read("/v0/models/spend"), apps = read("/v0/apps");
+  const models = read("/v0/models"), here = read("/v0/models/cell"), apps = read("/v0/apps");
   let find = $state("");
   const outside = $derived(
     (models.value?.providers ?? []).map((p): Row => ({ key: `provider-${p.name}`, name: p.model ?? p.name, from: upper(p.name), provider: p.name, stands: { say: models.value?.model === `${p.name}/${p.model}` ? "Used for everything" : "Ready" }, url: p.baseUrl })),
@@ -31,17 +31,15 @@
     { title: "In your own cell", items: cell.filter(found) },
   ]);
   const open = $derived([...outside, ...cell].find((r) => r.key === router.open));
-  const spent = $derived(spend.value?.thisMonth.reduce((n, d) => n + d.all, 0) ?? 0);
 </script>
 
 {#snippet mark(r: Row)}{#if r.provider}<Logo names={[r.provider]} title={r.provider} />{:else}<ModelIcon class="size-5" />{/if}{/snippet}
 {#snippet stand(r: Row)}<Stand {...r.stands} />{/snippet}
 
 <Page
-  of={[models, here, spend, apps]}
+  of={[models, here, apps]}
   bind:find
   findLabel="Search models"
-  note={spend.value ? `${money(spent, spend.value.currency)} spent this month${spend.value.monthly ? ` of ${money(spend.value.monthly, spend.value.currency)}` : ""}` : ""}
 >
   <Rows
     label="Model"

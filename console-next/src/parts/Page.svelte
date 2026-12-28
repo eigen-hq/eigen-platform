@@ -15,18 +15,21 @@
   import Search from "./Search.svelte";
 
   let {
-    note = "",
+    counts = {},
     find = $bindable(),
     findLabel = "Search",
+    tools,
     of,
     children,
     panel,
   }: {
-    /** Beside the title: how things stand, in a few words. */
-    note?: string;
+    /** How many there are behind a tab, by its address; none, and it says nothing. */
+    counts?: Record<string, number>;
     /** What is searched for; left out, the page has no search. */
     find?: string;
     findLabel?: string;
+    /** Beside the search, at its right. */
+    tools?: Snippet;
     /** What the page shows: until all of it is there it says so, and what did not load. */
     of: { value: unknown; failure?: Failure; again: () => void }[];
     children: Snippet;
@@ -70,10 +73,7 @@
   </div>
 
   <header class="gives-way mt-10 flex h-8 shrink-0 items-center pointer-coarse:h-9">
-    <div class="flex min-w-0 items-baseline gap-3 pl-2.5">
-      <h1 class="shrink-0 text-2xl font-semibold tracking-tight">{place?.label}</h1>
-      <p class="min-w-0 truncate text-sm text-muted-foreground">{note}</p>
-    </div>
+    <h1 class="min-w-0 truncate pl-2.5 text-2xl font-semibold tracking-tight">{place?.label}</h1>
   </header>
 
   <!-- There without tabs too, so every list begins in the same row. On a phone the open search takes it. -->
@@ -82,15 +82,14 @@
       <nav bind:this={tabs} data-tabs aria-label={place.label} class={["line-tabs no-scrollbar min-w-0 overflow-x-auto overflow-y-hidden", searching && "max-sm:hidden"]}>
         {#each place.tabs as t (t.href)}
           {@const here = t.href === router.path}
-          <a href={t.href} onclick={follow} aria-current={here ? "page" : undefined} data-picked={here ? "" : undefined} class="line-tab"><t.icon />{t.label}</a>
+          <a href={t.href} onclick={follow} aria-current={here ? "page" : undefined} data-picked={here ? "" : undefined} class="line-tab"><t.icon />{t.label}{#if counts[t.href]}<span class="font-mono tabular-nums">{counts[t.href]}</span>{/if}</a>
         {/each}
       </nav>
     {/if}
-    {#if find !== undefined}
-      <div class={["ml-auto flex h-full items-center", searching ? "min-w-0 max-sm:flex-1" : "shrink-0"]}>
-        <Search bind:value={find} bind:open={searching} label={findLabel} />
-      </div>
-    {/if}
+    <div class={["ml-auto flex h-full items-center gap-2", searching ? "min-w-0 max-sm:flex-1" : "shrink-0"]}>
+      {#if find !== undefined}<Search bind:value={find} bind:open={searching} label={findLabel} />{/if}
+      {@render tools?.()}
+    </div>
   </div>
 
   <div class="relative mt-1 min-h-0 flex-1 overflow-x-clip">
