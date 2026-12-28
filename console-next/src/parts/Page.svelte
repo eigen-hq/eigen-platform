@@ -8,6 +8,8 @@
   import OnIcon from "phosphor-svelte/lib/CaretRightIcon";
   import * as Sidebar from "$lib/components/ui/sidebar";
   import type { Failure } from "$lib/api/read.svelte";
+  import CoverMenu from "../shell/CoverMenu.svelte";
+  import { coverOf } from "../shell/covers.svelte";
   import { follow, router } from "../shell/router.svelte";
   import { placeOf } from "../shell/places";
   import { arrive, showPicked } from "../shell/slide";
@@ -41,6 +43,11 @@
   const tab = $derived(place?.tabs?.find((t) => t.href === router.path && t.href !== place.href));
   const ready = $derived(of.every((r) => r.value !== undefined) || of.some((r) => r.value === undefined && r.failure));
   let searching = $state(false);
+  /** What one reads on a picture of their own; on ours it is the page's. */
+  const ink = $derived.by(() => {
+    const cover = place && coverOf(place.href);
+    return cover && "ink" in cover ? cover.ink : undefined;
+  });
 
   let list: HTMLElement;
   let tabs = $state<HTMLElement>();
@@ -58,24 +65,26 @@
     return () => wider.disconnect();
   });
 
-  const step = "flex size-8 items-center justify-center rounded-lg text-foreground/60 outline-none enabled:cursor-pointer enabled:hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 [&_svg]:size-4";
+  const step = "flex size-8 items-center justify-center rounded-lg text-foreground outline-none enabled:cursor-pointer focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 [&_svg]:size-4";
 </script>
 
-<div class="page flex h-svh min-w-0 flex-1 flex-col overflow-x-clip p-2 pb-0">
-  <div class="gives-way flex h-8 shrink-0 items-center gap-2 pl-0.5 pointer-coarse:h-9">
+<!-- Over the picture of its head (shell/Cover.svelte), so what stands there is in the full ink. -->
+<div class="page relative flex h-svh min-w-0 flex-1 flex-col overflow-x-clip p-2 pb-0">
+  <div data-ink={ink} class="gives-way flex h-8 shrink-0 items-center gap-2 pl-0.5 pointer-coarse:h-9">
     <Sidebar.Trigger size="icon" class="md:hidden" />
     <div role="group" aria-label="Where you were" class="flex shrink-0 max-md:hidden">
       <button type="button" class={step} disabled={!router.back} onclick={() => history.back()} aria-label="Back" title="Back"><BackIcon /></button>
       <button type="button" class={step} disabled={!router.forward} onclick={() => history.forward()} aria-label="Forward" title="Forward"><OnIcon /></button>
     </div>
     <nav aria-label="Path" class="min-w-0">
-      <ol class="flex items-center gap-1.5 text-sm text-muted-foreground">
+      <ol class="flex items-center gap-1.5 text-sm text-foreground">
         {#if place && tab}
-          <li class="flex min-w-0 items-center gap-1"><a href={place.href} onclick={follow} class="truncate rounded-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">{place.label}</a><OnIcon class="size-3.5 shrink-0" /></li>
+          <li class="flex min-w-0 items-center gap-1"><a href={place.href} onclick={follow} class="truncate rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">{place.label}</a><OnIcon class="size-3.5 shrink-0" /></li>
         {/if}
-        <li class="min-w-0 truncate text-foreground" aria-current="page">{(tab ?? place)?.label}</li>
+        <li class="min-w-0 truncate" aria-current="page">{(tab ?? place)?.label}</li>
       </ol>
     </nav>
+    {#if place}<CoverMenu place={place.href} />{/if}
   </div>
 
   <header class="gives-way mt-10 flex h-8 shrink-0 items-center pointer-coarse:h-9">
@@ -108,6 +117,14 @@
 </div>
 
 <style>
+  [data-ink="light"] {
+    --foreground: oklch(0.985 0 0);
+    color: var(--foreground);
+  }
+  [data-ink="dark"] {
+    --foreground: oklch(0.145 0 0);
+    color: var(--foreground);
+  }
   .gives-way {
     transition: margin-right var(--motion-ms) cubic-bezier(0.4, 0, 0.2, 1);
   }

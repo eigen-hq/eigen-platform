@@ -26,6 +26,7 @@
   import Vulnerabilities from "./pages/Vulnerabilities.svelte";
   import Nothing from "./parts/Nothing.svelte";
   import Settings from "./settings/Settings.svelte";
+  import Cover from "./shell/Cover.svelte";
   import SideBar from "./shell/SideBar.svelte";
   import { placeOf } from "./shell/places";
   import { router } from "./shell/router.svelte";
@@ -79,7 +80,8 @@
 <!-- As wide as Office's bar: rows of 16rem. -->
 <Sidebar.Provider {open} style="--sidebar-width: 17rem">
   <SideBar />
-  <main class="flex min-w-0 flex-1">
+  <main class="relative flex min-w-0 flex-1">
+    <Cover />
     {#if View}
       <!-- Anew for each address: several of them have one page behind them. -->
       {#key path}<View />{/key}
