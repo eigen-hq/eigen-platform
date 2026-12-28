@@ -120,9 +120,9 @@ type World struct {
 	// a claim's volume, by "namespace/claim" (storage.go).
 	memory, disk int64
 	written      map[string]int64
-	// changed counts what tests made of either, so that they can wait until
-	// the cell's metrics know it (known).
-	changed int
+	// changed counts what tests made of either, and told is how much of it the
+	// cell's metrics know, so that a test can wait for them (known).
+	changed, told int
 	// stores is whether the cell keeps its volumes in Longhorn by now.
 	stores bool
 

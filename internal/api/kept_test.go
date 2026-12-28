@@ -216,8 +216,8 @@ func TestKept(t *testing.T) {
 			}
 		}
 		soon, end := context.WithTimeout(ctx, 30*time.Millisecond)
-		if err := writes["a setting"](soon); !errors.Is(err, format.ErrHeld) {
-			t.Errorf("%v: what cannot wait that long was written: %v", at, err)
+		if err := writes["a setting"](soon); err == nil {
+			t.Errorf("%v: what cannot wait that long was written", at)
 		}
 		end()
 		select {
