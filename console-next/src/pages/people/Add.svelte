@@ -66,7 +66,7 @@
       <Fact label="Groups">{#snippet control()}<Ticks label="Groups" says={titles.join(", ") || "None"} parts={groupTicks(groups.value)} picked={into} yes="Done" onset={(to) => void (into = to)} />{/snippet}</Fact>
     {/if}
   {/if}
-  <p class="px-1 text-muted-foreground">
+  <p class="px-1 py-1.5 text-muted-foreground">
     {#if kind === "program"}It gets a password of its own, shown to you once.{:else if email}They get an invitation by mail and choose their own password.{:else}Without an address you get a one-time password to hand over.{/if}
   </p>
 {/snippet}

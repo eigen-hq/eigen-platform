@@ -50,7 +50,7 @@
     <Fact label="Name">{#snippet control()}<Input aria-label="Name" placeholder="Contact" bind:value={title} maxlength={60} autocomplete="off" class="pointer-coarse:h-9" />{/snippet}</Fact>
     <Fact label="Who reads it">{#snippet control()}<Ticks label="Who reads it" says={listed(readers.filter((r) => into.includes(r.value)).map((r) => r.label)) || "Nobody yet"} parts={[readers]} picked={into} yes="Done" onset={(to) => void (into = to)} />{/snippet}</Fact>
   {/if}
-  <p class="px-1 text-muted-foreground" aria-live="polite">
+  <p class="px-1 py-1.5 text-muted-foreground" aria-live="polite">
     {#if odd}An address takes letters from a to z, digits, dots and dashes.{:else if taken}{address} is there already.{:else if kind === "own" || name.trim()}The address is {address}.{:else}Everyone who reads it can also answer in its name.{/if}
     {#if !boxes.length && !mail.value?.shared.length}It is the first one here, so this takes a few minutes.{/if}
   </p>

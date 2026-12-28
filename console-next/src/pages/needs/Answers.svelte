@@ -1,6 +1,7 @@
 <script lang="ts">
   // What waits, as one has to know it before one answers, and the answers one may
   // give. What takes something away or costs money is asked once more.
+  import { grid } from "$lib/grid";
   import { Input } from "$lib/components/ui/input";
   import type { components } from "$lib/api/schema";
   import { carry, make, send } from "$lib/api/write";
@@ -89,7 +90,7 @@
   {/if}
   {#if item.does?.length}
     <Part title="What a yes does" count={item.does.length}>
-      <ol class="flex flex-col gap-1">
+      <ol {@attach grid} class="flex flex-col gap-1">
         {#each item.does as step, i (i)}
           <li class="flex min-h-8 gap-3 px-1 py-1.5">
             <span class="w-6 shrink-0 text-center font-mono text-xs leading-5 text-muted-foreground">{i + 1}</span>

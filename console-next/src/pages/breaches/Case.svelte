@@ -100,7 +100,7 @@
         {#each words as [k, label] (k)}<Fact {label} text={b[k] || "Not known yet"} />{/each}
         <Fact label="How many" text={b.count === undefined ? "Not known yet" : `About ${b.count}`} />
       {/if}
-      {#if b.guessed}<p class="px-1 text-muted-foreground">Whose data and which comes from your record of what you keep about people. Please check it.</p>{/if}
+      {#if b.guessed}<p class="px-1 py-1.5 text-muted-foreground">Whose data and which comes from your record of what you keep about people. Please check it.</p>{/if}
     </Part>
   {/if}
   {#if b.facts.length}

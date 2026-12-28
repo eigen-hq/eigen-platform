@@ -48,7 +48,7 @@
       {#if Icon}
         <Button {...props} variant="ghost" size="icon" disabled={busy} aria-label={label} title={label} class="pointer-coarse:size-9">{#if busy}<Busy />{:else}<Icon />{/if}</Button>
       {:else}
-        <Button {...props} variant="ghost" disabled={busy} aria-label="{label}: {says}" class="-ml-[11px] h-auto min-h-8 max-w-full py-1.5 text-left font-normal whitespace-normal pointer-coarse:min-h-9">
+        <Button {...props} variant="ghost" disabled={busy} aria-label="{label}: {says}" class="-ml-[11px] h-auto min-h-8 max-w-full py-[5px] text-left font-normal whitespace-normal pointer-coarse:min-h-9">
           {says}{#if busy}<Busy />{:else}<MoreIcon data-icon="inline-end" class="text-muted-foreground" />{/if}
         </Button>
       {/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
   // What a tab shows, scrolling in the room there is: from one tab to the next it
   // slides as a page's lists do; another thing starts at its top.
+  import { grid } from "$lib/grid";
   import { tick, type Snippet } from "svelte";
   import { copy, swap } from "../shell/slide";
   let { of, at, class: more = "", children }: { /** The thing shown. */ of: string; /** The tab's place in its row. */ at: number; class?: string; children: Snippet } = $props();
@@ -23,6 +24,6 @@
 <div bind:this={box} class="no-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto text-sm {more}">
   <!-- What goes and what comes lie over each other in here, both inside its edge. -->
   <div class="relative">
-    <div bind:this={stage} class="@container flex flex-col gap-1">{@render children()}</div>
+    <div bind:this={stage} {@attach grid} class="@container flex flex-col gap-1">{@render children()}</div>
   </div>
 </div>

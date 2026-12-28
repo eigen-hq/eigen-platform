@@ -72,7 +72,7 @@
     {/each}
   </div>
   {#each shown as part, i (part.title ?? i)}
-    <section aria-label={part.title ?? label} class={["flex flex-col gap-1", i ? "mt-9" : "mt-1"]}>
+    <section aria-label={part.title ?? label} class={["flex flex-col gap-1", i ? "mt-10 pointer-coarse:mt-11" : "mt-1"]}>
       {#if part.title}
         <h2 class="{row} gap-2 pl-2.5 font-medium">{part.title}<span class="font-mono text-xs font-normal text-muted-foreground">{part.items.length}</span></h2>
       {/if}

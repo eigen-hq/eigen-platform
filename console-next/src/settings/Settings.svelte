@@ -1,6 +1,7 @@
 <script lang="ts">
   // The settings, beside the page one is on: there is no page of them. Its tabs
   // slide as a page's; all of them stay there, so what one began in one is kept.
+  import { grid } from "$lib/grid";
   import ResetIcon from "phosphor-svelte/lib/ArrowCounterClockwiseIcon";
   import * as Sidebar from "$lib/components/ui/sidebar";
   import Panel from "../parts/Panel.svelte";
@@ -28,7 +29,7 @@
 <Panel title="Settings" tab={tab.id} tabs={SETTINGS.map((s) => ({ ...s, href: settingsAt(s.id) }))}>
   {#each SETTINGS as s (s.id)}
     {@const View = views[s.id]}
-    <div class={["flex flex-col gap-1", s !== tab && "hidden"]}><View /></div>
+    <div {@attach grid} class={["flex flex-col gap-1", s !== tab && "hidden"]}><View /></div>
   {/each}
   {#snippet foot()}
     {#if tab.id === "appearance"}

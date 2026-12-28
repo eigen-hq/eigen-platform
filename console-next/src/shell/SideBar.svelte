@@ -35,7 +35,8 @@
 <!-- The places; a second time in the ground's own ink, only to look at (`lit`). -->
 {#snippet places(lit: boolean)}
   {#each GROUPS as group (group.places[0]!.href)}
-    <Sidebar.Group>
+    <!-- A group's name takes one row like a place: the bar and the page beside it stand on the same lines. -->
+    <Sidebar.Group class="gap-1 px-2 py-0">
       <!-- Folded, its name goes and its room stays: no row moves up or down. -->
       {#if group.label}<Sidebar.GroupLabel class="{late} group-data-[collapsible=icon]:mt-0">{group.label}</Sidebar.GroupLabel>{/if}
       <Sidebar.Menu class="gap-1">
@@ -77,12 +78,12 @@
   </Sidebar.Header>
 
   <Sidebar.Content class="@container relative isolate overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
-    <nav bind:this={rows} aria-label="Main" class="min-w-(--sidebar-width)">{@render places(false)}</nav>
+    <nav bind:this={rows} aria-label="Main" class="flex min-w-(--sidebar-width) flex-col gap-1 py-2">{@render places(false)}</nav>
     <!-- The ground of the place one is on: one for all rows, so it glides to the next. In it lie
          the same rows in light ink, in the same spot: words turn light only where it is just now. -->
     {#if down !== undefined}
       <div class="ground" style:--down="{down}px" inert aria-hidden="true">
-        <div class="lit">{@render places(true)}</div>
+        <div class="lit flex flex-col gap-1 py-2">{@render places(true)}</div>
       </div>
     {/if}
   </Sidebar.Content>

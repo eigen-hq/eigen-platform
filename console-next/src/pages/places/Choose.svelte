@@ -70,7 +70,7 @@
       <Fact label="Address">{#snippet control()}<Input aria-label="Address" type="url" placeholder="https://s3.example.com" bind:value={p.address} {...field} />{/snippet}</Fact>
       <Fact label="Region">{#snippet control()}<Input aria-label="Region" placeholder="Can stay empty" bind:value={p.region} {...field} />{/snippet}</Fact>
     {:else}
-      <p class="px-1 text-muted-foreground">Open a project at <a href="https://console.hetzner.com" target="_blank" rel="noreferrer" class="keyed rounded-sm text-foreground underline underline-offset-2">Hetzner</a>, then Security, S3 Credentials, Generate credentials. It shows both keys once.</p>
+      <p class="px-1 py-1.5 text-muted-foreground">Open a project at <a href="https://console.hetzner.com" target="_blank" rel="noreferrer" class="keyed rounded-sm text-foreground underline underline-offset-2">Hetzner</a>, then Security, S3 Credentials, Generate credentials. It shows both keys once.</p>
     {/if}
     <Fact label="Access key">{#snippet control()}<Input aria-label="Access key" bind:value={p.accessKey} {...field} />{/snippet}</Fact>
     <Fact label="Secret key">{#snippet control()}<Input type="password" aria-label="Secret key" bind:value={p.secretKey} {...field} />{/snippet}</Fact>

@@ -109,7 +109,7 @@
     </Fact>
     {#if mail === "shared"}<Fact label="Who reads it">{#snippet control()}<Pick label="Who reads it" value={reader} options={readers.map((r) => ({ value: r.username, label: r.name }))} onpick={(v) => void (reader = v)} />{/snippet}</Fact>{/if}
   {/if}
-  <p class="px-1 text-muted-foreground">
+  <p class="px-1 py-1.5 text-muted-foreground">
     {when === NOW ? "They are out at once" : "Then they are out everywhere"}, and their computers lock. For 20 days you can bring them back, then the account goes.
     {#if u.ownApps?.length}Their own apps go with it: {u.ownApps.map((a) => a.title || a.name).join(", ")}.{/if}
     {#if sealed.length}What only {first} can open in {sealed.join(" and ")} stays shut for everyone, so let them share it first.{/if}

@@ -32,7 +32,7 @@
 {#snippet fields()}<Fact label="Tokens">{#snippet control()}<Input aria-label="Tokens" inputmode="numeric" bind:value={takes} maxlength={16} autocomplete="off" class="pointer-coarse:h-9" />{/snippet}</Fact>{/snippet}
 
 <Fact label="At most an hour">{#snippet control()}{#if sets}<Word label="At most an hour" value={tokens(models.tokensPerHour)} placeholder="No limit" most={16} onkeep={limit} />{:else}<span class="py-1.5">{tokens(models.tokensPerHour) || "No limit"}</span>{/if}{/snippet}</Fact>
-<p class="px-1 text-muted-foreground">Tokens, for each agent and each app.</p>
+<p class="px-1 py-1.5 text-muted-foreground">Tokens, for each agent and each app.</p>
 <Fact label="Long conversations">{#snippet control()}<Pick label="Long conversations" off={!sets} value={long} options={[{ value: "", label: "The usual one" }, ...all, ...(long && !all.some((m) => m.value === long) ? [{ value: long, label: modelName(long) }] : [])]} onpick={pick} />{/snippet}</Fact>
 {#if long}<Fact label="It takes" text="{tokens(models.longContext?.tokens)} tokens" />{/if}
-<p class="px-1 text-muted-foreground">From 100,000 tokens on.</p>
+<p class="px-1 py-1.5 text-muted-foreground">From 100,000 tokens on.</p>
