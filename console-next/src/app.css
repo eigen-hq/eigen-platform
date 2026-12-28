@@ -295,13 +295,15 @@
 
 /* What one sets under Settings, Appearance (shell/look.svelte.ts). */
 :root {
-  --own-green: #1eaa6d;
-  --own-blue: #6595e5;
-  --own-yellow: #ffb100;
-  --own-red: #fc6064;
-  --own-violet: #a259ff;
+  /* The brand's colours for a light ground (eigen-website, packages/brand/tokens.css);
+     violet, which it has not, made as dark as they are. */
+  --own-green: #0a8540;
+  --own-blue: #0b77c9;
+  --own-yellow: #c48a00;
+  --own-red: #dc2238;
+  --own-violet: #9445f7;
   --own: var(--own-blue);
-  /* What stands on it. */
+  /* What is written on it: white, black on yellow and on the brighter ones of the dark. */
   --on-own: white;
   --motion-ms: 300ms;
   --fold-ms: 150ms;
@@ -350,6 +352,15 @@
     --motion-ms: 0ms !important;
     --fold-ms: 0ms !important;
   }
+}
+/* The same colours for a dark ground. */
+.dark {
+  --own-green: #1eaa6d;
+  --own-blue: #6595e5;
+  --own-yellow: #ffb100;
+  --own-red: #fc6064;
+  --own-violet: #a259ff;
+  --on-own: black;
 }
 ::selection {
   background: color-mix(in oklab, var(--own) 35%, transparent);

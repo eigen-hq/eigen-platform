@@ -10,5 +10,8 @@ Being installed
 Install {name}
   {name} installieren
 
+Get
+  Laden
+
 Install
   Installieren
