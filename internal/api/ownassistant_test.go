@@ -136,7 +136,8 @@ func TestOwnAssistant(t *testing.T) {
 		if cr.Spec.App == "assistant-none-user" && cr.Spec.Action == "install" {
 			installs++
 			if cr.Spec.Approval.By != cellv1.PolicyPersonal || cr.Spec.Requester.Name != "none-user" ||
-				!strings.Contains(string(cr.Spec.Patch.Raw), `"owner":"none-user"`) || !strings.Contains(string(cr.Spec.Patch.Raw), `"assistant":{}`) {
+				!strings.Contains(string(cr.Spec.Patch.Raw), `"owner":"none-user"`) || !strings.Contains(string(cr.Spec.Patch.Raw), `"assistant":{}`) ||
+				!strings.Contains(string(cr.Spec.Patch.Raw), `"title":"Mika"`) {
 				t.Errorf("install: %+v %s", cr.Spec, cr.Spec.Patch.Raw)
 			}
 		}
@@ -182,6 +183,51 @@ func TestOwnAssistant(t *testing.T) {
 	}
 	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "running" || field(body, "address") != "assistant-none-user@example.test" {
 		t.Fatalf("running: %d %v", code, body)
+	}
+	// One from before people named theirs is called like the program: a new
+	// sign-in gives it a name. A name that is none is refused before the sign-in.
+	again := func(name, want string) {
+		t.Helper()
+		var called any
+		if name != "" {
+			called = map[string]any{"name": name}
+		}
+		code, body := h.do("POST", "/v0/me/assistant", "none", called)
+		if code != 200 {
+			t.Fatalf("sign in again as %q: %d %v", name, code, body)
+		}
+		u, err := url.Parse(field(body, "authorizeUrl").(string))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if code, body := h.do("POST", "/v0/me/assistant/signin", "none", map[string]any{"code": "code-none-user", "state": u.Query().Get("state")}); code != 200 {
+			t.Fatalf("signed in again as %q: %d %v", name, code, body)
+		}
+		var crs cellv1.ChangeRequestList
+		if err := h.kube.List(ctx, &crs); err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, cr := range crs.Items {
+			if cr.Spec.Action == "update" && cr.Spec.App == app.Name {
+				found = found || string(cr.Spec.Patch.Raw) == want && cr.Spec.Approval.By == cellv1.PolicyPersonal
+				if err := h.kube.Delete(ctx, &cr); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("signed in again as %q: no change %s", name, want)
+		}
+	}
+	app.Spec.Title = "Hermes Agent"
+	if err := h.kube.Update(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	again("", `{"title":"Mika"}`)
+	again("Ada", `{"title":"Ada"}`)
+	if code, _ := h.do("POST", "/v0/me/assistant", "none", map[string]any{"name": "two\nlines"}); code != 400 {
+		t.Errorf("a name on two lines: %d", code)
 	}
 	// Their address is gone: it sleeps, and says what wakes it.
 	reads("")

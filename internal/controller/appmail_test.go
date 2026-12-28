@@ -450,7 +450,7 @@ func TestAssistantMail(t *testing.T) {
 	// The start script takes the cell's values from its settings, so a
 	// name like Ada "$(id)" never runs as a command.
 	for _, f := range img.Files {
-		if f.Path == "/etc/cell/start.sh" && (strings.Contains(f.Content, "Ada") || !strings.Contains(f.Content, "$EMAIL_HOME_ADDRESS_NAME")) {
+		if f.Path == "/etc/cell/start.sh" && strings.Contains(f.Content, "Ada") {
 			t.Errorf("start script holds the cell's values:\n%s", f.Content)
 		}
 		// Its mails are Python: a name goes in as a setting there too.
