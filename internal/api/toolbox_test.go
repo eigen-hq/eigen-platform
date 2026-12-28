@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -171,6 +172,19 @@ func TestAssistantInApps(t *testing.T) {
 			t.Errorf("%s: %v", name, out)
 		}
 	}
+	// A date in it, or in what was asked for, comes with its day of the week
+	// (E-1612), in a part of its own.
+	for _, name := range []string{"notes_find_note", "readAppTool", "callAppTool"} {
+		today := h.server.now()
+		args := map[string]any{"words": today.AddDate(0, 0, 2).Format("2006-01-02")}
+		if name != "notes_find_note" {
+			args = map[string]any{"name": "notes", "tool": "find_note", "arguments": args}
+		}
+		out := h.mcp("none", "tools/call", map[string]any{"name": name, "arguments": args})
+		if days, _ := field(nth(field(out, "content"), 2), "text").(string); !strings.Contains(days, today.AddDate(0, 0, 2).Format("2006-01-02 Monday")) || !strings.Contains(days, today.AddDate(0, 0, 1).Format("2006-01-02 Monday, tomorrow")) || !strings.HasPrefix(fmt.Sprint(field(nth(field(out, "content"), 0), "text")), "find_note{") {
+			t.Errorf("%s, its days: %v", name, out)
+		}
+	}
 	if says, refused := h.useTool("none", "notes_gone", nil); !refused || !strings.Contains(says, "Notes has no tool gone") {
 		t.Errorf("a tool that is gone: %s", says)
 	}
@@ -240,7 +254,7 @@ func TestAssistantInManyApps(t *testing.T) {
 	// By their names an assistant picks the right one.
 	reads, _ := field(tools["readAppTool"], "description").(string)
 	does, _ := field(tools["callAppTool"], "description").(string)
-	if !strings.Contains(reads, "\ncrm (Eigen CRM): exportPerson, findCompanies, findPeople,") || strings.Contains(reads, "addMoment") || !strings.Contains(does, "\nerp (Eigen ERP): acceptAccount,") || !strings.Contains(does, "createDocument") || strings.Contains(does, "findCompanies") {
+	if !strings.Contains(reads, "\ncrm (Eigen CRM): exportPerson") || strings.Contains(reads, "addMoment") || !strings.Contains(does, "\nerp (Eigen ERP): acceptAccount,") || !strings.Contains(does, "createDocument") || strings.Contains(does, "findCompanies") {
 		t.Errorf("the names: %s\n%s", reads, does)
 	}
 	hello, _ := field(h.mcp("none", "initialize", map[string]any{"protocolVersion": "2025-11-25"}), "instructions").(string)

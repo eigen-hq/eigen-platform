@@ -18,6 +18,7 @@ import (
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
@@ -187,7 +188,7 @@ var looks = map[string]look{
 	},
 	callTool: {
 		name: "readAppTool", title: "Look something up with an app's tool",
-		says: "Looks something up in one of their apps with that app's own tool, as the person: name is the app, tool one of the names below. It changes nothing: do it without asking first. findOperation with operation \"app tool\" says what a tool takes, and so does a call with the wrong arguments. These look something up:",
+		says: "Looks something up in one of their apps with that app's own tool, as the person: name is the app, tool one of the names below, with what it takes. It changes nothing: do it without asking first. findOperation with operation \"app tool\" says what a tool takes, as does a wrong call:",
 		fits: func(ctx context.Context, s *Server, c *Caller, p planOperation) error {
 			who, err := s.personOf(ctx, c)
 			if err != nil {
@@ -529,9 +530,29 @@ func (s *Server) makeCall(r *http.Request, c *Caller, t assistantTool, p planOpe
 	rec := httptest.NewRecorder()
 	s.wrap(rt)(rec, inner)
 	if t.op.ID == callTool && rec.Code == http.StatusOK {
-		return json.RawMessage(rec.Body.Bytes())
+		asked, _ := json.Marshal(p.Body)
+		return s.withDays(r.Context(), string(asked), rec.Body.Bytes())
 	}
 	return s.asTold(r.Context(), rec.Code, inner.Method, inner.URL.RequestURI(), rec.Body.Bytes())
+}
+
+// withDays is what an app's tool answered to asked, and under it which days the
+// dates in both are: the app's own words stay as they are.
+func (s *Server) withDays(ctx context.Context, asked string, res []byte) json.RawMessage {
+	loc, err := s.zone(ctx)
+	if err != nil {
+		return res
+	}
+	days := inwords.Days(asked+" "+string(res), s.now(), loc)
+	var out map[string]json.RawMessage
+	var said []json.RawMessage
+	if days == "" || json.Unmarshal(res, &out) != nil || json.Unmarshal(out["content"], &said) != nil {
+		return res
+	}
+	note, _ := json.Marshal(map[string]any{"type": "text", "text": days})
+	out["content"], _ = json.Marshal(append(said, note))
+	res, _ = json.Marshal(out)
+	return res
 }
 
 // asTold is an answer of the API as an assistant reads it. A refusal says that
@@ -578,7 +599,7 @@ func (s *Server) toolsOfAssistant(ctx context.Context, c *Caller) ([]any, error)
 			if own {
 				continue
 			}
-			for _, app := range namesOf(offers) {
+			for _, app := range callsOf(offers) {
 				if names := map[bool]string{true: app.Reads, false: app.Does}[t.fits != nil]; names != "" {
 					t.view.Description += fmt.Sprintf("\n%s (%s): %s.", app.App, app.Title, names)
 				}
