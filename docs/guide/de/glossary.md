@@ -1,7 +1,7 @@
 ---
 title: "Begriffe auf der Plattform"
 summary: "Die Begriffe aus der Console und dieser Anleitung, jeder in einem einfachen Satz."
-english: 26ef5c8f07fa
+english: c3d35dce24b0
 ---
 
 Die Begriffe, die dir in der Console und in dieser Anleitung begegnen, von A bis Z. Bei vielen steht die Seite dabei, die mehr dazu sagt.
@@ -23,7 +23,7 @@ Die Begriffe, die dir in der Console und in dieser Anleitung begegnen, von A bis
 - Console: die Website, auf der du die Plattform betreust, `https://console.{{domain}}`.
 - Datenbank: der geordnete Speicher für die Einträge einer App, etwa alle Kunden mit ihren Rechnungen.
 - Domain: der Name deiner Firma im Internet, etwa example.com (Anleitung: Eine App unter deiner eigenen Domain).
-- Fragefeld: das Feld des Agenten unten rechts auf jeder Seite, am Handy die Zeile ganz unten. Dort stellst du den Agenten eine Frage oder gibst ihnen eine Aufgabe.
+- Fragefeld: das Feld des Agenten unten rechts auf jeder Seite, am Handy das Gesicht in der Mitte der Leiste. Dort stellst du den Agenten eine Frage oder gibst ihnen eine Aufgabe.
 - Funktionsprüfung: der Test, ob eine App noch antwortet, nach jeder Änderung und laufend.
 - Gruppe: eine Liste von Personen. Ist eine App für eine Gruppe offen, können alle darin sie öffnen.
 - Katalog: die Apps, die für die Plattform ausgesucht und getestet sind, mit einem Klick installiert.
