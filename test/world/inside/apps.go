@@ -93,6 +93,10 @@ func newApps(n *network, cfg *rest.Config, domain, ca string) (*apps, error) {
 func (a *apps) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	at, _ := r.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr)
 	ns := a.n.whose(at.AddrPort())
+	if ns == "" {
+		// The pod is gone since the connection was made: it ends with it.
+		panic(http.ErrAbortHandler)
+	}
 	// What the ingress asks the cell's sign-in in front of an app is no visit
 	// to the app: here it lets everyone in, once the app is real it asks.
 	gate := strings.HasPrefix(r.Host, "login-proxy.")
