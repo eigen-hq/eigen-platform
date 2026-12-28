@@ -23,18 +23,23 @@ import (
 // contract's own descriptions, one entry per part of the API, for agents
 // and assistants that need more depth than the guide gives.
 const (
-	guideOwner      = "platform"
-	guideKind       = "guide"
-	referenceKind   = "reference"
-	maxGuideBody    = maxEntryBody - 500
+	guideOwner    = "platform"
+	guideKind     = "guide"
+	referenceKind = "reference"
+	maxGuideBody  = maxEntryBody - 500
+	// A page in German is longer than its English one, and an agent still
+	// reads this much at once.
+	maxGuidePage    = 24000
 	referencePrefix = "api-"
 )
 
 // getGuide answers the guide of this release with this cell's addresses,
-// for the console's Guide page and its help on every page.
-// or the one section somebody asks for: all of them are a book.
+// for the console's Guide page and its help on every page, in the language of
+// whoever reads it (E-1620), or the one section somebody asks for: all of
+// them are a book.
 func (s *Server) getGuide(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	sections, err := guide.Sections(s.Domain)
+	lang := saidIn(w, guideLang(r.Context()))
+	sections, err := guide.In(lang, s.Domain)
 	if err != nil {
 		return err
 	}
@@ -45,7 +50,7 @@ func (s *Server) getGuide(w http.ResponseWriter, r *http.Request, _ *Caller) err
 		}
 		sections = sections[i : i+1]
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"areas": guide.Areas, "sections": sections})
+	writeJSON(w, http.StatusOK, map[string]any{"language": lang, "areas": guide.Areas, "sections": sections})
 	return nil
 }
 
@@ -57,18 +62,28 @@ func (s *Server) WriteGuide(ctx context.Context, domain string) error {
 	if s.ContextIndex == nil {
 		return nil
 	}
-	sections, err := guide.Sections(domain)
-	if err != nil {
-		return err
-	}
-	want := make([]store.ContextEntry, 0, len(sections))
-	for _, sec := range sections {
-		e, err := guideEntry(sec.Slug, guideKind, "Guide: "+sec.Title, sec.Summary+"\n\n"+sec.Body)
+	var want []store.ContextEntry
+	for _, lang := range slices.Sorted(maps.Keys(guide.Mark)) {
+		sections, err := guide.In(lang, domain)
 		if err != nil {
 			return err
 		}
-		e.Refs = guide.Refs(sec, sections)
-		want = append(want, e)
+		// Each language has its own pages, so a search finds them by the
+		// words of who asks (E-1620).
+		at := ""
+		if lang != "" && lang != "en" {
+			at = lang + "/"
+		}
+		for _, sec := range sections {
+			e, err := guideEntry(at+sec.Slug, guideKind, guide.Mark[lang]+sec.Title, sec.Summary+"\n\n"+sec.Body)
+			if err != nil {
+				return err
+			}
+			for _, r := range guide.Refs(sec, sections) {
+				e.Refs = append(e.Refs, at+r)
+			}
+			want = append(want, e)
+		}
 	}
 	ref, err := s.reference()
 	if err != nil {
@@ -104,6 +119,49 @@ func (s *Server) WriteGuide(ctx context.Context, domain string) error {
 	return nil
 }
 
+// guideLang is the language whoever reads the answer in the end gets the
+// guide in.
+func guideLang(ctx context.Context) string {
+	if lang := languageOf(ctx); guide.Mark[lang] != "" {
+		return cmp.Or(lang, "en")
+	}
+	return "en"
+}
+
+// guideIn puts the guide's pages among es into the language of whoever reads
+// the answer in the end, also through an agent or an assistant: the page then
+// names each button as it stands on their screen. A page goes by its name
+// alone from here on, which is also its address in the console.
+func (s *Server) guideIn(ctx context.Context, es []store.ContextEntry) error {
+	lang := guideLang(ctx)
+	if !slices.ContainsFunc(es, func(e store.ContextEntry) bool { return e.Kind == guideKind }) {
+		return nil
+	}
+	sections, err := guide.In(lang, s.Domain)
+	if err != nil {
+		return err
+	}
+	for i := range es {
+		if es[i].Kind != guideKind {
+			continue
+		}
+		in := store.GuideLang(es[i])
+		es[i].ExternalID = strings.TrimPrefix(es[i].ExternalID, in+"/")
+		at := slices.IndexFunc(sections, func(x guide.Section) bool { return x.Slug == es[i].ExternalID })
+		if in == lang || at < 0 {
+			continue
+		}
+		es[i].Title = guide.Mark[lang] + sections[at].Title
+		if es[i].Snippet != "" {
+			es[i].Snippet = sections[at].Summary
+		}
+		if es[i].Body != "" {
+			es[i].Body = sections[at].Summary + "\n\n" + sections[at].Body
+		}
+	}
+	return nil
+}
+
 // isGuide tells whether entry id is a section of the platform's guide.
 func (s *Server) isGuide(ctx context.Context, id string) bool {
 	n, err := strconv.ParseInt(id, 10, 64)
@@ -115,12 +173,20 @@ func (s *Server) isGuide(ctx context.Context, id string) bool {
 }
 
 // guideEntry is an entry of the platform's, checked as any entry: one the
-// index cannot take fails here.
+// index cannot take fails here. Only a page of the guide may be longer.
 func guideEntry(id, kind, title, body string) (store.ContextEntry, error) {
-	e, err := entry(contextRequest{Title: title, Body: body, Readers: []string{store.ReadersAll}}, &Caller{Username: guideOwner, ID: guideOwner})
+	if kind == guideKind && len(body) > maxGuidePage {
+		return store.ContextEntry{}, fmt.Errorf("%s: %d bytes, a page has at most %d", id, len(body), maxGuidePage)
+	}
+	head := body
+	if kind == guideKind {
+		head = title
+	}
+	e, err := entry(contextRequest{Title: title, Body: head, Readers: []string{store.ReadersAll}}, &Caller{Username: guideOwner, ID: guideOwner})
 	if err != nil {
 		return e, fmt.Errorf("%s: %w", id, err)
 	}
+	e.Body = strings.TrimSpace(body)
 	e.ExternalID, e.Kind, e.Refs = id, kind, []string{}
 	return e, nil
 }

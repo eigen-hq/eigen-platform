@@ -14,7 +14,7 @@ step
   Schritt
 
 ${size.minutes} min read
-  ${size.minutes} Min. Lesezeit, auf Englisch
+  ${size.minutes} Min. Lesezeit
 
 Let us do this together: ${section.title}. First ask me what you need to know, such as which app or which person. Then do what you may do yourself, and tell me what stays with me.
   Lass uns das zusammen machen: ${section.title}. Frag mich zuerst, was du wissen musst, zum Beispiel welche App oder welche Person. Mach dann, was du selbst machen darfst, und sag mir, was bei mir bleibt.
@@ -29,7 +29,7 @@ You decide, I do
   Du entscheidest, ich mache
 
 Still stuck?
-  Noch etwas unklar? Frag mich auf Deutsch.
+  Noch etwas unklar?
 
 What is unclear?
   Was ist unklar?

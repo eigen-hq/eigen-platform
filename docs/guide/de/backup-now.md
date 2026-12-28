@@ -1,0 +1,34 @@
+---
+title: "Jetzt sichern oder ein Backup behalten"
+summary: "Mach ein Backup, bevor du etwas Riskantes tust, und behalte eines länger als üblich."
+english: ea63983f66d3
+---
+
+Mach vor etwas Riskantem ein Backup von Hand: vor einem großen Update, dem Umzug auf einen anderen Server, dem Urlaub. Behalte eines, wenn du es vielleicht noch nach den üblichen 30 Tagen brauchst.
+
+## Jetzt sichern
+
+1. Öffne Backups, `https://console.{{domain}}/backups`, klicke unter **Kopien** auf **Alle Backups und Einstellungen** und dann auf **Jetzt sichern**.
+2. Nimm die Haken bei den Apps weg, die du nicht brauchst. Am Anfang sind alle ausgewählt.
+3. Starte es. Die Apps laufen dabei weiter.
+
+Ergebnis: Einen Tag lang zeigt die Seite für jede App eine Zeile: läuft, fertig oder fehlgeschlagen, mit dem Grund.
+
+Tipp: Auf der Seite einer App sichert **Jetzt sichern** nur diese App.
+
+## Ein Backup behalten
+
+1. Such unter **Verlauf** in **Alle Backups und Einstellungen** das Backup, etwa das von kurz vor einem riskanten Update.
+2. Klicke auf **Behalten**.
+
+Ergebnis: Es steht unter **Länger behalten** mit dem Hinweis **Aufbewahrt**, und die Plattform löscht es nicht. Brauchst du es nicht mehr, klicke auf **Nicht mehr behalten**. Ist es älter als die Aufbewahrung, wird es dann mit den nächsten Backups der App gelöscht.
+
+## Wenn es nicht klappt
+
+- Eine App wird übersprungen: Sie hat keine Backups, etwa eine persönliche App oder eine ohne Daten. Die Zeile sagt, warum.
+- **Behalten** fehlt bei einem Backup: Eines in einem früheren Ziel, eines, das nicht fertig wurde, und eines von einer entfernten App lassen sich nicht behalten.
+
+## Details
+
+- Die Plattform markiert ein behaltenes Backup sofort, und innerhalb von Minuten steht die Markierung auch im Ziel. Eine Plattform, die diese später am selben Ziel ersetzt, liest sie dort. Bis dahin sagt die Seite, dass die Markierung noch fehlt.
+- Ein Agent darf die App sichern, an der er arbeitet (`createBackup`, oder `createBackups` für mehrere), weil ein Backup nichts ändert. Er darf auch eines behalten (`keepBackup`), etwa bevor er eine App repariert. Freigeben kann es nur ein Admin (`releaseBackup`), weil die Plattform danach Daten löschen darf.

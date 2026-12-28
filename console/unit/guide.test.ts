@@ -28,6 +28,7 @@ test("a problem is its symptom and what to do, and a long text before the colon 
 });
 
 const guide: Guide = {
+  language: "en",
   areas: ["Get started", "Data and backups"],
   sections: [
     page("start", "Set up your cell", "Do these.\n\n1. Guide: Set where backups go. First, so data is safe.\n2. Guide: Restore data from a backup.\n\n## Next\n\n- more", "Get started"),

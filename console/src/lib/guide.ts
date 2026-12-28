@@ -5,23 +5,15 @@
 // addresses, "Guide: <title>" references and callout paragraphs. The same
 // text goes raw to agents and assistants, so every mark reads as plain text.
 import type { components } from "./api/schema";
+import { AREAS, CALLOUT, DETAILS, REF, TROUBLE } from "./guidemarks.ts";
 import { prose, type Block, type Inline } from "./prose.ts";
-
-/** The language the guide is written in: a page in another one says so, and a screen reader reads it right. */
-export const WRITTEN = "en";
 
 export type Guide = components["schemas"]["Guide"];
 export type Section = Guide["sections"][number];
 
 /** A paragraph that starts with one of these is drawn as a callout. */
-export type Callout = "note" | "tip" | "warning" | "before" | "result";
-const callouts: [string, Callout][] = [
-  ["Note: ", "note"],
-  ["Tip: ", "tip"],
-  ["Warning: ", "warning"],
-  ["Before you start: ", "before"],
-  ["Result: ", "result"],
-];
+export type Callout = keyof typeof CALLOUT;
+const callouts = Object.entries(CALLOUT) as [Callout, string][];
 /** A block of a page: the agents' prose blocks, and callouts with the list they introduce. */
 export type GuideBlock = Block | { t: "callout"; kind: Callout; parts: Inline[]; list?: Inline[][] };
 /** A part of a page: the text before its first subheading, a part under one, the problems, or the depth. */
@@ -37,11 +29,11 @@ export const anchor = (heading: string) =>
 function callout(b: Block): GuideBlock {
   const first = b.t === "p" ? b.parts[0] : undefined;
   if (b.t !== "p" || first?.t !== "text") return b;
-  const hit = callouts.find(([p]) => first.v.startsWith(p));
+  const hit = callouts.find(([, mark]) => first.v.startsWith(mark));
   if (!hit) return b;
   // Drawn after its label, the text starts as a sentence.
-  const rest = first.v.slice(hit[0].length).replace(/^\p{Ll}/u, (c) => c.toUpperCase());
-  return { t: "callout", kind: hit[1], parts: [...(rest ? [{ t: "text" as const, v: rest }] : []), ...b.parts.slice(1)] };
+  const rest = first.v.slice(hit[1].length).replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+  return { t: "callout", kind: hit[0], parts: [...(rest ? [{ t: "text" as const, v: rest }] : []), ...b.parts.slice(1)] };
 }
 
 /** A body's parts, each with its blocks; a callout that ends with ":" takes the list after it. */
@@ -62,7 +54,7 @@ export function parts(body: string): Part[] {
         if (prev?.t === "callout" && !prev.list && b.t === "ul" && last?.t === "text" && last.v.trimEnd().endsWith(":")) prev.list = b.items;
         else blocks.push(b);
       }
-      const kind = p.heading === "If it does not work" ? "trouble" : p.heading === "Details" ? "details" : p.heading ? "part" : "intro";
+      const kind = p.heading === TROUBLE ? "trouble" : p.heading === DETAILS ? "details" : p.heading ? "part" : "intro";
       return { heading: p.heading, id: p.heading ? anchor(p.heading) : undefined, kind, blocks };
     });
 }
@@ -83,13 +75,19 @@ export function problem(item: Inline[]): { symptom: Inline[]; fix: Inline[] } | 
   };
 }
 
+/** An area's name as people read it. */
+export const areaName = (area: string) => AREAS[area] ?? area;
+
+/** The title of an entry of the knowledge as people read it: a page of the guide without its mark. */
+export const bare = (title: string) => (title.startsWith(REF) ? title.slice(REF.length) : title);
+
 /** What kind of page an area holds (Diataxis): the start path, a concept, a task or a reference. */
 const KINDS: Record<string, string> = { "Get started": "Start", "How it works": "Concept", Reference: "Reference" };
 export const kindOf = (area: string) => KINDS[area] ?? "Task";
 
 /** A page's size as a reader feels it: its steps and its reading time, without the problems and the depth. */
 export function measure(s: Section): { steps: number; minutes: number } {
-  const seen = s.body.split(/^## (?:If it does not work|Details)\s*$/m)[0]!;
+  const seen = s.body.split(new RegExp(`^## (?:${TROUBLE}|${DETAILS})\\s*$`, "m"))[0]!;
   const steps = (seen.match(/^\d+\.\s/gm) ?? []).length;
   return { steps, minutes: Math.max(1, Math.round(seen.split(/\s+/).length / 220)) };
 }
@@ -104,7 +102,7 @@ export function neighbours(g: Guide, slug: string): { prev?: Section; next?: Sec
 export function startPath(g: Guide): { section: Section; why: string }[] {
   const start = g.sections.find((s) => s.slug === "start");
   if (!start) return [];
-  return [...start.body.matchAll(/^\d+\.\s+Guide: (.+)$/gm)].flatMap((m) => {
+  return [...start.body.matchAll(new RegExp(`^\\d+\\.\\s+${REF}(.+)$`, "gm"))].flatMap((m) => {
     const s = [...g.sections].sort((a, b) => b.title.length - a.title.length).find((x) => m[1]!.startsWith(x.title));
     return s ? [{ section: s, why: m[1]!.slice(s.title.length).replace(/^[.,;]\s*/, "").trim() }] : [];
   });
@@ -224,10 +222,10 @@ export function search(g: Guide, q: string): Hit[] {
 
 /** A text's mentions of other sections ("Guide: <title>"), as pieces with the slug they open. */
 export function refs(text: string, sections: Pick<Section, "title" | "slug">[]): { v: string; slug?: string }[] {
-  if (!text.includes("Guide: ") || !sections.length) return [{ v: text }];
+  if (!text.includes(REF) || !sections.length) return [{ v: text }];
   const titles = [...sections].sort((a, b) => b.title.length - a.title.length);
   const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`Guide: (${titles.map((s) => esc(s.title)).join("|")})`, "g");
+  const re = new RegExp(`${REF}(${titles.map((s) => esc(s.title)).join("|")})`, "g");
   const out: { v: string; slug?: string }[] = [];
   let at = 0;
   for (const m of text.matchAll(re)) {

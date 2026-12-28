@@ -5,7 +5,8 @@
   // with its tick. A console label shows as the control it names, a value
   // with a copy button, a console address as the page it opens. Parsed to
   // tokens and drawn as nodes, never as HTML.
-  import { consolePath, copyable, pageName, parts, problem, refs, WRITTEN, type Callout, type GuideBlock, type Section } from "../../lib/guide";
+  import { consolePath, copyable, pageName, parts, problem, refs, type Callout, type GuideBlock, type Section } from "../../lib/guide";
+  import { REF } from "../../lib/guidemarks";
   import { readGuide } from "../../lib/guidestate";
   import type { Inline } from "../../lib/prose";
   import type { IconName } from "@cell/ui/icons";
@@ -42,7 +43,7 @@
     const out: Stop[] = [];
     for (const it of items) {
       const first = it[0];
-      if (first?.t !== "text" || !first.v.startsWith("Guide: ")) return null;
+      if (first?.t !== "text" || !first.v.startsWith(REF)) return null;
       const [ref, ...after] = refs(first.v, others);
       if (!ref?.slug) return null;
       const tail = after.map((x) => x.v).join("").replace(/^[.,;]\s*/, "");
@@ -97,14 +98,14 @@
     {#if c.kind === "details"}
       <details class="depth" id={compact ? undefined : c.id}>
         <summary><Icon name="caret" size={14} /><span>Details</span><small>For technical readers, scripts and agents</small></summary>
-        <div class="part" lang={WRITTEN}>{@render blocks(c.blocks)}</div>
+        <div class="part">{@render blocks(c.blocks)}</div>
       </details>
     {:else if c.kind === "trouble"}
       <section class="trouble">
         <svelte:element this={compact ? "h3" : "h2"} id={compact ? undefined : c.id}>If it does not work</svelte:element>
         {#each c.blocks as b, j (j)}
           {#if b.t === "ul"}
-            <ul class="problems" lang={WRITTEN}>
+            <ul class="problems">
               {#each b.items as it, k (k)}
                 {@const p = problem(it)}
                 <li>
@@ -127,11 +128,11 @@
     {:else if folded && c.kind === "part"}
       {@const n = stepsOf(c.blocks)}
       <details class="chap" id={c.id} open={c === chapters[0]}>
-        <summary><h2 lang={WRITTEN}>{c.heading}</h2>{#if n}<small>{n} {n === 1 ? "step" : "steps"}</small>{/if}<Icon name="caret" size={16} /></summary>
-        <div class="part" lang={WRITTEN}>{@render blocks(c.blocks)}</div>
+        <summary><h2>{c.heading}</h2>{#if n}<small>{n} {n === 1 ? "step" : "steps"}</small>{/if}<Icon name="caret" size={16} /></summary>
+        <div class="part">{@render blocks(c.blocks)}</div>
       </details>
     {:else}
-      <section class="part" lang={WRITTEN}>
+      <section class="part">
         {#if c.heading}<svelte:element this={compact ? "h3" : "h2"} id={compact ? undefined : c.id}>{c.heading}</svelte:element>{/if}
         {@render blocks(c.blocks)}
       </section>

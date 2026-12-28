@@ -46,7 +46,7 @@ When someone deleted or overwrote a file, or deleted a whole folder, restore how
 3. The cell compares that backup with the app's newest one, which takes from seconds to a few minutes. Then the files deleted or changed since show as a tree: open the folders to find the file.
 4. Press **Restore** on the file, or on the folder for everything that is missing in it. That is your approval, so it starts at once.
 
-Result: a file that was deleted comes back where it was. A file that is still there stays untouched, and the old version comes back next to it, with the day of the backup in its name, such as `Offer (2026-12-12).docx`. The page says under which name. A folder comes back where it was with every file that was deleted from it; files that are still there stay as they are, also those somebody changed.
+Result: a file that was deleted comes back where it was. A file that is still there stays untouched, and the old version comes back next to it, with the day of the backup in its name, such as `Logo (2026-12-12).png`. The page says under which name. A folder comes back where it was with every file that was deleted from it; files that are still there stay as they are, also those somebody changed.
 
 Tip: a note, a card, an order or a contact is usually no file: the app keeps it in its database. When the page says that no file changed, press **Open a copy** there and take the entry from the copy, or restore the database to a minute.
 
@@ -60,7 +60,7 @@ Tip: only admins see this list, since the names of files are what the apps hold.
 
 Open a backup as a second app to see what it holds, for one entry that was deleted, a file the list does not show or an app that keeps its files in a database. The original is untouched.
 
-1. On Backups, choose **A file** or **An app** under **Restore something**, pick the app and the moment, and press **Open a copy** at the end.
+1. On Backups, choose **A file or folder** or **An app** under **Restore something**, pick the app and the moment, and press **Open a copy** at the end.
 2. Press **Open the copy**. That is your approval, so it starts at once, like an install. It is ready once the data is in it: a few minutes, longer for an app with much data. Is there no room for it, the page says so instead, with the way to one more machine. **Open it once there is room** lets it wait and start by itself.
 3. Open the copy, `<app>-copy`, at the app's address with `-copy` added.
 4. Export what you need and import it into the original, or restore the whole backup with **Restore**.

@@ -60,6 +60,9 @@ func (s *Server) linked(ctx context.Context, ix ContextIndex, q store.ContextQue
 	if err != nil {
 		return nil, nil, err
 	}
+	if err := s.guideIn(ctx, es); err != nil {
+		return nil, nil, err
+	}
 	seen := map[int64]store.ContextEntry{}
 	for _, e := range s.checked(ctx, es, as) {
 		seen[e.ID] = e
@@ -219,6 +222,9 @@ func (s *Server) getContextGraph(w http.ResponseWriter, r *http.Request, c *Call
 	es = s.checked(r.Context(), es, as)
 	more := len(es) > maxGraph
 	es = es[:min(len(es), maxGraph)]
+	if err := s.guideIn(r.Context(), es); err != nil {
+		return err
+	}
 	seen, ids, points := map[int64]store.ContextEntry{}, []int64{}, []point{}
 	for _, e := range es {
 		seen[e.ID], ids = e, append(ids, e.ID)

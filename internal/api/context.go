@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -222,7 +223,7 @@ func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, a
 		}
 		task := taskOf(ctx)
 		// The platform's guide is for every task (E-406).
-		q := store.ContextQuery{Principals: []string{store.ReadersAll}, Apps: []string{}, Owners: []string{guideOwner}}
+		q := store.ContextQuery{Principals: []string{store.ReadersAll}, Apps: []string{}, Owners: []string{guideOwner}, Lang: guideLang(ctx)}
 		read, _ := noteScopes(task.App)
 		for _, sc := range read {
 			q.Apps = append(q.Apps, sc.Name)
@@ -266,7 +267,7 @@ func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, a
 	if err != nil {
 		return store.ContextQuery{}, nil, err
 	}
-	q = store.ContextQuery{User: c.ID, Principals: slices.Clone(p)}
+	q = store.ContextQuery{User: c.ID, Principals: slices.Clone(p), Lang: guideLang(ctx)}
 	if err := s.withApps(ctx, &q, p); err != nil {
 		return store.ContextQuery{}, nil, err
 	}
@@ -357,6 +358,11 @@ func (s *Server) knows(ctx context.Context, c *Caller, text, app string, limit i
 	}
 	q.Text, q.App, q.NoBody = strings.TrimSpace(text), app, true
 	q.Meaning = s.means(ctx, q.Text)
+	// An agent asks for a page as its tools say, "guide restore": guideIn
+	// answers it in the person's language.
+	if first, _, _ := strings.Cut(strings.ToLower(q.Text), " "); first == "guide" {
+		q.Lang = "en"
+	}
 	es, err := s.readableEntries(ctx, ix, q, as, limit)
 	if err != nil {
 		return nil, err
@@ -365,7 +371,7 @@ func (s *Server) knows(ctx context.Context, c *Caller, text, app string, limit i
 	for i := range es {
 		es[i].Mine = mine(es[i], c)
 	}
-	if err := s.name(ctx, es); err != nil {
+	if err := cmp.Or(s.name(ctx, es), s.guideIn(ctx, es)); err != nil {
 		return nil, err
 	}
 	return es, s.readPrivate(ctx, c, es)
@@ -393,7 +399,10 @@ func (s *Server) getContextEntry(w http.ResponseWriter, r *http.Request, c *Call
 		return errorf(http.StatusNotFound, "This entry is not there, or not for you | Only those it is shared with can read it. | Ask whoever sent you the link. | raw: entry %d, %s", id, c.Username)
 	}
 	es[0].Mine = mine(es[0], c)
-	if err := s.name(r.Context(), es); err != nil {
+	if es[0].Kind == guideKind {
+		q.Lang = store.GuideLang(es[0])
+	}
+	if err := cmp.Or(s.name(r.Context(), es), s.guideIn(r.Context(), es)); err != nil {
 		return err
 	}
 	links, seen, err := s.linked(r.Context(), ix, q, as, []int64{id})

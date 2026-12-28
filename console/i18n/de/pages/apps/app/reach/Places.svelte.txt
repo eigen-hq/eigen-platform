@@ -19,6 +19,9 @@ used by ${p.usedBy.map(title).join(", ")}
 Yes, take it away
   Ja, entfernen
 
+Add a place
+  Ort hinzufügen
+
 place
   Ort|Orte
 

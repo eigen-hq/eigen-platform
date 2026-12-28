@@ -7,7 +7,7 @@ icon: globe
 page: /me
 ---
 
-The console, the sign-in page, every mail, the agents and your assistant in the cell speak German or English, to each person in their own. You need not set anything: the first time someone comes by, the platform takes the language of their browser and keeps it on their account.
+The console, this guide, the sign-in page, every mail, the agents and your assistant in the cell speak German or English, to each person in their own. You need not set anything: the first time someone comes by, the platform takes the language of their browser and keeps it on their account.
 
 ## Choose another one
 
@@ -33,7 +33,7 @@ Result: the next invite speaks it. Apps that ask for the company's language, suc
 
 - Names, messages, titles and what people wrote stay as they are. Nothing of yours is translated.
 - A warning comes to each admin in their own language, and in a channel in the company's.
-- What you print or hand over from here is in English for now: the emergency sheet, the audit package and this guide. Ask an agent about it, and it answers in your language.
+- The emergency sheet and the summary of the evidence come in the company's language.
 
 ## Details
 

@@ -90,7 +90,8 @@ func Group(name string) string { return "group:" + name }
 // those these accounts own, Closed leaves out what these apps wrote, whoever
 // may read it. ID picks one entry, IDs, if not nil, only
 // these. NoBody leaves the bodies out. Meaning, if set, also finds what is
-// near in meaning, after what matches Text (E-482).
+// near in meaning, after what matches Text (E-482). Lang, if set, leaves out
+// the platform's guide in every other language (E-1620), unless ID asks for it.
 type ContextQuery struct {
 	Text       string
 	App        string
@@ -103,7 +104,17 @@ type ContextQuery struct {
 	IDs        []int64
 	NoBody     bool
 	Meaning    *Meaning
+	Lang       string
 	Limit      int
+}
+
+// GuideLang is the language a page of the platform's guide is in: a German
+// one goes by de/<name>, an English one by its name alone.
+func GuideLang(e ContextEntry) string {
+	if lang, _, ok := strings.Cut(e.ExternalID, "/"); ok {
+		return lang
+	}
+	return "en"
 }
 
 // ErrNoEntry is an entry that is not there, or not the caller's.
@@ -134,7 +145,7 @@ const ctxQuery = `regexp_replace(websearch_to_tsquery('simple', @text)::text, ''
 const titleNamed = `coalesce((select case when named = words or named >= 2 and 2 * named >= words then named::float8 / words else 0 end from (
 			select count(*) as words, count(*) filter (where exists (
 				select from unnest(tsvector_to_array(to_tsvector('simple', @text))) q where q = t or length(q) > 3 and starts_with(t, q))) as named
-			from unnest(tsvector_to_array(to_tsvector('simple', regexp_replace(title, '^Guide: ', '')))) t) of_title where words > 0), 0)`
+			from unnest(tsvector_to_array(to_tsvector('simple', regexp_replace(title, '^(Guide|Anleitung): ', '')))) t) of_title where words > 0), 0)`
 
 // readable is what of the entries a query may tell anything of: who may
 // read one is decided here alone, also for what is near in meaning or
@@ -145,7 +156,8 @@ const readable = `(readers && @principals::text[] or owner_id = @user)
 		and (@app = '' or app = @app)
 		and (@id::bigint = 0 or id = @id)
 		and (@owners::text[] is null or owner_id = any(@owners))
-		and (@ids::bigint[] is null or id = any(@ids))`
+		and (@ids::bigint[] is null or id = any(@ids))
+		and (@lang = '' or @id <> 0 or kind <> 'guide' or app <> '' or @lang = case when external_id like '%/%' then split_part(external_id, '/', 1) else 'en' end)`
 
 // ContextEntries are the entries q picks, best match first, newest first
 // without Text.
@@ -154,7 +166,7 @@ func (d *DB) ContextEntries(ctx context.Context, q ContextQuery) ([]ContextEntry
 		return nil, err
 	}
 	args := pgx.NamedArgs{"text": q.Text, "principals": q.Principals, "user": q.User, "closed": q.Closed, "apps": q.Apps, "app": q.App,
-		"id": q.ID, "owners": q.Owners, "ids": q.IDs, "nobody": q.NoBody, "limit": q.Limit}
+		"id": q.ID, "owners": q.Owners, "ids": q.IDs, "nobody": q.NoBody, "lang": q.Lang, "limit": q.Limit}
 	typed, stems, in, must := []string{}, []string{}, []string{}, []bool{}
 	for _, p := range q.parts() {
 		typed, stems, in, must = append(typed, p.word), append(stems, p.stem), append(in, p.in), append(must, p.must)
@@ -311,7 +323,7 @@ func (m *Memory) ContextEntries(_ context.Context, q ContextQuery) ([]ContextEnt
 	out := []ContextEntry{}
 	for _, e := range slices.Backward(m.entries) {
 		seen := e.OwnerID == q.User || slices.ContainsFunc(e.Readers, func(r string) bool { return slices.Contains(q.Principals, r) })
-		if !seen || (e.ExternalID != "" && slices.Contains(q.Closed, e.App)) || (q.Apps != nil && !slices.Contains(q.Apps, e.App)) || (q.Owners != nil && !slices.Contains(q.Owners, e.OwnerID)) || (q.App != "" && e.App != q.App) || (q.ID != 0 && e.ID != q.ID) || (q.IDs != nil && !slices.Contains(q.IDs, e.ID)) {
+		if !seen || (e.ExternalID != "" && slices.Contains(q.Closed, e.App)) || (q.Apps != nil && !slices.Contains(q.Apps, e.App)) || (q.Owners != nil && !slices.Contains(q.Owners, e.OwnerID)) || (q.App != "" && e.App != q.App) || (q.ID != 0 && e.ID != q.ID) || (q.IDs != nil && !slices.Contains(q.IDs, e.ID)) || (q.Lang != "" && q.ID == 0 && e.Kind == "guide" && e.App == "" && GuideLang(e) != q.Lang) {
 			continue
 		}
 		holds := func(text string) bool {

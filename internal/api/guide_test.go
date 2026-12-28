@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
 	"strconv"
 	"strings"
 	"testing"
@@ -58,7 +60,7 @@ func TestGuide(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := all()
-	if len(first) != len(sections) || first["retired"].ID != 0 {
+	if len(first) != 2*len(sections) || first["retired"].ID != 0 {
 		t.Fatalf("%d entries for %d sections: %v", len(first), len(sections), first)
 	}
 	// The contract's reference, for more depth.
@@ -88,7 +90,7 @@ func TestGuide(t *testing.T) {
 	if err := h.server.sweepAppEntries(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if n := len(all()); n != len(sections) {
+	if n := len(all()); n != 2*len(sections) {
 		t.Errorf("%d sections left after the sweep of apps' entries", n)
 	}
 
@@ -106,6 +108,55 @@ func TestGuide(t *testing.T) {
 				t.Errorf("%s searching %s: %d %v", token, q, code, body)
 			}
 		}
+	}
+	// Who reads German searches and reads the guide in German (E-1620), an
+	// agent finds it for them by the word its tools name, and a page has one
+	// name in both.
+	german := func(token, path string) any {
+		t.Helper()
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, h.srv.URL+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Accept-Language", "de")
+		res, err := h.srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = res.Body.Close() }()
+		var body any
+		if err := json.NewDecoder(res.Body).Decode(&body); err != nil || res.StatusCode != 200 {
+			t.Fatalf("%s: %d %v %v", path, res.StatusCode, err, body)
+		}
+		return body
+	}
+	for _, q := range []string{"anleitung+gestern+wiederherstellen", "guide+restore+yesterday"} {
+		n := 0
+		for _, e := range german("admin", "/v0/context?limit=20&q="+q).([]any) {
+			if field(e, "kind") != guideKind {
+				continue
+			}
+			if !strings.HasPrefix(field(e, "title").(string), "Anleitung: ") || strings.Contains(field(e, "externalId").(string), "/") {
+				t.Errorf("%s: %v", q, e)
+			}
+			if field(e, "externalId") == "restore" {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Errorf("%s finds the page %d times", q, n)
+		}
+	}
+	for _, id := range []int64{first["restore"].ID, first["de/restore"].ID} {
+		e := german("admin", "/v0/context/"+strconv.FormatInt(id, 10))
+		if field(e, "externalId") != "restore" || !strings.HasPrefix(field(e, "title").(string), "Anleitung: ") || strings.Contains(field(e, "body").(string), "Guide: ") {
+			t.Errorf("the page in German: %v", e)
+		}
+	}
+	page := german("admin", "/v0/guide?section=restore")
+	if field(page, "language") != "de" || field(page, "sections").([]any)[0].(map[string]any)["title"] == "" {
+		t.Errorf("the guide in German: %v", page)
 	}
 	path := "/v0/context/" + strconv.FormatInt(a.ID, 10)
 	if code, body := h.do("GET", path, "agent", nil); code != 200 || !strings.Contains(field(body, "body").(string), "https://mcp.office.example.org/mcp") {
