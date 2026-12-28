@@ -418,13 +418,13 @@ func mcpCall(ctx context.Context, m *cellv1.MCPServer, c remoteCred, method stri
 	var h http.Header
 	switch {
 	case method == "tools/list":
-		tools, err := mcpTools(m, list)
+		tools, err := mcpTools(m, c.most, list)
 		if err != nil {
 			return nil, err
 		}
 		return json.Marshal(map[string]any{"tools": tools})
 	case method == "tools/call" && stateless:
-		tools, err := mcpTools(m, list)
+		tools, err := mcpTools(m, c.most, list)
 		if err != nil {
 			return nil, err
 		}
@@ -530,8 +530,8 @@ func mcpParamHeaders(m *cellv1.MCPServer, params map[string]any, tools []json.Ra
 }
 
 // mcpTools lists all of a server's tools, page after page, at most 20.
-func mcpTools(m *cellv1.MCPServer, list func(map[string]any) (json.RawMessage, *rpcError, error)) ([]json.RawMessage, error) {
-	all := []json.RawMessage{}
+func mcpTools(m *cellv1.MCPServer, most int, list func(map[string]any) (json.RawMessage, *rpcError, error)) ([]json.RawMessage, error) {
+	all, size := []json.RawMessage{}, 0
 	p := map[string]any{}
 	for range 20 {
 		res, refused, err := list(p)
@@ -547,6 +547,9 @@ func mcpTools(m *cellv1.MCPServer, list func(map[string]any) (json.RawMessage, *
 		}
 		if err := json.Unmarshal(res, &page); err != nil {
 			return nil, upstream(http.StatusBadGateway, err, "The outside tool %s did not say what it can do", m.Name)
+		}
+		if size += len(res); most > 0 && size > most {
+			return nil, errorf(http.StatusBadGateway, "The outside tool %s offers more than the cell can read | Its list of tools is too long. | Ask its maker for an address with fewer tools.", m.Name)
 		}
 		all = append(all, page.Tools...)
 		if page.NextCursor == "" {
@@ -640,6 +643,9 @@ func mcpHeaderValue(v string) string {
 // echo the endpoint, which may carry a key.
 func mcpRefused(m *cellv1.MCPServer, e *rpcError) error {
 	err := errorf(http.StatusBadGateway, "The outside tool %s said no | Its server refused the call. | Check under AI, Outside tools, whether its token may do this. | raw: MCP error %d", m.Name, e.Code)
+	if e.Code == http.StatusUnauthorized {
+		err.Code = codeToolOut
+	}
 	if e.Code < 0 { // a JSON-RPC error, not an HTTP status
 		return mcpAnswered{err}
 	}
@@ -713,7 +719,7 @@ func mcpClose(ctx context.Context, m *cellv1.MCPServer, c remoteCred, h http.Hea
 	if c.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Token)
 	}
-	if resp, err := remoteClient.Do(req); err == nil {
+	if resp, err := c.client().Do(req); err == nil {
 		_ = resp.Body.Close()
 	}
 }
@@ -736,7 +742,7 @@ func mcpSend(ctx context.Context, m *cellv1.MCPServer, c remoteCred, h http.Head
 	if c.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Token)
 	}
-	resp, err := remoteClient.Do(req)
+	resp, err := c.client().Do(req)
 	if ue := (*url.Error)(nil); errors.As(err, &ue) {
 		err = ue.Err // without the URL, which may carry a key
 	}

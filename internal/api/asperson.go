@@ -198,15 +198,24 @@ type whom struct {
 	// for them there, to tell nobody but them (E-1214). It takes no word of
 	// theirs, and what it reaches the app with opens nothing else.
 	Asks bool
+	// Outside: they or an assistant of their own call, who also reach the
+	// tools they connected outside the cell (E-1602).
+	Outside bool
 }
 
 // personOf is the caller, or the person an agent's task works for.
 func (s *Server) personOf(ctx context.Context, c *Caller) (whom, error) {
 	if c.Role != RoleAgent {
-		return whom{ID: c.ID, Username: c.Username, Groups: c.Groups, Token: c.Token}, nil
+		return whom{ID: c.ID, Username: c.Username, Groups: c.Groups, Token: c.Token, Outside: ownTools(c)}, nil
 	}
 	task := taskOf(ctx)
 	return s.personFor(ctx, task.Name, task.Requester)
+}
+
+// ownTools tells whether c reaches the tools their person connected outside
+// the cell: the person and their assistants, no app acting for them.
+func ownTools(c *Caller) bool {
+	return c.ID != "" && c.Role != RoleAgent && c.Via != ViaApp && c.Support == ""
 }
 
 // personFor is the person task works for, by its requester.

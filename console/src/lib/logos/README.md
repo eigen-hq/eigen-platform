@@ -18,6 +18,7 @@ software, and stay under their projects' terms:
 | microsoft.svg | Microsoft (Microsoft 365) | github.com/homarr-labs/dashboard-icons, `svg/microsoft.svg` (the drawing Apache-2.0, the mark Microsoft's), fetched 2026-12-24; its four squares, without the grey card behind them |
 | devin.svg | Devin Desktop | devin.ai, `favicon.svg` (the mark Cognition's), fetched 2026-12-08 |
 | langdock.svg | Langdock | langdock.com/brand-kit, `images/brand-blue.svg` (the mark Langdock's), fetched 2026-12-08; only its symbol, in its blue, without the card and the word |
+| slack.svg, canva.svg | Slack, Canva | simple-icons 13.0.0, `icons/slack.svg` and `icons/canva.svg` (the drawings CC0-1.0, the marks Salesforce's and Canva's), fetched 2026-12-28; Slack's in the four colors of its logo, Canva's in its turquoise |
 
 Changed here: inline `style` attributes and `<style>` class rules became
 presentation attributes (`fill`, `stroke`), and CSS variables without an

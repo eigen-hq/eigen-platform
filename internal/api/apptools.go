@@ -30,11 +30,11 @@ const appToolPath = "/v0/apps/{name}/tools/{tool}"
 // line: findOperation says what one takes (E-1204).
 func (s *Server) listAppTools(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
-	app, err := s.app(ctx, r.PathValue("name"))
+	p, err := s.personOf(ctx, c)
 	if err != nil {
 		return err
 	}
-	p, err := s.personOf(ctx, c)
+	app, err := s.workplace(ctx, r.PathValue("name"), p)
 	if err != nil {
 		return err
 	}
@@ -66,11 +66,11 @@ func (s *Server) callAppTool(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	ctx, tool := r.Context(), r.PathValue("tool")
-	app, err := s.app(ctx, r.PathValue("name"))
+	p, err := s.personOf(ctx, c)
 	if err != nil {
 		return err
 	}
-	p, err := s.personOf(ctx, c)
+	app, err := s.workplace(ctx, r.PathValue("name"), p)
 	if err != nil {
 		return err
 	}
@@ -211,6 +211,9 @@ func (s *Server) harmless(ctx context.Context, app *cellv1.App, t *appTool, args
 // h holds what MCP 2026-07-28 wants in headers; without it the request is one
 // of the version before, which has no session either at the gateway.
 func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method string, params map[string]any, h http.Header) (json.RawMessage, error) {
+	if isOutside(app) {
+		return s.callOutside(ctx, app, p, method, params)
+	}
 	if app.Spec.MCP == nil || app.Status.MCPEndpoint == "" {
 		return nil, &Error{Status: http.StatusNotFound, Code: "no-mcp", Msg: fmt.Sprintf("%s offers no MCP tools", calledTo(p.Username, app)),
 			Next: []Step{{Text: "Use its own API: find the operation in the description it serves, then call it.", Operation: "findAppApi"},

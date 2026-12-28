@@ -43,7 +43,7 @@
   async function back() {
     const q = new URLSearchParams(location.search);
     const code = q.get("code"), state = q.get("state"), error = q.get("error");
-    if (!code && !error) return;
+    if ((!code && !error) || state?.startsWith("tool.")) return; // a tool's is OwnTools'
     history.replaceState(null, "", location.pathname);
     if (error) {
       said = error === "access_denied" ? "You did not agree, so nothing changed." : `The sign-in did not finish (${q.get("error_description") || error}). Try again.`;

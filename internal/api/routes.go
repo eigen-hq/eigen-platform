@@ -482,6 +482,12 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/me/assistant/signin", RoleNone, s.finishAssistantSignin},
 		{"PATCH", "/v0/me/assistant", RoleNone, s.updateMyAssistant},
 		{"DELETE", "/v0/me/assistant", RoleNone, s.removeMyAssistant},
+		// The tools a person connected outside the cell (E-1602).
+		{"GET", "/v0/me/tools", RoleNone, s.getMyTools},
+		{"POST", "/v0/me/tools", RoleNone, s.connectMyTool},
+		{"POST", "/v0/me/tools/signin", RoleNone, s.finishMyTool},
+		{"DELETE", "/v0/me/tools/{name}", RoleNone, s.disconnectMyTool},
+		{"PUT", "/v0/tool-logins/{name}", RoleAdmin, s.setToolLogin},
 		{"GET", "/v0/assistants", RoleAdmin, s.listAssistants},
 		{"PUT", "/v0/assistants/settings", RoleAdmin, s.setAssistantSettings},
 		{"GET", "/v0/me/assistants", RoleNone, s.getAssistants},

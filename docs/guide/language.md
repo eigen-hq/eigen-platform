@@ -2,7 +2,7 @@
 title: "Choose your language"
 summary: "The console, the sign-in page, mails and the agents speak German or English, each person's own."
 area: Get started
-order: 9
+order: 10
 icon: globe
 page: /me
 ---

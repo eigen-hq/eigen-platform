@@ -20,6 +20,9 @@ const (
 	// lockProposing: an agent's proposal and the checks of its task's
 	// changes as one step.
 	lockProposing = "proposing"
+	// lockMyTools, with a person's ID: their tools from outside the cell and
+	// the renewals of their access.
+	lockMyTools = "tools/"
 	// lockRemote: changes to remote agents and MCP servers and their tokens.
 	lockRemote = "remote"
 	// lockMail: a new mail password and a person's lock, removal or reset

@@ -56,17 +56,21 @@ the tool ran and reported an error
 {~what}; it answered: {a}
   {what}. Seine Antwort: {a}
 
-The outside tool {name} describes {tool} in a way nobody can read
+// {tool}: cell
+The outside tool {name} describes {~tool} in a way nobody can read
   Was das System {name} über sein Werkzeug {tool} sagt, lässt sich nicht lesen
 
 The outside tool {name} offers more than the cell can read
   Das System {name} bietet mehr an, als die Plattform lesen kann
 
-It lists more than 20 pages of tools.
-  Die Liste seiner Werkzeuge ist länger als 20 Seiten.
+Its list of tools is too long.
+  Die Liste seiner Werkzeuge ist zu lang.
 
 Ask its maker for an address with fewer tools.
   Frag den Hersteller nach einer Adresse mit weniger Werkzeugen.
+
+It lists more than 20 pages of tools.
+  Die Liste seiner Werkzeuge ist länger als 20 Seiten.
 
 The outside tool {name} said no
   Das System {name} hat Nein gesagt

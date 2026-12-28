@@ -90,6 +90,8 @@ connectContextEntries
   Connect two entries of the knowledge
 connectMyNotices
   Connect a phone for messages
+connectMyTool
+  Connect a tool of your own
 copyApp
   Copy {on}
   Copy the cell
@@ -192,6 +194,8 @@ disconnectContextEntries
   Separate two entries of the knowledge
 disconnectMyNotices
   Stop messages on one of your phones
+disconnectMyTool
+  Disconnect a tool of your own
 doWork
   Do a step of the IT's work
 editAppFile
@@ -226,6 +230,8 @@ finishAssistantSignin
   Sign your assistant in
 finishMyHandoff
   Finish a step an assistant prepared
+finishMyTool
+  Connect a tool of your own
 finishSetup
   Finish the setup of {on}
   Finish the setup of the cell
@@ -632,6 +638,8 @@ setSharedMailboxApp
 setSharedMailboxPerson
   Let {user} read the shared mailbox {mailbox}
   Let {user} read the shared mailbox
+setToolLogin
+  Set up tools for everyone to connect
 setUnderAttack
   Switch the protection of {on} against attacks
   Switch the protection of the cell against attacks

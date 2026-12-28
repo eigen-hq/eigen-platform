@@ -18,6 +18,11 @@ const (
 	// the API reads it.
 	AppAdminKeySecret = "cell-admin-key"
 	AppAdminKey       = "key"
+	// MyTools starts the names of the sixteen Secrets with people's access to
+	// their own tools outside the cell (E-1602); ToolLogins is the one with
+	// the company's registrations at the makers that want one.
+	MyTools    = "cell-my-tools"
+	ToolLogins = "cell-tool-logins"
 )
 
 // CredentialStore names the Secret that holds app's credentials for owner

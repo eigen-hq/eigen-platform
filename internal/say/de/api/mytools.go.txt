@@ -1,0 +1,131 @@
+This is theirs alone
+  Das gehört nur dieser Person
+
+Only they and their own assistants reach the tools they connected.
+  Die Tools, die jemand verbunden hat, erreichen nur sie selbst und ihre eigenen Assistenten.
+
+They open Your assistant themselves.
+  Sie öffnen „Dein Assistent“ selbst.
+
+Which tool should it be?
+  Welches Tool soll es sein?
+
+It takes the name of one, or an address.
+  Nötig ist der Name eines Tools oder eine Adresse.
+
+See which there are.
+  Sieh nach, welche es gibt.
+
+There is no tool called {name}
+  Ein Tool namens {name} gibt es nicht
+
+It has another name, or is not known here.
+  Es heißt anders oder ist hier nicht bekannt.
+
+Copy it again from the tool's help, where it is called the MCP address.
+  Kopiere sie noch einmal aus der Hilfe des Tools. Dort heißt sie MCP-Adresse.
+
+{title} lets no program sign up by itself
+  Bei {title} kann sich kein Programm selbst anmelden
+
+So it cannot be connected by its address alone.
+  Deshalb reicht die Adresse allein nicht.
+
+Ask its maker for an address with sign-up, or leave it out.
+  Frag den Anbieter nach einer Adresse mit Selbstanmeldung oder lass es weg.
+
+{title} waits for your IT
+  {title} muss erst deine IT einrichten
+
+{title} wants each company to register once. After that everyone here connects it with a click.
+  {title} verlangt, dass sich jede Firma einmal registriert. Danach verbinden es alle hier mit einem Klick.
+
+Register the company with {title}. It takes about five minutes.
+  Registriere die Firma bei {title}. Das dauert etwa fünf Minuten.
+
+Ask those who run the IT for it.
+  Bitte die IT darum.
+
+{title} could not be connected
+  {title} ließ sich nicht verbinden
+
+It did not answer the way tools for assistants do.
+  Es hat nicht so geantwortet, wie es Tools für Assistenten tun.
+
+Try again in a minute. For one you gave by address, copy the address again from its help.
+  Versuche es in einer Minute noch einmal. Hast du eine Adresse eingegeben, kopiere sie noch einmal aus der Hilfe des Tools.
+
+It waits ten minutes, and works once.
+  Sie gilt zehn Minuten und nur einmal.
+
+Connect the tool once more.
+  Verbinde das Tool noch einmal.
+
+This answer came from somewhere else
+  Diese Antwort kam von woanders
+
+It is not from {title}, so nothing was connected.
+  Sie ist nicht von {title}, deshalb wurde nichts verbunden.
+
+That is one tool too many
+  Das ist ein Tool zu viel
+
+{#maxMyTools} are the most one person connects.
+  Mehr als {maxMyTools} kann eine Person nicht verbinden.
+
+Disconnect one you do not use.
+  Trenne eines, das du nicht brauchst.
+
+Nobody here has to register with {name}
+  Bei {name} muss sich hier niemand registrieren
+
+Only some makers want it.
+  Das verlangen nur manche Anbieter.
+
+See which under Your assistant.
+  Welche, steht unter „Dein Assistent“.
+
+One of the two is not whole
+  Eines von beiden ist unvollständig
+
+Both are one line without spaces.
+  Beide sind je eine Zeile ohne Leerzeichen.
+
+Copy them again, each all at once.
+  Kopiere beide noch einmal vollständig.
+
+HTTP {#status} {code}
+  =
+
+for {username}, in their {title}
+  für {username}, in {title}
+
+It does not take this call.
+  Diesen Aufruf nimmt es nicht an.
+
+Try again with other values, or another of its tools.
+  Versuche es mit anderen Angaben oder einem anderen seiner Werkzeuge.
+
+It did not answer, or with an error of its own.
+  Es hat nicht geantwortet oder einen eigenen Fehler gemeldet.
+
+This tool is not connected any more
+  Dieses Tool ist nicht mehr verbunden
+
+It was disconnected under Your assistant.
+  Es wurde unter „Dein Assistent“ getrennt.
+
+Connect it again there.
+  Verbinde es dort wieder.
+
+Its sign-in is not there at the moment.
+  Seine Anmeldung ist gerade nicht erreichbar.
+
+{title} signed your assistant out
+  {title} hat deinen Assistenten abgemeldet
+
+It works in everything else as before.
+  In allem anderen arbeitet er weiter.
+
+Connect {title} again under Your assistant.
+  Verbinde {title} unter „Dein Assistent“ neu.

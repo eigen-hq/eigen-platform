@@ -294,6 +294,9 @@ It may be deleted already.
 It may be old or mistyped.
   Vielleicht ist sie alt, oder ein Tippfehler steckt darin.
 
+It starts with https:// and has no name, password or # in it.
+  Sie muss mit https:// beginnen und darf keinen Namen, kein Passwort und kein # enthalten.
+
 It starts with https://.
   Am Anfang steht https://.
 
@@ -444,6 +447,9 @@ Open it again, then save.
 
 Or ask an admin for a mailbox of your own here.
   Oder frag einen Admin nach einem eigenen Postfach hier.
+
+Other
+  =
 
 Paused
   Pausiert
@@ -848,6 +854,9 @@ This note is too long
 This request is not there any more
   Diese Anfrage gibt es nicht mehr
 
+This sign-in is over
+  Diese Anmeldung ist abgelaufen
+
 This version does not exist there
   Diese Version gibt es dort nicht
 
@@ -1038,6 +1047,9 @@ have
 high
   =
 
+initialize
+  =
+
 install
   =
 
@@ -1063,6 +1075,9 @@ its job did not run
   der Auftrag dafür ist nicht gelaufen
 
 kubernetes
+  =
+
+latest
   =
 
 listing the apps: {error}
@@ -1243,6 +1258,9 @@ the platform
 the spec it writes cannot be read
   das neue Manifest lässt sich nicht lesen
 
+true
+  =
+
 unchanged
   war schon so
 
@@ -1361,6 +1379,9 @@ warn
 {name} of {person}
   {name} von {person}
 
+{name} said no
+  {name} hat Nein gesagt
+
 {name} sent an answer nobody can read
   Die Antwort von {name} lässt sich nicht lesen
 
@@ -1369,6 +1390,9 @@ warn
 
 {titleOf} did not answer
   {titleOf} hat nicht geantwortet
+
+{title} did not do this
+  {title} hat das nicht getan
 
 {title} has no web address
   {title} hat keine Webadresse
@@ -1387,6 +1411,10 @@ warn
 
 {~names} in {@~name}
   {names} in {name}
+
+// {name}: The AI provider
+{~name} does not answer right now
+  {name} antwortet gerade nicht
 
 // {ref}: the default branch
 {~ref} never changes

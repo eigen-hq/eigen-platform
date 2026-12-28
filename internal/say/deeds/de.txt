@@ -90,6 +90,8 @@ connectContextEntries
   Zwei Einträge im Wissen verbinden
 connectMyNotices
   Ein Handy für Nachrichten verbinden
+connectMyTool
+  Ein eigenes Tool verbinden
 copyApp
   {on} kopieren
   Die Plattform kopieren
@@ -192,6 +194,8 @@ disconnectContextEntries
   Zwei Einträge im Wissen trennen
 disconnectMyNotices
   Ein eigenes Handy von den Nachrichten trennen
+disconnectMyTool
+  Ein eigenes Tool trennen
 doWork
   Einen Schritt für die IT erledigen
 editAppFile
@@ -226,6 +230,8 @@ finishAssistantSignin
   Den eigenen Assistenten anmelden
 finishMyHandoff
   Einen vorbereiteten Schritt abschließen
+finishMyTool
+  Ein eigenes Tool verbinden
 finishSetup
   Die Einrichtung von {on} abschließen
   Die Einrichtung von der Plattform abschließen
@@ -632,6 +638,8 @@ setSharedMailboxApp
 setSharedMailboxPerson
   {user} Zugriff auf das geteilte Postfach {mailbox} geben
   {user} Zugriff auf das geteilte Postfach geben
+setToolLogin
+  Tools zum Verbinden für alle einrichten
 setUnderAttack
   Den Schutz von {on} vor Angriffen umschalten
   Den Schutz von der Plattform vor Angriffen umschalten

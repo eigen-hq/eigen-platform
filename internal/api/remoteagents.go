@@ -131,6 +131,18 @@ type remoteCred struct {
 	Token string `json:"token"`
 	// ID binds an MCP server's endpoint to its resource (E-163).
 	ID string `json:"id,omitempty"`
+	// http reaches it, remoteClient when nil: a person's own tool has
+	// another, which stays out of the company's network.
+	http *http.Client
+	// most is how long its list of tools may be, 0 for no limit.
+	most int
+}
+
+func (c remoteCred) client() *http.Client {
+	if c.http != nil {
+		return c.http
+	}
+	return remoteClient
 }
 
 type remoteAgentView struct {

@@ -97,6 +97,9 @@ Other company you switch to
 Key you gave for an app
   Schlüssel, den du für eine App gegeben hast
 
+Tool you connected
+  Tool, das du verbunden hast
+
 Your conversations with the agents
   Deine Gespräche mit den Agenten
 

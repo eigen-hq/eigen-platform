@@ -1,0 +1,35 @@
+How do I register our company with ${maker.title} so that everyone can connect ${names(opens)}?
+  Wie registriere ich unsere Firma bei ${maker.title}, damit alle ${names(opens)} verbinden können?
+
+Connected tools
+  Verbundene Tools
+
+Set up {maker.title}
+  {maker.title} einrichten
+
+Once, in about five minutes. Then everyone here can connect {names(opens)} with their own account.
+  Einmalig, etwa fünf Minuten. Danach können alle hier {names(opens)} mit dem eigenen Konto verbinden.
+
+Create an app for your company at {maker.title}
+  Lege bei {maker.title} eine App für deine Firma an
+
+Open {maker.title}
+  {maker.title} öffnen
+
+Every step
+  Alle Schritte
+
+Enter this as the redirect address there
+  Trage dort diese Weiterleitungsadresse ein
+
+Paste what {maker.title} shows you
+  Füge ein, was {maker.title} dir zeigt
+
+Client ID
+  =
+
+Client secret
+  =
+
+saving this
+  das Speichern

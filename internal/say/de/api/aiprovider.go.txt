@@ -75,10 +75,6 @@ For most providers it ends in /v1.
 Your key is not the reason. Nothing was saved.
   An deinem Schlüssel liegt es nicht. Gespeichert ist nichts.
 
-// {name}: The AI provider
-{~name} does not answer right now
-  {name} antwortet gerade nicht
-
 The trouble is on their side or on the way there. Your key is not the reason, and nothing was saved.
   Die Störung liegt dort oder auf dem Weg dorthin. An deinem Schlüssel liegt es nicht, und gespeichert ist nichts.
 
