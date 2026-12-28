@@ -1,6 +1,5 @@
 <script lang="ts" generics="V extends string">
-  // Sets a value: all it can be on one ground, the picked one raised. What only
-  // switches the view is a Choice, underlined as a tab.
+  // Sets a value: all it can be on one ground, the picked one raised.
   import type { Component } from "svelte";
   type Option = { value: V; label: string; icon?: Component<{ class?: string }>; ink?: string };
   let { value = $bindable(), options, label, standard }: { value: V; options: Option[]; label: string; /** As it comes: its name is bold. */ standard?: V } = $props();

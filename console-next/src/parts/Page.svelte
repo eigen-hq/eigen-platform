@@ -19,7 +19,6 @@
     find = $bindable(),
     findLabel = "Search",
     of,
-    tools,
     children,
     panel,
   }: {
@@ -30,7 +29,6 @@
     findLabel?: string;
     /** What the page shows: until all of it is there it says so, and what did not load. */
     of: { value: unknown; failure?: Failure; again: () => void }[];
-    tools?: Snippet;
     children: Snippet;
     panel?: Snippet;
   } = $props();
@@ -57,7 +55,6 @@
 {#snippet ends()}
   <div class={["ml-auto flex h-full items-center gap-2", searching ? "min-w-0 max-sm:flex-1" : "shrink-0"]}>
     {#if find !== undefined}<Search bind:value={find} bind:open={searching} label={findLabel} />{/if}
-    {@render tools?.()}
   </div>
 {/snippet}
 

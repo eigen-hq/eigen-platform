@@ -5,7 +5,7 @@
   import ResetIcon from "phosphor-svelte/lib/ArrowCounterClockwiseIcon";
   import * as Sidebar from "$lib/components/ui/sidebar";
   import Panel from "../parts/Panel.svelte";
-  import { lists, motion, theme, tiles } from "../shell/look.svelte";
+  import { motion, theme, tiles } from "../shell/look.svelte";
   import { SETTINGS } from "../shell/places";
   import { follow, router, settingsAt } from "../shell/router.svelte";
   import { copy, swap } from "../shell/slide";
@@ -24,14 +24,14 @@
     const now = tab.id, before = was;
     was = now;
     if (!stage || !before || before === now) return;
-    const list = stage, picture = copy(list), box = list.parentElement!, top = box.scrollTop;
+    const list = stage, picture = copy(list), box = list.parentElement!.parentElement!, top = box.scrollTop;
     void tick().then(() => {
       box.scrollTop = 0;
       swap(list, picture, Math.sign(ids.indexOf(now) - ids.indexOf(before)), -top);
     });
   });
 
-  const kept = [theme, lists, tiles, motion];
+  const kept = [theme, tiles, motion];
   const asItCame = $derived(bar.open && kept.every((c) => c.value === c.standard));
   function reset() {
     kept.forEach((c) => c.reset());
@@ -48,11 +48,14 @@
       {/each}
     </nav>
   {/snippet}
-  <div bind:this={stage}>
-    {#each SETTINGS as s (s.id)}
-      {@const View = views[s.id]}
-      <div class={["flex flex-col gap-1", s !== tab && "hidden"]}><View /></div>
-    {/each}
+  <!-- What goes and what comes lie over each other in here, both inside the panel's edge. -->
+  <div class="relative">
+    <div bind:this={stage}>
+      {#each SETTINGS as s (s.id)}
+        {@const View = views[s.id]}
+        <div class={["flex flex-col gap-1", s !== tab && "hidden"]}><View /></div>
+      {/each}
+    </div>
   </div>
   {#snippet foot()}
     {#if tab.id === "appearance"}

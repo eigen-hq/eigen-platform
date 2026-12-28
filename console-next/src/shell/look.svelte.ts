@@ -46,20 +46,3 @@ export const motion = new Choice("motion-ms", TIMES, "300", (v) => {
   root.style.setProperty("--fold-ms", `${TIMES[Math.max(0, TIMES.indexOf(v) - 1)]}ms`);
 });
 export const tiles = new Choice("tile-size", ["small", "normal", "large"] as const, "normal", (v) => (root.dataset.tiles = v));
-/** How a page that has both opens: as one had it last, or always the same. */
-export const lists = new Choice("open-lists-as", ["last", "tiles", "rows"] as const, "last");
-
-export type View = "tiles" | "rows";
-/** Tiles or rows on a page: picked there, it stays so until one leaves it. */
-export function view() {
-  let now = $derived<View>(lists.value === "last" ? (localStorage.getItem("apps-view") === "rows" ? "rows" : "tiles") : lists.value);
-  return {
-    get as() {
-      return now;
-    },
-    set as(v: View) {
-      now = v;
-      localStorage.setItem("apps-view", v);
-    },
-  };
-}

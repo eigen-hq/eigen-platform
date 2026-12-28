@@ -42,3 +42,10 @@ export const holds = (find: string, ...texts: (string | undefined)[]) => {
   const f = find.trim().toLowerCase();
   return !f || texts.some((t) => t?.toLowerCase().includes(f));
 };
+
+/** What belongs together under one title, in the order it comes. */
+export function under<T>(items: T[], title: (item: T) => string): { title: string; items: T[] }[] {
+  const parts = new Map<string, T[]>();
+  for (const i of items) parts.set(title(i), [...(parts.get(title(i)) ?? []), i]);
+  return [...parts].map(([title, items]) => ({ title, items }));
+}

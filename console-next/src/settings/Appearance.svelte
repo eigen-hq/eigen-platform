@@ -1,18 +1,16 @@
 <script lang="ts">
-  import LastIcon from "phosphor-svelte/lib/ClockCounterClockwiseIcon";
   import SystemIcon from "phosphor-svelte/lib/DesktopIcon";
   import NormalIcon from "phosphor-svelte/lib/GridFourIcon";
   import SmallIcon from "phosphor-svelte/lib/GridNineIcon";
   import DarkIcon from "phosphor-svelte/lib/MoonIcon";
   import ColorIcon from "phosphor-svelte/lib/PaintBucketIcon";
-  import RowsIcon from "phosphor-svelte/lib/RowsIcon";
   import OpenIcon from "phosphor-svelte/lib/SidebarIcon";
   import FoldedIcon from "phosphor-svelte/lib/SidebarSimpleIcon";
   import LargeIcon from "phosphor-svelte/lib/SquareIcon";
   import LightIcon from "phosphor-svelte/lib/SunIcon";
   import * as Sidebar from "$lib/components/ui/sidebar";
   import Value from "../parts/Value.svelte";
-  import { color, lists, motion, theme, tiles } from "../shell/look.svelte";
+  import { color, motion, theme, tiles } from "../shell/look.svelte";
   import Flight from "./Flight.svelte";
   import Row from "./Row.svelte";
 
@@ -37,9 +35,6 @@
 </Row>
 <Row label="Side bar">
   <Value label="Side bar" bind:value={() => (bar.open ? "open" : "folded"), (v) => bar.setOpen(v === "open")} standard="open" options={[{ value: "folded", label: "Folded", icon: FoldedIcon }, { value: "open", label: "Open", icon: OpenIcon }]} />
-</Row>
-<Row label="Show apps as">
-  <Value label="Show apps as" bind:value={lists.value} standard={lists.standard} options={[{ value: "last", label: "As last time", icon: LastIcon }, { value: "tiles", label: "Tiles", icon: NormalIcon }, { value: "rows", label: "Rows", icon: RowsIcon }]} />
 </Row>
 <Row label="Tile size">
   <Value label="Tile size" bind:value={tiles.value} standard={tiles.standard} options={[{ value: "small", label: "Small", icon: SmallIcon }, { value: "normal", label: "Normal", icon: NormalIcon }, { value: "large", label: "Large", icon: LargeIcon }]} />
