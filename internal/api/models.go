@@ -245,12 +245,20 @@ type modelsRequest struct {
 // another amount in the same form, or any time later.
 const firstMonthly = 50
 
+// firstOwnApps is what each person's own apps may spend a month from the
+// first provider on (E-1670), within the limit for everything.
+const firstOwnApps = 5
+
 // limit is b with the month's limit that comes with provider p: the one
 // asked for, else the first one for a cell that never paid for a model.
 // changed says whether it is another. A server of their own costs nothing
-// and brings none.
+// and brings none. The very first provider also opens the models to
+// people's own apps, unless somebody set a budget before.
 func (req modelsRequest) limit(b Budget, before cell.ModelsView, p cell.ModelProvider) (_ Budget, changed bool) {
-	was := b.Monthly
+	was, own := b.Monthly, b.OwnApps
+	if len(before.Providers) == 0 && b.Monthly == 0 && len(b.Agents)+len(b.Departments)+len(b.Apps)+len(b.Keys) == 0 && b.OwnApps == 0 {
+		b.OwnApps = firstOwnApps
+	}
 	switch {
 	case req.Monthly != nil:
 		b.Monthly = *req.Monthly
@@ -260,7 +268,7 @@ func (req modelsRequest) limit(b Budget, before cell.ModelsView, p cell.ModelPro
 	default:
 		b.Monthly = firstMonthly
 	}
-	return b, b.Monthly != was
+	return b, b.Monthly != was || b.OwnApps != own
 }
 
 // provider is the request's provider, checked as far as it goes without

@@ -265,6 +265,7 @@ spec:
   # themselves (E-1194). A new version of a document has the rights of its
   # first.
   knowledge:
+    read: true
     shared:
       - table: documents_document
         where: >-

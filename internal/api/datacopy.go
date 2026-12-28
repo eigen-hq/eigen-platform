@@ -121,12 +121,23 @@ func (s *Server) askDataCopy(w http.ResponseWriter, r *http.Request, c *Caller) 
 			db.Size = room
 		}
 	}
-	patch, err := json.Marshal(map[string]any{"needs": map[string]any{"database": db}})
+	needs := map[string]any{"database": db}
+	closes := ""
+	if app.Spec.Internet() {
+		// An own app has the internet from the start (E-1670); with company
+		// data in it that is a decision of its own.
+		needs["internet"] = false
+		closes = " The internet closes for it, until its owner opens it again."
+	}
+	if len(app.Spec.Needs.Models) > 0 {
+		closes += " It uses the AI models, which then read the copy too."
+	}
+	patch, err := json.Marshal(map[string]any{"needs": needs})
 	if err != nil {
 		return err
 	}
 	reason := fmt.Sprintf("Put a copy of the data of %s, from its backup of %s (%s), into %s, the own app of %s. Only %s opens it; it replaces what its database holds now, and goes when the app goes.",
-		src.Title, src.At.UTC().Format("2006-01-02 15:04 UTC"), src.Size, app.Name, app.Spec.Owner, app.Spec.Owner)
+		src.Title, src.At.UTC().Format("2006-01-02 15:04 UTC"), src.Size, app.Name, app.Spec.Owner, app.Spec.Owner) + closes
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: reason, Risk: "medium",
 		Patch: &apiextensionsv1.JSON{Raw: patch}})
 }

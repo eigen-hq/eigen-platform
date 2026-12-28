@@ -47,7 +47,7 @@ func sized(p *corev1.PersistentVolumeClaim, size string) *corev1.PersistentVolum
 // copy away from where the volume is in use, and only there.
 func TestKeepCopies(t *testing.T) {
 	ctx := context.Background()
-	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{SecondCopy: true}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{SecondCopy: new(true)}}
 	c := fakeClient(longhornCell(), machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionTrue),
 		sized(claim("app-notes", "files", "pv-a", nil), "1Gi"), sized(claim("app-notes", "db-1", "pv-b", nil), "2Gi"),
 		volume("pv-a", 1, "m1"), volume("pv-b", 2, ""),
@@ -87,7 +87,7 @@ func TestKeepCopies(t *testing.T) {
 	}
 	keep(cellv1.DataStatus{Size: size, Volumes: 2, Copied: 2, SecondCopy: cellv1.CopyOn})
 
-	app.Spec.SecondCopy = false
+	app.Spec.SecondCopy = new(false)
 	keep(cellv1.DataStatus{Size: size, Volumes: 2, Copied: 2, SecondCopy: cellv1.CopyOff})
 	if replicas("pv-a") != 1 || replicas("pv-b") != 1 {
 		t.Fatalf("copies: %d %d", replicas("pv-a"), replicas("pv-b"))
@@ -108,10 +108,73 @@ func TestKeepCopies(t *testing.T) {
 		t.Errorf("copies left: %v", left)
 	}
 	// A personal app keeps one copy, whatever its spec says.
-	app.Spec.SecondCopy, app.Spec.Owner = true, "alice"
+	app.Spec.SecondCopy, app.Spec.Owner = new(true), "alice"
 	keep(cellv1.DataStatus{Size: size, Volumes: 2, Copied: 1, SecondCopy: cellv1.CopyOff})
 	if replicas("pv-a") != 1 {
 		t.Errorf("a personal app's copies: %d", replicas("pv-a"))
+	}
+}
+
+// Nobody has to ask for a second copy (E-1673): it comes with the second
+// machine where a disk has room for it beside what other apps still copy,
+// stays while a machine is down, and goes with the last place for it. What
+// a person dropped stays dropped.
+func TestSecondCopyByItself(t *testing.T) {
+	ctx := context.Background()
+	holding := func(name, ns string, copies, size int64) *unstructured.Unstructured {
+		v := volume(name, copies, "m1")
+		v.Object["status"].(map[string]any)["actualSize"] = size * giB
+		v.Object["status"].(map[string]any)["kubernetesStatus"] = map[string]any{"namespace": ns}
+		return v
+	}
+	one, two := machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionTrue)
+	far := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesConfig}, Data: map[string]string{"m1": `{"site":"fra"}`}}
+	for name, c := range map[string]struct {
+		app    cellv1.App
+		asks   int64 // what other volumes on m2 ask for, of 140 GiB it may promise
+		free   int64 // on m2, a quarter of its 100 GiB is never given away
+		copies int64 // the volume asks for before
+		others int64 // what another app still copies
+		more   []client.Object
+		want   int64
+		is     string
+	}{
+		"one machine":                {free: 90, copies: 1, want: 1, is: cellv1.CopyOff},
+		"a second one":               {free: 90, copies: 1, more: []client.Object{two}, want: 2, is: cellv1.CopyCopying},
+		"no room there":              {free: 30, copies: 1, more: []client.Object{two}, want: 1, is: cellv1.CopyOff},
+		"no more to promise":         {free: 90, asks: 135, copies: 1, more: []client.Object{two}, want: 1, is: cellv1.CopyOff},
+		"room another app takes":     {free: 40, copies: 1, others: 10, more: []client.Object{two}, want: 1, is: cellv1.CopyOff},
+		"a machine is down":          {free: 90, copies: 2, more: []client.Object{machine("m2", corev1.ConditionUnknown)}, want: 2, is: cellv1.CopyWaiting},
+		"down before it began":       {free: 90, copies: 1, more: []client.Object{machine("m2", corev1.ConditionUnknown)}, want: 1, is: cellv1.CopyOff},
+		"the other machine is gone":  {free: 90, copies: 2, want: 1, is: cellv1.CopyOff},
+		"held in one place":          {app: cellv1.App{Spec: cellv1.AppSpec{Placement: cellv1.Placement{Site: "fra"}}}, free: 90, copies: 1, more: []client.Object{two, far}, want: 1, is: cellv1.CopyOff},
+		"turned off":                 {app: cellv1.App{Spec: cellv1.AppSpec{SecondCopy: new(false)}}, free: 90, copies: 1, more: []client.Object{two}, want: 1, is: cellv1.CopyOff},
+		"dropped before it was so":   {app: cellv1.App{ObjectMeta: metav1.ObjectMeta{Annotations: map[string]string{cellv1.AnnotationChosen: `["secondCopy"]`}}}, free: 90, copies: 1, more: []client.Object{two}, want: 1, is: cellv1.CopyOff},
+		"asked for, no room":         {app: cellv1.App{Spec: cellv1.AppSpec{SecondCopy: new(true)}}, free: 30, copies: 1, more: []client.Object{two}, want: 1, is: cellv1.CopyWaiting},
+		"a copy to try something on": {app: cellv1.App{Spec: cellv1.AppSpec{CopyOf: &cellv1.CopyOf{App: "wiki"}}}, free: 90, copies: 1, more: []client.Object{two}, want: 1, is: cellv1.CopyOff},
+	} {
+		v := holding("pv-a", "app-notes", c.copies, 10)
+		v.Object["spec"].(map[string]any)["size"] = fmt.Sprint(10 * giB)
+		objects := append([]client.Object{longhornCell(), one.DeepCopy(), sized(claim("app-notes", "files", "pv-a", nil), "10Gi"), v, replica("pv-a", "m1", ""),
+			longhornNode("m1", 100*giB, 90*giB, 0), longhornNode("m2", 100*giB, c.free*giB, c.asks*giB)}, c.more...)
+		if c.others > 0 {
+			objects = append(objects, holding("pv-o", "app-other", 2, c.others), replica("pv-o", "m1", ""))
+		}
+		for i := range objects {
+			objects[i] = objects[i].DeepCopyObject().(client.Object)
+		}
+		app := &c.app
+		app.Name = "notes"
+		cl := fakeClient(objects...)
+		if err := (&AppReconciler{Client: cl}).keepCopies(ctx, app); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if err := cl.Get(ctx, client.ObjectKeyFromObject(v), v); err != nil {
+			t.Fatal(err)
+		}
+		if n, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas"); n != c.want || app.Status.Data.SecondCopy != c.is {
+			t.Errorf("%s: %d copies, %s; want %d, %s", name, n, app.Status.Data.SecondCopy, c.want, c.is)
+		}
 	}
 }
 
@@ -119,7 +182,7 @@ func TestKeepCopies(t *testing.T) {
 // quarters full with it: Longhorn itself stops only at 95 % (E-1053).
 func TestSecondCopyWaitsForDisk(t *testing.T) {
 	ctx := context.Background()
-	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{SecondCopy: true}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{SecondCopy: new(true)}}
 	a, b := volume("pv-a", 1, "m1"), volume("pv-b", 1, "m1")
 	for _, v := range []*unstructured.Unstructured{a, b} {
 		if err := unstructured.SetNestedField(v.Object, 6*giB, "status", "actualSize"); err != nil {
@@ -212,8 +275,8 @@ func TestMoveCopied(t *testing.T) {
 		return p
 	}
 	base := fakeClient(machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionUnknown),
-		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{SecondCopy: true}},
-		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}},
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{SecondCopy: new(true)}},
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{SecondCopy: new(false)}},
 		claim("app-notes", "files", "pv-a", nil), claim("app-notes", "db-1", "pv-c", nil), claim("app-wiki", "files", "pv-b", nil),
 		replica("pv-a", "m1", ""), replica("pv-a", "m2", ""), replica("pv-c", "m2", ""), replica("pv-c", "m1", "2026-12-04T09:00:00Z"),
 		replica("pv-b", "m1", ""), replica("pv-b", "m2", ""),

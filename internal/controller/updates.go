@@ -61,6 +61,9 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 	if runs, err := platformUpdateRuns(ctx, u.Reader, now); err != nil || runs {
 		return err
 	}
+	if restarts, err := machineRestarts(ctx, u.Reader, now); err != nil || restarts {
+		return err
+	}
 	entries, err := followedEntries(ctx, u.Reader, u.Catalog, now)
 	if err != nil {
 		return err

@@ -61,8 +61,26 @@ New builds of your own apps now apply by themselves.
 New builds of your own apps now wait for an admin.
   Neue Versionen deiner eigenen Apps warten jetzt auf einen Admin.
 
+Restarts of your machines
+  Neustarts deiner Server
+
+after an update of their system
+  nach einem Update ihres Systems
+
+In the update window
+  Im Zeitfenster für Updates
+
+Your machines now restart in the update window, one after the other.
+  Deine Server starten jetzt im Zeitfenster für Updates neu, einer nach dem anderen.
+
+Your machines now restart only when somebody does it.
+  Deine Server starten jetzt nur neu, wenn es jemand tut.
+
 Window opens
   Zeitfenster ab
 
 New builds
   Eigene Apps
+
+Restarts
+  Neustarts

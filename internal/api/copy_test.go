@@ -28,7 +28,7 @@ func TestCopyApp(t *testing.T) {
 	notes.Spec.Access.Ports = []cellv1.Port{{Name: "ssh", Port: 22, Protocol: "TCP"}}
 	notes.Spec.Access.Hosts = []cellv1.Host{{Name: "call", Subdomain: "call"}}
 	notes.Spec.MCP = &cellv1.MCP{Path: "/mcp"}
-	notes.Spec.SecondCopy, notes.Spec.TraceModels, notes.Spec.Knowledge = true, true, &cellv1.Knowledge{Read: true}
+	notes.Spec.SecondCopy, notes.Spec.TraceModels, notes.Spec.Knowledge = new(true), true, &cellv1.Knowledge{Read: true}
 	copied := installed("old-copy", "oidc")
 	copied.Spec.CopyOf = &cellv1.CopyOf{App: "old", Backup: "old-1"}
 	h := newHarness(t, notes.DeepCopy(), installed("plain", "none"), copied.DeepCopy(), backup.DeepCopy())

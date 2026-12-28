@@ -9,6 +9,7 @@ mailDomain string
 rounds string
 updates object
 updates.hours integer
+updates.restarts string
 updates.sourceUpdates string
 updates.start integer
 updates.timeZone string

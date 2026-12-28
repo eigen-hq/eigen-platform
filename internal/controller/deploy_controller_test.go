@@ -136,13 +136,13 @@ func TestDeployImagePersonal(t *testing.T) {
 	})
 }
 
-// An own app that wants the internet waits for its owner's yes or no; one
-// refused installs without it (E-491).
+// An own app that wants a port outside waits for its owner's yes or no; one
+// refused installs without it, with the internet every own app has (E-491, E-1670).
 func TestDeployAsksOwner(t *testing.T) {
 	ctx := context.Background()
 	registry.Store("ghcr.io/o/whoami:1.0", &oci.Image{Repository: "ghcr.io/o/whoami", Tag: "1.0", Digest: testDigest,
 		Platforms: []string{"linux/amd64", "linux/arm64"}, Ports: []int32{8080}})
-	text := "apiVersion: cell.internal/v1alpha1\nkind: App\nmetadata: {name: feeds}\nspec:\n  version: \"1.0\"\n  source: {image: {repository: ghcr.io/o/whoami}}\n  needs: {internet: true}\n  access: {port: 8080, auth: {mode: proxy}}\n"
+	text := "apiVersion: cell.internal/v1alpha1\nkind: App\nmetadata: {name: feeds}\nspec:\n  version: \"1.0\"\n  source: {image: {repository: ghcr.io/o/whoami}}\n  needs: {outbound: [{port: 993, purpose: mail}]}\n  access: {port: 8080, auth: {mode: proxy}}\n"
 	if err := k8s.Create(ctx, &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-feeds"}, Spec: cellv1.DeploySpec{
 		Input: cellv1.DeployInput{Kind: "manifest", Text: text}, Requester: cellv1.Requester{Kind: "Human", Name: "ada"}}}); err != nil {
 		t.Fatal(err)
@@ -150,16 +150,16 @@ func TestDeployAsksOwner(t *testing.T) {
 	stage(t, "dep-feeds", cellv1.DeployUnderstood)
 	startDeploy(t, "dep-feeds", cellv1.DeployStart{By: "ada", ByID: "uid-ada", Name: "feeds", Mode: "personal", Owner: "ada"})
 	d := stage(t, "dep-feeds", cellv1.DeployWaitingForYou)
-	if len(d.Status.Asks) != 1 || d.Status.Asks[0].Key != cellv1.WishInternet || d.Status.Question != "It wants to reach the internet. Allow it?" {
+	if len(d.Status.Asks) != 1 || d.Status.Asks[0].Key != "outbound:993/TCP" || !strings.Contains(d.Status.Question, "port 993") {
 		t.Fatalf("asks %+v %q", d.Status.Asks, d.Status.Question)
 	}
-	d.Spec.Answers.Refused = []string{cellv1.WishInternet}
+	d.Spec.Answers.Refused = []string{"outbound:993/TCP"}
 	if err := k8s.Update(ctx, d); err != nil {
 		t.Fatal(err)
 	}
 	var cr cellv1.ChangeRequest
 	eventually(t, func() error { return k8s.Get(ctx, client.ObjectKey{Name: "dep-feeds-r0"}, &cr) })
-	if cr.Spec.Approval.By != cellv1.PolicyPersonal || strings.Contains(string(cr.Spec.Patch.Raw), "internet") {
+	if cr.Spec.Approval.By != cellv1.PolicyPersonal || strings.Contains(string(cr.Spec.Patch.Raw), "993") || !strings.Contains(string(cr.Spec.Patch.Raw), `"internet":true`) {
 		t.Errorf("change %s: %s", cr.Spec.Approval.By, cr.Spec.Patch.Raw)
 	}
 }

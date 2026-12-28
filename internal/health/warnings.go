@@ -539,7 +539,7 @@ func checkSystems(nodes []corev1.Node, now time.Time) []Result {
 	var out []Result
 	for _, n := range nodes {
 		says := append(strings.Split(n.Annotations[cell.SystemAnnotation], " "), "", "")
-		updates, waits, clock := says[0], says[1], says[2]
+		updates, clock := says[0], says[2]
 		r := Result{Layer: Machine, Component: n.Name, Severity: Warn, Notify: true}
 		if updates == "off" {
 			r.ID, r.Grace = "system-updates/"+n.Name, systemGrace
@@ -547,8 +547,8 @@ func checkSystems(nodes []corev1.Node, now time.Time) []Result {
 				"sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades"
 			out = append(out, r)
 		}
-		since, err := strconv.ParseInt(waits, 10, 64)
-		if waited := now.Sub(time.Unix(since, 0)); err == nil && since > 0 && waited > restartAfter {
+		since := cell.WaitsForRestart(&n)
+		if waited := now.Sub(since); !since.IsZero() && waited > restartAfter {
 			r.ID, r.Grace = "reboot/"+n.Name, 0
 			r.Detail = fmt.Sprintf("An update of its system has waited %s for a restart. Until then the old version runs, with holes that are known by now. "+
 				"Restart the machine at a quiet hour, with the restart button at its hosting provider or on the machine itself: its apps are away for a few minutes", days(waited))

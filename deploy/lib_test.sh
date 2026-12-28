@@ -998,7 +998,7 @@ check "node.sh turns the boot step on for both roles, and the service guard" 1 "
 unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_unit sysctl
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
-eval "$(functions "$here/node.sh" watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s system_state disk_faults watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit)"
+eval "$(functions "$here/node.sh" watchdog_next planned_work restart_now disk_full certificate_ends machine_addresses6 stable_ip6s system_state disk_faults watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit)"
 # The machine's own IPv6 addresses, on all its interfaces (E-435).
 ip() {
   case $* in
@@ -1061,7 +1061,8 @@ k3s() {
       printf 'on\n%s\n' "${MAILED:-}"
       if [ -f "$tmp/state" ]; then sed 's/cell[^=]*=//g' "$tmp/state"; else echo '||'; fi
       echo "${UNTIL:-}"
-      [ -z "${MARK:-}" ] || echo "$MARK ${MARK_AT:-$n}"
+      if [ -n "${MARK:-}" ]; then echo "$MARK ${MARK_AT:-$n}"; else echo; fi
+      echo "${RESTART:-}"
       ;;
     *cell.internal/addresses6=*) echo "${*: -3:1}|${*: -2:1}|${*: -1}" >"$tmp/state" && echo "${*: -2:1}" >>"$tmp/disks" && echo "${*: -1}" >>"$tmp/states" ;;
     *annotate*cell.internal/planned*) echo "planned ${*: -1}" >>"$wlog" ;;
@@ -1209,6 +1210,45 @@ watch 3
 rm "$WATCHDOG_ROOT/run/reboot-required"
 watch 1
 check "one waits for a restart since it was first seen, then none" "cell.internal/system=on $t set cell.internal/system=on 0 set" "$(xargs <"$tmp/states")"
+# The restart an update waits for (E-1674): when the operator says so for
+# these minutes, and nothing here speaks against it.
+flock() { [ -z "${INSTALLING:-}" ]; }
+RESTART=$((n + 150)) watch 1
+check "no update waits: no restart" "" "$(did)"
+touch "$WATCHDOG_ROOT/run/reboot-required"
+watch 1
+check "nobody said it may: no restart" "" "$(did)"
+RESTART=$n watch 1
+check "a word that ran out counts no more" "" "$(did)"
+RESTART=$((n + 86400)) watch 1
+check "nor one for longer than the operator gives" "" "$(did)"
+RESTART=$((n + 299)) watch 1
+check "nor one so new that the operator has not looked again" "" "$(did)"
+echo $$ >"$WATCHDOG_ROOT/run/cell-node.updating"
+touch -d '16 minutes ago' "$WATCHDOG_ROOT/run/cell-node.updating"
+RESTART=$((n + 150)) watch 1
+check "not while a slow node.sh still runs" "" "$(did)"
+rm "$WATCHDOG_ROOT/run/cell-node.updating"
+RESTART=$((n + 150)) INSTALLING=1 watch 1
+check "not while an installation runs" "" "$(did)"
+RESTART=$((n + 150)) FULL=' 96%   3%' watch 1
+check "not on a full disk" "" "$(did)"
+RESTART=$((n + 150)) UNTIL=$((n + 600)) watch 1
+check "not during an admin's planned work" "" "$(did)"
+watch 1
+RESTART=$((n + 150)) HUNG=1 watch 1
+check "not while something is wrong" "" "$(did)"
+watch 1
+RESTART=$((n + 150)) watch 1
+check "else the machine restarts" "systemctl reboot" "$(did)"
+RESTART=$((n + 150)) watch 1
+check "one that did not help is not repeated the same night" "" "$(did)"
+n=$((n + 72000))
+RESTART=$((n + 150)) watch 1
+check "but the next" "systemctl reboot" "$(did)"
+rm "$WATCHDOG_ROOT/run/reboot-required"
+watch 1
+unset -f flock
 rm "$tmp/states"
 CLOCK=no watch 2
 CLOCK='' watch 1
@@ -1351,7 +1391,7 @@ SYSTEM=stopping watchdog_shutdown k3s-agent https://server:6443
 check "at a shutdown the Node says it is planned" "planned cell.internal/planned=$n shutdown $n" "$(did)"
 check "the unit that says so stops before k3s" "After=network-online.target k3s.service k3s-agent.service:ExecStop=/usr/local/sbin/cell-watchdog --shutdown k3s https://s:6443" "$(planned_unit 'k3s https://s:6443' | grep -E '^(After|ExecStop)=' | paste -sd: -)"
 unset WATCHDOG_ROOT MAILED report
-unset -f date hostname sync timeout systemctl df curl k3s unattended-upgrade apt-config timedatectl system_state disk_faults smartctl watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
+unset -f date hostname sync timeout systemctl df curl k3s unattended-upgrade apt-config timedatectl system_state disk_faults smartctl watch did watchdog_next planned_work restart_now watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
 
 # install.sh starts node.sh as a process of its own: it passes every pin
 # node.sh needs.

@@ -15,6 +15,7 @@ metadata:
     cell.internal/category: Teamwork
     cell.internal/follows: minor
     cell.internal/follows-after-days: "3"
+    cell.internal/shared: "true"
     cell.internal/capabilities: projects
 spec:
   title: Kaneo

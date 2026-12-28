@@ -6,6 +6,8 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strconv"
+	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -46,9 +48,15 @@ func goodCopies(ctx context.Context, rd client.Reader) (map[string]map[string]st
 	return good, nil
 }
 
+// copying lets one app at a time find room for its second copy: when a
+// machine joins, all of them look at once (E-1673).
+var copying sync.Mutex
+
 // keepCopies sets how many copies each of the app's Longhorn volumes
-// keeps: two with spec.secondCopy, else one (E-244); a personal app keeps
-// one. Only claims bound to their volume count, so a claim cannot name
+// keeps: two with a second copy, else one (E-244); a personal app keeps
+// one. A second copy the platform makes by itself (E-1673) starts only with
+// two machines ready and room on a disk, stays while a machine is down, and
+// goes when the app has only one machine left to be on. Only claims bound to their volume count, so a claim cannot name
 // another app's volume. Claims made later (a
 // move, a restore) get theirs on the next pass. A second copy waits while no
 // other machine's disk keeps a quarter free with it: Longhorn would fill the
@@ -84,11 +92,20 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 		return (p.Site == "" || m.Site == p.Site) && (!p.Sensitive || m.Trusted)
 	}
 	held := map[string]bool{}
-	on := app.Spec.SecondCopy && app.Spec.Owner == ""
-	want := int64(1)
+	on, byItself := app.KeepsCopy()
+	ready := 0
 	if on {
-		want = 2
+		n, all, err := cell.Places(ctx, rd, &app.Spec)
+		if err != nil {
+			return err
+		}
+		ready, on = n, !byItself || all > 1
 	}
+	if on {
+		copying.Lock()
+		defer copying.Unlock()
+	}
+	asks := false // for a second copy of any volume
 	d := &cellv1.DataStatus{SecondCopy: cellv1.CopyOff}
 	var disks []health.Disk
 	full := false
@@ -118,6 +135,10 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 		}
 		spec := map[string]any{}
 		n, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas")
+		want := int64(1)
+		if on && (!byItself || ready > 1 || n > 1) {
+			want = 2
+		}
 		if n != want {
 			spec["numberOfReplicas"] = want
 		}
@@ -125,16 +146,17 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 		// not show yet.
 		if want == 2 && len(copies) < 2 {
 			if disks == nil {
-				if disks, _, err = health.Disks(ctx, rd); err != nil {
+				if disks, err = roomForCopies(ctx, rd, Namespace(app.Name), good); err != nil {
 					return err
 				}
 			}
 			holds, _, _ := unstructured.NestedFieldNoCopy(v.Object, "status", "actualSize")
-			if !takeCopy(disks, wholeNumber(holds), func(node string) bool { return allowed(node) && copies[node] == "" }) && n < want {
+			if !takeCopy(disks, wholeNumber(holds), volumeSize(v), func(node string) bool { return allowed(node) && copies[node] == "" }) && n < want {
 				delete(spec, "numberOfReplicas")
 				full = true
 			}
 		}
+		asks = asks || want == 2 && (n == 2 || spec["numberOfReplicas"] != nil)
 		if have, _, _ := unstructured.NestedStringSlice(v.Object, "spec", "nodeSelector"); !slices.Equal(have, sel) && len(have)+len(sel) > 0 {
 			spec["nodeSelector"] = sel
 		}
@@ -177,40 +199,76 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 	}
 	d.Machines = slices.Sorted(maps.Keys(held))
 	switch {
-	case !on:
+	case !on, byItself && !asks:
 	case d.Copied == d.Volumes:
 		d.SecondCopy = cellv1.CopyOn
+	case ready < 2 || full:
+		// A copy is of use only on a machine the app can start on.
+		d.SecondCopy = cellv1.CopyWaiting
 	default:
 		d.SecondCopy = cellv1.CopyCopying
-		// A copy is of use only on a machine the app can start on.
-		if n, err := cell.Machines(ctx, rd, &app.Spec); err != nil {
-			errs = append(errs, err)
-		} else if n < 2 || full {
-			d.SecondCopy = cellv1.CopyWaiting
-		}
 	}
 	app.Status.Data = d
 	return errors.Join(errs...)
 }
 
-// takeCopy takes size from the roomiest disk of a machine that may hold the
-// copy, or says that none has so much. Where Longhorn reported no disk yet,
-// it decides.
-func takeCopy(disks []health.Disk, size int64, may func(node string) bool) bool {
-	best := -1
+// roomForCopies are the disks with their room (health.Disks) less what the
+// copies other apps' volumes still wait for will take: the disks do not show
+// it yet. ns is the app that asks; it counts its own.
+func roomForCopies(ctx context.Context, rd client.Reader, ns string, good map[string]map[string]string) ([]health.Disk, error) {
+	disks, _, err := health.Disks(ctx, rd)
+	if err != nil {
+		return nil, err
+	}
+	list := &unstructured.UnstructuredList{}
+	list.SetGroupVersionKind(gvkVolume.GroupVersion().WithKind("VolumeList"))
+	if err := rd.List(ctx, list, client.InNamespace("longhorn-system")); err != nil {
+		return nil, err
+	}
+	for _, v := range list.Items {
+		of, _, _ := unstructured.NestedString(v.Object, "status", "kubernetesStatus", "namespace")
+		n, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas")
+		if have := good[v.GetName()]; of != ns && int64(len(have)) < n {
+			holds, _, _ := unstructured.NestedFieldNoCopy(v.Object, "status", "actualSize")
+			if !takeCopy(disks, wholeNumber(holds), volumeSize(&v), func(node string) bool { return have[node] == "" }) {
+				// It fits nowhere and waits; whatever comes after it does too.
+				for i := range disks {
+					disks[i].Free = 0
+				}
+			}
+		}
+	}
+	return disks, nil
+}
+
+// takeCopy takes what a volume holds from the roomiest disk of a machine that
+// may have the copy, and the size it asks for from what that disk may promise,
+// which Longhorn holds to; or says that no disk has so much. Where Longhorn
+// reported no disk yet, it decides.
+func takeCopy(disks []health.Disk, holds, size int64, may func(node string) bool) bool {
+	best, any := -1, false
 	for i, d := range disks {
-		if may(d.Machine) && (best < 0 || d.Free > disks[best].Free) {
+		if !may(d.Machine) {
+			continue
+		}
+		any = true
+		if d.Free >= max(holds, 1) && d.Promise >= size && (best < 0 || d.Free > disks[best].Free) {
 			best = i
 		}
 	}
 	if best < 0 {
-		return true
+		return !any
 	}
-	if disks[best].Free < max(size, 1) {
-		return false
-	}
-	disks[best].Free -= size
+	disks[best].Free -= holds
+	disks[best].Promise -= size
 	return true
+}
+
+// volumeSize is how much a Longhorn volume may grow to hold.
+func volumeSize(v *unstructured.Unstructured) int64 {
+	s, _, _ := unstructured.NestedString(v.Object, "spec", "size")
+	n, _ := strconv.ParseInt(s, 10, 64)
+	return n
 }
 
 // deleteReplica deletes a Longhorn replica by name.
@@ -237,7 +295,8 @@ func (h *HealthChecker) moveCopied(ctx context.Context, cfg cell.Config, now tim
 		return err
 	}
 	apps.Items = slices.DeleteFunc(apps.Items, func(a cellv1.App) bool {
-		return !a.Spec.SecondCopy || a.Spec.Owner != "" || !a.DeletionTimestamp.IsZero()
+		on, _ := a.KeepsCopy()
+		return !on || !a.DeletionTimestamp.IsZero()
 	})
 	if len(apps.Items) == 0 {
 		return nil
@@ -247,8 +306,13 @@ func (h *HealthChecker) moveCopied(ctx context.Context, cfg cell.Config, now tim
 		return err
 	}
 	down := map[string]bool{}
+	any := false
 	for _, n := range nodes.Items {
 		down[n.Name] = !cell.NodeReady(&n)
+		any = any || down[n.Name]
+	}
+	if !any {
+		return nil // nothing was evicted for good
 	}
 	var good map[string]map[string]string
 	var errs []error

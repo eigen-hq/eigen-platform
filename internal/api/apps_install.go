@@ -56,6 +56,9 @@ type installRequest struct {
 	// WhenRoom: where it does not fit it waits, and installs by itself once
 	// there is room (E-791).
 	WhenRoom bool `json:"whenRoom"`
+	// Knowledge brings what is in it into Knowledge from its first day, or
+	// keeps it out (E-1672); unset it is as the catalog says.
+	Knowledge *bool `json:"knowledge"`
 }
 
 // reusesData warns an install's approvers, followed by the app's name, that
@@ -218,6 +221,17 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	if err := s.officeFree(r.Context(), nil, &spec); err != nil {
 		return err
+	}
+	if on := req.Knowledge; on != nil {
+		if spec.Knowledge == nil {
+			spec.Knowledge = &cellv1.Knowledge{}
+		}
+		spec.Knowledge.Read = *on
+		if *on {
+			if err := canRead(&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: spec}, &spec); err != nil {
+				return err
+			}
+		}
 	}
 	// Nobody pinned or placed an own manifest's images yet (E-417).
 	if len(req.Manifest) > 0 {

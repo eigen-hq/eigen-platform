@@ -52,7 +52,7 @@ func TestUpdateWindowZone(t *testing.T) {
 		{"Europe/Berlin", 22, "2026-12-06 23:30", true, "20261206"}, // 00:30 CET: the window opened the day before
 		{"", 1, "2026-12-08 01:30", true, "20261208"},               // nobody set it: UTC
 	} {
-		w := UpdateWindow{Start: c.start, Hours: 4, TimeZone: c.zone, SourceUpdates: SourceWait}
+		w := UpdateWindow{Start: c.start, Hours: 4, TimeZone: c.zone, SourceUpdates: SourceWait, Restarts: SourceApply}
 		if w.Valid() != "" {
 			t.Fatalf("%+v: %s", w, w.Valid())
 		}
@@ -65,7 +65,7 @@ func TestUpdateWindowZone(t *testing.T) {
 		}
 	}
 	for _, zone := range []string{"Mars/Olympus_Mons", "Local", "+02:00"} {
-		if (UpdateWindow{Start: 1, Hours: 4, TimeZone: zone, SourceUpdates: SourceWait}).Valid() == "" {
+		if (UpdateWindow{Start: 1, Hours: 4, TimeZone: zone, SourceUpdates: SourceWait, Restarts: SourceApply}).Valid() == "" {
 			t.Errorf("%q passed as a time zone", zone)
 		}
 	}

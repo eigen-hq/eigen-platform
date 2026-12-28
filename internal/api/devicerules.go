@@ -73,15 +73,18 @@ func (s *Server) deviceConfig(ctx context.Context) (on bool, set DeviceSettings,
 		return false, set, errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps the company's computers. | Ask the Ops agent to check the installation.")
 	}
 	cm, err := s.systemConfig(ctx, cell.Devices)
-	if err != nil || cm == nil {
+	if err != nil {
 		return false, set, err
+	}
+	if cm == nil {
+		return true, set, nil
 	}
 	if t := cm.Data[cell.DevicesSettings]; t != "" {
 		if err := json.Unmarshal([]byte(t), &set); err != nil {
 			return false, set, fmt.Errorf("ConfigMap %s: %w", cell.Devices, err)
 		}
 	}
-	return cm.Data[cell.DevicesKey] == "true", set, nil
+	return cm.Data[cell.DevicesKey] != "false", set, nil
 }
 
 // deviceIssues are what to do on a computer.

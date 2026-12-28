@@ -23,7 +23,7 @@ Result: the line in the picture moves to the new amount, and the page says wheth
 
 1. Open AI, `https://console.{{domain}}/ai`, and under **How much may it cost** press **Each one's limit ›**.
 2. Set an amount for **All AI together**, or leave it empty for no bound.
-3. Set an amount for **Each person's own apps** to let the apps people make for themselves use the AI models: one amount for everyone, counted per person over all their own apps. Empty, the models stay closed to these apps.
+3. Set an amount for **Each person's own apps** to let the apps people make for themselves use the AI models: one amount for everyone, counted per person over all their own apps. It is 5 from your first provider on. Empty, the models are closed to these apps.
 4. Set an amount on the line of each agent, department, app or key from outside that needs a budget of its own, and on **Knowledge search** if a provider reads the texts for it. Type it, or press + and −. Leave the others empty.
 5. Open **What a model costs** to choose the **Currency**, such as Euro, and to see what each model takes for a million tokens it reads and for a million it writes. The platform fills in the models it knows, so you do not have to enter anything. Where it says "a guess", you may enter the price from your provider's page.
 6. Press **Save**.

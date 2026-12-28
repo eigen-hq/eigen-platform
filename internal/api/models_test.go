@@ -446,6 +446,8 @@ func TestFirstLimit(t *testing.T) {
 			}
 			if _, now := h.do("GET", "/v0/models/budget", "admin", nil); field(now, "monthly") != c.want && (c.want != 0 || field(now, "monthly") != nil) {
 				t.Errorf("the month's limit: %v, want %v", field(now, "monthly"), c.want)
+			} else if own, first := field(now, "ownApps"), c.code == 200 && len(c.has) == 0 && c.before == ""; (own == 5.0) != first {
+				t.Errorf("a month for each person's own apps: %v, the first provider: %t", own, first)
 			}
 		})
 	}

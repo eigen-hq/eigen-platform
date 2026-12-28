@@ -76,7 +76,9 @@ Or ask an agent, or your own assistant: "Share with everyone: the printer on the
 
 ## Bring an app into Knowledge
 
-Most of what a company knows sits in its apps: files, tasks, notes, contacts, tickets. An admin brings an app in with one press, and from then on people ask instead of searching: "what did we agree with Akkutec, and what is still open?"
+Most of what a company knows sits in its apps: files, tasks, notes, contacts, tickets. Once they are in Knowledge, people ask instead of searching: "what did we agree with Akkutec, and what is still open?"
+
+Paperless and Documenso are in from the start: the cell knows what someone keeps private there and leaves it out. The setup asks once about Nextcloud, Kaneo, Penpot and Forgejo, when you choose them. An admin brings any other one in with one press.
 
 1. In Knowledge, go to **Your apps** and press **Bring it in** beside the app. Or open the app under Apps and press **Knowledge** under **How it is set up**.
 2. Read who finds it then. Whoever may open the app finds everything in it, also what someone keeps private in there, such as own notes or a board for two. Of some apps, such as Paperless and Documenso, the cell knows what is private: of those only what everyone in the app sees goes in, and the page says so. If that is too many people, press **Change who** first. While the app still waits for its setup, only admins find what is in it.

@@ -196,6 +196,8 @@ Each of these is worth it when somebody works at that place anyway, not on its o
 | No reason of the console's own where the API has one: about 30 changes ("restarted from the console", "installed from the catalog") say to everyone why in the language of whoever pressed, while the API's own words are read in the reader's (E-1134). Done for access; the others are in `console/src` at `reason:` | open | |
 | Rights and settings read once per request in CRM, ERP and Service; 150 to 280 ms per page with some thousand entries, nothing to feel in a small company | open | |
 | The first call after an update that hung for 15 s (one of 1,700 on the test cell, seen once): probably the new API asking an identity that restarts, at a pod that is just gone. Waiting 5 s instead was built and taken back: whoever clicked came in no sooner, and Eigen Start and the agents' writes, which do not repeat such a call, would have failed. Worth it once it is seen again: ask anew instead of waiting less | open | |
+| The watch for new commits skips a deploy whose app is removed: `watchCommits` (`internal/api/commits.go`) never looks whether the app still exists, so once its repository is gone too, the API log gets an ERROR every five minutes for good (seen on the test cell, 2026-12-28) | open | |
+| An update of an assistant that rests is not counted as checked: with its person away nothing of it runs (`Resting`), and the change still ends as "app healthy with the change; 1 of 1 checks passed" (seen on the test cell, 2026-12-28). Say that it was not tried, and check it once it wakes | open | |
 
 ### Device management (E-575)
 

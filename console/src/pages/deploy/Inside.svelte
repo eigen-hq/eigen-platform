@@ -159,7 +159,7 @@
     {#each hosts as h (h.subdomain)}<Row icon="globe" title="{h.subdomain}{domain ? `.${domain}` : ''}" note={h.kind === "tcp" ? `A TLS stream to port ${h.port}` : "A web address"} />{/each}
     <h3>Building blocks</h3>
     {#each BLOCKS as b (b.key)}
-      {@const on = has(found, b.key, personal)}
+      {@const on = has(found, b.key)}
       <Row icon={ic(b.icon)} title={b.title} note={on ? b.text : "Not used"} off={!on} />
     {/each}
   </Sheet>

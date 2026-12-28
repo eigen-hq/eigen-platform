@@ -24,7 +24,7 @@ func TestEveryAppCanBeCopied(t *testing.T) {
 	ctx := context.Background()
 	full := cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "copied-full"}, Spec: cellv1.AppSpec{Version: "1",
 		Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "example/x"}},
-		Health: cellv1.Health{Path: "/"}, MCP: &cellv1.MCP{Path: "/mcp"}, SecondCopy: true, TraceModels: true,
+		Health: cellv1.Health{Path: "/"}, MCP: &cellv1.MCP{Path: "/mcp"}, SecondCopy: new(true), TraceModels: true,
 		Connector: &cellv1.Connector{Name: "bookstack", Secret: "connector"},
 		Access: cellv1.Access{Subdomain: "copied-full", Port: 80, Auth: cellv1.Auth{Mode: "oidc", RedirectPaths: []string{"/cb"}},
 			Domain: "www.example.com", Aliases: []string{"example.com"}, AppTools: []cellv1.AppTools{{App: "wiki"}},

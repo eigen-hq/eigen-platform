@@ -5,7 +5,8 @@ const (
 	// computers (E-623, E-830), and the Secret with the password of its
 	// Wi-Fi for them.
 	Devices = "cell-devices"
-	// DevicesKey is the switch, "true" when computers may join and report;
+	// DevicesKey is the switch, "false" when no computer may join or report,
+	// on from the start (E-1671): nothing happens until someone adds theirs;
 	// DevicesSettings the rest.
 	DevicesKey      = "on"
 	DevicesSettings = "settings.json"

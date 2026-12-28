@@ -22,9 +22,6 @@ Everyone may start own apps
 Not yet: {view.policy.missing.join('; ')}
   Noch nicht: {view.policy.missing.join('; ')}
 
-Each reaches only what its owner allowed
-  Jede erreicht nur, was die Person ihr erlaubt hat
-
 Only admins start them now
   Gerade starten sie nur Admins
 

@@ -943,8 +943,8 @@ Removes a remote agent and its token
 Asks a remote agent in plain text over A2A and waits up to 45 seconds for its answer
   Fragt einen Agenten von außen in einfachen Worten über A2A und wartet bis zu 45 Sekunden auf die Antwort
 
-Says who may start own apps: admins, or everyone
-  Sagt, wer eigene Apps starten darf: Admins oder alle
+Says who may start own apps: admins, or everyone, the default
+  Sagt, wer eigene Apps starten darf: Admins oder alle, ab Werk alle
 
 Web search and web pages for the cell's agents and people's assistants
   Websuche und Webseiten für die Agenten der Plattform und die Assistenten der Menschen

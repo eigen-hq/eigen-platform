@@ -150,6 +150,21 @@ func TestChoose(t *testing.T) {
 	if got := app.Chosen(); !slices.Equal(got, []string{"autoUpdate", "needs.volumes.data.name", "needs.volumes.data.size", "placement.site"}) {
 		t.Errorf("chosen: %v", got)
 	}
+	// Dropping the second copy holds, and undoing that gives it back to the
+	// platform (E-1673).
+	keeps := func(copy *bool) (on, byItself bool) {
+		next := *app.Spec.DeepCopy()
+		next.SecondCopy = copy
+		app.Choose(next)
+		app.Spec = next
+		return app.KeepsCopy()
+	}
+	if on, _ := keeps(new(false)); on {
+		t.Error("a dropped copy comes back")
+	}
+	if on, byItself := keeps(nil); !on || !byItself {
+		t.Error("undone, the drop holds")
+	}
 }
 
 // What a change opens is named, so the API finds it in the request.

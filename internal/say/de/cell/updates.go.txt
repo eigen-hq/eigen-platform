@@ -21,3 +21,9 @@ How new versions come in is not chosen
 
 They come in by themselves or wait for approval.
   Sie kommen von selbst oder warten auf Genehmigung.
+
+How machines restart after an update is not chosen
+  Wie Server nach einem Update neu starten, ist nicht gewählt
+
+They restart by themselves in the update window, or somebody does it by hand.
+  Sie starten von selbst im Zeitfenster für Updates neu, oder jemand macht es von Hand.

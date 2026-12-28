@@ -102,7 +102,7 @@ func (s ChangeRequestSpec) whyInstall(asked bool) string {
 		return "the app reads what people and agents write to each other"
 	case !asked && spec.TraceModels:
 		return "it shows others what people write to the app's AI"
-	case !asked && spec.Knowledge != nil && spec.Knowledge.Read:
+	case !asked && spec.Knowledge != nil && spec.Knowledge.Read && len(spec.Knowledge.Shared) == 0:
 		return "everything in the app becomes findable for all who may open it"
 	case !asked && len(spec.Access.AppTools) > 0:
 		return "the app uses other apps' tools in people's names"
@@ -514,7 +514,12 @@ func (a *App) Choose(next AppSpec) {
 	if len(keys) == 0 {
 		return
 	}
-	all := slices.Compact(slices.Sorted(slices.Values(append(keys, a.Chosen()...))))
+	all := slices.Compact(slices.Sorted(slices.Values(append(slices.Clone(keys), a.Chosen()...))))
+	// Taken back to unset, the second copy is the platform's again (E-1673);
+	// unset and chosen is what an older drop left.
+	if next.SecondCopy == nil && slices.Contains(keys, "secondCopy") {
+		all = slices.DeleteFunc(all, func(k string) bool { return k == "secondCopy" })
+	}
 	raw, err := json.Marshal(all)
 	if err != nil {
 		return

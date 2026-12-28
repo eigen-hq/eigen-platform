@@ -1,7 +1,7 @@
 ---
 title: "Eine App installieren"
 summary: "Installiere eine App aus dem Katalog mit einem Klick, oder bitte einen Agenten, eine zu finden und zu installieren."
-english: bfb2544a627c
+english: 3a404159c9d0
 ---
 
 Eine App ist ein Programm, das ihr nutzt, etwa für gemeinsame Dateien, Aufgaben oder Passwörter. Installiere sie aus dem Katalog, und die Plattform betreibt sie für dich.
@@ -130,7 +130,7 @@ Ergebnis: Die App startet innerhalb einer Minute damit neu. Der Schlüssel geht 
 ## Details
 
 - Was die Plattform einer App gibt: ein Zertifikat für ihre Adresse, das sie laufend erneuert, die Anmeldung der Plattform davor oder die eigene Anmeldung der App mit den Konten der Plattform, ein Backup vor jedem Update, und je nach Bedarf eine Datenbank, einen Cache, einen Bucket für Uploads, Mailversand mit eigenem Zugang, die Modelle der Plattform und einen gemeinsamen Server für Anrufe. Sie erstellt all das und trägt es in die Einstellungen der App ein.
-- Eine Abschirmung: Eine App erreicht ihren eigenen Bereich, das Internet auf den Ports 80 und 443 (persönliche Apps erst, wenn du es erlaubst), die wenigen anderen Ports, die sie nennt, und andere Dienste der Plattform nur, wenn sie darum gebeten hat. Eine kaputte oder übernommene App erreicht den Rest nicht. Ein Update, das die App kaputt macht, wird zurückgerollt.
+- Eine Abschirmung: Eine App erreicht ihren eigenen Bereich, das Internet auf den Ports 80 und 443, die wenigen anderen Ports, die sie nennt, und andere Dienste der Plattform nur, wenn sie darum gebeten hat. Eine kaputte oder übernommene App erreicht den Rest nicht. Ein Update, das die App kaputt macht, wird zurückgerollt.
 - Nur Admins installieren, ändern und entfernen Apps. Betrachter und Manager sehen den Zustand einer App, das Innere (Container, Logs, Ereignisse) nur Admins. Jede Änderung steht im Änderungsverlauf (Anleitung: Entscheiden, was auf dich wartet).
 - Ein Agent installiert eine App aus dem Katalog nur dann sofort, wenn ein Admin darum gebeten hat, und wählt dabei höchstens die Adresse. Die tägliche Mail an die Admins führt sie auf. Hat eine frühere App dieses Namens Daten hinterlassen, wartet er auf einen Admin.
 - Dein eigener Assistent (Anleitung: Deinen eigenen Assistenten verbinden) kann eine Installation genauso starten. Eine App für die Firma wartet trotzdem auf einen Admin in der Console. Ein Passwort oder einen Schlüssel gibt immer eine Person in der Console ein.

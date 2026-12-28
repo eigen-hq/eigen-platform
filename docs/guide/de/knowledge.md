@@ -1,7 +1,7 @@
 ---
 title: "Wissen mit Team und Agenten teilen"
 summary: "Sieh dich um, was die Firma weiß und was zusammengehört, teile Anleitungen, Richtlinien und Links, und wähle, wer was liest."
-english: e93e08a104dc
+english: 8fd14ea2e929
 ---
 
 Wissen ist das gemeinsame Notizbuch der Plattform: Anleitungen, Richtlinien, Entscheidungen, Links zu Dokumenten und was deine Firma in Apps wie ihrem Wiki schreibt. Wen du auswählst, findet, was du teilst, ebenso deren eigene Assistenten (siehe Anleitung: Deinen eigenen Assistenten verbinden) und mit Grenzen die Agenten. Auf „Wie stellen wir eine gelöschte Datei wieder her?“ kommt dann die Antwort der Firma und keine Vermutung.
@@ -73,7 +73,9 @@ Oder sag es einem Agenten oder deinem eigenen Assistenten: „Teile mit allen: D
 
 ## Eine App ins Wissen aufnehmen
 
-Das meiste, was eine Firma weiß, steht in ihren Apps: Dateien, Aufgaben, Notizen, Kontakte, Tickets. Ein Admin nimmt eine App mit einem Klick auf, und ab dann fragt man, statt zu suchen: „Was haben wir mit Akkutec vereinbart, und was ist noch offen?“
+Das meiste, was eine Firma weiß, steht in ihren Apps: Dateien, Aufgaben, Notizen, Kontakte, Tickets. Sind sie im Wissen, fragt man, statt zu suchen: „Was haben wir mit Akkutec vereinbart, und was ist noch offen?“
+
+Paperless und Documenso sind von Anfang an dabei: Die Plattform weiß, was jemand dort privat hält, und lässt es draußen. Nach Nextcloud, Kaneo, Penpot und Forgejo fragt die Einrichtung einmal, wenn du sie auswählst. Jede andere nimmt ein Admin mit einem Klick auf.
 
 1. Geh unter Wissen zu **Deine Apps** und klicke neben der App auf **Aufnehmen**. Oder öffne die App unter Apps und klicke unter **So ist sie eingerichtet** auf **Wissen**.
 2. Lies, wer es danach findet. Wer die App öffnen darf, findet alles darin, auch was jemand dort privat hält, etwa eigene Notizen oder ein Board für zwei. Bei einigen Apps, etwa Paperless und Documenso, weiß die Plattform, was privat ist: Von ihnen kommt nur hinein, was alle in der App sehen, und die Seite sagt es. Sind das zu viele Personen, klicke zuerst auf **Zugriff ändern**. Solange die App noch auf ihre Einrichtung wartet, finden nur Admins, was darin ist.

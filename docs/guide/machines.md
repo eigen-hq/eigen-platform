@@ -7,7 +7,7 @@ icon: server
 page: /machines
 ---
 
-The cell runs on one machine or several: servers of yours, rented at a hoster, in your office or virtual. Add one when the cell asks for more room, or so an app can keep a second copy of its data and survive the loss of a machine.
+The cell runs on one machine or several: servers of yours, rented at a hoster, in your office or virtual. Add one when the cell asks for more room, or so your apps survive the loss of a machine: with two, each keeps a second copy of its data.
 
 ## Check whether you need one
 

@@ -196,7 +196,7 @@ func (s *Server) planRemoval(ctx context.Context, name string) (*removalPlan, er
 		switch {
 		case a.Status.Data != nil && a.Status.Data.Volumes > 0 && a.Status.LastBackup == nil:
 			p.Risks = append(p.Risks, a.Name+" has no backup yet.")
-		case a.Spec.SecondCopy && len(p.Apps[i].To) < 2:
+		case a.Status.Data != nil && a.Status.Data.SecondCopy == cellv1.CopyOn && len(p.Apps[i].To) < 2:
 			p.Risks = append(p.Risks, a.Name+" loses its second copy: no two other machines may hold it.")
 		case len(p.Apps[i].To) == 1 && len(others) > 1:
 			p.Risks = append(p.Risks, fmt.Sprintf("%s may then run only on %s: if that machine fails, it waits for it.", a.Name, p.Apps[i].To[0]))

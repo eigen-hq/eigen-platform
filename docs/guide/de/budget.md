@@ -1,7 +1,7 @@
 ---
 title: "Budgets für KI festlegen"
 summary: "Begrenze, was KI im Monat kostet: ein Budget für alles und, wenn du willst, darunter eines für einen Agenten, eine Abteilung, eine App, die eigenen Apps einer Person, einen Schlüssel für außen oder die Suche im Wissen."
-english: effe0158f8cc
+english: f07b1a99bd2a
 ---
 
 Anbieter berechnen jedes Token, das ein Agent, eine App oder ein Programm von außen verbraucht. Ein Budget begrenzt alles zusammen je Kalendermonat, damit dich keine Rechnung überrascht. Der erste Anbieter, den du verbindest, bringt eines mit: 50 $ im Monat, wenn du neben dem Schlüssel nichts anderes einträgst. Ein Modell auf einem eigenen Server ist kostenlos und bringt keines mit. Ohne Budget begrenzt nichts die Kosten. Limits für einen einzelnen Agenten, eine App oder eine Person sind freiwillig und liegen darunter.
@@ -20,7 +20,7 @@ Ergebnis: Die Linie im Bild rückt auf den neuen Betrag, und die Seite sagt, ob 
 
 1. Öffne KI, `https://console.{{domain}}/ai`, und klicke unter **Wie viel es kosten darf** auf **Einzelne Limits ›**.
 2. Trag einen Betrag für **Die gesamte KI** ein, oder lass ihn leer für kein Limit.
-3. Trag einen Betrag für **Eigene Apps, pro Person** ein, damit die Apps, die jemand für sich selbst baut, KI-Modelle nutzen dürfen: ein Betrag für alle, gezählt je Person über alle ihre eigenen Apps. Bleibt er leer, sind die Modelle für diese Apps gesperrt.
+3. Trag einen Betrag für **Eigene Apps, pro Person** ein, damit die Apps, die jemand für sich selbst baut, KI-Modelle nutzen dürfen: ein Betrag für alle, gezählt je Person über alle ihre eigenen Apps. Ab dem ersten Anbieter sind es 5. Ist er leer, sind die Modelle für diese Apps gesperrt.
 4. Trag bei jedem Agenten, jeder Abteilung, App oder jedem Schlüssel für außen, die ein eigenes Budget brauchen, einen Betrag ein, und bei **Suche im Wissen**, wenn ein Anbieter dafür die Texte liest. Tippe ihn ein, oder klicke auf + und −. Die anderen lass leer.
 5. Öffne **Was ein Modell kostet**, um die **Währung** zu wählen, etwa Euro, und zu sehen, was jedes Modell für eine Million gelesene und eine Million geschriebene Tokens nimmt. Die Modelle, die die Plattform kennt, füllt sie selbst aus, du musst also nichts eintragen. Steht dort „geschätzt“, kannst du den Preis von der Seite deines Anbieters eintragen.
 6. Klicke auf **Speichern**.

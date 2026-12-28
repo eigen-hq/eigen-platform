@@ -65,6 +65,11 @@ var (
 	// AnnotationPerPerson "true" on a catalog entry: it runs one copy per
 	// person who switches theirs on, never for the company (E-502).
 	AnnotationPerPerson = GroupVersion.Group + "/per-person"
+	// AnnotationShared "true" on a catalog entry: people put into it what the
+	// others work with, so the first setup recommends to have Knowledge read
+	// it (E-1672). Never on an app that keeps pay, sick notes, passwords or
+	// messages: whoever may open an app finds everything in it.
+	AnnotationShared = GroupVersion.Group + "/shared"
 	// AnnotationDefaultSet "true" on a catalog entry: a new cell starts
 	// with it (the default set); the first setup reads it (E-502).
 	AnnotationDefaultSet = GroupVersion.Group + "/default-set"

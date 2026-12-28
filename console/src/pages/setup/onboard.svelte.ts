@@ -53,9 +53,13 @@ export class Onboard {
   readonly steps = $derived(setup.view?.steps ?? []);
   readonly list = $derived([...(this.plan?.apps ?? []), ...this.more]);
   readonly services = $derived(this.plan?.services ?? []);
+  /** Knowledge reads the apps that can be read, unless they switch it off (E-1672). */
+  reads = $state(true);
   takes = (s: PlanService) => this.flipped.get(s.name) ?? s.recommended;
   /** What they want: the apps first, then what the cell brings itself. */
   readonly wanted = $derived(this.list.filter((a) => !this.out.has(a.name)));
+  /** Those it asks for: an app that says what is private in it goes in without a question, and one with pay or passwords in it is not named. */
+  readonly readable = $derived(this.wanted.filter((a) => this.entry(a.name)?.readable));
   /** No room for it, by the last answer; until there is one, as the plan says. */
   readonly #tight = $derived(new Set(this.weighed ? waiting(this.weighed).map((w) => `${w.kind}/${w.name}`) : [...this.list.filter((a) => !a.fits).map((a) => `app/${a.name}`), ...this.services.filter((x) => !x.fits).map((x) => `service/${x.name}`)]));
   /** What gets set up right away, and what waits for more room. */
@@ -241,7 +245,7 @@ export class Onboard {
     const one = async (name: string) => {
       delete this.refused[name];
       try {
-        must(await api.POST("/v0/apps", { body: { catalog: name, reason: "picked in the first setup", whenRoom: true }, keepalive: true }));
+        must(await api.POST("/v0/apps", { body: { catalog: name, reason: "picked in the first setup", whenRoom: true, knowledge: (this.reads && this.entry(name)?.readable) || undefined }, keepalive: true }));
       } catch (e) {
         this.refused[name] = e;
       }

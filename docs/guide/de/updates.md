@@ -1,7 +1,7 @@
 ---
 title: "Apps aktuell halten"
 summary: "Wähle, wann Apps und Plattform nachts aktualisiert werden, halte eine App auf ihrer Version, aktualisiere von Hand, stelle eine App auf ihr Repository um, übernimm neue Versionen deiner eigenen Apps und mach ein Update rückgängig."
-english: 912966b81a5d
+english: a1cb98f3a0c2
 ---
 
 Apps aus dem Katalog aktualisieren sich nachts von selbst, in einem Zeitfenster, das du wählst. Vor jedem Update gibt es ein Backup, und das Update geht von selbst zurück, wenn die App danach nicht gesund ist oder innerhalb von zehn Minuten abstürzt (Anleitung: Wie Änderungen ablaufen). Die neue Version wird geladen, während die alte noch läuft. Ist sie nicht zu bekommen, ändert sich nichts, die App bleibt an, und in der nächsten Nacht folgt ein neuer Versuch.
@@ -37,6 +37,8 @@ Ergebnis: Das Update steht in seiner neuen Nacht, mit der Person, die es verscho
 4. Gelten die Stunden am falschen Ort, klicke bei **Wo deine Firma ist** auf **Ändern**, tippe eine Stadt ein, etwa „New York“, und wähle die Zeile.
 
 Ergebnis: **Zeitfenster für Updates** zeichnet die Stunden auf eine Uhr, mit dem Ort, an dem sie gelten, und deiner eigenen Zeit daneben, wenn sie abweicht.
+
+In diesem Zeitfenster starten auch deine Server neu, einer nach dem anderen, wenn ein Update ihres Systems das braucht und alles gesund ist. Die Apps darauf sind ein paar Minuten weg. Willst du es selbst tun, wähle unter **Neustarts deiner Server** **Von Hand**.
 
 ## Die Updates der Plattform selbst
 

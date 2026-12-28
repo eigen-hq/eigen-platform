@@ -512,7 +512,7 @@ func TestRestoredRollbackEnds(t *testing.T) {
 		if err := errors.Join(c.Get(ctx, client.ObjectKeyFromObject(cr), cr), c.Get(ctx, client.ObjectKeyFromObject(app), app)); err != nil {
 			t.Fatal(err)
 		}
-		waits, err := (&PlatformUpdater{Client: c, Reader: c}).busy(ctx, start.Add(after), true)
+		waits, err := busy(ctx, c, c, start.Add(after), true)
 		if err != nil {
 			t.Fatal(err)
 		}

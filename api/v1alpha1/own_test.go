@@ -22,12 +22,13 @@ func TestAsks(t *testing.T) {
 		cur  *AppSpec
 		want int
 	}{
-		"first":        {want: 2},
-		"switched on":  {st: DeploySpec{Start: &DeployStart{Setup: &DeploySetup{Internet: &SetupBlock{Use: true}}}}, want: 1},
-		"one allowed":  {st: DeploySpec{Answers: Answers{Allowed: []string{"outbound:993/TCP"}}}, want: 1},
+		"first":        {want: 1}, // the internet comes with it (E-1670)
+		"was closed":   {cur: &AppSpec{Owner: "ada"}, want: 2},
+		"switched on":  {cur: &AppSpec{Owner: "ada"}, st: DeploySpec{Start: &DeployStart{Setup: &DeploySetup{Internet: &SetupBlock{Use: true}}}}, want: 1},
+		"one allowed":  {cur: &AppSpec{Owner: "ada"}, st: DeploySpec{Answers: Answers{Allowed: []string{"outbound:993/TCP"}}}, want: 1},
 		"both decided": {st: DeploySpec{Answers: Answers{Allowed: []string{"internet"}, Refused: []string{"outbound:993/TCP"}}}},
 		"has it":       {cur: spec()},
-		"assistant":    {st: DeploySpec{Start: &DeployStart{Assistant: true, Setup: &DeploySetup{Internet: &SetupBlock{Use: true}}}}, want: 2},
+		"assistant":    {cur: &AppSpec{Owner: "ada"}, st: DeploySpec{Start: &DeployStart{Assistant: true, Setup: &DeploySetup{Internet: &SetupBlock{Use: true}}}}, want: 2},
 	} {
 		s := spec()
 		if got := c.st.Asks(s, c.cur); len(got) != c.want {
@@ -44,6 +45,33 @@ func TestAsks(t *testing.T) {
 	company.Owner = ""
 	if got := (&DeploySpec{}).Asks(company, nil); len(got) != 0 {
 		t.Errorf("a company app asks its starter: %v", got)
+	}
+}
+
+// A new own app has the internet and the AI models without a question; one
+// that holds company data asks, and one that was closed stays closed (E-1670).
+func TestNewOwnAppIsOnline(t *testing.T) {
+	on, off := true, false
+	copied := Needs{Database: &Database{CopyOf: &DataCopy{App: "shop", Backup: "b1"}}}
+	for name, c := range map[string]struct {
+		spec   AppSpec
+		cur    *AppSpec
+		st     DeploySpec
+		asks   int
+		online bool
+	}{
+		"new":              {spec: AppSpec{Owner: "ada", Needs: Needs{Models: []AppModel{{Name: "default"}}}}, online: true},
+		"its manifest no":  {spec: AppSpec{Owner: "ada", Needs: Needs{Internet: &off}}},
+		"its owner no":     {spec: AppSpec{Owner: "ada"}, st: DeploySpec{Answers: Answers{Refused: []string{WishInternet}}}},
+		"assistant":        {spec: AppSpec{Owner: "ada", Assistant: &AssistantSettings{}}},
+		"closed before":    {spec: AppSpec{Owner: "ada"}, cur: &AppSpec{Owner: "ada"}},
+		"open before":      {spec: AppSpec{Owner: "ada"}, cur: &AppSpec{Owner: "ada", Needs: Needs{Internet: &on}}, online: true},
+		"holds a copy":     {spec: AppSpec{Owner: "ada", Needs: copied}},
+		"a copy and wants": {spec: AppSpec{Owner: "ada", Needs: Needs{Internet: &on, Database: copied.Database}}, cur: &AppSpec{Owner: "ada", Needs: copied}, asks: 1, online: true},
+	} {
+		if got := c.st.Asks(&c.spec, c.cur); len(got) != c.asks || c.spec.Internet() != c.online {
+			t.Errorf("%s: asks %v, online %v", name, got, c.spec.Internet())
+		}
 	}
 }
 

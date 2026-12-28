@@ -41,6 +41,8 @@ Result: the update stands in its new night, with who moved it and why. To undo t
 
 Result: **Update window** draws the hours on a clock, with the place they count in, such as "Berlin time", and your own time beside it when yours differs.
 
+Your machines restart in this window too, one after the other, when an update of their system needs it and everything is well. The apps on one are away for a few minutes. To do it yourself, choose **By hand** under **Restarts of your machines**.
+
 ## The platform's own updates
 
 The platform updates itself too, in the same window. **The platform itself** on Updates says which version runs, when the next one comes and how the last ones went. There is nothing to do: a new version has run elsewhere for a while before your cell takes it, your apps keep running, and the console stays open. What somebody changes in the middle of it may wait a few seconds and then goes through by itself; the console says so. Now and then a version takes the console away for less than a minute. When the console, the sign-in or one of your apps does not come back, the version before returns by itself and nothing is lost.

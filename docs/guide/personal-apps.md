@@ -9,7 +9,7 @@ page: /apps
 
 A personal app is an app only you use: your own feed reader, a notes app, or a tool you want to try. Nobody else can open it, nobody approves it, and it goes away by itself when you stop using it.
 
-Before you start: only admins start personal apps until an admin lets everyone, on the Apps page behind **People's own apps** (**Everyone may start own apps**). The app must work behind the cell's sign-in: an app with its own sign-in needs to be a company app.
+Before you start: everyone who works here may start personal apps once the cell has a second domain for them; until then only admins. An admin changes that on the Apps page behind **People's own apps** (**Everyone may start own apps**). The app must work behind the cell's sign-in: an app with its own sign-in needs to be a company app.
 
 ## Start a personal app
 
@@ -23,11 +23,11 @@ Warning: a personal app has no backups. Removing it, or letting it expire, delet
 
 ## Start one through your assistant
 
-Once everyone may, you need no admin and no console to start one: ask your assistant to put your tool on the cell. It starts it as an app just for you.
+You need no admin and no console to start one: ask your assistant to put your tool on the cell. It starts it as an app just for you.
 
-What it may reach is yours to decide. When the app wants to reach something outside its walls, tell your assistant what to answer, or answer yourself under **Your own apps** in the console (also in Settings, at https://console.{{domain}}/own):
+It has the internet and the company's AI models from the start. When it wants to reach more, such as a device in the office, tell your assistant what to answer, or answer yourself under **Your own apps** in the console (also in Settings, at https://console.{{domain}}/own):
 
-1. Read what it wants to reach, such as the internet or the company's AI models.
+1. Read what it wants to reach, such as the printer in the office.
 2. Press **Yes** when you know why it needs it, or **No** to install it without. To allow only part, turn off the rest first.
 
 Result: it installs within a few minutes and shows under Running for you, with what it reaches and **Open**.
@@ -42,13 +42,14 @@ A few programs need something of the machine that the sandbox does not give, suc
 
 ## Let it reach the internet
 
-Your own app reaches nothing outside when it starts: no website, no outside service, no other app. Most small tools need nothing. When one does, you decide.
+Your own app reaches websites and services on the internet from the start, but no other app and nothing in your company's network.
 
-- Before it installs, the deploy page asks, for example, "May campaign reach the internet?". Press **Yes** when you know why it needs it, or **No** to install it without.
-- While it runs, when the app looks for a server it may not reach, its page says which one. Press **Allow the internet**, or **Not now**.
+- To start it without, switch **Internet** off in the deploy's setup.
+- Once it gets a copy of company data, its internet closes. A new version that wants it then asks you first.
+- While it is closed and the app looks for a server, its page says which one. Press **Allow the internet**, or **Not now**.
 - At any time, on the app's page, under **Protection**, press **Internet** and switch **The internet** to Open or Closed.
 
-Note: once it is open, the app can send what you put into it to any server. Open it only for a tool you trust with its data.
+Note: while it is open, the app can send what you put into it to any server. Close it for a tool you do not trust with its data.
 
 Its own database, cache, bucket and folders need no question: they belong to the app alone. Turn them on in its setup, below.
 
@@ -57,7 +58,7 @@ Its own database, cache, bucket and folders need no question: they belong to the
 Press **Settings** at the top of the app's page. It turns on what your app needs from the cell:
 
 - Its own, as much as you like: a database, a cache, a bucket and folders. They are made for this app, only it reads them, and they go when it goes.
-- Shared, within your limit: the company's **AI models**. An admin sets once what each person's own apps may spend a month. The deploy asks you before an app uses them, and the app's page shows what is used. While no admin has set a limit, the switch is off and says so.
+- Shared, within your limit: the company's **AI models**. Each person's own apps may spend 5 a month in the budget's currency, unless an admin sets another amount, and the app's page shows what is used. At 0 the models are closed to them, and the switch says so.
 - Not for an own app: a login to a company database or another app's data, dictation and reading aloud, writing to the company's knowledge, calls, people's mailboxes and sending mail. An app that needs one of these becomes a company app.
 
 ## Keep it, or let it go

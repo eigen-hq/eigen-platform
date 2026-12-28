@@ -7,7 +7,7 @@ metadata:
   name: cell-api
   namespace: cell-system
 ---
-# People's computers (E-623): off until an admin switches them on. Ships
+# People's computers (E-623): on until an admin switches them off (E-1671). Ships
 # without data, so an update keeps the admin's choice; the API writes it.
 apiVersion: v1
 kind: ConfigMap

@@ -4,6 +4,9 @@ the first machine did not take it up: its timer cell-update does not run
 the first machine was still at it after 3 hours
   der erste Server war nach 3 Stunden noch nicht damit fertig
 
+a machine is restarting
+  gerade startet ein Server neu
+
 it did not come up
   die neue Version ist nicht gestartet
 

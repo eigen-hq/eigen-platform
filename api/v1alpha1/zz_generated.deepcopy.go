@@ -546,6 +546,11 @@ func (in *AppSpec) DeepCopyInto(out *AppSpec) {
 		copy(*out, *in)
 	}
 	in.SafeConfig.DeepCopyInto(&out.SafeConfig)
+	if in.SecondCopy != nil {
+		in, out := &in.SecondCopy, &out.SecondCopy
+		*out = new(bool)
+		**out = **in
+	}
 	if in.Knowledge != nil {
 		in, out := &in.Knowledge, &out.Knowledge
 		*out = new(Knowledge)

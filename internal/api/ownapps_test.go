@@ -80,7 +80,8 @@ func TestMembersDeploy(t *testing.T) {
 	}
 
 	// Admins only: a member reaches no deploy, also not their own.
-	h = newHarness(t, cellConfigWith("example-apps.com"), ownDeploy("mine", "none-user", ""))
+	admins := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}, Data: map[string]string{"who": "admins"}}
+	h = newHarness(t, cellConfigWith("example-apps.com"), admins, ownDeploy("mine", "none-user", ""))
 	if code, _ := h.do("GET", "/v0/deploys/mine", "none", nil); code != http.StatusForbidden {
 		t.Errorf("admins only, a member reads their deploy: %d", code)
 	}
@@ -92,6 +93,26 @@ func TestOwnAppsPolicy(t *testing.T) {
 		h := newHarness(t, cellConfigWith(apps), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}})
 		if code, body := h.do("PUT", "/v0/own-apps/policy", "admin", map[string]any{"who": "everyone"}); code != want {
 			t.Errorf("%q: %d %v, want %d", apps, code, body, want)
+		}
+	}
+}
+
+// Nobody has to open own apps: with the second domain there, everyone starts
+// them, until an admin says admins only (E-1670).
+func TestOwnAppsFromTheStart(t *testing.T) {
+	for apps, want := range map[string]bool{"": false, "example-apps.com": true} {
+		h := newHarness(t, cellConfigWith(apps), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}})
+		if _, body := h.do("GET", "/v0/me/own-apps", "none", nil); field(body, "may") != want {
+			t.Errorf("%q: %v, want %t", apps, body, want)
+		}
+		if !want {
+			continue
+		}
+		if code, body := h.do("PUT", "/v0/own-apps/policy", "admin", map[string]any{"who": "admins"}); code != 200 {
+			t.Fatalf("admins only: %d %v", code, body)
+		}
+		if _, body := h.do("GET", "/v0/me/own-apps", "none", nil); field(body, "may") != false {
+			t.Errorf("an admin's no does not hold: %v", body)
 		}
 	}
 }
@@ -149,7 +170,8 @@ func TestMyOwnApps(t *testing.T) {
 	waits.Status.Stage, waits.Status.Question = cellv1.DeployWaitingForYou, "It wants to reach the internet. Allow it?"
 	waits.Status.Asks = []cellv1.Wish{{Key: "internet", Text: "the internet"}}
 	waits.Spec.Start.At = metav1.Now()
-	h := newHarness(t, cellConfigWith("example-apps.com"), office, waits,
+	policy := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}, Data: map[string]string{"who": "admins"}}
+	h := newHarness(t, cellConfigWith("example-apps.com"), policy, office, waits,
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "my-tool"}, Spec: cellv1.AppSpec{Owner: "none-user", Title: "Tool"}},
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "their-tool"}, Spec: cellv1.AppSpec{Owner: "viewer-user"}})
 	code, body := h.do("GET", "/v0/me/own-apps", "member-app:office", nil)
@@ -162,9 +184,8 @@ func TestMyOwnApps(t *testing.T) {
 	if code, body := h.do("POST", "/v0/deploys", "member-app:office", map[string]any{"kind": "image", "url": "ghcr.io/o/x:1"}); code != http.StatusForbidden || !strings.Contains(fmt.Sprint(body), "Only admins start own apps") {
 		t.Errorf("a start while only admins may: %d %v", code, body)
 	}
-	everyone := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}, Data: map[string]string{"who": "everyone"}}
-	if err := h.kube.Create(t.Context(), everyone); err != nil {
-		t.Fatal(err)
+	if code, body := h.do("PUT", "/v0/own-apps/policy", "admin", map[string]any{"who": "everyone"}); code != 200 {
+		t.Fatalf("for everyone: %d %v", code, body)
 	}
 	if _, body := h.do("GET", "/v0/me/own-apps", "none", nil); field(body, "may") != true {
 		t.Errorf("everyone may: %v", body)

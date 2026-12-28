@@ -280,6 +280,7 @@ spec:
   # Knowledge gets what everyone in the company's area sees, nothing from a
   # private one or a team of its own (E-1194).
   knowledge:
+    read: true
     shared:
       - table: Team
         where: >-

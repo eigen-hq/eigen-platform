@@ -38,7 +38,7 @@ func (s *Server) ownPolicy(ctx context.Context) (ownPolicy, error) {
 	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}, &cm); client.IgnoreNotFound(err) != nil {
 		return p, err
 	}
-	if cm.Data["who"] == "everyone" && len(p.Missing) == 0 {
+	if cm.Data["who"] != "admins" && len(p.Missing) == 0 {
 		p.Who = "everyone"
 	}
 	return p, nil

@@ -99,7 +99,18 @@
   </div>
   {@render after("source")}
 </div>
-<Tech cells={[["Window opens", `${hh(win.start)} ${zoneTime(win.timeZone)}`], ["Open for", plural(win.hours, "hour")], ["Time zone", win.timeZone || "UTC"], ["New builds", win.sourceUpdates]]} />
+<div class="pcard">
+  <Row icon="server" title="Restarts of your machines" note="after an update of their system" />
+  <div class="sg">
+    <Seg
+      label="Restarts of your machines"
+      options={[["apply", "In the update window"], ["wait", "By hand"]]}
+      bind:value={() => win.restarts, (v) => v !== win.restarts && !busy && void put("restarts", { restarts: v }, () => (v === "apply" ? "Your machines now restart in the update window, one after the other." : "Your machines now restart only when somebody does it."))}
+    />
+  </div>
+  {@render after("restarts")}
+</div>
+<Tech cells={[["Window opens", `${hh(win.start)} ${zoneTime(win.timeZone)}`], ["Open for", plural(win.hours, "hour")], ["Time zone", win.timeZone || "UTC"], ["New builds", win.sourceUpdates], ["Restarts", win.restarts]]} />
 
 <style>
   .w {

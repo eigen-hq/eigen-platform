@@ -18,6 +18,7 @@ metadata:
     cell.internal/category: Marketing
     cell.internal/follows: minor
     cell.internal/follows-after-days: "3"
+    cell.internal/shared: "true"
     cell.internal/capabilities: design
 spec:
   title: Penpot
