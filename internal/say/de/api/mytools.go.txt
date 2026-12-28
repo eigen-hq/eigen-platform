@@ -22,14 +22,20 @@ It has another name, or is not known here.
 Copy it again from the tool's help, where it is called the MCP address.
   Kopiere sie noch einmal aus der Hilfe des Tools. Dort heißt sie MCP-Adresse.
 
-{title} lets no program sign up by itself
-  Bei {title} kann sich kein Programm selbst anmelden
+This is no key
+  Das ist kein Schlüssel
 
-So it cannot be connected by its address alone.
-  Deshalb reicht die Adresse allein nicht.
+A key is one word of letters, digits and signs.
+  Ein Schlüssel ist ein einziges Wort aus Buchstaben, Ziffern und Zeichen.
 
-Ask its maker for an address with sign-up, or leave it out.
-  Frag den Anbieter nach einer Adresse mit Selbstanmeldung oder lass es weg.
+Copy it again from your account there.
+  Kopiere ihn noch einmal aus deinem Konto dort.
+
+It is not complete, has run out, or was withdrawn.
+  Er ist unvollständig, abgelaufen oder wurde zurückgezogen.
+
+Copy it again from your account there, or make a new one.
+  Kopiere ihn noch einmal aus deinem Konto dort oder erstelle einen neuen.
 
 {title} lets in only programs it knows
   {title} lässt nur Programme zu, die es kennt
@@ -39,6 +45,15 @@ Your assistant is not one of them.
 
 Only its maker can change that.
   Das kann nur der Anbieter ändern.
+
+{title} wants a key
+  {title} braucht einen Schlüssel
+
+It has no sign-in for assistants. A key from your account there does the same.
+  Eine Anmeldung für Assistenten gibt es dort nicht. Ein Schlüssel aus deinem Konto dort tut dasselbe.
+
+Make one in your account there, mostly under API keys or access tokens, and enter it under Your assistant.
+  Erstelle einen in deinem Konto dort, meist unter API-Schlüssel oder Zugriffstoken, und gib ihn unter „Dein Assistent“ ein.
 
 {title} waits for your IT
   {title} muss erst deine IT einrichten
@@ -126,6 +141,15 @@ Connect it again there.
 
 Its sign-in is not there at the moment.
   Seine Anmeldung ist gerade nicht erreichbar.
+
+{title} no longer takes your key
+  {title} nimmt deinen Schlüssel nicht mehr an
+
+It has run out or was withdrawn. Your assistant works in everything else as before.
+  Er ist abgelaufen oder wurde zurückgezogen. In allem anderen arbeitet dein Assistent weiter.
+
+Make a new one in your account there and enter it under Your assistant.
+  Erstelle in deinem Konto dort einen neuen und gib ihn unter „Dein Assistent“ ein.
 
 {title} signed your assistant out
   {title} hat deinen Assistenten abgemeldet

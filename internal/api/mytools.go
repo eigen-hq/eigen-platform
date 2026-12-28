@@ -35,7 +35,8 @@ import (
 // assistant of theirs works in it beside the apps of the cell, by the same
 // two tools (callTool). It speaks MCP and signs in as MCP says (OAuth 2.1,
 // RFC 9728, RFC 8414, RFC 7591), so any tool that does the same can be
-// connected by its address. Nobody else reaches it: not an admin, not an app
+// connected by its address. One that knows no such sign-in takes a key the
+// person has from it (E-1618). Nobody else reaches it: not an admin, not an app
 // acting for them, not the cell's agents, whose tasks others may read.
 
 // knownTool is a tool people know by name. Everything about how it signs in
@@ -156,6 +157,9 @@ type myTool struct {
 	Since time.Time `json:"since"`
 	// Out says that its sign-in ended: only the person can renew it.
 	Out bool `json:"out,omitempty"`
+	// Keyed says that Access is a key the person has from the tool: nothing
+	// renews it.
+	Keyed bool `json:"keyed,omitempty"`
 	toolSignin
 	Access  string `json:"access,omitempty"`
 	Refresh string `json:"refresh,omitempty"`
@@ -288,6 +292,8 @@ type myToolView struct {
 	Site  string    `json:"site"`
 	Since time.Time `json:"since"`
 	State string    `json:"state"`
+	// Key is whether it works with a key of theirs instead of a sign-in.
+	Key bool `json:"key,omitempty"`
 }
 
 type toolOffer struct {
@@ -327,7 +333,7 @@ func (s *Server) getMyTools(w http.ResponseWriter, r *http.Request, c *Caller) e
 
 // view is the tool as its person sees it.
 func (t *myTool) view() myToolView {
-	one := myToolView{Name: t.Name, Title: t.Title, Site: siteOf(t.URL), Since: t.Since, State: "connected"}
+	one := myToolView{Name: t.Name, Title: t.Title, Site: siteOf(t.URL), Since: t.Since, State: "connected", Key: t.Keyed}
 	if t.Out {
 		one.State = "signedOut"
 	}
@@ -389,7 +395,8 @@ func notByApps(c *Caller) error {
 
 // ---- connecting ----
 
-// connectMyTool starts the sign-in at a tool, or connects one that wants none.
+// connectMyTool starts the sign-in at a tool, or connects one that wants none
+// or takes a key.
 func (s *Server) connectMyTool(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
 	if err := notByApps(c); err != nil {
@@ -398,6 +405,7 @@ func (s *Server) connectMyTool(w http.ResponseWriter, r *http.Request, c *Caller
 	var req struct {
 		Name    string `json:"name"`
 		Address string `json:"address"`
+		Key     string `json:"key"`
 	}
 	if err := readJSON(r, &req); err != nil {
 		return err
@@ -435,19 +443,38 @@ func (s *Server) connectMyTool(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return err
 	}
+	if key := strings.TrimSpace(req.Key); key != "" {
+		if strings.ContainsFunc(key, func(x rune) bool { return x <= ' ' || x > '~' }) {
+			return errorf(http.StatusBadRequest, "This is no key | A key is one word of letters, digits and signs. | Copy it again from your account there.")
+		}
+		t.Access, t.Keyed = key, true
+		if err := s.tryMyTool(ctx, &t); turnedOut(err) {
+			return errorf(http.StatusConflict, "%s does not take this key | It is not complete, has run out, or was withdrawn. | Copy it again from your account there, or make a new one.", t.Title)
+		} else if err != nil {
+			return cannotConnect(t.Title, err)
+		}
+		return s.myToolConnected(w, r, c, &t)
+	}
 	m, err := findSignin(ctx, t.URL)
-	if err != nil {
+	wantsKey := known.Name == "" && (errors.Is(err, errNoSignin) || m != nil && m.Register == "")
+	if err != nil && !wantsKey {
 		return cannotConnect(t.Title, err)
 	}
-	if m == nil && c.Via != "" {
+	if (m == nil || wantsKey) && c.Via != "" {
 		// Nobody is asked at a sign-in, so the person presses the button: what
-		// an assistant reads must not open a way out of the cell.
+		// an assistant reads must not open a way out of the cell. A key goes
+		// past it either way.
 		writeJSON(w, http.StatusOK, map[string]string{"authorizeUrl": assistantRedirect(cfg) + "?" + url.Values{"connect": {t.URL}}.Encode()})
 		return nil
 	}
+	if wantsKey {
+		return toolWantsKey(&t)
+	}
 	if m == nil {
 		// It lets everybody in, or its address holds the key.
-		if err := s.tryMyTool(ctx, &t); err != nil {
+		if err := s.tryMyTool(ctx, &t); turnedOut(err) {
+			return toolWantsKey(&t)
+		} else if err != nil {
 			return cannotConnect(t.Title, err)
 		}
 		return s.myToolConnected(w, r, c, &t)
@@ -469,7 +496,7 @@ func (s *Server) connectMyTool(w http.ResponseWriter, r *http.Request, c *Caller
 		t.Client, t.Secret = l.Client, l.Secret
 		t.How = howOf(m.How, "client_secret_post", "client_secret_basic")
 	case m.Register == "":
-		return errorf(http.StatusConflict, "%s lets no program sign up by itself | So it cannot be connected by its address alone. | Ask its maker for an address with sign-up, or leave it out.", t.Title)
+		return cannotConnect(t.Title, errNoSignin)
 	default:
 		company, err := cell.ReadCompany(ctx, s.Kube)
 		if err != nil {
@@ -510,6 +537,16 @@ func (s *Server) connectMyTool(w http.ResponseWriter, r *http.Request, c *Caller
 	actionDetail(ctx, t.Title)
 	writeJSON(w, http.StatusOK, map[string]string{"authorizeUrl": u.String()})
 	return nil
+}
+
+// errNoSignin is a tool that wants a sign-in and names none a program can use.
+var errNoSignin = errors.New("it names no sign-in")
+
+// toolWantsKey is the answer of a tool that lets a person's programs in with a
+// key only.
+func toolWantsKey(t *myTool) error {
+	return &Error{Status: http.StatusConflict, Code: "tool-wants-key", Msg: t.Title + " wants a key", Detail: "It has no sign-in for assistants. A key from your account there does the same.",
+		Next: []Step{{Text: "Make one in your account there, mostly under API keys or access tokens, and enter it under Your assistant.", Operation: "connectMyTool"}}}
 }
 
 // notRegistered is the answer while the company has not registered with the
@@ -836,7 +873,7 @@ func findSignin(ctx context.Context, address string) (*signinFound, error) {
 	}
 	if !firstDoc(ctx, []string{at + "/.well-known/oauth-authorization-server" + sub, at + "/.well-known/openid-configuration" + sub, at + sub + "/.well-known/openid-configuration"},
 		&meta, func() bool { return sameIssuer(meta.Issuer, f.Issuer) && meta.Authorize != "" && meta.Token != "" }) {
-		return nil, fmt.Errorf("its sign-in %s says nothing about itself", i.Host)
+		return nil, fmt.Errorf("%w: %s says nothing about itself", errNoSignin, i.Host)
 	}
 	for _, e := range []string{meta.Authorize, meta.Token, meta.Register, meta.Revoke} {
 		if x, err := url.Parse(e); e != "" && (err != nil || x.Scheme != "https" || x.Host == "" || x.User != nil) {
@@ -1213,6 +1250,10 @@ func (s *Server) toolIsOut(ctx context.Context, t *myTool) error {
 }
 
 func signedOutOf(t *myTool) error {
+	if t.Keyed {
+		return &Error{Status: http.StatusConflict, Code: codeToolOut, Msg: t.Title + " no longer takes your key", Detail: "It has run out or was withdrawn. Your assistant works in everything else as before.",
+			Next: []Step{{Text: "Make a new one in your account there and enter it under Your assistant.", Operation: "connectMyTool"}}}
+	}
 	return &Error{Status: http.StatusConflict, Code: codeToolOut, Msg: t.Title + " signed your assistant out", Detail: "It works in everything else as before.",
 		Next: []Step{{Text: "Connect " + t.Title + " again under Your assistant.", Operation: "connectMyTool"}}}
 }

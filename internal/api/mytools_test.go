@@ -303,6 +303,64 @@ func TestMyTools(t *testing.T) {
 	}
 }
 
+// A tool without a sign-in for programs takes a key only the person enters,
+// until it no longer does (E-1618).
+func TestMyToolKey(t *testing.T) {
+	h := newHarness(t, cellConfigured())
+	o := newOutsideTool(t)
+	o.registers, o.access = false, "key-1"
+	connect := func(who string, more map[string]any) (int, any) {
+		body := map[string]any{"address": o.URL + "/mcp"}
+		for k, v := range more {
+			body[k] = v
+		}
+		return h.do("POST", "/v0/me/tools", who, body)
+	}
+	if code, body := connect("none", nil); code != 409 || field(body, "code") != "tool-wants-key" {
+		t.Fatalf("without a key: %d %v", code, body)
+	}
+	if code, body := connect("none", map[string]any{"key": "wrong"}); code != 409 || !strings.Contains(fmt.Sprint(body), "does not take this key") {
+		t.Fatalf("a wrong key: %d %v", code, body)
+	}
+	if code, body := connect("none", map[string]any{"key": "two words"}); code != 400 {
+		t.Fatalf("no key: %d %v", code, body)
+	}
+	// An assistant hands over the page, and never a key.
+	call := func(body map[string]any) (string, bool) {
+		return h.useTool("assistant", "callOperation", map[string]any{"operation": "connectMyTool", "body": body})
+	}
+	if link, refused := call(map[string]any{"address": o.URL + "/mcp"}); refused || !strings.Contains(link, "console.example.test/assistant?connect=") {
+		t.Fatalf("an assistant gets no link: %v %s", refused, link)
+	}
+	if says, refused := call(map[string]any{"address": o.URL + "/mcp", "key": "key-1"}); !refused {
+		t.Fatalf("an assistant enters a key: %s", says)
+	}
+	code, body := connect("none", map[string]any{"key": " key-1 "})
+	if code != 200 || strings.Contains(fmt.Sprint(body), "key-1") {
+		t.Fatalf("with the key: %d %v", code, body)
+	}
+	mine := field(body, "tools").([]any)[0].(map[string]any)
+	if mine["key"] != true || mine["state"] != "connected" {
+		t.Fatalf("it reads %v", mine)
+	}
+	find := func() (string, bool) {
+		return h.useTool("none", "readAppTool", map[string]any{"app": outsidePrefix + mine["name"].(string), "tool": "find_mail", "arguments": map[string]any{"words": "Weber"}})
+	}
+	if says, refused := find(); refused || !strings.Contains(says, "find_mail Weber") {
+		t.Fatalf("an assistant uses it: %v %s", refused, says)
+	}
+	o.access = "key-2"
+	if says, refused := find(); !refused || !strings.Contains(says, "no longer takes your key") {
+		t.Fatalf("a key that ended: %v %s", refused, says)
+	}
+	if code, body := h.do("POST", "/v0/me/tools", "none", map[string]any{"name": mine["name"], "key": "key-2"}); code != 200 || len(field(body, "tools").([]any)) != 1 {
+		t.Fatalf("a new key: %d %v", code, body)
+	}
+	if says, refused := find(); refused {
+		t.Fatalf("with the new key: %s", says)
+	}
+}
+
 // A maker that lets nobody sign up by themselves wants the company to
 // register once; then everyone connects its tools.
 func TestToolLogin(t *testing.T) {

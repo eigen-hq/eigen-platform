@@ -278,6 +278,8 @@ export const TOLD: Record<string, string> = {
   runRoutine: "eine Aufgabe des eigenen Assistenten jetzt starten",
   removeRoutine: "eine regelmäßige Aufgabe des eigenen Assistenten entfernen",
   addAssistantFile: "dem eigenen Assistenten eine Datei geben",
+  takeAssistantScreen: "den Bildschirm des eigenen Assistenten übernehmen",
+  typeOnAssistantScreen: "am Bildschirm des eigenen Assistenten arbeiten",
   deleteAssistantFile: "eine Datei des eigenen Assistenten löschen",
   disconnectMyTool: "ein eigenes Tool trennen",
   setToolLogin: "Tools zum Verbinden für alle einrichten",

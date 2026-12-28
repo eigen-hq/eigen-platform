@@ -41,9 +41,9 @@ By mail, write to its address from your own mail, the one your account has, or y
 
 It works through the cell's MCP address, so it can use what you may use: the tools of your apps, what people shared with you in Knowledge, this guide, asking for software, and handing IT problems to the cell's agents. It searches the web and reads pages there, and links what an answer rests on (Guide: Let agents look things up on the web).
 
-It has a computer of its own in the cell, with the internet and a browser. There it calculates, runs programs and works on websites: it fills in a form, or gets a booking ready up to the last step. While it is at a website, **Watch** in the conversation on your start page shows its screen.
+It has a computer of its own in the cell, with the internet and a browser. There it calculates, runs programs and works on websites: it fills in a form, or gets a booking ready up to the last step. While it is at a website, "Watch" in the conversation on your start page shows its screen.
 
-Where a website wants a sign-in, you do it yourself: press **Take over** on that screen, sign in there, then press **Done**, and it goes on. It waits meanwhile and sees nothing of what you type. The browser stays signed in, so next time it gets in without you.
+Where a website wants a sign-in, you do it yourself: press "Take over" on that screen, sign in there, then press "Done", and it goes on. It waits meanwhile and sees nothing of what you type. The browser stays signed in, so next time it gets in without you.
 
 What waits for your yes in the platform is in the morning brief too, and the platform's own mail about it stays out, so you hear it once. It writes to you in your language (Guide: Choose your language). During quiet hours, 20:00 to 07:00 unless you change them, it starts nothing on its own; what you scheduled for a time runs then.
 

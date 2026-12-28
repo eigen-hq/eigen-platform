@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: e83d96fc3dac
+english: f6b1466972c9
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -38,9 +38,9 @@ Per Mail schreibst du an seine Adresse, von der Mailadresse in deinem Konto oder
 
 Er arbeitet über die MCP-Adresse der Plattform und kann deshalb nutzen, was du nutzen darfst: die Tools deiner Apps, was andere im Wissen mit dir geteilt haben, diese Anleitung, Software anfragen und IT-Probleme an die Agenten abgeben. Er sucht im Web, liest dort Seiten und verlinkt, worauf sich eine Antwort stützt (Anleitung: Agenten im Web suchen lassen).
 
-Auf der Plattform hat er einen eigenen Computer mit Internet und Browser. Dort rechnet er, führt Programme aus und arbeitet auf Websites: Er füllt ein Formular aus oder bereitet eine Buchung bis zum letzten Schritt vor. Solange er auf einer Website arbeitet, zeigt dir **Zusehen** im Gespräch auf deiner Startseite seinen Bildschirm.
+Auf der Plattform hat er einen eigenen Computer mit Internet und Browser. Dort rechnet er, führt Programme aus und arbeitet auf Websites: Er füllt ein Formular aus oder bereitet eine Buchung bis zum letzten Schritt vor. Solange er auf einer Website arbeitet, zeigt dir „Zusehen“ im Gespräch auf deiner Startseite seinen Bildschirm.
 
-Verlangt eine Website eine Anmeldung, machst du sie selbst: Klicke dort auf **Übernehmen**, melde dich an und klicke auf **Fertig**, dann macht er weiter. Solange wartet er und sieht nicht, was du eingibst. Der Browser bleibt angemeldet, beim nächsten Mal kommt er ohne dich hinein.
+Verlangt eine Website eine Anmeldung, machst du sie selbst: Klicke dort auf „Übernehmen“, melde dich an und klicke auf „Fertig“, dann macht er weiter. Solange wartet er und sieht nicht, was du eingibst. Der Browser bleibt angemeldet, beim nächsten Mal kommt er ohne dich hinein.
 
 Was auf der Plattform auf dein Ja wartet, steht auch in seinem Überblick am Morgen. Die eigene Mail der Plattform dazu entfällt, du hörst es also nur einmal. Er schreibt dir in deiner Sprache (Anleitung: Deine Sprache wählen). In deiner Ruhezeit, 20:00 bis 7:00 Uhr, wenn du nichts änderst, fängt er nichts von selbst an. Was du für eine bestimmte Uhrzeit geplant hast, läuft trotzdem.
 

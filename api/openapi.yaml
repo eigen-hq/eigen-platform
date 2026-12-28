@@ -11237,7 +11237,9 @@ paths:
         again: by the name it has in the list of tools, or by its MCP address. The answer is the address
         where they sign in and agree; an assistant hands them that link. A tool that wants no
         sign-in is connected at once, and the answer is the list of tools; asked by an
-        assistant, the link leads to the page where the person connects it.
+        assistant, the link leads to the page where the person connects it. One without a
+        sign-in for programs answers `tool-wants-key` and takes a key from the person's
+        account there (E-1618), which only they enter, on that page.
       requestBody:
         required: true
         content:
@@ -11248,6 +11250,7 @@ paths:
               properties:
                 name: {type: string, maxLength: 60, description: "One getMyTools names."}
                 address: {type: string, maxLength: 512, description: "The tool's MCP address, starting with https://."}
+                key: {type: string, maxLength: 4000, writeOnly: true, x-credential: true, description: "A key from their account there, for a tool that answered tool-wants-key. Stays in the cell; no answer holds it."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -12721,6 +12724,7 @@ components:
         site: {type: string, description: Where it runs.}
         since: {type: string, format: date-time}
         state: {type: string, enum: [connected, signedOut], description: "signedOut: only the person can sign it in again (connectMyTool)."}
+        key: {type: boolean, description: "It works with a key from their account there instead of a sign-in; signedOut means it no longer takes that key."}
     ToolOffer:
       type: object
       additionalProperties: false
