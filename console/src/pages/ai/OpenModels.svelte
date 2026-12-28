@@ -51,7 +51,10 @@
     lost = null;
     try {
       other = must(await api.GET("/v0/models/open", { params: { query: { link: link.trim() } } }))[0] ?? null;
-      if (other) picked = other;
+      // One the list has already is picked there, not shown twice.
+      const same = list.find((m) => m.file === other?.file);
+      if (same) other = null;
+      if (same ?? other) picked = (same ?? other)!;
     } catch (e) {
       lost = e;
     } finally {

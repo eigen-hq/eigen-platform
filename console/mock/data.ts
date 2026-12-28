@@ -350,7 +350,7 @@ export function cell(now: number, domain: string): Cell {
       url: `https://wiki.${domain}`,
       firstSignIn: { way: "cell", reset: false, pending: false },
       restoreTest: { at: at(8 * DAY), backup: "bookstack-nightly-8", passed: true, message: "the copy came up healthy" },
-      restoreTestHeld: { at: at(3 * HOUR), message: "a copy of it needs 14 GB of disk on one machine, and the most any has free for it is 9.2 GB" },
+      restoreTestHeld: { at: at(3 * HOUR), message: "a copy of it needs 14 GB of disk on one machine, and the most any has free for it is 9.2 GB." },
       spec: { title: "BookStack", version: "26.09.3", source: { image: { repository: "lscr.io/linuxserver/bookstack" } }, needs: { database: { engine: "mariadb", size: "2Gi" }, volumes: [{ name: "config", size: "2Gi", mountPath: "/config" }], context: true }, connector: { name: "bookstack", secret: "connector" }, mcp: { path: "/mcp" }, access: { subdomain: "wiki", auth: { mode: "oidc" } } },
       knowledge: { connector: true, off: false, entries: 12, total: 12, since: at(40 * DAY), at: at(2 * MIN) },
     }),

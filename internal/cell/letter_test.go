@@ -8,6 +8,7 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/mail"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -59,6 +60,22 @@ func TestLetterPage(t *testing.T) {
 	}
 	if _, err := message(Mail{From: "cell@example.com"}, []string{"a@example.com\r\nBcc: b@example.com"}, "x", "y"); err == nil {
 		t.Error("a line break in an address passes")
+	}
+}
+
+// The inbox shows what a mail is about beside its subject, not whom it
+// greets (found on the test cell).
+func TestLetterPreview(t *testing.T) {
+	page := Letter{Subject: "Your code: 482 913", Code: "482 913", Say: []string{"Hi Anna,", "Your code is 482 913.", "Type it where you changed your mail address."}}.page("", time.UTC).HTML
+	_, shown, _ := strings.Cut(page, "opacity:0\">")
+	if !strings.HasPrefix(shown, "Type it where") {
+		t.Errorf("the inbox shows %.60q", shown)
+	}
+	for _, name := range []string{"executeActions", "passwordReset"} {
+		mail, err := os.ReadFile("../../deploy/base/identity-theme/email." + name + ".html.ftl")
+		if err != nil || !strings.Contains(string(mail), " preview=") {
+			t.Errorf("%s says nothing in the inbox: %v", name, err)
+		}
 	}
 }
 

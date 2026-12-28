@@ -2,7 +2,7 @@ manager
   Manager
 
 auditor
-  Prüfung
+  Auditor
 
 You are not signed in
   Du bist nicht angemeldet
