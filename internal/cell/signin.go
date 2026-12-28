@@ -88,10 +88,11 @@ func AdminPassword(app, name, key string) bool {
 
 // PlatformPod tells whether a pod with labels is one the platform runs in
 // an app's namespace, not the app: its database, cache, a backup, the login
-// proxy, its connector.
+// proxy, its connector. Only labels a chart may not set count (the policy
+// cell-chart-fence): any other would hide an app's pod from the malware check.
 func PlatformPod(labels map[string]string) bool {
 	c := labels["app.kubernetes.io/component"]
 	_, postgres := labels["cnpg.io/cluster"]
-	return c == "cell-backup" || c == "login-proxy" || c == Connector || postgres || labels["app.kubernetes.io/managed-by"] == "cloudnative-pg" ||
+	return c == "cell-backup" || c == "login-proxy" || c == Connector || postgres ||
 		labels["cell.internal/database"] != "" || labels["cell.internal/cache"] != ""
 }
