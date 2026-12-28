@@ -22,7 +22,8 @@ def render(manifest, out):
     for file in image["files"]:
         path = out + file["path"]
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        open(path, "w").write(fill(file["content"]))
+        # Its rest comes after half a minute instead of ten.
+        open(path, "w").write(fill(file["content"]).replace("PAGES, REST = 3, 600", "PAGES, REST = 3, 30"))
     with open(out + "/env", "w") as env:
         for v in image["env"]:
             if v["name"] not in ("CELL_COMPUTER_LOGIN", "CELL_COMPUTER_KNOWN"):
@@ -91,10 +92,25 @@ def browse(url):
     return ["browser_exec", {"code": f"new_tab({url!r})\nwait_for_load()\nprint(page_info())"}]
 
 
+def answers(slow):
+    """Whether it answers others while it works: how long the slowest of these took."""
+    while True:
+        at = time.time()
+        ask("GET", "/health")
+        slow.append(time.time() - at)
+        time.sleep(0.5)
+
+
 def works(site, title):
+    slow = []
+    threading.Thread(target=answers, args=(slow,), daemon=True).start()
     papers = "import papers\nprint(papers.pdf('Offer', '# Offer'))\nprint(papers.excel('Sales', {'M': [['a', 'b'], ['x', 2]]}))"
     got = play([["terminal", {"command": "echo six times seven is $((6*7)); dmesg | head -1"}], ["execute_code", {"code": papers}],
                 browse(site), browse("http://inside.example.com/"), browse("http://10.0.0.7/")])
+    zeros = "import papers\npapers.excel('Zeros', {'Offer': [['a', 'b'], ['x', 2]], 'Chart': [['a', 'b'], ['x', '=E2']]}, charts={'Chart': {'kind': 'bar'}})"
+    # Another conversation, with pages that each hold much, and a program that wants more than there is.
+    heavy = ["browser_exec", {"code": f"new_tab({site!r})\nwait_for_load()\njs('window.held = Array.from({{length: 90}}, () => new Uint8Array(1 << 20).fill(1)); 1')\nprint(page_info())"}]
+    more = play([["execute_code", {"code": zeros}]] + [heavy] * 4 + [["terminal", {"command": "python3 -c 'print(len(bytearray(3 << 30)))'"}], ["terminal", {"command": "echo still $((40+2))"}]])
     screen = ask("GET", "/plugins/cell-desk/screen/picture?view=v&n=1&new=1")
     files = json.loads(ask("GET", "/plugins/cell-desk/files")[1])["files"]
     return [
@@ -105,6 +121,12 @@ def works(site, title):
         ("not a name that leads inside", "private or internal" in got[3], got[3]),
         ("nor an address inside", "private or internal" in got[4], got[4]),
         ("its screen comes on", screen[0] == 200 and screen[1].startswith(b"RFB"), screen),
+        ("a chart of zeros is no file", "only zeros" in more[0], more[0]),
+        ("the next conversation gets into the browser too", all(title in g for g in more[1:5]), more[1:5]),
+        ("a page keeps its own title", "\U0001F434" not in got[2], got[2]),
+        ("what wants too much ends, and it is told why", "were used up" in more[5], more[5]),
+        ("the computer stays", "still 42" in more[6], more[6]),
+        ("it answers others meanwhile", max(slow) < 5, max(slow)),
     ]
 
 

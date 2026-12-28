@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -31,6 +32,9 @@ func main() {
 		return
 	}
 	go reap()
+	if memory > 0 {
+		go watchMemory(memory)
+	}
 	srv, err := server(env("COMPUTER_ADDR", ":2222"), env("COMPUTER_KEYS", "/etc/computer"))
 	if err == nil {
 		err = srv.ListenAndServe()
@@ -38,6 +42,9 @@ func main() {
 	slog.Error("the machine cannot be reached", "error", err)
 	os.Exit(1)
 }
+
+// memory is how much the machine may hold; 0 if nobody said.
+var memory, _ = strconv.ParseInt(os.Getenv("COMPUTER_MEMORY"), 10, 64)
 
 func env(name, or string) string {
 	if v := os.Getenv(name); v != "" {
@@ -162,6 +169,9 @@ func leave(s ssh.Session, cmd *exec.Cmd) {
 	}
 	if err != nil && code == 0 && !errors.Is(err, exec.ErrWaitDelay) {
 		code = 1
+	}
+	if code != 0 && memory > 0 {
+		_, _ = io.WriteString(s.Stderr(), outOfMemory(memory))
 	}
 	_ = s.Exit(code)
 }

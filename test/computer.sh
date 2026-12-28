@@ -41,9 +41,11 @@ login=$(docker run --rm --network none -v "$W/keys:/k" --entrypoint sh "$image" 
 docker run --rm --network none -v "$PWD:/repo:ro" -v "$W/app:/out" --entrypoint /opt/hermes/.venv/bin/python3 "$image" /repo/test/computer.py render /repo/catalog/hermes/manifest.yaml /out
 docker run --rm --network none -v "$N-c:/v" --entrypoint chown "$image" 10000:10000 /v
 
+# As much as the manifest gives it, in bytes.
+limit=$(($(sed -n '/^    computer:/,/^    [a-z]*:$/s/.*limits: {memory: \([0-9]*\)Mi}.*/\1/p' catalog/hermes/manifest.yaml) * 1048576))
 host=${SITE#*://}; host=${host%%/*}
 docker run -d --runtime runsc --name "$N-computer" --network "$NET" --add-host inside.example.com:10.0.0.7 ${SITE_IP:+--add-host "$host:$SITE_IP"} \
-  --memory 3g --shm-size 1g --user 10000:10000 --cap-drop ALL --security-opt no-new-privileges \
+  --memory "$limit" -e COMPUTER_MEMORY="$limit" --shm-size 1g --user 10000:10000 --cap-drop ALL --security-opt no-new-privileges \
   -e HOME=/opt/data -e PATH=/opt/data/.cell/bin:/opt/hermes/.venv/bin:/usr/local/bin:/usr/bin:/bin -e PLAYWRIGHT_BROWSERS_PATH=/opt/data/.cell/browsers \
   -v "$N-c:/opt/data" -v "$W/computer:/run/cell/computer:ro" -v "$W/keys:/etc/computer:ro" --entrypoint /run/cell/computer "$image" >/dev/null
 at=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$N-computer")
@@ -60,5 +62,15 @@ done
 [ -n "$up" ] || { echo "FAIL the assistant does not start"; exit 1; }
 
 py /computer.py works "$SITE" "$TITLE"
+# What it holds at work, and that it lets go of it afterwards: on the cell it
+# once kept 1.6 GB for good and took the memory of its neighbors (E-1626).
+held() { echo $(($(docker exec "$N-computer" cat /sys/fs/cgroup/memory/memory.usage_in_bytes) / 1048576)); }
+pages=$(docker exec "$N-computer" sh -c 'curl -s "http://127.0.0.1:$(head -n1 ~/.hermes/bot-desktop/browser-profile/DevToolsActivePort)/json/list"' | grep -c '"type": "page"' || true)
+work=$(held)
+[ "$pages" -ge 1 ] && [ "$pages" -le 3 ] || { echo "FAIL $pages pages are open, not three at most"; exit 1; }
+for _ in $(seq 24); do rest=$(held); [ "$rest" -lt 200 ] && break; sleep 5; done
+[ "$rest" -lt 200 ] || { echo "FAIL it holds $rest MB with nothing to do, $work MB at work"; docker exec "$N-computer" ps -eo rss,args | cut -c1-120; exit 1; }
+echo "ok   its memory: $work MB at work with $pages pages, $rest MB at rest"
+
 docker stop -t 1 "$N-computer" >/dev/null
 py /computer.py without "$SITE" "$TITLE"

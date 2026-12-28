@@ -49,7 +49,7 @@ func TestComputer(t *testing.T) {
 	if pod.Spec.RuntimeClassName == nil || *pod.Spec.RuntimeClassName != cell.Sandbox || !*pod.Spec.SecurityContext.RunAsNonRoot || *pod.Spec.SecurityContext.RunAsUser != 10000 || *pod.Spec.AutomountServiceAccountToken {
 		t.Errorf("its pod is no sandbox: %+v", pod.Spec)
 	}
-	if c.Image != "r/helper:v2" || c.Env[1].Value != "Europe/Berlin" || c.Env[2].Value != "$$(HOME)" {
+	if c.Image != "r/helper:v2" || c.Env[1].Value != "2147483648" || c.Env[2].Value != "Europe/Berlin" || c.Env[3].Value != "$$(HOME)" {
 		t.Errorf("its image and settings: %s %v", c.Image, c.Env)
 	}
 	if pod.Labels[cellv1.LabelApp] != "" || cell.PlatformPod(pod.Labels) || !cell.ForPrograms(pod.Labels) {
