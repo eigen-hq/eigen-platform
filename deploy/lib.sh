@@ -2,6 +2,8 @@
 
 # shellcheck source=ui.sh
 source "$(dirname "${BASH_SOURCE[0]}")/ui.sh"
+# shellcheck source=words.sh
+source "$(dirname "${BASH_SOURCE[0]}")/words.sh"
 
 # render prints deploy/base/<file> with ${VAR} replaced from the environment,
 # ${VAR:-word} with word while VAR is empty; an unset variable is an error.
@@ -1050,8 +1052,10 @@ home_name() { case $1 in *.test | *.internal | *.local | *.lan | *.localhost | *
 dns_look() {
   local name=cell-$RANDOM$RANDOM.$CELL_DOMAIN all
   all=$(getent ahosts "$name") || all=""
-  got=$(awk '$1 !~ /:/ {print $1; exit}' <<<"$all")
-  got6=$(awk '$1 ~ /:/ && $1 !~ /^::ffff:/ {print $1; exit}' <<<"$all")
+  # A proxy answers with several, in another order each time.
+  got=$(awk '$1 !~ /:/ {print $1}' <<<"$all" | sort -u)
+  if grep -qxF "$CELL_INGRESS_IP" <<<"$got"; then got=$CELL_INGRESS_IP; else got=${got%%$'\n'*}; fi
+  got6=$(awk '$1 ~ /:/ && $1 !~ /^::ffff:/ {print $1}' <<<"$all" | sort -u | head -n 1)
 }
 
 # dns_zone finds out who answers for the domain: zone, the part of it that has
@@ -1079,6 +1083,9 @@ dns_zone() {
     *.gandi.net) where="Gandi: https://admin.gandi.net" ;;
     *.ovh.net | *.ovh.ca) where="OVHcloud: https://www.ovh.com/manager" ;;
     *.awsdns-*) where="AWS Route 53: https://console.aws.amazon.com/route53" ;;
+    # One we do not know may ask for the whole name, or be none of theirs: the
+    # servers of co.uk answer for a domain whose own did not.
+    *) zone="" ;;
   esac
 }
 
@@ -1141,9 +1148,14 @@ dns_points() {
       if [ "$wrong" = other ]; then above "A proxy or a router with this address in front of the server? Press Enter to go on."; above ""; fi
     fi
     progress "waiting for the record"
-    [ -n "$asks" ] || progress "point *.$CELL_DOMAIN (A) to ${to:-the public address of this server} at the domain provider; now: ${got:-none}"
+    [ -n "$asks" ] || [ -n "$shown" ] || note "waiting for the record: point *.$CELL_DOMAIN (A) to ${to:-the public address of this server} at the domain provider; now: ${got:-none}"
+    shown=${shown:-1}
     if [ -n "$asks" ]; then
-      if read -rst 5 key; then [ "$wrong" != other ] || break; fi
+      local rc=0
+      read -rst 5 key || rc=$?
+      [ "$rc" != 0 ] || [ "$wrong" != other ] || break
+      # Not the 5 seconds: the terminal is gone, and whoever comes back starts anew.
+      [ "$rc" = 0 ] || [ "$rc" -gt 128 ] || exit 130
     else sleep 15; fi
     dns_look
     wrong=$(dns_wrong)

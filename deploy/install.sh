@@ -66,7 +66,7 @@ saved=(CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CE
 kept=$(sed -n 's/^SINCE=//p' /etc/cell/kept 2>/dev/null) || kept=""
 asks="" lead="Installing the cell"
 [ "$action" = Installing ] || lead="Updating the cell"
-if [ -t 0 ] && [ -n "$ui_tty" ]; then asks=1; fi
+if [ -t 0 ] && ui_shown; then asks=1; fi
 [ -z "$kept" ] || lead="Bringing back the cell"
 ui '\n  %s%s%s  %s%s%s\n\n' "$ui_bold" "$(told "$lead")" "$ui_off" "$ui_dim" "$version" "$ui_off"
 # lines <text> prints a text of its own between the parts of the way.
@@ -123,8 +123,9 @@ if [ -z "${CELL_TLS:-}" ]; then
 fi
 export CELL_DOMAIN CELL_ACME_EMAIL=${CELL_ACME_EMAIL:-} CELL_STORAGE=${CELL_STORAGE:-longhorn} CELL_TLS
 # What the people here read (E-1130): whoever sets it up in German has a
-# company that reads German, until somebody says otherwise.
-[ "$action" != Installing ] || [ -z "$asks" ] || export CELL_LANGUAGE=${CELL_LANGUAGE:-$CELL_SPEAKS}
+# company that reads German, until somebody says otherwise. A cell that comes
+# back or moves in brings its own along.
+[ "$action" != Installing ] || [ -z "$asks" ] || [ -f "$recovery" ] || [ -n "${CELL_MOVE_IN:-}" ] || export CELL_LANGUAGE=${CELL_LANGUAGE:-$CELL_SPEAKS}
 start=$(date +%s)
 
 # The cell's own address (E-53) and the one other machines join on (E-44, E-57).

@@ -42,9 +42,14 @@ export CELL_SPEAKS
 # The language is known: a new server rarely has the one ssh brought along, and
 # every perl and bash would complain about that in the middle of the text.
 [ -z "$ui_tty" ] || [ "$(uname)" != Linux ] || export LC_ALL=C.UTF-8
-declare -F german >/dev/null || [ ! -f "$(dirname "${BASH_SOURCE[0]:-$0}")/words.sh" ] || source "$(dirname "${BASH_SOURCE[0]:-$0}")/words.sh"
 # told prints a text in that language, or as it is when nobody put it there.
-told() { if [ "$CELL_SPEAKS" = de ] && declare -F german >/dev/null; then german "$1"; else printf '%s' "$1"; fi; }
+# The words come from who has them beside it: a join script runs from /tmp,
+# where a file of that name is anybody's.
+told() {
+  local said=""
+  if [ "$CELL_SPEAKS" = de ] && declare -F german >/dev/null; then said=$(german "$1" 2>/dev/null) || said=""; fi
+  printf '%s' "${said:-$1}"
+}
 # A failing command names itself in the log (errexit alone says nothing).
 # Scripts run under ui_start catch PIPE too (a trap does not pass to a new
 # shell; HUP, ignored, does).
@@ -61,6 +66,7 @@ if [ -z "${CELL_STEP_FILE:-}" ]; then
   CELL_STEP_DIR=$(mktemp -d)
   CELL_STEP_FILE=$CELL_STEP_DIR/step
   : >"$CELL_STEP_FILE"
+  : >"$CELL_STEP_FILE.phase"
   export CELL_STEP_DIR CELL_STEP_FILE
 fi
 
@@ -429,12 +435,13 @@ ui_exit() {
       # Only refuse says that another run cannot help.
       [ "$rc" -ne 2 ] || rc=1
       ui_failed_line "$label"
-      if [ "$rc" -lt 128 ]; then
+      # Ctrl-C or a stop, not what the system killed, such as for its memory.
+      if [ "$rc" != 130 ] && [ "$rc" != 143 ]; then
         ui '\n  %s\n    %s\n' "$([ -n "$ui_tty" ] || printf 'error: ')$(told "This command failed (exit $rc):")" "$(cut -c1-160 "$CELL_STEP_FILE.cmd" 2>/dev/null)"
         ui_log_tail
-        ui '\n  %s\n\n' "$(told "Run the same command again: it goes on where it stopped.")"
+        ui '\n  %s\n\n' "$(told "Run the same command again: it goes on where it stopped." | ui_wrap)"
       else
-        ui '\n  %s\n\n' "$(told "Stopped. Run the same command again to go on from here.")"
+        ui '\n  %s\n\n' "$(told "Stopped. Run the same command again to go on from here." | ui_wrap)"
       fi
       ui_error "$rc" "$label" "this command failed: $(cut -c1-160 "$CELL_STEP_FILE.cmd" 2>/dev/null)
 $(grep -v '^failed (exit' "$CELL_UI_LOG" 2>/dev/null | tail -n 3)"

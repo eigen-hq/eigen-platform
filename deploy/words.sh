@@ -1,4 +1,4 @@
-# What the installer says at a terminal, in German (E-1640), sourced by ui.sh.
+# What the installer says at a terminal, in German (E-1640), sourced by lib.sh and node.sh.
 # The scripts are written in English, and so are the log and the result. One
 # pair is two lines, English and German, with {} for what changes; what is not
 # here stays English. lib_test.sh finds pairs nobody says any more.
@@ -7,8 +7,8 @@
 # german prints a text of the installer's in German.
 german() {
   # In a subshell of its own: whoever calls may have traps.
-  german_words | TEXT=$1 perl -CS -MEncode -e '
-    my $text = decode("UTF-8", $ENV{TEXT}); local $/ = ""; my %plain; my @open;
+  german_words | TEXT=$1 perl -CS -e '
+    my $text = $ENV{TEXT}; utf8::decode($text); local $/ = ""; my %plain; my @open;
     while (<STDIN>) {
       chomp; my ($en, $de) = split /\n/, $_, 2; next unless defined $de;
       $en eq $text and do { print $de; exit };

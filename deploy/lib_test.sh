@@ -222,7 +222,7 @@ points() ( # <what the names answer, one look a word> [asks]
   answers=($1) asks=${2:-} action=Installing recovery=/none CELL_DOMAIN=cell.example.com CELL_INGRESS_IP=${PRIVATE:-203.0.113.7} CELL_INGRESS_IP6="" CELL_PUBLIC_IP="" n=0
   dns_look() { got=${answers[n]:-${answers[-1]}} got6=""; [ "$got" != - ] || got=""; n=$((n + 1)); }
   dns_zone() { zone=example.com where="Hetzner: https://console.hetzner.com"; }
-  read() { if [ "$1" = -rst ]; then [ "${ENTER:-}" = 1 ]; else builtin read "$@"; fi; }
+  read() { if [ "$1" = -rst ]; then [ "${ENTER:-}" = 1 ] || return $([ -n "${GONE:-}" ] && echo 1 || echo 142); else builtin read "$@"; fi; }
   sleep() { :; }
   progress() { :; }
   dns_points
@@ -237,7 +237,20 @@ out=$(points "- 198.51.100.1" 2>&1) && rc=0 || rc=$?
 check "a run nobody watches waits for a record, whichever it is" "0:1" "$rc:$(grep -c CELL_PUBLIC_IP=198.51.100.1 <<<"$out")"
 out=$(PRIVATE=10.1.0.4 points "- 198.51.100.1" 1 2>&1) && rc=0 || rc=$?
 check "a server behind a router never asks for a record to its private address" "0:1:0" "$rc:$(grep -c 'A  *\*\.cell  *the public address' <<<"$out"):$(grep -c 'A  *\*\.cell  *10' <<<"$out")"
+out=$(points "- 198.51.100.1" 2>&1)
+check "and says once what it waits for" 1 "$(grep -c 'point \*.cell.example.com (A) to 203.0.113.7' <<<"$out")"
+out=$(GONE=1 points "-" 1 2>&1) && rc=0 || rc=$?
+check "a terminal that went away ends the wait" 130 "$rc"
 unset -f wrong points
+looked() { (local them=("$@"); getent() { printf '%s STREAM x\n' "${them[@]}"; }; CELL_DOMAIN=c.example.com CELL_INGRESS_IP=203.0.113.7; dns_look; echo "$got"); }
+check "a proxy's addresses are the same in any order" "104.21.5.5 104.21.5.5" "$(looked 172.67.1.1 104.21.5.5) $(looked 104.21.5.5 172.67.1.1)"
+check "the cell's own address counts among several" 203.0.113.7 "$(looked 104.21.5.5 203.0.113.7)"
+# A joining machine runs the script from /tmp (E-1640).
+mkdir "$tmp/join"
+echo 'echo planted' >"$tmp/join/words.sh"
+cat "$here/versions.env" "$here/ui.sh" - >"$tmp/join/tmp.x" <<<'told "Installing the cell"; refuse "no"'
+check "a join script takes no words lying beside it, and fails without one of the shell's" "Installing the cell| error: no" "$(CELL_SPEAKS=de CELL_STEP_FILE="" bash "$tmp/join/tmp.x" 2>&1 | paste -sd '|' | sed 's/|  */| /g; s/|| /| /; s/|*$//')"
+check "without the German a text stays English" "Installing the cell" "$(CELL_SPEAKS=de; german() { return 1; }; told "Installing the cell")"
 # At a terminal set to German all of it is German, with what changes in it.
 check "the terminal's language" "de de en en en" "$(for l in de_DE.UTF-8 de en_US.UTF-8 C den; do (unset LC_MESSAGES; LC_ALL=$l; speaks) 2>/dev/null; done | xargs)"
 check "a text in German, with what changes in it" "Backup der Datenbanken|sent zurück|Console: 3 von 8 bereit" "$(german "database backup plugin")|$(german "sent zurück")|$(german "Console: 3 of 8 ready")"

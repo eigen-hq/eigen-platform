@@ -430,6 +430,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_DOMAIN` | Domain of the cell | asked for |
 | `CELL_APPS_DOMAIN` | A second domain for people's own apps (E-500), such as `example-apps.com` for a cell at `cell.example.com`: another registrable domain, not a subdomain of the cell's, so an own app's scripts never see the cell's cookies. Point `*.CELL_APPS_DOMAIN` at the cell; each own app gets a certificate of its own. Until it is set, only admins start own apps; `none` removes a saved one. On a cell that signs its own certificates, set it with the installation: its own authority is made once, for the domains it knows then (E-1446) | none |
 | `CELL_ACME_EMAIL` | Email for the account at Let's Encrypt, which needs none | none |
+| `CELL_TLS` | `acme`: certificates from Let's Encrypt; `selfsigned`: the cell's own, which every browser warns of | `acme`, for a name no authority knows (`.test`, `.internal`, `.local`) `selfsigned` |
 | `CELL_INGRESS_IP` | Public address of the cell | address of the default route |
 | `CELL_NODE_IP` | Address for traffic between the machines | address in the private network, otherwise `CELL_INGRESS_IP` |
 | `CELL_IPV6` | `0` installs a cell with IPv4 only, for good; only the first installation reads it (E-432, E-435) | `1`: IPv6 too, also before the server has an IPv6 address |

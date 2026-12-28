@@ -30,7 +30,7 @@
 set -euo pipefail
 # The join script carries ui.sh in front of this file.
 # shellcheck source=ui.sh
-declare -F step >/dev/null || source "$(dirname "${BASH_SOURCE[0]}")/ui.sh"
+declare -F step >/dev/null || { source "$(dirname "${BASH_SOURCE[0]}")/ui.sh" && source "$(dirname "${BASH_SOURCE[0]}")/words.sh"; }
 # And remove.sh, the way to take the cell off this machine again (E-615).
 # shellcheck source=remove.sh
 declare -F remove_script >/dev/null || source "$(dirname "${BASH_SOURCE[0]}")/remove.sh"
