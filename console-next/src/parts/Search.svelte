@@ -43,7 +43,7 @@
       value = "";
       field.focus();
     }}
-    class={["flex size-8 shrink-0 cursor-pointer items-center justify-center keyed rounded-lg hover:text-foreground pointer-coarse:size-9 [&_svg]:size-4", open ? "text-foreground" : "text-foreground/60"]}
+    class={["flex size-8 shrink-0 cursor-pointer items-center justify-center keyed rounded-lg hover:text-foreground pointer-coarse:size-9 [&_svg]:size-4", open ? "text-foreground" : "text-(color:--head-ink)"]}
   >
     {#if value}<CloseIcon />{:else}<FindIcon />{/if}
   </button>

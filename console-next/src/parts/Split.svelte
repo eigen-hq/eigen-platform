@@ -105,7 +105,7 @@
     {#if place?.tabs}
       <div class="flex h-8 shrink-0 pointer-coarse:h-9 max-lg:mt-1"><Tabs bind:row={tabs} label={place.label} at={router.path} tabs={place.tabs.map((t) => ({ ...t, id: t.href, count: counts[t.href] }))} /></div>
     {/if}
-    <search class="flex h-8 shrink-0 items-center gap-1 pl-1 pointer-coarse:h-9 max-lg:mt-1">
+    <search class="page-head flex h-8 shrink-0 items-center gap-1 pl-1 pointer-coarse:h-9 max-lg:mt-1">
       <label class="flex h-full min-w-0 flex-1 items-center gap-1">
         <span class="flex w-6 shrink-0 justify-center"><FindIcon class="size-4" /></span>
         <input
@@ -122,7 +122,7 @@
           class="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm [&::-webkit-search-cancel-button]:hidden"
         />
       </label>
-      {#if find}<button type="button" onclick={() => (find = "")} aria-label="Clear the search" title="Clear the search" class="keyed flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-muted pointer-coarse:size-9"><CloseIcon class="size-4" /></button>{/if}
+      {#if find}<button type="button" onclick={() => (find = "")} aria-label="Clear the search" title="Clear the search" class="keyed flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg pointer-coarse:size-9"><CloseIcon class="size-4" /></button>{/if}
       {@render tools?.()}
     </search>
     <div class="relative min-h-0 flex-1 overflow-x-clip">
@@ -135,7 +135,7 @@
                 {#each part.items as item (key(item))}
                   <li>
                     <!-- From one to the next one stays on the same side of it. -->
-                    <Tile href={opened(key(item), router.view)} here={item === open && (both.current || !!router.open)} name={name(item)} {plain} tall={!plain} stands={stands?.(item)}>
+                    <Tile href={opened(key(item), router.view)} here={item === open && (both.current || !!router.open)} name={name(item)} {plain} listed={!plain} stands={stands?.(item)}>
                       {#snippet picture()}{@render pictureOf(item)}{/snippet}
                       {#snippet line()}{@render lineOf(item)}{/snippet}
                     </Tile>

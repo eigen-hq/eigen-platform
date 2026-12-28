@@ -20,13 +20,14 @@
   import Data from "./app/Data.svelte";
   import Overview from "./app/Overview.svelte";
   import { sides } from "./app/sides";
+  import { kind } from "./catalog/kinds";
   import { standing } from "./app/warned";
   import { deeds } from "./app/deeds";
   import More from "../parts/More.svelte";
   import { mayChange } from "$lib/rights";
 
   const apps = read("/v0/apps"), groups = read("/v0/groups"), users = read("/v0/users"), jobs = read("/v0/capabilities"), deploys = read("/v0/deploys"), me = read("/v0/whoami");
-  const storage = read("/v0/storage"), backups = read("/v0/backups");
+  const catalog = read("/v0/catalog"), storage = read("/v0/storage"), backups = read("/v0/backups");
   const changes = read("/v0/changes"), tasks = read("/v0/tasks"), inbox = read("/v0/inbox");
   // The page is made anew for each tab.
   const personal = router.path === "/apps/personal";
@@ -48,16 +49,20 @@
   const all = $derived((apps.value ?? []).filter((a) => !!a.owner === personal).sort((a, b) => name(a).localeCompare(name(b))));
   const shown = $derived(all.filter((a) => holds(find, name(a), a.usedFor, a.name)));
   const OTHER = "Not filed yet";
-  /** Where the first of its jobs is filed. */
+  /** Where the catalog has it, or the first of its jobs is filed. */
   const category = (a: App) => {
+    const entry = a.catalog && catalog.value?.find((e) => e.name === a.name);
+    if (entry) return kind(entry.category).label;
     const job = jobs.value?.capabilities.find((c) => c.id === a.purpose?.capabilities[0]?.capability);
-    return jobs.value?.groups.find((g) => g.id === job?.group)?.title ?? OTHER;
+    const group = jobs.value?.groups.find((g) => g.id === job?.group)?.title;
+    return group ? kind(group).label : OTHER;
   };
   const takes = (a: App) => storage.value?.apps.find((s) => s.app === a.name);
   const bytes = (a: App) => {
     const t = takes(a);
     return t ? t.files + t.database : 0;
   };
+  const takenBy = (a: App) => (storage.value?.measured ? size(bytes(a)) : "Not measured");
   const stand = (a: App) => standing(inbox.value, a);
   const urgent = (a: App) => ({ bad: 0, look: 1, none: 2 })[stand(a).tone ?? "none"];
   const parts = $derived.by(() => {
@@ -81,13 +86,13 @@
   {all}
   key={(a) => a.name}
   {name}
-  stands={(a) => (stand(a).well ? undefined : stand(a))}
+  stands={(a) => (stand(a).well ? undefined : order.value === "size" ? { ...stand(a), say: takenBy(a) } : stand(a))}
   empty={personal ? "No personal apps" : "No apps yet"}
   emptyText={personal ? "An app that someone runs for themselves shows up here." : "What you install from the catalog shows up here."}
 >
   {#snippet tools()}<SortBy {order} names={orders} small />{/snippet}
   {#snippet picture(a)}<Logo names={logoNames(a)} title={name(a)} large />{/snippet}
-  {#snippet line(a)}{#if order.value === "size"}{storage.value?.measured ? size(bytes(a)) : "Not measured"}{:else}{a.usedFor ?? who(a)}{/if}{/snippet}
+  {#snippet line(a)}{order.value === "size" ? takenBy(a) : category(a) === OTHER ? (a.usedFor ?? OTHER) : category(a)}{/snippet}
 
   {#snippet children(a)}
     <Sheet of={a.name} title={name(a)} views={sides([a], backups.value, activityOf(a).length)}>

@@ -61,7 +61,7 @@
   <Head title={place?.label ?? ""} here={(tab ?? place)?.label} above={tab && place} />
 
   <!-- There without tabs too, so every list begins in the same row. On a phone the open search takes it. -->
-  <div class="gives-way mt-1 flex h-8 shrink-0 items-center gap-2 pointer-coarse:h-9">
+  <div class="page-head gives-way mt-1 flex h-8 shrink-0 items-center gap-2 pointer-coarse:h-9">
     {#if place && theirs}
       <Tabs bind:row={tabs} label={place.label} at={router.path} tabs={theirs.map((t) => ({ ...t, id: t.href, count: t.count ?? counts[t.href] }))} class={searching ? "max-sm:hidden" : ""} />
     {/if}

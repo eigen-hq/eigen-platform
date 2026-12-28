@@ -34,7 +34,7 @@
 </script>
 
 <Head {title} {here} {mark} above={{ label: place.label, href: router.path }} />
-<div class="gives-way mt-1 flex h-8 shrink-0 items-center gap-2 empty:hidden pointer-coarse:h-9">
+<div class="page-head gives-way mt-1 flex h-8 shrink-0 items-center gap-2 empty:hidden pointer-coarse:h-9">
   {#if views.length}<Tabs label={title} at={view} tabs={views.map((v, i) => ({ ...v, href: opened(of, i ? v.id : null) }))} />{/if}
   {#if tools}<div class="ml-auto flex shrink-0 items-center gap-1">{@render tools()}</div>{/if}
 </div>

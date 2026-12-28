@@ -35,7 +35,7 @@
   <!-- A title of two lines takes two rows. -->
   <div {@attach grid} class="shrink-0">
     {#if line !== undefined}
-      <header class="flex gap-3 pr-3 pl-4 [--tile-logo:calc(2*var(--line)-0.75rem)]">
+      <header class="page-head flex gap-3 pr-3 pl-4 [--tile-logo:calc(2*var(--line)-0.75rem)]">
         <span class="mt-1 flex shrink-0 self-start">{@render mark?.()}</span>
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <div class="flex h-8 items-center gap-2 pointer-coarse:h-9">
@@ -46,7 +46,7 @@
         </div>
       </header>
     {:else}
-      <header class="flex items-start gap-2 pr-3 pl-4">
+      <header class="page-head flex items-start gap-2 pr-3 pl-4">
         {#if mark}<span class="flex h-8 w-6 shrink-0 items-center justify-center pointer-coarse:h-9">{@render mark()}</span>{/if}
         <!-- In full: a sentence that asks for a yes has to be read to its end. -->
         <h2 class="min-w-0 flex-1 py-1 text-lg leading-6 font-semibold wrap-anywhere pointer-coarse:py-1.5">{title}</h2>
@@ -54,7 +54,7 @@
       </header>
     {/if}
   </div>
-  {#if head}<div {@attach grid} class="mt-1 flex shrink-0 flex-col gap-1 px-3">{@render head()}</div>{/if}
+  {#if head}<div {@attach grid} class="mt-1 flex shrink-0 flex-col gap-1 px-3 empty:hidden">{@render head()}</div>{/if}
   {#if tabs.length}<div class="mt-1 h-8 shrink-0 px-3 pointer-coarse:h-9"><Tabs {tabs} at={tab} label={title} /></div>{/if}
   <Stage of={router.open ?? ""} at={tabs.findIndex((t) => t.id === tab)} class="mt-1 px-3 pb-3">{@render children()}</Stage>
   {#if foot}<footer class="flex shrink-0 items-center gap-1 px-3">{@render foot()}</footer>{/if}

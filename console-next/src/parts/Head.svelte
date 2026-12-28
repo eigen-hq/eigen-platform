@@ -21,7 +21,7 @@
   const step = "keyed flex size-8 items-center justify-center rounded-lg text-foreground enabled:cursor-pointer disabled:opacity-50 [&_svg]:size-4";
 </script>
 
-<div data-ink={ink} class="gives-way flex h-8 shrink-0 items-center gap-2 pl-0.5 pointer-coarse:h-9">
+<div data-ink={ink} class="page-head gives-way flex h-8 shrink-0 items-center gap-2 pl-0.5 pointer-coarse:h-9">
   <Sidebar.Trigger size="icon" class="md:hidden" />
   <div role="group" aria-label="Where you were" class="flex shrink-0 max-md:hidden">
     <button type="button" class={step} disabled={!router.back} onclick={() => history.back()} aria-label="Back" title="Back"><BackIcon /></button>

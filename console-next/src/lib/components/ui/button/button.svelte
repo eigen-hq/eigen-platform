@@ -10,7 +10,7 @@
 				default: "bg-primary text-primary-foreground hover:bg-primary/80 focus-visible:bg-primary/80",
 				outline: "border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground focus-visible:bg-foreground/12 dark:focus-visible:bg-foreground/12",
 				secondary: "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground focus-visible:bg-foreground/20",
-				ghost: "hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground focus-visible:bg-foreground/12 dark:focus-visible:bg-foreground/12",
+				ghost: "hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground page-head:text-(color:--head-ink) page-head:hover:bg-transparent page-head:hover:text-foreground page-head:dark:hover:bg-transparent page-head:aria-expanded:bg-transparent page-head:aria-expanded:text-foreground focus-visible:bg-foreground/12 dark:focus-visible:bg-foreground/12",
 				destructive: "bg-destructive/10 hover:bg-destructive/20 dark:bg-destructive/20 text-destructive focus-visible:bg-destructive/30 dark:hover:bg-destructive/30 dark:focus-visible:bg-destructive/40",
 				link: "text-primary underline-offset-4 hover:underline focus-visible:underline",
 			},

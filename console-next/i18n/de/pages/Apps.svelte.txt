@@ -25,6 +25,9 @@ Everyone
 Not filed yet
   Ohne Kategorie
 
+Not measured
+  Nicht gemessen
+
 Search apps
   Apps suchen
 
@@ -39,9 +42,6 @@ An app that someone runs for themselves shows up here.
 
 What you install from the catalog shows up here.
   Was du aus dem Katalog installierst, erscheint hier.
-
-Not measured
-  Nicht gemessen
 
 Open {name(a)}
   {name(a)} öffnen

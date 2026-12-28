@@ -5,6 +5,8 @@
 
 /* The look of Eigen Office (its styles/shadcn.css): shadcn's neutral theme as it ships. */
 @custom-variant dark (&:is(.dark *));
+/* In the head of a page or a panel a button has no ground, as the tabs there: its ink alone answers. */
+@custom-variant page-head (:where(.page-head) &);
 
 @theme inline {
   --font-sans: 'Plus Jakarta Sans Variable', sans-serif;
@@ -48,6 +50,8 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
   --spacing-panel: min(clamp(32rem, 30vw, 64rem), 100vw);
+  /* As high as a file's preview in Office, in whole rows; in what is as wide as it. */
+  --spacing-picture: calc(round(min(40dvh, 57cqw) + 0.25rem, var(--line)) - 0.25rem);
 }
 
 /* A side panel, over the page; on a phone a sheet, which is not glass. */
@@ -80,6 +84,16 @@
   outline: none;
   &:focus-visible {
     background-color: color-mix(in oklab, var(--foreground) 12%, transparent);
+  }
+}
+
+/* Its ink: over a page's picture the full one, in a panel's head that of a tab not picked. */
+@layer base {
+  .page-head {
+    --head-ink: var(--foreground);
+  }
+  [data-panel] .page-head {
+    --head-ink: color-mix(in oklab, var(--foreground) 60%, transparent);
   }
 }
 
