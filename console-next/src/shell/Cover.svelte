@@ -6,17 +6,15 @@
   // not in them, so it stays as it is from one tab to the next.
   import { onMount } from "svelte";
   import { fade } from "svelte/transition";
-  import { coverFile, coverOf, coversAhead, type Cover } from "./covers.svelte";
+  import { coverOf, coversAhead, coverUrls } from "./covers.svelte";
   import { placeOf } from "./places";
   import { router } from "./router.svelte";
   import { time } from "./slide";
 
   const place = $derived(placeOf(router.path));
-  /** Its files, in the light and in the dark; of theirs there is one. */
-  const urls = (c: Cover) => ("name" in c ? [coverFile(c.name, "light"), coverFile(c.name, "dark")] : [c.url]);
   const next = $derived.by(() => {
     const cover = place && coverOf(place.href);
-    return { urls: cover ? urls(cover) : [], ink: cover && "ink" in cover ? cover.ink : undefined };
+    return { urls: cover ? coverUrls(cover) : [], ink: cover && "ink" in cover ? cover.ink : undefined };
   });
 
   // The last one stands until the next can be drawn, then they cross.

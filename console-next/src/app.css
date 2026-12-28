@@ -65,6 +65,7 @@
 /* What is open beside its list: lit as the side bar's place, a full ground and the
    other ink on it, in all that stands in it. Pictures keep their own. */
 @utility is-open {
+  --background: var(--primary);
   --foreground: var(--primary-foreground);
   --muted-foreground: var(--primary-foreground);
   --muted: color-mix(in oklab, var(--primary-foreground) 15%, transparent);

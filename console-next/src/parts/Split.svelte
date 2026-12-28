@@ -31,6 +31,7 @@
     line,
     empty,
     emptyText,
+    covers = false,
     children,
   }: {
     of: { value: unknown; failure?: Failure; again: () => void }[];
@@ -49,6 +50,8 @@
     line: Snippet<[T]>;
     empty: string;
     emptyText?: string;
+    /** Each wears the page's picture. */
+    covers?: boolean;
     /** What is open. */
     children: Snippet<[T]>;
   } = $props();
@@ -117,7 +120,7 @@
                 {#each part.items as item (key(item))}
                   <li>
                     <!-- From one to the next one stays on the same side of it. -->
-                    <Tile href={opened(key(item), router.view)} here={item === open && (both.current || !!router.open)} name={name(item)}>
+                    <Tile href={opened(key(item), router.view)} here={item === open && (both.current || !!router.open)} name={name(item)} cover={covers ? place?.href : undefined}>
                       {#snippet picture()}{@render pictureOf(item)}{/snippet}
                       {#snippet line()}{@render lineOf(item)}{/snippet}
                     </Tile>

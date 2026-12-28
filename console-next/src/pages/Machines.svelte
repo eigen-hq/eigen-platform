@@ -31,9 +31,9 @@
   };
 </script>
 
-<Split of={[nodes, apps]} bind:find findLabel="Search machines" {parts} {all} key={(n) => n.name} name={(n) => n.name} empty="No machines yet">
+<Split of={[nodes, apps]} bind:find findLabel="Search machines" {parts} {all} key={(n) => n.name} name={(n) => n.name} empty="No machines yet" covers>
   {#snippet tools()}{#if admin(me.value)}<Add />{/if}{/snippet}
-  {#snippet picture()}<span class="flex size-(--tile-logo) shrink-0 items-center justify-center rounded-[25%] bg-foreground/8"><MachineIcon class="size-1/2" /></span>{/snippet}
+  {#snippet picture()}<span class="flex size-6 items-center justify-center rounded-[25%] bg-foreground text-background"><MachineIcon class="size-3.5" /></span>{/snippet}
   {#snippet line(n)}{@const s = stands(n)}{#if s.say === "Runs"}{beside(n.site && upper(n.site), many(n.apps.length, "app"))}{:else}<Stand {...s} />{/if}{/snippet}
   {#snippet children(n)}
     {#snippet tools()}<More deeds={deeds(n)} />{/snippet}

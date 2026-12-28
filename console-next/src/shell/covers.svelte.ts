@@ -36,6 +36,8 @@ setInterval(() => (part = partNow()), 60_000);
 
 /** The file of one of our pictures at this hour. */
 export const coverFile = (name: string, look: "light" | "dark", small = false) => `/covers/${small ? "small/" : ""}${name}-${part}-${look}.avif`;
+/** Its files, in the light and in the dark; of theirs there is one. */
+export const coverUrls = (c: Cover) => ("name" in c ? [coverFile(c.name, "light"), coverFile(c.name, "dark")] : [c.url]);
 
 const key = (place: string) => `cover:${place}`;
 const files = () => caches.open("covers");
