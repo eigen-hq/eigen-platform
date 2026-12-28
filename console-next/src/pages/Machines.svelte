@@ -57,7 +57,7 @@
   };
 </script>
 
-<Split of={[nodes, apps]} bind:find findLabel="Search machines" {parts} {all} key={(n) => n.name} name={(n) => n.name} empty="No machines yet" overviewLine={together} covers stands={(n) => (stands(n).well ? undefined : stands(n))}>
+<Split of={[nodes, apps]} bind:find findLabel="Search machines" {parts} {all} key={(n) => n.name} name={(n) => n.name} empty="No machines yet" overviewLine={together} plain stands={(n) => (stands(n).well ? undefined : stands(n))}>
   {#snippet tools()}<SortBy {order} names={orders} small />{#if admin(me.value)}<Add />{/if}{/snippet}
   {#snippet picture()}<span class="flex size-6 items-center justify-center rounded-[25%] bg-foreground text-background"><MachineIcon class="size-3.5" /></span>{/snippet}
   {#snippet line(n)}{beside(n.site && upper(n.site), says(n))}{/snippet}

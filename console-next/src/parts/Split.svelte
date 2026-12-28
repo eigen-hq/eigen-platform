@@ -5,7 +5,6 @@
   // alone: first the list, then what one opened, and its path leads back.
   import { onMount, type Snippet } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
-  import OverviewIcon from "phosphor-svelte/lib/HouseIcon";
   import CloseIcon from "phosphor-svelte/lib/XIcon";
   import FindIcon from "phosphor-svelte/lib/MagnifyingGlassIcon";
   import type { Failure } from "$lib/api/read.svelte";
@@ -33,7 +32,7 @@
     line,
     empty,
     emptyText,
-    covers = false,
+    plain = false,
     stands,
     children,
     overview,
@@ -55,8 +54,8 @@
     line: Snippet<[T]>;
     empty: string;
     emptyText?: string;
-    /** Each wears the page's picture. */
-    covers?: boolean;
+    /** They have an icon, no logos of their own. */
+    plain?: boolean;
     /** How it stands, where that is worth saying. */
     stands?: (item: T) => Standing | undefined;
     /** What is open. */
@@ -106,8 +105,8 @@
     {#if overview}
       {@const lit = together && (both.current || !!router.open)}
       <div class="shrink-0 max-lg:mt-1">
-        <Tile href={opened(ALL)} here={lit} name="Overview" cover={covers ? place?.href : undefined} tall>
-          {#snippet picture()}<span class="flex size-6 items-center justify-center rounded-[25%] bg-foreground text-background"><OverviewIcon class="size-3.5" /></span>{/snippet}
+        <Tile href={opened(ALL)} here={lit} name="Overview" {plain} tall={!plain}>
+          {#snippet picture()}<span class="flex size-6 items-center justify-center rounded-[25%] bg-foreground text-background">{#if place}<place.icon class="size-3.5" />{/if}</span>{/snippet}
           {#snippet line()}{overviewLine}{/snippet}
         </Tile>
       </div>
@@ -142,7 +141,7 @@
                 {#each part.items as item (key(item))}
                   <li>
                     <!-- From one to the next one stays on the same side of it. -->
-                    <Tile href={opened(key(item), router.view)} here={item === open && (both.current || !!router.open)} name={name(item)} cover={covers ? place?.href : undefined} tall stands={stands?.(item)}>
+                    <Tile href={opened(key(item), router.view)} here={item === open && (both.current || !!router.open)} name={name(item)} {plain} tall={!plain} stands={stands?.(item)}>
                       {#snippet picture()}{@render pictureOf(item)}{/snippet}
                       {#snippet line()}{@render lineOf(item)}{/snippet}
                     </Tile>
