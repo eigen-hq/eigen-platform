@@ -153,7 +153,7 @@ func (p *exportPass) end(ctx context.Context, phase cellv1.RunPhase, msg string)
 	if err := client.IgnoreNotFound(p.Delete(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: exportSecret}})); err != nil {
 		return ctrl.Result{}, err
 	}
-	return ctrl.Result{RequeueAfter: time.Second}, releaseApp(ctx, p, p.app.Name, p.holder)
+	return ctrl.Result{RequeueAfter: time.Second}, releaseApp(ctx, p, p.app, p.app.Name, p.holder)
 }
 
 // plain writes how the app runs, in plain Kubernetes (E-617), once, before

@@ -91,7 +91,7 @@ func (p *restorePass) release(ctx context.Context) error {
 	if err := releaseGateway(ctx, p, apiReader(p.Reader, p), "restore/"+p.rs.Name); err != nil || p.rs.Spec.Change != "" {
 		return err
 	}
-	return releaseApp(ctx, p, p.rs.Spec.App, p.holder)
+	return releaseApp(ctx, p, p.app, p.rs.Spec.App, p.holder)
 }
 
 // end writes down how the restore went and lets go of the app.

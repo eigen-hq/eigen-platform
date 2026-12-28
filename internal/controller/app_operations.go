@@ -51,16 +51,21 @@ func acquireApp(ctx context.Context, c client.Client, app *cellv1.App, holder st
 	return setLock(ctx, c, app, holder)
 }
 
-// releaseApp gives the app free if holder holds it.
-func releaseApp(ctx context.Context, c client.Client, appName, holder string) error {
-	var app cellv1.App
-	if err := c.Get(ctx, client.ObjectKey{Name: appName}, &app); err != nil {
+// releaseApp gives the app free if holder holds it. known is the app as the
+// pass that lets go of it has it, nil where it has none: what the pass took a
+// moment ago is not in the cache yet, and the app would stay held by what is over.
+func releaseApp(ctx context.Context, c client.Client, known *cellv1.App, appName, holder string) error {
+	app := &cellv1.App{}
+	if err := c.Get(ctx, client.ObjectKey{Name: appName}, app); err != nil {
 		return client.IgnoreNotFound(err)
 	}
 	if app.Annotations[lockKey] != holder {
-		return nil
+		if known == nil || known.UID != app.UID || known.Annotations[lockKey] != holder {
+			return nil
+		}
+		app = known
 	}
-	ok, _, err := setLock(ctx, c, &app, "")
+	ok, _, err := setLock(ctx, c, app, "")
 	if err == nil && !ok {
 		return fmt.Errorf("app %s changed while releasing it, retrying", appName)
 	}
