@@ -794,13 +794,16 @@ func (s *Server) assistantsOverview(ctx context.Context) (assistantsView, error)
 		since := a.CreationTimestamp.UTC()
 		row := assistantRow{Person: a.Spec.Owner, Name: a.Spec.Owner, App: a.Name, Since: &since, Spent: m.spent[a.Spec.Owner],
 			Limit: m.limit[a.Spec.Owner], Reached: m.reached(a.Spec.Owner)}
-		reads := false
+		reads, signedIn := false, false
 		if j := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == a.Spec.Owner }); j >= 0 {
 			if users[j].Name != "" {
 				row.Name = users[j].Name
 			}
 			if reads, err = s.readsMail(ctx, &users[j]); err != nil {
 				return out, err
+			}
+			if signedIn, err = s.Identity.SignedInAssistant(ctx, users[j].UID, keycloak.AssistantPrefix+a.Name, users[j].SignedOut); err != nil {
+				return out, identityError(err)
 			}
 		}
 		switch {
@@ -812,6 +815,8 @@ func (s *Server) assistantsOverview(ctx context.Context) (assistantsView, error)
 			row.State = "paused"
 		case !reads:
 			row.State = "noAddress"
+		case !signedIn:
+			row.State = "signedOut"
 		case a.Status.Phase == cellv1.PhaseReady:
 			row.State = "running"
 		case a.Status.Phase == cellv1.PhaseNeedsAttention:

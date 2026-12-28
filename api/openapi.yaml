@@ -12461,7 +12461,7 @@ components:
               person: {type: string}
               name: {type: string}
               app: {type: string}
-              state: {type: string, enum: [starting, running, paused, stopped, noAddress, failed, removing], description: "noAddress: it sleeps because its person has neither a mailbox nor a mail address here."}
+              state: {type: string, enum: [starting, running, paused, stopped, noAddress, signedOut, failed, removing], description: "noAddress: it sleeps because its person has neither a mailbox nor a mail address here. signedOut: it rests until its person signs it in again, which only they can."}
               since: {type: string, format: date-time}
               spent: {type: number}
               limit: {type: number}
