@@ -61,8 +61,8 @@ Who works at ${company || "your company"}?
 Name the next ones, or go on. You add people at any time.
   Trage gleich die Nächsten ein oder mach weiter. Einladen kannst du jederzeit.
 
-Paste everyone at once, as they stand in a mail or a list. Each signs in once for every app.
-  Füge einfach alle auf einmal ein, so wie sie in einer Mail oder Liste stehen. Eine Anmeldung gilt für alle Apps.
+Paste everyone at once, as they stand in a mail or a list.
+  Füge alle auf einmal ein, so wie sie in einer Mail oder Liste stehen.
 
 Names or mail addresses
   Namen oder Mailadressen

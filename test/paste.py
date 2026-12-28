@@ -1,5 +1,5 @@
 """Runs the installer in a terminal as a person does and pastes the code of the
-emergency sheet when it asks, for test/restore.sh.
+emergency sheet when it asks for the domain, for test/restore.sh.
 
   paste.py <file with the code> <command> [argument...]
 """
@@ -22,11 +22,10 @@ while True:
     sys.stdout.buffer.write(out)
     sys.stdout.flush()
     seen = (seen + out)[-200:]
-    if b"Code: " in seen:
-        asked += 1
-        if asked > 1:
-            sys.exit("the installer did not take the code")
-        seen = b""
+    if b"This is not " in seen:
+        sys.exit("the installer did not take the code")
+    if not asked and b"  > " in seen:
+        asked = 1
         os.write(terminal, code.encode() + b"\n")
 rc = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
 if not asked:

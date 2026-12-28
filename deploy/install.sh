@@ -3,13 +3,14 @@
 # it through get.sh (one command, the latest release); from a clone of the
 # repo, run it as root directly:
 #
-#   CELL_DOMAIN=cell.example.com CELL_ACME_EMAIL=ops@example.com deploy/install.sh
+#   CELL_DOMAIN=cell.example.com deploy/install.sh
 #
-# In a terminal it asks for the domain and the email when they are not set,
-# and first for the code of an emergency sheet: with it, or CELL_RECOVERY_CODE,
-# a lost cell comes back instead (E-905).
-# Defaults: CELL_STORAGE=longhorn; CELL_TLS=acme with CELL_ACME_EMAIL, else
-# selfsigned. CELL_INGRESS_IP is the cell's address for browsers and devices
+# In a terminal it asks one thing, the domain, when it is not set. The code of
+# an emergency sheet is an answer too: with it, or CELL_RECOVERY_CODE, a lost
+# cell comes back instead (E-905). Then it shows the DNS record to set and goes
+# on by itself once it is there (E-1640).
+# Defaults: CELL_STORAGE=longhorn; CELL_TLS=acme, or selfsigned for a name no
+# public authority knows (cell.test, office.internal). CELL_INGRESS_IP is the cell's address for browsers and devices
 # (default: the source address of the default route); CELL_NODE_IP the
 # address other machines join on, in the network the machines share
 # (default: CELL_INGRESS_IP; with a private network, its address there,
@@ -63,8 +64,14 @@ saved=(CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CE
 # Data that stayed here when its cell was removed (E-1430): this run goes on
 # with it, as an update of a cell that stood still.
 kept=$(sed -n 's/^SINCE=//p' /etc/cell/kept 2>/dev/null) || kept=""
-ui '\n  %s%s the cell%s %s%s%s\n\n' "$ui_bold" "$([ -n "$kept" ] && echo "Bringing back" || echo "$action")" "$ui_off" "$ui_dim" "$version" "$ui_off"
-[ -z "$kept" ] || ui '  Nothing is lost: the apps, accounts and data that stayed here on %s come\n  back, and everyone signs in as before.\n  For an empty cell instead, stop here and run sudo cell-remove --purge first.\n\n' "$kept"
+asks="" lead="Installing the cell"
+[ "$action" = Installing ] || lead="Updating the cell"
+if [ -t 0 ] && ui_shown; then asks=1; fi
+[ -z "$kept" ] || lead="Bringing back the cell"
+ui '\n  %s%s%s  %s%s%s\n\n' "$ui_bold" "$(told "$lead")" "$ui_off" "$ui_dim" "$version" "$ui_off"
+# lines <text> prints a text of its own between the parts of the way.
+lines() { if [ -n "$ui_tty" ]; then ui '  %s\n\n' "$(told "$1" | ui_wrap)"; else ui '  %s\n\n' "$1"; fi; }
+[ -z "$kept" ] || lines "Nothing is lost: the apps, accounts and data that stayed here on $kept come back, and everyone signs in as before. For an empty cell instead, stop here and run sudo cell-remove --purge first."
 
 # A lost cell comes back with the code of its emergency sheet (E-905). It
 # stays here until the cell is ready, so a run that stopped goes on with it.
@@ -74,13 +81,19 @@ if [ -n "${CELL_RECOVERY_CODE:-}" ] && [ ! -f "$recovery" ]; then
   [ "$action" = Installing ] || refuse "a cell runs here already: a recovery code brings a lost cell back on a new server"
   recovery_open "$CELL_RECOVERY_CODE" "$recovery" || refuse "CELL_RECOVERY_CODE is not the whole code of an emergency sheet: copy it again, from its first to its last character"
 elif [ "$action" = Installing ] && [ -t 0 ] && [ ! -f "$recovery" ] && [ -z "${CELL_DOMAIN:-}${CELL_NAME:-}${CELL_NAMES_LABEL:-}" ]; then
-  ui '  Bringing back a cell you lost? Paste the code from your emergency sheet.\n  Setting up a new one? Just press Enter.\n\n'
+  # One question, two answers: the domain of a new cell, or the code of a lost one.
+  ui '  %s%s%s\n' "$ui_bold" "$(told "Which domain should your cell have?")" "$ui_off"
+  ui '  %s%s%s\n' "$ui_dim" "$(told "For example cell.example.com. To restore a lost cell, paste the code from its emergency sheet." | ui_wrap)" "$ui_off"
   # With readline: the terminal alone cuts a line off at 4096 characters.
-  while read -rep "  Code: " code && [ -n "${code//[[:space:]]/}" ]; do
-    ! recovery_open "$code" "$recovery" || break
-    ui '\n  This is not the whole code. Copy it again with the button on the sheet, or press\n  Enter to set up a new cell instead.\n\n'
+  while ui '\n' && read -rep "  > " answer; do
+    CELL_DOMAIN=$(domain_of "$answer")
+    if [ -n "$CELL_DOMAIN" ]; then break; fi
+    if recovery_open "$answer" "$recovery"; then break; fi
+    if [ -z "${answer//[[:space:]]/}" ]; then ui '  %s\n' "$(told "A domain you own, or a part of it, such as cell.example.com." | ui_wrap)"
+    elif [ "${#answer}" -gt 100 ]; then ui '  %s\n' "$(told "This is not the whole code. Copy it again with the button on the sheet." | ui_wrap)"
+    else ui '  %s\n' "$(told "This is not a domain. It looks like cell.example.com." | ui_wrap)"; fi
   done
-  unset code
+  unset answer
   ui '\n'
 fi
 unset CELL_RECOVERY_CODE
@@ -89,32 +102,12 @@ unset CELL_RECOVERY_CODE
 names_moved /etc/cell/names.env
 # Saved settings fill in what this run does not set.
 load_settings "$settings"
-[ ! -f "$recovery" ] || ui '  Bringing back %s with everything from its backups.\n\n' "${CELL_NAMES_DOMAIN:-${CELL_DOMAIN:-the lost cell}}"
+[ ! -f "$recovery" ] || lines "Restoring ${CELL_NAMES_DOMAIN:-${CELL_DOMAIN:-the lost cell}} from its backups."
 
 : "${CELL_DOMAIN:=}"
-domain_re='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
-if [ -t 0 ]; then
-  for q in $(questions /etc/cell/names.env); do
-    case $q in
-      domain)
-        until [[ $CELL_DOMAIN =~ $domain_re ]]; do
-          read -rp "  Domain of the cell, e.g. cell.example.com: " CELL_DOMAIN
-          CELL_DOMAIN=$(printf '%s' "$CELL_DOMAIN" | tr '[:upper:]' '[:lower:]' | tr -d ' ')
-        done
-        ;;
-      email)
-        read -rp "  Email for Let's Encrypt (empty: self-signed certificates): " CELL_ACME_EMAIL
-        until [ -z "$CELL_ACME_EMAIL" ] || [[ $CELL_ACME_EMAIL == ?*@?*.?* ]]; do
-          read -rp "  That is not an email address. Email (or empty): " CELL_ACME_EMAIL
-        done
-        ;;
-    esac
-  done
-  ui '\n'
-fi
 [ -n "$CELL_DOMAIN" ] || [ -n "${CELL_NAME:-}" ] || [ -f /etc/cell/names.env ] ||
   refuse "no domain: run in a terminal to be asked, or set CELL_DOMAIN=<domain>"
-[ -z "$CELL_DOMAIN" ] || [[ $CELL_DOMAIN =~ $domain_re ]] || refuse "CELL_DOMAIN=$CELL_DOMAIN is not a domain (lowercase, e.g. cell.example.com)"
+[ -z "$CELL_DOMAIN" ] || domain_ok "$CELL_DOMAIN" || refuse "CELL_DOMAIN=$CELL_DOMAIN is not a domain (lowercase, e.g. cell.example.com)"
 [ -z "${CELL_ACME_EMAIL:-}" ] || email_ok "$CELL_ACME_EMAIL" || refuse "CELL_ACME_EMAIL=$CELL_ACME_EMAIL is not a mail address"
 # Also on a domain of its own: the naming service checks the cell's ports from outside (E-538).
 [ -z "${CELL_NAMES_URL:-}" ] || web_address_ok "$CELL_NAMES_URL" || refuse "CELL_NAMES_URL is the https address of the naming service"
@@ -123,8 +116,16 @@ if [ -z "$CELL_DOMAIN" ] && [ ! -f /etc/cell/names.env ]; then
   web_address_ok "$CELL_NAMES_URL" || refuse "CELL_NAMES_URL is the https address of the naming service"
   [[ $CELL_NAME =~ ^[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])?$ ]] || refuse "CELL_NAME: lowercase letters, digits and inner dashes, at most 30"
 fi
-[ -n "${CELL_ACME_EMAIL:-}" ] && : "${CELL_TLS:=acme}"
-export CELL_DOMAIN CELL_ACME_EMAIL CELL_STORAGE=${CELL_STORAGE:-longhorn} CELL_TLS=${CELL_TLS:-selfsigned}
+# Certificates of a public authority, unless none can give one for such a name.
+if [ -z "${CELL_TLS:-}" ]; then
+  CELL_TLS=acme
+  ! home_name "$CELL_DOMAIN" || CELL_TLS=selfsigned
+fi
+export CELL_DOMAIN CELL_ACME_EMAIL=${CELL_ACME_EMAIL:-} CELL_STORAGE=${CELL_STORAGE:-longhorn} CELL_TLS
+# What the people here read (E-1130): whoever sets it up in German has a
+# company that reads German, until somebody says otherwise. A cell that comes
+# back or moves in brings its own along.
+[ "$action" != Installing ] || [ -z "$asks" ] || [ -f "$recovery" ] || [ -n "${CELL_MOVE_IN:-}" ] || export CELL_LANGUAGE=${CELL_LANGUAGE:-$CELL_SPEAKS}
 start=$(date +%s)
 
 # The cell's own address (E-53) and the one other machines join on (E-44, E-57).
@@ -141,16 +142,20 @@ export CELL_NODE_IP=${CELL_NODE_IP:-$CELL_INGRESS_IP}
 found6=$(own_ip6)
 ingress_ip6 "$found6"
 
-row() { ui '  %s%-13s%s %s\n' "$ui_dim" "$1" "$ui_off" "$2"; }
-[ -z "$CELL_DOMAIN" ] || row Domain "$CELL_DOMAIN"
-row Address "$CELL_INGRESS_IP${CELL_INGRESS_IP6:+, $CELL_INGRESS_IP6}"
-[ "$CELL_NODE_IP" = "$CELL_INGRESS_IP" ] || row Machines "$CELL_NODE_IP (private network)"
-case $CELL_TLS in
-  acme) row Certificates "Let's Encrypt ($CELL_ACME_EMAIL)" ;;
-  selfsigned) row Certificates "self-signed" ;;
-esac
-row Log /var/log/cell-install.log
-ui '\n'
+# Whoever reads a log wants to know with what it ran; at the terminal it stands
+# where it matters.
+if [ -z "$ui_tty" ]; then
+  row() { ui '  %-13s %s\n' "$1" "$2"; }
+  [ -z "$CELL_DOMAIN" ] || row Domain "$CELL_DOMAIN"
+  row Address "$CELL_INGRESS_IP${CELL_INGRESS_IP6:+, $CELL_INGRESS_IP6}"
+  [ "$CELL_NODE_IP" = "$CELL_INGRESS_IP" ] || row Machines "$CELL_NODE_IP (private network)"
+  case $CELL_TLS in
+    acme) row Certificates "Let's Encrypt" ;;
+    selfsigned) row Certificates "self-signed" ;;
+  esac
+  row Log /var/log/cell-install.log
+  ui '\n'
+fi
 ui_start /var/log/cell-install.log
 
 # Never two cells on the same backups: the lost one must really be gone
@@ -175,52 +180,12 @@ if [ -n "$kept" ] && ! systemctl is-active -q k3s; then
 fi
 
 if [ "$CELL_TLS" = acme ] && [ -n "$CELL_DOMAIN" ]; then
+  phase "Domain"
   step "DNS record"
-  # Let's Encrypt asks for each host of the cell: without the wildcard the
-  # install would wait on certificates that never come. Another address is
-  # fine behind a router that forwards the ports.
-  got=$(getent ahostsv4 "dns-check.$CELL_DOMAIN" | awk 'NR == 1 {print $1}') || true
-  # Whoever starts machines by program knows the address only once the
-  # machine is there, so the record may come after it (E-474). A person sees
-  # the record to set at once; so does an update, whose cell runs already.
-  # A lost cell's record still points at the lost server: the person changes
-  # it now, and this goes on by itself (E-905). Not behind a router, whose
-  # address stays, nor behind a proxy, which answers with its own.
-  behind() { [ -z "$got" ] || { [ "$got" = "${CELL_LOST_ADDRESS:-}" ] && [ "$got" != "$CELL_INGRESS_IP" ] && ! private_ip "$CELL_INGRESS_IP"; }; }
-  here() { [ "$got" = "$CELL_INGRESS_IP" ] || { [ -n "$got" ] && [ "$got" = "${CELL_PUBLIC_IP:-}" ]; }; }
-  wait=0
-  if [ -f "$recovery" ] && behind; then wait=3600; elif [ "$action" = Installing ] && [ ! -t 0 ]; then wait=900; fi
-  if [ "$wait" -gt 0 ]; then
-    dns_until=$((SECONDS + wait))
-    until here || { [ -f "$recovery" ] && ! behind; } || [ "$SECONDS" -ge "$dns_until" ]; do
-      progress "at your DNS provider, point *.$CELL_DOMAIN (A) to $CELL_INGRESS_IP. This goes on by itself, waiting up to $((wait / 60)) minutes (now: ${got:-none})"
-      sleep 15
-      ! command -v resolvectl >/dev/null || resolvectl flush-caches || true
-      got=$(getent ahostsv4 "dns-check.$CELL_DOMAIN" | awk 'NR == 1 {print $1}') || true
-    done
-  fi
-  [ -n "$got" ] || die "*.$CELL_DOMAIN has no DNS record. Add the record *.$CELL_DOMAIN A $CELL_INGRESS_IP at your DNS provider, wait a few minutes and run again."
-  [ ! -f "$recovery" ] || ! behind ||
-    die "*.$CELL_DOMAIN still points at the lost server ($got). Change the record to $CELL_INGRESS_IP at your DNS provider, wait a few minutes and run again: it remembers your code."
-  # A proxy (Cloudflare) passes only the web ports: only a router that
-  # forwards the apps' ports too may be the address apps announce (E-214).
-  [ "$got" = "$CELL_INGRESS_IP" ] || [ "$got" = "${CELL_PUBLIC_IP:-}" ] ||
-    note "points to $got, not $CELL_INGRESS_IP: fine only if $got forwards ports 80 and 443 here. Is it a router that forwards the apps' ports too? Run again with CELL_PUBLIC_IP=$got"
-  # Let's Encrypt and devices go over IPv6 first where there is an AAAA
-  # record: beside an A record that points here, one that points elsewhere
-  # fails the certificates (E-435). A proxy or router in front answers
-  # with its own.
-  got6=$(getent ahosts "dns-check.$CELL_DOMAIN" | awk '$1 ~ /:/ && $1 !~ /^::ffff:/ {print $1; exit}') || true
-  if [ -n "$got6" ] && [ "$got6" != "$CELL_INGRESS_IP6" ]; then
-    if [ -n "$CELL_INGRESS_IP6" ]; then fix="set it to $CELL_INGRESS_IP6, the cell's IPv6 address, or remove it"
-    else fix="remove it: the cell answers on no IPv6 address"; fi
-    [ "$got" != "$CELL_INGRESS_IP" ] || die "*.$CELL_DOMAIN AAAA points to $got6, not to the cell: $fix at your DNS provider, wait a few minutes and run again"
-    note "*.$CELL_DOMAIN AAAA points to $got6, not to the cell: fine only if $got6 forwards to it; else $fix"
-  elif [ -z "$got6" ] && [ -n "$CELL_INGRESS_IP6" ]; then
-    note "add the record *.$CELL_DOMAIN AAAA $CELL_INGRESS_IP6 too, so devices on IPv6 reach the cell directly"
-  fi
+  dns_points
 fi
 
+phase "Server"
 # The image of this release or commit (E-216). Only main and release tags
 # are built by themselves; another commit needs the workflow run by hand.
 if [ -n "${OPERATOR_IMAGE:-}" ]; then
@@ -362,17 +327,20 @@ fi
 # A cell that takes over from another one brings it in by itself, its people
 # first (E-650).
 if [ -n "${CELL_MOVE_IN:-}" ]; then
+  phase "Restore"
   step "Move in"
   move_in
 fi
 # The first person can come in only now that everything stands: one mail, with
 # a link that works (E-474).
 if [ -n "${CELL_ADMIN_EMAIL:-}" ]; then
+  phase "Invite"
   step "First invite"
   invite_first
 fi
 if [ "$action" = Updating ]; then
   # Before the machines take this release, while get.sh can still go back.
+  phase "Check"
   step "Apps and sign-in"
   progress "waiting for the console, the sign-in and the apps that ran before"
   wrong=$(release_works "$ran") || {
@@ -381,46 +349,7 @@ if [ "$action" = Updating ]; then
     note "$wrong"
   }
 fi
-step_end
-
-ui '\n  %s%s✓ Cell ready%s %sin %s%s\n\n' "$ui_bold" "$ui_ok" "$ui_off" "$ui_dim" "$(duration $(($(date +%s) - start)))" "$ui_off"
-ui '  %-11s %s\n' Console "https://console.$CELL_DOMAIN"
-ui '  %-11s %s\n' "Start page" "https://start.$CELL_DOMAIN, for everyone who works here"
-[ -z "${CELL_INVITED:-}" ] || ui '  %-11s %s\n' Invite "sent to $CELL_ADMIN_EMAIL"
-if [ -f "$recovery" ]; then ui '  %-11s %s\n' Apps "come back by themselves with their data: watch them in the console under Backups"
-elif [ -n "$kept" ]; then ui '  %-11s %s\n' Back "with the people, the apps and the data from before; the apps start one after the other"
-elif [ -n "${CELL_MOVED:-}" ]; then ui '  %-11s %s\n' Moving "the people are here; the apps come in with their data, see the console under Backups"; fi
-if [ "${CELL_HOSTING:-}" = none ]; then
-  ui '  %-11s %s\n' "Handed over" "the host's plan and support account are gone. Still here, and only you know whose:"
-  still_hosts /root/.ssh/authorized_keys | while IFS= read -r line; do ui '              %s\n' "$line"; done
-fi
-# The first person makes an account of their own (E-681). A cell from before
-# that link keeps the built-in admin it was given.
-found=0
-first_link /etc/cell/login-shown || found=$?
-[ "$found" != 1 ] || die "could not make the link for the first account (Secret cell-system/cell-first-link)"
-# A cell that started with a lost one's accounts (E-871) has people already:
-# the API took the link away, and the built-in admin has its old password.
-if [ "$found" = 2 ] && [ ! -f /etc/cell/login-shown ] && [ -n "$(kubectl -n cell-system get cluster identity-db -o jsonpath='{.metadata.annotations.cell\.internal/restored-from}')" ]; then
-  ui '  %-11s %s\n' "Sign in" "as before: the accounts, passwords and second factors came back from the backup"
-  touch /etc/cell/login-shown
-fi
-# Each password is shown once, after the first run that completes with it.
-[ -f /etc/cell/login-shown ] || ui '  %-11s %s\n' User admin
-show_once /etc/cell/login-shown Password cell-system identity-admin password \
-  "Shown only now. The first sign-in replaces it." ||
-  die "could not read the first login password (Secret cell-system/identity-admin)"
-target=$(secret_value cell-system backup-target rclone.conf) || die "could not read the backup target (Secret cell-system/backup-target)"
-if [ -n "$target" ]; then
-  ui '  %-11s %s\n' Backups "on, to $(secret_value cell-system backup-target root)"
-else
-  ui '  %-11s %s\n' Backups "${ui_err}not set up yet${ui_off}: add a target in the console under Backups"
-fi
-# Who came back with a code has the key (E-905).
-[ ! -f "$recovery" ] || touch /etc/cell/backup-shown
-show_once /etc/cell/backup-shown "Backup key" cell-system backup-target password \
-  "Shown only now. You need it to bring a lost cell back. The emergency sheet holds it too, with all else you need then: get it in the console under Backups." ||
-  die "could not read the backup key (Secret cell-system/backup-target)"
+phase "Finishing up"
 # The machines that joined get this update's node.sh, one after the other
 # (E-213); the same script as the join command's (deploy/deploy.go). Only
 # now, once the release passed all its checks: an update that goes back to
@@ -485,6 +414,58 @@ gateway=gateway.networking.k8s.io groups=groupsnapshot.storage.k8s.io
 { drop_kinds {backendtlspolicies,gatewayclasses,gateways,grpcroutes,httproutes,listenersets,referencegrants,tcproutes,tlsroutes,udproutes}.$gateway &&
   drop_kinds {volumegroupsnapshotclasses,volumegroupsnapshotcontents,volumegroupsnapshots}.$groups; } ||
   note "could not take unused kinds away: the next update tries again"
+phase_end
+
+# What there is to say comes last, on a screen that stays. The machines have the
+# release by now, so nothing here may send the server back.
+took=$(duration $(($(date +%s) - start)))
+# says <name> <text> prints a line of what the cell has now.
+says() { ui '  %s%s\n' "$(ui_pad "$(told "$1")" 12)" "$(told "$2")"; }
+if [ -z "$ui_tty" ]; then ui '\n  ✓ Cell ready in %s\n\n' "$took"
+else ui '\n  %s%s✓ %s%s  %s%s%s\n\n' "$ui_bold" "$ui_ok" "$(told "$([ "$action" = Updating ] && echo "Your cell is up to date" || echo "Your cell is ready")")" "$ui_off" "$ui_dim" "$took" "$ui_off"; fi
+# The first person makes an account of their own (E-681): the one thing to do
+# now, so a new cell's terminal shows nothing beside it. A cell from before that
+# link keeps the built-in admin it was given.
+found=0
+first_link /etc/cell/login-shown || found=$?
+[ "$found" != 1 ] || lines "The link to your account could not be made. Run the same command again."
+if [ "$found" = 2 ] || [ -z "$ui_tty" ]; then
+  says Console "https://console.$CELL_DOMAIN"
+  says "Start page" "https://start.$CELL_DOMAIN"
+fi
+[ -z "${CELL_INVITED:-}" ] || says Invite "sent to $CELL_ADMIN_EMAIL"
+if [ -f "$recovery" ]; then says Apps "come back one after the other with their data. The console shows them under Backups."
+elif [ -n "$kept" ]; then says Apps "start one after the other, with the data from before"
+elif [ -n "${CELL_MOVED:-}" ]; then says Apps "move in with their data. The console shows them under Backups."; fi
+if [ "${CELL_HOSTING:-}" = none ]; then
+  says "Handed over" "the host's plan and support account are gone. Still here, and only you know whose:"
+  still_hosts /root/.ssh/authorized_keys | while IFS= read -r line; do ui '              %s\n' "$line"; done
+fi
+# A cell that started with a lost one's accounts (E-871) has people already:
+# the API took the link away, and the built-in admin has its old password.
+if [ "$found" = 2 ] && [ ! -f /etc/cell/login-shown ] && [ -n "$(kubectl -n cell-system get cluster identity-db -o jsonpath='{.metadata.annotations.cell\.internal/restored-from}')" ]; then
+  says "Sign in" "as before, with the same password and second factor"
+  touch /etc/cell/login-shown
+fi
+# Each password is shown once, after the first run that completes with it.
+[ -f /etc/cell/login-shown ] || says User admin
+show_once /etc/cell/login-shown Password cell-system identity-admin password \
+  "Shown only now. The first sign-in replaces it." ||
+  lines "The password could not be read. Run the same command again."
+target=$(secret_value cell-system backup-target rclone.conf) || target=""
+if [ -n "$target" ]; then
+  says Backups "on, to $(secret_value cell-system backup-target root)"
+  # Who came back with a code has the key (E-905). Without a target it opens
+  # nothing yet: whoever gives one in the console gets it with the emergency
+  # sheet there (E-1640).
+  [ ! -f "$recovery" ] || touch /etc/cell/backup-shown
+  show_once /etc/cell/backup-shown "Backup key" cell-system backup-target password \
+    "Shown only now. Nobody can restore a lost cell without it. The emergency sheet holds it too: the console has it under Backups." ||
+    lines "The backup key could not be read. Run the same command again."
+elif [ -z "$ui_tty" ]; then
+  says Backups "not set up yet: the console asks for a place"
+fi
+[ "$CELL_TLS" != selfsigned ] || [ "$action" = Updating ] || [ -z "$ui_tty" ] || lines "Your browser warns the first time: no public authority vouches for $CELL_DOMAIN."
 # The secrets this run got are in the cell now: their file goes.
 [ -z "${CELL_SETTINGS_FILE:-}" ] || rm -f "$CELL_SETTINGS_FILE"
 rm -f "$recovery" /etc/cell/kept

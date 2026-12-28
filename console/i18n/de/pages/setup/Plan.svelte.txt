@@ -10,24 +10,6 @@ ${one ? "It starts by itself" : "They start by themselves"} once there is room.
 There is room for all of it now.
   Jetzt ist Platz für alles.
 
-One sign-in for all of it
-  Eine Anmeldung für alles
-
-Protected from day one
-  Geschützt vom ersten Tag an
-
-Updates by itself
-  Updates von selbst
-
-Repairs by itself
-  Repariert sich selbst
-
-Something to begin with.
-  Mein Vorschlag für den Anfang.
-
-Here is what I would set up.
-  So würde ich es einrichten.
-
 This is where most companies start.
   Damit starten die meisten Firmen.
 
@@ -78,9 +60,6 @@ ${callOf(e)} is in.
 
 What your cell can do beside them
   Was deine Plattform außerdem kann
-
-What comes with every cell
-  Was immer dabei ist
 
 Starting …
   Ich lege los …

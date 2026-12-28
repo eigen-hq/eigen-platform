@@ -1,0 +1,73 @@
+"""Runs a command in a terminal as a person sits at one, for test/first.sh.
+
+  terminal.py <recording> <user> <command> [<wait for> <type>]...
+
+Types each answer once its text has shown up since the one before. Prints the
+screen as it stands at the end, with what scrolled away above it, and keeps the
+recording (asciinema plays it). Ends with the command's code; 124 if a text
+never came.
+"""
+import codecs, fcntl, json, os, pty, re, select, struct, sys, termios, time
+
+COLS, ROWS, MINUTES = 80, 40, 20
+ASKED = 3  # minutes until a question that is waited for has to be there
+
+
+def play(text):
+    """The lines a terminal shows after text: what is written over is gone."""
+    lines, at = [""], 0
+    for part in re.findall(r"\x1b\[[0-9;?]*[A-Za-z]|\r|\n|[^\x1b\r\n]+|\x1b", text):
+        if part == "\n":
+            lines.append("")
+            at = 0
+        elif part == "\r":
+            at = 0
+        elif part == "\x1b[K":
+            lines[-1] = lines[-1][:at]
+        elif not part.startswith("\x1b"):
+            line = lines[-1].ljust(at)
+            lines[-1] = line[:at] + part + line[at + len(part):]
+            at += len(part)
+    return "\n".join(line.rstrip() for line in lines)
+
+
+def main():
+    recording, user, command, *answers = sys.argv[1:]
+    answers = list(zip(answers[::2], answers[1::2]))
+    pid, terminal = pty.fork()
+    if pid == 0:
+        os.environ["TERM"] = "xterm-256color"
+        os.execvp("runuser", ["runuser", "-u", user, "--", "bash", "-c", "cd && " + command])
+    fcntl.ioctl(terminal, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
+    start, decode, everything, new = time.time(), codecs.getincrementaldecoder("utf-8")("replace").decode, "", ""
+    typed = start
+    with open(recording, "w", buffering=1) as f:
+        f.write(json.dumps({"version": 2, "width": COLS, "height": ROWS}) + "\n")
+        while True:
+            now = time.time()
+            if now - start > MINUTES * 60 or answers and now - typed > ASKED * 60:
+                print(play(everything))
+                sys.exit(124)
+            if not select.select([terminal], [], [], 5)[0]:
+                continue
+            try:
+                out = os.read(terminal, 4096)
+            except OSError:  # the terminal closes with the command
+                break
+            if not out:
+                break
+            text = decode(out)
+            f.write(json.dumps([round(time.time() - start, 3), "o", text]) + "\n")
+            everything += text
+            new += text
+            if answers and answers[0][0] in new:
+                time.sleep(1)
+                os.write(terminal, answers.pop(0)[1].encode())
+                new, typed = "", time.time()
+    code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+    print(play(everything))
+    sys.exit(124 if answers else code % 256)
+
+
+if __name__ == "__main__":
+    main()

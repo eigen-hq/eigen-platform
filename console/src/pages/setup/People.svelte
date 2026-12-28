@@ -119,7 +119,7 @@
 {:else}
   <p class="over">{#if back && !sent.length}Where you left off: {listed(on.named.map(called))} {on.named.length === 1 ? "has" : "have"} no invitation yet.{:else if said && !sent.length}<Icon name="check" size={14} />{said}{:else if !sent.length}Now the people.{:else if joined.length}<Icon name="check" size={14} />{went}{:else}Nobody is in yet.{/if}</p>
   <h1 bind:this={title} id="names-who" tabindex="-1">{sent.length && !coming.length ? (!joined.length ? "That did not go through." : joined.length > 3 ? `${joined.length} people can come in.` : `${listed(joined.map(called))} can come in.`) : `Who works at ${company || "your company"}?`}</h1>
-  <p class="why" id="names-how">{sent.length ? "Name the next ones, or go on. You add people at any time." : "Paste everyone at once, as they stand in a mail or a list. Each signs in once for every app."}</p>
+  <p class="why" id="names-how">{sent.length ? "Name the next ones, or go on. You add people at any time." : "Paste everyone at once, as they stand in a mail or a list."}</p>
 
   <form onsubmit={(e) => (e.preventDefault(), invite(coming))}>
     <label class="vh" for="names">Names or mail addresses</label>

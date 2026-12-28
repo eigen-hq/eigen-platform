@@ -96,7 +96,7 @@ eval "$(functions "$here/node.sh" os_untested mem_short disk_short)"
 meminfo() { printf 'MemTotal: %d kB\nMemFree: 1000 kB\n' "$(($1 * 1024))"; }
 df_line() { printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 83886080 1 %d 1%% /\n' "$(($1 * 1048576))"; }
 check "enough memory prints nothing" "" "$(meminfo 7600 | mem_short 7400)"
-check "too little memory prints what the machine has" "5900 MiB" "$(meminfo 5900 | mem_short 7400)"
+check "too little memory prints what the machine has" "5.8 GB" "$(meminfo 5900 | mem_short 7400)"
 check "enough disk prints nothing" "" "$(df_line 35 | disk_short 30)"
 check "too little disk prints what is free" "12 GB" "$(df_line 12 | disk_short 30)"
 check "Ubuntu 24.04 is tested" "" "$(printf 'ID=ubuntu\nVERSION_ID="24.04"\nPRETTY_NAME="Ubuntu 24.04.2 LTS"\n' | os_untested)"
@@ -196,11 +196,71 @@ check "no route, the cell's address" 203.0.113.5 "$(mail_address 203.0.113.5 '')
 check "mail from another public address: no own server" "" "$(mail_address 203.0.113.5 198.51.100.7)"
 check "behind NAT: no own server" "" "$(mail_address 10.0.0.2 203.0.113.5)"
 check "a local cell: no own server" "" "$(mail_address 127.0.0.1 '')"
-check "a new cell is asked domain and email" "domain email" "$(unset CELL_DOMAIN CELL_ACME_EMAIL CELL_TLS CELL_NAME; questions "$tmp/none" | xargs)"
-check "a given domain is still asked the email" email "$(CELL_DOMAIN=c.example.com; unset CELL_ACME_EMAIL CELL_TLS CELL_NAME; questions "$tmp/none" | xargs)"
-check "acme without email is asked the email" email "$(CELL_DOMAIN=c.example.com CELL_TLS=acme; unset CELL_ACME_EMAIL CELL_NAME; questions "$tmp/none" | xargs)"
-check "self-signed is asked nothing" "" "$(CELL_DOMAIN=c.example.com CELL_TLS=selfsigned; unset CELL_ACME_EMAIL CELL_NAME; questions "$tmp/none")"
-check "a cell from the naming service is asked nothing" "" "$(touch "$tmp/names"; unset CELL_DOMAIN CELL_ACME_EMAIL CELL_TLS CELL_NAME; questions "$tmp/names")"
+# The one question (E-1640): what somebody typed or copied becomes a domain, and
+# what is none stays out.
+for d in "cell.example.com|cell.example.com" " Cell.Example.com. |cell.example.com" "https://cell.example.com/start?x=1|cell.example.com" "*.cell.example.com|cell.example.com" \
+  "müller-bau.de|xn--mller-bau-q9a.de" "example.com:443|example.com" "example|" "203.0.113.7|" "|" "my cell|" "a_b.example.com|" "-a.example.com|" "H4sIAAAAAAAAA_-Kz|"; do
+  check "a domain out of \"${d%|*}\"" "${d#*|}" "$(domain_of "${d%|*}")"
+done
+check "only names of one's own network do without a public certificate" "cell.test office.internal nas.home.arpa" \
+  "$(for d in cell.test office.internal nas.home.arpa cell.example.com test.example.com local.de; do ! home_name "$d" || echo "$d"; done | xargs)"
+# What the DNS records lack, for a server on the internet and one behind a router.
+wrong() { # <A> <AAAA> [the cell's address] [settings...]
+  (got=$1 got6=$2 CELL_INGRESS_IP=${3:-203.0.113.7} CELL_INGRESS_IP6=2001:db8::7 CELL_PUBLIC_IP="" CELL_LOST_ADDRESS=""
+  shift 2; [ $# = 0 ] || shift; for kv in "$@"; do export "$kv"; done; dns_wrong)
+}
+check "the record is right" "" "$(wrong 203.0.113.7 "")"
+check "both records are right" "" "$(wrong 203.0.113.7 2001:db8::7)"
+check "there is no record" none "$(wrong "" "")"
+check "it leads to a page of the provider" other "$(wrong 198.51.100.1 "")"
+check "only the IPv6 one leads elsewhere" six "$(wrong 203.0.113.7 2001:db8::9)"
+check "it leads to the lost server" old "$(wrong 198.51.100.1 "" 203.0.113.7 CELL_LOST_ADDRESS=198.51.100.1)"
+check "a router's address is fine, whichever it is" "" "$(wrong 198.51.100.1 "" 192.168.1.5)"
+check "a router's address the run names is fine" "" "$(wrong 198.51.100.1 "" 203.0.113.7 CELL_PUBLIC_IP=198.51.100.1)"
+# The wait: at a terminal it says what to set once, and goes on by itself.
+points() ( # <what the names answer, one look a word> [asks]
+  answers=($1) asks=${2:-} action=Installing recovery=/none CELL_DOMAIN=cell.example.com CELL_INGRESS_IP=${PRIVATE:-203.0.113.7} CELL_INGRESS_IP6="" CELL_PUBLIC_IP="" n=0
+  dns_look() { got=${answers[n]:-${answers[-1]}} got6=""; [ "$got" != - ] || got=""; n=$((n + 1)); }
+  dns_zone() { zone=example.com where="Hetzner: https://console.hetzner.com"; }
+  read() { if [ "$1" = -rst ]; then [ "${ENTER:-}" = 1 ] || return $([ -n "${GONE:-}" ] && echo 1 || echo 142); else builtin read "$@"; fi; }
+  sleep() { :; }
+  progress() { :; }
+  dns_points
+)
+out=$(points "- - 203.0.113.7" 1 2>&1) && rc=0 || rc=$?
+check "the record to set stands there once, as the provider's page asks for it" "0:1:1" "$rc:$(grep -c 'A  *\*\.cell  *203.0.113.7' <<<"$out"):$(grep -c 'managed at Hetzner' <<<"$out")"
+out=$(points "198.51.100.1 203.0.113.7" 1 2>&1) && rc=0 || rc=$?
+check "a record to another server is said, and waited for" "0:1:0" "$rc:$(grep -c 'another server (198.51.100.1)' <<<"$out"):$(grep -c CELL_PUBLIC_IP <<<"$out")"
+out=$(ENTER=1 points "198.51.100.1" 1 2>&1) && rc=0 || rc=$?
+check "Enter goes on behind a proxy" "0:1" "$rc:$(grep -c CELL_PUBLIC_IP=198.51.100.1 <<<"$out")"
+out=$(points "- 198.51.100.1" 2>&1) && rc=0 || rc=$?
+check "a run nobody watches waits for a record, whichever it is" "0:1" "$rc:$(grep -c CELL_PUBLIC_IP=198.51.100.1 <<<"$out")"
+out=$(PRIVATE=10.1.0.4 points "- 198.51.100.1" 1 2>&1) && rc=0 || rc=$?
+check "a server behind a router never asks for a record to its private address" "0:1:0" "$rc:$(grep -c 'A  *\*\.cell  *the public address' <<<"$out"):$(grep -c 'A  *\*\.cell  *10' <<<"$out")"
+out=$(points "- 198.51.100.1" 2>&1)
+check "and says once what it waits for" 1 "$(grep -c 'point \*.cell.example.com (A) to 203.0.113.7' <<<"$out")"
+out=$(GONE=1 points "-" 1 2>&1) && rc=0 || rc=$?
+check "a terminal that went away ends the wait" 130 "$rc"
+unset -f wrong points
+looked() { (local them=("$@"); getent() { printf '%s STREAM x\n' "${them[@]}"; }; CELL_DOMAIN=c.example.com CELL_INGRESS_IP=203.0.113.7; dns_look; echo "$got"); }
+check "a proxy's addresses are the same in any order" "104.21.5.5 104.21.5.5" "$(looked 172.67.1.1 104.21.5.5) $(looked 104.21.5.5 172.67.1.1)"
+check "the cell's own address counts among several" 203.0.113.7 "$(looked 104.21.5.5 203.0.113.7)"
+# A joining machine runs the script from /tmp (E-1640).
+mkdir "$tmp/join"
+echo 'echo planted' >"$tmp/join/words.sh"
+cat "$here/versions.env" "$here/ui.sh" - >"$tmp/join/tmp.x" <<<'told "Installing the cell"; refuse "no"'
+check "a join script takes no words lying beside it, and fails without one of the shell's" "Installing the cell| error: no" "$(CELL_SPEAKS=de CELL_STEP_FILE="" bash "$tmp/join/tmp.x" 2>&1 | paste -sd '|' | sed 's/|  */| /g; s/|| /| /; s/|*$//')"
+check "without the German a text stays English" "Installing the cell" "$(CELL_SPEAKS=de; german() { return 1; }; told "Installing the cell")"
+# A terminal that closed halfway: no trap's words stand in for its width (found
+# by first-test).
+check "without a terminal a text is as wide as one reads easily" 76 "$(setsid -w bash -Eec 'trap "echo failed" ERR; . "$1"; ui_text_width' - "$here/ui.sh" 2>&1 </dev/null)"
+# At a terminal set to German all of it is German, with what changes in it.
+check "the terminal's language" "de de en en en" "$(for l in de_DE.UTF-8 de en_US.UTF-8 C den; do (unset LC_MESSAGES; LC_ALL=$l; speaks) 2>/dev/null; done | xargs)"
+check "a text in German, with what changes in it" "Backup der Datenbanken|sent zurück|Console: 3 von 8 bereit" "$(german "database backup plugin")|$(german "sent zurück")|$(german "Console: 3 of 8 ready")"
+check "every German text has its English one in the scripts" "" "$(german_words | perl -00 -e '
+  local $/; my $all = ""; for my $f (@ARGV) { open my $h, "<", $f; $all .= <$h>; }
+  local $/ = ""; while (<STDIN>) { chomp; my ($en, $de) = split /\n/, $_, 2; print "no German: $en\n" unless $de;
+    my $re = join ".{1,120}?", map quotemeta, split /\{\}/, $en, -1; print "$en\n" unless $all =~ /$re/ }' "$here"/{install,bootstrap,node,lib,ui}.sh)"
 printf 'CELL_TLS=selfsigned\nCELL_ACME_EMAIL=\nCELL_DOMAIN=c.example.com\n' >"$tmp/install.env"
 check "a saved setting fills in what the run does not set" "selfsigned c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; load_settings "$tmp/install.env"; echo "$CELL_TLS $CELL_DOMAIN")"
 check "a saved setting comes under its new name" "c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; renamed_settings="CELL_X=CELL_Y CELL_DOMAIN=CELL_HOME"; load_settings "$tmp/install.env"; echo "$CELL_HOME")"
@@ -236,13 +296,13 @@ linked() { # <what the cell holds: fresh | made | sent | none | down> <marker> [
   secret_value() { [ "$held" != down ] || return 1; printf '%s' "${has[$3]:-}"; }
   kubectl() { case $* in *"delete secret cell-first-link"*) has=() ;; *creationTimestamp*) printf '%s' "$sent_at" ;; esac; }
   ensure_secret() { local kv; [ "${#has[@]}" = 0 ] || return 1; shift 3; for kv in "$@"; do has[${kv%%=*}]=${kv#*=}; done; }
-  rand() { echo new; }
+  link_token() { echo new; }
   local held=$1 code=0
   CELL_DOMAIN=example.com first_link "$2" || code=$?
   echo "$code ${has[token]:-} ${has[link]:-} ${has[username]:-} $([ -f "$2" ] && echo marked || echo unmarked)"
 }
 check "a new cell shows its link, a new one each run" \
-  $'  Your link   https://console.example.com/welcome#new\n              Open it to make your own account. It works for 7 days, until you are in.\n0 new https://console.example.com/welcome#new  marked' "$(linked fresh "$tmp/l1")"
+  $'  Open this link and create your account:\n\n  https://console.example.com/welcome#new\n\n  It works for 7 days. Whoever opens it first runs the cell.\n\n0 new https://console.example.com/welcome#new  marked' "$(linked fresh "$tmp/l1")"
 check "a new link knows the account the last one made" "0 new https://console.example.com/welcome#new anna marked" "$(linked made "$tmp/l2" | tail -1)"
 check "a cell without a link says nothing and stays unmarked" "2    unmarked" "$(linked none "$tmp/l3")"
 check "an unreadable link fails" "1    unmarked" "$(linked down "$tmp/l4")"
@@ -400,7 +460,7 @@ check "build_image fails on missing sources" "1:" "$rc:$out"
 for cols in 20 45 70 80 200; do
   for label in "Identity" "Cell address a-rather-long-cell-name from https://names.example.org"; do
     line=$(ui_cl="" ui_dim="" ui_off="" ui_tick_line "$cols" x "$label" "12m 05s" "Longhorn: 5 of 8 ready, and more" 2>&1)
-    check "live line fits $cols columns (${label:0:8})" "ok" "$([ "${#line}" -le $((cols - 1)) ] && echo ok || echo "${#line}: $line")"
+    check "live line fits $cols columns (${label:0:8})" "ok" "$(LC_ALL=C.UTF-8; [ "${#line}" -le $((cols - 1)) ] && echo ok || echo "${#line}: $line")"
   done
 done
 check "live line keeps the detail when it fits" "  x Identity                                 12m 05s  Longhorn: 5 of 8 ready" "$(ui_cl="" ui_dim="" ui_off="" ui_tick_line 120 x Identity "12m 05s" "Longhorn: 5 of 8 ready")"

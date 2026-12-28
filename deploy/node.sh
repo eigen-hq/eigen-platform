@@ -30,7 +30,7 @@
 set -euo pipefail
 # The join script carries ui.sh in front of this file.
 # shellcheck source=ui.sh
-declare -F step >/dev/null || source "$(dirname "${BASH_SOURCE[0]}")/ui.sh"
+declare -F step >/dev/null || { source "$(dirname "${BASH_SOURCE[0]}")/ui.sh" && source "$(dirname "${BASH_SOURCE[0]}")/words.sh"; }
 # And remove.sh, the way to take the cell off this machine again (E-615).
 # shellcheck source=remove.sh
 declare -F remove_script >/dev/null || source "$(dirname "${BASH_SOURCE[0]}")/remove.sh"
@@ -135,14 +135,14 @@ os_untested() {
   . /dev/stdin
   case "$ID $VERSION_ID" in "ubuntu 24.04" | "ubuntu 26.04") ;; *) printf '%s' "${PRETTY_NAME:-unknown}" ;; esac
 }
-mem_short() { awk -v min="$1" '$1 == "MemTotal:" && $2 / 1024 < min {printf "%d MiB", $2 / 1024}'; }
+mem_short() { awk -v min="$1" '$1 == "MemTotal:" && $2 / 1024 < min {printf "%.1f GB", $2 / 1048576}'; }
 disk_short() { awk -v min="$1" 'END {if ($4 / 1048576 < min) printf "%.0f GB", $4 / 1048576}'; }
 # A cell that comes back to the data it left here had its check, and most of
 # the room it needs is its own already (E-1430).
 if [ ! -e /etc/systemd/system/k3s.service ] && [ ! -e /etc/systemd/system/k3s-agent.service ] && [ ! -e /etc/cell/kept ]; then
   step "Checking the machine"
-  if [ -n "$joining" ]; then min_mem=1800 min_disk=15 min_text="2 GB of memory and 15 GB of free disk"
-  else min_mem=7400 min_disk=30 min_text="8 GB of memory (16 recommended) and 30 GB of free disk (80 recommended)"; fi
+  if [ -n "$joining" ]; then min_mem=1800 need_mem="2 GB" min_disk=15
+  else min_mem=7400 need_mem="8 GB" min_disk=30; fi
   for tool in apt-get dpkg systemctl; do
     command -v "$tool" >/dev/null && continue
     refuse "this machine has no $tool: the cell runs on Ubuntu 24.04 LTS (also tested: 26.04) or Debian. Create the machine again with Ubuntu 24.04"
@@ -151,9 +151,9 @@ if [ ! -e /etc/systemd/system/k3s.service ] && [ ! -e /etc/systemd/system/k3s-ag
   untested=$(os_untested </etc/os-release)
   [ -z "$untested" ] || note "$untested is not tested: Ubuntu 24.04 LTS and 26.04 are. It should work on Ubuntu 22.04 and Debian 12 or 13; if the install fails, create the machine with Ubuntu 24.04"
   found=$(mem_short "$min_mem" </proc/meminfo)
-  [ -z "$found" ] || refuse "this machine has $found of memory, the cell needs $min_text. Choose a bigger machine at the hoster, or add memory"
+  [ -z "$found" ] || refuse "this machine has $found of memory, the cell needs at least $need_mem. Choose a bigger one at your hoster, or add memory"
   found=$(df -Pk /var/lib | disk_short "$min_disk")
-  [ -z "$found" ] || refuse "this machine has $found free on its disk, the cell needs $min_text. Choose a machine with a bigger disk, or free space"
+  [ -z "$found" ] || refuse "this machine has $found free on its disk, the cell needs at least $min_disk GB. Choose one with a bigger disk at your hoster, or free space"
 fi
 
 k3s_current() { [ "$(k3s --version 2>/dev/null | awk 'NR==1{print $3}')" = "$K3S_VERSION" ]; }

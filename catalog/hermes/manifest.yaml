@@ -32,6 +32,9 @@ spec:
     de:
       usedFor: Assistent
       description: Dein eigener KI-Assistent. Er bereitet deinen Tag vor, schreibt Antworten vor und erledigt, was jede Woche wiederkommt, in deinen Apps und mit deinen Rechten.
+      credentials:
+        CELL_SIGNIN:
+          description: Die Anmeldung als seine Person, die der Schalter in der Console hier ablegt.
   version: "1.1.1"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified
@@ -560,7 +563,7 @@ spec:
       - api
     credentials:
       - name: CELL_SIGNIN
-        description: Its sign-in as its person, which the console's switch puts here (E-504).
+        description: Its sign-in as its person, which the console's switch puts here.
   access:
     port: 8642
     auth:
