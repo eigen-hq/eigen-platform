@@ -17,6 +17,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -63,6 +64,10 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
+	shipped, err := catalog.Entries(u.Catalog)
+	if err != nil {
+		return err
+	}
 	var apps cellv1.AppList
 	var changes cellv1.ChangeRequestList
 	var deploys cellv1.DeployList
@@ -98,10 +103,13 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 			continue
 		}
 		entry := cell.CatalogUpdate(app, deploys.Items, entries)
-		if entry == nil {
-			entry = cell.FormUpdate(app, deploys.Items, entries, changes.Items)
-		} else if !cell.UpdateDue(app, entry.Spec.Version, changes.Items) {
+		if entry != nil && !cell.UpdateDue(app, entry.Spec.Version, changes.Items) {
 			entry = nil
+		}
+		// No newer version, or one that went back: how the catalog runs the
+		// version it has gets better all the same (E-1606).
+		if entry == nil {
+			entry = cell.FormUpdate(app, deploys.Items, shipped, changes.Items)
 		}
 		if entry == nil {
 			continue

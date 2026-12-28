@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -312,6 +313,24 @@ func TestAssistantForm(t *testing.T) {
 	// With a new version it comes along in one go.
 	if next := spec(behind, crs["update-behind-20261224"]); next.Version != entries[i].Spec.Version || !equality.Semantic.DeepEqual(next.Source, entries[i].Spec.Source) {
 		t.Errorf("with a new version: %s", next.Version)
+	}
+
+	// A release of its program that went back holds up nothing else: the
+	// catalog's form for the version it has comes all the same (E-1606).
+	raw, err := json.Marshal(map[string]cell.Followed{"hermes": {LookedAt: now, Releases: []cell.Release{{Version: "1.0.9", Digest: "sha256:" + cellv1.Digest(strings.Repeat("a", 64)), SeenAt: now.AddDate(0, 0, -9)}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	released := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Releases}, Data: map[string]string{cell.ReleasesKey: string(raw)}}
+	back := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "update-anna-20261223", Labels: map[string]string{cell.LabelUpdateTo: "1.0.9", cell.LabelUpdateForm: cr.Labels[cell.LabelUpdateForm]}},
+		Spec: cellv1.ChangeRequestSpec{App: "anna"}, Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRolledBack}}
+	c = fakeClient(older("anna", nil), older("ahead", func(a *cellv1.App) { a.Spec.Version = "1.0.9" }), released, back)
+	u = &Updater{Client: c, Reader: c, Catalog: catalog.FS}
+	crs = changes(now)
+	for _, name := range []string{"anna", "ahead"} {
+		if cr := crs["update-"+name+"-20261224"]; cr == nil || cr.Labels[cell.LabelUpdateTo] != "" || cr.Labels[cell.LabelUpdateForm] == "" {
+			t.Errorf("%s after a release that went back: %+v", name, cr)
+		}
 	}
 
 	for phase, again := range map[cellv1.RunPhase]bool{cellv1.RunFailed: true, cellv1.RunRolledBack: false, cellv1.RunSucceeded: false, cellv1.RunRunning: false} {

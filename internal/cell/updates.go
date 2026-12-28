@@ -330,7 +330,7 @@ func Kept(app *cellv1.App, changes []cellv1.ChangeRequest) []string {
 	return keys
 }
 
-// FormUpdate is the catalog entry of app's own version when app may take
+// FormUpdate is the catalog's entry at app's own version when app may take
 // what that brings now (Form), else nil: it asks for updates, runs Ready,
 // nothing else is under way for it, and that form never ran before. One that
 // rolled back or that a person undid does not come back.
@@ -340,13 +340,21 @@ func FormUpdate(app *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.App, 
 		return nil
 	}
 	e := CatalogOf(app, deploys, entries)
-	if e == nil || e.Spec.Version != s.Version {
+	// An entry for a newer version may bring what this one cannot read. An
+	// app past its entry followed a release of the same form (E-640).
+	if e == nil || NewerVersion(e.Spec.Version, s.Version) {
 		return nil
+	}
+	if e.Spec.Version != s.Version {
+		e = e.DeepCopy()
+		e.Spec.Version = s.Version
 	}
 	form, name := Form(app, e, deploys, changes)
 	if form == nil || slices.ContainsFunc(changes, func(cr cellv1.ChangeRequest) bool {
 		return cr.Spec.App == app.Name && (underWay(&cr) ||
-			cr.Labels[LabelUpdateForm] == name && cr.Status.Phase != cellv1.RunFailed)
+			cr.Labels[LabelUpdateForm] == name && cr.Status.Phase != cellv1.RunFailed &&
+				// Together with a version it may have been that: it gets a try alone.
+				(cr.Labels[LabelUpdateTo] == "" || cr.Status.Phase != cellv1.RunRolledBack))
 	}) {
 		return nil
 	}
