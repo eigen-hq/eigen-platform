@@ -63,3 +63,12 @@ This is no address of a page
 
 Copy it from the browser.
   Kopiere sie aus dem Browser.
+
+{raw} came up nowhere yet
+  {raw} ist noch nirgends vorgekommen
+
+An address nobody gave you could carry away what you read here, so you read what a search found, what those pages link to and what the person wrote to you.
+  Eine Adresse, die dir niemand gegeben hat, könnte hinaustragen, was du hier liest. Deshalb liest du, was eine Suche fand, worauf diese Seiten verlinken und was dir die Person geschrieben hat.
+
+Search for it first, or ask them for the address.
+  Suche zuerst danach, oder frag nach der Adresse.

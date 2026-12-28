@@ -238,7 +238,7 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/web-access", RoleAdmin, s.setWebAccess},
 		// People's assistants search too (E-505); a page stays the agents'.
 		{"GET", "/v0/web/search", RoleNone, s.webSearch},
-		{"GET", "/v0/web/page", RoleAgent, s.readWebPage},
+		{"GET", "/v0/web/page", RoleNone, s.readWebPage},
 		{"PUT", "/v0/models", RoleAdmin, s.setModels},
 		{"PUT", "/v0/models/routing", RoleAdmin, s.setModelRouting},
 		{"DELETE", "/v0/models/providers/{name}", RoleAdmin, s.removeModelProvider},

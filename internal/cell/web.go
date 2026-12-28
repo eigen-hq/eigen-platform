@@ -1,8 +1,8 @@
 package cell
 
 // WebAccess is the ConfigMap in SystemNamespace that says whether the
-// cell's agents may search and read the web (E-359): key "enabled", "true"
-// or absent, and "since", when that was set (E-943). It ships without data, so an update keeps what an admin set;
+// cell's agents and people's assistants may search and read the web (E-359):
+// key "enabled", on unless it is "false" (E-1614), and "since", when that was set (E-943). It ships without data, so an update keeps what an admin set;
 // the API writes it, the operator runs the search engine while it is on.
 const WebAccess = "cell-web"
 
@@ -10,8 +10,8 @@ const WebAccess = "cell-web"
 // Deployment, Service and settings in SystemNamespace (E-359).
 const Search = "cell-search"
 
-// WebOn says whether the data of ConfigMap WebAccess switches web access on.
-func WebOn(data map[string]string) bool { return data["enabled"] == "true" }
+// WebOn says whether the data of ConfigMap WebAccess leaves web access on.
+func WebOn(data map[string]string) bool { return data["enabled"] != "false" }
 
 // OwnAppsPolicy is the ConfigMap in SystemNamespace that says who may start
 // own apps (E-191, E-500): key "who", "everyone" or absent for admins only.

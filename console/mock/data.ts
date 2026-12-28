@@ -2651,7 +2651,7 @@ export function cell(now: number, domain: string): Cell {
     security: { dormantAfterDays: 30, admins: ["anna", "jonas"], adminScripts: ["nightly-export"], noSecondFactor: ["lea", "paul"], dormant: ["tom"] },
     loginPolicy: { secondFactorRequired: true, passwordMinLength: 12 },
     // Off until an admin turns it on (E-359).
-    webAccess: { enabled: false },
+    webAccess: { enabled: true },
     roundsEvery: "week",
     offers: {
       anthropic: { usual: "claude-opus-5-5", models: chats([["claude-haiku-5-5", 0.1, 0.5], ["claude-opus-5-5", 4, 20], ["claude-sonnet-5-5", 2, 10], ["claude-fable-5-2", 8, 40], ["claude-haiku-4-5-20251001", 1, 5]]) },

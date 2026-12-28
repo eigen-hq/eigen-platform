@@ -77,7 +77,7 @@ func TestOwnAssistant(t *testing.T) {
 		}
 	}
 	reads("mia@home.test")
-	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "unavailable") != nil || field(body, "needsAddress") != nil || field(body, "maxLimit") != 5.0 || field(body, "quietTo") != "07:00" {
+	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "unavailable") != nil || field(body, "needsAddress") != nil || field(body, "maxLimit") != 30.0 || field(body, "quietTo") != "07:00" {
 		t.Fatalf("ready to switch on: %d %v", code, body)
 	}
 
@@ -261,7 +261,7 @@ func TestOwnAssistant(t *testing.T) {
 	ident.mu.Lock()
 	ident.own[client] = its
 	ident.mu.Unlock()
-	if code, body := h.do("PATCH", "/v0/me/assistant", "none", map[string]any{"limit": 9}); code != 400 {
+	if code, body := h.do("PATCH", "/v0/me/assistant", "none", map[string]any{"limit": 31}); code != 400 {
 		t.Fatalf("a limit above the admin's: %d %v", code, body)
 	}
 	// Nobody changes it past Your assistant: no reach, setting or image.

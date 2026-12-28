@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: 21d0314294cf
+english: 644bb73173f5
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -31,9 +31,10 @@ Per Mail schreibst du an seine Adresse, von der Mailadresse in deinem Konto oder
 - „Entwirf die Antworten an alle, die auf eine von mir warten.“ Er schreibt sie so, wie du schreibst, in deine Entwürfe. Du liest und sendest sie.
 - „Bereite mich auf den Termin mit Weber vor.“ Er sagt dir, wer kommt, was ihr euch zuletzt geschrieben habt und was offen ist.
 - „Was habe ich letzte Woche versprochen?“
+- „Vergleiche drei Anbieter für unsere Handys, mit Preisen.“ Er liest sich im Web ein und empfiehlt einen, mit Quellen.
 - „Lass die Newsletter aus meiner Mail am Morgen weg.“ Daran hält er sich ab dann.
 
-Er arbeitet über die MCP-Adresse der Plattform und kann deshalb nutzen, was du nutzen darfst: die Tools deiner Apps, was andere im Wissen mit dir geteilt haben, diese Anleitung, Software anfragen und IT-Probleme an die Agenten abgeben. Im Web surfen kann er nicht. Suchen kann er dort, wenn ein Admin den Webzugriff eingeschaltet hat.
+Er arbeitet über die MCP-Adresse der Plattform und kann deshalb nutzen, was du nutzen darfst: die Tools deiner Apps, was andere im Wissen mit dir geteilt haben, diese Anleitung, Software anfragen und IT-Probleme an die Agenten abgeben. Er sucht im Web, liest dort Seiten und verlinkt, worauf sich eine Antwort stützt (Anleitung: Agenten im Web suchen lassen).
 
 Was auf der Plattform auf dein Ja wartet, steht auch in seinem Überblick am Morgen. Die eigene Mail der Plattform dazu entfällt, du hörst es also nur einmal. Er schreibt dir in deiner Sprache (Anleitung: Deine Sprache wählen). In deiner Ruhezeit, 20:00 bis 7:00 Uhr, wenn du nichts änderst, fängt er nichts von selbst an. Was du für eine bestimmte Uhrzeit geplant hast, läuft trotzdem.
 
@@ -63,7 +64,7 @@ Admins sehen auf derselben Seite **Assistenten im Team**: wer einen eingeschalte
 **Ändern ›** legt für alle fest:
 
 - Ein oder aus. Aus stoppt jeden Assistenten innerhalb einer Minute und behält das Gedächtnis. Niemand kann einen einschalten, bis ein Admin sie wieder erlaubt.
-- Was jeder im Monat ausgeben darf, 5 in der Währung des Budgets, wenn du nichts änderst. Jede Person kann für sich weniger wählen.
+- Was jeder im Monat ausgeben darf, 30 in der Währung des Budgets, wenn du nichts änderst. Jede Person kann für sich weniger wählen.
 - Die Ruhezeit für alle, die keine eigene eingestellt haben.
 
 ## Wenn es nicht klappt
@@ -82,4 +83,4 @@ Dahinter steckt das Programm Hermes Agent von Nous Research, aus dem Katalog der
 
 Die Operationen: `getMyAssistant` liest deinen Assistenten, `switchOnAssistant` nimmt seinen Namen und beginnt die Anmeldung, `finishAssistantSignin` nimmt die Anmeldung entgegen und installiert ihn, `updateMyAssistant` pausiert ihn und setzt Limit und Ruhezeit, `updateMyAssistantNow` aktualisiert ihn sofort, `removeMyAssistant` entfernt ihn. Für Admins gibt es `listAssistants` und `setAssistantSettings`. Ein Assistent ruft alle davon für dich auf, bis auf den letzten Schritt der Anmeldung. Das Entfernen musst du genau so genehmigen.
 
-Er läuft als App namens `assistant-` und deinem Anmeldenamen, abgeschottet von allem anderen. Er erreicht nur die KI-Modelle der Plattform, ihre MCP-Adresse, die Anmeldung und den Mailserver, nichts im Internet. Sein Gedächtnis wird jede Nacht gesichert wie die Apps der Firma, er wird im Zeitfenster für Updates aktualisiert und läuft nie ab, anders als persönliche Apps. Startet er neu, wegen eines neuen Namens oder eines Updates, beendet er erst die laufende Antwort. Was du ihm inzwischen schreibst, beantwortet er eine Minute später. Über den Neustart selbst bekommst du keine Mail. Seine Kosten zählen getrennt vom Limit deiner eigenen Apps. Für seine Anmeldung hat er einen eigenen Client, `cell-assistant-` und den Namen der App. Er wird beim Entfernen gelöscht.
+Er läuft als App namens `assistant-` und deinem Anmeldenamen, abgeschottet von allem anderen. Er erreicht nur die KI-Modelle der Plattform, ihre MCP-Adresse, die Anmeldung und den Mailserver. Die Seiten, die er im Web liest, holt die Plattform für ihn. Sein Gedächtnis wird jede Nacht gesichert wie die Apps der Firma, er wird im Zeitfenster für Updates aktualisiert und läuft nie ab, anders als persönliche Apps. Startet er neu, wegen eines neuen Namens oder eines Updates, beendet er erst die laufende Antwort. Was du ihm inzwischen schreibst, beantwortet er eine Minute später. Über den Neustart selbst bekommst du keine Mail. Seine Kosten zählen getrennt vom Limit deiner eigenen Apps. Für seine Anmeldung hat er einen eigenen Client, `cell-assistant-` und den Namen der App. Er wird beim Entfernen gelöscht.

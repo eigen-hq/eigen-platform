@@ -33,6 +33,11 @@ func TestDBForget(t *testing.T) {
 		insert into gateway_usage (account, model, input_tokens, output_tokens, at) values ('a', 'old', 1, 1, now() - interval '400 days'), ('a', 'young', 1, 1, now())`); err != nil {
 		t.Fatal(err)
 	}
+	for days, url := range map[int]string{0: "https://today.example", 1: "https://yesterday.example", 5: "https://old.example"} {
+		if err := db.Saw(ctx, SeenByAssistant("p", now.AddDate(0, 0, -days)), []string{url}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	first := RecordFrom(now)
 	if _, err := db.pool.Exec(ctx, `insert into history (uid, kind, name, app, task, person, created_at, ended_at, kept_at, object)
 			values ('c-old', 'change', 'c-old', '', '', '', now(), $1::timestamptz - interval '1 second', now() - interval '3 days', '{}'), ('c-young', 'change', 'c-young', '', '', '', now(), $1, now() - interval '3 days', '{}'),
@@ -54,7 +59,8 @@ func TestDBForget(t *testing.T) {
 		{"transcripts", "select string_agg(task, ' ' order by task) from task_items", "back late leaving live young"},
 		{"steps", "select string_agg(task, ' ' order by task) from task_steps", "back late leaving live young"},
 		{"ratings", "select string_agg(task, ' ' order by task) from task_ratings", "back late leaving live young"},
-		{"pages read", "select string_agg(task, ' ' order by task) from web_seen", "back late leaving live young"},
+		{"pages read", "select string_agg(task, ' ' order by task) from web_seen where url = 'https://example.com'", "back late leaving live young"},
+		{"pages of assistants", "select string_agg(url, ' ' order by url) from web_seen where url <> 'https://example.com'", "https://today.example https://yesterday.example"},
 		{"promises", "select string_agg(what, ' ' order by what) from promises", "open young"},
 		{"what models used", "select string_agg(model, ' ') from model_usage", "young"},
 		{"what keys used", "select string_agg(model, ' ') from gateway_usage", "young"},
