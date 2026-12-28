@@ -17,7 +17,7 @@ Before you start: the agents need a model (Guide: Choose the AI models). The fir
 
 ## Read it and answer
 
-1. Open the letter from the mail, from Start (**Read my letter**), or on Agents under **My routine check**.
+1. Open the letter from the mail, from Start (**Read my letter**), or on Agents behind **Routine check**.
 2. It starts with how things are. When all is well, that is the whole letter.
 3. What it recommends stands below, with what you gain and what happens without it. Press **Go with this** on what you want. Each one stands for itself: a yes to one does not turn down the others. They keep their button, today and later in the week.
 4. To ask something or say no, write in the box below, for example "why did the wiki stop?" or "leave Ben's account, he is on leave". It reads that before its next round and does not bring it up again.
@@ -26,7 +26,7 @@ Result: the agent carries out what you said yes to and tells you below the lette
 
 ## Have it look now, or change how often
 
-1. Open Agents, `https://console.{{domain}}/agents`, and go to **My routine check**.
+1. Open Agents, `https://console.{{domain}}/agents`, and press **Routine check**.
 2. Press **Look now** when you want to know how things stand today, for example before a holiday.
 3. Under **How often**, pick **Daily**, **Weekly**, **Monthly** or **When I ask**.
 

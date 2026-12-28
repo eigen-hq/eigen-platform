@@ -13,7 +13,7 @@ Before you start: you need an admin role. Auditors can read the rules and the li
 
 ## Change the rules
 
-1. Open Access, `https://console.{{domain}}/access`, and go to **Signing in**.
+1. Open Access, `https://console.{{domain}}/access`, and press **Signing in**.
 2. Under **Two-factor sign-in**, switch between **Required** and **Recommended**. It is required from the start. The choice applies at once.
 3. Under **Password**, where a dot stands for each character, set the length of new ones with the minus and plus buttons, from 8 to 128 characters. It is 12 from the start. Press **Save**.
 

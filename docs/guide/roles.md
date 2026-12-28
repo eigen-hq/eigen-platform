@@ -38,7 +38,7 @@ Sees the apps their groups give them, Knowledge, where people share how-tos, pol
 2. At the bottom of their sheet, such as "Anna in this console", each role says what it may do. Tap one: Viewer, Auditor, Manager or Admin, or **No role** to take it away.
 3. Ask them to sign in again.
 
-Access shows the same under **Console roles** as stairs: the higher the step, the more someone may do, with the people who have the role on it. Press a step to tap people in or out.
+**Console roles** on Access shows the same as stairs: the higher the step, the more someone may do, with the people who have the role on it. Press a step to tap people in or out.
 
 Result: the role works at once; the console's tabs follow at its next load. Each change to the admins is mailed to the other admins, and to whoever is no admin any more (Guide: Read the audit log).
 

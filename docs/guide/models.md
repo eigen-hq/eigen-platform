@@ -52,7 +52,7 @@ When an agent works with a provider outside the cell, the provider receives:
 - what the agent reads while it works, for example an app's state, a log excerpt or a note;
 - what an app that uses AI sends it.
 
-The cell adds nothing else. Passwords and keys never reach a provider: agents cannot read them. To keep everything inside the cell, choose an open model in your cell. AI shows the two sides under **What never goes outside**. Speech input and reading aloud never reach a provider.
+The cell adds nothing else. Passwords and keys never reach a provider: agents cannot read them. To keep everything inside the cell, choose an open model in your cell. AI shows the two sides behind **What never goes outside**. Speech input and reading aloud never reach a provider.
 
 ## Good to know
 

@@ -11,7 +11,7 @@ The console starts dark and lively, in the Eigen look. Change it to what you lik
 
 ## Change the look
 
-1. Press **Settings** at the bottom of the bar on the left and go to **How the console looks**. Each ready look is drawn small, as your console would look in it.
+1. Press **Settings** at the bottom of the bar on the left and press **Appearance**. Each ready look is drawn small, as your console would look in it.
 2. Tap a look: Eigen, Website, Quieter, Warm, Cool, Contrast or Monochrome.
 3. Under **Light or dark**, pick Light, Dark or Auto, which follows your device.
 4. Under **How lively**, pick Calm (only the agent's work moves), Lively (soft light behind the headline and under the pointer, color in the pictures) or Vivid (light under the whole page, and all of it stronger). It stays when you change the look.

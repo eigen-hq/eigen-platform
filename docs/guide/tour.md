@@ -20,11 +20,13 @@ The console is where you run the cell: `https://console.{{domain}}`. Its places 
 - **Addresses and mail**: the cell's addresses and its mail (admins).
 - **AI**: what AI costs and which model works for what, with **Outside agents** and **Outside tools**; the tab **Agents** is the team that works for you (admins).
 
+Most pages are built the same: the headline says how things stand; under it stands what wants your yes and what I recommend, each with its button; then the line where you say what you want, and the picture. **More** lists the rest, each row with how it stands: press one to open it. At the end stands what I did there, with **Undo**.
+
 ## In the corner
 
 - **Settings**, at the bottom of the bar: how the agents talk to you, when they leave you alone, what they remember and promised you, your own app keys, the cell you work in, and how the console looks (Guide: Tell the agents how you like it).
 - **Search** at the top, also with Ctrl K or Cmd K, finds a place or an app by name, and the guide.
-- Your initials lead to Settings too. Under **What is yours** it holds **Your assistant**, **Your own apps**, **Help and guide**, light or dark and the look, and **Sign out**.
+- Your initials lead to Settings too. **Your account** holds your password and the look, **Also yours** leads to **Your assistant**, **Your own apps** and **Help and guide**.
 - When a company hosts your cell for you, Settings leads to your plan and bills, under **Runs the machines**. It opens that company's website, where you change your plan and see your bills. The console itself holds no prices and no payment data.
 
 ## Help where you are

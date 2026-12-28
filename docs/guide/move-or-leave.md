@@ -13,8 +13,8 @@ Before you start: you need an admin role and a backup target (see Guide: Set whe
 
 ## See the plan
 
-1. Open Backups, `https://console.{{domain}}/backups`, and find **Take it along**.
-2. Press **Move to a new server** or **Leave for good**. You can switch between the two at the top.
+1. Open Backups, `https://console.{{domain}}/backups`, and press **Move to a new server**, or **Leave, stop or delete** and there **Leave for good**.
+2. You can switch between moving and leaving at the top.
 3. Read the plan: what goes along, what **People notice**, how long they wait, **What can be lost**, and **What does not move**. Nothing has changed yet.
 
 You can also ask in the ask box, for example "we want to move to a new server, what does that mean for us?" The agents read the same plan (`moveOutPlan`).

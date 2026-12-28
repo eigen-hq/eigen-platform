@@ -21,7 +21,7 @@ Result: from your next conversation on, the agents answer and ask you that way. 
 
 ## When the platform leaves you alone
 
-1. In Settings, under **When I get in touch**, press **Quiet from 18:00 until 08:00 ›**. There are no quiet hours until you set them.
+1. In Settings, press **Quiet hours**, then **Quiet from 18:00 until 08:00 ›**. There are no quiet hours until you set them.
 2. Pull the two handles of the day to the hours you like, in the cell's time zone. **Always reach me ›** takes the quiet hours away.
 
 Result: in your quiet hours the platform mails you no warning that can wait: an app that needs attention, a request from staff. You find it in the console in the morning. Nothing that can wait rings a chat channel then either. An emergency still reaches you at once: data is at risk (a backup fails, a disk fills), nobody can work (the cell needs attention, a machine fails), malware is found or an app acts against its rules. For a call or a text, connect an incident service as a channel; the cell itself speaks no phone standard.
@@ -31,7 +31,7 @@ Result: in your quiet hours the platform mails you no warning that can wait: an 
 When something waits for you in one of your apps or in the console, you hear of it once in the morning, by mail: what it is, where it waits and until when, with a button to the list on your start page. It comes at seven, or right after your quiet hours, on working days, and only when there is something new. What you saw on your page already is not news. At the weekend it stays quiet unless something is due that day or cannot wait. If you have an assistant of your own in the cell, its morning brief says the same, so no second mail comes.
 
 - To hear it on your phone instead: open your start page there and connect it (Guide: Show your people where they start). What cannot wait then comes at once, though never in your quiet hours.
-- To stop it: in Settings, under **In the morning**, press the switch. What waits is still on your start page. Or tell an agent or your own assistant "stop the mail in the morning".
+- To stop it: in Settings, press **In the morning** and flip the switch. What waits is still on your start page. Or tell an agent or your own assistant "stop the mail in the morning".
 - The same switch brings it back.
 
 ## Where the platform writes to you
@@ -52,7 +52,7 @@ For admins, **Where I reach you** also shows every channel, each by its logo. **
 
 ## What the agents promised you
 
-When an agent says it will come back ("I'll check at 16:00 whether it runs"), it keeps that as a promise with a time, by your company's clock (the time zone on Updates). Under **Promised**, Settings lists what is open and what was kept in the last week, by day.
+When an agent says it will come back ("I'll check at 16:00 whether it runs"), it keeps that as a promise with a time, by your company's clock (the time zone on Updates). **Promised** in Settings lists what is open and what was kept in the last week, by day.
 
 - To let the agent off, press **Not needed**; **Undo** holds it to the promise again.
 - At the time, the agent is woken in the same conversation, checks, and answers you there. When it is settled by then and there is nothing new to tell, it keeps quiet.
@@ -76,7 +76,7 @@ Agents keep notes about you when you tell them something about how you work, for
 1. Open **What I remember** in Settings: what is about you, your words ("the cloud" means Files) and your rules, each with where it came from.
 2. To forget a note, press it, then **Forget**; **Restore** returns it within 30 days. A lock on a note means only your own conversations read it, the people mean everyone's do.
 
-Admins also see the company's words and rules there, correct a note with **Correct**, and write a new one on the empty slip that ends each group (**Something about me**, **A word of ours**, **A rule**), as you would tell a new colleague. **Every note of the cell ›** opens all notes, the ones about each app too (Guide: Read what the agents remember).
+Admins also see the company's words and rules there, correct a note with **Correct**, and write a new one on the empty slip that ends each group (**Something about me**, **A word of ours**, **A rule**), as you would tell a new colleague. **Every note of the cell** opens all notes, the ones about each app too (Guide: Read what the agents remember).
 
 Your conversations with the agents go by themselves a year after their last word. You can delete one at any time: press the sliders in its box, then **Delete this conversation** (Guide: Know what is kept about people, and for how long).
 
@@ -94,15 +94,15 @@ The agent never changes what it may do by itself. When it has learned something,
 
 Most apps know you by your cell account, and the agents and your assistant work there as you without anything to set up. Where an app wants a key, the ones from the catalog make it for you the first time. For an app that cannot, give a key you make in the app.
 
-1. In Settings, under **Your own app keys**, press **Add a key** and pick the app. **Your assistant** has the same card.
+1. In Settings, press **Apps the agents use for you**, then **Add a key** and pick the app. **Your assistant** has the same card.
 2. Make the key in the app, where it lists access tokens or app passwords. When you do not find it, press **Show me how**: the agent looks it up.
 3. Paste it and press **Keep the key**.
 
 Result: your agents and your assistant work in that app as you, with your rights there. The key stays in the cell and goes to that app only; no agent reads it and the console never shows it again. To end it, open the app's key and press **Revoke**. If the app knows you without a key, Settings says so, and there is nothing to do.
 
-## What is yours
+## Your account
 
-Under **What is yours**: **Your assistant**, **Your own apps**, how the console looks (Guide: Change how the console looks), the cell you work in (its clock, who runs the machines, who from outside is in, and how to move), and at the end your name, your role in plain words and **Sign out**. For admins of a hosted cell, **Runs the machines** leads to your plan and bills.
+At the end of Settings, **Your account** holds your password, where you are signed in and how the console looks (Guide: Change how the console looks), and **Also yours** leads to **Your assistant**, **Your own apps**, your computers and this guide. **Where you work** there shows the cell (its clock, who runs the machines, who from outside is in, and how to move). For admins of a hosted cell, **Runs the machines** leads to your plan and bills.
 
 ## If it does not work
 
