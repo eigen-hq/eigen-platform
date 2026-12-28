@@ -105,6 +105,7 @@ HelmChartConfig/kube-system/traefik name
 Ingress/cell-system/cell-api name
 Ingress/cell-system/cell-console name
 Ingress/cell-system/cell-mcp name
+Ingress/cell-system/cell-mcp-page name
 Ingress/cell-system/cell-mesh name
 Ingress/cell-system/cell-models name
 Ingress/cell-system/cell-names name

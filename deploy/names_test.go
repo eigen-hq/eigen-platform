@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	networkingv1 "k8s.io/api/networking/v1"
 	"sigs.k8s.io/yaml"
 )
 
@@ -23,6 +24,7 @@ type certDoc struct {
 		DNSNames []string `json:"dnsNames"`
 		// An Ingress's entries, or an IngressRouteTCP's one.
 		TLS             any `json:"tls"`
+		Rules           []networkingv1.IngressRule
 		NameConstraints struct {
 			Permitted struct {
 				DNSDomains []string `json:"dnsDomains"`

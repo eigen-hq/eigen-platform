@@ -1,12 +1,15 @@
 package deploy
 
 import (
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	networkingv1 "k8s.io/api/networking/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/yaml"
 )
@@ -48,6 +51,65 @@ func TestPlainHTTPOnlyLeadsToHTTPS(t *testing.T) {
 		if to.Priority != 1 {
 			t.Errorf("%s: the redirect has priority %d, so it takes Let's Encrypt's check from the route that answers it", file, to.Priority)
 		}
+	}
+}
+
+// Where two of the platform's routes take a path, the more exact one gets it,
+// as Kubernetes has it. Traefik asks which rule is longer, and Path(`/key`) is
+// shorter than PathPrefix(`/`): the question that wakes the network for devices
+// went to that network, which slept (E-1468), so no device came in any more.
+func TestTheMoreExactRouteWins(t *testing.T) {
+	type route struct {
+		where, path string
+		exact       bool
+		rank        int
+	}
+	takes := func(r route, path string) bool {
+		return r.path == path || !r.exact && strings.HasPrefix(path, strings.TrimSuffix(r.path, "/")+"/")
+	}
+	files, err := filepath.Glob("base/*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hosts := map[string][]route{}
+	for _, f := range files {
+		for _, o := range renderBase(t, f, nil) {
+			if o.Kind != "Ingress" {
+				continue
+			}
+			for _, rule := range o.Spec.Rules {
+				for _, p := range rule.HTTP.Paths {
+					r := route{where: o.Metadata.Name + " " + p.Path, path: p.Path, exact: *p.PathType == networkingv1.PathTypeExact}
+					r.rank = len("Host(``) && PathPrefix(``)" + rule.Host + p.Path)
+					if r.exact {
+						r.rank = len("Host(``) && Path(``)" + rule.Host + p.Path)
+					}
+					if own := o.Metadata.Annotations["traefik.ingress.kubernetes.io/router.priority"]; own != "" {
+						if r.rank, err = strconv.Atoi(own); err != nil {
+							t.Fatal(f, err)
+						}
+					}
+					hosts[rule.Host] = append(hosts[rule.Host], r)
+				}
+			}
+		}
+	}
+	both := 0
+	for host, routes := range hosts {
+		for _, a := range routes {
+			for _, b := range routes {
+				if a == b || !takes(b, a.path) || takes(a, b.path) && !a.exact {
+					continue
+				}
+				both++
+				if a.rank <= b.rank {
+					t.Errorf("%s: %s never gets a request, %s takes them all (%d is no higher than %d)", host, a.where, b.where, a.rank, b.rank)
+				}
+			}
+		}
+	}
+	if both == 0 {
+		t.Error("no two routes take the same path: does this still find them?")
 	}
 }
 

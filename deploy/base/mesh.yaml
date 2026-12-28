@@ -257,9 +257,10 @@ spec:
       http:
         paths:
           # A device's first question goes to the API, which wakes the mesh
-          # for it (E-1468) and hands its answer on.
+          # for it (E-1468) and hands its answer on. Not Exact: Traefik takes
+          # the longer rule, and that would be the one of / below.
           - path: /key
-            pathType: Exact
+            pathType: Prefix
             backend:
               service:
                 name: cell-api
