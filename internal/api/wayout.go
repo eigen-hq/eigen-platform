@@ -106,7 +106,7 @@ func (s *Server) cameUp(ctx context.Context, raw string, ways ...string) (bool, 
 	if private, err := s.readPrivately(ctx, task.Name); err != nil || private {
 		return false, err
 	}
-	return s.mayRead(ctx, raw)
+	return s.mayRead(ctx, &Caller{}, raw)
 }
 
 // notNamed refuses an agent's look at what outside the cell.

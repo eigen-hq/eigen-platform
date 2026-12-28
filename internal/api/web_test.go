@@ -23,7 +23,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
-// Web access is off until an admin turns it on; then agents search through
+// Web access is on from the start (E-1613), and an admin turns it off; on, agents search through
 // the cell's search engine and read pages as Markdown (E-359).
 func TestWebAccess(t *testing.T) {
 	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -41,12 +41,15 @@ func TestWebAccess(t *testing.T) {
 	}))
 	defer search.Close()
 
-	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}})
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}, Data: map[string]string{"enabled": "false"}})
 	h.server.SearchURL = search.URL
 	h.server.Fetch = page.Client()
 
+	if fresh := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}}); !enabledIn(fresh) {
+		t.Error("a new cell keeps its agents off the web")
+	}
 	if code, body := h.do("GET", "/v0/web-access", "admin", nil); code != 200 || field(body, "enabled") != false {
-		t.Errorf("default: %d %v", code, body)
+		t.Errorf("an admin's off: %d %v", code, body)
 	}
 	if code, _ := h.do("GET", "/v0/web/search?q=nextcloud+apps", "agent", nil); code != 409 {
 		t.Errorf("search while off: %d", code)
@@ -93,6 +96,21 @@ func TestWebAccess(t *testing.T) {
 	if code, _ := h.do("GET", "/v0/web/page?url="+url.QueryEscape(page.URL+"/elsewhere"), "admin", nil); code != 200 {
 		t.Errorf("a person reads any page: %d", code)
 	}
+	// A person's assistant reads what its searches found, and what they wrote
+	// to it (E-1613).
+	as := "assistant"
+	for _, x := range []struct {
+		path string
+		want int
+	}{{"/install", 403}, {"", 200}, {"/install", 200}, {"/download", 200}, {"/install?d=secret", 403}} {
+		at := "/v0/web/page?url=" + url.QueryEscape(page.URL+x.path)
+		if x.path == "" {
+			at = "/v0/web/search?q=nextcloud+apps"
+		}
+		if code, body := h.do("GET", at, as, nil); code != x.want {
+			t.Errorf("their assistant, %q: %d %v", x.path, code, body)
+		}
+	}
 	// The answer links the pages it rests on (E-945): the ones it names, else
 	// those it read. An address the model gives counts for nothing.
 	finish := func(answer map[string]any) string {
@@ -128,12 +146,17 @@ func TestWebAccess(t *testing.T) {
 	}
 }
 
+func enabledIn(h *harness) bool {
+	_, body := h.do("GET", "/v0/web-access", "admin", nil)
+	return field(body, "enabled") == true
+}
+
 // An agent that would have to look something up offers the web itself: one
 // yes in words a person reads, and its next run has the tools.
 func TestWebOffered(t *testing.T) {
 	task := opened("diagnose-notes", "diagnose", "notes", "notes does not answer", 0)
 	task.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}
-	h := newHarness(t, installed("notes", "oidc"), task, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}})
+	h := newHarness(t, installed("notes", "oidc"), task, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}, Data: map[string]string{"enabled": "false"}})
 	h.agentTask = "diagnose-notes"
 	code, body := h.do("POST", "/v0/operations/setWebAccess", "agent", map[string]any{"body": map[string]any{"enabled": true}})
 	if code != 202 || field(nth(field(body, "values", "steps"), 0), "says") != "Let the agents search the web and read pages there" {
@@ -154,7 +177,7 @@ func TestWebOffered(t *testing.T) {
 // In someone's conversation the search itself asks for the yes (E-938), once.
 func TestSearchAsksForTheWeb(t *testing.T) {
 	ask, lena := askOf("ask-1", "admin-user", "Do others have this too?", cellv1.RunRunning), askOf("ask-2", "none-user", "Do others have this too?", cellv1.RunRunning)
-	h := newHarness(t, ask, lena, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}})
+	h := newHarness(t, ask, lena, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}, Data: map[string]string{"enabled": "false"}})
 	h.agentTask = "ask-1"
 	search := func(want string) {
 		t.Helper()
@@ -332,7 +355,7 @@ func startsLater(t *testing.T) (addr string, start func() (net.Listener, error))
 func TestSearchWaitsForItsEngine(t *testing.T) {
 	t.Parallel()
 	addr, start := startsLater(t)
-	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}})
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}, Data: map[string]string{"enabled": "false"}})
 	h.server.SearchURL, h.server.SearchWait = "http://"+addr, 100*time.Millisecond
 	if code, body := h.do("PUT", "/v0/web-access", "admin", map[string]any{"enabled": true}); code != 200 {
 		t.Fatalf("turn on: %d %v", code, body)

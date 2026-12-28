@@ -32,12 +32,13 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // Web access for agents (E-359): a search through the cell's own search
 // engine (SearXNG, which asks public search engines without an account)
-// and the readable text of a page, read by the API itself. Off until an
-// admin turns it on.
+// and the readable text of a page, read by the API itself. On until an
+// admin turns it off (E-1613).
 
 const (
 	// pageChunk is the most of a page's text one call returns; an agent
@@ -55,9 +56,31 @@ const (
 
 var linkPattern = regexp.MustCompile(`https?://[^\s<>"'()\[\]{}|\\^` + "`" + `]+`)
 
-// saw adds urls to what the caller's task may read.
-func (s *Server) saw(ctx context.Context, urls ...string) error {
-	task := taskOf(ctx).UID
+// readsFor names whose addresses a call reads: the agent's task, or for a
+// person's assistant the person and the day (E-1613), as it has no task that
+// ends. "" for a person who opens a page.
+func readsFor(ctx context.Context, c *Caller, day time.Time) string {
+	if ref := taskOf(ctx); ref.Name != "" {
+		return ref.UID
+	}
+	if c.Via == ViaAssistant || c.Via == ViaA2A {
+		return store.SeenByAssistant(c.ID, day)
+	}
+	return ""
+}
+
+// addressesIn are the web addresses in what somebody wrote.
+func addressesIn(text string) []string {
+	urls := linkPattern.FindAllString(text, -1)
+	for i, u := range urls {
+		urls[i] = strings.TrimRight(u, ".,;:!?")
+	}
+	return urls
+}
+
+// saw adds urls to what the caller's task or assistant may read.
+func (s *Server) saw(ctx context.Context, c *Caller, urls ...string) error {
+	task := readsFor(ctx, c, s.now())
 	if task == "" || len(urls) == 0 {
 		return nil
 	}
@@ -79,11 +102,24 @@ func (s *Server) saw(ctx context.Context, urls ...string) error {
 
 // mayRead says whether the agent's task came across raw: in its searches,
 // the pages it read or the request of the person the task (or the task
-// that asked for it) works for. People read any public page.
-func (s *Server) mayRead(ctx context.Context, raw string) (bool, error) {
+// that asked for it) works for. A person's assistant reads what it came
+// across yesterday or today, and what they wrote to it in a conversation.
+// People read any public page.
+func (s *Server) mayRead(ctx context.Context, c *Caller, raw string) (bool, error) {
 	ref := taskOf(ctx)
 	if ref.Name == "" {
-		return true, nil
+		for _, day := range []time.Time{s.now(), s.now().AddDate(0, 0, -1)} {
+			key := readsFor(ctx, c, day)
+			if key == "" {
+				return true, nil
+			}
+			if hit, err := s.shared().Seen(ctx, key, []string{raw, strings.TrimSuffix(raw, "/"), raw + "/"}); err != nil {
+				return false, dbDown(err)
+			} else if hit {
+				return true, nil
+			}
+		}
+		return false, nil
 	}
 	if hit, err := s.shared().Seen(ctx, ref.UID, []string{raw, strings.TrimSuffix(raw, "/"), raw + "/"}); err != nil || hit {
 		if err != nil {
@@ -100,8 +136,8 @@ func (s *Server) mayRead(ctx context.Context, raw string) (bool, error) {
 		}
 		if t.Spec.Parent == "" {
 			asked := map[string]bool{}
-			for _, u := range linkPattern.FindAllString(t.Spec.Input, -1) {
-				asked[strings.TrimRight(u, ".,;:!?")] = true
+			for _, u := range addressesIn(t.Spec.Input) {
+				asked[u] = true
 			}
 			return has(asked, raw), nil
 		}
@@ -303,7 +339,7 @@ func (s *Server) webSearch(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 		res.Content = cut(res.Content, 400)
 		out.Results = append(out.Results, res)
-		if err := s.saw(r.Context(), res.URL); err != nil {
+		if err := s.saw(r.Context(), c, res.URL); err != nil {
 			return err
 		}
 	}
@@ -331,7 +367,7 @@ type webPage struct {
 	Next int `json:"next,omitempty"`
 }
 
-func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	on, err := s.webOn(r.Context())
 	if err != nil {
 		return err
@@ -344,12 +380,12 @@ func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || len(raw) > 2000 {
 		return errorf(http.StatusBadRequest, "This is no address of a page | It starts with https://. | Copy it from the browser.")
 	}
-	ok, err := s.mayRead(r.Context(), raw)
+	ok, err := s.mayRead(r.Context(), c, raw)
 	if err != nil {
 		return err
 	}
 	if !ok {
-		return errorf(http.StatusForbidden, "%s came up in no search, page or request of this task: an agent reads only addresses it found, search for it first", raw)
+		return errorf(http.StatusForbidden, "%s came up nowhere yet | An address nobody gave you could carry away what you read here, so you read what a search found, what those pages link to and what the person wrote to you. | Search for it first, or ask them for the address (webSearch)", raw)
 	}
 	offset := 0
 	if v := r.URL.Query().Get("offset"); v != "" {
@@ -357,9 +393,9 @@ func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, _ *Caller) 
 			return errorf(http.StatusBadRequest, "offset: a number from 0, as the last answer's next")
 		}
 	}
-	c := s.Fetch
-	if c == nil {
-		c = pageClient
+	fetch := s.Fetch
+	if fetch == nil {
+		fetch = pageClient
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
@@ -369,7 +405,7 @@ func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; cell-agent)")
 	req.Header.Set("Accept", "text/html,application/xhtml+xml,text/plain,text/markdown,application/json;q=0.9,*/*;q=0.1")
-	resp, err := c.Do(req)
+	resp, err := fetch.Do(req)
 	if err != nil {
 		return upstream(http.StatusBadGateway, err, "%s did not answer", u.Host)
 	}
@@ -396,7 +432,7 @@ func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		return errorf(http.StatusUnsupportedMediaType, "%s is a %s file: only pages and text are read", page.URL, kind)
 	}
 	text = strings.ToValidUTF8(text, "")
-	if err := s.saw(r.Context(), append(linkPattern.FindAllString(text, -1), page.URL)...); err != nil {
+	if err := s.saw(r.Context(), c, append(linkPattern.FindAllString(text, -1), page.URL)...); err != nil {
 		return err
 	}
 	page.Length = len(text)

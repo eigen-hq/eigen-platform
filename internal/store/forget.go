@@ -50,6 +50,8 @@ var forgets = []struct {
 	// left (recordRuns).
 	{`delete from actions where id in (select id from actions where started_at < $1
 		and (key is null or not (starts_with(key, 'join/') or starts_with(key, 'leave/'))) limit $2)`, RecordFrom, 5000},
+	// What people's assistants came across, by the day in its name (E-1613).
+	{"delete from web_seen where ctid in (select ctid from web_seen where starts_with(task, 'assistant/') and split_part(task, '/', 2) < to_char($1::timestamptz at time zone 'utc', 'YYYY-MM-DD') limit $2)", ago(48 * time.Hour), 5000},
 	{"delete from breaches where id in (select id from breaches where closed_at < $1 limit $2)", RecordFrom, 500},
 }
 

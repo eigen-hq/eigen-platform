@@ -946,8 +946,8 @@ Asks a remote agent in plain text over A2A and waits up to 45 seconds for its an
 Says who may start own apps: admins, or everyone
   Sagt, wer eigene Apps starten darf: Admins oder alle
 
-Web search and web pages for the cell's agents
-  Suche im Internet und Webseiten für die Agenten der Plattform
+Web search and web pages for the cell's agents and people's assistants
+  Websuche und Webseiten für die Agenten der Plattform und die Assistenten der Menschen
 
 Registers an outside MCP server or changes it
   Trägt einen MCP-Server von außen ein oder ändert ihn

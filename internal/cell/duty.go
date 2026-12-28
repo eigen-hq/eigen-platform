@@ -52,7 +52,7 @@ func ReadDuty(ctx context.Context, c client.Reader) (*Duty, error) {
 // their own, or else the assistant that comes by for their work (nil when
 // nobody's does).
 func WhoThinks(ctx context.Context, c client.Reader) (model bool, duty *Duty, err error) {
-	m, err := toldModels(ctx, c)
+	m, err := ToldModels(ctx, c)
 	if err != nil || m.Configured || m.Pending {
 		return err == nil, nil, err
 	}
@@ -69,7 +69,7 @@ func OnDuty(ctx context.Context, c client.Reader) (*Duty, error) {
 
 // toldModels is what the operator tells about the providers, empty before
 // it told anything.
-func toldModels(ctx context.Context, c client.Reader) (ModelsView, error) {
+func ToldModels(ctx context.Context, c client.Reader) (ModelsView, error) {
 	return readState(ctx, c, ModelsStatus, ModelsStatusKey, ModelsView{})
 }
 

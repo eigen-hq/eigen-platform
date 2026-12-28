@@ -41,7 +41,7 @@ type AssistantSettings struct {
 }
 
 // DefaultAssistants are the settings of a cell whose admin set none.
-var DefaultAssistants = AssistantSettings{Limit: 5, QuietFrom: "20:00", QuietTo: "07:00"}
+var DefaultAssistants = AssistantSettings{Limit: 30, QuietFrom: "20:00", QuietTo: "07:00"}
 
 var clock = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 

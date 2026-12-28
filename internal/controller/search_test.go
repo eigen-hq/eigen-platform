@@ -14,12 +14,13 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// The cell's search engine runs only while web access is on (E-359).
+// The cell's search engine runs only while web access is on and a model is there (E-359).
 func TestSearchEngine(t *testing.T) {
 	ctx := context.Background()
+	models := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}}
 	web := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}}
 	cfg := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.org"}}
-	c := fakeClient(web, cfg)
+	c := fakeClient(web, cfg, models)
 	r := &SearchReconciler{Client: c, Image: "searxng/searxng:1"}
 	reconcile := func() {
 		t.Helper()
@@ -31,11 +32,12 @@ func TestSearchEngine(t *testing.T) {
 	var d appsv1.Deployment
 	reconcile()
 	if err := c.Get(ctx, key, &d); err == nil {
-		t.Fatalf("a search engine runs while web access is off: %+v", d.Spec)
+		t.Fatalf("a search engine runs while nobody has a model to search with: %+v", d.Spec)
 	}
 
-	web.Data = map[string]string{"enabled": "true"}
-	if err := c.Update(ctx, web); err != nil {
+	// On from the start, once a model is there (E-1613).
+	models.Data = map[string]string{cell.ModelsStatusKey: `{"providers":[{"name":"one"}]}`}
+	if err := c.Update(ctx, models); err != nil {
 		t.Fatal(err)
 	}
 	reconcile()
@@ -55,7 +57,7 @@ func TestSearchEngine(t *testing.T) {
 		t.Errorf("settings:\n%s", s)
 	}
 
-	web.Data["enabled"] = "false"
+	web.Data = map[string]string{"enabled": "false"}
 	if err := c.Update(ctx, web); err != nil {
 		t.Fatal(err)
 	}

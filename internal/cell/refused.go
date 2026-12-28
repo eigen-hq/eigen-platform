@@ -67,7 +67,7 @@ func RefusedProviders(ctx context.Context, c client.Reader, now time.Time) ([]Re
 	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: ModelsRefused}, &cm); err != nil || len(cm.Data) == 0 {
 		return nil, client.IgnoreNotFound(err)
 	}
-	set, err := toldModels(ctx, c)
+	set, err := ToldModels(ctx, c)
 	if err != nil {
 		return nil, err
 	}

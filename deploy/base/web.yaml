@@ -1,14 +1,14 @@
-# Web access for agents (E-359): off until an admin turns it on. Ships
+# Web access for agents (E-359): on until an admin turns it off (E-1613). Ships
 # without data, so an update keeps the admin's choice; the API writes
 # "enabled", the operator runs the cell's own search engine (SearXNG) while
-# it is "true".
+# a model is there and it is not "false".
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-web
   namespace: cell-system
 ---
-# People's assistants (E-502, E-506): on by default, 5 a month each, quiet
+# People's assistants (E-502, E-506): on by default, 30 a month each, quiet
 # from 20:00 to 07:00. Ships without data, so an update keeps the admin's
 # choice; the API writes it.
 apiVersion: v1
