@@ -42,7 +42,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Feature | Status | Depends on |
 |---|---|---|
 | A hosted company says what it does while its cell is being built (E-680 left it open): the sign-up asks the setup's first question during the 15 to 20 minutes of waiting and hands the answer to the cell, which opens with its apps under way | open | |
-| The mesh runs only where a device or a machine from outside is connected (E-797 left it open): `cell-mesh` and `cell-mesh-router` take about 100 MiB in a cell where nobody added a device. It has to start before the first device's sign-in reaches it | open | |
 | An app works in another app while nobody is signed in (a nightly sync, an import): no person to act as and no token to exchange, so it needs a grant of its own beside E-529's per-person one (E-535 left it open) | deliberately not now (2026-12-13) | |
 | Support tiers (built-in, integrated, generic, custom-built, adapted) | deliberately not now (2026-12-13) | |
 | Unified data views, tasks first (eigen-platform#604): one view of a kind of data collected across every app that holds it (Vikunja, Forgejo, Nextcloud Tasks, an own app), for agents, people's assistants and apps alike. Spec it first, with tasks as the only kind in scope: which open standard the view follows (iCalendar VTODO over CalDAV, JSCalendar, the JMAP tasks draft), how each app's data gets in (the app speaks the standard; else an adapter per app in this repo, as the knowledge connectors), as the person with their rights, writes back, conflicts, paging. The format lives in this repo, never in an app's (guardrail 11). Since E-920 the data of any app is already read, found by meaning and asked with filters; what is left is one shape for a kind of data across apps, and writing | to spec (2026-12-14) | |
@@ -190,6 +189,7 @@ Each of these is worth it when somebody works at that place anyway, not on its o
 | Eigen Start takes the console's core (reading, freshness, errors) from `@cell/ui` instead of its own copies | open; the two have different licenses, so whoever owns both decides first | |
 | The platform's shared mailboxes in the kit of our own apps; ERP, HR and Service call them by hand | open | |
 | Rights and settings read once per request in CRM, ERP and Service; 150 to 280 ms per page with some thousand entries, nothing to feel in a small company | open | |
+| The first call after an update that hung for 15 s (one of 1,700 on the test cell, seen once): probably the new API asking an identity that restarts, at a pod that is just gone. Waiting 5 s instead was built and taken back: whoever clicked came in no sooner, and Eigen Start and the agents' writes, which do not repeat such a call, would have failed. Worth it once it is seen again: ask anew instead of waiting less | open | |
 
 ### Device management (E-575)
 

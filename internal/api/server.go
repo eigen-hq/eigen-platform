@@ -264,6 +264,8 @@ type Server struct {
 	// (GET /v0/login); Console, if set, is served on its own host.
 	Login   *Login
 	Console *Console
+	// Mesh, if set, is the people's network, which wakes for a device.
+	Mesh *Mesh
 	// A2A, if set, serves each agent's A2A card (E-145).
 	A2A *A2A
 	// Join, if set, lets more machines join the cell; a local cell has none.
@@ -415,6 +417,10 @@ func (s *Server) Handler() http.Handler {
 		}
 		if s.onMCPHost(r) {
 			s.serveMCPHost(w, r)
+			return
+		}
+		if s.onMesh(r) {
+			s.serveMesh(w, r)
 			return
 		}
 		writeError(speaking(w, r), errorf(http.StatusNotFound, "There is nothing at this address | It may be old or mistyped. | Go back and start from the overview. | raw: %s %s", r.Method, r.URL.Path))

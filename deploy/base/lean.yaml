@@ -76,6 +76,47 @@ metadata:
 spec:
   policyName: cell-lean-longhorn
 ---
+# Longhorn's pod for the program its volumes run on copies that program to the
+# machine and then sleeps, yet twice every five seconds a new process in it asks
+# the program for its version (E-1470). It is asked every second until it is
+# ready and once a minute from then on; the volumes' own processes, in another
+# pod, are asked as before.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: cell-lean-engine
+spec:
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  matchConstraints:
+    namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: longhorn-system}}
+    objectSelector: {matchLabels: {longhorn.io/component: engine-image}}
+    resourceRules:
+      - {apiGroups: [""], apiVersions: [v1], operations: [CREATE], resources: [pods]}
+  matchConditions:
+    - name: asks-by-command
+      expression: >-
+        has(object.spec.containers[0].readinessProbe) && has(object.spec.containers[0].readinessProbe.exec) &&
+        has(object.spec.containers[0].livenessProbe) && !has(object.spec.containers[0].startupProbe)
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          [JSONPatch{op: 'add', path: '/spec/containers/0/startupProbe', value: Object.spec.containers.startupProbe{
+             periodSeconds: 1, failureThreshold: 600, successThreshold: 1, timeoutSeconds: object.spec.containers[0].readinessProbe.timeoutSeconds,
+             exec: Object.spec.containers.startupProbe.exec{command: object.spec.containers[0].readinessProbe.exec.command}}},
+           JSONPatch{op: 'add', path: '/spec/containers/0/readinessProbe/initialDelaySeconds', value: 0},
+           JSONPatch{op: 'add', path: '/spec/containers/0/livenessProbe/initialDelaySeconds', value: 0},
+           JSONPatch{op: 'add', path: '/spec/containers/0/readinessProbe/periodSeconds', value: 60},
+           JSONPatch{op: 'add', path: '/spec/containers/0/livenessProbe/periodSeconds', value: 60}]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: cell-lean-engine
+spec:
+  policyName: cell-lean-engine
+---
 # Longhorn makes four helpers for its volumes with one pod each (the cell asks
 # for no more), which still wrote to the cluster every five seconds that they
 # lead, and nobody else ever would (E-1127). Their Deployment comes without

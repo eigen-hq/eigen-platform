@@ -800,7 +800,7 @@ watchdog_kubectl() { timeout 30 k3s kubectl --kubeconfig /var/lib/rancher/k3s/ag
 watchdog_run() {
   local service=$1 server=${2:-} root=${WATCHDOG_ROOT:-}
   local state=$root/var/lib/cell/watchdog run=$root/run/cell-watchdog
-  local now node problem='' mark='' began checked failures restarted until work kind since addrs system disks renewed ends next
+  local now node says seen problem='' mark='' began checked failures restarted work kind since addrs system disks renewed ends next
   # node.sh restarts k3s itself while it runs; one that hangs for 15
   # minutes counts as over.
   if [ -n "$(find "$root/run/cell-node.updating" -mmin -15 2>/dev/null)" ] && kill -0 "$(cat "$root/run/cell-node.updating")" 2>/dev/null; then
@@ -809,8 +809,12 @@ watchdog_run() {
   mkdir -p "$state" "$run"
   now=$(date +%s)
   node=$(hostname | tr '[:upper:]' '[:lower:]')
+  # What the Node says, in one question, a line each: every question starts a
+  # large program (E-1469). None says that the API did not answer.
+  says=$(watchdog_kubectl get node "$node" -o jsonpath='{"on\n"}{.metadata.annotations.cell\.internal/watchdog-mailed}{"\n"}{.metadata.annotations.cell\.internal/addresses6}|{.metadata.annotations.cell\.internal/disks}|{.metadata.annotations.cell\.internal/system}{"\n"}{.metadata.annotations.cell\.internal/planned-until}{"\n"}{.metadata.annotations.cell\.internal/heal}{"\n"}' 2>/dev/null) || says=
+  mapfile -t seen <<<"$says"
   # Its reports wait in line until the operator mailed them, one at a time.
-  if [ -s "$state/reports" ] && [ "$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/watchdog-mailed}')" = "$(head -n 1 "$state/reports")" ]; then
+  if [ -s "$state/reports" ] && [ "${seen[1]:-}" = "$(head -n 1 "$state/reports")" ]; then
     tail -n +2 "$state/reports" >"$state/reports.new" && mv "$state/reports.new" "$state/reports"
   fi
   [ ! -s "$state/reports" ] || watchdog_kubectl annotate --overwrite node "$node" "cell.internal/watchdog=$(head -n 1 "$state/reports")" >/dev/null
@@ -819,7 +823,7 @@ watchdog_run() {
   addrs=$(machine_addresses6)
   system=$(system_state "$root" "$run")
   disks=$(disk_faults "$root" "$run")
-  if [ "$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/addresses6}|{.metadata.annotations.cell\.internal/disks}|{.metadata.annotations.cell\.internal/system}' 2>/dev/null)" != "$addrs|$disks|$system" ]; then
+  if [ "${seen[2]:-}" != "$addrs|$disks|$system" ]; then
     watchdog_kubectl annotate --overwrite node "$node" "cell.internal/addresses6=$addrs" "cell.internal/disks=$disks" "cell.internal/system=$system" >/dev/null 2>&1
   fi
   # k3s a person turned off stays off.
@@ -829,9 +833,7 @@ watchdog_run() {
   # says what it is, and the count starts over once it ended. It keeps the
   # end of an admin's window, which holds while the API does not answer
   # (the server's own upgrade) and after a reboot.
-  if until=$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/planned-until}'); then
-    echo "$until" >"$state/planned-until"
-  fi
+  [ -z "$says" ] || echo "${seen[3]:-}" >"$state/planned-until"
   work=$(planned_work "$root" "$now" "$(cat "$state/planned-until" 2>/dev/null)")
   if [ -n "$work" ]; then
     read -r kind since _ 2>/dev/null <"$run/planned" || kind=''
@@ -872,9 +874,8 @@ watchdog_run() {
     problem="the API does not answer"
   else
     # Without the API it cannot tell: it keeps what it counted.
-    mark=$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/heal}') || return 0
-    read -r began checked _ <<<"$mark"
-    mark=''
+    [ -n "$says" ] || return 0
+    read -r began checked _ <<<"${seen[4]:-}"
     if [[ $began =~ ^[1-9][0-9]*$ && $checked =~ ^[1-9][0-9]*$ ]] && [ $((now - checked)) -lt 300 ] &&
       [ "$began" != "$(cat "$state/healed" 2>/dev/null)" ]; then
       problem="pods on it do not stop" mark=$began

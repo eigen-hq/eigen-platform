@@ -973,15 +973,18 @@ k3s() {
   [ "$1" != crictl ] || return 0
   [ -z "${SERVER_DOWN:-}" ] || return 1
   case $* in
+    *'get node'*)
+      echo asked >>"$tmp/node-asked"
+      printf 'on\n%s\n' "${MAILED:-}"
+      if [ -f "$tmp/state" ]; then sed 's/cell[^=]*=//g' "$tmp/state"; else echo '||'; fi
+      echo "${UNTIL:-}"
+      [ -z "${MARK:-}" ] || echo "$MARK ${MARK_AT:-$n}"
+      ;;
     *cell.internal/addresses6=*) echo "${*: -3:1}|${*: -2:1}|${*: -1}" >"$tmp/state" && echo "${*: -2:1}" >>"$tmp/disks" && echo "${*: -1}" >>"$tmp/states" ;;
-    *addresses6*) [ ! -f "$tmp/state" ] || sed 's/cell[^=]*=//g' "$tmp/state" ;;
     *annotate*cell.internal/planned*) echo "planned ${*: -1}" >>"$wlog" ;;
-    *planned-until*) printf '%s' "${UNTIL:-}" ;;
     *annotate*) [ "${*: -1}" = "cell.internal/watchdog=$report" ] || { report=${*: -1} && report=${report#*=} && echo "annotate ${*: -1}" >>"$wlog"; } ;;
-    *watchdog-mailed*) printf '%s' "${MAILED:-}" ;;
     *livez*) [ -z "${API_DOWN:-}" ] ;;
     *readyz*) [ -z "${NOT_READY:-}" ] ;;
-    *jsonpath*) [ -z "${MARK:-}" ] || printf '%s %s' "$MARK" "${MARK_AT:-$n}" ;;
   esac
 }
 check "a joined machine asks the server itself, past k3s-agent" "--server https://s:6443" "$(server=https://s:6443 && k3s() { echo "$*"; } && watchdog_kubectl get node | grep -o -- '--server [^ ]*')"
@@ -996,6 +999,7 @@ did() { xargs <"$wlog"; }
 HUNG=1
 watch 2
 check "2 failed checks do nothing yet" "" "$(did)"
+check "each check asks the Node once (E-1469)" 2 "$(wc -l <"$tmp/node-asked" | xargs)"
 check "the watchdog reports the machine's IPv6 addresses, none too" "cell.internal/addresses6=none" "$(cut -d'|' -f1 "$tmp/state")"
 ADDR6="2001:db8::5 fd00::5" watch 1
 check "and a new one when they change" "cell.internal/addresses6=2001:db8::5 fd00::5" "$(cut -d'|' -f1 "$tmp/state")"

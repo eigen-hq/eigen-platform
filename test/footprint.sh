@@ -7,7 +7,8 @@
 #   sudo CELL_TEST_MACHINE=throwaway test/footprint.sh <image> <result.json>    on a fresh Ubuntu machine
 #
 # <image> is the platform image of this commit, by digest. SETTLE and WINDOW
-# are the minutes the cell gets to come to rest and those it is watched for.
+# are the minutes the cell gets to come to rest and those it is watched for; what
+# nobody uses goes to sleep after ten minutes (E-1468).
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/test/throwaway.sh"
@@ -46,6 +47,6 @@ pkill -P $$ tail || true
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 kubectl get events -A -o json >"$work/events"
 kubectl get pods -A -o json >"$work/pods"
-echo "installed; the cell gets ${SETTLE:-6} minutes to come to rest and is watched for ${WINDOW:-6}"
-sleep $((${SETTLE:-6} * 60))
+echo "installed; the cell gets ${SETTLE:-13} minutes to come to rest and is watched for ${WINDOW:-6}"
+sleep $((${SETTLE:-13} * 60))
 python3 -I "$root/test/footprint.py" "$work" $((${WINDOW:-6} * 60)) "$asked" >"$result"

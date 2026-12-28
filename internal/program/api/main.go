@@ -458,6 +458,9 @@ func (s *setup) wire(cfg *rest.Config) error {
 	if files != nil {
 		p.Console = &cellapi.Console{Host: s.cell.Host("console"), MCPHost: s.cell.Host("mcp"), Files: files, AuthOrigin: s.authOrigin, Start: s.start}
 	}
+	if os.Getenv("MESH_CLIENT_SECRET") != "" {
+		p.Mesh = &cellapi.Mesh{Host: s.cell.Host("mesh"), URL: "http://cell-mesh." + cell.SystemNamespace + ".svc:8080", HTTP: cell.InsideHTTP(10 * time.Second)}
+	}
 	if p.Join, err = joining(cfg, s.cell); err != nil {
 		return err
 	}

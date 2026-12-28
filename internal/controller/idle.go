@@ -34,7 +34,7 @@ const (
 
 // idleServices are the shared services apps ask for, by what asks (E-576).
 // The scanner and the web search follow their own use already (E-470,
-// E-359); the mesh and the build registry serve the cell itself.
+// E-359), as does the mesh (syncMesh); the build registry serves the cell itself.
 var idleServices = []struct {
 	name string
 	uses func(*cellv1.AppSpec) bool
@@ -55,6 +55,10 @@ type IdleReconciler struct {
 	Reader client.Reader
 	// Mail is the cell's own mail server, nil on a cell without one.
 	Mail MailHeld
+	// Mesh says how many are in the mesh, nil on a cell without one; meshAsk
+	// is when it is asked next.
+	Mesh    MeshMembers
+	meshAsk time.Time
 	// noCharts is since when no app comes as a Helm chart, as far as this
 	// operator saw.
 	noCharts time.Time
@@ -74,7 +78,7 @@ func (r *IdleReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	one := handler.EnqueueRequestsFromMapFunc(func(context.Context, client.Object) []reconcile.Request {
 		return []reconcile.Request{{NamespacedName: system("idle")}}
 	})
-	names := []string{cell.OwnMailApp}
+	names := []string{cell.OwnMailApp, meshName}
 	for _, s := range idleServices {
 		names = append(names, s.name)
 	}
@@ -86,7 +90,7 @@ func (r *IdleReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&appsv1.Deployment{}, one, flux).
 		Watches(&cellv1.App{}, one).
 		// What else uses the mail server (mailUsed).
-		Watches(&corev1.ConfigMap{}, one, named(cell.OwnMail, cell.MailboxOwners, cell.SharedMailboxes)).
+		Watches(&corev1.ConfigMap{}, one, named(cell.OwnMail, cell.MailboxOwners, cell.SharedMailboxes, cell.MeshUse)).
 		Watches(&corev1.Secret{}, one, named(cell.MailSettings)).
 		Complete(reconcile.Func(func(ctx context.Context, _ reconcile.Request) (reconcile.Result, error) {
 			return r.sync(ctx, time.Now())
@@ -138,14 +142,14 @@ func (r *IdleReconciler) sync(ctx context.Context, now time.Time) (ctrl.Result, 
 			}
 		}
 	}
-	// Neither waits for the other: one that fails says so after both had
-	// their turn.
+	// None waits for another: one that fails says so after all had their turn.
 	flux, fluxErr := r.syncFlux(ctx, apps.Items, now)
 	mail, mailErr := r.syncMail(ctx, apps.Items, now)
-	if err := errors.Join(fluxErr, mailErr); err != nil {
+	mesh, meshErr := r.syncMesh(ctx, now)
+	if err := errors.Join(fluxErr, mailErr, meshErr); err != nil {
 		return ctrl.Result{}, err
 	}
-	for _, again := range []time.Duration{flux, mail} {
+	for _, again := range []time.Duration{flux, mail, mesh} {
 		if again > 0 {
 			next = shortest(next, again)
 		}

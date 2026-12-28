@@ -216,6 +216,7 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		mail := &stalwart.Client{URL: env("MAIL_URL", "http://mail.cell-system.svc.cluster.local:8080"), Password: pw, HTTP: cell.InsideHTTP(20 * time.Second)}
 		apps.Mail, idle.Mail = mail, mail
 	}
+	idle.Mesh = controller.CountMesh("http://cell-mesh."+cell.SystemNamespace+".svc:9090/metrics", cell.InsideHTTP(10*time.Second))
 	to := addresses{kube: kube, live: live, identity: identity}
 
 	for _, c := range []interface {

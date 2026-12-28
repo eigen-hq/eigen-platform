@@ -375,14 +375,37 @@ func TestSystemWarnings(t *testing.T) {
 	}
 }
 
-// The growth is the lower of the last 6 and 24 hours, a day's worth.
+// The growth is the lower of the last 6 and 24 hours, a day's worth; busy
+// days do not count where two weeks say otherwise, unless the disk is nearly
+// full as it goes now (E-1467).
 func TestDiskGrowth(t *testing.T) {
-	q := func(_ context.Context, promql string) ([]cell.Series, error) {
-		v := map[bool]string{true: "100", false: "10"}[strings.Contains(promql, "[24h:")]
-		return []cell.Series{{Metric: map[string]string{"node": "m1"}, Value: []any{1.0, v}}}, nil
-	}
-	if g := diskGrowth(context.Background(), q); g["m1"] != 864000 {
-		t.Errorf("growth: %v", g)
+	for _, c := range []struct {
+		name, usual, room string
+		want              float64
+	}{
+		{"a new machine", "", "1e9", 864000},
+		{"busy days", "2", "1e9", 172800},
+		{"busy days on a disk that is nearly full", "2", "1.7e6", 864000},
+		{"quieter than usual", "50", "1e9", 864000},
+	} {
+		q := func(_ context.Context, promql string) ([]cell.Series, error) {
+			v := "10"
+			switch {
+			case strings.Contains(promql, "[24h:"):
+				v = "100"
+			case strings.Contains(promql, "[14d:"):
+				v = c.usual
+			case strings.HasPrefix(promql, "min by (node) (0.75"):
+				v = c.room
+			}
+			if v == "" {
+				return nil, nil
+			}
+			return []cell.Series{{Metric: map[string]string{"node": "m1"}, Value: []any{1.0, v}}}, nil
+		}
+		if g := diskGrowth(context.Background(), q); g["m1"] != c.want {
+			t.Errorf("%s: %v, want %v", c.name, g, c.want)
+		}
 	}
 	if g := diskGrowth(context.Background(), nil); g != nil {
 		t.Errorf("without a store: %v", g)

@@ -187,3 +187,52 @@ func TestEarlyReady(t *testing.T) {
 		})
 	}
 }
+
+// Longhorn's pod that only brings its program to the machine is asked by a
+// command once a minute, not twenty-four times (E-1470); its volumes' own
+// pods, and one like it elsewhere, stay as they are.
+func TestLeanEngine(t *testing.T) {
+	ctx := context.Background()
+	if err := kubectl("apply", "-f", "../../deploy/base/lean.yaml"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := kubectl("delete", "--ignore-not-found", "-f", "../../deploy/base/lean.yaml"); err != nil {
+			t.Error(err)
+		}
+	})
+	for _, ns := range []string{"longhorn-system", "app-lean"} {
+		if err := k8s.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}); err != nil && !apierrors.IsAlreadyExists(err) {
+			t.Fatal(err)
+		}
+	}
+	asks := func(command string) *corev1.Probe {
+		return &corev1.Probe{ProbeHandler: corev1.ProbeHandler{Exec: &corev1.ExecAction{Command: []string{"sh", "-c", command}}},
+			InitialDelaySeconds: 3, TimeoutSeconds: 4, PeriodSeconds: 5, FailureThreshold: 3}
+	}
+	for name, c := range map[string]struct{ ns, component, want string }{
+		"the program's pod": {"longhorn-system", "engine-image", "start ready 0/1/600 t4, ready 0/60/3 t4, live 0/60/3 t4"},
+		"the volumes' pod":  {"longhorn-system", "instance-manager", "ready 3/5/3 t4, live 3/5/3 t4"},
+		"an app's":          {"app-lean", "engine-image", "ready 3/5/3 t4, live 3/5/3 t4"},
+	} {
+		eventually(t, func() error {
+			p := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: c.ns, Name: "engine", Labels: map[string]string{"longhorn.io/component": c.component}},
+				Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "x", Image: "x", ReadinessProbe: asks("ready"), LivenessProbe: asks("live")}}}}
+			if err := k8s.Create(ctx, p, client.DryRunAll); err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
+			var got []string
+			one := p.Spec.Containers[0]
+			for i, probe := range []*corev1.Probe{one.StartupProbe, one.ReadinessProbe, one.LivenessProbe} {
+				if probe != nil {
+					got = append(got, fmt.Sprintf("%s%s %d/%d/%d t%d", []string{"start ", "", ""}[i], probe.Exec.Command[2],
+						probe.InitialDelaySeconds, probe.PeriodSeconds, probe.FailureThreshold, probe.TimeoutSeconds))
+				}
+			}
+			if g := strings.Join(got, ", "); g != c.want {
+				return fmt.Errorf("%s: got %q, want %q", name, g, c.want)
+			}
+			return nil
+		})
+	}
+}
