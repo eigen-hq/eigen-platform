@@ -68,6 +68,30 @@ func TestLetterPage(t *testing.T) {
 	}
 }
 
+// The name of a fact never breaks inside a word, on a phone what it is stands
+// below it: in the cell's letters and in the sign-in's (found on the test cell).
+func TestFactsOnAPhone(t *testing.T) {
+	signIn, err := os.ReadFile("../../deploy/base/identity-theme/email.template.html.ftl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for of, page := range map[string]string{"letter": Letter{Subject: "x", Facts: []Fact{{"Reported by", "Ann"}, {"Since", "today"}}}.page("", time.UTC).HTML, "sign-in": string(signIn)} {
+		_, phone, _ := strings.Cut(page, "@media (max-width:480px)")
+		if !strings.Contains(phone, ".name,.is{display:block!important") {
+			t.Errorf("%s: nothing stacks on a phone", of)
+		}
+		names := strings.Split(page, `<td class="quiet name"`)[1:]
+		if len(names) != 2 || strings.Count(page, ` is"`)+strings.Count(page, `"is"`) != 2 {
+			t.Errorf("%s: %d names", of, len(names))
+		}
+		for _, n := range names {
+			if style, _, _ := strings.Cut(n, ">"); !strings.Contains(style, "white-space:nowrap") {
+				t.Errorf("%s: a name may break: %s", of, style)
+			}
+		}
+	}
+}
+
 // The inbox shows what a mail is about beside its subject, not whom it
 // greets (found on the test cell).
 func TestLetterPreview(t *testing.T) {
