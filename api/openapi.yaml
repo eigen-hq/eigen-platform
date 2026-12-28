@@ -17330,7 +17330,7 @@ components:
         cpuUsed: {type: number, description: Cores in use; absent without a measurement.}
         memoryUsed: {type: integer, x-unit: bytes, format: int64, description: Bytes in use; absent without a measurement.}
         diskUsed: {type: integer, x-unit: bytes, format: int64, description: Bytes of `disk` in use; absent without Longhorn.}
-        diskGrowth: {type: integer, x-unit: bytes, format: int64, description: "Bytes a day the machine's fullest filesystem grew without the images nothing uses, the lower of the last 6 and 24 hours (negative: it shrank); absent before 12 hours of history (E-266)."}
+        diskGrowth: {type: integer, x-unit: bytes, format: int64, description: "Bytes a day the machine's fullest filesystem grew without the images nothing uses, the lowest of the last 6 hours, 24 hours and two weeks (negative: it shrank); without the two weeks where the disk would be full within 2 days as it goes now; absent before 12 hours of history (E-266, E-1467)."}
         diskImages: {type: integer, x-unit: bytes, format: int64, description: "About how many bytes of `diskUsed` images take that no app uses; the machine removes them by itself, so they say nothing of when the disk is full. Absent when there are none."}
         unmeasured: {type: boolean, description: "Ready for minutes, yet without the usage the other machines report: the collector on the machine sends nothing."}
         apps: {type: array, items: {type: string}, description: Apps with a pod on the machine.}

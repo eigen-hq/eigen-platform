@@ -121,14 +121,19 @@ const (
 const unusedImages = "cell_disk_unused_images_bytes"
 
 // diskGrowth is how many bytes a second each machine's fullest filesystem
-// grew over window (such as 6h or 24h), for machines measured for 12 hours
-// at least: a shorter history says nothing of a day's rhythm. Images nothing
+// grew over window (such as 6h or 24h, read every step), for machines
+// measured for so many hours at least: a shorter history says nothing of a
+// day's rhythm. Images nothing
 // uses are left out, since the machine removes them itself (E-104); one whose
 // images are not measured that long grows by all it writes.
-func diskGrowth(window string) string {
+func diskGrowth(window, step string, hours int) string {
+	known := "24h"
+	if window == "14d" {
+		known = window
+	}
 	const used = "max by (node) (" + FilesystemUsed + ")"
 	rate := func(what, since string) string {
-		return "(deriv((" + what + ")[" + window + ":5m]) and on (node) (time() - min by (node) (tfirst_over_time(" + since + "[24h])) > 43200))"
+		return fmt.Sprintf("(deriv((%s)[%s:%s]) and on (node) (time() - min by (node) (tfirst_over_time(%s[%s])) > %d))", what, window, step, since, known, hours*3600)
 	}
 	return rate(used+" - on (node) max by (node) ("+unusedImages+")", unusedImages) + " or on (node) " + rate(used, FilesystemUsed)
 }
@@ -205,33 +210,50 @@ func DiskImages(ctx context.Context, query func(ctx context.Context, promql stri
 	return out, err
 }
 
+// diskSoon is within how many days a disk has to be full by what it writes
+// now for its usual growth not to count.
+const diskSoon = 2
+
+// diskRoom is how many bytes each machine's fullest filesystem has left
+// before the line no disk may pass (E-1053).
+const diskRoom = "min by (node) (0.75 * " + FilesystemSize + " - on (node, device) " + FilesystemUsed + ")"
+
 // DiskGrowth is how many bytes a day each machine's disk grows, by machine
-// (E-266), without images nothing uses: the lower of the last 6 and 24 hours, so neither one large write
-// a day ago nor a burst of the last hours reads as a trend.
+// (E-266), without images nothing uses: the lower of the last 6 and 24 hours,
+// so neither one large write a day ago nor a burst of the last hours reads as
+// a trend. Busy days are no trend either (E-1467): what the disk grew by over
+// two weeks counts where that is lower, unless the disk would be full within
+// diskSoon days as it goes now.
 func DiskGrowth(ctx context.Context, query func(ctx context.Context, promql string) ([]Series, error)) (map[string]float64, error) {
-	rate := func(window string) (map[string]float64, error) {
-		list, err := query(ctx, diskGrowth(window))
+	read := func(promql string, times float64) (map[string]float64, error) {
+		list, err := query(ctx, promql)
 		out := map[string]float64{}
 		for _, s := range list {
 			if _, v, ok := Sample(s.Value); ok {
-				out[s.Metric["node"]] = v * 86400
+				out[s.Metric["node"]] = v * times
 			}
 		}
 		return out, err
 	}
-	var long, short map[string]float64
-	var longErr, shortErr error
+	var long, short, usual, room map[string]float64
+	var longErr, shortErr, usualErr, roomErr error
 	var wg sync.WaitGroup
-	wg.Go(func() { long, longErr = rate("24h") })
-	wg.Go(func() { short, shortErr = rate("6h") })
+	wg.Go(func() { long, longErr = read(diskGrowth("24h", "5m", 12), 86400) })
+	wg.Go(func() { short, shortErr = read(diskGrowth("6h", "5m", 12), 86400) })
+	wg.Go(func() { usual, usualErr = read(diskGrowth("14d", "1h", 4*24), 86400) })
+	wg.Go(func() { room, roomErr = read(diskRoom, 1) })
 	wg.Wait()
-	if err := errors.Join(longErr, shortErr); err != nil {
+	if err := errors.Join(longErr, shortErr, usualErr, roomErr); err != nil {
 		return nil, err
 	}
 	out := map[string]float64{}
 	for node, v := range long {
 		if w, ok := short[node]; ok {
-			out[node] = min(v, w)
+			now := min(v, w)
+			if u, ok := usual[node]; ok && room[node] > diskSoon*now {
+				now = min(now, u)
+			}
+			out[node] = now
 		}
 	}
 	return out, nil
