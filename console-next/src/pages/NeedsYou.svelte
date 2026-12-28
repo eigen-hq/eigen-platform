@@ -67,8 +67,8 @@
           ? { empty: "Nothing to do", emptyText: "Questions, and what only you can do, show up here." }
           : { empty: "Nothing needs you", emptyText: "Your apps are looked after. What needs you shows up here." };
   const open = $derived(items.find((i) => i.id === router.open));
-  /** What was open is answered and gone: its address goes with it, unless they went on to another one. */
-  const leave = () => router.open && !open && go(closed());
+  /** What was open is answered and gone: its panel goes with it. A change may take a while, and they may be somewhere else by then. */
+  const leave = (id: string) => router.open === id && !items.some((i) => i.id === id) && go(closed());
 
   /** Until when one puts something off: the next mornings, and this evening while it is ahead. */
   function times() {
@@ -81,7 +81,7 @@
       { label: "In a month", at: at(30, 0) },
     ];
   }
-  const putOffTill = async (i: Item, until?: Date) => (await make(() => send("post", "/v0/inbox/snooze", { body: { item: i.id, until: until?.toISOString() } }))) && leave();
+  const putOffTill = async ({ id }: Item, until?: Date) => (await make(() => send("post", "/v0/inbox/snooze", { body: { item: id, until: until?.toISOString() } }))) && leave(id);
 </script>
 
 {#snippet mark(i: Item)}

@@ -65,6 +65,7 @@
       {/each}
     </Part>
   {/if}
+  {#if !plan}<Notice title="Nobody knows yet what it would be" text={r.preparing ? "An agent looks for it. You can decide as soon as it has found something." : "Look for it in the catalog and install it there, or say no."} />{/if}
   {#if refuses}
     <div class="px-1 py-2"><Reply label="Why not? They read this" onsend={(text) => answer({ outcome: "no", text })} /></div>
   {:else}
