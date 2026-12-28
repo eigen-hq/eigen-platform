@@ -1,7 +1,7 @@
 <script lang="ts">
   // A page as Eigen Office lays it out, each part a row of 32px on the side
   // bar's grid: the path beside the mark, a free row, the title beside the first
-  // place, the tabs and tools, then the list. What is open lies over it at the
+  // place, the tabs and the search, then the list. What is open lies over it at the
   // right; the head's buttons give way to it, the list goes on under it.
   import { onMount, type Snippet } from "svelte";
   import BackIcon from "phosphor-svelte/lib/CaretLeftIcon";
@@ -52,12 +52,6 @@
   const step = "flex size-8 items-center justify-center rounded-lg text-foreground/60 outline-none enabled:cursor-pointer enabled:hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 [&_svg]:size-4";
 </script>
 
-{#snippet ends()}
-  <div class={["ml-auto flex h-full items-center gap-2", searching ? "min-w-0 max-sm:flex-1" : "shrink-0"]}>
-    {#if find !== undefined}<Search bind:value={find} bind:open={searching} label={findLabel} />{/if}
-  </div>
-{/snippet}
-
 <div class="page flex h-svh min-w-0 flex-1 flex-col overflow-x-clip p-2 pb-0">
   <div class="gives-way flex h-8 shrink-0 items-center gap-2 pl-0.5 pointer-coarse:h-9">
     <Sidebar.Trigger size="icon" class="md:hidden" />
@@ -75,26 +69,29 @@
     </nav>
   </div>
 
-  <!-- The tools stand beside the tabs; without tabs beside the title. On a phone the open search takes the row. -->
-  <header class="gives-way mt-10 flex h-8 shrink-0 items-center gap-2 pointer-coarse:h-9">
-    <div class={["flex min-w-0 items-baseline gap-3 pl-2.5", searching && !place?.tabs && "max-sm:hidden"]}>
+  <header class="gives-way mt-10 flex h-8 shrink-0 items-center pointer-coarse:h-9">
+    <div class="flex min-w-0 items-baseline gap-3 pl-2.5">
       <h1 class="shrink-0 text-2xl font-semibold tracking-tight">{place?.label}</h1>
       <p class="min-w-0 truncate text-sm text-muted-foreground">{note}</p>
     </div>
-    {#if !place?.tabs}{@render ends()}{/if}
   </header>
 
-  {#if place?.tabs}
-    <div class="gives-way mt-1 flex h-8 shrink-0 items-center gap-2 pointer-coarse:h-9">
+  <!-- There without tabs too, so every list begins in the same row. On a phone the open search takes it. -->
+  <div class="gives-way mt-1 flex h-8 shrink-0 items-center gap-2 pointer-coarse:h-9">
+    {#if place?.tabs}
       <nav bind:this={tabs} data-tabs aria-label={place.label} class={["line-tabs no-scrollbar min-w-0 overflow-x-auto overflow-y-hidden", searching && "max-sm:hidden"]}>
         {#each place.tabs as t (t.href)}
           {@const here = t.href === router.path}
           <a href={t.href} onclick={follow} aria-current={here ? "page" : undefined} data-picked={here ? "" : undefined} class="line-tab"><t.icon />{t.label}</a>
         {/each}
       </nav>
-      {@render ends()}
-    </div>
-  {/if}
+    {/if}
+    {#if find !== undefined}
+      <div class={["ml-auto flex h-full items-center", searching ? "min-w-0 max-sm:flex-1" : "shrink-0"]}>
+        <Search bind:value={find} bind:open={searching} label={findLabel} />
+      </div>
+    {/if}
+  </div>
 
   <div class="relative mt-1 min-h-0 flex-1 overflow-x-clip">
     <div bind:this={list} data-list class="no-scrollbar @container relative h-full overflow-auto pb-8">
