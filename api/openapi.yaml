@@ -10071,11 +10071,11 @@ paths:
         The caller's own apps (E-500): whether they may start one and, if not, why and
         what to do; each of theirs with its address and what it reaches past its own
         walls; and each start that waits for their answer to what it may reach. They
-        answer, and remove an app with its data, at decideAt, the console's page, signed
-        in themselves: their assistant and an app acting for them may start an own app
-        (createDeploy or uploadDeploy, getDeploy, startDeploy with mode personal,
-        cancelDeploy), never decide what it reaches or remove it. Open to everyone
-        signed in.
+        answer, and remove an app with its data, at decideAt, the console's page, or their
+        assistant does it when they told it to (allowDeploy, removeApp, which needs their
+        yes). An app acting for them may only start an own app (createDeploy or
+        uploadDeploy, getDeploy, startDeploy with mode personal, cancelDeploy), never
+        decide what it reaches or remove it. Open to everyone signed in.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}

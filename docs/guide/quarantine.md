@@ -61,5 +61,5 @@ An app your company built has its uploads checked with one line in its manifest,
 - See it work without any risk, with **Try it yourself** on the page: put the test file of EICAR, made for trying out virus scanners, into Nextcloud or mail it to a mailbox. It is harmless. Your computer's own protection may stop you from downloading it.
 - The scanner is ClamAV. Its signatures come from the ClamAV project several times a day. No file, name or fingerprint leaves the cell.
 - The quarantine keeps copies of up to 50 MB each and 256 MB in all for 30 days; when it is full, the oldest go first. A find without a copy stays on the list for 90 days. A larger mail from outside with malware is refused, and its sender learns why.
-- Agents and people's assistants read the state and the finds with `getQuarantine`, without the people, senders and folders. The decisions are `releaseFind`, `deleteFind` and `setMalwareScanner`, for an admin signed in to the console.
+- Agents and people's assistants read the state and the finds with `getQuarantine`, without the people, senders and folders. The decisions are `releaseFind`, `deleteFind` and `setMalwareScanner`, for an admin, in the console or through their assistant.
 - Malicious packages inside an app are another matter: Guide: Deal with a malicious package.

@@ -15,7 +15,8 @@ import (
 
 // What a person's own app reaches outside its walls is its owner's to
 // allow (E-491): asked by its deploy, or read from the log of the app that
-// runs and fails without it. An assistant and an agent decide neither.
+// runs and fails without it. Their assistant answers when they told it to
+// (E-710); an agent and an app acting for them decide neither.
 
 type allowRequest struct {
 	Allow  []string `json:"allow"`
