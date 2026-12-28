@@ -22,7 +22,7 @@ export function fillOf(cap: S["Capacity"] | undefined, history: { used: number; 
   return fill(d.size, d.used, d.images, !nodes?.length ? d.growth : paces.length ? paces.reduce((a, b) => a + b, 0) : NaN);
 }
 
-/** Short of room: full within two weeks at this pace, or 85 % used. */
+/** Short of room: full within two weeks at this pace, or 85 % used, as the platform says it of each machine (`diskShort`, E-1472). */
 export const tight = (f: Fill | null | undefined) => !!f && (f.days < 14 || f.pct >= 85);
 
 /** Past this share of its disk a machine takes no new app and gives none more room (the cell's line, health.roomFull). */
@@ -50,7 +50,7 @@ export function roomOn(cap: S["Capacity"] | undefined, history: { used: number; 
   // One machine alone may be short while the cell as a whole is not: the soonest one counts.
   const worst = known
     .map((n) => ({ n, f: fill(n.disk, n.diskUsed!, n.diskImages ?? 0, n.diskGrowth ?? NaN) }))
-    .filter((x) => tight(x.f))
+    .filter((x) => x.n.diskShort || tight(x.f))
     .sort((a, b) => a.f.days - b.f.days || b.f.pct - a.f.pct)[0];
   return worst ? { fill: all, short: true, shut, days: worst.f.days, pct: worst.f.pct, machine: known.length > 1 ? worst.n : undefined } : { fill: all, short: false, shut, days: all.days, pct: all.pct };
 }

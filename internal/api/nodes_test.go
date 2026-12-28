@@ -93,6 +93,28 @@ func TestNodes(t *testing.T) {
 	}
 }
 
+// Somebody has to make room on a machine's disk where the health check says so
+// or its own rule does; a warning that is still open counts below the line too
+// (E-1472).
+func TestDiskShort(t *testing.T) {
+	const gib = int64(1) << 30
+	u := machineUse{
+		disks:  map[string]disk{"roomy": {Size: 100 * gib, Free: 38 * gib}, "full": {Size: 100 * gib, Free: 14 * gib}, "fast": {Size: 100 * gib, Free: 50 * gib}, "warned": {Size: 100 * gib, Free: 18 * gib}},
+		growth: map[string]float64{"fast": float64(5 * gib)},
+		warned: map[string]bool{"disk/warned": true, "disk/unmeasured": true},
+	}
+	nodes := map[string]*nodeView{}
+	for _, n := range []string{"roomy", "full", "fast", "warned", "unmeasured"} {
+		nodes[n] = &nodeView{Name: n}
+	}
+	u.onto(nodes)
+	for n, want := range map[string]bool{"roomy": false, "full": true, "fast": true, "warned": true, "unmeasured": false} {
+		if nodes[n].DiskShort != want {
+			t.Errorf("%s: short %v, want %v", n, nodes[n].DiskShort, want)
+		}
+	}
+}
+
 // A ready machine without usage is flagged only when others have theirs
 // and it had time for a measurement.
 func TestMarkUnmeasured(t *testing.T) {

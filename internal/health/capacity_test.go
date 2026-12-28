@@ -14,7 +14,7 @@ import (
 )
 
 // The cell grows when it needs more than 80 % of its memory or processor
-// at its peak, when its disks pass 65 % or reach 75 % within 30 days, or
+// at its peak, when its disks pass 75 % or reach 75 % within 30 days, or
 // when a joined machine's apps would not fit on the others (E-357).
 func TestJudgeCapacity(t *testing.T) {
 	const g = 1 << 30
@@ -42,6 +42,13 @@ func TestJudgeCapacity(t *testing.T) {
 	if v = Judge(machines(4*g), nil, nil, &DiskRoom{Size: 100 * g, Used: 60 * g, Growth: g}); v.Add == nil || v.Add.Disk != 39*g ||
 		!strings.Contains(v.Reasons[0], "60 GB of 100 GB on the disks are taken. 1 GB more come each day. In 15 days no new app fits there any more.") {
 		t.Errorf("disk: %+v %v", v.Add, v.Reasons)
+	}
+	// Past the images' line and not growing: a new app fits, so nothing to buy.
+	if v = Judge(machines(4*g), nil, nil, &DiskRoom{Size: 100 * g, Used: 70 * g}); !v.Enough {
+		t.Errorf("70 %% and not growing: %+v %v", v.Add, v.Reasons)
+	}
+	if v = Judge(machines(4*g), nil, nil, &DiskRoom{Size: 100 * g, Used: 76 * g}); v.Add == nil || v.Add.Disk != 17*g {
+		t.Errorf("no new app fits: %+v %v", v.Add, v.Reasons)
 	}
 	// 20 of the 60 are images nothing uses: they go by themselves (E-104).
 	if v = Judge(machines(4*g), nil, nil, &DiskRoom{Size: 100 * g, Used: 60 * g, Images: 20 * g, Growth: g}); !v.Enough {

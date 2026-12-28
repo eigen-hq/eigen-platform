@@ -54,8 +54,8 @@ about {bytes} of it are old images, which the machine removes by itself
 grows {bytes} a day
   jeden Tag kommen {bytes} dazu
 
-past 75% in about {@hour}
-  in etwa {hour} sind 75 % erreicht
+full in about {@hour}
+  in etwa {hour} ist sie voll
 
 Nobody installs the security updates of its system, so known holes stay open. To switch them on, run on the machine: sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades
   Niemand installiert die Sicherheitsupdates seines Systems, bekannte Lücken bleiben also offen. Zum Einschalten gib auf dem Server ein: sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades

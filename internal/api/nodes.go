@@ -23,6 +23,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // Join is what a new machine needs to join the cell (E-44).
@@ -64,6 +65,8 @@ type nodeView struct {
 	DiskGrowth *int64 `json:"diskGrowth,omitempty"`
 	// DiskImages is how much of DiskUsed images take that nothing uses.
 	DiskImages int64 `json:"diskImages,omitempty"`
+	// DiskShort: somebody has to make room on it (health.DiskShort).
+	DiskShort bool `json:"diskShort,omitempty"`
 	// Unmeasured: ready for a while, yet without the usage the other
 	// machines report: the machine's collector sends nothing (E-87).
 	Unmeasured bool `json:"unmeasured,omitempty"`
@@ -415,6 +418,9 @@ type machineUse struct {
 	cpu, memory, growth map[string]float64
 	images              map[string]int64
 	disks               map[string]disk
+	// warned are the findings that are open: a warning ends a little later than
+	// it begins, and until then everyone says the same.
+	warned map[string]bool
 }
 
 func (s *Server) machineUse(ctx context.Context) machineUse {
@@ -428,6 +434,16 @@ func (s *Server) machineUse(ctx context.Context) machineUse {
 	})
 	wg.Go(func() { u.growth, u.images = s.diskGrowth(ctx) })
 	wg.Go(func() { u.disks, _ = s.disks(ctx) })
+	wg.Go(func() {
+		st, err := health.Load(ctx, s.Kube, time.Now())
+		if err != nil {
+			s.log().Warn("no health to say which disk runs short", "error", err)
+		}
+		u.warned = map[string]bool{}
+		for _, f := range st.Findings {
+			u.warned[f.ID] = true
+		}
+	})
 	wg.Wait()
 	return u
 }
@@ -463,6 +479,8 @@ func (u machineUse) onto(nodes map[string]*nodeView) {
 		if d := u.disks[name]; d.Size > 0 {
 			used := d.Size - d.Free
 			v.Disk, v.DiskUsed, v.DiskImages = d.Size, &used, min(u.images[name], used)
+			short, _ := health.DiskShort(d.Size, used, v.DiskImages, u.growth[name])
+			v.DiskShort = short || u.warned[health.DiskFinding(name)]
 		}
 	}
 }
