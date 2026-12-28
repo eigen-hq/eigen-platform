@@ -126,7 +126,8 @@ const caughtFor = 14
 
 type protectionToday struct {
 	// Banned are the addresses refused now; Caught what the detection
-	// caught in the last day, by reason, the most first.
+	// caught since the UTC day began, by reason, the most first: the same
+	// number as the last of Days.
 	Banned  int           `json:"banned"`
 	Caught  int           `json:"caught"`
 	Reasons []reasonCount `json:"reasons"`
@@ -244,11 +245,8 @@ func (s *Server) protectionView(ctx context.Context) (protectionView, error) {
 		v.Today.Unknown = append(v.Today.Unknown, "The detection does not answer: what it caught today is not known.")
 		s.log().Warn("protection: the detection does not answer", "error", err)
 	} else {
-		by := map[string]int{}
-		for _, a := range alerts {
-			by[banReason(a.Scenario)]++
-		}
-		v.Today.Caught = len(alerts)
+		caught, by := caughtOn(alerts, now.UTC().Truncate(24*time.Hour))
+		v.Today.Caught = caught
 		for reason, n := range by {
 			v.Today.Reasons = append(v.Today.Reasons, reasonCount{reason, n})
 		}
@@ -267,6 +265,17 @@ func (s *Server) protectionView(ctx context.Context) (protectionView, error) {
 	}
 	v.Says = protectionSays(p, v)
 	return v, nil
+}
+
+// caughtOn counts the alerts of a UTC day, and why each was one.
+func caughtOn(alerts []csAlert, day time.Time) (int, map[string]int) {
+	by := map[string]int{}
+	for _, a := range alerts {
+		if a.CreatedAt.UTC().Truncate(24 * time.Hour).Equal(day) {
+			by[banReason(a.Scenario)]++
+		}
+	}
+	return countOn(alerts, day), by
 }
 
 // refusedToday are the requests the ingress answered 429 or 413 in the
@@ -291,7 +300,7 @@ func protectionSays(p cell.Protection, v protectionView) string {
 		fmt.Fprintf(&b, "%d of the cell's protections are off. ", len(v.Off))
 	}
 	if p.Bans {
-		fmt.Fprintf(&b, "The ingress refuses %d addresses now; the detection caught %d in the last day.", v.Today.Banned, v.Today.Caught)
+		fmt.Fprintf(&b, "The ingress refuses %d addresses now; the detection caught %d today (UTC).", v.Today.Banned, v.Today.Caught)
 		if len(v.Today.Reasons) > 0 {
 			fmt.Fprintf(&b, " Most %s.", v.Today.Reasons[0].Reason)
 		}
