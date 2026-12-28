@@ -37,9 +37,14 @@ var (
 	callLimit = limit{"calls", 20, time.Second, 200}
 	// anonLimit is every call without an account, per address.
 	anonLimit = limit{"calls from your address", 10, time.Second, 50}
+	// handsLimit is what a person types and points at on a screen, which goes
+	// out as it happens and is counted apart from their other calls (E-1617).
+	handsLimit = limit{"movements on a screen", 40, time.Second, 200}
 	// costly are the operations that cost something beyond the call.
 	costly = map[string]limit{}
 )
+
+const screenInput = "POST /v0/me/assistant/screen/{view}/input"
 
 // a2aMessages stands in costly for the messages of an outside agent: they
 // give an agent work. Its other calls on the same path, how a task stands
@@ -144,6 +149,9 @@ func (s *Server) limited(rt route, r *http.Request, c *Caller) error {
 	}
 	if c == nil {
 		return s.within(r.Context(), "address "+clientAddress(r), anonLimit, costly[key])
+	}
+	if key == screenInput {
+		return s.within(r.Context(), c.account(), handsLimit)
 	}
 	return s.within(r.Context(), c.account(), callLimit, costly[key])
 }

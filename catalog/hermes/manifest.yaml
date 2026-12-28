@@ -368,7 +368,7 @@ spec:
             description: What it remembers and the files of its person, for the platform.
         - path: /etc/cell/cell-desk.py
           content: |
-            import asyncio, hashlib, json, logging, os, secrets, shlex, shutil, stat, subprocess, sys, tarfile, threading
+            import asyncio, hashlib, json, logging, os, secrets, shlex, shutil, stat, subprocess, sys, tarfile, threading, time
             from pathlib import Path
 
             from gateway.platform_adapter import RouteResponse
@@ -386,6 +386,7 @@ spec:
                 for method, path, handle in (
                     ("GET", "/memory", notes), ("POST", "/memory", note),
                     ("GET", "/files", files), ("GET", "/file", read), ("POST", "/file", write), ("DELETE", "/file", drop),
+                    ("GET", "/screen", screen), ("PUT", "/screen", hands), ("GET", "/screen/picture", picture), ("POST", "/screen/input", typed),
                 ):
                     ctx.register_sdk_http_route(method, path, handle)
                 ctx.register_hook("pre_tool_call", lambda tool_name="", **_: share(tool_name, only_new=True))
@@ -393,6 +394,7 @@ spec:
                 if "gateway" in sys.argv:
                     in_turn()
                     threading.Thread(target=share, daemon=True).start()
+                    threading.Thread(target=let_go, daemon=True).start()
 
 
             # Each conversation it answers takes memory here and on its computer, so
@@ -660,6 +662,133 @@ spec:
                 path.unlink()
                 share()
                 return says()
+
+
+            # The screen of its computer, for its person to watch and to take over
+            # (E-1617). Its program has the screen and says who works on it; this
+            # hands the picture and the keys through, in the RFB protocol. A view is
+            # one window of theirs, n the connection it has now.
+            lines, seen = {}, {}
+
+
+            class Line:
+                def __init__(self, view, n):
+                    from bots.desktop import lease, runtime
+                    from bots.desktop.rfb_filter import RfbClientFilter
+
+                    if not runtime.sandbox_screen_running():
+                        runtime.start()
+                    self.n, self.proc = n, runtime.open_rfb_stream()
+                    self.out = self.proc.stdout.fileno()
+                    os.set_blocking(self.out, False)
+                    # What is typed gets through only while this window has it in hand.
+                    self.passes = RfbClientFilter(lambda: lease.viewer_may_send_input(view))
+                    self.lock = threading.Lock()
+
+                def end(self):
+                    self.proc.kill()
+                    self.proc.wait()
+
+
+            def screen(request):
+                from bots.desktop import lease, runtime
+
+                now = lease.get()
+                by = "assistant" if now.holder != lease.HUMAN else "you" if now.viewer_id == request.query.get("view") else "elsewhere"
+                return says(on=runtime.sandbox_screen_running(), hands=by)
+
+
+            def hands(request):
+                """The person takes it over, or gives it back."""
+                from bots.desktop import lease, runtime
+
+                view = request.query["view"]
+                seen[view] = time.time()
+                if json.loads(request.body)["yours"]:
+                    runtime.touch_activity()
+                    lease.acquire(view)
+                else:
+                    lease.release(view)
+                return screen(request)
+
+
+            async def picture(request):
+                """What the screen sent since the last call; without news it waits."""
+                view, n = request.query["view"], request.query["n"]
+                line = lines.get(view)
+                if request.query.get("new"):
+                    if line:
+                        await asyncio.to_thread(line.end)
+                    try:
+                        line = lines[view] = await asyncio.to_thread(Line, view, n)
+                    except Exception as e:
+                        lines.pop(view, None)
+                        log.warning("Its screen does not come on: %s", e)
+                        return says(503, error=str(e)[:300])
+                if not line or line.n != n:
+                    return says(410)
+                seen[view] = time.time()
+                loop = asyncio.get_running_loop()
+                ready = loop.create_future()
+                loop.add_reader(line.out, lambda: ready.done() or ready.set_result(None))
+                try:
+                    await asyncio.wait_for(ready, 15)
+                except TimeoutError:
+                    return RouteResponse(204)
+                finally:
+                    loop.remove_reader(line.out)
+                got = bytearray()
+                while len(got) < 1 << 21:
+                    try:
+                        some = os.read(line.out, 1 << 18)
+                    except BlockingIOError:
+                        break
+                    if not some:
+                        break
+                    got += some
+                if not got:
+                    lines.pop(view, None)
+                    await asyncio.to_thread(line.end)
+                    return says(410)
+                return RouteResponse(200, bytes(got), "application/octet-stream")
+
+
+            def typed(request):
+                line = lines.get(request.query["view"])
+                if not line or line.n != request.query["n"]:
+                    return says(410)
+                try:
+                    with line.lock:
+                        line.proc.stdin.write(line.passes.feed(request.body))
+                        line.proc.stdin.flush()
+                except (OSError, ValueError) as e:
+                    return says(410, error=str(e)[:300])
+                return says()
+
+
+            def let_go():
+                """A window that is gone keeps no line, and after ten minutes no hands on
+                the screen: a sleeping laptop comes back to it, a lost one does not
+                hold up the work."""
+                from bots.desktop import lease, runtime
+
+                while True:
+                    now = time.time()
+                    try:
+                        for view, line in list(lines.items()):
+                            if now - seen.get(view, 0) > 45:
+                                lines.pop(view, None)
+                                line.end()
+                            else:
+                                runtime.touch_activity()
+                        held = lease.get()
+                        if held.holder == lease.HUMAN and now - seen.setdefault(held.viewer_id, now) > 600:
+                            lease.release(held.viewer_id)
+                        for view in [v for v, at in seen.items() if now - at > 900]:
+                            del seen[view]
+                    except Exception:
+                        log.exception("Who has its screen")
+                    time.sleep(20)
         - path: /etc/cell/lib/papers.py
           content: |
             """Finished files that look good: a text as PDF or Word, tables as Excel, slides
@@ -1140,7 +1269,7 @@ spec:
             What needs their yes:
             - What they ask you for, you do: their words are the yes, in a mail or in the chat, also when it reaches outside the company or gives someone access. Only what cannot be undone or costs money you say first, in a sentence or two, and do once they said yes to exactly that.
             - What is your own idea and reaches outside the company, gives someone access, costs money or cannot be undone: ask first, and say what you would do and why.
-            - On a website the last press is theirs: before you send a form, book, order, pay, publish or accept terms, say what goes out, to whom and what it costs, and do it once they said yes to exactly that. What wants a sign-in, an account or proof of a human you leave to them, with the link and what you got ready for it. Never ask them for a password or a code, and never type one.
+            - On a website the last press is theirs: before you send a form, book, order, pay, publish or accept terms, say what goes out, to whom and what it costs, and do it once they said yes to exactly that. What wants a sign-in, an account, a card or proof of a human you leave to them, but on your screen: go there with your browser and stop at it, then ask them to take over at https://start.{{ .cell.domain }}/screen and say what they do there. They hand it back when they are done, and you go on; the browser stays signed in for the next time. While they have it, wait. Never ask them for a password or a code, and never type one.
             - Mail to anyone but them goes out from their own mailbox, with the mail of their apps. Send it when they told you to send it. Otherwise leave it as a draft there and say so. Without such an app, give them the text.
             - When an answer holds a link for them, only they can finish it: send them the link.
 

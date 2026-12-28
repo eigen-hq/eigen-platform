@@ -11030,6 +11030,97 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/screen:
+    get:
+      operationId: getAssistantScreen
+      x-asked: is my assistant working on its computer; who has my assistant's screen
+      description: >-
+        Whether the screen of the computer the caller's own assistant works on is on, and who
+        works on it (E-1617). They watch it and take it over on their start page, under
+        /screen.
+      parameters:
+        - {name: view, in: query, schema: {type: string, pattern: "^[A-Za-z0-9-]{8,64}$"}, description: "The window that asks, to tell it from the caller's others."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The screen., content: {application/json: {schema: {$ref: "#/components/schemas/AssistantScreen"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/screen/{view}:
+    parameters:
+      - {name: view, in: path, required: true, schema: {type: string, pattern: "^[A-Za-z0-9-]{8,64}$"}, description: "A name the window gives itself, the same for as long as it is open."}
+    put:
+      operationId: takeAssistantScreen
+      x-closed: "the hands of the person at the screen; an AI tells the assistant what to do instead"
+      description: >-
+        Takes the screen of the caller's own assistant over, or gives it back (E-1617). While
+        they have it the assistant waits and sees nothing of it. A window that is gone for ten
+        minutes gives it back by itself.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [yours]
+              properties:
+                yours: {type: boolean, description: "True takes it over, false gives it back."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The screen., content: {application/json: {schema: {$ref: "#/components/schemas/AssistantScreen"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/screen/{view}/picture:
+    parameters:
+      - {name: view, in: path, required: true, schema: {type: string, pattern: "^[A-Za-z0-9-]{8,64}$"}, description: "A name the window gives itself, the same for as long as it is open."}
+    get:
+      operationId: watchAssistantScreen
+      x-closed: "a moving picture for a person's eyes"
+      description: >-
+        The screen of the caller's own assistant as it moves (E-1617): the server's side of
+        the RFB protocol (RFC 6143), as a VNC viewer reads it. The window's side goes to
+        typeOnAssistantScreen. A screen that is off comes on.
+      parameters:
+        - {name: n, in: query, required: true, schema: {type: string, maxLength: 20}, description: "Which connection of this window it is: a new one for each picture it opens."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The picture., content: {application/octet-stream: {}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "410": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/screen/{view}/input:
+    parameters:
+      - {name: view, in: path, required: true, schema: {type: string, pattern: "^[A-Za-z0-9-]{8,64}$"}, description: "A name the window gives itself, the same for as long as it is open."}
+    post:
+      operationId: typeOnAssistantScreen
+      x-closed: "the hands of the person at the screen; an AI tells the assistant what to do instead"
+      description: >-
+        The viewer's side of the RFB protocol for watchAssistantScreen (E-1617), in the order
+        it arises. Keys and pointer count only while the window has the screen in hand.
+      parameters:
+        - {name: n, in: query, required: true, schema: {type: string, maxLength: 20}, description: "Which connection of this window it is: a new one for each picture it opens."}
+      requestBody:
+        required: true
+        description: The bytes.
+        content: {"*/*": {}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Done.}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "410": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/me/assistant/files:
     get:
       operationId: listAssistantFiles
@@ -17191,6 +17282,12 @@ components:
         id: {type: string, description: It changes with the text.}
         about: {type: string, enum: [person, work], description: "person: who they are and how they like it. work: everything else."}
         text: {type: string}
+    AssistantScreen:
+      type: object
+      required: ["on", hands]
+      properties:
+        "on": {type: boolean, description: "Whether there is a picture: it comes on with the assistant's browser and goes off when nobody needs it."}
+        hands: {type: string, enum: [assistant, you, elsewhere], description: "Who works on it: the assistant, the window that asks, or another window of theirs."}
     AssistantFile:
       type: object
       additionalProperties: false

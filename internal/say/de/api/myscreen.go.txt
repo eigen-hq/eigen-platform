@@ -1,0 +1,23 @@
+This window is not known
+  Dieses Fenster ist nicht bekannt
+
+Its name is missing or too long.
+  Sein Name fehlt oder ist zu lang.
+
+Open the screen again.
+  Öffne den Bildschirm noch einmal.
+
+The picture stopped
+  Das Bild ist stehen geblieben
+
+{title}'s screen went off, or the connection broke off.
+  Der Bildschirm von {title} ging aus, oder die Verbindung brach ab.
+
+Open it again.
+  Öffne ihn noch einmal.
+
+The screen does not come on
+  Der Bildschirm geht nicht an
+
+{title}'s computer is starting, or has no room for it right now.
+  Der Computer von {title} startet noch oder hat gerade keinen Platz dafür.

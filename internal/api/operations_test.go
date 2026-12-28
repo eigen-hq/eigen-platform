@@ -33,7 +33,7 @@ import (
 // reason: x-needs-yes, x-credential and x-for-person are for that.
 var closedToAI = []string{
 	"claimTask", "finishTask", "appendTaskItems", "postTaskProgress", "requestRight", "createTodo", "checkTodo", "createPromise", "reportProblem",
-	"prepareRequest", "sortAlert", "events", "streamTask", "streamMyTalk", "transcribe", "speak", "finishAssistantSignin", "finishMyTool", "finishMyHandoff", "connectMyNotices",
+	"prepareRequest", "sortAlert", "events", "streamTask", "takeAssistantScreen", "watchAssistantScreen", "typeOnAssistantScreen", "streamMyTalk", "transcribe", "speak", "finishAssistantSignin", "finishMyTool", "finishMyHandoff", "connectMyNotices",
 	"startExportDownload", "serveTools",
 }
 
