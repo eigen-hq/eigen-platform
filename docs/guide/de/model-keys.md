@@ -1,7 +1,7 @@
 ---
 title: "Andere Programme die Modelle der Plattform nutzen lassen"
 summary: "Erstelle einen Schlüssel, damit ein Editor, ein Skript oder ein anderes Programm außerhalb der Plattform ihre KI-Modelle nutzen kann."
-english: 4c8df24b6a78
+english: 80dcadd1dbbd
 ---
 
 Mit einem Schlüssel für außen nutzt ein Programm außerhalb der Plattform, etwa ein Code-Editor auf einem Laptop, ein Skript oder eine Unternehmenssoftware, dieselben KI-Modelle wie die Agenten. Das Programm hat nur seinen eigenen Schlüssel, den du jederzeit entfernen kannst. Die Schlüssel der Firma beim Anbieter bleiben auf der Plattform.

@@ -1,7 +1,7 @@
 ---
 title: "Die Agenten fragen"
 summary: "Frag die Agenten in deinen eigenen Worten, sieh ihnen bei der Arbeit zu, beantworte ihre Fragen, finde ein früheres Gespräch und stoppe eine Aufgabe."
-english: a57d9662bc71
+english: 9470d1263d22
 ---
 
 Die Agenten der Plattform machen die IT-Arbeit, für die es keine Regel gibt: Sie finden heraus, warum eine App ausfällt, beantworten Fragen zur Plattform, richten mit dir Mail, Modelle und Backups ein und installieren Apps. Frag sie in deinen eigenen Worten, wie du es bei jemandem aus dem Team tun würdest. Das Technische musst du nicht beurteilen: Sie gehen Problemen von selbst nach, tun, was sich rückgängig machen lässt, und wo sie deine Genehmigung brauchen, sagen sie dir, was sie empfehlen und warum. Einmal in der Woche sehen sie ungefragt nach allem und schreiben dir einen Brief (Anleitung: Den Brief des Agenten lesen).

@@ -1,7 +1,7 @@
 ---
 title: "Begriffe auf der Plattform"
 summary: "Die Begriffe aus der Console und dieser Anleitung, jeder in einem einfachen Satz."
-english: e9b5fb589c00
+english: 26ef5c8f07fa
 ---
 
 Die Begriffe, die dir in der Console und in dieser Anleitung begegnen, von A bis Z. Bei vielen steht die Seite dabei, die mehr dazu sagt.

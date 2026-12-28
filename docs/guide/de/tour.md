@@ -1,7 +1,7 @@
 ---
 title: "Überblick über die Console"
 summary: "Wofür jede Seite der Console da ist, wo du die Anleitung und deine Einstellungen findest und wo du die Agenten fragst."
-english: e831e323c8ee
+english: d6f201eca1fd
 ---
 
 In der Console betreust du die Plattform: `https://console.{{domain}}`. Ihre Bereiche stehen links in der Leiste, auf dem Handy öffnet sie der Menüknopf oben. Was du siehst, hängt von deiner Rolle ab (Anleitung: Wer was darf).
