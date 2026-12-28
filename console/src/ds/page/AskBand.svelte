@@ -52,7 +52,7 @@
 </script>
 
 {#snippet row()}
-  {#each ways as w (w.label)}
+  {#each ways as w, i (i)}
     {#if w.href}<a class="way" href={w.href}><Icon name={w.icon} size={15} />{w.label}</a>
     {:else}<button type="button" class="way" onclick={w.go}><Icon name={w.icon} size={15} />{w.label}</button>{/if}
   {/each}
