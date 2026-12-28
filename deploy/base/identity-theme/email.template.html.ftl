@@ -5,7 +5,8 @@
 <#-- The look of the cell's own mails (Letter.page in internal/cell/letterpage.go),
      in the reader's own light or dark: inline, since some mail programs drop
      the style of a page. In place of the agent's face stands whose place it is. -->
-<#macro emailLayout title="" from=realmName>
+<#-- preview is what the inbox shows beside the subject. -->
+<#macro emailLayout title="" from=realmName preview="">
 <!doctype html>
 <html lang="${locale.language}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
@@ -13,6 +14,7 @@
 <style>@media (prefers-color-scheme:dark){.paper{background:#0e0f11!important;color:#f1f2f4!important}.sheet{background-color:#1b1c1f!important}.ink{color:#f1f2f4!important}.quiet{color:#a4a5a8!important}.line{border-color:#33343a!important}.box{background:#26272b!important}.go{background:#f1f2f4!important;color:#121317!important}}
 @media (max-width:480px){.pad{padding-left:22px!important;padding-right:22px!important}.go{display:block!important;text-align:center!important}.gow{width:100%!important}}</style></head>
 <body class="paper" style="margin:0;padding:0;background:#f1f2f5;font:16px/1.55 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#121317">
+<#if preview?has_content><div style="display:none;max-height:0;overflow:hidden;opacity:0">${preview}<#list 1..60 as _>&#847;&zwnj;&nbsp;</#list></div></#if>
 <table role="presentation" class="paper" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f2f5"><tr><td align="center" style="padding:32px 12px">
 <table role="presentation" class="sheet" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#ffffff;border-radius:20px;overflow:hidden;text-align:left">
 <tr><td class="pad ink" style="padding:26px 36px;color:#121317;font-weight:600;background-image:linear-gradient(110deg,rgba(38,166,109,.13),rgba(66,133,222,.13),rgba(214,138,20,.11),rgba(226,75,79,.11))">${from}</td></tr>
