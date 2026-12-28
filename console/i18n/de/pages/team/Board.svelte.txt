@@ -1,6 +1,3 @@
-Who may open ${title(a)}, set on Access in the console
-  Wer ${title(a)} öffnen darf, festgelegt unter Zugriff in der Console
-
 It did not work
   Das hat nicht geklappt
 

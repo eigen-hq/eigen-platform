@@ -104,7 +104,7 @@
     busy = true;
     failed = null;
     try {
-      const c = (await setAccess(a.name, { groups: picks }, `Who may open ${title(a)}, set on Access in the console`))!;
+      const c = (await setAccess(a.name, { groups: picks }))!;
       const mine = (done = { app: a.name, at: waits(c) ? "waits" : "runs", change: c.name, before });
       if (done.at === "waits") return void moment.show("ask");
       const e = await settle(async () => must(await api.GET("/v0/changes/{name}", { params: { path: { name: c.name } } })), () => gone || done?.change !== mine.change);
