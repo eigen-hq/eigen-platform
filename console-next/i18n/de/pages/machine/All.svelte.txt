@@ -37,11 +37,26 @@ ${size(add.disk)} of disk
 and
   und
 
-Machines
-  Server
+processor
+  Prozessor
+
+[what] memory
+  Arbeitsspeicher
+
+[what] disk
+  Platte
+
+Not measured
+  Nicht gemessen
 
 Overview
   Übersicht
+
+Load
+  Auslastung
+
+Machines
+  Server
 
 Another machine with at least ${least} solves it.
   Noch ein Server mit mindestens ${least} löst das.
@@ -58,14 +73,14 @@ Room
 Enough, also when one machine fails
   Genug, auch wenn ein Server ausfällt
 
-Each machine
-  Jeder Server
-
-How full they are together
-  Wie voll sie zusammen sind
+All together
+  Alle zusammen
 
 Not measured yet.
   Noch nicht gemessen.
+
+Each machine
+  Jeder Server
 
 What takes the most room
   Was am meisten Platz braucht

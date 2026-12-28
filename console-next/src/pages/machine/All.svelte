@@ -1,6 +1,8 @@
 <script lang="ts">
-  // All machines together: whether there is room enough, also when one fails, how full
-  // they are, and what takes the room.
+  // All machines together, from two sides: whether there is room enough, also when
+  // one fails; and how full they are, together and each, and what takes the room.
+  import AboutIcon from "phosphor-svelte/lib/InfoIcon";
+  import LoadIcon from "phosphor-svelte/lib/GaugeIcon";
   import MachineIcon from "phosphor-svelte/lib/HardDrivesIcon";
   import { read } from "$lib/api/read.svelte";
   import { appAt, appTitle } from "$lib/say";
@@ -35,25 +37,38 @@
   const lacks = $derived(spare?.apps?.length ? { title: `If ${spare.machine} fails, not everything fits on the others`, text: `${spare.apps.map((a) => appTitle(apps.value, a)).join(" and ")} would stand still till it is back.` } : { title: "The machines get too full", text: "Apps become slow, and new ones may not start." });
   const add = $derived(room.value?.add);
   const least = $derived([add?.memory && `${ram(add.memory)} of memory`, add?.disk && `${size(add.disk)} of disk`, add?.cpu && many(add.cpu, "core")].filter(Boolean).join(" and "));
+  /** What each has least left of, the fullest first; one that does not say comes last. */
+  const each = $derived(
+    all
+      .map((n) => {
+        const most = [
+          { of: (n.cpuUsed ?? 0) / n.cpu, what: "processor" },
+          { of: (n.memoryUsed ?? 0) / n.memory, what: "memory" },
+          { of: (n.diskUsed ?? 0) / n.disk, what: "disk" },
+        ].sort((a, b) => b.of - a.of)[0]!;
+        return { n, of: on.includes(n) ? most.of : -1, says: on.includes(n) ? `${Math.round(most.of * 100)} % ${most.what}` : "Not measured" };
+      })
+      .sort((a, b) => b.of - a.of),
+  );
   const biggest = $derived(storage.value?.measured ? storage.value.apps.map((a) => ({ app: a.app, bytes: a.files + a.database })).sort((a, b) => b.bytes - a.bytes).slice(0, 8) : []);
+  const views = [
+    { id: "about", label: "Overview", icon: AboutIcon },
+    { id: "load", label: "Load", icon: LoadIcon },
+  ];
 </script>
 
-<Sheet of="overview" title="Machines" here="Overview">
+<Sheet of="overview" title="Machines" here="Overview" {views}>
   {#snippet mark()}<MachineIcon />{/snippet}
-  {#snippet children()}
-    <Halves>
+  {#snippet children(view)}
+    {#if view === "about"}
       {#if room.value && !room.value.enough}<Notice title={lacks.title} text="{lacks.text}{least ? ` Another machine with at least ${least} solves it.` : ''}" />{/if}
       <Fact label="Machines" text={`${all.length}`} />
       <Fact label="Places" text={places.join(", ")} />
       <Fact label="Apps" text={`${new Set(all.flatMap((n) => n.apps)).size}`} />
       {#if room.value?.enough}<Fact label="Room" text="Enough, also when one machine fails" />{/if}
-      <Part title="Each machine">
-        {#each all as n (n.name)}
-          <Line text={n.name} stands={stands(n)} more={n.site && upper(n.site)} href={opened(n.name)}>{#snippet mark()}<MachineIcon class="size-5" />{/snippet}</Line>
-        {/each}
-      </Part>
-      {#snippet more()}
-        <Part title="How full they are together">
+    {:else}
+      <Halves>
+        <Part title="All together">
           {#each full as f (f.label)}
             <Fact label={f.label}>
               <span class="flex h-5 items-center"><Meter of={f.of} label={f.label} /></span>
@@ -61,12 +76,19 @@
             </Fact>
           {:else}<p class="px-1 py-1.5 text-muted-foreground">Not measured yet.</p>{/each}
         </Part>
-        {#if biggest.length}
-          <Part title="What takes the most room">
-            {#each biggest as b (b.app)}<Line text={appTitle(apps.value, b.app)} more={size(b.bytes)} href={appAt(apps.value, b.app)}>{#snippet mark()}<Logo names={[b.app]} title={appTitle(apps.value, b.app)} />{/snippet}</Line>{/each}
-          </Part>
-        {/if}
-      {/snippet}
-    </Halves>
+        <Part title="Each machine">
+          {#each each as { n, says } (n.name)}
+            <Line text={n.name} stands={stands(n)} more={says} href={opened(n.name)}>{#snippet mark()}<MachineIcon class="size-5" />{/snippet}</Line>
+          {/each}
+        </Part>
+        {#snippet more()}
+          {#if biggest.length}
+            <Part title="What takes the most room">
+              {#each biggest as b (b.app)}<Line text={appTitle(apps.value, b.app)} more={size(b.bytes)} href={appAt(apps.value, b.app)}>{#snippet mark()}<Logo names={[b.app]} title={appTitle(apps.value, b.app)} />{/snippet}</Line>{/each}
+            </Part>
+          {/if}
+        {/snippet}
+      </Halves>
+    {/if}
   {/snippet}
 </Sheet>
