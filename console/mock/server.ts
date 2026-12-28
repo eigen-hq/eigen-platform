@@ -3369,6 +3369,11 @@ export function mock(): Plugin {
           res.setHeader("Retry-After", "2");
           return send(503, { error: "The sign-in does not answer right now", code: "sign-in-away", detail: "Mostly it restarts, which takes a minute or two. You stay signed in, and nothing is lost.", next: [{ text: "Try again in a minute." }] });
         }
+        // The cookie mock-update=on: an update is at the cell's data (E-1580), until the cookie is gone.
+        if (/(?:^|; )mock-update=on/.test(req.headers.cookie ?? "") && req.method !== "GET") {
+          res.setHeader("Retry-After", "3");
+          return send(503, { error: "The platform updates itself right now", code: "updating", detail: "For less than a minute nothing can be changed, so that nothing gets lost on the way. Your apps keep running.", next: [{ text: "Try again in a minute." }] });
+        }
         // The cookie mock-who=old: they signed in a while ago, and what they change waits until they did it once more (E-1142).
         if (/(?:^|; )mock-who=old/.test(req.headers.cookie ?? "") && req.method !== "GET" && !path.startsWith("/v0/identity")) {
           res.setHeader("WWW-Authenticate", 'Bearer error="insufficient_user_authentication", max_age="3600"');

@@ -1,7 +1,8 @@
 // What the cell answers while a part of it is away for a moment, though the
 // same call works soon: its own mail server, which the first call that needs
-// it starts (E-797, mail-starts), and the sign-in while it restarts (E-1056,
-// sign-in-away: nothing of the call was done). The console repeats such a
+// it starts (E-797, mail-starts), the sign-in while it restarts (E-1056,
+// sign-in-away) and every change while an update is at the cell's data (E-1580,
+// updating); of the last two nothing was done yet. The console repeats such a
 // call by itself, so whoever clicked waits once and clicks once. And whoever
 // comes too fast (E-437), as with many pages open at once, is told when their
 // turn is: the console comes back then, and nobody reads about it.
@@ -12,8 +13,8 @@ const PATIENCE = 12 * 60_000;
 const TURN = 30_000;
 /** How often a call is repeated once the sign-in answers again: one that still hears it is away has a failure of its own. */
 const TRIES = 2;
-export type Away = "mail" | "signin";
-const CODES: Record<string, Away> = { "mail-starts": "mail", "sign-in-away": "signin" };
+export type Away = "mail" | "signin" | "update";
+const CODES: Record<string, Away> = { "mail-starts": "mail", "sign-in-away": "signin", updating: "update" };
 
 /** Hears when a call begins to wait for one of them and when that ends; the shell says so. */
 let hears: (on: boolean, what: Away) => void = () => {};
@@ -84,6 +85,6 @@ export function untilStarted(r: Request, send: (r: Request) => Promise<Response>
       }, pause),
     r.method === "GET",
     waits,
-    (what, a) => (what === "mail" ? pause(asLongAs(a)) : back++ < TRIES ? signInBack(a, pause) : undefined),
+    (what, a) => (what !== "signin" ? pause(asLongAs(a)) : back++ < TRIES ? signInBack(a, pause) : undefined),
   );
 }

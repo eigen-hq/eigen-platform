@@ -39,6 +39,14 @@ test("while the sign-in is away one asks whether it is back, reads and writes wa
   assert.deepEqual(said.sort(), [...Array(3).fill("signin false"), ...Array(3).fill("signin true")]);
 });
 
+test("a change made while the platform updates itself goes through by itself (E-1580)", async () => {
+  const updating = () => new Response(JSON.stringify({ error: "The platform updates itself right now", code: "updating" }), { status: 503, headers: { "Retry-After": "3" } });
+  const answers = [updating(), updating(), new Response("{}", { status: 201 })], bodies: string[] = [], said: string[] = [], paused: number[] = [];
+  const a = await untilStarted(post(), async (r) => (bodies.push(await r.text()), answers.shift()!), async () => {}, (on, what) => said.push(`${what} ${on}`), async (ms) => void paused.push(ms));
+  assert.equal(a.status, 201);
+  assert.deepEqual([bodies, said, paused], [Array(3).fill('{"name":"contact"}'), ["update true", "update false"], [3000, 3000]]);
+});
+
 test("a read that fails though the sign-in is back shows that, and holds up no other", async () => {
   globalThis.fetch = (async () => new Response("{}")) as typeof fetch;
   const asked: Record<string, number> = {};
