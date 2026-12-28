@@ -22,9 +22,6 @@ Description
 Info
   =
 
-Reviews
-  =
-
 For whom
   Für wen
 
@@ -52,8 +49,8 @@ Version
 Also for
   Auch für
 
+Reviews
+  =
+
 No reviews yet
   Noch keine Reviews
-
-Nobody has written about {open.title} so far.
-  Bisher hat niemand etwas über {open.title} geschrieben.

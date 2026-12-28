@@ -16,10 +16,11 @@
   import { appAt } from "$lib/say";
   import Entries from "../parts/Entries.svelte";
   import Get from "../parts/Get.svelte";
-  import Nothing from "../parts/Nothing.svelte";
+  import Part from "../parts/Part.svelte";
+  import Text from "../parts/Text.svelte";
   import Pictures from "../parts/Pictures.svelte";
   import { placeOf } from "../shell/places";
-  import { opened, router } from "../shell/router.svelte";
+  import { router } from "../shell/router.svelte";
   import Fact from "../parts/Fact.svelte";
   import Own from "./app/Own.svelte";
   import Logo from "../parts/Logo.svelte";
@@ -63,31 +64,25 @@
   {#snippet panel()}
     {#if open}
       {@const shots = pictures(open.name)}
-      {@const sides = [
-        { id: "about", href: opened(open.name), label: "Description" },
-        { id: "facts", href: opened(open.name, "facts"), label: "Info" },
-        { id: "reviews", href: opened(open.name, "reviews"), label: "Reviews" },
-      ]}
-      {@const side = sides.find((s) => s.id === router.view)?.id ?? "about"}
-      <Panel title={open.title} line={kind(open.category).label} tabs={sides} tab={side}>
+      <Panel title={open.title} line={kind(open.category).label}>
         {#snippet mark()}<Logo names={[open.name]} title={open.title} large />{/snippet}
-        {#snippet head()}
-          {@render get(open, true)}
-          <!-- Where a phone lies on its side, what one reads needs the room. -->
-          {#if shots.length}{#key open.name}<div class="[@media(max-height:34rem)]:hidden"><Pictures of={open.title} sources={shots} /></div>{/key}{/if}
-        {/snippet}
-        {#if side === "about"}
-          <p class="px-1 py-1.5">{open.description}</p>
-        {:else if side === "facts"}
-          {#if open.perPerson}<Fact label="For whom" text="Each person switches on their own" />{/if}
-          <Fact label="Used for" text={open.usedFor} />
-          <Fact label="Can do" text={open.capabilities.map((c) => c.title).join(", ")} />
-          <Fact label="Sign-in" text={open.auth === "none" ? "With accounts of its own" : "With the account people have here"} />
-          <Fact label="Version" text={open.version} />
-          <Fact label="Also for" text={[...new Set(open.downloads.map((d) => d.name))].join(", ")} />
-        {:else}
-          <Nothing title="No reviews yet" text="Nobody has written about {open.title} so far." />
-        {/if}
+        {#snippet head()}{@render get(open, true)}{/snippet}
+        {#if shots.length}{#key open.name}<Pictures of={open.title} sources={shots} />{/key}{/if}
+        <!-- A free row between them, as between the apps. -->
+        <div class="mb-(--line)">
+          <Part tab title="Description"><Text text={open.description} /></Part>
+        </div>
+        <div class="mb-(--line)">
+          <Part tab title="Info">
+            {#if open.perPerson}<Fact label="For whom" text="Each person switches on their own" />{/if}
+            <Fact label="Used for" text={open.usedFor} />
+            <Fact label="Can do" text={open.capabilities.map((c) => c.title).join(", ")} />
+            <Fact label="Sign-in" text={open.auth === "none" ? "With accounts of its own" : "With the account people have here"} />
+            <Fact label="Version" text={open.version} />
+            <Fact label="Also for" text={[...new Set(open.downloads.map((d) => d.name))].join(", ")} />
+          </Part>
+        </div>
+        <Part tab title="Reviews"><p class="px-1 py-1.5 text-muted-foreground">No reviews yet</p></Part>
       </Panel>
     {/if}
   {/snippet}

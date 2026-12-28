@@ -19,6 +19,9 @@
     "@internationalized/date": "3.12.4",
     "bits-ui": "2.24.3",
     "cn": "0.3.3",
+    "embla-carousel": "8.6.0",
+    "embla-carousel-svelte": "8.6.0",
+    "embla-carousel-wheel-gestures": "8.1.0",
     "phosphor-svelte": "3.1.1",
     "svelte": "5.59.1",
     "tailwind-variants": "3.3.1"
