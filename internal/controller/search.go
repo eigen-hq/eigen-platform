@@ -21,7 +21,7 @@ import (
 )
 
 // SearchReconciler runs the cell's own search engine (SearXNG, E-359)
-// while ConfigMap cell.WebAccess switches web access on, and scales it to
+// while web access is on (cell.WebAccess) and a model is there, and scales it to
 // nothing when it is off: no pod runs for a cell that does not use it. It
 // asks public search engines without an account; NetworkPolicy cell-search
 // (deploy/base/web.yaml) lets only the API in and nothing inside the cell
@@ -34,7 +34,7 @@ type SearchReconciler struct {
 func (r *SearchReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).Named("search").
 		For(&corev1.ConfigMap{}, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.WebAccess
+			return o.GetNamespace() == cell.SystemNamespace && (o.GetName() == cell.WebAccess || o.GetName() == cell.ModelsStatus)
 		}))).Complete(r)
 }
 
@@ -65,6 +65,14 @@ func (r *SearchReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 		return ctrl.Result{}, err
 	}
 	on := cell.WebOn(cm.Data)
+	if on {
+		// Without an AI model nobody searches yet (E-1614).
+		models, err := cell.ToldModels(ctx, r)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		on = len(models.Providers) > 0
+	}
 	if on && r.Image == "" {
 		return ctrl.Result{}, errors.New("the search engine's image is not set (SEARCH_IMAGE)")
 	}

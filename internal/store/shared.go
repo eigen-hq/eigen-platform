@@ -184,6 +184,12 @@ func (d *DB) Spend(ctx context.Context, key string, every time.Duration, burst i
 // maxSeen bounds the addresses one task may read.
 const maxSeen = 5000
 
+// SeenByAssistant is the task under which the addresses that person's
+// assistant came across that day are kept (E-1614). Forget goes by the day.
+func SeenByAssistant(personID string, day time.Time) string {
+	return "assistant/" + day.UTC().Format(time.DateOnly) + "/" + personID
+}
+
 // Saw adds urls to the addresses task's agent may read (E-359).
 func (d *DB) Saw(ctx context.Context, task string, urls []string) error {
 	if err := d.migrate(ctx); err != nil {

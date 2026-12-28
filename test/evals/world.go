@@ -205,7 +205,7 @@ func (w *World) start(m *agent.Model, kind string) error {
 		config(cell.ModelsStatus, map[string]string{cell.ModelsStatusKey: string(models)}),
 		config(cell.Budget, map[string]string{cell.BudgetKey: string(prices)}),
 		config("cell-config", map[string]string{"domain": "brightside.example"}),
-		config(cell.WebAccess, nil),
+		config(cell.WebAccess, map[string]string{"enabled": "false"}),
 		config(cell.Devices, map[string]string{cell.DevicesKey: "true"}),
 		config(health.ConfigMap, map[string]string{health.Key: string(checked)}),
 		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "cell-1", Labels: map[string]string{"node-role.kubernetes.io/control-plane": "true"}, CreationTimestamp: metav1.NewTime(w.Now.AddDate(0, -4, 0))},
