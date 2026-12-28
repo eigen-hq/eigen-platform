@@ -8,10 +8,9 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { arrived, say } from "@cell/ui/keyboard";
-  import type { IconName } from "@cell/ui/icons";
   import { EXTRAS } from "../../lib/extras";
   import { nowhere, roomless, takes, waiting } from "../../lib/fits";
-  import { because, callOf, listed, quoted, understood } from "../../lib/onboard";
+  import { because, callOf, listed, quoted } from "../../lib/onboard";
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf } from "../../lib/room";
   import Switch from "../deploy/Switch.svelte";
@@ -22,7 +21,6 @@
   let { on, title = $bindable(), busy, grow, onyes, onback }: { on: Onboard; title?: HTMLElement; busy: boolean; /** The way to one more machine. */ grow: Grow; onyes: () => void; onback: () => void } = $props();
   // Going back empties the plan; the page that leaves still shows it.
   const plan = $derived(on.plan ?? untrack(() => on.plan)!);
-  const words = $derived([...plan.apps.flatMap((a) => a.for), ...plan.own, ...plan.gaps].flatMap((n) => n.words));
   const logo = (name: string) => mark(logoKeys({ name, title: on.entry(name)?.title, spec: on.entry(name)?.manifest }));
   const says = (name: string) => on.entry(name)?.description ?? "";
   const taken = $derived(on.services.filter(on.takes));
@@ -52,13 +50,11 @@
   const mail = $derived(on.steps.find((s) => s.id === "mail")?.found);
   let shelf = $state(false);
   const rest = $derived(on.catalog.filter((e) => !e.perPerson && !on.list.some((a) => a.name === e.name) && !on.here.some((a) => a.name === e.name)).sort((a, b) => callOf(a).localeCompare(callOf(b))));
-  const ALWAYS: [IconName, string][] = [["key", "One sign-in for all of it"], ["shield", "Protected from day one"], ["up", "Updates by itself"], ["wrench", "Repairs by itself"]];
 </script>
 
-<p class="over">{plan.guess ? "Something to begin with." : "Here is what I would set up."}</p>
 <h1 bind:this={title} tabindex="-1">{plan.guess ? "This is where most companies start." : `This fits ${on.called || "you"}.`}</h1>
 {#if plan.guess && on.about.trim()}<p class="why">I could not tell from this what you need, so I begin with what nearly every company uses. Say a little more, or add what you miss.</p>
-{:else if on.about.trim() && words.length}<p class="why said"><q>{#each understood(on.about.trim(), words) as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}</q></p>{/if}
+{/if}
 
 <ul class="apps">
   {#each on.list as a, i (a.name)}
@@ -109,7 +105,7 @@
       {@const yes = on.takes(s)}
       <li class:off={!yes}>
         <span class="none"><Icon name={EXTRAS[s.name].icon} size={18} /></span>
-        <div><b>{s.title}</b><span>{s.says}{#if on.tight(s)}{" "}<i>It waits for room.</i>{/if}</span><em>{s.why}</em></div>
+        <div><b>{s.title}</b><span>{s.says}{#if on.tight(s)}{" "}<i>It waits for room.</i>{/if}</span>{#if s.recommended}<em>{s.why}</em>{/if}</div>
         <Switch on={yes} label={s.title} onflip={() => on.flipped.set(s.name, !yes)} />
       </li>
     {/each}
@@ -118,10 +114,6 @@
 
 {#if waits && room}<div class="nr"><NoRoom {room} {grow} {without} onfreed={on.grown} /></div>{/if}
 
-<ul class="always" aria-label="What comes with every cell">
-  {#each ALWAYS as [icon, t] (t)}<li><Icon name={icon} size={14} />{t}</li>{/each}
-</ul>
-
 <div class="act">
   <button class="b p big" disabled={busy || !on.wanted.length} onclick={onyes}>{busy ? "Starting …" : waits && on.chosen.length ? "Set up what fits" : on.chosen.length > 1 ? "Set it all up" : "Set it up"}</button>
   <button class="b big" disabled={busy} onclick={onback}>{on.about.trim() ? "Change what I said" : "Say what we do"}</button>
@@ -129,18 +121,6 @@
 <p class="note">{on.chosen.length ? `Takes a few minutes${now && room ? ` and ${sizeOf(now)} of ${sizeOf(room.free.memory)} free memory` : ""}. You can change all of it at any time.` : on.wanted.length ? "Nothing starts before there is room." : "Put one back, or add something else."}</p>
 
 <style>
-  /* A long story does not push the plan away; the way back shows all of it. */
-  .said {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
-    overflow: hidden;
-  }
-  mark {
-    color: var(--ink);
-    font-weight: 500;
-  }
   .apps {
     margin: var(--s5) 0 0;
     padding: 0;
@@ -282,20 +262,5 @@
   .grid small {
     font-size: var(--t-cap);
     color: var(--mute);
-  }
-  .always {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 20px;
-    margin: var(--s4) 0 0;
-    padding: 0;
-    list-style: none;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .always li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
   }
 </style>

@@ -78,7 +78,6 @@
     {#if failed}<Failure error={failed} doing="opening the link" onretry={look} />{:else}<h1 class="agentv" aria-busy="true">Waking up your cell</h1>{/if}
   {:else if kind === "over"}
     <section class="scene">
-      <p class="over">Nothing is broken.</p>
       <h1>This link does not work any more.</h1>
       <p class="why">{why} If you have an account, sign in with it.</p>
       <div class="act"><button class="b p big" onclick={() => location.assign("/")}>Sign in<Icon name="arrow" size={14} /></button></div>
@@ -86,9 +85,8 @@
     </section>
   {:else}
     <section class="scene">
-      <p class="over">{back ? "You were here before." : `${cell} is up, and it is yours.`}</p>
+      <p class="over">{back ? "Your account is here already." : `${cell} is up, and it is yours.`}</p>
       <h1>{back ? `Welcome back, ${first}.` : "Who are you?"}</h1>
-      <p class="why">{back ? "Your account is here. You go on where you left it." : "I make you an account of your own. It runs this cell, and opens every app in it."}</p>
       <form class="dsec frm" onsubmit={come}>
         <div class="two">
           <label>Your name<!-- svelte-ignore a11y_autofocus --><input bind:value={name} required maxlength="100" autocomplete="name" autofocus={!back} disabled={inside} /></label>

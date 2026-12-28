@@ -1024,13 +1024,158 @@ target_value() {
   printf '%s' "${!name:-}" | base64 -d && printf x
 }
 
-# questions prints which settings install.sh asks for in a terminal: the
-# domain and the Let's Encrypt email of a cell with its own domain ($1 is
-# the registration file of a cell with an address from the naming service).
-questions() {
-  if [ -n "${CELL_NAME:-}" ] || [ -f "$1" ]; then return 0; fi
-  [ -n "${CELL_DOMAIN:-}" ] || echo domain
-  [ -n "${CELL_ACME_EMAIL:-}" ] || [ "${CELL_TLS:-acme}" != acme ] || echo email
+# domain_of prints the domain somebody meant: how it was copied from a browser
+# or a DNS page does not matter, nor capitals or an umlaut. Nothing if it is
+# none.
+domain_of() {
+  local d=$1 ascii
+  d=${d//[[:space:]]/} d=${d#*://} d=${d%%/*} d=${d%%:*} d=${d#\*.} d=${d%.}
+  if [[ $d == *[!a-zA-Z0-9.-]* ]] && [ "${#d}" -le 253 ]; then
+    ascii=$(DOMAIN=$d python3 -c 'import os; print(os.fsencode(os.environ["DOMAIN"]).decode("utf-8").lower().encode("idna").decode())' 2>/dev/null) || ascii=""
+    d=$ascii
+  fi
+  d=$(printf '%s' "$d" | tr '[:upper:]' '[:lower:]')
+  ! domain_ok "$d" || printf '%s' "$d"
+}
+domain_ok() { local re='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z][a-z0-9-]*[a-z0-9]$'; [ "${#1}" -le 200 ] && [[ $1 =~ $re ]]; }
+
+# home_name tells whether a domain is one of those kept free for networks of
+# one's own (RFC 2606, 6761, 8375 and ICANN's .internal): no authority gives a
+# certificate for it.
+home_name() { case $1 in *.test | *.internal | *.local | *.lan | *.localhost | *.home.arpa | *.invalid | *.example) ;; *) return 1 ;; esac; }
+
+# dns_look asks where the cell's names point: got and got6. Each time with a
+# name nobody asked for before: a resolver keeps for hours that one was not
+# there, and the record would seem to be missing long after it was set.
+dns_look() {
+  local name=cell-$RANDOM$RANDOM.$CELL_DOMAIN all
+  all=$(getent ahosts "$name") || all=""
+  got=$(awk '$1 !~ /:/ {print $1; exit}' <<<"$all")
+  got6=$(awk '$1 ~ /:/ && $1 !~ /^::ffff:/ {print $1; exit}' <<<"$all")
+}
+
+# dns_zone finds out who answers for the domain: zone, the part of it that has
+# servers of its own, and where, the place its owner changes records, when it
+# is one many use. Only names and addresses to show; nothing depends on them.
+dns_zone() {
+  local d=$CELL_DOMAIN ns=""
+  zone="" where=""
+  command -v resolvectl >/dev/null || return 0
+  while [[ $d == *.* ]]; do
+    ns=$(timeout 5 resolvectl query --legend=no -t NS "$d" 2>/dev/null | awk '$2 == "IN" && $3 == "NS" {print tolower($4); exit}') || ns=""
+    if [ -n "$ns" ]; then zone=$d; break; fi
+    d=${d#*.}
+  done
+  case ${ns%.} in
+    *.ns.cloudflare.com) where="Cloudflare: https://dash.cloudflare.com" ;;
+    *.ns.hetzner.com | *.ns.hetzner.de) where="Hetzner: https://console.hetzner.com" ;;
+    *.ui-dns.com | *.ui-dns.de | *.ui-dns.org | *.ui-dns.biz) where="IONOS: https://my.ionos.com" ;;
+    *.rzone.de) where="STRATO: https://www.strato.de/apps/CustomerService" ;;
+    *.kasserver.com) where="ALL-INKL: https://kas.all-inkl.com" ;;
+    *.netcup.net) where="netcup: https://www.customercontrolpanel.de" ;;
+    *.inwx.*) where="INWX: https://www.inwx.de" ;;
+    *.domaincontrol.com) where="GoDaddy: https://dcc.godaddy.com" ;;
+    *.registrar-servers.com) where="Namecheap: https://ap.www.namecheap.com" ;;
+    *.gandi.net) where="Gandi: https://admin.gandi.net" ;;
+    *.ovh.net | *.ovh.ca) where="OVHcloud: https://www.ovh.com/manager" ;;
+    *.awsdns-*) where="AWS Route 53: https://console.aws.amazon.com/route53" ;;
+  esac
+}
+
+# dns_wrong says what about the records keeps the certificates away: none,
+# old (they still lead to the lost server), other (to another server) or six
+# (only the IPv6 one does). Let's Encrypt asks for each host of the cell, and
+# over IPv6 first where there is an AAAA record (E-435). Behind a router the
+# cell's own address is a private one, and any other may be right.
+dns_wrong() {
+  local own=""
+  private_ip "$CELL_INGRESS_IP" || own=1
+  if [ -z "$got" ]; then echo none
+  elif [ "$got" = "$CELL_INGRESS_IP" ]; then
+    [ -z "$got6" ] || [ "$got6" = "$CELL_INGRESS_IP6" ] || echo six
+  elif [ "$got" = "${CELL_PUBLIC_IP:-}" ]; then :
+  elif [ -n "$own" ] && [ "$got" = "${CELL_LOST_ADDRESS:-}" ]; then echo old
+  elif [ -n "$own" ]; then echo other; fi
+}
+
+# dns_points waits until the cell's names lead here (E-1640). At the terminal it
+# shows the record to set, and goes on by itself once it is there. Without one
+# it waits a while: whoever starts machines by program knows the address only
+# once the machine is there (E-474). An update does not wait: its cell runs.
+# A proxy or a router in front answers with its own address, so a person may go
+# on with another one; without a person it goes on by itself.
+dns_points() {
+  local got="" got6="" zone="" where="" wrong="" shown="" wait=0 end key sub to
+  # The address the record needs. Behind a hoster's or an office's router the
+  # server does not know its public one; the person does.
+  to=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP}
+  ! private_ip "$to" || to=""
+  dns_look
+  wrong=$(dns_wrong)
+  if [ "$action" = Installing ]; then
+    if [ -n "$asks" ] || [ -f "$recovery" ]; then wait=3600; else wait=900; fi
+  fi
+  end=$((SECONDS + wait))
+  while [ -n "$wrong" ] && [ "$SECONDS" -lt "$end" ]; do
+    [ -n "$asks" ] || [ "$wrong" = none ] || [ "$wrong" = old ] || break
+    if [ -n "$asks" ] && [ "$wrong $got $got6" != "$shown" ]; then
+      if [ -z "$shown" ]; then dns_zone; else above ""; fi
+      shown="$wrong $got $got6"
+      # A provider's page asks for the name without the domain it is about.
+      sub="*.$CELL_DOMAIN"
+      [ -z "$zone" ] || sub=${sub%."$zone"}
+      case $wrong in
+        none) above "Add this at your domain provider:" ;;
+        old) above "Your domain still leads to the lost server ($got). Change this at your domain provider:" ;;
+        other) above "Your domain leads to another server ($got). Change this at your domain provider:" ;;
+        six) if [ -n "$CELL_INGRESS_IP6" ]; then above "The AAAA record leads to another server ($got6). Change this at your domain provider:"
+          else above "The AAAA record leads to another server ($got6). Delete it at your domain provider."; fi ;;
+      esac
+      above ""
+      ui_locked dns_table "$wrong" "$sub" "${to:-$(told "the public address")}"
+      if [ -z "$to" ] && [ "$wrong" != six ]; then
+        above "This server only knows its private address ($CELL_INGRESS_IP). Your hoster shows the public one. Behind a router, take the router's and forward ports 80 and 443 to this server."
+        above ""
+      fi
+      if [ -n "$where" ]; then above "$zone is managed at $where"; above ""; fi
+      if [ "$wrong" = other ]; then above "A proxy or a router with this address in front of the server? Press Enter to go on."; above ""; fi
+    fi
+    progress "waiting for the record"
+    [ -n "$asks" ] || progress "point *.$CELL_DOMAIN (A) to ${to:-the public address of this server} at the domain provider; now: ${got:-none}"
+    if [ -n "$asks" ]; then
+      if read -rst 5 key; then [ "$wrong" != other ] || break; fi
+    else sleep 15; fi
+    dns_look
+    wrong=$(dns_wrong)
+  done
+  progress ""
+  case $wrong in
+    none)
+      [ -n "$to" ] || die "*.$CELL_DOMAIN leads nowhere yet. Add the record *.$CELL_DOMAIN A with the public address of this server at your domain provider and run this again."
+      die "*.$CELL_DOMAIN leads nowhere yet. Add the record *.$CELL_DOMAIN A $to at your domain provider and run this again." ;;
+    old) die "*.$CELL_DOMAIN still leads to the lost server ($got). Change the record to $CELL_INGRESS_IP at your domain provider and run this again: it remembers your code." ;;
+    six)
+      [ -z "$CELL_INGRESS_IP6" ] || die "*.$CELL_DOMAIN AAAA leads to $got6, not to this server. Change it to $CELL_INGRESS_IP6, or delete it, at your domain provider and run this again."
+      die "*.$CELL_DOMAIN AAAA leads to $got6, not to this server. Delete it at your domain provider and run this again." ;;
+  esac
+  # Only a router that forwards the apps' ports too may be the address apps
+  # announce (E-214).
+  if [ "$got" != "$CELL_INGRESS_IP" ] && [ "$got" != "${CELL_PUBLIC_IP:-}" ]; then
+    note "*.$CELL_DOMAIN leads to $got, which has to forward ports 80 and 443 here. A router that forwards the apps' ports too? Run this again with CELL_PUBLIC_IP=$got"
+    [ -z "$got6" ] || [ "$got6" = "$CELL_INGRESS_IP6" ] || note "Its AAAA record leads to $got6, which has to do the same."
+  fi
+}
+
+# dns_table <what is wrong> <name> <address> prints the records as a provider's page has
+# its fields.
+dns_table() {
+  local w=$((${#2} > 6 ? ${#2} + 3 : 9)) type
+  ui '%s    %s%-7s %-*s%s%s\n' "$ui_cl" "$ui_dim" "$(told Type)" "$w" Name "$(told Value)" "$ui_off"
+  for type in A AAAA; do
+    case $type in A) [ "$1" != six ] || continue ;; *) [ -n "$CELL_INGRESS_IP6" ] || continue; set -- "$1" "$2" "$CELL_INGRESS_IP6" ;; esac
+    ui '%s    %s%-7s %-*s%s%s\n' "$ui_cl" "$ui_bold" "$type" "$w" "$2" "$3" "$ui_off"
+  done
+  ui '%s\n' "$ui_cl"
 }
 
 # ui_shown: what ui prints goes to a terminal, so to a person.
@@ -1052,8 +1197,8 @@ show_once() {
     ui '  %-11s %s\n' "$2" "not shown, as this output may be kept. On this machine: sudo k3s kubectl -n $3 get secret $4 -o jsonpath='{.data.$5}' | base64 -d"
     return 0
   fi
-  ui '  %-11s %s%s%s\n' "$2" "$ui_bold" "$v" "$ui_off"
-  [ -z "${6:-}" ] || ui '              %s%s%s\n' "$ui_dim" "$6" "$ui_off"
+  ui '  %s%s%s%s\n' "$(ui_pad "$(told "$2")" 12)" "$ui_bold" "$v" "$ui_off"
+  [ -z "${6:-}" ] || ui '              %s%s%s\n' "$ui_dim" "$(told "$6")" "$ui_off"
   touch "$1"
 }
 
@@ -1075,7 +1220,7 @@ first_link() {
   born=$(kubectl -n cell-system get secret cell-first-link -o 'jsonpath={.metadata.creationTimestamp}') || return 1
   link="https://console.$CELL_DOMAIN/welcome#"
   if ui_shown || [[ $old != "$link"* ]] || link_over "$born"; then
-    token=$(rand)
+    token=$(link_token)
     kubectl -n cell-system delete secret cell-first-link >/dev/null || return 1
     ensure_secret cell-system cell-first-link Opaque token="$token" link="$link$token" ${made:+username="$made"} || return 1
   fi
@@ -1084,9 +1229,14 @@ first_link() {
     ui '  %-11s %s\n' "Your link" "not shown, as this output may be kept. On this machine: sudo k3s kubectl -n cell-system get secret cell-first-link -o jsonpath='{.data.link}' | base64 -d"
     return 0
   fi
-  ui '  %-11s %s%s%s\n' "Your link" "$ui_bold" "$link$token" "$ui_off"
-  ui '              %s%s%s\n' "$ui_dim" "Open it to make your own account. It works for 7 days, until you are in." "$ui_off"
+  # On a line of its own from the edge: it is copied, or clicked, as a whole.
+  ui '  %s\n\n  %s%s%s\n\n' "$(told "Open this link and create your account:")" "$ui_bold" "$link$token" "$ui_off"
+  ui '  %s%s%s\n\n' "$ui_dim" "$(told "It works for 7 days. Whoever opens it first runs the cell.")" "$ui_off"
 }
+
+# link_token makes what the link holds: 192 bits like rand, in 32 characters
+# instead of 48, so that the whole link fits on a line of a terminal.
+link_token() { openssl rand -base64 24 | tr '+/' '-_'; }
 
 # link_over tells whether a first link made at $1 (RFC 3339, UTC) is over: it
 # works for 7 days (cell.FirstLinkValid).

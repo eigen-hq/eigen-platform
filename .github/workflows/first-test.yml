@@ -1,0 +1,45 @@
+# The first customer (E-1640): from the command on the website, typed into the
+# terminal of a fresh server, to the first account. Every Sunday on main, by
+# hand, and when what they meet there changes. The terminals are kept as
+# recordings: asciinema play <file>.
+name: first-test
+on:
+  schedule:
+    - cron: '53 2 * * 0'
+  workflow_dispatch:
+  pull_request:
+    paths: [get.sh, deploy/install.sh, deploy/ui.sh, deploy/words.sh, test/first.sh, test/terminal.py, test/releases.sh, .github/workflows/first-test.yml]
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: first-test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  first:
+    # A fork's pull request may not push the image the test needs.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: The platform image of this commit, on a bare machine
+        id: machine
+        uses: ./.github/actions/cell-machine
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: The first customer
+        env:
+          IMAGE: ${{ steps.machine.outputs.image }}
+        run: sudo CELL_TEST_MACHINE=throwaway test/first.sh "$IMAGE" "$PWD/terminals"
+      - name: The terminals
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: terminals
+          path: terminals
+      - name: The installer's log
+        if: failure()
+        run: sudo tail -n 200 /var/log/cell-install.log || true

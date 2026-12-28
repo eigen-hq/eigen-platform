@@ -8,7 +8,7 @@
 #   CELL_APPS_DOMAIN   people's own apps live under <name>.CELL_APPS_DOMAIN, another
 #                      registrable domain whose wildcard points at the cell (E-500)
 #   CELL_TLS           selfsigned (default) | acme
-#   CELL_ACME_EMAIL    required for acme
+#   CELL_ACME_EMAIL    who the authority may write to (optional)
 #   CELL_ACME_SERVER   default: Let's Encrypt production
 #   CELL_INGRESS_IP    the only address the ingress takes 80/443 on (E-53;
 #                      default 127.0.0.1: the local cell, where k3d forwards)
@@ -201,6 +201,7 @@ if [ -n "$new_cell" ] && [ "$CELL_STORAGE" = longhorn ]; then
   storage_pid=$!
 fi
 
+phase "Storage and databases"
 step "Certificates and databases"
 progress "downloading components"
 cm=$(fetch "https://github.com/cert-manager/cert-manager/releases/download/$CERT_MANAGER_VERSION/cert-manager.yaml" "$CERT_MANAGER_SHA256" | pin_images strict)
@@ -315,7 +316,7 @@ fi
 # A cell with a gateway keeps its target; one named again goes through
 # the operator's checked switch (E-69), below.
 keep_live_backup_target
-if [ -n "$conf" ]; then note "target: $where"; else note "no target yet: set one in the console under Backups"; fi
+if [ -n "$conf" ]; then note "target: $where"; else echo "no target yet"; fi
 changed=unchanged
 if [ -z "$backup_kept" ]; then
   # Without one given, the stored password, else a new one (install.sh shows
@@ -359,7 +360,6 @@ esac
 case $CELL_TLS in
   selfsigned) retry apply issuer-selfsigned.yaml ;;
   acme)
-    [ -n "$CELL_ACME_EMAIL" ] || refuse "CELL_TLS=acme needs CELL_ACME_EMAIL"
     retry apply issuer-acme.yaml
     ;;
   names)
@@ -397,7 +397,7 @@ ensure_secret cell-system identity-db-credentials kubernetes.io/basic-auth \
 # their own (E-681); install.sh shows it. Before the built-in account, so a
 # run cut off between the two still leaves one.
 firstpw=$(secret_value cell-system identity-admin password)
-[ -n "$firstpw" ] || ensure_secret cell-system cell-first-link Opaque token="$(rand)"
+[ -n "$firstpw" ] || ensure_secret cell-system cell-first-link Opaque token="$(link_token)"
 # The built-in admin's password, replaced at the first sign-in, and the secret
 # of the platform's own client (E-77), each created once.
 ensure_secret cell-system identity-admin Opaque password="$(rand)"
@@ -636,6 +636,7 @@ unset registry_pw keeper_pw
 case $changed in *unchanged*) ;; *) kubectl -n cell-build rollout restart deployment/cell-registry >/dev/null ;; esac
 later wait_ready Registry cell-build 10 cell-registry
 
+phase "Security and sign-in"
 step "Operator"
 # A new cell's machine loads it since Kubernetes runs (install.sh).
 ! command -v k3s >/dev/null || platform_image_here
@@ -850,6 +851,7 @@ platform_ready() {
 progress "the platform's client"
 retry platform_ready || die "Keycloak does not accept the platform's secret: kubectl -n cell-system logs deployment/keycloak"
 
+phase "Apps and agents"
 if [ -z "$mail_ip" ]; then
   if private_ip "$CELL_INGRESS_IP"; then
     echo "  No public address of its own (behind NAT): the cell sends mail through a server the admin sets." >&2
@@ -1065,6 +1067,7 @@ apply mcp.yaml
 later wait_ready "Sign-in and MCP gateway" cell-system 10 keycloak cell-mcp
 
 if [ -n "$new_cell" ]; then
+  phase "Starting everything"
   step "Everything comes up"
   for command in "${waits[@]}"; do eval "$command"; done
 fi

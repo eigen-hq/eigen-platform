@@ -2,7 +2,7 @@
 
 This guide sets up a cell on your own server. Afterwards you can reach the console at `https://console.<your domain>` and install apps.
 
-Duration: about 30 minutes, of which about 20 minutes are spent waiting for the setup.
+Duration: about 15 minutes, of which the installation itself takes about 5.
 
 ## Overview
 
@@ -26,7 +26,6 @@ Afterwards, the [guide](guide/README.md) takes over: it is for the people who ru
 | Memory | 16 GB (at least 8). On 8 GB the platform takes most of it: little room stays for apps, and the malware scan, voice input and reading aloud wait until a second machine brings room. The cell decides that by itself; there is nothing to set |
 | Disk | 80 GB (at least 40) |
 | Domain | A domain or subdomain for which you can set DNS records, for example `cell.example.com` |
-| Email address | For the Let's Encrypt certificates |
 | Backup target | An S3 bucket outside the server, for example Hetzner Object Storage. You set it up in the console after the installation. |
 
 **IPv6.** Every cell runs IPv6 from its installation on, also on a server that has no IPv6 address yet. Once a machine gets one, from the provider or the office router, the cell uses it without a new installation: within minutes apps reach the devices in your network at their IPv6 addresses and the internet over IPv6, and with the next update (the same command, see Updates) the cell answers on the server's IPv6 address from outside. The machines still talk to each other over IPv4, so their network needs nothing more. IPv6 must only be switched on in the server's system, which it is by default; the installation says what to change if it is not. `CELL_IPV6=0` installs a cell with IPv4 only, for good.
@@ -61,7 +60,7 @@ The examples show the Hetzner Cloud Console; with other providers the settings h
 
    Do you want [mailboxes](guide/mail.md) on your domain? Then also open inbound TCP 25, 465 and 993 from anywhere. You can add them later.
 
-3. **Set a DNS record** at your domain provider:
+3. **The DNS record.** The installation shows it and waits until it is there, so you can leave this until then. To set it now, at your domain provider:
 
    | Name | Type | Value |
    |---|---|---|
@@ -80,28 +79,44 @@ Log in to the server over SSH and run:
 curl -fsSL https://get.eigen-platform.com | bash
 ```
 
-The command downloads the latest release and asks first whether you bring a lost cell back: for a new cell, press Enter. Then it asks for the domain and the email address. Before it sets anything up, it checks the DNS record and the ports and stops with an explanation if something is missing.
-
-At the end, this appears:
+It asks one thing: the domain. Then it shows the DNS record to set, waits until it is there, for up to an hour, and goes on by itself. Behind a proxy or a router the record leads to that one's address: press Enter to go on. A terminal set to German gets all of it in German.
 
 ```
-  ✓ Cell ready in 18m 40s
+  Installing the cell  v0.8.0
 
-  Console     https://console.cell.example.com
-  Your link   https://console.cell.example.com/welcome#3f9c...
-              Open it to make your own account. It works for 7 days, until you are in.
-  Backups     not set up yet: add a target in the console under Backups
-  Backup key  9a1b...
-              Shown only now. Keep it outside the cell: a restore into a new cell needs it.
+  Which domain should your cell have?
+  For example cell.example.com. To restore a lost cell, paste the code from
+  its emergency sheet.
+
+  > cell.example.com
+
+  Add this at your domain provider:
+
+    Type    Name                 Value
+    A       *.cell.example.com   203.0.113.10
+
+  ✓ Domain                                   1m 12s
+  ✓ Server                                   48s
+  ✓ Storage and databases                    31s
+  ✓ Security and sign-in                     40s
+  ✓ Apps and agents                          12s
+  ✓ Starting everything                      55s
+  ✓ Finishing up                             3s
+
+  ✓ Your cell is ready  4m 21s
+
+  Open this link and create your account:
+
+  https://console.cell.example.com/welcome#LPUnRrPeVC4cf7cAy7gBnUEc-0X8x5zY
+
+  It works for 7 days. Whoever opens it first runs the cell.
 ```
 
-Write down the backup key, for example in a password manager. It appears only this once. Once backups are set up, the console offers an emergency sheet that holds the key and everything else a lost cell needs ([Guide: How backups keep your data safe](guide/how-backups.md)).
-
-> **Important:** Without the backup key or the emergency sheet, no backup can be restored into a new cell.
+If it stops, run the same command again: it goes on where it stopped. Everything it does stands in `/var/log/cell-install.log`.
 
 ### Bring a lost cell back
 
-Run the same command on a new server and paste the code from the emergency sheet when it asks. The domain, the place of the backups and the key come from the code; the installation stops if the lost cell still answers, waits up to an hour for the DNS record to point to the new server, and brings accounts, settings and apps back. Without a terminal, set `CELL_RECOVERY_CODE` to the code.
+Run the same command on a new server and paste the code from the emergency sheet where it asks for the domain. The domain, the place of the backups and the key come from the code; the installation stops if the lost cell still answers, waits up to an hour for the DNS record to point to the new server, and brings accounts, settings and apps back. Without a terminal, set `CELL_RECOVERY_CODE` to the code.
 
 ## 3. Sign in
 
@@ -114,7 +129,7 @@ The link is like a key to the empty cell: give it to nobody else. It works until
 
 ## 4. Set up backups
 
-The setup asks for the backup target. Without one, the cell backs up nothing. Set it up before you put data into apps: [Guide: Backups and restore](guide/backups.md). From here on, the [guide](guide/README.md) covers running the cell: [system mail and mailboxes](guide/mail.md), [more machines](guide/machines.md), [people](guide/people.md), [models](guide/models.md).
+The setup asks for the backup target. Without one, the cell backs up nothing. Set it up, and save the emergency sheet the console offers then: it holds the backup key, without which no backup comes back into a new cell ([Guide: How backups keep your data safe](guide/how-backups.md)). Do both before you put data into apps: [Guide: Backups and restore](guide/backups.md). From here on, the [guide](guide/README.md) covers running the cell: [system mail and mailboxes](guide/mail.md), [more machines](guide/machines.md), [people](guide/people.md), [models](guide/models.md).
 
 ## Install without a person
 
@@ -414,7 +429,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_REPO` | The GitHub repository the releases come from, `<owner>/<name>`, for whoever publishes their own. Kept until set anew | `eigen-hq/eigen-platform` |
 | `CELL_DOMAIN` | Domain of the cell | asked for |
 | `CELL_APPS_DOMAIN` | A second domain for people's own apps (E-500), such as `example-apps.com` for a cell at `cell.example.com`: another registrable domain, not a subdomain of the cell's, so an own app's scripts never see the cell's cookies. Point `*.CELL_APPS_DOMAIN` at the cell; each own app gets a certificate of its own. Until it is set, only admins start own apps; `none` removes a saved one. On a cell that signs its own certificates, set it with the installation: its own authority is made once, for the domains it knows then (E-1446) | none |
-| `CELL_ACME_EMAIL` | Email for Let's Encrypt | asked for; empty: self-signed certificates |
+| `CELL_ACME_EMAIL` | Email for the account at Let's Encrypt, which needs none | none |
 | `CELL_INGRESS_IP` | Public address of the cell | address of the default route |
 | `CELL_NODE_IP` | Address for traffic between the machines | address in the private network, otherwise `CELL_INGRESS_IP` |
 | `CELL_IPV6` | `0` installs a cell with IPv4 only, for good; only the first installation reads it (E-432, E-435) | `1`: IPv6 too, also before the server has an IPv6 address |

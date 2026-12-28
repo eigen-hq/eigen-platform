@@ -278,6 +278,14 @@ for c in curl tar flock; do command -v "$c" >/dev/null || fail "$c is missing (a
 exec 8>/run/cell-install.lock
 flock -n 8 || fail "another installation is running: follow it with sudo tail -f /var/log/cell-install.log, or stop it with sudo pkill -f 'deploy/(install|bootstrap).sh' and run again"
 
+# The installer has the terminal in a moment; until then nobody looks at an
+# empty one.
+if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ]; then
+  case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in de | de[_.@-]*) printf '  Wird geladen …' ;; *) printf '  Loading …' ;; esac
+  loaded() { printf '\r\033[K'; }
+else
+  loaded() { :; }
+fi
 version=$(pick) || exit 1
 [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || fail "no release found (got \"$version\"); set CELL_VERSION=v<x.y.z>"
 
@@ -288,6 +296,7 @@ bring "$version" "$dl" "$new"
 echo "$version" >"$new/VERSION"
 chmod 755 "$new"
 ahead || exit 1
+loaded
 update
 }
 
@@ -302,7 +311,7 @@ on_terminal() {
 if [ "$(id -u)" -ne 0 ]; then
   command -v sudo >/dev/null || { printf '\n  error: run this as root (sudo is missing)\n\n' >&2; exit 1; }
   # sudo drops the environment: the settings go along by name.
-  keep=$(compgen -e | grep -E '^(CELL_[A-Z0-9_]+|NO_COLOR)$' | paste -sd, -) || keep=
+  keep=$(compgen -e | grep -E '^(CELL_[A-Z0-9_]+|NO_COLOR|LANG|LC_ALL|LC_MESSAGES)$' | paste -sd, -) || keep=
   run=(sudo ${keep:+--preserve-env=$keep} bash -c "set -euo pipefail; $(declare -f cell_get on_terminal); cell_get")
   if on_terminal; then exec "${run[@]}" </dev/tty; fi
   exec "${run[@]}" </dev/null
