@@ -261,7 +261,10 @@ func (s *Server) routinesOf(ctx context.Context, a *cellv1.App) ([]routine, erro
 	}
 	out := []routine{}
 	for _, j := range got.Jobs {
-		// One that came its one time is over.
+		// One that came its one time, or all of its times, is over.
+		if j.State == "completed" {
+			continue
+		}
 		if v := j.view(); !v.Once || v.Next != nil || v.Paused && j.State == "paused" {
 			out = append(out, v)
 		}

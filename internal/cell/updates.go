@@ -231,13 +231,16 @@ func fromCatalog(app *cellv1.App, deploys []cellv1.Deploy) bool {
 
 // CatalogOf is the catalog entry app has its versions from, nil for an app
 // from anywhere else (E-636): the same image tagged the same way, or the
-// same chart, whatever the app is called; its own name first.
+// same chart, whatever the app is called; its own name first. An assistant is
+// always from the catalog and takes its tag from there too (AssistantForm), so
+// its image alone says which one it is.
 func CatalogOf(app *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.App) *cellv1.App {
 	var found *cellv1.App
 	for i := range entries {
-		// The version picks the tag, so the tag's pattern must be the same.
+		// The version picks the tag, so the tag's pattern must be the same,
+		// except where the update brings the pattern along.
 		s, e := app.Spec.Source, entries[i].Spec.Source
-		same := s.Image != nil && e.Image != nil && s.Image.Repository == e.Image.Repository && s.Image.Tag == e.Image.Tag ||
+		same := s.Image != nil && e.Image != nil && s.Image.Repository == e.Image.Repository && (s.Image.Tag == e.Image.Tag || app.Spec.IsAssistant()) ||
 			s.Helm != nil && e.Helm != nil && s.Helm.Repo == e.Helm.Repo && s.Helm.Chart == e.Helm.Chart
 		if same && (found == nil || entries[i].Name == app.Name) {
 			found = &entries[i]

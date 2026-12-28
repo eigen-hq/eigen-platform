@@ -138,7 +138,8 @@ func TestMyDesk(t *testing.T) {
 	h := newHarness(t, cellConfigured(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Assistants}})
 	brief := map[string]any{"id": "j1", "name": "Morning brief", "prompt": "Write it.", "enabled": true, "state": "scheduled", "next_run_at": "2026-12-29T07:00:00+01:00", "schedule": map[string]any{"kind": "cron", "expr": "0 7 * * 1-5"}, "repeat": map[string]any{"times": nil}}
 	over := map[string]any{"id": "j2", "name": "Welcome", "enabled": false, "state": "completed", "schedule": map[string]any{"kind": "once", "display": "in 2m"}, "repeat": map[string]any{"times": 1}}
-	p := &deskProgram{jobs: map[string]map[string]any{"j1": brief, "j2": over}, files: map[string]string{}, notes: []map[string]string{}, talk: talkProgram{status: "running"}}
+	thrice := map[string]any{"id": "j3", "name": "Welcome", "enabled": false, "state": "completed", "schedule": map[string]any{"kind": "interval", "display": "every 3m"}, "repeat": map[string]any{"times": 3}}
+	p := &deskProgram{jobs: map[string]map[string]any{"j1": brief, "j2": over, "j3": thrice}, files: map[string]string{}, notes: []map[string]string{}, talk: talkProgram{status: "running"}}
 	srv := httptest.NewServer(p)
 	defer srv.Close()
 	h.server.Apps = srv.URL

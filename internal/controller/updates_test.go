@@ -278,9 +278,14 @@ func TestAssistantForm(t *testing.T) {
 	current := older("current", func(a *cellv1.App) { a.Spec.Source = *entries[i].Spec.Source.DeepCopy() })
 	paused := older("paused", func(a *cellv1.App) { a.Status.Phase = cellv1.PhaseInstalling })
 	behind := older("behind", func(a *cellv1.App) { a.Spec.Version = "1.0.1" })
+	// The catalog runs it from another image of the same program by now, and
+	// gave it a computer: without a new version, and with one.
+	tag := func(a *cellv1.App) { a.Spec.Source.Image.Tag, a.Spec.Needs.Computer = "v{{ .app.version }}", nil }
+	retagged := older("retagged", tag)
+	both := older("both", func(a *cellv1.App) { tag(a); a.Spec.Version = "1.0.1" })
 	// The room somebody gave one stays.
 	current.Spec.Source.Image.Resources.Limits = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("4Gi")}
-	c := fakeClient(first, current, paused, behind)
+	c := fakeClient(first, current, paused, behind, retagged, both)
 	u := &Updater{Client: c, Reader: c, Catalog: catalog.FS}
 	changes := func(at time.Time) map[string]*cellv1.ChangeRequest {
 		t.Helper()
@@ -300,7 +305,7 @@ func TestAssistantForm(t *testing.T) {
 	}
 	crs := changes(now)
 	cr := crs["update-anna-20261224"]
-	if len(crs) != 2 || cr == nil || crs["update-behind-20261224"] == nil {
+	if len(crs) != 4 || cr == nil || crs["update-behind-20261224"] == nil {
 		t.Fatalf("changes: %v", slices.Collect(maps.Keys(crs)))
 	}
 	if why := updatePolicy(cr, false, first, now); why != "" {
@@ -325,6 +330,18 @@ func TestAssistantForm(t *testing.T) {
 	next := spec(first, cr)
 	if !equality.Semantic.DeepEqual(next.Source, entries[i].Spec.Source) || next.Title != "Ada" || next.Assistant.QuietFrom != "21:00" || next.Version != first.Spec.Version {
 		t.Errorf("after it: %+v", next)
+	}
+	for _, a := range []*cellv1.App{retagged, both} {
+		cr := crs["update-"+a.Name+"-20261224"]
+		if cr == nil {
+			t.Fatalf("%s takes no update once the catalog tags its image otherwise", a.Name)
+		}
+		if why := updatePolicy(cr, false, a, now); why != "" {
+			t.Errorf("%s refused: %s", a.Name, why)
+		}
+		if next := spec(a, cr); next.Version != entries[i].Spec.Version || !equality.Semantic.DeepEqual(next.Source, entries[i].Spec.Source) || next.Needs.Computer == nil {
+			t.Errorf("%s after it: %s %s %v", a.Name, next.Version, next.Source.Image.Tag, next.Needs.Computer)
+		}
 	}
 	// With a new version it comes along in one go.
 	if next := spec(behind, crs["update-behind-20261224"]); next.Version != entries[i].Spec.Version || !equality.Semantic.DeepEqual(next.Source, entries[i].Spec.Source) {
