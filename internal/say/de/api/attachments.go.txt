@@ -1,20 +1,5 @@
-This file is too large
-  Diese Datei ist zu groß
-
 {#x} MB is the most, and {#x2} MB for an archive.
   Höchstens {x} MB sind möglich, bei einem Archiv {x2} MB.
-
-Send a smaller one, or a part of it.
-  Schicke eine kleinere oder nur einen Teil davon.
-
-The connection may have broken off.
-  Vielleicht ist die Verbindung abgebrochen.
-
-This file is empty
-  Diese Datei ist leer
-
-There is nothing in it.
-  Darin steht nichts.
 
 I cannot read this kind of file
   Dateien dieser Art kann ich nicht lesen

@@ -75,6 +75,12 @@ type talkRun struct {
 	At   time.Time `json:"at,omitzero"`
 }
 
+// shown is what was said as one line shows it: files alone by their names.
+func (r talkRun) shown() string {
+	text, files := saidWith(r.Text)
+	return cmp.Or(text, strings.Join(files, ", "))
+}
+
 // talkKeep is what the platform keeps of a conversation.
 type talkKeep struct {
 	Runs []talkRun `json:"runs,omitempty"`
@@ -140,6 +146,18 @@ func talkAsleep(a *cellv1.App, err error) *Error {
 // open sends the assistant's program a request; body and the answer are JSON
 // unless the caller reads a stream.
 func (s *Server) openTalk(ctx context.Context, a *cellv1.App, method, path string, body any) (*http.Response, error) {
+	if body == nil {
+		return s.sendTalk(ctx, a, method, path, nil)
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	return s.sendTalk(ctx, a, method, path, bytes.NewReader(raw))
+}
+
+// sendTalk is openTalk with the body as it goes out.
+func (s *Server) sendTalk(ctx context.Context, a *cellv1.App, method, path string, in io.Reader) (*http.Response, error) {
 	base, err := s.appBase(a)
 	if err != nil {
 		return nil, err
@@ -150,14 +168,6 @@ func (s *Server) openTalk(ctx context.Context, a *cellv1.App, method, path strin
 			return nil, talkAsleep(a, err)
 		}
 		return nil, fmt.Errorf("the key of %s: %w", a.Name, err)
-	}
-	var in io.Reader
-	if body != nil {
-		raw, err := json.Marshal(body)
-		if err != nil {
-			return nil, err
-		}
-		in = bytes.NewReader(raw)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, base+path, in)
 	if err != nil {
@@ -267,7 +277,7 @@ func (s *Server) followTalk(ctx context.Context, a *cellv1.App, id string) (k ta
 			ended[run.ID] = "failed"
 		default:
 			if is.Status == "queued" {
-				queued = append(queued, run.Text)
+				queued = append(queued, run.shown())
 			}
 			// It asks before a command that deletes on its own disk. Nobody
 			// here can judge one, and the work in people's apps needs none.
@@ -300,9 +310,10 @@ func (s *Server) followTalk(ctx context.Context, a *cellv1.App, id string) (k ta
 }
 
 // sayTalk gives the assistant what its person says in conversation id.
-func (s *Server) sayTalk(ctx context.Context, c *Caller, a *cellv1.App, id, text string) error {
+func (s *Server) sayTalk(ctx context.Context, c *Caller, a *cellv1.App, id string, said talkSaid) error {
+	text := said.Text
 	switch n := utf8.RuneCountInString(text); {
-	case text == "":
+	case text == "" && len(said.Files) == 0:
 		return errorf(http.StatusBadRequest, "There is nothing in it yet | It holds no words. | Write what you want, then send it.")
 	case n > maxAsk:
 		return errorf(http.StatusBadRequest, "This is too long | It has %d characters, and %d is the most. | Shorten it, or say it in two messages.", n, maxAsk)
@@ -322,21 +333,23 @@ func (s *Server) sayTalk(ctx context.Context, c *Caller, a *cellv1.App, id, text
 	var run struct {
 		ID string `json:"run_id"`
 	}
-	said := s.now()
+	at := s.now()
 	// Who loses the connection now has said it all the same.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 	defer cancel()
 	// What they name it may read on the web (E-1614).
-	if err := s.shared().Saw(ctx, store.SeenByAssistant(c.ID, said), addressesIn(text)); err != nil {
+	if err := s.shared().Saw(ctx, store.SeenByAssistant(c.ID, at), addressesIn(text)); err != nil {
 		return dbDown(err)
 	}
-	if err := s.askTalk(ctx, a, http.MethodPost, "/v1/runs", map[string]string{"input": text, "session_id": id}, &run); err != nil {
+	if err := s.askTalk(ctx, a, http.MethodPost, "/v1/runs", map[string]string{"input": saysWith(text, said.Files), "session_id": id}, &run); err != nil {
 		if errors.Is(err, errNoTalk) {
 			return talkAsleep(a, err)
 		}
 		return err
 	}
-	k, err := s.changeTalk(ctx, a, id, func(k *talkKeep) { k.Runs, k.End = append(k.Runs, talkRun{ID: run.ID, Text: text, At: said}), "" })
+	k, err := s.changeTalk(ctx, a, id, func(k *talkKeep) {
+		k.Runs, k.End = append(k.Runs, talkRun{ID: run.ID, Text: strings.TrimSpace(saysWith(text, said.Files)), At: at}), ""
+	})
 	if err != nil {
 		return err
 	}
@@ -474,7 +487,12 @@ func unixTime(at float64) time.Time { return time.UnixMilli(int64(at * 1000)).UT
 
 func (t talkSession) view(k talkKeep, queued []string) myTalk {
 	if t.Preview == "" && len(k.Runs) > 0 {
-		t.Preview = k.Runs[0].Text // its program names it with the answer
+		t.Preview = k.Runs[0].shown() // its program names it with the answer
+	}
+	// Its beginning, without the line that names the files: that one may be
+	// cut off in here.
+	if said, _, ok := strings.Cut("\n\n"+t.Preview, withFiles); ok {
+		t.Preview = strings.TrimSpace(said)
 	}
 	v := myTalk{ID: t.ID, Title: cmp.Or(strings.TrimSpace(t.Title), begin(t.Preview, 80)), At: unixTime(cmp.Or(t.Active, t.Started)), State: cmp.Or(k.End, "done"), Queued: queued}
 	if len(k.Runs) > 0 {
@@ -641,7 +659,15 @@ func talkEntries(ms []talkMessage, username string) (out []store.Item, next []st
 			next = nil
 			// Notes its program writes to the model in the person's place.
 			if text != "" && !strings.HasPrefix(text, "[System") && !strings.HasPrefix(text, "[IMPORTANT") {
-				add(m, item{Type: "message", Role: "user", Name: username, Parts: words(text)})
+				said, files := saidWith(text)
+				var parts []part
+				if said != "" {
+					parts = words(said)
+				}
+				for _, f := range files {
+					parts = append(parts, part{MediaType: "application/octet-stream", Attachment: f, Name: f})
+				}
+				add(m, item{Type: "message", Role: "user", Name: username, Parts: parts})
 			}
 		case "assistant":
 			if m.Kind == "failed_turn" || strings.HasPrefix(text, haltedMark) {
@@ -695,12 +721,28 @@ func shownNow(text string) string {
 
 // ---- what the person does ----
 
-func talkText(r *http.Request) (string, error) {
-	var req struct {
-		Text string `json:"text"`
+// talkSaid is what a person says: words, and files they gave it before
+// (addAssistantFile), by name.
+type talkSaid struct {
+	Text  string   `json:"text"`
+	Files []string `json:"files"`
+}
+
+func readSaid(r *http.Request) (talkSaid, error) {
+	var req talkSaid
+	if err := readJSON(r, &req); err != nil {
+		return req, err
 	}
-	err := readJSON(r, &req)
-	return strings.TrimSpace(req.Text), err
+	req.Text = strings.TrimSpace(req.Text)
+	if len(req.Files) > maxTalkFiles {
+		return req, errorf(http.StatusBadRequest, "These are too many files | Up to %d go with one message. | Send the rest with the next one.", maxTalkFiles)
+	}
+	for _, f := range req.Files {
+		if f == "" || len(f) > 255 || strings.ContainsAny(f, "/\x00") {
+			return req, noDeskFile()
+		}
+	}
+	return req, nil
 }
 
 func (s *Server) startMyTalk(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -708,12 +750,12 @@ func (s *Server) startMyTalk(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
-	text, err := talkText(r)
+	said, err := readSaid(r)
 	if err != nil {
 		return err
 	}
 	id := "talk-" + strings.ToLower(rand.Text()[:16])
-	if err := s.sayTalk(r.Context(), c, a, id, text); err != nil {
+	if err := s.sayTalk(r.Context(), c, a, id, said); err != nil {
 		return err
 	}
 	return s.showTalk(w, r, c, a, id, http.StatusCreated)
@@ -728,7 +770,7 @@ func (s *Server) replyMyTalk(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
-	text, err := talkText(r)
+	said, err := readSaid(r)
 	if err != nil {
 		return err
 	}
@@ -744,7 +786,7 @@ func (s *Server) replyMyTalk(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return err
 		}
 	}
-	if err := s.sayTalk(r.Context(), c, a, id, text); err != nil {
+	if err := s.sayTalk(r.Context(), c, a, id, said); err != nil {
 		return err
 	}
 	return s.showTalk(w, r, c, a, id, http.StatusOK)

@@ -565,6 +565,9 @@ See who is there.
 See yours under Your own apps.
   Sieh unter „Eigene Apps“ nach, welche dir gehören.
 
+Send a smaller one, or a part of it.
+  Schicke eine kleinere oder nur einen Teil davon.
+
 Send it again.
   Schicke sie erneut.
 
@@ -692,6 +695,9 @@ The cell's own database is missing
 The change: {~reason}
   Die Änderung: {reason}
 
+The connection may have broken off.
+  Vielleicht ist die Verbindung abgebrochen.
+
 The file did not arrive whole
   Die Datei kam nicht vollständig an
 
@@ -779,6 +785,9 @@ There is no such export
 There is nothing at this address
   Unter dieser Adresse ist nichts
 
+There is nothing in it.
+  Darin steht nichts.
+
 There is nothing to restore
   Es gibt nichts wiederherzustellen
 
@@ -839,6 +848,15 @@ This entry is not there any more
 This entry is not there, or not for you
   Diesen Eintrag gibt es nicht, oder er ist nicht für dich
 
+This file is empty
+  Diese Datei ist leer
+
+This file is not there
+  Diese Datei gibt es nicht
+
+This file is too large
+  Diese Datei ist zu groß
+
 This install is over already
   Diese Installation ist schon zu Ende
 
@@ -892,6 +910,9 @@ This needs an admin
 
 This needs an admin in person
   Das entscheidet ein Admin persönlich
+
+This note is not there any more
+  Diese Notiz gibt es nicht mehr
 
 This note is too long
   Dein Hinweis ist zu lang

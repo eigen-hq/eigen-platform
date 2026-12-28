@@ -1,0 +1,107 @@
+Morning brief
+  Morgenbrief
+
+Weekly review
+  Wochenrückblick
+
+starting it
+  das Starten
+
+Started.
+  Gestartet.
+
+starting it again
+  das Einschalten
+
+pausing it
+  das Pausieren
+
+removing it
+  das Entfernen
+
+Paused · ${words}
+  Pausiert · ${words}
+
+[when] Paused
+  Pausiert
+
+It is at it now
+  Läuft gerade
+
+The last one did not work · ${words}
+  Zuletzt fehlgeschlagen · ${words}
+
+The last one did not work
+  Zuletzt fehlgeschlagen
+
+Next ${whenAt(r.next)}
+  Nächstes Mal ${whenAt(r.next)}
+
+downloading ${f.name}
+  das Herunterladen von ${f.name}
+
+deleting ${f.name}
+  das Löschen von ${f.name}
+
+loading what it does and remembers
+  das Laden der Aufgaben und Notizen
+
+What it does regularly
+  Regelmäßige Aufgaben
+
+Nothing regular yet
+  Noch keine regelmäßigen Aufgaben
+
+Yes, remove
+  Ja, entfernen
+
+Run now
+  Jetzt starten
+
+Resume
+  Fortsetzen
+
+Remove {title(r)}
+  {title(r)} entfernen
+
+Ask {name} for another one ›
+  {name} etwas Neues auftragen ›
+
+One file
+  Eine Datei
+
+${files.length} files
+  ${files.length} Dateien
+
+Deleting …
+  Lösche …
+
+Yes, delete
+  Ja, löschen
+
+Download {f.name}
+  {f.name} herunterladen
+
+Delete {f.name}
+  {f.name} löschen
+
+${files.length - 5} more ›
+  ${files.length - 5} weitere ›
+
+Its memory
+  Gedächtnis
+
+What ${name} remembers
+  Das merkt sich ${name}
+
+Nothing remembered yet
+  Noch nichts gemerkt
+
+Something to remember
+  Etwas zum Merken
+
+I write to customers formally.
+  Ich sieze Kunden.
+
+${notes.length - FOLD} more ›
+  ${notes.length - FOLD} weitere ›

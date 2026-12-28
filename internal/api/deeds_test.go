@@ -125,6 +125,8 @@ func TestFinalDeeds(t *testing.T) {
 		{op: "removeUser", path: "name=ben", query: "now=true&mailbox=true", want: "Delete the account of Ben at once. Nothing restores it. Their mailbox goes with it, with all its mail. 1 app they made for themselves goes at once, for good."},
 		{op: "removeUser", path: "name=scanner", want: "Delete the account of the script Receipt scanner. Whatever signs in with it stops working at once. Nothing restores it."},
 		{op: "removeUser", path: "name=nobody", want: "Remove nobody. They get in nowhere from now on. After 20 days their account is deleted for good; until then you can restore them."},
+		{op: "deleteAssistantFile", path: "name=Offer.pdf", want: "Delete the file “Offer.pdf” of your assistant. It is gone for good, and what your assistant already sent of it stays sent."},
+		{op: "forgetAssistantNote", path: "id=n1", want: "Let your assistant forget this note. Nothing brings it back until you tell it again."},
 		{op: "deleteGroup", path: "name=sales", want: "Remove the department Sales. Its 2 people stay in the company. CRM opens only to admins afterwards. Lea Winter loses Wiki. A new one of this name starts empty."},
 		{op: "removeMyPhone", path: "id=phone-0", want: "Take the phone “Phone 0” out of your sign-in. Its codes no longer let you in."},
 		{op: "removeMyPhone", path: "id=phone-9", want: "Take a phone out of your sign-in. Its codes no longer let you in."},

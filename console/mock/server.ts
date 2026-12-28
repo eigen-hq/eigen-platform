@@ -287,6 +287,47 @@ function ownView(): Own {
   const why = { stopped: "An admin switched assistants off for this cell. Its memory stays; it starts again when they switch them on.", paused: "It does nothing and answers no mail until you start it again. Its memory stays.", noAddress: "It talks to you by mail, and I do not know where you read yours. Tell me, and it is back within a minute or two. Its memory stays.", starting: "It starts, which takes a few minutes the first time. It writes you as soon as it runs.", removing: "It is being removed with its memory." } as Record<string, string>;
   return { ...own, state, why: why[state], needsAddress: state === "noAddress" || undefined, limit, maxLimit: ownSettings.limit, reached: own.spent >= limit };
 }
+// What their assistant does by itself, remembers and has as files (E-1615).
+let routines: S["Routine"][] = [
+  { id: "r1", name: "Morning brief", task: "Write your person their morning brief.", schedule: "0 7 * * 1-5", paused: false, last: new Date(Date.now() - 6 * 3_600_000).toISOString() },
+  { id: "r2", name: "Weekly review", task: "Write your person their weekly review.", schedule: "0 15 * * 5", paused: false },
+  { id: "r3", name: "Unpaid invoices", task: "List the invoices nobody paid and draft a reminder for each.", schedule: "0 9 1 * *", paused: true },
+];
+let ownNotes: S["AssistantNote"][] = [
+  { id: "n1", about: "person", text: "Writes to customers formally, to colleagues by first name." },
+  { id: "n2", about: "person", text: "Keeps Friday afternoons free of meetings." },
+  { id: "n3", about: "work", text: "Weber pays within 30 days, never sooner. Nora Lind decides there." },
+  { id: "n4", about: "work", text: "Offers go out as a PDF with the delivery date on the first page." },
+];
+let ownFiles: S["AssistantFile"][] = [
+  { name: "Offer Weber.pdf", size: 184_320, at: new Date(Date.now() - 2 * 3_600_000).toISOString() },
+  { name: "Suppliers compared.xlsx", size: 38_400, at: new Date(Date.now() - 26 * 3_600_000).toISOString() },
+];
+let noteId = 9;
+function deskAnswer(method: string, d: string, e: string | undefined, f: string | undefined, body: Record<string, unknown>, name: string | null): unknown {
+  const gone = () => new Refused(404, "It does not do this any more | It was taken out in the meantime. | Look at what it does by itself now (listRoutines)");
+  if (d === "notes") {
+    const text = String(body?.text ?? "");
+    if (method === "POST") ownNotes = [...ownNotes, { id: `n${++noteId}`, about: (body.about as "person") ?? "person", text }];
+    if (method === "PATCH") ownNotes = ownNotes.map((n) => (n.id === e ? { ...n, id: `n${++noteId}`, text } : n));
+    if (method === "DELETE") ownNotes = ownNotes.filter((n) => n.id !== e);
+    return ownNotes;
+  }
+  if (d === "routines") {
+    if (method === "GET") return routines;
+    if (!routines.some((r) => r.id === e)) throw gone();
+    if (method === "PATCH") return Object.assign(routines.find((r) => r.id === e)!, { paused: !!body.paused });
+    if (method === "DELETE") routines = routines.filter((r) => r.id !== e);
+    return undefined;
+  }
+  if (method === "POST") {
+    const made = { name: name || "file", size: 20_480, at: new Date().toISOString() };
+    ownFiles = [made, ...ownFiles];
+    return made;
+  }
+  if (method === "DELETE") return void (ownFiles = ownFiles.filter((x) => x.name !== decodeURIComponent(e ?? "")));
+  return e ? { file: e } : ownFiles;
+}
 function ownAnswer(method: string, d: string | undefined, body: Record<string, unknown>): unknown {
   if (method === "GET" && !d) return ownView();
   if (method === "POST" && !d) {
@@ -1041,6 +1082,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     if (method === "DELETE") for (const x of others) if (!d || x.id === d) mineOver.add(x.id);
     return method === "DELETE" && !d ? { ended: others.length } : mySessions();
   }
+  if (a === "me" && b === "assistant" && (d === "notes" || d === "routines" || d === "files")) return deskAnswer(method, d, e, f, body, query.get("name"));
   if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
   if (a === "me" && b === "tools") return toolsAnswer(role, method, d, body);
   if (a === "tool-logins" && method === "PUT") {

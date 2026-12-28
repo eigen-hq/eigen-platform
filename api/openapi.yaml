@@ -10796,9 +10796,9 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [text]
               properties:
-                text: {type: string, minLength: 1, maxLength: 4000, description: "What the person says."}
+                text: {type: string, maxLength: 4000, description: "What the person says; may be empty with files."}
+                files: {type: array, maxItems: 8, items: {type: string}, description: "Files that go with it, by the names addAssistantFile gave them."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -10838,9 +10838,9 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [text]
               properties:
-                text: {type: string, minLength: 1, maxLength: 4000, description: "What the person says."}
+                text: {type: string, maxLength: 4000, description: "What the person says; may be empty with files."}
+                files: {type: array, maxItems: 8, items: {type: string}, description: "Files that go with it, by the names addAssistantFile gave them."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -10877,6 +10877,224 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Event stream., content: {text/event-stream: {schema: {type: string}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/notes:
+    get:
+      operationId: listAssistantNotes
+      x-verbatim: true
+      x-asked: what does my assistant remember; what does my assistant know about me; memory of my assistant
+      description: >-
+        What the caller's own assistant remembers about them and their work (E-1615), as it
+        wrote it down. Only they read it. The notes of the cell's agents are elsewhere
+        (listMyNotes).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The notes., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/AssistantNote"}}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: addAssistantNote
+      x-asked: my assistant should remember something; tell my assistant once and for all
+      description: >-
+        Writes something down for the caller's own assistant to remember (E-1615). It counts
+        from the next conversation on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: {type: string, minLength: 1, maxLength: 500, description: "What it should remember."}
+                about: {type: string, enum: [person, work], default: person, description: "person: who they are and how they like it. work: everything else."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: All notes now., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/AssistantNote"}}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/notes/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: string, maxLength: 64}}]
+    patch:
+      operationId: changeAssistantNote
+      x-asked: correct what my assistant remembers
+      description: >-
+        Corrects something the caller's own assistant remembers (E-1615). The note gets a
+        new id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: {type: string, minLength: 1, maxLength: 500, description: "What it should remember."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: All notes now., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/AssistantNote"}}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: forgetAssistantNote
+      x-needs-yes: "nothing brings the note back"
+      x-asked: my assistant should forget something
+      description: >-
+        Lets the caller's own assistant forget one note (E-1615).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: All notes now., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/AssistantNote"}}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/routines:
+    get:
+      operationId: listRoutines
+      x-verbatim: true
+      x-asked: what does my assistant do by itself; when does my morning brief come; what is scheduled with my assistant
+      description: >-
+        What the caller's own assistant does by itself again and again, such as the morning
+        brief (E-1615), and when next. A new one or another time they say to it in words
+        (startMyTalk).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The routines., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Routine"}}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/routines/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: string, maxLength: 64}}]
+    patch:
+      operationId: updateRoutine
+      x-asked: pause my morning brief; start my weekly review again
+      description: >-
+        Pauses something the caller's own assistant does by itself, or lets it go on
+        (E-1615).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [paused]
+              properties:
+                paused: {type: boolean}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The routine., content: {application/json: {schema: {$ref: "#/components/schemas/Routine"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removeRoutine
+      x-asked: my assistant should stop doing this for good; no more morning brief
+      description: >-
+        Takes out something the caller's own assistant does by itself (E-1615). It can be
+        asked for again in a conversation.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Done.}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/routines/{id}/run:
+    parameters: [{name: id, in: path, required: true, schema: {type: string, maxLength: 64}}]
+    post:
+      operationId: runRoutine
+      x-asked: give me my morning brief now; do it now and not only tomorrow
+      description: >-
+        Lets the caller's own assistant do one of its routines now, besides its times
+        (E-1615). What it makes comes as always, by mail.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Done.}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/files:
+    get:
+      operationId: listAssistantFiles
+      x-asked: which files did my assistant make; files of my assistant
+      description: >-
+        The files the caller's own assistant made for them or got from them (E-1615), the
+        newest first, 500 at most.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The files., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/AssistantFile"}}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: addAssistantFile
+      x-asked: give my assistant a file; my assistant should look at this document
+      description: >-
+        Gives the caller's own assistant a file, 9 MB at most (E-1615). Name it in
+        startMyTalk or replyMyTalk to say what to do with it. One of the same name stays,
+        and the new one gets a number.
+      parameters:
+        - {name: name, in: query, required: true, schema: {type: string}, description: "The file's name."}
+      requestBody:
+        required: true
+        description: The file's bytes.
+        content: {"*/*": {}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: Kept., content: {application/json: {schema: {$ref: "#/components/schemas/AssistantFile"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "507": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/files/{name}:
+    parameters: [{name: name, in: path, required: true, schema: {type: string, maxLength: 255}}]
+    get:
+      operationId: getAssistantFile
+      x-for-person: true
+      x-asked: open a file my assistant made
+      description: >-
+        A file the caller's own assistant made for them or got from them (E-1615).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The file.
+          content: {application/octet-stream: {}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: deleteAssistantFile
+      x-needs-yes: "deletes the file for good"
+      x-asked: delete a file my assistant keeps
+      description: >-
+        Deletes a file the caller's own assistant made for them or got from them (E-1615).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Done.}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
@@ -16938,9 +17156,9 @@ components:
             required: [mediaType, text]
             description: "Text, or a file a person sent (E-209): its attachment and name, without text."
             properties:
-              mediaType: {type: string, enum: [text/plain, image/png, image/jpeg, image/gif, image/webp, application/pdf, application/zip, application/gzip]}
+              mediaType: {type: string, enum: [text/plain, image/png, image/jpeg, image/gif, image/webp, application/pdf, application/zip, application/gzip, application/octet-stream]}
               text: {type: string}
-              attachment: {type: string, description: "The file's ID: getTaskAttachment reads it."}
+              attachment: {type: string, description: "The file's ID: getTaskAttachment reads it. With one's own assistant its name: getAssistantFile."}
               name: {type: string, description: "The file's name."}
         callId: {type: string, description: Of a function_call and its output.}
         name: {type: string, description: "The tool of a function_call; the person who wrote a user message after the task (a reply)."}
@@ -16964,6 +17182,38 @@ components:
       properties:
         rating: {type: string, enum: [up, down]}
         comment: {type: string, maxLength: 1000, description: "What was good or missing, in the person's words."}
+    AssistantNote:
+      type: object
+      additionalProperties: false
+      description: Something a person's own assistant remembers.
+      required: [id, about, text]
+      properties:
+        id: {type: string, description: It changes with the text.}
+        about: {type: string, enum: [person, work], description: "person: who they are and how they like it. work: everything else."}
+        text: {type: string}
+    AssistantFile:
+      type: object
+      additionalProperties: false
+      required: [name, size, at]
+      properties:
+        name: {type: string}
+        size: {type: integer, x-unit: bytes}
+        at: {type: string, format: date-time, description: When it was last changed.}
+    Routine:
+      type: object
+      additionalProperties: false
+      description: Something a person's own assistant does by itself.
+      required: [id, name, task, schedule, paused]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        task: {type: string, description: "What it was told to do, in its own words."}
+        schedule: {type: string, description: "A cron expression in the assistant's time zone, or how often, such as `every 30m`."}
+        once: {type: boolean, description: It comes a single time.}
+        paused: {type: boolean}
+        next: {type: string, format: date-time}
+        last: {type: string, format: date-time}
+        failed: {type: boolean, description: The last time did not work.}
     MyTalk:
       type: object
       additionalProperties: false

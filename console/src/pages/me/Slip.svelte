@@ -11,10 +11,12 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Note } from "./notes";
 
-  let { n, app, label = "", hint = "", me = "", sign, href, onsave, onforget, onrestore, onpurge }: {
+  let { n, app, bare = false, label = "", hint = "", me = "", sign, href, onsave, onforget, onrestore, onpurge }: {
     n?: Note;
     /** The app it is about. */
     app?: { title: string; mark?: Mark };
+    /** Without who wrote it and when, where nobody knows. */
+    bare?: boolean;
     /** What an empty slip is for, and an example of what stands on one. */
     label?: string;
     hint?: string;
@@ -76,13 +78,13 @@
     <button type="button" class="say" onclick={() => (text = "")}><Icon name="plus" size={16} /><span>{label}</span></button>
   {:else}
     <button type="button" class="say" aria-expanded={open} disabled={!!n.retiredAt && !onpurge} onclick={() => ((open = !open), (sure = false))}>{n.text}</button>
-    <div class="by">
+    {#if !bare || n.retiredAt}<div class="by">
       {#if app}<AppIcon title={app.title} mark={app.mark} size={20} />{/if}
-      <span class="w" role="img" aria-label="From {who}" title="From {who}">{#if n.writerKind === "agent"}<Mascot mood="neutral" size={20} />{:else}<i data-i={initials}></i>{/if}</span>
+      {#if !bare}<span class="w" role="img" aria-label="From {who}" title="From {who}">{#if n.writerKind === "agent"}<Mascot mood="neutral" size={20} />{:else}<i data-i={initials}></i>{/if}</span>{/if}
       {#if n.retiredAt}<span class="vh">Forgotten</span>{/if}<time>{open ? `From ${who}, ` : ""}{ago(n.retiredAt ?? n.createdAt)}</time>
       {#if sign}<span class="sg" role="img" aria-label={sign === "you" ? "Only your conversations read it" : "For everyone"} title={sign === "you" ? "Only your conversations read it" : "For everyone"}><Icon name={sign === "you" ? "lock" : "team"} size={13} /></span>{/if}
       {#if n.retiredAt && onrestore}<button type="button" class="b" disabled={busy} onclick={() => act("restoring the note", () => onrestore().then(() => say("It is back.")))}><Icon name="undo" size={12} />Restore</button>{/if}
-    </div>
+    </div>{/if}
     {#if open}
       <div class="acts">
         {#if n.retiredAt}

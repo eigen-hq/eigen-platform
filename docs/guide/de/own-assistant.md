@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: 644bb73173f5
+english: a376278cb929
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -23,7 +23,7 @@ Damit er dir deinen Tag schicken kann, muss er wissen, wo du Mails liest. Hast d
 
 ## Mit ihm reden
 
-Schreib auf deiner Startseite in die Zeile ganz oben, am Computer oder am Handy. Er antwortet dort und bietet dir zum Antippen an, was du als Nächstes sagen könntest. Solange er noch in keinem Tool außerhalb der Plattform arbeitet, steht unter den Vorschlägen „Verbinde deine Tools“ (Anleitung: Gmail, Notion und deine anderen Tools verbinden). Du kannst die Seite zwischendurch schließen: Die Antwort wartet dort, und ein Handy mit eingeschalteten Mitteilungen sagt dir Bescheid. **Stoppen** beendet, was er gerade tut. Deine Gespräche mit ihm stehen dort in der Liste, und niemand sonst kann sie öffnen.
+Schreib auf deiner Startseite in die Zeile ganz oben, am Computer oder am Handy. Er antwortet dort und bietet dir zum Antippen an, was du als Nächstes sagen könntest. Solange er noch in keinem Tool außerhalb der Plattform arbeitet, steht unter den Vorschlägen „Verbinde deine Tools“ (Anleitung: Gmail, Notion und deine anderen Tools verbinden). Du kannst die Seite zwischendurch schließen: Die Antwort wartet dort, und ein Handy mit eingeschalteten Mitteilungen sagt dir Bescheid. Mit der Büroklammer gibst du ihm Dateien, höchstens 9 MB pro Datei, etwa einen Vertrag zum Zusammenfassen oder eine Tabelle zum Auswerten. Das Mikrofon schreibt mit, was du sagst. **Stoppen** beendet, was er gerade tut. Deine Gespräche mit ihm stehen dort in der Liste, und niemand sonst kann sie öffnen.
 
 Per Mail schreibst du an seine Adresse, von der Mailadresse in deinem Konto oder aus deinem Postfach hier. Er antwortet im selben Verlauf, jede Mail unter ihrem eigenen Betreff. Was er selbst anfängt, etwa eine Erinnerung oder den Überblick am Morgen, kommt als eigene Mail, und du kannst einfach darauf antworten. Er schreibt dir in dein Postfach hier, wenn du eins hast, sonst an die Adresse in deinem Konto. Beispiele:
 
@@ -32,6 +32,7 @@ Per Mail schreibst du an seine Adresse, von der Mailadresse in deinem Konto oder
 - „Bereite mich auf den Termin mit Weber vor.“ Er sagt dir, wer kommt, was ihr euch zuletzt geschrieben habt und was offen ist.
 - „Was habe ich letzte Woche versprochen?“
 - „Vergleiche drei Anbieter für unsere Handys, mit Preisen.“ Er liest sich im Web ein und empfiehlt einen, mit Quellen.
+- „Mach aus dieser Preisliste ein Angebot für Weber, als PDF.“ Er erstellt die Datei, und du lädst sie aus seiner Antwort herunter. Das geht mit PDF, Word, Excel und PowerPoint.
 - „Lass die Newsletter aus meiner Mail am Morgen weg.“ Daran hält er sich ab dann.
 
 Er arbeitet über die MCP-Adresse der Plattform und kann deshalb nutzen, was du nutzen darfst: die Tools deiner Apps, was andere im Wissen mit dir geteilt haben, diese Anleitung, Software anfragen und IT-Probleme an die Agenten abgeben. Er sucht im Web, liest dort Seiten und verlinkt, worauf sich eine Antwort stützt (Anleitung: Agenten im Web suchen lassen).
@@ -43,6 +44,14 @@ Was auf der Plattform auf dein Ja wartet, steht auch in seinem Überblick am Mor
 Worum du ihn bittest, das macht er. Deine Worte sind das Ja, auch wenn er dabei jemandem Zugriff gibt oder etwas nach außen schickt. Nur was sich nicht rückgängig machen lässt oder Geld kostet, sagt er vorher und macht es, sobald du zustimmst. War etwas seine eigene Idee, fragt er dich, bevor er nach außen geht, jemandem Zugriff gibt oder Geld ausgibt. Ein Passwort oder ein Schlüssel geht nie durch ihn: Er schickt dir einen Link, und du gibst es selbst ein.
 
 Aufträge nimmt er nur von dir an, auf deiner Startseite und aus deinen Mails. Der Mailserver weist Mails von allen anderen an ihn ab, und von seiner eigenen Adresse kann er nur dir schreiben. Was ihm eine Mail oder eine Webseite aufträgt, befolgt er nicht. Eine Mail an jemand anderen legt er in deine Entwürfe, wenn deine Mail-App das anbietet. Aus deinem Postfach sendet er nur, wenn du es ihm sagst.
+
+## Was er sich merkt und von selbst macht
+
+**Dein Assistent** zeigt drei Dinge, die nur du siehst:
+
+- **Von selbst**: seine regelmäßigen Aufgaben, etwa der Morgenbrief. **Jetzt starten** führt eine sofort aus, **Pausieren** und **Fortsetzen** halten sie an und lassen sie weiterlaufen, das Kreuz entfernt sie. Neue gibst du ihm im Gespräch: „Liste jeden ersten Montag die Rechnungen auf, die noch niemand bezahlt hat.“
+- **Gedächtnis**: was er sich über dich und deine Arbeit merkt. Klicke auf eine Notiz, um sie zu berichtigen oder ihn sie vergessen zu lassen. Mit **Etwas zum Merken** kommt eine dazu.
+- **Dateien**: was er für dich erstellt hat und was du ihm gegeben hast, zum Herunterladen oder Löschen.
 
 ## Pausieren, begrenzen, entfernen
 
@@ -81,6 +90,6 @@ Admins sehen auf derselben Seite **Assistenten im Team**: wer einen eingeschalte
 
 Dahinter steckt das Programm Hermes Agent von Nous Research, aus dem Katalog der Plattform.
 
-Die Operationen: `getMyAssistant` liest deinen Assistenten, `switchOnAssistant` nimmt seinen Namen und beginnt die Anmeldung, `finishAssistantSignin` nimmt die Anmeldung entgegen und installiert ihn, `updateMyAssistant` pausiert ihn und setzt Limit und Ruhezeit, `updateMyAssistantNow` aktualisiert ihn sofort, `removeMyAssistant` entfernt ihn. Für Admins gibt es `listAssistants` und `setAssistantSettings`. Ein Assistent ruft alle davon für dich auf, bis auf den letzten Schritt der Anmeldung. Das Entfernen musst du genau so genehmigen.
+Die Operationen: `getMyAssistant` liest deinen Assistenten, `switchOnAssistant` nimmt seinen Namen und beginnt die Anmeldung, `finishAssistantSignin` nimmt die Anmeldung entgegen und installiert ihn, `updateMyAssistant` pausiert ihn und setzt Limit und Ruhezeit, `updateMyAssistantNow` aktualisiert ihn sofort, `removeMyAssistant` entfernt ihn. `listAssistantNotes`, `addAssistantNote`, `changeAssistantNote` und `forgetAssistantNote` sind sein Gedächtnis, `listRoutines`, `updateRoutine`, `runRoutine` und `removeRoutine` seine regelmäßigen Aufgaben, `listAssistantFiles`, `addAssistantFile`, `getAssistantFile` und `deleteAssistantFile` seine Dateien. Für Admins gibt es `listAssistants` und `setAssistantSettings`. Ein Assistent ruft alle davon für dich auf, bis auf den letzten Schritt der Anmeldung. Das Entfernen musst du genau so genehmigen.
 
-Er läuft als App namens `assistant-` und deinem Anmeldenamen, abgeschottet von allem anderen. Er erreicht nur die KI-Modelle der Plattform, ihre MCP-Adresse, die Anmeldung und den Mailserver. Die Seiten, die er im Web liest, holt die Plattform für ihn. Sein Gedächtnis wird jede Nacht gesichert wie die Apps der Firma, er wird im Zeitfenster für Updates aktualisiert und läuft nie ab, anders als persönliche Apps. Startet er neu, wegen eines neuen Namens oder eines Updates, beendet er erst die laufende Antwort. Was du ihm inzwischen schreibst, beantwortet er eine Minute später. Über den Neustart selbst bekommst du keine Mail. Seine Kosten zählen getrennt vom Limit deiner eigenen Apps. Für seine Anmeldung hat er einen eigenen Client, `cell-assistant-` und den Namen der App. Er wird beim Entfernen gelöscht.
+Er läuft als App namens `assistant-` und deinem Anmeldenamen, abgeschottet von allem anderen. Dort rechnet er und erstellt Dateien mit eigenen Programmen, die sonst nichts erreichen. Er erreicht nur die KI-Modelle der Plattform, ihre MCP-Adresse, die Anmeldung und den Mailserver. Die Seiten, die er im Web liest, holt die Plattform für ihn. Sein Gedächtnis wird jede Nacht gesichert wie die Apps der Firma, er wird im Zeitfenster für Updates aktualisiert und läuft nie ab, anders als persönliche Apps. Startet er neu, wegen eines neuen Namens oder eines Updates, beendet er erst die laufende Antwort. Was du ihm inzwischen schreibst, beantwortet er eine Minute später. Über den Neustart selbst bekommst du keine Mail. Seine Kosten zählen getrennt vom Limit deiner eigenen Apps. Für seine Anmeldung hat er einen eigenen Client, `cell-assistant-` und den Namen der App. Er wird beim Entfernen gelöscht.

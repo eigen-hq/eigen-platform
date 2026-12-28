@@ -2,6 +2,10 @@
 acceptDeployMalware
   {on} trotz eines Funds zulassen
   Die Plattform trotz eines Funds zulassen
+addAssistantFile
+  Dem eigenen Assistenten eine Datei geben
+addAssistantNote
+  Dem eigenen Assistenten etwas zu merken geben
 addDatabaseClient
   Einem Programm Zugriff auf die Datenbank von {on} geben
   Einem Programm Zugriff auf die Datenbank von der Plattform geben
@@ -68,6 +72,8 @@ cancelDeploy
 cancelLeave
   Den letzten Tag von {on} rückgängig machen
   Den letzten Tag von der Plattform rückgängig machen
+changeAssistantNote
+  Das Gedächtnis des eigenen Assistenten ändern
 changeGroupMembers
   Die Mitglieder von {group} ({others}) ändern
   Die Mitglieder von einer Gruppe ({others}) ändern
@@ -174,6 +180,8 @@ decideRequest
 declareGone
   {on} als verloren melden
   Die Plattform als verloren melden
+deleteAssistantFile
+  Eine Datei des eigenen Assistenten löschen
 deleteContextEntry
   Einen Eintrag im Wissen löschen
 deleteExport
@@ -239,6 +247,8 @@ finishSwitchover
   Den Umzug vom alten Anbieter abschließen
 finishTask
   Eine Aufgabe abschließen
+forgetAssistantNote
+  Eine Erinnerung des eigenen Assistenten löschen
 forgetMyNote
   Eine Notiz über sich entfernen
 getSwitchoverWork
@@ -419,6 +429,8 @@ removeRating
 removeRemoteAgent
   Den Agenten {on} von außen trennen
   Den Agenten von außen trennen
+removeRoutine
+  Eine regelmäßige Aufgabe des eigenen Assistenten entfernen
 removeSSOClient
   Die Anmeldung für {on} beenden
   Die Anmeldung für einen Dienst beenden
@@ -488,6 +500,8 @@ runAppSql
   Die Datenbank von der Plattform abfragen
 runPlan
   Einen Plan abarbeiten
+runRoutine
+  Eine Aufgabe des eigenen Assistenten jetzt starten
 sendMoveInvites
   Die Einladungen nach dem Einzug verschicken
 sendRemoteMessage
@@ -737,6 +751,8 @@ updateMyAssistantNow
   Den eigenen Assistenten aktualisieren
 updateNote
   Eine Notiz berichtigen
+updateRoutine
+  Eine regelmäßige Aufgabe des eigenen Assistenten ändern
 updateSSOClient
   Die Anmeldung für {on} ändern
   Die Anmeldung für einen Dienst ändern

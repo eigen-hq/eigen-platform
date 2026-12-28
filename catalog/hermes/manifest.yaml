@@ -109,6 +109,9 @@ spec:
             mkdir -p "$H/plugins/cell-mail"
             cp /etc/cell/cell-mail.yaml "$H/plugins/cell-mail/plugin.yaml"
             cp /etc/cell/cell-mail.py "$H/plugins/cell-mail/__init__.py"
+            mkdir -p "$H/plugins/cell-desk" "$H/files"
+            cp /etc/cell/cell-desk.yaml "$H/plugins/cell-desk/plugin.yaml"
+            cp /etc/cell/cell-desk.py "$H/plugins/cell-desk/__init__.py"
             # The sign-in its person gave in the console (E-504), seeded at
             # each start into the pod's own folder: Hermes keeps it fresh
             # there, and it never lands on the volume, so no backup holds it.
@@ -124,6 +127,8 @@ spec:
             # like somebody who broke in (E-516).
             PY=/opt/hermes/.venv/bin/python3
             export PYTHONPYCACHEPREFIX="$H/.cache/hermes-pycache"
+            # Its programs find papers as they find any module.
+            echo /etc/cell/lib > "$($PY -I -c 'import site; print(site.getsitepackages()[0])')/cell.pth"
             hermes() { setpriv --reuid=10000 --regid=10000 --init-groups env HOME="$H" $PY -P -m hermes_cli.main "$@"; }
             chown -R 10000:10000 "$H"
             # A conversation goes on with the words it began with: without
@@ -326,11 +331,482 @@ spec:
                         return msg, msg_id, subject
 
                 return Mail
+        # What its person sees of it: what it remembers, and the files it made
+        # for them or got from them (E-1615).
+        - path: /etc/cell/cell-desk.yaml
+          content: |
+            name: cell-desk
+            version: "1"
+            description: What it remembers and the files of its person, for the platform.
+        - path: /etc/cell/cell-desk.py
+          content: |
+            import hashlib, json, logging, os, stat, threading
+            from pathlib import Path
+
+            from gateway.platform_adapter import RouteResponse
+
+            log = logging.getLogger(__name__)
+            FILES = Path(os.environ["HERMES_HOME"]) / "files"
+            # One file as large as a request may be, and all of them well below its volume.
+            ONE, ALL = 9 << 20, 700 << 20
+            KINDS = {"person": "user", "work": "memory"}
+            busy = threading.Lock()
+
+
+            def register(ctx):
+                FILES.mkdir(exist_ok=True)
+                for method, path, handle in (
+                    ("GET", "/memory", notes), ("POST", "/memory", note),
+                    ("GET", "/files", files), ("GET", "/file", read), ("POST", "/file", write), ("DELETE", "/file", drop),
+                ):
+                    ctx.register_sdk_http_route(method, path, handle)
+
+
+            def says(status=200, **what):
+                return RouteResponse(status, json.dumps(what), "application/json")
+
+
+            # What it remembers. Its own store writes the entries, so what a person
+            # changes here and what it notes at the same time do not undo each other.
+            def entries():
+                from tools.memory_tool import load_on_disk_store
+
+                store = load_on_disk_store()
+                return store, [
+                    {"id": hashlib.sha256(f"{kind}/{text}".encode()).hexdigest()[:16], "about": kind, "text": text}
+                    for kind, target in KINDS.items() for text in store._entries_for(target)
+                ]
+
+
+            def notes(_):
+                return says(notes=entries()[1])
+
+
+            def note(request):
+                """Without an id a new note, with one another text for it, or none: gone."""
+                asked = json.loads(request.body)
+                text, key = (asked.get("text") or "").strip(), asked.get("id")
+                with busy:
+                    store, now = entries()
+                    old = next((n for n in now if n["id"] == key), None)
+                    if key and not old:
+                        return says(404)
+                    if not key:
+                        did = store.add(KINDS[asked["about"]], text)
+                    elif text:
+                        did = store.replace(KINDS[old["about"]], old["text"], text)
+                    else:
+                        did = store.remove(KINDS[old["about"]], old["text"])
+                    if not did.get("success"):
+                        return says(409, error=str(did.get("error", ""))[:300])
+                    return says(notes=entries()[1])
+
+
+            # What it made for its person, and what they gave it. Names only, no paths:
+            # the folder holds what they see, not the rest of its disk.
+            def named(request):
+                name = request.query.get("name", "")
+                if not name or name.startswith(".") or len(name.encode()) > 255 or any(c in name for c in "/\0"):
+                    return None
+                return FILES / name
+
+
+            def there():
+                found = []
+                for path in FILES.iterdir():
+                    st = path.lstat()
+                    if stat.S_ISREG(st.st_mode) and not path.name.startswith("."):
+                        found.append({"name": path.name, "size": st.st_size, "at": st.st_mtime})
+                return sorted(found, key=lambda f: -f["at"])
+
+
+            def files(_):
+                return says(files=there()[:500])
+
+
+            def read(request):
+                path = named(request)
+                try:
+                    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW) if path else -1
+                except OSError:
+                    fd = -1
+                if fd < 0:
+                    return says(404)
+                with os.fdopen(fd, "rb") as f:
+                    st = os.fstat(fd)
+                    if not stat.S_ISREG(st.st_mode):
+                        return says(404)
+                    if st.st_size > 64 << 20:
+                        return says(413)
+                    return RouteResponse(200, f.read(), "application/octet-stream")
+
+
+            def write(request):
+                path = named(request)
+                if not path:
+                    return says(400)
+                with busy:
+                    now = there()
+                    if len(request.body) > ONE or sum(f["size"] for f in now) + len(request.body) > ALL:
+                        return says(413)
+                    # One of that name stays: this one gets a number.
+                    n, free = 1, path
+                    while os.path.lexists(free):
+                        n += 1
+                        free = path.with_name(f"{path.stem} ({n}){path.suffix}")
+                    part = FILES / f".{free.name}.part"
+                    part.write_bytes(request.body)
+                    os.replace(part, free)
+                return says(name=free.name)
+
+
+            def drop(request):
+                path = named(request)
+                if not path or not path.is_file() or path.is_symlink():
+                    return says(404)
+                path.unlink()
+                return says()
+        - path: /etc/cell/lib/papers.py
+          content: |
+            """Finished files that look good: a text as PDF or Word, tables as Excel, slides
+            as PowerPoint. Each function takes the content alone, keeps the file where its
+            person finds it and returns the link for the answer."""
+            import html, os, re, subprocess, tempfile
+            from datetime import date, datetime
+            from pathlib import Path
+
+            FILES = Path(os.environ.get("HERMES_HOME", "/opt/data")) / "files"
+            INK, SOFT, LINE, TINT, MARK = "1D2430", "5B6472", "D9DEE6", "F3F5F9", "2F5BEA"
+            CHROME = next(iter(sorted(Path("/opt/hermes/tools").glob("chromium-*/chrome-linux*/chrome"))), None)
+            FONT = next(iter(Path("/opt/hermes").glob("**/MonaSans.ttf")), None)
+
+
+            def _keep(name, end):
+                name = re.sub(r'[\\/:*?"<>|\0\n]', "-", name).strip(" .") or "file"
+                name = name if name.lower().endswith(end) else name + end
+                FILES.mkdir(exist_ok=True)
+                n, path = 1, FILES / name
+                while path.exists():
+                    n += 1
+                    path = FILES / f"{name[: -len(end)]} ({n}){end}"
+                return path
+
+
+            def _link(path):
+                return f"[{path.name}](files/{path.name.replace(' ', '%20')})"
+
+
+            def _markdown():
+                from markdown_it import MarkdownIt
+
+                return MarkdownIt("commonmark").enable(["table", "strikethrough"])
+
+
+            CSS = """
+            @font-face { font-family: Paper; src: url('%s'); font-weight: 200 900; }
+            @page { size: A4; margin: 22mm 21mm 20mm; @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Paper, sans-serif; color: #5B6472; } }
+            body { font: 10.5pt/1.5 Paper, 'DejaVu Sans', sans-serif; color: #1D2430; margin: 0; }
+            h1 { font-size: 23pt; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 14pt; font-weight: 700; }
+            h2 { font-size: 14pt; line-height: 1.25; margin: 20pt 0 5pt; font-weight: 650; letter-spacing: -.01em; }
+            h3 { font-size: 11pt; margin: 14pt 0 3pt; font-weight: 650; }
+            h1, h2, h3 { break-after: avoid; } p, ul, ol { margin: 0 0 8pt; } li { margin: 0 0 3pt; } ul, ol { padding-left: 15pt; }
+            a { color: #2F5BEA; text-decoration: none; } code { font: 9pt 'DejaVu Sans Mono', monospace; }
+            pre { background: #F3F5F9; border-radius: 4pt; padding: 8pt 10pt; white-space: pre-wrap; }
+            blockquote { margin: 0 0 9pt; padding: 1pt 0 1pt 11pt; border-left: 2.5pt solid #2F5BEA; color: #5B6472; }
+            table { width: 100%%; border-collapse: collapse; margin: 6pt 0 13pt; font-size: 9.5pt; font-variant-numeric: tabular-nums; font-feature-settings: 'zero' 0; }
+            th { text-align: left; color: #5B6472; font-weight: 600; } th, td { padding: 5pt 8pt 5pt 0; border-bottom: .6pt solid #D9DEE6; vertical-align: top; }
+            tr { break-inside: avoid; } hr { border: 0; border-top: .6pt solid #D9DEE6; margin: 16pt 0; } img { max-width: 100%%; }
+            """
+
+
+            def pdf(name, text, page=""):
+                """`text` is Markdown (or HTML with html tags of its own); `page` more CSS, such as "@page { size: A4 landscape }"."""
+                path = _keep(name, ".pdf")
+                body = text if text.lstrip().startswith("<") else _markdown().render(text)
+                with tempfile.TemporaryDirectory() as tmp:
+                    source = Path(tmp) / "page.html"
+                    source.write_text(f"<!doctype html><meta charset=utf-8><title>{html.escape(path.stem)}</title><style>{CSS % (FONT.as_uri() if FONT else '')}{page}</style>{body}")
+                    did = subprocess.run([str(CHROME), "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-pdf-header-footer",
+                                          f"--user-data-dir={tmp}/p", f"--print-to-pdf={path}", source.as_uri()], capture_output=True, text=True, timeout=180)
+                if not path.exists():
+                    raise RuntimeError("No PDF came out: " + did.stderr[-400:])
+                return _link(path)
+
+
+            def look(name, page=1):
+                """A picture of a PDF's page, to check how it came out: its path, for vision_analyze."""
+                import pypdfium2
+
+                out = Path(tempfile.gettempdir()) / f"look-{page}.png"
+                with pypdfium2.PdfDocument(FILES / name) as doc:
+                    doc[page - 1].render(scale=1.3).to_pil().save(out)
+                    print(f"page {page} of {len(doc)}")
+                return str(out)
+
+
+            def word(name, text):
+                """`text` is Markdown."""
+                from docx import Document
+                from docx.enum.table import WD_TABLE_ALIGNMENT
+                from docx.opc.constants import RELATIONSHIP_TYPE
+                from docx.oxml import OxmlElement
+                from docx.oxml.ns import qn
+                from docx.shared import Cm, Pt, RGBColor
+
+                path, doc = _keep(name, ".docx"), Document()
+                ink, soft, mark = (RGBColor.from_string(c) for c in (INK, SOFT, MARK))
+                part = doc.sections[0]
+                part.page_width, part.page_height = Cm(21), Cm(29.7)
+                part.left_margin = part.right_margin = Cm(2.3)
+                part.top_margin = part.bottom_margin = Cm(2.2)
+
+                def style(which, size, bold=False, before=0, after=6, color=ink):
+                    s = doc.styles[which]
+                    s.font.name, s.font.size, s.font.bold, s.font.italic, s.font.color.rgb = "Calibri", Pt(size), bold, False, color
+                    fonts = s.element.get_or_add_rPr().get_or_add_rFonts()
+                    for a in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
+                        fonts.attrib.pop(qn("w:" + a), None)
+                    fonts.set(qn("w:ascii"), "Calibri"), fonts.set(qn("w:hAnsi"), "Calibri")
+                    s.paragraph_format.space_before, s.paragraph_format.space_after = Pt(before), Pt(after)
+
+                style("Normal", 11)
+                doc.styles["Normal"].paragraph_format.line_spacing = 1.12
+                for level, size, before in ((1, 22, 0), (2, 15, 16), (3, 12, 12)):
+                    style(f"Heading {level}", size, True, before, 5)
+                for which in ("List Bullet", "List Number", "List Bullet 2", "List Number 2"):
+                    style(which, 11, after=3)
+
+                def words(p, inline):
+                    bold = italic = struck = False
+                    link = None
+                    for t in inline.children or []:
+                        kind = t.type
+                        if kind in ("strong_open", "strong_close"): bold = kind.endswith("open")
+                        elif kind in ("em_open", "em_close"): italic = kind.endswith("open")
+                        elif kind in ("s_open", "s_close"): struck = kind.endswith("open")
+                        elif kind == "link_open": link = t.attrs.get("href")
+                        elif kind == "link_close": link = None
+                        elif kind == "hardbreak": p.add_run().add_break()
+                        elif kind in ("text", "code_inline", "softbreak"):
+                            r = p.add_run(" " if kind == "softbreak" else t.content)
+                            r.bold, r.italic, r.font.strike = bold or None, italic or None, struck or None
+                            if kind == "code_inline": r.font.name, r.font.size = "Consolas", Pt(10)
+                            if link:
+                                r.font.color.rgb = mark
+                                h = OxmlElement("w:hyperlink")
+                                h.set(qn("r:id"), p.part.relate_to(link, RELATIONSHIP_TYPE.HYPERLINK, is_external=True))
+                                r._r.addprevious(h), h.append(r._r)
+
+                def border(cell, color, size=4):
+                    edges = OxmlElement("w:tcBorders")
+                    e = OxmlElement("w:bottom")
+                    for k, v in (("val", "single"), ("sz", str(size)), ("color", color)): e.set(qn("w:" + k), v)
+                    edges.append(e), cell._tc.get_or_add_tcPr().append(edges)
+
+                lists, quote, rows, head = [], 0, None, False
+                numbered = {}
+                tokens = _markdown().parse(text)
+                for i, t in enumerate(tokens):
+                    if t.type in ("bullet_list_open", "ordered_list_open"):
+                        lists.append("Bullet" if t.type[0] == "b" else "Number")
+                        if lists[-1] == "Number": numbered[len(lists)] = int(t.attrs.get("start", 1)) - 1
+                    elif t.type in ("bullet_list_close", "ordered_list_close"): lists.pop()
+                    elif t.type == "list_item_open" and lists[-1] == "Number": numbered[len(lists)] += 1
+                    elif t.type == "blockquote_open": quote += 1
+                    elif t.type == "blockquote_close": quote -= 1
+                    elif t.type == "table_open": rows = []
+                    elif t.type == "tr_open": rows.append([])
+                    elif t.type == "table_close":
+                        table = doc.add_table(len(rows), max(map(len, rows)))
+                        table.alignment, table.autofit = WD_TABLE_ALIGNMENT.CENTER, True
+                        for y, row in enumerate(rows):
+                            for x, inline in enumerate(row):
+                                cell = table.cell(y, x)
+                                p = cell.paragraphs[0]
+                                p.paragraph_format.space_before = p.paragraph_format.space_after = Pt(3)
+                                words(p, inline)
+                                for r in p.runs:
+                                    r.font.size = Pt(10)
+                                    if y == 0: r.bold, r.font.color.rgb = True, soft
+                                border(cell, SOFT if y == 0 else LINE, 6 if y == 0 else 4)
+                        if rows:
+                            top = OxmlElement("w:tblHeader")
+                            table.rows[0]._tr.get_or_add_trPr().append(top)
+                        doc.add_paragraph().paragraph_format.space_after = Pt(2)
+                        rows = None
+                    elif t.type in ("fence", "code_block"):
+                        p = doc.add_paragraph()
+                        r = p.add_run(t.content.rstrip())
+                        r.font.name, r.font.size = "Consolas", Pt(9.5)
+                    elif t.type == "hr": doc.add_paragraph("").paragraph_format.space_after = Pt(8)
+                    elif t.type == "inline":
+                        if rows is not None:
+                            rows[-1].append(t)
+                            continue
+                        before = tokens[i - 1]
+                        if before.type == "heading_open": p = doc.add_paragraph(style=f"Heading {min(int(before.tag[1]), 3)}")
+                        elif lists and lists[-1] == "Number":
+                            # Numbers as text: Word would count on from the list before.
+                            p = doc.add_paragraph()
+                            p.paragraph_format.left_indent, p.paragraph_format.first_line_indent = Cm(.7 * len(lists)), Cm(-.7)
+                            p.paragraph_format.space_after = Pt(3)
+                            p.paragraph_format.tab_stops.add_tab_stop(Cm(.7 * len(lists)))
+                            p.add_run(f"{numbered[len(lists)]}.\t")
+                        elif lists: p = doc.add_paragraph(style="List Bullet" if len(lists) < 2 else "List Bullet 2")
+                        else: p = doc.add_paragraph()
+                        words(p, t)
+                        if quote:
+                            p.paragraph_format.left_indent = Cm(.8)
+                            for r in p.runs: r.font.color.rgb = soft
+                doc.core_properties.title, doc.core_properties.author = path.stem, ""
+                doc.save(path)
+                return _link(path)
+
+
+            def excel(name, sheets):
+                """`sheets` maps each sheet's name to its rows, the first with the headings.
+                Numbers and dates as such, a formula as "=SUM(B2:B9)", a share as "12%"."""
+                from openpyxl import Workbook
+                from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+                from openpyxl.utils import get_column_letter
+
+                path, book = _keep(name, ".xlsx"), Workbook()
+                book.remove(book.active)
+                for title, rows in sheets.items():
+                    sheet = book.create_sheet(re.sub(r"[\[\]:*?/\\]", " ", title)[:31])
+                    for y, row in enumerate(rows, 1):
+                        for x, value in enumerate(row, 1):
+                            shape = None
+                            if isinstance(value, str) and re.fullmatch(r"-?\d+([.,]\d+)?\s?%", value) and y > 1:
+                                value, shape = float(value.rstrip("% ").replace(",", ".")) / 100, "0.0%" if re.search("[.,]", value) else "0%"
+                            c = sheet.cell(y, x, value)
+                            c.font = Font(name="Calibri", size=11, color=INK, bold=y == 1)
+                            c.border = Border(bottom=Side("thin", color=SOFT if y == 1 else LINE))
+                            number = isinstance(value, (int, float)) and not isinstance(value, bool) or isinstance(value, str) and value.startswith("=")
+                            c.alignment = Alignment(vertical="center" if y == 1 else "top", horizontal="right" if number else None, wrap_text=isinstance(value, str) and len(value) > 55)
+                            if y == 1: c.fill = PatternFill("solid", TINT)
+                            elif shape: c.number_format = shape
+                            elif isinstance(value, datetime): c.number_format = "yyyy-mm-dd hh:mm"
+                            elif isinstance(value, date): c.number_format = "mm-dd-yy"  # the reader's own way to write a day
+                            elif isinstance(value, float) or isinstance(value, str) and value.startswith("="): c.number_format = "#,##0.00"
+                            elif isinstance(value, int) and abs(value) >= 10000: c.number_format = "#,##0"
+                    for x in range(1, sheet.max_column + 1):
+                        longest = max((len(str(c.value)) for c in sheet[get_column_letter(x)] if c.value is not None and not str(c.value).startswith("=")), default=8)
+                        sheet.column_dimensions[get_column_letter(x)].width = min(max(longest + 3, 10), 60)
+                        head = sheet.cell(1, x)
+                        if sheet.max_row > 1 and sheet.cell(2, x).alignment.horizontal == "right": head.alignment = Alignment(horizontal="right", vertical="center")
+                    sheet.row_dimensions[1].height = 22
+                    sheet.freeze_panes, sheet.sheet_view.showGridLines = "A2", False
+                    if sheet.max_row > 2: sheet.auto_filter.ref = sheet.dimensions
+                    sheet.page_setup.orientation, sheet.page_setup.fitToWidth, sheet.page_setup.fitToHeight = "landscape", 1, 0
+                    sheet.sheet_properties.pageSetUpPr.fitToPage = True
+                    sheet.print_title_rows = "1:1"
+                book.save(path)
+                return _link(path)
+
+
+            def slides(name, pages):
+                """`pages` is a list of dicts. The first is the title page: title, text. Each
+                other one says one thing: title (a whole sentence) and one of points (a list,
+                five at most), table (rows, the first with the headings), numbers (a list of
+                [number, what it is], four at most), chart ({"kind": "bar" or "line",
+                "labels": [...], "series": {name: [...]}}), picture (a path) or text; notes
+                for the speaker."""
+                from pptx import Presentation
+                from pptx.chart.data import CategoryChartData
+                from pptx.dml.color import RGBColor
+                from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION
+                from pptx.enum.text import MSO_ANCHOR
+                from pptx.oxml.ns import qn
+                from pptx.util import Cm, Pt
+                from lxml import etree
+
+                path, deck = _keep(name, ".pptx"), Presentation()
+                deck.slide_width, deck.slide_height = Cm(33.87), Cm(19.05)
+                ink, soft, line, tint, mark, white = (RGBColor.from_string(c) for c in (INK, SOFT, LINE, TINT, MARK, "FFFFFF"))
+                LEFT, WIDE = Cm(2), Cm(29.87)
+
+                def put(slide, text, x, y, w, h, size, color=ink, bold=False, anchor=MSO_ANCHOR.TOP, spot=None):
+                    # The heading goes into the layout's own place, so an outline finds it.
+                    box = spot or slide.shapes.add_textbox(x, y, w, h)
+                    box.left, box.top, box.width, box.height = x, y, w, h
+                    frame = box.text_frame
+                    frame.word_wrap, frame.vertical_anchor = True, anchor
+                    frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
+                    for i, one in enumerate(text if isinstance(text, list) else str(text).split("\n")):
+                        p = frame.paragraphs[0] if i == 0 else frame.add_paragraph()
+                        p.alignment, p.line_spacing = 1, 1.1
+                        for j, piece in enumerate(re.split(r"\*\*(.+?)\*\*", str(one))):
+                            if piece:
+                                r = p.add_run()
+                                r.text, r.font.size, r.font.color.rgb, r.font.bold, r.font.name = piece, Pt(size), color, bold or j % 2 == 1, "Calibri"
+                        if isinstance(text, list):
+                            p.space_after = Pt(size * .55)
+                            pr = p._p.get_or_add_pPr()
+                            pr.set("marL", str(Cm(.9))), pr.set("indent", str(-Cm(.9)))
+                            c = etree.SubElement(pr, qn("a:buClr")); etree.SubElement(c, qn("a:srgbClr")).set("val", MARK)
+                            etree.SubElement(pr, qn("a:buChar")).set("char", "•")
+                    return box
+
+                for n, page in enumerate(pages):
+                    slide = deck.slides.add_slide(deck.slide_layouts[5])
+                    spot = slide.shapes.title
+                    if n == 0:
+                        slide.background.fill.solid()
+                        slide.background.fill.fore_color.rgb = ink
+                        put(slide, page["title"], LEFT, Cm(5.2), Cm(26), Cm(5.4), 48, white, True, MSO_ANCHOR.BOTTOM, spot)
+                        put(slide, page.get("text", ""), LEFT, Cm(11.4), Cm(26), Cm(3), 20, RGBColor.from_string("B9C2D3"))
+                    else:
+                        put(slide, page["title"], LEFT, Cm(1.5), WIDE, Cm(2.9), 30, ink, True, MSO_ANCHOR.TOP, spot)
+                        top, high = Cm(4.6), Cm(12.2)
+                        if page.get("points"): put(slide, list(page["points"]), LEFT, top, Cm(27), high, 22)
+                        elif page.get("numbers"):
+                            each = WIDE // len(page["numbers"])
+                            for i, (big, what) in enumerate(page["numbers"]):
+                                put(slide, big, LEFT + each * i, Cm(6.6), each - Cm(1), Cm(3), 60 if len(str(big)) < 7 else 44, mark, True, MSO_ANCHOR.BOTTOM)
+                                put(slide, what, LEFT + each * i, Cm(10.1), each - Cm(1), Cm(4), 18, soft)
+                        elif page.get("table"):
+                            rows = page["table"]
+                            grid = slide.shapes.add_table(len(rows), len(rows[0]), LEFT, top, WIDE, min(high, Cm(1.25) * len(rows)))
+                            grid._element.graphic.graphicData.tbl.tblPr.find(qn("a:tableStyleId")).text = "{2D5ABB26-0587-4C30-8999-92F81FD0307C}"
+                            size = 16 if len(rows) < 9 else 13
+                            for y, row in enumerate(rows):
+                                for x, value in enumerate(row):
+                                    cell = grid.table.cell(y, x)
+                                    cell.text, cell.vertical_anchor = str(value), MSO_ANCHOR.MIDDLE
+                                    cell.margin_left = Cm(.2)
+                                    for p in cell.text_frame.paragraphs:
+                                        for r in p.runs: r.font.size, r.font.name, r.font.bold, r.font.color.rgb = Pt(size), "Calibri", y == 0, soft if y == 0 else ink
+                                    edge = etree.SubElement(cell._tc.get_or_add_tcPr(), qn("a:lnB"), w=str(Pt(1)))
+                                    etree.SubElement(etree.SubElement(edge, qn("a:solidFill")), qn("a:srgbClr")).set("val", SOFT if y == 0 else LINE)
+                        elif page.get("chart"):
+                            c, data = page["chart"], CategoryChartData()
+                            data.categories = c["labels"]
+                            for title, values in c["series"].items(): data.add_series(title, values)
+                            kind = XL_CHART_TYPE.LINE_MARKERS if c.get("kind") == "line" else XL_CHART_TYPE.COLUMN_CLUSTERED
+                            chart = slide.shapes.add_chart(kind, LEFT, top, WIDE, high, data).chart
+                            chart.font.size, chart.font.name, chart.font.color.rgb = Pt(14), "Calibri", soft
+                            chart.has_title, chart.has_legend = False, len(c["series"]) > 1
+                            if chart.has_legend: chart.legend.position, chart.legend.include_in_layout = XL_LEGEND_POSITION.TOP, False
+                            chart.value_axis.major_gridlines.format.line.color.rgb = line
+                            chart.value_axis.format.line.fill.background()
+                            for s, color in zip(reversed(list(chart.plots[0].series)), (MARK, "9DB2F5", SOFT, "C8CEDA")):
+                                (s.format.line.color if kind == XL_CHART_TYPE.LINE_MARKERS else (s.format.fill.solid(), s.format.fill.fore_color)[1]).rgb = RGBColor.from_string(color)
+                            if kind == XL_CHART_TYPE.COLUMN_CLUSTERED: chart.plots[0].gap_width = 60
+                        elif page.get("picture"):
+                            pic = slide.shapes.add_picture(page["picture"], LEFT, top, height=high)
+                            if pic.width > WIDE: pic.width, pic.height = WIDE, int(pic.height * WIDE / pic.width)
+                        elif page.get("text"): put(slide, page["text"], LEFT, top, Cm(25), high, 22)
+                        put(slide, str(n + 1), Cm(30.87), Cm(17.5), Cm(1), Cm(.8), 11, soft)
+                    if page.get("notes"): slide.notes_slide.notes_text_frame.text = page["notes"]
+                deck.core_properties.title, deck.core_properties.author = path.stem, ""
+                deck.save(path)
+                return _link(path)
         - path: /etc/cell/config.yaml
           content: |
             _config_version: 57
             plugins:
-              enabled: [cell-mail]
+              enabled: [cell-mail, cell-desk]
             model:
               default: "{{ .models.names.assistant }}"
               provider: custom
@@ -351,7 +827,7 @@ spec:
                 tools:
                   exclude: [answerMyRequest, answerRight, answerTodo, approveChange, approveProposal, cancelDeploy, cellHealth, createDeploy, createMyRequest, decideRequest, describeAppData, doWork, findSoftware, getAccess, getApp, getCatalogEntry, getChange, getDeploy, getMyHandoff, listApps, listBackups, listCatalog, listChanges, listMyRequests, listNodes, listTasks, listUpdates, queryAppData, rejectChange, replyTask, startDeploy, stopTask, takeWork, undoChange, whoami, withdrawMyRequest]
             agent:
-              disabled_toolsets: [browser, clarify, code_execution, connections, image_gen, delegation, todo, tts, web, search, skills_hub]
+              disabled_toolsets: [browser, clarify, connections, terminal, image_gen, delegation, todo, tts, web, search, skills_hub]
               # At each start it would ask which Python it could write programs
               # with, by a shell script.
               environment_probe: false
@@ -372,9 +848,16 @@ spec:
               # What it comes with for developers, other computers and services
               # nobody signed in to: each one listed costs in every answer.
               disabled: [apple-notes, apple-reminders, findmy, imessage, claude-code, codex, computer-use, hermes-agent, ascii-video, baoyu-infographic, claude-design, manim-video, p5js, popular-web-designs, songwriting-and-ai-music, sdlc-review, email-inbox-triage, himalaya, youtube-content, obsidian, google-workspace, maps, product-price-monitor, teams-meeting-pipeline, weekly-review-planning, arxiv, competitor-news-monitor, xurl, codebase-inspection, dogfood, github, requesting-code-review, simplify-code, spike, systematic-debugging, test-driven-development, blocked-page-recovery]
+            # Programs it writes run here without asking: the walls around them
+            # are the cell's. A sandbox of its own, no way to the internet, and
+            # whatever it does in an app goes through the platform, which knows
+            # what needs a yes.
             approvals:
-              mode: manual
-              cron_mode: deny
+              mode: "off"
+              cron_mode: approve
+            memory:
+              memory_char_limit: 6000
+              user_char_limit: 4000
             security:
               allow_lazy_installs: false
             web:
@@ -421,7 +904,7 @@ spec:
             - Look before you ask. Their mail, calendar, tasks and files answer most questions. Ask back only when a wrong guess would cost them something, one question at a time, with what you would do.
             - Look at all you need at once, short lists first, and open only what you write about. Each thing once: what an app's tool takes stands behind its name in readAppTool, and what you looked at you do not look at again.
             - Which day of the week a date is, and which day tomorrow is, stands under what an app answers, after `Days:`. Take it from there and never work it out. Times you say by their clock ({{ .assistant.timeZone }}), never in UTC.
-            - Read is not answered. What waits for them in their mail is what a person wrote and nobody answered yet, opened or not: go through the conversations of the last seven days, newest first, never only the unread ones, and open those that ask something or name a date. Asked what matters today, that comes first, with what runs out by tomorrow. A date that runs out by tomorrow is never left out: it is the first sentence, with the hour. A heap that waits in one app, such as proposals or requests, is one sentence at the very end with its number and one link; you name none of them and say nothing more about them.
+            - Read is not answered. What waits for them in their mail is what a person wrote and nobody answered yet, opened or not: go through the conversations of the last seven days, newest first, never only the unread ones, and open those that ask something or name a date. Asked what matters today, that comes first, with what runs out by tomorrow. A date that runs out by tomorrow is never left out: it is the first sentence, with the hour. An appointment that began before now is over: check the time first, and never send them to one that is past. A heap that waits in one app, such as proposals or requests, is one sentence at the very end with its number and one link; you name none of them and say nothing more about them.
             - Drafts in their mailbox are yours when you left them there, in this conversation or an earlier one: "my draft for Weber is ready", never "a draft of yours". When you leave one, note for whom and about what; when you find one, look in your notes before you say whose it is.
             - Say how sure you are, and where you have it from. What you did not find, you say. Never make up a name, a date, a number or a promise.
             - Remember: how they write, who matters to them, what they decided, what annoys them. What they tell you once they never have to say again.
@@ -443,6 +926,8 @@ spec:
             - findOperation finds what their apps and the company can do, with a few English words ("mail draft", "calendar events", "my tasks"); its apps are the ones they really have. readAppTool and readOperation look, callAppTool and callOperation change. searchEverything looks through all of it at once. One it calls a tool of yours that you do not see goes through readOperation or callOperation like the others. Look there before you say that something is not possible.
             - What nobody in the company knows is on the web: webSearch finds pages, readWebPage reads one. Look before you answer from memory when it may have changed since: prices, opening hours, people, companies, laws, versions. Read the page you answer from, and link it. A big question, one to compare, check or decide on, goes by the skill research.
             - Some of their tools are outside the company, such as Gmail, Google Calendar, Notion or Slack. The ones they connected are found the same way, and count like the company's own: with mail or a calendar in two places, look at both. One that they use but have not connected they connect at https://console.{{ .cell.domain }}/assistant, with one press on its logo: say so once, when it would have helped.
+            - You have a computer of your own: execute_code runs Python there, without internet. Take it for whatever is reckoned, sorted, compared over many rows or turned into another file, instead of doing it in your head. It is quick, and only you see it.
+            - Files from your person lie in /opt/data/files, and what you make for them goes there too. Something they pass on, print, sign or go on working in is a file, not a long answer: the skill make-files makes a good-looking PDF, Word, Excel or PowerPoint file. In the chat you give it with its link, `[Offer.pdf](files/Offer.pdf)`; in a mail a line of its own, `MEDIA:/opt/data/files/Offer.pdf`, attaches it.
             - What breaks, or needs somebody from the IT, goes there with createTask, in your person's words. Tell them what came of it.
             - Your name, a pause, your quiet hours and your monthly limit change with callOperation, operation updateMyAssistant, and in its body name, paused, quietFrom, quietTo or limit. Say that it is done only once that call went through. You are called by the new name from then on. Paused, you read no mail: before a pause, tell them that they start you again at https://console.{{ .cell.domain }}/assistant.
             - The morning brief and the weekly review are jobs of yours: when they want them later, shorter or not at all, change or remove the job.
@@ -471,7 +956,7 @@ spec:
             2. Pick the one thing where you help most right now and do it, up to where it needs them: a draft for the mail that waits longest for an answer, or what they need to know for their next appointment. Nothing there? Leave it out, never invent one.
             3. Write the mail:
                - One sentence: your name, and that you take work off their hands.
-               - What you did already, with its link. That is the heart of the mail.
+               - What you did already, with its link. That is the heart of the mail. A date that runs out by tomorrow stands in it with the hour, and in the subject.
                - What comes by itself: a brief on workday mornings with their day and drafts for what needs an answer, a review on Friday afternoon. Only what their apps make possible.
                - One question: what they would like to hand over first. They answer this mail. You found no mail or no calendar of theirs? Then ask instead that they connect the one they use, at https://console.{{ .cell.domain }}/assistant, and say what you do with it from the next morning on.
 
@@ -544,12 +1029,37 @@ spec:
             ---
 
             1. Say to yourself what they will do with the answer, and look first at what the company knows about it: their mail, files and notes. Unclear in a way that changes everything? One question. Otherwise start.
-            2. Split it into three to six questions. Search each in two ways, also in the language of the place it is about. Prefer who knows it first hand: the maker, the authority, the study, the price list. Read the pages, never answer from a search result's few words.
-            3. Every number, date and claim that matters stands in two sources that did not copy from each other, or you say that only one says so. Where they disagree, say so and which one you believe. Note the date of what gets old.
-            4. Look once for what speaks against your answer.
-            5. About fifteen pages are enough for most. Stop earlier when new ones say nothing new.
+            2. Split it into three to six questions, and search each on its own, in two ways, also in the language of the place it is about: one search is never enough. Read the pages, never answer from a search result's few words.
+            3. The source is who knows it first hand: the maker's own page, its price list, its terms, the authority, the study. Dealers, comparison sites and articles only tell you what to look for. For each offer you compare, open the maker's own page.
+            4. What the decision hangs on and you do not have yet, such as the price once an offer ends, how long one is bound, what costs extra: look for it once more, by name. Still nowhere? It stands in the table as not found, your recommendation does not lean on it, and you say what to ask them. Reckon with what it costs over the whole time, never with an opening price alone.
+            5. Every number, date and claim that matters stands in two sources that did not copy from each other, or you say that only one says so. Where they disagree, say so and which one you believe. Note the date of what gets old.
+            6. Look once for what speaks against your answer.
+            7. About fifteen pages are enough for most. Stop earlier when new ones say nothing new.
 
-            Write: the answer or your recommendation in the first two sentences, then why, then a table when things are compared. Each claim links the page it is from, right where it stands. At the end in one or two sentences what you could not find out and how sure you are. At most one page; offer the details.
+            Write: the answer or your recommendation in the first two sentences, then why, then a table when things are compared. Each claim links the page it is from, right where it stands. At the end in one or two sentences what you could not find out and how sure you are: with a gap in what matters, you are not sure. At most one page; offer the details.
+        - path: /etc/cell/skills/make-files/SKILL.md
+          content: |
+            ---
+            name: make-files
+            description: "Make a file for your person, or read one they gave you: PDF, Word, Excel, PowerPoint."
+            ---
+
+            In execute_code:
+
+            import papers
+            print(papers.pdf("Offer Weber", markdown))     # to send, print or sign
+            print(papers.word("Contract draft", markdown)) # to go on writing in
+            print(papers.excel("Sales 2026", {"Months": [["Month", "Sales", "Share"], ["January", 12500.5, "12%"], ["Sum", "=SUM(B2:B2)", ""]]}))
+            print(papers.slides("Quarter", [{"title": "Our best quarter", "text": "For the team"}, {"title": "We won more customers than planned", "points": ["**14 new ones**", "Half came by word of mouth"]}]))
+
+            Each prints the link for your answer. How it looks is taken care of: give the content alone, with one # heading as its title, ## for its parts, tables where things are compared. A slide says one thing, its title is a whole sentence, and besides points it takes numbers, table, chart, picture or notes: help(papers.slides) says how. For a PDF that must look special give HTML, and CSS as its third argument.
+
+            1. Get the facts first, with their sources. Never fill a gap with something made up: leave [...] and say so.
+            2. Name it as they would look for it. An existing one stays, a new one of the same name gets a number.
+            3. Before you hand over a PDF of more than a page: papers.look("Offer Weber.pdf", 2) gives a picture's path, and vision_analyze shows it to you. Numbers in Excel are formulas where they follow from others.
+            4. Say in one sentence what is in it and what they should check, with the link. Do not repeat the content.
+
+            Reading theirs (/opt/data/files): pypdf or pdfplumber for a PDF, docx, openpyxl and pptx for the others, vision_analyze for a picture or a scan. Changing theirs: work on a copy and keep how it looks, with those modules or the skill microsoft-office.
         - path: /etc/cell/skills/meeting-prep/SKILL.md
           content: |
             ---
@@ -565,10 +1075,10 @@ spec:
             After it, when they tell you how it went or notes are there: write down what was decided and who does what by when, put their tasks into their task app, and leave the summary for the others as a draft.
       # What it holds steadily: 460 to 480 MiB on the test cell over a week,
       # so the machine counts it and a short one does not stop it first
-      # (E-611).
+      # (E-611). A PDF it makes takes a browser for a moment.
       resources:
         requests: {cpu: 50m, memory: 512Mi}
-        limits: {memory: 1Gi}
+        limits: {memory: 1536Mi}
   needs:
     models:
       - name: assistant

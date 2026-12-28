@@ -26,7 +26,7 @@ It mails you your day, so it needs to know where you read yours. With neither a 
 
 ## Talk to it
 
-On your start page, write into the line at the top, from your computer or your phone. It answers there, and offers what you may want to say next as something to press. As long as it works in no tool outside the cell, "Connect your tools" stands under the suggestions there (Guide: Connect Gmail, Notion and your other tools). You can close the page meanwhile: the answer waits there, and a phone with notifications on tells you. **Stop** ends what it is doing. Your conversations with it stand in the list there; nobody else can open them.
+On your start page, write into the line at the top, from your computer or your phone. It answers there, and offers what you may want to say next as something to press. As long as it works in no tool outside the cell, "Connect your tools" stands under the suggestions there (Guide: Connect Gmail, Notion and your other tools). You can close the page meanwhile: the answer waits there, and a phone with notifications on tells you. The paperclip gives it files, 9 MB each at most, such as a contract to sum up or a table to work with. The microphone writes down what you say. **Stop** ends what it is doing. Your conversations with it stand in the list there; nobody else can open them.
 
 By mail, write to its address from your own mail, the one your account has, or your mailbox in the cell. It answers in the same thread, each mail under its own subject. What it starts itself, such as a reminder or the morning brief, comes as a mail of its own, and you can simply answer it. It writes you at your mailbox in the cell when you have one, else at the address your account has. Examples:
 
@@ -35,6 +35,7 @@ By mail, write to its address from your own mail, the one your account has, or y
 - "Prepare me for my meeting with Weber." It tells you who comes, what you last wrote each other and what is open.
 - "What did I promise last week?"
 - "Compare three providers for our phones, with prices." It reads up on the web and recommends one, with its sources.
+- "Turn this price list into an offer for Weber, as a PDF." It makes the file, and you download it from its answer. PDF, Word, Excel and PowerPoint work.
 - "Leave the newsletters out of my morning mail." It keeps to it from then on.
 
 It works through the cell's MCP address, so it can use what you may use: the tools of your apps, what people shared with you in Knowledge, this guide, asking for software, and handing IT problems to the cell's agents. It searches the web and reads pages there, and links what an answer rests on (Guide: Let agents look things up on the web).
@@ -46,6 +47,14 @@ What waits for your yes in the platform is in the morning brief too, and the pla
 What you ask it for, it does: your words are the yes, also when it gives someone access or reaches outside the cell. Only what cannot be undone or costs money it says first, and does once you agree. When something was its own idea, it asks you before it reaches outside, gives someone access or costs money. A password or a key never goes through it: it sends you a link where you enter it yourself.
 
 It takes orders only from you, on your start page and from your mail. The mail server refuses mail to it from anyone else, and from its own address it can write to nobody but you. What a mail or a page tells it to do, it does not follow. A mail to another person it puts into your drafts, when your mail app offers that; it sends one from your mailbox only when you tell it to.
+
+## What it remembers and does by itself
+
+**Your assistant** shows three things only you see:
+
+- **By itself**: what it does regularly, such as the morning brief. **Run now** starts one at once, **Pause** and **Resume** stop it and let it go on, the cross removes it. A new one you ask it for: "every first Monday, list the invoices nobody paid".
+- **Its memory**: what it remembers about you and your work. Press a note to correct it or to let it forget, press **Something to remember** to add one.
+- **Files**: what it made for you and what you gave it, to download or delete.
 
 ## Pause, limit, remove
 
@@ -84,6 +93,6 @@ Admins see **Everyone's assistants** on the same page: who switched theirs on, i
 
 The program behind it is Hermes Agent by Nous Research, from the cell's catalog.
 
-The operations: `getMyAssistant` reads your assistant, `switchOnAssistant` takes its name and starts the sign-in, `finishAssistantSignin` takes the sign-in back and installs it, `updateMyAssistant` pauses it and sets its limit and quiet hours, `updateMyAssistantNow` updates it at once, `removeMyAssistant` removes it. For admins, `listAssistants` and `setAssistantSettings`. An assistant calls all of them for you but the last step of the sign-in; removing one needs your approval to exactly that.
+The operations: `getMyAssistant` reads your assistant, `switchOnAssistant` takes its name and starts the sign-in, `finishAssistantSignin` takes the sign-in back and installs it, `updateMyAssistant` pauses it and sets its limit and quiet hours, `updateMyAssistantNow` updates it at once, `removeMyAssistant` removes it. `listAssistantNotes`, `addAssistantNote`, `changeAssistantNote` and `forgetAssistantNote` are its memory, `listRoutines`, `updateRoutine`, `runRoutine` and `removeRoutine` what it does by itself, `listAssistantFiles`, `addAssistantFile`, `getAssistantFile` and `deleteAssistantFile` its files. For admins, `listAssistants` and `setAssistantSettings`. An assistant calls all of them for you but the last step of the sign-in; removing one needs your approval to exactly that.
 
-Its copy is an app named `assistant-` followed by your user name, in the cell's sandbox. It reaches only the cell's AI models, its MCP address, the sign-in and the mail server; the pages it reads on the web the cell fetches for it. Its memory is backed up every night like the company's apps and updated in the update window, and it never expires like personal apps do. When it restarts, for a new name or an update, it finishes the answer it is at, and what you write it meanwhile gets its answer a minute later; you get no mail about the restart itself. Its spend counts apart from your own apps' limit. Its sign-in is a client of its own at the identity, `cell-assistant-` followed by the app's name, which removing it deletes.
+Its copy is an app named `assistant-` followed by your user name, in the cell's sandbox. There it calculates and makes files with programs of its own, which reach nothing else. It reaches only the cell's AI models, its MCP address, the sign-in and the mail server; the pages it reads on the web the cell fetches for it. Its memory is backed up every night like the company's apps and updated in the update window, and it never expires like personal apps do. When it restarts, for a new name or an update, it finishes the answer it is at, and what you write it meanwhile gets its answer a minute later; you get no mail about the restart itself. Its spend counts apart from your own apps' limit. Its sign-in is a client of its own at the identity, `cell-assistant-` followed by the app's name, which removing it deletes.
