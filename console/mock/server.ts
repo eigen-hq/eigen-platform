@@ -2112,6 +2112,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (link) {
         const page = /^https:\/\/huggingface\.co\/([\w.-]+)\/([\w.-]+)/.exec(link);
         if (!page) throw new Refused(400, "This is no link to a model | It has to lead to the model's page or its file. | Copy it from the address bar. It looks like https://huggingface.co/google/gemma-4-E4B-it.");
+        const has = OPEN_MODELS.find((m) => m.page!.toLowerCase() === page[0].toLowerCase());
+        if (has) return [view(has)];
         const title = page[2]!.replace(/-GGUF$/i, "");
         return [view({ name: title.toLowerCase().replace(/[^a-z0-9]+/g, "-"), title, maker: page[1], license: "mit", page: link, file: `https://huggingface.co/${page[1]}/${page[2]}/resolve/0a1b2c/${title}-Q4_K_M.gguf`, size: 2_490_000_000, memory: "4Gi", storage: "3Gi" })];
       }

@@ -185,6 +185,9 @@ func (s *Server) readModelLink(ctx context.Context, link string) (m cell.OpenMod
 		return m, errorf(http.StatusBadRequest, "This page shows no single model | I need the page of the one you want. | Open the model there and copy the address of its page.")
 	}
 	owner, repo, rev, file := p[1], p[2], p[3], p[4]
+	if known := knownModel(owner+"/"+repo, file); known != nil {
+		return *known, nil
+	}
 	// A page of the maker often holds the original, which only machines with
 	// graphics cards run; the smaller files are in a page beside it.
 	pages := []string{owner + "/" + repo}
@@ -240,6 +243,18 @@ func (s *Server) mayFollow(ctx context.Context, link string, u *url.URL, atHub b
 		}
 	}
 	return s.cameUp(ctx, link, u.Host+u.Path)
+}
+
+// knownModel is the one of the list a link leads to: to its maker's page, or
+// to the page its file comes from, unless the link names another file there.
+func knownModel(page, file string) *cell.OpenModel {
+	for i, m := range cell.OpenModels {
+		from, own, _ := strings.Cut(strings.TrimPrefix(m.File, modelHub+"/"), "/resolve/")
+		if (strings.EqualFold(m.Page, modelHub+"/"+page) || strings.EqualFold(from, page)) && (file == "" || strings.HasSuffix(own, "/"+file)) {
+			return &cell.OpenModels[i]
+		}
+	}
+	return nil
 }
 
 type hubPage struct {
