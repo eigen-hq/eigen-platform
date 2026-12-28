@@ -1,8 +1,17 @@
+<script lang="ts" module>
+  import type { IconName } from "@cell/ui/icons";
+  /** One way people take often: a page, or something this page opens. */
+  export type Deed = { icon: IconName; label: string; href?: string; go?: () => void };
+</script>
+
 <script lang="ts">
   // The agent at the end of an area page (E-552, E-561): asked here, it
   // answers here, in the same band, with what it needs from you right under
   // its words. The first question becomes a task about this place; the next
-  // ones go on in it.
+  // ones go on in it. With deeds it is what a page is opened for (E-1610): it
+  // stands under what waits, one says it in a sentence, and beside that are
+  // the ways taken most, each one press.
+  import Icon from "@cell/ui/Icon.svelte";
   import type { Followed } from "../talk/follow.svelte";
   import Where from "../talk/Where.svelte";
   import Talk from "../talk/Talk.svelte";
@@ -17,6 +26,7 @@
     placeholder,
     about,
     suggest = [],
+    deeds = [],
   }: {
     title: string;
     /** Only what the title and the placeholder do not say. */
@@ -26,7 +36,10 @@
     about: string;
     /** Questions people often ask here, one tap each. */
     suggest?: string[];
+    /** What people come to this page for, the most frequent first; what is false is left out. */
+    deeds?: (Deed | false | null | undefined)[];
   } = $props();
+  const ways = $derived(deeds.filter((x): x is Deed => !!x));
 
   let task = $state("");
   let followed = $state.raw<Followed | null>(null);
@@ -38,17 +51,85 @@
   });
 </script>
 
-{#if ask.can}
-  <section class="dsec dask" class:open={!!task}><Fence>
-    <div class="da-h"><h2>{title}</h2>{#if sub}<small>{sub}</small>{/if}</div>
+{#snippet row()}
+  {#each ways as w (w.label)}
+    {#if w.href}<a class="way" href={w.href}><Icon name={w.icon} size={15} />{w.label}</a>
+    {:else}<button type="button" class="way" onclick={w.go}><Icon name={w.icon} size={15} />{w.label}</button>{/if}
+  {/each}
+{/snippet}
+
+{#if ask.can && (ask.brain || !ways.length)}
+  <section class="dsec dask" class:open={!!task} class:lead={ways.length > 0}><Fence>
+    <div class="da-h" class:vh={ways.length > 0 && !task}><h2>{title}</h2>{#if sub}<small>{sub}</small>{/if}</div>
     {#if task && followed?.t}
       <div class="da-w"><Where f={followed} small /><button type="button" class="lk" onclick={() => (task = "")}>Ask something else</button><a class="lk" href="/agents/{encodeURIComponent(task)}">Open as a page ›</a></div>
     {/if}
-    <Talk bind:task bind:followed at="band" face {placeholder} {suggest} about={`the console page ${about}`} {item} />
+    <Talk bind:task bind:followed at="band" face {placeholder} {suggest} lead={ways.length ? row : undefined} about={`the console page ${about}`} {item} />
   </Fence></section>
+{:else if ways.length}
+  <div class="ways" role="group" aria-label={title}>{@render row()}</div>
 {/if}
 
 <style>
+  /* What the page is opened for: the box over the whole width, the ways under it. */
+  .dsec.dask.lead:not(.open) {
+    display: block;
+    padding: var(--s4);
+  }
+  .dsec.dask.lead :global(.tk-box) {
+    order: 1;
+  }
+  .dsec.dask.lead :global(.tk-sug) {
+    order: 2;
+  }
+  .way {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 14px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background var(--d1) var(--ease), color var(--d1) var(--ease);
+  }
+  .way:hover {
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  .ways .way {
+    background: var(--surface);
+  }
+  .ways .way:hover {
+    background: var(--ink);
+  }
+  /* The box says it already; whoever listens still hears what the part is for. */
+  .vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ways {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+  @media (pointer: coarse) {
+    .way {
+      min-height: 44px;
+    }
+  }
   .da-w {
     display: flex;
     flex-wrap: wrap;

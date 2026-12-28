@@ -53,6 +53,7 @@
     placeholder = "Ask me or give me a task …",
     face = false,
     before,
+    lead,
     after,
     followed = $bindable(null),
     ongone,
@@ -75,6 +76,8 @@
     face?: boolean;
     /** What goes first in the thread, such as something the agent noticed. */
     before?: Snippet;
+    /** What stands in one row with the ideas, before them, such as the ways a page is opened for. */
+    lead?: Snippet;
     /** What stands under the ideas before anything is asked, such as what one may go on with. */
     after?: Snippet;
     /** The task as it is followed, for what stands around the conversation. */
@@ -663,8 +666,8 @@
   {#if !ask.brain && !task && at !== "page"}
     <div class="tk-off">{#if face || at === "dock"}<Mascot mood="neutral" size={28} />{/if}<p>{!ask.duty ? "I can help here as soon as I have an AI model to think with." : ask.duty === signedIn()?.username ? "Your own assistant does my work here. Ask it in its own window: it sees everything I would." : `The assistant of ${ask.duty} does my work here. To ask me on this page too, I need an AI of my own.`}</p><a class="b p" href={ask.duty && ask.duty === signedIn()?.username ? "/assistant" : "/ai"}>{!ask.duty ? "Give me one" : ask.duty === signedIn()?.username ? "Your assistant" : "Give me one"}</a></div>
   {:else}
-  {#if ideas.length}
-    <div class="tk-sug" class:next={!!task} role="group" aria-label={task ? "What you may want next" : "What people often ask here"}>{#each ideas as s, i}<button type="button" style:--i={i} onclick={() => send(s)}>{s}</button>{/each}</div>
+  {#if ideas.length || (lead && !task && !pending)}
+    <div class="tk-sug" class:next={!!task} role="group" aria-label={task ? "What you may want next" : "What people often ask here"}>{#if lead && !task && !pending}{@render lead()}{/if}{#each ideas as s, i}<button type="button" style:--i={i} onclick={() => send(s)}>{s}</button>{/each}</div>
   {/if}
 
   {#if after && !task && !pending}{@render after()}{/if}

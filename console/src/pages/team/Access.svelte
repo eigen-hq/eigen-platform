@@ -21,6 +21,7 @@
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
+  import More from "../../ds/page/More.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
@@ -125,6 +126,20 @@
   {#if removedSaid}<div class="dwrap"><Notice>{removedSaid}</Notice></div>{/if}
   {#if lost.length}<p class="dwrap missed">I could not read {lostWords(lost)} just now. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
+  <div class="dgrid lead">
+    <Offers about="Access" {offers} />
+    <AskBand
+      title="Should someone be allowed more?"
+      placeholder="Sales may use the CRM too"
+      about="Access"
+      deeds={admin ? [
+        { icon: "team", label: "New group", go: () => (sheet = "new") },
+        (d.security?.admins ?? []).length > 0 && { icon: "key", label: "Add an admin", go: () => show("cell-admins") },
+      ] : []}
+      suggest={[...(apps[0] ? [`Who can open ${apps[0].title || apps[0].name}?`] : []), ...(d.agents ? ["What may the agents do alone?"] : [])]}
+    />
+  </div>
+
   <div class="dh">
     <span class="ct"><Icon name="team" /><h2>{WHO}</h2></span>
     {#if apps.length}<button class="b sm" onclick={exportList}><Icon name="files" />Export as a list</button>{/if}
@@ -136,15 +151,23 @@
   </div>
 
   <div class="dgrid">
-    <Offers about="Access" {offers} />
-    <AskBand title="Should someone be allowed more?" sub="" placeholder="Sales may use the CRM too" about="Access" suggest={[...(apps[0] ? [`Who can open ${apps[0].title || apps[0].name}?`] : []), "Someone needs another app", ...(d.agents ? ["What may the agents do alone?"] : [])]} />
     {#if d.agents?.length}<Alone {d} {admin} {title} deciders={people.filter((u) => u.active && u.groups.includes("cell-admins")).map((u) => initials(nameOf(u)))} onchanged={() => load()} />{/if}
-    {#if d.policy}<SignIn {d} {admin} people={people.filter((u) => u.active)} apps={apps.filter((a) => !a.open)} />{/if}
-    {#if d.groups.some((g) => ROLES.some((r) => r.group === g.name))}<Roles groups={d.groups} {people} onpick={show} />{/if}
-    {#if d.sso}<Sso {d} {admin} {people} onscript={admin && (prefs.tech || d.users.some((u) => u.machine)) ? () => (sheet = "script") : undefined} onchanged={() => load()} />{/if}
+    <More
+      title="Rules and other ways in"
+      wide
+      lines={[
+        !!d.policy && { key: "sign-in", icon: "login", name: "Signing in", is: d.policy.secondFactorRequired ? "password and phone" : "password alone is enough", tone: d.policy.secondFactorRequired ? undefined : "warn", body: signingIn, wide: true },
+        d.groups.some((g) => ROLES.some((r) => r.group === g.name)) && { key: "roles", icon: "home", name: "Console roles", is: plural((d.groups.find((g) => g.name === "cell-admins")?.members ?? []).filter((m) => people.some((u) => u.username === m)).length, "admin"), body: roles },
+        !!d.sso && { key: "services", icon: "globe", name: "Other services", is: d.sso.length ? `${d.sso.length} with your accounts` : "none yet", body: services },
+      ]}
+    />
     {#if mine[0]}<Last text="Last here: {lastSaid(mine[0], d)}" href="/audit" label="access" did={didOf(mine)} />{/if}
   </div>
 {/if}
+
+{#snippet signingIn()}{#if d}<SignIn {d} {admin} people={people.filter((u) => u.active)} apps={apps.filter((a) => !a.open)} />{/if}{/snippet}
+{#snippet roles()}{#if d}<Roles groups={d.groups} {people} onpick={show} />{/if}{/snippet}
+{#snippet services()}{#if d}<Sso {d} {admin} {people} onscript={admin && (prefs.tech || d.users.some((u) => u.machine)) ? () => (sheet = "script") : undefined} onchanged={() => load()} />{/if}{/snippet}
 
 {#if d && sheet === "new"}
   <Sheet title="New group" icon="plus" onclose={() => (sheet = null)}>
