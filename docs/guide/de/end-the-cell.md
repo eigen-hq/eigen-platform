@@ -1,7 +1,7 @@
 ---
 title: "Die Plattform anhalten oder löschen"
 summary: "Halte die ganze Plattform an und behalte ihre Daten für später, leere den Server und behalte die Backups, oder lösche alles endgültig. Und wie sie zurückkommt."
-english: ee2b33c61b75
+english: b01a8b0ebbfb
 ---
 
 Nutze das, wenn die Firma die Plattform eine Weile nicht braucht, den Server neu aufsetzt oder alles weg haben will. Eine Frage entscheidet: Was soll bleiben? Um auf einen anderen Server zu gehen, zieh stattdessen um (Anleitung: Den Server wechseln oder ganz aufhören).
@@ -16,7 +16,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Sag zuerst dem Team Bescheid, e
 
 ## Anhalten oder löschen
 
-1. Öffne Backups, `https://console.{{domain}}/backups`, geh zu **Alles mitnehmen** und klicke auf **Anhalten oder löschen**.
+1. Öffne Backups, `https://console.{{domain}}/backups`, klicke auf **Gehen, anhalten oder löschen** und dort auf **Anhalten oder löschen**.
 2. Wähle unter **Was soll bleiben?** und klicke auf **Weiter**. Noch ist nichts passiert.
 3. Lies, was du gleich tust: was **Unwiederbringlich weg** ist oder nur anhält, was **Bleibt**, und wie die Plattform zurückkommt. Bei **Alle Daten** kopiere den Befehl dafür und bewahre ihn auf: Diese Seite verschwindet mit der Plattform. Bei **Nur die Backups** klicke auf **Notfallblatt herunterladen**, falls niemand das aktuelle hat: Ohne es kann niemand die Backups öffnen. **Zurück** ändert deine Wahl.
 4. Tippe die Adresse der Plattform ein und klicke auf **Plattform anhalten**, **Löschen, Backups behalten** oder **Alles endgültig löschen**.

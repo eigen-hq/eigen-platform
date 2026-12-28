@@ -1,7 +1,7 @@
 ---
 title: "Helfen, wenn die Anmeldung nicht klappt"
 summary: "Bei einem vergessenen Passwort hilft man sich selbst. Was du bei einem verlorenen Handy, einem gestohlenen Passwort oder einem gesperrten Konto tust."
-english: ad969f50e916
+english: a168730fb6f4
 ---
 
 Die meisten kommen allein wieder hinein: Die Anmeldeseite schickt ihnen einen Link für ein neues Passwort. Du hilfst, wenn das Handy weg ist, das Konto gesperrt ist oder keine Mail ankommt. Alles beginnt auf dem Blatt der Person: Öffne Team, `https://console.{{domain}}/team`, und klicke im Organigramm oder bei den Karten auf sie. Wer Hilfe braucht, steht oft schon unter **Fällt auf**.
@@ -33,7 +33,7 @@ Hinweis: Ein neuer Link allein genügt dafür nicht, „Passwort vergessen?“ a
 
 ## Jemand hat ein neues Handy
 
-Ist das alte noch da, braucht die Person niemanden: In den Einstellungen klickt sie unter **Wie du dich anmeldest** auf **Neues Handy**, scannt den Code mit dem neuen und entfernt das alte (Anleitung: Wie die Anmeldung funktioniert). Nur wenn ein Handy weg ist, musst du es zurücksetzen.
+Ist das alte noch da, braucht die Person niemanden: In den Einstellungen klickt sie unter **Passwort und Handy** auf **Neues Handy**, scannt den Code mit dem neuen und entfernt das alte (Anleitung: Wie die Anmeldung funktioniert). Nur wenn ein Handy weg ist, musst du es zurücksetzen.
 
 ## Das Handy ist verloren
 

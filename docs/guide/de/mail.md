@@ -1,7 +1,7 @@
 ---
 title: "Den Mailversand einrichten"
 summary: "Wähle, wie die Plattform Einladungen und Warnungen verschickt, über ihren eigenen Mailserver oder einen anderen, und halte ihre Mails aus dem Spam."
-english: 865f1da75b4e
+english: 754bf0e3f91a
 ---
 
 Die Plattform verschickt selbst Mails: Einladungen an neue Personen und Warnungen an die Admins. Bis du festlegst, wie, geht nichts kaputt: Einladungen bekommst du als Links zum Weitergeben, und Warnungen stehen in der Console.
@@ -15,9 +15,9 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Wähle einen Weg:
 
 1. Bitte deinen Hoster, für deinen Server ausgehende Mail auf Port 25 zu erlauben. Viele, auch Hetzner, sperren ihn bei neuen Servern, bis du darum bittest.
 2. Setze beim Hoster den Reverse-DNS-Eintrag (PTR) des Servers auf `mail.{{domain}}`.
-3. Öffne Mail, `https://console.{{domain}}/mail`. Unter **Adresse und Versand** steht bei **Einträge deiner Domain** jeder DNS-Eintrag, den deine Domain braucht, mit seinem genauen Wert. Läuft der Server, zeigt sie **Einträge** unter **Zustellung**.
+3. Öffne Mail, `https://console.{{domain}}/mail`. Klicke auf **Adresse und Versand**. Dort steht bei **Einträge deiner Domain** jeder DNS-Eintrag, den deine Domain braucht, mit seinem genauen Wert. Läuft der Server, zeigt sie **Einträge** unter **Zustellung**.
 4. Trag sie bei deinem Domain-Anbieter ein: SPF, DKIM und DMARC, und MX, wenn dein Team Postfächer bekommt. Ergänze einen vorhandenen SPF-Eintrag, erstelle nie einen zweiten. Bei jedem steht **Eingetragen**, sobald das DNS damit antwortet. Nimmt dein DNS dynamische Updates an, setzt die Plattform sie selbst (Anleitung: DNS-Einträge von der Plattform setzen lassen).
-5. Klicke unter **Adresse und Versand** auf **Eigenen Server nehmen**. Die Plattform prüft, ob sie die Mailserver der Adressen in deinem Team erreicht. Läuft ihr eigener noch nicht, startet er jetzt: Beim ersten Mal dauert das bis zu zwei Minuten, ein Hinweis auf der Seite sagt es, und du lässt nur die Seite offen.
+5. Klicke auf **Adresse und Versand** und dann auf **Eigenen Server nehmen**. Die Plattform prüft, ob sie die Mailserver der Adressen in deinem Team erreicht. Läuft ihr eigener noch nicht, startet er jetzt: Beim ersten Mal dauert das bis zu zwei Minuten, ein Hinweis auf der Seite sagt es, und du lässt nur die Seite offen.
 
 Ergebnis: Unter **Adresse und Versand** steht, dass der eigene Server die Mails verschickt, von `cell@{{domain}}`. **Zustellung** zeigt den Weg deiner Mails hinaus und herein, mit jeder Prüfung anderer Mailserver als Station.
 

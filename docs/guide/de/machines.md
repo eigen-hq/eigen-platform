@@ -1,7 +1,7 @@
 ---
 title: "Einen Server hinzufügen"
 summary: "Gib der Plattform mit einem weiteren Server mehr Platz, und sag, wo er steht."
-english: 4d9f0f248484
+english: 6bf76d3131a9
 ---
 
 Die Plattform läuft auf einem Server oder auf mehreren: deinen eigenen, bei einem Hoster gemieteten, im Büro oder virtuellen. Füge einen hinzu, wenn sie um mehr Platz bittet, oder damit eine App eine zweite Kopie ihrer Daten behält und den Verlust eines Servers übersteht.
@@ -54,7 +54,7 @@ Um das zu beenden, klicke auf **Ändern** und dann auf **Nicht mehr selbst buche
 
 Deine Apps bekommen den Arbeitsspeicher zuerst. Drei Dienste der Plattform laufen nur, wo dafür etwas übrig ist: **Prüfung auf Schadsoftware** (Dateien und Mails), **Spracheingabe** (das Mikrofon im Fragefeld) und **Vorlesen** (meine Antworten, gesprochen). Eine neue Plattform startet ohne sie: Die Prüfung kommt mit dem ersten Postfach oder der ersten App, die ihre Dateien prüfen lässt, die anderen beiden, sobald du sie in der Ersteinrichtung wählst, auf **Einschalten** klickst oder eine App installierst, die sie braucht. Auf einem kleinen Server warten dann manche davon. Das ist kein Fehler, alles andere funktioniert.
 
-1. Öffne Server und sieh dir **Läuft, solange Platz ist** an. Bei jedem der drei steht, ob er läuft, wartet oder aus ist, und worauf du solange verzichtest.
+1. Öffne Server und klicke auf **Läuft, solange Platz ist**. Bei jedem der drei steht, ob er läuft, wartet oder aus ist, und worauf du solange verzichtest.
 2. Ein wartender startet von selbst, sobald ein Server Platz hat und dabei ein Fünftel seines Arbeitsspeichers frei bleibt: wenn du einen Server hinzufügst oder eine App entfernst, die niemand braucht.
 3. Willst du ihn sofort, klicke auf **Trotzdem einschalten**, lies, was es für deine Apps heißt, und klicke noch einmal auf **Trotzdem einschalten**. Das steht nur da, wo ein Server überhaupt so viel Arbeitsspeicher hat.
 4. Um darauf zu verzichten, klicke auf **Ausschalten** (oder auf **Ohne weitermachen**, solange er wartet). **Einschalten** holt ihn zurück.

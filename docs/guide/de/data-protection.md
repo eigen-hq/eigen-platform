@@ -1,7 +1,7 @@
 ---
 title: "Welche Daten über Personen gespeichert sind und wie lange"
 summary: "Was die Plattform über Personen speichert und wann es von selbst gelöscht wird, wie alle ihre eigenen Daten mitnehmen und wie du ein Gespräch mit den Agenten früher löschst: deine Antwort auf Fragen zum Datenschutz (DSGVO)."
-english: b7c4beb0b3b4
+english: e8a2e3b48d6c
 ---
 
 Jemand aus dem Team, der Betriebsrat oder ein Kunde fragt, was ihr über Personen speichert und wie lange. Das Datenschutzrecht (die DSGVO) gibt ihnen ein Recht auf die Antwort und verlangt, nichts länger aufzubewahren als nötig. Um das Zweite kümmert sich die Plattform selbst: Was unten steht, wird gelöscht, wenn seine Zeit um ist, und niemand muss daran denken.
@@ -68,7 +68,7 @@ Von selbst schickt die Plattform nie etwas an eine Behörde.
 Das kann jede Person mit einem Klick, egal mit welcher Rolle, auch Gäste, und niemand muss sagen, warum.
 
 1. Öffne die Einstellungen, `https://console.{{domain}}/me`.
-2. Klicke unter **Was dir gehört** im Teil **Was über dich gespeichert ist** auf **Herunterladen**.
+2. Klicke auf **Was über dich gespeichert ist** und dann auf **Herunterladen**.
 3. Entpacke die Datei und öffne `your-data.html`.
 
 Ergebnis: eine Seite, die sagt, was die Plattform über dich speichert, wofür und wie lange: dein Konto, deine Gespräche mit den Agenten und wer sie sonst geöffnet hat, was sich die Agenten über dich gemerkt haben, was du im Wissen geschrieben hast, deine Anfragen, deine Computer, deine Anmeldungen und wie viel KI du genutzt hast. `your-data.json` enthält dasselbe für ein anderes Programm, und jedes Gespräch hat eine eigene Seite mit seinen Dateien.

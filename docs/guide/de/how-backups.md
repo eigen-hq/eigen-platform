@@ -1,7 +1,7 @@
 ---
 title: "Wie Backups deine Daten schützen"
 summary: "Was die Plattform kopiert, wie oft, wohin die Kopien gehen, wie lange sie bleiben und welcher Schlüssel sie schützt."
-english: 455526676dab
+english: bc42b4a0baea
 ---
 
 Ein Backup ist eine Kopie der Daten einer App von einem bestimmten Zeitpunkt, außerhalb der Plattform aufbewahrt. Geht eine App kaputt, löscht jemand aus Versehen Daten oder fällt ein Server aus, stellst du die Daten aus einer Kopie wieder her (Anleitung: Daten aus einem Backup wiederherstellen).
@@ -40,7 +40,7 @@ Jede Kopie bleibt 30 Tage, und die neuesten 3 jeder App bleiben, egal wie alt si
 
 Ist die ganze Plattform einmal weg, stellt diese eine Seite sie wieder her. Sie sagt in einfachen Schritten, was zu tun ist, und enthält den Code, der deine Backups öffnet.
 
-1. Öffne Backups, `https://console.{{domain}}/backups`, und wähle unter **Etwas wiederherstellen** **Alles**.
+1. Öffne Backups, `https://console.{{domain}}/backups`, klicke auf **Etwas wiederherstellen** und wähle **Alles**.
 2. Klicke unter **Dein Notfallblatt** auf **Herunterladen**.
 3. Speichere die Datei an zwei Orten, die ohne die Plattform funktionieren, etwa in deinem Passwortmanager und auf einem USB-Stick im Safe.
 

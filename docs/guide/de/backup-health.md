@@ -1,7 +1,7 @@
 ---
 title: "Prüfen, ob die Backups funktionieren"
 summary: "Sieh auf einen Blick, welche Apps ein brauchbares Backup haben, und was bei einer ohne zu tun ist."
-english: 57eb043ce4f7
+english: 5a945cb017ab
 ---
 
 Ein Backup, das nie jemand prüft, ist nur eine Hoffnung. Die Seite Backups zeigt das Dringendste zuerst, ein Blick sagt dir also, ob sich jede App wiederherstellen lässt.
@@ -12,7 +12,7 @@ Ein Backup, das nie jemand prüft, ist nur eine Hoffnung. Die Seite Backups zeig
 2. Lies darunter, was der Agent vorschlägt. Das steht nur da, wenn er dich braucht: kein Ziel, ein Ziel, das nicht antwortet, oder ein Ort, dem Kopien fehlen. Mit **Nachfragen** fragst du ihn dazu. Was er selbst kann, tut er ohne zu fragen, etwa ein Backup noch einmal versuchen.
 3. Sieh dir das Bild unter **Kopien** an: links deine Apps, rechts jeder Ort mit einer Kopie. Eine rote Markierung an einer App heißt, dass sie kein brauchbares Backup hat. Klicke auf die App, um ihre neueste Kopie und den Grund zu sehen, sie jetzt zu sichern oder wiederherzustellen.
 4. Sieh dir die Monde der letzten 14 Nächte an, rechts ist heute: Ein voller Mond heißt gesichert, einer in einem dünnen Ring brauchte einen zweiten Versuch, bei einem halben fehlt eine App, ein roter Ring heißt, es gibt keines. Die Zeile darunter sagt dasselbe. Klicke auf eine Nacht, um zu sehen, welche Apps gesichert sind, welche nicht und wann der nächste Versuch kommt. **Etwas wiederherstellen** geht von dieser Nacht aus.
-5. Sieh dir **Wiederherstellungstest** an, dort steht das Logo jeder App an dem Tag, an dem ihre Kopie ausprobiert wurde: Einmal in der Woche stellt die Plattform das neueste Backup jeder App als verborgene Kopie wieder her und prüft, ob sie startet. Eine, die nicht zurückkam, steht mit dem Grund da. **Kein Wiederherstellungstest** sagt nichts über das Backup: Es war etwa kein Platz für den Versuch.
+5. Klicke auf **Wiederherstellungstest**. Dort steht das Logo jeder App an dem Tag, an dem ihre Kopie ausprobiert wurde: Einmal in der Woche stellt die Plattform das neueste Backup jeder App als verborgene Kopie wieder her und prüft, ob sie startet. Eine, die nicht zurückkam, steht mit dem Grund da. **Kein Wiederherstellungstest** sagt nichts über das Backup: Es war etwa kein Platz für den Versuch.
 6. Für jede Liste klicke unter **Kopien** auf **Alle Backups und Einstellungen**: **Ohne brauchbares Backup** (**Keine Kopie**, **Fehlgeschlagen**, **Überfällig**, **Unvollständig**), **Nach App** mit einem kleinen Mond pro Tag, und **Verlauf**, wo sich ein Tag mit einem Fehler oder einem laufenden Backup von selbst öffnet.
 
 Ergebnis: Du weißt, welche Apps sicher sind, und kennst bei jeder anderen den Grund.

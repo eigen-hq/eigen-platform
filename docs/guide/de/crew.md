@@ -1,7 +1,7 @@
 ---
 title: "Festlegen, was die Agenten dürfen"
 summary: "Pausiere einen Agenten, lass ihn vorher fragen oder ändere sein Modell, seine Anweisungen, seine Aufgaben und seine Tools."
-english: 4f60d0a3af70
+english: 98665c8880e3
 ---
 
 Jeder Agent der Plattform hat ein eigenes Konto mit genau den Rechten, die du ihm gibst, und die Plattform prüft jeden seiner Aufrufe. Du kannst einen Agenten pausieren, ihn vor jeder Änderung fragen lassen oder einschränken, was er tun darf.
@@ -20,7 +20,7 @@ Ergebnis: Auf seiner Karte steht **Pausiert**. Er nimmt keine neue Aufgabe an, u
 
 ## Ein Recht geben oder nehmen
 
-Unter **Was sie dürfen** ist jede Zeile etwas, das ein Agent tun kann, etwa „Eine App neu starten“, mit einem Zeichen je Agent: ein Haken heißt von selbst, ein Fragezeichen, dass er dich vorher fragt, ein Strich gar nicht. Links steht, was sich rückgängig machen lässt, rechts, was nie ohne dein Ja passiert. **Was ich darf** auf der Seite eines Agenten sagt dasselbe, mit einem Schalter für jedes.
+Klicke unter Agenten auf **Was sie dürfen**. Jede Zeile ist etwas, das ein Agent tun kann, etwa „Eine App neu starten“, mit einem Zeichen je Agent: ein Haken heißt von selbst, ein Fragezeichen, dass er dich vorher fragt, ein Strich gar nicht. Links steht, was sich rückgängig machen lässt, rechts, was nie ohne dein Ja passiert. **Was ich darf** auf der Seite eines Agenten sagt dasselbe, mit einem Schalter für jedes.
 
 1. Klicke auf das Zeichen.
 2. Wähle **Von selbst**, **Fragt dich** oder **Gar nicht**.

@@ -1,7 +1,7 @@
 ---
 title: "Agenten im Web suchen lassen"
 summary: "Schalte den Webzugriff ein, damit Agenten im Web suchen und Seiten lesen können, und erfahre, was dabei die Plattform verlässt."
-english: 5e95b766dab2
+english: 0aa91305d2e4
 ---
 
 Agenten arbeiten mit dem, was die Plattform weiß. Mit Webzugriff können sie auch im öffentlichen Web nachsehen: die aktuelle Version einer App und ihr offizielles Image, ihre Dokumentation, einen bekannten Fehler, was sich in einer neuen Version geändert hat. Frag „Was ändert das neueste Nextcloud?“, dann stehen die Seiten, die der Agent dafür gelesen hat, als Links unter der Antwort, und du kannst dort weiterlesen.
@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Der Webzugriff ist aus, bis ein
 
 ## Ein- oder ausschalten
 
-1. Öffne Agenten, `https://console.{{domain}}/agents`, und such **Im Web**.
+1. Öffne Agenten, `https://console.{{domain}}/agents`, und klicke auf **Im Web**.
 2. Klicke auf den Schalter in der Linie zwischen deiner eigenen Suche und dem Web.
 
 Ergebnis: Solange die Linie durchgeht, können die Agenten im Web suchen und Seiten lesen. Ist sie unterbrochen, haben sie die Tools dafür nicht mehr, und auf diesem Weg verlässt nichts die Plattform.

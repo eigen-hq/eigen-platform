@@ -1,7 +1,7 @@
 ---
 title: "Agenten und Tools von außen verbinden"
 summary: "Lass die Agenten der Plattform Agenten anderer Systeme fragen und deren Tools aufrufen, und lass Agenten von außen die Plattform fragen."
-english: 503cc5ecb9d8
+english: 6d82aa32a4d6
 ---
 
 Lass die Agenten der Plattform einen Agenten eines anderen Systems fragen, etwa den eines Lieferanten, der Auskunft über den Bestand gibt, oder die Tools eines Wikis oder Ticketsystems aufrufen. Umgekehrt können auch Agenten von außen die Plattform fragen.
@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin, die Adresse des anderen Systems
 
 ## Die Agenten einen Agenten von außen fragen lassen
 
-1. Öffne KI, `https://console.{{domain}}/ai`. Klicke unter **Agenten von außen** auf **Öffnen ›** (**Hinzufügen ›**, solange es keinen gibt) und dann auf **Agenten hinzufügen**.
+1. Öffne KI, `https://console.{{domain}}/ai`. Klicke auf **Agenten von außen** und dann auf **Agenten hinzufügen**.
 2. Gib einen **Namen** ein, etwa `supplier-desk`. Später lässt er sich nicht ändern.
 3. Gib unter **Adresse** die A2A-Adresse mit https ein, die du vom anderen System hast.
 4. Schreib unter **Was er macht** eine Zeile. Daran erkennen die Agenten, wann sie ihn fragen sollen.
@@ -24,7 +24,7 @@ Hinweis: Was ein Agent schickt, verlässt die Plattform. Überlege, wonach er fr
 
 ## Die Agenten Tools von außen aufrufen lassen
 
-1. Klicke auf der Seite KI unter **Werkzeuge von außen** auf **Öffnen ›** (**Hinzufügen ›**, solange es keine gibt) und dann auf **System hinzufügen**.
+1. Klicke auf der Seite KI auf **Werkzeuge von außen** und dann auf **System hinzufügen**.
 2. Gib einen **Namen** ein, etwa `wiki`, die **Adresse** (seine MCP-Adresse mit https) und **Was es kann**.
 3. Klicke unter **Sie dürfen die Werkzeuge nutzen, die du ankreuzt** auf die Agenten, die das dürfen, oder auf **Alle Agenten**. Ergänze ein **Token**, wenn der Server eines braucht.
 4. Klicke auf **Hinzufügen**.
@@ -35,7 +35,7 @@ Ergebnis: Agenten rufen die angekreuzten Tools auf. Der Aufruf eines anderen wir
 
 ## Einen Agenten von außen die Plattform fragen lassen
 
-1. Klicke auf der Seite KI unter **Agenten von außen** auf **Öffnen ›**.
+1. Klicke auf der Seite KI auf **Agenten von außen**.
 2. Klicke unter **Agenten von außen fragen deine** neben dem Agenten, etwa Ops, auf **Kopieren**.
 3. Gib die Adresse dem anderen System.
 

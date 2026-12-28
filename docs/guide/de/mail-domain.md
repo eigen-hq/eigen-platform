@@ -1,7 +1,7 @@
 ---
 title: "Deine eigene Mail-Domain nutzen"
 summary: "Bring die Adressen in deinem Team auf die Domain deiner Firma, etwa anna@example.com, und lass Apps von dort senden."
-english: 4b4d673de380
+english: ccb65b43c3ba
 ---
 
 Mailadressen auf der Plattform enden auf ihre technische Domain, etwa `jane@{{domain}}`. Zieh mit ihnen auf die Domain deiner Firma um, etwa `jane@example.com`. Apps, die Mails verschicken, ziehen mit.
@@ -12,7 +12,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin, den eigenen Mailserver der Plat
 
 ## Mit der Mail auf deine Domain umziehen
 
-1. Öffne Mail, `https://console.{{domain}}/mail`, und klicke unter **Adresse und Versand** neben **Deine eigene Domain** auf **Einrichten**.
+1. Öffne Mail, `https://console.{{domain}}/mail`, klicke auf **Adresse und Versand** und neben **Deine eigene Domain** auf **Einrichten**.
 2. Gib deine Domain ein, etwa `example.com`, und klicke auf **Prüfen**.
 3. Trag jeden Eintrag, bei dem **Fehlt** steht, mit dem gezeigten Wert bei deinem Domain-Anbieter ein: DKIM, SPF und DMARC. Klicke wieder auf **Prüfen**, bis die Console sagt, dass die Domain nachweislich dir gehört.
 4. Sieh dir die aufgeführten Personen an. Gib allen unter **Mails kämen im falschen Postfach an** eine andere Adresse oder ihr eigenes Postfach: Der Wechsel wartet darauf. Erstelle für alle unter **Noch kein Postfach hier** eines, sonst kommen Mails an sie zurück.
@@ -23,7 +23,7 @@ Ergebnis: Nach etwa einer Minute sind jedes Postfach, der Absender der Plattform
 
 ## Zurückgehen
 
-Klicke unter **Adresse und Versand** neben deiner Domain auf **Ändern** und dann auf **Zurück zu** `{{domain}}`. Dafür braucht es keinen DNS-Eintrag, und alles zieht genauso zurück.
+Klicke auf **Adresse und Versand**, neben deiner Domain auf **Ändern** und dann auf **Zurück zu** `{{domain}}`. Dafür braucht es keinen DNS-Eintrag, und alles zieht genauso zurück.
 
 ## Gut zu wissen
 

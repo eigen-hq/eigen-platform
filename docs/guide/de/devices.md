@@ -1,7 +1,7 @@
 ---
 title: "Die Computer im Team verwalten"
 summary: "Alle fügen ihren Computer mit einer einzigen Datei hinzu. Geräte zeigt dann, ob jeder sicher ist, installiert die Apps und Einstellungen der Firma und sperrt einen, der verloren ist oder dessen Person gegangen ist."
-english: 6d847cd8d562
+english: 7a7ca1659cf1
 ---
 
 Geräte kümmert sich um die Computer, an denen gearbeitet wird. Die Seite zeigt, wem jeder gehört und ob er sicher ist, installiert die Apps der Firma, hält ihn aktuell und sperrt ihn, wenn er verloren ist oder die Person geht.
@@ -14,7 +14,7 @@ Die Funktion ist aus, bis ein Admin sie einschaltet. Bis dahin kommt kein Comput
 
 Tu das zuerst, alles andere kann warten. Für deinen eigenen geht es von jedem anderen Computer aus, für alle anderen kann es ein Admin.
 
-1. Öffne Geräte, `https://console.{{domain}}/devices`. Klicke bei deinem eigenen Computer auf **Verloren?**, bei einem anderen auf den Computer und dann auf **Als verloren melden**.
+1. Öffne Geräte, `https://console.{{domain}}/devices`. Klicke auf **Verloren oder gestohlen**, wähle den Computer, wenn es mehrere gibt, und klicke auf **Als verloren melden**.
 2. Klicke auf **Jetzt sperren**.
 
 Ergebnis: Die Person ist sofort überall abgemeldet, auch am Handy, denn niemand kann sagen, welche Anmeldung auf diesem Computer liegt. Auf ihren anderen Geräten meldet sie sich neu an, Mailprogramme brauchen ein neues Passwort. Eine Mail sagt ihr, warum und was zu tun ist. Der Computer sperrt sich, sobald er an und online ist: Wer angemeldet ist, fliegt raus, niemand kommt mehr hinein, und auf dem Bildschirm steht, dass er als verloren gemeldet ist.

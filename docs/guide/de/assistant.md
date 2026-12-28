@@ -1,7 +1,7 @@
 ---
 title: "Deinen eigenen Assistenten verbinden"
 summary: "Der KI-Assistent, den du schon nutzt, ob als Chat-App, im Code-Editor oder im Terminal, arbeitet mit der Plattform in deinem Namen und mit deinen Rechten."
-english: 5d7cb7046567
+english: d0de21406bcf
 ---
 
 Der KI-Assistent, den du schon nutzt, kann in deinem Namen und mit deinen Rechten mit der Plattform arbeiten: nachsehen, wie es ihr und den Apps geht, suchen, was andere geteilt haben, den Agenten Arbeit geben und die Tools der Apps nutzen, die du nutzen darfst. Er verbindet sich mit der MCP-Adresse der Plattform und meldet sich mit deinem Konto an. Ein Passwort oder Token musst du nicht kopieren.
@@ -10,7 +10,7 @@ Die MCP-Adresse der Plattform: `https://mcp.{{domain}}/mcp`
 
 Öffnest du `https://mcp.{{domain}}` im Browser, landest du auf der folgenden Seite.
 
-Die Seite **Dein Assistent**, `https://console.{{domain}}/assistant`, zeigt deine Assistenten, die Plattform und deine Apps in einem Bild. Wähle unter **Verbinde den, den du nutzt** deinen aus. Code-Editoren und die Kommandozeile stehen unter **Editoren und Terminals ›**. Daneben stehen seine Schritte mit dieser Adresse, seinem Befehl oder seiner Konfigurationsdatei zum Kopieren, und wo der Assistent es anbietet, ein Knopf, der die Plattform mit einem Klick hinzufügt. Die Schritte sind abgehakt, sobald sich dein Assistent anmeldet. Die Seite steht in den Einstellungen unter **Was dir gehört**, für alle, die hier arbeiten. Bei jedem Assistenten öffnet die Anmeldung die Anmeldeseite unter `https://auth.{{domain}}`. Melde dich mit deinem Konto an und stimme diesem Assistenten einmal zu. Sie fragt nach deinem Passwort, auch wenn du schon angemeldet bist. So kann niemand an deinem offenen Computer einen eigenen verbinden. Die Seite nennt, wer fragt: den Dienst, wenn sich eine Chat-App oder ein Editor über seine Website anmeldet (ChatGPT, Claude, VS Code, ...), oder den Namen, den der Assistent angegeben hat, mit dem Zusatz „auf diesem Computer“, wenn er sich dort anmeldet. Stimme nur einem Assistenten zu, den du gerade selbst verbunden hast.
+Die Seite **Dein Assistent**, `https://console.{{domain}}/assistant`, zeigt deine Assistenten, die Plattform und deine Apps in einem Bild. Wähle unter **Verbinde den, den du nutzt** deinen aus. Code-Editoren und die Kommandozeile stehen unter **Editoren und Terminals ›**. Daneben stehen seine Schritte mit dieser Adresse, seinem Befehl oder seiner Konfigurationsdatei zum Kopieren, und wo der Assistent es anbietet, ein Knopf, der die Plattform mit einem Klick hinzufügt. Die Schritte sind abgehakt, sobald sich dein Assistent anmeldet. Die Seite steht in den Einstellungen unter **Auch deins**, für alle, die hier arbeiten. Bei jedem Assistenten öffnet die Anmeldung die Anmeldeseite unter `https://auth.{{domain}}`. Melde dich mit deinem Konto an und stimme diesem Assistenten einmal zu. Sie fragt nach deinem Passwort, auch wenn du schon angemeldet bist. So kann niemand an deinem offenen Computer einen eigenen verbinden. Die Seite nennt, wer fragt: den Dienst, wenn sich eine Chat-App oder ein Editor über seine Website anmeldet (ChatGPT, Claude, VS Code, ...), oder den Namen, den der Assistent angegeben hat, mit dem Zusatz „auf diesem Computer“, wenn er sich dort anmeldet. Stimme nur einem Assistenten zu, den du gerade selbst verbunden hast.
 
 Willst du einen eigenen Assistenten, der auf der Plattform lebt und dem du Mails schreibst, lies Anleitung: Deinen Assistenten auf der Plattform einschalten.
 

@@ -1,7 +1,7 @@
 ---
 title: "Regeln für die Anmeldung festlegen"
 summary: "Entscheide, ob alle einen Code vom Handy brauchen und wie lang Passwörter sein müssen, und sieh, wer die Regeln noch nicht erfüllt."
-english: da9cf9cfab2a
+english: a69e513c3d49
 ---
 
 Zwei Regeln gelten für jede Anmeldung: ob ein Code vom Handy Pflicht ist (zweiter Faktor) und wie lang ein Passwort sein muss. Wer sie noch nicht erfüllt, steht auf der Seite Team unter **Fällt auf**. Was ein zweiter Faktor ist: Anleitung: Wie die Anmeldung funktioniert.
@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Auditoren können die Regeln un
 
 ## Die Regeln ändern
 
-1. Öffne Zugriff, `https://console.{{domain}}/access`, und geh zu **Anmeldung**.
+1. Öffne Zugriff, `https://console.{{domain}}/access`, und klicke auf **Anmeldung**.
 2. Wechsle unter **Zwei-Faktor-Anmeldung** zwischen **Pflicht** und **Empfohlen**. Ab Werk ist sie Pflicht. Die Wahl gilt sofort.
 3. Stelle unter **Passwort**, wo ein Punkt für jedes Zeichen steht, mit Minus und Plus die Länge neuer Passwörter ein, von 8 bis 128 Zeichen. Ab Werk sind es 12. Klicke auf **Speichern**.
 

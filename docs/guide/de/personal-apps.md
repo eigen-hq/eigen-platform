@@ -1,12 +1,12 @@
 ---
 title: "Eine App nur für dich nutzen"
 summary: "Betreibe eine App, die nur du nutzt, ohne Genehmigung, und mach sie zur App der Firma, sobald auch andere sie brauchen."
-english: bab92727c0b2
+english: 1f6a5fafead7
 ---
 
 Eine persönliche App nutzt nur du: dein Feedreader, eine Notiz-App oder ein Tool zum Ausprobieren. Niemand sonst kann sie öffnen, niemand genehmigt sie, und sie verschwindet von selbst, wenn du sie nicht mehr nutzt.
 
-Bevor du anfängst: Persönliche Apps starten nur Admins, bis ein Admin es allen erlaubt, auf der Seite Apps bei den persönlichen Apps (**Alle dürfen persönliche Apps starten**). Die App muss hinter der Anmeldung der Plattform funktionieren. Eine mit eigener Anmeldung muss eine App der Firma sein.
+Bevor du anfängst: Persönliche Apps starten nur Admins, bis ein Admin es allen erlaubt, auf der Seite Apps unter **Persönliche Apps** (**Alle dürfen persönliche Apps starten**). Die App muss hinter der Anmeldung der Plattform funktionieren. Eine mit eigener Anmeldung muss eine App der Firma sein.
 
 ## Eine persönliche App starten
 
@@ -100,7 +100,7 @@ Erweist sich eine persönliche App als nützlich für alle, öffnet ein Admin ih
 
 Admins sehen alle auf der Seite Apps unter **Persönliche Apps**: wem jede gehört, was sie außerhalb ihrer Mauern erreicht und was die Apps jeder Person diesen Monat für KI ausgegeben haben.
 
-1. Öffne **Apps** und scrolle zu **Persönliche Apps**.
+1. Öffne **Apps** und klicke auf **Persönliche Apps**.
 2. Klicke neben einer App auf **Beenden** und bestätige.
 
 Ergebnis: Die App hält an, und ihre Daten werden gelöscht. Backups gibt es bei persönlichen Apps nicht.

@@ -1,7 +1,7 @@
 ---
 title: "Wer was darf"
 summary: "Was Admin, Manager, Auditor, Betrachter und eine Person ohne Rolle sehen und tun dürfen, und wie du jemandem eine Rolle gibst."
-english: 2e6283240a1b
+english: 12970c3ab220
 ---
 
 Eine Rolle sagt, was eine Person in der Console und der API tun darf. Welche Apps sie öffnet, kommt dagegen aus ihren Gruppen (Anleitung: Personen in Gruppen ordnen). Die meisten in deinem Team brauchen keine Rolle: Die Console zeigt ihnen ihre Apps. Gib eine den wenigen, die die Plattform betreuen, prüfen oder lesen, und zwar die kleinste, die genügt.

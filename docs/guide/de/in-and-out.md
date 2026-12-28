@@ -1,7 +1,7 @@
 ---
 title: "Sehen, wer hereinkommt und was hinausgeht"
 summary: "Wer jede App öffnen kann und wer es getan hat, was deine Apps und Agenten an KI-Anbieter senden und wohin sich Apps im Internet verbinden, in einem Bild."
-english: f21dbac4a89d
+english: d2888fc2f4cb
 ---
 
 Drei Fragen kommen in jeder Firma auf, von Kunden, bei einer Prüfung oder aus eigenem Antrieb: Wer sieht unsere Daten, was geht an den KI-Anbieter, und was spricht mit dem Internet? Die Plattform beantwortet alle drei auf einer Seite, aus dem, was sie selbst aufzeichnet.
@@ -32,7 +32,7 @@ Hat eine App ein Ziel aufgerufen, das sie noch nie erreicht hat, wartet das oben
 
 ## Wer eine App sehen kann
 
-1. Klicke unter **Wer deine Apps öffnet** auf die App. Um sie herum steht ein Licht für jede Person, die sie öffnen darf, hell, wenn sie es in den letzten 30 Tagen getan hat. Apps, die für alle offen sind, und Apps mit Ports stehen zuerst, der Rest öffnet sich über den Link zu allen Apps.
+1. Klicke auf **Wer deine Apps öffnet** und dann auf die App. Um sie herum steht ein Licht für jede Person, die sie öffnen darf, hell, wenn sie es in den letzten 30 Tagen getan hat. Apps, die für alle offen sind, und Apps mit Ports stehen zuerst, der Rest öffnet sich über den Link zu allen Apps.
 2. Die Linie oben auf dem Blatt zeigt, wer hineinkommt, mit oder ohne Anmeldung, und wie weit die App hinausgeht. Lies **Wer sie öffnen darf**: die Gruppen oder alle, die hier arbeiten, wer von außen dazukam, und jede Person mit Namen. Ein grauer Name hat sich seit 30 Tagen nicht angemeldet.
 3. Lies **Wie man sie erreicht**: ihre Anmeldung, und ob man sie aus dem Internet oder nur aus dem Netz deiner Firma erreicht. Ports und weitere Adressen ohne Anmeldung stehen darunter. Klicke auf **Anzeigen**, um sie zu sehen.
 4. Um es einzugrenzen, klicke neben **Wer sie öffnen darf** auf **Ändern**, tippe auf die Gruppen oder wähle jemanden unter **+ Person**, und klicke auf **Ändern**. Es gilt sofort, **Rückgängig** nimmt es zurück.
@@ -43,7 +43,7 @@ Ergebnis: Ist die Änderung durch, sehen Personen außerhalb der Gruppen bei der
 
 ## Was an den KI-Anbieter geht
 
-1. Klicke unter **KI-Anbieter** auf einen Anbieter.
+1. Klicke auf **KI-Anbieter** und dann auf einen Anbieter.
 2. Lies, was er diesen Monat bekommen hat: Tokens hin und zurück und die Kosten zu den Preisen deiner Plattform. Darunter jede App, jeder Agent, jede Person, jeder Schlüssel und jeder eigene Assistent, der ihn genutzt hat, und welche Art Daten das ist: bei einer App, was Personen dort eingeben, bei einem Agenten, was er für seine Aufgaben liest.
 3. Um eine App auf ein anderes Modell umzustellen, klicke auf die App, tippe unter **KI-Modelle** auf eines der eigenen Modelle der Plattform, dann geht nichts hinaus, oder auf einen anderen Anbieter, und klicke auf **Umstellen**.
 
@@ -53,7 +53,7 @@ Was gesendet wurde, liest und speichert die Plattform für diese Seite nie. Die 
 
 ## Wohin sich Apps im Internet verbinden
 
-1. Unter **Das Internet** ist jedes Ziel der letzten 7 Tage ein Kreis: je größer, desto öfter, mit einem leichten orangen Schein, wenn es neu ist. **Alle Adressen nach App** zeigt sie alle, je App und je Teil der Plattform, mit einem Licht pro Tag.
+1. Klicke auf **Das Internet**. Dort ist jedes Ziel der letzten 7 Tage ein Kreis: je größer, desto öfter, mit einem leichten orangen Schein, wenn es neu ist. **Alle Adressen nach App** zeigt sie alle, je App und je Teil der Plattform, mit einem Licht pro Tag.
 2. Klicke auf ein Ziel, um zu sehen, wie oft es an jedem Tag aufgerufen wurde, seit wann und von welchen Apps. Für jede App:
    - **Das ist so gewollt**: Es gehört zur App und gilt nicht mehr als neu.
    - **Fragen, warum**: Der Agent sieht sich die App an und sagt dir, warum sie sich dorthin verbindet.

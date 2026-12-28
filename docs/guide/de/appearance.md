@@ -1,14 +1,14 @@
 ---
 title: "Das Aussehen der Console ändern"
 summary: "Hell oder dunkel, wie lebendig, ein fertiger Stil oder dein eigener, und wie du einen Stil in einen anderen Browser mitnimmst."
-english: 2e7f489644bb
+english: d3763caddaf7
 ---
 
 Am Anfang ist die Console dunkel und lebendig, im Stil Eigen. Stell sie so ein, wie du gern arbeitest. Sie ändert sich sofort und bleibt in diesem Browser so.
 
 ## Den Stil ändern
 
-1. Klicke unten in der linken Leiste auf **Einstellungen** und geh zu **Wie die Console aussieht**. Jeder fertige Stil ist klein gezeichnet, so wie deine Console damit aussähe.
+1. Klicke unten in der linken Leiste auf **Einstellungen** und dann auf **Aussehen**. Jeder fertige Stil ist klein gezeichnet, so wie deine Console damit aussähe.
 2. Tippe auf einen Stil: Eigen, Website, Ruhiger, Warm, Kühl, Kontrast oder Monochrom.
 3. Wähle unter **Hell oder dunkel** Hell, Dunkel oder Auto. Auto richtet sich nach deinem Gerät.
 4. Wähle unter **Wie lebendig** Ruhig (nur die Arbeit des Agenten bewegt sich), Lebendig (sanftes Licht hinter der Überschrift und unter dem Mauszeiger, Farbe in den Bildern) oder Kräftig (Licht unter der ganzen Seite, alles stärker). Das bleibt, wenn du den Stil wechselst.

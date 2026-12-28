@@ -1,7 +1,7 @@
 ---
 title: "Wie sich die Plattform schützt"
 summary: "Was die Plattform von selbst gegen Angriffe aus dem Internet und gegen Spam oder Überlastung von innen tut, und was du entscheidest."
-english: 9dc1265ea31f
+english: 75bc51cd247b
 ---
 
 Jede Plattform, die aus dem Internet erreichbar ist, wird binnen Stunden von Bots abgesucht. Deine hält sie von selbst fern. Und sie sorgt dafür, dass ihre eigenen Apps und Postfächer niemandem schaden, falls jemand eines übernimmt. Alles davon ist von Anfang an eingeschaltet, einstellen musst du nichts. Entscheiden musst du nur, wenn die Plattform etwas zurückhält, das gewollt sein könnte, etwa einen Newsletter.
@@ -39,10 +39,10 @@ Steht die Adresse eines Absenders auf einer Liste, erhöht das den Spam-Wert ein
 
 ## Was du entscheidest
 
-- Eine Adresse entsperren, die hinein soll: Öffne unter Sicherheit bei **Blockiert**, wer gerade blockiert ist, und klicke daneben auf **Zugriff erlauben** (Anleitung: Sehen, ob du geschützt bist). Oder klicke neben **Wird nie blockiert** auf **Dein Büro** und füge dessen Adresse hinzu, dann wird sie nie abgewiesen.
+- Eine Adresse entsperren, die hinein soll: Klicke unter Sicherheit auf **Blockiert**, öffne, wer gerade blockiert ist, und klicke daneben auf **Zugriff erlauben** (Anleitung: Sehen, ob du geschützt bist). Oder klicke neben **Wird nie blockiert** auf **Dein Büro** und füge dessen Adresse hinzu, dann wird sie nie abgewiesen.
 - Einen angehaltenen Absender freigeben oder sperren, oder selbst einen anhalten: unter Mail (Anleitung: Den Mailversand einrichten).
 - Einem Absender ein eigenes Limit geben, etwa einem Newsletter an 3.000 Personen im Monat: Klicke unter Mail auf den Absender.
-- Einen Schutz lockern oder ausschalten: **Schutzfunktionen** unter Sicherheit zeichnet eine Mauer um deine Server, mit einem Durchgang für jeden Schutz und dem Schalter darin. Was er aufhält, steht vor dem geschlossenen Durchgang und kommt durch den offenen. Ein Limit steht als Zahl daneben. Klicke auf den Namen, um zu lesen, was der Schutz tut. Bevor sich einer öffnet, sagt die Plattform in einfachen Worten, was schiefgehen könnte. **Rückgängig** schließt ihn wieder. Solange einer offen ist, ist er gelb, im Bild der Schichten klafft eine Lücke, und der Agent schlägt vor, ihn zu schließen. Betreibt ein Hosting-Anbieter deine Plattform, haben manche Schutzfunktionen eine Obergrenze von ihm und bleiben an.
+- Einen Schutz lockern oder ausschalten: Klicke unter Sicherheit auf **Schutzfunktionen**. Dort siehst du eine Mauer um deine Server, mit einem Durchgang für jeden Schutz und dem Schalter darin. Was er aufhält, steht vor dem geschlossenen Durchgang und kommt durch den offenen. Ein Limit steht als Zahl daneben. Klicke auf den Namen, um zu lesen, was der Schutz tut. Bevor sich einer öffnet, sagt die Plattform in einfachen Worten, was schiefgehen könnte. **Rückgängig** schließt ihn wieder. Solange einer offen ist, ist er gelb, im Bild der Schichten klafft eine Lücke, und der Agent schlägt vor, ihn zu schließen. Betreibt ein Hosting-Anbieter deine Plattform, haben manche Schutzfunktionen eine Obergrenze von ihm und bleiben an.
 
 Frag einen Agenten in deinen Worten, zum Beispiel „Warum sperrt die Plattform 203.0.113.7?“ oder „Unser Newsletter geht an jedem Ersten an 3.000 Leute“.
 

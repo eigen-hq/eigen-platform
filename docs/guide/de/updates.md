@@ -1,7 +1,7 @@
 ---
 title: "Apps aktuell halten"
 summary: "Wähle, wann Apps und Plattform nachts aktualisiert werden, halte eine App auf ihrer Version, aktualisiere von Hand, stelle eine App auf ihr Repository um, übernimm neue Versionen deiner eigenen Apps und mach ein Update rückgängig."
-english: ddeca800e225
+english: 912966b81a5d
 ---
 
 Apps aus dem Katalog aktualisieren sich nachts von selbst, in einem Zeitfenster, das du wählst. Vor jedem Update gibt es ein Backup, und das Update geht von selbst zurück, wenn die App danach nicht gesund ist oder innerhalb von zehn Minuten abstürzt (Anleitung: Wie Änderungen ablaufen). Die neue Version wird geladen, während die alte noch läuft. Ist sie nicht zu bekommen, ändert sich nichts, die App bleibt an, und in der nächsten Nacht folgt ein neuer Versuch.
@@ -31,7 +31,7 @@ Ergebnis: Das Update steht in seiner neuen Nacht, mit der Person, die es verscho
 
 ## Das Zeitfenster festlegen
 
-1. Öffne Updates, `https://console.{{domain}}/updates`, und klicke bei **Zeitfenster für Updates** auf **Ändern**.
+1. Öffne Updates, `https://console.{{domain}}/updates`, klicke auf **Zeitfenster für Updates** und dann auf **Ändern**.
 2. Stelle mit − und + ein, um wie viel Uhr es beginnt und wie viele Stunden es offen bleibt. Wähle Stunden, in denen niemand die Apps braucht: Beim Update ist eine App ein, zwei Minuten weg.
 3. Klicke auf **Speichern**.
 4. Gelten die Stunden am falschen Ort, klicke bei **Wo deine Firma ist** auf **Ändern**, tippe eine Stadt ein, etwa „New York“, und wähle die Zeile.

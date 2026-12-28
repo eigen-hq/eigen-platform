@@ -1,7 +1,7 @@
 ---
 title: "Die KI-Modelle auswählen"
 summary: "Wähle den KI-Anbieter für Agenten und Apps, sein übliches und sein schnelles Modell, und erfahre, was er zu sehen bekommt."
-english: 6287b5d7fa1a
+english: 17541d2789a7
 ---
 
 Die Agenten brauchen ein KI-Modell, bevor sie für dich arbeiten können. Du wählst den Anbieter dahinter: einen Dienst wie Anthropic oder ein offenes Modell, das die Plattform selbst betreibt. Bis es eines gibt, sagen das die Stellen, an denen du einen Agenten fragst, und führen zur Seite KI. Apps, Backups und Updates laufen ohne weiter.

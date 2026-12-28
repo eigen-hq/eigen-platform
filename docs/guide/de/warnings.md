@@ -1,7 +1,7 @@
 ---
 title: "Warnungen per Mail oder Chat bekommen"
 summary: "Leg fest, wer von Problemen erfährt und auf welchem Weg, und lass die Plattform von außen überwachen."
-english: a93301320a32
+english: 7a625e6b9dcc
 ---
 
 Braucht etwas einen Menschen, sagt es die Plattform den Admins einmal je Vorfall, nie als Flut, und wieder nur, wenn es schlimmer wird oder Wochen dauert: per Mail, und im Chat, wenn du einen Kanal hinzufügst. Nimm auch einen Dienst dazu, der von außen überwacht, denn eine ausgefallene Plattform kann dich nicht warnen.
@@ -17,7 +17,7 @@ Jede Mail und Nachricht ist gleich aufgebaut: was passiert ist, was es für dein
 
 ## Warnungen in den Chat schicken
 
-1. Öffne die Einstellungen, `https://console.{{domain}}/me`, und klicke unter **Wo ich dich erreiche** auf **Kanäle**.
+1. Öffne die Einstellungen, `https://console.{{domain}}/me`, klicke auf **Wo ich dich erreiche** und dann auf **Kanäle**.
 2. Klicke auf **Kanal hinzufügen**.
 3. Gib ihm einen **Namen** aus Kleinbuchstaben, Ziffern und Bindestrichen, etwa `ops-chat`.
 4. Füge die Adresse des Dienstes unter **Webhook oder Adresse des Dienstes** ein: bei Slack, Discord, Google Chat, Microsoft Teams (ein Workflow) und ntfy.sh die Webhook-Adresse genau so, wie der Dienst sie nennt. Andere Dienste stehen unter Details.
@@ -32,7 +32,7 @@ Eine Seite auf der Plattform kann dir nicht sagen, dass die Plattform ausgefalle
 Sie ruft jede Minute einen Dienst außerhalb auf, und der warnt dich, wenn die Aufrufe ausbleiben:
 
 1. Leg in einem Dienst wie healthchecks.io oder Better Stack, oder in einem Uptime Kuma auf einem Computer außerhalb dieser Plattform, eine Prüfung an, die auf einen Aufruf wartet (dort heißt sie Check, Heartbeat oder Push-Monitor). Lass sie 15 Minuten warten, weil es bei einem Update der Plattform eine Weile still ist. Kopiere ihre Adresse.
-2. Öffne die Einstellungen, `https://console.{{domain}}/me`, und klicke unter **Wo ich dich erreiche** auf **Kanäle**.
+2. Öffne die Einstellungen, `https://console.{{domain}}/me`, klicke auf **Wo ich dich erreiche** und dann auf **Kanäle**.
 3. Klicke unter **Wenn ich verstumme** auf **Ping-Adresse hinzufügen** und füge sie ein.
 4. Klicke auf **Einmal aufrufen und speichern**.
 

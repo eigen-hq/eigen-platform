@@ -1,7 +1,7 @@
 ---
 title: "Den Agenten sagen, wie du es magst"
 summary: "Stell ein, wie lang und technisch die Antworten der Agenten sind, wohin deine Mails gehen, wann die Plattform dich in Ruhe lässt, was dir zugesagt ist und was über dich notiert wird."
-english: 644924800a87
+english: 9b1606f0340b
 ---
 
 Die Agenten sollen mit dir arbeiten wie jemand aus einem guten Team: so antworten, wie du es gern liest, dich abends in Ruhe lassen, Wort halten und eine Person dazuholen, wenn sie nicht weiterkommen. Das stellst du einmal in den Einstellungen ein, `https://console.{{domain}}/me`, und kannst es jederzeit ändern.
@@ -18,7 +18,7 @@ Ergebnis: Ab deinem nächsten Gespräch antworten und fragen die Agenten so. Neb
 
 ## Wann die Plattform dich in Ruhe lässt
 
-1. Klicke in den Einstellungen unter **Wann ich mich melde** auf **Ruhig von 18:00 bis 08:00 Uhr ›**. Bis du sie einstellst, gibt es keine Ruhezeit.
+1. Klicke in den Einstellungen auf **Ruhezeiten** und dann auf **Ruhig von 18:00 bis 08:00 Uhr ›**. Bis du sie einstellst, gibt es keine Ruhezeit.
 2. Zieh die beiden Griffe am Tag auf die Uhrzeiten, die du willst, in der Zeitzone der Plattform. **Melde dich jederzeit ›** entfernt die Ruhezeit.
 
 Ergebnis: In deiner Ruhezeit schickt dir die Plattform keine Warnung per Mail, die warten kann: eine App, die Aufmerksamkeit braucht, eine Anfrage aus dem Team. Du findest sie am Morgen in der Console. Was warten kann, geht dann auch an keinen Chat-Kanal. Ein Notfall erreicht dich trotzdem sofort: Daten sind in Gefahr (ein Backup scheitert, eine Festplatte läuft voll), niemand kann arbeiten (die Plattform braucht Aufmerksamkeit, ein Server fällt aus), Schadsoftware wurde gefunden, oder eine App verstößt gegen ihre Regeln. Für einen Anruf oder eine SMS verbinde einen Bereitschaftsdienst als Kanal. Die Plattform selbst kann nicht telefonieren.
@@ -28,7 +28,7 @@ Ergebnis: In deiner Ruhezeit schickt dir die Plattform keine Warnung per Mail, d
 Wartet in einer deiner Apps oder in der Console etwas auf dich, erfährst du es einmal am Morgen per Mail: was es ist, wo es wartet und bis wann, mit einem Knopf zur Liste auf deiner Startseite. Sie kommt um sieben oder direkt nach deiner Ruhezeit, an Arbeitstagen, und nur, wenn es etwas Neues gibt. Was du auf deiner Seite schon gesehen hast, zählt nicht als neu. Am Wochenende bleibt es still, außer etwas ist an diesem Tag fällig oder kann nicht warten. Hast du auf der Plattform einen eigenen Assistenten, steht dasselbe in seiner Morgenübersicht, und es kommt keine zweite Mail.
 
 - Willst du es lieber auf dem Handy hören, öffne dort deine Startseite und verbinde es (Anleitung: Dem Team die Startseite zeigen). Was nicht warten kann, kommt dann sofort, aber nie in deiner Ruhezeit.
-- Willst du sie nicht mehr, klicke in den Einstellungen unter **Am Morgen** auf den Schalter. Was wartet, steht weiter auf deiner Startseite. Oder sag einem Agenten oder deinem eigenen Assistenten „Schick mir morgens keine Mail mehr“.
+- Willst du sie nicht mehr, klicke in den Einstellungen auf **Am Morgen** und schalte sie aus. Was wartet, steht weiter auf deiner Startseite. Oder sag einem Agenten oder deinem eigenen Assistenten „Schick mir morgens keine Mail mehr“.
 - Derselbe Schalter bringt sie zurück.
 
 ## Wohin die Plattform dir schreibt
@@ -49,7 +49,7 @@ Admins sehen unter **Wo ich dich erreiche** auch jeden Kanal mit seinem Logo. **
 
 ## Was die Agenten dir zugesagt haben
 
-Sagt ein Agent, dass er sich wieder meldet („Um 16:00 Uhr prüfe ich, ob es läuft“), behält er das als Zusage mit einer Uhrzeit, nach der Uhr deiner Firma (der Zeitzone unter Updates). Unter **Versprochen** steht in den Einstellungen, was offen ist und was in der letzten Woche eingehalten wurde, nach Tagen.
+Sagt ein Agent, dass er sich wieder meldet („Um 16:00 Uhr prüfe ich, ob es läuft“), behält er das als Zusage mit einer Uhrzeit, nach der Uhr deiner Firma (der Zeitzone unter Updates). In den Einstellungen steht unter **Versprochen**, was offen ist und was in der letzten Woche eingehalten wurde, nach Tagen.
 
 - Brauchst du es nicht mehr, klicke auf **Nicht nötig**. Mit **Rückgängig** gilt die Zusage wieder.
 - Zur genannten Zeit wird der Agent im selben Gespräch geweckt, prüft und antwortet dir dort. Hat es sich bis dahin erledigt und gibt es nichts Neues, meldet er sich nicht.
@@ -73,7 +73,7 @@ Erzählst du Agenten, wie du arbeitest, etwa „Über Kosten entscheide ich, üb
 1. Öffne in den Einstellungen **Was ich mir merke**: was über dich notiert ist, deine Wörter („die Cloud“ heißt Dateien) und deine Regeln, jeweils mit der Herkunft.
 2. Um eine Notiz zu vergessen, klicke darauf und dann auf **Vergessen**. **Wiederherstellen** bringt sie innerhalb von 30 Tagen zurück. Ein Schloss an einer Notiz heißt, dass nur deine Gespräche sie lesen, die Personen heißen, dass alle es tun.
 
-Admins sehen dort auch die Wörter und Regeln der Firma, korrigieren eine Notiz mit **Berichtigen** und schreiben eine neue auf den leeren Zettel am Ende jeder Gruppe (**Etwas über mich**, **Ein Wort von uns**, **Eine Regel**), so wie du es jemandem erzählen würdest, der neu im Team ist. **Alle Notizen ›** öffnet alle, auch die zu jeder App (Anleitung: Lesen, was sich die Agenten merken).
+Admins sehen dort auch die Wörter und Regeln der Firma, korrigieren eine Notiz mit **Berichtigen** und schreiben eine neue auf den leeren Zettel am Ende jeder Gruppe (**Etwas über mich**, **Ein Wort von uns**, **Eine Regel**), so wie du es jemandem erzählen würdest, der neu im Team ist. **Alle Notizen** öffnet alle, auch die zu jeder App (Anleitung: Lesen, was sich die Agenten merken).
 
 Deine Gespräche mit den Agenten verschwinden ein Jahr nach ihrem letzten Wort von selbst. Löschen kannst du eines jederzeit: Klicke auf die Regler in seinem Feld und dann auf **Dieses Gespräch löschen** (Anleitung: Welche Daten über Personen gespeichert sind und wie lange).
 
@@ -91,15 +91,15 @@ Was er darf, ändert der Agent nie selbst. Hat er etwas gelernt, bietet es auch 
 
 Die meisten Apps kennen dich über dein Konto auf der Plattform, und die Agenten und dein Assistent arbeiten dort in deinem Namen, ohne dass etwas einzurichten ist. Will eine App einen Schlüssel, erstellen ihn die aus dem Katalog beim ersten Mal für dich. Kann eine App das nicht, gib einen an, den du in ihr erstellst.
 
-1. Klicke in den Einstellungen unter **Deine eigenen App-Schlüssel** auf **Schlüssel hinzufügen** und wähle die App. **Dein Assistent** hat dieselbe Karte.
+1. Klicke in den Einstellungen auf **Apps, die Agenten für dich nutzen**, dann auf **Schlüssel hinzufügen** und wähle die App. **Dein Assistent** hat dieselbe Karte.
 2. Erstelle den Schlüssel in der App, dort, wo sie Zugangstokens oder App-Passwörter aufführt. Findest du es nicht, klicke auf **Zeig mir, wie**: Dann sieht der Agent nach.
 3. Füge ihn ein und klicke auf **Schlüssel speichern**.
 
 Ergebnis: Deine Agenten und dein Assistent arbeiten in dieser App in deinem Namen, mit deinen Rechten dort. Der Schlüssel bleibt auf der Plattform und geht nur an diese App, kein Agent liest ihn, und die Console zeigt ihn nie wieder. Um das zu beenden, öffne den Schlüssel der App und klicke auf **Widerrufen**. Kennt dich die App ohne Schlüssel, sagen es die Einstellungen, und es ist nichts zu tun.
 
-## Was dir gehört
+## Dein Konto
 
-Unter **Was dir gehört** stehen **Dein Assistent**, **Eigene Apps**, das Aussehen der Console (Anleitung: Das Aussehen der Console ändern), die Plattform, auf der du arbeitest (ihre Uhr, wer sich um die Server kümmert, wer von außen gerade drin ist und wie man umzieht), und am Ende dein Name, deine Rolle in einfachen Worten und **Abmelden**. Bei einer gehosteten Plattform führt **Zuständig für die Server** Admins zu Tarif und Rechnungen.
+Am Ende der Einstellungen stehen unter **Dein Konto** dein Passwort, wo du angemeldet bist und das Aussehen der Console (Anleitung: Das Aussehen der Console ändern). **Auch deins** führt zu **Dein Assistent**, **Deine eigenen Apps**, deinen Computern und dieser Anleitung. **Hier arbeitest du** zeigt dort die Plattform (ihre Uhr, wer sich um die Server kümmert, wer von außen gerade drin ist und wie man umzieht). Bei einer gehosteten Plattform führt **Zuständig für die Server** Admins zu Tarif und Rechnungen.
 
 ## Wenn es nicht klappt
 

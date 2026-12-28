@@ -1,7 +1,7 @@
 ---
 title: "Lesen, was sich die Agenten merken"
 summary: "Lies, ergänze, berichtige und vergiss die Notizen, die Agenten über Aufgaben hinweg behalten."
-english: 212d001be045
+english: 96c84e234f6d
 ---
 
 Agenten machen sich Notizen, damit die nächste Aufgabe nicht bei null beginnt: eine gefundene Ursache und ihre Lösung, eine Eigenheit einer App, eine Regel eures Hauses. Lies sie, um zu sehen, wonach die Agenten sich richten, ergänze, was sie nicht herausfinden können, und berichtige, was falsch ist.
@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Die Notizen stehen in den Einst
 
 ## Die Notizen lesen
 
-1. Klicke in den Einstellungen neben **Was ich mir merke** auf **Alle Notizen ›**. Dort liegen sie als Zettel: zuerst die, die **Alle Aufgaben** lesen, dann die jeder App, die nur Aufgaben zu dieser App lesen.
+1. Klicke in den Einstellungen auf **Alle Notizen**. Dort liegen sie als Zettel: zuerst die, die **Alle Aufgaben** lesen, dann die jeder App, die nur Aufgaben zu dieser App lesen.
 2. Das Gesicht auf einem Zettel ist das eines Agenten, bei einer Person stehen ihre Initialen. Klicke auf den Zettel, um zu sehen, wer ihn geschrieben hat, mit **Gespräch ›** zur Aufgabe, aus der er stammt.
 
 Oder öffne die Seite einer App und klicke auf **Meine Notizen**: Dort steht, was über diese App notiert ist und was ein Agent für wann zugesagt hat.

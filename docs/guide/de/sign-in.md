@@ -1,7 +1,7 @@
 ---
 title: "Wie die Anmeldung funktioniert"
 summary: "Ein Konto für die Console, die Apps und andere Dienste: die Anmeldeseite, der Code vom Handy, wie lange eine Anmeldung gilt und wie du auf deinem eigenen Gerät angemeldet bleibst."
-english: b15339c08b9a
+english: 580c8e441691
 ---
 
 Alle melden sich mit einem einzigen Konto an: bei der Console, bei den Apps mit der gemeinsamen Anmeldung, mit ihrem eigenen Assistenten und, wenn du es einrichtest, bei anderen Diensten. Das geschieht auf einer Seite, `https://auth.{{domain}}`. Die Regeln dafür, etwa wie lang ein Passwort sein muss, stehen in Anleitung: Regeln für die Anmeldung festlegen.
@@ -24,7 +24,7 @@ Hinweis: Die Seite sagt bei jedem Namen „Sieh in deine Mails“, auch bei eine
 
 ## Passwort ändern oder ein neues Handy verbinden
 
-1. Öffne die Einstellungen, `https://console.{{domain}}/me`, und geh zu **Wie du dich anmeldest**.
+1. Öffne die Einstellungen, `https://console.{{domain}}/me`, und klicke auf **Passwort und Handy**.
 2. Klicke neben **Passwort** auf **Ändern** oder neben deinem Handy auf **Neues Handy**. Die Anmeldeseite fragt noch einmal, wer du bist.
 3. Wähle das neue Passwort, oder scanne den Code mit dem neuen Handy und gib die sechs Ziffern ein.
 
@@ -34,7 +34,7 @@ Oder sag es einem Agenten oder deinem Assistenten: „Ich möchte mein Passwort 
 
 ## Sehen, wo du angemeldet bist
 
-1. Öffne die Einstellungen, `https://console.{{domain}}/me`, und geh zu **Wo du angemeldet bist**. Dort steht das Gerät, das du gerade nutzt, und jedes andere, mit Browser und letzter Nutzung.
+1. Öffne die Einstellungen, `https://console.{{domain}}/me`, und klicke auf **Wo du angemeldet bist**. Dort steht das Gerät, das du gerade nutzt, und jedes andere, mit Browser und letzter Nutzung.
 2. Klicke neben einem auf **Abmelden**, oder auf **Überall sonst abmelden**, damit nur dieses bleibt.
 
 Ergebnis: Auf dem Gerät muss man sich neu anmelden. Eine App, die dort offen ist, kann noch eine Weile offen bleiben, bis ihre eigene Anmeldung endet.
@@ -57,7 +57,7 @@ Nach dem Passwort gibt man einen sechsstelligen Code aus einer Authenticator-App
 
 Jede Firma hat ihre eigene Plattform, mit eigenem Konto und eigener Anmeldung. Arbeitest du bei mehreren, sammle sie in einer Liste und wechsle mit einem Klick.
 
-1. Öffne die Einstellungen, `https://console.{{domain}}/me`, und geh zu **Deine Firmen**. Ohne Rolle findest du dasselbe hinter deinen Initialen auf der Startseite, `https://start.{{domain}}`.
+1. Öffne die Einstellungen, `https://console.{{domain}}/me`, und klicke auf **Deine Firmen**. Ohne Rolle findest du dasselbe hinter deinen Initialen auf der Startseite, `https://start.{{domain}}`.
 2. Klicke auf **Firma hinzufügen** und füge eine Adresse ein, die du dort nutzt: die oben im Browser oder die aus deiner Einladung.
 3. Klicke auf **Hinzufügen**. Die Plattform sieht nach, ob dort eine wie diese antwortet, und übernimmt den Namen der Firma.
 

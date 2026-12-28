@@ -1,7 +1,7 @@
 ---
 title: "Sehen, wie voll der Speicher ist"
 summary: "Sieh, was Platz braucht, was weg kann, wie lange der Platz reicht, und was die Plattform empfiehlt, wenn es eng wird."
-english: 75083bb76e0e
+english: a8b806e9e6fd
 ---
 
 Die Apps speichern ihre Daten auf den Festplatten der Server. Sind sie voll, lässt sich nichts mehr speichern, und Backups scheitern. Deshalb sagt es dir die Plattform früh.
@@ -21,7 +21,7 @@ Manche Apps speichern Dokumente, Uploads und Aufnahmen in einem gemeinsamen Spei
 
 Ein Admin kann eine andere Größe festlegen:
 
-1. Klicke neben **Platz für Dateien** auf **Ändern**. Dort steht auch, welche Apps wie viel speichern.
+1. Klicke auf **Platz für Dateien** und dann auf **Ändern**. Dort steht auch, welche Apps wie viel speichern.
 2. Klicke noch einmal auf **Ändern**, wähle **Eigene** und leg die Größe fest. Die Zeile darunter sagt, was frei bleibt. **Automatisch** kehrt zur Größe zurück, die die Plattform wählt.
 3. Klicke auf **Speichern**. Es gilt innerhalb einer Minute, nichts startet neu.
 

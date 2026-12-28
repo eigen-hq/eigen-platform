@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Zuerst der Plan, dann jeder Schritt vom letzten Export bis zum Nachweis, dass auf den alten Servern nichts von der Plattform übrig ist."
-english: e2d339a29ae5
+english: 89d7684cced9
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht (auf einen eigenen, zu einem Hoster oder von dort auf einen eigenen) oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle ungefähr warten, was sie merken, was gefährdet ist und was nicht mitkommt. Dann führt sie dich durch die Schritte.
@@ -10,8 +10,8 @@ Bevor du anfängst: Du brauchst die Rolle Admin und ein Backup-Ziel (siehe Anlei
 
 ## Den Plan ansehen
 
-1. Öffne Backups, `https://console.{{domain}}/backups`, und geh zu **Alles mitnehmen**.
-2. Klicke auf **Server wechseln** oder **Endgültig gehen**. Oben kannst du zwischen beiden wechseln.
+1. Öffne Backups, `https://console.{{domain}}/backups`, und klicke auf **Server wechseln**, oder auf **Gehen, anhalten oder löschen** und dort auf **Endgültig gehen**.
+2. Oben kannst du zwischen Umziehen und Gehen wechseln.
 3. Lies den Plan: was mitkommt, unter **Das merken alle**, was auffällt, wie lange es dauert, **Was verloren gehen kann** und **Was nicht mitkommt**. Noch hat sich nichts geändert.
 
 Du kannst auch im Fragefeld fragen, etwa „Wir wollen auf einen neuen Server, was heißt das für uns?“ Die Agenten lesen denselben Plan (`moveOutPlan`).

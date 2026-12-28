@@ -1,7 +1,7 @@
 ---
 title: "Den Brief des Agenten lesen"
 summary: "Einmal in der Woche sieht der Agent von selbst nach allem und schreibt dir, was er getan hat, was ansteht und was er empfiehlt."
-english: 041403c5a159
+english: c2393dde121a
 ---
 
 Du musst nicht wissen, wonach du fragen sollst. Jeden Montagmorgen um sechs geht der Agent deine ganze Plattform durch, wie es eine gute IT-Leitung täte: was immer wiederkommt, was wann ausläuft, ob du etwas verlieren könntest, wer hineinkommen könnte, was du bezahlst und niemand nutzt. Was sich rückgängig machen lässt, repariert er sofort. Dann schreibt er dir einen kurzen Brief.
@@ -14,7 +14,7 @@ Bevor du anfängst: Die Agenten brauchen ein Modell (Anleitung: Die KI-Modelle a
 
 ## Lesen und antworten
 
-1. Öffne den Brief aus der Mail, auf der Seite Start (**Meinen Brief lesen**) oder unter Agenten bei **Mein Routinecheck**.
+1. Öffne den Brief aus der Mail, auf der Seite Start (**Meinen Brief lesen**) oder auf der Seite Agenten unter **Routinecheck**.
 2. Er beginnt damit, wie es steht. Ist alles gut, ist das der ganze Brief.
 3. Darunter steht, was er empfiehlt, mit dem Nutzen für dich und was ohne passiert. Klicke auf **Das nehmen wir** bei dem, was du willst. Jede Empfehlung steht für sich: Ein Ja zu einer lehnt die anderen nicht ab. Ihr Knopf bleibt, heute und später in der Woche.
 4. Willst du etwas fragen oder nein sagen, schreib in das Feld darunter, etwa „Warum ist das Wiki ausgefallen?“ oder „Lass Bens Konto, er ist im Urlaub“. Der Agent liest das vor dem nächsten Routinecheck und spricht es nicht wieder an.
@@ -23,7 +23,7 @@ Ergebnis: Der Agent führt aus, wozu du ja gesagt hast, und berichtet unter dem 
 
 ## Jetzt nachsehen lassen oder den Rhythmus ändern
 
-1. Öffne Agenten, `https://console.{{domain}}/agents`, und geh zu **Mein Routinecheck**.
+1. Öffne Agenten, `https://console.{{domain}}/agents`, und klicke auf **Routinecheck**.
 2. Klicke auf **Jetzt nachsehen**, wenn du wissen willst, wie es heute steht, etwa vor einem Urlaub.
 3. Wähle unter **Wie oft** entweder **Täglich**, **Wöchentlich**, **Monatlich** oder **Auf Zuruf**.
 

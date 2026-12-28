@@ -1,7 +1,7 @@
 ---
 title: "Eine App mit Problemen reparieren"
 summary: "Sieh, was mit einer App nicht stimmt, starte sie neu, lass den Agenten Ops den Grund finden, oder probiere eine Lösung an einer Kopie aus."
-english: be0dc845f0bd
+english: 29c908f19a1d
 ---
 
 Ist eine App langsam, antwortet sie nicht mehr oder klappt ein Update nicht, sagt ihre Seite, was los ist. Vieles repariert die Plattform selbst: Sie startet abgestürzte Container neu, rollt ein gescheitertes Update zurück und gibt dem Agenten Ops eine Aufgabe, wenn eine App Hilfe braucht.
@@ -45,7 +45,7 @@ Tipp: Frag im Fragefeld auf der Seite der App, etwa „Warum geht <app> nicht?�
 
 Bist du nicht sicher, ob eine Lösung gefahrlos ist, probiere sie zuerst an einer Kopie der App.
 
-1. Wähle unter Backups bei **Etwas wiederherstellen** den Weg für eine einzelne **Datei**, klicke in der Zeile der App auf **Kopie öffnen** und dann noch einmal auf **Kopie öffnen** (Admins).
+1. Klicke unter Backups auf **Etwas wiederherstellen**, wähle den Weg für eine einzelne **Datei**, klicke in der Zeile der App auf **Kopie öffnen** und dann noch einmal auf **Kopie öffnen** (Admins).
 2. Die Kopie `<name>-copy` startet sofort und läuft unter einer eigenen Adresse.
 3. Lass Ops die Lösung dort ausprobieren. Bist du fertig, entferne die Kopie mit **Entfernen und löschen**.
 

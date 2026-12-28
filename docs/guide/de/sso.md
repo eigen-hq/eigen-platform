@@ -1,7 +1,7 @@
 ---
 title: "Mit dem Firmenkonto bei anderen Diensten anmelden"
 summary: "Lass Personen sich bei einem Dienst außerhalb der Plattform, etwa einem CRM oder einem Chat, mit ihrem Firmenkonto anmelden."
-english: 1fb6103a2ee3
+english: 0b0393814650
 ---
 
 Ein Dienst außerhalb der Plattform, etwa ein CRM oder ein Chat, kann dasselbe Konto nutzen wie alles hier. Das heißt Single Sign-on. Wer hier gesperrt oder entfernt wird, verliert auch dort den Zugriff.
@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin und in einem zweiten Fenster die
 
 ## Einen Dienst hinzufügen
 
-1. Öffne Zugriff, `https://console.{{domain}}/access`, und klicke unter **Andere Dienste** auf **Erstellen**.
+1. Öffne Zugriff, `https://console.{{domain}}/access`, klicke auf **Andere Dienste** und dann auf **Erstellen**.
 2. Gib unter **Name, den alle kennen** einen ein, etwa CRM. So steht der Dienst in der Liste. Der **Kurzname** ergibt sich daraus. Unter **Technisches** kannst du einen eigenen festlegen.
 3. Trage unter **Wohin er nach der Anmeldung zurückschickt** die Rückkehradresse ein, die der Dienst in seinen Einstellungen nennt. Mehrere stehen untereinander, eine pro Zeile.
 4. Tippe unter **Wer sich dort anmelden darf** auf **Alle** oder auf die Gruppen.

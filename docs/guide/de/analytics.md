@@ -1,7 +1,7 @@
 ---
 title: "Sehen, wer deine Website besucht"
 summary: "Zähle, wie viele deine Website oder dein Produkt besuchen, woher sie kommen und was sie tun, mit Umami auf deiner Plattform."
-english: 7f4f0e19065f
+english: 5f741b6822ba
 ---
 
 Umami zählt, wer deine Website besucht oder dein Produkt nutzt: wie viele, aus welchem Land, über welche Seite oder Kampagne, mit welchem Gerät, und was sie dort tun. Es setzt keine Cookies und behält alles auf deiner Plattform. An Google oder andere geht nichts.
@@ -32,7 +32,7 @@ Umami zählt mehr als Seitenaufrufe: eine Registrierung, einen Kauf, einen Klick
 ## Wenn es nicht klappt
 
 - Es erscheint kein Besuch: Die Zeile steht noch nicht auf den Seiten, oder ein Werbeblocker hat sie aufgehalten. Öffne deine Website und dann in Umami die Echtzeit-Ansicht: Dein eigener Besuch erscheint nach Sekunden.
-- Dein eigener Assistent sagt, er braucht einen Schlüssel von dir: Der Schlüssel der Plattform gilt nur für ihre Admins. Erstelle in Umami unter Einstellungen, API-Schlüssel einen und hinterlege ihn in der Console auf deiner eigenen Seite unter **Deine eigenen App-Schlüssel**, **Schlüssel hinzufügen** (Anleitung: Agenten in deinen Apps arbeiten lassen).
+- Dein eigener Assistent sagt, er braucht einen Schlüssel von dir: Der Schlüssel der Plattform gilt nur für ihre Admins. Erstelle in Umami unter Einstellungen, API-Schlüssel einen und hinterlege ihn in der Console auf deiner eigenen Seite unter **Apps, die Agenten für dich nutzen**, **Schlüssel hinzufügen** (Anleitung: Agenten in deinen Apps arbeiten lassen).
 - Umami konnte dich mit deinem Firmenkonto nicht anmelden: Die Seite sagt, warum. Wurde das Passwort des Admins in Umami selbst geändert oder dort eine Bestätigung in zwei Schritten eingeschaltet, nimm den Link auf dieser Seite zur eigenen Anmeldung von Umami.
 - Umami startet nicht, und im Log steht „no country data yet“: Die Plattform konnte github.com nicht erreichen, um die Länderliste zu holen. Sie versucht es alle 30 Sekunden. Sobald sie das Internet erreicht, startet Umami.
 

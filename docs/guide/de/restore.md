@@ -1,7 +1,7 @@
 ---
 title: "Daten aus einem Backup wiederherstellen"
 summary: "Setz die Daten einer App auf ein früheres Backup zurück, hol eine Datei oder einen Ordner wieder, eine Datenbank auf die Minute genau oder die Postfächer, oder sieh zuerst in ein Backup hinein."
-english: 33b001e72fe6
+english: 490da488bb53
 ---
 
 Sind die Daten einer App durch ein Versehen oder ein fehlerhaftes Update weg oder beschädigt, setz die App auf ein Backup von davor zurück. Wie Backups funktionieren, steht in Anleitung: Wie Backups deine Daten schützen.
@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin.
 
 ## Die Daten einer App wiederherstellen
 
-1. Öffne Backups, `https://console.{{domain}}/backups`, wähle unter **Etwas wiederherstellen** **Eine App** und dann die App.
+1. Öffne Backups, `https://console.{{domain}}/backups`, klicke auf **Etwas wiederherstellen**, wähle **Eine App** und dann die App.
 2. Zieh die Zeitleiste auf das letzte Backup, bevor es schiefging. Jeder Punkt ist ein Backup, mit den Pfeiltasten gehst du von einem zum nächsten.
 3. Lies, was es bedeutet, klicke auf den Knopf, der die App wiederherstellt, und bestätige mit **Ja, wiederherstellen**. Das ist deine Genehmigung, es startet also sofort. Muss noch jemand anderes zustimmen, führt **Änderung öffnen** dorthin.
 4. Warte, oder klicke auf **Verfolgen**. Die Plattform sichert zuerst den jetzigen Stand, hält die App an, spielt die Daten aus dem Backup ein und startet sie wieder. So lange zeigt die Seite der App, dass sie wiederhergestellt wird.
@@ -38,7 +38,7 @@ Hinweis: Eine Datenbank reicht bis zum ältesten Basis-Backup in ihrem Archiv zu
 
 Hat jemand eine Datei gelöscht oder überschrieben oder einen ganzen Ordner gelöscht, hol den Stand einer Nacht zurück. Was da ist, wird nicht überschrieben, und die App läuft weiter.
 
-1. Öffne Backups, `https://console.{{domain}}/backups`, wähle unter **Etwas wiederherstellen** **Eine Datei oder ein Ordner** und dann die App, in der sie war.
+1. Öffne Backups, `https://console.{{domain}}/backups`, klicke auf **Etwas wiederherstellen**, wähle **Eine Datei oder ein Ordner** und dann die App, in der sie war.
 2. Zieh die Zeitleiste auf das letzte Backup vor dem Versehen.
 3. Die Plattform vergleicht dieses Backup mit dem neuesten der App, das dauert Sekunden bis wenige Minuten. Dann stehen die seither gelöschten oder geänderten Dateien als Baum da: Öffne die Ordner, um die Datei zu finden.
 4. Klicke bei der Datei auf **Wiederherstellen**, oder beim Ordner für alles, was darin fehlt. Das ist deine Genehmigung, es startet also sofort.
@@ -57,7 +57,7 @@ Tipp: Diese Liste sehen nur Admins, weil die Namen von Dateien Inhalte der Apps 
 
 Öffne ein Backup als zweite App, um zu sehen, was es enthält: für einen einzelnen gelöschten Eintrag, eine Datei, die nicht in der Liste steht, oder eine App, die Dateien in einer Datenbank speichert. Das Original bleibt unberührt.
 
-1. Wähle auf der Seite Backups unter **Etwas wiederherstellen** **Eine Datei oder ein Ordner** oder **Eine App**, dann die App und den Zeitpunkt, und klicke am Ende auf **Kopie öffnen**.
+1. Klicke auf der Seite Backups auf **Etwas wiederherstellen**, wähle **Eine Datei oder ein Ordner** oder **Eine App**, dann die App und den Zeitpunkt, und klicke am Ende auf **Kopie öffnen**.
 2. Bestätige mit **Kopie öffnen**. Das ist deine Genehmigung, es startet also sofort, wie eine Installation. Sie ist bereit, sobald die Daten darin sind: nach ein paar Minuten, bei vielen Daten später. Ist kein Platz dafür, sagt es die Seite und zeigt den Weg zu einem weiteren Server. Mit **Öffnen, sobald Platz ist** wartet sie und startet von selbst.
 3. Öffne die Kopie, `<app>-copy`, unter der Adresse der App mit `-copy` am Namen.
 4. Exportiere, was du brauchst, und importiere es im Original, oder stell mit **Wiederherstellen** das ganze Backup wieder her.
@@ -85,7 +85,7 @@ Erklärt ein Admin einen Server für endgültig verloren (Anleitung: Einen Serve
 
 ## Wenn es nicht klappt
 
-- Die Schritte unter **Etwas wiederherstellen** fehlen: Nur Admins sehen sie, und eine App steht dort erst, wenn sie ein fertiges Backup hat. Persönliche Apps und Kopien haben keine Backups.
+- **Etwas wiederherstellen** fehlt: Nur Admins sehen es, und eine App steht dort erst, wenn sie ein fertiges Backup hat. Persönliche Apps und Kopien haben keine Backups.
 - Es scheiterte am ersten Schritt: Das Backup ist nicht mehr im Ziel (aufgeräumt, verloren oder das Ziel ist umgezogen). Die App ist unberührt. Wähle ein anderes.
 - Es scheiterte beim Ersetzen der Daten: Die Plattform hat das Backup von davor wieder eingespielt, die App ist also wie zuvor. Die Änderung nennt den Schritt und die Ursache, oft das Ziel oder der Speicherplatz. Behebe sie und versuche es noch einmal.
 - Die Daten sind zurück, aber die App startete nicht: Die Plattform konnte sie nicht innerhalb von 15 Minuten vorbereiten (oder der eigenen Frist der App plus 10 Minuten) und sagt, warum, etwa eine Anmeldung, die sich nicht einrichten ließ. Behebe die Ursache, dann startet die App von selbst.
