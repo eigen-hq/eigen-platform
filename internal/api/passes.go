@@ -113,6 +113,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "pruning files", every: time.Hour, run: db.PruneAttachments},
 		{what: "pruning the quarantine", every: time.Hour, run: db.PruneQuarantine},
 		{what: "letting go of what is past its time", every: time.Hour, run: func(ctx context.Context) error { return db.Forget(ctx, s.now()) }},
+		{what: "conversations with people's assistants", every: time.Minute, run: s.PassTalks},
 		{what: "pruning what the API pods share", every: time.Hour, run: s.PruneShared},
 	}
 }

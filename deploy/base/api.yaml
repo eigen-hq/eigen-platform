@@ -124,10 +124,11 @@ rules:
   # the operator took over of its first sign-in, for people (E-420), and
   # the key its events are signed with (E-495), and the key of its own
   # admin, for the cell's admins (E-596), and the key the agents' traces
-  # go to it with (E-774).
+  # go to it with (E-774), and the key a person's own assistant takes what
+  # they say with (E-1603).
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-context, cell-first-sign-in, cell-events, cell-admin-key, cell-traces]
+    resourceNames: [cell-context, cell-first-sign-in, cell-events, cell-admin-key, cell-assistant-key, cell-traces]
     verbs: [get]
   # The certificates of an app's own names, until when each is valid
   # (E-566); no key, those are in Secrets.

@@ -105,15 +105,6 @@ It is called {name}, and each app needs a name of its own.
 switch on {~username}'s own assistant
   den eigenen Assistenten von {username} einschalten
 
-You have no assistant yet
-  Du hast noch keinen Assistenten
-
-It waits until you want one.
-  Er ist für dich da, sobald du ihn möchtest.
-
-Switch it on under Your assistant.
-  Schalte ihn unter „Dein Assistent“ ein.
-
 call it {name}
   in {name} umbenennen
 

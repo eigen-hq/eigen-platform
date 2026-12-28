@@ -889,6 +889,15 @@ Removes the caller's assistant with its memory, its schedules and its mailbox, a
 deletes the assistant's memory for good
   löscht das Gedächtnis des Assistenten endgültig
 
+Says something to the caller's own assistant in a new conversation
+  Beginnt ein Gespräch mit dem eigenen Assistenten
+
+Says something more in a conversation with the caller's own assistant
+  Schreibt dem eigenen Assistenten in einem Gespräch weiter
+
+Stops what the caller's own assistant is doing in a conversation
+  Hält an, was der eigene Assistent in einem Gespräch gerade tut
+
 Connects a tool outside the cell with the caller's own account there, or signs it in again: by the name it has in the list of tools, or by its MCP address
   Verbindet ein Tool außerhalb der Zelle mit dem eigenen Konto dort oder meldet es neu an: über seinen Namen aus der Liste oder über seine MCP-Adresse
 

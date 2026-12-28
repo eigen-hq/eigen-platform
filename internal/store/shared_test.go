@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"strconv"
+	"sync"
 	"testing"
 	"time"
 )
@@ -20,6 +22,8 @@ type sharedStore interface {
 	PutState(ctx context.Context, name string, value []byte) error
 	State(ctx context.Context, name string) ([]byte, error)
 	TakeState(ctx context.Context, name string) ([]byte, error)
+	ChangeState(ctx context.Context, name string, change func([]byte) ([]byte, error)) error
+	States(ctx context.Context, prefix string) (map[string][]byte, error)
 	PruneShared(ctx context.Context, prefix string, age time.Duration) error
 }
 
@@ -118,6 +122,22 @@ func testShared(t *testing.T, s sharedStore) {
 		t.Errorf("another task's: %v %v", ok, err)
 	}
 
+	// Everyone who adds at the same time is counted, from the first on.
+	var all sync.WaitGroup
+	for range 8 {
+		all.Go(func() {
+			if err := s.ChangeState(ctx, "count/x", func(v []byte) ([]byte, error) {
+				n, _ := strconv.Atoi(string(v))
+				return []byte(strconv.Itoa(n + 1)), nil
+			}); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	all.Wait()
+	if got, err := s.States(ctx, "count/"); err != nil || len(got) != 1 || string(got["count/x"]) != "8" {
+		t.Fatalf("counted %s %v", got, err)
+	}
 	if err := s.PutState(ctx, "signin/x", []byte(`{"user":"a"}`)); err != nil {
 		t.Fatal(err)
 	}

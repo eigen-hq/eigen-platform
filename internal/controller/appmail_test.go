@@ -380,6 +380,9 @@ func TestAssistantMail(t *testing.T) {
 		}
 		return stop
 	}
+	if err := c.Create(ctx, app); err != nil {
+		t.Fatal(err)
+	}
 	send := r.Send
 	r.Send = func(context.Context, cell.Mail, []string, string, string) error { return errors.New("away") }
 	if !rests() || app.Status.SignedOutTold != nil {
@@ -391,6 +394,23 @@ func TestAssistantMail(t *testing.T) {
 			t.Error("it runs signed out")
 		}
 	}
+	// Somebody changed the app while the mail went, so what this pass knows
+	// is not saved: the next one starts from what is stored and tells nothing.
+	var stored cellv1.App
+	if err := c.Get(ctx, client.ObjectKeyFromObject(app), &stored); err != nil {
+		t.Fatal(err)
+	}
+	mine := app
+	if app = &stored; !rests() || len(told) != 1 {
+		t.Errorf("told again after a pass that was not saved: %q", told)
+	}
+	// Nor does one that still reads the app as it was before the mail.
+	app = stored.DeepCopy()
+	app.Status.SignedOutTold = nil
+	if !rests() || len(told) != 1 {
+		t.Errorf("told again from an old copy: %q", told)
+	}
+	app = mine
 	r.condition(app, condReady, true, cell.AssistantRests, resting)
 	if len(told) != 1 || !strings.HasPrefix(told[0], "ada@home.example | assistant-ada ist abgemeldet | ") || !strings.Contains(told[0], "https://console.cell.example/assistant") {
 		t.Errorf("signed out: told %q", told)

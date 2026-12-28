@@ -703,6 +703,9 @@ func (s *Server) mayCallFor(ctx context.Context, c *Caller, op *callable, p plan
 	if op.Method != http.MethodGet && strings.HasPrefix(op.Path, "/v0/tasks/{name}") && p.Path["name"] == task.Name {
 		return nil, errorf(http.StatusForbidden, "%s decides about your own task: the person you answer does that, with a yes or a word right here", op.ID)
 	}
+	if strings.HasPrefix(op.Path, "/v0/me/assistant/talks") {
+		return nil, talkRefused()
+	}
 	app := ""
 	if strings.HasPrefix(op.Path, "/v0/apps/{name}") {
 		app = p.Path["name"]

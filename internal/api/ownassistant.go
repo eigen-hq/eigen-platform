@@ -89,6 +89,8 @@ type myAssistant struct {
 	Memory    string  `json:"memory" said:"platform"`
 	// Changing: a change of it is under way.
 	Changing bool `json:"changing"`
+	// Page is where its person switches it on and sets it up.
+	Page string `json:"page"`
 }
 
 // assistantMoney is what assistants may spend and spent this month (E-506).
@@ -388,6 +390,7 @@ func (s *Server) getMyAssistant(w http.ResponseWriter, r *http.Request, c *Calle
 	if err != nil {
 		return err
 	}
+	v.Page = "https://console." + s.Domain + "/assistant"
 	writeJSON(w, http.StatusOK, v)
 	return nil
 }

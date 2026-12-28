@@ -245,6 +245,55 @@ func (d *DB) TakeState(ctx context.Context, name string) ([]byte, error) {
 	return v, err
 }
 
+// ChangeState changes what is kept under name in one go, whoever else changes
+// it at the same time: change gets what is there, nil for nothing, and answers
+// what is to be there, nil for nothing.
+func (d *DB) ChangeState(ctx context.Context, name string, change func([]byte) ([]byte, error)) error {
+	if err := d.migrate(ctx); err != nil {
+		return err
+	}
+	return pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error {
+		// A row that is not there yet cannot be held, a name can.
+		if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1, 0))", name); err != nil {
+			return err
+		}
+		var v []byte
+		if err := tx.QueryRow(ctx, "select value from shared_state where name = $1", name).Scan(&v); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		v, err := change(v)
+		switch {
+		case err != nil:
+			return err
+		case v == nil:
+			_, err = tx.Exec(ctx, "delete from shared_state where name = $1", name)
+		default:
+			_, err = tx.Exec(ctx, `insert into shared_state (name, value) values ($1, $2)
+				on conflict (name) do update set value = excluded.value, at = now()`, name, json.RawMessage(v))
+		}
+		return err
+	})
+}
+
+// States is all that is kept under names that begin with prefix.
+func (d *DB) States(ctx context.Context, prefix string) (map[string][]byte, error) {
+	if err := d.migrate(ctx); err != nil {
+		return nil, err
+	}
+	rows, err := d.pool.Query(ctx, "select name, value from shared_state where starts_with(name, $1)", prefix)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]byte{}
+	var name string
+	var v []byte
+	_, err = pgx.ForEachRow(rows, []any{&name, &v}, func() error {
+		out[name] = slices.Clone(v)
+		return nil
+	})
+	return out, err
+}
+
 // PruneShared drops what no one needs any more: turns of agents that went
 // quiet, buckets that are full again, and state under prefix older than
 // age.
@@ -440,6 +489,33 @@ func (m *Memory) TakeState(_ context.Context, name string) ([]byte, error) {
 	v := m.shared().state[name].value
 	delete(m.shared().state, name)
 	return v, nil
+}
+
+func (m *Memory) ChangeState(_ context.Context, name string, change func([]byte) ([]byte, error)) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	v, err := change(slices.Clone(m.shared().state[name].value))
+	if err != nil {
+		return err
+	}
+	if v == nil {
+		delete(m.shared().state, name)
+	} else {
+		m.shared().state[name] = memState{slices.Clone(v), time.Now()}
+	}
+	return nil
+}
+
+func (m *Memory) States(_ context.Context, prefix string) (map[string][]byte, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := map[string][]byte{}
+	for name, v := range m.shared().state {
+		if strings.HasPrefix(name, prefix) {
+			out[name] = slices.Clone(v.value)
+		}
+	}
+	return out, nil
 }
 
 func (m *Memory) PruneShared(_ context.Context, prefix string, age time.Duration) error {

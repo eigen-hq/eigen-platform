@@ -229,6 +229,11 @@ func TestNoFence(t *testing.T) {
 				in := sampleCall(op, app)
 				code, body := noFenceHarness(t, "").answerOf(id, "admin", in)
 				ways := []string{"assistant", "agent", "outside"}
+				if strings.HasPrefix(op.Path, "/v0/me/assistant/talks") {
+					// Others read the tasks of the cell's agents, and nobody else
+					// reads what a person says to their own assistant (E-1603).
+					ways = ways[:1]
+				}
 				if op.Agent {
 					ways = append(ways, "tool")
 				}

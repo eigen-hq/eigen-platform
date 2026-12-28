@@ -316,6 +316,9 @@ It takes {#maxCredential} characters at most.
 It takes {&~names}.
   =
 
+It waits until you want one.
+  Er ist für dich da, sobald du ihn möchtest.
+
 It was older than you keep them, or deleted.
   Es war älter, als du Backups aufbewahrst, oder wurde gelöscht.
 
@@ -598,6 +601,9 @@ Succeeded
 Support
   =
 
+Switch it on under Your assistant.
+  Schalte ihn unter „Dein Assistent“ ein.
+
 Take them off one of the two.
   Streich die Person von einer der beiden.
 
@@ -821,6 +827,9 @@ This is only a copy
 This is someone's own app
   Das ist die persönliche App von jemand anderem
 
+This is theirs alone
+  Das gehört nur dieser Person
+
 This is too long
   Das ist zu lang
 
@@ -943,6 +952,9 @@ Yes
 
 You cannot open this app
   Du kannst diese App nicht öffnen
+
+You have no assistant yet
+  Du hast noch keinen Assistenten
 
 You see an older state.
   Du siehst einen älteren Stand.
@@ -1396,6 +1408,9 @@ warn
 
 {title} has no web address
   {title} hat keine Webadresse
+
+{title} is paused
+  {title} ist pausiert
 
 {username} could not be signed in to {name}
   Die Anmeldung von {username} bei {name} hat nicht geklappt

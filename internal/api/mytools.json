@@ -5,23 +5,10 @@
     {"name": "google-drive", "title": "Google Drive", "url": "https://drivemcp.googleapis.com/mcp/v1", "login": "google", "scopes": ["https://www.googleapis.com/auth/drive.readonly"], "extra": {"access_type": "offline", "prompt": "consent"}},
     {"name": "slack", "title": "Slack", "url": "https://mcp.slack.com/mcp", "login": "slack", "scopes": ["search:read.public", "search:read.private", "search:read.mpim", "search:read.im", "search:read.files", "search:read.users", "channels:history", "groups:history", "mpim:history", "im:history", "channels:read", "groups:read", "mpim:read", "im:read", "users:read", "users:read.email", "files:read", "canvases:read", "chat:write"]},
     {"name": "notion", "title": "Notion", "url": "https://mcp.notion.com/mcp"},
-    {"name": "atlassian", "title": "Jira, Confluence", "url": "https://mcp.atlassian.com/v1/mcp"},
-    {"name": "asana", "title": "Asana", "url": "https://mcp.asana.com/v2/mcp", "login": "asana"},
-    {"name": "todoist", "title": "Todoist", "url": "https://ai.todoist.net/mcp"},
-    {"name": "monday", "title": "monday.com", "url": "https://mcp.monday.com/mcp"},
-    {"name": "clickup", "title": "ClickUp", "url": "https://mcp.clickup.com/mcp"},
-    {"name": "linear", "title": "Linear", "url": "https://mcp.linear.app/mcp"},
-    {"name": "hubspot", "title": "HubSpot", "url": "https://mcp.hubspot.com", "login": "hubspot"},
-    {"name": "dropbox", "title": "Dropbox", "url": "https://mcp.dropbox.com/mcp"},
-    {"name": "airtable", "title": "Airtable", "url": "https://mcp.airtable.com/mcp"},
-    {"name": "canva", "title": "Canva", "url": "https://mcp.canva.com/mcp"},
-    {"name": "miro", "title": "Miro", "url": "https://mcp.miro.com/"},
     {"name": "figma", "title": "Figma", "url": "https://mcp.figma.com/mcp"}
   ],
   "logins": [
     {"name": "google", "title": "Google", "page": "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp&clientType=web&isAgent=true"},
-    {"name": "slack", "title": "Slack", "page": "https://api.slack.com/apps?new_app=1&manifest_json=%s"},
-    {"name": "asana", "title": "Asana", "page": "https://app.asana.com/0/my-apps"},
-    {"name": "hubspot", "title": "HubSpot", "page": "https://app.hubspot.com/l/mcp-auth-apps/"}
+    {"name": "slack", "title": "Slack", "page": "https://api.slack.com/apps?new_app=1&manifest_json=%s"}
   ]
 }
