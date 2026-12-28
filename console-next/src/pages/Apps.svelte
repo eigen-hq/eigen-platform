@@ -35,7 +35,7 @@
   // The page is made anew for each tab.
   const personal = router.path === "/apps/personal";
   const order = new Choice("my-apps-by", ["name", "category", "who", "state", "size"] as const, "name");
-  const orders = { name: "Name", category: "Category", who: "Who opens it", state: "State", size: "Size" };
+  const orders = { name: "Name", category: "Category", who: "Access", state: "State", size: "Size" };
   let find = $state("");
 
   const name = (a: App) => appTitle(apps.value, a.name);

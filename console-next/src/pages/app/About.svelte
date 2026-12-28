@@ -87,9 +87,9 @@
     <Fact label="Used for" text={a.usedFor} />
   {/if}
   {#if company && !a.open}
-    <Fact label="Who opens it">{#snippet control()}<Opens app={a} says={who} groups={groups.value ?? []} users={users.value ?? []} onset={(to) => make(() => send("put", "/v0/apps/{name}/access", { at, body: { ...to, reason: "who opens it, set in the console" } }))} />{/snippet}</Fact>
+    <Fact label="Access">{#snippet control()}<Opens app={a} says={who} groups={groups.value ?? []} users={users.value ?? []} onset={(to) => make(() => send("put", "/v0/apps/{name}/access", { at, body: { ...to, reason: "who opens it, set in the console" } }))} />{/snippet}</Fact>
   {:else}
-    <Fact label="Who opens it" text={who} />
+    <Fact label="Access" text={who} />
   {/if}
   {#if sets && a.reach}
     <Fact label="From where">{#snippet control()}<Pick label="From where" value={a.reach as Exclude<App["reach"], "">} options={reachPicks} onpick={(reach) => make(() => send("put", "/v0/apps/{name}/reach", { at, body: { reach, reason: "from where it opens, set in the console" } }))} />{/snippet}</Fact>

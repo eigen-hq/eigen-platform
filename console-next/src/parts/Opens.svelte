@@ -44,7 +44,7 @@
 <Popover.Root bind:open={() => open, (v) => ((open = v), v && start())}>
   <Popover.Trigger>
     {#snippet child({ props })}
-      <Button {...props} variant="ghost" disabled={busy} aria-label="Who opens it: {says}" class="-ml-[11px] h-auto min-h-8 max-w-full py-1.5 text-left font-normal whitespace-normal pointer-coarse:min-h-9">
+      <Button {...props} variant="ghost" disabled={busy} aria-label="Access: {says}" class="-ml-[11px] h-auto min-h-8 max-w-full py-1.5 text-left font-normal whitespace-normal pointer-coarse:min-h-9">
         {says}{#if busy}<Busy />{:else}<MoreIcon data-icon="inline-end" class="text-muted-foreground" />{/if}
       </Button>
     {/snippet}
