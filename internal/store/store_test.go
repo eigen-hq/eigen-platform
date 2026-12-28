@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -75,11 +76,18 @@ func TestDBNotes(t *testing.T) {
 // takesAway is what the code of an older release may not survive.
 var takesAway = regexp.MustCompile(`(?i)\b(drop|rename|set not null|alter column \w+ (set data )?type|add constraint|truncate)\b`)
 
+// onlyLoosens are the migrations that put a wider check in place of a
+// narrower one: whatever older code writes still fits.
+var onlyLoosens = []string{"context_entries_body_check check (octet_length(body) <= 100000)"}
+
 // A cell that goes back after an update that failed runs the older code on
 // the newer schema: a migration that takes something away says so in
 // usableFrom (E-750).
 func TestMigrationsGoBack(t *testing.T) {
 	for i := usableFrom; i < len(migrations); i++ {
+		if slices.ContainsFunc(onlyLoosens, func(wider string) bool { return strings.Contains(migrations[i], wider) }) {
+			continue
+		}
 		if found := takesAway.FindString(migrations[i]); found != "" {
 			t.Errorf("migration %d has %q: the release before could not use the database any more after going back. Take it away one release after the code stopped using it, or set usableFrom to %d", i+1, found, i+1)
 		}
