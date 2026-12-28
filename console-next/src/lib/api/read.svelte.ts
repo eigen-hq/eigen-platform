@@ -63,3 +63,12 @@ export function read<P extends Path>(path: P): Read<Reads[P]> {
 
 /** All that stands on the page, read anew after something was changed. */
 export const renew = () => Promise.all([...kept.values()].filter((r) => r.asked).map((r) => r.anew()));
+
+/** Something is under way that ends by itself: looked at again and again until it has. For a component as it is made. */
+export function until(r: Read<unknown>, under: () => boolean) {
+  $effect(() => {
+    if (!under()) return;
+    const again = setInterval(r.again, 2500);
+    return () => clearInterval(again);
+  });
+}

@@ -24,6 +24,7 @@
   import SignIn from "./pages/SignIn.svelte";
   import Removed from "./pages/Removed.svelte";
   import Tasks from "./pages/Tasks.svelte";
+  import Breaches from "./pages/Breaches.svelte";
   import Vulnerabilities from "./pages/Vulnerabilities.svelte";
   import Nothing from "./parts/Nothing.svelte";
   import Settings from "./settings/Settings.svelte";
@@ -64,6 +65,7 @@
     "/backups/rules": BackupRules,
     "/security": SignIn,
     "/security/vulnerabilities": Vulnerabilities,
+    "/security/breaches": Breaches,
     "/security/changes": Changes,
     "/security/rules": SecurityRules,
   };

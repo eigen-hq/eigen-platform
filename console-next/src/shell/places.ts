@@ -18,6 +18,7 @@ import UrgentIcon from "phosphor-svelte/lib/WarningCircleIcon";
 import KeptIcon from "phosphor-svelte/lib/ArchiveIcon";
 import UpdatesIcon from "phosphor-svelte/lib/ArrowsClockwiseIcon";
 import ModelsIcon from "phosphor-svelte/lib/BrainIcon";
+import BreachIcon from "phosphor-svelte/lib/WarningIcon";
 import WeakIcon from "phosphor-svelte/lib/BugIcon";
 import CertificateIcon from "phosphor-svelte/lib/CertificateIcon";
 import ChangesIcon from "phosphor-svelte/lib/GitCommitIcon";
@@ -146,6 +147,7 @@ export const GROUPS: Group[] = [
         tabs: [
           { href: "/security", label: "Sign-in", icon: SignInIcon },
           { href: "/security/vulnerabilities", label: "Vulnerabilities", icon: WeakIcon },
+          { href: "/security/breaches", label: "Data breaches", icon: BreachIcon },
           { href: "/security/changes", label: "Changes", icon: ChangesIcon },
           { href: "/security/rules", label: "Rules", icon: RulesIcon },
         ],
