@@ -297,7 +297,7 @@ function ownAnswer(method: string, d: string | undefined, body: Record<string, u
   if (method === "POST" && d === "signin") {
     if (own.state === "off") own = { ...own, state: "starting", name: ownName, app: `assistant-${me.username}`, address: `assistant-${me.username}@${domain}`, since: new Date().toISOString(), spent: 0 };
     else own = { ...own, state: "starting" };
-    setTimeout(() => own.state === "starting" && (own = { ...own, state: "running", spent: 0.37 }), 8000);
+    setTimeout(() => own.state === "starting" && (own = { ...own, state: "running", spent: 0.37, update: "ready" }), 8000);
     return ownView();
   }
   if (own.state === "off") throw new Refused(404, "you have no assistant");
@@ -306,6 +306,11 @@ function ownAnswer(method: string, d: string | undefined, body: Record<string, u
     if (limit !== undefined && limit > ownSettings.limit) throw new Refused(400, `limit: at most ${ownSettings.limit}, as an admin allows`);
     if (limit !== undefined) ownLimit = limit;
     own = { ...own, name: name?.trim() || own.name, paused: paused ?? own.paused, quietFrom: quietFrom ?? own.quietFrom, quietTo: quietTo ?? own.quietTo };
+    return ownView();
+  }
+  if (method === "POST" && d === "update") {
+    own = { ...own, update: "running", changing: true };
+    setTimeout(() => (own = { ...own, update: undefined, changing: false }), 8000);
     return ownView();
   }
   if (method === "DELETE" && !d) {

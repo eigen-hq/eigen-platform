@@ -91,6 +91,11 @@
       mine = must(await api.PATCH("/v0/me/assistant", { body }));
     });
 
+  const updateNow = () =>
+    act("update", "updating it", async () => {
+      mine = must(await api.POST("/v0/me/assistant/update"));
+    });
+
   // What it is called once it is on.
   let called = $state("Mika");
   // What its person calls it; null while nobody renames it.
@@ -174,7 +179,7 @@
   {:else}
     <div class="l">
       <div class="ds-b first">
-        <b class:agentv={live}>{LABEL[mine.state]}</b>
+        <b class:agentv={live}>{mine.update === "running" ? "Updating …" : LABEL[mine.state]}</b>
         {#if mine.state !== "off" && mine.why}<span>{mine.why}</span>{/if}
       </div>
 
@@ -227,6 +232,11 @@
           <button class="b p" disabled={!!busy || !naming.trim()}>{busy === "name" ? "Saving …" : "Save"}</button>
           <button type="button" class="b" onclick={() => (naming = null)}>Cancel</button>
         </form>{/if}</div>
+        {#if mine.update === "ready"}
+          <div class="m">
+            <div class="h"><span>Update available<small>Installs by itself overnight</small></span><button class="b" disabled={!!busy || mine.changing} onclick={updateNow}>{busy === "update" ? "One moment …" : "Update now"}</button></div>
+          </div>
+        {/if}
         {#if mine.state !== "removing"}
           <div class="m">
             <div class="h"><b class:bad={mine.reached}>{fmt(mine.spent)}<small>{" "}of {fmt(mine.limit)} this month</small></b></div>

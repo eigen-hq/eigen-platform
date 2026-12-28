@@ -733,6 +733,8 @@ updateContextEntry
   Einen Eintrag im Wissen ändern
 updateMyAssistant
   Den eigenen Assistenten ändern
+updateMyAssistantNow
+  Den eigenen Assistenten aktualisieren
 updateNote
   Eine Notiz berichtigen
 updateSSOClient

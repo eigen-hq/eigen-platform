@@ -361,6 +361,39 @@ func FormUpdate(app *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.App, 
 	return e
 }
 
+// NextUpdate is what app takes in its next update from the catalog, nil for
+// nothing: the newest version its entry in followed (the entries with the
+// releases they follow) lets it have, or, with none or one that went back, how
+// the shipped entry runs the version it has (E-1606).
+func NextUpdate(app *cellv1.App, deploys []cellv1.Deploy, followed, shipped []cellv1.App, changes []cellv1.ChangeRequest) *cellv1.App {
+	if e := CatalogUpdate(app, deploys, followed); e != nil && UpdateDue(app, e.Spec.Version, changes) {
+		return e
+	}
+	return FormUpdate(app, deploys, shipped, changes)
+}
+
+// UpdatePatch is the change that brings app to entry with form (nil: the
+// version alone) of that name, and the labels it is known by; no patch when
+// that is nothing.
+func UpdatePatch(app, entry *cellv1.App, form json.RawMessage, name string) ([]byte, map[string]string, error) {
+	what, labels := map[string]any{}, map[string]string{}
+	if form != nil {
+		if err := json.Unmarshal(form, &what); err != nil {
+			return nil, nil, err
+		}
+		labels[LabelUpdateForm] = name
+	}
+	if v := entry.Spec.Version; v != app.Spec.Version {
+		what["version"], what["digests"] = v, map[string]any{v: entry.Spec.Digests[v]}
+		labels[LabelUpdateTo] = v
+	}
+	if len(what) == 0 {
+		return nil, nil, nil
+	}
+	raw, err := json.Marshal(what)
+	return raw, labels, err
+}
+
 // underWay tells whether cr holds up the next update of its app.
 func underWay(cr *cellv1.ChangeRequest) bool {
 	return !cr.Status.Phase.Ended() && (cr.Labels[LabelNewRights] == "" || cr.Spec.Approval.Decision != "")
