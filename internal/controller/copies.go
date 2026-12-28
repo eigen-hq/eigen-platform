@@ -48,6 +48,30 @@ func goodCopies(ctx context.Context, rd client.Reader) (map[string]map[string]st
 	return good, nil
 }
 
+// placedCopies maps each Longhorn volume to its copies' machines, each to its
+// replica, those still being built or out of reach included.
+func placedCopies(ctx context.Context, rd client.Reader) (map[string]map[string]*unstructured.Unstructured, error) {
+	list := &unstructured.UnstructuredList{}
+	list.SetGroupVersionKind(gvkReplicaList)
+	if err := rd.List(ctx, list, client.InNamespace("longhorn-system")); err != nil {
+		return nil, err
+	}
+	placed := map[string]map[string]*unstructured.Unstructured{}
+	for i := range list.Items {
+		r := &list.Items[i]
+		volume, _, _ := unstructured.NestedString(r.Object, "spec", "volumeName")
+		node, _, _ := unstructured.NestedString(r.Object, "spec", "nodeID")
+		if node == "" || r.GetDeletionTimestamp() != nil {
+			continue
+		}
+		if placed[volume] == nil {
+			placed[volume] = map[string]*unstructured.Unstructured{}
+		}
+		placed[volume][node] = r
+	}
+	return placed, nil
+}
+
 // copying lets one app at a time find room for its second copy: when a
 // machine joins, all of them look at once (E-1673).
 var copying sync.Mutex
@@ -55,8 +79,10 @@ var copying sync.Mutex
 // keepCopies sets how many copies each of the app's Longhorn volumes
 // keeps: two with a second copy, else one (E-244); a personal app keeps
 // one. A second copy the platform makes by itself (E-1673) starts only with
-// two machines ready and room on a disk, stays while a machine is down, and
-// goes when the app has only one machine left to be on. Only claims bound to their volume count, so a claim cannot name
+// two machines ready and room for all of the app's volumes beside what new
+// apps may need, stays while a machine is down, and goes when the app has only
+// one machine left to be on or something else needs the room (makeWay). A part
+// of an app has no second copy: it starts nowhere with half of its data. Only claims bound to their volume count, so a claim cannot name
 // another app's volume. Claims made later (a
 // move, a restore) get theirs on the next pass. A second copy waits while no
 // other machine's disk keeps a quarter free with it: Longhorn would fill the
@@ -105,9 +131,13 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 		copying.Lock()
 		defer copying.Unlock()
 	}
-	asks := false // for a second copy of any volume
-	d := &cellv1.DataStatus{SecondCopy: cellv1.CopyOff}
 	var disks []health.Disk
+	if on && byItself {
+		if on, err = r.copiesFit(ctx, rd, app, pvcs.Items, good, ready, allowed, &disks); err != nil {
+			return err
+		}
+	}
+	d := &cellv1.DataStatus{SecondCopy: cellv1.CopyOff}
 	full := false
 	var errs []error
 	for _, p := range pvcs.Items {
@@ -136,7 +166,7 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 		spec := map[string]any{}
 		n, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas")
 		want := int64(1)
-		if on && (!byItself || ready > 1 || n > 1) {
+		if on {
 			want = 2
 		}
 		if n != want {
@@ -144,19 +174,18 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 		}
 		// A copy Longhorn still builds takes its room too, which the disk does
 		// not show yet.
-		if want == 2 && len(copies) < 2 {
+		if want == 2 && len(copies) < 2 && !byItself {
 			if disks == nil {
 				if disks, err = roomForCopies(ctx, rd, Namespace(app.Name), good); err != nil {
 					return err
 				}
 			}
 			holds, _, _ := unstructured.NestedFieldNoCopy(v.Object, "status", "actualSize")
-			if !takeCopy(disks, wholeNumber(holds), volumeSize(v), func(node string) bool { return allowed(node) && copies[node] == "" }) && n < want {
+			if !takeCopy(disks, wholeNumber(holds), volumeSize(v), 0, func(node string) bool { return allowed(node) && copies[node] == "" }) && n < want {
 				delete(spec, "numberOfReplicas")
 				full = true
 			}
 		}
-		asks = asks || want == 2 && (n == 2 || spec["numberOfReplicas"] != nil)
 		if have, _, _ := unstructured.NestedStringSlice(v.Object, "spec", "nodeSelector"); !slices.Equal(have, sel) && len(have)+len(sel) > 0 {
 			spec["nodeSelector"] = sel
 		}
@@ -177,7 +206,7 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 			dropped := false
 			for node, name := range copies {
 				if !allowed(node) {
-					errs = append(errs, r.deleteReplica(ctx, name))
+					errs = append(errs, deleteReplica(ctx, r, name))
 					dropped = true
 				}
 			}
@@ -193,13 +222,13 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 				if node == at {
 					continue
 				}
-				errs = append(errs, r.deleteReplica(ctx, name))
+				errs = append(errs, deleteReplica(ctx, r, name))
 			}
 		}
 	}
 	d.Machines = slices.Sorted(maps.Keys(held))
 	switch {
-	case !on, byItself && !asks:
+	case !on:
 	case d.Copied == d.Volumes:
 		d.SecondCopy = cellv1.CopyOn
 	case ready < 2 || full:
@@ -212,11 +241,61 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 	return errors.Join(errs...)
 }
 
+const (
+	// spareKeeps is the part of what a disk may promise that a copy the
+	// platform makes by itself leaves to new apps: a quarter.
+	spareKeeps = 4
+	// spareLow is where such copies go again: an eighth, so that one does not
+	// come and go (E-1675).
+	spareLow = 8
+)
+
+// copiesFit tells whether app keeps the second copy the platform makes by
+// itself: each of its volumes has one placed or finds room for it, with
+// spareKeeps left. While a machine is down, what was begun stays.
+func (r *AppReconciler) copiesFit(ctx context.Context, rd client.Reader, app *cellv1.App, pvcs []corev1.PersistentVolumeClaim, good map[string]map[string]string,
+	ready int, allowed func(node string) bool, disks *[]health.Disk) (bool, error) {
+	placed, err := placedCopies(ctx, rd)
+	if err != nil {
+		return false, err
+	}
+	for _, p := range pvcs {
+		if p.Status.Phase != corev1.ClaimBound || !p.DeletionTimestamp.IsZero() {
+			continue
+		}
+		v := &unstructured.Unstructured{}
+		v.SetGroupVersionKind(gvkVolume)
+		if err := rd.Get(ctx, client.ObjectKey{Namespace: "longhorn-system", Name: p.Spec.VolumeName}, v); apierrors.IsNotFound(err) {
+			continue
+		} else if err != nil {
+			return false, err
+		}
+		n, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas")
+		have := placed[v.GetName()]
+		if len(have) >= 2 || ready < 2 && n > 1 {
+			continue
+		}
+		if ready < 2 {
+			return false, nil
+		}
+		if *disks == nil {
+			if *disks, err = roomForCopies(ctx, rd, Namespace(app.Name), good); err != nil {
+				return false, err
+			}
+		}
+		holds, _, _ := unstructured.NestedFieldNoCopy(v.Object, "status", "actualSize")
+		if !takeCopy(*disks, wholeNumber(holds), volumeSize(v), spareKeeps, func(node string) bool { return allowed(node) && have[node] == nil }) {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
 // roomForCopies are the disks with their room (health.Disks) less what the
 // copies other apps' volumes still wait for will take: the disks do not show
 // it yet. ns is the app that asks; it counts its own.
 func roomForCopies(ctx context.Context, rd client.Reader, ns string, good map[string]map[string]string) ([]health.Disk, error) {
-	disks, _, err := health.Disks(ctx, rd)
+	disks, err := health.DisksNow(ctx, rd)
 	if err != nil {
 		return nil, err
 	}
@@ -230,7 +309,7 @@ func roomForCopies(ctx context.Context, rd client.Reader, ns string, good map[st
 		n, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas")
 		if have := good[v.GetName()]; of != ns && int64(len(have)) < n {
 			holds, _, _ := unstructured.NestedFieldNoCopy(v.Object, "status", "actualSize")
-			if !takeCopy(disks, wholeNumber(holds), volumeSize(&v), func(node string) bool { return have[node] == "" }) {
+			if !takeCopy(disks, wholeNumber(holds), volumeSize(&v), 0, func(node string) bool { return have[node] == "" }) {
 				// It fits nowhere and waits; whatever comes after it does too.
 				for i := range disks {
 					disks[i].Free = 0
@@ -243,16 +322,21 @@ func roomForCopies(ctx context.Context, rd client.Reader, ns string, good map[st
 
 // takeCopy takes what a volume holds from the roomiest disk of a machine that
 // may have the copy, and the size it asks for from what that disk may promise,
-// which Longhorn holds to; or says that no disk has so much. Where Longhorn
-// reported no disk yet, it decides.
-func takeCopy(disks []health.Disk, holds, size int64, may func(node string) bool) bool {
+// which Longhorn holds to; or says that no disk has so much. One in keep parts
+// of all it may promise stays untouched, 0 for none. Where Longhorn reported no
+// disk yet, it decides.
+func takeCopy(disks []health.Disk, holds, size, keep int64, may func(node string) bool) bool {
 	best, any := -1, false
 	for i, d := range disks {
 		if !may(d.Machine) {
 			continue
 		}
 		any = true
-		if d.Free >= max(holds, 1) && d.Promise >= size && (best < 0 || d.Free > disks[best].Free) {
+		var stays int64
+		if keep > 0 {
+			stays = d.Total / keep
+		}
+		if d.Free >= max(holds, 1) && d.Promise-stays >= size && (best < 0 || d.Free > disks[best].Free) {
 			best = i
 		}
 	}
@@ -272,12 +356,12 @@ func volumeSize(v *unstructured.Unstructured) int64 {
 }
 
 // deleteReplica deletes a Longhorn replica by name.
-func (r *AppReconciler) deleteReplica(ctx context.Context, name string) error {
+func deleteReplica(ctx context.Context, c client.Writer, name string) error {
 	rep := &unstructured.Unstructured{}
 	rep.SetGroupVersionKind(gvkReplicaList.GroupVersion().WithKind("Replica"))
 	rep.SetNamespace("longhorn-system")
 	rep.SetName(name)
-	return client.IgnoreNotFound(r.Delete(ctx, rep))
+	return client.IgnoreNotFound(c.Delete(ctx, rep))
 }
 
 // moveCopied force-deletes the pods of apps with a second copy (E-244)
