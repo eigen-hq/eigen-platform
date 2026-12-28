@@ -264,6 +264,7 @@ export const TOLD: Record<string, string> = {
   setWebAccess: "change whether agents may search the web",
   switchOnAssistant: "switch their assistant on",
   updateMyAssistant: "change their assistant",
+  updateMyAssistantNow: "update their assistant",
   removeMyAssistant: "remove their assistant",
   finishAssistantSignin: "sign their assistant in",
   setAssistantSettings: "change the rules for assistants",

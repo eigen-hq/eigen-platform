@@ -10749,6 +10749,21 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Removed or being removed.}
+  /v0/me/assistant/update:
+    post:
+      operationId: updateMyAssistantNow
+      x-asked: update my assistant now; is there a newer version of my assistant; my assistant should not wait for its update
+      description: >-
+        Gives the caller's own assistant at once what it would take in the cell's next update
+        window (E-1607), when getMyAssistant says update is ready. It is backed up first,
+        keeps its memory and what its person set, is away for a few minutes, and goes back to how it
+        was when it does not run well.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The assistant., content: {application/json: {schema: {$ref: "#/components/schemas/MyAssistant"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/me/assistant/talks:
     get:
       operationId: listMyTalks
@@ -12431,6 +12446,7 @@ components:
         software: {type: string}
         memory: {type: string, description: What one takes of the cell's memory while on.}
         changing: {type: boolean, description: A change of it is under way.}
+        update: {type: string, enum: [ready, running], description: "ready: one installs by itself in the next update window, or now with updateMyAssistantNow. Left out while there is none."}
         page: {type: string, description: Where its person switches it on and sets it up.}
     AssistantSettings:
       type: object

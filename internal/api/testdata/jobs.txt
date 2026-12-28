@@ -696,6 +696,7 @@ move the booking page onto its own domain => updateApp setAppSetup
 keep the data of this app in Germany => updateApp setPlace
 update the onboarding handbook page => updateContextEntry
 rename my assistant => updateMyAssistant
+update my assistant now => updateMyAssistantNow
 Tom got married and has a new name => updateUser
 lisa got married change her last name => updateUser
 lisa got married change her name => updateUser

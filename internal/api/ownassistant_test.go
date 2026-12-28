@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	fakecorev1 "k8s.io/client-go/kubernetes/typed/core/v1/fake"
@@ -17,6 +19,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	shipped "github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
@@ -344,5 +347,66 @@ func TestOwnAssistant(t *testing.T) {
 	}
 	if !removed {
 		t.Error("no removal with its data")
+	}
+}
+
+// What the next update window brings an assistant, its person may take at once
+// (E-1607), once: it goes the way of the nightly one, with a backup first.
+func TestUpdateOwnAssistantNow(t *testing.T) {
+	ctx := context.Background()
+	entries, err := shipped.Entries(shipped.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(entries, func(e cellv1.App) bool { return e.Name == "hermes" })
+	app := entries[i].DeepCopy()
+	app.ObjectMeta = metav1.ObjectMeta{Name: "assistant-none-user", UID: "u-1", Generation: 3}
+	app.Spec.Owner, app.Spec.Title, app.Spec.Assistant = "none-user", "Ada", &cellv1.AssistantSettings{}
+	app.Spec.Source.Image.Files[0].Content = "the start script of an older release"
+	app.Status = cellv1.AppStatus{Phase: cellv1.PhaseReady}
+	h := newHarness(t, app, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.test"}})
+	h.server.Catalog = shipped.FS
+	update := func(want string) {
+		t.Helper()
+		if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || fmt.Sprint(field(body, "update")) != want {
+			t.Fatalf("update, want %s: %d %v", want, code, body)
+		}
+	}
+	// With no place for its backup it waits.
+	update("<nil>")
+	if err := h.kube.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus},
+		Data: map[string]string{cell.BackupTargetStatusKey: `{"configured":true}`}}); err != nil {
+		t.Fatal(err)
+	}
+	update("ready")
+	for range 2 { // pressed twice, it is one update
+		if code, body := h.do("POST", "/v0/me/assistant/update", "none", nil); code != 200 || field(body, "update") != "running" || field(body, "changing") != true {
+			t.Fatalf("update now: %d %v", code, body)
+		}
+	}
+	var crs cellv1.ChangeRequestList
+	if err := h.kube.List(ctx, &crs); err != nil {
+		t.Fatal(err)
+	}
+	if len(crs.Items) != 1 {
+		t.Fatalf("%d changes", len(crs.Items))
+	}
+	cr := &crs.Items[0]
+	next, _, err := cr.Spec.Next(app)
+	if err != nil || !equality.Semantic.DeepEqual(next.Source, entries[i].Spec.Source) || next.Title != "Ada" || cr.Labels[cell.LabelUpdateForm] == "" ||
+		cr.Spec.Approval.By != cellv1.PolicyPersonal || cr.Spec.ForAdmin(app) != "" || cr.Annotations[cellv1.AnnotationAppGeneration] != "3" {
+		t.Errorf("change: %+v %v", cr, err)
+	}
+	// One that went back is not offered again.
+	cr.Status.Phase = cellv1.RunRolledBack
+	if err := h.kube.Update(ctx, cr); err != nil {
+		t.Fatal(err)
+	}
+	update("<nil>")
+	if code, _ := h.do("POST", "/v0/me/assistant/update", "none", nil); code != 409 {
+		t.Errorf("nothing to update: %d", code)
+	}
+	if code, _ := h.do("POST", "/v0/me/assistant/update", "admin", nil); code != 404 {
+		t.Errorf("someone without one: %d", code)
 	}
 }

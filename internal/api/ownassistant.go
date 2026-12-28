@@ -89,6 +89,8 @@ type myAssistant struct {
 	Memory    string  `json:"memory" said:"platform"`
 	// Changing: a change of it is under way.
 	Changing bool `json:"changing"`
+	// Update is how far its next update is, "" while there is none.
+	Update string `json:"update,omitempty"`
 	// Page is where its person switches it on and sets it up.
 	Page string `json:"page"`
 }
@@ -328,7 +330,7 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 	if a.Status.Mail != nil {
 		out.Address = a.Status.Mail.Address
 	}
-	if out.Changing, err = s.assistantChanging(ctx, a.Name); err != nil {
+	if out.Changing, out.Update, err = s.assistantChanging(ctx, a); err != nil {
 		return out, err
 	}
 	reads, u, err := s.personReadsMail(ctx, username)
@@ -366,6 +368,8 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		} else if out.Reached {
 			out.Why = "It used this month's limit and gets no answers from the AI models until next month."
 		}
+	case out.Update == updateRunning:
+		out.State, out.Why = "starting", "It is being updated and is back in a few minutes. Its memory stays."
 	case a.Status.Phase == cellv1.PhaseNeedsAttention:
 		out.State, out.Why = "failed", cmp.Or(why("Ready"), why("WorkloadReady"), "It does not start. Try switching it off and on, or ask an agent.")
 	default:
@@ -374,15 +378,94 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 	return out, nil
 }
 
-// assistantChanging is whether a change of app is open.
-func (s *Server) assistantChanging(ctx context.Context, app string) (bool, error) {
+// How far an update of someone's assistant is.
+const (
+	updateReady   = "ready"
+	updateRunning = "running"
+)
+
+// assistantChanging is whether a change of assistant a is open, and how far
+// its next update is, "" while there is none.
+func (s *Server) assistantChanging(ctx context.Context, a *cellv1.App) (changing bool, update string, err error) {
 	var crs cellv1.ChangeRequestList
 	if err := s.Kube.List(ctx, &crs); err != nil {
-		return false, err
+		return false, "", err
 	}
-	return slices.ContainsFunc(crs.Items, func(cr cellv1.ChangeRequest) bool {
-		return cr.Spec.App == app && !cr.Status.Phase.Ended()
-	}), nil
+	for _, cr := range crs.Items {
+		if cr.Spec.App == a.Name && !cr.Status.Phase.Ended() {
+			changing = true
+			if cr.Labels[cell.LabelUpdateForm] != "" || cr.Labels[cell.LabelUpdateTo] != "" {
+				return true, updateRunning, nil
+			}
+		}
+	}
+	patch, _, err := s.assistantUpdate(ctx, a, crs.Items)
+	if patch != nil {
+		update = updateReady
+	}
+	return changing, update, err
+}
+
+// assistantUpdate is the change that brings assistant a what the next update
+// window would, and its labels; nil for nothing.
+func (s *Server) assistantUpdate(ctx context.Context, a *cellv1.App, changes []cellv1.ChangeRequest) ([]byte, map[string]string, error) {
+	if a.Backed() {
+		// It waits for a place for its backup, as at night (E-910).
+		if t, err := s.backupTarget(ctx); err != nil || !t.Configured {
+			return nil, nil, err
+		}
+	}
+	shipped, err := s.catalog()
+	if err != nil {
+		return nil, nil, err
+	}
+	followed, _, err := s.updatesFrom(ctx, s.now())
+	if err != nil {
+		return nil, nil, err
+	}
+	var deploys cellv1.DeployList
+	if err := s.Kube.List(ctx, &deploys); err != nil {
+		return nil, nil, err
+	}
+	entry := cell.NextUpdate(a, deploys.Items, followed, shipped, changes)
+	if entry == nil {
+		return nil, nil, nil
+	}
+	form, name := cell.Form(a, entry, deploys.Items, changes)
+	return cell.UpdatePatch(a, entry, form, name)
+}
+
+// updateMyAssistantNow gives the caller's assistant at once what it would take
+// in the next update window (E-1607): backed up first, back to how it was when
+// it does not run well.
+func (s *Server) updateMyAssistantNow(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ctx := r.Context()
+	a, err := s.assistantOf(ctx, c.Username)
+	if err != nil {
+		return err
+	}
+	if a == nil {
+		return errorf(http.StatusNotFound, "You have no assistant yet | It waits until you want one. | Switch it on under Your assistant.")
+	}
+	var crs cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &crs); err != nil {
+		return err
+	}
+	patch, labels, err := s.assistantUpdate(ctx, a, crs.Items)
+	if err != nil {
+		return err
+	}
+	if patch != nil {
+		if err := s.recordAssistant(ctx, c, cellv1.ChangeRequestSpec{App: a.Name, Action: "update", Risk: "medium", Patch: &apiextensionsv1.JSON{Raw: patch},
+			Reason: "update " + c.Username + "'s assistant now instead of in the update window", Checks: []cellv1.Check{{Kind: "noRestarts", For: 120}}}, labels, a); err != nil {
+			return err
+		}
+	} else if _, update, err := s.assistantChanging(ctx, a); err != nil {
+		return err
+	} else if update == "" {
+		return errorf(http.StatusConflict, "There is no update for your assistant now | It is up to date, or it does not run at the moment. | Updates install by themselves in the update window.")
+	}
+	return s.getMyAssistant(w, r, c)
 }
 
 func (s *Server) getMyAssistant(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -596,7 +679,7 @@ func (s *Server) installAssistant(ctx context.Context, c *Caller, name, title st
 		return err
 	}
 	return s.recordAssistant(ctx, c, cellv1.ChangeRequestSpec{App: name, Action: "install", Risk: "low",
-		Reason: "switch on " + c.Username + "'s own assistant", Patch: &apiextensionsv1.JSON{Raw: raw}})
+		Reason: "switch on " + c.Username + "'s own assistant", Patch: &apiextensionsv1.JSON{Raw: raw}}, nil, nil)
 }
 
 // changeAssistant records a change of a, decided by its person.
@@ -612,13 +695,18 @@ func (s *Server) changeAssistant(ctx context.Context, c *Caller, a *cellv1.App, 
 		}
 		spec.Patch = &apiextensionsv1.JSON{Raw: raw}
 	}
-	return s.recordAssistant(ctx, c, spec)
+	return s.recordAssistant(ctx, c, spec, nil, nil)
 }
 
-func (s *Server) recordAssistant(ctx context.Context, c *Caller, spec cellv1.ChangeRequestSpec) error {
+// recordAssistant records what the caller decided about their own assistant;
+// pin, when set, is the app it was made for.
+func (s *Server) recordAssistant(ctx context.Context, c *Caller, spec cellv1.ChangeRequestSpec, labels map[string]string, pin *cellv1.App) error {
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	spec.Approval = cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyPersonal, At: &metav1.Time{Time: s.now()}}
-	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{GenerateName: spec.App + "-" + spec.Action + "-"}, Spec: spec}
+	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{GenerateName: spec.App + "-" + spec.Action + "-", Labels: labels}, Spec: spec}
+	if pin != nil {
+		cr.Annotations = map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(pin.Generation, 10), cellv1.AnnotationAppUID: string(pin.UID)}
+	}
 	affects(ctx, "app/"+spec.App)
 	if err := s.Kube.Create(ctx, cr); err != nil {
 		if apierrors.IsInvalid(err) {
