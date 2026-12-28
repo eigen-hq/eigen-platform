@@ -1147,7 +1147,7 @@ dns_points() {
       if [ -n "$where" ]; then above "$zone is managed at $where"; above ""; fi
       if [ "$wrong" = other ]; then above "A proxy or a router with this address in front of the server? Press Enter to go on."; above ""; fi
     fi
-    progress "waiting for the record"
+    if [ -n "$asks" ]; then progress "waiting for the record"; fi
     [ -n "$asks" ] || [ -n "$shown" ] || note "waiting for the record: point *.$CELL_DOMAIN (A) to ${to:-the public address of this server} at the domain provider; now: ${got:-none}"
     shown=${shown:-1}
     if [ -n "$asks" ]; then

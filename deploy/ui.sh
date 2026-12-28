@@ -148,7 +148,9 @@ ui_step() {
 }
 
 progress() {
-  [ -z "${CELL_UI_LOG:-}" ] || printf -- '--> %s\n' "$*"
+  # Said over and over while something waits, it stands in the log once.
+  [ -z "${CELL_UI_LOG:-}" ] || [ "$*" = "${ui_said:-}" ] || printf -- '--> %s\n' "$*"
+  ui_said=$*
   [ -z "$ui_tty" ] || printf '%s' "$*" >"$CELL_STEP_FILE.progress"
 }
 
