@@ -1,6 +1,6 @@
-# main tests itself (E-1440): after every merge everything that is done within a quarter of an hour, so
-# that whoever merged knows soon, and nobody has to wait for it before. While one run goes on, only
-# the newest merge waits for the next.
+# main tests itself (E-1440): after every merge everything that is done within half an hour, so that
+# whoever merged knows soon, and nobody has to wait for it before. Every merge has a run of its own
+# (E-1650): one that turns red keeps no other waiting, and says whose change it was.
 name: tests
 on:
   push:
@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.sha }}
 env:
   GOFLAGS: -buildvcs=false
 jobs:
