@@ -24,9 +24,11 @@ func TestLeanLists(t *testing.T) {
 	task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "asked"}, Spec: cellv1.TaskSpec{Kind: "ask", Input: long + long, Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunSucceeded, Result: long, Answer: &cellv1.TaskAnswer{Summary: long, Understood: "it",
 			Findings: []cellv1.TaskFinding{{Claim: "c", Status: "confirmed"}}, Receipt: &cellv1.TaskReceipt{Change: "done", Outcome: "worked"}}}}
+	left := change("left", "update", cellv1.RunRolledBack)
+	left.Spec.App = "removed"
 	open := task.DeepCopy()
 	open.Name, open.Status = "open", cellv1.TaskStatus{Phase: cellv1.RunPending}
-	h := newHarness(t, installed("notes", "oidc"), task, open, change("done", "install", cellv1.RunSucceeded), change("waits", "install", cellv1.RunWaitingForApproval),
+	h := newHarness(t, installed("notes", "oidc"), task, open, left, change("done", "install", cellv1.RunSucceeded), change("waits", "install", cellv1.RunWaitingForApproval),
 		change("updated", "update", cellv1.RunSucceeded), change("ran", "command", cellv1.RunSucceeded), change("restored", "restore", cellv1.RunSucceeded))
 	list := func(path string) map[string]any {
 		t.Helper()
@@ -51,6 +53,9 @@ func TestLeanLists(t *testing.T) {
 		if field(changes[name], "patch", "needs", "database", "size") != "1Gi" {
 			t.Errorf("%s lists %v", name, field(changes[name], "patch"))
 		}
+	}
+	if field(changes["left"], "gone") != true || field(changes["updated"], "gone") != nil {
+		t.Errorf("gone: %v, %v", changes["left"], changes["updated"])
 	}
 	if field(changes["waits"], "rollback") == nil || field(changes["restored"], "output") != "what it printed" {
 		t.Errorf("waits: %v, restored: %v", changes["waits"], changes["restored"])

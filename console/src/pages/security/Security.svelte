@@ -104,7 +104,7 @@
   // The head counts what the red card below it holds.
   const asks = $derived((sensor?.alerts ?? []).filter(needsYou).length + (malware?.apps ?? []).filter((a) => (a.malware?.open ?? 0) > 0).length);
   const hd = $derived.by(() => {
-    const h = head(ls, unknown.length, admin);
+    const h = head(ls, unknown.length, admin, admin && ask.can && missing.length > 0 && policy?.secondFactorRequired === false);
     return h.dot === "bad" && asks > 1 ? { ...h, sub: `${Word(asks)} things wait for you.` } : h;
   });
   const sorting = $derived((sensor?.alerts ?? []).filter((a) => a.state === "sorting"));

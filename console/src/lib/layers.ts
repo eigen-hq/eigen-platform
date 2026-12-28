@@ -215,8 +215,8 @@ export function mendingSaid(ls: Layer[]): string {
   return !m.length ? "" : m.length === 1 ? `${m[0]!.gap} I take care of it.` : `I am closing ${Word(m.length).toLowerCase()} small gaps myself.`;
 }
 
-/** The page's answer: a headline, the line under it, and the dot. */
-export function head(ls: Layer[], unknown: number, admin = true): { title: string; sub: string; dot: "" | "warn" | "bad" } {
+/** The page's answer: a headline, the line under it, and the dot. Who signs in with a password alone is not said twice when a recommendation on the page says it already (told). */
+export function head(ls: Layer[], unknown: number, admin = true, told = false): { title: string; sub: string; dot: "" | "warn" | "bad" } {
   const n = ls.length;
   const done = ls.filter((l) => l.done).length;
   const open = gaps(ls);
@@ -230,8 +230,8 @@ export function head(ls: Layer[], unknown: number, admin = true): { title: strin
   const own = mendingSaid(ls);
   if (!open.length && own) return { title: "You are protected.", sub: own, dot: "" };
   if (!open.length) return { title: "You are protected.", sub: later ? `${done} of ${n} layers are closed. ${later}` : count, dot: "" };
-  if (open.length === 1) return { title: "You are protected.", sub: open[0]!.gap, dot: "" };
-  return { title: "You are partly protected.", sub: open.slice(0, 2).map((l) => l.gap).join(" "), dot: "warn" };
+  if (open.length === 1) return { title: "You are protected.", sub: told && open[0]!.key === "second" ? "" : open[0]!.gap, dot: "" };
+  return { title: "You are partly protected.", sub: open.filter((l) => !(told && l.key === "second")).slice(0, 2).map((l) => l.gap).join(" "), dot: "warn" };
 }
 
 /** Today's sign-ins against the month: unusual when far more tries fail than on a usual day. */

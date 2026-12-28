@@ -62,10 +62,10 @@ export function behind(apps: S["App"][], changes: Change[]): Behind[] {
   });
 }
 
-/** The version updates that did not work and that no later one of the same app made good. */
+/** The version updates that did not work and that no later one of the same app made good. One whose app is gone needs nobody. */
 export function stuck(changes: Change[], now = Date.now(), days = 7): Change[] {
   const latest = new Map<string, Change>();
-  for (const c of changes.filter(isVersion).filter((c) => !open(c) && c.phase !== "Rejected")) {
+  for (const c of changes.filter(isVersion).filter((c) => !c.gone && !open(c) && c.phase !== "Rejected")) {
     const was = latest.get(c.app);
     if (!was || whenOf(c) > whenOf(was)) latest.set(c.app, c);
   }

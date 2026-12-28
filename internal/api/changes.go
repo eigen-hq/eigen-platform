@@ -90,6 +90,7 @@ type changeView struct {
 	// Called is the app's title with its name, for one whose title another app
 	// has too (E-1496).
 	Called    string        `json:"called,omitempty"`
+	Gone      bool          `json:"gone,omitempty"` // the app is not there any more
 	Action    string        `json:"action"`
 	Requester requesterView `json:"requester"`
 	Reason    string        `json:"reason" said:"mixed"`
@@ -477,6 +478,7 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 			if onlyGrew(cr) {
 				v.Rollback = &rollbackView{Kind: "stays"} // nobody can take it back
 			}
+			v.Gone = a == nil && cr.Spec.Action == "update"
 			out = append(out, v)
 			continue
 		}

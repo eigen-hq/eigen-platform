@@ -200,11 +200,10 @@
     }
     .of-t > .of-b {
       grid-column: 1 / -1;
-      flex-wrap: nowrap;
     }
     .of-b .b:not(.back) {
-      flex: 0 1 auto;
-      min-width: 0;
+      flex: none;
+      max-width: 100%;
     }
     .of-b .b.back {
       margin-left: auto;
