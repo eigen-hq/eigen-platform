@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -30,8 +31,8 @@ type spareCopy struct {
 
 // makeWay gives up second copies nobody asked for where something needs their
 // room (E-1675): a volume that finds no disk, one that is to grow, and what a
-// disk keeps for the next app. It takes as few apps as it can, each whole, and
-// writes on Longhorn's Nodes what the copies left would still give, so that
+// disk keeps for the next app. It takes as little data as it can, of whole
+// apps, and writes on Longhorn's Nodes what the copies left would still give, so that
 // what asks for room counts on it (health.Disks).
 func (h *HealthChecker) makeWay(ctx context.Context, cfg cell.Config) error {
 	if cfg.Storage != "longhorn" {
@@ -85,13 +86,12 @@ func (h *HealthChecker) makeWay(ctx context.Context, cfg cell.Config) error {
 	}
 	var errs []error
 	for i := range disks {
-		for short[i].Promise > 0 || short[i].Free > 0 {
-			best := yields(spares, i, short[i])
-			if best < 0 {
-				break
-			}
-			s := spares[best]
-			spares = slices.Delete(spares, best, best+1)
+		if short[i].Promise <= 0 && short[i].Free <= 0 {
+			continue
+		}
+		gone := yields(spares, i, short[i])
+		for _, k := range gone {
+			s := spares[k]
 			ctrl.Log.Info("a second copy makes way", "app", s.app, "machine", disks[i].Machine)
 			errs = append(errs, h.giveUp(ctx, s))
 			for j, g := range s.gives {
@@ -99,25 +99,48 @@ func (h *HealthChecker) makeWay(ctx context.Context, cfg cell.Config) error {
 				short[j].Free -= g.Free
 			}
 		}
+		var left []spareCopy
+		for k, s := range spares {
+			if !slices.Contains(gone, k) {
+				left = append(left, s)
+			}
+		}
+		spares = left
 	}
 	return errors.Join(append(errs, h.tellSpare(ctx, disks, spares))...)
 }
 
-// yields is the copy to give up for what disk i is short of: the smallest that
-// is enough, or the largest while none is; -1 when none gives anything.
-func yields(spares []spareCopy, i int, short health.Yield) int {
-	best, enough := -1, false
+// yields are the copies to give up for what disk i is short of, by their
+// place in spares: the smallest first, so that the apps with the most data keep
+// theirs, and none that the others do without. All that give anything when even
+// they are not enough.
+func yields(spares []spareCopy, i int, short health.Yield) []int {
+	var out []int
 	for j, s := range spares {
-		g := s.gives[i]
-		if (short.Promise <= 0 || g.Promise <= 0) && (short.Free <= 0 || g.Free <= 0) {
-			continue
-		}
-		is := g.Promise >= short.Promise && g.Free >= short.Free
-		if best < 0 || is && !enough || is == enough && (g.Promise < spares[best].gives[i].Promise) == is {
-			best, enough = j, is
+		if g := s.gives[i]; short.Promise > 0 && g.Promise > 0 || short.Free > 0 && g.Free > 0 {
+			out = append(out, j)
 		}
 	}
-	return best
+	slices.SortFunc(out, func(a, b int) int {
+		return cmp.Or(cmp.Compare(spares[a].gives[i].Promise, spares[b].gives[i].Promise), cmp.Compare(spares[a].app, spares[b].app))
+	})
+	enough := func(some []int) bool {
+		var sum health.Yield
+		for _, j := range some {
+			sum.Promise += spares[j].gives[i].Promise
+			sum.Free += spares[j].gives[i].Free
+		}
+		return sum.Promise >= short.Promise && sum.Free >= short.Free
+	}
+	if !enough(out) {
+		return out
+	}
+	for k := len(out) - 1; k >= 0; k-- {
+		if rest := slices.Delete(slices.Clone(out), k, k+1); enough(rest) {
+			out = rest
+		}
+	}
+	return out
 }
 
 // spareCopies are the second copies that may go now.

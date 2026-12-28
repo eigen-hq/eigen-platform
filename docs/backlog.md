@@ -199,6 +199,7 @@ Each of these is worth it when somebody works at that place anyway, not on its o
 | The first call after an update that hung for 15 s (one of 1,700 on the test cell, seen once): probably the new API asking an identity that restarts, at a pod that is just gone. Waiting 5 s instead was built and taken back: whoever clicked came in no sooner, and Eigen Start and the agents' writes, which do not repeat such a call, would have failed. Worth it once it is seen again: ask anew instead of waiting less | open | |
 | The watch for new commits skips a deploy whose app is removed: `watchCommits` (`internal/api/commits.go`) never looks whether the app still exists, so once its repository is gone too, the API log gets an ERROR every five minutes for good (seen on the test cell, 2026-12-28) | open | |
 | An update of an assistant that rests is not counted as checked: with its person away nothing of it runs (`Resting`), and the change still ends as "app healthy with the change; 1 of 1 checks passed" (seen on the test cell, 2026-12-28). Say that it was not tried, and check it once it wakes | open | |
+| A second copy somebody asked for takes the room of those the platform made by itself (E-1675); today it waits while they fill the disk. `shortOf` in `internal/controller/makeway.go` would count it, on machines the app may be on only | open | |
 
 ### Device management (E-575)
 
