@@ -34,6 +34,9 @@ It has to lead to the model's page or its file.
 Copy it from the address bar. It looks like https://huggingface.co/google/gemma-4-E4B-it.
   Kopiere ihn aus der Adresszeile. Er sieht so aus: https://huggingface.co/google/gemma-4-E4B-it.
 
+a model at {host}
+  =
+
 This page shows no single model
   Diese Seite zeigt kein einzelnes Modell
 
