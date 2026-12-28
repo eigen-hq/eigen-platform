@@ -45,6 +45,8 @@
     const f = full(n, by);
     return f === undefined ? "Not measured" : `${Math.round(f * 100)} % ${{ cpu: "processor", memory: "memory", disk: "disk" }[by]}`;
   };
+  /** All of them together, as the overview says it. */
+  const together = $derived(nodes.value && beside(many(all.length, "machine"), many(new Set(all.flatMap((n) => n.apps)).size, "app")));
   const views = (n: Machine) => [
     { id: "about", label: "Overview", icon: AboutIcon },
     { id: "apps", label: "Apps", icon: AppsIcon, count: n.apps.length },
@@ -55,7 +57,7 @@
   };
 </script>
 
-<Split of={[nodes, apps]} bind:find findLabel="Search machines" {parts} {all} key={(n) => n.name} name={(n) => n.name} empty="No machines yet" covers stands={(n) => (stands(n).well ? undefined : stands(n))}>
+<Split of={[nodes, apps]} bind:find findLabel="Search machines" {parts} {all} key={(n) => n.name} name={(n) => n.name} empty="No machines yet" overviewLine={together} covers stands={(n) => (stands(n).well ? undefined : stands(n))}>
   {#snippet tools()}<SortBy {order} names={orders} small />{#if admin(me.value)}<Add />{/if}{/snippet}
   {#snippet picture()}<span class="flex size-6 items-center justify-center rounded-[25%] bg-foreground text-background"><MachineIcon class="size-3.5" /></span>{/snippet}
   {#snippet line(n)}{beside(n.site && upper(n.site), says(n))}{/snippet}

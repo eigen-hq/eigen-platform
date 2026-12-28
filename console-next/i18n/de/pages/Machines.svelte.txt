@@ -25,6 +25,9 @@ No place set
 Not measured
   Nicht gemessen
 
+[many] machine
+  Server|Server
+
 Overview
   Übersicht
 

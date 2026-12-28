@@ -9,7 +9,7 @@
   import CloseIcon from "phosphor-svelte/lib/XIcon";
   import FindIcon from "phosphor-svelte/lib/MagnifyingGlassIcon";
   import type { Failure } from "$lib/api/read.svelte";
-  import { follow, opened, router } from "../shell/router.svelte";
+  import { opened, router } from "../shell/router.svelte";
   import { placeOf, tabOf } from "../shell/places";
   import { arrive } from "../shell/slide";
   import Head from "./Head.svelte";
@@ -38,6 +38,7 @@
     stands,
     children,
     overview,
+    overviewLine = "",
   }: {
     of: { value: unknown; failure?: Failure; again: () => void }[];
     counts?: Record<string, number>;
@@ -61,8 +62,10 @@
     stands?: (item: T) => Standing | undefined;
     /** What is open. */
     children: Snippet<[T]>;
-    /** All of them together, as an entry of its own over the search; it is open till one picks one. */
+    /** All of them together, as a tile of its own over the search; it is open till one picks one. */
     overview?: Snippet;
+    /** The line about all of them, on its tile. */
+    overviewLine?: string;
   } = $props();
 
   const place = $derived(placeOf(router.path));
@@ -103,9 +106,12 @@
     {/if}
     {#if overview}
       {@const lit = together && (both.current || !!router.open)}
-      <a href={opened(ALL)} onclick={follow} aria-current={lit ? "true" : undefined} class={["flex h-8 shrink-0 items-center gap-1 rounded-lg px-1 text-sm pointer-coarse:h-9 max-lg:mt-1", lit ? "is-open outline-none" : "keyed hover:bg-muted"]}>
-        <span class="flex w-6 shrink-0 justify-center"><OverviewIcon class="size-4" /></span>Overview
-      </a>
+      <div class="shrink-0 max-lg:mt-1">
+        <Tile href={opened(ALL)} here={lit} name="Overview" cover={covers ? place?.href : undefined} tall>
+          {#snippet picture()}<span class="flex size-6 items-center justify-center rounded-[25%] bg-foreground text-background"><OverviewIcon class="size-3.5" /></span>{/snippet}
+          {#snippet line()}{overviewLine}{/snippet}
+        </Tile>
+      </div>
     {/if}
     <search class="flex h-8 shrink-0 items-center gap-1 pl-1 pointer-coarse:h-9 max-lg:mt-1">
       <label class="flex h-full min-w-0 flex-1 items-center gap-1">
