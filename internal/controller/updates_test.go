@@ -3,8 +3,10 @@ package controller
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -164,6 +166,13 @@ func TestNewRights(t *testing.T) {
 	if n := len(changes()); n != 0 {
 		t.Fatalf("%d questions before the update", n)
 	}
+	// A machine that is about to restart comes first (E-1674).
+	m := machine("m1", corev1.ConditionTrue)
+	m.Annotations = map[string]string{cell.RestartAnnotation: strconv.FormatInt(now.Add(time.Minute).Unix(), 10)}
+	if err := errors.Join(c.Create(ctx, m), u.Update(ctx, now)); err != nil || len(changes()) != 0 {
+		t.Fatalf("an update starts while a machine restarts: %v", err)
+	}
+	now = now.Add(5 * time.Minute)
 	if err := u.Update(ctx, now); err != nil {
 		t.Fatal(err)
 	}

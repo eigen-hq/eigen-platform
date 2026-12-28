@@ -12,14 +12,21 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 const (
-	// restartFor is how long a machine may take the word that it restarts:
-	// the operator renews it with each check, and the watchdog looks once a
-	// minute.
-	restartFor = 3 * time.Minute
+	// restartFor is how long the word holds that a machine may restart. The
+	// watchdog, which looks once a minute, acts on it only in its last three
+	// and a half: by then the operator looked again and did not take it back,
+	// and whatever starts work has seen it (E-1674).
+	restartFor = 5 * time.Minute
+	// restartAgain is how long a machine that let its word pass waits for the
+	// next one: what the word holds up, the night's updates and backups, goes
+	// on meanwhile.
+	restartAgain = time.Hour
 	// restartRoom is how much of the update window has to be left.
 	restartRoom = 30 * time.Minute
 	// restartSettle is how long every machine has to be back before the next
@@ -42,10 +49,11 @@ func (h *HealthChecker) restartMachines(ctx context.Context, now time.Time) erro
 	errs := []error{err}
 	for i := range nodes.Items {
 		n := &nodes.Items[i]
-		have, want := n.Annotations[cell.RestartAnnotation], "null"
-		if n.Name == next {
+		until, want := cell.MayRestart(n), "null"
+		switch {
+		case n.Name == next && !until.After(now):
 			want = strconv.Quote(strconv.FormatInt(now.Add(restartFor).Unix(), 10))
-		} else if have == "" {
+		case n.Name == next, n.Annotations[cell.RestartAnnotation] == "", passed(n, now):
 			continue
 		}
 		patch := fmt.Sprintf(`{"metadata":{"annotations":{%q:%s}}}`, cell.RestartAnnotation, want)
@@ -54,9 +62,52 @@ func (h *HealthChecker) restartMachines(ctx context.Context, now time.Time) erro
 	return errors.Join(errs...)
 }
 
+// passed tells whether n let its last word pass within restartAgain.
+func passed(n *corev1.Node, now time.Time) bool {
+	until := cell.MayRestart(n)
+	return !until.After(now) && now.Before(until.Add(restartAgain))
+}
+
+// machineRestarts tells whether a machine restarts now or may at any moment:
+// what starts by the clock waits for it, a few minutes at most (E-1674).
+func machineRestarts(ctx context.Context, rd client.Reader, now time.Time) (bool, error) {
+	var nodes corev1.NodeList
+	if err := rd.List(ctx, &nodes); err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(nodes.Items, func(n corev1.Node) bool {
+		if cell.MayRestart(&n).After(now) {
+			return true
+		}
+		w := cell.PlannedWork(&n, cell.Machine{}, now)
+		return w != nil && w.Kind == "shutdown"
+	}), nil
+}
+
+// queued tells whether a change, a backup, a restore or an export is about
+// to start.
+func queued(ctx context.Context, c client.Reader) (bool, error) {
+	var changes cellv1.ChangeRequestList
+	var backups cellv1.BackupList
+	var restores cellv1.RestoreList
+	var exports cellv1.ExportList
+	for _, l := range []client.ObjectList{&changes, &backups, &restores, &exports} {
+		if err := c.List(ctx, l); err != nil {
+			return false, err
+		}
+	}
+	soon := func(p cellv1.RunPhase) bool { return p == "" || p == cellv1.RunPending }
+	return slices.ContainsFunc(changes.Items, func(c cellv1.ChangeRequest) bool {
+		// One with a code waits for something else, such as room, maybe for weeks.
+		return c.Spec.Approval.Decision == "Approved" && soon(c.Status.Phase) && c.Status.Code == ""
+	}) || slices.ContainsFunc(backups.Items, func(b cellv1.Backup) bool { return soon(b.Status.Phase) }) ||
+		slices.ContainsFunc(restores.Items, func(r cellv1.Restore) bool { return soon(r.Status.Phase) }) ||
+		slices.ContainsFunc(exports.Items, func(e cellv1.Export) bool { return soon(e.Status.Phase) }), nil
+}
+
 // nextRestart names the machine that may restart at now, "" for none.
 func (h *HealthChecker) nextRestart(ctx context.Context, nodes []corev1.Node, now time.Time) (string, error) {
-	waits := slices.DeleteFunc(slices.Clone(nodes), func(n corev1.Node) bool { return cell.WaitsForRestart(&n).IsZero() })
+	waits := slices.DeleteFunc(slices.Clone(nodes), func(n corev1.Node) bool { return cell.WaitsForRestart(&n).IsZero() || passed(&n, now) })
 	if len(waits) == 0 {
 		return "", nil
 	}
@@ -80,6 +131,15 @@ func (h *HealthChecker) nextRestart(ctx context.Context, nodes []corev1.Node, no
 		return "", err
 	}
 	if why, err := busy(ctx, h.Client, h.Reader, now, false); err != nil || why != "" {
+		return "", err
+	}
+	if soon, err := queued(ctx, h.Client); err != nil || soon {
+		return "", err
+	}
+	// Also what is not confirmed yet: a volume still builds its second copy
+	// after the machine before this one restarted.
+	st, err := health.Load(ctx, h.Reader, now)
+	if err != nil || slices.ContainsFunc(st.Findings, func(f health.Finding) bool { return f.Severity == health.Fail }) {
 		return "", err
 	}
 	server := func(n corev1.Node) int {

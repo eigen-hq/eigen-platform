@@ -686,17 +686,19 @@ planned_work() {
 }
 # restart_now <root> <state folder> <now> <until> <system_state> tells whether
 # the machine restarts for an update of its system (E-1674): the operator said
-# so for these minutes (until, unix seconds), an update waits for it, its last
+# so for these minutes (until, unix seconds) and had its next look since, or
+# it would have taken that back; an update waits for it, its last
 # such restart is most of a day ago (one that did not help is not tried over
-# and over), no installation runs, and the disk has room to come back (E-1053).
+# and over), no installation and no node.sh runs, however long it takes, and the disk has room to come back (E-1053).
 restart_now() {
   local last since
-  [[ $4 =~ ^[0-9]+$ ]] && [ "$4" -gt "$3" ] && [ "$4" -lt $(($3 + 600)) ] || return 1
+  [[ $4 =~ ^[0-9]+$ ]] && [ "$4" -gt "$3" ] && [ "$4" -lt $(($3 + 210)) ] || return 1
   read -r _ since _ <<<"$5"
   [[ $since =~ ^[1-9][0-9]*$ ]] || return 1
   last=$(cat "$2/updated" 2>/dev/null)
   [ $(($3 - ${last:-0})) -ge 72000 ] || return 1
   flock -n "$1/run/cell-install.lock" true || return 1
+  ! kill -0 "$(cat "$1/run/cell-node.updating" 2>/dev/null)" 2>/dev/null || return 1
   ! disk_full "$1"
 }
 # disk_full <root> tells whether less than 5 % of the disk under k3s or the

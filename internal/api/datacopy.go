@@ -129,6 +129,9 @@ func (s *Server) askDataCopy(w http.ResponseWriter, r *http.Request, c *Caller) 
 		needs["internet"] = false
 		closes = " The internet closes for it, until its owner opens it again."
 	}
+	if len(app.Spec.Needs.Models) > 0 {
+		closes += " It uses the AI models, which then read the copy too."
+	}
 	patch, err := json.Marshal(map[string]any{"needs": needs})
 	if err != nil {
 		return err

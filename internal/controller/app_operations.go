@@ -456,6 +456,12 @@ func (r *AppReconciler) scheduleBackup(ctx context.Context, app *cellv1.App, tar
 			return nil
 		}
 	}
+	if restarts, err := machineRestarts(ctx, apiReader(r.Reader, r), now); err != nil {
+		return err
+	} else if restarts {
+		r.calm.by(app.Name, now.Add(time.Minute))
+		return nil
+	}
 	return createOnce(ctx, r, &cellv1.Backup{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:   app.Name + "-" + now.UTC().Format("20060102-150405"),

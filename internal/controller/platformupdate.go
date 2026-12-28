@@ -134,6 +134,12 @@ func (p *PlatformUpdater) step(ctx context.Context, cfg cell.Config, u *cell.Pla
 	if st.Waits, err = busy(ctx, p.Client, p.Reader, now, wished || stuck || now.Sub(st.RunsAt) > platformHurt); err != nil || st.Waits != "" {
 		return err
 	}
+	if restarts, err := machineRestarts(ctx, p.Reader, now); err != nil {
+		return err
+	} else if restarts {
+		st.Waits = "a machine is restarting"
+		return nil
+	}
 	// Asked again right before it starts: a release taken back since then
 	// never gets here.
 	version := st.Latest

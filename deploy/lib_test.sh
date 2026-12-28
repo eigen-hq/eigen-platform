@@ -1222,6 +1222,13 @@ RESTART=$n watch 1
 check "a word that ran out counts no more" "" "$(did)"
 RESTART=$((n + 86400)) watch 1
 check "nor one for longer than the operator gives" "" "$(did)"
+RESTART=$((n + 299)) watch 1
+check "nor one so new that the operator has not looked again" "" "$(did)"
+echo $$ >"$WATCHDOG_ROOT/run/cell-node.updating"
+touch -d '16 minutes ago' "$WATCHDOG_ROOT/run/cell-node.updating"
+RESTART=$((n + 150)) watch 1
+check "not while a slow node.sh still runs" "" "$(did)"
+rm "$WATCHDOG_ROOT/run/cell-node.updating"
 RESTART=$((n + 150)) INSTALLING=1 watch 1
 check "not while an installation runs" "" "$(did)"
 RESTART=$((n + 150)) FULL=' 96%   3%' watch 1

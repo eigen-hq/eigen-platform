@@ -514,7 +514,12 @@ func (a *App) Choose(next AppSpec) {
 	if len(keys) == 0 {
 		return
 	}
-	all := slices.Compact(slices.Sorted(slices.Values(append(keys, a.Chosen()...))))
+	all := slices.Compact(slices.Sorted(slices.Values(append(slices.Clone(keys), a.Chosen()...))))
+	// Taken back to unset, the second copy is the platform's again (E-1673);
+	// unset and chosen is what an older drop left.
+	if next.SecondCopy == nil && slices.Contains(keys, "secondCopy") {
+		all = slices.DeleteFunc(all, func(k string) bool { return k == "secondCopy" })
+	}
 	raw, err := json.Marshal(all)
 	if err != nil {
 		return

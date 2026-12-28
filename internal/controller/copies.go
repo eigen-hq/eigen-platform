@@ -6,6 +6,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strconv"
 	"sync"
 	"time"
 
@@ -150,7 +151,7 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 				}
 			}
 			holds, _, _ := unstructured.NestedFieldNoCopy(v.Object, "status", "actualSize")
-			if !takeCopy(disks, wholeNumber(holds), func(node string) bool { return allowed(node) && copies[node] == "" }) && n < want {
+			if !takeCopy(disks, wholeNumber(holds), volumeSize(v), func(node string) bool { return allowed(node) && copies[node] == "" }) && n < want {
 				delete(spec, "numberOfReplicas")
 				full = true
 			}
@@ -229,7 +230,7 @@ func roomForCopies(ctx context.Context, rd client.Reader, ns string, good map[st
 		n, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas")
 		if have := good[v.GetName()]; of != ns && int64(len(have)) < n {
 			holds, _, _ := unstructured.NestedFieldNoCopy(v.Object, "status", "actualSize")
-			if !takeCopy(disks, wholeNumber(holds), func(node string) bool { return have[node] == "" }) {
+			if !takeCopy(disks, wholeNumber(holds), volumeSize(&v), func(node string) bool { return have[node] == "" }) {
 				// It fits nowhere and waits; whatever comes after it does too.
 				for i := range disks {
 					disks[i].Free = 0
@@ -240,24 +241,34 @@ func roomForCopies(ctx context.Context, rd client.Reader, ns string, good map[st
 	return disks, nil
 }
 
-// takeCopy takes size from the roomiest disk of a machine that may hold the
-// copy, or says that none has so much. Where Longhorn reported no disk yet,
-// it decides.
-func takeCopy(disks []health.Disk, size int64, may func(node string) bool) bool {
-	best := -1
+// takeCopy takes what a volume holds from the roomiest disk of a machine that
+// may have the copy, and the size it asks for from what that disk may promise,
+// which Longhorn holds to; or says that no disk has so much. Where Longhorn
+// reported no disk yet, it decides.
+func takeCopy(disks []health.Disk, holds, size int64, may func(node string) bool) bool {
+	best, any := -1, false
 	for i, d := range disks {
-		if may(d.Machine) && (best < 0 || d.Free > disks[best].Free) {
+		if !may(d.Machine) {
+			continue
+		}
+		any = true
+		if d.Free >= max(holds, 1) && d.Promise >= size && (best < 0 || d.Free > disks[best].Free) {
 			best = i
 		}
 	}
 	if best < 0 {
-		return true
+		return !any
 	}
-	if disks[best].Free < max(size, 1) {
-		return false
-	}
-	disks[best].Free -= size
+	disks[best].Free -= holds
+	disks[best].Promise -= size
 	return true
+}
+
+// volumeSize is how much a Longhorn volume may grow to hold.
+func volumeSize(v *unstructured.Unstructured) int64 {
+	s, _, _ := unstructured.NestedString(v.Object, "spec", "size")
+	n, _ := strconv.ParseInt(s, 10, 64)
+	return n
 }
 
 // deleteReplica deletes a Longhorn replica by name.

@@ -16,7 +16,7 @@ The platform stays on {release} until an admin lets it update again.
 {latest} comes within a few minutes.
   {latest} kommt in ein paar Minuten.
 
-// {waits}: an app is being set up | an export is running | the cell is not well right now | …
+// {waits}: a machine is restarting | an app is being set up | an export is running | the cell is not well right now | …
 {latest} comes as soon as it can: {~waits}.
   {latest} kommt, sobald es geht: {waits}.
 

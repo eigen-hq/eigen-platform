@@ -91,9 +91,18 @@ const (
 
 // RestartAnnotation lets a machine restart now for an update of its system
 // (E-1674), until then (unix seconds). The operator puts it on one Node at a
-// time and renews it while nothing speaks against it; the watchdog restarts
-// the machine when it finds nothing against it either.
+// time and takes it back once something speaks against it; the watchdog
+// restarts the machine when it finds nothing against it either.
 const RestartAnnotation = "cell.internal/restart-until"
+
+// MayRestart is until when n may restart (RestartAnnotation), or could before.
+func MayRestart(n *corev1.Node) time.Time {
+	s, err := strconv.ParseInt(n.Annotations[RestartAnnotation], 10, 64)
+	if err != nil {
+		return time.Time{}
+	}
+	return time.Unix(s, 0)
+}
 
 // WaitsForRestart is since when an update of n's system waits for a restart,
 // as its watchdog says (SystemAnnotation); zero for none.

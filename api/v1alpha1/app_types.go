@@ -560,8 +560,8 @@ func (a *App) Readable() bool {
 }
 
 // KeepsCopy tells whether the app's data has a second copy on another
-// machine (E-244), and whether that is the platform's own doing, which gives
-// way where there is no room (E-1673). A person's own app and a copy keep
+// machine (E-244), and whether that is the platform's own doing, which
+// starts only where there is room (E-1673). A person's own app and a copy keep
 // one. A person who dropped it before the platform did it by itself has
 // nothing in the spec, only among what they chose.
 func (a *App) KeepsCopy() (on, byItself bool) {

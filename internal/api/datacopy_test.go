@@ -15,7 +15,7 @@ import (
 // waits for an admin and names whose app gets which data (E-493).
 func TestAskDataCopy(t *testing.T) {
 	online := true
-	own := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "tool"}, Spec: cellv1.AppSpec{Owner: "viewer-user", Needs: cellv1.Needs{Internet: &online}}}
+	own := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "tool"}, Spec: cellv1.AppSpec{Owner: "viewer-user", Needs: cellv1.Needs{Internet: &online, Models: []cellv1.AppModel{{Name: "default"}}}}}
 	shop := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}, Spec: cellv1.AppSpec{Title: "Shop", Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
 	plain := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "files"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data"}}}}}
 	b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "shop-b1"}, Spec: cellv1.BackupSpec{App: "shop"},
@@ -44,7 +44,7 @@ func TestAskDataCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	if cr.Spec.Approval.Decision != "" || patch.Needs.Database.CopyOf == nil || patch.Needs.Database.CopyOf.Backup != "shop-b1" ||
-		patch.Needs.Internet == nil || *patch.Needs.Internet || !strings.Contains(cr.Spec.Reason, "The internet closes for it") || !strings.Contains(cr.Spec.Reason, "the own app of viewer-user") || cr.Spec.ForAdmin(own) == "" {
+		patch.Needs.Internet == nil || *patch.Needs.Internet || !strings.Contains(cr.Spec.Reason, "The internet closes for it") || !strings.Contains(cr.Spec.Reason, "It uses the AI models, which then read the copy too.") || !strings.Contains(cr.Spec.Reason, "the own app of viewer-user") || cr.Spec.ForAdmin(own) == "" {
 		t.Errorf("change %+v %s %q", cr.Spec.Approval, cr.Spec.Patch.Raw, cr.Spec.Reason)
 	}
 }
