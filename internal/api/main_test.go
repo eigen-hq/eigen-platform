@@ -18,5 +18,8 @@ func TestMain(m *testing.M) {
 	}}
 	// Nobody carries out a command here, so nobody waits long for one either.
 	commandWait, commandLook = 200*time.Millisecond, 10*time.Millisecond
+	// Nor for what one's own assistant answers. Set here and not in its test:
+	// what waits in the background may still read it when the test is over.
+	talkLook, readSoon = 20*time.Millisecond, 50*time.Millisecond
 	os.Exit(m.Run())
 }
