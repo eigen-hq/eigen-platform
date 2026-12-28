@@ -44,6 +44,7 @@ test("what broke is found by asking for it, by its filter, and an attack under s
   assert.ok(night.span!.to - night.span!.from <= 15 * 3_600_000);
   assert.equal(asked("What broke this month?").kind, "incident");
   assert.equal(asked("What did not go through this week?").kind, "failed");
+  for (const q of ["Who restored Nextcloud?", "Who brought back Nextcloud?", "Did Jonas bring back Nextcloud?"]) assert.equal(asked(q).word, "restore", q);
   assert.equal(asked("When did Jonas shut down his account?").kind, undefined);
   const { readAsk: gefragt } = (await import("../i18n/de/lib/auditask.ts")) as typeof import("../src/lib/auditask.ts");
   assert.equal(gefragt("Ist letzte Nacht etwas ausgefallen?", ctx).kind, "incident");
