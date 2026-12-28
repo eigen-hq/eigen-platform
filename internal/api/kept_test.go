@@ -162,8 +162,12 @@ func TestKept(t *testing.T) {
 		t.Errorf("then %s %s %s", kind, c.Name, c.Status.Phase)
 	}
 
-	// While an update is at the cell's data the API writes none of it, whoever
-	// in it wants to; what belongs to an app and what only asks goes on (E-1580).
+	// While an update is at the cell's data the API writes none of it: a call
+	// hears so, and what the API does by itself waits until it is over. What
+	// belongs to an app and what only asks goes on (E-1580).
+	defer func(d time.Duration) { heldAgain = d }(heldAgain)
+	heldAgain = 10 * time.Millisecond
+	call := context.WithValue(ctx, inCall{}, make(chan struct{}))
 	system := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: cell.SystemNamespace}}
 	if err := k.Create(ctx, system); client.IgnoreAlreadyExists(err) != nil {
 		t.Fatal(err)
@@ -183,15 +187,15 @@ func TestKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	same := client.RawPatch(types.MergePatchType, []byte(`{"metadata":{"labels":{"by":"hand"}}}`))
-	writes := map[string]func(...client.UpdateOption) error{
-		"a change":          func(...client.UpdateOption) error { return k.Create(ctx, change("late")) },
-		"a change again":    func(o ...client.UpdateOption) error { return k.Update(ctx, now.DeepCopy(), o...) },
-		"a change in part":  func(...client.UpdateOption) error { return k.Patch(ctx, now.DeepCopy(), same) },
-		"how a change went": func(...client.UpdateOption) error { return k.Status().Update(ctx, now.DeepCopy()) },
-		"part of how":       func(...client.UpdateOption) error { return k.Status().Patch(ctx, now.DeepCopy(), same) },
-		"a change gone":     func(...client.UpdateOption) error { return k.Delete(ctx, change("late")) },
-		"a setting":         func(...client.UpdateOption) error { return k.Update(ctx, budget.DeepCopy()) },
-		"a key":             func(...client.UpdateOption) error { return k.Patch(ctx, key.DeepCopy(), same) },
+	writes := map[string]func(context.Context) error{
+		"a change":          func(ctx context.Context) error { return k.Create(ctx, change("late")) },
+		"a change again":    func(ctx context.Context) error { return k.Update(ctx, now.DeepCopy()) },
+		"a change in part":  func(ctx context.Context) error { return k.Patch(ctx, now.DeepCopy(), same) },
+		"how a change went": func(ctx context.Context) error { return k.Status().Update(ctx, now.DeepCopy()) },
+		"part of how":       func(ctx context.Context) error { return k.Status().Patch(ctx, now.DeepCopy(), same) },
+		"a change gone":     func(ctx context.Context) error { return k.Delete(ctx, change("late")) },
+		"a setting":         func(ctx context.Context) error { return k.Update(ctx, budget.DeepCopy()) },
+		"a key":             func(ctx context.Context) error { return k.Patch(ctx, key.DeepCopy(), same) },
 	}
 	here := strconv.Itoa(format.Current)
 	note := setting(cell.SystemNamespace, "cell-format")
@@ -199,15 +203,27 @@ func TestKept(t *testing.T) {
 	if err := k.WithWatch.Create(ctx, note); err != nil {
 		t.Fatal(err)
 	}
+	byItself := make(chan error, 1)
+	go func() { byItself <- k.Create(ctx, change("by-itself")) }()
 	for i, at := range []map[string]string{note.Data, {"format": here, "looking": "9"}, {"format": here, "running": "9"}} {
 		note.Data = at
 		if err := k.WithWatch.Update(ctx, note); err != nil {
 			t.Fatal(err)
 		}
 		for what, write := range writes {
-			if err := write(); !errors.Is(err, format.ErrHeld) {
+			if err := write(call); !errors.Is(err, format.ErrHeld) {
 				t.Errorf("%v: %s was written: %v", at, what, err)
 			}
+		}
+		soon, end := context.WithTimeout(ctx, 30*time.Millisecond)
+		if err := writes["a setting"](soon); !errors.Is(err, format.ErrHeld) {
+			t.Errorf("%v: what cannot wait that long was written: %v", at, err)
+		}
+		end()
+		select {
+		case err := <-byItself:
+			t.Fatalf("%v: what the API does by itself did not wait: %v", at, err)
+		default:
 		}
 		if err := k.Update(ctx, now.DeepCopy(), client.DryRunAll); err != nil {
 			t.Errorf("%v: a dry run: %v", at, err)
@@ -224,9 +240,70 @@ func TestKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, what := range []string{"a change", "a change in part", "part of how", "a key", "a change gone"} {
-		if err := writes[what](); err != nil {
+		if err := writes[what](call); err != nil {
 			t.Errorf("after the update, %s: %v", what, err)
 		}
+	}
+	if err := <-byItself; err != nil {
+		t.Errorf("after the update, what waited: %v", err)
+	}
+}
+
+// updateLooks is what an update notes while it looks at the cell's data.
+func updateLooks() *corev1.ConfigMap {
+	return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-format"},
+		Data: map[string]string{"format": strconv.Itoa(format.Current), "looking": strconv.Itoa(format.Current + 1)}}
+}
+
+// writesAsKept has the API write with the client it has in a cell.
+func (h *harness) writesAsKept(t *testing.T) {
+	before := heldAgain
+	t.Cleanup(func() { heldAgain = before })
+	heldAgain = 5 * time.Millisecond
+	h.server.Kube = &kept{WithWatch: h.server.Kube, log: slog.New(slog.DiscardHandler), moved: map[types.UID]time.Time{}}
+}
+
+// Whoever was told of something hears of it once, also when an update holds up
+// the note that they were (E-1580).
+func TestToldOnceWhileUpdating(t *testing.T) {
+	ctx, end := context.WithCancel(context.Background())
+	defer end()
+	h := newRequests(t, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings},
+		Data: cell.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"}.Data()})
+	admin := h.id.users["admin-user"]
+	admin.Email = "admin@example.com"
+	h.id.users["admin-user"] = admin
+	var sent, minutes atomic.Int32
+	h.server.Send = func(context.Context, cell.Mail, []string, string, string) error { sent.Add(1); return nil }
+	h.as("person:ana", "POST", "/v0/me/requests", map[string]any{"kind": "app", "catalog": "vaultwarden"}, http.StatusCreated)
+	asked := h.now
+	h.server.Now = func() time.Time { return asked.Add(time.Duration(minutes.Load()) * time.Minute) }
+	h.writesAsKept(t)
+	note := updateLooks()
+	if err := h.kube.Create(ctx, note); err != nil {
+		t.Fatal(err)
+	}
+	go h.server.keepRequests(ctx)
+	rounds := func() {
+		for range 4 {
+			minutes.Add(1)
+			select {
+			case h.server.kicks() <- struct{}{}:
+			default:
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+	}
+	rounds()
+	if n := sent.Load(); n != 1 {
+		t.Errorf("while an update holds the note, the admin got %d mails", n)
+	}
+	if err := h.kube.Delete(ctx, note); err != nil {
+		t.Fatal(err)
+	}
+	rounds()
+	if n := sent.Load(); n != 1 {
+		t.Errorf("after it, the admin has %d mails", n)
 	}
 }
 
@@ -234,8 +311,7 @@ func TestKept(t *testing.T) {
 // cell's data hears that nothing of it has begun and that it works in a
 // moment. Everything else is there as always (E-1580).
 func TestWhileUpdating(t *testing.T) {
-	note := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-format"},
-		Data: map[string]string{"format": strconv.Itoa(format.Current), "looking": strconv.Itoa(format.Current + 1)}}
+	note := updateLooks()
 	h := newHarness(t, installed("notes", "oidc"), note)
 	for _, call := range [][2]string{{"POST", "/v0/apps/notes/restart"}, {"PUT", "/v0/apps/notes/access"}, {"DELETE", "/v0/apps/notes"}} {
 		req := httptest.NewRequest(call[0], call[1], nil)
@@ -255,7 +331,7 @@ func TestWhileUpdating(t *testing.T) {
 	// One that had begun is not for its caller to repeat blindly.
 	w := httptest.NewRecorder()
 	h.server.fail(w, httptest.NewRequest("POST", "/v0/apps/notes/restart", nil), fmt.Errorf("create: %w", format.ErrHeld))
-	if w.Code != http.StatusServiceUnavailable || strings.Contains(w.Body.String(), `"updating"`) || !strings.Contains(w.Body.String(), "updates itself") {
+	if w.Code != http.StatusServiceUnavailable || strings.Contains(w.Body.String(), `"updating"`) || !strings.Contains(w.Body.String(), "A part of it may be done") {
 		t.Errorf("one that had begun: %d %s", w.Code, w.Body)
 	}
 	delete(note.Data, "looking")

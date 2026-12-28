@@ -190,7 +190,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			// same call works in a moment. An assistant's tools say it one by one.
 			if rt.method != http.MethodGet && rt.path != toolsPath {
 				if err := format.Held(r.Context(), s.Kube); errors.Is(err, format.ErrHeld) {
-					writeError(w, updating())
+					writeError(w, updating(false))
 					return
 				} else if err != nil {
 					s.fail(w, r, err)

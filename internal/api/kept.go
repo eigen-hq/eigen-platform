@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -297,11 +298,64 @@ func (k *kept) lately(uid types.UID) bool {
 // done. The same call works in a moment; the console repeats it.
 const codeUpdating = "updating"
 
-// updating answers a call that would change something meanwhile.
-func updating() *Error {
+// updating answers a call that would change something meanwhile. One that had
+// begun is not repeated blindly: a part of it may be done.
+func updating(begun bool) *Error {
+	if begun {
+		return errorf(http.StatusServiceUnavailable, "The platform updates itself right now | The update began in the middle of this. A part of it may be done, and the rest is not. Your apps keep running. | Look in a minute what is missing, and do that again.")
+	}
 	e := errorf(http.StatusServiceUnavailable, "The platform updates itself right now | For less than a minute nothing can be changed, so that nothing gets lost on the way. Your apps keep running. | Try again in a minute.")
 	e.Code, e.Retry = codeUpdating, 3*time.Second
 	return e
+}
+
+// inCall marks the context of a call with what closes once it is answered.
+type inCall struct{}
+
+// asCall marks the calls that next answers.
+func asCall(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		answered := make(chan struct{})
+		defer close(answered)
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), inCall{}, answered)))
+	})
+}
+
+// someoneWaits tells whether ctx is that of a call without its answer yet.
+func someoneWaits(ctx context.Context) bool {
+	answered, ok := ctx.Value(inCall{}).(chan struct{})
+	if !ok {
+		return false
+	}
+	select {
+	case <-answered:
+		return false
+	default:
+		return true
+	}
+}
+
+// heldAgain is how long what waits for the end of an update waits before it
+// looks again; a variable for the tests.
+var heldAgain = time.Second
+
+// free waits until no update is at what the cell stores (E-1580). A call hears
+// at once that one is, since somebody waits for its answer. What the API does
+// by itself waits. A move into the cell, which takes hours, would end as failed
+// otherwise, where the API after this one goes on with it. And a pass that could
+// not note whom it told would tell them again in each round.
+func (k *kept) free(ctx context.Context) error {
+	for {
+		err := format.Held(ctx, k.WithWatch)
+		if !errors.Is(err, format.ErrHeld) || someoneWaits(ctx) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(heldAgain):
+		}
+	}
 }
 
 // writer writes o: what is kept in memory through own, so a list after it
@@ -317,7 +371,7 @@ func (k *kept) writer(ctx context.Context, o client.Object, dry []string) (clien
 	}
 	setting := kind.Group == "" && (kind.Kind == "ConfigMap" || kind.Kind == "Secret") && o.GetNamespace() == cell.SystemNamespace
 	if kind.Group == cellv1.GroupVersion.Group || setting {
-		if err := format.Held(ctx, k.WithWatch); err != nil {
+		if err := k.free(ctx); err != nil {
 			return nil, err
 		}
 	}
