@@ -188,7 +188,11 @@ func (p *installPass) network(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if _, err := p.apply(ctx, append(append(network(p.app, p.cellNet, p.env), caBundle(p.app, cellCA, p.SystemCAs), computerEgress(p.app, p.cellNet, p.env, web)), appLimits(p.app)...)...); err != nil {
+	frame := append(append(network(p.app, p.cellNet, p.env), caBundle(p.app, cellCA, p.SystemCAs)), appLimits(p.app)...)
+	if p.app.Spec.Needs.Computer != nil { // one that was there keeps its rules until the app goes
+		frame = append(frame, computerEgress(p.app, p.cellNet, p.env, web))
+	}
+	if _, err := p.apply(ctx, frame...); err != nil {
 		return "", err
 	}
 	// The relay to the servers its rules name, which its pods then ask for
