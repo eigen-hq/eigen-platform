@@ -328,7 +328,6 @@ const TOOLS: [name: string, title: string, site: string, login?: string][] = [
   ["google-drive", "Google Drive", "drivemcp.googleapis.com", "google"],
   ["slack", "Slack", "mcp.slack.com", "slack"],
   ["notion", "Notion", "mcp.notion.com"],
-  ["figma", "Figma", "mcp.figma.com"],
 ];
 const makers: S["ToolLogin"][] = [
   { name: "google", title: "Google", page: "https://console.cloud.google.com/auth/overview/personal", done: false },
@@ -336,7 +335,7 @@ const makers: S["ToolLogin"][] = [
 ];
 let myTools: S["MyTool"][] = [
   { name: "notion", title: "Notion", site: "mcp.notion.com", since: new Date(Date.now() - 6 * 864e5).toISOString(), state: "connected" },
-  { name: "figma", title: "Figma", site: "mcp.figma.com", since: new Date(Date.now() - 31 * 864e5).toISOString(), state: "signedOut" },
+  { name: "todoist", title: "Todoist", site: "ai.todoist.net", since: new Date(Date.now() - 31 * 864e5).toISOString(), state: "signedOut" },
 ];
 const toolsView = (role: string): S["MyTools"] => ({
   tools: myTools,
@@ -1264,7 +1263,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
           connecting = undefined;
         }, 12_000);
       lastRead = Date.now();
-      return ownOn() ? [...assistants, { id: `cell-assistant-${ownView().app}`, name: "Your assistant in the cell", since: ownView().since!, lastUsed: new Date().toISOString() }] : assistants;
+      return ownOn() ? [...assistants, { id: `cell-assistant-${ownView().app}`, name: ownView().name ?? "Mika", since: ownView().since!, lastUsed: new Date().toISOString() }] : assistants;
     case "GET guide":
       return guide(domain);
     case "DELETE me/:name": {

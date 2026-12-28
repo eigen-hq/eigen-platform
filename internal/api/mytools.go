@@ -476,6 +476,10 @@ func (s *Server) connectMyTool(w http.ResponseWriter, r *http.Request, c *Caller
 			return err
 		}
 		if err := m.register(ctx, &t, cmp.Or(strings.Join(strings.Fields(company), " "), cfg.Domain), back); err != nil {
+			// Figma, for one, keeps a list of the programs it lets in.
+			if said := (signinSaid{}); errors.As(err, &said) && (said.status == http.StatusForbidden || said.status == http.StatusUnauthorized) {
+				return errorf(http.StatusConflict, "%s lets in only programs it knows | Your assistant is not one of them. | Only its maker can change that. | raw: %v", t.Title, err)
+			}
 			return cannotConnect(t.Title, err)
 		}
 	}

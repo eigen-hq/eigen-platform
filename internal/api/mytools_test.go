@@ -32,6 +32,7 @@ type outsideTool struct {
 	n               int
 	challenge, back string
 	registers       bool
+	knownOnly       bool
 	revoked         []string
 	resources       []string
 	redeemed        []string
@@ -70,6 +71,10 @@ func (o *outsideTool) serve(w http.ResponseWriter, r *http.Request) {
 			Back []string `json:"redirect_uris"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
+		if o.knownOnly {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
 		o.back = strings.Join(in.Back, " ")
 		w.WriteHeader(http.StatusCreated)
 		answer(map[string]any{"client_id": "client-1"})
@@ -164,6 +169,13 @@ func TestMyTools(t *testing.T) {
 		return h.do("POST", "/v0/me/tools/signin", who, body)
 	}
 	address := map[string]any{"address": o.URL + "/mcp"}
+
+	// One that lets in only the programs on its own list says so, not to try again.
+	o.knownOnly = true
+	if code, body := h.do("POST", "/v0/me/tools", "none", address); code != 409 || !strings.Contains(fmt.Sprint(body), "lets in only programs it knows") {
+		t.Fatalf("a tool that does not know it: %d %v", code, body)
+	}
+	o.knownOnly = false
 
 	// Somebody else's browser, another sign-in's answer, and a second time end nothing.
 	if code, body := finish("viewer", start(address).Get("state"), nil); code != 409 {

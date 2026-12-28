@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -69,8 +70,9 @@ var talkClient = &http.Client{CheckRedirect: func(*http.Request, []*http.Request
 
 // talkRun is one thing the person said that may still be answered.
 type talkRun struct {
-	ID   string `json:"id"`
-	Text string `json:"text"`
+	ID   string    `json:"id"`
+	Text string    `json:"text"`
+	At   time.Time `json:"at,omitzero"`
 }
 
 // talkKeep is what the platform keeps of a conversation.
@@ -320,6 +322,7 @@ func (s *Server) sayTalk(ctx context.Context, c *Caller, a *cellv1.App, id, text
 	var run struct {
 		ID string `json:"run_id"`
 	}
+	said := s.now()
 	// Who loses the connection now has said it all the same.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 	defer cancel()
@@ -329,7 +332,7 @@ func (s *Server) sayTalk(ctx context.Context, c *Caller, a *cellv1.App, id, text
 		}
 		return err
 	}
-	k, err := s.changeTalk(ctx, a, id, func(k *talkKeep) { k.Runs, k.End = append(k.Runs, talkRun{ID: run.ID, Text: text}), "" })
+	k, err := s.changeTalk(ctx, a, id, func(k *talkKeep) { k.Runs, k.End = append(k.Runs, talkRun{ID: run.ID, Text: text, At: said}), "" })
 	if err != nil {
 		return err
 	}
@@ -466,6 +469,9 @@ type talkSession struct {
 func unixTime(at float64) time.Time { return time.UnixMilli(int64(at * 1000)).UTC() }
 
 func (t talkSession) view(k talkKeep, queued []string) myTalk {
+	if t.Preview == "" && len(k.Runs) > 0 {
+		t.Preview = k.Runs[0].Text // its program names it with the answer
+	}
 	v := myTalk{ID: t.ID, Title: cmp.Or(strings.TrimSpace(t.Title), begin(t.Preview, 80)), At: unixTime(cmp.Or(t.Active, t.Started)), State: cmp.Or(k.End, "done"), Queued: queued}
 	if len(k.Runs) > 0 {
 		v.State = "running"
@@ -545,7 +551,7 @@ func (s *Server) showTalk(w http.ResponseWriter, r *http.Request, c *Caller, a *
 		return noSuchTalk()
 	case errors.Is(err, errNoTalk):
 		// Just begun: the assistant did not write it down yet.
-		one.Session = talkSession{ID: id, Preview: k.Runs[0].Text, Started: float64(s.now().Unix())}
+		one.Session = talkSession{ID: id, Started: float64(s.now().Unix())}
 	case err != nil:
 		return err
 	}
@@ -553,7 +559,7 @@ func (s *Server) showTalk(w http.ResponseWriter, r *http.Request, c *Caller, a *
 	if n := len(said.Data); n > 0 {
 		v.At = unixTime(said.Data[n-1].At)
 	}
-	v.Entries, v.Next = talkEntries(said.Data, c.Username)
+	v.Entries, v.Next = talkEntries(unwritten(said.Data, k.Runs[:max(0, len(k.Runs)-len(queued))]), c.Username)
 	if v.State != "done" {
 		v.Next = nil
 	}
@@ -562,10 +568,6 @@ func (s *Server) showTalk(w http.ResponseWriter, r *http.Request, c *Caller, a *
 		if m, err := s.myAssistantView(ctx, c.Username); err == nil && m.Reached {
 			v.Why = m.Why
 		}
-	}
-	// Said but not in the messages yet, though its turn came.
-	if len(v.Entries) == 0 && len(queued) == 0 && len(k.Runs) > 0 {
-		v.Queued = []string{k.Runs[0].Text}
 	}
 	if len(k.Runs) == 0 && k.End != "" && !k.Read && c.Via == "" {
 		// Only while nothing more was said: that has an end of its own.
@@ -593,6 +595,25 @@ type talkMessage struct {
 	} `json:"tool_calls"`
 }
 
+// unwritten adds what the person said whose turn came and which the program
+// has not written down: it does so only once it starts to think.
+func unwritten(ms []talkMessage, turns []talkRun) []talkMessage {
+	for _, run := range turns {
+		// Clocks of two machines may be a little apart.
+		since := float64(run.At.Add(-5*time.Second).UnixMilli()) / 1000
+		if !slices.ContainsFunc(ms, func(m talkMessage) bool {
+			return m.Role == "user" && m.At >= since && strings.Contains(m.text(), run.Text)
+		}) {
+			ms = append(ms, talkMessage{Role: "user", Content: run.Text, At: float64(run.At.UnixMilli()) / 1000})
+		}
+	}
+	return ms
+}
+
+// haltedMark begins what the program writes in its own words where an answer
+// was stopped; the state says so already.
+const haltedMark = "Operation interrupted"
+
 func (m talkMessage) text() string {
 	s, _ := m.Content.(string)
 	return strings.TrimSpace(s)
@@ -619,7 +640,7 @@ func talkEntries(ms []talkMessage, username string) (out []store.Item, next []st
 				add(m, item{Type: "message", Role: "user", Name: username, Parts: words(text)})
 			}
 		case "assistant":
-			if m.Kind == "failed_turn" {
+			if m.Kind == "failed_turn" || strings.HasPrefix(text, haltedMark) {
 				continue
 			}
 			text, next = talkNext(text)

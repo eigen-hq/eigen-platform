@@ -184,6 +184,10 @@ func TestOwnAssistant(t *testing.T) {
 	if err := h.kube.Create(ctx, app); err != nil {
 		t.Fatal(err)
 	}
+	// Among their sign-ins it goes by the name they gave it.
+	if code, body := h.do("GET", "/v0/me/assistants", "none", nil); code != 200 || field(body.([]any)[2], "name") != "assistant-none-user" {
+		t.Errorf("their sign-ins: %d %v", code, body)
+	}
 	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "running" || field(body, "address") != "assistant-none-user@example.test" {
 		t.Fatalf("running: %d %v", code, body)
 	}
