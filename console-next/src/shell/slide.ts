@@ -67,6 +67,11 @@ export function leave(path: string) {
   held = undefined;
 }
 
+/** The tab one is on, where the row is too narrow for all of them. */
+export function showPicked(tabs: HTMLElement | undefined) {
+  tabs?.querySelector("[data-picked]")?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: time() ? "smooth" : "instant" });
+}
+
 /** Once the next page is drawn; what it returns says that its list is there. */
 export function arrive(path: string, list: HTMLElement, tabs: HTMLElement | undefined): () => void {
   const from = left;
@@ -78,7 +83,7 @@ export function arrive(path: string, list: HTMLElement, tabs: HTMLElement | unde
     const here = tabs.querySelector<HTMLElement>("[data-picked]");
     tabs.scrollLeft = from.scrolled;
     if (from.focused) here?.focus({ preventScroll: true });
-    here?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: ms ? "smooth" : "instant" });
+    showPicked(tabs);
     if (from.line && ms) tabs.animate([from.line, {}], { pseudoElement: "::after", duration: 200, easing: "ease-out" });
   }
   if (!ms) return () => {};

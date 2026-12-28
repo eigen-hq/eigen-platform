@@ -10,7 +10,7 @@
   import type { Failure } from "$lib/api/read.svelte";
   import { follow, router } from "../shell/router.svelte";
   import { placeOf } from "../shell/places";
-  import { arrive } from "../shell/slide";
+  import { arrive, showPicked } from "../shell/slide";
   import There from "./There.svelte";
   import Search from "./Search.svelte";
 
@@ -50,6 +50,12 @@
   });
   $effect(() => {
     if (ready) there();
+  });
+  // The counts and the font come later than the tabs, and make them wider.
+  $effect(() => {
+    const wider = new ResizeObserver(() => showPicked(tabs));
+    for (const t of tabs?.children ?? []) wider.observe(t);
+    return () => wider.disconnect();
   });
 
   const step = "flex size-8 items-center justify-center rounded-lg text-foreground/60 outline-none enabled:cursor-pointer enabled:hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 [&_svg]:size-4";
