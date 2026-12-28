@@ -9,8 +9,8 @@
   import { make, send } from "$lib/api/write";
   import { stamp } from "$lib/words";
   import Busy from "../../parts/Busy.svelte";
+  import Copied from "../../parts/Copied.svelte";
   import Go from "../../parts/Go.svelte";
-  import Tool from "../../parts/Tool.svelte";
   import { go } from "../../shell/router.svelte";
 
   const nodes = read("/v0/nodes");
@@ -38,10 +38,6 @@
   };
 </script>
 
-{#snippet line(label: string, text: string)}
-  <div class="flex items-center gap-1 rounded-lg bg-muted pl-2.5"><code class="min-w-0 flex-1 truncate font-mono text-xs" title={text}>{text}</code><Tool {label} copies={text} /></div>
-{/snippet}
-
 <Popover.Root bind:open>
   <Popover.Trigger>
     {#snippet child({ props })}<Button {...props} variant="ghost" size="icon" aria-label="One more machine" title="One more machine" class="pointer-coarse:size-9"><AddIcon /></Button>{/snippet}
@@ -54,8 +50,8 @@
     {:else if join}
       <h2 class="font-medium">Run this on the new machine</h2>
       <p class="text-muted-foreground">Open its command window as its administrator (root). Most providers have a button for it, often called Console. Paste the first line, then the key when it asks. The key stays invisible there.</p>
-      {@render line("Copy the line", join.command)}
-      {@render line("Copy the key", join.key)}
+      <Copied label="Copy the line" text={join.command} />
+      <Copied label="Copy the key" text={join.key} />
       <p class="flex items-center gap-2 text-muted-foreground"><Busy />It shows up here by itself. The key works once, until {stamp(join.expiresAt)}.</p>
     {:else}
       <h2 class="font-medium">One more machine</h2>

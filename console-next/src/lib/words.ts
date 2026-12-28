@@ -23,6 +23,16 @@ const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeri
 /** The day it was, as a list is parted by: "Friday 25 December". */
 export const day = (at: string) => weekday.format(new Date(at));
 
+/** The evening of a date as a field gives it, "2026-12-31", as the platform writes times. */
+export const evening = (date: string) => new Date(`${date}T18:00:00`).toISOString();
+/** The ends people mean, still ahead: of this week, of this month and of the next two. */
+export function closings(now = new Date()): string[] {
+  const at = (month: number, day: number) => new Date(now.getFullYear(), month, day, 18);
+  const m = now.getMonth(), friday = now.getDate() + ((5 - now.getDay() + 7) % 7);
+  const ends = [at(m, friday), at(m + 1, 0), at(m + 2, 0), at(m + 3, 0)].filter((d) => d > now);
+  return [...new Set(ends.map((d) => d.toISOString()))].sort();
+}
+
 export function size(bytes: number): string {
   let n = bytes, u = 0;
   while (n >= 1000 && u < 5) [n, u] = [n / 1000, u + 1];

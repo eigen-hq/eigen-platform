@@ -1844,6 +1844,13 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     // People and groups as Team and Access change them (E-552); members live on both sides.
     case "POST users": {
       const r = body as S["UserRequest"];
+      // Left out, it is made from the name: anna, or anna.weber where anna is taken (E-1219).
+      if (!r.username) {
+        const w = String(r.name ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9 -]/g, "").split(/[ -]+/).filter(Boolean);
+        const one = r.machine ? w.join("-") : (w[0] ?? "user"), wish = c.users.some((u) => u.username === one) && w.length > 1 && !r.machine ? `${one}.${w.at(-1)}` : one;
+        r.username = wish;
+        for (let n = 2; c.users.some((u) => u.username === r.username); n++) r.username = `${wish}${n}`;
+      }
       if (!/^[a-z0-9][a-z0-9._-]{1,62}$/.test(r.username ?? "")) throw new Refused(400, "username: small letters, digits and . _ -, 2 to 63 characters");
       if (c.users.some((u) => u.username === r.username)) throw new Refused(409, `${r.username} is taken`);
       const u: S["User"] = { username: r.username!, name: r.name ?? r.username!, ...(r.email ? { email: r.email } : {}), groups: [...(r.groups ?? []), ...(r.guest ? ["cell-guests"] : [])], active: true, ...(r.machine ? { machine: true } : {}), ...(r.guest ? { guest: true, apps: r.apps ?? [] } : {}), ...(r.until ? { leave: { at: r.until, mailbox: "stays" as const, by: me.username } } : {}) };
@@ -1852,7 +1859,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (r.invite && u.email && c.mail.configured) u.invite = { state: "pending", sentAt: new Date().toISOString(), expires: new Date(Date.now() + 7 * 864e5).toISOString(), by: me.username };
       c.users.push(u);
       for (const g of c.groups) if (u.groups.includes(g.name)) g.members.push(u.username);
-      return u;
+      return r.invite && !u.invite ? { ...u, notInvited: "No invitation went out: they have no mail address." } : u;
     }
     // What someone from outside opens, app by app (E-939).
     case "PUT users/:name/apps": {

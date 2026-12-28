@@ -1,5 +1,7 @@
 // A question that must be answered before something is done that cannot simply be
 // taken back. It opens right where it was asked for, as in Eigen Office.
+import type { Snippet } from "svelte";
+
 export type Asked = {
   title: string;
   /** What it means for them. */
@@ -8,6 +10,10 @@ export type Asked = {
   yes: string;
   /** Data goes for good, or people lose something. */
   bad?: boolean;
+  /** What there is to choose or to type first. */
+  fields?: Snippet;
+  /** Whether that is complete; left out, it always is. */
+  ready?: () => boolean;
   does: () => Promise<unknown>;
 };
 

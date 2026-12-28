@@ -30,11 +30,26 @@ export class Refused extends Error {
 }
 const silent: Failure = { error: "That did not reach the platform", detail: "Nothing was changed. Try again in a moment." };
 
+/** The mail server runs only once it is needed: the first call that needs it starts it, which takes minutes at most (E-797). */
+const STARTS = 12 * 60_000;
+/** Asks again as long as the answer is that it is starting, or that it is not one's turn yet. */
+async function patiently(ask: () => Promise<Response>): Promise<Response> {
+  const till = Date.now() + STARTS;
+  for (;;) {
+    const r = await ask(), wait = (Number(r.headers.get("Retry-After")) || 3) * 1000;
+    const starts = r.status === 503 && ((await r.clone().json().catch(() => ({}))) as { code?: string }).code === "mail-starts";
+    const turn = r.status === 429 && wait <= 30_000;
+    if ((!starts && !turn) || Date.now() + wait > till) return r;
+    await pause(wait);
+  }
+}
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export async function send<P extends keyof paths, M extends Method>(method: M, path: P, { at = {}, query, body }: With<Of<P, M>> = {}): Promise<Answer<Of<P, M>>> {
   const to = path.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(at[k]!)) + (query ? `?${new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)]))}` : "");
   let r: Response, said: unknown;
   try {
-    r = await fetch(to, { method: method.toUpperCase(), headers: { Accept: "application/json", ...(body !== undefined && { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    r = await patiently(() => fetch(to, { method: method.toUpperCase(), headers: { Accept: "application/json", ...(body !== undefined && { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) }));
     const text = await r.text();
     said = text ? JSON.parse(text) : undefined;
   } catch (e) {
@@ -45,9 +60,19 @@ export async function send<P extends keyof paths, M extends Method>(method: M, p
   return said as Answer<Of<P, M>>;
 }
 
+/** A file that comes as an answer, for the browser to save. */
+export async function save(path: string, name: string) {
+  const r = await fetch(path, { method: "POST" }).catch(() => undefined);
+  if (!r?.ok) throw new Refused({ ...silent, ...((await r?.json().catch(() => ({}))) as Partial<Failure>) }, r?.status);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+}
+
 const isChange = (a: unknown): a is Change => typeof a === "object" && a !== null && "approval" in a && "phase" in a;
 const ended = ["Succeeded", "Failed", "RolledBack", "Rejected"];
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Until the change is done; after ten minutes it goes on without being watched. */
 async function follow(c: Change) {

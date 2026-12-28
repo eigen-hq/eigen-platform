@@ -21,9 +21,11 @@
     if (at !== from && untrack(() => asked.now)) answered();
     from = at;
   });
+  /** To where there is room for it: from a button at the left it opens to the right. */
+  const align = $derived(last && last.at.getBoundingClientRect().left + 400 < innerWidth ? "start" : "end");
   async function yes() {
     const it = asked.now;
-    if (busy || !it) return;
+    if (busy || !it || it.ready?.() === false) return;
     busy = true;
     failed = undefined;
     try {
@@ -40,16 +42,19 @@
 
 <Popover.Root bind:open={() => !!asked.now, (open) => !open && answered()}>
   {#if last}
-    <Popover.Content role="alertdialog" aria-label={last.title} customAnchor={last.at} align="end" collisionPadding={8} class="w-80 max-w-[calc(100vw-1rem)]">
+    <Popover.Content role="alertdialog" aria-label={last.title} customAnchor={last.at} {align} collisionPadding={8} class={last.fields ? "w-96 max-w-[calc(100vw-1rem)]" : "w-80 max-w-[calc(100vw-1rem)]"}>
+      <form class="contents" onsubmit={(e) => (e.preventDefault(), void yes())}>
       <div class="flex flex-col gap-0.5">
         <h2 class="font-medium">{last.title}</h2>
         {#if last.text}<p class="text-muted-foreground">{last.text}</p>{/if}
       </div>
+      {#if last.fields}<div class="flex flex-col gap-1">{@render last.fields()}</div>{/if}
       {#if failed}<p role="alert" class="text-destructive">{failed.failure.error}. {why(failed)}</p>{/if}
       <div class="flex justify-end gap-2">
         <Button variant="ghost" class="pointer-coarse:h-9" onclick={answered}>Cancel</Button>
-        <Button variant={last.bad ? "destructive" : "default"} class="pointer-coarse:h-9" disabled={busy} onclick={yes}>{#if busy}<Busy />{/if}{last.yes}</Button>
+        <Button type="submit" variant={last.bad ? "destructive" : "default"} class="pointer-coarse:h-9" disabled={busy || last.ready?.() === false}>{#if busy}<Busy />{/if}{last.yes}</Button>
       </div>
+      </form>
     </Popover.Content>
   {/if}
 </Popover.Root>
