@@ -241,6 +241,19 @@ func TestOwnAssistant(t *testing.T) {
 		t.Fatalf("what taking the address out costs: %d %v", code, body)
 	}
 	reads("mia@home.test")
+	// Signed out, it rests: an admin reads the same as its person.
+	ident = h.server.Identity.(*fakeIdentity)
+	client, its := keycloak.AssistantPrefix+"assistant-none-user", ""
+	ident.mu.Lock()
+	its, ident.own[client] = ident.own[client], ""
+	ident.mu.Unlock()
+	mine, body := h.do("GET", "/v0/me/assistant", "none", nil)
+	if all, everyone := h.do("GET", "/v0/assistants", "admin", nil); mine != 200 || all != 200 || field(body, "state") != "signedOut" || field(nth(field(everyone, "people"), 0), "state") != "signedOut" {
+		t.Fatalf("signed out: %d %v, %d %v", mine, body, all, everyone)
+	}
+	ident.mu.Lock()
+	ident.own[client] = its
+	ident.mu.Unlock()
 	if code, body := h.do("PATCH", "/v0/me/assistant", "none", map[string]any{"limit": 9}); code != 400 {
 		t.Fatalf("a limit above the admin's: %d %v", code, body)
 	}

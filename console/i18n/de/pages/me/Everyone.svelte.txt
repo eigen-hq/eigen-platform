@@ -10,6 +10,9 @@ Starting
 Sleeps: no mail address of theirs
   Schläft: keine Mailadresse bekannt
 
+Signed out
+  Abgemeldet
+
 Does not start
   Startet nicht
 
