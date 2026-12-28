@@ -72,15 +72,15 @@ const SAID: [what: string, path: string, press: (string | RegExp)[], said: RegEx
   ["Yes to a change", "/changes", ["Approve"], /I am on it\./],
   ["Not now", "/me", ["Not now"], /All right, not now\./],
   ["A tool loses its login", "/databases", ["Remove", "Close it"], /no longer gets in\./],
-  ["A service goes off", "/machines", ["Turn off", "Turn it off"], /It stops within a minute\./],
+  ["A service goes off", "/machines#extras", ["Turn off", "Turn it off"], /It stops within a minute\./],
   ["An app of one's own goes", "/own", ["Remove", "Remove with its data"], /is gone, and its data too\./],
-  ["A look from outside", "/addresses", ["Check now"], /The internet (reaches|does not reach)/],
+  ["A look from outside", "/addresses#outside", ["Check now"], /The internet (reaches|does not reach)/],
 ];
 for (const [what, path, press, said] of SAID)
   test(`Said: ${what}`, async ({ page }, info) => {
     const found = new Found(what);
     await visit(page, { name: what, path });
-    for (const name of press) await page.locator("main").getByRole("button", { name, exact: true }).first().press("Enter");
+    for (const name of press) await page.locator("main, [role=dialog]").getByRole("button", { name, exact: true }).first().press("Enter");
     await expect(page.locator("body > [role=status]")).toHaveText(said);
     if (await page.evaluate(() => document.activeElement === document.body)) found.say("focus-lost", "after the press");
     await found.save(info);
@@ -129,7 +129,7 @@ for (const place of OPENED.filter((p) => p.only !== "phone" && p.scope !== "main
 
 test("The numbers of one day", async ({ page }, info) => {
   const found = new Found("Security");
-  await visit(page, { name: "Security", path: "/security" });
+  await visit(page, { name: "Security", path: "/security#sign-ins" });
   const days = page.getByRole("slider", { name: /^Sign-ins of the last/ }), line = page.locator(".lg .r", { hasText: "signed in" });
   if (await tabTo(page, days)) {
     const today = await line.innerText();

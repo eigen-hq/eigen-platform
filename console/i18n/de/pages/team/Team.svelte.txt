@@ -73,6 +73,24 @@ makes routine checks
 prepares apps
   bereitet Apps vor
 
+${firstName(stale[0]!)}'s invitation ran out.
+  Die Einladung für ${firstName(stale[0]!)} ist abgelaufen.
+
+${stale.length} invitations ran out.
+  ${stale.length} Einladungen sind abgelaufen.
+
+${stale.length === 1 ? "The link was" : "The links were"} never used.
+  ${stale.length === 1 ? "Der Link wurde" : "Die Links wurden"} nie benutzt.
+
+Send a new link
+  Neuen Link senden
+
+On its way to ${mailed.map(firstName).join(", ")}.
+  Unterwegs an ${mailed.map(firstName).join(", ")}.
+
+${sent} No mail can go to ${byHand.map(firstName).join(", ")}: hand over the ${byHand.length > 1 ? "passwords" : "password"} below.
+  ${sent} An ${byHand.map(firstName).join(", ")} kann ich keine Mail schicken. Gib ${byHand.length > 1 ? "die Passwörter" : "das Passwort"} unten selbst weiter.
+
 ${bare.length > 1 ? plural(bare.length, "person", "people") : bare[0]!.username === me.username ? "You" : firstName(bare[0]!)} can get in with a password alone.
   Bei ${bare.length > 1 ? `${bare.length} Personen` : bare[0]!.username === me.username ? "dir" : firstName(bare[0]!)} reicht ein Passwort, um hineinzukommen.
 

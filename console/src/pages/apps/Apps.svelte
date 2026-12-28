@@ -9,7 +9,6 @@
   import { each } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
   import { misfits } from "../../lib/adapted";
-  import MalwareLine from "./list/Malware.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { appsHead, appsWith, byUse, hardlyUsed, outage, perDay, workOn } from "../../lib/apps";
   import { ended, goes, headline, obj, open as isOpen, safety, type Change } from "../../lib/change";

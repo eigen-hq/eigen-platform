@@ -26,7 +26,7 @@
     placeholder,
     about,
     suggest = [],
-    deeds = [],
+    deeds,
   }: {
     title: string;
     /** Only what the title and the placeholder do not say. */
@@ -39,7 +39,7 @@
     /** What people come to this page for, the most frequent first; what is false is left out. */
     deeds?: (Deed | false | null | undefined)[];
   } = $props();
-  const ways = $derived(deeds.filter((x): x is Deed => !!x));
+  const ways = $derived((deeds ?? []).filter((x): x is Deed => !!x));
 
   let task = $state("");
   let followed = $state.raw<Followed | null>(null);
@@ -59,8 +59,8 @@
 {/snippet}
 
 {#if ask.can && (ask.brain || !ways.length)}
-  <section class="dsec dask" class:open={!!task} class:lead={ways.length > 0}><Fence>
-    <div class="da-h" class:vh={ways.length > 0 && !task}><h2>{title}</h2>{#if sub}<small>{sub}</small>{/if}</div>
+  <section class="dsec dask" class:open={!!task} class:lead={!!deeds}><Fence>
+    <div class="da-h" class:vh={!!deeds && !task}><h2>{title}</h2>{#if sub}<small>{sub}</small>{/if}</div>
     {#if task && followed?.t}
       <div class="da-w"><Where f={followed} small /><button type="button" class="lk" onclick={() => (task = "")}>Ask something else</button><a class="lk" href="/agents/{encodeURIComponent(task)}">Open as a page ›</a></div>
     {/if}

@@ -115,7 +115,9 @@
   // Admins read the agents themselves; an auditor sees their accounts.
   const agents = $derived(d?.agents ? d.agents.map((a) => ({ key: a.name, name: `Agent ${a.name}`, paused: !!a.paused })) : agentUsers.map((u) => ({ key: u.username.replace(/^agent-/, ""), name: nameOf(u), paused: false })));
   const admins = $derived(new Set(d?.security ? [...d.security.admins, ...d.security.adminScripts] : d?.groups.find((g) => g.name === "cell-admins")?.members ?? []));
-  const out = $derived(d ? people.map((u) => ({ u, m: marks(u, d!.security, undefined, d!.revoking) })).filter((x) => x.m.length && (did[x.u.username] || !(justInvited(x.u) && x.m.every((m) => m.kind === "new")))) : []);
+  const out = $derived(d ? people.map((u) => ({ u, m: marks(u, d!.security, undefined, d!.revoking) })).filter((x) => x.m.length && !(stale.includes(x.u) && !did[x.u.username] && x.m.every((m) => m.kind === "new")) && (did[x.u.username] || !(justInvited(x.u) && x.m.every((m) => m.kind === "new")))) : []);
+  // Who let the invitation run out: one press for all of them, so they do not stand below as well.
+  const stale = $derived(admin ? here.filter((u) => u.active && u.email && u.invite?.state === "expired" && !u.lastLogin) : []);
   // A set date is news, not a call for help, unless it did not go through.
   const hands = $derived(out.filter((x) => x.m.some((m) => m.kind !== "leave" || m.tone === "warn")).length);
   const outside = $derived(here.filter((u) => !u.active || !u.lastLogin));
@@ -215,6 +217,19 @@
     if (!d || !admin) return [];
     const bare = here.filter((u) => u.active && d!.security?.noSecondFactor.includes(u.username));
     return [
+      stale.length > 0 && {
+        key: `stale-${stale.map((u) => u.username).join("-")}`,
+        say: stale.length === 1 ? `${firstName(stale[0]!)}'s invitation ran out.` : `${stale.length} invitations ran out.`,
+        why: `${stale.length === 1 ? "The link was" : "The links were"} never used.`,
+        yes: "Send a new link",
+        run: async () => {
+          const mailed: User[] = [], byHand: User[] = [];
+          for (const u of stale) ((await invite(u)) ? mailed : byHand).push(u);
+          await load();
+          const sent = mailed.length ? `On its way to ${mailed.map(firstName).join(", ")}.` : "";
+          return { said: byHand.length ? `${sent} No mail can go to ${byHand.map(firstName).join(", ")}: hand over the ${byHand.length > 1 ? "passwords" : "password"} below.`.trim() : sent };
+        },
+      },
       moveOffer(d.move),
       !!d.policy && !d.policy.secondFactorRequired && bare.length > 0 && { key: `bare-${bare.length}`, say: `${bare.length > 1 ? plural(bare.length, "person", "people") : bare[0]!.username === me.username ? "You" : firstName(bare[0]!)} can get in with a password alone.`, why: "One stolen password would open every app.", yes: "Look at signing in", href: "/access" },
     ];
@@ -239,6 +254,7 @@
 
   <div class="dgrid lead">
     <Offers about="Team" {offers} />
+    {#if handed.length}<section class="dsec wide"><Fence>{#each handed as h (h.who)}<Secret label={h.label} value={h.value} note={h.note} />{/each}</Fence></section>{/if}
     <AskBand
       title="Is someone joining or leaving?"
       placeholder="Jonas no longer works here"
@@ -267,7 +283,6 @@
           {/each}
         </ul>
         {#if slipped}<Failure error={slipped.error} onretry={slipped.again} />{/if}
-        {#each handed as h (h.who)}<Secret label={h.label} value={h.value} note={h.note} />{/each}
       </Section>
     {/if}
 

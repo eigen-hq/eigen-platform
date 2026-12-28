@@ -208,7 +208,6 @@
       placeholder="Everything was slow yesterday afternoon"
       about="Machines"
       deeds={admin ? [
-        { icon: "plus", label: "Add a machine", href: more.href, go: more.open },
         !!plan?.books && !!booked && { icon: "card", label: budget ? "Change the budget" : "Set a budget", go: () => (budgeting = true) },
       ] : []}
       suggest={["Is there room for more apps?", "Which machine can go?"]}

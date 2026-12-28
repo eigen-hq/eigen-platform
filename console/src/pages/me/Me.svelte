@@ -298,7 +298,7 @@
       title="What I know"
       wide
       lines={[
-        { key: "memory", icon: "know", name: "What I remember", is: d.notes ? plural([...d.notes, ...(d.cell ?? [])].filter((n) => !n.retiredAt).length, "note") : "could not be read", body: memoryPart, wide: true },
+        { key: "memory", icon: "know", name: "What I remember", is: d.notes ? plural([...d.notes, ...(d.cell ?? []).filter((n) => n.scope.kind === "cell" && n.kind !== "fact")].filter((n) => !n.retiredAt).length, "note") : "could not be read", body: memoryPart, wide: true },
         admin && !!learning.offers?.length && { key: "learned", icon: "ai", name: "Learned from you", is: learning.waiting.length ? `${learning.waiting.length} new` : "nothing new", tone: learning.waiting.length ? "warn" : undefined, body: learnedPart },
         { key: "promised", icon: "todo", name: "Promised", is: d.promises ? `${d.promises.filter((p) => p.state === "open").length || "none"} open` : "could not be read", body: promisedPart },
         admin && { key: "every-note", icon: "files", name: "Every note of the cell", is: "", go: openNotes },
