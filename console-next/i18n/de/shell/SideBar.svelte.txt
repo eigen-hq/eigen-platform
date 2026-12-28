@@ -1,6 +1,12 @@
 duration-0 group-data-[collapsible=icon]:delay-(--fold-ms)
   =
 
+Still to come
+  Kommt noch
+
+, ${n} still to come
+  , kommt noch: ${n}
+
 Eigen Console, start
   Eigen Console, zum Start
 

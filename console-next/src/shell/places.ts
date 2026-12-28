@@ -50,8 +50,8 @@ import SetupIcon from "phosphor-svelte/lib/WrenchIcon";
 
 /** What the current console does here and this one does not yet, a line each: `soon`, where
  * there is no page so far, `lacks`, where there is one. They stand there (parts/Soon.svelte)
- * and a dot marks the place (parts/Dot.svelte). Once a thing is built its line goes, with
- * the last one the dot. */
+ * and are counted at the place (shell/SideBar.svelte), a dot marks the tab (parts/Dot.svelte).
+ * Once a thing is built its line goes, with the last one the mark. */
 export type Coming = { soon?: string[]; lacks?: string[] };
 type Link = Coming & { href: string; label: string; icon: Component };
 /** A place with several lists has one tab for each; the first has the place's own address. */

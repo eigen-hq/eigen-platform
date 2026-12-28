@@ -12,9 +12,10 @@
   import { Button } from "$lib/components/ui/button";
   import * as Menu from "$lib/components/ui/dropdown-menu";
   import * as Sidebar from "$lib/components/ui/sidebar";
-  import Dot from "../parts/Dot.svelte";
+  import CountSign from "../parts/CountSign.svelte";
+  import IconDot from "../parts/IconDot.svelte";
   import Mark from "./Mark.svelte";
-  import { GROUPS, SETTINGS, placeOf, comingAt, type Place } from "./places";
+  import { GROUPS, SETTINGS, placeOf, comingAt, type Coming, type Place } from "./places";
   import { closed, follow, router, settingsAt } from "./router.svelte";
 
   const bar = Sidebar.useSidebar();
@@ -27,14 +28,17 @@
     const picked = here && rows?.querySelector<HTMLElement>("[aria-current]");
     down = picked && rows ? picked.getBoundingClientRect().top - rows.getBoundingClientRect().top : undefined;
   });
+  /** How much is still to come there. */
+  const count = (c: Coming) => (c.soon ?? c.lacks ?? []).length;
+  const inSettings = SETTINGS.reduce((n, s) => n + count(s), 0);
   const go = (e: MouseEvent & { currentTarget: EventTarget & HTMLAnchorElement }) => {
     follow(e);
     bar.setOpenMobile(false);
   };
 </script>
 
-<!-- The dot stands at the row's end; folded, at the icon's corner. -->
-{#snippet inside(p: Place)}<p.icon /><Dot of={comingAt(p)} class="{late} absolute top-[13px] right-2.5 transition-[top,right] group-data-[collapsible=icon]:top-1 group-data-[collapsible=icon]:right-1" /><span>{p.label}</span>{/snippet}
+<!-- What is still to come there stands at the row's end; folded, on the icon's corner (IconDot). -->
+{#snippet inside(p: Place, n: number, lit: boolean)}<p.icon />{#if n}<span class={["order-last -mr-1 flex h-5 min-w-5 shrink-0 items-center justify-center px-1 font-mono text-xs font-medium tabular-nums", lit ? "" : "text-foreground"]} title="Still to come" aria-hidden="true"><CountSign count={n} /></span>{/if}<span class="min-w-0 flex-1">{p.label}{#if n}<span class="sr-only">{`, ${n} still to come`}</span>{/if}</span>{/snippet}
 
 <!-- The places; a second time in the ground's own ink, only to look at (`lit`). -->
 {#snippet places(lit: boolean)}
@@ -45,19 +49,23 @@
       {#if group.label}<Sidebar.GroupLabel class="{late} group-data-[collapsible=icon]:mt-0">{group.label}</Sidebar.GroupLabel>{/if}
       <Sidebar.Menu class="gap-1">
         {#each group.places as p (p.href)}
+          {@const n = count(comingAt(p))}
           <Sidebar.MenuItem>
             <Sidebar.MenuButton
               tooltipContent={lit ? undefined : p.label}
-              class={["relative", late, lit ? "text-primary-foreground" : "text-muted-foreground [&_svg]:text-foreground"].join(" ")}
+              tooltipContentProps={{ sideOffset: n ? 10 : 0 }}
+              class={[late, lit ? "text-primary-foreground" : "text-muted-foreground [&_svg]:text-foreground"].join(" ")}
             >
               {#snippet child({ props })}
                 {#if lit}
-                  <div {...props}>{@render inside(p)}</div>
+                  <div {...props}>{@render inside(p, n, lit)}</div>
                 {:else}
-                  <a {...props} type={undefined} href={p.href} aria-current={p === here ? "page" : undefined} onclick={go}>{@render inside(p)}</a>
+                  <a {...props} type={undefined} href={p.href} aria-current={p === here ? "page" : undefined} onclick={go}>{@render inside(p, n, lit)}</a>
                 {/if}
               {/snippet}
             </Sidebar.MenuButton>
+            <!-- Once, over the ground of the picked place: it reaches out of that. -->
+            {#if !lit}<IconDot count={n} open={p === here} folded />{/if}
           </Sidebar.MenuItem>
         {/each}
       </Sidebar.Menu>
@@ -115,7 +123,7 @@
       onclick={go as never}
     >
       <SettingsIcon />
-      <Dot of={{ lacks: SETTINGS.flatMap((s) => s.soon ?? s.lacks ?? []) }} class="absolute top-1 right-1" />
+      <IconDot count={inSettings} open={!!router.settings} />
     </Button>
     <Menu.Root>
       <Menu.Trigger>
@@ -183,7 +191,8 @@
     top: calc(-1 * var(--down));
     left: -0.5rem;
     width: max-content;
-    min-width: var(--sidebar-width);
+    /* On a phone the bar is a panel, a little wider than that. */
+    min-width: max(var(--sidebar-width), 100cqw);
   }
   :global(nav:has([aria-current]:focus-visible)) + .ground {
     background: color-mix(in oklab, var(--primary) 85%, var(--background));
