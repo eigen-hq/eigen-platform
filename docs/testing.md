@@ -40,7 +40,7 @@ Before a merge runs only what takes a minute or two. The rest runs by itself, af
 | Every night on `main`: `nightly` | `test/e2e` on three real machines, all Go tests again under the race detector, everyone can use the pages (`make a11y`, `a11y-signin`), they hold still (`make steady`), speed (`make perf`) | 1 to 2 h | whoever deploys |
 | Every night on `main`: `update-test`, `restore-test`, `outage-test` | a real machine: the last release takes `main`, a cell comes back from its backup, and lives through outages | 1 to 2 h | whoever deploys |
 | Every Saturday on `main`: `other-times` | the platform's tests and those of each of our products on the eight days ahead, each at another hour, and half a year on (`test/other-times.sh`, E-1449); by hand with `repo` and `times` | 1 h | whoever deploys |
-| Every Sunday on `main`: `catalog-test`, `footprint`, `lifecycle-test` | the catalog's apps keep what people put into them; what a cell takes of a machine; a cell ends, comes back over its kept data and moves | 3 h | whoever deploys |
+| Every Sunday on `main`: `catalog-test`, `first-test`, `footprint`, `lifecycle-test` | the catalog's apps keep what people put into them; the first customer gets from the command to their account (also on a pull request that changes what they meet); what a cell takes of a machine; a cell ends, comes back over its kept data and moves | 3 h | whoever deploys |
 | On the test cell | only what is marked *(real cell)*, and what of `test/e2e` skips on GitHub's machines (below) | | whoever deploys |
 | When it is about that | how well people solve their problems (`make problems`), how good the agents are (`make evals`), what the tests are worth (`make faults`) | | whoever asked |
 
