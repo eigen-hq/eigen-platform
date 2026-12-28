@@ -1,7 +1,7 @@
 ---
 title: "Andere Programme die Modelle der Plattform nutzen lassen"
 summary: "Erstelle einen Schlüssel, damit ein Editor, ein Skript oder ein anderes Programm außerhalb der Plattform ihre KI-Modelle nutzen kann."
-english: 4c8df24b6a78
+english: 80dcadd1dbbd
 ---
 
 Mit einem Schlüssel für außen nutzt ein Programm außerhalb der Plattform, etwa ein Code-Editor auf einem Laptop, ein Skript oder eine Unternehmenssoftware, dieselben KI-Modelle wie die Agenten. Das Programm hat nur seinen eigenen Schlüssel, den du jederzeit entfernen kannst. Die Schlüssel der Firma beim Anbieter bleiben auf der Plattform.
@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Ein Schlüssel öffnet Zugriff 
 
 ## Einen Schlüssel erstellen
 
-1. Öffne KI, `https://console.{{domain}}/ai`, klicke unter **Wer die KI nutzt** auf **Schlüssel für ein Programm ›** und dann auf **Schlüssel erstellen**.
+1. Öffne KI, `https://console.{{domain}}/ai`, klicke auf **Schlüssel für ein Programm** und dann auf **Schlüssel erstellen**.
 2. Trag unter **Wofür er da ist** einen kurzen, klein geschriebenen Namen ein, etwa `laptop`.
 3. Klicke auf **Schlüssel erstellen**.
 4. Kopiere sofort den Schlüssel und die Adresse, die dein Programm verlangt, und klicke auf **Ich habe ihn**. Die Console zeigt den Schlüssel nur dieses eine Mal.

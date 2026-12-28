@@ -27,6 +27,8 @@
   import { moment } from "../shell/moment.svelte";
   import AppIcon from "../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { more } from "../ds/more";
+  import { phone } from "../ds/phone.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import Sheet from "../ds/Sheet.svelte";
   import Talk from "../ds/talk/Talk.svelte";
@@ -600,9 +602,9 @@
 {/if}
 
 {#if wants.length}
-  <nav class="wish" aria-label="What would you like to do?">
+  <nav class="wish" aria-label="What would you like to do?" use:more>
     {#each wants as w (w.key)}<a class="b" href={w.href}><Icon name={w.icon} size={15} />{w.label}</a>{/each}
-    {#if ask.can}<button class="b" onclick={() => ask.open()}><Icon name="chat" size={15} />Something else</button>{/if}
+    {#if ask.can && !phone.current}<button class="b" onclick={() => ask.open()}><Icon name="chat" size={15} />Something else</button>{/if}
   </nav>
 {/if}
 
@@ -1237,6 +1239,17 @@
     .cgrid {
       padding-left: var(--s4);
       padding-right: var(--s4);
+    }
+  }
+  /* On a phone one row, moved sideways, as on every page (E-1611). */
+  @media (max-width: 720px) {
+    .wish {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .wish .b {
+      flex: none;
     }
   }
 </style>

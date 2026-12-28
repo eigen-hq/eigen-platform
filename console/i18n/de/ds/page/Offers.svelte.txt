@@ -12,3 +12,6 @@ ${about}, your proposal "${o.ask ?? o.say}"
 
 ${o.say} What do you want to know about it?
   ${o.say} Was möchtest du dazu wissen?
+
+{Math.min(open, max) - shown.length} more ›
+  {Math.min(open, max) - shown.length} weitere ›

@@ -43,6 +43,7 @@
   import WhoDecides from "./WhoDecides.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import Fence from "../../ds/page/Fence.svelte";
+  import { phone } from "../../ds/phone.svelte";
 
   let { admin }: PageProps = $props();
   type S = components["schemas"];
@@ -305,14 +306,18 @@
   </div>
 
   <div class="dgrid">
+    {#snippet platformPart()}
     {#if platform}<PlatformUpdate it={platform} {admin} night={!!shown?.night} onchanged={(v) => (platform = v)} />
     {:else if lost.platform}<Section icon="cloud" title="The platform itself" statement="I could not read which version runs"><Failure error={lost.platform} onretry={() => load()} /></Section>{/if}
 
+    {/snippet}
+    {#if !phone.current}{@render platformPart()}{/if}
 
     <More
       title="More"
       wide
       lines={[
+        phone.current && (!!platform || !!lost.platform) && { key: "platform", icon: "cloud", name: "The platform itself", is: platform ? platform.version.replace(/^v/, "") : "could not be read", body: platformPart, wide: true },
         governed.length > 0 && { key: "decides", icon: "check", name: "Who decides", is: governed.every((a) => a.auto) ? "all by themselves" : `${governed.filter((a) => !a.auto).length} ask first`, body: decides },
         (!!shown || !!lost.window) && { key: "window", icon: "moon", name: "Update window", is: win && shown ? `from ${shown.there}` : "could not be read", body: hours },
         lately.length > 0 && { key: "lately", icon: "log", name: "The last 30 days", is: back ? `${back} did not work` : plural(lately.length, "update"), tone: back ? "warn" : undefined, body: month30, wide: true },

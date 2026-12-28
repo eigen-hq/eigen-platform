@@ -15,8 +15,9 @@
   import Hours from "../../ds/viz/Hours.svelte";
   import TellBreach from "./TellBreach.svelte";
 
-  let { admin, onnavigate, onopen, children }: { admin: boolean; /** What stands between the open cases and the rest. */ children?: Snippet<[{ is: string; body: Snippet; tell: () => void }]>; onnavigate: (href: string) => void; /** How many are open. */ onopen?: (n: number) => void } = $props();
-  let all = $state<Case[]>();
+  let { first, admin, onnavigate, onopen, children }: { /** The cases the page has read already, so that nothing moves in above the rest. */ first?: Case[]; admin: boolean; /** What stands between the open cases and the rest. */ children?: Snippet<[{ is: string; body: Snippet; tell: () => void }]>; onnavigate: (href: string) => void; /** How many are open. */ onopen?: (n: number) => void } = $props();
+  // svelte-ignore state_referenced_locally
+  let all = $state<Case[] | undefined>(first);
   let failed = $state<unknown>(null);
   let now = $state(Date.now());
   let telling = $state(false);

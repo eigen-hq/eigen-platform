@@ -229,6 +229,9 @@ reading which apps are behind the catalog
 I could not read which version runs
   Ich konnte nicht laden, welche Version läuft
 
+could not be read
+  nicht lesbar
+
 Who decides
   Wer entscheidet
 
@@ -240,9 +243,6 @@ ${governed.filter((a) => !a.auto).length} ask first
 
 from ${shown.there}
   ${shown.there}
-
-could not be read
-  nicht lesbar
 
 The last 30 days
   Die letzten 30 Tage

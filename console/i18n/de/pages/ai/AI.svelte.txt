@@ -313,8 +313,11 @@ ${Word(asking.length)} ${asking.length === 1 ? "asks" : "ask"} the models
 Nobody asks yet
   Noch nutzt sie niemand
 
-Give a program a key ›
-  Schlüssel für ein Programm ›
+${unusual[0]!.title} more than usual
+  ${unusual[0]!.title} mehr als sonst
+
+${asking.length} this month
+  ${asking.length} diesen Monat
 
 passwords, keys, speech
   Passwörter, Schlüssel, Gesprochenes

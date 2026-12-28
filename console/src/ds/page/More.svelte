@@ -134,6 +134,15 @@
       column-gap: var(--s8);
     }
   }
+  /* A long name gives way before what it says breaks inside a word. */
+  @media (max-width: 720px) {
+    .l {
+      grid-template-columns: 17px minmax(0, 1fr) fit-content(48%) 8px;
+    }
+    span {
+      overflow-wrap: break-word;
+    }
+  }
   @media (pointer: coarse) {
     .l {
       min-height: 44px;

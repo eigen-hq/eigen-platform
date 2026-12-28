@@ -13,7 +13,7 @@ Before you start: this page is for admins, whose agents work on the whole cell. 
 
 ## Ask
 
-1. Press the agent in the bottom right corner of any page, or open Agents, `https://console.{{domain}}/agents`, and write in **Something for the agents?** at its foot: the answer shows right there. To ask about one app, use the ask box on that app's page; to ask about a machine, a person, a database, a backup or a finding, open it first.
+1. Press the agent in the bottom right corner of any page, or open Agents, `https://console.{{domain}}/agents`, and write in the ask box there: the answer shows right there. To ask about one app, use the ask box on that app's page; to ask about a machine, a person, a database, a backup or a finding, open it first.
 2. Write what you want, for example "why is the wiki slow?" or "set up backups to my Hetzner bucket". Or press the microphone and speak.
 3. Optional: add files: drop them on the box, paste a picture, or press the sliders in the box and **Add a file**.
 4. Press Enter or the arrow to send it.

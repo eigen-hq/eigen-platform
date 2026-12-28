@@ -59,6 +59,7 @@
   import Shared from "./mail/Shared.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import Fence from "../../ds/page/Fence.svelte";
+  import { phone } from "../../ds/phone.svelte";
 
   type S = components["schemas"];
   type Part<T> = { v?: T; err?: unknown };
@@ -373,6 +374,7 @@
       </Section>
     {/if}
 
+    {#snippet sharedPart()}
     {#if server && boxes.v}
       <Section icon="mail" title="Shared mailboxes" statement={sharedList.length ? `${plural(sharedList.length, "address", "addresses")} for several people` : "One address, several people"}>
         {#snippet link()}<button class="lk" onclick={() => (sheet = { of: "new" })}>New ›</button>{/snippet}
@@ -384,11 +386,14 @@
         {/each}
       </Section>
     {/if}
+    {/snippet}
+    {#if !phone.current}{@render sharedPart()}{/if}
 
     <More
       title="More"
       wide
       lines={[
+        phone.current && !!server && !!boxes.v && { key: "shared", icon: "team", name: "Shared mailboxes", is: sharedList.length ? plural(sharedList.length, "address", "addresses") : "none yet", body: sharedPart, wide: true },
         !!server && !!senders.v && { key: "senders", icon: "out", name: "Who sends", is: today.length ? `${called(today[0]!.address)} the most today` : "nobody today", body: sendersPart },
         !heldMail.length && (!!quarantine.err || (!!server && !asleep)) && { key: "spam", icon: "sec", name: "Spam", is: quarantine.err ? "could not be read" : `${out.spam || "none"} today`, body: spam },
         !!del && { key: "delivery", icon: "net", name: "Delivery", is: del.tone === "ok" ? "receivers trust your mail" : del.statement, tone: del.tone === "warn" ? "warn" : undefined, body: deliveryPart, wide: true },

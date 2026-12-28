@@ -1,7 +1,7 @@
 ---
 title: "Überblick über die Console"
 summary: "Wofür jede Seite der Console da ist, wo du die Anleitung und deine Einstellungen findest und wo du die Agenten fragst."
-english: e831e323c8ee
+english: d6f201eca1fd
 ---
 
 In der Console betreust du die Plattform: `https://console.{{domain}}`. Ihre Bereiche stehen links in der Leiste, auf dem Handy öffnet sie der Menüknopf oben. Was du siehst, hängt von deiner Rolle ab (Anleitung: Wer was darf).
@@ -22,6 +22,7 @@ Die meisten Seiten sind gleich aufgebaut: Die Überschrift sagt, wie es steht. D
 ## In der Ecke
 
 - **Einstellungen**, unten in der Leiste: wie die Agenten mit dir reden, wann sie dich in Ruhe lassen, was sie sich gemerkt und dir versprochen haben, deine eigenen Schlüssel für Apps, in welcher Firma du gerade arbeitest und wie die Console aussieht (Anleitung: Den Agenten sagen, wie du es magst).
+- Am Handy zeigt jede Seite nur eine Empfehlung auf einmal, und mehr von dem, was auf der Seite steht, ist eine Zeile unter **Mehr**.
 - **Suchen** oben, auch mit Strg K oder Cmd K, findet einen Bereich oder eine App nach Namen, und die Anleitung.
 - Deine Initialen führen ebenfalls zu den Einstellungen. Unter **Dein Konto** stehen dein Passwort und das Aussehen, **Auch deins** führt zu **Dein Assistent**, **Deine eigenen Apps** und **Hilfe und Anleitung**.
 - Betreibt eine Firma die Plattform für dich, führen die Einstellungen unter **Zuständig für die Server** zu deinem Tarif und deinen Rechnungen. Das öffnet die Website dieser Firma. In der Console selbst stehen keine Preise und keine Zahlungsdaten.
@@ -29,7 +30,7 @@ Die meisten Seiten sind gleich aufgebaut: Die Überschrift sagt, wie es steht. D
 ## Hilfe, wo du gerade bist
 
 - Viele Seiten haben einen Knopf **So funktioniert es**. Er öffnet die passende Seite dieser Anleitung an Ort und Stelle.
-- Der Agent sitzt auf jeder Seite unten rechts (Admins). Klicke darauf, oder nutze die Zeile unter den Einzelheiten einer Kachel, und schreib eine Frage oder Aufgabe in deinen eigenen Worten, zum Beispiel „Warum ist das Wiki so langsam?“ oder „Wie lade ich jemanden ein?“. Die Agenten antworten dort, mit dem, was auf der Plattform wirklich ist, und aus dieser Anleitung.
+- Der Agent sitzt auf jeder Seite unten rechts (Admins). Am Handy ist er die Zeile ganz unten, mit einem Mikrofon zum Sprechen. Klicke darauf, oder nutze die Zeile unter den Einzelheiten einer Kachel, und schreib eine Frage oder Aufgabe in deinen eigenen Worten, zum Beispiel „Warum ist das Wiki so langsam?“ oder „Wie lade ich jemanden ein?“. Die Agenten antworten dort, mit dem, was auf der Plattform wirklich ist, und aus dieser Anleitung.
 
 ## Details
 

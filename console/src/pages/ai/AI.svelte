@@ -48,6 +48,7 @@
   import Uses from "./Uses.svelte";
   import { lastLine, pretty, Word } from "./words";
   import Fence from "../../ds/page/Fence.svelte";
+  import { phone } from "../../ds/phone.svelte";
 
   let {}: PageProps = $props();
 
@@ -349,17 +350,20 @@
       </div>
     </Fence></section>
 
+    {#snippet modelPart()}{#if d}
     <Section icon="spark" title="Models by task" statement={d.models.providers[0] ? `${pretty(d.models.providers[0].model)} does the thinking` : "No model yet"}>
       {#snippet link()}<button class="lk" onclick={() => (deeper = "brains")}>Change ›</button>{/snippet}
       <Jobs models={d.models} cell={cellModels} onbrains={() => (deeper = "brains")} oncell={() => (deeper = "cell")} />
       {#if !cellModels.length}<button class="more" onclick={() => (deeper = "cell")}><Icon name="home" size={16} />Run one at home ›</button>{/if}
-    </Section>
+    </Section>{/if}{/snippet}
+    {#if !phone.current}{@render modelPart()}{/if}
 
+    {#snippet askPart()}{#if d}
     <Section icon="team" title="Who uses it" statement={unusual.length ? `${unusual[0]!.title} is busier than usual` : asking.length ? `${Word(asking.length)} ${asking.length === 1 ? "asks" : "ask"} the models` : "Nobody asks yet"}>
       {#snippet link()}{#if asking.length}<button class="lk" onclick={() => openUse()}>All of them ›</button>{/if}{/snippet}
       <Use all={[...unusual, ...asking.filter((u) => !unusual.includes(u))].slice(0, 5)} apps={d.apps ?? []} {money} onopen={openUse} />
-      <button class="more" onclick={() => (deeper = "keys")}><Icon name="key" size={16} />Give a program a key ›</button>
-    </Section>
+    </Section>{/if}{/snippet}
+    {#if !phone.current}{@render askPart()}{/if}
 
 
     {#if duty?.by}<Duty {duty} onsteps={() => (deeper = "duty")} onended={reload.run} />{/if}
@@ -368,6 +372,8 @@
       title="More"
       wide
       lines={[
+        phone.current && { key: "models", icon: "spark", name: "Models by task", is: d.models.providers[0] ? pretty(d.models.providers[0].model) : "none yet", body: modelPart, wide: true },
+        phone.current && { key: "use", icon: "team", name: "Who uses it", is: unusual.length ? `${unusual[0]!.title} more than usual` : asking.length ? `${asking.length} this month` : "nobody yet", tone: unusual.length ? "warn" : undefined, body: askPart, wide: true },
         { key: "stays", icon: "sec", name: "What never goes outside", is: outside.length ? "passwords, keys, speech" : "anything", body: staysPart, wide: true },
         !!d.remote && { key: "agents", icon: "robot", name: "Outside agents", is: d.remote.length ? `${d.remote.length} connected` : "none", go: () => (deeper = "agents") },
         !!d.mcp && { key: "tools", icon: "tools", name: "Outside tools", is: failing.length ? `${failing[0]!.name} did not answer` : d.mcp.length ? `${d.mcp.length} connected` : "none", tone: failing.length ? "bad" : undefined, go: () => (deeper = "tools") },

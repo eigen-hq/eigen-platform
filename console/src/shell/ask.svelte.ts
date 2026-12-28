@@ -10,6 +10,8 @@ let brain = $state(true);
 let duty = $state("");
 let path = $state(location.pathname);
 let here = $state("");
+let hint = $state("");
+let ways = $state.raw<string[]>([]);
 let n = 0;
 
 export const ask = {
@@ -54,6 +56,17 @@ export const ask = {
   },
   set here(v: string) {
     here = v;
+  },
+  /** What the open page's own box would say and offer: on a phone the one line at the bottom says it. */
+  get hint() {
+    return hint;
+  },
+  get suggest() {
+    return ways;
+  },
+  says(text: string, suggest: string[]) {
+    hint = text;
+    ways = suggest;
   },
   /** Opens the dock with a draft; send sends it at once. With an empty draft, hello says what it is about; it is shown, never sent. */
   open(text = "", about?: string, send = false, hello?: string) {

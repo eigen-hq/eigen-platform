@@ -91,6 +91,12 @@ Export as a list
 Rules and other ways in
   Anmeldung und Rollen
 
+What agents do alone
+  Was Agenten allein tun
+
+all that can be undone
+  was sich rückgängig machen lässt
+
 Signing in
   Anmeldung
 

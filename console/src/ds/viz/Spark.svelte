@@ -131,7 +131,7 @@
     {#if last.length}<span class="r" style:top="{at.last}px">{says.last}</span>{/if}
     <span style:top="{H - 8}px">{says.first}</span>
     {#if at.now}<span class="c" style:top="{H - 8}px" style:left="{at.today}px"><b>today</b></span>{/if}
-    <span class="r" style:top="{H - 8}px">{says.final}</span>
+    {#if !at.now || at.today < wide - 90}<span class="r" style:top="{H - 8}px">{says.final}</span>{/if}
   {/if}
 </div>
 
