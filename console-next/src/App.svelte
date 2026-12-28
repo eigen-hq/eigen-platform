@@ -39,7 +39,6 @@
   // The page behind each address of places.ts.
   const pages: Record<string, Component> = {
     "/apps": Apps,
-    "/apps/personal": Apps,
     "/apps/on-the-way": Arriving,
     "/apps/removed": Removed,
     "/catalog": Catalog,

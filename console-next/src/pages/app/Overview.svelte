@@ -1,6 +1,6 @@
 <script lang="ts">
-  // All apps together, the company's and the personal ones: it stands over the
-  // tabs of the list, and is the same whichever of them is open.
+  // All apps together, the company's and the personal ones: it stands over the list,
+  // and leads to what is not among them, on its way or removed.
   import AppsIcon from "phosphor-svelte/lib/SquaresFourIcon";
   import { read } from "$lib/api/read.svelte";
   import { appTitle, type App } from "$lib/say";

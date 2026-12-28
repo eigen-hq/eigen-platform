@@ -1,15 +1,14 @@
 <script lang="ts">
-  // The apps of the company, or those that belong to one person each: all of them
+  // The apps of the company and those that belong to one person each: all of them
   // beside the side bar, and the page of the one that is open. What belongs to an
   // app stands there: its data and database, its backups, what happened to it, and
-  // what is wrong with it. An app that needs somebody stands first.
+  // what is wrong with it.
   import OpenIcon from "phosphor-svelte/lib/ArrowSquareOutIcon";
   import { Button } from "$lib/components/ui/button";
   import { read } from "$lib/api/read.svelte";
-  import { appCounts, appTitle, logoNames, opensTo, personName, type App } from "$lib/say";
+  import { appTitle, logoNames, opensTo, personName, type App } from "$lib/say";
   import { holds, size, under, upper } from "$lib/words";
   import { Choice } from "../shell/look.svelte";
-  import { router } from "../shell/router.svelte";
   import Logo from "../parts/Logo.svelte";
   import Sheet from "../parts/Sheet.svelte";
   import SortBy from "../parts/SortBy.svelte";
@@ -26,11 +25,9 @@
   import More from "../parts/More.svelte";
   import { mayChange } from "$lib/rights";
 
-  const apps = read("/v0/apps"), groups = read("/v0/groups"), users = read("/v0/users"), jobs = read("/v0/capabilities"), deploys = read("/v0/deploys"), me = read("/v0/whoami");
+  const apps = read("/v0/apps"), groups = read("/v0/groups"), users = read("/v0/users"), jobs = read("/v0/capabilities"), me = read("/v0/whoami");
   const catalog = read("/v0/catalog"), storage = read("/v0/storage"), backups = read("/v0/backups");
   const changes = read("/v0/changes"), tasks = read("/v0/tasks"), inbox = read("/v0/inbox");
-  // The page is made anew for each tab.
-  const personal = router.path === "/apps/personal";
   const order = new Choice("my-apps-by", ["name", "category", "who", "state", "size"] as const, "name");
   const orders = { name: "Name", category: "Category", who: "Access", state: "State", size: "Size" };
   let find = $state("");
@@ -46,7 +43,7 @@
     const to = opensTo(a, groups.value);
     return [...to.groups.map((g) => groups.value?.find((x) => x.name === g)?.title ?? upper(g)), ...to.people.map((p) => personName(users.value, p))].join(", ");
   };
-  const all = $derived((apps.value ?? []).filter((a) => !!a.owner === personal).sort((a, b) => name(a).localeCompare(name(b))));
+  const all = $derived([...(apps.value ?? [])].sort((a, b) => name(a).localeCompare(name(b))));
   const shown = $derived(all.filter((a) => holds(find, name(a), a.usedFor, a.name)));
   const OTHER = "Not filed yet";
   /** Where the catalog has it, or the first of its jobs is filed. */
@@ -66,7 +63,7 @@
   const stand = (a: App) => standing(inbox.value, a);
   const urgent = (a: App) => ({ bad: 0, look: 1, none: 2 })[stand(a).tone ?? "none"];
   const parts = $derived.by(() => {
-    if (order.value === "name") return [{ items: [...shown].sort((a, b) => urgent(a) - urgent(b)) }];
+    if (order.value === "name") return [{ items: shown }];
     if (order.value === "size") return [{ items: [...shown].sort((a, b) => bytes(b) - bytes(a)) }];
     // First what needs a look, last what simply runs.
     if (order.value === "state") {
@@ -79,7 +76,6 @@
 
 <Split
   of={[apps, groups, users, jobs, storage, inbox]}
-  counts={appCounts(apps.value, deploys.value, storage.value)}
   bind:find
   findLabel="Search apps"
   {parts}
@@ -87,8 +83,8 @@
   key={(a) => a.name}
   {name}
   stands={(a) => (stand(a).well ? undefined : order.value === "size" ? { ...stand(a), say: takenBy(a) } : stand(a))}
-  empty={personal ? "No personal apps" : "No apps yet"}
-  emptyText={personal ? "An app that someone runs for themselves shows up here." : "What you install from the catalog shows up here."}
+  empty="No apps yet"
+  emptyText="What you install from the catalog shows up here."
 >
   {#snippet tools()}<SortBy {order} names={orders} small />{/snippet}
   {#snippet picture(a)}<Logo names={logoNames(a)} title={name(a)} large />{/snippet}

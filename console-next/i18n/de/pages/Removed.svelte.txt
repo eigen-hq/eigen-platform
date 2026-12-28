@@ -13,6 +13,9 @@ No backup holds it, so it is gone for good. That cannot be undone.
 Delete for good
   Endgültig löschen
 
+Removed
+  Entfernt
+
 Search apps
   Apps suchen
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Apps that are being set up: not here yet, or that did not get here.
   import { read } from "$lib/api/read.svelte";
-  import { appCounts, appTitle, arriving, byWhom, personName, plain, type Deploy } from "$lib/say";
+  import { appTitle, arriving, byWhom, personName, plain, type Deploy } from "$lib/say";
   import { holds, stamp, upper } from "$lib/words";
   import Fact from "../parts/Fact.svelte";
   import Logo from "../parts/Logo.svelte";
@@ -19,7 +19,7 @@
   import StopIcon from "phosphor-svelte/lib/ProhibitIcon";
   import Stand, { type Standing } from "../parts/Stand.svelte";
 
-  const deploys = read("/v0/deploys"), apps = read("/v0/apps"), catalog = read("/v0/catalog"), users = read("/v0/users"), storage = read("/v0/storage"), me = read("/v0/whoami");
+  const deploys = read("/v0/deploys"), apps = read("/v0/apps"), catalog = read("/v0/catalog"), users = read("/v0/users"), me = read("/v0/whoami");
   let find = $state("");
 
   const stages: Record<Deploy["stage"], Standing> = {
@@ -65,7 +65,6 @@
 <Split
   tools={works(me.value) ? add : undefined}
   of={[deploys, apps, catalog, users]}
-  counts={appCounts(apps.value, deploys.value, storage.value)}
   bind:find
   findLabel="Search apps"
   {parts}

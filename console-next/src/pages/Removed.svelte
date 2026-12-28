@@ -3,7 +3,7 @@
   // the app can come back with it.
   import { read } from "$lib/api/read.svelte";
   import type { components } from "$lib/api/schema";
-  import { appCounts, appTitle } from "$lib/say";
+  import { appTitle } from "$lib/say";
   import { holds, size, stamp } from "$lib/words";
   import DeleteIcon from "phosphor-svelte/lib/TrashIcon";
   import { carry, make, said, send } from "$lib/api/write";
@@ -20,7 +20,7 @@
   import Overview from "./app/Overview.svelte";
 
   type Left = NonNullable<components["schemas"]["Storage"]["leftovers"]>[number];
-  const storage = read("/v0/storage"), apps = read("/v0/apps"), catalog = read("/v0/catalog"), deploys = read("/v0/deploys"), me = read("/v0/whoami");
+  const storage = read("/v0/storage"), apps = read("/v0/apps"), catalog = read("/v0/catalog"), me = read("/v0/whoami");
   let find = $state("");
   const name = (l: Left) => appTitle([catalog.value, apps.value].find((list) => list?.some((a) => a.name === l.app)), l.app);
   /** What one installs to have it back, with the data it left. */
@@ -37,12 +37,11 @@
       does: () => carry(() => said(send("delete", "/v0/leftovers/{name}", { at: { name: l.app } }))),
     });
   const all = $derived([...(storage.value?.leftovers ?? [])].sort((a, b) => b.size - a.size));
-  const parts = $derived([{ items: all.filter((l) => holds(find, name(l), l.app)) }]);
+  const parts = $derived([{ title: "Removed", items: all.filter((l) => holds(find, name(l), l.app)) }]);
 </script>
 
 <Split
   of={[storage, apps, catalog]}
-  counts={appCounts(apps.value, deploys.value, storage.value)}
   bind:find
   findLabel="Search apps"
   {parts}

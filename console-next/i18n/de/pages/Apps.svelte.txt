@@ -31,14 +31,8 @@ Not measured
 Search apps
   Apps suchen
 
-No personal apps
-  Keine persönlichen Apps
-
 No apps yet
   Noch keine Apps
-
-An app that someone runs for themselves shows up here.
-  Eine App, die jemand für sich allein betreibt, erscheint hier.
 
 What you install from the catalog shows up here.
   Was du aus dem Katalog installierst, erscheint hier.

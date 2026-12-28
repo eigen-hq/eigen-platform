@@ -1,20 +1,11 @@
 My apps
   Meine Apps
 
-Company
-  Firma
-
-Personal
-  Persönlich
-
-On the way
-  Unterwegs
-
-Removed
-  Entfernt
-
 Catalog
   Katalog
+
+Company
+  Firma
 
 [label] People
   Leute

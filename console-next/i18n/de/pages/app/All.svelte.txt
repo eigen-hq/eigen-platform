@@ -1,5 +1,14 @@
+[many] app
+  App|Apps
+
 Apps
   Apps
+
+On the way
+  Unterwegs
+
+Removed
+  Entfernt
 
 All
   Alles

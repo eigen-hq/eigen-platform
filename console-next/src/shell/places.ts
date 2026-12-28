@@ -9,7 +9,6 @@ import SecurityIcon from "phosphor-svelte/lib/ShieldCheckIcon";
 import AiIcon from "phosphor-svelte/lib/SparkleIcon";
 import AppsIcon from "phosphor-svelte/lib/SquaresFourIcon";
 import CatalogIcon from "phosphor-svelte/lib/StorefrontIcon";
-import ArrivingIcon from "phosphor-svelte/lib/PackageIcon";
 import KeptIcon from "phosphor-svelte/lib/ArchiveIcon";
 import UpdatesIcon from "phosphor-svelte/lib/ArrowsClockwiseIcon";
 import CostsIcon from "phosphor-svelte/lib/CoinsIcon";
@@ -34,7 +33,7 @@ type Link = { href: string; label: string; icon: Component };
 /** A place with several lists has one tab for each; the first has the place's own address. */
 export type Place = Link & {
   tabs?: (Link & { /** The only roles that may see it; without any, all of them. */ roles?: string[] })[];
-  /** Its tabs come with what it lists, each at an address under its own: `/catalog/finance`. */
+  /** Addresses under its own are its too: a tab that comes with what it lists (`/catalog/finance`), a list its page leads to. */
   under?: boolean;
   /** Its list stands in a column beside the side bar, what is open has the page (parts/Split.svelte). */
   column?: boolean;
@@ -49,12 +48,8 @@ export const GROUPS: Group[] = [
         label: "My apps",
         icon: AppsIcon,
         column: true,
-        tabs: [
-          { href: "/apps", label: "Company", icon: OrganizationIcon },
-          { href: "/apps/personal", label: "Personal", icon: PersonIcon },
-          { href: "/apps/on-the-way", label: "On the way", icon: ArrivingIcon },
-          { href: "/apps/removed", label: "Removed", icon: KeptIcon },
-        ],
+        // What is on the way and what was removed: its overview leads there.
+        under: true,
       },
       { href: "/catalog", label: "Catalog", icon: CatalogIcon, under: true },
     ],

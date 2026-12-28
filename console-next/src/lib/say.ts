@@ -12,13 +12,6 @@ export type Deploy = S["Deploy"];
 
 /** Not here yet, or did not get here; an update of an app that is here is no arrival. */
 export const arriving = (d: Deploy) => d.stage !== "Ready" && d.stage !== "Cancelled" && !d.start?.appUID;
-/** How many there are behind each tab of My apps. */
-export const appCounts = (apps: App[] = [], deploys: Deploy[] = [], storage?: S["Storage"]): Record<string, number> => ({
-  "/apps": apps.filter((a) => !a.owner).length,
-  "/apps/personal": apps.filter((a) => a.owner).length,
-  "/apps/on-the-way": deploys.filter(arriving).length,
-  "/apps/removed": storage?.leftovers?.length ?? 0,
-});
 
 /** The name people know an app by; one that is not here is called as it was asked for. */
 export function appTitle(apps: { name: string; title?: string }[] | undefined, name: string): string {
@@ -48,7 +41,7 @@ export function opening(a: App, groups: S["Group"][], to: Opens): S["AccessChang
 /** Where an app stands open among the apps, if it is here. */
 export function appAt(apps: App[] | undefined, name: string | undefined): string | undefined {
   const app = apps?.find((a) => a.name === name);
-  return app && `${app.owner ? "/apps/personal" : "/apps"}?open=${encodeURIComponent(app.name)}`;
+  return app && `/apps?open=${encodeURIComponent(app.name)}`;
 }
 
 /** The name of a person, by their account. */
