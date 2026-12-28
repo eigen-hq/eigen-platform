@@ -21,6 +21,8 @@ kind: App
 metadata: {name: tool}
 spec:
   version: "1.38.0"
+  needs:
+    volumes: [{name: data, size: 1Gi, mountPath: /data}]
   source:
     image:
       repository: docker.io/library/busybox
@@ -242,10 +244,21 @@ func TestOwnAppAttack(t *testing.T) {
 		holds(t, "a memory bomb")
 	})
 	t.Run("disk", func(t *testing.T) {
+		// The app's own filesystem, /tmp and all, is the sandbox's memory
+		// overlay (gVisor): a write there stays in memory, held by the memory
+		// limit, and never reaches the machine's disk — stopped like a memory
+		// bomb, not by filling a disk.
 		if out, ok := attempt(t, "dd if=/dev/zero of=/tmp/fill bs=1M count=8000 && ls -l /tmp/fill"); ok {
-			t.Errorf("the app wrote 8 GB beside its volumes: %.300s", out)
+			t.Errorf("the app held 8 GB in its own filesystem: %.300s", out)
 		}
-		holds(t, "filling the disk")
+		holds(t, "filling its own filesystem")
+		// The one real disk it writes to is a volume of a fixed size: a write
+		// past it stops with no space left, and the machine keeps its room
+		// (the volume holds 1 GiB, the write asks for 2).
+		if out, ok := attempt(t, "dd if=/dev/zero of=/data/fill bs=1M count=2000 && ls -l /data/fill"); ok {
+			t.Errorf("the app wrote 2 GB into a 1 GiB volume: %.300s", out)
+		}
+		holds(t, "filling a volume past its size")
 	})
 	t.Run("processes", func(t *testing.T) {
 		attempt(t, "f() { f | f & }; f; sleep 30")
