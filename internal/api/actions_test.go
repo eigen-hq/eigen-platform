@@ -528,6 +528,8 @@ func (f *fakeIdentity) OwnAssistant(_ context.Context, clientID, _, _ string) er
 	return nil
 }
 
+func (f *fakeIdentity) KeepAssistant(context.Context, string, string) error { return nil }
+
 // RedeemAssistant takes "code-<username>" as that person's consent.
 func (f *fakeIdentity) RedeemAssistant(_ context.Context, clientID, code, verifier, _ string) (string, string, error) {
 	f.mu.Lock()
@@ -561,7 +563,9 @@ func (f *fakeIdentity) SignOutAssistants(ctx context.Context, username string) (
 	return len(as), err
 }
 
-func (f *fakeIdentity) PruneAssistants(context.Context, time.Time) (int, error) { return 0, nil }
+func (f *fakeIdentity) PruneAssistants(context.Context, time.Time, []string) (int, error) {
+	return 0, nil
+}
 
 func (f *fakeIdentity) EndOutsideAssistants(context.Context, time.Time) (int, error) { return 0, nil }
 

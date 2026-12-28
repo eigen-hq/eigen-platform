@@ -86,11 +86,12 @@ type Identity interface {
 	AssistantsOf(ctx context.Context, ids []string) ([][]keycloak.Assistant, error)
 	SignOutAssistant(ctx context.Context, username, clientID string) error
 	SignOutAssistants(ctx context.Context, username string) (int, error)
-	PruneAssistants(ctx context.Context, before time.Time) (int, error)
+	PruneAssistants(ctx context.Context, before time.Time, keep []string) (int, error)
 	SignedInAssistant(ctx context.Context, id, clientID string, signedOut time.Time) (bool, error)
 	EndOutsideAssistants(ctx context.Context, since time.Time) (int, error)
 	// The client of a person's assistant in the cell (E-504).
 	OwnAssistant(ctx context.Context, clientID, name, redirect string) error
+	KeepAssistant(ctx context.Context, clientID, refresh string) error
 	RedeemAssistant(ctx context.Context, clientID, code, verifier, redirect string) (refresh, username string, err error)
 	RemoveOwnAssistant(ctx context.Context, clientID string) error
 	// Assistants known by their client ID metadata document (E-438).

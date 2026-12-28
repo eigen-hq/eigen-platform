@@ -380,7 +380,19 @@ func TestAssistantMail(t *testing.T) {
 		}
 		return stop
 	}
-	if !rests() || !rests() || len(told) != 1 || !strings.HasPrefix(told[0], "ada@home.example | assistant-ada ist abgemeldet | ") || !strings.Contains(told[0], "https://console.cell.example/assistant") {
+	send := r.Send
+	r.Send = func(context.Context, cell.Mail, []string, string, string) error { return errors.New("away") }
+	if !rests() || app.Status.SignedOutTold != nil {
+		t.Errorf("told by a mail server that is away: %v", app.Status.SignedOutTold)
+	}
+	r.Send = send
+	for range 2 {
+		if !rests() {
+			t.Error("it runs signed out")
+		}
+	}
+	r.condition(app, condReady, true, cell.AssistantRests, resting)
+	if len(told) != 1 || !strings.HasPrefix(told[0], "ada@home.example | assistant-ada ist abgemeldet | ") || !strings.Contains(told[0], "https://console.cell.example/assistant") {
 		t.Errorf("signed out: told %q", told)
 	}
 	in.err = keycloak.ErrAway
@@ -391,6 +403,7 @@ func TestAssistantMail(t *testing.T) {
 	if rests() || app.Status.SignedOutTold != nil {
 		t.Errorf("signed in again, told at %v", app.Status.SignedOutTold)
 	}
+	r.condition(app, condReady, true, "Healthy", "")
 	in.err = keycloak.ErrAway
 	if rests() {
 		t.Error("it rests while the identity is away")

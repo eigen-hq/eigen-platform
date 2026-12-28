@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -20,7 +21,8 @@ func (r *AppReconciler) signedIn(ctx context.Context, app *cellv1.App, p person)
 	if r.SignIns == nil || p.id == "" {
 		return true, nil
 	}
-	was := app.Status.SignedOutTold == nil
+	c := apimeta.FindStatusCondition(app.Status.Conditions, condReady)
+	was := c == nil || c.Reason != cell.AssistantRests
 	look := func(ctx context.Context) (bool, error) {
 		in, err := r.SignIns.SignedInAssistant(ctx, p.id, keycloak.AssistantPrefix+app.Name, p.signedOut)
 		if errors.Is(err, keycloak.ErrAway) {

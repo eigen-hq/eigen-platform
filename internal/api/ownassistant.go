@@ -497,6 +497,9 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 	if who != c.Username {
 		return errorf(http.StatusForbidden, "That was someone else's sign-in | It was %s's. | Sign in as yourself.", who)
 	}
+	if err := s.Identity.KeepAssistant(ctx, keycloak.AssistantPrefix+p.App, refresh); err != nil {
+		return identityError(err)
+	}
 	if err := s.storeCredentials(ctx, p.App, c.Username, map[string][]byte{"CELL_SIGNIN": []byte(refresh)}); err != nil {
 		return err
 	}

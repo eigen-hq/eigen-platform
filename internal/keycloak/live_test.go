@@ -626,6 +626,9 @@ func agree(t *testing.T, base, assistant, username, password string) string {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if strings.HasPrefix(resp.Header.Get("Location"), back) {
+			break // they agreed before
+		}
 		page, _ := io.ReadAll(resp.Body)
 		_ = resp.Body.Close()
 		to := form.FindSubmatch(page)
@@ -688,6 +691,10 @@ func liveAssistantsStay(t *testing.T, c *Client, base, name, id string) {
 			t.Fatalf("%s is not signed in", client)
 		}
 	}
+	// Somebody who knows the password signs in at the client in the cell too.
+	held := heldSession(t, c, id, inside)
+	must(c.KeepAssistant(ctx, inside, "x."+base64.RawURLEncoding.EncodeToString([]byte(`{"sid":"`+held+`"}`))+".x"))
+	agree(t, base, inside, name, "a long enough password")
 	if n, err := c.EndOutsideAssistants(ctx, start); err != nil || n != 0 {
 		t.Fatalf("%d ended without a new password, %v", n, err)
 	}
@@ -697,13 +704,15 @@ func liveAssistantsStay(t *testing.T, c *Client, base, name, id string) {
 	if !in(inside, time.Time{}) {
 		t.Error("a new password signed out the assistant in the cell")
 	}
-	if n, err := c.EndOutsideAssistants(ctx, start); err != nil || n != 1 || in(outside, time.Time{}) || !in(inside, time.Time{}) {
+	// Connected after that, it stays, though its consent is the old one.
+	time.Sleep(1100 * time.Millisecond)
+	agree(t, base, outside, name, "another long password")
+	if n, err := c.EndOutsideAssistants(ctx, start); err != nil || n != 2 || !in(outside, time.Time{}) || !in(inside, time.Time{}) || heldSession(t, c, id, inside) != held {
 		t.Errorf("after a new password %d ended (%v): outside %v, inside %v", n, err, in(outside, time.Time{}), in(inside, time.Time{}))
 	}
-	// Connected after that, it stays.
-	agree(t, base, outside, name, "another long password")
+	heldSession(t, c, id, outside)
 	if n, err := c.EndOutsideAssistants(ctx, start); err != nil || n != 0 || !in(outside, time.Time{}) {
-		t.Errorf("one connected since: %d ended, %v", n, err)
+		t.Errorf("again: %d ended, %v", n, err)
 	}
 	time.Sleep(1100 * time.Millisecond)
 	_, err = c.EndSessions(ctx, name)
@@ -714,13 +723,27 @@ func liveAssistantsStay(t *testing.T, c *Client, base, name, id string) {
 		t.Error("signed out everywhere, it still counts as signed in")
 	}
 	must(c.SignOutAssistant(ctx, name, inside))
-	if _, err := c.PruneAssistants(ctx, time.Now().Add(time.Hour)); err != nil {
+	if _, err := c.PruneAssistants(ctx, time.Now().Add(time.Hour), []string{inside}); err != nil {
 		t.Fatal(err)
 	}
 	if id, err := c.clientUUID(ctx, inside); err != nil || id == "" {
 		t.Errorf("the client of the assistant in the cell went with its sign-in: %v", err)
 	}
 	must(c.setPassword(ctx, id, "a long enough password", false))
+}
+
+// heldSession is the one lasting sign-in of the account id at client.
+func heldSession(t *testing.T, c *Client, id, client string) string {
+	t.Helper()
+	uuid, err := c.clientUUID(context.Background(), client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ss, err := c.lasting(context.Background(), id, uuid)
+	if err != nil || len(ss) != 1 {
+		t.Fatalf("sign-ins at %s: %+v, %v", client, ss, err)
+	}
+	return ss[0].ID
 }
 
 // newPassword signs name in at client and fills in the page that asks for a

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -55,7 +56,18 @@ func (s *Server) pruneAssistants() {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
-		n, err := s.Identity.PruneAssistants(ctx, now.Add(-24*time.Hour))
+		var apps cellv1.AppList
+		err := s.Kube.List(ctx, &apps)
+		var keep []string
+		for _, a := range apps.Items {
+			if a.Spec.IsAssistant() {
+				keep = append(keep, keycloak.AssistantPrefix+a.Name)
+			}
+		}
+		n := 0
+		if err == nil {
+			n, err = s.Identity.PruneAssistants(ctx, now.Add(-24*time.Hour), keep)
+		}
 		if err != nil {
 			s.log().Error("pruning unused assistants' clients", "error", err)
 			return
