@@ -1,7 +1,7 @@
 <script lang="ts">
   // Apps that are being set up: not here yet, or that did not get here.
   import { read } from "$lib/api/read.svelte";
-  import { appCounts, appTitle, arriving, byWhom, personName, type Deploy } from "$lib/say";
+  import { appCounts, appTitle, arriving, byWhom, personName, plain, type Deploy } from "$lib/say";
   import { holds, stamp, upper } from "$lib/words";
   import Fact from "../parts/Fact.svelte";
   import Logo from "../parts/Logo.svelte";
@@ -9,9 +9,15 @@
   import Part from "../parts/Part.svelte";
   import Sheet from "../parts/Sheet.svelte";
   import Split from "../parts/Split.svelte";
+  import More, { type Deed } from "../parts/More.svelte";
+  import Next from "./app/Next.svelte";
+  import { ask } from "../shell/asked.svelte";
+  import { carry, send } from "$lib/api/write";
+  import { admin } from "$lib/rights";
+  import StopIcon from "phosphor-svelte/lib/ProhibitIcon";
   import Stand, { type Standing } from "../parts/Stand.svelte";
 
-  const deploys = read("/v0/deploys"), apps = read("/v0/apps"), catalog = read("/v0/catalog"), users = read("/v0/users"), storage = read("/v0/storage");
+  const deploys = read("/v0/deploys"), apps = read("/v0/apps"), catalog = read("/v0/catalog"), users = read("/v0/users"), storage = read("/v0/storage"), me = read("/v0/whoami");
   let find = $state("");
 
   const stages: Record<Deploy["stage"], Standing> = {
@@ -35,6 +41,11 @@
     return known ? appTitle(known, id(d)) : upper(id(d).replaceAll("-", " "));
   };
   const from: Record<Deploy["input"]["kind"], string> = { git: "A Git repository", image: "A container image", compose: "A Compose file", manifest: "A manifest", catalog: "The catalog", upload: "An uploaded file", app: "An app that is here" };
+
+  const deeds = (d: Deploy): Deed[] =>
+    d.stage === "Failed" || !(admin(me.value) || d.requester.name === me.value?.username)
+      ? []
+      : [{ label: "Call it off", icon: StopIcon, bad: true, does: (at) => ask(at, { title: `Call off ${name(d)}?`, text: "It is not set up, and leaves this list. You can start over at any time.", yes: "Call it off", bad: true, does: () => carry(() => send("post", "/v0/deploys/{name}/cancel", { at: { name: d.name } })) }) }];
 
   const all = $derived((deploys.value ?? []).filter(arriving));
   const shown = $derived(all.filter((d) => holds(find, name(d), id(d))));
@@ -62,10 +73,12 @@
   {#snippet picture(d)}<Logo names={[id(d)]} title={name(d)} large />{/snippet}
   {#snippet line(d)}<Stand {...stages[d.stage]} />{/snippet}
   {#snippet children(d)}
-    <Sheet of={d.name} title={name(d)}>
+    {#snippet tools()}<More deeds={deeds(d)} />{/snippet}
+    <Sheet of={d.name} title={name(d)} tools={deeds(d).length ? tools : undefined}>
       {#snippet mark()}<Logo names={[id(d)]} title={name(d)} />{/snippet}
       {#snippet children()}
         <Halves>
+          {#key d.name + d.stage}<Next {d} name={name(d)} />{/key}
           <Fact label="State"><Stand {...stages[d.stage]} /></Fact>
           <Fact label="For whom" text={d.start?.mode === "personal" ? `Only ${personName(users.value, d.start.owner ?? d.requester.name)}` : d.start ? "The company" : undefined} />
           <Fact label="Asked by" text={byWhom(users.value, d.requester)} />
@@ -73,12 +86,7 @@
           <Fact label="Comes from" text={from[d.input.kind]} />
           <Fact label="Address" text={d.input.url?.replace(/^https:\/\//, "") ?? d.input.file} />
           {#snippet more()}
-            {#if d.summary}<Part title="How far it is"><p class="px-1 py-1.5">{d.summary}</p></Part>{/if}
-            {#if d.asks?.length}
-              <Part title="Wants to reach" count={d.asks.length}>
-                {#each d.asks as a (a.key)}<p class="px-1 py-1.5">{upper(a.text)}</p>{/each}
-              </Part>
-            {/if}
+            {#if d.summary && d.stage !== "Failed" && !d.malware?.open}<Part title="How far it is"><p class="px-1 py-1.5">{plain(d.summary)}</p></Part>{/if}
           {/snippet}
         </Halves>
       {/snippet}

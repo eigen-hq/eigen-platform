@@ -64,7 +64,8 @@
     const top = shown[0]?.items[0];
     if (top && !all.some((i) => key(i) === first)) first = key(top);
   });
-  const open = $derived(all.find((i) => key(i) === router.open) ?? all.find((i) => key(i) === first));
+  // What an address names and is not there stands as that, never as another one.
+  const open = $derived(all.find((i) => key(i) === (router.open ?? first)));
 
   /** Room for both; without it nothing is open until one opens it. */
   const both = new MediaQuery("width >= 64rem");
@@ -132,7 +133,7 @@
     </div>
   </aside>
   <div class={["relative flex min-w-0 flex-1 flex-col overflow-x-clip", !router.open && "max-lg:hidden"]}>
-    {#if ready && open}{@render children(open)}{:else}<Head title={place?.label ?? ""} here={(tab ?? place)?.label} above={tab && place} />{/if}
+    {#if ready && open}{@render children(open)}{:else}<Head title={place?.label ?? ""} here={(tab ?? place)?.label} above={tab && place} />{#if ready && router.open}<Nothing title="That is not here any more" text="It was removed or has another name now. Pick another one from the list." />{/if}{/if}
   </div>
 </div>
 

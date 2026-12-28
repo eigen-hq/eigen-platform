@@ -11,29 +11,27 @@
   import ActivityIcon from "phosphor-svelte/lib/PulseIcon";
   import { Button } from "$lib/components/ui/button";
   import { read } from "$lib/api/read.svelte";
-  import type { components } from "$lib/api/schema";
-  import { appCounts, appStands, appTitle, byWhom, changeStands, changeTitle, holdsWord, logoNames, ofBackup, personName, reaches, taskStands, taskTitle, type App } from "$lib/say";
-  import { beside, holds, many, room, size, stamp, under, upper, when } from "$lib/words";
+  import { appCounts, appStands, appTitle, byWhom, changeStands, changeTitle, logoNames, opensTo, personName, taskStands, taskTitle, type App } from "$lib/say";
+  import { beside, holds, size, under, upper, when } from "$lib/words";
   import type { Standing } from "../parts/Stand.svelte";
   import { Choice } from "../shell/look.svelte";
   import { router } from "../shell/router.svelte";
-  import Fact from "../parts/Fact.svelte";
-  import Halves from "../parts/Halves.svelte";
   import Line from "../parts/Line.svelte";
   import Logo from "../parts/Logo.svelte";
-  import Notice from "../parts/Notice.svelte";
-  import Part from "../parts/Part.svelte";
-  import Raw from "../parts/Raw.svelte";
   import Sheet from "../parts/Sheet.svelte";
   import SortBy from "../parts/SortBy.svelte";
   import Split from "../parts/Split.svelte";
   import Stand from "../parts/Stand.svelte";
   import There from "../parts/There.svelte";
+  import About from "./app/About.svelte";
+  import Backups from "./app/Backups.svelte";
+  import Data from "./app/Data.svelte";
+  import { deeds } from "./app/deeds";
+  import More from "../parts/More.svelte";
+  import { mayChange } from "$lib/rights";
 
-  type Database = components["schemas"]["Database"];
-  const apps = read("/v0/apps"), groups = read("/v0/groups"), users = read("/v0/users"), jobs = read("/v0/capabilities"), deploys = read("/v0/deploys"), nodes = read("/v0/nodes");
-  const storage = read("/v0/storage"), databases = read("/v0/databases");
-  const backups = read("/v0/backups"), gaps = read("/v0/backup-gaps"), kept = read("/v0/backup-settings");
+  const apps = read("/v0/apps"), groups = read("/v0/groups"), users = read("/v0/users"), jobs = read("/v0/capabilities"), deploys = read("/v0/deploys"), me = read("/v0/whoami");
+  const storage = read("/v0/storage"), backups = read("/v0/backups");
   const changes = read("/v0/changes"), tasks = read("/v0/tasks");
   // The page is made anew for each tab.
   const personal = router.path === "/apps/personal";
@@ -47,7 +45,11 @@
       ? `Only ${personName(users.value, a.owner)}`
       : a.open
         ? "Anyone, without signing in"
-        : a.groups.map((g) => groups.value?.find((x) => x.name === g)?.title ?? g).join(", ") || "Everyone";
+        : opened(a) || "Everyone";
+  const opened = (a: App) => {
+    const to = opensTo(a, groups.value);
+    return [...to.groups.map((g) => groups.value?.find((x) => x.name === g)?.title ?? upper(g)), ...to.people.map((p) => personName(users.value, p))].join(", ");
+  };
   const all = $derived((apps.value ?? []).filter((a) => !!a.owner === personal).sort((a, b) => name(a).localeCompare(name(b))));
   const shown = $derived(all.filter((a) => holds(find, name(a), a.usedFor, a.name)));
   const OTHER = "Not filed yet";
@@ -71,15 +73,7 @@
     }
     return under(shown, order.value === "category" ? category : who).sort((a, b) => Number(a.title === OTHER) - Number(b.title === OTHER) || a.title.localeCompare(b.title));
   });
-  /** Why it is not as it should be, as the platform's checks wrote it down. */
-  const raw = (a: App) => a.trouble?.raw ?? (a.phase === "NeedsAttention" ? a.conditions.find((c) => c.type === "Ready" && c.status === "False")?.message : undefined);
-
-  const platforms = { desktop: "Computer", ios: "iPhone and iPad", android: "Android" };
-  const engines: Record<Database["engine"], string> = { postgres: "PostgreSQL", mariadb: "MariaDB", mysql: "MySQL" };
-  const databaseOf = (a: App) => databases.value?.find((d) => d.app === a.name);
-  const grew = (d: Database) => (d.growth === null ? undefined : `${d.growth < 0 ? "-" : "+"}${size(Math.abs(d.growth))} since ${stamp(d.growthSince)}`);
-  const backupsOf = (a: App) => (backups.value ?? []).filter((b) => b.app === a.name && b.phase === "Completed").sort((x, y) => y.createdAt.localeCompare(x.createdAt));
-  const machinesOf = (a: App) => (nodes.value ?? []).filter((n) => n.apps.includes(a.name)).map((n) => n.name).join(", ");
+  const backupsOf = (a: App) => (backups.value ?? []).filter((b) => b.app === a.name && b.phase === "Completed");
 
   /** What was changed in it and what agents did for it, the newest first. */
   type Done = { key: string; at: string; title: string; by: string; stands: Standing; href: string; task: boolean };
@@ -116,83 +110,16 @@
     <Sheet of={a.name} title={name(a)} views={views(a)}>
       {#snippet mark()}<Logo names={logoNames(a)} title={name(a)} />{/snippet}
       {#snippet tools()}
-        {#if a.url}<Button href={a.url} target="_blank" rel="noreferrer" aria-label="Open {name(a)}" class="pointer-coarse:h-9">Open<OpenIcon data-icon="inline-end" /></Button>{/if}
+        {#if mayChange(me.value, a)}<More deeds={deeds(a, name(a))} />{/if}
+        {#if a.url && !a.paused}<Button href={a.url} target="_blank" rel="noreferrer" aria-label="Open {name(a)}" class="pointer-coarse:h-9">Open<OpenIcon data-icon="inline-end" /></Button>{/if}
       {/snippet}
       {#snippet children(view)}
         {#if view === "about"}
-          <Halves>
-            {#if a.trouble}<Notice title={a.trouble.error} text={a.trouble.detail} bad />{/if}
-            <Fact label="State"><Stand {...appStands(a)} /></Fact>
-            <Fact label="Used for" text={a.usedFor} />
-            <Fact label="Who opens it" text={who(a)} />
-            <Fact label="From where" text={reaches[a.reach]} />
-            <Fact label="Address" text={a.url?.replace(/^https:\/\//, "")} />
-            <Fact label="Version" text={beside(a.version, a.catalog?.newer && `${a.catalog.version} is out`)} />
-            <Fact label="Runs on" text={machinesOf(a)} />
-            <Fact label="Removed on" text={a.expiresAt ? `${stamp(a.expiresAt)}, unless its owner opens it` : undefined} />
-            <Fact label="Paused" text={a.paused?.reason} />
-            <Raw text={raw(a)} />
-            {#snippet more()}
-              {#if a.without.length}
-                <Part title="What it goes without" count={a.without.length}>
-                  {#each a.without as w}<p class="px-1 py-1.5">{w.message}</p>{/each}
-                </Part>
-              {/if}
-              {#if a.downloads.length}
-                <Part title="For computers and phones" count={a.downloads.length}>
-                  {#each a.downloads as d}<Line text={d.name} more={platforms[d.platform]} href={d.url} />{/each}
-                </Part>
-              {/if}
-            {/snippet}
-          </Halves>
+          <About {a} who={who(a)} />
         {:else if view === "data"}
-          {@const t = takes(a)}
-          {@const d = databaseOf(a)}
-          <There of={[databases]}>
-            <Halves>
-              {#if t && storage.value?.measured}
-                <Fact label="All" text={size(t.files + t.database)} />
-                <Fact label="Files" text={size(t.files)} />
-                <Fact label="Database" text={t.database ? size(t.database) : d?.size ? size(d.size) : d ? "Not measured" : "None"} />
-              {:else}
-                <Fact label="All" text="Not measured here" />
-              {/if}
-              <Fact label="Room set aside" text={room(a.data?.size)} />
-              {#snippet more()}
-                {#if d}
-                  <Part title="Its database">
-                    <Fact label="Runs on" text={engines[d.engine]} />
-                    <Fact label="Size" text={d.size === null ? "Not measured" : size(d.size)} />
-                    <Fact label="Growth" text={grew(d)} />
-                    {#each d.restore as r}
-                      <Fact label="Goes back to" text={`Any moment from ${stamp(r.from)} until ${r.now ? "now" : stamp(r.to)}`} />
-                    {:else}
-                      <Fact label="Goes back to" text="Its last backup" />
-                    {/each}
-                  </Part>
-                {/if}
-              {/snippet}
-            </Halves>
-          </There>
+          <Data {a} name={name(a)} />
         {:else if view === "backups"}
-          {@const done = backupsOf(a)}
-          {@const gap = gaps.value?.find((g) => g.app === a.name)}
-          <There of={[backups, gaps, kept]}>
-            <Halves>
-              {#if gap?.message}<Notice text={gap.message} bad={gap.state === "none" || gap.state === "failed"} />{/if}
-              <Fact label="Newest" text={stamp(done[0]?.completedAt) || "None yet"} />
-              <Fact label="Holds" text={upper(done[0]?.holds?.map((h) => holdsWord[h]).join(", ") ?? "")} />
-              <Fact label="Restore tested" text={a.restoreTest ? beside(stamp(a.restoreTest.at), !a.restoreTest.passed && "Did not work") : undefined} />
-              <Fact label="Kept for" text={kept.value && many(kept.value.retentionDays, "day")} />
-              {#snippet more()}
-                {#if done.length}
-                  <Part title="Goes back to" count={done.length}>
-                    {#each done as b (b.name)}<Line text={stamp(b.completedAt)} more={ofBackup(b)} />{/each}
-                  </Part>
-                {/if}
-              {/snippet}
-            </Halves>
-          </There>
+          <Backups {a} name={name(a)} />
         {:else}
           <There of={[changes, tasks]}>
             {#each activityOf(a) as d (d.key)}

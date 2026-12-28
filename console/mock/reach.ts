@@ -161,9 +161,21 @@ export function leads(c: Cell, names: string[]) {
 /** What an approved change does to its app where these pages show it: who decides about updates, its version, its internet, its own names. */
 export function took(c: Cell, change: Cell["changes"][number]) {
   const a = c.apps.find((x) => x.name === change.app);
-  const p = change.patch as { autoUpdate?: boolean; version?: string; needs?: { internet?: boolean }; access?: { domain?: string | null; aliases?: string[]; reach?: string; groups?: string[] } } | null;
+  const p = change.patch as { usedFor?: string | null; secondCopy?: boolean; placement?: { site?: string; sensitive?: boolean }; autoUpdate?: boolean; version?: string; needs?: { internet?: boolean; volumes?: { size?: string }[]; database?: { size?: string } }; access?: { domain?: string | null; aliases?: string[]; reach?: string; groups?: string[] } } | null;
   if (!a || !p || change.action !== "update") return;
   const spec = a.spec as { autoUpdate?: boolean; version?: string; needs?: { internet?: boolean } };
+  if ("usedFor" in p) a.usedFor = p.usedFor ?? undefined;
+  if ("placement" in p) Object.assign(a.spec, { placement: p.placement ?? {} });
+  if (typeof p.secondCopy === "boolean") {
+    Object.assign(a.spec, { secondCopy: p.secondCopy });
+    if (a.data) a.data.secondCopy = p.secondCopy ? "On" : "Off";
+  }
+  // More room: its volumes and its database hold it at once.
+  if (p.needs?.volumes || p.needs?.database) {
+    const had = (a.spec as { needs?: { database?: object } }).needs;
+    Object.assign(a.spec, { needs: { ...had, ...(p.needs.volumes && { volumes: p.needs.volumes }), ...(p.needs.database && { database: { ...had?.database, ...p.needs.database } }) } });
+    if (a.data && p.needs.volumes?.length === 1 && p.needs.volumes[0]!.size) a.data.size = p.needs.volumes[0]!.size;
+  }
   if (typeof p.autoUpdate === "boolean") spec.autoUpdate = p.autoUpdate;
   if (typeof p.version === "string") a.version = a.runningVersion = spec.version = p.version;
   if (typeof p.needs?.internet === "boolean") spec.needs = { ...spec.needs, internet: p.needs.internet };

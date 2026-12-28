@@ -34,6 +34,9 @@ export const room = (s: string | undefined) => s?.replace(/^(\d+)([KMGT])i$/, "$
 
 export const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : more}`;
 
+/** How long something takes, as one would say it. */
+export const lasts = (minutes: number) => (minutes < 90 ? many(Math.max(1, minutes), "minute") : many(Math.round(minutes / 60), "hour"));
+
 export const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** What is true of it, side by side. */

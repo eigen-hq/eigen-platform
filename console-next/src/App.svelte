@@ -25,8 +25,10 @@
   import Vulnerabilities from "./pages/Vulnerabilities.svelte";
   import Nothing from "./parts/Nothing.svelte";
   import Settings from "./settings/Settings.svelte";
+  import Question from "./shell/Question.svelte";
   import Cover from "./shell/Cover.svelte";
   import SideBar from "./shell/SideBar.svelte";
+  import Messages from "./shell/Messages.svelte";
   import { placeOf } from "./shell/places";
   import { router } from "./shell/router.svelte";
   import { leave } from "./shell/slide";
@@ -92,3 +94,5 @@
     {#if router.settings}<Settings />{/if}
   </main>
 </Sidebar.Provider>
+<Question />
+<Messages />

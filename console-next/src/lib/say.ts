@@ -28,6 +28,23 @@ export function appTitle(apps: { name: string; title?: string }[] | undefined, n
   return apps!.some((a) => a.title === title && a.name !== name) ? `${title} (${name})` : title;
 }
 
+/** Who an app opens to: everyone who works here, or groups and single people. For these the platform keeps a group of the app's own, which nobody meets as a group. */
+export type Opens = { groups: string[]; people: string[] };
+export function opensTo(a: App, groups: S["Group"][] = []): Opens {
+  const own = groups.find((g) => g.app === a.name && a.groups.includes(g.name));
+  return { groups: a.groups.filter((g) => g !== own?.name), people: own?.members ?? [] };
+}
+/** The call that makes it so; the platform takes the whole list of groups, and who comes and goes one by one. */
+export function opening(a: App, groups: S["Group"][], to: Opens): S["AccessChange"] {
+  const was = opensTo(a, groups);
+  const add = to.people.filter((p) => !was.people.includes(p)), remove = was.people.filter((p) => !to.people.includes(p));
+  const same = (x: string[], y: string[]) => [...x].sort().join() === [...y].sort().join();
+  const own = groups.find((g) => g.app === a.name && a.groups.includes(g.name));
+  // Its own group stays among them as long as it holds someone.
+  const all = [...to.groups, ...(own && !add.length && !remove.length ? [own.name] : [])];
+  return { ...((!same(to.groups, was.groups) || !a.groups.length) && { groups: all }), ...((add.length || remove.length) && { people: { add, remove } }) };
+}
+
 /** Where an app stands open among the apps, if it is here. */
 export function appAt(apps: App[] | undefined, name: string | undefined): string | undefined {
   const app = apps?.find((a) => a.name === name);
@@ -75,6 +92,13 @@ export const reaches: Record<App["reach"], string> = {
   signedIn: "Only people who are signed in",
   network: "Only from the company network",
 };
+
+/** From where an app opens, to pick from, each with what it means. */
+export const reachPicks: { value: Exclude<App["reach"], "">; label: string; hint: string }[] = [
+  { value: "signedIn", label: reaches.signedIn, hint: "The cell's sign-in stands in front of it." },
+  { value: "network", label: reaches.network, hint: "In the office, and on devices in the company's network." },
+  { value: "anyone", label: reaches.anyone, hint: "On the internet too. Its own sign-in still asks, if it has one." },
+];
 
 /** Text of an agent without its marks for bold and code. */
 export const plain = (s: string) => s.replace(/\*\*|`/g, "");
