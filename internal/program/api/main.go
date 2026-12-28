@@ -293,7 +293,8 @@ func (s *setup) open(ctx, kept context.Context) (err error) {
 	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(s.authURL) + "/protocol/openid-connect/token/introspect", Secret: s.secret, Gateway: os.Getenv("GATEWAY_CLIENT_SECRET"),
 		Issuer: keycloak.Issuer(s.authOrigin), Key: s.platform.BehalfKey,
 		ClientIDs: []string{apiClient, consoleClient, startClient}, HTTP: s.http, Since: s.identity.SignedInSince, TTL: 30 * time.Second}
-	s.platform.Authenticate, s.platform.Forget, s.platform.Exchange = tokens.Check, tokens.Forget, tokens
+	s.platform.Authenticate, s.platform.Forget, s.platform.SignInEnded, s.platform.Exchange = tokens.Check, tokens.Forget, tokens.Ended, tokens
+	s.platform.SignOutsKey = cell.SignOutsKey(s.secret)
 	go s.db.Listen(kept, s.platform.Heard, s.platform.Lost)
 	// Ahead of the first use, so that the identity finds it (E-1211).
 	go repeat(kept, s.log, "the key to act for people with", func(ctx context.Context) error {
@@ -384,12 +385,12 @@ func (s *setup) signIn(ctx context.Context) error {
 		return err
 	}
 	if err := s.identity.EnsureOIDC(ctx, keycloak.OIDC{Slug: consoleClient, Title: "Console", LaunchURL: s.consoleURL,
-		RedirectURIs: []string{s.consoleURL}, Public: true, API: true}); err != nil {
+		RedirectURIs: []string{s.consoleURL}, Public: true, API: true, BackchannelLogoutURL: cell.SignOutsURL(s.secret), BackchannelSessionRequired: true}); err != nil {
 		return err
 	}
 	if s.start != nil {
 		if err := s.identity.EnsureOIDC(ctx, keycloak.OIDC{Slug: startClient, Title: "Start", LaunchURL: s.identity.StartURL,
-			RedirectURIs: []string{s.identity.StartURL}, Public: true, API: true}); err != nil {
+			RedirectURIs: []string{s.identity.StartURL}, Public: true, API: true, BackchannelLogoutURL: cell.SignOutsURL(s.secret), BackchannelSessionRequired: true}); err != nil {
 			return err
 		}
 	}

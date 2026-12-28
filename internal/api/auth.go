@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -56,6 +57,10 @@ type Tokens struct {
 
 	mu    sync.Mutex
 	cache map[[32]byte]cachedCaller
+	// ended is when the identity said that a sign-in ended, by session id.
+	ended map[string]time.Time
+	// words counts them: no call after one joins a check from before it.
+	words int
 	// forgot counts Forget: a check from before it is no longer kept.
 	forgot int
 	asking singleflight.Group
@@ -72,6 +77,11 @@ type cachedCaller struct {
 // is away (E-1056): long enough for its restart on a slow machine. A token
 // never outlives its own end, five minutes for people and agents alike.
 const standFor = 10 * time.Minute
+
+// endsWithin is how long nothing is remembered of a sign-in after the word that
+// it ended: the identity tells everyone first, which takes as long as the
+// slowest app, and calls its tokens good until then. No token lives longer.
+const endsWithin = 10 * time.Minute
 
 // awayPatience is how long a call whose last check stands waits for an
 // identity that hangs, and awayAgain when the next one asks it again.
@@ -133,7 +143,7 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 	key := sha256.Sum256([]byte(token))
 	now := t.now()
 	t.mu.Lock()
-	had, forgot, again := t.cache[key], t.forgot, ctx.Value(anew{}) != nil
+	had, forgot, words, again := t.cache[key], t.forgot, t.words, ctx.Value(anew{}) != nil
 	t.mu.Unlock()
 	if again {
 		had = cachedCaller{} // from before their access changed
@@ -146,7 +156,7 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 		patient, enough = context.WithTimeout(ctx, awayPatience)
 	}
 	defer enough()
-	caller, err := cell.Together(patient, &t.asking, fmt.Sprintf("%d %x %t", forgot, key, again), func(ctx context.Context) (Caller, error) { return t.ask(ctx, key, token, forgot) })
+	caller, err := cell.Together(patient, &t.asking, fmt.Sprintf("%d %d %x %t", forgot, words, key, again), func(ctx context.Context) (Caller, error) { return t.ask(ctx, key, token, forgot) })
 	if err == nil {
 		return &caller, nil
 	}
@@ -174,6 +184,25 @@ func (t *Tokens) Forget() {
 	t.forgot++
 }
 
+// Ended drops what is remembered of the sign-in with that session id, so the
+// next call with a token of it asks the identity.
+func (t *Tokens) Ended(sid string) {
+	now := t.now()
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	maps.DeleteFunc(t.ended, func(_ string, at time.Time) bool { return now.Sub(at) > endsWithin })
+	if t.ended == nil {
+		t.ended = map[string]time.Time{}
+	}
+	t.ended[sid] = now
+	t.words++
+	for key, c := range t.cache {
+		if c.caller.Session == sid {
+			t.cache[key] = cachedCaller{caller: c.caller}
+		}
+	}
+}
+
 // ask has the identity check a token and keeps its answer, unless Forget came
 // between.
 func (t *Tokens) ask(ctx context.Context, key [32]byte, token string, forgot int) (Caller, error) {
@@ -196,6 +225,10 @@ func (t *Tokens) ask(ctx context.Context, key [32]byte, token string, forgot int
 	}
 	if t.cache == nil || len(t.cache) > 10000 {
 		t.cache = map[[32]byte]cachedCaller{} // ponytail: drop all instead of LRU; refill costs one introspection per token
+	}
+	if at, over := t.ended[caller.Session]; over && now.Sub(at) <= endsWithin {
+		t.cache[key] = cachedCaller{caller: caller} // it counts this once: whose it was stays known
+		return caller, nil
 	}
 	t.cache[key] = cachedCaller{caller: caller, fresh: sooner(now.Add(t.TTL), exp), stands: sooner(now.Add(standFor), exp)}
 	return caller, nil

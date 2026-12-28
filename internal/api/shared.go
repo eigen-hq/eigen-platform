@@ -91,6 +91,8 @@ const (
 	// toldAccess [<username> ...]: what these people may do or open changed,
 	// without a name everybody's.
 	toldAccess = "access"
+	// toldSignOut <sid>: the sign-in with that session id ended.
+	toldSignOut = "signout"
 )
 
 // Heard takes what an API pod told.
@@ -130,6 +132,11 @@ func (s *Server) Heard(msg string) {
 		case s.meaningWake() <- struct{}{}:
 		default:
 		}
+	case toldSignOut:
+		if s.SignInEnded != nil {
+			s.SignInEnded(rest)
+		}
+		s.signedOuts.send(rest)
 	case toldAccess:
 		who := strings.Fields(rest)
 		if len(who) == 0 {
@@ -155,6 +162,7 @@ func (s *Server) Lost(err error) {
 	s.turns.drop()
 	s.grown.drop()
 	s.reach.drop()
+	s.signedOuts.drop()
 }
 
 // Leads marks this pod as the one that runs the passes over the cell until

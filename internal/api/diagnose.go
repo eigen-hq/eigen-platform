@@ -327,7 +327,7 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		var cancel, left context.CancelFunc
 		ctx, cancel = context.WithDeadline(ctx, followEnd(c).Add(-closeTime))
 		defer cancel()
-		ctx, left = s.following(ctx)
+		ctx, left = s.following(ctx, c)
 		defer left()
 	}
 	stream, err := s.Pods.Pods(ns).GetLogs(pod.Name, opts).Stream(ctx)
@@ -431,9 +431,27 @@ func followEnd(c *Caller) time.Time {
 
 // following is ctx for an answer that shows what comes for as long as somebody
 // looks. It ends when this pod is to stop: the reader connects again, to the
-// pod that takes over, and the old one is not kept for it (E-1242).
-func (s *Server) following(ctx context.Context) (context.Context, context.CancelFunc) {
+// pod that takes over, and the old one is not kept for it (E-1242); and when
+// the sign-in it was opened with ends (E-1146).
+func (s *Server) following(ctx context.Context, c *Caller) (context.Context, context.CancelFunc) {
 	ctx, cancel := context.WithCancel(ctx)
+	if c.Session != "" {
+		over, done := s.signedOuts.subscribe()
+		go func() {
+			defer done()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case sid, heard := <-over:
+					if !heard || sid == c.Session {
+						cancel()
+						return
+					}
+				}
+			}
+		}()
+	}
 	if s.Ending == nil {
 		return ctx, cancel
 	}

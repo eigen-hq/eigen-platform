@@ -119,7 +119,7 @@ test("an open page renews its token in place, once for everyone who asks", { tim
   store.set("cell.login", JSON.stringify({ verifier: "v", state: "s", back: "/team" }));
   const { finishSignIn, fresh, lasts, signOut } = await anew("renew");
   // A page loaded again has a token and nothing to renew it with.
-  store.set("cell.tokens", JSON.stringify({ access: "short", idToken: "", expires: Date.now() + 200_000, obtained: 0 }));
+  store.set("cell.tokens", JSON.stringify({ access: "short", idToken: "", expires: Date.now() + 200_000 }));
   assert.equal(lasts(), false, "it signs in now, not in the middle of a form");
   assert.equal(await finishSignIn(), true);
 

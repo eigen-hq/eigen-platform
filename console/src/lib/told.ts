@@ -271,6 +271,7 @@ export const TOLD: Record<string, string> = {
   signOutAssistant: "sign out one of their assistants",
   registerAssistant: "register an assistant",
   serveTools: "give an assistant its tools",
+  hearSignOut: "take note of a sign-out",
   callOperation: "use the platform[ for {on}]",
 
   // AI models, databases and knowledge.

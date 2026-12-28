@@ -86,6 +86,9 @@ func init() {
 // The ingress asks /v0/geo/pass for each request a country rule filters
 // (E-547): a visitor's page with many parts would outrun a limit.
 var unlimited = map[string]bool{"GET /healthz": true, "GET /readyz": true, "POST /v0/quarantine": true, "GET /v0/geo/pass": true,
+	// All of them come from the identity's one address, and one that got lost
+	// leaves somebody signed in; without its key it does nothing (E-1146).
+	"POST " + cell.SignOutsPath: true,
 	// The call a tool stands for counts, not the way to it (E-1200).
 	"POST " + toolsPath: true}
 

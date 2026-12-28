@@ -198,7 +198,7 @@ func (s *Server) taskStream(w http.ResponseWriter, r *http.Request, c *Caller) e
 	// again: a lock or removal stops it within that time.
 	ctx, cancel := context.WithDeadline(r.Context(), followEnd(c))
 	defer cancel()
-	ctx, left := s.following(ctx)
+	ctx, left := s.following(ctx, c)
 	defer left()
 	// Watched before it is read, so no change in between is lost.
 	wi, err := s.Kube.Watch(ctx, &cellv1.TaskList{}, client.MatchingFields{"metadata.name": r.PathValue("name")})

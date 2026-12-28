@@ -161,9 +161,14 @@ type Server struct {
 	GuestGate atomic.Bool
 	// Authenticate turns a bearer token into a caller, or answers
 	// keycloak.ErrAway when nobody can tell now; Forget drops what it
-	// remembers of the tokens (nil: nothing).
+	// remembers of the tokens (nil: nothing), SignInEnded what it does of the
+	// sign-in with that session id (nil: nothing).
 	Authenticate func(ctx context.Context, token string) (*Caller, error)
 	Forget       func()
+	SignInEnded  func(sid string)
+	// SignOutsKey is what the identity shows with that word; without one
+	// nobody is heard.
+	SignOutsKey string
 	// Locks hold a change's lock across every API process (E-537); nil
 	// holds it in this one (tests).
 	Locks Locks
@@ -359,10 +364,12 @@ type Server struct {
 	groupsKept groupsKept
 	// reach tells the event streams whose access moved: a username, or ""
 	// for everybody.
-	reach    grown
-	apiDocs  apiDocs
-	requests requestWork
-	devices  deviceWork
+	reach grown
+	// signedOuts tells the answers that stream which sign-in ended.
+	signedOuts grown
+	apiDocs    apiDocs
+	requests   requestWork
+	devices    deviceWork
 	// toolOffers keeps what each app offers each person's AI (E-1204).
 	toolOffers offerCache
 	// waits keeps what each app said waits for each person (E-1210).

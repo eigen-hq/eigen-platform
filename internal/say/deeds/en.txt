@@ -244,6 +244,8 @@ grantSupport
   Let somebody in for support
 handOver
   Bring a person into a task
+hearSignOut
+  Take note of a sign-out
 holdFind
   Hold back a file with malware
 holdMailSender

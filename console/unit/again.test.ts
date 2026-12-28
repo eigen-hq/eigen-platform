@@ -22,7 +22,7 @@ Object.assign(globalThis, {
     return x === "https://auth.test/token" ? token() : api(x as Request);
   },
 });
-const old = () => store.set("cell.tokens", JSON.stringify({ access: "old", idToken: idOf({ sub: "anna", auth_time: Date.now() / 1000 - 90_000 }), expires: Date.now() + 200_000, obtained: 0 }));
+const old = () => store.set("cell.tokens", JSON.stringify({ access: "old", idToken: idOf({ sub: "anna", auth_time: Date.now() / 1000 - 90_000 }), expires: Date.now() + 200_000 }));
 const auth = await import("../src/lib/api/auth.ts");
 
 /** The small window comes back from the identity with this. The page tries to finish a sign-in of its own first (boot.ts), which this is not. */
@@ -75,7 +75,7 @@ test("a refused step waits for the sign-in and goes out once more as it was", { 
   const asked: unknown[] = [];
   onWho(async (why, within) => {
     asked.push([why.error, within]);
-    store.set("cell.tokens", JSON.stringify({ access: "new", idToken: "", expires: Date.now() + 200_000, obtained: Date.now() }));
+    store.set("cell.tokens", JSON.stringify({ access: "new", idToken: "", expires: Date.now() + 200_000 }));
     return true;
   });
   const done = await client.DELETE("/v0/users/{name}", { params: { path: { name: "tom" } }, body: { successor: "mira" } as never });
