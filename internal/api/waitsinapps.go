@@ -94,11 +94,11 @@ func (c *waitsCache) of(k waitsKey, now time.Time, ask func() ([]inboxItem, erro
 	next := &appWaits{at: now, done: make(chan struct{})}
 	if was != nil {
 		switch {
-		case !was.ended(), was.err == nil && now.Sub(was.at) < waitsKept, was.err != nil && now.Sub(was.at) < offersRest:
+		case !was.ended(), was.err == nil && now.Sub(was.at) < waitsKept, was.err != nil && !turnedAway(was.err) && now.Sub(was.at) < offersRest:
 			return was
 		case was.err == nil:
 			next.last = &saidWaits{was.at, was.items}
-		default:
+		case !turnedAway(was.err):
 			next.last = was.last
 		}
 	}

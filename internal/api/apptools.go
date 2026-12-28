@@ -262,6 +262,11 @@ func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method st
 		return nil, &Error{Status: http.StatusServiceUnavailable, Code: notReady, Msg: titleOf(app) + " is not ready for this yet",
 			Detail: "It was set up or changed only just now.", Next: []Step{{Text: "Try again in a minute."}}}
 	}
+	if res.StatusCode == http.StatusForbidden {
+		e := errorf(res.StatusCode, "%s turned %s away | It hears a moment later who was let in, and some apps have rights of their own besides. | Try again in a moment. If it stays so, someone who looks after %s gives them their rights there. | raw: HTTP %d: %.200s", titleOf(app), p.Username, titleOf(app), res.StatusCode, data)
+		e.Code = codeTurnedAway
+		return nil, e
+	}
 	if res.StatusCode/100 != 2 {
 		return nil, errorf(http.StatusBadGateway, "%s did not do this | It answered with an error of its own. | Try again in a minute. | raw: HTTP %d: %.200s", titleOf(app), res.StatusCode, data)
 	}
@@ -277,6 +282,15 @@ func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method st
 
 // notReady is the code of an app the gateway does not know yet.
 const notReady = "not-ready"
+
+// codeTurnedAway is the code of an app that is there and lets the person in
+// for nothing. Nobody keeps that: it may the next moment (E-1459).
+const codeTurnedAway = "app-turned-away"
+
+func turnedAway(err error) bool {
+	var e *Error
+	return errors.As(err, &e) && e.Code == codeTurnedAway
+}
 
 // maxToolResult is the most an app's tool answers: a file it hands over
 // comes inside the answer.

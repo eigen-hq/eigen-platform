@@ -42,6 +42,15 @@ for {username}, with {~how}
 It was set up or changed only just now.
   Die App wurde gerade erst eingerichtet oder geändert.
 
+{titleOf} turned {username} away
+  {titleOf} hat {username} abgewiesen
+
+It hears a moment later who was let in, and some apps have rights of their own besides.
+  Wer gerade erst hereingelassen wurde, den kennt sie einen Moment später. Manche Apps haben außerdem eigene Rechte.
+
+Try again in a moment. If it stays so, someone who looks after {titleOf} gives them their rights there.
+  Versuch es gleich noch einmal. Bleibt es dabei, vergibt jemand, der sich um {titleOf} kümmert, dort die Rechte.
+
 {titleOf} did not do this
   {titleOf} hat das nicht getan
 

@@ -192,10 +192,38 @@ func TestAppsThatDoNotSayWhatWaits(t *testing.T) {
 	if titles, _, _ := h.inboxOf("admin"); len(titles) != 2 {
 		t.Fatalf("both: %v", titles)
 	}
+	// One that turns somebody away is not down (E-1459): they read nothing of
+	// it then, and all of it with the next look once it lets them in.
+	turn := func(away bool) {
+		played.mu.Lock()
+		played.away = map[string]bool{"service": away}
+		played.mu.Unlock()
+	}
+	turn(true)
+	now = now.Add(time.Minute)
+	if titles, _, body := h.inboxOf("admin"); !slices.Equal(titles, []string{"In the CRM"}) || fmt.Sprint(field(body, "unreached")) != "[map[app:service title:Eigen Service]]" {
+		t.Errorf("turned away: %v", body)
+	}
+	turn(false)
+	fails := func(down bool) {
+		played.mu.Lock()
+		played.down["service"] = down
+		played.mu.Unlock()
+	}
+	fails(true)
+	if titles := h.titles("admin"); !slices.Equal(titles, []string{"In the CRM"}) {
+		t.Errorf("turned away, and down after that: %v", titles)
+	}
+	fails(false)
+	turn(true)
+	now = now.Add(time.Minute)
+	h.titles("admin")
+	turn(false)
+	if titles := h.titles("admin"); len(titles) != 2 {
+		t.Errorf("let in the next moment: %v", titles)
+	}
 	// While it is down its last answer stands in, for a while.
-	played.mu.Lock()
-	played.down["service"] = true
-	played.mu.Unlock()
+	fails(true)
 	now = now.Add(time.Minute)
 	if titles, _, body := h.inboxOf("admin"); len(titles) != 2 || len(field(body, "unreached").([]any)) != 0 {
 		t.Errorf("a minute later: %v", body)

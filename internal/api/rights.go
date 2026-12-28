@@ -202,5 +202,5 @@ func (s *Server) missed(ctx context.Context, p whom, app *cellv1.App, err error)
 		return s.meantFor(ctx, app, p.Username, p.Groups)
 	}
 	var e *Error
-	return !errors.As(err, &e) || e.Status >= http.StatusInternalServerError || e.Code == codeNoSignIn
+	return !errors.As(err, &e) || e.Status >= http.StatusInternalServerError || e.Code == codeNoSignIn || turnedAway(err)
 }

@@ -206,6 +206,9 @@ func (s *Server) offerOf(ctx context.Context, app *cellv1.App, p whom) (*appTool
 		if o, err = s.askOffer(one, app, p); err == nil {
 			return s.toolOffers.put(k, keptOffer{appTools: o, at: now, of: toolsVersion(app)}), nil
 		}
+		if turnedAway(err) {
+			s.toolOffers.forget(k, now)
+		}
 		var e *Error
 		if ctx.Err() != nil || errors.As(err, &e) && e.Status < http.StatusInternalServerError {
 			return nil, err // it is not the app that is down
