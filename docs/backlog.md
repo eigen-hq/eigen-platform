@@ -189,6 +189,7 @@ Each of these is worth it when somebody works at that place anyway, not on its o
 | Eigen Start takes the console's core (reading, freshness, errors) from `@cell/ui` instead of its own copies | open; the two have different licenses, so whoever owns both decides first | |
 | The platform's shared mailboxes in the kit of our own apps; ERP, HR and Service call them by hand | open | |
 | Rights and settings read once per request in CRM, ERP and Service; 150 to 280 ms per page with some thousand entries, nothing to feel in a small company | open | |
+| The first call after an update that hung for 15 s (one of 1,700 on the test cell, seen once): probably the new API asking an identity that restarts, at a pod that is just gone. Waiting 5 s instead was built and taken back: whoever clicked came in no sooner, and Eigen Start and the agents' writes, which do not repeat such a call, would have failed. Worth it once it is seen again: ask anew instead of waiting less | open | |
 
 ### Device management (E-575)
 
