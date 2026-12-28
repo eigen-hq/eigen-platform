@@ -37,7 +37,7 @@
 {:else if comes || busy}
   <span class={["flex items-center justify-center", small ? "size-6" : "size-8"]} title="Being installed"><Busy /></span>
 {:else if does && small}
-  <Button size="xs" class="relative bg-(--own) bg-clip-border text-(--on-own) after:absolute after:-inset-1.25 hover:bg-(--own)/80 focus-visible:bg-(--own)/80 @max-[14rem]:w-6 @max-[14rem]:px-0" onclick={get as never} aria-label="Install {name}" title="Install {name}"><GetIcon class="size-3.5 @min-[14rem]:hidden" /><span class="@max-[14rem]:hidden">Get</span></Button>
+  <Button size="xs" class="relative bg-(--own) bg-clip-border text-(--on-own) after:absolute after:-inset-1.25 hover:bg-(--own)/80 focus-visible:bg-(--own)/80 @max-[14rem]:w-6 @max-[14rem]:px-0!" onclick={get as never} aria-label="Install {name}" title="Install {name}"><GetIcon data-icon="inline-start" class="size-3.5" /><span class="@max-[14rem]:hidden">Get</span></Button>
 {:else if does}
   <Button variant="ghost" class="bg-foreground/8 hover:bg-foreground/15 pointer-coarse:h-9 @max-xs:size-8 @max-xs:px-0 pointer-coarse:@max-xs:size-9" onclick={get as never} aria-label="Install {name}" title="Install {name}"><GetIcon class="@xs:hidden" /><span class="@max-xs:hidden">Install</span></Button>
 {/if}
