@@ -50,10 +50,22 @@ func (r *rights) forget(username string, now time.Time) {
 }
 
 // accessChanged makes a change of people's access count at once, for nobody
-// named everybody's: on every API pod, for their apps, for whoever comes with
-// a token of theirs, and on the pages they have open (E-1135). It is called
-// after the change.
+// named everybody's: on every API pod, for whoever comes with a token of
+// theirs, on the pages they have open (E-1135), and in the apps that take their
+// people from the cell (E-1459). It is called after the change.
 func (s *Server) accessChanged(ctx context.Context, usernames ...string) {
+	s.askAnew(ctx, usernames...)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	defer cancel()
+	if err := s.patchConfig(ctx, cell.People, map[string]string{cell.PeopleChanged: s.now().UTC().Format(time.RFC3339Nano)}); err != nil {
+		s.log().Warn("the apps hear of a change of people up to a minute later", "error", err)
+	}
+}
+
+// askAnew has every API pod ask the identity anew about usernames, for nobody
+// named about everybody. It is enough where only sign-ins ended: no app opens
+// to anyone else for that.
+func (s *Server) askAnew(ctx context.Context, usernames ...string) {
 	if len(usernames) == 0 || len(usernames) > 50 { // a word between the pods is short
 		usernames = []string{""}
 	}
@@ -190,5 +202,5 @@ func (s *Server) missed(ctx context.Context, p whom, app *cellv1.App, err error)
 		return s.meantFor(ctx, app, p.Username, p.Groups)
 	}
 	var e *Error
-	return !errors.As(err, &e) || e.Status >= http.StatusInternalServerError || e.Code == codeNoSignIn
+	return !errors.As(err, &e) || e.Status >= http.StatusInternalServerError || e.Code == codeNoSignIn || turnedAway(err)
 }

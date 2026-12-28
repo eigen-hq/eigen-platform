@@ -49,6 +49,7 @@ ConfigMap/cell-system/cell-model-keys name
 ConfigMap/cell-system/cell-models-refused name
 ConfigMap/cell-system/cell-names-dns name
 ConfigMap/cell-system/cell-own-apps name
+ConfigMap/cell-system/cell-people name
 ConfigMap/cell-system/cell-places name
 ConfigMap/cell-system/cell-platform-updates name
 ConfigMap/cell-system/cell-probes name

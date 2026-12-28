@@ -64,6 +64,9 @@ type Caller struct {
 	// Language is the one of cell.Languages they read (E-1130); empty until
 	// their browser or they themselves said one.
 	Language string `json:"language,omitempty"`
+	// At is when the call came in, before anybody looked whose it is; zero
+	// for what the platform does itself.
+	At time.Time `json:"-"`
 	// Checked is when the identity last vouched for the login; zero when not known.
 	Checked time.Time `json:"-"`
 	// SignedIn is when they last typed their password (auth_time); a renewal
@@ -157,6 +160,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					writeError(w, errorf(http.StatusUnauthorized, "You are not signed in | The cell does not know who asks. | Sign in."))
 					return
 				}
+				came := s.now()
 				if c, err = s.caller(r.Context(), token); errors.Is(err, keycloak.ErrAway) {
 					writeError(w, signInAway(err))
 					return
@@ -164,7 +168,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					writeError(w, s.signedOut(r.Context(), err))
 					return
 				}
-				c.Token = token
+				c.Token, c.At = token, came
 				// A support account's role comes from its grant, call by call.
 				if c, err = s.asSupport(r.Context(), c); err != nil {
 					s.fail(w, r, err)

@@ -7,7 +7,10 @@ import (
 	"strings"
 	"testing"
 
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -225,5 +228,41 @@ func TestAccessTakenWhileAsked(t *testing.T) {
 	h.as("person:ana", "GET", "/v0/me/apps", nil, 200)
 	if list, _ := h.as("person:ana", "GET", "/v0/me/apps", nil, 200).([]any); len(list) != 0 {
 		t.Errorf("she still opens it: %v", list)
+	}
+}
+
+// The apps that take their people from the cell hear of each change of who may
+// open them (E-1459), and of nothing else: for that they are asked for
+// everybody, and anyone may sign out as often as they like.
+func TestWhatTheAppsHearOf(t *testing.T) {
+	told := 0
+	h := newHarnessWith(t, interceptor.Funcs{Patch: func(ctx context.Context, c client.WithWatch, o client.Object, p client.Patch, opts ...client.PatchOption) error {
+		if o.GetName() == cell.People {
+			told++
+		}
+		return c.Patch(ctx, o, p, opts...)
+	}}, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.People}})
+	for _, c := range []struct {
+		method, path, who string
+		body              map[string]any
+		hear              bool
+	}{
+		{"POST", "/v0/users", "admin", map[string]any{"username": "bob", "name": "Bob", "password": "hunter2hunter2"}, true},
+		{"POST", "/v0/groups", "admin", map[string]any{"name": "sales"}, false},
+		{"PATCH", "/v0/groups/sales/members", "admin", map[string]any{"add": []string{"bob"}}, true},
+		{"POST", "/v0/users/bob/lock", "admin", nil, true},
+		{"POST", "/v0/users/bob/unlock", "admin", nil, true},
+		{"DELETE", "/v0/users/bob/sessions", "admin", nil, false},
+		{"DELETE", "/v0/me/sessions", "admin", nil, false},
+		{"DELETE", "/v0/me/assistants", "none", nil, false},
+		{"DELETE", "/v0/users/bob", "admin", nil, true},
+	} {
+		told = 0
+		if code, body := h.do(c.method, c.path, c.who, c.body); code/100 != 2 {
+			t.Fatal(c.method, c.path, code, body)
+		}
+		if told > 0 != c.hear {
+			t.Errorf("%s %s: the apps heard %d times, want it %v", c.method, c.path, told, c.hear)
+		}
 	}
 }

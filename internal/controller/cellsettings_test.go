@@ -309,6 +309,7 @@ func TestSettingsStart(t *testing.T) {
 // settingsNotKept are the ones the API writes and no copy holds, with why.
 var settingsNotKept = map[string]string{
 	"configmaps/cell-mesh-use":         "a device that wants to come in asks again",
+	"configmaps/cell-people":           "the operator looks every minute by itself",
 	"configmaps/cell-behalf":           "each API process says its key again",
 	"secrets/cell-switchover":          "of one move, and removed at the old provider with it",
 	"configmaps/cell-switchover":       "of one move",

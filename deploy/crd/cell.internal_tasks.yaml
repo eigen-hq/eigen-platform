@@ -544,6 +544,12 @@ spec:
                   at:
                     format: date-time
                     type: string
+                  nanos:
+                    description: |-
+                      Nanos is what At leaves out: a resource keeps times to the second, and
+                      a new password may be set within the same one.
+                    format: int64
+                    type: integer
                   via:
                     description: |-
                       Via is "assistant" or "a2a" when an assistant or an outside agent they

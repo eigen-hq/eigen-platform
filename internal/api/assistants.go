@@ -82,7 +82,7 @@ func (s *Server) signOutAssistant(w http.ResponseWriter, r *http.Request, c *Cal
 	if err := s.Identity.SignOutAssistant(r.Context(), c.Username, r.PathValue("id")); err != nil {
 		return identityError(err)
 	}
-	s.accessChanged(r.Context(), c.Username)
+	s.askAnew(r.Context(), c.Username)
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
@@ -94,7 +94,7 @@ func (s *Server) signOutAssistants(w http.ResponseWriter, r *http.Request, c *Ca
 	if err != nil {
 		return identityError(err)
 	}
-	s.accessChanged(r.Context(), c.Username)
+	s.askAnew(r.Context(), c.Username)
 	writeJSON(w, http.StatusOK, map[string]int{"signedOut": n})
 	return nil
 }

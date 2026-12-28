@@ -84,6 +84,7 @@ status.for string
 status.from integer
 status.lastWord object
 status.lastWord.at string required
+status.lastWord.nanos integer
 status.lastWord.via string
 status.lastWord.with string
 status.letter object

@@ -90,6 +90,7 @@ func (s *Server) unlockUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return identityError(err)
 	}
+	s.accessChanged(r.Context(), name)
 	// The shared mailboxes they read come back (E-573).
 	s.syncSharedNow(r.Context())
 	if err := s.openDevices(r.Context(), u.UID); err != nil {
@@ -108,7 +109,7 @@ func (s *Server) endSessions(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return identityError(err)
 	}
-	s.accessChanged(r.Context(), name)
+	s.askAnew(r.Context(), name)
 	writeJSON(w, http.StatusOK, map[string]int{"ended": n})
 	return nil
 }

@@ -48,12 +48,12 @@ Y
 chart() { # what k3s's chart makes of the cell's values
   local k3s version
   mkdir -p "$W/dl" && cd "$W/dl"
-  [ -s "k3s-$K3S_VERSION.yaml" ] || curl -fsS --retry 5 --retry-connrefused -o "k3s-$K3S_VERSION.yaml" "https://raw.githubusercontent.com/k3s-io/k3s/${K3S_VERSION/+/%2B}/manifests/traefik.yaml"
+  [ -s "k3s-$K3S_VERSION.yaml" ] || curl -fsS --retry 8 --retry-connrefused -o "k3s-$K3S_VERSION.yaml" "https://raw.githubusercontent.com/k3s-io/k3s/${K3S_VERSION/+/%2B}/manifests/traefik.yaml"
   k3s=k3s-$K3S_VERSION.yaml
   version=$(sed -n 's#.*/charts/traefik-\([0-9].*\)\.tgz#\1#p' "$k3s")
-  [ -s "chart-$version.tgz" ] || curl -fsSL --retry 5 --retry-connrefused -o "chart-$version.tgz" "https://raw.githubusercontent.com/k3s-io/k3s-charts/main/assets/traefik/traefik-${version/+/%2B}.tgz"
-  [ -s "crd-$version.tgz" ] || curl -fsSL --retry 5 --retry-connrefused -o "crd-$version.tgz" "https://raw.githubusercontent.com/k3s-io/k3s-charts/main/assets/traefik-crd/traefik-crd-${version/+/%2B}.tgz"
-  [ -x linux-amd64/helm ] || curl -fsSL --retry 5 --retry-connrefused "https://get.helm.sh/helm-$HELM-linux-amd64.tar.gz" | tar -xz linux-amd64/helm
+  [ -s "chart-$version.tgz" ] || curl -fsSL --retry 8 --retry-connrefused -o "chart-$version.tgz" "https://raw.githubusercontent.com/k3s-io/k3s-charts/main/assets/traefik/traefik-${version/+/%2B}.tgz"
+  [ -s "crd-$version.tgz" ] || curl -fsSL --retry 8 --retry-connrefused -o "crd-$version.tgz" "https://raw.githubusercontent.com/k3s-io/k3s-charts/main/assets/traefik-crd/traefik-crd-${version/+/%2B}.tgz"
+  [ -x linux-amd64/helm ] || curl -fsSL --retry 8 --retry-connrefused "https://get.helm.sh/helm-$HELM-linux-amd64.tar.gz" | tar -xz linux-amd64/helm
   # helm's values in both files stand below "valuesContent: |-".
   values() { awk 'on && /^[^ ]/ {exit} on {sub(/^    /, ""); print} /valuesContent: \|-/ {on = 1}' "$1"; }
   values "$k3s" >k3s-values.yaml

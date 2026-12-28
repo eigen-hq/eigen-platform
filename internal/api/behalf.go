@@ -184,7 +184,7 @@ func (s *Server) mayActFor(ctx context.Context, app *cellv1.App, p whom) (string
 	switch {
 	case err != nil:
 		return "", err
-	case !word.At.After(ends):
+	case !word.Said().After(ends):
 		why = "they were signed out everywhere or have a new password since they last wrote here"
 	case s.now().After(wordUntil(word)) && word.Via == ViaA2A:
 		why = "an outside agent wrote here for them, more than an hour ago"
@@ -230,17 +230,20 @@ func wordUntil(word *cellv1.TaskWord) time.Time {
 	return word.At.Add(goesOnFor)
 }
 
-// wordEnds is when what u said before stopped counting: they were signed out
+// wordEnds is up to when nothing counts that u said: they were signed out
 // everywhere, by an admin or because of a lost device, or got a new password.
+// The identity keeps the one to the second and the other to the thousandth, and
+// all of that time is before.
 func (s *Server) wordEnds(ctx context.Context, u *keycloak.User) (time.Time, error) {
 	have, err := s.Identity.CredentialsOf(ctx, u.Username)
 	if err != nil {
 		return time.Time{}, identityError(err)
 	}
-	if have.PasswordSet.After(u.SignedOut) {
-		return have.PasswordSet, nil
+	out, password := u.SignedOut.Add(time.Second-1), have.PasswordSet.Add(time.Millisecond-1)
+	if password.After(out) {
+		return password, nil
 	}
-	return u.SignedOut, nil
+	return out, nil
 }
 
 // workingIn is the task a call is made for: the one its agent works in, or
@@ -255,12 +258,26 @@ func workingIn(ctx context.Context) string {
 
 // wordOf is what c says now, as a word of theirs.
 func wordOf(c *Caller, now time.Time) *cellv1.TaskWord {
-	return &cellv1.TaskWord{At: metav1.NewTime(now), Via: c.Via, With: c.Client}
+	at := c.said(now)
+	return &cellv1.TaskWord{At: metav1.NewTime(at), Nanos: int64(at.Nanosecond()), Via: c.Via, With: c.Client}
+}
+
+// said is when c said what is written down now: when it came in. They may have
+// got a new password since.
+func (c *Caller) said(now time.Time) time.Time {
+	if c.At.IsZero() || c.At.After(now) {
+		return now
+	}
+	return c.At
 }
 
 // openedWithAnnotation is the client of the assistant or outside agent a
 // person opened a task with.
 var openedWithAnnotation = cellv1.GroupVersion.Group + "/opened-with"
+
+// openedAtAnnotation is when a task was given, to the part of a second its own
+// time leaves out (TaskWord.Nanos).
+var openedAtAnnotation = cellv1.GroupVersion.Group + "/opened-at"
 
 // openedAfterAnnotation is how many seconds after they had signed in a person
 // opened a task, where that says something (Task.Status.SaidAfter).
@@ -293,7 +310,12 @@ func (s *Server) lastWord(ctx context.Context, name, id string) (*cellv1.TaskWor
 			return t.Status.LastWord, nil
 		}
 		if name = cmp.Or(t.Spec.Parent, t.Annotations[cellv1.AnnotationWrittenBy]); name == "" && t.Spec.Requester.Kind == "Human" {
-			return &cellv1.TaskWord{At: t.CreationTimestamp, Via: t.Annotations[openedAnnotation], With: t.Annotations[openedWithAnnotation]}, nil
+			w := &cellv1.TaskWord{At: t.CreationTimestamp, Via: t.Annotations[openedAnnotation], With: t.Annotations[openedWithAnnotation]}
+			// Never later than the task itself is.
+			if at, err := time.Parse(time.RFC3339Nano, t.Annotations[openedAtAnnotation]); err == nil && at.Before(w.At.Add(time.Second)) {
+				w.At, w.Nanos = metav1.NewTime(at), int64(at.Nanosecond())
+			}
+			return w, nil
 		}
 	}
 	return nil, nil

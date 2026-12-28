@@ -129,7 +129,7 @@ Planned (E-89, stages as in `agents.md`): steps 2 to 4 become turns of a convers
 
 **Grant access**
 
-"John needs access to app X" becomes a group binding in the identity service. The app sees John at the next login, or, when its manifest asks for `provisioning` (SCIM, E-428), the platform creates him in it within a minute, locks him there when his account is locked or leaves the app's groups, and deletes him there when his account is deleted.
+"John needs access to app X" becomes a group binding in the identity service. The app sees John at the next login, or, when its manifest asks for `provisioning` (SCIM, E-428), the platform creates him in it at once, locks him there when his account is locked or leaves the app's groups, and deletes him there when his account is deleted.
 
 ## Agent model
 

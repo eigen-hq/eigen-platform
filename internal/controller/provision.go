@@ -13,7 +13,13 @@ import (
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/retry"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/event"
+	"sigs.k8s.io/controller-runtime/pkg/handler"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -25,10 +31,15 @@ import (
 // identity has them (E-428).
 const condProvisioned = "Provisioned"
 
-// provisionEvery is how often the people are pushed. Short: a desktop
-// app's session in the app ends only when the app hears its person is
-// locked or gone.
+// provisionEvery is how often the people are pushed when nothing tells of a
+// change: for one made in the identity itself, and for an app that did not
+// answer. Short: a desktop app's session in the app ends only when the app
+// hears its person is locked or gone.
 const provisionEvery = time.Minute
+
+// provisionAtMost is how long one app may keep the others waiting, such as one
+// that hangs at each person. The rest of its people come with the next pass.
+const provisionAtMost = 3 * time.Minute
 
 // ProvisionPeople reads the identity's accounts and who may use an app;
 // implemented by *keycloak.Client.
@@ -54,8 +65,39 @@ type Provisioner struct {
 	HTTP   *http.Client
 }
 
-func (p *Provisioner) Start(ctx context.Context) error {
-	return again(ctx, provisionEvery, "provisioning people to apps", p.Provision)
+// SetupWithManager makes a pass at once when the API changed people or groups,
+// and when an app runs or the identity knows who may open it now (E-1459): an
+// app that hears of it later turns away the assistant of someone who was just
+// let in, and still serves someone who was just locked out. A hundred people
+// who come in one go are not a hundred passes over everybody: after each pass
+// comes a rest, and what changes until then is in one.
+func (p *Provisioner) SetupWithManager(mgr ctrl.Manager) error {
+	one := handler.EnqueueRequestsFromMapFunc(func(context.Context, client.Object) []reconcile.Request {
+		return []reconcile.Request{{NamespacedName: system(cell.People)}}
+	})
+	opened := builder.WithPredicates(predicate.Funcs{UpdateFunc: func(e event.UpdateEvent) bool {
+		before, ok := e.ObjectOld.(*cellv1.App)
+		after, ok2 := e.ObjectNew.(*cellv1.App)
+		return ok && ok2 && provisioned(after) && after.Status.Phase == cellv1.PhaseReady &&
+			(before.Status.Phase != after.Status.Phase || before.Status.ObservedGeneration != after.Status.ObservedGeneration)
+	}})
+	var rests time.Time // until then; there is one pass at a time
+	return ctrl.NewControllerManagedBy(mgr).Named("people").
+		For(&corev1.ConfigMap{}, named(cell.People)).
+		Watches(&cellv1.App{}, one, opened).
+		Complete(reconcile.Func(func(ctx context.Context, _ reconcile.Request) (reconcile.Result, error) {
+			if left := time.Until(rests); left > 0 {
+				return reconcile.Result{RequeueAfter: left}, nil
+			}
+			start := time.Now()
+			// Said and not returned: one app that does not answer would have
+			// all the others asked again within moments.
+			if err := p.Provision(ctx); err != nil {
+				ctrl.LoggerFrom(ctx).Error(err, "provisioning people to apps")
+			}
+			rests = time.Now().Add(min(max(5*time.Since(start), time.Second), provisionEvery))
+			return reconcile.Result{RequeueAfter: provisionEvery}, nil
+		}))
 }
 
 // provisioned: the app asks for people and is one that gets them.
@@ -90,7 +132,9 @@ func (p *Provisioner) Provision(ctx context.Context) error {
 	}
 	var errs []error
 	for _, app := range due {
-		n, err := p.provisionApp(ctx, app, users)
+		its, done := context.WithTimeout(ctx, provisionAtMost)
+		n, err := p.provisionApp(its, app, users)
+		done()
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", app.Name, err))
 		}

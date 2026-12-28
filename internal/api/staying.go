@@ -52,7 +52,7 @@ func (s *Server) endStays(ctx context.Context) error {
 		}
 		n, err := s.Identity.EndStays(ctx, u.Username, s.now().Add(-keycloak.LongestSession))
 		if n > 0 {
-			s.accessChanged(ctx, u.Username)
+			s.askAnew(ctx, u.Username)
 		}
 		errs = append(errs, err)
 	}

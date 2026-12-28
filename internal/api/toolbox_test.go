@@ -25,6 +25,7 @@ type playedApps struct {
 	mu    sync.Mutex
 	down  map[string]bool
 	fresh map[string]bool // the gateway does not know them yet
+	away  map[string]bool // they turn everyone away
 	// waits is what an app's listWaiting answers, by person; hangs holds its
 	// answer back until it is closed.
 	waits map[string]map[string]string
@@ -90,6 +91,10 @@ func inApps(t *testing.T, names ...string) (*harness, *playedApps) {
 		}
 		if p.fresh[app] {
 			http.Error(w, "route not found", http.StatusNotFound)
+			return
+		}
+		if p.away[app] {
+			http.Error(w, "no access here right now", http.StatusForbidden)
 			return
 		}
 		if p.down[app] {
@@ -197,15 +202,28 @@ func TestAssistantInApps(t *testing.T) {
 	if says, refused := h.useTool("none", "readOperation", map[string]any{"operation": "notes find_note", "words": "x"}); refused || says != `find_note{"words":"x"}` {
 		t.Errorf("a tool as if it were an operation: %s", says)
 	}
-	// One the gateway does not know yet is there with the next try.
-	now, played.fresh = now.Add(offersKept), map[string]bool{"notes": true}
-	h.server.toolOffers = offerCache{}
-	if says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "notes", "tool": "find_note", "arguments": map[string]any{"words": "x"}}); !refused || !strings.Contains(says, "Notes is not ready for this yet") {
-		t.Errorf("an app that is new: %s", says)
+	// One the gateway does not know yet is there with the next try, and so is
+	// one that had not heard yet that they may open it (E-1459).
+	now = now.Add(offersKept)
+	for want, set := range map[string]*map[string]bool{"Notes is not ready for this yet": &played.fresh, "Notes turned none-user away": &played.away} {
+		h.server.toolOffers, *set = offerCache{}, map[string]bool{"notes": true}
+		if says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "notes", "tool": "find_note", "arguments": map[string]any{"words": "x"}}); !refused || !strings.Contains(says, want) {
+			t.Errorf("%s: %s", want, says)
+		}
+		*set = nil
+		if says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "notes", "tool": "find_note", "arguments": map[string]any{"words": "x"}}); refused {
+			t.Errorf("%s, the next try: %s", want, says)
+		}
 	}
-	played.fresh = nil
-	if says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "notes", "tool": "find_note", "arguments": map[string]any{"words": "x"}}); refused {
-		t.Errorf("the next try: %s", says)
+	// What it offered before it turned them away does not come back when it is
+	// down after that, as it does for everybody else.
+	for _, away := range []bool{false, true} {
+		now, played.away, played.down = now.Add(offersKept), map[string]bool{"notes": away}, map[string]bool{"notes": !away}
+		h.useTool("none", "findOperation", map[string]any{"operation": "find_note"})
+		now, played.away, played.down = now.Add(offersRest), nil, map[string]bool{"notes": true}
+		if says, _ := h.useTool("none", "findOperation", map[string]any{"operation": "find_note"}); strings.Contains(says, `"tool":"find_note"`) == away {
+			t.Errorf("down, turned away before %v: %s", away, says)
+		}
 	}
 }
 
