@@ -224,7 +224,7 @@ func ToldPiece(body string, sizes bool, loc *time.Location) string {
 // assistants. Times are by the clock in loc, and sizes as people say them: a
 // model that converts them itself gets them wrong (E-1285).
 func Told(method, path string, body []byte, n int, loc *time.Location) string {
-	if toolCalled(method, path) {
+	if ToolCalled(method, path) {
 		return ofTool(body, n)
 	}
 	loc = cmp.Or(loc, time.UTC)
@@ -264,9 +264,9 @@ func refused(body []byte) bool {
 	return json.Unmarshal(body, &no) == nil && no.Error != nil
 }
 
-// toolCalled tells a call of a tool of an app or of an outside MCP server, by
+// ToolCalled tells a call of a tool of an app or of an outside MCP server, by
 // its path or by name: the answer is the tool's.
-func toolCalled(method, path string) bool {
+func ToolCalled(method, path string) bool {
 	if method != http.MethodPost {
 		return false
 	}

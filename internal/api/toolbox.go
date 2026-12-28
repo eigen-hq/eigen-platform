@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -383,16 +384,31 @@ type appCan struct {
 
 // namesOf are the names of the tools of offers, app by app: what a model
 // picks from. More than it can take along are only counted.
-func namesOf(offers []appOffer) []appCan {
+func namesOf(offers []appOffer) []appCan { return toolNames(offers, false) }
+
+// callsOf are namesOf with what each tool that looks something up takes, for
+// whoever calls one right from its name: a guess costs an answer more. Where
+// that is too long they are the names alone.
+func callsOf(offers []appOffer) []appCan { return toolNames(offers, true) }
+
+func toolNames(offers []appOffer, takes bool) []appCan {
 	out, size := make([]appCan, len(offers)), 0
 	for i, o := range offers {
 		names := map[bool][]string{}
 		for j := range o.tools {
-			names[o.tools[j].reads()] = append(names[o.tools[j].reads()], o.tools[j].name)
+			t := &o.tools[j]
+			name := t.name
+			if takes && t.reads() {
+				name += t.fields()
+			}
+			names[t.reads()] = append(names[t.reads()], name)
 		}
 		out[i] = appCan{App: o.app.Name, Title: titleOf(o.app), For: strings.Join(strings.Fields(o.app.Spec.UsedFor), " "),
 			Reads: strings.Join(names[true], ", "), Does: strings.Join(names[false], ", ")}
 		size += len(out[i].Reads) + len(out[i].Does)
+	}
+	if size > maxNames && takes {
+		return toolNames(offers, false)
 	}
 	if size > maxNames {
 		for i, o := range offers {
@@ -443,6 +459,27 @@ func (t *appTool) view(app string) map[string]any {
 	out["name"] = ownName(app, t.name)
 	return out
 }
+
+// fields are the names of what the tool takes, as "(from, to)", those it
+// needs first; "" where there are none or many.
+func (t *appTool) fields() string {
+	schema := t.schema()
+	props, _ := schema["properties"].(map[string]any)
+	if len(props) == 0 || len(props) > maxFields {
+		return ""
+	}
+	needs, _ := schema["required"].([]any)
+	names := slices.SortedFunc(maps.Keys(props), func(a, b string) int {
+		if x, y := slices.Contains(needs, any(a)), slices.Contains(needs, any(b)); x != y {
+			return map[bool]int{true: -1, false: 1}[x]
+		}
+		return strings.Compare(a, b)
+	})
+	return "(" + strings.Join(names, ", ") + ")"
+}
+
+// maxFields is how many fields a tool names beside its own name.
+const maxFields = 4
 
 // toolFound is an app's tool as findOperation and listAppTools answer it.
 type toolFound struct {
