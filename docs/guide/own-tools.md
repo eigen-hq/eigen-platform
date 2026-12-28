@@ -1,6 +1,6 @@
 ---
 title: "Connect Gmail, Notion and your other tools"
-summary: "Your assistant also works in the tools you use outside the cell: Gmail, Google Calendar, Slack, Notion, Jira and others."
+summary: "Your assistant also works in the tools you use outside the cell: Gmail, Google Calendar, Google Drive, Slack, Notion and Figma."
 area: Get started
 order: 7
 icon: wrench
@@ -14,9 +14,9 @@ Connect a tool once, with your own account there. From then on every assistant o
 1. Open **Your assistant**, `https://console.{{domain}}/assistant`. Under **Connected tools**, press the tool.
 2. Sign in there and agree. You come back to the page, and the tool is in the list.
 
-These are ready: Notion, Jira and Confluence, Todoist, monday.com, ClickUp, Linear, Dropbox, Airtable, Canva, Miro and Figma. Gmail, Google Calendar, Google Drive, Slack, Asana and HubSpot need an admin once (below).
+These are ready: Notion and Figma. Gmail, Google Calendar, Google Drive and Slack need an admin once (below).
 
-Another tool: press **Another tool, by its MCP address ›** and enter the address from its help. It works when the tool speaks MCP and lets programs sign up by themselves.
+Another tool, such as Jira or Todoist: press **Another tool, by its MCP address ›** and enter the address from its help. It works when the tool speaks MCP and lets programs sign up by themselves.
 
 You can also ask your assistant: "Connect my Notion". It gives you the link.
 
@@ -33,14 +33,12 @@ Press **Disconnect** beside the tool. Your assistants no longer reach it, and no
 
 A tool shows **Signed out** when it ended the sign-in, for example after a new password there. Press **Sign in again**.
 
-## Set up Google, Slack, Asana or HubSpot (admins)
+## Set up Google or Slack (admins)
 
 These let in only programs a company registered. You do it once, and everyone connects with their own account from then on. Press the tool on **Your assistant**: the steps stand there, with a button to the right page and the address to enter.
 
 - Google: choose or create a project, give the client a name such as "Assistants" and enter the redirect address. Google switches on what is needed and shows a client ID and a client secret. With Google Workspace, set the audience to Internal under Google Auth Platform, Audience: then no one from outside gets in, and the sign-ins last. With private Gmail accounts, choose External and press "Publish app" there; in testing, Google ends each sign-in after seven days. Google then warns that the app is not verified: it is your own.
 - Slack: the button opens a new app with everything filled in. Choose your workspace and press Create. The client ID and client secret stand under Basic Information. Your workspace may ask one of its admins to approve the app.
-- Asana: press "Create new app" and choose "MCP app". Enter the redirect address under OAuth, and choose your workspace under "Manage distribution".
-- HubSpot: press "Create MCP connector", and enter a name and the redirect address.
 
 Enter the client ID and the client secret on **Your assistant**.
 

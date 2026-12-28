@@ -443,6 +443,8 @@ replaceDeployPackages
 replacePassword
   Make the old password of {on} useless
   Make the old password of the cell useless
+replyMyTalk
+  Talk with your assistant
 replyTask
   Reply to an agent
 reportDevice
@@ -668,8 +670,12 @@ startExportDownload
   Download an export of everything
 startMoveIn
   Start to move in
+startMyTalk
+  Talk with your assistant
 startSwitchover
   Start the move from the old provider
+stopMyTalk
+  Stop your assistant
 stopSwitchover
   Stop the move from the old provider
 stopTask

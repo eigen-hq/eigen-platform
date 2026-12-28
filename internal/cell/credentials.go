@@ -18,6 +18,11 @@ const (
 	// the API reads it.
 	AppAdminKeySecret = "cell-admin-key"
 	AppAdminKey       = "key"
+	// AssistantKeySecret holds the key a person's assistant takes what they
+	// say with (E-1603), key AssistantKey: a copy of the key the cell made for
+	// its API, under a name only assistants have, for the platform's API.
+	AssistantKeySecret = "cell-assistant-key"
+	AssistantKey       = "key"
 	// MyTools starts the names of the sixteen Secrets with people's access to
 	// their own tools outside the cell (E-1602); ToolLogins is the one with
 	// the company's registrations at the makers that want one.

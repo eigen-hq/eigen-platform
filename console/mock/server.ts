@@ -323,28 +323,15 @@ const TOOLS: [name: string, title: string, site: string, login?: string][] = [
   ["google-drive", "Google Drive", "drivemcp.googleapis.com", "google"],
   ["slack", "Slack", "mcp.slack.com", "slack"],
   ["notion", "Notion", "mcp.notion.com"],
-  ["atlassian", "Jira, Confluence", "mcp.atlassian.com"],
-  ["asana", "Asana", "mcp.asana.com", "asana"],
-  ["todoist", "Todoist", "ai.todoist.net"],
-  ["monday", "monday.com", "mcp.monday.com"],
-  ["clickup", "ClickUp", "mcp.clickup.com"],
-  ["linear", "Linear", "mcp.linear.app"],
-  ["hubspot", "HubSpot", "mcp.hubspot.com", "hubspot"],
-  ["dropbox", "Dropbox", "mcp.dropbox.com"],
-  ["airtable", "Airtable", "mcp.airtable.com"],
-  ["canva", "Canva", "mcp.canva.com"],
-  ["miro", "Miro", "mcp.miro.com"],
   ["figma", "Figma", "mcp.figma.com"],
 ];
 const makers: S["ToolLogin"][] = [
   { name: "google", title: "Google", page: "https://console.cloud.google.com/auth/overview/personal", done: false },
   { name: "slack", title: "Slack", page: "https://api.slack.com/apps?new_app=1", filled: true, done: false },
-  { name: "asana", title: "Asana", page: "https://app.asana.com/0/my-apps", done: false },
-  { name: "hubspot", title: "HubSpot", page: "https://app.hubspot.com/l/mcp-auth-apps/", done: false },
 ];
 let myTools: S["MyTool"][] = [
   { name: "notion", title: "Notion", site: "mcp.notion.com", since: new Date(Date.now() - 6 * 864e5).toISOString(), state: "connected" },
-  { name: "todoist", title: "Todoist", site: "ai.todoist.net", since: new Date(Date.now() - 31 * 864e5).toISOString(), state: "signedOut" },
+  { name: "figma", title: "Figma", site: "mcp.figma.com", since: new Date(Date.now() - 31 * 864e5).toISOString(), state: "signedOut" },
 ];
 const toolsView = (role: string): S["MyTools"] => ({
   tools: myTools,

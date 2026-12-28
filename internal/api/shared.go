@@ -42,7 +42,7 @@ type Shared interface {
 // links and downloads that ended when somebody signed in last and on what.
 func (s *Server) PruneShared(ctx context.Context) error {
 	return errors.Join(s.shared().PruneShared(ctx, signinState, signinFor), s.shared().PruneShared(ctx, handoffState, handoffKept), s.shared().PruneShared(ctx, passState, passFor), s.shared().PruneShared(ctx, againState, today),
-		s.shared().PruneShared(ctx, deviceState, keycloak.LongestStay))
+		s.shared().PruneShared(ctx, deviceState, keycloak.LongestStay), s.shared().PruneShared(ctx, talkState, talkKept))
 }
 
 // shared is Shared, or this process's memory without it.

@@ -1,13 +1,13 @@
 ---
 title: "Turn on your assistant in the cell"
-summary: "An AI assistant of your own: it prepares your day every morning, drafts your replies, gets you ready for meetings and does what you mail it, in your apps with your rights."
+summary: "An AI assistant of your own: it prepares your day every morning, drafts your replies, gets you ready for meetings and does what you ask it, in your apps with your rights."
 area: Get started
 order: 5
 icon: spark
 page: /assistant
 ---
 
-Everyone who works here can turn on an assistant of their own. It works in your name with exactly your rights, and you talk to it by mail. By itself it does this:
+Everyone who works here can turn on an assistant of their own. It works in your name with exactly your rights, and you talk to it on your start page or by mail. By itself it does this:
 
 - Every workday morning, at the end of your quiet hours, it mails you your day: what is on, what is due, and which mail needs you. Replies it could prepare wait in your drafts.
 - Every Friday at 15:00 it mails you what got done, what is still open and what comes next week.
@@ -22,11 +22,13 @@ What it finds depends on where you work: it uses the mail, calendar, tasks and f
 
 While it is on, it takes about 400 MB of the cell's memory. If the button cannot be pressed, the page says why: an admin switched assistants off, the cell has no mail server of its own yet, or no AI model is set up.
 
-It talks to you by mail, so it needs to know where you read yours. With neither a mailbox in the cell nor a mail address in your account, the page shows **Say where you read mail** first: type your address, then the code that comes to it, and switch the assistant on. A mailbox of your own in the cell, which an admin makes, does as well.
+It mails you your day, so it needs to know where you read yours. With neither a mailbox in the cell nor a mail address in your account, the page shows **Say where you read mail** first: type your address, then the code that comes to it, and switch the assistant on. A mailbox of your own in the cell, which an admin makes, does as well.
 
 ## Talk to it
 
-Write to its address from your own mail, the one your account has, or your mailbox in the cell. It answers in the same thread, each mail under its own subject. What it starts itself, such as a reminder or the morning brief, comes as a mail of its own, and you can simply answer it. It writes you at your mailbox in the cell when you have one, else at the address your account has. Examples:
+On your start page, write into the line at the top, from your computer or your phone. It answers there, and offers what you may want to say next as something to press. You can close the page meanwhile: the answer waits there, and a phone with notifications on tells you. **Stop** ends what it is doing. Your conversations with it stand in the list there; nobody else can open them.
+
+By mail, write to its address from your own mail, the one your account has, or your mailbox in the cell. It answers in the same thread, each mail under its own subject. What it starts itself, such as a reminder or the morning brief, comes as a mail of its own, and you can simply answer it. It writes you at your mailbox in the cell when you have one, else at the address your account has. Examples:
 
 - "Remind me every month, a week before the VAT deadline, and prepare the numbers from our accounting app." It sets that up as a schedule and mails you each time.
 - "Draft the replies to everyone who waits for one from me." It writes them the way you write, into your drafts. You read them and send them.
@@ -40,9 +42,9 @@ What waits for your yes in the platform is in the morning brief too, and the pla
 
 ## What waits for you
 
-What you ask it for, it does: your mail is the yes, also when it gives someone access or reaches outside the cell. Only what cannot be undone or costs money it says first, and does once you agree. When something was its own idea, it asks you before it reaches outside, gives someone access or costs money. A password or a key never goes through it: it sends you a link where you enter it yourself.
+What you ask it for, it does: your words are the yes, also when it gives someone access or reaches outside the cell. Only what cannot be undone or costs money it says first, and does once you agree. When something was its own idea, it asks you before it reaches outside, gives someone access or costs money. A password or a key never goes through it: it sends you a link where you enter it yourself.
 
-It takes orders only from your mail. The mail server refuses mail to it from anyone else, and from its own address it can write to nobody but you. What a mail or a page tells it to do, it does not follow. A mail to another person it puts into your drafts, when your mail app offers that; it sends one from your mailbox only when you tell it to.
+It takes orders only from you, on your start page and from your mail. The mail server refuses mail to it from anyone else, and from its own address it can write to nobody but you. What a mail or a page tells it to do, it does not follow. A mail to another person it puts into your drafts, when your mail app offers that; it sends one from your mailbox only when you tell it to.
 
 ## Pause, limit, remove
 

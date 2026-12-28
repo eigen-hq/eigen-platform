@@ -109,8 +109,8 @@ func TestEveryCallerReadsOnlyWhatIsForThem(t *testing.T) {
 	filters := map[string][]string{"app": {"hr", "bensdiary"}, "for": {"MARK", "ben"}, "q": {"MARK"}, "contains": {"MARK"}, "name": {"ben"}, "all": {"true"}, "waits": {"true"}}
 	read := map[string]map[string][]string{}
 	for op := range theOperations(t) {
-		// Two never end; what operations there are is no secret.
-		if op.Method != http.MethodGet || op.ID == "events" || op.ID == "streamTask" || op.ID == "findOperation" {
+		// Three never end; what operations there are is no secret.
+		if op.Method != http.MethodGet || op.ID == "events" || op.ID == "streamTask" || op.ID == "streamMyTalk" || op.ID == "findOperation" {
 			continue
 		}
 		queries := []map[string]string{nil}

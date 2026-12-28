@@ -443,6 +443,8 @@ replaceDeployPackages
 replacePassword
   Das alte Passwort von {on} ungültig machen
   Das alte Passwort von der Plattform ungültig machen
+replyMyTalk
+  Mit dem eigenen Assistenten sprechen
 replyTask
   Einem Agenten antworten
 reportDevice
@@ -668,8 +670,12 @@ startExportDownload
   Einen Export von allem herunterladen
 startMoveIn
   Den Einzug beginnen
+startMyTalk
+  Mit dem eigenen Assistenten sprechen
 startSwitchover
   Den Umzug vom alten Anbieter beginnen
+stopMyTalk
+  Den eigenen Assistenten stoppen
 stopSwitchover
   Den Umzug vom alten Anbieter stoppen
 stopTask

@@ -389,7 +389,9 @@ type Server struct {
 	// the internet (E-438). Tests set it.
 	FetchDocument func(ctx context.Context, address string) ([]byte, error)
 	firstAccount  sync.Mutex
-	meta          atomic.Pointer[metadata]
+	// talks is held while what is kept of a conversation changes (E-1603).
+	talks sync.Mutex
+	meta  atomic.Pointer[metadata]
 	// Ending ends once this pod is to stop: what streams then ends with it
 	// (following), what else runs has minutes to finish. nil: never.
 	Ending context.Context

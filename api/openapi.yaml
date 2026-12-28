@@ -10749,6 +10749,120 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "204": {description: Removed or being removed.}
+  /v0/me/assistant/talks:
+    get:
+      operationId: listMyTalks
+      x-asked: what did I talk about with my assistant; my conversations with my assistant
+      description: >-
+        The caller's conversations with their own assistant (E-1603), the newest first,
+        without what was said in each (getMyTalk). They live in the assistant alone: no
+        admin and no other app reads them, and they go when it is removed.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The conversations., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/MyTalk"}}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: startMyTalk
+      x-asked: ask my assistant; tell my assistant to do something; talk to my assistant
+      description: >-
+        Says something to the caller's own assistant in a new conversation (E-1603). It
+        works on it by itself, in their apps and with their rights; getMyTalk has the
+        answer once state is no longer running. What they say counts as their yes, as in a
+        mail to it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: {type: string, minLength: 1, maxLength: 4000, description: "What the person says."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The conversation., content: {application/json: {schema: {$ref: "#/components/schemas/MyTalk"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/talks/{id}:
+    parameters: [{$ref: "#/components/parameters/talk"}]
+    get:
+      operationId: getMyTalk
+      x-verbatim: true
+      x-asked: what did my assistant answer
+      description: >-
+        One of the caller's conversations with their own assistant (E-1603): what was said,
+        what it did, and whether it still works on an answer.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The conversation., content: {application/json: {schema: {$ref: "#/components/schemas/MyTalk"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/talks/{id}/messages:
+    parameters: [{$ref: "#/components/parameters/talk"}]
+    post:
+      operationId: replyMyTalk
+      x-asked: answer my assistant; tell my assistant something more
+      description: >-
+        Says something more in a conversation with the caller's own assistant (E-1603).
+        While it still works on an answer, it reads this next.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: {type: string, minLength: 1, maxLength: 4000, description: "What the person says."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The conversation., content: {application/json: {schema: {$ref: "#/components/schemas/MyTalk"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/talks/{id}/stop:
+    parameters: [{$ref: "#/components/parameters/talk"}]
+    post:
+      operationId: stopMyTalk
+      x-asked: my assistant should stop what it is doing
+      description: >-
+        Stops what the caller's own assistant is doing in a conversation (E-1603). What it
+        did until then stays done.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The conversation., content: {application/json: {schema: {$ref: "#/components/schemas/MyTalk"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/talks/{id}/stream:
+    parameters: [{$ref: "#/components/parameters/talk"}]
+    get:
+      operationId: streamMyTalk
+      x-closed: "a live stream; getMyTalk says the same when asked"
+      description: >-
+        Server-sent events: what the caller's own assistant does and says as it happens, one
+        JSON `RunEvent` each, as streamTask sends them. A step that starts or ends and an
+        answer that ends are read with getMyTalk. The stream ends with the answer.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Event stream., content: {text/event-stream: {schema: {type: string}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/me/assistant/signin:
     post:
       operationId: finishAssistantSignin
@@ -10776,8 +10890,8 @@ paths:
     get:
       operationId: getMyTools
       x-asked: >-
-        which of my own tools are connected; connect gmail; connect google calendar; connect notion, slack,
-        jira or todoist; let my assistant into my private calendar; tools outside the company
+        which of my own tools are connected; connect gmail; connect google calendar; connect notion or
+        slack; let my assistant into my private calendar; tools outside the company
       description: >-
         The tools outside the cell the caller connected for their assistants (E-1602), such as
         Gmail or Notion, and those one connects with a click. An offer with login waits until the
@@ -11990,6 +12104,11 @@ components:
       in: path
       required: true
       schema: {type: string, maxLength: 253}
+    talk:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, maxLength: 64}
     task:
       name: name
       in: path
@@ -16810,6 +16929,20 @@ components:
       properties:
         rating: {type: string, enum: [up, down]}
         comment: {type: string, maxLength: 1000, description: "What was good or missing, in the person's words."}
+    MyTalk:
+      type: object
+      additionalProperties: false
+      description: A conversation of a person with their own assistant.
+      required: [id, title, at, state]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        at: {type: string, format: date-time, description: When something was last said.}
+        state: {type: string, enum: [running, done, failed, stopped], description: "running: it works on an answer; else how the last one ended."}
+        why: {type: string, description: Why the last answer failed.}
+        queued: {type: array, items: {type: string}, description: What the person said that it reads next.}
+        next: {type: array, items: {type: string}, description: "What the person may want to say now: one goes back as it is with replyMyTalk."}
+        entries: {type: array, items: {$ref: "#/components/schemas/TranscriptEntry"}, description: "What was said and done, as listTaskItems has it for a task, without what the tools answered; not in a list."}
     TranscriptEntry:
       type: object
       additionalProperties: false

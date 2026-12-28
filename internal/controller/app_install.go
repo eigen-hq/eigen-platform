@@ -331,6 +331,11 @@ func (p *installPass) values(ctx context.Context) (string, error) {
 		secrets[name] = "secret-" + name
 	}
 	p.data["secrets"] = secrets
+	if p.app.Spec.IsAssistant() {
+		if err := p.assistantKey(ctx); err != nil {
+			return "", err
+		}
+	}
 	if k := p.app.Spec.Access.Auth.AdminKey; k != nil {
 		// The key of the app's admin, made once (E-596): the app takes it
 		// from the manifest, the API calls the app with it for admins.
