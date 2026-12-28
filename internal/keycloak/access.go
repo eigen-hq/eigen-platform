@@ -449,11 +449,15 @@ func (c *Client) EnsureAccess(ctx context.Context, slug string, groups []string,
 	}
 	want := map[string]bool{} // "groups/<id>" or "users/<id>"
 	if owner != "" {
-		u, err := c.user(ctx, owner)
+		// An owner whose account was removed holds nothing: nobody gets in, and
+		// a change under way goes on to its end, so the app can go as well.
+		u, err := c.findUser(ctx, owner)
 		if err != nil {
 			return err
 		}
-		want["users/"+u.ID] = true
+		if u != nil {
+			want["users/"+u.ID] = true
+		}
 	} else {
 		all, err := c.groups(ctx)
 		if err != nil {

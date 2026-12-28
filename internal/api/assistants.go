@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -101,6 +102,16 @@ func (s *Server) getAssistants(w http.ResponseWriter, r *http.Request, c *Caller
 	as, err := s.Identity.Assistants(r.Context(), c.Username)
 	if err != nil {
 		return identityError(err)
+	}
+	// Their own goes by the name they gave it.
+	if own, err := s.assistantOf(r.Context(), c.Username); err != nil {
+		return err
+	} else if own != nil {
+		for i := range as {
+			if as[i].ID == keycloak.AssistantPrefix+own.Name {
+				as[i].Name = cmp.Or(own.Spec.Title, own.Name)
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, as)
 	return nil

@@ -57,7 +57,7 @@ On **Your assistant**:
 - **Update now** stands there when there is something new for it. It installs by itself overnight anyway. It is backed up first, is away for a few minutes and keeps its memory.
 - **Remove** asks once more and names what goes: what it learned about you, its schedules, its mailbox and every mail in it. **Yes, remove it and its memory** cannot be undone; you can turn on a new one later, which starts from nothing.
 
-It also shows under **Signed in with your account** as "Your assistant in the cell". Signing it out there stops it from working in your apps until you press **Sign it in again** on its card.
+It also shows under **Signed in with your account** by its name. Signing it out there stops it from working in your apps until you press **Sign it in again** on its card.
 
 ## Everyone's assistants
 
