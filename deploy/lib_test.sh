@@ -1904,6 +1904,7 @@ check "the next update looks anew" "files" "$(mkdir "$tmp/rel.old"; paste -sd, "
 rmdir "$tmp/rel.old" 2>/dev/null || rm -rf "$tmp/rel.old"
 check "a first run or one by hand keeps its list to itself" "chat,files:no" "$(paste -sd, "$(CELL_STEP_DIR=$tmp/first ran_before "$tmp/rel")"):$([ -e "$tmp/rel/.ran" ] && echo yes || echo no)"
 check "a release under which everything runs again works" "0:" "$(CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 && echo 0:)"
+check "an app in an update of its own is not waited for" "0:" "$(FAKE_CHAT=Updating CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 && echo 0:)"
 check "an app that ran before and does not now is named" "these apps ran before and do not now: chat:1" "$(FAKE_CHAT=NeedsAttention CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 | tr '\n' :; echo "${PIPESTATUS[0]}")"
 check "a sign-in that does not answer is named" "auth.c.x does not answer:1" "$(FAKE_DOWN=auth. CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 | tr '\n' :; echo "${PIPESTATUS[0]}")"
 unset -f curl sleep kubectl
