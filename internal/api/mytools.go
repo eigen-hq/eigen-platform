@@ -43,6 +43,8 @@ import (
 // comes from the tool itself; this is what it cannot say.
 type knownTool struct {
 	Name, Title, URL string
+	// For is what people use it for, one word of a fixed few.
+	For string
 	// Login names the registration of the company it needs, because its maker
 	// lets no program sign up by itself; "" for none. Tools of one maker
 	// share it.
@@ -57,8 +59,10 @@ type knownTool struct {
 
 // knownTools are they, in the order people see them, and toolLogins the
 // makers who want the company to register once. Both are data (mytools.json):
-// names, not words of ours. Each address and the way it signs in was looked at
-// on 2026-12-28. Gmail reads and writes drafts, sending stays with the person;
+// names, not words of ours. The first are the ones the page shows at once.
+// Each was tried up to its maker's sign-in page on 2026-12-29, and
+// TestKnownToolsLetUsIn tries them again (E-1623). One that moves money is not
+// among them, its person can still connect it by its address. Gmail reads and writes drafts, sending stays with the person;
 // Google knows no offline_access, its extra makes a sign-in last. Slack finds
 // and reads what the person can read, and writes as them.
 var knownTools, toolLogins = func() ([]knownTool, []toolLogin) {
@@ -302,6 +306,7 @@ type myToolView struct {
 type toolOffer struct {
 	Name  string `json:"name"`
 	Title string `json:"title"`
+	For   string `json:"for"`
 	// Login names the registration that is still missing.
 	Login string `json:"login,omitempty"`
 }
@@ -360,7 +365,7 @@ func (s *Server) myToolsView(ctx context.Context, c *Caller) (*myToolsView, erro
 		if slices.ContainsFunc(all, func(t myTool) bool { return t.Known == k.Name }) {
 			continue
 		}
-		o := toolOffer{Name: k.Name, Title: k.Title}
+		o := toolOffer{Name: k.Name, Title: k.Title, For: k.For}
 		if k.Login != "" && logins[k.Login] == nil {
 			o.Login = k.Login
 		}
@@ -507,7 +512,7 @@ func (s *Server) connectMyTool(w http.ResponseWriter, r *http.Request, c *Caller
 		}
 		if err := m.register(ctx, &t, cmp.Or(strings.Join(strings.Fields(company), " "), cfg.Domain), back); err != nil {
 			// Figma, for one, keeps a list of the programs it lets in.
-			if said := (signinSaid{}); errors.As(err, &said) && (said.status == http.StatusForbidden || said.status == http.StatusUnauthorized) {
+			if said := (signinSaid{}); errors.As(err, &said) && (said.status == http.StatusForbidden || said.status == http.StatusUnauthorized || said.code == "invalid_redirect_uri") {
 				return errorf(http.StatusConflict, "%s lets in only programs it knows | Your assistant is not one of them. | Only its maker can change that. | raw: %v", t.Title, err)
 			}
 			return cannotConnect(t.Title, err)

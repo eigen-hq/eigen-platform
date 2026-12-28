@@ -11217,7 +11217,8 @@ paths:
       operationId: getMyTools
       x-asked: >-
         which of my own tools are connected; connect gmail; connect google calendar; connect notion or
-        slack; let my assistant into my private calendar; tools outside the company
+        slack; let my assistant into my private calendar; tools outside the company; which tools can I
+        connect; does it work with jira, trello, todoist, miro or mailchimp
       description: >-
         The tools outside the cell the caller connected for their assistants (E-1602), such as
         Gmail or Notion, and those one connects with a click. An offer with login waits until the
@@ -12728,10 +12729,11 @@ components:
     ToolOffer:
       type: object
       additionalProperties: false
-      required: [name, title]
+      required: [name, title, for]
       properties:
         name: {type: string}
         title: {type: string}
+        for: {type: string, enum: [mail, calendar, chat, files, notes, tasks, meetings, customers, contracts, marketing, forms, websites, design, texts, data, automation, software], description: What people use it for.}
         login: {type: string, description: "The maker the company has to register with first."}
     ToolLogin:
       type: object

@@ -9,6 +9,7 @@
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import ToolLogin from "./ToolLogin.svelte";
@@ -109,14 +110,43 @@
   let address = $state("");
   let register = $state<S["ToolLogin"] | null>(null);
   const tools = $derived(all?.tools ?? []);
-  const ready = $derived((all?.offers ?? []).filter((o) => !o.login));
-  const waiting = $derived((all?.offers ?? []).filter((o) => o.login));
+  const offers = $derived(all?.offers ?? []);
+  const waiting = $derived(offers.filter((o) => o.login));
+
+  // Many are offered (E-1623): the best known at once, the rest by a search or one click.
+  const FIRST = 8;
+  const uses: Record<S["ToolOffer"]["for"], string> = {
+    mail: "Mail",
+    calendar: "Calendar",
+    chat: "Chat",
+    files: "Files",
+    notes: "Notes",
+    tasks: "Tasks",
+    meetings: "Meetings",
+    customers: "Customers",
+    contracts: "Contracts",
+    marketing: "Marketing",
+    forms: "Forms",
+    websites: "Websites",
+    design: "Design",
+    texts: "Translation",
+    data: "Data",
+    automation: "Automation",
+    software: "Software",
+  };
+  let search = $state("");
+  let whole = $state(false);
+  const wanted = $derived(search.trim().toLowerCase());
+  const found = $derived(wanted ? offers.filter((o) => `${o.title} ${uses[o.for]}`.toLowerCase().includes(wanted)) : offers);
+  const ready = $derived(found.filter((o) => !o.login));
+  const shown = $derived(wanted || whole ? ready : ready.slice(0, FIRST));
+  const later = $derived(found.filter((o) => o.login));
 </script>
 
 {#snippet tile(o: S["ToolOffer"], onclick?: () => void)}
   <button type="button" disabled={!!busy || !onclick} class:busy={busy === o.name} {onclick}>
     <AppIcon title={o.title} mark={mark([o.name, o.title])} size={44} />
-    <span>{busy === o.name ? "Opening …" : o.title}</span>
+    <span>{busy === o.name ? "Opening …" : o.title}<small>{uses[o.for]}</small></span>
   </button>
 {/snippet}
 
@@ -143,13 +173,16 @@
   {#if said}<p class="small" role="status">{said}</p>{/if}
 
   {#if all}
-    {#if ready.length}<div class="tiles" class:gap={tools.length > 0}>{#each ready as o (o.name)}{@render tile(o, () => connect(o.name, o.title, { name: o.name }))}{/each}</div>{/if}
-    {#if waiting.length}
+    <label class="find" class:gap={tools.length > 0}><Icon name="search" size={16} /><input type="search" bind:value={search} placeholder="Search tools" aria-label="Search tools" autocomplete="off" /></label>
+    {#if shown.length}<div class="tiles">{#each shown as o (o.name)}{@render tile(o, () => connect(o.name, o.title, { name: o.name }))}{/each}</div>{/if}
+    {#if shown.length < ready.length}<button type="button" class="b all" onclick={() => (whole = true)}>Show all {ready.length}</button>{/if}
+    {#if later.length}
       <p class="cap">{admin ? "Set up once for everyone" : "Your IT has to set these up first"}</p>
       <div class="tiles" class:off={!admin}>
-        {#each waiting as o (o.name)}{@render tile(o, admin ? () => (register = all?.logins?.find((l) => l.name === o.login) ?? null) : undefined)}{/each}
+        {#each later as o (o.name)}{@render tile(o, admin ? () => (register = all?.logins?.find((l) => l.name === o.login) ?? null) : undefined)}{/each}
       </div>
     {/if}
+    {#if wanted && !found.length}<p class="small" role="status">No tool found</p>{/if}
     {#if keyFor}{@const k = keyFor}
       <form class="frm by" {@attach (f) => (f.scrollIntoView({ block: "center" }), f.querySelector("input")?.focus())} onsubmit={(e) => (e.preventDefault(), connect("key", k.title, { ...k.body, key: key.trim() }))}>
         <label>Key from your {k.title} account<input type="password" bind:value={key} required maxlength="4000" autocomplete="off" disabled={!!busy} /></label>
@@ -175,8 +208,44 @@
     grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
     gap: 4px;
   }
-  .tiles.gap {
+  .tiles small {
+    display: block;
+    margin-top: 2px;
+    font-size: inherit;
+    font-weight: 400;
+    color: var(--mute);
+  }
+  .find {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    margin-bottom: var(--s3);
+    padding: 0 16px;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    color: var(--mute);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  .find.gap {
     margin-top: var(--s4);
+  }
+  .find:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .find input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-sm);
+  }
+  .all {
+    margin-top: var(--s3);
   }
   .tiles button {
     display: grid;

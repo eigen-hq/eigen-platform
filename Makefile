@@ -80,6 +80,9 @@ edge: ## Ask the cell's real ingress as a stranger: plain HTTP, an app's rules i
 console-mock: ## Show the console without a cell, on made-up data (http://localhost:5210)
 	cd console && npm ci --no-audit --no-fund && npm run mock
 
+tools-live: ## Ask the makers of the tools people connect (internal/api/mytools.json) whether they still let us in (20 s, real sign-ups; by hand)
+	LIVE_TOOLS=1 go test ./internal/api -count=1 -run TestKnownToolsLetUsIn -v
+
 console-test: ## What the console's pages do with answers no cell gives when asked, in a browser on made-up data (30 s; RUN="stops" takes some)
 	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
 	@cd console && npm run --silent pages -- $(if $(RUN),-g '$(RUN)')

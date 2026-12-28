@@ -118,7 +118,7 @@ func TestMyToolsShareGrant(t *testing.T) {
 	})
 	was := knownTools
 	t.Cleanup(func() { knownTools = was })
-	knownTools = []knownTool{{Name: "gmail", Title: "Gmail", URL: o.URL + "/gmail", Login: "google"}, {Name: "google-calendar", Title: "Google Calendar", URL: o.URL + "/cal", Login: "google"}}
+	knownTools = []knownTool{{Name: "gmail", Title: "Gmail", For: "mail", URL: o.URL + "/gmail", Login: "google"}, {Name: "google-calendar", Title: "Google Calendar", For: "calendar", URL: o.URL + "/cal", Login: "google"}}
 	h.do("PUT", "/v0/tool-logins/google", "admin", map[string]any{"clientId": "c", "clientSecret": "s"})
 	connect := func(name string) {
 		t.Helper()
