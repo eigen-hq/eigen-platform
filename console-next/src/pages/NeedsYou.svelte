@@ -8,9 +8,16 @@
   import DoIcon from "phosphor-svelte/lib/HandIcon";
   import type { components } from "$lib/api/schema";
   import { read } from "$lib/api/read.svelte";
-  import { appTitle, byWhom, logoNames } from "$lib/say";
+  import { appTitle, byWhom, logoNames, plain } from "$lib/say";
   import { day, holds, stamp, under, when } from "$lib/words";
-  import { router } from "../shell/router.svelte";
+  import { make, send } from "$lib/api/write";
+  import LaterIcon from "phosphor-svelte/lib/ClockIcon";
+  import OpenIcon from "phosphor-svelte/lib/ArrowSquareOutIcon";
+  import Answers from "./needs/Answers.svelte";
+  import More from "../parts/More.svelte";
+  import ToApp from "../parts/ToApp.svelte";
+  import Tool from "../parts/Tool.svelte";
+  import { closed, go, router } from "../shell/router.svelte";
   import Fact from "../parts/Fact.svelte";
   import Logo from "../parts/Logo.svelte";
   import Page from "../parts/Page.svelte";
@@ -60,6 +67,21 @@
           ? { empty: "Nothing to do", emptyText: "Questions, and what only you can do, show up here." }
           : { empty: "Nothing needs you", emptyText: "Your apps are looked after. What needs you shows up here." };
   const open = $derived(items.find((i) => i.id === router.open));
+  /** What was open is answered and gone: its address goes with it, unless they went on to another one. */
+  const leave = () => router.open && !open && go(closed());
+
+  /** Until when one puts something off: the next mornings, and this evening while it is ahead. */
+  function times() {
+    const at = (days: number, hour: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return d; };
+    const today = new Date(), monday = (8 - today.getDay()) % 7 || 7;
+    return [
+      ...(today.getHours() < 17 ? [{ label: "This evening", at: at(0, 18) }] : []),
+      { label: "Tomorrow morning", at: at(1, 8) },
+      ...(monday > 1 ? [{ label: "Monday morning", at: at(monday, 8) }] : []),
+      { label: "In a month", at: at(30, 0) },
+    ];
+  }
+  const putOffTill = async (i: Item, until?: Date) => (await make(() => send("post", "/v0/inbox/snooze", { body: { item: i.id, until: until?.toISOString() } }))) && leave();
 </script>
 
 {#snippet mark(i: Item)}
@@ -75,7 +97,7 @@
     {parts}
     {mark}
     key={(i) => i.id}
-    name={(i) => i.title}
+    name={(i) => plain(i.title)}
     columns={[
       { label: "App", width: "w-32", from: "lg", text: about },
       { label: "From", width: "w-32", from: "md", text: from },
@@ -85,35 +107,22 @@
   />
   {#snippet panel()}
     {#if open}
-      <Panel title={about(open)}>
+      <Panel title={plain(open.title)}>
         {#snippet mark()}{@render mark_(open)}{/snippet}
-        <p class="px-1 py-1.5 font-medium text-balance">{open.title}</p>
-        {#if open.why}<p class="px-1 pb-2 whitespace-pre-wrap text-muted-foreground">{open.why}</p>{/if}
+        <Fact label="About" text={about(open)} />
         <Fact label="From" text={from(open)} />
         <Fact label="Since" text={stamp(open.at)} />
         <Fact label="Put off until" text={stamp(open.later)} />
         <Fact label="Due" text={stamp(open.due)} />
-        {#each open.with ?? [] as w}
-          <Fact label={w.name} text={w.value === null || w.value === undefined ? "Nothing" : w.value === true ? "Yes" : w.value === false ? "No" : String(w.value)} />
-        {/each}
-        {#if open.means}
-          <Part title="What a yes means"><p class="px-1 py-1.5">{open.means}</p></Part>
+        {#if open.why && open.kind !== "request"}
+          <Part title="Why"><p class="px-1 py-1.5 whitespace-pre-wrap">{plain(open.why)}</p></Part>
         {/if}
-        {#if open.does?.length}
-          <Part title="What a yes does" count={open.does.length}>
-            <ol class="flex flex-col gap-1">
-              {#each open.does as step, i (i)}
-                <li class="flex min-h-8 gap-3 px-1 py-1.5">
-                  <span class="w-6 shrink-0 text-center font-mono text-xs leading-5 text-muted-foreground">{i + 1}</span>
-                  <span class="min-w-0 flex-1">{step.says}{#if step.means}<span class="block text-muted-foreground">{step.means}</span>{/if}</span>
-                </li>
-              {/each}
-            </ol>
-          </Part>
-        {/if}
-        {#if open.text}
-          <Part title="Word for word"><p class="px-1 py-1.5 whitespace-pre-wrap">{open.text}</p></Part>
-        {/if}
+        {#key open.id}<Answers item={open} ondone={leave} />{/key}
+        {#snippet foot()}
+          {#if open.url}<Tool label="Open it in the app" icon={OpenIcon} href={open.url} />{/if}
+          <ToApp apps={apps.value} app={open.app} />
+          {#if open.later}<Tool label="Bring it back now" icon={LaterIcon} on does={() => putOffTill(open)} />{:else}<More label="Put it off" icon={LaterIcon} deeds={times().map((t) => ({ label: t.label, icon: LaterIcon, does: () => putOffTill(open, t.at) }))} />{/if}
+        {/snippet}
       </Panel>
     {/if}
   {/snippet}

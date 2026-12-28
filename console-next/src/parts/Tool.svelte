@@ -28,7 +28,7 @@
 </script>
 
 {#if "href" in is}
-  <Button variant="ghost" size="icon" class={look as never} href={is.href} onclick={is.href.startsWith("/") ? (follow as never) : undefined} aria-label={label} title={label}><is.icon /></Button>
+  <Button variant="ghost" size="icon" class={look as never} href={is.href} target={is.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" onclick={is.href.startsWith("/") ? (follow as never) : undefined} aria-label={label} title={label}><is.icon /></Button>
 {:else if "copies" in is}
   <Button variant="ghost" size="icon" class={look as never} onclick={() => copy(is.copies)} aria-label={label} title={copied ? "Copied" : label}>{#if copied}<DoneIcon />{:else}<CopyIcon />{/if}</Button>
   <span class="sr-only" role="status">{copied ? "Copied" : ""}</span>

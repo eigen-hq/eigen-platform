@@ -43,7 +43,7 @@ export function requests(c: Cell, now: number): S["Request"][] {
     const e = c.catalog.find((x) => x.name === name)!;
     return { name, title: called(e), description: e.description };
   };
-  const of = (name: string) => called([...c.apps, ...c.catalog].find((x) => x.name === name)!);
+  const of = (name: string) => called([...c.apps, ...c.catalog].find((x) => x.name === name) ?? { name });
   return [
     base("request-tasks", of("kaneo"), 2 * HOUR, {
       waits: true, catalog: "kaneo",

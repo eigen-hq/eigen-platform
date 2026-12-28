@@ -4,6 +4,11 @@
   import { holds, stamp } from "$lib/words";
   import type { Standing } from "../parts/Stand.svelte";
   import { router } from "../shell/router.svelte";
+  import { admin } from "$lib/rights";
+  import { patch } from "./app/deeds";
+  import Go from "../parts/Go.svelte";
+  import Notice from "../parts/Notice.svelte";
+  import ToApp from "../parts/ToApp.svelte";
   import Fact from "../parts/Fact.svelte";
   import Logo from "../parts/Logo.svelte";
   import Page from "../parts/Page.svelte";
@@ -13,7 +18,7 @@
   import Stand from "../parts/Stand.svelte";
 
   type Row = components["schemas"]["Vulnerabilities"]["apps"][number];
-  const scan = read("/v0/vulnerabilities");
+  const scan = read("/v0/vulnerabilities"), apps = read("/v0/apps"), me = read("/v0/whoami");
   let find = $state("");
   const all = $derived(scan.value?.apps ?? []);
   const bad = (a: Row) => (a.check?.counts?.critical ?? 0) + (a.check?.counts?.high ?? 0);
@@ -26,6 +31,9 @@
     { title: "Not looked at yet", items: shown.filter((a) => !a.check) },
   ]);
   const open = $derived(all.find((a) => a.app === router.open));
+  const a = $derived(apps.value?.find((x) => x.name === open?.app));
+  /** A version that closes some is there, and not here yet. */
+  const ready = (r: Row) => !!r.check?.update && fixed(r) > 0 && a?.version !== r.check.update;
   const levels = [["critical", "Critical"], ["high", "High"], ["medium", "Medium"], ["low", "Low"], ["unknown", "Not rated"]] as const;
 </script>
 
@@ -50,6 +58,11 @@
     {#if open}
       <Panel title={open.title}>
         {#snippet mark()}<Logo names={[open.app]} title={open.title} />{/snippet}
+        {#if a && ready(open) && admin(me.value)}
+          <Notice title="A new version closes some of them" text={open.takesUpdates ? "It comes by itself in the night. You can also take it now." : "It is backed up first, and goes back by itself if it does not work."}>
+            <Go does={() => patch(a, { version: open.check!.update }, `version ${open.check!.update}, which closes known vulnerabilities, from the console`)}>Update to {open.check!.update}</Go>
+          </Notice>
+        {/if}
         <Fact label="State">{@render stand(open)}</Fact>
         <Fact label="Update" text={open.check?.update ? `Version ${open.check.update}` : undefined} />
         <Fact label="Looked at" text={stamp(open.check?.at)} />
@@ -62,6 +75,7 @@
             {/each}
           </Part>
         {/if}
+        {#snippet foot()}<ToApp apps={apps.value} app={open.app} />{/snippet}
       </Panel>
     {/if}
   {/snippet}

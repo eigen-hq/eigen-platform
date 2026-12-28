@@ -23,6 +23,7 @@ import CertificateIcon from "phosphor-svelte/lib/CertificateIcon";
 import ChangesIcon from "phosphor-svelte/lib/GitCommitIcon";
 import DomainIcon from "phosphor-svelte/lib/GlobeIcon";
 import SignInIcon from "phosphor-svelte/lib/KeyIcon";
+import RulesIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
 import DeviceIcon from "phosphor-svelte/lib/LaptopIcon";
 import TasksIcon from "phosphor-svelte/lib/ListChecksIcon";
 import AgentIcon from "phosphor-svelte/lib/RobotIcon";
@@ -135,6 +136,7 @@ export const GROUPS: Group[] = [
           { href: "/backups", label: "Apps", icon: AppsIcon },
           { href: "/backups/history", label: "History", icon: BackupsIcon },
           { href: "/backups/places", label: "Where they lie", icon: KeptIcon },
+          { href: "/backups/rules", label: "Rules", icon: RulesIcon },
         ],
       },
       {
@@ -145,6 +147,7 @@ export const GROUPS: Group[] = [
           { href: "/security", label: "Sign-in", icon: SignInIcon },
           { href: "/security/vulnerabilities", label: "Vulnerabilities", icon: WeakIcon },
           { href: "/security/changes", label: "Changes", icon: ChangesIcon },
+          { href: "/security/rules", label: "Rules", icon: RulesIcon },
         ],
       },
     ],

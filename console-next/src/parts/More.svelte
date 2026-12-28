@@ -10,14 +10,14 @@
   import DotsIcon from "phosphor-svelte/lib/DotsThreeVerticalIcon";
   import { Button } from "$lib/components/ui/button";
   import * as Menu from "$lib/components/ui/dropdown-menu";
-  let { deeds, label = "More" }: { deeds: Deed[]; label?: string } = $props();
+  let { deeds, label = "More", icon: Icon = DotsIcon }: { deeds: Deed[]; label?: string; icon?: Component<{ weight?: "bold" | "regular" }> } = $props();
   let button = $state<HTMLElement | null>(null);
   const sorts = $derived([deeds.filter((d) => !d.bad), deeds.filter((d) => d.bad)].filter((s) => s.length));
 </script>
 
 <Menu.Root>
   <Menu.Trigger bind:ref={button}>
-    {#snippet child({ props })}<Button {...props} variant="ghost" size="icon" aria-label={label} title={label} class="pointer-coarse:size-9"><DotsIcon weight="bold" /></Button>{/snippet}
+    {#snippet child({ props })}<Button {...props} variant="ghost" size="icon" aria-label={label} title={label} class="pointer-coarse:size-9"><Icon weight={Icon === DotsIcon ? "bold" : "regular"} /></Button>{/snippet}
   </Menu.Trigger>
   <Menu.Content align="end" class="w-auto min-w-48">
     {#each sorts as s, i (i)}

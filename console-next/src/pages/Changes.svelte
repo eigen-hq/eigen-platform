@@ -1,8 +1,16 @@
 <script lang="ts">
   import { read } from "$lib/api/read.svelte";
   import { appTitle, byWhom, changeStands, changeTitle, logoNames, type Change } from "$lib/say";
-  import { holds, stamp, upper, when } from "$lib/words";
+  import { holds, stamp, when } from "$lib/words";
   import { router } from "../shell/router.svelte";
+  import UndoIcon from "phosphor-svelte/lib/ArrowCounterClockwiseIcon";
+  import { carry, said, send } from "$lib/api/write";
+  import { admin } from "$lib/rights";
+  import { ask } from "../shell/asked.svelte";
+  import Decide from "../parts/Decide.svelte";
+  import Part from "../parts/Part.svelte";
+  import ToApp from "../parts/ToApp.svelte";
+  import Tool from "../parts/Tool.svelte";
   import Fact from "../parts/Fact.svelte";
   import Logo from "../parts/Logo.svelte";
   import Page from "../parts/Page.svelte";
@@ -11,7 +19,7 @@
   import Rows from "../parts/Rows.svelte";
   import Stand from "../parts/Stand.svelte";
 
-  const changes = read("/v0/changes"), apps = read("/v0/apps"), users = read("/v0/users");
+  const changes = read("/v0/changes"), apps = read("/v0/apps"), users = read("/v0/users"), me = read("/v0/whoami");
   let find = $state("");
   const all = $derived(changes.value ?? []);
   const app = (c: Change) => appTitle(apps.value, c.app);
@@ -23,6 +31,9 @@
     { title: "Before", items: shown.filter((c) => !waits(c)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) },
   ]);
   const open = $derived(all.find((c) => c.name === router.open));
+  const undoable = (c: Change) => admin(me.value) && ["update", "restore"].includes(c.action) && c.phase === "Succeeded" && apps.value?.some((a) => a.name === c.app);
+  const undo = (at: HTMLElement, c: Change) =>
+    ask(at, { title: "Undo this?", text: `${app(c)} goes back to how it was before. It is backed up first.`, yes: "Undo it", does: () => carry(() => said(send("post", "/v0/changes/{name}/undo", { at: { name: c.name } }))) });
   const risks = { low: "Low", medium: "Medium", high: "High" };
 </script>
 
@@ -48,17 +59,21 @@
   />
   {#snippet panel()}
     {#if open}
-      <Panel title={app(open)}>
+      <Panel title={title(open)}>
         {#snippet mark()}{@render changeMark(open)}{/snippet}
-        <p class="px-1 pt-1.5 pb-2 font-medium">{title(open)}</p>
+        {#key open.name}<Decide c={open} title={title(open)} />{/key}
         <Fact label="State">{@render stand(open)}</Fact>
+        <Fact label="App" text={app(open)} />
         <Fact label="By" text={byWhom(users.value, open.requester)} />
-        <Fact label="Asked for" text={open.askedFor} />
-        <Fact label="Why it waits" text={open.whyYou && waits(open) ? upper(open.whyYou) : undefined} />
         <Fact label="Risk" text={risks[open.risk]} />
         <Fact label="Since" text={stamp(open.createdAt)} />
         <Fact label="Ended" text={stamp(open.finishedAt)} />
+        {#if open.askedFor}<Part title="What was asked for"><p class="px-1 py-1.5">{open.askedFor}</p></Part>{/if}
         <Raw text={[open.reason, open.message].filter(Boolean).join("\n\n")} />
+        {#snippet foot()}
+          <ToApp apps={apps.value} app={open.app} />
+          {#if undoable(open)}<Tool label="Undo it" icon={UndoIcon} does={(at) => undo(at, open)} />{/if}
+        {/snippet}
       </Panel>
     {/if}
   {/snippet}

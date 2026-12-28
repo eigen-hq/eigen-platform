@@ -6,12 +6,14 @@
   import * as Menu from "$lib/components/ui/dropdown-menu";
   import Busy from "./Busy.svelte";
 
-  let { label, value, options, says, onpick }: {
+  let { label, value, options, says, off = false, onpick }: {
     label: string;
     value: V;
     options: { value: V; label: string; /** What it means, where its name does not say. */ hint?: string }[];
     /** What stands there, where it is more than the picked one's name. */
     says?: string;
+    /** It is not theirs to set. */
+    off?: boolean;
     onpick: (value: V, at: HTMLElement) => Promise<unknown> | void;
   } = $props();
   let next = $state.raw<V>();
@@ -28,7 +30,7 @@
 <Menu.Root>
   <Menu.Trigger bind:ref={button}>
     {#snippet child({ props })}
-      <Button {...props} variant="ghost" disabled={next !== undefined} aria-label="{label}: {options.find((o) => o.value === shown)?.label ?? says}" class="-ml-[11px] h-auto min-h-8 max-w-full py-1.5 text-left font-normal whitespace-normal pointer-coarse:min-h-9">
+      <Button {...props} variant="ghost" disabled={off || next !== undefined} aria-label="{label}: {options.find((o) => o.value === shown)?.label ?? says}" class="-ml-[11px] h-auto min-h-8 max-w-full py-1.5 text-left font-normal whitespace-normal pointer-coarse:min-h-9">
         {(next === undefined && says) || options.find((o) => o.value === shown)?.label}
         {#if next !== undefined}<Busy />{:else}<MoreIcon data-icon="inline-end" class="text-muted-foreground" />{/if}
       </Button>

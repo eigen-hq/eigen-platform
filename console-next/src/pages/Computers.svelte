@@ -10,6 +10,7 @@
   import Panel from "../parts/Panel.svelte";
   import Raw from "../parts/Raw.svelte";
   import Tiles from "../parts/Tiles.svelte";
+  import Part from "../parts/Part.svelte";
 
   type Store = paths["/v0/device-apps"]["get"]["responses"][200]["content"]["application/json"];
   type Offer = Store["apps"][number];
@@ -52,8 +53,8 @@
     {#if open}
       <Panel title={open.name}>
         {#snippet mark()}<Logo names={logos(open)} title={open.name} />{/snippet}
-        <p class="px-1 pt-1.5 pb-3">{open.what}</p>
         <Fact label="Who has it" text={who(open) ?? "No company computer yet"} />
+        {#if open.what}<Part title="What it does"><p class="px-1 py-1.5">{open.what}</p></Part>{/if}
         <Raw text={open.id} />
       </Panel>
     {/if}

@@ -16,6 +16,7 @@
   import Raw from "../parts/Raw.svelte";
   import Rows from "../parts/Rows.svelte";
   import Stand from "../parts/Stand.svelte";
+  import Tool from "../parts/Tool.svelte";
 
   type S = components["schemas"];
   type Row = { key: string; name: string; does: string; icon: Component; stands: Standing; agent?: S["Agent"]; url?: string; for?: string[]; last?: string };
@@ -69,7 +70,6 @@
     {#if open}
       <Panel title={open.name}>
         {#snippet mark()}<open.icon class="size-5" />{/snippet}
-        {#if open.does}<p class="px-1 pt-1.5 pb-3">{open.does}</p>{/if}
         <Fact label="State">{@render stand(open)}</Fact>
         {#if open.agent}
           {@const a = open.agent}
@@ -84,7 +84,9 @@
           <Fact label="Last used" text={when(open.last)} />
           <Fact label="Address" text={open.url} />
         {/if}
+        {#if open.does}<Part title="What it does"><p class="px-1 py-1.5">{open.does}</p></Part>{/if}
         {#if open.agent?.instructions}<Part title="What it was told"><p class="px-1 py-1.5 whitespace-pre-wrap">{open.agent.instructions}</p></Part>{/if}
+        {#snippet foot()}{#if open.url}<Tool label="Copy its address" copies={open.url} />{/if}{/snippet}
       </Panel>
     {/if}
   {/snippet}

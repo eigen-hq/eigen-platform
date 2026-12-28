@@ -12,6 +12,14 @@
   import Part from "../parts/Part.svelte";
   import Rows from "../parts/Rows.svelte";
   import Stand from "../parts/Stand.svelte";
+  import StopIcon from "phosphor-svelte/lib/StopIcon";
+  import { carry, make, send } from "$lib/api/write";
+  import { admin } from "$lib/rights";
+  import { ask } from "../shell/asked.svelte";
+  import Answers from "./needs/Answers.svelte";
+  import Reply from "../parts/Reply.svelte";
+  import ToApp from "../parts/ToApp.svelte";
+  import Tool from "../parts/Tool.svelte";
 
   const tasks = read("/v0/tasks"), apps = read("/v0/apps"), users = read("/v0/users");
   let find = $state("");
@@ -26,6 +34,9 @@
   ]);
   const open = $derived(all.find((t) => t.name === router.open));
   const secret = (t: Task) => t.withheld && !t.letter;
+  const inbox = read("/v0/inbox"), me = read("/v0/whoami");
+  const stop = (at: HTMLElement, t: Task) =>
+    ask(at, { title: "Stop the agent?", text: "It ends here. What it has done so far stays as it is.", yes: "Stop it", bad: true, does: () => carry(() => send("post", "/v0/tasks/{name}/stop", { at: { name: t.name } })) });
 </script>
 
 {#snippet mark(t: Task)}
@@ -52,10 +63,11 @@
   />
   {#snippet panel()}
     {#if open}
-      <Panel title={about(open)}>
+      {@const mine = (inbox.value?.items ?? []).filter((i) => i.open?.operation === "getTask" && i.open.params?.name === open.name)}
+      <Panel title={title(open)}>
         {#snippet mark()}{@render taskMark(open)}{/snippet}
-        <p class="px-1 pt-1.5 pb-2 font-medium">{title(open)}</p>
         <Fact label="State">{@render stand(open)}</Fact>
+        <Fact label="About" text={about(open)} />
         <Fact label="Asked by" text={byWhom(users.value, open.requester)} />
         <Fact label="Agent" text={agent(open)} />
         <Fact label="Started" text={stamp(open.startedAt)} />
@@ -64,12 +76,25 @@
         {#if open.result && !secret(open)}
           <Part title={open.phase === "WaitingForInput" ? "What it asks" : "What it says"}><p class="px-1 py-1.5 leading-5 whitespace-pre-wrap">{plain(open.result)}</p></Part>
         {/if}
-        {#if open.todos.length}
+        {#if open.todos.length && !mine.some((i) => i.kind === "todo")}
           <Part title="What a person has to do" count={open.todos.length}>{#each open.todos as t}<p class="px-1 py-1.5">{t.title}<span class="block text-muted-foreground">{t.why}</span></p>{/each}</Part>
+        {/if}
+        {#each mine as i (i.id)}
+          <Part title="What it waits for">
+            <p class="px-1 py-1.5">{plain(i.title)}</p>
+            <Answers item={i} ondone={() => {}} />
+          </Part>
+        {/each}
+        {#if open.phase === "WaitingForInput" && !mine.length && admin(me.value)}
+          <div class="px-1 py-2"><Reply label="Your answer" onsend={(text) => make(() => send("post", "/v0/tasks/{name}/reply", { at: { name: open.name }, body: { text } }))} /></div>
         {/if}
         {#if open.attachments?.length}
           <Part title="Files" count={open.attachments.length}>{#each open.attachments as f}<Line text={f.name} />{/each}</Part>
         {/if}
+        {#snippet foot()}
+          <ToApp apps={apps.value} app={open.app} />
+          {#if admin(me.value) && ["Pending", "Running", "WaitingForInput"].includes(open.phase)}<Tool label="Stop the agent" icon={StopIcon} bad does={(at) => stop(at, open)} />{/if}
+        {/snippet}
       </Panel>
     {/if}
   {/snippet}

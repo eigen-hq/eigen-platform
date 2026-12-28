@@ -5,6 +5,11 @@
   import { size, stamp, when } from "$lib/words";
   import type { Standing } from "../parts/Stand.svelte";
   import { router } from "../shell/router.svelte";
+  import DeleteIcon from "phosphor-svelte/lib/TrashIcon";
+  import { carry, send } from "$lib/api/write";
+  import { admin } from "$lib/rights";
+  import { ask } from "../shell/asked.svelte";
+  import Tool from "../parts/Tool.svelte";
   import Fact from "../parts/Fact.svelte";
   import Page from "../parts/Page.svelte";
   import Panel from "../parts/Panel.svelte";
@@ -43,6 +48,11 @@
       })),
     ];
   });
+  const me = read("/v0/whoami");
+  const remove = (at: HTMLElement) => {
+    const { key, name } = open!;
+    ask(at, { title: `Send no backups to ${name} any more?`, text: "What lies there stays there, and only you can delete it. New backups lie in the main place alone, or in the other ones you have.", yes: "Send nothing there", bad: true, does: () => carry(() => send("delete", "/v0/backup-places/{name}", { at: { name: key } })) });
+  };
   const open = $derived(rows.find((r) => r.key === router.open));
 </script>
 
@@ -68,13 +78,14 @@
     {#if open}
       <Panel title={open.name}>
         {#snippet mark()}<PlaceIcon class="size-5" />{/snippet}
-        <p class="px-1 pt-1.5 pb-3">{open.role}</p>
         <Fact label="State">{@render stand(open)}</Fact>
+        <Fact label="Holds" text={open.role} />
         <Fact label="Last done" text={stamp(open.at)} />
         <Fact label="Size" text={open.bytes ? size(open.bytes) : undefined} />
         <Fact label="Here since" text={stamp(open.since)} />
         <Fact label="Set up by" text={open.by ? personName(users.value, open.by) : undefined} />
         <Raw text={[open.where, open.raw].filter(Boolean).join("\n\n")} />
+        {#snippet foot()}{#if open.key !== "first" && admin(me.value)}<Tool label="Send nothing there any more" icon={DeleteIcon} bad does={remove} />{/if}{/snippet}
       </Panel>
     {/if}
   {/snippet}

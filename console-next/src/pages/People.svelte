@@ -1,6 +1,6 @@
 <script lang="ts">
   import { read } from "$lib/api/read.svelte";
-  import { appTitle, personName, type User } from "$lib/say";
+  import { appAt, appTitle, personName, type User } from "$lib/say";
   import type { Standing } from "../parts/Stand.svelte";
   import { holds, stamp, when } from "$lib/words";
   import { router } from "../shell/router.svelte";
@@ -13,6 +13,8 @@
   import Part from "../parts/Part.svelte";
   import Rows from "../parts/Rows.svelte";
   import Stand from "../parts/Stand.svelte";
+  import MailIcon from "phosphor-svelte/lib/EnvelopeSimpleIcon";
+  import Tool from "../parts/Tool.svelte";
 
   const me = read("/v0/whoami"), users = read("/v0/users"), groups = read("/v0/groups"), apps = read("/v0/apps");
   let find = $state("");
@@ -73,17 +75,18 @@
         {#if open.apps?.length}
           <Part title="Was let in to" count={open.apps.length}>
             {#each open.apps as a}
-              <Line text={appTitle(apps.value, a)}>{#snippet mark()}<Logo names={[a]} title={appTitle(apps.value, a)} />{/snippet}</Line>
+              <Line text={appTitle(apps.value, a)} href={appAt(apps.value, a)}>{#snippet mark()}<Logo names={[a]} title={appTitle(apps.value, a)} />{/snippet}</Line>
             {/each}
           </Part>
         {/if}
         {#if open.ownApps?.length}
           <Part title="Apps of their own" count={open.ownApps.length}>
             {#each open.ownApps as a}
-              <Line text={a.title ?? a.name}>{#snippet mark()}<Logo names={[a.name]} title={a.title ?? a.name} />{/snippet}</Line>
+              <Line text={a.title ?? a.name} href={appAt(apps.value, a.name)}>{#snippet mark()}<Logo names={[a.name]} title={a.title ?? a.name} />{/snippet}</Line>
             {/each}
           </Part>
         {/if}
+        {#snippet foot()}{#if open.email}<Tool label="Write a mail" icon={MailIcon} href="mailto:{open.email}" /><Tool label="Copy the address" copies={open.email} />{/if}{/snippet}
       </Panel>
     {/if}
   {/snippet}

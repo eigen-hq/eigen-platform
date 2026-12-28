@@ -11,6 +11,7 @@
   import Part from "../parts/Part.svelte";
   import Rows from "../parts/Rows.svelte";
   import Stand from "../parts/Stand.svelte";
+  import Tool from "../parts/Tool.svelte";
 
   type Row = components["schemas"]["DNSStep"];
   const dns = read("/v0/dns");
@@ -55,8 +56,8 @@
     {#if open}
       <Panel title={open.name}>
         {#snippet mark()}<RecordIcon class="size-5" />{/snippet}
-        <p class="px-1 pt-1.5 pb-3">{upper(open.for)}</p>
         <Fact label="State">{@render stand(open)}</Fact>
+        <Fact label="For" text={upper(open.for)} />
         <Fact label="Type" text={open.type} />
         <Fact label="Kept by" text={open.managed ? "The platform keeps it in line" : "You"} />
         <Fact label="Domain" text={open.zone} />
@@ -65,6 +66,7 @@
         {#if open.now?.length}
           <Part title="What it holds now">{#each open.now as n}<p class="px-1 py-1.5 font-mono text-xs leading-5 break-all">{n}</p>{/each}</Part>
         {/if}
+        {#snippet foot()}<Tool label="Copy what it holds" copies={open.value} />{/snippet}
       </Panel>
     {/if}
   {/snippet}

@@ -5,6 +5,7 @@
   import Apps from "./pages/Apps.svelte";
   import Arriving from "./pages/Arriving.svelte";
   import Backups from "./pages/Backups.svelte";
+  import BackupRules from "./pages/BackupRules.svelte";
   import Catalog from "./pages/Catalog.svelte";
   import Certificates from "./pages/Certificates.svelte";
   import Changes from "./pages/Changes.svelte";
@@ -19,6 +20,7 @@
   import People from "./pages/People.svelte";
   import Places from "./pages/Places.svelte";
   import Records from "./pages/Records.svelte";
+  import SecurityRules from "./pages/SecurityRules.svelte";
   import SignIn from "./pages/SignIn.svelte";
   import Removed from "./pages/Removed.svelte";
   import Tasks from "./pages/Tasks.svelte";
@@ -59,9 +61,11 @@
     "/backups": Backups,
     "/backups/history": History,
     "/backups/places": Places,
+    "/backups/rules": BackupRules,
     "/security": SignIn,
     "/security/vulnerabilities": Vulnerabilities,
     "/security/changes": Changes,
+    "/security/rules": SecurityRules,
   };
   const path = $derived(router.path);
   // Told before the page of a path goes, while it still stands as it was.

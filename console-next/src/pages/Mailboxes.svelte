@@ -1,6 +1,7 @@
 <script lang="ts">
   import SharedIcon from "phosphor-svelte/lib/TrayIcon";
   import type { components } from "$lib/api/schema";
+  import { appAt } from "$lib/say";
   import { read } from "$lib/api/read.svelte";
   import { holds, size, stamp } from "$lib/words";
   import { router } from "../shell/router.svelte";
@@ -13,12 +14,14 @@
   import Part from "../parts/Part.svelte";
   import Rows from "../parts/Rows.svelte";
   import Stand from "../parts/Stand.svelte";
+  import MailIcon from "phosphor-svelte/lib/EnvelopeSimpleIcon";
+  import Tool from "../parts/Tool.svelte";
 
   type S = components["schemas"];
   type Own = S["Mailbox"];
   type Shared = S["Mailboxes"]["shared"][number];
   type Box = { key: string; address: string; name: string; used: number; own?: Own; shared?: Shared };
-  const mail = read("/v0/mailboxes");
+  const mail = read("/v0/mailboxes"), apps = read("/v0/apps");
   let find = $state("");
   const own = $derived((mail.value?.mailboxes ?? []).map((m): Box => ({ key: m.address, address: m.address, name: m.description, used: m.used, own: m })));
   const shared = $derived((mail.value?.shared ?? []).map((m): Box => ({ key: m.address, address: m.address, name: m.description, used: m.used, shared: m })));
@@ -72,9 +75,10 @@
         {/if}
         {#if box.apps.length}
           <Part title="Apps that read along" count={box.apps.length}>
-            {#each box.apps as a}<Line text={a.title}>{#snippet mark()}<Logo names={[a.name]} title={a.title} />{/snippet}</Line>{/each}
+            {#each box.apps as a}<Line text={a.title} href={appAt(apps.value, a.name)}>{#snippet mark()}<Logo names={[a.name]} title={a.title} />{/snippet}</Line>{/each}
           </Part>
         {/if}
+        {#snippet foot()}<Tool label="Write a mail" icon={MailIcon} href="mailto:{open.address}" /><Tool label="Copy the address" copies={open.address} />{/snippet}
       </Panel>
     {/if}
   {/snippet}

@@ -17,5 +17,5 @@ export const asked = {
     return now;
   },
 };
-export const ask = (at: HTMLElement, what: Asked) => (now = { ...what, at });
+export const ask = (at: HTMLElement, what: Asked) => void (now = { ...what, at });
 export const answered = () => (now = undefined);

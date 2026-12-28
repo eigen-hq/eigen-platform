@@ -11,6 +11,7 @@
   import Raw from "../parts/Raw.svelte";
   import Rows from "../parts/Rows.svelte";
   import Stand from "../parts/Stand.svelte";
+  import Part from "../parts/Part.svelte";
 
   type Certificate = components["schemas"]["Certificates"]["certificates"][number];
   const certificates = read("/v0/certificates");
@@ -43,11 +44,11 @@
     {#if open}
       <Panel title={label(open)}>
         {#snippet mark()}<CertificateIcon class="size-5" />{/snippet}
-        <p class="px-1 pt-1.5 pb-3 text-muted-foreground">It lets browsers open this address safely. The platform gets it and renews it by itself.</p>
         <Fact label="State">{@render stand(open)}</Fact>
         <Fact label="Valid since" text={stamp(open.notBefore)} />
         <Fact label="Valid until" text={stamp(open.notAfter)} />
         <Fact label="Renews itself" text={stamp(open.renews)} />
+        <Part title="What it is for"><p class="px-1 py-1.5">It lets browsers open this address safely. The platform gets it and renews it by itself.</p></Part>
         <Raw text={open.why} />
       </Panel>
     {/if}

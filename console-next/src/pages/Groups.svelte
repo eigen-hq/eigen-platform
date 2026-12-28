@@ -2,7 +2,7 @@
   import GroupIcon from "phosphor-svelte/lib/UsersThreeIcon";
   import type { components } from "$lib/api/schema";
   import { read } from "$lib/api/read.svelte";
-  import { logoNames, personName } from "$lib/say";
+  import { appAt, logoNames, personName } from "$lib/say";
   import { holds, many } from "$lib/words";
   import { router } from "../shell/router.svelte";
   import Face from "../parts/Face.svelte";
@@ -56,7 +56,7 @@
         </Part>
         {#if opens(open).length}
           <Part title="Apps only they open" count={opens(open).length}>
-            {#each opens(open) as a}<Line text={a.title ?? a.name}>{#snippet mark()}<Logo names={logoNames(a)} title={a.title ?? a.name} />{/snippet}</Line>{/each}
+            {#each opens(open) as a}<Line text={a.title ?? a.name} href={appAt(apps.value, a.name)}>{#snippet mark()}<Logo names={logoNames(a)} title={a.title ?? a.name} />{/snippet}</Line>{/each}
           </Part>
         {/if}
       </Panel>
