@@ -46,5 +46,5 @@ Memory
 Processors
   Rechenleistung
 
-{decimal(c.cpu.reserved)} of {c.cpu.size} cores
-  {decimal(c.cpu.reserved)} von {c.cpu.size} {c.cpu.size === 1 ? "Kern" : "Kernen"}
+{decimal(c.cpu.reserved)} of {decimal(c.cpu.size)} cores
+  {decimal(c.cpu.reserved)} von {decimal(c.cpu.size)} {c.cpu.size === 1 ? "Kern" : "Kernen"}
