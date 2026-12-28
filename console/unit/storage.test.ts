@@ -43,6 +43,8 @@ test("every page reads the disks the same way, warns only where somebody has som
   assert.deepEqual(head(read(cap(76, 1), node("web-1", 76, 1)), []), { title: "The room lasts about 3 weeks.", sub: "76 % used. What runs goes on; only a new app no longer fits.", dot: "", acting: false });
   assert.equal(read(cap(98, 1, 200), node("web-1", 78, 1), node("web-2", 20, 0))!.shut, false, "another machine takes it");
   assert.equal(read(cap(98, 1, 200), node("web-1", 78, 1), node("web-2", 20, 0, { ready: false }))!.shut, true);
+  // While the platform's warning is open, no page says that there is room (E-1472).
+  assert.equal(read(cap(82, 0), node("web-1", 82, 0, { diskShort: true }))!.short, true);
   // One machine alone runs short: it is named, on every page.
   const one = read(cap(110, 2, 200), node("web-1", 90, 2), node("web-2", 20, 0))!;
   assert.equal(one.machine?.name, "web-1");

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"net/url"
 	"regexp"
 	"slices"
@@ -127,14 +128,17 @@ const (
 	// used all through the last 5 minutes.
 	memoryRaise = 0.9
 	memoryHold  = 0.8
-	// diskRaise and diskHold are the share of a machine's disk in use:
-	// the cell puts nothing new there past diskLine (Disks), image cleanup
-	// starts at 65 % and frees to 55 %. Past diskLast it is told again: the
-	// machine stops apps at 95 %.
-	diskRaise = 0.65
-	diskHold  = 0.60
-	diskLine  = 0.75
-	diskLast  = 0.90
+	// diskRaise and diskHold are the share of a machine's disk in use, and
+	// diskDays and diskDaysHold in how many days it is full at its pace, from
+	// which on somebody has to act (E-1472). The cell puts nothing new there
+	// past diskLine (Disks). Past diskLast it is told again: the machine stops
+	// apps at 95 %.
+	diskRaise    = 0.85
+	diskHold     = 0.80
+	diskDays     = 14
+	diskDaysHold = 21
+	diskLine     = 0.75
+	diskLast     = 0.90
 	// diskGrace: an image pull overshoots the cleanup line for a few
 	// minutes, the cleanup runs every 5.
 	diskGrace = 15 * time.Minute
@@ -144,9 +148,6 @@ const (
 	volumeRaise = 0.90
 	volumeHold  = 0.85
 	volumeGrace = 30 * time.Minute
-	// diskSoon: a disk that reaches the cell's line within this at the
-	// rate it grows warns now, whatever it holds (E-266).
-	diskSoon = 48 * time.Hour
 )
 
 // layerOf is the layer of what runs in namespace ns, and its component:
@@ -451,9 +452,27 @@ func checkRoom(ctx context.Context, query Query) []Result {
 	return out
 }
 
-// checkDisks reports a machine whose disk fills up toward the line past
-// which the cell puts nothing new there (E-260), from Longhorn's own view of its
-// disks, and says what takes the space. Images are the kubelet's packed
+// DiskShort is the one rule for a disk that somebody has to do something about
+// (E-1472): the health check warns by it, and the API tells it of each machine,
+// so no page and no agent draws a line of its own. images is what images take
+// that nothing uses, growth the bytes a day. ends: also a warning that is open
+// is over.
+func DiskShort(size, used, images int64, growth float64) (short, ends bool) {
+	if size <= 0 {
+		return false, true
+	}
+	share, days := float64(used)/float64(size), math.Inf(1)
+	if growth > 0 {
+		days = float64(size-used+images) / growth
+	}
+	return share >= diskRaise || days < diskDays, share < diskHold && days >= diskDaysHold
+}
+
+// DiskFinding is the id of the warning of a machine's disk.
+func DiskFinding(machine string) string { return "disk/" + machine }
+
+// checkDisks reports a machine whose disk runs short (DiskShort, E-260), from
+// Longhorn's own view of its disks, and says what takes the space. Images are the kubelet's packed
 // sizes, so the rest holds their unpacked layers too. unused is what images
 // take that nothing uses: the machine removes them before the line, so the
 // forecast leaves them out (E-104).
@@ -481,27 +500,23 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 		if images >= 1<<30 {
 			detail += "; about " + Bytes(images) + " of it are old images, which the machine removes by itself"
 		}
-		soon := false
 		if g := growth[n.GetName()]; g > 0 {
 			detail += "; grows " + Bytes(int64(g)) + " a day"
-			if left := diskLine*float64(size) - float64(used-images); left > 0 {
-				in := time.Duration(left / g * float64(24*time.Hour))
-				soon = in < diskSoon
-				if in < 30*24*time.Hour {
-					detail += ", past 75% in about " + cell.Took(max(in, time.Hour).Round(time.Hour))
-				}
+			if days := float64(free+images) / g; days < 60 {
+				detail += ", full in about " + cell.Took(max(time.Duration(days*float64(24*time.Hour)), time.Hour).Round(time.Hour))
 			}
 		}
-		if float64(used) < diskHold*float64(size) && !soon {
+		short, ends := DiskShort(size, used, images, growth[n.GetName()])
+		if ends {
 			// It replaces the kubelet's report of the disk too.
-			out = append(out, Result{ID: "disk/" + n.GetName(), Layer: Machine, Component: n.GetName(), Severity: OK, Detail: detail})
+			out = append(out, Result{ID: DiskFinding(n.GetName()), Layer: Machine, Component: n.GetName(), Severity: OK, Detail: detail})
 			continue
 		}
 		if parts := diskParts(ctx, rd, n.GetName(), nodes, used); parts != "" {
 			detail += "; " + parts
 		}
-		out = append(out, Result{ID: "disk/" + n.GetName(), Layer: Machine, Component: n.GetName(), Severity: Warn, Level: diskLevel(float64(used) / float64(size)),
-			Detail: detail, Hold: float64(used) < diskRaise*float64(size) && !soon, Notify: true, Grace: diskGrace})
+		out = append(out, Result{ID: DiskFinding(n.GetName()), Layer: Machine, Component: n.GetName(), Severity: Warn, Level: diskLevel(float64(used) / float64(size)),
+			Detail: detail, Hold: !short, Notify: true, Grace: diskGrace})
 	}
 	return out
 }

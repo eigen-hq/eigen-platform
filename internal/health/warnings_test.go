@@ -245,7 +245,7 @@ func TestDiskWarning(t *testing.T) {
 			"default": map[string]any{"storageMaximum": 100 * gib, "storageAvailable": (100 - used) * gib}}}})
 	}
 	nodes := []corev1.Node{{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Status: corev1.NodeStatus{Images: []corev1.ContainerImage{{SizeBytes: 10 * gib}, {SizeBytes: 2 * gib}}}}}
-	c := fake.NewClientBuilder().WithObjects(disk("m1", 70), disk("m2", 62), disk("m4", 75), disk("m5", 91), disk("m3", 50),
+	c := fake.NewClientBuilder().WithObjects(disk("m1", 86), disk("m2", 82), disk("m4", 76), disk("m5", 91), disk("m3", 50),
 		obj("Volume", "pvc-1", map[string]any{"status": map[string]any{"actualSize": 20 * gib}}),
 		obj("Volume", "pvc-2", map[string]any{"status": map[string]any{"actualSize": 5 * gib}}),
 		obj("Replica", "pvc-1-r1", map[string]any{"spec": map[string]any{"nodeID": "m1", "volumeName": "pvc-1"}}),
@@ -253,11 +253,11 @@ func TestDiskWarning(t *testing.T) {
 	).Build()
 	rs := checkDisks(context.Background(), c, nodes, nil, nil)
 	m1 := byID(rs, "disk/m1")
-	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GB used; past 75% it takes no new app and gives none more room; volumes 20 GB; images 12 GB packed; the rest 38 GB (unpacked images, logs, the system, files outside the cell)" {
+	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "86% of 100 GB used; past 75% it takes no new app and gives none more room; volumes 20 GB; images 12 GB packed; the rest 54 GB (unpacked images, logs, the system, files outside the cell)" {
 		t.Errorf("m1: %+v", m1)
 	}
-	if a, b := byID(rs, "disk/m4").Level, byID(rs, "disk/m5").Level; m1.Level != 0 || a != 1 || b != 2 {
-		t.Errorf("levels: %d, %d, %d", m1.Level, a, b)
+	if a, b := byID(rs, "disk/m4"), byID(rs, "disk/m5").Level; m1.Level != 1 || a.Severity != OK || b != 2 {
+		t.Errorf("levels: %d, %+v, %d", m1.Level, a, b)
 	}
 	if m2 := byID(rs, "disk/m2"); !m2.Hold {
 		t.Errorf("m2 between the levels: %+v", m2)
@@ -268,23 +268,26 @@ func TestDiskWarning(t *testing.T) {
 		t.Errorf("m3: %+v", m3)
 	}
 
-	// A disk that reaches the cell's line within two days at its rate
-	// warns now; a slow one only says when (E-266).
-	rs = checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(15 * gib), "m2": float64(gib) / 2}, nil)
-	if m3 := byID(rs, "disk/m3"); m3.Severity != Warn || m3.Hold || !strings.Contains(m3.Detail, "; grows 15 GB a day, past 75% in about 1 day 16 hours") {
+	// A disk that is full within two weeks at its rate warns now; a slow one
+	// only says when (E-1472).
+	rs = checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(15 * gib), "m2": float64(gib) / 2, "m4": float64(gib) * 1.5}, nil)
+	if m3 := byID(rs, "disk/m3"); m3.Severity != Warn || m3.Hold || !strings.Contains(m3.Detail, "; grows 15 GB a day, full in about 3 days 8 hours") {
 		t.Errorf("m3 fills soon: %+v", m3)
 	}
-	if m2 := byID(rs, "disk/m2"); !m2.Hold || !strings.Contains(m2.Detail, "grows 512 MB a day, past 75% in about 26 days") {
+	if m2 := byID(rs, "disk/m2"); !m2.Hold || !strings.Contains(m2.Detail, "grows 512 MB a day, full in about 36 days") {
 		t.Errorf("m2 fills slowly: %+v", m2)
 	}
+	if m4 := byID(rs, "disk/m4"); m4.Severity != Warn || !m4.Hold {
+		t.Errorf("m4, full in 16 days, keeps a warning and opens none: %+v", m4)
+	}
 
-	// Images nothing uses go before the line: m3 has 45 GB to it, not 25,
-	// so 15 GB a day is no trouble yet. Data that grows faster is.
+	// Images nothing uses go before the disk is full: m3 has 70 GB left, not
+	// 50, so 3 GB a day is no trouble yet. Data that grows faster is.
 	old := map[string]int64{"m3": 20 * gib}
-	if m3 := byID(checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(15 * gib)}, old), "disk/m3"); m3.Severity != OK || !strings.Contains(m3.Detail, "; about 20 GB of it are old images") {
+	if m3 := byID(checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(3 * gib)}, old), "disk/m3"); m3.Severity != OK || !strings.Contains(m3.Detail, "; about 20 GB of it are old images") {
 		t.Errorf("m3 with old images: %+v", m3)
 	}
-	if m3 := byID(checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(25 * gib)}, old), "disk/m3"); m3.Severity != Warn || m3.Hold {
+	if m3 := byID(checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(6 * gib)}, old), "disk/m3"); m3.Severity != Warn || m3.Hold {
 		t.Errorf("m3's data fills it: %+v", m3)
 	}
 }
