@@ -1,7 +1,7 @@
 ---
 title: "Festlegen, wo eine App läuft"
 summary: "Halte eine App an einem Ort oder auf Servern, denen du vertraust, verschiebe sie, oder behalte eine zweite Kopie ihrer Daten."
-english: a661db67407d
+english: 2d5c11c86573
 ---
 
 Die Plattform wählt für jede App einen Server mit Platz, und den meisten Apps reicht das. Wähle selbst, wenn es darauf ankommt, wo eine App läuft und ihre Daten liegen: Daten, die in einem Land oder Büro bleiben müssen, sensible Daten, die nie neben Apps liegen dürfen, die jemand nur ausprobiert, oder eine App, die weiterlaufen soll, wenn ein Server ausfällt.
@@ -23,7 +23,7 @@ Tipp: Beides zusammen sagt zum Beispiel „Die HR-App bleibt in Deutschland und 
 
 ## Eine zweite Kopie ihrer Daten behalten
 
-Ab zwei Servern behält die Plattform von selbst eine zweite Kopie der Daten jeder Firmen-App auf dem anderen, solange dort ein Viertel der Festplatte frei bleibt. Fällt ein Server aus, startet die App auf dem anderen ohne Datenverlust. Bei einem einzigen Server decken die Backups dessen Verlust ab.
+Ab zwei Servern behält die Plattform von selbst eine zweite Kopie der Daten jeder Firmen-App auf dem anderen, solange dort ein Viertel der Festplatte frei bleibt. Braucht eine App den Platz, weicht die Kopie. Fällt ein Server aus, startet die App auf dem anderen ohne Datenverlust. Bei einem einzigen Server decken die Backups dessen Verlust ab.
 
 Willst du eine, wo die Plattform keinen Platz fand, oder keine:
 

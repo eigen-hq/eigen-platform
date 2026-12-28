@@ -153,6 +153,11 @@ func TestListIsNoAttacker(t *testing.T) {
 	if err != nil || len(got) != 1 {
 		t.Errorf("caught %+v: %v", got, err)
 	}
+	// One number for today: what was caught yesterday evening is yesterday's.
+	got = append(got, csAlert{Scenario: "crowdsecurity/ssh-bf", CreatedAt: c.day.Add(-time.Hour)})
+	if n, by := caughtOn(got, c.day); n != 1 || len(by) != 1 {
+		t.Errorf("today %d, %v", n, by)
+	}
 }
 
 // The addresses people signed in from: the latest first, IPv6 by its /64,

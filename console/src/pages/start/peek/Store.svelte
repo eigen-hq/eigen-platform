@@ -64,5 +64,5 @@
   {#if fill}<div class="st" class:bad={disks?.short}><span>{disks?.machine ? machineName(disks.machine.name) : "Lasts"}</span><b>{disks?.short && !Number.isFinite(disks.days) ? `${disks.pct} % used` : Number.isFinite(disks?.days) ? lasts(disks!.days) : Number.isNaN(fill.growth) ? "not measured yet" : "a long time"}</b></div>{/if}
   {#if disks?.shut}<div class="st"><span>New apps</span><b>no room</b></div>{/if}
   <div class="st"><span>Memory</span><b>{memory} % taken</b></div>
-  <div class="st"><span>Processors</span><b>{decimal(c.cpu.reserved)} of {c.cpu.size} cores</b></div>
+  <div class="st"><span>Processors</span><b>{decimal(c.cpu.reserved)} of {decimal(c.cpu.size)} cores</b></div>
 </div>

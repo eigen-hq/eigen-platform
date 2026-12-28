@@ -3269,7 +3269,7 @@ paths:
         `says` sums it up; `settings` are what is on and the limits; `off`
         says what each protection that is off leaves open; `ceilings` what
         whoever hosts the cell allows at most; `today` what the detection
-        caught in the last day and why, the addresses banned now and the
+        caught today (the UTC day) and why, the addresses banned now and the
         requests the limits turned away; the apps that check their visitors
         now; the mail senders held for an admin; the apps with limits of
         their own. What could not be read is in `today.unknown`.
@@ -13981,7 +13981,7 @@ components:
         settings: {type: object, additionalProperties: true}
         ceilings: {type: object, additionalProperties: true}
         "off": {type: array, items: {type: string}}
-        today: {type: object, additionalProperties: true, description: "What the edge did in the last day: banned, caught, reasons, refused (route limits), unknown, and `days`: what the detection caught on each of the last 14 UTC days, today last (E-563). It keeps its alerts 30 days; left out when it does not answer."}
+        today: {type: object, additionalProperties: true, description: "What the edge did today: banned, caught and reasons (since the UTC day began), refused (route limits, the last 24 hours), unknown, and `days`: what the detection caught on each of the last 14 UTC days, today last (E-563). It keeps its alerts 30 days; left out when it does not answer."}
         underAttack: {type: array, items: {type: object, additionalProperties: true}}
         held: {type: array, items: {$ref: "#/components/schemas/HeldSender"}}
         apps: {type: array, items: {type: object, additionalProperties: true}}

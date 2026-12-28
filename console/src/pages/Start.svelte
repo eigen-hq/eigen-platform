@@ -1305,7 +1305,15 @@
     .btns .b.q {
       padding: 0 10px;
     }
+    /* It keeps the corner however the answers before it wrap. */
+    .btns:has(> .ab) {
+      position: relative;
+      padding-right: 50px;
+    }
     .btns .b.ab {
+      position: absolute;
+      right: 0;
+      bottom: 0;
       width: 44px;
       padding: 0;
       justify-content: center;
