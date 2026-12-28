@@ -48,7 +48,7 @@ func standing(t *testing.T, app *cellv1.App, elsewhere bool) []string {
 				t.Fatalf("%s: %v", k.Kind, err)
 			}
 			for _, o := range u.Items {
-				if at := o.GetNamespace() == Namespace(app.Name); at == elsewhere || len(o.GetOwnerReferences()) > 0 {
+				if at := o.GetNamespace() == Namespace(app.Name); at == elsewhere || len(o.GetOwnerReferences()) > 0 || o.GetDeletionTimestamp() != nil { // a disk on its way goes with its pod, which runs nowhere here
 					continue
 				}
 				raw, err := o.MarshalJSON()
@@ -86,6 +86,7 @@ func TestARemovedAppLeavesItsData(t *testing.T) {
 		Models:   []cellv1.AppModel{{Name: "default", Model: "cell-qwen"}},
 		Cache:    &cellv1.Cache{Memory: resource.MustParse("64Mi")},
 		Database: &cellv1.Database{Engine: "mariadb", Size: resource.MustParse("1Gi")},
+		Computer: &cellv1.Computer{},
 		Volumes:  data}
 	own.Rules = []cellv1.Rule{{Name: "erp", Direction: "out", Effect: "allow", When: []cellv1.Match{{Names: []string{"erp.example.com"}}}}}
 	for _, name := range []string{own.Access.Domain, own.Access.Aliases[0], own.Access.Hosts[1].Domain} {

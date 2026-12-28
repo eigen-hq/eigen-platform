@@ -49,11 +49,15 @@ func (r *AppReconciler) ensureComputer(ctx context.Context, app *cellv1.App, dat
 	ns := Namespace(app.Name)
 	src := app.Spec.Source.Image
 	if app.Spec.Needs.Computer == nil || src == nil {
-		// ponytail: a few deletes per pass that mostly find nothing, as for
-		// the cache.
+		// The Deployment is read from the cache and goes last: while it is
+		// there, something of the computer may be, and without it nothing is
+		// asked of the cluster.
 		key := metav1.ObjectMeta{Namespace: ns, Name: computerName}
-		for _, o := range []client.Object{&corev1.Service{ObjectMeta: key}, &appsv1.Deployment{ObjectMeta: key},
-			&corev1.PersistentVolumeClaim{ObjectMeta: key}, &corev1.Secret{ObjectMeta: key}} {
+		if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: computerName}, &appsv1.Deployment{}); err != nil {
+			return apierrors.IsNotFound(err), "", client.IgnoreNotFound(err)
+		}
+		for _, o := range []client.Object{&corev1.Service{ObjectMeta: key}, &corev1.PersistentVolumeClaim{ObjectMeta: key},
+			&corev1.Secret{ObjectMeta: key}, &appsv1.Deployment{ObjectMeta: key}} {
 			if err := r.Delete(ctx, o); client.IgnoreNotFound(err) != nil {
 				return false, "", err
 			}

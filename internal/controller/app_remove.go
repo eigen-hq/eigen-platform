@@ -240,6 +240,7 @@ func (p *removePass) workload(ctx context.Context) (time.Duration, error) {
 		&appsv1.Deployment{ObjectMeta: at(computerName)},
 		&corev1.Service{ObjectMeta: at(computerName)},
 		&corev1.PersistentVolumeClaim{ObjectMeta: at(computerName)},
+		&corev1.Secret{ObjectMeta: at(computerName)},
 		&networkingv1.NetworkPolicy{ObjectMeta: at(computerName)},
 		&appsv1.Deployment{ObjectMeta: at(cell.Connector)},
 		&corev1.Service{ObjectMeta: at(cell.Connector)},
