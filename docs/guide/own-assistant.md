@@ -64,7 +64,7 @@ Admins see **Everyone's assistants** on the same page: who switched theirs on, i
 ## If it does not work
 
 - No first mail after ten minutes: look at its card. "Starting" for long, or "Does not start" with a reason, means the copy did not come up; press **Sign it in and start it again**, or ask the cell's agents.
-- It is signed out: it rests, keeps its memory and writes you once. Press **Sign it in again** and agree on the sign-in page; it is back a minute or two later. That happens when an admin signs you out everywhere or your computer was reported lost. A new password or a new phone of your own does not sign it out.
+- It is signed out: it rests, keeps its memory and writes you once. Press **Sign it in again** and agree on the sign-in page; it is back a minute or two later. That happens when an admin signs you out everywhere or your computer was reported lost. A new password or a new phone of your own does not sign it out; assistants you connected from outside the cell end with your old password.
 - The card says **It cannot reach you**: your account has no mail address any more, and no mailbox. It sleeps, costs nothing and keeps its memory. Press **Say where you read mail**; it is back a minute or two later.
 - You get no answer to a mail: check that you wrote from the address your account has or from your mailbox in the cell. Mail from any other address does not reach it.
 - It says it cannot do something in an app: it has your rights. What you may not do there, it may not either.
