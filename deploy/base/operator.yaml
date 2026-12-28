@@ -889,7 +889,7 @@ spec:
     - expression: >-
         !('cnpg.io/cluster' in variables.labels) && !variables.labels.exists(l, l.startsWith('cell.internal/')) &&
         (!('app.kubernetes.io/component' in variables.labels) ||
-        !(variables.labels['app.kubernetes.io/component'] in ['cell-backup', 'cell-connector', 'cell-relay', 'login-proxy', 'anubis']))
+        !(variables.labels['app.kubernetes.io/component'] in ['cell-backup', 'cell-connector', 'cell-relay', 'cell-computer', 'login-proxy', 'anubis']))
       message: "a chart's pods carry no label of the platform's own pods"
     - expression: >-
         !variables.writes || request.resource.group != 'cert-manager.io' ||

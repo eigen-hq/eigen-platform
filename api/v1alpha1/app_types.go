@@ -981,6 +981,14 @@ type Needs struct {
 	// Cache gives the app a Valkey (Redis protocol) of its own; templates
 	// see {{ .cache.host }}, {{ .cache.port }} and {{ .cache.secretName }}.
 	Cache *Cache `json:"cache,omitempty"`
+	// Computer gives the app a computer of its own beside it (E-1616), for
+	// programs it runs for people and for an agent's browser and shell: the
+	// app's image in a sandbox of its own, with a disk, the internet as far
+	// as the app has it, and no way to anything in the cell. The app works
+	// on it over SSH; templates see {{ .computer.host }}, {{ .computer.port }},
+	// {{ .computer.user }}, {{ .computer.home }} and {{ .computer.secretName }}
+	// (key "key", the private key that lets it in).
+	Computer *Computer `json:"computer,omitempty"`
 	// Context gives the app a key to write what it holds (documents,
 	// tickets, people) to the cell's context index (E-239), where people
 	// and agents find it; templates see {{ .context.url }} and
@@ -1485,6 +1493,41 @@ type Cache struct {
 	// evicted, so a job queue loses nothing silently).
 	// +kubebuilder:default="256Mi"
 	Memory resource.Quantity `json:"memory,omitempty"`
+}
+
+// Computer is one an app works on. Its image needs bash and nothing else: the
+// platform brings the way in.
+type Computer struct {
+	// User is the number of the user everything on it runs as, never root.
+	// +kubebuilder:default=1000
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	User int64 `json:"user,omitempty"`
+	// Home is that user's folder: the disk, which stays when the computer
+	// starts again. The rest of the image is as new then.
+	// +kubebuilder:default="/home/user"
+	// +kubebuilder:validation:Pattern=`^/[^/]`
+	// +kubebuilder:validation:MaxLength=200
+	Home string `json:"home,omitempty"`
+	// Size of the disk. It is not backed up: a computer is for work under
+	// way, what the app keeps goes on its own volumes.
+	// +kubebuilder:default="5Gi"
+	// +kubebuilder:validation:XValidation:rule="quantity(string(self)).compareTo(quantity(string(oldSelf))) >= 0",message="the computer's disk grows only"
+	Size resource.Quantity `json:"size,omitempty"`
+	// Env of everything that runs there. No secrets: whoever makes the
+	// app's agent run a program reads them.
+	// +kubebuilder:validation:MaxItems=32
+	Env []ComputerEnv `json:"env,omitempty"`
+	// Resources of the computer; default: at most 2Gi of memory.
+	Resources corev1.ResourceRequirements `json:"resources,omitempty"`
+}
+
+type ComputerEnv struct {
+	// +kubebuilder:validation:Pattern=`^[A-Za-z_][A-Za-z0-9_]*$`
+	// +kubebuilder:validation:MaxLength=100
+	Name string `json:"name"`
+	// +kubebuilder:validation:MaxLength=2000
+	Value string `json:"value"`
 }
 
 // +kubebuilder:validation:XValidation:rule="quantity(string(self.size)).compareTo(quantity(string(oldSelf.size))) >= 0",message="a database grows only (E-383)"

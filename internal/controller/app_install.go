@@ -100,7 +100,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	}
 	for _, step := range []func(context.Context) (string, error){
 		p.claim, p.network, p.images, p.domains, p.backups,
-		p.values, p.credentials, p.services, p.calls, p.certificate, p.mail, p.volumes, p.database, p.cache, p.bucket, p.login,
+		p.values, p.credentials, p.services, p.calls, p.certificate, p.mail, p.volumes, p.database, p.cache, p.computer, p.bucket, p.login,
 		p.workload, p.service, p.ports, p.hosts, p.guard, p.publish, p.settle, p.answers,
 	} {
 		wait, err := step(ctx)
@@ -184,7 +184,11 @@ func (p *installPass) network(ctx context.Context) (string, error) {
 		return "", err
 	}
 	p.ensureOfficeNames(ctx, p.app, p.cellNet)
-	if _, err := p.apply(ctx, append(append(network(p.app, p.cellNet, p.env), caBundle(p.app, cellCA, p.SystemCAs)), appLimits(p.app)...)...); err != nil {
+	web, err := p.computerWeb(ctx, p.app)
+	if err != nil {
+		return "", err
+	}
+	if _, err := p.apply(ctx, append(append(network(p.app, p.cellNet, p.env), caBundle(p.app, cellCA, p.SystemCAs), computerEgress(p.app, p.cellNet, p.env, web)), appLimits(p.app)...)...); err != nil {
 		return "", err
 	}
 	// The relay to the servers its rules name, which its pods then ask for
@@ -570,6 +574,20 @@ func (p *installPass) cache(ctx context.Context) (string, error) {
 	}
 	if p.app.Spec.Needs.Cache != nil {
 		p.data["cache"] = map[string]any{"host": cacheName + "." + p.ns + ".svc.cluster.local", "port": fmt.Sprint(cachePort), "secretName": cacheName}
+	}
+	return "", nil
+}
+
+// computer brings the app its computer (E-1616).
+func (p *installPass) computer(ctx context.Context) (string, error) {
+	if ready, msg, err := p.ensureComputer(ctx, p.app, p.data); err != nil || !ready && !p.holdable() {
+		return cell.PartComputer.Waits(msg), err
+	} else if !ready {
+		p.holds = cmp.Or(p.holds, cell.PartComputer.Waits(msg))
+	}
+	if m := p.app.Spec.Needs.Computer; m != nil {
+		p.data["computer"] = map[string]any{"host": computerName + "." + p.ns + ".svc.cluster.local", "port": fmt.Sprint(computerPort),
+			"user": computerUser, "home": computerHome(m), "secretName": computerName}
 	}
 	return "", nil
 }

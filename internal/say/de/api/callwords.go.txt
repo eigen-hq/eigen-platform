@@ -307,9 +307,6 @@ Ask the admins for {begin}
 Ask the admins for a new app
   Die Admins um eine neue App bitten
 
-user
-  =
-
 mailbox
   =
 

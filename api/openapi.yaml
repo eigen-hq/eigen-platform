@@ -17226,6 +17226,7 @@ components:
         state: {type: string, enum: [running, done, failed, stopped], description: "running: it works on an answer; else how the last one ended."}
         why: {type: string, description: Why the last answer failed.}
         queued: {type: array, items: {type: string}, description: What the person said that it reads next.}
+        waits: {type: boolean, description: "It is at two other conversations, the most at once, and begins with this one after them."}
         next: {type: array, items: {type: string}, description: "What the person may want to say now: one goes back as it is with replyMyTalk."}
         entries: {type: array, items: {$ref: "#/components/schemas/TranscriptEntry"}, description: "What was said and done, as listTaskItems has it for a task, without what the tools answered; not in a list."}
     TranscriptEntry:

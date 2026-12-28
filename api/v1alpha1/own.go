@@ -63,12 +63,14 @@ var (
 	AppMemoryRequest = resource.MustParse("128Mi")
 	AppMemoryLimit   = resource.MustParse("1Gi")
 	OwnMemoryRequest = resource.MustParse("64Mi")
+	// A computer asks for what it holds while nothing runs on it.
+	ComputerMemoryRequest = resource.MustParse("64Mi")
 )
 
 // PodsMemory is the memory each pod of a new app of s requests, as the
 // operator makes them and the scheduler counts them: the app's own (its
 // containers, each with its namespace's default where it names none), the
-// cache, a database with what archives it. A chart's pods show
+// cache, its computer, a database with what archives it. A chart's pods show
 // only once they run: its values say what it asks for at least.
 func (s *AppSpec) PodsMemory() []int64 {
 	ask := func(r corev1.ResourceRequirements) int64 {
@@ -99,6 +101,9 @@ func (s *AppSpec) PodsMemory() []int64 {
 	}
 	if c := s.Needs.Cache; c != nil {
 		pods = append(pods, cmp.Or(c.Memory.Value(), 256<<20))
+	}
+	if m := s.Needs.Computer; m != nil {
+		pods = append(pods, cmp.Or(m.Resources.Requests.Memory().Value(), ComputerMemoryRequest.Value()))
 	}
 	if db := s.Needs.Database; db != nil {
 		mysql := db.Engine == "mariadb" || db.Engine == "mysql"
@@ -151,6 +156,9 @@ func (s *AppSpec) Disks() []int64 {
 	for _, v := range s.Needs.Volumes {
 		out = append(out, v.Size.Value())
 	}
+	if m := s.Needs.Computer; m != nil {
+		out = append(out, m.Size.Value())
+	}
 	if d := s.Needs.Database; d != nil {
 		size := d.Room()
 		out = append(out, size.Value())
@@ -187,6 +195,11 @@ func (n *Needs) Own() (left []string) {
 			*q = OwnRoom.DeepCopy()
 		}
 	}
+	if n.Computer != nil {
+		m := *n.Computer
+		clamp("its computer", &m.Size)
+		n.Computer = &m
+	}
 	n.Volumes = slices.Clone(n.Volumes)
 	for i := range n.Volumes {
 		clamp("volume "+n.Volumes[i].Name, &n.Volumes[i].Size)
@@ -205,7 +218,7 @@ func (n *Needs) Own() (left []string) {
 		n.Database = &d
 	}
 	slices.Sort(left)
-	*n = Needs{Database: n.Database, Volumes: n.Volumes, Secrets: n.Secrets, Credentials: n.Credentials, Models: n.Models, Cache: n.Cache,
+	*n = Needs{Database: n.Database, Volumes: n.Volumes, Secrets: n.Secrets, Credentials: n.Credentials, Models: n.Models, Cache: n.Cache, Computer: n.Computer,
 		Bucket: n.Bucket, MalwareScan: n.MalwareScan, Mail: n.Mail, Optional: withoutTurn(n.Optional), Outbound: n.Outbound, Internet: n.Internet}
 	return left
 }

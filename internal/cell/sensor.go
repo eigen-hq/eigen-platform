@@ -64,11 +64,18 @@ func (al Allowed) Rules(app *cellv1.App) []string {
 	return nil
 }
 
-// Allows says whether app may break rule. A person's assistant runs the
-// programs it writes for them, in a sandbox of its own (E-1615): the one rule
-// that names a command line says nothing about it, the others still do.
+// Allows says whether app may break rule. A person's assistant has helpers
+// that start by a shell (E-1615): the one rule that names a command line says
+// nothing about it, the others still do.
 func (al Allowed) Allows(app *cellv1.App, rule string) bool {
 	return rule == "shell" && app.Spec.IsAssistant() || slices.Contains(al.Rules(app), rule)
+}
+
+// ForPrograms tells whether a pod with labels is there to run what an agent
+// or a person types (E-1616): the one rule that names a command line says
+// nothing about it, the others still do.
+func ForPrograms(labels map[string]string) bool {
+	return labels["app.kubernetes.io/component"] == Computer
 }
 
 // SensorRule is what a rule of the sensor means for a person.

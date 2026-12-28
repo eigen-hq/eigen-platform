@@ -15,6 +15,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -268,23 +269,45 @@ func CatalogUpdate(app *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.Ap
 // patch of app's spec that brings it there, and its name; nil when app is no
 // assistant or runs that way already (E-944). Nobody but the platform writes
 // an assistant's command, settings and files, so it takes them as they
-// become better, not only with a new version. What its person set and what
-// it needs (needs) stay as they are.
+// become better, not only with a new version, and with them the computer they
+// work on (E-1616). What its person set and what else it needs stay as they
+// are.
 func AssistantForm(app, entry *cellv1.App) (map[string]any, string) {
 	if !app.Spec.IsAssistant() || app.Spec.Source.Image == nil || entry == nil || entry.Spec.Source.Image == nil {
 		return nil, ""
 	}
-	form := func(i *cellv1.ImageSource) (map[string]any, []byte) {
-		m := map[string]any{"command": i.Command, "env": i.Env, "files": i.Files}
+	// Its room only grows: more than the catalog says was given to it here.
+	room := func(s *cellv1.AppSpec) map[string]any {
+		is, asks := app.Spec.Source.Image.Resources, s.Source.Image.Resources
+		more := func(has, wants *resource.Quantity) string {
+			if wants.Cmp(*has) < 0 {
+				wants = has
+			}
+			return wants.String()
+		}
+		return map[string]any{
+			"requests": map[string]any{"memory": more(is.Requests.Memory(), asks.Requests.Memory())},
+			"limits":   map[string]any{"memory": more(is.Limits.Memory(), asks.Limits.Memory())},
+		}
+	}
+	form := func(s *cellv1.AppSpec) (map[string]any, []byte) {
+		i, v := s.Source.Image, entry.Spec.Version
+		m := map[string]any{
+			"source": map[string]any{"image": map[string]any{"command": i.Command, "env": i.Env, "files": i.Files, "tag": i.Tag, "resources": room(s)}},
+			"needs":  map[string]any{"computer": s.Needs.Computer},
+		}
+		if entry.Spec.Digests[v] != "" && app.Spec.Version == v {
+			m["digests"] = map[string]any{v: s.Digests[v]}
+		}
 		raw, _ := json.Marshal(m) // plain fields: it cannot fail
 		return m, raw
 	}
-	_, has := form(app.Spec.Source.Image)
-	want, raw := form(entry.Spec.Source.Image)
+	_, has := form(&app.Spec)
+	want, raw := form(&entry.Spec)
 	if bytes.Equal(has, raw) {
 		return nil, ""
 	}
-	return map[string]any{"image": want}, fmt.Sprintf("%x", sha256.Sum256(raw))[:16]
+	return want, fmt.Sprintf("%x", sha256.Sum256(raw))[:16]
 }
 
 // Form is what entry, the catalog's, brings app beside its version without
@@ -299,11 +322,11 @@ func Form(app, entry *cellv1.App, deploys []cellv1.Deploy, changes []cellv1.Chan
 		if form == nil {
 			return nil, ""
 		}
-		next.Spec.Source.Image = entry.Spec.Source.Image
+		next.Spec.Source.Image, next.Spec.Needs.Computer = entry.Spec.Source.Image, entry.Spec.Needs.Computer
 		if next.Unfilled() != "" {
 			return nil, "" // it reads what this person's does not have (E-1171)
 		}
-		raw, _ := json.Marshal(map[string]any{"source": form}) // plain fields: it cannot fail
+		raw, _ := json.Marshal(form) // plain fields: it cannot fail
 		return raw, name
 	}
 	if entry == nil || app.Spec.Source.Image == nil || LastDeploy(app, deploys) != nil {

@@ -97,6 +97,8 @@ func AppDocumentsURL(name string) string { return APIURL + "/v0/apps/" + name + 
 // ConnectorCheckPath (E-479).
 const (
 	Connector = "cell-connector"
+	// Computer names an app's computer and marks its pod (E-1616).
+	Computer = "cell-computer"
 	// ConnectorLookPath answers what an app the platform reads itself holds
 	// right now (E-920).
 	ConnectorLookPath  = "/look"

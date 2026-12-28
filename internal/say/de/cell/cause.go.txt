@@ -33,6 +33,9 @@ its database did not start
 its cache did not start
   der Cache der App ist nicht gestartet
 
+its computer did not start
+  ihr Computer ist nicht gestartet
+
 the cell's file storage does not answer
   der Dateispeicher der Plattform antwortet nicht
 

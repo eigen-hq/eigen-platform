@@ -1342,6 +1342,9 @@ update
 updates
   =
 
+user
+  =
+
 via assistant
   über den Assistenten
 
