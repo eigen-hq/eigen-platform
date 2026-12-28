@@ -50,7 +50,7 @@
       failed = e;
     }
   }
-  const reload = upToDate(load, { every: 30000 });
+  upToDate(load, { every: 30000 });
   // Nothing on Access waits for anyone: its tab carries no dot.
   $effect(() => dots.set("/access", undefined));
 
