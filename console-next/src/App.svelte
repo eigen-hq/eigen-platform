@@ -1,11 +1,62 @@
 <script lang="ts">
+  import type { Component } from "svelte";
   import * as Sidebar from "$lib/components/ui/sidebar";
+  import Agents from "./pages/Agents.svelte";
+  import Apps from "./pages/Apps.svelte";
+  import Backups from "./pages/Backups.svelte";
+  import Catalog from "./pages/Catalog.svelte";
+  import Certificates from "./pages/Certificates.svelte";
+  import Changes from "./pages/Changes.svelte";
+  import Databases from "./pages/Databases.svelte";
+  import Devices from "./pages/Devices.svelte";
+  import Groups from "./pages/Groups.svelte";
+  import History from "./pages/History.svelte";
+  import Machines from "./pages/Machines.svelte";
+  import Mailboxes from "./pages/Mailboxes.svelte";
+  import Models from "./pages/Models.svelte";
+  import NeedsYou from "./pages/NeedsYou.svelte";
+  import People from "./pages/People.svelte";
+  import Places from "./pages/Places.svelte";
+  import Records from "./pages/Records.svelte";
+  import SignIn from "./pages/SignIn.svelte";
+  import Storage from "./pages/Storage.svelte";
+  import Tasks from "./pages/Tasks.svelte";
+  import Updates from "./pages/Updates.svelte";
+  import Vulnerabilities from "./pages/Vulnerabilities.svelte";
+  import You from "./pages/You.svelte";
+  import Nothing from "./parts/Nothing.svelte";
   import SideBar from "./shell/SideBar.svelte";
   import { placeOf } from "./shell/places";
   import { router } from "./shell/router.svelte";
 
-  const here = $derived(placeOf(router.path));
-  const title = $derived(here?.label ?? "Page not found");
+  // The page behind each address of places.ts.
+  const pages: Record<string, Component> = {
+    "/": NeedsYou,
+    "/apps": Apps,
+    "/catalog": Catalog,
+    "/organization": People,
+    "/organization/groups": Groups,
+    "/organization/devices": Devices,
+    "/mail": Mailboxes,
+    "/mail/domains": Records,
+    "/mail/certificates": Certificates,
+    "/ai": Tasks,
+    "/ai/agents": Agents,
+    "/ai/models": Models,
+    "/machines": Machines,
+    "/machines/storage": Storage,
+    "/machines/databases": Databases,
+    "/backups": Backups,
+    "/backups/history": History,
+    "/backups/places": Places,
+    "/security": SignIn,
+    "/security/vulnerabilities": Vulnerabilities,
+    "/security/changes": Changes,
+    "/settings": You,
+    "/settings/updates": Updates,
+  };
+  const View = $derived(pages[router.path]);
+  const title = $derived(placeOf(router.path)?.label ?? "Page not found");
   // Folded or open as they left it (the bar writes this down itself).
   const open = !document.cookie.includes("sidebar_state=false");
 </script>
@@ -15,9 +66,14 @@
 <!-- As wide as Office's bar: rows of 16rem. -->
 <Sidebar.Provider {open} style="--sidebar-width: 17rem">
   <SideBar />
-  <main class="min-w-0 flex-1 p-2">
-    <Sidebar.Trigger size="icon" class="md:hidden" />
-    <!-- Each page is empty for now. -->
-    <h1 class={here ? "sr-only" : "p-2 text-sm"}>{title}</h1>
+  <main class="flex min-w-0 flex-1">
+    {#if View}
+      <View />
+    {:else}
+      <div class="flex-1 p-2">
+        <Sidebar.Trigger size="icon" class="md:hidden" />
+        <Nothing title="There is no page here" text="The address may be old. Every page is in the side bar." />
+      </div>
+    {/if}
   </main>
 </Sidebar.Provider>

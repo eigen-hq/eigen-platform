@@ -11,8 +11,25 @@ import SecurityIcon from "phosphor-svelte/lib/ShieldCheckIcon";
 import AiIcon from "phosphor-svelte/lib/SparkleIcon";
 import AppsIcon from "phosphor-svelte/lib/SquaresFourIcon";
 import CatalogIcon from "phosphor-svelte/lib/StorefrontIcon";
+import KeptIcon from "phosphor-svelte/lib/ArchiveIcon";
+import UpdatesIcon from "phosphor-svelte/lib/ArrowsClockwiseIcon";
+import ModelsIcon from "phosphor-svelte/lib/BrainIcon";
+import WeakIcon from "phosphor-svelte/lib/BugIcon";
+import CertificateIcon from "phosphor-svelte/lib/CertificateIcon";
+import DatabaseIcon from "phosphor-svelte/lib/DatabaseIcon";
+import ChangesIcon from "phosphor-svelte/lib/GitCommitIcon";
+import DomainIcon from "phosphor-svelte/lib/GlobeIcon";
+import SignInIcon from "phosphor-svelte/lib/KeyIcon";
+import DeviceIcon from "phosphor-svelte/lib/LaptopIcon";
+import TasksIcon from "phosphor-svelte/lib/ListChecksIcon";
+import AgentIcon from "phosphor-svelte/lib/RobotIcon";
+import RoomIcon from "phosphor-svelte/lib/StackIcon";
+import PersonIcon from "phosphor-svelte/lib/UserIcon";
+import GroupsIcon from "phosphor-svelte/lib/UsersThreeIcon";
 
-export type Place = { href: string; label: string; icon: Component };
+type Link = { href: string; label: string; icon: Component };
+/** A place with several lists has one tab for each; the first has the place's own address. */
+export type Place = Link & { tabs?: Link[] };
 export type Group = { label?: string; places: Place[] };
 
 export const GROUPS: Group[] = [
@@ -28,25 +45,87 @@ export const GROUPS: Group[] = [
   {
     label: "Company",
     places: [
-      { href: "/organization", label: "Organization", icon: OrganizationIcon },
-      { href: "/mail", label: "Mail and domains", icon: MailIcon },
-      { href: "/ai", label: "AI", icon: AiIcon },
+      {
+        href: "/organization",
+        label: "Organization",
+        icon: OrganizationIcon,
+        tabs: [
+          { href: "/organization", label: "People", icon: PersonIcon },
+          { href: "/organization/groups", label: "Groups", icon: GroupsIcon },
+          { href: "/organization/devices", label: "Devices", icon: DeviceIcon },
+        ],
+      },
+      {
+        href: "/mail",
+        label: "Mail and domains",
+        icon: MailIcon,
+        tabs: [
+          { href: "/mail", label: "Mailboxes", icon: MailIcon },
+          { href: "/mail/domains", label: "Domain records", icon: DomainIcon },
+          { href: "/mail/certificates", label: "Certificates", icon: CertificateIcon },
+        ],
+      },
+      {
+        href: "/ai",
+        label: "AI",
+        icon: AiIcon,
+        tabs: [
+          { href: "/ai", label: "Tasks", icon: TasksIcon },
+          { href: "/ai/agents", label: "Agents", icon: AgentIcon },
+          { href: "/ai/models", label: "Models", icon: ModelsIcon },
+        ],
+      },
     ],
   },
   {
     label: "System",
     places: [
-      { href: "/machines", label: "Machines", icon: MachinesIcon },
-      { href: "/backups", label: "Backups", icon: BackupsIcon },
-      { href: "/security", label: "Security", icon: SecurityIcon },
+      {
+        href: "/machines",
+        label: "Machines",
+        icon: MachinesIcon,
+        tabs: [
+          { href: "/machines", label: "Machines", icon: MachinesIcon },
+          { href: "/machines/storage", label: "Storage", icon: RoomIcon },
+          { href: "/machines/databases", label: "Databases", icon: DatabaseIcon },
+        ],
+      },
+      {
+        href: "/backups",
+        label: "Backups",
+        icon: BackupsIcon,
+        tabs: [
+          { href: "/backups", label: "Apps", icon: AppsIcon },
+          { href: "/backups/history", label: "History", icon: BackupsIcon },
+          { href: "/backups/places", label: "Where they lie", icon: KeptIcon },
+        ],
+      },
+      {
+        href: "/security",
+        label: "Security",
+        icon: SecurityIcon,
+        tabs: [
+          { href: "/security", label: "Sign-in", icon: SignInIcon },
+          { href: "/security/vulnerabilities", label: "Vulnerabilities", icon: WeakIcon },
+          { href: "/security/changes", label: "Changes", icon: ChangesIcon },
+        ],
+      },
     ],
   },
 ];
 
 /** At the bar's foot. */
-export const SETTINGS: Place = { href: "/settings", label: "Settings", icon: SettingsIcon };
+export const SETTINGS: Place = {
+  href: "/settings",
+  label: "Settings",
+  icon: SettingsIcon,
+  tabs: [
+    { href: "/settings", label: "You", icon: PersonIcon },
+    { href: "/settings/updates", label: "Updates", icon: UpdatesIcon },
+  ],
+};
 
 const all = [...GROUPS.flatMap((g) => g.places), SETTINGS];
 
-/** The place a path lies in, also deeper than its own page. */
-export const placeOf = (path: string) => all.find((p) => p.href === path || (p.href !== "/" && path.startsWith(`${p.href}/`)));
+/** The place whose page or tab a path is. */
+export const placeOf = (path: string) => all.find((p) => p.href === path || p.tabs?.some((t) => t.href === path));
