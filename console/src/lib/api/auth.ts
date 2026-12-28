@@ -184,6 +184,16 @@ let obtained = 0;
  */
 export const justSignedIn = (): boolean => Date.now() - obtained < 60_000;
 
+let round: boolean | undefined;
+/** Whether a refused token led to the login within this minute already: once more would only go in circles. */
+export function circles(): boolean {
+  if (round === undefined) {
+    round = Date.now() - Number(sessionStorage.getItem("cell.again")) < 60_000;
+    sessionStorage.setItem("cell.again", String(Date.now()));
+  }
+  return round;
+}
+
 /**
  * Sends the browser to the identity's login. Someone who just got their
  * account (E-681) brings its one-time password along, after the # where no

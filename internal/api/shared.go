@@ -136,6 +136,7 @@ func (s *Server) Heard(msg string) {
 		if s.SignInEnded != nil {
 			s.SignInEnded(rest)
 		}
+		s.signedOuts.send(rest)
 	case toldAccess:
 		who := strings.Fields(rest)
 		if len(who) == 0 {
@@ -161,6 +162,7 @@ func (s *Server) Lost(err error) {
 	s.turns.drop()
 	s.grown.drop()
 	s.reach.drop()
+	s.signedOuts.drop()
 }
 
 // Leads marks this pod as the one that runs the passes over the cell until

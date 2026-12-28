@@ -4,7 +4,7 @@
 // shown instead of logging in again and again).
 import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
-import { fresh, justAsked, justSignedIn, LoginError, signIn, signInAgain } from "./auth.ts";
+import { fresh, justAsked, justSignedIn, LoginError, circles, signIn, signInAgain } from "./auth.ts";
 import { forget, read, remember } from "./memory.ts";
 import { untilStarted } from "./starts.ts";
 import { LANG } from "../languages.ts";
@@ -38,6 +38,8 @@ export const isLeft = (e: unknown) => e instanceof ApiError && e.problem.code ==
 /** It is not theirs to read or do: a page leaves it out, as nothing went wrong. */
 export const isForbidden = (e: unknown) => e instanceof ApiError && e.problem.code === "forbidden";
 
+let taken = false; // the platform took a token of this page
+
 const auth: Middleware = {
   async onRequest({ request }) {
     const from = document.activeElement;
@@ -55,7 +57,10 @@ const auth: Middleware = {
     if (request.method !== "GET") forget();
     const named = NAMED[new URL(request.url).pathname];
     if (named && request.method === "GET" && response.ok) names({ [named]: await response.clone().json() });
-    if (response.status !== 401) return undefined;
+    if (response.status !== 401) {
+      taken ||= response.ok;
+      return undefined;
+    }
     const body = (await response.clone().json().catch(() => ({}))) as Partial<Problem>;
     const said: Problem = { ...body, error: body.error ?? "", code: body.code ?? "" }, why = new ApiError(said);
     if (isEnded(why)) {
@@ -76,8 +81,8 @@ const auth: Middleware = {
       }
       if (!justAsked()) return signInAgain(within(response));
     }
-    // A token from a login a moment ago: another login would loop.
-    if (justSignedIn()) {
+    // It never took this new token: another login would loop. One it took until now has ended (E-1146).
+    if (justSignedIn() && (!taken || circles())) {
       throw new LoginError(`The cell does not accept your sign-in. You signed in, but the platform does not know the account yet. Ask an admin. Details: ${body.error ?? "HTTP 401"}`);
     }
     return signIn();

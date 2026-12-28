@@ -245,7 +245,7 @@ grantSupport
 handOver
   Eine Person dazuholen
 hearSignOut
-  Erfahren, dass eine Anmeldung beendet ist
+  Eine Abmeldung aufnehmen
 holdFind
   Eine Datei mit Schadsoftware zurückhalten
 holdMailSender

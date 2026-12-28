@@ -138,7 +138,7 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 	if !ok {
 		return fmt.Errorf("streaming not supported")
 	}
-	ctx, cancel := s.following(r.Context())
+	ctx, cancel := s.following(r.Context(), c)
 	defer cancel()
 	agent := agentOf(ctx) != nil
 	if !agent {

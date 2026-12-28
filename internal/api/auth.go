@@ -59,6 +59,8 @@ type Tokens struct {
 	cache map[[32]byte]cachedCaller
 	// ended is when the identity said that a sign-in ended, by session id.
 	ended map[string]time.Time
+	// words counts them: no call after one joins a check from before it.
+	words int
 	// forgot counts Forget: a check from before it is no longer kept.
 	forgot int
 	asking singleflight.Group
@@ -76,9 +78,10 @@ type cachedCaller struct {
 // never outlives its own end, five minutes for people and agents alike.
 const standFor = 10 * time.Minute
 
-// endsWithin is how long after its word that a sign-in ended the identity may
-// still call the tokens good: it tells everyone first, and ends it then.
-const endsWithin = 30 * time.Second
+// endsWithin is how long nothing is remembered of a sign-in after the word that
+// it ended: the identity tells everyone first, which takes as long as the
+// slowest app, and calls its tokens good until then. No token lives longer.
+const endsWithin = 10 * time.Minute
 
 // awayPatience is how long a call whose last check stands waits for an
 // identity that hangs, and awayAgain when the next one asks it again.
@@ -140,7 +143,7 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 	key := sha256.Sum256([]byte(token))
 	now := t.now()
 	t.mu.Lock()
-	had, forgot, again := t.cache[key], t.forgot, ctx.Value(anew{}) != nil
+	had, forgot, words, again := t.cache[key], t.forgot, t.words, ctx.Value(anew{}) != nil
 	t.mu.Unlock()
 	if again {
 		had = cachedCaller{} // from before their access changed
@@ -153,7 +156,7 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 		patient, enough = context.WithTimeout(ctx, awayPatience)
 	}
 	defer enough()
-	caller, err := cell.Together(patient, &t.asking, fmt.Sprintf("%d %x %t", forgot, key, again), func(ctx context.Context) (Caller, error) { return t.ask(ctx, key, token, forgot) })
+	caller, err := cell.Together(patient, &t.asking, fmt.Sprintf("%d %d %x %t", forgot, words, key, again), func(ctx context.Context) (Caller, error) { return t.ask(ctx, key, token, forgot) })
 	if err == nil {
 		return &caller, nil
 	}
@@ -192,6 +195,7 @@ func (t *Tokens) Ended(sid string) {
 		t.ended = map[string]time.Time{}
 	}
 	t.ended[sid] = now
+	t.words++
 	for key, c := range t.cache {
 		if c.caller.Session == sid {
 			t.cache[key] = cachedCaller{caller: c.caller}

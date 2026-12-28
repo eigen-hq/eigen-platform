@@ -245,7 +245,7 @@ grantSupport
 handOver
   Bring a person into a task
 hearSignOut
-  Hear that a sign-in ended
+  Take note of a sign-out
 holdFind
   Hold back a file with malware
 holdMailSender

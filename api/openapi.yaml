@@ -184,6 +184,7 @@ paths:
         Logout 1.0): from then on none of its tokens counts, on whatever page
         or in whatever tab it is still kept. The word itself ends nothing: the
         platform asks the identity again about that sign-in.
+      parameters: [{name: key, in: query, required: true, description: "What only the identity knows.", schema: {type: string}}]
       requestBody:
         required: true
         content:
@@ -197,6 +198,7 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         "200": {description: Heard.}
         "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
         default: {$ref: "#/components/responses/Error"}
   /openapi.yaml:
     get:

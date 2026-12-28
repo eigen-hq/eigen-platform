@@ -1,8 +1,17 @@
+Only the cell's own sign-in reports here
+  Hier meldet sich nur die Anmeldung der Zelle selbst
+
+It says when somebody signed out.
+  Sie sagt, wenn sich jemand abgemeldet hat.
+
+Sign out on the console or on your start page instead.
+  Melde dich stattdessen in der Console oder auf deiner Startseite ab.
+
 This names no sign-in
   Hier ist keine Anmeldung genannt
 
-Only the cell's own sign-in reports here, when somebody signs out.
-  Hier meldet sich nur die Anmeldung der Zelle selbst, wenn sich jemand abmeldet.
+The word that somebody signed out says of which sign-in.
+  Zu einer Abmeldung gehört, um welche Anmeldung es geht.
 
-Nothing is to do.
-  Es ist nichts zu tun.
+Send it with a logout token that names the session.
+  Schick sie mit einem Logout-Token, das die Sitzung nennt.
