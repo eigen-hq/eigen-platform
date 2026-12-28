@@ -124,6 +124,12 @@ func TestModelByLink(t *testing.T) {
 		t.Errorf("own file: %d %v", code, got)
 	}
 	h.server.ModelHubClient = hub.Client()
+	// One of the list is that one, with the memory somebody measured.
+	for _, page := range []string{"/google/gemma-4-e4b-it", "/google/gemma-4-E4B-it-qat-q4_0-gguf"} {
+		if code, got := h.do("GET", "/v0/models/open?link="+hub.URL+page, "admin", nil); code != 200 || field(got.([]any)[0], "name") != "gemma-4-e4b" || field(got.([]any)[0], "memory") != "6Gi" {
+			t.Errorf("%s, which the list has: %d %v", page, code, got)
+		}
+	}
 	code, got := h.do("PUT", "/v0/models/cell/mine", "admin", map[string]any{"file": hub.URL + "/acme/Thinker-4B"})
 	if code != 200 || !strings.HasSuffix(field(got, "file").(string), "abc123/q4/Thinker-4B-Q4_K_M-00001-of-00002.gguf") || field(got, "memory") != "6Gi" || field(got, "storage") != "5Gi" {
 		t.Errorf("run by link: %d %v", code, got)
