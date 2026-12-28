@@ -1,20 +1,8 @@
 All mailboxes
   Alle Postfächer
 
-First one comes soon
-  Das erste kommt bald
-
-No backup
-  Kein Backup
-
 Last one failed
   Letztes fehlgeschlagen
-
-Late
-  Überfällig
-
-Not everything in it
-  Unvollständig
 
 Backed up
   Gesichert

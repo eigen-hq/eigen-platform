@@ -18,6 +18,7 @@
   import ToApp from "../parts/ToApp.svelte";
   import Tool from "../parts/Tool.svelte";
   import Stand from "../parts/Stand.svelte";
+  import { backupStands } from "./app/backed";
 
   type S = components["schemas"];
   type Row = { a?: App; mail?: S["MailBackup"]; app: string; title: string; done: S["Backup"][]; gap?: S["BackupGap"] };
@@ -35,16 +36,9 @@
       .concat(ofMail)
       .sort((a, b) => a.title.localeCompare(b.title));
   });
-  const says: Record<S["BackupGap"]["state"], Standing> = {
-    new: { say: "First one comes soon" },
-    none: { say: "No backup", tone: "bad" },
-    failed: { say: "Last one failed", tone: "bad" },
-    late: { say: "Late", tone: "look" },
-    incomplete: { say: "Not everything in it", tone: "look" },
-  };
   /** An error beside a backup that came through is about cleaning up alone. */
   const late = (m: S["MailBackup"]) => !!m.error && m.at !== m.tried;
-  const stands = (r: Row): Standing => (r.mail ? (late(r.mail) ? { say: "Last one failed", tone: "bad" } : { say: r.mail.copies.length ? "Backed up" : "None yet" }) : r.gap ? says[r.gap.state] : r.done.length ? { say: "Backed up" } : { say: "None yet" });
+  const stands = (r: Row): Standing => (r.mail ? (late(r.mail) ? { say: "Last one failed", tone: "bad" } : { say: r.mail.copies.length ? "Backed up" : "None yet" }) : backupStands(r.gap, r.done.length));
   const everything = () => make(async () => backedUp((await send("post", "/v0/backups", { body: {} })).backups));
   const shown = $derived(rows.filter((r) => holds(find, r.title)));
   const parts = $derived([

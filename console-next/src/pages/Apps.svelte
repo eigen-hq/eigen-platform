@@ -4,28 +4,22 @@
   // app stands there: its data and database, its backups, what happened to it, and
   // what is wrong with it. An app that needs somebody stands first.
   import OpenIcon from "phosphor-svelte/lib/ArrowSquareOutIcon";
-  import BackupsIcon from "phosphor-svelte/lib/ClockCounterClockwiseIcon";
-  import DataIcon from "phosphor-svelte/lib/DatabaseIcon";
-  import ChangeIcon from "phosphor-svelte/lib/GitCommitIcon";
-  import AboutIcon from "phosphor-svelte/lib/InfoIcon";
-  import TaskIcon from "phosphor-svelte/lib/ListChecksIcon";
-  import ActivityIcon from "phosphor-svelte/lib/PulseIcon";
   import { Button } from "$lib/components/ui/button";
   import { read } from "$lib/api/read.svelte";
-  import { appCounts, appTitle, byWhom, changeStands, changeTitle, logoNames, opensTo, personName, taskStands, taskTitle, type App } from "$lib/say";
-  import { beside, holds, size, under, upper, when } from "$lib/words";
-  import type { Standing } from "../parts/Stand.svelte";
+  import { appCounts, appTitle, logoNames, opensTo, personName, type App } from "$lib/say";
+  import { holds, size, under, upper } from "$lib/words";
   import { Choice } from "../shell/look.svelte";
   import { router } from "../shell/router.svelte";
-  import Line from "../parts/Line.svelte";
   import Logo from "../parts/Logo.svelte";
   import Sheet from "../parts/Sheet.svelte";
   import SortBy from "../parts/SortBy.svelte";
   import Split from "../parts/Split.svelte";
-  import There from "../parts/There.svelte";
   import About from "./app/About.svelte";
+  import Activity, { activity } from "./app/Activity.svelte";
   import Backups from "./app/Backups.svelte";
   import Data from "./app/Data.svelte";
+  import Overview from "./app/Overview.svelte";
+  import { sides } from "./app/sides";
   import { standing } from "./app/warned";
   import { deeds } from "./app/deeds";
   import More from "../parts/More.svelte";
@@ -75,21 +69,7 @@
     }
     return under(shown, order.value === "category" ? category : who).sort((a, b) => Number(a.title === OTHER) - Number(b.title === OTHER) || a.title.localeCompare(b.title));
   });
-  const backupsOf = (a: App) => (backups.value ?? []).filter((b) => b.app === a.name && b.phase === "Completed");
-
-  /** What was changed in it and what agents did for it, the newest first. */
-  type Done = { key: string; at: string; title: string; by: string; stands: Standing; href: string; task: boolean };
-  const activityOf = (a: App): Done[] =>
-    [
-      ...(changes.value ?? []).filter((c) => c.app === a.name).map((c): Done => ({ key: `change-${c.name}`, at: c.createdAt, title: changeTitle(c, name(a)), by: byWhom(users.value, c.requester), stands: changeStands(c), href: `/records/changes?open=${encodeURIComponent(c.name)}`, task: false })),
-      ...(tasks.value ?? []).filter((t) => t.app === a.name).map((t): Done => ({ key: `task-${t.name}`, at: t.createdAt, title: taskTitle(t, name(a), users.value), by: byWhom(users.value, t.requester), stands: taskStands(t), href: `/agents?open=${encodeURIComponent(t.name)}`, task: true })),
-    ].sort((x, y) => y.at.localeCompare(x.at));
-  const views = (a: App) => [
-    { id: "about", label: "Overview", icon: AboutIcon },
-    { id: "data", label: "Data", icon: DataIcon },
-    { id: "backups", label: "Backups", icon: BackupsIcon, count: backupsOf(a).length },
-    { id: "activity", label: "Activity", icon: ActivityIcon, count: activityOf(a).length },
-  ];
+  const activityOf = (a: App) => activity([a], name, changes.value, tasks.value, users.value);
 </script>
 
 <Split
@@ -110,7 +90,7 @@
   {#snippet line(a)}{#if order.value === "size"}{storage.value?.measured ? size(bytes(a)) : "Not measured"}{:else}{a.usedFor ?? who(a)}{/if}{/snippet}
 
   {#snippet children(a)}
-    <Sheet of={a.name} title={name(a)} views={views(a)}>
+    <Sheet of={a.name} title={name(a)} views={sides([a], backups.value, activityOf(a).length)}>
       {#snippet mark()}<Logo names={logoNames(a)} title={name(a)} />{/snippet}
       {#snippet tools()}
         {#if mayChange(me.value, a)}<More deeds={deeds(a, name(a))} />{/if}
@@ -124,17 +104,10 @@
         {:else if view === "backups"}
           <Backups {a} name={name(a)} />
         {:else}
-          <There of={[changes, tasks]}>
-            {#each activityOf(a) as d (d.key)}
-              <Line text={d.title} stands={d.stands} more={beside(d.by, when(d.at))} href={d.href}>
-                {#snippet mark()}{#if d.task}<TaskIcon class="size-5 text-muted-foreground" />{:else}<ChangeIcon class="size-5 text-muted-foreground" />{/if}{/snippet}
-              </Line>
-            {:else}
-              <p class="flex min-h-8 items-center px-1 text-muted-foreground">Nothing happened to it yet.</p>
-            {/each}
-          </There>
+          <Activity done={activityOf(a)} />
         {/if}
       {/snippet}
     </Sheet>
   {/snippet}
+  {#snippet overview()}<Overview />{/snippet}
 </Split>

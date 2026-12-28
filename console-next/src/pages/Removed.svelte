@@ -17,6 +17,7 @@
   import Notice from "../parts/Notice.svelte";
   import Sheet from "../parts/Sheet.svelte";
   import Split from "../parts/Split.svelte";
+  import Overview from "./app/Overview.svelte";
 
   type Left = NonNullable<components["schemas"]["Storage"]["leftovers"]>[number];
   const storage = read("/v0/storage"), apps = read("/v0/apps"), catalog = read("/v0/catalog"), deploys = read("/v0/deploys"), me = read("/v0/whoami");
@@ -68,4 +69,5 @@
       {/snippet}
     </Sheet>
   {/snippet}
+  {#snippet overview()}<Overview />{/snippet}
 </Split>

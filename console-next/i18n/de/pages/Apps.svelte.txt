@@ -25,18 +25,6 @@ Everyone
 Not filed yet
   Ohne Kategorie
 
-Overview
-  Übersicht
-
-Data
-  Daten
-
-Backups
-  Backups
-
-Activity
-  Verlauf
-
 Search apps
   Apps suchen
 
@@ -60,6 +48,3 @@ Open {name(a)}
 
 Open
   Öffnen
-
-Nothing happened to it yet.
-  Mit ihr ist noch nichts passiert.

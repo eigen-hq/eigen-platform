@@ -59,7 +59,7 @@
     stands?: (item: T) => Standing | undefined;
     /** What is open. */
     children: Snippet<[T]>;
-    /** All of them together, a row of its own over the search; it is open till one picks one. */
+    /** All of them together, a row of its own over the tabs and the search; it is open till one picks one. */
     overview?: Snippet;
   } = $props();
 
@@ -96,14 +96,14 @@
 <div class="split flex h-svh min-w-0 flex-1 gap-4 p-2 pb-0">
   <aside aria-label={place?.label} class={["relative flex min-w-0 flex-col gap-1 max-lg:flex-1 lg:w-64 lg:shrink-0", router.open && "max-lg:hidden"]}>
     <div class="-mb-1 flex flex-col lg:hidden"><Head title={place?.label ?? ""} here={(tab ?? place)?.label} above={tab && place} /></div>
-    {#if place?.tabs}
-      <div class="flex h-8 shrink-0 pointer-coarse:h-9 max-lg:mt-1"><Tabs bind:row={tabs} label={place.label} at={router.path} tabs={place.tabs.map((t) => ({ ...t, id: t.href, count: counts[t.href] }))} /></div>
-    {/if}
     {#if overview}
       {@const lit = together && (both.current || !!router.open)}
       <a href={opened(ALL, router.view)} onclick={follow} aria-current={lit ? "true" : undefined} class={["flex h-8 shrink-0 items-center gap-1 rounded-lg pl-1 text-sm font-medium pointer-coarse:h-9 max-lg:mt-1", lit ? "is-open outline-none" : "keyed hover:bg-muted"]}>
         <span class="flex w-6 shrink-0 justify-center">{#if place}<place.icon class="size-4" />{/if}</span>Overview
       </a>
+    {/if}
+    {#if place?.tabs}
+      <div class="flex h-8 shrink-0 pointer-coarse:h-9 max-lg:mt-1"><Tabs bind:row={tabs} label={place.label} at={router.path} tabs={place.tabs.map((t) => ({ ...t, id: t.href, count: counts[t.href] }))} /></div>
     {/if}
     <search class="flex h-8 shrink-0 items-center gap-1 pl-1 pointer-coarse:h-9 max-lg:mt-1">
       <label class="flex h-full min-w-0 flex-1 items-center gap-1">

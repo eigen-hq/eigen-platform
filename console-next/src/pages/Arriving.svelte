@@ -9,6 +9,7 @@
   import Part from "../parts/Part.svelte";
   import Sheet from "../parts/Sheet.svelte";
   import Split from "../parts/Split.svelte";
+  import Overview from "./app/Overview.svelte";
   import More, { type Deed } from "../parts/More.svelte";
   import Own from "./app/Own.svelte";
   import Next from "./app/Next.svelte";
@@ -97,4 +98,5 @@
       {/snippet}
     </Sheet>
   {/snippet}
+  {#snippet overview()}<Overview />{/snippet}
 </Split>

@@ -1,0 +1,23 @@
+Apps
+  Apps
+
+All
+  Alles
+
+[sum] files
+  =
+
+[sum] database
+  =
+
+Files
+  Dateien
+
+[label] Databases
+  Datenbanken
+
+Nothing
+  Nichts
+
+Not measured yet.
+  Noch nicht gemessen.
