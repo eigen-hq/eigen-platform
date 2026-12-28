@@ -25,7 +25,7 @@ Warning: a personal app has no backups. Removing it, or letting it expire, delet
 
 Once everyone may, you need no admin and no console to start one: ask your assistant to put your tool on the cell. It starts it as an app just for you.
 
-What it may reach is yours to decide, signed in yourself, never your assistant's. When the app wants to reach something outside its walls, your assistant sends you to **Your own apps** in the console (also in Settings, at https://console.{{domain}}/own).
+What it may reach is yours to decide. When the app wants to reach something outside its walls, tell your assistant what to answer, or answer yourself under **Your own apps** in the console (also in Settings, at https://console.{{domain}}/own):
 
 1. Read what it wants to reach, such as the internet or the company's AI models.
 2. Press **Yes** when you know why it needs it, or **No** to install it without. To allow only part, turn off the rest first.

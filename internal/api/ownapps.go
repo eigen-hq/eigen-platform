@@ -134,8 +134,8 @@ func (s *Server) listOwnApps(w http.ResponseWriter, r *http.Request, _ *Caller) 
 // myOwnApps is what a person's own apps are to them (E-500): whether they
 // may start one and why not, theirs with what each reaches, and what waits
 // for their answer. DecideAt is the console's page where they answer and
-// remove one, signed in themselves: neither their assistant nor an app
-// acting for them decides what an own app reaches or takes its data.
+// remove one, or tell their assistant to (E-710); an app acting for them
+// neither decides what an own app reaches nor takes its data.
 type myOwnApps struct {
 	May       bool         `json:"may"`
 	Why       string       `json:"why,omitempty" said:"platform"`
