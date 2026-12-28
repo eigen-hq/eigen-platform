@@ -12409,7 +12409,7 @@ components:
       type: object
       description: A person's own assistant in the cell (E-502).
       additionalProperties: false
-      required: [state, paused, limit, maxLimit, spent, reached, currency, quietFrom, quietTo, timeZone, software, memory, changing]
+      required: [state, paused, limit, maxLimit, spent, reached, currency, quietFrom, quietTo, timeZone, software, memory, changing, page]
       properties:
         state: {type: string, enum: ["off", starting, running, paused, stopped, noAddress, signedOut, failed, removing], description: "stopped: an admin switched assistants off. noAddress: it sleeps because the person has neither a mailbox nor a mail address here."}
         why: {type: string, description: "What the state means for the person, in a sentence."}
@@ -12417,7 +12417,7 @@ components:
         needsAddress: {type: boolean, description: "It waits for the person to say where they read their mail (setMyMailAddress)."}
         app: {type: string}
         name: {type: string, description: What its person calls it.}
-        address: {type: string, description: Its mail address; the person talks to it by mail.}
+        address: {type: string, description: Its mail address, where its person writes it; startMyTalk is the other way.}
         since: {type: string, format: date-time}
         paused: {type: boolean}
         limit: {type: number, description: What it may spend a month.}
@@ -12431,6 +12431,7 @@ components:
         software: {type: string}
         memory: {type: string, description: What one takes of the cell's memory while on.}
         changing: {type: boolean, description: A change of it is under way.}
+        page: {type: string, description: Where its person switches it on and sets it up.}
     AssistantSettings:
       type: object
       description: The cell's settings for everyone's assistants (E-506).

@@ -444,7 +444,7 @@ replacePassword
   Make the old password of {on} useless
   Make the old password of the cell useless
 replyMyTalk
-  Talk with your assistant
+  Write to your assistant
 replyTask
   Reply to an agent
 reportDevice
@@ -671,7 +671,7 @@ startExportDownload
 startMoveIn
   Start to move in
 startMyTalk
-  Talk with your assistant
+  Write to your assistant
 startSwitchover
   Start the move from the old provider
 stopMyTalk

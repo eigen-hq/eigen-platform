@@ -264,7 +264,7 @@ let lastRead = 0;
 // and runs a few seconds later. Everyone's list holds three more.
 type Own = S["MyAssistant"];
 const ownSettings: S["AssistantSettings"] = { off: false, limit: 5, quietFrom: "20:00", quietTo: "07:00" };
-const ownOff = (): Own => ({ state: "off", paused: false, limit: ownSettings.limit, maxLimit: ownSettings.limit, spent: 0, reached: false, currency: "USD", quietFrom: ownSettings.quietFrom, quietTo: ownSettings.quietTo, timeZone: "Europe/Berlin", software: "Hermes Agent 1.0.2", memory: "about 400 MB", changing: false });
+const ownOff = (): Own => ({ state: "off", paused: false, limit: ownSettings.limit, maxLimit: ownSettings.limit, spent: 0, reached: false, currency: "USD", quietFrom: ownSettings.quietFrom, quietTo: ownSettings.quietTo, timeZone: "Europe/Berlin", software: "Hermes Agent 1.0.2", memory: "about 400 MB", changing: false, page: "http://localhost:5210/assistant" });
 let own: Own = ownOff();
 let ownLimit: number | undefined;
 let ownName = "Mika";
