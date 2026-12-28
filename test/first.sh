@@ -40,7 +40,7 @@ shows() { grep -qF -- "$1" <<<"$screen" || fail "the terminal does not show: $1"
 
 log "in German, with a domain whose record is not there yet"
 rc=0
-types record de_DE.UTF-8 "  > " $'cell.example.com\r' "*.cell.example.com" $'\x03' || rc=$?
+types record de_DE.UTF-8 "  > " $'cell.example.com\r' "wartet auf den Eintrag" $'\x03' || rc=$?
 [ "$rc" != 0 ] || fail "a run that was stopped ends as if it were done"
 shows "Unter welcher Domain soll deine Plattform laufen?"
 shows "Trage das bei deinem Domain-Anbieter ein:"

@@ -251,6 +251,9 @@ echo 'echo planted' >"$tmp/join/words.sh"
 cat "$here/versions.env" "$here/ui.sh" - >"$tmp/join/tmp.x" <<<'told "Installing the cell"; refuse "no"'
 check "a join script takes no words lying beside it, and fails without one of the shell's" "Installing the cell| error: no" "$(CELL_SPEAKS=de CELL_STEP_FILE="" bash "$tmp/join/tmp.x" 2>&1 | paste -sd '|' | sed 's/|  */| /g; s/|| /| /; s/|*$//')"
 check "without the German a text stays English" "Installing the cell" "$(CELL_SPEAKS=de; german() { return 1; }; told "Installing the cell")"
+# A terminal that closed halfway: no trap's words stand in for its width (found
+# by first-test).
+check "without a terminal a text is as wide as one reads easily" 76 "$(setsid -w bash -Eec 'trap "echo failed" ERR; . "$1"; ui_text_width' - "$here/ui.sh" 2>&1 </dev/null)"
 # At a terminal set to German all of it is German, with what changes in it.
 check "the terminal's language" "de de en en en" "$(for l in de_DE.UTF-8 de en_US.UTF-8 C den; do (unset LC_MESSAGES; LC_ALL=$l; speaks) 2>/dev/null; done | xargs)"
 check "a text in German, with what changes in it" "Backup der Datenbanken|sent zurück|Console: 3 von 8 bereit" "$(german "database backup plugin")|$(german "sent zurück")|$(german "Console: 3 of 8 ready")"

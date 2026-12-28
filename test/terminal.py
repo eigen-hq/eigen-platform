@@ -10,6 +10,7 @@ never came.
 import codecs, fcntl, json, os, pty, re, select, struct, sys, termios, time
 
 COLS, ROWS, MINUTES = 80, 40, 20
+ASKED = 3  # minutes until a question that is waited for has to be there
 
 
 def play(text):
@@ -39,10 +40,12 @@ def main():
         os.execvp("runuser", ["runuser", "-u", user, "--", "bash", "-c", "cd && " + command])
     fcntl.ioctl(terminal, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
     start, decode, everything, new = time.time(), codecs.getincrementaldecoder("utf-8")("replace").decode, "", ""
+    typed = start
     with open(recording, "w", buffering=1) as f:
         f.write(json.dumps({"version": 2, "width": COLS, "height": ROWS}) + "\n")
         while True:
-            if time.time() - start > MINUTES * 60:
+            now = time.time()
+            if now - start > MINUTES * 60 or answers and now - typed > ASKED * 60:
                 print(play(everything))
                 sys.exit(124)
             if not select.select([terminal], [], [], 5)[0]:
@@ -60,7 +63,7 @@ def main():
             if answers and answers[0][0] in new:
                 time.sleep(1)
                 os.write(terminal, answers.pop(0)[1].encode())
-                new = ""
+                new, typed = "", time.time()
     code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
     print(play(everything))
     sys.exit(124 if answers else code % 256)

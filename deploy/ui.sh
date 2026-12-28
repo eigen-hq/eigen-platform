@@ -124,7 +124,7 @@ step_end() { ui_locked ui_step_end; }
 
 ui_step_end() {
   local start label
-  read -r start label <"$CELL_STEP_FILE" 2>/dev/null || return 0
+  read -r start label 2>/dev/null <"$CELL_STEP_FILE" || return 0
   [ -n "$label" ] || return 0
   # Without a terminal the step's start line stands for it.
   [ -z "$ui_tty" ] || [ -s "$CELL_STEP_FILE.phase" ] || ui_mark "$ui_ok✓$ui_off" "$label" "$start"
@@ -255,7 +255,7 @@ ui_end() {
 ui_die() {
   local start label shown rc=$1 ui_fd=$ui_efd
   shift
-  read -r start label <"$CELL_STEP_FILE" 2>/dev/null || label=""
+  read -r start label 2>/dev/null <"$CELL_STEP_FILE" || label=""
   [ "$start" != "!" ] || return 0
   ui_failed_line "$label"
   shown=$(told "$*")
@@ -283,7 +283,7 @@ ui_failed_line() {
 ui_wrap() { fold -s -w "$(ui_text_width)" | sed 's/ *$//; 2,$s/^/  /'; }
 ui_text_width() {
   local cols
-  cols=$(stty size </dev/tty 2>/dev/null | awk '{print $2}')
+  cols=$({ stty size </dev/tty | awk '{print $2}'; } 2>/dev/null || true)
   [ "${cols:-0}" -gt 24 ] || cols=80
   echo $((cols - 4 < 76 ? cols - 4 : 76))
 }
@@ -312,7 +312,7 @@ report() {
   while read -r seconds label; do
     steps+="${steps:+, }{\"name\": $(json "$label"), \"state\": \"done\", \"seconds\": $seconds}"
   done < <([ ! -f "$CELL_STEP_FILE.steps" ] || cat "$CELL_STEP_FILE.steps")
-  read -r start label <"$CELL_STEP_FILE" 2>/dev/null || label=""
+  read -r start label 2>/dev/null <"$CELL_STEP_FILE" || label=""
   if [ "$1" = failed ]; then
     { read -r rc; read -r step; text=$(cat); } <"$CELL_STEP_FILE.error"
     label=$step
@@ -382,9 +382,9 @@ ui_tick() {
   while kill -0 "$1" 2>/dev/null; do
     {
       flock 9
-      if read -r start label <"$CELL_STEP_FILE" 2>/dev/null && [ -n "$label" ] && [ "$start" != "!" ]; then
-        read -r at part <"$CELL_STEP_FILE.phase" 2>/dev/null || part=""
-        read -r detail <"$CELL_STEP_FILE.progress" 2>/dev/null || detail=${detail:-}
+      if read -r start label 2>/dev/null <"$CELL_STEP_FILE" && [ -n "$label" ] && [ "$start" != "!" ]; then
+        read -r at part 2>/dev/null <"$CELL_STEP_FILE.phase" || part=""
+        read -r detail 2>/dev/null <"$CELL_STEP_FILE.progress" || detail=${detail:-}
         [ -s "$CELL_STEP_FILE.progress" ] || detail=""
         if [ -n "$part" ]; then detail=${detail:-$label} label=$part start=$at; fi
         # Said anew only when it is another one.
@@ -393,7 +393,7 @@ ui_tick() {
         fi
         printf -v now '%(%s)T' -1
         if [ $((i % 20)) = 0 ]; then
-          cols=$(stty size </dev/tty 2>/dev/null | awk '{print $2}')
+          cols=$({ stty size </dev/tty | awk '{print $2}'; } 2>/dev/null || true)
           [ "${cols:-0}" -gt 0 ] || cols=80
         fi
         ui_tick_line "$cols" "${frames[i % 10]}" "$name" "$(duration $((now - start)))" "$said"
@@ -432,7 +432,7 @@ ui_exit() {
     wait "$ui_ticker" 2>/dev/null || true
   fi
   if [ "$rc" -ne 0 ]; then
-    read -r start label <"$CELL_STEP_FILE" 2>/dev/null || label=""
+    read -r start label 2>/dev/null <"$CELL_STEP_FILE" || label=""
     if [ "$start" != "!" ]; then
       # Only refuse says that another run cannot help.
       [ "$rc" -ne 2 ] || rc=1
