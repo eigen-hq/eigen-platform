@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "console-mock-ports", "runtimeExecutable": "sh", "runtimeArgs": ["-c", "cd console && npx vite --mode mock --port 5211 --strictPort"], "port": 5211 }
+    { "name": "console-next", "runtimeExecutable": "sh", "runtimeArgs": ["-c", "cd console-next && npm run dev"], "port": 5211 },
+    { "name": "console-mock-ports", "runtimeExecutable": "sh", "runtimeArgs": ["-c", "cd console && npx vite --mode mock --port 5210 --strictPort"], "port": 5210 }
   ]
 }
