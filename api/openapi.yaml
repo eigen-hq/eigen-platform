@@ -12417,7 +12417,7 @@ components:
         needsAddress: {type: boolean, description: "It waits for the person to say where they read their mail (setMyMailAddress)."}
         app: {type: string}
         name: {type: string, description: What its person calls it.}
-        address: {type: string, description: Its mail address, where its person writes it; startMyTalk is the other way.}
+        address: {type: string, description: "Its mail address, where its person writes it; startMyTalk is the other way."}
         since: {type: string, format: date-time}
         paused: {type: boolean}
         limit: {type: number, description: What it may spend a month.}

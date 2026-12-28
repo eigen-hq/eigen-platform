@@ -441,6 +441,7 @@ const DONE: Record<string, string> = {
   sichern: "gesichert",
   sperren: "gesperrt",
   starten: "gestartet",
+  schreiben: "geschrieben",
   stoppen: "gestoppt",
   suchen: "gesucht",
   teilen: "geteilt",

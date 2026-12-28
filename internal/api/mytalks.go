@@ -42,6 +42,9 @@ const (
 	talkKept = 30 * 24 * time.Hour
 	// talkFor is how long an answer is waited for before nobody is told.
 	talkFor = time.Hour
+	// talkLeft is how long an answer lies before a pass takes it for one
+	// nobody tells of any more.
+	talkLeft = time.Minute
 	// talksShown is how many conversations a list holds, the newest first.
 	talksShown = 50
 	// maxTalk bounds what the assistant answers the platform.
@@ -75,7 +78,9 @@ type talkKeep struct {
 	Runs []talkRun `json:"runs,omitempty"`
 	// End is how the last answer ended: done, failed or stopped.
 	End string `json:"end,omitempty"`
-	// Read: the person saw how it ended.
+	// At is when the last answer ended.
+	At time.Time `json:"at,omitzero"`
+	// Read: the person saw how it ended, or was told.
 	Read bool `json:"read,omitempty"`
 }
 
@@ -95,10 +100,16 @@ type myTalk struct {
 	Entries []store.Item `json:"entries,omitempty"`
 }
 
+// talkRefused refuses whoever is neither the person nor an assistant of theirs.
+func talkRefused() error {
+	return errorf(http.StatusForbidden, "This is theirs alone | Only they and their own assistants read what they say to it. | They open it themselves.")
+}
+
 // talkTo is the caller's assistant for a conversation with it, which runs.
 func (s *Server) talkTo(ctx context.Context, c *Caller) (*cellv1.App, error) {
-	if c.Role == RoleAgent || c.Via == ViaApp || c.Support != "" {
-		return nil, errorf(http.StatusForbidden, "This is theirs alone | Only they and their own assistants read what they say to it. | They open it themselves.")
+	// An agent of the cell calls as the person whose task it works on.
+	if c.Role == RoleAgent || agentOf(ctx) != nil || taskOf(ctx).Name != "" || c.Via == ViaApp || c.Support != "" {
+		return nil, talkRefused()
 	}
 	a, err := s.assistantOf(ctx, c.Username)
 	if err != nil {
@@ -201,15 +212,23 @@ func (s *Server) keptTalk(ctx context.Context, a *cellv1.App, id string) (talkKe
 	return k, err
 }
 
-func (s *Server) keepTalked(ctx context.Context, a *cellv1.App, id string, k talkKeep) error {
-	raw, err := json.Marshal(k)
+// changeTalk changes what is kept of a conversation, whichever pod else does
+// so at the same time, and answers what is kept then.
+func (s *Server) changeTalk(ctx context.Context, a *cellv1.App, id string, change func(*talkKeep)) (k talkKeep, err error) {
+	err = s.shared().ChangeState(ctx, talkKey(a, id), func(raw []byte) ([]byte, error) {
+		k = talkKeep{}
+		if raw != nil {
+			if err := json.Unmarshal(raw, &k); err != nil {
+				return nil, err
+			}
+		}
+		change(&k)
+		return json.Marshal(k)
+	})
 	if err != nil {
-		return err
+		return k, dbDown(err)
 	}
-	if err := s.shared().PutState(ctx, talkKey(a, id), raw); err != nil {
-		return dbDown(err)
-	}
-	return nil
+	return k, nil
 }
 
 // followTalk is what is kept of a conversation, brought to how things are:
@@ -236,7 +255,10 @@ func (s *Server) followTalk(ctx context.Context, a *cellv1.App, id string) (k ta
 			ended[run.ID] = "failed"
 		case "cancelled":
 			ended[run.ID] = "stopped"
-		case "completed", "":
+		case "":
+			// The program does not know it any more, so there is nothing to tell.
+			ended[run.ID] = "gone"
+		case "completed":
 			ended[run.ID] = "done"
 		case "interrupted":
 			// It started anew in the middle of its answer.
@@ -260,22 +282,19 @@ func (s *Server) followTalk(ctx context.Context, a *cellv1.App, id string) (k ta
 	if len(ended) == 0 {
 		return k, queued, nil
 	}
-	// Read again: more may have been said while the assistant was asked.
-	s.talks.Lock()
-	defer s.talks.Unlock()
-	if k, err = s.keptTalk(ctx, a, id); err != nil {
-		return k, nil, err
-	}
-	var open []talkRun
-	for _, run := range k.Runs {
-		if end, over := ended[run.ID]; over {
-			k.End = end
-		} else {
-			open = append(open, run)
+	// More may have been said while the assistant was asked.
+	k, err = s.changeTalk(ctx, a, id, func(k *talkKeep) {
+		var open []talkRun
+		for _, run := range k.Runs {
+			if end, over := ended[run.ID]; over {
+				k.End, k.At, k.Read = strings.Replace(end, "gone", "done", 1), s.now(), end == "gone"
+			} else {
+				open = append(open, run)
+			}
 		}
-	}
-	k.Runs = open
-	return k, queued, s.keepTalked(ctx, a, id, k)
+		k.Runs = open
+	})
+	return k, queued, err
 }
 
 // sayTalk gives the assistant what its person says in conversation id.
@@ -301,22 +320,20 @@ func (s *Server) sayTalk(ctx context.Context, c *Caller, a *cellv1.App, id, text
 	var run struct {
 		ID string `json:"run_id"`
 	}
+	// Who loses the connection now has said it all the same.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+	defer cancel()
 	if err := s.askTalk(ctx, a, http.MethodPost, "/v1/runs", map[string]string{"input": text, "session_id": id}, &run); err != nil {
 		if errors.Is(err, errNoTalk) {
 			return talkAsleep(a, err)
 		}
 		return err
 	}
-	s.talks.Lock()
-	k, err := s.keptTalk(ctx, a, id)
-	if err == nil {
-		err = s.keepTalked(ctx, a, id, talkKeep{Runs: append(k.Runs, talkRun{ID: run.ID, Text: text})})
-	}
-	s.talks.Unlock()
+	k, err := s.changeTalk(ctx, a, id, func(k *talkKeep) { k.Runs, k.End = append(k.Runs, talkRun{ID: run.ID, Text: text}), "" })
 	if err != nil {
 		return err
 	}
-	if len(k.Runs) == 0 {
+	if len(k.Runs) == 1 {
 		// Whoever put their phone away hears of the answer.
 		go s.tellAnswered(context.WithoutCancel(ctx), c.ID, c.Username, a, id)
 	}
@@ -360,8 +377,14 @@ func (s *Server) tellAnswer(ctx context.Context, personID, username string, a *c
 	if s.Notices == nil {
 		return nil
 	}
-	k, err := s.keptTalk(ctx, a, id)
-	if err != nil || k.Read || len(k.Runs) > 0 || k.End == "stopped" {
+	// One who tells it is enough.
+	tell := false
+	k, err := s.changeTalk(ctx, a, id, func(k *talkKeep) {
+		if tell = !k.Read && len(k.Runs) == 0 && (k.End == "done" || k.End == "failed"); tell {
+			k.Read = true
+		}
+	})
+	if err != nil || !tell {
 		return err
 	}
 	to, err := s.Notices.NoticeBrowsers(ctx, personID)
@@ -382,6 +405,50 @@ func (s *Server) tellAnswer(ctx context.Context, personID, username string, a *c
 		n.Body = say.In(lang, "That did not work. Have a look.")
 	}
 	_, err = s.toBrowsers(ctx, key, to, n, true)
+	return err
+}
+
+// PassTalks goes on with what a pod that ended left behind: it follows the
+// answers still under way, tells those who did not read theirs, and drops what
+// is kept of assistants that are gone.
+func (s *Server) PassTalks(ctx context.Context) error {
+	kept, err := s.shared().States(ctx, talkState)
+	if err != nil || len(kept) == 0 {
+		return err
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	of := map[string]*cellv1.App{}
+	for i := range apps.Items {
+		of[string(apps.Items[i].UID)] = &apps.Items[i]
+	}
+	for name, raw := range kept {
+		uid, id, _ := strings.Cut(strings.TrimPrefix(name, talkState), "/")
+		a := of[uid]
+		if a == nil {
+			err = errors.Join(err, s.shared().PutState(ctx, name, nil))
+			continue
+		}
+		var k talkKeep
+		if json.Unmarshal(raw, &k) != nil || len(k.Runs) == 0 && (k.Read || k.End == "stopped" || s.now().Sub(k.At) < talkLeft) || a.Spec.Assistant == nil || a.Spec.Assistant.Paused {
+			continue
+		}
+		// One that does not answer now may at the next pass.
+		if k, _, away := s.followTalk(ctx, a, id); away != nil || len(k.Runs) > 0 || s.now().Sub(k.At) < talkLeft {
+			continue
+		}
+		people, away := s.Identity.ListUsers(ctx)
+		if away != nil {
+			continue
+		}
+		for _, u := range people {
+			if u.Username == a.Spec.Owner && u.Active {
+				err = errors.Join(err, s.tellAnswer(ctx, u.UID, u.Username, a, id))
+			}
+		}
+	}
 	return err
 }
 
@@ -501,8 +568,8 @@ func (s *Server) showTalk(w http.ResponseWriter, r *http.Request, c *Caller, a *
 		v.Queued = []string{k.Runs[0].Text}
 	}
 	if len(k.Runs) == 0 && k.End != "" && !k.Read && c.Via == "" {
-		k.Read = true
-		if err := s.keepTalked(ctx, a, id, k); err != nil {
+		// Only while nothing more was said: that has an end of its own.
+		if _, err := s.changeTalk(ctx, a, id, func(k *talkKeep) { k.Read = len(k.Runs) == 0 }); err != nil {
 			return err
 		}
 	}

@@ -15,6 +15,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -232,7 +233,7 @@ func TestTalkTellsThePhone(t *testing.T) {
 		told := &toldNotices{Memory: &store.Memory{}}
 		h.server.Notices = told
 		a := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-none", UID: "u"}, Spec: cellv1.AppSpec{Title: "Mika"}}
-		if err := h.server.keepTalked(context.Background(), a, "talk-1", x.keep); err != nil {
+		if _, err := h.server.changeTalk(context.Background(), a, "talk-1", func(k *talkKeep) { *k = x.keep }); err != nil {
 			t.Fatal(err)
 		}
 		if err := h.server.tellAnswer(context.Background(), "uid-none", "none-user", a, "talk-1"); err != nil {
@@ -271,5 +272,80 @@ func TestTalkNext(t *testing.T) {
 		if got := shownNow(in); got != want {
 			t.Errorf("shown of %q: %q", in, got)
 		}
+	}
+}
+
+// What a colleague of the cell works on for them opens no way in either, nor
+// does a plan (E-1603).
+func TestTalksAreNoAgents(t *testing.T) {
+	h := colleagueHarness(t)
+	for op, in := range map[string]any{"listMyTalks": map[string]any{}, "getMyTalk": map[string]any{"path": map[string]string{"id": "talk-aaaaaaaaaaaaaaaa"}}, "startMyTalk": map[string]any{"body": map[string]string{"text": "x"}}} {
+		if code, body := h.do("POST", "/v0/operations/"+op, "agent", in); code != 403 {
+			t.Errorf("%s: %d %v", op, code, body)
+		}
+	}
+}
+
+// Whatever is said while a conversation is read, or while another pod looks at
+// it, stays; what a pod left behind goes on, and what is kept of an assistant
+// that is gone goes (E-1603).
+func TestTalksKeepEveryWord(t *testing.T) {
+	ctx := context.Background()
+	h := newHarness(t, cellConfigured(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Assistants}})
+	told := &toldNotices{Memory: &store.Memory{}}
+	h.server.Notices = told
+	a := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-none", UID: "u-mine"}, Spec: cellv1.AppSpec{Title: "Mika", Owner: "none-user", Assistant: &cellv1.AssistantSettings{}}}
+	for _, o := range []client.Object{a, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-assistant-none", Name: cell.AssistantKeySecret}, Data: map[string][]byte{cell.AssistantKey: []byte("k1")}}} {
+		if err := h.kube.Create(ctx, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.server.Identity.(*fakeIdentity).users["none-user"] = keycloak.User{UID: "uid-none-user", Username: "none-user", Active: true}
+	const id = "talk-aaaaaaaaaaaaaaaa"
+	say := func() {
+		if _, err := h.server.changeTalk(ctx, a, id, func(k *talkKeep) { k.Runs, k.End = append(k.Runs, talkRun{ID: "late", Text: "one more"}), "" }); err != nil {
+			t.Error(err)
+		}
+	}
+	p := &talkProgram{status: "completed", runs: []string{id}, messages: talkMessages}
+	during := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if during != "" && strings.HasSuffix(r.URL.Path, during) {
+			during = ""
+			say()
+		}
+		p.ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+	h.server.Apps = srv.URL
+	for path, before := range map[string]talkKeep{"/messages": {End: "done"}, "/v1/runs/first": {Runs: []talkRun{{ID: "first", Text: "a"}}}} {
+		if _, err := h.server.changeTalk(ctx, a, id, func(k *talkKeep) { *k = before }); err != nil {
+			t.Fatal(err)
+		}
+		during = path
+		if code, body := h.do("GET", "/v0/me/assistant/talks/"+id, "none", nil); code != 200 {
+			t.Fatalf("%d %v", code, body)
+		}
+		if k, err := h.server.keptTalk(ctx, a, id); err != nil || len(k.Runs) != 1 || k.Runs[0].ID != "late" || k.Read {
+			t.Errorf("said during %s: %+v %v", path, k, err)
+		}
+	}
+
+	// Its pod is gone. The next passes find the end, and tell of it once.
+	at := h.server.now()
+	h.server.Now = func() time.Time { return at }
+	gone := "talk/u-gone/" + id
+	if err := h.server.shared().PutState(ctx, gone, []byte(`{"runs":[{"id":"r","text":"private"}]}`)); err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []bool{false, true, false} {
+		told.looked = false
+		if err := h.server.PassTalks(ctx); err != nil || told.looked != want {
+			t.Errorf("pass %d: told %v %v", i, told.looked, err)
+		}
+		at = at.Add(2 * talkLeft)
+	}
+	if all, err := h.server.shared().States(ctx, "talk/"); err != nil || len(all) != 1 || strings.Contains(string(all["talk/u-mine/"+id]), "one more") {
+		t.Errorf("kept: %s %v", all, err)
 	}
 }

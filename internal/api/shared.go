@@ -35,6 +35,8 @@ type Shared interface {
 	PutState(ctx context.Context, name string, value []byte) error
 	State(ctx context.Context, name string) ([]byte, error)
 	TakeState(ctx context.Context, name string) ([]byte, error)
+	ChangeState(ctx context.Context, name string, change func([]byte) ([]byte, error)) error
+	States(ctx context.Context, prefix string) (map[string][]byte, error)
 	PruneShared(ctx context.Context, prefix string, age time.Duration) error
 }
 
