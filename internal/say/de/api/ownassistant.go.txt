@@ -84,11 +84,11 @@ It talks to you by mail, and you have no mailbox and no mail address here yet.
 Say where you read your mail, then switch it on.
   Sag, wo du deine Mails liest, und schalte ihn dann ein.
 
-It waits a few minutes only.
-  Sie wartet nur ein paar Minuten.
+Press Turn on once more.
+  Klick noch einmal auf „Einschalten“.
 
-Press Switch on my assistant once more.
-  Klick erneut auf „Meinen Assistenten einschalten“.
+Press Sign it in again.
+  Klick auf „Wieder anmelden“.
 
 The sign-in did not come through
   Die Anmeldung kam nicht an

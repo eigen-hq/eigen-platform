@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: f6b1466972c9
+english: 70241c1555b1
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -13,7 +13,7 @@ Was er findet, hängt davon ab, wo du arbeitest. Er nutzt Mails, Kalender, Aufga
 
 ## Einschalten
 
-1. Öffne **Dein Assistent**, `https://console.{{domain}}/assistant`, in den Einstellungen unter **Auch deins** (deine Initialen oben rechts führen dorthin).
+1. Öffne **Dein Assistent**, `https://console.{{domain}}/assistant`, in den Einstellungen unter **Auch deins** (deine Initialen oben rechts führen dorthin). Auch deine Startseite bietet ihn dir einmal an.
 2. Gib ihm einen Namen oder bleib bei Mika, und klicke auf **Einschalten**. Die Anmeldeseite fragt nach deinem Passwort und dann, ob dein Assistent auf der Plattform für dich handeln darf. Stimme zu.
 3. Du kommst zur Seite zurück, und sie sagt, dass er startet. Ein paar Minuten später schickt er dir eine erste Mail, mit der ersten erledigten Arbeit. Sie kommt von seiner eigenen Adresse: `assistant-`, dein Anmeldename und die Mail-Domain der Plattform. Die Seite zeigt diese Adresse, einen Knopf, der deine Startseite zum Reden öffnet, und **E-Mail schreiben**.
 

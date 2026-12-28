@@ -39,8 +39,11 @@ const (
 	calledAnnotation = "cell.internal/called"
 	// assistantMemory is what one switched on takes of the cell (E-503).
 	assistantMemory = "about 400 MB"
-	// signinFor is how long a started sign-in waits for the browser.
-	signinFor = 10 * time.Minute
+	// signinFor is how long a started sign-in waits for the browser: as long as
+	// somebody may leave the sign-in page open before they come back to it. The
+	// page takes their password hours later too, and the code it gives then is
+	// good for a minute only, whatever stands here.
+	signinFor = 12 * time.Hour
 )
 
 // assistantSignin is a sign-in the console started: its PKCE verifier
@@ -592,8 +595,17 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 			return err
 		}
 	}
+	a, err := s.assistantOf(ctx, c.Username)
+	if err != nil {
+		return err
+	}
+	// What stands on the button they press.
+	again := "Press Turn on once more."
+	if a != nil {
+		again = "Press Sign it in again."
+	}
 	if raw == nil || p.Username != c.Username || p.Until.Before(s.now()) || req.Code == "" {
-		return errorf(http.StatusConflict, "This sign-in is over | It waits a few minutes only. | Press Switch on my assistant once more.")
+		return errorf(http.StatusConflict, "This sign-in is over | It works once, and waits half a day. | %s", again)
 	}
 	cfg, err := cell.LoadConfig(ctx, s.Kube)
 	if err != nil {
@@ -601,7 +613,7 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 	}
 	refresh, who, err := s.Identity.RedeemAssistant(ctx, keycloak.AssistantPrefix+p.App, req.Code, p.Verifier, assistantRedirect(cfg))
 	if err != nil {
-		return errorf(http.StatusBadGateway, "The sign-in did not come through | The sign-in page did not pass it on. | Press Switch on my assistant once more. | raw: %v", err)
+		return errorf(http.StatusBadGateway, "The sign-in did not come through | The sign-in page did not pass it on. | %s | raw: %v", again, err)
 	}
 	if who != c.Username {
 		return errorf(http.StatusForbidden, "That was someone else's sign-in | It was %s's. | Sign in as yourself.", who)
@@ -613,10 +625,6 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 		return err
 	}
 	affects(ctx, "user/"+c.Username)
-	a, err := s.assistantOf(ctx, c.Username)
-	if err != nil {
-		return err
-	}
 	pending, err := s.installing(ctx, c.Username)
 	if err != nil {
 		return err

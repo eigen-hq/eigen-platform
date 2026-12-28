@@ -607,7 +607,7 @@ func (s *Server) finishMyTool(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	over := errorf(http.StatusConflict, "This sign-in is over | It waits ten minutes, and works once. | Connect the tool once more.")
+	over := errorf(http.StatusConflict, "This sign-in is over | It works once, and waits half a day. | Connect the tool once more.")
 	state, ok := strings.CutPrefix(req.State, myToolPrefix)
 	if !ok {
 		return over

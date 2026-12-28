@@ -76,9 +76,6 @@ It did not answer the way tools for assistants do.
 Try again in a minute. For one you gave by address, copy the address again from its help.
   Versuche es in einer Minute noch einmal. Hast du eine Adresse eingegeben, kopiere sie noch einmal aus der Hilfe des Tools.
 
-It waits ten minutes, and works once.
-  Sie gilt zehn Minuten und nur einmal.
-
 Connect the tool once more.
   Verbinde das Tool noch einmal.
 
