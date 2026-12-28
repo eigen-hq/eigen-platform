@@ -24,6 +24,7 @@ func (s *Server) routes() []route {
 		{"GET", "/healthz", "", s.healthz},
 		{"GET", "/readyz", "", s.healthz},
 		{"GET", cell.BehalfKeysPath, "", s.behalfKeys},
+		{"POST", cell.SignOutsPath, "", s.hearSignOut},
 		{"GET", "/openapi.yaml", "", s.openapi},
 		{"GET", "/v0/login", "", s.getLogin},
 		// Whoever holds the link the installation ended with (E-681).

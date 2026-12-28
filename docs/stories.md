@@ -143,6 +143,7 @@ Carla may use one app until the end of February.
 - She sees this app and nothing else.
 - It closes by itself on the day.
 - Anna can move the day.
+- Where Anna signed out, nothing of hers opens any more.
 
 ### B8 Mira asks for her holidays
 

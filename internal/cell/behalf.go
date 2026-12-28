@@ -8,3 +8,11 @@ const Behalf = "cell-behalf"
 
 // BehalfKeysPath is where the API serves them, as a JSON Web Key Set.
 const BehalfKeysPath = "/.well-known/jwks.json"
+
+// SignOutsPath is where the identity tells the API that a sign-in ended
+// (OpenID Connect Back-Channel Logout, E-1146), and SignOutsURL the way there
+// inside the cell.
+const (
+	SignOutsPath = "/sign-outs"
+	SignOutsURL  = "http://cell-api." + SystemNamespace + ".svc.cluster.local:80" + SignOutsPath
+)

@@ -244,6 +244,8 @@ grantSupport
   Jemandem für die Hilfe Zugriff geben
 handOver
   Eine Person dazuholen
+hearSignOut
+  Erfahren, dass eine Anmeldung beendet ist
 holdFind
   Eine Datei mit Schadsoftware zurückhalten
 holdMailSender

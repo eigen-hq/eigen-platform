@@ -322,12 +322,22 @@ story("B7", async ({ must, as, browser, undo }) => {
   await shared.goto(anna.home);
   await signIn(shared, anna);
   await expect(shared.locator("main h1:not([aria-busy=true])").first()).toBeVisible();
+  // Her start page is open in that tab too, and keeps a sign-in of its own (E-1146).
+  await shared.goto(carla.home);
+  await expect(shared.getByRole("heading", { name: "Welcome to Mueller Bau." })).toBeVisible();
   await shared.goto((await linksTo(carla)).at(-1)!);
   await shared.getByRole("button", { name: "Choose a password" }).click();
   await expect(shared.getByRole("heading", { name: "Somebody else is signed in here." })).toBeVisible();
   await shared.getByRole("button", { name: "Sign out" }).click();
   await shared.getByRole("link", { name: "Go on" }).click();
   await expect(shared.getByRole("heading", { name: "Hello, Carla." })).toBeVisible();
+  await must("Where Anna signed out, nothing of hers opens any more.", async () => {
+    const taken: string[] = [];
+    shared.on("response", (r) => void (/\/v0\/(?!login)/.test(r.url()) && r.ok() && taken.push(r.url())));
+    await shared.goto(carla.home);
+    await expect(shared.locator("#username")).toBeVisible();
+    expect(taken).toEqual([]);
+  });
   await shared.context().close();
   const page = await fresh(browser, carla);
   await comeIn(page, carla);

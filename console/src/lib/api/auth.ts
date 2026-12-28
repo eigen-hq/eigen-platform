@@ -9,7 +9,7 @@ import { forgetDrafts } from "../draft.ts";
 import { signInAnswers } from "./starts.ts";
 
 type Login = components["schemas"]["Login"];
-type Tokens = { access: string; idToken: string; expires: number; obtained: number };
+type Tokens = { access: string; idToken: string; expires: number };
 type Pending = { verifier: string; state: string; back: string; change?: Change; /** They signed in once more for a step that wants it (E-1142). */ again?: true; /** Whose invitation or new account it is. */ who?: string; /** The link they came with, a path of this page. */ link?: string };
 /** What a person changes about their own sign-in at the identity (E-933). */
 export type Change = "password" | "phone";
@@ -168,20 +168,21 @@ type Answer = { access_token?: string; id_token?: string; refresh_token?: string
 
 /** Keeps what the identity gave; with before, a renewal by that token, which is no new login: once it is refused, a login helps. */
 function keep(a: Answer, before?: string): string {
-  const tokens: Tokens = { access: a.access_token!, idToken: a.id_token ?? "", expires: Date.now() + (a.expires_in ?? 300) * 1000, obtained: before ? (load<Tokens>(TOKENS)?.obtained ?? 0) : Date.now() };
+  const tokens: Tokens = { access: a.access_token!, idToken: a.id_token ?? "", expires: Date.now() + (a.expires_in ?? 300) * 1000 };
+  if (!before) obtained = Date.now();
   sessionStorage.setItem(TOKENS, JSON.stringify(tokens));
   renewal = a.refresh_token ?? before;
   return tokens.access;
 }
 
+let obtained = 0;
 /**
- * Whether the token came from a login in the last minute. If the API
- * refuses such a token, a new login would only bring the same answer.
+ * Whether this page itself got its token from a login in the last minute. If
+ * the API refuses such a token, a new login would only bring the same answer.
+ * One it found in the tab says nothing: whoever was here before may have
+ * signed out since (E-1146).
  */
-export function justSignedIn(): boolean {
-  const t = load<Tokens>(TOKENS);
-  return !!t && Date.now() - t.obtained < 60_000;
-}
+export const justSignedIn = (): boolean => Date.now() - obtained < 60_000;
 
 /**
  * Sends the browser to the identity's login. Someone who just got their
@@ -385,6 +386,8 @@ export async function signOut(): Promise<never> {
   renewal = undefined;
   sessionStorage.removeItem(TOKENS);
   forgetDrafts();
+  // Going back would show this page as it stood, to whoever sits here next (E-1146).
+  globalThis.addEventListener?.("pageshow", (e) => e.persisted && location.reload());
   return depart(async () => {
     const url = new URL((await login(false)).endSessionEndpoint);
     if (idToken) url.searchParams.set("id_token_hint", idToken);

@@ -22,7 +22,7 @@ Object.assign(globalThis, {
     return x === "https://auth.test/token" ? token() : api(x as Request);
   },
 });
-const old = () => store.set("cell.tokens", JSON.stringify({ access: "old", idToken: idOf({ sub: "anna", auth_time: Date.now() / 1000 - 90_000 }), expires: Date.now() + 200_000, obtained: 0 }));
+const old = () => store.set("cell.tokens", JSON.stringify({ access: "old", idToken: idOf({ sub: "anna", auth_time: Date.now() / 1000 - 90_000 }), expires: Date.now() + 200_000 }));
 const auth = await import("../src/lib/api/auth.ts");
 
 /** The small window comes back from the identity with this. The page tries to finish a sign-in of its own first (boot.ts), which this is not. */
@@ -75,7 +75,7 @@ test("a refused step waits for the sign-in and goes out once more as it was", { 
   const asked: unknown[] = [];
   onWho(async (why, within) => {
     asked.push([why.error, within]);
-    store.set("cell.tokens", JSON.stringify({ access: "new", idToken: "", expires: Date.now() + 200_000, obtained: Date.now() }));
+    store.set("cell.tokens", JSON.stringify({ access: "new", idToken: "", expires: Date.now() + 200_000 }));
     return true;
   });
   const done = await client.DELETE("/v0/users/{name}", { params: { path: { name: "tom" } }, body: { successor: "mira" } as never });
@@ -95,4 +95,14 @@ test("a refused step waits for the sign-in and goes out once more as it was", { 
   while (!opened) await new Promise((r) => setTimeout(r, 5));
   assert.equal((opened as URL).searchParams.get("max_age"), "3300");
   assert.equal(JSON.parse(store.get("cell.login")!).back, "/team");
+});
+
+// Somebody signed in here a moment ago and out again on another page: whoever comes next signs in, and reads of no
+// account the platform does not know (E-1146).
+test("a refused sign-in found in the tab, however new, leads to a new one", async () => {
+  const fresh = Date.now();
+  store.set("cell.tokens", JSON.stringify({ access: "annas", idToken: "", expires: fresh + 300_000, obtained: fresh }));
+  api = async () => new Response(JSON.stringify({ error: "Your sign-in ran out", code: "signed-out" }), { status: 401 });
+  const { justSignedIn } = (await import(`../src/lib/api/auth.ts?${"found"}`)) as typeof import("../src/lib/api/auth.ts");
+  assert.equal(justSignedIn(), false);
 });

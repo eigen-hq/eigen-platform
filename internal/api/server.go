@@ -161,9 +161,11 @@ type Server struct {
 	GuestGate atomic.Bool
 	// Authenticate turns a bearer token into a caller, or answers
 	// keycloak.ErrAway when nobody can tell now; Forget drops what it
-	// remembers of the tokens (nil: nothing).
+	// remembers of the tokens (nil: nothing), SignInEnded what it does of the
+	// sign-in with that session id (nil: nothing).
 	Authenticate func(ctx context.Context, token string) (*Caller, error)
 	Forget       func()
+	SignInEnded  func(sid string)
 	// Locks hold a change's lock across every API process (E-537); nil
 	// holds it in this one (tests).
 	Locks Locks

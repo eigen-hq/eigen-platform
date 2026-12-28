@@ -1,0 +1,8 @@
+This names no sign-in
+  Hier ist keine Anmeldung genannt
+
+Only the cell's own sign-in reports here, when somebody signs out.
+  Hier meldet sich nur die Anmeldung der Zelle selbst, wenn sich jemand abmeldet.
+
+Nothing is to do.
+  Es ist nichts zu tun.
