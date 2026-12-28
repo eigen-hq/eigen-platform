@@ -796,14 +796,6 @@ func (r *outreach) tell(ctx context.Context, s *Server, by string, l cell.Letter
 	return errors.Join(mailErr, err)
 }
 
-// hello is how a letter to a person starts.
-func hello(u keycloak.User) string {
-	if first, _, _ := strings.Cut(u.Name, " "); first != "" {
-		return "Hi " + first + ","
-	}
-	return "Hi,"
-}
-
 // reader is a person as the cell writes to them.
 func reader(u keycloak.User) cell.Reader {
 	return cell.Reader{Address: u.Email, Language: u.Preferences.Language}
