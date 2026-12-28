@@ -2,7 +2,7 @@ Manager
   Manager
 
 Auditor
-  Prüfung
+  Auditor
 
 Viewer
   Betrachter
