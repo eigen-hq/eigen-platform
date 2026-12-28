@@ -34,7 +34,8 @@
 {/snippet}
 
 <Sidebar.Root collapsible="icon" class="border-none">
-  <Sidebar.Header>
+  <!-- Under the mark a row stays free, as in Office: the places begin in the third. -->
+  <Sidebar.Header class="pb-8">
     <Sidebar.MenuButton class="hover:bg-transparent active:bg-transparent">
       {#snippet child({ props })}
         <a {...props} href="/" aria-label="Eigen Console, start" onclick={go}>
