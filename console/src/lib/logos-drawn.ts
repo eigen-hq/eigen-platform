@@ -1,17 +1,21 @@
 // The drawings of logos-tools.ts, from simple-icons (CC0), by slug. Each is
 // imported as a file: the package's own module holds all its icons, and what
 // one part of the console takes from it comes with the first page.
+import airtable from "simple-icons/icons/airtable.svg?raw";
 import alpinelinux from "simple-icons/icons/alpinelinux.svg?raw";
 import angular from "simple-icons/icons/angular.svg?raw";
 import ansible from "simple-icons/icons/ansible.svg?raw";
 import apachekafka from "simple-icons/icons/apachekafka.svg?raw";
 import apachemaven from "simple-icons/icons/apachemaven.svg?raw";
+import asana from "simple-icons/icons/asana.svg?raw";
 import astro from "simple-icons/icons/astro.svg?raw";
+import atlassian from "simple-icons/icons/atlassian.svg?raw";
 import audacity from "simple-icons/icons/audacity.svg?raw";
 import blender from "simple-icons/icons/blender.svg?raw";
 import brave from "simple-icons/icons/brave.svg?raw";
 import bun from "simple-icons/icons/bun.svg?raw";
 import celery from "simple-icons/icons/celery.svg?raw";
+import clickup from "simple-icons/icons/clickup.svg?raw";
 import css from "simple-icons/icons/css.svg?raw";
 import dart from "simple-icons/icons/dart.svg?raw";
 import debian from "simple-icons/icons/debian.svg?raw";
@@ -20,12 +24,14 @@ import django from "simple-icons/icons/django.svg?raw";
 import dotenv from "simple-icons/icons/dotenv.svg?raw";
 import dotnet from "simple-icons/icons/dotnet.svg?raw";
 import drizzle from "simple-icons/icons/drizzle.svg?raw";
+import dropbox from "simple-icons/icons/dropbox.svg?raw";
 import element from "simple-icons/icons/element.svg?raw";
 import elixir from "simple-icons/icons/elixir.svg?raw";
 import eslint from "simple-icons/icons/eslint.svg?raw";
 import express from "simple-icons/icons/express.svg?raw";
 import fastapi from "simple-icons/icons/fastapi.svg?raw";
 import fedora from "simple-icons/icons/fedora.svg?raw";
+import figma from "simple-icons/icons/figma.svg?raw";
 import firefox from "simple-icons/icons/firefox.svg?raw";
 import flask from "simple-icons/icons/flask.svg?raw";
 import flutter from "simple-icons/icons/flutter.svg?raw";
@@ -33,12 +39,15 @@ import gimp from "simple-icons/icons/gimp.svg?raw";
 import githubactions from "simple-icons/icons/githubactions.svg?raw";
 import gnubash from "simple-icons/icons/gnubash.svg?raw";
 import go from "simple-icons/icons/go.svg?raw";
+import googlecalendar from "simple-icons/icons/googlecalendar.svg?raw";
 import googlechrome from "simple-icons/icons/googlechrome.svg?raw";
+import googledrive from "simple-icons/icons/googledrive.svg?raw";
 import gradle from "simple-icons/icons/gradle.svg?raw";
 import graphql from "simple-icons/icons/graphql.svg?raw";
 import gunicorn from "simple-icons/icons/gunicorn.svg?raw";
 import helm from "simple-icons/icons/helm.svg?raw";
 import html5 from "simple-icons/icons/html5.svg?raw";
+import hubspot from "simple-icons/icons/hubspot.svg?raw";
 import inkscape from "simple-icons/icons/inkscape.svg?raw";
 import javascript from "simple-icons/icons/javascript.svg?raw";
 import joplin from "simple-icons/icons/joplin.svg?raw";
@@ -49,12 +58,15 @@ import krita from "simple-icons/icons/krita.svg?raw";
 import kubernetes from "simple-icons/icons/kubernetes.svg?raw";
 import laravel from "simple-icons/icons/laravel.svg?raw";
 import libreoffice from "simple-icons/icons/libreoffice.svg?raw";
+import linear from "simple-icons/icons/linear.svg?raw";
 import lua from "simple-icons/icons/lua.svg?raw";
 import make from "simple-icons/icons/make.svg?raw";
 import markdown from "simple-icons/icons/markdown.svg?raw";
+import miro from "simple-icons/icons/miro.svg?raw";
 import natsdotio from "simple-icons/icons/natsdotio.svg?raw";
 import nestjs from "simple-icons/icons/nestjs.svg?raw";
 import nextdotjs from "simple-icons/icons/nextdotjs.svg?raw";
+import notion from "simple-icons/icons/notion.svg?raw";
 import npm from "simple-icons/icons/npm.svg?raw";
 import nuget from "simple-icons/icons/nuget.svg?raw";
 import nuxt from "simple-icons/icons/nuxt.svg?raw";
@@ -84,6 +96,7 @@ import swift from "simple-icons/icons/swift.svg?raw";
 import tailwindcss from "simple-icons/icons/tailwindcss.svg?raw";
 import terraform from "simple-icons/icons/terraform.svg?raw";
 import thunderbird from "simple-icons/icons/thunderbird.svg?raw";
+import todoist from "simple-icons/icons/todoist.svg?raw";
 import toml from "simple-icons/icons/toml.svg?raw";
 import typescript from "simple-icons/icons/typescript.svg?raw";
 import ubuntu from "simple-icons/icons/ubuntu.svg?raw";
@@ -97,17 +110,21 @@ import zig from "simple-icons/icons/zig.svg?raw";
 import zoom from "simple-icons/icons/zoom.svg?raw";
 
 export const drawn = Object.entries({
+  airtable,
   alpinelinux,
   angular,
   ansible,
   apachekafka,
   apachemaven,
+  asana,
   astro,
+  atlassian,
   audacity,
   blender,
   brave,
   bun,
   celery,
+  clickup,
   css,
   dart,
   debian,
@@ -116,12 +133,14 @@ export const drawn = Object.entries({
   dotenv,
   dotnet,
   drizzle,
+  dropbox,
   element,
   elixir,
   eslint,
   express,
   fastapi,
   fedora,
+  figma,
   firefox,
   flask,
   flutter,
@@ -129,12 +148,15 @@ export const drawn = Object.entries({
   githubactions,
   gnubash,
   go,
+  googlecalendar,
   googlechrome,
+  googledrive,
   gradle,
   graphql,
   gunicorn,
   helm,
   html5,
+  hubspot,
   inkscape,
   javascript,
   joplin,
@@ -145,12 +167,15 @@ export const drawn = Object.entries({
   kubernetes,
   laravel,
   libreoffice,
+  linear,
   lua,
   make,
   markdown,
+  miro,
   natsdotio,
   nestjs,
   nextdotjs,
+  notion,
   npm,
   nuget,
   nuxt,
@@ -180,6 +205,7 @@ export const drawn = Object.entries({
   tailwindcss,
   terraform,
   thunderbird,
+  todoist,
   toml,
   typescript,
   ubuntu,

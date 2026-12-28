@@ -1,0 +1,49 @@
+---
+title: "Connect Gmail, Notion and your other tools"
+summary: "Your assistant also works in the tools you use outside the cell: Gmail, Google Calendar, Slack, Notion, Jira and others."
+area: Get started
+order: 7
+icon: wrench
+page: /assistant
+---
+
+Connect a tool once, with your own account there. From then on every assistant of yours works in it: the one you turned on in the cell, and ChatGPT, Claude or another you connected. "What did Weber write about the offer?" then looks into Gmail too, and the morning brief reads your Google Calendar.
+
+## Connect a tool
+
+1. Open **Your assistant**, `https://console.{{domain}}/assistant`. Under **Connected tools**, press the tool.
+2. Sign in there and agree. You come back to the page, and the tool is in the list.
+
+These are ready: Notion, Jira and Confluence, Todoist, monday.com, ClickUp, Linear, Dropbox, Airtable, Canva, Miro and Figma. Gmail, Google Calendar, Google Drive, Slack, Asana and HubSpot need an admin once (below).
+
+Another tool: press **Another tool, by its MCP address ›** and enter the address from its help. It works when the tool speaks MCP and lets programs sign up by themselves.
+
+You can also ask your assistant: "Connect my Notion". It gives you the link to sign in.
+
+## What your assistant may do there
+
+- It has your rights in the tool, never more. In Gmail it reads and writes drafts, and cannot send. In Google Drive it only reads. In Google Calendar it also makes and changes appointments. In Slack it reads what you can read, and writes as you.
+- Only you and your assistants reach it. Admins, the cell's agents and the apps do not.
+- What it reads there goes to the AI model your assistant uses.
+- The sign-in is kept in the cell. No assistant and no model sees it.
+
+## Disconnect
+
+Press **Disconnect** beside the tool. The access is given back, and nothing in the tool changes. When you leave the company's cell, all of yours are disconnected.
+
+A tool shows **Signed out** when it ended the sign-in, for example after a new password there. Press **Sign in again**.
+
+## Set up Google, Slack, Asana or HubSpot (admins)
+
+These let in only programs a company registered. You do it once, and everyone connects with their own account from then on. Press the tool on **Your assistant**: the steps stand there, with a button to the right page and the address to enter.
+
+- Google: choose or create a project, give the client a name such as "Assistants" and enter the redirect address. Google switches on what is needed and shows a client ID and a client secret. With Google Workspace, set the audience to Internal under Google Auth Platform, Audience: then no one from outside gets in, and the sign-ins last. With private Gmail accounts, choose External and press "Publish app" there; in testing, Google ends each sign-in after seven days. Google then warns that the app is not verified: it is your own.
+- Slack: the button opens a new app with everything filled in. Choose your workspace and press Create. The client ID and client secret stand under Basic Information. Your workspace may ask one of its admins to approve the app.
+- Asana: press "Create new app" and choose "MCP app". Enter the redirect address under OAuth, and choose your workspace under "Manage distribution".
+- HubSpot: press "Create MCP connector", and enter a name and the redirect address.
+
+Enter the client ID and the client secret on **Your assistant**.
+
+## Details
+
+Assistants find the tools with `findOperation` and use them like those of an app (`callAppTool`), by the name `getMyTools` shows. The cell signs in with OAuth (PKCE, a registration of its own at each tool) and renews the access by itself. It reaches a tool only at a public `https` address. One person connects up to 20.

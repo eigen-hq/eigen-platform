@@ -44,6 +44,8 @@ func TestFormats(t *testing.T) {
 		"Secret/cell-mail-revoke/revoked":      map[string]mailRevoked{},
 		"Secret/cell-mcp-servers/*":            remoteCred{},
 		"Secret/cell-remote-agents/*":          remoteCred{},
+		"Secret/cell-tool-logins/*":            toolSignin{},
+		"Secret/cell-my-tools-*/*":             myTool{},
 		"export/export.json":                   cell.ExportIndex{},
 		"export/people/people.json":            exportPerson{},
 		"export/people/groups.json":            exportGroup{},

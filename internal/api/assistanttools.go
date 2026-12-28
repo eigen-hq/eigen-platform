@@ -189,11 +189,15 @@ var looks = map[string]look{
 		name: "readAppTool", title: "Look something up with an app's tool",
 		says: "Looks something up in one of their apps with that app's own tool, as the person: name is the app, tool one of the names below. It changes nothing: do it without asking first. findOperation with operation \"app tool\" says what a tool takes, and so does a call with the wrong arguments. These look something up:",
 		fits: func(ctx context.Context, s *Server, c *Caller, p planOperation) error {
-			app, err := s.app(ctx, p.Path["name"])
+			who, err := s.personOf(ctx, c)
 			if err != nil {
 				return err
 			}
-			t, err := s.toolOf(ctx, app, whom{ID: c.ID, Username: c.Username, Token: c.Token}, p.Path["tool"])
+			app, err := s.workplace(ctx, p.Path["name"], who)
+			if err != nil {
+				return err
+			}
+			t, err := s.toolOf(ctx, app, who, p.Path["tool"])
 			if err == nil && !t.reads() {
 				err = moreThanReads(app.Name+" "+t.name, callTool)
 			}
@@ -599,7 +603,11 @@ func (s *Server) offersToAssistant(ctx context.Context, c *Caller) (offers []app
 	if c.Support != "" {
 		return nil, true, nil
 	}
-	offers, _, err = s.offersFor(ctx, whom{ID: c.ID, Username: c.Username, Groups: c.Groups, Token: c.Token})
+	p, err := s.personOf(ctx, c)
+	if err != nil {
+		return nil, false, err
+	}
+	offers, _, err = s.offersFor(ctx, p)
 	return offers, asOwn(offers) || isGuest(c.Groups) && c.Role == RoleNone, err
 }
 
@@ -735,6 +743,11 @@ func (s *Server) toolsBrief(ctx context.Context, c *Caller, company string) (str
 		b.WriteString(" They want technical terms, versions and log lines as they are.")
 	}
 	b.WriteString("\n\n" + howWorkGoes)
+	if outside, err := s.outsideSays(ctx, whom{ID: c.ID, Outside: ownTools(c)}); err != nil {
+		return "", err
+	} else if outside != "" {
+		b.WriteString("\n\n" + outside)
+	}
 	offers, own, err := s.offersToAssistant(ctx, c)
 	if err != nil {
 		return "", err

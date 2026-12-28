@@ -319,6 +319,12 @@ func TestWhatTheAPIChangesExists(t *testing.T) {
 	for _, n := range strings.Split(list[1], ", ") {
 		made["secrets/"+strings.Trim(n, "'")] = true
 	}
+	// Those of the people's own tools it names by their pattern (E-1602).
+	if strings.Contains(read(t, "base/api.yaml"), `object.metadata.name.matches('^cell-my-tools-[0-9a-f]$')`) {
+		for _, c := range "0123456789abcdef" {
+			made["secrets/cell-my-tools-"+string(c)] = true
+		}
+	}
 	for _, b := range m.rbs {
 		if !slices.Contains(account(b.Subjects), "cell-api") {
 			continue

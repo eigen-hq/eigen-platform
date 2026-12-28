@@ -1,0 +1,65 @@
+You did not agree, so nothing changed.
+  Du hast nicht zugestimmt, deshalb hat sich nichts geändert.
+
+connecting your tool
+  das Verbinden deines Tools
+
+connecting ${title}
+  das Verbinden von ${title}
+
+disconnecting ${t.title}
+  das Trennen von ${t.title}
+
+Opening …
+  Wird geöffnet …
+
+Connected tools
+  Verbundene Tools
+
+Your tools did not load
+  Deine Tools wurden nicht geladen
+
+Connecting …
+  Wird verbunden …
+
+Your assistant works in these too
+  Dein Assistent arbeitet auch hier
+
+Let your assistant into the tools you already use
+  Verbinde die Tools, die du schon nutzt
+
+Only you and your assistant get in.
+  Zugriff haben nur du und dein Assistent.
+
+loading your tools
+  das Laden deiner Tools
+
+Signed out
+  Abgemeldet
+
+Connected ${ago(t.since)}
+  Verbunden ${ago(t.since)}
+
+Sign in again
+  Neu anmelden
+
+Disconnect {t.title}
+  {t.title} trennen
+
+Disconnect
+  Trennen
+
+Set up once for everyone
+  Einmal für alle einrichten
+
+Your IT has to set these up first
+  Richtet zuerst deine IT ein
+
+this tool
+  dieses Tools
+
+MCP address
+  MCP-Adresse
+
+Another tool, by its MCP address ›
+  Anderes Tool über seine MCP-Adresse ›

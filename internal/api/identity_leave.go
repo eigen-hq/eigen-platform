@@ -288,7 +288,8 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 }
 
 // forget deletes what the platform keeps for the person of this name alone:
-// their keys for apps, which work on without the account, what agents noted
+// their keys for apps, which work on without the account, their access to
+// tools outside the cell, what agents noted
 // about them, knowledge and conversations nobody else reads, their ratings. It goes before the account,
 // since nobody could find it after.
 func (s *Server) forget(ctx context.Context, name string) error {
@@ -300,7 +301,10 @@ func (s *Server) forget(ctx context.Context, name string) error {
 	if !ok || u.UID == "" { // the deletion says so
 		return nil
 	}
-	if err = s.forgetAppKeys(ctx, u.UID); err == nil && s.Notes != nil {
+	if err = s.forgetAppKeys(ctx, u.UID); err == nil {
+		err = s.forgetMyTools(ctx, u.UID)
+	}
+	if err == nil && s.Notes != nil {
 		err = s.Notes.ForgetPerson(ctx, u.UID)
 	}
 	if err == nil {

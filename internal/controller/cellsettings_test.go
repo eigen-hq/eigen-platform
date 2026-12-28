@@ -308,6 +308,22 @@ func TestSettingsStart(t *testing.T) {
 
 // settingsNotKept are the ones the API writes and no copy holds, with why.
 var settingsNotKept = map[string]string{
+	"secrets/cell-my-tools-0":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-1":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-2":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-3":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-4":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-5":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-6":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-7":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-8":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-9":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-a":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-b":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-c":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-d":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-e":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-my-tools-f":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
 	"configmaps/cell-mesh-use":         "a device that wants to come in asks again",
 	"configmaps/cell-people":           "the operator looks every minute by itself",
 	"configmaps/cell-behalf":           "each API process says its key again",

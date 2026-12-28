@@ -34,6 +34,7 @@
   import Everyone from "./Everyone.svelte";
   import May from "./May.svelte";
   import OwnAssistant from "./OwnAssistant.svelte";
+  import OwnTools from "./OwnTools.svelte";
   import Picks from "./Picks.svelte";
   import Step from "./Step.svelte";
   import Fence from "../../ds/page/Fence.svelte";
@@ -206,6 +207,7 @@
 
   <div class="dh"><span class="ct"><Icon name="mail" /><h2>Your own assistant</h2></span></div>
   <div class="dwrap"><OwnAssistant {admin} bind:mine={own} /></div>
+  <div class="dwrap tools" id="tools"><OwnTools {admin} /></div>
 
   <div class="dh"><span class="ct"><Icon name="sec" /><h2>In your hands</h2></span></div>
   <div class="dgrid">
@@ -286,7 +288,11 @@
     display: grid;
     min-width: 0;
   }
+  .tools {
+    margin-top: var(--s4);
+  }
   #connect,
+  #tools,
   .cardslot {
     scroll-margin-top: var(--s5);
   }

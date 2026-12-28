@@ -61,6 +61,7 @@ type personData struct {
 	OnAccount []store.Action `json:"onAccount"`
 	AIUse     []personAIUse  `json:"aiUse"`
 	AppKeys   []appKeyView   `json:"appKeys"`
+	Tools     []myToolView   `json:"tools"`
 
 	// apps are the apps that may hold more of them, by title.
 	apps []string
@@ -250,7 +251,7 @@ func (s *Server) gatherPerson(ctx context.Context, c *Caller, u *keycloak.User) 
 	}
 	d := &personData{Format: personFormat, Cell: s.Domain, GeneratedAt: s.now().UTC().Truncate(time.Second), GeneratedBy: c.Username,
 		SignIns: []personSignIn{}, Conversations: []personTalk{}, Notes: []store.Note{}, Knowledge: []store.ContextEntry{}, Ratings: []personRating{}, Promises: []store.Promise{},
-		Requests: []myRequest{}, Devices: []DeviceView{}, Actions: []store.Action{}, OnAccount: []store.Action{}, AIUse: []personAIUse{}, AppKeys: []appKeyView{}}
+		Requests: []myRequest{}, Devices: []DeviceView{}, Actions: []store.Action{}, OnAccount: []store.Action{}, AIUse: []personAIUse{}, AppKeys: []appKeyView{}, Tools: []myToolView{}}
 	if !own {
 		// Where else somebody works is no admin's business (E-1420).
 		d.LeftOut = &personLeftOut{Companies: len(u.Companies)}
@@ -282,6 +283,13 @@ func (s *Server) gatherPerson(ctx context.Context, c *Caller, u *keycloak.User) 
 	read(func() error { return s.personActions(gctx, u, own, d) })
 	read(func() error { return s.personKnown(gctx, ts, u, own, d) })
 	read(func() (err error) { d.AppKeys, err = s.appKeysOf(gctx, u.UID); return err })
+	read(func() error {
+		tools, err := s.myTools(gctx, u.UID)
+		for i := range tools {
+			d.Tools = append(d.Tools, tools[i].view())
+		}
+		return err
+	})
 	read(func() error {
 		now, err := s.requestsNow(gctx)
 		if err != nil {
@@ -863,6 +871,9 @@ func (d *personData) page(lang string) personPage {
 	}
 	for _, x := range d.AppKeys {
 		account.Rows = append(account.Rows, row(in("Key you gave for an app"), x.Title))
+	}
+	for _, x := range d.Tools {
+		account.Rows = append(account.Rows, row(in("Tool you connected"), x.Title+", "+at(x.Since)))
 	}
 	add(account)
 

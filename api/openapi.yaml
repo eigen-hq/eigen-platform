@@ -10772,6 +10772,120 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The assistant., content: {application/json: {schema: {$ref: "#/components/schemas/MyAssistant"}}}}
+  /v0/me/tools:
+    get:
+      operationId: getMyTools
+      x-asked: >-
+        which of my own tools are connected; connect gmail; connect google calendar; connect notion, slack,
+        jira or todoist; let my assistant into my private calendar; tools outside the company
+      description: >-
+        The tools outside the cell the caller connected for their assistants (E-1602), such as
+        Gmail or Notion, and those one connects with a click. An offer with login waits until the
+        company registered with its maker (setToolLogin). Only the person and their own assistants
+        work in a connected tool: findOperation and callAppTool take its name like that of an app.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The tools., content: {application/json: {schema: {$ref: "#/components/schemas/MyTools"}}}}
+    post:
+      operationId: connectMyTool
+      x-asked: >-
+        connect my gmail; connect my google calendar; connect notion; add my to-do list; connect a tool by
+        its MCP address; my tool signed the assistant out
+      description: >-
+        Connects a tool outside the cell with the caller's own account there, or signs it in
+        again: by the name it has in the list of tools, or by its MCP address. The answer is the address
+        where they sign in and agree; an assistant hands them that link. A tool that wants no
+        sign-in is connected at once, and the answer is the list of tools.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: {type: string, maxLength: 60, description: "One getMyTools names."}
+                address: {type: string, maxLength: 512, description: "The tool's MCP address, starting with https://."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: Where the browser signs in, or the tools when there is nothing to sign in to.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  authorizeUrl: {type: string}
+                  tools: {type: array, items: {$ref: "#/components/schemas/MyTool"}}
+                  offers: {type: array, items: {$ref: "#/components/schemas/ToolOffer"}}
+                  logins: {type: array, items: {$ref: "#/components/schemas/ToolLogin"}}
+                  back: {type: string}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+  /v0/me/tools/signin:
+    post:
+      operationId: finishMyTool
+      x-closed: "the browser's step at the end of a sign-in"
+      description: Takes the code a tool's sign-in sent the browser back with (E-1602), and connects the tool.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, state]
+              properties:
+                code: {type: string}
+                state: {type: string}
+                iss: {type: string, description: "Who answered, when the sign-in says so (RFC 9207)."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The tools., content: {application/json: {schema: {$ref: "#/components/schemas/MyTools"}}}}
+  /v0/me/tools/{name}:
+    parameters:
+      - {name: name, in: path, required: true, description: "The tool's name, as getMyTools gives it.", schema: {type: string, pattern: "^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$"}}
+    delete:
+      operationId: disconnectMyTool
+      x-asked: disconnect gmail; my assistant shall not read my calendar any more
+      description: >-
+        Disconnects a tool of the caller (E-1602): their assistants no longer reach it, and its
+        access is given back. What is in the tool stays.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Disconnected.}
+  /v0/tool-logins/{name}:
+    parameters:
+      - {name: name, in: path, required: true, description: "The maker, as logins of getMyTools names it.", schema: {type: string, pattern: "^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$"}}
+    put:
+      operationId: setToolLogin
+      x-asked: gmail waits for the IT; register the company with google so that people can connect gmail
+      x-opens: true
+      description: >-
+        Keeps the company's registration with a maker that wants one, such as Google or Slack
+        (E-1602): the client ID and secret its page shows after registering, with the address
+        in back entered there as the redirect address. From then on everyone connects its tools
+        with their own account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [clientId, clientSecret]
+              properties:
+                clientId: {type: string, maxLength: 1000}
+                clientSecret: {type: string, maxLength: 1000, writeOnly: true, x-credential: true, description: "Stays in the cell; no answer holds it."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The tools., content: {application/json: {schema: {$ref: "#/components/schemas/MyTools"}}}}
   /v0/assistants:
     get:
       operationId: listAssistants
@@ -12133,6 +12247,44 @@ components:
         groups: {type: array, items: {type: string}, description: "Empty: everyone who may open both apps."}
         here: {type: boolean, description: "The other app is in the cell; false while what an app's maker named is not installed: it works from the day it is."}
         tools: {type: boolean, description: "The app whose tools are used offers them now; false while it is not there or has no MCP server."}
+    MyTools:
+      type: object
+      description: The tools outside the cell a person connected, and those they can (E-1602).
+      additionalProperties: false
+      required: [tools, offers]
+      properties:
+        tools: {type: array, items: {$ref: "#/components/schemas/MyTool"}}
+        offers: {type: array, items: {$ref: "#/components/schemas/ToolOffer"}}
+        logins: {type: array, description: "For admins: the makers a company registers with.", items: {$ref: "#/components/schemas/ToolLogin"}}
+        back: {type: string, description: "For admins: the redirect address to enter there."}
+    MyTool:
+      type: object
+      additionalProperties: false
+      required: [name, title, site, since, state]
+      properties:
+        name: {type: string}
+        title: {type: string}
+        site: {type: string, description: Where it runs.}
+        since: {type: string, format: date-time}
+        state: {type: string, enum: [connected, signedOut], description: "signedOut: only the person can sign it in again (connectMyTool)."}
+    ToolOffer:
+      type: object
+      additionalProperties: false
+      required: [name, title]
+      properties:
+        name: {type: string}
+        title: {type: string}
+        login: {type: string, description: "The maker the company has to register with first."}
+    ToolLogin:
+      type: object
+      additionalProperties: false
+      required: [name, title, page, done]
+      properties:
+        name: {type: string}
+        title: {type: string}
+        page: {type: string, description: Where the company registers.}
+        filled: {type: boolean, description: "The page has the redirect address filled in already."}
+        done: {type: boolean}
     MyAssistant:
       type: object
       description: A person's own assistant in the cell (E-502).

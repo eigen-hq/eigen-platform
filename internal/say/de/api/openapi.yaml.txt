@@ -889,6 +889,15 @@ Removes the caller's assistant with its memory, its schedules and its mailbox, a
 deletes the assistant's memory for good
   löscht das Gedächtnis des Assistenten endgültig
 
+Connects a tool outside the cell with the caller's own account there, or signs it in again: by the name it has in the list of tools, or by its MCP address
+  Verbindet ein Tool außerhalb der Zelle mit dem eigenen Konto dort oder meldet es neu an: über seinen Namen aus der Liste oder über seine MCP-Adresse
+
+Disconnects a tool of the caller: their assistants no longer reach it, and its access is given back
+  Trennt ein eigenes Tool: Die eigenen Assistenten erreichen es nicht mehr, und der Zugang wird zurückgegeben
+
+Keeps the company's registration with a maker that wants one, such as Google or Slack: the client ID and secret its page shows after registering, with the address in back entered there as the redirect address
+  Hinterlegt die Registrierung der Firma bei einem Anbieter, der eine verlangt, etwa Google oder Slack: die Client-ID und das Client-Secret von dessen Seite, auf der die genannte Weiterleitungsadresse eingetragen ist
+
 Switches everyone's assistants on or off and sets the monthly limit of each and the default quiet hours
   Schaltet die Assistenten für alle ein oder aus und legt das monatliche Limit für jeden und die üblichen Ruhezeiten fest
 

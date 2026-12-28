@@ -1,6 +1,12 @@
 the app has no database of its own now
   die App hat jetzt keine eigene Datenbank mehr
 
+-c statement_timeout=100s -c lock_timeout=10s
+  =
+
+-c default_transaction_read_only=on -c statement_timeout=100s -c lock_timeout=10s
+  =
+
 {path} is on none of the app's volumes now
   {path} liegt auf keinem Volume der App mehr
 

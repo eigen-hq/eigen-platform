@@ -2,7 +2,7 @@
 title: "Name your company"
 summary: "Set the company's name once, and the apps that show it name your shared space, organization or title after it."
 area: Get started
-order: 7
+order: 8
 icon: building
 page: /team
 ---

@@ -315,6 +315,64 @@ function ownAnswer(method: string, d: string | undefined, body: Record<string, u
   }
   throw new Refused(404, `No route ${method} /v0/me/assistant/${d}.`);
 }
+// Their tools outside the cell (E-1602): one press connects at once, by way of
+// a made-up sign-in; Google and Slack wait for the company's registration.
+const TOOLS: [name: string, title: string, site: string, login?: string][] = [
+  ["gmail", "Gmail", "gmailmcp.googleapis.com", "google"],
+  ["google-calendar", "Google Calendar", "calendarmcp.googleapis.com", "google"],
+  ["google-drive", "Google Drive", "drivemcp.googleapis.com", "google"],
+  ["slack", "Slack", "mcp.slack.com", "slack"],
+  ["notion", "Notion", "mcp.notion.com"],
+  ["atlassian", "Jira, Confluence", "mcp.atlassian.com"],
+  ["asana", "Asana", "mcp.asana.com", "asana"],
+  ["todoist", "Todoist", "ai.todoist.net"],
+  ["monday", "monday.com", "mcp.monday.com"],
+  ["clickup", "ClickUp", "mcp.clickup.com"],
+  ["linear", "Linear", "mcp.linear.app"],
+  ["hubspot", "HubSpot", "mcp.hubspot.com", "hubspot"],
+  ["dropbox", "Dropbox", "mcp.dropbox.com"],
+  ["airtable", "Airtable", "mcp.airtable.com"],
+  ["canva", "Canva", "mcp.canva.com"],
+  ["miro", "Miro", "mcp.miro.com"],
+  ["figma", "Figma", "mcp.figma.com"],
+];
+const makers: S["ToolLogin"][] = [
+  { name: "google", title: "Google", page: "https://console.cloud.google.com/auth/overview/personal", done: false },
+  { name: "slack", title: "Slack", page: "https://api.slack.com/apps?new_app=1", filled: true, done: false },
+  { name: "asana", title: "Asana", page: "https://app.asana.com/0/my-apps", done: false },
+  { name: "hubspot", title: "HubSpot", page: "https://app.hubspot.com/l/mcp-auth-apps/", done: false },
+];
+let myTools: S["MyTool"][] = [
+  { name: "notion", title: "Notion", site: "mcp.notion.com", since: new Date(Date.now() - 6 * 864e5).toISOString(), state: "connected" },
+  { name: "todoist", title: "Todoist", site: "ai.todoist.net", since: new Date(Date.now() - 31 * 864e5).toISOString(), state: "signedOut" },
+];
+const toolsView = (role: string): S["MyTools"] => ({
+  tools: myTools,
+  offers: TOOLS.filter(([n]) => !myTools.some((t) => t.name === n)).map(([name, title, , login]) => ({ name, title, ...(login && !makers.find((m) => m.name === login)!.done ? { login } : {}) })),
+  ...(role === "admin" ? { logins: makers, back: `https://console.${domain}/assistant` } : {}),
+});
+function toolsAnswer(role: string, method: string, d: string | undefined, body: Record<string, unknown>): unknown {
+  if (method === "GET" && !d) return toolsView(role);
+  if (method === "POST" && !d) {
+    if (body.address) {
+      if (!String(body.address).includes("mcp")) throw new Refused(502, "This address is no tool for assistants | It answers, but not the way assistants need it (MCP). | Look for its MCP address in the tool's help.");
+      return { authorizeUrl: `/assistant?code=mock&state=tool.${encodeURIComponent(String(body.address))}` };
+    }
+    return { authorizeUrl: `/assistant?code=mock&state=tool.${body.name}` };
+  }
+  if (method === "POST" && d === "signin") {
+    const what = String(body.state).slice(5), known = TOOLS.find(([n]) => n === what);
+    const site = known ? known[2] : new URL(what).hostname;
+    const t: S["MyTool"] = { name: known ? what : site.replaceAll(".", "-"), title: known ? known[1] : site, site, since: new Date().toISOString(), state: "connected" };
+    myTools = [...myTools.filter((x) => x.name !== t.name), t];
+    return toolsView(role);
+  }
+  if (method === "DELETE" && d) {
+    myTools = myTools.filter((t) => t.name !== d);
+    return undefined;
+  }
+  throw new Refused(404, `No route ${method} /v0/me/tools/${d ?? ""}.`);
+}
 // A person's own apps and their assistant, as the removal step lists them.
 function ownedBy(c: Cell, person: string): S["OwnedApp"][] {
   const apps: S["OwnedApp"][] = c.apps
@@ -993,6 +1051,11 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     return method === "DELETE" && !d ? { ended: others.length } : mySessions();
   }
   if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
+  if (a === "me" && b === "tools") return toolsAnswer(role, method, d, body);
+  if (a === "tool-logins" && method === "PUT") {
+    makers.find((m) => m.name === b)!.done = true;
+    return toolsView(role);
+  }
   if (a === "me" && b === "handoffs" && d) return handoff(method, d, body);
   // Preferences, promises, notes, learning and handovers (E-554 to E-558).
   const manner = soul(c, me, !!process.env.MOCK_HOSTED, method, a!, b, d, e, body, ownOn());

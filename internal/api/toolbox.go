@@ -163,6 +163,16 @@ func (s *Server) offersFor(ctx context.Context, p whom) (offers []appOffer, quie
 		}
 	}
 	slices.SortFunc(apps, func(a, b *cellv1.App) int { return strings.Compare(a.Name, b.Name) })
+	outside, err := s.outsideApps(ctx, p)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, t := range outside {
+		// An app of the cell goes first where both are called the same.
+		if !slices.ContainsFunc(list.Items, func(a cellv1.App) bool { return a.Name == t.Name }) {
+			apps = append(apps, t)
+		}
+	}
 	got, failed := make([]*appTools, len(apps)), make([]error, len(apps))
 	var wg sync.WaitGroup
 	for i, a := range apps {
@@ -188,7 +198,9 @@ func (s *Server) offersFor(ctx context.Context, p whom) (offers []appOffer, quie
 // offerOf is what app offers p, asked anew after offersKept.
 func (s *Server) offerOf(ctx context.Context, app *cellv1.App, p whom) (*appTools, error) {
 	// Asked each time: whoever loses the app loses its tools at once.
-	if ok, err := s.mayUse(ctx, p.Username, app); err != nil {
+	// A tool of their own is theirs.
+	if isOutside(app) {
+	} else if ok, err := s.mayUse(ctx, p.Username, app); err != nil {
 		return nil, err
 	} else if !ok {
 		return nil, mayNotOpen(app, p)

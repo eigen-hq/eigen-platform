@@ -640,6 +640,9 @@ func mcpHeaderValue(v string) string {
 // echo the endpoint, which may carry a key.
 func mcpRefused(m *cellv1.MCPServer, e *rpcError) error {
 	err := errorf(http.StatusBadGateway, "The outside tool %s said no | Its server refused the call. | Check under AI, Outside tools, whether its token may do this. | raw: MCP error %d", m.Name, e.Code)
+	if e.Code == http.StatusUnauthorized {
+		err.Code = codeToolOut
+	}
 	if e.Code < 0 { // a JSON-RPC error, not an HTTP status
 		return mcpAnswered{err}
 	}
@@ -713,7 +716,7 @@ func mcpClose(ctx context.Context, m *cellv1.MCPServer, c remoteCred, h http.Hea
 	if c.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Token)
 	}
-	if resp, err := remoteClient.Do(req); err == nil {
+	if resp, err := c.client().Do(req); err == nil {
 		_ = resp.Body.Close()
 	}
 }
@@ -736,7 +739,7 @@ func mcpSend(ctx context.Context, m *cellv1.MCPServer, c remoteCred, h http.Head
 	if c.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Token)
 	}
-	resp, err := remoteClient.Do(req)
+	resp, err := c.client().Do(req)
 	if ue := (*url.Error)(nil); errors.As(err, &ue) {
 		err = ue.Err // without the URL, which may carry a key
 	}

@@ -56,7 +56,8 @@ the tool ran and reported an error
 {~what}; it answered: {a}
   {what}. Seine Antwort: {a}
 
-The outside tool {name} describes {tool} in a way nobody can read
+// {tool}: cell
+The outside tool {name} describes {~tool} in a way nobody can read
   Was das System {name} über sein Werkzeug {tool} sagt, lässt sich nicht lesen
 
 The outside tool {name} offers more than the cell can read

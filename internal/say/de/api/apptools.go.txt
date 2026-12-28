@@ -51,9 +51,6 @@ It hears a moment later who was let in, and some apps have rights of their own b
 Try again in a moment. If it stays so, someone who looks after {titleOf} gives them their rights there.
   Versuch es gleich noch einmal. Bleibt es dabei, vergibt jemand, der sich um {titleOf} kümmert, dort die Rechte.
 
-{titleOf} did not do this
-  {titleOf} hat das nicht getan
-
 It answered with an error of its own.
   Sie hat selbst einen Fehler gemeldet.
 

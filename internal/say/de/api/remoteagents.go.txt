@@ -8,9 +8,6 @@ An outside agent or tool needs a public address; the cell's own network and the 
 Register it again with a public address — an app the cell runs offers its tools through the gateway already.
   Trage ihn mit einer öffentlichen Adresse neu ein — eine App, die die Zelle betreibt, bietet ihre Werkzeuge schon übers Gateway an.
 
-It starts with https:// and has no name, password or # in it.
-  Sie muss mit https:// beginnen und darf keinen Namen, kein Passwort und kein # enthalten.
-
 Copy it again from the service.
   Kopiere sie erneut von der Seite des Dienstes.
 
@@ -61,9 +58,6 @@ Check its address under AI, Outside agents.
 
 It may have ended it.
   Vielleicht hat der Agent es beendet.
-
-{name} said no
-  {name} hat Nein gesagt
 
 It did not take the request.
   Der Agent hat die Anfrage nicht angenommen.

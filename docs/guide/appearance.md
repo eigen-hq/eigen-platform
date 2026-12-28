@@ -2,7 +2,7 @@
 title: "Change how the console looks"
 summary: "Light or dark, how lively, a ready look or one of your own, and taking a look to another browser."
 area: Get started
-order: 8
+order: 9
 icon: sun
 page: /
 ---
