@@ -1,18 +1,6 @@
 duration-0 group-data-[collapsible=icon]:delay-(--fold-ms)
   =
 
-text-muted-foreground [&_svg]:text-foreground
-  =
-
-Still to come
-  Kommt noch
-
-, ${n} still to come
-  , kommt noch: ${n}
-
-More
-  Mehr
-
 Eigen Console, start
   Eigen Console, zum Start
 

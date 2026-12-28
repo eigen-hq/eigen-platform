@@ -9,7 +9,6 @@
   import Catalog from "./pages/Catalog.svelte";
   import Certificates from "./pages/Certificates.svelte";
   import Changes from "./pages/Changes.svelte";
-  import Coming from "./pages/Coming.svelte";
   import Computers from "./pages/Computers.svelte";
   import Devices from "./pages/Devices.svelte";
   import Groups from "./pages/Groups.svelte";
@@ -72,8 +71,7 @@
     const p = path;
     return () => leave(p);
   });
-  /** One of places.ts without a page says what comes there. */
-  const View = $derived(pages[path] ?? (placeOf(path) && Coming));
+  const View = $derived(pages[path]);
   const title = $derived(placeOf(router.path)?.label ?? "Page not found");
   // Folded or open as they left it (the bar writes this down itself).
   const open = !document.cookie.includes("sidebar_state=false");

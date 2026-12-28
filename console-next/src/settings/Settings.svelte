@@ -1,14 +1,11 @@
 <script lang="ts">
   // The settings, beside the page one is on: there is no page of them. Its tabs
   // slide as a page's; all of them stay there, so what one began in one is kept.
-  import type { Component } from "svelte";
-  import { read } from "$lib/api/read.svelte";
   import { grid } from "$lib/grid";
   import ResetIcon from "phosphor-svelte/lib/ArrowCounterClockwiseIcon";
   import OutIcon from "phosphor-svelte/lib/SignOutIcon";
   import * as Sidebar from "$lib/components/ui/sidebar";
   import Panel from "../parts/Panel.svelte";
-  import Soon from "../parts/Soon.svelte";
   import { motion, theme, tiles } from "../shell/look.svelte";
   import { SETTINGS } from "../shell/places";
   import { router, settingsAt } from "../shell/router.svelte";
@@ -18,10 +15,7 @@
   import Does from "./Does.svelte";
   import You from "./You.svelte";
 
-  const views: Record<string, Component> = { you: You, appearance: Appearance, updates: Updates };
-  const me = read("/v0/whoami");
-  /** Those they may see. */
-  const theirs = $derived(SETTINGS.filter((s) => !s.roles || !me.value || s.roles.includes(me.value.role)));
+  const views = { you: You, appearance: Appearance, updates: Updates };
   const tab = $derived(SETTINGS.find((s) => s.id === router.settings) ?? SETTINGS[0]!);
   const bar = Sidebar.useSidebar();
 
@@ -33,10 +27,10 @@
   }
 </script>
 
-<Panel title="Settings" tab={tab.id} tabs={theirs.map((s) => ({ ...s, href: settingsAt(s.id) }))}>
+<Panel title="Settings" tab={tab.id} tabs={SETTINGS.map((s) => ({ ...s, href: settingsAt(s.id) }))}>
   {#each SETTINGS as s (s.id)}
     {@const View = views[s.id]}
-    <div {@attach grid} class={["flex flex-col gap-1", s !== tab && "hidden"]}>{#if View}<View />{/if}<Soon of={s} /></div>
+    <div {@attach grid} class={["flex flex-col gap-1", s !== tab && "hidden"]}><View /></div>
   {/each}
   {#snippet foot()}
     {#if tab.id === "appearance"}

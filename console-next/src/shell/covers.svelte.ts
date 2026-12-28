@@ -11,7 +11,6 @@ const OWN: Record<string, string> = {
   "/catalog": "kinds",
   "/organization": "circles",
   "/mail": "arcs",
-  "/knowledge": "stars",
   "/agents": "attention",
   "/ai": "flow",
   "/machines": "towers",

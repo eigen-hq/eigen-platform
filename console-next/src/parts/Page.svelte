@@ -5,12 +5,11 @@
   import { onMount, type Snippet } from "svelte";
   import { read, type Failure } from "$lib/api/read.svelte";
   import { router } from "../shell/router.svelte";
-  import { placeOf, tabOf } from "../shell/places";
+  import { placeOf } from "../shell/places";
   import { arrive } from "../shell/slide";
   import Head from "./Head.svelte";
   import There from "./There.svelte";
   import Search from "./Search.svelte";
-  import Soon from "./Soon.svelte";
   import Tabs from "./Tabs.svelte";
 
   let {
@@ -31,7 +30,7 @@
     tools?: Snippet;
     /** What the page shows: until all of it is there it says so, and what did not load. */
     of: { value: unknown; failure?: Failure; again: () => void }[];
-    children?: Snippet;
+    children: Snippet;
     panel?: Snippet;
   } = $props();
 
@@ -71,11 +70,7 @@
 
   <div class="relative mt-1 min-h-0 flex-1 overflow-x-clip">
     <div bind:this={list} data-list class="no-scrollbar @container relative h-full overflow-auto pb-8">
-      <There {of}>
-        {@render children?.()}
-        <!-- A list ends without the gap its rows have between them. -->
-        <div class="not-first:mt-1"><Soon of={tabOf(router.path)} /></div>
-      </There>
+      <There {of} {children} />
       <div class="room"></div>
     </div>
   </div>
