@@ -14,7 +14,6 @@ import (
 	"strings"
 	"time"
 
-	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -140,12 +139,8 @@ func (s *Server) ensureOpenModel(ctx context.Context, model string) error {
 	if m == nil {
 		return errorf(http.StatusBadRequest, "Your cell does not run a model called %s | The agents would wait for it forever. | Pick one from the list, or add this one first (setCellModel)", name)
 	}
-	disk := *sizeOf(cell.ModelStorage(m.Size))
-	made := &cellv1.Model{Spec: cellv1.ModelSpec{File: m.File, Storage: &disk,
-		Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: *sizeOf(m.Memory)}}}}
-	made.Name = name
 	affects(ctx, "model/"+name)
-	if err := s.Kube.Create(ctx, made); err != nil && !apierrors.IsAlreadyExists(err) {
+	if err := s.Kube.Create(ctx, m.Model()); err != nil && !apierrors.IsAlreadyExists(err) {
 		return err
 	}
 	return nil

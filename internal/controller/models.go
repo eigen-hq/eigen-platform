@@ -104,6 +104,23 @@ func (r *ModelsReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Complete(r)
 }
 
+// startNamed starts the models of the list that a provider names and the cell
+// lacks: the settings of an older release or of a lost cell name one that
+// nobody picked here, and the agents would wait for it forever (E-670).
+func (r *ModelsReconciler) startNamed(ctx context.Context, m cell.Models, own []cellv1.Model) error {
+	for _, p := range m.Providers {
+		name := strings.TrimPrefix(p.Model, cell.LocalModelPrefix)
+		known := cell.OpenModelOf(name)
+		if p.Provider != cell.ProviderCell || known == nil || slices.ContainsFunc(own, func(o cellv1.Model) bool { return o.Name == name }) {
+			continue
+		}
+		if err := r.Create(ctx, known.Model()); err != nil && !apierrors.IsAlreadyExists(err) {
+			return err
+		}
+	}
+	return nil
+}
+
 func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result, error) {
 	var settings corev1.Secret
 	if err := r.Get(ctx, system(cell.ModelSettings), &settings); err != nil && !apierrors.IsNotFound(err) {
@@ -199,6 +216,9 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	}
 	var own cellv1.ModelList
 	if err := r.List(ctx, &own); err != nil {
+		return ctrl.Result{}, err
+	}
+	if err := r.startNamed(ctx, m, own.Items); err != nil {
 		return ctrl.Result{}, err
 	}
 	keys = append(keys, modelsKey{account: cell.PlatformAccount, key: []byte(r.PlatformKey)})
