@@ -284,7 +284,7 @@ story("B6", async ({ must, as, undo }) => {
   await must("Jonas goes on working in it.", works);
   await must("Later the office gets it too, as a group, and Jonas keeps it.", async () => {
     await page.goto("/access");
-    await page.getByRole("button", { name: "New group" }).click();
+    await page.getByRole("group", { name: "Who can use which app" }).getByRole("button", { name: "New group" }).click();
     await sheet.getByRole("textbox", { name: "Name" }).fill("Office");
     await sheet.getByRole("button", { name: "Create the group" }).click();
     await sheet.getByRole("button", { name: `Let ${lea.name} in` }).click();

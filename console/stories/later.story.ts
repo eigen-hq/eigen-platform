@@ -482,7 +482,7 @@ story("C12", async ({ must, as, undo }) => {
   const page = await as(anna), sheet = page.getByRole("dialog");
   undo(() => api(page, "DELETE", "/v0/groups/night-shift"));
   await page.goto("/access");
-  await page.getByRole("button", { name: "New group" }).click();
+  await page.getByRole("group", { name: "Who can use which app" }).getByRole("button", { name: "New group" }).click();
   await sheet.getByRole("textbox", { name: "Name" }).fill("Night shift");
   const form = () => kubectl(["-n", "cell-system", "get", "configmap", "cell-format", "-o", "jsonpath={.data.format}"]), today = form();
   // Somebody asks for each of them ten times a second until the release is in.
