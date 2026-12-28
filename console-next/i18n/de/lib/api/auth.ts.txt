@@ -46,5 +46,14 @@ This sign-in is too old
 It was started in another window, or a while ago.
   Sie wurde in einem anderen Fenster begonnen oder ist schon eine Weile her.
 
+Somebody else is signed in here
+  Hier ist jemand anderes angemeldet
+
+This browser is signed in as ${is}, and your link is for ${pending.who}.
+  In diesem Browser ist ${is} angemeldet, dein Link ist aber für ${pending.who}.
+
+Sign out and sign in again: your link then opens by itself.
+  Melde dich ab und wieder an, dann öffnet sich dein Link von selbst.
+
 HTTP ${r.status} without a token
   HTTP ${r.status} ohne Token

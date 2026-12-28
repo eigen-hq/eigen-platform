@@ -67,8 +67,14 @@ Your phone
 Take {p.name || 'this phone'} out
   {p.name || 'Dieses Handy'} entfernen
 
-Not set up
-  Nicht verbunden
+Connect a new phone
+  Neues Handy verbinden
+
+Connect a phone
+  Handy verbinden
+
+None yet
+  Noch keine
 
 Download a copy of your data
   Kopie deiner Daten herunterladen

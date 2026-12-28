@@ -19,9 +19,6 @@ The first time takes up to two minutes. Keep this page open, it goes on by itsel
 You are signed in
   Du bist angemeldet
 
-{title} | Console
-  =
-
 This page also tries by itself, every ten seconds.
   Diese Seite versucht es auch von selbst, alle zehn Sekunden.
 
@@ -36,6 +33,9 @@ Sign out
 
 Try again
   Erneut versuchen
+
+Open the link again
+  Link noch einmal öffnen
 
 Sign in again
   Noch einmal anmelden

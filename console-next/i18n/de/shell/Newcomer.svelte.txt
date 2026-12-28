@@ -1,0 +1,80 @@
+That did not work
+  Das hat nicht geklappt
+
+Your link still works.
+  Dein Link gilt weiter.
+
+Try again in a minute.
+  Versuch es in einer Minute noch einmal.
+
+The sign-in is restarting. That takes a minute or two, then it goes on by itself.
+  Die Anmeldung startet neu. Das dauert ein, zwei Minuten, dann geht es von selbst weiter.
+
+No account yet? Run the installation on the server once more. As long as nobody has come in, it shows a new link.
+  Noch kein Konto? Starte die Installation auf dem Server noch einmal. Solange niemand drin war, zeigt sie einen neuen Link.
+
+Sign in
+  Anmelden
+
+Hello, {name}
+  Hallo {name}
+
+${invited.by} invited you to ${invited.company}.
+  ${invited.by} hat dich zu ${invited.company} eingeladen.
+
+${invited.by} invited you.
+  ${invited.by} hat dich eingeladen.
+
+You have an account at ${invited.company}.
+  Du hast ein Konto bei ${invited.company}.
+
+You have an account here.
+  Du hast hier ein Konto.
+
+Choose a new password, and you are back in.
+  Wähle ein neues Passwort, dann bist du wieder drin.
+
+Choose a password, and you are in. One account opens all your apps here.
+  Wähle ein Passwort, dann bist du drin. Ein Konto öffnet hier alle deine Apps.
+
+Choose a password
+  Passwort wählen
+
+Your username is <span>{invited.username}</span>.
+  Dein Benutzername ist <span>{invited.username}</span>.
+
+You may also be asked to connect your phone. Have an authenticator app ready on it.
+  Vielleicht sollst du auch dein Handy verbinden. Halte darauf eine Authenticator-App bereit.
+
+Welcome back, ${called(account.name)}
+  Willkommen zurück, ${called(account.name)}
+
+Who are you?
+  Wer bist du?
+
+Your account is here. You go on where you left it.
+  Dein Konto ist noch da. Es geht weiter, wo du aufgehört hast.
+
+This platform is ready, and it is yours. You get an account of your own that looks after it and opens every app.
+  Diese Plattform ist bereit und gehört dir. Du bekommst ein eigenes Konto. Damit verwaltest du sie und öffnest jede App.
+
+Your name
+  Dein Name
+
+Your mail address
+  Deine Mailadresse
+
+Continue
+  Weiter
+
+Create my account
+  Konto anlegen
+
+Next you choose a password and connect an authenticator app on your phone. That takes a minute.
+  Danach wählst du ein Passwort und verbindest eine Authenticator-App auf deinem Handy. Das dauert eine Minute.
+
+Try again
+  Erneut versuchen
+
+Opening your link
+  Dein Link wird geöffnet

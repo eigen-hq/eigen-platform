@@ -5,8 +5,8 @@ import { untilStarted } from "../src/lib/api/starts.ts";
 
 type Auth = typeof import("../src/lib/api/auth.ts");
 type Call = typeof import("../src/lib/api/call.ts");
-const store = new Map<string, string>(), went: URL[] = [];
-const page = { pathname: "/", search: "", hash: "", origin: "https://console.test", assign: (u: URL) => went.push(u) };
+const store = new Map<string, string>(), went: URL[] = [], told: string[] = [];
+const page = { pathname: "/", search: "", hash: "", origin: "https://console.test", assign: (u: URL) => went.push(u), replace: (u: string) => went.push(Object.assign(new URL(u, "https://console.test"), { toString: () => u })) };
 const go = (to: string) => {
   const u = new URL(to, page.origin);
   Object.assign(page, { pathname: u.pathname, search: u.search, hash: u.hash });
@@ -16,7 +16,7 @@ Object.assign(globalThis, {
   sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) },
   location: page,
   history: { replaceState: (_: unknown, __: string, to: string) => go(to) },
-  document: { querySelector: () => null },
+  document: { querySelector: () => null, createElement: () => ({ click(this: { href: string; referrerPolicy: string }) { went.push(new URL(this.href)); told.push(this.referrerPolicy); } }) },
   fetch: async (to: string | Request, init?: RequestInit) => answers(to instanceof Request ? to : new Request(new URL(to, page.origin), init)),
 });
 const json = (body: object, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
@@ -26,7 +26,7 @@ const claims = (c: object) => `x.${Buffer.from(JSON.stringify(c)).toString("base
 let n = 0;
 const auth = () => import(`../src/lib/api/auth.ts?${n++}`) as Promise<Auth>;
 /** call.ts holds on to one of them. */
-const { call, onEnded, onWho } = (await import("../src/lib/api/call.ts")) as Call;
+const { byLink, call, onEnded, onWho } = (await import("../src/lib/api/call.ts")) as Call;
 const token = (more = {}) => store.set("cell.tokens", JSON.stringify({ access: "t", idToken: claims({ sub: "anna" }), expires: Date.now() + 7200_000, obtained: 0, ...more }));
 const left = async (many = 1) => {
   for (let i = 0; i < 100 && went.length < many; i++) await new Promise((r) => setTimeout(r, 10));
@@ -215,4 +215,52 @@ test("a token that ends while a call waits for the sign-in is renewed, and the c
     async (x) => x.headers.set("Authorization", `Bearer ${await a.fresh()}`),
   );
   assert.deepEqual([r.status, calls], [200, ["", "Bearer second"]]);
+});
+
+test("a link hands somebody new to the sign-in, with a password no storage and no server sees", { timeout: 5000 }, async () => {
+  go("/invite#secret");
+  void (await auth()).comeIn({ username: "lea", password: "Once1" });
+  const to = await left();
+  assert.deepEqual([to.searchParams.get("login_hint"), to.hash, told.at(-1)], ["lea", "#first=Once1", "origin"]);
+  assert.ok(![...store.values()].some((v) => v.includes("Once1")) && !to.search.includes("Once1"));
+  answers = (r) => (r.method === "POST" ? json({ access_token: "t", id_token: claims({ preferred_username: "Lea" }) }) : json(where));
+  go(`/?code=c&state=${to.searchParams.get("state")}`);
+  await (await auth()).arrive();
+  assert.equal(page.pathname + page.hash, "/", "the link is used up");
+});
+test("a link for somebody else than is signed in here waits until they signed out", { timeout: 5000 }, async () => {
+  go("/invite#secret");
+  void (await auth()).comeIn({ username: "lea", password: "Once1" });
+  const state = (await left()).searchParams.get("state");
+  answers = (r) => (r.method === "POST" ? json({ access_token: "t", id_token: claims({ preferred_username: "anna" }) }) : json(where));
+  go(`/?code=c&state=${state}`);
+  const a = await auth();
+  await assert.rejects(a.arrive(), (e: { failure: { code: string } }) => e.failure.code === a.SOMEBODY_ELSE);
+  void a.signOut();
+  await left(2);
+  go("/");
+  void (await auth()).arrive();
+  await left(3);
+  assert.equal(String(went[2]), "/invite#secret");
+  void (await auth()).arrive();
+  assert.equal((await left(4)).pathname, "/authorize", "only once");
+});
+test("who turned back on the way in still has their link", { timeout: 5000 }, async () => {
+  go("/invite#secret");
+  void (await auth()).comeIn({ username: "lea", password: "Once1" });
+  go(`/?error=access_denied&state=${(await left()).searchParams.get("state")}`);
+  await assert.rejects((await auth()).arrive(), /did not work/);
+  assert.equal(page.pathname + page.hash, "/invite#secret");
+});
+test("a link asks in its own name, never in that of who is signed in, and says what the platform says", async () => {
+  token();
+  const by: (string | null)[] = [];
+  answers = (r) => (by.push(r.headers.get("Authorization")), json({ username: "lea" }));
+  assert.deepEqual(await byLink("POST", "/v0/invitation", "secret"), { username: "lea" });
+  assert.deepEqual(by, ["Bearer secret"]);
+  answers = () => json({ error: "This link does not work any more", code: "link-over" }, 404);
+  await assert.rejects(byLink("GET", "/v0/invitation", "secret"), (e: { failure: { code: string } }) => e.failure.code === "link-over");
+  answers = () => Promise.reject(new TypeError("Failed to fetch"));
+  await assert.rejects(byLink("GET", "/v0/invitation", "secret"), /does not answer/);
+  assert.equal(went.length, 0);
 });

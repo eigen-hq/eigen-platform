@@ -11,13 +11,26 @@ import { signInAnswers } from "./starts.ts";
 
 type Login = components["schemas"]["Login"];
 type Tokens = { access: string; idToken: string; expires: number; obtained: number };
-type Pending = { verifier: string; state: string; back: string; /** They signed in once more for a step that wants it (E-1142). */ again?: true };
+type Pending = {
+  verifier: string;
+  state: string;
+  back: string;
+  /** They signed in once more for a step that wants it (E-1142). */
+  again?: true;
+  /** Whose account the link they came with is for, and that link (E-681, E-1132). */
+  who?: string;
+  link?: string;
+};
+/** Somebody new, with the password that works once. */
+export type Newcomer = { username: string; password: string };
 /** What a person changes about their own sign-in, at the identity (E-933). */
 export type Change = "password" | "phone";
 const ACTION: Record<Change, string> = { password: "UPDATE_PASSWORD", phone: "CONFIGURE_TOTP" };
 
 const TOKENS = "cell.tokens";
 const PENDING = "cell.login";
+/** The link somebody came with while another person was signed in here: it opens again once that one is out. */
+const LINK = "cell.link";
 /** Where one's own sign-in stands in this console. */
 const YOU = "/?settings=you";
 
@@ -52,7 +65,7 @@ let trip = 0;
 let current: Promise<never> | null = null;
 let latest: Promise<never> = Promise.resolve() as Promise<never>;
 
-function depart(where: () => Promise<{ url: URL; keep?: () => void }>, force = false): Promise<never> {
+function depart(where: () => Promise<{ url: URL; keep?: () => void; /** The identity hears which console they come from. */ named?: boolean }>, force = false): Promise<never> {
   if (current && !force) return current;
   const mine = ++trip;
   const run = (async (): Promise<never> => {
@@ -60,7 +73,10 @@ function depart(where: () => Promise<{ url: URL; keep?: () => void }>, force = f
       const to = await where();
       if (mine !== trip) return latest;
       to.keep?.();
-      location.assign(to.url);
+      // The identity takes a newcomer's password only from this console's address,
+      // which the pages here otherwise never tell (Referrer-Policy).
+      if (to.named) Object.assign(document.createElement("a"), { href: to.url.href, referrerPolicy: "origin" }).click();
+      else location.assign(to.url);
     } catch (e) {
       if (mine !== trip) return latest;
       current = null;
@@ -98,7 +114,7 @@ function token(): string | undefined {
 }
 
 /** What the sign-in says about the person; nothing where it does not. */
-function claims(): { sub?: string; auth_time?: number } {
+function claims(): { sub?: string; auth_time?: number; preferred_username?: string } {
   try {
     const part = load<Tokens>(TOKENS)!.idToken.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part), (c) => c.charCodeAt(0))));
@@ -180,6 +196,9 @@ export function justSignedIn(): boolean {
 /** Sends the browser to the identity to sign in, and back to this page. */
 export const signIn = () => toIdentity({});
 
+/** Sends somebody whom a link let in to the identity, which takes the password that works once and asks for one of their own. */
+export const comeIn = (newcomer: Newcomer) => toIdentity({ newcomer });
+
 /** Sends the browser to where the person chooses a new password or connects a phone. The identity asks who it is once more when the sign-in is not fresh. */
 export const change = (what: Change) => toIdentity({ change: what });
 
@@ -189,13 +208,15 @@ export function asked(): Change | undefined {
   return location.pathname === "/me" && (what === "password" || what === "phone") ? what : undefined;
 }
 
-function toIdentity({ change, within }: { change?: Change; within?: number }): Promise<never> {
+function toIdentity({ newcomer, change, within }: { newcomer?: Newcomer; change?: Change; within?: number }): Promise<never> {
   return depart(async () => {
     const l = await login();
-    const back = asked() ? YOU : location.pathname + location.search + location.hash;
-    const pending: Pending = { verifier: random(32), state: random(16), back, ...(within ? { again: true } : {}) };
-    const url = await authorization(l, pending, { ...(change ? { kc_action: ACTION[change] } : {}), ...(within ? { max_age: maxAge(within) } : {}) });
-    return { url, keep: () => sessionStorage.setItem(PENDING, JSON.stringify(pending)) };
+    const back = newcomer ? "/" : asked() ? YOU : location.pathname + location.search + location.hash;
+    const pending: Pending = { verifier: random(32), state: random(16), back, ...(within ? { again: true } : {}), ...(newcomer ? { who: newcomer.username, link: location.pathname + location.hash } : {}) };
+    const url = await authorization(l, pending, { ...(newcomer ? { login_hint: newcomer.username } : {}), ...(change ? { kc_action: ACTION[change] } : {}), ...(within ? { max_age: maxAge(within) } : {}) });
+    // Behind the "#", so no server and no log sees it.
+    if (newcomer) url.hash = `first=${newcomer.password}`;
+    return { url, keep: () => sessionStorage.setItem(PENDING, JSON.stringify(pending)), named: !!newcomer };
   });
 }
 
@@ -285,6 +306,9 @@ export function handsOver(stays: (waited: boolean) => void): boolean {
   return true;
 }
 
+/** Somebody else is signed in in this browser than the one the link is for: signing them out helps. */
+export const SOMEBODY_ELSE = "somebody-else";
+
 const refused = (raw?: string | null) => new LoginError({ error: "The sign-in did not work", detail: "The sign-in service did not let you through. Nothing has changed.", next: [{ text: "Sign in again." }], raw: raw ?? undefined });
 
 /**
@@ -297,13 +321,23 @@ export async function arrive(): Promise<void> {
   if (params.has("state") && (code || error)) {
     const pending = load<Pending>(PENDING);
     sessionStorage.removeItem(PENDING);
-    history.replaceState(null, "", pending?.back ?? "/");
+    // Who turned back on the way in still has their link, and the password it gave works for nobody.
+    history.replaceState(null, "", (error && pending?.link) || pending?.back || "/");
     if (error) throw refused(params.get("error_description") ?? error);
     if (!pending || params.get("state") !== pending.state) throw new LoginError({ error: "This sign-in is too old", detail: "It was started in another window, or a while ago.", next: [{ text: "Sign in again." }] });
     await redeem(await login(), code!, pending.verifier);
+    // The identity goes on with whoever is signed in in this browser.
+    const is = claims().preferred_username;
+    if (pending.who && is && is.toLowerCase() !== pending.who.toLowerCase()) {
+      sessionStorage.setItem(LINK, pending.link!);
+      throw new LoginError({ code: SOMEBODY_ELSE, error: "Somebody else is signed in here", detail: `This browser is signed in as ${is}, and your link is for ${pending.who}.`, next: [{ text: "Sign out and sign in again: your link then opens by itself." }] });
+    }
     again = !!pending.again;
     return;
   }
+  const link = sessionStorage.getItem(LINK);
+  sessionStorage.removeItem(LINK);
+  if (link && !lasts()) return location.replace(link), new Promise(() => {});
   const own = asked();
   if (own) await change(own);
   if (!lasts()) await signIn();

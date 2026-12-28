@@ -3,17 +3,18 @@
   // reached, how one signs in and how the agents speak to one, each value set where
   // it stands.
   import CopyIcon from "phosphor-svelte/lib/DownloadSimpleIcon";
+  import PhoneIcon from "phosphor-svelte/lib/DeviceMobileIcon";
   import PasswordIcon from "phosphor-svelte/lib/PasswordIcon";
   import OutIcon from "phosphor-svelte/lib/SignOutIcon";
   import RemoveIcon from "phosphor-svelte/lib/TrashIcon";
   import { read } from "$lib/api/read.svelte";
   import type { components } from "$lib/api/schema";
-  import { change, LoginError } from "$lib/api/auth";
+  import { change, LoginError, type Change } from "$lib/api/auth";
   import { carry, make, Refused, save, send } from "$lib/api/write";
   import { LANG, LANGUAGES, speak } from "$lib/language";
   import { admin } from "$lib/rights";
   import { personName } from "$lib/say";
-  import { when } from "$lib/words";
+  import { beside, when } from "$lib/words";
   import Face from "../parts/Face.svelte";
   import Flip from "../parts/Flip.svelte";
   import Go from "../parts/Go.svelte";
@@ -48,9 +49,9 @@
     return set(from === "none" ? { quietFrom: until } : { quietFrom: Number(from), quietUntil: Number(from) === until || likes.value!.quietFrom === until ? (Number(from) === 8 ? 9 : 8) : until });
   };
   /** It is chosen at the sign-in, which comes back to here. */
-  const password = () =>
+  const choose = (what: Change) => () =>
     make(() =>
-      change("password").catch((e: unknown) => {
+      change(what).catch((e: unknown) => {
         throw e instanceof LoginError ? new Refused(e.failure) : e;
       }),
     );
@@ -92,12 +93,12 @@
     </Part>
     <Part title="Sign-in">
       <Own label="Name" text={signIn.value.username} />
-      <Does label={signIn.value.passwordSet ? "Change password" : "Set a password"} end={signIn.value.passwordSet && `Set ${when(signIn.value.passwordSet)}`} icon={PasswordIcon} does={password} />
+      <Does label={signIn.value.passwordSet ? "Change password" : "Set a password"} end={signIn.value.passwordSet && `Set ${when(signIn.value.passwordSet)}`} icon={PasswordIcon} does={choose("password")} />
       {#each signIn.value.phones as p (p.id)}
-        <Own label="Phone"><span class="py-1.5">{p.name || "Your phone"}</span>{#if signIn.value.phones.length > 1}<span class="-mr-1 ml-1"><Tool label="Take {p.name || 'this phone'} out" icon={RemoveIcon} does={takeOut(p)} /></span>{/if}</Own>
-      {:else}
-        <Own label="Phone" text="Not set up" />
+        <Own label="Phone"><span class="py-1.5">{beside(p.name || "Your phone", signIn.value.phones.length > 1 && when(p.added))}</span>{#if signIn.value.phones.length > 1}<span class="-mr-1 ml-1"><Tool label="Take {p.name || 'this phone'} out" icon={RemoveIcon} does={takeOut(p)} /></span>{/if}</Own>
       {/each}
+      <!-- With a new one beside it the old one is taken out first. -->
+      {#if signIn.value.phones.length < 2}<Does label={signIn.value.phones.length ? "Connect a new phone" : "Connect a phone"} end={signIn.value.phones.length ? undefined : "None yet"} icon={PhoneIcon} does={choose("phone")} />{/if}
       <Does label="Download a copy of your data" end="ZIP" icon={CopyIcon} does={() => make(() => save("/v0/me/data", "your-data.zip"))} />
     </Part>
     <Part title="How agents work with you">

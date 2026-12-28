@@ -29,6 +29,18 @@ const sign = async (r: Request) => {
 };
 const out = async (r: Request) => (await sign(r), untilStarted(r, (x) => fetch(x), sign));
 
+/**
+ * What somebody without an account may ask: the link they hold is their token
+ * (E-681, E-1132), so nobody is sent to the sign-in. Throws what the platform says.
+ */
+export async function byLink<T>(method: "GET" | "POST", path: string, link: string, body?: object): Promise<T> {
+  const r = new Request(new URL(path, location.origin), { method, headers: { Accept: "application/json", "Accept-Language": LANG, Authorization: `Bearer ${link}`, ...(body && { "Content-Type": "application/json" }) }, body: body && JSON.stringify(body) });
+  const answer = await untilStarted(r, (x) => fetch(x), async () => {}).catch((e: unknown) => String(e));
+  const said = typeof answer === "string" ? undefined : ((await answer.json().catch(() => undefined)) as (T & Partial<Failure>) | undefined);
+  if (typeof answer !== "string" && answer.ok && said) return said;
+  throw new LoginError(said?.error ? (said as Failure) : { error: "The platform does not answer", detail: "Nothing is lost, and your link still works.", next: [{ text: "Try again in a minute." }], raw: typeof answer === "string" ? answer : `HTTP ${answer.status} from ${path}` });
+}
+
 /** Sends it as the person who is signed in. A page that leaves for the sign-in never gets an answer. */
 export async function call(path: string, { headers, ...init }: RequestInit = {}): Promise<Response> {
   const r = new Request(new URL(path, location.origin), { ...init, headers: { Accept: "application/json", "Accept-Language": LANG, ...(headers as Record<string, string>) } });

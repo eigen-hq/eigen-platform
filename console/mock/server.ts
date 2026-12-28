@@ -71,7 +71,7 @@ const decides = (c: Cell, x: Change): Change => {
 // The token the console's login would have stored, with the person's name. It
 // expires never and was "obtained" long ago, so the client neither logs in
 // nor treats it as new.
-const idToken = (at?: number) => `mock.${Buffer.from(JSON.stringify({ name: cell(Date.now(), "").users.find((u) => u.username === me.username)?.name, sub: at && me.username, auth_time: at })).toString("base64url")}.mock`;
+const idToken = (at?: number, who = me.username) => `mock.${Buffer.from(JSON.stringify({ name: cell(Date.now(), "").users.find((u) => u.username === who)?.name, sub: at && who, preferred_username: at && who, auth_time: at })).toString("base64url")}.mock`;
 const signedIn = `sessionStorage.setItem("cell.tokens", JSON.stringify({ access: "mock", idToken: "${idToken()}", expires: 8.64e15, obtained: 0 }));`;
 
 // What the API refuses of a device in the company's network (E-419), in
@@ -3377,10 +3377,10 @@ export function mock({ door = false } = {}): Plugin {
           res.end(text ? body : JSON.stringify(body));
         };
         if (door) {
-          const here = atTheDoor(req, () => identity(new URL(req.url!, "http://x").searchParams), () => idToken(Math.floor(Date.now() / 1000)));
+          const here = atTheDoor(req, () => identity(new URL(req.url!, "http://x").searchParams), me.username, (who) => idToken(Math.floor(Date.now() / 1000), who));
           if (here?.json) return send(200, here.json);
           if (here) return void res.writeHead(here.status, here.headers).end(here.page);
-          if (path !== "/v0/login" && req.headers.authorization !== "Bearer mock") return send(401, { error: "You are not signed in", detail: "The cell does not know who asks.", next: [{ text: "Sign in." }] });
+          if (!["/v0/login", "/v0/invitation", "/v0/first-account"].includes(path) && req.headers.authorization !== "Bearer mock") return send(401, { error: "You are not signed in", detail: "The cell does not know who asks.", next: [{ text: "Sign in." }] });
         }
         const over = ENDS[process.env.MOCK_ENDED ?? ""];
         if (over && path !== "/v0/login" && Date.now() > (opened ||= Date.now()) + 15_000) {

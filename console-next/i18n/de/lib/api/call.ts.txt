@@ -1,3 +1,18 @@
+Bearer ${link}
+  =
+
+The platform does not answer
+  Die Plattform antwortet nicht
+
+Nothing is lost, and your link still works.
+  Nichts ist verloren, und dein Link gilt weiter.
+
+Try again in a minute.
+  Versuch es in einer Minute noch einmal.
+
+HTTP ${answer.status} from ${path}
+  =
+
 Nothing has changed
   Nichts hat sich geändert
 
