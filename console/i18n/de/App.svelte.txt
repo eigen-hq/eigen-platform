@@ -68,7 +68,7 @@ Works with the apps here
   Arbeitet mit den Apps hier
 
 This page is for {theirs.length === 1 ? "the cell's admins" : "admins and auditors"}.
-  Diese Seite ist für {theirs.length === 1 ? "Admins" : "Admins und die Prüfung"}.
+  Diese Seite ist für {theirs.length === 1 ? "Admins" : "Admins und Auditoren"}.
 
 Back to the start
   Zurück zum Start

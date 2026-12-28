@@ -5,7 +5,7 @@ Managers
   Manager
 
 Auditors
-  Prüfer
+  Auditor
 
 Viewers
   Betrachter

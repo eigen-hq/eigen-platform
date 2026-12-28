@@ -5,4 +5,4 @@ a manager
   Manager
 
 an auditor
-  Prüfung
+  Auditor

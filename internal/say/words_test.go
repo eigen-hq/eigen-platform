@@ -136,7 +136,9 @@ func TestNothingRaw(t *testing.T) {
 
 // The words of the German console and of what the API says are those of the
 // products people know (E-1145). These are the ones we made up before.
-var ownWords = regexp.MustCompile(`(?i)\b(zurück(ge|zu)?hol(en|t)|abgeschnitten|hereinlassen|rundg[aä]ng\p{L}*|probel[aä]uf\p{L}*|online-speicher|überblick|anlegen|angelegt|wartet auf ein ja)\b`)
+var ownWords = regexp.MustCompile(`(?i)\b(zurück(ge|zu)?hol(en|t)|abgeschnitten|hereinlassen|rundg[aä]ng\p{L}*|probel[aä]uf\p{L}*|online-speicher|überblick|anlegen|angelegt|wartet auf ein ja)\b|rolle prüfung|admins und die prüfung`)
+
+var auditorKey = regexp.MustCompile(`^(?i:auditors?)$`)
 
 func TestTheWordsPeopleKnow(t *testing.T) {
 	var own []string
@@ -149,7 +151,12 @@ func TestTheWordsPeopleKnow(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			for i, line := range strings.Split(string(content), "\n") {
+			lines := strings.Split(string(content), "\n")
+			for i, line := range lines {
+				// The role; a check is a "Prüfung" too.
+				if i > 0 && auditorKey.MatchString(lines[i-1]) && strings.TrimSpace(line) != "Auditor" {
+					own = append(own, fmt.Sprintf("%s:%d: the role is Auditor: %s", path, i+1, strings.TrimSpace(line)))
+				}
 				if m := ownWords.FindString(line); strings.HasPrefix(line, "  ") && m != "" && !strings.HasSuffix(path, "shell/nav.ts.txt") {
 					own = append(own, fmt.Sprintf("%s:%d: %q: %s", path, i+1, m, strings.TrimSpace(line)))
 				}

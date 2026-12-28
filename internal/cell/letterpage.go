@@ -94,19 +94,23 @@ func (l Letter) page(lang string, zone *time.Location) Page {
 	}
 
 	var said []string
+	first := "" // the first sentence that is no greeting
 	for i, s := range l.Say {
 		// The headline says it already, or the code itself does.
 		if s = strings.TrimSpace(s); s != "" && (i > 0 || strings.TrimSuffix(s, ".") != l.Subject) && (l.Code == "" || !strings.Contains(s, l.Code)) {
 			said = append(said, in(s))
+			if first == "" && !strings.HasSuffix(s, ",") {
+				first = in(s)
+			}
 		}
 	}
 	var b strings.Builder
 	w := func(format string, args ...any) { fmt.Fprintf(&b, format, args...) }
 	w("<!doctype html>\n<html lang=\"%s\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><meta name=\"color-scheme\" content=\"light dark\"><meta name=\"supported-color-schemes\" content=\"light dark\">\n<title>%s</title>\n<style>%s</style></head>\n", cmp.Or(lang, "en"), esc(subject), mailDark)
 	w("<body class=\"paper\" style=\"margin:0;padding:0;background:#f1f2f5;color:#121317;font:16px/1.55 %s\">\n", mailFont)
-	if len(said) > 0 {
+	if first != "" {
 		// What the inbox shows beside the subject, and then nothing more of it.
-		w("<div style=\"display:none;max-height:0;overflow:hidden;opacity:0\">%s%s</div>\n", esc(preview(said[0])), strings.Repeat("&#847;&zwnj;&nbsp;", 60))
+		w("<div style=\"display:none;max-height:0;overflow:hidden;opacity:0\">%s%s</div>\n", esc(preview(first)), strings.Repeat("&#847;&zwnj;&nbsp;", 60))
 	}
 	w("<table role=\"presentation\" class=\"paper\" width=\"100%%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f1f2f5\"><tr><td align=\"center\" style=\"padding:32px 12px\">\n")
 	w("<table role=\"presentation\" class=\"sheet\" width=\"100%%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:560px;background-color:#ffffff;border-radius:20px;overflow:hidden;text-align:left\">\n")

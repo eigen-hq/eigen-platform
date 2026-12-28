@@ -2,7 +2,7 @@
      cell's first person (E-474) learns from it that the cell is ready. -->
 <#import "template.ftl" as mail>
 <#include "../invite.ftl">
-<@mail.emailLayout title=title from=place>
+<@mail.emailLayout title=title from=place preview=says>
 <@mail.say>${says}</@mail.say>
 <@mail.go says=msg("cellSetPassword")/>
 <@mail.account/>

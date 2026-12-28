@@ -72,3 +72,10 @@ test("an app that is being set up does not say that it runs", async ({ page }) =
   await expect(version).toContainText("coming now");
   await expect(version).not.toContainText(/Runs|newest/);
 });
+
+test("why a restore test could not run ends with one full stop", async ({ page }) => {
+  const app = made.apps.find((a) => a.name === "bookstack")!;
+  await answers(page, { "GET /v0/apps": [{ ...app, restoreTestHeld: { ...app.restoreTestHeld!, message: "there is no room for a copy of it right now. It needs 2 GB of memory, and 909 MB is free." } }] });
+  await page.goto("/backups");
+  await expect(page.getByText("and 909 MB is free. I try again in a day.")).toBeVisible();
+});
