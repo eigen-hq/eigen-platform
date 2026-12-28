@@ -5,6 +5,7 @@
 
 <script lang="ts">
   // The sides of something, or a page's lists, the picked one underlined.
+  import { sideways } from "$lib/sideways";
   import { follow } from "../shell/router.svelte";
   import { showPicked } from "../shell/slide";
 
@@ -35,19 +36,9 @@
     room.observe(row);
     return () => [wider, room].forEach((o) => o.disconnect());
   });
-  // A mouse's wheel turns one way only: here it goes along the row.
-  const wheel = (row: HTMLElement) => {
-    const turn = (e: WheelEvent) => {
-      if (!e.deltaY || e.deltaX || e.ctrlKey || row.scrollWidth <= row.clientWidth) return;
-      e.preventDefault();
-      row.scrollLeft += e.deltaY;
-    };
-    row.addEventListener("wheel", turn, { passive: false });
-    return () => row.removeEventListener("wheel", turn);
-  };
 </script>
 
-<nav bind:this={row} {@attach wheel} onscroll={look} data-tabs data-before={before ? "" : undefined} data-after={after ? "" : undefined} aria-label={label} class="line-tabs goes-on no-scrollbar max-w-full min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain {more}">
+<nav bind:this={row} {@attach sideways} onscroll={look} data-tabs data-before={before ? "" : undefined} data-after={after ? "" : undefined} aria-label={label} class="line-tabs goes-on no-scrollbar max-w-full min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain {more}">
   {#each tabs as t (t.id)}
     {@const here = t.id === at}
     <a href={t.href} onclick={follow} aria-current={here ? "page" : undefined} data-picked={here ? "" : undefined} class="line-tab">
