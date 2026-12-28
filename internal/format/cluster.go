@@ -32,10 +32,13 @@ const (
 	// noted is the ConfigMap with the format of the cell's data.
 	noted = "cell-format"
 	// formatKey is that format, beforeKey the one the kept originals have.
-	// lookingKey is there while an update looks what has to change, and
-	// runningKey while it writes.
+	// sinceKey is the oldest format whose programs still write what this one
+	// holds, where that is not the format itself: a release that only takes a
+	// part of the platform away changes nothing stored. lookingKey is there
+	// while an update looks what has to change, and runningKey while it writes.
 	formatKey  = "format"
 	beforeKey  = "before"
+	sinceKey   = "since"
 	lookingKey = "looking"
 	runningKey = "running"
 	// originals names the Secrets with the documents as they were before the
@@ -61,19 +64,41 @@ var waitsAnnotation = cellv1.GroupVersion.Group + "/writes-wait"
 var ErrHeld = errors.New("an update is at what the cell stores")
 
 // Held is ErrHeld while an update looks what of the cell's data has to
-// change, and once it has brought the data into another form than this
-// release's (E-1580). What a program of this release wrote then would lose
-// what has another name in the next one, so one that answers on until the
-// next one is there asks this before each write.
+// change, and once the data may have a form this release does not write
+// (E-1580). What a program of this release wrote then would lose what has
+// another name in the next one, so one that answers on until the next one is
+// there asks this before each write.
 func Held(ctx context.Context, c client.Reader) error {
 	cm := &corev1.ConfigMap{}
 	if err := c.Get(ctx, client.ObjectKey{Namespace: systemNamespace, Name: noted}, cm); err != nil {
 		return client.IgnoreNotFound(err)
 	}
-	if cm.Data[formatKey] != strconv.Itoa(Current) || cm.Data[lookingKey] != "" || cm.Data[runningKey] != "" {
+	at, since, err := formats(cm.Data)
+	if err != nil {
+		return err
+	}
+	if Current < since || Current > at || cm.Data[lookingKey] != "" || cm.Data[runningKey] != "" {
 		return ErrHeld
 	}
 	return nil
+}
+
+// formats are the format that is noted and the oldest one whose programs still
+// write what it holds.
+func formats(data map[string]string) (at, since int, err error) {
+	if at, err = number(data, formatKey); err != nil || data[sinceKey] == "" {
+		return at, at, err
+	}
+	since, err = number(data, sinceKey)
+	return at, since, err
+}
+
+func number(data map[string]string, key string) (int, error) {
+	n, err := strconv.Atoi(data[key])
+	if err != nil {
+		return 0, fmt.Errorf("configmap %s: %s %q is no format", noted, key, data[key])
+	}
+	return n, nil
 }
 
 // Update brings the cell's data into this release's format: up from an
@@ -82,27 +107,23 @@ func Held(ctx context.Context, c client.Reader) error {
 // runs before the release's CRDs and programs are installed: the API
 // server hides a field its CRD no longer names, also one still stored. A
 // run that was cut off is taken up by the next.
-func Update(ctx context.Context, c client.Client, log func(string, ...any)) error {
+//
+// waits tells that people wait for this release's API: the one before is gone,
+// or takes no changes any more (Held).
+func Update(ctx context.Context, c client.Client, log func(string, ...any)) (waits bool, err error) {
 	return update(ctx, c, steps, log)
 }
 
-func update(ctx context.Context, c client.Client, steps [][]Change, log func(string, ...any)) error {
+func update(ctx context.Context, c client.Client, steps [][]Change, log func(string, ...any)) (waits bool, err error) {
 	u := updater{c: c, log: log, to: First + len(steps)}
 	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: systemNamespace, Name: noted}}
-	err := c.Get(ctx, client.ObjectKeyFromObject(cm), cm)
+	err = c.Get(ctx, client.ObjectKeyFromObject(cm), cm)
 	if client.IgnoreNotFound(err) != nil {
-		return err
+		return false, err
 	}
 	isNew := err != nil
 	if cm.Data == nil {
 		cm.Data = map[string]string{}
-	}
-	at := func(key string) (int, error) {
-		n, err := strconv.Atoi(cm.Data[key])
-		if err != nil {
-			return 0, fmt.Errorf("configmap %s: %s %q is no format", noted, key, cm.Data[key])
-		}
-		return n, nil
 	}
 	save := func(data map[string]string) error {
 		cm.Data = data
@@ -115,41 +136,42 @@ func update(ctx context.Context, c client.Client, steps [][]Change, log func(str
 	if isNew {
 		crd, err := u.crd(ctx, "apps")
 		if err != nil {
-			return err
+			return false, err
 		}
 		if crd == nil {
 			// A new cell: nothing is stored yet.
-			return save(map[string]string{formatKey: strconv.Itoa(u.to)})
+			return false, save(map[string]string{formatKey: strconv.Itoa(u.to)})
 		}
 		cm.Data[formatKey] = strconv.Itoa(First)
 	}
-	from, err := at(formatKey)
+	from, since, err := formats(cm.Data)
 	if err != nil {
-		return err
+		return false, err
 	}
 	var docs []doc
 	switch {
 	case cm.Data[runningKey] != "" || from > u.to:
-		if from, err = at(beforeKey); err != nil {
-			return err
+		if from, err = number(cm.Data, beforeKey); err != nil {
+			return false, err
 		}
 		if from > u.to {
-			return fmt.Errorf("the cell's data has format %s and this release reads up to %d: install the newer release again", cm.Data[formatKey], u.to)
+			return false, fmt.Errorf("the cell's data has format %s and this release reads up to %d: install the newer release again", cm.Data[formatKey], u.to)
 		}
 		if docs, err = u.kept(ctx); err != nil {
-			return err
+			return false, err
 		}
 		log("the data goes back to format %d first (%d objects)", from, len(docs))
 		if err := u.stop(ctx, operator, platformAPI); err != nil {
-			return err
+			return false, err
 		}
+		since, waits = min(since, from), true
 	case from == u.to:
 		if !isNew && cm.Data[lookingKey] == "" {
-			return nil
+			return false, nil
 		}
 		// A newer release only looked, and its update failed.
 		delete(cm.Data, lookingKey)
-		return save(cm.Data)
+		return false, save(cm.Data)
 	default:
 		if u.pending(steps[from-First:]) {
 			looking := func() error {
@@ -158,23 +180,28 @@ func update(ctx context.Context, c client.Client, steps [][]Change, log func(str
 				return save(now)
 			}
 			if docs, err = u.look(ctx, steps[from-First:], looking); err != nil {
-				return err
+				return false, err
 			}
 		}
 		// Also none: going back finds that there is nothing to put back.
 		if err := u.keep(ctx, docs, from); err != nil {
-			return err
+			return false, err
 		}
 	}
-	if err := save(map[string]string{formatKey: cm.Data[formatKey], beforeKey: strconv.Itoa(from), runningKey: strconv.Itoa(u.to)}); err != nil {
-		return err
+	if u.pending(steps[from-First:]) {
+		since, waits = u.to, true
+	}
+	if len(docs) > 0 {
+		if err := save(map[string]string{formatKey: cm.Data[formatKey], beforeKey: strconv.Itoa(from), runningKey: strconv.Itoa(u.to)}); err != nil {
+			return false, err
+		}
 	}
 	for _, d := range docs {
 		if err := d.convert(steps[from-First:]); err != nil {
-			return err
+			return false, err
 		}
 		if err := u.write(ctx, d); err != nil {
-			return fmt.Errorf("%s %s: %w", d.Kind, d.name(), err)
+			return false, fmt.Errorf("%s %s: %w", d.Kind, d.name(), err)
 		}
 	}
 	log("%d objects have format %d now", len(docs), u.to)
@@ -182,7 +209,10 @@ func update(ctx context.Context, c client.Client, steps [][]Change, log func(str
 	if from != u.to {
 		done[beforeKey] = strconv.Itoa(from)
 	}
-	return save(done)
+	if since != u.to {
+		done[sinceKey] = strconv.Itoa(since)
+	}
+	return waits, save(done)
 }
 
 type updater struct {
@@ -233,13 +263,22 @@ func (u updater) look(ctx context.Context, steps [][]Change, looking func() erro
 	if err != nil || len(docs) == 0 {
 		return nil, err
 	}
-	return docs, u.stop(ctx, platformAPI)
+	if err := u.stop(ctx, platformAPI); err != nil {
+		return nil, err
+	}
+	// Once more, now that nobody is left who could write: what the API had
+	// begun before looking was noted may have taken longer than settle.
+	return u.read(ctx, steps)
 }
 
-// apiWaits tells whether every API pod keeps its writes back (waitsAnnotation).
+// apiWaits tells whether every API pod that runs keeps its writes back
+// (waitsAnnotation).
 func (u updater) apiWaits(ctx context.Context) (bool, error) {
 	pods, err := u.pods(ctx, platformAPI)
-	return !slices.ContainsFunc(pods, func(p corev1.Pod) bool { return p.Annotations[waitsAnnotation] != "true" }), err
+	return !slices.ContainsFunc(pods, func(p corev1.Pod) bool {
+		over := p.Status.Phase == corev1.PodSucceeded || p.Status.Phase == corev1.PodFailed
+		return !over && p.Annotations[waitsAnnotation] != "true"
+	}), err
 }
 
 // pods are those of one of the writers.

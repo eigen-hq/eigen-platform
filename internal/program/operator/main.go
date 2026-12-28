@@ -46,8 +46,9 @@ func Main() {
 }
 
 // bringFormat brings the cell's stored data into this release's format and
-// names what the release no longer runs, for the installer to take away
-// (E-670; deploy/base/format.yaml).
+// tells the installer (bring_format in deploy/lib.sh) whether people wait for
+// this release's API (E-1580), and what the release no longer runs, for it to
+// take away (E-670; deploy/base/format.yaml).
 func bringFormat() error {
 	cfg, err := ctrl.GetConfig()
 	if err != nil {
@@ -57,8 +58,12 @@ func bringFormat() error {
 	if err != nil {
 		return err
 	}
-	if err := format.Update(context.Background(), c, func(f string, args ...any) { fmt.Printf(f+"\n", args...) }); err != nil {
+	waits, err := format.Update(context.Background(), c, func(f string, args ...any) { fmt.Printf(f+"\n", args...) })
+	if err != nil {
 		return err
+	}
+	if waits {
+		fmt.Println("next cell-api")
 	}
 	for _, o := range format.Retired(format.Base) {
 		fmt.Println("gone", strings.ReplaceAll(o, "/", " "))
