@@ -54,6 +54,8 @@
   // One more computer: the reader's own, told apart from those before it.
   let code = $state<Code | null>(null);
   let adding = $state(false);
+  // Someone says a computer is gone: which one, then its goodbye.
+  let picking = $state(false);
   let before = $state<string[]>([]);
   let joined = $state<Device>();
   const first = $derived(!!d?.devices.some((x) => x.state === "waiting"));
@@ -86,6 +88,7 @@
   // What needs a hand first, then by person.
   const RANK = { lost: 0, left: 0.5, closed: 1, attention: 2, quiet: 3, unknown: 4, waiting: 5, good: 6, erased: 7 };
   const sorted = $derived([...(d?.devices ?? [])].sort((x, y) => RANK[x.state] - RANK[y.state] || whose(x).localeCompare(whose(y))));
+  const gone = $derived(sorted.filter((x) => !["waiting", "lost", "erased"].includes(x.state)));
 
   let opened = $state("");
   let losing = $state(false);
@@ -164,8 +167,25 @@
   <Head title={h.title} {sub} dot={d.enabled && d.devices.length ? h.dot : "none"} about="Devices" />
   {#if failed}<Unread what={mine ? "your computers" : "the computers"} error={failed} stale onretry={() => load()} />{/if}
 
-  <div class="dgrid top">
+  <div class="dgrid lead">
     <Offers {offers} about="Devices" />
+    {#if d.enabled || d.devices.length}
+      <AskBand
+        title={mine ? "Something wrong with your computer?" : "Something about a computer?"}
+        placeholder={mine ? "My disk is full" : "A laptop was stolen"}
+        about="Devices"
+        deeds={[
+          d.enabled && d.devices.length > 0 && { icon: "plus", label: "Add a computer", go: add },
+          gone.length > 0 && { icon: "lock", label: "Lost or stolen", go: () => (gone.length === 1 ? open(gone[0]!.id, true) : (picking = true)) },
+          d.enabled && admin && invited.length > 1 && d.devices.length > 0 && { icon: "mail", label: `Invite the ${invited.length} without one`, href: inviteMail(invited.map((u) => u.email!), link) },
+        ]}
+        suggest={mine ? ["How do I install updates?"] : ["Whose computer is not encrypted?", "Put Firefox on everyone's computer"]}
+      />
+    {:else if admin}
+      <AskBand title="Not sure you need this?" placeholder="Which computers do you use?" about="Devices" suggest={["What happens when a laptop is stolen?", "We use Macs and Windows", "Do my people have to agree?"]} />
+    {/if}
+  </div>
+  <div class="dgrid top">
 
     {#if !d.enabled || !d.devices.length}
       <section class="dsec wide hero"><Fence>
@@ -193,7 +213,7 @@
     {#if mine && d.enabled}
       {#each sorted as x (x.id)}
         <section class="dsec wide own"><Fence>
-          <div class="oh"><b>{x.state === "waiting" ? "Your new computer" : titleOf(x)}</b><span class="lks">{#if x.state !== "waiting" && x.state !== "lost" && x.state !== "erased"}<button type="button" class="lk" onclick={() => open(x.id, true)}>Lost it?</button>{/if}<button type="button" class="lk" onclick={() => open(x.id)}>{x.issues.length || x.state === "lost" ? "What to do ›" : "Open ›"}</button></span></div>
+          <div class="oh"><b>{x.state === "waiting" ? "Your new computer" : titleOf(x)}</b><span class="lks"><button type="button" class="lk" onclick={() => open(x.id)}>{x.issues.length || x.state === "lost" ? "What to do ›" : "Open ›"}</button></span></div>
           {#if x.state === "waiting"}<div class="wait"><Laptop state="waiting" size={200} /><small>It joined. Its first word comes within a minute.</small></div>
           {:else if x.state === "lost" || x.state === "erased"}<div class="wait"><Laptop state={x.state} size={200} /><small>{noteOf(x, ago)}</small></div>
           {:else}
@@ -203,7 +223,6 @@
           {/if}
         </Fence></section>
       {/each}
-      {#if d.devices.length}<div class="more"><button type="button" class="b" onclick={add}><Icon name="plus" size={14} />Add another computer</button></div>{/if}
     {:else if d.enabled || d.devices.length}
       <section class="dsec wide" class:still={!d.enabled} aria-label="Everyone's computers"><Fence>
         {#if d.devices.length}
@@ -232,13 +251,10 @@
             </li>
           {/each}
           {#if without.length - outlines.length > 1}<li class="cp gone"><span class="n">+{without.length - outlines.length}</span><span class="pick"><b>more people</b><small>None yet</small></span></li>{/if}
-          {#if d.enabled && d.devices.length}
-            <li class="slot"><button type="button" onclick={add}><span class="plus"><Icon name="plus" size={20} /></span><b>{d.devices.some((x) => x.person === me.username) ? "Another of yours" : "Add your computer"}</b><small>About a minute</small></button></li>
+          {#if d.enabled && d.devices.length && !d.devices.some((x) => x.person === me.username)}
+            <li class="slot"><button type="button" onclick={add}><span class="plus"><Icon name="plus" size={20} /></span><b>Add your computer</b><small>About a minute</small></button></li>
           {/if}
         </ul>
-        {#if d.enabled && admin && invited.length > 1 && d.devices.length}
-          <div class="all"><a class="b" href={inviteMail(invited.map((u) => u.email!), link)}><Icon name="mail" size={14} />Invite the {invited.length} without one</a></div>
-        {/if}
       </Fence></section>
     {/if}
 
@@ -250,11 +266,6 @@
         <button type="button" class="lk" onclick={() => (words = true)}>What a computer tells and does ›</button>
       </Fence></section>
     {/if}
-    {#if d.enabled || d.devices.length}
-      <AskBand title={mine ? "Something wrong with your computer?" : "Something about a computer?"} placeholder={mine ? "My disk is full" : "Whose computer is not encrypted?"} about="Devices" suggest={mine ? ["How do I install updates?", "What does encrypted mean?"] : ["A laptop was stolen", "Put Firefox on everyone's computer", "How do I encrypt a laptop?"]} />
-    {:else if admin}
-      <AskBand title="Not sure you need this?" placeholder="Which computers do you use?" about="Devices" suggest={["What happens when a laptop is stolen?", "We use Macs and Windows", "Do my people have to agree?"]} />
-    {/if}
   </div>
 {/if}
 
@@ -262,6 +273,13 @@
   <DeviceSheet d={shown} mine={mine || shown.person === me.username} {admin} lose={losing} who={whose(shown)} email={person(shown.person)?.email} removeCommand={d.removeCommand} removable={mine || admin || shown.person === me.username} onclose={() => (opened = "")} onchanged={reload.run} onremoved={() => ((opened = ""), reload.run())} />
 {/if}
 {#if adding}<AddDevice bind:code {joined} onclose={() => (adding = false)} onshow={(id) => ((adding = false), open(id))} onwords={() => (words = true)} />{/if}
+{#if picking}
+  <Sheet title="Which computer is gone?" icon="lock" onclose={() => (picking = false)}>
+    <ul class="whom">
+      {#each gone as x (x.id)}<li><button type="button" onclick={() => ((picking = false), open(x.id, true))}><Laptop state={x.state} os={x.os} size={56} /><b>{mine ? titleOf(x) : whose(x)}</b></button></li>{/each}
+    </ul>
+  </Sheet>
+{/if}
 {#if words && d}
   <Sheet title="What a computer tells and does" icon="eye" mid onclose={() => (words = false)}>
     <Anatomy state="good" face parts={PROMISE} first="encryption" label="What a computer tells" />
@@ -423,11 +441,6 @@
     justify-items: center;
     gap: var(--s4);
     padding: var(--s6) 0;
-  }
-  .more {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: center;
   }
   .lens {
     display: grid;
@@ -615,14 +628,6 @@
   }
   .small {
     margin: var(--s3) 0;
-  }
-  .all {
-    display: flex;
-    justify-content: center;
-    margin-top: var(--s4);
-  }
-  .all .b {
-    gap: 6px;
   }
   .sh {
     margin: var(--s6) 0 var(--s3);

@@ -54,6 +54,11 @@
 .dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3);margin-top:var(--s3);padding:0 var(--pad) calc(var(--s8) + 72px) var(--pad)}
 /* What waits, what I recommend and what one came for, before the page itself (E-1610). */
 .dgrid.lead{margin-top:var(--s5);padding-bottom:0}.dgrid.lead:not(:has(>*)){display:none}.dtop+.dgrid.lead{margin-top:var(--s3)}.dgrid.lead+:is(.dwrap,.dgrid){margin-top:var(--s3)}.dgrid.lead+.dh{margin-top:var(--s6)}
+/* In a sheet a section is no card of its own, and the sheet's title is its title. */
+.bare{display:grid;gap:var(--s5)}.bare .dsec{padding:0;border-radius:0;background:none;box-shadow:none}.bare .dsec>.ch>.ct,.bare .dsec>*>.ch>.ct{display:none}.bare .dsec>.ch,.bare .dsec>*>.ch{float:right;min-height:0;margin-left:var(--s3)}.bare .dsec>.ds-b,.bare .dsec>*>.ds-b{margin-top:0}
+/* Which one is it: the people or things of this page, one press each, in a sheet. */
+.whom{list-style:none;margin:0;padding:0}.whom button{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center;width:calc(100% + 16px);min-height:48px;margin:0 -8px;padding:8px;border:0;border-radius:var(--r-md);background:none;color:inherit;font:inherit;font-size:var(--t-sm);text-align:left;cursor:pointer}
+.whom button:hover{background:var(--tint-ink)}.whom button>:first-child{grid-row:span 2}.whom b{font-weight:600}.whom small{color:var(--mute);font-size:var(--t-cap)}
 .dwrap{padding:0 var(--pad) 0 var(--pad)}
 .dsec{background:var(--surface);border-radius:var(--r-lg);padding:var(--s5);min-width:0;position:relative}
 .dsec .ch .lk{font-size:var(--t-sm)}

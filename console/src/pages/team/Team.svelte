@@ -390,42 +390,6 @@
     margin-top: var(--s3);
   }
   /* Whom it is about. */
-  .whom {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .whom button {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    column-gap: 12px;
-    align-items: center;
-    width: calc(100% + 16px);
-    margin: 0 -8px;
-    padding: 8px;
-    border: 0;
-    border-radius: var(--r-md);
-    background: none;
-    color: inherit;
-    font: inherit;
-    font-size: var(--t-sm);
-    text-align: left;
-    cursor: pointer;
-  }
-  .whom button:hover {
-    background: var(--tint-ink);
-  }
-  .whom .fa {
-    grid-row: span 2;
-  }
-  .whom b {
-    font-weight: 600;
-  }
-  .whom small {
-    color: var(--mute);
-    font-size: var(--t-cap);
-  }
-
   /* People as cards. */
   .cgrid {
     display: grid;

@@ -26,6 +26,8 @@
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
+  import { extrasHead } from "../../lib/extras";
+  import More from "../../ds/page/More.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -187,6 +189,8 @@
   {/if}
 {/snippet}
 
+{#snippet extras()}{#if d}<Extras all={d.extras} {admin} {more} onload={() => load()} />{/if}{/snippet}
+
 {#if failed && !d}
   <Unread what="your machines" error={failed} onretry={() => load()} />
 {:else if !d || !h}
@@ -197,13 +201,24 @@
   </Head>
   {#if failed}<Unread what="your machines" error={failed} stale onretry={() => load()} />{/if}
 
-  <div class="dgrid top">
+  <div class="dgrid lead">
     <Offers {offers} about="Machines" />
+    <AskBand
+      title="Something slow?"
+      placeholder="Everything was slow yesterday afternoon"
+      about="Machines"
+      deeds={admin ? [
+        { icon: "plus", label: "Add a machine", href: more.href, go: more.open },
+        !!plan?.books && !!booked && { icon: "card", label: budget ? "Change the budget" : "Set a budget", go: () => (budgeting = true) },
+      ] : []}
+      suggest={["Is there room for more apps?", "Which machine can go?"]}
+    />
+  </div>
+  <div class="dgrid top">
     <section class="dsec wide"><Fence>
       <MachineRoom nodes={d.nodes} apps={d.apps} cap={d.cap} filling={disks?.short ? (disks.machine ? [disks.machine.name] : d.nodes.length === 1 ? [d.nodes[0]!.name] : []) : []} onopen={show} add={admin ? one : undefined} />
     </Fence></section>
 
-    <AskBand title="Something slow?" placeholder="What would you like to know?" about="Machines" suggest={["Why was everything slow yesterday afternoon?", "Is there room for more apps?", "Which machine can go?"]} />
 
     <Section icon="server" title="How busy" statement={series.length ? `${Math.round(100 * (shares.at(-1) ?? 0))} % now` : "No load measured yet"}>
       {#if series.length}
@@ -231,7 +246,10 @@
       </Section>
     {/if}
 
-    {#if d.extras.length}<Extras all={d.extras} {admin} {more} onload={() => load()} />{/if}
+
+    {#if d.extras.length}
+      <More title="More" wide lines={[{ key: "extras", icon: "sliders", name: "Runs while there is room", is: extrasHead(d.extras), body: extras, wide: true }]} />
+    {/if}
 
     <Last text={newest && oldest && newest !== oldest ? `The newest, ${machineName(newest.name)}, joined ${ago(newest.joined)}.` : oldest ? `${machineName(oldest.name)} has run since ${ago(oldest.joined)}.` : "No machine yet."} label="machines" did={d.changes.filter((c) => areas(c).includes("store"))} />
   </div>

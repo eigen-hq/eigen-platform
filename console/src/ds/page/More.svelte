@@ -33,7 +33,14 @@
   let open = $state("");
   const now = $derived(shown.find((l) => l.key === open && l.body));
   // A link to one of them, from the guide, another page or an agent.
-  const asked = () => (open = decodeURIComponent(location.hash.slice(1)));
+  function asked() {
+    const l = shown.find((x) => x.key === decodeURIComponent(location.hash.slice(1)));
+    if (l?.body) open = l.key;
+    else if (l?.go) {
+      history.replaceState(history.state, "", location.pathname);
+      l.go();
+    } else open = "";
+  }
   onMount(() => {
     if (location.hash) asked();
   });
@@ -65,7 +72,7 @@
 {/if}
 
 {#if now}
-  <Sheet title={now.name} icon={now.icon} wide={now.wide} mid={!now.wide} onclose={close}><div class="in">{@render now.body?.()}</div></Sheet>
+  <Sheet title={now.name} icon={now.icon} wide={now.wide} mid={!now.wide} onclose={close}><div class="bare">{@render now.body?.()}</div></Sheet>
 {/if}
 
 <style>
@@ -119,28 +126,6 @@
   i {
     font-style: normal;
     color: var(--mute);
-  }
-  /* In the sheet a section is no card of its own, and the sheet's title is its title. */
-  .in {
-    display: grid;
-    gap: var(--s5);
-  }
-  .in :global(.dsec) {
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .in :global(.dsec > .ch > .ct) {
-    display: none;
-  }
-  .in :global(.dsec > .ch) {
-    float: right;
-    min-height: 0;
-    margin-left: var(--s3);
-  }
-  .in :global(.dsec > .ds-b) {
-    margin-top: 0;
   }
   @container sec (min-width: 700px) {
     .two {
