@@ -71,7 +71,7 @@
     }
   }
   // A request or an approved access change shows at once.
-  const reload = upToDate(load, { every: 30000, on: (e) => e.kind === "Request" || e.kind === "ChangeRequest", wait: 0 });
+  upToDate(load, { every: 30000, on: (e) => e.kind === "Request" || e.kind === "ChangeRequest", wait: 0 });
   soon(() => d, AGENT, INVITE, PERSON, REQUEST);
   $effect.pre(() => {
     if (open) void (open.startsWith("agents/") ? AGENT : PERSON).bring();

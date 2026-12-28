@@ -10,7 +10,7 @@ import { calls } from "../lib/apps.ts";
 import { ended, named, type Change } from "../lib/change.ts";
 import { initials } from "../lib/team.ts";
 import { what, type Finding } from "../lib/finding.ts";
-import { appBadge, isDown, isUp, lastBackup } from "../lib/home.ts";
+import { appBadge, isUp, lastBackup } from "../lib/home.ts";
 import { nights, type NightState } from "../lib/nights.ts";
 import { misfits } from "../lib/adapted.ts";
 import { gaps, mendingSaid, names, type Layer } from "../lib/layers.ts";
