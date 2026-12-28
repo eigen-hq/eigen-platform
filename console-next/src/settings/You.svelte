@@ -73,10 +73,10 @@
         <Own label="Mail goes to"><Word label="Mail goes to" value={mail.value.address} placeholder={mail.value.mailbox ?? "Add an address"} most={254} onkeep={(to) => mailTo(to)} /></Own>
         {#if mail.value.waiting}
           {@const to = mail.value.waiting.address}
-          <Own label="Code from the mail to {to}"><Word label="Code from the mail" value="" placeholder="Six digits" most={6} onkeep={(code) => mailTo(to, code)} /></Own>
+          <Own long label="Code from the mail to {to}"><Word label="Code from the mail" value="" placeholder="Six digits" most={6} onkeep={(code) => mailTo(to, code)} /></Own>
         {:else if mail.value.before}
           {@const before = mail.value.before}
-          <Own label="Until now it went to {before}"><Go variant="ghost" does={() => mailTo(before)}>Take it back</Go></Own>
+          <Own long label="Until now it went to {before}"><Go variant="ghost" does={() => mailTo(before)}>Take it back</Go></Own>
         {/if}
       {/if}
     </Part>

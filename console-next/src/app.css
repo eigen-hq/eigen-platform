@@ -330,6 +330,18 @@
     --tile-width: 22rem;
     --tile-gap: --spacing(3);
   }
+  /* Rows are higher under a finger, and so is what is made of them. */
+  --line: 2.25rem;
+  @media (pointer: coarse) {
+    --line: 2.5rem;
+    --tile-height: 4.75rem;
+    &[data-tiles="small"] {
+      --tile-height: 2.25rem;
+    }
+    &[data-tiles="large"] {
+      --tile-height: 7.25rem;
+    }
+  }
   /* Wins over what is set: who wants no movement gets none. */
   @media (prefers-reduced-motion: reduce) {
     --motion-ms: 0ms !important;

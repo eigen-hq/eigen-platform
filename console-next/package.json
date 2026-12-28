@@ -7,7 +7,8 @@
     "gen": "openapi-typescript ../api/openapi.yaml -o src/lib/api/schema.d.ts",
     "dev": "npm run gen && vite --mode mock --port 5211 --strictPort",
     "words": "WORDS_OF=. node ../console/i18n/check.ts --write",
-    "check": "npm run gen && WORDS_OF=. node ../console/i18n/check.ts && svelte-check --fail-on-warnings",
+    "test": "node --test --test-reporter=dot unit/*.test.ts",
+    "check": "npm run gen && npm test && WORDS_OF=. node ../console/i18n/check.ts && svelte-check --fail-on-warnings",
     "build": "npm run check && vite build",
     "preview": "vite preview --port 5212 --strictPort"
   },

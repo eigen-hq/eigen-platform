@@ -59,7 +59,7 @@
     <span class="flex h-8 items-center gap-3"><span class="flex w-6 shrink-0 justify-center">{@render picture()}</span><span class="min-w-0 flex-1 truncate font-medium">{name}</span></span>
   {:else if tall}
     <span class="flex h-(--tile-height) shrink-0 items-center gap-(--tile-gap) px-(--tile-gap)">{@render upper()}</span>
-    <span class="flex h-8 items-center px-(--tile-gap)">{#if stands}<Stand {...stands} />{:else}<span class="line-below min-w-0 truncate text-xs text-muted-foreground">{@render line()}</span>{/if}</span>
+    <span class="flex h-8 items-center px-(--tile-gap) pointer-coarse:h-9">{#if stands}<Stand {...stands} />{:else}<span class="line-below min-w-0 truncate text-xs text-muted-foreground">{@render line()}</span>{/if}</span>
   {:else}
     {@render upper()}
   {/if}
@@ -78,7 +78,7 @@
   /* Three rows of the page's grid and the room between them, whatever stands in it. */
   .covered,
   .tall {
-    height: calc(var(--tile-height) + 2.25rem);
+    height: calc(var(--tile-height) + var(--line));
   }
   /* One row less there is room for the name alone; a tall one has its line in the row below. */
   .line-below {

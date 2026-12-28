@@ -3,17 +3,23 @@
 // takes whole rows; what comes after it is on a line again.
 const GAP = 4;
 
+/** How much is missing below something until the next thing is on a line. */
+export function missing(high: number, row: number): number {
+  const line = row + GAP;
+  return (line - ((high + GAP) % line)) % line;
+}
+
 export function grid(list: HTMLElement) {
   const touch = matchMedia("(pointer: coarse)");
   const lay = () => {
-    const line = (touch.matches ? 36 : 32) + GAP;
+    const row = touch.matches ? 36 : 32;
     for (const e of list.children) {
       if (!(e instanceof HTMLElement)) continue;
       e.style.marginBottom = "";
       const high = e.offsetHeight;
       if (!high) continue;
       const below = parseFloat(getComputedStyle(e).marginBottom) || 0;
-      const short = (line - ((high + below + GAP) % line)) % line;
+      const short = missing(high + below, row);
       if (short) e.style.marginBottom = `${below + short}px`;
     }
   };

@@ -5,6 +5,12 @@ const LINE = 16;
 /** How far a press may stray and still be a click. */
 const STRAY = 4;
 
+/** How far a turn of the wheel goes along the row, whichever way it was turned. */
+export function along(e: Pick<WheelEvent, "deltaX" | "deltaY" | "deltaMode">, wide: number): number {
+  const far = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  return far * (e.deltaMode === 1 ? LINE : e.deltaMode === 2 ? wide : 1);
+}
+
 export function sideways(row: HTMLElement) {
   let from: { x: number; left: number } | undefined, pulled = false;
 
@@ -13,8 +19,7 @@ export function sideways(row: HTMLElement) {
     if (e.ctrlKey || room <= 0) return;
     // All of it is done here: a browser that saw the start of a gesture refused scrolls none of the rest.
     e.preventDefault();
-    const far = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    row.scrollLeft += far * (e.deltaMode === 1 ? LINE : e.deltaMode === 2 ? row.clientWidth : 1);
+    row.scrollLeft += along(e, row.clientWidth);
   };
   const press = (e: PointerEvent) => {
     pulled = false;
