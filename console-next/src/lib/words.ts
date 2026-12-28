@@ -39,6 +39,9 @@ export function size(bytes: number): string {
   return `${n < 10 && u > 1 ? n.toFixed(1) : Math.round(n)} ${["B", "KB", "MB", "GB", "TB", "PB"][u]}`;
 }
 
+/** Memory, as it is sold: 16 GB are 16 times 1024 MB of 1024 KB each. */
+export const ram = (bytes: number) => `${Math.round(bytes / 2 ** 30).toLocaleString("en")} GB`;
+
 /** "8Gi", as the cell writes a size, for people. */
 export const room = (s: string | undefined) => s?.replace(/^(\d+)([KMGT])i$/, "$1 $2B");
 

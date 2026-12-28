@@ -5,10 +5,11 @@
   // alone: first the list, then what one opened, and its path leads back.
   import { onMount, type Snippet } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
+  import OverviewIcon from "phosphor-svelte/lib/HouseIcon";
   import CloseIcon from "phosphor-svelte/lib/XIcon";
   import FindIcon from "phosphor-svelte/lib/MagnifyingGlassIcon";
   import type { Failure } from "$lib/api/read.svelte";
-  import { opened, router } from "../shell/router.svelte";
+  import { follow, opened, router } from "../shell/router.svelte";
   import { placeOf } from "../shell/places";
   import { arrive } from "../shell/slide";
   import Head from "./Head.svelte";
@@ -35,6 +36,7 @@
     covers = false,
     stands,
     children,
+    overview,
   }: {
     of: { value: unknown; failure?: Failure; again: () => void }[];
     counts?: Record<string, number>;
@@ -58,6 +60,8 @@
     stands?: (item: T) => Standing | undefined;
     /** What is open. */
     children: Snippet<[T]>;
+    /** All of them together, as an entry of its own over the search; it is open till one picks one. */
+    overview?: Snippet;
   } = $props();
 
   const place = $derived(placeOf(router.path));
@@ -72,7 +76,9 @@
     if (top && !all.some((i) => key(i) === first)) first = key(top);
   });
   // What an address names and is not there stands as that, never as another one.
-  const open = $derived(all.find((i) => key(i) === (router.open ?? first)));
+  const ALL = "overview";
+  const together = $derived(!!overview && (router.open ?? ALL) === ALL);
+  const open = $derived(together ? undefined : all.find((i) => key(i) === (router.open ?? first)));
 
   /** Room for both; without it nothing is open until one opens it. */
   const both = new MediaQuery("width >= 64rem");
@@ -93,6 +99,12 @@
     <div class="-mb-1 flex flex-col lg:hidden"><Head title={place?.label ?? ""} here={(tab ?? place)?.label} above={tab && place} /></div>
     {#if place?.tabs}
       <div class="flex h-8 shrink-0 pointer-coarse:h-9 max-lg:mt-1"><Tabs bind:row={tabs} label={place.label} at={router.path} tabs={place.tabs.map((t) => ({ ...t, id: t.href, count: counts[t.href] }))} /></div>
+    {/if}
+    {#if overview}
+      {@const lit = together && (both.current || !!router.open)}
+      <a href={opened(ALL)} onclick={follow} aria-current={lit ? "true" : undefined} class={["flex h-8 shrink-0 items-center gap-3 rounded-lg px-1 text-sm pointer-coarse:h-9 max-lg:mt-1", lit ? "is-open outline-none" : "keyed hover:bg-muted"]}>
+        <span class="flex w-6 shrink-0 justify-center"><OverviewIcon class="size-4" /></span>Overview
+      </a>
     {/if}
     <search class="flex h-8 shrink-0 items-center gap-1 pl-1 pointer-coarse:h-9 max-lg:mt-1">
       <label class="flex h-full min-w-0 flex-1 items-center gap-3">
@@ -140,7 +152,7 @@
     </div>
   </aside>
   <div class={["relative flex min-w-0 flex-1 flex-col overflow-x-clip", !router.open && "max-lg:hidden"]}>
-    {#if ready && open}{@render children(open)}{:else}<Head title={place?.label ?? ""} here={(tab ?? place)?.label} above={tab && place} />{#if ready && router.open}<Nothing title="That is not here any more" text="It was removed or has another name now. Pick another one from the list." />{/if}{/if}
+    {#if ready && together}{@render overview!()}{:else if ready && open}{@render children(open)}{:else}<Head title={place?.label ?? ""} here={(tab ?? place)?.label} above={tab && place} />{#if ready && router.open}<Nothing title="That is not here any more" text="It was removed or has another name now. Pick another one from the list." />{/if}{/if}
   </div>
 </div>
 

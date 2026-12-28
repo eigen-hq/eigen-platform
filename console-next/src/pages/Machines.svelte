@@ -15,6 +15,7 @@
   import SortBy from "../parts/SortBy.svelte";
   import Split from "../parts/Split.svelte";
   import About from "./machine/About.svelte";
+  import All from "./machine/All.svelte";
   import Add from "./machine/Add.svelte";
   import { deeds, stands, type Machine } from "./machine/machines";
 
@@ -76,4 +77,5 @@
       {/snippet}
     </Sheet>
   {/snippet}
+  {#snippet overview()}<All />{/snippet}
 </Split>

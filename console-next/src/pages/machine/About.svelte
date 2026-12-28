@@ -5,7 +5,7 @@
   import { carry, make, send } from "$lib/api/write";
   import { admin } from "$lib/rights";
   import { appTitle } from "$lib/say";
-  import { many, size, stamp, upper, when } from "$lib/words";
+  import { many, ram, size, stamp, upper, when } from "$lib/words";
   import Fact from "../../parts/Fact.svelte";
   import Flip from "../../parts/Flip.svelte";
   import Go from "../../parts/Go.svelte";
@@ -24,7 +24,7 @@
   const may = $derived(admin(me.value));
   const at = $derived({ name: n.name });
   const share = (used: number | undefined, of: number) => (used === undefined ? undefined : used / of);
-  const used = (n: number | undefined, of: number) => `${n === undefined ? "" : `${size(n)} of `}${size(of)}`;
+  const used = (n: number | undefined, of: number, say = size) => `${n === undefined ? "" : `${say(n)} of `}${say(of)}`;
 
   const describe = (body: { site?: string; trusted?: boolean }) => make(() => send("patch", "/v0/nodes/{name}", { at, body }));
 
@@ -91,7 +91,7 @@
   {#snippet more()}
     <Part title="How full it is">
       {@render full("Processor", share(n.cpuUsed, n.cpu), many(n.cpu, "core"))}
-      {@render full("Memory", share(n.memoryUsed, n.memory), used(n.memoryUsed, n.memory))}
+      {@render full("Memory", share(n.memoryUsed, n.memory), used(n.memoryUsed, n.memory, ram))}
       {@render full("Disk", share(n.diskUsed, n.disk), used(n.diskUsed, n.disk))}
     </Part>
     {#if !n.gone && !n.leaving}<Part title="If it fails"><p class="px-1 py-1.5">{without}</p></Part>{/if}
