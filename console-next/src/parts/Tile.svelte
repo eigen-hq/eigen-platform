@@ -2,8 +2,10 @@
   // One of a list as a tile, two rows high: its picture at the left, beside it the
   // name and a line about it. With a cover it is one row higher, as an area of
   // Eigen Office: the page's picture on top, running out into the tile's ground,
-  // then the line about it, and a small mark and the name at the foot.
+  // with how it stands on it where there is
+  // something to say; then the line about it, and a small mark and the name at the foot.
   import type { Snippet } from "svelte";
+  import Stand, { type Standing } from "./Stand.svelte";
   import { follow } from "../shell/router.svelte";
   import { coverOf, coverUrls } from "../shell/covers.svelte";
   let {
@@ -13,7 +15,8 @@
     picture,
     line,
     cover,
-  }: { href: string; /** It stands open. */ here: boolean; name: string; picture: Snippet; line: Snippet; /** The place whose picture it wears. */ cover?: string } = $props();
+    stands,
+  }: { href: string; /** It stands open. */ here: boolean; name: string; picture: Snippet; line: Snippet; /** The place whose picture it wears. */ cover?: string; /** How it stands, for one with a cover: "Runs" goes without saying. */ stands?: Standing } = $props();
   const urls = $derived(cover ? coverUrls(coverOf(cover)) : []);
   /** Each shows a part of the picture of its own, always the same one. */
   const part = $derived(([...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 101, 7) * 37) % 101);
@@ -34,7 +37,8 @@
     {#each urls as url, i (url)}
       <img src={url} alt="" draggable="false" style:object-position="{part}% 25%" class={["worn pointer-events-none absolute inset-0 -z-10 size-full object-cover", urls.length > 1 && (i ? "opacity-0 dark:opacity-100" : "dark:opacity-0")]} />
     {/each}
-    <span class="tile-line flex h-8 items-center pl-9 text-muted-foreground"><span class="min-w-0 truncate">{@render line()}</span></span>
+    {#if stands}<span class="absolute inset-x-1 top-0 flex h-8 items-center"><span class="min-w-0 rounded-md bg-background/85 px-1.5 leading-6 text-foreground"><Stand {...stands} /></span></span>{/if}
+    <span class="tile-line flex h-8 items-center text-muted-foreground"><span class="min-w-0 truncate">{@render line()}</span></span>
     <span class="flex h-8 items-center gap-3"><span class="flex w-6 shrink-0 justify-center">{@render picture()}</span><span class="min-w-0 flex-1 truncate font-medium">{name}</span></span>
   {:else}
     {@render picture()}

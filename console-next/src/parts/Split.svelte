@@ -14,6 +14,7 @@
   import Head from "./Head.svelte";
   import Nothing from "./Nothing.svelte";
   import Tabs from "./Tabs.svelte";
+  import type { Standing } from "./Stand.svelte";
   import There from "./There.svelte";
   import Tile from "./Tile.svelte";
 
@@ -32,6 +33,7 @@
     empty,
     emptyText,
     covers = false,
+    stands,
     children,
   }: {
     of: { value: unknown; failure?: Failure; again: () => void }[];
@@ -52,6 +54,8 @@
     emptyText?: string;
     /** Each wears the page's picture. */
     covers?: boolean;
+    /** How it stands, where that is worth saying on its picture. */
+    stands?: (item: T) => Standing | undefined;
     /** What is open. */
     children: Snippet<[T]>;
   } = $props();
@@ -120,7 +124,7 @@
                 {#each part.items as item (key(item))}
                   <li>
                     <!-- From one to the next one stays on the same side of it. -->
-                    <Tile href={opened(key(item), router.view)} here={item === open && (both.current || !!router.open)} name={name(item)} cover={covers ? place?.href : undefined}>
+                    <Tile href={opened(key(item), router.view)} here={item === open && (both.current || !!router.open)} name={name(item)} cover={covers ? place?.href : undefined} stands={stands?.(item)}>
                       {#snippet picture()}{@render pictureOf(item)}{/snippet}
                       {#snippet line()}{@render lineOf(item)}{/snippet}
                     </Tile>

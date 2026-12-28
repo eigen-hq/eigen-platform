@@ -12,7 +12,6 @@
   import More from "../parts/More.svelte";
   import Sheet from "../parts/Sheet.svelte";
   import Split from "../parts/Split.svelte";
-  import Stand from "../parts/Stand.svelte";
   import About from "./machine/About.svelte";
   import Add from "./machine/Add.svelte";
   import { deeds, stands, type Machine } from "./machine/machines";
@@ -31,10 +30,10 @@
   };
 </script>
 
-<Split of={[nodes, apps]} bind:find findLabel="Search machines" {parts} {all} key={(n) => n.name} name={(n) => n.name} empty="No machines yet" covers>
+<Split of={[nodes, apps]} bind:find findLabel="Search machines" {parts} {all} key={(n) => n.name} name={(n) => n.name} empty="No machines yet" covers stands={(n) => (stands(n).say === "Runs" ? undefined : stands(n))}>
   {#snippet tools()}{#if admin(me.value)}<Add />{/if}{/snippet}
   {#snippet picture()}<span class="flex size-6 items-center justify-center rounded-[25%] bg-foreground text-background"><MachineIcon class="size-3.5" /></span>{/snippet}
-  {#snippet line(n)}{@const s = stands(n)}{#if s.say === "Runs"}{beside(n.site && upper(n.site), many(n.apps.length, "app"))}{:else}<Stand {...s} />{/if}{/snippet}
+  {#snippet line(n)}{beside(n.site && upper(n.site), many(n.apps.length, "app"))}{/snippet}
   {#snippet children(n)}
     {#snippet tools()}<More deeds={deeds(n)} />{/snippet}
     <Sheet of={n.name} title={n.name} views={views(n)} tools={admin(me.value) && deeds(n).length ? tools : undefined}>
