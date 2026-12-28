@@ -103,12 +103,12 @@
     {/if}
     {#if overview}
       {@const lit = together && (both.current || !!router.open)}
-      <a href={opened(ALL)} onclick={follow} aria-current={lit ? "true" : undefined} class={["flex h-8 shrink-0 items-center gap-3 rounded-lg px-1 text-sm pointer-coarse:h-9 max-lg:mt-1", lit ? "is-open outline-none" : "keyed hover:bg-muted"]}>
+      <a href={opened(ALL)} onclick={follow} aria-current={lit ? "true" : undefined} class={["flex h-8 shrink-0 items-center gap-1 rounded-lg px-1 text-sm pointer-coarse:h-9 max-lg:mt-1", lit ? "is-open outline-none" : "keyed hover:bg-muted"]}>
         <span class="flex w-6 shrink-0 justify-center"><OverviewIcon class="size-4" /></span>Overview
       </a>
     {/if}
     <search class="flex h-8 shrink-0 items-center gap-1 pl-1 pointer-coarse:h-9 max-lg:mt-1">
-      <label class="flex h-full min-w-0 flex-1 items-center gap-3">
+      <label class="flex h-full min-w-0 flex-1 items-center gap-1">
         <span class="flex w-6 shrink-0 justify-center"><FindIcon class="size-4" /></span>
         <input
           bind:value={find}
