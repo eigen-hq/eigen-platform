@@ -157,6 +157,10 @@ spec:
               drop: [ALL]
               # eBPF, its ring buffers and /proc of other processes.
               add: [BPF, PERFMON, SYS_RESOURCE, SYS_PTRACE]
+            # The runtime's profile lets a container look only at programs that
+            # run under it as well: what Falco asks about every other one was
+            # refused, a line in the kernel's log each time (E-1466).
+            appArmorProfile: {type: Unconfined}
           # About 50 to 110 MiB running, but loading the eBPF driver holds
           # up to 584 MiB for a moment on kernel 7.0 (E-515).
           resources:
