@@ -45,7 +45,7 @@ function spanOf(q: string, now = Date.now()): Span | undefined {
 const WORDS: [RegExp, string][] = [
   [/\brestart|reboot/, "restart"],
   [/\bback(ed|s|ing)?[ -]?up/, "backup"],
-  [/\brestor|restored|restore/, "restore"],
+  [/\brestor|brought back|bring back/, "restore"],
   [/\binstall/, "install"],
   [/\b(updat|upgrad)/, "update"],
   [/\b(approv|said yes|allowed)/, "approve"],
