@@ -28,11 +28,14 @@ the agent is working on it
 Settings
   Einstellungen
 
-Menu
-  Menü
+Settings of {name}
+  Einstellungen von {name}
 
-Eigen
-  =
+Back
+  Zurück
+
+Search
+  Suchen
 
 Back to Start
   Zurück zum Start
@@ -43,11 +46,5 @@ Something waits here
 [aria-label] Start
   =
 
-Search
-  Suchen
-
 Search, also with {mac ? '⌘K' : 'Ctrl K'} or /
   Suchen, auch mit {mac ? '⌘K' : 'Strg K'} oder /
-
-Settings of {name}
-  Einstellungen von {name}

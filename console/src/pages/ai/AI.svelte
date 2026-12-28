@@ -47,6 +47,7 @@
   import Use from "./Use.svelte";
   import Uses from "./Uses.svelte";
   import { lastLine, pretty, Word } from "./words";
+  import Folded from "../../ds/page/Folded.svelte";
   import Fence from "../../ds/page/Fence.svelte";
   import { phone } from "../../ds/phone.svelte";
 
@@ -305,6 +306,7 @@
   </div>
 
   <div class="dgrid">
+    <Folded icon="sliders" title="How much may it cost" is={stopped.length && !reached ? `${stopped[0]!.title} stopped at its limit` : shown ? `${money(shown)} a month` : "no limit"} tone={reached || stopped.length ? "bad" : undefined} wide>
     <section class="dsec wide" class:need={reached}><Fence>
       <div class="ch"><span class="ct"><Icon name="sliders" /><h2>How much may it cost</h2></span><button class="lk" onclick={() => (deeper = "budgets")}>Each one's limit ›</button></div>
       <div class="cost">
@@ -348,7 +350,7 @@
           />
         </div>
       </div>
-    </Fence></section>
+    </Fence></section></Folded>
 
     {#snippet modelPart()}{#if d}
     <Section icon="spark" title="Models by task" statement={d.models.providers[0] ? `${pretty(d.models.providers[0].model)} does the thinking` : "No model yet"}>

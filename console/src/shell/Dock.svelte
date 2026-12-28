@@ -5,7 +5,7 @@
   // on on the next. On a wide screen the page makes room for it (Shell); on a
   // narrow one it lies over the page and steps aside when it leads to one
   // (E-1284). What an agent noticed comes first, once (E-557).
-  import { tick, untrack } from "svelte";
+  import { tick, untrack, type Snippet } from "svelte";
   import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
@@ -29,11 +29,10 @@
   import { ask } from "./ask.svelte";
   import { moment } from "./moment.svelte";
   import { phone } from "../ds/phone.svelte";
-  import { canSpeak } from "../lib/voice";
 
   type S = components["schemas"];
 
-  let { admin = false }: { admin?: boolean } = $props();
+  let { admin = false, bar }: { admin?: boolean; /** The bar of a phone, which has the agent in its middle (E-1612). */ bar?: Snippet<[{ mood: Mood; open: boolean; ask: () => void; face: (el: HTMLElement | undefined) => void }]> } = $props();
 
   // The conversation goes on after a reload, as it does from page to page.
   const KEPT = `cell.talk.${signedIn()?.username ?? ""}`;
@@ -147,13 +146,6 @@
       if (document.activeElement === document.body) face?.focus({ preventScroll: true });
     }
   }
-  // On a phone the line at the bottom looks like the box it opens: one types or speaks at once.
-  async function start(speak: boolean) {
-    if (!open) await toggle();
-    await tick();
-    if (speak) talk?.hear();
-    else if (!said || !idea) talk?.focus();
-  }
   function fresh() {
     task = "";
     list = false;
@@ -247,6 +239,7 @@
           at="dock"
           about={about ?? ""}
           {item}
+          placeholder={(phone.current && !about && ask.hint) || undefined}
           first={hello ?? "Ask me anything about your IT, or give me a task."}
           suggest={about ? [] : phone.current && ask.suggest.length ? ask.suggest : item ? [] : SUGGEST}
           before={first}
@@ -264,10 +257,7 @@
       {/if}
     </span>
     {#if phone.current}
-      <div class="bar">
-        <button type="button" class="ln" bind:this={face} aria-expanded={open} onclick={() => start(false)}><Mascot mood={mood === "logo" ? "neutral" : mood} size={28} /><span class="vh">Ask the agent.</span><span class="hint">{ask.hint || (noticed ? "I noticed something" : "Ask me or give me a task …")}</span></button>
-        {#if canSpeak && ask.brain}<button type="button" class="mc" aria-label="Speak" onclick={() => start(true)}><Icon name="mic" size={18} /></button>{/if}
-      </div>
+      {@render bar?.({ mood: noticed && !open ? "ask" : mood, open, ask: toggle, face: (el) => (face = el) })}
     {:else}
     {#if !open && !moment.now?.say}<span class="tip" aria-hidden="true">{noticed ? "I noticed something" : "Ask me"}</span>{/if}
     <button class="me" bind:this={face} aria-label={open ? "Close the conversation" : noticed ? "The agent noticed something" : "Ask the agent"} aria-expanded={open} onclick={toggle}>
@@ -510,66 +500,10 @@
   :global(body:has([role="dialog"]:is(.sheet, .peek, .box))) .dock:not(.open) {
     display: none;
   }
-  /* The one line on a phone (E-1611): it says what one could say here, and opens as the box. */
-  .bar {
-    display: flex;
-    align-items: center;
-    height: 56px;
-    box-sizing: border-box;
-    padding: 0 6px 0 4px;
-    border: 2px solid var(--line, var(--hl));
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
-    box-shadow: var(--shadow-lg);
-    pointer-events: auto;
-  }
-  :global(:root[data-gring="1"]) .bar {
-    border-color: transparent;
-    background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, var(--grad) border-box;
-  }
-  .ln {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: var(--r-pill);
-    background: none;
-    color: var(--mute);
-    font: inherit;
-    font-size: var(--t-body);
-    text-align: left;
-  }
-  .hint {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .mc {
-    flex: none;
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: var(--ink);
-  }
-  .vh {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
   @media (max-width: 720px) {
     .dock {
-      right: var(--s4);
-      bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+      right: var(--s3);
+      bottom: max(var(--s3), env(safe-area-inset-bottom));
     }
     .call {
       flex: 1;
@@ -582,12 +516,8 @@
       align-self: flex-end;
     }
     .dock:not(.open) {
-      left: var(--s4);
+      left: var(--s3);
       align-items: stretch;
-    }
-    /* What the keyboard comes to stands above the line, not under it. */
-    :global(html:has(.dock .bar)) {
-      scroll-padding-bottom: calc(56px + 2 * var(--s4) + env(safe-area-inset-bottom));
     }
     /* While one types, the keyboard leaves little room: the face steps aside. */
     :global(body:has(main :is(input:not([type="checkbox"], [type="radio"]), textarea):focus)) .dock:not(.open) {
@@ -613,8 +543,8 @@
     .panel {
       position: relative;
       width: 100%;
-      min-height: 46dvh;
-      max-height: calc(100dvh - 56px);
+      min-height: 62dvh;
+      max-height: calc(100dvh - 40px);
       display: flex;
       flex-direction: column;
       padding-top: 0;

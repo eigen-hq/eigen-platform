@@ -187,6 +187,12 @@ more people
 About a minute
   Etwa eine Minute
 
+What a computer tells
+  Was ein Computer meldet
+
+never files, websites or messages
+  nie Dateien, Webseiten oder Nachrichten
+
 What a computer tells and does ›
   Was ein Computer meldet und tut ›
 
@@ -195,9 +201,6 @@ Which computer is gone?
 
 What a computer tells and does
   Was ein Computer meldet und tut
-
-What a computer tells
-  Was ein Computer meldet
 
 What it tells
   Was er meldet

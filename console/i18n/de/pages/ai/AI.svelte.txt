@@ -268,6 +268,12 @@ Where {name}'s money goes
 How much may it cost
   Wie viel es kosten darf
 
+${stopped[0]!.title} stopped at its limit
+  ${stopped[0]!.title} hat das Limit erreicht
+
+${money(shown)} a month
+  ${money(shown)} im Monat
+
 Each one's limit ›
   Einzelne Limits ›
 

@@ -70,6 +70,9 @@ I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", "
 Something broken?
   Ist etwas kaputt?
 
+[label] Restore
+  Wiederherstellen
+
 Restore ${named(chosen)} to yesterday 17:00
   Hol ${named(chosen)} zurück auf gestern 17 Uhr
 
@@ -139,6 +142,12 @@ Nothing to do here
 A database is where an app keeps its records. If something goes wrong, you say how far back it goes.
   In einer Datenbank speichert eine App ihre Einträge. Geht etwas schief, sagst du, wie weit es zurückgehen soll.
 
+[title] Restore
+  Wiederherstellen
+
+to the minute before it broke
+  auf die Minute vor dem Fehler
+
 To the minute before it broke
   Bis zur Minute, bevor es schiefging
 
@@ -160,9 +169,6 @@ Together
 Earliest minute
   Früheste Minute
 
-[title] Restore
-  Wiederherstellen
-
 With its app's backup, night by night
   Mit dem Backup der App, Nacht für Nacht
 
@@ -180,6 +186,12 @@ Storage ›
 
 Tools outside the cell
   Programme von außen
+
+${plural(clients.length, "tool")} with a login
+  ${plural(clients.length, "Programm|Programme")} mit Zugang
+
+none has a login
+  keines hat Zugang
 
 ${plural(clients.length, "tool")} with a login of ${clients.length === 1 ? "its" : "their"} own
   ${plural(clients.length, "Programm|Programme")} mit eigenem Zugang

@@ -58,6 +58,12 @@ Link sent
 Hand it over
   Gib es weiter
 
+${firstName(u)} stays
+  ${firstName(u)} bleibt
+
+an agent's account
+  Konto eines Agenten
+
 answers
   antwortet
 
@@ -142,9 +148,6 @@ ${firstName(out[0]!.u)} leaves soon
 ${out.length} people leave soon
   ${out.length} Personen gehen bald
 
-${firstName(u)} stays
-  ${firstName(u)} bleibt
-
 , ${guests.length} from outside
   , ${guests.length} von außen
 
@@ -171,9 +174,6 @@ all set
 
 {a.name}: open
   {a.name}: öffnen
-
-an agent's account
-  Konto eines Agenten
 
 paused
   pausiert

@@ -33,6 +33,7 @@ const refused = () => {
 
 const PAGES: Place[] = [
   ...nav.map((p) => ({ name: p.href === "/" ? "Start" : p.label, path: p.href })),
+  { name: "Everything", path: "/all", only: "phone" },
   { name: "Jobs", path: "/jobs" },
   { name: "Installs", path: "/deploys" },
   { name: "Own apps", path: "/own" },
@@ -59,10 +60,11 @@ const PAGES: Place[] = [
 
 export const OPENED: Place[] = [
   { name: "Start, a tile opened", path: "/", opener: button(/^Backups: /), scope: DIALOG },
+  // On a phone what opens from below (E-1612).
+  { name: "A row opened", path: "/storage", opener: button(/^Clean up/, /^Aufräumen/), scope: DIALOG, only: "phone" },
   { name: "Start, all that waits", path: "/", opener: button(/in the list/, /in der Liste/), scope: DIALOG },
   { name: "Search", path: "/", opener: button(/^Search$/, /^Suchen$/), scope: DIALOG },
   { name: "Talking to the agent", path: "/", opener: (p) => p.locator(".dock button[aria-expanded]"), scope: DIALOG },
-  { name: "Menu", path: "/", opener: button(/^Menu$/, /^Menü$/), scope: "nav.side", only: "phone" },
   { name: "Appearance", path: "/me", opener: button(/^Appearance/, /^Aussehen/), scope: DIALOG },
   { name: "Team, a person", path: "/team", opener: button(/Anna Weber/), scope: DIALOG },
   { name: "Team, an invitation", path: "/team", opener: button(/Invite/, /einladen/), scope: DIALOG },

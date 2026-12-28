@@ -2,7 +2,7 @@
   // The console: login, then the shell (cell, tabs, account) with the view
   // the path picks.
   import { onMount, tick } from "svelte";
-  import { asked, change, confirmed, finishSignIn, handsOver, lasts, linkAgain, signIn, signOut, SomebodyElse } from "./lib/api/auth";
+  import { asked, change, confirmed, finishSignIn, fullName, handsOver, lasts, linkAgain, signIn, signOut, SomebodyElse } from "./lib/api/auth";
   import { api, ApiError, isEnded, must, noAnswer, onEnded, onWho, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { say, turned } from "@cell/ui/keyboard";
@@ -26,6 +26,7 @@
   import { moment } from "./shell/moment.svelte";
   import { setup } from "./shell/setup.svelte";
   import Starting from "./shell/Starting.svelte";
+  import All from "./shell/All.svelte";
   import Again from "./shell/Again.svelte";
   import { again } from "./shell/again.svelte.ts";
   import { asks, opens, whose, type Role } from "./shell/nav";
@@ -406,7 +407,9 @@
     {mood}
     {dots}
   >
-    {#if guest && section === "/me"}
+    {#if !guest && section === "/all"}
+      <All role={role as Role} name={fullName() || me.username} roleLine={roles[role]?.is ?? "Works with the apps here"} {dots} />
+    {:else if guest && section === "/me"}
       <Page of={OUTSIDE}>{#snippet children(P)}<P {me} onsignout={() => leave(signOut)} />{/snippet}</Page>
     {:else if guest}
       <Page of={MINE}>{#snippet children(P)}<P {role} {admin} {cell} {me} onnavigate={navigate} />{/snippet}</Page>

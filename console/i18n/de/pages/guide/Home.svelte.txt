@@ -43,6 +43,9 @@ Search {guide.sections.length} pages ›
 {guide.sections.length} pages
   {guide.sections.length} Seiten
 
+page
+  Seite|Seiten
+
 {t.list.length - FEW} more: {areaName(t.area)}
   {t.list.length - FEW} weitere: {areaName(t.area)}
 

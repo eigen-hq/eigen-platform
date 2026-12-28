@@ -18,9 +18,13 @@
   import Aurora, { type Mood } from "./Aurora.svelte";
   import Dock from "./Dock.svelte";
   import { dots as marks } from "./dots.svelte";
-  import { areaOf, AREAS, asks, at, placeOf, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
+  import { areaOf, AREAS, asks, at, bar, placeOf, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
+  import { route } from "../lib/route";
   import { newPage } from "../lib/gloss.svelte";
   import Search from "./Search.svelte";
+  import { search } from "./chrome.svelte";
+  import TabBar from "./TabBar.svelte";
+  import { phone } from "../ds/phone.svelte";
 
   let {
     role,
@@ -44,9 +48,7 @@
     children: Snippet;
   } = $props();
 
-  let menu = $state(false);
-  let search = $state(false);
-  let bar = $state<HTMLElement>();
+  let top = $state<HTMLElement>();
 
   const side = $derived(AREAS.filter((p) => typeof p === "string" || visible(p, role)));
   // A group label with nothing visible under it goes too.
@@ -62,13 +64,34 @@
 
   $effect(() => {
     newPage(path);
-    menu = false;
   });
+
+  // A phone (E-1612): the strip on top says where one is and leads back; the bar at the thumb leads everywhere.
+  const root = $derived(guest || bar(role).some((t) => t.href === path));
+  const here = $derived.by(() => {
+    const { section, rest } = route(path);
+    return section === "/apps" && rest ? rest[0]!.toUpperCase() + rest.slice(1) : path === "/" || guest ? "" : (placeOf(path)?.label ?? "");
+  });
+  let moved = 0;
+  $effect(() => {
+    void path;
+    moved++;
+  });
+  // Where one came from in the console; opened by a link, the page above this one.
+  function back() {
+    const { section, rest } = route(path);
+    if (moved > 1) return ((moved -= 2), history.back());
+    history.pushState(null, "", rest ? section : "/all");
+    dispatchEvent(new PopStateEvent("popstate"));
+  }
+  // Under the strip the page goes on: then it gets an edge.
+  let under = $state(false);
+  const elsewhere = $derived(Object.entries(dots).some(([href, d]) => d === "bad" && href !== "/apps" && href !== "/team"));
 
   // Where the tabs are wider than their room, the open one is in view.
   $effect(() => {
     void path;
-    const on = bar?.querySelector("[aria-current=page]"), row = on?.closest(".tnav, .tabs");
+    const on = top?.querySelector("[aria-current=page]"), row = on?.closest(".tnav, .tabs");
     if (on && row) row.scrollLeft += Math.max(0, on.getBoundingClientRect().right - row.getBoundingClientRect().right + 12);
   });
 
@@ -87,9 +110,7 @@
     const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
     if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
       e.preventDefault();
-      search = true;
-    } else if (e.key === "Escape") {
-      menu = false;
+      search.open = true;
     }
   }
   const tabOn = (t: Place) => at(t, path);
@@ -108,11 +129,12 @@
   });
 </script>
 
-<svelte:window onkeydown={keys} />
+<svelte:window onkeydown={keys} onscroll={() => (under = scrollY > 8)} />
 
-<div class="shell" class:menu>
+<div class="shell">
   <!-- Past the areas and tabs, which stand before every page. -->
   <button type="button" class="skip" onclick={skip}>Skip to the content</button>
+  {#if !phone.current}
   <nav class="side" aria-label="Main">
     <div class="glow" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>
     <a class="brand" href="/" aria-label="Eigen Console, start"><Mark size={24} />Eigen{" "}<span class="sep">Console</span></a>
@@ -131,12 +153,19 @@
     <span class="grow"></span>
     <a href={SETTINGS.href} class:on={path === SETTINGS.href} aria-current={path === SETTINGS.href ? "page" : undefined}><Icon name="set" size={18} />Settings</a>
   </nav>
+  {/if}
 
   <div class="sheet">
     <Aurora {mood} />
-    <header class="top" bind:this={bar}>
-      <button class="burger" aria-label="Menu" aria-expanded={menu} onclick={() => (menu = !menu)}><i></i></button>
-      <a class="who" href="/"><Mark size={22} />Eigen</a>
+    {#if phone.current}
+    <header class="strip" class:under>
+      {#if root}<a class="av" href={SETTINGS.href} aria-label="Settings of {name}" data-i={initials(name)}></a>
+      {:else}<button type="button" class="rd" aria-label="Back" onclick={back}><Icon name="back" size={18} /></button>{/if}
+      {#if here}<b>{here}</b>{:else}<Mark size={24} />{/if}
+      {#if !guest}<button type="button" class="rd" aria-label="Search" onclick={() => (search.open = true)}><Icon name="search" size={18} /></button>{:else}<span></span>{/if}
+    </header>
+    {:else}
+    <header class="top" bind:this={top}>
       {#if area}
         <div class="tnav" use:strip={path}>
           <div class="crumb"><a class="bk" href="/" aria-label="Back to Start" title="Back to Start"><Icon name="back" size={14} /></a><b>{area.label}</b></div>
@@ -157,17 +186,24 @@
         </nav>
       {/if}
       <span class="sp"></span>
-      {#if !guest}<button class="srch" onclick={() => (search = true)} aria-label="Search" title="Search, also with {mac ? '⌘K' : 'Ctrl K'} or /">
+      {#if !guest}<button class="srch" onclick={() => (search.open = true)} aria-label="Search" title="Search, also with {mac ? '⌘K' : 'Ctrl K'} or /">
         <Icon name="search" size={15} /><span class="lbl">Search</span><kbd class="kbd" data-i={mac ? "⌘K" : "Ctrl K"}></kbd>
       </button>{/if}
       <a class="av" href={SETTINGS.href} aria-label="Settings of {name}" title="{name}, {roleLine}" data-i={initials(name)}></a>
     </header>
+    {/if}
     <main use:alive tabindex="-1">{@render children()}</main>
   </div>
 </div>
 
-{#if ask.can}<Dock admin={role === "admin"} />{/if}
-{#if search}<Search {role} onclose={() => (search = false)} />{/if}
+{#if ask.can}
+  <Dock admin={role === "admin"}>
+    {#snippet bar(agent)}<TabBar {role} {path} waits={mood === "bad"} marked={elsewhere} mood={agent.mood} open={agent.open} onask={agent.ask} bind:face={() => undefined, agent.face} />{/snippet}
+  </Dock>
+{:else if phone.current && !guest}
+  <div class="alone"><TabBar {role} {path} waits={mood === "bad"} marked={elsewhere} /></div>
+{/if}
+{#if search.open}<Search {role} onclose={() => (search.open = false)} />{/if}
 {#if look.open}<Appearance onclose={() => (look.open = false)} />{/if}
 
 <style>
@@ -342,10 +378,6 @@
   .sp {
     flex: 1;
   }
-  .burger,
-  .who {
-    display: none;
-  }
   .tabs {
     display: flex;
     padding: 4px;
@@ -442,112 +474,65 @@
     }
   }
 
-  /* A phone: the sheet takes the width, the sidebar becomes a menu. */
+  /* A phone (E-1612): the page is the whole screen, with a strip on top and the bar at the thumb. */
+  .strip {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+    transition: background var(--d2) var(--ease), box-shadow var(--d2) var(--ease);
+  }
+  .strip.under {
+    background: color-mix(in oklch, var(--bg-page) 86%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+    box-shadow: 0 1px 0 var(--hl);
+  }
+  .strip > :global(:nth-child(2)) {
+    justify-self: center;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--t-body);
+    font-weight: 600;
+  }
+  .rd {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--shade);
+    color: var(--ink);
+  }
+  .alone {
+    position: fixed;
+    z-index: 30;
+    left: var(--s3);
+    right: var(--s3);
+    bottom: max(var(--s3), env(safe-area-inset-bottom));
+  }
   @media (max-width: 720px) {
-    /* Its strip on top keeps its place: the margin under it is the page's own. */
     .shell {
-      display: flow-root;
-    }
-    /* The strip on top lives in the sheet, so the menu, search and account
-       on it stack above the page; the open menu starts below it. */
-    .sheet::before {
-      content: "";
-      position: fixed;
-      inset: 0 0 auto;
-      height: 56px;
-      background: var(--chrome);
-      z-index: 44;
-    }
-    .side {
-      position: fixed;
-      inset: 56px 0 0;
-      height: auto;
-      background: var(--chrome);
-      transform: translateX(-105%);
-      opacity: 0;
-      visibility: hidden;
-      transition: transform var(--d2) var(--ease), opacity var(--d2) var(--ease), visibility var(--d2);
-      z-index: 50;
-      padding-top: var(--s4);
-    }
-    .menu .side {
-      transform: none;
-      opacity: 1;
-      visibility: visible;
-    }
-    .side .brand {
-      display: none;
+      display: block;
+      background: var(--bg-page);
     }
     .sheet {
-      margin-top: 56px;
-      border-radius: var(--r-screen) var(--r-screen) 0 0;
-      min-height: calc(100vh - 56px);
+      border-radius: 0;
     }
-    .top {
-      padding: var(--s4) var(--s4) 0;
+    /* The last of a page ends above the bar, and so does what the keyboard comes to. */
+    main {
+      padding-bottom: calc(64px + var(--s3) + var(--s6) + env(safe-area-inset-bottom));
     }
-    .burger {
-      display: grid;
-      place-items: center;
-      position: fixed;
-      left: 8px;
-      top: 8px;
-      z-index: 60;
-      width: 40px;
-      height: 40px;
-      border: 0;
-      background: transparent;
-    }
-    .burger i {
-      width: 16px;
-      height: 2px;
-      border-radius: var(--r-2);
-      background: var(--white);
-      box-shadow: 0 -5px 0 var(--white), 0 5px 0 var(--white);
-    }
-    .who {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      position: fixed;
-      left: 52px;
-      top: 0;
-      height: 56px;
-      color: var(--white);
-      font-weight: 700;
-      font-size: var(--t-lead);
-      letter-spacing: var(--tr-t);
-      z-index: 45;
-    }
-    .srch,
-    .av {
-      position: fixed;
-      top: 8px;
-      z-index: 45;
-    }
-    .srch {
-      right: 56px;
-      min-width: 0;
-      width: 40px;
-      padding: 0;
-      justify-content: center;
-      background: rgba(255, 255, 255, 0.14) !important;
-      color: var(--white);
-    }
-    .srch .lbl,
-    .srch .kbd {
-      display: none;
-    }
-    .av {
-      right: 8px;
-      background: var(--white);
-      color: #000;
-    }
-    .sp {
-      display: none;
-    }
-    .tnav .crumb {
-      display: none;
+    :global(html) {
+      scroll-padding: 64px 0 calc(64px + 2 * var(--s3) + env(safe-area-inset-bottom));
     }
   }
   :global(:root[data-lv]) .ptabs {

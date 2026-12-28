@@ -45,6 +45,7 @@
   import LayerMore from "./LayerMore.svelte";
   import Protection from "./Protection.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
   let { admin }: PageProps = $props();
@@ -372,33 +373,8 @@
       {#if shells.length}
         <div class="two">
           <Dome layers={shells} caught={edge?.caught ?? 0} selected={shown?.key} onpick={(k) => (picked = k)} />
-          {#if shown}
-            <div class="side">
-              {#key shown.key}
-                <div class="in">
-                  <div class="ds-b first"><b>{shown.label}</b><span class="val {shown.done ? '' : shown.tone}"><i></i>{shown.value}</span></div>
-                  <LayerMore
-                    layer={shown}
-                    {admin}
-                    {users}
-                    {security}
-                    {policy}
-                    {protection}
-                    {sensor}
-                    {quarantine}
-                    {malware}
-                    {vulns}
-                    {lagging}
-                    {logo}
-                    second={{ busy: busy === "second", done: done.second, failed: tried.second, run: requireSecond }}
-                    onguards={toGates}
-                    onkept={() => (sheet = "kept")}
-                    onalert={(a) => (seen = a)}
-                    onholes={(a) => (holes = a)}
-                  />
-                </div>
-              {/key}
-            </div>
+          {#if shown && !phone.current}
+            <div class="side">{@render layerPart()}</div>
           {/if}
         </div>
       {/if}
@@ -467,6 +443,36 @@
     <Tech cells={[["Program", a.program], ["Seen", `${plural(a.count, "time")}, last ${ago(a.lastAt)}`], ...(a.connection ? [["Connection", a.connection] as [string, string]] : []), ...(a.file ? [["File", a.file] as [string, string]] : [])]} />
     {#if admin}<p class="says"><a class="lk" href="{MALWARE}/{encodeURIComponent(a.name)}" onclick={() => (seen = null)}>Decide in Malware protection ›</a></p>{/if}
   </Sheet>
+{/if}
+
+{#snippet layerPart()}{#if shown}
+              {#key shown.key}
+                <div class="in">
+                  <div class="ds-b first"><b>{shown.label}</b><span class="val {shown.done ? '' : shown.tone}"><i></i>{shown.value}</span></div>
+                  <LayerMore
+                    layer={shown}
+                    {admin}
+                    {users}
+                    {security}
+                    {policy}
+                    {protection}
+                    {sensor}
+                    {quarantine}
+                    {malware}
+                    {vulns}
+                    {lagging}
+                    {logo}
+                    second={{ busy: busy === "second", done: done.second, failed: tried.second, run: requireSecond }}
+                    onguards={toGates}
+                    onkept={() => (sheet = "kept")}
+                    onalert={(a) => (seen = a)}
+                    onholes={(a) => (holes = a)}
+                  />
+                </div>
+              {/key}
+{/if}{/snippet}
+{#if phone.current && picked && shown}
+  <Sheet title={shown.label} icon="sec" onclose={() => (picked = undefined)}>{@render layerPart()}</Sheet>
 {/if}
 
 <style>

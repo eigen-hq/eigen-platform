@@ -183,4 +183,11 @@
       grid-auto-rows: auto;
     }
   }
+  /* On a phone the places alone: which apps there are is under Apps (E-1612). */
+  @media (max-width: 720px) {
+    .cell,
+    .cp > :global(:first-child:not(.spots)) {
+      display: none;
+    }
+  }
 </style>

@@ -23,6 +23,8 @@
   import { moves } from "../../ds/alive";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { phone } from "../../ds/phone.svelte";
+  import Rooms, { type Room } from "./Rooms.svelte";
   import type { TeamData } from "./data";
 
   let { d, admin, start, ongroup, onnew, onchanged }: { d: TeamData; admin: boolean; /** An app to start with in hand. */ start?: string; ongroup: (name: string) => void; onnew: () => void; onchanged: () => Promise<void> } = $props();
@@ -67,6 +69,7 @@
   const aloneIn = (a: App) => { const own = ownOf({ name: a.name, groups: doors(a) }, d.groups); return own ? members(own) : []; };
   const single = $derived(apps.filter((a) => !a.open && !a.firstSignIn.pending && aloneIn(a).length));
   const alone = $derived([...new Set((held ? [held] : single).flatMap(aloneIn))]);
+  const whyShut = (a: App) => (a.firstSignIn.pending ? "until set up" : a.groups.every(isRoleGroup) ? "admins only" : ownOf(a, d.groups) ? "nobody yet" : "its group is gone");
   const title = (a: App) => a.title || a.name;
 
   const toggle = (g: string) => {
@@ -132,6 +135,8 @@
 
 <svelte:window onkeydown={onkey} />
 
+
+
 {#snippet face(u: User, small = false)}
   <button type="button" class="fa" class:small class:lit={seen?.username === u.username || (u.guest && heldOpens(u))} class:dim={(seen && seen.username !== u.username) || (u.guest && held && !heldOpens(u))} class:fresh={!u.lastLogin} title="{nameOf(u)}{u.guest ? `, ${untilWords(u)}` : ''}" aria-label="{nameOf(u)}: show what they open" aria-pressed={seen?.username === u.username} onclick={() => pickPerson(u)} data-i={initials(nameOf(u))}></button>
 {/snippet}
@@ -166,6 +171,19 @@
   </div>
 {/snippet}
 
+{#if phone.current}
+  <Rooms
+    onnew={admin ? onnew : undefined}
+    rooms={[
+      { key: "/all", name: "Everyone", icon: "team", people: people.length, apps: hall },
+      ...groups.map((g): Room => ({ key: g.name, name: g.title, icon: "team", people: members(g).length, apps: inside(g), go: () => ongroup(g.name) })),
+      ...(single.length ? [{ key: "/single", name: "Single people", icon: "user", people: alone.length, apps: single } as Room] : []),
+      ...(guests.length ? [{ key: "/guests", name: "From outside", icon: "login", people: guests.length, apps: apps.filter((a) => guests.some((u) => appsOf(u, [a], d.groups).length)) } as Room] : []),
+      ...(closed.length ? [{ key: "/closed", name: "Closed", icon: "lock", apps: closed, notes: Object.fromEntries(closed.map((a) => [a.name, whyShut(a)])) } as Room] : []),
+      ...(bare.length ? [{ key: "/bare", name: "No sign-in", icon: "globe", apps: bare } as Room] : []),
+    ]}
+  />
+{:else}
 <div class="board" role="group" aria-label="Who can use which app">
   <div class="room hall" class:go={movable} class:on={movable && hand && "app" in hand && !hand.picks.length}>
     <div class="rh">
@@ -200,7 +218,7 @@
       {#if closed.length}
         <div class="room out">
           <div class="rh"><b class="rn"><Icon name="lock" size={14} />Closed</b></div>
-          <div class="as">{#each closed as a (a.name)}{@render tile(a, a.firstSignIn.pending ? "until set up" : a.groups.every(isRoleGroup) ? "admins only" : ownOf(a, d.groups) ? "nobody yet" : "its group is gone")}{/each}</div>
+          <div class="as">{#each closed as a (a.name)}{@render tile(a, whyShut(a))}{/each}</div>
         </div>
       {/if}
       {#if bare.length}
@@ -247,6 +265,7 @@
     </div>
   {/if}
 </div>
+{/if}
 
 <style>
   .board {

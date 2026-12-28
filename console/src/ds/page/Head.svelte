@@ -116,13 +116,28 @@
   }
   @media (max-width: 720px) {
     .head {
-      padding: var(--s6) var(--s4) 0;
+      padding: var(--s3) var(--s4) 0;
+    }
+    .h1 {
+      font-size: 30px;
+      line-height: 1.12;
+      letter-spacing: var(--tr-t);
+    }
+    .sub {
+      margin-top: 6px;
+      gap: 8px;
+      font-size: var(--t-body);
+      min-height: 0;
+    }
+    .sdot {
+      margin: 7px 1px 0;
+    }
+    .hst {
+      padding-top: 0;
     }
     /* A person's own sentence as the title: it still leaves room for the page. */
     .h1.long {
-      font-size: var(--t-num);
-      line-height: 1.12;
-      letter-spacing: var(--tr-t);
+      font-size: 24px;
     }
     .hst .lk {
       display: block;

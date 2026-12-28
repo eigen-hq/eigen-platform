@@ -494,4 +494,9 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  @media (max-width: 720px) {
+    .pic:has(> .brief) {
+      display: none;
+    }
+  }
 </style>

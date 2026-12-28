@@ -37,6 +37,7 @@
   import OwnTools from "./OwnTools.svelte";
   import Picks from "./Picks.svelte";
   import Step from "./Step.svelte";
+  import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
   let { cell, admin }: { cell: string; admin: boolean } = $props();
@@ -186,7 +187,7 @@
 
 {#snippet outside()}
   {#if ownFirst}{@render another()}{/if}
-  <div class="dwrap" class:top={!ownFirst}>
+  {#if !phone.current}<div class="dwrap" class:top={!ownFirst}>
     <section class="dsec" {@attach holds("assistant/bridge", !!apps || !!appsLost)}><Fence>
       <Bridge
         {friends}
@@ -200,7 +201,7 @@
       />
       {#if appsLost && !apps}<Failure error={appsLost} doing="loading your apps" onretry={loadApps} />{/if}
     </Fence></section>
-  </div>
+  </div>{/if}
   {#if !ownFirst}{@render another()}{/if}
   <div class="dwrap">
     <section class="dsec path" class:one={n > 0 && !pick}><Fence>

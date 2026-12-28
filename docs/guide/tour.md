@@ -7,7 +7,7 @@ icon: overview
 page: /
 ---
 
-The console is where you run the cell: `https://console.{{domain}}`. Its places are in the bar on the left; on a phone the menu button at the top opens it. What you see depends on your role (Guide: Who may do what).
+The console is where you run the cell: `https://console.{{domain}}`. Its places are in the bar on the left; on a phone the bar at the bottom has Start, Apps, Team and **All**, which shows every place. What you see depends on your role (Guide: Who may do what).
 
 ## The pages
 
@@ -33,7 +33,7 @@ Most pages are built the same: the headline says how things stand; under it stan
 ## Help where you are
 
 - Many pages have a **How it works** button. It opens the matching page of this guide right there.
-- The agent sits in the bottom right corner of every page (admins); on a phone it is the line at the bottom, with a microphone to speak instead of type. Press it, or use the line at the bottom of a tile's detail, and write a question or a task in your own words, for example "why is the wiki slow?" or "how do I invite someone?". The agents answer from the cell itself and from this guide, right there.
+- The agent sits in the bottom right corner of every page (admins); on a phone it is the face in the middle of the bar, with a microphone to speak instead of type. Press it, or use the line at the bottom of a tile's detail, and write a question or a task in your own words, for example "why is the wiki slow?" or "how do I invite someone?". The agents answer from the cell itself and from this guide, right there.
 
 ## Details
 

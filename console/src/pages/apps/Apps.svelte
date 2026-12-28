@@ -281,7 +281,7 @@
   {#if !admin && hurt}<div class="dwrap dtop"><section class="dsec"><Fence>{@render broken(99)}</Fence></section></div>{/if}
 
   <div class="dgrid lead">
-    <Offers {offers} about="Apps" />
+    {#if !phone.current}<Offers {offers} about="Apps" />{/if}
     {#if !apps.length && admin}<AskBand title="Not sure what you need?" placeholder="What does your company do?" about="Apps" suggest={["We need shared files and calendars", "Which app fits for invoices?"]} />
     {:else}<AskBand
         title="Something not working?"
@@ -309,15 +309,17 @@
         why={admin ? "" : "An admin adds the first one."}
       >{#if admin}<div class="start"><a class="b p" href="/catalog">Find an app</a><button type="button" class="b" onclick={() => (adding = true)}>Bring your own</button></div>{/if}</First>
     {:else}
-    <section class="dsec wide"><Fence>
+    <section class="dsec wide" class:open={phone.current}><Fence>
+      {#if phone.current}{#if apps.length > 6}{@render search()}{/if}{:else}
       <div class="ch bar">
         <span class="ct"><Icon name="apps" /><h2>{plural(apps.length, "app")}{#if map && apps.length > 1}, most used first{/if}</h2></span>
         <span class="br">
-          {#if apps.length > 6}<label class="find"><Icon name="search" size={14} /><input type="search" bind:value={find} placeholder="Find an app" aria-label="Find an app by its name or what it is for" autocomplete="off" spellcheck="false" onkeydown={(e) => e.key === "Enter" && found[0] && props.onnavigate(`/apps/${encodeURIComponent(found[0].name)}`)} /></label>{/if}
+          {#if apps.length > 6}{@render search()}{/if}
           {#if apps.length}<Seg bind:value={view} options={[["cards", "Icons"], ["list", "List"]]} label="Show as" />{/if}
         </span>
       </div>
-      {#if view === "list" && apps.length}
+      {/if}
+      {#if view === "list" && !phone.current && apps.length}
         <Table apps={found} {tasks} use={useOf} {week} />
         {#if admin && arriving.length}<p class="more">{#each arriving as d (d.name)}<a class="lk" href="/deploys/{encodeURIComponent(d.name)}">{d.start?.name ?? d.proposedName ?? d.name}: {lower(deployState(d).label)} ›</a>{/each}</p>{/if}
       {:else}
@@ -325,7 +327,7 @@
       {/if}
     </Fence></section>
     {/if}
-
+    {#if phone.current}<Offers {offers} about="Apps" />{/if}
 
     {#snippet usePart()}
     {#if used}<UseCard apps={lie} use={useOf} {admin} changing={pauseOpen} onpause={setPaused} />{/if}
@@ -351,6 +353,7 @@
   </div>
 {/if}
 
+{#snippet search()}<label class="find"><Icon name="search" size={14} /><input type="search" bind:value={find} placeholder="Find an app" aria-label="Find an app by its name or what it is for" autocomplete="off" spellcheck="false" onkeydown={(e) => e.key === "Enter" && found[0] && props.onnavigate(`/apps/${encodeURIComponent(found[0].name)}`)} /></label>{/snippet}
 {#snippet outages()}<Week days={outDays} />{/snippet}
 {#snippet yours()}<Yours apps={adaptedApps} />{/snippet}
 
@@ -443,12 +446,22 @@
     font-size: var(--t-sm);
   }
   @media (max-width: 720px) {
-    .br,
     .find {
       width: 100%;
+      height: 48px;
+      background: var(--surface);
+      box-shadow: none;
     }
-    .br {
-      justify-content: space-between;
+    .find input {
+      font-size: var(--t-body);
+    }
+    /* The apps lie on the page itself, as on the phone around it. */
+    .dsec.open {
+      padding: 0;
+      background: none;
+    }
+    .top {
+      margin-top: var(--s5);
     }
   }
 </style>

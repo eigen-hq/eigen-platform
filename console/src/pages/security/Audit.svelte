@@ -467,4 +467,22 @@
       height: auto;
     }
   }
+  @media (max-width: 720px) {
+    .top {
+      margin-top: var(--s4);
+    }
+    .flt {
+      flex-wrap: nowrap;
+      margin-inline: calc(-1 * var(--s4));
+      padding-inline: var(--s4);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .flt > * {
+      flex: none;
+    }
+    .flt.apps {
+      display: none;
+    }
+  }
 </style>
