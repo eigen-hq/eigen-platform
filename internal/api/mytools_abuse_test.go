@@ -71,7 +71,7 @@ func TestMyToolsLongList(t *testing.T) {
 	code, _ := h.do("GET", "/v0/operations?for=mail", "none", nil)
 	after := heap()
 	t.Logf("find: %d in %s; heap %d -> %d MiB kept, for %d tools", code, time.Since(start), before, after, n)
-	if after-before > 20 {
+	if after > before+20 {
 		t.Errorf("%d MiB stay in memory", after-before)
 	}
 	runtime.KeepAlive(h)

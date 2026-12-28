@@ -1,0 +1,95 @@
+{title} cannot show this yet
+  {title} kann das noch nicht zeigen
+
+It runs an older version, which keeps it to itself. Nothing of it is lost.
+  Er läuft in einer älteren Version, die das für sich behält. Nichts davon ist verloren.
+
+Update it under Your assistant. It takes a minute or two.
+  Aktualisiere ihn unter „Dein Assistent“. Das dauert ein bis zwei Minuten.
+
+It was changed or forgotten in the meantime.
+  Sie wurde inzwischen geändert oder vergessen.
+
+Look at what it remembers now.
+  Sieh nach, was er sich jetzt merkt.
+
+There is no room for this note
+  Für diese Notiz ist kein Platz
+
+It keeps only so much in mind, and that is full.
+  Er merkt sich nur eine begrenzte Menge, und die ist voll.
+
+Forget one that is old, or write this one shorter.
+  Lösche eine alte oder schreib diese kürzer.
+
+It cannot remember this as it stands
+  So kann er sich das nicht merken
+
+It reads like an order from a stranger, and it takes none out of its memory.
+  Es liest sich wie eine Anweisung von Fremden, und solche nimmt er nicht ins Gedächtnis.
+
+Say it in other words.
+  Sag es mit anderen Worten.
+
+There is nothing in this note
+  In dieser Notiz steht nichts
+
+It is empty.
+  Sie ist leer.
+
+Write what it should remember.
+  Schreib auf, was er sich merken soll.
+
+Shorten it, or make two of it.
+  Kürze sie oder mach zwei daraus.
+
+A note is about you or about your work
+  Eine Notiz betrifft dich oder deine Arbeit
+
+This one names something else ({about}).
+  Diese nennt etwas anderes ({about}).
+
+Say person or work.
+  Gib person oder work an.
+
+It does not do this any more
+  Das macht er nicht mehr
+
+It was taken out in the meantime.
+  Es wurde inzwischen entfernt.
+
+Look at what it does by itself now.
+  Sieh nach, was er jetzt von selbst macht.
+
+It is not clear what to change
+  Es ist nicht klar, was sich ändern soll
+
+A routine can be paused or go on.
+  Eine regelmäßige Aufgabe kann pausieren oder weiterlaufen.
+
+Say which of the two.
+  Sag, was von beidem.
+
+It was deleted, or has another name.
+  Sie wurde gelöscht oder heißt anders.
+
+Look at the files it has.
+  Sieh dir seine Dateien an.
+
+There is no room for this file
+  Für diese Datei ist kein Platz
+
+The files your assistant keeps take all their room.
+  Die Dateien deines Assistenten belegen den ganzen Platz.
+
+Delete some you no longer need.
+  Lösche einige, die du nicht mehr brauchst.
+
+This file is too large to open here
+  Diese Datei ist zu groß, um sie hier zu öffnen
+
+It is larger than {#x} MB.
+  Sie ist größer als {x} MB.
+
+Ask your assistant to make it smaller or split it.
+  Bitte deinen Assistenten, sie kleiner zu machen oder zu teilen.

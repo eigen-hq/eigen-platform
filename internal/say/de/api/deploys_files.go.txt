@@ -49,9 +49,6 @@ Only the names: the values of an env file do not go to the model.
 Values set under names of secrets, URL passwords and private keys do not go to the model: ask for what the app needs as credentials.
   Passwörter, private Schlüssel und andere geheime Werte fehlen hier, denn sie gehen nicht an das KI-Modell. Was die App davon braucht, trägst du selbst ein.
 
-This file is not there
-  Diese Datei gibt es nicht
-
 The app's files have no such path.
   Diesen Pfad gibt es in den Dateien der App nicht.
 

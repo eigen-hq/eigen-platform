@@ -1,0 +1,47 @@
+Sunday
+  Sonntag
+
+Monday
+  Montag
+
+Tuesday
+  Dienstag
+
+Wednesday
+  Mittwoch
+
+Thursday
+  Donnerstag
+
+Friday
+  Freitag
+
+Saturday
+  Samstag
+
+Every day
+  Jeden Tag
+
+Every ${n} days
+  Alle ${n} Tage
+
+Every hour
+  Jede Stunde
+
+Every ${h} hours
+  Alle ${h} Stunden
+
+Every ${n} minutes
+  Alle ${n} Minuten
+
+Every day at ${at}
+  Täglich um ${at}
+
+On day ${date} of each month at ${at}
+  Am ${date}. jedes Monats um ${at}
+
+${DAYS[days[0]!]} to ${DAYS[days.at(-1)!]} at ${at}
+  ${DAYS[days[0]!]} bis ${DAYS[days.at(-1)!]} um ${at}
+
+${days.map((d) => DAYS[d]).join(", ")} at ${at}
+  ${days.map((d) => DAYS[d]).join(", ")} um ${at}

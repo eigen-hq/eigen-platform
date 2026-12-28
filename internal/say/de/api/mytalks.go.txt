@@ -63,3 +63,12 @@ It belongs to somebody else, or to an assistant you removed.
 
 That did not work. Nothing is lost: say it once more.
   Das hat nicht geklappt. Schreib es noch einmal, es ist nichts verloren.
+
+These are too many files
+  Das sind zu viele Dateien
+
+Up to {#maxTalkFiles} go with one message.
+  Mit einer Nachricht gehen bis zu {maxTalkFiles}.
+
+Send the rest with the next one.
+  Schick die übrigen mit der nächsten.

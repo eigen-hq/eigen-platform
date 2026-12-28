@@ -901,6 +901,39 @@ Says something more in a conversation with the caller's own assistant
 Stops what the caller's own assistant is doing in a conversation
   Hält an, was der eigene Assistent in einem Gespräch gerade tut
 
+Writes something down for the caller's own assistant to remember
+  Gibt dem eigenen Assistenten etwas zu merken
+
+Corrects something the caller's own assistant remembers
+  Korrigiert etwas, das sich der eigene Assistent merkt
+
+Lets the caller's own assistant forget one note
+  Lässt den eigenen Assistenten eine Notiz vergessen
+
+nothing brings the note back
+  die Notiz kommt nicht zurück
+
+Pauses something the caller's own assistant does by itself, or lets it go on
+  Pausiert eine regelmäßige Aufgabe des eigenen Assistenten oder setzt sie fort
+
+Takes out something the caller's own assistant does by itself
+  Entfernt eine regelmäßige Aufgabe des eigenen Assistenten
+
+Lets the caller's own assistant do one of its routines now, besides its times
+  Lässt den eigenen Assistenten eine regelmäßige Aufgabe jetzt gleich erledigen
+
+Gives the caller's own assistant a file, 9 MB at most
+  Gibt dem eigenen Assistenten eine Datei, höchstens 9 MB
+
+A file the caller's own assistant made for them or got from them
+  Eine Datei, die der eigene Assistent erstellt oder bekommen hat
+
+Deletes a file the caller's own assistant made for them or got from them
+  Löscht eine Datei, die der eigene Assistent erstellt oder bekommen hat
+
+deletes the file for good
+  löscht die Datei endgültig
+
 Connects a tool outside the cell with the caller's own account there, or signs it in again: by the name it has in the list of tools, or by its MCP address
   Verbindet ein Tool außerhalb der Zelle mit dem eigenen Konto dort oder meldet es neu an: über seinen Namen aus der Liste oder über seine MCP-Adresse
 

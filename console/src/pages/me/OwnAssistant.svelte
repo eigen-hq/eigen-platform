@@ -204,7 +204,6 @@
         {#if mine.address && mine.state !== "removing" && mine.state !== "noAddress"}
           {#if mine.state === "running"}
             <div class="pact"><a class="b p" href="https://start.{cell}/ask"><Icon name="chat" size={14} />Talk to {mine.name || "it"}</a><a class="b" href="mailto:{mine.address}"><Icon name="mail" size={14} />Write a mail</a></div>
-            {@render list()}
           {/if}
           <div class="addr"><Copy value={mine.address} box label="Its address" /></div>
         {/if}

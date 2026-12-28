@@ -2,6 +2,10 @@
 acceptDeployMalware
   Let {on} in despite a finding
   Let the cell in despite a finding
+addAssistantFile
+  Give your assistant a file
+addAssistantNote
+  Let your assistant remember something
 addDatabaseClient
   Give a program access to the database of {on}
   Give a program access to the database of the cell
@@ -68,6 +72,8 @@ cancelDeploy
 cancelLeave
   Undo the last day of {on}
   Undo the last day of the cell
+changeAssistantNote
+  Correct what your assistant remembers
 changeGroupMembers
   Change who is in {group} ({others})
   Change who is in a group ({others})
@@ -174,6 +180,8 @@ decideRequest
 declareGone
   Give up {on} for good
   Give up the cell for good
+deleteAssistantFile
+  Delete a file of your assistant
 deleteContextEntry
   Delete an entry of the knowledge
 deleteExport
@@ -239,6 +247,8 @@ finishSwitchover
   Finish the move from the old provider
 finishTask
   Finish a task
+forgetAssistantNote
+  Let your assistant forget something
 forgetMyNote
   Remove a note about themselves
 getSwitchoverWork
@@ -419,6 +429,8 @@ removeRating
 removeRemoteAgent
   Disconnect the outside agent {on}
   Disconnect the outside agent
+removeRoutine
+  Stop what your assistant does by itself
 removeSSOClient
   End the sign-in for {on}
   End the sign-in for a service
@@ -488,6 +500,8 @@ runAppSql
   Query the database of the cell
 runPlan
   Work through a plan
+runRoutine
+  Let your assistant start now
 sendMoveInvites
   Invite everyone who moved in
 sendRemoteMessage
@@ -737,6 +751,8 @@ updateMyAssistantNow
   Update your assistant
 updateNote
   Correct a note
+updateRoutine
+  Change what your assistant does by itself
 updateSSOClient
   Change the sign-in for {on}
   Change the sign-in for a service

@@ -37,6 +37,18 @@ Erase the computer {x}
 Everything on it goes for good as soon as it is online, its person's own files too. Nothing restores them.
   Sobald er online ist, wird alles darauf endgültig gelöscht, auch die eigenen Dateien der Person. Nichts davon lässt sich wiederherstellen.
 
+Delete the file “{name}” of your assistant
+  Die Datei „{name}“ deines Assistenten löschen
+
+It is gone for good, and what your assistant already sent of it stays sent.
+  Sie ist endgültig weg. Was dein Assistent schon verschickt hat, bleibt verschickt.
+
+Let your assistant forget this note
+  Deinen Assistenten diese Notiz vergessen lassen
+
+Nothing brings it back until you tell it again.
+  Sie kommt erst zurück, wenn du es ihm wieder sagst.
+
 Delete your assistant
   Deinen Assistenten löschen
 
