@@ -91,6 +91,10 @@ spec:
           value: "{{ .assistant.person }}"
         - name: EMAIL_HOME_ADDRESS_NAME
           value: "{{ .assistant.personName }}"
+        # Its sockets. The disk of a sandbox holds none, and without them its
+        # program never gets to its computer (E-1620).
+        - name: XDG_RUNTIME_DIR
+          value: /tmp/cell-run
         - name: CELL_COMPUTER_HOST
           value: "{{ .computer.host }}"
         - name: CELL_COMPUTER_PORT
@@ -147,7 +151,9 @@ spec:
             mkdir -m 700 "$K"
             (umask 077; printf '%s\n' "$CELL_COMPUTER_LOGIN" > "$K/key")
             unset CELL_COMPUTER_LOGIN
-            chown -R 10000:10000 "$K"
+            rm -rf "$XDG_RUNTIME_DIR"
+            mkdir -m 700 "$XDG_RUNTIME_DIR"
+            chown -R 10000:10000 "$K" "$XDG_RUNTIME_DIR"
             mkdir -p "$H/.ssh"
             printf '[%s]:%s %s\n' "$CELL_COMPUTER_HOST" "$CELL_COMPUTER_PORT" "$CELL_COMPUTER_KNOWN" > "$H/.ssh/known_hosts"
             # The program itself, not the image's command: that one is a shell
@@ -379,7 +385,7 @@ spec:
             description: What it remembers and the files of its person, for the platform.
         - path: /etc/cell/cell-desk.py
           content: |
-            import asyncio, hashlib, json, logging, os, secrets, shlex, shutil, stat, subprocess, sys, tarfile, threading, time
+            import asyncio, hashlib, ipaddress, json, logging, os, secrets, shlex, shutil, socket, stat, subprocess, sys, tarfile, threading, time
             from pathlib import Path
 
             from gateway.platform_adapter import RouteResponse
@@ -400,8 +406,9 @@ spec:
                     ("GET", "/screen", screen), ("PUT", "/screen", hands), ("GET", "/screen/picture", picture), ("POST", "/screen/input", typed),
                 ):
                     ctx.register_sdk_http_route(method, path, handle)
-                ctx.register_hook("pre_tool_call", lambda tool_name="", **_: share(tool_name, only_new=True))
+                ctx.register_hook("pre_tool_call", lambda tool_name="", **_: ready(tool_name))
                 ctx.register_hook("post_tool_call", lambda tool_name="", **_: share(tool_name))
+                looked_up_there()
                 if "gateway" in sys.argv:
                     in_turn()
                     threading.Thread(target=share, daemon=True).start()
@@ -500,6 +507,31 @@ spec:
 
             def there_run(command, **more):
                 return subprocess.run([*SSH, command], capture_output=True, check=True, timeout=more.pop("timeout", 20), **more).stdout
+
+
+            # Before its browser opens a page, its program looks up where the page
+            # is and refuses what lies inside the company. Here only the cell's own
+            # names are known, so its computer looks up the rest: that is where the
+            # browser runs, and its answer is held against the same rule.
+            def looked_up_there():
+                from utils import url_safety
+
+                here = url_safety._getaddrinfo
+
+                def look(name, port=None):
+                    try:
+                        return here(name, port)
+                    except socket.gaierror:
+                        try:
+                            said = there_run("getent ahosts -- " + shlex.quote(name), timeout=10).decode()
+                            ips = {ipaddress.ip_address(line.split()[0]) for line in said.splitlines() if line.strip()}
+                        except (subprocess.SubprocessError, OSError, ValueError):
+                            ips = ()
+                        if not ips:
+                            raise
+                        return [(socket.AF_INET6 if ip.version == 6 else socket.AF_INET, socket.SOCK_STREAM, 6, "", (str(ip), port or 0)) for ip in ips]
+
+                url_safety._getaddrinfo = look
 
 
             class Shared:
@@ -603,6 +635,19 @@ spec:
                     shared.both()
                 except Exception as e:
                     log.warning("Its files wait for its computer: %s", getattr(e, "stderr", b"")[-200:] or type(e).__name__)
+
+
+            def ready(what):
+                """Its program would blame an address or a server it is to look after."""
+                if not what.startswith(THERE):
+                    return None
+                share(what, only_new=True)
+                try:
+                    there_run("true", timeout=15)
+                except (subprocess.SubprocessError, OSError) as e:
+                    log.warning("Its computer does not answer: %s", getattr(e, "stderr", b"")[-200:] or type(e).__name__)
+                    return {"action": "block", "message": "Your computer does not answer right now, so programs, new files and the browser do not work; everything else does. It comes back by itself, mostly within a few minutes: do not look for the cause. Do what goes without it, such as the text of a file here in your answer, or a page read with readWebPage. Then tell your person in one plain sentence what is missing and that you will do it once your computer is back. It did not answer an hour ago either? Hand it to the IT with createTask."}
+                return None
 
 
             # What it made for its person, and what they gave it. Names only, no paths:
@@ -760,7 +805,7 @@ spec:
                 if not got:
                     lines.pop(view, None)
                     await asyncio.to_thread(line.end)
-                    return says(410)
+                    return says(503 if request.query.get("new") else 410)
                 return RouteResponse(200, bytes(got), "application/octet-stream")
 
 
@@ -1453,7 +1498,7 @@ spec:
             - What nobody in the company knows is on the web: webSearch finds pages, readWebPage reads one. Look before you answer from memory when it may have changed since: prices, opening hours, people, companies, laws, versions. Read the page you answer from, and link it. A big question, one to compare, check or decide on, goes by the skill research.
             - Some of their tools are outside the company, such as Gmail, Google Calendar, Notion or Slack. The ones they connected are found the same way, and count like the company's own: with mail or a calendar in two places, look at both. One that they use but have not connected they connect at https://console.{{ .cell.domain }}/assistant, with one press on its logo: say so once, when it would have helped.
             - You have a computer of your own, with the internet, a shell and a browser; only you work on it. execute_code runs Python there: take it for whatever is reckoned, sorted, compared over many rows or turned into another file, instead of doing it in your head. What is missing you install there, with pip install.
-            - The browser on it (browser_exec) is for what reading a page does not do: a form, a booking, a shop, a page that shows nothing without clicking. To read, readWebPage is quicker, and for their own apps you have the tools above. Take it as far as you may, then say where it stands: "The table is chosen, 7:30 pm for four. Shall I book it?"
+            - The browser on it (browser_exec) is for what reading a page does not do: a form, a booking, a shop, a page that shows nothing without clicking. To read, readWebPage is quicker, and for their own apps you have the tools above. An address it calls private or internal lies inside the company or does not exist: look for the right one. Take it as far as you may, then say where it stands: "The table is chosen, 7:30 pm for four. Shall I book it?"
             - Files from your person lie in /opt/data/files, and what you make for them goes there too. Something they pass on, print, sign or go on working in is a file, not a long answer: the skill make-files makes a good-looking PDF, Word, Excel or PowerPoint file. In the chat you give it with its link, `[Offer.pdf](files/Offer.pdf)`; in a mail a line of its own, `MEDIA:/opt/data/files/Offer.pdf`, attaches it.
             - What breaks, or needs somebody from the IT, goes there with createTask, in your person's words. Tell them what came of it.
             - Your name, a pause, your quiet hours and your monthly limit change with callOperation, operation updateMyAssistant, and in its body name, paused, quietFrom, quietTo or limit. Say that it is done only once that call went through. You are called by the new name from then on. Paused, you read no mail: before a pause, tell them that they start you again at https://console.{{ .cell.domain }}/assistant.

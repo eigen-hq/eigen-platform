@@ -1,0 +1,129 @@
+"""The two halves of test/computer.sh that run in the assistant's own image:
+render writes the manifest's files as an app gets them, play is the AI model
+that asks for one tool after the other, and says what each answered."""
+import json, os, re, sys, threading, time, urllib.error, urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+KEY = "key-of-this-test-123"
+VALUES = {
+    "app.version": "", "assistant.timeZone": "Europe/Berlin", "assistant.allowed": "lea@example.test", "assistant.person": "lea@example.test",
+    "assistant.personName": "Lea", "assistant.briefCron": "0 7 * * 1-5", "assistant.name": "Mika", "assistant.language": "de",
+    "assistant.mcpUrl": "http://127.0.0.1:9998/mcp", "mail.username": "mika@example.test", "mail.host": "127.0.0.1", "mail.imapPort": "9993",
+    "mail.port": "9465", "models.openaiUrl": "http://127.0.0.1:9999/v1", "cell.domain": "example.test",
+    "computer.host": "computer", "computer.port": "2222", "computer.user": "user",
+}
+
+
+def render(manifest, out):
+    import yaml
+
+    fill = lambda text: re.sub(r"\{\{ *\.([\w.\-]+) *\}\}", lambda m: VALUES.get(m[1], "unset"), text)
+    image = yaml.safe_load(open(manifest))["spec"]["source"]["image"]
+    for file in image["files"]:
+        path = out + file["path"]
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "w").write(fill(file["content"]))
+    with open(out + "/env", "w") as env:
+        for v in image["env"]:
+            if v["name"] not in ("CELL_COMPUTER_LOGIN", "CELL_COMPUTER_KNOWN"):
+                env.write(v["name"] + "=" + fill(v.get("value", KEY)) + "\n")
+        env.write("CELL_SIGNIN=none\n")
+
+
+class Model(BaseHTTPRequestHandler):
+    calls = []
+
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        self.send_response(200), self.end_headers()
+        self.wfile.write(b'{"data": []}')
+
+    def do_POST(self):
+        asked = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        said = asked.get("messages", [])
+        last = max((i for i, m in enumerate(said) if m["role"] == "user"), default=0)
+        n = sum(m["role"] == "tool" for m in said[last:])
+        usage = {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
+        self.send_response(200)
+        if not asked.get("stream"):
+            self.end_headers()
+            words = {"role": "assistant", "content": "Test"}
+            self.wfile.write(json.dumps({"id": "1", "object": "chat.completion", "created": 1, "model": "m", "usage": usage,
+                                         "choices": [{"index": 0, "message": words, "finish_reason": "stop"}]}).encode())
+            return
+        self.send_header("content-type", "text/event-stream"), self.end_headers()
+        delta, why = {"role": "assistant", "content": "Done."}, "stop"
+        if n < len(self.calls) and asked.get("tools"):
+            name, args = self.calls[n]
+            delta, why = {"role": "assistant", "tool_calls": [{"index": 0, "id": f"c{n}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}, "tool_calls"
+        for d, fin in ((delta, None), ({}, why)):
+            self.wfile.write(b"data: " + json.dumps({"id": "1", "object": "chat.completion.chunk", "created": 1, "model": "m", "usage": usage if fin else None,
+                                                     "choices": [{"index": 0, "delta": d, "finish_reason": fin}]}).encode() + b"\n\n")
+        self.wfile.write(b"data: [DONE]\n\n")
+
+
+def ask(method, path, body=None):
+    req = urllib.request.Request("http://127.0.0.1:8642" + path, method=method, data=body and json.dumps(body).encode(),
+                                 headers={"Authorization": "Bearer " + KEY, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as answer:
+            return answer.status, answer.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+def play(calls):
+    """What the assistant's tools answered, in one conversation."""
+    Model.calls = calls
+    talk = f"test-{time.time_ns()}"
+    run = json.loads(ask("POST", "/v1/runs", {"input": "Go", "session_id": talk})[1])["run_id"]
+    for _ in range(240):
+        time.sleep(1)
+        if json.loads(ask("GET", "/v1/runs/" + run)[1])["status"] in ("completed", "failed", "cancelled"):
+            break
+    said = json.loads(ask("GET", f"/api/sessions/{talk}/messages?include_compacted=true")[1])["data"]
+    return [str(m["content"]) for m in said if m["role"] == "tool"]
+
+
+def browse(url):
+    return ["browser_exec", {"code": f"new_tab({url!r})\nwait_for_load()\nprint(page_info())"}]
+
+
+def works(site, title):
+    papers = "import papers\nprint(papers.pdf('Offer', '# Offer'))\nprint(papers.excel('Sales', {'M': [['a', 'b'], ['x', 2]]}))"
+    got = play([["terminal", {"command": "echo six times seven is $((6*7)); dmesg | head -1"}], ["execute_code", {"code": papers}],
+                browse(site), browse("http://inside.example.com/"), browse("http://10.0.0.7/")])
+    screen = ask("GET", "/plugins/cell-desk/screen/picture?view=v&n=1&new=1")
+    files = json.loads(ask("GET", "/plugins/cell-desk/files")[1])["files"]
+    return [
+        ("a command runs on its computer", "seven is 42" in got[0], got[0]),
+        ("its own Python makes files", "Offer.pdf" in got[1] and "Sales.xlsx" in got[1], got[1]),
+        ("they come back to it", {"Offer.pdf", "Sales.xlsx"} <= {f["name"] for f in files}, files),
+        ("its browser opens a website", title in got[2], got[2]),
+        ("not a name that leads inside", "private or internal" in got[3], got[3]),
+        ("nor an address inside", "private or internal" in got[4], got[4]),
+        ("its screen comes on", screen[0] == 200 and screen[1].startswith(b"RFB"), screen),
+    ]
+
+
+def without(site, _):
+    got = play([["terminal", {"command": "date"}], browse(site)])
+    screen = ask("GET", "/plugins/cell-desk/screen/picture?view=w&n=1&new=1")
+    return [
+        ("without its computer it is told so", all("Your computer does not answer" in g for g in got) and len(got) == 2, got),
+        ("and the screen says that it is off", screen[0] == 503, screen),
+    ]
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "render":
+        render(*sys.argv[2:])
+        sys.exit()
+    threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 9999), Model).serve_forever, daemon=True).start()
+    bad = 0
+    for what, ok, answer in {"works": works, "without": without}[sys.argv[1]](*sys.argv[2:]):
+        print("ok  " if ok else "FAIL", what, "" if ok else f": {str(answer)[:1500]}")
+        bad += not ok
+    sys.exit(bool(bad))
