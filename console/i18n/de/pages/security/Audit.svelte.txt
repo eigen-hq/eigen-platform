@@ -135,18 +135,3 @@ Show older
 
 loading older actions
   das Laden älterer Aktionen
-
-Something looks wrong?
-  Kommt dir etwas seltsam vor?
-
-What looks wrong?
-  Was kommt dir seltsam vor?
-
-An app changed and I do not know why
-  Eine App hat sich geändert, und ich weiß nicht, warum
-
-Someone has rights they should not have
-  Jemand hat zu viele Rechte
-
-Undo the last change of an app
-  Mach die letzte Änderung an einer App rückgängig

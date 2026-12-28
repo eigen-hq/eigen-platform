@@ -67,30 +67,6 @@ Auditor, reads everything
 Viewer, sees how it goes
   Betrachter, sieht, wie es läuft
 
-Looking at your settings
-  Ich sehe mir deine Einstellungen an
-
-I adapt to you.
-  Ich stelle mich auf dich ein.
-
-I could not read everything just now. <button>Try again</button>
-  Ich konnte gerade nicht alles lesen. <button>Erneut versuchen</button>
-
-Settings
-  Einstellungen
-
-How I talk to you
-  Wie ich mit dir rede
-
-What I remember
-  Was ich mir merke
-
-Every note of the cell ›
-  Alle Notizen ›
-
-When and where I reach you
-  Wann und wo ich dich erreiche
-
 Where I reach you
   Wo ich dich erreiche
 
@@ -109,9 +85,6 @@ ${Word(n)} ${n === 1 ? "thing" : "things"} I noticed
 Nothing new right now
   Gerade nichts Neues
 
-What is yours
-  Was dir gehört
-
 When something went wrong
   Wenn etwas schiefging
 
@@ -121,11 +94,113 @@ Say so right away
 A mail to the wrong address, a lost stick, a link you should not have clicked. The first hours count.
   Eine Mail an die falsche Adresse, ein verlorener Stick, ein Link, auf den du besser nicht geklickt hättest. Die ersten Stunden zählen.
 
+Looking at your settings
+  Ich sehe mir deine Einstellungen an
+
+I adapt to you.
+  Ich stelle mich auf dich ein.
+
+I could not read everything just now. <button>Try again</button>
+  Ich konnte gerade nicht alles lesen. <button>Erneut versuchen</button>
+
+Settings
+  Einstellungen
+
 Uses the company's apps
   Nutzt die Apps der Firma
 
 Sign out
   Abmelden
+
+How I talk to you
+  Wie ich mit dir rede
+
+When and where I reach you
+  Wann und wo ich dich erreiche
+
+Quiet hours
+  Ruhezeiten
+
+could not be read
+  nicht lesbar
+
+${hour(draft.quietFrom)} to ${hour(draft.quietUntil)}
+  ${hour(draft.quietFrom)} bis ${hour(draft.quietUntil)} Uhr
+
+[plural] channel
+  Kanal|Kanäle
+
+only in here
+  nur hier
+
+In the morning
+  Am Morgen
+
+what waits for you
+  was auf dich wartet
+
+When I get stuck
+  Wenn ich nicht weiterkomme
+
+who I bring in
+  wen ich dazuhole
+
+What I know
+  Was ich weiß
+
+What I remember
+  Was ich mir merke
+
+note
+  Notiz|Notizen
+
+${learning.waiting.length} new
+  ${learning.waiting.length} neu
+
+nothing new
+  nichts Neues
+
+Promised
+  Versprochen
+
+${d.promises.filter((p) => p.state === "open").length || "none"} open
+  ${d.promises.filter((p) => p.state === "open").length || "nichts"} offen
+
+Every note of the cell
+  Alle Notizen
+
+Your account
+  Dein Konto
+
+Password and phone
+  Passwort und Handy
+
+Where you are signed in
+  Wo du angemeldet bist
+
+Appearance
+  Aussehen
+
+Your companies
+  Deine Firmen
+
+Apps the agents use for you
+  Apps, die Agenten für dich nutzen
+
+What is stored about you
+  Was über dich gespeichert ist
+
+Also yours
+  Auch deins
+
+Your computers
+  Deine Computer
+
+Help and guide
+  Hilfe und Anleitung
+
+Where you work
+  Hier arbeitest du
 
 Where I write you
   Wohin ich dir schreibe
@@ -139,11 +214,14 @@ Where warnings go
 Support from outside
   Hilfe von außen
 
-Every note of the cell
-  Alle Notizen
-
 reading the notes
   das Lesen der Notizen
 
 Reading the notes …
   Ich lese die Notizen …
+
+[is] none
+  keine
+
+[is] off
+  aus

@@ -55,6 +55,15 @@ loading what your apps do
 Reading what your apps do
   Ich sehe nach, was deine Apps tun
 
+Not sure which to keep?
+  Nicht sicher, welche bleiben soll?
+
+Which app should we use for ${jobTitle(o.capabilities[0]!).toLowerCase()}?
+  Welche App sollen wir für ${jobTitle(o.capabilities[0]!)} nehmen?
+
+Do we have an app for invoices?
+  Haben wir eine App für Rechnungen?
+
 More than one app for the same job
   Mehr als eine App für dieselbe Aufgabe
 
@@ -96,15 +105,6 @@ The list has no job for this
 
 also {g.what}
   auch {g.what}
-
-Not sure which to keep?
-  Nicht sicher, welche bleiben soll?
-
-Which app should we use for ${jobTitle(o.capabilities[0]!).toLowerCase()}?
-  Welche App sollen wir für ${jobTitle(o.capabilities[0]!)} nehmen?
-
-Do we have an app for invoices?
-  Haben wir eine App für Rechnungen?
 
 Not right?
   Stimmt nicht?

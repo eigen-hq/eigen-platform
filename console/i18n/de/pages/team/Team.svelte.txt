@@ -73,33 +73,6 @@ makes routine checks
 prepares apps
   bereitet Apps vor
 
-${firstName(stale[0]!)}'s invitation ran out.
-  Die Einladung für ${firstName(stale[0]!)} ist abgelaufen.
-
-${stale.length} invitations ran out.
-  ${stale.length} Einladungen sind abgelaufen.
-
-${stale.length === 1 ? "The link was" : "The links were"} never used.
-  ${stale.length === 1 ? "Der Link wurde" : "Die Links wurden"} nie benutzt.
-
-Send a new link
-  Neuen Link senden
-
-On its way to ${mailed.map(firstName).join(", ")}.
-  Unterwegs an ${mailed.map(firstName).join(", ")}.
-
-${sent} No mail can go to ${byHand.map(firstName).join(", ")}: hand over the ${byHand.length > 1 ? "passwords" : "password"} below.
-  ${sent} An ${byHand.map(firstName).join(", ")} kann ich keine Mail schicken. Gib ${byHand.length > 1 ? "die Passwörter" : "das Passwort"} unten selbst weiter.
-
-${firstName(away)} has been away since ${new Date(away.lastLogin!).toLocaleDateString("en", { month: "long", day: "numeric" })}.
-  ${firstName(away)} war seit dem ${new Date(away.lastLogin!).toLocaleDateString("de-DE", { month: "long", day: "numeric" })} nicht mehr da.
-
-An account nobody uses is a risk.
-  Ein Konto, das niemand nutzt, ist ein Risiko.
-
-Locked. ${firstName(away)}'s files and mail stay.
-  Gesperrt. Dateien und Mails von ${firstName(away)} bleiben.
-
 ${bare.length > 1 ? plural(bare.length, "person", "people") : bare[0]!.username === me.username ? "You" : firstName(bare[0]!)} can get in with a password alone.
   Bei ${bare.length > 1 ? `${bare.length} Personen` : bare[0]!.username === me.username ? "dir" : firstName(bare[0]!)} reicht ein Passwort, um hineinzukommen.
 
@@ -121,6 +94,39 @@ I could not read {lostWords(lost)} just now. <button>Try again</button>
 ${plural(waiting.length - 3, "more waits", "more wait")} for you
   ${plural(waiting.length - 3, "weitere Anfrage wartet", "weitere Anfragen warten")} auf dich
 
+Is someone joining or leaving?
+  Kommt oder geht jemand?
+
+Jonas no longer works here
+  Jonas arbeitet nicht mehr hier
+
+Invite someone
+  Jemanden einladen
+
+Let someone in from outside
+  Jemanden von außen einladen
+
+Someone is leaving
+  Jemand geht
+
+Someone cannot sign in
+  Jemand kann sich nicht anmelden
+
+Stands out
+  Fällt auf
+
+${plural(hands, "person", "people")} may need a hand
+  ${hands === 1 ? "Eine Person braucht" : `${hands} Personen brauchen`} vielleicht Hilfe
+
+${firstName(out[0]!.u)} leaves soon
+  ${firstName(out[0]!.u)} geht bald
+
+${out.length} people leave soon
+  ${out.length} Personen gehen bald
+
+${firstName(u)} stays
+  ${firstName(u)} bleibt
+
 , ${guests.length} from outside
   , ${guests.length} von außen
 
@@ -135,12 +141,6 @@ Cards
 
 View
   Ansicht
-
-Invite someone
-  Jemanden einladen
-
-Let someone in from outside
-  Jemanden von außen einladen
 
 {nameOf(u)}: open
   {nameOf(u)}: öffnen
@@ -163,45 +163,6 @@ paused
 works when there is work
   arbeitet, wenn etwas anliegt
 
-I set up everything
-  Ich richte alles ein
-
-Only the apps they need
-  Nur die Apps, die nötig sind
-
-Is someone joining or leaving?
-  Kommt oder geht jemand?
-
-Jonas no longer works here
-  Jonas arbeitet nicht mehr hier
-
-Someone starts on Monday
-  Am Montag fängt jemand an
-
-Someone is leaving us
-  Jemand verlässt uns
-
-Our tax adviser needs one app
-  Unsere Steuerberatung braucht eine App
-
-Someone cannot sign in
-  Jemand kann sich nicht anmelden
-
-Stands out
-  Fällt auf
-
-${plural(hands, "person", "people")} may need a hand
-  ${hands === 1 ? "Eine Person braucht" : `${hands} Personen brauchen`} vielleicht Hilfe
-
-${firstName(out[0]!.u)} leaves soon
-  ${firstName(out[0]!.u)} geht bald
-
-${out.length} people leave soon
-  ${out.length} Personen gehen bald
-
-${firstName(u)} stays
-  ${firstName(u)} bleibt
-
 Asked by colleagues
   Anfragen aus dem Team
 
@@ -211,11 +172,8 @@ earlier wish
 earlier wishes
   frühere
 
-Waits for ${firstOf(r.people.find((p) => p.state === "question")?.username ?? "")}
-  Wartet auf ${firstOf(r.people.find((p) => p.state === "question")?.username ?? "")}
-
-{what} {now}. {nameFor(r.people[0]?.username ?? '')} asked for it
-  {what}: {now}. Gefragt hat {nameFor(r.people[0]?.username ?? '')}
+no name yet
+  noch kein Name
 
 Last here: {lastSaid(mine[0], d)}
   Zuletzt hier: {lastSaid(mine[0], d)}
@@ -223,5 +181,17 @@ Last here: {lastSaid(mine[0], d)}
 the team
   das Team
 
+Waits for ${firstOf(r.people.find((p) => p.state === "question")?.username ?? "")}
+  Wartet auf ${firstOf(r.people.find((p) => p.state === "question")?.username ?? "")}
+
+{what} {now}. {nameFor(r.people[0]?.username ?? '')} asked for it
+  {what}: {now}. Gefragt hat {nameFor(r.people[0]?.username ?? '')}
+
 Agent {s.agent}
   =
+
+Who is leaving?
+  Wer geht?
+
+Who cannot sign in?
+  Wer kann sich nicht anmelden?

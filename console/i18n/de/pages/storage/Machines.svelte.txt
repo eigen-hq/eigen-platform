@@ -91,8 +91,14 @@ Looking at your machines
 Something slow?
   Ist etwas langsam?
 
-Why was everything slow yesterday afternoon?
-  Warum war gestern Nachmittag alles langsam?
+Everything was slow yesterday afternoon
+  Gestern Nachmittag war alles langsam
+
+Change the budget
+  Budget ändern
+
+Set a budget
+  Budget festlegen
 
 Is there room for more apps?
   Ist noch Platz für weitere Apps?
@@ -139,14 +145,14 @@ When it gets tight, I book a machine by myself, up to ${money(budget.limit, budg
 When it gets tight, I can book a machine by myself, within a budget you set once.
   Wird es eng, kann ich selbst einen Server buchen. Du legst dafür einmal ein Budget fest.
 
-Set a budget
-  Budget festlegen
-
 I think about adding an app. Is there room for it?
   Ich überlege, eine App hinzuzufügen. Ist dafür Platz?
 
 Ask whether an app fits ›
   Fragen, ob eine App passt ›
+
+Runs while there is room
+  Läuft, solange Platz ist
 
 The newest, ${machineName(newest.name)}, joined ${ago(newest.joined)}.
   Zuletzt kam ${machineName(newest.name)} dazu (${ago(newest.joined)}).

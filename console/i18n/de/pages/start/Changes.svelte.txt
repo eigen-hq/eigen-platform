@@ -127,14 +127,32 @@ Looking at your changes
 I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
   Gerade konnte ich nicht alles laden. Es fehlt: {missed.join(", ")}. <button>Erneut versuchen</button>
 
+Want something undone?
+  Möchtest du etwas rückgängig machen?
+
+What should go back?
+  Was soll ich rückgängig machen?
+
+Undo the last change
+  Mach die letzte Änderung rückgängig
+
+When updates run
+  Wann Updates laufen
+
+Export as a record
+  Als Nachweis exportieren
+
+What did you change last night?
+  Was hast du letzte Nacht geändert?
+
+What went wrong this week?
+  Was ging diese Woche schief?
+
 [options] People
   Personen
 
 Who made it
   Wer es geändert hat
-
-Export as a record
-  Als Nachweis exportieren
 
 Area
   Bereich
@@ -177,21 +195,6 @@ Comes back {i.later ? when(i.later) : "soon"}
 
 Show it now
   Jetzt anzeigen
-
-Want something undone?
-  Möchtest du etwas rückgängig machen?
-
-What should go back?
-  Was soll ich rückgängig machen?
-
-What did you change last night?
-  Was hast du letzte Nacht geändert?
-
-Undo the last change
-  Mach die letzte Änderung rückgängig
-
-What went wrong this week?
-  Was ging diese Woche schief?
 
 [csv] change
   Änderung

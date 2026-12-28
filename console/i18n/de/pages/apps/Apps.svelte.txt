@@ -37,6 +37,18 @@ more thing waits
 more things wait
   weitere Sachen warten
 
+Which app fits for invoices?
+  Welche App passt für Rechnungen?
+
+Something not working?
+  Geht etwas nicht?
+
+What is not working, or what do you need?
+  Was geht nicht, oder was brauchst du?
+
+Why is an app slow today?
+  Warum ist eine App heute so langsam?
+
 An admin picks an app
   Ein Admin wählt eine App
 
@@ -88,53 +100,32 @@ Icons
 List
   Liste
 
-What they do ›
-  Was sie tun ›
-
-New app ›
-  Neue App ›
-
-Your own app ›
-  Eigene App ›
-
-Which app fits for invoices?
-  Welche App passt für Rechnungen?
-
-Something not working?
-  Geht etwas nicht?
-
-Tell me, I fix it.
-  Sag es mir, ich bringe es in Ordnung.
-
-What is not working?
-  Was geht nicht?
-
-Why is an app slow today?
-  Warum ist eine App heute so langsam?
-
 Outages this week
   Ausfälle diese Woche
 
-Looking at the last seven days …
-  Die letzten sieben Tage werden geprüft …
+What they do
+  Was sie tun
 
-${plural(outApps, "app")} had an outage
-  ${outApps === 1 ? "Eine App hatte" : `${outApps} Apps hatten`} einen Ausfall
+${plural(map.overlaps.length, "job")} twice
+  ${plural(map.overlaps.length, "Aufgabe|Aufgaben")} doppelt
 
-Every app always answered
-  Jede App war immer erreichbar
+each job once
+  jede Aufgabe einmal
 
 With your changes
   Mit deinen Änderungen
 
-{plural(adaptedApps.length, 'app')} you changed yourselves
-  {adaptedApps.length === 1 ? "Eine App hast" : `${adaptedApps.length} Apps hast`} du selbst angepasst
-
 People's own apps
   Persönliche Apps
 
-{plural(own.apps.length, 'app')} of their own
-  {own.apps.length === 1 ? "Eine App, nur für eine Person" : `${own.apps.length} Apps, jede nur für eine Person`}
+Installs
+  Installationen
+
+${arriving.length} under way
+  ${arriving.length} unterwegs
+
+none under way
+  keine unterwegs
 
 Last here: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}
   Zuletzt hier: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}
@@ -156,3 +147,6 @@ Open
 
 [parts] deploys
   die Installationen
+
+[is] none
+  keine

@@ -289,7 +289,7 @@
         deeds={admin ? [
           { icon: "plus", label: "New app", href: "/catalog" },
           { icon: "tools", label: "Your own app", go: () => (adding = true) },
-          { icon: "backup", label: "Bring something back", href: "/backups" },
+          { icon: "backup", label: "Restore something", href: "/backups" },
         ] : []}
         suggest={["Why is an app slow today?", "Which app fits for invoices?"]}
       />{/if}

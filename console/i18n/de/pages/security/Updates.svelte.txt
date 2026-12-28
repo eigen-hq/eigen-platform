@@ -151,30 +151,6 @@ did not start on ${versionOf(c)}, nothing changed
 could not take ${versionOf(c)}, back as it was
   kam mit ${versionOf(c)} nicht zurecht, alles ist wie vorher
 
-Looking at your updates
-  Ich sehe nach deinen Updates
-
-Asked by {c.requester.kind === 'Human' ? personName(c.requester.name) : 'an agent'}, {ago(c.createdAt)}
-  Angefragt von {c.requester.kind === 'Human' ? personName(c.requester.name) : 'einem Agenten'}, {ago(c.createdAt)}
-
-Approve
-  Genehmigen
-
-the update of the app ${c.app} that waits, change ${c.name}
-  das wartende Update der App ${c.app}, Änderung ${c.name}
-
-What do you want to know about this update?
-  Was möchtest du über dieses Update wissen?
-
-I could not read the updates
-  Ich konnte die Updates nicht laden
-
-reading which apps are behind the catalog
-  die Suche nach neuen Versionen im Katalog
-
-I could not read which version runs
-  Ich konnte nicht laden, welche Version läuft
-
 While everyone sleeps
   Während alle schlafen
 
@@ -211,20 +187,71 @@ did not start
 All {lately.length} in Changes ›
   Alle {lately.length} unter Änderungen ›
 
+Looking at your updates
+  Ich sehe nach deinen Updates
+
+Asked by {c.requester.kind === 'Human' ? personName(c.requester.name) : 'an agent'}, {ago(c.createdAt)}
+  Angefragt von {c.requester.kind === 'Human' ? personName(c.requester.name) : 'einem Agenten'}, {ago(c.createdAt)}
+
+Approve
+  Genehmigen
+
+the update of the app ${c.app} that waits, change ${c.name}
+  das wartende Update der App ${c.app}, Änderung ${c.name}
+
+What do you want to know about this update?
+  Was möchtest du über dieses Update wissen?
+
 Bad time for an update?
   Passt ein Update gerade nicht?
 
-What is going on?
-  Was ist los?
-
 No updates tonight, please
   Heute Nacht bitte keine Updates
+
+When updates run
+  Wann Updates laufen
+
+Which ask first
+  Welche vorher fragen
 
 An app is slow since its update
   Eine App ist seit dem Update langsam
 
 What changes with the next update?
   Was ändert sich mit dem nächsten Update?
+
+I could not read the updates
+  Ich konnte die Updates nicht laden
+
+reading which apps are behind the catalog
+  die Suche nach neuen Versionen im Katalog
+
+I could not read which version runs
+  Ich konnte nicht laden, welche Version läuft
+
+Who decides
+  Wer entscheidet
+
+all by themselves
+  alle von selbst
+
+${governed.filter((a) => !a.auto).length} ask first
+  ${governed.filter((a) => !a.auto).length} fragen vorher
+
+from ${shown.there}
+  ${shown.there}
+
+could not be read
+  nicht lesbar
+
+The last 30 days
+  Die letzten 30 Tage
+
+${back} did not work
+  ${back} nicht geklappt
+
+[plural] update
+  Update|Updates
 
 Last here: {title(latest.app)} {ended(latest)}, {ago(whenOf(latest))}
   Zuletzt hier: {title(latest.app)} {ended(latest)}, {ago(whenOf(latest))}
@@ -252,9 +279,6 @@ Choose where copies go
 
 Update to {b.to}
   Auf {b.to} aktualisieren
-
-When updates run
-  Wann Updates laufen
 
 [$derived] tonight
   heute Nacht
