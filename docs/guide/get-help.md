@@ -13,7 +13,7 @@ Before you start: sign in at `https://console.{{domain}}` with your usual accoun
 
 ## Ask
 
-1. Press the agent in the bottom right corner (on a phone the line at the bottom), or **Ask me** on Start.
+1. Press the agent in the bottom right corner (on a phone the face in the middle of the bar), or **Ask me** on Start.
 2. Write what it is about: "Notes shows an empty page", "I need something for invoices", "I clicked on a strange link", "my laptop is gone".
 3. Press Enter. If it asks something, press one of the answers or write your own.
 

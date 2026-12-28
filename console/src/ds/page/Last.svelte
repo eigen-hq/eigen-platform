@@ -11,6 +11,9 @@
   import { byAgent, thisWeek, undoable } from "../../lib/weeklog";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
+  import Folded from "./Folded.svelte";
+  import Tap from "./Tap.svelte";
+  import { phone } from "../phone.svelte";
   import Fence from "./Fence.svelte";
 
   let {
@@ -60,7 +63,8 @@
 </script>
 
 {#if done.length}
-  <section class="dsec wide did"><Fence>
+  <Folded icon="robot" title="Done this week" is={`${n} ${n === 1 ? "thing" : "things"}, by me`}>
+    <section class="dsec wide did"><Fence>
     <div class="ch"><span class="ct"><Mascot mood="neutral" size={20} /><h2>I did {word(n)} {n === 1 ? "thing" : "things"} here this week</h2></span><a class="lk" {href}>Changes to {label} ›</a></div>
     <ul>
       {#each done as c (c.name)}
@@ -76,7 +80,9 @@
         {#if failed?.name === c.name}<li class="f"><Failure error={failed.error} onretry={failed.again} /></li>{/if}
       {/each}
     </ul>
-  </Fence></section>
+  </Fence></section></Folded>
+{:else if phone.current}
+  <div class="taplist"><Tap icon="log" name="Changes to {label}" is={text} {href} /></div>
 {:else}
   <div class="dlast">
     <span class="l">{#if n}<Mascot mood="neutral" size={20} /><span><b>I did {word(n)} {n === 1 ? "thing" : "things"} here this week.</b> {text}</span>{:else}{text}{/if}</span>

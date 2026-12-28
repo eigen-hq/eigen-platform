@@ -10,6 +10,7 @@
   import { sizeOf as big } from "../../lib/room";
   import { decimal, machineName, plural } from "../../lib/text";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import Folded from "../../ds/page/Folded.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Tank from "../../ds/viz/Tank.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
@@ -87,6 +88,7 @@
 </div>
 
 {#if nodes.some((n) => n.ready)}
+  <Folded icon="warn" title="What if one fails?" is={stands(nodes, apps, cap)}>
   <div class="what" aria-live="polite">
     <div class="wh">
       <span class="wt"><b>What if one fails?</b>{#if !lost}<span>{stands(nodes, apps, cap)}</span>{/if}</span>
@@ -109,6 +111,7 @@
       {/key}
     {/if}
   </div>
+  </Folded>
 {/if}
 
 <style>
@@ -424,7 +427,14 @@
       flex-basis: 100%;
     }
     .site.named {
-      padding: var(--s3);
+      padding: var(--s3) 0 0;
+      background: none;
+    }
+    .seat {
+      display: none;
+    }
+    :global(.taplist) {
+      margin-top: var(--s3);
     }
     .mb {
       min-height: 0;

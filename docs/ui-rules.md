@@ -45,7 +45,13 @@ Every area of the console is laid out the same (E-1610), so people know where to
 5. **More** (`More`): the rest as rows, each with how it stands. One press opens it over the page, `/page#key` from a link. A row without a value is fine only where nothing can be known.
 6. **What happened here** (`Last` with `changes`): what the agents did, with **Undo**.
 
-**On a phone** (E-1611) the line for the agent stands at the bottom of every page, with its microphone, and says what `AskBand` would say. One recommendation at a time, the ready deeds as one row, and everything beside the picture is a row under More: `phone.current && { key, …, body: part }`, with the same snippet standing on the page of a computer.
+**On a phone** (E-1613) the same frame is an app of its own. Whoever works there wants the most important things and large buttons:
+
+- One sentence, the round signs (`AskBand` with `deeds`), one decision or recommendation at a time, one picture. The agent is the face in the middle of the bar.
+- Everything else is a row that says how it stands and opens from below. `Section` and `More` do it by themselves; a card of your own goes into `Folded`, a group of rows into `Lines`. `main` on a `Section` keeps the one picture open.
+- A list of things is lines with one button at the end, never a grid of cards with three.
+- 44 px for whatever one presses, the main button over the width. No frame inside a frame.
+- Look at it at 390 px and at 320 px in German. More than two and a half screens is a sign that something should be a row.
 
 Something new for a page is first a recommendation or a row. It becomes a section of its own only when it is the picture.
 

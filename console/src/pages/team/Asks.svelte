@@ -59,7 +59,7 @@
   }
 </script>
 
-<ul>
+<ul class="asks">
   {#each requests as r, i (r.id)}
     <li style:--i={i}>
       <button type="button" class="pic" onclick={() => onlook(r)} aria-label="{who(r)}: {r.plan?.title ?? r.title}. Look at the request">

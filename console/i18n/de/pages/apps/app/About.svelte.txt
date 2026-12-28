@@ -166,6 +166,12 @@ What belongs to it
 as a picture
   als Bild
 
+Log
+  =
+
+what it writes
+  was sie schreibt
+
 How one gets in
   So kommt man hinein
 

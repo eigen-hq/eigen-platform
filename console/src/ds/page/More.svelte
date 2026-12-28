@@ -25,9 +25,11 @@
   import { onMount } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../Sheet.svelte";
+  import { phone } from "../phone.svelte";
   import Fence from "./Fence.svelte";
+  import Tap from "./Tap.svelte";
 
-  let { title, lines, wide = false }: { title: string; lines: (Line | false | null | undefined)[]; wide?: boolean } = $props();
+  let { title, lines, wide = false, named = false }: { title: string; lines: (Line | false | null | undefined)[]; wide?: boolean; /** On a phone too its title stands above it: a page of several such lists. */ named?: boolean } = $props();
   const shown = $derived(lines.filter((l): l is Line => !!l));
 
   let open = $state("");
@@ -56,7 +58,12 @@
   <Icon name={l.icon} size={17} /><b>{l.name}</b><span class={l.tone ?? ""}>{l.is}</span>
 {/snippet}
 
-{#if shown.length}
+{#if shown.length && phone.current}
+  {#if named}<h2 class="above">{title}</h2>{/if}
+  <div class="taplist">
+    {#each shown as l (l.key)}<Tap icon={l.icon} name={l.name} is={l.is} tone={l.tone} href={l.href} onpress={l.body || l.go ? () => (l.body ? (open = l.key) : l.go?.()) : undefined} />{/each}
+  </div>
+{:else if shown.length}
   <section class="dsec more" class:wide>
     <Fence>
       <h2>{title}</h2>
@@ -81,6 +88,11 @@
     font-size: var(--t-lead);
     font-weight: 600;
     line-height: 1.3;
+  }
+  .above {
+    margin: var(--s3) 4px -4px;
+    font-size: var(--t-sm);
+    color: var(--mute);
   }
   .l {
     display: grid;
@@ -132,15 +144,6 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: var(--s8);
-    }
-  }
-  /* A long name gives way before what it says breaks inside a word. */
-  @media (max-width: 720px) {
-    .l {
-      grid-template-columns: 17px minmax(0, 1fr) fit-content(48%) 8px;
-    }
-    span {
-      overflow-wrap: break-word;
     }
   }
   @media (pointer: coarse) {

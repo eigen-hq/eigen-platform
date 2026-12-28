@@ -190,8 +190,11 @@ Bring your company here
 move microsoft 365 google workspace outlook exchange gmail onedrive sharepoint drive teams migrate migration import switch from
   umzug umziehen microsoft 365 google workspace outlook exchange gmail onedrive sharepoint drive teams migration importieren wechseln
 
-Set up your cell
-  Plattform einrichten
+All
+  Alles
+
+menu overview everything
+  menü übersicht alles menu
 
 [label] Guide
   Anleitung
@@ -201,3 +204,15 @@ Your assistant
 
 Your own apps
   Deine eigenen Apps
+
+Company
+  Firma
+
+Machines and AI
+  Server und KI
+
+[label] Start
+  Start
+
+Set up your cell
+  Plattform einrichten

@@ -141,9 +141,37 @@
   .dsec.dask{grid-template-columns:minmax(0,1fr)}
   .dsec>.ap-t{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* A list on a phone (E-1613): lines in one card, and what follows it as lines goes on in the same card. */
+.taplist{grid-column:1 / -1;min-width:0;overflow:hidden;border-radius:var(--r-lg);background:var(--surface)}
+:is(.dgrid,.dwrap.col)>.taplist+.taplist{margin-top:calc(-1*var(--s3));border-top-left-radius:0;border-top-right-radius:0}
+:is(.dgrid,.dwrap.col)>.taplist:has(+.taplist){border-bottom-left-radius:0;border-bottom-right-radius:0}
 @media (max-width:720px){
   .dsec>.ch{height:auto;min-height:20px;flex-wrap:wrap}
   .dwrap,.dgrid,.dh{padding-left:var(--s4);padding-right:var(--s4)}
+  /* A button is hit by a thumb, in passing (E-1613). */
+  :root{--h-b:44px}
+  .dsec .b{padding:0 16px}
+  .dsec{padding:var(--s4)}
+  /* The head says in red that something waits; a second frame around the first thing would only shout. */
+  .dn>.dsec.need,.dwrap>.dsec.need{box-shadow:none}
+  .dsec .prow .tr:has(>.b.p,>.b~.b){flex-basis:100%;margin-left:-44px;padding-top:var(--s2)}
+  .dsec .prow .tr>.b{flex:0 1 auto;justify-content:center}
+  .dsec .prow .tr>.b.p{flex:1 1 auto}
+  .dgrid{padding-bottom:0}
+  .dwrap.dtop,.dgrid.lead{margin-top:var(--s4)}
+  .dh{margin-top:var(--s5)}
+  .ds-b{margin:var(--s3) 0}
+  .ds-b b{font-size:var(--t-lead)}
+  .dlast{padding:0 var(--s1)}
+  .dlast .lk{display:inline-flex;align-items:center;min-height:44px}
+  /* What people come for stands before what I would do: the page's own steps first, a proposal after them. */
+  .rounds{order:-1}
+  /* What people come for, as round signs with a word under each: seen at once, hit without aiming. */
+  .rounds{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:var(--s2)!important;justify-items:center;margin:0;padding:var(--s2) 0}
+  .rounds>:is(a,button){display:grid!important;justify-items:center;align-content:start;gap:6px!important;width:100%;height:auto!important;min-height:0;padding:0!important;border:0;background:none!important;box-shadow:none;color:var(--ink)!important;font-size:var(--t-cap)!important;font-weight:500;line-height:1.25;text-align:center!important;white-space:normal!important;hyphens:auto;hyphenate-limit-chars:10 5 4;overflow-wrap:break-word}
+  .rounds>:is(a,button)>svg{order:-1;box-sizing:content-box;width:22px;height:22px;padding:15px;border-radius:50%;background:var(--surface);transition:transform var(--d1) var(--ease)}
+  .rounds>.p>svg{background:var(--ink);color:var(--bg-page)}
+  .rounds>:is(a,button):active>svg{transform:scale(.94)}
 }
 /* A picture outside a tile: black and white, and in color while the pointer is on it (as Tile does for its own). */
 .hue{--vk:var(--vrest,0%);--vz1:color-mix(in oklab,var(--g1) var(--vk),var(--viz));--vz2:color-mix(in oklab,color-mix(in oklch,var(--g1) 67%,var(--g2)) var(--vk),var(--viz));--vz3:color-mix(in oklab,color-mix(in oklch,var(--g1) 33%,var(--g2)) var(--vk),var(--viz));--vz4:color-mix(in oklab,var(--g2) var(--vk),var(--viz));--vizg:linear-gradient(90deg,var(--vz1),var(--vz2),var(--vz3),var(--vz4));transition:--vk .6s var(--ease)}

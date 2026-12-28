@@ -91,9 +91,6 @@ Bring your own
 , most used first
   , die meistgenutzten zuerst
 
-Find an app by its name or what it is for
-  App finden, nach Name oder Aufgabe
-
 Icons
   Symbole
 
@@ -138,6 +135,9 @@ none under way
 
 Last here: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}
   Zuletzt hier: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}
+
+Find an app by its name or what it is for
+  App finden, nach Name oder Aufgabe
 
 {title(a)} is disconnected from the network
   {title(a)} ist vom Netz getrennt

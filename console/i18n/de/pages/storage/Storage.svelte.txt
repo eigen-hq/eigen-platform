@@ -226,6 +226,9 @@ ${big(n.diskUsed!)} of ${big(n.disk)}, ${growth(n)}
 ${big(canGo)} can go right away
   ${big(canGo)} können sofort weg
 
+nothing to clean up
+  nichts aufzuräumen
+
 Nothing to clean up
   Es gibt nichts aufzuräumen
 

@@ -156,6 +156,7 @@
   }
   .of-t h2 {
     display: block;
+    margin: 0;
     padding-top: 3px;
     font-size: var(--t-lead);
     font-weight: 600;
@@ -198,12 +199,23 @@
     .of-t > :global(*) {
       grid-column: 2;
     }
+    .offer > :global(.m) {
+      align-self: start;
+    }
     .of-t > .of-b {
       grid-column: 1 / -1;
+      flex-wrap: nowrap;
     }
     .of-b .b:not(.back) {
       flex: none;
-      max-width: 100%;
+    }
+    .of-b .b.p:not(.back) {
+      flex: 1 1 0;
+      min-width: 0;
+      white-space: normal;
+      line-height: 1.2;
+      text-align: center;
+      justify-content: center;
     }
     .of-b .b.back {
       margin-left: auto;

@@ -1,0 +1,8 @@
+:is(.prow, .hold, .way)
+  =
+
+Show less
+  Weniger anzeigen
+
+All ${n}
+  Alle ${n}
