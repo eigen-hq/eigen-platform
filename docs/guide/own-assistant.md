@@ -36,14 +36,20 @@ By mail, write to its address from your own mail, the one your account has, or y
 - "What did I promise last week?"
 - "Compare three providers for our phones, with prices." It reads up on the web and recommends one, with its sources.
 - "Turn this price list into an offer for Weber, as a PDF." It makes the file, and you download it from its answer. PDF, Word, Excel and PowerPoint work.
+- "How did our sales go this year?" Where numbers say it better, it shows a chart in the answer. Press it to keep it.
 - "Find a table for four near the office on Friday evening." It looks, picks one and asks you before it books.
+- "Tell me when Weber answers", or "when the flight to Lisbon is under 200 euros". It keeps looking and tells you once.
 - "Leave the newsletters out of my morning mail." It keeps to it from then on.
 
 It works through the cell's MCP address, so it can use what you may use: the tools of your apps, what people shared with you in Knowledge, this guide, asking for software, and handing IT problems to the cell's agents. It searches the web and reads pages there, and links what an answer rests on (Guide: Let agents look things up on the web).
 
 It has a computer of its own in the cell, with the internet and a browser. There it calculates, runs programs and works on websites: it fills in a form, or gets a booking ready up to the last step. While it is at a website, "Watch" in the conversation on your start page shows its screen.
 
-Where a website wants a sign-in, you do it yourself: press "Take over" on that screen, sign in there, then press "Done", and it goes on. It waits meanwhile and sees nothing of what you type. The browser stays signed in, so next time it gets in without you.
+Where a website wants a sign-in, you do it yourself: press "Take over" on that screen, sign in there, then press "Done", and it goes on. On a phone the website fits your display. It waits meanwhile and sees nothing of what you type. The browser stays signed in, so next time it gets in without you.
+
+On workdays it looks twice more, at 11:00 and 14:00 with the usual quiet hours. New mail that needs an answer gets a draft. It writes to you only about what cannot wait until the next morning, such as a meeting that moved.
+
+What it writes by itself comes as a mail and stands as a conversation on your start page. Answer where it suits you.
 
 What waits for your yes in the platform is in the morning brief too, and the platform's own mail about it stays out, so you hear it once. It writes to you in your language (Guide: Choose your language). During quiet hours, 20:00 to 07:00 unless you change them, it starts nothing on its own; what you scheduled for a time runs then.
 

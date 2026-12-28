@@ -38,6 +38,9 @@ import (
 const (
 	// talkState names what is kept of a conversation in the shared state.
 	talkState = "talk/"
+	// talkUnasked begins the name of a conversation the assistant began
+	// (E-1625). One its person began has no 0 in it (rand.Text).
+	talkUnasked = "talk-0self"
 	// talkKept is for how long: past it a conversation reads the same, only
 	// how its last answer ended is not known any more.
 	talkKept = 30 * 24 * time.Hour
@@ -96,6 +99,8 @@ type myTalk struct {
 	ID    string    `json:"id"`
 	Title string    `json:"title"`
 	At    time.Time `json:"at"`
+	// Unasked: the assistant began it, with something it wrote by itself.
+	Unasked bool `json:"unasked,omitempty"`
 	// State: running, done, failed or stopped.
 	State string `json:"state"`
 	// Why says why the last answer failed.
@@ -496,7 +501,7 @@ func (t talkSession) view(k talkKeep, queued []string) myTalk {
 	if said, _, ok := strings.Cut("\n\n"+t.Preview, withFiles); ok {
 		t.Preview = strings.TrimSpace(said)
 	}
-	v := myTalk{ID: t.ID, Title: cmp.Or(strings.TrimSpace(t.Title), begin(t.Preview, 80)), At: unixTime(cmp.Or(t.Active, t.Started)), State: cmp.Or(k.End, "done"), Queued: queued}
+	v := myTalk{ID: t.ID, Unasked: strings.HasPrefix(t.ID, talkUnasked), Title: cmp.Or(strings.TrimSpace(t.Title), begin(t.Preview, 80)), At: unixTime(cmp.Or(t.Active, t.Started)), State: cmp.Or(k.End, "done"), Queued: queued}
 	if len(k.Runs) > 0 {
 		v.State, v.Waits = "running", len(queued) == len(k.Runs)
 	}

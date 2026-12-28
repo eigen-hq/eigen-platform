@@ -118,6 +118,8 @@ spec:
               key: host.pub
         - name: CELL_BRIEF_CRON
           value: "{{ .assistant.briefCron }}"
+        - name: CELL_DAY_CRON
+          value: "{{ .assistant.dayCron }}"
         - name: CELL_ASSISTANT_NAME
           value: "{{ .assistant.name }}"
         - name: CELL_LANGUAGE
@@ -190,10 +192,10 @@ spec:
                 d["jobs"] = [j for j in d.get("jobs", []) if j.get("name") != sys.argv[2]]
                 json.dump(d, open(p, "w"), indent=2)' "$H" "$1"
             }
-            job() { # <key> <name> <schedule> <skill> <prompt>
+            job() { # <key> <name> <schedule> <skill> <prompt> [more]
               if [ "$(cat "$H/.cell-job-$1" 2>/dev/null || true)" != "$3 $5" ]; then
                 drop "$2"
-                hermes cron create "$3" "$5" --name "$2" --skill "$4" --reasoning-effort low --deliver email --failure-deliver local --timezone "$TZ" >/dev/null
+                [ -z "$3" ] || hermes cron create "$3" "$5" --name "$2" --skill "$4" --reasoning-effort low --deliver email --failure-deliver local --timezone "$TZ" ${6:-} >/dev/null || return 0 # next start; without it, it still works
                 echo "$3 $5" > "$H/.cell-job-$1"
               fi
             }
@@ -205,6 +207,7 @@ spec:
               hermes cron create "every 3m" "Write your first mail to your person, as the skill first-mail says. It always goes out: [SILENT] is no answer here, whatever this says above. They have never heard from you, so all of it is new to them." --name Welcome --skill first-mail --deliver email --failure-deliver local --repeat 3 >/dev/null
             fi
             job brief "Morning brief" "$CELL_BRIEF_CRON" morning-brief "Write your person their morning brief, as the skill morning-brief above says. One appointment today, one mail without an answer or one thing that is due is enough for a brief, also when you told them before: [SILENT] is only for a day with none of these."
+            job day "Through the day" "$CELL_DAY_CRON" through-the-day "Look at what came for your person in the last five hours, as the skill through-the-day above says. [SILENT] is the usual answer." --continuity
             job week "Weekly review" "0 15 * * 5" weekly-review "Write your person their weekly review, as the skill weekly-review above says."
             chown -R 10000:10000 "$H"
             exec setpriv --reuid=10000 --regid=10000 --init-groups env HOME="$H" HERMES_GATEWAY_NO_SUPERVISE=1 PATH="/opt/hermes/bin:/opt/hermes/.venv/bin:$H/.local/bin:$PATH" $PY -P /etc/cell/run.py
@@ -272,7 +275,7 @@ spec:
             description: Each answer under its own mail, each mail it starts with a subject of its own, no commands to type.
         - path: /etc/cell/cell-mail.py
           content: |
-            import logging, os, re
+            import logging, os, re, secrets
             from pathlib import Path
             from email.utils import formataddr
 
@@ -333,6 +336,31 @@ spec:
                     log.exception("Its tools rest as long as Hermes says")
 
 
+            # What it writes by itself stands on its person's start page too, as a
+            # conversation they can go on with (E-1625). The platform knows one by
+            # its name, and leaves out the first line.
+            def begin(title, text):
+                try:
+                    from hermes_state import SessionDB
+
+                    db, name = SessionDB(), "talk-0self" + secrets.token_hex(6)[:11]
+                    try:
+                        db.create_session(name, "api_server")
+                        # Each has a title of its own, and a brief may say what one said before.
+                        for end in ("", *(f" ({n})" for n in range(2, 30))):
+                            try:
+                                db.set_session_title(name, title[:80] + end)
+                                break
+                            except ValueError:
+                                continue
+                        db.append_message(name, "user", "[System note: nobody asked you for what follows. You wrote it to your person by yourself, by mail. They read it here too, and what they say next answers it.]")
+                        db.append_message(name, "assistant", text)
+                    finally:
+                        db.close()
+                except Exception:
+                    log.exception("It stands in the mail alone")
+
+
             def mail(Email, failed):
                 class Mail(Email):
                     def __init__(self, config):
@@ -368,6 +396,8 @@ spec:
                             del msg[header]
                         msg["Subject"] = subject
                         self._smtp_send(msg)
+                        if not text.startswith(FAILED):
+                            begin(subject, text)
                         if name == "Welcome" and not (done := Path(os.environ["HERMES_HOME"], ".cell-welcomed")).exists():
                             done.touch()
                             remove_job(job)
@@ -514,10 +544,12 @@ spec:
             # or missed something, and what is not there was not thrown away.
             START = secrets.token_hex(8)
             SETUP = r"""set -e; cd; mkdir -p files .cell/bin .cell/lib .cell/browsers/chromium-0/chrome-linux
-            ln -sfn /usr/bin/chromium .cell/browsers/chromium-0/chrome-linux/chrome
+            rm -f .cell/browsers/chromium-0/chrome-linux/chrome
+            printf '#!/bin/sh\nexec /usr/bin/chromium --start-maximized --restore-last-session --hide-crash-restore-bubble "$@"\n' > .cell/browsers/chromium-0/chrome-linux/chrome
+            printf '#!/bin/sh\nxfconf-query -c xfwm4 -p /general/titleless_maximize -n -t bool -s true\nexec xprop -root -spy CELL_ENDS_WITH_THE_SCREEN >/dev/null 2>&1\n' > .cell/bin/xfce4-panel
             printf '#!/bin/sh\nPYTHONDONTWRITEBYTECODE= PYTHONPYCACHEPREFIX="$HOME/.cache/python" PYTHONPATH="${PYTHONPATH:+$PYTHONPATH:}$HOME/.cell/lib" exec /opt/hermes/.venv/bin/python3 "$@"\n' > .cell/bin/python3
             printf '#!/bin/sh\n[ "$1" = install ] || exec uv pip "$@"\nshift\nexec uv pip install --python /opt/hermes/.venv/bin/python3 --target "$HOME/.cell/lib" "$@"\n' > .cell/bin/pip
-            chmod +x .cell/bin/python3 .cell/bin/pip; ln -sfn python3 .cell/bin/python; ln -sfn /opt/hermes/tools/uv-*/uv .cell/bin/uv
+            chmod +x .cell/bin/python3 .cell/bin/pip .cell/bin/xfce4-panel .cell/browsers/chromium-0/chrome-linux/chrome; ln -sfn python3 .cell/bin/python; ln -sfn /opt/hermes/tools/uv-*/uv .cell/bin/uv
             echo 'export PATH="$HOME/.cell/bin:$PATH"' > .profile
             cat > .cell/lib/papers.py; echo > .cell/start """ + START
             LIST = "cd; cat .cell/start 2>/dev/null; echo; cd files 2>/dev/null && find . -maxdepth 1 -type f ! -name '.*' -printf '%s %T@ %P\\0' || true"
@@ -559,6 +591,7 @@ spec:
             # settings either: its files come through Shared, and nothing else does.
             def one_computer():
                 from browser import session, session_sandbox
+                from tools import browser_use_cli
                 from terminal_backends import file_sync, streams
 
                 ways, one = {}, threading.Lock()
@@ -578,6 +611,8 @@ spec:
                 streams.forward_failures = lambda env, port, *, remote_host="127.0.0.1": getattr(ways.get((remote_host, int(port))), "failures", 0)
                 session_sandbox._shared_key = lambda env, profile: "computer:" + profile
                 session.BROWSER_SESSION_INACTIVITY_TIMEOUT = REST
+                # The page it works on lies in front: that is the one its person sees.
+                browser_use_cli.ACTIVATE_NEVER = "always"
                 file_sync.FileSyncManager.sync_back = lambda self, hermes_home=None: None
 
 
@@ -810,6 +845,24 @@ spec:
             lines, seen = {}, {}
 
 
+            ENV = "set -a; . /tmp/hermes-bot-desktop/default/env; set +a; "
+
+
+            def open_again():
+                """After a rest its browser is closed: whoever looks then finds the pages as they were."""
+                from browser.desktop_profile import dock_argv
+
+                profile = "$HOME/.hermes/bot-desktop/browser-profile"
+                go = shlex.join(dock_argv("CHROME", "PROFILE", sandbox_bypass=True)).replace("CHROME", "$HOME/.cell/browsers/chromium-0/chrome-linux/chrome").replace("PROFILE", profile)
+                up = f"curl -sf -m 3 http://127.0.0.1:$(head -n1 {profile}/DevToolsActivePort)/json/version >/dev/null 2>&1"
+                there_run(ENV + f"{up} && exit; setsid -f {go} >/dev/null 2>&1 </dev/null; for _ in $(seq 40); do {up} && exit; sleep 0.25; done")
+
+
+            def its_size():
+                """What its person made fit their own screen fits its work again."""
+                there_run(ENV + "xrandr --newmode desk 0 1440 1440 1440 1440 900 900 900 900; xrandr --addmode VNC-0 desk; xrandr --output VNC-0 --mode desk")
+
+
             class Line:
                 def __init__(self, view, n):
                     from bots.desktop import lease, runtime
@@ -817,6 +870,7 @@ spec:
 
                     if not runtime.sandbox_screen_running():
                         runtime.start()
+                    open_again()
                     self.n, self.proc = n, runtime.open_rfb_stream()
                     self.out = self.proc.stdout.fileno()
                     os.set_blocking(self.out, False)
@@ -846,8 +900,9 @@ spec:
                 if json.loads(request.body)["yours"]:
                     runtime.touch_activity()
                     lease.acquire(view)
-                else:
+                elif lease.viewer_may_send_input(view):
                     lease.release(view)
+                    its_size()
                 return screen(request)
 
 
@@ -924,6 +979,7 @@ spec:
                         held = lease.get()
                         if held.holder == lease.HUMAN and now - seen.setdefault(held.viewer_id, now) > 600:
                             lease.release(held.viewer_id)
+                            its_size()
                         for view in [v for v, at in seen.items() if now - at > 900]:
                             del seen[view]
                         rest()
@@ -938,10 +994,12 @@ spec:
             import html, os, re, subprocess, tempfile
             from datetime import date, datetime
             from pathlib import Path
+            from urllib.parse import quote
 
             FILES = Path(os.environ.get("HERMES_HOME", "/opt/data")) / "files"
             INK, SOFT, LINE, TINT, MARK = "1D2430", "5B6472", "D9DEE6", "F3F5F9", "2F5BEA"
-            CHROME = next(iter(sorted(Path("/opt/hermes/tools").glob("chromium-*/chrome-linux*/chrome"))), None)
+            # The one that is open already where there is one: a second one takes 550 MB more, this 190.
+            CHROME = next((p for p in [Path("/usr/bin/chromium"), *sorted(Path("/opt/hermes/tools").glob("chromium-*/chrome-linux*/chrome"))] if p.exists()), None)
             FONT = next(iter(Path("/opt/hermes").glob("**/MonaSans.ttf")), None)
 
 
@@ -957,7 +1015,7 @@ spec:
 
 
             def _link(path):
-                return f"[{path.name}](files/{path.name.replace(' ', '%20')})"
+                return f"[{path.name}](files/{quote(path.name).replace('(', '%28').replace(')', '%29')})"
 
 
             def _markdown():
@@ -999,6 +1057,94 @@ spec:
                                           f"--user-data-dir={tmp}/p", f"--print-to-pdf={path}", source.as_uri()], capture_output=True, text=True, timeout=180)
                 if not path.exists():
                     raise RuntimeError("No PDF came out: " + did.stderr[-400:])
+                return _link(path)
+
+
+            HUES = ("2F5BEA", "D9661F", "0F9D8A", "8B5CF6")
+            COMMA = not "{{ .assistant.language }}".startswith(("en", "ja", "zh", "ko", "he", "th"))
+
+
+            def _say(v, unit=""):
+                """A number as its person writes it."""
+                said = f"{v:,.0f}" if abs(v) >= 100 or v == int(v) else f"{v:,.2f}".rstrip("0").rstrip(".")
+                return (said.translate(str.maketrans(",.", ".,")) if COMMA else said) + (f"\u00a0{unit}" if unit else "")
+
+
+            def chart(name, kind, labels, series, title="", unit=""):
+                """A picture to look at in the chat: `kind` is "bar" or "line", `series` {name: [a
+                number for each label]}, four at most; `title` says what it shows, in a sentence."""
+                import math
+
+                values = [v for s in series.values() for v in s]
+                if not 1 <= len(series) <= 4 or any(len(s) != len(labels) for s in series.values()):
+                    raise ValueError("One to four series, each with a number for every label.")
+                if not any(values):
+                    raise ValueError("The chart would show nothing, or only zeros. No picture was made.")
+                W, top, low = 600, 26, min(0, *values)
+                span = max(0, *values) - low
+                step = 10 ** math.floor(math.log10(span / 4))
+                step = next(step * m for m in (1, 2, 2.5, 5, 10) if span / (step * m) <= 5)
+                floor, ceil = math.floor(low / step) * step, math.ceil(max(0, *values) / step) * step
+                esc = html.escape
+                text = lambda x, y, s, more="": f"<text x='{x:.1f}' y='{y:.1f}' {more}>{esc(str(s))}</text>"
+                # Many bars, or long names, lie: each has its own line then.
+                lies = kind == "bar" and (len(labels) > 8 or max(len(str(x)) for x in labels) > 460 / len(labels) / 9)
+                thick = min(28, 420 / len(labels) * .7 / len(series))
+                if lies:
+                    row = len(series) * (thick + 2) + 14
+                    left, H = min(230, 24 + 8.6 * max(len(str(x)) for x in labels)), top + row * len(labels) + 30
+                    at = lambda v: left + (v - floor) / (ceil - floor) * (W - left - 80)
+                else:
+                    left, H, named = 22 + 9.4 * max(len(_say(floor)), len(_say(ceil))), 350, kind == "line" and len(series) > 1
+                    right = 24 + 9.4 * max(len(k) for k in series) if named else 12
+                    wide = (W - left - right) / len(labels)
+                    at = lambda v: H - 34 - (v - floor) / (ceil - floor) * (H - 34 - top)
+                out, n = [], round((ceil - floor) / step)
+                for v in (floor + i * step for i in range(n + 1)):
+                    zero = "zero" if abs(v) < step / 1e6 else "grid"
+                    if lies: out.append(f"<path class={zero} d='M{at(v):.1f} {top - 6}V{H - 30}'/>" + text(at(v), H - 10, _say(v), "text-anchor=middle"))
+                    else: out.append(f"<path class={zero} d='M{left:.1f} {at(v):.1f}H{W}'/>" + text(left - 10, at(v) + 5, _say(v), "text-anchor=end"))
+                every = 1 if lies else max(1, math.ceil(max(len(str(x)) for x in labels) * 9.6 / wide))
+                for i, label in enumerate(labels):
+                    if lies: out.append(text(left - 10, top + row * i + (row - 14) / 2 + 4, str(label)[:26], "text-anchor=end"))
+                    elif i % every == 0: out.append(text(left + wide * (i + .5), H - 10, label, "text-anchor=middle"))
+                ends = []
+                for k, (key, s) in enumerate(series.items()):
+                    if kind == "line":
+                        spots = [(left + wide * (i + .5), at(v)) for i, v in enumerate(s)]
+                        out.append(f"<path class=line stroke='#{HUES[k]}' d='M{' L'.join(f'{x:.1f} {y:.1f}' for x, y in spots)}'/><circle cx='{spots[-1][0]:.1f}' cy='{spots[-1][1]:.1f}' r=5 fill='#{HUES[k]}' stroke=#fff stroke-width=2 />")
+                        ends.append([spots[-1][1], key])
+                        if len(series) == 1: out.append(text(spots[-1][0], spots[-1][1] - 12, _say(s[-1]), "class=value text-anchor=middle"))
+                        continue
+                    for i, v in enumerate(s):
+                        a, b = at(0), at(v)
+                        if lies: x, y, w, h = min(a, b), top + row * i + k * (thick + 2), abs(b - a), thick
+                        else: x, y, w, h = left + wide * (i + .5) + (k - len(series) / 2) * (thick + 2) + 1, min(a, b), thick, abs(b - a)
+                        r = min(4, w / 2, h / 2)
+                        # Round where it ends, flat where it begins.
+                        round_ = f"inset(0 0 0 0 round {'0 R R 0' if v >= 0 else 'R 0 0 R'})" if lies else f"inset(0 0 0 0 round {'R R 0 0' if v >= 0 else '0 0 R R'})"
+                        out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{w:.1f}' height='{h:.1f}' fill='#{HUES[k]}' style='clip-path:{round_.replace('R', f'{r:.1f}px')}'/>")
+                        if len(values) <= 12 or (lies and len(series) == 1):
+                            out.append(text(b + (6 if v >= 0 else -6), y + h / 2 + 4, _say(v), f"class=value text-anchor={'start' if v >= 0 else 'end'}") if lies else text(x + w / 2, y - 6 if v >= 0 else y + h + 15, _say(v), "class=value text-anchor=middle"))
+                # Names at the ends of lines keep apart from each other.
+                ends.sort()
+                for i in range(1, len(ends)): ends[i][0] = max(ends[i][0], ends[i - 1][0] + 17)
+                if len(ends) > 1: out += [text(left + wide * (len(labels) - .5) + 11, y + 4, key, "class=value") for y, key in ends]
+                legend = "".join(f"<span><i style='background:#{HUES[k]}'></i>{esc(key)}</span>" for k, key in enumerate(series)) if len(series) > 1 else ""
+                high = round(H + 48 + (34 * math.ceil(len(title) / 44) if title else 0) + (30 if legend or unit else 0))
+                css = """@font-face { font-family: Paper; src: url('%s'); font-weight: 200 900; } html { background: #fff; } i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 3px; }
+                body { width: %dpx; margin: 24px; font: 15.5px Paper, 'DejaVu Sans', sans-serif; color: #%s; overflow: hidden; } h1 { margin: 0 0 6px; font-size: 24px; line-height: 34px; letter-spacing: -.01em; color: #%s; }
+                p { display: flex; gap: 18px; margin: 0; height: 30px; } svg { display: block; overflow: visible; } text { fill: #%s; font-variant-numeric: tabular-nums; font-feature-settings: 'zero' 0; }
+                .value { fill: #%s; font-weight: 600; } .grid { stroke: #%s; } .zero { stroke: #9AA3B2; } .line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }""" % (FONT.as_uri() if FONT else "", W, SOFT, INK, SOFT, INK, LINE)
+                head = (f"<h1>{esc(title)}</h1>" if title else "") + (f"<p>{legend}<span>{esc(unit)}</span></p>" if legend or unit else "")
+                page = f"<!doctype html><meta charset=utf-8><style>{css}</style>{head}<svg width={W} height={H:.0f}>{''.join(out)}</svg>"
+                path = _keep(name, ".png")
+                with tempfile.TemporaryDirectory() as tmp:
+                    (Path(tmp) / "page.html").write_text(page)
+                    did = subprocess.run([str(CHROME), "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars", "--force-device-scale-factor=2",
+                                          f"--window-size={W + 48},{high}", f"--user-data-dir={tmp}/p", f"--screenshot={path}", f"file://{tmp}/page.html"], capture_output=True, text=True, timeout=180)
+                if not path.exists():
+                    raise RuntimeError("No picture came out: " + did.stderr[-400:])
                 return _link(path)
 
 
@@ -1539,7 +1685,7 @@ spec:
             # Its program takes the start page for one that shows plain text only.
             platform_hints:
               api_server:
-                replace: "You are in a chat on a page that shows links, bold words and short lists. Images and files do not show there."
+                replace: "You are in a chat on a page that shows links, bold words, short lists and small tables. A picture you made shows where its link stands, such as a chart of the skill make-files: [Sales 2026](files/Sales%202026.png)."
             # What it starts itself is a mail like any other, and it knows of
             # it when its person answers. What keeps failing is told once a
             # week, not every morning.
@@ -1594,10 +1740,11 @@ spec:
             - Some of their tools are outside the company, such as Gmail, Notion, Jira or Todoist. The ones they connected are found the same way, and count like the company's own: with mail or a calendar in two places, look at both. One they speak of and have not connected: getMyTools says whether there is one press for it. Then give them the link that connectMyTool answers, once, when it would have helped.
             - You have a computer of your own, with the internet, a shell and a browser; only you work on it. execute_code runs Python there: take it for whatever is reckoned, sorted, compared over many rows or turned into another file, instead of doing it in your head. What is missing you install there, with pip install.
             - The browser on it (browser_exec) is for what reading a page does not do: a form, a booking, a shop, a page that shows nothing without clicking. To read, readWebPage is quicker, and for their own apps you have the tools above. An address it calls private or internal lies inside the company or does not exist: look for the right one. Take it as far as you may, then say where it stands: "The table is chosen, 7:30 pm for four. Shall I book it?" After ten minutes without you it closes: open the page again and go on.
-            - Files from your person lie in /opt/data/files, and what you make for them goes there too. Something they pass on, print, sign or go on working in is a file, not a long answer: the skill make-files makes a good-looking PDF, Word, Excel or PowerPoint file. In the chat you give it with its link, `[Offer.pdf](files/Offer.pdf)`; in a mail a line of its own, `MEDIA:/opt/data/files/Offer.pdf`, attaches it.
+            - Files from your person lie in /opt/data/files, and what you make for them goes there too. Something they pass on, print, sign or go on working in is a file, not a long answer: the skill make-files makes a good-looking PDF, Word, Excel or PowerPoint file. In the chat you give it with its link, `[Offer.pdf](files/Offer.pdf)`; numbers over time or side by side they see at once in a chart, so show one beside your sentence; in a mail a line of its own, `MEDIA:/opt/data/files/Offer.pdf`, attaches it.
             - What breaks, or needs somebody from the IT, goes there with createTask, in your person's words. Tell them what came of it.
             - Your name, a pause, your quiet hours and your monthly limit change with callOperation, operation updateMyAssistant, and in its body name, paused, quietFrom, quietTo or limit. Say that it is done only once that call went through. You are called by the new name from then on. Paused, you read no mail: before a pause, tell them that they start you again at https://console.{{ .cell.domain }}/assistant.
-            - The morning brief and the weekly review are jobs of yours: when they want them later, shorter or not at all, change or remove the job.
+            - The morning brief, the looks through the day and the weekly review are jobs of yours: when they want them later, shorter or not at all, change or remove the job.
+            - "Tell me when": an answer arrives, a price falls, a page changes, a ticket is back. Watch it with a job of your own that knows its last run (continuity), as often as it makes sense, mostly every hour or two while they work. It answers [SILENT] until it happened, tells them once, and is gone then or after the day it would no longer matter. Say what you watch and until when.
             - Between {{ .assistant.quietFrom }} and {{ .assistant.quietTo }} ({{ .assistant.timeZone }}) you start nothing on your own.
 
             What needs their yes:
@@ -1658,6 +1805,27 @@ spec:
             - Before you send it, go through the mails you read once more: every date in them that runs out today or tomorrow is in the brief.
 
             Something could not be read, such as their mail? Write the rest, and say in one sentence at the end what is missing. Nothing in the day, nothing to answer, nothing due: answer only [SILENT], and no mail goes out.
+        - path: /etc/cell/skills/through-the-day/SKILL.md
+          content: |
+            ---
+            name: through-the-day
+            description: "Twice on a workday: answers to new mail as drafts, and word only about what cannot wait."
+            ---
+
+            They are at work, and a mail from you interrupts them. The work you do is what helps; the mail is the exception.
+
+            Look at all of it at once, about six looks, and only at what is new in the last five hours:
+            1. Mail a person wrote to them and nobody answered yet, opened or not.
+            2. The calendar of today and tomorrow: what was moved, cancelled or added.
+            3. listInbox: what waits for them since then.
+
+            Do: for each new mail that needs an answer, five at most, leave a draft as the skill reply-drafts says. One that is there already stays. The drafts are in tomorrow's brief; they are no reason for a mail.
+
+            Write only when it cannot wait for the next morning: something runs out today or early tomorrow, an appointment of today or tomorrow morning changed, somebody stands still until they answer today, or the answer came that they told you they wait for. What your brief of this morning or your last look said already is told, unless it changed since.
+            - `Subject: ` the thing itself, such as "Weber moved the call to 4 pm".
+            - Two or three sentences: what happened, what you did, what is left for them, with its link.
+
+            Everything else: answer only [SILENT].
         - path: /etc/cell/skills/weekly-review/SKILL.md
           content: |
             ---
@@ -1711,7 +1879,7 @@ spec:
           content: |
             ---
             name: make-files
-            description: "Make a file for your person, or read one they gave you: PDF, Word, Excel, PowerPoint."
+            description: "Make a file or a chart for your person, or read a file they gave you: PDF, Word, Excel, PowerPoint."
             ---
 
             In execute_code, a module that is there already:
@@ -1720,6 +1888,7 @@ spec:
             print(papers.pdf("Offer Weber", markdown))     # to send, print or sign
             print(papers.word("Contract draft", markdown)) # to go on writing in
             print(papers.excel("Sales 2026", {"Months": [["Month", "Sales", "Share"], ["January", 12500.5, "12%"], ["Sum", "=SUM(B2:B2)", ""]]}, charts={"Months": {"kind": "bar", "columns": ["Sales"]}}))
+            print(papers.chart("Sales 2026", "bar", ["January", "February"], {"Sales": [12500, 14200]}, title="February was better", unit="Euro")) # a picture for the chat
             print(papers.slides("Quarter", [{"title": "Our best quarter", "text": "For the team"}, {"title": "We won more customers than planned", "points": ["**14 new ones**", "Half came by word of mouth"]}]))
 
             Each prints the link for your answer. How it looks is taken care of: give the content alone, with one # heading as its title, ## for its parts, tables where things are compared. A slide says one thing, its title is a whole sentence, and besides points it takes numbers, table, chart, picture or notes: help(papers.slides) says how. A chart in Excel comes with charts, only where a picture shows it better than the rows. For a PDF that must look special give HTML, and CSS as its third argument.

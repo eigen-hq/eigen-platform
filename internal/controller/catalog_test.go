@@ -47,7 +47,7 @@ func TestCatalogRenders(t *testing.T) {
 			"models": map[string]any{"names": map[string]any{"assistant": "m", "default": "m", "create": "m", "fast": "m"}, "openaiUrl": "http://models/v1", "secretName": "models"},
 			"speech": map[string]any{"url": "http://models/v1", "secretName": "models", "transcriptionModel": cell.TranscriptionModel, "speechModel": cell.SpeechModel},
 			"assistant": map[string]any{"name": "Ada", "client": "c", "mcpUrl": "https://mcp.cell.test/mcp", "person": "p@cell.test", "allowed": "p@cell.test", "personName": "P", "language": "de",
-				"quietFrom": "20:00", "quietTo": "07:00", "briefCron": "0 7 * * 1-5", "timeZone": "UTC"},
+				"quietFrom": "20:00", "quietTo": "07:00", "briefCron": "0 7 * * 1-5", "dayCron": "0 11,14 * * 1-5", "timeZone": "UTC"},
 			"malwareScan": map[string]any{"host": "scan", "icapPort": "1344"},
 			"context":     map[string]any{"url": "http://context", "secretName": "context"},
 			"mailboxes":   map[string]any{"imapHost": "mail.cell.test", "imapPort": "993", "smtpHost": "mail.cell.test", "smtpPort": "465", "domain": "cell.test", "scope": "mail"},

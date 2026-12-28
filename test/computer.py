@@ -1,13 +1,13 @@
 """The two halves of test/computer.sh that run in the assistant's own image:
 render writes the manifest's files as an app gets them, play is the AI model
 that asks for one tool after the other, and says what each answered."""
-import json, os, re, sys, threading, time, urllib.error, urllib.request
+import json, os, re, struct, sys, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY = "key-of-this-test-123"
 VALUES = {
     "app.version": "", "assistant.timeZone": "Europe/Berlin", "assistant.allowed": "lea@example.test", "assistant.person": "lea@example.test",
-    "assistant.personName": "Lea", "assistant.briefCron": "0 7 * * 1-5", "assistant.name": "Mika", "assistant.language": "de",
+    "assistant.personName": "Lea", "assistant.briefCron": "0 7 * * 1-5", "assistant.dayCron": "0 11,14 * * 1-5", "assistant.name": "Mika", "assistant.language": "de",
     "assistant.mcpUrl": "http://127.0.0.1:9998/mcp", "mail.username": "mika@example.test", "mail.host": "127.0.0.1", "mail.imapPort": "9993",
     "mail.port": "9465", "models.openaiUrl": "http://127.0.0.1:9999/v1", "cell.domain": "example.test",
     "computer.host": "computer", "computer.port": "2222", "computer.user": "user",
@@ -107,6 +107,7 @@ def works(site, title):
     papers = "import papers\nprint(papers.pdf('Offer', '# Offer'))\nprint(papers.excel('Sales', {'M': [['a', 'b'], ['x', 2]]}))"
     got = play([["terminal", {"command": "echo six times seven is $((6*7)); dmesg | head -1"}], ["execute_code", {"code": papers}],
                 browse(site), browse("http://inside.example.com/"), browse("http://10.0.0.7/")])
+    shown = play([["execute_code", {"code": "import papers\nprint(papers.chart('Sales', 'bar', ['January', 'February'], {'Sales': [2, 3]}))"}]])
     zeros = "import papers\npapers.excel('Zeros', {'Offer': [['a', 'b'], ['x', 2]], 'Chart': [['a', 'b'], ['x', '=E2']]}, charts={'Chart': {'kind': 'bar'}})"
     # Another conversation, with pages that each hold much, and a program that wants more than there is.
     heavy = ["browser_exec", {"code": f"new_tab({site!r})\nwait_for_load()\njs('window.held = Array.from({{length: 90}}, () => new Uint8Array(1 << 20).fill(1)); 1')\nprint(page_info())"}]
@@ -116,7 +117,8 @@ def works(site, title):
     return [
         ("a command runs on its computer", "seven is 42" in got[0], got[0]),
         ("its own Python makes files", "Offer.pdf" in got[1] and "Sales.xlsx" in got[1], got[1]),
-        ("they come back to it", {"Offer.pdf", "Sales.xlsx"} <= {f["name"] for f in files}, files),
+        ("a chart is a picture", "Sales.png" in shown[0], shown),
+        ("they come back to it", {"Offer.pdf", "Sales.xlsx", "Sales.png"} <= {f["name"] for f in files}, files),
         ("its browser opens a website", title in got[2], got[2]),
         ("not a name that leads inside", "private or internal" in got[3], got[3]),
         ("nor an address inside", "private or internal" in got[4], got[4]),
@@ -127,6 +129,49 @@ def works(site, title):
         ("what wants too much ends, and it is told why", "were used up" in more[5], more[5]),
         ("the computer stays", "still 42" in more[6], more[6]),
         ("it answers others meanwhile", max(slow) < 5, max(slow)),
+    ]
+
+
+def watch(site, _):
+    """Its person looks after it rested: what was open is back, fits their phone
+    while they have it, and is as wide as before for its work."""
+    desk = "/plugins/cell-desk/screen"
+
+    def look(n):
+        """The size of the picture, and the line that stays open for more."""
+        got = b""
+
+        def until(size, send=b""):
+            nonlocal got
+            if send:
+                urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:8642{desk}/input?view=p&n={n}", method="POST", data=send,
+                                                              headers={"Authorization": "Bearer " + KEY}), timeout=60).read()
+            while len(got) < size:
+                got += ask("GET", f"{desk}/picture?view=p&n={n}")[1]
+            now, got = got[:size], got[size:]
+            return now
+
+        got = ask("GET", f"{desk}/picture?view=p&n={n}&new=1")[1]
+        until(12)
+        until(2, b"RFB 003.008\n")
+        until(4, b"\1")
+        width, height = struct.unpack(">HH", until(24, b"\1")[:4])
+        return (width, height), until
+
+    before, _ = look(1)
+    had = json.loads(ask("PUT", desk + "?view=p", {"yours": True})[1])["hands"]
+    _, more = look(2)
+    more(0, struct.pack(">BxHi", 2, 1, -308))  # it can take another size
+    more(0, struct.pack(">BxHHBxIHHHHI", 251, 500, 900, 1, 0, 0, 0, 500, 900, 0))
+    time.sleep(2)
+    during, _ = look(3)
+    ask("PUT", desk + "?view=p", {"yours": False})
+    time.sleep(1)
+    after, _ = look(4)
+    return [
+        ("its person takes the screen over", had == "you", had),
+        ("then it is as large as theirs", during == (500, 900), during),
+        ("and before and after as its work needs it", before == after == (1440, 900), (before, after)),
     ]
 
 
@@ -145,7 +190,7 @@ if __name__ == "__main__":
         sys.exit()
     threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 9999), Model).serve_forever, daemon=True).start()
     bad = 0
-    for what, ok, answer in {"works": works, "without": without}[sys.argv[1]](*sys.argv[2:]):
+    for what, ok, answer in {"works": works, "watch": watch, "without": without}[sys.argv[1]](*sys.argv[2:]):
         print("ok  " if ok else "FAIL", what, "" if ok else f": {str(answer)[:1500]}")
         bad += not ok
     sys.exit(bool(bad))

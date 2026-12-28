@@ -79,7 +79,7 @@ func (a *App) Values() map[string]any {
 		{"certificate", n.Certificate, "certFile keyFile secretName version"},
 		{"mail", n.Mail, mail},
 		{"mailboxes", n.Mailboxes, "imapHost imapPort smtpHost smtpPort domain scope"},
-		{"assistant", s.IsAssistant(), "name client mcpUrl person allowed personName language quietFrom quietTo briefCron timeZone"},
+		{"assistant", s.IsAssistant(), "name client mcpUrl person allowed personName language quietFrom quietTo briefCron dayCron timeZone"},
 		{"database", n.Database != nil || n.SharedDatabase != "", "host port name user secretName scheme"},
 		{"cache", n.Cache != nil, "host port secretName"},
 		{"computer", n.Computer != nil && s.Source.Image != nil, "host port user home secretName"},

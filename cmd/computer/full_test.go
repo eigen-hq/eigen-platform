@@ -3,7 +3,9 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestLargest(t *testing.T) {
@@ -39,5 +41,17 @@ func TestLargest(t *testing.T) {
 	put("memory/memory.usage_in_bytes", "8\n")
 	if got := memoryHeld(dir); got != 8 {
 		t.Errorf("holds %d, not 8", got)
+	}
+}
+
+// What ran beside it and failed for a reason of its own hears nothing of it.
+func TestOutOfMemory(t *testing.T) {
+	ranOut.Store(time.Now().UnixNano())
+	defer ranOut.Store(0)
+	if got := outOfMemory(1536<<20, 137); !strings.Contains(got, "1536 MB") {
+		t.Errorf("the one that ended: %q", got)
+	}
+	if got := outOfMemory(1536<<20, 1); got != "" {
+		t.Errorf("another one: %q", got)
 	}
 }

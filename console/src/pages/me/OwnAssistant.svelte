@@ -160,7 +160,7 @@
   // What it does by itself from the first day.
   const does = $derived([
     ["calendar", "Prepares your day", `Monday to Friday at ${mine ? hh(until) : "07:00"}`],
-    ["mail", "Drafts your replies", "You read them and press send"],
+    ["mail", "Drafts your replies", "Three times a day. You press send."],
     ["check", "Keeps track of what is open", "A review every Friday"],
   ] as const);
 </script>

@@ -43,8 +43,8 @@ func mailSends(app *cellv1.App) bool {
 // assistantData is what an assistant's templates see as .assistant
 // (E-503): its client at the identity, the MCP gateway, its person (home
 // address, name and the language they read), its quiet hours, the cron
-// schedule of its morning brief (their end, on workdays) and the cell's time
-// zone.
+// schedule of its morning brief (their end, on workdays), that of its looks
+// through the day and the cell's time zone.
 func (r *AppReconciler) assistantData(ctx context.Context, app *cellv1.App, cfg cell.Config) (map[string]any, error) {
 	set, err := cell.LoadAssistants(ctx, r)
 	if err != nil {
@@ -70,7 +70,28 @@ func (r *AppReconciler) assistantData(ctx context.Context, app *cellv1.App, cfg 
 	return map[string]any{"name": cmp.Or(app.Spec.Title, app.Name), "client": keycloak.AssistantPrefix + app.Name, "mcpUrl": "https://" + cfg.Host("mcp") + "/mcp",
 		"person": person.addrs[0], "allowed": strings.Join(person.addrs, ","), "personName": person.name, "language": cmp.Or(person.language, company, cell.Languages[0]), "quietFrom": from, "quietTo": to,
 		"briefCron": fmt.Sprintf("%d %d * * 1-5", atoi(to[3:]), atoi(to[:2])),
+		"dayCron":   dayCron(from, to),
 		"timeZone":  loc.String()}, nil
+}
+
+// dayCron is when an assistant looks at what came since its brief: four and
+// seven hours after it on workdays, never in its quiet hours, "" when both
+// would be (E-1624).
+func dayCron(from, to string) string {
+	minutes := func(s string) int { return atoi(s[:2])*60 + atoi(s[3:]) }
+	const day = 24 * 60
+	awake := (minutes(from) - minutes(to) + day) % day
+	var at []string
+	for _, after := range []int{4 * 60, 7 * 60} {
+		// Past midnight it would be the next day of the week.
+		if t := minutes(to) + after; (after < awake || awake == 0) && t < day {
+			at = append(at, strconv.Itoa(t/60))
+		}
+	}
+	if len(at) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d %s * * 1-5", atoi(to[3:]), strings.Join(at, ","))
 }
 
 // atoi is the number of s's digits; quiet hours are checked times.

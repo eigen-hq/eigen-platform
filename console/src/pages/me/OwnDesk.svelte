@@ -55,7 +55,7 @@
     busy = "";
   }
 
-  const title = ({ name }: S["Routine"]) => (/^morning brief$/i.test(name) ? "Morning brief" : /^weekly review$/i.test(name) ? "Weekly review" : name);
+  const title = ({ name }: S["Routine"]) => (/^morning brief$/i.test(name) ? "Morning brief" : /^weekly review$/i.test(name) ? "Weekly review" : /^through the day$/i.test(name) ? "Through the day" : name);
   const at = (id: string) => ({ params: { path: { id } } });
   let started = $state("");
   const runNow = (r: S["Routine"]) =>

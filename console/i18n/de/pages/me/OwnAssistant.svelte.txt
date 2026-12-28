@@ -64,8 +64,8 @@ Monday to Friday at ${mine ? hh(until) : "07:00"}
 Drafts your replies
   Schreibt Antworten vor
 
-You read them and press send
-  Du liest sie und schickst sie ab
+Three times a day. You press send.
+  Dreimal am Tag. Du klickst auf Senden.
 
 Keeps track of what is open
   Behält im Blick, was offen ist
