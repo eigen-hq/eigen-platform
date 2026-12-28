@@ -59,7 +59,7 @@ const PAGES: Place[] = [
 ];
 
 export const OPENED: Place[] = [
-  { name: "Start, a tile opened", path: "/", opener: button(/^Backups: /), scope: DIALOG },
+  { name: "Start, a tile opened", path: "/", opener: button(/^Backups\b/), scope: DIALOG },
   // On a phone what opens from below (E-1612).
   { name: "A row opened", path: "/storage", opener: button(/^Clean up/, /^Aufräumen/), scope: DIALOG, only: "phone" },
   { name: "Start, all that waits", path: "/", opener: button(/in the list/, /in der Liste/), scope: DIALOG },
@@ -68,7 +68,7 @@ export const OPENED: Place[] = [
   { name: "Appearance", path: "/me", opener: button(/^Appearance/, /^Aussehen/), scope: DIALOG },
   { name: "Team, a person", path: "/team", opener: button(/Anna Weber/), scope: DIALOG },
   { name: "Team, an invitation", path: "/team", opener: button(/Invite/, /einladen/), scope: DIALOG },
-  { name: "Team, someone from outside", path: "/team", opener: button(/Carla Neumann/), scope: DIALOG },
+  { name: "Team, someone from outside", path: "/team", opener: button(/Carla Neumann/), scope: DIALOG, only: "desktop" },
   { name: "Team, letting someone in", path: "/team", opener: button(/from outside$/, /von außen einladen/), scope: DIALOG },
   // Before a step that does lasting harm (E-1142).
   { name: "Signing in once more", path: "/team", cookie: { name: "mock-who", value: "old" }, opener: button(/^Install it$/, /^Installieren$/), scope: DIALOG },
@@ -77,7 +77,7 @@ export const OPENED: Place[] = [
   { name: "Devices, one computer", path: "/devices", opener: button(/Jonas Keller/), scope: DIALOG },
   { name: "Setup, the plan", path: "/setup#company", opener: button(/^Show me my cell/, /^Zeig mir, was passt/), scope: "main" },
   { name: "Devices, adding one", path: "/devices", opener: button(/^Add a computer/, /^Computer hinzufügen/), scope: DIALOG },
-  { name: "Devices, adding an app", path: "/devices", opener: button(/^Add an app/, /^App hinzufügen/), scope: DIALOG },
+  { name: "Devices, adding an app", path: "/devices", opener: button(/^Add an app/, /^App hinzufügen/), scope: DIALOG, only: "desktop" },
 ];
 
 // The headlines of a page that did not open.

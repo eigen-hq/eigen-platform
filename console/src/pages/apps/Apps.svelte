@@ -450,7 +450,6 @@
       width: 100%;
       height: 48px;
       background: var(--surface);
-      box-shadow: none;
     }
     .find input {
       font-size: var(--t-body);

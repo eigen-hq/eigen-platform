@@ -517,7 +517,7 @@
 <div class="first" {@attach holds("start/first", settled || !!failed, FIRST_ROOM)}>
 {#if !settled && !failed}<Waiting height={Math.min(440, roomOf("start/first", FIRST_ROOM))} />{/if}
 {#if cards.length}
-  <div class="ctodos" class:one={!!asking} transition:grow>
+  <div class="ctodos" {...phone.current && cards.length > 1 ? { role: "region", "aria-label": "Waits for you", tabindex: 0 } : {}} class:one={!!asking} transition:grow>
     {#each cards.slice(0, SHOWN) as card (card.key)}
       {@const s = said[card.key]}
       {@const c = "i" in card ? changeOf(card.i) : undefined}
