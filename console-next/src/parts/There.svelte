@@ -1,5 +1,6 @@
 <script lang="ts">
   // What is shown once all it needs is there; until then nothing, or what did not load.
+  // What is not theirs to see stays so, however often one tries.
   import type { Snippet } from "svelte";
   import type { Failure } from "$lib/api/read.svelte";
   import Nothing from "./Nothing.svelte";
@@ -9,7 +10,7 @@
 </script>
 
 {#if failed}
-  <Nothing title={failed.error} text={failed.detail} again={() => missing.forEach((r) => r.again())} />
+  <Nothing title={failed.error} text={failed.detail} again={failed.code === "forbidden" ? undefined : () => missing.forEach((r) => r.again())} />
 {:else if !missing.length}
   {@render children()}
 {/if}

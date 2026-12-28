@@ -58,8 +58,8 @@ Delete for good now
 Delete ${u.name} for good?
   ${u.name} endgültig löschen?
 
-They cannot be brought back after that.${hasMailbox && !u.mailboxGoes ? " Their mailbox stays, under Mail and domains." : ""}
-  Danach lässt sich das Konto nicht mehr zurückholen.${hasMailbox && !u.mailboxGoes ? " Das Postfach bleibt, unter Mail und Domains." : ""}
+They cannot be brought back after that.${hasMailbox && !u.mailboxGoes ? " Their mailbox stays, under Domains and addresses." : ""}
+  Danach lässt sich das Konto nicht mehr zurückholen.${hasMailbox && !u.mailboxGoes ? " Das Postfach bleibt, unter Domains und Adressen." : ""}
 
 Delete for good
   Endgültig löschen

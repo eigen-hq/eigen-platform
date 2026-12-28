@@ -55,8 +55,8 @@ Groups
 Devices
   Geräte
 
-Mail and domains
-  Mail und Domains
+Domains and addresses
+  Domains und Adressen
 
 Mailboxes
   Postfächer

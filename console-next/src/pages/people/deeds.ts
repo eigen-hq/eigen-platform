@@ -52,7 +52,7 @@ export function deeds(u: User, hasMailbox: boolean): Deed[] {
     return [
       { label: "Bring them back", icon: UnlockIcon, does: () => make(() => send("post", "/v0/users/{name}/unlock", { at })) },
       data,
-      { label: "Delete for good now", icon: DeleteIcon, bad: true, does: (el) => ask(el, { title: `Delete ${u.name} for good?`, text: `They cannot be brought back after that.${hasMailbox && !u.mailboxGoes ? " Their mailbox stays, under Mail and domains." : ""}`, yes: "Delete for good", bad: true, does: async () => (await carry(() => send("delete", "/v0/users/{name}", { at, query: { now: true } })), leave(u)) }) },
+      { label: "Delete for good now", icon: DeleteIcon, bad: true, does: (el) => ask(el, { title: `Delete ${u.name} for good?`, text: `They cannot be brought back after that.${hasMailbox && !u.mailboxGoes ? " Their mailbox stays, under Domains and addresses." : ""}`, yes: "Delete for good", bad: true, does: async () => (await carry(() => send("delete", "/v0/users/{name}", { at, query: { now: true } })), leave(u)) }) },
     ];
   if (!u.active) return [{ label: "Unlock", icon: UnlockIcon, does: () => make(() => send("post", "/v0/users/{name}/unlock", { at })) }, data];
   const lock: Deed = { label: "Lock them out", icon: LockIcon, bad: true, does: (el) => ask(el, { title: `Lock ${u.name} out?`, text: "They get in nowhere until you unlock them. Their files and mail stay, their mail passwords end.", yes: "Lock", bad: true, does: () => carry(() => send("post", "/v0/users/{name}/lock", { at })) }) };

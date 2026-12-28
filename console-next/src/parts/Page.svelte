@@ -3,7 +3,7 @@
   // bar's grid: its head, the tabs and the search, then the list. What is open lies
   // over it at the right; the head's buttons give way to it, the list goes on under it.
   import { onMount, type Snippet } from "svelte";
-  import type { Failure } from "$lib/api/read.svelte";
+  import { read, type Failure } from "$lib/api/read.svelte";
   import { router } from "../shell/router.svelte";
   import { placeOf } from "../shell/places";
   import { arrive } from "../shell/slide";
@@ -34,7 +34,10 @@
     panel?: Snippet;
   } = $props();
 
+  const me = read("/v0/whoami");
   const place = $derived(placeOf(router.path));
+  /** Those they may see. */
+  const theirs = $derived(place?.tabs?.filter((t) => !t.roles || !me.value || t.roles.includes(me.value.role)));
   /** The tab one is on, where it is not the place's own page. */
   const tab = $derived(place?.tabs?.find((t) => t.href === router.path && t.href !== place.href));
   const ready = $derived(of.every((r) => r.value !== undefined) || of.some((r) => r.value === undefined && r.failure));
@@ -56,8 +59,8 @@
 
   <!-- There without tabs too, so every list begins in the same row. On a phone the open search takes it. -->
   <div class="gives-way mt-1 flex h-8 shrink-0 items-center gap-2 pointer-coarse:h-9">
-    {#if place?.tabs}
-      <Tabs bind:row={tabs} label={place.label} at={router.path} tabs={place.tabs.map((t) => ({ ...t, id: t.href, count: counts[t.href] }))} class={searching ? "max-sm:hidden" : ""} />
+    {#if place && theirs}
+      <Tabs bind:row={tabs} label={place.label} at={router.path} tabs={theirs.map((t) => ({ ...t, id: t.href, count: counts[t.href] }))} class={searching ? "max-sm:hidden" : ""} />
     {/if}
     <div class={["ml-auto flex h-full items-center gap-2", searching ? "min-w-0 max-sm:flex-1" : "shrink-0"]}>
       {#if find !== undefined}<Search bind:value={find} bind:open={searching} label={findLabel} />{/if}

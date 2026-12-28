@@ -4,7 +4,7 @@
 import type { components, paths } from "./schema";
 import { LANG } from "../language";
 import { renew, type Failure } from "./read.svelte";
-import { tell } from "../../shell/told.svelte";
+import { settled, tell } from "../../shell/told.svelte";
 
 type Method = "get" | "put" | "post" | "patch" | "delete";
 type Of<P extends keyof paths, M extends Method> = NonNullable<paths[P][M]>;
@@ -130,6 +130,7 @@ export async function carry(what: () => Promise<unknown>) {
 export async function make(what: () => Promise<unknown>): Promise<boolean> {
   try {
     await carry(what);
+    settled();
     return true;
   } catch (e) {
     if (!(e instanceof Refused)) throw e;

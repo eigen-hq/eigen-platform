@@ -36,7 +36,7 @@ import GroupsIcon from "phosphor-svelte/lib/UsersThreeIcon";
 type Link = { href: string; label: string; icon: Component };
 /** A place with several lists has one tab for each; the first has the place's own address. */
 export type Place = Link & {
-  tabs?: Link[];
+  tabs?: (Link & { /** The only roles that may see it; without any, all of them. */ roles?: string[] })[];
   /** Its list stands in a column beside the side bar, what is open has the page (parts/Split.svelte). */
   column?: boolean;
 };
@@ -81,7 +81,7 @@ export const GROUPS: Group[] = [
         icon: CatalogIcon,
         tabs: [
           { href: "/catalog", label: "For the company", icon: OrganizationIcon },
-          { href: "/catalog/computers", label: "For computers", icon: DeviceIcon },
+          { href: "/catalog/computers", label: "For computers", icon: DeviceIcon, roles: ["admin"] },
         ],
       },
     ],
@@ -96,13 +96,13 @@ export const GROUPS: Group[] = [
         tabs: [
           { href: "/organization", label: "People", icon: PersonIcon },
           { href: "/organization/groups", label: "Groups", icon: GroupsIcon },
-          { href: "/organization/devices", label: "Devices", icon: DeviceIcon },
+          { href: "/organization/devices", label: "Devices", icon: DeviceIcon, roles: ["admin", "auditor"] },
         ],
       },
       {
         href: "/mail",
-        label: "Mail and domains",
-        icon: MailIcon,
+        label: "Domains and addresses",
+        icon: DomainIcon,
         tabs: [
           { href: "/mail", label: "Mailboxes", icon: MailIcon },
           { href: "/mail/domains", label: "Domains", icon: DomainIcon },

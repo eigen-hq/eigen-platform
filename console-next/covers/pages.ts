@@ -147,7 +147,7 @@ function circles({ tone, edge }: Light) {
   }).join("");
 }
 
-/** Mail and domains: from one place to the next, near and far. */
+/** Domains and addresses: from one place to the next, near and far. */
 function arcs({ tone, edge }: Light) {
   const floor = 176;
   const hop = (middle: number, span: number, high: number, lines: number, strong: number, turn: number) =>

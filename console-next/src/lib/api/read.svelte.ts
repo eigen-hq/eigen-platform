@@ -9,7 +9,7 @@ type Reads = { [P in keyof paths]: paths[P] extends { get: { responses: { 200: {
 type Path = { [P in keyof Reads]: [Reads[P]] extends [never] ? never : P }[keyof Reads];
 
 /** What did not work, as the API says it (E-519). */
-export type Failure = { error: string; detail?: string; next?: { text: string }[]; raw?: string };
+export type Failure = { code?: string; error: string; detail?: string; next?: { text: string }[]; raw?: string };
 
 const away: Failure = { error: "This page did not load", detail: "The console got no answer from the platform. Your apps are not affected by that." };
 
@@ -41,7 +41,7 @@ export class Read<T> {
       const r = await fetch(this.#path, { headers: { Accept: "application/json", "Accept-Language": LANG } });
       const said: unknown = await r.json();
       if (r.ok) [this.value, this.failure] = [said as T, undefined];
-      else this.failure = { ...away, ...(said as Failure) };
+      else this.failure = (said as Partial<Failure>).error ? (said as Failure) : away;
     } catch (e) {
       console.error(`${this.#path} was not read`, e);
       this.failure = away;
