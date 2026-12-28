@@ -148,7 +148,7 @@ const (
 	mailMono  = `ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`
 	mailQuiet = `color:#5c5e63`
 	mailDark  = `@media (prefers-color-scheme:dark){.paper{background:#0e0f11!important;color:#f1f2f4!important}.sheet{background-color:#1b1c1f!important}.ink{color:#f1f2f4!important}.say{color:#d0d1d5!important}.quiet{color:#a4a5a8!important}.line{border-color:#33343a!important}.box,.bar{background:#26272b!important}.go{background:#f1f2f4!important;color:#121317!important}}
-@media (max-width:480px){.pad{padding-left:22px!important;padding-right:22px!important}.go{display:block!important;text-align:center!important}.gow{width:100%!important}.long{display:block!important;padding:2px 0 0!important;text-align:left!important}}`
+@media (max-width:480px){.pad{padding-left:22px!important;padding-right:22px!important}.go{display:block!important;text-align:center!important}.gow{width:100%!important}.long{display:block!important;padding:2px 0 0!important;text-align:left!important}.name,.is{display:block!important;width:auto!important}.name{padding-bottom:0!important}.is{padding-top:0!important;padding-left:18px!important}}`
 )
 
 // page draws the letter as somebody reads it: who writes and how it stands,
@@ -200,6 +200,7 @@ func (l Letter) page(lang string, zone *time.Location) Page {
 		b.WriteString(drawn(s))
 	}
 	b.WriteString("</div>\n")
+	// A name never breaks: on a phone what it is stands below it.
 	for i, f := range l.Facts {
 		if i == 0 {
 			b.WriteString("<table role=\"presentation\" class=\"box\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:18px 0 0;background:#f4f5f7;border-radius:14px;font-size:15px\">\n")
@@ -211,7 +212,7 @@ func (l Letter) page(lang string, zone *time.Location) Page {
 		if i == len(l.Facts)-1 {
 			below = 14
 		}
-		w("<tr><td class=\"quiet\" width=\"30%%\" style=\"padding:%dpx 12px %dpx 18px;%s;vertical-align:top\">%s</td><td class=\"ink\" style=\"padding:%dpx 18px %dpx 0;color:#121317;font-weight:600\">%s</td></tr>\n", above, below, mailQuiet, esc(in(f.Name)), above, below, esc(in(f.Is)))
+		w("<tr><td class=\"quiet name\" width=\"30%%\" style=\"padding:%dpx 12px %dpx 18px;%s;vertical-align:top;white-space:nowrap\">%s</td><td class=\"ink is\" style=\"padding:%dpx 18px %dpx 0;color:#121317;font-weight:600;vertical-align:top\">%s</td></tr>\n", above, below, mailQuiet, esc(in(f.Name)), above, below, esc(in(f.Is)))
 	}
 	if len(l.Facts) > 0 {
 		b.WriteString("</table>\n")
