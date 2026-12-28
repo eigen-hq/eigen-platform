@@ -323,8 +323,10 @@ story("B7", async ({ must, as, browser, undo }) => {
   await signIn(shared, anna);
   await expect(shared.locator("main h1:not([aria-busy=true])").first()).toBeVisible();
   // Her start page is open in that tab too, and keeps a sign-in of its own (E-1146).
+  // What it greets her with depends on what she did before, so her apps say that it is open.
+  const open = shared.waitForResponse((r) => r.url() === new URL("/v0/me/apps", carla.home).href && r.ok());
   await shared.goto(carla.home);
-  await expect(shared.getByRole("heading", { name: "Welcome to Mueller Bau." })).toBeVisible();
+  await open;
   await shared.goto((await linksTo(carla)).at(-1)!);
   await shared.getByRole("button", { name: "Choose a password" }).click();
   await expect(shared.getByRole("heading", { name: "Somebody else is signed in here." })).toBeVisible();
