@@ -482,6 +482,7 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/me/assistant/signin", RoleNone, s.finishAssistantSignin},
 		{"PATCH", "/v0/me/assistant", RoleNone, s.updateMyAssistant},
 		{"DELETE", "/v0/me/assistant", RoleNone, s.removeMyAssistant},
+		{"POST", "/v0/me/assistant/update", RoleNone, s.updateMyAssistantNow},
 		// What they say to it, and its answers (E-1603).
 		{"GET", "/v0/me/assistant/talks", RoleNone, s.listMyTalks},
 		{"POST", "/v0/me/assistant/talks", RoleNone, s.startMyTalk},

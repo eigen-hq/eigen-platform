@@ -733,6 +733,8 @@ updateContextEntry
   Change an entry of the knowledge
 updateMyAssistant
   Change your assistant
+updateMyAssistantNow
+  Update your assistant
 updateNote
   Correct a note
 updateSSOClient

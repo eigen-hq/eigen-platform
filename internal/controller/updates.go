@@ -102,15 +102,7 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 		if apimeta.IsStatusConditionFalse(app.Status.Conditions, condReady) {
 			continue
 		}
-		entry := cell.CatalogUpdate(app, deploys.Items, entries)
-		if entry != nil && !cell.UpdateDue(app, entry.Spec.Version, changes.Items) {
-			entry = nil
-		}
-		// No newer version, or one that went back: how the catalog runs the
-		// version it has gets better all the same (E-1606).
-		if entry == nil {
-			entry = cell.FormUpdate(app, deploys.Items, shipped, changes.Items)
-		}
+		entry := cell.NextUpdate(app, deploys.Items, entries, shipped, changes.Items)
 		if entry == nil {
 			continue
 		}
@@ -123,34 +115,22 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 }
 
 func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, form json.RawMessage, name string, now time.Time, night string) error {
-	v := entry.Spec.Version
-	what := map[string]any{}
-	labels := map[string]string{}
 	if form != nil {
 		fits, err := u.fits(ctx, app, form)
 		if err != nil {
 			return err
 		}
-		if fits {
-			labels[cell.LabelUpdateForm] = name
-			if err := json.Unmarshal(form, &what); err != nil {
-				return err
-			}
+		if !fits {
+			form = nil
 		}
 	}
-	reason := fmt.Sprintf("Update %s from %s to %s, the newest version of its image the catalog lets it take, in the cell's update window. ", app.Name, app.Spec.Version, v)
-	if v == app.Spec.Version {
-		if len(what) == 0 {
-			return nil
-		}
-		reason = fmt.Sprintf("Run %s the way the catalog runs it by now, in the cell's update window. Its data and what people set stay. ", app.Name)
-	} else {
-		what["version"], what["digests"] = v, map[string]any{v: entry.Spec.Digests[v]}
-		labels[cell.LabelUpdateTo] = v
-	}
-	patch, err := json.Marshal(what)
-	if err != nil {
+	patch, labels, err := cell.UpdatePatch(app, entry, form, name)
+	if err != nil || patch == nil {
 		return err
+	}
+	reason := fmt.Sprintf("Update %s from %s to %s, the newest version of its image the catalog lets it take, in the cell's update window. ", app.Name, app.Spec.Version, entry.Spec.Version)
+	if entry.Spec.Version == app.Spec.Version {
+		reason = fmt.Sprintf("Run %s the way the catalog runs it by now, in the cell's update window. Its data and what people set stay. ", app.Name)
 	}
 	cr := &cellv1.ChangeRequest{
 		ObjectMeta: metav1.ObjectMeta{

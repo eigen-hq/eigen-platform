@@ -44,8 +44,24 @@ The company's AI budget for this month is used up. It gets answers again next mo
 It used this month's limit and gets no answers from the AI models until next month.
   Er hat sein Limit für diesen Monat erreicht und bekommt bis zum nächsten Monat keine Antworten von den KI-Modellen.
 
+It is being updated and is back in a few minutes. Its memory stays.
+  Er wird aktualisiert und ist in ein paar Minuten wieder da. Sein Gedächtnis bleibt.
+
 It does not start. Try switching it off and on, or ask an agent.
   Er startet nicht. Schalte ihn aus und wieder ein, oder frag einen Agenten.
+
+// {username}: the installation
+update {~username}'s assistant now instead of in the update window
+  Aktualisiert den Assistenten von {username} jetzt statt im Zeitfenster für Updates
+
+There is no update for your assistant now
+  Für deinen Assistenten gibt es gerade kein Update
+
+It is up to date, or it does not run at the moment.
+  Er ist auf dem neuesten Stand oder läuft gerade nicht.
+
+Updates install by themselves in the update window.
+  Updates installieren sich von selbst im Zeitfenster für Updates.
 
 Your assistant is just being removed
   Dein Assistent wird gerade entfernt

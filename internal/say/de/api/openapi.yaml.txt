@@ -889,6 +889,9 @@ Removes the caller's assistant with its memory, its schedules and its mailbox, a
 deletes the assistant's memory for good
   löscht das Gedächtnis des Assistenten endgültig
 
+Gives the caller's own assistant at once what it would take in the cell's next update window, when getMyAssistant says update is ready
+  Aktualisiert den eigenen Assistenten sofort statt im nächsten Zeitfenster für Updates
+
 Says something to the caller's own assistant in a new conversation
   Beginnt ein Gespräch mit dem eigenen Assistenten
 
