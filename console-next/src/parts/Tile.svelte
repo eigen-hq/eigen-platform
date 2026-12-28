@@ -2,7 +2,7 @@
   // One of a list as a tile, two rows high: its picture at the left, beside it the
   // name and a line about it. With a cover it is one row higher, as an area of
   // Eigen Office: the page's picture on top, running out into the tile's ground,
-  // then a small mark and the name, and the line under the name.
+  // then the line about it, and a small mark and the name at the foot.
   import type { Snippet } from "svelte";
   import { follow } from "../shell/router.svelte";
   import { coverOf, coverUrls } from "../shell/covers.svelte";
@@ -34,8 +34,8 @@
     {#each urls as url, i (url)}
       <img src={url} alt="" draggable="false" style:object-position="{part}% 25%" class={["worn pointer-events-none absolute inset-0 -z-10 size-full object-cover", urls.length > 1 && (i ? "opacity-0 dark:opacity-100" : "dark:opacity-0")]} />
     {/each}
-    <span class="flex h-8 items-center gap-3"><span class="flex w-6 shrink-0 justify-center">{@render picture()}</span><span class="min-w-0 flex-1 truncate font-medium">{name}</span></span>
     <span class="tile-line flex h-8 items-center pl-9 text-muted-foreground"><span class="min-w-0 truncate">{@render line()}</span></span>
+    <span class="flex h-8 items-center gap-3"><span class="flex w-6 shrink-0 justify-center">{@render picture()}</span><span class="min-w-0 flex-1 truncate font-medium">{name}</span></span>
   {:else}
     {@render picture()}
     <span class="flex min-w-0 flex-1 flex-col">
@@ -62,6 +62,6 @@
   }
   /* It has run out where the words are, so they are read on any picture. */
   .worn {
-    mask-image: linear-gradient(to bottom, #000 12%, rgb(0 0 0 / 0.85) 22%, rgb(0 0 0 / 0.6) 32%, rgb(0 0 0 / 0.32) 42%, rgb(0 0 0 / 0.12) 52%, transparent 64%);
+    mask-image: linear-gradient(to bottom, #000 10%, rgb(0 0 0 / 0.85) 18%, rgb(0 0 0 / 0.6) 26%, rgb(0 0 0 / 0.32) 34%, rgb(0 0 0 / 0.12) 43%, transparent 54%);
   }
 </style>
