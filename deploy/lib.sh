@@ -495,8 +495,9 @@ update_start() {
 # release_works <file> [minutes] says whether the release that was just
 # installed does what people need (E-750): the console and the sign-in answer
 # at the cell's own address, and every app named in the file, which ran before
-# the update, runs again, unless somebody removed or paused it meanwhile. It
-# prints what does not after so many minutes (10).
+# the update, runs again, unless somebody removed or paused it meanwhile. One
+# in an update of its own counts as running: that checks the app itself and
+# takes it back if need be. It prints what does not after so many minutes (10).
 release_works() {
   local end=$(($(date +%s) + ${2:-10} * 60)) host path bad apps
   while :; do
@@ -509,7 +510,7 @@ release_works() {
         bad+="${bad:+, }$host.$CELL_DOMAIN does not answer"
     done
     if apps=$(kubectl get apps.cell.internal --ignore-not-found -o jsonpath='{range .items[*]}{.metadata.name} {.status.phase}{"\n"}{end}'); then
-      apps=$(awk 'NR == FNR {was[$1]; next} ($1 in was) && $2 != "Ready" && $2 != "Paused" && $2 != "Removing" {printf "%s%s", n++ ? ", " : "", $1}' "$1" - <<<"$apps")
+      apps=$(awk 'NR == FNR {was[$1]; next} ($1 in was) && $2 != "Ready" && $2 != "Paused" && $2 != "Updating" && $2 != "Removing" {printf "%s%s", n++ ? ", " : "", $1}' "$1" - <<<"$apps")
       [ -z "$apps" ] || bad+="${bad:+, }these apps ran before and do not now: $apps"
     else
       bad+="${bad:+, }Kubernetes does not answer"

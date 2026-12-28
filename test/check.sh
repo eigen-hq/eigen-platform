@@ -92,6 +92,12 @@ if has '^console/|^api/openapi\.yaml$|^(Dockerfile|\.dockerignore)$'; then
   rm -rf "$IMAGE"
 fi
 
+# What the pages do in a browser, on made-up data (30 s): a button with a new name turned main red there twice (E-1650).
+if has '^console/(src|mock|tests)/|^console/package(-lock)?\.json$'; then
+  step "console's pages in a browser"
+  ( cd console && npx playwright install chromium && npm run --silent pages )
+fi
+
 # What people read or press changed: which stories meet it, for whoever changed it to walk them before main does.
 if has '^(console/(src|i18n)|internal|deploy/base/identity-theme)/'; then WALK=$(node console/stories/touched.ts "$BASE"); fi
 

@@ -53,9 +53,11 @@ test("The first questions of the setup", async ({ page }, info) => {
   const first = await page.title();
   await page.keyboard.type("A bakery that needs a calendar and a place for files.");
   await page.keyboard.press("Enter");
-  // The new question has the keyboard; what is above it is said.
-  await page.getByRole("status").filter({ hasText: "Here is what I would set up." }).waitFor();
-  if (await lost()) found.say("focus-lost", "after the first answer");
+  // The new question has the keyboard, so it is read out.
+  const next = page.getByRole("heading", { level: 1, name: /^This fits/ });
+  await next.waitFor();
+  await calm(page);
+  if (!(await next.evaluate((e) => e === document.activeElement))) found.say("focus-lost", "after the first answer");
   if ((await page.title()) === first) found.say("same-title", `"${first}"`, true);
   for (const name of [/^Leave out/, /^Put back/]) {
     const button = page.getByRole("button", { name }).first();
