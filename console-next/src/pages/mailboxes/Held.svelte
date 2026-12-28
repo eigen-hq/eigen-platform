@@ -19,7 +19,7 @@
 </script>
 
 {#if held}
-  <Notice title="Its mail waits" text="{held.why ?? 'It sent far more than usual'}{held.at ? `, ${when(held.at)}` : ''}. Nothing is lost: what waits goes out once you let it.">
+  <Notice title="Its mail waits" text="{held.why ?? 'It sent far more than usual'}{held.at ? `, ${when(held.at)}` : ''}. Nothing is lost: what waits goes out once {sets ? 'you let' : 'an admin lets'} it.">
     {#if sets}<Go does={release}>Let it send</Go>{#if b.own?.person === "active"}<Go variant="secondary" does={lock}>Lock {b.name} out</Go>{/if}{/if}
   </Notice>
 {/if}

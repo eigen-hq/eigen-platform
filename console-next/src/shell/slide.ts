@@ -110,14 +110,18 @@ const slideOut = (e: HTMLElement) => e.animate([{ translate: "0 0" }, { translat
 
 /** Those that move now: one that comes as another goes takes its place on the spot. */
 let coming: { e: HTMLElement; way: Animation } | undefined, going: HTMLElement | undefined;
+/** The way out of one that is wanted again before it was gone: else it holds it out there. */
+const outs = new WeakMap<HTMLElement, Animation>();
 function inPlace() {
   if (!coming || !going || coming.e === going) return;
   coming.way.finish();
   going.style.display = "none";
 }
-/** A side panel comes in from its edge, and goes back out there. */
-export function panelIn(e: HTMLElement) {
-  // One that was leaving and is wanted again.
+/** A side panel comes in from its edge, and goes back out there. Each hands Svelte a
+ * function: what a transition returns is kept while it runs, so only that is asked
+ * again when one opens, closes and opens quickly. */
+export const panelIn = (e: HTMLElement) => () => {
+  outs.get(e)?.cancel();
   e.style.display = "";
   const it = { e, way: e.animate([{ translate: out() }, { translate: "0 0" }], { duration: time(), easing: EASE }) };
   coming = it;
@@ -125,11 +129,11 @@ export function panelIn(e: HTMLElement) {
   // Only what happens in the same moment belongs together.
   setTimeout(() => coming === it && (coming = undefined));
   return { duration: time() };
-}
-export function panelOut(e: HTMLElement) {
-  slideOut(e);
+};
+export const panelOut = (e: HTMLElement) => () => {
+  outs.set(e, slideOut(e));
   going = e;
   inPlace();
   setTimeout(() => going === e && (going = undefined));
   return { duration: time() };
-}
+};
