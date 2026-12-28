@@ -1,6 +1,7 @@
 // The places of the side bar, in its order. A place is one line here: the bar,
 // the address and the page's title all come from it.
 import type { Component } from "svelte";
+import NeedsYouIcon from "phosphor-svelte/lib/BellIcon";
 import BackupsIcon from "phosphor-svelte/lib/ClockCounterClockwiseIcon";
 import OrganizationIcon from "phosphor-svelte/lib/BuildingsIcon";
 import MailIcon from "phosphor-svelte/lib/EnvelopeSimpleIcon";
@@ -10,14 +11,13 @@ import SecurityIcon from "phosphor-svelte/lib/ShieldCheckIcon";
 import AiIcon from "phosphor-svelte/lib/SparkleIcon";
 import AppsIcon from "phosphor-svelte/lib/SquaresFourIcon";
 import CatalogIcon from "phosphor-svelte/lib/StorefrontIcon";
-import InboxIcon from "phosphor-svelte/lib/TrayIcon";
 
 export type Place = { href: string; label: string; icon: Component };
 export type Group = { label?: string; places: Place[] };
 
 export const GROUPS: Group[] = [
   // What needs a person: the first thing they see.
-  { places: [{ href: "/", label: "Inbox", icon: InboxIcon }] },
+  { places: [{ href: "/", label: "Needs you", icon: NeedsYouIcon }] },
   {
     label: "Apps",
     places: [

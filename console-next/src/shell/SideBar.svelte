@@ -37,7 +37,7 @@
   <Sidebar.Header>
     <Sidebar.MenuButton class="hover:bg-transparent active:bg-transparent">
       {#snippet child({ props })}
-        <a {...props} href="/" aria-label="Eigen Console, Inbox" onclick={go}>
+        <a {...props} href="/" aria-label="Eigen Console, start" onclick={go}>
           <Mark />
           <span class="flex items-center gap-3 pl-1 text-lg">
             <span class="font-semibold tracking-tight">Eigen</span>
