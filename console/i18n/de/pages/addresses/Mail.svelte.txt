@@ -346,6 +346,12 @@ ${use.reads} read, ${use.sends || "nobody"} ${use.sends > 1 ? "answer" : "answer
 Create one
   Eins erstellen
 
+[plural] address
+  Adresse|Adressen
+
+addresses
+  Adressen
+
 ${called(today[0]!.address)} the most today
   heute vor allem ${called(today[0]!.address)}
 

@@ -28,6 +28,8 @@
   import { learning } from "../pages/me/learning.svelte";
   import { ask } from "./ask.svelte";
   import { moment } from "./moment.svelte";
+  import { phone } from "../ds/phone.svelte";
+  import { canSpeak } from "../lib/voice";
 
   type S = components["schemas"];
 
@@ -145,6 +147,13 @@
       if (document.activeElement === document.body) face?.focus({ preventScroll: true });
     }
   }
+  // On a phone the line at the bottom looks like the box it opens: one types or speaks at once.
+  async function start(speak: boolean) {
+    if (!open) await toggle();
+    await tick();
+    if (speak) talk?.hear();
+    else if (!said || !idea) talk?.focus();
+  }
   function fresh() {
     task = "";
     list = false;
@@ -239,7 +248,7 @@
           about={about ?? ""}
           {item}
           first={hello ?? "Ask me anything about your IT, or give me a task."}
-          suggest={about || item ? [] : SUGGEST}
+          suggest={about ? [] : phone.current && ask.suggest.length ? ask.suggest : item ? [] : SUGGEST}
           before={first}
           after={goOn}
         />
@@ -254,10 +263,17 @@
         {/key}
       {/if}
     </span>
+    {#if phone.current}
+      <div class="bar">
+        <button type="button" class="ln" bind:this={face} aria-expanded={open} onclick={() => start(false)}><Mascot mood={mood === "logo" ? "neutral" : mood} size={28} /><span class="vh">Ask the agent.</span><span class="hint">{ask.hint || (noticed ? "I noticed something" : "Ask me or give me a task …")}</span></button>
+        {#if canSpeak && ask.brain}<button type="button" class="mc" aria-label="Speak" onclick={() => start(true)}><Icon name="mic" size={18} /></button>{/if}
+      </div>
+    {:else}
     {#if !open && !moment.now?.say}<span class="tip" aria-hidden="true">{noticed ? "I noticed something" : "Ask me"}</span>{/if}
     <button class="me" bind:this={face} aria-label={open ? "Close the conversation" : noticed ? "The agent noticed something" : "Ask the agent"} aria-expanded={open} onclick={toggle}>
       <Mascot {mood} hover={open ? undefined : "hello"} size={32} />
     </button>
+    {/if}
   </div>
 </div>
 
@@ -494,10 +510,80 @@
   :global(body:has([role="dialog"]:is(.sheet, .peek, .box))) .dock:not(.open) {
     display: none;
   }
+  /* The one line on a phone (E-1611): it says what one could say here, and opens as the box. */
+  .bar {
+    display: flex;
+    align-items: center;
+    height: 56px;
+    box-sizing: border-box;
+    padding: 0 6px 0 4px;
+    border: 2px solid var(--line, var(--hl));
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    box-shadow: var(--shadow-lg);
+    pointer-events: auto;
+  }
+  :global(:root[data-gring="1"]) .bar {
+    border-color: transparent;
+    background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, var(--grad) border-box;
+  }
+  .ln {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: none;
+    color: var(--mute);
+    font: inherit;
+    font-size: var(--t-body);
+    text-align: left;
+  }
+  .hint {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mc {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ink);
+  }
+  .vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   @media (max-width: 720px) {
     .dock {
       right: var(--s4);
       bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+    }
+    .call {
+      flex: 1;
+      min-width: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .bub {
+      align-self: flex-end;
+    }
+    .dock:not(.open) {
+      left: var(--s4);
+      align-items: stretch;
     }
     /* While one types, the keyboard leaves little room: the face steps aside. */
     :global(body:has(main :is(input:not([type="checkbox"], [type="radio"]), textarea):focus)) .dock:not(.open) {

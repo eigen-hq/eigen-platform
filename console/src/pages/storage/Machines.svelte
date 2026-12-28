@@ -45,6 +45,7 @@
   import { roomOn } from "./disks";
   import { busy, canDeclare, diskShort, head, load as loadOf, pct } from "./machines";
   import Fence from "../../ds/page/Fence.svelte";
+  import { phone } from "../../ds/phone.svelte";
 
   type S = components["schemas"];
   type Node = S["Node"];
@@ -219,6 +220,7 @@
     </Fence></section>
 
 
+    {#snippet busyPart()}{#if d}
     <Section icon="server" title="How busy" statement={series.length ? `${Math.round(100 * (shares.at(-1) ?? 0))} % now` : "No load measured yet"}>
       {#if series.length}
         <Trend label="The last 24 hours" points={series.map((p) => ({ at: new Date(p.at).toISOString(), v: p.share }))} {step} end={series.at(-1)!.at} span={864e5} max={Math.max(0.5, ...shares)} format={(v) => `${Math.round(v * 100)} %`} {marks} />
@@ -226,9 +228,10 @@
       {#each shifts as s}
         <p class="shift" class:worse={s.worse}><Icon name={s.worse ? "up" : "check"} size={13} />{machineName(s.target.slice(5))}: {figure(s)} against the day before</p>
       {/each}
-    </Section>
+    </Section>{/if}{/snippet}
+    {#if !phone.current}{@render busyPart()}{/if}
 
-    {#if d.cap}
+    {#snippet roomPart()}{#if d}{#if d.cap}
       <Section icon="apps" title="Room for more" statement={d.cap.enough ? "There is room for more" : d.cap.add ? "One more machine would help" : "It gets tight"}>
         <div class="rooms">
           {#each rooms as r}
@@ -243,12 +246,19 @@
         {/if}
         {#if ask.can}<button type="button" class="lk sm" onclick={() => ask.open("I think about adding an app. Is there room for it?", "Machines")}>Ask whether an app fits ›</button>{/if}
       </Section>
-    {/if}
+    {/if}{/if}{/snippet}
+    {#if !phone.current}{@render roomPart()}{/if}
 
 
-    {#if d.extras.length}
-      <More title="More" wide lines={[{ key: "extras", icon: "sliders", name: "Runs while there is room", is: extrasHead(d.extras), body: extras, wide: true }]} />
-    {/if}
+    <More
+      title="More"
+      wide
+      lines={[
+        phone.current && { key: "busy", icon: "server", name: "How busy", is: series.length ? `${Math.round(100 * (shares.at(-1) ?? 0))} % now` : "not measured yet", body: busyPart, wide: true },
+        phone.current && !!d.cap && { key: "room", icon: "apps", name: "Room for more", is: d.cap.enough ? "enough" : "it gets tight", tone: d.cap.enough ? undefined : "warn", body: roomPart, wide: true },
+        d.extras.length > 0 && { key: "extras", icon: "sliders", name: "Runs while there is room", is: extrasHead(d.extras), body: extras, wide: true },
+      ]}
+    />
 
     <Last text={newest && oldest && newest !== oldest ? `The newest, ${machineName(newest.name)}, joined ${ago(newest.joined)}.` : oldest ? `${machineName(oldest.name)} has run since ${ago(oldest.joined)}.` : "No machine yet."} label="machines" did={d.changes.filter((c) => areas(c).includes("store"))} />
   </div>

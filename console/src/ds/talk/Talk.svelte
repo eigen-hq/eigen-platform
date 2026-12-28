@@ -459,6 +459,8 @@
     mood = mic ? "listen" : sending || (t && running(t) && !t.waits) ? "think" : sendFailed || (t?.phase === "Failed" && !t.stopped) ? "sorry" : choices.length || waits.length ? "ask" : t?.answer?.receipt?.outcome === "worked" ? "happy" : draft ? "listen" : task ? "neutral" : "hello";
   });
 
+  /** Listens at once: the microphone of the line at the bottom of a phone. */
+  export const hear = () => (mic ? undefined : speak());
   /** Starts the box with words; send sends them at once. */
   export function put(text: string, now = false) {
     draft = text;

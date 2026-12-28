@@ -1,7 +1,7 @@
 ---
 title: "Hilfe vom Agenten bekommen"
 summary: "Alle, die hier arbeiten, fragen den Agenten in ihren eigenen Worten: Etwas geht nicht, etwas fehlt, etwas sieht seltsam aus. Er hilft oder holt Hilfe."
-english: b31121ef569c
+english: 4a4aefa00136
 ---
 
 Du musst nicht wissen, wen du anrufen sollst. Der Agent unten rechts in der Console ist für alle da, die in der Firma arbeiten, nicht nur für die, die sich um die IT kümmern. Sag, was nicht stimmt oder was du brauchst, wie du es jemandem aus dem Team sagen würdest. Ein ungenauer Satz reicht: Wenn nötig, fragt er einmal zurück.
@@ -10,7 +10,7 @@ Bevor du anfängst: Melde dich unter `https://console.{{domain}}` mit deinem gew
 
 ## Fragen
 
-1. Klicke unten rechts auf den Agenten oder auf der Seite Start auf **Frag mich**.
+1. Klicke unten rechts auf den Agenten (am Handy auf die Zeile ganz unten) oder auf der Seite Start auf **Frag mich**.
 2. Schreib, worum es geht: „Notizen zeigt eine leere Seite“, „Ich brauche etwas für Rechnungen“, „Ich habe auf einen komischen Link geklickt“, „Mein Laptop ist weg“.
 3. Drück Enter. Fragt er etwas, klicke auf eine der Antworten oder schreib deine eigene.
 

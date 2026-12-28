@@ -279,7 +279,8 @@ story("D6", async ({ must, as, undo }) => {
     "/updates": ["Hold this version", "When updates run"],
   };
   const offers = async (page: Page, path: string) => {
-    const all = (await page.locator("main").getByRole("button").allInnerTexts()).map((words) => words.replace(/\s+/g, " ").trim());
+    // How the restore test went is for everyone to read.
+    const all = (await page.locator("main").getByRole("button").allInnerTexts()).map((words) => words.replace(/\s+/g, " ").trim()).filter((words) => !words.startsWith("Restore test "));
     return acts[path]!.filter((act) => all.some((words) => words === act || words.startsWith(`${act} `)));
   };
   const wrong: string[] = [], offered: string[] = [];

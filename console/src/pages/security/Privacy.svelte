@@ -6,6 +6,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components, operations } from "../../lib/api/schema";
   import { countryName } from "../../lib/boundary";
+  import type { Case } from "../../lib/breach";
   import { mark } from "../../lib/logos";
   import { Word } from "../../lib/layers";
   import { saveAnswer } from "../../lib/save";
@@ -40,11 +41,13 @@
   type Said = operations["setProcessing"]["requestBody"]["content"]["application/json"];
 
   let v = $state<View>();
+  let first = $state<Case[]>();
   let failed = $state<unknown>(null);
   async function load() {
     try {
       // The headline says both, so it waits for both; the list under it says when the cases do not load.
       const [got, cases] = await Promise.all([api.GET("/v0/processing").then(must), api.GET("/v0/breaches").then(must, () => null)]);
+      first = cases?.breaches;
       running = cases?.breaches.filter((b) => b.advice.do !== "nothing").length ?? 0;
       v = got;
       failed = null;
@@ -201,7 +204,7 @@
   />
 
   <div class="dgrid top">
-    <Breaches {admin} {onnavigate} onopen={(n) => (running = n)}>
+    <Breaches {first} {admin} {onnavigate} onopen={(n) => (running = n)}>
     {#snippet children(cases)}
     <AskBand
       title="A question on data protection?"

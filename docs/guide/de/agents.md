@@ -1,7 +1,7 @@
 ---
 title: "Die Agenten fragen"
 summary: "Frag die Agenten in deinen eigenen Worten, sieh ihnen bei der Arbeit zu, beantworte ihre Fragen, finde ein früheres Gespräch und stoppe eine Aufgabe."
-english: a57d9662bc71
+english: 9470d1263d22
 ---
 
 Die Agenten der Plattform machen die IT-Arbeit, für die es keine Regel gibt: Sie finden heraus, warum eine App ausfällt, beantworten Fragen zur Plattform, richten mit dir Mail, Modelle und Backups ein und installieren Apps. Frag sie in deinen eigenen Worten, wie du es bei jemandem aus dem Team tun würdest. Das Technische musst du nicht beurteilen: Sie gehen Problemen von selbst nach, tun, was sich rückgängig machen lässt, und wo sie deine Genehmigung brauchen, sagen sie dir, was sie empfehlen und warum. Einmal in der Woche sehen sie ungefragt nach allem und schreiben dir einen Brief (Anleitung: Den Brief des Agenten lesen).
@@ -10,7 +10,7 @@ Bevor du anfängst: Diese Seite ist für Admins, deren Agenten auf der ganzen Pl
 
 ## Fragen
 
-1. Klicke auf einer beliebigen Seite unten rechts auf den Agenten, oder öffne Agenten, `https://console.{{domain}}/agents`, und schreib ganz unten in **Etwas für die Agenten?**: Die Antwort erscheint direkt dort. Geht es um eine App, nutze das Fragefeld auf ihrer Seite. Geht es um einen Server, eine Person, eine Datenbank, ein Backup oder einen Befund, öffne das zuerst.
+1. Klicke auf einer beliebigen Seite unten rechts auf den Agenten, oder öffne Agenten, `https://console.{{domain}}/agents`, und schreib dort ins Fragefeld: Die Antwort erscheint direkt dort. Geht es um eine App, nutze das Fragefeld auf ihrer Seite. Geht es um einen Server, eine Person, eine Datenbank, ein Backup oder einen Befund, öffne das zuerst.
 2. Schreib, was du möchtest, etwa „Warum ist das Wiki langsam?“ oder „Richte Backups in meinen Bucket bei Hetzner ein“. Oder klicke auf das Mikrofon und sprich.
 3. Optional: Häng Dateien an: Zieh sie auf das Feld, füge ein Bild ein, oder klicke auf die Regler im Feld und auf **Datei hinzufügen**.
 4. Drück Enter, oder klicke auf den Pfeil.

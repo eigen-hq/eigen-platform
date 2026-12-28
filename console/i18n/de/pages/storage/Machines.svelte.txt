@@ -151,6 +151,12 @@ I think about adding an app. Is there room for it?
 Ask whether an app fits ›
   Fragen, ob eine App passt ›
 
+not measured yet
+  noch nicht gemessen
+
+it gets tight
+  wird knapp
+
 Runs while there is room
   Läuft, solange Platz ist
 
