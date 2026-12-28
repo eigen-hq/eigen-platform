@@ -34,7 +34,7 @@
   import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
-  let { onnavigate }: PageProps = $props();
+  let { admin, onnavigate }: PageProps = $props();
 
   let map = $state<S["CapabilityMap"]>();
   let catalog = $state<S["CatalogEntry"][]>([]);
@@ -143,6 +143,10 @@
   <Head title={head} />
   {#if failed}<div class="dwrap dtop"><Failure error={failed} doing="loading what your apps do" onretry={() => load()} /></div>{/if}
 
+  <div class="dgrid lead">
+    <Offers {offers} about="What your apps do" />
+    <AskBand title={map.apps.length ? "Not sure which to keep?" : "Not sure what you need?"} placeholder="What do you want to know?" about="What your apps do" deeds={admin ? [{ icon: "plus", label: "New app", href: "/catalog" }] : []} suggest={[...map.overlaps.slice(0, 1).map((o) => `Which app should we use for ${jobTitle(o.capabilities[0]!).toLowerCase()}?`), "Do we have an app for invoices?"]} />
+  </div>
   <div class="dgrid top">
     {#if map.overlaps.length}
       <section class="dsec wide" aria-label="More than one app for the same job"><Fence>
@@ -172,7 +176,6 @@
         </div>
       </Fence></section>
     {/if}
-    <Offers {offers} about="What your apps do" />
 
     <section class="dsec wide" aria-label="Every job"><Fence>
       <div class="ch"><span class="ct"><Icon name="todo" /><h2>Every job</h2></span><a class="lk" href="/guide/app-map">In the guide ›</a></div>
@@ -209,7 +212,6 @@
         </div>
       </Fence></section>
     {/if}
-    <AskBand title={map.apps.length ? "Not sure which to keep?" : "Not sure what you need?"} sub="" placeholder="What do you want to know?" about="What your apps do" suggest={[...map.overlaps.slice(0, 1).map((o) => `Which app should we use for ${jobTitle(o.capabilities[0]!).toLowerCase()}?`), "Do we have an app for invoices?"]} />
   </div>
 {/if}
 

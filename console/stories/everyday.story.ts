@@ -187,8 +187,8 @@ story("B3", async ({ must, as, browser }) => {
     await lent.goto(anna.home);
     await signIn(lent, anna);
     await expect(lent.locator("main h1:not([aria-busy=true])").first()).toBeVisible();
-    await annas.goto("/me");
-    const places = annas.locator("section", { has: annas.getByText("Where you are signed in", { exact: true }) }).last();
+    await annas.goto("/me#signed-in");
+    const places = annas.getByRole("dialog", { name: "Where you are signed in" });
     await expect(places.getByText("you are here now")).toBeVisible();
     const phone = places.getByRole("button", { name: /^Sign out: iPhone/ });
     await phone.click();

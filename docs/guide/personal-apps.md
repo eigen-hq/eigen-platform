@@ -9,7 +9,7 @@ page: /apps
 
 A personal app is an app only you use: your own feed reader, a notes app, or a tool you want to try. Nobody else can open it, nobody approves it, and it goes away by itself when you stop using it.
 
-Before you start: only admins start personal apps until an admin lets everyone, on the Apps page under People's own apps (**Everyone may start own apps**). The app must work behind the cell's sign-in: an app with its own sign-in needs to be a company app.
+Before you start: only admins start personal apps until an admin lets everyone, on the Apps page behind **People's own apps** (**Everyone may start own apps**). The app must work behind the cell's sign-in: an app with its own sign-in needs to be a company app.
 
 ## Start a personal app
 
@@ -103,7 +103,7 @@ When a personal app turns out to be useful for everyone, an admin opens its page
 
 Admins see every person's own apps on the Apps page, under **People's own apps**: whose each one is, what it reaches past its own walls, and what each person's own apps spent on AI this month.
 
-1. Open **Apps**, then scroll to **People's own apps**.
+1. Open **Apps**, then press **People's own apps**.
 2. Press **End** beside an app, then confirm.
 
 Result: the app stops and its data goes with it. Own apps keep no backups.

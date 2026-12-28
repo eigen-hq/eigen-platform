@@ -16,7 +16,7 @@ What it finds depends on where you work: it uses the mail, calendar, tasks and f
 
 ## Turn it on
 
-1. Open **Your assistant**, `https://console.{{domain}}/assistant`, in Settings under **What is yours** (your initials at the top right lead there).
+1. Open **Your assistant**, `https://console.{{domain}}/assistant`, in Settings under **Also yours** (your initials at the top right lead there).
 2. Give it a name, or keep Mika, and press **Turn on**. The cell's sign-in page asks for your password, then whether your assistant in the cell may act for you. Agree.
 3. You are back on the page, which says it starts. A few minutes later it sends you a first mail, with the first piece of work already done, from its own address in the cell, `assistant-` followed by your user name at the cell's mail domain. The page shows that address, with a button to talk to it, which opens your start page, and **Write a mail**.
 

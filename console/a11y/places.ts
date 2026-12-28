@@ -63,7 +63,7 @@ export const OPENED: Place[] = [
   { name: "Search", path: "/", opener: button(/^Search$/, /^Suchen$/), scope: DIALOG },
   { name: "Talking to the agent", path: "/", opener: (p) => p.locator(".dock button[aria-expanded]"), scope: DIALOG },
   { name: "Menu", path: "/", opener: button(/^Menu$/, /^Menü$/), scope: "nav.side", only: "phone" },
-  { name: "Appearance", path: "/me", opener: button(/Adjust everything/, /Alles einstellen/), scope: DIALOG },
+  { name: "Appearance", path: "/me", opener: button(/^Appearance/, /^Aussehen/), scope: DIALOG },
   { name: "Team, a person", path: "/team", opener: button(/Anna Weber/), scope: DIALOG },
   { name: "Team, an invitation", path: "/team", opener: button(/Invite/, /einladen/), scope: DIALOG },
   { name: "Team, someone from outside", path: "/team", opener: button(/Carla Neumann/), scope: DIALOG },
@@ -74,7 +74,7 @@ export const OPENED: Place[] = [
   { name: "Machines, adding one", path: "/machines", opener: button(/Add a machine/, /Server hinzufügen/), scope: DIALOG },
   { name: "Devices, one computer", path: "/devices", opener: button(/Jonas Keller/), scope: DIALOG },
   { name: "Setup, the plan", path: "/setup#company", opener: button(/^Show me my cell/, /^Zeig mir, was passt/), scope: "main" },
-  { name: "Devices, adding one", path: "/devices", opener: button(/^(Add your|Add another|Another of yours)/, /^(Computer hinzufügen|Noch eine)/), scope: DIALOG },
+  { name: "Devices, adding one", path: "/devices", opener: button(/^Add a computer/, /^Computer hinzufügen/), scope: DIALOG },
   { name: "Devices, adding an app", path: "/devices", opener: button(/^Add an app/, /^App hinzufügen/), scope: DIALOG },
 ];
 

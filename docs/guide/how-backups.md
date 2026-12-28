@@ -44,7 +44,7 @@ Every copy stays 30 days, and the newest 3 of each app stay however old they are
 
 If the whole cell is ever gone, this one page restores it: it says what to do in plain steps and holds the code that opens your backups.
 
-1. Open Backups, `https://console.{{domain}}/backups`, and under **Restore something** choose **Everything**.
+1. Open Backups, `https://console.{{domain}}/backups`, press **Restore something** and choose **Everything**.
 2. Press **Download it** under **Your emergency sheet**.
 3. Save the file in two places that work without the cell, such as your password manager and a USB stick in the safe.
 

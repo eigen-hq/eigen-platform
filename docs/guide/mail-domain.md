@@ -15,7 +15,7 @@ Before you start: you need an admin role, the cell's own mail server (Guide: Set
 
 ## Move mail to your domain
 
-1. Open Mail, `https://console.{{domain}}/mail`, and under **Address and sending**, beside **Your own domain**, press **Set up**.
+1. Open Mail, `https://console.{{domain}}/mail`, press **Address and sending** and, beside **Your own domain**, **Set up**.
 2. Type your domain, such as `example.com`, and press **Check**.
 3. Add each record shown as **Missing** at your domain provider, with the value the console shows: DKIM, SPF and DMARC. Press **Check** again until the console says the domain is proven yours.
 4. Look at the people listed. Give each one under **Mail would land in the wrong mailbox** another address or their own mailbox: the switch waits for them. Add a mailbox for each one under **No mailbox here yet**, or mail to them bounces.
@@ -26,7 +26,7 @@ Result: within a minute or so, every mailbox, the cell's sender `cell@example.co
 
 ## Go back
 
-Under **Address and sending**, beside your domain, press **Change**, then **Back to** `{{domain}}`. No DNS record is needed, and everything moves back the same way.
+Press **Address and sending** and, beside your domain, **Change**, then **Back to** `{{domain}}`. No DNS record is needed, and everything moves back the same way.
 
 ## Good to know
 

@@ -41,6 +41,7 @@
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
+  import More from "../../ds/page/More.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -153,11 +154,12 @@
   let chosen = $state("");
   // The app the address names is open over the page.
   const oneApp = $derived(d?.apps.find((a) => a.name === open));
-  function bring(app: string, what: "file" | "app") {
-    onnavigate("/backups");
+  let bringing = $state(false);
+  function bring(app: string, what: "" | "file" | "app") {
+    if (open) onnavigate("/backups");
     kind = what;
     chosen = app;
-    document.getElementById("back")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    bringing = true;
   }
 
   // The restore tests (E-275), and when the next one is due.
@@ -167,7 +169,7 @@
   const next = $derived(d ? planned({ apps: d.apps, changes: [], nodes: [] }).find((p) => p.kind === "test")?.at : undefined);
   const proof = $derived(tested.find((t) => t.passed));
   // What an app or an outside server answered never goes into a question: the agent reads it itself.
-  const flopAsk = (a: App) => `The last restore test of the app ${a.name} failed. Look up why, and say what we do.`;
+  const flopAsk = (a: App) => `The last restore test of the app ${a.name} failed. Find out why and put it right.`;
 
   // The copies there are, for each day of the retention.
   const stock = $derived.by(() => {
@@ -232,6 +234,7 @@
       !target.configured && { key: "target", say: "Nothing leaves the cell yet.", why: "Until then a lost machine takes the data with it.", yes: "Choose a place", open: () => (sheet = "target") },
       failing && { key: `target/${target.recheck?.at.slice(0, 10)}`, say: `No backup gets to ${kindTitle(target)}.`, why: `${causeOf(target, target.recheck?.message)} New backups wait until then.`, yes: "Open the target", open: () => (sheet = "target") },
       !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${oneFewer}`, yes: "Fix with agent", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
+      flops.length > 0 && ask.can && { key: `test/${flops[0]!.app.name}/${flops[0]!.at}`, say: `${title(flops[0]!.app.name)} did not come back in its restore test.`, why: "Its backup may be no use when you need it.", yes: "Repair it", open: () => ask.open(flopAsk(flops[0]!.app), `the app ${flops[0]!.app.name}`, true) },
       !failing && !!gap && { key: `sheet/${target.sheet?.at ?? ""}`, ...gap, run: async () => (await takeSheet(), { said: KEEP }) },
     ];
   });
@@ -249,6 +252,72 @@
 {#snippet failure(key: string)}{#if tried[key]}<div class="tf"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
 {#snippet done(key: string)}{#if did[key]}<Notice>{did[key]}</Notice>{/if}{/snippet}
 
+{#snippet trials()}
+  {#if d}
+  <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next)}` : "Every backup gets a trial run" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Restoring works"} caption={tested.length ? "" : "Once a week I restore a copy of each app and check that it starts."} need={flops.length > 0}>
+    {#if tested.length}<RestoreTests tests={tested.map((t) => ({ title: t.app.title || t.app.name, at: t.at, passed: t.passed, mark: logo(t.app) }))} {next} />{/if}
+    {#each flops.slice(0, 3) as t (t.app.name)}
+      <Row title={t.app.title || t.app.name} note={plainOf(t.message) || "The copy did not come up."}>
+        {#snippet lead()}{@render appLead(t.app)}{/snippet}
+        {#snippet trail()}{#if ask.can}<button class="b" onclick={() => ask.open(flopAsk(t.app), `the app ${t.app.name}`)}>Ask</button>{:else}<time>{ago(t.at)}</time>{/if}{/snippet}
+      </Row>
+    {/each}
+    {#each held.slice(0, 2) as a (a.name)}
+      <Row title={a.title || a.name} note={`Not tested: ${sentenceOf(plainOf(a.restoreTestHeld!.message))} I try again in a day.`}>
+        {#snippet lead()}{@render appLead(a)}{/snippet}
+        {#snippet trail()}<time>{ago(a.restoreTestHeld!.at)}</time>{/snippet}
+      </Row>
+    {/each}
+  </Section>
+  {/if}
+{/snippet}
+
+{#snippet stay()}
+  {#if d}
+  <Section icon="backup" title="How long they stay" statement={d.settings ? `Back up to ${plural(d.settings.retentionDays, "day")}` : "Every night one more"} caption={d.settings ? "" : "I could not read how long they stay just now."}>
+    {#snippet link()}<button class="lk" onclick={() => (sheet = "all")}>{admin ? "Change" : "See all"} ›</button>{/snippet}
+    <MoonMonth days={stock} label="{stock.filter((x) => x.n).length} of the last {stock.length} days have copies{pinned ? `, ${pinned} kept for good` : ''}" />
+    {#if pinned}<div class="ends"><button class="lk" onclick={() => (sheet = "all")}><Icon name="lock" size={11} />{pinned} kept for good</button></div>{/if}
+    <Tech
+      cells={[
+        ["Backups go to", target?.configured ? `${kindTitle(target)}: ${target.where ?? ""}` : "nowhere yet"],
+        ["Kept", d.settings ? `${d.settings.retentionDays} days; each app's newest ${d.settings.keepCopies} longer` : "unknown"],
+        ["Last check of the target", target?.recheck ? `${target.recheck.state}, ${ago(target.recheck.at)}` : "none yet"],
+        ["Backed up", `${plural(d.apps.filter((a) => backedUp(a) && a.lastBackup).length, "app")}; personal apps and copies keep none`],
+      ]}
+    />
+  </Section>
+  {/if}
+{/snippet}
+
+{#snippet along()}
+  {#if d && exp}
+  <Section icon="out" title="Take it along" statement={writing ? "I am writing an export" : ready ? `Everything you have, ${big(ready.bytes)}, ready to take` : "You can leave at any time"} wide>
+    {#snippet link()}<button class="lk" onclick={() => (sheet = "move")}>Details ›</button>{/snippet}
+    <Along
+      apps={d.apps.filter(backedUp).map((a) => ({ title: a.title || a.name, mark: logo(a) }))}
+      done={writing ? writing.apps.filter((a) => a.phase === "Completed").length / Math.max(1, writing.apps.length) : undefined}
+      says={writing ? `${writing.apps.filter((a) => a.phase === "Completed").length} of ${plural(writing.apps.length, "app")}` : "In open formats"}
+      note={ready ? `from ${dayIn(ready.completed ?? ready.started ?? "")}${ready.left.length ? `; ${plural(ready.left.length, "thing")} cannot move` : ""}` : ""}
+      ready={!!ready}
+    />
+    {#if exp.exports[0]?.phase === "Failed"}<div class="pchk"><Failure error={quoted("The last export is not complete.", exp.exports[0].message)} doing="the export" onretry={startExport} /></div>{/if}
+    <div class="pline0 end">
+      <span class="cap2">Starts by itself</span>
+      <Seg bind:value={() => (exp.every ?? "") as Every, setEvery} options={[["", "By hand"], ["month", "Monthly"], ["quarter", "Quarterly"]]} label="How often an export starts" />
+      {#if ready}<button class="b" disabled={doing === `dl:${ready.folder}`} onclick={() => download(ready.folder)}>{doing === `dl:${ready.folder}` ? "One moment …" : "Download"}</button>{/if}
+      {#if !writing}<button class="b p" disabled={doing === "export"} onclick={startExport}>Export now</button>{/if}
+    </div>
+    {#if ready}{@render failure(`dl:${ready.folder}`)}{@render done(`dl:${ready.folder}`)}{/if}{@render failure("export")}{@render failure("every")}{@render done("export")}
+  </Section>
+  {/if}
+{/snippet}
+
+{#snippet leave()}
+  <Row icon="out" title="Leave for good" note="Everything you have, in open formats, before the server goes.">{#snippet trail()}<button class="b" onclick={() => ((outFor = "leave"), (sheet = "out"))}>Leave for good</button>{/snippet}</Row>
+  <Row icon="stop" title="Stop or delete" note="Your data or your backups can stay.">{#snippet trail()}<button class="b" onclick={() => ((endStays = "data"), (sheet = "end"))}>Stop or delete it</button>{/snippet}</Row>
+{/snippet}
+
 {#if failed && !d}
   <Unread what="your backups" error={failed} onretry={() => load()} />
 {:else if !d || !h}
@@ -259,8 +328,23 @@
   </Head>
   {#if failed}<Unread what="your backups" error={failed} stale onretry={() => load()} />{/if}
 
-  <div class="dgrid top">
+  <div class="dgrid lead">
     <Offers {offers} about="Backups" />
+    <AskBand
+      title="Lost something?"
+      placeholder="What should come back?"
+      about="Backups"
+      deeds={admin ? [
+        d.backups.length > 0 && { icon: "files", label: "Restore a file", go: () => bring("", "file") },
+        d.backups.length > 0 && { icon: "apps", label: "Restore an app", go: () => bring("", "app") },
+        !!target?.configured && !d.backups.some(running) && { icon: "backup", label: "Back up now", go: () => act("now", async () => (await backUp(d!.apps.filter(backedUp).map((a) => a.name)), "Every app is being backed up.")) },
+        !!target?.configured && { icon: "plus", label: "One more copy elsewhere", go: () => openPlace("") },
+      ] : []}
+      suggest={["An app shows old data since today", "What happens if the server is lost?"]}
+    />
+    {#if tried.now || did.now}<div class="now">{@render failure("now")}{@render done("now")}</div>{/if}
+  </div>
+  <div class="dgrid top">
 
     <section class="dsec wide"><Fence>
       <div class="ch"><span class="ct"><Icon name="server" /><h2>Copies</h2></span><button class="lk" onclick={() => (sheet = "all")}>Every backup and setting ›</button></div>
@@ -281,69 +365,21 @@
       {:else}<p class="small pchk">{target && !target.configured ? "Each night shows here once the backups have a place." : d.backups.some(running) ? "The first backup is being made right now." : "The first backup comes as soon as an app runs."}</p>{/if}
     </Fence></section>
 
-    <AskBand title="Lost something?" placeholder="What should come back?" about="Backups" suggest={["Someone deleted something yesterday", "An app shows old data since today", "What happens if the cell is lost?"]} />
 
-    {#if admin && !d.backups.length}
-      <Section icon="undo" title="Restore something" statement="From the first backup on" caption="A file, an app or everything" wide />
-    {:else if admin}
-      <BringBack apps={d.apps} backups={d.backups} changes={d.changes} day={picked < 0 ? undefined : night?.at} configured={!!target?.configured} sheet={target?.sheet} bind:kind bind:chosen onload={() => load()} onmove={() => (sheet = "move")} />
-    {:else}
-      <Section icon="undo" title="Restore something" statement="An admin does it for you" wide />
-    {/if}
+    <More
+      title="More"
+      wide
+      lines={[
+        admin && d.backups.length > 0 && { key: "back", icon: "undo", name: "Restore something", is: "a file, an app or everything", go: () => bring("", "") },
+        { key: "tests", icon: "sec", name: "Restore test", is: flops.length ? `${flops.length === 1 ? flops[0]!.app.title || flops[0]!.app.name : plural(flops.length, "app")} did not come back` : proof ? `passed ${ago(proof.at)}` : next ? `the first ${onDay(next)}` : "none yet", tone: flops.length ? "bad" : undefined, body: trials },
+        { key: "stay", icon: "clock", name: "How long they stay", is: d.settings ? plural(d.settings.retentionDays, "day") : "not known", body: stay },
+        !!exp && { key: "along", icon: "out", name: "Export everything", is: writing ? "being written" : exp.exports[0]?.phase === "Failed" ? "the last one is not complete" : ready ? `${big(ready.bytes)}, ${ago(ready.completed ?? ready.started ?? "")}` : "none yet", tone: exp.exports[0]?.phase === "Failed" ? "bad" : undefined, body: along, wide: true },
+        !!exp && { key: "move", icon: "server", name: "Move to a new server", is: "with everything on it", go: () => ((outFor = "move"), (sheet = "out")) },
+        !!exp && { key: "end", icon: "stop", name: "Leave, stop or delete", is: "", body: leave },
+      ]}
+    />
 
-    <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next)}` : "Every backup gets a trial run" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Restoring works"} caption={tested.length ? "" : "Once a week I restore a copy of each app and check that it starts."} need={flops.length > 0}>
-      {#if tested.length}<RestoreTests tests={tested.map((t) => ({ title: t.app.title || t.app.name, at: t.at, passed: t.passed, mark: logo(t.app) }))} {next} />{/if}
-      {#each flops.slice(0, 3) as t (t.app.name)}
-        <Row title={t.app.title || t.app.name} note={plainOf(t.message) || "The copy did not come up."}>
-          {#snippet lead()}{@render appLead(t.app)}{/snippet}
-          {#snippet trail()}{#if ask.can}<button class="b" onclick={() => ask.open(flopAsk(t.app), `the app ${t.app.name}`)}>Ask</button>{:else}<time>{ago(t.at)}</time>{/if}{/snippet}
-        </Row>
-      {/each}
-      {#each held.slice(0, 2) as a (a.name)}
-        <Row title={a.title || a.name} note={`Not tested: ${sentenceOf(plainOf(a.restoreTestHeld!.message))} I try again in a day.`}>
-          {#snippet lead()}{@render appLead(a)}{/snippet}
-          {#snippet trail()}<time>{ago(a.restoreTestHeld!.at)}</time>{/snippet}
-        </Row>
-      {/each}
-    </Section>
-
-    <Section icon="backup" title="How long they stay" statement={d.settings ? `Back up to ${plural(d.settings.retentionDays, "day")}` : "Every night one more"} caption={d.settings ? "" : "I could not read how long they stay just now."}>
-      {#snippet link()}<button class="lk" onclick={() => (sheet = "all")}>{admin ? "Change" : "See all"} ›</button>{/snippet}
-      <MoonMonth days={stock} label="{stock.filter((x) => x.n).length} of the last {stock.length} days have copies{pinned ? `, ${pinned} kept for good` : ''}" />
-      {#if pinned}<div class="ends"><button class="lk" onclick={() => (sheet = "all")}><Icon name="lock" size={11} />{pinned} kept for good</button></div>{/if}
-      <Tech
-        cells={[
-          ["Backups go to", target?.configured ? `${kindTitle(target)}: ${target.where ?? ""}` : "nowhere yet"],
-          ["Kept", d.settings ? `${d.settings.retentionDays} days; each app's newest ${d.settings.keepCopies} longer` : "unknown"],
-          ["Last check of the target", target?.recheck ? `${target.recheck.state}, ${ago(target.recheck.at)}` : "none yet"],
-          ["Backed up", `${plural(d.apps.filter((a) => backedUp(a) && a.lastBackup).length, "app")}; personal apps and copies keep none`],
-        ]}
-      />
-    </Section>
-
-    {#if exp}
-      <Section icon="out" title="Take it along" statement={writing ? "I am writing an export" : ready ? `Everything you have, ${big(ready.bytes)}, ready to take` : "You can leave at any time"} wide>
-        {#snippet link()}<button class="lk" onclick={() => (sheet = "move")}>Details ›</button>{/snippet}
-        <Along
-          apps={d.apps.filter(backedUp).map((a) => ({ title: a.title || a.name, mark: logo(a) }))}
-          done={writing ? writing.apps.filter((a) => a.phase === "Completed").length / Math.max(1, writing.apps.length) : undefined}
-          says={writing ? `${writing.apps.filter((a) => a.phase === "Completed").length} of ${plural(writing.apps.length, "app")}` : "In open formats"}
-          note={ready ? `from ${dayIn(ready.completed ?? ready.started ?? "")}${ready.left.length ? `; ${plural(ready.left.length, "thing")} cannot move` : ""}` : ""}
-          ready={!!ready}
-        />
-        {#if exp.exports[0]?.phase === "Failed"}<div class="pchk"><Failure error={quoted("The last export is not complete.", exp.exports[0].message)} doing="the export" onretry={startExport} /></div>{/if}
-        <div class="pline0 end">
-          <span class="cap2">Starts by itself</span>
-          <Seg bind:value={() => (exp.every ?? "") as Every, setEvery} options={[["", "By hand"], ["month", "Monthly"], ["quarter", "Quarterly"]]} label="How often an export starts" />
-          {#if ready}<button class="b" disabled={doing === `dl:${ready.folder}`} onclick={() => download(ready.folder)}>{doing === `dl:${ready.folder}` ? "One moment …" : "Download"}</button>{/if}
-          {#if !writing}<button class="b p" disabled={doing === "export"} onclick={startExport}>Export now</button>{/if}
-        </div>
-        <div class="pline0 end go"><span class="cap2">The whole cell</span><button class="b" onclick={() => ((outFor = "move"), (sheet = "out"))}>Move to a new server</button><button class="b" onclick={() => ((outFor = "leave"), (sheet = "out"))}>Leave for good</button>{#if admin}<button class="b" onclick={() => ((endStays = "data"), (sheet = "end"))}>Stop or delete it</button>{/if}</div>
-        {#if ready}{@render failure(`dl:${ready.folder}`)}{@render done(`dl:${ready.folder}`)}{/if}{@render failure("export")}{@render failure("every")}{@render done("export")}
-      </Section>
-    {/if}
-
-    <Last text={lastHere} label="backups" did={(d.changes ?? []).filter((c) => areas(c).includes("backup"))} />
+    <Last text={lastHere} label="backups" changes={(d.changes ?? []).filter((c) => areas(c).includes("backup"))} {title} {admin} onundone={() => load()} />
   </div>
 {/if}
 
@@ -365,6 +401,12 @@
       </div>
       {@render failure(`now:${oneApp.name}`)}
     {/if}
+  </Sheet>
+{/if}
+
+{#if bringing && d}
+  <Sheet title="Restore something" icon="undo" page="/guide/restore" wide onclose={() => ((bringing = false), (kind = ""), (chosen = ""))}>
+    <div class="bare"><BringBack apps={d.apps} backups={d.backups} changes={d.changes} day={picked < 0 ? undefined : night?.at} configured={!!target?.configured} sheet={target?.sheet} bind:kind bind:chosen onload={() => load()} onmove={() => (sheet = "move")} /></div>
   </Sheet>
 {/if}
 
@@ -393,10 +435,7 @@
 <style>
   /* On a phone the label stands over its two ways. */
   @container sec (max-width: 420px) {
-    .go .cap2 {
-      flex-basis: 100%;
     }
-  }
   .top {
     margin-top: var(--s8);
   }
@@ -464,6 +503,9 @@
   }
   .pact.wrap {
     flex-wrap: wrap;
+  }
+  .now {
+    grid-column: 1 / -1;
   }
   .tf {
     padding: 8px 0;

@@ -24,6 +24,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Sheet from "../../ds/Sheet.svelte";
+  import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
@@ -195,7 +196,68 @@
   const STATE: Record<S["DNSStep"]["state"], string> = { set: "set", add: "I add it", change: "waits for you", hand: "missing", spare: "not needed", unknown: "not answered" };
   const domains = $derived(dns.v?.zones.map((z) => z.zone) ?? []);
 
+  const lateCerts = $derived(ofAddresses.filter((c) => c.late).length);
 </script>
+
+{#snippet domainPart()}
+  <Section
+    icon="net"
+    title="Domain"
+    statement={dns.err ? "I could not read the DNS" : decide.length ? `${decide.length === 1 ? "One record waits" : `${Word(decide.length)} records wait`} for your approval` : domains.length ? `I keep ${domains.join(" and ")} in order` : dns.v ? (hands.length ? "Your domain needs a hand" : "Your domain leads to your cell") : "Domain"}
+    wide
+    need={decide.length > 0}
+  >
+    {#snippet link()}{#if dns.v?.records.length}<button class="lk" onclick={() => (sheet = "records")}>All records ›</button>{/if}{/snippet}
+    {#if dns.err}<Failure error={dns.err} onretry={() => load()} />{/if}
+    {#if dns.v?.records.length}
+      <ul class="recs">
+        {#each dns.v.records.filter((r) => r.state !== "spare") as r, i}<li class={r.state} style:--j={i}><button type="button" onclick={() => (sheet = "records")} title="{r.type} {r.name}"><i aria-hidden="true">{#if r.state === "set"}<Icon name="check" size={12} />{:else if r.state === "add"}<Icon name="plus" size={12} />{:else}!{/if}</i><span>{recordWord(r)}</span>{#if r.state !== "set"}<em>{STATE[r.state]}</em>{/if}</button></li>{/each}
+      </ul>
+    {/if}
+    {#if admin}
+      {#each dns.v?.zones ?? [] as z (z.zone)}
+        <Row icon="key" title={z.zone} note="I hold its key since {dayIn(z.connected)}">
+          {#snippet trail()}<button class="b" onclick={() => (forgetting = forgetting === z.zone ? "" : z.zone)}>Forget the key</button>{/snippet}
+        </Row>
+        {#if forgetting === z.zone}
+          <div class="cfm"><span>What is set stays. New records you then set by hand.</span><button class="b p" disabled={doing.busy === "zone"} onclick={() => forget(z.zone)}>Forget it</button><button class="b" onclick={() => (forgetting = "")}>Keep it</button></div>
+        {/if}
+      {/each}
+      {#if dns.v}
+        <Row icon="key" title={domains.length ? "Another domain" : "Let me set the records"}>
+          {#snippet trail()}<button class="b" onclick={() => (sheet = "key")}>Connect</button>{/snippet}
+        </Row>
+      {/if}
+    {/if}
+    {@render failure("zone")}
+    {#if doing.said.zone}<Notice>{doing.said.zone}</Notice>{/if}
+    {#if recs}
+      <Tech
+        cells={[
+          ["Records", recs.set.length === dns.v!.records.length ? `${recs.set.length}, all in place` : `${recs.set.length} of ${dns.v!.records.length} in place`],
+          ...(recs.add.length ? [["I add", plural(recs.add.length, "record")] as [string, string]] : []),
+          ...(recs.unknown.length ? [["Not answered", `${plural(recs.unknown.length, "record")}, asked again in 10 minutes`] as [string, string]] : []),
+          ["Looked", dns.v?.lastRun ? ago(dns.v.lastRun.at) : "not yet"],
+          ...(dns.v?.zones ?? []).flatMap((z): [string, string][] => [[`${z.zone}: server`, z.server], [`${z.zone}: key`, `${z.keyName} (${z.algorithm})`]]),
+        ]}
+      />
+    {/if}
+  </Section>
+{/snippet}
+{#snippet certPart()}
+  {#if certs.err}<Section icon="lock" title="Certificates" statement="I could not read the certificates"><Failure error={certs.err} onretry={() => load()} /></Section>
+  {:else if ofAddresses.length}
+    {@const first = ofAddresses[0]!}
+    {@const behind = ofAddresses.filter((c) => c.late).length}
+    <Section icon="lock" title="Certificates" statement={behind ? `${cap(plural(behind, "certificate"))} did not renew in time` : "Everything is encrypted"} need={behind > 0}>
+      <Term icon="lock" title={ofAddresses.length === 1 ? "One certificate" : plural(ofAddresses.length, "certificate")} note={behind ? `${behind} did not renew in time` : ofAddresses.length > 1 ? "renew themselves" : shared(first) ? "for every address, renews itself" : "renews itself"} pct={lifeOver(first)} end={first.notAfter ? shortDay(first.notAfter) : "not issued yet"} bad={behind > 0} />
+      <Tech cells={ofAddresses.map((x): [string, string] => [x.names.join(", "), x.notAfter ? `until ${day(x.notAfter)}` : "not issued yet"])} />
+    </Section>
+  {/if}
+{/snippet}
+{#snippet outsidePart()}
+  <Outside {ports} {doing} oncheck={checkPorts} />
+{/snippet}
 
 {#snippet failure(key: string)}
   {#if doing.tried[key]}<div class="tfail"><Failure error={doing.tried[key].error} onretry={doing.tried[key].again} /></div>{/if}
@@ -251,6 +313,19 @@
     </Need>
   {/if}
 
+  <div class="dgrid lead">
+    <AskBand
+      title="Something does not open?"
+      placeholder="An app opens only in the office"
+      about="Addresses"
+      deeds={admin ? [
+        !!apps && { icon: "plus", label: "Your own name for an app", go: () => (sheet = "name") },
+        !!dns.v && { icon: "globe", label: "Connect a domain", go: () => (sheet = "key") },
+        { icon: "eye", label: "Check from outside", href: "#outside" },
+      ] : []}
+      suggest={["What can be reached from outside?"]}
+    />
+  </div>
   {#if shown}
     {@const a = shown}
     {@const c = certOf(a.host, certList)}
@@ -281,70 +356,18 @@
   {/if}
 
   <div class="dgrid">
-    <Section
-      icon="net"
-      title="Domain"
-      statement={dns.err ? "I could not read the DNS" : decide.length ? `${decide.length === 1 ? "One record waits" : `${Word(decide.length)} records wait`} for your approval` : domains.length ? `I keep ${domains.join(" and ")} in order` : dns.v ? (hands.length ? "Your domain needs a hand" : "Your domain leads to your cell") : "Domain"}
-      wide
-      need={decide.length > 0}
-    >
-      {#snippet link()}{#if dns.v?.records.length}<button class="lk" onclick={() => (sheet = "records")}>All records ›</button>{/if}{/snippet}
-      {#if dns.err}<Failure error={dns.err} onretry={() => load()} />{/if}
-      {#if dns.v?.records.length}
-        <ul class="recs">
-          {#each dns.v.records.filter((r) => r.state !== "spare") as r, i}<li class={r.state} style:--j={i}><button type="button" onclick={() => (sheet = "records")} title="{r.type} {r.name}"><i aria-hidden="true">{#if r.state === "set"}<Icon name="check" size={12} />{:else if r.state === "add"}<Icon name="plus" size={12} />{:else}!{/if}</i><span>{recordWord(r)}</span>{#if r.state !== "set"}<em>{STATE[r.state]}</em>{/if}</button></li>{/each}
-        </ul>
-      {/if}
-      {#if admin}
-        {#each dns.v?.zones ?? [] as z (z.zone)}
-          <Row icon="key" title={z.zone} note="I hold its key since {dayIn(z.connected)}">
-            {#snippet trail()}<button class="b" onclick={() => (forgetting = forgetting === z.zone ? "" : z.zone)}>Forget the key</button>{/snippet}
-          </Row>
-          {#if forgetting === z.zone}
-            <div class="cfm"><span>What is set stays. New records you then set by hand.</span><button class="b p" disabled={doing.busy === "zone"} onclick={() => forget(z.zone)}>Forget it</button><button class="b" onclick={() => (forgetting = "")}>Keep it</button></div>
-          {/if}
-        {/each}
-        {#if dns.v}
-          <Row icon="key" title={domains.length ? "Another domain" : "Let me set the records"}>
-            {#snippet trail()}<button class="b" onclick={() => (sheet = "key")}>Connect</button>{/snippet}
-          </Row>
-        {/if}
-      {/if}
-      {@render failure("zone")}
-      {#if doing.said.zone}<Notice>{doing.said.zone}</Notice>{/if}
-      {#if recs}
-        <Tech
-          cells={[
-            ["Records", recs.set.length === dns.v!.records.length ? `${recs.set.length}, all in place` : `${recs.set.length} of ${dns.v!.records.length} in place`],
-            ...(recs.add.length ? [["I add", plural(recs.add.length, "record")] as [string, string]] : []),
-            ...(recs.unknown.length ? [["Not answered", `${plural(recs.unknown.length, "record")}, asked again in 10 minutes`] as [string, string]] : []),
-            ["Looked", dns.v?.lastRun ? ago(dns.v.lastRun.at) : "not yet"],
-            ...(dns.v?.zones ?? []).flatMap((z): [string, string][] => [[`${z.zone}: server`, z.server], [`${z.zone}: key`, `${z.keyName} (${z.algorithm})`]]),
-          ]}
-        />
-      {/if}
-    </Section>
-
-    {#if certs.err}<Section icon="lock" title="Certificates" statement="I could not read the certificates"><Failure error={certs.err} onretry={() => load()} /></Section>
-    {:else if ofAddresses.length}
-      {@const first = ofAddresses[0]!}
-      {@const behind = ofAddresses.filter((c) => c.late).length}
-      <Section icon="lock" title="Certificates" statement={behind ? `${cap(plural(behind, "certificate"))} did not renew in time` : "Everything is encrypted"} need={behind > 0}>
-        <Term icon="lock" title={ofAddresses.length === 1 ? "One certificate" : plural(ofAddresses.length, "certificate")} note={behind ? `${behind} did not renew in time` : ofAddresses.length > 1 ? "renew themselves" : shared(first) ? "for every address, renews itself" : "renews itself"} pct={lifeOver(first)} end={first.notAfter ? shortDay(first.notAfter) : "not issued yet"} bad={behind > 0} />
-        <Tech cells={ofAddresses.map((x): [string, string] => [x.names.join(", "), x.notAfter ? `until ${day(x.notAfter)}` : "not issued yet"])} />
-      </Section>
-    {/if}
-
-    <Outside {ports} {doing} oncheck={checkPorts} />
 
     {#if mail.err}<Section icon="mail" title="Mail" statement="I could not read the mail server"><Failure error={mail.err} onretry={() => load()} /></Section>{/if}
 
-    <AskBand
-      title="Something does not open?"
-      sub=""
-      placeholder="Which address?"
-      about="Addresses"
-      suggest={["Set up a new address", "What can be reached from outside?", "An app opens only in the office"]}
+
+    <More
+      title="More"
+      wide
+      lines={[
+        { key: "domain", icon: "net", name: "Domain", is: dns.err ? "could not be read" : decide.length ? `${plural(decide.length, "record")} to approve` : domains.length ? domains.join(", ") : "set by hand", tone: dns.err || decide.length ? "warn" : undefined, body: domainPart, wide: true },
+        (!!certs.err || ofAddresses.length > 0) && { key: "certificates", icon: "lock", name: "Certificates", is: certs.err ? "could not be read" : lateCerts ? `${lateCerts} did not renew` : "all valid", tone: certs.err || lateCerts ? "bad" : undefined, body: certPart },
+        { key: "outside", icon: "globe", name: "From outside", is: !ports ? "not checked yet" : closed.length ? `${closed.length} not reached` : "reached", tone: closed.length ? "bad" : undefined, body: outsidePart },
+      ]}
     />
 
     {#if latest}<Last text="Latest here: {latest.text}, {ago(latest.at)}" label="addresses and mail" {did} />{/if}

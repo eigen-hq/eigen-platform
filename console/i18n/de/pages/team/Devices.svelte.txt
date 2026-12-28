@@ -73,6 +73,51 @@ Looking for your computer
 Looking at the computers
   Ich sehe mir die Computer an
 
+Something wrong with your computer?
+  Stimmt etwas mit deinem Computer nicht?
+
+Something about a computer?
+  Geht es um einen Computer?
+
+My disk is full
+  Meine Festplatte ist voll
+
+A laptop was stolen
+  Ein Laptop wurde gestohlen
+
+Add a computer
+  Computer hinzufügen
+
+Lost or stolen
+  Verloren oder gestohlen
+
+Invite the ${invited.length} without one
+  ${invited.length} ohne Computer einladen
+
+How do I install updates?
+  Wie installiere ich Updates?
+
+Whose computer is not encrypted?
+  Wessen Computer ist nicht verschlüsselt?
+
+Put Firefox on everyone's computer
+  Installiere Firefox auf allen Computern
+
+Not sure you need this?
+  Nicht sicher, ob du das brauchst?
+
+Which computers do you use?
+  Welche Computer nutzt ihr?
+
+What happens when a laptop is stolen?
+  Was passiert, wenn ein Laptop gestohlen wird?
+
+We use Macs and Windows
+  Wir nutzen Macs und Windows
+
+Do my people have to agree?
+  Muss mein Team zustimmen?
+
 What a computer tells once it joined
   Was ein Computer meldet, sobald er dabei ist
 
@@ -94,9 +139,6 @@ Can join today
 Your new computer
   Dein neuer Computer
 
-Lost it?
-  Verloren?
-
 What to do ›
   Was zu tun ist ›
 
@@ -117,9 +159,6 @@ From your company
 
 did not install yet
   noch nicht installiert
-
-Add another computer
-  Noch einen hinzufügen
 
 Everyone's computers
   Alle Computer
@@ -145,59 +184,14 @@ None yet
 more people
   weitere Personen
 
-Another of yours
-  Noch einer von dir
-
 About a minute
   Etwa eine Minute
-
-Invite the {invited.length} without one
-  {invited.length === 1 ? "Die Person ohne Computer einladen" : `Die ${invited.length} ohne Computer einladen`}
 
 What a computer tells and does ›
   Was ein Computer meldet und tut ›
 
-Something wrong with your computer?
-  Stimmt etwas mit deinem Computer nicht?
-
-Something about a computer?
-  Geht es um einen Computer?
-
-My disk is full
-  Meine Festplatte ist voll
-
-Whose computer is not encrypted?
-  Wessen Computer ist nicht verschlüsselt?
-
-How do I install updates?
-  Wie installiere ich Updates?
-
-What does encrypted mean?
-  Was heißt verschlüsselt?
-
-A laptop was stolen
-  Ein Laptop wurde gestohlen
-
-Put Firefox on everyone's computer
-  Installiere Firefox auf allen Computern
-
-How do I encrypt a laptop?
-  Wie verschlüssle ich einen Laptop?
-
-Not sure you need this?
-  Nicht sicher, ob du das brauchst?
-
-Which computers do you use?
-  Welche Computer nutzt ihr?
-
-What happens when a laptop is stolen?
-  Was passiert, wenn ein Laptop gestohlen wird?
-
-We use Macs and Windows
-  Wir nutzen Macs und Windows
-
-Do my people have to agree?
-  Muss mein Team zustimmen?
+Which computer is gone?
+  Welcher Computer ist weg?
 
 What a computer tells and does
   Was ein Computer meldet und tut

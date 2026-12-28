@@ -140,6 +140,8 @@
   const plans = $derived(planned({ apps, changes: changes ?? [], window: win, nodes, updates: pending }));
   const wrong = $derived(weekly.filter((c) => c.phase === "Failed" || c.phase === "RolledBack").length);
   const back = $derived(admin ? weekly.filter(undoable).length : 0);
+  // The newest one that goes back; its page says what that means before it does.
+  const lastUndo = $derived(admin ? weekly.find(undoable) : undefined);
   const off = $derived(new Set(inbox.later.map((i) => i.id)));
   const asks = $derived(mine.filter((c) => !off.has(`change:${c.name}`)).length + wanted.filter((r) => !off.has(`request:${r.id}`)).length);
   const head = $derived.by(() => {
@@ -365,12 +367,24 @@
   <Waiting changes={mine} requests={wanted} {title} onload={() => load()} />
 
   {#if changes}
-    <div class="dgrid of"><Offers {offers} about="Changes" /></div>
+    <div class="dgrid lead">
+      <Offers {offers} about="Changes" />
+      <AskBand
+        title="Want something undone?"
+        placeholder="What should go back?"
+        about="/changes"
+        deeds={[
+          !!lastUndo && { icon: "undo", label: "Undo the last change", href: `/changes/${encodeURIComponent(lastUndo.name)}` },
+          { icon: "clock", label: "When updates run", href: "/updates" },
+          { icon: "files", label: "Export as a record", go: exportCsv },
+        ]}
+        suggest={["What did you change last night?", "What went wrong this week?"]}
+      />
+    </div>
     <div class="dh">
       <span class="ct"><Icon name="log" /><h2>This week</h2></span>
       <span class="dh-r">
         <Seg bind:value={whoView} options={[["all", "All"], ["ag", "Agents"], ["pp", "People"]]} label="Who made it" />
-        <button class="b" onclick={exportCsv}>Export as a record</button>
       </span>
     </div>
     <div class="dwrap">
@@ -415,7 +429,6 @@
           {/each}
         </Section>
       {/if}
-      <AskBand title="Want something undone?" placeholder="What should go back?" about="/changes" suggest={["What did you change last night?", "Undo the last change", "What went wrong this week?"]} />
     </div>
   {/if}
 {/if}

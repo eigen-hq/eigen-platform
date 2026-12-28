@@ -15,7 +15,7 @@ A backup you never check is only a hope. Backups shows the worst news first, so 
 2. Read what the agent proposes under it. It shows only when it needs you: no target, a target that does not answer, or a place that is behind. **Ask back** asks the agent about it. What it can do itself it does without asking, such as trying a failed backup again.
 3. Look at the picture under **Copies**: your apps on the left, each place that holds a copy on the right. A red mark on an app says it has no working backup; tap the app for its newest copy and why, to back it up now or to restore it.
 4. Look at the moons of the last 14 nights, today on the right: a full moon is backed up, a moon in a thin ring took a second try, a half moon means an app is missing, a red ring means there is none. The line under the moons says the same. Tap a night to see which apps are backed up, which are not and when the cell tries again; **Restore something** starts from it.
-5. Look at **Restore test**, where each app's logo stands on the day its copy was tried: once a week the cell restores each app's newest backup as a hidden copy and checks that it starts. An app that did not come back is listed with why; an app listed as **Not tested** says nothing about the backup: the cell had no room for the trial, for example.
+5. Press **Restore test**, where each app's logo stands on the day its copy was tried: once a week the cell restores each app's newest backup as a hidden copy and checks that it starts. An app that did not come back is listed with why; an app listed as **Not tested** says nothing about the backup: the cell had no room for the trial, for example.
 6. For every list, press **Every backup and setting** under **Copies**: **Without a working backup** (**No copy**, **Failed**, **Late**, **Incomplete**), **By app** with one small moon per day, and **History**, where a day with a failure or a running backup opens by itself.
 
 Result: you know which apps are safe, and the reason for each one that is not.
@@ -34,7 +34,7 @@ Note: you do not have to watch this page. A failure is tried again after 10 minu
 - "Copies past their time were not all cleaned up", at a backup that worked: the copy is safe, only older ones are still there. The next backup goes on with it; nothing to do.
 - A backup stays **Running** for long: it waits for another backup, a change or a restore of the same app, which run one at a time. Wait, or look in Changes, `https://console.{{domain}}/changes`. After a machine or the cell stopped in the middle of a backup, the next one can wait up to half an hour until the target lets it write again; it needs nothing from you. A running backup never holds the app for good: it stops once it made no progress for 10 minutes, and after 12 hours at the latest.
 - A reason that says the database stopped collecting changes for the target: the target took nothing for a long time, and the database put its own work first. Mend the target. Within about 15 minutes after it answers, the cell takes a new backup of that app by itself.
-- The target is full: the cell deletes old copies by the retention, but a full target can block even that. Make room at the target, or shorten the retention under **How long they stay**.
+- The target is full: the cell deletes old copies by the retention, but a full target can block even that. Make room at the target, or shorten the retention behind **How long they stay**.
 
 ## Details
 

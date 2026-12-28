@@ -16,8 +16,8 @@ your exports
 As soon as an admin chooses a place outside the cell, I back up everything every night.
   Sobald ein Admin einen Speicherort außerhalb der Plattform wählt, sichere ich jede Nacht alles.
 
-The last restore test of the app ${a.name} failed. Look up why, and say what we do.
-  Der letzte Wiederherstellungstest der App ${a.name} hat nicht geklappt. Schau nach, warum, und sag mir, was wir tun.
+The last restore test of the app ${a.name} failed. Find out why and put it right.
+  Der letzte Wiederherstellungstest der App ${a.name} hat nicht geklappt. Finde heraus, warum, und bring es in Ordnung.
 
 The export is being written.
   Der Export wird jetzt geschrieben.
@@ -76,6 +76,18 @@ The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.
 The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.
   Die Kopie unserer Backups bei ${placeTitle(p)} ist seit ${when(p.late ?? p.added)} nicht aktuell. Schau nach, warum, und behebe es mit dem Agenten.
 
+${title(flops[0]!.app.name)} did not come back in its restore test.
+  ${title(flops[0]!.app.name)} ließ sich im Test nicht wiederherstellen.
+
+Its backup may be no use when you need it.
+  Im Ernstfall hilft dir dieses Backup vielleicht nicht.
+
+Repair it
+  Reparieren
+
+the app ${flops[0]!.app.name}
+  die App ${flops[0]!.app.name}
+
 ${r.path ? `A file of ${title(r.app)}` : title(r.app)} was restored from a backup, ${ago(r.createdAt)}.
   Zuletzt kam ${r.path ? `eine Datei von ${title(r.app)}` : title(r.app)} aus einem Backup zurück (${ago(r.createdAt)}).
 
@@ -87,66 +99,6 @@ Backed up, ${ago(b.at)}.
 
 A backup failed, ${ago(b.at)}.
   Das letzte Backup hat nicht geklappt (${ago(b.at)}).
-
-your backups
-  deine Backups
-
-Looking at your backups
-  Ich sehe nach deinen Backups
-
-I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
-  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Erneut versuchen</button>
-
-Every backup and setting ›
-  Alle Backups und Einstellungen ›
-
-Checking {placeCheck.target} before it holds a copy …
-  Ich prüfe {placeCheck.target}, bevor dort eine Kopie liegt …
-
-adding a place for the backups
-  das Hinzufügen eines Speicherorts für Backups
-
-, today
-  , heute
-
-Not backed up that night: {told.out.map((a) => a.title || a.name).join(', ')}
-  In dieser Nacht nicht gesichert: {told.out.map((a) => a.title || a.name).join(', ')}
-
-{a.title || a.name}: not backed up that night
-  {a.title || a.name}: in dieser Nacht nicht gesichert
-
-Each night shows here once the backups have a place.
-  Sobald die Backups einen Speicherort haben, siehst du hier jede Nacht.
-
-The first backup is being made right now.
-  Das erste Backup läuft gerade.
-
-The first backup comes as soon as an app runs.
-  Das erste Backup kommt, sobald eine App läuft.
-
-Lost something?
-  Fehlt etwas?
-
-What should come back?
-  Was soll zurückkommen?
-
-Someone deleted something yesterday
-  Gestern hat jemand etwas gelöscht
-
-An app shows old data since today
-  Eine App zeigt seit heute alte Daten
-
-What happens if the cell is lost?
-  Was passiert, wenn die Plattform verloren geht?
-
-From the first backup on
-  Geht ab dem ersten Backup
-
-A file, an app or everything
-  Eine Datei, eine App oder alles
-
-An admin does it for you
-  Das macht ein Admin für dich
 
 Restore test
   Wiederherstellungstest
@@ -256,17 +208,116 @@ How often an export starts
 Export now
   Jetzt exportieren
 
-The whole cell
-  Die ganze Plattform
+Leave for good
+  Endgültig gehen
+
+Everything you have, in open formats, before the server goes.
+  Mit allem, was dir gehört, in offenen Formaten.
+
+Stop or delete
+  Anhalten oder löschen
+
+Your data or your backups can stay.
+  Deine Daten oder deine Backups können bleiben.
+
+Stop or delete it
+  Anhalten oder löschen
+
+your backups
+  deine Backups
+
+Looking at your backups
+  Ich sehe nach deinen Backups
+
+I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
+  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Erneut versuchen</button>
+
+Lost something?
+  Fehlt etwas?
+
+What should come back?
+  Was soll zurückkommen?
+
+Restore a file
+  Datei wiederherstellen
+
+Restore an app
+  App wiederherstellen
+
+Every app is being backed up.
+  Alle Apps werden gesichert.
+
+One more copy elsewhere
+  Weiterer Speicherort
+
+An app shows old data since today
+  Eine App zeigt seit heute alte Daten
+
+What happens if the server is lost?
+  Was passiert, wenn der Server ausfällt?
+
+Every backup and setting ›
+  Alle Backups und Einstellungen ›
+
+Checking {placeCheck.target} before it holds a copy …
+  Ich prüfe {placeCheck.target}, bevor dort eine Kopie liegt …
+
+adding a place for the backups
+  das Hinzufügen eines Speicherorts für Backups
+
+, today
+  , heute
+
+Not backed up that night: {told.out.map((a) => a.title || a.name).join(', ')}
+  In dieser Nacht nicht gesichert: {told.out.map((a) => a.title || a.name).join(', ')}
+
+{a.title || a.name}: not backed up that night
+  {a.title || a.name}: in dieser Nacht nicht gesichert
+
+Each night shows here once the backups have a place.
+  Sobald die Backups einen Speicherort haben, siehst du hier jede Nacht.
+
+The first backup is being made right now.
+  Das erste Backup läuft gerade.
+
+The first backup comes as soon as an app runs.
+  Das erste Backup kommt, sobald eine App läuft.
+
+a file, an app or everything
+  eine Datei, eine App oder alles
+
+${flops.length === 1 ? flops[0]!.app.title || flops[0]!.app.name : plural(flops.length, "app")} did not come back
+  ${flops.length === 1 ? flops[0]!.app.title || flops[0]!.app.name : plural(flops.length, "App|Apps")} nicht wiederhergestellt
+
+passed ${ago(proof.at)}
+  bestanden, ${ago(proof.at)}
+
+the first ${onDay(next)}
+  der erste ${onDay(next)}
+
+[plural] day
+  Tag|Tage
+
+not known
+  nicht bekannt
+
+Export everything
+  Alles exportieren
+
+being written
+  wird erstellt
+
+the last one is not complete
+  der letzte ist nicht vollständig
 
 Move to a new server
   Server wechseln
 
-Leave for good
-  Endgültig gehen
+with everything on it
+  mit allem, was hier läuft
 
-Stop or delete it
-  Anhalten oder löschen
+Leave, stop or delete
+  Gehen, anhalten oder löschen
 
 [label] backups
   Backups
@@ -291,9 +342,6 @@ Its copy did not come up
 
 I tried it ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}
   Ausprobiert ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}
-
-Restore a file
-  Datei wiederherstellen
 
 Every backup and setting
   Alle Backups und Einstellungen

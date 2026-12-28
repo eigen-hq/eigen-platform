@@ -106,33 +106,6 @@ Its way out is closed.
 Their ways out are closed.
   Die Wege nach außen sind zu.
 
-encrypted
-  verschlüsselt
-
-who gets in and what leaves
-  das Laden des Netzwerkverkehrs
-
-Looking at who comes and goes
-  Ich sehe nach, wer kommt und geht
-
-[about] Network
-  Netzwerk
-
-Part of this is missing, because a part of the cell did not answer: {b.problems.join("; ")}. <button>Try again</button>
-  Hier fehlt etwas, weil ein Teil der Plattform nicht geantwortet hat: {b.problems.join("; ")}. <button>Erneut versuchen</button>
-
-Traffic of your cell
-  Netzwerkverkehr deiner Plattform
-
-anyone with the link
-  alle mit dem Link
-
-place
-  Adresse|Adressen
-
-disconnected from the internet
-  vom Internet getrennt
-
 Who opens your apps
   Wer deine Apps öffnet
 
@@ -169,6 +142,9 @@ free
 No app, agent or person used a model this month.
   Diesen Monat hat niemand ein Modell genutzt: keine App, kein Agent, keine Person.
 
+place
+  Adresse|Adressen
+
 , ${net.fresh.length} new
   , ${net.fresh.length} neu
 
@@ -199,17 +175,59 @@ Nobody gets in without a sign-in
 Databases and logins ›
   Datenbanken und Zugänge ›
 
+encrypted
+  verschlüsselt
+
+who gets in and what leaves
+  das Laden des Netzwerkverkehrs
+
+Looking at who comes and goes
+  Ich sehe nach, wer kommt und geht
+
+[about] Network
+  Netzwerk
+
+Part of this is missing, because a part of the cell did not answer: {b.problems.join("; ")}. <button>Try again</button>
+  Hier fehlt etwas, weil ein Teil der Plattform nicht geantwortet hat: {b.problems.join("; ")}. <button>Erneut versuchen</button>
+
 Worried about what leaves?
   Machst du dir Sorgen, was rausgeht?
 
 Who can open our apps from outside?
   Wer kann unsere Apps von außen öffnen?
 
+Let someone in from outside
+  Jemanden von außen einladen
+
+Connect a tool to a database
+  Programm mit Datenbank verbinden
+
 What do we send to AI providers?
   Was schicken wir an KI-Anbieter?
 
 Which apps reach the internet?
   Welche Apps kommen ins Internet?
+
+Traffic of your cell
+  Netzwerkverkehr deiner Plattform
+
+anyone with the link
+  alle mit dem Link
+
+disconnected from the internet
+  vom Internet getrennt
+
+${unused} nobody opened
+  ${unused} nicht geöffnet
+
+all in use
+  alle in Gebrauch
+
+nothing went outside
+  nichts ging nach außen
+
+none open
+  keine offen
 
 Latest here: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}
   Zuletzt hier: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}
@@ -237,3 +255,6 @@ Databases and logins
 
 [waySub] encrypted
   verschlüsselt
+
+[is] none
+  keine

@@ -67,9 +67,6 @@ No app to open yet.
 I could not read {lostWords(lost)} just now. <button>Try again</button>
   Das konnte ich gerade nicht laden: {lostWords(lost)}. <button>Erneut versuchen</button>
 
-Export as a list
-  Als Liste exportieren
-
 [about] Access
   Zugriff
 
@@ -79,14 +76,41 @@ Should someone be allowed more?
 Sales may use the CRM too
   Der Vertrieb soll auch ins CRM
 
+Add an admin
+  Admin hinzufügen
+
 Who can open ${apps[0].title || apps[0].name}?
   Wer darf ${apps[0].title || apps[0].name} öffnen?
 
-Someone needs another app
-  Jemand braucht noch eine App
-
 What may the agents do alone?
   Was dürfen die Agenten allein?
+
+Export as a list
+  Als Liste exportieren
+
+Rules and other ways in
+  Anmeldung und Rollen
+
+Signing in
+  Anmeldung
+
+password and phone
+  Passwort und Handy
+
+password alone is enough
+  nur Passwort
+
+Console roles
+  Rollen in der Console
+
+[plural] admin
+  Admin|Admins
+
+Other services
+  Andere Dienste
+
+${d.sso.length} with your accounts
+  ${d.sso.length} mit euren Konten
 
 Last here: {lastSaid(mine[0], d)}
   Zuletzt hier: {lastSaid(mine[0], d)}

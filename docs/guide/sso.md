@@ -13,7 +13,7 @@ Before you start: you need an admin role, and the service's single sign-on setti
 
 ## Add a service
 
-1. Open Access, `https://console.{{domain}}/access`, and under **Other services** press **Add one**.
+1. Open Access, `https://console.{{domain}}/access`, press **Other services**, then **Add one**.
 2. Enter the **Name people know**, such as CRM: how the service shows in the list. Its **Short name** follows from it; press **Technical** to set your own.
 3. Under **Where it sends people back**, enter the callback address the service names in its single sign-on settings. Several go one per line.
 4. Under **Who may sign in there**, tap **Everyone**, or tap the groups.

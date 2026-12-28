@@ -2,7 +2,7 @@ import { answers, expect, made, test } from "./helpers";
 
 test("the box for an app of one's own starts once there is something to read", async ({ page }) => {
   await page.goto("/apps");
-  await page.getByRole("button", { name: /own app/i }).click();
+  await page.getByRole("button", { name: "Your own app" }).click();
   const sheet = page.getByRole("dialog", { name: "Bring your own app" });
   await expect(sheet.getByRole("button", { name: "Find it" })).toBeDisabled();
   await sheet.getByRole("button", { name: "A Compose file" }).click();
@@ -76,6 +76,6 @@ test("an app that is being set up does not say that it runs", async ({ page }) =
 test("why a restore test could not run ends with one full stop", async ({ page }) => {
   const app = made.apps.find((a) => a.name === "bookstack")!;
   await answers(page, { "GET /v0/apps": [{ ...app, restoreTestHeld: { ...app.restoreTestHeld!, message: "there is no room for a copy of it right now. It needs 2 GB of memory, and 909 MB is free." } }] });
-  await page.goto("/backups");
+  await page.goto("/backups#tests");
   await expect(page.getByText("and 909 MB is free. I try again in a day.")).toBeVisible();
 });

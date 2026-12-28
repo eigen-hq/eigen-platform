@@ -9,7 +9,6 @@
   import { each } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
   import { misfits } from "../../lib/adapted";
-  import MalwareLine from "./list/Malware.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { appsHead, appsWith, byUse, hardlyUsed, outage, perDay, workOn } from "../../lib/apps";
   import { ended, goes, headline, obj, open as isOpen, safety, type Change } from "../../lib/change";
@@ -32,6 +31,7 @@
   import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
+  import More from "../../ds/page/More.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -278,8 +278,22 @@
   {/if}
   {#if !admin && hurt}<div class="dwrap dtop"><section class="dsec"><Fence>{@render broken(99)}</Fence></section></div>{/if}
 
-  <div class="dgrid top">
+  <div class="dgrid lead">
     <Offers {offers} about="Apps" />
+    {#if !apps.length && admin}<AskBand title="Not sure what you need?" placeholder="What does your company do?" about="Apps" suggest={["We need shared files and calendars", "Which app fits for invoices?"]} />
+    {:else}<AskBand
+        title="Something not working?"
+        placeholder="What is not working, or what do you need?"
+        about="Apps"
+        deeds={admin ? [
+          { icon: "plus", label: "New app", href: "/catalog" },
+          { icon: "tools", label: "Your own app", go: () => (adding = true) },
+          { icon: "backup", label: "Restore something", href: "/backups" },
+        ] : []}
+        suggest={["Why is an app slow today?", "Which app fits for invoices?"]}
+      />{/if}
+  </div>
+  <div class="dgrid top">
     {#if !apps.length && !arriving.length}
       <First
         stops={[
@@ -299,47 +313,40 @@
         <span class="br">
           {#if apps.length > 6}<label class="find"><Icon name="search" size={14} /><input type="search" bind:value={find} placeholder="Find an app" aria-label="Find an app by its name or what it is for" autocomplete="off" spellcheck="false" onkeydown={(e) => e.key === "Enter" && found[0] && props.onnavigate(`/apps/${encodeURIComponent(found[0].name)}`)} /></label>{/if}
           {#if apps.length}<Seg bind:value={view} options={[["cards", "Icons"], ["list", "List"]]} label="Show as" />{/if}
-          {#if admin && apps.length}<a class="lk" href="/jobs">What they do ›</a>{/if}
         </span>
       </div>
       {#if view === "list" && apps.length}
         <Table apps={found} {tasks} use={useOf} {week} />
-        {#if admin}<p class="more"><a class="lk" href="/catalog">New app ›</a><button type="button" class="lk" onclick={() => (adding = true)}>Your own app ›</button>{#each arriving as d (d.name)}<a class="lk" href="/deploys/{encodeURIComponent(d.name)}">{d.start?.name ?? d.proposedName ?? d.name}: {lower(deployState(d).label)} ›</a>{/each}</p>{/if}
+        {#if admin && arriving.length}<p class="more">{#each arriving as d (d.name)}<a class="lk" href="/deploys/{encodeURIComponent(d.name)}">{d.start?.name ?? d.proposedName ?? d.name}: {lower(deployState(d).label)} ›</a>{/each}</p>{/if}
       {:else}
-        <Wall apps={lie} {tasks} use={useOf} {week} {arriving} {find} {admin} onown={() => (adding = true)} />
+        <Wall apps={lie} {tasks} use={useOf} {week} {arriving} {find} {admin} />
       {/if}
     </Fence></section>
     {/if}
 
-    {#if !apps.length && admin}<AskBand title="Not sure what you need?" sub="" placeholder="What does your company do?" about="Apps" suggest={["We need shared files and calendars", "Which app fits for invoices?"]} />
-    {:else}<AskBand title="Something not working?" sub="Tell me, I fix it." placeholder="What is not working?" about="Apps" suggest={["Why is an app slow today?", "Which app fits for invoices?"]} />{/if}
 
     {#if used}<UseCard apps={lie} use={useOf} {admin} changing={pauseOpen} onpause={setPaused} />{/if}
 
-    {#if weekWait}
-      <Section icon="sec" title="Outages this week" statement="Looking at the last seven days …" hold="apps/week" ready={false} />
-    {:else if known.length && (outApps || wholeWeek)}
-      <Section icon="sec" title="Outages this week" hold="apps/week" statement={outApps ? `${plural(outApps, "app")} had an outage` : "Every app always answered"}>
-        <Week days={outDays} />
-      </Section>
+    {#if apps.length}
+      <More
+        title="More"
+        wide
+        lines={[
+          (weekWait || (known.length > 0 && (outApps > 0 || wholeWeek))) && { key: "outages", icon: "sec", name: "Outages this week", is: weekWait ? "…" : outApps ? plural(outApps, "app") : "none", tone: outApps ? "warn" : undefined, body: weekWait ? undefined : outages },
+          admin && { key: "jobs", icon: "todo", name: "What they do", is: map?.overlaps.length ? `${plural(map.overlaps.length, "job")} twice` : "each job once", href: "/jobs" },
+          adaptedApps.length > 0 && { key: "yours", icon: "wrench", name: "With your changes", is: plural(adaptedApps.length, "app"), body: yours },
+          !!own?.apps.length && { key: "own", icon: "user", name: "People's own apps", is: plural(own.apps.length, "app"), go: () => (owning = true) },
+          admin && { key: "installs", icon: "clock", name: "Installs", is: arriving.length ? `${arriving.length} under way` : "none under way", href: "/deploys" },
+        ]}
+      />
     {/if}
 
-    {#if adaptedApps.length}
-      <Section icon="wrench" title="With your changes" statement="{plural(adaptedApps.length, 'app')} you changed yourselves"><Yours apps={adaptedApps} /></Section>
-    {/if}
-
-    {#if admin && apps.length}<MalwareLine {apps} />{/if}
-
-    {#if own?.apps.length}
-      <Section icon="user" title="People's own apps" statement="{plural(own.apps.length, 'app')} of their own">
-        {#snippet link()}<button class="lk" onclick={() => (owning = true)}>Open ›</button>{/snippet}
-        <Owners apps={own.apps} />
-      </Section>
-    {/if}
-
-    {#if newest}<Last text="Last here: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}" label="your apps" did={changes.filter((c) => c.app)} />{/if}
+    {#if newest}<Last text="Last here: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}" label="your apps" changes={changes.filter((c) => c.app)} title={titleOf} {admin} onundone={() => load()} />{/if}
   </div>
 {/if}
+
+{#snippet outages()}<Week days={outDays} />{/snippet}
+{#snippet yours()}<Yours apps={adaptedApps} />{/snippet}
 
 {#snippet broken(n: number)}
   {#each cut.slice(0, n) as a (a.name)}

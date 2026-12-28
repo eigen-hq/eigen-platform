@@ -34,7 +34,7 @@ Result: the update stands in its new night, with who moved it and why. To undo t
 
 ## Set the update window
 
-1. Open Updates, `https://console.{{domain}}/updates`, and press **Change** on **Update window**.
+1. Open Updates, `https://console.{{domain}}/updates`, press **Update window**, then **Change**.
 2. Press − and + for the hour it starts and for how many hours it stays open. Choose hours when nobody needs the apps: an app is away for a minute or two while it updates.
 3. Press **Save**.
 4. If the hours are counted in the wrong place, press **Change** on **Where your company is**, type a city, such as "New York", and pick the row.

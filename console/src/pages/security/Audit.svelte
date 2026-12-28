@@ -21,7 +21,6 @@
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
@@ -315,9 +314,6 @@
 
 {/if}
 
-<div class="dgrid">
-  <AskBand title="Something looks wrong?" sub="" placeholder="What looks wrong?" about="Audit log" suggest={["An app changed and I do not know why", "Someone has rights they should not have", "Undo the last change of an app"]} />
-</div>
 {/if}
 
 {#if open}

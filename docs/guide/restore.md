@@ -13,7 +13,7 @@ Before you start: you need an admin role.
 
 ## Restore an app's data
 
-1. Open Backups, `https://console.{{domain}}/backups`, and under **Restore something** choose **An app** and pick it.
+1. Open Backups, `https://console.{{domain}}/backups`, press **Restore something**, choose **An app** and pick it.
 2. Drag the line of time to the last backup before it went wrong. Each dot is a backup; the arrow keys move from one to the next.
 3. Read what it means, press the button that restores the app and confirm with **Yes, restore it**. That is your approval, so the restore starts at once. If it still needs someone else's approval, **Open the change** leads to it.
 4. Wait, or press **Follow it**. The cell takes a safety backup of the app as it is now, stops the app, puts the backup's data back and starts it again. Meanwhile the app's page says "<App> is restoring."
@@ -41,7 +41,7 @@ Note: a database reaches back to the oldest base backup in its archive, which th
 
 When someone deleted or overwrote a file, or deleted a whole folder, restore how it was on a night. Nothing that is there gets overwritten, and the app keeps running.
 
-1. Open Backups, `https://console.{{domain}}/backups`, and under **Restore something** choose **A file or folder**, then the app that held it.
+1. Open Backups, `https://console.{{domain}}/backups`, press **Restore something** and choose **A file or folder**, then the app that held it.
 2. Drag the line of time to the last backup before the mistake.
 3. The cell compares that backup with the app's newest one, which takes from seconds to a few minutes. Then the files deleted or changed since show as a tree: open the folders to find the file.
 4. Press **Restore** on the file, or on the folder for everything that is missing in it. That is your approval, so it starts at once.
@@ -60,7 +60,7 @@ Tip: only admins see this list, since the names of files are what the apps hold.
 
 Open a backup as a second app to see what it holds, for one entry that was deleted, a file the list does not show or an app that keeps its files in a database. The original is untouched.
 
-1. On Backups, choose **A file or folder** or **An app** under **Restore something**, pick the app and the moment, and press **Open a copy** at the end.
+1. On Backups, press **Restore something**, choose **A file** or **An app**, pick the app and the moment, and press **Open a copy** at the end.
 2. Press **Open the copy**. That is your approval, so it starts at once, like an install. It is ready once the data is in it: a few minutes, longer for an app with much data. Is there no room for it, the page says so instead, with the way to one more machine. **Open it once there is room** lets it wait and start by itself.
 3. Open the copy, `<app>-copy`, at the app's address with `-copy` added.
 4. Export what you need and import it into the original, or restore the whole backup with **Restore**.
@@ -88,7 +88,7 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 
 ## If it does not work
 
-- The steps under **Restore something** are missing: only admins see them, and an app shows there once it has a completed backup. Personal apps and copies keep no backups.
+- **Restore something** is missing: only admins see it, and an app shows there once it has a completed backup. Personal apps and copies keep no backups.
 - The restore failed at its first step: the backup is no longer in the target (pruned, lost, or the target was moved). The app is untouched. Pick another backup.
 - The restore failed while it replaced the data: the cell put the safety backup back, so the app is as it was just before. The change's message names the step and the cause, often the target or the disk. Fix it and try again.
 - The data is back, but the app did not start: the cell could not prepare the app for its settings within 15 minutes (or the app's own health window plus 10 minutes) and says why, such as a sign-in it could not set up. Fix that cause; the app starts by itself once the cell can prepare it.
