@@ -31,6 +31,15 @@ So it cannot be connected by its address alone.
 Ask its maker for an address with sign-up, or leave it out.
   Frag den Anbieter nach einer Adresse mit Selbstanmeldung oder lass es weg.
 
+{title} lets in only programs it knows
+  {title} lässt nur Programme zu, die es kennt
+
+Your assistant is not one of them.
+  Dein Assistent gehört nicht dazu.
+
+Only its maker can change that.
+  Das kann nur der Anbieter ändern.
+
 {title} waits for your IT
   {title} muss erst deine IT einrichten
 
