@@ -4,12 +4,14 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "dev": "vite --port 5211 --strictPort",
-    "check": "svelte-check --fail-on-warnings",
+    "gen": "openapi-typescript ../api/openapi.yaml -o src/lib/api/schema.d.ts",
+    "dev": "npm run gen && vite --mode mock --port 5211 --strictPort",
+    "check": "npm run gen && svelte-check --fail-on-warnings",
     "build": "npm run check && vite build",
     "preview": "vite preview --port 5212 --strictPort"
   },
   "dependencies": {
+    "@cell/ui": "https://github.com/eigen-hq/eigen-ui/releases/download/v0.4.29/cell-ui-0.4.29.tgz",
     "@fontsource-variable/geist-mono": "6.0.1",
     "@fontsource-variable/plus-jakarta-sans": "6.0.1",
     "@internationalized/date": "3.12.4",
@@ -24,6 +26,7 @@
     "@tailwindcss/vite": "4.3.5",
     "@tsconfig/svelte": "5.0.9",
     "@types/node": "26.6.12",
+    "openapi-typescript": "7.13.0",
     "shadcn-svelte": "1.8.2",
     "svelte-check": "4.7.8",
     "tailwindcss": "4.3.5",
