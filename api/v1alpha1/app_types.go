@@ -361,6 +361,19 @@ type Words struct {
 	// Guests is AppSpec.Guests in it.
 	// +kubebuilder:validation:MaxLength=200
 	Guests string `json:"guests,omitempty"`
+	// Credentials are the words of needs.credentials in it, by their name.
+	// +kubebuilder:validation:MaxProperties=20
+	Credentials map[string]CredentialWords `json:"credentials,omitempty"`
+}
+
+// CredentialWords are what a credential says in one language.
+type CredentialWords struct {
+	// Description is Credential.Description in it.
+	// +kubebuilder:validation:MaxLength=200
+	Description string `json:"description,omitempty"`
+	// Without is Credential.Without in it.
+	// +kubebuilder:validation:MaxLength=100
+	Without string `json:"without,omitempty"`
 }
 
 // CopyOf names the original of a copy and the backup it came from.

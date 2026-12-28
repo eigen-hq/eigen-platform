@@ -3027,6 +3027,25 @@ spec:
                 additionalProperties:
                   description: Words are what an app is for, in one language.
                   properties:
+                    credentials:
+                      additionalProperties:
+                        description: CredentialWords are what a credential says in
+                          one language.
+                        properties:
+                          description:
+                            description: Description is Credential.Description in
+                              it.
+                            maxLength: 200
+                            type: string
+                          without:
+                            description: Without is Credential.Without in it.
+                            maxLength: 100
+                            type: string
+                        type: object
+                      description: Credentials are the words of needs.credentials
+                        in it, by their name.
+                      maxProperties: 20
+                      type: object
                     description:
                       description: |-
                         Description is the catalog's sentence on what the app does

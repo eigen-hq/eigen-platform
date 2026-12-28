@@ -81,6 +81,32 @@ func (w appWords) guests(a *cellv1.App, lang string) string {
 	return cmp.Or(says, a.Spec.Guests)
 }
 
+// credentials puts what v says of a's keys into lang (E-1135): in the app's own
+// words, else in its entry's while both say the same in English.
+func (w appWords) credentials(a *cellv1.App, lang string, v *appView) {
+	for i := range v.Credentials {
+		c := &v.Credentials[i]
+		says := a.Spec.Words[lang].Credentials[c.Name]
+		for j := range w {
+			e := &w[j]
+			if says == (cellv1.CredentialWords{}) && sameSource(&e.Spec, &a.Spec) && slices.ContainsFunc(e.Spec.Needs.Credentials, func(k cellv1.Credential) bool {
+				return k.Name == c.Name && k.Description == c.Description && k.Without == c.Without
+			}) {
+				says = e.Spec.Words[lang].Credentials[c.Name]
+			}
+		}
+		if says.Without != "" && c.Without != "" {
+			for j := range v.Without {
+				if k := &v.Without[j]; k.Need == "credential" && k.Name == c.Name {
+					k.Message = strings.Replace(k.Message, c.Without+":", says.Without+":", 1)
+				}
+			}
+			c.Without = says.Without
+		}
+		c.Description = cmp.Or(says.Description, c.Description)
+	}
+}
+
 // usedFor is the short word for what a is for, in lang.
 func (w appWords) usedFor(a *cellv1.App, lang string) string {
 	return cmp.Or(w.of(a)[lang].UsedFor, a.Spec.UsedFor)
