@@ -74,6 +74,16 @@ func composeServices(text string) ([]string, string, error) {
 	return services, cmp.Or(doc.Name, services[0]), nil
 }
 
+// unreadFile is what a person reads when file, from their repository or as
+// they sent it, cannot be read: where to look, and the parser's own words last.
+func unreadFile(file string, err error) string {
+	why := "something in it is not written the way such a file has to be"
+	if line := cell.YAMLLine(err); line > 0 {
+		why = fmt.Sprintf("there is a mistake in line %d or just before it", line)
+	}
+	return cell.Failure{What: file + " cannot be read", Why: why, Next: "Correct it where the app comes from, then try again", Raw: err.Error()}.String()
+}
+
 var notName = regexp.MustCompile(`[^a-z0-9-]+`)
 
 // appNameFrom makes a proposed app name of s: lowercase letters, digits

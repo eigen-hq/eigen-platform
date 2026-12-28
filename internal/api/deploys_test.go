@@ -6,6 +6,7 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -1039,6 +1040,33 @@ func TestProposeDeploy(t *testing.T) {
 	} {
 		if _, _, err := proposeDeploy([]byte(body)); (err == nil) != ok {
 			t.Errorf("%s: %v", body, err)
+		}
+	}
+}
+
+// A file somebody wrote with a mistake in it is refused right where they
+// typed it, and the answer names the place (E-730).
+func TestDeployTextNamesThePlace(t *testing.T) {
+	const app = "apiVersion: cell.internal/v1alpha1\nkind: App\nmetadata: {name: wiki}\nspec:\n  title: Wiki\n"
+	for _, c := range []struct{ kind, text, why string }{
+		{"compose", "services:\n  web:\n    image: x\n   ports: [80]\n", "in line 3 or just before"},
+		{"compose", "name: x\n", "nothing there"},
+		{"compose", "services:\n  web: {image: x}\n", ""},
+		{"manifest", app + "  version: \"1\n", "in line "},
+		{"manifest", app + "\n  title: Wiki\n", "Line 7 sets something a second time"},
+		{"manifest", app + "  verzion: \"1\"\n", `"verzion"`},
+		{"manifest", app + "  version: \"1\"\n", ""},
+	} {
+		err := deployText(c.kind, c.text)
+		var e *Error
+		if c.why == "" {
+			if err != nil {
+				t.Errorf("%s %q: %v", c.kind, c.text, err)
+			}
+			continue
+		}
+		if !errors.As(err, &e) || !strings.Contains(e.Detail, c.why) || e.Raw == "" && c.why != "nothing there" {
+			t.Errorf("%s %q: %+v", c.kind, c.text, err)
 		}
 	}
 }

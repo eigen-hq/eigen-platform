@@ -16,14 +16,38 @@ Nothing can be made from it.
 Paste its whole content.
   Füge den ganzen Inhalt ein.
 
+This file starts nothing
+  Diese Datei startet nichts
+
+A Compose file lists what it starts under services, and this one has nothing there.
+  In einer Compose-Datei steht unter services, was gestartet wird. Hier steht dort nichts.
+
+Check whether all of it was copied.
+  Prüfe, ob du alles kopiert hast.
+
+There is a mistake in this file
+  In dieser Datei ist ein Fehler
+
+It says "{m}", which means nothing in an app's file: a typo, or a line that is indented wrongly.
+  „{m}“ gibt es in der Datei einer App nicht. Das ist ein Tippfehler, oder eine Zeile ist falsch eingerückt.
+
+Correct it and send the file again.
+  Korrigiere ihn und sende die Datei erneut.
+
+Line {#line} sets something a second time.
+  Zeile {line} legt etwas ein zweites Mal fest.
+
+Keep one of the two and send the file again.
+  Lösche eine der beiden Angaben und sende die Datei erneut.
+
+It is in line {#line} or just before it. Often a colon or a quotation mark is missing there, or a line is indented wrongly.
+  Er steckt in Zeile {line} oder kurz davor. Oft fehlt ein Doppelpunkt oder ein Anführungszeichen, oder eine Zeile ist falsch eingerückt.
+
 This file cannot be read
   Diese Datei lässt sich nicht lesen
 
 Something in it is not written the way such a file has to be.
   An einer Stelle stimmt die Schreibweise nicht.
-
-Copy it again, whole.
-  Kopiere sie erneut vollständig.
 
 This is no folder of the repository
   Das ist kein Ordner im Repository

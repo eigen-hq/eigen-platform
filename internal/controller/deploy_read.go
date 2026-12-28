@@ -89,7 +89,7 @@ func (r *DeployReconciler) read(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 	case "compose":
 		services, project, err := composeServices(in.Text)
 		if err != nil {
-			return r.fail(d, "The Compose file does not read: "+err.Error())
+			return r.fail(d, unreadFile("compose.yaml", err))
 		}
 		det.Services = services
 		name = project

@@ -43,6 +43,11 @@ func oneYAMLDocument(file string) ([]byte, error) {
 		}
 		return nil, errors.New("one YAML document only")
 	}
+	// What is there twice, by its line in the file as it was sent.
+	var twice any
+	if err := doc.Decode(&twice); err != nil {
+		return nil, err
+	}
 	one, err := yamlv3.Marshal(&doc)
 	if err != nil {
 		return nil, err
