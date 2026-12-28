@@ -7,12 +7,6 @@ Open in My apps
 Open
   Öffnen
 
-Show {name} in My apps
-  {name} in Meine Apps anzeigen
-
-Show in My apps
-  In Meine Apps anzeigen
-
 Being installed
   Wird installiert
 
@@ -21,6 +15,12 @@ Install {name}
 
 Get
   Laden
+
+Show {name} in My apps
+  {name} in Meine Apps anzeigen
+
+Show in My apps
+  In Meine Apps anzeigen
 
 Install
   Installieren

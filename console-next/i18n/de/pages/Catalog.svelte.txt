@@ -16,6 +16,15 @@ There are some under All.
 Try another word, such as what you want to do with it.
   Versuch es mit einem anderen Wort, etwa mit dem, was du damit tun willst.
 
+Description
+  Beschreibung
+
+Info
+  =
+
+Reviews
+  =
+
 For whom
   Für wen
 
@@ -27,9 +36,6 @@ Used for
 
 Can do
   Kann
-
-Kind
-  Art
 
 [label] Sign-in
   Anmeldung
@@ -46,14 +52,8 @@ Version
 Also for
   Auch für
 
-What it does
-  Beschreibung
+No reviews yet
+  Noch keine Reviews
 
-It is here. Show it
-  Sie ist schon hier. Anzeigen
-
-Being installed
-  Wird installiert
-
-Install
-  Installieren
+Nobody has written about {open.title} so far.
+  Bisher hat niemand etwas über {open.title} geschrieben.

@@ -1,0 +1,5 @@
+<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>
+  =
+
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 640 400">${box(0, 0, 640, 400, ground, 0)}${box(0, 0, 140, 400, side, 0)}${box(16, 16, 70, 12, strong)}${times(6, (i) => box(16, 52 + i * 26, 60 + ((i * 23) % 44), 8, i === 1 ? strong : word))}${box(164, 18, 120, 14, strong)}${inside}</svg>
+  =

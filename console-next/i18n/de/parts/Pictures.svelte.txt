@@ -1,0 +1,14 @@
+absolute inset-y-0 my-auto rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 disabled:invisible pointer-coarse:hidden dark:bg-background dark:hover:bg-muted
+  =
+
+Pictures of {of}
+  Bilder von {of}
+
+Picture {i + 1} of {sources.length}
+  Bild {i + 1} von {sources.length}
+
+Previous picture
+  Voriges Bild
+
+Next picture
+  Nächstes Bild

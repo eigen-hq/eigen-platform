@@ -10,7 +10,7 @@
   import { Button } from "$lib/components/ui/button";
   import { follow } from "../shell/router.svelte";
   import Busy from "./Busy.svelte";
-  let { name, href, here, comes = false, does, small = false }: {
+  let { name, href, here, comes = false, does, small = false, wide = false }: {
     name: string;
     /** Where it is, once it is here. */
     href?: string;
@@ -21,6 +21,8 @@
     /** Brings it, where one may. */
     does?: (at: HTMLElement) => Promise<unknown> | unknown;
     small?: boolean;
+    /** Over the whole row, with its word: in the panel of what is open. */
+    wide?: boolean;
   } = $props();
   let busy = $state(false);
   async function get(e: MouseEvent & { currentTarget: HTMLElement }) {
@@ -30,7 +32,15 @@
   }
 </script>
 
-{#if href}
+{#if wide}
+  {#if href}
+    <Button class="w-full bg-foreground text-background hover:bg-foreground/80 focus-visible:bg-foreground/80 pointer-coarse:h-9" {href} onclick={follow as never} aria-label="Open {name} in My apps" title="Open in My apps">Open</Button>
+  {:else if comes || busy}
+    <Button variant="secondary" class="w-full pointer-coarse:h-9" disabled><Busy />Being installed</Button>
+  {:else if does}
+    <Button class="w-full bg-(--own) text-(--on-own) hover:bg-(--own)/80 focus-visible:bg-(--own)/80 pointer-coarse:h-9" onclick={get as never} aria-label="Install {name}" title="Install {name}"><GetIcon data-icon="inline-start" />Get</Button>
+  {/if}
+{:else if href}
   {#if small}
     <Button size="xs" class="relative bg-foreground bg-clip-border text-background after:absolute after:-inset-1.25 hover:bg-foreground/80 focus-visible:bg-foreground/80 @max-[14rem]:w-6 @max-[14rem]:px-0!" {href} onclick={follow as never} aria-label="Open {name} in My apps" title="Open in My apps"><span class="@max-[14rem]:hidden">Open</span><GoIcon class="size-3.5 @min-[14rem]:hidden" /></Button>
   {:else}
