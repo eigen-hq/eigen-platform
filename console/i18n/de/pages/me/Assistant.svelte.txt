@@ -40,17 +40,14 @@ Sign it out
 Done. ${title(old)} is signed out.
   Erledigt. ${title(old)} ist abgemeldet.
 
+Your own assistant
+  Dein eigener Assistent
+
 Your own
   Dein eigener
 
 loading your apps
   das Laden deiner Apps
-
-Connect another one
-  Noch einen verbinden
-
-Connect the one you use
-  Verbinde den, den du nutzt
 
 Pick yours.
   Wähle deinen aus.
@@ -58,8 +55,11 @@ Pick yours.
 The cell's address for assistants
   Die Adresse der Plattform für Assistenten
 
-Your own assistant
-  Dein eigener Assistent
+Connect another one
+  Noch einen verbinden
+
+Connect the one you use
+  Verbinde den, den du nutzt
 
 In your hands
   In deiner Hand

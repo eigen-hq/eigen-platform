@@ -98,6 +98,7 @@
   });
 
   const ownOn = $derived(!!own && own.state !== "off");
+  const ownFirst = $derived(!!own && !(own.state === "off" && own.unavailable && !own.needsAddress));
   const title = (a: Signed) => clientNamed(a.name)?.name ?? a.name;
   // An assistant renews its access every five minutes while it is connected.
   const live = (a: Signed) => !!a.lastUsed && Date.now() - Date.parse(a.lastUsed) < 6 * 60_000;
@@ -171,12 +172,15 @@
   });
 </script>
 
-<!-- The picture above is of both, so it comes whole. -->
-{#if (assistants && (apps || appsLost)) || lost}
-  <Head title={head} />
-  <div class="dwrap of"><Offers {offers} about="Your assistant" /></div>
+{#snippet theirs()}
+  <div class="dh"><span class="ct"><Icon name="mail" /><h2>Your own assistant</h2></span></div>
+  <div class="dwrap"><OwnAssistant {admin} {cell} bind:mine={own} /></div>
+  <div class="dwrap tools" id="tools"><OwnTools {admin} /></div>
+{/snippet}
 
-  <div class="dwrap top">
+{#snippet outside()}
+  {#if ownFirst}{@render another()}{/if}
+  <div class="dwrap" class:top={!ownFirst}>
     <section class="dsec" {@attach holds("assistant/bridge", !!apps || !!appsLost)}><Fence>
       <Bridge
         {friends}
@@ -191,8 +195,7 @@
       {#if appsLost && !apps}<Failure error={appsLost} doing="loading your apps" onretry={loadApps} />{/if}
     </Fence></section>
   </div>
-
-  <div class="dh" id="connect"><span class="ct"><Icon name="chat" /><h2>{n ? "Connect another one" : "Connect the one you use"}</h2></span></div>
+  {#if !ownFirst}{@render another()}{/if}
   <div class="dwrap">
     <section class="dsec path" class:one={n > 0 && !pick}><Fence>
       <div>
@@ -204,10 +207,19 @@
       </div>{/if}
     </Fence></section>
   </div>
+{/snippet}
 
-  <div class="dh"><span class="ct"><Icon name="mail" /><h2>Your own assistant</h2></span></div>
-  <div class="dwrap"><OwnAssistant {admin} bind:mine={own} /></div>
-  <div class="dwrap tools" id="tools"><OwnTools {admin} /></div>
+{#snippet another()}
+  <div class="dh" id="connect"><span class="ct"><Icon name="chat" /><h2>{n ? "Connect another one" : "Connect the one you use"}</h2></span></div>
+{/snippet}
+
+<!-- The picture above is of both, so it comes whole. -->
+{#if (assistants && (apps || appsLost)) || lost}
+  <Head title={head} />
+  <div class="dwrap of"><Offers {offers} about="Your assistant" /></div>
+
+  <!-- What works for them comes first; the ones from outside follow. Who cannot have one of their own starts with those. -->
+  {#if ownFirst}{@render theirs()}{@render outside()}{:else}{@render outside()}{@render theirs()}{/if}
 
   <div class="dh"><span class="ct"><Icon name="sec" /><h2>In your hands</h2></span></div>
   <div class="dgrid">
@@ -287,6 +299,9 @@
   .cardslot {
     display: grid;
     min-width: 0;
+  }
+  .path {
+    margin-top: var(--s4);
   }
   .tools {
     margin-top: var(--s4);

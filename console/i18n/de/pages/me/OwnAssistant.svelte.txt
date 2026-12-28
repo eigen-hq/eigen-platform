@@ -55,8 +55,8 @@ It is being removed
 Prepares your day
   Bereitet deinen Tag vor
 
-Monday to Friday at ${mine?.quietTo ?? "07:00"}
-  Montag bis Freitag um ${mine?.quietTo ?? "07:00"} Uhr
+Monday to Friday at ${mine ? hh(until) : "07:00"}
+  Montag bis Freitag um ${mine ? hh(until) : "07:00"} Uhr
 
 Drafts your replies
   Schreibt Antworten vor
@@ -69,24 +69,6 @@ Keeps track of what is open
 
 A review every Friday
   Jeden Freitag ein Rückblick
-
-Draft my replies
-  Antworten vorschreiben
-
-Look through my mail for people who wait for an answer from me, and draft the replies.
-  Schau in meinen Mails, wer auf eine Antwort von mir wartet, und schreib die Antworten vor.
-
-Prepare my next meeting
-  Nächsten Termin vorbereiten
-
-Prepare me for my next meeting: who comes, what we last wrote, and what is still open.
-  Bereite mich auf meinen nächsten Termin vor: wer kommt, was wir zuletzt geschrieben haben und was noch offen ist.
-
-What did I promise?
-  Was habe ich zugesagt?
-
-What did I promise people in my mail in the last two weeks, and what of it is still open?
-  Was habe ich in den letzten zwei Wochen per Mail zugesagt, und was davon ist noch offen?
 
 Say where you read mail
   Sag mir, wo du Mails liest
@@ -115,8 +97,11 @@ Sign it in again
 What to do
   Was zu tun ist
 
-Write to {mine.name || "it"}
-  {mine.name || "Assistent"} schreiben
+Talk to {mine.name || "it"}
+  Mit {mine.name || "ihm"} sprechen
+
+Write a mail
+  E-Mail schreiben
 
 An example
   Ein Beispiel
@@ -162,9 +147,6 @@ No quiet hours
 
 Quiet from ${hh(from)} until ${hh(until)}
   Ruhig von ${hh(from)} bis ${hh(until)} Uhr
-
-Morning brief at {hh(until)}, Monday to Friday
-  Morgens um {hh(until)} Uhr eine Übersicht, Montag bis Freitag
 
 Quiet from 20:00 until 07:00 ›
   Ruhig von 20:00 bis 07:00 Uhr ›
