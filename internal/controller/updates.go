@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -29,8 +30,8 @@ import (
 // update of its version and digest, decided policy:updates, which the change
 // controller checks again before it runs (byPolicy). The change backs the
 // app up first and changes nothing when that fails; it rolls back with the
-// backup when the app is not healthy. One try per app a night; a version
-// that rolled back is left to a person. The app takes with it, or without a
+// backup when the app is not healthy. One try a night for the same update, and
+// a newer one waits for none (E-1608); a version that rolled back is left to a person. The app takes with it, or without a
 // newer version, what else the catalog's entry brings it by now, as far as
 // that gives it nothing new (E-1170; a person's assistant E-944); for the
 // rest it asks an admin (newrights.go).
@@ -134,7 +135,7 @@ func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, form json.
 	}
 	cr := &cellv1.ChangeRequest{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:   "update-" + app.Name + "-" + night,
+			Name:   updateName(app.Name, night, patch),
 			Labels: labels,
 			Annotations: map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(app.Generation, 10),
 				cellv1.AnnotationAppUID: string(app.UID)},
@@ -148,11 +149,20 @@ func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, form json.
 				AppUID: string(app.UID)},
 		},
 	}
-	// The name holds the night, in the cell's time zone: one try per app.
+	// It ran this night already, or is about to.
 	if err := u.Client.Create(ctx, cr); err != nil && !apierrors.IsAlreadyExists(err) {
 		return fmt.Errorf("update of %s: %w", app.Name, err)
 	}
 	return nil
+}
+
+// updateName is the update of app that makes patch on night, a day in the
+// cell's time zone: one that failed waits for the next night, and another one
+// is a change of its own, with a backup of its own. Short enough for a label
+// at the longest name of an app (runLabels).
+func updateName(app, night string, patch []byte) string {
+	sum := sha256.Sum256(patch)
+	return fmt.Sprintf("update-%s-%s-%x", app, night, sum[:3])
 }
 
 // fits tells whether the cluster takes app with form: an update goes without
