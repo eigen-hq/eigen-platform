@@ -18,8 +18,8 @@ import (
 )
 
 // A second copy nobody asked for gives its room to what needs it (E-1675): a
-// new volume, one that grows, and what a disk keeps for the next app. As few
-// go as it takes, each app whole; what somebody asked for stays. Whoever asks
+// new volume, one that grows, and what a disk keeps for the next app. The
+// smallest go first, each app whole; what somebody asked for stays. Whoever asks
 // for room is told of it before.
 func TestMakeWay(t *testing.T) {
 	ctx := context.Background()
@@ -51,8 +51,10 @@ func TestMakeWay(t *testing.T) {
 		spare   int64 // GiB m2 would still give
 	}{
 		"room enough":                       {objects: slices.Concat(app("wiki", nil, 10), app("chat", nil, 5)), asks: 100, free: 90, spare: 15},
-		"the smallest that is enough":       {objects: slices.Concat(app("wiki", nil, 10), app("chat", nil, 5), app("shop", nil, 30)), asks: 130, free: 90, gone: []string{"wiki"}, spare: 35},
-		"more than one, the largest first":  {objects: slices.Concat(app("wiki", nil, 6), app("chat", nil, 5)), asks: 131, free: 90, gone: []string{"wiki", "chat"}},
+		"the smallest that are enough":      {objects: slices.Concat(app("wiki", nil, 10), app("chat", nil, 5), app("shop", nil, 30)), asks: 133, free: 90, gone: []string{"wiki", "chat"}, spare: 30},
+		"none that the others do without":   {objects: slices.Concat(app("wiki", nil, 10), app("chat", nil, 5), app("shop", nil, 30)), asks: 130, free: 90, gone: []string{"wiki"}, spare: 35},
+		"the largest where it takes it":     {objects: slices.Concat(app("wiki", nil, 3), app("chat", nil, 2), app("shop", nil, 30)), asks: 135, free: 90, gone: []string{"shop"}, spare: 5},
+		"all there are":                     {objects: slices.Concat(app("wiki", nil, 6), app("chat", nil, 5)), asks: 131, free: 90, gone: []string{"wiki", "chat"}},
 		"an app goes whole":                 {objects: slices.Concat(app("wiki", nil, 5, 5)), asks: 124, free: 90, gone: []string{"wiki"}},
 		"asked for, it stays":               {objects: slices.Concat(app("wiki", new(true), 10)), asks: 140, free: 90},
 		"one that does not run stays":       {objects: stopped, asks: 140, free: 90},
