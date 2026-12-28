@@ -32,6 +32,8 @@ const out = async (r: Request) => (await sign(r), untilStarted(r, (x) => fetch(x
 /** Sends it as the person who is signed in. A page that leaves for the sign-in never gets an answer. */
 export async function call(path: string, { headers, ...init }: RequestInit = {}): Promise<Response> {
   const r = new Request(new URL(path, location.origin), { ...init, headers: { Accept: "application/json", "Accept-Language": LANG, ...(headers as Record<string, string>) } });
+  // The platform learns a person's language from the browser itself, at their first whoami (E-1130).
+  if (path === "/v0/whoami") r.headers.delete("Accept-Language");
   const same = r.clone(), answer = await out(r);
   if (answer.status !== 401) return answer;
   const why = (await answer.clone().json().catch(() => ({}))) as Failure;

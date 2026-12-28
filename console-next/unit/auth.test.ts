@@ -1,6 +1,7 @@
 // The way to the sign-in and back, with a made-up browser: storage, address, fetch.
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
+import { untilStarted } from "../src/lib/api/starts.ts";
 
 type Auth = typeof import("../src/lib/api/auth.ts");
 type Call = typeof import("../src/lib/api/call.ts");
@@ -129,4 +130,89 @@ test("what does lasting harm waits for one more sign-in and then goes out as it 
   onWho(async () => false);
   await assert.rejects(call("/v0/x", { method: "POST", body: "b" }), /Nothing has changed/);
   assert.equal(bodies.length, 3);
+});
+
+test("whoami goes out in the browser's own languages", async () => {
+  token();
+  let r!: Request;
+  answers = (x) => ((r = x), json({}));
+  await call("/v0/whoami");
+  assert.equal(r.headers.has("Accept-Language"), false);
+});
+test("something else than the platform answers for the sign-in: that is told as away", async () => {
+  answers = () => new Response("<!doctype html>");
+  await assert.rejects((await auth()).signIn(), (e: { failure: { code: string } }) => e.failure.code === "unavailable");
+});
+
+/** A page that just signed in, with a token that ends within its 30 seconds of slack. */
+const signedIn = async () => {
+  store.set("cell.login", JSON.stringify({ verifier: "v", state: "s", back: "/" }));
+  go("/?code=c&state=s");
+  const a = await auth();
+  await a.arrive();
+  return a;
+};
+/** What the identity says to each request for a token; console is what the cell serves as its page. */
+const identity = (says: (body: URLSearchParams) => Response | Promise<Response>, console = () => "/assets/a.js") =>
+  (answers = async (r) => (r.method === "POST" ? says(new URLSearchParams(await r.text())) : r.url.endsWith("/v0/login") ? json(where) : new Response(console())));
+const short = (access: string, more = {}) => json({ access_token: access, refresh_token: `${access}-renews`, expires_in: 10, ...more });
+
+test("an open page renews its token in place, once for everyone who asks", { timeout: 5000 }, async (t) => {
+  let served = "/assets/a.js", next = (): Response | Promise<Response> => short("first", { id_token: "a.b.c" });
+  const asked: string[] = [];
+  identity((b) => (asked.push(`${b.get("grant_type")} ${b.get("refresh_token") ?? ""}`), next()), () => served);
+  t.mock.method(document, "querySelector", () => ({ getAttribute: () => "/assets/a.js" }) as never);
+  const a = await signedIn();
+  next = () => short("second");
+  assert.deepEqual(await Promise.all([a.fresh(), a.fresh(), a.fresh()]), ["second", "second", "second"]);
+  assert.deepEqual(asked, ["authorization_code ", "refresh_token first-renews"]);
+  assert.equal(JSON.parse(store.get("cell.tokens")!).idToken, "a.b.c", "signing out still says whose session ends");
+  assert.ok(![...store.values()].some((v) => v.includes("renews")), "what renews the token is never stored");
+
+  // The identity away says nothing about the session (E-1056): asked again, and then an error to try again.
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const passes = async (p: Promise<unknown>) => {
+    let done = false;
+    void p.catch(() => {}).then(() => (done = true));
+    while (!done) {
+      await new Promise((r) => setImmediate(r));
+      t.mock.timers.tick(5000);
+    }
+    return p;
+  };
+  const down = [() => json({}, 503), () => Promise.reject(new TypeError("Failed to fetch"))];
+  next = () => down.shift()?.() ?? short("third");
+  assert.equal(await passes(a.fresh()), "third");
+  next = () => json({}, 503);
+  await assert.rejects(passes(a.fresh()), /does not answer right now/);
+  t.mock.timers.reset();
+
+  // A newer console on the cell: the sign-in loads it, and the renewal stays for later.
+  served = "/assets/b.js";
+  const before = asked.length;
+  assert.equal(await a.fresh(), undefined);
+  assert.equal(asked.length, before);
+  served = "/assets/a.js";
+
+  // Signed out while the identity answers: the answer is dropped.
+  next = () => (void a.signOut(), short("late"));
+  assert.equal(await a.fresh(), undefined);
+  assert.equal(store.has("cell.tokens"), false);
+});
+test("a session that ended needs a sign-in, and is not asked for twice", { timeout: 5000 }, async () => {
+  let n = 0;
+  identity(() => (n++ ? json({ error: "invalid_grant" }, 400) : short("first")));
+  const a = await signedIn();
+  assert.deepEqual([await a.fresh(), await a.fresh(), n], [undefined, undefined, 2]);
+});
+test("a token that ends while a call waits for the sign-in is renewed, and the call goes on (E-1056)", { timeout: 5000 }, async () => {
+  let n = 0;
+  identity(() => short(["first", "second"][n++]!));
+  const a = await signedIn(), calls: string[] = [];
+  const r = await untilStarted(
+    new Request("https://console.test/v0/apps"),
+    async (x) => (calls.push(x.headers.get("Authorization") ?? ""), calls.length === 1 ? json({ code: "sign-in-away" }, 503, { "Retry-After": "0.001" }) : json({})),
+    async (x) => x.headers.set("Authorization", `Bearer ${await a.fresh()}`),
+  );
+  assert.deepEqual([r.status, calls], [200, ["", "Bearer second"]]);
 });

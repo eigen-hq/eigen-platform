@@ -85,8 +85,10 @@ async function login(waits = true): Promise<Login> {
   const r = await (waits ? signInAnswers() : fetch("/v0/login")).catch((e: unknown) => {
     throw new LoginError({ code: "unavailable", error: "The platform does not answer", detail: "Either your internet is down, or the platform itself is. Nothing you did caused it.", next: [{ text: "Open another website: if that does not work either, it is your internet." }], raw: String(e) });
   });
-  if (!r.ok) throw new LoginError({ code: "unavailable", error: "The sign-in does not answer", detail: "The platform may be starting.", ...later, raw: `HTTP ${r.status} from /v0/login` });
-  return (await r.json()) as Login;
+  // What is no answer of the platform's comes from something before it, such as a proxy.
+  const said = r.ok ? ((await r.json().catch(() => undefined)) as Login | undefined) : undefined;
+  if (!said) throw new LoginError({ code: "unavailable", error: "The sign-in does not answer", detail: "The platform may be starting.", ...later, raw: `HTTP ${r.status} from /v0/login` });
+  return said;
 }
 
 /** The token, or undefined when a sign-in is needed. */
