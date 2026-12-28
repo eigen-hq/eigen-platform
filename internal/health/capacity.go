@@ -24,8 +24,8 @@ const (
 	// Busy is the share of memory or processor the cell may need at its
 	// peak before it should grow: the rest absorbs a spike and a move.
 	Busy = 0.8
-	// roomFull is the cell's line (Disks); a disk that passes it within roomDays
-	// days, or is past roomBusy now, should grow.
+	// roomFull is the cell's line (Disks): disks that are past it, or will be
+	// within roomDays days, should grow, until roomBusy of them is in use then.
 	roomFull, roomBusy, roomDays = 0.75, 0.65, 30.0
 )
 
@@ -125,7 +125,7 @@ func Judge(machines []MachineLoad, memPeak, cpuPeak *float64, disk *DiskRoom) Ca
 		if d.Growth > 0 {
 			days = (roomFull*float64(d.Size) - kept) / float64(d.Growth)
 		}
-		if kept > roomBusy*float64(d.Size) || days < roomDays {
+		if kept > roomFull*float64(d.Size) || days < roomDays {
 			add.Disk = upGiB(soon/roomBusy - float64(d.Size))
 			why := fmt.Sprintf("%s of %s on the disks are taken.", Size(kept), Size(float64(d.Size)))
 			if d.Growth > 0 {

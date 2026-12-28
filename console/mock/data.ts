@@ -957,7 +957,7 @@ export function cell(now: number, domain: string): Cell {
     // Its system updates itself (unattended-upgrades): planned work its
     // watchdog saw (E-421).
     node("m2", { site: "frankfurt", address: "10.0.0.12", address6: "2001:db8:1::12", apps: ["huddle", "nextcloud", "outline"], calls: ["huddle"], cpuUsed: 3.3, memoryUsed: 23 * GB, diskUsed: 317 * GB, diskGrowth: 1.4 * GB, planned: { kind: "packages", since: at(4 * MIN) } }),
-    node("m3", { planned: { kind: "window", until: at(-2 * HOUR), by: "anna" }, site: "helsinki", trusted: true, arch: "arm64", address: "10.0.0.13", address6: "2001:db8:1::13", apps: ["paperless", "vaultwarden"], cpu: 4, memory: 16 * GB, disk: 240 * GB, cpuUsed: 0.6, memoryUsed: 6 * GB, diskUsed: 209 * GB, joined: at(12 * DAY), since: at(12 * DAY) }),
+    node("m3", { planned: { kind: "window", until: at(-2 * HOUR), by: "anna" }, site: "helsinki", trusted: true, arch: "arm64", address: "10.0.0.13", address6: "2001:db8:1::13", apps: ["paperless", "vaultwarden"], cpu: 4, memory: 16 * GB, disk: 240 * GB, cpuUsed: 0.6, memoryUsed: 6 * GB, diskUsed: 209 * GB, diskShort: true, joined: at(12 * DAY), since: at(12 * DAY) }),
     // Away for two hours: an admin may declare it gone (E-229).
     node("m4", { address: "10.0.0.14", address6: "2001:db8:1::14", ready: false, apps: [], cpuUsed: undefined, memoryUsed: undefined, diskUsed: undefined, cpu: 4, memory: 16 * GB, disk: 240 * GB, joined: at(20 * DAY), since: at(2 * 3600_000) }),
   ];
@@ -1609,15 +1609,15 @@ export function cell(now: number, domain: string): Cell {
     }),
     task("diagnose-disk-1765411200", "diagnose", "", "Succeeded", 9 * HOUR, {
       requester: { kind: "Operator", name: "cell-operator" },
-      finding: "disk/m2",
-      input: "Cause: The disk of machine m2 fills up, found 2026-12-10T22:00:00Z\n\nThe disk of machine m2 fills up: 66% of 480 GB used",
-      result: "The disk of m2 lasts about 30 more days at this pace. Nextcloud's photos take most of it.",
+      finding: "disk/m3",
+      input: "Cause: The disk of machine m3 fills up, found 2026-12-10T22:00:00Z\n\nThe disk of machine m3 fills up: 87% of 240 GB used",
+      result: "The disk of m3 is 87 % full and has stopped growing. Paperless' documents take most of it.",
       answer: {
-        summary: "The disk of m2 lasts about **30 more days** at this pace: Nextcloud's photos grow by 1.4 GB a day. Nothing is at risk now; add a machine or a larger disk before mid January.",
-        understood: "Find out what fills the disk of m2 and how long the room lasts.",
-        findings: [{ claim: "Nextcloud's volume takes 214 of the 317 GB used.", status: "confirmed", steps: [1] }],
+        summary: "The disk of m3 is **87 % full** and has stopped growing: Paperless' documents take most of it. Nothing is at risk today. I recommend moving Paperless to m2, which has room.",
+        understood: "Find out what fills the disk of m3 and how long the room lasts.",
+        findings: [{ claim: "Paperless' volume takes 131 of the 209 GB used.", status: "confirmed", steps: [1] }],
       },
-      steps: [{ at: at(9 * HOUR - 20_000), call: "GET /v0/nodes" }, { at: at(9 * HOUR - 40_000), call: "GET /v0/nodes/m2/usage" }],
+      steps: [{ at: at(9 * HOUR - 20_000), call: "GET /v0/nodes" }, { at: at(9 * HOUR - 40_000), call: "GET /v0/nodes/m3/usage" }],
     }),
     task("outline-diagnose-4c1d77e0", "diagnose", "outline", "Succeeded", 3 * DAY, {
       requester: { kind: "Operator", name: "cell-operator" },
@@ -2908,7 +2908,7 @@ export function cell(now: number, domain: string): Cell {
         // The default warnings (E-260).
         { id: "evicted/app-forgejo", layer: "app", component: "forgejo", severity: "warn", detail: "forgejo-runner-7c9d-k2x8 stopped on m1 at 2026-12-20 09:12 UTC: the machine ran short of memory; runner used 1.8 GB and asked for 256 MB", since: at(10 * MIN), confirmed: false, task: "diagnose-forgejo-evicted-2c7d" },
         { id: "pressure/m1", layer: "machine", component: "m1", severity: "warn", detail: "28.1 GB of 31.3 GB in use for 10 minutes (90 %); it runs short now: the cell stops apps that use more than they asked for, the platform last; the most: forgejo 6.2 GB, the platform 5.1 GB, office 3.9 GB", since: at(12 * MIN), confirmed: false },
-        { id: "disk/m2", layer: "machine", component: "m2", severity: "warn", detail: "66% of 480 GB used; past 75% it takes no new app and gives none more room; volumes 214 GB, images 21.4 GB packed, the rest 81.6 GB (unpacked images, logs, the system, files outside the cell)", since: at(52 * MIN), confirmed: false, task: "diagnose-disk-1765411200" },
+        { id: "disk/m3", layer: "machine", component: "m3", severity: "warn", level: 1, detail: "87% of 240 GB used; past 75% it takes no new app and gives none more room; volumes 131 GB, images 21.4 GB packed, the rest 56.6 GB (unpacked images, logs, the system, files outside the cell)", since: at(52 * MIN), confirmed: false, task: "diagnose-disk-1765411200" },
         { id: "reboot/m2", layer: "machine", component: "m2", severity: "warn", detail: "An update of its system has waited 16 days for a restart. Until then the old version runs, with holes that are known by now. Restart the machine at a quiet hour, with the restart button at its hosting provider or on the machine itself: its apps are away for a few minutes", since: at(2 * DAY), confirmed: false },
         { id: "memory/app-nextcloud", layer: "app", component: "nextcloud", severity: "warn", detail: "nextcloud-6f7c9d-x2k4p/nextcloud at 470 MB of 512 MB", since: at(25 * MIN), confirmed: false, task: "diagnose-nextcloud-x4mq", warned: at(18 * MIN) },
         { id: "vulns/vaultwarden", layer: "app", component: "vaultwarden", severity: "warn", detail: "4 known vulnerabilities, critical or high, have a fix in a newer package; the catalog has version 1.36.1, which the app does not take by itself. getVulnerabilities lists them", since: at(5 * HOUR), confirmed: false, task: "diagnose-vaultwarden-vulns-3h9p" },
