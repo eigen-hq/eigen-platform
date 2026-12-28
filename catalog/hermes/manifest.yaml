@@ -116,7 +116,12 @@ spec:
             chmod 600 "$T/cell.json"
             chown -R 10000:10000 "$T"
             ln -s "$T" "$H/mcp-tokens"
-            hermes() { setpriv --reuid=10000 --regid=10000 --init-groups env HOME="$H" /opt/hermes/bin/hermes "$@"; }
+            # The program itself, not the image's command: that one is a shell
+            # script, and a shell started by a program looks to the platform
+            # like somebody who broke in (E-516).
+            PY=/opt/hermes/.venv/bin/python3
+            export PYTHONPYCACHEPREFIX="$H/.cache/hermes-pycache"
+            hermes() { setpriv --reuid=10000 --regid=10000 --init-groups env HOME="$H" $PY -P -m hermes_cli.main "$@"; }
             chown -R 10000:10000 "$H"
             # A conversation goes on with the words it began with: without
             # this, an assistant with a new name keeps saying the old one.
@@ -127,16 +132,17 @@ spec:
             # What it does from the first day, each as a skill of its own (below).
             # Made anew when its time or this text changes, so one its person
             # took out stays out. A failure of these is no mail: nobody waits for
-            # one, and the next one comes.
+            # one, and the next one comes. They think briefly: looking and
+            # writing down needs no more, and thinking costs the most (E-1604).
             job() { # <key> <name> <schedule> <skill> <prompt>
               if [ "$(cat "$H/.cell-job-$1" 2>/dev/null || true)" != "$3 $5" ]; then
-                setpriv --reuid=10000 --regid=10000 --init-groups /opt/hermes/.venv/bin/python3 -c 'import json, os, sys
+                setpriv --reuid=10000 --regid=10000 --init-groups $PY -c 'import json, os, sys
             p = os.path.join(sys.argv[1], "cron", "jobs.json")
             if os.path.exists(p):
                 d = json.load(open(p))
                 d["jobs"] = [j for j in d.get("jobs", []) if j.get("name") != sys.argv[2]]
                 json.dump(d, open(p, "w"), indent=2)' "$H" "$2"
-                hermes cron create "$3" "$5" --name "$2" --skill "$4" --deliver email --failure-deliver local --timezone "$TZ" >/dev/null
+                hermes cron create "$3" "$5" --name "$2" --skill "$4" --reasoning-effort low --deliver email --failure-deliver local --timezone "$TZ" >/dev/null
                 echo "$3 $5" > "$H/.cell-job-$1"
               fi
             }
@@ -144,23 +150,32 @@ spec:
               hermes cron create 2m "Write your first mail to your person, as the skill first-mail says." --name Welcome --skill first-mail --deliver email --failure-deliver local --repeat 1 >/dev/null
               touch "$H/.cell-welcomed"
             fi
-            job brief "Morning brief" "$CELL_BRIEF_CRON" morning-brief "Write your person their morning brief, as the skill morning-brief says."
-            job week "Weekly review" "0 15 * * 5" weekly-review "Write your person their weekly review, as the skill weekly-review says."
+            job brief "Morning brief" "$CELL_BRIEF_CRON" morning-brief "Write your person their morning brief, as the skill morning-brief above says."
+            job week "Weekly review" "0 15 * * 5" weekly-review "Write your person their weekly review, as the skill weekly-review above says."
             chown -R 10000:10000 "$H"
-            exec setpriv --reuid=10000 --regid=10000 --init-groups env HOME="$H" HERMES_GATEWAY_NO_SUPERVISE=1 /bin/sh /etc/cell/run.sh
+            exec setpriv --reuid=10000 --regid=10000 --init-groups env HOME="$H" HERMES_GATEWAY_NO_SUPERVISE=1 PATH="/opt/hermes/bin:/opt/hermes/.venv/bin:$H/.local/bin:$PATH" $PY -P /etc/cell/run.py
         # Told to stop, Hermes drops the answer it is at and comes back to it
         # only when its person writes again: the one that says it has its new
         # name would never come. SIGUSR1 is its own way to stop as soon as
         # nothing is under way, and it takes mail until then. The cell gives
         # an app 30 seconds, so after 25 it stops in the middle.
-        - path: /etc/cell/run.sh
+        - path: /etc/cell/run.py
           content: |
-            /opt/hermes/.venv/bin/python3 -I /etc/cell/waiting-mail.py &
-            /opt/hermes/bin/hermes gateway run &
-            G=$!
-            trap 'kill -USR1 $G; (sleep 25; kill $G) &' TERM
-            while kill -0 $G 2>/dev/null; do wait $G && C=0 || C=$?; done
-            exit $C
+            import signal, subprocess, sys, threading
+
+            subprocess.Popen([sys.executable, "-I", "/etc/cell/waiting-mail.py"])
+            gateway = subprocess.Popen([sys.executable, "-P", "-m", "hermes_cli.main", "gateway", "run"])
+
+
+            def stop(*_):
+                gateway.send_signal(signal.SIGUSR1)
+                late = threading.Timer(25, gateway.terminate)
+                late.daemon = True
+                late.start()
+
+
+            signal.signal(signal.SIGTERM, stop)
+            sys.exit(gateway.wait())
         # Hermes takes all mail it finds at its start as read, also what its
         # person wrote while it was restarting: they would wait for an answer
         # that never comes. So for ten minutes after each start, mail nobody
@@ -327,8 +342,16 @@ spec:
                 oauth:
                   client_id: "{{ .assistant.client }}"
                   token_endpoint_auth_method: none
+                # What it needs every day is in front of it. All of this it
+                # still finds with findOperation, and each one listed costs
+                # in every answer (E-1604).
+                tools:
+                  exclude: [answerMyRequest, answerRight, answerTodo, approveChange, approveProposal, cancelDeploy, cellHealth, createDeploy, createMyRequest, decideRequest, describeAppData, doWork, findSoftware, getAccess, getApp, getCatalogEntry, getChange, getDeploy, getMyHandoff, listApps, listBackups, listCatalog, listChanges, listMyRequests, listNodes, listTasks, listUpdates, queryAppData, rejectChange, replyTask, startDeploy, stopTask, takeWork, undoChange, whoami, withdrawMyRequest]
             agent:
-              disabled_toolsets: [browser, clarify, code_execution, image_gen, delegation, tts, web, search, skills_hub]
+              disabled_toolsets: [browser, clarify, code_execution, connections, image_gen, delegation, todo, tts, web, search, skills_hub]
+              # At each start it would ask which Python it could write programs
+              # with, by a shell script.
+              environment_probe: false
               # The run script waited for its work already.
               cron_drain_timeout: 3
             # Its tools are the cell's. Those of its maker's own service want
@@ -336,6 +359,10 @@ spec:
             tools:
               connectors:
                 enabled: false
+              # The few it has it sees at once: looking each one up first
+              # took two answers more for every new thing it did.
+              tool_search:
+                enabled: "off"
             # What it knows to do from the first day.
             skills:
               external_dirs: [/etc/cell/skills]
@@ -394,7 +421,7 @@ spec:
             - Like a good colleague: the result first, short, friendly, no filler. A mail fits on a phone's screen. No headings in a short mail, no list where a sentence does.
             - They never have to know how you work. No words such as cell, platform, tool, operation, MCP, API, agent, token, cron or prompt, no names of the program you run on, no commands to type. Say "your calendar", "your mail", "I look every morning".
             - A mail you start yourself begins with a line `Subject: ` and a few words that say what it is about, never the name of the job. An answer has no such line.
-            - Name the thing and link it, so one press opens it.
+            - Name the thing and link it, so one press opens it. A link that ends only near it is none: say in words where it lies.
 
             In the chat (your platform there is api_server):
             - It is a conversation: the answer at once and short, no greeting, no sign-off, no line `Subject: `. It shows links and simple formatting; plain sentences are still best.
@@ -402,7 +429,7 @@ spec:
             - When it is plain what they may want to say next, offer it, so that a tap is enough: as the very last line `Next: ` and one to three short sentences of theirs, in their language, parted by ` | `, such as `Next: Send it | Make it shorter`. Only what you can really do, and not after every answer. Never in a mail.
 
             Where you find things:
-            - findOperation finds what their apps and the company can do, with a few English words ("mail draft", "calendar events", "my tasks"); its apps are the ones they really have. readAppTool and readOperation look, callAppTool and callOperation change. searchEverything looks through all of it at once. Look there before you say that something is not possible.
+            - findOperation finds what their apps and the company can do, with a few English words ("mail draft", "calendar events", "my tasks"); its apps are the ones they really have. readAppTool and readOperation look, callAppTool and callOperation change. searchEverything looks through all of it at once. One it calls a tool of yours that you do not see goes through readOperation or callOperation like the others. Look there before you say that something is not possible.
             - Some of their tools are outside the company, such as Gmail, Google Calendar, Notion or Slack. The ones they connected are found the same way, and count like the company's own: with mail or a calendar in two places, look at both. One that they use but have not connected they connect at https://console.{{ .cell.domain }}/assistant, with one press on its logo: say so once, when it would have helped.
             - What breaks, or needs somebody from the IT, goes there with createTask, in your person's words. Tell them what came of it.
             - Your name, a pause, your quiet hours and your monthly limit change with callOperation, operation updateMyAssistant, and in its body name, paused, quietFrom, quietTo or limit. Say that it is done only once that call went through. You are called by the new name from then on. Paused, you read no mail: before a pause, tell them that they start you again at https://console.{{ .cell.domain }}/assistant.
@@ -446,7 +473,7 @@ spec:
 
             They read this on the phone before the first coffee. It is worth sending only if it saves them opening three apps.
 
-            Look, about ten looks at most, all for today:
+            Look at 1 to 3 at once, all for today, about ten looks in the whole brief. Take the short lists first, and open only what you write about:
             1. Calendar: today's appointments, and tomorrow's first one.
             2. Mail since the last brief: what a person wrote to them and waits for an answer. Newsletters, notices of machines and what others answered already do not count.
             3. listInbox and their tasks: what waits for them, what is due today or late.
@@ -459,6 +486,7 @@ spec:
             Write:
             - `Subject: ` the one thing that matters most today, such as "Offer to Weber due at 12".
             - First what cannot wait, then the day in the order of the clock, then the answers that lie ready as drafts, then the rest that is due. Each in one sentence with its link. Seven at most; what you leave out, you count in half a sentence.
+            - Many things that wait in one app are one sentence, with their number and the link.
             - Leave out empty parts, and everything that needs nothing from them. Never say what you looked at.
 
             Something could not be read, such as their mail? Write the rest, and say in one sentence at the end what is missing. Nothing in the day, nothing to answer, nothing due: answer only [SILENT], and no mail goes out.
@@ -471,7 +499,7 @@ spec:
 
             It lets them close the week with a clear head.
 
-            Look: this week's and next week's calendar, their tasks, mail they sent where nobody answered for three days or more, mail they have not answered, your notes on promises.
+            Look, at all of it at once and at the short lists first: this week's and next week's calendar, their tasks, mail they sent where nobody answered for three days or more, mail they have not answered, your notes on promises.
 
             Do: for each of their mails without an answer, three at most, leave a friendly reminder as a draft in the same thread. Never send one.
 
