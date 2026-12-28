@@ -83,8 +83,8 @@ func TestSecurityWarnings(t *testing.T) {
 			[]string{"sign it out right away under Your assistant", "If not, ask Ann Weber. If they do not know either"}, []string{"ask your assistant", "ask the assistant"}},
 		"someone's second step": {store.ByPerson, "ann", "resetSecondFactor", "", []string{"user/lea"},
 			[]string{"bob@example.org,jon@example.org|Did you know? The second step to sign in was reset for Lea Hoffmann by Ann Weber|",
-				"lea@example.org|Did you know? Your second step to sign in was reset by Ann Weber|Your second step to sign in was reset by Ann Weber. That was on "},
-			[]string{"If not, ask Ann Weber, Bob Miller or Jon Keller right away"}, nil},
+				"lea@example.org|Did you know? Your second step to sign in was reset by Ann Weber|If not, ask Ann Weber, Bob Miller or Jon Keller right away"},
+			[]string{"\n\nWhen: 20"}, nil},
 		"an admin's own": {store.ByPerson, "jon", "resetSecondFactor", "", []string{"user/ann"},
 			[]string{"ann@example.org|Did you know? Your second step to sign in was reset by Jon Keller|", "bob@example.org|Did you know? The second step to sign in was reset for Ann Weber by Jon Keller|"},
 			nil, []string{"Ann Weber right away"}},
@@ -96,7 +96,7 @@ func TestSecurityWarnings(t *testing.T) {
 			[]string{"ann@example.org|Did you know? Bob Miller is a new admin, added by Jon Keller, and Lea Hoffmann is no admin any more, taken off the list by Jon Keller|",
 				"lea@example.org|Did you know? You are no admin any more, taken off the list by Jon Keller|"}, nil, nil},
 		"someone left": {store.ByOperator, "cell-operator", leaveAction, "", []string{"user/gone"},
-			[]string{"ann@example.org,bob@example.org,jon@example.org|Tom Brandt left as planned and has no access any more|"}, []string{"You do not have to do anything"}, []string{"Did you know?"}},
+			[]string{"ann@example.org,bob@example.org,jon@example.org|Tom Brandt left as planned and has no access any more|"}, []string{"has no access any more|When: 20"}, []string{"Did you know?"}},
 	} {
 		record(c.kind, c.actor, c.action, c.detail, store.Succeeded, time.Minute, c.targets...)
 		all := told()

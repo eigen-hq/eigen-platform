@@ -95,15 +95,8 @@ you
 The computer is locked as soon as it is on, but {~who} may still be signed in on it
   Der Computer sperrt sich, sobald er an ist, aber {who|you=du bist|{who} ist} darauf vielleicht noch angemeldet
 
-Your computer{name} was reported lost.
-  Dein Computer{name} wurde als verloren gemeldet.
-
-You reported your computer{name} lost.
-  Du hast deinen Computer{name} als verloren gemeldet.
-
-// {name}: Support | person
-{~name} reported your computer{name2} lost.
-  {name} hat deinen Computer{name2} als verloren gemeldet.
+Reported by
+  Gemeldet von
 
 Give your mail programs a new password.
   Gib deinen Mailprogrammen ein neues Passwort.
@@ -114,14 +107,14 @@ If you read mail in a mail program, it needs a new password. An admin makes one 
 Sign in and see your computers
   Anmelden und deine Computer ansehen
 
-If you have the computer, open Devices, click it and press It turned up. It unlocks within a minute of being on.
-  Hast du den Computer, öffne Geräte, klicke ihn an und dann auf „Er ist wieder da“. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
+Found it? Open Devices, click it and press It turned up. It unlocks within a minute of being on.
+  Wiedergefunden? Öffne Geräte, klicke ihn an und dann auf „Er ist wieder da“. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
 
 Sign in and see your computer
   Anmelden und deinen Computer ansehen
 
-If you have the computer, open its page and slide the lock back. It unlocks within a minute of being on.
-  Hast du den Computer, öffne seine Seite und schieb das Schloss zurück. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
+Found it? Open its page and slide the lock back. It unlocks within a minute of being on.
+  Wiedergefunden? Öffne seine Seite und schieb das Schloss zurück. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
 
 Your computer is reported lost, so you are signed out everywhere
   Dein Computer ist als verloren gemeldet, deshalb bist du überall abgemeldet
@@ -129,14 +122,11 @@ Your computer is reported lost, so you are signed out everywhere
 It locks itself as soon as it is on and online.
   Er sperrt sich selbst, sobald er an und online ist.
 
-What to do now:
-  Was jetzt zu tun ist:
-
 Sign in again on the devices you still have.
   Melde dich auf den Geräten, die du noch hast, neu an.
 
-You are signed out on your phone and other computers too, because nobody can tell which sign-in was on the lost one. Your account and your files on the cell are safe.
-  Du bist auch auf deinem Handy und anderen Computern abgemeldet, weil niemand sagen kann, welche Anmeldung auf dem verlorenen war. Dein Konto und deine Dateien hier sind sicher.
+Your account and your files on the cell are safe.
+  Dein Konto und deine Dateien hier sind sicher.
 
 {name} is signed out
   {name} ist abgemeldet

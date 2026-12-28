@@ -15,46 +15,73 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
-const (
-	aboutMail   = "About this mail:"
-	technicians = "For technicians:"
-	sentBy      = "Sent by your cell"
-)
+const details = "Details:"
 
 var blank = regexp.MustCompile(`\n\s*\n`)
 
-// Letter is a mail or a channel's warning as a person reads it (E-730, E-1540):
-// first what happened, then why it matters and what the platform does about
-// it, then what they do, and one page to open. What only some want to know
-// follows that, and what only a technician reads comes last, under its own
-// name. The code writes it in English, and it goes
-// out in the language of whoever reads it (E-1134).
+// Letter is a mail or a channel's warning as a person reads it (E-730, E-1540,
+// E-1590): first what happened, then what they have to know, and one page to
+// open. What only some want to know follows that, and the technical detail
+// comes last. No sentence says what the reader sees anyway or already read.
+// The code writes it in English, and it goes out in the language of whoever
+// reads it (E-1134).
 type Letter struct {
 	// Subject is the mail's, and the headline of its page.
 	Subject string `json:"subject"`
 	// Feels is the face it opens with.
 	Feels Feeling `json:"feels,omitempty"`
+	// App is the mark of the app it is about (MarkOf), drawn beside the face.
+	App string `json:"app,omitempty"`
 	// Say are the paragraphs in the order a person needs them, only what they
 	// have to know before they act. Empty ones are left out. They may hold
 	// Markdown, as what an agent wrote does.
 	Say []string `json:"say,omitempty"`
 	// Code is one to type in somewhere, drawn large. Say names it too.
 	Code string `json:"code,omitempty"`
+	// Facts are what one looks up: when, by whom, until when. They say what
+	// would make a sentence of its own otherwise.
+	Facts []Fact `json:"facts,omitempty"`
+	// Rows are several things of a kind, each on its own.
+	Rows []Row `json:"rows,omitempty"`
 	// More are paragraphs for whoever wants to know more, below the button.
 	More []string `json:"more,omitempty"`
-	// Quoted follows them as it is: a task for a coding tool, in Markdown.
-	Quoted string `json:"quoted,omitempty"`
 	// See is the button, the page at Link: a few words that say what one does
 	// there ("Look at it and decide").
 	See  string `json:"see,omitempty"`
 	Link string `json:"link,omitempty"`
-	// About is why a mail that comes again and again comes, and how it ends:
-	// small, below the page to open.
+	// About is how a mail that comes again and again ends: small, at the end.
 	About string `json:"about,omitempty"`
 	// Raw is the technical detail: what the platform saw, names, codes.
 	Raw string `json:"raw,omitempty"`
 	// Domain is the cell it comes from: some people look after several.
 	Domain string `json:"domain,omitempty"`
+}
+
+// Fact is a word or two and what they are here: "Since", a time.
+type Fact struct {
+	Name string `json:"name" said:"platform"`
+	Is   string `json:"is" said:"mixed"`
+}
+
+// Row is one of several things: what it is, what stands beside it (a time, an
+// amount), and a line about it.
+type Row struct {
+	Name   string `json:"name" said:"mixed"`
+	Beside string `json:"beside,omitempty" said:"mixed"`
+	About  string `json:"about,omitempty" said:"mixed"`
+	// Theirs are a name and a line somebody else wrote, a person, an app or an
+	// agent: they stay in their language.
+	Theirs bool `json:"theirs,omitempty"`
+	// Full is how much of it is used up, in percent; 0 draws no bar.
+	Full int `json:"full,omitempty"`
+}
+
+// in is the row's name and line in lang.
+func (r Row) in(lang string) (name, about string) {
+	if r.Theirs {
+		return r.Name, r.About
+	}
+	return say.In(lang, r.Name), say.In(lang, r.About)
 }
 
 // In is the letter as somebody reads it: in their language, and with the
@@ -89,15 +116,29 @@ func (l Letter) text(lang string) string {
 	for _, s := range l.Say {
 		add(plain(say.In(lang, strings.TrimSpace(s))))
 	}
+	var lines []string
+	for _, f := range l.Facts {
+		lines = append(lines, say.In(lang, f.Name)+": "+say.In(lang, f.Is))
+	}
+	add(strings.Join(lines, "\n"))
+	lines = nil
+	for _, r := range l.Rows {
+		name, about := r.in(lang)
+		line := "- " + plain(name)
+		if r.Beside != "" {
+			line += " (" + say.In(lang, r.Beside) + ")"
+		}
+		if about != "" {
+			line += "\n  " + strings.ReplaceAll(plain(about), "\n", "\n  ")
+		}
+		lines = append(lines, line)
+	}
+	add(strings.Join(lines, "\n"))
 	if l.Link != "" {
 		add(say.In(lang, cmp.Or(l.See, "Have a look")) + ":\n" + l.Link)
 	}
 	for _, s := range l.More {
 		add(plain(say.In(lang, strings.TrimSpace(s))))
-	}
-	add(l.Quoted)
-	if l.About != "" {
-		add(say.In(lang, aboutMail) + " " + say.In(lang, l.About))
 	}
 	// Without blank lines, so nothing in it reads as a paragraph of ours.
 	if raw := blank.ReplaceAllString(strings.TrimSpace(l.Raw), "\n"); raw != "" {
@@ -105,11 +146,12 @@ func (l Letter) text(lang string) string {
 		if strings.Contains(raw, "\n") {
 			sep = "\n"
 		}
-		add(say.In(lang, technicians) + sep + raw)
+		add(say.In(lang, details) + sep + raw)
 	}
-	if l.Domain != "" {
-		add(say.In(lang, sentBy) + " " + l.Domain)
+	if l.About != "" {
+		add(say.In(lang, l.About))
 	}
+	add(l.Domain)
 	return strings.Join(parts, "\n\n") + "\n"
 }
 

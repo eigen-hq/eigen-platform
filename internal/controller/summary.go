@@ -1,7 +1,6 @@
 package controller
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -74,38 +73,35 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	var b strings.Builder
-	for i, cr := range due {
-		if i > 0 {
-			b.WriteString("\n")
-		}
-		by := "the agent " + cr.Spec.Requester.Name
+	var rows []cell.Row
+	for _, cr := range due {
+		by := "By the agent " + cr.Spec.Requester.Name + "."
 		switch cr.Spec.Approval.By {
 		case cellv1.PolicyUpdates:
-			by = "the cell, in the update window"
+			by = "In the update window."
 		case cellv1.PolicySource:
-			by = "the cell, from the repository the app follows"
+			by = "From the repository the app follows."
 		case cellv1.PolicyRoom:
-			by = "the cell, before it ran out of room"
+			by = "Before the cell ran out of room."
 		}
-		fmt.Fprintf(&b, "- %s was %s by %s on %s.", cr.Spec.App, didTo(&cr), by, cr.Status.FinishedAt.UTC().Format(cell.Stamp))
+		about := []string{didTo(&cr), by}
 		switch cr.Status.Phase {
 		case cellv1.RunRolledBack:
-			b.WriteString(" That did not work out, so it is as it was before.")
+			about = append(about, "That did not work out, so it is as it was before.")
 		case cellv1.RunFailed:
-			b.WriteString(" That did not work.")
+			about = append(about, "That did not work.")
 		}
 		if reason := oneLine(cr.Spec.Reason, 200); reason != "" {
-			b.WriteString(" Why: " + reason)
+			about = append(about, reason)
 		}
+		rows = append(rows, cell.Row{Name: called(ctx, s.Reader, cr.Spec.App), Beside: cr.Status.FinishedAt.UTC().Format(cell.Stamp), About: strings.Join(about, " ")})
 	}
-	subject, happened := "Your cell made one change for you", "One change ran by itself since the last mail."
+	subject := "Your cell made one change for you"
 	if len(due) > 1 {
-		subject, happened = fmt.Sprintf("Your cell made %d changes for you", len(due)), fmt.Sprintf("%d changes ran by themselves since the last mail.", len(due))
+		subject = fmt.Sprintf("Your cell made %d changes for you", len(due))
 	}
-	l := cell.Letter{Subject: subject, Feels: cell.Glad, Say: []string{happened + " You do not have to do anything.", b.String()},
-		More: []string{"Not happy with one? Open it and undo it. You also decide there what agents may do alone and where they ask you first."},
-		See:  "See all changes", Link: "https://" + cfg.Host("console") + "/changes", Domain: cfg.Domain}
+	l := cell.Letter{Subject: subject, Feels: cell.Glad, Rows: rows,
+		See: "See or undo them", Link: "https://" + cfg.Host("console") + "/changes", Domain: cfg.Domain}
 	// Sent before it is marked: a mark that fails lists the change again.
 	if err := notify.Sender(s.Send).Mail(ctx, s.Client, *m, to, l); err != nil {
 		return fmt.Errorf("summary of what applied itself: %w", err)
@@ -121,7 +117,21 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 
 // didTo is what cr did to its app, in a word or two.
 func didTo(cr *cellv1.ChangeRequest) string {
-	did := map[string]string{actionUpdate: "changed", actionInstall: "installed", actionRemove: "removed", actionRestore: "restored to an earlier state",
-		actionRestart: "restarted", actionIsolate: "disconnected from the network", actionReconnect: "put back on the network"}
-	return cmp.Or(did[cmp.Or(cr.Spec.Action, actionUpdate)], "worked on")
+	switch cr.Spec.Action {
+	case "", actionUpdate:
+		return "Changed."
+	case actionInstall:
+		return "Installed."
+	case actionRemove:
+		return "Removed."
+	case actionRestore:
+		return "Restored to an earlier state."
+	case actionRestart:
+		return "Restarted."
+	case actionIsolate:
+		return "Disconnected from the network."
+	case actionReconnect:
+		return "Put back on the network."
+	}
+	return "Worked on."
 }

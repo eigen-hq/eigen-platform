@@ -21,9 +21,6 @@ Why it matters: {~why}
 What the sensor saw (the app's own words, quoted):
   =
 
-The cell has done nothing yet: the app runs as before, and you decide.
-  Die Plattform hat noch nichts unternommen. Die App läuft weiter wie vorher, und du entscheidest.
-
 // {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
 {title} {~short} and still runs: please act now
   {title} {short} und läuft noch: bitte jetzt handeln
@@ -48,15 +45,21 @@ Its data is kept, and a backup of how it is now is made.
 {title} {~short}: is that its work?
   {title} {short}: Gehört das zu ihrer Arbeit?
 
-The cell saw it {#count} times since {@utc}.
-  Seit dem {utc} hat die Plattform das {count}-mal gesehen.
+Seen
+  Gesehen
+
+First
+  Zuerst
+
+{#count} times
+  {count}-mal
 
 // {reason}: An admin judged it harmless | An admin judged it malicious
 The agent could not tell whether this is an attack: {~reason}
   Der Agent konnte nicht erkennen, ob das ein Angriff ist: {reason}
 
-The agent has not looked at it yet. What it thinks will be on the page below.
-  Der Agent hat es sich noch nicht angesehen. Was er davon hält, steht bald auf der Seite unten.
+The agent has not looked at it yet.
+  Der Agent hat es sich noch nicht angesehen.
 
 // {reason}: An admin judged it harmless | An admin judged it malicious
 The agent thinks this is the app's normal work, not an attack: {~reason}
@@ -65,9 +68,6 @@ The agent thinks this is the app's normal work, not an attack: {~reason}
 // {reason}: An admin judged it harmless | An admin judged it malicious
 The agent thinks this is an attack: {~reason}
   Der Agent hält das für einen Angriff: {reason}
-
-What to do:
-  Was zu tun ist:
 
 The app does this for its work? Open the alert and press Let it run again, or Allow it for good, so it is not stopped for this again.
   Gehört das zur Arbeit der App? Öffne den Alarm und klicke auf „Wieder laufen lassen“. Mit „Dauerhaft erlauben“ wird sie dafür nicht erneut gestoppt.
@@ -90,10 +90,6 @@ The app does this for its work? Open the alert and press It is harmless, or Allo
 It does not, or you are not sure? Press Disconnect it there. Nothing is lost by that, and you can put it back any time.
   Nein, oder du bist nicht sicher? Klick dort auf „Vom Netz trennen“. Dabei geht nichts verloren, und du kannst die App jederzeit wieder verbinden.
 
-// {did}: …
-{title} did something apps rarely do. {~did}
-  {title} hat etwas getan, was Apps selten tun. {did}
-
 {title} is stopped, most likely for no reason
   {title} steht still, wahrscheinlich ohne Grund
 
@@ -104,11 +100,11 @@ Let it run again
 {title} did something that attackers do too, so the cell disconnected it at once. The agent then looked at it and thinks it is the app's normal work: {~reason}
   {title} hat etwas getan, was auch Angreifer tun, deshalb hat die Plattform die App sofort vom Netz getrennt. Der Agent hat es sich danach angesehen und hält es für die normale Arbeit der App: {reason}
 
-Until you decide, nobody can open the app, and it sends nothing out. Its data stays as it is.
-  Bis du entscheidest, kann niemand die App öffnen, und sie sendet nichts nach außen. Ihre Daten bleiben, wie sie sind.
+Until you decide, nobody can open it. Its data stays as it is.
+  Bis du entscheidest, kann niemand sie öffnen. Ihre Daten bleiben, wie sie sind.
 
-I recommend that you open the alert and press Let it run again. If it stops for this again, press Allow it for good.
-  Ich empfehle: Öffne den Alarm und drücke „Wieder laufen lassen“. Hält die App deswegen erneut an, drücke „Dauerhaft erlauben“.
+I recommend Let it run again. If it stops for this again, press Allow it for good.
+  Ich empfehle „Wieder laufen lassen“. Hält sie deswegen noch einmal an, klicke auf „Dauerhaft erlauben“.
 
-You do not trust it? Leave it disconnected. Nothing gets worse by waiting, and you can ask the agent there.
-  Du traust der App nicht? Lass sie vom Netz getrennt. Durch Warten wird nichts schlimmer, und du kannst dort den Agenten fragen.
+You do not trust it? Leave it disconnected. Nothing gets worse by waiting.
+  Du traust ihr nicht? Lass sie getrennt. Durch Warten wird nichts schlimmer.

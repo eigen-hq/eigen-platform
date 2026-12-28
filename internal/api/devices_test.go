@@ -320,7 +320,7 @@ func TestDeviceLost(t *testing.T) {
 	if got := d.ok("PUT", "/v0/me/devices/"+id+"/lost", "none", nil); field(got, "state") != "lost" || field(got, "lostBy") != "none-user" {
 		t.Errorf("lost: %v", got)
 	}
-	if len(d.mails) != 1 || !strings.HasPrefix(d.mails[0], "mia@x: ") || !strings.Contains(d.last, "You reported your computer mias laptop lost.") || !strings.Contains(d.last, "https://console.x/devices") {
+	if len(d.mails) != 1 || !strings.HasPrefix(d.mails[0], "mia@x: ") || !strings.Contains(d.last, "Computer: mias laptop\nReported by: you\n") || !strings.Contains(d.last, "https://console.x/devices") {
 		t.Errorf("the mail: %q %s", d.mails, d.last)
 	}
 	if !strings.Contains(d.last, "An admin makes one for you") {
@@ -343,7 +343,7 @@ func TestDeviceLost(t *testing.T) {
 	if !strings.Contains(d.last, "https://start.x/computer/"+id) || !strings.Contains(d.last, "slide the lock back") || strings.Contains(d.last, "console.x") || strings.Contains(d.last, "open Devices") {
 		t.Errorf("the mail to who begins at the start page: %s", d.last)
 	}
-	if len(d.mails) != 2 || !strings.Contains(d.last, "Ada B reported your computer mias laptop lost.") {
+	if len(d.mails) != 2 || !strings.Contains(d.last, "Reported by: Ada B\n") {
 		t.Errorf("the mail when an admin reports it: %q %s", d.mails, d.last)
 	}
 	d.refused(400, "POST", "/v0/devices/"+id+"/erase", "admin", map[string]any{"name": "another"})

@@ -85,7 +85,7 @@ func TestStoppedOperatorIsTold(t *testing.T) {
 	}
 	down = nil
 	if got := pass(76, 200, false); len(sent) != 1 || !strings.HasPrefix(got, "ann@example.org|Your cell has stopped looking after itself|") ||
-		!strings.Contains(got, "Since 2026-12-22 22:00 UTC your cell has not checked itself.") || !strings.Contains(got, "restart the cell's first machine") {
+		!strings.Contains(got, "Since: 2026-12-22 22:00 UTC\n") || !strings.Contains(got, "Restarting the cell's first machine") {
 		t.Fatalf("a stopped operator: %q", sent)
 	}
 	watch = h.server.watchChecks()

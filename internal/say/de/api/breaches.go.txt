@@ -178,11 +178,11 @@ The disk is encrypted, so nobody can read what is on it.
 People's data may have got out
   Daten von Personen sind vielleicht nach außen gelangt
 
-If it did, the data protection authority has to hear it within 72 hours. The case is open, with what I know and what to do next.
-  Wenn ja, muss die Datenschutzbehörde es innerhalb von 72 Stunden erfahren. Der Fall ist erstellt, mit allem, was ich weiß, und dem nächsten Schritt.
+If they did, the data protection authority has to know within 72 hours. Answer a few questions, and I write the report.
+  Wenn ja, muss die Datenschutzbehörde es innerhalb von 72 Stunden erfahren. Beantworte ein paar Fragen, dann schreibe ich die Meldung.
 
-Two minutes are enough for the first answers. I write the report from them.
-  Für die ersten Antworten reichen zwei Minuten. Daraus schreibe ich die Meldung.
+Report by
+  Melden bis
 
 Open the case
   Den Fall öffnen
@@ -193,9 +193,6 @@ Open the case
 
 Less than a day left to report lost data
   Weniger als ein Tag, um die Datenpanne zu melden
-
-The 72 hours to tell the data protection authority end soon, and the case is still open.
-  Die 72 Stunden für die Meldung an die Datenschutzbehörde enden bald, und der Fall ist noch offen.
 
 Report it with what you know; the rest can follow. If nobody is at risk, close the case with the reason.
   Melde, was du weißt, der Rest darf folgen. Besteht für niemanden Gefahr, schließ den Fall mit dem Grund.

@@ -6,7 +6,12 @@ import (
 	"embed"
 	"fmt"
 	"html"
+	"image"
+	"image/draw"
+	"image/png"
+	"math"
 	"net/url"
+	"path"
 	"strings"
 	"time"
 
@@ -17,6 +22,7 @@ import (
 	"github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/say"
 )
@@ -38,18 +44,90 @@ const (
 	Sorry Feeling = "sorry"
 )
 
-// faces are the agent's (@cell/ui, Mascot), 56 points wide in twice the
-// pixels. Each travels with its mail: nothing is fetched when one is opened.
+// faces are the agent's (@cell/ui, Mascot) in its light, as wide as a mail
+// in twice the pixels, and marks the logos of @cell/ui on their tiles. The
+// light says how things stand: cool when all is well, amber and red only when
+// something is wrong. It fades into nothing, so it fits a light and a dark
+// sheet. The picture travels with its mail: nothing is fetched when one is
+// opened.
 //
 //go:embed faces/*.png
 var faces embed.FS
 
-func (f Feeling) face() string {
+//go:embed marks/*.png
+var marks embed.FS
+
+// Names an app's chart or image goes by where its mark is filed otherwise.
+var markNames = map[string]string{"paperless": "paperlessngx", "cal": "caldotcom", "calcom": "caldotcom", "plausible": "plausibleanalytics", "rocketchat": "rocketdotchat",
+	"wikijs": "wikidotjs", "mistral": "mistralai", "gemini": "googlegemini", "collabora": "collaboraonline", "actual": "actualbudget", "synapse": "matrix", "eigenoffice": "office"}
+
+// Product names the software an app runs, as its chart or image does.
+func Product(a *cellv1.App) string {
+	if h := a.Spec.Source.Helm; h != nil && h.Chart != "" {
+		return h.Chart
+	}
+	if i := a.Spec.Source.Image; i != nil {
+		name, _, _ := strings.Cut(path.Base(i.Repository), ":")
+		return name
+	}
+	return ""
+}
+
+// MarkOf names the logo of an app, "" for one without.
+func MarkOf(a *cellv1.App) string {
+	for _, name := range []string{Product(a), a.Name, a.Spec.Title} {
+		name = strings.Map(func(r rune) rune {
+			if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+				return r
+			}
+			return -1
+		}, strings.ToLower(name))
+		name = cmp.Or(markNames[name], name)
+		if f, err := marks.Open("marks/" + name + ".png"); name != "" && err == nil {
+			_ = f.Close()
+			return name
+		}
+	}
+	return ""
+}
+
+// face is the picture a letter opens with: the agent, and at its side the
+// app it writes about.
+func (f Feeling) face(app string) string {
 	b, err := faces.ReadFile("faces/" + cmp.Or(string(f), "neutral") + ".png")
 	if err != nil {
 		b, _ = faces.ReadFile("faces/neutral.png")
 	}
-	return string(b)
+	tile, err := marks.ReadFile("marks/" + app + ".png")
+	if app == "" || err != nil {
+		return string(b)
+	}
+	face, err := png.Decode(bytes.NewReader(b))
+	mark, merr := png.Decode(bytes.NewReader(tile))
+	if err != nil || merr != nil {
+		return string(b)
+	}
+	// Where the tile sits, with a gap of nothing around it.
+	at, gap, round := mark.Bounds().Add(image.Pt(196, 176)), 7, 24.0
+	all := image.NewNRGBA(face.Bounds())
+	draw.Draw(all, all.Bounds(), face, image.Point{}, draw.Src)
+	hole := at.Inset(-gap)
+	for y := hole.Min.Y; y < hole.Max.Y; y++ {
+		for x := hole.Min.X; x < hole.Max.X; x++ {
+			// How far outside the rounded corner the pixel is.
+			dx := max(float64(hole.Min.X)+round-float64(x)-.5, float64(x)+.5-float64(hole.Max.X)+round, 0)
+			dy := max(float64(hole.Min.Y)+round-float64(y)-.5, float64(y)+.5-float64(hole.Max.Y)+round, 0)
+			c := all.NRGBAAt(x, y)
+			c.A = uint8(float64(c.A) * min(max(math.Hypot(dx, dy)-round+.5, 0), 1))
+			all.SetNRGBA(x, y, c)
+		}
+	}
+	draw.Draw(all, at, mark, mark.Bounds().Min, draw.Over)
+	var out bytes.Buffer
+	if err := png.Encode(&out, all); err != nil {
+		return string(b)
+	}
+	return out.String()
 }
 
 // faceID names the picture inside the mail.
@@ -69,10 +147,8 @@ const (
 	mailFont  = `'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif`
 	mailMono  = `ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`
 	mailQuiet = `color:#5c5e63`
-	mailDark  = `@media (prefers-color-scheme:dark){.paper{background:#0e0f11!important;color:#f1f2f4!important}.sheet{background-color:#1b1c1f!important}.ink{color:#f1f2f4!important}.quiet{color:#a4a5a8!important}.line{border-color:#33343a!important}.box{background:#26272b!important}.go{background:#f1f2f4!important;color:#121317!important}}
-@media (max-width:480px){.pad{padding-left:22px!important;padding-right:22px!important}.go{display:block!important;text-align:center!important}.gow{width:100%!important}}`
-	// The agent's light, faint enough for both tones.
-	mailLight = `background-image:linear-gradient(110deg,rgba(38,166,109,.13),rgba(66,133,222,.13),rgba(214,138,20,.11),rgba(226,75,79,.11))`
+	mailDark  = `@media (prefers-color-scheme:dark){.paper{background:#0e0f11!important;color:#f1f2f4!important}.sheet{background-color:#1b1c1f!important}.ink{color:#f1f2f4!important}.say{color:#d0d1d5!important}.quiet{color:#a4a5a8!important}.line{border-color:#33343a!important}.box,.bar{background:#26272b!important}.go{background:#f1f2f4!important;color:#121317!important}}
+@media (max-width:480px){.pad{padding-left:22px!important;padding-right:22px!important}.go{display:block!important;text-align:center!important}.gow{width:100%!important}.long{display:block!important;padding:2px 0 0!important;text-align:left!important}}`
 )
 
 // page draws the letter as somebody reads it: who writes and how it stands,
@@ -114,45 +190,93 @@ func (l Letter) page(lang string, zone *time.Location) Page {
 	}
 	w("<table role=\"presentation\" class=\"paper\" width=\"100%%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f1f2f5\"><tr><td align=\"center\" style=\"padding:32px 12px\">\n")
 	w("<table role=\"presentation\" class=\"sheet\" width=\"100%%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:560px;background-color:#ffffff;border-radius:20px;overflow:hidden;text-align:left\">\n")
-	w("<tr><td class=\"pad\" style=\"padding:28px 36px 20px;%s\"><img src=\"cid:%s\" width=\"56\" height=\"56\" alt=\"\" style=\"display:block;border:0\"></td></tr>\n", mailLight, faceID)
-	w("<tr><td class=\"pad\" style=\"padding:24px 36px 32px;overflow-wrap:anywhere\">\n<h1 class=\"ink\" style=\"margin:0 0 14px;color:#121317;font-size:26px;line-height:1.22;letter-spacing:-0.02em;font-weight:700\">%s</h1>\n", esc(head))
+	w("<tr><td><img src=\"cid:%s\" width=\"560\" alt=\"\" style=\"display:block;width:100%%;height:auto;border:0\"></td></tr>\n", faceID)
+	w("<tr><td class=\"pad\" style=\"padding:8px 36px 34px;overflow-wrap:anywhere\">\n<h1 class=\"ink\" style=\"margin:0 0 12px;color:#121317;font-size:28px;line-height:1.18;letter-spacing:-0.025em;font-weight:700\">%s</h1>\n", esc(head))
 	if l.Code != "" {
 		w("<p class=\"box ink\" style=\"margin:4px 0 20px;padding:20px 18px;background:#f4f5f7;border-radius:14px;color:#121317;font:600 32px/1.2 %s;letter-spacing:0.06em;text-align:center\">%s</p>\n", mailMono, esc(l.Code))
 	}
+	b.WriteString("<div class=\"say\" style=\"color:#3b3d43\">\n")
 	for _, s := range said {
 		b.WriteString(drawn(s))
+	}
+	b.WriteString("</div>\n")
+	for i, f := range l.Facts {
+		if i == 0 {
+			b.WriteString("<table role=\"presentation\" class=\"box\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:18px 0 0;background:#f4f5f7;border-radius:14px;font-size:15px\">\n")
+		}
+		above, below := 5, 5
+		if i == 0 {
+			above = 14
+		}
+		if i == len(l.Facts)-1 {
+			below = 14
+		}
+		w("<tr><td class=\"quiet\" width=\"30%%\" style=\"padding:%dpx 12px %dpx 18px;%s;vertical-align:top\">%s</td><td class=\"ink\" style=\"padding:%dpx 18px %dpx 0;color:#121317;font-weight:600\">%s</td></tr>\n", above, below, mailQuiet, esc(in(f.Name)), above, below, esc(in(f.Is)))
+	}
+	if len(l.Facts) > 0 {
+		b.WriteString("</table>\n")
+	}
+	if len(l.Rows) > 0 {
+		b.WriteString("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:10px 0 0;border-collapse:collapse\">\n")
+		for i, r := range l.Rows {
+			line := "border-top:1px solid #e3e4e8;"
+			if i == 0 {
+				line = ""
+			}
+			name, about := r.in(lang)
+			beside, long := in(r.Beside), ""
+			if len(beside) > 20 { // on a phone no room beside the name
+				long = " long"
+			}
+			w("<tr><td class=\"line\" style=\"%spadding:13px 0\"><table role=\"presentation\" width=\"100%%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td class=\"ink%s\" style=\"color:#121317;font-weight:600;line-height:1.4\">%s</td>", line, long, inline(raw(name)))
+			if beside != "" {
+				w("<td class=\"quiet%s\" align=\"right\" style=\"padding:0 0 0 16px;%s;font-size:14px;line-height:1.6;vertical-align:top;white-space:nowrap\">%s</td>", long, mailQuiet, esc(beside))
+			}
+			b.WriteString("</tr></table>")
+			if about != "" {
+				w("<div class=\"quiet\" style=\"margin:3px 0 0;%s;font-size:15px;line-height:1.5\">%s</div>", mailQuiet, inline(raw(about)))
+			}
+			if r.Full > 0 {
+				used, color := min(r.Full, 100), "#d68a14"
+				if r.Full >= 100 {
+					color = "#e24b4f"
+				}
+				w("<div class=\"bar\" style=\"margin:9px 0 2px;height:6px;border-radius:3px;background:#eceef1;overflow:hidden\"><div style=\"width:%d%%;height:6px;border-radius:3px;background:%s;font-size:0;line-height:0\">&nbsp;</div></div>", used, color)
+			}
+			b.WriteString("</td></tr>\n")
+		}
+		b.WriteString("</table>\n")
 	}
 	if l.Link != "" {
 		w("<table role=\"presentation\" class=\"gow\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:24px 0 4px\"><tr><td class=\"go\" bgcolor=\"#121317\" style=\"background:#121317;border-radius:999px;mso-padding-alt:13px 26px\"><a class=\"go\" href=\"%s\" style=\"display:inline-block;padding:13px 26px;border-radius:999px;background:#121317;color:#ffffff;font-weight:600;line-height:1.3;text-decoration:none\">%s</a></td></tr></table>\n",
 			esc(l.Link), esc(in(cmp.Or(l.See, "Have a look"))))
 	}
-	if len(l.More) > 0 || l.Quoted != "" {
-		w("<div class=\"quiet line\" style=\"margin:28px 0 0;padding:22px 0 0;border-top:1px solid #e3e4e8;%s;font-size:15px\">\n", mailQuiet)
-		for _, s := range l.More {
-			if s = strings.TrimSpace(s); s != "" {
-				b.WriteString(drawn(in(s)))
-			}
+	lined := false
+	for _, s := range l.More {
+		if s = strings.TrimSpace(s); s == "" {
+			continue
 		}
-		if l.Quoted != "" {
-			w("<div class=\"box ink\" style=\"margin:0 0 4px;padding:20px 20px 6px;background:#f4f5f7;border-radius:14px;color:#121317;font-size:14px\">\n%s</div>\n", drawn(l.Quoted))
+		if !lined {
+			w("<div class=\"quiet line\" style=\"margin:28px 0 0;padding:20px 0 0;border-top:1px solid #e3e4e8;%s;font-size:15px\">\n", mailQuiet)
+			lined = true
 		}
+		b.WriteString(drawn(in(s)))
+	}
+	if lined {
 		b.WriteString("</div>\n")
 	}
-	small := func(label, s string) {
-		w("<p class=\"quiet line\" style=\"margin:20px 0 0;padding:16px 0 0;border-top:1px solid #e3e4e8;%s;font-size:13px\">%s</p>\n", mailQuiet, esc(in(label))+" "+strings.ReplaceAll(s, "\n", "<br>\n"))
-	}
-	if l.About != "" {
-		small(aboutMail, esc(in(l.About)))
-	}
 	if s := blank.ReplaceAllString(strings.TrimSpace(l.Raw), "\n"); s != "" {
-		small(technicians, "<span style=\"font-family:"+mailMono+";font-size:12px\">"+esc(raw(s))+"</span>")
+		w("<div class=\"box quiet\" style=\"margin:22px 0 0;padding:12px 18px;background:#f4f5f7;border-radius:14px;%s;font-size:13px\">%s<br>\n<span style=\"font-family:%s;font-size:12px\">%s</span></div>\n", mailQuiet,
+			esc(strings.TrimSuffix(in(details), ":")), mailMono, strings.ReplaceAll(esc(raw(s)), "\n", "<br>\n"))
 	}
 	b.WriteString("</td></tr></table>\n")
-	if l.Domain != "" {
-		w("<p class=\"quiet\" style=\"margin:18px 0 0;%s;font-size:13px\">%s</p>\n", mailQuiet, esc(in(sentBy)+" "+l.Domain))
+	for _, s := range []string{in(l.About), l.Domain} {
+		if s != "" {
+			w("<p class=\"quiet\" style=\"max-width:488px;margin:16px 0 0;%s;font-size:13px\">%s</p>\n", mailQuiet, esc(s))
+		}
 	}
 	b.WriteString("</td></tr></table>\n</body></html>\n")
-	return Page{HTML: b.String(), Face: l.Feels.face()}
+	return Page{HTML: b.String(), Face: l.Feels.face(l.App)}
 }
 
 // preview is the start of a text for the inbox, on one line.
@@ -174,6 +298,15 @@ func drawn(s string) string {
 	d := drawing{src: src}
 	d.all(markdown.Parse(text.NewReader(src)))
 	return d.String()
+}
+
+// inline is drawn for one that is no paragraph of its own.
+func inline(s string) string {
+	s = strings.TrimSpace(drawn(s))
+	if in, ok := strings.CutPrefix(s, "<p style=\"margin:0 0 14px\">"); ok && strings.Count(s, "<p ") == 1 && strings.HasSuffix(in, "</p>") {
+		return strings.TrimSuffix(in, "</p>")
+	}
+	return s
 }
 
 type drawing struct {

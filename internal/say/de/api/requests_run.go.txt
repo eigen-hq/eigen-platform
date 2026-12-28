@@ -62,14 +62,14 @@ Not this time: {~title}
   Diesmal nicht: {title}
 
 // {why}: …
-An admin of your company looked at your request and said no. Their reason: {~why}
-  Ein Admin deiner Firma hat sich deine Anfrage angesehen und Nein gesagt. Der Grund: {why}
+An admin declined it: {~why}
+  Ein Admin hat abgelehnt: {why}
 
 You had written: {what}
   Du hattest geschrieben: {what}
 
-If you still need it, ask again and say what you need it for. That helps them decide.
-  Brauchst du es trotzdem, frag noch einmal und sag, wofür. Das hilft bei der Entscheidung.
+Still need it? Ask again and say what for.
+  Brauchst du es trotzdem? Frag noch einmal und schreib dazu, wofür.
 
 You can ask where you asked before. If you use your own assistant, tell it: "ask again for my last request", and why it matters.
   Frag dort, wo du vorher gefragt hast. Hast du einen eigenen Assistenten, sag ihm: „Stell meine letzte Anfrage erneut“, und warum sie wichtig ist.
@@ -84,18 +84,8 @@ Open it
 {who} asks for: {~title}
   {who} fragt nach: {title}
 
-// {title}: An app | …
-{who} asks for: {~title}.
-  {who} fragt nach: {title}.
-
 In their own words: {what}
   In eigenen Worten: {what}
 
-It was approved before, but setting it up did not work. It needs another look.
-  Genehmigt war es schon, aber das Einrichten hat nicht geklappt. Sieh es dir bitte noch einmal an.
-
-Hi {first},
-  Hallo {first}.
-
-Hi,
-  Hallo.
+It was approved before, but setting it up did not work.
+  Es war schon genehmigt, aber das Einrichten hat nicht geklappt.

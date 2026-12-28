@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"image/png"
 	"io"
 	"mime"
 	"mime/multipart"
@@ -12,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
 // A mail leads with what happened and keeps what only a technician reads
@@ -20,11 +23,12 @@ func TestLetter(t *testing.T) {
 	got := Letter{Say: []string{"The wiki does not answer.", "", "You do not have to do anything. "}, Link: "https://console.example.com/apps/wiki",
 		Raw: "a\nb", Domain: "example.com"}.Text()
 	want := "The wiki does not answer.\n\nYou do not have to do anything.\n\nHave a look:\nhttps://console.example.com/apps/wiki\n\n" +
-		"For technicians:\na\nb\n\nSent by your cell example.com\n"
+		"Details:\na\nb\n\nexample.com\n"
 	if got != want {
 		t.Errorf("got %q", got)
 	}
-	if got := (Letter{Say: []string{"Hello."}, See: "Open it", Link: "https://x", About: "It comes once.", Raw: "one line"}).Text(); got != "Hello.\n\nOpen it:\nhttps://x\n\nAbout this mail: It comes once.\n\nFor technicians: one line\n" {
+	if got := (Letter{Say: []string{"Hello."}, Facts: []Fact{{"Since", "today"}, {"By", "Ann"}}, Rows: []Row{{Name: "**One**", Beside: "2 s", About: "a\nb"}, {Name: "Two"}},
+		See: "Open it", Link: "https://x", About: "It comes once.", Raw: "one line"}).Text(); got != "Hello.\n\nSince: today\nBy: Ann\n\n- One (2 s)\n  a\n  b\n- Two\n\nOpen it:\nhttps://x\n\nDetails: one line\n\nIt comes once.\n" {
 		t.Errorf("got %q", got)
 	}
 }
@@ -34,7 +38,8 @@ func TestLetter(t *testing.T) {
 // markup. What only some want to know follows the button.
 func TestLetterPage(t *testing.T) {
 	l := Letter{Subject: "Ben asks for a tool", Feels: Asks,
-		Say: []string{"Ben asks for a tool.", "In their own words: <img src=x>", "Press here:\nhttps://evil.example or [here](https://evil.example/x)", "What to do:\n- one\n- two"},
+		Say:   []string{"Ben asks for a tool.", "In their own words: <img src=x>", "Press here:\nhttps://evil.example or [here](https://evil.example/x)", "What to do:\n- one\n- two"},
+		Facts: []Fact{{"Since", "<today>"}}, Rows: []Row{{Name: "[A](https://evil.example/row)", Beside: "3 of 4", About: "`x`", Full: 75}},
 		See: "Decide", Link: "https://console.example.com/changes", More: []string{"Why it came."}, About: "It comes each time.", Raw: "a\n\nPress here:\nhttps://evil.example", Domain: "example.com"}
 	c := l.Copies([]Reader{{Address: "ann@example.com"}}, "", nil)[0]
 	msg, err := message(Mail{From: "cell@example.com", Page: c.Page}, c.To, c.Subject, c.Body)
@@ -51,7 +56,7 @@ func TestLetterPage(t *testing.T) {
 	}
 	_, page, _ = strings.Cut(page, "</div>") // what the inbox shows
 	at := -1
-	for _, want := range []string{">Ben asks for a tool</h1>", "&lt;img src=x&gt;", ">one</li>", `href="https://console.example.com/changes"`, "Why it came.", "About this mail: It comes each time.", "For technicians:", "Sent by your cell example.com"} {
+	for _, want := range []string{">Ben asks for a tool</h1>", "&lt;img src=x&gt;", ">one</li>", "&lt;today&gt;</td>", ">A (evil.example)</td>", ">3 of 4</td>", ">x</code></div>", "width:75%", `href="https://console.example.com/changes"`, "Why it came.", ">Details<br>", ">It comes each time.</p>", ">example.com</p>"} {
 		next := strings.Index(page, want)
 		if next <= at {
 			t.Errorf("%q is missing or stands too early in %s", want, page)
@@ -99,10 +104,24 @@ func TestDrawn(t *testing.T) {
 func TestFaces(t *testing.T) {
 	seen := map[string]bool{}
 	for _, f := range []Feeling{"", Glad, Asks, Worried, Alarmed, Sorry} {
-		seen[f.face()] = true
+		seen[f.face("")] = true
 	}
 	if len(seen) != 6 || seen[""] {
 		t.Errorf("%d faces", len(seen))
+	}
+	// The app it is about stands beside the face, found by what it runs, its
+	// name or its title; one without a logo leaves the face as it is.
+	app := func(image, name, title string) *cellv1.App {
+		a := &cellv1.App{}
+		a.Name, a.Spec.Title, a.Spec.Source.Image = name, title, &cellv1.ImageSource{Repository: image}
+		return a
+	}
+	for want, a := range map[string]*cellv1.App{"uptimekuma": app("louislam/uptime-kuma", "status", ""), "penpot": app("docker.io/penpotapp/frontend", "penpot", ""),
+		"eigencrm": app("ghcr.io/x/app", "sales", "Eigen CRM"), "": app("ghcr.io/x/../app", "shop", "Shop")} {
+		got := MarkOf(a)
+		if _, err := png.Decode(strings.NewReader(Asks.face(got))); got != want || err != nil || (Asks.face(got) == Asks.face("")) != (want == "") {
+			t.Errorf("%s: %q, %v", a.Name, got, err)
+		}
 	}
 }
 
@@ -151,7 +170,7 @@ func readParts(t *testing.T, kind string, body io.Reader) []string {
 // A letter goes to each reader in their language, else in the company's; one
 // without words in it stays English as a whole (E-1134).
 func TestLetterLanguage(t *testing.T) {
-	l := Letter{Subject: "Do you still need Notes? It goes on Monday, 2 January", Say: []string{"Your code is 123 456.", "It stops at 2026-12-08 15:04 UTC."},
+	l := Letter{Subject: "Do you still need Notes? It goes on Monday, 2 January", Rows: []Row{{Name: "Removed.", Beside: "Overdue"}, {Name: "Holiday of Ben", About: "Removed.", Theirs: true}}, Say: []string{"Your code is 123 456.", "It stops at 2026-12-08 15:04 UTC."},
 		See: "Open it and keep it", Link: "https://notes.example.com", Raw: "app/notes", Domain: "example.com"}
 	zone, err := time.LoadLocation("Europe/Berlin")
 	if err != nil {
@@ -174,9 +193,9 @@ func TestLetterLanguage(t *testing.T) {
 		t.Errorf("it went out to two, and trying again would repeat it: %v", err)
 	}
 	for who, wants := range map[string][]string{
-		"ann@example.com": {"|Do you still need Notes?", `<html lang="en">`, "Your code is 123 456.", "Open it and keep it</a>", "Sent by your cell example.com</p>"},
-		"ben@example.com cem@example.com": {"de|Brauchst du Notes noch? Am Montag, 2. Januar entferne ich die App\n", `<html lang="de">`, "Dein Code ist 123 456.", "8. Dezember 2026, 16:04 Uhr",
-			`>Öffnen und behalten</a>`, "Für die Technik:", "app/notes</span>", ">Gesendet von deiner Plattform example.com</p>"},
+		"ann@example.com": {"|Do you still need Notes?", `<html lang="en">`, "Your code is 123 456.", "Open it and keep it</a>", ">example.com</p>"},
+		"ben@example.com cem@example.com": {"de|Brauchst du Notes noch? Am Montag, 2. Januar entferne ich die App\n", `<html lang="de">`, "Dein Code ist 123 456.", "8. Dezember 2026, 16:04 Uhr", "- Entfernt. (Überfällig)\n- Holiday of Ben\n  Removed.\n", ">Entfernt.</td>", ">Holiday of Ben</td>", ">Removed.</div>",
+			`>Öffnen und behalten</a>`, "Details<br>", "app/notes</span>", ">example.com</p>"},
 	} {
 		for _, want := range wants {
 			if !strings.Contains(got[who], want) {

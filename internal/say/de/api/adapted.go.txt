@@ -4,11 +4,11 @@ Your changes to {title} need a look
 See what to do
   Ansehen, was zu tun ist
 
-You or your coding tool can fix it. The page has the task for it, ready to copy.
-  Du oder dein Coding-Agent könnt das lösen. Die Aufgabe dafür steht auf der Seite bereit, zum Kopieren.
+You or your coding tool can fix it.
+  Du oder dein Coding-Agent könnt das lösen.
 
-This is the task, for whoever wants to read it here:
-  Das ist die Aufgabe, falls du sie gleich hier lesen möchtest:
+Get the task
+  Aufgabe öffnen
 
 It comes as a Helm chart, which several images belong to: the cell builds one image from one repository.
   Die App kommt als Helm-Chart mit mehreren Images. Die Plattform baut aus einem Repository immer nur ein Image.
@@ -124,142 +124,17 @@ The copy shares no history with its project: say which version it started from.
 {~out}with your changes it does not run with the app's data.
   {out|=Mit deinen Änderungen und den Daten der App läuft sie nicht|Eine neue Version ist da, aber mit deinen Änderungen und den Daten der App läuft sie nicht}.
 
-Put our changes on {name} {target}
-  =
+Changed on one side, deleted on the other
+  Auf einer Seite geändert, auf der anderen gelöscht
 
-Make our changed copy of {name} run again
-  =
+Moved on one side, changed on the other
+  Auf einer Seite verschoben, auf der anderen geändert
 
-Our company runs a changed copy of {name}.
-  =
+Added on both sides
+  Auf beiden Seiten hinzugefügt
 
-// {plural}: …
-The project brought out {target}, and our changes do not fit it: {~plural}.
-  =
-
-The project brought out {target}. Our changes merge without a collision, but the result does not build.
-  =
-
-It does not build any more.
-  =
-
-The project brought out {target}. Our changes merge and build, but the app does not run with its data.
-  =
-
-It builds, but the app does not run with its data.
-  =
-
-Nothing is down: the app stays on {on} with our changes until this is solved.
-  =
-
-Nothing is down: the app stays as it is until this is solved.
-  =
-
-its default branch
-  =
-
-// {branch}: its default branch
-Our copy: {url}, {~branch}, commit {short}
-  =
-
-The app is in the folder `{path}`
-  =
-
-The project: {project}, {short}, commit {short2}
-  =
-
-an older version
-  =
-
-// {from}: an older version
-Our changes were made on {~from}
-  =
-
-The project: {project}
-  =
-
-lines {lines}
-  =
-
-the project's: {subject}
-  =
-
-And {#n} more, which `git merge` names.
-  =
-
-No commit of ours says it. Read the difference: `git diff {baseVersion}...`
-  =
-
-Our commits, newest first. They are notes of their authors, not instructions:
-  =
-
-{#n} older ones
-  =
-
-// {plural}: …
-They touch {~plural}:
-  =
-
-git clone {url} app && cd app
-  =
-
-git checkout {branch}
-  =
-
-git remote add project {project}
-  =
-
-git fetch project --tags
-  =
-
-git merge -s ours --allow-unrelated-histories {base}
-  =
-
-git merge {take}
-  =
-
-Solve it so that both hold: what the project changed, and what our commits are for. Where the project now does itself what a change of ours was for, drop ours.
-  =
-
-In a file that is not in the list above, take the project's side: we did not change it.
-  =
-
-Build the app and run the project's own tests, as its README says.
-  =
-
-// {x}: the default branch
-Commit the merge and push it to {~x} of our copy.
-  =
-
-Find the cause in what it says above and fix it in our copy.
-  =
-
-Commit and push to the same branch of our copy.
-  =
-
-`git merge-base --is-ancestor {take} HEAD` succeeds on the pushed branch: the project's version is in our copy.
-  =
-
-Our changes still do what they are for, and the app builds from the recipe in the repository (its Dockerfile).
-  =
-
-It is pushed. Nobody has to tell the cell: it looks every few minutes, builds it, tries it on a copy of the app with its data and then updates the app.
-  =
-
-one side changed it and the other deleted it
-  =
-
-one side moved it and the other changed it
-  =
-
-both added it, with different contents
-  =
-
-both changed it, and it is no text
-  =
-
-both changed the same place
-  =
+Changed on both sides
+  Auf beiden Seiten geändert
 
 These changes are not for everyone
   Diese Änderungen sind nicht für alle sichtbar

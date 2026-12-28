@@ -122,7 +122,7 @@ func TestWarnings(t *testing.T) {
 		}
 	}
 	if len(mails) != 1 || mails[0].subject != "Your cell has a problem" || len(mails[0].to) != 2 ||
-		!strings.Contains(mails[0].body, "For technicians: the cell is degraded since 2026-12-03 10:00 UTC: slider-1: NotReady\n") ||
+		!strings.Contains(mails[0].body, "Details: the cell is degraded since 2026-12-03 10:00 UTC: slider-1: NotReady\n") ||
 		!strings.Contains(mails[0].body, "https://console.cell.example.com/\n") {
 		t.Errorf("cell mails %+v", mails)
 	}
@@ -252,7 +252,7 @@ func TestChangeWarnings(t *testing.T) {
 	tell()
 	run(cr.Name)
 	run(cr.Name)
-	if len(bodies) != 1 || !strings.Contains(bodies[0], "For technicians: check no restarts for 1 hour of change wiki-update failed: 1 container restarts\n") ||
+	if len(bodies) != 1 || !strings.Contains(bodies[0], "Details: check no restarts for 1 hour of change wiki-update failed: 1 container restarts\n") ||
 		!strings.Contains(bodies[0], "The agent that proposed the change is already looking into it") {
 		t.Fatalf("failed check: %q", bodies)
 	}
@@ -319,7 +319,7 @@ func TestChangeWarnings(t *testing.T) {
 	}
 	run(failed.Name)
 	run(failed.Name)
-	if len(bodies) != 4 || !strings.Contains(bodies[3], "For technicians:\nchange wiki-fix ended RolledBack (check failed)\ncheck no restarts for 1 hour of change wiki-fix failed: 2 container restarts\n") {
+	if len(bodies) != 4 || !strings.Contains(bodies[3], "Details:\nchange wiki-fix ended RolledBack (check failed)\ncheck no restarts for 1 hour of change wiki-fix failed: 2 container restarts\n") {
 		t.Fatalf("rolled back: %q", bodies)
 	}
 	// Facts older than the warning's hour warn nobody, unwarned as they are,

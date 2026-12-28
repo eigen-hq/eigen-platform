@@ -137,8 +137,10 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 	asked, _, _ := strings.Cut(strings.TrimSpace(t.Spec.Input), "\n")
 	subject := fmt.Sprintf("%s needs your help: %s", who, oneLine(asked, 80))
 	l := cell.Letter{Subject: subject, Feels: cell.Asks, Domain: reach.cfg.Domain, Say: []string{
-		fmt.Sprintf("%s asked an agent for help, and the agent could not solve it alone. Can you take over?", who),
-		fmt.Sprintf("What %s asked:\n%s", who, oneLine(t.Spec.Input, 1000))}}
+		"The agent could not solve it alone."}}
+	if all := oneLine(t.Spec.Input, 1000); all != oneLine(asked, 80) {
+		l.Say = append(l.Say, fmt.Sprintf("%s wrote: %s", who, all))
+	}
 	if req.Note != "" {
 		u, _ := userNamed(reach.users, c.Username)
 		l.Say = append(l.Say, fmt.Sprintf("%s adds: %s", cmp.Or(u.Name, cell.Who(c.Username)), oneLine(req.Note, 1000)))
@@ -164,7 +166,7 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 		l.More = append(l.More, "How the agent understood it: "+oneLine(understood, 400))
 	}
 	if len(checked) > 0 {
-		l.More = append(l.More, "What it has checked so far:\n"+strings.Join(checked, "\n"))
+		l.More = append(l.More, "Checked so far:\n"+strings.Join(checked, "\n"))
 	}
 	see := "Read it and answer"
 	if t.IsPrivate() {

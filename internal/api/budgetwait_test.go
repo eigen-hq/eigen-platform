@@ -299,7 +299,7 @@ func TestBudgetUsedUpMail(t *testing.T) {
 	if len(got) != 1 || !strings.HasPrefix(got[0], "An AI budget is used up\n") {
 		t.Fatalf("used up: %q", got)
 	}
-	for _, want := range []string{"All AI together: 40.00 of 40.00 USD spent this month.", "waits and is not lost", "your apps, your backups and your updates", "raise the budget: what waits goes on at once", "https://console.example.org/ai"} {
+	for _, want := range []string{"All AI together (40.00 of 40.00 USD)", "waits and is not lost", "Your apps, backups and updates keep running", "or until you raise it", "https://console.example.org/ai"} {
 		if !strings.Contains(strings.Join(strings.Fields(got[0]), " "), want) {
 			t.Errorf("the mail does not say %q:\n%s", want, got[0])
 		}

@@ -139,7 +139,7 @@ func TestTellAndLater(t *testing.T) {
 		t.Fatal(err)
 	}
 	retry(time.Minute, true)
-	if len(chat) != 1 || chat[0].Title != "Wiki has a problem" || !strings.HasPrefix(chat[0].Message, "This comes late: it is from "+at) {
+	if len(chat) != 1 || chat[0].Title != "Wiki has a problem" || !strings.HasPrefix(chat[0].Message, "From "+at+", delivered late.") {
 		t.Fatalf("late: %+v", chat)
 	}
 	// Several are one mail, and what can wait does not come at night.
@@ -149,7 +149,7 @@ func TestTellAndLater(t *testing.T) {
 	}
 	mailAway = nil
 	retry(time.Hour, false)
-	if len(mails) != 1 || mails[0].Title != "2 messages from your cell that you missed" || !strings.Contains(mails[0].Message, at+": Wiki has a problem\n- ") ||
+	if len(mails) != 1 || mails[0].Title != "2 messages from your cell that you missed" || !strings.Contains(mails[0].Message, "- Wiki has a problem ("+at+")\n- ") ||
 		!strings.Contains(mails[0].Message, "https://console.cell.example.com/") || kept() != 1 || len(chat) != 3 {
 		t.Fatalf("several: %+v, chat %+v", mails, chat)
 	}

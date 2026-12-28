@@ -70,7 +70,7 @@ func TestDutyStaysAway(t *testing.T) {
 	}
 
 	late := last.Add(73 * time.Hour)
-	if st := check(late); !missing(st) || len(mails) != 1 || !strings.Contains(mails[0], "The AI assistant of anna looked after the cell's work.") {
+	if st := check(late); !missing(st) || len(mails) != 1 || !strings.Contains(mails[0], "The AI assistant of anna was last here on ") {
 		t.Fatalf("it stays away: %v", mails)
 	}
 	if check(late.Add(time.Minute)); len(mails) != 1 {

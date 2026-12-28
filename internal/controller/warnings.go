@@ -255,7 +255,8 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 		// How the agent's work broke off is no finding.
 		says, detail = "", strings.TrimSpace(detail+" "+strings.TrimPrefix(says, "What the agent found: "))
 	}
-	l := cell.Letter{Subject: what, Feels: cell.Worried, Say: []string{strings.TrimSuffix(what, ".") + ".", means, needs}, More: []string{says},
+	_, logo := known(ctx, r, t.Spec.App)
+	l := cell.Letter{Subject: what, Feels: cell.Worried, App: logo, Say: []string{means, needs}, More: []string{says},
 		See: "See it and answer the agent", Link: fmt.Sprintf("https://%s/agents/%s", cfg.Host("console"), t.Name),
 		Raw: strings.TrimSpace(detail + foundOn(cause)), Domain: cfg.Domain}
 	// Data at risk is an emergency: it reaches every admin at any hour (E-568).
@@ -307,7 +308,7 @@ func looksInto(ctx context.Context, c client.Reader, who string, now time.Time) 
 	case duty != nil && !duty.Missing(now):
 		return fmt.Sprintf("The AI assistant of %s looks into it on its next visit and repairs what it can undo. If this cannot wait, tell it now: \"Look after our IT.\"", duty.Name), nil
 	}
-	return "Nobody looks into it by themselves, because the cell has no AI. The page shows what is known and what you can do.", nil
+	return "Nobody looks into it by themselves, because the cell has no AI.", nil
 }
 
 // patience is how long a warning waits for an agent before a person hears of
@@ -341,7 +342,7 @@ func needsPerson(t *cellv1.Task, changes []cellv1.ChangeRequest) string {
 	}
 	for _, d := range t.Status.Todos {
 		if d.State == cellv1.TodoOpen {
-			return "There is one thing only a person can do: " + strings.TrimSuffix(oneLine(d.Title, 120), ".") + " (" + oneLine(d.Who, 120) + "). The agent wrote down how."
+			return "Only a person can do this: " + strings.TrimSuffix(oneLine(d.Title, 120), ".") + " (" + oneLine(d.Who, 120) + "). The agent wrote down how."
 		}
 	}
 	for _, cr := range changes {
@@ -447,7 +448,7 @@ func (w changeWarnings) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		if t.Status.Phase != cellv1.RunPending || t.Status.Waits == nil {
 			return ctrl.Result{RequeueAfter: time.Minute}, nil
 		}
-		looks = who + " cannot look into it yet: it waits for " + cell.WaitsFor[t.Status.Waits.Reason] + ". It goes on by itself; the page shows what is known and what you can do."
+		looks = who + " cannot look into it yet: it waits for " + cell.WaitsFor[t.Status.Waits.Reason] + ". It goes on by itself."
 	}
 	if keys[len(seen)] != warnEnd {
 		say = append([]string{"The cell watched " + title + " after its last change, and not all is well."}, say...)
@@ -487,11 +488,17 @@ type incident struct{ say, raw, looks string }
 // called is app by the name people know, its title; its own name when it
 // has none or cannot be read: a warning goes out either way.
 func called(ctx context.Context, rd client.Reader, app string) string {
+	title, _ := known(ctx, rd, app)
+	return title
+}
+
+// known is called, with the app's logo.
+func known(ctx context.Context, rd client.Reader, app string) (title, mark string) {
 	var a cellv1.App
 	if app == "" || rd.Get(ctx, client.ObjectKey{Name: app}, &a) != nil {
-		return app
+		return app, ""
 	}
-	return cmp.Or(a.Spec.Title, app)
+	return cmp.Or(a.Spec.Title, app), cell.MarkOf(&a)
 }
 
 // since is a time in a cause (cell.Stamp).
@@ -549,7 +556,8 @@ func (r *WarningReconciler) mail(ctx context.Context, app string, in incident, w
 			return "", err
 		}
 	}
-	l := cell.Letter{Subject: called(ctx, r, app) + " has a problem", Feels: cell.Worried, Say: []string{in.say, looks},
+	title, mark := known(ctx, r, app)
+	l := cell.Letter{Subject: title + " has a problem", Feels: cell.Worried, App: mark, Say: []string{in.say, looks},
 		See: "See how it is going", Link: fmt.Sprintf("https://%s/apps/%s", cfg.Host("console"), app), Raw: in.raw, Domain: cfg.Domain}
 	if app == "" {
 		app = "the cell"

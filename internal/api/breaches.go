@@ -511,16 +511,15 @@ func (s *Server) keepBreaches(ctx context.Context) error {
 
 func breachLetter(b store.Breach, step int, cfg cell.Config) cell.Letter {
 	l := cell.Letter{Subject: "People's data may have got out", Feels: cell.Alarmed, Say: []string{b.What,
-		"If it did, the data protection authority has to hear it within 72 hours. The case is open, with what I know and what to do next.",
-		"Two minutes are enough for the first answers. I write the report from them."},
-		See: "Open the case", Link: fmt.Sprintf("https://%s/privacy/cases/%d", cfg.Host("console"), b.ID), Domain: cfg.Domain}
+		"If they did, the data protection authority has to know within 72 hours. Answer a few questions, and I write the report."},
+		Facts: []cell.Fact{{Name: "Report by", Is: b.Opened.Add(72 * time.Hour).UTC().Format(cell.Stamp)}},
+		See:   "Open the case", Link: fmt.Sprintf("https://%s/privacy/cases/%d", cfg.Host("console"), b.ID), Domain: cfg.Domain}
 	if b.By != "" {
 		l.Say[0] = b.By + " says: " + b.What
 	}
 	if step == 2 {
 		l.Subject = "Less than a day left to report lost data"
-		l.Say = []string{l.Say[0], "The 72 hours to tell the data protection authority end soon, and the case is still open.",
-			"Report it with what you know; the rest can follow. If nobody is at risk, close the case with the reason."}
+		l.Say = []string{l.Say[0], "Report it with what you know; the rest can follow. If nobody is at risk, close the case with the reason."}
 	}
 	return l
 }

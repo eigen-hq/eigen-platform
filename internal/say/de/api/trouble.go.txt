@@ -10,8 +10,5 @@ The cell keeps trying by itself, and {title} opens as soon as that works.
 The last change to {title} did not go through
   Die letzte Änderung an {title} hat nicht geklappt
 
-It still runs.
-  Die App läuft weiter.
-
 change
   =

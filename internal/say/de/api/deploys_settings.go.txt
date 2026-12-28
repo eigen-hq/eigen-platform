@@ -34,6 +34,9 @@ The repository does not say which versions it has
 Follow the releases, or start it again from a branch.
   Folge den Releases, oder starte die Installation erneut mit einem Branch.
 
+the default branch
+  der Standard-Branch
+
 This install does not run
   Diese Installation läuft nicht
 

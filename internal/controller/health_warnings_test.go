@@ -134,10 +134,10 @@ func TestLastingIsToldAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(6 * day)
-	check(7*day+2*time.Hour, "Still there: Certificate b-tls is not renewed|", "since 2026-12-01 09:00 UTC. It proves to browsers", "once a week until it is solved", "/agents/"+tasks.Items[0].Name)
+	check(7*day+2*time.Hour, "Still there: Certificate b-tls is not renewed|", "(since 2026-12-01 09:00 UTC)\n  It proves to browsers", "once a week until it is solved", "/agents/"+tasks.Items[0].Name)
 	check(7*day + 3*time.Hour)
 	check(8*day + 15*time.Hour) // it ran out in the evening
-	check(9*day-time.Hour, "It got worse: Certificate b-tls is not renewed|", "since 2026-12-01 09:00 UTC. It has run out by now")
+	check(9*day-time.Hour, "It got worse: Certificate b-tls is not renewed|", "(since 2026-12-01 09:00 UTC)\n  It has run out by now")
 	check(9 * day)
 	check(15 * day)
 	check(16*day, "Still there: ")

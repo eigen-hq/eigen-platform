@@ -22,6 +22,9 @@ a whole number
 this is no JSON
   das ist kein JSON
 
+{#n} more
+  =
+
 // {at}: this
 {~at} is {is}, not one of {takes}
   {at} ist {is}, möglich ist: {takes}
