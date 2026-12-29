@@ -48,8 +48,8 @@
   const parts = (n: Node) => {
     const i = nodes.indexOf(n);
     return [
-      { label: "Memory", ...sizes.memory[i]!, p: pct(n.memoryUsed, n.memory), text: n.memoryUsed === undefined ? big(n.memory) : `${part(n.memoryUsed, n.memory)} of ${big(n.memory)}` },
-      { label: "Disk", ...sizes.disk[i]!, p: pct(n.diskUsed, n.disk), text: n.diskUsed === undefined ? big(n.disk) : `${part(n.diskUsed, n.disk)} of ${big(n.disk)}` },
+      { key: "memory", label: "Memory", ...sizes.memory[i]!, p: pct(n.memoryUsed, n.memory), text: n.memoryUsed === undefined ? big(n.memory) : `${part(n.memoryUsed, n.memory)} of ${big(n.memory)}` },
+      { key: "disk", label: "Disk", ...sizes.disk[i]!, p: pct(n.diskUsed, n.disk), text: n.diskUsed === undefined ? big(n.disk) : `${part(n.diskUsed, n.disk)} of ${big(n.disk)}` },
     ];
   };
 </script>
@@ -86,7 +86,7 @@
             {:else}
               <div class="made">
                 <span><span aria-hidden="true"><Cores n={n.cpu} busy={failing === n.name ? 0 : n.cpuUsed} {...core} bad={(pct(n.cpuUsed, n.cpu) ?? 0) >= 85} label="" /></span><b>Processor</b>{" "}<small>{n.cpuUsed === undefined ? plural(n.cpu, "core") : `${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}`}</small></span>
-                {#each parts(n) as l (l.label)}
+                {#each parts(n) as l (l.key)}
                   <span><span aria-hidden="true"><Barrel w={l.w} h={l.h} pct={failing === n.name ? 0 : l.p} cell={0} bad={(l.p ?? 0) >= 85} label="" /></span><b>{l.label}</b>{" "}<small>{l.text}</small></span>
                 {/each}
               </div>
