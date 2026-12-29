@@ -47,6 +47,12 @@ func (s *Server) calledApps(ctx context.Context, text string) ([]string, error) 
 	if slices.ContainsFunc(apps, func(a cellv1.App) bool { return mentions(text, a.Name) || mentions(text, a.Spec.Title) }) {
 		return nil, nil
 	}
+	return s.jobsNamed(ctx, apps, text, true)
+}
+
+// jobsNamed are those of apps that text names by what they do; with alone only
+// where no other does the same.
+func (s *Server) jobsNamed(ctx context.Context, apps []cellv1.App, text string, alone bool) ([]string, error) {
 	does, err := s.jobs(ctx)
 	if err != nil {
 		return nil, err
@@ -70,11 +76,33 @@ func (s *Server) calledApps(ctx context.Context, text string) ([]string, error) 
 	}
 	var out []string
 	for job, names := range of {
-		if len(names) == 1 && (strings.HasPrefix(job, "used for ") || slices.Contains(capability.For(text), job)) && !slices.Contains(out, names[0]) {
-			out = append(out, names[0])
+		if (len(names) == 1 || !alone) && (strings.HasPrefix(job, "used for ") || slices.Contains(capability.For(text), job)) {
+			out = append(out, names...)
 		}
 	}
+	slices.Sort(out)
+	out = slices.Compact(out)
 	return out, nil
+}
+
+// onlyNamed is the one app message is about, by its name or by what it does,
+// "" when that is none or several: what a sentence of it calls "it" (E-1702).
+func (s *Server) onlyNamed(ctx context.Context, message string) (string, error) {
+	var all cellv1.AppList
+	if err := s.Kube.List(ctx, &all); err != nil {
+		return "", err
+	}
+	// Somebody's own app counts too: "Diary is slow. Change its command".
+	named := slices.DeleteFunc(slices.Clone(all.Items), func(a cellv1.App) bool { return !mentions(message, a.Name) && !mentions(message, a.Spec.Title) })
+	if len(named) != 1 || !mapped(&named[0]) {
+		return "", nil
+	}
+	only := named[0].Name
+	others, err := s.jobsNamed(ctx, slices.DeleteFunc(all.Items, func(a cellv1.App) bool { return a.Name == only || !mapped(&a) }), message, false)
+	if err != nil || len(others) > 0 {
+		return "", err
+	}
+	return only, nil
 }
 
 // sayComputers are the ways to say each computer on the company's list: by its
