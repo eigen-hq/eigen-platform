@@ -11237,6 +11237,30 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/browser:
+    post:
+      operationId: takeBrowserRoom
+      x-asked: why does my assistant's browser not open; is there memory for my assistant's browser
+      description: >-
+        Whether the machine of the computer the caller's own assistant works on has memory for
+        its browser now (E-1655), beside those that are open there. If so, the room is kept
+        for three minutes, until the browser is open. The assistant asks before it opens
+        one; asking changes nothing else.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: Whether it may open.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [room, open, elsewhere]
+                properties:
+                  room: {type: boolean, description: "Whether it may open now."}
+                  open: {type: integer, description: "How many other browsers are open on that machine."}
+                  elsewhere: {type: boolean, description: "Whether another machine has the room this one lacks: a computer at rest moves there within a few minutes."}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/me/assistant/screen:
     get:
       operationId: getAssistantScreen
@@ -11344,11 +11368,13 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     patch:
       operationId: chooseMyFigure
-      x-asked: change how my assistant looks; use my cat as the mascot; no Christmas mascot
+      x-asked: change how my assistant looks; use my cat as the mascot; no Christmas mascot; celebrate Diwali too; which holidays does my mascot celebrate
       description: >-
         Picks how the caller's own assistant looks (E-1720): one it comes with (`set`), its
         colour (`hue`), or one of their own (`own`, the id of a figure; empty takes it
-        off). `seasons` is whether it does something new on holidays. What is left out stays.
+        off). `seasons` is whether it does something of its own around feasts at all, `feasts`
+        switches single ones on or off by name; without a word it is those known in the
+        country the company is in. What is left out stays.
       requestBody:
         required: true
         content:
@@ -11361,6 +11387,7 @@ paths:
                 hue: {type: integer, minimum: 0, maximum: 360, description: Its colour as an angle.}
                 own: {type: string, maxLength: 63}
                 seasons: {type: boolean}
+                feasts: {type: object, maxProperties: 60, additionalProperties: {type: boolean}, description: "The names are those of `feasts` in the answer."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -17714,16 +17741,25 @@ components:
     MyFigures:
       type: object
       additionalProperties: false
-      required: [seasons, figures, canMake]
+      required: [seasons, feasts, figures, canMake]
       properties:
         set: {type: string, description: The figure it comes with that was picked.}
         hue: {type: integer}
         own: {type: string, description: "The id of the own figure it wears; wins over set."}
-        seasons: {type: boolean, description: It does something new on holidays.}
+        seasons: {type: boolean, description: It does something of its own around feasts.}
+        feasts: {type: array, items: {$ref: "#/components/schemas/Feast"}, description: "All it knows, as they come in a year."}
         figures: {type: array, items: {$ref: "#/components/schemas/MyFigure"}}
         canMake: {type: boolean, description: One can be made from a picture or words now.}
         cannotWhy: {type: string}
         missing: {type: boolean, description: "The company has no AI for pictures and films, which an admin adds."}
+    Feast:
+      type: object
+      additionalProperties: false
+      required: [name, wanted, now]
+      properties:
+        name: {type: string, description: "Such as christmas, eid-al-fitr, diwali or lunar-new-year."}
+        wanted: {type: boolean, description: "It joins in: as they said, or because the feast is known in the company's country."}
+        now: {type: boolean, description: These are its days.}
     MyFigure:
       type: object
       additionalProperties: false

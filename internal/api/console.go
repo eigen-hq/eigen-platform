@@ -18,6 +18,9 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
+// The assistant's figures in 3D: a type Go does not know by itself.
+func init() { _ = mime.AddExtensionType(".glb", "model/gltf-binary") }
+
 // Login tells a client where and how its users log in: an OpenID Connect
 // authorization code login with PKCE at the cell's identity. Every
 // first-party client (the console today, native apps later) logs in the

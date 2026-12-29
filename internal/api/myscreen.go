@@ -103,7 +103,8 @@ func (s *Server) takeAssistantScreen(w http.ResponseWriter, r *http.Request, c *
 // goOnAfter lets the assistant go on in the conversation where it waits for
 // its person's hands (E-1651), and answers which one that is: the last one
 // whose answer was at the browser or led to its screen. One that is under way
-// goes on by itself, since its browser waits only for the screen.
+// goes on by itself; if its last words were that it waits for them, because it
+// asked just before, it hears it then (E-1655).
 func (s *Server) goOnAfter(ctx context.Context, c *Caller, a *cellv1.App) (string, error) {
 	var got struct {
 		Data []talkSession `json:"data"`
@@ -129,12 +130,68 @@ func (s *Server) goOnAfter(ctx context.Context, c *Caller, a *cellv1.App) (strin
 			continue
 		}
 		k, _, err := s.followTalk(ctx, a, t.ID)
-		if err != nil || len(k.Runs) > 0 {
+		if err != nil {
 			return t.ID, err
+		}
+		if len(k.Runs) > 0 {
+			go s.goOnOnceSaid(context.WithoutCancel(ctx), c, a, t.ID)
+			return t.ID, nil
 		}
 		return t.ID, s.sayTalk(ctx, c, a, t.ID, talkSaid{Text: say.In(languageOf(ctx), "I'm done, go on.")})
 	}
 	return "", nil
+}
+
+// goOnOnceSaid waits for the end of the answer that is under way in the
+// conversation id.
+func (s *Server) goOnOnceSaid(ctx context.Context, c *Caller, a *cellv1.App, id string) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(3 * time.Second):
+		}
+		k, _, err := s.followTalk(ctx, a, id)
+		if err != nil {
+			return
+		}
+		if len(k.Runs) > 0 {
+			continue
+		}
+		var said struct {
+			Data []talkMessage `json:"data"`
+		}
+		if err := s.askTalk(ctx, a, http.MethodGet, "/api/sessions/"+url.PathEscape(id)+"/messages", nil, &said); err != nil || !keptOut(said.Data) {
+			return
+		}
+		if err := s.sayTalk(ctx, c, a, id, talkSaid{Text: say.In(languageOf(ctx), "I'm done, go on.")}); err != nil {
+			s.log().Warn("an assistant does not go on after its person gave the screen back", "app", a.Name, "error", err)
+		}
+		return
+	}
+}
+
+// keptOut: the last it tried at its browser since its person said something
+// was refused, because they had the screen.
+func keptOut(ms []talkMessage) bool {
+	said := map[string]string{}
+	for _, m := range slices.Backward(ms) {
+		switch m.Role {
+		case "user":
+			return false
+		case "tool":
+			said[m.CallID] = m.text()
+		case "assistant":
+			for _, call := range slices.Backward(m.Calls) {
+				if strings.HasPrefix(call.Function.Name, "browser_") {
+					return strings.Contains(said[call.ID], "human_has_control")
+				}
+			}
+		}
+	}
+	return false
 }
 
 // atScreen: since its person last said something, the assistant worked in its

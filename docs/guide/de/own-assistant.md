@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: 9ad3e842d960
+english: b86bc621d1fb
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -18,7 +18,7 @@ Was er findet, hängt davon ab, wo du arbeitest. Er nutzt Mails, Kalender, Aufga
 2. Gib ihm einen Namen oder bleib bei Mika, und klicke auf **Einschalten**. Die Anmeldeseite fragt nach deinem Passwort und dann, ob dein Assistent auf der Plattform für dich handeln darf. Stimme zu.
 3. Du kommst zur Seite zurück, und sie sagt, dass er startet. Ein paar Minuten später schickt er dir eine erste Mail, mit der ersten erledigten Arbeit. Sie kommt von seiner eigenen Adresse: `assistant-`, dein Anmeldename und die Mail-Domain der Plattform. Die Seite zeigt diese Adresse, einen Knopf, der deine Startseite zum Reden öffnet, und **E-Mail schreiben**.
 
-Solange er läuft, braucht er etwa 500 MB Arbeitsspeicher, und bis zu 1,5 GB mehr, solange sein Browser offen ist. Der schließt sich, wenn er zehn Minuten nicht gebraucht wurde. Lässt sich der Knopf nicht drücken, sagt die Seite, warum: Ein Admin hat Assistenten ausgeschaltet, die Plattform hat noch keinen eigenen Mailserver, oder es ist kein KI-Modell eingerichtet.
+Solange er läuft, braucht er etwa 500 MB Arbeitsspeicher, und bis zu 1,5 GB mehr, solange sein Browser offen ist. Der schließt sich, wenn er zehn Minuten nicht gebraucht wurde. Hat ein Server für einen weiteren Browser keinen Platz, sagt der Assistent das und liest Websites so lange ohne ihn. Lässt sich der Knopf nicht drücken, sagt die Seite, warum: Ein Admin hat Assistenten ausgeschaltet, die Plattform hat noch keinen eigenen Mailserver, oder es ist kein KI-Modell eingerichtet.
 
 Damit er dir deinen Tag schicken kann, muss er wissen, wo du Mails liest. Hast du hier kein Postfach und steht in deinem Konto keine Mailadresse, zeigt die Seite zuerst **Sag mir, wo du Mails liest**. Gib deine Adresse ein, dann den Code, der dort ankommt, und schalte den Assistenten ein. Ein eigenes Postfach auf der Plattform, das dir ein Admin einrichtet, geht auch.
 
@@ -33,14 +33,15 @@ Mehr Platz hat er auf seiner eigenen Seite, `https://assistant.{{domain}}`. Die 
 - Regelmäßig: was er von selbst macht: jetzt ausführen, pausieren oder entfernen.
 - Dateien: was er gemacht hat und was du ihm gegeben hast.
 - Gedächtnis: was er über dich und deine Arbeit weiß: ergänzen, ändern oder löschen.
-- Tools und Einstellungen: die Tools, in denen er arbeitet, sein Name, eine Pause, sein Limit im Monat und deine Ruhezeit.
+- Tools und Einstellungen: die Tools, in denen er arbeitet, sein Name, sein Aussehen, eine Pause, sein Limit im Monat und deine Ruhezeit.
 
 ### Gib ihm ein eigenes Aussehen
 
 Klick auf seiner Seite auf die Palette neben der Figur. Nimm eine der Figuren dort oder klick auf **Eigene**:
 
 - Zieh ein Bild hinein: dein Haustier, ein Kuscheltier, eine Zeichnung. Oder beschreib, was du willst. Ein paar Minuten später bewegt es sich. Die Seite kannst du so lange schließen.
-- Schreib dann, was die Figur noch tun soll, etwa „spielt mit einem Wollknäuel“. Das macht sie ab und zu. An Feiertagen macht sie von selbst etwas Besonderes; der Schalter darunter stellt das ab.
+- Schreib dann, was die Figur noch tun soll, etwa „spielt mit einem Wollknäuel“. Das macht sie ab und zu. An Festen macht eine Figur aus einem Bild auch von selbst etwas Eigenes.
+- Rund um ein Fest liegt bei jeder Figur etwas dabei, etwa eine Laterne zum Zuckerfest oder eine Kugel an Weihnachten. Am Anfang sind es die Feste, die im Land deiner Firma bekannt sind. Klick auf eines, um es an- oder abzuwählen. Der Schalter stellt alle ab.
 - Fertige Figuren gehen auch: ein Codex Pet (.zip oder sein Bild) oder ein 3D-Modell (.glb oder .vrm).
 
 Eine Figur aus einem Bild braucht eine KI für Bilder und Videos. Ein Admin fügt sie in der Console auf der Seite **KI** hinzu. Das Bild geht an diese KI, ohne den Ort, den dein Handy darin speichert. Die Kosten zählen zum Limit deines Assistenten im Monat, fertige Figuren kosten nichts. Bleibt es stehen, sagt die Seite, warum, und macht auf Knopfdruck dort weiter.

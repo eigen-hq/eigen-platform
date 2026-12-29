@@ -717,7 +717,9 @@ spec:
                     self.lock, self.gone, self.met, self.restarts, self.calls = threading.Lock(), False, False, 0, {}
 
                 def reach(self, wait):
-                    """Answers once it does; raises after wait seconds. One that was waited for in vain is tried once each time."""
+                    """Answers once it does; raises after wait seconds, or when its person stops the work. One that was waited for in vain is tried once each time."""
+                    from tools.context import is_interrupted
+
                     until = time.time() + (0 if self.gone else wait)
                     with self.lock:
                         while True:
@@ -726,8 +728,8 @@ spec:
                                 break
                             except (subprocess.SubprocessError, OSError):
                                 subprocess.run([*SSH[:-1], "-O", "exit", SSH[-1]], capture_output=True, timeout=15)
-                                if time.time() > until:
-                                    self.gone = self.gone or wait > 60
+                                if time.time() > until or is_interrupted():
+                                    self.gone = self.gone or wait > 60 and not is_interrupted()
                                     raise
                                 time.sleep(2)
                         self.gone = False
@@ -759,10 +761,56 @@ spec:
                 return "" if LOOKS.search(what.removeprefix("mcp__cell__")) else what
 
 
+            def given_back(wait):
+                """Whether its screen is in its own hands again, now or within wait seconds."""
+                from bots.desktop import lease
+                from tools.context import is_interrupted
+
+                until = time.time() + wait
+                while lease.get().holder == lease.HUMAN:
+                    if time.time() > until or is_interrupted():
+                        return False
+                    time.sleep(1)
+                return True
+
+
+            # A browser takes 800 MB, and its computer reserves far less, or a small
+            # server had no place for a second person's. So it asks before it opens one:
+            # without room the machine stopped the browser in the middle of its work, or
+            # that of somebody else (E-1655).
+            def room(wait=0):
+                """Nothing if its browser may open; else why not, after up to wait seconds."""
+                from tools.context import is_interrupted
+                from tools.registry import registry
+
+                until = time.time() + wait
+                while True:
+                    try:
+                        said = str(registry.dispatch("mcp__cell__callOperation", {"operation": "takeBrowserRoom"}))
+                    except Exception as e:
+                        log.warning("Nobody says whether its browser has room: %s", type(e).__name__)
+                        return None
+                    if not re.search(r'\\*"room\\*"\s*:\s*false', said):
+                        return None
+                    if time.time() > until or is_interrupted():
+                        break
+                    time.sleep(5)
+                log.warning("Its browser has no room now")
+                if re.search(r'\\*"elsewhere\\*"\s*:\s*true', said):
+                    why = "Your computer moves to a server that has room, once it was idle for a quarter of an hour."
+                elif re.search(r'\\*"open\\*"\s*:\s*[1-9]', said):
+                    why = "The browser of somebody else's assistant is open there, and closes ten minutes after its last use."
+                else:
+                    why = "The apps there need the memory. If it stays like this, the company needs a larger server: something for the IT (createTask)."
+                return f"Your browser did not open: the server of your computer has no memory free for it right now. {why} Everything else works, readWebPage and webSearch among it, and your browser again as soon as there is room."
+
+
             def again(what, args, result, status, call):
                 """What a tool answers whose computer ended under it, whose screen its person took, or that sent a mail."""
                 before = computer.calls.pop(call, None)
                 if '"human_has_control"' in str(result) or '\\"human_has_control\\"' in str(result):
+                    if given_back(20):
+                        return json.dumps({"error": "Your person had your screen for a moment while this step ran and has given it back: it is yours again, and you need not ask them for it. What the step answered is not known, and whether it had an effect neither. They may have changed something there: look at the page as it is now, and go on from it."})
                     return str(result) + "\n\n[Your person took over your screen on purpose, to do something there themselves. Nothing went wrong. They hand it back when they are done, and you can go on from there.]"
                 if status != "error" and not re.search(r'\\?"(?:error|isError)\\?"\s*:|\\?"declined\\?"\s*:\s*true', str(result)[:1500]) and SENDS.search(what_it_calls(what, args)):
                     return str(result) + "\n\n[The app has this mail in its outbox now. Whether the mail server and the other side take it is not known yet, and a refusal, for a wrong address for example, is not told to you. The app's own tools may show more, such as one that checks the mailbox or lists what waits.]"
@@ -843,6 +891,7 @@ spec:
             # used or watched it for ten minutes: as long as its person may take to
             # say yes to what is on it.
             PAGES, REST, QUIET = 3, 600, 60
+            ROOM = 60  # so many seconds it waits for memory
             used = {"at": time.time(), "on": False}
 
 
@@ -888,8 +937,8 @@ spec:
                 share(what)
                 if what.startswith(THERE):
                     pages.end()
-                if what.startswith(("browser_", "computer_")):
-                    used.update(at=time.time(), on=True)
+                if what.startswith(("browser_", "computer_")) and used["on"]:
+                    used["at"] = time.time()
                     threading.Thread(target=few_pages, daemon=True).start()
 
 
@@ -1417,6 +1466,8 @@ spec:
 
                     used["at"] = time.time()
                     try:
+                        if room():
+                            return
                         browser_use_cli.browser_exec("pass", task_id=task)
                         used.update(at=time.time(), on=True)
                     except Exception as e:
@@ -1584,6 +1635,9 @@ spec:
                     used["at"] = time.time()
                     for start in starts[:]:
                         start.join(90)
+                    if not used["on"] and (none := room(ROOM)):
+                        return {"action": "block", "message": none}
+                    used["on"] = True
                 share(what, only_new=True)
                 computer.calls[call] = computer.restarts
                 for old in list(computer.calls)[:-50]:
@@ -1711,6 +1765,8 @@ spec:
                     from bots.desktop.rfb_filter import RfbClientFilter
 
                     computer.reach(5)
+                    if not used["on"] and not starts and (none := room()):
+                        raise RuntimeError(none)
                     if not runtime.sandbox_screen_running():
                         runtime.start()
                     open_again()

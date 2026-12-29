@@ -21,7 +21,7 @@ What it finds depends on where you work: it uses the mail, calendar, tasks and f
 2. Give it a name, or keep Mika, and press **Turn on**. The cell's sign-in page asks for your password, then whether your assistant in the cell may act for you. Agree.
 3. You are back on the page, which says it starts. A few minutes later it sends you a first mail, with the first piece of work already done, from its own address in the cell, `assistant-` followed by your user name at the cell's mail domain. The page shows that address, with a button to talk to it, and **Write a mail**.
 
-While it is on, it takes about 500 MB of the cell's memory, and up to 1.5 GB more while its browser is open, which closes after ten minutes without use. If the button cannot be pressed, the page says why: an admin switched assistants off, the cell has no mail server of its own yet, or no AI model is set up.
+While it is on, it takes about 500 MB of the cell's memory, and up to 1.5 GB more while its browser is open, which closes after ten minutes without use. When a server has no memory free for one more browser, the assistant says so and reads websites without it until there is room. If the button cannot be pressed, the page says why: an admin switched assistants off, the cell has no mail server of its own yet, or no AI model is set up.
 
 It mails you your day, so it needs to know where you read yours. With neither a mailbox in the cell nor a mail address in your account, the page shows **Say where you read mail** first: type your address, then the code that comes to it, and switch the assistant on. A mailbox of your own in the cell, which an admin makes, does as well.
 
@@ -36,14 +36,15 @@ It also has a page of its own, `https://assistant.{{domain}}`, with more room. T
 - Scheduled: what it does by itself: run it now, pause it or remove it.
 - Files: what it made and what you gave it.
 - Memory: what it knows about you and your work: add, correct or delete it.
-- Tools and Settings: the tools it works in, its name, a pause, its limit for the month and your quiet hours.
+- Tools and Settings: the tools it works in, its name, what it looks like, a pause, its limit for the month and your quiet hours.
 
 ### Give it a look of your own
 
 On its page, press the palette beside its figure. Pick one of the figures there, or press **Your own**:
 
 - Drop a picture: your pet, a soft toy, a drawing. Or describe what you want. A few minutes later it moves. You can close the page meanwhile.
-- Then write what else it should do, such as "plays with a ball of wool". It does that now and then. On holidays it does something special by itself; the switch below turns that off.
+- Then write what else it should do, such as "plays with a ball of wool". It does that now and then. A made figure also does something of its own on feasts.
+- Around a feast, every figure has something beside it, such as a lantern at Eid or a bauble at Christmas. At first these are the feasts known in your company's country. Press one to switch it on or off; the switch turns all of them off.
 - A figure that is finished works too: a Codex pet (.zip or its picture), or a 3D model (.glb or .vrm).
 
 Making a figure from a picture needs an AI for pictures and films, which an admin adds on the **AI** page of the console. The picture goes to that AI, without the place your phone stored in it. The cost counts toward your assistant's limit for the month; finished figures cost nothing. If it stops halfway, the page says why, and one press goes on from there.

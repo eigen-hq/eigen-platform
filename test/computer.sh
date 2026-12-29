@@ -108,6 +108,7 @@ echo "ok   its pages stand still while nobody looks"
 
 py /computer.py early "$SITE" "$TITLE"
 py /computer.py heavy "$SITE" "$TITLE"
+py /computer.py room "$SITE" "$TITLE"
 
 # Its computer ends under a page, as on a machine short of memory (E-1644).
 (for _ in $(seq 120); do docker exec "$N-assistant" test -f /tmp/at-it >/dev/null 2>&1 && break; sleep 1; done
