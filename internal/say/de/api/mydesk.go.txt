@@ -52,6 +52,15 @@ This one names something else ({about}).
 Say person or work.
   Gib person oder work an.
 
+It does not know this any more
+  Diesen Ablauf kennt er nicht mehr
+
+It was forgotten or got another name in the meantime.
+  Er wurde inzwischen vergessen oder heißt anders.
+
+Look at what it learned now.
+  Sieh nach, was er jetzt gelernt hat.
+
 It does not do this any more
   Das macht er nicht mehr
 

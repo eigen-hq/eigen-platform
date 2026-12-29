@@ -135,6 +135,8 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		return deed{"Delete the file “" + name + "” of your assistant", "It is gone for good, and what your assistant already sent of it stays sent."}
 	case "forgetAssistantNote":
 		return deed{"Let your assistant forget this note", "Nothing brings it back until you tell it again."}
+	case "forgetAssistantSkill":
+		return deed{"Let your assistant forget how it does “" + name + "”", "Nothing brings it back until you show it again."}
 	case "removeMyAssistant":
 		d := deed{"Delete your assistant", "What it learned, its schedules and every mail in it go for good."}
 		if a, err := s.assistantOf(ctx, c.Username); err == nil && a != nil {

@@ -11,6 +11,7 @@
   import { ago, whenAt } from "../../lib/time";
   import { upToDate } from "../../lib/visit.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Prose from "../../lib/ui/Prose.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { say } from "@cell/ui/keyboard";
   import Row from "../../ds/page/Row.svelte";
@@ -24,15 +25,18 @@
   let routines = $state<S["Routine"][] | null>(null);
   let notes = $state<S["AssistantNote"][] | null>(null);
   let files = $state<S["AssistantFile"][] | null>(null);
+  let skills = $state<S["AssistantSkill"][]>([]);
   let lost = $state<unknown>(null);
   // Forgotten here, and back with one press as long as the page is open.
   let gone = $state<S["AssistantNote"][]>([]);
   async function load(from = api) {
     try {
-      const [r, n, f] = await Promise.all([from.GET("/v0/me/assistant/routines").then(must), from.GET("/v0/me/assistant/notes").then(must), from.GET("/v0/me/assistant/files").then(must)]);
+      // One that runs an older version cannot say what it learned; the rest shows all the same.
+      const [k, r, n, f] = await Promise.all([from.GET("/v0/me/assistant/skills").then(must).catch(() => []), from.GET("/v0/me/assistant/routines").then(must), from.GET("/v0/me/assistant/notes").then(must), from.GET("/v0/me/assistant/files").then(must)]);
       routines = r;
       if (untrack(() => !busy)) notes = n;
       files = f;
+      skills = k;
       lost = null;
     } catch (e) {
       lost = e;
@@ -40,10 +44,11 @@
   }
   upToDate(load, { every: 15_000 });
 
+  type Where = "routines" | "files" | "skills";
   let busy = $state("");
   let sure = $state("");
-  let failed = $state<{ what: string; where: "routines" | "files"; error: unknown; again: () => void } | null>(null);
-  async function act(id: string, where: "routines" | "files", what: string, run: () => Promise<unknown>) {
+  let failed = $state<{ what: string; where: Where; error: unknown; again: () => void } | null>(null);
+  async function act(id: string, where: Where, what: string, run: () => Promise<unknown>) {
     busy = id;
     failed = null;
     try {
@@ -98,6 +103,17 @@
   let all = $state(false);
   let allFiles = $state(false);
 
+  // The heading it wrote over it, else its short name: "wochenbericht-weber".
+  const HEAD = /^\s*# +(.+?)\s*$/m;
+  const called = (k: S["AssistantSkill"]) => HEAD.exec(k.text)?.[1] ?? (k.name[0]?.toUpperCase() ?? "") + k.name.slice(1).replace(/[-_]+/g, " ");
+  const how = (k: S["AssistantSkill"]) => k.text.replace(HEAD, "").replace(/^#+ +(.+?)\s*$/gm, "\n**$1**\n").trim();
+  let read = $state("");
+  const unlearn = (k: S["AssistantSkill"]) =>
+    act(`skill-${k.name}`, "skills", "forgetting it", async () => {
+      must(await api.DELETE("/v0/me/assistant/skills/{name}", { params: { path: { name: k.name } } }));
+      skills = skills.filter((x) => x.name !== k.name);
+    });
+
   const file = (f: S["AssistantFile"]) => ({ params: { path: { name: f.name } } });
   const open = (f: S["AssistantFile"]) =>
     act(`open-${f.name}`, "files", `downloading ${f.name}`, async () => {
@@ -111,7 +127,7 @@
     });
 </script>
 
-{#snippet trouble(where: "routines" | "files")}{#if failed?.where === where}<div class="fl"><Failure error={failed.error} doing={failed.what} onretry={failed.again} /></div>{/if}{/snippet}
+{#snippet trouble(where: Where)}{#if failed?.where === where}<div class="fl"><Failure error={failed.error} doing={failed.what} onretry={failed.again} /></div>{/if}{/snippet}
 
 {#if lost && !routines}
   <div class="dwrap gap"><section class="dsec"><Failure error={lost} doing="loading what it does and remembers" onretry={() => load()} /></section></div>
@@ -152,6 +168,24 @@
       {@render trouble("files")}
     </Section>{/if}
 
+    {#if skills.length}<Section icon="spark" title="What it learned" wide statement={skills.length === 1 ? "One way of working" : `${skills.length} ways of working`}>
+      {#each skills as k (k.name)}
+        <Row icon="check" title={called(k)} note={k.about}>
+          {#snippet trail()}
+            {#if sure === `skill-${k.name}`}
+              <button class="b bad" disabled={!!busy} onclick={() => unlearn(k)}>{busy === `skill-${k.name}` ? "Forgetting …" : "Yes, forget"}</button><button class="b" onclick={() => (sure = "")}>Cancel</button>
+            {:else}
+              <button class="b" aria-expanded={read === k.name} onclick={() => (read = read === k.name ? "" : k.name)}>Details</button>
+              <button class="b ic" disabled={!!busy} aria-label="Forget {called(k)}" title="Forget" onclick={() => (sure = `skill-${k.name}`)}><Icon name="x" size={14} /></button>
+            {/if}
+          {/snippet}
+        </Row>
+        {#if read === k.name}<div class="how"><Prose text={how(k)} /></div>{/if}
+      {/each}
+      {@render trouble("skills")}
+      <a class="lk more" href="https://start.{cell}/ask">Tell {name} how to do it differently ›</a>
+    </Section>{/if}
+
     <Section icon="bk" title="Its memory" wide statement={notes.length ? `What ${name} remembers` : "Nothing remembered yet"}>
       <div class="slips">
         {#each all ? notes : notes.slice(0, FOLD) as n (n.id)}<Slip bare n={slip(n)} onsave={(t) => correct(n, t)} onforget={() => forget(n)} />{/each}
@@ -167,6 +201,14 @@
   .gap {
     margin-top: var(--s4);
     padding-bottom: 0;
+  }
+  .how {
+    margin: 0 0 var(--s4);
+    padding: var(--s4);
+    border-radius: var(--r-md, 12px);
+    background: var(--fill, rgb(127 127 127 / 8%));
+    font-size: var(--t-sm);
+    overflow-wrap: anywhere;
   }
   .slips {
     display: grid;

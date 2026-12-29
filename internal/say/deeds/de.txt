@@ -249,6 +249,8 @@ finishTask
   Eine Aufgabe abschließen
 forgetAssistantNote
   Eine Erinnerung des eigenen Assistenten löschen
+forgetAssistantSkill
+  Einen Ablauf des eigenen Assistenten löschen
 forgetMyNote
   Eine Notiz über sich entfernen
 getSwitchoverWork

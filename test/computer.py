@@ -122,8 +122,15 @@ def works(site, title):
     play([browse(site)])
     lingers = time.time() - Model.said
     screen = ask("GET", "/plugins/cell-desk/screen/picture?view=v&n=1&new=1")
+    # What it learns its person sees, without what it came with, and takes away.
+    play([["skill_manage", {"action": "create", "name": "wochenbericht", "content": "---\nname: wochenbericht\ndescription: Every Friday the numbers.\n---\n\nMake a table."}]])
+    learned = json.loads(ask("GET", "/plugins/cell-desk/skills")[1])["skills"]
+    forgot = ask("DELETE", "/plugins/cell-desk/skills?name=wochenbericht")[0], ask("DELETE", "/plugins/cell-desk/skills?name=make-files")[0]
+    left = json.loads(ask("GET", "/plugins/cell-desk/skills")[1])["skills"]
     files = json.loads(ask("GET", "/plugins/cell-desk/files")[1])["files"]
     return [
+        ("what it learned is there to see", [(k["name"], k["about"], k["text"]) for k in learned] == [("wochenbericht", "Every Friday the numbers.", "Make a table.")], learned),
+        ("and to forget, but not what it came with", forgot == (200, 404) and left == [], (forgot, left)),
         ("a command runs on its computer", "seven is 42" in got[0], got[0]),
         ("its own Python makes files", "Offer.pdf" in got[1] and "Sales.xlsx" in got[1], got[1]),
         ("a chart is a picture", "Sales.png" in shown[0], shown),

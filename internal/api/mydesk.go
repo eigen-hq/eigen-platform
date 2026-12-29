@@ -45,6 +45,15 @@ type assistantNote struct {
 	Text  string `json:"text"`
 }
 
+// assistantSkill is a way of working it wrote down for itself.
+type assistantSkill struct {
+	Name string `json:"name"`
+	// About is one sentence on when it does it, Text how.
+	About string    `json:"about"`
+	Text  string    `json:"text"`
+	At    time.Time `json:"at"`
+}
+
 type assistantFile struct {
 	Name string    `json:"name"`
 	Size int64     `json:"size"`
@@ -215,6 +224,58 @@ func (s *Server) changeAssistantNote(w http.ResponseWriter, r *http.Request, c *
 
 func (s *Server) forgetAssistantNote(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	return s.keepNote(w, r, c, r.PathValue("id"), "", "")
+}
+
+// ---- what it learned ----
+
+// listAssistantSkills shows the ways of working it wrote down for itself, the
+// newest first, without what every assistant comes with (E-1636).
+func (s *Server) listAssistantSkills(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	a, err := s.talkTo(r.Context(), c)
+	if err != nil {
+		return err
+	}
+	raw, status, err := s.deskCall(r.Context(), a, http.MethodGet, deskAt+"/skills", nil, maxDeskRead)
+	switch {
+	case err != nil:
+		return err
+	case status == http.StatusNotFound:
+		return olderDesk(a)
+	}
+	var got struct {
+		Skills []struct {
+			assistantSkill
+			At float64 `json:"at"`
+		} `json:"skills"`
+	}
+	if err := json.Unmarshal(raw, &got); err != nil {
+		return talkAsleep(a, err)
+	}
+	out := []assistantSkill{}
+	for _, k := range got.Skills {
+		k.assistantSkill.At = time.Unix(int64(k.At), 0).UTC()
+		out = append(out, k.assistantSkill)
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) forgetAssistantSkill(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	a, err := s.talkTo(r.Context(), c)
+	if err != nil {
+		return err
+	}
+	raw, status, err := s.deskCall(r.Context(), a, http.MethodDelete, deskAt+"/skills?name="+url.QueryEscape(r.PathValue("name")), nil, maxTalk)
+	switch {
+	case err != nil:
+		return err
+	case status == http.StatusNotFound:
+		return errorf(http.StatusNotFound, "It does not know this any more | It was forgotten or got another name in the meantime. | Look at what it learned now (listAssistantSkills)")
+	case status >= 300:
+		return talkAsleep(a, fmt.Errorf("skills: HTTP %d: %s", status, cut(string(raw), 300)))
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
 // ---- what it does by itself ----

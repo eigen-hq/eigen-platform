@@ -10961,6 +10961,38 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/skills:
+    get:
+      operationId: listAssistantSkills
+      x-verbatim: true
+      x-asked: what did my assistant learn; how does my assistant do this; which skills does my assistant have
+      description: >-
+        What the caller's own assistant learned: the ways of working it wrote down for
+        itself after they came back or the person showed it (E-1636), the newest first.
+        What every assistant can do from the start is not among them. Another way of doing
+        it they say to it in words (startMyTalk).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What it learned., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/AssistantSkill"}}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/skills/{name}:
+    parameters: [{name: name, in: path, required: true, schema: {type: string, maxLength: 128}}]
+    delete:
+      operationId: forgetAssistantSkill
+      x-needs-yes: "nothing brings back what it learned"
+      x-asked: my assistant should not do it this way any more; my assistant should forget how it does something
+      description: >-
+        Lets the caller's own assistant forget one way of working (E-1636).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Forgotten.}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/me/assistant/routines:
     get:
       operationId: listRoutines
@@ -17291,6 +17323,16 @@ components:
         id: {type: string, description: It changes with the text.}
         about: {type: string, enum: [person, work], description: "person: who they are and how they like it. work: everything else."}
         text: {type: string}
+    AssistantSkill:
+      type: object
+      additionalProperties: false
+      description: A way of working a person's own assistant wrote down for itself.
+      required: [name, about, text, at]
+      properties:
+        name: {type: string}
+        about: {type: string, description: "In one sentence what it does and when."}
+        text: {type: string, description: "How it does it, in Markdown."}
+        at: {type: string, format: date-time, description: When it was last changed.}
     AssistantScreen:
       type: object
       required: ["on", hands]

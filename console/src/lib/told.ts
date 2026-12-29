@@ -278,6 +278,7 @@ export const TOLD: Record<string, string> = {
   addAssistantNote: "let their assistant remember something",
   changeAssistantNote: "correct what their assistant remembers",
   forgetAssistantNote: "let their assistant forget something",
+  forgetAssistantSkill: "let their assistant forget how it does something",
   updateRoutine: "change what their assistant does by itself",
   runRoutine: "let their assistant start now",
   removeRoutine: "stop what their assistant does by itself",

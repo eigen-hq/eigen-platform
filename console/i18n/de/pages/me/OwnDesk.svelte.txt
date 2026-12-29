@@ -40,6 +40,9 @@ The last one did not work
 Next ${whenAt(r.next)}
   Nächstes Mal ${whenAt(r.next)}
 
+forgetting it
+  das Vergessen
+
 downloading ${f.name}
   das Herunterladen von ${f.name}
 
@@ -90,6 +93,30 @@ Delete {f.name}
 
 ${files.length - 5} more ›
   ${files.length - 5} weitere ›
+
+What it learned
+  Gelernt
+
+One way of working
+  Ein Ablauf
+
+${skills.length} ways of working
+  ${skills.length} Abläufe
+
+Forgetting …
+  Wird vergessen …
+
+Yes, forget
+  Ja, vergessen
+
+Forget {called(k)}
+  {called(k)} vergessen
+
+Forget
+  Vergessen
+
+Tell {name} how to do it differently ›
+  {name} sagen, was anders sein soll ›
 
 Its memory
   Gedächtnis
