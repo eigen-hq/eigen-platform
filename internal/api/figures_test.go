@@ -22,43 +22,42 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/store"
-	"github.com/eigen-hq/eigen-platform/internal/studio"
 )
 
 // playedStudio makes pictures and films without anybody's model.
 type playedStudio struct {
 	mu       sync.Mutex
 	pictures []string
-	seen     []studio.Picture
+	seen     []StudioFile
 	films    map[string]string // job to what happens in it
 	no       error
 	// refuses is a word in the wish of a film it never makes.
 	refuses string
 }
 
-func (p *playedStudio) Picture(_ context.Context, prompt string, from ...studio.Picture) (studio.Picture, studio.Made, error) {
+func (p *playedStudio) Picture(_ context.Context, prompt string, from ...StudioFile) (StudioFile, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.no != nil {
-		return studio.Picture{}, studio.Made{}, p.no
+		return StudioFile{}, p.no
 	}
 	p.pictures, p.seen = append(p.pictures, prompt), append(p.seen, from...)
-	return studio.Picture{Data: []byte("still"), Type: "image/png"}, studio.Made{Model: "p", Cost: 0.04}, nil
+	return StudioFile{Data: []byte("still"), Type: "image/png", Cost: 0.04}, nil
 }
 
-func (p *playedStudio) Film(_ context.Context, prompt string, _ studio.Picture, _ ...string) (string, string, error) {
+func (p *playedStudio) Film(_ context.Context, prompt string, _ StudioFile, _ int) (string, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.refuses != "" && strings.Contains(prompt, p.refuses) {
-		return "", "f", &studio.Error{Why: studio.Refused}
+		return "", &StudioError{Why: StudioRefused}
 	}
 	job := fmt.Sprintf("job-%d", len(p.films))
 	p.films[job] = prompt
-	return job, "f", nil
+	return job, nil
 }
 
-func (p *playedStudio) Look(_ context.Context, job string) ([]byte, float64, bool, error) {
-	return []byte("film of " + job), 0.2, true, nil
+func (p *playedStudio) Look(_ context.Context, job string) (StudioFile, bool, error) {
+	return StudioFile{Data: []byte("film of " + job), Type: "video/mp4", Cost: 0.2}, true, nil
 }
 
 func pngOf(w, h int, c color.Color) []byte {
@@ -117,7 +116,7 @@ func TestAnOwnFigure(t *testing.T) {
 	}
 
 	st := &playedStudio{films: map[string]string{}, refuses: "paw or hand"}
-	h.server.Studio = func(context.Context) (Studio, error) { return st, nil }
+	h.server.Studio = func(context.Context, string) (Studio, error) { return st, nil }
 	code, body := send("none", "?name=Minka.png&about=our+old+cat", cat)
 	if code != 201 || field(body, "state") != "making" || field(body, "name") != "Minka" {
 		t.Fatalf("from a picture: %d %v", code, body)
@@ -128,7 +127,7 @@ func TestAnOwnFigure(t *testing.T) {
 		for range n {
 			fs, _ := mem.FiguresInMaking(t.Context())
 			for _, f := range fs {
-				if err := h.server.goOnMaking(t.Context(), st, f); err != nil {
+				if err := h.server.goOnMaking(t.Context(), f); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -196,7 +195,7 @@ func TestAnOwnFigure(t *testing.T) {
 	}
 
 	// An empty account is said, and trying again goes on.
-	st.no = &studio.Error{Why: studio.NoCredit}
+	st.no = &StudioError{Why: StudioNoCredit}
 	_, body = send("none", "?about=a+small+dragon", nil)
 	dragon := field(body, "id").(string)
 	rounds(1)

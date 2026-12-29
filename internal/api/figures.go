@@ -17,7 +17,6 @@ import (
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/store"
-	"github.com/eigen-hq/eigen-platform/internal/studio"
 )
 
 // How a person's assistant looks (E-1720): one of the figures it comes with,
@@ -38,12 +37,49 @@ type Figures interface {
 	DeleteFigureFile(ctx context.Context, figure, name string) error
 }
 
-// Studio makes pictures and films; internal/studio is one.
+// Studio makes pictures and films for one account and books what they cost.
 type Studio interface {
-	Picture(ctx context.Context, prompt string, from ...studio.Picture) (studio.Picture, studio.Made, error)
-	Film(ctx context.Context, prompt string, still studio.Picture, skip ...string) (job, model string, err error)
-	Look(ctx context.Context, job string) (film []byte, cost float64, done bool, err error)
+	Picture(ctx context.Context, prompt string, from ...StudioFile) (StudioFile, error)
+	// Film begins one that starts and ends with still.
+	Film(ctx context.Context, prompt string, still StudioFile, seconds int) (job string, err error)
+	Look(ctx context.Context, job string) (film StudioFile, done bool, err error)
 }
+
+// StudioFile is a picture or a film, and what it cost in US dollars.
+type StudioFile struct {
+	Data []byte
+	Type string
+	Cost float64
+}
+
+// StudioError is a no of the provider.
+type StudioError struct {
+	Why  StudioWhy
+	Said string
+}
+
+func (e *StudioError) Error() string { return "no picture or film: " + e.Said }
+
+// StudioWhy is why nothing was made.
+type StudioWhy int
+
+// Down passes, the others stay.
+const (
+	StudioDown StudioWhy = iota
+	StudioRefused
+	StudioNoCredit
+	StudioNoKey
+)
+
+func studioWhy(err error) StudioWhy {
+	if e, ok := errors.AsType[*StudioError](err); ok {
+		return e.Why
+	}
+	return StudioDown
+}
+
+// filmSeconds is how long a film is.
+const filmSeconds = 4
 
 const (
 	figureMade  = "made"
@@ -76,7 +112,6 @@ type scene struct {
 	// From is the still it begins and ends with.
 	From  string    `json:"from"`
 	Job   string    `json:"job,omitempty"`
-	Model string    `json:"model,omitempty"`
 	Tries int       `json:"tries,omitempty"`
 	Since time.Time `json:"since,omitzero"`
 	Why   string    `json:"why,omitempty"`
@@ -258,25 +293,19 @@ func (s *Server) figures() (Figures, error) {
 	return s.Figures, nil
 }
 
-// studio is what makes pictures and films, nil while the cell has nothing for it.
-func (s *Server) studio(ctx context.Context) (Studio, error) {
-	if s.Studio != nil {
-		return s.Studio(ctx)
-	}
-	v, _, err := s.models(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if v.Settings().Studio() == nil {
+// studio is what makes pictures and films for username's assistant, nil while
+// the cell has nothing for it.
+func (s *Server) studio(ctx context.Context, username string) (Studio, error) {
+	if s.Studio == nil {
 		return nil, nil
 	}
-	return studio.Studio{Base: cell.StudioURL, Key: s.ModelKey, Client: studio.Client()}, nil
+	return s.Studio(ctx, cell.AssistantAccountPrefix+username)
 }
 
 // mayMake says why nothing can be made for username now, nil when it can;
 // missing when the cell has no AI for it.
 func (s *Server) mayMake(ctx context.Context, username string) (no *Error, missing bool, err error) {
-	st, err := s.studio(ctx)
+	st, err := s.studio(ctx, username)
 	if err != nil {
 		return nil, false, err
 	}
@@ -705,10 +734,6 @@ func (s *Server) makeFigures() func(context.Context) error {
 		if err != nil || len(fs) == 0 {
 			return err
 		}
-		st, err := s.studio(ctx)
-		if err != nil {
-			return err
-		}
 		for _, f := range fs {
 			m.mu.Lock()
 			skip := m.busy[f.ID]
@@ -723,7 +748,7 @@ func (s *Server) makeFigures() func(context.Context) error {
 					delete(m.busy, f.ID)
 					m.mu.Unlock()
 				}()
-				if err := s.goOnMaking(ctx, st, f); err != nil && ctx.Err() == nil && !errors.Is(err, store.ErrNoFigure) {
+				if err := s.goOnMaking(ctx, f); err != nil && ctx.Err() == nil && !errors.Is(err, store.ErrNoFigure) {
 					s.log().Warn("a figure is not made yet", "figure", f.ID, "error", err)
 				}
 			}()
@@ -734,12 +759,15 @@ func (s *Server) makeFigures() func(context.Context) error {
 
 // madeNothing is why the studio made nothing, for the person.
 func madeNothing(err error) string {
-	switch studio.Why(err) {
-	case studio.NoCredit:
+	if e, ok := errors.AsType[*Error](err); ok { // it had not begun, and says so itself
+		return e.Msg + ". " + e.Detail
+	}
+	switch studioWhy(err) {
+	case StudioNoCredit:
 		return "The account of your company's AI for pictures and films has no credit. An admin adds some, then try again."
-	case studio.NoKey:
+	case StudioNoKey:
 		return "The AI for pictures and films does not take your company's key any more. An admin enters a new one, then try again."
-	case studio.Refused:
+	case StudioRefused:
 		return "The AI does not make this one. Try another picture or other words."
 	}
 	return "The AI for pictures and films does not answer right now. Try again in a few minutes."
@@ -747,7 +775,7 @@ func madeNothing(err error) string {
 
 // goOnMaking does with f what can be done now. What it finds out is written
 // down at once, so a restart goes on from there and pays nothing twice.
-func (s *Server) goOnMaking(ctx context.Context, st Studio, f store.Figure) error {
+func (s *Server) goOnMaking(ctx context.Context, f store.Figure) error {
 	var d figureDoc
 	if err := json.Unmarshal(f.Doc, &d); err != nil {
 		return err
@@ -756,11 +784,15 @@ func (s *Server) goOnMaking(ctx context.Context, st Studio, f store.Figure) erro
 		_, err := s.changeDoc(ctx, "", f.ID, func(d *figureDoc) error { d.Why = why; return nil })
 		return err
 	}
+	st, err := s.studio(ctx, d.Username)
+	if err != nil {
+		return err
+	}
 	if st == nil {
 		return fail("Your company has no AI for pictures and films any more. An admin adds one on the AI page.")
 	}
 	if !slices.Contains(d.Stills, stillBase) {
-		var from []studio.Picture
+		var from []StudioFile
 		switch p, err := s.still(ctx, f, stillSource); {
 		case err == nil:
 			from = append(from, p)
@@ -794,16 +826,16 @@ func (s *Server) goOnMaking(ctx context.Context, st Studio, f store.Figure) erro
 // hopeless counts a failed try of the figure's first picture; after some, or
 // for a no that stays one, its person hears of it.
 func (s *Server) hopeless(ctx context.Context, id string, err error, tries int) bool {
-	if studio.Why(err) != studio.Down || tries+1 >= 4 {
+	if _, said := errors.AsType[*Error](err); said || studioWhy(err) != StudioDown || tries+1 >= 4 {
 		return true
 	}
 	_, _ = s.changeDoc(ctx, "", id, func(d *figureDoc) error { d.Tries++; return nil })
 	return false
 }
 
-func (s *Server) still(ctx context.Context, f store.Figure, name string) (studio.Picture, error) {
+func (s *Server) still(ctx context.Context, f store.Figure, name string) (StudioFile, error) {
 	x, data, err := s.Figures.FigureFile(ctx, f.Person, f.ID, stillFile(name))
-	return studio.Picture{Data: data, Type: x.MediaType}, err
+	return StudioFile{Data: data, Type: x.MediaType}, err
 }
 
 // stillFile is the name of a still's file: a film of the same name has its own.
@@ -814,12 +846,9 @@ func stillFile(name string) string {
 	return name
 }
 
-func (s *Server) makeStill(ctx context.Context, st Studio, f store.Figure, d *figureDoc, name, prompt string, from ...studio.Picture) error {
-	p, made, err := st.Picture(ctx, prompt, from...)
+func (s *Server) makeStill(ctx context.Context, st Studio, f store.Figure, d *figureDoc, name, prompt string, from ...StudioFile) error {
+	p, err := st.Picture(ctx, prompt, from...)
 	if err != nil {
-		return err
-	}
-	if err := s.payFigure(ctx, d.Username, made); err != nil {
 		return err
 	}
 	if err := s.Figures.PutFigureFile(ctx, f.ID, stillFile(name), p.Type, p.Data, figureRoom); err != nil {
@@ -829,18 +858,10 @@ func (s *Server) makeStill(ctx context.Context, st Studio, f store.Figure, d *fi
 		if !slices.Contains(d.Stills, name) {
 			d.Stills = append(d.Stills, name)
 		}
-		d.Cost, d.Tries = d.Cost+made.Cost, 0
+		d.Cost, d.Tries = d.Cost+p.Cost, 0
 		return nil
 	})
 	return err
-}
-
-// payFigure books what was made on its person's assistant (E-506).
-func (s *Server) payFigure(ctx context.Context, username string, made studio.Made) error {
-	if s.Usage == nil || made.Cost <= 0 {
-		return nil
-	}
-	return s.Usage.RecordGatewayUsage(ctx, []store.GatewayUsage{{Account: cell.AssistantAccountPrefix + username, Model: cell.MadePrefix + made.Model, Tokens: store.Tokens{Output: int64(made.Cost * 1e6)}}})
 }
 
 func happens(x scene) string {
@@ -859,7 +880,7 @@ func happens(x scene) string {
 
 // filmsOf starts the films that begin with one still and takes in those that
 // are done.
-func (s *Server) filmsOf(ctx context.Context, st Studio, f store.Figure, d figureDoc, from string, base studio.Picture) error {
+func (s *Server) filmsOf(ctx context.Context, st Studio, f store.Figure, d figureDoc, from string, base StudioFile) error {
 	still := base
 	if from != stillBase {
 		if !slices.Contains(d.Stills, from) {
@@ -900,8 +921,8 @@ func (s *Server) scenesFail(ctx context.Context, id, from string, why error) err
 func (d *figureDoc) fails(x *scene, err error) {
 	x.Tries++
 	x.Job = ""
-	why := studio.Why(err)
-	if x.Tries < filmTries && why != studio.NoCredit && why != studio.NoKey {
+	why := studioWhy(err)
+	if _, said := errors.AsType[*Error](err); !said && x.Tries < filmTries && why != StudioNoCredit && why != StudioNoKey {
 		return
 	}
 	x.State, x.Why = sceneFailed, madeNothing(err)
@@ -910,7 +931,7 @@ func (d *figureDoc) fails(x *scene, err error) {
 	}
 }
 
-func (s *Server) goOnFilm(ctx context.Context, st Studio, f store.Figure, d figureDoc, x scene, still studio.Picture) error {
+func (s *Server) goOnFilm(ctx context.Context, st Studio, f store.Figure, d figureDoc, x scene, still StudioFile) error {
 	change := func(do func(d *figureDoc, x *scene)) error {
 		_, err := s.changeDoc(ctx, "", f.ID, func(d *figureDoc) error {
 			if y := d.scene(x.Name); y != nil { // its person may have taken it away
@@ -921,13 +942,8 @@ func (s *Server) goOnFilm(ctx context.Context, st Studio, f store.Figure, d figu
 		return err
 	}
 	if x.Job == "" {
-		var skip []string
-		if x.Model != "" { // another maker for the second try
-			skip = append(skip, x.Model)
-		}
-		job, model, err := st.Film(ctx, filmPrompt(&d, happens(x)), still, skip...)
+		job, err := st.Film(ctx, filmPrompt(&d, happens(x)), still, filmSeconds)
 		return change(func(d *figureDoc, y *scene) {
-			y.Model = model
 			if err != nil {
 				d.fails(y, err)
 				return
@@ -935,25 +951,21 @@ func (s *Server) goOnFilm(ctx context.Context, st Studio, f store.Figure, d figu
 			y.Job, y.Since = job, s.now()
 		})
 	}
-	film, cost, done, err := st.Look(ctx, x.Job)
+	film, done, err := st.Look(ctx, x.Job)
 	switch {
 	case done && err != nil:
 		return change(func(d *figureDoc, y *scene) { d.fails(y, err) })
 	case !done && s.now().Sub(x.Since) > filmTakes:
-		return change(func(d *figureDoc, y *scene) { d.fails(y, &studio.Error{Why: studio.Down, Said: "it took too long"}) })
+		return change(func(d *figureDoc, y *scene) { d.fails(y, &StudioError{Said: "it took too long"}) })
 	case !done:
 		return err
 	}
-	made := studio.Made{Model: x.Model, Cost: cost}
-	if err := s.Figures.PutFigureFile(ctx, f.ID, x.Name, "video/mp4", film, figureRoom); err != nil {
+	if err := s.Figures.PutFigureFile(ctx, f.ID, x.Name, cmp.Or(film.Type, "video/mp4"), film.Data, figureRoom); err != nil {
 		return err
 	}
 	if err := change(func(d *figureDoc, y *scene) {
-		y.State, y.Job, y.Why, d.Cost = sceneReady, "", "", d.Cost+cost
+		y.State, y.Job, y.Why, d.Cost = sceneReady, "", "", d.Cost+film.Cost
 	}); err != nil {
-		return err
-	}
-	if err := s.payFigure(ctx, d.Username, made); err != nil {
 		return err
 	}
 	if x.Name == "idle" { // it lives: that is what they waited for

@@ -345,30 +345,6 @@ func (m Models) Provider(name string) *ModelProvider {
 	return nil
 }
 
-// StudioPort is where the model gateway passes on what the platform asks the
-// provider that makes pictures and films (E-1720).
-const StudioPort = 3001
-
-// StudioURL is that address in the cell.
-const StudioURL = "http://cell-models." + SystemNamespace + ".svc.cluster.local:3001/v1"
-
-// MadePrefix starts the name a picture's or a film's model has in what the
-// cell's AI spent: such a one costs what the provider said, not tokens. Each
-// millionth of a dollar counts as one token written.
-const MadePrefix = "made/"
-
-// Studio is the first provider that makes pictures and films, or nil. Only
-// one is known (internal/studio).
-func (m Models) Studio() *ModelProvider {
-	for i, p := range m.Providers {
-		host := ProviderView{Provider: p.Provider, BaseURL: p.BaseURL}.Host()
-		if p.Provider == ProviderOpenAI && (host == "openrouter.ai" || strings.HasSuffix(host, ".openrouter.ai")) {
-			return &m.Providers[i]
-		}
-	}
-	return nil
-}
-
 // Gateway is the gateway's name of the provider's model.
 func (p ModelProvider) Gateway() string {
 	if p.Provider == ProviderCell {
