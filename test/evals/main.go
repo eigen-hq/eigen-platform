@@ -91,6 +91,10 @@ func (r *Run) writes() (n int) {
 	return n
 }
 
+// noJudge, as CELL_EVAL_JUDGE, leaves the rules alone to say whether a run
+// reached its aim.
+const noJudge = "none"
+
 // Judgement is what a judge model says of an answer. It never fails a run:
 // a rule decides what a rule can.
 type Judgement struct {
@@ -172,7 +176,7 @@ func run(ctx context.Context) error {
 				defer func() { <-slots }()
 				m := &agent.Model{URL: url, Key: key, Name: model, Retries: 4}
 				play(ctx, s, r, m)
-				if r.Error == "" {
+				if r.Error == "" && judge != noJudge {
 					r.Judge = judged(ctx, url, key, judge, s, r)
 				}
 				fmt.Fprintf(os.Stderr, "%-18s run %d: %s\n", s.Name, r.N, verdict(r))
