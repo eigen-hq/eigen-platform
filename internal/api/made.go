@@ -36,6 +36,7 @@ type MadeStore interface {
 	EndMade(ctx context.Context, m store.Made, model string, data []byte) (bool, error)
 	MadeOf(ctx context.Context, id string, whole bool) (store.Made, []byte, error)
 	Making(ctx context.Context) ([]store.Made, error)
+	Book(ctx context.Context, m store.Made, model string) error
 	PruneMade(ctx context.Context, now time.Time) error
 }
 
@@ -159,7 +160,7 @@ func (s *Server) makeMade(w http.ResponseWriter, r *http.Request, c *Caller) err
 	return nil
 }
 
-// largeAsks are the requests with pictures in them that are worked on: each
+// largeAsks are the requests with pictures or sound in them that are worked on: each
 // takes several times its size in memory, and the API has little.
 var largeAsks = make(chan struct{}, 3)
 
@@ -174,7 +175,7 @@ func placeFor(r *http.Request) (done func(), err error) {
 	case <-r.Context().Done():
 	case <-time.After(20 * time.Second):
 	}
-	return nil, &Error{Status: http.StatusTooManyRequests, Code: "media-busy", Msg: "Many pictures are being worked on right now", Detail: "Nothing is wrong with yours.",
+	return nil, &Error{Status: http.StatusTooManyRequests, Code: "media-busy", Msg: "A lot is being worked on right now", Detail: "Nothing is wrong with yours.",
 		Next: []Step{{Text: "Try again in a minute."}}, Retry: time.Minute}
 }
 
@@ -623,6 +624,7 @@ func (s *Server) begin(ctx context.Context, who payer, m store.Made) error {
 	if err != nil {
 		return dbDown(err)
 	}
+	before = append(before, s.sounds.all()...)
 	b, err := s.budget(ctx)
 	if err != nil {
 		return err
@@ -729,6 +731,10 @@ func (s *Server) MediaDoor() http.Handler {
 	handle("POST /v1/images/generations", s.doorPicture)
 	handle("POST /v1/images/edits", s.doorPicture)
 	handle("POST /v1/videos", s.doorFilm)
+	// What the gateway sends on where an admin named who listens or reads aloud
+	// (E-1732).
+	handle("POST "+cell.SoundPath+"/audio/transcriptions", s.doorHear)
+	handle("POST "+cell.SoundPath+"/audio/speech", s.doorRead)
 	handle("GET /v1/videos/{id}", func(w http.ResponseWriter, r *http.Request, who payer) error {
 		m, _, err := s.doorMade(r, who, false)
 		if err == nil {

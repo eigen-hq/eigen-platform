@@ -33,7 +33,11 @@ func (s *Server) getMyWorkplace(w http.ResponseWriter, r *http.Request, c *Calle
 	if err != nil {
 		return identityError(err)
 	}
-	v := workplace{Company: company, Admins: []string{}, Voice: s.extraAway(ctx, cell.VoiceInput, "", "") == nil}
+	models, _, err := s.models(ctx)
+	if err != nil {
+		return err
+	}
+	v := workplace{Company: company, Admins: []string{}, Voice: s.voiceAway(ctx, models, cell.JobListen) == nil}
 	for _, u := range users {
 		if worksHere(u) && slices.Contains(u.Groups, GroupAdmins) && u.Username != c.Username {
 			v.Admins = append(v.Admins, cmp.Or(u.Name, u.Username))

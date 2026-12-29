@@ -35,13 +35,15 @@ const (
 	ModelEmbeds = "embedding"
 	ModelDraws  = "image" // makes pictures (E-1730)
 	ModelFilms  = "video"
+	ModelHears  = "transcription" // writes down what is said (E-1732)
+	ModelSpeaks = "speech"        // reads aloud
 	ModelOther  = "other"
 )
 
 // OfferedModel is one model of a provider's list.
 type OfferedModel struct {
 	Name string `json:"name"`
-	// Kind is ModelChats, ModelEmbeds, ModelDraws, ModelFilms, ModelOther or, where the list does
+	// Kind is one of the kinds above or, where the list does
 	// not say, empty.
 	Kind    string `json:"kind,omitempty"`
 	Created int64  `json:"created,omitempty"`
@@ -51,7 +53,12 @@ type OfferedModel struct {
 	Output *float64 `json:"output,omitempty"`
 	// Tools says that it calls tools, as an agent needs it to.
 	Tools bool `json:"tools,omitempty"`
+	// Voices are the names of who reads aloud, the first maxVoices.
+	Voices []string `json:"voices,omitempty"`
 }
+
+// maxVoices keeps the lists of all models in one ConfigMap.
+const maxVoices = 60
 
 // anthropicURL is where the Anthropic API answers without an address.
 const anthropicURL = "https://api.anthropic.com"
@@ -169,6 +176,7 @@ func listed(raw []byte) (out []OfferedModel, kinds bool) {
 				Out []string `json:"output_modalities"`
 			} `json:"architecture"`
 			Parameters []string `json:"supported_parameters"`
+			Voices     []string `json:"supported_voices"`
 			Pricing    struct {
 				Prompt     string `json:"prompt"`
 				Completion string `json:"completion"`
@@ -179,7 +187,7 @@ func listed(raw []byte) (out []OfferedModel, kinds bool) {
 			continue
 		}
 		o := OfferedModel{Name: m.ID, Created: int64(m.Created), Input: perMillion(m.Pricing.Prompt), Output: perMillion(m.Pricing.Completion),
-			Tools: m.Capabilities.Tools || slices.Contains(m.Parameters, "tools")}
+			Tools: m.Capabilities.Tools || slices.Contains(m.Parameters, "tools"), Voices: m.Voices[:min(len(m.Voices), maxVoices)]}
 		if t, err := time.Parse(time.RFC3339, m.CreatedAt); err == nil {
 			o.Created = t.Unix()
 		}
@@ -188,6 +196,10 @@ func listed(raw []byte) (out []OfferedModel, kinds bool) {
 		switch {
 		case slices.Contains(says, "embeddings"), m.Capabilities.Embedding, m.Type == ModelEmbeds:
 			o.Kind = ModelEmbeds
+		case slices.Contains(says, "transcription"):
+			o.Kind = ModelHears
+		case slices.Contains(says, "speech"):
+			o.Kind = ModelSpeaks
 		case slices.Contains(says, "video"):
 			o.Kind = ModelFilms
 		case slices.Contains(says, "image"):

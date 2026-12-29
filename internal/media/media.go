@@ -1,4 +1,5 @@
-// Package media has a model make pictures and films (E-1731). Pictures go
+// Package media has a model make pictures and films (E-1731), write down what
+// is said and read aloud (E-1732). Pictures go
 // through the OpenAI images API, films through the OpenAI videos API, which
 // servers of one's own speak too. The one adapter is OpenRouter's: it has
 // its own way for both, and reaches many makers' film models with one key.
@@ -84,6 +85,11 @@ type Used struct {
 	Text, Pictures, Output int64
 	// Seconds is how long a film was asked to be.
 	Seconds int
+	// Length is how many seconds of sound were heard or read (E-1732).
+	Length float64
+	// Later is the number to ask for the price by (CostOf), where the answer
+	// does not say it.
+	Later string
 }
 
 // Why nothing was made.
@@ -144,9 +150,15 @@ func (p Provider) post(ctx context.Context, path string, in map[string]any, out 
 }
 
 func (p Provider) send(ctx context.Context, method, path, kind string, body io.Reader) ([]byte, error) {
+	raw, _, err := p.sendFor(ctx, method, path, kind, body)
+	return raw, err
+}
+
+// sendFor is send with what the answer says of itself.
+func (p Provider) sendFor(ctx context.Context, method, path, kind string, body io.Reader) ([]byte, http.Header, error) {
 	req, err := http.NewRequestWithContext(ctx, method, p.Base+path, body)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if kind != "" {
 		req.Header.Set("Content-Type", kind)
@@ -155,9 +167,9 @@ func (p Provider) send(ctx context.Context, method, path, kind string, body io.R
 	res, err := cmp.Or(p.Client, http.DefaultClient).Do(req)
 	if err != nil {
 		if n := net.Error(nil); errors.As(err, &n) && n.Timeout() || ctx.Err() != nil {
-			return nil, &Error{Late, err.Error()}
+			return nil, nil, &Error{Late, err.Error()}
 		}
-		return nil, &Error{Down, err.Error()}
+		return nil, nil, &Error{Down, err.Error()}
 	}
 	defer func() { _ = res.Body.Close() }()
 	raw, err := read(ctx, res)
@@ -165,10 +177,10 @@ func (p Provider) send(ctx context.Context, method, path, kind string, body io.R
 		if e := (*Error)(nil); !errors.As(err, &e) {
 			err = &Error{Late, err.Error()}
 		}
-		return nil, err
+		return nil, nil, err
 	}
 	if res.StatusCode/100 == 2 {
-		return raw, nil
+		return raw, res.Header, nil
 	}
 	said := string(raw[:min(len(raw), 300)])
 	why := Down
@@ -186,7 +198,7 @@ func (p Provider) send(ctx context.Context, method, path, kind string, body io.R
 	if strings.Contains(said, "insufficient_quota") || strings.Contains(said, "billing_hard_limit") {
 		why = NoCredit
 	}
-	return nil, &Error{why, fmt.Sprintf("%d: %s", res.StatusCode, said)}
+	return nil, nil, &Error{why, fmt.Sprintf("%d: %s", res.StatusCode, said)}
 }
 
 // read is what res says.

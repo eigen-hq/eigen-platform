@@ -1,20 +1,8 @@
-Until then, type your question.
-  Tipp deine Frage solange ein.
-
 This recording is too long
   Diese Aufnahme ist zu lang
 
 Say it in two parts.
   Sag es in zwei Teilen.
-
-The recording did not arrive
-  Die Aufnahme ist nicht angekommen
-
-The connection broke off.
-  Die Verbindung ist abgebrochen.
-
-Say it again.
-  Sprich es noch einmal.
 
 I heard nothing
   Ich habe nichts gehört
@@ -25,11 +13,14 @@ The recording is empty.
 Check the microphone, then say it again.
   Prüfe das Mikrofon, und sag es noch einmal.
 
+The connection broke off.
+  Die Verbindung ist abgebrochen.
+
+Say it again.
+  Sprich es noch einmal.
+
 The speech model does not answer
   Die Spracherkennung antwortet nicht
-
-I could not turn this into words
-  Daraus konnte ich keinen Text machen
 
 The speech model sent an error.
   Die Spracherkennung hat einen Fehler gemeldet.

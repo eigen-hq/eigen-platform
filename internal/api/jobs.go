@@ -15,7 +15,8 @@ import (
 
 // Who does what of the cell's AI (E-1730): thinking, quick work, pictures and
 // films. Whoever connects one provider is done: each job is done by what that
-// provider can do. An admin may name the models of a job, in turn or shared.
+// provider can do, and what is said and read aloud stays with the cell's own
+// models (E-1732). An admin may name the models of a job, in turn or shared.
 
 // jobView is one job and who does it.
 type jobView struct {
@@ -37,6 +38,8 @@ type jobModel struct {
 	// runs itself.
 	Provider string `json:"provider,omitempty"`
 	Weight   int    `json:"weight,omitempty"`
+	// Voice is who reads aloud, where somebody chose.
+	Voice string `json:"voice,omitempty"`
 }
 
 // The lines of models that make good pictures and films, the best first
@@ -54,7 +57,7 @@ var (
 
 // kindOf is what a model has to be for a job.
 func kindOf(job string) string {
-	return map[string]string{cell.JobImage: cell.ModelDraws, cell.JobVideo: cell.ModelFilms}[job]
+	return map[string]string{cell.JobImage: cell.ModelDraws, cell.JobVideo: cell.ModelFilms, cell.JobListen: cell.ModelHears, cell.JobSpeak: cell.ModelSpeaks}[job]
 }
 
 // pickMedia is the model of os that does job by itself, "" for none.
@@ -93,8 +96,14 @@ func (s *Server) whoDoes(ctx context.Context, v cell.ModelsView) ([]jobView, err
 		switch {
 		case chosen:
 			for _, x := range way.Models {
-				j.Models = append(j.Models, jobModel{Model: x.Model, Provider: providerOf(x.Model), Weight: x.Weight})
+				j.Models = append(j.Models, jobModel{Model: x.Model, Provider: providerOf(x.Model), Weight: x.Weight, Voice: x.Voice})
 			}
+		case cell.OwnVoice(job) != "":
+			if e := s.voiceAway(ctx, v, job); e != nil && !strings.HasSuffix(e.Code, "-starts") {
+				j.Missing, j.Next = e.Msg+".", "Choose a model of your AI provider, or switch it on under Machines."
+				break
+			}
+			j.Models = []jobModel{{Model: cell.OwnVoice(job)}}
 		case cell.JobAlias(job) != "":
 			for _, m := range v.Serving(job) {
 				j.Models = append(j.Models, jobModel{Model: m, Provider: providerOf(m)})
@@ -113,7 +122,7 @@ func (s *Server) whoDoes(ctx context.Context, v cell.ModelsView) ([]jobView, err
 				}
 			}
 		}
-		if len(j.Models) == 0 {
+		if len(j.Models) == 0 && j.Missing == "" {
 			j.Missing, j.Next = missing(job, v)
 		}
 		out = append(out, j)
@@ -162,7 +171,7 @@ func (s *Server) getModelJobs(w http.ResponseWriter, r *http.Request, _ *Caller)
 func (s *Server) setModelJob(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	ctx, job := r.Context(), r.PathValue("job")
 	if !slices.Contains(cell.Jobs, job) {
-		return errorf(http.StatusNotFound, "There is no job of this name for AI | There are thinking, quick work, pictures and videos. | See who does what (getModelJobs) | raw: %s", job)
+		return errorf(http.StatusNotFound, "There is no job of this name for AI | There are thinking, quick work, pictures, videos, listening and reading aloud. | See who does what (getModelJobs) | raw: %s", job)
 	}
 	var way cell.Way
 	if err := readJSON(r, &way); err != nil {
@@ -251,7 +260,7 @@ func (s *Server) fits(job string, p cell.ProviderView, told cell.Offered, model 
 	want := cmp.Or(kindOf(job), cell.ModelChats)
 	if k := os[i].Kind; k != "" && k != want {
 		return &Error{Status: http.StatusBadRequest, Code: "ai-model", Msg: "This model does not do that", Detail: map[string]string{
-			cell.ModelDraws: "It makes pictures.", cell.ModelFilms: "It makes videos.", cell.ModelEmbeds: "It only helps to search.", cell.ModelChats: "It reads and writes text."}[k],
+			cell.ModelDraws: "It makes pictures.", cell.ModelFilms: "It makes videos.", cell.ModelHears: "It writes down what is said.", cell.ModelSpeaks: "It reads aloud.", cell.ModelOther: "It does another job.", cell.ModelEmbeds: "It only helps to search.", cell.ModelChats: "It reads and writes text."}[k],
 			Next: []Step{{Text: "Pick one for this job.", Operation: "getOfferedModels"}}, Raw: model + " is " + k + ", not " + want}
 	}
 	return nil

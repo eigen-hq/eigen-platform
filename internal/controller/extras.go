@@ -157,9 +157,14 @@ func extraModes(ctx context.Context, c client.Client) (map[string]string, error)
 		return nil, err
 	}
 	speaks := slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Spec.Needs.Speech })
+	var models corev1.Secret
+	if err := c.Get(ctx, system(cell.ModelSettings), &models); client.IgnoreNotFound(err) != nil {
+		return nil, err
+	}
+	ways := cell.ReadModels(models.Data).Ways
 	out := map[string]string{}
 	for _, x := range cell.ExtraServices {
-		out[x.Name] = cell.ExtraMode(cm.Data[x.Name], speaks)
+		out[x.Name] = cell.ExtraMode(cm.Data[x.Name], speaks && !cell.Spared(ways, x.Name))
 	}
 	return out, nil
 }

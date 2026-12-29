@@ -114,3 +114,49 @@ func TestModelsConfigOnlyOwn(t *testing.T) {
 		t.Errorf("answers for %+v", conf.LLM.VirtualModels)
 	}
 }
+
+// Where an admin named who listens, an app's recordings go to the API, with
+// the app's account over whatever it says itself; what it has read aloud stays
+// with the cell's voice (E-1732).
+func TestModelsConfigSound(t *testing.T) {
+	m := waysModels(func(n string) string { return "https://" + n + ".example.com/api/v1" })
+	m.Ways[cell.JobListen] = cell.Way{Models: []cell.WayModel{{Model: "one/whisper-1"}}}
+	raw, err := modelsConfig(m, []modelsKey{{account: "app-notes", key: []byte("n"), app: "notes", speech: true}, {account: "app-wiki", key: []byte("w"), app: "wiki"}}, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var conf struct {
+		LLM struct {
+			Models []struct {
+				Name   string
+				Params struct {
+					BaseURL string `json:"baseUrl"`
+				}
+				RequestHeaders struct{ Set map[string]string } `json:"requestHeaders"`
+				Authorization  struct{ Rules []struct{ Allow string } }
+			}
+		}
+	}
+	if err := yaml.Unmarshal(raw, &conf); err != nil {
+		t.Fatal(err)
+	}
+	to := map[string][]string{}
+	for _, x := range conf.LLM.Models {
+		for _, r := range x.Authorization.Rules {
+			if !strings.Contains(r.Allow, "/v1/audio/") {
+				continue
+			}
+			if strings.Contains(r.Allow, "app-wiki") {
+				t.Errorf("an app without speech: %s", r.Allow)
+			}
+			to[x.Name] = append(to[x.Name], x.Params.BaseURL+" "+x.RequestHeaders.Set[cell.AccountHeader]+" "+r.Allow[strings.LastIndex(r.Allow, "/"):])
+		}
+	}
+	api, voice := "http://"+cell.MediaHost+cell.SoundPath+" app-notes /transcriptions\"", cell.VoiceURL+"  /speech\""
+	if got := strings.Join(to["*"], ", "); got != api+", "+voice {
+		t.Errorf("by its path: %s", got)
+	}
+	if to[cell.TranscriptionModel][0] != api || to[cell.SpeechModel][0] != voice {
+		t.Errorf("by its name: %v", to)
+	}
+}

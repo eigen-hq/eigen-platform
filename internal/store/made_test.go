@@ -14,6 +14,7 @@ type made interface {
 	EndMade(ctx context.Context, m Made, model string, data []byte) (bool, error)
 	MadeOf(ctx context.Context, id string, whole bool) (Made, []byte, error)
 	Making(ctx context.Context) ([]Made, error)
+	Book(ctx context.Context, m Made, model string) error
 	PruneMade(ctx context.Context, now time.Time) error
 	GatewaySpent(ctx context.Context, since time.Time) ([]GatewayUsage, error)
 }
@@ -75,6 +76,28 @@ func testMade(t *testing.T, db made) {
 	}
 	if m, data, err := db.MadeOf(ctx, "1", true); err != nil || m.State != MadeDone || m.Type != "image/png" || m.Owner != "lea" || !bytes.Equal(data, []byte("png")) {
 		t.Fatalf("read: %+v %q %v", m, data, err)
+	}
+	// What nothing is kept of is booked all the same, each time.
+	for range 2 {
+		if err := db.Book(ctx, Made{Account: "person-lea", Micros: 90}, "made/one/whisper"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Book(ctx, Made{Account: "person-lea"}, "made/one/whisper"); err != nil {
+		t.Fatal(err)
+	}
+	used, err = db.GatewaySpent(ctx, time.Now().Add(-time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var heard int64
+	for _, u := range used {
+		if u.Account == "person-lea" && u.Model == "made/one/whisper" {
+			heard += u.Output
+		}
+	}
+	if heard != 180 {
+		t.Errorf("booked %d of 180: %+v", heard, used)
 	}
 	if err := db.PruneMade(ctx, time.Now().Add(MadeKept+time.Hour)); err != nil {
 		t.Fatal(err)

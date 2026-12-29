@@ -244,6 +244,7 @@ type Server struct {
 	rests        resting
 	// mediaWork are the pictures and films being made for a request.
 	mediaWork sync.WaitGroup
+	sounds    soundsDue
 	// Traces keeps what apps got of the agents' traces (E-774).
 	Traces Traces
 	// Lookups keeps the outside names the cell's DNS answered (E-512); nil

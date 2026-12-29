@@ -12,9 +12,10 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { bare, host, type Provider } from "./askers";
-  import JobIcon, { JOB, type Job } from "./JobIcon.svelte";
+  import JobIcon, { JOB, OWN, type Job } from "./JobIcon.svelte";
   import TryPicture from "./TryPicture.svelte";
-  import { pretty } from "./words";
+  import TryVoice from "./TryVoice.svelte";
+  import { ofCell, pretty } from "./words";
 
   type S = components["schemas"];
   let { job, providers, offers, cell, save, onclose, onadd }: { job: Job; providers: Provider[]; offers: S["OfferedModels"][]; cell: S["CellModel"][]; /** Throws why it was refused. */ save: (job: Job["job"], way: S["ModelWay"]) => Promise<void>; onclose: () => void; onadd: () => void } = $props();
@@ -24,20 +25,21 @@
   // svelte-ignore state_referenced_locally
   let share = $state<"turn" | "share">(job.share ? "share" : "turn");
   // svelte-ignore state_referenced_locally
-  let models = $state(job.models.map((m) => ({ model: m.model, weight: m.weight || Math.round(100 / job.models.length) })));
+  let models = $state(job.models.map((m) => ({ model: m.model, weight: m.weight || Math.round(100 / job.models.length), voice: m.voice ?? "" })));
   let looking = $state(false);
   let find = $state("");
   let saving = $state(false);
   let failed = $state<unknown>(null);
 
-  const KIND: Record<Job["job"], string> = { think: "chat", quick: "chat", image: "image", video: "video" };
-  type Pick = { model: string; from: string; price: string };
+  const KIND: Record<Job["job"], string> = { think: "chat", quick: "chat", image: "image", video: "video", listen: "transcription", speak: "speech" };
+  type Pick = { model: string; from: string; price: string; voices?: string[] };
   const all = $derived.by((): Pick[] => {
-    const out: Pick[] = [];
+    const own = OWN[job.job];
+    const out: Pick[] = own ? [{ model: own, from: "Free", price: "Stays in your cell" }] : [];
     for (const p of providers) {
       for (const m of offers.find((o) => o.name === p.name)?.models ?? []) {
         if (m.kind !== KIND[job.job] && m.kind) continue;
-        out.push({ model: `${p.name}/${m.name}`, from: host(p), price: m.picture != null ? `about ${m.picture.toLocaleString("en", { style: "currency", currency: "USD", maximumFractionDigits: 3 })} a picture` : m.output != null ? perMillion(m) : "" });
+        out.push({ model: `${p.name}/${m.name}`, from: host(p), voices: m.voices, price: m.picture != null ? `about ${m.picture.toLocaleString("en", { style: "currency", currency: "USD", maximumFractionDigits: 3 })} a picture` : m.minute != null ? `about ${Math.max(m.minute, 0.001).toLocaleString("en", { style: "currency", currency: "USD", maximumFractionDigits: 3 })} a minute` : m.output != null ? perMillion(m) : "" });
       }
     }
     if (KIND[job.job] === "chat") for (const c of cell) if (!c.embeddings) out.push({ model: c.model, from: "Your own cell", price: "Free per question" });
@@ -53,7 +55,10 @@
   const part = (w: number) => Math.round((w / sum) * 100);
 
   function add(x: Pick) {
-    models.push({ model: x.model, weight: Math.max(1, Math.round(sum / Math.max(1, models.length))) });
+    const m = { model: x.model, weight: Math.max(1, Math.round(sum / Math.max(1, models.length))), voice: "" };
+    // The cell's own stands in for a provider, and not the other way round.
+    const own = models.findIndex((y) => ofCell(y.model));
+    models.splice(own < 0 ? models.length : own, 0, m);
     looking = false;
     find = "";
   }
@@ -66,8 +71,10 @@
   const way = $derived.by((): S["ModelWay"] => {
     if (how === "auto") return {};
     const shared = share === "share" && models.length > 1;
-    return { share: shared, models: models.map((m) => ({ model: m.model, ...(shared && { weight: Math.max(1, Math.min(100, part(m.weight))) }) })) };
+    return { share: shared, models: models.map((m) => ({ model: m.model, ...(m.voice && { voice: m.voice }), ...(shared && { weight: Math.max(1, Math.min(100, part(m.weight))) }) })) };
   });
+  // Where what is said, or read, goes.
+  const outside = $derived(OWN[job.job] && how === "own" ? [...new Set(models.filter((m) => !ofCell(m.model)).map((m) => from(m.model)))] : []);
   // What is tried is what is saved.
   // svelte-ignore state_referenced_locally
   const saved = JSON.stringify(way);
@@ -86,7 +93,7 @@
 </script>
 
 {#snippet logo(model: string, size = 32)}
-  {#if model.startsWith("cell-")}<span class="home" style:width="{size}px" style:height="{size}px"><Icon name="home" size={size / 2} /></span>{:else}<AppIcon title={pretty(model)} mark={mark(modelLogo(bare(model)))} {size} />{/if}
+  {#if model.startsWith("cell-") || ofCell(model)}<span class="home" style:width="{size}px" style:height="{size}px"><Icon name="home" size={size / 2} /></span>{:else}<AppIcon title={pretty(model)} mark={mark(modelLogo(bare(model)))} {size} />{/if}
 {/snippet}
 
 {#snippet named(model: string)}<span class="n"><b>{pretty(model)}</b><small>{[from(model), of(model)?.price].filter(Boolean).join(" · ")}</small></span>{/snippet}
@@ -115,6 +122,7 @@
       <ol>
         {#each job.models as m, i (m.model)}
           <li>{#if i}<small class="then">if it fails</small>{/if}<div class="m">{@render logo(m.model)}{@render named(m.model)}</div></li>
+        {:else}<li class="off">{job.missing}</li>
         {/each}
       </ol>
     {:else if how === "own"}
@@ -141,6 +149,12 @@
                 <button type="button" class="b ic" disabled={saving} onclick={() => models.splice(i, 1)} aria-label="Take out {pretty(m.model)}"><Icon name="x" size={14} /></button>
               </span>
               {#if share === "share" && models.length > 1}<input class="w" type="range" min="5" max="95" step="5" value={part(m.weight)} oninput={(e) => set(i, e.currentTarget.valueAsNumber)} disabled={saving} aria-label="Part of {pretty(m.model)}" aria-valuetext="{part(m.weight)}%" />{/if}
+              {#if job.job === "speak" && !ofCell(m.model)}
+                {@const voices = of(m.model)?.voices}
+                <label class="v"
+                  ><span>Voice</span>{#if voices?.length}<select bind:value={m.voice} disabled={saving}><option value="">{voices[0]}</option>{#each voices.slice(1) as v (v)}<option value={v}>{v}</option>{/each}{#if m.voice && !voices.includes(m.voice)}<option value={m.voice}>{m.voice}</option>{/if}</select>{:else}<input bind:value={m.voice} placeholder="alloy" maxlength="100" autocomplete="off" spellcheck="false" disabled={saving} />{/if}</label
+                >
+              {/if}
             </div>
           </li>
         {/each}
@@ -157,7 +171,10 @@
         </div>
       {:else if models.length < 8 && all.length > models.length}
         <button type="button" class="more" onclick={() => (looking = true)}><Icon name="plus" size={16} />Add another model</button>
+      {:else if OWN[job.job] && all.length === 1}
+        <button type="button" class="more" onclick={onadd}><Icon name="plus" size={16} />Connect a provider</button>
       {/if}
+      {#if outside.length}<p class="to">{job.job === "listen" ? `What people say goes to ${outside.join(", ")}.` : `What is read aloud goes to ${outside.join(", ")}.`}</p>{/if}
     {/if}
     {#if failed}<Failure error={failed} doing="changing the models" />{/if}
     <div class="acts">
@@ -165,6 +182,7 @@
       <button type="button" class="b" onclick={onclose}>Cancel</button>
     </div>
     {#if job.job === "image" && job.models.length && JSON.stringify(way) === saved}<TryPicture />{/if}
+    {#if job.job === "speak" && job.models.length && JSON.stringify(way) === saved}<TryVoice />{/if}
   {/if}
 </form>
 
@@ -305,6 +323,23 @@
     border: 0;
     background: none;
     accent-color: var(--ink);
+  }
+  .off,
+  .to {
+    margin: 0;
+    font-size: var(--t-sm);
+    color: var(--mute);
+  }
+  .v {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+  .v span {
+    font-size: var(--t-sm);
+    color: var(--mute);
   }
   .find {
     display: grid;

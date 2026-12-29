@@ -2,12 +2,15 @@
   // A job of the cell's AI (E-1730), by its sign and in words.
   import type { components } from "../../lib/api/schema";
   export type Job = components["schemas"]["ModelJob"];
-  export const JOB: Record<Job["job"], string> = { think: "Thinking", quick: "Quick work", image: "Pictures", video: "Videos" };
+  export const JOB: Record<Job["job"], string> = { think: "Thinking", quick: "Quick work", image: "Pictures", video: "Videos", listen: "Dictation", speak: "Reading aloud" };
+  /** The jobs with sound, which the cell's own models do unless somebody chose others (E-1732). */
+  export const OWN: Partial<Record<Job["job"], string>> = { listen: "speech-to-text", speak: "text-to-speech" };
 </script>
 
 <script lang="ts">
   import Icon from "@cell/ui/Icon.svelte";
   let { job, size = 18 }: { job: Job["job"]; size?: number } = $props();
+  const SIGN: Partial<Record<Job["job"], "ai" | "mic" | "aloud">> = { think: "ai", listen: "mic", speak: "aloud" };
   // Two signs the shared set does not have: Phosphor's image and video-camera (MIT).
   const own: Partial<Record<Job["job"], string>> = {
     image:
@@ -17,7 +20,7 @@
   };
 </script>
 
-{#if own[job]}<svg viewBox="0 0 256 256" width={size} height={size} fill="currentColor" aria-hidden="true"><path d={own[job]} /></svg>{:else}<Icon name={job === "think" ? "ai" : "chat"} {size} />{/if}
+{#if own[job]}<svg viewBox="0 0 256 256" width={size} height={size} fill="currentColor" aria-hidden="true"><path d={own[job]} /></svg>{:else}<Icon name={SIGN[job] ?? "chat"} {size} />{/if}
 
 <style>
   svg {

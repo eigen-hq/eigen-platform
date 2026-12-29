@@ -820,9 +820,10 @@ function offered(c: Cell, p: { name: string; provider: string; baseUrl?: string;
 /** Who does what (E-1730), as internal/api/jobs.go has it. */
 function modelJobs(c: Cell): S["ModelJob"][] {
   const name = (p: S["ModelProviderView"], m: string) => ({ model: p.provider === "cell" ? m : `${p.name}/${m}`, ...(p.provider !== "cell" && { provider: p.name }) });
-  return (["think", "quick", "image", "video"] as const).map((job) => {
+  return (["think", "quick", "image", "video", "listen", "speak"] as const).map((job) => {
     const way = c.models.ways?.[job];
-    if (way?.models?.length) return { job, automatic: false, share: !!way.share, models: way.models };
+    if (way?.models?.length) return { job, automatic: false, share: !!way.share, models: way.models.map((m) => ({ ...m, ...(m.model.includes("/") && { provider: m.model.split("/")[0]! }) })) };
+    if (job === "listen" || job === "speak") return { job, automatic: true, share: false, models: [{ model: job === "listen" ? "speech-to-text" : "text-to-speech" }] };
     const models = c.models.providers.flatMap((p) => {
       if (job === "think" || job === "quick") return [name(p, (job === "quick" && p.fast) || p.model)];
       const m = p.provider === "openai" && offered(c, p)[job];

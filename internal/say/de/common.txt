@@ -144,6 +144,9 @@ Check what you entered.
 Checking the packages again: {error}
   Die Pakete werden erneut geprüft: {error}
 
+Choose another model under AI.
+  Wähle unter KI ein anderes Modell.
+
 Choose another one.
   Wähle etwas anderes.
 
@@ -152,6 +155,9 @@ Choose one from the list.
 
 Choose one of the two.
   Wähle eine der beiden.
+
+Choose one of them.
+  Wähle eins davon.
 
 Choose one.
   Wähle etwas aus.
@@ -233,6 +239,9 @@ I cannot pick this up where it stopped
 
 I cannot tell whose mail passwords are still being switched off
   Ich kann gerade nicht sagen, wessen Mail-Passwörter noch abgeschaltet werden
+
+I could not turn this into words
+  Daraus konnte ich keinen Text machen
 
 I do not speak this language yet
   Diese Sprache spreche ich noch nicht
@@ -354,6 +363,9 @@ It worked for seven days.
 
 It works once, and waits half a day.
   Sie gilt einen halben Tag und nur einmal.
+
+Leave it out.
+  Lass es weg.
 
 Load the page again.
   Lade die Seite neu.
@@ -652,6 +664,9 @@ Take some out.
 Take them off one of the two.
   Streich die Person von einer der beiden.
 
+Tell me what this is about.
+  Schreib mir, worum es geht.
+
 Text
   Text
 
@@ -699,6 +714,9 @@ The app {name}
 
 The cell has no AI model yet: an admin adds one on the AI page.
   Noch gibt es hier kein KI-Modell. Ein Admin fügt unter „KI“ eins hinzu.
+
+The cell is still starting.
+  Die Plattform startet noch.
 
 The cell runs no mail server of its own
   Hier läuft kein eigener Mailserver
@@ -776,8 +794,14 @@ The reason is too long
 The record of what happened cannot be read right now
   Das Aktivitätsprotokoll lässt sich gerade nicht lesen
 
+The recording did not arrive
+  Die Aufnahme ist nicht angekommen
+
 The value for {name} is empty or too long
   Der Wert für {name} ist leer oder zu lang
+
+The voice did not answer
+  Die Stimme hat nicht geantwortet
 
 There is already an app of this name
   Eine App mit diesem Namen gibt es schon

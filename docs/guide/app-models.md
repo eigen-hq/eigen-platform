@@ -37,8 +37,8 @@ With Langfuse in the cell, an admin can have every question to the app's AI and 
 
 - The first name also answers any name the app sends that it did not declare, so software with a model name of its own still works.
 - On AI, `https://console.{{domain}}/ai`, the picture draws which model answers each agent, app and key, and what each spent this month. **All of them ›** under **Who uses it** lists their tokens, with each one's models one click deeper.
-- Dictation and reading aloud run in the cell: recordings and text reach no provider. The speech model finds the language by itself; the voice reads German and English.
-- An app's budget covers all of its models (see Guide: Set budgets for AI). The speech model and the voice cost nothing and need no price. An app may use them 600 times an hour, so one stuck in a loop does not keep them busy for everyone; after that it waits for the next hour.
+- Dictation and reading aloud run in the cell: recordings and text reach no provider, unless an admin chose one for them (Guide: Choose the AI models). The speech model finds the language by itself; the voice reads German and English.
+- An app's budget covers all of its models (see Guide: Set budgets for AI). The cell's own speech model and voice cost nothing; a provider's count in the budget. An app may use them 600 times an hour, so one stuck in a loop does not keep them busy for everyone; after that it waits for the next hour.
 
 ## If it does not work
 

@@ -108,6 +108,7 @@ func run(log *slog.Logger) error {
 	pictures := &door{}
 	pictures.ready.Store(true)
 	mux.Handle("/v1/images/", pictures)
+	mux.Handle(cell.SoundPath+"/", pictures)
 	mux.Handle("/v1/videos", pictures)
 	mux.Handle("/v1/videos/", pictures)
 	// So does what the apps an admin looks into ask their models (E-777).

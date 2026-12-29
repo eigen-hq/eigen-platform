@@ -570,6 +570,13 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 			owner[m] = cmp.Or(owner[m], p)
 		}
 	}
+	for _, w := range mv.Ways {
+		for _, x := range w.Models {
+			if p, m, ok := strings.Cut(x.Model, "/"); ok && providers[p] != nil {
+				owner[m] = cmp.Or(owner[m], p)
+			}
+		}
+	}
 	for _, a := range apps {
 		for _, m := range a.Spec.Needs.Models {
 			if p, model, ok := strings.Cut(m.Model, "/"); ok && providers[p] != nil {
@@ -578,6 +585,7 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 		}
 	}
 	providerOf := func(model string) *boundaryProvider {
+		model = strings.TrimPrefix(model, cell.MadePrefix)
 		switch {
 		case strings.HasPrefix(model, cell.LocalModelPrefix), model == cell.TranscriptionModel, model == cell.SpeechModel:
 			return add(boundaryProvider{Name: "cell", Kind: cell.ProviderCell, Inside: true})

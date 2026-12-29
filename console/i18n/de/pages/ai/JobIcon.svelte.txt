@@ -6,3 +6,9 @@ Pictures
 
 Videos
   Videos
+
+Dictation
+  Diktieren
+
+Reading aloud
+  Vorlesen

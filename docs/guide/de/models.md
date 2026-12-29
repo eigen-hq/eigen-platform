@@ -1,7 +1,7 @@
 ---
 title: "Die KI-Modelle auswählen"
 summary: "Wähle den KI-Anbieter für Agenten und Apps, sein übliches und sein schnelles Modell, und erfahre, was er zu sehen bekommt."
-english: 97bfad43f913
+english: 701301a3fc19
 ---
 
 Die Agenten brauchen ein KI-Modell, bevor sie für dich arbeiten können. Du wählst den Anbieter dahinter: einen Dienst wie Anthropic oder ein offenes Modell, das die Plattform selbst betreibt. Bis es eines gibt, sagen das die Stellen, an denen du einen Agenten fragst, und führen zur Seite KI. Apps, Backups und Updates laufen ohne weiter.
@@ -43,7 +43,7 @@ Jeder Anbieter kann zwei Modelle haben. Das übliche macht die Arbeit der Agente
 
 ## Ein Modell je Aufgabe
 
-Die Seite KI zeigt vier Aufgaben: **Denken**, **Schnelle Arbeit**, **Bilder** und **Videos**. Jede steht auf **Automatisch**: Deine Anbieter machen sie in ihrer Reihenfolge, soweit sie es können. Lass es so, oder klicke auf eine Aufgabe und dann auf **Eigene Auswahl**:
+Die Seite KI zeigt sechs Aufgaben: **Denken**, **Schnelle Arbeit**, **Bilder**, **Videos**, **Diktieren** und **Vorlesen**. Jede steht auf **Automatisch**: Deine Anbieter machen sie in ihrer Reihenfolge, soweit sie es können. Diktieren und Vorlesen bleiben auf deiner eigenen Plattform und kosten nichts. Lass es so, oder klicke auf eine Aufgabe und dann auf **Eigene Auswahl**:
 
 - Ein Modell: Es macht diese Aufgabe allein.
 - **Nacheinander**: Fällt eines aus, übernimmt das nächste.
@@ -52,6 +52,8 @@ Die Seite KI zeigt vier Aufgaben: **Denken**, **Schnelle Arbeit**, **Bilder** un
 Bei einer Aufgabe, die keiner kann, steht **Anbieter verbinden**. Anthropic erstellt keine Bilder oder Videos, OpenAI erstellt Bilder, und OpenRouter hat mit einem Schlüssel Modelle vieler Hersteller, auch für Bilder und Videos.
 
 Unter **Bilder** erstellt **Ausprobieren** eines, und sein Preis zählt zum Budget. Die Agenten und dein eigener Assistent erstellen Bilder und Videos, wenn du sie darum bittest. Nur du kannst sie öffnen, und nach einer Woche werden sie gelöscht. Apps erreichen dieselben Modelle (Anleitung: Festlegen, welche Modelle eine App nutzt).
+
+Ein anderes Modell für **Diktieren** oder **Vorlesen** lohnt sich, wenn auf deinen Servern kein Platz für das eigene ist oder du eine andere Stimme willst. Was Menschen sagen oder was vorgelesen wird, geht dann an diesen Anbieter, auch aus deinen Apps, und zählt zum Budget. **Deine eigene Plattform** springt ein, wenn der Anbieter ausfällt, solange sie in der Liste steht. Diktierte Wörter kommen dann, sobald du aufhörst, nicht schon beim Sprechen. Unter **Vorlesen** wählst du die **Stimme**, und mit **Ausprobieren** hörst du sie. Die Stimme ist von einer KI; manche Anbieter wollen, dass du das den Menschen sagst, die sie hören.
 
 Ein Monatsabo von ChatGPT oder Claude ist kein Schlüssel: Beide erlauben ihre Abos nur in den eigenen Programmen. Dein eigener Assistent kann damit die Arbeit der Agenten machen (Anleitung: Deinen Assistenten die Arbeit der Agenten machen lassen).
 
@@ -62,9 +64,10 @@ Arbeitet ein Agent mit einem Anbieter außerhalb der Plattform, bekommt dieser:
 - was in der Aufgabe steht, und die angehängten Dateien;
 - was der Agent bei der Arbeit liest, etwa den Zustand einer App, einen Ausschnitt aus dem Log oder eine Notiz;
 - was eine App mit KI ihm schickt;
-- für ein Bild oder Video die Beschreibung und die Bilder, die als Vorlage dienen.
+- für ein Bild oder Video die Beschreibung und die Bilder, die als Vorlage dienen;
+- Aufnahmen und vorgelesene Texte, nur wenn du für **Diktieren** oder **Vorlesen** einen Anbieter gewählt hast.
 
-Sonst fügt die Plattform nichts hinzu. Passwörter und Schlüssel erreichen nie einen Anbieter: Agenten können sie nicht lesen. Soll alles auf der Plattform bleiben, wähle ein offenes Modell darauf. Die Seite KI zeigt beide Seiten unter **Was nie nach außen geht**. Spracheingabe und Vorlesen erreichen nie einen Anbieter.
+Sonst fügt die Plattform nichts hinzu. Passwörter und Schlüssel erreichen nie einen Anbieter: Agenten können sie nicht lesen. Soll alles auf der Plattform bleiben, wähle ein offenes Modell darauf. Die Seite KI zeigt beide Seiten unter **Was nie nach außen geht**.
 
 ## Gut zu wissen
 

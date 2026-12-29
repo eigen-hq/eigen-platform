@@ -3,7 +3,6 @@ package api
 import (
 	"bufio"
 	"context"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +16,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/media"
 )
 
 const (
@@ -37,9 +37,9 @@ const (
 	voiceEnglish = "en_US-ljspeech-high"
 )
 
-// speak reads a text aloud with the voice in the cell (E-210) and returns
-// it as WAV. The text goes to no model provider and is not kept.
-func (s *Server) speak(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+// speak reads a text aloud, with the voice in the cell (E-210) or with those
+// an admin named for it (E-1732), and returns it as WAV. It is not kept.
+func (s *Server) speak(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var in struct {
 		Text string `json:"text"`
 	}
@@ -53,25 +53,25 @@ func (s *Server) speak(w http.ResponseWriter, r *http.Request, _ *Caller) error 
 	if n := utf8.RuneCountInString(text); n > maxSpeech {
 		return errorf(http.StatusRequestEntityTooLarge, "This is too long to read aloud | It has %d characters, and %d is the most. | Read it on the screen instead.", n, maxSpeech)
 	}
-	if e := s.extraAway(r.Context(), cell.ReadAloud, "Reading aloud", "Until then, read the answer here."); e != nil {
-		return e
+	v, _, err := s.models(r.Context())
+	if err != nil {
+		return err
 	}
-	addr := s.TTS
-	if addr == "" {
-		addr = cell.TTSAddr
+	if e := s.voiceAway(r.Context(), v, cell.JobSpeak); e != nil {
+		return e
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), speakFor)
 	defer cancel()
-	wav, err := synthesize(ctx, addr, text, voiceFor(text))
+	wav, err := s.read(ctx, v, payer{account: cell.PersonAccountPrefix + c.Username, owner: c.Username}, text, "")
 	if err != nil {
-		return upstream(http.StatusBadGateway, err, "The voice did not answer")
+		return err
 	}
 	sendWAV(w, wav)
 	return nil
 }
 
-// sendWAV answers with a file of synthesize and closes it.
-func sendWAV(w http.ResponseWriter, wav *os.File) {
+// sendWAV answers with a sound and closes it.
+func sendWAV(w http.ResponseWriter, wav io.ReadSeekCloser) {
 	defer func() { _ = wav.Close() }()
 	size, err := wav.Seek(0, io.SeekEnd)
 	if err == nil {
@@ -86,6 +86,15 @@ func sendWAV(w http.ResponseWriter, wav *os.File) {
 	// A copy that breaks off leaves the answer short of its length, which
 	// the client sees; nobody else is there to tell.
 	_, _ = io.Copy(w, wav)
+}
+
+// ownVoice is the cell's voice an app asked for by its name, else the one for
+// the text's language.
+func ownVoice(asked, text string) string {
+	if asked == voiceGerman || asked == voiceEnglish {
+		return asked
+	}
+	return voiceFor(text)
 }
 
 // voiceFor picks the German voice for German text, else the English one.
@@ -203,7 +212,7 @@ func synthesize(ctx context.Context, addr, text, voice string) (_ *os.File, err 
 			if format.Rate <= 0 || format.Width <= 0 || format.Channels <= 0 {
 				return nil, errors.New("its sound came without a format")
 			}
-			if _, err := wav.WriteAt(waveHeader(format.Rate, format.Width, format.Channels, size), 0); err != nil {
+			if _, err := wav.WriteAt(media.WaveHeader(format.Rate, format.Width, format.Channels, size), 0); err != nil {
 				return nil, err
 			}
 			return wav, nil
@@ -215,26 +224,6 @@ func synthesize(ctx context.Context, addr, text, voice string) (_ *os.File, err 
 
 // wavHeader is the length of a WAV file's header.
 const wavHeader = 44
-
-// waveHeader makes size bytes of raw samples after it a WAV file, which
-// every browser plays.
-func waveHeader(rate, width, channels, size int) []byte {
-	h := make([]byte, wavHeader)
-	le := binary.LittleEndian
-	copy(h, "RIFF")
-	le.PutUint32(h[4:], uint32(36+size))
-	copy(h[8:], "WAVEfmt ")
-	le.PutUint32(h[16:], 16)
-	le.PutUint16(h[20:], 1) // PCM
-	le.PutUint16(h[22:], uint16(channels))
-	le.PutUint32(h[24:], uint32(rate))
-	le.PutUint32(h[28:], uint32(rate*width*channels))
-	le.PutUint16(h[32:], uint16(width*channels))
-	le.PutUint16(h[34:], uint16(8*width))
-	copy(h[36:], "data")
-	le.PutUint32(h[40:], uint32(size))
-	return h
-}
 
 // Voice answers the OpenAI speech API, POST /v1/audio/speech, with the
 // cell's voice at the Wyoming address addr (E-447). Apps reach it through
@@ -262,33 +251,13 @@ func Voice(addr string) http.Handler {
 // is WAV, the one format the voice gives, so another is refused instead
 // of mislabeled.
 func openAISpeech(r *http.Request, addr string) (*os.File, *Error) {
-	var in struct {
-		Input          string   `json:"input"`
-		Voice          any      `json:"voice"`
-		ResponseFormat string   `json:"response_format"`
-		Speed          *float64 `json:"speed"`
-	}
-	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil {
-		return nil, errorf(http.StatusBadRequest, "request body: %v", err)
-	}
-	text := strings.TrimSpace(in.Input)
-	switch {
-	case text == "":
-		return nil, errorf(http.StatusBadRequest, "Nothing is written yet | I need a few words to start. | Tell me what this is about.")
-	case utf8.RuneCountInString(text) > maxSpeech:
-		return nil, errorf(http.StatusRequestEntityTooLarge, "input has more than %d characters", maxSpeech)
-	case in.ResponseFormat != "" && in.ResponseFormat != "wav":
-		return nil, errorf(http.StatusBadRequest, "response_format %q: the cell's voice gives wav only", in.ResponseFormat)
-	case in.Speed != nil && *in.Speed != 1:
-		return nil, errorf(http.StatusBadRequest, "speed: the cell's voice reads at speed 1 only")
-	}
-	voice := voiceFor(text)
-	if v, ok := in.Voice.(string); ok && (v == voiceGerman || v == voiceEnglish) {
-		voice = v
+	text, asked, bad := speechAsk(r)
+	if bad != nil {
+		return nil, bad
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), speakFor)
 	defer cancel()
-	wav, err := synthesize(ctx, addr, text, voice)
+	wav, err := synthesize(ctx, addr, text, ownVoice(asked, text))
 	if err != nil {
 		return nil, upstream(http.StatusBadGateway, err, "The voice did not answer")
 	}

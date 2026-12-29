@@ -39,6 +39,7 @@
   import Duty from "./Duty.svelte";
   import DutySteps from "./DutySteps.svelte";
   import Jobs from "./Jobs.svelte";
+  import { OWN } from "./JobIcon.svelte";
   import type { Job } from "./JobIcon.svelte";
   import Keys from "./Keys.svelte";
   import Lend from "./Lend.svelte";
@@ -150,6 +151,8 @@
   const statement = $derived(
     reached ? "The budget is used up" : !bounded ? "Nothing limits what AI costs" : over ? "The budget will not quite last" : nearly ? "The budget is nearly used" : m?.end !== undefined ? "The budget is enough" : "Within the budget so far",
   );
+  // What is said stays here until an admin names somebody else for it (E-1732).
+  const speechStays = $derived(!(d?.jobs ?? []).some((j) => OWN[j.job] && j.models.some((m) => m.provider)));
   const outside = $derived((d?.models.providers ?? []).filter((p) => p.provider !== "cell"));
   // Anthropic's default address is https; another provider's says itself.
   const sealed = $derived(outside.every((p) => (p.baseUrl || "https://").startsWith("https://")));
@@ -256,7 +259,7 @@
   >
     {#snippet link()}<button class="lk" onclick={() => (deeper = "cell")}>{cellModels.length ? "Your models ›" : "Run one at home ›"}</button>{/snippet}
     <House
-      stays={[{ icon: "lock", title: "Passwords and keys" }, { icon: "mic", title: "Speech" }, ...cellModels.filter((c) => c.ready > 0).map((c) => ({ icon: "server" as const, title: pretty(c.name) }))]}
+      stays={[{ icon: "lock", title: "Passwords and keys" }, ...(speechStays ? [{ icon: "mic" as const, title: "Speech" }] : []), ...cellModels.filter((c) => c.ready > 0).map((c) => ({ icon: "server" as const, title: pretty(c.name) }))]}
       arrow={{ title: "The question", note: "and what was read for it", sealed }}
       out={outside.map((p) => ({ title: host(p), mark: mark(hostLogo(p)) }))}
     />
@@ -380,7 +383,7 @@
       lines={[
         phone.current && { key: "models", icon: "spark", name: "Models by task", is: d.models.providers[0] ? pretty(d.models.providers[0].model) : "none yet", body: modelPart, wide: true },
         phone.current && { key: "use", icon: "team", name: "Who uses it", is: unusual.length ? `${unusual[0]!.title} more than usual` : asking.length ? `${asking.length} this month` : "nobody yet", tone: unusual.length ? "warn" : undefined, body: askPart, wide: true },
-        { key: "stays", icon: "sec", name: "What never goes outside", is: outside.length ? "passwords, keys, speech" : "anything", body: staysPart, wide: true },
+        { key: "stays", icon: "sec", name: "What never goes outside", is: !outside.length ? "anything" : speechStays ? "passwords, keys, speech" : "passwords, keys", body: staysPart, wide: true },
         !!d.remote && { key: "agents", icon: "robot", name: "Outside agents", is: d.remote.length ? `${d.remote.length} connected` : "none", go: () => (deeper = "agents") },
         !!d.mcp && { key: "tools", icon: "tools", name: "Outside tools", is: failing.length ? `${failing[0]!.name} did not answer` : d.mcp.length ? `${d.mcp.length} connected` : "none", tone: failing.length ? "bad" : undefined, go: () => (deeper = "tools") },
       ]}

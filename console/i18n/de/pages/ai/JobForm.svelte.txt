@@ -1,5 +1,14 @@
+Free
+  Kostenlos
+
+Stays in your cell
+  Bleibt auf deiner Plattform
+
 about ${m.picture.toLocaleString("en", { style: "currency", currency: "USD", maximumFractionDigits: 3 })} a picture
   rund ${m.picture.toLocaleString("de-DE", { style: "currency", currency: "USD", maximumFractionDigits: 3 })} pro Bild
+
+about ${Math.max(m.minute, 0.001).toLocaleString("en", { style: "currency", currency: "USD", maximumFractionDigits: 3 })} a minute
+  rund ${Math.max(m.minute, 0.001).toLocaleString("de-DE", { style: "currency", currency: "USD", maximumFractionDigits: 3 })} pro Minute
 
 Your own cell
   Deine eigene Plattform
@@ -58,6 +67,12 @@ Take out {pretty(m.model)}
 Part of {pretty(m.model)}
   Anteil von {pretty(m.model)}
 
+Voice
+  Stimme
+
+alloy
+  alloy
+
 Find a model
   Modell suchen
 
@@ -66,6 +81,12 @@ No model of this name.
 
 Add another model
   Weiteres Modell hinzufügen
+
+What people say goes to ${outside.join(", ")}.
+  Was Menschen sagen, geht an ${outside.join(", ")}.
+
+What is read aloud goes to ${outside.join(", ")}.
+  Was vorgelesen wird, geht an ${outside.join(", ")}.
 
 changing the models
   das Ändern der Modelle
