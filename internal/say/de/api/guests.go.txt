@@ -134,9 +134,6 @@ Take the role from them first.
 Only people are from outside.
   Von außen kommen nur Personen.
 
-Leave it out.
-  Lass es weg.
-
 from outside, opens no app yet
   von außen, darf noch keine App öffnen
 

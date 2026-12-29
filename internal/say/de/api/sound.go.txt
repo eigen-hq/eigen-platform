@@ -1,0 +1,44 @@
+Until then, read the answer here.
+  Lies die Antwort bis dahin hier.
+
+Until then, type your question.
+  Tipp deine Frage solange ein.
+
+The AI is not ready yet
+  Die KI ist noch nicht bereit
+
+Say it again, or type it.
+  Sprich es noch einmal oder tippe es.
+
+I could not read this aloud
+  Das konnte ich nicht vorlesen
+
+Try again, or read it here.
+  Versuche es noch einmal oder lies es hier.
+
+The AI model does not take it.
+  Das KI-Modell nimmt es nicht an.
+
+The AI model gave an empty answer.
+  Das KI-Modell hat leer geantwortet.
+
+It is longer than your cell takes.
+  Es ist länger, als deine Plattform annimmt.
+
+Take a shorter part.
+  Nimm einen kürzeren Teil.
+
+It comes in a form, as the field file.
+  Sie kommt in einem Formular, im Feld file.
+
+The words come in no such form
+  In dieser Form gibt es den Text nicht
+
+There are json, verbose_json and text.
+  Es gibt json, verbose_json und text.
+
+There is no recording in this
+  Hier ist keine Aufnahme dabei
+
+I need a few words to start.
+  Zum Anfangen brauche ich ein paar Worte.

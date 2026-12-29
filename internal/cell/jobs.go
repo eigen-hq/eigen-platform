@@ -13,15 +13,40 @@ const (
 	JobQuick = "quick" // FastAlias: titles, sorting
 	JobImage = "image"
 	JobVideo = "video"
+	// What is said becomes text, and text is read aloud (E-1732): by the
+	// cell's own models, so that no voice leaves it, until an admin names
+	// others.
+	JobListen = "listen"
+	JobSpeak  = "speak"
 )
 
 // Jobs are all of them, as people read them.
-var Jobs = []string{JobThink, JobQuick, JobImage, JobVideo}
+var Jobs = []string{JobThink, JobQuick, JobImage, JobVideo, JobListen, JobSpeak}
 
 // JobAlias is the name the model gateway answers a job under, "" for a job
-// that MediaURL does.
+// that the API does.
 func JobAlias(job string) string {
 	return map[string]string{JobThink: ModelAlias, JobQuick: FastAlias}[job]
+}
+
+// OwnVoice is the name of the cell's own model for a job with sound, "" for
+// any other job.
+func OwnVoice(job string) string {
+	return map[string]string{JobListen: TranscriptionModel, JobSpeak: SpeechModel}[job]
+}
+
+// Outside tells whether a provider may do a job with sound: only where an
+// admin named one.
+func (v ModelsView) Outside(job string) bool {
+	return slices.ContainsFunc(v.Ways[job].Models, func(x WayModel) bool { return x.Model != OwnVoice(job) })
+}
+
+// Spared tells whether an extra has nothing to do, since an admin named others
+// for all of its job.
+func Spared(ways map[string]Way, extra string) bool {
+	job := map[string]string{VoiceInput: JobListen, ReadAloud: JobSpeak}[extra]
+	w := ways[job]
+	return len(w.Models) > 0 && !slices.ContainsFunc(w.Models, func(x WayModel) bool { return x.Model == OwnVoice(job) })
 }
 
 // Way is who does a job, where an admin chose (E-1730). None: automatic.
@@ -37,6 +62,9 @@ type Way struct {
 type WayModel struct {
 	Model  string `json:"model"`
 	Weight int    `json:"weight,omitempty"`
+	// Voice is who reads aloud, by the model's name for it; empty for its
+	// first one.
+	Voice string `json:"voice,omitempty"`
 }
 
 // ModelsWay starts the key of a job's Way in ModelSettings, as JSON.
@@ -45,6 +73,7 @@ const ModelsWay = "way."
 const (
 	maxWay    = 8
 	maxWeight = 100
+	maxVoice  = 100
 )
 
 // Check tells what is wrong with the way of job, or nil.
@@ -54,10 +83,14 @@ func (w Way) check(job string, m Models) error {
 	}
 	seen := map[string]bool{}
 	for _, x := range w.Models {
-		if !m.Names(x.Model) || JobAlias(job) == "" && strings.HasPrefix(x.Model, LocalModelPrefix) {
+		if x.Voice != "" && (job != JobSpeak || len(x.Voice) > maxVoice) {
+			return Unfit("This voice does not fit | Only a model that reads aloud has one, with a short name. | Leave it out. | raw: %s", x.Voice)
+		}
+		own := OwnVoice(job) != "" && x.Model == OwnVoice(job)
+		if !own && !m.Names(x.Model) || JobAlias(job) == "" && strings.HasPrefix(x.Model, LocalModelPrefix) {
 			return Unfit("There is no model of this name for the job | None of your providers has it. | Pick one from the list. | raw: %s for %s", x.Model, job)
 		}
-		if p, _, ok := strings.Cut(x.Model, "/"); ok && JobAlias(job) == "" && m.Provider(p).Provider != ProviderOpenAI {
+		if p, _, ok := strings.Cut(x.Model, "/"); ok && !own && JobAlias(job) == "" && m.Provider(p).Provider != ProviderOpenAI {
 			return Unfit("%s does not do this job | It reads and writes text. | Pick a model of another provider.", p)
 		}
 		if seen[x.Model] {
@@ -97,7 +130,9 @@ func (m *Models) PruneWays(gone func(model string) bool) (changed []string) {
 		if !ok {
 			continue
 		}
-		left := slices.DeleteFunc(slices.Clone(w.Models), func(x WayModel) bool { return !m.Names(x.Model) || gone != nil && gone(x.Model) })
+		left := slices.DeleteFunc(slices.Clone(w.Models), func(x WayModel) bool {
+			return x.Model != OwnVoice(job) && !m.Names(x.Model) || gone != nil && gone(x.Model)
+		})
 		if len(left) != len(w.Models) {
 			changed = append(changed, job)
 			w = Way{Models: left, Share: w.Share && len(left) > 1}
@@ -149,11 +184,14 @@ const (
 	// ProvidersURL and a provider's name is where the platform alone reaches
 	// that provider's own API.
 	ProvidersURL = "http://cell-models." + SystemNamespace + ".svc.cluster.local:3001/to/"
+	// SoundPath is where the gateway sends an app's recordings and texts on
+	// MediaHost where an admin named who does the job (E-1732).
+	SoundPath = "/sound/v1"
 	// MediaHost is the API's port only the gateway reaches, AccountHeader
 	// who asks there: the gateway sets it over whatever a caller sent.
 	MediaHost     = "cell-api." + SystemNamespace + ".svc.cluster.local:8081"
 	AccountHeader = "X-Cell-Account"
-	// MadePrefix starts the name of a picture's or a film's model in what
+	// MadePrefix starts the name of a picture's, a film's or a voice's model in what
 	// the cell's AI spent: such a one costs an amount, not tokens. Each
 	// millionth of a US dollar counts as one token written.
 	MadePrefix = "made/"

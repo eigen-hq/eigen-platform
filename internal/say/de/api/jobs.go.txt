@@ -1,3 +1,6 @@
+Choose a model of your AI provider, or switch it on under Machines.
+  Wähle ein Modell deines KI-Anbieters oder schalte es auf der Seite Server ein.
+
 None of your AI providers makes pictures.
   Keiner deiner KI-Anbieter erstellt Bilder.
 
@@ -19,8 +22,8 @@ Connect a provider.
 There is no job of this name for AI
   Diese Aufgabe gibt es für die KI nicht
 
-There are thinking, quick work, pictures and videos.
-  Es gibt Denken, schnelle Arbeit, Bilder und Videos.
+There are thinking, quick work, pictures, videos, listening and reading aloud.
+  Es gibt Denken, Schnelle Arbeit, Bilder, Videos, Diktieren und Vorlesen.
 
 See who does what.
   Sieh nach, welches Modell was macht.
@@ -42,6 +45,15 @@ It makes pictures.
 
 It makes videos.
   Es erstellt Videos.
+
+It writes down what is said.
+  Es schreibt auf, was gesagt wird.
+
+It reads aloud.
+  Es liest vor.
+
+It does another job.
+  Es hat eine andere Aufgabe.
 
 It only helps to search.
   Es hilft nur bei der Suche.

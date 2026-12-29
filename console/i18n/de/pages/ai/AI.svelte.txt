@@ -331,6 +331,9 @@ ${asking.length} this month
 passwords, keys, speech
   Passwörter, Schlüssel, Gesprochenes
 
+passwords, keys
+  Passwörter, Schlüssel
+
 ${d.remote.length} connected
   ${d.remote.length} verbunden
 

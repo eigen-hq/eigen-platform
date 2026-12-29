@@ -2,11 +2,13 @@ package store
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Made is a picture or a film the cell had made (E-1731), without its data.
@@ -98,18 +100,36 @@ func (d *DB) EndMade(ctx context.Context, m Made, model string, data []byte) (en
 			return err
 		}
 		ended = true
-		switch {
-		case m.Micros <= 0:
-			return nil
-		case m.Agent != "":
-			_, err = tx.Exec(ctx, `insert into model_usage (task, seq, call_id, agent, model, input_tokens, output_tokens, requester)
-				values ($1, 0, $2, $3, $4, 0, $5, $6) on conflict do nothing`, m.Task, m.ID, m.Agent, model, m.Micros, m.Requester)
-		default:
-			_, err = tx.Exec(ctx, "insert into gateway_usage (account, model, input_tokens, output_tokens) values ($1, $2, 0, $3)", m.Account, model, m.Micros)
-		}
-		return err
+		return book(ctx, tx, m, model)
 	})
 	return ended && err == nil, err
+}
+
+// Book books what m cost for who pays, as model, where nothing is kept of it:
+// what was heard or read aloud (E-1732).
+func (d *DB) Book(ctx context.Context, m Made, model string) error {
+	if err := d.migrate(ctx); err != nil {
+		return err
+	}
+	if m.ID == "" {
+		m.ID = rand.Text()
+	}
+	return book(ctx, d.pool, m, model)
+}
+
+func book(ctx context.Context, to interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}, m Made, model string) (err error) {
+	switch {
+	case m.Micros <= 0:
+		return nil
+	case m.Agent != "":
+		_, err = to.Exec(ctx, `insert into model_usage (task, seq, call_id, agent, model, input_tokens, output_tokens, requester)
+			values ($1, 0, $2, $3, $4, 0, $5, $6) on conflict do nothing`, m.Task, m.ID, m.Agent, model, m.Micros, m.Requester)
+	default:
+		_, err = to.Exec(ctx, "insert into gateway_usage (account, model, input_tokens, output_tokens) values ($1, $2, 0, $3)", m.Account, model, m.Micros)
+	}
+	return err
 }
 
 // MadeOf is the one of id, with its data if asked.
@@ -202,15 +222,21 @@ func (m *Memory) EndMade(ctx context.Context, x Made, model string, data []byte)
 		o.State, o.Why, o.Micros, o.Type, o.Model, o.data = x.State, x.Why, x.Micros, x.Type, x.Model, data
 	}
 	m.mu.Unlock()
-	switch {
-	case o == nil:
+	if o == nil {
 		return false, nil
-	case x.Micros <= 0:
-		return true, nil
-	case x.Agent != "":
-		return true, m.RecordUsage(ctx, Usage{Task: x.Task, Call: x.ID, Agent: x.Agent, Model: model, Requester: x.Requester, Tokens: Tokens{Output: x.Micros}})
 	}
-	return true, m.RecordGatewayUsage(ctx, []GatewayUsage{{Account: x.Account, Model: model, Tokens: Tokens{Output: x.Micros}}})
+	return true, m.Book(ctx, x, model)
+}
+
+// Book is DB.Book.
+func (m *Memory) Book(ctx context.Context, x Made, model string) error {
+	switch {
+	case x.Micros <= 0:
+		return nil
+	case x.Agent != "":
+		return m.RecordUsage(ctx, Usage{Task: x.Task, Call: x.ID, Agent: x.Agent, Model: model, Requester: x.Requester, Tokens: Tokens{Output: x.Micros}})
+	}
+	return m.RecordGatewayUsage(ctx, []GatewayUsage{{Account: x.Account, Model: model, Tokens: Tokens{Output: x.Micros}}})
 }
 
 func (m *Memory) MadeOf(_ context.Context, id string, _ bool) (Made, []byte, error) {

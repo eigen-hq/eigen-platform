@@ -76,6 +76,10 @@ func (s *Server) extras(ctx context.Context) ([]extraView, error) {
 			speaks = append(speaks, x)
 		}
 	}
+	models, _, err := s.models(ctx)
+	if err != nil {
+		return nil, err
+	}
 	view := func(name, mode string, st cell.ExtraState, apps []scannerApp) extraView {
 		v := extraView{Name: name, Mode: mode, Phase: st.Phase, Need: st.Need, Free: st.Free, Machine: st.Machine, Why: st.Why, Apps: apps}
 		if !st.Since.IsZero() {
@@ -90,7 +94,7 @@ func (s *Server) extras(ctx context.Context) ([]extraView, error) {
 	out = append(out, v)
 	for _, x := range cell.ExtraServices {
 		st := states[x.Name]
-		mode := cell.ExtraMode(settings[cell.Extras].Data[x.Name], len(speaks) > 0)
+		mode := cell.ExtraMode(settings[cell.Extras].Data[x.Name], len(speaks) > 0 && !cell.Spared(models.Ways, x.Name))
 		if st.Phase == "" { // the operator has not looked yet
 			st.Phase = cell.ScanPhaseStarting
 			if mode == cell.ScanOff {

@@ -1,5 +1,5 @@
-// Read aloud (E-210): the voice in the cell reads the answer; the text
-// goes to no model provider. A second press stops it.
+// Read aloud (E-210): the voice in the cell reads the answer, or the
+// one an admin chose (E-1732). A second press stops it.
 
 // held: the browser kept the voice from playing without a fresh click
 // (Safari, after a voice that took long); the next press plays it.

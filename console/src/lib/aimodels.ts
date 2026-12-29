@@ -56,7 +56,7 @@ export function usageOf(name: string, usage: ModelUsage[]): ModelUsage[] {
 }
 
 /** What a person calls the model of a usage line. */
-export const modelTitle = (u: Pick<ModelUsage, "model" | "operation">) => (u.operation === "transcription" ? "The cell's speech model" : u.operation === "speech" ? "The cell's voice" : u.model);
+export const modelTitle = (u: Pick<ModelUsage, "model" | "operation">) => (u.operation === "transcription" ? "Dictation" : u.operation === "speech" ? "Reading aloud" : u.model);
 
 const n = (v: number) => v.toLocaleString("en");
 

@@ -5261,12 +5261,14 @@ paths:
       operationId: getModelJobs
       x-asked: >-
         which AI makes our pictures, which model makes videos, can our AI make images, is AI for photos and video set up,
-        which model does what
+        which model does what, which AI hears my dictation, who reads the answers aloud
       x-agent: true
       description: |
         Who does what of the cell's AI (E-1730): think, quick (short, simple
-        work), image and video. Each job is done by what the providers can do
-        unless an admin named models for it. A job nobody can do says why and
+        work), image, video, listen (what is said becomes text) and speak
+        (text is read aloud). Each job is done by what the providers can do,
+        listen and speak by the cell's own models (E-1732), unless an admin
+        named models for it. A job nobody can do says why and
         what helps.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -5276,19 +5278,22 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
   /v0/models/jobs/{job}:
     parameters:
-      - {name: job, in: path, required: true, schema: {type: string, enum: [think, quick, image, video]}}
+      - {name: job, in: path, required: true, schema: {type: string, enum: [think, quick, image, video, listen, speak]}}
     put:
       operationId: setModelJob
       x-asked: >-
         use another model for pictures, make videos with this model, use this model for text, share the work between two AI providers,
-        split requests by weight, load balancing between models, fall back to another model
+        split requests by weight, load balancing between models, fall back to another model,
+        use another model for dictation, use a better voice for reading aloud
       description: |
         Names the models that do a job (E-1730), by their gateway names
         (<provider>/<model>, or the name of a model the cell runs) from
         getOfferedModels. In turn: each takes over while the ones before it
         fail. With share they split the work by their weights, and the others
         take over for one that fails. No models makes the job automatic
-        again.
+        again. With a provider's model for listen, what people say to the
+        cell and to its apps goes to that provider; with one for speak, the
+        texts read aloud do.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/ModelWay"}}}
@@ -6920,8 +6925,10 @@ paths:
       description: |
         Reads a text aloud with the voice in the cell (E-210): German text
         with a German voice, any other with an English one. The text goes to
-        no model provider and is not kept. 502 when the voice does not
-        answer or fails; its first use downloads it.
+        no model provider unless an admin named one for the job speak
+        (setModelJob, E-1732), and is not kept. 502 when the voice does not
+        answer or fails; its first use downloads it. 402: the AI budget does
+        not hold it.
       requestBody:
         required: true
         content:
@@ -6940,6 +6947,7 @@ paths:
           content: {audio/wav: {}}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
+        "402": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "413": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
@@ -6950,12 +6958,16 @@ paths:
       x-closed: "takes a recording of the person's voice"
       description: |
         Turns a spoken request into text with the speech model in the cell
-        (E-162). The recording goes to no model provider and is not kept.
+        (E-162). The recording goes to no model provider unless an admin
+        named one for the job listen (setModelJob, E-1732), and is not kept.
         Open to everyone who works here (E-892).
         The model finds the language itself. 502 when the speech model
         does not answer or fails; 503 while it does not run (E-700): code
         voice-input-waits (for a machine with room, with how much it
-        needs), voice-input-off or voice-input-starts.
+        needs), voice-input-off or voice-input-starts. 402: the AI budget
+        does not hold it.
+      parameters:
+        - {name: part, in: query, schema: {type: boolean}, description: "The person still speaks, and the rest follows: a provider's model does not write it down (whole)."}
       requestBody:
         required: true
         description: The recording, as the browser records it (WebM, Ogg, MP4, WAV and other formats ffmpeg reads), up to 25 MiB.
@@ -6973,6 +6985,7 @@ paths:
                 additionalProperties: false
                 properties:
                   text: {type: string, description: "What was said; empty when nothing was."}
+                  whole: {type: boolean, description: "This part was not written down: send the recording once the person is done."}
                   segments:
                     description: What was said sentence by sentence, in order (E-168).
                     type: array
@@ -6986,6 +6999,7 @@ paths:
                         text: {type: string}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
+        "402": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "413": {$ref: "#/components/responses/Error"}
         "415": {$ref: "#/components/responses/Error"}
@@ -19275,10 +19289,12 @@ components:
                 output: {type: number, minimum: 0}
                 cacheRead: {type: number, minimum: 0}
                 cacheWrite: {type: number, minimum: 0}
-                mode: {type: string, enum: [embedding, image], description: "embedding for a model that makes vectors, image for one that makes pictures; absent for one that talks."}
+                mode: {type: string, enum: [embedding, image, transcription, speech], description: "embedding for a model that makes vectors, image for one that makes pictures, transcription for one that writes down what is said, speech for one that reads aloud; absent for one that talks."}
                 pictureIn: {type: number, minimum: 0, description: Of a model that makes pictures what a million tokens of pictures it reads cost.}
                 pictureOut: {type: number, minimum: 0, description: The same for the pictures it makes.}
                 picture: {type: number, minimum: 0, description: US dollars for a usual picture.}
+                second: {type: number, minimum: 0, description: US dollars for a second of sound a model hears or speaks.}
+                character: {type: number, minimum: 0, description: US dollars for a character it reads aloud.}
                 tools: {type: boolean, description: Whether it calls tools.}
                 until: {type: string, format: date, description: The day its provider ends it.}
     ModelsBudgetView:
@@ -19525,17 +19541,19 @@ components:
             required: [name, kind]
             properties:
               name: {type: string}
-              kind: {type: string, enum: [chat, embedding, image, video, other, ""], description: "chat: it talks. embedding: it makes vectors. image and video: it makes them. Empty where nothing says."}
+              kind: {type: string, enum: [chat, embedding, image, video, transcription, speech, other, ""], description: "chat: it talks. embedding: it makes vectors. image and video: it makes them. transcription: it writes down what is said. speech: it reads aloud. Empty where nothing says."}
               input: {type: number, minimum: 0, description: US dollars per million tokens it reads.}
               output: {type: number, minimum: 0, description: US dollars per million tokens it writes.}
               picture: {type: number, minimum: 0, description: US dollars for a usual picture.}
+              minute: {type: number, minimum: 0, description: US dollars for about a minute of sound heard or read.}
+              voices: {type: array, items: {type: string}, description: Who reads aloud.}
     ModelJob:
       type: object
       additionalProperties: false
       required: [job, automatic, share, models]
       properties:
-        job: {type: string, enum: [think, quick, image, video]}
-        automatic: {type: boolean, description: "Nobody chose: the providers do it in their order."}
+        job: {type: string, enum: [think, quick, image, video, listen, speak]}
+        automatic: {type: boolean, description: "Nobody chose: the providers do it in their order; listen and speak stay with the cell's own models."}
         share: {type: boolean, description: "The models split the work by their weights; else each takes over while the ones before it fail."}
         models:
           type: array
@@ -19544,9 +19562,10 @@ components:
             additionalProperties: false
             required: [model]
             properties:
-              model: {type: string, description: Its name in the model gateway.}
+              model: {type: string, description: "Its name in the model gateway; speech-to-text and text-to-speech are the cell's own."}
               provider: {type: string, description: Its provider's name in the cell; absent for a model the cell runs.}
               weight: {type: integer}
+              voice: {type: string, description: "speak: who reads."}
         missing: {type: string, description: Why nobody does it.}
         next: {type: string, description: What helps then.}
     ModelWay:
@@ -19563,8 +19582,9 @@ components:
             additionalProperties: false
             required: [model]
             properties:
-              model: {type: string, description: "<provider>/<model>, or the name of a model the cell runs."}
+              model: {type: string, description: "<provider>/<model>, or the name of a model the cell runs; for listen speech-to-text and for speak text-to-speech is the cell's own."}
               weight: {type: integer, minimum: 0, maximum: 100, description: "With share: its part of the work beside the others', such as 70 and 30."}
+              voice: {type: string, maxLength: 100, description: "speak: who reads, one of the model's voices. Default: its first."}
     MediaRequest:
       type: object
       additionalProperties: false

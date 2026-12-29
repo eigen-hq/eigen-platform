@@ -13,6 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/yaml"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -149,6 +150,19 @@ func TestExtras(t *testing.T) {
 	if st = sync(); at("cell-speech") != "second" {
 		t.Errorf("auto again: %+v", st)
 	}
+	// By itself it runs for the apps with speech, and not where an admin named
+	// a provider's model for all of its work (E-1732).
+	create(&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Speech: true}}})
+	mode(cell.VoiceInput, "")
+	if st = sync(); at("cell-speech") != "second" {
+		t.Errorf("an app needs it: %+v", st)
+	}
+	ways := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelSettings}, Data: map[string][]byte{cell.ModelsOrder: []byte("one"), "one.provider": []byte("openai"), cell.ModelsWay + cell.JobListen: []byte(`{"models":[{"model":"one/whisper-1"}]}`)}}
+	create(ways)
+	if st = sync(); at("cell-speech") != "-" {
+		t.Errorf("somebody else listens: %+v", st)
+	}
+	remove(ways)
 	// Its machine goes: it waits instead of hanging on a machine that is gone.
 	remove(second)
 	if st = sync(); st[cell.VoiceInput].Phase != cell.ScanPhaseNoRoom || at("cell-speech") != "-" {

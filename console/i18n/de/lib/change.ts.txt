@@ -526,8 +526,8 @@ Gets keys a person enters: ${creds.map((k) => k.name).join(", ")}
 Uses ${models.map((x) => `${x.name} (${!x.model || x.model === "default" ? "the cell's AI model" : x.model})`).join(", ")} with a key of its own
   Nutzt ${models.map((x) => `${x.name} (${!x.model || x.model === "default" ? "das KI-Modell der Plattform" : x.model})`).join(", ")} mit einem eigenen Schlüssel
 
-Uses the cell's speech model and voice: what is said and read stays in the cell
-  Nutzt Spracherkennung und Stimme der Plattform: Was gesagt und vorgelesen wird, bleibt hier
+Writes down what is said and reads aloud, with the models set for it under AI
+  Schreibt Gesprochenes auf und liest vor, mit den Modellen, die unter KI dafür eingestellt sind
 
 Gets generated passwords of its own: ${secrets.join(", ")}
   Bekommt eigene, zufällig erzeugte Passwörter: ${secrets.join(", ")}

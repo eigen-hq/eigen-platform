@@ -30,6 +30,13 @@ const Embedding = "embedding"
 // Pictures is the Mode of a model that makes pictures (E-1731).
 const Pictures = "image"
 
+// Hears and Speaks are the Modes of a model that writes down what is said
+// and of one that reads aloud (E-1732).
+const (
+	Hears  = "transcription"
+	Speaks = "speech"
+)
+
 // Price is what a model costs per million tokens, and what the list knows
 // of it besides: whether it calls tools and the day it ends.
 type Price struct {
@@ -45,6 +52,9 @@ type Price struct {
 	PictureIn  float64 `json:"pictureIn,omitempty"`
 	PictureOut float64 `json:"pictureOut,omitempty"`
 	Picture    float64 `json:"picture,omitempty"`
+	// Of one that hears or speaks: a second of sound, or a character read.
+	Second    float64 `json:"second,omitempty"`
+	Character float64 `json:"character,omitempty"`
 }
 
 // Get reads the embedded list.

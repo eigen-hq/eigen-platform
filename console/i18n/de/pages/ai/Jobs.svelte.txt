@@ -1,6 +1,9 @@
 then ${pretty(next.model)}
   danach ${pretty(next.model)}
 
+Off. Set it up ›
+  Aus. Einrichten ›
+
 Connect a provider ›
   Anbieter verbinden ›
 

@@ -49,9 +49,6 @@ Enter a new key under AI.
 The AI provider does not have this model for it.
   Der KI-Anbieter hat dieses Modell dafür nicht.
 
-Choose another model under AI.
-  Wähle unter KI ein anderes Modell.
-
 The AI answered without one.
   Die KI hat ohne Ergebnis geantwortet.
 
@@ -76,9 +73,6 @@ The AI provider does not answer right now.
 Pictures and videos are not ready yet
   Bilder und Videos sind noch nicht bereit
 
-The cell is still starting.
-  Die Plattform startet noch.
-
 There is no model of this name for it
   Dafür gibt es kein Modell mit diesem Namen
 
@@ -93,9 +87,6 @@ Say what it is to be
 
 A picture or a video.
   Ein Bild oder ein Video.
-
-Choose one of them.
-  Wähle eins davon.
 
 The description is missing
   Die Beschreibung fehlt

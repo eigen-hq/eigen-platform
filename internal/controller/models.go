@@ -734,17 +734,35 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, mark 
 	}
 	paths := map[string]string{cell.TranscriptionModel: "/v1/audio/transcriptions", cell.SpeechModel: "/v1/audio/speech"}
 	// The cell's speech model and voice, only for apps that declared speech
-	// (E-447): what is said stays in the cell. An app's audio goes there by
+	// (E-447): what is said stays in the cell unless an
+	// admin named others for it. An app's audio goes there by
 	// its path whatever model it names, before its first model's catch-all.
 	var speakers []string
+	jobs := map[string]string{cell.TranscriptionModel: cell.JobListen, cell.SpeechModel: cell.JobSpeak}
 	for _, a := range accounts {
-		if a.speech && len(a.key) > 0 {
-			speakers = append(speakers, fmt.Sprintf("%q", a.account))
+		if !a.speech || len(a.key) == 0 {
+			continue
+		}
+		speakers = append(speakers, fmt.Sprintf("%q", a.account))
+		// Where an admin named who listens or reads aloud, the API has it done
+		// and counts it with the app (E-1732).
+		for _, name := range []string{cell.TranscriptionModel, cell.SpeechModel} {
+			if len(m.Ways[jobs[name]].Models) == 0 {
+				continue
+			}
+			for _, as := range []string{name, "*"} {
+				models = append(models, map[string]any{"name": as, "provider": "openAI", "params": map[string]any{"model": name, "baseUrl": "http://" + cell.MediaHost + cell.SoundPath},
+					"requestHeaders": map[string]any{"set": map[string]string{cell.AccountHeader: a.account}},
+					"authorization":  map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("apiKey.account == %q && request.path == %q", a.account, paths[name])}}}})
+			}
 		}
 	}
 	if len(speakers) > 0 {
 		them := "apiKey.account in [" + strings.Join(speakers, ", ") + "]"
 		for _, name := range []string{cell.TranscriptionModel, cell.SpeechModel} {
+			if len(m.Ways[jobs[name]].Models) > 0 {
+				continue
+			}
 			// The gateway serves /audio/speech without /v1 too, which the
 			// speech limit does not count: only the full path passes.
 			rule := map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("%s && request.path == %q", them, paths[name])}}}

@@ -1494,6 +1494,16 @@
     "input": 0.2,
     "output": 0.2
    },
+   "accounts/fireworks/models/fireworks-asr-large": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription"
+   },
+   "accounts/fireworks/models/fireworks-asr-v2": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription"
+   },
    "accounts/fireworks/models/flux-1-dev": {
     "input": 0.1,
     "output": 0.1
@@ -3019,6 +3029,12 @@
     "cacheRead": 0.01,
     "tools": true
    },
+   "gemini-2.5-flash-preview-tts": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "until": "2027-01-30"
+   },
    "gemini-2.5-pro": {
     "input": 1.25,
     "output": 10,
@@ -3089,6 +3105,12 @@
     "tools": true,
     "until": "2026-05-25"
    },
+   "gemini-3.1-flash-tts-preview": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "until": "2027-01-30"
+   },
    "gemini-3.1-pro-preview": {
     "input": 2,
     "output": 12,
@@ -3113,6 +3135,16 @@
     "cacheRead": 0.03,
     "tools": true
    },
+   "gemini-3.5-transcribe": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription"
+   },
+   "gemini-3.5-transcribe-live": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription"
+   },
    "gemini-3.6-flash": {
     "input": 0.75,
     "output": 3.75,
@@ -3130,6 +3162,16 @@
     "output": 3.75,
     "cacheRead": 0.075,
     "tools": true
+   },
+   "gemini-3.8-flash-lite-tts": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech"
+   },
+   "gemini-3.8-flash-tts": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech"
    },
    "gemini-4-argon": {
     "input": 4,
@@ -3179,9 +3221,8 @@
     "tools": true
    },
    "gemini-exp-1206": {
-    "input": 0.3,
-    "output": 2.5,
-    "cacheRead": 0.03,
+    "input": 0,
+    "output": 0,
     "tools": true
    },
    "gemini-flash-latest": {
@@ -3257,6 +3298,16 @@
     "output": 5,
     "tools": true
    },
+   "gemini-transcribe-1": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription"
+   },
+   "gemini-transcribe-live-1": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription"
+   },
    "gemma-3-27b-it": {
     "input": 0,
     "output": 0,
@@ -3319,6 +3370,18 @@
    }
   },
   "groq": {
+   "canopylabs/orpheus-arabic-saudi": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "character": 0.00004
+   },
+   "canopylabs/orpheus-v1-english": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "character": 0.000022
+   },
    "meta-llama/llama-prompt-guard-2-22m": {
     "input": 0.03,
     "output": 0.03
@@ -3349,6 +3412,18 @@
     "input": 0.8,
     "output": 4,
     "tools": true
+   },
+   "whisper-large-v3": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.00003083
+   },
+   "whisper-large-v3-turbo": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.00001111
    }
   },
   "mistral": {
@@ -3687,6 +3762,120 @@
     "tools": true,
     "until": "2026-05-31"
    },
+   "voxtral-mini-2602": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "until": "2027-04-30",
+    "second": 0.00005
+   },
+   "voxtral-mini-latest": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "until": "2027-04-30",
+    "second": 0.00005
+   },
+   "voxtral-mini-realtime-2602": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "until": "2027-04-30",
+    "second": 0.0001
+   },
+   "voxtral-mini-realtime-latest": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "until": "2027-04-30",
+    "second": 0.0001
+   },
+   "voxtral-mini-transcribe-3": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.0000583333
+   },
+   "voxtral-mini-transcribe-3-0": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.0000583333
+   },
+   "voxtral-mini-transcribe-3-1": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.0000583333
+   },
+   "voxtral-mini-transcribe-latest": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.0000583333
+   },
+   "voxtral-mini-transcribe-realtime-2602": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "until": "2027-04-30",
+    "second": 0.0001
+   },
+   "voxtral-mini-transcribe-realtime-3": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.000133333
+   },
+   "voxtral-mini-transcribe-realtime-3-0": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.000133333
+   },
+   "voxtral-mini-transcribe-realtime-3-1": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.000133333
+   },
+   "voxtral-mini-transcribe-realtime-latest": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.000133333
+   },
+   "voxtral-mini-tts-2603": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "until": "2027-04-30",
+    "character": 0.000016
+   },
+   "voxtral-mini-tts-3": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "character": 0.000013
+   },
+   "voxtral-mini-tts-3-0": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "character": 0.000013
+   },
+   "voxtral-mini-tts-3-1": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "character": 0.000013
+   },
+   "voxtral-mini-tts-latest": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "character": 0.000013
+   },
    "voxtral-small-2507": {
     "input": 0.1,
     "output": 0.3,
@@ -3698,6 +3887,30 @@
     "output": 0.3,
     "cacheRead": 0.01,
     "tools": true
+   },
+   "voxtral-small-transcribe-3": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.0000666667
+   },
+   "voxtral-small-transcribe-3-0": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.0000666667
+   },
+   "voxtral-small-transcribe-3-1": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.0000666667
+   },
+   "voxtral-small-transcribe-latest": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.0000666667
    },
    "zai-glm-5": {
     "input": 1.4,
@@ -4218,6 +4431,11 @@
    }
   },
   "openai": {
+   "Qwen/Qwen3-ASR-1.7B": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription"
+   },
    "chat-latest": {
     "input": 5,
     "output": 30,
@@ -4501,6 +4719,48 @@
     "tools": true,
     "until": "2026-07-23"
    },
+   "gpt-4o-mini-transcribe": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "until": "2027-02-26",
+    "second": 0.00005
+   },
+   "gpt-4o-mini-transcribe-2025-03-20": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "until": "2027-01-20",
+    "second": 0.00005
+   },
+   "gpt-4o-mini-transcribe-2025-12-15": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "until": "2027-02-26",
+    "second": 0.00005
+   },
+   "gpt-4o-mini-tts": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "until": "2027-01-06",
+    "second": 0.00025
+   },
+   "gpt-4o-mini-tts-2025-03-20": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "until": "2027-01-06",
+    "second": 0.00025
+   },
+   "gpt-4o-mini-tts-2025-12-15": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "until": "2027-01-06",
+    "second": 0.00025
+   },
    "gpt-4o-search-preview": {
     "input": 2.5,
     "output": 10,
@@ -4514,6 +4774,20 @@
     "cacheRead": 1.25,
     "tools": true,
     "until": "2026-07-23"
+   },
+   "gpt-4o-transcribe": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "until": "2027-02-26",
+    "second": 0.0001
+   },
+   "gpt-4o-transcribe-diarize": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "until": "2027-02-26",
+    "second": 0.0001
    },
    "gpt-5": {
     "input": 1.25,
@@ -5091,6 +5365,18 @@
     "pictureIn": 8,
     "pictureOut": 30
    },
+   "gpt-live-transcribe": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.000283333333333
+   },
+   "gpt-realtime-whisper": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.000283333333333
+   },
    "gpt-rosalind-discovery": {
     "input": 5,
     "output": 25,
@@ -5100,6 +5386,12 @@
     "input": 5,
     "output": 25,
     "cacheRead": 0.5
+   },
+   "gpt-transcribe": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.000075
    },
    "o1": {
     "input": 15,
@@ -5224,6 +5516,39 @@
     "input": 0.1,
     "output": 0,
     "mode": "embedding"
+   },
+   "tts-1": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "until": "2027-01-06",
+    "character": 0.000015
+   },
+   "tts-1-1106": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "character": 0.000015
+   },
+   "tts-1-hd": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "until": "2027-01-06",
+    "character": 0.00003
+   },
+   "tts-1-hd-1106": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "character": 0.00003
+   },
+   "whisper-1": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "until": "2027-02-26",
+    "second": 0.0001
    }
   },
   "openrouter": {
@@ -5316,6 +5641,11 @@
     "input": 0.15,
     "output": 0.6,
     "tools": true
+   },
+   "openai/whisper-large-v3": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription"
    },
    "qwen/qwen3-235b-a22b-instruct-2507": {
     "input": 0.75,
@@ -5468,6 +5798,12 @@
     "output": 1.5,
     "until": "2026-02-25"
    },
+   "Qwen/Qwen3-TTS-12Hz-1.7B": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "character": 0.00002
+   },
    "Qwen/Qwen3-VL-32B-Instruct": {
     "input": 0.5,
     "output": 1.5,
@@ -5577,6 +5913,26 @@
     "mode": "image",
     "until": "2027-01-04",
     "picture": 0.03
+   },
+   "canopylabs/orpheus-3b-0.1-ft": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "until": "2026-12-01",
+    "character": 0.000015
+   },
+   "cartesia/sonic": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "character": 0.000065
+   },
+   "cartesia/sonic-3": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "until": "2027-01-04",
+    "character": 0.000065
    },
    "deepseek-ai/DeepSeek-R1-0528": {
     "input": 3,
@@ -5693,6 +6049,12 @@
     "input": 0.39,
     "output": 0.97,
     "until": "2026-09-15"
+   },
+   "hexgrad/Kokoro-82M": {
+    "input": 0,
+    "output": 0,
+    "mode": "speech",
+    "character": 0.000004
    },
    "ideogram/ideogram-3.0": {
     "input": 0,
@@ -5822,11 +6184,29 @@
     "output": 0.25,
     "until": "2026-02-25"
    },
+   "nvidia/nemotron-3-asr-streaming-0.6b": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.000025
+   },
    "nvidia/nemotron-3-ultra-550b-a55b": {
     "input": 0.6,
     "output": 3.6,
     "cacheRead": 0.2,
     "until": "2026-08-27"
+   },
+   "nvidia/nemotron-3.5-asr-streaming-0.6b": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.000025
+   },
+   "nvidia/parakeet-tdt-0.6b-v3": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.000025
    },
    "openai/gpt-image-1.5": {
     "input": 0,
@@ -5852,6 +6232,12 @@
     "input": 0.05,
     "output": 0.2,
     "until": "2026-09-15"
+   },
+   "openai/whisper-large-v3": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.000025
    },
    "prunaai/p-image-ideogram": {
     "input": 0,
@@ -6317,6 +6703,19 @@
     "mode": "image",
     "until": "2026-11-02",
     "picture": 0.04
+   },
+   "grok-voice-transcribe-1.0": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "until": "2026-10-02",
+    "second": 0.00002778
+   },
+   "grok-voice-transcribe-2.0": {
+    "input": 0,
+    "output": 0,
+    "mode": "transcription",
+    "second": 0.00002778
    }
   }
  }

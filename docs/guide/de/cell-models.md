@@ -1,7 +1,7 @@
 ---
 title: "Offene Modelle auf der Plattform betreiben"
 summary: "Lass die Plattform ein offenes KI-Modell auf ihren eigenen Servern betreiben, damit nichts, was du es fragst, sie verlässt."
-english: 6c4f77ffc70a
+english: d1b267cf9d17
 ---
 
 Ein offenes Modell ist ein KI-Modell, dessen Datei jeder kostenlos herunterladen kann, etwa Gemma oder Qwen. Die Plattform kann eines auf ihren eigenen Servern betreiben: Nichts, was du es fragst, verlässt sie, es braucht keinen Schlüssel und kostet nichts vom Budget. Es weiß weniger als das Modell eines Anbieters und antwortet langsamer, passt also für private Daten, einfache Fragen und Apps, die ein eigenes Modell brauchen. Auch die Agenten der Plattform arbeiten damit, brauchen ohne Grafikkarte aber Minuten für eine Antwort und liegen mit einem kleinen Modell öfter falsch. Sollen sie für dich reparieren und einrichten, ist ein Anbieter die bessere Wahl.
@@ -30,7 +30,7 @@ Ergebnis: In der Zeile des Modells steht **Startet** und dann **Antwortet**. App
 - Ein Admin lässt einen Agenten auf dessen Seite unter Agenten mit dem Modell arbeiten (siehe Anleitung: Festlegen, was die Agenten dürfen), und eine einzelne Aufgabe kann es im Fragefeld wählen. Ein Programm von außen erreicht es mit einem Schlüssel (siehe Anleitung: Andere Programme die Modelle der Plattform nutzen lassen).
 - **Ändern** bei einem Modell ändert Arbeitsspeicher, Kopien und Datei. Jede Kopie beantwortet eine Anfrage nach der anderen, mehr Kopien also mehr gleichzeitig, und **Wo gerade Platz für eine Kopie ist** zeigt, wie viele passen. `0` Kopien hält es an und lässt es in der Liste. **Modell entfernen** im selben Formular löscht es mit seiner Datei. Was es noch mit Namen anspricht, scheitert, bis es ein anderes nennt. Das Modell, das alles beantwortet, kann erst weg, wenn es ein anderes tut.
 - Ein Modell mit **Findet deine Dokumente** ist das kleine, mit dem die Suche nach der Bedeutung findet. Es beantwortet keine Fragen, und **Wissen** auf seiner Karte führt dorthin, wo du es änderst (siehe Anleitung: Wissen mit Team und Agenten teilen).
-- Spracheingabe (das Mikrofon im Fragefeld) und **Vorlesen** laufen mit kleinen Modellen auf der Plattform, nie bei einem Anbieter. Sie sind aus, bis du sie auf der Seite Server einschaltest oder in der Ersteinrichtung wählst, oder eine App sie braucht. Dann laufen sie, solange ein Server Platz dafür hat (Anleitung: Einen Server hinzufügen).
+- Spracheingabe (das Mikrofon im Fragefeld) und **Vorlesen** laufen mit kleinen Modellen auf der Plattform, außer du hast dafür einen Anbieter gewählt (Anleitung: Die KI-Modelle auswählen). Sie sind aus, bis du sie auf der Seite Server einschaltest oder in der Ersteinrichtung wählst, oder eine App sie braucht. Dann laufen sie, solange ein Server Platz dafür hat (Anleitung: Einen Server hinzufügen).
 
 Tipp: Bitte die Agenten „Betreib ein offenes Modell auf der Plattform“. Der Agent schlägt es vor und zeigt, **Wo gerade Platz für eine Kopie ist**, und du klickst auf **Ja, mach das**.
 
@@ -57,4 +57,4 @@ Tipp: Bitte die Agenten „Betreib ein offenes Modell auf der Plattform“. Der 
 - Eine App verlangt ein Modell in ihrem Manifest unter `needs.models` als `cell-<name>`, mit einem eigenen Schlüssel fürs Gateway, und ihre Aufrufe zählen unter ihrem Namen. Das Modell eines Anbieters darf keinen Namen mit `cell-` haben.
 - Agenten und dein eigener Assistent sehen die Liste mit `listOpenModels` (mit `link` jedes andere Modell), prüfen `listCellModels` und `getModelRoom` und schlagen dann `setCellModel` vor, oder `setModels` für das, das alles beantwortet. Ein Modell entfernst du selbst, in der Console.
 - Spracheingabe: Der Browser nimmt bis zu fünf Minuten auf. Die Wörter erscheinen, während du sprichst, und du bearbeitest sie vor dem Senden. NVIDIA Parakeet schreibt sie auf und erkennt die Sprache selbst (25 europäische Sprachen). Die Aufnahme wird nicht aufbewahrt, eine über 25 MB abgelehnt. Das Modell belegt etwa 1 GB Arbeitsspeicher, bei einer langen Aufnahme mehr. Auf einem einzelnen Server mit 8 GB findet es keinen Platz und wartet.
-- **Vorlesen**: bei einer fertigen Aufgabe, für Admins, bis zu 5000 Zeichen, mit einer deutschen Stimme für deutschen Text und einer englischen für alles andere. Der Text geht an keinen Anbieter und wird nicht aufbewahrt. Die Stimmen lädt die Plattform beim ersten Mal und nach jedem Neustart des Dienstes aus dem Internet.
+- **Vorlesen**: bei einer fertigen Aufgabe, für Admins, bis zu 5000 Zeichen, mit einer deutschen Stimme für deutschen Text und einer englischen für alles andere. Der Text wird nicht aufbewahrt. Die Stimmen lädt die Plattform beim ersten Mal und nach jedem Neustart des Dienstes aus dem Internet.

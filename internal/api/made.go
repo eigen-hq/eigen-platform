@@ -36,6 +36,7 @@ type MadeStore interface {
 	EndMade(ctx context.Context, m store.Made, model string, data []byte) (bool, error)
 	MadeOf(ctx context.Context, id string, whole bool) (store.Made, []byte, error)
 	Making(ctx context.Context) ([]store.Made, error)
+	Book(ctx context.Context, m store.Made, model string) error
 	PruneMade(ctx context.Context, now time.Time) error
 }
 
@@ -729,6 +730,10 @@ func (s *Server) MediaDoor() http.Handler {
 	handle("POST /v1/images/generations", s.doorPicture)
 	handle("POST /v1/images/edits", s.doorPicture)
 	handle("POST /v1/videos", s.doorFilm)
+	// What the gateway sends on where an admin named who listens or reads aloud
+	// (E-1732).
+	handle("POST "+cell.SoundPath+"/audio/transcriptions", s.doorHear)
+	handle("POST "+cell.SoundPath+"/audio/speech", s.doorRead)
 	handle("GET /v1/videos/{id}", func(w http.ResponseWriter, r *http.Request, who payer) error {
 		m, _, err := s.doorMade(r, who, false)
 		if err == nil {

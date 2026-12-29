@@ -36,6 +36,9 @@ export function keepEscape(el: HTMLElement) {
 }
 
 const UPPER = new Set(["gpt", "ai", "llm", "tts"]);
+/** The cell's own model for dictation or for reading aloud (E-1732). */
+export const ofCell = (model: string) => model === "speech-to-text" || model === "text-to-speech";
+
 /**
  * A model's name as people read it: claude-opus-5-5 is Claude Opus 5.5,
  * openai/gpt-6-sol is GPT 6 Sol, cell-qwen is Qwen,
@@ -43,6 +46,7 @@ const UPPER = new Set(["gpt", "ai", "llm", "tts"]);
  * and a date at the end go; numbers in a row join with a point.
  */
 export function pretty(model: string): string {
+  if (ofCell(model)) return "Your own cell";
   const parts = model
     .slice(model.lastIndexOf("/") + 1)
     .replace(/^cell-/, "")

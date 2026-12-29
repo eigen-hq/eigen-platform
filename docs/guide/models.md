@@ -46,7 +46,7 @@ Every provider can have two models. The usual one does the work of the agents: f
 
 ## One model per job
 
-AI lists four jobs: **Thinking**, **Quick work**, **Pictures** and **Videos**. Each is on **Automatic**: your providers do it in their order, as far as they can. Leave it like that, or press a job and then **My choice**:
+AI lists six jobs: **Thinking**, **Quick work**, **Pictures**, **Videos**, **Dictation** and **Reading aloud**. Each is on **Automatic**: your providers do it in their order, as far as they can. Dictation and reading aloud stay in your own cell and cost nothing. Leave it like that, or press a job and then **My choice**:
 
 - One model: it does this job alone.
 - **One after another**: the next one takes over when the one before it fails.
@@ -55,6 +55,8 @@ AI lists four jobs: **Thinking**, **Quick work**, **Pictures** and **Videos**. E
 A job nobody can do says **Connect a provider**. Anthropic makes no pictures or videos; OpenAI makes pictures; OpenRouter has one key for models of many makers, for pictures and videos too.
 
 Under **Pictures**, **Try it** draws one, and its price counts in the budget. The agents and your own assistant make pictures and videos when you ask them. Only you can open what you had made, and it is deleted after a week. Apps reach the same models (Guide: Choose the models an app uses).
+
+Another model for **Dictation** or **Reading aloud** is worth it when your machines have no room for the cell's own, or you want another voice. What people say, or what is read, then goes to that provider, also from your apps, and counts in the budget. **Your own cell** steps in when the provider fails, as long as it is in the list. Dictated words then come once you stop, not while you speak. Under **Reading aloud** you choose the **Voice**, and **Try it** lets you hear it. The voice is made by AI; some providers want you to tell the people who hear it.
 
 A monthly plan for ChatGPT or Claude is no key: both allow their plans only in their own programs. Your own assistant can do the agents' work with it (Guide: Let your own assistant do the agents' work).
 
@@ -65,9 +67,10 @@ When an agent works with a provider outside the cell, the provider receives:
 - what is written in the task, and the files you attach;
 - what the agent reads while it works, for example an app's state, a log excerpt or a note;
 - what an app that uses AI sends it;
-- for a picture or a video, its description and the pictures it goes by.
+- for a picture or a video, its description and the pictures it goes by;
+- recordings and the texts read aloud, only if you chose a provider for **Dictation** or **Reading aloud**.
 
-The cell adds nothing else. Passwords and keys never reach a provider: agents cannot read them. To keep everything inside the cell, choose an open model in your cell. AI shows the two sides behind **What never goes outside**. Speech input and reading aloud never reach a provider.
+The cell adds nothing else. Passwords and keys never reach a provider: agents cannot read them. To keep everything inside the cell, choose an open model in your cell. AI shows the two sides behind **What never goes outside**.
 
 ## Good to know
 

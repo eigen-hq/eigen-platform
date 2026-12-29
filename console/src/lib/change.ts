@@ -463,7 +463,7 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
       icon: "spark",
       text: `Uses ${models.map((x) => `${x.name} (${!x.model || x.model === "default" ? "the cell's AI model" : x.model})`).join(", ")} with a key of its own`,
     });
-  if (needs.speech === true) out.push({ icon: "mic", text: "Uses the cell's speech model and voice: what is said and read stays in the cell" });
+  if (needs.speech === true) out.push({ icon: "mic", text: "Writes down what is said and reads aloud, with the models set for it under AI" });
   const secrets = Array.isArray(needs.secrets) ? needs.secrets : [];
   if (secrets.length) out.push({ icon: "key", text: `Gets generated passwords of its own: ${secrets.join(", ")}` });
   if (needs.cache) out.push({ icon: "disk", text: "Keeps a cache of its own" });

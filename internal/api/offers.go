@@ -21,7 +21,7 @@ import (
 // completed from the price list of this release.
 type offer struct {
 	Name string `json:"name"`
-	// Kind is chat, embedding, image, video, other or, where nothing says, empty.
+	// Kind is chat, embedding, image, video, transcription, speech, other or, where nothing says, empty.
 	Kind string `json:"kind"`
 	// Input and Output are US dollars per million tokens.
 	Input  *float64 `json:"input,omitempty"`
@@ -29,8 +29,14 @@ type offer struct {
 	// Picture is what a usual picture costs, in US dollars, where the price
 	// list says it (E-1731).
 	Picture *float64 `json:"picture,omitempty"`
-	created int64
-	tools   bool
+	// Minute is about what a minute of sound costs that a model hears or
+	// speaks, in US dollars (E-1732), and Voices who reads.
+	Minute *float64 `json:"minute,omitempty"`
+	Voices []string `json:"voices,omitempty"`
+
+	created           int64
+	tools             bool
+	second, character float64
 }
 
 // offeredView is what a provider has for an admin who sets its models, and
@@ -86,7 +92,10 @@ func (s *Server) offers(p cell.ProviderView, ms []cell.OfferedModel) ([]offer, e
 				continue
 			}
 			o.Kind, o.tools = cmp.Or(o.Kind, listed.Mode, cell.ModelChats), o.tools || listed.Tools
-			if listed.Mode == modelprices.Pictures {
+			o.second, o.character = listed.Second, listed.Character
+			if listed.Mode == modelprices.Hears || listed.Mode == modelprices.Speaks {
+				// By the minute, below.
+			} else if listed.Mode == modelprices.Pictures {
 				if listed.Picture > 0 {
 					o.Picture = &listed.Picture
 				}
@@ -98,13 +107,43 @@ func (s *Server) offers(p cell.ProviderView, ms []cell.OfferedModel) ([]offer, e
 		if o.Kind == "" {
 			o.Kind = kindByName(strings.ToLower(m.Name))
 		}
+		o.Voices = m.Voices
+		switch o.Kind {
+		case cell.ModelHears, cell.ModelSpeaks:
+			// Those that write along over an open line answer no recording.
+			if along.MatchString(m.Name) {
+				o.Kind = cell.ModelOther
+			} else {
+				o.Minute = minute(o, m)
+			}
+			o.Input, o.Output = nil, nil
 		// What a picture or film costs is not in its price per token.
-		if o.Kind == cell.ModelDraws || o.Kind == cell.ModelFilms {
+		case cell.ModelDraws, cell.ModelFilms:
 			o.Input, o.Output = nil, nil
 		}
 		out = append(out, o)
 	}
 	return out, nil
+}
+
+// along are the names of the models that listen over an open line.
+var along = regexp.MustCompile(`realtime|streaming|-live\b`)
+
+// minute is about what a minute of sound costs with a model that hears or
+// speaks, nil where nothing says it in a unit one can count.
+func minute(o offer, m cell.OfferedModel) *float64 {
+	usd := 60 * o.second
+	if o.Kind == cell.ModelSpeaks && o.character > 0 {
+		usd = aMinute * o.character
+	}
+	// OpenRouter says it in the field of a token: a second or a character.
+	if usd == 0 && m.Input != nil && *m.Input > 0 && *m.Input < 1000 && (m.Output == nil || *m.Output == 0) {
+		usd = *m.Input / 1e6 * map[bool]float64{true: aMinute, false: 60}[o.Kind == cell.ModelSpeaks]
+	}
+	if usd == 0 {
+		return nil
+	}
+	return &usd
 }
 
 // kindByName is what a model is for by its name, where nothing else says it:
@@ -113,6 +152,8 @@ func kindByName(name string) string {
 	for _, k := range []struct{ part, kind string }{
 		{"embed", cell.ModelEmbeds}, {"gpt-image", cell.ModelDraws}, {"stable-diffusion", cell.ModelDraws}, {"sdxl", cell.ModelDraws}, {"qwen-image", cell.ModelDraws}, {"z-image", cell.ModelDraws}, {"flux", cell.ModelDraws},
 		{"wan2", cell.ModelFilms}, {"wan-2", cell.ModelFilms}, {"ltx-", cell.ModelFilms}, {"hunyuanvideo", cell.ModelFilms},
+		{"whisper", cell.ModelHears}, {"transcribe", cell.ModelHears}, {"parakeet", cell.ModelHears}, {"-asr", cell.ModelHears},
+		{"tts", cell.ModelSpeaks}, {"kokoro", cell.ModelSpeaks}, {"orpheus", cell.ModelSpeaks}, {"piper", cell.ModelSpeaks}, {"chatterbox", cell.ModelSpeaks},
 	} {
 		if strings.Contains(name, k.part) {
 			return k.kind

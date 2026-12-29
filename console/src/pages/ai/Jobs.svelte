@@ -7,8 +7,8 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { bare } from "./askers";
-  import JobIcon, { JOB, type Job } from "./JobIcon.svelte";
-  import { pretty } from "./words";
+  import JobIcon, { JOB, OWN, type Job } from "./JobIcon.svelte";
+  import { ofCell, pretty } from "./words";
 
   type S = components["schemas"];
   let { jobs, longTalks = "", cell = [], onjob, onlong, oncell }: { jobs: Job[]; /** The model for long conversations, if one is set. */ longTalks?: string; /** The models the cell runs, the search's own left out. */ cell?: S["CellModel"][]; onjob: (j: Job) => void; onlong?: () => void; oncell?: () => void } = $props();
@@ -26,7 +26,7 @@
 </script>
 
 {#snippet logo(model: string)}
-  {#if model.startsWith("cell-")}<span class="home"><Icon name="home" size={16} /></span>{:else}<AppIcon title={pretty(model)} mark={mark(modelLogo(bare(model)))} size={30} />{/if}
+  {#if model.startsWith("cell-") || ofCell(model)}<span class="home"><Icon name="home" size={16} /></span>{:else}<AppIcon title={pretty(model)} mark={mark(modelLogo(bare(model)))} size={30} />{/if}
 {/snippet}
 
 <div class="jobs">
@@ -39,7 +39,7 @@
         <span class="who"><b>{j.share ? j.models.map((m) => pretty(m.model)).join(", ") : pretty(first.model)}</b>{#if others(j)}<small>{others(j)}</small>{/if}</span>
         <span class="lg">{#each j.models.slice(0, j.share ? 3 : 1) as m (m.model)}{@render logo(m.model)}{/each}</span>
       {:else}
-        <span class="who"><span class="get">Connect a provider ›</span></span>
+        <span class="who"><span class="get">{OWN[j.job] ? "Off. Set it up ›" : "Connect a provider ›"}</span></span>
       {/if}
     </button>
   {/each}

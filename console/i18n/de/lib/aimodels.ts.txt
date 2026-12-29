@@ -19,11 +19,11 @@ ${target.slice(slash + 1)} from ${target.slice(0, slash)}
 ${target} from ${hosted.name}
   ${target} von ${hosted.name}
 
-The cell's speech model
-  Spracherkennung der Plattform
+Dictation
+  Diktieren
 
-The cell's voice
-  Stimme der Plattform
+Reading aloud
+  Vorlesen
 
 1 call
   1 Aufruf

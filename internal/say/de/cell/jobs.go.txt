@@ -1,6 +1,12 @@
 These are too many models for one job
   Das sind zu viele Modelle für eine Aufgabe
 
+This voice does not fit
+  Diese Stimme passt nicht
+
+Only a model that reads aloud has one, with a short name.
+  Nur ein Modell, das vorliest, hat eine, mit einem kurzen Namen.
+
 There is no model of this name for the job
   Für die Aufgabe gibt es kein Modell mit diesem Namen
 

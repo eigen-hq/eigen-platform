@@ -31,6 +31,10 @@ type entry struct {
 	PictureOut *float64 `json:"output_cost_per_image_token"`
 	Picture    *float64 `json:"output_cost_per_image"`
 	PictureOf  *float64 `json:"input_cost_per_image"`
+	// Of models that hear or speak.
+	SecondIn  *float64 `json:"input_cost_per_second"`
+	SecondOut *float64 `json:"output_cost_per_second"`
+	Character *float64 `json:"input_cost_per_character"`
 }
 
 // provider is one whose prices the list holds: LiteLLM's names for it and
@@ -58,7 +62,8 @@ var providers = map[string]provider{
 }
 
 // modes are the kinds of model the list keeps, by LiteLLM's words.
-var modes = map[string]string{"chat": "", "responses": "", "embedding": modelprices.Embedding, "image_generation": modelprices.Pictures}
+var modes = map[string]string{"chat": "", "responses": "", "embedding": modelprices.Embedding, "image_generation": modelprices.Pictures,
+	"audio_transcription": modelprices.Hears, "audio_speech": modelprices.Speaks}
 
 // perMillion turns a price per token into one per million tokens, rounded so
 // that float noise stays out of the file.
@@ -70,7 +75,7 @@ func perMillion(v *float64) float64 {
 }
 
 // Trim keeps the providers' models that talk, make vectors or pictures and
-// have a price: provider, then model name as the provider has it, then price.
+// have a price, and all that hear or speak: provider, then model name as the provider has it, then price.
 func Trim(list []byte) (map[string]map[string]modelprices.Price, error) {
 	var all map[string]json.RawMessage
 	if err := json.Unmarshal(list, &all); err != nil {
@@ -111,6 +116,24 @@ func Trim(list []byte) (map[string]map[string]modelprices.Price, error) {
 				PictureIn: perMillion(e.PictureIn), PictureOut: perMillion(e.PictureOut)}
 			if picture != nil {
 				p.Picture = *picture
+			}
+			out[k][name] = p
+			continue
+		}
+		if mode == modelprices.Hears || mode == modelprices.Speaks {
+			p := modelprices.Price{Mode: mode, Until: e.Until}
+			for _, v := range []*float64{e.SecondOut, e.SecondIn} {
+				if v != nil && *v > 0 {
+					p.Second = *v
+				}
+			}
+			if e.Character != nil {
+				p.Character = *e.Character
+			}
+			// One counted by tokens stays without a price, but its kind helps.
+			k := key[e.Provider]
+			if out[k] == nil {
+				out[k] = map[string]modelprices.Price{}
 			}
 			out[k][name] = p
 			continue

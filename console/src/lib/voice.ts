@@ -1,6 +1,7 @@
 // Speaking to the ask box. The browser records the microphone as for any
 // recording; the speech model in the cell writes it down (E-162): what is
-// said goes to no model provider and is not kept. The words show up while
+// said is not kept, and goes to no model provider unless an admin chose one,
+// which then hears it once, at the end (E-1732). The words show up while
 // the person speaks (E-168): the recording is written down again and again
 // while it grows, and a sentence written the same twice is done. The level
 // of the same microphone feeds the fog around the box.
@@ -34,8 +35,8 @@ async function decode(recording: Blob): Promise<Float32Array> {
   return audio.getChannelData(0);
 }
 
-const transcribe = async (body: Blob, signal: AbortSignal) =>
-  must(await api.POST("/v0/transcriptions", { body, bodySerializer: (b) => b, headers: { "Content-Type": body.type }, signal }));
+const transcribe = async (body: Blob, signal: AbortSignal, part = false) =>
+  must(await api.POST("/v0/transcriptions", { ...(part && { params: { query: { part } } }), body, bodySerializer: (b) => b, headers: { "Content-Type": body.type }, signal }));
 
 /**
  * Listens until stop or cancel. heard comes whenever the words change: done
@@ -89,6 +90,7 @@ export async function listen(
   let stopped = false; // the person stopped
   let recorded = false; // the recorder handed over its last part
   let ended = false;
+  let whole = false; // the words come at the end alone: nothing listens along
   let read = false; // the browser read its recording back once
   let round = 0; // counts takes: a pass begun before one is dropped
   const finish = (failure?: string | ApiError) => {
@@ -103,13 +105,17 @@ export async function listen(
   // The window of the recording not yet done goes to the model; once the
   // recorder stopped, one last time for everything.
   const pump = async () => {
-    if (busy || ended || (!recorded && performance.now() < due)) return;
+    if (busy || ended || (!recorded && (whole || performance.now() < due))) return;
     busy = true;
     due = performance.now() + STEP;
     const final = recorded;
     const turn = round;
     try {
       const recording = new Blob(parts, { type });
+      if (final && whole) {
+        on.heard((await transcribe(recording, upload.signal)).text, "");
+        return finish();
+      }
       const samples = await decode(recording).catch((err: unknown) => {
         if (final && read) throw err;
         return null; // a part may end mid-frame: the next pass reads it
@@ -126,7 +132,9 @@ export async function listen(
       read = true;
       if (!final && !agree.ready(samples.length)) return;
       const open = samples.subarray(agree.from);
-      const { segments } = open.length < CRUMB ? { segments: [] } : await transcribe(wav([open]), upload.signal);
+      const said = open.length < CRUMB ? { segments: [] } : await transcribe(wav([open]), upload.signal, !final);
+      if ("whole" in said && said.whole) return void (whole = true);
+      const { segments } = said;
       if (turn === round) {
         const { done, growing } = agree.pass(segments, samples.length, final);
         on.heard(done, growing);

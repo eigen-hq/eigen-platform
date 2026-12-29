@@ -1,7 +1,7 @@
 ---
 title: "Festlegen, welche Modelle eine App nutzt"
 summary: "Sieh, welche KI-Modelle eine App nutzt und was sie verbraucht hat, wechsle eines, ohne die App anzufassen, und erfahre, wohin ihr Diktat geht."
-english: 2243c1f5ee75
+english: 676aa781f736
 ---
 
 Eine App mit KI ruft Modelle der Plattform mit einem eigenen Schlüssel auf. Es können mehrere sein: ein starkes für schwierige Arbeit, ein schnelles und günstiges für Kleines wie einen Titel oder das Sortieren von Mails. Jedes hat in der App einen Namen, etwa `default` oder `fast`, und du entscheidest, welches Modell darauf antwortet.
@@ -34,8 +34,8 @@ Läuft Langfuse auf der Plattform, kann ein Admin sich dort jede Frage an die KI
 
 - Der erste Name antwortet auch auf jeden, den die App nicht angegeben hat. Software mit einem eigenen Modellnamen funktioniert also trotzdem.
 - Auf der Seite KI, `https://console.{{domain}}/ai`, zeigt das Bild, welches Modell jedem Agenten, jeder App und jedem Schlüssel antwortet und was sie diesen Monat ausgegeben haben. **Alle anzeigen ›** unter **Wer die KI nutzt** führt ihre Tokens auf, mit den Modellen einen Klick tiefer.
-- Diktieren und Vorlesen laufen auf der Plattform: Aufnahmen und Texte erreichen keinen Anbieter. Das Sprachmodell erkennt die Sprache selbst, die Stimme liest Deutsch und Englisch.
-- Das Budget einer App gilt für alle ihre Modelle (siehe Anleitung: Budgets für KI festlegen). Sprachmodell und Stimme kosten nichts und brauchen keinen Preis. Eine App darf sie 600-mal in der Stunde nutzen, damit eine in einer Schleife sie nicht für alle belegt. Danach wartet sie auf die nächste Stunde.
+- Diktieren und Vorlesen laufen auf der Plattform: Aufnahmen und Texte erreichen keinen Anbieter, außer ein Admin hat dafür einen gewählt (Anleitung: Die KI-Modelle auswählen). Das Sprachmodell erkennt die Sprache selbst, die Stimme liest Deutsch und Englisch.
+- Das Budget einer App gilt für alle ihre Modelle (siehe Anleitung: Budgets für KI festlegen). Sprachmodell und Stimme der Plattform kosten nichts, die eines Anbieters zählen zum Budget. Eine App darf sie 600-mal in der Stunde nutzen, damit eine in einer Schleife sie nicht für alle belegt. Danach wartet sie auf die nächste Stunde.
 
 ## Wenn es nicht klappt
 

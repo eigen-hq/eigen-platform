@@ -61,3 +61,22 @@ func TestWays(t *testing.T) {
 		t.Error(MediaURL)
 	}
 }
+
+// The cell's own model of a job with sound has nothing to do only where others
+// were named for all of it (E-1732), and stays named when a provider goes.
+func TestSpared(t *testing.T) {
+	own, other := WayModel{Model: TranscriptionModel}, WayModel{Model: "one/whisper-1"}
+	for i, c := range []struct {
+		way             []WayModel
+		spared, outside bool
+	}{{nil, false, false}, {[]WayModel{own}, false, false}, {[]WayModel{other, own}, false, true}, {[]WayModel{other}, true, true}} {
+		ways := map[string]Way{JobListen: {Models: c.way}}
+		if Spared(ways, VoiceInput) != c.spared || Spared(ways, ReadAloud) || Spared(ways, MalwareScan) || (ModelsView{Ways: ways}).Outside(JobListen) != c.outside {
+			t.Errorf("%d: %v", i, c.way)
+		}
+	}
+	m := Models{Ways: map[string]Way{JobListen: {Models: []WayModel{other, own}}}}
+	if m.PruneWays(nil); len(m.Ways[JobListen].Models) != 1 || m.Ways[JobListen].Models[0] != own {
+		t.Errorf("after the provider went: %v", m.Ways)
+	}
+}
