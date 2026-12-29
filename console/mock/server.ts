@@ -1047,7 +1047,7 @@ function fileRoom(): NonNullable<S["Storage"]["files"]> {
   const used = apps.reduce((s, a) => s + a.bytes, 0);
   const max = disk * 0.7;
   const limit = Math.min(fileLimit || disk / 2, max);
-  return { limit, auto: disk / 2, max, used, free: Math.max(0, limit - used), own: fileLimit > 0, plan: false, disk, machine: "cell-1", apps };
+  return { limit, auto: disk / 2, max, used, free: Math.max(0, limit - used), own: fileLimit > 0, plan: false, disk, machine: "m1", apps };
 }
 
 /** What the apps find in the demo, by the words in it. */

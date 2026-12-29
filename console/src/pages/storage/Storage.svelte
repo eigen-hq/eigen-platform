@@ -40,8 +40,8 @@
   import { waits } from "../../lib/decide";
   import DiskMap from "./DiskMap.svelte";
   import FileRoom from "./FileRoom.svelte";
-  import { roomOn, takesAgain, tight } from "./disks";
-  import { cleaning, copies, fileFill, head, lastsWith, partsOf, rooms, SMALL, span } from "./storage";
+  import { roomOn, takesAgain } from "./disks";
+  import { cleaning, copies, fileFill, head, lastsWith, partsOf, rooms, span } from "./storage";
   import Folded from "../../ds/page/Folded.svelte";
   import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
@@ -113,8 +113,10 @@
   // One area of the block up close: an app by the address, a part of the page here.
   let opened = $state("");
   const one = $derived(taking.find((u) => u.app === shown));
-  const small = $derived(fill ? taking.filter((u) => u.files + u.database < fill.used * SMALL) : []);
-  function open(key: string) {
+  let few = $state<string[]>([]);
+  const small = $derived(taking.filter((u) => few.includes(u.app)));
+  function open(key: string, of: string[] = []) {
+    few = of;
     if (key.startsWith("left:")) return clean(key);
     if (key.startsWith("app:")) onnavigate(itemPath("/storage", key.slice(4)));
     else opened = key;
@@ -290,7 +292,7 @@
       <div class="ch"><span class="ct"><Icon name="cloud" /><h2>{fill ? `${big(fill.size)} of storage` : "Storage"}</h2></span>{#if fill}<span class="pc">{fill.pct} % used</span>{/if}</div>
       <div class="ds-b"><b>Where the room goes</b></div>
       {#if fill}
-        <DiskMap {fill} apps={d.apps} {taking} {left} short={tight(fill)} onopen={open} />
+        <DiskMap {fill} nodes={d.nodes} apps={d.apps} use={d.use} {taking} onopen={open} />
       {:else}<p class="small">The machines report no disk use yet.</p>{/if}
       <Tech
         cells={[

@@ -1,14 +1,20 @@
-files ${big(u.files)}, database ${big(u.database)}
-  Dateien ${big(u.files)}, Datenbank ${big(u.database)}
-
-${small.length} small ones
-  ${small.length} kleine
-
-${big(l.size)}, removed
-  ${big(l.size)}, entfernt
-
-What fills the storage: {fill.pct} % used, {big(free)} free
-  Was den Speicher füllt: {fill.pct} % belegt, {big(free)} frei
+Removed apps
+  Entfernte Apps
 
 free{Number.isFinite(fill.days) ? (fill.days >= 730 ? ", enough for years" : `, enough for ${lasts(fill.days)}`) : ""}
   frei{Number.isFinite(fill.days) ? (fill.days >= 730 ? ", das reicht noch Jahre" : `, das reicht noch ${lasts(fill.days)}`) : ""}
+
+does not answer
+  antwortet nicht
+
+${big(Math.max(0, n.disk - used))} of ${big(n.disk)} free
+  ${big(Math.max(0, n.disk - used))} von ${big(n.disk)} frei
+
+{machineName(n.name)}, {big(used)} of {big(n.disk)} used
+  {machineName(n.name)}, {big(used)} von {big(n.disk)} belegt
+
+Set aside for apps
+  Für Apps reserviert
+
+${t.of.length} small ones
+  ${t.of.length} kleine
