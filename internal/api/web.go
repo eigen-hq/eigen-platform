@@ -203,7 +203,7 @@ func has(urls map[string]bool, raw string) bool {
 	return urls[raw] || urls[strings.TrimSuffix(raw, "/")] || urls[raw+"/"]
 }
 
-var errWebOff = errorf(http.StatusConflict, "The agents may not go online here | It is off until an admin switches it on: what they search for then leaves the cell. | Offer to switch it on, and say what you would look up (setWebAccess)")
+var errWebOff = errorf(http.StatusConflict, "The agents may not go online here | An admin switched it off: what they search for leaves the cell. | Offer to switch it on, and say what you would look up (setWebAccess)")
 
 func (s *Server) webOn(ctx context.Context) (bool, error) {
 	var cm corev1.ConfigMap
