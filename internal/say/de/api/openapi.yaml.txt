@@ -928,6 +928,12 @@ Takes out something the caller's own assistant does by itself
 Lets the caller's own assistant do one of its routines now, besides its times
   Lässt den eigenen Assistenten eine regelmäßige Aufgabe jetzt gleich erledigen
 
+Answers what the caller's own assistant laid ready
+  Beantwortet, was der eigene Assistent vorbereitet hat
+
+Takes a piece of work off the list
+  Nimmt eine Arbeit von der Liste
+
 Gives the caller's own assistant a file, 9 MB at most
   Gibt dem eigenen Assistenten eine Datei, höchstens 9 MB
 

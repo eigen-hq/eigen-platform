@@ -563,15 +563,25 @@ func (s *Server) listMyTalks(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
+	out, err := s.myTalks(r.Context(), a)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// myTalks are the conversations with a, the newest first.
+func (s *Server) myTalks(ctx context.Context, a *cellv1.App) ([]myTalk, error) {
 	var got struct {
 		Data []talkSession `json:"data"`
 	}
-	if err := s.askTalk(r.Context(), a, http.MethodGet, fmt.Sprintf("/api/sessions?source=api_server&limit=%d", talksShown), nil, &got); err != nil {
-		return err
+	if err := s.askTalk(ctx, a, http.MethodGet, fmt.Sprintf("/api/sessions?source=api_server&limit=%d", talksShown), nil, &got); err != nil {
+		return nil, err
 	}
-	kept, err := s.shared().States(r.Context(), talkKey(a, ""))
+	kept, err := s.shared().States(ctx, talkKey(a, ""))
 	if err != nil {
-		return dbDown(err)
+		return nil, dbDown(err)
 	}
 	out := []myTalk{}
 	for _, t := range got.Data {
@@ -582,18 +592,17 @@ func (s *Server) listMyTalks(w http.ResponseWriter, r *http.Request, c *Caller) 
 		var queued []string
 		if raw := kept[talkKey(a, t.ID)]; raw != nil {
 			if err := json.Unmarshal(raw, &k); err != nil {
-				return err
+				return nil, err
 			}
 		}
 		if len(k.Runs) > 0 { // only these can have moved on
-			if k, queued, err = s.followTalk(r.Context(), a, t.ID); err != nil {
-				return err
+			if k, queued, err = s.followTalk(ctx, a, t.ID); err != nil {
+				return nil, err
 			}
 		}
 		out = append(out, t.view(k, queued))
 	}
-	writeJSON(w, http.StatusOK, out)
-	return nil
+	return out, nil
 }
 
 func (s *Server) myTalkID(r *http.Request) (string, error) {
