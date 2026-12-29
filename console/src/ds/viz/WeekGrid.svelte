@@ -38,13 +38,20 @@
       {@const c = cols[i]!}
       {@const off = (row && row !== r.key) || (col && col !== c.key)}
       {#if x.n}
-        <button type="button" class="c" class:off class:plan={c.plan} class:dark={!c.plan && x.n / most > 0.5} style:--k={Math.sqrt(x.n / most)} style:--x={i / Math.max(1, cols.length - 1)} title={what(r, c, x)} aria-label={what(r, c, x)} aria-pressed={col === c.key && (lone || row === r.key)} onclick={() => (col === c.key && (lone || row === r.key) ? onpick("", "") : onpick(lone ? "" : r.key, c.key))}><b>{x.n}</b>{#if x.bad}{" "}<em><i aria-hidden="true"></i>{x.bad} failed</em>{/if}</button>
+        <button type="button" class="c" class:off class:plan={c.plan} style:--k={Math.sqrt(x.n / most)} style:--x={i / Math.max(1, cols.length - 1)} title={what(r, c, x)} aria-label={what(r, c, x)} aria-pressed={col === c.key && (lone || row === r.key)} onclick={() => (col === c.key && (lone || row === r.key) ? onpick("", "") : onpick(lone ? "" : r.key, c.key))}><b>{x.n}</b>{#if x.bad}{" "}<em><i aria-hidden="true"></i>{x.bad} failed</em>{/if}</button>
       {:else}<span class="c no" class:off></span>{/if}
     {/each}
   {/each}
 </div>
 
 <style>
+  /* The number stays readable in its cell, however full it is; a dark page fills less. */
+  .g {
+    --full: 78%;
+  }
+  :global(:root:not([data-tone="paper"])) .g {
+    --full: 50%;
+  }
   .g {
     display: grid;
     grid-template-columns: max-content repeat(var(--n), minmax(0, 1fr));
@@ -115,7 +122,7 @@
     min-height: 40px;
     padding: 4px;
     border-radius: var(--r-sm);
-    background: color-mix(in oklab, var(--own) calc(var(--k) * 78% + 14%), var(--bg-page));
+    background: color-mix(in oklab, var(--own) calc(var(--k) * var(--full) + 14%), var(--bg-page));
     color: var(--ink);
     animation: popin 0.35s calc(var(--x) * 0.3s) var(--ease) both;
   }
@@ -125,9 +132,6 @@
   .c b {
     font-size: var(--t-sm);
     font-weight: 600;
-  }
-  :global(:root:not([data-tone="paper"])) .c.dark {
-    color: var(--bg-page);
   }
   button.c:hover {
     scale: 1.03;
