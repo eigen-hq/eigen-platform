@@ -114,12 +114,13 @@
     flex-wrap: wrap;
     gap: 6px;
   }
-  @container sheet (max-width: 760px) {
+  @container sec (max-width: 640px) {
     .hold {
       grid-template-columns: 36px 40px 36px minmax(0, 1fr);
     }
     .acts {
       grid-column: 1 / -1;
+      margin-top: 6px;
     }
   }
 </style>

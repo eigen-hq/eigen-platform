@@ -177,7 +177,7 @@
     {:else}
       {#each servers ?? [] as r (r.name)}
         {@const bad = !!r.lastCall && !r.lastCall.ok}
-        <div class="pcard" class:need={bad}>
+        <div class="pcard">
           <Row icon="tools" title={r.name} note="{r.description ? `${r.description} · ` : ''}{callers(r)}, {r.readOnly.length ? plural(r.readOnly.length, 'tool marked', 'tools marked') : 'no tool marked yet'}">
             {#snippet trail()}
               {#if removing === r.name}
@@ -219,9 +219,6 @@
 <style>
   .gh {
     margin-top: var(--s3);
-  }
-  .pcard.need {
-    box-shadow: inset 0 0 0 1.5px var(--bad);
   }
   .st {
     display: flex;

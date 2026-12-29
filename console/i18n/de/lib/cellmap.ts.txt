@@ -1,26 +1,8 @@
 [SVCS] Databases
   Datenbanken
 
-one for each app
-  eine pro App
-
 [SVCS] Storage
   Speicher
-
-files and photos
-  Dateien und Fotos
-
-send and receive
-  Versand und Empfang
-
-through one gateway
-  über ein Gateway
-
-for every app
-  für alle Apps
-
-for agents
-  für Agenten
 
 tool call
   Werkzeugaufruf

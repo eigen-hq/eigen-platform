@@ -174,7 +174,7 @@ story("C3", async ({ must, as, undo }) => {
     await page.getByRole("button", { name: "See what helps" }).click();
     await expect(page.getByRole("heading", { name: "Storage is running short." })).toBeVisible();
     await expect(page.getByText(soon).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Eigen Office, [\d.]+ GB/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Eigen Office [\d.]+ GB/ })).toBeVisible();
     await expect(page.getByText(/^Frees \d+ MB: what paperless left\.$/)).toBeVisible();
   });
   await must("It offers the next machine, with its price.", async () => {

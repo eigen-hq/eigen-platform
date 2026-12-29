@@ -55,7 +55,7 @@
 {#snippet stop(it: Item, note: string, j: number)}
   {@const a = app(it.app)}
   <button type="button" class="s {it.kind}" class:on={selected === it.id} aria-pressed={selected === it.id} aria-label="{a.title} {note}{note.includes(it.version) ? '' : `, ${it.version}`}: {WORD[it.kind]}" style:--j={j} onclick={() => (selected = it.id)}>
-    <AppIcon title={a.title} mark={a.mark} state={it.kind === "run" ? "upd" : it.change && it.kind === "wait" ? "need" : ""} size={44} />
+    <AppIcon title={a.title} mark={a.mark} state={it.kind === "run" ? "upd" : it.change && it.kind === "wait" ? "ask" : ""} size={44} />
     <b>{a.title}</b>{" "}<small>{note}</small>
   </button>
 {/snippet}
@@ -268,7 +268,7 @@
     }
   }
   /* Narrow: the line runs down, one part under the other. */
-  @container sec (max-width: 700px) {
+  @container sec (max-width: 600px) {
     .road {
       flex-direction: column;
       gap: 0;

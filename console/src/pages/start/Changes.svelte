@@ -37,6 +37,7 @@
   import type { IconName } from "@cell/ui/icons";
   import Mascot from "@cell/ui/Mascot.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Ok from "../../ds/page/Ok.svelte";
@@ -44,7 +45,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import { phone } from "../../ds/phone.svelte";
-  import WeekPile, { type PileDay, type Piece } from "../../ds/viz/WeekPile.svelte";
+  import Tracks, { type TrackDay, type Piece } from "../../ds/viz/Tracks.svelte";
   import type { PageProps } from "../page";
   import Waiting from "./Waiting.svelte";
   import Reading from "../../ds/page/Waiting.svelte";
@@ -131,7 +132,7 @@
   const mine = $derived(waiting.filter((c) => c.mayDecide));
   const wanted = $derived(requests.filter((r) => r.waits));
   const theirs = $derived(waiting.filter((c) => !c.mayDecide).length);
-  $effect(() => dots.set("/changes", asks ? "bad" : undefined));
+  $effect(() => dots.set("/changes", asks ? "wait" : undefined));
 
   // The week, as Start's tile counts it.
   const weekly = $derived(changes ? thisWeek(changes) : []);
@@ -209,14 +210,16 @@
     }
     return [...by.values()].sort((x, y) => y.n - x.n);
   }
-  const pile = $derived.by((): PileDay[] => {
+  const pile = $derived.by((): TrackDay[] => {
     const days = week(entries.filter((c) => !area || areasOf(c).includes(area))), ahead = plans.filter((p) => !area || p.areas.includes(area));
     return [
       ...days.map((d) => ({ key: d.key, label: d.label, title: d.title, today: d.today, agents: pieces(d.items.filter(byAgent)), people: pieces(d.items.filter((x) => !byAgent(x))) })),
       ...(ahead.length ? [{ key: "plan", label: "Planned", title: "Planned", plan: true, agents: pieces(ahead.filter((p) => p.agent)), people: pieces(ahead.filter((p) => !p.agent)) }] : []),
     ];
   });
-  const sums = $derived({ agents: entries.filter((c) => byAgent(c) && (!area || areasOf(c).includes(area))).length, people: entries.filter((c) => !byAgent(c) && (!area || areasOf(c).includes(area))).length });
+  // Without the locks of people, as the headline counts.
+  const counted = $derived(weekly.filter((c) => !area || areasOf(c).includes(area)));
+  const sums = $derived({ agents: counted.filter(byAgent).length, people: counted.filter((c) => !byAgent(c)).length, bad: counted.filter((c) => failedOne(c) && ofWho(byAgent(c))).length });
   const present = $derived(AREAS.filter(([k]) => !k || entries.some((c) => areasOf(c).includes(k)) || plans.some((p) => p.areas.includes(k))));
   const filtering = $derived(whoView !== "all" || !!area);
   const groups = $derived.by(() => {
@@ -382,64 +385,66 @@
   {/if}
 {:else}
   {#if changes}
-    <Head title={head.title} sub={head.sub} dot={asks ? "bad" : wrong ? "warn" : ""} about="Changes" />
+    <Head title={head.title} sub={head.sub} dot={asks ? "wait" : wrong ? "warn" : ""} about="Changes" />
   {:else if !failed}
     <Reading title="Looking at your changes" />
   {/if}
   {#if failed}<Unread what="your changes" error={failed} stale={!!changes} onretry={() => load()} />{/if}
   {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
-  <Waiting changes={mine} requests={wanted} {title} onload={() => load()} />
-
   {#if changes}
-    <div class="dgrid lead">
-      <Offers {offers} about="Changes" />
-      <AskBand
-        title="Want something undone?"
-        placeholder="What should go back?"
-        about="/changes"
-        deeds={[
-          !!lastUndo && { icon: "undo", label: "Undo the last change", href: `/changes/${encodeURIComponent(lastUndo.name)}` },
-          { icon: "clock", label: "When updates run", href: "/updates" },
-          { icon: "files", label: "Export as a record", go: exportCsv },
-        ]}
-        suggest={["What did you change last night?", "What went wrong this week?"]}
-      />
-    </div>
-    <div class="dh">
-      <span class="ct"><Icon name="log" /><h2>This week</h2></span>
-      <span class="dh-r">
-        <Seg bind:value={whoView} options={[["all", "All"], ["ag", "Agents"], ["pp", "People"]]} label="Who made it" />
-      </span>
-    </div>
-    <div class="dwrap">
-      <div class="dsec">
-        <div class="ds-b first"><b>{lede}</b></div>
-        {#if !phone.current}<WeekPile days={pile} {sums} day={picked} piece={only} who={whoView} onpick={(d, p) => ((picked = d), (only = p))} label="What was changed, by day and by whom" />{/if}
-        {#if present.length > 2}
-          <div class="fchips" role="group" aria-label="Area">
-            {#each present as [k, t] (k)}<button type="button" class:on={area === k} aria-pressed={area === k} onclick={() => (area = k)}>{t}</button>{/each}
-          </div>
-        {/if}
-        <div class="rail">
-          {#if showPlan && shownPlans.length}
-            {@const few = picked === "plan" || full7 || filtering ? shownPlans : shownPlans.slice(0, PLANS)}
-            <h3 class="lg-d">Planned</h3>
-            {#each few as p (p.key)}{@render plan_(p)}{/each}
-            {#if few.length < shownPlans.length}<div class="pline0 more"><button class="lk" onclick={() => (picked = "plan")}>{shownPlans.length - few.length} more planned</button></div>{/if}
+    <Front>
+      {#snippet side()}
+        <Waiting changes={mine} requests={wanted} {title} onload={() => load()} />
+            <Offers {offers} about="Changes" />
+      {/snippet}
+      {#snippet asks()}
+        <AskBand
+          title="Want something undone?"
+          placeholder="What should go back?"
+          about="/changes"
+          deeds={[
+            !!lastUndo && { icon: "undo", label: "Undo the last change", href: `/changes/${encodeURIComponent(lastUndo.name)}` },
+            { icon: "clock", label: "When updates run", href: "/updates" },
+            { icon: "files", label: "Export as a record", go: exportCsv },
+          ]}
+          suggest={["What did you change last night?", "What went wrong this week?"]}
+        />
+      {/snippet}
+      {#if !phone.current}
+        <section class="dsec week">
+          <div class="ch"><span class="ct"><Icon name="log" /><h2>{lede}</h2></span><Seg bind:value={whoView} options={[["all", "All"], ["ag", "Agents"], ["pp", "People"]]} label="Who made it" /></div>
+          <Tracks days={pile} {sums} day={picked} piece={only} who={whoView} onpick={(d, p) => ((picked = d), (only = p))} label="What was changed, by day and by whom" />
+        </section>
+      {/if}
+    </Front>
+    <div class="dwrap list">
+        <div class="dsec">
+          {#if phone.current}<div class="ds-b first"><b role="heading" aria-level="2">{lede}</b></div><Seg bind:value={whoView} options={[["all", "All"], ["ag", "Agents"], ["pp", "People"]]} label="Who made it" />{/if}
+          {#if present.length > 2}
+            <div class="fchips" role="group" aria-label="Area">
+              {#each present as [k, t] (k)}<button type="button" class:on={area === k} aria-pressed={area === k} onclick={() => (area = k)}>{t}</button>{/each}
+            </div>
           {/if}
-          {#each groups as g (g.key)}{@render day_(g)}{/each}
-          {#if !groups.length && !(showPlan && shownPlans.length)}<p class="small lg-m">{entries.length ? "Nothing here matches." : "Nothing changed in the last seven days."}</p>{/if}
-          {#each old as g (g.key)}{@render day_(g)}{/each}
+          <div class="rail">
+            {#if showPlan && shownPlans.length}
+              {@const few = picked === "plan" || full7 || filtering ? shownPlans : shownPlans.slice(0, PLANS)}
+              <h3 class="lg-d">Planned</h3>
+              {#each few as p (p.key)}{@render plan_(p)}{/each}
+              {#if few.length < shownPlans.length}<div class="pline0 more"><button class="lk" onclick={() => (picked = "plan")}>{shownPlans.length - few.length} more planned</button></div>{/if}
+            {/if}
+            {#each groups as g (g.key)}{@render day_(g)}{/each}
+            {#if !groups.length && !(showPlan && shownPlans.length)}<p class="small lg-m">{entries.length ? "Nothing here matches." : "Nothing changed in the last seven days."}</p>{/if}
+            {#each old as g (g.key)}{@render day_(g)}{/each}
+          </div>
+          <p class="small lg-m">
+            {#if picked || only || (area && !phone.current)}<button class="lk" onclick={() => ((picked = ""), (only = ""), (area = ""))}>Show everything</button>
+            {:else if !full7 && !filtering && byDay(weekly, (c) => c.createdAt).length > 2}<button class="lk" onclick={() => (full7 = true)}>Show the whole week</button>
+            {:else if past.end}That is everything.
+            {:else}<button class="lk" disabled={past.busy} onclick={past.more}>{past.busy ? "Loading …" : "Show older changes"}</button>{/if}
+          </p>
+          {#if past.failed}<Failure error={past.failed} doing="loading older changes" onretry={past.more} />{/if}
         </div>
-        <p class="small lg-m">
-          {#if picked || only || (area && !phone.current)}<button class="lk" onclick={() => ((picked = ""), (only = ""), (area = ""))}>Show everything</button>
-          {:else if !full7 && !filtering && byDay(weekly, (c) => c.createdAt).length > 2}<button class="lk" onclick={() => (full7 = true)}>Show the whole week</button>
-          {:else if past.end}That is everything.
-          {:else}<button class="lk" disabled={past.busy} onclick={past.more}>{past.busy ? "Loading …" : "Show older changes"}</button>{/if}
-        </p>
-        {#if past.failed}<Failure error={past.failed} doing="loading older changes" onretry={past.more} />{/if}
-      </div>
     </div>
     <div class="dgrid">
       {#if put.length}
@@ -459,6 +464,13 @@
 {/if}
 
 <style>
+  .week {
+    display: flex;
+    flex-direction: column;
+  }
+  .list {
+    margin-top: var(--s3);
+  }
   .of {
     padding-bottom: 0;
     margin-bottom: 0;
@@ -481,9 +493,6 @@
     padding: 0;
     font: inherit;
     cursor: pointer;
-  }
-  .dh-r .lk {
-    font-size: var(--t-sm);
   }
   .deep .dsec {
     padding: var(--s5);

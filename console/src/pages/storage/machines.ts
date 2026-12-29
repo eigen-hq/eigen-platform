@@ -11,7 +11,7 @@ type Node = S["Node"];
 type App = S["App"];
 type Finding = S["CellHealth"]["findings"][number];
 
-export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; acting: boolean };
+export type Head = { title: string; sub: string; dot: "" | "warn" | "wait" | "bad"; acting: boolean };
 
 export const pct = (used: number | undefined, size: number) => (used === undefined || !size ? undefined : Math.round((100 * used) / size));
 
@@ -45,7 +45,7 @@ export function head(nodes: Node[], cap: S["Capacity"] | undefined, found: (n: N
   const away = nodes.filter(down);
   if (away.length) return { title: away.length === 1 ? `${machineName(away[0]!.name)} does not answer.` : `${plural(away.length, "machine")} do not answer.`, sub: away.some((n) => n.role === "server") ? "It runs the cell itself, so nothing new starts until it is back." : "Its apps move to the other machines, unless their data is only there.", dot: "bad", acting: false };
   const sick = nodes.find((n) => found(n).some((f) => f.confirmed));
-  if (sick) return { title: `${machineName(sick.name)} needs a look.`, sub: found(sick).find((f) => f.confirmed)!.detail ?? "A check under the apps failed.", dot: "bad", acting: false };
+  if (sick) return { title: `${machineName(sick.name)} needs a look.`, sub: found(sick).find((f) => f.confirmed)!.detail ?? "A check under the apps failed.", dot: "wait", acting: false };
   if (room?.short) return { title: room.machine ? `${machineName(room.machine.name)} is running out of disk.` : one ? "The machine is running out of disk." : "The machines are running out of disk.", sub: `${diskShort(room)} Storage shows what helps.`, dot: "warn", acting: false };
   const planned = nodes.find((n) => n.planned);
   if (planned) return { title: `Planned work on ${machineName(planned.name)}.`, sub: "The cell leaves it alone meanwhile and raises no alarm.", dot: "warn", acting: false };

@@ -23,7 +23,7 @@
     /** The agent acts here right now: the line says what it does. */
     acting?: boolean;
     /** The state dot before the line: calm, warn or bad; none where nothing is known yet. */
-    dot?: "" | "warn" | "bad" | "none";
+    dot?: "" | "warn" | "wait" | "bad" | "none";
     /** What "What exactly are you doing?" asks the agent about. */
     about?: string;
     /** Where its words change once more is read: its place under this name until ready (holds.ts). */
@@ -110,6 +110,9 @@
   }
   .sdot.warn {
     background: var(--warn);
+  }
+  .sdot.wait {
+    background: var(--ink);
   }
   .sdot.bad {
     background: var(--bad);

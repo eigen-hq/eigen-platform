@@ -8,17 +8,18 @@
   import { initials } from "../../lib/team";
   // Who did something when (E-577, E-1690): a row per person or agent, a
   // column per day, and in it how many things they did, the fuller the more.
-  // What did not go through has an orange point. A face or a day narrows the page to it.
+  // What did not go through is an orange line under it. A face or a day narrows the page to it.
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
 
-  let { rows, cols, who = "", col = -1, label, onpick }: { rows: Puncher[]; cols: { short: string; long: string }[]; who?: string; col?: number; label: string; onpick: (who: string, col: number) => void } = $props();
+  let { rows, cols, who = "", col = -1, label, failed = 0, onpick }: { /** How many did not work, in the rows not shown too. */ failed?: number; rows: Puncher[]; cols: { short: string; long: string }[]; who?: string; col?: number; label: string; onpick: (who: string, col: number) => void } = $props();
 
   const most = $derived(Math.max(1, ...rows.flatMap((r) => r.n)));
   // Many columns name only every few.
   const every = $derived(cols.length > 14 ? 5 : 1);
 </script>
 
+{#if failed}<p class="key"><i></i>Did not work <b>{failed}</b></p>{/if}
 <div class="pc" role="group" aria-label={label} style:--n={cols.length} class:dense={cols.length > 14}>
   {#each rows as r, i (r.key)}
     <button type="button" class="who" class:on={who === r.key} class:dim={!!who && who !== r.key} aria-pressed={who === r.key} onclick={() => onpick(who === r.key ? "" : r.key, col)}>
@@ -28,8 +29,8 @@
     {#each r.n as n, c (c)}
       <span class="cell" class:dim={(!!who && who !== r.key) || (col >= 0 && col !== c)}>
         {#if n}
-          <button type="button" class:on={who === r.key && col === c} style:--j={i + c} style:--k={Math.sqrt(n / most)} style:--x={c / Math.max(1, cols.length - 1)} aria-label="{r.name}, {cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} failed` : ''}" title="{cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} did not go through` : ''}" onclick={() => (who === r.key && col === c ? onpick("", -1) : onpick(r.key, c))}>
-            {#if cols.length <= 14}<b>{n}</b>{/if}{#if r.bad[c]}{" "}<em><i></i>{#if cols.length <= 14}<small>{r.bad[c]} failed</small>{/if}</em>{/if}
+          <button type="button" class:on={who === r.key && col === c} style:--j={i + c} style:--k={Math.sqrt(n / most)} aria-label="{r.name}, {cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} failed` : ''}" title="{cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} did not go through` : ''}" onclick={() => (who === r.key && col === c ? onpick("", -1) : onpick(r.key, c))}>
+            {#if cols.length <= 14}<b>{n}</b>{/if}{#if r.bad[c]}<i style:--b={r.bad[c]! / n}></i>{/if}
           </button>
         {/if}
       </span>
@@ -119,13 +120,14 @@
     margin: 2px;
     padding: 0;
     border-radius: var(--r-sm);
+    overflow: hidden;
     background: color-mix(in oklab, var(--own) calc(var(--k) * var(--full) + 14%), var(--bg-page));
     font-size: var(--t-sm);
     font-variant-numeric: tabular-nums;
     transition: scale var(--d1) var(--ease);
   }
   :global(:root[data-lv]) .cell button {
-    --own: color-mix(in oklch, var(--g2) calc(var(--x) * 100%), var(--g1));
+    --own: var(--g2, var(--accent));
   }
   .cell b {
     font-weight: 600;
@@ -140,40 +142,31 @@
     margin: 2px 1px;
     border-radius: 3px;
   }
-  .cell button {
-    grid-auto-flow: column;
-    justify-content: center;
-    gap: 8px;
-  }
-  em {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-style: normal;
-    white-space: nowrap;
-  }
-  em i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--warn);
-    box-shadow: 0 0 0 2px var(--bg-page);
-  }
-  em small {
-    font-size: var(--t-micro);
-  }
-  .dense em i {
-    width: 5px;
+  .cell button i {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: calc(var(--b) * 100%);
     height: 5px;
-    box-shadow: 0 0 0 1px var(--bg-page);
+    background: var(--warn);
   }
-  @container sec (max-width: 760px) {
-    em small {
-      display: none;
-    }
-    .cell button {
-      gap: 4px;
-    }
+  .key {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: var(--s3) 0 0;
+    font-size: var(--t-sm);
+    color: var(--mute);
+  }
+  .key i {
+    width: 16px;
+    height: 5px;
+    border-radius: 2.5px;
+    background: var(--warn);
+  }
+  .key b {
+    font-weight: 600;
+    color: var(--ink);
   }
   .dim {
     opacity: 0.22;

@@ -19,6 +19,7 @@
   import Wires from "../../ds/viz/Wires.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
@@ -92,7 +93,7 @@
     ];
   });
   const head = $derived(need.length ? `${plural(need.length, "install")} ${need.length === 1 ? "needs" : "need"} you.` : moving.length ? `${plural(moving.length, "app is", "apps are")} on the way.` : all && !all.length ? "No app was set up yet." : "Nothing is on its way.");
-  const tile = (d: Deploy): AppState => (waits(d) ? "need" : "upd");
+  const tile = (d: Deploy): AppState => (waits(d) ? "ask" : "upd");
 </script>
 
 {#if failed && !all}
@@ -102,12 +103,14 @@
   <Waiting title="Looking at the installs" />
 {:else}
   <Head title={head} />
-  <div class="dgrid lead">
-    <Offers {offers} about="Installs" />
-    {#if all.length}<AskBand title="Something stuck?" placeholder="Which install?" about="Installs" deeds={[{ icon: "plus", label: "New app", href: "/catalog" }]} suggest={["Why does an install take so long?", "What did not work this week?"]} />
-    {:else}<AskBand title="Not sure what you need?" placeholder="What does your company do?" about="Installs" suggest={["We need shared files and calendars", "Can you run an app we built?"]} />{/if}
-  </div>
-  <div class="dgrid top" class:first={!all.length}>
+  <Front>
+    {#snippet side()}{#if all}
+      <Offers {offers} about="Installs" />
+    {/if}{/snippet}
+    {#snippet asks()}{#if all}
+      {#if all.length}<AskBand title="Something stuck?" placeholder="Which install?" about="Installs" deeds={[{ icon: "plus", label: "New app", href: "/catalog" }]} suggest={["Why does an install take so long?", "What did not work this week?"]} />
+      {:else}<AskBand title="Not sure what you need?" placeholder="What does your company do?" about="Installs" suggest={["We need shared files and calendars", "Can you run an app we built?"]} />{/if}
+    {/if}{/snippet}
     {#if moving.length}
       <section class="dsec wide" aria-label="Where each install is"><Fence>
         <div class="pic">
@@ -144,6 +147,8 @@
     {:else}
       <section class="dsec wide calm"><Fence><Mascot mood="happy" size={64} ring /><b>Shall I set something up?</b><a class="b p" href="/catalog">New app</a></Fence></section>
     {/if}
+  </Front>
+  <div class="dgrid" class:first={!all.length}>
     {#if broke.length}
       <Section icon="warn" title="Did not work" statement={plural(broke.length, "install")}>
         <div class="bad">
@@ -168,9 +173,6 @@
 {/if}
 
 <style>
-  .top {
-    margin-top: var(--s5);
-  }
   .first {
     margin-top: var(--s8);
   }
@@ -235,7 +237,7 @@
     display: block;
   }
   small.need {
-    color: var(--bad);
+    color: var(--ink);
     font-weight: 600;
   }
   .go small {

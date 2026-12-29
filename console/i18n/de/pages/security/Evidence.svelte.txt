@@ -10,32 +10,17 @@ Gathering what the cell can prove
 Audit evidence
   Nachweise für die Prüfung
 
-What you can prove
-  Was du nachweisen kannst
+For your auditor
+  Für den Prüfer
 
-From
-  Von
-
-To
-  Bis
-
-The end comes before the start.
-  Das Ende liegt vor dem Anfang.
-
-gathering the evidence of {words || 'the period'}
-  das Zusammenstellen der Nachweise{words ? ` (${words})` : ' für den Zeitraum'}
-
-The parts of the proof
-  Die Teile der Nachweise
+One file with a summary to print and the data for the auditor's tools, {words}.
+  Eine Datei mit einer Zusammenfassung zum Ausdrucken und den Daten für Prüfprogramme, {words}.
 
 Making the package
   Paket wird erstellt
 
 Download the proof
   Nachweise herunterladen
-
-One file with a summary to print and the data for the auditor's tools, {words}.
-  Eine Datei mit einer Zusammenfassung zum Ausdrucken und den Daten für Prüfprogramme, {words}.
 
 Saved as <b>{made}</b>.
   Gespeichert als <b>{made}</b>.
@@ -58,12 +43,6 @@ Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evide
 Fix them with me
   Bring sie mit mir in Ordnung
 
-Only the first
-  Nur die ersten
-
-${gaps.length - FEW} more ›
-  ${gaps.length - FEW} weitere ›
-
 A question from your auditor?
   Eine Frage aus der Prüfung?
 
@@ -79,23 +58,17 @@ When was each backup last restored?
 Who are our admins?
   Wer hat bei uns Admin-Rechte?
 
-Audit evidence: {sel.title}
-  Nachweise für die Prüfung: {sel.title}
+What you can prove
+  Was du nachweisen kannst
 
-Covers ${words}.
-  Zeitraum: ${words}.
+From
+  Von
 
-Shows how it stands now, with the changes of the period.
-  Zeigt den Stand von jetzt, mit den Änderungen im Zeitraum.
+To
+  Bis
 
-Nothing to fix here: the platform cannot record it yet. Tell your auditor how you cover it today.
-  Hier gibt es nichts zu beheben: Das kann ich noch nicht aufzeichnen. Sag in der Prüfung, wie du es heute löst.
+The end comes before the start.
+  Das Ende liegt vor dem Anfang.
 
-Nothing to fix here.
-  Hier gibt es nichts zu beheben.
-
-Supports
-  Nachweis für
-
-In the package
-  Im Paket
+gathering the evidence of {words || 'the period'}
+  das Zusammenstellen der Nachweise{words ? ` (${words})` : ' für den Zeitraum'}

@@ -47,7 +47,8 @@
 
   // It only raises the area's mark: Your apps sets it from every app.
   $effect(() => {
-    if (s.dot === "bad" || s.waiting.length) dots.set("/apps", "bad");
+    if (s.dot === "bad") dots.set("/apps", "bad");
+    else if (s.waiting.length && dots.get("/apps") !== "bad") dots.set("/apps", "wait");
     else if (s.working && !dots.get("/apps")) dots.set("/apps", "warn");
   });
 

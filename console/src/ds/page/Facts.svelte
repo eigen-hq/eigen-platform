@@ -10,6 +10,12 @@
   import Icon from "@cell/ui/Icon.svelte";
 
   let { facts, narrow = false }: { facts: Fact[]; /** In half a page: two beside each other. */ narrow?: boolean } = $props();
+  // As many in a row as fit, and no lonely one left over: six stand three by three, the last row fills up.
+  let wide = $state(0);
+  const cols = $derived.by(() => {
+    const n = facts.length || 1, fit = Math.max(1, Math.floor((wide + 8) / ((narrow ? 200 : 236) + 8)));
+    return Math.ceil(n / Math.ceil(n / fit));
+  });
 </script>
 
 {#snippet body(l: Fact)}
@@ -17,7 +23,7 @@
   <span class="w"><b>{l.name}</b>{#if l.is}<small class={l.tone ?? ""}>{l.is}</small>{/if}</span>
 {/snippet}
 
-<div class="facts" class:narrow>
+<div class="facts" bind:clientWidth={wide} style:--n={cols}>
   {#each facts as l (l.key)}
     {#if l.href}<a class="f" href={l.href}>{@render body(l)}</a>
     {:else if l.go}<button type="button" class="f" onclick={l.go}>{@render body(l)}</button>
@@ -27,18 +33,17 @@
 
 <style>
   .facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr));
-    gap: var(--s2);
-  }
-  .narrow {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .f {
     display: grid;
     grid-template-columns: 36px minmax(0, 1fr);
     align-items: center;
     gap: 12px;
+    flex: 1 1 calc((100% - 8px * (var(--n) - 1)) / var(--n) - 1px);
+    min-width: 0;
     min-height: 60px;
     padding: 12px;
     border-radius: var(--r-md);

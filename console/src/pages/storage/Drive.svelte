@@ -3,6 +3,7 @@
   // stand in it with their logos on them. Everything it shows stands in the
   // list under it too, for the keyboard and for who listens.
   import { onMount } from "svelte";
+  import { hueOf, letters } from "../../lib/appcolor";
   import type { Mark } from "../../lib/logos";
   import Icon from "@cell/ui/Icon.svelte";
   import { CASE, GAP, seen, RIM, type Plan } from "./driveplan";
@@ -14,11 +15,11 @@
   const paint = (key: string, few?: string[]) => {
     const f = few ? undefined : face(key), m = f?.mark;
     if (f?.gone) return "color-mix(in oklab, var(--app-mono), var(--surface) 50%)";
-    if (!m) return "var(--app-mono)";
+    if (!m) return few ? "var(--app-mono)" : `var(--app-${hueOf(f!.title)})`;
     return "url" in m ? "var(--white)" : `#${m.hex}`;
   };
   const colors = $derived(p.tiles.map((t) => paint(t.key, t.of)));
-  const initials = (s: string) => s.replace(/[()]/g, "").trim().split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase();
+  const initials = (s: string) => letters(s).split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase();
 
   let cv = $state<HTMLCanvasElement>();
   let flat = $state(false);

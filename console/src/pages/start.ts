@@ -82,7 +82,7 @@ export type TileModel = {
   sentence?: boolean;
   caption: string;
   tone?: "bad" | "agent";
-  state?: "warn" | "bad";
+  state?: "warn" | "wait" | "bad";
   flag?: string;
   kind?: "" | "apps";
   /** The page the tile's detail leads to. */
@@ -144,8 +144,7 @@ function backup(d: Data): TileModel | null {
     key: "backup", title: "Backups", icon: "backup", page: "/backups",
     hero: nowhere ? "No place yet" : last ? when : "Tonight", sentence: nowhere || !last, unit: last && !nowhere ? time(last.at) : undefined,
     caption: nowhere ? "choose where the copies go" : !last ? "the first backup" : last.ok ? (none.length ? `last backup; ${plural(none.length, "app")} not yet` : without ? `last backup, without ${without}` : "last backup, complete") : "the last backup failed",
-    tone: last && !last.ok && !nowhere ? "bad" : undefined,
-    state: last && !last.ok && !nowhere ? "bad" : undefined,
+    state: last && !last.ok && !nowhere ? "wait" : undefined,
     visual: { kind: "nights", nights: nowhere ? [] : days },
     peek: { suggest: ["Restore a file from yesterday", "Where are the copies kept?"] },
   };
@@ -181,8 +180,8 @@ function storage(d: Data): TileModel | null {
     key: "store", title: "Storage", icon: "server", page: "/storage",
     hero: String(pct), unit: "%",
     caption: disk ? why : problems.length ? `of the memory in use; ${plural(problems.length, "problem")} under the apps` : c.enough ? "of the memory in use" : "too little room for what should run",
-    tone: tight ? "bad" : undefined, state: tight ? "bad" : undefined, flag: tight ? "Action required" : undefined,
-    visual: { kind: "bar", pct, bad: full, label: `${pct} percent used` },
+    state: tight ? "wait" : undefined, flag: tight ? "Action required" : undefined,
+    visual: { kind: "bar", pct, bad: pct >= 90, label: `${pct} percent used` },
     peek: { suggest: [...(problems.length ? ["What did the checks find?"] : []), "What takes the most room?", "What would more storage cost?"].slice(0, 2) },
   };
 }
@@ -203,7 +202,7 @@ function ai(d: Data): TileModel | null {
   return {
     key: "ai", title: "AI", icon: "ai", page: "/ai",
     hero: money(sum), caption: refuses ? what(refuses) : spent ? `of ${money(budget!)}: the budget is used up` : budget ? `of ${money(budget)} in ${month}` : `in ${month}, no budget set`,
-    tone: bad || (budget && sum > budget) ? "bad" : undefined, state: bad ? "bad" : undefined, flag: bad ? "Action required" : undefined,
+    state: bad ? "wait" : undefined, flag: bad ? "Action required" : undefined,
     visual: { kind: "spark", sofar, days, budget, label: `Spend in ${month}: ${money(sum)} so far${budget ? `, budget ${money(budget)}` : ""}` },
     peek: { wide: true, suggest: ["What does most of it go to?", "Can I change the budget?"] },
   };

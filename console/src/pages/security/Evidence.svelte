@@ -1,11 +1,9 @@
 <script lang="ts">
-  // Audit evidence (E-607): what the platform can prove to an auditor about
-  // a period, as a ring of its parts, covered, to fix or not yet, and
-  // the package to hand over. Below it what is worth fixing first, of all
-  // parts. A part opens with its numbers, the controls it supports and the
-  // files that hold it.
+  // Audit evidence (E-607, E-1793): what the platform can prove to an
+  // auditor about a period, as the folder they get, a tab for each part. The
+  // package to hand over and what is still open stand beside it.
   import { api, must } from "../../lib/api/client";
-  import { downloadEvidence, headOf, ICONS, labelFor, lead, ownPeriod, periodWords, sinceDays, SPANS, stateWord, type Span, type Summary } from "../../lib/evidence";
+  import { downloadEvidence, headOf, ownPeriod, periodWords, sinceDays, SPANS, type Span, type Summary } from "../../lib/evidence";
   import { Word } from "../../lib/layers";
   import { newest, STALE } from "@cell/ui/newest";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -13,15 +11,12 @@
   import { ask } from "../../shell/ask.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Seg from "../../ds/page/Seg.svelte";
-  import Section from "../../ds/page/Section.svelte";
-  import Sheet from "../../ds/Sheet.svelte";
-  import Tech from "../../ds/page/Tech.svelte";
-  import Row from "../../ds/page/Row.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
-  import ProofRing from "../../ds/viz/ProofRing.svelte";
+  import Folder from "../../ds/viz/Folder.svelte";
   import type { PageProps } from "../page";
   import Fence from "../../ds/page/Fence.svelte";
 
@@ -60,11 +55,10 @@
   });
 
   const hd = $derived(got ? headOf(got) : null);
-  let picked = $state("");
-  const sel = $derived(got?.sections.find((x) => x.key === picked));
+  // The first page with something open lies on top, else the first.
+  let chosen = $state("");
+  const first = $derived(got?.sections.find((x) => x.gaps.length)?.key ?? got?.sections[0]?.key ?? "");
   const gaps = $derived((got?.sections ?? []).flatMap((x) => x.gaps.map((g) => ({ ...g, part: x }))));
-  let all = $state(false);
-  const FEW = 5;
   const words = $derived(got ? periodWords(got) : "");
 
   let making = $state(false);
@@ -94,8 +88,29 @@
   <Head title={hd.title} sub={hd.sub} dot={hd.gaps ? "warn" : ""} about="Audit evidence" />
 {/if}
 
-{#if hd || got}
-  <div class="dwrap dtop">
+{#if hd || failed}
+  <Front>
+    {#snippet side()}
+      {#if got}
+        <section class="dsec"><Fence>
+          <div class="ch"><span class="ct"><Icon name="out" /><h2>For your auditor</h2></span></div>
+          <p class="say">One file with a summary to print and the data for the auditor's tools, {words}.</p>
+          <button type="button" class="b p" disabled={making || !period} onclick={make}>{making ? "Making the package" : "Download the proof"}</button>
+          {#if made}<Notice>Saved as <b>{made}</b>.</Notice>{/if}
+          {#if makeFailed}<div class="fail"><Failure error={makeFailed} doing="creating the package" onretry={make} /></div>{/if}
+        </Fence></section>
+        {#if gaps.length}
+          <section class="dsec"><Fence>
+            <div class="ch"><span class="ct"><Icon name="tools" /><h2>What the auditor may ask about</h2></span></div>
+            <p class="big">{gaps.length === 1 ? "One thing is still open" : `${Word(gaps.length)} things are still open`}</p>
+            {#if ask.can}<button type="button" class="b" onclick={() => ask.open(`Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evidence over:\n${gaps.map((g) => `- ${g.text}`).join("\n")}`, "Audit evidence")}>Fix them with me</button>{/if}
+          </Fence></section>
+        {/if}
+      {/if}
+    {/snippet}
+    {#snippet asks()}
+      <AskBand title="A question from your auditor?" placeholder="What does your auditor want to know?" about="Audit evidence" suggest={["Who approved the changes last month?", "When was each backup last restored?", "Who are our admins?"]} />
+    {/snippet}
     <section class="dsec proof" aria-busy={reading}><Fence>
       <div class="ch">
         <span class="ct"><Icon name="shield" /><h2>What you can prove</h2></span>
@@ -111,69 +126,9 @@
       {#if failed}
         <div class="fail"><Failure error={failed} doing="gathering the evidence of {words || 'the period'}" onretry={load} /></div>
       {/if}
-      {#if got}
-        <div class="pic" class:dim={reading}>
-          <ProofRing parts={got.sections.map((x) => ({ key: x.key, title: x.title, state: x.state, gaps: x.gaps.length }))} picked={sel?.key} />
-          <ul class="parts" aria-label="The parts of the proof">
-            {#each got.sections as x (x.key)}
-              <li>
-                <button type="button" class="part {x.state}" onclick={() => (picked = x.key)}>
-                  <Icon name={ICONS[x.key]} size={16} />
-                  <b>{x.title}</b>
-                  <span class="pill">{stateWord(x)}</span>
-                  <small>{lead(x)}</small>
-                </button>
-              </li>
-            {/each}
-          </ul>
-        </div>
-        <div class="hand">
-          <button type="button" class="b p" disabled={making || !period} onclick={make}><Icon name="out" size={14} />{making ? "Making the package" : "Download the proof"}</button>
-          <span>One file with a summary to print and the data for the auditor's tools, {words}.</span>
-        </div>
-        {#if made}
-          <Notice>Saved as <b>{made}</b>.</Notice>
-        {/if}
-        {#if makeFailed}<div class="fail"><Failure error={makeFailed} doing="creating the package" onretry={make} /></div>{/if}
-      {/if}
+      {#if got?.sections.length}<Folder parts={got.sections} bind:picked={() => chosen || first, (k) => (chosen = k)} period={words} busy={reading} />{/if}
     </Fence></section>
-  </div>
-{/if}
-
-{#if hd || failed}
-<div class="dgrid">
-  {#if gaps.length}
-    <Section icon="tools" title="What the auditor may ask about" statement={gaps.length === 1 ? "One thing is still open" : `${Word(gaps.length)} things are still open`} wide>
-      {#snippet link()}{#if ask.can}<button type="button" class="b p" onclick={() => ask.open(`Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evidence over:\n${gaps.map((g) => `- ${g.text}`).join("\n")}`, "Audit evidence", false)}>{gaps.length === 1 ? "Fix with agent" : "Fix them with me"}</button>{/if}{/snippet}
-      {#each all ? gaps : gaps.slice(0, FEW) as g}
-        <Row icon={ICONS[g.part.key]} title={g.text} note={g.part.title}>
-          {#snippet trail()}<a class="b" href={g.page}>View</a>{/snippet}
-        </Row>
-      {/each}
-      {#if gaps.length > FEW}<div class="pline0"><button type="button" class="lk" onclick={() => (all = !all)}>{all ? "Only the first" : `${gaps.length - FEW} more ›`}</button></div>{/if}
-    </Section>
-  {/if}
-  <AskBand title="A question from your auditor?" placeholder="What does your auditor want to know?" about="Audit evidence" suggest={["Who approved the changes last month?", "When was each backup last restored?", "Who are our admins?"]} />
-</div>
-{/if}
-
-{#if sel}
-  {#key sel.key}
-    <Sheet title={sel.title} icon={ICONS[sel.key]} about="Audit evidence: {sel.title}" onclose={() => (picked = "")}>
-      <p class="holds"><Icon name={sel.holds === "period" ? "log" : "eye"} size={14} />{sel.holds === "period" ? `Covers ${words}.` : "Shows how it stands now, with the changes of the period."}</p>
-      <div class="facts">
-        {#each sel.facts as f}<div class:nil={!f.count}><strong>{f.count}</strong><small>{labelFor(f)}</small></div>{/each}
-      </div>
-      {#if sel.gaps.length}
-        <div class="pcard">
-          {#each sel.gaps as g}<Row icon="warn" title={g.text}>{#snippet trail()}<a class="b" href={g.page}>View</a>{/snippet}</Row>{/each}
-        </div>
-      {:else if sel.state === "missing"}
-        <p class="sh-p">Nothing to fix here: the platform cannot record it yet. Tell your auditor how you cover it today.</p>
-      {:else}<p class="sh-p">Nothing to fix here.</p>{/if}
-      <Tech cells={[...(sel.controls.length ? [["Supports", sel.controls.join(", ")] as [string, string]] : []), ...(sel.files.length ? [["In the package", sel.files.join(", ")] as [string, string]] : [])]} />
-    </Sheet>
-  {/key}
+  </Front>
 {/if}
 
 <style>
@@ -201,112 +156,6 @@
   .fail {
     margin-top: var(--s4);
   }
-  .pic {
-    display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
-    gap: var(--s6);
-    align-items: center;
-    margin-top: var(--s5);
-    transition: opacity var(--d2) var(--ease);
-  }
-  .pic.dim {
-    opacity: 0.6;
-  }
-  .parts {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 2px;
-  }
-  .part {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 20px minmax(0, 1fr) auto;
-    grid-template-areas: "i t p" ". s s";
-    align-items: center;
-    column-gap: 10px;
-    text-align: left;
-    font: inherit;
-    color: var(--ink);
-    background: none;
-    border: 0;
-    border-radius: var(--r-md);
-    padding: 8px 10px;
-    cursor: pointer;
-    transition: background var(--d1) var(--ease);
-  }
-  .part:hover {
-    background: var(--tint-ink);
-  }
-  .part:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
-  }
-  .part :global(svg) {
-    grid-area: i;
-    color: var(--t2);
-  }
-  .part b {
-    grid-area: t;
-    font-weight: 600;
-    font-size: var(--t-body);
-  }
-  .part small {
-    grid-area: s;
-    color: var(--mute);
-    font-size: var(--t-cap);
-  }
-  .pill {
-    grid-area: p;
-    font-size: var(--t-micro);
-    font-weight: 600;
-    border-radius: var(--r-pill);
-    padding: 2px 9px;
-    white-space: nowrap;
-    color: var(--t2);
-    background: var(--tint2);
-  }
-  .covered .pill {
-    color: var(--ok-ink, var(--ink));
-    background: color-mix(in oklab, var(--ok) 14%, var(--surface));
-  }
-  .gaps .pill {
-    color: var(--warn-ink);
-    background: color-mix(in oklab, var(--warn) 14%, var(--surface));
-  }
-  .holds {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-    font-size: var(--t-sm);
-    color: var(--mute);
-  }
-  .facts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin: var(--s4) 0;
-  }
-  .nil strong {
-    color: var(--mute);
-  }
-  .facts div {
-    background: var(--bg-page);
-    border-radius: var(--r-md);
-    padding: 8px 12px;
-    min-width: 96px;
-  }
-  .facts strong {
-    display: block;
-    font-size: var(--t-title);
-    font-variant-numeric: tabular-nums;
-  }
-  .facts small {
-    color: var(--mute);
-    font-size: var(--t-cap);
-  }
   /* Five periods do not fit one line on the smallest phones. */
   .proof .ch {
     height: auto;
@@ -316,39 +165,15 @@
   .proof .ch :global(.seg2) {
     flex-wrap: wrap;
   }
-  .hand {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px var(--s4);
-    margin-top: var(--s5);
-  }
-  .hand span {
-    flex: 1 1 240px;
+  .say {
+    margin: var(--s3) 0 var(--s4);
     font-size: var(--t-sm);
     color: var(--mute);
   }
-  .said {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    margin: 12px 0 0;
-    font-size: var(--t-sm);
-    overflow-wrap: anywhere;
-  }
-  .said :global(svg) {
-    flex: none;
-    margin-top: 3px;
-    color: var(--ok);
-  }
-  @container sec (max-width: 560px) {
-    .pic {
-      grid-template-columns: minmax(0, 1fr);
-      justify-items: center;
-      gap: var(--s4);
-    }
-    .parts {
-      width: 100%;
-    }
+  .big {
+    margin: var(--s3) 0 var(--s4);
+    font-size: var(--t-title);
+    font-weight: 600;
+    letter-spacing: var(--tr-s);
   }
 </style>

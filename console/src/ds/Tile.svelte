@@ -35,7 +35,7 @@
     sentence?: boolean;
     caption: string;
     tone?: "bad" | "agent";
-    state?: "warn" | "bad";
+    state?: "warn" | "wait" | "bad";
     /** What the flag in the corner says (the agent works, it needs you). */
     flag?: string;
     kind?: "" | "apps" | "door";
@@ -157,10 +157,6 @@
   :global(:root[data-lv]) .cw:hover:not(:has(.open:focus-visible)) {
     box-shadow: 0 22px 44px -30px color-mix(in oklch, var(--gps, var(--g2)) calc(var(--plw, 0%) * 1.5), transparent);
   }
-  .cw.bad,
-  :global(:root[data-lv]) .cw.bad:hover:not(:has(.open:focus-visible)) {
-    box-shadow: inset 0 0 0 1.5px var(--bad), 0 20px 40px -28px color-mix(in oklch, var(--bad) 70%, transparent);
-  }
   /* The agent works on it: its gradient is the frame, and turns slowly. */
   .cw.warn {
     border: 1.5px solid transparent;
@@ -229,6 +225,10 @@
     border-radius: 50%;
     background: var(--bad);
     animation: pulse var(--pulse) ease-in-out infinite;
+  }
+  .flag.wait i {
+    background: var(--ink);
+    animation: none;
   }
   .flag.bad {
     color: var(--bad);

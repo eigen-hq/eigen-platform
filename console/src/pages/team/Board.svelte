@@ -68,6 +68,7 @@
   const members = (g: Group) => people.filter((u) => u.groups.includes(g.name));
   const aloneIn = (a: App) => { const own = ownOf({ name: a.name, groups: doors(a) }, d.groups); return own ? members(own) : []; };
   const single = $derived(apps.filter((a) => !a.open && !a.firstSignIn.pending && aloneIn(a).length));
+  const theirs = $derived(apps.filter((a) => guests.some((u) => appsOf(u, [a], d.groups).length)));
   const alone = $derived([...new Set((held ? [held] : single).flatMap(aloneIn))]);
   const whyShut = (a: App) => (a.firstSignIn.pending ? "until set up" : a.groups.every(isRoleGroup) ? "admins only" : ownOf(a, d.groups) ? "nobody yet" : "its group is gone");
   const title = (a: App) => a.title || a.name;
@@ -178,7 +179,7 @@
       { key: "/all", name: "Everyone", icon: "team", people: people.length, apps: hall },
       ...groups.map((g): Room => ({ key: g.name, name: g.title, icon: "team", people: members(g).length, apps: inside(g), go: () => ongroup(g.name) })),
       ...(single.length ? [{ key: "/single", name: "Single people", icon: "user", people: alone.length, apps: single } as Room] : []),
-      ...(guests.length ? [{ key: "/guests", name: "From outside", icon: "login", people: guests.length, apps: apps.filter((a) => guests.some((u) => appsOf(u, [a], d.groups).length)) } as Room] : []),
+      ...(guests.length ? [{ key: "/guests", name: "From outside", icon: "login", people: guests.length, apps: theirs } as Room] : []),
       ...(closed.length ? [{ key: "/closed", name: "Closed", icon: "lock", apps: closed, notes: Object.fromEntries(closed.map((a) => [a.name, whyShut(a)])) } as Room] : []),
       ...(bare.length ? [{ key: "/bare", name: "No sign-in", icon: "globe", apps: bare } as Room] : []),
     ]}
@@ -205,14 +206,15 @@
       {#if single.length || movable}
         <div class="room out">
           <div class="rh"><b class="rn"><Icon name="user" size={14} />Single people</b><span class="fs">{#each alone.slice(0, 8) as u (u.username)}{@render face(u)}{/each}{#if alone.length > 8}<em>+{alone.length - 8}</em>{/if}</span></div>
-          <p>{#if held && !held.open}{alone.length ? `${andList(alone.map(firstName))} ${alone.length > 1 ? "open" : "opens"} ${title(held)} without a group.` : `Nobody opens ${title(held)} without a group.`}{#if admin}{" "}<a class="lk" href="{itemPath('/apps', held.name)}#access">Choose people ›</a>{/if}{:else}Each of them was given an app without a group. Tap a face to see which.{/if}</p>
+          {#if held && !held.open}<p>{alone.length ? `${andList(alone.map(firstName))} ${alone.length > 1 ? "open" : "opens"} ${title(held)} without a group.` : `Nobody opens ${title(held)} without a group.`}{#if admin}{" "}<a class="lk" href="{itemPath('/apps', held.name)}#access">Choose people ›</a>{/if}</p>{/if}
           <div class="as">{#each single as a (a.name)}{@render tile(a)}{/each}</div>
         </div>
       {/if}
       {#if guests.length}
         <div class="room out">
           <div class="rh"><b class="rn"><Icon name="login" size={14} />From outside</b><span class="fs">{#each guests.slice(0, 8) as u (u.username)}{@render face(u)}{/each}{#if guests.length > 8}<em>+{guests.length - 8}</em>{/if}</span></div>
-          <p>{held && !held.open ? (guests.some(heldOpens) ? `${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "open" : "opens"} ${title(held)}, whatever you set for the groups.` : `Nobody from outside opens ${title(held)}.`) : "Each of them opens only single apps. Tap a face to see which."}</p>
+          {#if held && !held.open}<p>{guests.some(heldOpens) ? `${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "open" : "opens"} ${title(held)}, whatever you set for the groups.` : `Nobody from outside opens ${title(held)}.`}</p>{/if}
+          <div class="as">{#each theirs as a (a.name)}{@render tile(a)}{/each}</div>
         </div>
       {/if}
       {#if closed.length}
@@ -272,10 +274,14 @@
     display: grid;
     gap: var(--s3);
   }
+  /* The last row fills up, so none leaves a hole. */
   .rooms {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--s3);
+  }
+  .rooms > :global(*) {
+    flex: 1 1 min(100%, 270px);
   }
   .room {
     position: relative;
@@ -320,7 +326,7 @@
     place-content: center;
     justify-items: center;
     gap: 6px;
-    min-height: 150px;
+    min-height: 72px;
     background: color-mix(in oklch, var(--ink) 3%, transparent);
     color: var(--mute);
     font: inherit;

@@ -146,24 +146,24 @@ export function gapLine(g: Gap, now = Date.now()): string {
   return g.schedule === "none" ? "No copy yet, and no schedule: backups start only by hand." : "No copy since it was installed.";
 }
 
-export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; acting: boolean };
+export type Head = { title: string; sub: string; dot: "" | "warn" | "wait" | "bad"; acting: boolean };
 
 /** The page's one answer to "is everything backed up?". */
 export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?: Gap[]; changes?: Change[] }, now = Date.now()): Head {
   const t = (app: string) => d.apps.find((a) => a.name === app)?.title || app;
   const names = (xs: { app: string }[]) => (xs.length === 1 ? t(xs[0]!.app) : plural(xs.length, "app"));
-  if (d.target && !d.target.configured) return { title: "Nothing is backed up yet.", sub: "Choose a place outside the cell, and I back up everything every night.", dot: "bad", acting: false };
+  if (d.target && !d.target.configured) return { title: "Nothing is backed up yet.", sub: "Choose a place outside the cell, and I back up everything every night.", dot: "wait", acting: false };
   const re = d.target?.recheck;
-  if (re?.state === "failed" && re.target === d.target?.where) return { title: "The backups cannot reach their target.", sub: `${causeOf(d.target, re.message)} New backups wait until then.`, dot: "bad", acting: false };
+  if (re?.state === "failed" && re.target === d.target?.where) return { title: "The backups cannot reach their target.", sub: `${causeOf(d.target, re.message)} New backups wait until then.`, dot: "wait", acting: false };
   const restoring = (d.changes ?? []).filter((c) => c.action === "restore" && c.phase === "Running" && !c.path);
   if (restoring.length) return { title: `${names(restoring)} ${restoring.length === 1 ? "comes" : "come"} back from a backup.`, sub: `I am restoring ${restoring.length === 1 ? "it" : "them"} now and check that ${restoring.length === 1 ? "it starts" : "they start"}. `, dot: "warn", acting: true };
   const busy = d.backups.filter(running);
   if (busy.length) return { title: busy.length === 1 ? `${t(busy[0]!.app)} is being backed up.` : `${busy.length} apps are being backed up.`, sub: "The apps keep running meanwhile.", dot: "warn", acting: true };
   const gaps = d.gaps ?? [];
   const bad = gaps.filter((g) => (g.state === "failed" || g.state === "none") && !g.running);
-  if (bad.length) return { title: `${names(bad)} ${bad.length === 1 ? "is" : "are"} not backed up.`, sub: bad.length === 1 ? gapLine(bad[0]!, now) : "Each one says why below.", dot: "bad", acting: false };
+  if (bad.length) return { title: `${names(bad)} ${bad.length === 1 ? "is" : "are"} not backed up.`, sub: bad.length === 1 ? gapLine(bad[0]!, now) : "Each one says why below.", dot: "wait", acting: false };
   const late = lateOf(d.target);
-  if (late.length) return { title: late.length === 1 ? `The copy to ${placeTitle(late[0]!)} is behind.` : `${late.length} copies of the backups are behind.`, sub: late.length === 1 ? lateLine(late[0]!, now) : "Each one says why below.", dot: "bad", acting: false };
+  if (late.length) return { title: late.length === 1 ? `The copy to ${placeTitle(late[0]!)} is behind.` : `${late.length} copies of the backups are behind.`, sub: late.length === 1 ? lateLine(late[0]!, now) : "Each one says why below.", dot: "wait", acting: false };
   const soft = gaps.filter((g) => g.state === "late" || g.state === "incomplete");
   const last = lastBackup(d.backups);
   if (!last) return { title: "No backup yet.", sub: "The first one comes as soon as an app runs.", dot: "", acting: false };

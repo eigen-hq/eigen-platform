@@ -28,6 +28,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
@@ -126,11 +127,13 @@
   const LABEL: Record<Key, string> = { second: "Two-factor sign-in", edge: "Attacks", sensor: "Running apps", files: "Files and mail", packages: "Packages", holes: "Known vulnerabilities", updates: "Updates" };
   const shells = $derived(ORDER.flatMap((k) => ls.filter((l) => l.key === k)).map((l) => ({ key: l.key, icon: l.icon, label: l.label, value: l.value, done: l.done, tone: l.tone })));
   let picked = $state<string>();
-  const shown = $derived(ls.find((l) => l.key === picked) ?? ls.find((l) => l.tone === "bad") ?? ls.find((l) => !l.done) ?? ls.find((l) => l.key === "edge") ?? ls[0]);
 
   // What waits for a person: the sensor's alerts and packages known as malicious.
   const waiting = $derived((sensor?.alerts ?? []).filter(needsYou));
   const infected = $derived((malware?.apps ?? []).filter((a) => (a.malware?.open ?? 0) > 0));
+  // With something waiting beside the picture, a layer opens once one picks it.
+  const beside = $derived(waiting.length > 0 || infected.length > 0);
+  const shown = $derived(ls.find((l) => l.key === picked) ?? (beside ? undefined : ls.find((l) => !l.done) ?? ls.find((l) => l.key === "edge") ?? ls[0]));
 
   // Actions right here, each with its own outcome or failure.
   let busy = $state("");
@@ -313,7 +316,10 @@
   <Head title={hd.title} sub={acting ? `Ops is looking at ${sorting[0]!.title}.` : hd.sub} dot={hd.dot} {acting} about="Security" />
 {/if}
 
-{#if loaded && (waiting.length || infected.length)}
+{#if loaded}
+  <Front>
+    {#snippet side()}
+{#if waiting.length || infected.length}
   <Need title={admin ? "Waits for you" : "Waits for an admin"}>
     {#each waiting as a (a.name)}
       <Row title={alertLine(a)} note="{verdictLine(a)} · {ago(a.lastAt)}">
@@ -351,10 +357,9 @@
     {/each}
   </Need>
 {/if}
-
-{#if loaded}
-  <div class="dgrid lead">
     <Offers {offers} about="Security" />
+    {/snippet}
+    {#snippet asks()}
     <AskBand
       title="Unsure about something?"
       placeholder="Someone clicked a bad link"
@@ -366,8 +371,7 @@
       ]}
       suggest={["What was blocked today?", "Are we safe from ransomware?"]}
     />
-  </div>
-  <div class="dwrap top">
+    {/snippet}
     <section class="dsec pic"><Fence>
       <div class="ch"><span class="ct"><Icon name="sec" /><h2>{Word(ls.length)} layers of protection</h2></span></div>
       {#if shells.length}
@@ -383,7 +387,7 @@
         <div class="tfail"><Failure error={lost[FROM[unknown[0]!].find((p) => lost[p])!]} doing="reading {unknown.map((k) => LABEL[k].toLowerCase()).join(', ')}" onretry={() => load()} /></div>
       {/if}
     </Fence></section>
-  </div>
+  </Front>
 
   <div class="dgrid">
     <More
@@ -476,14 +480,19 @@
 {/if}
 
 <style>
-  .top {
-    margin-top: var(--s8);
+  .pic {
+    display: flex;
+    flex-direction: column;
   }
   .two {
+    margin: auto 0;
     display: grid;
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
     gap: var(--s5) var(--s8);
     align-items: center;
+  }
+  .two:not(:has(.side)) {
+    grid-template-columns: minmax(0, 1fr);
   }
   .in {
     animation: rise 0.35s var(--ease) both;
@@ -573,10 +582,12 @@
     flex-wrap: wrap;
     margin: 4px 0 12px 44px;
   }
-  @container sheet (max-width: 860px) {
+  @container sec (max-width: 760px) {
     .two {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+  @container sheet (max-width: 860px) {
     .pact {
       margin-left: 0;
     }

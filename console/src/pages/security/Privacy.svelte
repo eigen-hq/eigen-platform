@@ -19,13 +19,14 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Sheet from "../../ds/Sheet.svelte";
-  import Flow, { type FlowNode } from "../../ds/viz/Flow.svelte";
+  import Rooms, { type Outside } from "../../ds/viz/Rooms.svelte";
   import Breach from "./Breach.svelte";
   import Breaches from "./Breaches.svelte";
   import PrivacyAnswer from "./PrivacyAnswer.svelte";
@@ -85,6 +86,8 @@
   const front = $derived(questions[0]);
 
   const OWN: Record<string, IconName> = { accounts: "team", agents: "chat", audit: "log", mail: "mail", devices: "laptop" };
+  /** The platform's own things by a name that fits under a tile. */
+  const SHORT: Record<string, string> = { accounts: "Accounts", agents: "Agent chats", audit: "Activity", mail: "Mail", devices: "Devices" };
   const KIND: Record<Recipient["kind"], IconName> = { hosting: "server", model: "spark", backup: "backup", mail: "mail", channel: "bell", agent: "spark", tool: "tools", service: "globe" };
   const activity = (key: string) => v?.activities.find((a) => a.key === key);
   const recipient = (key: string) => v?.recipients.find((r) => r.key === key);
@@ -92,23 +95,16 @@
   const place = (r: Recipient) => (r.country ? `${countryName(r.country)}${r.outside ? ", outside Europe" : ""}` : (r.host ?? ""));
   const contract = (r: Recipient) => (r.contract === "signed" ? "Contract on file" : r.contract === "missing" ? "Contract open" : "No contract needed");
 
-  // Where data goes: everything lies on the machines, so they are no way out.
-  const HERE = "here";
-  const flow = $derived.by(() => {
-    // Apps whose data goes the same way are one line: twenty of them would be a thicket.
-    const ways = new Map<string, Activity[]>();
-    for (const a of v?.activities ?? []) {
-      const way = `${a.app ? "app" : a.key} ${a.to.join(" ")}`;
-      ways.set(way, [...(ways.get(way) ?? []), a]);
-    }
-    const lines = [...ways.values()].sort((a, b) => b.length - a.length);
-    const left: FlowNode[] = lines.map((l) => ({ id: l[0]!.key, title: l[0]!.title, note: l.length > 1 ? `and ${l.length - 1} more ${l.length === 2 ? "app" : "apps"}` : "" }));
-    const right: FlowNode[] = (v?.recipients ?? []).filter((r) => v!.activities.some((a) => a.to.includes(r.key))).map((r) => ({ id: r.key, title: r.name, note: place(r) }));
-    const bands = lines.flatMap((l) => (l[0]!.to.length ? l[0]!.to : [HERE]).map((to) => ({ from: l[0]!.key, to, w: Math.sqrt(l.length) })));
-    if (bands.some((b) => b.to === HERE)) right.push({ id: HERE, title: "Stays here" });
-    return { left, right, bands };
-  });
-  const out = $derived(flow.right.filter((n) => n.id !== HERE).length);
+  // Who outside gets some of it, those outside Europe first.
+  const outside = $derived<Outside[]>(
+    (v?.recipients ?? [])
+      .filter((r) => v!.activities.some((a) => a.to.includes(r.key)))
+      .map((r) => ({ id: r.key, title: r.name, note: r.country ? countryName(r.country) : (r.host ?? ""), group: r.outside ? "Outside Europe" : r.country ? "In Europe" : "Country not known" }))
+      .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group)),
+  );
+  const GROUPS = ["Outside Europe", "Country not known", "In Europe"];
+  const inside = $derived((v?.activities ?? []).map((a) => ({ id: a.key, title: a.app ? a.title : (SHORT[a.key] ?? a.title), to: a.to.filter((k) => recipient(k)) })));
+  const out = $derived(outside.length);
 
   let open = $state<string>("");
   const one = $derived(activity(open));
@@ -143,7 +139,7 @@
     <Section icon="files" title="What there is" statement="{v.activities.filter((a) => a.app).length} apps, and what I keep myself" wide>
       <ul class="all">
         {#each v.activities as a (a.key)}
-          <li><button type="button" class:todo={a.says === "nobody"} onclick={() => (open = a.key)}>{@render lead({ id: a.key, title: a.title })}<span>{a.title}{#if a.says === "nobody"}<small>not said yet</small>{/if}</span></button></li>
+          <li><button type="button" class:todo={a.says === "nobody"} onclick={() => (open = a.key)}>{@render lead(a.key, a.title, 24)}<span>{a.title}{#if a.says === "nobody"}<small>not said yet</small>{/if}</span></button></li>
         {/each}
       </ul>
     </Section>
@@ -173,20 +169,12 @@
     </Section>
   {/if}
 {/snippet}
-{#snippet hand()}
-  {#if admin}
-    <Section icon="out" title="Somebody asks for it" statement="One page to hand over" caption="A data protection authority may ask for this record at any time. What is still open is marked in it." wide>
-      <div class="go"><button type="button" class="b" class:p={!questions.length} disabled={making} onclick={make}><Icon name="out" size={14} />{making ? "Making the page" : "Download the record"}</button><a class="lk" href="/guide/data-protection">What stays how long ›</a></div>
-    </Section>
-  {/if}
-{/snippet}
 
-{#snippet lead(n: FlowNode)}
-  {@const a = activity(n.id)}{@const r = recipient(n.id)}
-  {#if a?.app}<AppIcon title={a.title} mark={mark([a.app, a.title])} size={24} />
-  {:else if a}<Icon name={OWN[a.key] ?? "log"} size={18} />
-  {:else if r}{#if mark(keysOf(r))}<AppIcon title={r.name} mark={mark(keysOf(r))} size={24} />{:else}<Icon name={KIND[r.kind]} size={18} />{/if}
-  {:else}<Icon name="home" size={18} />{/if}
+{#snippet lead(id: string, title: string, size: number)}
+  {@const a = activity(id)}{@const r = recipient(id)}
+  {#if a?.app}<AppIcon {title} mark={mark([a.app, title])} {size} />
+  {:else if r && mark(keysOf(r))}<AppIcon {title} mark={mark(keysOf(r))} {size} />
+  {:else}<span class="own" style:--w="{size}px"><Icon name={a ? (OWN[a.key] ?? "log") : r ? KIND[r.kind] : "home"} size={Math.round(size * 0.5)} /></span>{/if}
 {/snippet}
 
 {#if aCase}
@@ -203,67 +191,69 @@
     about="Data protection"
   />
 
-  <div class="dgrid top">
-    <Breaches {first} {admin} {onnavigate} onopen={(n) => (running = n)}>
+  <Breaches {first} {admin} {onnavigate} onopen={(n) => (running = n)}>
     {#snippet children(cases)}
-    <AskBand
-      title="A question on data protection?"
-      placeholder="Someone wants their data deleted"
-      about="Data protection"
-      deeds={[
-        { icon: "warn", label: "Data got out", go: cases.tell },
-        admin && { icon: "out", label: making ? "Making the page" : "Download the record", go: () => void make() },
-      ]}
-      suggest={["Do we need a data protection officer?", "Which data leaves Europe?"]}
-    />
-    {#if made}<div class="said"><Notice>{made} is in your downloads. Open it and print it, or send it on.</Notice></div>{/if}
-    {#if makeFailed}<div class="said"><Failure error={makeFailed} doing="creating the page" onretry={make} /></div>{/if}
-    {#if front}
-      <Section icon="chat" title="Only you know this" statement={front.text} wide>
-        {#snippet link()}{#if questions.length > 1}<span class="left">{questions.length - 1} more after this</span>{/if}{/snippet}
-        {#if admin && front.kind === "app" && !front.key}
-          <p class="hint">{unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` and ${unknown.length - 5} more` : ""}. I look at what each is for and write it down. You read it and change what is wrong.</p>
-          <div class="go">
-            {#if ask.can}<button type="button" class="b p" onclick={() => ask.open(`Please find out what these apps are for and whose data they hold, and put it into our record of processing: ${unknown.map(nameOf).join(", ")}.`, "Data protection", true)}>Find it out for me</button>{/if}
-            <button type="button" class="b" onclick={() => ((open = unknown[0]!.key ?? ""), (changing = true))}>I say it myself</button>
-            {#if questions.length > 1}<button type="button" class="lk" onclick={() => (later = [...later.filter((x) => x !== idOf(front)), idOf(front)])}>Ask me later</button>{/if}
-          </div>
-        {:else if admin}
-          {#key idOf(front)}
-            <PrivacyAnswer
-              question={front}
-              activity={activity(front.key ?? "")}
-              recipient={recipient(front.key ?? "")}
-              {busy}
-              onsay={say}
-              onlater={questions.length > 1 ? () => (later = [...later.filter((x) => x !== idOf(front)), idOf(front)]) : undefined}
-            />
-          {/key}
-          {#if notKept && !open}<Failure error={notKept} doing="keeping your answer" />{/if}
-        {:else}<p class="hint">An admin answers it here.</p>{/if}
-      </Section>
-    {/if}
-
-    <Section icon="globe" title="Where people's data goes" statement={out === 0 ? "None of it leaves" : out === 1 ? "One company outside gets some of it" : `${Word(out)} companies outside get some of it`} caption="All of it lies on your machines." wide>
-      <Flow left={flow.left} right={flow.right} bands={flow.bands} {lead} label="Where people's data goes" onopen={(id) => id !== HERE && (open = id)} />
-    </Section>
-
-    <More
-      title="More"
-      wide
-      lines={[
-        { key: "record", icon: "files", name: "What there is", is: plural(v!.activities.filter((a) => a.app).length, "app"), body: record, wide: true },
-        { key: "contracts", icon: "team", name: "Who works with it for you", is: owed ? `${plural(owed, "contract")} missing` : "all under contract", tone: owed ? "warn" : undefined, body: contracts },
-        { key: "measures", icon: "shield", name: "How it is protected", is: toFix ? `${toFix} to fix` : "protected", tone: toFix ? "warn" : undefined, body: measures },
-        { key: "cases", icon: "warn", name: "When something goes wrong", is: cases.is, body: cases.body },
-        { key: "tell", icon: "chat", name: "Something happened", is: "72 hours to report it", go: cases.tell },
-        admin && { key: "hand", icon: "out", name: "Somebody asks for it", is: "one page to hand over", body: hand },
-      ]}
-    />
+      <Front>
+        {#snippet side()}
+          {@render cases.alarms()}
+          {#if front}
+            <Section icon="chat" title="Only you know this" statement={front.text} wide>
+              {#snippet link()}{#if questions.length > 1}<span class="left">{questions.length - 1} more after this</span>{/if}{/snippet}
+              {#if admin && front.kind === "app" && !front.key}
+                <p class="hint">{unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` and ${unknown.length - 5} more` : ""}. I look at what each is for and write it down. You read it and change what is wrong.</p>
+                <div class="go">
+                  {#if ask.can}<button type="button" class="b p" onclick={() => ask.open(`Please find out what these apps are for and whose data they hold, and put it into our record of processing: ${unknown.map(nameOf).join(", ")}.`, "Data protection", true)}>Find it out for me</button>{/if}
+                  <button type="button" class="b" onclick={() => ((open = unknown[0]!.key ?? ""), (changing = true))}>I say it myself</button>
+                  {#if questions.length > 1}<button type="button" class="lk" onclick={() => (later = [...later.filter((x) => x !== idOf(front)), idOf(front)])}>Ask me later</button>{/if}
+                </div>
+              {:else if admin}
+                {#key idOf(front)}
+                  <PrivacyAnswer
+                    question={front}
+                    activity={activity(front.key ?? "")}
+                    recipient={recipient(front.key ?? "")}
+                    {busy}
+                    onsay={say}
+                    onlater={questions.length > 1 ? () => (later = [...later.filter((x) => x !== idOf(front)), idOf(front)]) : undefined}
+                  />
+                {/key}
+                {#if notKept && !open}<Failure error={notKept} doing="keeping your answer" />{/if}
+              {:else}<p class="hint">An admin answers it here.</p>{/if}
+            </Section>
+          {/if}
+        {/snippet}
+        {#snippet asks()}
+          <AskBand
+            title="A question on data protection?"
+            placeholder="Someone wants their data deleted"
+            about="Data protection"
+            deeds={[
+              { icon: "warn", label: "Data got out", go: cases.tell },
+              admin && { icon: "out", label: making ? "Making the page" : "Download the record", go: () => void make() },
+            ]}
+            suggest={["Do we need a data protection officer?", "Which data leaves Europe?"]}
+          />
+          {#if made}<div><Notice>{made} is in your downloads. Open it and print it, or send it on.</Notice></div>{/if}
+          {#if makeFailed}<div><Failure error={makeFailed} doing="creating the page" onretry={make} /></div>{/if}
+        {/snippet}
+        <Section icon="globe" title="Where people's data goes" statement={out === 0 ? "None of it leaves" : out === 1 ? "One company outside gets some of it" : `${Word(out)} companies outside get some of it`} caption="All of it lies on your machines." wide>
+          <Rooms {inside} {outside} {lead} onopen={(id) => (open = id)} />
+        </Section>
+      </Front>
+      <div class="dgrid top">
+        <More
+          title="More"
+          wide
+          lines={[
+            { key: "record", icon: "files", name: "What there is", is: plural(v!.activities.filter((a) => a.app).length, "app"), body: record, wide: true },
+            { key: "contracts", icon: "team", name: "Who works with it for you", is: owed ? `${plural(owed, "contract")} missing` : "all under contract", tone: owed ? "warn" : undefined, body: contracts },
+            { key: "measures", icon: "shield", name: "How it is protected", is: toFix ? `${toFix} to fix` : "protected", tone: toFix ? "warn" : undefined, body: measures },
+            { key: "cases", icon: "warn", name: "When something goes wrong", is: cases.is, body: cases.body },
+          ]}
+        />
+      </div>
     {/snippet}
-    </Breaches>
-
-  </div>
+  </Breaches>
 {/if}
 
 {#if one}
@@ -304,8 +294,14 @@
 {/if}
 
 <style>
-  .said {
-    grid-column: 1 / -1;
+  .own {
+    display: grid;
+    place-items: center;
+    width: var(--w);
+    height: var(--w);
+    border-radius: calc(var(--w) * 0.24);
+    background: var(--tint2);
+    color: var(--ink);
   }
   .left,
   .hint,

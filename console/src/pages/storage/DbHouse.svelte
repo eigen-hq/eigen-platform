@@ -170,7 +170,7 @@
   }
   .t.risk {
     color: var(--bad);
-    box-shadow: inset 0 0 0 1.5px var(--bad);
+    box-shadow: inset 0 0 0 1px currentColor;
   }
   .stem {
     width: 2px;

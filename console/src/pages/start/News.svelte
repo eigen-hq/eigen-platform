@@ -154,7 +154,7 @@
   }
   .rows {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr));
     gap: var(--s2) var(--s4);
   }
   .rows > :is(a, button) {

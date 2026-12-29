@@ -20,6 +20,7 @@
   import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -110,7 +111,7 @@
   const nearly = $derived(!!d?.budget.spent.nearly && !reached);
   const none = $derived(!!d && !d.models.configured && !d.models.pending);
   const served = $derived(!!duty?.by);
-  const dot = $derived<"" | "warn" | "bad">(reached ? "bad" : none && duty?.late ? "bad" : (none && !served) || over || nearly ? "warn" : "");
+  const dot = $derived<"" | "warn" | "wait">(reached || (none && duty?.late) ? "wait" : (none && !served) || over || nearly ? "warn" : "");
   $effect(() => dots.set("/ai", dot || undefined));
 
   const head = $derived.by(() => {
@@ -274,8 +275,11 @@
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={dot} about="AI">
     {#if missed.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={reload.run}>Try again</button></p>{/if}
   </Head>
-  <div class="dgrid lead">
-    <Offers {offers} about="AI" />
+  <Front>
+    {#snippet side()}
+      <Offers {offers} about="AI" />
+    {/snippet}
+    {#snippet asks()}
     {#if !none}<AskBand
         title="Questions about AI?"
         placeholder="What does most of the money go to?"
@@ -287,8 +291,7 @@
         ]}
         suggest={["Can I change the budget?"]}
       />{/if}
-  </div>
-
+    {/snippet}
   {#if none}
   <div class="dgrid none">
     {#if duty?.by}<Duty {duty} onsteps={() => (deeper = "duty")} onadd={() => (deeper = "add")} onended={reload.run} />{:else}
@@ -305,15 +308,19 @@
     {/if}
   </div>
   {:else}
-  <div class="dh"><span class="ct"><Icon name="ai" /><h2>Where {name}'s money goes</h2></span></div>
   <div class="dwrap">
     <section class="dsec"><Fence>
+  <div class="ch"><span class="ct"><Icon name="ai" /><h2>Where {name}'s money goes</h2></span></div>
       <Money {d} all={everyone} total={m} month={name} {money} onasker={openUse} onmodel={() => (deeper = "brains")} />
     </Fence></section>
   </div>
 
+  {/if}
+  </Front>
+
+  {#if !none}
   <div class="dgrid">
-    <Folded icon="sliders" title="How much may it cost" is={stopped.length && !reached ? `${stopped[0]!.title} stopped at its limit` : shown ? `${money(shown)} a month` : "no limit"} tone={reached || stopped.length ? "bad" : undefined} wide>
+    <Folded icon="sliders" title="How much may it cost" is={stopped.length && !reached ? `${stopped[0]!.title} stopped at its limit` : shown ? `${money(shown)} a month` : "no limit"} tone={reached || stopped.length ? "wait" : undefined} wide>
     <section class="dsec wide" class:need={reached}><Fence>
       <div class="ch"><span class="ct"><Icon name="sliders" /><h2>How much may it cost</h2></span><button class="lk" onclick={() => (deeper = "budgets")}>Each one's limit ›</button></div>
       <div class="cost">
@@ -385,7 +392,7 @@
         phone.current && { key: "use", icon: "team", name: "Who uses it", is: unusual.length ? `${unusual[0]!.title} more than usual` : asking.length ? `${asking.length} this month` : "nobody yet", tone: unusual.length ? "warn" : undefined, body: askPart, wide: true },
         { key: "stays", icon: "sec", name: "What never goes outside", is: !outside.length ? "anything" : speechStays ? "passwords, keys, speech" : "passwords, keys", body: staysPart, wide: true },
         !!d.remote && { key: "agents", icon: "robot", name: "Outside agents", is: d.remote.length ? `${d.remote.length} connected` : "none", go: () => (deeper = "agents") },
-        !!d.mcp && { key: "tools", icon: "tools", name: "Outside tools", is: failing.length ? `${failing[0]!.name} did not answer` : d.mcp.length ? `${d.mcp.length} connected` : "none", tone: failing.length ? "bad" : undefined, go: () => (deeper = "tools") },
+        !!d.mcp && { key: "tools", icon: "tools", name: "Outside tools", is: failing.length ? `${failing[0]!.name} did not answer` : d.mcp.length ? `${d.mcp.length} connected` : "none", tone: failing.length ? "warn" : undefined, go: () => (deeper = "tools") },
       ]}
     />
 
@@ -450,7 +457,7 @@
     margin-top: var(--s3);
   }
   .small.bad {
-    color: var(--bad);
+    color: var(--ink);
   }
   .more {
     display: flex;

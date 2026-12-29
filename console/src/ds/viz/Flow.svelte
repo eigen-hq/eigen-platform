@@ -76,8 +76,16 @@
       return out;
     };
     const fromL = slices(L, "from", ro, "to"), toR = slices(R, "to", lo, "from");
+    const ly = labels(left, L), ry = labels(right, R);
+    // As many on both sides stand level, name beside name.
+    if (left.length === right.length)
+      left.forEach((n, i) => {
+        const y = (ly.get(n.id)! + ry.get(right[i]!.id)!) / 2;
+        ly.set(n.id, y);
+        ry.set(right[i]!.id, y);
+      });
     return {
-      L, R, ly: labels(left, L), ry: labels(right, R),
+      L, R, ly, ry,
       streams: bands.filter((x) => fromL.has(x) && toR.has(x)).map((x) => ({ band: x, p: fromL.get(x)!, q: toR.get(x)! })),
     };
   });

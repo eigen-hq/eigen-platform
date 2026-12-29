@@ -32,6 +32,7 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -129,11 +130,11 @@
 
   const firstOf = (username: string) => nameFor(username).split(/\s+/)[0]!;
 
-  $effect(() => dots.set("/team", waiting.length ? "bad" : undefined));
+  $effect(() => dots.set("/team", waiting.length ? "wait" : undefined));
 
   const head = $derived.by(() => {
     if (!d) return null;
-    if (waiting.length) return { title: waiting.length === 1 ? `${nameFor(waiting[0]!.people[0]?.username ?? "").split(/\s+/)[0]} waits for you.` : `${waiting.length} requests wait for you.`, dot: "bad" as const };
+    if (waiting.length) return { title: waiting.length === 1 ? `${nameFor(waiting[0]!.people[0]?.username ?? "").split(/\s+/)[0]} waits for you.` : `${waiting.length} requests wait for you.`, dot: "wait" as const };
     if (!here.length) return { title: "Nobody is here yet.", dot: "" as const };
     const n = outside.length;
     const names = outside.map(firstName);
@@ -263,63 +264,59 @@
   {#if failed}<div class="dwrap note"><Failure error={failed} onretry={() => load()} /></div>{/if}
   {#if lost.length}<p class="dwrap missed">I could not read {lostWords(lost)} just now. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
-  {#if waiting.length}
-    <Need>
-      <Asks requests={allAsks ? waiting : waiting.slice(0, 3)} apps={d.apps} {nameFor} onlook={(r) => (over = { request: r })} onchanged={() => load()} />
-      {#if waiting.length > 3}<p class="more"><button class="lk" onclick={() => (allAsks = !allAsks)}>{allAsks ? "Show fewer" : `${plural(waiting.length - 3, "more waits", "more wait")} for you`}</button></p>{/if}
-    </Need>
-  {/if}
-
-  <div class="dgrid lead">
-    <Offers about="Team" {offers} />
-    {#if handed.length}<section class="dsec wide"><Fence>{#each handed as h (h.who)}<Secret label={h.label} value={h.value} note={h.note} />{/each}</Fence></section>{/if}
-    <AskBand
-      title="Is someone joining or leaving?"
-      placeholder="Jonas no longer works here"
-      about="Team"
-      deeds={admin ? [
-        { icon: "plus", label: "Invite someone", go: () => (over = { invite: "here" }) },
-        { icon: "login", label: "Let someone in from outside", go: () => (over = { invite: "outside" }) },
-        others.length > 0 && { icon: "out", label: "Someone is leaving", go: () => (over = { pick: "leaving" }) },
-        others.length > 0 && { icon: "key", label: "Someone cannot sign in", go: () => (over = { pick: "signin" }) },
-      ] : []}
-    />
-
-    {#if out.length && !phone.current}
-      <Section icon="sec" title="Stands out" statement={hands ? `${plural(hands, "person", "people")} may need a hand` : out.length === 1 ? `${firstName(out[0]!.u)} leaves soon` : `${out.length} people leave soon`} wide>
-        <ul class="hands">
-          {#each out as { u, m } (u.username)}
-            {@const k = m[0]!.kind}
-            <li>
-              <button type="button" class="hp" onclick={() => pick(u.username)} aria-label="{firstName(u)} {loudest(m)!.short}. {nameOf(u)}: {m.map((x) => x.text).join(', ')}">
-                <span class="fa hf {loudest(m)!.tone}" class:off={!u.active} data-i={initials(nameOf(u))}><i><Icon name={k === "factor" ? "phone" : k === "new" || k === "mail" ? "mail" : k === "away" ? "moon" : k === "removed" ? "out" : k === "leave" ? "clock" : "lock"} size={13} /></i></span>
-                <b>{firstName(u)}</b>{" "}<small>{loudest(m)!.short}</small>
-              </button>
-              {#if did[u.username]}<span class="ok" role="status"><Icon name="check" size={14} />{did[u.username]}</span>
-              {:else if admin && QUICK[k] && !(k === "leave" && (u.leave?.failed || u.username === me.username))}<button class="b sm" disabled={!!doing} aria-label={k === "leave" ? `${firstName(u)} stays` : `${quickly(u, k)} ${firstName(u)}`} onclick={() => quick(u, k)}>{doing === u.username ? "…" : k === "leave" ? `${firstName(u)} stays` : quickly(u, k)}</button>{/if}
-            </li>
-          {/each}
-        </ul>
-        {#if slipped}<Failure error={slipped.error} onretry={slipped.again} />{/if}
-      </Section>
-    {/if}
-
-  </div>
-
-  {#if phone.current}
-    <div class="dwrap"><Folk rows={folk} onpick={pick} />{#if slipped}<Failure error={slipped.error} onretry={slipped.again} />{/if}</div>
-  {:else}
-  <div class="dh">
-    <span class="ct"><Icon name="team" /><h2>{plural(here.length, "person", "people")}{guests.length ? `, ${guests.length} from outside` : ""}{agents.length ? `, ${plural(agents.length, "agent")}` : ""}</h2></span>
-    <Seg bind:value={view} options={[["org", "Org chart"], ["cards", "Cards"]]} label="View" />
-  </div>
+  <Front>
+    {#snippet side()}{#if d}
+      {#if waiting.length}
+        <Need>
+          <Asks requests={allAsks ? waiting : waiting.slice(0, 3)} apps={d.apps} {nameFor} onlook={(r) => (over = { request: r })} onchanged={() => load()} />
+          {#if waiting.length > 3}<p class="more"><button class="lk" onclick={() => (allAsks = !allAsks)}>{allAsks ? "Show fewer" : `${plural(waiting.length - 3, "more waits", "more wait")} for you`}</button></p>{/if}
+        </Need>
+      {/if}
+        <Offers about="Team" {offers} />
+        {#if handed.length}<section class="dsec wide"><Fence>{#each handed as h (h.who)}<Secret label={h.label} value={h.value} note={h.note} />{/each}</Fence></section>{/if}
+        {#if out.length && !phone.current}
+          <Section icon="sec" title="Stands out" statement={hands ? `${plural(hands, "person", "people")} may need a hand` : out.length === 1 ? `${firstName(out[0]!.u)} leaves soon` : `${out.length} people leave soon`} wide>
+            <ul class="hands">
+              {#each out as { u, m } (u.username)}
+                {@const k = m[0]!.kind}
+                <li>
+                  <button type="button" class="hp" onclick={() => pick(u.username)} aria-label="{firstName(u)} {loudest(m)!.short}. {nameOf(u)}: {m.map((x) => x.text).join(', ')}">
+                    <span class="fa hf {loudest(m)!.tone}" class:off={!u.active} data-i={initials(nameOf(u))}><i><Icon name={k === "factor" ? "phone" : k === "new" || k === "mail" ? "mail" : k === "away" ? "moon" : k === "removed" ? "out" : k === "leave" ? "clock" : "lock"} size={13} /></i></span>
+                    <b>{firstName(u)}</b>{" "}<small>{loudest(m)!.short}</small>
+                  </button>
+                  {#if did[u.username]}<span class="ok" role="status"><Icon name="check" size={14} />{did[u.username]}</span>
+                  {:else if admin && QUICK[k] && !(k === "leave" && (u.leave?.failed || u.username === me.username))}<button class="b sm" disabled={!!doing} aria-label={k === "leave" ? `${firstName(u)} stays` : `${quickly(u, k)} ${firstName(u)}`} onclick={() => quick(u, k)}>{doing === u.username ? "…" : k === "leave" ? `${firstName(u)} stays` : quickly(u, k)}</button>{/if}
+                </li>
+              {/each}
+            </ul>
+            {#if slipped}<Failure error={slipped.error} onretry={slipped.again} />{/if}
+          </Section>
+        {/if}
+    {/if}{/snippet}
+    {#snippet asks()}
+      <AskBand
+        title="Is someone joining or leaving?"
+        placeholder="Jonas no longer works here"
+        about="Team"
+        deeds={admin ? [
+          { icon: "plus", label: "Invite someone", go: () => (over = { invite: "here" }) },
+          { icon: "login", label: "Let someone in from outside", go: () => (over = { invite: "outside" }) },
+          others.length > 0 && { icon: "out", label: "Someone is leaving", go: () => (over = { pick: "leaving" }) },
+          others.length > 0 && { icon: "key", label: "Someone cannot sign in", go: () => (over = { pick: "signin" }) },
+        ] : []}
+      />
+    {/snippet}
+    {#if phone.current}
+      <div class="dwrap"><Folk rows={folk} onpick={pick} />{#if slipped}<Failure error={slipped.error} onretry={slipped.again} />{/if}</div>
+    {:else}
+    <section class="dsec"><Fence>
+    <div class="ch">
+      <span class="ct"><Icon name="team" /><h2>{plural(here.length, "person", "people")}{guests.length ? `, ${guests.length} from outside` : ""}{agents.length ? `, ${plural(agents.length, "agent")}` : ""}</h2></span>
+      <Seg bind:value={view} options={[["org", "Org chart"], ["cards", "Cards"]]} label="View" />
+    </div>
 
   {#if view === "org"}
-    <div class="dwrap">
-      <section class="dsec"><Fence>
         <OrgChart root={d.company?.name || "Your company"} sub={plural(here.length, "person", "people")} {boxes} onpick={pick} onbox={(k) => !k.startsWith("/") && onnavigate(`/access/${encodeURIComponent(k)}`)} />
-      </Fence></section>
-    </div>
   {:else}
     <div class="cgrid">
       {#each people as u, i (u.username)}
@@ -343,8 +340,9 @@
       {/each}
     </div>
   {/if}
-
+    </Fence></section>
   {/if}
+  </Front>
 
   <div class="dgrid">
     <More
@@ -433,8 +431,7 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--s3);
-    padding: 0 var(--pad);
-    margin-top: var(--s3);
+    margin-top: var(--s5);
   }
   .pa {
     display: flex;
@@ -572,11 +569,12 @@
     list-style: none;
   }
   .hands {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--s3);
   }
   .hands li {
+    flex: 1 1 8.25rem;
     display: grid;
     justify-items: center;
     align-content: space-between;

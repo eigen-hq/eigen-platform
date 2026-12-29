@@ -24,6 +24,7 @@
   import { ask } from "../../shell/ask.svelte";
   import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -105,7 +106,7 @@
   const team = $derived(
     (d?.agents ?? []).map((a) => {
       const now = working.filter((x) => isOf(a, x)), asks = waiting.filter((x) => isOf(a, x)), ended = finished.filter((x) => isOf(a, x));
-      const st = a.paused ? { word: "Paused", tone: "off" } : asks.length ? { word: asks.length === 1 ? "Asks you" : `Asks you ${asks.length} things`, tone: "bad" } : now[0]?.waits ? { word: waitsFor(now[0]), tone: "" } : now.length ? { word: `At work on ${plural(now.filter((x) => !x.waits).length, "task")}`, tone: "" } : { word: "Free", tone: "" };
+      const st = a.paused ? { word: "Paused", tone: "off" } : asks.length ? { word: asks.length === 1 ? "Asks you" : `Asks you ${asks.length} things`, tone: "wait" } : now[0]?.waits ? { word: waitsFor(now[0]), tone: "" } : now.length ? { word: `At work on ${plural(now.filter((x) => !x.waits).length, "task")}`, tone: "" } : { word: "Free", tone: "" };
       return { a, now, asks, last: ended[0], week: days(ended), st };
     }),
   );
@@ -117,13 +118,13 @@
     const brief = (s: string) => s.split(/(?<=[.!?])\s/)[0]!.replace(/\.$/, "");
     const rest = (n: number) => (n > 1 ? `, and ${plural(n - 1, "more thing", "more things")}` : "");
     const resting = paused.length ? ` ${and(paused.map((p) => cap(p.a.name)))} ${paused.length === 1 ? "is" : "are"} paused.` : "";
-    if (waiting.length) return { title: waiting.length === 1 ? "An agent waits for you." : `${Word(waiting.length)} things wait for you.`, sub: `${brief(line(waiting[0]!, title(waiting[0]!.app)))}${rest(waiting.length)}.`, dot: "bad" as const };
+    if (waiting.length) return { title: waiting.length === 1 ? "An agent waits for you." : `${Word(waiting.length)} things wait for you.`, sub: `${brief(line(waiting[0]!, title(waiting[0]!.app)))}${rest(waiting.length)}.`, dot: "wait" as const };
     if (working[0]?.waits) return { title: teamWaits(working[0]), sub: `It goes on by itself where it was: ${brief(line(working[0], title(working[0].app)))}${rest(working.length)}.` };
     if (working.length) return { title: working.length === 1 ? `${cap(agentName(working[0]!) ?? "An agent")} is at work.` : "Your team is at work.", sub: `${brief(line(working[0]!, title(working[0]!.app)))}${rest(working.length)}.`, acting: true };
     if (!ask.brain && !ask.duty) return { title: "Your team waits for a model.", sub: "It starts as soon as you give it an AI model.", dot: "warn" as const };
     return { title: "Your team is free.", sub: `Nothing waits for you.${resting}` };
   });
-  $effect(() => dots.set("/agents", waiting.length ? "bad" : working.length && !working[0]!.waits ? "warn" : undefined));
+  $effect(() => dots.set("/agents", waiting.length ? "wait" : working.length && !working[0]!.waits ? "warn" : undefined));
 
   let editing = $state("");
   const edited = $derived(team.find((c) => c.a.name === editing));
@@ -277,39 +278,42 @@
     {#if missed.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={reload.run}>Try again</button></p>{/if}
   </Head>
 
-  {#if waiting.length}
-    <Need>
-      <div class="asks">
-      {#each waiting.slice(0, 5) as x (x.name)}
-        <Row title={line(x, title(x.app))} note={plain(x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? x.result).split('\n')[0]} href="/agents/{encodeURIComponent(x.name)}">
-          {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} size={32} />{:else}<Mascot mood="ask" size={28} />{/if}{/snippet}
-          {#snippet trail()}<time class="bad">{x.phase === "WaitingForInput" ? "Asks you" : "Action required"}</time>{/snippet}
-        </Row>
+  <Front>
+    {#snippet side()}{#if d}
+      {#if waiting.length}
+        <Need>
+          <div class="asks">
+          {#each waiting.slice(0, 5) as x (x.name)}
+            <Row title={line(x, title(x.app))} note={plain(x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? x.result).split('\n')[0]} href="/agents/{encodeURIComponent(x.name)}">
+              {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} size={32} />{:else}<Mascot mood="ask" size={28} />{/if}{/snippet}
+              {#snippet trail()}<time class="asks">{x.phase === "WaitingForInput" ? "Asks you" : "Action required"}</time>{/snippet}
+            </Row>
+          {/each}
+          </div>
+          {#if waiting.length > 5}<p class="small more2">{waiting.length - 5} more. <a class="lk" href="/">Answer them all on Start ›</a></p>{/if}
+        </Need>
+      {/if}
+        <Offers {offers} about="Agents" max={1} />
+    {/if}{/snippet}
+    {#snippet asks()}{#if d}
+      <AskBand
+        title="Something for the agents?"
+        placeholder="What should they do?"
+        about="Agents"
+        deeds={[
+          { icon: "shield", label: "What they may do", href: "#may" },
+          !!d.rounds && { icon: "sun", label: "Routine check", href: "#check" },
+        ]}
+        suggest={["What did you do today?", ...(failedLast ? [`What went wrong with ${failedLast.app ? title(failedLast.app) : `the task ${failedLast.name}`}?`] : []), "What do you remember about our apps?"]}
+      />
+    {/if}{/snippet}
+    <h2 class="vh">Your team</h2>
+    <div class="dwrap tm" class:two={team.length === 2 || team.length === 4} class:one={team.length === 1}>
+      {#each team as c (c.a.name)}
+        <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} top={Math.max(...team.flatMap((x) => x.week.map((d) => d.done + d.bad)))} pair={team.some((x) => x.asks.length && x.now.length)} {title} logo={appMark} onopen={() => (editing = c.a.name)} />
       {/each}
-      </div>
-      {#if waiting.length > 5}<p class="small more2">{waiting.length - 5} more. <a class="lk" href="/">Answer them all on Start ›</a></p>{/if}
-    </Need>
-  {/if}
-  <div class="dgrid lead">
-    <Offers {offers} about="Agents" max={1} />
-    <AskBand
-      title="Something for the agents?"
-      placeholder="What should they do?"
-      about="Agents"
-      deeds={[
-        { icon: "shield", label: "What they may do", href: "#may" },
-        !!d.rounds && { icon: "sun", label: "Routine check", href: "#check" },
-      ]}
-      suggest={["What did you do today?", ...(failedLast ? [`What went wrong with ${failedLast.app ? title(failedLast.app) : `the task ${failedLast.name}`}?`] : []), "What do you remember about our apps?"]}
-    />
-  </div>
-
-  <div class="dh"><span class="ct"><Icon name="robot" /><h2>Your team</h2></span></div>
-  <div class="dwrap tm" class:two={team.length === 2 || team.length === 4} class:one={team.length === 1}>
-    {#each team as c (c.a.name)}
-      <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} {title} logo={appMark} onopen={() => (editing = c.a.name)} />
-    {/each}
-  </div>
+    </div>
+  </Front>
 
   <div class="dgrid">
 
@@ -341,6 +345,13 @@
 {/if}
 
 <style>
+  .vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   /* Narrow, the card's title already says that they ask: the words get the room. */
   @container sec (max-width: 520px) {
     .asks :global(.prow > .tr) {
@@ -359,8 +370,8 @@
     font-size: var(--t-sm);
     color: var(--mute);
   }
-  time.bad {
-    color: var(--bad);
+  time.asks {
+    color: var(--ink);
     font-weight: 600;
   }
   .more2 {
@@ -370,7 +381,7 @@
   .tm {
     display: grid;
     grid-auto-rows: auto;
-    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
     gap: var(--s3);
   }
   .tm.two {

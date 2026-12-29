@@ -22,7 +22,7 @@
   import type { Strand } from "./strings";
   import { hue } from "./Wires.svelte";
 
-  let { items, onpick, onpoint }: { items: Lens[]; onpick: (key: string) => void; /** The pointer or the keyboard is on it, or left. */ onpoint?: (key: string) => void } = $props();
+  let { items, low = false, onpick, onpoint }: { items: Lens[]; /** One line under something that matters more. */ low?: boolean; onpick: (key: string) => void; /** The pointer or the keyboard is on it, or left. */ onpoint?: (key: string) => void } = $props();
 
   // The rim, in units of its canvas: that is a little larger than the lens, so it has room to swing.
   const SIZE = 248, C = SIZE / 2, R = 94;
@@ -34,7 +34,7 @@
   };
 </script>
 
-<div class="lens">
+<div class="lens" class:row={low}>
   {#each items as l, i (l.key)}
     <button type="button" class={l.tone} style:--j={i} onclick={() => onpick(l.key)} onpointerenter={() => onpoint?.(l.key)} onpointerleave={() => onpoint?.("")} onfocus={() => onpoint?.(l.key)} onblur={() => onpoint?.("")}>
       <span class="eye">
@@ -186,6 +186,54 @@
   }
   .ok small i {
     background: var(--ok);
+  }
+  .row {
+    gap: var(--s2);
+  }
+  .row button {
+    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 12px;
+    row-gap: 0;
+    justify-items: start;
+    align-content: center;
+    padding: 6px;
+    text-align: left;
+  }
+  .row .eye {
+    grid-row: 1 / 3;
+    width: 56px;
+    margin: 0;
+  }
+  .row .eye > .mid {
+    scale: 0.42;
+    margin: 0;
+  }
+  .row .many {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 30px;
+    height: 30px;
+    gap: 2px;
+    overflow: hidden;
+  }
+  .row .many > span {
+    zoom: 0.54;
+    box-shadow: none;
+  }
+  .row .many > :nth-child(n + 5) {
+    display: none;
+  }
+  .row b {
+    align-self: end;
+    font-size: var(--t-sm);
+  }
+  .row small {
+    align-self: start;
+    align-items: baseline;
+    font-size: var(--t-cap);
+    line-height: 1.35;
   }
   @media (prefers-reduced-motion: no-preference) {
     button {

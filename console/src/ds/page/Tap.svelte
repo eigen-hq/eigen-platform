@@ -5,7 +5,7 @@
   import type { IconName } from "@cell/ui/icons";
   import Icon from "@cell/ui/Icon.svelte";
 
-  let { icon, name, is = "", tone, href, onpress }: { icon: IconName; name: string; is?: string; tone?: "bad" | "warn"; href?: string; onpress?: () => void } = $props();
+  let { icon, name, is = "", tone, href, onpress }: { icon: IconName; name: string; is?: string; tone?: "bad" | "wait" | "warn"; href?: string; onpress?: () => void } = $props();
 </script>
 
 {#snippet body()}
@@ -42,6 +42,10 @@
     place-items: center;
     border-radius: 50%;
     background: var(--bg-page);
+  }
+  .ic.wait {
+    background: var(--ink);
+    color: var(--bg-page);
   }
   .ic.bad {
     background: var(--bad);

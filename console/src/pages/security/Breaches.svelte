@@ -15,12 +15,12 @@
   import Hours from "../../ds/viz/Hours.svelte";
   import TellBreach from "./TellBreach.svelte";
 
-  let { first, admin, onnavigate, onopen, children }: { /** The cases the page has read already, so that nothing moves in above the rest. */ first?: Case[]; admin: boolean; /** What stands between the open cases and the rest. */ children?: Snippet<[{ is: string; body: Snippet; tell: () => void }]>; onnavigate: (href: string) => void; /** How many are open. */ onopen?: (n: number) => void } = $props();
+  let { first, admin, onnavigate, onopen, children }: { /** The cases the page has read already, so that nothing moves in above the rest. */ first?: Case[]; admin: boolean; /** What stands between the open cases and the rest. */ children?: Snippet<[{ is: string; body: Snippet; alarms: Snippet; tell: () => void }]>; onnavigate: (href: string) => void; /** How many are open. */ onopen?: (n: number) => void } = $props();
   // svelte-ignore state_referenced_locally
   let all = $state<Case[] | undefined>(first);
   let failed = $state<unknown>(null);
   let now = $state(Date.now());
-  let telling = $state(false);
+  let telling = $state(location.hash === "#tell");
   async function load() {
     try {
       all = must(await api.GET("/v0/breaches")).breaches;
@@ -67,18 +67,20 @@
   </Section>
 {/snippet}
 
-{#each open as b (b.id)}
-  <Section icon="warn" title="Data may have got out" statement={b.what} caption={b.by ? `${b.by} said so.` : ""} wide need>
-    {#if b.state === "open"}
-      <Hours left={hoursLeft(b, now)} label={leftFor(b, now)} />
-      <p class="hint">{leftFor(b, now)} to tell the data protection authority, if you have to.</p>
-    {/if}
-    <p class="adv"><b>{b.advice.title}.</b> {b.advice.why}</p>
-    <div class="go"><a class="b p" href={to(b)}>Open the case</a></div>
-  </Section>
-{/each}
+{#snippet alarms()}
+  {#each open as b (b.id)}
+    <Section icon="warn" title="Data may have got out" statement={b.what} caption={b.by ? `${b.by} said so.` : ""} wide need>
+      {#if b.state === "open"}
+        <Hours left={hoursLeft(b, now)} label={leftFor(b, now)} />
+        <p class="hint">{leftFor(b, now)} to tell the data protection authority, if you have to.</p>
+      {/if}
+      <p class="adv"><b>{b.advice.title}.</b> {b.advice.why}</p>
+      <div class="go"><a class="b p" href={to(b)}>Open the case</a></div>
+    </Section>
+  {/each}
+{/snippet}
 
-{@render children?.({ is: past.length ? plural(past.length, "case") : failed ? "could not be read" : "no case so far", body: cases, tell: () => (telling = true) })}
+{@render children?.({ is: past.length ? plural(past.length, "case") : failed ? "could not be read" : "no case so far", body: cases, alarms, tell: () => (telling = true) })}
 
 {#if telling}
   <Sheet title="What happened?" icon="shield" about="Data may have got out" onclose={() => (telling = false)}>

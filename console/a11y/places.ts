@@ -67,7 +67,7 @@ export const OPENED: Place[] = [
   { name: "Talking to the agent", path: "/", opener: (p) => p.locator(".dock button[aria-expanded]"), scope: DIALOG },
   { name: "Appearance", path: "/me", opener: button(/^Appearance/, /^Aussehen/), scope: DIALOG },
   { name: "Team, a person", path: "/team", opener: button(/Anna Weber/), scope: DIALOG },
-  { name: "Team, an invitation", path: "/team", opener: button(/Invite/, /einladen/), scope: DIALOG },
+  { name: "Team, an invitation", path: "/team", opener: button(/^Invite someone$/, /^Jemanden einladen$/), scope: DIALOG },
   { name: "Team, someone from outside", path: "/team", opener: button(/Carla Neumann/), scope: DIALOG, only: "desktop" },
   { name: "Team, letting someone in", path: "/team", opener: button(/from outside$/, /von außen einladen/), scope: DIALOG },
   // Before a step that does lasting harm (E-1142).

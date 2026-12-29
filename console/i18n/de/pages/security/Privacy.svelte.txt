@@ -1,6 +1,12 @@
 Whose data do ${unknown.length} of your apps hold?
   Wessen Daten liegen in ${unknown.length} deiner Apps?
 
+Agent chats
+  Agentenchats
+
+Activity
+  Aktivitäten
+
 , outside Europe
   , außerhalb Europas
 
@@ -13,14 +19,14 @@ Contract open
 No contract needed
   Kein Vertrag nötig
 
-[way] app
-  =
+Outside Europe
+  Außerhalb Europas
 
-and ${l.length - 1} more ${l.length === 2 ? "app" : "apps"}
-  und ${l.length - 1} weitere ${l.length === 2 ? "App" : "Apps"}
+In Europe
+  In Europa
 
-Stays here
-  Bleibt hier
+Country not known
+  Land unbekannt
 
 ${a.by} said so
   So gesagt von ${a.by}
@@ -64,24 +70,6 @@ Protected
 {m.fix} to fix
   {m.fix} zu beheben
 
-Somebody asks for it
-  Jemand fragt danach
-
-One page to hand over
-  Eine Seite zum Weitergeben
-
-A data protection authority may ask for this record at any time. What is still open is marked in it.
-  Die Datenschutzaufsicht kann jederzeit nach diesem Verzeichnis fragen. Was noch offen ist, steht darin.
-
-Making the page
-  Wird erstellt
-
-Download the record
-  Verzeichnis herunterladen
-
-What stays how long ›
-  Was wie lange bleibt ›
-
 what is kept about people
   was über Personen gespeichert ist
 
@@ -112,27 +100,6 @@ What your company does with people's data. I keep it up to date.
 Data protection
   Datenschutz
 
-A question on data protection?
-  Eine Frage zum Datenschutz?
-
-Someone wants their data deleted
-  Jemand möchte seine Daten gelöscht haben
-
-Data got out
-  Datenpanne melden
-
-Do we need a data protection officer?
-  Brauchen wir einen Datenschutzbeauftragten?
-
-Which data leaves Europe?
-  Welche Daten verlassen Europa?
-
-{made} is in your downloads. Open it and print it, or send it on.
-  {made} liegt in deinen Downloads. Öffne die Seite und druck sie aus oder schicke sie weiter.
-
-creating the page
-  das Erstellen der Seite
-
 Only you know this
   Das weißt nur du
 
@@ -160,6 +127,33 @@ keeping your answer
 An admin answers it here.
   Ein Admin beantwortet das hier.
 
+A question on data protection?
+  Eine Frage zum Datenschutz?
+
+Someone wants their data deleted
+  Jemand möchte seine Daten gelöscht haben
+
+Data got out
+  Datenpanne melden
+
+Making the page
+  Wird erstellt
+
+Download the record
+  Verzeichnis herunterladen
+
+Do we need a data protection officer?
+  Brauchen wir einen Datenschutzbeauftragten?
+
+Which data leaves Europe?
+  Welche Daten verlassen Europa?
+
+{made} is in your downloads. Open it and print it, or send it on.
+  {made} liegt in deinen Downloads. Öffne die Seite und druck sie aus oder schicke sie weiter.
+
+creating the page
+  das Erstellen der Seite
+
 Where people's data goes
   Wohin die Daten von Personen gehen
 
@@ -186,15 +180,6 @@ ${toFix} to fix
 
 When something goes wrong
   Wenn etwas schiefgeht
-
-Something happened
-  Etwas ist passiert
-
-72 hours to report it
-  72 Stunden zum Melden
-
-one page to hand over
-  eine Seite zum Weitergeben
 
 Data protection: {one.title}
   Datenschutz: {one.title}

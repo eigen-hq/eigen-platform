@@ -27,6 +27,7 @@
   import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -40,9 +41,9 @@
   import Folk from "../../ds/viz/Folk.svelte";
   import Jar from "../../ds/viz/Jar.svelte";
   import MailBars from "../../ds/viz/MailBars.svelte";
+  import Letters from "../../ds/viz/Letters.svelte";
   import MailTide from "../../ds/viz/MailTide.svelte";
   import DayMark from "../../ds/viz/DayMark.svelte";
-  import Piles from "../../ds/viz/Piles.svelte";
   import { Word } from "../ai/words";
   import type { PageProps } from "../page";
   import Protection from "../security/Protection.svelte";
@@ -142,7 +143,7 @@
   const head = $derived.by(() => {
     if (!mail) return null;
     const n = boxList.length;
-    if (held.length) return { title: held.length === 1 ? "A sender waits for you." : `${Word(held.length)} senders wait for you.`, sub: `${held.map((h) => called(h.address)).join(", ")} sent far more than usual, so I stopped it.`, dot: "bad" as const };
+    if (held.length) return { title: held.length === 1 ? "A sender waits for you." : `${Word(held.length)} senders wait for you.`, sub: `${held.map((h) => called(h.address)).join(", ")} sent far more than usual, so I stopped it.`, dot: "wait" as const };
     if (server?.pausedSince) return { title: "Mail from outside waits.", sub: "Its senders keep it and try again.", dot: "warn" as const };
     if (!mail.configured && (!server || asleep)) return { title: "I cannot send mail yet.", sub: "Until then you hand over each invite yourself, and warnings stay in here.", dot: "warn" as const };
     if (!server || asleep) return { title: "Mail goes out.", sub: `Through ${mail.host}.`, dot: "" as const };
@@ -151,7 +152,7 @@
     return { title: mx ? "Mail arrives and goes out." : "Mail goes out.", sub: `${Word(n)} ${n === 1 ? "mailbox" : "mailboxes"} on @${server.domain}.`, dot: "" as const };
   });
   $effect(() => {
-    dots.set("/mail", !mail ? undefined : held.length ? "bad" : head?.dot === "warn" || ports.length || heldMail.length ? "warn" : undefined);
+    dots.set("/mail", !mail ? undefined : held.length ? "wait" : head?.dot === "warn" || ports.length || heldMail.length ? "warn" : undefined);
   });
 
   const doing = new Doing(() => load());
@@ -258,8 +259,7 @@
         </Row>
       {/each}
       {#if in14}
-        <!-- A hill of mails that arrived, and beside it the hollow ones that were caught. -->
-        <Piles bare height={96} label="{in14 - spam14} of {in14} mails went to the inboxes, {spam14} to Junk" days={[{ when: "Inboxes", note: "", up: in14 - spam14 }, { when: "Junk", note: "", up: spam14, hollow: [spam14, 0] }]} />
+        <div class="lp"><Letters n={in14 - spam14} per={Math.max(1, Math.ceil(in14 / 14))} width={64} /><Letters n={0} gray={spam14} per={Math.max(1, Math.ceil(in14 / 14))} width={64} /></div>
         <p class="sk" aria-hidden="true"><span><b>{(in14 - spam14).toLocaleString("en")}</b> to the inboxes</span><span><b>{spam14.toLocaleString("en")}</b> into Junk</span></p>
       {:else if senders.v}<p class="small">Counted from today on.</p>{/if}
       {#if ask.can}<div class="pline0 end"><button class="lk" onclick={() => ask.open("A mail went to Junk or did not arrive: ", "Mail")}>A mail is missing?</button></div>{/if}
@@ -296,32 +296,33 @@
 {:else}
   <Head title={head.title} sub={head.sub} dot={head.dot} about="Mail" />
 
-  <Held {held} {called} onchanged={() => load()} onlimit={(id) => (sheet = { of: "sender", id })} />
-  {#if server?.pausedSince}
-    <Need>
-      <Row icon="mail" title="Mail from outside waits at its senders" note={`Since the final export, ${ago(server.pausedSince)}. It arrives at the new server; if you stay, it comes here.`}>
-        {#snippet trail()}<button class="b p" disabled={doing.busy === "pause"} onclick={takeAgain}>Take mail again</button>{/snippet}
-      </Row>
-      {@render failure("pause")}
-    </Need>
-  {/if}
-
-  <div class="dgrid lead">
-    <Offers {offers} about="Mail" />
-    {#if mail?.configured || server}<AskBand
-        title="Missing a mail?"
-        placeholder="A customer did not get my mail"
-        about="Mail"
-        deeds={[
-          !!server && without.length > 0 && { icon: "plus", label: "New mailbox", go: () => (sheet = { of: "add" }) },
-          !!server && !!boxes.v && { icon: "team", label: "New shared mailbox", go: () => (sheet = { of: "new" }) },
-          !!server && { icon: "globe", label: "Your own domain", go: () => (sheet = { of: "domain" }) },
-        ]}
-        suggest={["A mail does not arrive"]}
-      />
-    {:else}<AskBand title="Not sure which mailbox?" placeholder="Where is your mail today?" about="Mail" suggest={["We use Microsoft 365", "We use Google Workspace", "We have no company mail yet"]} />{/if}
-  </div>
-  <div class="dwrap top">
+  <Front>
+    {#snippet side()}
+      <Held {held} {called} onchanged={() => load()} onlimit={(id) => (sheet = { of: "sender", id })} />
+      {#if server?.pausedSince}
+        <Need>
+          <Row icon="mail" title="Mail from outside waits at its senders" note={`Since the final export, ${ago(server.pausedSince)}. It arrives at the new server; if you stay, it comes here.`}>
+            {#snippet trail()}<button class="b p" disabled={doing.busy === "pause"} onclick={takeAgain}>Take mail again</button>{/snippet}
+          </Row>
+          {@render failure("pause")}
+        </Need>
+      {/if}
+        <Offers {offers} about="Mail" />
+    {/snippet}
+    {#snippet asks()}
+      {#if mail?.configured || server}<AskBand
+          title="Missing a mail?"
+          placeholder="A customer did not get my mail"
+          about="Mail"
+          deeds={[
+            !!server && without.length > 0 && { icon: "plus", label: "New mailbox", go: () => (sheet = { of: "add" }) },
+            !!server && !!boxes.v && { icon: "team", label: "New shared mailbox", go: () => (sheet = { of: "new" }) },
+            !!server && { icon: "globe", label: "Your own domain", go: () => (sheet = { of: "domain" }) },
+          ]}
+          suggest={["A mail does not arrive"]}
+        />
+      {:else}<AskBand title="Not sure which mailbox?" placeholder="Where is your mail today?" about="Mail" suggest={["We use Microsoft 365", "We use Google Workspace", "We have no company mail yet"]} />{/if}
+    {/snippet}
     {#if server && !asleep}
       <section class="dsec"><Fence>
         <div class="ch"><span class="ct"><Icon name="mail" /><h2>Two weeks of mail</h2></span></div>
@@ -345,7 +346,7 @@
           <p class="small how">{at?.server ? "" : "Your provider lists server and port under SMTP. "}<a class="lk" href="/guide/mail">Show me how ›</a></p>{/if}
       </First>
     {/if}
-  </div>
+  </Front>
 
   <div class="dgrid">
     {#if heldMail.length}{@render spam()}{/if}
@@ -467,8 +468,14 @@
 {/if}
 
 <style>
-  .top {
-    margin-top: var(--s8);
+  /* What came in beside what was sorted out, in one scale. */
+  .lp {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    justify-items: center;
+    margin-top: var(--s4);
+    border-bottom: 1px solid var(--hl);
   }
   .tfail {
     margin: 8px 0;

@@ -222,7 +222,7 @@
   /* The tasks people come back for, each a tile to tap. */
   .often {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr));
     gap: var(--s3);
   }
   .often a {

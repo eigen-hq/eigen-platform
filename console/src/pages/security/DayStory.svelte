@@ -159,14 +159,14 @@
   }
   p a {
     color: var(--ink);
+    font-weight: 500;
     text-decoration: underline;
-    text-decoration-color: var(--hl3);
+    text-decoration-color: transparent;
     text-decoration-thickness: 1px;
     text-underline-offset: 5px;
     transition: text-decoration-color var(--d1) var(--ease);
   }
-  p a:hover,
-  p a.on {
+  p a:is(:hover, :focus-visible, .on) {
     text-decoration-color: currentcolor;
   }
   p .bad {

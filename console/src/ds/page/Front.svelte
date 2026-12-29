@@ -1,0 +1,101 @@
+<script lang="ts">
+  // The first screen of a page (E-1780): its picture right under the
+  // headline, what waits for the person as one narrow column beside it, and
+  // the agent's row under both. With nothing waiting the picture has the
+  // whole width. On a phone what waits comes first, the picture last.
+  import type { Snippet } from "svelte";
+
+  let { side, asks, children }: { /** What waits and what the agent proposes: Need, Offers. */ side?: Snippet; /** The agent's row: AskBand. */ asks?: Snippet; /** The picture, as sections. */ children: Snippet } = $props();
+</script>
+
+<div class="front">
+  <div class="fr-side">{@render side?.()}</div>
+  <div class="fr-asks">{@render asks?.()}</div>
+  <div class="fr-pic">{@render children()}</div>
+</div>
+
+<style>
+  .front {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+    margin-top: var(--s6);
+    padding: 0 var(--pad);
+  }
+  .front > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--s3);
+    min-width: 0;
+  }
+  .front > div:not(:has(> :global(*))) {
+    display: none;
+  }
+  .front :global(:is(.dwrap, .dgrid, .dh)) {
+    margin: 0;
+    padding: 0;
+  }
+  @media (max-width: 720px) {
+    .front {
+      margin-top: var(--s4);
+      padding: 0 var(--s4);
+    }
+  }
+  @media (min-width: 1200px) {
+    .front:has(> .fr-side > :global(*)):has(> .fr-pic > :global(*)) {
+      grid-template-columns: minmax(0, 1fr) clamp(320px, 27vw, 440px);
+    }
+    .fr-pic {
+      grid-row: 1;
+    }
+    .front:has(> .fr-pic > :global(*)) > .fr-side {
+      grid-area: 1 / 2;
+    }
+    .fr-asks {
+      grid-column: 1 / -1;
+    }
+    /* The picture is as tall as what waits beside it, never the other way round. */
+    .front > .fr-pic {
+      display: flex;
+      flex-direction: column;
+    }
+    .fr-pic > :global(.dsec:last-child) {
+      flex: 1;
+    }
+    /* A row's answers stand under its words: beside them there is no room. */
+    .fr-side :global(.prow) {
+      grid-template-columns: minmax(32px, auto) minmax(0, 1fr);
+      align-items: start;
+      padding-block: var(--s3);
+    }
+    .fr-side :global(.prow:first-child) {
+      padding-top: 0;
+    }
+    .fr-side :global(.prow > .tr) {
+      grid-column: 2;
+    }
+    .fr-side :global(.prow:has(> .tr):not(.ln) > .tr) {
+      flex-basis: 100%;
+    }
+    .fr-side :global(.pact) {
+      margin-left: 44px;
+    }
+    /* A long answer wraps: beside large text the column is narrow. */
+    .fr-side :global(.pact .b) {
+      height: auto;
+      min-height: 30px;
+      max-width: 100%;
+      padding-block: 4px;
+      white-space: normal;
+    }
+    .front .fr-side :global(.offers.two) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* One filled button: the first thing to do. The others are as good, and wait. */
+  .fr-side :global(:has(.b.p) ~ * .b.p) {
+    background: var(--quiet, var(--bg-page));
+    color: var(--ink);
+  }
+</style>

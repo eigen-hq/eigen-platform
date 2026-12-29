@@ -4,5 +4,5 @@
 Show less
   Weniger anzeigen
 
-All ${n}
-  Alle ${n}
+All ${n + more}
+  Alle ${n + more}

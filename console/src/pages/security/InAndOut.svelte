@@ -7,10 +7,11 @@
   import { api, must } from "../../lib/api/client";
   import { upToDate } from "../../lib/visit.svelte";
   import type { components } from "../../lib/api/schema";
-  import { appOfUse, audience, counted, countryName, exitKinds, hostLogo, money, nameOf, picture, places, providerLogo, providerTitle, summary, tokens, wayIn, type BApp, type BExit } from "../../lib/boundary";
+  import { appOfUse, audience, counted, countryName, exitKinds, hostLogo, money, nameOf, places, providerLogo, providerTitle, summary, tokens, wayIn, type BApp, type BExit } from "../../lib/boundary";
   import { headline, obj } from "../../lib/change";
   import { doors, headOf, iconOf, idleOut, open as openToAll, outside, shortHost, skipped } from "../../lib/inout";
   import { Word } from "../../lib/layers";
+  import { doorsOf, waysOf } from "../../lib/walls";
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
@@ -22,6 +23,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -33,7 +35,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
-  import Crossing, { type Inside } from "../../ds/viz/Crossing.svelte";
+  import Walls from "../../ds/viz/Walls.svelte";
   import Tiles, { type Tile } from "../../ds/viz/Tiles.svelte";
   import { waits } from "../../lib/decide";
   import AppEdge from "./AppEdge.svelte";
@@ -81,62 +83,33 @@
   const said = $derived(b ? summary(b) : []);
   const net = $derived(b ? places(b) : null);
   const all = $derived(b ? outside(b) : []);
-  const pic = $derived(b ? picture(b) : { items: [], lines: [] });
   const providers = $derived((b?.models.providers ?? []).filter((p) => p.inside || counted(p).length));
-  const ways = $derived(exitKinds.map((k) => ({ ...k, es: (b?.exits ?? []).filter((e) => e.kind === k.kind) })).filter((k) => k.es.length));
   const assistants = $derived((b?.exits ?? []).filter((e) => e.kind === "assistant"));
   const support = $derived((b?.exits ?? []).filter((e) => e.kind === "support"));
   const ported = $derived((b?.apps ?? []).filter(skipped));
   const unused = $derived((b?.apps ?? []).filter((a) => !a.kind && a.wayIn !== "none" && a.signedIn && !a.signedIn.length).length);
   const sortedApps = $derived(b ? doors(b) : []);
-  const times = (n: number) => `${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en")} ${n === 1 ? "time" : "times"}`;
-  // The exits the platform names itself, after their kind: the label says it already.
-  const NAMED: BExit["kind"][] = ["backup", "mail", "web"];
-  const waySub = (k: { kind: BExit["kind"]; es: BExit[] }) => (k.es.every((e) => e.encrypted) ? "encrypted" : k.es.length > 1 ? plural(k.es.length, "way") : NAMED.includes(k.kind) ? "" : k.es[0]!.name);
+  const times = (n: number) => (n === 1 ? "1 time" : `${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en")} times`);
   const exitMark = (e: BExit) => mark([e.service ?? "", ...(e.host ? hostLogo(e.host) : []), e.name].filter(Boolean));
 
-  // The house: who gets in, the apps, and what lies outside, up to fifteen things.
-  const inn = $derived<Tile[]>(pic.items.filter((i) => i.side === "in").map((i) => ({ id: i.id, label: i.label, sub: i.sub, icon: iconOf(i.icon), mark: i.logo?.length ? mark(i.logo) : undefined, warn: i.tone === "warn" })));
-  const seen = $derived.by(() => {
-    const room = Math.max(4, 14 - providers.filter((p) => !p.inside).length - ways.length);
-    return all.length > room + 1 ? all.slice(0, room) : all;
-  });
-  const out = $derived<Tile[]>([
-    ...seen.map((p) => ({ id: `out:host:${p.host}`, label: shortHost(p.host), full: p.host, sub: times(p.lookups + p.refused), icon: "globe" as const, mark: mark(hostLogo(p.host)), warn: p.fresh, badge: p.fresh ? "New" : undefined })),
-    ...(all.length > seen.length ? [{ id: "out:internet", label: `${all.length - seen.length} more`, sub: "places", icon: "net" as const }] : []),
-    ...providers.filter((p) => !p.inside).map((p) => ({ id: `out:provider:${p.name}`, label: providerTitle(p), sub: "AI models", icon: "spark" as const, mark: mark(providerLogo(p)) })),
-    ...ways.map((k) => ({ id: `out:${k.kind}`, label: k.label, sub: waySub(k), icon: iconOf(k.icon), mark: exitMark(k.es[0]!) })),
-  ]);
-  const inside = $derived<Inside[]>(
-    (b?.apps ?? []).map((a) => ({
-      id: `app:${a.name}`,
-      title: a.title,
-      mark: appMark(a.name),
-      warn: openToAll(a) || a.hosts.some((h) => h.new),
-      from: pic.lines.filter((l) => l.to === `app:${a.name}`).map((l) => l.from),
-      to: [
-        ...new Set([
-          ...a.hosts.map((h) => (seen.some((p) => p.host === h.host) ? `out:host:${h.host}` : "out:internet")),
-          ...(b?.models.providers ?? []).filter((p) => p.users.some((u) => appOfUse(u) === a.name)).map((p) => `out:provider:${p.name}`),
-          ...ways.filter((k) => k.es.some((e) => e.who?.some((w) => w === a.title || w === a.name))).map((k) => `out:${k.kind}`),
-        ]),
-      ],
-    })),
-  );
+  // The walls: who comes in by which door, the apps, and the ways out.
+  const walls = $derived(b ? { ...doorsOf(b), ways: waysOf(b) } : { doors: [], inside: [], ways: [] });
   const reachWords = { internet: "Reached from the internet", network: "Reached from your network only", none: "Reached from nowhere outside" } as const;
 
   // The app pressed in the house: it stays lit, and a line says what it does.
   let picked = $state("");
-  const lit = $derived(b?.apps.find((a) => `app:${a.name}` === picked));
+  const lit = $derived(b?.apps.find((a) => a.name === picked));
 
   // The detail one click deeper: a thing of the picture or a card's id.
   let shown = $state("");
   const app = $derived(b && shown.startsWith("app:") ? b.apps.find((a) => `app:${a.name}` === shown) : undefined);
   const place = $derived(shown.startsWith("out:host:") ? all.find((p) => `out:host:${p.host}` === shown) : undefined);
   const provider = $derived(b && shown.startsWith("out:provider:") ? b.models.providers.find((p) => `out:provider:${p.name}` === shown) : undefined);
-  const kind = $derived(exitKinds.find((k) => shown === `out:${k.kind}`)?.kind ?? (shown === "in:assistants" ? "assistant" : shown === "in:support" ? "support" : undefined));
-  const reached = $derived(b && shown.startsWith("in:") ? pic.lines.filter((l) => l.from === shown && l.to.startsWith("app:")).flatMap((l) => b!.apps.find((a) => `app:${a.name}` === l.to) ?? []) : []);
-  const item = $derived(pic.items.find((i) => i.id === shown));
+  const kind = $derived(exitKinds.find((k) => shown === `out:${k.kind}`)?.kind);
+  const door = $derived(walls.doors.find((d) => shown === `door:${d.id}`));
+  const way = $derived(walls.ways.find((w) => shown === `way:${w.id}`));
+  // One provider alone is its own detail, and the internet has a sheet of its own.
+  const look = (id: string) => (shown = id === "way:internet" ? "out:internet" : id === "way:models" && walls.ways.find((w) => w.id === "models")?.spots.length === 1 ? walls.ways.find((w) => w.id === "models")!.spots[0]!.id : id);
   const close = () => (shown = "");
 
   // What the platform's own parts are, by the label of their pods.
@@ -203,9 +176,8 @@
     </Section>{/if}
   {/if}
 {/snippet}
-{#snippet sheetModels()}
+{#snippet providerRows()}
   {#if b}
-    <Section icon="ai" title="AI providers" statement={providers.some((p) => !p.inside) ? `${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month` : "Nothing went outside"}>
       {#each providers as p (p.name)}
         {@const m = p.inside ? undefined : mark(providerLogo(p))}
         <button type="button" class="prow sr" onclick={() => (shown = `out:provider:${p.name}`)}>
@@ -216,6 +188,12 @@
       {:else}
         <p class="small">No app, agent or person used a model this month.</p>
       {/each}
+  {/if}
+{/snippet}
+{#snippet sheetModels()}
+  {#if b}
+    <Section icon="ai" title="AI providers" statement={providers.some((p) => !p.inside) ? `${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month` : "Nothing went outside"}>
+      {@render providerRows()}
     </Section>
   {/if}
 {/snippet}
@@ -261,6 +239,14 @@
   </div>
 {/snippet}
 
+{#snippet exitSheet(title: string, list: BExit[])}
+  <Sheet {title} icon="out" onclose={close}>
+    {#each list as e, i (i)}{@render exitRow(e)}{/each}
+    {@const at = list.filter((e) => e.host).map((e) => [e.name, e.host!] as [string, string])}
+    {#if at.length}<Tech cells={at} />{/if}
+  </Sheet>
+{/snippet}
+
 {#if failed && !b}
   <Unread what="who gets in and what leaves" error={failed} onretry={() => load()} />
 {:else if !b || !head}
@@ -269,34 +255,37 @@
   <Head title={head.title} sub={said[0]} dot={head.dot} about="Network" />
   {#if b.problems.length}<p class="miss">Part of this is missing, because a part of the cell did not answer: {b.problems.join("; ")}. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
-  {#if admin}<NewPlaces {b} {appMark} onchanged={() => load()} onlook={(id) => (shown = id)} />{/if}
-
-  <div class="dgrid lead">
-    <Offers {offers} about="Network" />
-    <AskBand
-      title="Worried about what leaves?"
-      placeholder="Who can open our apps from outside?"
-      about="Network"
-      deeds={admin ? [
-        { icon: "team", label: "Let someone in from outside", href: "/team" },
-        { icon: "db", label: "Connect a tool to a database", go: () => (shown = "outside") },
-      ] : []}
-      suggest={["What do we send to AI providers?", "Which apps reach the internet?"]}
-    />
-  </div>
+  <Front>
+    {#snippet side()}{#if b}
+      {#if admin}<NewPlaces {b} {appMark} onchanged={() => load()} onlook={(id) => (shown = id)} />{/if}
+        <Offers {offers} about="Network" />
+    {/if}{/snippet}
+    {#snippet asks()}{#if b}
+      <AskBand
+        title="Worried about what leaves?"
+        placeholder="Who can open our apps from outside?"
+        about="Network"
+        deeds={admin ? [
+          { icon: "team", label: "Let someone in from outside", href: "/team" },
+          { icon: "db", label: "Connect a tool to a database", go: () => (shown = "outside") },
+        ] : []}
+        suggest={["What do we send to AI providers?", "Which apps reach the internet?"]}
+      />
+    {/if}{/snippet}
+    {#if !phone.current}<div class="dwrap top">{@render trafficPart()}</div>{/if}
+  </Front>
   {#snippet trafficPart()}{#if b}
     <section class="dsec"><Fence>
-      <div class="ch"><span class="ct"><Icon name="home" /><h2>Traffic of your cell</h2></span><span class="cap2">{reachWords[b.reach]}</span></div>
-      <Crossing {inn} apps={inside} {out} {picked} label="Your cell" sub={plural(b.apps.length, "app")} onapp={(id) => (picked = id)} onopen={(id) => (shown = id)} />
+      <div class="ch"><span class="ct"><Icon name="net" /><h2>Traffic of your cell</h2></span><span class="cap2">{reachWords[b.reach]}</span></div>
+      <Walls {...walls} {picked} {appMark} onapp={(n) => (picked = n)} onopen={look} />
       {#if lit}
         <div class="strip">
           {@render logo(lit.name, lit.title)}
           <p><b>{lit.title}</b><small>{openToAll(lit) ? "anyone with the link" : opened(lit)} · {lit.internet ? plural(lit.hosts.length, "place") : "disconnected from the internet"}</small></p>
-          <button class="b" onclick={() => (shown = picked)}>Details</button>
+          <button class="b" onclick={() => (shown = `app:${picked}`)}>Details</button>
         </div>
       {/if}
     </Fence></section>{/if}{/snippet}
-  {#if !phone.current}<div class="dwrap top">{@render trafficPart()}</div>{/if}
 
   <div class="dgrid">
     <More
@@ -311,7 +300,7 @@
       ]}
     />
 
-    {#if latest}<Last text="Latest here: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}" label="who gets in and what leaves" changes={did} title={(n) => apps.find((a) => a.name === n)?.title ?? n} {admin} onundone={() => load()} />{/if}
+    {#if latest}<Last text="Latest here: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}" label="the network" changes={did} title={(n) => apps.find((a) => a.name === n)?.title ?? n} {admin} onundone={() => load()} />{/if}
   </div>
 
   {#if app}
@@ -336,17 +325,18 @@
       <p class="small">An app that connects by address alone is not seen.</p>
     </Sheet>
   {:else if kind}
-    {@const label = kind === "assistant" ? "People's assistants" : kind === "support" ? "Support" : (exitKinds.find((k) => k.kind === kind)?.label ?? "")}
-    <Sheet title={label} icon={kind === "assistant" || kind === "support" ? "login" : "out"} onclose={close}>
-      {#each b.exits.filter((e) => e.kind === kind) as e, i (i)}{@render exitRow(e)}{/each}
-      {@const at = b.exits.filter((e) => e.kind === kind && e.host).map((e) => [e.name, e.host!] as [string, string])}
-      {#if at.length}<Tech cells={at} />{/if}
-    </Sheet>
-  {:else if shown === "all-apps" || (item && item.side === "in")}
-    {@const list = shown === "all-apps" ? sortedApps : reached}
-    <Sheet title={shown === "all-apps" ? "Your apps" : (item?.label ?? "")} icon="team" wide onclose={close}>
-      {#if shown === "in:anyone"}<p class="says wn">No sign-in: anyone with the link gets in.</p>{/if}
-      {#each list as a (a.name)}
+    {@render exitSheet(exitKinds.find((k) => k.kind === kind)?.label ?? "", b.exits.filter((e) => e.kind === kind))}
+  {:else if way?.id === "models"}
+    <Sheet title={way.label} icon="spark" onclose={close}>{@render providerRows()}</Sheet>
+  {:else if way}
+    {@const kinds = way.spots.map((x) => x.id)}
+    {@render exitSheet(way.label, b.exits.filter((e) => kinds.includes(`out:${e.kind}`)))}
+  {:else if shown === "all-apps" || door}
+    {@const helpers = door?.id === "team" ? assistants : door?.id === "guests" ? support : []}
+    <Sheet title={door?.label ?? "Your apps"} icon="team" wide onclose={close}>
+      {#if door?.open}<p class="says wn">No sign-in: anyone with the link gets in.</p>{/if}
+      {#each helpers as e, i (i)}{@render exitRow(e)}{/each}
+      {#each door ? doors({ ...b, apps: door.apps }) : sortedApps as a (a.name)}
         <button type="button" class="prow sr" onclick={() => (shown = `app:${a.name}`)}>
           {@render logo(a.name, a.title)}
           <span class="nm">{a.title}<small>{audience(b, a)}</small></span>

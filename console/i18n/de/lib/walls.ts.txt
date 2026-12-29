@@ -1,0 +1,32 @@
+Anyone with the link
+  Alle mit dem Link
+
+Devices and programs
+  Geräte und Programme
+
+Through ports
+  Über Ports
+
+People from outside
+  Personen von außen
+
+Nobody invited
+  Niemand eingeladen
+
+Your team
+  Dein Team
+
+[plural] assistant
+  Assistent|Assistenten
+
+Backups and mail
+  Backups und Mail
+
+Connected services
+  Verbundene Dienste
+
+1 time in 7 days
+  1-mal in 7 Tagen
+
+${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en")} times in 7 days
+  ${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("de")}-mal in 7 Tagen

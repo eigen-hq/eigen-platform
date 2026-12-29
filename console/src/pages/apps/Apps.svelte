@@ -29,6 +29,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import More from "../../ds/page/More.svelte";
@@ -167,7 +168,7 @@
     }
   }
 
-  $effect(() => void (!props.open && dots.set("/apps", cut.length || down.length || waiting.length ? "bad" : head?.acting ? "warn" : undefined)));
+  $effect(() => void (!props.open && dots.set("/apps", cut.length || down.length ? "bad" : waiting.length ? "wait" : head?.acting ? "warn" : undefined)));
 
   // Icons or a list, as the person last chose, and what they look for.
   let view = $state<"cards" | "list">(localStorage.getItem("apps.view") === "list" ? "list" : "cards");
@@ -253,51 +254,53 @@
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={head.dot} about="Apps" />
   {#if missed.length || weekMissed}<p class="missed">I could not read everything just now ({[...missed, ...(weekMissed ? ["the last seven days"] : [])].join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
-  {#if needs}
-    <Need>
-      <!-- Three here, what is broken first; the rest one click away. -->
-      {#if admin}{@render broken(all ? 99 : 3)}{/if}
-      {#each waiting.slice(0, all ? 99 : Math.max(0, 3 - hurt)) as c (c.name)}
-        {@const s = said[c.name]}
-        <Row icon="todo" title={headline(c, titleOf(c.app))} note={goes(c) || first(plain(c.reason || safety(c)))} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
-          {#snippet trail()}
-            {#if s?.word}<span class="okm"><Icon name="check" size={14} />{s.word}</span>
-            {:else}
-              <button class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Approve</button>
-              <button class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>Decline</button>
-              <a class="lk" href="/changes/{encodeURIComponent(c.name)}">Details</a>
-            {/if}
-          {/snippet}
-        </Row>
-        {#if s?.error}<Failure error={s.error} doing="deciding on {headline(c, titleOf(c.app)).toLowerCase()}" onretry={() => (delete said[c.name])} />{/if}
-      {/each}
-      {#each misfit.slice(0, all ? 99 : Math.max(0, 3 - hurt - waiting.length)) as a (a.name)}
-        <Row title="Your changes to {title(a)} need a look" note={a.adapted!.line} href="/apps/{encodeURIComponent(a.name)}#changes">
-          {#snippet lead()}<AppIcon title={title(a)} mark={markOf(a)} size={32} />{/snippet}
-          {#snippet trail()}<span class="lk">See why ›</span>{/snippet}
-        </Row>
-      {/each}
-      {#if needs > 3 && !all}<p class="small lg-m"><button type="button" class="lk" onclick={() => (all = true)}>{plural(needs - 3, "more thing waits", "more things wait")} ›</button></p>{/if}
-    </Need>
-  {/if}
   {#if !admin && hurt}<div class="dwrap dtop"><section class="dsec"><Fence>{@render broken(99)}</Fence></section></div>{/if}
 
-  <div class="dgrid lead">
-    {#if !phone.current}<Offers {offers} about="Apps" />{/if}
-    {#if !apps.length && admin}<AskBand title="Not sure what you need?" placeholder="What does your company do?" about="Apps" suggest={["We need shared files and calendars", "Which app fits for invoices?"]} />
-    {:else}<AskBand
-        title="Something not working?"
-        placeholder="What is not working, or what do you need?"
-        about="Apps"
-        deeds={admin ? [
-          { icon: "plus", label: "New app", href: "/catalog" },
-          { icon: "tools", label: "Your own app", go: () => (adding = true) },
-          { icon: "backup", label: "Restore something", href: "/backups" },
-        ] : []}
-        suggest={["Why is an app slow today?", "Which app fits for invoices?"]}
-      />{/if}
-  </div>
-  <div class="dgrid top">
+  <Front>
+    {#snippet side()}
+      {#if needs}
+        <Need>
+          <!-- Three here, what is broken first; the rest one click away. -->
+          {#if admin}{@render broken(all ? 99 : 3)}{/if}
+          {#each waiting.slice(0, all ? 99 : Math.max(0, 3 - hurt)) as c (c.name)}
+            {@const s = said[c.name]}
+            <Row icon="todo" title={headline(c, titleOf(c.app))} note={goes(c) || first(plain(c.reason || safety(c)))} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
+              {#snippet trail()}
+                {#if s?.word}<span class="okm"><Icon name="check" size={14} />{s.word}</span>
+                {:else}
+                  <button class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Approve</button>
+                  <button class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>Decline</button>
+                  <a class="lk" href="/changes/{encodeURIComponent(c.name)}">Details</a>
+                {/if}
+              {/snippet}
+            </Row>
+            {#if s?.error}<Failure error={s.error} doing="deciding on {headline(c, titleOf(c.app)).toLowerCase()}" onretry={() => (delete said[c.name])} />{/if}
+          {/each}
+          {#each misfit.slice(0, all ? 99 : Math.max(0, 3 - hurt - waiting.length)) as a (a.name)}
+            <Row title="Your changes to {title(a)} need a look" note={a.adapted!.line} href="/apps/{encodeURIComponent(a.name)}#changes">
+              {#snippet lead()}<AppIcon title={title(a)} mark={markOf(a)} size={32} />{/snippet}
+              {#snippet trail()}<span class="lk">See why ›</span>{/snippet}
+            </Row>
+          {/each}
+          {#if needs > 3 && !all}<p class="small lg-m"><button type="button" class="lk" onclick={() => (all = true)}>{plural(needs - 3, "more thing waits", "more things wait")} ›</button></p>{/if}
+        </Need>
+      {/if}
+        {#if !phone.current}<Offers {offers} about="Apps" />{/if}
+    {/snippet}
+    {#snippet asks()}{#if apps}
+      {#if !apps.length && admin}<AskBand title="Not sure what you need?" placeholder="What does your company do?" about="Apps" suggest={["We need shared files and calendars", "Which app fits for invoices?"]} />
+      {:else}<AskBand
+          title="Something not working?"
+          placeholder="What is not working, or what do you need?"
+          about="Apps"
+          deeds={admin ? [
+            { icon: "plus", label: "New app", href: "/catalog" },
+            { icon: "tools", label: "Your own app", go: () => (adding = true) },
+            { icon: "backup", label: "Restore something", href: "/backups" },
+          ] : []}
+          suggest={["Why is an app slow today?", "Which app fits for invoices?"]}
+        />{/if}{/if}
+    {/snippet}
     {#if !apps.length && !arriving.length}
       <First
         stops={[
@@ -329,6 +332,8 @@
       {/if}
     </Fence></section>
     {/if}
+  </Front>
+  <div class="dgrid">
     {#if phone.current}<Offers {offers} about="Apps" />{/if}
 
     {#snippet usePart()}
@@ -399,9 +404,6 @@
     font: inherit;
     cursor: pointer;
   }
-  .top {
-    margin-top: var(--s8);
-  }
   .bar,
   .br {
     display: flex;
@@ -460,9 +462,6 @@
     .dsec.open {
       padding: 0;
       background: none;
-    }
-    .top {
-      margin-top: var(--s5);
     }
   }
 </style>

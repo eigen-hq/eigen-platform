@@ -1,6 +1,3 @@
-${x.received === undefined ? "" : `${x.received} in, ${x.spam ?? 0} caught as spam, `}${x.sent} out, ${x.bounced} came back
-  ${x.received === undefined ? "" : `${x.received} rein, ${x.spam ?? 0} als Spam abgefangen, `}${x.sent} raus, ${x.bounced} zurückgekommen
-
 not counted that day
   nicht gezählt
 
@@ -22,8 +19,8 @@ mails went out
 {d.bounced} came back
   {d.bounced} {d.bounced === 1 ? "kam" : "kamen"} zurück
 
-every one was taken
-  {d.sent === 1 ? "sie wurde angenommen" : "alle wurden angenommen"}
-
 Mail of the last {days.length} days, in and out
   Mails der letzten {days.length} Tage, rein und raus
+
+${x.label}: ${x.received === undefined ? "" : `${x.received} in, ${x.spam ?? 0} caught as spam, `}${x.sent} out, ${x.bounced} came back
+  ${x.label}: ${x.received === undefined ? "" : `${x.received} rein, ${x.spam ?? 0} als Spam aussortiert, `}${x.sent} raus, ${x.bounced} zurückgekommen

@@ -175,24 +175,6 @@ Can something be cleaned up?
 When do we need more room?
   Wann brauchen wir mehr Platz?
 
-Room for a new app
-  Platz für eine neue App
-
-Clean up ${big(canGo)}, and one fits again
-  Räum ${big(canGo)} auf, dann passt wieder eine
-
-Another machine makes room for one
-  Dafür braucht es noch einen Server
-
-You see what it is before anything goes.
-  Du siehst vorher, was weggeht.
-
-${canGo ? "Cleaning up alone is not enough." : "There is nothing to clean up."} What runs keeps its room.
-  ${canGo ? "Aufräumen allein reicht nicht." : "Aufzuräumen gibt es nichts."} Was läuft, behält seinen Platz.
-
-Show what can go
-  Zeigen, was weg kann
-
 Where the room goes
   Was den Platz belegt
 
@@ -216,6 +198,24 @@ Second copies
 
 ${big(n.diskUsed!)} of ${big(n.disk)}, ${growth(n)}
   ${big(n.diskUsed!)} von ${big(n.disk)}, ${growth(n)}
+
+Room for a new app
+  Platz für eine neue App
+
+Clean up ${big(canGo)}, and one fits again
+  Räum ${big(canGo)} auf, dann passt wieder eine
+
+Another machine makes room for one
+  Dafür braucht es noch einen Server
+
+You see what it is before anything goes.
+  Du siehst vorher, was weggeht.
+
+${canGo ? "Cleaning up alone is not enough." : "There is nothing to clean up."} What runs keeps its room.
+  ${canGo ? "Aufräumen allein reicht nicht." : "Aufzuräumen gibt es nichts."} Was läuft, behält seinen Platz.
+
+Show what can go
+  Zeigen, was weg kann
 
 ${big(canGo)} can go right away
   ${big(canGo)} können sofort weg

@@ -1,6 +1,6 @@
 <script lang="ts" module>
-  export type AppState = "" | "upd" | "work" | "need" | "sleep" | "new";
-  export const STATE_LABEL: Record<Exclude<AppState, "">, string> = { upd: "Updating", work: "The agent is repairing it", need: "Action required", sleep: "Paused", new: "Being set up" };
+  export type AppState = "" | "upd" | "work" | "need" | "ask" | "sleep" | "new";
+  export const STATE_LABEL: Record<Exclude<AppState, "">, string> = { upd: "Updating", work: "The agent is repairing it", need: "Action required", ask: "Waits for you", sleep: "Paused", new: "Being set up" };
 </script>
 
 <script lang="ts">
@@ -8,19 +8,20 @@
   // nothing: whether the app runs is not for a tile to say (story D5).
   import { mark as known, type Mark } from "../lib/logos";
   import AppIcon from "@cell/ui/AppIcon.svelte";
+  import { hueOf, letters } from "../lib/appcolor";
   import Mascot from "@cell/ui/Mascot.svelte";
 
   let { title, mark, state, size = 56, face = false }: { title: string; mark?: Mark; state?: AppState; size?: number; /** Someone's own assistant: its face instead of a logo. */ face?: boolean } = $props();
   // Where only the app's short name was at hand, its title may still be known.
   const logo = $derived(mark ?? known([title]));
   // The initials of Signatures (Documenso) are S and D.
-  const words = $derived(title.replace(/[()]/g, ""));
+  const words = $derived(letters(title));
 </script>
 
 {#if face}<span class="face" role="img" aria-label={title} {title} style:--s="{size}px"><Mascot mood="neutral" size={Math.round(size * 0.68)} /></span>
-{:else}<AppIcon title={words} mark={logo} {size} tip={state ? `${title} · ${STATE_LABEL[state]}` : title} class="st-{state || 'ok'}">
+{:else}<AppIcon title={words} mark={logo} {size} tip={state ? `${title} · ${STATE_LABEL[state]}` : title} class="st-{state || 'ok'} {logo ? '' : `app-${hueOf(title)}`}">
   {#if state === "work"}<span class="pk"><Mascot mood="think" size={18} /></span>{/if}
-  {#if state === "need"}<span class="bang" aria-hidden="true" data-i="!"></span>{/if}
+  {#if state === "need" || state === "ask"}<span class="bang" class:ask={state === "ask"} aria-hidden="true" data-i="!"></span>{/if}
   {#if state === "sleep"}<span class="zz" aria-hidden="true" data-i="zz"></span>{/if}
 </AppIcon>{/if}
 
@@ -110,6 +111,10 @@
     font-size: var(--t-cap);
     font-weight: 700;
     box-shadow: 0 0 0 2px var(--surface);
+  }
+  .bang.ask {
+    background: var(--ink);
+    color: var(--surface);
   }
   .zz {
     position: absolute;

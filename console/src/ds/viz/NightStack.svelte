@@ -7,6 +7,7 @@
   import type { Snippet } from "svelte";
   import type { Mark } from "../../lib/logos";
   import type { NightState } from "../../lib/nights";
+  import Icon from "@cell/ui/Icon.svelte";
   import AppIcon from "../AppIcon.svelte";
   import DayMark from "./DayMark.svelte";
 
@@ -39,7 +40,7 @@
   {/each}
   {#key pick}
     <div class="s f">
-      <div class="h"><DayMark state={nights[pick]?.state ?? "none"} p={pick / Math.max(1, nights.length - 1)} size={26} /><p><b>{title}</b><span>{said}</span></p>{@render trail?.()}</div>
+      <div class="h"><DayMark state={nights[pick]?.state ?? "none"} p={pick / Math.max(1, nights.length - 1)} size={26} /><p><b>{title}</b><span>{said}</span></p>{@render trail?.()}<span class="step"><button type="button" class="b" aria-label="The night before" title="The night before" disabled={pick <= 0} onclick={() => pick--}><Icon name="back" size={14} /></button><button type="button" class="b on" aria-label="The next night" title="The next night" disabled={pick >= nights.length - 1} onclick={() => pick++}><Icon name="back" size={14} /></button></span></div>
       <div class="apps">
         {#each out as a (a.name)}<span class="hole" role="img" aria-label="{a.title} is not in this copy" title="{a.title} is not in this copy"><AppIcon title={a.title} mark={a.mark} size={40} /></span>{/each}
         {#each kept as a (a.name)}<AppIcon title={a.title} mark={a.mark} size={40} />{/each}
@@ -106,6 +107,22 @@
     display: grid;
     gap: 2px;
     margin: 0;
+  }
+  .step {
+    display: flex;
+    gap: 4px;
+  }
+  .step button {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+    background: var(--surface);
+  }
+  .step button:disabled {
+    opacity: 0.35;
+  }
+  .step .on {
+    rotate: 180deg;
   }
   .h > :global(.b) {
     background: var(--surface);

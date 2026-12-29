@@ -17,6 +17,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
@@ -154,7 +155,6 @@
       },
     ];
   });
-  const chips = $derived(m ? [["", "Everything"], ["login", "Sign-in"], ...m.services.map((s) => [s.key, s.title])] : []);
 
   const head = $derived.by(() => {
     if (!m) return { title: "", sub: "", dot: "" as const };
@@ -174,14 +174,15 @@
 {#if failed}<Unread what="your cell" error={failed} stale={!!m} onretry={() => load()} />{/if}
 
 {#if m && m.apps.length}
-  <div class="dgrid of"><Offers {offers} about="Map" max={1} /></div>
+  <Front>
+    {#snippet asks()}
+      <Offers {offers} about="Map" max={1} />
+      <AskBand title="Questions about how it fits?" placeholder="What do you want to know?" about="/map" suggest={["What breaks if I remove the shared database?", "Which app talks to the internet?"]} />
+    {/snippet}
   <div class="dwrap bd">
     <div class="mbar">
       <div class="fchips" role="group" aria-label="What the lines show">
         {#each [["wire", "Connections"], ["flow", "Data flow"]] as [k, t] (k)}<button type="button" class:on={mode === k} aria-pressed={mode === k} onclick={() => (mode = k as "wire" | "flow")}>{t}</button>{/each}
-      </div>
-      <div class="fchips up" role="group" aria-label="Light up">
-        {#each chips as [k, t] (k)}<button type="button" class:on={sel === k} aria-pressed={sel === k} onclick={() => (sel = k!)}>{t}</button>{/each}
       </div>
       <a class="lk jobs" href="/jobs">What your apps do ›</a>
     </div>
@@ -210,9 +211,7 @@
       {#if m.problems.length}<details class="small lg-m"><summary class="lk">Details</summary>{m.problems.join("; ")}</details>{/if}
     {/if}
   </div>
-  <div class="dgrid">
-    <AskBand title="Questions about how it fits?" placeholder="What do you want to know?" about="/map" suggest={["What breaks if I remove the shared database?", "Which app talks to the internet?"]} />
-  </div>
+  </Front>
 {:else if apps}
   <div class="dgrid of">
     <First title="Your first app lands in here" why="Then you see at a glance who gets in, which apps work together and what leaves your cell." label={`Your cell, still without an app${people.length ? `, with ${plural(people.length, "person", "people")} in it` : ""}.`}>
@@ -231,15 +230,12 @@
   .of:empty {
     margin-top: 0;
   }
-  .bd {
-    margin-top: var(--s4);
-  }
   .mbar {
     display: flex;
     flex-wrap: wrap;
     gap: 0 var(--s4);
     align-items: center;
-    margin: 0 0 var(--s3);
+    margin: 0 0 var(--s2);
   }
   .fchips {
     display: flex;
@@ -353,10 +349,6 @@
     cursor: pointer;
   }
   @media (max-width: 720px) {
-    /* Every service stands in the picture itself, a tap away. */
-    .up {
-      display: none;
-    }
     /* What was tapped says what it is wired to without leaving the picture. */
     .say {
       position: sticky;

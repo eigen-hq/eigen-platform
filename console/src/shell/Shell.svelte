@@ -17,7 +17,7 @@
   import Appearance from "./Appearance.svelte";
   import Aurora, { type Mood } from "./Aurora.svelte";
   import Dock from "./Dock.svelte";
-  import { dots as marks } from "./dots.svelte";
+  import { dots as marks, type Dot } from "./dots.svelte";
   import { areaOf, AREAS, asks, at, bar, placeOf, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
   import { route } from "../lib/route";
   import { newPage } from "../lib/gloss.svelte";
@@ -33,6 +33,7 @@
     path,
     mood = "ok",
     dots = {},
+    waits = false,
     guest = false,
     children,
   }: {
@@ -41,8 +42,10 @@
     roleLine: string;
     path: string;
     mood?: Mood;
-    /** A state dot per sidebar place: warn while the agent works on it, bad when it needs someone. */
-    dots?: Record<string, "warn" | "bad" | undefined>;
+    /** A state dot per sidebar place: warn while the agent works on it, wait when it needs someone, bad when it is down or under attack. */
+    dots?: Record<string, Dot>;
+    /** Something waits for this person. */
+    waits?: boolean;
     /** Someone from outside (E-939): their apps and their settings, nothing to search or to ask. */
     guest?: boolean;
     children: Snippet;
@@ -88,7 +91,7 @@
   }
   // Under the strip the page goes on: then it gets an edge.
   let under = $state(false);
-  const elsewhere = $derived(Object.entries(dots).some(([href, d]) => d === "bad" && href !== "/apps" && href !== "/team"));
+  const elsewhere = $derived(Object.entries(dots).some(([href, d]) => (d === "bad" || d === "wait") && href !== "/apps" && href !== "/team"));
 
   // Where the tabs are wider than their room, the open one is in view.
   $effect(() => {
@@ -148,7 +151,7 @@
         {@const on = area?.href === p.href}
         {@const d = areaDot(p)}
         <a href={p.href} class:on aria-current={on ? "page" : undefined}>
-          <Icon name={p.icon} size={18} />{p.label}{#if d}<span class="dot {d}" class:agent={d === "warn"} aria-label={d === "bad" ? "needs you" : "the agent is working on it"}></span>{/if}
+          <Icon name={p.icon} size={18} />{p.label}{#if d}<span class="dot {d}" class:agent={d === "warn"} aria-label={d === "warn" ? "the agent is working on it" : "needs you"}></span>{/if}
         </a>
       {/if}
     {/each}
@@ -200,10 +203,10 @@
 
 {#if ask.can}
   <Dock admin={role === "admin"}>
-    {#snippet bar(agent)}<TabBar {role} {path} waits={mood === "bad"} marked={elsewhere} mood={agent.mood} open={agent.open} onask={agent.ask} bind:face={() => undefined, agent.face} />{/snippet}
+    {#snippet bar(agent)}<TabBar {role} {path} {waits} marked={elsewhere} mood={agent.mood} open={agent.open} onask={agent.ask} bind:face={() => undefined, agent.face} />{/snippet}
   </Dock>
 {:else if phone.current && !guest}
-  <div class="alone"><TabBar {role} {path} waits={mood === "bad"} marked={elsewhere} /></div>
+  <div class="alone"><TabBar {role} {path} {waits} marked={elsewhere} /></div>
 {/if}
 {#if search.open}<Search {role} onclose={() => (search.open = false)} />{/if}
 {#if look.open}<Appearance onclose={() => (look.open = false)} />{/if}
@@ -303,6 +306,9 @@
   .side a.on {
     background: rgba(255, 255, 255, 0.12);
     color: var(--white);
+  }
+  .side .dot.wait {
+    background: var(--white);
   }
   .side .dot {
     margin-left: auto;

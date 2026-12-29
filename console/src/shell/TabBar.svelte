@@ -99,7 +99,7 @@
     height: 9px;
     border-radius: 50%;
     border: 2px solid var(--bg-page);
-    background: var(--bad);
+    background: var(--ink);
   }
   button {
     display: grid;

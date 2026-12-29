@@ -90,6 +90,10 @@
 </ul>
 
 <style>
+  /* The cards are as dark as the page: a quiet button needs another ground. */
+  .asks {
+    --quiet: var(--tint2);
+  }
   ul {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));

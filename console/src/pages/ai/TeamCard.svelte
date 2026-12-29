@@ -18,7 +18,7 @@
   import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
-  let { agent: a, tasks, now, asks, last, week, title, logo, onopen }: {
+  let { agent: a, tasks, now, asks, last, week, top = 0, pair = false, title, logo, onopen }: {
     agent: Agent;
     /** Every task, for one that waits for another agent. */
     tasks: Task[];
@@ -28,6 +28,10 @@
     asks: Task[];
     last?: Task;
     week: Day[];
+    /** The most any of the team did on one day. */
+    top?: number;
+    /** One of the team shows two things: all keep room for two, so their weeks stand on one line. */
+    pair?: boolean;
     title: (app: string) => string;
     logo: (app: string) => Mark | undefined;
     onopen: () => void;
@@ -62,9 +66,9 @@
   </div>
   <ul>{#each signs(a) as k}<li><Icon name={k.icon} size={14} />{k.word}</li>{:else}<li>No new work</li>{/each}</ul>
   <button type="button" class="bars" onclick={onopen} aria-label="{cap(a.name)}'s week: {plural(done, 'task')} done{bad ? `, ${bad} not finished` : ''}">
-    <DayBars days={week} />
+    <DayBars days={week} {top} />
   </button>
-  <div class="ss">
+  <div class="ss" style:--two={pair ? 1 : 0}>
     {#if a.paused}<span class="s rest"><span class="ic"><Icon name="moon" size={16} /></span><b>Paused</b>{#if now.length}<small>{now.length === 1 ? "One task waits" : `${now.length} tasks wait`}</small>{/if}</span>
     {:else}
       {#if asks[0]}{@render strip(asks[0], "ask", asks.length - 1)}{/if}
@@ -90,6 +94,7 @@
     display: flex;
     align-items: center;
     gap: 18px;
+    min-height: 84px;
   }
   .hd > div {
     display: grid;
@@ -169,14 +174,16 @@
   /* What it is at, or did last: the app it is for, and what it was. */
   .ss {
     display: grid;
+    align-content: start;
     gap: 8px;
-    align-content: end;
+    min-height: calc(76px + var(--two) * 84px);
   }
   .s {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr);
     gap: 2px 12px;
     align-items: center;
+    min-height: 76px;
     padding: 10px 12px;
     border-radius: var(--r-md);
     background: var(--bg-page);
@@ -230,10 +237,10 @@
     color: var(--warn-ink);
   }
   .s.ask {
-    box-shadow: inset 0 0 0 1.5px var(--bad);
+    background: var(--tint2);
   }
   .s.ask small {
-    color: var(--bad);
+    color: var(--ink);
     font-weight: 600;
   }
   /* On a phone who it is and what it is at; its jobs and its week are in its room (E-1613). */
@@ -249,6 +256,11 @@
     .face {
       width: 48px;
       height: 48px;
+    }
+    .ss,
+    .hd,
+    .s {
+      min-height: 0;
     }
     .hd {
       gap: 12px;

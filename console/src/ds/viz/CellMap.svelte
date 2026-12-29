@@ -1,12 +1,11 @@
 <script lang="ts">
-  // The map of the cell (E-552, the design's mapPage): the world on top, the
-  // sign-in, the apps, the services they share. The lines between them are
-  // strings that live (E-584, strings.ts): the pointer plucks them and
-  // lights them, and bits run through each that works. In "data flow" only
-  // what was measured runs, as much as was measured. An app that is down
-  // stands faded, its lines broken. A tap on anything lights what it is
-  // wired to, a second one opens its place. A narrow screen gets the same map
-  // upright: as many apps in a row as fit, and the lines run down between them.
+  // The map of the cell (E-552, E-1791): the world on top, the sign-in, the
+  // apps, the services they share. At rest it shows the things themselves and
+  // no line runs across them; point at one and its ways light up (E-584,
+  // strings.ts), the rest steps back. In "data flow" what was measured runs,
+  // as much as was measured. A tap keeps it lit, a second one opens its
+  // place. A narrow screen gets the same map upright.
+  import { hueOf, letters } from "../../lib/appcolor";
   import { calls } from "../../lib/apps";
   import { plural } from "../../lib/text";
   import type { AppState } from "../AppIcon.svelte";
@@ -15,6 +14,7 @@
   import { amount, gutter, related, SH, SW, tall, type CellMap, type Used } from "../../lib/cellmap";
   import Strands from "./Strands.svelte";
   import type { Strand } from "./strings";
+  import { hue } from "./Wires.svelte";
 
   let { m: whole, sel = "", flow = false, markOf, stateOf, onpick, onopen }: { m: CellMap; sel?: string; flow?: boolean; markOf: (app: string) => Mark | undefined; stateOf: (app: string) => AppState; onpick: (key: string) => void; onopen?: (key: string) => void } = $props();
   let box = $state<HTMLElement>();
@@ -27,9 +27,10 @@
   const look = $derived(sel || hov);
   const lit = $derived(look ? related(m, look) : null);
   const ICON: Record<string, IconName> = { db: "db", files: "files", mail: "mail", ai: "ai", know: "know", tools: "tools", net: "globe", lan: "lan", prov: "prov", mx: "mx", bk: "bk", login: "login" };
+  const titleOf = (app: string) => m.apps.find((a) => a.name === app)?.title ?? app;
   const tint = (app: string) => {
     const k = markOf(app);
-    return k && "hex" in k ? `color-mix(in oklch, #${k.hex} calc(var(--appsat, 1) * 100%), var(--app-mono))` : "var(--app-mono)";
+    return k && "hex" in k ? `color-mix(in oklch, #${k.hex} calc(var(--appsat, 1) * 100%), var(--app-mono))` : `var(--app-${hueOf(titleOf(app))})`;
   };
   // A line in the app's color; a black, white or grey brand draws in the ink so it still shows.
   const line = (app: string) => {
@@ -39,10 +40,16 @@
     return Math.max(r!, g!, b!) - Math.min(r!, g!, b!) < 0.15 ? "" : tint(app);
   };
   // The point at an app's tile in words, for whoever cannot see its color.
-  const STATE: Record<string, string> = { need: ", action required", work: ", being repaired", upd: ", updating", new: ", being set up", sleep: ", paused" };
+  const STATE: Record<string, string> = { need: ", action required", ask: ", waits for you", work: ", being repaired", upd: ", updating", new: ", being set up", sleep: ", paused" };
   const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
   // Names under the services that would touch their neighbours stand in two rows.
   const crowded = (half: number) => half < 26 || m.services.some((s) => s.title.length * 5.6 > half * 2);
+  // A name on two lines, broken where a word ends.
+  const lines2 = (s: string, n: number): string[] => {
+    if (s.length <= n) return [s];
+    const at = [...s.matchAll(/[ -]/g)].map((x) => x.index + 1).filter((x) => x <= n).at(-1);
+    return at ? [s.slice(0, at).trim(), short(s.slice(at), n)] : [short(s, n)];
+  };
   // Of facts with commas between them, the first ones that fit.
   const facts = (s: string, n: number) => {
     while (s.length > n && s.includes(", ")) s = s.slice(0, s.lastIndexOf(", "));
@@ -102,19 +109,24 @@
     return out;
   });
   const on = (l: Line) => !!look && l.ends.includes(look);
+  // An app's ways to the services each in a color of their own, from our arc; a service's in the colors of its apps.
+  const shade = (l: Line) => {
+    const i = m.services.findIndex((s) => s.key === l.ends[1]);
+    return i >= 0 && look === l.ends[0] ? hue(i / (m.services.length - 1)) : l.color;
+  };
   const strands = $derived(
     lines.map((l): Strand => {
       const all = !!lit && l.ends.every((e) => lit!.has(e)), broken = cut(l), part = share(l.used);
       return {
         id: l.id,
         d: l.d,
-        color: l.color || undefined,
+        color: shade(l) || undefined,
         // Connections: each that works is alive. Data flow: only what the cell measured, as much as it measured.
         flow: broken ? 0 : flow ? (l.used ? 0.3 + 0.7 * part : 0) : l.cls === "stub" ? 0.16 : l.ext ? 0.3 : 0.3 + 0.3 * part,
         both: !l.once && l.cls !== "stub",
         band: flow && l.used ? 2 + 4 * part : undefined,
         dashed: l.ext,
-        look: l.idle && !all ? "away" : broken ? (lit && !all ? "dim" : "cut") : on(l) ? "lit" : lit ? (all ? undefined : "dim") : flow && !l.used ? "dim" : undefined,
+        look: !l.ext && !on(l) && !(flow && l.used) ? "away" : l.idle && !all ? "away" : broken ? (lit && !all ? "dim" : "cut") : on(l) ? "lit" : lit ? (all ? undefined : "dim") : flow && !l.used ? "dim" : undefined,
       };
     }),
   );
@@ -138,7 +150,7 @@
 {#snippet logo(k: Mark | undefined, x: number, y: number, size: number, title: string)}
   <g>
     <title>{title}</title>
-    <rect class="lt" {x} {y} width={size} height={size} rx={size * 0.26} style:fill={k && "hex" in k ? `#${k.hex}` : "var(--white)"} />
+    <rect class="lt" {x} {y} width={size} height={size} rx={size * 0.26} style:fill={k && "hex" in k ? `#${k.hex}` : k ? "var(--white)" : `var(--app-${hueOf(title)})`} />
     {#if k && "path" in k}<svg x={x + size * 0.21} y={y + size * 0.21} width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" aria-hidden="true"><path d={k.path} class="lg" /></svg>
     {:else if k && "url" in k}<image href={k.url} x={x + size * 0.18} y={y + size * 0.18} width={size * 0.64} height={size * 0.64} />
     {:else}<text class="one" aria-hidden="true" text-anchor="middle" x={x + size / 2} y={y + size * 0.68}>{title.slice(0, 1).toUpperCase()}</text>{/if}
@@ -158,15 +170,13 @@
 </svg>
 <Strands {strands} width={m.width} area={box} onnear={(id) => (near = id)} />
 <svg class="map" class:tall={m.tall} class:focus={!!look} viewBox="0 0 {m.width} {m.height}" role="group" aria-label="Map of the cell: the world, the sign-in, {m.apps.length} apps and the services they share">
-  <text class="lab" x={m.frame.x + (m.tall ? 16 : 20)} y={m.frame.y + (m.tall ? 26 : 31)}>Your cell</text>
-  {#if !m.tall && m.world.some((w) => w.y < m.frame.y)}<text class="lane" x={m.frame.x + 4} y="22">Outside</text>{/if}
 
   {#each m.world as w (w.key)}
     {@const up = w.y < m.frame.y}
-    {@const wide = m.tall && up ? Math.min(208, m.frame.w / m.world.filter((x) => x.y === w.y).length - 6) : up ? 208 : 148}
+    {@const wide = m.tall && up ? Math.min(208, m.frame.w / m.world.filter((x) => x.y === w.y).length - 6) : up ? 208 : 142}
     {@const room = Math.floor((wide - 58) / 6)}
     {@const tx = m.tall ? -55 : -50}
-    <g class="node out" class:hi={lit?.has(w.key)} transform="translate({w.x} {w.y})" role="button" tabindex="0" aria-label="{w.title}: {w.sub}" aria-pressed={sel === w.key} {...hover(w.key)} {...twice(w.key)} onclick={() => tap(w.key)} onkeydown={(e) => key(e, w.key)}>
+    <g class="node out" class:me={look === w.key} class:hi={lit?.has(w.key)} transform="translate({w.x} {w.y})" role="button" tabindex="0" aria-label="{w.title}: {w.sub}" aria-pressed={sel === w.key} {...hover(w.key)} {...twice(w.key)} onclick={() => tap(w.key)} onkeydown={(e) => key(e, w.key)}>
       {#if m.tall && !up}
         {@const one = w.who?.length === 1 ? mark(w.who[0]!.logo) : undefined}
         <rect class="hit" x="-50" y="-22" width="100" height="72" />
@@ -189,7 +199,7 @@
     </g>
   {/each}
 
-  <g class="node gate" class:hi={lit?.has("login")} role="button" tabindex="0" aria-label="Sign-in {gate}{m.gate.open && !m.tall ? ` ${m.gate.open} open without it` : ''}" aria-pressed={sel === "login"} {...hover("login")} {...twice("login")} onclick={() => tap("login")} onkeydown={(e) => key(e, "login")}>
+  <g class="node gate" class:me={look === "login"} class:hi={lit?.has("login")} role="button" tabindex="0" aria-label="Sign-in {gate}{m.gate.open && !m.tall ? ` ${m.gate.open} open without it` : ''}" aria-pressed={sel === "login"} {...hover("login")} {...twice("login")} onclick={() => tap("login")} onkeydown={(e) => key(e, "login")}>
     <rect x={gx} y={m.gate.y - 20} width={m.frame.x * 2 + m.frame.w - gx * 2} height="40" rx="20" />
     {@render icon("login", gx + 14, m.gate.y - 11, 22)}
     <text class="lab" x={gx + 46} y={m.gate.y + 5}>Sign-in</text>{" "}
@@ -200,18 +210,19 @@
   {#each m.apps as a (a.name)}
     {@const k = markOf(a.name)}
     {@const st = stateOf(a.name)}
+    {@const name = lines2(label(a), m.tall ? 12 : 13)}
     <g class="node app" class:down={down.has(a.name)} class:hi={lit?.has(a.name)} transform="translate({a.x.toFixed(1)} {a.y})" role="button" tabindex="0" aria-label="{label(a) === a.title ? a.title : `${label(a)}, ${a.title}`}{STATE[st] ?? ''}" aria-pressed={sel === a.name} {...hover(a.name)} {...twice(a.name)} onclick={() => tap(a.name)} onkeydown={(e) => key(e, a.name)}>
       <rect class="at" x="-25" y="-25" width="50" height="50" rx="15" style:fill={k && "url" in k ? "var(--white)" : tint(a.name)} />
       {#if k && "path" in k}<svg x="-12" y="-12" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d={k.path} class="lg" /></svg>
       {:else if k && "url" in k}<image href={k.url} x="-14" y="-14" width="28" height="28" />
-      {:else}<text class="ini" aria-hidden="true" text-anchor="middle" y="5">{a.title.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</text>{/if}
+      {:else}<text class="ini" aria-hidden="true" text-anchor="middle" y="5">{letters(a.title).split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</text>{/if}
       {#if st}<circle class="st {st}" cx="20" cy="-20" r="6" />{/if}
-      <text class="sub" text-anchor="middle" y="44">{short(label(a), 14)}</text>
+      <text class="sub" text-anchor="middle" y="43">{name[0]}{#if name[1]}<tspan x="0" dy="13">{name[1]}</tspan>{/if}</text>
     </g>
   {/each}
 
   {#each m.services as s, i (s.key)}
-    <g class="node svc" class:hi={lit?.has(s.key)} transform="translate({s.x.toFixed(1)} {m.sy})" role="button" tabindex="0" aria-label="{s.title}: {m.tall ? '' : `${s.sub}, `}{s.metric}" aria-pressed={sel === s.key} {...hover(s.key)} {...twice(s.key)} onclick={() => tap(s.key)} onkeydown={(e) => key(e, s.key)}>
+    <g class="node svc" class:me={look === s.key} class:hi={lit?.has(s.key)} transform="translate({s.x.toFixed(1)} {m.sy})" role="button" tabindex="0" aria-label="{s.title}: {s.metric}" aria-pressed={sel === s.key} {...hover(s.key)} {...twice(s.key)} onclick={() => tap(s.key)} onkeydown={(e) => key(e, s.key)}>
       {#if m.tall}
         {@const x = s.cx - s.x}
         <rect class="hit" width={x * 2} height="80" />
@@ -222,9 +233,8 @@
       <rect class="card" width={SW} height={SH} rx="22" />
       <rect class="ib" x="14" y="14" width="36" height="36" rx="18" />
       {@render icon(ICON[s.key]!, 21, 21)}
-      <text class="lab" x="14" y="72">{s.title}</text>{" "}
-      <text class="sub" x="14" y="89">{s.sub}</text>{" "}
-      <text class="met" x="14" y="110">{short(s.metric, 19)}</text>
+      <text class="lab" x="14" y="70">{s.title}</text>{" "}
+      <text class="sub" x="14" y="87">{short(s.metric, 21)}</text>
       {/if}
     </g>
   {/each}
@@ -271,24 +281,12 @@
   /* Lines pass behind a name, never through it. */
   .app .sub {
     paint-order: stroke;
-    stroke: color-mix(in oklch, var(--accent-soft) 45%, var(--bg-page));
+    stroke: var(--bg-page);
     stroke-width: 5px;
     stroke-linejoin: round;
   }
   .sub.warn {
     fill: var(--warn-ink);
-  }
-  .met {
-    font-size: var(--t-sm);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .lane {
-    font-size: var(--t-micro);
-    letter-spacing: var(--tr-c);
-    text-transform: uppercase;
-    fill: var(--mute);
-    font-weight: 600;
   }
   .tip {
     position: absolute;
@@ -338,7 +336,7 @@
   .one {
     font-size: 10px;
     font-weight: 700;
-    fill: #22212b;
+    fill: var(--white);
   }
   .node {
     cursor: pointer;
@@ -353,19 +351,17 @@
     stroke-width: 2.5;
   }
   .frm {
-    fill: color-mix(in oklch, var(--accent-soft) 45%, transparent);
-    stroke: var(--ok);
-    stroke-width: 2;
-    stroke-dasharray: 2 9;
-    stroke-linecap: round;
+    fill: var(--bg-page);
+    stroke: var(--hl);
+    stroke-width: 1;
   }
   .card,
   .gate rect:first-child {
     fill: var(--surface);
     filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.07));
   }
-  .svc.hi .card,
-  .gate.hi rect:first-child {
+  .svc.me .card,
+  .gate.me rect:first-child {
     stroke: var(--accent);
     stroke-width: 2;
   }
@@ -381,7 +377,7 @@
   .out rect:first-child:not(.hit) {
     fill: var(--bg-page);
   }
-  .out.hi rect:first-child:not(.hit) {
+  .out.me rect:first-child:not(.hit) {
     stroke: var(--accent);
     stroke-width: 2;
   }
@@ -416,6 +412,9 @@
   .st.upd,
   .st.new {
     fill: var(--accent);
+  }
+  .st.ask {
+    fill: var(--ink);
   }
   .st.work {
     fill: var(--warn);
