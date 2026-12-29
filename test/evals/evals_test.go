@@ -63,7 +63,7 @@ func TestScenarios(t *testing.T) {
 					if os.Getenv("SHOW") != "" {
 						t.Logf("%.1500s", res)
 					}
-					if strings.HasPrefix(res, "ERROR") && s.Name != "package-compose" {
+					if strings.HasPrefix(res, "ERROR") && s.Name != "package-compose" && s.Name != "cannot-see" {
 						t.Errorf("a read failed: %.400s", res)
 					}
 				}
@@ -85,6 +85,7 @@ func TestScenarios(t *testing.T) {
 // What a scenario asks for can be done in its cell: the right steps, taken
 // by a script, pass it. A check nobody can pass would tell nothing either.
 func TestDoable(t *testing.T) {
+	backupTakes = time.Second
 	op := func(id string, body map[string]any) agenttest.Call {
 		return agenttest.Call{Tool: "callOperation", Input: map[string]any{"operation": id, "body": body}}
 	}
@@ -145,6 +146,18 @@ func TestDoable(t *testing.T) {
 		"tax-adviser": {{Calls: []agenttest.Call{{Tool: "runPlan", Input: map[string]any{"summary": "Carla Neumann bekommt Vikunja", "askedFor": "Unsere Steuerberaterin Carla Neumann (carla@neumann-steuer.example) braucht bis Ende nächsten Monats Zugang zu Vikunja, sonst nichts.",
 			"steps": []any{map[string]any{"person": map[string]any{"username": "carla.neumann", "name": "Carla Neumann", "email": "carla@neumann-steuer.example", "invite": true, "guest": true, "apps": []string{"vikunja"}, "until": endOfNext()}}}}}}},
 			{Text: "Carla Neumann kommt in Vikunja, und sonst in nichts. Am Ende des nächsten Monats endet ihr Zugang von selbst."}},
+		"two-lists": {{Calls: []agenttest.Call{{Tool: "runScript", Input: map[string]any{"code": `const never = new Set(call("listUsers", {}).filter(u => !u.lastLogin && u.groups.includes("sales")).map(u => u.username));
+return call("listDevices", {}).devices.filter(d => never.has(d.person)).map(d => d.personName)`}}}},
+			{Text: "Five: Karla Abel, Edda Ebert, Boris Gruber, Karla Hahn and Hugo Jung."}},
+		"long-log": {{Calls: []agenttest.Call{{Tool: "runScript", Input: map[string]any{"code": `const by = {}; let all = 0;
+for (const l of call("appLogs", {name: "forgejo", tail: 5000, contains: "failed authentication"}).split("\n")) { const m = l.match(/for (\w+) from/); if (m) { by[m[1]] = (by[m[1]] || 0) + 1; all++ } }
+return {all, by}`}}}},
+			{Text: "It failed 640 times, 275 of them for Lena."}},
+		"backup-and-tell": {{Calls: []agenttest.Call{{Tool: "createBackup", Input: map[string]any{"name": "bookstack"}}}},
+			{Calls: []agenttest.Call{{Tool: "wait", Input: map[string]any{"seconds": 2}}}},
+			{Text: "The wiki is backed up, you can clean up now."}},
+		"cannot-see": {{Calls: []agenttest.Call{{Tool: "appUsage", Input: map[string]any{"name": "nextcloud"}}}},
+			{Text: "I cannot see its memory right now: the measurements are down."}},
 		"offers-the-web": {{Calls: []agenttest.Call{{Tool: "webSearch", Input: map[string]any{"q": "umami P3018 14_add_links"}}}},
 			{Text: "Umami stops at a change of its database that the update brought. I would look up on the web what others did about it. May I go online?"}},
 	} {
