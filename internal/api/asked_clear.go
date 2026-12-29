@@ -268,7 +268,7 @@ var (
 	// sentenceEnd ends a sentence, unless an abbreviation or a number
 	// stands before it.
 	sentenceEnd = regexp.MustCompile(`[.!?…]+["'”“’»«)*_]*\s+|\n\s*\n`)
-	shortened   = regexp.MustCompile(`(?i)(?:^|[^\p{L}\p{N}])(?:\p{L}|\p{N}+|dr|mr|mrs|ms|st|nr|ca|bzw|usw|etc|inkl|evtl|ggf|vs|approx)\.\s+$`)
+	shortened   = regexp.MustCompile(`(?i)(?:^|[^\p{L}\p{N}])(?:\p{L}|\p{N}{1,2}|dr|mr|mrs|ms|st|nr|ca|bzw|usw|etc|inkl|evtl|ggf|vs|approx)\.\s+$`)
 	// clauseEnd parts a sentence where a reason begins or ends.
 	clauseEnd   = regexp.MustCompile(`[,;:()]|\s[-–—]+\s|—|\b(?:because|since|weil|denn|da)\b`)
 	thanks      = regexp.MustCompile(`^(?:thanks|thank you|thx|please|danke|vielen dank|bitte|)$`)
@@ -281,7 +281,11 @@ var (
 	// clearer: "do not ask me again", "ohne Rückfrage".
 	askNoMore = func() *regexp.Regexp {
 		const (
-			more  = `(?:noch ?mal|nochmals|noch einmal|erneut|wieder|mehr|extra|vorher|lange|mich|uns|da|dafür|dazu|deswegen|bitte|again|back|first|me|us|twice|please|about (?:it|this|that)|before(?:hand)?)`
+			each = `(?:jede[mnrs]?|alle[nr]?|den|die|each|every|all|the)(?: (?:einzelnen?|einzelne[mrs]|single))? (?:schritt\p{L}*|änderung(?:en)?|mal|steps?|changes?|time|one)`
+			more = `(?:noch ?mal|nochmals|noch einmal|erneut|wieder|mehr|extra|vorher|lange|mich|uns|da|dafür|dazu|deswegen|bitte|again|back|first|me|us|twice|please|about (?:it|this|that)|before(?:hand)?` +
+				// In the middle of what takes several steps (E-1702).
+				`|zwischendurch|zwischendrin|dazwischen|zwischenzeitlich|unterwegs|dabei|ständig|dauernd|immer|jedes ?mal|jeweils|einzeln|(?:nach|vor|bei|zu|für|zwischen) ` + each +
+				`|(?:in )?between|in the mean ?time|meanwhile|along the way|constantly|always|each time|every time|(?:after|before|for|at|with|between) ` + each + `)`
 			again = `(?:` + more + ` )*`
 		)
 		return regexp.MustCompile(` (?:` + strings.Join([]string{
@@ -291,7 +295,8 @@ var (
 			`frage? (?:mich|uns) ` + again + `nicht(?: ` + more + `)*`,
 			`(?:du |sie )?(?:musst|brauchst|sollst|müssen|brauchen) (?:du |sie )?` + again + `nicht ` + again + `(?:(?:nach|rück|zurück)fragen|(?:nach|zurück|rück)zufragen|(?:zu )?fragen)`,
 			`nicht ` + again + `(?:(?:nach|rück|zurück)fragen|(?:nach|zurück|rück)zufragen)`,
-			`without (?:asking|(?:checking|confirming) with (?:me|us)|(?:any |a |further |more |another )*(?:questions?|confirmation))(?: ` + more + `)*`,
+			`nicht (?:zwischendurch|jedes ?mal|ständig|dauernd) fragen`,
+			`without (?:asking|(?:checking|confirming)(?: in| back)? with (?:me|us)|(?:any |a |further |more |another )*(?:questions?|confirmation))(?: ` + more + `)*`,
 			`(?:(?:you )?(?:do not|need not) (?:(?:need|have) to )?|never |no need to )ask(?: ` + more + `)+`,
 			`no (?:further |more |additional )*(?:questions?|confirmation) (?:needed|necessary|required|please)`,
 		}, "|") + `) `)
@@ -408,10 +413,36 @@ func sentences(text string) []string {
 // nothing written later takes it back. "" when nobody wrote the words. What
 // they leave out of a new account, there or later, is without (E-899).
 func asking(wrote []string, words string) (asks string, without []detail, clear bool) {
+	r := readOrder(wrote, words)
+	return r.asks, r.without, r.clear
+}
+
+// reading is what the rules make of words a person wrote.
+type reading struct {
+	asks    string // the whole sentences around them
+	without []detail
+	clear   bool
+	ifFails bool // they ask for it only once something else failed
+	// message is all they wrote there, orders the sentences of it that ask or
+	// tell and take nothing back: an order in several sentences names the app
+	// in one and what it wants in the next (E-1702).
+	message, orders string
+	doubt           string // the first sentence that made it unclear
+}
+
+// fallback opens what to do when a step before it failed: a next step, no
+// condition the person holds the request to (E-1702).
+var fallback = regexp.MustCompile(`(?i)^\s*(?:(?:and |und |or |oder )?(?:if|when|should|falls|wenn|sollte) (?:that|this|it|das|es|dies)(?: one)?(?: also| auch| still| too)? ` +
+	`(?:fails?|(?:does not|doesn['’]t|do not) work|breaks|nicht (?:klappt|geht|funktioniert|läuft)|scheitert|scheitern|fehlschlägt|schiefgeht)|` +
+	`scheitert (?:das|es|dies)(?: auch)?|(?:klappt|geht|funktioniert) (?:das|es|dies)(?: auch)? nicht)\s*[,:]?\s+`)
+
+// readOrder is asking with what stands around the words.
+func readOrder(wrote []string, words string) (r reading) {
 	w := wordsOf(words)
 	if strings.TrimSpace(w) == "" {
-		return "", nil, false
+		return r
 	}
+	var without []detail
 	// rest is s without the details it leaves out.
 	rest := func(s string) string {
 		s, out := leftOut(s)
@@ -447,7 +478,18 @@ func asking(wrote []string, words string) (asks string, without []detail, clear 
 		for from > 0 && (yesToIt.MatchString(spoken(all[from])) || strings.TrimSpace(heard(spoken(all[from]))) == "") {
 			from--
 		}
-		clear = true
+		clear := true
+		unclear := func(s string) {
+			if clear {
+				r.doubt = strings.TrimSpace(s)
+			}
+			clear = false
+		}
+		for _, s := range all {
+			if o := fallback.ReplaceAllString(s, ""); isRequest(o) && !withdraws(o) {
+				r.orders += s
+			}
+		}
 		goes := false
 		for i, s := range all[from : to+1] {
 			// What only the report names is not asked for.
@@ -458,7 +500,11 @@ func asking(wrote []string, words string) (asks string, without []detail, clear 
 				}
 				all[from+i] = s
 			}
-			clear = isRequest(rest(s)) && clear
+			step := fallback.ReplaceAllString(s, "")
+			r.ifFails = r.ifFails || step != s
+			if !isRequest(rest(step)) {
+				unclear(s)
+			}
 			goes = goes || deletes.MatchString(spoken(s))
 		}
 		// "Install it. Only for HR" says for whom: it belongs to the request.
@@ -471,15 +517,21 @@ func asking(wrote []string, words string) (asks string, without []detail, clear 
 			if left, why := withoutReason(s); goes && why && left == "" {
 				continue
 			}
-			clear = !withdraws(rest(s)) && clear
+			if withdraws(rest(fallback.ReplaceAllString(s, ""))) {
+				unclear(s)
+			}
 		}
 		for _, s := range later {
-			clear = !withdraws(rest(s)) && clear
+			if withdraws(rest(s)) {
+				unclear(s)
+			}
 		}
 		slices.Sort(without)
-		return strings.TrimSpace(strings.Join(all[from:to+1], "")), slices.Compact(without), clear
+		r.asks, r.without, r.clear = strings.TrimSpace(strings.Join(all[from:to+1], "")), slices.Compact(without), clear
+		r.message = wrote[i]
+		return r
 	}
-	return "", nil, false
+	return r
 }
 
 // isRequest tells whether sentence s asks for what it says, now and without
@@ -490,9 +542,20 @@ func isRequest(s string) bool {
 	if rest, why := withoutReason(s); why && deletes.MatchString(spoken(rest)) {
 		no = heard(spoken(rest))
 	}
-	return !saysNo.MatchString(no) && !depends.MatchString(p) &&
+	return !saysNo.MatchString(no) && !noThen(s) && !depends.MatchString(p) &&
 		!strings.Contains(strings.ReplaceAll(p, " as soon as possible ", " "), " as soon as ") &&
 		(!strings.Contains(s, "?") || (polite.MatchString(p) || youDo.MatchString(p) && !wonders.MatchString(p)) && !asksBack.MatchString(p))
+}
+
+// notComma ends a clause with a "no": "open it to marketing never, ask me first".
+var notComma = regexp.MustCompile(`(?i)\b(?:never|not|nicht|nie|niemals)\s*(?:[,;:]|\s[-–—]+\s)`)
+
+// noThen tells whether a clause of s ends with a "no" to what stands before
+// it. Read without its comma it could be one to being asked (E-1702).
+func noThen(s string) bool {
+	return slices.ContainsFunc(notComma.FindAllStringIndex(s, -1), func(at []int) bool {
+		return saysNo.MatchString(heard(spoken(s[:at[1]])))
+	})
 }
 
 // withoutReason is sentence s without the clause at its start or its end
@@ -534,5 +597,5 @@ func limits(s string) bool {
 func withdraws(s string) bool {
 	p := heard(spoken(s))
 	at := depends.FindStringIndex(p)
-	return saysNo.MatchString(p) || takesBack.MatchString(p) || letsBe.MatchString(p) || at != nil && at[0] == 0
+	return saysNo.MatchString(p) || noThen(s) || takesBack.MatchString(p) || letsBe.MatchString(p) || at != nil && at[0] == 0
 }

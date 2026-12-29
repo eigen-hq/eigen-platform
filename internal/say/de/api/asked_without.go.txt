@@ -1,10 +1,15 @@
 an open end
   =
 
+// {doubt}: \nWhat people wrote back:\n\n | Look at the attached file. | Ok | This is the first round in this cell. | Yes | …
+This one reads so: "{~doubt}"
+  =
+
 These words are no clear yes
   =
 
-A sentence that says no, sets a condition or asks a question is no request, and neither is one that {name} took back or limited later. What counts is the whole sentence around the words.
+// {doubt}: \nWhat people wrote back:\n\n | Look at the attached file. | Ok | This is the first round in this cell. | Yes | …
+A sentence that says no, sets a condition or asks a question is no request, and neither is one that {name} took back or limited later. What counts is the whole sentence around the words.{~doubt}
   =
 
 Quote only the sentence that asks for it.
