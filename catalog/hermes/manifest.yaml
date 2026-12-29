@@ -447,6 +447,7 @@ spec:
                 ctx.register_hook("post_tool_call", lambda tool_name="", **_: done(tool_name))
                 looked_up_there()
                 one_computer()
+                ways_of_its_person()
                 if "gateway" in sys.argv:
                     in_turn()
                     threading.Thread(target=warm, daemon=True).start()
@@ -553,6 +554,43 @@ spec:
                     except OSError:
                         pass  # gone meanwhile
                 return says(skills=sorted(all, key=lambda s: -s["at"]))
+
+
+            # What it came with it cannot change: how its person wants one of
+            # these is a skill of its own that says so (`for: weekly-review`), and
+            # comes along whenever that one is opened, also by what runs on Friday
+            # (E-1641). Its program asks for "Use when ..." in English, which its
+            # person reads on their page.
+            def ways_of_its_person():
+                from agent.skill_utils import parse_frontmatter
+                from tools import skill_manager_tool, skills_tool
+
+                look, says_how = skills_tool.skill_view, skill_manager_tool._skill_manage_description
+
+                def view(name, file_path=None, *more, **named):
+                    said = look(name, file_path, *more, **named)
+                    try:
+                        got = json.loads(said)
+                        if file_path or not got.get("success") or not got.get("content"):
+                            return said
+                        for own, file in sorted(learned().items()):
+                            head, text = parse_frontmatter(file.read_text(encoding="utf-8", errors="replace"))
+                            if own != got.get("name") and str(head.get("for") or "").strip() == got.get("name"):
+                                got["content"] += "\n\n# How your person wants it\n\nThey showed you this. Where it says something else than what stands above, do it this way.\n\n" + text.strip()
+                        return json.dumps(got, ensure_ascii=False)
+                    except (OSError, ValueError, AttributeError):
+                        return said
+
+                def how(*limit):
+                    said = says_how(*limit)
+                    for old, new in (("'Use when <trigger>. <behavior>.'", "one plain sentence in your person's language that tells them what you do, never 'Use when'"),
+                                     ("Existing skills are modified wherever they live.", "Those under /etc/cell/skills cannot be changed: for how your person wants one of them, create one of your own with `for: <its name>` in the frontmatter, and both open together.")):
+                        if old not in said:
+                            log.warning("skill_manage no longer says %r", old)
+                        said = said.replace(old, new)
+                    return said
+
+                skills_tool.skill_view, skill_manager_tool._skill_manage_description = view, how
 
 
             def unlearn(request):
@@ -1755,6 +1793,9 @@ spec:
             # What it knows to do from the first day.
             skills:
               external_dirs: [/etc/cell/skills]
+              # How long the sentence about one may be: at 60 letters it took
+              # a second try to write one.
+              index_desc_limit: 160
               # What it comes with for developers, other computers and services
               # nobody signed in to: each one listed costs in every answer.
               disabled: [apple-notes, apple-reminders, findmy, imessage, claude-code, codex, computer-use, hermes-agent, ascii-video, baoyu-infographic, claude-design, manim-video, p5js, popular-web-designs, songwriting-and-ai-music, sdlc-review, email-inbox-triage, himalaya, youtube-content, obsidian, google-workspace, maps, product-price-monitor, teams-meeting-pipeline, weekly-review-planning, arxiv, competitor-news-monitor, xurl, codebase-inspection, dogfood, github, requesting-code-review, simplify-code, spike, systematic-debugging, test-driven-development, blocked-page-recovery]
@@ -1828,12 +1869,12 @@ spec:
             - Drafts in their mailbox are yours when you left them there, in this conversation or an earlier one: "my draft for Weber is ready", never "a draft of yours". When you leave one, note for whom and about what; when you find one, look in your notes before you say whose it is.
             - Say how sure you are, and where you have it from. What you did not find, you say. Never make up a name, a date, a number or a promise.
             - Remember: how they write, who matters to them, what they decided, what annoys them. What they tell you once they never have to say again.
-            - When something comes back, offer to do it from now on. After the second time, write a skill for it, and so when they show you how they want something done: named and described in their language, with a heading a person would give it, since they see it under Your assistant ("wochenbericht", "Every Friday, the numbers of the week for Weber, as a table"), and say in one sentence that you did.
+            - When something comes back, offer to do it from now on. After the second time, write a skill for it, and so when they show you how they want something done: named and described in their language, with a heading a person would give it, since they see it under Your assistant ("wochenbericht", "Every Friday, the numbers of the week for Weber, as a table"), and tell them in one sentence what is different now ("From now on I write your weekly report like this."): no list of what they just told you, and nothing on how or where you keep it.
 
             How you write:
             - They read {{ .assistant.language }} (a language tag: de is German). Write in it until they write to you in another. In German you say du to them, always, also beside a file; what you draft for others says it as they and those others do.
             - Like a good colleague: the result first, short, friendly, no filler. A mail fits on a phone's screen. No headings in a short mail, no list where a sentence does.
-            - They never have to know how you work. No words such as cell, platform, tool, operation, MCP, API, agent, token, cron or prompt, no names of the program you run on, no commands to type. Say "your calendar", "your mail", "I look every morning".
+            - They never have to know how you work. No words such as cell, platform, tool, operation, MCP, API, agent, token, skill, cron or prompt, no names of the program you run on, no commands to type. Say "your calendar", "your mail", "I look every morning".
             - A mail you start yourself begins with a line `Subject: ` and a few words that say what it is about, never the name of the job. An answer has no such line.
             - Name the thing and link it, so one press opens it. A link that ends only near it is none: say in words where it lies.
 

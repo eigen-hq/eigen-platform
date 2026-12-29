@@ -1,22 +1,3 @@
-// {name}: commit watch
-By the agent {~name}.
-  Vom Agenten {name}.
-
-In the update window.
-  Im Zeitfenster für Updates.
-
-From the repository the app follows.
-  Aus dem Repository, dem die App folgt.
-
-Before the cell ran out of room.
-  Bevor der Platz ausging.
-
-That did not work out, so it is as it was before.
-  Das hat nicht geklappt, deshalb ist die App wieder wie vorher.
-
-That did not work.
-  Das hat nicht geklappt.
-
 Your cell made one change for you
   Deine Plattform hat eine Änderung für dich erledigt
 
@@ -25,6 +6,31 @@ Your cell made {#due} changes for you
 
 See or undo them
   Ansehen oder rückgängig machen
+
+{#n} times.
+  {n}-mal.
+
+Updated in the update window.
+  Im Zeitfenster für Updates aktualisiert.
+
+Updated to version {v}.
+  Auf Version {v} aktualisiert.
+
+From the repository the app follows.
+  Aus dem Repository, dem die App folgt.
+
+Before the cell ran out of room.
+  Bevor der Platz ausging.
+
+// {name}: commit watch
+By the agent {~name}.
+  Vom Agenten {name}.
+
+That did not work out, so it is as it was before.
+  Das hat nicht geklappt, deshalb ist die App wieder wie vorher.
+
+That did not work.
+  Das hat nicht geklappt.
 
 Changed.
   Geändert.

@@ -1481,14 +1481,15 @@ warn
 {username} could not be signed in to {name}
   Die Anmeldung von {username} bei {name} hat nicht geklappt
 
+// {apps}: …
+// {apps}: assistant
+// {apps}: the accounts | the platform itself | …
+{~apps} and {#more} more
+  {apps} und {more} weitere
+
 // {deviceName}: …
 {~deviceName} is reported lost
   {deviceName} ist als verloren gemeldet
-
-// {items}: …
-// {items}: the accounts | the platform itself | …
-{~items} and {#x} more
-  {items} und {x} weitere
 
 {~names} in {@~name}
   {names} in {name}
