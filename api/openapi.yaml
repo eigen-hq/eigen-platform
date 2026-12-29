@@ -2676,8 +2676,9 @@ paths:
         The company's computers (E-623, E-830): whose each one is, what it
         reports about itself, what is to do on it, and what the company set
         for all of them. `reports` says in words what a computer reports,
-        `acts` what the company can do on it; there is nothing else. Empty with
-        `enabled` false until an admin switches devices on. A `state` of unknown
+        `acts` what the company can do on it; there is nothing else. `enabled` is
+        true unless an admin switched devices off; then the list stays as it
+        was, and nothing new comes in. A `state` of unknown
         means the computer could not tell everything, not that something is
         wrong.
       responses:
