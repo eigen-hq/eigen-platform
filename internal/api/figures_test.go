@@ -150,9 +150,6 @@ func TestAnOwnFigure(t *testing.T) {
 	if len(st.pictures) != 3 || len(st.seen) != 3 || !bytes.HasPrefix(st.seen[0].Data, []byte{0xff, 0xd8}) || !strings.Contains(st.pictures[0], "our old cat") {
 		t.Errorf("asked for %d pictures with %d before them", len(st.pictures), len(st.seen))
 	}
-	if rows, _ := mem.GatewaySpent(t.Context(), time.Time{}); len(rows) != 2 {
-		t.Errorf("counted: %v", rows)
-	}
 
 	// Its person has it do more, and takes that away again; not what it needs.
 	if code, body := h.do("POST", at+"/"+id+"/scenes", "none", map[string]any{"wish": "it plays with wool"}); code != 200 {

@@ -114,7 +114,7 @@ type scene struct {
 	Job   string    `json:"job,omitempty"`
 	Tries int       `json:"tries,omitempty"`
 	Since time.Time `json:"since,omitzero"`
-	Why   string    `json:"why,omitempty"`
+	Why   string    `json:"why,omitempty" said:"platform"`
 }
 
 // figureDoc is what the store keeps of a figure.
@@ -132,7 +132,7 @@ type figureDoc struct {
 	Stills []string `json:"stills,omitempty"`
 	Scenes []scene  `json:"scenes,omitempty"`
 	Tries  int      `json:"tries,omitempty"`
-	Why    string   `json:"why,omitempty"`
+	Why    string   `json:"why,omitempty" said:"platform"`
 	Moves  []string `json:"moves,omitempty"`
 	VRM    bool     `json:"vrm,omitempty"`
 	Cost   float64  `json:"cost,omitempty"`

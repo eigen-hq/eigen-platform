@@ -43,6 +43,22 @@ Delete the file “{name}” of your assistant
 It is gone for good, and what your assistant already sent of it stays sent.
   Sie ist endgültig weg. Was dein Assistent schon verschickt hat, bleibt verschickt.
 
+this figure of your assistant
+  diese Figur deines Assistenten
+
+// {called}: this figure of your assistant
+Delete {~called}
+  {called} löschen
+
+It is gone for good, with everything it learned to do. If your assistant wears it, it looks as before.
+  Sie ist endgültig weg, mit allem, was sie gelernt hat. Trägt dein Assistent sie gerade, sieht er wieder aus wie vorher.
+
+Have the figure of your assistant no longer do this
+  Der Figur deines Assistenten das wieder abgewöhnen
+
+The film of it is gone for good. Making a new one costs money again.
+  Das Video davon ist endgültig weg. Ein neues kostet wieder Geld.
+
 Let your assistant forget this note
   Deinen Assistenten diese Notiz vergessen lassen
 

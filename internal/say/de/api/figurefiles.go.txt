@@ -8,13 +8,13 @@ This picture has the wrong size
   Dieses Bild hat die falsche Größe
 
 It has {#width} by {#height} points. At least 64 each way work, and 24 million in all.
-  Es hat {#width} mal {#height} Pixel. Es gehen mindestens 64 je Seite und insgesamt 24 Millionen.
+  Es hat {width} mal {height} Pixel. Es gehen mindestens 64 je Seite und insgesamt 24 Millionen.
 
 This is no Codex pet
   Das ist kein Codex Pet
 
 In the .zip there has to be a pet.json and its picture, {#petWide} by {#petHigh} points.
-  In die .zip gehören eine pet.json und ihr Bild mit {#petWide} mal {#petHigh} Pixeln.
+  In die .zip gehören eine pet.json und ihr Bild mit {petWide} mal {petHigh} Pixeln.
 
 Download the pet again, or pick its picture alone.
   Lade das Pet noch einmal herunter oder nimm nur sein Bild.

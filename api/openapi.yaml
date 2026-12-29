@@ -11233,7 +11233,7 @@ paths:
       x-asked: change how my assistant looks; use my cat as the mascot; no Christmas mascot
       description: >-
         Picks how the caller's own assistant looks (E-1720): one it comes with (`set`), its
-        colour (`hue`), or one of their own (`own`, an id of listMyFigures; empty takes it
+        colour (`hue`), or one of their own (`own`, the id of a figure; empty takes it
         off). `seasons` is whether it does something new on holidays. What is left out stays.
       requestBody:
         required: true
@@ -11320,7 +11320,7 @@ paths:
       x-asked: show me my mascot
       description: >-
         A file of one of the caller's own figures (E-1720): `file`, `still` or the name of
-        one of its scenes, as listMyFigures has them.
+        one of its scenes, as the figure names them.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}

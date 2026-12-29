@@ -29,7 +29,7 @@ Pick a smaller one.
   Nimm eine kleinere.
 
 You have {#maxFigures} figures already
-  Du hast schon {#maxFigures} Figuren
+  Du hast schon {maxFigures} Figuren
 
 More do not fit.
   Mehr passen nicht.
@@ -68,7 +68,7 @@ It is being made.
   Sie entsteht gerade.
 
 Your figure can do {#maxScenes} things already
-  Deine Figur kann schon {#maxScenes} Dinge
+  Deine Figur kann schon {maxScenes} Dinge
 
 Take one away first.
   Entferne zuerst eines.
