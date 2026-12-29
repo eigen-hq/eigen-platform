@@ -154,8 +154,8 @@ func (r *WarningReconciler) lasts(ctx context.Context, t *cellv1.Task, st health
 	if err := r.Get(ctx, client.ObjectKey{Name: t.Spec.App}, &a); err != nil {
 		return false, client.IgnoreNotFound(err)
 	}
-	c := apimeta.FindStatusCondition(a.Status.Conditions, condReady)
-	return c != nil && c.Status == metav1.ConditionFalse && ofOutage(t, c), nil
+	c := unwell(&a)
+	return c != nil && ofOutage(t, c), nil
 }
 
 // stillOpen is how long after a warning opened its task the warning may
@@ -518,6 +518,8 @@ func trouble(app, cause string) incident {
 		out.say = "Something in your cell has not been working" + from + ". Apps may be slow or may not open."
 	case strings.HasPrefix(cause, healthFails):
 		out.say = app + " has not been answering properly" + from + ". People may not be able to use it."
+	case strings.HasPrefix(cause, partMissing):
+		out.say = app + " runs, but a part of it has been missing" + from + "."
 	case strings.HasPrefix(cause, "restore "):
 		out.say = "Restoring an earlier state of " + app + " did not work, so the app is stopped to protect its data. The backup is still there."
 	case strings.HasPrefix(cause, "change ") && strings.Contains(cause, string(cellv1.RunRolledBack)):

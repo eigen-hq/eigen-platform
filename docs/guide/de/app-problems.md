@@ -1,7 +1,7 @@
 ---
 title: "Eine App mit Problemen reparieren"
 summary: "Sieh, was mit einer App nicht stimmt, starte sie neu, lass den Agenten Ops den Grund finden, oder probiere eine Lösung an einer Kopie aus."
-english: 29c908f19a1d
+english: 6967a90bcb39
 ---
 
 Ist eine App langsam, antwortet sie nicht mehr oder klappt ein Update nicht, sagt ihre Seite, was los ist. Vieles repariert die Plattform selbst: Sie startet abgestürzte Container neu, rollt ein gescheitertes Update zurück und gibt dem Agenten Ops eine Aufgabe, wenn eine App Hilfe braucht.
@@ -9,7 +9,7 @@ Ist eine App langsam, antwortet sie nicht mehr oder klappt ein Update nicht, sag
 ## Sehen, was nicht stimmt
 
 1. Öffne Apps, `https://console.{{domain}}/apps`, und klicke auf die App.
-2. Lies die Überschrift. Sie nennt die App so, wie ihr es tut, mit dem Produkt daneben, etwa „Passwörter (Vaultwarden)“, und sagt, ob sie läuft, einen Blick braucht, nicht antwortet, ausgefallen ist, noch nie gestartet ist oder gerade von einem Agenten repariert wird. Die Zeile darunter sagt in einfachen Worten, warum, und was von selbst weitergeht: Die Plattform versucht es weiter, und die App öffnet sich, sobald das Hindernis weg ist.
+2. Lies die Überschrift. Sie nennt die App so, wie ihr es tut, mit dem Produkt daneben, etwa „Passwörter (Vaultwarden)“, und sagt, ob sie läuft, einen Blick braucht, nicht antwortet, ausgefallen ist, noch nie gestartet ist oder gerade von einem Agenten repariert wird. Die Zeile darunter sagt in einfachen Worten, warum, und was von selbst weitergeht: Die Plattform versucht es weiter, und die App öffnet sich, sobald das Hindernis weg ist. „Läuft, aber ein Teil fehlt“ heißt: Ihr könnt damit arbeiten, aber etwas, das sie braucht, etwa ihre Mail, fehlt seit einer Viertelstunde.
 3. Stimmt etwas nicht, steht der nächste Schritt oben unter **Wartet auf dich**. Was die Plattform genau gesehen hat, Wort für Wort, steht dort unter **Technische Details**.
 4. Was die App selbst geschrieben hat, zeigt oben **Log**. **Auslastung im Verlauf** hat ihre Diagramme, und **Ereignisse** zeigt gescheiterte Downloads von Images, Volumes, die sich nicht einbinden ließen, und beendete Container. **Technische Details** am Ende führt jeden Container mit Arbeitsspeicher und eigenem Log auf.
 

@@ -44,7 +44,7 @@ func TestNewAppStartsSideBySide(t *testing.T) {
 				Needs: cellv1.Needs{Database: &cellv1.Database{Engine: database}, Cache: &cellv1.Cache{Memory: resource.MustParse("64Mi")},
 					Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi"), MountPath: "/data"}}},
 				Access: cellv1.Access{Subdomain: name, Port: 80, Auth: cellv1.Auth{Mode: "proxy"}}}}
-		ok, wait, err := r.install(ctx, app, nil)
+		ok, wait, err := r.pass(app, nil).install(ctx)
 		if err != nil || ok || !strings.HasPrefix(wait, "database: ") {
 			t.Fatalf("%s: %v %q %v", name, ok, wait, err)
 		}

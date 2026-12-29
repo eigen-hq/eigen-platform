@@ -122,8 +122,12 @@ test("what was down is said until a day after it is over, before anything that o
   assert.equal(calmly(d, true, now + DAY).line, "Nothing waits for you.");
   assert.equal(calmly(d, true, now + DAY, true).line, "As far as I can see, nothing waits.");
   // Two at once are counted; one that still lasts is no news of the past.
-  const two = { ...d, broke: { actions: [outage("1", "app/wiki", "2026-12-14T03:12:00Z", "2026-12-14T03:52:00Z"), outage("3", "node/m2", "2026-12-14T06:00:00Z", "2026-12-14T06:10:00Z"), outage("4", "cell", "2026-12-14T11:50:00Z")] } };
+  const two = { ...d, broke: { actions: [outage("1", "app/wiki", "2026-12-14T03:12:00Z", "2026-12-14T03:52:00Z"), outage("3", "node/m2", "2026-12-14T06:00:00Z", "2026-12-14T06:10:00Z"), outage("4", "part/keycloak", "2026-12-14T11:50:00Z")] } };
   assert.match(calmly(two, true, now).line, /^Two times/);
+  // While the entrance is away all of it is; a pause of the checks, as it was written until E-1258, nobody noticed.
+  const parts = { ...d, broke: { actions: [outage("1", "part/entrance", "2026-12-14T03:12:00Z", "2026-12-14T03:14:00Z"), outage("2", "part/keycloak", "2026-12-14T03:10:00Z"), outage("3", "part/cell-metrics", "2026-12-14T03:08:00Z"), outage("4", "cell", "2026-12-14T03:00:00Z", "2026-12-14T03:04:00Z")] } };
+  assert.deepEqual(downs(parts).map((x) => x.name), ["Everything", "the sign-in", "a part of the platform"]);
+  assert.match(calmly({ ...d, broke: { actions: parts.broke.actions.slice(0, 1) } }, true, now).line, /^Everything was down /);
 });
 
 test("Start never says less than the pages behind it: no copy, then a gap a person can close (E-1320, E-1323)", () => {

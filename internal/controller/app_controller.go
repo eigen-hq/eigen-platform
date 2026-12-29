@@ -45,7 +45,10 @@ const (
 	condLogin    = "LoginReady"
 	condWorkload = "WorkloadReady"
 	condReady    = "Ready"
-	condChange   = "LastChangeSucceeded"
+	// condParts is False while the app runs and answers, and something it is
+	// made of or gets from the cell is missing (runsOn).
+	condParts  = "PartsReady"
+	condChange = "LastChangeSucceeded"
 )
 
 var (
@@ -410,8 +413,9 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	if act.paused {
 		// A restore owns the app's workloads and data until it is done; the
 		// app has to pass its health check again afterwards.
-		app.Status.Phase, app.Status.PausedBy, app.Status.WorkloadGeneration = act.phase, act.pausedBy, 0
+		app.Status.Phase, app.Status.PausedBy, app.Status.WorkloadGeneration, app.Status.WellGeneration = act.phase, act.pausedBy, 0, 0
 		r.condition(&app, condReady, false, string(act.phase), act.reason+act.again)
+		apimeta.RemoveStatusCondition(&app.Status.Conditions, condParts)
 		// The next restore waits for the backup credentials and stores to
 		// match the target (backupReady), also those an update added (E-67).
 		if target, err := appTarget(ctx, r, &app, r.now()); err != nil {
@@ -464,10 +468,12 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		// Its pods start anew anyway.
 		app.Status.FromCell = nil
 	}
-	healthy, msg, err := r.install(ctx, &app, target)
+	p := r.pass(&app, target)
+	healthy, msg, err := p.install(ctx)
 	if err != nil {
 		msg = err.Error()
 	}
+	act.runsOn = !healthy && act.phase == "" && p.runsOn(ctx, msg)
 	// An install that ran out of time, a step of the platform it waited on
 	// fixed since, is done once the app is healthy with its spec: no
 	// attention, no question to an agent.
@@ -557,7 +563,10 @@ func (r *AppReconciler) setPhase(app *cellv1.App, healthy bool, msg string, act 
 		} else {
 			r.condition(app, condReady, true, "Healthy", "health check passed")
 		}
-		app.Status.Version = app.Spec.Version
+		if apimeta.FindStatusCondition(app.Status.Conditions, condParts) != nil {
+			r.condition(app, condParts, true, "Ready", "every part of it is there") // since when (steady)
+		}
+		app.Status.Version, app.Status.WellGeneration = app.Spec.Version, app.Generation
 		switch {
 		case act.phase != "":
 			app.Status.Phase = act.phase
@@ -568,6 +577,19 @@ func (r *AppReconciler) setPhase(app *cellv1.App, healthy bool, msg string, act 
 		}
 		return
 	}
+	if act.runsOn {
+		r.condition(app, condParts, false, "Waiting", msg)
+		if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c == nil || c.Status != metav1.ConditionTrue {
+			r.condition(app, condReady, true, "Healthy", "health check passed")
+		}
+		app.Status.Phase = cellv1.PhaseReady
+		if _, long := r.unhealthyTooLong(app); long || act.failedChange != "" {
+			app.Status.Phase = cellv1.PhaseNeedsAttention
+		}
+		return
+	}
+	// What is missing while nothing answers is said by condReady alone.
+	apimeta.RemoveStatusCondition(&app.Status.Conditions, condParts)
 	reason := "Unhealthy"
 	switch {
 	case strings.HasPrefix(msg, loginProxyPrefix), strings.HasPrefix(msg, frontPrefix):
@@ -593,15 +615,52 @@ func (r *AppReconciler) setPhase(app *cellv1.App, healthy bool, msg string, act 
 	}
 }
 
-// unhealthyTooLong reports since when the app fails its health checks and
-// whether that is longer than its manifest allows.
+// unwell is the condition that says what is wrong with an app: it does not
+// answer, or it does and a part of it waits; nil while it is well.
+func unwell(app *cellv1.App) *metav1.Condition {
+	for _, typ := range []string{condReady, condParts} {
+		if c := apimeta.FindStatusCondition(app.Status.Conditions, typ); c != nil && c.Status == metav1.ConditionFalse {
+			return c
+		}
+	}
+	return nil
+}
+
+// steady is since when the app has been well; the zero time while it is not.
+func steady(app *cellv1.App) time.Time {
+	var since time.Time
+	for _, typ := range []string{condReady, condParts} {
+		c := apimeta.FindStatusCondition(app.Status.Conditions, typ)
+		switch {
+		case c == nil && typ == condParts:
+		case c == nil, c.Status != metav1.ConditionTrue:
+			return time.Time{}
+		case c.LastTransitionTime.After(since):
+			since = c.LastTransitionTime.Time
+		}
+	}
+	return since
+}
+
+// unhealthyTooLong reports since when the app is not well and whether that is
+// longer than its manifest allows. One that answers all the while has
+// partsGrace.
 func (r *AppReconciler) unhealthyTooLong(app *cellv1.App) (time.Time, bool) {
-	c := apimeta.FindStatusCondition(app.Status.Conditions, condReady)
-	if c == nil || c.Status != metav1.ConditionFalse {
+	c := unwell(app)
+	if c == nil {
 		return time.Time{}, false
 	}
-	return c.LastTransitionTime.Time, r.now().Sub(c.LastTransitionTime.Time) > healthDeadline(app, app.Generation)
+	deadline := healthDeadline(app, app.Generation)
+	if c.Type == condParts {
+		deadline = max(deadline, partsGrace)
+	}
+	return c.LastTransitionTime.Time, r.now().Sub(c.LastTransitionTime.Time) > deadline
 }
+
+// partsGrace is how long an app that answers may wait for a part: a service of
+// the cell that is away has a check and a task of its own after 10 minutes
+// (health.CheckWorkloads), and is back before that after an update.
+const partsGrace = 15 * time.Minute
 
 const (
 	// loginProxyPrefix starts the message of an app that passes its own

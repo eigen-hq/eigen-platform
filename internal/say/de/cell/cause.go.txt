@@ -1,7 +1,7 @@
 its program cannot run in the sandbox.
   das Programm der App kann in der Sandbox nicht laufen.
 
-// {rest}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | health check passed | mysql | no Helm release yet | …
+// {rest}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | every part of it is there | health check passed | mysql | …
 its certificate is not there yet: {~rest}
   das Zertifikat der App ist noch nicht da: {rest}
 
@@ -23,7 +23,7 @@ its program runs, but answers with an error
 its program does not answer
   das Programm der App antwortet nicht
 
-// {rest}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | health check passed | mysql | no Helm release yet | …
+// {rest}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | every part of it is there | health check passed | mysql | …
 its database is full: {~rest}
   ihre Datenbank ist voll: {rest}
 
@@ -45,7 +45,7 @@ the cell's mail server did not set up its mail
 its sign-in could not be set up
   die Anmeldung der App ließ sich nicht einrichten
 
-// {rest}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | health check passed | mysql | no Helm release yet | …
+// {rest}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | every part of it is there | health check passed | mysql | …
 keys it needs are missing: {~rest}
   der App fehlen Schlüssel, die sie braucht: {rest}
 

@@ -73,6 +73,9 @@ type Result struct {
 	Component string   `json:"component"`
 	Severity  Severity `json:"severity"`
 	Detail    string   `json:"detail" said:"platform"`
+	// Gone: nothing of it runs, so nobody can use it. Any other failure puts
+	// something at risk while the rest goes on (E-1258).
+	Gone bool `json:"gone,omitempty"`
 	// Level rises as the same finding gets worse (Worse says what it
 	// means): a higher one than people were told of is told again (E-1054).
 	Level int `json:"level,omitempty"`
@@ -457,6 +460,7 @@ func checkNode(n corev1.Node, now time.Time) Result {
 	case n.Spec.Unschedulable:
 		r.Severity, r.Detail = Warn, "takes nothing new: somebody set it aside"
 	}
+	r.Gone = !ready
 	return r
 }
 
@@ -505,9 +509,9 @@ func CheckWorkloads(ctx context.Context, rd client.Reader, ns string) []Result {
 		return []Result{{ID: id, Layer: layer, Component: ns, Severity: Fail, Detail: "none found"}}
 	}
 	var bad []Result
-	add := func(name, problem string) {
+	add := func(name, problem string, gone bool) {
 		if problem != "" {
-			bad = append(bad, Result{ID: id + "/" + name, Layer: layer, Component: ns, Severity: Fail, Detail: name + " " + problem, Grace: 10 * time.Minute})
+			bad = append(bad, Result{ID: id + "/" + name, Layer: layer, Component: ns, Severity: Fail, Detail: name + " " + problem, Gone: gone, Grace: 10 * time.Minute})
 		}
 	}
 	for _, d := range deploys.Items {
@@ -523,21 +527,21 @@ func CheckWorkloads(ctx context.Context, rd client.Reader, ns string) []Result {
 			if slices.ContainsFunc(pods.Items, func(p corev1.Pod) bool {
 				return p.Spec.NodeName != "" && p.Status.Phase != corev1.PodFailed && p.DeletionTimestamp == nil
 			}) {
-				add(d.Name, problem)
+				add(d.Name, problem, d.Status.AvailableReplicas == 0)
 				continue
 			}
 			bad = append(bad, Result{ID: id + "/" + d.Name, Layer: layer, Component: ns, Severity: Warn, Detail: d.Name + " waits for a machine with room; it starts by itself once one has it"})
 			continue
 		}
-		add(d.Name, problem)
+		add(d.Name, problem, d.Status.AvailableReplicas == 0)
 	}
 	for _, name := range required[ns] {
 		if !slices.ContainsFunc(deploys.Items, func(d appsv1.Deployment) bool { return d.Name == name }) {
-			add(name, "missing")
+			add(name, "missing", true)
 		}
 	}
 	for _, d := range daemons.Items {
-		add(d.Name, DaemonSetProblem(d))
+		add(d.Name, DaemonSetProblem(d), false)
 	}
 	if len(bad) > 0 {
 		return bad
@@ -728,8 +732,9 @@ func CheckStorage(ctx context.Context, rd client.Reader, cfg cell.Config) Result
 	return r
 }
 
-// checkVolumes reports Longhorn volumes that lost a replica (degraded,
-// rebuilt on its own within the grace) or all of them (faulted).
+// checkVolumes reports Longhorn volumes that lost a replica (degraded) or all
+// of them (faulted). It rebuilds the one and brings the other back by itself
+// within the grace, such as after its own restart.
 func checkVolumes(ctx context.Context, rd client.Reader) Result {
 	r := Result{ID: "volumes", Layer: Platform, Component: "longhorn", Severity: OK}
 	list := &unstructured.UnstructuredList{}
@@ -749,7 +754,7 @@ func checkVolumes(ctx context.Context, rd client.Reader) Result {
 	}
 	switch {
 	case len(faulted) > 0:
-		r.Severity, r.Detail = Fail, "faulted: "+summary(faulted)
+		r.Severity, r.Detail, r.Grace = Fail, "faulted: "+summary(faulted), 3*time.Minute
 		if len(degraded) > 0 {
 			r.Detail += "; degraded: " + summary(degraded)
 		}

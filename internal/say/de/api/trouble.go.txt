@@ -7,6 +7,12 @@ Its data stays where it is, and the cell keeps trying by itself.
 The cell keeps trying by itself, and {title} opens as soon as that works.
   Die Plattform versucht es von selbst weiter. Sobald es klappt, lässt sich {title} öffnen.
 
+{title} runs, but a part of it is missing
+  {title} läuft, aber ein Teil fehlt
+
+The cell keeps trying by itself.
+  Die Plattform versucht es von selbst weiter.
+
 The last change to {title} did not go through
   Die letzte Änderung an {title} hat nicht geklappt
 

@@ -57,6 +57,11 @@ func troubleOf(a *cellv1.App) *trouble {
 		}
 		return t
 	}
+	if c := apimeta.FindStatusCondition(a.Status.Conditions, "PartsReady"); c != nil && c.Status == metav1.ConditionFalse {
+		// It answers all the while (E-1258).
+		why, raw := cell.PlainCause(c.Message)
+		return &trouble{Error: title + " runs, but a part of it is missing", Detail: asSentence(why) + " The cell keeps trying by itself.", Raw: raw}
+	}
 	if c := apimeta.FindStatusCondition(a.Status.Conditions, "LastChangeSucceeded"); c != nil && c.Status == metav1.ConditionFalse {
 		t := &trouble{Error: "The last change to " + title + " did not go through", Detail: "It still runs."}
 		// "change <name>: <phase> (<what the change says>)".

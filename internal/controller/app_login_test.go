@@ -46,7 +46,7 @@ func TestAppWhileSignInAway(t *testing.T) {
 	pass := func(why string, runs bool) {
 		t.Helper()
 		r.calm.begin(app.Name, now)
-		_, msg, err := r.install(ctx, app, nil)
+		_, msg, err := r.pass(app, nil).install(ctx)
 		if err != nil || (msg == signInAway) == runs {
 			t.Errorf("%s: %q, %v; want the app itself: %v", why, msg, err, runs)
 		}

@@ -88,15 +88,19 @@ func (p *installPass) holdable() bool {
 	return p.fresh() && p.app.Spec.Source.Image != nil && GateImage != ""
 }
 
+func (r *AppReconciler) pass(app *cellv1.App, target *backupTarget) *installPass {
+	return &installPass{AppReconciler: r, app: app, target: target, ns: Namespace(app.Name)}
+}
+
 // install brings every part of the app to its desired state, in order, and
 // reports whether the app answers its health check, or what it waits for.
-func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *backupTarget) (bool, string, error) {
-	p := &installPass{AppReconciler: r, app: app, target: target, ns: Namespace(app.Name)}
+func (p *installPass) install(ctx context.Context) (bool, string, error) {
+	app := p.app
 	if wait, err := p.begin(ctx); err != nil || wait != "" {
 		return false, wait, err
 	}
 	if app.Block() {
-		return r.installBlock(ctx, app, p.cfg, target)
+		return p.installBlock(ctx, app, p.cfg, p.target)
 	}
 	for _, step := range []func(context.Context) (string, error){
 		p.claim, p.network, p.images, p.domains, p.backups,
@@ -117,6 +121,56 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		return true, resting, nil
 	}
 	return true, "", nil
+}
+
+// runsOn tells whether people can use the app though the pass stopped at msg
+// (E-1258): it ran in full as it is set up now, and it answers, with its own
+// database behind it. What it waits for is away for the platform, such as the
+// mail server during an update, and nobody who works in the app notices. A
+// certificate has words of its own (E-477).
+func (p *installPass) runsOn(ctx context.Context, msg string) bool {
+	app := p.app
+	if app.Block() || p.host == "" || app.Status.WellGeneration != app.Generation ||
+		strings.HasPrefix(msg, string(cell.PartHealth)) || strings.HasPrefix(msg, certPrefix) {
+		return false
+	}
+	// The pass may have ended because its time was up.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	if stop, err := p.stopped(ctx, app); err != nil || stop {
+		// Nothing of it runs that could answer.
+		return stop && err == nil && isReady(app)
+	}
+	var needs []string
+	if app.Postgres() {
+		needs = append(needs, dbCluster+"-rw")
+	}
+	if app.MySQL() {
+		needs = append(needs, mysqlName)
+	}
+	if app.Spec.Needs.Cache != nil {
+		needs = append(needs, cacheName)
+	}
+	if proxied(app) && !app.Hidden() {
+		needs = append(needs, cell.LoginProxy)
+	}
+	if len(needs) > 0 {
+		up, err := cell.Answering(ctx, p, p.ns)
+		if err != nil || slices.ContainsFunc(needs, func(svc string) bool { return !up[svc] }) {
+			return false
+		}
+	}
+	url, err := p.healthURL()
+	if err != nil || p.probe(ctx, url, p.host) != nil {
+		return false
+	}
+	p.calm.change(app.Name, func(a *calmApp) { a.url, a.host, a.silent = url, p.host, false })
+	return true
+}
+
+// healthURL is where the app answers its health check.
+func (p *installPass) healthURL() (string, error) {
+	return serviceURL(p.app, p.data, cmp.Or(p.app.Spec.Health.Path, "/"))
 }
 
 // begin reads the cell's config, and keeps an app that starts in a namespace
@@ -1006,12 +1060,11 @@ func (p *installPass) answers(ctx context.Context) (string, error) {
 		}
 		return "", err
 	}
-	path := p.app.Spec.Health.Path
-	if path == "" {
-		path = "/"
+	url, err := p.healthURL()
+	if err != nil {
+		return err.Error(), nil
 	}
-	url := fmt.Sprintf("http://%s.%s.svc.cluster.local:%d%s", p.svc, p.ns, p.app.Spec.Access.Port, path)
-	err := p.probe(ctx, url, p.host)
+	err = p.probe(ctx, url, p.host)
 	p.calm.change(p.app.Name, func(a *calmApp) { a.url, a.host, a.silent = url, p.host, err != nil })
 	if err != nil {
 		return cell.PartHealth.Waits(err.Error()), nil

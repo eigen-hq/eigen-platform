@@ -81,6 +81,18 @@ func TestAskAgent(t *testing.T) {
 	ask(activity{failedChange: "change b: RolledBack"}, 6)
 	app.Status.Phase = cellv1.PhaseReady
 	ask(activity{}, 6)
+	// An app that answers while a part of it is missing is not down: its agent
+	// reads which part, once that has been so for long (E-1258).
+	app.Status.Phase, app.Status.Conditions[0].Status = cellv1.PhaseNeedsAttention, metav1.ConditionTrue
+	app.Status.Conditions = append(app.Status.Conditions, metav1.Condition{Type: condParts, Status: metav1.ConditionFalse, Reason: "Waiting", Message: "mail: not ready", LastTransitionTime: metav1.NewTime(since.Add(5 * time.Hour))})
+	now = since.Add(5*time.Hour + partsGrace)
+	ask(activity{}, 6)
+	now = now.Add(time.Minute)
+	if last := slices.IndexFunc(ask(activity{}, 7), func(t cellv1.Task) bool {
+		return strings.HasPrefix(causeOfTask(&t), partMissing+"2026-11-19 17:00 UTC") && strings.Contains(t.Spec.Input, "mail: not ready") && checkable(&t)
+	}); last < 0 {
+		t.Error("no agent asked about the missing part")
+	}
 }
 
 // An app that never ran is one problem: its containers warned first, then

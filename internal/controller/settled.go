@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -72,7 +71,12 @@ func checkable(t *cellv1.Task) bool {
 	}
 	c := causeOfTask(t)
 	return ours(t) && (t.Annotations[cellv1.AnnotationFinding] != "" || t.Spec.App == "" && strings.HasPrefix(t.Name, cellIncident) ||
-		t.Spec.App != "" && (strings.HasPrefix(c, healthFails) || strings.HasPrefix(c, "change ")))
+		t.Spec.App != "" && (unwellCause(c) || strings.HasPrefix(c, "change ")))
+}
+
+// unwellCause tells whether cause is how the app is, not a change of it.
+func unwellCause(cause string) bool {
+	return strings.HasPrefix(cause, healthFails) || strings.HasPrefix(cause, partMissing)
 }
 
 // solved says why the problem that opened t is gone, "" while it is not or
@@ -104,16 +108,16 @@ func (r *TodoReconciler) solved(ctx context.Context, t *cellv1.Task, now time.Ti
 		return "the cell is healthy again", nil
 	}
 	cause := causeOfTask(t)
-	if strings.HasPrefix(cause, healthFails) {
+	if unwellCause(cause) {
 		var app cellv1.App
 		if err := r.Get(ctx, client.ObjectKey{Name: t.Spec.App}, &app); err != nil {
 			return "", client.IgnoreNotFound(err) // settle has the removed one
 		}
-		c := apimeta.FindStatusCondition(app.Status.Conditions, condReady)
-		if app.Status.Phase != cellv1.PhaseReady || c == nil || c.Status != metav1.ConditionTrue || now.Sub(c.LastTransitionTime.Time) < steadyFor {
+		since := steady(&app)
+		if app.Status.Phase != cellv1.PhaseReady || since.IsZero() || now.Sub(since) < steadyFor {
 			return "", nil
 		}
-		return "the app has been healthy since " + c.LastTransitionTime.UTC().Format(cell.Stamp), nil
+		return "the app has been healthy since " + since.UTC().Format(cell.Stamp), nil
 	}
 	if name, ok := strings.CutPrefix(cause, "change "); ok {
 		name, _, _ = strings.Cut(name, ":")
@@ -162,7 +166,7 @@ func (r *TodoReconciler) lookAgain(ctx context.Context, t *cellv1.Task, now time
 		if err != nil || st.Stale() || finding == "" && st.State != health.StateDegraded {
 			return false, err
 		}
-	} else if strings.HasPrefix(causeOfTask(t), healthFails) {
+	} else if unwellCause(causeOfTask(t)) {
 		var app cellv1.App
 		if err := r.Get(ctx, client.ObjectKey{Name: t.Spec.App}, &app); err != nil || app.Status.Phase != cellv1.PhaseNeedsAttention {
 			return false, client.IgnoreNotFound(err)

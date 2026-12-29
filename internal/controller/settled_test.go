@@ -196,6 +196,8 @@ func TestFailedDiagnosisIsLookedIntoAgain(t *testing.T) {
 			Conditions: []metav1.Condition{{Type: condReady, Status: ready, LastTransitionTime: *ago(3 * time.Hour)}}}}
 	}
 	down, well := app(cellv1.PhaseNeedsAttention, metav1.ConditionFalse), app(cellv1.PhaseReady, metav1.ConditionTrue)
+	patched := app(cellv1.PhaseReady, metav1.ConditionTrue).(*cellv1.App)
+	patched.Status.Conditions = append(patched.Status.Conditions, metav1.Condition{Type: condParts, Status: metav1.ConditionTrue, LastTransitionTime: *ago(time.Minute)})
 	outage := "Cause: " + healthCause(now.Add(-4*time.Hour)) + "\n\nReady=False"
 	failedRun := cellv1.TaskRun{Number: 1, Phase: cellv1.RunFailed}
 	waiting := func(x *cellv1.Task) {
@@ -222,6 +224,7 @@ func TestFailedDiagnosisIsLookedIntoAgain(t *testing.T) {
 		"the cell is well again":        {well, "ok", "", nil, ""},
 		"it waits, the app is down":     {down, "ok", outage, waiting, ""},
 		"it waits, the app is well":     {well, "ok", outage, waiting, cellv1.RunFailed},
+		"it waits, a part came back":    {patched, "ok", outage, waiting, ""},
 		"a person wrote while it waits": {well, "ok", outage, func(x *cellv1.Task) { waiting(x); x.Status.Queued = []cellv1.TaskReply{{By: "anna", Text: "why?"}} }, ""},
 	} {
 		task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "wiki-diagnose-1", CreationTimestamp: *ago(4 * time.Hour)},

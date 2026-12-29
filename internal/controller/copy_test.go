@@ -97,7 +97,7 @@ func TestCopyForeignNamespace(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "ledger-copy"}, Spec: cellv1.AppSpec{CopyOf: &cellv1.CopyOf{App: "ledger", Backup: "ledger-1"},
 		Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
 	r := &AppReconciler{Client: fakeClient(left, config)}
-	if _, wait, err := r.install(ctx, app, nil); err != nil || !strings.Contains(wait, "left its data") {
+	if _, wait, err := r.pass(app, nil).install(ctx); err != nil || !strings.Contains(wait, "left its data") {
 		t.Errorf("wait %q, err %v", wait, err)
 	}
 	if err := r.Get(ctx, client.ObjectKeyFromObject(left), left); err != nil || left.Annotations[cellv1.AnnotationCopyOf] != "" {

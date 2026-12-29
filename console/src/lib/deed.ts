@@ -14,7 +14,7 @@ type Deed = Pick<Action, "action" | "targets" | "outcome" | "parts">;
 // A path calls some things otherwise than people do.
 const KIND: Record<string, string> = { "app-key": "app", cell: "model", leftover: "app", people: "user", "shared-mailboxe": "mailbox", update: "app" };
 // What only has a number, or a name nobody knows: the words say what it is.
-const NAMELESS = new Set("action alert assistant attachment backup change client command-rule context database-client device device-app export extra git handoff key link model-key name note operation password phone promise quarantine rating request right session task todo tool".split(" "));
+const NAMELESS = new Set("action alert assistant attachment backup change client command-rule context database-client device device-app export extra git handoff key link model-key name note operation part password phone promise quarantine rating request right session task todo tool".split(" "));
 // What the pages know a name for; everything else is called by its own.
 const KNOWN = new Set(["agent", "app", "deploy", "group", "node", "user"]);
 // What a target's own name already says: "restarted Nextcloud", not "restarted the app of Nextcloud".

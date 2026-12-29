@@ -373,7 +373,7 @@ Image apps trust the cell CA automatically (mounted bundle, `SSL_CERT_FILE`, `RE
 
 ## Status
 
-- `phase`: `Installing` until the first successful health check, then `Ready`. If an app stays unhealthy for longer than `health.timeoutSeconds`, or its last change failed, it becomes `NeedsAttention`. `Updating` during a change, `RollingBack` during a rollback, `Restoring` during a restore, `Removing` during removal.
+- `phase`: `Installing` until the first successful health check, then `Ready`. If an app stays unhealthy for longer than `health.timeoutSeconds`, or its last change failed, it becomes `NeedsAttention`. One that still answers while a part of it cannot be seen to, such as its mail, stays `Ready` and becomes `NeedsAttention` after 15 minutes (E-1258). `Updating` during a change, `RollingBack` during a rollback, `Restoring` during a restore, `Removing` during removal.
 - `version`: version with which the last health check passed
 - `lastBackup`: name and time of the last complete backup
 - `url`: address of the app
@@ -382,7 +382,7 @@ Image apps trust the cell CA automatically (mounted bundle, `SSL_CERT_FILE`, `RE
 - `hosts`: where each of `access.hosts` is served, on its own name once that is live, and that name's state in `domain` (E-442)
 - `certificate`: the certificate of an app that ends TLS itself (`needs.certificate`): its Secret, the names it is valid for, whether it is issued and, if not, why (E-442)
 - `data`: size and number of the app's volumes, how many have their second copy, and `secondCopy`: `Off`, `Copying`, `On` or `Waiting` (fewer than two machines the app can run on). Only on cells with Longhorn
-- `conditions`: `DatabaseReady`, `LoginReady`, `WorkloadReady`, `Ready`, after a failed change `LastChangeSucceeded=False`, each with a readable reason
+- `conditions`: `DatabaseReady`, `LoginReady`, `WorkloadReady`, `Ready`, after a failed change `LastChangeSucceeded=False`, while the app answers and a part of it is missing `PartsReady=False`, each with a readable reason
 
 ## Day-2 operation
 
@@ -408,7 +408,7 @@ An app whose deploy has `spec.adapts` runs a company's changed copy of a project
 
 ## Tasks for agents
 
-A **`Task`** (`kind: diagnose` or `package`) is work for the ops agent. The operator creates a diagnosis when an app becomes `NeedsAttention`, one per cause (health checks fail for longer than the manifest allows; a failed change; a failed restore; name `<app>-diagnose-<checksum of the cause>`), with the conditions of the app as `input`. An admin creates diagnoses or packagings through `POST /v0/tasks`; for `package`, `input` is the Compose file and `app` is the name of the new app. The agent takes the task, works only through the API (every call a step in `status.steps`) and ends it with its answer in `status.result`. If it loses a task (restart, lost API response), it ends the task as failed on its next poll; an admin can ask again. What it wants to change, it proposes as a `ChangeRequest` with `spec.task`; a packaged manifest as `install` with high risk, which the cluster checks before approval (E-35).
+A **`Task`** (`kind: diagnose` or `package`) is work for the ops agent. The operator creates a diagnosis when an app becomes `NeedsAttention`, one per cause (health checks fail for longer than the manifest allows; a part missing for 15 minutes although the app answers; a failed change; a failed restore; name `<app>-diagnose-<checksum of the cause>`), with the conditions of the app as `input`. An admin creates diagnoses or packagings through `POST /v0/tasks`; for `package`, `input` is the Compose file and `app` is the name of the new app. The agent takes the task, works only through the API (every call a step in `status.steps`) and ends it with its answer in `status.result`. If it loses a task (restart, lost API response), it ends the task as failed on its next poll; an admin can ask again. What it wants to change, it proposes as a `ChangeRequest` with `spec.task`; a packaged manifest as `install` with high risk, which the cluster checks before approval (E-35).
 
 ## Removal
 
