@@ -569,14 +569,26 @@ func (s *Server) listMyTalks(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err := s.askTalk(r.Context(), a, http.MethodGet, fmt.Sprintf("/api/sessions?source=api_server&limit=%d", talksShown), nil, &got); err != nil {
 		return err
 	}
+	kept, err := s.shared().States(r.Context(), talkKey(a, ""))
+	if err != nil {
+		return dbDown(err)
+	}
 	out := []myTalk{}
 	for _, t := range got.Data {
 		if !talkID.MatchString(t.ID) {
 			continue
 		}
-		k, queued, err := s.followTalk(r.Context(), a, t.ID)
-		if err != nil {
-			return err
+		var k talkKeep
+		var queued []string
+		if raw := kept[talkKey(a, t.ID)]; raw != nil {
+			if err := json.Unmarshal(raw, &k); err != nil {
+				return err
+			}
+		}
+		if len(k.Runs) > 0 { // only these can have moved on
+			if k, queued, err = s.followTalk(r.Context(), a, t.ID); err != nil {
+				return err
+			}
 		}
 		out = append(out, t.view(k, queued))
 	}
