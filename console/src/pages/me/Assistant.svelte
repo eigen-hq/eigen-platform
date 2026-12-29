@@ -195,7 +195,7 @@
         {friends}
         {ghosts}
         {apps}
-        own={ownOn ? { title: "Your own", mark: mark(["hermes"]), state: own!.state === "running" ? "" : own!.state === "paused" || own!.state === "stopped" ? "sleep" : own!.state === "failed" || own!.state === "signedOut" || own!.state === "noAddress" ? "need" : "work" } : undefined}
+        own={ownOn ? { title: "Your own", mark: mark(["hermes"]), state: own!.state === "running" ? "" : own!.state === "paused" || own!.state === "stopped" ? "sleep" : own!.state === "failed" || own!.state === "signedOut" || own!.state === "noAddress" || own!.state === "waiting" ? "need" : "work" } : undefined}
         face={initials(fullName() || (me?.username ?? "?"))}
         onfriend={() => go("signed-in")}
         onconnect={() => go("connect")}

@@ -144,6 +144,7 @@
   const live = $derived(!!mine && (mine.state === "starting" || mine.state === "removing" || mine.changing || busy === "signin"));
   const LABEL: Record<Mine["state"], string> = {
     off: "Yours, for everything at work",
+    waiting: "It waits for room",
     starting: "It starts",
     running: "It works for you",
     paused: "Paused",
@@ -155,7 +156,7 @@
   };
   const fmt = (n: number) => money(n, mine?.currency || "USD");
   const sign = $derived(/^[A-Za-z]{3}$/.test(mine?.currency ?? "") ? (new Intl.NumberFormat("en", { style: "currency", currency: mine!.currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? "") : "");
-  const mood = $derived(live ? "work" : mine?.state === "paused" || mine?.state === "stopped" ? "sleep" : mine?.state === "failed" || mine?.state === "signedOut" || mine?.state === "noAddress" ? "need" : "");
+  const mood = $derived(live ? "work" : mine?.state === "paused" || mine?.state === "stopped" ? "sleep" : mine?.state === "failed" || mine?.state === "signedOut" || mine?.state === "noAddress" || mine?.state === "waiting" ? "need" : "");
 
   // What it does by itself from the first day, and what it does when asked.
   const does = $derived([
@@ -231,7 +232,7 @@
     {:else}
       <div class="pic">
         <div class="who"><AppIcon title="Your assistant" mark={mark(["hermes"])} state={mood} size={48} />{#if naming === null}<span class="nm">{mine.name || "Your assistant"}<small>{mine.since ? `Turned on ${ago(mine.since)}` : ""}</small></span>
-          {#if mine.state !== "removing" && mine.state !== "starting"}<button class="b" disabled={!!busy || mine.changing} onclick={() => (naming = mine!.name ?? "")}>Rename</button>{/if}
+          {#if mine.state !== "removing" && mine.state !== "starting" && mine.state !== "waiting"}<button class="b" disabled={!!busy || mine.changing} onclick={() => (naming = mine!.name ?? "")}>Rename</button>{/if}
         {:else}<form class="nf" onsubmit={rename}>
           <input aria-label="What you call it" maxlength="60" autocomplete="off" bind:value={naming} {@attach picked} onkeydown={(e) => e.key === "Escape" && (e.stopPropagation(), (naming = null))} />
           <button class="b p" disabled={!!busy || !naming.trim()}>{busy === "name" ? "Saving …" : "Save"}</button>
@@ -242,7 +243,7 @@
             <div class="h"><span>Update available<small>Installs by itself overnight</small></span><button class="b" disabled={!!busy || mine.changing} onclick={updateNow}>{busy === "update" ? "One moment …" : "Update now"}</button></div>
           </div>
         {/if}
-        {#if mine.state !== "removing"}
+        {#if mine.state !== "removing" && mine.state !== "waiting"}
           <div class="m">
             <div class="h"><b class:bad={mine.reached}>{fmt(mine.spent)}<small>{" "}of {fmt(mine.limit)} this month</small></b></div>
             <Bar pct={mine.limit ? (mine.spent / mine.limit) * 100 : 100} bad={mine.reached} label="{fmt(mine.spent)} of {fmt(mine.limit)} spent this month" />
@@ -271,8 +272,8 @@
               </div>
             </div>
           {:else}
-            {#if mine.state !== "stopped"}<button class="b" disabled={!!busy || mine.changing} onclick={() => change({ paused: !mine!.paused }, "pause", mine!.paused ? "starting it again" : "pausing it")}>{mine.paused ? "Start it again" : "Pause"}</button>{/if}
-            <button class="b" disabled={!!busy} onclick={() => (removing = true)}>Remove</button>
+            {#if mine.state !== "stopped" && mine.state !== "waiting"}<button class="b" disabled={!!busy || mine.changing} onclick={() => change({ paused: !mine!.paused }, "pause", mine!.paused ? "starting it again" : "pausing it")}>{mine.paused ? "Start it again" : "Pause"}</button>{/if}
+            {#if mine.state === "waiting"}<button class="b" disabled={!!busy} onclick={remove}>{busy === "remove" ? "Cancelling …" : "Cancel"}</button>{:else}<button class="b" disabled={!!busy} onclick={() => (removing = true)}>Remove</button>{/if}
           {/if}
         </div>
       {/if}

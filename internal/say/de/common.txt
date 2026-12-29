@@ -1034,6 +1034,9 @@ Wait until it is done; it shows here.
 Waiting
   =
 
+Waits for room.
+  Wartet auf Platz.
+
 What for
   Wofür
 

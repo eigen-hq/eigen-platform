@@ -313,6 +313,9 @@ ${list[0]}, ${list[1]} and ${list.length - 2} more
 Let your assistant work in your name.
   Lass deinen Assistenten in deinem Namen arbeiten.
 
+Your assistant waits for room.
+  Dein Assistent wartet auf Platz.
+
 Your assistant is starting.
   Dein Assistent startet.
 

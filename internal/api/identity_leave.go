@@ -179,6 +179,10 @@ type deletedView struct {
 // outside. The admin's removal of the person decides each removal; an app
 // whose removal already runs keeps that one.
 func (s *Server) takeOwnApps(ctx context.Context, c *Caller, person string) ([]ownedApp, []string, error) {
+	// First what waits: it could become an app meanwhile.
+	if err := s.letAssistantGo(ctx, c, person); err != nil {
+		return nil, nil, err
+	}
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, nil, err
