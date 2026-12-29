@@ -224,7 +224,10 @@ const diskSoon = 2
 // those of the images nothing uses.
 const diskRoom = "((" + diskFree + " + on (node) max by (node) (" + unusedImages + ")) or on (node) " + diskFree + ")"
 
-const diskFree = "min by (node) (" + FilesystemSize + " - on (node, device) " + FilesystemUsed + ")"
+// diskFree asks the filesystem that holds the most, the one diskPace follows. A
+// machine has others: the boot partition has 0.2 GB left for good, and a volume
+// of an app may be larger than the disk it lies on (E-1254).
+const diskFree = "max by (node) ((" + FilesystemSize + " - on (node, device) " + FilesystemUsed + ") and on (node, device) topk by (node) (1, " + FilesystemUsed + "))"
 
 // DiskGrowth is how many bytes a day each machine's disk grows, by machine
 // (E-266), without images nothing uses: the lower of the last 6 and 24 hours,
