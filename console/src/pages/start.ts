@@ -350,7 +350,7 @@ export function since(changes: Change[], last: string, title: (app: string) => s
 }
 
 /** What nobody could use for a while and can again, or not yet: an app, a machine, a part of the platform, or all of it while the entrance was away. */
-export type Down = { key: string; app?: string; name: string; from: number; to?: number; /** The task of the agent that looked into it. */ task?: string };
+export type Down = { key: string; app?: string; name: string; from: number; to?: number; /** The task of the agent that looked into it. */ task?: string; /** Where one reads on about it. */ href: string };
 /** The parts of the platform people know. */
 const PARTS: Record<string, string> = { entrance: "Everything", keycloak: "the sign-in", mail: "the mail server" };
 /** What was down lately, the newest first, from the record (E-1321). */
@@ -361,7 +361,7 @@ export function downs(d: Data): Down[] {
     .filter((a) => a.action === "noticeOutage" && a.targets[0] !== "cell")
     .map((a): Down => {
       const [kind, id = ""] = (a.targets[0] ?? "").split("/"), app = kind === "app" ? d.apps.find((x) => x.name === id) : undefined;
-      return { key: a.id, app: app?.name, name: kind === "app" ? say(id) : kind === "node" ? `the machine ${machineName(id)}` : PARTS[id] ?? "a part of the platform", from: Date.parse(a.startedAt), to: a.endedAt ? Date.parse(a.endedAt) : undefined, task: a.task };
+      return { key: a.id, app: app?.name, name: kind === "app" ? say(id) : kind === "node" ? `the machine ${machineName(id)}` : PARTS[id] ?? "a part of the platform", from: Date.parse(a.startedAt), to: a.endedAt ? Date.parse(a.endedAt) : undefined, task: a.task, href: a.task ? `/agents/${encodeURIComponent(a.task)}` : app ? `/apps/${encodeURIComponent(app.name)}` : kind === "node" ? "/storage" : "/audit" };
     })
     .sort((x, y) => y.from - x.from);
 }

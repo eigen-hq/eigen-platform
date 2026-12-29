@@ -71,7 +71,8 @@ py /computer.py works "$SITE" "$TITLE"
 held() { echo $(($(docker exec "$N-computer" cat /sys/fs/cgroup/memory/memory.usage_in_bytes) / 1048576)); }
 pages=$(docker exec "$N-computer" sh -c 'curl -s "http://127.0.0.1:$(head -n1 ~/.hermes/bot-desktop/browser-profile/DevToolsActivePort)/json/list"' | grep -c '"type": "page"' || true)
 work=$(held)
-[ "$pages" -ge 1 ] && [ "$pages" -le 3 ] || { echo "FAIL $pages pages are open, not three at most"; exit 1; }
+# Four conversations were in the browser within two minutes, and none loses its page (E-1658).
+[ "$pages" -ge 1 ] && [ "$pages" -le 4 ] || { echo "FAIL $pages pages are open, not four at most"; exit 1; }
 for _ in $(seq 24); do rest=$(held); [ "$rest" -lt 200 ] && break; sleep 5; done
 [ "$rest" -lt 200 ] || { echo "FAIL it holds $rest MB with nothing to do, $work MB at work"; docker exec "$N-computer" ps -eo rss,args | cut -c1-120; exit 1; }
 # Its screen gone first, the browser once hung there and kept a processor busy (E-1637).
