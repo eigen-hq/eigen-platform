@@ -16,7 +16,7 @@ Connect a tool once, with your own account there. From then on every assistant o
 
 Most are ready, such as Notion, Jira, Todoist, Miro, Airtable, Calendly, Mailchimp or Fireflies. Gmail, Google Calendar, Google Drive and Slack need an admin once (below).
 
-A tool that is not in the list: press **Another tool, by its MCP address ›** and enter the address from its help. It works when the tool speaks MCP. Figma, Canva and Dropbox do not work yet: they let in only the programs on their own lists.
+A tool that is not in the list: press **Another tool, by its MCP address ›** and enter the address from its help. It works when the tool speaks MCP. Figma, Canva and Dropbox do not work yet: they let in only the programs on their own lists. One that sends you to the sign-in of a tool from the list, but is not from its maker, is refused: it would get into your account there.
 
 Some tools, such as GitHub, have no sign-in for assistants and take a key instead. The page then asks for it: make one in your account there, mostly under API keys or access tokens, and enter it. Your assistant may do what the key allows, so give it only those rights.
 

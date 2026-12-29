@@ -37,6 +37,15 @@ It is not complete, has run out, or was withdrawn.
 Copy it again from your account there, or make a new one.
   Kopiere ihn noch einmal aus deinem Konto dort oder erstelle einen neuen.
 
+{title} wants your access to {elsewhere}
+  {title} will an dein Konto bei {elsewhere}
+
+It sends you to the sign-in of {elsewhere}, and would get into your account there.
+  Es schickt dich zur Anmeldung von {elsewhere} und käme damit in dein Konto dort.
+
+Do not connect it. The real one stands under Your assistant by its name.
+  Verbinde es nicht. Das echte steht unter „Dein Assistent“ mit seinem Namen.
+
 {title} lets in only programs it knows
   {title} lässt nur Programme zu, die es kennt
 
