@@ -15,7 +15,9 @@ export type Step =
 type Outcome = { seq: number } & ({ kind: "answer" | "text"; text: string } | { kind: "ask"; text: string; options: string[] });
 type Turn = {
   // Who opened the turn: the brief (first), a person, or news from the platform.
-  from: { by: string; text: string; files: Sent[]; at: string; first: boolean; news: boolean; /** The platform wrote it for the person (E-1283). */ platform?: boolean } | null;
+  from: { by: string; text: string; files: Sent[]; at: string; first: boolean; news: boolean; /** The platform wrote it for the person (E-1283). */ platform?: boolean; /** It came in while the agent worked: what was asked before is still under way (E-1701). */ during?: boolean } | null;
+  /** What the agent said while it worked. */
+  told: string[];
   steps: Step[];
   outcome: Outcome | null;
   start: string;
@@ -71,7 +73,7 @@ export function turns(entries: Entry[]): Turn[] {
   const ends = new Map<string, { turn: Turn; seq: number; kind: "answer" | "ask"; text: string; options: string[] }>();
   let cur: Turn | null = null;
   const open = (from: Turn["from"], at: string) => {
-    cur = { from, steps: [], outcome: null, start: at, end: at };
+    cur = { from, told: [], steps: [], outcome: null, start: at, end: at };
     out.push(cur);
     return cur;
   };
@@ -82,7 +84,7 @@ export function turns(entries: Entry[]): Turn[] {
     // The brief, and a person's reply, open a turn; a later message
     // without an author is the platform's note to the model.
     if (it.type === "message" && it.role === "user" && (it.name || !cur)) {
-      open({ by: it.name ?? "", text, files, at, first: !cur, news: it.name === "cell-operator", ...(it.platform && { platform: true }) }, at);
+      open({ by: it.name ?? "", text, files, at, first: !cur, news: it.name === "cell-operator", ...(it.platform && { platform: true }), ...(it.during && { during: true }) }, at);
       continue;
     }
     const t: Turn = cur ?? open(null, at);
@@ -107,6 +109,9 @@ export function turns(entries: Entry[]): Turn[] {
           text: typeof q === "string" ? q.trim() : "",
           options: Array.isArray(o) ? o.filter((x): x is string => typeof x === "string" && !!x.trim()) : [],
         });
+      } else if (name === "tell") {
+        const said = field(args, "text");
+        if (typeof said === "string" && said.trim()) t.told.push(said.trim());
       } else {
         const c = { kind: "call" as const, at, name, label: humanize(name), detail: detail(args), args, output: null, step: 0, failed: false };
         calls.set(it.callId ?? "", c);
@@ -152,8 +157,17 @@ function settle(e: { turn: Turn; seq: number; kind: "answer" | "ask"; text: stri
   else e.turn.outcome = { kind: "ask", text: e.text, options: e.options, seq: e.seq };
 }
 
+/** The turns of the work a turn belongs to: a question in between opens a turn, and the work goes on. */
+export function workOf(all: Turn[], last: Turn | null): Turn[] {
+  if (!last) return [];
+  let i = all.indexOf(last);
+  const end = i + 1;
+  while (i > 0 && all[i]!.from?.during) i--;
+  return all.slice(i, end);
+}
+
 /** How long a turn took: "40 s", "2 min 5 s". */
-export function lasted(t: Turn): string {
+export function lasted(t: Pick<Turn, "start" | "end">): string {
   const s = Math.max(0, Math.round((new Date(t.end).getTime() - new Date(t.start).getTime()) / 1000));
   return s < 60 ? `${Math.max(1, s)} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
 }

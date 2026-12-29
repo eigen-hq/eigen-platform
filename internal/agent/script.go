@@ -17,6 +17,8 @@ import (
 	"github.com/dop251/goja"
 
 	"github.com/eigen-hq/eigen-platform/internal/modeltext"
+
+	platform "github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Two tools of the harness itself (E-1700). They reach nothing an agent does
@@ -26,6 +28,7 @@ import (
 const (
 	runScriptName = "runScript"
 	waitName      = "wait"
+	tellName      = "tell"
 )
 
 // scriptHeap is how much more memory than before a script may bring the agent
@@ -241,6 +244,45 @@ func stepsLine(steps []int) string {
 // is for a promise or the platform's news, which hold no place of another task.
 const longestWait = 5 * time.Minute
 
+// owedKey marks the calls of a turn made while a person waits for a word.
+type owedKey struct{}
+
+// owed tells whether a person wrote while the run worked and heard nothing
+// since: tell is the one way to them that does not end the run (E-1701).
+func owed(msgs []message) bool {
+	for i := len(msgs) - 1; i >= 0; i-- {
+		m := msgs[i]
+		if slices.ContainsFunc(m.Calls, func(c toolCall) bool { return c.Name == tellName }) {
+			return false
+		}
+		if m.During {
+			return !m.Platform && m.Name != platform.OperatorAccount && !strings.HasPrefix(m.Name, platform.AgentPrefix)
+		}
+	}
+	return false
+}
+
+// tellTool lets the model talk while it works: its answer ends the run, so
+// without it a question in between had to wait for the end (E-1701).
+func tellTool() tool {
+	return tool{Name: tellName,
+		Description: "Says something to the person now, and you go on with your work: the answer to what they ask in between, or what they gain from knowing before you are done. They read it at once. Your answer at the end does not repeat it.",
+		Params: map[string]any{"type": "object", "additionalProperties": false, "required": []string{"text"}, "properties": map[string]any{
+			"text": map[string]any{"type": "string", "description": "What they read, in their language. Light Markdown."}}},
+		Run: func(_ context.Context, args json.RawMessage) (string, error) {
+			var in struct {
+				Text string `json:"text"`
+			}
+			if err := json.Unmarshal(args, &in); err != nil {
+				return "", fmt.Errorf("arguments: %w", err)
+			}
+			if strings.TrimSpace(in.Text) == "" {
+				return "", errors.New("text: what should they read?")
+			}
+			return "They read it now.", nil
+		}}
+}
+
 // waitTool lets the model let time pass, as for a backup it started: without
 // it, it could only ask again and again.
 func (a *Agent) waitTool(task string) tool {
@@ -259,6 +301,9 @@ func (a *Agent) waitTool(task string) tool {
 			}
 			if in.Seconds <= 0 {
 				return "", fmt.Errorf("seconds: 1 to %d", most)
+			}
+			if ctx.Value(owedKey{}) != nil {
+				return "", errors.New("somebody wrote to you while you work and waits for a word: answer them with tell, then wait on")
 			}
 			began := time.Now()
 			end := began.Add(min(time.Duration(in.Seconds*float64(time.Second)), longestWait))
@@ -281,7 +326,7 @@ func (a *Agent) waitTool(task string) tool {
 					continue
 				}
 				if len(t.Queued) > 0 || t.Phase != "Running" {
-					return fmt.Sprintf("Somebody wrote to you after %d seconds: their words come next.", int(time.Since(began).Seconds())), nil
+					return fmt.Sprintf("Somebody wrote to you after %d seconds: their words come next. tell answers them, and you go on.", int(time.Since(began).Seconds())), nil
 				}
 			}
 		}}

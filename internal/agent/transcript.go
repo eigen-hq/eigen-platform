@@ -24,6 +24,9 @@ type item struct {
 	// Platform says that the platform wrote a message in the name of a person
 	// who pressed something: no words of theirs (E-1283).
 	Platform bool `json:"platform,omitempty"`
+	// During says that a person's message came in while the run worked: what
+	// they asked before is still under way (E-1701).
+	During bool `json:"during,omitempty"`
 }
 
 // part is text, or a file a person sent (E-209): its ID and name, without
@@ -47,7 +50,7 @@ func itemsOf(m message) []item {
 			return []item{{Type: "compaction", Text: strings.TrimPrefix(m.Text, sumHead)}}
 		}
 		it := text("user")
-		it.Name, it.Platform = m.Name, m.Platform
+		it.Name, it.Platform, it.During = m.Name, m.Platform, m.During
 		for _, f := range m.Files {
 			it.Parts = append(it.Parts, part{MediaType: f.MediaType, Attachment: f.ID, Name: f.Name})
 		}
@@ -102,7 +105,7 @@ func messagesOf(items []item) []message {
 				text.WriteString(p.Text)
 			}
 			if it.Role != "assistant" {
-				out = append(out, message{Role: "user", Name: it.Name, Text: text.String(), Files: files, Platform: it.Platform})
+				out = append(out, message{Role: "user", Name: it.Name, Text: text.String(), Files: files, Platform: it.Platform, During: it.During})
 				continue
 			}
 			if !turn || out[last].Text != "" || len(out[last].Calls) > 0 {
