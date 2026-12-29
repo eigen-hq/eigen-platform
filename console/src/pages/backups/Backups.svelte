@@ -372,7 +372,7 @@
             {#snippet trail()}{#if admin && inCopy.length}<button class="b" onclick={() => ((picked = pick), bring("", "app"))}><Icon name="undo" size={14} />Restore from this night</button>{/if}{/snippet}
           </NightStack>
         {/if}
-        <BackupNights {nights} bind:pick={() => pick, (v) => (picked = v)} />
+        {#if phone.current}<BackupNights {nights} bind:pick={() => pick, (v) => (picked = v)} />{/if}
         {#if night && phone.current}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{told.said}</span></div>{/if}
       {:else}<p class="small pchk">{target && !target.configured ? "Each night shows here once the backups have a place." : d.backups.some(running) ? "The first backup is being made right now." : "The first backup comes as soon as an app runs."}</p>{/if}
     </Fence></section>

@@ -49,17 +49,11 @@ Nobody opens ${title(held)} without a group.
 Choose people ›
   Personen auswählen ›
 
-Each of them was given an app without a group. Tap a face to see which.
-  Sie haben eine App bekommen, ohne dass eine Gruppe im Spiel ist. Tippe auf ein Gesicht, um zu sehen, welche.
-
 ${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "open" : "opens"} ${title(held)}, whatever you set for the groups.
   ${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "dürfen" : "darf"} ${title(held)} öffnen, egal was du für die Gruppen festlegst.
 
 Nobody from outside opens ${title(held)}.
   Niemand von außen darf ${title(held)} öffnen.
-
-Each of them opens only single apps. Tap a face to see which.
-  Sie dürfen nur einzelne Apps öffnen. Tippe auf ein Gesicht, dann siehst du, welche.
 
 changing who may open it
   das Ändern des Zugriffs
