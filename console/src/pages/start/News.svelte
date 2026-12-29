@@ -101,12 +101,12 @@
     {/if}
     {#each broke.slice(0, LINES) as x (x.key)}
       {@const app = d.apps.find((a) => a.name === x.app)}
-      <a href={x.task ? `/agents/${encodeURIComponent(x.task)}` : app ? `/apps/${encodeURIComponent(app.name)}` : "/storage"}>
+      <a href={x.href}>
         {#if app}<AppIcon title={app.title || app.name} mark={markOf(app)} size={28} />{:else}<i class="sign"><Icon name="server" size={15} /></i>{/if}
         <span><b>{x.to ? `${big(x.name)} was down for ${lasted(x.to - x.from)}` : `${big(x.name)} is down`}</b><small>{x.to ? `${big(spanned(x, now))}. It runs again.` : `For ${lasted(now - x.from)} so far.`}</small></span>
       </a>
     {/each}
-    {#if broke.length > LINES}<a href="/changes"><i class="sign"><Icon name="log" size={15} /></i><span><b>{plural(broke.length - LINES, "more outage")}</b></span></a>{/if}
+    {#if broke.length > LINES}<a href="/audit"><i class="sign"><Icon name="log" size={15} /></i><span><b>{plural(broke.length - LINES, "more outage")}</b></span></a>{/if}
     {#if working.length}
       <a href="/agents/{encodeURIComponent(working[0]!.name)}">
         <Mascot mood="think" size={28} ring />
