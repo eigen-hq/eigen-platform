@@ -294,7 +294,7 @@ func TestAssistantInManyApps(t *testing.T) {
 	if says, refused := h.useTool("none", "callAppTool", map[string]any{"name": "erp", "tool": "createDocument", "arguments": near}); refused || !strings.Contains(says, `{"customer":{"name":"Müller"},"lines":[{"price":480,"title":"Painting"}]}`) {
 		t.Errorf("nearly right: %s", says)
 	}
-	if says, refused := h.useTool("none", "callAppTool", map[string]any{"app": "crm", "tool": "createDeal", "arguments": map[string]any{"company": 7}}); !refused || !strings.Contains(says, "companyId is missing") {
+	if says, refused := h.useTool("none", "callAppTool", map[string]any{"app": "crm", "tool": "createDeal", "arguments": map[string]any{"firm": 7}}); !refused || !strings.Contains(says, "companyId is missing") {
 		t.Errorf("app stands for its name: %s", says)
 	}
 	if says, refused := h.useTool("none", "callAppTool", map[string]any{"system": "crm", "tool": "createDeal"}); !refused || !strings.Contains(says, "Call it again with name") {

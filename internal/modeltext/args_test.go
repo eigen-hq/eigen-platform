@@ -76,6 +76,36 @@ func TestArgsWords(t *testing.T) {
 }
 
 // The platform's own tools call the words of a job for.
+// A field under a name that is nearly its own (E-1642).
+func TestArgsNearlyNamed(t *testing.T) {
+	text := map[string]any{"type": "string"}
+	for _, c := range []struct {
+		takes      map[string]any
+		needs      []any
+		closed     bool
+		args, want string
+	}{
+		{map[string]any{"thread": text}, []any{"thread"}, false, `{"thread_id":"t1"}`, `{"thread":"t1"}`},
+		{map[string]any{"companyId": map[string]any{"type": "integer"}}, []any{"companyId"}, false, `{"company":7}`, `{"companyId":7}`},
+		{map[string]any{"thread_id": text}, nil, true, `{"threadId":"t1"}`, `{"thread_id":"t1"}`},
+		// A name for an id, one the tool may know without naming it, one given already, another kind, two that could be meant, another thing.
+		{map[string]any{"companyId": text}, []any{"companyId"}, false, `{"company":"Weber"}`, `{"company":"Weber"}`},
+		{map[string]any{"thread": text}, nil, false, `{"thread_id":"t1"}`, `{"thread_id":"t1"}`},
+		{map[string]any{"thread": text}, []any{"thread"}, false, `{"thread":"t1","thread_id":"t2"}`, `{"thread":"t1","thread_id":"t2"}`},
+		{map[string]any{"thread": map[string]any{"type": "boolean"}}, []any{"thread"}, false, `{"thread_id":1}`, `{"thread_id":1}`},
+		{map[string]any{"thread": text}, []any{"thread"}, false, `{"threadId":"t1","thread_id":"t2"}`, `{"threadId":"t1","thread_id":"t2"}`},
+		{map[string]any{"pa": text}, []any{"pa"}, false, `{"paid":"x"}`, `{"paid":"x"}`},
+	} {
+		schema := map[string]any{"properties": c.takes, "required": c.needs}
+		if c.closed {
+			schema["additionalProperties"] = false
+		}
+		if got := string(Args(schema, json.RawMessage(c.args))); got != c.want {
+			t.Errorf("%s: %s, want %s", c.args, got, c.want)
+		}
+	}
+}
+
 func TestOwnArgs(t *testing.T) {
 	job := map[string]any{"for": map[string]any{"type": "string"}, "operation": map[string]any{"type": "string"}}
 	thing := map[string]any{"name": map[string]any{"type": "string", "description": "The app's name"}}

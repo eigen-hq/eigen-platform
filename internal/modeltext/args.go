@@ -17,7 +17,8 @@ import (
 // written as text, a list's only item without the list, a whole number or
 // true and false in quotes, null for a field that takes none or that there is
 // none of, which says that it is left out (E-937, E-1213), and the words to
-// look for under another of their names (E-1215). Everything else stays as
+// look for under another of their names (E-1215), and an id named nearly as
+// it is (E-1642). Everything else stays as
 // sent, for whoever takes it to judge: "1.200" is one thing in English and another in
 // German, and a number for a postal code has lost its zero.
 func Args(schema map[string]any, args json.RawMessage) json.RawMessage {
@@ -109,6 +110,52 @@ func wordsNamed(props map[string]any, in map[string]any, name string) string {
 	return of
 }
 
+// nearlyNamed is what schema calls a value that in has under name, which it
+// does not know: thread for thread_id or threadId, and the other way round
+// (E-1642), but no words for an id, which may be a name. It is "" when it is not sure: where more than one could be meant,
+// it is given already, it takes another kind of value, or the tool may take a
+// field it does not name and misses none.
+func nearlyNamed(schema, in map[string]any, name string) string {
+	props, _ := schema["properties"].(map[string]any)
+	required, _ := schema["required"].([]any)
+	of := ""
+	for p := range props {
+		if bare(p) != bare(name) {
+			continue
+		}
+		takes, _ := props[p].(map[string]any)
+		_, given := in[p]
+		kind := kindOf(in[name])
+		if of != "" || given || kind == "string" && isID(p) && !isID(name) || !slices.Contains(Kinds(takes), kind) ||
+			schema["additionalProperties"] != false && !slices.Contains(required, any(p)) {
+			return ""
+		}
+		of = p
+	}
+	// Two given that both could be it.
+	for other := range in {
+		if other != name && props[other] == nil && bare(other) == bare(name) {
+			return ""
+		}
+	}
+	return of
+}
+
+// isID tells whether a field's name ends with id, as a word of its own.
+func isID(name string) bool {
+	return len(name) > 2 && (strings.HasSuffix(name, "_id") || strings.HasSuffix(name, "-id") || strings.HasSuffix(name, "Id") || strings.HasSuffix(name, "ID"))
+}
+
+// bare is a field's name without what joins its words, and without the id at
+// its end.
+func bare(name string) string {
+	s := strings.ToLower(strings.NewReplacer("_", "", "-", "", " ", "").Replace(name))
+	if isID(name) {
+		s = strings.TrimSuffix(s, "id")
+	}
+	return s
+}
+
 func decode(raw json.RawMessage) (v any, err error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
@@ -143,7 +190,11 @@ func mend(schema map[string]any, v any) (_ any, mended bool) {
 		for _, name := range slices.Collect(maps.Keys(in)) {
 			has := in[name]
 			p, _ := props[name].(map[string]any)
-			if as := wordsNamed(props, in, name); p == nil && as != "" {
+			as := wordsNamed(props, in, name)
+			if as == "" && p == nil {
+				as = nearlyNamed(schema, in, name)
+			}
+			if p == nil && as != "" {
 				delete(in, name)
 				in[as], name, mended = has, as, true
 				p, _ = props[name].(map[string]any)

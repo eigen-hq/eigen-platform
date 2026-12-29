@@ -23,7 +23,7 @@ def render(manifest, out):
         path = out + file["path"]
         os.makedirs(os.path.dirname(path), exist_ok=True)
         # Its rest comes after half a minute instead of ten.
-        open(path, "w").write(fill(file["content"]).replace("PAGES, REST = 3, 600", "PAGES, REST = 3, 30"))
+        open(path, "w").write(fill(file["content"]).replace("PAGES, REST, QUIET = 3, 600, 60", "PAGES, REST, QUIET = 3, 30, 5"))
     with open(out + "/env", "w") as env:
         for v in image["env"]:
             if v["name"] not in ("CELL_COMPUTER_LOGIN", "CELL_COMPUTER_KNOWN"):
@@ -198,6 +198,13 @@ def watch(site, _):
     ]
 
 
+def busy(site, title):
+    """A page that never stops working, beside what stood still before."""
+    work = "js('setInterval(() => { const t = Date.now(); while (Date.now() - t < 80); }, 90)')\nprint(page_info())"
+    got = play([["browser_exec", {"code": browse(site)[1]["code"] + "\n" + work}]])
+    return [("the page answers", title in got[0], got)]
+
+
 def early(site, _):
     """The browser starts while the AI still thinks, and only for what sounds like a website."""
     def on():
@@ -233,7 +240,7 @@ if __name__ == "__main__":
         sys.exit()
     threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 9999), Model).serve_forever, daemon=True).start()
     bad = 0
-    for what, ok, answer in {"works": works, "watch": watch, "early": early, "without": without}[sys.argv[1]](*sys.argv[2:]):
+    for what, ok, answer in {"works": works, "watch": watch, "early": early, "busy": busy, "without": without}[sys.argv[1]](*sys.argv[2:]):
         print("ok  " if ok else "FAIL", what, "" if ok else f": {str(answer)[:1500]}")
         bad += not ok
     sys.exit(bool(bad))

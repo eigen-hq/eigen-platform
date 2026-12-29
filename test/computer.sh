@@ -91,6 +91,16 @@ front=$(docker exec "$N-computer" sh -c 'curl -s "http://127.0.0.1:$(head -n1 ~/
 [[ "$front" == *"$SITE"* ]] || { echo "FAIL after its rest the browser shows: $front"; exit 1; }
 echo "ok   the page it had open is back in front"
 
+# What a page does goes on when nobody looks: it stands still then, and goes on
+# with the next look (E-1643).
+py /computer.py busy "$SITE" "$TITLE"
+still() { docker exec "$N-computer" sh -c 'ps -eo stat=,args= | grep "[t]ype=renderer" | grep -c "^T"' || true; }
+for _ in $(seq 60); do s=$(still); [ "$s" -gt 0 ] && break; sleep 1.5; done
+[ "$s" -gt 0 ] || { echo "FAIL its pages go on working"; docker exec "$N-computer" ps -eo stat,pcpu,args | cut -c1-120; exit 1; }
+py /computer.py busy "$SITE" "$TITLE"
+[ "$(still)" = 0 ] || { echo "FAIL its pages do not go on"; exit 1; }
+echo "ok   its pages stand still while nobody looks"
+
 py /computer.py early "$SITE" "$TITLE"
 
 docker stop -t 1 "$N-computer" >/dev/null
