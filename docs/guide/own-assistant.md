@@ -35,7 +35,7 @@ By mail, write to its address from your own mail, the one your account has, or y
 - "Prepare me for my meeting with Weber." It tells you who comes, what you last wrote each other and what is open.
 - "What did I promise last week?"
 - "Compare three providers for our phones, with prices." It reads up on the web and recommends one, with its sources.
-- "Turn this price list into an offer for Weber, as a PDF." It makes the file, and you download it from its answer. PDF, Word, Excel and PowerPoint work.
+- "Turn this price list into an offer for Weber, as a PDF." It makes the file, and you download it from its answer. PDF, Word, Excel and PowerPoint work. "Mail it to me" brings it into your mailbox.
 - "How did our sales go this year?" Where numbers say it better, it shows a chart in the answer. Press it to keep it.
 - "Find a table for four near the office on Friday evening." It looks, picks one and asks you before it books.
 - "Tell me when Weber answers", or "when the flight to Lisbon is under 200 euros". It keeps looking and tells you once.
@@ -63,7 +63,7 @@ It takes orders only from you, on your start page and from your mail. The mail s
 
 **Your assistant** shows what only you see:
 
-- **By itself**: what it does regularly, such as the morning brief. **Run now** starts one at once, **Pause** and **Resume** stop it and let it go on, the cross removes it. A new one you ask it for: "every first Monday, list the invoices nobody paid".
+- **By itself**: what it does regularly, such as the morning brief. **Run now** starts one at once and mails you the result, **Pause** and **Resume** stop it and let it go on, the cross removes it. A new one you ask it for: "every first Monday, list the invoices nobody paid".
 - **Its memory**: what it remembers about you and your work. Press a note to correct it or to let it forget, press **Something to remember** to add one.
 - **What it learned**: how it does what came back or what you showed it, such as "this is how I want the weekly report". Press **Details** to read it, the cross to let it forget. To change it, tell it.
 - **Files**: what it made for you and what you gave it, to download or delete.
@@ -98,6 +98,8 @@ Admins see **Everyone's assistants** on the same page: who switched theirs on, i
 - The card says **It cannot reach you**: your account has no mail address any more, and no mailbox. It sleeps, costs nothing and keeps its memory. Press **Say where you read mail**; it is back a minute or two later.
 - You get no answer to a mail: check that you wrote from the address your account has or from your mailbox in the cell. Mail from any other address does not reach it.
 - It says it cannot do something in an app: it has your rights. What you may not do there, it may not either.
+- Something it does by itself did not work: it tried twice. **By itself** says why; press **Run now**, or answer its mail with "Do it now".
+- It says a mail is on its way: your mail app took it, and the other side can still refuse it. Look under Sent in your mail app.
 - It writes that it could not answer: the AI model was out for a moment, or the month's limit is used. Its card shows whether something is wrong; send the mail again later.
 - The card says the limit is used: it waits until next month, or lower use and ask an admin to raise what each may spend.
 

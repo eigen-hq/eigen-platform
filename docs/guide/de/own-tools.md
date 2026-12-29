@@ -1,7 +1,7 @@
 ---
 title: "Gmail, Notion und deine anderen Tools verbinden"
 summary: "Dein Assistent arbeitet auch in den Tools, die du außerhalb der Plattform nutzt: Gmail, Google Calendar, Slack, Notion, Jira, Todoist und rund fünfzig weitere."
-english: ede5dc18c7ef
+english: 86af00549e3e
 ---
 
 Verbinde ein Tool einmal, mit deinem eigenen Konto dort. Ab dann arbeiten alle deine Assistenten darin: der, den du hier eingeschaltet hast, und auch ChatGPT, Claude oder ein anderer, den du verbunden hast. „Was hat Weber zum Angebot geschrieben?“ sucht dann auch in Gmail, und der Überblick am Morgen liest deinen Google Calendar.
@@ -13,7 +13,7 @@ Verbinde ein Tool einmal, mit deinem eigenen Konto dort. Ab dann arbeiten alle d
 
 Die meisten sind sofort bereit, zum Beispiel Notion, Jira, Todoist, Miro, Airtable, Calendly, Mailchimp oder Fireflies. Gmail, Google Calendar, Google Drive und Slack muss ein Admin einmal einrichten (siehe unten).
 
-Ein Tool, das nicht in der Liste steht: Klicke auf **Anderes Tool über seine MCP-Adresse ›** und trage die Adresse aus der Hilfe des Tools ein. Es klappt, wenn das Tool MCP spricht. Figma, Canva und Dropbox gehen noch nicht: Sie lassen nur Programme zu, die auf ihrer eigenen Liste stehen. Eines, das dich zur Anmeldung eines Tools aus der Liste schickt, aber nicht von dessen Hersteller ist, wird abgelehnt: Es käme damit in dein Konto dort.
+Ein Tool, das nicht in der Liste steht: Dein Assistent auf der Plattform kann auf dessen Website arbeiten, anmelden musst du dich dort selbst. Unter der Suche fragst du ihn mit einem Klick danach. Oder klicke auf **Anderes Tool über seine MCP-Adresse ›** und trage die Adresse aus der Hilfe des Tools ein. Es klappt, wenn das Tool MCP spricht. Figma, Canva und Dropbox gehen noch nicht: Sie lassen nur Programme zu, die auf ihrer eigenen Liste stehen. Eines, das dich zur Anmeldung eines Tools aus der Liste schickt, aber nicht von dessen Hersteller ist, wird abgelehnt: Es käme damit in dein Konto dort.
 
 Manche Tools wie GitHub haben keine Anmeldung für Assistenten und nehmen stattdessen einen Schlüssel. Die Seite fragt dann danach: Erstelle einen in deinem Konto dort, meist unter API-Schlüssel oder Zugriffstoken, und trage ihn ein. Dein Assistent darf, was der Schlüssel erlaubt, also gib ihm nur diese Rechte.
 

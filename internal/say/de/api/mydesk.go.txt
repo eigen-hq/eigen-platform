@@ -61,6 +61,12 @@ It was forgotten or got another name in the meantime.
 Look at what it learned now.
   Sieh nach, was er jetzt gelernt hat.
 
+The AI did not answer. Start it again later.
+  Die KI hat nicht geantwortet. Starte es später noch einmal.
+
+It got stuck twice. Start it again.
+  Zweimal hängen geblieben. Starte es noch einmal.
+
 It does not do this any more
   Das macht er nicht mehr
 

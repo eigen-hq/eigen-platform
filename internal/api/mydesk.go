@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -75,6 +76,8 @@ type routine struct {
 	Last     *time.Time `json:"last,omitempty"`
 	// Failed: the last time did not work.
 	Failed bool `json:"failed,omitempty"`
+	// Why says why, and what helps.
+	Why string `json:"why,omitempty" said:"platform"`
 }
 
 // deskCall asks the assistant's program for its desk; status is what it
@@ -297,6 +300,18 @@ type cronJob struct {
 	Next    *time.Time `json:"next_run_at"`
 	Last    *time.Time `json:"last_run_at"`
 	Status  string     `json:"last_status"`
+	Error   string     `json:"last_error"`
+}
+
+// noAnswer: the AI's provider did not answer, or refused.
+var noAnswer = regexp.MustCompile(`(?i)rate.?limit|overloaded|billing|quota|budget|timed? ?out|connection|unreachable|\b(401|402|403|429|5\d\d)\b`)
+
+// why says in plain words why the last run did not work.
+func (j cronJob) why() string {
+	if noAnswer.MatchString(j.Error) {
+		return "The AI did not answer. Start it again later."
+	}
+	return "It got stuck twice. Start it again."
 }
 
 func (j cronJob) view() routine {
@@ -307,6 +322,9 @@ func (j cronJob) view() routine {
 	}
 	if r.Paused {
 		r.Next = nil
+	}
+	if r.Failed {
+		r.Why = j.why()
 	}
 	return r
 }
@@ -390,12 +408,16 @@ func (s *Server) updateRoutine(w http.ResponseWriter, r *http.Request, c *Caller
 	return nil
 }
 
+// byHand goes with a run its person started: they wait for it, so "nothing
+// new" is an answer too, which it keeps to itself on its own schedule.
+const byHand = "Your person started this just now and waits for the result, also when nothing is new, nothing is open or they heard it before. [SILENT] would leave them without an answer."
+
 func (s *Server) runRoutine(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	a, it, err := s.theRoutine(r, c)
 	if err != nil {
 		return err
 	}
-	if err := s.askTalk(r.Context(), a, http.MethodPost, "/api/jobs/"+url.PathEscape(it.ID)+"/run", map[string]any{}, nil); err != nil {
+	if err := s.askTalk(r.Context(), a, http.MethodPost, "/api/jobs/"+url.PathEscape(it.ID)+"/run", map[string]any{"prompt": byHand}, nil); err != nil {
 		return asleep(a, err)
 	}
 	w.WriteHeader(http.StatusNoContent)
