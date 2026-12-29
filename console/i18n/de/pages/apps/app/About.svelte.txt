@@ -181,8 +181,11 @@ How it is set up
 Protection
   Schutz
 
-Data and workings
-  Daten und Technik
+How it is built
+  So ist sie aufgebaut
+
+Everything it works with ›
+  Alles, womit sie arbeitet ›
 
 [$derived] anywhere
   von überall

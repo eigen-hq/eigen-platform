@@ -19,7 +19,7 @@
   import Lines from "../../../ds/page/Lines.svelte";
   import Facts, { type Fact } from "../../../ds/page/Facts.svelte";
   import Dome from "../../../ds/viz/Dome.svelte";
-  import Home from "./Home.svelte";
+  import Built from "./Built.svelte";
   import Limits from "./Limits.svelte";
   import WayIn from "./WayIn.svelte";
   import type { AppPage } from "./page.svelte";
@@ -94,13 +94,16 @@
     ...on(s.sees, () => ({ key: "wiring", icon: "tools", name: "Wiring", is: s.wiring ? plural(s.wiring.links.length, "link") : "what uses it", go: () => s.show("wiring") })),
     ...on(true, () => ({ key: "picture", icon: "map", name: "What belongs to it", is: "as a picture", go: () => s.show("picture") })),
   ]);
+  // What the picture of how it is built does not show already.
+  const DRAWN = ["mail", "ai", "calls", "store", "db", "place", "history", "wiring", "picture"];
+  const rest = $derived([...own, ...look].filter((l) => !DRAWN.includes(l.key)));
   const logs = $derived<Line[]>(on(phone.current && s.admin && s.pods?.length, () => ({ key: "log", icon: "log", name: "Log", is: "what it writes", go: s.openLog })));
   const groups = $derived(
     ([
       ["in", "How one gets in", inside],
       ["set", "How it is set up", own],
       ["safe", "Protection", safe],
-      ["look", "Data and workings", [...logs, ...look]],
+      ["look", "How it is built", [...logs, ...look]],
     ] as [string, string, Line[]][]).filter(([, , lines]) => lines.length),
   );
 </script>
@@ -108,6 +111,10 @@
 {#if phone.current}
   {#each groups as [key, name, lines] (key)}<Lines {name} {lines} />{/each}
 {:else}
+  <section class="dsec wide"><Fence>
+    <div class="top"><h2>How it is built</h2>{#if s.sees}<button class="lk" onclick={() => s.show("wiring")}>Everything it works with ›</button>{/if}</div>
+    <Built {s} />
+  </Fence></section>
   {#if inside.length}
     <section class="dsec wide"><Fence>
       <h2>How one gets in</h2>
@@ -120,15 +127,10 @@
     <Dome layers={shells} onpick={pick} />
     {#if !app.cutOff}<div class="lim"><Limits check={app.malware} bare /></div>{/if}
   </Fence></section>
-  <section class="dsec"><Fence>
-    <h2>Data and workings</h2>
-    <Home {s} />
-    <Facts facts={look.filter((l) => l.key !== "place" && !(l.key === "store" && s.copyOn))} narrow />
-  </Fence></section>
-  {#if own.length}
-    <section class="dsec wide"><Fence>
+  {#if rest.length}
+    <section class="dsec"><Fence>
       <h2>How it is set up</h2>
-      <Facts facts={own} />
+      <Facts facts={rest} narrow />
     </Fence></section>
   {/if}
 {/if}
@@ -139,6 +141,15 @@
     font-size: var(--t-lead);
     font-weight: 600;
     line-height: 1.3;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+  }
+  .top .lk {
+    align-self: start;
+    font-size: var(--t-sm);
   }
   .lim {
     margin-top: var(--s4);

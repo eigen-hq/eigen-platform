@@ -1,7 +1,7 @@
 ---
 title: "Eine App nur für dich nutzen"
 summary: "Betreibe eine App, die nur du nutzt, ohne Genehmigung, und mach sie zur App der Firma, sobald auch andere sie brauchen."
-english: a978942ba3cd
+english: 25718f293c88
 ---
 
 Eine persönliche App nutzt nur du: dein Feedreader, eine Notiz-App oder ein Tool zum Ausprobieren. Niemand sonst kann sie öffnen, niemand genehmigt sie, und sie verschwindet von selbst, wenn du sie nicht mehr nutzt.
@@ -66,7 +66,7 @@ Eine persönliche App, die du 14 Tage nicht geöffnet hast, wird samt Daten entf
 
 Um deine App mit echten Daten auszuprobieren, gib ihr eine Kopie einer Datenbank der Firma. Sie arbeitet mit der Kopie, die Daten der Firma bleiben unberührt.
 
-1. Klicke auf der Seite der App unter **Daten und Technik** auf **Speicher** und dann auf **Daten aus einer anderen App**.
+1. Klicke auf der Seite der App unter **So ist sie aufgebaut** auf **Dateien**, am Handy auf **Speicher**, und dann auf **Daten aus einer anderen App**.
 2. Suche die Datenbank, etwa die des Shops oder des CRM. Bei jeder stehen die Größe und die Zeit des Backups, aus dem die Kopie stammt.
 3. Klicke in ihrer Zeile auf **Einen Admin fragen**.
 
@@ -78,7 +78,7 @@ Die Kopie stammt aus dem letzten Backup, nicht von dieser Minute. Sie kommt als 
 
 Hat deine App eine Datenbank, kannst du ihre Daten mit einem Programm auf deinem Laptop ansehen, etwa DBeaver, TablePlus oder Excel.
 
-1. Klicke auf der Seite der App unter **Daten und Technik** auf **Datenbank** und dann auf **Für ein Programm öffnen**.
+1. Klicke auf der Seite der App unter **So ist sie aufgebaut** auf die Datenbank und dann auf **Für ein Programm öffnen**.
 2. Benenne das Programm, etwa `dbeaver`, und wähle **Darf Daten ändern** nur, wenn es schreiben soll.
 3. Klicke auf **Öffnen**. Wähle den Reiter deines Programms und kopiere, was dort steht. Kopiere das Passwort jetzt, es wird nie wieder gezeigt.
 

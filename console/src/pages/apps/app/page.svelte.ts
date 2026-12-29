@@ -94,8 +94,12 @@ export class AppPage {
   others = $state<S["App"][]>([]);
   plans = $state<S["PendingUpdate"][]>([]);
   places = $state<S["BackupTarget"]["places"]>();
+  /** Where backups go, as its address says. */
+  target = $state("");
   use = $state<S["MappedApp"]["use"]>();
   disk = $state<S["Storage"]["apps"][number]>();
+  /** What it keeps in the cell's object storage, and the machine that has it. */
+  bucket = $state<{ bytes: number; machine: string }>();
   wiring = $state<S["Wiring"]>();
   week = $state<{ use: number[]; down: number[]; peak: number; limit: number; busy: boolean }>();
   bound = $state<S["BoundaryApp"]>();
@@ -206,9 +210,17 @@ export class AppPage {
       ["machines", true, async () => (this.nodes = must(await from.GET("/v0/nodes")))],
       ["the other apps", true, async () => (this.others = must(await from.GET("/v0/apps")))],
       ["planned updates", true, async () => (this.plans = must(await from.GET("/v0/updates")).filter((u) => u.app === name))],
-      ["where backups go", true, async () => (this.places = must(await from.GET("/v0/backup-target")).places)],
+      ["where backups go", true, async () => {
+        const t = must(await from.GET("/v0/backup-target"));
+        this.places = t.places;
+        this.target = t.endpoint ? t.endpoint.replace(/^\w+:\/\//, "").replace(/[:/].*$/, "") : (t.where ?? "");
+      }],
       ["the cell's update settings", true, async () => (this.cellSource = must(await from.GET("/v0/update-settings")).sourceUpdates)],
-      ["how full its disks are", !!a.data, async () => (this.disk = must(await from.GET("/v0/storage")).apps.find((x) => x.app === name))],
+      ["how full its disks are", !!a.data || obj(obj(a.spec).needs).bucket === true, async () => {
+        const d = must(await from.GET("/v0/storage")), kept = d.files?.apps.find((x) => x.app === name)?.bytes;
+        this.disk = d.apps.find((x) => x.app === name);
+        this.bucket = kept ? { bytes: kept, machine: d.files!.machine } : undefined;
+      }],
       ["use", this.admin, async () => (this.use = must(await from.GET("/v0/capabilities")).apps.find((m) => m.app === name)?.use)],
       ["what it is wired to", this.sees, async () => (this.wiring = must(await from.GET("/v0/wiring", { params: { query: { app: name, range: "7d" } } })))],
       ["the last seven days", this.admin, async () => {
