@@ -13,15 +13,21 @@
   let { m, busy, onway, ongive }: { m: Move; busy: boolean; /** Another way in, or a fresh code. */ onway: (way: "code" | "link" | "key") => void; ongive: (body: Give) => void } = $props();
   const c = $derived(m.connect!);
   const google = $derived(m.provider === "google");
-  let went = $state(false);
+  // Which way in was opened, by its own words: the page asks again every few
+  // seconds and gets the same way as a new object, which must not count as a
+  // new one. The link outlasts a reload, since its person comes back to paste.
+  const KEPT = "cell.move.opened";
+  const way = $derived(c.allow ?? c.script ?? c.code ?? c.link ?? "");
+  let opened = $state(sessionStorage.getItem(KEPT) ?? "");
+  const went = $derived(!!way && opened === way);
+  function leave() {
+    opened = way;
+    if (c.link) sessionStorage.setItem(KEPT, c.link);
+  }
   let refused = $state(false);
-  $effect(() => {
-    void c.code;
-    went = false;
-  });
   // The page opens in either case; without the clipboard the value stands there to select.
   function go(value: string) {
-    went = true;
+    leave();
     toClipboard(value).then(() => (refused = false), () => (refused = true));
   }
   // Microsoft ends this sign-in at localhost, in every company: the client it
@@ -56,7 +62,7 @@
       <ol class="steps">
         <Step n={1} state="done" title="The key is here" />
         <Step n={2} state="now" title="Press Authorize" note="Everything on the page is filled in already. It takes Google up to a few minutes to apply it.">
-          <div class="act"><a class="b p" href={c.allow} target="_blank" rel="noopener noreferrer" onclick={() => (went = true)}>Open the page at Google<Icon name="go" size={12} /></a></div>
+          <div class="act"><a class="b p" href={c.allow} target="_blank" rel="noopener noreferrer" onclick={leave}>Open the page at Google<Icon name="go" size={12} /></a></div>
         </Step>
       </ol>
       {#if went}<Notice kind="wait">I look every few seconds and go on by myself.</Notice>{/if}
@@ -105,7 +111,7 @@
       <div class="ds-b first"><b>Sign in with a link</b><span>You need to be an administrator of your company at Microsoft.</span></div>
       <ol class="steps">
         <Step n={1} state={went ? "done" : "now"} title="Sign in at Microsoft" note="After the sign-in that tab shows an error page. That is right: leave it open.">
-          <div class="act"><a class="b" class:p={!went} href={c.link} target="_blank" rel="noopener noreferrer" onclick={() => (went = true)}>Open Microsoft<Icon name="go" size={12} /></a></div>
+          <div class="act"><a class="b" class:p={!went} href={c.link} target="_blank" rel="noopener noreferrer" onclick={leave}>Open Microsoft<Icon name="go" size={12} /></a></div>
         </Step>
         <Step n={2} state={went ? "now" : "later"} title="Paste the address of the error page" note={went ? "Click the address line of that tab, copy all of it and paste it here." : ""}>
           <div class="tab" aria-hidden="true"><div class="bar"><i></i><i></i><i></i><span>{SAMPLE}</span></div><p>This page cannot be reached</p></div>
