@@ -1,9 +1,12 @@
-// Command gen writes internal/modelprices/prices.json from LiteLLM's price
-// list at a pinned commit (E-177): go run ./internal/modelprices/gen <commit>.
+// Command gen writes what AI costs are counted with: rates.json from the
+// European Central Bank's rates of the day (E-935) and, with a commit,
+// prices.json from LiteLLM's price list there (E-177):
+// go run ./internal/modelprices/gen [commit].
 package main
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"fmt"
 	"io"
 	"math"
@@ -15,7 +18,10 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/modelprices"
 )
 
-const raw = "https://raw.githubusercontent.com/BerriAI/litellm/"
+const (
+	raw = "https://raw.githubusercontent.com/BerriAI/litellm/"
+	ecb = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+)
 
 type entry struct {
 	Provider   string   `json:"litellm_provider"`
@@ -164,14 +170,60 @@ func get(url string) ([]byte, error) {
 }
 
 func main() {
-	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: gen <litellm commit>")
+	if len(os.Args) > 2 {
+		fmt.Fprintln(os.Stderr, "usage: gen [litellm commit]")
 		os.Exit(2)
 	}
-	if err := run(os.Args[1]); err != nil {
+	err := rates()
+	if err == nil && len(os.Args) == 2 {
+		err = run(os.Args[1])
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+// Rates reads the bank's file of a day.
+func Rates(file []byte) (modelprices.EuroRates, error) {
+	var x struct {
+		Day struct {
+			Date  string `xml:"time,attr"`
+			Rates []struct {
+				Currency string  `xml:"currency,attr"`
+				Rate     float64 `xml:"rate,attr"`
+			} `xml:"Cube"`
+		} `xml:"Cube>Cube"`
+	}
+	r := modelprices.EuroRates{Source: "ECB statistics", PerEuro: map[string]float64{"EUR": 1}}
+	if err := xml.Unmarshal(file, &x); err != nil {
+		return r, err
+	}
+	r.Date = x.Day.Date
+	for _, c := range x.Day.Rates {
+		r.PerEuro[c.Currency] = c.Rate
+	}
+	if r.Date == "" || r.PerEuro["USD"] <= 0 {
+		return r, fmt.Errorf("no date or no dollar among %d rates: the file format changed?", len(x.Day.Rates))
+	}
+	return r, nil
+}
+
+func rates() error {
+	file, err := get(ecb)
+	if err != nil {
+		return err
+	}
+	r, err := Rates(file)
+	if err != nil {
+		return err
+	}
+	b, err := json.MarshalIndent(r, "", " ")
+	if err != nil {
+		return err
+	}
+	fmt.Printf("%d currencies of %s\n", len(r.PerEuro), r.Date)
+	return os.WriteFile("internal/modelprices/rates.json", append(b, '\n'), 0o644)
 }
 
 func run(commit string) error {

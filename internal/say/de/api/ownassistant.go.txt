@@ -7,9 +7,6 @@ This cell has no mail server of its own, and the assistant talks to you by mail.
 This cell's catalog has no assistant.
   Im Katalog gibt es hier keinen Assistenten.
 
-about 400 MB
-  etwa 400 MB
-
 It starts, which takes a few minutes the first time. It writes you as soon as it runs.
   Er startet. Beim ersten Mal dauert das ein paar Minuten. Sobald er läuft, schreibt er dir.
 

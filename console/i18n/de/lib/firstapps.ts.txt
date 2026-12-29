@@ -1,0 +1,17 @@
+vaultwarden
+  =
+
+Vaultwarden
+  =
+
+paperless
+  =
+
+[name] nextcloud
+  =
+
+erpnext
+  =
+
+ERPNext
+  =

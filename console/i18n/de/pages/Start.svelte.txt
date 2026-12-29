@@ -1,15 +1,6 @@
 the cell
   die Plattform
 
-Vaultwarden
-  =
-
-[title] Paperless-ngx
-  =
-
-Nextcloud
-  =
-
 Still up
   Noch wach
 

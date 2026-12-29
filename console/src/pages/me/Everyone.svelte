@@ -17,6 +17,7 @@
   import Bar from "../../ds/viz/Bar.svelte";
   import Amount from "../ai/Amount.svelte";
   import Day from "./Day.svelte";
+  import { CURRENCY } from "../../lib/spend";
 
   type All = components["schemas"]["AssistantsOverview"];
   type Settings = components["schemas"]["AssistantSettings"];
@@ -68,7 +69,7 @@
 
   const hour = (t: string) => +t.split(":")[0]! + +(t.split(":")[1] ?? 0) / 60;
   const sign = $derived(/^[A-Za-z]{3}$/.test(all?.currency ?? "") ? (new Intl.NumberFormat("en", { style: "currency", currency: all!.currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? "") : "");
-  const fmt = (n: number) => money(n, all?.currency || "USD");
+  const fmt = (n: number) => money(n, all?.currency || CURRENCY);
   const LABEL: Record<All["people"][number]["state"], string> = {
     starting: "Starting",
     running: "Running",

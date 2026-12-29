@@ -228,7 +228,7 @@ malware-index: ## Bring the list of malicious packages that comes with the platf
 	go build -o $(BIN)/source ./cmd/helpers
 	$(BIN)/source malware-file internal/malware/index.gz
 
-model-prices: ## Refresh the model price list from LiteLLM at a commit: make model-prices COMMIT=<sha> (E-177)
+model-prices: ## Refresh the exchange rates (E-935), and the model price list from LiteLLM at a commit: make model-prices COMMIT=<sha> (E-177)
 	go run ./internal/modelprices/gen $(COMMIT)
 
 generate: ## Regenerate deepcopy code and CRDs from api/

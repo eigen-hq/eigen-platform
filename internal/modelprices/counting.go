@@ -1,6 +1,8 @@
 package modelprices
 
 import (
+	_ "embed"
+	"encoding/json"
 	"maps"
 	"math"
 	"path"
@@ -11,16 +13,27 @@ import (
 	"sync"
 )
 
-// perEuro are the euro reference rates of the European Central Bank of
-// 2026-12-18: what one euro is in each currency. A cell asks nobody for
-// newer ones (guardrail 12); margin covers what they move until a release
-// brings the next.
-var perEuro = map[string]float64{
-	"EUR": 1, "USD": 1.0704, "AUD": 1.6548, "BRL": 6.0752, "CAD": 1.5453, "CHF": 0.9293, "CNY": 7.1757, "CZK": 24.5, "DKK": 7.4756,
-	"GBP": 0.83648, "HKD": 8.3868, "HUF": 365.7, "IDR": 19717.36, "ILS": 3.5508, "INR": 98.813, "ISK": 136.4, "JPY": 172.87,
-	"KRW": 1439.74, "MXN": 21.3959, "MYR": 4.4807, "NOK": 10.7, "NZD": 1.9989, "PHP": 68.66, "PLN": 4.4383, "RON": 5.3497,
-	"SEK": 11.283, "SGD": 1.3933, "THB": 36.608, "TRY": 55.0372, "ZAR": 18.9676,
+//go:embed rates.json
+var ratesFile []byte
+
+// EuroRates is the content of rates.json: the euro reference rates of the
+// European Central Bank of one day, what one euro is in each currency.
+type EuroRates struct {
+	Source  string             `json:"source"`
+	Date    string             `json:"date"`
+	PerEuro map[string]float64 `json:"perEuro"`
 }
+
+// perEuro are the rates of the release. A cell asks nobody for newer ones
+// (guardrail 12); margin covers what they move until a release brings the
+// next, by make model-prices.
+var perEuro = func() map[string]float64 {
+	var r EuroRates
+	if err := json.Unmarshal(ratesFile, &r); err != nil {
+		panic("rates.json: " + err.Error()) // built in, and a test reads it
+	}
+	return r.PerEuro
+}()
 
 // margin is what a price in another currency counts more than at the rate
 // of the day it was taken, so that a limit holds when the dollar rises.
