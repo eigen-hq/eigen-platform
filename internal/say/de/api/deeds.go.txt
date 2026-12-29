@@ -4,6 +4,16 @@ Leave the budget for AI as it is
 Nothing changes.
   Es ändert sich nichts.
 
+this figure of your assistant
+  diese Figur deines Assistenten
+
+// {called}: this figure of your assistant
+Delete {~called}
+  {called} löschen
+
+It is gone for good, with everything it learned to do. If your assistant wears it, it looks as before.
+  Sie ist endgültig weg, mit allem, was sie gelernt hat. Trägt dein Assistent sie gerade, sieht er wieder aus wie vorher.
+
 Ask your host for one more machine
   Bei deinem Hosting-Anbieter einen weiteren Server anfragen
 
@@ -42,16 +52,6 @@ Delete the file “{name}” of your assistant
 
 It is gone for good, and what your assistant already sent of it stays sent.
   Sie ist endgültig weg. Was dein Assistent schon verschickt hat, bleibt verschickt.
-
-this figure of your assistant
-  diese Figur deines Assistenten
-
-// {called}: this figure of your assistant
-Delete {~called}
-  {called} löschen
-
-It is gone for good, with everything it learned to do. If your assistant wears it, it looks as before.
-  Sie ist endgültig weg, mit allem, was sie gelernt hat. Trägt dein Assistent sie gerade, sieht er wieder aus wie vorher.
 
 Have the figure of your assistant no longer do this
   Der Figur deines Assistenten das wieder abgewöhnen

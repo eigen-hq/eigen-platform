@@ -16,7 +16,7 @@ addMyCompany
 addMyFigure
   Dem eigenen Assistenten eine eigene Figur geben
 addMyFigureScene
-  Der Figur des eigenen Assistenten etwas Neues beibringen
+  Etwas Neues zur Figur des eigenen Assistenten hinzufügen
 adjustDeploy
   Die Einrichtung von {on} anpassen
   Die Einrichtung von der Plattform anpassen
@@ -202,7 +202,7 @@ deleteGroup
 deleteMyFigure
   Eine Figur des eigenen Assistenten löschen
 deleteMyFigureScene
-  Der Figur des eigenen Assistenten etwas wieder abgewöhnen
+  Etwas von der Figur des eigenen Assistenten entfernen
 deleteNote
   Eine Notiz vergessen
 deleteTask
@@ -509,7 +509,7 @@ resumeUpdate
   Das Update von {on} fortsetzen
   Das Update von der Plattform fortsetzen
 retryMyFigure
-  Eine Figur des eigenen Assistenten weiter erstellen
+  Das Erstellen einer Figur des eigenen Assistenten fortsetzen
 runAppCommand
   Einen Befehl in {on} ausführen
   Einen Befehl in der Plattform ausführen
