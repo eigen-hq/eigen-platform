@@ -318,8 +318,19 @@ const (
 	helperTakes = 512 << 20
 )
 
-// buildTakes is what BuildKit takes at least while it builds an app.
-const buildTakes = 512 << 20
+// What BuildKit takes at least while it builds an app, and what it may take: as
+// much as really lies idle when it begins, so that nothing else has to go for
+// it, and in any case enough for a website (E-1259).
+const (
+	buildTakes = 512 << 20
+	buildLeast = 1 << 30
+	buildMost  = 4 << 30
+)
+
+// buildPatience is how long a build that ran out of memory waits for more. What
+// passes, a backup or another build, is over by then; the rest of the machine
+// is taken for good.
+const buildPatience = time.Hour
 
 // sandboxOverhead is what the sandbox takes beside a pod's containers, as the
 // cell adds it to each (deploy/base/sandbox.yaml).
@@ -389,8 +400,9 @@ func daemonHost(d *cellv1.Deploy) string {
 // never the cell's registry: anyone there reads the images of apps/, which
 // hold the company's code, so no build bases an image on another app's.
 // Its Job, which alone reaches the registry, runs nothing of the source:
-// it sends the source over the connection and takes the image back.
-func (b *Builder) buildDaemon(d *cellv1.Deploy) *corev1.Pod {
+// it sends the source over the connection and takes the image back. most is the
+// memory it may take.
+func (b *Builder) buildDaemon(d *cellv1.Deploy, most int64) *corev1.Pod {
 	l := map[string]string{buildDaemonLabel: buildDaemonApp, cellv1.LabelDeploy: d.Name}
 	return &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: buildDaemonName(d), Namespace: buildNamespace, Labels: l},
@@ -423,9 +435,8 @@ func (b *Builder) buildDaemon(d *cellv1.Deploy) *corev1.Pod {
 				SecurityContext: &corev1.SecurityContext{},
 				// It asks for little, so it finds a place on a server whose
 				// memory is all promised and not all used; buildRoom sees
-				// that what it takes is really there (E-1249). The limit lets
-				// a build take more when it is free.
-				Resources:                memory(helperAsks, 4<<30),
+				// that what it takes is really there (E-1249).
+				Resources:                memory(helperAsks, most),
 				TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
 			}},
 			Volumes: []corev1.Volume{{Name: "buildkit", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: ptr(resource.MustParse("8Gi"))}}}},
@@ -820,6 +831,11 @@ func outOfMemory(p corev1.Pod) bool {
 	})
 }
 
+// ranOut is what a build says that ran out of memory without being ended for
+// it: Node, Java and .NET take only a part of what a machine has and give up
+// at that, and Linux tells 137 of a program that was killed.
+var ranOut = regexp.MustCompile(`(?i)heap out of memory|OutOfMemory(Error|Exception)|cannot allocate memory|exit code: 137\b`)
+
 // build builds the started app's image and records its install: the
 // image by digest from the cell's registry, on the machines it was
 // built for.
@@ -828,7 +844,7 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		return r.fail(d, "This cell has no builder.")
 	}
 	// The build's BuildKit, unless its Job ended already.
-	daemon := r.Builder.buildDaemon(d)
+	daemon := r.Builder.buildDaemon(d, buildLeast)
 	var job batchv1.Job
 	err := r.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: buildJobName(d)}, &job)
 	if client.IgnoreNotFound(err) != nil {
@@ -847,7 +863,8 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	// Both parts run at once, each in a sandbox, so nothing starts before
 	// there is room for both: the first would hold its memory and wait for
 	// the second, which waits for that memory (E-1240).
-	needs := buildTakes + cell.PodMemory(&corev1.Pod{Spec: work.Spec.Template.Spec}) + 2*sandboxOverhead
+	beside := cell.PodMemory(&corev1.Pod{Spec: work.Spec.Template.Spec}) + 2*sandboxOverhead
+	needs := max(buildTakes, d.Status.BuildMemory) + beside
 	building := func() { r.to(d, cellv1.DeployBuild, "The platform builds the image of "+d.Spec.Start.Name+".") }
 	var runs corev1.Pod
 	err = r.Get(ctx, client.ObjectKeyFromObject(daemon), &runs)
@@ -855,11 +872,40 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		return ctrl.Result{}, err
 	}
 	gone := err != nil
-	switch {
-	case began && !is(batchv1.JobComplete) && (gone || runs.DeletionTimestamp != nil || stoppedFromOutside(runs)):
-		// Its BuildKit made room for an app, or went with the machine's
-		// power: what its Job says of that is no failure of the source.
+	// more has the build begin again once there is twice the memory: there was
+	// no more at the time, and it would run into the same end. That is noted
+	// before its parts go.
+	more := func() (ctrl.Result, error) {
 		building()
+		if had := buildMay(&runs); d.Status.BuildMemory <= had {
+			d.Status.BuildMemory = min(2*had, buildMost)
+			return ctrl.Result{RequeueAfter: time.Second}, nil
+		}
+		return ctrl.Result{RequeueAfter: 5 * time.Second}, r.stopJobs(ctx, d)
+	}
+	ranShort := func() string {
+		return "The build ran out of memory: it may take " + health.Size(float64(buildMay(&runs))) + "."
+	}
+	switch {
+	case began && !ended && outOfMemory(runs):
+		// Its Job does not notice: nobody closes the connection of a sandbox
+		// that was killed.
+		if buildMay(&runs) < buildMost {
+			return more()
+		}
+		res, err := r.unbuilt(ctx, d, ranShort())
+		if err != nil {
+			return res, err
+		}
+		return res, r.stopJobs(ctx, d)
+	case began && !is(batchv1.JobComplete) && (gone || runs.DeletionTimestamp != nil || stoppedFromOutside(runs) || !ended && !buildsNow(&runs)):
+		// Its BuildKit made room for an app, or went with the machine's
+		// power: what its Job says of that is no failure of the source. Next
+		// time all it may take has to be there.
+		building()
+		if !gone {
+			d.Status.BuildMemory = max(d.Status.BuildMemory, buildMay(&runs))
+		}
 		return ctrl.Result{RequeueAfter: 5 * time.Second}, r.anew(ctx, d, &job)
 	case !began && runs.DeletionTimestamp != nil:
 		// The one before still ends, under the same name.
@@ -867,13 +913,32 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
 	case gone:
 		if !ended {
-			if free, ok, err := r.buildRoom(ctx, d, needs); err != nil {
+			if d.Status.BuildWaits == nil {
+				d.Status.BuildWaits = ptr(metav1.NewTime(r.now()))
+			}
+			waited := r.now().Sub(d.Status.BuildWaits.Time)
+			if busy, err := r.backupRuns(ctx); err != nil {
 				return ctrl.Result{}, err
-			} else if ok && free < needs {
+			} else if busy && waited < turnFor {
+				r.to(d, cellv1.DeployBuild, "Waiting for a running backup to finish.")
+				return ctrl.Result{}, nil
+			}
+			free, other, ok, err := r.buildRoom(ctx, d, beside)
+			switch {
+			case err != nil:
+				return ctrl.Result{}, err
+			case ok && free < needs && other != "":
+				r.to(d, cellv1.DeployBuild, "Waiting for the build of "+other+" to finish.")
+				return ctrl.Result{}, nil
+			case ok && free < needs && d.Status.BuildMemory > 0 && waited > buildPatience:
+				return r.unbuilt(ctx, d, "The build needs "+health.Size(float64(needs))+" of memory, and the first machine has less free. Pause an app and deploy it again.")
+			case ok && free < needs:
 				building()
 				d.Status.NeedsMemory = needs
 				return ctrl.Result{}, nil
 			}
+			d.Status.BuildWaits = nil
+			daemon = r.Builder.buildDaemon(d, min(max(free-beside, buildLeast, d.Status.BuildMemory), buildMost))
 			if err := controllerutil.SetControllerReference(d, daemon, r.Scheme(), controllerutil.WithBlockOwnerDeletion(false)); err != nil {
 				return ctrl.Result{}, err
 			}
@@ -890,8 +955,9 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		if why == "" { // the scheduler has not looked at it yet
 			return ctrl.Result{RequeueAfter: 2 * time.Second}, nil
 		}
+		// Another build would wait for this one meanwhile.
 		d.Status.NeedsMemory = needs
-		return ctrl.Result{}, nil
+		return ctrl.Result{}, r.stopJobs(ctx, d)
 	}
 	done, msg, err := r.runJob(ctx, d, work)
 	if !done && err == nil && d.Status.NeedsMemory > 0 {
@@ -910,8 +976,11 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		}
 		return r.fail(d, "The part of the platform that builds apps did not start, three times in a row. Your app is not the cause, and nothing is lost. Deploy it again in a while.")
 	case err != nil && done:
-		if outOfMemory(runs) {
-			msg += "\nThe build ran out of memory: it may take " + health.Size(float64(daemon.Spec.Containers[0].Resources.Limits.Memory().Value())) + "."
+		if outOfMemory(runs) || ranOut.MatchString(msg) {
+			if buildMay(&runs) < buildMost {
+				return more()
+			}
+			msg += "\n" + ranShort()
 		}
 		res, err := r.unbuilt(ctx, d, msg)
 		if err != nil {
@@ -1049,19 +1118,42 @@ func builtVersion(d *cellv1.Deploy, digest string) string {
 	return "sha256-" + strings.TrimPrefix(digest, "sha256:")[:12]
 }
 
+// buildMay is the memory a build's BuildKit may take.
+func buildMay(p *corev1.Pod) int64 {
+	return p.Spec.Containers[0].Resources.Limits.Memory().Value()
+}
+
+// buildsNow tells whether p is the BuildKit of a build that has not ended.
+func buildsNow(p *corev1.Pod) bool {
+	return p.Labels[buildDaemonLabel] == buildDaemonApp && p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed
+}
+
+// backupRuns tells whether a backup of an app runs, which begins when no build
+// does either (backup_turn.go): on a small machine the two together leave
+// Kubernetes itself without memory (E-1259).
+func (r *DeployReconciler) backupRuns(ctx context.Context) (bool, error) {
+	var all cellv1.BackupList
+	if err := r.List(ctx, &all); err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(all.Items, func(b cellv1.Backup) bool {
+		return b.Status.Phase == cellv1.RunRunning && b.Status.StartedAt != nil && r.now().Sub(b.Status.StartedAt.Time) < turnFor
+	}), nil
+}
+
 // buildRoom is how much memory a build of d finds on the machine builds run
 // on; not ok when none takes pods, which the scheduler says itself. Another
-// build counts with needs, also one that began a moment ago and has taken
-// nothing yet.
-func (r *DeployReconciler) buildRoom(ctx context.Context, d *cellv1.Deploy, needs int64) (free int64, ok bool, err error) {
+// build counts with all it may take, beside its own Job's beside, and other is
+// what it builds: two that began together took what was there for one (E-1259).
+func (r *DeployReconciler) buildRoom(ctx context.Context, d *cellv1.Deploy, beside int64) (free int64, other string, ok bool, err error) {
 	var nodes corev1.NodeList
 	if err := r.Reader.List(ctx, &nodes); err != nil {
-		return 0, false, err
+		return 0, "", false, err
 	}
 	first := slices.IndexFunc(nodes.Items, func(n corev1.Node) bool { _, is := n.Labels[serverLabel]; return is })
 	var pods corev1.PodList
 	if err := r.Reader.List(ctx, &pods); err != nil || first < 0 {
-		return 0, false, err
+		return 0, "", false, err
 	}
 	var others int64
 	for i := range pods.Items {
@@ -1072,16 +1164,24 @@ func (r *DeployReconciler) buildRoom(ctx context.Context, d *cellv1.Deploy, need
 		if p.Spec.NodeName == "" {
 			p.Spec.NodeName = nodes.Items[first].Name
 		}
-		if p.Labels[buildDaemonLabel] == buildDaemonApp && p.Name != buildDaemonName(d) && p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed {
-			others += needs
+		if p.Name != buildDaemonName(d) && buildsNow(p) {
+			others += buildMay(p) + beside
+			var of cellv1.Deploy
+			if err := r.Get(ctx, client.ObjectKey{Name: p.Labels[cellv1.LabelDeploy]}, &of); client.IgnoreNotFound(err) != nil {
+				return 0, "", false, err
+			}
+			other = "another app"
+			if of.Spec.Start != nil {
+				other = of.Spec.Start.Name
+			}
 		}
 	}
 	m, err := room.Read(ctx, r.Reader, machineRoom(nodes.Items, pods.Items))
 	if err != nil {
-		return 0, false, err
+		return 0, "", false, err
 	}
 	free, ok = m.ForStep(others)
-	return free, ok, nil
+	return free, other, ok, nil
 }
 
 // stopJobs ends a cancelled deploy's fetch, build and checks.

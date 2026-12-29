@@ -1,7 +1,7 @@
 ---
 title: "Eine eigene App installieren"
 summary: "Betreibe eine App, die nicht im Katalog steht, aus einem Repository, einem Image, einem Archiv, einer Compose-Datei oder einem Manifest."
-english: 455f042e352b
+english: 0f2a18e1612a
 ---
 
 Auch eine App, die nicht im Katalog steht, kann hier laufen, etwa ein selbst entwickeltes Tool oder eine Open-Source-App: Die Plattform liest sie, bereitet sie vor, zeigt dir, was sie bekommt, und installiert sie, wenn du zustimmst.
@@ -40,7 +40,7 @@ Ergebnis: Die Plattform installiert die App und prüft, ob sie unter ihrer Adres
 - Die Installation schlägt fehl: Ihre Seite sagt, welcher Schritt es war, warum, und was du tun kannst: einen der vorgeschlagenen Wege noch einmal versuchen, dem Agenten sagen, was er ändern soll, oder Ops fragen.
 - Die Installation ist gestoppt: Sie bringt ein als schädlich bekanntes Paket mit. Siehe Anleitung: Was bei einem schädlichen Paket zu tun ist.
 - Die Installation wartet: Es fehlt noch ein Geheimnis. Gib es ein.
-- Auf ihrer Seite steht, **wartet auf freien Arbeitsspeicher**: Eine App vorzubereiten braucht auf dem ersten Server ein paar Minuten lang Arbeitsspeicher, und dort ist gerade keiner frei. Es geht von selbst weiter, sobald welcher da ist, und nichts Fertiges geht verloren. Damit es schneller geht, pausiere die App, die die Seite nennt, ihre Daten bleiben. Ein weiterer Server hilft hier nicht, weil diese Arbeit auf dem ersten läuft.
+- Auf ihrer Seite steht, **wartet auf freien Arbeitsspeicher**: Eine App vorzubereiten braucht auf dem ersten Server ein paar Minuten lang Arbeitsspeicher, und dort ist gerade keiner frei. Es geht von selbst weiter, sobald welcher da ist, und nichts Fertiges geht verloren. Damit es schneller geht, pausiere die App, die die Seite nennt, ihre Daten bleiben. Ein weiterer Server hilft hier nicht, weil diese Arbeit auf dem ersten läuft. Reicht der Platz nur für einen Build, beginnt der nächste danach, und ein Build und ein Backup warten aufeinander.
 - Die Installation wartet beim Prüfen, weil die Adresse noch kein Zertifikat hat: Die App läuft, aber Let's Encrypt hat das Zertifikat noch nicht ausgestellt, oft weil das Wochenlimit der Domain aufgebraucht ist. An der App liegt es nicht. Ist das Zertifikat da, wird die Installation von selbst fertig, zur genannten Zeit. Der Agent wird nicht gefragt, weil kein Manifest das behebt. Verschwindet die App in der Zwischenzeit, schlägt die Installation mit derselben Ursache fehl.
 - Die Quelle ist zu groß: Teile die App auf oder lass weg, was sie nicht braucht.
 - Im Log der App steht eine Verbindung mit Zeitüberschreitung: Sie braucht einen weiteren Port ins Internet (Anleitung: Einer App Zugriff auf ein Gerät im Büro geben).

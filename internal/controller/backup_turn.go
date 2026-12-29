@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -18,8 +19,12 @@ const (
 	turnForAwaited = 2 * time.Minute
 )
 
-// inTurn starts what a backup says while it waits for another one.
-const inTurn = "waiting for the backup of "
+// inTurn starts what a backup says while it waits for another one, and
+// afterBuild is what it says while it waits for a build.
+const (
+	inTurn     = "waiting for the backup of "
+	afterBuild = "waiting for an app that is being built"
+)
 
 // awaited tells whether somebody waits for the backup: a change that begins
 // with it, or who pressed Back up now on the app's page. The rest is the
@@ -28,11 +33,13 @@ func awaited(b *cellv1.Backup) bool {
 	return b.Spec.Reason == preChange || strings.HasPrefix(b.Spec.Reason, cellv1.BackupByHand) && b.Labels[cellv1.LabelBatch] == ""
 }
 
-// turn says which backup this one waits for before it starts, "" for none.
+// turn says what this backup waits for before it starts, "" for nothing.
 // Each one makes its database write out what changed and close its log, and
 // starts a pod: all of a cell's apps at once kept its first disk so busy that
 // Kubernetes lost its own database for a moment (E-1255). One starts after the
-// other, and what somebody waits for stands in a line of its own.
+// other, and what somebody waits for stands in a line of its own. A build that
+// runs is waited for as long: with a backup beside it a small machine has no
+// memory left for Kubernetes itself (E-1259).
 func (p *backupPass) turn(ctx context.Context) (string, error) {
 	var all cellv1.BackupList
 	if err := p.List(ctx, &all, client.UnsafeDisableDeepCopy); err != nil {
@@ -59,12 +66,22 @@ func (p *backupPass) turn(ctx context.Context) (string, error) {
 			return inTurn + called(ctx, p, o.Spec.App), nil
 		}
 	}
+	var pods corev1.PodList
+	if err := p.List(ctx, &pods, client.InNamespace(buildNamespace), client.MatchingLabels{buildDaemonLabel: buildDaemonApp}); err != nil {
+		return "", err
+	}
+	for i := range pods.Items {
+		if b := &pods.Items[i]; buildsNow(b) && p.now().Sub(b.CreationTimestamp.Time) < limit {
+			return afterBuild, nil
+		}
+	}
 	return "", nil
 }
 
-// waitsForTurn tells whether the backup starts as soon as another one ended.
+// waitsForTurn tells whether the backup starts as soon as another one, or a
+// build, ended.
 func waitsForTurn(b *cellv1.Backup) bool {
-	return b.Status.Phase == cellv1.RunPending && strings.HasPrefix(b.Status.Message, inTurn)
+	return b.Status.Phase == cellv1.RunPending && (strings.HasPrefix(b.Status.Message, inTurn) || b.Status.Message == afterBuild)
 }
 
 // outdated tells whether nobody wants the backup any more now that it could

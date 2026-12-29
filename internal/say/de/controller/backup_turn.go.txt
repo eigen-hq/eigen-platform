@@ -1,2 +1,5 @@
 waiting for the backup of {called}
   wartet auf das Backup von {called}
+
+waiting for an app that is being built
+  wartet, bis eine App fertig gebaut ist

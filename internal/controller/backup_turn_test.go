@@ -62,6 +62,25 @@ func TestBackupsTakeTurns(t *testing.T) {
 		}
 		return got
 	}
+	// What is built has the memory a backup would need (E-1259).
+	build := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: "deploy-1-buildkitd", CreationTimestamp: metav1.NewTime(now.Add(-turnForAwaited)),
+		Labels: map[string]string{buildDaemonLabel: buildDaemonApp}}}
+	if err := c.Create(ctx, build); err != nil {
+		t.Fatal(err)
+	}
+	var waits cellv1.Backup
+	if got := look("crm-1"); got["crm-1"] != afterBuild {
+		t.Errorf("beside a build: %v", got)
+	} else if err := c.Get(ctx, client.ObjectKey{Name: "crm-1"}, &waits); err != nil || !waitsForTurn(&waits) {
+		t.Errorf("an update of the platform would begin before it: %v", err)
+	}
+	if got := look("chat-1"); got["chat-1"] != "Running" {
+		t.Errorf("somebody waits two minutes for a build at most: %v", got)
+	}
+	build.Status.Phase = corev1.PodSucceeded
+	if err := c.Status().Update(ctx, build); err != nil {
+		t.Fatal(err)
+	}
 	want := map[string]string{"crm-1": "Running", "shop-1": "waiting for the backup of CRM", "wiki-1": "waiting for the backup of CRM", "chat-1": "Running", "forge-1": "waiting for the backup of CHAT"}
 	if got := look(all...); !maps.Equal(got, want) {
 		t.Fatalf("at first %v", got)

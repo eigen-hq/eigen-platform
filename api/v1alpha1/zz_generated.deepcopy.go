@@ -2174,6 +2174,10 @@ func (in *DeployStatus) DeepCopyInto(out *DeployStatus) {
 		*out = new(DeployBase)
 		**out = **in
 	}
+	if in.BuildWaits != nil {
+		in, out := &in.BuildWaits, &out.BuildWaits
+		*out = (*in).DeepCopy()
+	}
 	if in.Malware != nil {
 		in, out := &in.Malware, &out.Malware
 		*out = new(MalwareCheck)
