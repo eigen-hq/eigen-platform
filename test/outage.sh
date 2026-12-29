@@ -17,6 +17,8 @@
 #             machine has, for ten minutes, and all the processes it can have
 #   build     an app of one's own is built: its build has to make room for
 #             another app, and the power goes while it begins again
+#   builds    two apps of one's own are built at once, and everything is backed
+#             up, on a machine with memory left for one build
 #   broken    the app's database is destroyed, and someone brings the app back
 #             from its backup
 #   second    a second machine, which the app runs on, loses its power and comes
@@ -32,7 +34,7 @@ set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 source "$(dirname "$0")/second.sh"
 shift
-parts=${*:-older crowded parts power target database disk full damaged failing memory build broken}
+parts=${*:-older crowded parts power target database disk full damaged failing memory build builds broken}
 fail_more() {
   df -h /
   kc get configmap -n cell-system cell-health -o jsonpath='{.data}' | head -c 6000
@@ -555,6 +557,81 @@ OWN
   back 15 "after a build was stopped twice"
 }
 
+# own_app <name> <MB> has an app of one's own built that takes so much memory for
+# a minute while it is, and prints its deploy.
+own_app() {
+  local d
+  mkdir -p "$work/$1"
+  cat >"$work/$1/Dockerfile" <<OWN
+FROM public.ecr.aws/docker/library/busybox:1.37
+RUN --mount=type=tmpfs,target=/t dd if=/dev/zero of=/t/$1 bs=1M count=$2 && sleep 60
+RUN mkdir /www && echo hello >/www/index.html
+USER 1000
+EXPOSE 8080
+CMD ["httpd", "-f", "-p", "8080", "-h", "/www"]
+OWN
+  tar -czf "$work/$1.tar.gz" -C "$work/$1" Dockerfile
+  d=$(person ask POST "/v0/deploys/upload?file=$1.tar.gz" "@$work/$1.tar.gz") || fail "the files of $1 are not taken"
+  python3 -c 'import json,sys; print(json.loads(sys.argv[1])["name"])' "$d"
+}
+builds_at_once() {
+  log "two apps are built at once, on a machine with memory for one"
+  local node one two big left was batch t0
+  says() { kc get deploys.cell.internal "$1" -o jsonpath="{.status.$2}"; }
+  stage() { [ "$(says "$1" stage)" = "$2" ]; }
+  node=$(kc get nodes -l node-role.kubernetes.io/control-plane -o jsonpath='{.items[0].metadata.name}')
+  # In MiB: what the kubelet has left, and where it begins to stop pods.
+  left() { kc get --raw "/api/v1/nodes/$node/proxy/stats/summary" | python3 -c 'import json,sys; print(json.load(sys.stdin)["node"]["memory"]["availableBytes"] >> 20)'; }
+  line=$(awk '$1 == "MemTotal:" {m = $2 / 1024 * 0.04; if (m < 256) m = 256; if (m > 1024) m = 1024; printf "%d", 2 * m}' /proc/meminfo)
+  one=$(own_app one 1000) two=$(own_app two 1000) big=$(own_app big 2000)
+  for d in "$one" "$two" "$big"; do within 10 "the app's files are not understood" stage "$d" Understood; done
+  # As on a small machine: the rest of the memory is somebody else's for good.
+  left=$(left)
+  [ "$left" -gt $((line + 1500)) ] || fail "only $left MiB are left to begin with"
+  systemd-run -q --collect -u outage-holder -p LimitMEMLOCK=infinity python3 -c '
+import ctypes, sys, time
+a = bytearray(b"x") * (int(sys.argv[1]) << 20)
+ctypes.CDLL(None).mlockall(3)
+time.sleep(36000)' $((left - line - 1500))
+  sleep 90 # until the cell knows
+  echo "left: $(left) MiB, the machine stops pods below $line"
+  storage() { kc -n longhorn-system get pods -o json | python3 -c '
+import json, sys
+for p in json.load(sys.stdin)["items"]:
+    print(p["metadata"]["name"], [c["restartCount"] for c in p["status"].get("containerStatuses", [])])' | sort; }
+  was=$(critical; storage)
+  t0=$(date -u +%FT%TZ)
+  for d in "$one" "$two"; do person ask POST "/v0/deploys/$d/start" "{\"name\":\"$([ "$d" = "$one" ] && echo one || echo two)\",\"mode\":\"personal\"}" >/dev/null || fail "the app cannot be started"; done
+  begun() { kc -n cell-build get pods -l app.kubernetes.io/name=cell-build-daemon -o jsonpath='{.items[*].metadata.name}' | grep -q .; }
+  within 15 "nothing is built" begun
+  sleep 20
+  batch=$(person ask POST /v0/backups '{"apps":["umami"]}') || fail "the backup could not be asked for"
+  (while sleep 10; do echo "$(date -u +%T) left $(left) swap $(awk '$1=="SwapTotal:"{t=$2} $1=="SwapFree:"{f=$2} END{printf "%d", (t-f)/1024}' /proc/meminfo) builds: $(kc -n cell-build get pods -l app.kubernetes.io/name=cell-build-daemon -o jsonpath='{range .items[*]}{.metadata.name}={.status.phase}/{.spec.containers[0].resources.limits.memory} {end}') one: $(says "$one" summary) two: $(says "$two" summary) backup: $(kc get backups.cell.internal -o jsonpath='{range .items[*]}{.status.phase} {.status.message}; {end}' | tail -c 120)"; done) >"$work/builds.log" 2>&1 &
+  watcher=$!
+  works_on 5
+  within 15 "the first app is not there" stage "$one" Ready
+  within 15 "the second app is not there" stage "$two" Ready
+  kill "$watcher" || true
+  cat "$work/builds.log"
+  noted() { person ask GET "/v0/backups?batch=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["batch"])' "$batch")" | python3 -c 'import json,sys; b=json.load(sys.stdin); sys.exit(not b or any(x["phase"] != "Completed" for x in b))'; }
+  within 10 "the backup does not complete" noted
+  kc get events -A --field-selector reason=Evicted -o json | python3 -c '
+import json, sys
+bad = [e["metadata"]["namespace"] + "/" + e["involvedObject"]["name"] for e in json.load(sys.stdin)["items"] if (e.get("lastTimestamp") or e["metadata"]["creationTimestamp"]) >= sys.argv[1]]
+print("stopped for memory:", bad)
+sys.exit(bool(bad))' "$t0" || fail "something had to go for the builds"
+  diff <(echo "$was") <(critical; storage) || fail "a part everybody needs was stopped"
+  log "a build takes more memory than there is, and gets it once there is"
+  person ask POST "/v0/deploys/$big/start" '{"name":"big","mode":"personal"}' >/dev/null || fail "the app cannot be started"
+  lacks() { [ -n "$(says "$big" buildMemory)" ] && [ -n "$(says "$big" needsMemory)" ]; }
+  within 15 "a build that ran out of memory does not wait for more" lacks
+  says "$big" summary
+  signs_in >/dev/null || fail "nobody can sign in beside it"
+  systemctl stop outage-holder
+  within 20 "the build does not begin again once there is memory" stage "$big" Ready
+  back 15 "after three apps were built"
+}
+
 app_broken() {
   log "the app's database is destroyed"
   local c
@@ -653,6 +730,7 @@ for part in $parts; do
   failing) disks_fail ;;
   memory) memory_short ;;
   build) build_stops ;;
+  builds) builds_at_once ;;
   broken) app_broken ;;
   second)
     second_dies
