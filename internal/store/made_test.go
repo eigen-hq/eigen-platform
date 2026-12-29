@@ -9,7 +9,7 @@ import (
 )
 
 type made interface {
-	StartMade(ctx context.Context, m Made, most int) (bool, error)
+	StartMade(ctx context.Context, m Made, may func(others []Made) error) error
 	NoteMade(ctx context.Context, id, model, job string, micros int64) error
 	EndMade(ctx context.Context, m Made, model string, data []byte) (bool, error)
 	MadeOf(ctx context.Context, id string, whole bool) (Made, []byte, error)
@@ -28,14 +28,30 @@ func testMade(t *testing.T, db made) {
 	ctx := t.Context()
 	start := func(id, account string) bool {
 		t.Helper()
-		ok, err := db.StartMade(ctx, Made{ID: id, Account: account, Owner: "lea", Kind: "image", Model: "one/a", Micros: 5}, 2)
-		if err != nil {
+		enough := errors.New("enough")
+		err := db.StartMade(ctx, Made{ID: id, Account: account, Owner: "lea", Kind: "image", Model: "one/a", Micros: 5}, func(others []Made) error {
+			n := 0
+			for _, o := range others {
+				if o.Account == account && o.Micros == 5 {
+					n++
+				}
+			}
+			if n >= 2 {
+				return enough
+			}
+			return nil
+		})
+		if err != nil && !errors.Is(err, enough) {
 			t.Fatal(err)
 		}
-		return ok
+		return err == nil
 	}
 	if !start("1", "app-a") || !start("2", "app-a") || start("3", "app-a") || !start("4", "app-b") {
 		t.Fatal("two at once for each, and no third")
+	}
+	// The same one by another model stays one.
+	if !start("2", "app-a") {
+		t.Fatal("it counts beside itself")
 	}
 	if err := db.NoteMade(ctx, "2", "two/b", "job-9", 7); err != nil {
 		t.Fatal(err)

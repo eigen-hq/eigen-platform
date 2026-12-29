@@ -31,6 +31,8 @@ type fakeMakers struct {
 	asked []string
 	down  bool
 	film  string
+	// empty has one answer without a picture.
+	empty bool
 	// hold keeps the pictures of one until it is closed.
 	hold chan struct{}
 }
@@ -41,7 +43,7 @@ func (m *fakeMakers) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.Unmarshal(raw, &in)
 	m.mu.Lock()
 	m.asked = append(m.asked, r.Method+" "+r.URL.Path+" "+in.Model)
-	down, film, hold := m.down, m.film, m.hold
+	down, empty, film, hold := m.down, m.empty, m.film, m.hold
 	m.mu.Unlock()
 	if hold != nil {
 		<-hold
@@ -50,6 +52,8 @@ func (m *fakeMakers) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasPrefix(r.URL.Path, "/one/") && down:
 		http.Error(w, "overloaded", http.StatusServiceUnavailable)
+	case strings.HasPrefix(r.URL.Path, "/one/images/") && empty:
+		_, _ = io.WriteString(w, `{"data":[{"url":"https://elsewhere.example/1.png"}]}`)
 	case strings.HasPrefix(r.URL.Path, "/one/images/"):
 		_, _ = io.WriteString(w, `{`+picture+`,"usage":{"input_tokens":100,"output_tokens":1000}}`)
 	case r.URL.Path == "/two/images":
@@ -166,6 +170,14 @@ func TestModelJobs(t *testing.T) {
 			t.Errorf("%s: %d %v, want %d", what, code, body, c.code)
 		}
 	}
+	// One that becomes another kind of provider leaves the jobs, and does not
+	// stand in its own way.
+	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"name": "one", "provider": "anthropic", "model": "claude-sonnet-5-6", "apiKey": "k3"}); code != 200 {
+		t.Errorf("another kind: %d %v", code, body)
+	}
+	if v, _, _ := h.server.models(context.Background()); len(v.Ways["image"].Models) != 1 {
+		t.Errorf("after it changed: %v", v.Ways)
+	}
 	// A provider that goes takes its models out of the jobs along.
 	if code, body := h.do("DELETE", "/v0/models/providers/one", "admin", nil); code != 200 {
 		t.Fatalf("removed: %d %v", code, body)
@@ -228,7 +240,7 @@ func TestPicturesAndTheBudget(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		_, _ = h.server.have(ctx, payer{account: "app-notes", owner: "app-notes"}, wish{Kind: "image", Prompt: "x"})
+		_, _ = h.server.have(ctx, payer{account: "app-notes", owner: "app-notes"}, wish{Kind: "image", Prompt: "x"}, answerFor)
 	}()
 	waitUntil(t, func() bool { all, _ := h.server.Made.Making(context.Background()); return len(all) == 1 })
 	leave()
@@ -389,5 +401,67 @@ func TestPicturePrice(t *testing.T) {
 	}
 	if got := h.server.priced(v, one, "image", media.Used{Text: 100, Output: 1000}, true); got <= 1000 || got >= 200000 {
 		t.Errorf("by its tokens: %d", got)
+	}
+}
+
+// Each model that is asked fits the budget by its own price, one that answers
+// with nothing is paid for too, and nobody gets past it by asking at once.
+func TestNoWayPastTheBudget(t *testing.T) {
+	h, gw, _ := mediaHarness(t)
+	budget := func(monthly float64) {
+		t.Helper()
+		if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"monthly": monthly, "currency": "USD"}); code != 200 {
+			t.Fatalf("budget: %d %v", code, body)
+		}
+	}
+	ask := map[string]any{"kind": "image", "prompt": "x"}
+	// The first model answers with a link nobody opens: paid, and the next one does it.
+	gw.empty = true
+	code, body := h.do("POST", "/v0/media", "none", ask)
+	if code != 201 || field(body, "model") != "two/google/nano-banana-pro" {
+		t.Fatalf("after an empty answer: %d %v", code, body)
+	}
+	spent := spentOnMedia(t, h)["all"]
+	if spent <= 0.041 {
+		t.Errorf("two answers cost %v", spent)
+	}
+	// The first fits, and once it is paid the next one does not.
+	budget(spent + 0.3)
+	gw.asked = nil
+	if code, body := h.do("POST", "/v0/media", "none", ask); code != 201 || field(body, "state") != "failed" || !strings.Contains(mediaField(body, "problem"), "budget") {
+		t.Errorf("a second one past the budget: %d %v", code, body)
+	}
+	if len(gw.asked) != 1 {
+		t.Errorf("asked %v", gw.asked)
+	}
+	// Four at the same moment, and money for two.
+	budget(spentOnMedia(t, h)["all"] + 9)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	started := 0
+	for _, app := range []string{"a", "b", "c", "d"} {
+		wg.Go(func() {
+			err := h.server.begin(context.Background(), payer{account: "app-" + app}, store.Made{ID: app, Account: "app-" + app, Kind: "video", Model: "two/x", Micros: 4e6})
+			mu.Lock()
+			defer mu.Unlock()
+			started += btoi(err == nil)
+		})
+	}
+	wg.Wait()
+	if started != 2 {
+		t.Errorf("%d started with money for two", started)
+	}
+}
+
+// A cell where nobody chose anything keeps its agents' whole context, also
+// with a model of its own as the one that steps in (E-890).
+func TestRoomOfTheFirstModel(t *testing.T) {
+	v := cell.ModelsView{Providers: []cell.ProviderView{{Name: "one", Provider: cell.ProviderAnthropic, Model: "claude-sonnet-5-6"}, {Name: "cell", Provider: cell.ProviderCell, Model: "cell-qwen"}}}
+	if modelRoom(v, "", false) != 0 {
+		t.Error("the one that steps in sets the room")
+	}
+	v.Ways = map[string]cell.Way{cell.JobThink: {Models: []cell.WayModel{{Model: "one/claude-sonnet-5-6"}, {Model: "cell-qwen"}}}}
+	if modelRoom(v, "", false) != cell.LocalModelContext {
+		t.Error("a model that gets a part of the calls does not count")
 	}
 }

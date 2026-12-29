@@ -94,3 +94,23 @@ func TestModelsConfigWays(t *testing.T) {
 		t.Errorf("to the API: %+v", api)
 	}
 }
+
+// A model the cell runs answers for its job with no provider beside it.
+func TestModelsConfigOnlyOwn(t *testing.T) {
+	m := cell.Models{Ways: map[string]cell.Way{cell.JobThink: {Models: []cell.WayModel{{Model: "cell-qwen"}}}}}
+	raw, err := modelsConfig(m, []modelsKey{{account: "cell-api", key: []byte("p")}}, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var conf struct {
+		LLM struct {
+			VirtualModels []struct{ Name string } `json:"virtualModels"`
+		} `json:"llm"`
+	}
+	if err := yaml.Unmarshal(raw, &conf); err != nil {
+		t.Fatal(err)
+	}
+	if len(conf.LLM.VirtualModels) != 1 || conf.LLM.VirtualModels[0].Name != cell.ModelAlias {
+		t.Errorf("answers for %+v", conf.LLM.VirtualModels)
+	}
+}

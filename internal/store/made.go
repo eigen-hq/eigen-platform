@@ -46,25 +46,34 @@ var ErrNoMade = errors.New("no such picture or film")
 
 const madeColumns = "id, account, agent, task, requester, owner, kind, model, job, state, why, micros, type, at"
 
-// StartMade keeps a new one as being made, unless its payer has most of them
-// under way already: false then. They are paid for only once they are done, so
-// this is what holds a program that asks without end.
-func (d *DB) StartMade(ctx context.Context, m Made, most int) (bool, error) {
+// StartMade keeps m as being made, a new one or the same by another model, if
+// may says yes to it beside the others under way. They are paid for only once
+// they are done, so this is what holds a program that asks without end; one is
+// asked about at a time, over all pods.
+func (d *DB) StartMade(ctx context.Context, m Made, may func(others []Made) error) error {
 	if err := d.migrate(ctx); err != nil {
-		return false, err
+		return err
 	}
-	started := false
-	err := pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error {
+	return pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(4, 0)"); err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `insert into made (`+madeColumns+`) select $1, $2, $3, $4, $5, $6, $7, $8, $9, 'making', '', $10, '', now()
-			where (select count(*) from made where state = 'making' and account = $2 and agent = $3) < $11`,
-			m.ID, m.Account, m.Agent, m.Task, m.Requester, m.Owner, m.Kind, m.Model, m.Job, m.Micros, most)
-		started = err == nil && tag.RowsAffected() == 1
+		rows, err := tx.Query(ctx, "select "+madeColumns+" from made where state = 'making' and id <> $1", m.ID)
+		if err != nil {
+			return err
+		}
+		others, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Made])
+		if err != nil {
+			return err
+		}
+		if err := may(others); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `insert into made (`+madeColumns+`) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'making', '', $10, '', now())
+			on conflict (id) do update set model = excluded.model, micros = excluded.micros where made.state = 'making'`,
+			m.ID, m.Account, m.Agent, m.Task, m.Requester, m.Owner, m.Kind, m.Model, m.Job, m.Micros)
 		return err
 	})
-	return started, err
 }
 
 // NoteMade keeps who makes it, and its number there, while it is being made.
@@ -149,21 +158,25 @@ type memMade struct {
 	data []byte
 }
 
-func (m *Memory) StartMade(_ context.Context, x Made, most int) (bool, error) {
+func (m *Memory) StartMade(_ context.Context, x Made, may func(others []Made) error) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	n := 0
+	var others []Made
 	for _, o := range m.made {
-		if o.State == MadeMaking && o.Account == x.Account && o.Agent == x.Agent {
-			n++
+		if o.State == MadeMaking && o.ID != x.ID {
+			others = append(others, o.Made)
 		}
 	}
-	if n >= most {
-		return false, nil
+	if err := may(others); err != nil {
+		return err
+	}
+	if o := m.making(x.ID); o != nil {
+		o.Model, o.Micros = x.Model, x.Micros
+		return nil
 	}
 	x.State, x.At = MadeMaking, time.Now()
 	m.made = append(m.made, memMade{Made: x})
-	return true, nil
+	return nil
 }
 
 func (m *Memory) making(id string) *memMade {

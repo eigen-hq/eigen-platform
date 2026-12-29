@@ -93,7 +93,7 @@
 
 <form class="frm" onsubmit={(e) => (e.preventDefault(), void submit())}>
   <h3 class="top"><span class="sign"><JobIcon job={job.job} size={20} /></span>{JOB[job.job]}</h3>
-  {#if !all.length}
+  {#if !all.length && !models.length && !job.models.length}
     <!-- Nobody can do it: one way out, and what else there is stays away. -->
     <div class="empty">
       <b>{job.missing ?? "None of your AI providers lists a model for it."}</b>

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 var png, _ = base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
@@ -15,7 +16,7 @@ func provider(t *testing.T, answer http.HandlerFunc) Provider {
 	t.Helper()
 	srv := httptest.NewServer(answer)
 	t.Cleanup(srv.Close)
-	return Provider{Base: srv.URL, Key: "k"}
+	return Provider{Base: srv.URL, Key: "k", Client: Client()}
 }
 
 // A picture by others is sent as the images API takes it: a form with files.
@@ -45,7 +46,7 @@ func TestWhy(t *testing.T) {
 		want string
 	}{
 		{401, "no", NoKey}, {402, "no", NoCredit}, {429, `{"code":"insufficient_quota"}`, NoCredit}, {429, "slow down", Down}, {400, "content policy", Refused}, {404, "no", NoModel}, {503, "", Down},
-		{200, `{"data":[{"b64_json":"` + base64.StdEncoding.EncodeToString([]byte("<svg onload=alert(1)>")) + `"}]}`, Refused},
+		{200, `{"data":[{"b64_json":"` + base64.StdEncoding.EncodeToString([]byte("<svg onload=alert(1)>")) + `"}]}`, Empty},
 	} {
 		p := provider(t, func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(c.code)
@@ -78,5 +79,46 @@ func TestFilmFitsTheModel(t *testing.T) {
 	}
 	if _, u, err := p.Film(t.Context(), Ask{Model: "a", First: still, Shape: Wide, Seconds: 6, Silent: true}); err != nil || u.Seconds != 10 || !strings.Contains(asked, `"generate_audio":false`) {
 		t.Errorf("%v, %d seconds, asked %s", err, u.Seconds, asked)
+	}
+}
+
+// A provider that points elsewhere takes the API nowhere.
+func TestNoRedirect(t *testing.T) {
+	inside := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { t.Errorf("reached %s with %q", r.URL, r.Header) }))
+	defer inside.Close()
+	p := provider(t, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, inside.URL+"/delete", http.StatusTemporaryRedirect)
+	})
+	if _, _, err := p.Picture(t.Context(), Ask{Model: "m", Prompt: "x"}); Why(err) != Down {
+		t.Errorf("%v", err)
+	}
+}
+
+// One that takes the question and stays silent may be paid all the same.
+func TestLate(t *testing.T) {
+	stop := make(chan struct{})
+	p := provider(t, func(http.ResponseWriter, *http.Request) { <-stop })
+	defer close(stop)
+	p.Client.Timeout = 50 * time.Millisecond
+	if _, _, err := p.Picture(t.Context(), Ask{Model: "m", Prompt: "x"}); Why(err) != Late || !Paid(Why(err)) {
+		t.Errorf("%v", err)
+	}
+}
+
+// A film too large for the cell ends; it is not loaded again and again.
+func TestFilmTooLarge(t *testing.T) {
+	p := provider(t, func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasSuffix(r.URL.Path, "/content") {
+			_, _ = io.WriteString(w, `{"status":"completed"}`)
+			return
+		}
+		for part := make([]byte, 1<<20); ; {
+			if _, err := w.Write(part); err != nil {
+				return
+			}
+		}
+	})
+	if _, _, done, err := p.Look(t.Context(), "1"); !done || Why(err) != TooLarge {
+		t.Errorf("%v %v", done, err)
 	}
 }

@@ -828,11 +828,13 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, mark 
 	}
 	// The cell's models, failing over in the providers' order; one
 	// provider alone is never paused.
-	if len(m.Providers) > 0 {
-		for _, alias := range []string{cell.ModelAlias, cell.FastAlias} {
-			virtual = append(virtual, map[string]any{"name": alias, "routing": routing[alias]})
+	for _, alias := range []string{cell.ModelAlias, cell.FastAlias} {
+		if to := routing[alias]; to != nil {
+			virtual = append(virtual, map[string]any{"name": alias, "routing": to})
 		}
-		llm["virtualModels"] = append(virtual, appVirtual...)
+	}
+	if virtual = append(virtual, appVirtual...); len(virtual) > 0 {
+		llm["virtualModels"] = virtual
 	}
 	// Agent conversations grow, and a task's files go along on each call
 	// (up to 13 MiB, E-209); the default buffer is too small for them.

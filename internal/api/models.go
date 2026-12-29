@@ -125,11 +125,7 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 			}
 		}
 	}
-	// A model the cell runs takes far less than a provider's (E-890).
-	room := 0
-	if !long && slices.ContainsFunc(v.Answering(m), func(x string) bool { return strings.HasPrefix(x, cell.LocalModelPrefix) }) {
-		room = cell.LocalModelContext
-	}
+	room := modelRoom(v, m, long)
 	// Its model, asked for at each call (E-201): a change counts in running
 	// tasks too, and no task asks for a model nobody names.
 	writeJSON(w, http.StatusOK, struct {
@@ -140,6 +136,27 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		Context       int    `json:"context,omitempty"`
 	}{v, reached, others, m, room})
 	return nil
+}
+
+// modelRoom is how much one call for m takes, 0 for what a provider's does: a
+// model the cell runs takes far less (E-890).
+func modelRoom(v cell.ModelsView, m string, long bool) int {
+	names := v.Answering(m)
+	if m == "" || m == cell.ModelAlias || m == cell.FastAlias {
+		// The others in the providers' order only step in; the models an admin
+		// named for the job may each get any call.
+		job := cell.JobThink
+		if m == cell.FastAlias {
+			job = cell.JobQuick
+		}
+		if len(v.Ways[job].Models) == 0 && len(names) > 0 {
+			names = names[:1]
+		}
+	}
+	if !long && slices.ContainsFunc(names, func(x string) bool { return strings.HasPrefix(x, cell.LocalModelPrefix) }) {
+		return cell.LocalModelContext
+	}
+	return 0
 }
 
 // modelFor is the model agent a calls in task: the task's, its own, or ""
@@ -341,6 +358,13 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, c *Caller) er
 	} else {
 		next.Providers = append(next.Providers, p)
 	}
+	// At another address its models are others: no job waits for one that is
+	// not there. An agent's own model is one of its provider's (E-201) too.
+	moved := old != nil && old.From() != cell.ProviderView{Provider: p.Provider, BaseURL: p.BaseURL}.From()
+	var ways map[string]any
+	if moved {
+		ways = pruned(&next, p.Name)
+	}
 	if err := next.Check(); err != nil {
 		return unfit(err)
 	}
@@ -361,9 +385,6 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err := b.check(); err != nil {
 		return refused(err)
 	}
-	// An agent's own model is one of its provider's (E-201): another
-	// provider, or another server behind the same API, may not know it.
-	moved := old != nil && old.From() != cell.ProviderView{Provider: p.Provider, BaseURL: p.BaseURL}.From()
 	if moved {
 		if err := providerUnused(agents.Items, *old); err != nil {
 			return err
@@ -389,12 +410,6 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 	}
 	f := p.Name + "."
-	// At another address its models are others: no job waits for one that is
-	// not there.
-	var ways map[string]any
-	if moved {
-		ways = pruned(&next, p.Name)
-	}
 	data := map[string]any{f + "provider": []byte(p.Provider), f + "model": []byte(p.Model), f + "fast": nil, f + "baseUrl": nil}
 	if p.Fast != "" {
 		data[f+"fast"] = []byte(p.Fast)

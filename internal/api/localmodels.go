@@ -210,6 +210,11 @@ func (s *Server) removeLocalModel(w http.ResponseWriter, r *http.Request, _ *Cal
 	if thinksWith(providers, cell.LocalModelPrefix+name) {
 		return errorf(http.StatusConflict, "Your cell thinks with this model | Without it the agents and apps that name no other one get no answer. | Choose another one for them first, then remove this one (setModels)")
 	}
+	for _, w := range providers.Ways {
+		if slices.ContainsFunc(w.Models, func(x cell.WayModel) bool { return x.Model == cell.LocalModelPrefix+name }) {
+			return errorf(http.StatusConflict, "This model has work of its own here | Somebody chose it for one of the jobs under AI. | Choose another one for that job, then remove this one (setModelJob)")
+		}
+	}
 	m := &cellv1.Model{}
 	m.Name = name
 	err = s.Kube.Delete(r.Context(), m)

@@ -48,7 +48,7 @@ func (m MediaMaker) Picture(ctx context.Context, prompt string, from ...media.Fi
 	for _, f := range from {
 		q.From = append(q.From, dataURL(f))
 	}
-	x, err := m.s.have(ctx, payer{account: m.account, owner: m.account}, q)
+	x, err := m.s.have(ctx, payer{account: m.account, owner: m.account}, q, pictureFor)
 	if err != nil {
 		return MadeFile{}, err
 	}
@@ -63,7 +63,7 @@ func (m MediaMaker) Picture(ctx context.Context, prompt string, from ...media.Fi
 func (m MediaMaker) Film(ctx context.Context, prompt string, still media.File, seconds int) (string, error) {
 	url := dataURL(still)
 	x, err := m.s.have(ctx, payer{account: m.account, owner: m.account},
-		wish{Kind: cell.JobVideo, Prompt: prompt, Shape: media.Square, Silent: true, Seconds: seconds, First: url, Last: url})
+		wish{Kind: cell.JobVideo, Prompt: prompt, Shape: media.Square, Silent: true, Seconds: seconds, First: url, Last: url}, 0)
 	if err != nil {
 		return "", err
 	}

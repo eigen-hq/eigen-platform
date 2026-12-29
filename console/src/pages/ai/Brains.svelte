@@ -54,10 +54,17 @@
     }
   }
   async function setJob(name: Job["job"], way: S["ModelWay"]) {
-    models = must(await guard(api.PUT("/v0/models/jobs/{job}", { params: { path: { job: name } }, body: way })) as never);
-    await loadJobs();
-    task = undefined;
-    note = { text: "Saved. It holds within a minute." };
+    // The page's own look every five seconds waits, or it would pass this answer.
+    saving = true;
+    try {
+      const answer = await guard(api.PUT("/v0/models/jobs/{job}", { params: { path: { job: name } }, body: way }));
+      if (answer !== STALE) models = must(answer);
+      await loadJobs();
+      task = undefined;
+      note = { text: "Saved. It holds within a minute." };
+    } finally {
+      saving = false;
+    }
   }
   async function load() {
     if (saving) return;

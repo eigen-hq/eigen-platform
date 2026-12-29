@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"net/textproto"
 	"net/url"
@@ -25,7 +26,11 @@ import (
 )
 
 // MaxFile is the most a picture or a film may weigh.
-const MaxFile = 64 << 20
+const MaxFile = 32 << 20
+
+// large are the answers being read that are no small ones: the API has little
+// memory, and more of them wait.
+var large = make(chan struct{}, 2)
 
 // Provider is the way to one.
 type Provider struct {
@@ -93,7 +98,18 @@ const (
 	NoModel = "model"
 	// Down: it does not answer right now, or has too much to do.
 	Down = "down"
+	// Late: it took the question and gave no answer in time. It may have made
+	// one, and take its money.
+	Late = "late"
+	// Empty: it answered without a picture or film. It may take its money too.
+	Empty = "empty"
+	// TooLarge: more than the cell takes.
+	TooLarge = "large"
 )
+
+// Paid tells whether one that ended with why may cost what it would have,
+// where the provider does not say.
+func Paid(why string) bool { return why == Late || why == Empty || why == TooLarge }
 
 // Error is a no of the provider.
 type Error struct{ Why, Said string }
@@ -114,7 +130,7 @@ func (p Provider) call(ctx context.Context, method, path, kind string, body io.R
 		return err
 	}
 	if err := json.Unmarshal(raw, out); err != nil {
-		return &Error{Down, "an answer nobody can read: " + err.Error()}
+		return &Error{Empty, "an answer nobody can read: " + err.Error()}
 	}
 	return nil
 }
@@ -138,17 +154,18 @@ func (p Provider) send(ctx context.Context, method, path, kind string, body io.R
 	req.Header.Set("Authorization", "Bearer "+p.Key)
 	res, err := cmp.Or(p.Client, http.DefaultClient).Do(req)
 	if err != nil {
+		if n := net.Error(nil); errors.As(err, &n) && n.Timeout() || ctx.Err() != nil {
+			return nil, &Error{Late, err.Error()}
+		}
 		return nil, &Error{Down, err.Error()}
 	}
 	defer func() { _ = res.Body.Close() }()
-	// A picture comes as base64, a third larger.
-	const most = MaxFile*4/3 + 1<<20
-	raw, err := io.ReadAll(io.LimitReader(res.Body, most+1))
+	raw, err := read(ctx, res)
 	if err != nil {
-		return nil, &Error{Down, err.Error()}
-	}
-	if len(raw) > most {
-		return nil, &Error{Refused, "the answer is too large"}
+		if e := (*Error)(nil); !errors.As(err, &e) {
+			err = &Error{Late, err.Error()}
+		}
+		return nil, err
 	}
 	if res.StatusCode/100 == 2 {
 		return raw, nil
@@ -170,6 +187,36 @@ func (p Provider) send(ctx context.Context, method, path, kind string, body io.R
 		why = NoCredit
 	}
 	return nil, &Error{why, fmt.Sprintf("%d: %s", res.StatusCode, said)}
+}
+
+// read is what res says.
+func read(ctx context.Context, res *http.Response) ([]byte, error) {
+	// A picture comes as base64, a third larger.
+	const most, small = MaxFile*4/3 + 1<<20, 4 << 20
+	raw, err := io.ReadAll(io.LimitReader(res.Body, small))
+	if err != nil || len(raw) < small {
+		return raw, err
+	}
+	if res.ContentLength > most {
+		return nil, &Error{TooLarge, "the answer is too large"}
+	}
+	select {
+	case large <- struct{}{}:
+		defer func() { <-large }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	// Grown once where the length is known: growing step by step takes twice
+	// the memory.
+	all := bytes.NewBuffer(make([]byte, 0, max(res.ContentLength+bytes.MinRead, 2*small)))
+	all.Write(raw)
+	if _, err := all.ReadFrom(io.LimitReader(res.Body, most+1-small)); err != nil {
+		return nil, err
+	}
+	if all.Len() > most {
+		return nil, &Error{TooLarge, "the answer is too large"}
+	}
+	return all.Bytes(), nil
 }
 
 var (
@@ -199,12 +246,12 @@ func (p Provider) Picture(ctx context.Context, a Ask) (File, Used, error) {
 	}
 	u := Used{Cost: out.Usage.Cost, Text: max(out.Usage.Input-out.Usage.Details.Pictures, 0), Pictures: out.Usage.Details.Pictures, Output: out.Usage.Output}
 	if len(out.Data) == 0 {
-		return File{}, u, &Error{Refused, "no picture in the answer"}
+		return File{}, u, &Error{Empty, "no picture in the answer"}
 	}
 	data, err := base64.StdEncoding.DecodeString(out.Data[0].B64)
 	kind := http.DetectContentType(data)
 	if err != nil || !picturesOf[kind] {
-		return File{}, u, &Error{Refused, "no picture in the answer"}
+		return File{}, u, &Error{Empty, "no picture in the answer"}
 	}
 	return File{data, kind}, u, nil
 }
@@ -297,6 +344,8 @@ func (p Provider) Film(ctx context.Context, a Ask) (job string, u Used, err erro
 		var in map[string]any
 		if in, u.Seconds, err = p.filmAsk(ctx, a); err == nil {
 			err = p.post(ctx, "/videos", in, &out)
+		} else if Paid(Why(err)) {
+			err = &Error{Down, err.Error()} // only its list was asked for
 		}
 	} else {
 		if a.Last != nil {
@@ -327,7 +376,7 @@ func (p Provider) Film(ctx context.Context, a Ask) (job string, u Used, err erro
 		return "", u, err
 	}
 	if out.ID == "" {
-		return "", u, &Error{Down, "the film has no number"}
+		return "", u, &Error{Empty, "the film has no number"}
 	}
 	return out.ID, u, nil
 }
@@ -418,19 +467,26 @@ func (p Provider) Look(ctx context.Context, job string) (film File, u Used, done
 	}
 	data, err := p.send(ctx, http.MethodGet, path, "", nil)
 	if err != nil {
-		return File{}, u, false, err
+		return File{}, u, Why(err) == TooLarge, err
 	}
 	// Films are MP4 or WebM; nothing else is kept.
 	kind := http.DetectContentType(data)
-	if len(data) > MaxFile || kind != "video/mp4" && kind != "video/webm" {
+	if len(data) > MaxFile {
+		return File{}, u, true, &Error{TooLarge, "the film is too large"}
+	}
+	if kind != "video/mp4" && kind != "video/webm" {
 		// Some MP4s name a brand Go does not know.
-		if len(data) < 12 || len(data) > MaxFile || string(data[4:8]) != "ftyp" {
-			return File{}, u, true, &Error{Refused, "the answer is no film"}
+		if len(data) < 12 || string(data[4:8]) != "ftyp" {
+			return File{}, u, true, &Error{Empty, "the answer is no film"}
 		}
 		kind = "video/mp4"
 	}
 	return File{data, kind}, u, true, nil
 }
 
-// Client is one for a provider: a picture takes up to a few minutes.
-func Client() *http.Client { return &http.Client{Timeout: 5 * time.Minute} }
+// Client is one for a provider: a picture takes up to a few minutes. A
+// provider that points elsewhere is not followed: that would take the API,
+// with its key for the gateway, wherever the provider says.
+func Client() *http.Client {
+	return &http.Client{Timeout: 5 * time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+}

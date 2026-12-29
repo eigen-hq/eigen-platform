@@ -1,3 +1,9 @@
+Many pictures are being worked on right now
+  Gerade sind viele Bilder in Arbeit
+
+Nothing is wrong with yours.
+  An deinem liegt es nicht.
+
 This picture or video is not here
   Dieses Bild oder Video ist nicht da
 
@@ -46,6 +52,24 @@ The AI provider does not have this model for it.
 Choose another model under AI.
   Wähle unter KI ein anderes Modell.
 
+The AI answered without one.
+  Die KI hat ohne Ergebnis geantwortet.
+
+Describe it in other words, or choose another model.
+  Beschreibe es mit anderen Worten oder wähle ein anderes Modell.
+
+It is larger than your cell takes.
+  Die Datei ist größer, als deine Plattform annimmt.
+
+Ask for a shorter or simpler one.
+  Bitte um etwas Kürzeres oder Einfacheres.
+
+One AI failed, and the budget does not hold the next one.
+  Eine KI ist ausgefallen, und für die nächste reicht das Budget nicht.
+
+Raise the limit, or wait for the next month.
+  Erhöhe das Limit oder warte bis zum nächsten Monat.
+
 The AI provider does not answer right now.
   Der KI-Anbieter antwortet gerade nicht.
 
@@ -54,15 +78,6 @@ Pictures and videos are not ready yet
 
 The cell is still starting.
   Die Plattform startet noch.
-
-Enough is being made already
-  Es entsteht gerade schon genug
-
-Four pictures or videos at a time is the most.
-  Höchstens vier Bilder oder Videos entstehen gleichzeitig.
-
-Try again once one of them is done.
-  Versuche es erneut, sobald eins davon fertig ist.
 
 There is no model of this name for it
   Dafür gibt es kein Modell mit diesem Namen
@@ -139,6 +154,15 @@ It takes PNG, JPEG or WebP, or a picture made here in the last week.
 Send another one.
   Schick ein anderes.
 
+Enough is being made already
+  Es entsteht gerade schon genug
+
+Four pictures or videos at a time is the most.
+  Höchstens vier Bilder oder Videos entstehen gleichzeitig.
+
+Try again once one of them is done.
+  Versuche es erneut, sobald eins davon fertig ist.
+
 everything that uses AI
   alles mit KI
 
@@ -163,9 +187,6 @@ The AI budget does not hold this any more
 // {what}: everything that uses AI | this agent | this app | this department | this key | your own apps
 This month's limit for {~what} is {amount}.
   Das Limit für {what} liegt diesen Monat bei {amount}.
-
-Raise the limit, or wait for the next month.
-  Erhöhe das Limit oder warte bis zum nächsten Monat.
 
 This did not work
   Das hat nicht geklappt

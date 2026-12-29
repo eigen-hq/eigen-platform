@@ -31,7 +31,7 @@ import (
 
 // MadeStore keeps them for a week; nil makes none.
 type MadeStore interface {
-	StartMade(ctx context.Context, m store.Made, most int) (bool, error)
+	StartMade(ctx context.Context, m store.Made, may func(others []store.Made) error) error
 	NoteMade(ctx context.Context, id, model, job string, micros int64) error
 	EndMade(ctx context.Context, m store.Made, model string, data []byte) (bool, error)
 	MadeOf(ctx context.Context, id string, whole bool) (store.Made, []byte, error)
@@ -52,7 +52,7 @@ const (
 	awayFor   = time.Minute
 	maxPrompt = 8000
 	maxFrom   = 4
-	maxMadeIn = 24 << 20
+	maxMadeIn = 12 << 20
 	maxLong   = 60 // seconds of a film
 	// What one counts at when nobody says what it cost, in US dollars: more
 	// than most (OpenRouter's lists of 2026-12).
@@ -128,6 +128,11 @@ func (r *resting) last(ms []jobModel, now time.Time) []jobModel {
 
 // makeMade has a picture or a film made for the caller.
 func (s *Server) makeMade(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	done, err := placeFor(r)
+	if err != nil {
+		return err
+	}
+	defer done()
 	var q wish
 	if err := readJSONUpTo(r, &q, maxMadeIn); err != nil {
 		return err
@@ -137,7 +142,7 @@ func (s *Server) makeMade(w http.ResponseWriter, r *http.Request, c *Caller) err
 		t := taskOf(r.Context())
 		who = payer{agent: a.Name, task: t.UID, requester: t.Person, owner: cmp.Or(t.Person, c.Username)}
 	}
-	m, err := s.have(r.Context(), who, q)
+	m, err := s.have(r.Context(), who, q, answerFor)
 	if err != nil {
 		return err
 	}
@@ -152,6 +157,25 @@ func (s *Server) makeMade(w http.ResponseWriter, r *http.Request, c *Caller) err
 	}
 	writeJSON(w, status, v)
 	return nil
+}
+
+// largeAsks are the requests with pictures in them that are worked on: each
+// takes several times its size in memory, and the API has little.
+var largeAsks = make(chan struct{}, 3)
+
+// placeFor waits until there is room to read r, whose end calls done.
+func placeFor(r *http.Request) (done func(), err error) {
+	if r.ContentLength >= 0 && r.ContentLength <= 1<<20 {
+		return func() {}, nil
+	}
+	select {
+	case largeAsks <- struct{}{}:
+		return func() { <-largeAsks }, nil
+	case <-r.Context().Done():
+	case <-time.After(20 * time.Second):
+	}
+	return nil, &Error{Status: http.StatusTooManyRequests, Code: "media-busy", Msg: "Many pictures are being worked on right now", Detail: "Nothing is wrong with yours.",
+		Next: []Step{{Text: "Try again in a minute."}}, Retry: time.Minute}
 }
 
 // mine is the one of id if the caller may see it.
@@ -201,6 +225,9 @@ func (s *Server) getMadeFile(w http.ResponseWriter, r *http.Request, c *Caller) 
 }
 
 func sendMade(w http.ResponseWriter, m store.Made, data []byte) error {
+	if m.State == store.MadeFailed {
+		return notMade(m.Kind, m.Why, "")
+	}
 	if m.State != store.MadeDone {
 		return errorf(http.StatusConflict, "It is not done yet | A video takes a few minutes. | Look again in a moment (getMedia)")
 	}
@@ -247,15 +274,24 @@ func notMade(kind, why, raw string) *Error {
 		e.Detail, e.Next = "The AI provider does not take the key.", models("Enter a new key under AI.")
 	case media.NoModel:
 		e.Detail, e.Next = "The AI provider does not have this model for it.", models("Choose another model under AI.")
+	case media.Empty:
+		e.Detail, e.Next = "The AI answered without one.", []Step{{Text: "Describe it in other words, or choose another model.", Operation: "makeMedia"}}
+	case media.TooLarge:
+		e.Detail, e.Next = "It is larger than your cell takes.", []Step{{Text: "Ask for a shorter or simpler one.", Operation: "makeMedia"}}
+	case overBudget:
+		e.Status, e.Code, e.Detail, e.Next = http.StatusPaymentRequired, "ai-budget", "One AI failed, and the budget does not hold the next one.", []Step{{Text: "Raise the limit, or wait for the next month.", Operation: "setModelsBudget"}}
 	default:
 		e.Status, e.Code, e.Detail, e.Next = http.StatusServiceUnavailable, "media-down", "The AI provider does not answer right now.", []Step{{Text: "Try again in a few minutes.", Operation: "makeMedia"}}
 	}
 	return e
 }
 
-// have has q made for who. A picture comes with the answer unless it takes
+// overBudget is why nothing came of one whose next model costs too much.
+const overBudget = "budget"
+
+// have has q made for who, and waits up to wait for a picture. A picture comes with the answer unless it takes
 // long; a film is made in the background.
-func (s *Server) have(ctx context.Context, who payer, q wish) (store.Made, error) {
+func (s *Server) have(ctx context.Context, who payer, q wish, wait time.Duration) (store.Made, error) {
 	var none store.Made
 	if s.Made == nil {
 		return none, errorf(http.StatusServiceUnavailable, "Pictures and videos are not ready yet | The cell is still starting. | Try again in a minute.")
@@ -272,19 +308,10 @@ func (s *Server) have(ctx context.Context, who payer, q wish) (store.Made, error
 	if err != nil {
 		return none, err
 	}
-	first := s.priced(v, turn[0], q.Kind, media.Used{Seconds: q.Seconds}, true)
-	if err := s.mayPay(ctx, who, first); err != nil {
-		return none, err
-	}
 	m := store.Made{ID: strings.ToLower(rand.Text()), Account: who.account, Agent: who.agent, Task: who.task, Requester: who.requester, Owner: who.owner,
-		Kind: q.Kind, Model: turn[0].Model, State: store.MadeMaking, Micros: first, At: s.now()}
-	started, err := s.Made.StartMade(ctx, m, madeAtOnce)
-	if err != nil {
-		return none, dbDown(err)
-	}
-	if !started {
-		return none, &Error{Status: http.StatusTooManyRequests, Code: "media-busy", Msg: "Enough is being made already", Detail: "Four pictures or videos at a time is the most.",
-			Next: []Step{{Text: "Try again once one of them is done."}}, Retry: 20 * time.Second}
+		Kind: q.Kind, Model: turn[0].Model, State: store.MadeMaking, Micros: s.priced(v, turn[0], q.Kind, media.Used{Seconds: q.Seconds}, true), At: s.now()}
+	if err := s.begin(ctx, who, m); err != nil {
+		return none, err
 	}
 	// Whoever asked may leave: the provider takes its money all the same, so
 	// it is made to the end and booked.
@@ -294,7 +321,7 @@ func (s *Server) have(ctx context.Context, who payer, q wish) (store.Made, error
 		defer s.mediaWork.Done()
 		long, cancel := context.WithTimeout(context.WithoutCancel(ctx), pictureFor)
 		defer cancel()
-		done <- s.draw(long, v, m, turn, ask)
+		done <- s.draw(long, v, who, m, turn, ask)
 	}()
 	if q.Kind == cell.JobVideo {
 		// Who takes it is known within moments, and a no is worth waiting for.
@@ -307,7 +334,7 @@ func (s *Server) have(ctx context.Context, who payer, q wish) (store.Made, error
 	}
 	select {
 	case m = <-done:
-	case <-time.After(answerFor):
+	case <-time.After(wait):
 	case <-ctx.Done():
 	}
 	return m, nil
@@ -315,13 +342,24 @@ func (s *Server) have(ctx context.Context, who payer, q wish) (store.Made, error
 
 // draw has m made by the first of turn that does it, and keeps what came of
 // it. A film is only begun here.
-func (s *Server) draw(ctx context.Context, v cell.ModelsView, m store.Made, turn []jobModel, ask media.Ask) store.Made {
+func (s *Server) draw(ctx context.Context, v cell.ModelsView, who payer, m store.Made, turn []jobModel, ask media.Ask) store.Made {
 	var spent int64
 	var last error
-	for _, x := range turn {
+	for i, x := range turn {
+		if i > 0 {
+			// The next one has a price of its own: no way past the budget.
+			next := m
+			next.Model, next.Micros = x.Model, spent+s.priced(v, x, m.Kind, media.Used{Seconds: ask.Seconds}, true)
+			if err := s.begin(ctx, who, next); err != nil {
+				if e := (*Error)(nil); errors.As(err, &e) && e.Code == "ai-budget" {
+					last = &media.Error{Why: overBudget, Said: "the next one costs too much"}
+				}
+				break
+			}
+			m = next
+		}
 		p := s.mediaProvider(v, x)
 		_, ask.Model, _ = strings.Cut(x.Model, "/")
-		m.Model = x.Model
 		var used media.Used
 		var file media.File
 		var job string
@@ -344,16 +382,17 @@ func (s *Server) draw(ctx context.Context, v cell.ModelsView, m store.Made, turn
 			return s.endMade(ctx, m, file.Data)
 		}
 		// One that answered without a picture took its money.
-		spent += s.priced(v, x, m.Kind, used, false)
 		why := media.Why(last)
+		if used.Seconds == 0 {
+			used.Seconds = ask.Seconds
+		}
+		spent += s.priced(v, x, m.Kind, used, media.Paid(why))
 		s.log().Warn("a picture or video is not made", "model", x.Model, "why", why, "error", last)
-		if ctx.Err() != nil {
-			// Out of time: it may be made and paid for all the same.
-			spent += s.priced(v, x, m.Kind, media.Used{Seconds: ask.Seconds}, true)
-			break
+		if why == media.Late || ctx.Err() != nil {
+			break // it may still be made there, and one is enough to pay
 		}
 		// One that cannot do just this one is as good as before for others.
-		if why != media.Refused && why != media.NoModel {
+		if why != media.Refused && why != media.NoModel && !media.Paid(why) {
 			s.rests.note(x.Model, s.now().Add(awayFor))
 		}
 	}
@@ -411,7 +450,7 @@ func (s *Server) keepMade(ctx context.Context) error {
 		default:
 			// What it was expected to cost stays where the provider does not
 			// say; one that failed costs what the provider says.
-			if used.Cost != nil || err != nil {
+			if used.Cost != nil || err != nil && !media.Paid(media.Why(err)) {
 				m.Micros = s.priced(v, x, m.Kind, used, false)
 			}
 			m.State, m.Type = store.MadeDone, film.Type
@@ -575,11 +614,14 @@ func (s *Server) priced(v cell.ModelsView, x jobModel, kind string, u media.Used
 	return micros(guessPicture)
 }
 
-// mayPay refuses who has no money left for one that costs about micros. What
-// is under way counts, since it is booked only once it is done.
-func (s *Server) mayPay(ctx context.Context, who payer, micros int64) error {
-	if micros <= 0 {
-		return nil
+// begin keeps m as being made if who may have one more and has the money left
+// for it: 402 or 429 otherwise.
+func (s *Server) begin(ctx context.Context, who payer, m store.Made) error {
+	// What is under way counts, since it is booked only once it is done. It is
+	// looked at before the books, so one that ends meanwhile is in one of them.
+	before, err := s.Made.Making(ctx)
+	if err != nil {
+		return dbDown(err)
 	}
 	b, err := s.budget(ctx)
 	if err != nil {
@@ -589,13 +631,37 @@ func (s *Server) mayPay(ctx context.Context, who payer, micros int64) error {
 	if err != nil {
 		return err
 	}
-	all, err := s.Made.Making(ctx)
-	if err != nil {
+	err = s.Made.StartMade(ctx, m, func(others []store.Made) error {
+		n := 0
+		for _, o := range others {
+			n += btoi(o.Account == who.account && o.Agent == who.agent)
+		}
+		if n >= madeAtOnce {
+			return &Error{Status: http.StatusTooManyRequests, Code: "media-busy", Msg: "Enough is being made already", Detail: "Four pictures or videos at a time is the most.",
+				Next: []Step{{Text: "Try again once one of them is done."}}, Retry: 20 * time.Second}
+		}
+		for _, o := range before {
+			if o.ID != m.ID && !slices.ContainsFunc(others, func(x store.Made) bool { return x.ID == o.ID }) {
+				others = append(others, o)
+			}
+		}
+		return mayPay(b, sp, who, m.Micros, others)
+	})
+	if e := (*Error)(nil); err != nil && !errors.As(err, &e) {
 		return dbDown(err)
+	}
+	return err
+}
+
+// mayPay refuses who has no money left for one that costs about micros beside
+// the others under way.
+func mayPay(b Budget, sp Spent, who payer, micros int64, others []store.Made) error {
+	if micros <= 0 {
+		return nil
 	}
 	p, _ := b.price(cell.MadePrefix)
 	coming, own := p.cost(store.Tokens{Output: micros}), p.cost(store.Tokens{Output: micros})
-	for _, m := range all {
+	for _, m := range others {
 		cost := p.cost(store.Tokens{Output: m.Micros})
 		coming += cost
 		if m.Account == who.account && m.Agent == who.agent {
@@ -797,18 +863,27 @@ func whole(v any) int {
 }
 
 func (s *Server) doorPicture(w http.ResponseWriter, r *http.Request, who payer) error {
+	done, err := placeFor(r)
+	if err != nil {
+		return err
+	}
+	defer done()
 	q, n, err := s.doorAsk(w, r, who, cell.JobImage)
 	if err != nil {
 		return err
 	}
 	out := []map[string]string{}
 	for range n {
-		m, err := s.have(r.Context(), who, q)
+		// To the end: an app that hears nothing asks, and pays, again.
+		m, err := s.have(r.Context(), who, q, pictureFor)
+		if err == nil && m.State != store.MadeDone {
+			err = notMade(m.Kind, m.Why, "")
+		}
+		if err != nil && len(out) > 0 {
+			break // what there is, is paid for
+		}
 		if err != nil {
 			return err
-		}
-		if m.State != store.MadeDone {
-			return notMade(m.Kind, m.Why, "")
 		}
 		_, data, err := s.Made.MadeOf(r.Context(), m.ID, true)
 		if err != nil {
@@ -821,11 +896,16 @@ func (s *Server) doorPicture(w http.ResponseWriter, r *http.Request, who payer) 
 }
 
 func (s *Server) doorFilm(w http.ResponseWriter, r *http.Request, who payer) error {
+	done, err := placeFor(r)
+	if err != nil {
+		return err
+	}
+	defer done()
 	q, _, err := s.doorAsk(w, r, who, cell.JobVideo)
 	if err != nil {
 		return err
 	}
-	m, err := s.have(r.Context(), who, q)
+	m, err := s.have(r.Context(), who, q, 0)
 	if err != nil {
 		return err
 	}
