@@ -15,7 +15,7 @@
 
   let wide = $state(1080);
   const small = $derived(wide <= 520);
-  const W = $derived(small ? 92 : 116), H = $derived(Math.round(W * 0.95));
+  const W = $derived(small ? 92 : 104), H = $derived(Math.round(W * 0.95));
   const top = $derived(Math.max(0, ...houses.flatMap((h) => h.dbs.map((d) => d.room))));
   const unit = $derived(square(top)), cell = $derived(side(unit, top, W, H));
   const size = (d: Housed) => toScale([top, d.room], W, H, 22)[1]!;
@@ -34,7 +34,7 @@
       <section class="box" style:flex-grow={Math.max(1, shown(h).length)} style:flex-basis="{Math.min(4, Math.max(2, shown(h).length)) * (small ? 116 : 132)}px" aria-label={h.machine ? machineName(h.machine) : "Your cell"}>
         <svelte:element this={h.machine ? "a" : "div"} href={h.machine ? `/machines/${h.machine}` : undefined} class="hd"><Icon name="server" size={18} /><b>{h.machine ? machineName(h.machine) : "Your cell"}</b></svelte:element>
         {#if h.dbs.length}
-          <div class="ks" style:--col="{W + 8}px">
+          <div class="ks" style:--col="{W + 4}px">
             {#each shown(h) as d (d.db.app)}
               {@const s = size(d)}{@const p = full(d)}
               <button type="button" class="k" onclick={() => onopen(d.db.app)}>
