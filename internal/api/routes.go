@@ -494,6 +494,7 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/me/assistant/talks", RoleNone, s.startMyTalk},
 		{"GET", "/v0/me/assistant/talks/{id}", RoleNone, s.getMyTalk},
 		{"POST", "/v0/me/assistant/talks/{id}/messages", RoleNone, s.replyMyTalk},
+		{"POST", "/v0/me/assistant/talks/{id}/answer", RoleNone, s.answerMyTalk},
 		{"POST", "/v0/me/assistant/talks/{id}/stop", RoleNone, s.stopMyTalk},
 		{"GET", "/v0/me/assistant/talks/{id}/stream", RoleNone, s.streamMyTalk},
 		// What it remembers, does by itself and keeps for them (E-1615).

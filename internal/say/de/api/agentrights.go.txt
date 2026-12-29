@@ -47,9 +47,6 @@ Ask again if it is still needed.
 The agent does not have this right any more
   Der Agent hat dieses Recht nicht mehr
 
-This question is not open any more
-  Diese Frage ist nicht mehr offen
-
 The task it came from went on.
   Die Aufgabe, aus der sie kam, ist schon weiter.
 

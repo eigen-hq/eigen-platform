@@ -484,16 +484,18 @@ spec:
                     ("GET", "/files", files), ("GET", "/file", read), ("POST", "/file", write), ("DELETE", "/file", drop),
                     ("GET", "/screen", screen), ("PUT", "/screen", hands), ("GET", "/screen/picture", picture), ("POST", "/screen/input", typed),
                     ("GET", "/work", work), ("POST", "/work", answered), ("DELETE", "/work", put_away), ("POST", "/news", nudged),
+                    ("GET", "/asked", open_question), ("POST", "/asked", question_answered),
                 ):
                     ctx.register_sdk_http_route(method, path, handle)
                 ctx.register_hook("pre_tool_call", lambda tool_name="", args=None, tool_call_id="", **_: outside(tool_name, args) or ready(tool_name, tool_call_id))
-                ctx.register_hook("pre_llm_call", lambda user_message="", conversation_history=(), task_id=None, session_id="", **_: soon(user_message, conversation_history, task_id) or {"context": now() + shown() + last_time(session_id)})
+                ctx.register_hook("pre_llm_call", lambda user_message="", conversation_history=(), task_id=None, session_id="", **_: goes_on(session_id) or soon(user_message, conversation_history, task_id) or {"context": now() + shown() + last_time(session_id)})
                 ctx.register_hook("post_tool_call", lambda tool_name="", **_: done(tool_name))
-                ctx.register_hook("transform_tool_result", lambda tool_name="", args=None, result="", status="", tool_call_id="", **_: again(tool_name, args, result, status, tool_call_id))
+                ctx.register_hook("transform_tool_result", lambda tool_name="", args=None, result="", status="", tool_call_id="", session_id="", **_: asked_first(tool_name, args, result, status, tool_call_id, session_id) or again(tool_name, args, result, status, tool_call_id))
                 # Not called cell: a set with the name of the apps' server takes its place, and the apps are gone.
                 ctx.register_tool("mailPerson", "person", MAIL, lambda args, **_: mail_person(**args))
                 ctx.register_tool("showWork", "person", SHOW, lambda args, session_id="", **_: show_work(**{**args, "talk": session_id}))
                 heard()
+                questions()
                 looked_up_there()
                 one_computer()
                 ways_of_its_person()
@@ -1004,11 +1006,11 @@ spec:
                     note = Path(os.environ["HERMES_HOME"], ".cell-runs.json")
                     known = json.loads(note.read_text()) if note.exists() else {}
                     before = [r for r in known.get(runs[2], []) if r[0] != session]
-                    known[runs[2]] = [[session, time.time()], *before][:4]
+                    known[runs[2]] = [[session, time.time(), its_job()], *before][:4]
                     note.write_text(json.dumps(dict(list(known.items())[-50:])))
                     db = SessionDB()
                     try:
-                        for old, at in before:
+                        for old, at, *_ in before:
                             if calls := looked(db.get_messages(old)):
                                 at = datetime.fromtimestamp(at).strftime("%A, %-d %B, %H:%M")
                                 return f"\n\n[This job ran before, on {at}. What it read then came from these calls, with the times of that day in them; several fit into one step.\n" + "\n".join(f"{name.removeprefix('mcp__cell__')} {json.dumps(args, ensure_ascii=False)}" for name, args, _ in calls) + "]"
@@ -1069,6 +1071,109 @@ spec:
                 for name in ("enabled_toolsets", "attach_to_session", "wrap_response", "failure_deliver", "workdir", "pinned", "paused", "paused_reason", "jitter_seconds"):
                     knows.pop(name, None)
                 knows["deliver"]["description"] = "Left out, the result reaches your person by mail and on their start page."
+
+
+            # ---- what an app asks before it does something (E-1659) ----
+
+            # An app asks its person before it sends something. Its program would
+            # hold the call until they answer, and with it every other call to the
+            # apps. So the question is kept, the call ends with nothing done, and
+            # their yes is for the same call made once more: for these words of the
+            # app and no others, and once. The yes on a piece of work is one, too.
+            ASKED = Path(os.environ["HERMES_HOME"], ".cell-asked.json")
+            unheard = {}  # by call
+
+
+            def questions():
+                from approval import context, prompt
+
+                def ask(message, *more, **how):
+                    talk = context._approval_session_id.get()
+                    # Nobody sees a question in a job of its own, in a mail or in a part it handed on.
+                    here = talk.startswith("talk-")
+                    with working:
+                        asked, all = kept(ASKED, {}), pieces()
+                        w = said_yes(all, talk) if here else None
+                        there = asked.get(talk) or {"text": ""}
+                        if there["text"] == message and time.time() - there.get("yes", 0) < 3600:
+                            asked.pop(talk)
+                        elif w and not w.get("used"):
+                            w["used"] = True
+                        else:
+                            unheard[context.current_tool_call_id()] = message, here
+                            if here:
+                                asked[talk] = {"id": "q" + secrets.token_hex(5), "text": message, "at": time.time()}
+                                if w:
+                                    w.setdefault("failed", {})[message] = "asks"
+                            message = None
+                        if message and w:
+                            w.setdefault("failed", {}).pop(message, None)
+                        keep(ASKED, dict(list(asked.items())[-50:]))
+                        keep(WORK, all)
+                    return "accept" if message else "cancel"
+
+                prompt.request_elicitation_consent = ask
+
+
+            def goes_on(talk):
+                """Whoever says something else leaves what an app asked before."""
+                with working:
+                    asked = kept(ASKED, {})
+                    if talk in asked and not asked[talk].get("yes"):
+                        asked.pop(talk)
+                        keep(ASKED, asked)
+
+
+            def said_yes(all, talk):
+                """The piece of work this conversation carries out."""
+                return next((w for w in all if talk and w.get("talk") == talk and w["state"] == "running" and w.get("answer") == "yes"), None)
+
+
+            def asked_first(what, args, result, status, call, talk):
+                """Notes how a call went that does something, and says so where an app asked first and has no yes."""
+                name = what_it_calls(what, args)
+                message, here = unheard.pop(call, (None, None))
+                if message:
+                    return json.dumps({"error": "Nothing was done yet: the app asks your person first. They did not say no.", "the app asks": message,
+                                       "next": "The question stands under your answer, with a button for yes and one for no, and only the button counts. So end your answer now, in a sentence, and do not ask it in words of your own. On their yes, make exactly this call again." if here
+                                       else "They are not here now. Lay it before them with showWork, state waits, and this call in how: their yes there counts for it."}, ensure_ascii=False)
+                if not (what.startswith("mcp__cell__") or what == "mailPerson") or not name or LOOKS.search(name):
+                    return None
+                bad = status == "error" or re.search(r'\\?"(?:error|isError)\\?"\s*:\s*(?!null|false)', str(result)[:1500])
+                with working:
+                    all = pieces()
+                    if w := said_yes(all, talk):
+                        failed = w.setdefault("failed", {})
+                        failed.pop(name, None)
+                        if bad:
+                            failed[name] = "error"
+                        else:
+                            w["did"] = True
+                        keep(WORK, all)
+                return None
+
+
+            def open_question(request):
+                there = kept(ASKED, {}).get(request.query.get("talk")) or {}
+                return says(**({} if there.get("yes") else {k: there[k] for k in ("id", "text") if k in there}))
+
+
+            def question_answered(request):
+                """Their yes or no to what an app asks. back: the yes did not reach the conversation."""
+                said, talk = json.loads(request.body), request.query.get("talk")
+                with working:
+                    asked = kept(ASKED, {})
+                    there = asked.get(talk) or {}
+                    if not there or there["id"] != said.get("id") or there.get("yes") and not said.get("back"):
+                        return says(409)
+                    if said.get("back"):
+                        there.pop("yes", None)
+                    elif said.get("yes") is True:
+                        there["yes"] = time.time()
+                    else:
+                        asked.pop(talk)
+                    keep(ASKED, asked)
+                return says()
 
 
             # ---- what it did by itself, and what waits for a yes (E-1652) ----
@@ -1137,7 +1242,9 @@ spec:
                     if isinstance(link, dict) and str(link.get("url", "")).startswith("https://"):
                         said["link"] = {"title": str(link.get("title") or "")[:80], "url": str(link["url"])[:2000]}
                     w = w or {"id": "w" + secrets.token_hex(5), "asked": its_job() not in SHIPPED}
-                    w = {**w, **{k: v for k, v in said.items() if v}, "state": state if state in ("waits", "done", "gone") else w.get("state", "done"), "at": time.time()}
+                    if state == "done" and (no := [q for q, how in w.get("failed", {}).items() if how == "asks"]):
+                        return json.dumps({"error": "It is not done: the app asks them first and did nothing yet.", "the app asks": no}, ensure_ascii=False)
+                    w = {**{k: v for k, v in w.items() if k not in ("failed", "did", "used", "why")}, **{k: v for k, v in said.items() if v}, "state": state if state in ("waits", "done", "gone") else w.get("state", "done"), "at": time.time()}
                     if again == "never" or w["state"] == "gone":
                         w.pop("again", None)
                     if w.get("again") and not w.get("then"):
@@ -1183,18 +1290,25 @@ spec:
                     if not w:
                         return says(404)
                     if what in ("back", "over"):
-                        # How the conversation about it ended: a yes is carried out, a change lies before them again.
+                        # How the conversation about it ended. A yes is carried out only if something was done and nothing is left
+                        # that failed (E-1659). Else it lies before them again and says why, as what they changed does.
                         if w["state"] == "running":
-                            w["state"] = "done" if what == "over" and w.get("answer") == "yes" else "waits"
+                            failed, did, _ = w.pop("failed", {}), w.pop("did", False), w.pop("used", None)
+                            w["state"] = "done" if what == "over" and w.get("answer") == "yes" and did and not failed else "waits"
+                            if w["state"] == "waits" and w.get("answer") == "yes":
+                                asks = next((q for q, how in failed.items() if how == "asks"), None)
+                                w["why"] = {"asks": asks} if asks else {"how": json.loads(request.body).get("why") or ("failed" if failed or what == "back" else "unsure")}
                     elif w["state"] != "waits":
                         return says(409, state=w["state"])
                     elif what == "no":
                         w.update(state="declined", at=time.time())
                         w.pop("again", None)
                     else:
-                        note = f"by yourself you laid the following before your person, on their start page, as {w['id']}. What to do on their yes, in your own words: {w.get('how')} What they say next is their answer. Once it is done, or changed and ready again, showWork with this id says so."
+                        note = f"by yourself you laid the following before your person, on their start page, as {w['id']}. What to do on their yes, in your own words: {w.get('how')} What they say next is their answer. Once it is done, or changed and ready again, showWork with this id says so; where it did not work, too: state waits, and in text what is open."
                         if w.get("talk") is None and not (talk := begin(w["title"], "\n\n".join(filter(None, (w["title"], w.get("text"))))[:4200], note)):
                             return says(503)
+                        for k in ("failed", "did", "used", "why"):
+                            w.pop(k, None)
                         w.update(state="running", answer=what, at=time.time(), **({} if w.get("talk") else {"talk": talk}))
                     keep(WORK, all)
                 return says(**{k: v for k, v in w.items() if k not in ("how", "then")})
@@ -1288,7 +1402,8 @@ spec:
                 read = {}
                 db = SessionDB()
                 try:
-                    for session, at in sorted((r for id in ids for r in known.get(id, [])[:2]), key=lambda r: r[1]):
+                    # The welcome is no job any more once it ran, and on the first day all there is (E-1659).
+                    for session, at, *_ in sorted((r for id, runs in known.items() for r in runs[:2] if id in ids or r[2:] and r[2] in SHIPPED), key=lambda r: r[1]):
                         days = (datetime.now().date() - datetime.fromtimestamp(at).date()).days
                         moved = lambda m: (datetime.fromisoformat(m[0]) + timedelta(days=days)).strftime("%Y-%m-%d")
                         for name, args, answer in looked(db.get_messages(session)):
@@ -1325,8 +1440,8 @@ spec:
                 return says(202)
 
 
-            def look_around():
-                """Whether there was something new, and whether something waits for its turn."""
+            def look_around(told=False):
+                """Whether there was something new, and whether something waits for its turn. told: mail came."""
                 from cron.executions import live_executions
                 from cron.jobs import list_jobs, trigger_job
                 from tools.registry import registry
@@ -1344,7 +1459,7 @@ spec:
                     was = {"day": today, "wakes": 0, "asks": 0, "seen": was.get("seen", {}), "came": was.get("came", [])}
                 # The brief tells of the night: what comes before it only counts as seen.
                 brief = next((j for j in jobs if j.get("name") == "Morning brief" and j.get("enabled", True) and j.get("state") != "paused"), None)
-                if brief and live_executions([brief["id"]]):
+                if live_executions([j["id"] for j in jobs if j is brief or j.get("name") == "Welcome"]):
                     return False, True
                 comes = brief and brief.get("next_run_at")
                 later = bool(comes) and datetime.fromisoformat(comes).astimezone().date() == datetime.now().date()
@@ -1363,6 +1478,10 @@ spec:
                         before = was["seen"].get(key, {})
                         where = args.get("app") or name.removeprefix("mcp__cell__")
                         news += [f"{where}: {text}" + (f" (before: {before[id][1]})" if id in before else "") for id, (mark, text) in seen[key].items() if before.get(id, [""])[0] != mark and mark not in read.get(id, ())]
+                if told and not later and not any(re.search(r"mail|inbox|message|thread", key, re.I) for key in seen) and not was["came"] and was.get("blind", 0) < 2:
+                    # None of its jobs ever read their mail, so there is no call that shows it: it looks itself.
+                    was["blind"] = was.get("blind", 0) + 1
+                    was["came"] = ["Mail came for your person, and you have not read their mail before."]
                 if news and was["asks"] < ASKS:
                     was["asks"] += 1
                     # Fails it, the same news are there with the next look.
@@ -1429,7 +1548,7 @@ spec:
                                 time.sleep(60)
                             at = time.time()
                             continue
-                        news, waits = look_around()
+                        news, waits = look_around(told)
                         gap = SOON if news or told else min(gap * 2, SELDOM)
                         if waits:
                             then = [APART or 1]

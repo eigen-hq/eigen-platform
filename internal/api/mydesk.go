@@ -18,6 +18,7 @@ import (
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
 // What a person sees of their own assistant besides the conversations
@@ -314,8 +315,25 @@ func (j cronJob) why() string {
 	return "It got stuck twice. Start it again."
 }
 
-func (j cronJob) view() routine {
-	r := routine{ID: j.ID, Name: j.Name, Task: j.Prompt, Schedule: j.Schedule.Expr, Paused: !j.Enabled || j.State == "paused",
+// routineName is a job's name for its person: those an assistant comes with
+// have one in their language.
+func routineName(ctx context.Context, name string) string {
+	lang := languageOf(ctx)
+	switch name {
+	case "Welcome":
+		return say.In(lang, "Welcome")
+	case "Morning brief":
+		return say.In(lang, "Morning brief")
+	case "Through the day":
+		return say.In(lang, "Through the day")
+	case "Weekly review":
+		return say.In(lang, "Weekly review")
+	}
+	return name
+}
+
+func (j cronJob) view(ctx context.Context) routine {
+	r := routine{ID: j.ID, Name: routineName(ctx, j.Name), Task: j.Prompt, Schedule: j.Schedule.Expr, Paused: !j.Enabled || j.State == "paused",
 		Once: j.Schedule.Kind == "once" || j.Repeat.Times != nil && *j.Repeat.Times == 1, Next: j.Next, Last: j.Last, Failed: j.Status == "error" || j.Status == "failed"}
 	if r.Schedule == "" {
 		r.Schedule = j.Schedule.Display
@@ -344,7 +362,7 @@ func (s *Server) routinesOf(ctx context.Context, a *cellv1.App) ([]routine, erro
 		if j.State == "completed" {
 			continue
 		}
-		if v := j.view(); !v.Once || v.Next != nil || v.Paused && j.State == "paused" {
+		if v := j.view(ctx); !v.Once || v.Next != nil || v.Paused && j.State == "paused" {
 			out = append(out, v)
 		}
 	}

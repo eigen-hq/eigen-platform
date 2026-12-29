@@ -282,6 +282,9 @@ It is called "{name}".
 It is empty, or has spaces or line breaks in it.
   Das Feld ist leer, oder es sind Leerzeichen oder Zeilenumbrüche dabei.
 
+It is not clear what you want
+  Es ist nicht klar, was du möchtest
+
 It is one fixed version, so there is nothing to follow.
   Das ist eine feste Version, da kommt nichts Neues nach.
 
@@ -369,6 +372,9 @@ Leave it out.
 
 Load the page again.
   Lade die Seite neu.
+
+Look at how it stands.
+  Sieh nach, wie es steht.
 
 Look at it again, then decide.
   Sieh es dir noch einmal an und entscheide dann.
@@ -561,6 +567,9 @@ Say it in a few sentences.
 
 Say it shorter.
   Schreibe es kürzer.
+
+Say one of them.
+  Sag eins davon.
 
 Search for it under Knowledge.
   Suche unter „Wissen“ danach.
@@ -965,6 +974,9 @@ This note is not there any more
 This note is too long
   Dein Hinweis ist zu lang
 
+This question is not open any more
+  Diese Frage ist nicht mehr offen
+
 This request is not there any more
   Diese Anfrage gibt es nicht mehr
 
@@ -1060,6 +1072,9 @@ Whose data
 
 Yes
   Ja
+
+Yes, do it.
+  Ja, mach das.
 
 You cannot open this app
   Du kannst diese App nicht öffnen
