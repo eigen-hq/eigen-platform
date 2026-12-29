@@ -156,8 +156,9 @@ func (s *AppSpec) Disks() []int64 {
 	for _, v := range s.Needs.Volumes {
 		out = append(out, v.Size.Value())
 	}
-	if m := s.Needs.Computer; m != nil {
-		out = append(out, m.Size.Value())
+	if m := s.Needs.Computer; m != nil && s.CopyOf == nil { // a copy gets none
+		size := m.Room()
+		out = append(out, size.Value())
 	}
 	if d := s.Needs.Database; d != nil {
 		size := d.Room()

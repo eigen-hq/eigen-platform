@@ -140,10 +140,7 @@ func computerWorkload(app *cellv1.App, m cellv1.Computer, image string, stop boo
 	pods := map[string]string{componentLabel: computerName}
 	port := intstr.FromInt32(computerPort)
 	home := computerHome(&m)
-	size := m.Size
-	if size.IsZero() {
-		size = resource.MustParse("5Gi")
-	}
+	size := m.Room()
 	user := m.User
 	if user == 0 {
 		user = 1000
