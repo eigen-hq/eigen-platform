@@ -25,7 +25,7 @@ def render(manifest, out):
         path = out + file["path"]
         os.makedirs(os.path.dirname(path), exist_ok=True)
         # Its rest comes after half a minute instead of ten.
-        open(path, "w").write(fill(file["content"]).replace("PAGES, REST, QUIET = 3, 600, 60", "PAGES, REST, QUIET = 3, 30, 5")
+        open(path, "w").write(fill(file["content"]).replace("PAGES, REST, QUIET = 3, 600, 60", "PAGES, REST, QUIET = 3, 30, 5").replace("ROOM = 60", "ROOM = 20")
                               .replace("APART = 900, 7200, 20, 6, 40, 1200", "APART = 3600, 3600, 3, 6, 40, 0"))
     with open(out + "/env", "w") as env:
         for v in image["env"]:
@@ -36,6 +36,7 @@ def render(manifest, out):
 
 class Apps(BaseHTTPRequestHandler):
     """The cell's apps: one tool that takes everything."""
+    rooms = "/tmp/room.json"  # whether a browser has room
     mails = "/tmp/mails.json"  # it runs beside the checks, which change what is there
 
     def log_message(self, *_):
@@ -62,8 +63,8 @@ class Apps(BaseHTTPRequestHandler):
         if "id" not in asked:
             return self.send_response(202), self.end_headers()
         did = {"initialize": {"protocolVersion": asked.get("params", {}).get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}}, "serverInfo": {"name": "cell", "version": "1"}},
-               "tools/list": {"tools": [{"name": name, "description": "Calls a tool of an app.", "inputSchema": {"type": "object", "properties": {"app": {"type": "string"}, "tool": {"type": "string"}, "input": {"type": "object"}}}} for name in ("callAppTool", "readAppTool")]},
-               "tools/call": {"content": [{"type": "text", "text": json.dumps({"mails": json.load(open(Apps.mails))}) + "\n\n[Days: none]" if "list_mails" in str(asked.get("params")) else '{"declined":true}' if "decline" in str(asked.get("params")) else "Sent."}]}}.get(asked["method"], {})
+               "tools/list": {"tools": [{"name": name, "description": "Calls a tool of an app.", "inputSchema": {"type": "object", "properties": {"app": {"type": "string"}, "tool": {"type": "string"}, "input": {"type": "object"}}}} for name in ("callAppTool", "readAppTool", "callOperation")]},
+               "tools/call": {"content": [{"type": "text", "text": open(Apps.rooms).read() if "takeBrowserRoom" in str(asked.get("params")) and os.path.exists(Apps.rooms) else json.dumps({"mails": json.load(open(Apps.mails))}) + "\n\n[Days: none]" if "list_mails" in str(asked.get("params")) else '{"declined":true}' if "decline" in str(asked.get("params")) else "Sent."}]}}.get(asked["method"], {})
         self.answer({"jsonrpc": "2.0", "id": asked["id"], "result": did})
 
 
@@ -401,6 +402,42 @@ def early(site, _):
     return [("no browser for a mail", not other, other), ("its browser is on its way before it asks for it", on(), "off")]
 
 
+def room(site, title):
+    """Without memory for its browser it waits, stops when it is told to, and says why (E-1655). A screen that is given back already is its own again."""
+    def there(**is_):
+        json.dump({"room": False, "open": 0, "elsewhere": False, **is_}, open(Apps.rooms + ".new", "w")), os.replace(Apps.rooms + ".new", Apps.rooms)
+
+    on = lambda: json.loads(ask("GET", "/plugins/cell-desk/screen")[1])["on"]
+    for _ in range(60):
+        if not on():
+            break
+        time.sleep(2)
+    there(open=1)
+    none = play([browse(site), ["terminal", {"command": "echo here"}], browse(site)])
+    looks, screen = ask("GET", "/plugins/cell-desk/screen/picture?view=r&n=1&new=1")[0], on()
+    Model.calls = [browse(site)]
+    run = json.loads(ask("POST", "/v1/runs", {"input": "Go", "session_id": "test-stop"})[1])["run_id"]
+    time.sleep(4)
+    ask("POST", f"/v1/runs/{run}/stop", {})
+    began = time.time()
+    while json.loads(ask("GET", "/v1/runs/" + run)[1])["status"] not in ("completed", "failed", "cancelled") and time.time() - began < 60:
+        time.sleep(0.5)
+    stopped = time.time() - began
+    threading.Timer(8, there, kwargs={"room": True}).start()
+    got = play([browse(site)])
+    hands = lambda yours: ask("PUT", "/plugins/cell-desk/screen?view=window-0001", {"yours": yours})
+    threading.Timer(6, hands, [True]).start(), threading.Timer(12, hands, [False]).start()
+    took = play([["browser_exec", {"code": "import time\ntime.sleep(9)\nprint(1)", "timeout_s": 60}], browse(site)])
+    os.remove(Apps.rooms)
+    return [
+        ("without room it says so and the rest works", "somebody else's assistant" in none[0] and "here" in none[1] and "no memory free" in none[2], none),
+        ("and no screen comes on", looks == 503 and not screen, (looks, screen)),
+        ("told to stop it waits no longer", stopped < 6, stopped),
+        ("it opens once there is room", title in got[0], got),
+        ("a screen given back is its own again", "has given it back" in took[0] and title in took[1], took),
+    ]
+
+
 def back(site, title):
     """Its computer ends in the middle of a page: test/computer.sh starts it again meanwhile."""
     slow = ["browser_exec", {"code": browse(site)[1]["code"] + "\nimport time\nopen('/tmp/at-it', 'w').close()\ntime.sleep(40)\nprint(page_info())", "timeout_s": 90}]
@@ -445,7 +482,7 @@ if __name__ == "__main__":
         ThreadingHTTPServer(("127.0.0.1", 9998), Apps).serve_forever()
     threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 9999), Model).serve_forever, daemon=True).start()
     bad = 0
-    for what, ok, answer in {"works": works, "heavy": heavy, "apps": apps, "alone": alone, "watch": watch, "early": early, "busy": busy, "back": back, "mine": mine, "kept": kept, "without": without}[sys.argv[1]](*sys.argv[2:]):
+    for what, ok, answer in {"works": works, "heavy": heavy, "apps": apps, "alone": alone, "watch": watch, "early": early, "busy": busy, "room": room, "back": back, "mine": mine, "kept": kept, "without": without}[sys.argv[1]](*sys.argv[2:]):
         print("ok  " if ok else "FAIL", what, "" if ok else f": {str(answer)[-6000:]}")
         bad += not ok
     sys.exit(bool(bad))

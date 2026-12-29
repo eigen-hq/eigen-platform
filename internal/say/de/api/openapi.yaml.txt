@@ -940,6 +940,9 @@ Answers what the caller's own assistant laid ready
 Takes a piece of work off the list
   Nimmt eine Arbeit von der Liste
 
+Whether the machine of the computer the caller's own assistant works on has memory for its browser now, beside those that are open there
+  Ob der Server, auf dem der Computer des eigenen Assistenten läuft, neben den dort offenen Browsern noch Speicher für seinen hat
+
 Picks how the caller's own assistant looks: one it comes with (`set`), its colour (`hue`), or one of their own (`own`, the id of a figure; empty takes it off)
   Wählt, wie der eigene Assistent aussieht: eine mitgelieferte Figur (`set`), ihre Farbe (`hue`) oder eine eigene (`own`, die id einer Figur; leer nimmt sie ab)
 

@@ -733,6 +733,8 @@ takeAssistantScreen
 takeBackCommandRule
   Eine Regel für Befehle in {on} entfernen
   Eine Regel für Befehle in der Plattform entfernen
+takeBrowserRoom
+  Den Browser des eigenen Assistenten öffnen
 takeMailAgain
   Mails von außen wieder annehmen
 takeRight
