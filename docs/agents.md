@@ -260,7 +260,7 @@ A change of the prompt, the tools or the model is an opinion until it is measure
 ```sh
 export CELL_EVAL_URL=https://models.example.com   # any Chat Completions API, without /v1; a cell's own works with a key for outside
 export CELL_EVAL_KEY=...                          # never in the repo
-export CELL_EVAL_MODEL=...                        # CELL_EVAL_JUDGE for a judge other than the model itself
+export CELL_EVAL_MODEL=...                        # CELL_EVAL_JUDGE for a judge other than the model itself, none for the checks alone
 
 make evals ARGS="-only vague,german -runs 1"      # a first look
 make evals ARGS="-out before.json"                # before the change
