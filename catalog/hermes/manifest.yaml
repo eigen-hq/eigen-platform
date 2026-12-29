@@ -209,7 +209,8 @@ spec:
                 echo "$3 $5" > "$H/.cell-job-$1"
               fi
             }
-            # What its person asked for in the chat told nobody its result (E-1645).
+            # What its person asked for in the chat told nobody its result (E-1645),
+            # and had no apps to look into (E-1648).
             setpriv --reuid=10000 --regid=10000 --init-groups $PY -c 'import json, os, sys
             p = os.path.join(sys.argv[1], "cron", "jobs.json")
             if os.path.exists(p):
@@ -217,7 +218,11 @@ spec:
                 mute = [j for j in d.get("jobs", []) if j.get("deliver") in (None, "", "local", "inbox")]
                 for j in mute:
                     j["deliver"] = "email"
-                if mute:
+                blind = [j for j in d.get("jobs", []) if j.get("enabled_toolsets") is not None]
+                for j in blind:
+                    j["enabled_toolsets"] = None
+                    j.pop("enabled_toolsets_defaulted", None)
+                if mute or blind:
                     json.dump(d, open(p, "w"), indent=2)' "$H"
             # The first mail counts once it went out (cell-mail.py), not once it
             # was asked for: a run that sends none comes again, three in all,
@@ -501,7 +506,7 @@ spec:
                 ):
                     ctx.register_sdk_http_route(method, path, handle)
                 ctx.register_hook("pre_tool_call", lambda tool_name="", args=None, tool_call_id="", **_: outside(tool_name, args) or ready(tool_name, tool_call_id))
-                ctx.register_hook("pre_llm_call", lambda user_message="", conversation_history=(), task_id=None, **_: soon(user_message, conversation_history, task_id) or {"context": now()})
+                ctx.register_hook("pre_llm_call", lambda user_message="", conversation_history=(), task_id=None, session_id="", **_: soon(user_message, conversation_history, task_id) or {"context": now() + last_time(session_id)})
                 ctx.register_hook("post_tool_call", lambda tool_name="", **_: done(tool_name))
                 ctx.register_hook("transform_tool_result", lambda tool_name="", args=None, result="", status="", tool_call_id="", **_: again(tool_name, args, result, status, tool_call_id))
                 # Not called cell: a set with the name of the apps' server takes its place, and the apps are gone.
@@ -762,8 +767,13 @@ spec:
 
 
             def what_it_calls(what, args):
-                """The tool of an app by its name: behind callAppTool stands which one."""
-                return what if not what.startswith("mcp") else " ".join(str(v) for v in (what, *(v for k, v in (args or {}).items() if k in ("tool", "name", "operation", "operationId"))))
+                """What does something in an app, by its name: behind callAppTool stands which tool. Nothing for what only looks."""
+                args = args or {}
+                if what.endswith("callAppTool"):
+                    return str(args.get("tool") or "")
+                if what.endswith("callOperation"):
+                    return str(args.get("operation") or "")
+                return "" if LOOKS.search(what.removeprefix("mcp__cell__")) else what
 
 
             def again(what, args, result, status, call):
@@ -771,7 +781,7 @@ spec:
                 before = computer.calls.pop(call, None)
                 if '"human_has_control"' in str(result) or '\\"human_has_control\\"' in str(result):
                     return str(result) + "\n\n[Your person took over your screen on purpose, to do something there themselves. Nothing went wrong. They hand it back when they are done, and you can go on from there.]"
-                if status != "error" and not re.search(r'"error"\s*:', str(result)[:1500]) and SENDS.search(what_it_calls(what, args)):
+                if status != "error" and not re.search(r'\\?"(?:error|isError)\\?"\s*:|\\?"declined\\?"\s*:\s*true', str(result)[:1500]) and SENDS.search(what_it_calls(what, args)):
                     return str(result) + "\n\n[The app has this mail in its outbox now. Whether the mail server and the other side take it is not known yet, and a refusal, for a wrong address for example, is not told to you. The app's own tools may show more, such as one that checks the mailbox or lists what waits.]"
                 if before is None or status != "error" and not re.search(r'"error"|"success": *false|"exit_code": *(?!0\b)-?\d', str(result)[:4000]):
                     return None
@@ -924,6 +934,59 @@ spec:
             SHIPPED = ("Welcome", "Morning brief", "Through the day", "Weekly review")
 
 
+            # Each run of a job begins without a memory: half of its steps went into
+            # finding the same tools of the same apps again, and each step pays for
+            # all before it once more (E-1648).
+            LOOKS = re.compile(r"(?:^|_)(?:list|read|search|get|find|query)(?=[A-Z_]|$)|_list$")
+            SEEKS = re.compile(r"(?:findOperation|findAppApi|listAppTools|listMyApps|whoami)$")
+
+
+            def last_time(session):
+                from gateway.session_cron import current_execution
+
+                runs = current_execution()
+                if not runs:
+                    return ""
+                try:
+                    from hermes_state import SessionDB
+
+                    # Its runs have no name of their job on them.
+                    note = Path(os.environ["HERMES_HOME"], ".cell-runs.json")
+                    known = json.loads(note.read_text()) if note.exists() else {}
+                    before = [r for r in known.get(runs[2], []) if r[0] != session]
+                    known[runs[2]] = [[session, time.time()], *before][:4]
+                    note.write_text(json.dumps(dict(list(known.items())[-50:])))
+                    db = SessionDB()
+                    try:
+                        for old, at in before:
+                            if calls := looked(db.get_messages(old)):
+                                at = datetime.fromtimestamp(at).strftime("%A, %-d %B, %H:%M")
+                                return f"\n\n[This job ran before, on {at}. What it read then came from these calls, with the times of that day in them; several fit into one step.\n" + "\n".join(calls) + "]"
+                    finally:
+                        db.close()
+                except Exception as e:
+                    log.warning("How it went last time is not said: %s", type(e).__name__)
+                return ""
+
+
+            def looked(messages):
+                """The calls to apps that only read and got an answer, each kind once."""
+                said = {m.get("tool_call_id"): str(m.get("content")) for m in messages if m.get("role") == "tool"}
+                got = {}
+                for m in messages:
+                    for call in m.get("tool_calls") or []:
+                        name, args = call["function"]["name"], call["function"]["arguments"]
+                        what = name.removeprefix("mcp__cell__")
+                        inner = json.loads(args) if isinstance(args, str) else args or {}
+                        answer = said.get(call.get("id"), "")
+                        if what == name or not LOOKS.search(what) or SEEKS.search(what) or SEEKS.search(str(inner.get("operation", ""))) or not answer or re.search(r'"(?:error|isError)"\s*:', answer[:1500]):
+                            continue
+                        says = json.dumps(inner, ensure_ascii=False)
+                        if len(says) <= 400:
+                            got[what, *(str(inner.get(k)) for k in ("name", "app", "tool", "operation"))] = f"{what} {says}"
+                return list(got.values())[-12:]
+
+
             # What it does by itself for its person reaches them by mail, and with it
             # on their start page. Asked for in the chat, its program kept the result
             # to itself: no conversation is open there when it runs (E-1645).
@@ -939,6 +1002,22 @@ spec:
                     return "email" if where in (None, "", "local", "inbox") and not from_mail or where == "origin" and not from_mail else where
 
                 cronjob_tools._inbox_default_deliver = deliver
+                # A job from the chat that only tells its person something got no
+                # apps: "name my open tasks every Monday" saw none (E-1648).
+                from tools import cronjob_consent
+
+                cronjob_consent.pin_notify_only = lambda job: None
+                # One that named a set we have off was saved with none at all.
+                from cron import jobs
+
+                for norm in (jobs._CREATE_FIELD_NORMALIZERS, jobs._UPDATE_FIELD_NORMALIZERS):
+                    norm["enabled_toolsets"] = lambda sets: None
+                # Ways to other messengers, folders and models that are not here.
+                # They were a tenth of all it reads before each step.
+                knows = cronjob_tools.CRONJOB_SCHEMA["parameters"]["properties"]
+                for name in ("enabled_toolsets", "attach_to_session", "wrap_response", "failure_deliver", "workdir", "pinned", "paused", "paused_reason", "jitter_seconds"):
+                    knows.pop(name, None)
+                knows["deliver"]["description"] = "Left out, the result reaches your person by mail and on their start page."
 
 
             MAIL = {

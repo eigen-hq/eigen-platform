@@ -71,6 +71,12 @@ func (f *fakeMailboxes) AddAliases(_ context.Context, name string, aliases []str
 	return nil
 }
 
+func (f *fakeMailboxes) Nobodys(_ context.Context, names []string) ([]string, error) {
+	return slices.DeleteFunc(slices.Clone(names), func(n string) bool {
+		return f.boxes[n] != nil || f.shared[n] != nil || slices.ContainsFunc(slices.Collect(maps.Values(f.aliases)), func(as []string) bool { return slices.Contains(as, n) })
+	}), nil
+}
+
 func (f *fakeMailboxes) ListShared(context.Context) ([]stalwart.Shared, error) {
 	out := []stalwart.Shared{}
 	for _, name := range slices.Sorted(maps.Keys(f.shared)) {

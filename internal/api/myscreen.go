@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -8,10 +9,12 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
 // The screen of the computer a person's assistant works on (E-1617): they
@@ -23,6 +26,8 @@ import (
 const (
 	maxScreenPiece = 4 << 20
 	maxScreenInput = 1 << 20
+	// screenWaits is for how long a conversation waits for its person's hands.
+	screenWaits = 12 * time.Hour
 )
 
 type assistantScreen struct {
@@ -32,6 +37,8 @@ type assistantScreen struct {
 	// Hands is who works on it: assistant, you (this window) or elsewhere
 	// (another window of yours).
 	Hands string `json:"hands"`
+	// Talk is the conversation that goes on now that they gave it back.
+	Talk string `json:"talk,omitempty"`
 }
 
 // screenView is a window of the person: a name it gives itself.
@@ -59,7 +66,12 @@ func screenGone(a *cellv1.App) error {
 }
 
 func (s *Server) getAssistantScreen(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	return s.tellScreen(w, r, c, nil)
+	_, out, err := s.tellScreen(r, c, nil)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
 }
 
 // takeAssistantScreen puts the person's hands on it, or the assistant's again.
@@ -74,33 +86,100 @@ func (s *Server) takeAssistantScreen(w http.ResponseWriter, r *http.Request, c *
 	if err != nil {
 		return err
 	}
-	return s.tellScreen(w, r, c, strings.NewReader(string(raw)))
-}
-
-func (s *Server) tellScreen(w http.ResponseWriter, r *http.Request, c *Caller, body io.Reader) error {
-	a, err := s.talkTo(r.Context(), c)
+	a, out, err := s.tellScreen(r, c, strings.NewReader(string(raw)))
 	if err != nil {
 		return err
 	}
+	if !in.Yours && out.Hands == "assistant" {
+		// They have their hands off it either way.
+		if out.Talk, err = s.goOnAfter(r.Context(), c, a); err != nil {
+			s.log().Warn("an assistant does not go on after its person gave the screen back", "app", a.Name, "error", err)
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// goOnAfter lets the assistant go on in the conversation where it waits for
+// its person's hands (E-1651), and answers which one that is: the last one
+// whose answer was at the browser or led to its screen. One that is under way
+// goes on by itself, since its browser waits only for the screen.
+func (s *Server) goOnAfter(ctx context.Context, c *Caller, a *cellv1.App) (string, error) {
+	var got struct {
+		Data []talkSession `json:"data"`
+	}
+	if err := s.askTalk(ctx, a, http.MethodGet, "/api/sessions?source=api_server&limit=10", nil, &got); err != nil {
+		return "", err
+	}
+	looked := 0
+	for _, t := range got.Data {
+		if !talkID.MatchString(t.ID) || s.now().Sub(unixTime(cmp.Or(t.Active, t.Started))) > screenWaits {
+			continue
+		}
+		if looked++; looked > 3 {
+			break
+		}
+		var said struct {
+			Data []talkMessage `json:"data"`
+		}
+		if err := s.askTalk(ctx, a, http.MethodGet, "/api/sessions/"+url.PathEscape(t.ID)+"/messages", nil, &said); err != nil {
+			return "", err
+		}
+		if !atScreen(said.Data) {
+			continue
+		}
+		k, _, err := s.followTalk(ctx, a, t.ID)
+		if err != nil || len(k.Runs) > 0 {
+			return t.ID, err
+		}
+		return t.ID, s.sayTalk(ctx, c, a, t.ID, talkSaid{Text: say.In(languageOf(ctx), "I'm done, go on.")})
+	}
+	return "", nil
+}
+
+// atScreen: since its person last said something, the assistant worked in its
+// browser or sent them to its screen.
+func atScreen(ms []talkMessage) bool {
+	for _, m := range slices.Backward(ms) {
+		switch m.Role {
+		case "user":
+			return false
+		case "assistant":
+			if strings.Contains(m.text(), "/screen)") || strings.HasSuffix(strings.TrimSpace(m.text()), "/screen") {
+				return true
+			}
+			for _, call := range m.Calls {
+				if strings.HasPrefix(call.Function.Name, "browser_") {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func (s *Server) tellScreen(r *http.Request, c *Caller, body io.Reader) (a *cellv1.App, out assistantScreen, err error) {
+	a, err = s.talkTo(r.Context(), c)
+	if err != nil {
+		return nil, out, err
+	}
 	at, err := screenAt(r, "")
 	if err != nil {
-		return err
+		return nil, out, err
 	}
 	raw, status, err := s.deskCall(r.Context(), a, r.Method, at, body, maxTalk)
 	switch {
 	case err != nil:
-		return err
+		return nil, out, err
 	case status == http.StatusNotFound:
-		return olderDesk(a)
+		return nil, out, olderDesk(a)
 	case status >= 300:
-		return talkAsleep(a, fmt.Errorf("screen: HTTP %d: %s", status, cut(string(raw), 300)))
+		return nil, out, talkAsleep(a, fmt.Errorf("screen: HTTP %d: %s", status, cut(string(raw), 300)))
 	}
-	var out assistantScreen
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return talkAsleep(a, err)
+		return nil, out, talkAsleep(a, err)
 	}
-	writeJSON(w, http.StatusOK, out)
-	return nil
+	return a, out, nil
 }
 
 func (s *Server) typeOnAssistantScreen(w http.ResponseWriter, r *http.Request, c *Caller) error {

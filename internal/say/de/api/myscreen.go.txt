@@ -16,6 +16,9 @@ The picture stopped
 Open it again.
   Öffne ihn noch einmal.
 
+I'm done, go on.
+  Ich bin fertig, mach weiter.
+
 The screen does not come on
   Der Bildschirm geht nicht an
 
