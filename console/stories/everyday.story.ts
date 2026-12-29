@@ -195,8 +195,9 @@ story("B3", async ({ must, as, browser }) => {
     await expect(phone).toHaveCount(0);
     await lent.goto(anna.home);
     await expect(lent.locator("#username")).toBeVisible();
-    // The one she sits at goes on.
+    // The one she sits at goes on. A sheet takes its name out of the address when it opens, so loading the page again closes it.
     await annas.reload();
+    await annas.goto("/me#signed-in");
     await expect(places.getByText("you are here now")).toBeVisible();
   });
 });

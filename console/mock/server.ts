@@ -306,6 +306,10 @@ let ownFiles: S["AssistantFile"][] = [
   { name: "Suppliers compared.xlsx", size: 38_400, at: new Date(Date.now() - 26 * 3_600_000).toISOString() },
 ];
 let noteId = 9;
+let ownSkills = [
+  { name: "weekly-numbers-weber", about: "Every Friday, the numbers of the week for Weber as a table", at: new Date(Date.now() - 3 * 864e5).toISOString(), text: "# Weekly numbers\n\n1. Take the paid invoices of the week from the accounting app.\n2. Put them into a table: customer, amount, paid on.\n3. Leave the mail to Weber in the drafts.\n\n**Never** send it without a yes." },
+  { name: "offers", about: "Offers as a PDF, with our prices and 14 days to answer", at: new Date(Date.now() - 9 * 864e5).toISOString(), text: "Take the last offer to the same customer as the model." },
+];
 function deskAnswer(method: string, d: string, e: string | undefined, f: string | undefined, body: Record<string, unknown>, name: string | null): unknown {
   const gone = () => new Refused(404, "It does not do this any more | It was taken out in the meantime. | Look at what it does by itself now (listRoutines)");
   if (d === "notes") {
@@ -315,6 +319,7 @@ function deskAnswer(method: string, d: string, e: string | undefined, f: string 
     if (method === "DELETE") ownNotes = ownNotes.filter((n) => n.id !== e);
     return ownNotes;
   }
+  if (d === "skills") return method === "DELETE" ? void (ownSkills = ownSkills.filter((k) => k.name !== e)) : ownSkills;
   if (d === "routines") {
     if (method === "GET") return routines;
     if (!routines.some((r) => r.id === e)) throw gone();
@@ -1086,7 +1091,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     if (method === "DELETE") for (const x of others) if (!d || x.id === d) mineOver.add(x.id);
     return method === "DELETE" && !d ? { ended: others.length } : mySessions();
   }
-  if (a === "me" && b === "assistant" && (d === "notes" || d === "routines" || d === "files")) return deskAnswer(method, d, e, f, body, query.get("name"));
+  if (a === "me" && b === "assistant" && (d === "notes" || d === "routines" || d === "files" || d === "skills")) return deskAnswer(method, d, e, f, body, query.get("name"));
   if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
   if (a === "me" && b === "tools") return toolsAnswer(role, method, d, body);
   if (a === "tool-logins" && method === "PUT") {

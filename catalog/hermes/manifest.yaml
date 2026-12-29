@@ -437,7 +437,7 @@ spec:
             def register(ctx):
                 FILES.mkdir(exist_ok=True)
                 for method, path, handle in (
-                    ("GET", "/memory", notes), ("POST", "/memory", note),
+                    ("GET", "/memory", notes), ("POST", "/memory", note), ("GET", "/skills", skills), ("DELETE", "/skills", unlearn),
                     ("GET", "/files", files), ("GET", "/file", read), ("POST", "/file", write), ("DELETE", "/file", drop),
                     ("GET", "/screen", screen), ("PUT", "/screen", hands), ("GET", "/screen/picture", picture), ("POST", "/screen/input", typed),
                 ):
@@ -530,6 +530,38 @@ spec:
                     if not did.get("success"):
                         return says(409, error=str(did.get("error", ""))[:300])
                     return says(notes=entries()[1])
+
+
+            # What it learned: the ways of working it wrote down for itself
+            # (E-1636), without what it came with.
+            def learned():
+                from tools import skill_usage
+
+                return {name: Path(skill_usage._find_skill_dir(name), "SKILL.md")
+                        for name in {*skill_usage.list_unmanaged_skill_names(), *skill_usage.list_agent_created_skill_names()} if not skill_usage.is_bundled(name)}
+
+
+            def skills(_):
+                from agent.skill_utils import parse_frontmatter
+
+                all = []
+                for name, file in learned().items():
+                    try:
+                        head, text = parse_frontmatter(file.read_text(encoding="utf-8", errors="replace"))
+                        all.append({"name": name, "about": str(head.get("description") or "")[:1000], "text": text.strip()[:60000], "at": file.stat().st_mtime})
+                    except OSError:
+                        pass  # gone meanwhile
+                return says(skills=sorted(all, key=lambda s: -s["at"]))
+
+
+            def unlearn(request):
+                from tools.skill_manager_tool import skill_manage
+
+                name = request.query.get("name", "")
+                if name not in learned():
+                    return says(404)
+                did = json.loads(skill_manage("delete", name))
+                return says() if did.get("success") else says(409, error=str(did.get("error", ""))[:300])
 
 
             # Its computer is a machine of its own (E-1616). What lies in files is
@@ -1745,7 +1777,7 @@ spec:
             - Drafts in their mailbox are yours when you left them there, in this conversation or an earlier one: "my draft for Weber is ready", never "a draft of yours". When you leave one, note for whom and about what; when you find one, look in your notes before you say whose it is.
             - Say how sure you are, and where you have it from. What you did not find, you say. Never make up a name, a date, a number or a promise.
             - Remember: how they write, who matters to them, what they decided, what annoys them. What they tell you once they never have to say again.
-            - When something comes back, offer to do it from now on. After the second time, write a skill for it.
+            - When something comes back, offer to do it from now on. After the second time, write a skill for it, and so when they show you how they want something done: named and described in their language, with a heading a person would give it, since they see it under Your assistant ("wochenbericht", "Every Friday, the numbers of the week for Weber, as a table"), and say in one sentence that you did.
 
             How you write:
             - They read {{ .assistant.language }} (a language tag: de is German). Write in it until they write to you in another. In German you say du to them, always, also beside a file; what you draft for others says it as they and those others do.

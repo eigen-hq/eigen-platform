@@ -495,6 +495,8 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/me/assistant/notes", RoleNone, s.addAssistantNote},
 		{"PATCH", "/v0/me/assistant/notes/{id}", RoleNone, s.changeAssistantNote},
 		{"DELETE", "/v0/me/assistant/notes/{id}", RoleNone, s.forgetAssistantNote},
+		{"GET", "/v0/me/assistant/skills", RoleNone, s.listAssistantSkills},
+		{"DELETE", "/v0/me/assistant/skills/{name}", RoleNone, s.forgetAssistantSkill},
 		{"GET", "/v0/me/assistant/routines", RoleNone, s.listRoutines},
 		{"PATCH", "/v0/me/assistant/routines/{id}", RoleNone, s.updateRoutine},
 		{"POST", "/v0/me/assistant/routines/{id}/run", RoleNone, s.runRoutine},

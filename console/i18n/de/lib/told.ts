@@ -274,6 +274,7 @@ export const TOLD: Record<string, string> = {
   addAssistantNote: "dem eigenen Assistenten etwas zu merken geben",
   changeAssistantNote: "das Gedächtnis des eigenen Assistenten ändern",
   forgetAssistantNote: "eine Erinnerung des eigenen Assistenten löschen",
+  forgetAssistantSkill: "einen Ablauf des eigenen Assistenten löschen",
   updateRoutine: "eine regelmäßige Aufgabe des eigenen Assistenten ändern",
   runRoutine: "eine Aufgabe des eigenen Assistenten jetzt starten",
   removeRoutine: "eine regelmäßige Aufgabe des eigenen Assistenten entfernen",

@@ -249,6 +249,8 @@ finishTask
   Finish a task
 forgetAssistantNote
   Let your assistant forget something
+forgetAssistantSkill
+  Let your assistant forget how it does something
 forgetMyNote
   Remove a note about themselves
 getSwitchoverWork

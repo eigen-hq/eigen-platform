@@ -49,6 +49,12 @@ Let your assistant forget this note
 Nothing brings it back until you tell it again.
   Sie kommt erst zurück, wenn du es ihm wieder sagst.
 
+Let your assistant forget how it does “{name}”
+  Deinen Assistenten den Ablauf „{name}“ vergessen lassen
+
+Nothing brings it back until you show it again.
+  Er kommt nicht zurück, bis du ihn wieder zeigst.
+
 Delete your assistant
   Deinen Assistenten löschen
 

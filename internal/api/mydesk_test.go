@@ -27,6 +27,7 @@ type deskProgram struct {
 	notes       []map[string]string
 	jobs        map[string]map[string]any
 	files       map[string]string
+	skills      []string
 	ran         []string
 	talk        talkProgram
 }
@@ -98,6 +99,20 @@ func (p *deskProgram) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		out(map[string]any{"notes": p.notes})
+	case at == "/skills" && r.Method == http.MethodDelete:
+		i := slices.Index(p.skills, name)
+		if i < 0 {
+			http.Error(w, "{}", http.StatusNotFound)
+			return
+		}
+		p.skills = slices.Delete(p.skills, i, i+1)
+		out(map[string]any{})
+	case at == "/skills":
+		all := []any{}
+		for _, n := range p.skills {
+			all = append(all, map[string]any{"name": n, "about": "Every Friday.", "text": "Do it.", "at": 1798452626.2})
+		}
+		out(map[string]any{"skills": all})
 	case at == "/files":
 		all := []any{}
 		for n, b := range p.files {
@@ -167,6 +182,13 @@ func TestMyDesk(t *testing.T) {
 			t.Errorf("%s %s: %d %s", method, path, code, said)
 		}
 	}
+
+	// What it learned.
+	p.skills = []string{"weekly-report"}
+	is("GET", "skills", nil, 200, `[{"about":"Every Friday.","at":"2026-12-28T10:10:26Z","name":"weekly-report","text":"Do it."}]`)
+	is("DELETE", "skills/other", nil, 404, "does not know this any more")
+	is("DELETE", "skills/weekly-report", nil, 204, "")
+	is("GET", "skills", nil, 200, "[]")
 
 	// What it remembers.
 	is("POST", "notes", map[string]any{"text": " Fridays are free. "}, 200, `"about":"person","id":"n1","text":"Fridays are free."`)

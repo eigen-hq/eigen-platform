@@ -913,6 +913,12 @@ Lets the caller's own assistant forget one note
 nothing brings the note back
   die Notiz kommt nicht zurück
 
+Lets the caller's own assistant forget one way of working
+  Lässt den eigenen Assistenten einen Ablauf vergessen
+
+nothing brings back what it learned
+  was er gelernt hat, kommt nicht zurück
+
 Pauses something the caller's own assistant does by itself, or lets it go on
   Pausiert eine regelmäßige Aufgabe des eigenen Assistenten oder setzt sie fort
 

@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: dbf61359b35e
+english: 0b0791bc7cbe
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -23,7 +23,7 @@ Damit er dir deinen Tag schicken kann, muss er wissen, wo du Mails liest. Hast d
 
 ## Mit ihm reden
 
-Schreib auf deiner Startseite in die Zeile ganz oben, am Computer oder am Handy. Er antwortet dort und bietet dir zum Antippen an, was du als Nächstes sagen könntest. Solange er noch in keinem Tool außerhalb der Plattform arbeitet, steht unter den Vorschlägen „Verbinde deine Tools“ (Anleitung: Gmail, Notion und deine anderen Tools verbinden). Du kannst die Seite zwischendurch schließen: Die Antwort wartet dort, und ein Handy mit eingeschalteten Mitteilungen sagt dir Bescheid. Mit der Büroklammer gibst du ihm Dateien, höchstens 9 MB pro Datei, etwa einen Vertrag zum Zusammenfassen oder eine Tabelle zum Auswerten. Das Mikrofon schreibt mit, was du sagst. **Stoppen** beendet, was er gerade tut. Er arbeitet an drei Gesprächen zugleich, weitere warten, bis sie dran sind. Deine Gespräche mit ihm stehen dort in der Liste, und niemand sonst kann sie öffnen.
+Schreib auf deiner Startseite in die Zeile ganz oben, am Computer oder am Handy. Er antwortet dort und bietet dir zum Antippen an, was du als Nächstes sagen könntest. Solange er noch in keinem Tool außerhalb der Plattform arbeitet, steht unter den Vorschlägen „Verbinde deine Tools“ (Anleitung: Gmail, Notion und deine anderen Tools verbinden). Du kannst die Seite zwischendurch schließen: Die Antwort wartet dort, und ein Handy mit eingeschalteten Mitteilungen sagt dir Bescheid. Mit der Büroklammer gibst du ihm Dateien, höchstens 9 MB pro Datei, etwa einen Vertrag zum Zusammenfassen oder eine Tabelle zum Auswerten. Das Mikrofon schreibt mit, was du sagst. Der Lautsprecher unter einer Antwort liest sie vor, mit einer Stimme deines eigenen Geräts; hat es keine, fehlt der Knopf. **Stoppen** beendet, was er gerade tut. Er arbeitet an drei Gesprächen zugleich, weitere warten, bis sie dran sind. Deine Gespräche mit ihm stehen dort in der Liste, und niemand sonst kann sie öffnen.
 
 Per Mail schreibst du an seine Adresse, von der Mailadresse in deinem Konto oder aus deinem Postfach hier. Er antwortet im selben Verlauf, jede Mail unter ihrem eigenen Betreff. Was er selbst anfängt, etwa eine Erinnerung oder den Überblick am Morgen, kommt als eigene Mail, und du kannst einfach darauf antworten. Er schreibt dir in dein Postfach hier, wenn du eins hast, sonst an die Adresse in deinem Konto. Beispiele:
 
@@ -58,10 +58,11 @@ Aufträge nimmt er nur von dir an, auf deiner Startseite und aus deinen Mails. D
 
 ## Was er sich merkt und von selbst macht
 
-**Dein Assistent** zeigt drei Dinge, die nur du siehst:
+**Dein Assistent** zeigt, was nur du siehst:
 
 - **Von selbst**: seine regelmäßigen Aufgaben, etwa der Morgenbrief. **Jetzt starten** führt eine sofort aus, **Pausieren** und **Fortsetzen** halten sie an und lassen sie weiterlaufen, das Kreuz entfernt sie. Neue gibst du ihm im Gespräch: „Liste jeden ersten Montag die Rechnungen auf, die noch niemand bezahlt hat.“
 - **Gedächtnis**: was er sich über dich und deine Arbeit merkt. Klicke auf eine Notiz, um sie zu berichtigen oder ihn sie vergessen zu lassen. Mit **Etwas zum Merken** kommt eine dazu.
+- **Gelernt**: wie er macht, was wiederkam oder was du ihm gezeigt hast, etwa „so möchte ich den Wochenbericht“. **Details** zeigt es ganz, das Kreuz lässt ihn es vergessen. Soll er etwas anders machen, sag es ihm.
 - **Dateien**: was er für dich erstellt hat und was du ihm gegeben hast, zum Herunterladen oder Löschen.
 
 ## Pausieren, begrenzen, entfernen
@@ -101,6 +102,6 @@ Admins sehen auf derselben Seite **Assistenten im Team**: wer einen eingeschalte
 
 Dahinter steckt das Programm Hermes Agent von Nous Research, aus dem Katalog der Plattform.
 
-Die Operationen: `getMyAssistant` liest deinen Assistenten, `switchOnAssistant` nimmt seinen Namen und beginnt die Anmeldung, `getAssistantScreen` sagt, wer an seinem Bildschirm arbeitet, `finishAssistantSignin` nimmt die Anmeldung entgegen und installiert ihn, `updateMyAssistant` pausiert ihn und setzt Limit und Ruhezeit, `updateMyAssistantNow` aktualisiert ihn sofort, `removeMyAssistant` entfernt ihn. `listAssistantNotes`, `addAssistantNote`, `changeAssistantNote` und `forgetAssistantNote` sind sein Gedächtnis, `listRoutines`, `updateRoutine`, `runRoutine` und `removeRoutine` seine regelmäßigen Aufgaben, `listAssistantFiles`, `addAssistantFile`, `getAssistantFile` und `deleteAssistantFile` seine Dateien. Für Admins gibt es `listAssistants` und `setAssistantSettings`. Ein Assistent ruft alle davon für dich auf, bis auf den letzten Schritt der Anmeldung. Das Entfernen musst du genau so genehmigen.
+Die Operationen: `getMyAssistant` liest deinen Assistenten, `switchOnAssistant` nimmt seinen Namen und beginnt die Anmeldung, `getAssistantScreen` sagt, wer an seinem Bildschirm arbeitet, `finishAssistantSignin` nimmt die Anmeldung entgegen und installiert ihn, `updateMyAssistant` pausiert ihn und setzt Limit und Ruhezeit, `updateMyAssistantNow` aktualisiert ihn sofort, `removeMyAssistant` entfernt ihn. `listAssistantNotes`, `addAssistantNote`, `changeAssistantNote` und `forgetAssistantNote` sind sein Gedächtnis, `listAssistantSkills` und `forgetAssistantSkill`, was er gelernt hat, `listRoutines`, `updateRoutine`, `runRoutine` und `removeRoutine` seine regelmäßigen Aufgaben, `listAssistantFiles`, `addAssistantFile`, `getAssistantFile` und `deleteAssistantFile` seine Dateien. Für Admins gibt es `listAssistants` und `setAssistantSettings`. Ein Assistent ruft alle davon für dich auf, bis auf den letzten Schritt der Anmeldung. Das Entfernen musst du genau so genehmigen.
 
 Er läuft als App namens `assistant-` und deinem Anmeldenamen, abgeschottet von allem anderen. Er erreicht nur die KI-Modelle der Plattform, ihre MCP-Adresse, die Anmeldung, den Mailserver und seinen eigenen Computer. Der läuft getrennt von ihm und abgeschottet: Er erreicht Websites, aber nichts auf der Plattform, und kennt keine deiner Anmeldungen hier. Dateien gehen zwischen beiden hin und her, bis 64 MB pro Datei. Was sonst auf dem Computer liegt, wird nicht gesichert. Schaltet ein Admin das Web für Agenten aus, hat auch der Computer kein Internet. Sein Gedächtnis wird jede Nacht gesichert wie die Apps der Firma, er wird im Zeitfenster für Updates aktualisiert und läuft nie ab, anders als persönliche Apps. Startet er neu, wegen eines neuen Namens oder eines Updates, beendet er erst die laufende Antwort. Was du ihm inzwischen schreibst, beantwortet er eine Minute später. Über den Neustart selbst bekommst du keine Mail. Seine Kosten zählen getrennt vom Limit deiner eigenen Apps. Für seine Anmeldung hat er einen eigenen Client, `cell-assistant-` und den Namen der App. Er wird beim Entfernen gelöscht.
