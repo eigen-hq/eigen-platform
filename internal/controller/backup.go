@@ -427,10 +427,13 @@ func barmanStore(d *cellv1.DatabaseBackup) []string {
 }
 
 // ownWork is what the platform's own short jobs beside an app ask for:
-// next to nothing, so a machine full of apps never holds up a backup, a
-// restore or an update (E-797). What they may take stays the namespace's.
+// nothing, so a machine full of apps never holds up a backup, a restore or
+// an update (E-797). The scheduler does not look at what a pod asks none of,
+// while the least it asks is too much for a machine whose memory is all
+// given away (E-1257). Left out it would be the namespace's default, and
+// what they may take stays that.
 var ownWork = corev1.ResourceRequirements{Requests: corev1.ResourceList{
-	corev1.ResourceCPU: resource.MustParse("1m"), corev1.ResourceMemory: resource.MustParse("1Mi")}}
+	corev1.ResourceCPU: resource.MustParse("0"), corev1.ResourceMemory: resource.MustParse("0")}}
 
 // barmanJob runs a barman command on the app's archives. It reaches them
 // like the plugin: through the gateway, with the credentials of the

@@ -183,7 +183,8 @@ func TestBackupStopsAtTimeLimit(t *testing.T) {
 				}
 			}
 		})
-		if b.Status.Phase != cellv1.RunFailed || !strings.Contains(b.Status.Message, "stopped after 30 minutes: its job did not start within 15 minutes: 0/2 nodes are available: 2 Insufficient memory.") {
+		if b.Status.Phase != cellv1.RunFailed || !strings.Contains(b.Status.Message, "stopped after 30 minutes: its job did not start within 15 minutes: there is no room for it on the machine.") ||
+			!strings.HasSuffix(b.Status.Message, " Details: 0/2 nodes are available: 2 Insufficient memory.") {
 			t.Errorf("backup %s: %q", b.Status.Phase, b.Status.Message)
 		}
 		var job batchv1.Job

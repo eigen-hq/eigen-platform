@@ -5,9 +5,21 @@ the copy
 {~step} made no progress for {@idle}
   {step|the copy=das Kopieren|reaching the backup target=der Weg zum Ziel der Backups|the copy to the backup target=das Kopieren zum Ziel der Backups|the cleanup of old copies in the backup target=das Aufräumen alter Kopien am Ziel der Backups|the copy to the export=das Kopieren in den Export|the dump of the database=das Sichern der Datenbank|the copy of the app's bucket=das Kopieren der Dateien der App|the copy back from the backup target=das Wiederherstellen vom Ziel der Backups|the copy back from the export=das Wiederherstellen aus dem Export|the copy back into the app's bucket=das Wiederherstellen der Dateien der App|{step}} kam {idle} lang nicht voran
 
-// {why}: no machine took it
+// {why}: it takes longer than usual | there is no room for it on the machine | …
 its job did not start within {@startWithin}: {~why}
   nach {startWithin} war es noch nicht losgegangen: {why}
 
-no machine took it
-  kein Server hat es übernommen
+there is no room for it on the machine
+  auf dem Server ist kein Platz dafür
+
+the machine it needs takes no work right now
+  der Server, den es braucht, nimmt gerade nichts an
+
+the app's storage is not connected to the machine yet
+  der Speicher der App ist noch nicht mit dem Server verbunden
+
+the program for it could not be downloaded
+  das Programm dafür ließ sich nicht herunterladen
+
+it takes longer than usual
+  es dauert länger als sonst

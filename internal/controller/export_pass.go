@@ -293,14 +293,14 @@ func (p *exportPass) result(ctx context.Context) (ctrl.Result, error) {
 		if jobErr != nil {
 			return exportWait, jobErr
 		}
-		why, err := notStarted(ctx, apiReader(p.Reader, p), p.job, p.now())
+		why, raw, err := notStarted(ctx, apiReader(p.Reader, p), p.job, p.now())
 		if err != nil || why == "" {
 			return exportWait, err
 		}
 		if err := p.Delete(ctx, p.job, client.PropagationPolicy(metav1.DeletePropagationBackground)); client.IgnoreNotFound(err) != nil {
 			return ctrl.Result{}, err
 		}
-		return p.stopped(ctx, why, "")
+		return p.stopped(ctx, why, raw)
 	}
 	if jobErr != nil {
 		hit, err := timeLimit(ctx, apiReader(p.Reader, p), p.Tail, p.job)

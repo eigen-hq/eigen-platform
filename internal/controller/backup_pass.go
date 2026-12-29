@@ -249,7 +249,7 @@ func (p *backupPass) begin(ctx context.Context) (ctrl.Result, error) {
 	if !ok {
 		return p.waits(ctx, "waiting for "+current)
 	}
-	step := "volumes"
+	step := stepVolumes
 	if p.app.Postgres() {
 		step = "database"
 	}
@@ -367,7 +367,7 @@ func (p *backupPass) databaseCopied(ctx context.Context, pg *unstructured.Unstru
 			return ctrl.Result{RequeueAfter: time.Second}, client.IgnoreNotFound(p.Delete(ctx, pg))
 		}
 		p.b.Status.Database = &cellv1.DatabaseBackup{ServerName: a[annotationServer], BackupID: id}
-		p.b.Status.Message = "volumes"
+		p.b.Status.Message = stepVolumes
 		return ctrl.Result{RequeueAfter: time.Second}, p.Status().Update(ctx, p.b)
 	case "failed":
 		msg, _, _ := unstructured.NestedString(pg.Object, "status", "error")
@@ -548,16 +548,42 @@ func (p *backupPass) copyVolumes(ctx context.Context) (ctrl.Result, error) {
 	if !done {
 		// A pod that never started touched nothing: its Job goes, so it
 		// cannot start later under a restore (E-520).
-		why, err := notStarted(ctx, apiReader(p.Reader, p), job, p.now())
+		why, raw, err := notStarted(ctx, apiReader(p.Reader, p), job, p.now())
+		if err == nil && why == "" {
+			err = p.sayWhy(ctx, job)
+		}
 		if err != nil || why == "" {
 			return ctrl.Result{RequeueAfter: soon(p.running())}, err
 		}
 		if err := p.Delete(ctx, job, client.PropagationPolicy(metav1.DeletePropagationBackground)); client.IgnoreNotFound(err) != nil {
 			return ctrl.Result{}, err
 		}
-		return p.stopped(ctx, why, "")
+		return p.stopped(ctx, why, raw)
 	}
 	return p.copied(ctx, job, out, jobErr)
+}
+
+// sayWhy tells on the backup why its copy has not started yet, and which step
+// it is at once it has (E-1257).
+func (p *backupPass) sayWhy(ctx context.Context, job *batchv1.Job) error {
+	says := stepVolumes
+	if job.Status.StartTime != nil && p.now().Sub(job.Status.StartTime.Time) >= sayWhyAfter {
+		why, raw, err := unstarted(ctx, apiReader(p.Reader, p), job)
+		if err != nil {
+			return err
+		}
+		if why != "" {
+			says = "It has not started yet: " + why
+			if raw != "" {
+				says += " Details: " + raw
+			}
+		}
+	}
+	if p.b.Status.Message == says {
+		return nil
+	}
+	p.b.Status.Message = says
+	return p.Status().Update(ctx, p.b)
 }
 
 // copied reads the job's report and ends the backup.

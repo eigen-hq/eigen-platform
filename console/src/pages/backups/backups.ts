@@ -26,6 +26,8 @@ export const when = (iso: string, now = Date.now()) => `${dayIn(iso, now)} at ${
 /** A copy's time as a tag: "3:04" today, else the day ("yesterday", "Mon, 7 Dec"). */
 export const stamp = (iso: string, now = Date.now()) => (new Date(iso).toDateString() === new Date(now).toDateString() ? clock(iso) : dayIn(iso, now));
 export const running = (b: Backup) => b.phase === "" || b.phase === "Pending" || b.phase === "Running";
+/** Why a backup that runs has not started to copy (E-1257), "" while it does: its message is a sentence then, else one word for the step, in every language. */
+export const held = (b: Backup) => (b.phase === "Running" && b.message?.includes(": ") ? plainOf(b.message) : "");
 /** Apps the platform backs up: not a person's own app, not a copy (E-189, E-318). */
 export const backedUp = (a: App) => !a.owner && !a.copyOf;
 const at = (b: Backup) => b.completedAt ?? b.createdAt;
