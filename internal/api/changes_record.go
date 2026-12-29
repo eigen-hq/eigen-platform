@@ -395,7 +395,7 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 	// however many steps that is, and they run one after the other (E-1289).
 	// A person looks too after the app's last change applied itself and
 	// failed in another task (a diagnosis of that failure would repeat
-	// it). The task itself tries another way, up to the cap (E-690).
+	// it), unless they asked for this one (E-1704). The task itself tries another way, up to the cap (E-690).
 	// A change of a copy applies itself also after another failed:
 	// trying is what the copy is for (E-319).
 	tries := target != nil && target.Spec.CopyOf != nil
@@ -435,7 +435,7 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 		// It was made for the app as it is, so it would take back what the
 		// one before it does.
 		return "", "", nil, errorf(http.StatusConflict, "An earlier step of this request still changes the same setting of %s | What you propose is made for how it is now, so it would undo that step | Wait for the news of %s, look at the app again (getApp) and then propose this", titleOf(target), after)
-	case before.relapse(task.Name):
+	case spec.AskedFor == "" && before.relapse(task.Name):
 		return "the app's last change applied itself and failed", "", nil, nil
 	}
 	if ask, err := s.asksFirst(ctx, agentOf(ctx), task.Ancestors, spec.Action); err != nil {
