@@ -1,7 +1,9 @@
 package v1alpha1
 
 import (
+	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -228,7 +230,8 @@ type TaskStatus struct {
 	Stopped *TaskStop `json:"stopped,omitempty"`
 	// Received is, by change, the news a receipt answered (E-109): the API
 	// records it as it accepts the receipt, and a later answer or reply
-	// leaves it.
+	// leaves it. Or how the change stood when the task's agent read it by
+	// itself (E-1703).
 	Received map[string]string `json:"received,omitempty"`
 	// Runs are the task's ended runs, oldest first: a reply to an answered
 	// task starts a new run, and A2A shows each run as a task of its own
@@ -479,6 +482,7 @@ func (s *TaskStatus) EndRun() {
 	}
 	if s.Phase == RunFailed {
 		s.EndRights(RightTask)
+		s.Unsee()
 	}
 	result := []rune(s.Result)
 	if len(result) > 4096 {
@@ -490,9 +494,18 @@ func (s *TaskStatus) EndRun() {
 	}
 }
 
+// SeenPrefix begins what Received holds of a change the agent only read.
+const SeenPrefix = "seen-"
+
+// Unsee forgets which changes the agent read: the run told nobody (E-1703).
+func (s *TaskStatus) Unsee() {
+	maps.DeleteFunc(s.Received, func(_, v string) bool { return strings.HasPrefix(v, SeenPrefix) })
+}
+
 // Unsay takes back the run that goes on now, which had nothing to say
 // (E-945): the task stands as the run before left it.
 func (s *TaskStatus) Unsay() {
+	s.Unsee()
 	last := s.Runs[len(s.Runs)-1]
 	s.Phase, s.FinishedAt, s.Runs = last.Phase, last.FinishedAt, s.Runs[:len(s.Runs)-1]
 }
