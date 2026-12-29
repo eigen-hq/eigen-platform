@@ -1988,6 +1988,7 @@ const (
 type FromCell struct {
 	Company  string `json:"company,omitempty"`
 	Language string `json:"language,omitempty"`
+	TimeZone string `json:"timeZone,omitempty"`
 	// Bandwidth is what it sends out at most, in Mbit/s, 0 for no cap.
 	Bandwidth int32 `json:"bandwidth,omitempty"`
 }

@@ -55,9 +55,6 @@ An admin picks an app
 for files, invoices, chat, passwords
   für Dateien, Rechnungen, Chat, Passwörter
 
-Vaultwarden
-  =
-
 in a few minutes, in your cell
   in ein paar Minuten, auf deiner Plattform
 

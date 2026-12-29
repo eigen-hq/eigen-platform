@@ -298,3 +298,19 @@ func TestBreachAfterwards(t *testing.T) {
 		}
 	}
 }
+
+// The authorities follow the country the cell is in; the language only
+// decides where the time zone names none.
+func TestAuthoritiesByCountry(t *testing.T) {
+	for _, c := range []struct{ country, lang, want string }{
+		{"DE", "en", "Germany Europe"}, {"FR", "de", "Europe"}, {"", "de", "Germany Europe"}, {"", "en", "Europe Germany"},
+	} {
+		var got []string
+		for _, a := range authorities(c.country, c.lang) {
+			got = append(got, strings.TrimPrefix(a.Title, "Authorities in "))
+		}
+		if strings.Join(got, " ") != c.want {
+			t.Errorf("%q read in %s: %v, want %s", c.country, c.lang, got, c.want)
+		}
+	}
+}

@@ -52,6 +52,7 @@
   import { ONE_APP } from "./one";
   import Fence from "../../ds/page/Fence.svelte";
   import { phone } from "../../ds/phone.svelte";
+  import { FIRST_APPS } from "../../lib/firstapps";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -299,7 +300,7 @@
     {#if !apps.length && !arriving.length}
       <First
         stops={[
-          { key: "pick", title: admin ? "You pick an app" : "An admin picks an app", note: "for files, invoices, chat, passwords", marks: [{ title: "Vaultwarden", mark: mark(["vaultwarden"]) }, { title: "Paperless-ngx", mark: mark(["paperless-ngx"]) }, { title: "Nextcloud", mark: mark(["nextcloud"]) }] },
+          { key: "pick", title: admin ? "You pick an app" : "An admin picks an app", note: "for files, invoices, chat, passwords", marks: FIRST_APPS.map((a) => ({ title: a.title, mark: mark([a.logo]) })) },
           { key: "set", title: "I set it up", note: "in a few minutes, in your cell", icon: "tools", empty: true },
           { key: "run", title: "Everyone signs in", note: "one account for all of them", icon: "team", empty: true },
           { key: "care", title: "I look after it", note: "updates, backups, repairs", icon: "shield", empty: true },

@@ -4,6 +4,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { ApiError } from "../../lib/api/client";
   import { pretty } from "./words";
+  import { CURRENCY } from "../../lib/spend";
 
   let prompt = $state("");
   let busy = $state(false);
@@ -26,7 +27,7 @@
       }
       if (m.state === "failed") throw new ApiError({ error: m.problem ?? "The picture could not be made", code: "media", next: m.next ? [{ text: m.next }] : [] });
       const file = must(await api.GET("/v0/media/{id}/file", { params, parseAs: "blob" })) as unknown as Blob;
-      made = { url: URL.createObjectURL(file), model: pretty(m.model ?? ""), cost: (m.cost ?? 0).toLocaleString("en", { style: "currency", currency: m.currency ?? "USD", maximumFractionDigits: 3 }) };
+      made = { url: URL.createObjectURL(file), model: pretty(m.model ?? ""), cost: (m.cost ?? 0).toLocaleString("en", { style: "currency", currency: m.currency ?? CURRENCY, maximumFractionDigits: 3 }) };
     } catch (e) {
       failed = e;
     } finally {

@@ -86,6 +86,9 @@ spec:
         # cell_people is the last file below.
         - name: PYTHONPATH
           value: /cell
+        # Days begin and nightly jobs run by the company's clock.
+        - name: PAPERLESS_TIME_ZONE
+          value: '{{ .cell.timeZone }}'
         # Names the tag Private in the company's language.
         - name: COMPANY_LANG
           value: '{{ .cell.language }}'

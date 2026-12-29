@@ -57,6 +57,7 @@
   import PeekBackup from "./start/peek/Backup.svelte";
   import PeekSec from "./start/peek/Sec.svelte";
   import PeekStore from "./start/peek/Store.svelte";
+  import { FIRST_APPS } from "../lib/firstapps";
 
   let { admin, role, me, onnavigate }: { admin: boolean; cell: string; role: Role; me: Caller; onnavigate: (href: string) => void } = $props();
   const oversees = $derived(admin || role === "auditor");
@@ -196,7 +197,6 @@
   // The overview as it will be: a tile still read shows its name and a light at work.
   /** As many apps as two rows hold on a phone, beside the place that counts the rest. */
   const FEW = 7;
-  const FIRST = [{ title: "Vaultwarden", logo: "vaultwarden" }, { title: "Paperless-ngx", logo: "paperless-ngx" }, { title: "Nextcloud", logo: "nextcloud" }];
   const grid = $derived.by(() => {
     const at = new Map(model.map((t) => [t.key, t]));
     const all = OUTLINE.filter((o) => at.has(o.key) || (d ? due : asks).some((k) => o.needs.includes(k)) || (!d && !o.needs.length));
@@ -441,7 +441,7 @@
 {#snippet picture(t: TileModel)}
   {@const v = t.visual}
   {#if v.kind === "apps" && !v.apps.length}
-    <div class="cnone" aria-hidden="true">{#each FIRST as f, i}<span style:--j={i}><AppIcon title={f.title} mark={mark([f.logo])} size={56} /></span>{/each}</div>
+    <div class="cnone" aria-hidden="true">{#each FIRST_APPS as f, i}<span style:--j={i}><AppIcon title={f.title} mark={mark([f.logo])} size={56} /></span>{/each}</div>
   {:else if v.kind === "apps"}
     <div class="capps" class:roomy={v.apps.length <= 12}>
       {#each v.apps as a, i (i)}

@@ -26,6 +26,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -38,8 +39,6 @@ const (
 	// calledAnnotation is what the catalog calls a person's copy until they
 	// say otherwise: a name they can call, not that of the program.
 	calledAnnotation = "cell.internal/called"
-	// assistantMemory is what one switched on takes of the cell (E-503).
-	assistantMemory = "about 400 MB"
 	// signinFor is how long a started sign-in waits for the browser: as long as
 	// somebody may leave the sign-in page open before they come back to it. The
 	// page takes their password hours later too, and the code it gives then is
@@ -330,9 +329,9 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		return myAssistant{}, err
 	}
 	out := myAssistant{State: "off", MaxLimit: set.Limit, Limit: set.Limit, Currency: b.Currency, QuietFrom: set.QuietFrom, QuietTo: set.QuietTo,
-		TimeZone: loc.String(), Memory: assistantMemory}
+		TimeZone: loc.String()}
 	if e, err := s.catalogEntry(assistantEntry); err == nil {
-		out.Software = e.Spec.Title + " " + e.Spec.Version
+		out.Software, out.Memory = e.Spec.Title+" "+e.Spec.Version, inwords.Size(asksFor(e))
 	}
 	a, err := s.assistantOf(ctx, username)
 	if err != nil {

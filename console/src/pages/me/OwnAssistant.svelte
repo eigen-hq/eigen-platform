@@ -21,6 +21,7 @@
   import MailAddress from "./MailAddress.svelte";
   import { holds } from "@cell/ui/holds";
   import Fence from "../../ds/page/Fence.svelte";
+  import { CURRENCY } from "../../lib/spend";
 
   type Mine = components["schemas"]["MyAssistant"];
   let { admin, cell, mine = $bindable() }: { admin: boolean; cell: string; /** What the API says of it, for the page's picture too. */ mine: Mine | null } = $props();
@@ -154,7 +155,7 @@
     failed: "It does not start",
     removing: "It is being removed",
   };
-  const fmt = (n: number) => money(n, mine?.currency || "USD");
+  const fmt = (n: number) => money(n, mine?.currency || CURRENCY);
   const sign = $derived(/^[A-Za-z]{3}$/.test(mine?.currency ?? "") ? (new Intl.NumberFormat("en", { style: "currency", currency: mine!.currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? "") : "");
   const mood = $derived(live ? "work" : mine?.state === "paused" || mine?.state === "stopped" ? "sleep" : mine?.state === "failed" || mine?.state === "signedOut" || mine?.state === "noAddress" || mine?.state === "waiting" ? "need" : "");
 

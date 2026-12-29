@@ -34,7 +34,7 @@ func (a *App) Values() map[string]any {
 	access := of("host url cellHost")
 	access["hosts"] = hosts
 	out := map[string]any{
-		"app": of("name version digest namespace"), "cell": of("domain caConfigMap address company language"), "access": access,
+		"app": of("name version digest namespace"), "cell": of("domain caConfigMap address company language timeZone"), "access": access,
 		"secrets": secrets, "volumes": volumes, "firstSignIn": of("login email"),
 	}
 	if s.Access.Auth.Mode == "oidc" {
