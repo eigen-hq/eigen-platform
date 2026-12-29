@@ -387,6 +387,10 @@
       margin-top: -36px;
       padding-left: calc(var(--door) + 6px);
     }
+    /* In the light of the open door. */
+    .open .who small {
+      color: var(--ink);
+    }
     .wall .who {
       min-height: 48px;
     }

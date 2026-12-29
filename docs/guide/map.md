@@ -14,7 +14,7 @@ Before you start: you need an admin role.
 ## See what belongs together
 
 1. Open the Map. At rest it shows the things themselves: a red dot is an app that is down.
-2. Point at an app, a service or something of the world, or press it What it is wired to lights up, the rest steps back, and under the picture a pressed one shows what it is wired to, each with its logo and what ran there: the services it uses, the apps it calls, what it reaches outside.
+2. Point at an app, a service or something of the world, or press it. What it is wired to lights up, the rest steps back, and under the picture a pressed one shows what it is wired to, each with its logo and what ran there: the services it uses, the apps it calls, what it reaches outside.
 3. From there, open its page (the app, or the page of the service: Databases, Storage, AI), or press **Ask about it** to ask an agent what depends on it. A double click in the picture opens the page at once.
 4. Press it again to see all of it.
 

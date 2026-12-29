@@ -145,15 +145,6 @@ No spam came today
 unknown sender
   unbekannter Absender
 
-{in14 - spam14} of {in14} mails went to the inboxes, {spam14} to Junk
-  {in14 - spam14} von {in14} Mails kamen im Posteingang an, {spam14} im Spam
-
-Inboxes
-  Posteingang
-
-Junk
-  Spam
-
 <b>{(in14 - spam14).toLocaleString("en")}</b> to the inboxes
   <b>{(in14 - spam14).toLocaleString("de-DE")}</b> im Posteingang
 

@@ -41,9 +41,9 @@
   import Folk from "../../ds/viz/Folk.svelte";
   import Jar from "../../ds/viz/Jar.svelte";
   import MailBars from "../../ds/viz/MailBars.svelte";
+  import Letters from "../../ds/viz/Letters.svelte";
   import MailTide from "../../ds/viz/MailTide.svelte";
   import DayMark from "../../ds/viz/DayMark.svelte";
-  import Piles from "../../ds/viz/Piles.svelte";
   import { Word } from "../ai/words";
   import type { PageProps } from "../page";
   import Protection from "../security/Protection.svelte";
@@ -259,8 +259,7 @@
         </Row>
       {/each}
       {#if in14}
-        <!-- A hill of mails that arrived, and beside it the hollow ones that were caught. -->
-        <Piles bare height={96} label="{in14 - spam14} of {in14} mails went to the inboxes, {spam14} to Junk" days={[{ when: "Inboxes", note: "", up: in14 - spam14 }, { when: "Junk", note: "", up: spam14, hollow: [spam14, 0] }]} />
+        <div class="lp"><Letters n={in14 - spam14} per={Math.max(1, Math.ceil(in14 / 14))} width={64} /><Letters n={0} gray={spam14} per={Math.max(1, Math.ceil(in14 / 14))} width={64} /></div>
         <p class="sk" aria-hidden="true"><span><b>{(in14 - spam14).toLocaleString("en")}</b> to the inboxes</span><span><b>{spam14.toLocaleString("en")}</b> into Junk</span></p>
       {:else if senders.v}<p class="small">Counted from today on.</p>{/if}
       {#if ask.can}<div class="pline0 end"><button class="lk" onclick={() => ask.open("A mail went to Junk or did not arrive: ", "Mail")}>A mail is missing?</button></div>{/if}
@@ -469,6 +468,15 @@
 {/if}
 
 <style>
+  /* What came in beside what was sorted out, in one scale. */
+  .lp {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    justify-items: center;
+    margin-top: var(--s4);
+    border-bottom: 1px solid var(--hl);
+  }
   .tfail {
     margin: 8px 0;
   }

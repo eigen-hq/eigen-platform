@@ -5,7 +5,7 @@ ${m.tall ? "" : "one account for "}${m.gate.web - m.gate.open} of ${m.gate.web} 
   , Aktion erforderlich
 
 , waits for you
-  ?
+  , wartet auf dich
 
 , being repaired
   , wird gerade repariert
