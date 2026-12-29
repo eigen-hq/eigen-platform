@@ -3,13 +3,18 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
+	"maps"
 	"net/http"
+	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -490,8 +495,48 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	s.noteSeen(r.Context(), c, slices.DeleteFunc(list.Items, func(cr cellv1.ChangeRequest) bool { return !shown(&cr) })...)
 	writeJSON(w, http.StatusOK, out)
 	return nil
+}
+
+// noteSeen records on the caller's task which of its changes had ended when its
+// agent read them, so nobody tells it again (E-1703). Where that does not work
+// it hears it once more.
+func (s *Server) noteSeen(ctx context.Context, c *Caller, crs ...cellv1.ChangeRequest) {
+	task := taskOf(ctx).Name
+	seen := map[string]string{}
+	for i := range crs {
+		if cr := &crs[i]; c.Role == RoleAgent && task != "" && cr.Spec.Task == task && cr.Status.Phase.Ended() {
+			seen[cr.Name] = cell.SeenID(cr)
+		}
+	}
+	if len(seen) == 0 {
+		return
+	}
+	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		t, err := s.task(ctx, task)
+		if err != nil {
+			return err
+		}
+		had := maps.Clone(t.Status.Received)
+		if t.Status.Received == nil {
+			t.Status.Received = map[string]string{}
+		}
+		for name, id := range seen {
+			// A receipt for it says more.
+			if was := t.Status.Received[name]; was == "" || strings.HasPrefix(was, cellv1.SeenPrefix) {
+				t.Status.Received[name] = id
+			}
+		}
+		if maps.Equal(had, t.Status.Received) {
+			return nil
+		}
+		return s.Kube.Status().Update(ctx, t)
+	})
+	if err != nil {
+		slog.WarnContext(ctx, "what an agent read of its changes is not noted", "task", task, "error", err)
+	}
 }
 
 // agentApp keeps an agent in an app's task to that app: a change's reason
@@ -572,6 +617,7 @@ func (s *Server) getChange(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return err
 	}
 	v := viewChangeFor(c, cr, a, mine(cr, a), all.Items)
+	s.noteSeen(r.Context(), c, *cr)
 	if a != nil && !cr.Status.Phase.Ended() {
 		var apps cellv1.AppList
 		if err := s.Kube.List(r.Context(), &apps); err != nil {

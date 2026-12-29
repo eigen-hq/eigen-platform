@@ -1,10 +1,13 @@
 package api
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
 
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -49,6 +52,73 @@ func TestOneOrderInSeveralSentences(t *testing.T) {
 			t.Errorf("step %d: %d %v", n+1, code, body)
 		}
 	}
+	// Three that did not work are no reason to leave out the fourth step, which
+	// the order names; what it does not name goes to a copy, and so does a step
+	// that failed already (E-1703).
+	ended := metav1.Now()
+	for n := 1; n <= 3; n++ {
+		raw, _ := json.Marshal(command(n))
+		if err := h.kube.Create(t.Context(), &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: fmt.Sprintf("failed-%d", n)},
+			Spec:   cellv1.ChangeRequestSpec{App: "notes", Task: "talk", Reason: "asked", Risk: "low", Requester: cellv1.Requester{Kind: "Agent", Name: "ops"}, Patch: &apiextensionsv1.JSON{Raw: raw}},
+			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRolledBack, FinishedAt: &ended}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code, body := try("notes", rest, command(4)); code != 202 || field(body, "approval", "by") != cellv1.PolicyAutonomy {
+		t.Errorf("the fourth step: %d %v", code, body)
+	}
+	for _, n := range []int{2, 5} {
+		if code, body := try("notes", rest, command(n)); code != 409 || !strings.Contains(fmt.Sprint(body), "copyApp") {
+			t.Errorf("after three failures, fehlt-%d.py: %d %v", n, code, body)
+		}
+	}
+	// The same again, written differently, is no other step.
+	for _, image := range []map[string]any{
+		{"command": []string{"python"}, "args": []string{"/app/fehlt-2.py"}},
+		{"command": []string{"python", "/app/fehlt-2.py", "/app/fehlt-2.py"}},
+		{"command": []string{"python", "/app/fehlt-2.py", "/app/fehlt-3.py"}, "args": []string{}},
+	} {
+		if code, body := try("notes", rest, map[string]any{"title": "NOTES", "access": map[string]any{}, "source": map[string]any{"image": image}}); code != 409 {
+			t.Errorf("again as %v: %d %v", image, code, body)
+		}
+	}
+	more := command(4)
+	more["access"] = map[string]any{"port": 8081}
+	if code, body := try("notes", rest, more); code != 409 {
+		t.Errorf("the fourth step and more: %d %v", code, body)
+	}
+	// What its agent read of them is no news to the task.
+	h.asked = ""
+	if code, body := h.do("GET", "/v0/changes/failed-1", "agent", nil); code != 200 {
+		t.Fatalf("read: %d %v", code, body)
+	}
+	if got := h.taskNow("talk").Status.Received; len(got) != 1 || !strings.HasPrefix(got["failed-1"], "seen-") {
+		t.Errorf("read one: %v", got)
+	}
+	if code, body := h.do("GET", "/v0/changes?app=notes", "agent", nil); code != 200 {
+		t.Fatalf("list: %d %v", code, body)
+	}
+	if got := h.taskNow("talk").Status.Received; len(got) != 3 {
+		t.Errorf("read all: %v", got)
+	}
+	// A receipt stays, and a run that failed or said nothing told nobody.
+	read := h.taskNow("talk")
+	read.Status.Received["failed-1"] = "receipt"
+	if err := h.kube.Status().Update(t.Context(), read); err != nil {
+		t.Fatal(err)
+	}
+	h.do("GET", "/v0/changes/failed-1", "agent", nil)
+	read = h.taskNow("talk")
+	read.Status.Phase = cellv1.RunFailed
+	if read.Status.EndRun(); len(read.Status.Received) != 1 || read.Status.Received["failed-1"] != "receipt" {
+		t.Errorf("after a failed run: %v", read.Status.Received)
+	}
+	for n := 1; n <= 3; n++ {
+		if err := h.kube.Delete(t.Context(), &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: fmt.Sprintf("failed-%d", n)}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	// It opens nothing the order does not say, and is about no other app.
 	if code, body := try("notes", first, map[string]any{"access": map[string]any{"groups": []string{"marketing"}}}); code == 202 && field(body, "approval", "by") != nil {
 		t.Errorf("opened: %d %v", code, body)

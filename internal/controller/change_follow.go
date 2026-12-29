@@ -210,6 +210,10 @@ func (r *ChangeReconciler) followUp(ctx context.Context, cr *cellv1.ChangeReques
 		// The API recorded the receipt for this news; a person's reply and
 		// the agent's next answer since leave it.
 		answered = true
+	case t.Status.Phase == cellv1.RunSucceeded && t.Status.Received[cr.Name] == cell.SeenID(cr):
+		// Its agent read how the change ended before it answered: telling it
+		// again would put "nothing new" in the place of that answer (E-1703).
+		answered = true
 	case holds && t.Status.Phase == cellv1.RunFailed:
 		why = "task " + t.Name + " ended without an answer to the news"
 	case deploy && t.Status.Phase == cellv1.RunWaitingForInput && t.Status.Stopped == nil:

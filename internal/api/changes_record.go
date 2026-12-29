@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -32,7 +33,8 @@ import (
 // maxFailedChanges is how many changes of one app may fail or roll back in a
 // task before the agent tries on: each one interrupts who works in the app.
 // A copy of it is there to try on, and what failed before a person last said
-// something counts no more: they know, and want it to go on (E-1700).
+// something counts no more: they know, and want it to go on (E-1700). A step
+// their order names runs all the same, once (E-1703).
 const maxFailedChanges = 3
 
 // record writes a ChangeRequest for the caller and answers it. What the
@@ -415,7 +417,8 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 	if target != nil {
 		called = titleOf(target)
 	}
-	if before.failed >= maxFailedChanges && !tries && !reads {
+	named := spec.AskedFor != "" && target != nil && task.Asked.spells(spec.Patch, target) && before.brings(spec.Patch, target)
+	if before.failed >= maxFailedChanges && !tries && !reads && !named {
 		return "", "", nil, errorf(http.StatusConflict, "%d changes of %s did not work in this task | Each one interrupted the people who use it. | Try the next one on a copy (copyApp), as often as you need, and bring it here once it works there; or say what you found and what you would do next: once a person answers, you can go on here. | raw: task %s", before.failed, called, task.Name)
 	}
 	if after == "" && spec.AskedFor != "" && spec.Action != "install" {
@@ -456,11 +459,12 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 
 // earlier is what the changes before one say about it.
 type earlier struct {
-	failed   int  // of the task, for this app: failed or rolled back since a person's last word
-	rejected bool // of the task: a person said no
-	open     bool // of the task or the app: one has not ended
-	waits    bool // of the task, for this app: one waits for a person
-	others   bool // of the app: another task's that applied itself has not ended
+	failed   int                     // of the task, for this app: failed or rolled back since a person's last word
+	patches  []*apiextensionsv1.JSON // what these set
+	rejected bool                    // of the task: a person said no
+	open     bool                    // of the task or the app: one has not ended
+	waits    bool                    // of the task, for this app: one waits for a person
+	others   bool                    // of the app: another task's that applied itself has not ended
 	// Of the task, for this app, once approved and not ended: they run one after
 	// the other, and runs is the last of them. approving keeps it one line.
 	line []*cellv1.ChangeRequest
@@ -474,6 +478,52 @@ type earlier struct {
 // sets tells whether one that still runs sets a field patch sets too.
 func (e *earlier) sets(patch *apiextensionsv1.JSON) bool {
 	return slices.ContainsFunc(e.line, func(cr *cellv1.ChangeRequest) bool { return samePlace(cr.Spec.Patch, patch) })
+}
+
+// brings tells whether patch sets a value that neither app has nor one that
+// failed set: every further try uses one up, so they end (E-1703).
+func (e *earlier) brings(patch *apiextensionsv1.JSON, app *cellv1.App) bool {
+	now, err := json.Marshal(app.Spec)
+	if err != nil {
+		return false
+	}
+	had := valuesIn(now)
+	for _, p := range e.patches {
+		if p != nil {
+			had = append(had, valuesIn(p.Raw)...)
+		}
+	}
+	return slices.ContainsFunc(valuesIn(patch.Raw), func(v string) bool { return !slices.Contains(had, v) })
+}
+
+// valuesIn are the values anywhere in raw, however they are written: a file by
+// its name, in lower case.
+func valuesIn(raw []byte) (out []string) {
+	var root any
+	if json.Unmarshal(raw, &root) != nil {
+		return nil
+	}
+	var walk func(v any)
+	walk = func(v any) {
+		switch v := v.(type) {
+		case map[string]any:
+			for k, in := range v {
+				if k != "digests" { // the platform pins them itself
+					walk(in)
+				}
+			}
+		case []any:
+			for _, in := range v {
+				walk(in)
+			}
+		case string:
+			out = append(out, strings.TrimSpace(strings.ToLower(path.Base(v))))
+		case float64:
+			out = append(out, strconv.FormatFloat(v, 'f', -1, 64))
+		}
+	}
+	walk(root)
+	return out
 }
 
 // samePlace tells whether two merge patches set the same field.
@@ -573,6 +623,7 @@ func (s *Server) changesBefore(ctx context.Context, app, task string) (e earlier
 			heard := t.Status.LastWord
 			if cr.Spec.App == app && (heard == nil || cr.Status.FinishedAt == nil || heard.At.Before(cr.Status.FinishedAt)) {
 				e.failed++
+				e.patches = append(e.patches, cr.Spec.Patch)
 			}
 		case cellv1.RunRejected:
 			// Set aside for another option or a revision (E-247,
