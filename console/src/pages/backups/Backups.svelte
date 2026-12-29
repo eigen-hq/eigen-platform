@@ -59,7 +59,7 @@
   import Along from "./Along.svelte";
   import { backedUp, causeOf, checkFailed, copiesLine, gapLine, head, lateOf, nightSays, nightsOf, oneFewer, placeTag, placeTitle, restorable, running, stamp, stripLines, tests, when } from "./backups";
   import BringBack from "./BringBack.svelte";
-  import CopiesPicture, { type Spot } from "./CopiesPicture.svelte";
+  import Places, { type Spot } from "./Places.svelte";
   import { parts } from "../../lib/api/parts";
   import Notice from "../../lib/ui/Notice.svelte";
   import Fence from "../../ds/page/Fence.svelte";
@@ -219,6 +219,7 @@
   // A place's check that waits or failed, shown under the picture until the next.
   const placeCheck = $derived(target?.placeCheck?.state !== "passed" ? target?.placeCheck : undefined);
 
+  const twice = $derived((d?.apps ?? []).filter((a) => backedUp(a) && a.data?.secondCopy === "On"));
   const spots = $derived.by((): Spot[] => {
     if (!d || !target?.configured) return [];
     const last = lastBackup(d.backups);
@@ -239,8 +240,8 @@
     return [
       !target.configured && { key: "target", say: "Nothing leaves the cell yet.", why: "Until then a lost machine takes the data with it.", yes: "Choose a place", open: () => (sheet = "target") },
       failing && { key: `target/${target.recheck?.at.slice(0, 10)}`, say: `No backup gets to ${kindTitle(target)}.`, why: `${causeOf(target, target.recheck?.message)} New backups wait until then.`, yes: "Open the target", open: () => (sheet = "target") },
-      !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${oneFewer}`, yes: "Fix with agent", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
       flops.length > 0 && ask.can && { key: `test/${flops[0]!.app.name}/${flops[0]!.at}`, say: `${title(flops[0]!.app.name)} did not come back in its restore test.`, why: "Its backup may be no use when you need it.", yes: "Repair it", open: () => ask.open(flopAsk(flops[0]!.app), `the app ${flops[0]!.app.name}`, true) },
+      !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${oneFewer}`, yes: "Fix with agent", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
       !failing && !!gap && { key: `sheet/${target.sheet?.at ?? ""}`, ...gap, run: async () => (await takeSheet(), { said: KEEP }) },
     ];
   });
@@ -354,19 +355,9 @@
       />
     {/if}{/snippet}
     <section class="dsec wide"><Fence>
-      <div class="ch"><span class="ct"><Icon name="server" /><h2>Copies</h2></span><button class="lk" onclick={() => (sheet = "all")}>Every backup and setting ›</button></div>
-      <div class="ds-b"><b>{cop.statement}</b>{#if cop.caption}<span>{cop.caption}</span>{/if}</div>
-      <CopiesPicture
-        apps={d.apps.filter(backedUp).map((a) => ({ name: a.name, title: a.title || a.name, mark: logo(a), need: gaps.some((g) => g.app === a.name), twice: a.data?.secondCopy === "On" })).sort((x, y) => Number(y.need) - Number(x.need))}
-        places={spots}
-        onadd={admin ? () => (target?.configured ? openPlace("") : (sheet = "target")) : undefined}
-        onapp={(n) => onnavigate(itemPath("/backups", n))}
-      />
-      {#if placeCheck?.state === "checking"}<p class="small pchk" role="status">Checking {placeCheck.target} before it holds a copy …</p>
-      {:else if placeCheck}<div class="pchk"><Failure error={checkFailed(placeCheck.target, admin ? placeCheck.message : undefined)} doing="adding a place for the backups" /></div>{/if}
-
+      <div class="ch"><span class="ct"><Icon name="backup" /><h2>Copies</h2></span><button class="lk" onclick={() => (sheet = "all")}>Every backup and setting ›</button></div>
       {#if nights.length}
-        <div class="nh"><b>{lines.title}</b></div>
+        <div class="ds-b"><b>{lines.title}</b></div>
         {#if night && !phone.current}
           <NightStack {nights} bind:pick={() => pick, (v) => (picked = v)} title="{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ', today' : ''}" said={told.said} kept={inCopy} out={told.out.map(tile)}>
             {#snippet trail()}{#if admin && inCopy.length}<button class="b" onclick={() => ((picked = pick), bring("", "app"))}><Icon name="undo" size={14} />Restore from this night</button>{/if}{/snippet}
@@ -374,7 +365,11 @@
         {/if}
         {#if phone.current}<BackupNights {nights} bind:pick={() => pick, (v) => (picked = v)} />{/if}
         {#if night && phone.current}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{told.said}</span></div>{/if}
-      {:else}<p class="small pchk">{target && !target.configured ? "Each night shows here once the backups have a place." : d.backups.some(running) ? "The first backup is being made right now." : "The first backup comes as soon as an app runs."}</p>{/if}
+      {:else}<div class="ds-b"><b>{cop.statement}</b><span>{target && !target.configured ? "Each night shows here once the backups have a place." : d.backups.some(running) ? "The first backup is being made right now." : "The first backup comes as soon as an app runs."}</span></div>{/if}
+      <Places places={spots} stack={!!night} onadd={admin ? () => (target?.configured ? openPlace("") : (sheet = "target")) : undefined} />
+      {#if placeCheck?.state === "checking"}<p class="small pchk" role="status">Checking {placeCheck.target} before it holds a copy …</p>
+      {:else if placeCheck}<div class="pchk"><Failure error={checkFailed(placeCheck.target, admin ? placeCheck.message : undefined)} doing="adding a place for the backups" /></div>{/if}
+      {#if twice.length}<p class="tw" title={twice.map((a) => a.title || a.name).join(", ")}><Icon name="copy" size={14} />{twice.length === 1 ? `${twice[0]!.title || twice[0]!.name} is also kept on a second machine, so it runs on when one fails.` : twice.length === d.apps.filter(backedUp).length ? "Everything is kept on two machines, so it runs on when one fails." : `${twice.length} of ${d.apps.filter(backedUp).length} apps are also kept on a second machine, so they run on when one fails.`}</p>{/if}
     </Fence></section>
   </Front>
   <div class="dgrid">
@@ -384,9 +379,9 @@
       wide
       lines={[
         admin && d.backups.length > 0 && { key: "back", icon: "undo", name: "Restore something", is: "a file, an app or everything", go: () => bring("", "") },
-        { key: "tests", icon: "sec", name: "Restore test", is: flops.length ? `${flops.length === 1 ? flops[0]!.app.title || flops[0]!.app.name : plural(flops.length, "app")} did not come back` : proof ? `passed ${ago(proof.at)}` : next ? `the first ${onDay(next)}` : "none yet", tone: flops.length ? "bad" : undefined, body: trials },
+        { key: "tests", icon: "sec", name: "Restore test", is: flops.length ? `${flops.length === 1 ? flops[0]!.app.title || flops[0]!.app.name : plural(flops.length, "app")} did not come back` : proof ? `passed ${ago(proof.at)}` : next ? `the first ${onDay(next)}` : "none yet", tone: flops.length ? "warn" : undefined, body: trials },
         { key: "stay", icon: "clock", name: "How long they stay", is: d.settings ? plural(d.settings.retentionDays, "day") : "not known", body: stay },
-        !!exp && { key: "along", icon: "out", name: "Export everything", is: writing ? "being written" : exp.exports[0]?.phase === "Failed" ? "the last one is not complete" : ready ? `${big(ready.bytes)}, ${ago(ready.completed ?? ready.started ?? "")}` : "none yet", tone: exp.exports[0]?.phase === "Failed" ? "bad" : undefined, body: along, wide: true },
+        !!exp && { key: "along", icon: "out", name: "Export everything", is: writing ? "being written" : exp.exports[0]?.phase === "Failed" ? "the last one is not complete" : ready ? `${big(ready.bytes)}, ${ago(ready.completed ?? ready.started ?? "")}` : "none yet", tone: exp.exports[0]?.phase === "Failed" ? "warn" : undefined, body: along, wide: true },
         !!exp && { key: "move", icon: "server", name: "Move to a new server", is: "with everything on it", go: () => ((outFor = "move"), (sheet = "out")) },
         !!exp && { key: "end", icon: "stop", name: "Leave, stop or delete", is: "", body: leave },
       ]}
@@ -464,15 +459,17 @@
   .pchk {
     margin-top: var(--s4) !important;
   }
-  .nh {
-    margin-top: var(--s6);
-    padding-top: var(--s4);
-    border-top: 1px solid var(--hl);
+  .tw {
+    display: flex;
+    gap: 8px;
+    margin: var(--s4) 0 0;
+    font-size: var(--t-cap);
+    line-height: 1.4;
+    color: var(--mute);
   }
-  .nh b {
-    font-size: var(--t-lead);
-    font-weight: 600;
-    letter-spacing: var(--tr-s);
+  .tw :global(svg) {
+    flex: none;
+    margin-top: 1px;
   }
   .nsi {
     display: flex;

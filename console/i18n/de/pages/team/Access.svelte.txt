@@ -88,6 +88,12 @@ What may the agents do alone?
 Export as a list
   Als Liste exportieren
 
+Last here: {lastSaid(mine[0], d)}
+  Zuletzt hier: {lastSaid(mine[0], d)}
+
+[label] access
+  den Zugriff
+
 Rules and other ways in
   Anmeldung und Rollen
 
@@ -117,12 +123,6 @@ Other services
 
 ${d.sso.length} with your accounts
   ${d.sso.length} mit euren Konten
-
-Last here: {lastSaid(mine[0], d)}
-  Zuletzt hier: {lastSaid(mine[0], d)}
-
-[label] access
-  den Zugriff
 
 New account for a script
   Neues Konto für ein Skript

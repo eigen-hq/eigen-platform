@@ -187,11 +187,20 @@ Can I change the budget?
 Disconnected from the network
   Vom Netz getrennt
 
-${t(a.name)} brought a malicious package.
-  ${t(a.name)} hat ein schädliches Paket mitgebracht.
+${off[0]} brought a malicious package.
+  ${off[0]} hat ein schädliches Paket mitgebracht.
+
+${off.length} apps brought malicious packages.
+  ${off.length} Apps haben schädliche Pakete mitgebracht.
+
+${names(off)} brought malicious packages.
+  ${names(off)} haben schädliche Pakete mitgebracht.
 
 It runs, but reaches nothing until the package is gone.
   Die App läuft, erreicht aber nichts, bis das Paket weg ist.
+
+They run, but reach nothing until the packages are gone.
+  Sie laufen, erreichen aber nichts, bis die Pakete weg sind.
 
 See what to do
   Ansehen, was zu tun ist

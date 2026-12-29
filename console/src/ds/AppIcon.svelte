@@ -8,7 +8,7 @@
   // nothing: whether the app runs is not for a tile to say (story D5).
   import { mark as known, type Mark } from "../lib/logos";
   import AppIcon from "@cell/ui/AppIcon.svelte";
-  import { hueOf, letters } from "../lib/appcolor";
+  import { hueOf, letters } from "../lib/appcolor.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
 
   let { title, mark, state, size = 56, face = false }: { title: string; mark?: Mark; state?: AppState; size?: number; /** Someone's own assistant: its face instead of a logo. */ face?: boolean } = $props();

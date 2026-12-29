@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { hueOf } from "../../lib/appcolor.svelte";
   // Knowledge (E-468, E-552): what the company's apps and people know, as a
   // space one moves through, and the same in words: a search, where it
   // comes from, the newest. People without a console role see it too: they
@@ -73,7 +74,8 @@
   const markOf = (g: string) => (g.startsWith("/") ? undefined : logo(logoKeys(byApp.get(g) ?? { name: g })));
   const colorOf = (g: string) => {
     const m = markOf(g);
-    return m && "hex" in m ? `#${m.hex}` : undefined;
+    if (m && "hex" in m) return `#${m.hex}`;
+    return m || g.startsWith("/") ? undefined : getComputedStyle(document.documentElement).getPropertyValue(`--app-${hueOf(title(g))}`).trim();
   };
   const pathOf = (g: string) => {
     const m = markOf(g);

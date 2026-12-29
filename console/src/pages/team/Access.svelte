@@ -131,6 +131,7 @@
   <Front>
     {#snippet side()}{#if d}
       <Offers about="Access" {offers} />
+      {#if !phone.current}{@render rules()}{/if}
     {/if}{/snippet}
     {#snippet asks()}{#if d}
       <AskBand
@@ -157,9 +158,15 @@
   </Front>
 
   <div class="dgrid">
-    {#snippet alonePart()}{#if d}
-    {#if d.agents?.length}<Alone {d} {admin} {title} deciders={people.filter((u) => u.active && u.groups.includes("cell-admins")).map((u) => initials(nameOf(u)))} onchanged={() => load()} />{/if}{/if}{/snippet}
     {#if !phone.current}{@render alonePart()}{/if}
+    {#if phone.current}{@render rules()}{/if}
+    {#if mine[0]}<Last text="Last here: {lastSaid(mine[0], d)}" href="/audit" label="access" did={didOf(mine)} />{/if}
+  </div>
+{/if}
+
+{#snippet alonePart()}{#if d}
+    {#if d.agents?.length}<Alone {d} {admin} {title} deciders={people.filter((u) => u.active && u.groups.includes("cell-admins")).map((u) => initials(nameOf(u)))} onchanged={() => load()} />{/if}{/if}{/snippet}
+{#snippet rules()}{#if d}
     <More
       title="Rules and other ways in"
       wide
@@ -170,10 +177,7 @@
         !!d.sso && { key: "services", icon: "globe", name: "Other services", is: d.sso.length ? `${d.sso.length} with your accounts` : "none yet", body: services },
       ]}
     />
-    {#if mine[0]}<Last text="Last here: {lastSaid(mine[0], d)}" href="/audit" label="access" did={didOf(mine)} />{/if}
-  </div>
-{/if}
-
+{/if}{/snippet}
 {#snippet signingIn()}{#if d}<SignIn {d} {admin} people={people.filter((u) => u.active)} apps={apps.filter((a) => !a.open)} />{/if}{/snippet}
 {#snippet roles()}{#if d}<Roles groups={d.groups} {people} onpick={show} />{/if}{/snippet}
 {#snippet services()}{#if d}<Sso {d} {admin} {people} onscript={admin && (prefs.tech || d.users.some((u) => u.machine)) ? () => (sheet = "script") : undefined} onchanged={() => load()} />{/if}{/snippet}

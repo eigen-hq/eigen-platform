@@ -29,6 +29,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { abreast } from "../ds/abreast";
   import { more } from "../ds/more";
+  import { oneRow } from "../ds/onerow";
   import { phone } from "../ds/phone.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import Sheet from "../ds/Sheet.svelte";
@@ -50,6 +51,7 @@
   import { stepSays } from "../ds/talk/proposal";
   import { lastRead, unread, type Rounds } from "../lib/rounds";
   import { calmly, inOrder, OUTLINE, sentence, since, tiles, waits, wishes, type Card, type Data, type Row, type TileModel, type Wait } from "./start";
+  import MiniDrive from "./start/MiniDrive.svelte";
   import News from "./start/News.svelte";
   import Peek from "./start/Peek.svelte";
   import PeekApps from "./start/peek/Apps.svelte";
@@ -452,6 +454,7 @@
     </div>
   {:else if v.kind === "nights"}<Nights nights={v.nights} />
   {:else if v.kind === "arcs"}<Arcs layers={v.layers} />
+  {:else if v.kind === "bar" && v.disk}<MiniDrive {...v.disk} pct={v.pct} bad={v.bad} label={v.label} face={(key) => { const a = d?.apps.find((x) => x.name === key); return { title: a?.title || key, mark: a && markOf(a), gone: !a }; }} onpick={() => peekOf(t.key)} />
   {:else if v.kind === "bar"}<Tank pct={v.pct} bad={v.bad} label={v.label} />
   {:else if v.kind === "spark"}<Spark sofar={v.sofar} days={v.days} budget={v.budget} label={v.label} />{/if}
 {/snippet}
@@ -475,7 +478,7 @@
       <div class="sub">
         {#if cards.length && !waiting}<Mascot mood="wink" size={28} />{:else}<span class="sdot" class:bad class:wait={!bad && waiting > 0}></span>{/if}
         <span class="hst">{lines[1]}
-          {#if waiting > SHOWN}<button class="lk" onclick={() => (all = true)}>{plural(waiting - SHOWN, "more waits", "more wait")} in the list ›</button>
+          {#if waiting > SHOWN}<button class="lk" onclick={() => (all = true)}>See all {waiting} ›</button>
           {:else if calm?.href && !cards.length}<a class="lk" href={calm.href}>{calm.go} ›</a>
           {:else if putOff && !forward}<button class="lk" onclick={() => (all = true)}>{Word(putOff)} {putOff === 1 ? "waits" : "wait"} for later ›</button>
           {:else if forward?.href}<a class="lk" href={forward.href}>{forward.label} ›</a>
@@ -605,7 +608,7 @@
 {/if}
 
 {#if wants.length}
-  <nav class="wish" class:rounds={phone.current} aria-label="What would you like to do?" use:more>
+  <nav class="wish" class:rounds={phone.current} aria-label="What would you like to do?" use:more use:oneRow={!phone.current}>
     {#each phone.current ? wants.slice(0, 4) : wants as w (w.key)}<a class="b" href={w.href}><Icon name={w.icon} size={15} />{w.label}</a>{/each}
     {#if ask.can && !phone.current}<button class="b" onclick={() => ask.open()}><Icon name="chat" size={15} />Something else</button>{/if}
   </nav>
@@ -657,8 +660,8 @@
 <!-- What could not be read comes and goes within seconds. It has its room at the end: above the buttons it pushed one away from under a finger (E-1338). -->
 <div class="tail" role="status">
   {#if settled && lines && !failed}
-    {#if inbox.quiet.length}<p class="missed">{inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "does" : "do"} not answer right now, so what waits there is missing here.</p>{/if}
-    {#if missed.length}<p class="missed">I could not read everything just now. What is missing comes back by itself. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
+    {#if inbox.quiet.length}<p class="missed"><Icon name="clock" size={16} />{inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "does" : "do"} not answer right now, so what waits there is missing here.</p>{/if}
+    {#if missed.length}<p class="missed"><Icon name="clock" size={16} />I could not read everything just now. What is missing comes back by itself. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   {/if}
 </div>
 
@@ -837,7 +840,13 @@
     animation: rise 0.3s var(--ease) both;
   }
   .missed {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: var(--s3) 0 0;
+    padding: var(--s4) var(--s5);
+    border-radius: var(--r-lg);
+    background: var(--shade);
     font-size: var(--t-sm);
     color: var(--mute);
   }
@@ -1054,9 +1063,14 @@
   }
 
   /* The apps tile: icons as on a phone. */
+  :global(.cv:has(> .capps)) {
+    flex: 1;
+    align-items: stretch;
+  }
   .capps {
     width: 100%;
     display: grid;
+    align-content: space-between;
     grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
     gap: var(--s4) var(--s2);
     padding-top: var(--s5);

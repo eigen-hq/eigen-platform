@@ -10,6 +10,7 @@
   import type { BApp } from "../../lib/boundary";
   import { plural } from "../../lib/text";
   import AppIcon from "../AppIcon.svelte";
+  import Doorway from "./Doorway.svelte";
   import Icon from "@cell/ui/Icon.svelte";
 
   let { doors, inside, ways, picked = "", appMark, onapp, onopen }: { doors: Door[]; inside: BApp[]; ways: Way[]; picked?: string; appMark: (name: string) => Mark | undefined; onapp: (name: string) => void; onopen: (id: string) => void } = $props();
@@ -57,7 +58,7 @@
       <div class="row" class:off={!doorLit(d)} class:open={d.open} class:shut={d.shut}>
         <button type="button" class="who" class:dim={!doorLit(d)} disabled={d.shut} onclick={() => onopen(`door:${d.id}`)} {...point(`door:${d.id}`)}>
           <span class="nm"><b>{d.label}</b><small>{d.sub}</small></span>
-          <span class="door" aria-hidden="true"><i class="leaf">{#if !d.open}<Icon name={d.icon} size={16} />{/if}</i></span>
+          <Doorway icon={d.icon} open={d.open} shut={d.shut} />
         </button>
         <div class="apps">{#each d.here as a, i (a.name)}{@render tile(a, i)}{/each}</div>
       </div>
@@ -152,54 +153,6 @@
   }
   .shut .nm b {
     color: var(--mute);
-  }
-  /* A door in its frame. Closed, the leaf fills it; open, it swings into the room. */
-  .door {
-    position: relative;
-    width: var(--door);
-    height: 72px;
-    padding: 3px 3px 0;
-    border-radius: 23px 23px 4px 4px;
-    background: linear-gradient(180deg, color-mix(in oklch, var(--g1) 80%, var(--ink)), var(--g2));
-    box-shadow: 0 0 0 5px var(--card, var(--bg-page)), 0 10px 18px -8px rgb(0 0 0 / 0.5);
-    overflow: clip;
-    perspective: 190px;
-    transition: translate var(--d1) var(--ease);
-  }
-  .leaf {
-    display: grid;
-    place-items: center;
-    height: 100%;
-    border-radius: 20px 20px 2px 2px;
-    background: linear-gradient(100deg, color-mix(in oklch, var(--g2) 26%, #0b0c0f), color-mix(in oklch, var(--g1) 12%, #0b0c0f));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), inset -1px 0 0 rgb(255 255 255 / 0.05);
-    color: #fff;
-    transform-origin: 0 50%;
-    transition: transform var(--d3, 0.4s) var(--ease);
-  }
-  .who:hover:not(:disabled) .door,
-  .who:focus-visible .door {
-    translate: 0 -2px;
-  }
-  .shut .door {
-    background: var(--hl);
-    box-shadow: 0 0 0 5px var(--card, var(--bg-page));
-  }
-  .shut .leaf {
-    background: var(--bg-page);
-    box-shadow: none;
-    color: var(--mute);
-  }
-  .open .door {
-    background: linear-gradient(180deg, color-mix(in oklch, var(--warn) 55%, white), var(--warn));
-    box-shadow: 0 0 0 5px var(--card, var(--bg-page)), 0 0 34px color-mix(in oklch, var(--warn) 55%, transparent);
-  }
-  .open .leaf {
-    background: linear-gradient(90deg, color-mix(in oklch, var(--warn) 45%, #1a0f00), color-mix(in oklch, var(--warn) 22%, #1a0f00));
-    transform: rotateY(-58deg);
-  }
-  .open .who:hover .leaf {
-    transform: rotateY(-70deg);
   }
   .open::before {
     content: "";

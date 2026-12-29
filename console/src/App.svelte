@@ -33,6 +33,8 @@
   import { asks, opens, whose, type Role } from "./shell/nav";
   import { ask } from "./shell/ask.svelte";
   import type { Dot } from "./shell/dots.svelte";
+  import { settle } from "./lib/appcolor.svelte";
+  import { logoKeys, mark } from "./lib/logos";
   import type { Component } from "svelte";
   import type { PageProps } from "./pages/page";
   import { adoptZone } from "./lib/adoptzone";
@@ -76,8 +78,8 @@
   // in the sidebar: red when someone is needed, the agent's gradient while
   // it works, calm otherwise. From the same API the pages read.
   let standing = $state<{ working: number; down: number }>({ working: 0, down: 0 });
-  // The dot of each area before its page was opened (E-561): what the same
-  // reads say about it. A page that was opened says it better itself.
+  // The dot of each area (E-561, E-1798): what the same reads say about it,
+  // the same on every page.
   let early = $state<Record<string, Dot>>({});
   const guard = newest();
   // The person's own tasks that run: one that ends while they are elsewhere
@@ -105,7 +107,9 @@
       if (screen.kind === "ready") tell(tasks, screen.me.username);
       // The cell's own work: a question somebody asks for themselves is none of it (E-892).
       const busy = (admin ? tasks : []).filter((x) => (x.phase === "Pending" && !x.waits) || x.phase === "Running");
-      const down = must(a).filter(isDown).length;
+      const apps = must(a);
+      settle(apps.filter((x) => !mark(logoKeys(x))).map((x) => x.title || x.name));
+      const down = apps.filter(isDown).length;
       standing = { down, working: busy.length };
       const waits = (...kinds: string[]) => inbox.items.some((i) => kinds.includes(i.kind));
       // The health findings by area: an agent on it is its gradient, a machine or app that is down is red, any other failure waits for somebody.

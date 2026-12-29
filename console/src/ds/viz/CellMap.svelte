@@ -5,7 +5,7 @@
   // strings.ts), the rest steps back. In "data flow" what was measured runs,
   // as much as was measured. A tap keeps it lit, a second one opens its
   // place. A narrow screen gets the same map upright.
-  import { hueOf, letters } from "../../lib/appcolor";
+  import { hueOf, letters } from "../../lib/appcolor.svelte";
   import { calls } from "../../lib/apps";
   import { plural } from "../../lib/text";
   import type { AppState } from "../AppIcon.svelte";

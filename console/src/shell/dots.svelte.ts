@@ -1,7 +1,7 @@
 // Where something waits, on every level (E-552): a page marks its tab warn
 // while the agent works there, wait when it needs the person and bad only
-// when something is down or under attack; the tab shows the dot and the
-// sidebar shows the worst of an area's tabs.
+// when something is down or under attack; the tab shows the dot. The
+// sidebar's own come from App.svelte, the same on every page.
 export type Dot = "warn" | "wait" | "bad" | undefined;
 const marks = $state<Record<string, Dot>>({});
 
@@ -11,10 +11,5 @@ export const dots = {
   },
   set(href: string, d: Dot) {
     marks[href] = d;
-  },
-  /** The worst mark of the given places. */
-  worst(hrefs: string[]): Dot {
-    const ds = hrefs.map((h) => marks[h]);
-    return ds.includes("bad") ? "bad" : ds.includes("wait") ? "wait" : ds.includes("warn") ? "warn" : undefined;
   },
 };
