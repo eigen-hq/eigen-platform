@@ -44,6 +44,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 	"github.com/eigen-hq/eigen-platform/test/apiserver"
 )
 
@@ -160,6 +161,7 @@ func TestMain(m *testing.M) {
 		Client:      mgr.GetClient(),
 		Reader:      mgr.GetAPIReader(),
 		Identity:    ident,
+		Mail:        &fakeAppMail{boxes: []stalwart.Mailbox{{Name: "ada"}}},
 		Buckets:     store,
 		SystemCAs:   []byte("SYSTEM ROOTS"),
 		BridgeImage: "bridge:test",

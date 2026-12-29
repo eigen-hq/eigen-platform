@@ -495,6 +495,9 @@ func ingressPolicy(app *cellv1.App) *networkingv1.NetworkPolicy {
 				peer.PodSelector = &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": "cell-operator"}}
 			}
 		}
+		if ns == "kube-system" && app.Unaddressed() {
+			continue // the ingress has no way to it (E-1629)
+		}
 		from = append(from, peer)
 	}
 	return &networkingv1.NetworkPolicy{
