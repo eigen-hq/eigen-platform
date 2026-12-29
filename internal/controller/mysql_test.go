@@ -190,9 +190,7 @@ func TestMySQLKeepsAnotherEnginesVolume(t *testing.T) {
 // MySQL takes its own image, variables and tools, and the engine of an
 // app's database cannot change.
 func TestMySQLEngine(t *testing.T) {
-	was := GateImage
-	GateImage = "busybox:gate"
-	t.Cleanup(func() { GateImage = was })
+	gate(t)
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: strings.Repeat("a", 40)},
 		Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "mysql"}}}}
 	var d *appsv1.Deployment
