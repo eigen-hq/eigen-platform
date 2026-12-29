@@ -462,7 +462,9 @@ func TestBuildsShareTheMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	runsOut := func(d *cellv1.Deploy) {
+	// ends has d's BuildKit end like that, and with it the build, which says
+	// said; how is nil when only what ran in it ended.
+	ends := func(d *cellv1.Deploy, how func(*corev1.Pod), said string) {
 		t.Helper()
 		var job batchv1.Job
 		var p corev1.Pod
@@ -470,11 +472,26 @@ func TestBuildsShareTheMemory(t *testing.T) {
 			t.Fatal(err)
 		}
 		job.Status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobFailed, Status: corev1.ConditionTrue}}
-		p.Status.Phase = corev1.PodFailed
-		p.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "buildkit", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 137, Reason: "OOMKilled"}}}}
+		if how != nil {
+			p.Status.Phase = corev1.PodFailed
+			how(&p)
+		}
 		if err := errors.Join(c.Status().Update(ctx, &job), c.Status().Update(ctx, &p)); err != nil {
 			t.Fatal(err)
 		}
+		if said != "" {
+			of := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: job.Name + "-pod", Labels: map[string]string{"job-name": job.Name, "batch.kubernetes.io/job-name": job.Name, "batch.kubernetes.io/controller-uid": string(job.UID)}},
+				Status: corev1.PodStatus{Phase: corev1.PodFailed, ContainerStatuses: []corev1.ContainerStatus{{Name: "build", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 1, Message: said}}}}}}
+			if err := c.Create(ctx, of); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	runsOut := func(d *cellv1.Deploy) {
+		t.Helper()
+		ends(d, func(p *corev1.Pod) {
+			p.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "buildkit", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 137, Reason: "OOMKilled"}}}}
+		}, "")
 	}
 	// A little is idle: a website still gets what it needs.
 	if err := r.stopJobs(ctx, web); err != nil {
@@ -485,7 +502,8 @@ func TestBuildsShareTheMemory(t *testing.T) {
 		t.Errorf("with little idle it may take %d MB", n)
 	}
 	runsOut(web)
-	builds(web)
+	builds(web) // it is noted,
+	builds(web) // then its parts go
 	idle(2200 * mib)
 	if n := builds(web); n != 0 || web.Status.NeedsMemory != (2048+192)*mib || web.Status.CutOff != 0 {
 		t.Errorf("it ran out of memory and began again with %d MB: %+v", n, web.Status)
@@ -496,6 +514,7 @@ func TestBuildsShareTheMemory(t *testing.T) {
 	}
 	runsOut(web)
 	builds(web)
+	builds(web)
 	idle(6000 * mib)
 	if n := builds(web); n != buildMost/mib {
 		t.Errorf("at last it may take %d MB", n)
@@ -503,6 +522,55 @@ func TestBuildsShareTheMemory(t *testing.T) {
 	runsOut(web)
 	if _, err := r.build(ctx, web); err != nil || web.Status.Stage != cellv1.DeployFailed || !strings.Contains(web.Status.Summary, "ran out of memory: it may take 4 GB") {
 		t.Errorf("with the most there is: %v %s", err, web.Status.Summary)
+	}
+
+	// The kubelet stops one that takes more than was idle: next time all of
+	// it has to be there.
+	idle(800 * mib)
+	if n := builds(docs); n != buildLeast/mib {
+		t.Errorf("with little idle the next one may take %d MB", n)
+	}
+	ends(docs, func(p *corev1.Pod) {
+		p.Status.Conditions = []corev1.PodCondition{{Type: corev1.DisruptionTarget, Status: corev1.ConditionTrue, Reason: "TerminationByKubelet"}}
+	}, "")
+	builds(docs)
+	if n := builds(docs); n != 0 || docs.Status.NeedsMemory != (1024+192)*mib || docs.Status.CutOff != 1 {
+		t.Errorf("it was stopped for room and began again with %d MB: %+v", n, docs.Status)
+	}
+	// Node gives up before its machine is full.
+	idle(1300 * mib)
+	if n := builds(docs); n != 1300-192 {
+		t.Errorf("with all of it idle it may take %d MB", n)
+	}
+	ends(docs, nil, "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory")
+	builds(docs)
+	builds(docs)
+	if n := builds(docs); n != 0 || docs.Status.NeedsMemory != 2*(1300-192)*mib+192*mib {
+		t.Errorf("Node ran out of memory and began again with %d MB: %+v", n, docs.Status)
+	}
+	// It does not wait for what never comes.
+	now = now.Add(buildPatience)
+	builds(docs)
+	now = now.Add(time.Minute)
+	if _, err := r.build(ctx, docs); err != nil || docs.Status.Stage != cellv1.DeployFailed || !strings.Contains(docs.Status.Summary, "The build needs 2.4 GB of memory") {
+		t.Errorf("after an hour: %v %s %s", err, docs.Status.Stage, docs.Status.Summary)
+	}
+	// The line of backups goes on all night, a build waits for ten minutes.
+	late := site("late")
+	if err := c.Create(ctx, late); err != nil {
+		t.Fatal(err)
+	}
+	idle(3000 * mib)
+	for n := range 2 {
+		next := backup.DeepCopy()
+		next.Name, next.ResourceVersion, next.Status.StartedAt = fmt.Sprint("erp-", n), "", ptr(metav1.NewTime(now))
+		if err := c.Create(ctx, next); err != nil {
+			t.Fatal(err)
+		}
+		if may := builds(late); (may > 0) != (n == 1) {
+			t.Errorf("beside backup %d in a row it may take %d MB", n, may)
+		}
+		now = now.Add(turnFor)
 	}
 }
 

@@ -327,6 +327,11 @@ const (
 	buildMost  = 4 << 30
 )
 
+// buildPatience is how long a build that ran out of memory waits for more. What
+// passes, a backup or another build, is over by then; the rest of the machine
+// is taken for good.
+const buildPatience = time.Hour
+
 // sandboxOverhead is what the sandbox takes beside a pod's containers, as the
 // cell adds it to each (deploy/base/sandbox.yaml).
 const sandboxOverhead = 32 << 20
@@ -826,6 +831,11 @@ func outOfMemory(p corev1.Pod) bool {
 	})
 }
 
+// ranOut is what a build says that ran out of memory without being ended for
+// it: Node, Java and .NET take only a part of what a machine has and give up
+// at that, and Linux tells 137 of a program that was killed.
+var ranOut = regexp.MustCompile(`(?i)heap out of memory|OutOfMemory(Error|Exception)|cannot allocate memory|exit code: 137\b`)
+
 // build builds the started app's image and records its install: the
 // image by digest from the cell's registry, on the machines it was
 // built for.
@@ -865,8 +875,12 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	switch {
 	case began && !is(batchv1.JobComplete) && (gone || runs.DeletionTimestamp != nil || stoppedFromOutside(runs)):
 		// Its BuildKit made room for an app, or went with the machine's
-		// power: what its Job says of that is no failure of the source.
+		// power: what its Job says of that is no failure of the source. Next
+		// time all it may take has to be there.
 		building()
+		if !gone {
+			d.Status.BuildMemory = max(d.Status.BuildMemory, buildMay(&runs))
+		}
 		return ctrl.Result{RequeueAfter: 5 * time.Second}, r.anew(ctx, d, &job)
 	case !began && runs.DeletionTimestamp != nil:
 		// The one before still ends, under the same name.
@@ -874,9 +888,13 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
 	case gone:
 		if !ended {
+			if d.Status.BuildWaits == nil {
+				d.Status.BuildWaits = ptr(metav1.NewTime(r.now()))
+			}
+			waited := r.now().Sub(d.Status.BuildWaits.Time)
 			if busy, err := r.backupRuns(ctx); err != nil {
 				return ctrl.Result{}, err
-			} else if busy {
+			} else if busy && waited < turnFor {
 				r.to(d, cellv1.DeployBuild, "Waiting for a running backup to finish.")
 				return ctrl.Result{}, nil
 			}
@@ -887,12 +905,15 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 			case ok && free < needs && other != "":
 				r.to(d, cellv1.DeployBuild, "Waiting for the build of "+other+" to finish.")
 				return ctrl.Result{}, nil
+			case ok && free < needs && d.Status.BuildMemory > 0 && waited > buildPatience:
+				return r.unbuilt(ctx, d, "The build needs "+health.Size(float64(needs))+" of memory, and the first machine has less free. Pause an app and deploy it again.")
 			case ok && free < needs:
 				building()
 				d.Status.NeedsMemory = needs
 				return ctrl.Result{}, nil
 			}
-			daemon = r.Builder.buildDaemon(d, min(max(free-beside, buildLeast), buildMost))
+			d.Status.BuildWaits = nil
+			daemon = r.Builder.buildDaemon(d, min(max(free-beside, buildLeast, d.Status.BuildMemory), buildMost))
 			if err := controllerutil.SetControllerReference(d, daemon, r.Scheme(), controllerutil.WithBlockOwnerDeletion(false)); err != nil {
 				return ctrl.Result{}, err
 			}
@@ -909,8 +930,9 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		if why == "" { // the scheduler has not looked at it yet
 			return ctrl.Result{RequeueAfter: 2 * time.Second}, nil
 		}
+		// Another build would wait for this one meanwhile.
 		d.Status.NeedsMemory = needs
-		return ctrl.Result{}, nil
+		return ctrl.Result{}, r.stopJobs(ctx, d)
 	}
 	done, msg, err := r.runJob(ctx, d, work)
 	if !done && err == nil && d.Status.NeedsMemory > 0 {
@@ -929,13 +951,16 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		}
 		return r.fail(d, "The part of the platform that builds apps did not start, three times in a row. Your app is not the cause, and nothing is lost. Deploy it again in a while.")
 	case err != nil && done:
-		if outOfMemory(runs) {
-			had := buildMay(&runs)
+		if had := buildMay(&runs); outOfMemory(runs) || ranOut.MatchString(msg) {
 			if had < buildMost {
 				// There was no more at the time: it begins again once there
-				// is twice as much, not into the same end.
+				// is twice as much, not into the same end. That is noted
+				// before its parts go.
 				building()
-				d.Status.BuildMemory = min(2*had, buildMost)
+				if d.Status.BuildMemory <= had {
+					d.Status.BuildMemory = min(2*had, buildMost)
+					return ctrl.Result{RequeueAfter: time.Second}, nil
+				}
 				return ctrl.Result{RequeueAfter: 5 * time.Second}, r.stopJobs(ctx, d)
 			}
 			msg += "\nThe build ran out of memory: it may take " + health.Size(float64(had)) + "."

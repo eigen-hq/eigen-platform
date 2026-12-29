@@ -89,6 +89,10 @@ Waiting for a running backup to finish.
 Waiting for the build of {~other} to finish.
   Wartet, bis {other} fertig gebaut ist.
 
+// {size}: …
+The build needs {~size} of memory, and the first machine has less free. Pause an app and deploy it again.
+  Der Build braucht {size} Arbeitsspeicher, und auf dem ersten Server ist weniger frei. Pausiere eine App und starte den Build dann erneut.
+
 The part of the platform that builds apps did not start, three times in a row. Your app is not the cause, and nothing is lost. Deploy it again in a while.
   Die App-Werkstatt der Plattform ist dreimal hintereinander nicht angesprungen. An deiner App liegt es nicht, und es ist nichts verloren. Starte sie in einer Weile erneut.
 
