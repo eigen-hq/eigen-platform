@@ -123,10 +123,10 @@ def ask(method, path, body=None):
         return e.code, e.read()
 
 
-def play(calls, text="Go"):
+def play(calls, text="Go", talk=None):
     """What the assistant's tools answered, in one conversation."""
     Model.calls = calls
-    talk = f"test-{time.time_ns()}-{threading.get_ident()}"
+    talk = talk or f"test-{time.time_ns()}-{threading.get_ident()}"
     run = json.loads(ask("POST", "/v1/runs", {"input": text, "session_id": talk})[1])["run_id"]
     for _ in range(240):
         time.sleep(1)
@@ -337,6 +337,9 @@ def alone(*_):
     twice = ask("POST", f"{desk}?id={piece.get('id')}", {"answer": "no"})
     talk = json.loads(yes[1]).get("talk")
     said = str(json.loads(ask("GET", f"/api/sessions/{talk}/messages")[1]).get("data"))
+    # It says that it is done and forgets which piece that was.
+    play([["showWork", {"title": "Answer to Weber sent", "state": "done"}]], "Yes, do it.", talk)
+    once = json.loads(ask("GET", desk)[1])["work"]
     over = json.loads(ask("POST", f"{desk}?id={piece.get('id')}", {"answer": "over"})[1])
     Model.calls = []
     show = lambda **said: play([["showWork", {"title": "Offer to Weber is out", "state": "done", **said}]])[0]
@@ -356,6 +359,7 @@ def alone(*_):
         ("what it made waits on their page", len(there) == 1 and piece.get("state") == "waits" and piece.get("asked") is False and "how" not in piece, there),
         ("a yes begins a conversation that knows what to do", yes[0] == 200 and "send draft d7" in said and "Wednesday suits me." in said, (yes, said)),
         ("the second answer does not count", twice[0] == 409, twice),
+        ("what it did on a yes stands there once", [(w["id"], w["state"]) for w in once] == [(piece.get("id"), "done")], once),
         ("and then it is done", over.get("state") == "done", over),
     ]
 
