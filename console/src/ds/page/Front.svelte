@@ -81,6 +81,14 @@
     .fr-side :global(.pact) {
       margin-left: 44px;
     }
+    /* A long answer wraps: beside large text the column is narrow. */
+    .fr-side :global(.pact .b) {
+      height: auto;
+      min-height: 30px;
+      max-width: 100%;
+      padding-block: 4px;
+      white-space: normal;
+    }
     .front .fr-side :global(.offers.two) {
       grid-template-columns: minmax(0, 1fr);
     }

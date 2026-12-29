@@ -4,6 +4,9 @@ ${m.tall ? "" : "one account for "}${m.gate.web - m.gate.open} of ${m.gate.web} 
 , action required
   , Aktion erforderlich
 
+, waits for you
+  ?
+
 , being repaired
   , wird gerade repariert
 
@@ -18,9 +21,6 @@ ${m.tall ? "" : "one account for "}${m.gate.web - m.gate.open} of ${m.gate.web} 
 
 Map of the cell: the world, the sign-in, {m.apps.length} apps and the services they share
   Karte der Plattform: die Welt, die Anmeldung, {m.apps.length} {m.apps.length === 1 ? 'App' : 'Apps'} und die Dienste, die sie teilen
-
-Your cell
-  Deine Plattform
 
 Sign-in {gate}{m.gate.open && !m.tall ? ` ${m.gate.open} open without it` : ''}
   Anmeldung: {gate}{m.gate.open && !m.tall ? ` ${m.gate.open} ohne Anmeldung offen` : ''}

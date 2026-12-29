@@ -14,7 +14,7 @@ type Svc = "db" | "files" | "mail" | "ai" | "know" | "tools";
 type World = "net" | "lan" | "prov" | "mx" | "bk";
 export type Used = { count: number; unit: NonNullable<S["WiringLink"]["used"]>["unit"] };
 type MApp = { name: string; title: string; app: App; x: number; y: number; uses: Svc[]; signIn: boolean; out: World[]; /** It has a web page people open (not a database block or a service without one). */ web: boolean };
-type MSvc = { key: Svc; title: string; sub: string; metric: string; users: string[]; x: number; cx: number };
+type MSvc = { key: Svc; title: string; metric: string; users: string[]; x: number; cx: number };
 type MWorld = { key: World; title: string; sub: string; x: number; y: number; apps: string[]; to: "gate" | Svc | "apps" | "frame"; /** Who it is, by name, with the names a logo may be filed under. */ who?: { title: string; logo: string[] }[] };
 type MLink = { from: string; to: string; via: S["WiringLink"]["via"]; used?: Used };
 export type CellMap = {
@@ -37,16 +37,16 @@ export type CellMap = {
 };
 
 export const SW = 140;
-export const SH = 126;
-const FX = 24, FW = 952, FY = 118, GY = 188, AY = 290, ROW = 104, PER = 12;
+export const SH = 100;
+const FX = 24, FW = 952, FY = 108, GY = 142, AY = 226, ROW = 100, PER = 12;
 
-const SVCS: [Svc, string, string][] = [
-  ["db", "Databases", "one for each app"],
-  ["files", "Storage", "files and photos"],
-  ["mail", "Mail", "send and receive"],
-  ["ai", "AI", "through one gateway"],
-  ["know", "Knowledge", "for every app"],
-  ["tools", "Tools", "for agents"],
+const SVCS: [Svc, string][] = [
+  ["db", "Databases"],
+  ["files", "Storage"],
+  ["mail", "Mail"],
+  ["ai", "AI"],
+  ["know", "Knowledge"],
+  ["tools", "Tools"],
 ];
 
 const n = (v: number) => v.toLocaleString("en");
@@ -66,15 +66,16 @@ const add = (m: Map<string, Used>, key: string, u: Used) => {
 export function cellMap(apps: App[], wiring: S["Wiring"] | undefined, boundary: S["Boundary"] | undefined, knows: Map<string, number>): CellMap {
   const company = apps.filter((a) => !a.copyOf);
   const shown = company.length ? company : apps;
-  const per = Math.min(PER, Math.max(1, shown.length));
-  const rows = Math.max(1, Math.ceil(shown.length / per));
+  const rows = Math.max(1, Math.ceil(shown.length / PER));
+  // Rows as full as each other: 22 apps are 11 and 11, never 12 and 10.
+  const per = Math.max(1, Math.ceil(shown.length / rows));
   const b = new Map((boundary?.apps ?? []).map((x) => [x.name, x]));
   const wl = wiring?.links ?? [];
   const app = (id: string) => (id.startsWith("app/") ? id.slice(4) : "");
 
   const placed: MApp[] = shown.map((a, i) => {
     const r = Math.floor(i / per), inRow = Math.min(per, shown.length - r * per), c = i % per;
-    const span = FW - 92, x = FX + 46 + (inRow > 1 ? (c * span) / (per - 1) : span / 2);
+    const span = FW - 92, pitch = Math.min(150, span / Math.max(1, per - 1)), x = FX + FW / 2 + (c - (inRow - 1) / 2) * pitch;
     const spec = obj(a.spec), needs = obj(spec.needs), ba = b.get(a.name);
     const uses: Svc[] = [];
     if (needs.database || needs.sharedDatabase || wl.some((l) => l.via === "sharedDatabase" && app(l.from) === a.name)) uses.push("db");
@@ -92,7 +93,7 @@ export function cellMap(apps: App[], wiring: S["Wiring"] | undefined, boundary: 
   });
 
   const lastRow = AY + (rows - 1) * ROW;
-  const sy = lastRow + 156;
+  const sy = lastRow + 104;
   const sg = (FW - 40 - SVCS.length * SW) / (SVCS.length - 1);
   // What the wiring measured per app and service, and between apps.
   const measured = new Map<string, Used>();
@@ -122,23 +123,23 @@ export function cellMap(apps: App[], wiring: S["Wiring"] | undefined, boundary: 
     know: `${k(entries)} ${entries === 1 ? "entry" : "entries"}`,
     tools: toolCalls ? `${k(toolCalls)} calls, ${span}` : `${users("tools").length} ${users("tools").length === 1 ? "app offers" : "apps offer"} them`,
   };
-  const services: MSvc[] = SVCS.map(([key, title, sub], j) => {
+  const services: MSvc[] = SVCS.map(([key, title], j) => {
     const x = FX + 20 + j * (SW + sg);
-    return { key, title, sub, metric: metric[key], users: users(key), x, cx: x + SW / 2 };
+    return { key, title, metric: metric[key], users: users(key), x, cx: x + SW / 2 };
   });
   const at = (k: Svc) => services.find((s) => s.key === k)!.cx;
 
   // The world: only what is there.
-  const by = sy + SH + 108;
+  const by = sy + SH + 82;
   const world: MWorld[] = [];
   const reach = boundary?.reach;
   const net = placed.filter((a) => a.out.includes("net")).map((a) => a.name);
   if (reach === "internet" || net.length)
-    world.push({ key: "net", title: "Internet", sub: reach === "internet" ? "people and visitors" : "apps reach websites", x: 330, y: 58, apps: net, to: "gate" });
+    world.push({ key: "net", title: "Internet", sub: reach === "internet" ? "people and visitors" : "apps reach websites", x: 330, y: 48, apps: net, to: "gate" });
   const lan = placed.filter((a) => a.out.includes("lan")).map((a) => a.name);
   if (reach === "network" || lan.length) {
     const what = (boundary?.apps ?? []).flatMap((x) => x.devices ?? []).map((d) => d.purpose)[0];
-    world.push({ key: "lan", title: "Company network", sub: what ?? "people come in from the office", x: 690, y: 58, apps: lan, to: "gate" });
+    world.push({ key: "lan", title: "Company network", sub: what ?? "people come in from the office", x: 690, y: 48, apps: lan, to: "gate" });
   }
   const outside = (boundary?.models.providers ?? []).filter((p) => !p.inside && p.users.length);
   if (outside.length)
@@ -171,8 +172,8 @@ export function cellMap(apps: App[], wiring: S["Wiring"] | undefined, boundary: 
 export function tall(m: CellMap, width: number): CellMap {
   const W = Math.max(320, width), FX = 8, FW = W - 2 * FX, per = Math.max(3, Math.floor(FW / 84)), col = FW / per;
   const above = m.world.filter((w) => w.to === "gate"), below = m.world.filter((w) => w.to !== "gate").sort((a, b) => a.x - b.x);
-  const fy = above.length ? 74 : 12, gy = fy + 58, ay = gy + 76, row = 96, rows = Math.max(1, Math.ceil(m.apps.length / per));
-  const sy = ay + (rows - 1) * row + 134, end = sy + 92, by = end + 62, pitch = (FW - 12) / m.services.length;
+  const fy = above.length ? 74 : 12, gy = fy + 32, ay = gy + 76, row = 96, rows = Math.max(1, Math.ceil(m.apps.length / per));
+  const sy = ay + (rows - 1) * row + 112, end = sy + 92, by = end + 62, pitch = (FW - 12) / m.services.length;
   const services = m.services.map((s, j) => ({ ...s, x: FX + 6 + j * pitch, cx: FX + 6 + (j + 0.5) * pitch }));
   const spread = (i: number, n: number) => FX + (FW * (i + 0.5)) / n;
   return {

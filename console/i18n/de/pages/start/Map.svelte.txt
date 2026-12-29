@@ -112,6 +112,15 @@ Drawing your cell
 your cell
   deine Plattform
 
+Questions about how it fits?
+  Fragen, wie alles zusammenhängt?
+
+What breaks if I remove the shared database?
+  Was geht nicht mehr, wenn ich die gemeinsame Datenbank entferne?
+
+Which app talks to the internet?
+  Welche App spricht mit dem Internet?
+
 What the lines show
   Was die Linien zeigen
 
@@ -120,9 +129,6 @@ Connections
 
 Data flow
   Datenfluss
-
-Light up
-  Hervorheben
 
 What your apps do ›
   Was sie tun ›
@@ -144,15 +150,6 @@ Nothing was measured
 
 I could not read everything just now ({gone.join(", ")}). <button>Try again</button>
   Gerade konnte ich nicht alles laden. Es fehlt: {gone.join(", ")}. <button>Erneut versuchen</button>
-
-Questions about how it fits?
-  Fragen, wie alles zusammenhängt?
-
-What breaks if I remove the shared database?
-  Was geht nicht mehr, wenn ich die gemeinsame Datenbank entferne?
-
-Which app talks to the internet?
-  Welche App spricht mit dem Internet?
 
 Your first app lands in here
   Hier landet deine erste App
