@@ -1,8 +1,8 @@
 <script lang="ts">
   // What agents do alone (E-95, E-205, E-237), as two threads: light
   // runs through the upper one and what stands on it, the lower one rests
-  // until an admin says yes. A tap moves what may be moved; what the platform fixes carries a
-  // lock and says why.
+  // until an admin says yes. Each line says what it is, and under each name
+  // stands why, or the way to move it (E-1690).
   import { api, must } from "../../lib/api/client";
   import { rightDoes } from "../../lib/rights";
   import { sentence } from "../../lib/soul";
@@ -19,7 +19,7 @@
   let { d, admin, deciders, title, onchanged }: { d: TeamData; admin: boolean; /** The admins' initials: where the lower line ends. */ deciders: string[]; title: (app: string) => string; onchanged: () => Promise<void> } = $props();
   const agents = $derived(d.agents ?? []);
 
-  type Stop = { key: string; icon: IconName; name: string; says: string; alone: boolean; kind?: Kind; some?: string };
+  type Stop = { key: string; icon: IconName; name: string; says: string; alone: boolean; kind?: Kind; some?: string; /** Why it stands where it does, in two or three words. */ since?: string };
   const stops = $derived.by((): Stop[] => {
     const movable = (key: Kind, icon: IconName, name: string, says: string): Stop => {
       const s = asking(agents, key);
@@ -29,12 +29,12 @@
       movable("update", "up", "Update", "A new version, or a setting the app names safe. Backed up first."),
       movable("restart", "reset", "Restart", "When an app hangs, or after a repair."),
       movable("call", "tools", "In apps", "Calls inside an app you let run by themselves. Backed up first."),
-      { key: "install", icon: "apps", name: "New app", says: "Goes in as the catalog has it and widens nothing. Undo removes it.", alone: true },
-      { key: "delete", icon: "x", name: "Delete", says: "Data or an app, or an older backup over today's. No undo restores that.", alone: false },
-      { key: "money", icon: "card", name: "Money", says: "A model provider or the budget.", alone: false },
-      { key: "outside", icon: "globe", name: "Outside", says: "Mail and domains: what leaves the cell.", alone: false },
-      { key: "rights", icon: "key", name: "Rights", says: "Who opens an app, and what an agent may use.", alone: false },
-      { key: "settings", icon: "set", name: "Settings", says: "The ones an app does not name safe.", alone: false },
+      { key: "install", icon: "apps", name: "New app", says: "Goes in as the catalog has it and widens nothing. Undo removes it.", alone: true, since: "undo removes it" },
+      { key: "delete", icon: "x", name: "Delete", says: "Data or an app, or an older backup over today's. No undo restores that.", alone: false, since: "no undo" },
+      { key: "money", icon: "card", name: "Money", says: "A model provider or the budget.", alone: false, since: "costs money" },
+      { key: "outside", icon: "globe", name: "Outside", says: "Mail and domains: what leaves the cell.", alone: false, since: "leaves your cell" },
+      { key: "rights", icon: "key", name: "Rights", says: "Who opens an app, and what an agent may use.", alone: false, since: "gives access" },
+      { key: "settings", icon: "set", name: "Settings", says: "The ones an app does not name safe.", alone: false, since: "not marked safe" },
     ];
   });
   const through = $derived(stops.filter((s) => s.alone));
@@ -75,9 +75,9 @@
   {@const can = admin && !!s.kind}
   <li>
     <button type="button" class:can class:pick={why === s.key} disabled={!!moving} aria-label={can ? `${s.name}${s.some ? ` ${s.some}` : ""}: ${s.alone ? "ask me first from now on" : "let them do it alone"}` : `${s.name}${s.some ? ` ${s.some}` : ""}: why`} title={s.says} onclick={() => (can ? flip(s) : (why = why === s.key ? "" : s.key))}>
-      <i><Icon name={s.icon} size={18} />{#if can}<em class="mv" class:up={!s.alone}><Icon name="arrow" size={11} /></em>{:else if !s.kind}<em><Icon name="lock" size={11} /></em>{/if}</i>
+      <i><Icon name={s.icon} size={18} /></i>
       <span>{s.name}</span>{" "}
-      {#if s.some}<small>{s.some}</small>{/if}
+      <small>{s.some ?? s.since ?? ""}{#if can}<em>{s.alone ? "Ask me first" : "Let them alone"}</em>{/if}</small>
     </button>
   </li>
 {/snippet}
@@ -85,11 +85,13 @@
 <Section icon="robot" title="What agents do alone" statement="{through.length} alone, {held.length} only with you" wide>
   {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
   <div class="two">
+    <h3>They do it, and tell you after</h3>
     <div class="ln go">
       <Mascot mood="happy" size={44} ring />
       <div class="run"><span class="wire"><Thread /></span><ul aria-label="On their own">{#each through as s (s.key)}{@render stop(s)}{/each}</ul></div>
       <span class="end"><Icon name="check" size={18} /></span>
     </div>
+    <h3>They ask you first</h3>
     <div class="ln">
       <Mascot mood="ask" size={44} ring />
       <div class="run"><span class="wire"><Thread state="rest" dashed /></span><ul aria-label="Ask you first">{#each held as s (s.key)}{@render stop(s)}{/each}</ul></div>
@@ -186,33 +188,24 @@
   .ln:not(.go) li .can:hover i {
     transform: translateY(-6px);
   }
+  h3 {
+    margin: 0 0 -4px;
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .ln + h3 {
+    margin-top: var(--s2);
+  }
   li em {
-    position: absolute;
-    right: -6px;
-    bottom: -4px;
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--surface);
-    color: var(--mute);
-    box-shadow: 0 0 0 2px var(--bg-page);
-  }
-  li .mv {
-    background: var(--link);
-    color: var(--white);
-  }
-  li .mv :global(svg) {
-    rotate: 90deg;
-  }
-  li .mv.up :global(svg) {
-    rotate: -90deg;
+    display: block;
+    font-style: normal;
+    color: var(--link);
   }
   li small {
     margin-top: -6px;
-    font-size: var(--t-micro);
-    font-weight: 500;
+    font-size: var(--t-cap);
+    font-weight: 400;
+    line-height: 1.35;
     color: var(--mute);
   }
   .end {

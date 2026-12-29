@@ -1,38 +1,47 @@
 <script lang="ts">
-  // The last nights as moons on their way across the sky (E-587), last night
-  // on the right; Moon.svelte says what each shape means.
+  // The last week of backups, a mark under each weekday, today on the right.
   import type { NightState } from "../../lib/nights";
-  import Moon from "./Moon.svelte";
-  let { nights }: { nights: { state: NightState; label: string }[] } = $props();
-  const count = (s: NightState) => nights.filter((n) => n.state === s).length;
-  const said = $derived(`The last ${nights.length} nights: ${nights.filter((n) => n.state === "ok" || n.state === "late").length} backed up${count("part") ? `, ${count("part")} without an app` : ""}${count("miss") ? `, ${count("miss")} without a backup` : ""}`);
-  const at = (i: number) => i / Math.max(1, nights.length - 1);
+  import DayMark from "./DayMark.svelte";
+  let { nights }: { nights: { state: NightState; label: string; day: string }[] } = $props();
+  const week = $derived(nights.slice(-7));
+  const count = (s: NightState) => week.filter((n) => n.state === s).length;
+  const said = $derived(`The last ${week.length} nights: ${count("ok") + count("late")} backed up${count("part") ? `, ${count("part")} without an app` : ""}${count("miss") ? `, ${count("miss")} without a backup` : ""}`);
+  const wd = (day: string) => new Date(day).toLocaleDateString("en", { weekday: "short" }).slice(0, 2);
 </script>
 
 <div class="vn" role="img" aria-label={said}>
-  {#each nights as n, i (i)}<span style:--up={Math.sin(at(i) * Math.PI).toFixed(3)}><Moon state={n.state} p={at(i)} size={8 + at(i) * 6} title={n.label} /></span>{/each}
+  {#each week as n, i (n.day)}<span class:now={i === week.length - 1}><DayMark state={n.state} p={i / Math.max(1, week.length - 1)} title={n.label} />{wd(n.day)}</span>{/each}
 </div>
 
 <style>
   .vn {
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
-    height: 40px;
     width: 100%;
+    max-width: 320px;
   }
   span {
-    translate: 0 calc(var(--up) * -22px);
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    font-size: var(--t-micro);
+    line-height: 1;
+    color: var(--mute);
+  }
+  .now {
+    color: var(--ink);
+    font-weight: 600;
   }
   @container sheet (max-width: 611px) {
     .vn {
       width: 124px;
-      height: 30px;
     }
     span {
-      scale: 0.6;
-      margin-inline: -2px;
-      translate: 0 calc(var(--up) * -14px);
+      font-size: 0;
+      gap: 0;
+    }
+    span :global(i) {
+      width: 14px;
     }
   }
 </style>

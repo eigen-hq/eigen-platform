@@ -49,7 +49,7 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import BackupNights from "../../ds/viz/BackupNights.svelte";
-  import MoonMonth from "../../ds/viz/MoonMonth.svelte";
+  import BackupMonth from "../../ds/viz/BackupMonth.svelte";
   import RestoreTests from "../../ds/viz/RestoreTests.svelte";
   import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
@@ -276,7 +276,7 @@
   {#if d}
   <Section icon="backup" title="How long they stay" statement={d.settings ? `Back up to ${plural(d.settings.retentionDays, "day")}` : "Every night one more"} caption={d.settings ? "" : "I could not read how long they stay just now."}>
     {#snippet link()}<button class="lk" onclick={() => (sheet = "all")}>{admin ? "Change" : "See all"} ›</button>{/snippet}
-    <MoonMonth days={stock} label="{stock.filter((x) => x.n).length} of the last {stock.length} days have copies{pinned ? `, ${pinned} kept for good` : ''}" />
+    <BackupMonth days={stock} label="{stock.filter((x) => x.n).length} of the last {stock.length} days have copies{pinned ? `, ${pinned} kept for good` : ''}" />
     {#if pinned}<div class="ends"><button class="lk" onclick={() => (sheet = "all")}><Icon name="lock" size={11} />{pinned} kept for good</button></div>{/if}
     <Tech
       cells={[

@@ -15,7 +15,7 @@
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";
-  import Moon from "../../ds/viz/Moon.svelte";
+  import DayMark from "../../ds/viz/DayMark.svelte";
   import { backedUp, gapLine, held, running } from "./backups";
   import Notice from "../../lib/ui/Notice.svelte";
 
@@ -126,7 +126,7 @@
 
   // Each app's last 14 days: what the newest backup of each day came to.
   const marks = { ok: "backed up", part: "without the app's keys", warn: "failed", wait: "running", none: "no backup" } as const;
-  const MOON = { ok: "ok", part: "part", warn: "miss", wait: "none", none: "none" } as const;
+  const DAY = { ok: "ok", part: "part", warn: "miss", wait: "none", none: "none" } as const;
   // A new app only waits for its first one: nothing to look at.
   const without = $derived((gaps ?? []).filter((g) => g.state !== "new"));
   const gapTag = { none: "No copy", failed: "Failed", late: "Late", incomplete: "Incomplete", new: "New" } as const;
@@ -278,7 +278,7 @@
       {#snippet lead()}{@render appLead(p.app.name)}{/snippet}
       {#snippet trail()}
         <span class="days" role="img" aria-label={`The last 14 days: ${p.days.filter((x) => x.mark === "ok").length} backed up, ${p.days.filter((x) => x.mark === "warn").length} failed`}>
-          {#each p.days as x, i (x.day)}<Moon state={MOON[x.mark]} p={i / Math.max(1, p.days.length - 1)} size={9} title="{x.day}: {marks[x.mark]}" />{/each}
+          {#each p.days as x, i (x.day)}<DayMark state={DAY[x.mark]} p={i / Math.max(1, p.days.length - 1)} size={14} title="{x.day}: {marks[x.mark]}" />{/each}
         </span>
         <time>{p.ended ? ago(at(p.ended)) : "never"}</time>
       {/snippet}

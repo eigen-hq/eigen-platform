@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { components } from "../src/lib/api/schema";
-import { areas, clusters, culprit, oops, sentence, undoable, week } from "../src/lib/weeklog.ts";
+import { areas, culprit, oops, sentence, undoable, week } from "../src/lib/weeklog.ts";
 import type { Change } from "../src/lib/change.ts";
 
 const at = (h: number) => new Date(Date.UTC(2026, 11, 14, h)).toISOString();
@@ -56,17 +56,16 @@ test("names the last change as what took an app down, only when it can be taken 
   assert.equal(culprit([upd, change("room", { action: "update", finishedAt: at(5), rollback: { kind: "stays" } })], "memos", at(6))?.name, "upd", "more room after it is in nobody's way");
 });
 
-test("lays seven days out oldest first and groups close marks", () => {
+test("lays seven days out oldest first", () => {
   const now = Date.parse(at(12));
-  const d = week([change("a", { createdAt: new Date(now - 60_000).toISOString() })], () => true, (c) => c.name, now);
+  const d = week([change("a", { createdAt: new Date(now - 60_000).toISOString() })], now);
   assert.equal(d.length, 7);
-  assert.equal(d[6]!.today && d[6]!.marks.length, 1);
-  assert.equal(clusters([{ hour: 3, agent: true, hit: true, text: "" }, { hour: 3.5, agent: true, hit: true, text: "" }, { hour: 9, agent: false, hit: true, text: "" }]).length, 2);
+  assert.equal(d[6]!.today && d[6]!.items.length, 1);
 });
 
 test("a change on the same weekday a week ago, within the 7 x 24 hours, gets its column", () => {
   const now = Date.parse(at(12));
-  const d = week([change("a", { createdAt: new Date(now - 7 * 864e5 + 3600e3).toISOString() })], () => true, (c) => c.name, now);
+  const d = week([change("a", { createdAt: new Date(now - 7 * 864e5 + 3600e3).toISOString() })], now);
   assert.equal(d.length, 8);
-  assert.equal(d[0]!.marks.length, 1);
+  assert.equal(d[0]!.items.length, 1);
 });

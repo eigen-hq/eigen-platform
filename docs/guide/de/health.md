@@ -1,7 +1,7 @@
 ---
 title: "Den Zustand der Plattform verstehen"
 summary: "Lies die Seite Start von oben nach unten, und erfahre, was die Plattform prüft und wonach die Agenten gesehen haben."
-english: 044b809220dd
+english: 8bae666511c7
 ---
 
 Die Plattform überwacht sich selbst, damit du es nicht musst. Start, die erste Seite der Console, sagt dir auf einen Blick, ob alles in Ordnung ist, und was zu tun ist, wenn nicht.
@@ -12,7 +12,7 @@ Die Plattform überwacht sich selbst, damit du es nicht musst. Start, die erste 
 2. Lies die Überschrift. Sie sagt „Alles läuft“, wie viele Dinge dich brauchen, oder was als Erstes ausgefallen ist („Wiki ist ausgefallen“). Die Zeile darunter ergänzt das eine, was du wissen solltest: was am letzten Tag ausgefallen war und wieder läuft, dass deine Daten noch keine Kopie haben, oder was dich besser schützen würde, mit einem Link dorthin.
 3. Beantworte die Karten darunter: eine Änderung, die auf dein OK wartet (**Ja, mach das**, **Nein**, **Später**), ein To-do von einem Agenten, eine Frage, ein Recht, um das er bittet, oder eine Anfrage aus dem Team. Änderungen und To-dos beantwortest du in der Karte, die anderen öffnen sich dort, wo du antwortest. Sind es mehr als zwei, führt der Link darunter zu allen.
 4. Du wolltest etwas Bestimmtes? Die Reihe darunter führt direkt hin: **Jemanden einladen**, **App hinzufügen**, **Etwas wiederherstellen**, **Nachweis für Prüfer** (für Admins).
-5. Unter **Was passiert ist** siehst du, was ausgefallen war und was sich seit deinem letzten Besuch geändert hat, mindestens einen Tag und höchstens eine Woche zurück. Das Lichtband ist diese Zeit: Es bricht ab, wo etwas ausgefallen war, ein Mond steht für eine Nacht mit ihrem Backup, jeder Punkt ist eine Änderung. Klicke auf einen für seine Seite.
+5. Unter **Was passiert ist** siehst du, was ausgefallen war und was sich seit deinem letzten Besuch geändert hat, mindestens einen Tag und höchstens eine Woche zurück. Die Zeilen laufen über diese Zeit, jede mit Namen und Zahl: was ausgefallen war, die Backups, was die Agenten und was Personen geändert haben. Darunter stehen die Ausfälle in Worten. Klicke auf einen für seine Seite.
 6. Sieh dir die Kacheln an: Apps, Backups, Sicherheit, Speicher und KI, jede mit einer Aussage und einem Bild. Eine rote braucht dich. Klicke auf eine Kachel für Einzelheiten und auf **Seite öffnen ›** für die Seite dazu. Alles andere findest du in der Leiste links.
 
 Ergebnis: Du weißt, ob alles in Ordnung ist, und wenn nicht, was fehlt und wer sich darum kümmert.

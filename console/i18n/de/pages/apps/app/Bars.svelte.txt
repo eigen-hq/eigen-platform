@@ -1,5 +1,8 @@
 , ${took(down[i])} without answers
   , ${took(down[i])} ohne Antwort
 
-[name] long
-  =
+${Math.max(1, Math.round(s / 60))} min
+  ${Math.max(1, Math.round(s / 60))} Min.
+
+<b>{brief(down[i])}</b> down
+  <b>{brief(down[i])}</b> Ausfall

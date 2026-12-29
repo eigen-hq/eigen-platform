@@ -45,6 +45,16 @@ Every area of the console is laid out the same (E-1610), so people know where to
 5. **More** (`More`): the rest as rows, each with how it stands. One press opens it over the page, `/page#key` from a link. A row without a value is fine only where nothing can be known.
 6. **What happened here** (`Last` with `changes`): what the agents did, with **Undo**.
 
+**Every mark names itself** (E-1690). Before a picture stays, ask someone who has never seen it what it says:
+
+- A number stands where one would count. Points, beads and squares never stand for a count.
+- The shape is one people know (check mark, bar, table, path, layer) or carries its word. No symbol of our own that needs a legend.
+- Red is for what is broken now. What was down for minutes is a mark in the line and a sentence.
+- Not four lists of icon, word and value under each other: a path, layers, a machine that fills up, tiles.
+- A card fills its width or shares it with another.
+- Every icon, tile and line says something the word beside it does not, or it goes.
+- What only technicians open is laid out with the same care.
+
 **On a phone** (E-1613) the same frame is an app of its own. Whoever works there wants the most important things and large buttons:
 
 - One sentence, the round signs (`AskBand` with `deeds`), one decision or recommendation at a time, one picture. The agent is the face in the middle of the bar.

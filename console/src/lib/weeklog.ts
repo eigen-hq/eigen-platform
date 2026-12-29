@@ -114,46 +114,27 @@ export function culprit<T extends Change>(changes: T[], app: string, since?: str
   return before > -10 * 60_000 && before < 24 * 36e5 ? last : undefined;
 }
 
-export type Mark = { hour: number; agent: boolean; hit: boolean; text: string };
-export type Day = { key: string; label: string; title: string; today: boolean; marks: Mark[]; hits: number };
+export type Day<T> = { key: string; label: string; title: string; today: boolean; items: T[] };
 
-/** The days of the last week, oldest first, each change a mark at its hour; hit says whether the filter keeps it. */
-export function week<T extends { createdAt: string; requester: { kind: string } }>(changes: T[], hit: (c: T) => boolean, text: (c: T) => string, now = Date.now()): Day[] {
+/** The days of the last week, oldest first, each with what fell on it. */
+export function week<T extends { createdAt: string }>(changes: T[], now = Date.now()): Day<T>[] {
   // The week counts the last 7 x 24 hours, as Start does: the same weekday a
   // week ago gets a column of its own when a change of it falls in them.
   const back = new Date(now);
   back.setDate(back.getDate() - 7);
   const n = changes.some((c) => new Date(c.createdAt).toDateString() === back.toDateString()) ? 8 : 7;
   return Array.from({ length: n }, (_, i) => {
-    const d = new Date(now);
+    const d = new Date(now), today = i === n - 1;
     d.setDate(d.getDate() - (n - 1 - i));
     const key = d.toDateString();
-    const on = changes.filter((c) => new Date(c.createdAt).toDateString() === key);
     return {
       key,
-      label: i === n - 1 ? "Today" : d.toLocaleDateString("en", { weekday: "short" }),
-      title: i === n - 1 ? "Today" : d.toLocaleDateString("en", { weekday: "long" }),
-      today: i === n - 1,
-      marks: on.map((c) => {
-        const t = new Date(c.createdAt);
-        return { hour: t.getHours() + t.getMinutes() / 60, agent: byAgent(c), hit: hit(c), text: text(c) };
-      }),
-      hits: on.filter(hit).length,
+      label: today ? "Today" : d.toLocaleDateString("en", { weekday: "short" }),
+      title: today ? "Today" : d.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" }),
+      today,
+      items: changes.filter((c) => new Date(c.createdAt).toDateString() === key),
     };
   });
-}
-
-/** Marks closer than this many hours sit side by side. */
-const NEAR = 2.2;
-/** Groups of marks close in time, each at its first mark's hour. */
-export function clusters(marks: Mark[], near = NEAR): Mark[][] {
-  const out: Mark[][] = [];
-  for (const m of [...marks].sort((a, b) => a.hour - b.hour)) {
-    const g = out[out.length - 1];
-    if (g && m.hour - g[0]!.hour < near) g.push(m);
-    else out.push([m]);
-  }
-  return out;
 }
 
 /** How many of the agents' changes ran before six in the morning. */

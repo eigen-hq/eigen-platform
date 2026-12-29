@@ -1,14 +1,12 @@
 <script lang="ts">
-  // The last nights as buttons (E-552, E-587): a moon per night, and under
-  // them what each shape that is not a full moon means. The picked night is
+  // The last nights as buttons (E-552, E-587): how each went, under its
+  // weekday; the picked one says it in words below. The picked night is
   // what the restore below brings back.
   import type { NightState } from "../../lib/nights";
-  import Moon from "./Moon.svelte";
+  import DayMark from "./DayMark.svelte";
   let { nights, pick = $bindable() }: { nights: { at: number; state: NightState; label: string }[]; pick: number } = $props();
   const wd = (t: number) => new Date(t).toLocaleDateString("en", { weekday: "narrow" });
   const dn = (t: number) => new Date(t).getDate();
-  const KEY: [NightState, string][] = [["ok", "Backed up"], ["late", "Backed up after a second try"], ["part", "An app is missing"], ["miss", "No backup"]];
-  const key = $derived(nights.every((n) => n.state === "ok") ? [] : KEY.filter(([s]) => nights.some((n) => n.state === s)));
   const full = (t: number) => new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   const says = (n: (typeof nights)[number]) => `${full(n.at)}: ${n.label.replace(/^[^:]*: /, "")}`;
 </script>
@@ -16,28 +14,12 @@
 <div class="nst" role="group" aria-label="Pick a night">
   {#each nights as n, i (n.at)}
     <button type="button" class="nc {n.state}" class:on={i === pick} aria-pressed={i === pick} title={says(n)} aria-label={says(n)} onclick={() => (pick = i)}>
-      <small aria-hidden="true">{wd(n.at)}</small><Moon state={n.state} p={i / Math.max(1, nights.length - 1)} size={24} /><b>{dn(n.at)}</b>
+      <small aria-hidden="true">{wd(n.at)}</small><DayMark state={n.state} p={i / Math.max(1, nights.length - 1)} size={24} /><b>{dn(n.at)}</b>
     </button>
   {/each}
 </div>
-{#if key.length}<ul class="key">{#each key as [s, say] (s)}<li><Moon state={s} size={12} />{say}</li>{/each}</ul>{/if}
 
 <style>
-  .key {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px var(--s4);
-    margin: 0 0 var(--s4);
-    padding: 0;
-    list-style: none;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .key li {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
   .nst {
     display: grid;
     grid-template-columns: repeat(14, minmax(0, 1fr));

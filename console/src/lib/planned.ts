@@ -10,7 +10,7 @@ import { obj } from "./change.ts";
 import { machineName } from "./text.ts";
 import { behind } from "./updates.ts";
 import { nextOpen } from "./zone.ts";
-import type { Area, Mark } from "./weeklog.ts";
+import type { Area } from "./weeklog.ts";
 import type { Change } from "./change.ts";
 
 type S = components["schemas"];
@@ -88,13 +88,6 @@ export function planned({ apps, changes, window, nodes, updates = [], now = Date
   }
   return out.sort((a, b) => a.at.localeCompare(b.at));
 }
-
-/** A plan as a mark in the picture's column of what is planned. */
-export const marks = (plans: Plan[], hit: (p: Plan) => boolean, text: (p: Plan) => string): Mark[] =>
-  plans.map((p) => {
-    const t = new Date(p.at);
-    return { hour: t.getHours() + t.getMinutes() / 60, agent: p.agent, hit: hit(p), text: text(p) };
-  });
 
 /** A person locked out or let back in, as a line in the week (E-567): not a change, it is on record in the action record. */
 export type Note = { type: "note"; name: string; createdAt: string; requester: { kind: string; name: string }; title: string; note: string; areas: Area[] };

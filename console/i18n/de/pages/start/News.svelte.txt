@@ -19,6 +19,27 @@ nothing was down
 What happened
   Was passiert ist
 
+${broke.filter((x) => !x.to).length} are down
+  ${broke.filter((x) => !x.to).length} ausgefallen
+
+${big(broke.find((x) => !x.to)!.name)} is down
+  ${big(broke.find((x) => !x.to)!.name)} ist ausgefallen
+
+${lasted(off)} down
+  ${lasted(off)} Ausfall
+
+never down
+  kein Ausfall
+
+no change
+  keine Änderung
+
+[name] People
+  Personen
+
+an app is missing
+  eine App fehlt
+
 Your move from {move.title} is under way
   Dein Umzug von {move.title} läuft
 

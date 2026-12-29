@@ -68,7 +68,7 @@ type Lead = { app: { title: string; mark?: Mark; state: AppState } } | { face: s
 export type Row = { lead: Lead; name: string; note: string; trail?: string; tone?: "ok" | "warn" | "bad" | "mute"; href?: string; /** A heading above the row where a new part of the list starts. */ section?: string };
 type Visual =
   | { kind: "apps"; /** Apps that did not fit. */ more: number; apps: { title: string; mark?: Mark; state: AppState; href: string }[] }
-  | { kind: "nights"; nights: { state: NightState; label: string }[] }
+  | { kind: "nights"; nights: { state: NightState; label: string; day: string }[] }
   | { kind: "arcs"; layers: Layer[] }
   | { kind: "bar"; pct: number; bad: boolean; label: string }
   | { kind: "spark"; sofar: number[]; days: number; budget?: number; label: string };
@@ -136,15 +136,16 @@ function backup(d: Data): TileModel | null {
   const when = last ? (localDay(Date.parse(last.at)) === localDay(now) ? "Today" : localDay(Date.parse(last.at)) === localDay(now - DAY) ? "Yesterday" : new Date(last.at).toLocaleDateString("en", { weekday: "long" })) : "Never";
   // The API knows which apps have something to back up (E-189, E-318); one without data never waits for a backup.
   const none = (d.gaps ?? []).filter((g) => g.state === "none");
+  const days = nights(d.backups, now, 14, d.apps), without = days.at(-1)?.out;
   // A new cell has nowhere to put them until somebody names a place (E-652).
   const nowhere = d.setup?.steps.some((s) => s.id === "backups" && s.state !== "done");
   return {
     key: "backup", title: "Backups", icon: "backup", page: "/backups",
     hero: nowhere ? "No place yet" : last ? when : "Tonight", sentence: nowhere || !last, unit: last && !nowhere ? time(last.at) : undefined,
-    caption: nowhere ? "choose where the copies go" : !last ? "the first backup" : last.ok ? (none.length ? `last backup; ${plural(none.length, "app")} not yet` : "last backup, complete") : "the last backup failed",
+    caption: nowhere ? "choose where the copies go" : !last ? "the first backup" : last.ok ? (none.length ? `last backup; ${plural(none.length, "app")} not yet` : without ? `last backup, without ${without}` : "last backup, complete") : "the last backup failed",
     tone: last && !last.ok && !nowhere ? "bad" : undefined,
     state: last && !last.ok && !nowhere ? "bad" : undefined,
-    visual: { kind: "nights", nights: nowhere ? [] : nights(d.backups, now, 14, d.apps) },
+    visual: { kind: "nights", nights: nowhere ? [] : days },
     peek: { suggest: ["Restore a file from yesterday", "Where are the copies kept?"] },
   };
 }

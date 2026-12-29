@@ -25,9 +25,6 @@ No new work
 {cap(a.name)}'s week: {plural(done, 'task')} done{bad ? `, ${bad} not finished` : ''}
   Die Woche von {cap(a.name)}: {plural(done, 'Aufgabe|Aufgaben')} erledigt{bad ? `, ${bad} nicht fertig geworden` : ''}
 
-${x.done} done${x.bad ? `, ${x.bad} not finished` : ""}
-  ${x.done} erledigt${x.bad ? `, ${x.bad} nicht fertig geworden` : ""}
-
 One task waits
   Eine Aufgabe wartet
 

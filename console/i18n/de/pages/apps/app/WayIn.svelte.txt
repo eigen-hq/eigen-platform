@@ -1,0 +1,5 @@
+Only its owner
+  Nur wem sie gehört
+
+${app.groups.length} groups
+  ${app.groups.length} Gruppen

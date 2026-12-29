@@ -1268,7 +1268,7 @@ Name in the cell
   Name in der Plattform
 
 For technicians
-  Technische Details
+  Technik
 
 Restart
   Neu starten

@@ -225,7 +225,6 @@
       <text class="lab" x="14" y="72">{s.title}</text>{" "}
       <text class="sub" x="14" y="89">{s.sub}</text>{" "}
       <text class="met" x="14" y="110">{short(s.metric, 19)}</text>
-      {#each s.users.slice(0, 14) as u, i (u)}<rect x={14 + i * 8} y="119" width="6" height="6" rx="1.5" style:fill={tint(u)} />{/each}
       {/if}
     </g>
   {/each}

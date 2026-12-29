@@ -6,11 +6,9 @@
     /** What it says now, in two or three words. */
     value: string;
     tone: "ok" | "warn" | "bad" | "agent" | "idle";
-    /** What is looked at: sheets of paper, envelopes, one dot per package, or the apps themselves. */
-    draw: "files" | "mail" | "dots" | "apps";
+    /** What is looked at: sheets of paper, envelopes, parcels, or the apps themselves. */
+    draw: "files" | "mail" | "parcels" | "apps";
     apps?: { name: string; title: string; mark?: Mark; tone?: "bad" | "agent" | "" }[];
-    /** How many of the dots are bad. */
-    bad?: number;
   };
 </script>
 
@@ -19,7 +17,6 @@
   // the mail, the packages and the apps that run. Light runs around a lens
   // that watches; one that leaves a gap is open there, and one that watches
   // nothing is still.
-  import { theme } from "@cell/ui/theme";
   import AppIcon from "../AppIcon.svelte";
   import Strands from "./Strands.svelte";
   import type { Strand } from "./strings";
@@ -27,7 +24,6 @@
 
   let { items, onpick, onpoint }: { items: Lens[]; onpick: (key: string) => void; /** The pointer or the keyboard is on it, or left. */ onpoint?: (key: string) => void } = $props();
 
-  const DOTS = Array.from({ length: 121 }, (_, i) => ({ x: 20 + (i % 11) * 16, y: 20 + Math.floor(i / 11) * 16 })).filter((d) => Math.hypot(d.x - 100, d.y - 100) < 82);
   // The rim, in units of its canvas: that is a little larger than the lens, so it has room to swing.
   const SIZE = 248, C = SIZE / 2, R = 94;
   const rim = (l: Lens, i: number): Strand[] => {
@@ -36,8 +32,6 @@
     const color = l.tone === "bad" ? "var(--bad)" : open ? "var(--warn)" : hue(i / Math.max(1, items.length - 1));
     return [{ id: "rim", d: `M${p(from)}A${R} ${R} 0 0 1 ${p(0.5)}A${R} ${R} 0 0 1 ${p(to)}`, color, dashed: l.tone === "idle", look: l.tone === "idle" ? undefined : "lit", flow: l.tone === "idle" ? 0 : l.tone === "agent" ? 1 : 0.5 }];
   };
-  // The bad ones sit apart from each other, always at the same places.
-  const isBad = (i: number, n: number) => n > 0 && Array.from({ length: Math.min(n, 8) }, (_, k) => (38 + k * 23) % DOTS.length).includes(i);
 </script>
 
 <div class="lens">
@@ -52,13 +46,13 @@
             {/each}
           {:else if l.draw === "mail"}
             {#each [-9, 8, 0] as deg (deg)}<g class="sheet" transform="rotate({deg} 100 180)"><rect x="52" y="66" width="96" height="68" rx="8" /><path class="ln" d="M56 72l44 34 44-34" /></g>{/each}
-          {:else if l.draw === "dots"}
-            {#each DOTS as d, k (k)}<circle class="dot" class:b={isBad(k, l.bad ?? 0)} cx={d.x} cy={d.y} r={isBad(k, l.bad ?? 0) ? 6.5 : 3} style:--f={theme.level ? theme.ramp((d.x - 20) / 355) : undefined} style:--k={Math.round(Math.hypot(d.x - 30, d.y - 30) / 12)} />{/each}
+          {:else if l.draw === "parcels"}
+            {#each [-11, 10, 0] as deg (deg)}<g class="sheet" transform="rotate({deg} 100 176)"><path d="M62 78l12-20h52l12 20v56a6 6 0 0 1-6 6H68a6 6 0 0 1-6-6z" /><path class="ln" d="M64 78h72M100 60v18" /></g>{/each}
           {/if}
           <path class="beam" d="M6 100H194" />
         </svg>
         <span class="rim"><Strands strands={rim(l, i)} width={SIZE} reach={90} /></span>
-        {#if l.draw === "files" && l.apps?.length}<span class="mid">{#each l.apps.slice(0, 1) as a (a.name)}<AppIcon title={a.title} mark={a.mark} size={34} />{/each}</span>
+        {#if (l.draw === "files" || l.draw === "parcels") && l.apps?.length}<span class="mid" class:low={l.draw === "parcels"}>{#each l.apps.slice(0, 1) as a (a.name)}<AppIcon title={a.title} mark={a.mark} size={34} />{/each}</span>
         {:else if l.draw === "apps"}<span class="many">{#each (l.apps ?? []).slice(0, 9) as a (a.name)}<span class={a.tone}><AppIcon title={a.title} mark={a.mark} size={26} /></span>{/each}</span>{/if}
       </span>
       <b>{l.label}</b>
@@ -142,13 +136,6 @@
     stroke: color-mix(in oklch, var(--ink) 55%, transparent);
     stroke-width: 2.5;
   }
-  .dot {
-    fill: color-mix(in oklch, var(--f, var(--ink)) 75%, transparent);
-  }
-  .dot.b {
-    fill: var(--bad);
-    filter: drop-shadow(0 0 8px var(--bad));
-  }
   .beam {
     stroke: var(--c);
     stroke-width: 2;
@@ -157,6 +144,9 @@
   .mid {
     position: relative;
     margin-top: 4px;
+  }
+  .low {
+    margin-top: 20px;
   }
   .many {
     position: relative;
@@ -200,9 +190,6 @@
   @media (prefers-reduced-motion: no-preference) {
     button {
       animation: pop 0.5s calc(var(--j) * 90ms) var(--ease) backwards;
-    }
-    .dot {
-      animation: fadein 0.5s calc(0.2s + var(--k) * 60ms) var(--ease) backwards;
     }
     /* It looks once when the page opens, and again when you do. */
     .beam {

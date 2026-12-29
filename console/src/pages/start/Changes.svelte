@@ -23,7 +23,7 @@
   import { initials } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { byDay, clock24 } from "../../lib/time";
-  import { isNote, marks, notesOf, planned, type Note, type Plan } from "../../lib/planned";
+  import { isNote, notesOf, planned, type Note, type Plan } from "../../lib/planned";
   import { word, Word } from "../../lib/soul";
   import { AREAS, areas, atNight, byAgent, lower, oops, thisWeek, undoable, week, type Area } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -44,7 +44,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import { phone } from "../../ds/phone.svelte";
-  import WeekClock from "../../ds/viz/WeekClock.svelte";
+  import WeekGrid, { type GridCol, type GridRow } from "../../ds/viz/WeekGrid.svelte";
   import type { PageProps } from "../page";
   import Waiting from "./Waiting.svelte";
   import Reading from "../../ds/page/Waiting.svelte";
@@ -177,7 +177,7 @@
     ];
   });
 
-  // Who and which area: the picture keeps every day and fades what the filter leaves out.
+  // Who, which area and which day: the week's table is the filter, and fades what it leaves out.
   let whoView = $state<"all" | "ag" | "pp">("all");
   let area = $state<Area | "">("");
   let picked = $state("");
@@ -191,8 +191,29 @@
   const PLANS = 3;
   const PLAN_ICON: Record<Plan["kind"], IconName> = { update: "up", backup: "backup", test: "shield", machine: "server" };
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
-  const days = $derived(week(entries, hit, (c) => `${clock24(c.createdAt)} · ${isNote(c) ? c.title : named(c, title(c.app))}`));
-  const planMarks = $derived(marks(plans, planHit, (p) => `${when(p.at)} · ${p.title}`));
+  const AREA_ICON: Record<Area, IconName> = { apps: "apps", access: "key", backup: "backup", sec: "shield", store: "server" };
+  const ofWho = (agent: boolean) => whoView === "all" || agent === (whoView === "ag");
+  const failedOne = (x: Entry) => !isNote(x) && (x.phase === "Failed" || x.phase === "RolledBack");
+  const table = $derived.by((): { cols: GridCol[]; rows: GridRow[] } => {
+    const days = week(entries.filter((c) => ofWho(byAgent(c)))), ahead = plans.filter((p) => ofWho(p.agent));
+    return {
+      cols: [...days, ...(ahead.length ? [{ key: "plan", label: "Planned", title: "Planned", plan: true }] : [])],
+      rows: present.flatMap(([k, name]): GridRow[] =>
+        k
+          ? [{
+              key: k, icon: AREA_ICON[k], name,
+              cells: [
+                ...days.map((d) => {
+                  const on = d.items.filter((x) => areasOf(x).includes(k));
+                  return { n: on.length, bad: on.filter(failedOne).length };
+                }),
+                ...(ahead.length ? [{ n: ahead.filter((p) => p.areas.includes(k)).length, bad: 0 }] : []),
+              ],
+            }]
+          : [],
+      ),
+    };
+  });
   const present = $derived(AREAS.filter(([k]) => !k || entries.some((c) => areasOf(c).includes(k)) || plans.some((p) => p.areas.includes(k))));
   const filtering = $derived(whoView !== "all" || !!area);
   const groups = $derived.by(() => {
@@ -391,8 +412,8 @@
     <div class="dwrap">
       <div class="dsec">
         <div class="ds-b first"><b>{lede}</b></div>
-        {#if !phone.current}<WeekClock {days} {picked} onpick={(k) => (picked = k)} plan={planMarks} counts={{ agents: weekly.filter((c) => hit(c) && byAgent(c)).length, people: weekly.filter((c) => hit(c) && !byAgent(c)).length }} />{/if}
-        {#if present.length > 2}
+        {#if !phone.current}<WeekGrid {...table} row={area} col={picked} onpick={(r, c) => ((area = r as Area | ""), (picked = c))} label="What changed, by area and day" />
+        {:else if present.length > 2}
           <div class="fchips" role="group" aria-label="Area">
             {#each present as [k, t] (k)}<button type="button" class:on={area === k} aria-pressed={area === k} onclick={() => (area = k)}>{t}</button>{/each}
           </div>
@@ -409,7 +430,7 @@
           {#each old as g (g.key)}{@render day_(g)}{/each}
         </div>
         <p class="small lg-m">
-          {#if picked}<button class="lk" onclick={() => (picked = "")}>Show every day</button>
+          {#if picked || (area && !phone.current)}<button class="lk" onclick={() => ((picked = ""), (area = ""))}>Show everything</button>
           {:else if !full7 && !filtering && byDay(weekly, (c) => c.createdAt).length > 2}<button class="lk" onclick={() => (full7 = true)}>Show the whole week</button>
           {:else if past.end}That is everything.
           {:else}<button class="lk" disabled={past.busy} onclick={past.more}>{past.busy ? "Loading …" : "Show older changes"}</button>{/if}

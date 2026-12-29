@@ -1,0 +1,11 @@
+${plural(back(i), "day")} ago
+  vor ${back(i) === 1 ? "einem Tag" : `${back(i)} Tagen`}
+
+[plural] copy
+  Kopie|Kopien
+
+[plural] copies
+  =
+
+, kept for good
+  , dauerhaft aufbewahrt

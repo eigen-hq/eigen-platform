@@ -1,6 +1,9 @@
 , ${r.bad[c]} did not go through
   , ${r.bad[c]} ${r.bad[c] === 1 ? 'ist' : 'sind'} fehlgeschlagen
 
+{r.bad[c]} failed
+  {r.bad[c]} fehlgeschlagen
+
 [aria-label] action
   Aktion
 

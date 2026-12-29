@@ -25,8 +25,14 @@ ${Word(done)} done this week${bad ? `, ${bad} not finished` : ""}
 Nothing finished this week
   Diese Woche noch nichts erledigt
 
+Tasks
+  Aufgaben
+
 [unit] task
   =
+
+What it finished, by day
+  Was er erledigt hat, nach Tagen
 
 Nothing that day.
   An dem Tag war nichts.
