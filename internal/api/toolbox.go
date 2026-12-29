@@ -200,11 +200,12 @@ func (s *Server) offersFor(ctx context.Context, p whom) (offers []appOffer, quie
 func (s *Server) offerOf(ctx context.Context, app *cellv1.App, p whom) (*appTools, error) {
 	// Asked each time: whoever loses the app loses its tools at once.
 	// A tool of their own is theirs.
-	if isOutside(app) {
-	} else if ok, err := s.mayUse(ctx, p.Username, app); err != nil {
-		return nil, err
-	} else if !ok {
-		return nil, mayNotOpen(app, p)
+	if !isOutside(app) {
+		if ok, err := s.mayUse(ctx, p.Username, app); err != nil {
+			return nil, err
+		} else if !ok {
+			return nil, mayNotOpen(app, p)
+		}
 	}
 	k, now := [2]string{p.ID, app.Name}, s.now()
 	kept := s.toolOffers.get(k)

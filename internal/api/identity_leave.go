@@ -210,7 +210,7 @@ func (s *Server) takeOwnApps(ctx context.Context, c *Caller, person string) ([]o
 		if err != nil {
 			return nil, nil, err
 		}
-		if _, err := s.approveNew(ctx, cr.Name, c, "removed "+person); err != nil {
+		if err := s.approveNew(ctx, cr.Name, c, "removed "+person); err != nil {
 			return nil, nil, err
 		}
 		o.Change = cr.Name

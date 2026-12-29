@@ -189,9 +189,9 @@ func agentsTask(ctx context.Context) string {
 }
 
 // wrote are the messages of sent, as far as the person typed them.
-func (s *Server) wrote(ctx context.Context, name string) (texts []string, said string, err error) {
-	sent, said, err := s.sent(ctx, name)
-	return typedAll(textsOf(sent)), said, err
+func (s *Server) wrote(ctx context.Context, name string) ([]string, error) {
+	sent, _, err := s.sent(ctx, name)
+	return typedAll(textsOf(sent)), err
 }
 
 func typedAll(sent []string) []string {
@@ -834,7 +834,7 @@ func waysOf(users []keycloak.User, username string) []string {
 // names each app, group and person, and each address outside a call goes to.
 // A step that deletes, or may change data no backup brings back, waits for
 // a person, as does one of a kind the agent asks first for.
-func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error) {
+func (s *Server) planAsked(ctx context.Context, p *plan) (bool, error) {
 	task := taskOf(ctx)
 	q := task.Asked
 	if q.By == nil {

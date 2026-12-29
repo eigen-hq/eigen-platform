@@ -683,10 +683,7 @@ func (a *Agent) longAtStart(ctx context.Context, t task) (bool, error) {
 			return false, err
 		}
 	}
-	msgs, more, _, err := next(t, said)
-	if err != nil {
-		return false, err
-	}
+	msgs, more, _ := next(t, said)
 	queued, notes, err := a.queued(ctx, t.Name)
 	if err != nil {
 		return false, err
@@ -1130,10 +1127,7 @@ func (a *Agent) conversation(ctx context.Context, t task, tr *transcript, tools 
 		return nil, 0, err
 	}
 	tr.next = len(said)
-	msgs, more, made, err := next(t, said)
-	if err != nil {
-		return nil, 0, err
-	}
+	msgs, more, made := next(t, said)
 	if len(said) == 0 && t.About != nil {
 		// Kept in the transcript with the brief, so it is read once.
 		more[0].Text += a.item(ctx, t, tools)
@@ -1171,14 +1165,14 @@ func (a *Agent) said(ctx context.Context, path string) ([]item, error) {
 // next is what t's next turn goes on from, given what was said: the
 // messages said, those to add to the transcript, and the model calls the
 // run made before.
-func next(t task, said []item) (msgs, more []message, made int, err error) {
+func next(t task, said []item) (msgs, more []message, made int) {
 	// The run started at from: past it, it goes on.
 	from := len(said)
 	if t.From != nil {
 		from = min(*t.From, len(said))
 	}
 	if from < len(said) {
-		return messagesOf(said), nil, turns(messagesOf(said[from:])), nil
+		return messagesOf(said), nil, turns(messagesOf(said[from:]))
 	}
 	// Without a transcript, such as after a cell came back from a backup
 	// without it, the task starts over from what was asked, then the reply.
@@ -1186,7 +1180,7 @@ func next(t task, said []item) (msgs, more []message, made int, err error) {
 		more = []message{{Role: "user", Text: brief(t), Files: t.Attachments}}
 	}
 	if t.Reply == nil {
-		return nil, more, 0, nil
+		return nil, more, 0
 	}
 	msgs = messagesOf(said)
 	// A call without its output was cut off by a restart of the agent or
@@ -1211,7 +1205,7 @@ func next(t task, said []item) (msgs, more []message, made int, err error) {
 		text = fmt.Sprintf("The agent of task %s answers, not a person:\n\n%s", t.Parent, text)
 	}
 	more = append(more, message{Role: "user", Name: t.Reply.By, Text: text, Files: t.Reply.Attachments, Platform: t.Reply.Platform})
-	return msgs, more, 0, nil
+	return msgs, more, 0
 }
 
 // queued are the messages people sent to task while it runs (E-218),

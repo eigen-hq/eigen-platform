@@ -204,12 +204,10 @@ func (s *Server) bookSound(ctx context.Context, v cell.ModelsView, who payer, x 
 		book()
 		return
 	}
-	s.mediaWork.Add(1)
-	go func() {
-		defer s.mediaWork.Done()
+	s.mediaWork.Go(func() {
 		u.Cost = s.mediaProvider(v, x).CostOf(ctx, u.Later)
 		book()
-	}()
+	})
 }
 
 // soundCost is what x costs for it, in millionths of a US dollar: what the

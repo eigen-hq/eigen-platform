@@ -73,7 +73,7 @@ func runnableOf(cc *cellv1.ChangeCommand, app *cellv1.App) (runnable, string) {
 // restores the backup from before it when the app is not healthy.
 // ponytail: the command runs inside the reconcile, at most 300 s, as the
 // backup hooks do; other changes wait meanwhile. A goroutine if that hurts.
-func (r *ChangeReconciler) command(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, set setFunc, end endFunc) (ctrl.Result, error) {
+func (r *ChangeReconciler) command(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, end endFunc) (ctrl.Result, error) {
 	cc := cr.Spec.Command
 	if cc == nil {
 		return end(ctx, cellv1.RunFailed, "This does not say what should run. Ask for the change again.")

@@ -809,21 +809,13 @@ func (s *Server) waitingAlerts(ctx context.Context, add func(inboxItem)) error {
 	for i := range apps.Items {
 		byName[apps.Items[i].Name] = &apps.Items[i]
 	}
-	allowed, err := cell.ReadAllowed(ctx, s.Kube)
-	if err != nil {
-		return err
-	}
-	applied, err := s.appliedCuts(ctx)
-	if err != nil {
-		return err
-	}
-	left, err := s.dataLeft(ctx, alerts.Items, byName)
+	around, err := s.aroundAlerts(ctx, alerts.Items, byName)
 	if err != nil {
 		return err
 	}
 	for i := range alerts.Items {
 		a := &alerts.Items[i]
-		v := viewAlert(a, byName[a.Spec.App], allowed, applied, left)
+		v := around.view(a)
 		if v.State != "unsure" && v.State != "cut" && v.State != "left" {
 			continue
 		}

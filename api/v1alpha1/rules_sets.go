@@ -467,7 +467,7 @@ func (s *AppSpec) addressRoutes(env *RuleEnv, t string) ([]WebRoute, error) {
 		if empty(g.set) {
 			continue
 		}
-		for mask := 0; mask < 1<<len(lims); mask++ {
+		for mask := range 1 << len(lims) {
 			set := g.set
 			route := WebRoute{Path: t, SignIn: g.signIn, Groups: g.groups, People: g.people}
 			for i, l := range lims {

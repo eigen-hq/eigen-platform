@@ -344,8 +344,8 @@ func (m Models) Check() error {
 // Names tells whether name is a model the settings reach by name: one of a
 // provider set (<provider>/<model>) or of the cell's own (cell-<name>).
 func (m Models) Names(name string) bool {
-	if strings.HasPrefix(name, LocalModelPrefix) {
-		return LocalModelName.MatchString(strings.TrimPrefix(name, LocalModelPrefix))
+	if local, ok := strings.CutPrefix(name, LocalModelPrefix); ok {
+		return LocalModelName.MatchString(local)
 	}
 	p, model, ok := strings.Cut(name, "/")
 	return ok && model != "" && m.Provider(p) != nil && m.Provider(p).Provider != ProviderCell

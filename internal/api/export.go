@@ -1129,7 +1129,7 @@ func (s *Server) exportMail(w *partWriter) error {
 // endExport writes export.json and README.md once every part is written,
 // after a check that each app's part is in the target.
 func (s *Server) endExport(ctx context.Context, st *s3.Client, ex *cellv1.Export) error {
-	left, err := s.exportLeft(ctx, ex)
+	left, err := s.exportLeft(ctx)
 	if err != nil {
 		return err
 	}
@@ -1193,7 +1193,7 @@ func (s *Server) endExport(ctx context.Context, st *s3.Client, ex *cellv1.Export
 
 // exportLeft is what did not move, with what to do: worked out from the
 // cell, not a fixed list.
-func (s *Server) exportLeft(ctx context.Context, ex *cellv1.Export) ([]cellv1.ExportLeft, error) {
+func (s *Server) exportLeft(ctx context.Context) ([]cellv1.ExportLeft, error) {
 	left := []cellv1.ExportLeft{
 		{What: "Every person's password and connected phone", Why: "nothing that signs in leaves a cell",
 			Todo: "On the new cell, press Send the invites: each person sets a new password and connects their phone again"},

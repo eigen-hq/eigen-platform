@@ -2,6 +2,7 @@ package v1alpha1
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 
@@ -229,9 +230,7 @@ func part(m map[string]any, at []string) any {
 // withParts is cur with parts as in full.
 func withParts(cur, full map[string]any, parts ...[]string) (spec AppSpec, raw []byte, err error) {
 	out := map[string]any{}
-	for k, v := range cur {
-		out[k] = v
-	}
+	maps.Copy(out, cur)
 	for _, at := range parts {
 		if len(at) == 1 {
 			out[at[0]] = full[at[0]]
@@ -265,9 +264,7 @@ func brought(has, want any, at string, kept []string) any {
 			return want
 		}
 		out := map[string]any{}
-		for k, v := range was {
-			out[k] = v
-		}
+		maps.Copy(out, was)
 		for k, v := range want {
 			_, there := was[k]
 			if m, _ := v.(map[string]any); !stays(kept, in(k), !there || whole(in(k), m)) {

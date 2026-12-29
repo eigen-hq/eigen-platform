@@ -170,7 +170,7 @@ func (s *Server) runPlan(w http.ResponseWriter, r *http.Request, c *Caller) erro
 func (s *Server) planFor(w http.ResponseWriter, r *http.Request, c *Caller, p plan) error {
 	ctx := r.Context()
 	if c.Role == RoleAgent {
-		ok, err := s.planAsked(ctx, c, &p)
+		ok, err := s.planAsked(ctx, &p)
 		if err != nil {
 			return err
 		}

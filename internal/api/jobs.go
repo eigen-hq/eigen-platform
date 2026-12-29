@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"maps"
 	"math/rand/v2"
 	"net/http"
 	"regexp"
@@ -190,9 +191,7 @@ func (s *Server) setModelJob(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	next := before.Settings()
 	next.Ways = map[string]cell.Way{}
-	for k, w := range before.Ways {
-		next.Ways[k] = w
-	}
+	maps.Copy(next.Ways, before.Ways)
 	delete(next.Ways, job)
 	data := map[string]any{cell.ModelsWay + job: nil}
 	if len(way.Models) > 0 {

@@ -317,13 +317,11 @@ func (s *Server) have(ctx context.Context, who payer, q wish, wait time.Duration
 	// Whoever asked may leave: the provider takes its money all the same, so
 	// it is made to the end and booked.
 	done := make(chan store.Made, 1)
-	s.mediaWork.Add(1)
-	go func() {
-		defer s.mediaWork.Done()
+	s.mediaWork.Go(func() {
 		long, cancel := context.WithTimeout(context.WithoutCancel(ctx), pictureFor)
 		defer cancel()
 		done <- s.draw(long, v, who, m, turn, ask)
-	}()
+	})
 	if q.Kind == cell.JobVideo {
 		// Who takes it is known within moments, and a no is worth waiting for.
 		select {

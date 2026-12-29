@@ -215,7 +215,7 @@ func (s *Server) outFacts(ctx context.Context, what string) (outFacts, error) {
 		return f, err
 	}
 	f.machines = serverLast(nodes.Items)
-	if f.left, err = s.exportLeft(ctx, nil); err != nil {
+	if f.left, err = s.exportLeft(ctx); err != nil {
 		return f, err
 	}
 	return f, nil

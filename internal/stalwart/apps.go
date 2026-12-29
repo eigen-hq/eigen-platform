@@ -372,7 +372,7 @@ func (c *Client) ensureMailScripts(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	_, groups, people, err := c.groups(ctx)
+	groups, people, err := c.groups(ctx)
 	if err != nil {
 		return false, err
 	}

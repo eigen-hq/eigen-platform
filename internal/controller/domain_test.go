@@ -569,7 +569,7 @@ func TestHostDomain(t *testing.T) {
 			if h.Domain == nil {
 				return fmt.Errorf("host %s without its own name", h.Name)
 			}
-			got = append(got, h.Address+" "+string(h.Domain.State))
+			got = append(got, h.Address+" "+h.Domain.State)
 		}
 		if c := app.Status.Certificate; c == nil || !c.Ready || fmt.Sprint(got) != "[turn.example.com:443 Live https://api.example.com Live]" {
 			return fmt.Errorf("hosts %v, certificate %+v", got, c)

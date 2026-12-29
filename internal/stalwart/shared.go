@@ -48,14 +48,14 @@ const SharedFolders = "Shared Folders"
 // groups are the group accounts on the mail domain, the shared mailboxes,
 // and the accounts that can read one: people's mailboxes and apps, never an
 // assistant, which hears its person alone (E-505).
-func (c *Client) groups(ctx context.Context) (domain string, groups, readers []account, err error) {
-	domain, err = c.domainID(ctx)
+func (c *Client) groups(ctx context.Context) (groups, readers []account, err error) {
+	domain, err := c.domainID(ctx)
 	if err != nil || domain == "" {
-		return domain, nil, nil, err
+		return nil, nil, err
 	}
 	var all []account
 	if err := c.list(ctx, "Account", nil, &all); err != nil {
-		return domain, nil, nil, err
+		return nil, nil, err
 	}
 	for _, a := range all {
 		switch {
@@ -69,7 +69,7 @@ func (c *Client) groups(ctx context.Context) (domain string, groups, readers []a
 		}
 	}
 	sort.Slice(groups, func(i, j int) bool { return groups[i].Name < groups[j].Name })
-	return domain, groups, readers, nil
+	return groups, readers, nil
 }
 
 func (g account) shared(readers []account) Shared {
@@ -85,7 +85,7 @@ func (g account) shared(readers []account) Shared {
 
 // ListShared returns the shared mailboxes by name.
 func (c *Client) ListShared(ctx context.Context) ([]Shared, error) {
-	_, groups, readers, err := c.groups(ctx)
+	groups, readers, err := c.groups(ctx)
 	if errors.Is(err, ErrAsleep) {
 		return nil, nil
 	}
@@ -133,7 +133,7 @@ func (c *Client) sharedNamed(ctx context.Context, name string) (Shared, error) {
 // RemoveShared deletes the shared mailbox and the mail in it; its readers
 // lose it at once.
 func (c *Client) RemoveShared(ctx context.Context, name string) error {
-	_, groups, readers, err := c.groups(ctx)
+	groups, readers, err := c.groups(ctx)
 	if errors.Is(err, ErrAsleep) {
 		return ErrNotFound // it holds none
 	}
@@ -406,7 +406,7 @@ func (c *Client) SetShared(ctx context.Context, access map[string]SharedAccess) 
 // applyShared brings memberships and the senders' rule to c.access, and
 // reloads the settings when the rule changed (noReply).
 func (c *Client) applyShared(ctx context.Context) error {
-	_, groups, readers, err := c.groups(ctx)
+	groups, readers, err := c.groups(ctx)
 	if errors.Is(err, ErrAsleep) {
 		return nil // Setup applies it once the server runs
 	}

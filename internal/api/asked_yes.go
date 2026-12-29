@@ -88,10 +88,8 @@ func plainYes(text string, names ...string) (yes, rest string) {
 			return "", ""
 		}
 	}
-	for _, s := range all[1:] {
-		if withdraws(s) {
-			return "", ""
-		}
+	if slices.ContainsFunc(all[1:], withdraws) {
+		return "", ""
 	}
 	return p, strings.TrimSpace(strings.Join(all[1:], ""))
 }

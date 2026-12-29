@@ -158,7 +158,7 @@ func (s *Server) movedTo(ctx context.Context, old, next string) error {
 		if q.Status.Deploy != old {
 			continue
 		}
-		if _, err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error { q.Status.Deploy = next; return nil }); err != nil {
+		if err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error { q.Status.Deploy = next; return nil }); err != nil {
 			return err
 		}
 	}
@@ -171,7 +171,7 @@ type everyone func() ([]keycloak.User, error)
 // move changes a request as it was read: one that somebody changed since
 // waits for the next round.
 func (s *Server) move(ctx context.Context, seen *cellv1.Request, change func(*cellv1.Request)) error {
-	_, err := s.changeRequest(ctx, seen.Name, func(q *cellv1.Request) error {
+	err := s.changeRequest(ctx, seen.Name, func(q *cellv1.Request) error {
 		if !q.Status.ChangedAt.Equal(&seen.Status.ChangedAt) {
 			return errorf(http.StatusConflict, "This request moved on meanwhile | You see an older state. | Look at it again. | raw: request %s", q.Name)
 		}
@@ -456,7 +456,7 @@ func (s *Server) startRequested(ctx context.Context, c *Caller, now *requestsNow
 		return err
 	}
 	for _, o := range g {
-		if _, err := s.onRequest(ctx, o.Name, func(q *cellv1.Request) error {
+		if err := s.onRequest(ctx, o.Name, func(q *cellv1.Request) error {
 			q.Status.Decision, q.Status.Deploy = dec.DeepCopy(), dep.Name
 			return nil
 		}); err != nil {
@@ -691,7 +691,7 @@ func (s *Server) mailPerson(ctx context.Context, now *requestsNow, r *outreach, 
 			return fmt.Errorf("mail for request %s: %w", q.Name, err)
 		}
 	}
-	_, err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error { q.Status.Mailed = step; return nil })
+	err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error { q.Status.Mailed = step; return nil })
 	return err
 }
 
@@ -721,7 +721,7 @@ func (s *Server) tellAdmins(ctx context.Context, now *requestsNow, r *outreach, 
 		}
 	}
 	told[key] = true
-	_, err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error { q.Status.Told = true; return nil })
+	err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error { q.Status.Told = true; return nil })
 	return err
 }
 

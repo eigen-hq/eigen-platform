@@ -824,7 +824,7 @@ func TestRequestDeploys(t *testing.T) {
 	ctx := context.Background()
 	ask := func(who, product, deploy string) string {
 		id := field(h.as("person:"+who, "POST", "/v0/me/requests", map[string]any{"kind": "app", "product": product}, 201), "id").(string)
-		if _, err := h.server.onRequest(ctx, id, func(q *cellv1.Request) error { q.Status.Deploy = deploy; return nil }); err != nil {
+		if err := h.server.onRequest(ctx, id, func(q *cellv1.Request) error { q.Status.Deploy = deploy; return nil }); err != nil {
 			t.Fatal(err)
 		}
 		return id

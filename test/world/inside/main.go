@@ -128,7 +128,7 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string, registries []
 	go n.follow(context.Background(), kube)
 	for _, proto := range []string{"udp", "tcp"} {
 		go func() {
-			log.Fatal((&dns.Server{Addr: net.JoinHostPort(own.String(), "53"), Net: proto, Handler: dns.HandlerFunc(outside(at, domains))}).ListenAndServe())
+			log.Fatal((&dns.Server{Addr: net.JoinHostPort(own.String(), "53"), Net: proto, Handler: outside(at, domains)}).ListenAndServe())
 		}()
 	}
 	mux := http.NewServeMux()

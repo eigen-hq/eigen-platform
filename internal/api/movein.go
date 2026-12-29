@@ -1146,7 +1146,7 @@ func (s *Server) moveApps(ctx context.Context, src *moveSource, p *movePreview, 
 		if at < 0 {
 			err = s.bringApp(ctx, src, name, c)
 		} else if cr := &changes.Items[at]; cr.Spec.Approval.Decision == "" {
-			_, err = s.approveNew(ctx, cr.Name, c, movedReason(src))
+			err = s.approveNew(ctx, cr.Name, c, movedReason(src))
 		}
 		if err != nil {
 			failed = append(failed, name+" ("+err.Error()+")")
@@ -1214,7 +1214,7 @@ func (s *Server) bringApp(ctx context.Context, src *moveSource, name string, c *
 	if err := s.Kube.Create(ctx, cr); err != nil {
 		return err
 	}
-	_, err = s.approveNew(ctx, cr.Name, c, movedReason(src))
+	err = s.approveNew(ctx, cr.Name, c, movedReason(src))
 	return err
 }
 

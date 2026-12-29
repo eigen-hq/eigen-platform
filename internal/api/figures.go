@@ -884,7 +884,7 @@ func (s *Server) goOnMaking(ctx context.Context, f store.Figure) error {
 		case !errors.Is(err, store.ErrNoFigure):
 			return err
 		}
-		if err := s.makeStill(ctx, st, f, &d, stillBase, stillPrompt(&d, len(from) > 0), from...); studioLater(err) {
+		if err := s.makeStill(ctx, st, f, stillBase, stillPrompt(&d, len(from) > 0), from...); studioLater(err) {
 			return nil
 		} else if err != nil {
 			if s.hopeless(ctx, f.ID, err, d.Tries) {
@@ -933,7 +933,7 @@ func stillFile(name string) string {
 	return name
 }
 
-func (s *Server) makeStill(ctx context.Context, st Studio, f store.Figure, d *figureDoc, name, prompt string, from ...StudioFile) error {
+func (s *Server) makeStill(ctx context.Context, st Studio, f store.Figure, name, prompt string, from ...StudioFile) error {
 	p, err := st.Picture(ctx, prompt, from...)
 	if err != nil {
 		return err
@@ -969,7 +969,7 @@ func (s *Server) filmsOf(ctx context.Context, st Studio, f store.Figure, d figur
 	still := base
 	if from != stillBase {
 		if !slices.Contains(d.Stills, from) {
-			if err := s.makeStill(ctx, st, f, &d, from, otherStill(&d, from), base); studioLater(err) {
+			if err := s.makeStill(ctx, st, f, from, otherStill(&d, from), base); studioLater(err) {
 				return nil
 			} else if err != nil {
 				return s.scenesFail(ctx, f.ID, from, err)

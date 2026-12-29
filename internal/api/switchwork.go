@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -392,9 +393,7 @@ func (s *Server) switchApp(w http.ResponseWriter, r *http.Request, _ *Caller) er
 			}
 			h.Set("Destination", d.String())
 		}
-		for k, vs := range sign {
-			h[k] = vs
-		}
+		maps.Copy(h, sign)
 	}, ModifyResponse: func(res *http.Response) error {
 		if res.StatusCode == http.StatusUnauthorized {
 			s.switching.unsign(p.Username)
@@ -568,9 +567,7 @@ func (s *Server) inApp(ctx context.Context, app *cellv1.App, p whom, method, pat
 	if err != nil {
 		return err
 	}
-	for k, vs := range sign {
-		req.Header[k] = vs
-	}
+	maps.Copy(req.Header, sign)
 	res, err := appAPIClient.Do(req)
 	if err != nil {
 		return err

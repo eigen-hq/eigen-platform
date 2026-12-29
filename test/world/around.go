@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -95,9 +96,7 @@ func (a *around) say(ctx context.Context, o *unstructured.Unstructured, more map
 	status := map[string]any{"observedGeneration": o.GetGeneration(), "conditions": []any{map[string]any{
 		"type": "Ready", "status": "True", "reason": "Ready", "message": "", "observedGeneration": o.GetGeneration(), "lastTransitionTime": time.Now().UTC().Format(time.RFC3339),
 	}}}
-	for k, v := range more {
-		status[k] = v
-	}
+	maps.Copy(status, more)
 	o.Object["status"] = status
 	return a.kube.Status().Patch(ctx, o, client.MergeFrom(was))
 }

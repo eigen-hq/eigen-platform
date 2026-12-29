@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -49,7 +50,7 @@ func (c *Client) Buckets(ctx context.Context) ([]string, error) {
 	var out struct {
 		Names []string `xml:"Buckets>Bucket>Name"`
 	}
-	err := c.call(ctx, http.MethodGet, "", "", nil, nil, nil, &out)
+	err := c.call(ctx, http.MethodGet, "", "", nil, nil, &out)
 	return out.Names, err
 }
 
@@ -76,7 +77,7 @@ func (c *Client) Each(ctx context.Context, bucket, prefix string, fn func(Object
 			Truncated bool     `xml:"IsTruncated"`
 			Next      string   `xml:"NextContinuationToken"`
 		}
-		if err := c.call(ctx, http.MethodGet, bucket, "", q, nil, nil, &page); err != nil {
+		if err := c.call(ctx, http.MethodGet, bucket, "", q, nil, &page); err != nil {
 			return err
 		}
 		for _, o := range page.Contents {
@@ -124,7 +125,7 @@ func (c *Client) Put(ctx context.Context, bucket, key string, r io.Reader) (int6
 	buf := make([]byte, size)
 	n, err := io.ReadFull(r, buf)
 	if err == io.EOF || err == io.ErrUnexpectedEOF {
-		return int64(n), c.call(ctx, http.MethodPut, bucket, key, nil, nil, buf[:n], nil)
+		return int64(n), c.call(ctx, http.MethodPut, bucket, key, nil, buf[:n], nil)
 	}
 	if err != nil {
 		return 0, err
@@ -132,7 +133,7 @@ func (c *Client) Put(ctx context.Context, bucket, key string, r io.Reader) (int6
 	var start struct {
 		UploadID string `xml:"UploadId"`
 	}
-	if err := c.call(ctx, http.MethodPost, bucket, key, url.Values{"uploads": {""}}, nil, nil, &start); err != nil {
+	if err := c.call(ctx, http.MethodPost, bucket, key, url.Values{"uploads": {""}}, nil, &start); err != nil {
 		return 0, err
 	}
 	type part struct {
@@ -142,7 +143,7 @@ func (c *Client) Put(ctx context.Context, bucket, key string, r io.Reader) (int6
 	var parts []part
 	total := int64(0)
 	abort := func(err error) (int64, error) {
-		_ = c.call(context.WithoutCancel(ctx), http.MethodDelete, bucket, key, url.Values{"uploadId": {start.UploadID}}, nil, nil, nil)
+		_ = c.call(context.WithoutCancel(ctx), http.MethodDelete, bucket, key, url.Values{"uploadId": {start.UploadID}}, nil, nil)
 		return 0, err
 	}
 	for {
@@ -169,7 +170,7 @@ func (c *Client) Put(ctx context.Context, bucket, key string, r io.Reader) (int6
 	if err != nil {
 		return abort(err)
 	}
-	if err := c.call(ctx, http.MethodPost, bucket, key, url.Values{"uploadId": {start.UploadID}}, nil, body, nil); err != nil {
+	if err := c.call(ctx, http.MethodPost, bucket, key, url.Values{"uploadId": {start.UploadID}}, body, nil); err != nil {
 		return abort(err)
 	}
 	return total, nil
@@ -183,7 +184,7 @@ func (c *Client) PutBytes(ctx context.Context, bucket, key string, b []byte) err
 
 // Delete removes an object; one that is gone is done.
 func (c *Client) Delete(ctx context.Context, bucket, key string) error {
-	err := c.call(ctx, http.MethodDelete, bucket, key, nil, nil, nil, nil)
+	err := c.call(ctx, http.MethodDelete, bucket, key, nil, nil, nil)
 	if errors.Is(err, ErrNotFound) {
 		return nil
 	}
@@ -192,7 +193,7 @@ func (c *Client) Delete(ctx context.Context, bucket, key string) error {
 
 // MakeBucket makes a bucket; one that is there is fine.
 func (c *Client) MakeBucket(ctx context.Context, bucket string) error {
-	err := c.call(ctx, http.MethodPut, bucket, "", nil, nil, nil, nil)
+	err := c.call(ctx, http.MethodPut, bucket, "", nil, nil, nil)
 	if err != nil && strings.Contains(err.Error(), "BucketAlreadyOwnedByYou") || strings.Contains(fmt.Sprint(err), "BucketAlreadyExists") {
 		return nil
 	}
@@ -200,8 +201,8 @@ func (c *Client) MakeBucket(ctx context.Context, bucket string) error {
 }
 
 // call sends one request and decodes an XML answer into out.
-func (c *Client) call(ctx context.Context, method, bucket, key string, q url.Values, h http.Header, body []byte, out any) error {
-	resp, err := c.do(ctx, method, bucket, key, q, h, body)
+func (c *Client) call(ctx context.Context, method, bucket, key string, q url.Values, body []byte, out any) error {
+	resp, err := c.do(ctx, method, bucket, key, q, nil, body)
 	if err != nil {
 		return err
 	}
@@ -238,9 +239,7 @@ func (c *Client) do(ctx context.Context, method, bucket, key string, q url.Value
 	if body == nil {
 		req.Body, req.ContentLength = http.NoBody, 0
 	}
-	for k, v := range h {
-		req.Header[k] = v
-	}
+	maps.Copy(req.Header, h)
 	Sign(req, body, c.KeyID, c.Secret, c.Region, time.Now())
 	hc := c.HTTP
 	if hc == nil {
@@ -275,7 +274,7 @@ func (c *Client) do(ctx context.Context, method, bucket, key string, q url.Value
 // unreserved ones and the slash.
 func Escape(p string) string {
 	var b strings.Builder
-	for i := 0; i < len(p); i++ {
+	for i := range len(p) {
 		ch := p[i]
 		if 'A' <= ch && ch <= 'Z' || 'a' <= ch && ch <= 'z' || '0' <= ch && ch <= '9' || strings.IndexByte("-_.~/", ch) >= 0 {
 			b.WriteByte(ch)

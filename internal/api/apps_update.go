@@ -49,7 +49,7 @@ func (s *Server) updateApp(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return err
 	}
 	// Refused with it, the update goes as the person asked for it.
-	if with, form, err := s.withForm(r.Context(), c, app, req); err != nil {
+	if with, form, err := s.withForm(r.Context(), app, req); err != nil {
 		return err
 	} else if form != "" {
 		if pin, err := s.prepareUpdate(r.Context(), app, &with); err == nil {
@@ -82,7 +82,7 @@ func formOf(ctx context.Context) string {
 // version's entry brings it (E-1170), and its name; "" for any other change.
 // An agent's brings it too, and applies itself with it (E-1250): a new version
 // without the mailboxes or tools it counts on fails people the same day.
-func (s *Server) withForm(ctx context.Context, c *Caller, app *cellv1.App, req updateRequest) (updateRequest, string, error) {
+func (s *Server) withForm(ctx context.Context, app *cellv1.App, req updateRequest) (updateRequest, string, error) {
 	var asked struct {
 		Version string                   `json:"version"`
 		Digests map[string]cellv1.Digest `json:"digests"`

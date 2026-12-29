@@ -81,11 +81,8 @@ func (m *Memory) ReadsOf(_ context.Context, tasks []string) ([]TalkRead, error) 
 	defer m.mu.Unlock()
 	out := []TalkRead{}
 	for _, r := range m.reads {
-		for _, t := range tasks {
-			if r.Task == t {
-				out = append(out, r)
-				break
-			}
+		if slices.Contains(tasks, r.Task) {
+			out = append(out, r)
 		}
 	}
 	slices.SortFunc(out, func(a, b TalkRead) int { return b.At.Compare(a.At) })

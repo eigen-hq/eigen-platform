@@ -716,8 +716,8 @@ func (r *DeployReconciler) fetch(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		if err != nil {
 			return r.fail(d, unreadFile(det.Path, err))
 		}
-		if why, res, err := r.pin(ctx, d, metaName, s); why != "" || err != nil || !res.IsZero() {
-			return res, err
+		if why, res := r.pin(ctx, d, metaName, s); why != "" || !res.IsZero() {
+			return res, nil
 		}
 		spec, name, det.Port = s, metaName, s.Access.Port
 		summary = fmt.Sprintf("An App manifest (%s) for %s, version %s.", det.Path, cmp.Or(s.Title, metaName), s.Version)

@@ -572,7 +572,7 @@ func (p *changePass) resume(ctx context.Context) (ctrl.Result, error) {
 		return p.newPassword(ctx, p.cr, p.app, p.end)
 	}
 	if quietCommand(p.cr) {
-		return p.command(ctx, p.cr, p.app, p.set, p.end)
+		return p.command(ctx, p.cr, p.app, p.end)
 	}
 	if quietDirect(p.cr) {
 		return p.direct(ctx, p.cr, p.app, p.set, p.end)
@@ -698,7 +698,7 @@ func (p *changePass) act(ctx context.Context) (ctrl.Result, error) {
 		// Ran once, the health check and its rollback follow as for an
 		// update: the spec stays, a failure restores the backup.
 		if p.cr.Status.AppliedGeneration == 0 {
-			return p.command(ctx, p.cr, p.app, p.set, p.end)
+			return p.command(ctx, p.cr, p.app, p.end)
 		}
 	case actionDirect:
 		if p.cr.Status.AppliedGeneration == 0 {
