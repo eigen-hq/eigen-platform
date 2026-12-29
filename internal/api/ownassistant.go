@@ -256,9 +256,15 @@ func (s *Server) letAssistantGo(ctx context.Context, c *Caller, username string)
 			continue
 		}
 		affects(ctx, "change/"+name)
-		if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+app); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
-			return identityError(err)
-		}
+		// It never ran, so nobody waits for its sign-in to go: on a full
+		// machine that took most of a minute (E-1660).
+		go func() {
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
+			defer cancel()
+			if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+app); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
+				s.log().Error("ending the sign-in of an assistant that never started", "app", app, "error", err)
+			}
+		}()
 	}
 	return nil
 }

@@ -894,6 +894,22 @@ spec:
                     return got
 
                 browser_use_cli._route_exec_current = own_page
+                run = browser_use_cli._run_cli_killing_process_group
+
+                # After its rest its page is another one to the browser, and it got an
+                # empty one beside it (E-1660).
+                def goes_back(cmd, code, env, timeout):
+                    who = env.get("BH_OWNER")
+                    if who not in left or "--reload" in cmd:
+                        return run(cmd, code, env, timeout)
+                    done = run(cmd, GO_BACK.replace("URL", repr(left[who])) + code, env, timeout)
+                    # One that only starts the browser may come before the page does.
+                    if BACK in done.stdout or code != "pass":
+                        left.pop(who, None)
+                    done.stdout = done.stdout.replace(BACK + "\n", "")
+                    return done
+
+                browser_use_cli._run_cli_killing_process_group = goes_back
                 # A second line to its browser, for passwords from a vault it does not
                 # have. It waited for it before the first page, up to 15 seconds while
                 # the browser was starting, and seven after each answer (E-1634).
@@ -909,6 +925,22 @@ spec:
             ROOM = 60  # so many seconds it waits for memory
             used = {"at": time.time(), "on": False}
             talks = {}  # who was in the browser last, and when
+            left = {}  # which page a conversation comes back to after the rest
+            BACK = "--it is back at its page--"
+            GO_BACK = f"""def _go_back(url):
+                import time
+                for _ in range(20):
+                    try:
+                        for t in list_tabs():
+                            if t["owner"] is None and t["url"] == url:
+                                switch_tab(t)
+                                return print({BACK!r})
+                    except Exception:
+                        pass  # the browser is still on its way
+                    time.sleep(0.5)
+            _go_back(URL)
+            del _go_back
+            """
 
 
             # A page goes on working when nobody does: news took a third of a
@@ -1645,6 +1677,10 @@ spec:
                         # A browser that started early and was not used has an empty page
                         # in front: that one goes before what was open (E-1657).
                         pages.sort(key=lambda p: (empty(p), -at.get(p["id"], 0)))
+                        left.clear()
+                        for env, _ in list(talks.values()):
+                            if pages and not empty(pages[0]) and harness_current_target(env) == pages[0]["id"]:
+                                left[env["BH_OWNER"]] = pages[0]["url"]
                     else:
                         pages.sort(key=lambda p: (-at.get(p["id"], 0), empty(p)))
                         most = max(most, sum(time.time() - at.get(p["id"], 0) < 120 for p in pages))

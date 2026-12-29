@@ -79,6 +79,7 @@ for _ in $(seq 24); do rest=$(held); [ "$rest" -lt 200 ] && break; sleep 5; done
 left=$(docker exec "$N-computer" pgrep -c -f user-data-dir || true)
 [ "$left" = 0 ] || { echo "FAIL $left programs of its browser are left at rest"; exit 1; }
 echo "ok   its memory: $work MB at work with $pages pages, $rest MB at rest"
+py /computer.py after "$SITE" "$TITLE"
 py /computer.py apps
 py /computer.py alone
 py /computer.py asking

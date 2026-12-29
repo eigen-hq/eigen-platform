@@ -209,6 +209,18 @@ def works(site, title):
     ]
 
 
+def after(site, _):
+    """A conversation goes on after the rest with the page it was at, not with an empty one beside it."""
+    talk, url = f"talk-after-{time.time_ns()}", site + "?after"
+    play([browse(url)], talk=talk)
+    for _ in range(90):
+        if not json.loads(ask("GET", "/plugins/cell-desk/screen")[1])["on"]:
+            break
+        time.sleep(2)
+    got = play([["browser_exec", {"code": "print(page_info()['url'])"}]], talk=talk)
+    return [("after its rest it is at the page it left", url in got[-1], got)]
+
+
 def watch(site, _):
     """Its person looks after it rested: what was open is back, fits their phone
     while they have it, and is as wide as before for its work."""
@@ -554,7 +566,7 @@ if __name__ == "__main__":
         ThreadingHTTPServer(("127.0.0.1", 9998), Apps).serve_forever()
     threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 9999), Model).serve_forever, daemon=True).start()
     bad = 0
-    for what, ok, answer in {"works": works, "heavy": heavy, "apps": apps, "alone": alone, "asking": asking, "watch": watch, "early": early, "busy": busy, "room": room, "back": back, "mine": mine, "kept": kept, "without": without}[sys.argv[1]](*sys.argv[2:]):
+    for what, ok, answer in {"works": works, "heavy": heavy, "apps": apps, "alone": alone, "asking": asking, "after": after, "watch": watch, "early": early, "busy": busy, "room": room, "back": back, "mine": mine, "kept": kept, "without": without}[sys.argv[1]](*sys.argv[2:]):
         print("ok  " if ok else "FAIL", what, "" if ok else f": {str(answer)[-6000:]}")
         bad += not ok
     sys.exit(bool(bad))

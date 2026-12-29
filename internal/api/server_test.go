@@ -114,6 +114,8 @@ type fakeIdentity struct {
 	// own are the clients of people's assistants in the cell and who
 	// agreed to each (E-504); a code redeems as the username it names.
 	own map[string]string
+	// slow, when set, holds the end of an assistant's sign-in until it closes.
+	slow chan struct{}
 	// known are the accounts the platform may act for while they are not
 	// signed in (E-1211).
 	known []string
