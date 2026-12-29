@@ -278,9 +278,9 @@
   }
   .made {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, auto);
     gap: 8px;
-    max-width: 400px;
+    max-width: 440px;
   }
   .made > span {
     display: grid;
