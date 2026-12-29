@@ -1,0 +1,23 @@
+${fresh} new
+  ${fresh} neu
+
+[plural] service
+  Dienst|Dienste
+
+No door
+  Ohne Tür
+
+Only other apps get to it
+  Nur für andere Apps
+
+Goes out
+  Geht raus
+
+${s.label}, new
+  ${s.label}, neu
+
+{w.label}: {list.length - ROOM} more
+  {w.label}: {list.length - ROOM} weitere
+
+Nothing leaves
+  Nichts geht raus

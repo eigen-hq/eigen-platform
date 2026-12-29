@@ -52,11 +52,6 @@
     .front:has(> .fr-pic > :global(*)) > .fr-side {
       grid-area: 1 / 2;
     }
-    /* Beside a long picture it stays in view. */
-    .fr-side {
-      position: sticky;
-      top: 88px;
-    }
     .fr-asks {
       grid-column: 1 / -1;
     }

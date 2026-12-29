@@ -1,14 +1,8 @@
-way
-  Weg|Wege
+1 time
+  1-mal
 
-New
-  Neu
-
-${all.length - seen.length} more
-  ${all.length - seen.length} weitere
-
-places
-  Adressen
+${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en")} times
+  ${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("de")}-mal
 
 Reached from the internet
   Aus dem Internet erreichbar
@@ -118,15 +112,6 @@ in 30 days
 All {sortedApps.length} apps ›
   Alle {sortedApps.length} Apps ansehen ›
 
-AI providers
-  KI-Anbieter
-
-${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month
-  ${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} diesen Monat
-
-Nothing went outside
-  Nichts ging nach außen
-
 in your cell
   auf deiner Plattform
 
@@ -141,6 +126,15 @@ free
 
 No app, agent or person used a model this month.
   Diesen Monat hat niemand ein Modell genutzt: keine App, kein Agent, keine Person.
+
+AI providers
+  KI-Anbieter
+
+${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month
+  ${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} diesen Monat
+
+Nothing went outside
+  Nichts ging nach außen
 
 place
   Adresse|Adressen
@@ -179,7 +173,7 @@ encrypted
   verschlüsselt
 
 who gets in and what leaves
-  das Laden des Netzwerkverkehrs
+  den Netzwerkverkehr
 
 Looking at who comes and goes
   Ich sehe nach, wer kommt und geht
@@ -232,6 +226,9 @@ none open
 Latest here: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}
   Zuletzt hier: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}
 
+the network
+  das Netzwerk
+
 · disconnected
   · vom Netz getrennt
 
@@ -241,20 +238,11 @@ Latest here: {headline(latest, apps.find((a) => a.name === latest.app)?.title ??
 An app that connects by address alone is not seen.
   Verbindet sich eine App direkt über eine IP-Adresse, siehst du das hier nicht.
 
-People's assistants
-  Persönliche Assistenten
-
-Support
-  =
-
 No sign-in: anyone with the link gets in.
   Keine Anmeldung: Alle mit dem Link haben Zugriff.
 
 Databases and logins
   Datenbanken und Zugänge
-
-[waySub] encrypted
-  verschlüsselt
 
 [is] none
   keine

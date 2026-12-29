@@ -1,15 +1,3 @@
-Runs in your cell: nothing leaves
-  Läuft hier, nichts geht raus
-
-Not known which provider answers
-  Unbekannt, welcher Anbieter antwortet
-
-Based in ${countryName(p.country)}
-  Sitz: ${countryName(p.country)}
-
-Country not known: ask the provider
-  Land unbekannt, frag den Anbieter
-
 The cell's own models
   Eigene Modelle der Plattform
 
@@ -102,60 +90,6 @@ Web search
 
 Services that sign in with your accounts
   Dienste mit deinen Konten
-
-Not encrypted
-  Nicht verschlüsselt
-
-region ${e.region}
-  Region ${e.region}
-
-Through ${e.host}
-  Über ${e.host}
-
-Your cell's own mail server
-  Eigener Mailserver
-
-Agents search and read pages
-  Agenten suchen und lesen Seiten
-
-People from outside
-  Personen von außen
-
-Each owner, their own apps
-  Alle mit persönlichen Apps
-
-own app
-  persönliche App|persönliche Apps
-
-, no sign-in
-  , ohne Anmeldung
-
-Devices and programs
-  Geräte und Programme
-
-ports and names without sign-in
-  Ports und Namen ohne Anmeldung
-
-${plural(assistants.length, "assistant")} of ${plural(new Set(assistants.flatMap((e) => e.who ?? [])).size, "person", "people")}
-  ${plural(assistants.length, "Assistent|Assistenten")} von ${plural(new Set(assistants.flatMap((e) => e.who ?? [])).size, "Person|Personen")}
-
-Support
-  =
-
-${plural(support.length, "person", "people")} let in now
-  gerade ${plural(support.length, "Person|Personen")} drin
-
-Own models
-  Eigene Modelle
-
-${plural(p.count, "place")} in 7 days${p.fresh.length ? `, ${p.fresh.length} new` : ""}
-  ${plural(p.count, "Adresse|Adressen")} in 7 Tagen${p.fresh.length ? `, ${p.fresh.length} neu` : ""}
-
-Nothing looked up yet
-  Noch nichts aufgerufen
-
-The internet
-  Internet
 
 No app runs yet, so there is nothing to open.
   Noch läuft keine App, also gibt es nichts zu öffnen.

@@ -1,7 +1,8 @@
 // Unit checks of the picture of who gets in and what leaves (E-511), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { audience, lookupWords, picture, summary, wayIn, type BApp, type BHost, type Boundary } from "../src/lib/boundary.ts";
+import { audience, lookupWords, summary, wayIn, type BApp, type BHost, type Boundary } from "../src/lib/boundary.ts";
+import { doorsOf, waysOf } from "../src/lib/walls.ts";
 
 const app = (a: Partial<BApp> & Pick<BApp, "name">): BApp => ({
   title: a.name, wayIn: "proxy", groups: [], mayOpen: [], ports: [], names: [], internet: false, outbound: [],
@@ -21,24 +22,27 @@ const wiki = app({ name: "wiki", mayOpen: ["ada", "ben"], internet: true, hosts:
 const forms = app({ name: "forms", wayIn: "none" });
 const db = app({ name: "db", kind: "block" });
 
-test("each way in draws its own line into the cell, an open app's in warning", () => {
-  const { items, lines } = picture(cell([payroll, wiki, forms, db]));
-  const into = (id: string) => lines.filter((l) => l.to === id).map((l) => l.from + (l.warn ? "!" : ""));
-  assert.deepEqual(into("app:payroll"), ["in:group:finance"]);
-  assert.deepEqual(into("app:wiki"), ["in:everyone"]);
-  assert.deepEqual(into("app:forms"), ["in:anyone!"]);
-  assert.deepEqual(into("app:db"), []);
-  assert.equal(items.find((i) => i.id === "in:anyone")?.tone, "warn");
-  // A new place on the internet wants a look.
-  assert.deepEqual(into("out:internet"), ["app:wiki!"]);
-  assert.match(items.find((i) => i.id === "out:internet")?.sub ?? "", /1 place in 7 days, 1 new/);
+test("an app stands behind the most open door that leads to it", () => {
+  const { doors, inside } = doorsOf(cell([payroll, books, wiki, forms, db]));
+  assert.deepEqual(doors.map((d) => [d.id, d.open, d.shut, d.here.map((a) => a.name).join()]), [
+    ["anyone", true, false, "forms"],
+    ["devices", false, true, ""],
+    ["guests", false, false, "books"],
+    ["team", false, false, "payroll,wiki"],
+  ]);
+  // Its own door leads there too, so pointing at it lights both.
+  assert.deepEqual(doors[3]!.apps.map((a) => a.name), ["payroll", "books", "wiki"]);
+  assert.equal(doors[2]!.sub, "Carla Neumann");
+  assert.deepEqual(inside.map((a) => a.name), ["db"]);
+  assert.equal(doorsOf(cell([wiki])).doors[0]!.sub, "Closed");
 });
 
-test("who comes in from outside is a way in of their own, to their apps alone", () => {
-  const { items, lines } = picture(cell([books, wiki]));
-  assert.equal(items.find((i) => i.id === "in:guests")?.sub, "Carla Neumann");
-  assert.deepEqual(lines.filter((l) => l.from === "in:guests").map((l) => l.to), ["app:books"]);
-  assert.equal(picture(cell([wiki])).items.some((i) => i.id === "in:guests"), false);
+test("the ways out go by how much goes through, and a place counts once", () => {
+  const mailer = app({ name: "mailer", hosts: [host({ host: "smtp.example.org", lookups: 40 }), host({ host: "a.example.net", lookups: 9 })] });
+  const ways = waysOf(cell([wiki, mailer], { exits: [{ kind: "mail", name: "Mail", host: "smtp.example.org", data: "" }, { kind: "support", name: "Lee", data: "" }] }));
+  assert.deepEqual(ways.map((w) => [w.id, w.count, w.spots.length]), [["kept", 40, 1], ["internet", 10, 2]]);
+  assert.deepEqual(ways[0]!.spots[0]!.by, ["mailer"]);
+  assert.equal(ways[1]!.spots.find((s) => s.fresh)?.by[0], "wiki");
 });
 
 test("an app's way in and audience read in plain words", () => {

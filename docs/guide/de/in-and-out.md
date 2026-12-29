@@ -1,7 +1,7 @@
 ---
 title: "Sehen, wer hereinkommt und was hinausgeht"
 summary: "Wer jede App öffnen kann und wer es getan hat, was deine Apps und Agenten an KI-Anbieter senden und wohin sich Apps im Internet verbinden, in einem Bild."
-english: d2888fc2f4cb
+english: d409d136123e
 ---
 
 Drei Fragen kommen in jeder Firma auf, von Kunden, bei einer Prüfung oder aus eigenem Antrieb: Wer sieht unsere Daten, was geht an den KI-Anbieter, und was spricht mit dem Internet? Die Plattform beantwortet alle drei auf einer Seite, aus dem, was sie selbst aufzeichnet.
@@ -16,11 +16,11 @@ Der Satz oben sagt, was du dir zuerst ansehen solltest: eine App, die mit dem Li
 
 Unter **Netzwerkverkehr deiner Plattform** steht das Bild:
 
-- Links **Kommt rein**: alle, die hier arbeiten, jede Gruppe, Personen von außen, die du eingeladen hast, die Besitzer persönlicher Apps, alle mit dem Link, Geräte und Programme über Ports, die Assistenten von Personen und Support, den du hineingelassen hast.
-- In der Mitte das Haus, **Deine Plattform**, mit ihren Apps.
-- Rechts **Geht raus**: die Ziele im Internet, die deine Apps am häufigsten aufgerufen haben, mit Logo, dann jeder KI-Anbieter, Backups, Mail, Warnkanäle, Agenten und Tools von außen, die Websuche und Dienste, bei denen man sich mit euren Konten anmeldet. Ein Ziel, das eine App noch nie aufgerufen hat, steht zuerst und trägt **Neu**.
+- Links die Türen, von der offensten bis zur am besten geschützten: **Alle mit dem Link**, **Geräte und Programme**, die über Ports hereinkommen, **Personen von außen**, die du eingeladen hast, samt Support, und **Dein Team** mit seinen Assistenten. Offen steht nur eine Tür, an der sich niemand anmelden muss. Eine graue Tür nutzt niemand.
+- Hinter jeder Tür die Apps, zu denen sie führt. Führen mehrere Türen zu einer App, steht sie hinter der offensten. Apps ohne Tür, etwa eine Datenbank, stehen unten.
+- Rechts die Wege hinaus, die meistgenutzten zuerst: **Das Internet**, **KI-Modelle**, **Backups und Mail** und **Verbundene Dienste**. Eine Lichtbahn ist so dick wie das, was in 7 Tagen hindurchging. Ein Ziel, das eine App noch nie aufgerufen hat, steht zuerst und trägt einen gelben Ring.
 
-Was gelb markiert ist, solltest du dir ansehen, seine Linie ist es auch. Zeig auf etwas oder klicke auf eine App, dann bleibt hell, womit sie verbunden ist: wer hinkommt und wohin sie sich verbindet. Ein Klick auf etwas links oder rechts öffnet die Einzelheiten.
+Zeig auf etwas oder klicke auf eine App, dann bleibt hell, womit sie verbunden ist: wer hinkommt und wohin sie sich verbindet. Ein Klick auf eine Tür, einen Weg hinaus oder ein Logo öffnet die Einzelheiten.
 
 ## Über ein neues Ziel im Internet entscheiden
 

@@ -19,11 +19,11 @@ The sentence at the top says what wants a look first: an app open to anyone with
 
 Under **Traffic of your cell** stands the picture:
 
-- On the left, **Comes in**: everyone who works here, each group, people from outside you let in, the owners of their own apps, anyone with the link, devices and programs that use ports, people's assistants and support staff you let in.
-- In the middle the house, **Your cell**, with its apps.
-- On the right, **Goes out**: the places on the internet your apps looked up most, by their logo, then each AI provider, backups, mail, warning channels, outside agents and tools, web search and services that sign in with your accounts. A place an app never reached before stands first and says **New**.
+- On the left the doors, from the most open to the most guarded: **Anyone with the link**, **Devices and programs** that come in through ports, **People from outside** you let in, with support staff, and **Your team** with its assistants. Only a door nobody has to sign in at stands open. A gray door is not used.
+- Behind each door the apps it leads to. An app several doors lead to stands behind the most open one. Apps no door leads to, such as a database, stand at the bottom.
+- On the right the ways out, the most used first: **The internet**, **AI models**, **Backups and mail** and **Connected services**. A beam is as thick as what went through in 7 days. A place an app never reached before stands first, with an amber ring.
 
-An item marked in amber wants a look, and so does its line. Point at anything, or press an app, and what it is connected to stays lit: who gets to it and where it goes. Press an item on either side to open its details.
+Point at anything, or press an app, and what it is connected to stays lit: who gets to it and where it goes. Press a door, a way out or a logo to open its details.
 
 ## Answer a new place on the internet
 
