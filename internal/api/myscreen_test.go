@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -27,6 +28,8 @@ func TestMyScreen(t *testing.T) {
 	const view = "window-0001"
 	var mu sync.Mutex
 	hands, typed, pieces, off := "assistant", "", []string{"RFB 003.008\n", "", "picture"}, false
+	const waits, other = "talk-aaaaaaaaaaaaaaaa", "talk-bbbbbbbbbbbbbbbb"
+	last, went := "Sign in for me, please: [Take over](https://start.example.com/screen)", []string{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -36,6 +39,17 @@ func TestMyScreen(t *testing.T) {
 			t.Errorf("%s without the key", r.URL)
 		}
 		switch r.Method + " " + strings.TrimPrefix(r.URL.Path, deskAt) {
+		case "GET /api/sessions":
+			_, _ = fmt.Fprintf(w, `{"data":[{"id":"%s","last_active":%d},{"id":"%s","last_active":%d}]}`, other, h.server.now().Unix(), waits, h.server.now().Unix())
+		case "GET /api/sessions/" + other + "/messages":
+			_, _ = io.WriteString(w, `{"data":[{"role":"user","content":"Thanks"},{"role":"assistant","content":"Gladly."}]}`)
+		case "GET /api/sessions/" + waits + "/messages":
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": []map[string]any{{"role": "user", "content": "Order paper"}, {"role": "assistant", "content": last}}})
+		case "POST /v1/runs":
+			went = append(went, string(body))
+			_, _ = io.WriteString(w, `{"run_id":"run_1"}`)
+		case "GET /v1/runs/run_1":
+			_, _ = io.WriteString(w, `{"status":"running"}`)
 		case "PUT /screen":
 			hands = map[bool]string{true: "you", false: "assistant"}[strings.Contains(string(body), "true")]
 			fallthrough
@@ -96,6 +110,16 @@ func TestMyScreen(t *testing.T) {
 	}
 	is("none", "GET", "", "", 200, `"hands":"assistant"`)
 	is("none", "PUT", "/"+view, `{"yours":true}`, 200, `"hands":"you"`)
+	// Given back, the assistant goes on where it waited for them, once (E-1651).
+	is("none", "PUT", "/"+view, `{"yours":false}`, 200, `"talk":"`+waits+`"`)
+	is("none", "PUT", "/"+view, `{"yours":false}`, 200, `"talk":"`+waits+`"`)
+	mu.Lock()
+	if len(went) != 1 || !strings.Contains(went[0], waits) || !strings.Contains(went[0], "go on") {
+		t.Errorf("it goes on with %q", went)
+	}
+	last = "The paper is ordered."
+	mu.Unlock()
+	is("none", "PUT", "/"+view, `{"yours":false}`, 200, `{"on":true,"hands":"assistant"}`)
 	is("none", "PUT", "/short", `{"yours":true}`, 400, "window is not known")
 	is("none", "GET", "/"+view+"/picture?n=1", "", 200, "RFB 003.008\npicture")
 	is("none", "GET", "/"+view+"/picture?n=1", "", 410, "The picture stopped")

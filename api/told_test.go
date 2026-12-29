@@ -78,7 +78,7 @@ func TestToldLongInbox(t *testing.T) {
 	}
 	for _, path := range []string{"/v0/inbox", "/v0/operations/listInbox"} {
 		got := Told("GET", path, inbox(90), 30000, nil)
-		if strings.Count(got, `"title"`) != 90 || !strings.Contains(got, "Remove Old wiki") || strings.Contains(got, "bytes left out") || !strings.HasPrefix(got, "[too long, so every entry is here in short: listInbox has all of one]\n[90 in items]") {
+		if strings.Count(got, `"title"`) != 90 || !strings.Contains(got, "Remove Old wiki") || strings.Contains(got, "bytes left out") || !strings.HasPrefix(got, "[long, so every entry is here in short: listInbox has all of one]\n[90 in items]") {
 			t.Errorf("%s, a long one: %s", path, got)
 		}
 		if got := Told("GET", path, inbox(3), 30000, nil); strings.Count(got, "approveChange") != 3 || strings.Contains(got, "in short") {

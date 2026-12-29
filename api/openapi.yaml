@@ -111,7 +111,7 @@ info:
     `findOperation` looks there too. `x-brief` says what an AI gets of an
     answer that holds more than it needs, or of each entry of a long list
     (`keep`, "a.b" for b of each a), and which operation has all of one, if
-    one has (`whole`) (E-1201); with `long` only when all of it is too long (E-1497). From every other answer an AI gets the fields
+    one has (`whole`) (E-1201); with `long` only when all of it is long (E-1497, E-1648). From every other answer an AI gets the fields
     that hold something (E-1207). It reads times by the company's clock, with
     their offset, and what is marked `x-unit: bytes` as "240 GB"; both go back
     the same way, and `x-verbatim` marks an answer whose texts are somebody
@@ -11090,8 +11090,9 @@ paths:
       x-closed: "the hands of the person at the screen; an AI tells the assistant what to do instead"
       description: >-
         Takes the screen of the caller's own assistant over, or gives it back (E-1617). While
-        they have it the assistant waits and sees nothing of it. A window that is gone for ten
-        minutes gives it back by itself.
+        they have it the assistant waits and sees nothing of it. Given back, it goes on by itself in
+        the conversation where it waited for them, which `talk` names (E-1651): nobody has to
+        say so. A window that is gone for ten minutes gives it back by itself.
       requestBody:
         required: true
         content:
@@ -17311,6 +17312,7 @@ components:
         text: {type: string, description: Of reasoning or a compaction.}
         signature: {type: string, description: "Of reasoning, opaque."}
         platform: {type: boolean, description: "Of a user message: the platform wrote it for the agent after the person named pressed something, such as a yes. No words of theirs: show it as something that happened."}
+        during: {type: boolean, description: "Of a user message: it came in while the agent worked, which goes on with what was asked before. What the agent says to it meanwhile is its call of `tell`."}
     Rating:
       type: object
       additionalProperties: false
@@ -17351,6 +17353,7 @@ components:
       properties:
         "on": {type: boolean, description: "Whether there is a picture: it comes on with the assistant's browser and goes off when nobody needs it."}
         hands: {type: string, enum: [assistant, you, elsewhere], description: "Who works on it: the assistant, the window that asks, or another window of theirs."}
+        talk: {type: string, description: "The conversation that goes on now that they gave it back; missing where none waited for them."}
     AssistantFile:
       type: object
       additionalProperties: false

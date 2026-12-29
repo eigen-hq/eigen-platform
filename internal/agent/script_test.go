@@ -15,6 +15,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/agent/agenttest"
+	platform "github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // run1 runs code over tools that answer from what.
@@ -179,5 +180,52 @@ func TestScriptAndWaitInATask(t *testing.T) {
 	c.once(t)
 	if got, calls := c.task(t, "board-ask-1"); got.Status.Phase != cellv1.RunSucceeded || len(calls) != 2 {
 		t.Errorf("%d calls, task %+v", len(calls), got.Status)
+	}
+}
+
+// Who asks while the agent waits hears it at once, and the work goes on: the
+// wait ends early and starts again only after a word to them (E-1701).
+func TestQuestionInBetween(t *testing.T) {
+	var c *cell
+	c = newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
+		wait := agenttest.Call{Tool: waitName, Input: map[string]any{"seconds": 200}}
+		switch conv.Turn {
+		case 0:
+			if err := c.send("board-ask-1", "How long does it take?"); err != nil {
+				return agenttest.Turn{}, err
+			}
+			return agenttest.Turn{Calls: []agenttest.Call{wait}}, nil
+		case 1:
+			if !strings.HasPrefix(conv.Results[0], "Somebody wrote to you") || !slices.Contains(conv.Notes, "How long does it take?") {
+				return agenttest.Turn{}, fmt.Errorf("results %q, notes %q", conv.Results, conv.Notes)
+			}
+			return agenttest.Turn{Calls: []agenttest.Call{wait}}, nil
+		case 2:
+			if !strings.HasPrefix(conv.Results[len(conv.Results)-1], "ERROR somebody wrote to you") {
+				return agenttest.Turn{}, fmt.Errorf("results %q", conv.Results)
+			}
+			return agenttest.Turn{Calls: []agenttest.Call{{Tool: tellName, Input: map[string]any{"text": "About five minutes."}}, {Tool: waitName, Input: map[string]any{"seconds": 1}}}}, nil
+		}
+		if got := conv.Results[len(conv.Results)-1]; got != "1 seconds have passed." {
+			return agenttest.Turn{}, fmt.Errorf("results %q", conv.Results)
+		}
+		return agenttest.Turn{Text: "The backup is through."}, nil
+	}, board.DeepCopy(), askTask("Back it up and tell me when it is through."))
+	c.once(t)
+	got, _ := c.task(t, "board-ask-1")
+	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "The backup is through." || len(got.Status.Runs) != 0 {
+		t.Errorf("task %+v", got.Status)
+	}
+	during := itemsOf(message{Role: "user", Name: "anna", Text: "And now?", During: true})
+	if m := messagesOf(during); !owed(m) || owed(append(m, message{Role: "assistant", Calls: []toolCall{{Name: tellName}}})) || owed([]message{{Role: "user", Name: platform.OperatorAccount, During: true}}) {
+		t.Error("who waits for a word")
+	}
+	// A refused wait again and again is a circle.
+	var stuck []message
+	for range circles {
+		stuck = append(stuck, message{Role: "assistant", Calls: []toolCall{{ID: "w", Name: waitName}}}, message{Role: "tool", CallID: "w", Text: "ERROR somebody wrote"})
+	}
+	if n := again(stuck); n != circles {
+		t.Errorf("%d refused waits count as %d", circles, n)
 	}
 }
