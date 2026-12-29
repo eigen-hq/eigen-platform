@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -25,6 +26,9 @@ type fakeEars struct {
 	mu    sync.Mutex
 	asked []string
 	down  bool
+	// hangs is a model that never answers, slow how long the others take.
+	hangs string
+	slow  time.Duration
 }
 
 func (e *fakeEars) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -36,8 +40,13 @@ func (e *fakeEars) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	e.mu.Lock()
 	e.asked = append(e.asked, strings.TrimSpace(r.URL.Path+" "+in.Model+" "+in.Voice))
-	down := e.down
+	down, hangs, slow := e.down, e.hangs != "" && e.hangs == in.Model, e.slow
 	e.mu.Unlock()
+	time.Sleep(slow)
+	if hangs {
+		<-r.Context().Done()
+		return
+	}
 	switch {
 	case down:
 		http.Error(w, "overloaded", http.StatusServiceUnavailable)
@@ -61,7 +70,7 @@ func earsHarness(t *testing.T) (*harness, *fakeEars, *store.Memory, *fakeEars) {
 	t.Helper()
 	p := cell.ProviderView{Name: "one", Provider: cell.ProviderOpenAI, BaseURL: "https://api.openai.com/v1", Model: "gpt-6-sol"}
 	told, _ := json.Marshal(cell.Offered{From: p.From(), Models: []cell.OfferedModel{{Name: "gpt-6-sol"}, {Name: "whisper-1"}, {Name: "gpt-realtime-whisper"},
-		{Name: "tts-1-hd-1106", Voices: []string{"marin", "cedar"}}}})
+		{Name: "tts-1-hd-1106", Voices: []string{"marin", "cedar"}}, {Name: "tts-1"}}})
 	h := newHarness(t,
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelSettings}, Data: map[string][]byte{}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-budget"}},
@@ -161,6 +170,44 @@ func TestListenOutside(t *testing.T) {
 	h.names("listen", map[string]any{"model": "one/whisper-1"}, map[string]any{"model": cell.TranscriptionModel})
 	if code, _ := h.record("admin", "audio/webm", rec); code != 200 || len(own.took()) != 1 {
 		t.Errorf("the cell's own costs nothing: %d", code)
+	}
+}
+
+// Many at once get no further than the budget holds.
+func TestSoundBudgetAtOnce(t *testing.T) {
+	h, out, _, _ := earsHarness(t)
+	h.names("listen", map[string]any{"model": "one/whisper-1"})
+	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"monthly": 0.15}); code != 200 {
+		t.Fatalf("budget: %d %v", code, body)
+	}
+	out.slow = 200 * time.Millisecond
+	// A thousand seconds, 0.10 each.
+	rec := append(media.WaveHeader(4000, 2, 1, 8_000_000), make([]byte, 8_000_000)...)
+	var all sync.WaitGroup
+	for range 6 {
+		all.Go(func() { h.record("admin", "audio/wav", rec) })
+	}
+	all.Wait()
+	if asked := len(out.took()); asked != 1 || !sameUSD(spentOnMedia(t, h)["all"], 0.1) || len(h.server.sounds.all()) != 0 {
+		t.Errorf("asked %d times, cost %v", asked, spentOnMedia(t, h))
+	}
+}
+
+// One that hangs gives way to the next, and rests.
+func TestSoundHangs(t *testing.T) {
+	h, out, _, _ := earsHarness(t)
+	was := patience
+	patience = func(float64) time.Duration { return 300 * time.Millisecond }
+	t.Cleanup(func() { patience = was })
+	h.names("speak", map[string]any{"model": "one/tts-1-hd-1106"}, map[string]any{"model": "one/tts-1"})
+	out.hangs = "tts-1-hd-1106"
+	for range 2 {
+		if code, _, _ := h.say("admin", "Hello there"); code != 200 {
+			t.Errorf("read: %d", code)
+		}
+	}
+	if got := out.took(); !slices.Equal(got, []string{"/one/audio/speech tts-1-hd-1106 marin", "/one/audio/speech tts-1 alloy", "/one/audio/speech tts-1 alloy"}) {
+		t.Errorf("asked %v", got)
 	}
 }
 

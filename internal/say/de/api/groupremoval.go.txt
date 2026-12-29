@@ -32,7 +32,7 @@ its change did not go through ({~phase})
 Look at the change.
   Sieh dir die Änderung an.
 
-// {msg}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
+// {msg}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A lot is being worked on right now | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | …
 Removing {group} stopped at {app}: {~msg}
   Das Entfernen von {group} blieb bei {app} stehen: {msg}
 

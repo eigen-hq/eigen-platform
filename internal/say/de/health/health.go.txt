@@ -261,7 +261,7 @@ operator
 reading what runs: {error}
   was gerade läuft, ließ sich nicht lesen: {error}
 
-// {message}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
+// {message}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A lot is being worked on right now | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | …
 // {what}: …
 {~what} since {@utc} ({~message})
   {what} seit {utc} ({message})
@@ -291,7 +291,7 @@ There is no complete one yet
 The last complete one is of {@utc} and stays
   Der letzte vollständige ist vom {utc} und bleibt
 
-// {lack}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
+// {lack}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A lot is being worked on right now | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | …
 the last exports by the schedule came out incomplete. The newest one lacks: {~lack}.
   die letzten regelmäßigen Exporte sind unvollständig. Dem neuesten fehlt: {lack}.
 

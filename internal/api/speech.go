@@ -63,6 +63,11 @@ func (s *Server) transcribe(w http.ResponseWriter, r *http.Request, c *Caller) e
 		writeJSON(w, http.StatusOK, transcription{Heard: media.Heard{Segments: []media.Segment{}}, Whole: true})
 		return nil
 	}
+	done, err := placeFor(r)
+	if err != nil {
+		return err
+	}
+	defer done()
 	rec, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRecording))
 	if errors.As(err, new(*http.MaxBytesError)) {
 		return tooLong()

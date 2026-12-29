@@ -1,18 +1,21 @@
 package api
 
 import (
-	"bytes"
 	"cmp"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"math"
 	"mime"
 	"net/http"
+	"os"
 	"path"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -36,6 +39,47 @@ const (
 	// aMinute is about how many characters are read in one.
 	aMinute = 900
 )
+
+// patience is how long a provider gets for about seconds of sound before the
+// next one is asked.
+var patience = func(seconds float64) time.Duration {
+	return min(30*time.Second+time.Duration(seconds/4*float64(time.Second)), 4*time.Minute)
+}
+
+// soundsDue is what sounds under way will cost: they are booked only once they
+// are done, and nobody may start more meanwhile than the budget holds.
+type soundsDue struct {
+	// turn has one at a time look at the books and be added.
+	turn sync.Mutex
+	mu   sync.Mutex
+	due  map[string]store.Made
+}
+
+func (d *soundsDue) all() []store.Made {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return slices.Collect(maps.Values(d.due))
+}
+
+// add keeps m until done is called.
+func (d *soundsDue) add(m store.Made) (done func()) {
+	m.ID = rand.Text()
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.due == nil {
+		d.due = map[string]store.Made{}
+	}
+	d.due[m.ID] = m
+	return func() {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		delete(d.due, m.ID)
+	}
+}
+
+// readings are the texts a provider reads at once: their sound is in memory
+// until it is whole, and the API has little.
+var readings = make(chan struct{}, 3)
 
 // inTurnFor is who does a job with sound, in turn.
 func (s *Server) inTurnFor(v cell.ModelsView, job string) []jobModel {
@@ -64,7 +108,13 @@ func (s *Server) voiceAway(ctx context.Context, v cell.ModelsView, job string) *
 // bySound has a job with sound done by the first who does it. own is the
 // cell's own model; ask asks a provider's and tells what it took. chars and
 // length are what it is about, for its price.
-func (s *Server) bySound(ctx context.Context, v cell.ModelsView, who payer, job string, about media.Used, chars int, own func() error, ask func(p media.Provider, x jobModel, model string) (media.Used, error)) error {
+func (s *Server) bySound(ctx context.Context, v cell.ModelsView, who payer, job string, about media.Used, chars int, own func() error, ask func(ctx context.Context, p media.Provider, x jobModel, model string) (media.Used, error)) error {
+	seconds := about.Length + float64(chars)*60/aMinute
+	attempt := func(x jobModel) (media.Used, error) {
+		ctx, cancel := context.WithTimeout(ctx, patience(seconds))
+		defer cancel()
+		return ask(ctx, s.mediaProvider(v, x), x, cell.ProviderModel(x.Model))
+	}
 	var last error
 	for _, x := range s.inTurnFor(v, job) {
 		if x.Model == cell.OwnVoice(job) {
@@ -73,60 +123,73 @@ func (s *Server) bySound(ctx context.Context, v cell.ModelsView, who payer, job 
 			}
 			continue
 		}
-		if err := s.maySound(ctx, who, s.soundCost(v, x, job, about, chars, true)); err != nil {
+		booked, err := s.maySound(ctx, who, s.soundCost(v, x, job, about, chars, true))
+		if err != nil {
 			last = err // the next one may be free
 			continue
 		}
-		used, err := ask(s.mediaProvider(v, x), x, cell.ProviderModel(x.Model))
+		used, err := attempt(x)
 		if err == nil {
 			s.rests.note(x.Model, time.Time{})
-			s.bookSound(ctx, v, who, x, job, used, chars, true)
+			s.bookSound(ctx, v, who, x, job, used, chars, true, booked)
 			return nil
 		}
 		why := media.Why(err)
 		if used.Length <= 0 {
 			used.Length = about.Length
 		}
-		s.bookSound(ctx, v, who, x, job, used, chars, media.Paid(why))
+		s.bookSound(ctx, v, who, x, job, used, chars, media.Paid(why), booked)
 		s.log().Warn("a provider did not do a job with sound", "job", job, "model", x.Model, "why", why, "error", err)
 		last = noSound(job, why, err.Error())
-		if ctx.Err() != nil {
-			break
+		if errors.Is(ctx.Err(), context.Canceled) {
+			break // whoever asked is gone
 		}
 		if why != media.Refused && why != media.NoModel && why != media.Empty {
 			s.rests.note(x.Model, s.now().Add(awayFor))
+		}
+		if ctx.Err() != nil {
+			break
 		}
 	}
 	return last
 }
 
-// maySound refuses who has no money left for micros more.
-func (s *Server) maySound(ctx context.Context, who payer, micros int64) error {
+// maySound refuses who has no money left for micros more, and else holds them
+// until booked is called.
+func (s *Server) maySound(ctx context.Context, who payer, micros int64) (booked func(), err error) {
 	if micros <= 0 {
-		return nil
+		return func() {}, nil
 	}
 	if s.Made == nil {
-		return errorf(http.StatusServiceUnavailable, "The AI is not ready yet | The cell is still starting. | Try again in a minute.")
+		return nil, errorf(http.StatusServiceUnavailable, "The AI is not ready yet | The cell is still starting. | Try again in a minute.")
 	}
+	s.sounds.turn.Lock()
+	defer s.sounds.turn.Unlock()
+	// Before the books, as begin does.
 	others, err := s.Made.Making(ctx)
 	if err != nil {
-		return dbDown(err)
+		return nil, dbDown(err)
 	}
+	others = append(others, s.sounds.all()...)
 	b, err := s.budget(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	sp, err := s.spent(ctx, b)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return mayPay(b, sp, who, micros, others)
+	if err := mayPay(b, sp, who, micros, others); err != nil {
+		return nil, err
+	}
+	return s.sounds.add(store.Made{Account: who.account, Agent: who.agent, Micros: micros}), nil
 }
 
-// bookSound books what x took, once its price is known.
-func (s *Server) bookSound(ctx context.Context, v cell.ModelsView, who payer, x jobModel, job string, u media.Used, chars int, done bool) {
+// bookSound books what x took, once its price is known, and then calls booked.
+func (s *Server) bookSound(ctx context.Context, v cell.ModelsView, who payer, x jobModel, job string, u media.Used, chars int, done bool, booked func()) {
 	ctx = context.WithoutCancel(ctx)
 	book := func() {
+		defer booked()
 		micros := s.soundCost(v, x, job, u, chars, done)
 		if micros <= 0 || s.Made == nil {
 			return
@@ -207,7 +270,7 @@ func (s *Server) hear(ctx context.Context, v cell.ModelsView, who payer, rec []b
 		}
 		h, err = s.hearHere(ctx, rec, format)
 		return err
-	}, func(p media.Provider, _ jobModel, model string) (u media.Used, err error) {
+	}, func(ctx context.Context, p media.Provider, _ jobModel, model string) (u media.Used, err error) {
 		h, u, err = p.Hear(ctx, model, rec, format, timed)
 		return u, err
 	})
@@ -220,6 +283,14 @@ func (s *Server) read(ctx context.Context, v cell.ModelsView, who payer, text, a
 	if err != nil {
 		return nil, err
 	}
+	if v.Outside(cell.JobSpeak) {
+		select {
+		case readings <- struct{}{}:
+			defer func() { <-readings }()
+		case <-ctx.Done():
+			return nil, noSound(cell.JobSpeak, media.Late, ctx.Err().Error())
+		}
+	}
 	err = s.bySound(ctx, v, who, cell.JobSpeak, media.Used{}, utf8.RuneCountInString(text), func() error {
 		if e := s.extraAway(ctx, cell.ReadAloud, "Reading aloud", "Until then, read the answer here."); e != nil {
 			return e
@@ -230,7 +301,7 @@ func (s *Server) read(ctx context.Context, v cell.ModelsView, who payer, text, a
 		}
 		sound = wav
 		return nil
-	}, func(p media.Provider, x jobModel, model string) (media.Used, error) {
+	}, func(ctx context.Context, p media.Provider, x jobModel, model string) (media.Used, error) {
 		var voices []string
 		if ms := told[x.Provider].Models; len(ms) > 0 {
 			if i := slices.IndexFunc(ms, func(m cell.OfferedModel) bool { return m.Name == model }); i >= 0 {
@@ -238,18 +309,39 @@ func (s *Server) read(ctx context.Context, v cell.ModelsView, who payer, text, a
 			}
 		}
 		wav, u, err := p.Say(ctx, model, voiceOf(x.Voice, asked, voices), text)
-		if err == nil {
-			sound = inMemory{bytes.NewReader(wav)}
+		if err != nil {
+			return u, err
 		}
-		return u, err
+		if sound, err = onDisk(wav); err != nil {
+			s.log().Error("a sound is not kept until it is heard", "error", err)
+			return u, &media.Error{Why: media.Empty, Said: err.Error()}
+		}
+		return u, nil
 	})
 	return sound, err
 }
 
-// inMemory is a sound that needs no closing.
-type inMemory struct{ *bytes.Reader }
-
-func (inMemory) Close() error { return nil }
+// onDisk has b in a file that is gone once it is closed: whoever listens takes
+// it as slowly as they like.
+func onDisk(b []byte) (_ io.ReadSeekCloser, err error) {
+	f, err := os.CreateTemp("", "speech-*.wav")
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if err != nil {
+			_ = f.Close()
+		}
+	}()
+	if err := os.Remove(f.Name()); err != nil {
+		return nil, err
+	}
+	if _, err := f.Write(b); err != nil {
+		return nil, err
+	}
+	_, err = f.Seek(0, io.SeekStart)
+	return f, err
+}
 
 // voiceOf is who reads: the voice an app asks for if the model has it, the one
 // an admin chose, the model's first, or the one every server of the OpenAI

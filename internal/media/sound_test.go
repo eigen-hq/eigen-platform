@@ -23,10 +23,10 @@ func TestHear(t *testing.T) {
 		"with times": {func(string) (int, string) {
 			return 200, `{"text":" Hi. ","duration":"2.5","segments":[{"start":0,"end":2.5,"text":" Hi."}]}`
 		}, 2.5, 1, 0, ""},
-		"with a price": {func(string) (int, string) { return 200, `{"text":"Hi.","usage":{"seconds":9.2,"cost":0.0005}}` }, 9.2, 0, 0.0005, ""},
+		"with a price": {func(string) (int, string) { return 200, `{"text":"Hi.","usage":{"seconds":9.2,"cost":0.0005}}` }, 9.2, 1, 0.0005, ""},
 		"no times": {func(f string) (int, string) {
 			return map[string]int{"json": 200}[f] + map[string]int{"verbose_json": 400}[f], `{"text":"Hi."}`
-		}, 2, 0, 0, ""},
+		}, 2, 1, 0, ""},
 		"nothing was said":  {func(string) (int, string) { return 200, `{"text":""}` }, 2, 0, 0, ""},
 		"no text at all":    {func(string) (int, string) { return 200, `{}` }, 2, 0, 0, Empty},
 		"an empty account":  {func(string) (int, string) { return 429, `{"error":{"code":"insufficient_quota"}}` }, 0, 0, 0, NoCredit},
@@ -128,5 +128,11 @@ func TestBrokenWave(t *testing.T) {
 	LengthOf(odd)
 	if LengthOf(good) != 100.0/32000 {
 		t.Error("a good one's length")
+	}
+	// What it costs goes by its length: one that says it is short is not.
+	short := bytes.Clone(good)
+	copy(short[28:], []byte{0xff, 0xff, 0xff, 0x7f})
+	if got := LengthOf(short); got != float64(len(short))/2000 {
+		t.Errorf("a false one's length: %v", got)
 	}
 }

@@ -160,7 +160,7 @@ func (s *Server) makeMade(w http.ResponseWriter, r *http.Request, c *Caller) err
 	return nil
 }
 
-// largeAsks are the requests with pictures in them that are worked on: each
+// largeAsks are the requests with pictures or sound in them that are worked on: each
 // takes several times its size in memory, and the API has little.
 var largeAsks = make(chan struct{}, 3)
 
@@ -175,7 +175,7 @@ func placeFor(r *http.Request) (done func(), err error) {
 	case <-r.Context().Done():
 	case <-time.After(20 * time.Second):
 	}
-	return nil, &Error{Status: http.StatusTooManyRequests, Code: "media-busy", Msg: "Many pictures are being worked on right now", Detail: "Nothing is wrong with yours.",
+	return nil, &Error{Status: http.StatusTooManyRequests, Code: "media-busy", Msg: "A lot is being worked on right now", Detail: "Nothing is wrong with yours.",
 		Next: []Step{{Text: "Try again in a minute."}}, Retry: time.Minute}
 }
 
@@ -624,6 +624,7 @@ func (s *Server) begin(ctx context.Context, who payer, m store.Made) error {
 	if err != nil {
 		return dbDown(err)
 	}
+	before = append(before, s.sounds.all()...)
 	b, err := s.budget(ctx)
 	if err != nil {
 		return err

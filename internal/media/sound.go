@@ -35,7 +35,8 @@ type Segment struct {
 }
 
 // Hear has rec, a recording of format (webm, wav …), written down. The times
-// of its sentences come only where timed asks for them and the model has them.
+// of its sentences come only where timed asks for them; a model without them
+// gives all as one.
 func (p Provider) Hear(ctx context.Context, model string, rec []byte, format string, timed bool) (Heard, Used, error) {
 	// What a phone records as mp4 is what every list calls m4a.
 	if format == "mp4" {
@@ -85,6 +86,10 @@ func (p Provider) Hear(ctx context.Context, model string, rec []byte, format str
 			s.Text = strings.TrimSpace(s.Text)
 			h.Segments = append(h.Segments, s)
 		}
+		// Whoever asked for sentences reads only them.
+		if timed && len(h.Segments) == 0 && h.Text != "" {
+			h.Segments = append(h.Segments, Segment{End: LengthOf(rec), Text: h.Text})
+		}
 		return h, u, nil
 	}
 	if timed {
@@ -98,12 +103,28 @@ func (p Provider) Hear(ctx context.Context, model string, rec []byte, format str
 }
 
 // LengthOf is about how many seconds rec has: as its header says, else by
-// the little that speech takes, so that it is rather too many.
+// the little that speech takes.
 func LengthOf(rec []byte) float64 {
-	if rate, _, data, ok := wave(rec); ok {
+	if rate, head, data, ok := wave(rec); ok && honest(rate, head) {
 		return float64(len(data)) / float64(rate)
 	}
-	return float64(len(rec)) / 3000
+	return float64(len(rec)) / 2000
+}
+
+// honest tells whether the header head of bare samples fits rate, its bytes in
+// a second: what a recording costs goes by it, and who sends it may lie.
+func honest(rate int, head []byte) bool {
+	at := bytes.Index(head, []byte("fmt "))
+	if at < 0 || at+24 > len(head) {
+		return false
+	}
+	le, f := binary.LittleEndian, head[at+8:]
+	kind := le.Uint16(f)
+	if kind == 0xfffe && len(f) >= 26 { // the kind stands further back
+		kind = le.Uint16(f[24:])
+	}
+	channels, samples, bits := int(le.Uint16(f[2:])), int(le.Uint32(f[4:])), int(le.Uint16(f[14:]))
+	return (kind == 1 || kind == 3) && channels <= 8 && samples <= 192000 && bits <= 64 && rate == channels*samples*bits/8
 }
 
 // wave reads a WAV file: the bytes in a second, its header up to the sound,
