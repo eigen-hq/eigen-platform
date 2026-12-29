@@ -40,6 +40,9 @@ no change
 an app is missing
   eine App fehlt
 
+every app is in it
+  alle Apps gesichert
+
 Your move from {move.title} is under way
   Dein Umzug von {move.title} läuft
 

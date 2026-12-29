@@ -10,20 +10,29 @@
   import AppIcon from "@cell/ui/AppIcon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
 
-  let { title, mark, state, size = 56 }: { title: string; mark?: Mark; state?: AppState; size?: number } = $props();
+  let { title, mark, state, size = 56, face = false }: { title: string; mark?: Mark; state?: AppState; size?: number; /** Someone's own assistant: its face instead of a logo. */ face?: boolean } = $props();
   // Where only the app's short name was at hand, its title may still be known.
   const logo = $derived(mark ?? known([title]));
   // The initials of Signatures (Documenso) are S and D.
   const words = $derived(title.replace(/[()]/g, ""));
 </script>
 
-<AppIcon title={words} mark={logo} {size} tip={state ? `${title} · ${STATE_LABEL[state]}` : title} class="st-{state || 'ok'}">
+{#if face}<span class="face" role="img" aria-label={title} {title} style:--s="{size}px"><Mascot mood="neutral" size={Math.round(size * 0.68)} /></span>
+{:else}<AppIcon title={words} mark={logo} {size} tip={state ? `${title} · ${STATE_LABEL[state]}` : title} class="st-{state || 'ok'}">
   {#if state === "work"}<span class="pk"><Mascot mood="think" size={18} /></span>{/if}
   {#if state === "need"}<span class="bang" aria-hidden="true" data-i="!"></span>{/if}
   {#if state === "sleep"}<span class="zz" aria-hidden="true" data-i="zz"></span>{/if}
-</AppIcon>
+</AppIcon>{/if}
 
 <style>
+  .face {
+    display: grid;
+    place-items: center;
+    width: var(--s);
+    height: var(--s);
+    border-radius: calc(var(--s) * 0.25);
+    background: var(--tint2);
+  }
   /* Our own mark is black, and a black tile is lost on a dark page. */
   :global(:root:not([data-tone="paper"]) [data-icon].own) {
     --c: #29292c !important;

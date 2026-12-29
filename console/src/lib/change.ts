@@ -54,10 +54,14 @@ export const isUpdate = (c: Change) => {
   return c.action === "update" && c.catalog !== "rights" && (changed(p).length === 1 || c.catalog === "update") && typeof p.version === "string";
 };
 
+/** What the change is about, by the name people know: someone's own assistant is
+ * no app of the list, so the change says what it is called, or whose it is. */
+export const titled = (c: Change, appTitle: string): string => c.called || (c.assistantOf ? `${personName(c.assistantOf)}'s assistant` : appTitle);
+
 /** One sentence for the change; title is the app's name for people. Where another
  * app has the same title, the change brings a name that tells them apart (E-1496). */
 export function headline(c: Change, appTitle: string): string {
-  const title = c.called || appTitle;
+  const title = titled(c, appTitle);
   const p = obj(c.patch);
   switch (c.action) {
     case "install":

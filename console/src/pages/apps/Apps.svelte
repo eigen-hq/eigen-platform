@@ -10,7 +10,7 @@
   import type { components } from "../../lib/api/schema";
   import { misfits } from "../../lib/adapted";
   import { ask } from "../../shell/ask.svelte";
-  import { appsHead, appsWith, byUse, hardlyUsed, outage, perDay, workOn } from "../../lib/apps";
+  import { appsHead, appsWith, byUse, hardlyUsed, lastWeek, outage, perDay, workOn } from "../../lib/apps";
   import { ended, goes, headline, obj, open as isOpen, safety, type Change } from "../../lib/change";
   import { andList, deployState, ended as deployEnded, type Deploy } from "../../lib/deploy";
   import { mb } from "../../lib/container";
@@ -103,14 +103,15 @@
     if (!admin || !apps) return;
     const list = apps;
     const want = untrack(() => list.filter((a) => !(a.name in week)).map((a) => a.name));
+    const shut = want.length ? api.GET("/v0/actions", { params: { query: { broke: true, since: lastWeek() } } }).then((r) => r.data?.actions, () => undefined) : undefined;
     const read = want.map((name) => {
       week[name] = { use: [], down: [] };
       return api
         .GET("/v0/apps/{name}/usage", { params: { path: { name }, query: { range: "7d", figures: "requests,available" } } })
         .then(must)
         .then(
-          (u) => {
-            week[name] = { use: perDay(u), down: outage(u) };
+          async (u) => {
+            week[name] = { use: perDay(u), down: outage(u, Date.now(), await shut) };
           },
           (e: unknown) => void (!isForbidden(e) && delete week[name]),
         );

@@ -1,3 +1,6 @@
+${personName(c.assistantOf)}'s assistant
+  Assistent von ${personName(c.assistantOf)}
+
 Install ${title}
   ${title} installieren
 

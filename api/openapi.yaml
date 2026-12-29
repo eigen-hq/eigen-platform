@@ -15853,7 +15853,8 @@ components:
       properties:
         name: {type: string}
         app: {type: string}
-        called: {type: string, description: "The app's title with its name in brackets, until the change ended: only where another app has the same title (E-1496). Name the app like this to whoever decides."}
+        called: {type: string, description: "The app's title with its name in brackets, until the change ended: only where another app has the same title (E-1496). Name the app like this to whoever decides. For someone's own assistant the name they gave it, for them and admins, also afterwards."}
+        assistantOf: {type: string, description: "Whose own assistant the app is, or was before it was removed: their username."}
         gone: {type: boolean, description: "listChanges, an ended update: the app was removed since, so a failed one needs nobody any more."}
         action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, password, command, direct, call]}
         undoes: {type: string, description: "The change this one takes back (undoChange), by its name."}
