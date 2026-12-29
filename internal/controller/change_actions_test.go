@@ -1574,6 +1574,17 @@ func TestApprovalWithinScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer removeApp(t, app)
+	// The operator's own copy has it once it wrote on it; before that a change finds no app.
+	eventually(t, func() error {
+		var a cellv1.App
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "scoped"}, &a); err != nil {
+			return err
+		}
+		if len(a.Finalizers) == 0 {
+			return errors.New("not seen by the operator yet")
+		}
+		return nil
+	})
 	update := func(f func(*cellv1.App)) {
 		t.Helper()
 		if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
