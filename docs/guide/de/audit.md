@@ -1,7 +1,7 @@
 ---
 title: "Das Aktivitätsprotokoll lesen"
 summary: "Sieh, wer wann was auf der Plattform geändert hat, finde, was nicht geklappt oder die Sicherheit berührt hat, und exportiere es."
-english: 67331348792b
+english: d07c28a6ada5
 ---
 
 Das Aktivitätsprotokoll beantwortet: Wer war das, und wann? Es hält jede Änderung auf der Plattform fest, durch Personen, Skripte, Agenten und die Plattform selbst. In der Console kann es niemand bearbeiten.
@@ -11,7 +11,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin oder Auditor. Sonst sieht nieman
 ## Finden, was passiert ist
 
 1. Öffne das Aktivitätsprotokoll, `https://console.{{domain}}/audit`. In der Leiste ist es ein Reiter von **Schutz und Updates**, als **Aktivitätsprotokoll**.
-2. Der Satz oben sagt, ob in dem Zeitraum alles geklappt hat, wie viele Aktionen die Sicherheit berührten und was währenddessen ausfiel. Unter **Wer was getan hat** hat jede Person und jeder Agent eine Zeile und jeder Tag eine Spalte, heute rechts: Die Zahl im Feld sagt, wie viele Aktionen es waren. Ein oranger Punkt zeigt, was nicht geklappt hat.
+2. Der Satz oben sagt, ob in dem Zeitraum alles geklappt hat, wie viele Aktionen die Sicherheit berührten und was währenddessen ausfiel. Unter **Wer was getan hat** hat jede Person und jeder Agent eine Zeile und jeder Tag eine Spalte, heute rechts: Die Zahl im Feld sagt, wie viele Aktionen es waren. Eine orange Linie darunter ist der Teil, der nicht geklappt hat.
 3. Schreib oben deine Frage, etwa „Was hat Jonas letzte Woche geändert?“, und klicke auf **Suchen**. Verstanden werden Namen, Apps, Zeiten (heute, gestern, letzte Woche, dieser Monat, ein Wochentag, die letzten 10 Tage), was getan wurde (neu gestartet, aktualisiert, entfernt), was ausfiel („War Nextcloud letzte Nacht weg?“) sowie **Fehlgeschlagen** oder **Sicherheit**. Die Frage bleibt in deinem Browser.
 4. Oder tippe: Ein Gesicht zeigt eine Person oder einen Agenten, sein Feld eines Tages den Tag, ein Tag alle, die etwas getan haben, und unter **Betrifft** das Logo einer App, was mit ihr geschah. **Alle**, **Personen**, **Agenten**, **Die Plattform**, **Server**, **Fehlgeschlagen** (auch zurückgerollt), **Vorfälle** (was ausfiel oder in Gefahr war) und **Sicherheit** wählen eine Art. Was du gewählt hast, steht über der Liste. Klicke darauf, um es wegzunehmen, oder auf **Alles zeigen**.
 5. Wähle neben **Wer was getan hat** den Zeitraum: 7, 30 oder 90 Tage. Um darin weiter zurückzulesen, klicke auf **Ältere zeigen**.

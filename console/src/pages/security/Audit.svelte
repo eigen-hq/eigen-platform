@@ -241,7 +241,7 @@
 {:else if !head}
   <Waiting title="Reading the record" />
 {:else}
-  <Head title={head.title} sub={head.sub} />
+  <Head title={head.title} sub={head.sub} dot={rows?.some((a) => notDone(a)) ? "warn" : ""} />
 {/if}
 
 <!-- Nothing stands under the wait: it would move once the page is there. -->
@@ -276,7 +276,7 @@
         <Seg label="Period" options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]]} bind:value={() => days, (v) => ((days = v), (span = null))} />
       </div>
       {#if card.length}
-        <PunchCard rows={card} {cols} who={actor} {col} label="Who did something when, over the last {days} days{next ? ', the newest read so far' : ''}" onpick={pickDot} />
+        <PunchCard rows={card} {cols} failed={(rows ?? []).filter(notDone).length} who={actor} {col} label="Who did something when, over the last {days} days{next ? ', the newest read so far' : ''}" onpick={pickDot} />
         {#if all.length > ROWS}<div class="pline0"><button class="lk" onclick={() => (everyone = !everyone)}>{everyone ? "Only the busiest" : `All ${all.length} ›`}</button></div>{/if}
       {/if}
       <div class="flt" role="group" aria-label="Which actions">

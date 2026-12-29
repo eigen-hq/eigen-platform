@@ -45,7 +45,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import { phone } from "../../ds/phone.svelte";
-  import WeekPile, { type PileDay, type Piece } from "../../ds/viz/WeekPile.svelte";
+  import Tracks, { type TrackDay, type Piece } from "../../ds/viz/Tracks.svelte";
   import type { PageProps } from "../page";
   import Waiting from "./Waiting.svelte";
   import Reading from "../../ds/page/Waiting.svelte";
@@ -210,14 +210,16 @@
     }
     return [...by.values()].sort((x, y) => y.n - x.n);
   }
-  const pile = $derived.by((): PileDay[] => {
+  const pile = $derived.by((): TrackDay[] => {
     const days = week(entries.filter((c) => !area || areasOf(c).includes(area))), ahead = plans.filter((p) => !area || p.areas.includes(area));
     return [
       ...days.map((d) => ({ key: d.key, label: d.label, title: d.title, today: d.today, agents: pieces(d.items.filter(byAgent)), people: pieces(d.items.filter((x) => !byAgent(x))) })),
       ...(ahead.length ? [{ key: "plan", label: "Planned", title: "Planned", plan: true, agents: pieces(ahead.filter((p) => p.agent)), people: pieces(ahead.filter((p) => !p.agent)) }] : []),
     ];
   });
-  const sums = $derived({ agents: entries.filter((c) => byAgent(c) && (!area || areasOf(c).includes(area))).length, people: entries.filter((c) => !byAgent(c) && (!area || areasOf(c).includes(area))).length });
+  // Without the locks of people, as the headline counts.
+  const counted = $derived(weekly.filter((c) => !area || areasOf(c).includes(area)));
+  const sums = $derived({ agents: counted.filter(byAgent).length, people: counted.filter((c) => !byAgent(c)).length, bad: counted.filter((c) => failedOne(c) && ofWho(byAgent(c))).length });
   const present = $derived(AREAS.filter(([k]) => !k || entries.some((c) => areasOf(c).includes(k)) || plans.some((p) => p.areas.includes(k))));
   const filtering = $derived(whoView !== "all" || !!area);
   const groups = $derived.by(() => {
@@ -410,9 +412,9 @@
         />
       {/snippet}
       {#if !phone.current}
-        <section class="dsec">
+        <section class="dsec week">
           <div class="ch"><span class="ct"><Icon name="log" /><h2>{lede}</h2></span><Seg bind:value={whoView} options={[["all", "All"], ["ag", "Agents"], ["pp", "People"]]} label="Who made it" /></div>
-          <WeekPile days={pile} {sums} day={picked} piece={only} who={whoView} onpick={(d, p) => ((picked = d), (only = p))} label="What was changed, by day and by whom" />
+          <Tracks days={pile} {sums} day={picked} piece={only} who={whoView} onpick={(d, p) => ((picked = d), (only = p))} label="What was changed, by day and by whom" />
         </section>
       {/if}
     </Front>
@@ -462,6 +464,10 @@
 {/if}
 
 <style>
+  .week {
+    display: flex;
+    flex-direction: column;
+  }
   .list {
     margin-top: var(--s3);
   }

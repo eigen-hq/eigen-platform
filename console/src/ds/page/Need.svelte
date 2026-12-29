@@ -6,7 +6,7 @@
   import Fence from "./Fence.svelte";
   import { phone } from "../phone.svelte";
 
-  let { title = "Waits for you", children }: { title?: string; children: Snippet } = $props();
+  let { title = "Waits for you", more = 0, onall, children }: { title?: string; /** What waits as well and is not drawn yet; onall draws it. */ more?: number; onall?: () => void; children: Snippet } = $props();
 
   // On a phone one at a time, on a computer three (E-1613): the others are behind one press.
   const ONE = ":is(.prow, .hold, .way)";
@@ -24,7 +24,7 @@
 
 <div class="dwrap dtop">
   <section class="dsec need"><Fence>
-    <div class="ch"><span class="ct"><Icon name="todo" /><h2>{title}</h2></span>{#if n > fits}<button type="button" class="lk" aria-expanded={all} onclick={() => (all = !all)}>{all ? "Show less" : `All ${n}`}</button>{/if}</div>
+    <div class="ch"><span class="ct"><Icon name="todo" /><h2>{title}</h2></span>{#if n > fits}<button type="button" class="lk" aria-expanded={all} onclick={() => ((all = !all), all && onall?.())}>{all ? "Show less" : `All ${n + more}`}</button>{/if}</div>
     <div class="dn-b" class:one={n > fits && !all && fits === 1} class:three={n > fits && !all && fits === 3} {@attach count}>{@render children()}</div>
   </Fence></section>
 </div>

@@ -1,0 +1,23 @@
+all
+  =
+
+${c.n} planned
+  ${c.n} geplant
+
+[plural] change
+  Änderung|Änderungen
+
+, ${c.bad} did not work
+  , ${c.bad} fehlgeschlagen
+
+Agents <b>{sums.agents}</b>
+  Agenten <b>{sums.agents}</b>
+
+People <b>{sums.people}</b>
+  Personen <b>{sums.people}</b>
+
+Did not work <b>{sums.bad}</b>
+  Fehlgeschlagen <b>{sums.bad}</b>
+
+${rest} more
+  ${rest} weitere

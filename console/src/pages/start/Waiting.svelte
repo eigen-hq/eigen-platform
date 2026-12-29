@@ -76,7 +76,7 @@
 </script>
 
 {#if mine.length || wanted.length}
-  <Need>
+  <Need {more} onall={() => (all = true)}>
     {#each shown as c (c.name)}
       {@const s = said[c.name]}
       <div class="prow" role="group" aria-label={named(c, title(c.app))}>
