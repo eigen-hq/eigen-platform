@@ -29,7 +29,7 @@ The first setup of a cell shows the same steps, with a button to each page. Past
 1. Open AI, `https://console.{{domain}}/ai`, under **Models by task** press **Change ›**, then **Add a provider**. In a new cell without any model, press **Connect a provider** there instead.
 2. Under **Where do the answers come from?**, tap one: Anthropic, another service that speaks the OpenAI API (also on your own hardware), or an open model in your cell (see Guide: Run open models in the cell).
 3. For another service, enter its **Address**, for example `https://api.openai.com/v1`. For Anthropic it can stay empty.
-4. Check the **Name**: it fills itself from the address, short and lowercase, such as `anthropic`. It is the start of its models' names: `anthropic/claude-opus-5-5`.
+4. Check the **Name**: it fills itself from the address, short and lowercase, such as `anthropic`. It is the start of its models' names: `anthropic/claude-sonnet-5-6`.
 5. Enter the **Key**. Anthropic needs one; a server on your own hardware may need none.
 6. Press **See its models**. The cell shows two models from the provider's own list, with their prices: the usual one, which does the **Thinking**, and a fast one for **Quick work**, which costs much less.
 7. Press **Use these models**, or pick others first. The cell asks each of the two one short question before it saves anything. A provider with models of many makers, such as a router, gets no suggestion: choose the usual one, and a fast one of the same maker follows.

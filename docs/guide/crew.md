@@ -38,7 +38,7 @@ Result: it counts from the agent's next call, also in running tasks. **Undo** pu
 
 Result: the room says "Saved". A tool or model counts from the agent's next call, also in running tasks.
 
-- **Model**: **Usual**, the cell's model that thinks things through; **Fast**, for short, simple work at a lower price; or **Another model**, such as `anthropic/claude-sonnet-5-5`. Leave an agent that finds causes or changes things on the usual one.
+- **Model**: **Usual**, the cell's model that thinks things through; **Fast**, for short, simple work at a lower price; or **Another model**, such as `anthropic/claude-opus-5-6`. Leave an agent that finds causes or changes things on the usual one.
 - **Instructions**: what the agent is told in every task, for example "Answer in German; restarts only after 18:00". Use this for rules that must hold.
 - **Tasks at once**: how many tasks it runs in parallel. More run at once and spend faster; the rest queue.
 - **Takes**: the kinds of task it takes: **Diagnose problems**, **Package apps**, **Answer questions**, **Sort out what apps did** (what the sensor saw, Guide: An app did something no app should), **Look after everything** (its round, Guide: Read the agent's letter).

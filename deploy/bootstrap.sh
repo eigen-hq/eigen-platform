@@ -61,7 +61,7 @@
 #                      (optional; an admin can set a provider in the console,
 #                      and without one agent tasks wait). Set, it replaces the
 #                      provider on every run; unset, the provider stays.
-#   CELL_AGENT_MODEL   the Anthropic model (default: claude-opus-5-5)
+#   CELL_AGENT_MODEL   the Anthropic model (default: claude-sonnet-5-6)
 #   CELL_MAIL_HOST, CELL_MAIL_PORT, CELL_MAIL_USERNAME, CELL_MAIL_PASSWORD,
 #   CELL_MAIL_FROM, CELL_MAIL_TLS
 #                      the mail server the cell sends through (E-474), as an

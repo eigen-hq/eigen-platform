@@ -2175,13 +2175,13 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       // Providers are pending until the gateway runs them (E-211, E-280): a
       // few seconds.
       const { provider = "anthropic", baseUrl, model, fast, monthly, apiKey } = body as S["ModelsRequest"];
-      if (apiKey) aiSaysNo(baseUrl, apiKey, model ?? "claude-opus-5-5");
+      if (apiKey) aiSaysNo(baseUrl, apiKey, model ?? "claude-sonnet-5-6");
       const cell = provider === "cell";
       // The first one that costs money comes with a limit (E-897).
       const limit = monthly ?? (cell || c.modelsBudget.monthly || c.models.providers.some((x) => x.provider !== "cell") ? undefined : 50);
       if (limit !== undefined) c.modelsBudget = { ...c.modelsBudget, monthly: limit, ...(monthly === undefined && { ownApps: 5 }) };
       const name = (body as S["ModelsRequest"]).name || (cell ? "cell" : provider);
-      const p = { name, provider, baseUrl: cell ? undefined : baseUrl, model: model ? (cell && !model.startsWith("cell-") ? `cell-${model}` : model) : cell ? "cell-gemma-4-e2b" : "claude-opus-5-5", ...(fast && { fast }) };
+      const p = { name, provider, baseUrl: cell ? undefined : baseUrl, model: model ? (cell && !model.startsWith("cell-") ? `cell-${model}` : model) : cell ? "cell-gemma-4-e2b" : "claude-sonnet-5-6", ...(fast && { fast }) };
       // A model the platform knows starts by its name (E-1560).
       const own = cell && p.model.slice("cell-".length);
       if (own && !c.cellModels.some((m) => m.name === own)) {

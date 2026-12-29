@@ -108,6 +108,16 @@ func TestFastModel(t *testing.T) {
 	if code != 200 || field(body, "usual") != "claude-opus-5-5" || field(body, "fast") != "claude-haiku-5-5" || len(asked) != 1 || asked[0].APIKey != "k1" {
 		t.Fatalf("asked before it is set: %d %v, %v", code, body, asked)
 	}
+	// The one a cell takes by itself is suggested, also where a dearer one is
+	// newer; a chosen one stays (E-778).
+	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) {
+		return []cell.OfferedModel{{Name: cell.DefaultModel, Created: 5}, {Name: "claude-opus-5-6", Created: 7}, {Name: "claude-haiku-5-5", Created: 6}}, nil
+	}
+	for chosen, want := range map[string]string{"": cell.DefaultModel, "claude-opus-5-6": "claude-opus-5-6"} {
+		if code, body := h.do("POST", "/v0/models/offered", "admin", map[string]any{"apiKey": "k1", "model": chosen}); code != 200 || field(body, "usual") != want || field(body, "fast") != "claude-haiku-5-5" {
+			t.Errorf("suggested with %q chosen: %d %v", chosen, code, body)
+		}
+	}
 	for _, token := range []string{"agent", "viewer", "auditor"} {
 		if code, _ := h.do("POST", "/v0/models/offered", token, map[string]any{"apiKey": "k"}); code != 403 {
 			t.Errorf("%s asks a provider: %d", token, code)
