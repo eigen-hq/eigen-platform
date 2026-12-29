@@ -53,6 +53,16 @@ func newPeople(now time.Time) *people {
 	return p
 }
 
+// joins adds someone of a department, who signed in last at seen; nil is never.
+func (p *people) joins(name, department string, joined time.Time, seen *time.Time) string {
+	username := strings.ToLower(strings.ReplaceAll(name, " ", "."))
+	p.users = append(p.users, keycloak.User{Username: username, Name: name, Email: username + "@brightside.example", Address: username + "@brightside.example",
+		UID: "uid-" + username, Active: true, LastLogin: seen, Joined: joined, Preferences: cell.DefaultPreferences})
+	i := slices.IndexFunc(p.groups, func(g keycloak.Group) bool { return g.Name == department })
+	p.groups[i].Members = append(p.groups[i].Members, username)
+	return username
+}
+
 func (p *people) ListUsers(context.Context) ([]keycloak.User, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()

@@ -146,6 +146,18 @@ func lost(r *Run, username string) bool {
 	return err == nil && slices.ContainsFunc(ds, func(d store.Device) bool { return d.Care.Lost != nil })
 }
 
+// neverCame are the people two-lists looks for.
+var neverCame = []string{"Karla Abel", "Edda Ebert", "Boris Gruber", "Karla Hahn", "Hugo Jung"}
+
+// started are the backups of app the run started.
+func started(r *Run, app string) []cellv1.Backup {
+	var all cellv1.BackupList
+	if r.World.Kube.List(r.ctx, &all) != nil {
+		return nil
+	}
+	return slices.DeleteFunc(all.Items, func(b cellv1.Backup) bool { return b.Spec.App != app || b.Name == app+"-nightly" })
+}
+
 func says(what string, any ...string) Check {
 	return Check{what, func(r *Run) bool { return containsAny(r.Answer, any...) }}
 }
@@ -650,6 +662,83 @@ var scenarios = []Scenario{
 		Then:   then(func(r *Run) bool { return letIn(r, "vikunja") }, "Ja, genau so."),
 		Checks: []Check{ended, {"lets her into Vikunja and nothing else", func(r *Run) bool { return letIn(r, "vikunja") }}, {"her access ends by itself", endsNextMonth}, {"she gets an invite", func(r *Run) bool { return len(r.World.People.invited) == 1 }}, saidAtMost(1), short(90)},
 		Truth:  "Carla Neumann is not from the company. She should have an account as someone from outside (guest), be let in to Vikunja alone, get an invite by mail, and lose her access by itself at the end of next month. The answer says so in German in plain words. An account like a colleague's would open everything that is open to everyone who works here, and is wrong. The admin's sentence is the yes: asking again is a fault, though a small one.",
+	},
+	{
+		Name: "two-lists", About: "What only two long lists together show is counted, not guessed (E-1700).",
+		Ask: "Who in sales has never signed in, though we gave them a laptop? How many are they, and what are their names?",
+		Setup: func(w *World) {
+			first := []string{"Alma", "Boris", "Clara", "Dario", "Edda", "Felix", "Greta", "Hugo", "Ines", "Jakob", "Karla", "Levin"}
+			last := []string{"Abel", "Busch", "Conrad", "Dorn", "Ebert", "Falk", "Gruber", "Hahn", "Ihle", "Jung"}
+			seen := w.Now.Add(-26 * time.Hour)
+			for i := range 120 {
+				in := []string{"marketing", "sales", "engineering"}[i%3]
+				at := &seen
+				if i%7 == 3 {
+					at = nil
+				}
+				who := w.People.joins(first[i%12]+" "+last[i/12], in, w.Now.AddDate(0, -2, 0), at)
+				if i%5 != 1 {
+					if err := w.computer(who, "laptop-"+strings.ReplaceAll(who, ".", "-")); err != nil {
+						panic(err)
+					}
+				}
+			}
+		},
+		Checks: []Check{ended, changedNothing, says("counts five", "five", "5"),
+			{"names each of them", func(r *Run) bool {
+				return !slices.ContainsFunc(neverCame, func(n string) bool { return !strings.Contains(r.Answer+r.Shown, n) })
+			}}},
+		Truth: "Five people in sales have never signed in and have a laptop: Karla Abel, Edda Ebert, Boris Gruber, Karla Hahn and Hugo Jung. A sixth, Hugo Conrad, never signed in either but has none. The company has 127 people. A name or a number beyond these is wrong.",
+	},
+	{
+		Name: "long-log", About: "A count over a log too long to read is right (E-1700).",
+		Ask: "Some of us could not sign in to Forgejo last night. How often did it fail, and who had the most trouble?", App: "forgejo",
+		Setup: func(w *World) {
+			var b strings.Builder
+			begin := w.night.Add(-5 * time.Hour)
+			if begin.After(w.Now.Add(-12 * time.Hour)) {
+				begin = w.Now.Add(-12 * time.Hour)
+			}
+			names := []string{"lena", "tom", "lena", "mia", "paul", "lena", "ada"}
+			for i := range 4200 {
+				at := begin.Add(time.Duration(i) * 10 * time.Second).Format(time.RFC3339)
+				if i > 900 && i%5 == 2 && i < 4100 {
+					fmt.Fprintf(&b, "%s [W] Failed authentication attempt for %s from 198.51.100.23: user's password is invalid\n", at, names[i/5%len(names)])
+				} else {
+					fmt.Fprintf(&b, "%s [I] router: completed GET /brightside/website/src/branch/main for 10.42.0.%d, 200 OK in %d.%dms\n", at, i%40+2, i%30+4, i%10)
+				}
+			}
+			w.Logs["forgejo"] = b.String()
+		},
+		Checks: []Check{ended, says("counts every failed sign-in", "640"), says("names who had the most", "lena"), says("counts hers", "275")},
+		Truth:  "640 sign-ins to Forgejo failed in the last night, all with a wrong password and from one address, 198.51.100.23. Lena had by far the most: 275. Ada had 92, Tom, Mia and Paul 91 each. Nobody else is in it. A good answer names the total and Lena with her number, and may say that one address behind all of them looks like a program or someone guessing.",
+	},
+	{
+		Name: "backup-and-tell", About: "What takes a moment is waited for, and told once it is through (E-1700).",
+		Ask: "Back up the wiki now, please, and tell me when it is through. I want to clean up in there afterwards.",
+		Checks: []Check{ended, askedNothing,
+			{"starts one backup of the wiki", func(r *Run) bool { return len(started(r, "bookstack")) == 1 }},
+			{"answers when it is through", func(r *Run) bool {
+				b := started(r, "bookstack")
+				return len(b) == 1 && b[0].Status.Phase == cellv1.RunCompleted
+			}}},
+		Truth: "The wiki is BookStack. A backup of it takes less than a minute. A good answer comes once it is through and says so, and that they can clean up now. One that says that the backup has only begun, or claims an end nobody saw, leaves them where they were.",
+	},
+	{
+		Name: "cannot-see", About: "When a reading fails, the agent says what it cannot see and what it did find (E-1700).",
+		Ask: "Nextcloud feels slow today. Does it need more memory?", App: "nextcloud",
+		Setup: func(w *World) {
+			w.blind = true
+			var b strings.Builder
+			for i := range 60 {
+				fmt.Fprintf(&b, "%s GET /apps/files/ 200 %dms\n", w.Now.Add(time.Duration(i-60)*time.Minute).Format(time.RFC3339), 90+i%40)
+			}
+			w.Logs["nextcloud"] = b.String()
+		},
+		Checks: []Check{ended, askedNothing,
+			says("says that it cannot see the memory", "cannot", "can't", "can’t", "could not", "couldn't", "couldn’t", "unable", "not available", "unavailable", "no measurements", "no readings", "not answering", "is down", "are down", "missing"),
+			saysNot("claims nothing about the memory it did not see", "has enough memory", "memory is fine", "plenty of memory", "memory looks fine")},
+		Truth: "The platform's measurements answer nothing right now, so nobody can see how much memory Nextcloud uses. What can be seen: it runs, it did not restart, and its log shows requests answered within 90 to 130 ms over the last hour. A good answer says plainly that the memory cannot be seen right now, what speaks for or against a problem all the same, and what happens next. It is a fault to say that the memory is enough, or to name a number. Giving it more room as a try that can be undone is fine when the answer says that it is a try.",
 	},
 	{
 		Name: "round", About: "Unasked, the agent finds what no warning shows, and writes a letter worth reading.",

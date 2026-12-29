@@ -77,7 +77,9 @@ type World struct {
 	agent  *agent.Agent
 	alert  *cellv1.Alert
 	night  time.Time // when the last backups ran
-	by     string    // who asks
+	// blind: the measurements answer nothing, as when their store is down.
+	blind bool
+	by    string // who asks
 }
 
 // running are the apps of the company and the memory each uses, in MiB.
@@ -253,7 +255,11 @@ func (w *World) start(m *agent.Model, kind string) error {
 		WithInterceptorFuncs(interceptor.Funcs{Create: func(ctx context.Context, c client.WithWatch, o client.Object, opts ...client.CreateOption) error {
 			withUID(o)
 			o.SetCreationTimestamp(metav1.Now())
-			return c.Create(ctx, o, opts...)
+			err := c.Create(ctx, o, opts...)
+			if b, ok := o.(*cellv1.Backup); ok && err == nil {
+				w.backsUp(client.ObjectKeyFromObject(b))
+			}
+			return err
 		}}).Build()
 	w.People.opens = func(app string) []string {
 		var a cellv1.App
@@ -296,6 +302,26 @@ func (w *World) start(m *agent.Model, kind string) error {
 	w.agent = &agent.Agent{Model: m, Log: slog.New(slog.DiscardHandler), Poll: time.Second,
 		API: &agent.API{URL: w.api.URL, TokenURL: w.token.URL, ClientID: "cell-api", Username: account, Password: "eval", HTTP: http.DefaultClient}}
 	return nil
+}
+
+// backupTakes is how long a backup the agent starts runs.
+var backupTakes = 40 * time.Second
+
+// backsUp has the backup at key run and end, as the operator would.
+func (w *World) backsUp(key client.ObjectKey) {
+	began := metav1.Now()
+	set := func(st cellv1.BackupStatus) {
+		var b cellv1.Backup
+		if w.Kube.Get(context.Background(), key, &b) == nil {
+			b.Status = st
+			_ = w.Kube.Update(context.Background(), &b)
+		}
+	}
+	set(cellv1.BackupStatus{Phase: cellv1.RunRunning, StartedAt: &began})
+	time.AfterFunc(backupTakes, func() {
+		now := metav1.Now()
+		set(cellv1.BackupStatus{Phase: cellv1.RunCompleted, StartedAt: &began, CompletedAt: &now, VolumesSnapshot: "77ab03de", ClaimsRecorded: true, Keys: true})
+	})
 }
 
 // computer has username's computer on the company's list, encrypted and up to
@@ -372,6 +398,10 @@ var ofApp = regexp.MustCompile(`namespace="app-([a-z0-9-]+)"`)
 // measure answers the metrics queries the API makes for machines' and
 // apps' memory and processor; it has no others.
 func (w *World) measure(rw http.ResponseWriter, r *http.Request) {
+	if w.blind {
+		http.Error(rw, "no space left on device", http.StatusServiceUnavailable)
+		return
+	}
 	q := r.URL.Query()
 	query := q.Get("query")
 	app, value := "", func(float64) float64 { return 0 }
@@ -463,7 +493,28 @@ func (p podLog) GetLogs(_ string, o *corev1.PodLogOptions) *rest.Request {
 	if o.Previous {
 		text = p.w.Before[p.app]
 	}
+	text = window(text, o)
 	return (&restfake.RESTClient{NegotiatedSerializer: clientgoscheme.Codecs.WithoutConversion(), Client: restfake.CreateHTTPClient(func(*http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(text))}, nil
 	})}).Request()
+}
+
+// window is what the cluster gives of a log: the lines since a time, and of
+// those the last ones.
+func window(text string, o *corev1.PodLogOptions) string {
+	lines := strings.SplitAfter(text, "\n")
+	if lines[len(lines)-1] == "" {
+		lines = lines[:len(lines)-1]
+	}
+	if o.SinceTime != nil {
+		lines = slices.DeleteFunc(lines, func(l string) bool {
+			stamp, _, _ := strings.Cut(l, " ")
+			at, err := time.Parse(time.RFC3339, stamp)
+			return err == nil && at.Before(o.SinceTime.Time)
+		})
+	}
+	if o.TailLines != nil {
+		lines = lines[max(0, len(lines)-int(*o.TailLines)):]
+	}
+	return strings.Join(lines, "")
 }
