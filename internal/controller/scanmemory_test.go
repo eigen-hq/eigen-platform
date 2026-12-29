@@ -115,14 +115,14 @@ func TestScanMemory(t *testing.T) {
 	if err := c.Get(ctx, client.ObjectKey{Name: "big"}, &a); err != nil || a.Status.Malware == nil || len(a.Status.Malware.Unread) != 1 {
 		t.Fatalf("the app's check: %v %+v", err, a.Status.Malware)
 	}
-	now = now.Add(2 * imageRetry)
+	now = now.Add(48 * time.Hour)
 	if job, _ = run(); job != nil {
 		t.Fatal("read again at the same cap a day later")
 	}
 
 	// A smaller cap of an older release: tried again a day later, and it
 	// waits for room with the size it needs.
-	st.Unread[ref] = cell.UnreadImage{Why: "earlier", At: now.Add(-2 * imageRetry), Cap: scanMemory}
+	st.Unread[ref] = cell.UnreadImage{Why: "earlier", At: now.Add(-48 * time.Hour), Cap: scanMemory}
 	st.Sizes = map[string]int64{ref: 2 * scanMemory}
 	raw, _ = json.Marshal(st)
 	if err := c.Get(ctx, client.ObjectKeyFromObject(cm), cm); err != nil {
@@ -143,6 +143,11 @@ func TestScanMemory(t *testing.T) {
 	job, st = run()
 	if u := st.Unread[ref]; job != nil || !strings.Contains(u.Why, "it needs 1 GB of memory, and no machine had that much free") || st.Sizes[ref] != 2*scanMemory {
 		t.Fatalf("after waiting: job %v, unread %+v, sizes %v", job != nil, u, st.Sizes)
+	}
+	// Memory comes and goes: it is tried again within the hour.
+	now = now.Add(time.Hour)
+	if job, _ = run(); job == nil || jobMemory(job) != 2*scanMemory {
+		t.Fatalf("not tried again an hour later: %v", job)
 	}
 }
 

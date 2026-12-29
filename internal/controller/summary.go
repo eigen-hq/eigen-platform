@@ -121,7 +121,7 @@ func (s *Summary) rows(ctx context.Context, due []cellv1.ChangeRequest) []cell.R
 	}
 	rows := make([]cell.Row, len(all))
 	for i, x := range all {
-		name := cell.AndList(x.apps)
+		name := strings.Join(x.apps, ", ")
 		if more := len(x.apps) - namedApps; more > 0 {
 			name = fmt.Sprintf("%s and %d more", strings.Join(x.apps[:namedApps], ", "), more)
 		}

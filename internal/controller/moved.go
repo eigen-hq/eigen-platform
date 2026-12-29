@@ -52,13 +52,13 @@ func (h *HealthChecker) moveOff(ctx context.Context, cfg cell.Config) error {
 		case cell.NodeReady(&n):
 			// It is back: the mark goes first, so a machine on the list
 			// never runs without being moved off or freed again.
-			err := h.markOutOfService(ctx, &n, false)
+			err := h.taint(ctx, &n, outOfService, false)
 			if err == nil {
 				err = h.forget(ctx, name)
 			}
 			errs = append(errs, err)
 		default:
-			errs = append(errs, h.markOutOfService(ctx, &n, true))
+			errs = append(errs, h.taint(ctx, &n, outOfService, true))
 			down = append(down, name)
 		}
 	}
@@ -120,17 +120,20 @@ func (h *HealthChecker) forget(ctx context.Context, name string) error {
 	return client.IgnoreNotFound(h.Patch(ctx, cm, client.RawPatch(types.MergePatchType, []byte(patch))))
 }
 
-// markOutOfService sets or removes the out-of-service taint of a machine.
-func (h *HealthChecker) markOutOfService(ctx context.Context, n *corev1.Node, set bool) error {
-	has := slices.ContainsFunc(n.Spec.Taints, func(t corev1.Taint) bool { return t.MatchTaint(&outOfService) })
-	if has == set {
+func hasTaint(n *corev1.Node, taint corev1.Taint) bool {
+	return slices.ContainsFunc(n.Spec.Taints, func(t corev1.Taint) bool { return t.MatchTaint(&taint) })
+}
+
+// taint sets or removes a taint of a machine.
+func (h *HealthChecker) taint(ctx context.Context, n *corev1.Node, taint corev1.Taint, set bool) error {
+	if hasTaint(n, taint) == set {
 		return nil
 	}
 	base := n.DeepCopy()
 	if set {
-		n.Spec.Taints = append(n.Spec.Taints, outOfService)
+		n.Spec.Taints = append(n.Spec.Taints, taint)
 	} else {
-		n.Spec.Taints = slices.DeleteFunc(n.Spec.Taints, func(t corev1.Taint) bool { return t.MatchTaint(&outOfService) })
+		n.Spec.Taints = slices.DeleteFunc(n.Spec.Taints, func(t corev1.Taint) bool { return t.MatchTaint(&taint) })
 	}
 	return h.Patch(ctx, n, client.MergeFromWithOptions(base, client.MergeFromWithOptimisticLock{}))
 }

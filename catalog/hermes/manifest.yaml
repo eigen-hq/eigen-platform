@@ -701,12 +701,52 @@ spec:
             # stay open, the ones looked at last, and all of it closes when nobody
             # used or watched it for ten minutes: as long as its person may take to
             # say yes to what is on it.
-            PAGES, REST = 3, 600
+            PAGES, REST, QUIET = 3, 600, 60
             used = {"at": time.time(), "on": False}
+
+
+            # A page goes on working when nobody does: news took a third of a
+            # processor until the rest. A minute after the last work its pages
+            # stand still, and go on before anything looks at them (E-1643).
+            class Pages:
+                def __init__(self):
+                    self.lock, self.busy, self.still = threading.Lock(), [], False
+
+                def signal(self, name, still):
+                    there_run(f"pkill -{name} -f '[t]ype=renderer' || true")
+                    self.still = still
+
+                def go_on(self):
+                    with self.lock:
+                        if self.still:
+                            self.signal("CONT", False)
+
+                def begin(self):
+                    with self.lock:
+                        self.busy.append(time.time())
+                    self.go_on()
+
+                def end(self):
+                    with self.lock:
+                        del self.busy[:1]
+
+                def stand_still(self):
+                    from bots.desktop import lease
+
+                    with self.lock:
+                        # One that never ended counts for ten minutes.
+                        self.busy = [at for at in self.busy if time.time() - at < 600]
+                        if used["on"] and not self.still and not self.busy and not lines and not starts and lease.get().holder != lease.HUMAN and time.time() - used["at"] > QUIET:
+                            self.signal("STOP", True)
+
+
+            pages = Pages()
 
 
             def done(what):
                 share(what)
+                if what.startswith(THERE):
+                    pages.end()
                 if what.startswith(("browser_", "computer_")):
                     used.update(at=time.time(), on=True)
                     threading.Thread(target=few_pages, daemon=True).start()
@@ -766,6 +806,7 @@ spec:
                     if runtime.sandbox_screen_running():
                         # Its browser opens again with what it had: only the page
                         # it was at, or three load at once beside the next one.
+                        pages.go_on()
                         few_pages(1)
                         there_run(CLOSE)
                         runtime.stop()
@@ -889,6 +930,7 @@ spec:
                 except (subprocess.SubprocessError, OSError) as e:
                     log.warning("Its computer does not answer: %s", getattr(e, "stderr", b"")[-200:] or type(e).__name__)
                     return {"action": "block", "message": "Your computer does not answer right now, so programs, new files and the browser do not work; everything else does. It comes back by itself, mostly within a few minutes: do not look for the cause. Do what goes without it, such as the text of a file here in your answer, or a page read with readWebPage. Then tell your person in one plain sentence what is missing and that you will do it once your computer is back. It did not answer an hour ago either? Hand it to the IT with createTask."}
+                pages.begin()
                 return None
 
 
@@ -989,6 +1031,8 @@ spec:
                 """After a rest its browser is closed: whoever looks then finds the page it was at, not a dark screen."""
                 from browser.desktop_profile import dock_argv
 
+                used.update(at=time.time(), on=True)
+                pages.go_on()
                 profile = "$HOME/.hermes/bot-desktop/browser-profile"
                 go = shlex.join(dock_argv("CHROME", "PROFILE", sandbox_bypass=True)).replace("CHROME", "$HOME/.cell/browsers/chromium-0/chrome-linux/chrome").replace("PROFILE", profile)
                 up = f"curl -sf -m 3 http://127.0.0.1:$(head -n1 {profile}/DevToolsActivePort)/json/version >/dev/null 2>&1"
@@ -1123,6 +1167,7 @@ spec:
                         for view in [v for v, at in seen.items() if now - at > 900]:
                             del seen[view]
                         rest()
+                        pages.stand_still()
                     except Exception:
                         log.exception("Who has its screen")
                     time.sleep(20)
