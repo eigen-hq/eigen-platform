@@ -569,11 +569,12 @@
     list-style: none;
   }
   .hands {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--s3);
   }
   .hands li {
+    flex: 1 1 8.25rem;
     display: grid;
     justify-items: center;
     align-content: space-between;

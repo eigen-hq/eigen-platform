@@ -410,12 +410,11 @@
     </Section>
     {#if admin && sources.length}
       <Section wide icon="apps" title="Your apps" statement={off === sources.length ? "Nobody finds what is in your apps yet" : off ? `${plural(off, "app")} still ${off === 1 ? "keeps" : "keep"} what ${off === 1 ? "it knows" : "they know"} to ${off === 1 ? "itself" : "themselves"}` : "Everything in your apps is found"} caption={off ? "Bring one in, and everyone who may open it finds what is in it, by asking. It is only read, and you can take it out again." : ""}>
-        {#each everyApp ? sources : sources.slice(0, FEW) as { a, on } (a.name)}
-          <Row title={title(a.name)} note={on ? "In it" : a.firstSignIn.pending ? "Only admins would find it until it is set up" : a.groups.length ? `Only ${andList(groupNames(a.groups))} would find it` : "Everyone would find it"} href="/apps/{encodeURIComponent(a.name)}#knowledge">
-            {#snippet lead()}{@render mark(a.name, undefined, 32)}{/snippet}
-            {#snippet trail()}<span class="lk">{on ? "Open" : "Bring it in"} ›</span>{/snippet}
-          </Row>
-        {/each}
+        <div class="srcs">
+          {#each everyApp ? sources : sources.slice(0, FEW) as { a, on } (a.name)}
+            <a class="src1" class:on href="/apps/{encodeURIComponent(a.name)}#knowledge">{@render mark(a.name, undefined, 40)}<span><b>{title(a.name)}</b><small>{on ? "In it" : a.firstSignIn.pending ? "Only admins would find it until it is set up" : a.groups.length ? `Only ${andList(groupNames(a.groups))} would find it` : "Everyone would find it"}</small></span><em>{on ? "Open" : "Bring it in"}</em></a>
+          {/each}
+        </div>
         {#if sources.length > FEW && !everyApp}<div class="pact"><button type="button" class="lk" onclick={() => (everyApp = true)}>{plural(sources.length - FEW, "more app")} ›</button></div>{/if}
       </Section>
     {/if}
@@ -638,9 +637,46 @@
   .src button[aria-pressed="true"] {
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
+  .srcs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: var(--s2);
+    margin-top: var(--s4);
+  }
+  .src1 {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    color: inherit;
+    text-decoration: none;
+    transition: box-shadow var(--d1) var(--ease);
+  }
+  .src1:hover {
+    box-shadow: inset 0 0 0 1px var(--hl3);
+  }
+  .src1 b {
+    display: block;
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .src1 small {
+    display: block;
+    font-size: var(--t-cap);
+    line-height: 1.35;
+    color: var(--mute);
+  }
+  .src1 em {
+    font-size: var(--t-sm);
+    font-style: normal;
+    color: var(--link);
+  }
   .papers {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: var(--s3);
     margin-top: var(--s4);
   }
@@ -675,7 +711,6 @@
   }
   .paper small {
     margin-top: auto;
-    padding-left: 10px;
     font-size: var(--t-cap);
     color: var(--mute);
   }

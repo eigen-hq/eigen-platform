@@ -310,7 +310,7 @@
     <h2 class="vh">Your team</h2>
     <div class="dwrap tm" class:two={team.length === 2 || team.length === 4} class:one={team.length === 1}>
       {#each team as c (c.a.name)}
-        <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} {title} logo={appMark} onopen={() => (editing = c.a.name)} />
+        <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} top={Math.max(...team.flatMap((x) => x.week.map((d) => d.done + d.bad)))} pair={team.some((x) => x.asks.length && x.now.length)} {title} logo={appMark} onopen={() => (editing = c.a.name)} />
       {/each}
     </div>
   </Front>
@@ -381,7 +381,7 @@
   .tm {
     display: grid;
     grid-auto-rows: auto;
-    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
     gap: var(--s3);
   }
   .tm.two {

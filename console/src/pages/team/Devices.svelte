@@ -492,7 +492,7 @@
   }
   .desk {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(46%, 168px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(46%, 146px), 1fr));
     gap: var(--s3);
     margin: 0;
     padding: 0;

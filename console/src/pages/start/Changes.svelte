@@ -420,7 +420,7 @@
     </Front>
     <div class="dwrap list">
         <div class="dsec">
-          {#if phone.current}<div class="ds-b first"><b>{lede}</b></div><Seg bind:value={whoView} options={[["all", "All"], ["ag", "Agents"], ["pp", "People"]]} label="Who made it" />{/if}
+          {#if phone.current}<div class="ds-b first"><b role="heading" aria-level="2">{lede}</b></div><Seg bind:value={whoView} options={[["all", "All"], ["ag", "Agents"], ["pp", "People"]]} label="Who made it" />{/if}
           {#if present.length > 2}
             <div class="fchips" role="group" aria-label="Area">
               {#each present as [k, t] (k)}<button type="button" class:on={area === k} aria-pressed={area === k} onclick={() => (area = k)}>{t}</button>{/each}

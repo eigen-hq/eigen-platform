@@ -214,12 +214,39 @@
         if (at.on > 0.3 && d < cd) [close, cd] = [n.id, d];
       }
       if (close && Math.hypot(at.vx, at.vy) > 30) think(close, 1);
+      if (!mini && !selected) apart(Q, dt, live);
 
       cloud?.draw({ w, h, dpr: box.dpr, t, cam: view, hand: [at.x, at.y, at.on], form, calm: bright() ? 1 : 0, much, dark: c.dark });
       ctx.setTransform(box.dpr, 0, 0, box.dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       over(ctx, Q, c, dt, t, live);
     });
+
+    // Logos and their names push each other aside, so none lies on another; each drifts to its place.
+    const aside = new Map<string, { x: number; y: number }>();
+    function apart(Q: Map<string, { x: number; y: number; f: number; z: number }>, dt: number, live: boolean) {
+      const all = nodes.flatMap((n) => {
+        const q = n.kind === "hub" ? Q.get(n.id) : undefined;
+        if (!q) return [];
+        const side = 34 * Math.max(0.4, Math.min(3, q.f * 1.15));
+        return [{ id: n.id, q, x: q.x, y: q.y, half: Math.max(side, n.label.length * 7.4) / 2 + 4, high: side / 2 + 13 }];
+      });
+      for (let turn = 0; turn < 24; turn++)
+        for (const [i, a] of all.entries())
+          for (const b of all.slice(i + 1)) {
+            const dx = b.x - a.x, dy = b.y - a.y, ox = a.half + b.half - Math.abs(dx), oy = a.high + b.high - Math.abs(dy);
+            if (ox <= 0 || oy <= 0) continue;
+            // The shorter way out, half of it each.
+            if (ox < oy) (a.x -= (Math.sign(dx) || 1) * ox * 0.5), (b.x += (Math.sign(dx) || 1) * ox * 0.5);
+            else (a.y -= (Math.sign(dy) || 1) * oy * 0.5), (b.y += (Math.sign(dy) || 1) * oy * 0.5);
+          }
+      const k = live ? 1 - Math.exp(-dt * 4) : 1;
+      for (const a of all) {
+        const was = aside.get(a.id) ?? { x: a.x - a.q.x, y: a.y - a.q.y }, x = was.x + (a.x - a.q.x - was.x) * k, y = was.y + (a.y - a.q.y - was.y) * k;
+        aside.set(a.id, { x, y });
+        Q.set(a.id, { ...a.q, x: a.q.x + x, y: a.q.y + y });
+      }
+    }
 
     /** What lies over the cloud: logos, entries up close, names. */
     function over(ctx: CanvasRenderingContext2D, Q: Map<string, { x: number; y: number; f: number; z: number }>, c: ReturnType<typeof look>, dt: number, t: number, live: boolean) {

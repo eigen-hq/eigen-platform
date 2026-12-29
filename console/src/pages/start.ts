@@ -181,7 +181,7 @@ function storage(d: Data): TileModel | null {
     hero: String(pct), unit: "%",
     caption: disk ? why : problems.length ? `of the memory in use; ${plural(problems.length, "problem")} under the apps` : c.enough ? "of the memory in use" : "too little room for what should run",
     state: tight ? "wait" : undefined, flag: tight ? "Action required" : undefined,
-    visual: { kind: "bar", pct, bad: full, label: `${pct} percent used` },
+    visual: { kind: "bar", pct, bad: pct >= 90, label: `${pct} percent used` },
     peek: { suggest: [...(problems.length ? ["What did the checks find?"] : []), "What takes the most room?", "What would more storage cost?"].slice(0, 2) },
   };
 }
