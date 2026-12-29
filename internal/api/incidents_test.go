@@ -20,7 +20,7 @@ import (
 )
 
 // What breaks or puts data at risk is one entry of the record from when it
-// began until it is over, at its worst, also when the API starts again; what
+// began until it is over, also when the API starts again; what
 // the platform did not take up is none, and the proof holds them (E-1038).
 func TestIncidents(t *testing.T) {
 	now := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
@@ -125,7 +125,10 @@ func TestIncidents(t *testing.T) {
 	// one that is only at risk is none, and the disk stays a warning (E-1258).
 	full, lost := finding("disk/n1", health.Machine, "n1", health.Fail, time.Minute), finding("machine/n1", health.Machine, "n1", health.Fail, time.Minute)
 	ingress, start, volumes := finding("workloads/kube-system/traefik", health.Kubernetes, "kube-system", health.Fail, time.Minute), finding("workloads/cell-system/start", health.Platform, "cell-system", health.Fail, time.Minute), finding("volumes", health.Platform, "longhorn", health.Fail, time.Minute)
-	lost.Gone, ingress.Gone, start.Gone = true, true, true
+	for _, f := range []*health.Finding{&lost, &ingress, &start} {
+		f.Gone, f.GoneSince = true, f.Since
+	}
+	lost.Since, lost.Task = machine.Since, machine.Task // it was set aside before
 	enter(corev1.ConditionFalse, ago(20*time.Second))
 	if got = look(map[string]bool{}, full, lost); got["entrance"].Key != "" {
 		t.Errorf("a restart of the entrance: %+v", got["entrance"])
@@ -134,24 +137,32 @@ func TestIncidents(t *testing.T) {
 	enter(corev1.ConditionFalse, shut)
 	got = look(map[string]bool{}, full, lost, ingress, start, volumes)
 	is("the entrance", got["entrance"], noticeOutage, "part/entrance", "Nothing in the cell opens: its entrance does not run.", shut.Time, nil)
-	if _, twice := got[ingress.ID]; twice {
-		t.Error("the entrance is on record twice")
+	if _, half := got[start.ID]; half {
+		t.Error("a part that is gone is on record as a risk too")
 	}
-	is("a part of the platform", got[start.ID], noticeOutage, "part/start", "A part of the platform does not run as it should.", start.Since, nil)
+	is("a part of the platform", got["gone/"+start.ID], noticeOutage, "part/start", "A part of the platform does not run as it should.", start.Since, nil)
 	is("a volume", got["volumes"], noticeProblem, "cell", "The storage of some apps has a problem.", volumes.Since, nil)
 	is("the app in repair", got["app/wiki"], noticeOutage, "app/wiki", "Wiki is down: its program does not answer.", began.Add(-20*time.Minute), nil)
 	is("the full disk", got["disk/n1"], noticeProblem, "node/n1", "The disk of machine n1 fills up.", began.Add(-time.Hour), nil)
-	is("the machine", got["machine/n1"], noticeOutage, "node/n1", "Machine n1 does not answer as it should.", began.Add(-time.Hour), nil)
+	is("the machine set aside", got["machine/n1"], noticeProblem, "node/n1", "Machine n1 does not answer as it should.", began.Add(-time.Hour), nil)
+	is("the machine", got["gone/machine/n1"], noticeOutage, "node/n1", "Machine n1 does not answer as it should.", lost.GoneSince, nil)
 	is("the harmless alert", got["alert/shop-1"], noticeAttack, "app/shop", "Shop started a command line, as attackers do. It belongs to the app's work.", began.Add(-10*time.Minute), new(now.Add(-time.Minute)))
 	if got["disk/n1"].Task != "disk-1" {
 		t.Errorf("the task of the disk is lost: %+v", got["disk/n1"])
 	}
 
 	// The entrance came back a moment before the record looked: that is when it
-	// was over.
+	// was over. The checks still have it as gone. The machine answers again, and
+	// nobody has taken it back in yet.
+	backIn := lost
+	backIn.Severity, backIn.Gone, backIn.GoneSince = health.Warn, false, time.Time{}
 	opened := ago(10 * time.Second)
 	enter(corev1.ConditionTrue, opened)
-	got = look(map[string]bool{}, full, lost)
+	got = look(map[string]bool{}, full, backIn, ingress)
+	if len(got) != 8 {
+		t.Errorf("on record: %+v", got)
+	}
+	is("the machine answers", got["gone/machine/n1"], noticeOutage, "node/n1", "Machine n1 does not answer as it should.", lost.GoneSince, &now)
 	is("the entrance is back", got["entrance"], noticeOutage, "part/entrance", "Nothing in the cell opens: its entrance does not run.", shut.Time, new(opened.UTC()))
 
 	// All is well again, and stays on record.
@@ -163,7 +174,7 @@ func TestIncidents(t *testing.T) {
 	if _, body := h.do("GET", "/v0/actions?broke=true&since="+began.Format(time.RFC3339), "admin", nil); true {
 		for _, x := range field(body, "actions").([]any) {
 			a := x.(map[string]any)
-			if about := fmt.Sprint(a["targets"]); about == "[app/wiki]" && a["endedAt"] != over.Format(time.RFC3339) || about == "[node/n1]" && a["endedAt"] != nil {
+			if about := fmt.Sprint(a["targets"]); about == "[app/wiki]" && a["endedAt"] != over.Format(time.RFC3339) || strings.HasPrefix(fmt.Sprint(a["detail"]), "The disk") && a["endedAt"] != nil {
 				t.Errorf("before the record follows: %v", a)
 			}
 		}
@@ -182,7 +193,7 @@ func TestIncidents(t *testing.T) {
 	}
 	is("the app that is back", got["app/wiki"], noticeOutage, "app/wiki", "Wiki is down: its program does not answer.", began.Add(-20*time.Minute), &over)
 	is("the disk with room", got["disk/n1"], noticeProblem, "node/n1", "The disk of machine n1 fills up.", began.Add(-time.Hour), &over)
-	is("the machine is back", got["machine/n1"], noticeOutage, "node/n1", "Machine n1 does not answer as it should.", began.Add(-time.Hour), &over)
+	is("the machine is back", got["machine/n1"], noticeProblem, "node/n1", "Machine n1 does not answer as it should.", began.Add(-time.Hour), &over)
 
 	// A check that pauses is no outage: nobody noticed.
 	st, err := health.Load(t.Context(), h.kube, now.Add(5*time.Minute))
@@ -195,7 +206,7 @@ func TestIncidents(t *testing.T) {
 	h.server.Now = func() time.Time { return now }
 
 	// Start asks for what broke since somebody was here, also where it began before (E-1321).
-	for since, want := range map[time.Time]int{began: 7, over: 0} {
+	for since, want := range map[time.Time]int{began: 8, over: 0} {
 		if code, body := h.do("GET", "/v0/actions?broke=true&since="+since.Format(time.RFC3339), "admin", nil); code != 200 || len(field(body, "actions").([]any)) != want {
 			t.Errorf("what broke since %s: %d %v", since, code, body)
 		}
@@ -245,7 +256,7 @@ func TestIncidents(t *testing.T) {
 	for _, f := range s.Facts {
 		facts[f.Label] = f.N
 	}
-	if facts["incidents in all"] != 8 || facts["outages among them"] != 4 || facts["signs of an attack"] != 2 || facts["minutes an app was down"] != 11 || facts["not over yet"] != 1 ||
+	if facts["incidents in all"] != 9 || facts["outages among them"] != 4 || facts["signs of an attack"] != 2 || facts["minutes an app was down"] != 11 || facts["not over yet"] != 1 ||
 		len(s.Gaps) != 1 || s.Gaps[0].Text != "Not over yet: Shop started a command line, as attackers do. The cell is disconnecting the app." || s.Gaps[0].Page != "/malware" {
 		t.Errorf("section: %+v", s)
 	}
@@ -254,7 +265,7 @@ func TestIncidents(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows, err := csv.NewReader(strings.NewReader(string(table))).ReadAll()
-	if err != nil || len(rows) != 9 || strings.Join(rows[3], "|") != "2026-11-19T11:40:00Z|2026-11-19T12:10:00Z|10|outage|app/wiki|Wiki is down: its program does not answer.|" {
+	if err != nil || len(rows) != 10 || strings.Join(rows[3], "|") != "2026-11-19T11:40:00Z|2026-11-19T12:10:00Z|10|outage|app/wiki|Wiki is down: its program does not answer.|" {
 		t.Errorf("incidents.csv: %q %v", rows, err)
 	}
 	if none := (&evidencePack{}).incidentSection(); none.State != "covered" || !strings.HasPrefix(none.Says, "Nothing broke") {

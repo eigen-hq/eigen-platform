@@ -18516,7 +18516,8 @@ components:
               component: {type: string}
               severity: {type: string, enum: [warn, fail], description: "warn: worth knowing, never degrades the cell."}
               detail: {type: string}
-              gone: {type: boolean, description: "Nothing of it runs, so nobody can use it; any other failure puts something at risk while the rest goes on (E-1258)."}
+              gone: {type: boolean, description: "Nothing of it runs, for longer than a restart or an update takes, so nobody can use it; any other failure puts something at risk while the rest goes on (E-1258)."}
+              goneSince: {type: string, format: date-time, description: "Since when nothing of it runs; may be later than `since`."}
               since: {type: string, format: date-time, description: Found since.}
               confirmed: {type: boolean, description: A failure that outlasted its grace.}
               task: {type: string, description: "The diagnose task that took the warning up (E-460): warnings of one cause share it."}

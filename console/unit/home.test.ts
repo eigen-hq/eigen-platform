@@ -56,7 +56,7 @@ test("a failed change on a running app is no outage, and busy apps are not calle
   assert.equal(isDown(app("notes", "NeedsAttention")), true);
   assert.equal(isDown(app("notes", "Installing")), false);
   assert.deepEqual(hero([stuck], [], title), { lines: ["Notes needs a look.", "A change did not go through; it still runs."], mood: "you" });
-  const lacks = { ...stuck, conditions: [...stuck.conditions, { type: "PartsReady", status: "False", message: "mail: not ready" }] } as typeof stuck;
+  const lacks = { ...(stuck as object), conditions: [{ type: "Ready", status: "True" }, { type: "PartsReady", status: "False", message: "mail: not ready" }] } as never;
   assert.deepEqual([isDown(lacks), hero([lacks], [], title).lines], [false, ["Notes needs a look.", "A part of it is missing; it still runs."]]);
   assert.deepEqual(hero([app("wiki", "Installing")], [], title), { lines: ["Wiki is installing.", "The platform is on it."], mood: "busy" });
   assert.deepEqual(hero([app("wiki", "Restoring"), app("code", "Updating")], [change("x")], title), { lines: ["2 apps are changing.", "1 change waits for your OK."], mood: "you" });

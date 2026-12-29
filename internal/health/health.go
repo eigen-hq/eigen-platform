@@ -74,7 +74,8 @@ type Result struct {
 	Severity  Severity `json:"severity"`
 	Detail    string   `json:"detail" said:"platform"`
 	// Gone: nothing of it runs, so nobody can use it. Any other failure puts
-	// something at risk while the rest goes on (E-1258).
+	// something at risk while the rest goes on (E-1258). A finding says it once
+	// that lasted its grace.
 	Gone bool `json:"gone,omitempty"`
 	// Level rises as the same finding gets worse (Worse says what it
 	// means): a higher one than people were told of is told again (E-1054).
@@ -1375,6 +1376,9 @@ type Finding struct {
 	Told  int       `json:"told,omitempty"`
 	Again time.Time `json:"again,omitzero"`
 	Worse time.Time `json:"worse,omitzero"`
+	// GoneSince is since when nothing of it runs, which may be later than Since:
+	// a rollout that is stuck has the old version run for as long as it can.
+	GoneSince time.Time `json:"goneSince,omitzero"`
 }
 
 // GotWorse: people were told of it when it was not as bad yet, and that
@@ -1472,6 +1476,12 @@ func Track(prev Status, results []Result, now time.Time) Status {
 			if f.Worse = was.Worse; f.Worse.IsZero() {
 				f.Worse = now
 			}
+		}
+		if r.Gone {
+			if f.GoneSince = was.GoneSince; f.GoneSince.IsZero() || !fresh || was.Planned != r.Planned {
+				f.GoneSince = now
+			}
+			f.Gone = now.Sub(f.GoneSince) >= r.Grace
 		}
 		f.Confirmed = r.Severity == Fail && r.Planned == "" && now.Sub(f.Since) >= r.Grace && (r.Seen.IsZero() || r.Seen.Sub(f.Since) >= r.Grace)
 		switch {

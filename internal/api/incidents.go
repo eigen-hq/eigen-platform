@@ -72,9 +72,6 @@ func (s *Server) recordIncidents(ctx context.Context, done map[string]bool) erro
 			is.Action, is.EndedAt, is.Outcome = was, cmp.Or(back[i].EndedAt, &now), store.Succeeded
 		}
 		is.Key, is.StartedAt, is.Task = was.Key, was.StartedAt, cmp.Or(is.Task, was.Task)
-		if was.Action == noticeOutage {
-			is.Action.Action = noticeOutage // it stays what it was at its worst
-		}
 		if is.EndedAt == nil && is.Action.Action == was.Action && is.Task == was.Task && is.Detail == was.Detail {
 			continue
 		}
@@ -206,8 +203,8 @@ func (s *Server) incidents(ctx context.Context, now time.Time) (map[string]incid
 			Detail: "Nothing in the cell opens: its entrance does not run."})
 	}
 	for _, f := range st.Findings {
-		if f.Since.IsZero() || f.ID == "workloads/kube-system/"+ingressName && !isOpen {
-			continue // a new cell nobody has checked yet, and what stands above
+		if f.Since.IsZero() || f.Gone && f.ID == "workloads/kube-system/"+ingressName {
+			continue // a new cell nobody has checked yet, and the entrance, which stands above
 		}
 		r, a := f.Result, store.Action{Action: noticeProblem, Targets: []string{"cell"}, Task: f.Task}
 		switch {
@@ -224,13 +221,17 @@ func (s *Server) incidents(ctx context.Context, now time.Time) (map[string]incid
 		case strings.Count(r.ID, "/") == 2 && strings.HasPrefix(r.ID, "workloads/"):
 			a.Targets = []string{"part/" + r.ID[strings.LastIndexByte(r.ID, '/')+1:]}
 		}
-		if r.Severity == health.Fail && r.Gone {
-			a.Action = noticeOutage
-		}
 		a.Detail = health.Headline(r) + "."
 		// What the platform took up: a failure that lasted, or a warning it
-		// gave to an agent or told people of.
-		note(f.ID, f.Since, r.Planned == "" && (f.Confirmed || f.Task != "" || f.Warned != ""), a)
+		// gave to an agent or told people of. While nothing of it runs that is
+		// an outage of its own, no longer than that lasts: what was wrong before
+		// goes on beside it.
+		counts := r.Planned == "" && (f.Confirmed || f.Task != "" || f.Warned != "")
+		note(f.ID, f.Since, counts && !f.Gone, a)
+		if f.Gone {
+			a.Action = noticeOutage
+			note("gone/"+f.ID, f.GoneSince, counts, a)
+		}
 	}
 	if len(alerts.Items) == 0 {
 		return out, nil

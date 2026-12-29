@@ -124,10 +124,11 @@ func (p *installPass) install(ctx context.Context) (bool, string, error) {
 }
 
 // runsOn tells whether people can use the app though the pass stopped at msg
-// (E-1258): it ran in full as it is set up now, and it answers, with its own
-// database behind it. What it waits for is away for the platform, such as the
-// mail server during an update, and nobody who works in the app notices. A
-// certificate has words of its own (E-477).
+// (E-1258): it ran in full as it is set up now, and it answers, with what
+// holds its data behind it, which a health check may not ask for. What it waits
+// for is away for the platform, such as the mail server during an update, and
+// nobody who works in the app notices. A certificate has words of its own
+// (E-477).
 func (p *installPass) runsOn(ctx context.Context, msg string) bool {
 	app := p.app
 	if app.Block() || p.host == "" || app.Status.WellGeneration != app.Generation ||
@@ -141,22 +142,34 @@ func (p *installPass) runsOn(ctx context.Context, msg string) bool {
 		// Nothing of it runs that could answer.
 		return stop && err == nil && isReady(app)
 	}
-	var needs []string
-	if app.Postgres() {
-		needs = append(needs, dbCluster+"-rw")
+	needs := map[string][]string{} // services by namespace
+	database := func(ns string, of *cellv1.App) {
+		if of.Postgres() {
+			needs[ns] = append(needs[ns], dbCluster+"-rw")
+		} else if of.MySQL() {
+			needs[ns] = append(needs[ns], mysqlName)
+		}
 	}
-	if app.MySQL() {
-		needs = append(needs, mysqlName)
+	database(p.ns, app)
+	if name := app.Spec.Needs.SharedDatabase; name != "" {
+		var block cellv1.App
+		if err := p.Get(ctx, client.ObjectKey{Name: name}, &block); err != nil {
+			return false
+		}
+		database(Namespace(name), &block)
 	}
 	if app.Spec.Needs.Cache != nil {
-		needs = append(needs, cacheName)
+		needs[p.ns] = append(needs[p.ns], cacheName)
 	}
 	if proxied(app) && !app.Hidden() {
-		needs = append(needs, cell.LoginProxy)
+		needs[p.ns] = append(needs[p.ns], cell.LoginProxy)
 	}
-	if len(needs) > 0 {
-		up, err := cell.Answering(ctx, p, p.ns)
-		if err != nil || slices.ContainsFunc(needs, func(svc string) bool { return !up[svc] }) {
+	if app.Spec.Needs.Bucket {
+		needs[cell.SystemNamespace] = append(needs[cell.SystemNamespace], bucketBlock)
+	}
+	for ns, services := range needs {
+		up, err := cell.Answering(ctx, p, ns)
+		if err != nil || slices.ContainsFunc(services, func(svc string) bool { return !up[svc] }) {
 			return false
 		}
 	}

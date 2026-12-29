@@ -563,9 +563,7 @@ func (r *AppReconciler) setPhase(app *cellv1.App, healthy bool, msg string, act 
 		} else {
 			r.condition(app, condReady, true, "Healthy", "health check passed")
 		}
-		if apimeta.FindStatusCondition(app.Status.Conditions, condParts) != nil {
-			r.condition(app, condParts, true, "Ready", "every part of it is there") // since when (steady)
-		}
+		r.partsBack(app)
 		app.Status.Version, app.Status.WellGeneration = app.Spec.Version, app.Generation
 		switch {
 		case act.phase != "":
@@ -588,8 +586,13 @@ func (r *AppReconciler) setPhase(app *cellv1.App, healthy bool, msg string, act 
 		}
 		return
 	}
-	// What is missing while nothing answers is said by condReady alone.
-	apimeta.RemoveStatusCondition(&app.Status.Conditions, condParts)
+	// What is missing while nothing answers is said by condReady. A part that
+	// was missing before still is, since then: through a restart or a short
+	// outage it stays one problem, with one task. A pass that got as far as the
+	// health check found every part.
+	if strings.HasPrefix(msg, string(cell.PartHealth)) {
+		r.partsBack(app)
+	}
 	reason := "Unhealthy"
 	switch {
 	case strings.HasPrefix(msg, loginProxyPrefix), strings.HasPrefix(msg, frontPrefix):
@@ -612,6 +615,14 @@ func (r *AppReconciler) setPhase(app *cellv1.App, healthy bool, msg string, act 
 		app.Status.Phase = cellv1.PhaseInstalling
 	case app.Status.Phase != cellv1.PhaseReady && app.Status.Phase != cellv1.PhaseNeedsAttention:
 		app.Status.Phase = cellv1.PhaseReady // back from a change or restore, not unhealthy for long yet
+	}
+}
+
+// partsBack notes that no part of app is missing any more; since when counts for
+// steady.
+func (r *AppReconciler) partsBack(app *cellv1.App) {
+	if apimeta.FindStatusCondition(app.Status.Conditions, condParts) != nil {
+		r.condition(app, condParts, true, "Ready", "every part of it is there")
 	}
 }
 

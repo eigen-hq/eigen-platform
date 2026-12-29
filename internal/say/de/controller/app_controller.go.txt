@@ -28,8 +28,8 @@ health check passed
 Healthy
   =
 
-every part of it is there
-  alle Teile sind da
-
 Unhealthy
   =
+
+every part of it is there
+  alle Teile sind da
