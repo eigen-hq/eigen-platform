@@ -227,6 +227,9 @@ func (c *Client) Setup(ctx context.Context) error {
 	if err := c.ensureTracer(ctx); err != nil {
 		return fmt.Errorf("the mail server's output: %w", err)
 	}
+	if err := c.ensureNews(ctx); err != nil {
+		return fmt.Errorf("the mail server's word of new mail: %w", err)
+	}
 	if err := c.ensureScanner(ctx); err != nil {
 		return fmt.Errorf("the malware scanner: %w", err)
 	}

@@ -1,13 +1,13 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: 5d9a167ba6f9
+english: 32b8c36a4942
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
 
 - Jeden Arbeitstag schickt er dir morgens, am Ende deiner Ruhezeit, deinen Tag per Mail: was ansteht, was fällig ist und welche Mail dich braucht. Antworten, die er vorbereiten konnte, liegen in deinen Entwürfen.
-- An Arbeitstagen sieht er alle zehn Minuten in deine Apps. Kann etwas nicht warten, etwa ein verschobener Termin oder eine Kollegin, die eine Antwort braucht, fängt er damit an. Sonst sucht er zweimal am Tag nach Arbeit, die er dir vorbereiten kann. Nichts verlässt die Firma ohne dein Ja.
+- An Arbeitstagen bemerkt er neue Mails in deinem Postfach hier sofort. In deine anderen Apps sieht er ab und zu, öfter, wenn sich dort etwas tut. Kann etwas nicht warten, etwa ein verschobener Termin oder eine Kollegin, die eine Antwort braucht, fängt er damit an. Sonst sucht er zweimal am Tag nach Arbeit, die er dir vorbereiten kann. Was offen ist, greift er wieder auf, etwa ein Angebot, auf das niemand geantwortet hat. Nichts verlässt die Firma ohne dein Ja.
 - Jeden Freitag um 15:00 Uhr schickt er dir, was erledigt ist, was noch offen ist und was nächste Woche kommt.
 
 Was er findet, hängt davon ab, wo du arbeitest. Er nutzt Mails, Kalender, Aufgaben und Dateien der Apps, die du hier öffnen darfst. Er merkt sich, was du ihm sagst, schreibt nur dir und fragt vor allem, was sich nicht rückgängig machen lässt. Solange du ihn nicht einschaltest, läuft nichts.
