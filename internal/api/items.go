@@ -63,6 +63,8 @@ type item struct {
 	Signature string `json:"signature,omitempty"`
 	// Platform marks a message the platform wrote in a person's name.
 	Platform bool `json:"platform,omitempty"`
+	// During marks a person's message that came in while the agent worked (E-1701).
+	During bool `json:"during,omitempty"`
 }
 
 // part is text, or a file a person sent (E-209): its ID and name.

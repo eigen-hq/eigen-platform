@@ -17310,6 +17310,7 @@ components:
         text: {type: string, description: Of reasoning or a compaction.}
         signature: {type: string, description: "Of reasoning, opaque."}
         platform: {type: boolean, description: "Of a user message: the platform wrote it for the agent after the person named pressed something, such as a yes. No words of theirs: show it as something that happened."}
+        during: {type: boolean, description: "Of a user message: it came in while the agent worked, which goes on with what was asked before. What the agent says to it meanwhile is its call of `tell`."}
     Rating:
       type: object
       additionalProperties: false
