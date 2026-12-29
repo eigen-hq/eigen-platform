@@ -29,6 +29,7 @@ Result: it shows under **Kept beyond the retention** with the tag **Kept**, and 
 ## If it does not work
 
 - An app is skipped: it keeps no backups, such as a personal app or an app without data. The line says why.
+- A backup says that it has not started yet: the reason is beside it. It starts by itself once that is over; after 15 minutes it ends as failed.
 - **Keep** is missing on a backup: a backup on a former target, one that did not complete and one of a removed app cannot be kept.
 
 ## Details

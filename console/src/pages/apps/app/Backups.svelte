@@ -6,7 +6,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import BackupNights from "../../../ds/viz/BackupNights.svelte";
-  import { nightsOf } from "../../backups/backups";
+  import { held, nightsOf } from "../../backups/backups";
   import { doneAt, type AppPage, type Backup } from "./page.svelte";
   import Sure from "./Sure.svelte";
 
@@ -54,7 +54,7 @@
 {#if all || !(nights.length > 1 && night)}
 <div class="ax-card gap flat">
   {#each list as b (b.name)}
-    <Row icon="backup" title={ago(doneAt(b))} note={b.phase === "Failed" && b.message ? b.message.split(" Details: ")[0]! : b.reason === "scheduled" ? "" : b.reason || b.message || b.name}>
+    <Row icon="backup" title={ago(doneAt(b))} note={b.phase === "Failed" && b.message ? b.message.split(" Details: ")[0]! : held(b) ? held(b) : b.reason === "scheduled" ? "" : b.reason || b.message || b.name}>
       {#snippet trail()}
         {#if s.admin && b.phase === "Completed"}
           {#if !incomplete(b)}<Sure {s} key="copy-row:{b.name}" label="Copy" run={() => s.openCopy(b)} />{/if}

@@ -65,6 +65,10 @@ the database did not start its backup within {@patience}
 the backup of the database ran longer than its limit of {@copyLimit}
   das Backup der Datenbank hat länger gedauert als erlaubt ({copyLimit})
 
+// {why}: it takes longer than usual | there is no room for it on the machine | …
+It has not started yet: {~why}
+  Es ist noch nicht losgegangen: {why}
+
 the copy of its files failed
   die Kopie der Dateien hat nicht geklappt
 
