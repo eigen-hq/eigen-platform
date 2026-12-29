@@ -1,7 +1,7 @@
 ---
 title: "Apps aktuell halten"
 summary: "Wähle, wann Apps und Plattform nachts aktualisiert werden, halte eine App auf ihrer Version, aktualisiere von Hand, stelle eine App auf ihr Repository um, übernimm neue Versionen deiner eigenen Apps und mach ein Update rückgängig."
-english: a1cb98f3a0c2
+english: 6e848a3b9a70
 ---
 
 Apps aus dem Katalog aktualisieren sich nachts von selbst, in einem Zeitfenster, das du wählst. Vor jedem Update gibt es ein Backup, und das Update geht von selbst zurück, wenn die App danach nicht gesund ist oder innerhalb von zehn Minuten abstürzt (Anleitung: Wie Änderungen ablaufen). Die neue Version wird geladen, während die alte noch läuft. Ist sie nicht zu bekommen, ändert sich nichts, die App bleibt an, und in der nächsten Nacht folgt ein neuer Versuch.
@@ -129,6 +129,7 @@ Ergebnis: Ein neues Update bringt die Einstellungen zurück, die das alte ersetz
 
 ## Details
 
+- Eine App, die nach der Zeitzone der Firma fragt, bekommt sie als Wert ihrer Einstellungen, über den Platzhalter `.cell.timeZone` in ihrem Manifest, zum Beispiel Paperless-ngx für den Tag eines Dokuments. Nach einer Änderung bei **Wo deine Firma ist** übernimmt sie die neue im Update-Fenster.
 - Die Plattform: `GET /v0/platform-update` nennt Version, Zustand, wann die nächste kommt und die letzten Updates. `PUT /v0/platform-update` nimmt `do` (`now`, `later` mit `windows`, `hold`, `auto`) und einen `reason`. `GET /v0/platform-update/notes` liest die Versionshinweise. Jede Plattform übernimmt eine neue Version in einer der drei Nächte nach ihrem Erscheinen, spätestens nach einer Woche, und nie, während ein Backup, eine Wiederherstellung oder eine Änderung läuft. Eine Version, die eine Sicherheitslücke schließt, kommt in der nächsten Nacht.
 - Releases einer App aus dem Katalog sind die Versions-Tags in der Registry ihres Images. Vorabversionen, Varianten und nach Datum benannte Builds zählen nicht, und das Image muss es für jede Art Server geben, die der Katalog nennt. `GET /v0/apps/{name}` nennt unter `catalog.follows` die Regel, die neueste Version und die wartende. Nur die Version ändert sich. Ein Release, das eine neue Einstellung braucht, kommt mit dem Katalog. Eine App, die als Chart kommt, etwa Forgejo, bekommt neue Versionen nur mit dem Katalog.
 - `PUT /v0/apps/{name}/source` stellt eine App auf ein Repository um. Liegt darin ein App-Manifest (`cell.yaml`), kommen neue Einstellungen mit, und was Personen geändert haben, bleibt. Ohne ändert sich nur das Image. Ein Volume oder eine Datenbank wird nie kleiner: Verlangt das Repository weniger, bleibt die größere Größe. Auch der Assistent eines Admins kann um den Wechsel bitten, er wartet auf das Ja.

@@ -599,6 +599,7 @@ func TestImageAppLifecycle(t *testing.T) {
 					{Name: "APP_TOOLS_URL", Value: "{{ .auth.appTools.url }}"},
 					{Name: "COMPANY", Value: "{{ .cell.company }}"},
 					{Name: "COMPANY_LANG", Value: "{{ .cell.language }}"},
+					{Name: "ZONE", Value: "{{ .cell.timeZone }}"},
 					{Name: "LLM_URL", Value: "{{ .models.openaiUrl }}"},
 					{Name: "LLM_MODEL", Value: "{{ .models.names.default }}"},
 					{Name: "INDEX_URL", Value: "{{ .context.url }}"},
@@ -648,7 +649,7 @@ func TestImageAppLifecycle(t *testing.T) {
 		env[e.Name] = e
 	}
 	if env["DB_HOST"].Value != "db-rw.app-notes.svc.cluster.local" ||
-		env["ISSUER"].Value != "https://auth.cell.localhost/realms/cell" || env["APP_TOOLS_URL"].Value != "" || env["COMPANY"].Value != "" || env["COMPANY_LANG"].Value != "" ||
+		env["ISSUER"].Value != "https://auth.cell.localhost/realms/cell" || env["APP_TOOLS_URL"].Value != "" || env["COMPANY"].Value != "" || env["COMPANY_LANG"].Value != "" || env["ZONE"].Value != "UTC" ||
 		env["ADMIN_PASSWORD"].ValueFrom.SecretKeyRef.Name != "secret-admin" ||
 		env["LLM_URL"].Value != "http://cell-models.cell-system.svc.cluster.local/v1" || env["LLM_MODEL"].Value != "notes/default" ||
 		env["LLM_KEY"].ValueFrom.SecretKeyRef.Name != "cell-models" ||
@@ -759,9 +760,9 @@ func TestImageAppLifecycle(t *testing.T) {
 		}
 		return nil
 	})
-	// The company's name and language reach the app in the night after
+	// The company's name, language and time zone reach the app in the night after
 	// somebody says them: people work in it now (E-1247).
-	night := configOf(cell.Updates, map[string]string{"start": strconv.Itoa((time.Now().UTC().Hour() + 12) % 24), "hours": "1"})
+	night := configOf(cell.Updates, map[string]string{"start": strconv.Itoa((time.Now().UTC().Hour() + 12) % 24), "hours": "1", "timeZone": "Europe/Lisbon"})
 	about := configOf(cell.Company, map[string]string{"name": "Mueller Bau", "language": "de"})
 	for _, cm := range []*corev1.ConfigMap{night, about} {
 		if err := k8s.Create(ctx, cm); err != nil {
@@ -775,11 +776,11 @@ func TestImageAppLifecycle(t *testing.T) {
 		if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: "notes"}, &runs); err != nil {
 			t.Fatal(err)
 		}
-		if strings.Contains(fmt.Sprint(runs.Spec.Template), "Mueller Bau") {
-			t.Fatal("the company's name restarts an app in the middle of the day")
+		if now := fmt.Sprint(runs.Spec.Template); strings.Contains(now, "Mueller Bau") || strings.Contains(now, "Lisbon") {
+			t.Fatal("the company's name or time zone restarts an app in the middle of the day")
 		}
 	}
-	night.Data = map[string]string{"start": "0", "hours": "24"}
+	night.Data = map[string]string{"start": "0", "hours": "24", "timeZone": "Europe/Lisbon"}
 	if err := k8s.Update(ctx, night); err != nil {
 		t.Fatal(err)
 	}
@@ -791,8 +792,8 @@ func TestImageAppLifecycle(t *testing.T) {
 		for _, e := range runs.Spec.Template.Spec.Containers[0].Env {
 			said[e.Name] = e.Value
 		}
-		if said["COMPANY"] != "Mueller Bau" || said["COMPANY_LANG"] != "de" {
-			return fmt.Errorf("the company as the app has it: %q, %q", said["COMPANY"], said["COMPANY_LANG"])
+		if said["COMPANY"] != "Mueller Bau" || said["COMPANY_LANG"] != "de" || said["ZONE"] != "Europe/Lisbon" {
+			return fmt.Errorf("the company as the app has it: %q, %q, %q", said["COMPANY"], said["COMPANY_LANG"], said["ZONE"])
 		}
 		return nil
 	})
