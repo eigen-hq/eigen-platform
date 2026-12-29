@@ -141,10 +141,7 @@ func appTarget(ctx context.Context, c client.Reader, app *cellv1.App, now time.T
 // the app's own where it keeps more. Only an admin sets the cell's; an app
 // whose changes a manager approves may not shorten it.
 func retention(ctx context.Context, c client.Reader, app *cellv1.App) (days, copies int, err error) {
-	if days, err = cell.RetentionDays(ctx, c); err != nil {
-		return 0, 0, err
-	}
-	if copies, err = cell.KeepCopies(ctx, c); err != nil {
+	if days, copies, err = cell.Retention(ctx, c); err != nil {
 		return 0, 0, err
 	}
 	return max(int(app.Spec.Backup.KeepDays), days), max(int(app.Spec.Backup.KeepCopies), copies), nil

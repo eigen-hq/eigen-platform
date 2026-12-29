@@ -94,11 +94,7 @@ func (n *NamesBackup) Run(ctx context.Context) error {
 	if err := ensureBackupSecret(ctx, n.Client, namesBackupSecret, cell.NamesBackupKey, target); err != nil {
 		return err
 	}
-	days, err := cell.RetentionDays(ctx, n.Client)
-	if err != nil {
-		return err
-	}
-	copies, err := cell.KeepCopies(ctx, n.Client)
+	days, copies, err := cell.Retention(ctx, n.Client)
 	if err != nil {
 		return err
 	}

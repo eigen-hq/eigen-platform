@@ -182,7 +182,7 @@ Flux could not deploy the app's spec ({msg}); the app was not started
 the operator did not take the app back
   die Plattform hat die App nicht wieder übernommen
 
-// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | health check passed | it did not get ready | its cache did not start | …
+// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | every part of it is there | health check passed | it did not get ready | …
 the platform could not prepare the app for its spec ({~why}), so it was not started
   die Plattform konnte die App nicht vorbereiten ({why}), deshalb wurde sie nicht gestartet
 

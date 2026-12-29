@@ -74,8 +74,10 @@ spec:
             # the MCP gateway's, whose request lines say who calls which app
             # (E-530), and the mail server's, which writes only the mail
             # each sender hands in, the bounces they get (E-541) and the
-            # addresses it keeps out (E-952).
-            - -kubernetesCollector.excludeFilter=not (kubernetes.pod_namespace:~"^app-" or (kubernetes.pod_namespace:=kube-system and kubernetes.container_name:in(coredns, traefik)) or (kubernetes.pod_namespace:=cell-system and kubernetes.container_name:=gateway and kubernetes.pod_name:"cell-mcp-"*) or (kubernetes.pod_namespace:=cell-system and kubernetes.container_name:=stalwart))
+            # addresses it keeps out (E-952). And the operator's and the API's
+            # own: an update replaces their pods, and their logs go along just
+            # when somebody asks what happened in the night (E-1258).
+            - -kubernetesCollector.excludeFilter=not (kubernetes.pod_namespace:~"^app-" or (kubernetes.pod_namespace:=kube-system and kubernetes.container_name:in(coredns, traefik)) or (kubernetes.pod_namespace:=cell-system and kubernetes.container_name:=gateway and kubernetes.pod_name:"cell-mcp-"*) or (kubernetes.pod_namespace:=cell-system and kubernetes.container_name:in(stalwart, operator, api)))
             # The ingress's lines carry the path, status and browser for the
             # cell's detection on the machine (E-541); the store keeps only
             # the address and the route, as before (E-530).

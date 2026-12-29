@@ -50,11 +50,11 @@ The app stays installed, so an agent can find out why
 {of} itself was not touched. The copy stays, so an agent can find out why; remove it to try again
   {of} selbst ist unverändert. Die Kopie bleibt, damit ein Agent herausfinden kann, woran es liegt. Entferne sie, um es erneut zu versuchen
 
-// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | health check passed | it did not get ready | its cache did not start | …
+// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | every part of it is there | health check passed | it did not get ready | …
 the app did not become healthy, because {~why}
   die App läuft nicht richtig, denn {why}
 
-// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | health check passed | it did not get ready | its cache did not start | …
+// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | every part of it is there | health check passed | it did not get ready | …
 the platform could not prepare the app ({~why}), so the change never reached it
   die Plattform konnte die App nicht vorbereiten ({why}), die Änderung kam deshalb nie bei ihr an
 

@@ -4,10 +4,13 @@ agent {name} was removed, made again or given fewer rights while it worked
 Ask again in a new task
   Frag in einer neuen Aufgabe noch einmal
 
-// {message}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | health check passed | mysql | no Helm release yet | …
+// {message}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | every part of it is there | health check passed | mysql | …
 // {reason}: Error | Healthy | Installing | Paused | Pausing | Ready | Removing | Resting | Restoring | Unfilled | Unhealthy | Uninstalling | …
 // {type}: Provisioned | Ready
 {~type}=False ({~reason}): {~message}
+  =
+
+the app runs, and a part of it is missing since {@utc}
   =
 
 health checks fail since {@utc}

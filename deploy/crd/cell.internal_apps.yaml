@@ -4219,6 +4219,13 @@ spec:
                 required:
                 - at
                 type: object
+              wellGeneration:
+                description: |-
+                  WellGeneration is the spec generation the app last ran in full with, all
+                  of its parts and its health check, since it was last paused: from then on
+                  it runs for as long as it answers (E-1258).
+                format: int64
+                type: integer
               without:
                 description: Without are the optional needs the app runs without now
                   (E-444).

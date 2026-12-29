@@ -337,8 +337,17 @@ What people changed
 What I did
   Was ich gemacht habe
 
+the sign-in
+  die Anmeldung
+
+the mail server
+  der Mailserver
+
 the machine ${machineName(id)}
   der Server ${machineName(id)}
+
+a part of the platform
+  ein Teil der Plattform
 
 minute
   Minute|Minuten

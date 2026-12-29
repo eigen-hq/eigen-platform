@@ -87,6 +87,10 @@ Something in your cell has not been working{~from}. Apps may be slow or may not 
 {app} has not been answering properly{~from}. People may not be able to use it.
   {app} antwortet{from} nicht richtig. Vielleicht kann gerade niemand damit arbeiten.
 
+// {from}: …
+{app} runs, but a part of it has been missing{~from}.
+  {app} läuft, aber ein Teil davon fehlt{from}.
+
 Restoring an earlier state of {app} did not work, so the app is stopped to protect its data. The backup is still there.
   Es hat nicht geklappt, {app} auf einen früheren Stand zurückzusetzen. Die Plattform hat die App gestoppt, damit den Daten nichts passiert. Das Backup ist noch da.
 

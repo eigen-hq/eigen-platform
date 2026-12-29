@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-logr/logr/funcr"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	storagev1 "k8s.io/api/storage/v1"
@@ -21,6 +22,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -388,5 +390,36 @@ func TestHealthCheckerTalksToWatchdogs(t *testing.T) {
 		!strings.Contains(mails[2], "Name: *.example.com\nA: 192.0.2.9\nAAAA: 2001:db8::9\n") ||
 		!strings.Contains(mails[3], "A: 192.0.2.10\n") || !strings.Contains(mails[3], "an AAAA record for *.example.com, remove it") {
 		t.Fatalf("address mails: %q", mails)
+	}
+}
+
+// Checks that take minutes, as on a machine short of memory, are no pause of
+// the checks, and the log says what took the time (E-1258).
+func TestSlowChecks(t *testing.T) {
+	c := fakeClient(healthyCell()...)
+	slow := interceptor.NewClient(c.(client.WithWatch), interceptor.Funcs{List: func(ctx context.Context, w client.WithWatch, l client.ObjectList, opts ...client.ListOption) error {
+		if _, ok := l.(*corev1.NodeList); ok {
+			time.Sleep(30 * time.Millisecond)
+		}
+		return w.List(ctx, l, opts...)
+	}})
+	var said []string
+	ctx := log.IntoContext(t.Context(), funcr.New(func(_, args string) { said = append(said, args) }, funcr.Options{}))
+	h := &HealthChecker{Client: slow, Reader: slow}
+	t0 := time.Now()
+	if err := h.Check(ctx, t0); err != nil {
+		t.Fatal(err)
+	}
+	st, err := health.Load(ctx, c, t0)
+	if err != nil || st.Checked.Sub(t0) < 30*time.Millisecond || len(said) != 0 {
+		t.Fatalf("checked %s after it began, %q %v", st.Checked.Sub(t0), said, err)
+	}
+	rd := &timed{Reader: slow}
+	if err := errors.Join(rd.List(ctx, &corev1.NodeList{}), rd.List(ctx, &corev1.PodList{}), rd.Get(ctx, client.ObjectKey{Name: "none"}, &unstructured.Unstructured{Object: map[string]any{"apiVersion": "v1", "kind": "Node"}})); client.IgnoreNotFound(err) != nil {
+		t.Fatal(err)
+	}
+	rd.tell(ctx, time.Minute, 90*time.Second)
+	if len(said) != 1 || !strings.Contains(said[0], `"took"="1m30s" "checks"="1m0s" "slowest"="NodeList `) || !strings.Contains(said[0], "Node 0s") {
+		t.Errorf("the log says %q", said)
 	}
 }

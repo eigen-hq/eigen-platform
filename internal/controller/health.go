@@ -78,6 +78,7 @@ func (h *HealthChecker) Start(ctx context.Context) error {
 
 // Check runs the checks once and stores the status as of now.
 func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
+	began := time.Now()
 	cfg, err := cell.LoadConfig(ctx, h.Reader)
 	if err != nil {
 		return err
@@ -107,7 +108,13 @@ func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
 			ctrl.Log.Error(err, "recording the images nothing uses")
 		}
 	}
-	st := health.Track(prev, health.Run(ctx, h.Reader, cfg, now, h.Metrics), now)
+	rd := &timed{Reader: h.Reader}
+	st := health.Track(prev, health.Run(ctx, rd, cfg, now, h.Metrics), now)
+	// Checked is when they were through: on a machine short of memory they take
+	// minutes, and that alone is no pause (E-1258).
+	checks := time.Since(began)
+	st.Checked = now.Add(checks)
+	defer func() { rd.tell(ctx, checks, time.Since(began)) }()
 	if err := h.store(ctx, &cm, exists, st); err != nil {
 		return err
 	}

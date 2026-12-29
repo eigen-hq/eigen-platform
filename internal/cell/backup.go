@@ -16,7 +16,6 @@ import (
 	"unicode/utf8"
 
 	corev1 "k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -105,23 +104,37 @@ const (
 // RetentionDays is the cell's retention in days: RetentionDefault when
 // none is set. A value out of bounds fails: pruning must not guess.
 func RetentionDays(ctx context.Context, c client.Reader) (int, error) {
-	return backupSetting(ctx, c, RetentionKey, RetentionDefault, RetentionMin, RetentionMax)
-}
-
-// KeepCopies is how many of each app's newest completed backups the cell
-// keeps however old: KeepCopiesDefault when none is set.
-func KeepCopies(ctx context.Context, c client.Reader) (int, error) {
-	return backupSetting(ctx, c, KeepCopiesKey, KeepCopiesDefault, KeepCopiesMin, KeepCopiesMax)
-}
-
-func backupSetting(ctx context.Context, c client.Reader, key string, def, lo, hi int) (int, error) {
-	var cm corev1.ConfigMap
-	err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: BackupSettings}, &cm)
-	if apierrors.IsNotFound(err) || err == nil && cm.Data[key] == "" {
-		return def, nil
-	}
+	cm, err := backupSettings(ctx, c)
 	if err != nil {
 		return 0, err
+	}
+	return backupSetting(cm, RetentionKey, RetentionDefault, RetentionMin, RetentionMax)
+}
+
+// Retention is RetentionDays, and how many of each app's newest completed
+// backups the cell keeps however old: KeepCopiesDefault when none is set.
+func Retention(ctx context.Context, c client.Reader) (days, copies int, err error) {
+	cm, err := backupSettings(ctx, c)
+	if err != nil {
+		return 0, 0, err
+	}
+	if days, err = backupSetting(cm, RetentionKey, RetentionDefault, RetentionMin, RetentionMax); err != nil {
+		return 0, 0, err
+	}
+	copies, err = backupSetting(cm, KeepCopiesKey, KeepCopiesDefault, KeepCopiesMin, KeepCopiesMax)
+	return days, copies, err
+}
+
+// backupSettings is ConfigMap BackupSettings, empty while nobody set anything.
+func backupSettings(ctx context.Context, c client.Reader) (*corev1.ConfigMap, error) {
+	var cm corev1.ConfigMap
+	err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: BackupSettings}, &cm)
+	return &cm, client.IgnoreNotFound(err)
+}
+
+func backupSetting(cm *corev1.ConfigMap, key string, def, lo, hi int) (int, error) {
+	if cm.Data[key] == "" {
+		return def, nil
 	}
 	n, err := strconv.Atoi(cm.Data[key])
 	if err != nil || n < lo || n > hi {

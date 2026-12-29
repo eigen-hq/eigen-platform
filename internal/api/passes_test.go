@@ -31,9 +31,10 @@ func (noUpkeep) EndCutOff(context.Context) error         { return nil }
 func (noUpkeep) Forget(context.Context, time.Time) error { return nil }
 
 // How often a minute the passes may ask the cluster and the stores of logs and
-// metrics while nothing happens in the cell. Both only fall.
+// metrics while nothing happens in the cell. Both only fall, but for what looks
+// at something new: the entrance, twice a minute (E-1258).
 const (
-	quietReads   = 47
+	quietReads   = 48
 	quietQueries = 4
 )
 

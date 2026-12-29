@@ -54,6 +54,22 @@ func TestPlainHTTPOnlyLeadsToHTTPS(t *testing.T) {
 	}
 }
 
+// The entrance goes last when the machine runs out of memory: it asks for none,
+// and the kernel would take such a one first, whatever its priority, but for
+// this class (E-1258).
+func TestEntranceGoesLast(t *testing.T) {
+	for _, file := range []string{"base/ingress-address.yaml", "base/ingress-metrics.yaml"} {
+		var conf struct {
+			Spec struct{ ValuesContent string }
+		}
+		object(t, file, "HelmChartConfig", "traefik", &conf)
+		var v struct{ PriorityClassName string }
+		if err := yaml.Unmarshal([]byte(varRe.ReplaceAllString(conf.Spec.ValuesContent, "x")), &v); err != nil || v.PriorityClassName != "system-node-critical" {
+			t.Errorf("%s: the entrance is %q (%v)", file, v.PriorityClassName, err)
+		}
+	}
+}
+
 // Where two of the platform's routes take a path, the more exact one gets it,
 // as Kubernetes has it. Traefik asks which rule is longer, and Path(`/key`) is
 // shorter than PathPrefix(`/`): the question that wakes the network for devices

@@ -17,6 +17,9 @@ spec:
     image:
       repository: traefik
       tag: ${TRAEFIK_VERSION}@${TRAEFIK_DIGEST}
+    # Without it nobody opens anything, however well the apps run, so it is the
+    # last to go when the machine runs out of memory (priority.yaml, E-1258).
+    priorityClassName: system-node-critical
     # Port 80 only leads to HTTPS, as in ingress-address.yaml: an app's
     # reach rules stand on 443 alone.
     ports:

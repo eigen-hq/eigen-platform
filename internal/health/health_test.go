@@ -407,6 +407,28 @@ func TestTrack(t *testing.T) {
 	if st.State != StateOK || !st.Findings[0].Since.Equal(t0.Add(13*time.Minute)) {
 		t.Fatalf("warning turned failure: %+v", st)
 	}
+	// A rollout that is stuck puts its part at risk while the old version runs.
+	// The part is gone from when that one goes too, once it lasted (E-1258).
+	at := func(m int, gone bool) Finding {
+		rollout.Gone = gone
+		st = Track(st, []Result{rollout}, t0.Add(time.Duration(m)*time.Minute))
+		return st.Findings[0]
+	}
+	for m := 20; m <= 60; m++ {
+		at(m, false)
+	}
+	if f := at(61, true); f.Gone || !f.Confirmed {
+		t.Fatalf("gone for a moment: %+v", f)
+	}
+	for m := 62; m <= 70; m++ {
+		at(m, true)
+	}
+	if f := at(71, true); !f.Gone || !f.GoneSince.Equal(t0.Add(61*time.Minute)) || !f.Since.Equal(t0.Add(20*time.Minute)) {
+		t.Fatalf("gone for ten minutes: %+v", f)
+	}
+	if f := at(72, false); f.Gone || !f.GoneSince.IsZero() || !f.Confirmed {
+		t.Fatalf("the old version runs again: %+v", f)
+	}
 }
 
 // Planned work holds a failure past its grace: the cell reads planned, and

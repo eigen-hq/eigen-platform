@@ -177,8 +177,8 @@ func (r *AppReconciler) wakes(f handler.MapFunc) handler.EventHandler {
 // glance looks after an app that nothing happened to since its last whole
 // pass: it asks whether the app answers, whether it is told the same about the
 // app as before (calmApp.told), and where its second copies are. It returns
-// when to look again, 0 when the app needs a whole pass: one that was well and
-// does not answer, one that was ill and answers again.
+// when to look again, 0 when the app needs a whole pass: one that answered and
+// does not now, one that did not and does.
 func (r *AppReconciler) glance(ctx context.Context, app *cellv1.App) (time.Duration, error) {
 	was, ok := r.calm.of(app.Name, r.now())
 	if !ok {
@@ -190,7 +190,7 @@ func (r *AppReconciler) glance(ctx context.Context, app *cellv1.App) (time.Durat
 		}
 	}
 	if was.ill > 0 {
-		if was.silent && r.probe(ctx, was.url, was.host) == nil {
+		if was.url != "" && was.silent == (r.probe(ctx, was.url, was.host) == nil) {
 			return 0, nil
 		}
 		return min(illEvery, max(was.until.Sub(r.now()), time.Second)), nil

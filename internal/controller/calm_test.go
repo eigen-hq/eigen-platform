@@ -26,7 +26,7 @@ import (
 
 // What a whole pass over an app that is well asks the cluster for. It may
 // only fall: every healthy app costs this every calmFor.
-const wholePass = 88
+const wholePass = 87
 
 // requests notes what a client asks the cluster for, but for what the
 // operator reads from memory (ManagerOptions).

@@ -145,6 +145,7 @@ func byRunLabel(label string) handler.EventHandler {
 // activity is what Restores and ChangeRequests currently do to an app.
 type activity struct {
 	phase     cellv1.Phase // set while a change or restore runs
+	runsOn    bool         // the app answers, though a part of it waits (installPass.runsOn)
 	paused    bool         // a restore owns the app's workloads and data
 	pausedBy  string       // the running restore, if any
 	restoring bool         // a restore waits for the app to be configured again

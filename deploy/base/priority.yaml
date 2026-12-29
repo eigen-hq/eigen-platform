@@ -2,10 +2,13 @@
 # stops pods past their request first, then by priority; the scheduler makes
 # room for a higher priority by stopping lower ones. The API, the operator,
 # Keycloak and the databases they need are system-cluster-critical, like
-# the ingress and the cluster's DNS: the kubelet never stops those for room.
+# the cluster's DNS: the kubelet never stops those for room.
 # The rest of the platform comes next, the apps (no class, 0) after it, and
 # builds, copies and the speech model last: they wait for room instead of
-# taking it (E-611). Longhorn's instance managers are system-node-critical.
+# taking it (E-611). Longhorn's instance managers and the ingress are
+# system-node-critical: when the machine is out of memory all at once, the
+# kernel ends a process before the kubelet acts, whatever the priority. It
+# takes those that asked for little first, but the ones of this class last.
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:

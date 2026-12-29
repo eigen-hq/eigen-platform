@@ -88,6 +88,12 @@ ${name(stuck)} needs a look.
 ${stuck.length} apps need a look.
   ${stuck.length} Apps brauchen einen Blick.
 
+A part of it is missing; it still runs.
+  Ein Teil fehlt. Die App läuft weiter.
+
+They still run.
+  Sie laufen weiter.
+
 A change did not go through; it still runs.
   Eine Änderung hat nicht geklappt. Die App läuft weiter.
 

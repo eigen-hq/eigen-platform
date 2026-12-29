@@ -2022,6 +2022,10 @@ type AppStatus struct {
 	// workloads for (for Helm apps: and Flux applied) since the app was last
 	// paused; 0 while paused.
 	WorkloadGeneration int64 `json:"workloadGeneration,omitempty"`
+	// WellGeneration is the spec generation the app last ran in full with, all
+	// of its parts and its health check, since it was last paused: from then on
+	// it runs for as long as it answers (E-1258).
+	WellGeneration int64 `json:"wellGeneration,omitempty"`
 	// FromCell is what of the settings for the whole cell its pods run with:
 	// what people set since then waits for the night (E-1247).
 	FromCell *FromCell `json:"fromCell,omitempty"`

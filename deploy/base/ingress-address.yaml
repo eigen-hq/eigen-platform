@@ -30,6 +30,9 @@ spec:
         externalTrafficPolicy: Local
         externalIPs: [${CELL_INGRESS_IPS}]
     nodeSelector: {node-role.kubernetes.io/control-plane: "true"}
+    # Without it nobody opens anything, however well the apps run, so it is the
+    # last to go when the machine runs out of memory (priority.yaml, E-1258).
+    priorityClassName: system-node-critical
     # Every request to the cell over HTTPS passes the flood guard below,
     # then the bouncer, which refuses addresses on the cell's ban list and,
     # with AppSec, requests that carry a known attack (E-541).

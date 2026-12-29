@@ -43,6 +43,9 @@ export const faults = (a: App) => (a.phase === "NeedsAttention" || waitsForCert(
  * alone can also mean a failed change on an app that still runs. */
 export const isDown = (a: App) => a.phase === "NeedsAttention" && !isUp(a) && !waitsForCert(a);
 
+/** Runs, but a part of it is missing for long, such as its mail (E-1258). */
+const lacks = (a: App) => a.conditions.some((c) => c.type === "PartsReady" && c.status === "False");
+
 /** Down before it ever ran: a new app whose start failed. Nobody lost anything
  * that worked. */
 const neverRan = (a: App) => isDown(a) && !a.runningVersion;
@@ -103,7 +106,7 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
   if (stuck.length) {
     const one = stuck.length === 1;
     return {
-      lines: [one ? `${name(stuck)} needs a look.` : `${stuck.length} apps need a look.`, fixFor(stuck[0]!) ? "A fix is waiting for your OK." : one ? "A change did not go through; it still runs." : "Changes did not go through; they still run."],
+      lines: [one ? `${name(stuck)} needs a look.` : `${stuck.length} apps need a look.`, fixFor(stuck[0]!) ? "A fix is waiting for your OK." : stuck.some(lacks) ? (one ? "A part of it is missing; it still runs." : "They still run.") : one ? "A change did not go through; it still runs." : "Changes did not go through; they still run."],
       mood: "you",
     };
   }

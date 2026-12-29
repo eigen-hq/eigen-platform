@@ -4576,8 +4576,9 @@ paths:
         and what the operator ran on its own or after an approval (changes,
         their rollbacks, scheduled and manual backups, restore tests), and machines joining
         or leaving the cell. What broke or put data at risk is in it too, once
-        each, from when it began until it was over (E-1038): noticeOutage (an
-        app or a part of the cell did not run), noticeAttack (an app did what
+        each, from when it began until it was over (E-1038): noticeOutage (nobody
+        could use an app, a machine, a part of the platform or, while the
+        entrance was away, any of it), noticeAttack (an app did what
         attackers do) and noticeProblem (something was at risk); one without
         `endedAt` is not over yet. A call is recorded before it runs; one that
         cannot be recorded does not run. A changing call the API refuses a
@@ -17867,7 +17868,7 @@ components:
         actorKind: {type: string, enum: [person, agent, operator, machine]}
         actor: {type: string, description: "The account, cell-operator, or the machine's name."}
         action: {type: string, description: "The API operation (createUser), what the operator ran (update, restart, backup), join or leave of a machine, or what broke or was at risk (noticeOutage, noticeAttack, noticeProblem)."}
-        targets: {type: array, items: {type: string}, description: "What it acted on, as kind/name (app/wiki, user/alice, node/n2), or cell for the cell's settings."}
+        targets: {type: array, items: {type: string}, description: "What it acted on, as kind/name (app/wiki, user/alice, node/n2; part/<name> for a part of the platform, part/entrance for the way into the cell), or cell for the cell's settings."}
         task: {type: string, description: The task an agent or a change acted in.}
         detail: {type: string, description: "What it did in a few words, or why it failed."}
         outcome: {type: string, enum: [succeeded, accepted, failed, rolledBack], description: "Accepted waits for a person's approval, and only as long as it does: afterwards it is how the change ended, failed without a yes. Absent while it runs, or while what broke is not over. One the platform restarted in the middle of ends as failed within minutes, with a detail that says it was disconnected."}
@@ -18515,6 +18516,8 @@ components:
               component: {type: string}
               severity: {type: string, enum: [warn, fail], description: "warn: worth knowing, never degrades the cell."}
               detail: {type: string}
+              gone: {type: boolean, description: "Nothing of it runs, for longer than a restart or an update takes, so nobody can use it; any other failure puts something at risk while the rest goes on (E-1258)."}
+              goneSince: {type: string, format: date-time, description: "Since when nothing of it runs; may be later than `since`."}
               since: {type: string, format: date-time, description: Found since.}
               confirmed: {type: boolean, description: A failure that outlasted its grace.}
               task: {type: string, description: "The diagnose task that took the warning up (E-460): warnings of one cause share it."}

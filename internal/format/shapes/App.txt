@@ -672,6 +672,7 @@ status.vulnerabilities.images[].image string required
 status.vulnerabilities.images[].os string
 status.vulnerabilities.images[].unread string
 status.vulnerabilities.update string
+status.wellGeneration integer
 status.without array
 status.without[] object
 status.without[].message string required

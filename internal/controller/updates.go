@@ -12,7 +12,6 @@ import (
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/log"
@@ -103,7 +102,7 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 		// What is down right now waits for a later look (E-1458): the new
 		// version would take the blame for what broke before it, and one that
 		// went back never comes by itself again.
-		if apimeta.IsStatusConditionFalse(app.Status.Conditions, condReady) {
+		if unwell(app) != nil {
 			continue
 		}
 		if app.Spec.IsAssistant() && cell.CatalogOf(app, deploys.Items, shipped) == nil {

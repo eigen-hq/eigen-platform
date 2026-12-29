@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -30,7 +32,7 @@ const incidentKey = "incident/"
 
 // What the platform noticed, as the record calls it.
 const (
-	noticeOutage  = "noticeOutage"  // an app or a part of the cell did not run
+	noticeOutage  = "noticeOutage"  // nobody could use an app or a part of the cell
 	noticeAttack  = "noticeAttack"  // an app did, or brought, what an attacker does
 	noticeProblem = "noticeProblem" // it ran, but something was at risk
 )
@@ -55,7 +57,11 @@ func (s *Server) recordIncidents(ctx context.Context, done map[string]bool) erro
 	if err != nil {
 		return err
 	}
-	for _, was := range open {
+	back := slices.Clone(open)
+	if err := s.runAgain(ctx, back); err != nil {
+		return err
+	}
+	for i, was := range open {
 		about := aboutOf(was.Key)
 		is, lasts := here[about]
 		delete(here, about)
@@ -63,12 +69,9 @@ func (s *Server) recordIncidents(ctx context.Context, done map[string]bool) erro
 		case was.EndedAt != nil || lasts && !is.counts:
 			continue
 		case !lasts:
-			is.Action, is.EndedAt, is.Outcome = was, &now, store.Succeeded
+			is.Action, is.EndedAt, is.Outcome = was, cmp.Or(back[i].EndedAt, &now), store.Succeeded
 		}
 		is.Key, is.StartedAt, is.Task = was.Key, was.StartedAt, cmp.Or(is.Task, was.Task)
-		if was.Action == noticeOutage {
-			is.Action.Action = noticeOutage // it stays what it was at its worst
-		}
 		if is.EndedAt == nil && is.Action.Action == was.Action && is.Task == was.Task && is.Detail == was.Detail {
 			continue
 		}
@@ -94,14 +97,26 @@ func (s *Server) recordIncidents(ctx context.Context, done map[string]bool) erro
 	return nil
 }
 
-// runAgain ends the outages of apps that run again by now. The record follows
-// up to half a minute later, and until then nobody should read that an app is
-// down which the page beside it shows running (E-1332).
+// runAgain ends the outages of the apps and of the entrance that run again by
+// now. The record follows up to half a minute later, and until then nobody
+// should read that an app is down which the page beside it shows running
+// (E-1332).
 func (s *Server) runAgain(ctx context.Context, list []store.Action) error {
 	for i := range list {
 		a := &list[i]
-		name, ok := strings.CutPrefix(aboutOf(a.Key), "app/")
-		if !ok || a.EndedAt != nil || a.Action != noticeOutage {
+		about := aboutOf(a.Key)
+		name, ok := strings.CutPrefix(about, "app/")
+		if !ok && about != entrance || a.EndedAt != nil || a.Action != noticeOutage {
+			continue
+		}
+		if about == entrance {
+			open, since, err := s.entranceOpen(ctx)
+			if err != nil {
+				return err
+			}
+			if open && since.After(a.StartedAt) {
+				a.EndedAt = &since
+			}
 			continue
 		}
 		var app cellv1.App
@@ -115,6 +130,28 @@ func (s *Server) runAgain(ctx context.Context, list []store.Action) error {
 		}
 	}
 	return nil
+}
+
+// entrance is what an incident of the cell's one way in is about: while it is
+// away nobody opens anything, however well the apps run (E-1258).
+const entrance = "entrance"
+
+// ingressName is its Deployment, named like its Service.
+var ingressName, _, _ = strings.Cut(cell.Ingress, ".")
+
+// entranceOpen says whether the entrance takes people, and since when. One that
+// is not there at all has never been set up.
+func (s *Server) entranceOpen(ctx context.Context) (bool, time.Time, error) {
+	var d appsv1.Deployment
+	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: "kube-system", Name: ingressName}, &d); err != nil {
+		return true, time.Time{}, client.IgnoreNotFound(err)
+	}
+	for _, c := range d.Status.Conditions {
+		if c.Type == appsv1.DeploymentAvailable {
+			return c.Status == corev1.ConditionTrue, c.LastTransitionTime.UTC(), nil
+		}
+	}
+	return true, time.Time{}, nil
 }
 
 func keyOf(about string, since time.Time) string {
@@ -157,9 +194,17 @@ func (s *Server) incidents(ctx context.Context, now time.Time) (map[string]incid
 		note("app/"+a.Name, ready.LastTransitionTime.Time, isDown(a) || !planned && silent(a, ready, now), store.Action{Action: noticeOutage, Targets: []string{"app/" + a.Name},
 			Detail: fmt.Sprintf("%s is down: %s.", titleOf(a), strings.TrimSuffix(why, "."))})
 	}
+	isOpen, since, err := s.entranceOpen(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !isOpen {
+		note(entrance, since, !planned && now.Sub(since) >= restartTakes, store.Action{Action: noticeOutage, Targets: []string{"part/" + entrance},
+			Detail: "Nothing in the cell opens: its entrance does not run."})
+	}
 	for _, f := range st.Findings {
-		if f.Since.IsZero() {
-			continue // a new cell nobody has checked yet
+		if f.Since.IsZero() || f.Gone && f.ID == "workloads/kube-system/"+ingressName {
+			continue // a new cell nobody has checked yet, and the entrance, which stands above
 		}
 		r, a := f.Result, store.Action{Action: noticeProblem, Targets: []string{"cell"}, Task: f.Task}
 		switch {
@@ -173,14 +218,20 @@ func (s *Server) incidents(ctx context.Context, now time.Time) (map[string]incid
 			}
 		case r.Layer == health.Machine && r.Component != "":
 			a.Targets = []string{"node/" + r.Component}
-		}
-		if r.Severity == health.Fail {
-			a.Action = noticeOutage
+		case strings.Count(r.ID, "/") == 2 && strings.HasPrefix(r.ID, "workloads/"):
+			a.Targets = []string{"part/" + r.ID[strings.LastIndexByte(r.ID, '/')+1:]}
 		}
 		a.Detail = health.Headline(r) + "."
 		// What the platform took up: a failure that lasted, or a warning it
-		// gave to an agent or told people of.
-		note(f.ID, f.Since, r.Planned == "" && (f.Confirmed || f.Task != "" || f.Warned != ""), a)
+		// gave to an agent or told people of. While nothing of it runs that is
+		// an outage of its own, no longer than that lasts: what was wrong before
+		// goes on beside it.
+		counts := r.Planned == "" && (f.Confirmed || f.Task != "" || f.Warned != "")
+		note(f.ID, f.Since, counts && !f.Gone, a)
+		if f.Gone {
+			a.Action = noticeOutage
+			note("gone/"+f.ID, f.GoneSince, counts, a)
+		}
 	}
 	if len(alerts.Items) == 0 {
 		return out, nil
@@ -236,7 +287,7 @@ var alertBecame = map[string]string{
 type evidenceIncident struct {
 	// Kind: outage, attack (a sign of one) or warning (something was at risk).
 	Kind string `json:"kind"`
-	// Where is app/<name>, node/<name> or cell.
+	// Where is app/<name>, node/<name>, part/<name> of the platform or cell.
 	Where string     `json:"where"`
 	What  string     `json:"what" said:"mixed"`
 	Began time.Time  `json:"began"`
@@ -295,7 +346,7 @@ func (e *evidencePack) incidentSection() evidenceSection {
 	open := 0
 	for _, i := range e.Incidents {
 		kinds[i.Kind]++
-		if i.Kind == "outage" && strings.HasPrefix(i.Where, "app/") {
+		if i.Kind == "outage" && (strings.HasPrefix(i.Where, "app/") || i.about == entrance) {
 			down += e.lasted(i)
 		}
 		if i.Ended != nil {

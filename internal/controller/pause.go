@@ -88,6 +88,8 @@ func (r *AppReconciler) pause(ctx context.Context, app *cellv1.App, target *back
 	app.Status.MCPEndpoint = ""
 	app.Status.ObservedGeneration, app.Status.WorkloadGeneration = app.Generation, app.Generation
 	app.Status.Phase = cmp.Or(act.phase, cellv1.PhasePaused)
+	app.Status.WellGeneration = 0
+	apimeta.RemoveStatusCondition(&app.Status.Conditions, condParts)
 	if exported {
 		r.condition(app, condReady, true, "Paused", "paused: only its database runs, until the export has its copy")
 	} else if left > 0 {

@@ -386,6 +386,9 @@ func (r *AppReconciler) askAgent(ctx context.Context, app *cellv1.App, act activ
 			}
 			warned = warnedFor(cr)
 		}
+		if unwell(app).Type == condParts {
+			return open(partMissing+since.UTC().Format(cell.Stamp), warned)
+		}
 		return open(healthCause(since), warned)
 	}
 	return nil
@@ -405,6 +408,10 @@ func (r *AppReconciler) diagnosedSince(ctx context.Context, app *cellv1.App) (bo
 
 // healthFails starts the cause of an app whose health fails.
 const healthFails = "health checks fail since "
+
+// partMissing starts the cause of an app that answers while a part of it is
+// missing (runsOn).
+const partMissing = "the app runs, and a part of it is missing since "
 
 // healthCause is the cause of an app whose health fails since then; it
 // names the outage's diagnose task, also when a warning opens it (E-260).
