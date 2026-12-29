@@ -53,7 +53,7 @@ func TestModelsConfig(t *testing.T) {
 	// The gateway takes each route once it was told of it.
 	runs := ""
 	r := &ModelsReconciler{Client: c, Lists: func(context.Context) (string, error) { return runs, nil }}
-	const one = `"providers":[{"name":"anthropic","provider":"anthropic","model":"claude-opus-5-5"}]`
+	const one = `"providers":[{"name":"anthropic","provider":"anthropic","model":"claude-sonnet-5-6"}]`
 	status := func() string {
 		t.Helper()
 		if _, err := r.Reconcile(ctx, ctrl.Request{}); err != nil {
@@ -67,10 +67,10 @@ func TestModelsConfig(t *testing.T) {
 		return cm.Data["models.json"]
 	}
 	// The gateway has yet to take the route: no agent takes a task before.
-	if got := status(); got != `{"configured":false,"pending":true,"model":"anthropic/claude-opus-5-5",`+one+`}` {
+	if got := status(); got != `{"configured":false,"pending":true,"model":"anthropic/claude-sonnet-5-6",`+one+`}` {
 		t.Errorf("before it took the route: %s", got)
 	}
-	if got := status(); got != `{"configured":true,"model":"anthropic/claude-opus-5-5",`+one+`}` {
+	if got := status(); got != `{"configured":true,"model":"anthropic/claude-sonnet-5-6",`+one+`}` {
 		t.Errorf("once it took it: %s", got)
 	}
 	// A new key is a new route too: until the gateway took it, it holds the
@@ -84,7 +84,7 @@ func TestModelsConfig(t *testing.T) {
 	if err := c.Update(ctx, &llm); err != nil {
 		t.Fatal(err)
 	}
-	if got := status(); got != `{"configured":false,"pending":true,"model":"anthropic/claude-opus-5-5",`+one+`}` {
+	if got := status(); got != `{"configured":false,"pending":true,"model":"anthropic/claude-sonnet-5-6",`+one+`}` {
 		t.Errorf("new key: %s", got)
 	}
 	status()
@@ -183,7 +183,7 @@ func TestModelsConfig(t *testing.T) {
 	if err := c.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: "cell-models-status"}, &cm); err != nil {
 		t.Fatal(err)
 	}
-	if got := cm.Data["models.json"]; got != `{"configured":true,"model":"anthropic/claude-opus-5-5",`+one+`}` || strings.Contains(got, providerKey) {
+	if got := cm.Data["models.json"]; got != `{"configured":true,"model":"anthropic/claude-sonnet-5-6",`+one+`}` || strings.Contains(got, providerKey) {
 		t.Errorf("status %s", got)
 	}
 	set := &corev1.Secret{}

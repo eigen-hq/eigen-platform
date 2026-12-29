@@ -2656,7 +2656,7 @@ export function cell(now: number, domain: string): Cell {
     webAccess: { enabled: true },
     roundsEvery: "week",
     offers: {
-      anthropic: { usual: "claude-opus-5-5", models: chats([["claude-haiku-5-5", 0.1, 0.5], ["claude-opus-5-5", 4, 20], ["claude-sonnet-5-5", 2, 10], ["claude-fable-5-2", 8, 40], ["claude-haiku-4-5-20251001", 1, 5]]) },
+      anthropic: { usual: "claude-sonnet-5-6", models: chats([["claude-haiku-5-5", 0.1, 0.5], ["claude-opus-5-6", 4, 20], ["claude-sonnet-5-6", 2, 10], ["claude-fable-5-2", 8, 40], ["claude-haiku-4-5-20251001", 1, 5]]) },
       openai: { usual: "gpt-6-sol", models: [...chats([["gpt-6-luna", 0.1, 0.5], ["gpt-6-sol", 2, 10], ["gpt-6-astra", 10, 50]]), { name: "text-embedding-3-small", kind: "embedding" as const, input: 0.02, output: 0 }] },
       openrouter: { usual: "", models: chats([["openai/gpt-6-luna", 0.1, 0.5], ["openai/gpt-6-sol", 2, 10], ["anthropic/claude-haiku-5-5", 0.1, 0.5], ["anthropic/claude-opus-5-5", 4, 20], ["google/gemini-3-flash", 0.3, 2.5], ["google/gemini-3-pro", 2, 12], ["mistralai/mistral-small-4", 0.1, 0.3], ["mistralai/mistral-large-3", 0.5, 1.5]]) },
     },
