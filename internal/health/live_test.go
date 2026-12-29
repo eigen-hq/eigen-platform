@@ -41,13 +41,22 @@ func TestLiveDiskGrowth(t *testing.T) {
 		"a log without end since the morning":        {func(ago float64) float64 { return 48 + 20*max(0, 0.6-ago) }, true},
 		"14 GiB of images nothing uses, and a burst": {func(ago float64) float64 { return 56 + 4*since(ago, 0.4, 0.4) }, false},
 	}
+	// What else a machine has mounted says nothing of its disk: the boot
+	// partition, an app's full volume, and one larger than the disk it lies on (E-1254).
+	type filesystem struct {
+		device     string
+		used, size float64
+	}
+	others := []filesystem{{"/dev/sda15", 0.01, 0.24}, {"/dev/longhorn/pvc-full", 0.95, 1}, {"/dev/longhorn/pvc-large", 1, 200}}
 	now := time.Now().Truncate(time.Minute)
 	var b strings.Builder
 	for name, c := range courses {
 		for at := now.AddDate(0, 0, -20); !at.After(now); at = at.Add(5 * time.Minute) {
 			ms, used := at.UnixMilli(), min(size, c.holds(now.Sub(at).Hours()/24))
-			fmt.Fprintf(&b, "container_fs_usage_bytes{id=\"/\",device=\"/dev/sda1\",node=%q} %d %d\n", name, int64(used*gib), ms)
-			fmt.Fprintf(&b, "container_fs_limit_bytes{id=\"/\",device=\"/dev/sda1\",node=%q} %d %d\n", name, int64(size*gib), ms)
+			for _, d := range append(others, filesystem{"/dev/sda1", used, size}) {
+				fmt.Fprintf(&b, "container_fs_usage_bytes{id=\"/\",device=%q,node=%q} %d %d\n", d.device, name, int64(d.used*gib), ms)
+				fmt.Fprintf(&b, "container_fs_limit_bytes{id=\"/\",device=%q,node=%q} %d %d\n", d.device, name, int64(d.size*gib), ms)
+			}
 			if strings.Contains(name, "images") {
 				fmt.Fprintf(&b, "cell_disk_unused_images_bytes{node=%q} %d %d\n", name, int64(14*gib), ms)
 			}
