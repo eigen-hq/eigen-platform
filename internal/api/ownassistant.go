@@ -376,6 +376,11 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 	default:
 		out.State, out.Why = "starting", "It starts, which takes a few minutes the first time. It writes you as soon as it runs."
 	}
+	if out.State == "running" && !out.Reached {
+		s.talkFine.Store(string(a.UID), s.now())
+	} else {
+		s.talkFine.Delete(string(a.UID))
+	}
 	return out, nil
 }
 

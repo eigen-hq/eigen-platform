@@ -498,6 +498,9 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 		if err != nil && (mapped(a) || a.Spec.Owner == c.Username || !aboutOne(err)) {
 			return err
 		}
+		if ok && a.Spec.IsAssistant() {
+			return errorf(http.StatusConflict, "%s is your own assistant | You write to it by mail or on your start page. | Write to it.", now.called(a))
+		}
 		if ok {
 			return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", now.called(a), a.Status.URL)
 		}

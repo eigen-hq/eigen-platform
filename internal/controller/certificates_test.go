@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -91,6 +92,91 @@ func hiddenCopy(t *testing.T, name string, spec cellv1.AppSpec) []corev1.EnvVar 
 		}
 	}
 	return d.Spec.Template.Spec.Containers[0].Env
+}
+
+// Nobody opens a person's own assistant at an address, so it needs none to
+// run: no certificate it could wait for, no route and no login in front. One
+// that had them from before loses them and runs on (E-1629).
+func TestAssistantHasNoAddress(t *testing.T) {
+	ctx := context.Background()
+	mail := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: map[string]string{"domain": "firma.example"}}
+	if err := k8s.Create(ctx, mail); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = k8s.Delete(ctx, mail) })
+	spec := plainSpec("mika")
+	spec.Owner, spec.Assistant, spec.Access.Auth.Mode = "ada", &cellv1.AssistantSettings{}, "proxy"
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "mika"}, Spec: spec}
+	if err := k8s.Create(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { removeApp(t, app) })
+	healthy.Store(app.Name, true)
+	ns := Namespace(app.Name)
+	kubelet(t, ns, app.Name)
+	ready := func() error {
+		if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil {
+			return err
+		}
+		if app.Status.Phase != cellv1.PhaseReady || app.Status.ObservedGeneration != app.Generation {
+			return fmt.Errorf("phase %s %+v", app.Status.Phase, app.Status.Conditions)
+		}
+		return nil
+	}
+	eventually(t, ready)
+	bare := func() error {
+		if app.Status.URL != "" {
+			return fmt.Errorf("address %s", app.Status.URL)
+		}
+		if _, err := get(ctx, gvkCertificate, ns, app.Name+"-tls"); !apierrors.IsNotFound(err) {
+			return fmt.Errorf("certificate: %v", err)
+		}
+		var ings networkingv1.IngressList
+		if err := k8s.List(ctx, &ings, client.InNamespace(ns)); err != nil || len(ings.Items) != 0 {
+			return fmt.Errorf("routes: %v %d", err, len(ings.Items))
+		}
+		if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: loginProxy}, &appsv1.Deployment{}); !apierrors.IsNotFound(err) {
+			return fmt.Errorf("login proxy: %v", err)
+		}
+		return nil
+	}
+	if err := bare(); err != nil {
+		t.Error(err)
+	}
+	var np networkingv1.NetworkPolicy
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: appNetwork}, &np); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range np.Spec.Ingress[0].From {
+		if p.NamespaceSelector != nil && p.NamespaceSelector.MatchLabels[corev1.LabelMetadataName] == "kube-system" {
+			t.Errorf("the ingress reaches it: %+v", np.Spec.Ingress)
+		}
+	}
+
+	// As the version before left it.
+	before := ingress(app, "mika.example.com", app.Name, nil, "", nil, cell.UnderAttack{}, false)
+	before = append(before, loginProxyObjects(app, "mika.example.com", "", "auth.example.com")...)
+	for _, o := range before {
+		if _, err := serverApply(ctx, k8s, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	was := app.DeepCopy()
+	app.Status.URL = "https://mika.example.com"
+	if err := k8s.Status().Patch(ctx, app, client.MergeFrom(was)); err != nil {
+		t.Fatal(err)
+	}
+	was = app.DeepCopy()
+	app.Spec.Assistant.QuietFrom = "21:00"
+	if err := k8s.Patch(ctx, app, client.MergeFrom(was)); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() error {
+		if err := ready(); err != nil {
+			return err
+		}
+		return bare()
+	})
 }
 
 // A removed app's certificate waits for its next installation,

@@ -21,9 +21,9 @@ import (
 
 // proxied tells whether the login proxy stands in front of the app: its
 // reach puts the cell login there (E-528), or it waits for its setup
-// (E-420).
+// (E-420). An assistant has no address to stand in front of (E-1629).
 func proxied(app *cellv1.App) bool {
-	return app.Spec.CellLogin() || app.Spec.Guarded() || app.Spec.RulesSignIn()
+	return !app.Spec.IsAssistant() && (app.Spec.CellLogin() || app.Spec.Guarded() || app.Spec.RulesSignIn())
 }
 
 // setupClient is the login client of the proxy in front of an app with a

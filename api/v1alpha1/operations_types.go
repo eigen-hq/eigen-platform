@@ -881,6 +881,12 @@ func (a *App) Hidden() bool {
 	return a.Spec.CopyOf != nil && a.Labels[LabelRestoreTest] != ""
 }
 
+// Unaddressed tells whether nobody opens the app at an address, so it gets
+// no route, no certificate and no login in front of it: a restore test's
+// copy, and a person's own assistant, which its person reaches by mail and
+// through the API alone (E-1629).
+func (a *App) Unaddressed() bool { return a.Hidden() || a.Spec.IsAssistant() }
+
 // DatabaseName is the name of the app's PostgreSQL database and of its
 // owner: its source's for a copy of company data (E-493), else the one of
 // the app whose backups it reads.

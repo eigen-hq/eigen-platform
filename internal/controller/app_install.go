@@ -730,7 +730,7 @@ func (p *installPass) service(ctx context.Context) (string, error) {
 	if p.svc, err = serviceName(p.app, p.data); err != nil {
 		return err.Error(), nil
 	}
-	if p.app.Hidden() {
+	if p.app.Unaddressed() {
 		return "", nil
 	}
 	return "", ensureACMEAccount(ctx, p.Client, p.cfg, p.host)
@@ -875,10 +875,17 @@ func (p *installPass) routeObjects(ctx context.Context) ([]client.Object, error)
 			return nil, err
 		}
 	}
-	if p.app.Hidden() {
-		// Nobody opens a restore test's copy: no route, no certificate and
-		// no login in front of it (E-476).
+	if p.app.Unaddressed() {
+		// No route, no certificate and no login in front of it (E-476).
 		objs = nil
+	}
+	if p.app.Spec.IsAssistant() {
+		// One from before E-1629 had an address.
+		for _, o := range []client.Object{&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: p.ns, Name: p.app.Name}}, obj(gvkCertificate, p.ns, p.app.Name+"-tls")} {
+			if err := p.deleteOwn(ctx, o); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return objs, nil
 }
@@ -967,7 +974,10 @@ func (p *installPass) settle(ctx context.Context) (string, error) {
 	if err := p.release(ctx, hostLabel, p.app.Name, keep...); err != nil {
 		return "", err
 	}
-	if !p.app.Hidden() {
+	switch {
+	case p.app.Spec.IsAssistant():
+		p.app.Status.URL = ""
+	case !p.app.Hidden():
 		p.app.Status.URL = "https://" + p.addr
 	}
 	if c := findKind(p.published, "Certificate"); c != nil {

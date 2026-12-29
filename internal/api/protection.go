@@ -594,7 +594,7 @@ func (s *Server) setUnderAttack(w http.ResponseWriter, r *http.Request, c *Calle
 		return err
 	}
 	title := titleOf(app)
-	if app.Hidden() || app.Block() || app.Spec.Access.Subdomain == "" {
+	if app.Unaddressed() || app.Block() || app.Spec.Access.Subdomain == "" {
 		return &Error{Status: http.StatusConflict, Code: "attack-no-web", Msg: title + " has no web address",
 			Detail: "Only visitors of a web address can be checked."}
 	}
