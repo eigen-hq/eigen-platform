@@ -1,7 +1,7 @@
 ---
 title: "Sehen, wie deine Apps zusammenhängen"
 summary: "Ein Bild der ganzen Plattform: was sie von außen erreicht, die Anmeldung, deine Apps, die Dienste, die sie sich teilen, welche App welche nutzt und wie viel über jede Linie ging."
-english: 4b54cc02aa30
+english: 44b8161f9b0c
 ---
 
 Die Karte, `https://console.{{domain}}/map`, zeigt die ganze Plattform auf einer Seite. Oben ist die Welt: das Internet, das Netz deiner Firma, die KI-Anbieter, die Mailwelt und der Ort, an den deine Backups gehen, soweit ihr sie nutzt. Darunter die Anmeldung, durch die alle kommen, dann deine Apps, und unten die Dienste, die sie sich teilen: Datenbanken, Speicher, Mail, KI, Wissen und die Tools für Agenten und Assistenten.
