@@ -29,6 +29,7 @@ import (
 type talkProgram struct {
 	sync.Mutex
 	status, denied string
+	self           bool // it wrote one by itself
 	runs           []string
 	messages       string
 	asked          []string
@@ -73,6 +74,10 @@ func (p *talkProgram) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		out(`{"status":"` + p.status + `","pending_controls":` + pending + `}`)
 	case strings.HasSuffix(path, "/messages"):
 		out(`{"data":[` + p.messages + `]}`)
+	case path == "/api/sessions" && p.self:
+		out(`{"data":[{"id":"talk-0selfaaaaaaaaaaa","title":"Weber moved the call","last_active":1798452626.2}]}`)
+	case path == "/api/sessions/talk-0selfaaaaaaaaaaa":
+		out(`{"session":{"id":"talk-0selfaaaaaaaaaaa","title":"Weber moved the call","started_at":1798452620.6}}`)
 	case path == "/api/sessions":
 		out(`{"data":[{"id":"api_1","title":"not ours"},{"id":"` + p.runs[0] + `","title":"Weber","last_active":1798452626.2}]}`)
 	case len(p.runs) > 0 && path == "/api/sessions/"+p.runs[0]:
@@ -203,6 +208,22 @@ func TestMyTalks(t *testing.T) {
 	if code, _ = h.do("GET", talks+"/api_1", "none", nil); code != 404 {
 		t.Errorf("a conversation of something else: %d", code)
 	}
+
+	// What it wrote by itself is a conversation too: it began it, and the note
+	// that tells its program so is not shown.
+	p.Lock()
+	was := p.messages
+	p.self, p.messages = true, `{"role":"user","content":"[System note: nobody asked you]","timestamp":1798452620},{"role":"assistant","content":"At 4 pm now.","timestamp":1798452621}`
+	p.Unlock()
+	if code, body = h.do("GET", talks, "none", nil); code != 200 || field(body.([]any)[0], "unasked") != true {
+		t.Errorf("what it wrote by itself, listed: %d %v", code, body)
+	}
+	if code, body = h.do("GET", talks+"/talk-0selfaaaaaaaaaaa", "none", nil); code != 200 || field(body, "unasked") != true || len(field(body, "entries").([]any)) != 1 || !strings.Contains(fmt.Sprint(body), "At 4 pm now.") {
+		t.Errorf("what it wrote by itself: %d %v", code, body)
+	}
+	p.Lock()
+	p.self, p.messages = false, was
+	p.Unlock()
 
 	// Nobody else: not an admin, not an app, not an agent, not itself.
 	n := len(p.asked)

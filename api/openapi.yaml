@@ -17326,6 +17326,7 @@ components:
         id: {type: string}
         title: {type: string}
         at: {type: string, format: date-time, description: When something was last said.}
+        unasked: {type: boolean, description: "The assistant began it, with something it wrote by itself, such as the morning brief (E-1625)."}
         state: {type: string, enum: [running, done, failed, stopped], description: "running: it works on an answer; else how the last one ended."}
         why: {type: string, description: Why the last answer failed.}
         queued: {type: array, items: {type: string}, description: What the person said that it reads next.}

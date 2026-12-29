@@ -443,7 +443,7 @@ func TestAssistantMail(t *testing.T) {
 		t.Fatal(err)
 	}
 	if a["client"] != keycloak.AssistantPrefix+"assistant-ada" || a["mcpUrl"] != "https://mcp.cell.example/mcp" || a["person"] != "ada@home.example" ||
-		a["allowed"] != "ada@home.example,ada@example.com" || a["personName"] != "Ada Lovelace" || a["name"] == "" || a["briefCron"] != "30 6 * * 1-5" || a["quietFrom"] != "20:00" || a["language"] != "de" {
+		a["allowed"] != "ada@home.example,ada@example.com" || a["personName"] != "Ada Lovelace" || a["name"] == "" || a["briefCron"] != "30 6 * * 1-5" || a["dayCron"] != "30 10,13 * * 1-5" || a["quietFrom"] != "20:00" || a["language"] != "de" {
 		t.Fatalf("assistant data: %v", a)
 	}
 	raw, err := os.ReadFile("../../catalog/hermes/manifest.yaml")
@@ -488,5 +488,20 @@ func TestAssistantMail(t *testing.T) {
 	r.People = fakePeople{{Username: "ada", Email: `ada"@home.example`}}
 	if _, _, err := r.ensureMail(ctx, app); err == nil || !strings.Contains(err.Error(), "person's account") {
 		t.Errorf("quote in the address: %v", err)
+	}
+}
+
+// It looks through the day between its quiet hours, and on the day it began (E-1624).
+func TestDayCron(t *testing.T) {
+	for _, c := range [][3]string{
+		{"20:00", "07:00", "0 11,14 * * 1-5"},
+		{"14:00", "08:30", "30 12 * * 1-5"},
+		{"10:00", "09:00", ""},
+		{"06:00", "18:00", "0 22 * * 1-5"},
+		{"00:00", "00:00", "0 4,7 * * 1-5"},
+	} {
+		if got := dayCron(c[0], c[1]); got != c[2] {
+			t.Errorf("quiet from %s to %s: %q, want %q", c[0], c[1], got, c[2])
+		}
 	}
 }

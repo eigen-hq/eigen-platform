@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: a7f58e38efb6
+english: ecba5a5ab736
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -33,14 +33,20 @@ Per Mail schreibst du an seine Adresse, von der Mailadresse in deinem Konto oder
 - „Was habe ich letzte Woche versprochen?“
 - „Vergleiche drei Anbieter für unsere Handys, mit Preisen.“ Er liest sich im Web ein und empfiehlt einen, mit Quellen.
 - „Mach aus dieser Preisliste ein Angebot für Weber, als PDF.“ Er erstellt die Datei, und du lädst sie aus seiner Antwort herunter. Das geht mit PDF, Word, Excel und PowerPoint.
+- „Wie lief unser Umsatz dieses Jahr?“ Wo Zahlen es besser sagen, zeigt er in der Antwort ein Diagramm. Klicke darauf, um es zu behalten.
 - „Finde für Freitagabend einen Tisch für vier in der Nähe vom Büro.“ Er sucht, wählt einen aus und fragt dich, bevor er bucht.
+- „Sag mir, wenn Weber antwortet“ oder „wenn der Flug nach Lissabon unter 200 Euro kostet“. Er sieht immer wieder nach und meldet sich einmal.
 - „Lass die Newsletter aus meiner Mail am Morgen weg.“ Daran hält er sich ab dann.
 
 Er arbeitet über die MCP-Adresse der Plattform und kann deshalb nutzen, was du nutzen darfst: die Tools deiner Apps, was andere im Wissen mit dir geteilt haben, diese Anleitung, Software anfragen und IT-Probleme an die Agenten abgeben. Er sucht im Web, liest dort Seiten und verlinkt, worauf sich eine Antwort stützt (Anleitung: Agenten im Web suchen lassen).
 
 Auf der Plattform hat er einen eigenen Computer mit Internet und Browser. Dort rechnet er, führt Programme aus und arbeitet auf Websites: Er füllt ein Formular aus oder bereitet eine Buchung bis zum letzten Schritt vor. Solange er auf einer Website arbeitet, zeigt dir „Zusehen“ im Gespräch auf deiner Startseite seinen Bildschirm.
 
-Verlangt eine Website eine Anmeldung, machst du sie selbst: Klicke dort auf „Übernehmen“, melde dich an und klicke auf „Fertig“, dann macht er weiter. Solange wartet er und sieht nicht, was du eingibst. Der Browser bleibt angemeldet, beim nächsten Mal kommt er ohne dich hinein.
+Verlangt eine Website eine Anmeldung, machst du sie selbst: Klicke dort auf „Übernehmen“, melde dich an und klicke auf „Fertig“, dann macht er weiter. Auf dem Handy passt sich die Website an dein Display an. Solange wartet er und sieht nicht, was du eingibst. Der Browser bleibt angemeldet, beim nächsten Mal kommt er ohne dich hinein.
+
+An Arbeitstagen sieht er noch zweimal nach, bei der üblichen Ruhezeit um 11:00 und um 14:00 Uhr. Für neue Mails, die eine Antwort brauchen, liegt dann ein Entwurf bereit. Er schreibt dir nur, was nicht bis zum nächsten Morgen warten kann, zum Beispiel wenn ein Termin verschoben wurde.
+
+Was er dir von selbst schreibt, kommt als Mail und steht als Gespräch auf deiner Startseite. Antworte, wo es dir passt.
 
 Was auf der Plattform auf dein Ja wartet, steht auch in seinem Überblick am Morgen. Die eigene Mail der Plattform dazu entfällt, du hörst es also nur einmal. Er schreibt dir in deiner Sprache (Anleitung: Deine Sprache wählen). In deiner Ruhezeit, 20:00 bis 7:00 Uhr, wenn du nichts änderst, fängt er nichts von selbst an. Was du für eine bestimmte Uhrzeit geplant hast, läuft trotzdem.
 

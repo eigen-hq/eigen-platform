@@ -72,5 +72,10 @@ for _ in $(seq 24); do rest=$(held); [ "$rest" -lt 200 ] && break; sleep 5; done
 [ "$rest" -lt 200 ] || { echo "FAIL it holds $rest MB with nothing to do, $work MB at work"; docker exec "$N-computer" ps -eo rss,args | cut -c1-120; exit 1; }
 echo "ok   its memory: $work MB at work with $pages pages, $rest MB at rest"
 
+py /computer.py watch "$SITE" "$TITLE"
+front=$(docker exec "$N-computer" sh -c 'curl -s "http://127.0.0.1:$(head -n1 ~/.hermes/bot-desktop/browser-profile/DevToolsActivePort)/json/list"' | grep -m1 '"url"')
+[[ "$front" == *"$SITE"* ]] || { echo "FAIL after its rest the browser shows: $front"; exit 1; }
+echo "ok   the page it had open is back in front"
+
 docker stop -t 1 "$N-computer" >/dev/null
 py /computer.py without "$SITE" "$TITLE"

@@ -291,6 +291,7 @@ function ownView(): Own {
 // What their assistant does by itself, remembers and has as files (E-1615).
 let routines: S["Routine"][] = [
   { id: "r1", name: "Morning brief", task: "Write your person their morning brief.", schedule: "0 7 * * 1-5", paused: false, last: new Date(Date.now() - 6 * 3_600_000).toISOString() },
+  { id: "r3", name: "Through the day", task: "Look at what came for your person.", schedule: "0 11,14 * * 1-5", paused: false },
   { id: "r2", name: "Weekly review", task: "Write your person their weekly review.", schedule: "0 15 * * 5", paused: false },
   { id: "r3", name: "Unpaid invoices", task: "List the invoices nobody paid and draft a reminder for each.", schedule: "0 9 1 * *", paused: true },
 ];

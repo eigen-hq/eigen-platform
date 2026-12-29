@@ -170,9 +170,7 @@ func leave(s ssh.Session, cmd *exec.Cmd) {
 	if err != nil && code == 0 && !errors.Is(err, exec.ErrWaitDelay) {
 		code = 1
 	}
-	if code != 0 && memory > 0 {
-		_, _ = io.WriteString(s.Stderr(), outOfMemory(memory))
-	}
+	_, _ = io.WriteString(s.Stderr(), outOfMemory(memory, code))
 	_ = s.Exit(code)
 }
 

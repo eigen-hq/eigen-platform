@@ -35,9 +35,10 @@ func watchMemory(limit int64) {
 	}
 }
 
-// outOfMemory is said to whoever's program ended because of it.
-func outOfMemory(limit int64) string {
-	if time.Since(time.Unix(0, ranOut.Load())) > 5*time.Second {
+// outOfMemory is said to whoever's program ended because of it, never to one
+// that went on: somebody may read its answer as it is.
+func outOfMemory(limit int64, code int) string {
+	if limit == 0 || code != 128+int(syscall.SIGKILL) || time.Since(time.Unix(0, ranOut.Load())) > 5*time.Second {
 		return ""
 	}
 	return fmt.Sprintf("This computer has %d MB of memory, and they were used up. The program that held the most was ended. Work through it in smaller pieces.\n", limit>>20)
