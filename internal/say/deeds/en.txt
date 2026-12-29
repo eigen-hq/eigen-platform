@@ -13,6 +13,10 @@ addModelKey
   Create a key for the AI models
 addMyCompany
   Put another company on your own list
+addMyFigure
+  Give your assistant a figure of your own
+addMyFigureScene
+  Teach the figure of your assistant something new
 adjustDeploy
   Adjust the setup of {on}
   Adjust the setup of the cell
@@ -90,6 +94,8 @@ checkReach
   Check who reaches the cell
 checkTodo
   Check what a person did
+chooseMyFigure
+  Change how your assistant looks
 chooseSwitchover
   Choose who moves along
 claimTask
@@ -193,6 +199,10 @@ deleteFind
 deleteGroup
   Delete {on}
   Delete a group
+deleteMyFigure
+  Delete a figure of your assistant
+deleteMyFigureScene
+  Take something away that the figure of your assistant does
 deleteNote
   Forget a note
 deleteTask
@@ -500,6 +510,8 @@ restorePromise
 resumeUpdate
   Let the update of {on} go ahead
   Let the update of the cell go ahead
+retryMyFigure
+  Go on making a figure of your assistant
 runAppCommand
   Run a command in {on}
   Run a command in the cell

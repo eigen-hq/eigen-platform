@@ -255,6 +255,11 @@ type Server struct {
 	// Attachments keeps the files people send to agents (E-209); nil
 	// answers 503.
 	Attachments Attachments
+	// Figures keeps how people's assistants look (E-1720). Studio makes them
+	// and books the cost on account; nil, or none for it: the cell has no AI
+	// for pictures and films.
+	Figures Figures
+	Studio  func(ctx context.Context, account string) (Studio, error)
 	// Finds keeps what the malware scanner found (E-471); nil answers 503.
 	Finds Quarantine
 	// MailAddress is where a released mail goes; empty means the cell's own

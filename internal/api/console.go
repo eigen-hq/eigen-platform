@@ -213,7 +213,7 @@ func (s *Server) servePage(w http.ResponseWriter, r *http.Request, files fs.FS) 
 	}
 	h := w.Header()
 	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; "+
-		"connect-src 'self' "+s.Console.AuthOrigin+"; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		"connect-src 'self' blob: "+s.Console.AuthOrigin+"; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
 	// The next visit asks for HTTPS by itself, so nobody on the way can answer

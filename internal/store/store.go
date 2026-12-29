@@ -431,6 +431,21 @@ var migrations = []string{
 	// table from what nobody meant to put there.
 	`alter table context_entries drop constraint context_entries_body_check,
 		add constraint context_entries_body_check check (octet_length(body) <= 100000)`,
+	// The figures people made or brought for their assistants (E-1720).
+	`create table figures (
+		id text primary key,
+		person_id text not null,
+		doc jsonb not null,
+		making boolean not null default false,
+		at timestamptz not null default now());
+	create index figures_person on figures (person_id, at desc);
+	create table figure_files (
+		figure text not null references figures (id) on delete cascade,
+		name text not null,
+		media_type text not null,
+		size bigint not null,
+		data bytea not null,
+		primary key (figure, name))`,
 	// The pictures and films the cell had made (E-1731), for a week.
 	`create table made (
 		id text primary key,
@@ -988,9 +1003,11 @@ type Memory struct {
 	files    []memFile
 	made     []memMade
 	finds    []memFind
-	headers  []memHeader
-	past     []Past
-	kept     map[string]Kept
+	// figures are what people's assistants look like (E-1720).
+	figures []memFigure
+	headers []memHeader
+	past    []Past
+	kept    map[string]Kept
 	// sh is what every API pod reads alike (E-620).
 	sh memShared
 	// cell is the cell the database belongs to (AdoptCell).

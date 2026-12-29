@@ -940,6 +940,33 @@ Answers what the caller's own assistant laid ready
 Takes a piece of work off the list
   Nimmt eine Arbeit von der Liste
 
+Picks how the caller's own assistant looks: one it comes with (`set`), its colour (`hue`), or one of their own (`own`, the id of a figure; empty takes it off)
+  Wählt, wie der eigene Assistent aussieht: eine mitgelieferte Figur (`set`), ihre Farbe (`hue`) oder eine eigene (`own`, die id einer Figur; leer nimmt sie ab)
+
+A new figure for the caller's own assistant, from whatever they have
+  Eine neue Figur für den eigenen Assistenten, aus allem, was jemand hat
+
+Deletes one of the caller's own figures with its films
+  Löscht eine eigene Figur mit ihren Videos
+
+deletes the figure for good
+  löscht die Figur endgültig
+
+Goes on where the making of a figure stopped
+  Macht weiter, wo das Erstellen einer Figur stehen blieb
+
+A file of one of the caller's own figures: `file`, `still` or the name of one of its scenes, as the figure names them
+  Eine Datei einer eigenen Figur: `file`, `still` oder der Name einer Szene, wie die Figur sie nennt
+
+Has a figure made from a picture or words do something new now and then
+  Lässt eine aus einem Bild oder aus Worten erstellte Figur ab und zu etwas Neues tun
+
+Takes away something a figure does now and then
+  Entfernt etwas, das eine Figur ab und zu tut
+
+deletes the scene for good
+  löscht die Szene endgültig
+
 Gives the caller's own assistant a file, 9 MB at most
   Gibt dem eigenen Assistenten eine Datei, höchstens 9 MB
 

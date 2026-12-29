@@ -13,6 +13,10 @@ addModelKey
   Einen Schlüssel für die KI-Modelle erstellen
 addMyCompany
   Eine weitere Firma in die eigene Liste setzen
+addMyFigure
+  Dem eigenen Assistenten eine eigene Figur geben
+addMyFigureScene
+  Etwas Neues zur Figur des eigenen Assistenten hinzufügen
 adjustDeploy
   Die Einrichtung von {on} anpassen
   Die Einrichtung von der Plattform anpassen
@@ -90,6 +94,8 @@ checkReach
   Die Erreichbarkeit von der Plattform prüfen
 checkTodo
   Die Aufgabe einer Person prüfen
+chooseMyFigure
+  Das Aussehen des eigenen Assistenten ändern
 chooseSwitchover
   Die Auswahl für den Umzug treffen
 claimTask
@@ -193,6 +199,10 @@ deleteFind
 deleteGroup
   {on} löschen
   Eine Gruppe löschen
+deleteMyFigure
+  Eine Figur des eigenen Assistenten löschen
+deleteMyFigureScene
+  Etwas von der Figur des eigenen Assistenten entfernen
 deleteNote
   Eine Notiz vergessen
 deleteTask
@@ -500,6 +510,8 @@ restorePromise
 resumeUpdate
   Das Update von {on} fortsetzen
   Das Update von der Plattform fortsetzen
+retryMyFigure
+  Das Erstellen einer Figur des eigenen Assistenten fortsetzen
 runAppCommand
   Einen Befehl in {on} ausführen
   Einen Befehl in der Plattform ausführen

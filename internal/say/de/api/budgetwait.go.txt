@@ -1,6 +1,3 @@
-The AI budget for this month is used up
-  Das KI-Budget für diesen Monat ist aufgebraucht
-
 The agent {name} has used up its budget for this month
   Der Agent {name} hat sein Budget für diesen Monat aufgebraucht
 

@@ -62,6 +62,7 @@ type personData struct {
 	AIUse     []personAIUse  `json:"aiUse"`
 	AppKeys   []appKeyView   `json:"appKeys"`
 	Tools     []myToolView   `json:"tools"`
+	Figures   []personFigure `json:"figures"`
 
 	// apps are the apps that may hold more of them, by title.
 	apps []string
@@ -73,6 +74,19 @@ type personLeftOut struct {
 	Notes         int `json:"notes"`
 	Knowledge     int `json:"knowledge"`
 	Companies     int `json:"companies"`
+}
+
+// personFigure is a figure of theirs for their assistant; Files are where the
+// package has what they brought and what was made of it.
+type personFigure struct {
+	Name   string    `json:"name"`
+	About  string    `json:"about,omitempty"`
+	Wishes []string  `json:"wishes,omitempty"`
+	At     time.Time `json:"at"`
+	Files  []string  `json:"files"`
+
+	id    string
+	names []string
 }
 
 type personAccount struct {
@@ -251,7 +265,7 @@ func (s *Server) gatherPerson(ctx context.Context, c *Caller, u *keycloak.User) 
 	}
 	d := &personData{Format: personFormat, Cell: s.Domain, GeneratedAt: s.now().UTC().Truncate(time.Second), GeneratedBy: c.Username,
 		SignIns: []personSignIn{}, Conversations: []personTalk{}, Notes: []store.Note{}, Knowledge: []store.ContextEntry{}, Ratings: []personRating{}, Promises: []store.Promise{},
-		Requests: []myRequest{}, Devices: []DeviceView{}, Actions: []store.Action{}, OnAccount: []store.Action{}, AIUse: []personAIUse{}, AppKeys: []appKeyView{}, Tools: []myToolView{}}
+		Requests: []myRequest{}, Devices: []DeviceView{}, Actions: []store.Action{}, OnAccount: []store.Action{}, AIUse: []personAIUse{}, AppKeys: []appKeyView{}, Tools: []myToolView{}, Figures: []personFigure{}}
 	if !own {
 		// Where else somebody works is no admin's business (E-1420).
 		d.LeftOut = &personLeftOut{Companies: len(u.Companies)}
@@ -290,6 +304,7 @@ func (s *Server) gatherPerson(ctx context.Context, c *Caller, u *keycloak.User) 
 		}
 		return err
 	})
+	read(func() (err error) { d.Figures, err = s.personFigures(gctx, u.UID); return err })
 	read(func() error {
 		now, err := s.requestsNow(gctx)
 		if err != nil {
@@ -741,6 +756,24 @@ func (s *Server) packPerson(ctx context.Context, d *personData, lang string) ([]
 			return nil, err
 		}
 	}
+	for i := range d.Figures {
+		f := &d.Figures[i]
+		for _, name := range f.names {
+			x, body, err := s.Figures.FigureFile(ctx, d.Account.ID, f.id, name)
+			if errors.Is(err, store.ErrNoFigure) {
+				continue // made from words, or deleted meanwhile
+			}
+			if err != nil {
+				return nil, upstream(http.StatusServiceUnavailable, err, "Your data is not together yet: a file of a figure cannot be read right now")
+			}
+			_, kind, _ := strings.Cut(x.MediaType, "/")
+			at := fmt.Sprintf("figures/%d/%s.%s", i+1, name, strings.TrimPrefix(kind, "gltf-"))
+			f.Files = append(f.Files, at)
+			if err := put(at, body); err != nil {
+				return nil, err
+			}
+		}
+	}
 	page, err := personHTMLOf(d.page(lang))
 	if err != nil {
 		return nil, err
@@ -955,4 +988,38 @@ func (d *personData) page(lang string) personPage {
 	tell(in("Who gets it"), in("People who look after your company's IT can see it, except what is private. What you write to an agent also goes to the AI model your company connected, and backups lie where your company keeps them."))
 	tell(in("What you can ask for"), in("Is something wrong, or should it go? Your company decides about it, and an admin can do it. You can also object, or turn to the data protection authority. If a date is set on which your access ends, an admin can tell you."))
 	return p
+}
+
+func (s *Server) personFigures(ctx context.Context, person string) ([]personFigure, error) {
+	out := []personFigure{}
+	if s.Figures == nil {
+		return out, nil
+	}
+	_, own, err := s.lookOf(ctx, person)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range own {
+		var d figureDoc
+		if err := json.Unmarshal(f.Doc, &d); err != nil {
+			return nil, err
+		}
+		x := personFigure{Name: d.Name, About: d.About, At: f.At, Files: []string{}, id: f.ID, names: []string{stillSource}}
+		if d.File != "" {
+			x.names = []string{d.File}
+		}
+		for _, name := range d.Stills {
+			x.names = append(x.names, stillFile(name))
+		}
+		for _, c := range d.Scenes {
+			if c.Wish != "" {
+				x.Wishes = append(x.Wishes, c.Wish)
+			}
+			if c.State == sceneReady {
+				x.names = append(x.names, c.Name)
+			}
+		}
+		out = append(out, x)
+	}
+	return out, nil
 }
