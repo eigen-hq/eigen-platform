@@ -31,8 +31,8 @@ saving its limit
 saving its quiet hours
   das Speichern der Ruhezeiten
 
-One for your mail and your day
-  Einer für deine Mails und deinen Tag
+Yours, for everything at work
+  Deiner, für alles bei der Arbeit
 
 It starts
   Er startet
@@ -72,6 +72,24 @@ Keeps track of what is open
 
 A review every Friday
   Jeden Freitag ein Rückblick
+
+Researches for you
+  Recherchiert für dich
+
+On the web, in its own browser
+  Im Internet, mit eigenem Browser
+
+Makes documents and charts
+  Macht Dokumente und Diagramme
+
+PDF, Word, Excel, PowerPoint
+  PDF, Word, Excel, PowerPoint
+
+Prepares your meetings
+  Bereitet deine Termine vor
+
+Who comes, and what is still open
+  Wer kommt und was noch offen ist
 
 Say where you read mail
   Sag mir, wo du Mails liest

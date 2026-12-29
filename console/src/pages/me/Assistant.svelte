@@ -181,7 +181,7 @@
 </script>
 
 {#snippet theirs()}
-  <div class="dh"><span class="ct"><Icon name="mail" /><h2>Your own assistant</h2></span></div>
+  <div class="dh"><span class="ct"><Icon name="robot" /><h2>Your own assistant</h2></span></div>
   <div class="dwrap"><OwnAssistant {admin} {cell} bind:mine={own} /></div>
   {#if own?.state === "running"}<OwnDesk name={own.name || "Your assistant"} {cell} />{/if}
   <div class="dwrap tools" id="tools"><OwnTools {admin} bind:all={tools} /></div>

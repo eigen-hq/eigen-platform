@@ -143,7 +143,7 @@
 
   const live = $derived(!!mine && (mine.state === "starting" || mine.state === "removing" || mine.changing || busy === "signin"));
   const LABEL: Record<Mine["state"], string> = {
-    off: "One for your mail and your day",
+    off: "Yours, for everything at work",
     starting: "It starts",
     running: "It works for you",
     paused: "Paused",
@@ -157,19 +157,24 @@
   const sign = $derived(/^[A-Za-z]{3}$/.test(mine?.currency ?? "") ? (new Intl.NumberFormat("en", { style: "currency", currency: mine!.currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? "") : "");
   const mood = $derived(live ? "work" : mine?.state === "paused" || mine?.state === "stopped" ? "sleep" : mine?.state === "failed" || mine?.state === "signedOut" || mine?.state === "noAddress" ? "need" : "");
 
-  // What it does by itself from the first day.
+  // What it does by itself from the first day, and what it does when asked.
   const does = $derived([
     ["calendar", "Prepares your day", `Monday to Friday at ${mine ? hh(until) : "07:00"}`],
     ["mail", "Drafts your replies", "Three times a day. You press send."],
     ["check", "Keeps track of what is open", "A review every Friday"],
   ] as const);
+  const asked = [
+    ["search", "Researches for you", "On the web, in its own browser"],
+    ["files", "Makes documents and charts", "PDF, Word, Excel, PowerPoint"],
+    ["team", "Prepares your meetings", "Who comes, and what is still open"],
+  ] as const;
 </script>
 
 {#snippet tell()}<button class="b p" disabled={!!busy} onclick={askMail}><Icon name="mail" size={14} />{busy === "mail" ? "One moment …" : "Say where you read mail"}</button>{/snippet}
 
-{#snippet list()}
+{#snippet list(items: readonly (readonly [Parameters<typeof Icon>[1]["name"], string, string])[])}
   <ul class="does">
-    {#each does as [icon, what, when]}<li><Icon name={icon} size={16} /><span>{what}<small>{when}</small></span></li>{/each}
+    {#each items as [icon, what, when]}<li><Icon name={icon} size={16} /><span>{what}<small>{when}</small></span></li>{/each}
   </ul>
 {/snippet}
 
@@ -184,7 +189,7 @@
       </div>
 
       {#if mine.state === "off"}
-        {@render list()}
+        {@render list([...does, ...asked.slice(0, 2)])}
         {#if mine.needsAddress}
           <p class="small">{mine.unavailable}</p>
           <div class="pact">{@render tell()}</div>
@@ -206,6 +211,7 @@
             <div class="pact"><a class="b p" href="https://start.{cell}/ask"><Icon name="chat" size={14} />Talk to {mine.name || "it"}</a><a class="b" href="mailto:{mine.address}"><Icon name="mail" size={14} />Write a mail</a></div>
           {/if}
           <div class="addr"><Copy value={mine.address} box label="Its address" /></div>
+          {#if mine.state === "running"}{@render list(asked)}{/if}
         {/if}
       {/if}
       {#if failed}<div class="fl"><Failure error={failed.error} doing={failed.what} onretry={failed.again} /></div>{/if}
@@ -314,7 +320,7 @@
   .does {
     display: grid;
     gap: var(--s3);
-    margin: var(--s4) 0 0;
+    margin: var(--s5) 0 0;
     padding: 0;
     list-style: none;
   }
