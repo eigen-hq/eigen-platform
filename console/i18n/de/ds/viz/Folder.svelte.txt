@@ -1,0 +1,14 @@
+The parts of the proof
+  Die Teile der Nachweise
+
+As it stands today
+  Stand heute
+
+Complete
+  Vollständig
+
+The platform cannot record this yet. Tell your auditor how you cover it today.
+  Das kann die Plattform noch nicht aufzeichnen. Sag dem Prüfer, wie ihr es heute regelt.
+
+{p.gaps.length - FEW} more
+  {p.gaps.length - FEW} weitere

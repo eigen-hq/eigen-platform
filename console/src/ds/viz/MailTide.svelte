@@ -154,6 +154,10 @@
     .n {
       align-content: start;
     }
+    /* Fourteen days a finger can hit. */
+    .shelves {
+      margin-inline: -8px;
+    }
     .n:last-child {
       padding-top: calc(var(--t-sm) * 1.3 + 8px);
     }

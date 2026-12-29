@@ -15,16 +15,16 @@ Before you start: you need the admin role.
 
 1. Open Evidence, `https://console.{{domain}}/evidence`. It is a tab of **Security and updates** in the sidebar, as **Evidence**.
 2. Pick the period the auditor asked for: **7 days**, **30 days**, **Quarter**, **Year**, or **Other** and two days.
-3. The ring shows the seven parts of the proof: light where the cell can prove it, orange where something waits to be fixed. The list beside it says the same in words.
+3. The folder has a tab for each of the seven parts: a check where it is complete, an orange number for what is still open in it. Press a tab to read its page as the auditor will.
 4. Press **Download the proof**.
 
 Result: a zip named after the period, such as `evidence-2026-09-22-to-2026-12-21.zip`. Forward this one file to the auditor as it is; nothing else is needed. The cell keeps its fingerprint in the audit log.
 
 ## Fix what it shows first
 
-You can hand the proof over at any time. **What the auditor may ask about** lists what is still open, of all parts. Press **Fix them with me** and the agent goes through them with you, or **View** beside one to open the page it is about. Then download again: the proof reads the cell as it is now.
+You can hand the proof over at any time. **What the auditor may ask about** counts what is still open, of all parts. Press **Fix them with me** and the agent goes through them with you. Or press a note on a page of the folder to open the place where it is fixed. Then download again: the proof reads the cell as it is now.
 
-Press a part of the proof to open it: its numbers, what is open in it and, under **Show for technicians**, the audit controls it supports and the files in the zip that hold it.
+At the bottom of each page stand the audit controls it supports.
 
 You can also just ask the agent, for example "Our auditor wants proof for the last quarter". It answers with the parts, what to fix first and **Download the proof** right in its answer.
 
