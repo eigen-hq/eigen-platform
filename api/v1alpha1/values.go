@@ -70,7 +70,7 @@ func (a *App) Values() map[string]any {
 		{"adminKey", s.Access.Auth.AdminKey != nil, "secretName"},
 		{"traces", n.Traces != nil, "secretName"},
 		{"credentials", len(n.Credentials) > 0, "secretName version"},
-		{"models", len(n.Models) > 0, "url openaiUrl secretName"},
+		{"models", len(n.Models) > 0, "url openaiUrl mediaUrl secretName"},
 		{"speech", n.Speech, "url secretName transcriptionModel speechModel"},
 		{"context", n.Context, "url secretName"},
 		{"malwareScan", n.MalwareScan, "host icapPort icapUrl clamdPort"},
