@@ -10,8 +10,8 @@ The cell keeps trying by itself, and {title} opens as soon as that works.
 {title} runs, but a part of it is missing
   {title} läuft, aber ein Teil fehlt
 
-The cell keeps trying by itself.
-  Die Plattform versucht es von selbst weiter.
+{asSentence} {title} still runs, and the cell keeps trying by itself.
+  {asSentence} {title} läuft weiter, und die Plattform versucht es von selbst noch einmal.
 
 The last change to {title} did not go through
   Die letzte Änderung an {title} hat nicht geklappt

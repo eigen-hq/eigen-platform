@@ -26,7 +26,7 @@ func TestTroubleReadsLikeAPerson(t *testing.T) {
 		"never ran":                       {app("", down, failed), &trouble{Error: "Vikunja did not start", Detail: "The cell's file storage does not answer. The cell keeps trying by itself, and Vikunja opens as soon as that works.", Raw: `Get "http://cell-s3:3903": connection refused`}},
 		"down":                            {app("2", down), &trouble{Error: "Vikunja is down", Detail: "The cell's file storage does not answer. Its data stays where it is, and the cell keeps trying by itself.", Raw: `Get "http://cell-s3:3903": connection refused`}},
 		"a change":                        {app("2", up, failed), &trouble{Error: "The last change to Vikunja did not go through", Detail: "The update of Vikunja stopped after 5 minutes. It still runs.", Change: "vikunja-u1", Raw: "exit 1"}},
-		"a part of it is missing":         {app("2", up, waits), &trouble{Error: "Vikunja runs, but a part of it is missing", Detail: "The cell's mail server did not set up its mail. The cell keeps trying by itself.", Raw: "not ready"}},
+		"a part of it is missing":         {app("2", up, waits), &trouble{Error: "Vikunja runs, but a part of it is missing", Detail: "The cell's mail server did not set up its mail. Vikunja still runs, and the cell keeps trying by itself.", Raw: "not ready"}},
 		"a certificate has its own words": {app("2", metav1.Condition{Type: "Ready", Status: metav1.ConditionFalse, Reason: "CertificatePending", Message: "certificate: x"}), nil},
 	} {
 		got := troubleOf(c.app)
