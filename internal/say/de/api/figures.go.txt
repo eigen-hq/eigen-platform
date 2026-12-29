@@ -25,6 +25,15 @@ This figure is not there any more
 Look at the ones you have.
   Sieh nach, welche du hast.
 
+This feast is not among those your assistant knows
+  Dieses Fest kennt dein Assistent nicht
+
+It knows {#all} of them.
+  Er kennt {all}.
+
+Pick one of the list, or wish for what the figure should do then.
+  Nimm eines aus der Liste oder wünsch dir, was die Figur dann tun soll.
+
 Pick a smaller one.
   Nimm eine kleinere.
 
@@ -67,8 +76,8 @@ Your figure is not finished yet
 It is being made.
   Sie entsteht gerade.
 
-Your figure can do {#maxScenes} things already
-  Deine Figur kann schon {maxScenes} Dinge
+Your figure can do {#maxTricks} things already
+  Deine Figur kann schon {maxTricks} Dinge
 
 Take one away first.
   Entferne zuerst eines.
