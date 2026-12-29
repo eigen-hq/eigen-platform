@@ -902,8 +902,14 @@ spec:
                     who = env.get("BH_OWNER")
                     if who not in left or "--reload" in cmd:
                         return run(cmd, code, env, timeout)
-                    done = run(cmd, GO_BACK.replace("URL", repr(left[who])) + code, env, timeout)
+                    url, stays = left[who]
+                    moves = "new_tab(" in code or "goto_url(" in code
                     # One that only starts the browser may come before the page does.
+                    if not stays and (moves or code == "pass"):
+                        if moves:
+                            left.pop(who, None)
+                        return run(cmd, code, env, timeout)
+                    done = run(cmd, f"{GO_BACK}_go_back({url!r}, {stays})\ndel _go_back\n{code}", env, timeout)
                     if BACK in done.stdout or code != "pass":
                         left.pop(who, None)
                     done.stdout = done.stdout.replace(BACK + "\n", "")
@@ -925,11 +931,11 @@ spec:
             ROOM = 60  # so many seconds it waits for memory
             used = {"at": time.time(), "on": False}
             talks = {}  # who was in the browser last, and when
-            left = {}  # which page a conversation comes back to after the rest
+            left = {}  # which page a conversation comes back to after the rest, and whether it stays open
             BACK = "--it is back at its page--"
-            GO_BACK = f"""def _go_back(url):
-                import time
-                for _ in range(20):
+            GO_BACK = f"""def _go_back(url, stays):
+                import contextlib, io, time
+                for _ in range(20 if stays else 1):
                     try:
                         for t in list_tabs():
                             if t["owner"] is None and t["url"] == url:
@@ -938,8 +944,11 @@ spec:
                     except Exception:
                         pass  # the browser is still on its way
                     time.sleep(0.5)
-            _go_back(URL)
-            del _go_back
+                with contextlib.suppress(Exception):
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        new_tab(url)
+                        wait_for_load()
+                    print({BACK!r})
             """
 
 
@@ -1677,10 +1686,14 @@ spec:
                         # A browser that started early and was not used has an empty page
                         # in front: that one goes before what was open (E-1657).
                         pages.sort(key=lambda p: (empty(p), -at.get(p["id"], 0)))
-                        left.clear()
+                        # Only one stays, and each finds its own again (E-1660).
+                        at_url = {p["id"]: (p["url"], p is pages[0]) for p in pages if p["url"].startswith("http")}
+                        left.update({who: (url, False) for who, (url, _) in left.items()})
                         for env, _ in list(talks.values()):
-                            if pages and not empty(pages[0]) and harness_current_target(env) == pages[0]["id"]:
-                                left[env["BH_OWNER"]] = pages[0]["url"]
+                            if (now := at_url.get(harness_current_target(env))):
+                                left[env["BH_OWNER"]] = now
+                        for who in left.keys() - {env["BH_OWNER"] for env, _ in list(talks.values())}:
+                            left.pop(who, None)
                     else:
                         pages.sort(key=lambda p: (-at.get(p["id"], 0), empty(p)))
                         most = max(most, sum(time.time() - at.get(p["id"], 0) < 120 for p in pages))

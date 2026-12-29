@@ -210,15 +210,16 @@ def works(site, title):
 
 
 def after(site, _):
-    """A conversation goes on after the rest with the page it was at, not with an empty one beside it."""
-    talk, url = f"talk-after-{time.time_ns()}", site + "?after"
-    play([browse(url)], talk=talk)
+    """Conversations go on after the rest with the page each was at, not with an empty one beside it."""
+    talks = {f"talk-{n}-{time.time_ns()}": f"{site}?{n}" for n in ("before", "after")}
+    for talk, url in talks.items():
+        play([browse(url)], talk=talk)
     for _ in range(90):
         if not json.loads(ask("GET", "/plugins/cell-desk/screen")[1])["on"]:
             break
         time.sleep(2)
-    got = play([["browser_exec", {"code": "print(page_info()['url'])"}]], talk=talk)
-    return [("after its rest it is at the page it left", url in got[-1], got)]
+    got = [play([["browser_exec", {"code": "print('at', page_info()['url'])"}]], talk=talk)[-1] for talk in reversed(talks)]
+    return [("after its rest each conversation is at the page it left", all("at " + url in g for g, url in zip(got, reversed(talks.values()))), got)]
 
 
 def watch(site, _):
