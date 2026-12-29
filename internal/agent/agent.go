@@ -906,8 +906,10 @@ func again(msgs []message) int {
 		if turn == end || turn == 0 || msgs[turn-1].Role != "assistant" {
 			break
 		}
-		// Who waits goes in no circle: time passed.
-		if slices.ContainsFunc(msgs[turn-1].Calls, func(c toolCall) bool { return c.Name == waitName }) {
+		// Who waits goes in no circle: time passed, unless the wait was refused.
+		if slices.ContainsFunc(msgs[turn-1].Calls, func(c toolCall) bool {
+			return c.Name == waitName && !slices.ContainsFunc(msgs[turn:end], func(o message) bool { return o.CallID == c.ID && strings.HasPrefix(o.Text, "ERROR") })
+		}) {
 			break
 		}
 		var b strings.Builder
@@ -1005,7 +1007,7 @@ func (a *Agent) offered(ctx context.Context, name string) ([]tool, string, error
 	// few calls and nothing else. Whoever sits at the desk from outside has
 	// code and a clock of their own.
 	if t.Kind != cellv1.TaskRequest && t.Kind != cellv1.TaskAlert && !a.outside {
-		tools = append(tools, a.runScript(slices.Clone(tools)), a.waitTool(name))
+		tools = append(tools, a.runScript(slices.Clone(tools)), a.waitTool(name), tellTool())
 	}
 	return tools, me.Agent.Instructions, nil
 }
@@ -1229,7 +1231,7 @@ func (a *Agent) queued(ctx context.Context, task string) ([]message, []note, err
 	}
 	out := make([]message, len(v.Queued))
 	for i, q := range v.Queued {
-		out[i] = message{Role: "user", Name: q.By, Text: q.Text, Files: q.Attachments, Platform: q.Platform}
+		out[i] = message{Role: "user", Name: q.By, Text: q.Text, Files: q.Attachments, Platform: q.Platform, During: true}
 	}
 	return out, v.Notes, nil
 }

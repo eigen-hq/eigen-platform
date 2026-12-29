@@ -427,7 +427,7 @@ func (r *AppReconciler) scheduleBackup(ctx context.Context, app *cellv1.App, tar
 	if !healthy || target == nil || !app.Backed() || interval == 0 {
 		return nil
 	}
-	reason := "scheduled"
+	reason := onSchedule
 	if newest != nil {
 		due := newest.CreationTimestamp.Add(interval)
 		if newest.Status.Phase == cellv1.RunFailed && newest.Status.CompletedAt != nil {

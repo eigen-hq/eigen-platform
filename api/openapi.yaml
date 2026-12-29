@@ -8502,8 +8502,9 @@ paths:
         changes nothing, so it needs no approval). Each app gets a backup of
         its own with the batch's name; apps the platform keeps no backups of
         (personal, copies, without data, being removed) are skipped with the
-        reason. Follow the result with GET /v0/backups?batch=. Mailboxes
-        and the platform's own records keep their own schedule.
+        reason. They start one after the other (E-1256). Follow the result
+        with GET /v0/backups?batch=. Mailboxes and the platform's own
+        records keep their own schedule.
       requestBody:
         content: {application/json: {schema: {$ref: "#/components/schemas/BackupBatchRequest"}}}
       responses:
@@ -17311,6 +17312,7 @@ components:
         text: {type: string, description: Of reasoning or a compaction.}
         signature: {type: string, description: "Of reasoning, opaque."}
         platform: {type: boolean, description: "Of a user message: the platform wrote it for the agent after the person named pressed something, such as a yes. No words of theirs: show it as something that happened."}
+        during: {type: boolean, description: "Of a user message: it came in while the agent worked, which goes on with what was asked before. What the agent says to it meanwhile is its call of `tell`."}
     Rating:
       type: object
       additionalProperties: false

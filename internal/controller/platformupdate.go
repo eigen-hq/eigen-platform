@@ -223,7 +223,7 @@ func busy(ctx context.Context, c, reader client.Reader, now time.Time, anyway bo
 		}
 	}
 	for _, b := range backups.Items {
-		if b.Status.Phase == cellv1.RunRunning {
+		if b.Status.Phase == cellv1.RunRunning || waitsForTurn(&b) {
 			return "a backup of " + b.Spec.App + " is running", nil
 		}
 	}

@@ -610,6 +610,11 @@ put() { [ "$(cat "$1" 2>/dev/null)" = "$2" ] || { printf '%s\n' "$2" >"$1" && re
 if [ "$role" = server ]; then
   mkdir -p /etc/systemd/system/k3s.service.d
   put /etc/systemd/system/k3s.service.d/50-cell-memory.conf "$(printf '[Service]\nEnvironment=GOGC=50')"
+  # Every five minutes k3s removes old states from its database, a thousand at
+  # a time. When the disk is so busy that one round takes over 5 seconds, k3s
+  # ends itself (kine, "Transaction commit failed"), and the cell is without
+  # Kubernetes until it is back. It waits longer here (E-1255).
+  put /etc/systemd/system/k3s.service.d/50-cell-database.conf "$(printf '[Service]\nEnvironment=KINE_COMPACT_TIMEOUT=2m')"
   [ "$reload" = 0 ] || { systemctl daemon-reload && changed=1; }
 fi
 if ! k3s_current || ! systemctl is-enabled -q "$service" 2>/dev/null; then

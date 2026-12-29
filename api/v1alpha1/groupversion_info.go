@@ -35,6 +35,8 @@ var (
 	// for its setup (E-420), with what was set up (its image or chart): an
 	// install of the same over the data it keeps is set up.
 	LabelSetUp = GroupVersion.Group + "/set-up"
+	// LabelBatch marks the backups started together by one request (E-401).
+	LabelBatch = GroupVersion.Group + "/batch"
 	// LabelFormerTarget marks a backup that went to the cell's former
 	// backup target (E-403): the cell neither prunes nor reads it there.
 	LabelFormerTarget = GroupVersion.Group + "/former-target"

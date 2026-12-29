@@ -18,7 +18,7 @@
   import { heard, newsOf, said as spoken } from "../../lib/said";
   import { MAX_ASK, task as line } from "../../lib/task";
   import { clock24, dayMonth } from "../../lib/time";
-  import { lasted, turns } from "../../lib/thread";
+  import { lasted, turns, workOf } from "../../lib/thread";
   import { ask } from "../../shell/ask.svelte";
   import { renew, TALK } from "../../shell/code.svelte";
   import { give, inbox, type Answer as Yes } from "../../shell/inbox.svelte";
@@ -144,7 +144,9 @@
   const asking = $derived(!!t && t.phase === "WaitingForInput" && !f?.toAgent);
   const choices = $derived(asking && !closed && current?.outcome?.kind === "ask" ? current.outcome.options : []);
   // What the agent does right now and what is behind it, in words.
-  const path = $derived(drawn?.trail(current?.steps ?? [], f?.title));
+  const work = $derived(workOf(thread, current));
+  const steps = $derived(work.flatMap((x) => x.steps));
+  const path = $derived(drawn?.trail(steps, f?.title));
   const waits = $derived(t ? waiting(t) : []);
   // The yes that raises the used-up budget, unless several are and only their page tells which (E-1037).
   const broke = $derived(admin && t?.waits?.reason === "budget" ? inbox.items.filter((i) => i.kind === "budget") : []);
@@ -502,6 +504,10 @@
   {:else}{@render q(from.first ? t!.input : from.text, from.by || (from.first ? t!.requester.name : ""), from.files, false, from.platform)}{/if}
 {/snippet}
 
+{#snippet told(all: string[])}
+  {#each all as x, i (i)}<div class="tx"><Prose text={x} /></div>{/each}
+{/snippet}
+
 {#snippet letter()}
   {#if f && t?.letter && drawn}{@const { Advice } = drawn}<Advice {f} a={t.letter.answer} letter taken={t.letter.taken} {closed} onreply={reply} />{/if}
 {/snippet}
@@ -542,11 +548,16 @@
       {#if !t.withheld}
       {#each earlier as turn, i (i)}
         {#if turn.from}{@render opened(turn.from)}{/if}
+        {@const did = f.didIn(turn.start, thread[i + 1]?.start)}
+        {@const goesOn = !turn.outcome && !!thread[i + 1]?.from?.during}
+        {#if !goesOn || turn.told.length || did.length}
         <div class="tk-a past">
-          {#if turn.outcome}<div class="tx"><Prose text={turn.outcome.text} /></div>{:else}<span class="tx mute">That turn ended without an answer.</span>{/if}
+          {@render told(turn.told)}
+          {#if turn.outcome}<div class="tx"><Prose text={turn.outcome.text} /></div>{:else if !goesOn}<span class="tx mute">That turn ended without an answer.</span>{/if}
           {#if i === letterAt}{@render letter()}{/if}
-          {#each f.didIn(turn.start, thread[i + 1]?.start) as go (go[0]!.id)}<Changed {go} title={f.title} onback={() => f!.load()} />{/each}
+          {#each did as go (go[0]!.id)}<Changed {go} title={f.title} onback={() => f!.load()} />{/each}
         </div>
+        {/if}
       {/each}
       {#if current?.from}{@render opened(current.from)}
       {:else if !thread.length && t.input}{@render opened({ by: "", text: "", files: t.attachments ?? [], at: t.createdAt, first: true, news: false })}{/if}
@@ -554,6 +565,7 @@
 
       {#key running(t)}
       <div class="tk-a" class:came={!running(t)}>
+        {@render told(current?.told ?? [])}
         {#if t.waits?.reason === "budget"}
           {@const ahead = Date.parse(t.waits.until) > Date.now()}
           <span class="tx" role="status">{#if !ahead}There is AI budget again. I go on in a moment, where I was.{:else if admin}The AI budget for this month is used up, so this waits. As soon as you raise it, I go on where I was. Otherwise I go on by myself on {dayMonth(t.waits.until)}.{:else}The AI budget for this month is used up, so this waits. The people who look after your IT know about it: as soon as they raise it, I go on where I was. Otherwise I go on by myself on {dayMonth(t.waits.until)}.{/if}</span>
@@ -575,7 +587,7 @@
           </div>
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
         {:else if running(t)}
-          <Trail trail={path!} since={current?.start ?? t.reply?.at ?? t.createdAt} until={t.goesOnUntil} {stopping} onstop={closed ? undefined : stop} />
+          <Trail trail={path!} since={work[0]?.start ?? t.reply?.at ?? t.createdAt} until={t.goesOnUntil} {stopping} onstop={closed ? undefined : stop} />
           {#if f.heard.text}<div class="tx streaming"><Prose text={f.heard.text} /></div>{/if}
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
         {:else if t.phase === "Failed" && !t.answer && t.result && !t.stopped}
@@ -594,7 +606,7 @@
             {#each choices as c, i (i)}<button type="button" class="b sm" class:p={i === 0} disabled={sending} onclick={() => send(c)}>{c}</button>{/each}
           </div>
         {/if}
-        <Answer {f} {admin} {closed} text={said} at={current?.outcome?.seq} steps={current?.steps ?? []} from={current?.start} took={current ? lasted(current) : ""} onabout={(x) => put(x)} onreply={reply} />
+        <Answer {f} {admin} {closed} text={said} at={current?.outcome?.seq} steps={steps} from={current?.start} took={current ? lasted({ start: work[0]!.start, end: current.end }) : ""} onabout={(x) => put(x)} onreply={reply} />
       </div>
       {/key}
       {#each queued as x, i (i)}{@render q(x.text, x.by, x.attachments ?? [], true)}{/each}
