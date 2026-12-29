@@ -195,10 +195,12 @@ func (s *session) act(ctx context.Context, calls []toolCall, had []message) *ans
 	if err != nil {
 		return over(stuck(err))
 	}
+	// Also when the turn ends the task: the platform may refuse the end, and
+	// then the run goes on from here (taken).
+	s.msgs = append(s.msgs, outputs...)
 	if done {
 		return &end
 	}
-	s.msgs = append(s.msgs, outputs...)
 	return nil
 }
 

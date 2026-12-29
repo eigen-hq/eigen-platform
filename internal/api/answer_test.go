@@ -262,12 +262,12 @@ func TestCut(t *testing.T) {
 
 // After three changes of an app failed or rolled back in a task, its agent
 // tries on a copy, where nobody works, and changes the app again once a person
-// asks for it; the task's other apps have nothing to do with it (E-1700).
+// said something, which what they said before does not do; the task's other apps have nothing to do with it (E-1700).
 func TestFailedChangesGoToACopy(t *testing.T) {
-	of := "notes"
+	of, failedAt := "notes", metav1.NewTime(time.Now().Add(-2*time.Hour).Truncate(time.Second))
 	ended := func(name string, phase cellv1.RunPhase) *cellv1.ChangeRequest {
 		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.ChangeRequestSpec{App: of, Task: "notes-diagnose-1"},
-			Status: cellv1.ChangeRequestStatus{Phase: phase}}
+			Status: cellv1.ChangeRequestStatus{Phase: phase, FinishedAt: &failedAt}}
 	}
 	task := pendingTask("notes-diagnose-1")
 	task.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}
@@ -294,6 +294,19 @@ func TestFailedChangesGoToACopy(t *testing.T) {
 	add("d")
 	if code, body := propose(); code != 409 || !strings.Contains(fmt.Sprint(body), "copyApp") {
 		t.Errorf("three failed changes: %d %v", code, body)
+	}
+	for word, want := range map[time.Duration]int{-time.Hour: 409, time.Hour: 202} {
+		got := &cellv1.Task{}
+		if err := h.kube.Get(context.Background(), client.ObjectKey{Name: task.Name}, got); err != nil {
+			t.Fatal(err)
+		}
+		got.Status.LastWord = &cellv1.TaskWord{At: metav1.NewTime(failedAt.Add(word))}
+		if err := h.kube.Status().Update(context.Background(), got); err != nil {
+			t.Fatal(err)
+		}
+		if code, body := propose(); code != want {
+			t.Errorf("a word %s after the failures: %d %v, want %d", word, code, body, want)
+		}
 	}
 }
 

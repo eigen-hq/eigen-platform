@@ -65,7 +65,7 @@ func (a *Agent) runScript(tools []tool) tool {
 		}}
 }
 
-func script(ctx context.Context, tools []tool, code string) (string, error) {
+func script(ctx context.Context, tools []tool, code string) (told string, err error) {
 	vm := goja.New()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -73,10 +73,20 @@ func script(ctx context.Context, tools []tool, code string) (string, error) {
 
 	var steps []int
 	var printed strings.Builder
+	// What a script leaves behind can fail as it is read, such as a toString
+	// of its own: its fault, and told as one, with what it did by then.
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("%s%s", modeltext.Cut(stepsLine(steps)+printed.String(), maxResult), modeltext.Cut(fmt.Sprint("what the script returned or threw cannot be read: ", p), maxResult))
+		}
+	}()
+	// Taken before the script runs, which may put its own in their place.
+	parse, _ := goja.AssertFunction(vm.Get("JSON").ToObject(vm).Get("parse"))
+	stringify, _ := goja.AssertFunction(vm.Get("JSON").ToObject(vm).Get("stringify"))
 	made := 0
 	at, _ := ctx.Value(callKey{}).(string)
 	throw := func(err error) { panic(vm.NewGoError(err)) }
-	err := errors.Join(
+	err = errors.Join(
 		vm.Set("call", func(name string, args goja.Value) goja.Value {
 			made++
 			raw := json.RawMessage("{}")
@@ -103,14 +113,14 @@ func script(ctx context.Context, tools []tool, code string) (string, error) {
 			if err != nil {
 				throw(err)
 			}
-			return data(vm, body)
+			return data(vm, parse, body)
 		}),
 		vm.Set("print", func(c goja.FunctionCall) goja.Value {
 			for i, v := range c.Arguments {
 				if i > 0 {
 					printed.WriteByte(' ')
 				}
-				printed.WriteString(written(vm, v))
+				printed.WriteString(written(stringify, v))
 			}
 			printed.WriteByte('\n')
 			return goja.Undefined()
@@ -144,7 +154,7 @@ func script(ctx context.Context, tools []tool, code string) (string, error) {
 		return "", fmt.Errorf("%s%s", modeltext.Cut(says, maxResult), modeltext.Cut(err.Error(), maxResult))
 	}
 	if !goja.IsUndefined(out) {
-		says += written(vm, out)
+		says += written(stringify, out)
 	} else if printed.Len() == 0 {
 		says += "[it ran and gave nothing back: return or print what you want to read]"
 	}
@@ -177,13 +187,12 @@ func guard(ctx context.Context, vm *goja.Runtime) {
 }
 
 // data is an answer as the script gets it: what it holds, or its text.
-func data(vm *goja.Runtime, body []byte) goja.Value {
+func data(vm *goja.Runtime, parse goja.Callable, body []byte) goja.Value {
 	var v any
 	if json.Unmarshal(body, &v) != nil {
 		return vm.ToValue(string(body))
 	}
 	// Parsed in there, so that it is made of the script's own objects.
-	parse, _ := goja.AssertFunction(vm.Get("JSON").ToObject(vm).Get("parse"))
 	out, err := parse(goja.Undefined(), vm.ToValue(string(body)))
 	if err != nil {
 		return vm.ToValue(string(body))
@@ -192,11 +201,10 @@ func data(vm *goja.Runtime, body []byte) goja.Value {
 }
 
 // written is a value as the model reads it.
-func written(vm *goja.Runtime, v goja.Value) string {
+func written(stringify goja.Callable, v goja.Value) string {
 	if _, ok := v.Export().(string); ok {
 		return v.String()
 	}
-	stringify, _ := goja.AssertFunction(vm.Get("JSON").ToObject(vm).Get("stringify"))
 	if s, err := stringify(goja.Undefined(), v); err == nil && !goja.IsUndefined(s) {
 		return s.String()
 	}

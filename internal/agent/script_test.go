@@ -1,10 +1,13 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -59,6 +62,9 @@ func TestScript(t *testing.T) {
 		"no such tool":   {`return call("lockUser", {})`, "", "findOperation with the name says what it takes"},
 		"not in there":   {`return call("ask", {question: "?"})`, "", "ask works only outside a script"},
 		"never settles":  {`await new Promise(() => {})`, "", "something that never comes"},
+		"throws a thing": {`console.log("so far"); throw Object.create(null)`, "", "so far\nwhat the script returned or threw cannot be read"},
+		"unreadable":     {`call("listApps"); return {toJSON() { throw 1 }, toString() { throw 2 }}`, "", "[step 1]\nwhat the script returned or threw cannot be read"},
+		"own JSON":       {`JSON = undefined; return call("listApps").length`, "[step 1]\n2", ""},
 		"no way out":     {`return typeof require + typeof process + typeof fetch`, "undefinedundefinedundefined", ""},
 	} {
 		got, err := run1(t, ctx, c.code, what)
@@ -92,6 +98,61 @@ func TestScriptRunsAway(t *testing.T) {
 func TestStepsLine(t *testing.T) {
 	if got := stepsLine([]int{9, 3, 4, 5}); got != "[steps 3-5, 9]\n" || stepMark.ReplaceAllString(got+"x", "") != "x" {
 		t.Errorf("%q", got)
+	}
+}
+
+// Who waits again and again goes in no circle.
+func TestWaitingIsNoCircle(t *testing.T) {
+	turn := func(name string) (msgs []message) {
+		for range circles {
+			msgs = append(msgs, message{Role: "assistant", Calls: []toolCall{{ID: "1", Name: name, Args: json.RawMessage(`{"seconds":300}`)}}}, message{Role: "tool", CallID: "1", Text: "300 seconds have passed."})
+		}
+		return msgs
+	}
+	if w, o := again(turn(waitName)), again(turn("getApp")); w != 0 || o != circles {
+		t.Errorf("waiting counts %d, another call %d", w, o)
+	}
+}
+
+// refuseOnce answers the first real finish of a task as if the task had
+// changed since its answer was checked.
+type refuseOnce struct {
+	to   http.RoundTripper
+	done bool
+}
+
+func (r *refuseOnce) RoundTrip(req *http.Request) (*http.Response, error) {
+	if strings.HasSuffix(req.URL.Path, "/finish") && !r.done {
+		b, _ := io.ReadAll(req.Body)
+		req.Body = io.NopCloser(bytes.NewReader(b))
+		if !bytes.Contains(b, []byte(`"check":true`)) {
+			r.done = true
+			return &http.Response{StatusCode: http.StatusConflict, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"error":"the change is gone"}`)), Request: req}, nil
+		}
+	}
+	return r.to.RoundTrip(req)
+}
+
+// An answer that passed its check and is refused at the end goes back to the
+// model, whole turn and why, and the next one counts.
+func TestRefusedAnswerGoesBack(t *testing.T) {
+	turns := 0
+	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
+		if turns++; turns == 2 && !strings.Contains(conv.Last, "the change is gone") {
+			return agenttest.Turn{}, fmt.Errorf("not told: %q", conv.Last)
+		}
+		return agenttest.Turn{Calls: []agenttest.Call{{Tool: "answer", Input: map[string]any{"summary": fmt.Sprintf("Answer %d.", turns)}}}}, nil
+	}, askTask("Does it run?"))
+	hc := *c.agent.API.HTTP
+	to := hc.Transport
+	if to == nil {
+		to = http.DefaultTransport
+	}
+	hc.Transport = &refuseOnce{to: to}
+	c.agent.API.HTTP = &hc
+	c.once(t)
+	if got, _ := c.task(t, "board-ask-1"); turns != 2 || got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "Answer 2." {
+		t.Errorf("%d turns, task %+v", turns, got.Status)
 	}
 }
 

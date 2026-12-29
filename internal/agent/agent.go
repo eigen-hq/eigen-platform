@@ -906,6 +906,10 @@ func again(msgs []message) int {
 		if turn == end || turn == 0 || msgs[turn-1].Role != "assistant" {
 			break
 		}
+		// Who waits goes in no circle: time passed.
+		if slices.ContainsFunc(msgs[turn-1].Calls, func(c toolCall) bool { return c.Name == waitName }) {
+			break
+		}
 		var b strings.Builder
 		for _, c := range msgs[turn-1].Calls {
 			b.WriteString(c.Name + "\x00" + string(c.Args) + "\x00")
