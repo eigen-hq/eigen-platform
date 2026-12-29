@@ -105,6 +105,42 @@ func TestChangeFollowedByItsTask(t *testing.T) {
 	}
 }
 
+// What the agent read of a change before it answered is no news: its answer
+// stays the task's last word. A check that fails later is news (E-1703).
+func TestChangeItsAgentReadIsNoNews(t *testing.T) {
+	start := time.Date(2026, 12, 29, 10, 0, 0, 0, time.UTC)
+	cr, app := checkedUpdate(t, start, cellv1.Check{Kind: "noRestarts", For: 3600})
+	g := followRig(t, cr, answeredTask(), app)
+	busy := g.task("probe-fix")
+	busy.Status.Phase = cellv1.RunRunning
+	if err := g.c.Status().Update(context.Background(), busy); err != nil {
+		t.Fatal(err)
+	}
+	g.at(start)
+	from := start.Add(checkSettle)
+	got := g.at(from.Add(verifyWindow + checkGrace))
+	if got.Status.Phase != cellv1.RunSucceeded {
+		t.Fatalf("ended: %s", got.Status.Phase)
+	}
+	read := g.task("probe-fix")
+	read.Status.Phase, read.Status.Result = cellv1.RunSucceeded, "All done."
+	read.Status.Received = map[string]string{got.Name: cell.SeenID(got)}
+	if err := g.c.Status().Update(context.Background(), read); err != nil {
+		t.Fatal(err)
+	}
+	got = g.at(from.Add(17 * time.Minute))
+	if now := g.task("probe-fix"); now.Status.Phase != cellv1.RunSucceeded || now.Status.Result != "All done." || got.Status.Answered == "" {
+		t.Fatalf("told what it had read: %+v, answered %q", now.Status, got.Status.Answered)
+	}
+	g.store.set(25, 0)
+	f := from.Unix()
+	g.store.series = []startSeries{{"probe-0", "probe", append(running(f-600, f+105), running(f+120, f+600)...)}}
+	g.at(from.Add(25 * time.Minute))
+	if now := g.task("probe-fix"); now.Status.Phase != cellv1.RunPending || !strings.Contains(now.Status.Reply.Text, "failed") {
+		t.Fatalf("not told of the failed check: %+v", now.Status)
+	}
+}
+
 // A reply that waits for the agent is never replaced: the news waits until
 // the agent answered.
 func TestChangeFollowWaitsForTheAgent(t *testing.T) {

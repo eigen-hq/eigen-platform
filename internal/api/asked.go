@@ -19,6 +19,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -99,7 +100,7 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, u *keycloak.User, h
 	// Only a plan makes an account, and only planAsked holds it to what they
 	// leave out.
 	if !read.clear || read.ifFails && task.Op != "updateApp" || passedOnNo(texts, withoutPassedOn(words)) || utf8.RuneCountInString(asks) > maxAskedFor || len(without) > 0 && task.Op != "runPlan" && task.Op != "callOperation" {
-		return request{}, notClear(task.Requester.Name, read.doubt)
+		return request{}, notClear(task.Requester.Name, cmp.Or(read.doubt, cut(asks, 300)))
 	}
 	// Their answer to the agent's offer asks for what the agent said.
 	seen := ""
@@ -562,6 +563,46 @@ func (q request) starts(cur, next *cellv1.ImageSource) bool {
 		}
 	}
 	return file
+}
+
+// spells tells whether the request names every value patch sets on app, so what
+// it asks for ends with what it names (E-1703).
+func (q request) spells(patch *apiextensionsv1.JSON, app *cellv1.App) bool {
+	if patch == nil {
+		return false
+	}
+	var set map[string]any
+	if json.Unmarshal(patch.Raw, &set) != nil || len(set) == 0 {
+		return false
+	}
+	next, _, err := cellv1.ChangeRequestSpec{App: app.Name, Patch: patch}.Next(app)
+	if err != nil {
+		return false
+	}
+	delete(set, "digests") // the platform pins them itself
+	source, _ := set["source"].(map[string]any)
+	if image, _ := source["image"].(map[string]any); image != nil && q.starts(app.Spec.Source.Image, next.Source.Image) {
+		delete(image, "command")
+		delete(image, "args")
+	}
+	var all func(v any) bool
+	all = func(v any) bool {
+		switch v := v.(type) {
+		case map[string]any:
+			for _, in := range v {
+				if !all(in) {
+					return false
+				}
+			}
+			return true
+		case string:
+			return stands(q.Words, v)
+		case float64:
+			return stands(q.Words, strconv.FormatFloat(v, 'f', -1, 64))
+		}
+		return false
+	}
+	return all(set)
 }
 
 // unguards tells whether the request has a word for each guard next takes off
