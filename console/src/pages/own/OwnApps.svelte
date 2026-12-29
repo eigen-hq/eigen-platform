@@ -5,6 +5,7 @@
   // signed in themselves: the office and their assistant start an own app
   // for them and send them here, as neither may say what it reaches or take
   // its data.
+  import { tick } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
@@ -92,7 +93,11 @@
       gone = [...gone, a.name];
       removing = "";
       say(`${a.title} is gone, and its data too.`);
+      // The button they pressed went with it.
+      await tick();
+      running?.focus({ preventScroll: true });
     });
+  let running = $state<HTMLElement>();
   const at = (deploy: string) => ({ params: { path: { name: deploy } } });
   const cancel = (st: Start) => act(async () => void must(await api.POST("/v0/deploys/{name}/cancel", at(st.deploy))));
   const again = (st: Start) => act(async () => void must(await api.POST("/v0/deploys/{name}/again", { ...at(st.deploy), body: {} })));
@@ -143,7 +148,7 @@
     {/each}
 
     <section class="dsec" aria-label="Running for you"><Fence>
-      <div class="ch"><span class="ct"><Icon name="user" /><h2>Running for you</h2></span><a class="lk" href="/guide/personal-apps">In the guide ›</a></div>
+      <div class="ch"><span class="ct"><Icon name="user" /><h2 tabindex="-1" bind:this={running}>Running for you</h2></span><a class="lk" href="/guide/personal-apps">In the guide ›</a></div>
       <ul class="rooms">
         {#each view.apps as a, i (a.name)}
           {@const going = gone.includes(a.name)}

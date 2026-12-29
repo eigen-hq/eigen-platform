@@ -84,7 +84,9 @@ func TestListUsers(t *testing.T) {
 	if u, err := c.Account(t.Context(), "no-realm"); err == nil {
 		t.Errorf("an identity without its realm says that somebody is gone: %+v", u)
 	}
+	mu.Lock()
 	clear(asked)
+	mu.Unlock()
 
 	type answer struct {
 		users []User
