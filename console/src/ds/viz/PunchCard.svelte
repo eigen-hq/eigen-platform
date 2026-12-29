@@ -28,7 +28,7 @@
     {#each r.n as n, c (c)}
       <span class="cell" class:dim={(!!who && who !== r.key) || (col >= 0 && col !== c)}>
         {#if n}
-          <button type="button" class:on={who === r.key && col === c} class:dark={n / most > 0.5} style:--j={i + c} style:--k={Math.sqrt(n / most)} style:--x={c / Math.max(1, cols.length - 1)} aria-label="{r.name}, {cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} failed` : ''}" title="{cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} did not go through` : ''}" onclick={() => (who === r.key && col === c ? onpick("", -1) : onpick(r.key, c))}>
+          <button type="button" class:on={who === r.key && col === c} style:--j={i + c} style:--k={Math.sqrt(n / most)} style:--x={c / Math.max(1, cols.length - 1)} aria-label="{r.name}, {cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} failed` : ''}" title="{cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} did not go through` : ''}" onclick={() => (who === r.key && col === c ? onpick("", -1) : onpick(r.key, c))}>
             {#if cols.length <= 14}<b>{n}</b>{/if}{#if r.bad[c]}{" "}<em><i></i>{#if cols.length <= 14}<small>{r.bad[c]} failed</small>{/if}</em>{/if}
           </button>
         {/if}
@@ -40,6 +40,13 @@
 </div>
 
 <style>
+  /* The number stays readable in its cell, however full it is; a dark page fills less. */
+  .pc {
+    --full: 78%;
+  }
+  :global(:root:not([data-tone="paper"])) .pc {
+    --full: 50%;
+  }
   .pc {
     display: grid;
     grid-template-columns: minmax(90px, 170px) repeat(var(--n), minmax(0, 1fr));
@@ -112,7 +119,7 @@
     margin: 2px;
     padding: 0;
     border-radius: var(--r-sm);
-    background: color-mix(in oklab, var(--own) calc(var(--k) * 78% + 14%), var(--bg-page));
+    background: color-mix(in oklab, var(--own) calc(var(--k) * var(--full) + 14%), var(--bg-page));
     font-size: var(--t-sm);
     font-variant-numeric: tabular-nums;
     transition: scale var(--d1) var(--ease);
@@ -122,9 +129,6 @@
   }
   .cell b {
     font-weight: 600;
-  }
-  :global(:root:not([data-tone="paper"])) .cell .dark {
-    color: var(--bg-page);
   }
   .cell button:hover {
     scale: 1.04;
