@@ -1,9 +1,8 @@
 <script lang="ts">
-  // The disks as they are (E-552, E-564, E-1760): each machine's disk stands
-  // beside the others, all to one scale, filled as high as it is full. The
-  // block on its ground is what the apps take there, and under it that block
-  // up close: each app as large as what it takes, on every machine that holds
-  // a copy, again all to one scale. Everything opens.
+  // The disks as they are (E-552, E-564, E-1770): each machine's disk to look
+  // into, all to one scale. From the left lie the system and the apps, each as
+  // large as what it takes, up to one edge: the rest is free. Under it the
+  // same parts as a list. Everything opens.
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
@@ -12,73 +11,89 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Num from "../../ds/Num.svelte";
-  import Tank from "../../ds/viz/Tank.svelte";
   import type { Fill } from "./disks";
-  import { block, closeUp, drawnDisks, layApps, onDisks } from "./disklay";
+  import { onDisks } from "./disklay";
+  import Drive, { type Face } from "./Drive.svelte";
+  import { phone } from "../../ds/phone.svelte";
+  import { CASE, grounds, plan, RIM, seen, type Plan } from "./driveplan";
 
   type S = components["schemas"];
-  let { fill, nodes, apps, use, taking, onopen }: { fill: Fill; nodes: S["Node"][]; apps: S["App"][]; use?: S["Storage"]; /** What each app takes, every copy counted. */ taking: S["Storage"]["apps"]; onopen: (key: string, of?: string[]) => void } = $props();
+  let { fill, nodes, apps, use, taking, onroom, onopen }: { fill: Fill; nodes: S["Node"][]; apps: S["App"][]; use?: S["Storage"]; /** What each app takes, every copy counted. */ taking: S["Storage"]["apps"]; /** What to do about a disk that runs short; left out where the person may not. */ onroom?: () => void; onopen: (key: string, of?: string[]) => void } = $props();
 
   const of = (name: string) => apps.find((a) => a.name === name);
   const nameOf = (key: string) => key.slice(key.indexOf(":") + 1);
   const isShort = (n: S["Node"]) => !!n.diskShort || (n.diskUsed ?? 0) >= n.disk * 0.85;
   let w = $state(0);
-  const GAP = 20;
-  const HIGH = $derived(w && w < 520 ? 110 : 170);
-  const there = $derived(nodes.filter((n) => n.disk > 0));
-  const drawn = $derived(w ? drawnDisks(there.map((n) => n.disk), w, HIGH, GAP) : []);
-  const lies = $derived(onDisks(there, apps, use, taking));
-  const sums = $derived(there.map((n) => (lies.get(n.name) ?? []).reduce((s, l) => s + l.value, 0)));
-  const highs = $derived(closeUp(sums, drawn.map((d) => d.w), w < 520 ? 140 : 190));
-  const parts = $derived.by(() => {
-    if (!use?.measured) return [];
-    const mine = taking.reduce((s, u) => s + u.files + u.database, 0), left = use.leftovers.reduce((s, l) => s + l.size, 0);
-    return [
-      { key: "a", name: "Apps", bytes: mine },
-      { key: "l", name: "Removed apps", bytes: left },
-      { key: "o", name: "System and programs", bytes: Math.max(0, fill.used - mine - left) },
-    ].filter((p) => p.bytes > 0);
-  });
+  const GAP = 24;
+  const all = $derived(nodes.filter((n) => n.disk > 0));
+  // On a phone the fullest one is shown, the others are lines.
+  const there = $derived(phone.current ? all.toSorted((a, b) => (b.diskUsed ?? 0) / b.disk - (a.diskUsed ?? 0) / a.disk).slice(0, 1) : all);
+  const others = $derived(all.filter((n) => !there.includes(n)));
+  // One alone has its list beside it, several stand side by side.
+  const beside = $derived(there.length === 1 && w >= 760);
+  const cols = $derived(there.length === 1 ? 1 : Math.max(1, Math.min(there.length, there.length > 4 && there.length < 7 ? 3 : 4, Math.floor((w + GAP) / (250 + GAP)))));
+  const ground = $derived(w ? grounds(there.map((n) => n.disk), beside ? w * 0.58 : (w - GAP * (cols - 1)) / cols, beside ? 560 : 460) : []);
+  const highs = $derived(ground.map((_, i) => {
+    const row = ground.slice(i - (i % cols), i - (i % cols) + cols);
+    return Math.ceil(Math.max(...row.map((g) => seen(g.a + 2 * RIM, g.b + 2 * RIM, CASE).h)) + 56);
+  }));
+  const lies = $derived(use?.measured ? onDisks(all, apps, use, taking) : new Map<string, { key: string; value: number }[]>());
+  const face = (key: string): Face => {
+    const a = of(nameOf(key));
+    const title = a?.title || nameOf(key), twice = apps.some((x) => x !== a && x.title === title);
+    return { title: twice ? `${title} (${nameOf(key)})` : title, mark: mark(a ? logoKeys(a) : [nameOf(key)]), gone: key.startsWith("left:") };
+  };
+  // What the picture shows by itself has a line, what stands together there has one too.
+  const plans = $derived(ground.map((g, i) => plan(g.a, g.b, there[i]!.disk, there[i]!.diskUsed ?? 0, lies.get(there[i]!.name) ?? [], beside ? 7 : 4)));
+  const restOf = (n: S["Node"]) => Math.max(0, (n.diskUsed ?? 0) - sum(lies.get(n.name) ?? []));
+  const listed = (n: S["Node"], p: Plan): { key: string; value: number; of?: string[] }[] => (p.tiles.length ? p.tiles.toSorted((a, b) => +!!a.of - +!!b.of || b.value - a.value) : (lies.get(n.name) ?? []).slice(0, 5));
+  /** It runs elsewhere, and only a copy of it lies here. */
+  const isCopy = (n: S["Node"], key: string) => !n.apps.includes(nameOf(key)) && all.some((x) => x.apps.includes(nameOf(key)));
+  const freeOn = (n: S["Node"]) => (n.diskUsed === undefined ? (n.ready ? "not measured" : "does not answer") : `${big(Math.max(0, n.disk - n.diskUsed))} of ${big(n.disk)} free`);
+  const sum = (l: { value: number }[]) => l.reduce((n, x) => n + x.value, 0);
+  let hot = $state<Record<string, string>>({});
   const free = $derived(Math.max(0, fill.size - fill.used));
 </script>
 
-<p class="sum"><b class="free"><Num text={big(free)} /></b><span>free{Number.isFinite(fill.days) ? (fill.days >= 730 ? ", enough for years" : `, enough for ${lasts(fill.days)}`) : ""}</span></p>
-{#if parts.length}<p class="lg">{#each parts as p (p.key)}<small><i class={p.key}></i>{p.name}{" "}<b>{big(p.bytes)}</b></small>{/each}</p>{/if}
-<div class="ds" bind:clientWidth={w} style:gap="{GAP + 8}px {GAP}px">
-  {#each drawn as box, i (there[i]!.name)}
+{#snippet total()}
+  <p class="sum"><b class="free"><Num text={big(free)} /></b><span>free of {big(fill.size)}{Number.isFinite(fill.days) && !all.some(isShort) ? (fill.days >= 730 ? ", enough for years" : `, enough for ${lasts(fill.days)}`) : ""}</span></p>
+{/snippet}
+{#snippet name(n: S["Node"])}
+  <a class="nm" href={itemPath("/machines", n.name)}><b>{machineName(n.name)}</b>{#if !beside || n.diskUsed === undefined}<small class:short={isShort(n)}>{freeOn(n)}</small>{/if}</a>
+{/snippet}
+
+{#if !beside}{@render total()}{/if}
+<div class="ds" class:beside bind:clientWidth={w} style:--n={cols} style:--gap="{GAP}px">
+  {#each ground as g, i (there[i]!.name)}
     {@const n = there[i]!}
-    {@const used = n.diskUsed}
-    {@const full = used === undefined ? 0 : Math.min(1, used / n.disk)}
-    {@const part = block(sums[i]!, n.disk, box.w, box.h, full * box.h)}
-    <div class="d" style:width="{box.w}px">
-      <a class="nm" href={itemPath("/machines", n.name)}><Icon name="server" size={16} /><b>{machineName(n.name)}</b>{" "}<small class:bad={isShort(n)}>{used === undefined ? (n.ready ? "not measured" : "does not answer") : `${big(Math.max(0, n.disk - used))} of ${big(n.disk)} free`}</small></a>
-      {#if used === undefined}
-        <div class="case none" style:height="{box.h}px"></div>
-      {:else}
-        <button type="button" class="case" style:height="{box.h}px" onclick={() => onopen("rest")}>
-          <Tank pct={full * 100} bad={isShort(n)} height={box.h} label="{machineName(n.name)}, {big(used)} of {big(n.disk)} used" />
-          {#if sums[i] && use?.measured}<i style:width="{part.w}px" style:height="{part.h}px"></i>{/if}
-        </button>
-        {#if sums[i]}
-          {#if use?.measured}<svg class="cone" viewBox="0 0 {box.w} 20" preserveAspectRatio="none" aria-hidden="true"><path d="M{(box.w - part.w) / 2} 0H{(box.w + part.w) / 2}L{box.w} 20H0Z" /></svg>{:else}<small class="aside">Set aside for apps</small>{/if}
-          <div class="up" class:dash={!use?.measured} style:height="{highs[i]}px">
-            {#each layApps(lies.get(n.name) ?? [], box.w - 8, highs[i]! - 8) as t (t.key)}
-              {@const a = of(nameOf(t.key))}
-              {@const gone = t.key.startsWith("left:")}
-              {@const title = t.of ? `${t.of.length} small ones` : a?.title || nameOf(t.key)}
-              {@const wide = t.h < 74 && t.w > 130}
-              {@const words = wide || (t.w > 72 && t.h > 76)}
-              <button type="button" class="t" class:wide class:gone style:left="{t.x + 4}px" style:top="{t.y + 4}px" style:width="{t.w}px" style:height="{t.h}px" title="{title}, {big(t.value)}" onclick={() => onopen(t.key, t.of)}>
-                {#if !t.of}<AppIcon {title} mark={mark(a ? logoKeys(a) : [nameOf(t.key)])} state={gone ? "sleep" : undefined} size={Math.max(14, Math.min(36, Math.round(Math.min(t.w, t.h) * 0.6)))} />{/if}
-                {#if words}<span class="tx" aria-hidden="true"><b>{title}</b><small>{big(t.value)}</small></span>{:else if t.of}<b aria-hidden="true">+{t.of.length}</b>{/if}<span class="vh">{title}, {big(t.value)}</span>
-              </button>
+    {@const p = plans[i]!}
+    {@const rest = restOf(n)}
+    <div class="d">
+      <Drive label="{machineName(n.name)}: {freeOn(n)}" a={g.a} b={g.b} plan={p} high={highs[i]!} dead={n.diskUsed === undefined} {face} short={isShort(n)} bind:hot={() => hot[n.name] ?? "", (k) => (hot[n.name] = k)} onpick={onopen} />
+      <div class="say">
+        {#if beside}{@render total()}{/if}
+        {@render name(n)}
+        {#if n.diskUsed === undefined}
+          <a class="b s" href={itemPath("/machines", n.name)}>See why</a>
+        {:else}
+          <ul>
+            {#if rest > n.disk / 1000}<li><button type="button" onclick={() => onopen("rest")}><i class="sys"><Icon name="server" size={14} /></i><span>{use?.measured ? "System and programs" : "In use"}</span><b>{big(rest)}</b></button></li>{/if}
+            {#each listed(n, p) as x (x.key)}
+              {#if x.of}
+                <li><button type="button" onpointerenter={() => (hot[n.name] = x.key)} onpointerleave={() => (hot[n.name] = "")} onclick={() => onopen("small", x.of)}><i class="few" data-i="+{x.of.length}"></i><span>{x.of.length} smaller ones</span><b>{big(x.value)}</b></button></li>
+              {:else}
+                {@const f = face(x.key)}
+                <li><button type="button" onpointerenter={() => (hot[n.name] = x.key)} onpointerleave={() => (hot[n.name] = "")} onfocus={() => (hot[n.name] = x.key)} onblur={() => (hot[n.name] = "")} onclick={() => onopen(x.key)}><AppIcon title={f.title} mark={f.mark} state={f.gone ? "sleep" : undefined} size={24} /><span>{f.title}{#if isCopy(n, x.key)}<small>Second copy</small>{/if}</span><b>{big(x.value)}</b></button></li>
+              {/if}
             {/each}
-          </div>
+          </ul>
+          {#if isShort(n) && onroom}<button type="button" class="b s" onclick={onroom}>Make room</button>{/if}
         {/if}
-      {/if}
+      </div>
     </div>
   {/each}
 </div>
+{#each others as n (n.name)}<div class="other">{@render name(n)}</div>{/each}
 
 <style>
   .sum {
@@ -97,189 +112,109 @@
     line-height: 1.1;
     color: var(--ink);
   }
-  .lg {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 20px;
-    margin: 0 0 var(--s5);
-  }
-  .lg small {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .lg b {
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .lg i {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-    background: color-mix(in oklch, var(--g1) 24%, var(--bg-page));
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--g1) 60%, transparent);
-  }
-  .lg .a {
-    background: var(--g1);
-  }
-  .lg .l {
-    background: color-mix(in oklch, var(--ink) 24%, transparent);
-    box-shadow: none;
-  }
   .ds {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: var(--s6) var(--gap);
   }
   .d {
     min-width: 0;
   }
-  .case {
-    position: relative;
-    display: block;
-    width: 100%;
-    padding: 0;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--bg-page);
-  }
-  .case::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--ink) 34%, transparent);
-    pointer-events: none;
-  }
-  .none::after {
-    border: 1.5px dashed color-mix(in oklch, var(--ink) 34%, transparent);
-    box-shadow: none;
-  }
-  .case > :global(.tk) {
-    border-radius: 0;
-    background: none;
-  }
-  /* The apps' part of it. */
-  .case i {
-    position: absolute;
-    inset: auto 0 0;
-    margin: 0 auto;
-    border-radius: 3px 3px 0 0;
-    background: color-mix(in oklch, var(--g1) 80%, transparent);
-  }
-  .aside {
-    display: block;
-    margin: 10px 0 4px;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .cone {
-    display: block;
-    width: 100%;
-    height: 20px;
-  }
-  .cone path {
-    fill: color-mix(in oklch, var(--g1) 14%, transparent);
-  }
-  .up {
-    position: relative;
-    border-radius: 8px;
-    background: color-mix(in oklch, var(--g1) 14%, transparent);
-  }
-  .dash {
-    outline: 1.5px dashed color-mix(in oklch, var(--ink) 34%, transparent);
-    background: none;
-  }
-  .t {
-    position: absolute;
+  .beside .d {
     display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 4px;
-    padding: 0;
-    overflow: hidden;
-    border-radius: 5px;
-    background: var(--bg-page);
-    background-clip: padding-box;
-    border: 1px solid transparent !important;
-    text-align: center;
-    transition: box-shadow var(--d1) var(--ease);
-  }
-  .t:hover {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-  .tx {
-    display: grid;
-    min-width: 0;
-    max-width: 100%;
-    padding: 0 4px;
-  }
-  .t b {
-    font-size: var(--t-cap);
-    font-weight: 600;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-  }
-  .t small {
-    font-size: var(--t-cap);
-    color: var(--t2);
-  }
-  .wide {
-    grid-auto-flow: column;
-    justify-items: start;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: center;
-    gap: 10px;
-    text-align: left;
-  }
-  .gone {
-    background: color-mix(in oklch, var(--ink) 8%, var(--bg-page));
-  }
-  /* Larger text than the tile holds: the logo alone, the name stays for who listens. */
-  .t {
-    container: tile / size;
-  }
-  @container tile (max-height: calc(44px + 2.1rem)) or (max-width: 4.4rem) {
-    .t:not(.wide) > .tx {
-      display: none;
-    }
-  }
-  @container tile (max-height: 2.3rem) or (max-width: calc(56px + 4.4rem)) {
-    .wide > .tx {
-      display: none;
-    }
-  }
-  .vh {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    gap: var(--s6);
   }
   .nm {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 2px 6px;
-    margin-bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hl);
     font-size: var(--t-sm);
-    color: inherit;
-    text-decoration: none;
   }
   .nm b {
-    font-weight: 600;
+    font-size: var(--t-body);
   }
   .nm small {
-    grid-column: 1 / -1;
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .nm small.bad {
-    color: var(--bad);
+  .nm small.short {
+    color: var(--warn-ink);
     font-weight: 500;
   }
   .nm:hover b {
     text-decoration: underline;
+  }
+  ul {
+    list-style: none;
+    margin: 6px -8px 0;
+    padding: 0;
+  }
+  li button {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 8px;
+    border-radius: var(--r-sm, 8px);
+    background: none;
+    text-align: left;
+    font-size: var(--t-sm);
+    transition: background var(--d1) var(--ease);
+  }
+  li button:hover {
+    background: var(--tint-ink);
+  }
+  li span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  li b {
+    font-weight: 500;
+    color: var(--t2);
+    font-variant-numeric: tabular-nums;
+  }
+  li i {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 5.4px;
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 700;
+  }
+  li span small {
+    margin-left: 6px;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .say > .b {
+    margin-top: 10px;
+  }
+  .ds + .other {
+    margin-top: var(--s6);
+  }
+  .other {
+    margin-top: 14px;
+  }
+  .beside .sum {
+    margin-bottom: var(--s5);
+  }
+  .few {
+    background: var(--app-mono);
+    color: var(--white);
+  }
+  .sys {
+    background: linear-gradient(120deg, var(--g1), var(--g2));
+    color: var(--white);
   }
 </style>

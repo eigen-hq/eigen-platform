@@ -1066,9 +1066,6 @@ Not saved yet
 Currency
   Währung
 
-Storage
-  Speicher
-
 This browser did not let me copy
   Dieser Browser lässt mich nicht kopieren
 

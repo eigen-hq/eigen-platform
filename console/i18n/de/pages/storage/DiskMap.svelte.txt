@@ -1,20 +1,20 @@
-Removed apps
-  Entfernte Apps
-
-free{Number.isFinite(fill.days) ? (fill.days >= 730 ? ", enough for years" : `, enough for ${lasts(fill.days)}`) : ""}
-  frei{Number.isFinite(fill.days) ? (fill.days >= 730 ? ", das reicht noch Jahre" : `, das reicht noch ${lasts(fill.days)}`) : ""}
-
 does not answer
   antwortet nicht
 
-${big(Math.max(0, n.disk - used))} of ${big(n.disk)} free
-  ${big(Math.max(0, n.disk - used))} von ${big(n.disk)} frei
+${big(Math.max(0, n.disk - n.diskUsed))} of ${big(n.disk)} free
+  ${big(Math.max(0, n.disk - n.diskUsed))} von ${big(n.disk)} frei
 
-{machineName(n.name)}, {big(used)} of {big(n.disk)} used
-  {machineName(n.name)}, {big(used)} von {big(n.disk)} belegt
+free of {big(fill.size)}{Number.isFinite(fill.days) && !all.some(isShort) ? (fill.days >= 730 ? ", enough for years" : `, enough for ${lasts(fill.days)}`) : ""}
+  frei von {big(fill.size)}{Number.isFinite(fill.days) && !all.some(isShort) ? (fill.days >= 730 ? ", das reicht noch Jahre" : `, das reicht noch ${lasts(fill.days)}`) : ""}
 
-Set aside for apps
-  Für Apps reserviert
+In use
+  Belegt
 
-${t.of.length} small ones
-  ${t.of.length} kleine
+{x.of.length} smaller ones
+  {x.of.length} kleinere
+
+Second copy
+  Zweite Kopie
+
+Make room
+  Platz schaffen
