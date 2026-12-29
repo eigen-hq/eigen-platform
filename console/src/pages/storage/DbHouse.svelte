@@ -132,10 +132,10 @@
     line-height: 1.35;
     overflow-wrap: anywhere;
   }
-  .k > :global(.b) {
+  .k > :global(.brl) {
     transition: translate var(--d2) var(--ease);
   }
-  .k:hover > :global(.b) {
+  .k:hover > :global(.brl) {
     translate: 0 -3px;
   }
   .us {

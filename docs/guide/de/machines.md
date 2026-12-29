@@ -1,7 +1,7 @@
 ---
 title: "Einen Server hinzufügen"
 summary: "Gib der Plattform mit einem weiteren Server mehr Platz, und sag, wo er steht."
-english: 080ba41230a9
+english: 012621315f83
 ---
 
 Die Plattform läuft auf einem Server oder auf mehreren: deinen eigenen, bei einem Hoster gemieteten, im Büro oder virtuellen. Füge einen hinzu, wenn sie um mehr Platz bittet, oder damit deine Apps den Verlust eines Servers überstehen: Ab zwei Servern behält jede eine zweite Kopie ihrer Daten.
@@ -9,7 +9,7 @@ Die Plattform läuft auf einem Server oder auf mehreren: deinen eigenen, bei ein
 ## Prüfen, ob du einen brauchst
 
 1. Öffne Server, `https://console.{{domain}}/machines`.
-2. Sieh dir das Bild an: Jeder Server ist ein Kasten an seinem Standort, mit seinen Apps darin und drei runden Gefäßen dafür, wie voll Prozessor, Arbeitsspeicher und Festplatte sind. Klicke auf einen Kasten für die letzten 24 Stunden und die Einzelheiten.
+2. Sieh dir das Bild an: Jeder Server ist ein Kasten an seinem Standort, mit seinen Apps darin und darunter dem, woraus er besteht: ein Quadrat je Kern des Prozessors, sein Arbeitsspeicher und seine Festplatte. Wer doppelt so viel hat, ist doppelt so groß gezeichnet, und alles ist so voll, wie es gerade ist. Klicke auf einen Kasten für die letzten 24 Stunden und die Einzelheiten.
 3. **Was, wenn einer ausfällt?** markiert jeden Server, für den die anderen einspringen könnten, mit einem Haken, und einen, für den sie es nicht könnten, mit einer Warnung. Klicke auf einen: Du siehst, welche seiner Apps auf den anderen neu starten, welche aus einem Backup zurückkommen und welche keinen Platz fänden.
 4. **Auslastung** zeigt die Last aller Prozessoren in den letzten 24 Stunden, **Platz für mehr**, wie viel den Apps zugesagt ist, wie viel frei ist und wie viel höchstens gebraucht wurde. Wird der Platz knapp, sagt es der Agent oben und bietet **Server hinzufügen** an.
 

@@ -1,11 +1,8 @@
-${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}
-  ${decimal(n.cpuUsed)} von ${plural(n.cpu, "Kern|Kernen")}
+${part(n.memoryUsed, n.memory)} of ${big(n.memory)}
+  ${part(n.memoryUsed, n.memory)} von ${big(n.memory)}
 
-${big(n.memoryUsed)} of ${big(n.memory)}
-  ${big(n.memoryUsed)} von ${big(n.memory)}
-
-${big(n.diskUsed)} of ${big(n.disk)}
-  ${big(n.diskUsed)} von ${big(n.disk)}
+${part(n.diskUsed, n.disk)} of ${big(n.disk)}
+  ${part(n.diskUsed, n.disk)} von ${big(n.disk)}
 
 No place named
   Kein Standort genannt
@@ -60,6 +57,12 @@ ${big(n.leaving.data)} still to move to the others
 
 Almost empty
   Fast leer
+
+core
+  Kern|Kerne
+
+${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}
+  ${decimal(n.cpuUsed)} von ${plural(n.cpu, "Kern|Kernen")}
 
 What if one fails?
   Was, wenn einer ausfällt?

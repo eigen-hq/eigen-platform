@@ -25,3 +25,16 @@ export function toScale(sizes: number[], w: number, h: number, least = 16): Draw
 }
 /** One square of the scale as drawn, in pixels. */
 export const side = (unit: number, top: number, w: number, h: number) => (top > 0 ? Math.sqrt((unit / top) * w * h) : 0);
+/** How many of `n` equal squares stand in a row: whole rows where the number allows it, about as wide as high. */
+export function across(n: number): number {
+  const root = Math.sqrt(n);
+  for (let d = Math.ceil(root); d <= root * 2; d++) if (n % d === 0) return d;
+  return Math.ceil(root);
+}
+/** The side with which `n` of them fill the room at most, and the gap between them. */
+export function fitting(n: number, w: number, h: number, most = 28): { side: number; gap: number } {
+  const cols = across(n), rows = Math.ceil(n / cols);
+  const at = (gap: number) => Math.floor(Math.min((w + gap) / cols, (h + gap) / rows) - gap);
+  const gap = at(3) > 8 ? 3 : 1;
+  return { side: Math.max(2, Math.min(most, at(gap))), gap };
+}

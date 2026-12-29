@@ -9,7 +9,7 @@
   const lid = $derived(round ? Math.min(22, h * 0.16) : 0);
 </script>
 
-<span class="b" class:round class:none={pct === undefined} style:width="{w}px" style:height="{h}px" style:--lid="{lid}px" style:--c="{cell}px">
+<span class="brl" class:round class:none={pct === undefined} style:width="{w}px" style:height="{h}px" style:--lid="{lid}px" style:--c="{cell}px">
   <span class="in">
     {#if cell >= 7}<i aria-hidden="true"></i>{/if}
     {#if pct !== undefined}<Tank {pct} {bad} height={h - lid / 2} {label} />{:else}<span role="img" aria-label={label}></span>{/if}
@@ -18,7 +18,7 @@
 </span>
 
 <style>
-  .b {
+  .brl {
     --edge: color-mix(in oklch, var(--ink) 34%, transparent);
     position: relative;
     display: block;

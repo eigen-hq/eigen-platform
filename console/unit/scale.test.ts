@@ -1,7 +1,7 @@
 // Unit checks of drawing sizes to scale (E-1760), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { side, square, toScale } from "../src/lib/scale.ts";
+import { side, square, toScale, across, fitting } from "../src/lib/scale.ts";
 
 const GB = 2 ** 30;
 
@@ -22,4 +22,12 @@ test("one square of the scale is a round amount, the largest store some 20 to 50
   }
   assert.ok(square(0) > 0);
   assert.equal(side(10 * GB, 40 * GB, 200, 200), 100);
+});
+
+test("the cores of a processor stand in whole rows and fit their room", () => {
+  assert.deepEqual([1, 2, 3, 4, 6, 7, 8, 12, 16, 64, 128].map(across), [1, 2, 3, 2, 3, 3, 4, 4, 4, 8, 16]);
+  for (const n of [1, 4, 8, 48, 128, 256]) {
+    const { side, gap } = fitting(n, 84, 64), rows = Math.ceil(n / across(n));
+    assert.ok(across(n) * (side + gap) - gap <= 84 && rows * (side + gap) - gap <= 64, `${n} cores`);
+  }
 });
