@@ -58,3 +58,20 @@ test("back closes the conversation and the search", async ({ page }) => {
     expect(await path(page)).toBe("/apps");
   }
 });
+
+test("a sheet opened by its address closes at once, and opens again by the same link", async ({ page }) => {
+  await page.goto("/agents");
+  const link = page.locator('a[href="#may"]').first();
+  for (let i = 0; i < 2; i++) {
+    await link.click();
+    await expect(sheet(page)).toBeVisible();
+    await sheet(page).getByRole("button", { name: "Close" }).click();
+    await page.waitForTimeout(400); // it came back a moment later
+    await expect(sheet(page)).toHaveCount(0);
+  }
+  await page.goto("/storage#clean");
+  await expect(sheet(page)).toBeVisible();
+  await sheet(page).getByRole("button", { name: "Close" }).click();
+  await page.waitForTimeout(400);
+  await expect(sheet(page)).toHaveCount(0);
+});

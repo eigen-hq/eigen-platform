@@ -10,17 +10,18 @@
   let { icon, title, is = "", tone, wide = false, hash = "", open = $bindable(false), children }: { icon: IconName; title: string; is?: string; tone?: "bad" | "warn"; wide?: boolean; /** An address that names it opens it: /storage#clean. */ hash?: string; open?: boolean; children: Snippet } = $props();
   const inside = getContext<boolean | undefined>(INSIDE);
   const line = $derived(phone.current && !inside);
-  const asked = () => hash && location.hash === `#${hash}` && (open = true);
-  $effect(() => void asked());
-  function close() {
-    open = false;
-    if (hash && location.hash === `#${hash}`) history.replaceState(history.state, "", location.pathname);
+  function asked() {
+    if (!hash || location.hash !== `#${hash}`) return;
+    // As in More: closing the sheet steps back to this entry, which must not open it again.
+    if (line) history.replaceState(history.state, "", location.pathname + location.search);
+    open = true;
   }
+  $effect(asked);
 </script>
 
 <svelte:window onhashchange={asked} />
 
 {#if line}
   <div class="taplist"><Tap {icon} name={title} {is} {tone} onpress={() => (open = true)} /></div>
-  {#if open}<Sheet {title} {icon} {wide} onclose={close}><div class="bare">{@render children()}</div></Sheet>{/if}
+  {#if open}<Sheet {title} {icon} {wide} onclose={() => (open = false)}><div class="bare">{@render children()}</div></Sheet>{/if}
 {:else}{@render children()}{/if}
