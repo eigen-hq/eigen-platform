@@ -59,7 +59,7 @@
   <p class="sum"><b class="free"><Num text={big(free)} /></b><span>free of {big(fill.size)}{Number.isFinite(fill.days) && !all.some(isShort) ? (fill.days >= 730 ? ", enough for years" : `, enough for ${lasts(fill.days)}`) : ""}</span></p>
 {/snippet}
 {#snippet name(n: S["Node"])}
-  <a class="nm" href={itemPath("/machines", n.name)}><b>{machineName(n.name)}</b><small class:short={isShort(n)}>{freeOn(n)}</small></a>
+  <a class="nm" href={itemPath("/machines", n.name)}><b>{machineName(n.name)}</b>{#if !beside || n.diskUsed === undefined}<small class:short={isShort(n)}>{freeOn(n)}</small>{/if}</a>
 {/snippet}
 
 {#if !beside}{@render total()}{/if}
@@ -69,7 +69,7 @@
     {@const p = plans[i]!}
     {@const rest = restOf(n)}
     <div class="d">
-      <Drive a={g.a} b={g.b} plan={p} high={highs[i]!} dead={n.diskUsed === undefined} {face} short={isShort(n)} bind:hot={() => hot[n.name] ?? "", (k) => (hot[n.name] = k)} onpick={onopen} />
+      <Drive label="{machineName(n.name)}: {freeOn(n)}" a={g.a} b={g.b} plan={p} high={highs[i]!} dead={n.diskUsed === undefined} {face} short={isShort(n)} bind:hot={() => hot[n.name] ?? "", (k) => (hot[n.name] = k)} onpick={onopen} />
       <div class="say">
         {#if beside}{@render total()}{/if}
         {@render name(n)}

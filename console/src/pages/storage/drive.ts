@@ -1,6 +1,6 @@
 // A disk, solid and lit (E-1770), on the stage all our solid pictures share.
 import { fit, hand, loop, palette } from "../../ds/motion";
-import { T, dashes, floor, glass, lacquer, metal, plate, ready, seam, shine, solid, stage, type Stage } from "../../ds/viz/stage";
+import { T, dashes, floor, glass, lacquer, metal, plate, ready, seam, shade, shine, solid, stage, type Stage } from "../../ds/viz/stage";
 import { BLOCK, CASE, DEEP, GAP, PAD, RIM, RISE, TURN, lying, type Plan } from "./driveplan";
 
 export type Drive = { a: number; b: number; plan: Plan; /** Each tile's own color, in their order. */ colors: string[]; /** Little room is left. */ short: boolean; /** Nobody knows what is on it. */ dead: boolean; /** The app one looks at. */ hot: string };
@@ -30,20 +30,26 @@ export function drive(el: HTMLCanvasElement, get: () => Drive, place: (i: number
     const line = seam(plate(-W / 2, -H / 2, W, H, R), 1.1, c, d.short ? c.css("var(--warn)") : undefined);
     line.position.y = CASE * 0.42;
     tray.add(ring, ground, line);
+    const under = shade(W, H, R, 11, c.dark ? 0.55 : 0.3), inside = shade(p.level + 2, b, 6, 4, c.dark ? 0.6 : 0.34);
+    under.position.set(CASE * 0.3, 0.2, CASE * 0.16);
+    inside.position.set(-a / 2 + PAD + p.level / 2 + 2, UP + 0.6, 1);
+    tray.add(under);
+    if (p.level) tray.add(inside);
     if (!d.short) tray.add(shine(W, H, R, c));
-    const x = -a / 2 + PAD, h = b - 2 * PAD, round = (w: number, dp: number) => Math.min(Math.max(inner - PAD, 5), Math.min(w, dp) * 0.24);
+    // Each part is square to its neighbor and round where the case is.
+    const x = -a / 2 + PAD, h = b - 2 * PAD, corner = Math.max(inner - PAD, 2), full = p.level > a - 2 * PAD - corner;
     fill = new T.Group();
     fill.position.set(x, UP + 0.5, 0);
     tray.add(fill);
     const own = p.own - (p.tiles.length ? GAP / 2 : 0);
     if (own > 3) {
-      const g = solid(plate(0, -h / 2, own, h, round(own, h)), BLOCK, 1.6, body);
+      const g = solid(plate(0, -h / 2, own, h, [corner, p.tiles.length || !full ? 2.5 : corner, p.tiles.length || !full ? 2.5 : corner, corner]), BLOCK, 0.9, body);
       g.material = glass(g.geometry, 0, a, c);
       fill.add(g);
     }
     p.tiles.forEach((t, i) => {
       const inX = t.x > 1 ? GAP / 2 : 0, inY = t.y > 1 ? GAP / 2 : 0, w = t.w - inX - (t.x + t.w < p.level - 1 ? GAP / 2 : 0), dp = t.h - inY - (t.y + t.h < h - 1 ? GAP / 2 : 0);
-      const [r, g, bl] = c.css(d.colors[i]!), k = Math.min(r, g, bl) > 220 ? 262 : 300, m = solid(plate(-w / 2, -dp / 2, w, dp, round(w, dp)), BLOCK, 1.6, lacquer(new T.Color().setRGB(r / k, g / k, bl / k, T.SRGBColorSpace)));
+      const [r, g, bl] = c.css(d.colors[i]!), k = Math.min(r, g, bl) > 220 ? 262 : 300, m = solid(plate(-w / 2, -dp / 2, w, dp, [[t.x < 1, t.y < 1], [full && t.x + t.w > p.level - 1, t.y < 1], [full && t.x + t.w > p.level - 1, t.y + t.h > h - 1], [t.x < 1, t.y + t.h > h - 1]].map((q) => (q.every(Boolean) ? corner : 2.5))), BLOCK, 0.9, lacquer(new T.Color().setRGB(r / k, g / k, bl / k, T.SRGBColorSpace)));
       // The largest stands at the front: the tiles' top is the front.
       m.position.set(x + t.x + inX + w / 2, UP + 0.5, h / 2 - (t.y + inY + dp / 2));
       tray.add(m);
@@ -76,7 +82,6 @@ export function drive(el: HTMLCanvasElement, get: () => Drive, place: (i: number
     // Everything stands so that the picture's middle is the tray's.
     const down = (CASE / 2) * Math.cos(RISE), cy = h / 2 + down + 6;
     tray.position.y = -(down + 6) / Math.cos(RISE);
-    on!.scene.children.forEach((o) => o instanceof T.Mesh && (o.position.y = tray.position.y));
     const few = d.plan.tiles.map((x) => x.of);
     blocks.forEach((b, i) => {
       b.wait -= dt;

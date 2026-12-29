@@ -6,7 +6,7 @@ import { layApps, type Lies, type Tile } from "./disklay.ts";
 /** How the camera looks at every picture of ours: from above and a little from the side. */
 export const TURN = (32 * Math.PI) / 180, RISE = (40 * Math.PI) / 180;
 /** The case around the disk, and how high things stand, in pixels. */
-export const RIM = 7, CASE = 28, DEEP = 14, BLOCK = 13, PAD = 2, GAP = 3;
+export const RIM = 7, CASE = 28, DEEP = 14, BLOCK = 13, PAD = 2, GAP = 1;
 const RATIO = 1.5;
 
 /** How wide and high something of this ground and height is on the screen. */

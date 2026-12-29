@@ -8,12 +8,12 @@
   import { CASE, GAP, seen, RIM, type Plan } from "./driveplan";
 
   export type Face = { title: string; mark?: Mark; gone?: boolean };
-  let { a, b, plan: p, high, dead = false, face, short = false, hot = $bindable(""), onpick }: { a: number; b: number; plan: Plan; /** How high the picture is, the same for all in a row. */ high: number; /** Nobody knows what is on it. */ dead?: boolean; face: (key: string) => Face; short?: boolean; hot?: string; onpick: (key: string, of?: string[]) => void } = $props();
+  let { label, a, b, plan: p, high, dead = false, face, short = false, hot = $bindable(""), onpick }: { /** What the picture says, in words. */ label: string; a: number; b: number; plan: Plan; /** How high the picture is, the same for all in a row. */ high: number; /** Nobody knows what is on it. */ dead?: boolean; face: (key: string) => Face; short?: boolean; hot?: string; onpick: (key: string, of?: string[]) => void } = $props();
 
   const wide = $derived(Math.ceil(seen(a + 2 * RIM, b + 2 * RIM, CASE).w) + 90);
   const paint = (key: string, few?: string[]) => {
     const f = few ? undefined : face(key), m = f?.mark;
-    if (f?.gone) return "var(--mute)";
+    if (f?.gone) return "color-mix(in oklab, var(--app-mono), var(--surface) 50%)";
     if (!m) return "var(--app-mono)";
     return "url" in m ? "var(--white)" : `#${m.hex}`;
   };
@@ -47,7 +47,7 @@
 </script>
 
 {#if !flat}
-  <div class="dr" aria-hidden="true" style:height="{high}px" style:--w="{wide}px">
+  <div class="dr" role="img" aria-label={label} style:height="{high}px" style:--w="{wide}px">
     <div class="in">
       <canvas bind:this={cv}></canvas>
       {#if !dead && own > 11}
@@ -100,8 +100,11 @@
     place-items: center;
     opacity: 0;
     color: var(--white);
-    cursor: pointer;
     backface-visibility: hidden;
+  }
+  /* The list under it is what the keyboard and a finger use; this is a shortcut for the mouse. */
+  .top:hover {
+    cursor: pointer;
   }
   .top > svg {
     width: calc(var(--s) * 0.56);

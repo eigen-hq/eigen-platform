@@ -40,10 +40,6 @@ export function stage(rise: number, reach: number, dark: boolean): Stage {
   key.shadow.bias = -0.0004;
   key.shadow.camera.updateProjectionMatrix();
   scene.add(key, new T.HemisphereLight(0xffffff, dark ? 0x0c0d10 : 0xdfe3ea, dark ? 0.3 : 0.5));
-  const ground = new T.Mesh(new T.PlaneGeometry(reach * 6, reach * 6), new T.ShadowMaterial({ opacity: dark ? 0.42 : 0.24 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
   return {
     scene,
     key,
@@ -79,16 +75,16 @@ export function stage(rise: number, reach: number, dark: boolean): Stage {
   };
 }
 
-/** A rounded rectangle on the ground, from its left front corner. */
-export function plate(x: number, y: number, w: number, h: number, r: number): T.Shape {
+/** A rounded rectangle on the ground, from its left front corner; each corner may have a radius of its own, from there to the right and round. */
+export function plate(x: number, y: number, w: number, h: number, r: number | number[]): T.Shape {
   return outline([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], r);
 }
 /** Any outline with right angles, each corner rounded with a true arc, inner ones too. */
-export function outline(p: [number, number][], r: number): T.Shape {
+export function outline(p: [number, number][], r: number | number[]): T.Shape {
   const s = new T.Shape(), n = p.length;
   for (let i = 0; i < n; i++) {
     const a = p[(i + n - 1) % n]!, b = p[i]!, c = p[(i + 1) % n]!;
-    const d1 = Math.hypot(b[0] - a[0], b[1] - a[1]), d2 = Math.hypot(c[0] - b[0], c[1] - b[1]), k = Math.min(r, d1 / 2, d2 / 2);
+    const d1 = Math.hypot(b[0] - a[0], b[1] - a[1]), d2 = Math.hypot(c[0] - b[0], c[1] - b[1]), k = Math.max(0.01, Math.min(typeof r === "number" ? r : r[i]!, d1 / 2, d2 / 2));
     const u: [number, number] = [(b[0] - a[0]) / d1, (b[1] - a[1]) / d1], v: [number, number] = [(c[0] - b[0]) / d2, (c[1] - b[1]) / d2];
     const from: [number, number] = [b[0] - u[0] * k, b[1] - u[1] * k], mid: [number, number] = [from[0] + v[0] * k, from[1] + v[1] * k];
     if (i) s.lineTo(...from);
@@ -100,7 +96,7 @@ export function outline(p: [number, number][], r: number): T.Shape {
   return s;
 }
 /** Something solid of this outline, standing on the ground, its edges softly broken as on a milled part. */
-export function solid(shape: T.Shape, high: number, edge: number, material: T.Material): T.Mesh {
+export function solid(shape: T.Shape, high: number, edge: number, material: T.Material | T.Material[]): T.Mesh {
   const g = new T.ExtrudeGeometry(shape, { depth: high - 2 * edge, bevelEnabled: edge > 0, bevelThickness: edge, bevelSize: edge, bevelOffset: -edge, bevelSegments: 5, curveSegments: 14 });
   g.rotateX(-Math.PI / 2);
   g.translate(0, edge, 0);
@@ -111,8 +107,8 @@ export function solid(shape: T.Shape, high: number, edge: number, material: T.Ma
 
 export const metal = (dark: boolean) => new T.MeshPhysicalMaterial(dark ? { color: 0x5a5e66, metalness: 0.7, roughness: 0.42 } : { color: 0xc9ced8, metalness: 0.45, roughness: 0.38 });
 export const floor = (dark: boolean) => new T.MeshPhysicalMaterial({ color: dark ? 0x0d0e10 : 0xb3b8c2, roughness: 0.55, specularIntensity: dark ? 0.35 : 1 });
-/** What an app is made of: the lacquer of its icon. */
-export const lacquer = (color: T.ColorRepresentation) => new T.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.22 });
+/** What an app is made of: the lacquer of its icon, its sides a little darker, so that a white one keeps its edges. */
+export const lacquer = (color: T.Color, side = 0.8) => [color, color.clone().multiplyScalar(side)].map((c) => new T.MeshPhysicalMaterial({ color: c, roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.22 }));
 /** The colors of the look a picture is made of, from the first one to its blue: the same way in both tones. */
 export function bow(look: Paint, k: number): [number, number, number] {
   const n = look.ramp.length - 1, at = Math.max(0, Math.min(1, k)) * 0.7 * n, i = Math.min(n - 1, Math.floor(at)), a = look.ramp[i]!, b = look.ramp[i + 1]!;
@@ -146,6 +142,17 @@ export function seam(shape: T.Shape, thick: number, look: Paint, one?: [number, 
   const g = new T.TubeGeometry(path as unknown as T.Curve<T.Vector3>, 700, thick, 8, true), xs = at.map((p) => p.x), left = Math.min(...xs);
   if (!one) graded(g, left, Math.max(...xs) - left, look);
   return new T.Mesh(g, new T.MeshBasicMaterial({ toneMapped: false, vertexColors: !one, color: one ? tone(one) : 0xffffff }));
+}
+/** The soft shadow of something of this ground: where it touches what it stands on, fading out all around. */
+export function shade(w: number, h: number, r: number, soft: number, dark: number): T.Mesh {
+  const pad = soft * 3, c = document.createElement("canvas"), x = ((c.width = w + 2 * pad), (c.height = h + 2 * pad), c.getContext("2d")!);
+  x.filter = `blur(${soft}px)`;
+  x.beginPath();
+  x.roundRect(pad, pad, w, h, r);
+  x.fill();
+  const m = new T.Mesh(new T.PlaneGeometry(c.width, c.height), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, opacity: dark, depthWrite: false, toneMapped: false }));
+  m.rotation.x = -Math.PI / 2;
+  return m;
 }
 /** The light it throws on the table it stands on. */
 export function shine(w: number, h: number, r: number, look: Paint): T.Mesh {
