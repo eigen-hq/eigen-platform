@@ -85,9 +85,9 @@
               <div class="out"><span><Thread /></span><span>{n.leaving.data ? `${big(n.leaving.data)} still to move to the others` : "Almost empty"}</span></div>
             {:else}
               <div class="made">
-                <span><span aria-hidden="true"><Cores n={n.cpu} busy={failing === n.name ? 0 : n.cpuUsed} {...core} bad={(pct(n.cpuUsed, n.cpu) ?? 0) >= 85} label="" /></span><b>Processor</b>{" "}<small>{n.cpuUsed === undefined ? plural(n.cpu, "core") : `${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}`}</small></span>
+                <span><span><Cores n={n.cpu} busy={failing === n.name ? 0 : n.cpuUsed} {...core} bad={(pct(n.cpuUsed, n.cpu) ?? 0) >= 85} label="Processor" /></span><b aria-hidden="true">Processor</b>{" "}<small>{n.cpuUsed === undefined ? plural(n.cpu, "core") : `${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}`}</small></span>
                 {#each parts(n) as l (l.key)}
-                  <span><span aria-hidden="true"><Barrel w={l.w} h={l.h} pct={failing === n.name ? 0 : l.p} cell={0} bad={(l.p ?? 0) >= 85} label="" /></span><b>{l.label}</b>{" "}<small>{l.text}</small></span>
+                  <span><span><Barrel w={l.w} h={l.h} pct={failing === n.name ? 0 : l.p} cell={0} bad={(l.p ?? 0) >= 85} label={l.label} /></span><b aria-hidden="true">{l.label}</b>{" "}<small>{l.text}</small></span>
                 {/each}
               </div>
             {/if}
