@@ -184,7 +184,7 @@
   <div class="dh"><span class="ct"><Icon name="robot" /><h2>Your own assistant</h2></span></div>
   <div class="dwrap"><OwnAssistant {admin} {cell} bind:mine={own} /></div>
   {#if own?.state === "running"}<OwnDesk name={own.name || "Your assistant"} {cell} />{/if}
-  <div class="dwrap tools" id="tools"><OwnTools {admin} bind:all={tools} /></div>
+  <div class="dwrap tools" id="tools"><OwnTools {admin} {cell} name={own?.state === "running" ? own.name || "Your assistant" : ""} bind:all={tools} /></div>
 {/snippet}
 
 {#snippet outside()}

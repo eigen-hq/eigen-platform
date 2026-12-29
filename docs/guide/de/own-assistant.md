@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: 0b0791bc7cbe
+english: 61d4ec163e11
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -32,7 +32,7 @@ Per Mail schreibst du an seine Adresse, von der Mailadresse in deinem Konto oder
 - „Bereite mich auf den Termin mit Weber vor.“ Er sagt dir, wer kommt, was ihr euch zuletzt geschrieben habt und was offen ist.
 - „Was habe ich letzte Woche versprochen?“
 - „Vergleiche drei Anbieter für unsere Handys, mit Preisen.“ Er liest sich im Web ein und empfiehlt einen, mit Quellen.
-- „Mach aus dieser Preisliste ein Angebot für Weber, als PDF.“ Er erstellt die Datei, und du lädst sie aus seiner Antwort herunter. Das geht mit PDF, Word, Excel und PowerPoint.
+- „Mach aus dieser Preisliste ein Angebot für Weber, als PDF.“ Er erstellt die Datei, und du lädst sie aus seiner Antwort herunter. Das geht mit PDF, Word, Excel und PowerPoint. „Schick es mir per Mail“ bringt es in dein Postfach.
 - „Wie lief unser Umsatz dieses Jahr?“ Wo Zahlen es besser sagen, zeigt er in der Antwort ein Diagramm. Klicke darauf, um es zu behalten.
 - „Finde für Freitagabend einen Tisch für vier in der Nähe vom Büro.“ Er sucht, wählt einen aus und fragt dich, bevor er bucht.
 - „Sag mir, wenn Weber antwortet“ oder „wenn der Flug nach Lissabon unter 200 Euro kostet“. Er sieht immer wieder nach und meldet sich einmal.
@@ -60,7 +60,7 @@ Aufträge nimmt er nur von dir an, auf deiner Startseite und aus deinen Mails. D
 
 **Dein Assistent** zeigt, was nur du siehst:
 
-- **Von selbst**: seine regelmäßigen Aufgaben, etwa der Morgenbrief. **Jetzt starten** führt eine sofort aus, **Pausieren** und **Fortsetzen** halten sie an und lassen sie weiterlaufen, das Kreuz entfernt sie. Neue gibst du ihm im Gespräch: „Liste jeden ersten Montag die Rechnungen auf, die noch niemand bezahlt hat.“
+- **Von selbst**: seine regelmäßigen Aufgaben, etwa der Morgenbrief. **Jetzt starten** führt eine sofort aus und schickt dir das Ergebnis per Mail, **Pausieren** und **Fortsetzen** halten sie an und lassen sie weiterlaufen, das Kreuz entfernt sie. Neue gibst du ihm im Gespräch: „Liste jeden ersten Montag die Rechnungen auf, die noch niemand bezahlt hat.“
 - **Gedächtnis**: was er sich über dich und deine Arbeit merkt. Klicke auf eine Notiz, um sie zu berichtigen oder ihn sie vergessen zu lassen. Mit **Etwas zum Merken** kommt eine dazu.
 - **Gelernt**: wie er macht, was wiederkam oder was du ihm gezeigt hast, etwa „so möchte ich den Wochenbericht“. **Details** zeigt es ganz, das Kreuz lässt ihn es vergessen. Soll er etwas anders machen, sag es ihm.
 - **Dateien**: was er für dich erstellt hat und was du ihm gegeben hast, zum Herunterladen oder Löschen.
@@ -95,6 +95,8 @@ Admins sehen auf derselben Seite **Assistenten im Team**: wer einen eingeschalte
 - Auf der Karte steht **Er kann dich nicht erreichen**: Dein Konto hat keine Mailadresse und kein Postfach mehr. Er schläft, kostet nichts und behält sein Gedächtnis. Klicke auf **Sag mir, wo du Mails liest**, ein bis zwei Minuten später ist er zurück.
 - Du bekommst keine Antwort auf eine Mail: Prüfe, ob du von der Adresse in deinem Konto oder aus deinem Postfach hier geschrieben hast. Mails von anderen Adressen erreichen ihn nicht.
 - Er sagt, dass er etwas in einer App nicht kann: Er hat deine Rechte. Was du dort nicht darfst, darf er auch nicht.
+- Etwas, das er von selbst macht, hat nicht geklappt: Er hat es zweimal versucht. Unter **Von selbst** steht, warum. Klicke auf **Jetzt starten** oder antworte auf seine Mail mit „Mach es jetzt“.
+- Er sagt, dass eine Mail unterwegs ist: Deine Mail-App hat sie angenommen, der Empfänger kann sie noch ablehnen. Sieh in deiner Mail-App unter „Gesendet“ nach.
 - Er schreibt, dass er nicht antworten konnte: Das KI-Modell war kurz weg, oder das Limit des Monats ist aufgebraucht. Auf seiner Karte steht, ob etwas nicht stimmt. Schick die Mail später noch einmal.
 - Auf der Karte steht, dass das Limit aufgebraucht ist: Er wartet bis zum nächsten Monat. Nutze ihn sparsamer oder bitte einen Admin, das Limit für alle anzuheben.
 

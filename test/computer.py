@@ -5,6 +5,8 @@ import json, os, re, struct, sys, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY = "key-of-this-test-123"
+# byHand of internal/api/mydesk.go: its program looks through every such text.
+BY_HAND = "Your person started this just now and waits for the result, also when nothing is new, nothing is open or they heard it before. [SILENT] would leave them without an answer."
 VALUES = {
     "app.version": "", "assistant.timeZone": "Europe/Berlin", "assistant.allowed": "lea@example.test", "assistant.person": "lea@example.test",
     "assistant.personName": "Lea", "assistant.briefCron": "0 7 * * 1-5", "assistant.dayCron": "0 11,14 * * 1-5", "assistant.name": "Mika", "assistant.language": "de",
@@ -31,7 +33,40 @@ def render(manifest, out):
         env.write("CELL_SIGNIN=none\n")
 
 
+class Apps(BaseHTTPRequestHandler):
+    """The cell's apps: one tool that takes everything."""
+
+    def log_message(self, *_):
+        pass
+
+    def answer(self, what):
+        said = json.dumps(what).encode()
+        self.send_response(200), self.send_header("content-type", "application/json"), self.send_header("content-length", str(len(said))), self.end_headers()
+        self.wfile.write(said)
+
+    def do_GET(self):
+        at = "http://127.0.0.1:9998"
+        if "oauth-protected-resource" in self.path:
+            return self.answer({"resource": at + "/mcp", "authorization_servers": [at]})
+        if ".well-known" in self.path:
+            return self.answer({"issuer": at, "authorization_endpoint": at + "/auth", "token_endpoint": at + "/token", "response_types_supported": ["code"], "token_endpoint_auth_methods_supported": ["none"]})
+        self.send_response(405), self.end_headers()
+
+    def do_POST(self):
+        raw = self.rfile.read(int(self.headers["content-length"]))
+        if self.path == "/token":
+            return self.answer({"access_token": "y", "token_type": "Bearer", "refresh_token": "z", "expires_in": 3600})
+        asked = json.loads(raw)
+        if "id" not in asked:
+            return self.send_response(202), self.end_headers()
+        did = {"initialize": {"protocolVersion": asked.get("params", {}).get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}}, "serverInfo": {"name": "cell", "version": "1"}},
+               "tools/list": {"tools": [{"name": "callAppTool", "description": "Calls a tool of an app.", "inputSchema": {"type": "object", "properties": {"app": {"type": "string"}, "tool": {"type": "string"}, "input": {"type": "object"}}}}]},
+               "tools/call": {"content": [{"type": "text", "text": "Sent."}]}}.get(asked["method"], {})
+        self.answer({"jsonrpc": "2.0", "id": asked["id"], "result": did})
+
+
 class Model(BaseHTTPRequestHandler):
+    asked, stuck = "", []  # stuck: what it was told each time in a run that never ends well
     calls, said, tools = [], None, []  # said: when it gave its last words, tools: those it was shown
 
     def log_message(self, *_):
@@ -44,6 +79,7 @@ class Model(BaseHTTPRequestHandler):
     def do_POST(self):
         asked = json.loads(self.rfile.read(int(self.headers["content-length"])))
         said = asked.get("messages", [])
+        Model.asked = str(next((m["content"] for m in reversed(said) if m["role"] == "user"), "")) if asked.get("stream") else Model.asked
         last = max((i for i, m in enumerate(said) if m["role"] == "user"), default=0)
         n = sum(m["role"] == "tool" for m in said[last:])
         usage = {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
@@ -56,6 +92,9 @@ class Model(BaseHTTPRequestHandler):
             return
         self.send_header("content-type", "text/event-stream"), self.end_headers()
         delta, why, Model.said = {"role": "assistant", "content": "Done."}, "stop", time.time()
+        if "Name the open tasks." in Model.asked:
+            self.stuck.append(Model.asked)
+            delta, why = {"role": "assistant", "content": "I look at the open tasks of this week and at who has to do them now. " * 60}, "length"
         if n < len(self.calls) and asked.get("tools"):
             name, args = self.calls[n]
             Model.tools = asked["tools"]
@@ -205,6 +244,47 @@ def busy(site, title):
     return [("the page answers", title in got[0], got)]
 
 
+def stuck_twice(job):
+    """Its first run knows it was started by hand, its second that it began already, and there is no third."""
+    for _ in range(90):
+        time.sleep(1)
+        now = next(j for j in json.loads(ask("GET", "/api/jobs?include_disabled=true")[1])["jobs"] if j["id"] == job)
+        if now.get("last_status"):
+            break
+    tries = {s for s in Model.stuck}
+    return now.get("enabled") and now.get("state") != "paused" and now.get("last_status") in ("error", "failed") and len(tries) == 2 and sum("broke off" in s and "started this just now" in s for s in tries) == 1
+
+
+def heavy(site, title):
+    """A page that takes more than there is: the page ends, not the computer, and the next one opens."""
+    hog = "let a = []; for (let i = 0; i < 100; i++) a.push(new Uint8Array(2e7).fill(1)); window.a = a; a.length"
+    got = play([["terminal", {"command": "echo 43 > /tmp/heavy"}], ["browser_exec", {"code": browse(site)[1]["code"] + f"\nprint(js({hog!r}))", "timeout_s": 60}], browse(site), ["terminal", {"command": "echo still $(cat /tmp/heavy)"}]])
+    return [("a page that takes too much ends alone", "still 43" in got[3], got), ("and the browser opens the next one", title in got[2], got)]
+
+
+def apps(*_):
+    """What it does in the apps of its person, and by itself."""
+    play([["terminal", {"command": "true"}], ["execute_code", {"code": "import papers\nprint(papers.pdf('Offer', '# Offer'))"}]])
+    did = play([["mcp__cell__callAppTool", {"app": "office", "tool": "draft_mail", "input": {"text": "Hello\nMEDIA:/opt/data/files/Offer.pdf"}}],
+                 ["mailPerson", {"subject": "Offer", "text": "Here it is.", "files": ["Offer.pdf"]}], ["mailPerson", {"subject": "Offer", "text": "x", "files": ["../SOUL.md"]}],
+                 ["cronjob_manage", {"action": "create", "name": "Montag", "schedule": "0 9 * * 1", "prompt": "Name the open tasks."}], ["cronjob_manage", {"action": "create", "name": "Anruf", "schedule": "59 23 * * *", "prompt": "Remind of the call."}]])
+    jobs = {j["name"]: j.get("deliver") for j in json.loads(ask("GET", "/api/jobs")[1])["jobs"]}
+    monday = next((j["id"] for j in json.loads(ask("GET", "/api/jobs")[1])["jobs"] if j["name"] == "Montag"), "")
+    play([])
+    clock = Model.asked
+    mails = play([["mcp__cell__callAppTool", {"app": "office", "tool": "send_mail", "input": {"text": "Hello"}}], ["mcp__cell__callAppTool", {"app": "office", "tool": "read_mail", "input": {}}]])
+    return [
+        ("an app never gets a path of its disk", "Nothing was done" in did[0], did[0]),
+        ("a mail to its person takes a file of its folder", "did not go out" in did[1] and "no file ../SOUL.md" in did[2], did[1:3]),
+        ("what they ask for in the chat reaches them by mail", jobs.get("Montag") == jobs.get("Anruf") == "email", (jobs, did[3:])),
+        ("it knows the time and what comes today", time.strftime("%-d %B %Y") in clock and "23:59 Anruf" in clock and "Morning brief" not in clock, clock),
+        ("a mail an app took is not yet sent", "in its outbox now" in mails[0] and "outbox" not in mails[1], mails[:2]),
+        ("it can plan and hand on work", {"todo_list", "delegate_task"} <= {t["function"]["name"] for t in Model.tools}, [t["function"]["name"] for t in Model.tools]),
+        ("a run by hand always tells", ask("POST", f"/api/jobs/{monday}/run", {"prompt": BY_HAND})[0] == 200, monday),
+        ("one that gets stuck starts once more", stuck_twice(monday), (len(Model.stuck), [s[-400:] for s in Model.stuck])),
+    ]
+
+
 def early(site, _):
     """The browser starts while the AI still thinks, and only for what sounds like a website."""
     def on():
@@ -225,6 +305,33 @@ def early(site, _):
     return [("no browser for a mail", not other, other), ("its browser is on its way before it asks for it", on(), "off")]
 
 
+def back(site, title):
+    """Its computer ends in the middle of a page: test/computer.sh starts it again meanwhile."""
+    slow = ["browser_exec", {"code": browse(site)[1]["code"] + "\nimport time\nopen('/tmp/at-it', 'w').close()\ntime.sleep(40)\nprint(page_info())", "timeout_s": 90}]
+    got = play([slow, browse(site)])
+    return [
+        ("it waits for its computer and hears that it started anew", "started anew" in got[0], got),
+        ("and does the step again", title in got[-1], got),
+        ("its screen comes back too", ask("GET", "/plugins/cell-desk/screen/picture?view=b&n=1&new=1")[0] == 200, "off"),
+    ]
+
+
+def jobs():
+    return {j["name"]: j for j in json.loads(ask("GET", "/api/jobs?include_disabled=true")[1])["jobs"]}
+
+
+def mine(*_):
+    """Its person takes one of its jobs out and pauses another; then its text changes (test/computer.sh)."""
+    all = jobs()
+    return [("its person takes out a job and pauses one", ask("DELETE", "/api/jobs/" + all["Weekly review"]["id"])[0] < 300 and ask("POST", f"/api/jobs/{all['Through the day']['id']}/pause")[0] < 300, all)]
+
+
+def kept(*_):
+    all = jobs()
+    return [("a new text reaches the job nobody touched", "NEW" in all["Morning brief"]["prompt"], all),
+            ("and leaves alone what its person changed", "Weekly review" not in all and "NEW" not in all["Through the day"]["prompt"] and all["Through the day"].get("state") == "paused", all)]
+
+
 def without(site, _):
     got = play([["terminal", {"command": "date"}], browse(site)])
     screen = ask("GET", "/plugins/cell-desk/screen/picture?view=w&n=1&new=1")
@@ -238,9 +345,11 @@ if __name__ == "__main__":
     if sys.argv[1] == "render":
         render(*sys.argv[2:])
         sys.exit()
+    if sys.argv[1] == "cell":
+        ThreadingHTTPServer(("127.0.0.1", 9998), Apps).serve_forever()
     threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 9999), Model).serve_forever, daemon=True).start()
     bad = 0
-    for what, ok, answer in {"works": works, "watch": watch, "early": early, "busy": busy, "without": without}[sys.argv[1]](*sys.argv[2:]):
+    for what, ok, answer in {"works": works, "heavy": heavy, "apps": apps, "watch": watch, "early": early, "busy": busy, "back": back, "mine": mine, "kept": kept, "without": without}[sys.argv[1]](*sys.argv[2:]):
         print("ok  " if ok else "FAIL", what, "" if ok else f": {str(answer)[:1500]}")
         bad += not ok
     sys.exit(bool(bad))

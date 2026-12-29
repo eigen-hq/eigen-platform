@@ -112,8 +112,17 @@ Set up once for everyone
 Your IT has to set these up first
   Richtet zuerst deine IT ein
 
+Not here yet. ${name} can work on its website instead: you sign in there yourself.
+  Noch nicht dabei. ${name} kann stattdessen auf der Website arbeiten, anmelden musst du dich dort selbst.
+
 No tool found
   Kein Tool gefunden
+
+Can you work with ${search.trim()} for me, on its website?
+  Kannst du für mich mit ${search.trim()} arbeiten, auf der Website?
+
+Ask {name}
+  {name} fragen
 
 Key from your {k.title} account
   Schlüssel aus deinem Konto bei {k.title}

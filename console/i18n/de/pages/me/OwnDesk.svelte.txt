@@ -31,11 +31,8 @@ Paused · ${words}
 It is at it now
   Läuft gerade
 
-The last one did not work · ${words}
-  Zuletzt fehlgeschlagen · ${words}
-
-The last one did not work
-  Zuletzt fehlgeschlagen
+The last one did not work. ${r.why ?? ""}
+  Zuletzt fehlgeschlagen. ${r.why ?? ""}
 
 Next ${whenAt(r.next)}
   Nächstes Mal ${whenAt(r.next)}

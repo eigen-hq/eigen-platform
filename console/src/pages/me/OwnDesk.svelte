@@ -83,7 +83,7 @@
     const words = r.once ? "" : often(r.schedule);
     if (r.paused) return words ? `Paused · ${words}` : "Paused";
     if (started === r.id) return "It is at it now";
-    if (r.failed) return words ? `The last one did not work · ${words}` : "The last one did not work";
+    if (r.failed) return `The last one did not work. ${r.why ?? ""}`.trim();
     return words || (r.next ? `Next ${whenAt(r.next)}` : r.schedule);
   }
 

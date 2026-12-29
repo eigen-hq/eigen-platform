@@ -17373,6 +17373,7 @@ components:
         next: {type: string, format: date-time}
         last: {type: string, format: date-time}
         failed: {type: boolean, description: The last time did not work.}
+        why: {type: string, description: "Why the last time did not work, and what helps."}
     MyTalk:
       type: object
       additionalProperties: false

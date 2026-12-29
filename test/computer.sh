@@ -55,14 +55,18 @@ docker run -d --runtime runsc --name "$N-assistant" --network "$NET" --dns 127.0
   --env-file "$W/app/env" -e CELL_COMPUTER_LOGIN="$login" -e CELL_COMPUTER_KNOWN="$(cat "$W/keys/host.pub")" \
   -v "$W/app/etc/cell:/etc/cell:ro" -v "$PWD/test/computer.py:/computer.py:ro" -v "$N-a:/opt/data" --entrypoint /bin/sh "$image" /etc/cell/start.sh >/dev/null
 py() { docker exec "$N-assistant" /opt/hermes/.venv/bin/python3 "$@"; }
-up=
-for _ in $(seq 90); do
-  sleep 2
-  py -c 'import urllib.request as u; u.urlopen("http://127.0.0.1:8642/health", timeout=2)' 2>/dev/null && { up=1; break; }
-done
-[ -n "$up" ] || { echo "FAIL the assistant does not start"; exit 1; }
+docker exec -d "$N-assistant" /opt/hermes/.venv/bin/python3 /computer.py cell  # its apps
+ready() {
+  for _ in $(seq 90); do
+    sleep 2
+    py -c 'import urllib.request as u; u.urlopen("http://127.0.0.1:8642/health", timeout=2)' 2>/dev/null && return
+  done
+  echo "FAIL the assistant does not start"; exit 1
+}
+ready
 
 py /computer.py works "$SITE" "$TITLE"
+py /computer.py apps
 # What it holds at work, and that it lets go of it afterwards: on the cell it
 # once kept 1.6 GB for good and took the memory of its neighbors (E-1626).
 held() { echo $(($(docker exec "$N-computer" cat /sys/fs/cgroup/memory/memory.usage_in_bytes) / 1048576)); }
@@ -102,6 +106,19 @@ py /computer.py busy "$SITE" "$TITLE"
 echo "ok   its pages stand still while nobody looks"
 
 py /computer.py early "$SITE" "$TITLE"
+py /computer.py heavy "$SITE" "$TITLE"
+
+# Its computer ends under a page, as on a machine short of memory (E-1644).
+(for _ in $(seq 120); do docker exec "$N-assistant" test -f /tmp/at-it >/dev/null 2>&1 && break; sleep 1; done
+ sleep 2; docker kill "$N-computer"; sleep 20; docker start "$N-computer") >/dev/null 2>&1 &
+py /computer.py back "$SITE" "$TITLE"
 
 docker stop -t 1 "$N-computer" >/dev/null
 py /computer.py without "$SITE" "$TITLE"
+
+# What its person did with its jobs outlives a new text of ours (E-1647).
+py /computer.py mine
+docker run --rm --network none -v "$W/app:/out" --entrypoint sed "$image" -i 's/(skill morning-brief)/(skill morning-brief) NEW/; s/(skill through-the-day)/(skill through-the-day) NEW/; s/(skill weekly-review)/(skill weekly-review) NEW/' /out/etc/cell/start.sh
+docker restart -t 5 "$N-assistant" >/dev/null
+ready
+py /computer.py kept

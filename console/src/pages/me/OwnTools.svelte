@@ -16,7 +16,7 @@
 
   type S = components["schemas"];
   // The page may have read them already.
-  let { admin, all = $bindable(null) }: { admin: boolean; all?: S["MyTools"] | null } = $props();
+  let { admin, name, cell, all = $bindable(null) }: { admin: boolean; name: string; cell: string; all?: S["MyTools"] | null } = $props();
   let lost = $state<unknown>(null);
   let failed = $state<{ what: string; error: unknown; again?: () => void } | null>(null);
   let said = $state("");
@@ -182,7 +182,10 @@
         {#each later as o (o.name)}{@render tile(o, admin ? () => (register = all?.logins?.find((l) => l.name === o.login) ?? null) : undefined)}{/each}
       </div>
     {/if}
-    {#if wanted && !found.length}<p class="small" role="status">No tool found</p>{/if}
+    {#if wanted && !found.length}
+      <p class="small" role="status">{name ? `Not here yet. ${name} can work on its website instead: you sign in there yourself.` : "No tool found"}</p>
+      {#if name}<div><a class="b all" href="https://start.{cell}/ask?say={encodeURIComponent(`Can you work with ${search.trim()} for me, on its website?`)}">Ask {name}</a></div>{/if}
+    {/if}
     {#if keyFor}{@const k = keyFor}
       <form class="frm by" {@attach (f) => (f.scrollIntoView({ block: "center" }), f.querySelector("input")?.focus())} onsubmit={(e) => (e.preventDefault(), connect("key", k.title, { ...k.body, key: key.trim() }))}>
         <label>Key from your {k.title} account<input type="password" bind:value={key} required maxlength="4000" autocomplete="off" disabled={!!busy} /></label>
