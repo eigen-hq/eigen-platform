@@ -50,6 +50,11 @@ up cell-live-metrics http://127.0.0.1:25444/health
 up cell-live-mail http://127.0.0.1:25434/
 up cell-live-identity http://127.0.0.1:25433/realms/cell -f
 
+# Whether a database still copies its backup, the operator tells by the name of the archiver's session
+# (askBackup in internal/controller/backup_lost.go, E-1255).
+docker run --rm --entrypoint python3 "$(loaded "${BARMAN_IMAGE:-$(pinned ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar)}")" -c \
+  'import barman.clients.cloud_backup as b, sys; "barman_cloud_backup" in open(b.__file__).read() or sys.exit("the archiver calls its session something else")'
+
 # Where the mail server reaches this computer: the tests play the company's mail provider and its
 # sign-in, and run the scanner's front.
 here=host.docker.internal

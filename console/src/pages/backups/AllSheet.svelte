@@ -207,7 +207,7 @@
       {@const live = tally("live")}
       {@const bad = tally("bad")}
       <Notice kind={live ? "wait" : bad ? "care" : "done"}>
-        {live ? `Backing up ${plural(batchRows.length, "app")}: ${tally("ok")} done, ${live} running` : bad ? `${bad} of ${batchRows.length} backups failed` : `${plural(batchRows.length, "app")} backed up`}, started {ago(batchRows[0]!.createdAt)}.
+        {live ? `Backing up ${plural(batchRows.length, "app")}: ${tally("ok")} done` : bad ? `${bad} of ${batchRows.length} backups failed` : `${plural(batchRows.length, "app")} backed up`}, started {ago(batchRows[0]!.createdAt)}.
       </Notice>
       {#each batchRows.filter((b) => b.phase === "Failed") as b (b.name)}
         <Row title={title(b.app)} note={plainOf(b.message) || "failed"}>

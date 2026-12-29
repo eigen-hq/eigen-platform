@@ -42,16 +42,13 @@ type backupView struct {
 	Holds []string `json:"holds,omitempty"`
 }
 
-// labelBatch marks the backups started together by one request (E-401).
-var labelBatch = cellv1.GroupVersion.Group + "/batch"
-
 func viewBackup(b *cellv1.Backup) backupView {
 	created := b.CreationTimestamp.Time
 	if s := b.Status.StartedAt; s != nil && s.Time.Before(created) {
 		created = s.Time // a kept backup the cell found in the target (E-403)
 	}
 	return backupView{Name: b.Name, App: b.Spec.App, Reason: b.Spec.Reason, Phase: string(b.Status.Phase), Holds: holds(&b.Status),
-		Message: b.Status.Message, CreatedAt: created, CompletedAt: timePtr(b.Status.CompletedAt), Batch: b.Labels[labelBatch], Hooks: b.Status.Hooks,
+		Message: b.Status.Message, CreatedAt: created, CompletedAt: timePtr(b.Status.CompletedAt), Batch: b.Labels[cellv1.LabelBatch], Hooks: b.Status.Hooks,
 		Keep: b.Spec.Keep, Kept: b.Kept(), KeepMessage: b.Status.KeepMessage, FormerTarget: b.Labels[cellv1.LabelFormerTarget] == "true"}
 }
 
@@ -151,7 +148,7 @@ func (s *Server) listAllBackups(w http.ResponseWriter, r *http.Request, c *Calle
 	}
 	batch := r.URL.Query().Get("batch")
 	out, err := s.backupsWhere(r.Context(), func(b *cellv1.Backup) bool {
-		return (only == "" || b.Spec.App == only) && (batch == "" || b.Labels[labelBatch] == batch)
+		return (only == "" || b.Spec.App == only) && (batch == "" || b.Labels[cellv1.LabelBatch] == batch)
 	})
 	if err != nil {
 		return err
@@ -276,7 +273,7 @@ func (s *Server) createBackup(w http.ResponseWriter, r *http.Request, c *Caller)
 			Name:   app.Name + "-" + s.now().UTC().Format("20060102-150405"),
 			Labels: map[string]string{cellv1.LabelApp: app.Name},
 		},
-		Spec: cellv1.BackupSpec{App: app.Name, Reason: "manual, by " + cell.Who(c.Username)},
+		Spec: cellv1.BackupSpec{App: app.Name, Reason: cellv1.BackupByHand + cell.Who(c.Username)},
 	}
 	err = s.Kube.Create(r.Context(), b)
 	if apierrors.IsAlreadyExists(err) {
@@ -355,9 +352,9 @@ func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller
 	sort.Strings(names)
 	now := s.now().UTC().Format("20060102-150405")
 	batch := "batch-" + now
-	reason := fmt.Sprintf("manual, by %s, %s at once", cell.Who(c.Username), count(len(names), "app", "apps"))
+	reason := fmt.Sprintf("%s%s, %s at once", cellv1.BackupByHand, cell.Who(c.Username), count(len(names), "app", "apps"))
 	if len(req.Apps) == 0 {
-		reason = "manual, by " + cell.Who(c.Username) + ", all apps at once"
+		reason = cellv1.BackupByHand + cell.Who(c.Username) + ", all apps at once"
 	}
 	out := backupBatchView{Batch: batch, Backups: []backupView{}, Skipped: []skippedView{}}
 	for _, n := range names {
@@ -380,7 +377,7 @@ func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller
 			continue
 		}
 		b := &cellv1.Backup{
-			ObjectMeta: metav1.ObjectMeta{Name: n + "-" + now, Labels: map[string]string{cellv1.LabelApp: n, labelBatch: batch}},
+			ObjectMeta: metav1.ObjectMeta{Name: n + "-" + now, Labels: map[string]string{cellv1.LabelApp: n, cellv1.LabelBatch: batch}},
 			Spec:       cellv1.BackupSpec{App: n, Reason: reason},
 		}
 		if err := s.Kube.Create(r.Context(), b); err != nil {

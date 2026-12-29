@@ -8502,8 +8502,9 @@ paths:
         changes nothing, so it needs no approval). Each app gets a backup of
         its own with the batch's name; apps the platform keeps no backups of
         (personal, copies, without data, being removed) are skipped with the
-        reason. Follow the result with GET /v0/backups?batch=. Mailboxes
-        and the platform's own records keep their own schedule.
+        reason. They start one after the other (E-1256). Follow the result
+        with GET /v0/backups?batch=. Mailboxes and the platform's own
+        records keep their own schedule.
       requestBody:
         content: {application/json: {schema: {$ref: "#/components/schemas/BackupBatchRequest"}}}
       responses:

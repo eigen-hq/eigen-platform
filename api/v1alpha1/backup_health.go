@@ -37,6 +37,9 @@ const (
 	BackupRetryEvery = 4 * time.Hour
 )
 
+// BackupByHand is how the reason of a backup begins that somebody started.
+const BackupByHand = "manual, by "
+
 // BackupSlack is how long past its schedule an app's copy may come: a
 // backup waits for a healthy app and for the gateway, and takes a while.
 const BackupSlack = time.Hour
