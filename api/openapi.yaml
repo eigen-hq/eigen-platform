@@ -17426,6 +17426,7 @@ components:
         talk: {type: string, description: "The conversation about it (getMyTalk)."}
         asked: {type: boolean, description: "Whether the person asked for it; else the assistant did it by itself."}
         at: {type: string, format: date-time}
+        again: {type: string, format: date-time, description: "When the assistant comes back to it by itself, such as the day an answer is due."}
         now:
           type: object
           description: What it does this moment, as a step of a conversation.

@@ -483,7 +483,7 @@ spec:
                     ("GET", "/memory", notes), ("POST", "/memory", note), ("GET", "/skills", skills), ("DELETE", "/skills", unlearn),
                     ("GET", "/files", files), ("GET", "/file", read), ("POST", "/file", write), ("DELETE", "/file", drop),
                     ("GET", "/screen", screen), ("PUT", "/screen", hands), ("GET", "/screen/picture", picture), ("POST", "/screen/input", typed),
-                    ("GET", "/work", work), ("POST", "/work", answered), ("DELETE", "/work", put_away),
+                    ("GET", "/work", work), ("POST", "/work", answered), ("DELETE", "/work", put_away), ("POST", "/news", nudged),
                 ):
                     ctx.register_sdk_http_route(method, path, handle)
                 ctx.register_hook("pre_tool_call", lambda tool_name="", args=None, tool_call_id="", **_: outside(tool_name, args) or ready(tool_name, tool_call_id))
@@ -1020,6 +1020,8 @@ spec:
                     "how": {"type": "string", "description": "For yourself, needed with waits: what exactly to do on their yes, with the app, the tool and the ids."},
                     "app": {"type": "string", "description": "The app it is about, by its name in the calls, such as office."},
                     "link": {"type": "object", "properties": {"title": {"type": "string"}, "url": {"type": "string"}}, "description": "Where they find it."},
+                    "again": {"type": "string", "description": "When you come back to it by yourself, such as 2026-12-31T10:00: an answer is due by then, a promise runs out. You start then, with then. The word never takes it back."},
+                    "then": {"type": "string", "description": "For yourself, needed with again: what you look at then and what you do about it, with the app and the ids."},
                     "id": {"type": "string", "description": "Changes one that is there already."},
                 }},
             }
@@ -1041,7 +1043,7 @@ spec:
 
 
             def pieces():
-                return [w for w in kept(WORK, []) if time.time() - w["at"] < KEPT.get(w["state"], 0) * 86400][-80:]
+                return [w for w in kept(WORK, []) if time.time() - max(w["at"], w.get("again") or 0) < KEPT.get(w["state"], 0) * 86400][-80:]
 
 
             def its_job():
@@ -1053,22 +1055,34 @@ spec:
                 return (get_job(runs[2]) or {}).get("name") if runs else None
 
 
-            def show_work(title="", state="", text="", yes="", how="", app="", link=None, id="", **_):
+            def show_work(title="", state="", text="", yes="", how="", app="", link=None, id="", again="", then="", **_):
                 with working:
                     all = pieces()
                     w = next((w for w in all if w["id"] == id), None)
                     if id and not w:
                         return json.dumps({"error": f"There is no {id} on their page.", "there": [{"id": w["id"], "state": w["state"], "title": w["title"]} for w in all if w["state"] != "declined"]})
-                    said = {"title": " ".join(str(title).split())[:160], "text": str(text)[:4000], "yes": " ".join(str(yes).split())[:30], "how": str(how)[:3000], "app": str(app)[:80]}
+                    said = {"title": " ".join(str(title).split())[:160], "text": str(text)[:4000], "yes": " ".join(str(yes).split())[:30], "how": str(how)[:3000], "app": str(app)[:80], "then": str(then)[:3000]}
+                    if again and again != "never":
+                        try:
+                            said["again"] = datetime.fromisoformat(str(again)).timestamp()
+                        except ValueError:
+                            return json.dumps({"error": "again is a day and an hour of your person's, such as 2026-12-31T10:00."})
+                        if not time.time() < said["again"] < time.time() + 366 * 86400:
+                            return json.dumps({"error": f"again lies ahead, within a year. It is {datetime.now():%A, %Y-%m-%dT%H:%M}."})
                     if isinstance(link, dict) and str(link.get("url", "")).startswith("https://"):
                         said["link"] = {"title": str(link.get("title") or "")[:80], "url": str(link["url"])[:2000]}
                     w = w or {"id": "w" + secrets.token_hex(5), "asked": its_job() not in SHIPPED}
                     w = {**w, **{k: v for k, v in said.items() if v}, "state": state if state in ("waits", "done", "gone") else w.get("state", "done"), "at": time.time()}
+                    if again == "never" or w["state"] == "gone":
+                        w.pop("again", None)
+                    if w.get("again") and not w.get("then"):
+                        return json.dumps({"error": "It needs then: when the time comes, you know only title, text and then."})
                     if not w.get("title"):
                         return json.dumps({"error": "It needs a title: that is what they read first."})
                     if w["state"] == "waits" and not w.get("how"):
                         return json.dumps({"error": "It needs how: on their yes a conversation begins that knows only title, text and how."})
                     keep(WORK, [x for x in all if x["id"] != w["id"]] + ([w] if w["state"] != "gone" else []))
+                nudge.set()
                 return json.dumps({"id": w["id"], "state": w["state"], "note": "It stands on their start page now." if w["state"] != "gone" else "It is off their page."})
 
 
@@ -1077,7 +1091,8 @@ spec:
                 all = pieces()
                 waits = [f'{w["id"]} "{w["title"]}"' for w in all if w["state"] == "waits"][-10:]
                 no = [f'"{w["title"]}"' for w in all if w["state"] == "declined"][-5:]
-                return (" [On their page waits for their yes: " + "; ".join(waits) + ".]" if waits else "") + (" [They said no to: " + "; ".join(no) + ".]" if no else "")
+                comes = [f'{w["id"]} "{w["title"]}", {datetime.fromtimestamp(w["again"]):%a %Y-%m-%d %H:%M}' for w in all if w.get("again")][-15:]
+                return (" [You come back by yourself to: " + "; ".join(comes) + ". What is settled before that, showWork with its id and again never.]" if comes else "") + (" [On their page waits for their yes: " + "; ".join(waits) + ".]" if waits else "") + (" [They said no to: " + "; ".join(no) + ".]" if no else "")
 
 
             def work(_):
@@ -1091,7 +1106,7 @@ spec:
                     runs = [{"id": id, "title": jobs[id].get("name"), "at": x.get("started_at") or x.get("claimed_at"), "asked": jobs[id].get("name") not in SHIPPED} for id, x in live_executions(list(jobs)).items()]
                 except Exception:
                     log.exception("Which of its jobs run is not known")
-                return says(work=[{k: v for k, v in w.items() if k != "how"} for w in pieces() if w["state"] != "declined"], runs=runs)
+                return says(work=[{k: v for k, v in w.items() if k not in ("how", "then")} for w in pieces() if w["state"] != "declined"], runs=runs)
 
 
             def answered(request):
@@ -1110,13 +1125,14 @@ spec:
                         return says(409, state=w["state"])
                     elif what == "no":
                         w.update(state="declined", at=time.time())
+                        w.pop("again", None)
                     else:
                         note = f"by yourself you laid the following before your person, on their start page, as {w['id']}. What to do on their yes, in your own words: {w.get('how')} What they say next is their answer. Once it is done, or changed and ready again, showWork with this id says so."
                         if w.get("talk") is None and not (talk := begin(w["title"], "\n\n".join(filter(None, (w["title"], w.get("text"))))[:4200], note)):
                             return says(503)
                         w.update(state="running", answer=what, at=time.time(), **({} if w.get("talk") else {"talk": talk}))
                     keep(WORK, all)
-                return says(**{k: v for k, v in w.items() if k != "how"})
+                return says(**{k: v for k, v in w.items() if k not in ("how", "then")})
 
 
             def put_away(request):
@@ -1129,14 +1145,18 @@ spec:
 
             # ---- what happens in the apps of its person (E-1653) ----
 
-            # Its looks through the day come at fixed hours, and what cannot wait
-            # comes when it likes. Every ten minutes the calls that its own runs
-            # read with are made once more, without the AI: what was not there the
-            # last time is news. A short question to the AI, without any tools and
-            # for a tenth of a cent, says whether something in it is worth its
-            # work now, and only then it starts. A paused look through the day
-            # stops this too.
-            EVERY, WAKES, ASKS, APART = 600, 6, 40, 1200
+            # It works as a colleague does. What can tell it does: the platform
+            # nudges it when mail came, and several nudges in a row are one.
+            # Where nobody tells it, it looks in now and then: soon after there
+            # was something, and more and more seldom while there is nothing. What
+            # it took on it comes back to at the hour it set itself. None of
+            # that needs the AI: the calls its own runs read with are made once
+            # more, and what was not there the last time is news. A short question
+            # to the AI, without any tools and for less than a cent, says whether
+            # something in it is worth its work now, and only then it starts. A
+            # paused look through the day stops all of this.
+            SOON, SELDOM, SETTLES, WAKES, ASKS, APART = 900, 7200, 20, 6, 40, 1200
+            nudge, news_came = threading.Event(), {}
             WATCH, LOOK = Path(os.environ["HERMES_HOME"], ".cell-watch.json"), "Through the day"
             # What changes when somebody only reads.
             MOVES = re.compile(r"unread|(?:is|has|last)?_?(?:read|seen|opened)(?:_?at)?$|count|total|updated|modified|etag|sync", re.I)
@@ -1230,7 +1250,14 @@ spec:
                 return [news[int(n) - 1] for n in re.findall(r"\d+", got.strip().splitlines()[-1] if got.strip() else "") if 0 < int(n) <= len(news)]
 
 
+            def nudged(_):
+                news_came["at"] = time.time()
+                nudge.set()
+                return says(202)
+
+
             def look_around():
+                """Whether there was something new, and whether something waits for its turn."""
                 from cron.executions import live_executions
                 from cron.jobs import list_jobs, trigger_job
                 from tools.registry import registry
@@ -1238,10 +1265,10 @@ spec:
                 jobs = list_jobs(include_disabled=True)
                 job = next((j for j in jobs if j.get("name") == LOOK), None)
                 if not job or not job.get("enabled", True) or job.get("state") == "paused" or not awake():
-                    return
+                    return False, False
                 theirs = "; ".join(f'{j.get("name")}: {str(j.get("prompt"))[:200]}' for j in jobs if j.get("name") not in SHIPPED and j.get("enabled", True))[:1500]
                 if datetime.now().weekday() > 4 and not theirs:
-                    return
+                    return False, False
                 was = kept(WATCH, {})
                 today = f"{datetime.now():%Y-%m-%d}"
                 if was.get("day") != today:
@@ -1265,12 +1292,24 @@ spec:
                     # Fails it, the same news are there with the next look.
                     was["came"] = (was["came"] + judged(news[:25], theirs))[-12:]
                 was.update(seen=seen, first=False)
-                go = was["came"] and was["wakes"] < WAKES and time.time() - was.get("woke", 0) > APART and not live_executions([job["id"]])
+                # What it said it would come back to.
+                due = []
+                with working:
+                    all = pieces()
+                    for w in all:
+                        if w.get("again") and w["again"] <= time.time():
+                            due.append(f'You wanted to come back to {w["id"]} "{w["title"]}" now: {w.get("then")}')
+                            w.pop("again")
+                    if due:
+                        keep(WORK, all)
+                was["due"] = was.get("due", []) + due
+                go = (was["due"] or was["came"] and was["wakes"] < WAKES) and time.time() - was.get("woke", 0) > APART and not live_executions([job["id"]])
                 if go:
                     was.update(wakes=was["wakes"] + 1, woke=time.time())
                 keep(WATCH, was)
                 if go:
                     trigger_job(job["id"])
+                return bool(news), bool(not go and (was["due"] or was["came"] and was["wakes"] < WAKES))
 
 
             def came(id):
@@ -1280,20 +1319,51 @@ spec:
                 if (get_job(id) or {}).get("name") != LOOK:
                     return ""
                 was = kept(WATCH, {})
-                if not was.get("came"):
+                if not was.get("came") and not was.get("due"):
                     return ""
-                keep(WATCH, {**was, "came": []})
-                return "\n\n[This just came in the apps of your person, and it is why you start now; the rest waits for your next look:\n" + "\n".join(was["came"]) + "]"
+                due = "".join(f"\n\n[{x}]" for x in was.get("due", []))
+                keep(WATCH, {**was, "came": [], "due": []})
+                if not was.get("came"):
+                    return due
+                return due + "\n\n[This just came in the apps of your person, and it is why you start now; the rest waits for your next look:\n" + "\n".join(was["came"]) + "]"
 
 
             def watch():
+                gap, then, at, last = SOON, [], time.time() + 60, 0
                 while True:
-                    time.sleep(EVERY)
+                    comes = min([at] + [w["again"] for w in pieces() if w.get("again", 0) > last])
+                    nudge.wait(max(1, comes - time.time()))
+                    # Set by itself where it only planned something: then the hour is another one.
+                    nudge.clear()
+                    told = bool(news_came.pop("at", None))
+                    if not told and time.time() < comes:
+                        continue
+                    for _ in range(6 if told else 0):
+                        # More may be on its way, and an app takes a moment to have it.
+                        if not nudge.wait(SETTLES):
+                            break
+                        nudge.clear()
+                    news_came.clear()
+                    last = time.time()
                     try:
-                        look_around()
+                        if not awake():
+                            # The brief tells of the night; the first look after it only learns what is there.
+                            gap, then = SOON, []
+                            while not awake():
+                                time.sleep(60)
+                            at = time.time()
+                            continue
+                        news, waits = look_around()
+                        gap = SOON if news or told else min(gap * 2, SELDOM)
+                        if waits:
+                            then = [APART or 1]
+                        elif told and not news:
+                            then = [60, 300]
+                        elif news:
+                            then = []
                     except Exception:
                         log.exception("What is new in the apps is not known")
-
+                    at = time.time() + (then.pop(0) if then else gap)
 
 
             MAIL = {
@@ -2556,7 +2626,7 @@ spec:
 
             Files: /opt/data/files holds what they gave you and what you make for them, and they see that folder on their page. The skill make-files has a module for good-looking PDF, Word, Excel, PowerPoint and charts. In the chat a link gives them one, `[Offer.pdf](files/Offer.pdf)`, and a picture shows there. In an answer by mail a line of its own, `MEDIA:/opt/data/files/Offer.pdf`, attaches it.
 
-            Time: jobs of your own run at an hour, every so often, or until something happened ("tell me when Weber answers"), and can know their last run (continuity). An answer that is only [SILENT] reaches nobody. The morning brief, the looks through the day and the weekly review are jobs of yours that they can have later, shorter or not at all. In between, what is new in their apps wakes you when it is worth your work: what your looks read is what is watched, so an app you read there is one you hear from. Between {{ .assistant.quietFrom }} and {{ .assistant.quietTo }} they want nothing started by you, except what they asked for at such an hour.
+            Time: jobs of your own run at an hour, every so often, or until something happened ("tell me when Weber answers"), and can know their last run (continuity). An answer that is only [SILENT] reaches nobody. The morning brief, the looks through the day and the weekly review are jobs of yours that they can have later, shorter or not at all. In between, what is new in their apps wakes you when it is worth your work: what your looks read is what is watched, so an app you read there is one you hear from. What you take on stays yours until it is settled: give a piece of work an hour to come back to it (showWork, again), such as the day an answer is due, and you start by yourself then. Between {{ .assistant.quietFrom }} and {{ .assistant.quietTo }} they want nothing started by you, except what they asked for at such an hour.
 
             Their start page shows what you did by yourself and what waits for their yes (showWork). It is where they see that you work for them, and a yes there costs them one press.
 

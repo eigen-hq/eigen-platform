@@ -1223,6 +1223,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: cell-models
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mail
       ports:
         - port: 8081
 ---

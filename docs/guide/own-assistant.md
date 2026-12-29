@@ -10,7 +10,7 @@ page: /assistant
 Everyone who works here can turn on an assistant of their own. It works in your name with exactly your rights, and you talk to it on your start page or by mail. By itself it does this:
 
 - Every workday morning, at the end of your quiet hours, it mails you your day: what is on, what is due, and which mail needs you. Replies it could prepare wait in your drafts.
-- On workdays it looks into your apps every ten minutes. When something cannot wait, such as a moved appointment or a colleague who needs an answer, it starts on it. Else it looks twice a day for work it can prepare for you. Nothing leaves the company without your yes.
+- On workdays it notices new mail in your mailbox in the cell at once, and looks into your other apps now and then, more often while something happens there. When something cannot wait, such as a moved appointment or a colleague who needs an answer, it starts on it. Else it looks twice a day for work it can prepare for you. It comes back to what is open, such as an offer nobody answered. Nothing leaves the company without your yes.
 - Every Friday at 15:00 it mails you what got done, what is still open and what comes next week.
 
 What it finds depends on where you work: it uses the mail, calendar, tasks and files of the apps in the cell that you may open. It remembers what you told it, writes only to you, and asks before anything that cannot be undone. Nothing runs until you turn yours on.

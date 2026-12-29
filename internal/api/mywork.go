@@ -50,6 +50,8 @@ type myWork struct {
 	// Asked: the person wanted it. Else it is the assistant's own idea.
 	Asked bool      `json:"asked"`
 	At    time.Time `json:"at"`
+	// Again is when the assistant comes back to it by itself.
+	Again *time.Time `json:"again,omitempty"`
 	// Now is what it does this moment.
 	Now *workStep `json:"now,omitempty"`
 }
@@ -58,12 +60,17 @@ type myWork struct {
 type deskWork struct {
 	myWork
 	At     float64 `json:"at"`
+	Again  float64 `json:"again"`
 	Answer string  `json:"answer"`
 }
 
 func (d deskWork) view() myWork {
 	w := d.myWork
 	w.At = unixTime(d.At)
+	if d.Again > 0 {
+		at := unixTime(d.Again)
+		w.Again = &at
+	}
 	if w.State != workWaits {
 		w.Yes = ""
 	}
