@@ -1507,8 +1507,10 @@ spec:
                     pages.sort(key=lambda p: p.get("url") == "about:blank")
                     for page in pages[most:]:
                         there_run(BROWSER + "close/" + shlex.quote(page["id"]))
+                    return {p["id"] for p in pages[most:]}
                 except (subprocess.SubprocessError, OSError, ValueError, KeyError):
                     log.info("Its pages stay open for now")
+                    return set()
 
 
             # It writes down what is open and ends. Its screen gone first, it could
@@ -1526,7 +1528,18 @@ spec:
                         # Its browser opens again with what it had: only the page
                         # it was at, or three load at once beside the next one.
                         pages.go_on()
-                        few_pages(1)
+                        at, closed = used["at"], few_pages(1)
+                        if closed:
+                            # A page takes up to a second to go, and the browser writes
+                            # that down two and a half later: ended before, it came
+                            # back with all of them (E-1657).
+                            for _ in range(10):
+                                time.sleep(0.5)
+                                if not any(id.encode() in there_run(BROWSER + "list") for id in closed):
+                                    break
+                            time.sleep(3)
+                            if used["at"] != at:
+                                return
                         there_run(CLOSE)
                         runtime.stop()
                     used.update(at=0, on=False)
