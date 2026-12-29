@@ -19078,7 +19078,10 @@ components:
                 output: {type: number, minimum: 0}
                 cacheRead: {type: number, minimum: 0}
                 cacheWrite: {type: number, minimum: 0}
-                mode: {type: string, enum: [embedding], description: "embedding for a model that makes vectors; absent for one that talks."}
+                mode: {type: string, enum: [embedding, image], description: "embedding for a model that makes vectors, image for one that makes pictures; absent for one that talks."}
+                pictureIn: {type: number, minimum: 0, description: Of a model that makes pictures what a million tokens of pictures it reads cost.}
+                pictureOut: {type: number, minimum: 0, description: The same for the pictures it makes.}
+                picture: {type: number, minimum: 0, description: US dollars for a usual picture.}
                 tools: {type: boolean, description: Whether it calls tools.}
                 until: {type: string, format: date, description: The day its provider ends it.}
     ModelsBudgetView:

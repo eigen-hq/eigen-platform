@@ -112,7 +112,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "moving what ended long ago out of the cluster", every: time.Hour, memory: true, run: s.archive},
 		// Files whose time is over go within the hour, sent or read or not (E-209).
 		{what: "pruning files", every: time.Hour, run: db.PruneAttachments},
-		{what: "pruning the pictures and videos made", every: time.Hour, run: func(ctx context.Context) error { return s.Made.PruneMade(ctx, s.now()) }},
+		{what: "pruning the pictures and videos made", every: time.Hour, run: s.pruneMade},
 		{what: "pruning the quarantine", every: time.Hour, run: db.PruneQuarantine},
 		{what: "letting go of what is past its time", every: time.Hour, run: func(ctx context.Context) error { return db.Forget(ctx, s.now()) }},
 		{what: "conversations with people's assistants", every: time.Minute, run: s.PassTalks},

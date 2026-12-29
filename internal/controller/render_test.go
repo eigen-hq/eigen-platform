@@ -360,7 +360,7 @@ func TestPersonalEgress(t *testing.T) {
 	}
 	app.Spec.Needs.Models = []cellv1.AppModel{{Name: "default"}}
 	np = network(app, cellv1.Network{}, nil)[1].(*networkingv1.NetworkPolicy)
-	if len(np.Spec.Egress) != 3 || np.Spec.Egress[2].To[0].PodSelector.MatchLabels["app.kubernetes.io/name"] != "cell-models" || len(np.Spec.Egress[2].Ports) != 1 {
+	if len(np.Spec.Egress) != 3 || np.Spec.Egress[2].To[0].PodSelector.MatchLabels["app.kubernetes.io/name"] != "cell-models" || len(np.Spec.Egress[2].Ports) != 2 {
 		t.Errorf("with the AI models: egress %+v", np.Spec)
 	}
 	app.Spec.Needs.Models = nil

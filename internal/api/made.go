@@ -929,3 +929,10 @@ func openAIFilm(m store.Made) map[string]any {
 	}
 	return v
 }
+
+func (s *Server) pruneMade(ctx context.Context) error {
+	if s.Made == nil {
+		return nil
+	}
+	return s.Made.PruneMade(ctx, s.now())
+}
