@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: 9e7501f80eb6
+english: 56ff56ec81d7
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -33,7 +33,7 @@ Mehr Platz hat er auf seiner eigenen Seite, `https://assistant.{{domain}}`. Die 
 - Regelmäßig: was er von selbst macht: jetzt ausführen, pausieren oder entfernen.
 - Dateien: was er gemacht hat und was du ihm gegeben hast.
 - Gedächtnis: was er über dich und deine Arbeit weiß: ergänzen, ändern oder löschen.
-- Tools und Einstellungen: die Tools, in denen er arbeitet, sein Name, eine Pause, sein Limit im Monat und deine Ruhezeit.
+- Tools und Einstellungen: die Tools, in denen er arbeitet, sein Name, sein Aussehen, eine Pause, sein Limit im Monat und deine Ruhezeit.
 
 ### Gib ihm ein eigenes Aussehen
 

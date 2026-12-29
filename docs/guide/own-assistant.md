@@ -36,7 +36,7 @@ It also has a page of its own, `https://assistant.{{domain}}`, with more room. T
 - Scheduled: what it does by itself: run it now, pause it or remove it.
 - Files: what it made and what you gave it.
 - Memory: what it knows about you and your work: add, correct or delete it.
-- Tools and Settings: the tools it works in, its name, a pause, its limit for the month and your quiet hours.
+- Tools and Settings: the tools it works in, its name, what it looks like, a pause, its limit for the month and your quiet hours.
 
 ### Give it a look of your own
 

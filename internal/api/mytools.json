@@ -6,7 +6,7 @@
     {"name": "slack", "title": "Slack", "for": "chat", "url": "https://mcp.slack.com/mcp", "login": "slack", "scopes": ["search:read.public", "search:read.private", "search:read.mpim", "search:read.im", "search:read.files", "search:read.users", "channels:history", "groups:history", "mpim:history", "im:history", "channels:read", "groups:read", "mpim:read", "im:read", "users:read", "users:read.email", "files:read", "canvases:read", "chat:write"]},
     {"name": "notion", "title": "Notion", "for": "notes", "url": "https://mcp.notion.com/mcp"},
     {"name": "airtable", "title": "Airtable", "for": "data", "url": "https://mcp.airtable.com/mcp"},
-    {"name": "atlassian", "title": "Jira and Confluence", "for": "tasks", "url": "https://mcp.atlassian.com/v1/mcp"},
+    {"name": "atlassian", "title": "Jira & Confluence", "for": "tasks", "url": "https://mcp.atlassian.com/v1/mcp"},
     {"name": "todoist", "title": "Todoist", "for": "tasks", "url": "https://ai.todoist.net/mcp", "signin": ["todoist.com"]},
     {"name": "miro", "title": "Miro", "for": "design", "url": "https://mcp.miro.com/"},
     {"name": "monday", "title": "monday.com", "for": "tasks", "url": "https://mcp.monday.com/mcp"},
