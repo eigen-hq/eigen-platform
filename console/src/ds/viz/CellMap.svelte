@@ -238,10 +238,6 @@
   .mapbox {
     position: relative;
   }
-  .back,
-  .map {
-    --wire2: color-mix(in oklch, var(--ink) 32%, transparent);
-  }
   .back {
     position: absolute;
     inset: 0;
