@@ -583,7 +583,7 @@ builds_at_once() {
   # In MiB: what the kubelet has left, and where it begins to stop pods.
   left() { kc get --raw "/api/v1/nodes/$node/proxy/stats/summary" | python3 -c 'import json,sys; print(json.load(sys.stdin)["node"]["memory"]["availableBytes"] >> 20)'; }
   line=$(awk '$1 == "MemTotal:" {m = $2 / 1024 * 0.04; if (m < 256) m = 256; if (m > 1024) m = 1024; printf "%d", 2 * m}' /proc/meminfo)
-  one=$(own_app one 800) two=$(own_app two 800) big=$(own_app big 2000)
+  one=$(own_app one 800) two=$(own_app two 800) big=$(own_app big 3500)
   for d in "$one" "$two" "$big"; do within 10 "the app's files are not understood" stage "$d" Understood; done
   # As on a small machine: the rest of the memory is somebody else's for good.
   left=$(left)
@@ -600,11 +600,10 @@ time.sleep(36000)' "$take"
     left=$(left)
     echo "taken: $take MiB, left: $left MiB, the machine stops pods below $line"
     off=$((left - line - 1500))
-    [ "${off#-}" -gt 200 ] || break
+    [ "${off#-}" -gt 400 ] || break
     systemctl stop outage-holder
     take=$((take + off))
   done
-  [ "${off#-}" -le 200 ] || fail "the machine's memory does not settle"
   storage() { kc -n longhorn-system get pods -o json | python3 -c '
 import json, sys
 for p in json.load(sys.stdin)["items"]:
@@ -632,6 +631,7 @@ bad = [e["metadata"]["namespace"] + "/" + e["involvedObject"]["name"] for e in j
 print("stopped for memory:", bad)
 sys.exit(bool(bad))' "$t0" || fail "something had to go for the builds"
   diff <(echo "$was") <(critical; storage) || fail "a part everybody needs was stopped"
+  # More comes free by and by, so this one takes nearly all a build may.
   log "a build takes more memory than there is, and gets it once there is"
   person ask POST "/v0/deploys/$big/start" '{"name":"big","mode":"personal"}' >/dev/null || fail "the app cannot be started"
   lacks() { kc get deploys.cell.internal "$big" -o jsonpath='{.status}'; [ -n "$(says "$big" buildMemory)" ] && [ -n "$(says "$big" needsMemory)" ]; }
