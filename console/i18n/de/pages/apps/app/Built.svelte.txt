@@ -140,7 +140,7 @@ free {sizeOf(disk.free)}
   frei {sizeOf(disk.free)}
 
 It keeps no data ›
-  ?
+  Sie speichert keine Daten ›
 
 It keeps no data.
   Sie speichert keine Daten.
