@@ -37,6 +37,9 @@ spec:
           ports:
             - name: http
               containerPort: 3000
+            # Pictures and films (E-1731).
+            - name: media
+              containerPort: 3001
             - name: ready
               containerPort: 15021
             # Prometheus: tokens per account, read by the API.
@@ -77,6 +80,9 @@ spec:
     - name: http
       port: 80
       targetPort: http
+    - name: media
+      port: 3001
+      targetPort: media
     - name: metrics
       port: 15020
       targetPort: metrics
@@ -99,6 +105,18 @@ spec:
     - host: models.${CELL_DOMAIN}
       http:
         paths:
+          - path: /v1/images
+            pathType: Prefix
+            backend:
+              service:
+                name: cell-models
+                port: {name: media}
+          - path: /v1/videos
+            pathType: Prefix
+            backend:
+              service:
+                name: cell-models
+                port: {name: media}
           - path: /
             pathType: Prefix
             backend:
@@ -121,6 +139,7 @@ spec:
   ingress:
     - ports:
         - port: 3000
+        - port: 3001
     - from:
         - podSelector:
             matchLabels:

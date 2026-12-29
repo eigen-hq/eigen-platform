@@ -17,12 +17,15 @@
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import { bare, host, hostLogo, type Provider } from "./askers";
+  import JobForm from "./JobForm.svelte";
+  import Jobs from "./Jobs.svelte";
+  import { JOB, type Job } from "./JobIcon.svelte";
   import ProviderForm from "./ProviderForm.svelte";
   import { keepEscape, pretty } from "./words";
   import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
-  let { add = false, fix = "", currency, onclose }: { /** Opens on the form for a new provider. */ add?: boolean; /** Or on the form of this one, which refuses the cell. */ fix?: string; /** The budget's. */ currency: string; onclose: () => void } = $props();
+  let { add = false, fix = "", job, currency, onclose }: { /** Opens on this job. */ job?: Job["job"]; /** Opens on the form for a new provider. */ add?: boolean; /** Or on the form of this one, which refuses the cell. */ fix?: string; /** The budget's. */ currency: string; onclose: () => void } = $props();
 
   let models = $state<S["Models"] | null>(null);
   let failed = $state<unknown>(null);
@@ -36,6 +39,33 @@
   // it and bring back the old settings, which a later move() would send
   // back: saves go through the same guard, and no poll starts during one.
   const guard = newest();
+  // Who does what (E-1730): the job open, and for which one a provider is added.
+  let jobs = $state<Job[]>([]);
+  let cell = $state<S["CellModel"][]>([]);
+  // svelte-ignore state_referenced_locally
+  let task = $state(job);
+  let want = $state<Job["job"] | undefined>();
+  const open = $derived(jobs.find((j) => j.job === task));
+  async function loadJobs() {
+    try {
+      [jobs, cell] = await Promise.all([api.GET("/v0/models/jobs").then(must), api.GET("/v0/models/cell").then(must)]);
+    } catch (e) {
+      if (!jobs.length) failed = e;
+    }
+  }
+  async function setJob(name: Job["job"], way: S["ModelWay"]) {
+    // The page's own look every five seconds waits, or it would pass this answer.
+    saving = true;
+    try {
+      const answer = await guard(api.PUT("/v0/models/jobs/{job}", { params: { path: { job: name } }, body: way }));
+      if (answer !== STALE) models = must(answer);
+      await loadJobs();
+      task = undefined;
+      note = { text: "Saved. It holds within a minute." };
+    } finally {
+      saving = false;
+    }
+  }
   async function load() {
     if (saving) return;
     try {
@@ -54,6 +84,7 @@
   let offers = $state<S["OfferedModels"][]>([]);
   async function loadOffers() {
     try {
+      void loadJobs();
       offers = must(await api.GET("/v0/models/offered"));
     } catch {
       offers = []; // Only the suggestion; the form says why a list is missing.
@@ -86,6 +117,7 @@
     if (answer === STALE) return;
     models = applied(answer);
     form = null;
+    want = task = undefined;
     loadOffers();
     note = { text: body.provider !== "cell" ? `Saved. For about a minute, a call may still fail.${body.monthly ? ` AI costs at most ${body.monthly.toLocaleString("en", { style: "currency", currency, maximumFractionDigits: 0 })} a month.` : ""}` : "Saved. The model's file downloads once, then it answers." };
   }
@@ -141,8 +173,10 @@
 
 <Sheet title="Models by task" icon="spark" wide {onclose}>
   <div {@attach keepEscape}>
-    {#if form}
-      <ProviderForm provider={form.provider} first={!models?.providers.length} {currency} {save} onclose={() => (form = null)} />
+    {#if open && !form}
+      {#key open.job}<JobForm job={open} providers={models?.providers ?? []} {offers} {cell} save={setJob} onclose={() => (task = undefined)} onadd={() => ((want = open.job), (form = {}))} />{/key}
+    {:else if form}
+      <ProviderForm provider={form.provider} first={!models?.providers.length} {want} {currency} {save} onclose={() => ((form = null), (want = undefined))} />
     {:else if routing}
       {@const f = routing}
       <form class="frm" onsubmit={(e) => (e.preventDefault(), route())}>
@@ -161,8 +195,13 @@
       {#if models}{#if lead}<p class="sh-p">{lead}</p>{/if}{:else if !failed}<p class="sh-p">Loading them …</p>{/if}
       {#if note}{#if note.bad}<Failure error={note.bad} doing="changing the models" />{:else}<Notice>{note.text}</Notice>{/if}{/if}
       {#if failed}<Failure error={failed} doing="loading the model providers" onretry={load} />{/if}
+      {#if models?.providers.length}
+        <Jobs {jobs} onjob={(j) => ((task = j.job), (note = null))} />
+        <h3 class="sh-h">Providers</h3>
+      {/if}
       {#each models?.providers ?? [] as p, i (p.name)}
         {@const s = p.provider !== "cell" ? fastFor(p) : undefined}
+        {@const o = offers.find((x) => x.name === p.name)}
         {#if i}<div class="then"><Thread down state="rest" /><span>if it fails</span></div>{/if}
         <article class="pcard br" aria-label={host(p)}>
           <div class="h">
@@ -176,8 +215,10 @@
             </span>
           </div>
           <div class="js">
-            {@render brain("Thinking", p.model, pretty(p.model))}
-            {@render brain("Quick work", p.fast || p.model, p.fast ? pretty(p.fast) : "The same one")}
+            {@render brain(JOB.think, p.model, pretty(p.model))}
+            {@render brain(JOB.quick, p.fast || p.model, p.fast ? pretty(p.fast) : "The same one")}
+            {#if o?.image}{@render brain(JOB.image, o.image, pretty(o.image))}{/if}
+            {#if o?.video}{@render brain(JOB.video, o.video, pretty(o.video))}{/if}
           </div>
           {#if p.refused}<Notice kind="care">{p.refused.detail} {p.refused.next}</Notice>{/if}
           {#if s}<div class="tip"><span>{pretty(s.name)} does quick work{s.less ? ` ${s.less}` : ""}.</span><button class="b" disabled={saving} onclick={() => takeFast(p, s.name)}>Use it</button></div>{/if}
@@ -293,6 +334,9 @@
     padding-left: 38px;
     font-size: var(--t-cap);
     color: var(--mute);
+  }
+  .then > :global(.th) {
+    flex: none;
   }
   .add {
     margin: var(--s3) 0;

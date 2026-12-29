@@ -33,13 +33,15 @@ type Offered struct {
 const (
 	ModelChats  = "chat"
 	ModelEmbeds = "embedding"
+	ModelDraws  = "image" // makes pictures (E-1730)
+	ModelFilms  = "video"
 	ModelOther  = "other"
 )
 
 // OfferedModel is one model of a provider's list.
 type OfferedModel struct {
 	Name string `json:"name"`
-	// Kind is ModelChats, ModelEmbeds, ModelOther or, where the list does
+	// Kind is ModelChats, ModelEmbeds, ModelDraws, ModelFilms, ModelOther or, where the list does
 	// not say, empty.
 	Kind    string `json:"kind,omitempty"`
 	Created int64  `json:"created,omitempty"`
@@ -120,15 +122,12 @@ func (p ModelProvider) List(ctx context.Context) ([]OfferedModel, error) {
 	if err != nil {
 		return nil, err
 	}
-	// A server that says what its models answer with may leave out the ones
-	// of vectors until asked for them (OpenRouter). One that does not know the
-	// question has proven its key all the same.
+	// A server that says what its models answer with may leave out all that
+	// do not write until asked for them (OpenRouter). One that does not know
+	// the question has proven its key all the same.
 	if kinds && !slices.ContainsFunc(out, func(m OfferedModel) bool { return m.Kind == ModelEmbeds }) {
-		more, _, _ := p.list(ctx, path+"?output_modalities=embeddings")
-		for _, m := range more {
-			if m.Kind == ModelEmbeds {
-				out = append(out, m)
-			}
+		if more, _, err := p.list(ctx, path+"?output_modalities=all"); err == nil && len(more) > len(out) {
+			out = more
 		}
 	}
 	return out, nil
@@ -189,6 +188,10 @@ func listed(raw []byte) (out []OfferedModel, kinds bool) {
 		switch {
 		case slices.Contains(says, "embeddings"), m.Capabilities.Embedding, m.Type == ModelEmbeds:
 			o.Kind = ModelEmbeds
+		case slices.Contains(says, "video"):
+			o.Kind = ModelFilms
+		case slices.Contains(says, "image"):
+			o.Kind = ModelDraws
 		case slices.Equal(says, []string{"text"}), m.Capabilities.Chat, m.Type == ModelChats:
 			o.Kind = ModelChats
 		case len(says) > 0:

@@ -16,6 +16,9 @@ ${n}'s assistant
 Personal assistant
   Persönlicher Assistent
 
+Pictures and videos
+  Bilder und Videos
+
 ${n}'s own apps
   Eigene Apps von ${n}
 

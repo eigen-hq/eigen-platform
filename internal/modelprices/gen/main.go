@@ -26,6 +26,11 @@ type entry struct {
 	Output     *float64 `json:"output_cost_per_token"`
 	CacheRead  *float64 `json:"cache_read_input_token_cost"`
 	CacheWrite *float64 `json:"cache_creation_input_token_cost"`
+	// Of models that make pictures.
+	PictureIn  *float64 `json:"input_cost_per_image_token"`
+	PictureOut *float64 `json:"output_cost_per_image_token"`
+	Picture    *float64 `json:"output_cost_per_image"`
+	PictureOf  *float64 `json:"input_cost_per_image"`
 }
 
 // provider is one whose prices the list holds: LiteLLM's names for it and
@@ -53,7 +58,7 @@ var providers = map[string]provider{
 }
 
 // modes are the kinds of model the list keeps, by LiteLLM's words.
-var modes = map[string]string{"chat": "", "responses": "", "embedding": modelprices.Embedding}
+var modes = map[string]string{"chat": "", "responses": "", "embedding": modelprices.Embedding, "image_generation": modelprices.Pictures}
 
 // perMillion turns a price per token into one per million tokens, rounded so
 // that float noise stays out of the file.
@@ -64,8 +69,8 @@ func perMillion(v *float64) float64 {
 	return math.Round(*v*1e6*1e6) / 1e6
 }
 
-// Trim keeps the providers' models that talk or make vectors and have a
-// price: provider, then model name as the provider has it, then price.
+// Trim keeps the providers' models that talk, make vectors or pictures and
+// have a price: provider, then model name as the provider has it, then price.
 func Trim(list []byte) (map[string]map[string]modelprices.Price, error) {
 	var all map[string]json.RawMessage
 	if err := json.Unmarshal(list, &all); err != nil {
@@ -86,10 +91,31 @@ func Trim(list []byte) (map[string]map[string]modelprices.Price, error) {
 		name, theirs := strings.CutPrefix(name, e.Provider+"/")
 		mode, kept := modes[e.Mode]
 		// A path of another provider, or another region's price.
-		if !theirs && strings.Contains(name, "/") || !kept || e.Input == nil {
+		if !theirs && strings.Contains(name, "/") || !kept {
 			continue
 		}
-		if e.Output == nil && mode != modelprices.Embedding {
+		if mode == modelprices.Pictures {
+			// xAI's is listed as what a picture put in costs.
+			picture := e.Picture
+			if picture == nil && e.PictureOut == nil {
+				picture = e.PictureOf
+			}
+			if picture == nil && e.PictureOut == nil {
+				continue
+			}
+			k := key[e.Provider]
+			if out[k] == nil {
+				out[k] = map[string]modelprices.Price{}
+			}
+			p := modelprices.Price{Input: perMillion(e.Input), Mode: mode, Until: e.Until,
+				PictureIn: perMillion(e.PictureIn), PictureOut: perMillion(e.PictureOut)}
+			if picture != nil {
+				p.Picture = *picture
+			}
+			out[k][name] = p
+			continue
+		}
+		if e.Input == nil || e.Output == nil && mode != modelprices.Embedding {
 			continue
 		}
 		k := key[e.Provider]

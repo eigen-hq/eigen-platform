@@ -1,14 +1,14 @@
-Thinking
-  Nachdenken
+then ${pretty(next.model)}
+  danach ${pretty(next.model)}
 
-Steps in
-  Springt ein
+Connect a provider ›
+  Anbieter verbinden ›
 
 Long talks
   Lange Gespräche
 
-Stays on your servers
-  Bleibt auf deinen Servern
+On your servers
+  Auf deinen Servern
 
 Starting
   Startet

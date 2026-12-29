@@ -21,11 +21,14 @@ import (
 // completed from the price list of this release.
 type offer struct {
 	Name string `json:"name"`
-	// Kind is chat, embedding, other or, where nothing says, empty.
+	// Kind is chat, embedding, image, video, other or, where nothing says, empty.
 	Kind string `json:"kind"`
 	// Input and Output are US dollars per million tokens.
-	Input   *float64 `json:"input,omitempty"`
-	Output  *float64 `json:"output,omitempty"`
+	Input  *float64 `json:"input,omitempty"`
+	Output *float64 `json:"output,omitempty"`
+	// Picture is what a usual picture costs, in US dollars, where the price
+	// list says it (E-1731).
+	Picture *float64 `json:"picture,omitempty"`
 	created int64
 	tools   bool
 }
@@ -38,6 +41,10 @@ type offeredView struct {
 	Models  []offer `json:"models"`
 	Usual   string  `json:"usual,omitempty"`
 	Fast    string  `json:"fast,omitempty"`
+	// Image and Video are its models that make pictures and films unless an
+	// admin names others (E-1730).
+	Image string `json:"image,omitempty"`
+	Video string `json:"video,omitempty"`
 }
 
 // offered is what the operator told of each provider in v, by its name; one
@@ -79,17 +86,39 @@ func (s *Server) offers(p cell.ProviderView, ms []cell.OfferedModel) ([]offer, e
 				continue
 			}
 			o.Kind, o.tools = cmp.Or(o.Kind, listed.Mode, cell.ModelChats), o.tools || listed.Tools
-			if o.Input == nil || o.Output == nil {
+			if listed.Mode == modelprices.Pictures {
+				if listed.Picture > 0 {
+					o.Picture = &listed.Picture
+				}
+			} else if o.Input == nil || o.Output == nil {
 				o.Input, o.Output = &listed.Input, &listed.Output
 			}
 		}
 		// No list says it of a server of the company's own.
-		if o.Kind == "" && strings.Contains(strings.ToLower(m.Name), "embed") {
-			o.Kind = cell.ModelEmbeds
+		if o.Kind == "" {
+			o.Kind = kindByName(strings.ToLower(m.Name))
+		}
+		// What a picture or film costs is not in its price per token.
+		if o.Kind == cell.ModelDraws || o.Kind == cell.ModelFilms {
+			o.Input, o.Output = nil, nil
 		}
 		out = append(out, o)
 	}
 	return out, nil
+}
+
+// kindByName is what a model is for by its name, where nothing else says it:
+// a model newer than the price list, or on a server of the company's own.
+func kindByName(name string) string {
+	for _, k := range []struct{ part, kind string }{
+		{"embed", cell.ModelEmbeds}, {"gpt-image", cell.ModelDraws}, {"stable-diffusion", cell.ModelDraws}, {"sdxl", cell.ModelDraws}, {"qwen-image", cell.ModelDraws}, {"z-image", cell.ModelDraws}, {"flux", cell.ModelDraws},
+		{"wan2", cell.ModelFilms}, {"wan-2", cell.ModelFilms}, {"ltx-", cell.ModelFilms}, {"hunyuanvideo", cell.ModelFilms},
+	} {
+		if strings.Contains(name, k.part) {
+			return k.kind
+		}
+	}
+	return ""
 }
 
 // What a usual model costs at most and, if the provider has any as dear, at
@@ -181,6 +210,9 @@ func (s *Server) offeredView(p cell.ProviderView, o cell.Offered) (offeredView, 
 		usual = cell.DefaultModel
 	}
 	v.Usual, v.Fast = suggest(v.Models, usual)
+	if p.Provider == cell.ProviderOpenAI {
+		v.Image, v.Video = pickMedia(cell.JobImage, v.Models), pickMedia(cell.JobVideo, v.Models)
+	}
 	return v, nil
 }
 

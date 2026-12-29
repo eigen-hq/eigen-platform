@@ -85,6 +85,9 @@ Without some credit there I stay silent. <a>Add credit ↗</a>
 Stays in the cell. No agent or app sees it.
   Bleibt auf der Plattform. Kein Agent und keine App sieht ihn.
 
+You get the key <a>at {s.title} ↗</a>
+  Den Schlüssel bekommst du <a>bei {s.title} ↗</a>
+
 Free per question, and nothing leaves. It knows less than a provider's, and without a graphics card I need minutes for an answer.
   Fragen kosten nichts, und keine Daten gehen nach außen. Es weiß weniger als das Modell eines Anbieters, und ohne Grafikkarte brauche ich Minuten für eine Antwort.
 

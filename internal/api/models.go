@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -124,11 +125,7 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 			}
 		}
 	}
-	// A model the cell runs takes far less than a provider's (E-890).
-	room := 0
-	if a := v.Answering(m); !long && len(a) > 0 && strings.HasPrefix(a[0], cell.LocalModelPrefix) {
-		room = cell.LocalModelContext
-	}
+	room := modelRoom(v, m, long)
 	// Its model, asked for at each call (E-201): a change counts in running
 	// tasks too, and no task asks for a model nobody names.
 	writeJSON(w, http.StatusOK, struct {
@@ -139,6 +136,27 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		Context       int    `json:"context,omitempty"`
 	}{v, reached, others, m, room})
 	return nil
+}
+
+// modelRoom is how much one call for m takes, 0 for what a provider's does: a
+// model the cell runs takes far less (E-890).
+func modelRoom(v cell.ModelsView, m string, long bool) int {
+	names := v.Answering(m)
+	if m == "" || m == cell.ModelAlias || m == cell.FastAlias {
+		// The others in the providers' order only step in; the models an admin
+		// named for the job may each get any call.
+		job := cell.JobThink
+		if m == cell.FastAlias {
+			job = cell.JobQuick
+		}
+		if len(v.Ways[job].Models) == 0 && len(names) > 0 {
+			names = names[:1]
+		}
+	}
+	if !long && slices.ContainsFunc(names, func(x string) bool { return strings.HasPrefix(x, cell.LocalModelPrefix) }) {
+		return cell.LocalModelContext
+	}
+	return 0
 }
 
 // modelFor is the model agent a calls in task: the task's, its own, or ""
@@ -340,6 +358,13 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, c *Caller) er
 	} else {
 		next.Providers = append(next.Providers, p)
 	}
+	// At another address its models are others: no job waits for one that is
+	// not there. An agent's own model is one of its provider's (E-201) too.
+	moved := old != nil && old.From() != cell.ProviderView{Provider: p.Provider, BaseURL: p.BaseURL}.From()
+	var ways map[string]any
+	if moved {
+		ways = pruned(&next, p.Name)
+	}
 	if err := next.Check(); err != nil {
 		return unfit(err)
 	}
@@ -360,9 +385,6 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err := b.check(); err != nil {
 		return refused(err)
 	}
-	// An agent's own model is one of its provider's (E-201): another
-	// provider, or another server behind the same API, may not know it.
-	moved := old != nil && old.From() != cell.ProviderView{Provider: p.Provider, BaseURL: p.BaseURL}.From()
 	if moved {
 		if err := providerUnused(agents.Items, *old); err != nil {
 			return err
@@ -395,6 +417,7 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if p.BaseURL != "" {
 		data[f+"baseUrl"] = []byte(p.BaseURL)
 	}
+	maps.Copy(data, ways)
 	switch {
 	case p.APIKey != "":
 		data[f+"apiKey"] = []byte(p.APIKey)
@@ -596,6 +619,7 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 	}
 	next := before.Settings()
 	next.Providers = slices.Delete(next.Providers, i, i+1)
+	ways := pruned(&next, name)
 	if err := next.Check(); err != nil {
 		return errorf(http.StatusConflict, "This provider is still needed | Long conversations go to one of its models. | Choose another model for them first, then remove it. | raw: %v", err)
 	}
@@ -607,6 +631,7 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 		return err
 	}
 	data := map[string]any{cell.ModelsOrder: []byte(order(next))}
+	maps.Copy(data, ways)
 	if len(next.Providers) == 0 {
 		data[cell.ModelsOrder] = nil
 	}
@@ -618,6 +643,20 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 	}
 	s.noteProviders(r.Context(), nil, name, nil)
 	return nil
+}
+
+// pruned takes the models of provider name out of the jobs an admin named
+// them for (E-1730), and is what to write for it.
+func pruned(m *cell.Models, name string) map[string]any {
+	data := map[string]any{}
+	for _, job := range m.PruneWays(func(model string) bool { return strings.HasPrefix(model, name+"/") }) {
+		data[cell.ModelsWay+job] = nil
+		if w, ok := m.Ways[job]; ok {
+			raw, _ := json.Marshal(w)
+			data[cell.ModelsWay+job] = raw
+		}
+	}
+	return data
 }
 
 type routingRequest struct {

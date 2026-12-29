@@ -42,7 +42,10 @@ export function modelLogo(model: string): string[] {
   if (/(^|\/)(gpt|o\d|chatgpt|whisper|tts)/.test(m)) return ["openai"];
   if (m.includes("mistral") || m.includes("voxtral")) return ["mistralai"];
   if (m.includes("qwen")) return ["qwen"];
-  if (m.includes("gemini") || m.includes("gemma")) return ["googlegemini"];
+  if (/gemini|gemma|banana|imagen|veo/.test(m)) return ["googlegemini"];
+  if (/seedance|seedream|bytedance/.test(m)) return ["bytedance"];
+  if (/hailuo|minimax/.test(m)) return ["minimax"];
+  if (/kling|kuaishou/.test(m)) return ["kuaishou"];
   if (m.includes("grok")) return ["grok"];
   return [];
 }

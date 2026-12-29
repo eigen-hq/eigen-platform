@@ -451,6 +451,12 @@ Sets how calls go to the providers: their order (the first serves the cell's mod
 Takes a model provider out; the next one serves the cell's model
   Nimmt einen KI-Anbieter heraus; der nächste liefert dann das Modell der Plattform
 
+Names the models that do a job, by their gateway names (<provider>/<model>, or the name of a model the cell runs) from getOfferedModels
+  Legt fest, welche Modelle eine Aufgabe übernehmen
+
+Has a picture or a video made by the model that does this job (getModelJobs), for the caller, who alone can open it for a week
+  Lässt ein Bild oder Video erstellen, das eine Woche lang nur die Person öffnen kann, die es wollte
+
 Adds a model the cell runs or changes it: the operator downloads its GGUF file and serves it with llama.cpp in as many copies as asked
   Fügt ein Modell hinzu, das hier läuft, oder ändert es: Die Plattform lädt seine GGUF-Datei herunter und betreibt es mit llama.cpp in so vielen Kopien wie gewünscht
 

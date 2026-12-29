@@ -1,7 +1,7 @@
 ---
 title: "Die KI-Modelle auswählen"
 summary: "Wähle den KI-Anbieter für Agenten und Apps, sein übliches und sein schnelles Modell, und erfahre, was er zu sehen bekommt."
-english: 5b2374ccc919
+english: 97bfad43f913
 ---
 
 Die Agenten brauchen ein KI-Modell, bevor sie für dich arbeiten können. Du wählst den Anbieter dahinter: einen Dienst wie Anthropic oder ein offenes Modell, das die Plattform selbst betreibt. Bis es eines gibt, sagen das die Stellen, an denen du einen Agenten fragst, und führen zur Seite KI. Apps, Backups und Updates laufen ohne weiter.
@@ -12,7 +12,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin und für einen Anbieter von auß
 
 ## Einen Schlüssel bekommen
 
-Ein Schlüssel ist ein langes Passwort, das ein Anbieter für ein Programm erstellt. Du erstellst ihn einmal in deinem Konto dort, und nur dann wird er gezeigt. Du bezahlst dem Anbieter, was deine Agenten und Apps verbrauchen, lade also zuerst Guthaben auf das Konto: Ohne lehnt er jede Frage ab.
+Ein Schlüssel ist ein langes Passwort, das ein Anbieter für ein Programm erstellt. Du erstellst ihn einmal in deinem Konto dort, und nur dann wird er gezeigt. Einer reicht: Die Plattform sieht nach, was er kann, und nutzt ihn zum Denken, für schnelle Arbeit, Bilder und Videos. Du bezahlst dem Anbieter, was deine Agenten und Apps verbrauchen, lade also zuerst Guthaben auf das Konto: Ohne lehnt er jede Frage ab.
 
 - Anthropic: Melde dich unter `https://platform.claude.com/keys/api-keys` an, klicke auf „Create key“, gib ihm einen Namen, etwa den deiner Firma, und kopiere ihn. Guthaben gibt es unter Billing.
 - OpenAI: Melde dich unter `https://platform.openai.com/api-keys` an und klicke auf „Create new secret key“.
@@ -24,11 +24,11 @@ Die Ersteinrichtung zeigt dieselben Schritte, mit einem Knopf zu jeder Seite. F�
 ## Einen Anbieter hinzufügen
 
 1. Öffne KI, `https://console.{{domain}}/ai`, klicke unter **Modelle nach Aufgabe** auf **Ändern ›** und dann auf **Anbieter hinzufügen**. Hat eine neue Plattform noch kein Modell, klicke dort stattdessen auf **Anbieter verbinden**.
-2. Klicke unter **Woher kommen die Antworten?** auf eines: Anthropic, einen anderen Dienst mit der API von OpenAI (auch auf eigener Hardware) oder ein offenes Modell auf deiner Plattform (siehe Anleitung: Offene Modelle auf der Plattform betreiben).
-3. Bei einem anderen Dienst gib die **Adresse** ein, etwa `https://api.openai.com/v1`. Bei Anthropic kann sie leer bleiben.
+2. Klicke unter **Woher kommen die Antworten?** auf eines: Anthropic, **Anderer Anbieter** oder ein offenes Modell auf deiner Plattform (siehe Anleitung: Offene Modelle auf der Plattform betreiben).
+3. Bei einem anderen Anbieter klicke auf OpenAI, Mistral oder OpenRouter. **Anderer** ist jeder Dienst mit der API von OpenAI, auch auf eigener Hardware oder eine App der Plattform, die Programme hereinlässt: Gib seine **Adresse** ein, etwa `https://ai.example.com/v1`.
 4. Prüfe den **Namen**: Er füllt sich aus der Adresse, kurz und klein geschrieben, etwa `anthropic`. Damit beginnen die Namen seiner Modelle: `anthropic/claude-sonnet-5-6`.
 5. Gib den **Schlüssel** ein. Anthropic braucht einen, ein Server auf eigener Hardware vielleicht nicht.
-6. Klicke auf **Modelle ansehen**. Die Plattform zeigt zwei Modelle aus der Liste des Anbieters, mit Preisen: das übliche, bei dem **Denkt nach** steht, und ein schnelles für **Schnelle Arbeit**, das viel weniger kostet.
+6. Klicke auf **Modelle ansehen**. Die Plattform zeigt zwei Modelle aus der Liste des Anbieters, mit Preisen: das übliche, bei dem **Denkt nach** steht, und ein schnelles für **Schnelle Arbeit**, das viel weniger kostet. Darunter steht, was der Schlüssel noch kann, etwa **Bilder** und **Videos**.
 7. Klicke auf **Diese Modelle nehmen**, oder wähle zuerst andere. Die Plattform stellt beiden eine kurze Frage, bevor sie etwas speichert. Bei einem Anbieter mit Modellen vieler Hersteller, etwa einem Router, gibt es keinen Vorschlag: Wähle das übliche, dann folgt ein schnelles desselben Herstellers.
 
 Ergebnis: Der Anbieter steht in der Liste, mit Logo und Platz in der Reihenfolge. Nach etwa einer Minute können die Agenten ihn nutzen, und wartende Aufgaben beginnen von selbst.
@@ -41,13 +41,28 @@ Jeder Anbieter kann zwei Modelle haben. Das übliche macht die Arbeit der Agente
 - Die Agenten bleiben beim üblichen, weil sie Ursachen suchen und Dinge ändern. Einer einzelnen Frage gibst du das schnelle im Fragefeld, einem Agenten auf seiner Seite unter Agenten (Anleitung: Festlegen, was die Agenten dürfen) und einer App unter **KI** auf ihrer Seite.
 - Wer das schnelle Modell will, fragt nach `fast`, nicht nach dem Namen eines Modells. Wechselst du den Anbieter, bekommt jede App und jeder Agent ohne eine Änderung dessen schnelles Modell.
 
+## Ein Modell je Aufgabe
+
+Die Seite KI zeigt vier Aufgaben: **Denken**, **Schnelle Arbeit**, **Bilder** und **Videos**. Jede steht auf **Automatisch**: Deine Anbieter machen sie in ihrer Reihenfolge, soweit sie es können. Lass es so, oder klicke auf eine Aufgabe und dann auf **Eigene Auswahl**:
+
+- Ein Modell: Es macht diese Aufgabe allein.
+- **Nacheinander**: Fällt eines aus, übernimmt das nächste.
+- **Arbeit aufteilen**: Jedes bekommt den Anteil, den du einstellst, etwa 70 und 30, und springt für die anderen ein.
+
+Bei einer Aufgabe, die keiner kann, steht **Anbieter verbinden**. Anthropic erstellt keine Bilder oder Videos, OpenAI erstellt Bilder, und OpenRouter hat mit einem Schlüssel Modelle vieler Hersteller, auch für Bilder und Videos.
+
+Unter **Bilder** erstellt **Ausprobieren** eines, und sein Preis zählt zum Budget. Die Agenten und dein eigener Assistent erstellen Bilder und Videos, wenn du sie darum bittest. Nur du kannst sie öffnen, und nach einer Woche werden sie gelöscht. Apps erreichen dieselben Modelle (Anleitung: Festlegen, welche Modelle eine App nutzt).
+
+Ein Monatsabo von ChatGPT oder Claude ist kein Schlüssel: Beide erlauben ihre Abos nur in den eigenen Programmen. Dein eigener Assistent kann damit die Arbeit der Agenten machen (Anleitung: Deinen Assistenten die Arbeit der Agenten machen lassen).
+
 ## Was der Anbieter bekommt
 
 Arbeitet ein Agent mit einem Anbieter außerhalb der Plattform, bekommt dieser:
 
 - was in der Aufgabe steht, und die angehängten Dateien;
 - was der Agent bei der Arbeit liest, etwa den Zustand einer App, einen Ausschnitt aus dem Log oder eine Notiz;
-- was eine App mit KI ihm schickt.
+- was eine App mit KI ihm schickt;
+- für ein Bild oder Video die Beschreibung und die Bilder, die als Vorlage dienen.
 
 Sonst fügt die Plattform nichts hinzu. Passwörter und Schlüssel erreichen nie einen Anbieter: Agenten können sie nicht lesen. Soll alles auf der Plattform bleiben, wähle ein offenes Modell darauf. Die Seite KI zeigt beide Seiten unter **Was nie nach außen geht**. Spracheingabe und Vorlesen erreichen nie einen Anbieter.
 
@@ -84,6 +99,7 @@ Tipp: Du kannst die Agenten bitten, etwa „Nimm Anthropic für die Agenten“. 
 - Ein Anbieter mit einer anderen Art oder Adresse braucht seinen Schlüssel neu, damit ein Schlüssel nie dorthin geht, wo du ihn nicht eingegeben hast.
 - Einspringen: Bei zwei oder mehr Anbietern pausiert einer, der zweimal nacheinander scheitert (ein Serverfehler, „too many requests“, ein abgelehnter Schlüssel, kein Guthaben, keine Verbindung oder neun Minuten ohne ein Wort), eine Minute lang, und der nächste antwortet. Ein einzelner pausiert nie. Vorher gescheiterte Aufrufe erreichen, wer gefragt hat: Agenten versuchen es ein paar Minuten lang wieder, dann warten ihre Aufgaben und gehen von selbst weiter, sobald ein Anbieter antwortet, spätestens eine Stunde danach. Eine App sieht den Fehler. Speicherst du einen Anbieter, versuchen es alle wartenden Aufgaben sofort.
 - **Wie die Modelle gefragt werden**, unter den Anbietern: **Tokens pro Stunde** begrenzt jeden Agenten und jede App für sich (leer: ohne Limit). Darüber hinaus heißt es „too many requests“, bis die Stunde um ist, und ein Agent wartet darauf. **Modell für lange Gespräche** (`provider/model`, mit **Tokens, die es fasst**, seinem Kontextfenster) übernimmt ein Gespräch ab etwa 100.000 Tokens. Ohne eines fasst der Agent das Gespräch für sich zusammen und macht weiter.
-- Namen der Modelle: `default` ist das übliche Modell des ersten Anbieters, `fast` sein schnelles, `provider/model` das eines beliebigen Anbieters, `cell-` und ein Name eines, das die Plattform selbst betreibt. Das eigene Modell eines Agenten legt ein Admin auf dessen Seite unter Agenten fest. Im Fragefeld steht eine Auswahl, sobald es mehr als ein Modell gibt.
+- Wer auf **Automatisch** Bilder oder Videos erstellt: der erste Anbieter, der ein Modell dafür hat, mit dem besten seiner Liste, das das Release kennt. Fällt es aus, pausiert es eine Minute, und das nächste versucht es. Lehnt ein Anbieter eine Bitte wegen ihres Inhalts ab, geht sie an keinen anderen. Höchstens vier entstehen gleichzeitig je Mensch, App oder Schlüssel.
+- Namen der Modelle: `default` macht das Denken, `fast` die schnelle Arbeit, auf **Automatisch** mit dem üblichen und dem schnellen Modell des ersten Anbieters; `provider/model` das eines beliebigen Anbieters, `cell-` und ein Name eines, das die Plattform selbst betreibt. Das eigene Modell eines Agenten legt ein Admin auf dessen Seite unter Agenten fest. Im Fragefeld steht eine Auswahl, sobald es mehr als ein Modell gibt.
 - Das Bild auf der Seite KI zeigt das Geld dieses Monats, von denen, die gefragt haben, zu den Modellen, die geantwortet haben. **Alle anzeigen ›** unter **Wer die KI nutzt** öffnet **Wer die Modelle nutzt**: jeden Agenten, jede App und jeden Schlüssel für außen mit den Tokens der letzten 30 Tage und, aufgeklappt, mit Modellen und Aufrufen, seit das Gateway zuletzt startete. Jede Änderung an einem Anbieter beginnt diese Zählung neu. Welches Modell bei jedem Namen einer App antwortet: siehe Anleitung: Festlegen, welche Modelle eine App nutzt.
-- Agenten lesen die Einstellung (`getModels`, `listCellModels`, `getModelRoom`) und schlagen `setModels` oder `setCellModel` vor, von selbst gilt so ein Vorschlag nie. Die Reihenfolge ändern, einen Anbieter entfernen, das Token-Limit setzen, Schlüssel erstellen oder Budgets festlegen können sie nicht.
+- Agenten lesen die Einstellung (`getModels`, `listCellModels`, `getModelRoom`) und schlagen `setModels` oder `setCellModel` vor, von selbst gilt so ein Vorschlag nie. Die Modelle einer Aufgabe legen sie mit `setModelJob` fest, Bilder und Videos erstellen sie mit `makeMedia`. Die Reihenfolge ändern, einen Anbieter entfernen, das Token-Limit setzen, Schlüssel erstellen oder Budgets festlegen können sie nicht.

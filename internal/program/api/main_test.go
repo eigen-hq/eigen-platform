@@ -141,7 +141,7 @@ func TestServeBeforeIdentity(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- serve(ctx, slog.New(slog.DiscardHandler), &rest.Config{}, kube, nil, ln) }()
+	go func() { done <- serve(ctx, slog.New(slog.DiscardHandler), &rest.Config{}, kube, nil, ln, &door{}) }()
 	select {
 	case <-read:
 	case err := <-done:

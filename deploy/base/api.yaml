@@ -1109,7 +1109,8 @@ spec:
             # past its request first, whatever its priority (E-601).
             requests: {cpu: 10m, memory: 160Mi}
             # 128Mi ran out on the test cell (OOMKilled 2026-12-14).
-            limits: {memory: 256Mi}
+            # Pictures and videos pass through it (E-1731): a few large ones at once.
+            limits: {memory: 512Mi}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

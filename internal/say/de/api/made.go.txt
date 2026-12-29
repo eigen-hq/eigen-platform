@@ -1,0 +1,225 @@
+Many pictures are being worked on right now
+  Gerade sind viele Bilder in Arbeit
+
+Nothing is wrong with yours.
+  An deinem liegt es nicht.
+
+This picture or video is not here
+  Dieses Bild oder Video ist nicht da
+
+It is kept for a week, and only for whoever asked for it.
+  Es bleibt eine Woche und ist nur für die Person da, die es wollte.
+
+Have it made again.
+  Lass es noch einmal erstellen.
+
+It is not done yet
+  Es ist noch nicht fertig
+
+A video takes a few minutes.
+  Ein Video dauert ein paar Minuten.
+
+Look again in a moment.
+  Schau gleich noch einmal nach.
+
+The picture could not be made
+  Das Bild konnte nicht erstellt werden
+
+The video could not be made
+  Das Video konnte nicht erstellt werden
+
+The AI does not take this description or these pictures.
+  Die KI nimmt diese Beschreibung oder diese Bilder nicht an.
+
+Describe it in other words.
+  Beschreibe es mit anderen Worten.
+
+Your account at the AI provider has no credit left.
+  Dein Konto beim KI-Anbieter hat kein Guthaben mehr.
+
+Add credit there, then try again.
+  Lade dort Guthaben auf und versuche es erneut.
+
+The AI provider does not take the key.
+  Der KI-Anbieter nimmt den Schlüssel nicht an.
+
+Enter a new key under AI.
+  Trage unter KI einen neuen Schlüssel ein.
+
+The AI provider does not have this model for it.
+  Der KI-Anbieter hat dieses Modell dafür nicht.
+
+Choose another model under AI.
+  Wähle unter KI ein anderes Modell.
+
+The AI answered without one.
+  Die KI hat ohne Ergebnis geantwortet.
+
+Describe it in other words, or choose another model.
+  Beschreibe es mit anderen Worten oder wähle ein anderes Modell.
+
+It is larger than your cell takes.
+  Die Datei ist größer, als deine Plattform annimmt.
+
+Ask for a shorter or simpler one.
+  Bitte um etwas Kürzeres oder Einfacheres.
+
+One AI failed, and the budget does not hold the next one.
+  Eine KI ist ausgefallen, und für die nächste reicht das Budget nicht.
+
+Raise the limit, or wait for the next month.
+  Erhöhe das Limit oder warte bis zum nächsten Monat.
+
+The AI provider does not answer right now.
+  Der KI-Anbieter antwortet gerade nicht.
+
+Pictures and videos are not ready yet
+  Bilder und Videos sind noch nicht bereit
+
+The cell is still starting.
+  Die Plattform startet noch.
+
+There is no model of this name for it
+  Dafür gibt es kein Modell mit diesem Namen
+
+Leave the model out, or pick one from the list.
+  Lass das Modell weg oder wähle eins aus der Liste.
+
+Everything else of the AI works on.
+  Alles andere mit KI läuft weiter.
+
+Say what it is to be
+  Sag, was es werden soll
+
+A picture or a video.
+  Ein Bild oder ein Video.
+
+Choose one of them.
+  Wähle eins davon.
+
+The description is missing
+  Die Beschreibung fehlt
+
+The AI has to know what to show.
+  Die KI muss wissen, was zu sehen sein soll.
+
+Describe it in a sentence or two.
+  Beschreibe es in ein, zwei Sätzen.
+
+This description is too long
+  Diese Beschreibung ist zu lang
+
+{#maxPrompt} characters is the most.
+  Höchstens {maxPrompt} Zeichen sind möglich.
+
+Keep what matters.
+  Behalte das Wichtige.
+
+This shape is not known
+  Dieses Format gibt es nicht
+
+It is square, wide or tall.
+  Es gibt quadratisch, quer und hoch.
+
+Choose one of them, or leave it out.
+  Wähle eins davon oder lass es weg.
+
+A video is up to {#maxLong} seconds long.
+  Ein Video ist höchstens {maxLong} Sekunden lang.
+
+Choose a shorter one, or leave it out.
+  Wähle eine kürzere oder lass sie weg.
+
+These are too many pictures
+  Das sind zu viele Bilder
+
+{#maxFrom} is the most to go by.
+  Höchstens {maxFrom} sind als Vorlage möglich.
+
+Only a video starts and ends with a picture
+  Nur ein Video beginnt und endet mit einem Bild
+
+A picture goes by the ones in from.
+  Vorlagen für ein Bild stehen in from.
+
+Put them there.
+  Gib sie dort an.
+
+This is no picture to go by
+  Das taugt nicht als Vorlage
+
+It takes PNG, JPEG or WebP, or a picture made here in the last week.
+  Möglich sind PNG, JPEG, WebP oder ein Bild, das hier in der letzten Woche entstanden ist.
+
+Send another one.
+  Schick ein anderes.
+
+Enough is being made already
+  Es entsteht gerade schon genug
+
+Four pictures or videos at a time is the most.
+  Höchstens vier Bilder oder Videos entstehen gleichzeitig.
+
+Try again once one of them is done.
+  Versuche es erneut, sobald eins davon fertig ist.
+
+everything that uses AI
+  alles mit KI
+
+this agent
+  diesen Agenten
+
+this key
+  diesen Schlüssel
+
+this app
+  diese App
+
+your own apps
+  deine eigenen Apps
+
+this department
+  diese Abteilung
+
+The AI budget does not hold this any more
+  Das KI-Budget reicht dafür nicht mehr
+
+// {what}: everything that uses AI | this agent | this app | this department | this key | your own apps
+This month's limit for {~what} is {amount}.
+  Das Limit für {what} liegt diesen Monat bei {amount}.
+
+This did not work
+  Das hat nicht geklappt
+
+The fault is on our side.
+  Der Fehler liegt bei der Plattform.
+
+This key makes no pictures or videos
+  Mit diesem Schlüssel gibt es keine Bilder und Videos
+
+It belongs to no app.
+  Er gehört zu keiner App.
+
+Use an app's key, or one for a program outside.
+  Nimm den Schlüssel einer App oder einen für ein Programm außerhalb.
+
+This request does not read
+  Diese Anfrage ist nicht lesbar
+
+It may be too large.
+  Sie ist vielleicht zu groß.
+
+Send smaller pictures.
+  Schick kleinere Bilder.
+
+It is too large, or not in the form this takes.
+  Sie ist zu groß oder hat nicht die richtige Form.
+
+Send it as the OpenAI API takes it.
+  Schick sie so, wie die API von OpenAI sie annimmt.
+
+These are too many at a time
+  Das sind zu viele auf einmal
+
+Ask for fewer.
+  Verlange weniger.

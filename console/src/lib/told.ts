@@ -303,7 +303,9 @@ export const TOLD: Record<string, string> = {
 
   // AI models, databases and knowledge.
   setModels: "set up the AI models",
+  setModelJob: "choose the AI model for a job",
   setModelRouting: "change which AI model answers",
+  makeMedia: "make a picture or a video",
   removeModelProvider: "disconnect the AI provider[ {on}]",
   setCellModel: "set up the cell's own AI model[ {on}]",
   removeCellModel: "remove the cell's own AI model[ {on}]",

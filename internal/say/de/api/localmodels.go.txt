@@ -28,6 +28,15 @@ Without it the agents and apps that name no other one get no answer.
 Choose another one for them first, then remove this one.
   Wähle zuerst ein anderes für sie, dann kannst du dieses entfernen.
 
+This model has work of its own here
+  Dieses Modell hat hier eine eigene Aufgabe
+
+Somebody chose it for one of the jobs under AI.
+  Jemand hat es auf der Seite KI für eine Aufgabe ausgewählt.
+
+Choose another one for that job, then remove this one.
+  Wähle für diese Aufgabe ein anderes und entferne dann dieses.
+
 There is no model called {name}
   Es gibt kein Modell namens {name}
 

@@ -236,6 +236,14 @@ type Server struct {
 	// Usage keeps the tokens of agents' model calls for their budget
 	// (E-169); nil records nothing and bounds nothing priced.
 	Usage Usage
+	// Made keeps the pictures and films the cell had made (E-1731).
+	Made MadeStore
+	// MediaGateway is where the model gateway passes on what the API asks a
+	// provider; empty is cell.ProvidersURL.
+	MediaGateway string
+	rests        resting
+	// mediaWork are the pictures and films being made for a request.
+	mediaWork sync.WaitGroup
 	// Traces keeps what apps got of the agents' traces (E-774).
 	Traces Traces
 	// Lookups keeps the outside names the cell's DNS answered (E-512); nil

@@ -70,16 +70,16 @@ export function cover(x: number): number {
   return v;
 }
 
-export type Who = { kind: "agent" | "app" | "key" | "assistant" | "own" | "search" | "other"; name: string };
+export type Who = { kind: "agent" | "app" | "key" | "assistant" | "person" | "own" | "search" | "other"; name: string };
 
 /**
  * Who an account of the model gateway is: cell-agent-<name> an agent,
  * app-<name> an app, client-<name> a key from outside, assistant-<person>
- * a person's assistant, own-<person>/<app> a person's own app (counted per
+ * a person's assistant, person-<person> what they had made themselves, own-<person>/<app> a person's own app (counted per
  * person), cell-api the knowledge search.
  */
 export function who(account: string): Who {
-  const by: [string, Who["kind"]][] = [["cell-agent-", "agent"], ["app-", "app"], ["client-", "key"], ["assistant-", "assistant"], ["own-", "own"]];
+  const by: [string, Who["kind"]][] = [["cell-agent-", "agent"], ["app-", "app"], ["client-", "key"], ["assistant-", "assistant"], ["person-", "person"], ["own-", "own"]];
   for (const [p, kind] of by) if (account.startsWith(p)) return { kind, name: account.slice(p.length).split("/")[0]! };
   return account === "cell-api" ? { kind: "search", name: "" } : { kind: "other", name: account };
 }

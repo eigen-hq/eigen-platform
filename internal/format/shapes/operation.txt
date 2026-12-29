@@ -42,6 +42,7 @@ getGroupRemoval name
 getMail name
 getMailDomain name
 getMalware name
+getModelJobs name
 getModelRoom name
 getModels name
 getModelsSpend name

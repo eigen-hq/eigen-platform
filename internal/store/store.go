@@ -430,7 +430,8 @@ var migrations = []string{
 	// how long each may be is the API's to say (E-1620): this only keeps the
 	// table from what nobody meant to put there.
 	`alter table context_entries drop constraint context_entries_body_check,
-		add constraint context_entries_body_check check (octet_length(body) <= 100000)`, // The figures people made or brought for their assistants (E-1720).
+		add constraint context_entries_body_check check (octet_length(body) <= 100000)`,
+	// The figures people made or brought for their assistants (E-1720).
 	`create table figures (
 		id text primary key,
 		person_id text not null,
@@ -445,6 +446,25 @@ var migrations = []string{
 		size bigint not null,
 		data bytea not null,
 		primary key (figure, name))`,
+	// The pictures and films the cell had made (E-1731), for a week.
+	`create table made (
+		id text primary key,
+		account text not null,
+		agent text not null,
+		task text not null,
+		requester text not null,
+		owner text not null,
+		kind text not null,
+		model text not null,
+		job text not null,
+		state text not null check (state in ('making', 'done', 'failed')),
+		why text not null,
+		micros bigint not null check (micros >= 0),
+		type text not null,
+		at timestamptz not null default now(),
+		data bytea);
+	create index made_making on made (at) where state = 'making';
+	create index made_at on made (at)`,
 }
 
 // usableFrom is the version of the schema whose code can still work with
@@ -981,6 +1001,7 @@ type Memory struct {
 	// expected are the names marked expected, by app.
 	expected map[string][]string
 	files    []memFile
+	made     []memMade
 	finds    []memFind
 	// figures are what people's assistants look like (E-1720).
 	figures []memFigure

@@ -92,6 +92,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "making people's figures", every: 5 * time.Second, waits: true, run: s.makeFigures()},
 		{what: "ending what was cut off", every: time.Minute, waits: true, run: db.EndCutOff},
 		{what: "metering keys", every: time.Minute, memory: true, run: s.keyMeter()},
+		{what: "looking after the videos being made", every: 10 * time.Second, waits: true, run: s.keepMade},
 		{what: "sending traces", every: time.Minute, memory: true, run: s.sendTraces},
 		{what: "metering DNS lookups", every: time.Minute, memory: true, run: func(ctx context.Context) (err error) {
 			looked, err = s.meterLookups(ctx, looked)
@@ -112,6 +113,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "moving what ended long ago out of the cluster", every: time.Hour, memory: true, run: s.archive},
 		// Files whose time is over go within the hour, sent or read or not (E-209).
 		{what: "pruning files", every: time.Hour, run: db.PruneAttachments},
+		{what: "pruning the pictures and videos made", every: time.Hour, run: s.pruneMade},
 		{what: "pruning the quarantine", every: time.Hour, run: db.PruneQuarantine},
 		{what: "letting go of what is past its time", every: time.Hour, run: func(ctx context.Context) error { return db.Forget(ctx, s.now()) }},
 		{what: "conversations with people's assistants", every: time.Minute, run: s.PassTalks},

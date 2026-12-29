@@ -320,6 +320,8 @@ loseMyDevice
   Den eigenen Computer als verloren melden
 makeFirstAccount
   Das erste Konto erstellen
+makeMedia
+  Ein Bild oder Video erstellen
 moveOutName
   Den Namen der Plattform mitnehmen
 newAdminPassword
@@ -621,6 +623,8 @@ setMailDomain
   Die Mail-Domain ändern
 setMalwareScanner
   Die Prüfung auf Schadsoftware ändern
+setModelJob
+  Das KI-Modell für eine Aufgabe festlegen
 setModelRouting
   Die Auswahl des KI-Modells ändern
 setModels
