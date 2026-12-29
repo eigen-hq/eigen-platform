@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { components } from "../src/lib/api/schema";
+import { housed } from "../src/pages/storage/housed.ts";
 import { block, closeUp, drawnDisks, layApps, onDisks } from "../src/pages/storage/disklay.ts";
 
 type S = components["schemas"];
@@ -43,4 +44,20 @@ test("the apps up close: as large as what they take, the small ones together", (
   assert.deepEqual(closeUp([100, 50, 0], [300, 300, 300], 190), [190, 95, 0]);
   const b = block(50, 200, 400, 100, 60);
   assert.ok(Math.abs(area(b) - 10000) < 1 && b.h <= 60);
+});
+
+test("a database stands on the machine its app runs on, with everyone who keeps or reads data in it", () => {
+  const db = (app: string, room: string, size: number | null) => ({ app, title: app, engine: "postgres", room, size, sizeAt: null, growth: null, growthSince: null, restore: [] }) as S["Database"];
+  const apps = [
+    { name: "files", spec: { source: { image: {} } }, data: { size: "9Gi", volumes: 1, copied: 1, secondCopy: "On", machines: ["m1", "m2"] } },
+    { name: "own", spec: { source: {} }, data: { size: "5Gi", volumes: 1, copied: 0, secondCopy: "Off", machines: ["m2"] } },
+    { name: "wiki", spec: { source: { image: {} }, needs: { sharedDatabase: "own" } } },
+  ] as unknown as S["App"][];
+  const houses = housed([db("own", "5Gi", null), db("files", "10Gi", 2 ** 30)], apps, [{ app: "own", name: "bi" }] as S["DatabaseClient"][], [{ name: "m1", apps: [] }, { name: "m2", apps: ["files"] }]);
+  assert.deepEqual(houses.map((h) => [h.machine, h.dbs.map((d) => d.db.app), h.second]), [["m2", ["files", "own"], []], ["m1", [], ["files"]]]);
+  assert.equal(houses[0]!.dbs[0]!.room, 10 * 2 ** 30);
+  assert.deepEqual(houses[0]!.dbs[1]!.users, ["wiki"]);
+  assert.equal(houses[0]!.dbs[1]!.tools[0]!.name, "bi");
+  // One machine: everything is on it, whoever says so or not.
+  assert.equal(housed([db("lost", "1Gi", 1)], [], [], [{ name: "m1", apps: [] }])[0]!.machine, "m1");
 });

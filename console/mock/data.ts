@@ -371,13 +371,13 @@ export function cell(now: number, domain: string): Cell {
     app("orders", "orders", "mysql", {}, [], {
       url: undefined,
       spec: { title: "orders", version: "mysql", source: {}, needs: { database: { engine: "mysql", size: "20Gi" } }, access: { subdomain: "db-orders", auth: { mode: "none" } } },
-      data: { size: "20Gi", volumes: 0, copied: 0, secondCopy: "Off" },
+      data: { size: "20Gi", volumes: 1, copied: 0, secondCopy: "Off", machines: ["m2"] },
     }),
     // A database of the cell on its own, shared by Outline (E-372).
     app("reports", "reports", "postgres", {}, [], {
       url: undefined,
       spec: { title: "reports", version: "postgres", source: {}, needs: { database: { engine: "postgres", size: "5Gi" } }, access: { subdomain: "db-reports", auth: { mode: "none" } } },
-      data: { size: "5Gi", volumes: 0, copied: 0, secondCopy: "Off" },
+      data: { size: "5Gi", volumes: 1, copied: 0, secondCopy: "Off", machines: ["m2"] },
     }),
     app("vaultwarden", "Vaultwarden", "1.36.0", { image: { repository: "ghcr.io/dani-garcia/vaultwarden" } }, [], {
       // Its first admin claims it at the web setup: admins only until done (E-420).
