@@ -139,6 +139,9 @@ export function knowledgeStates(now: number): Record<string, Partial<S["AppKnowl
 const chats = (of: [string, number, number][]) => of.map(([name, input, output]) => ({ name, kind: "chat" as const, input, output }));
 export const searchModel = (ready: number): S["CellModel"] => ({ name: "bekko-embedding-v1-a25m", model: "cell-bekko-embedding-v1-a25m", file: "https://huggingface.co/hotchpotch/bekko-embedding-v1-a25m-GGUF/resolve/e66a79ccc629ecce20a9c54c55bf3d5a8d7a4b13/bekko-embedding-v1-a25m-Q8_0.gguf", replicas: 1, memory: "288Mi", storage: "1Gi", ready, apps: [], agents: [], embeddings: true, search: true });
 
+/** Which machine an app's data lies on; the rest is on the first. */
+const HOME: Record<string, string> = { huddle: "m2", outline: "m2", bookstack: "m2", meet: "m2", umami: "m2", etherpad: "m2", paperless: "m3", "paperless-hr": "m3", vaultwarden: "m3", hedgedoc: "m3" };
+
 export function cell(now: number, domain: string): Cell {
   const at = (ago: number) => new Date(now - ago).toISOString();
   // A day from today, as a review-by date.
@@ -166,7 +169,7 @@ export function cell(now: number, domain: string): Cell {
     clients: [],
     downloads: [],
     aliases: [],
-    data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off" },
+    data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off", machines: [HOME[name] ?? "m1"] },
     spec: { title, version, source, access: { subdomain: name, auth: { mode: "oidc" } } },
     firstSignIn: { way: "", reset: false, pending: false },
     without: [],
@@ -368,13 +371,13 @@ export function cell(now: number, domain: string): Cell {
     app("orders", "orders", "mysql", {}, [], {
       url: undefined,
       spec: { title: "orders", version: "mysql", source: {}, needs: { database: { engine: "mysql", size: "20Gi" } }, access: { subdomain: "db-orders", auth: { mode: "none" } } },
-      data: { size: "20Gi", volumes: 0, copied: 0, secondCopy: "Off" },
+      data: { size: "20Gi", volumes: 1, copied: 0, secondCopy: "Off", machines: ["m2"] },
     }),
     // A database of the cell on its own, shared by Outline (E-372).
     app("reports", "reports", "postgres", {}, [], {
       url: undefined,
       spec: { title: "reports", version: "postgres", source: {}, needs: { database: { engine: "postgres", size: "5Gi" } }, access: { subdomain: "db-reports", auth: { mode: "none" } } },
-      data: { size: "5Gi", volumes: 0, copied: 0, secondCopy: "Off" },
+      data: { size: "5Gi", volumes: 1, copied: 0, secondCopy: "Off", machines: ["m2"] },
     }),
     app("vaultwarden", "Vaultwarden", "1.36.0", { image: { repository: "ghcr.io/dani-garcia/vaultwarden" } }, [], {
       // Its first admin claims it at the web setup: admins only until done (E-420).

@@ -1,2 +1,0 @@
-{b.item.title}, {b.item.text}: open
-  {b.item.title}, {b.item.text}: öffnen

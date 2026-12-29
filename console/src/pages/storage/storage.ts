@@ -31,9 +31,6 @@ export function head(r: Room | null, apps: App[]): Head {
   return { title, sub: f.growth === 0 ? `${f.pct} % used, and it is not growing.` : `${f.pct} % used.`, dot: "", acting: false };
 }
 
-/** Less than this share of what is used, and an app goes with the small ones. */
-export const SMALL = 0.004;
-
 /** Room set aside for each app's files, largest first; a second copy takes it twice. */
 export function rooms(apps: App[]): { app: App; room: number; twice: boolean }[] {
   return apps
