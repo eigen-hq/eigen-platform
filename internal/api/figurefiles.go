@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -48,12 +49,18 @@ type brought struct {
 	vrm   bool
 }
 
+// camera is a name a device or an app gave a file: nobody calls their cat that.
+var camera = regexp.MustCompile(`(?i)^(img|image|dsc|pxl|photo|foto|bild|picture|screenshot|bildschirmfoto|whatsapp|unnamed|download|signal)\b|^(img|dsc|pxl)_|\d{4}|^[0-9a-f-]{16,}$`)
+
 func notAFigure() *Error {
 	return errorf(http.StatusUnsupportedMediaType, "I cannot make a figure from this file | A picture, a Codex pet (.zip or its picture) and a 3D model (.glb or .vrm) work. | Pick one of these.")
 }
 
 func readFigure(data []byte, name string) (brought, error) {
 	b := brought{name: strings.TrimSuffix(name, path.Ext(name)), data: data}
+	if camera.MatchString(b.name) {
+		b.name = ""
+	}
 	switch {
 	case len(data) == 0:
 		return b, errorf(http.StatusBadRequest, "This file is empty | There is nothing in it. | Pick another one.")

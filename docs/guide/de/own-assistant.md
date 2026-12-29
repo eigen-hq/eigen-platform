@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: 32b8c36a4942
+english: 9ad3e842d960
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -34,6 +34,16 @@ Mehr Platz hat er auf seiner eigenen Seite, `https://assistant.{{domain}}`. Die 
 - Dateien: was er gemacht hat und was du ihm gegeben hast.
 - Gedächtnis: was er über dich und deine Arbeit weiß: ergänzen, ändern oder löschen.
 - Tools und Einstellungen: die Tools, in denen er arbeitet, sein Name, eine Pause, sein Limit im Monat und deine Ruhezeit.
+
+### Gib ihm ein eigenes Aussehen
+
+Klick auf seiner Seite auf die Palette neben der Figur. Nimm eine der Figuren dort oder klick auf **Eigene**:
+
+- Zieh ein Bild hinein: dein Haustier, ein Kuscheltier, eine Zeichnung. Oder beschreib, was du willst. Ein paar Minuten später bewegt es sich. Die Seite kannst du so lange schließen.
+- Schreib dann, was die Figur noch tun soll, etwa „spielt mit einem Wollknäuel“. Das macht sie ab und zu. An Feiertagen macht sie von selbst etwas Besonderes; der Schalter darunter stellt das ab.
+- Fertige Figuren gehen auch: ein Codex Pet (.zip oder sein Bild) oder ein 3D-Modell (.glb oder .vrm).
+
+Eine Figur aus einem Bild braucht eine KI für Bilder und Videos. Ein Admin fügt sie in der Console auf der Seite **KI** hinzu. Das Bild geht an diese KI, ohne den Ort, den dein Handy darin speichert. Die Kosten zählen zum Limit deines Assistenten im Monat, fertige Figuren kosten nichts. Bleibt es stehen, sagt die Seite, warum, und macht auf Knopfdruck dort weiter.
 
 Per Mail schreibst du an seine Adresse, von der Mailadresse in deinem Konto oder aus deinem Postfach hier. Er antwortet im selben Verlauf, jede Mail unter ihrem eigenen Betreff. Was er selbst anfängt, etwa eine Erinnerung oder den Überblick am Morgen, kommt als eigene Mail, und du kannst einfach darauf antworten. Er schreibt dir in dein Postfach hier, wenn du eins hast, sonst an die Adresse in deinem Konto. Beispiele:
 
