@@ -1,0 +1,47 @@
+I cannot make a figure from this file
+  Aus dieser Datei wird keine Figur
+
+A picture, a Codex pet (.zip or its picture) and a 3D model (.glb or .vrm) work.
+  Ein Bild, ein Codex Pet (.zip oder sein Bild) und ein 3D-Modell (.glb oder .vrm) gehen.
+
+This picture has the wrong size
+  Dieses Bild hat die falsche Größe
+
+It has {#width} by {#height} points. At least 64 each way work, and 24 million in all.
+  Es hat {#width} mal {#height} Pixel. Es gehen mindestens 64 je Seite und insgesamt 24 Millionen.
+
+This is no Codex pet
+  Das ist kein Codex Pet
+
+In the .zip there has to be a pet.json and its picture, {#petWide} by {#petHigh} points.
+  In die .zip gehören eine pet.json und ihr Bild mit {#petWide} mal {#petHigh} Pixeln.
+
+Download the pet again, or pick its picture alone.
+  Lade das Pet noch einmal herunter oder nimm nur sein Bild.
+
+This 3D model is damaged
+  Dieses 3D-Modell ist beschädigt
+
+I cannot read it to the end.
+  Es lässt sich nicht bis zum Ende lesen.
+
+Export it again as .glb or .vrm.
+  Exportiere es noch einmal als .glb oder .vrm.
+
+A part of this 3D model is missing
+  Von diesem 3D-Modell fehlt ein Teil
+
+It lies in another file.
+  Er liegt in einer anderen Datei.
+
+Export it as one file, with its pictures in it (.glb).
+  Exportiere es als eine Datei, mit seinen Bildern darin (.glb).
+
+This 3D model is too detailed
+  Dieses 3D-Modell ist zu fein
+
+It would be slow on a phone.
+  Auf einem Handy wäre es langsam.
+
+Export it with fewer polygons.
+  Exportiere es mit weniger Polygonen.

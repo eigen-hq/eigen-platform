@@ -37,6 +37,9 @@ the platform's own pages
 Your data is not together yet: a file of a conversation cannot be read right now
   Deine Daten sind noch nicht beisammen: Eine Datei aus einem Gespräch lässt sich gerade nicht lesen
 
+Your data is not together yet: a file of a figure cannot be read right now
+  Deine Daten sind noch nicht beisammen: Eine Datei einer Figur lässt sich gerade nicht lesen
+
 Back to everything
   Zurück zu allem
 

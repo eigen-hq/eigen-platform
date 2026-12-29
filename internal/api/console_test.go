@@ -115,7 +115,7 @@ func TestConsole(t *testing.T) {
 		resp, body := get("console.x:443", path, "")
 		if resp.StatusCode != 200 || body != "<!doctype html>console" || resp.Header.Get("Cache-Control") != "no-cache" ||
 			!strings.HasPrefix(resp.Header.Get("Strict-Transport-Security"), "max-age=") ||
-			!strings.Contains(resp.Header.Get("Content-Security-Policy"), "connect-src 'self' https://auth.x;") {
+			!strings.Contains(resp.Header.Get("Content-Security-Policy"), "connect-src 'self' blob: https://auth.x;") {
 			t.Errorf("console %s: %d %q %v", path, resp.StatusCode, body, resp.Header)
 		}
 	}
@@ -170,7 +170,7 @@ func TestConsole(t *testing.T) {
 		t.Errorf("unknown API path on the console host: %d %q", resp.StatusCode, body)
 	}
 	// The start page on its own host (E-981), the same way.
-	if resp, body := get("start.x", "/", ""); body != "<!doctype html>start" || !strings.Contains(resp.Header.Get("Content-Security-Policy"), "connect-src 'self' https://auth.x;") {
+	if resp, body := get("start.x", "/", ""); body != "<!doctype html>start" || !strings.Contains(resp.Header.Get("Content-Security-Policy"), "connect-src 'self' blob: https://auth.x;") {
 		t.Errorf("start page: %q %v", body, resp.Header)
 	}
 	// A person's own assistant has a page of its own from the same build (E-1710).

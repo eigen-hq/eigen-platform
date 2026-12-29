@@ -34,9 +34,6 @@ What you wanted no longer fits it.
 Load the page again and look at it.
   Lade die Seite neu und sieh dir die Notiz an.
 
-It was deleted.
-  Sie wurde gelöscht.
-
 This note belongs to an app, not to everything
   Diese Notiz gehört zu einer App, nicht zu allem
 

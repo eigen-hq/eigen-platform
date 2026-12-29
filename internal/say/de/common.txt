@@ -328,6 +328,9 @@ It takes {&~names}.
 It waits until you want one.
   Er ist für dich da, sobald du ihn möchtest.
 
+It was deleted.
+  Sie wurde gelöscht.
+
 It was older than you keep them, or deleted.
   Es war älter, als du Backups aufbewahrst, oder wurde gelöscht.
 
@@ -505,6 +508,9 @@ Pick another one.
 Pick one from the list.
   Wähle eins aus der Liste.
 
+Pick one of these.
+  Wähle eins davon.
+
 Pick someone from Team.
   Wähle jemanden aus „Team“.
 
@@ -654,6 +660,9 @@ That is no server's name
 
 That is the cell's own network
   Das ist das eigene Netz der Plattform
+
+The AI budget for this month is used up
+  Das KI-Budget für diesen Monat ist aufgebraucht
 
 The admins who read your letter, with the button under it.
   Die Admins, die deinen Brief lesen, mit dem Knopf darunter.

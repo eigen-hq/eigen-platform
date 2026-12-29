@@ -247,6 +247,10 @@ type Server struct {
 	// Attachments keeps the files people send to agents (E-209); nil
 	// answers 503.
 	Attachments Attachments
+	// Figures keeps how people's assistants look (E-1720). Studio, if set, is
+	// what makes them instead of the provider behind the gateway (tests).
+	Figures Figures
+	Studio  func(context.Context) (Studio, error)
 	// Finds keeps what the malware scanner found (E-471); nil answers 503.
 	Finds Quarantine
 	// MailAddress is where a released mail goes; empty means the cell's own
