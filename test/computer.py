@@ -76,11 +76,11 @@ def ask(method, path, body=None):
         return e.code, e.read()
 
 
-def play(calls):
+def play(calls, text="Go"):
     """What the assistant's tools answered, in one conversation."""
     Model.calls = calls
     talk = f"test-{time.time_ns()}-{threading.get_ident()}"
-    run = json.loads(ask("POST", "/v1/runs", {"input": "Go", "session_id": talk})[1])["run_id"]
+    run = json.loads(ask("POST", "/v1/runs", {"input": text, "session_id": talk})[1])["run_id"]
     for _ in range(240):
         time.sleep(1)
         if json.loads(ask("GET", "/v1/runs/" + run)[1])["status"] in ("completed", "failed", "cancelled"):
@@ -193,6 +193,26 @@ def watch(site, _):
     ]
 
 
+def early(site, _):
+    """The browser starts while the AI still thinks, and only for what sounds like a website."""
+    def on():
+        return json.loads(ask("GET", "/plugins/cell-desk/screen")[1])["on"]
+
+    for _ in range(60):
+        if not on():
+            break
+        time.sleep(2)
+    play([], "Write to anna@firma.de that I come at three")
+    time.sleep(3)
+    other = on()
+    play([], f"Is there anything new on {site}?")
+    for _ in range(60):
+        if on():
+            break
+        time.sleep(1)
+    return [("no browser for a mail", not other, other), ("its browser is on its way before it asks for it", on(), "off")]
+
+
 def without(site, _):
     got = play([["terminal", {"command": "date"}], browse(site)])
     screen = ask("GET", "/plugins/cell-desk/screen/picture?view=w&n=1&new=1")
@@ -208,7 +228,7 @@ if __name__ == "__main__":
         sys.exit()
     threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 9999), Model).serve_forever, daemon=True).start()
     bad = 0
-    for what, ok, answer in {"works": works, "watch": watch, "without": without}[sys.argv[1]](*sys.argv[2:]):
+    for what, ok, answer in {"works": works, "watch": watch, "early": early, "without": without}[sys.argv[1]](*sys.argv[2:]):
         print("ok  " if ok else "FAIL", what, "" if ok else f": {str(answer)[:1500]}")
         bad += not ok
     sys.exit(bool(bad))

@@ -421,7 +421,7 @@ spec:
             description: What it remembers and the files of its person, for the platform.
         - path: /etc/cell/cell-desk.py
           content: |
-            import asyncio, hashlib, ipaddress, json, logging, os, secrets, shlex, shutil, socket, stat, subprocess, sys, tarfile, threading, time
+            import asyncio, contextvars, hashlib, ipaddress, json, logging, os, re, secrets, shlex, shutil, socket, stat, subprocess, sys, tarfile, threading, time
             from pathlib import Path
 
             from gateway.platform_adapter import RouteResponse
@@ -443,6 +443,7 @@ spec:
                 ):
                     ctx.register_sdk_http_route(method, path, handle)
                 ctx.register_hook("pre_tool_call", lambda tool_name="", **_: ready(tool_name))
+                ctx.register_hook("pre_llm_call", lambda user_message="", conversation_history=(), task_id=None, **_: soon(user_message, conversation_history, task_id))
                 ctx.register_hook("post_tool_call", lambda tool_name="", **_: done(tool_name))
                 looked_up_there()
                 one_computer()
@@ -573,16 +574,21 @@ spec:
                    "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=2",
                    "-o", "ControlMaster=auto", "-o", "ControlPersist=300", "-o", "ControlPath=/tmp/cell-computer.sock",
                    f"{os.environ['CELL_COMPUTER_USER']}@{os.environ['CELL_COMPUTER_HOST']}"]
+            # What runs there is the page alone: no graphics driver for windows, no
+            # wallpaper, no second page under the address line. They took a third of
+            # the time until the first page, and 450 MB (E-1637).
             # A name for this start: a computer that does not know it has a new disk
             # or missed something, and what is not there was not thrown away.
             START = secrets.token_hex(8)
             SETUP = r"""set -e; cd; mkdir -p files .cell/bin .cell/lib .cell/browsers/chromium-0/chrome-linux
             rm -f .cell/browsers/chromium-0/chrome-linux/chrome
-            printf '#!/bin/sh\nexec /usr/bin/chromium --start-maximized --restore-last-session --hide-crash-restore-bubble "$@"\n' > .cell/browsers/chromium-0/chrome-linux/chrome
+            printf '#!/bin/sh\nfor a; do shift; case $a in --disable-features=*) a=$a,WebUIOmniboxPopup,WebUIOmniboxAimPopup,WebUIOmniboxFullPopup;; esac; set -- "$@" "$a"; done\nexec /usr/bin/chromium --start-maximized --restore-last-session --hide-crash-restore-bubble --allow-browser-signin=false "$@"\n' > .cell/browsers/chromium-0/chrome-linux/chrome
+            printf '#!/bin/sh\nexec /usr/bin/Xvnc "$@" -extension GLX\n' > .cell/bin/Xvnc
+            printf '#!/bin/sh\n' > .cell/bin/xfdesktop; cp .cell/bin/xfdesktop .cell/bin/xfsettingsd
             printf '#!/bin/sh\nxfconf-query -c xfwm4 -p /general/titleless_maximize -n -t bool -s true\nexec xprop -root -spy CELL_ENDS_WITH_THE_SCREEN >/dev/null 2>&1\n' > .cell/bin/xfce4-panel
             printf '#!/bin/sh\nPYTHONDONTWRITEBYTECODE= PYTHONPYCACHEPREFIX="$HOME/.cache/python" PYTHONPATH="${PYTHONPATH:+$PYTHONPATH:}$HOME/.cell/lib" exec /opt/hermes/.venv/bin/python3 "$@"\n' > .cell/bin/python3
             printf '#!/bin/sh\n[ "$1" = install ] || exec uv pip "$@"\nshift\nexec uv pip install --python /opt/hermes/.venv/bin/python3 --target "$HOME/.cell/lib" "$@"\n' > .cell/bin/pip
-            chmod +x .cell/bin/python3 .cell/bin/pip .cell/bin/xfce4-panel .cell/browsers/chromium-0/chrome-linux/chrome; ln -sfn python3 .cell/bin/python; ln -sfn /opt/hermes/tools/uv-*/uv .cell/bin/uv
+            chmod +x .cell/bin/python3 .cell/bin/pip .cell/bin/Xvnc .cell/bin/xf* .cell/browsers/chromium-0/chrome-linux/chrome; ln -sfn python3 .cell/bin/python; ln -sfn /opt/hermes/tools/uv-*/uv .cell/bin/uv
             echo 'export PATH="$HOME/.cell/bin:$PATH"' > .profile
             cat > .cell/lib/papers.py; echo > .cell/start """ + START
             LIST = "cd; cat .cell/start 2>/dev/null; echo; cd files 2>/dev/null && find . -maxdepth 1 -type f ! -name '.*' -printf '%s %T@ %P\\0' || true"
@@ -658,14 +664,42 @@ spec:
             # used or watched it for ten minutes: as long as its person may take to
             # say yes to what is on it.
             PAGES, REST = 3, 600
-            used = {"at": time.time()}
+            used = {"at": time.time(), "on": False}
 
 
             def done(what):
                 share(what)
                 if what.startswith(("browser_", "computer_")):
-                    used["at"] = time.time()
+                    used.update(at=time.time(), on=True)
                     threading.Thread(target=few_pages, daemon=True).start()
+
+
+            # Its browser takes half a minute to start on a small machine. It starts
+            # while the AI still thinks, as soon as what they write sounds like a
+            # website or the conversation was at one (E-1637).
+            SITE = re.compile(r"https?://|(?<![@\w.-])(?:[\w-]+\.)+(?:com|org|net|de|at|ch|eu|io|ai|app|shop|info|uk|fr|es|it|nl|pl)\b"
+                              r"|\b(?:web ?(?:site|seite|page|shop)s?|homepage|browser|portal|formulare?|online|im (?:netz|internet)|buche?n?|book|reserv\w+|bestell\w*|order|einlogg\w*|log ?in|sign in)\b", re.I)
+            starts = []
+
+
+            def soon(text, before, task):
+                if used["on"] or starts or not SITE.search(str(text)) and not any("browser_exec" in str(m.get("tool_calls")) for m in before[-12:]):
+                    return
+
+                def start():
+                    from tools import browser_use_cli
+
+                    used["at"] = time.time()
+                    try:
+                        browser_use_cli.browser_exec("pass", task_id=task)
+                        used.update(at=time.time(), on=True)
+                    except Exception as e:
+                        log.warning("Its browser starts only when it is used: %s", type(e).__name__)
+                    finally:
+                        starts.clear()
+
+                starts.append(threading.Thread(target=contextvars.copy_context().run, args=(start,), daemon=True))
+                starts[0].start()
 
 
             BROWSER = "p=$(head -n1 ~/.hermes/bot-desktop/browser-profile/DevToolsActivePort) && curl -s -m 5 http://127.0.0.1:$p/json/"
@@ -680,6 +714,13 @@ spec:
                     log.info("Its pages stay open for now")
 
 
+            # It writes down what is open and ends. Its screen gone first, it could
+            # hang there for good and keep a whole processor busy (E-1637).
+            CLOSE = """p=$(readlink ~/.hermes/bot-desktop/browser-profile/SingletonLock); kill ${p##*-} 2>/dev/null
+            for _ in $(seq 40); do kill -0 ${p##*-} 2>/dev/null || break; sleep 0.25; done
+            pkill -KILL -f 'user-data-dir=.*/[b]ot-desktop/browser-profile' || true"""
+
+
             def rest():
                 from bots.desktop import lease, runtime
 
@@ -688,9 +729,9 @@ spec:
                         # Its browser opens again with what it had: only the page
                         # it was at, or three load at once beside the next one.
                         few_pages(1)
-                        time.sleep(3)  # until it wrote down what is open
+                        there_run(CLOSE)
                         runtime.stop()
-                    used["at"] = 0
+                    used.update(at=0, on=False)
 
 
             class Shared:
@@ -802,6 +843,8 @@ spec:
                     return None
                 if what.startswith(("browser_", "computer_")):
                     used["at"] = time.time()
+                    for start in starts[:]:
+                        start.join(90)
                 share(what, only_new=True)
                 try:
                     there_run("true", timeout=15)
@@ -893,7 +936,13 @@ spec:
 
             DRAWN = r"""import os, time
             from PIL import ImageGrab
-            while len(ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).getcolors(1 << 21) or range(99)) < 20:
+            white = 0
+            while white < 25:
+                seen = ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
+                if len(seen.getcolors(1 << 21) or range(99)) >= 20:
+                    if len(seen.crop((0, 110, seen.width - 30, seen.height)).getcolors(1 << 21) or range(99)) > 1:
+                        break
+                    white += 1  # its window is there and the page is not; an empty one stays white
                 time.sleep(0.3)
             """
 
@@ -905,8 +954,10 @@ spec:
                 profile = "$HOME/.hermes/bot-desktop/browser-profile"
                 go = shlex.join(dock_argv("CHROME", "PROFILE", sandbox_bypass=True)).replace("CHROME", "$HOME/.cell/browsers/chromium-0/chrome-linux/chrome").replace("PROFILE", profile)
                 up = f"curl -sf -m 3 http://127.0.0.1:$(head -n1 {profile}/DevToolsActivePort)/json/version >/dev/null 2>&1"
-                there_run(ENV + f"{up} && exit; setsid -f {go} >/dev/null 2>&1 </dev/null; for _ in $(seq 40); do {up} && exit; sleep 0.25; done")
-                there_run(ENV + "timeout 12 python3 -c " + shlex.quote(DRAWN) + " || true")
+                for start in starts[:]:
+                    start.join(90)
+                there_run(ENV + f"{up} && exit; setsid -f {go} >/dev/null 2>&1 </dev/null; for _ in $(seq 160); do {up} && exit; sleep 0.25; done", timeout=60)
+                there_run(ENV + "timeout 40 python3 -c " + shlex.quote(DRAWN) + " || true", timeout=60)
 
 
             def its_size():

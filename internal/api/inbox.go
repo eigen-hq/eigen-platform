@@ -107,7 +107,10 @@ type inboxStep struct {
 }
 
 type inboxView struct {
-	Count int         `json:"count"`
+	Count int `json:"count"`
+	// Apps is how many of them wait in each app: who reads a long list
+	// miscounts, an AI most of all.
+	Apps  []waitCount `json:"apps,omitempty"`
 	Items []inboxItem `json:"items"`
 	Later []inboxItem `json:"later"`
 	// Unreached are the apps that did not say what waits in them.
@@ -115,6 +118,26 @@ type inboxView struct {
 	// silent are those and the ones they do not read of: any may still have
 	// what they knew of (still).
 	silent []quietApp
+}
+
+type waitCount struct {
+	App   string `json:"app"`
+	Title string `json:"title"`
+	Count int    `json:"count"`
+}
+
+func (v *inboxView) tally() {
+	v.Count, v.Apps = len(v.Items), nil
+	for _, it := range v.Items {
+		if it.Kind != "app" {
+			continue
+		}
+		i := slices.IndexFunc(v.Apps, func(a waitCount) bool { return a.App == it.App })
+		if i < 0 {
+			i, v.Apps = len(v.Apps), append(v.Apps, waitCount{App: it.App, Title: it.AppTitle})
+		}
+		v.Apps[i].Count++
+	}
 }
 
 func (s *Server) listInbox(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -128,7 +151,7 @@ func (s *Server) listInbox(w http.ResponseWriter, r *http.Request, c *Caller) er
 		if len(v.Items)+len(v.Later) == 0 {
 			return notWaiting(item)
 		}
-		v.Count = len(v.Items)
+		v.tally()
 	}
 	s.sees(r.Context(), c, v)
 	writeJSON(w, http.StatusOK, v)
@@ -177,7 +200,7 @@ func (s *Server) inbox(ctx context.Context, c *Caller) (inboxView, error) {
 		}
 		out.Items = append(out.Items, it)
 	}
-	out.Count = len(out.Items)
+	out.tally()
 	return out, nil
 }
 
