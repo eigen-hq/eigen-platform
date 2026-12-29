@@ -18,6 +18,7 @@ export function abreast(row: HTMLElement) {
   const cards = new MutationObserver(all);
   cards.observe(row, { childList: true });
   all();
+  fit(); // before it is seen: the observer comes a picture later
   row.addEventListener("scroll", fit, { passive: true });
   return () => (sizes.disconnect(), cards.disconnect(), row.removeEventListener("scroll", fit), (row.style.height = ""));
 }

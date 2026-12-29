@@ -1,7 +1,7 @@
 // What the pages of the way in need around them: people and programs in the
 // identity, made as the platform makes them, and somewhere their mail goes.
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -47,7 +47,10 @@ async function post() {
       if (data) {
         const end = said.indexOf("\r\n.\r\n");
         if (end < 0) return;
-        writeFileSync(join(at, `${n++}.eml`), said.slice(0, end));
+        // Whole or not at all: who looks for their mail in this moment would find half of it.
+        const mail = join(at, `${n++}`);
+        writeFileSync(mail, said.slice(0, end));
+        renameSync(mail, `${mail}.eml`);
         [said, data] = ["", false];
         return void s.write("250 ok\r\n");
       }
@@ -68,7 +71,7 @@ async function post() {
 export async function mailTo(name: string) {
   const at = process.env.MAILS!;
   for (let i = 0; i < 100; i++, await new Promise((r) => setTimeout(r, 100)))
-    for (const f of readdirSync(at)) {
+    for (const f of readdirSync(at).filter((f) => f.endsWith(".eml"))) {
       const mail = readFileSync(join(at, f), "latin1"), html = mail.includes(name) && mail.split(/Content-Type: text\/html[^\n]*\r\n(?:[A-Z][^\n]*\r\n)*\r\n/i)[1];
       if (html) return Buffer.from(html.split("\r\n--")[0]!.replace(/=\r\n/g, "").replace(/=([0-9A-F]{2})/g, (_, x) => String.fromCharCode(parseInt(x, 16))), "latin1").toString("utf8");
     }

@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"strconv"
+	"sync"
 	"syscall"
 	"time"
 
@@ -142,10 +143,23 @@ func terminal(s ssh.Session, cmd *exec.Cmd, req ssh.Pty, sizes <-chan ssh.Window
 		_ = s.Exit(127)
 		return
 	}
-	defer func() { _ = f.Close() }()
+	// A new size may come while the terminal closes, and its number may be
+	// another file's by then.
+	var open sync.Mutex
+	over := false
+	defer func() {
+		open.Lock()
+		defer open.Unlock()
+		over = true
+		_ = f.Close()
+	}()
 	go func() {
 		for w := range sizes {
-			_ = pty.Setsize(f, size(w))
+			open.Lock()
+			if !over {
+				_ = pty.Setsize(f, size(w))
+			}
+			open.Unlock()
 		}
 	}()
 	go func() { _, _ = io.Copy(f, s) }()
