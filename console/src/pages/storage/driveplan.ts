@@ -6,7 +6,7 @@ import { layApps, type Lies, type Tile } from "./disklay.ts";
 /** How the camera looks at every picture of ours: from above and a little from the side. */
 export const TURN = (32 * Math.PI) / 180, RISE = (40 * Math.PI) / 180;
 /** The case around the disk, and how high things stand, in pixels. */
-export const RIM = 7, CASE = 24, DEEP = 9, FILL = 14, BLOCK = 30, PAD = 5, GAP = 3;
+export const RIM = 7, CASE = 28, DEEP = 14, BLOCK = 13, PAD = 2, GAP = 3;
 const RATIO = 1.5;
 
 /** How wide and high something of this ground and height is on the screen. */
@@ -14,34 +14,27 @@ export const seen = (a: number, b: number, high: number) => ({
   w: a * Math.cos(TURN) + b * Math.sin(TURN),
   h: (a * Math.sin(TURN) + b * Math.cos(TURN)) * Math.sin(RISE) + high * Math.cos(RISE),
 });
-/** Every disk's ground, all to one scale; the largest is as wide as there is room. None gets so small that one no longer sees into it. */
+/** Every disk's ground, all to one scale; the largest is as wide as there is room. None gets so small that one no longer sees it. */
 export function grounds(sizes: number[], room: number, most = 460): { a: number; b: number }[] {
   const top = Math.max(...sizes, 1), wide = seen(1, 1 / RATIO, 0).w;
   const full = Math.min(most, (room - 2 * RIM * wide - 24) / wide);
   return sizes.map((s) => {
-    const a = Math.max(84, full * Math.sqrt(s / top));
+    const a = Math.max(48, full * Math.sqrt(s / top));
     return { a, b: a / RATIO };
   });
 }
 
-export type Plan = { /** What is used: from the left edge to here, inside the pad. */ level: number; /** The apps' own corner at the front. */ aw: number; ah: number; tiles: Tile[] };
-/** What lies in a disk of this ground: the apps in the front corner, the system around them, and the rest is free. */
-export function plan(a: number, b: number, size: number, used: number, lies: Lies[]): Plan {
-  const w = a - 2 * PAD, h = b - 2 * PAD, level = Math.max(used > 0 ? 10 : 0, w * Math.min(1, used / size));
-  const sum = lies.reduce((n, l) => n + l.value, 0);
-  if (!sum || level < 30) return { level, aw: 0, ah: 0, tiles: [] };
-  const area = Math.min((Math.min(sum, used) / size) * w * h, level * h);
-  let ah = Math.min(h, Math.max(28, Math.sqrt(area / 1.5))), aw = Math.max(28, area / ah);
-  // Where the lit part is narrow they fill its whole front.
-  if (aw > level - 22) {
-    aw = level;
-    ah = Math.min(h, Math.max(28, area / aw));
-  }
-  if (ah > h - 22) {
-    ah = h;
-    aw = Math.min(level, area / h);
-  }
-  return { level, aw, ah, tiles: layApps(lies, aw, ah, 17) };
+export type Plan = { /** What is used: from the left edge to here. */ level: number; /** How much of it, from the left, is the system. */ own: number; tiles: Tile[] };
+/** What lies in a disk of this ground, from the left: the system, then the apps, each covering what it takes, up to one straight edge. The rest is free. */
+export function plan(a: number, b: number, size: number, used: number, lies: Lies[], most = 4): Plan {
+  const w = a - 2 * PAD, h = b - 2 * PAD, level = used > 0 ? Math.min(w, Math.max(6, (a * used) / size - PAD)) : 0;
+  const sum = Math.min(used, lies.reduce((n, l) => n + l.value, 0));
+  if (sum <= 0 || level < 26) return { level, own: level, tiles: [] };
+  // A narrow strip of apps gets a little of the system's room, so that one can tell them apart.
+  let strip = Math.max(24, (a * sum) / size);
+  if (used - sum < size / 100 || level - strip < 14) strip = level;
+  const tiles = layApps(lies, strip, h, 17, most).map((t) => ({ ...t, x: t.x + level - strip }));
+  return { level, own: level - strip, tiles };
 }
 
 /** Where a point of the tray's top is on the screen, as a CSS matrix: what is written on it lies on it. */

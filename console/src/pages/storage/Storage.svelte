@@ -289,10 +289,9 @@
       </Section>
     {/if}
     <section class="dsec wide"><Fence>
-      <div class="ch"><span class="ct"><Icon name="cloud" /><h2>{fill ? `${big(fill.size)} of storage` : "Storage"}</h2></span>{#if fill}<span class="pc">{fill.pct} % used</span>{/if}</div>
-      <div class="ds-b"><b>Where the room goes</b></div>
+      <div class="ch"><span class="ct"><Icon name="cloud" /><h2>Where the room goes</h2></span></div>
       {#if fill}
-        <DiskMap {fill} nodes={d.nodes} apps={d.apps} use={d.use} {taking} onopen={open} />
+        <DiskMap {fill} nodes={d.nodes} apps={d.apps} use={d.use} {taking} onroom={admin ? () => (opened = "more") : undefined} onopen={open} />
       {:else}<p class="small">The machines report no disk use yet.</p>{/if}
       <Tech
         cells={[
@@ -408,11 +407,6 @@
   }
   .top {
     margin-top: var(--s8);
-  }
-  .pc {
-    font-size: var(--t-sm);
-    color: var(--mute);
-    font-variant-numeric: tabular-nums;
   }
   .num {
     font-size: var(--t-sm);

@@ -36,18 +36,18 @@ test("the apps up close: as large as what they take, the small ones together", (
 test("every disk is drawn to one scale, and what is in it covers its share", () => {
   const [a, b, tiny] = grounds([480, 240, 1], 400);
   assert.ok(Math.abs(area({ w: a!.a, h: a!.b }) / area({ w: b!.a, h: b!.b }) - 2) < 0.01);
-  assert.ok(seen(a!.a + 2 * RIM, a!.b + 2 * RIM, 0).w <= 400 && tiny!.a === 84);
-  const room = (a!.a - 2 * PAD) * (a!.b - 2 * PAD), lies = [{ key: "app:a", value: 60 }, { key: "app:b", value: 40 }];
+  assert.ok(seen(a!.a + 2 * RIM, a!.b + 2 * RIM, 0).w <= 400 && tiny!.a === 48);
+  const lies = [{ key: "app:a", value: 60 }, { key: "app:b", value: 40 }];
   const p = plan(a!.a, a!.b, 480, 240, lies);
-  assert.ok(Math.abs(p.level / (a!.a - 2 * PAD) - 0.5) < 0.001);
-  assert.ok(Math.abs((p.aw * p.ah) / room - 100 / 480) < 0.001);
+  assert.ok(Math.abs((p.level + PAD) / a!.a - 0.5) < 0.001);
+  assert.ok(Math.abs((p.level - p.own) / a!.a - 100 / 480) < 0.001);
   // Whatever stands in it, nothing leaves the lit part or the disk.
   for (const g of grounds([2000, 480, 40], 300))
     for (const used of [0, 1, 20, 50, 97, 100, 130])
       for (const n of [0, 1, 3, 60]) {
         const q = plan(g.a, g.b, 100, used, Array.from({ length: n }, (_, i) => ({ key: `app:${i}`, value: used / n / (i + 1) })));
-        assert.ok(q.level <= g.a - 2 * PAD + 0.01 && q.aw <= q.level + 0.01 && q.ah <= g.b - 2 * PAD + 0.01, `${g.a} ${used} ${n}`);
-        assert.ok(q.tiles.every((t) => t.x >= -0.01 && t.y >= -0.01 && t.x + t.w <= q.aw + 0.01 && t.y + t.h <= q.ah + 0.01));
+        assert.ok(q.level <= g.a - 2 * PAD + 0.01 && q.own >= 0 && q.own <= q.level + 0.01, `${g.a} ${used} ${n}`);
+        assert.ok(q.tiles.every((t) => t.x >= q.own - 0.01 && t.y >= -0.01 && t.x + t.w <= q.level + 0.01 && t.y + t.h <= g.b - 2 * PAD + 0.01));
       }
 });
 

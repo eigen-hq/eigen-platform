@@ -4,17 +4,17 @@
   // list under it too, for the keyboard and for who listens.
   import { onMount } from "svelte";
   import type { Mark } from "../../lib/logos";
-  import { CASE, GAP, plan, seen, RIM } from "./driveplan";
-  import type { Lies } from "./disklay";
+  import Icon from "@cell/ui/Icon.svelte";
+  import { CASE, GAP, seen, RIM, type Plan } from "./driveplan";
 
   export type Face = { title: string; mark?: Mark; gone?: boolean };
-  let { a, b, size, used, lies, high, words, face, bad = false, hot = $bindable(""), onpick }: { a: number; b: number; size: number; /** Undefined where nobody knows. */ used?: number; lies: Lies[]; /** How high the picture is, the same for all in a row. */ high: number; /** Large enough in this row for what lies in it to be written on it. */ words: boolean; face: (key: string) => Face; bad?: boolean; hot?: string; onpick: (key: string, of?: string[]) => void } = $props();
+  let { a, b, plan: p, high, dead = false, face, short = false, hot = $bindable(""), onpick }: { a: number; b: number; plan: Plan; /** How high the picture is, the same for all in a row. */ high: number; /** Nobody knows what is on it. */ dead?: boolean; face: (key: string) => Face; short?: boolean; hot?: string; onpick: (key: string, of?: string[]) => void } = $props();
 
-  const p = $derived(plan(a, b, size, used ?? 0, lies));
   const wide = $derived(Math.ceil(seen(a + 2 * RIM, b + 2 * RIM, CASE).w) + 90);
   const paint = (key: string, few?: string[]) => {
     const f = few ? undefined : face(key), m = f?.mark;
-    if (!m || f?.gone) return "var(--app-mono)";
+    if (f?.gone) return "var(--mute)";
+    if (!m) return "var(--app-mono)";
     return "url" in m ? "var(--white)" : `#${m.hex}`;
   };
   const colors = $derived(p.tiles.map((t) => paint(t.key, t.of)));
@@ -23,11 +23,10 @@
   let cv = $state<HTMLCanvasElement>();
   let flat = $state(false);
   const tops: HTMLElement[] = $state([]);
-  let system = $state<HTMLElement>(), free = $state<HTMLElement>();
+  let system = $state<HTMLElement>();
   const lay = (el: HTMLElement | undefined, matrix: string, shown: number) => el && ((el.style.transform = matrix), (el.style.opacity = String(shown)));
-  // A word where it has room to lie.
-  const roomFree = $derived(words && used !== undefined && a - p.level > 92), roomSystem = $derived(words && p.level > 112 && b - p.ah > 60);
-  const now = $derived({ a, b, plan: p, colors, bad, dead: used === undefined, hot });
+  const own = $derived(Math.min(p.own - 6, b - 6));
+  const now = $derived({ a, b, plan: p, colors, short, dead, hot });
   let live: { kick(): void; stop(): void } | undefined;
   $effect(() => (void now, live?.kick()));
   onMount(() => {
@@ -36,7 +35,7 @@
       (m) => {
         if (gone) return;
         try {
-          live = m.drive(cv!, () => now, (i, matrix, shown) => lay(tops[i], matrix, shown), (of, matrix, shown) => lay(of === "free" ? free : system, matrix, shown));
+          live = m.drive(cv!, () => now, (i, matrix, shown) => lay(i < 0 ? system : tops[i], matrix, shown));
         } catch {
           flat = true; // no 3D in this browser: the list under it says it all
         }
@@ -51,8 +50,11 @@
   <div class="dr" aria-hidden="true" style:height="{high}px" style:--w="{wide}px">
     <div class="in">
       <canvas bind:this={cv}></canvas>
-      {#if roomSystem}<small bind:this={system} class="on">System</small>{/if}
-      {#if roomFree}<small bind:this={free}>Free</small>{/if}
+      {#if !dead && own > 11}
+        {@const s = Math.min(own, 44)}
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <span bind:this={system} class="top" style:width="{p.own}px" style:height="{b}px" style:margin="{-b / 2}px 0 0 {-p.own / 2}px" style:transform-origin="{p.own / 2}px {b / 2}px" onclick={() => onpick("rest")}><Icon name="server" size={Math.round(s * 0.62)} /></span>
+      {/if}
       {#each p.tiles as t, i (t.key)}
         {@const f = face(t.key)}
         {@const w = t.w - GAP}
@@ -60,9 +62,10 @@
         {@const s = Math.min(w, h, 64)}
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <span bind:this={tops[i]} class="top" style:width="{w}px" style:height="{h}px" style:margin="{-h / 2}px 0 0 {-w / 2}px" style:transform-origin="{w / 2}px {h / 2}px" style:--s="{s}px" onpointerenter={() => (hot = t.key)} onpointerleave={() => (hot = "")} onclick={() => onpick(t.key, t.of)}>
-          {#if t.of}<b data-i="+{t.of.length}"></b>
-          {:else if f.mark && "url" in f.mark}<img src={f.mark.url} alt="" draggable="false" />
-          {:else if f.mark}<svg viewBox="0 0 24 24"><path d={f.mark.path} /></svg>
+          {#if s < 13}<!-- too narrow to write on -->
+          {:else if t.of}<b data-i="+{t.of.length}"></b>
+          {:else if f.mark && !f.gone && "url" in f.mark}<img src={f.mark.url} alt="" draggable="false" />
+          {:else if f.mark && "path" in f.mark}<svg viewBox="0 0 24 24"><path d={f.mark.path} /></svg>
           {:else}<b data-i={initials(f.title)}></b>{/if}
         </span>
       {/each}
@@ -88,22 +91,6 @@
     width: 100%;
     height: 100%;
     pointer-events: none;
-  }
-  small {
-    position: absolute;
-    left: 0;
-    top: 0;
-    opacity: 0;
-    transform-origin: 0 0;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.2;
-    color: var(--t2);
-    pointer-events: none;
-    white-space: nowrap;
-  }
-  .on {
-    color: var(--ink);
   }
   .top {
     position: absolute;
