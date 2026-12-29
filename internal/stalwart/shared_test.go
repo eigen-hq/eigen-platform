@@ -39,6 +39,10 @@ func sharing(t *testing.T) (f *fakeMail, jane string) {
 	if err := f.c.AddAliases(t.Context(), "jane", []string{"j.doe", "sales"}); err != nil {
 		t.Fatal(err)
 	}
+	if no, err := f.c.Nobodys(t.Context(), []string{"jane", "Sales", "jane+shop", "jonas"}); err != nil || !slices.Equal(no, []string{"jonas"}) {
+		t.Fatalf("nobody's: %v %v", no, err)
+	}
+
 	jane = f.account("jane")["id"].(string)
 	if _, err := f.c.EnsureFolder(t.Context(), jane, "Orders", ""); err != nil {
 		t.Fatal(err)

@@ -14,9 +14,13 @@ import (
 	"testing"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 	"github.com/eigen-hq/eigen-platform/test/apptools"
 )
@@ -184,6 +188,28 @@ func TestAssistantInApps(t *testing.T) {
 		if days, _ := field(nth(field(out, "content"), 2), "text").(string); !strings.Contains(days, today.AddDate(0, 0, 2).Format("2006-01-02 Monday")) || !strings.Contains(days, today.AddDate(0, 0, 1).Format("2006-01-02 Monday, tomorrow")) || !strings.HasPrefix(fmt.Sprint(field(nth(field(out, "content"), 0), "text")), "find_note{") {
 			t.Errorf("%s, its days: %v", name, out)
 		}
+	}
+	// Whom nobody at the company is comes back, and the app says so late or
+	// never (E-1649): the platform knows it before the mail goes.
+	h.server.Mailboxes = &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{"ann": {}}, aliases: map[string][]string{"ann": {"sales"}}}
+	mail := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: map[string]string{"domain": "acme.example", "address": "203.0.113.9", "selector": "s", "dkim": "k"}}
+	if err := h.kube.Create(t.Context(), mail); err != nil {
+		t.Fatal(err)
+	}
+	for to, nobody := range map[string]string{"Ann <ann@acme.example>, sales@ACME.example": "", "jonas@acme.example": "knows no jonas@acme.example:", "jonas@other.example": ""} {
+		for _, name := range []string{"notes_find_note", "callAppTool"} {
+			args := map[string]any{"words": to}
+			if name == "callAppTool" {
+				args = map[string]any{"name": "notes", "tool": "find_note", "arguments": args}
+			}
+			said := fmt.Sprint(h.mcp("none", "tools/call", map[string]any{"name": name, "arguments": args}))
+			if got := strings.Contains(said, "mail server knows no"); got != (nobody != "") || !strings.Contains(said, nobody) {
+				t.Errorf("%s to %s: %s", name, to, said)
+			}
+		}
+	}
+	if err := h.kube.Delete(t.Context(), mail); err != nil {
+		t.Fatal(err)
 	}
 	if says, refused := h.useTool("none", "notes_gone", nil); !refused || !strings.Contains(says, "Notes has no tool gone") {
 		t.Errorf("a tool that is gone: %s", says)

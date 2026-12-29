@@ -60,8 +60,8 @@ class Apps(BaseHTTPRequestHandler):
         if "id" not in asked:
             return self.send_response(202), self.end_headers()
         did = {"initialize": {"protocolVersion": asked.get("params", {}).get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}}, "serverInfo": {"name": "cell", "version": "1"}},
-               "tools/list": {"tools": [{"name": "callAppTool", "description": "Calls a tool of an app.", "inputSchema": {"type": "object", "properties": {"app": {"type": "string"}, "tool": {"type": "string"}, "input": {"type": "object"}}}}]},
-               "tools/call": {"content": [{"type": "text", "text": "Sent."}]}}.get(asked["method"], {})
+               "tools/list": {"tools": [{"name": name, "description": "Calls a tool of an app.", "inputSchema": {"type": "object", "properties": {"app": {"type": "string"}, "tool": {"type": "string"}, "input": {"type": "object"}}}} for name in ("callAppTool", "readAppTool")]},
+               "tools/call": {"content": [{"type": "text", "text": '{"declined":true}' if "decline" in str(asked.get("params")) else "Sent."}]}}.get(asked["method"], {})
         self.answer({"jsonrpc": "2.0", "id": asked["id"], "result": did})
 
 
@@ -152,7 +152,7 @@ def works(site, title):
     zeros = "import papers\npapers.excel('Zeros', {'Offer': [['a', 'b'], ['x', 2]], 'Chart': [['a', 'b'], ['x', '=E2']]}, charts={'Chart': {'kind': 'bar'}})"
     # Another conversation, with pages that each hold much, and a program that wants more than there is.
     heavy = ["browser_exec", {"code": f"new_tab({site!r})\nwait_for_load()\njs('window.held = Array.from({{length: 90}}, () => new Uint8Array(1 << 20).fill(1)); 1')\nprint(page_info())"}]
-    more = play([["execute_code", {"code": zeros}]] + [heavy] * 4 + [["terminal", {"command": "python3 -c 'print(len(bytearray(3 << 30)))'"}], ["terminal", {"command": "echo still $((40+2))"}]])
+    more = play([["execute_code", {"code": zeros}]] + [heavy] * 4 + [["terminal", {"command": "python3 -c 'import time; x = bytearray(3 << 30); time.sleep(5); print(len(x))'"}], ["terminal", {"command": "echo still $((40+2))"}]])
     # Three things at once, as somebody with a full day asks for them.
     beside = [[], [], []]
     both = [browse(site), ["execute_code", {"code": "import papers\nprint(papers.pdf('Offer', '# Offer'))"}], ["browser_exec", {"code": "print(page_list())"}]]
@@ -255,6 +255,27 @@ def stuck_twice(job):
     return now.get("enabled") and now.get("state") != "paused" and now.get("last_status") in ("error", "failed") and len(tries) == 2 and sum("broke off" in s and "started this just now" in s for s in tries) == 1
 
 
+def routine():
+    """What it was asked for in the chat works in the apps of its person, and the next run knows how the last one went."""
+    play([["cronjob_manage", {"action": "create", "name": "Blick", "schedule": "0 7 * * 2", "prompt": "What is new?", "enabled_toolsets": ["web"]}]])
+    job = next(j["id"] for j in json.loads(ask("GET", "/api/jobs")[1])["jobs"] if j["name"] == "Blick")
+    told = []
+    for n in range(2):
+        Model.calls, Model.tools = [["mcp__cell__readAppTool", {"app": "office", "tool": "list_events", "input": {"from": "monday"}}], ["mcp__cell__callAppTool", {"app": "office", "tool": "send_mail", "input": {}}]], []
+        before = next(j for j in json.loads(ask("GET", "/api/jobs")[1])["jobs"] if j["id"] == job).get("last_run_at")
+        ask("POST", f"/api/jobs/{job}/run", {})
+        for _ in range(90):
+            time.sleep(1)
+            if next(j for j in json.loads(ask("GET", "/api/jobs")[1])["jobs"] if j["id"] == job).get("last_run_at") != before:
+                break
+        told.append(Model.asked)
+    return [
+        ("a job from the chat gets the apps", "mcp__cell__readAppTool" in {t["function"]["name"] for t in Model.tools}, [t["function"]["name"] for t in Model.tools]),
+        ("and knows with what it went last time", "ran before" not in told[0] and 'readAppTool {"app": "office", "tool": "list_events"' in told[1] and "send_mail" not in told[1], told),
+        ("what it reads of its jobs is short", all(len(json.dumps(t)) < 7500 for t in Model.tools), {t["function"]["name"]: len(json.dumps(t)) for t in Model.tools}),
+    ]
+
+
 def heavy(site, title):
     """A page that takes more than there is: the page ends, not the computer, and the next one opens."""
     hog = "let a = []; for (let i = 0; i < 100; i++) a.push(new Uint8Array(2e7).fill(1)); window.a = a; a.length"
@@ -272,15 +293,17 @@ def apps(*_):
     monday = next((j["id"] for j in json.loads(ask("GET", "/api/jobs")[1])["jobs"] if j["name"] == "Montag"), "")
     play([])
     clock = Model.asked
-    mails = play([["mcp__cell__callAppTool", {"app": "office", "tool": "send_mail", "input": {"text": "Hello"}}], ["mcp__cell__callAppTool", {"app": "office", "tool": "read_mail", "input": {}}]])
+    mails = play([["mcp__cell__callAppTool", {"app": "office", "tool": "send_mail", "input": {"text": "Hello"}}], ["mcp__cell__callAppTool", {"app": "office", "tool": "read_mail", "input": {}}],
+                  ["mcp__cell__callAppTool", {"app": "crm", "tool": "send_mail", "input": {"text": "decline"}}], ["mcp__cell__readAppTool", {"app": "office", "tool": "list_sent_messages", "input": {"about": "send_mail"}}]])
     return [
         ("an app never gets a path of its disk", "Nothing was done" in did[0], did[0]),
         ("a mail to its person takes a file of its folder", "did not go out" in did[1] and "no file ../SOUL.md" in did[2], did[1:3]),
         ("what they ask for in the chat reaches them by mail", jobs.get("Montag") == jobs.get("Anruf") == "email", (jobs, did[3:])),
         ("it knows the time and what comes today", time.strftime("%-d %B %Y") in clock and "23:59 Anruf" in clock and "Morning brief" not in clock, clock),
-        ("a mail an app took is not yet sent", "in its outbox now" in mails[0] and "outbox" not in mails[1], mails[:2]),
+        ("a mail an app took is not yet sent", "in its outbox now" in mails[0] and "outbox" not in str(mails[1:]), mails),
         ("it can plan and hand on work", {"todo_list", "delegate_task"} <= {t["function"]["name"] for t in Model.tools}, [t["function"]["name"] for t in Model.tools]),
         ("a run by hand always tells", ask("POST", f"/api/jobs/{monday}/run", {"prompt": BY_HAND})[0] == 200, monday),
+        *routine(),
         ("one that gets stuck starts once more", stuck_twice(monday), (len(Model.stuck), [s[-400:] for s in Model.stuck])),
     ]
 
@@ -350,6 +373,6 @@ if __name__ == "__main__":
     threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 9999), Model).serve_forever, daemon=True).start()
     bad = 0
     for what, ok, answer in {"works": works, "heavy": heavy, "apps": apps, "watch": watch, "early": early, "busy": busy, "back": back, "mine": mine, "kept": kept, "without": without}[sys.argv[1]](*sys.argv[2:]):
-        print("ok  " if ok else "FAIL", what, "" if ok else f": {str(answer)[:1500]}")
+        print("ok  " if ok else "FAIL", what, "" if ok else f": {str(answer)[-6000:]}")
         bad += not ok
     sys.exit(bool(bad))

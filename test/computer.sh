@@ -66,7 +66,6 @@ ready() {
 ready
 
 py /computer.py works "$SITE" "$TITLE"
-py /computer.py apps
 # What it holds at work, and that it lets go of it afterwards: on the cell it
 # once kept 1.6 GB for good and took the memory of its neighbors (E-1626).
 held() { echo $(($(docker exec "$N-computer" cat /sys/fs/cgroup/memory/memory.usage_in_bytes) / 1048576)); }
@@ -79,6 +78,7 @@ for _ in $(seq 24); do rest=$(held); [ "$rest" -lt 200 ] && break; sleep 5; done
 left=$(docker exec "$N-computer" pgrep -c -f user-data-dir || true)
 [ "$left" = 0 ] || { echo "FAIL $left programs of its browser are left at rest"; exit 1; }
 echo "ok   its memory: $work MB at work with $pages pages, $rest MB at rest"
+py /computer.py apps
 
 # Whoever looks now sees the page at once, no dark screen with the browser still
 # on its way (E-1634).

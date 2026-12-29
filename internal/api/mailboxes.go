@@ -57,6 +57,8 @@ type Mailboxes interface {
 	// AddAliases lets mail to more names of the mail domain reach a mailbox,
 	// a person's or a shared one (E-960).
 	AddAliases(ctx context.Context, name string, aliases []string) error
+	// Nobodys are those of names no mail reaches on the mail domain (E-1649).
+	Nobodys(ctx context.Context, names []string) ([]string, error)
 	// Shared mailboxes (E-573).
 	ListShared(ctx context.Context) ([]stalwart.Shared, error)
 	CreateShared(ctx context.Context, name, description string) (stalwart.Shared, error)
