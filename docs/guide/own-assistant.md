@@ -38,6 +38,16 @@ It also has a page of its own, `https://assistant.{{domain}}`, with more room. T
 - Memory: what it knows about you and your work: add, correct or delete it.
 - Tools and Settings: the tools it works in, its name, a pause, its limit for the month and your quiet hours.
 
+### Give it a look of your own
+
+On its page, press the palette beside its figure. Pick one of the figures there, or press **Your own**:
+
+- Drop a picture: your pet, a soft toy, a drawing. Or describe what you want. A few minutes later it moves. You can close the page meanwhile.
+- Then write what else it should do, such as "plays with a ball of wool". It does that now and then. On holidays it does something special by itself; the switch below turns that off.
+- A figure that is finished works too: a Codex pet (.zip or its picture), or a 3D model (.glb or .vrm).
+
+Making a figure from a picture needs an AI for pictures and films, which an admin adds on the **AI** page of the console. The picture goes to that AI, without the place your phone stored in it. The cost counts toward your assistant's limit for the month; finished figures cost nothing. If it stops halfway, the page says why, and one press goes on from there.
+
 By mail, write to its address from your own mail, the one your account has, or your mailbox in the cell. It answers in the same thread, each mail under its own subject. What it starts itself, such as a reminder or the morning brief, comes as a mail of its own, and you can simply answer it. It writes you at your mailbox in the cell when you have one, else at the address your account has. Examples:
 
 - "Remind me every month, a week before the VAT deadline, and prepare the numbers from our accounting app." It sets that up as a schedule and mails you each time.

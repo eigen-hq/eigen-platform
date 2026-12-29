@@ -80,6 +80,20 @@ func (s *Server) noYesHelps(ctx context.Context, c *Caller, op *callable, p plan
 	return nil
 }
 
+func (s *Server) figureDeed(ctx context.Context, c *Caller, id string) deed {
+	called := "this figure of your assistant"
+	if s.Figures != nil {
+		own, _ := s.Figures.Figures(ctx, c.ID)
+		for _, f := range own {
+			var d figureDoc
+			if f.ID == id && json.Unmarshal(f.Doc, &d) == nil && d.Name != "" {
+				called = "“" + d.Name + "”"
+			}
+		}
+	}
+	return deed{"Delete " + called, "It is gone for good, with everything it learned to do. If your assistant wears it, it looks as before."}
+}
+
 // finalDeed says what a call does that needs a yes; TestFinalDeeds wants
 // words for each. What it cannot look up keeps the name the call has: the
 // person decides all the same. A new operation gets a case here with what the
@@ -133,6 +147,10 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		return deed{"Erase the computer " + text("name"), "Everything on it goes for good as soon as it is online, its person's own files too. Nothing restores them."}
 	case "deleteAssistantFile":
 		return deed{"Delete the file “" + name + "” of your assistant", "It is gone for good, and what your assistant already sent of it stays sent."}
+	case "deleteMyFigure":
+		return s.figureDeed(ctx, c, id)
+	case "deleteMyFigureScene":
+		return deed{"Have the figure of your assistant no longer do this", "The film of it is gone for good. Making a new one costs money again."}
 	case "forgetAssistantNote":
 		return deed{"Let your assistant forget this note", "Nothing brings it back until you tell it again."}
 	case "forgetAssistantSkill":

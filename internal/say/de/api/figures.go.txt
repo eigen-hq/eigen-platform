@@ -1,0 +1,98 @@
+Pictures cannot come alive here yet
+  Bilder können hier noch nicht lebendig werden
+
+Your company has no AI for pictures and films.
+  Deine Firma hat noch keine KI für Bilder und Videos.
+
+An admin adds one on the AI page.
+  Ein Admin fügt sie auf der Seite „KI“ hinzu.
+
+Your assistant used up its money for this month
+  Dein Assistent hat sein Geld für diesen Monat ausgegeben
+
+Making films costs money.
+  Videos zu erstellen kostet Geld.
+
+Raise its limit, or try again next month.
+  Erhöhe sein Limit oder versuch es nächsten Monat wieder.
+
+Ask an admin to raise the budget, or try again next month.
+  Bitte einen Admin, das Budget zu erhöhen, oder versuch es nächsten Monat wieder.
+
+This figure is not there any more
+  Diese Figur gibt es nicht mehr
+
+Look at the ones you have.
+  Sieh nach, welche du hast.
+
+Pick a smaller one.
+  Nimm eine kleinere.
+
+You have {#maxFigures} figures already
+  Du hast schon {maxFigures} Figuren
+
+More do not fit.
+  Mehr passen nicht.
+
+Delete one you no longer need.
+  Lösche eine, die du nicht mehr brauchst.
+
+There is no room for more figures
+  Für weitere Figuren ist kein Platz
+
+The ones people here made take all their room.
+  Die Figuren aller hier belegen den ganzen Platz.
+
+What should it do?
+  Was soll sie tun?
+
+A few words are enough, 300 letters at most.
+  Ein paar Worte reichen, höchstens 300 Zeichen.
+
+Try: it plays with a ball of wool.
+  Zum Beispiel: Sie spielt mit einem Wollknäuel.
+
+This figure cannot learn anything new
+  Diese Figur kann nichts Neues lernen
+
+It was finished when you brought it.
+  Sie war schon fertig, als du sie hochgeladen hast.
+
+Make one from a picture.
+  Erstelle eine aus einem Bild.
+
+Your figure is not finished yet
+  Deine Figur ist noch nicht fertig
+
+It is being made.
+  Sie entsteht gerade.
+
+Your figure can do {#maxScenes} things already
+  Deine Figur kann schon {maxScenes} Dinge
+
+Take one away first.
+  Entferne zuerst eines.
+
+Your figure does not do this
+  Das macht deine Figur nicht
+
+You took it away already, or it is one of the things every figure does.
+  Du hast es schon entfernt, oder es gehört zu dem, was jede Figur kann.
+
+Look at what it does.
+  Sieh nach, was sie kann.
+
+The account of your company's AI for pictures and films has no credit. An admin adds some, then try again.
+  Das Guthaben eurer KI für Bilder und Videos ist aufgebraucht. Ein Admin lädt es auf, dann versuch es noch einmal.
+
+The AI for pictures and films does not take your company's key any more. An admin enters a new one, then try again.
+  Die KI für Bilder und Videos nimmt den Schlüssel deiner Firma nicht mehr an. Ein Admin trägt einen neuen ein, dann versuch es noch einmal.
+
+The AI does not make this one. Try another picture or other words.
+  Das erstellt die KI nicht. Versuch es mit einem anderen Bild oder anderen Worten.
+
+The AI for pictures and films does not answer right now. Try again in a few minutes.
+  Die KI für Bilder und Videos antwortet gerade nicht. Versuch es in ein paar Minuten noch einmal.
+
+Your company has no AI for pictures and films any more. An admin adds one on the AI page.
+  Deine Firma hat keine KI für Bilder und Videos mehr. Ein Admin fügt sie auf der Seite „KI“ hinzu.
