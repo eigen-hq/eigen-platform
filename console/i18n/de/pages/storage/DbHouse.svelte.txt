@@ -1,0 +1,17 @@
+${sizeOf(d.room)} of room
+  ${sizeOf(d.room)} Platz
+
+${sizeOf(d.db.size)} of ${sizeOf(d.room)}
+  ${sizeOf(d.db.size)} von ${sizeOf(d.room)}
+
+Where the databases stand
+  Wo die Datenbanken liegen
+
+{h.dbs.length - shown(h).length} smaller ›
+  {h.dbs.length - shown(h).length} kleinere ›
+
+second copy
+  zweite Kopie
+
+second copies
+  zweite Kopien

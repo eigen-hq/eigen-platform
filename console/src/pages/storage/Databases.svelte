@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Databases (E-552, E-577, admins): every app's database as a stack of
-  // discs by its size, one back to a minute on a line of time (E-534), how they
+  // Databases (E-552, E-577, admins): every app's database as a drum on
+  // its machine, to scale (E-1760), one back to a minute on a line of time (E-534), how they
   // grow, and the tools outside the cell with a login of their own (E-370,
   // E-418). One opens as a sheet (DbSheet.svelte).
   import { api, must } from "../../lib/api/client";
@@ -25,10 +25,7 @@
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
-  import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import DbAreas from "../../ds/viz/DbAreas.svelte";
-  import DbShelf from "../../ds/viz/DbShelf.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
   import RoomBars from "../../ds/viz/RoomBars.svelte";
   import { itemPath } from "../../lib/route";
@@ -36,6 +33,8 @@
   import { parts } from "../../lib/api/parts";
   import BackTo from "./BackTo.svelte";
   import { reach, when, type Client, type Db } from "./databases";
+  import { housed } from "./housed";
+  import DbHouse from "./DbHouse.svelte";
   import DbSheet from "./DbSheet.svelte";
   import Folded from "../../ds/page/Folded.svelte";
   import { phone } from "../../ds/phone.svelte";
@@ -43,7 +42,7 @@
   import { RECORD_APPS } from "../../lib/firstapps";
 
   type App = components["schemas"]["App"];
-  type Data = { dbs: Db[]; apps: App[]; clients?: Client[]; changes?: Change[] };
+  type Data = { dbs: Db[]; apps: App[]; clients?: Client[]; changes?: Change[]; machines?: components["schemas"]["Node"][] };
 
   let { open: shown, onnavigate }: PageProps = $props();
 
@@ -51,10 +50,10 @@
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
   // What did not load, as the line at the end says it.
-  const PART: Record<string, string> = { clients: "the outside tools", changes: "what changed" };
+  const PART: Record<string, string> = { clients: "the outside tools", changes: "what changed", machines: "the machines" };
   async function load(from = api) {
     try {
-      const asked = parts({ clients: from.GET("/v0/databases/clients").then(must), changes: from.GET("/v0/changes").then(must) });
+      const asked = parts({ clients: from.GET("/v0/databases/clients").then(must), changes: from.GET("/v0/changes").then(must), machines: from.GET("/v0/nodes").then(must) });
       const [dbs, apps] = await Promise.all([from.GET("/v0/databases").then(must), from.GET("/v0/apps").then(must)]);
       const p = await asked;
       d = { dbs: dbs.sort((x, y) => (y.size ?? 0) - (x.size ?? 0)), apps, ...p.got };
@@ -88,16 +87,8 @@
   });
   $effect(() => dots.set("/databases", back ? "warn" : undefined));
 
-  let view = $state<"shelf" | "map">("shelf");
-  const sized = $derived(dbs.filter((x) => x.size));
-  // The largest by name; a long row of small ones stands as one until it is pressed.
-  let all = $state(false);
-  const shelf = $derived.by(() => {
-    const few = all || dbs.length <= 8 ? dbs : dbs.slice(0, 7);
-    const rest = dbs.slice(few.length);
-    const sum = rest.reduce((s, x) => s + (x.size ?? 0), 0);
-    return [...few.map((x) => ({ key: x.app, title: named(x), size: x.size, grew: Math.max(0, x.growth ?? 0), text: x.size === null ? "size not read" : `${big(x.size)}${x.growth && x.growth > 0 ? ` +${big(x.growth)}` : ""}` })), ...(rest.length ? [{ key: "rest", title: `${rest.length} smaller`, size: sum, grew: 0, text: big(sum) }] : [])];
-  });
+  const clients = $derived(d?.clients ?? []);
+  const houses = $derived(d ? housed(dbs, d.apps, clients, d.machines) : []);
   const growing = $derived(dbs.filter((x) => x.growth && x.growth > 0).sort((x, y) => y.growth! - x.growth!));
   const grown = $derived(growing.reduce((s, x) => s + x.growth!, 0));
   const since = $derived(dbs.map((x) => x.growthSince).filter((x): x is string => !!x).sort()[0]);
@@ -138,7 +129,6 @@
       doing = "";
     }
   }
-  const clients = $derived(d?.clients ?? []);
   const lastBack = $derived((d?.changes ?? []).filter((c) => c.action === "restore" && c.at).sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0]);
 
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
@@ -158,7 +148,7 @@
   });
 </script>
 
-{#snippet lead(name: string)}{#if name !== "rest"}<AppIcon title={named({ app: name })} mark={logo(name)} size={20} />{/if}{/snippet}
+{#snippet lead(name: string)}<AppIcon title={named({ app: name })} mark={logo(name)} size={20} />{/snippet}
 
 {#if failed && !d}
   <Unread what="your databases" error={failed} onretry={() => load()} />
@@ -179,14 +169,9 @@
 
     {#if dbs.length}
       <section class="dsec wide"><Fence>
-        <div class="ch"><span class="ct"><Icon name="db" /><h2>{plural(dbs.length, "database")}, by size</h2></span><Seg bind:value={view} options={[["shelf", "Side by side"], ["map", "Areas"]]} label="Show as" /></div>
+        <div class="ch"><span class="ct"><Icon name="db" /><h2>{plural(dbs.length, "database")}</h2></span></div>
         <div class="ds-b"><b>{total ? `${big(total)} together` : "No size is read yet"}</b></div>
-        {#if view === "shelf"}
-          <DbShelf items={shelf} onopen={(k) => (k === "rest" ? (all = true) : open(k))} {lead} label="Databases by size" />
-        {:else if sized.length}
-          <DbAreas items={sized.map((x) => ({ key: x.app, title: named(x), size: x.size!, text: big(x.size!) }))} onopen={open} {lead} label="Databases by size" />
-          {#if sized.length < dbs.length}<p class="small">Not measured: {#each dbs.filter((x) => !x.size) as x, i (x.app)}{i ? ", " : ""}<button class="lk" onclick={() => open(x.app)}>{named(x)}</button>{/each}.</p>{/if}
-        {/if}
+        <DbHouse {houses} named={(n) => named({ app: n })} onopen={open} {lead} />
       </Fence></section>
     {:else}
       <First

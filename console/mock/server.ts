@@ -2442,7 +2442,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       // Made-up sizes: every third app keeps no database of its own.
       return c.apps
         .filter((_, i) => i % 3 !== 2)
-        .map((a, i) => ({ app: a.name, title: a.title || a.name, engine: i % 4 === 3 ? "mariadb" : "postgres", room: "default", size: Math.round(1.2e9 / (i + 1)), sizeAt: new Date().toISOString(), growth: i % 2 ? null : Math.round(4e7 / (i + 1)), growthSince: i % 2 ? null : new Date(Date.now() - 7 * 86400e3).toISOString(), restore: i % 4 === 3 || i === 4 ? [] : [{ from: new Date(Date.now() - 30 * 86400e3).toISOString(), to: new Date().toISOString(), now: true }] })) satisfies S["Database"][];
+        .map((a, i) => ({ app: a.name, title: a.title || a.name, engine: i % 4 === 3 ? "mariadb" : "postgres", room: String(((a.spec.needs as { database?: { size?: string } } | undefined)?.database?.size) ?? ["5Gi", "10Gi", "2Gi", "5Gi"][i % 4]), size: Math.round(1.2e9 / (i + 1)), sizeAt: new Date().toISOString(), growth: i % 2 ? null : Math.round(4e7 / (i + 1)), growthSince: i % 2 ? null : new Date(Date.now() - 7 * 86400e3).toISOString(), restore: i % 4 === 3 || i === 4 ? [] : [{ from: new Date(Date.now() - 30 * 86400e3).toISOString(), to: new Date().toISOString(), now: true }] })) satisfies S["Database"][];
     case "GET models/budget":
       return c.modelsBudget;
     case "PUT models/budget": {

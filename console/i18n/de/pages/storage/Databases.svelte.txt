@@ -4,6 +4,9 @@ the outside tools
 what changed
   die Änderungen
 
+the machines
+  die Server
+
 ${named(back)}'s database comes back.
   Die Datenbank von ${named(back)} kommt zurück.
 
@@ -36,12 +39,6 @@ Your data comes back with its backup.
 
 ${plural(dbs.length, "database")}, each in its app's backup every night.
   ${plural(dbs.length, "Datenbank|Datenbanken")}, jede Nacht im Backup ${dbs.length === 1 ? "ihrer App" : "ihrer Apps"}.
-
-size not read
-  nicht gemessen
-
-${rest.length} smaller
-  ${rest.length} kleinere
 
 ${c.name} no longer gets in.
   ${c.name} kommt nicht mehr hinein.
@@ -94,26 +91,14 @@ Our records are in Excel lists
 Can you take over our old database?
   Kannst du unsere alte Datenbank übernehmen?
 
-{plural(dbs.length, "database")}, by size
-  {dbs.length === 1 ? "Eine Datenbank" : `${dbs.length} Datenbanken, nach Größe`}
-
-Side by side
-  Nebeneinander
-
-Areas
-  Flächen
+[plural] database
+  Datenbank|Datenbanken
 
 ${big(total)} together
   Zusammen ${big(total)}
 
 No size is read yet
   Noch keine Größe gemessen
-
-Databases by size
-  Datenbanken nach Größe
-
-Not measured:
-  Nicht gemessen:
 
 one that keeps records
   eine, die Einträge speichert
@@ -156,9 +141,6 @@ The database
 
 {named(x)} comes back with its app's backup: open Backups
   {named(x)} kommt mit dem Backup der App zurück: Backups öffnen
-
-[plural] database
-  Datenbank|Datenbanken
 
 Together
   Zusammen
