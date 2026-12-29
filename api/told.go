@@ -22,9 +22,14 @@ import (
 type Brief struct {
 	Keep  []string `json:"keep"`
 	Whole string   `json:"whole"`
-	// Long: only an answer too long to hand over whole comes in short (E-1497).
+	// Long: only a long answer comes in short (E-1497, E-1648).
 	Long bool `json:"long"`
 }
+
+// long is an answer whose entries in short tell more than all of each: some
+// ten of them. A model reads it again with every step it takes, and pays for
+// that each time (E-1648).
+const long = 8000
 
 // answer is what the contract says of an operation's answer.
 type answer struct {
@@ -233,11 +238,11 @@ func Told(method, path string, body []byte, n int, loc *time.Location) string {
 	// Said only where it saves more than it costs to say.
 	const note = "[without the fields that hold nothing]\n"
 	whole, light := modeltext.Light(body, nil, reading)
-	if b := a.brief; b != nil && !refused(body) && (!b.Long || len(whole) > n) {
+	if b := a.brief; b != nil && !refused(body) && (!b.Long || len(whole) > min(n, long)) {
 		if short, left := modeltext.Light(body, modeltext.Keep(b.Keep), reading); left {
 			note := "[in short, without what is empty or no"
 			if b.Long {
-				note = "[too long, so every entry is here in short"
+				note = "[long, so every entry is here in short"
 			}
 			if b.Whole != "" {
 				note += ": " + b.Whole + " has all of one"

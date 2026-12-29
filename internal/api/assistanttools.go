@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -531,19 +532,59 @@ func (s *Server) makeCall(r *http.Request, c *Caller, t assistantTool, p planOpe
 	s.wrap(rt)(rec, inner)
 	if t.op.ID == callTool && rec.Code == http.StatusOK {
 		asked, _ := json.Marshal(p.Body)
-		return s.withDays(r.Context(), string(asked), rec.Body.Bytes())
+		var nobody string
+		if t.fits == nil { // what only reads sends nothing
+			nobody = s.nobodyThere(r.Context(), asked)
+		}
+		return s.withDays(r.Context(), string(asked), rec.Body.Bytes(), nobody)
 	}
 	return s.asTold(r.Context(), rec.Code, inner.Method, inner.URL.RequestURI(), rec.Body.Bytes())
 }
 
+// nobodyThere names the addresses at the company in what an app was asked that
+// nobody has: a mail there comes back, and most apps say so late or never
+// (E-1649). Nothing when the mail server cannot tell.
+func (s *Server) nobodyThere(ctx context.Context, asked []byte) string {
+	var said any
+	if !bytes.Contains(asked, []byte("@")) || s.Mailboxes == nil || json.Unmarshal(asked, &said) != nil {
+		return ""
+	}
+	o, err := s.ownMail(ctx)
+	if err != nil || o == nil || o.asleep > 0 {
+		return ""
+	}
+	var names []string
+	for _, a := range anAddress.FindAllString(fmt.Sprint(said), maxNear) {
+		if name, at, _ := strings.Cut(strings.ToLower(a), "@"); strings.EqualFold(at, o.domain) && !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	names, err = s.Mailboxes.Nobodys(ctx, names)
+	if err != nil || len(names) == 0 {
+		return ""
+	}
+	for i := range names {
+		names[i] += "@" + o.domain
+	}
+	return "[The company's mail server knows no " + strings.Join(names, " and no ") + ": a mail there comes back.]"
+}
+
+var anAddress = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+`)
+
 // withDays is what an app's tool answered to asked, and under it which days the
-// dates in both are: the app's own words stay as they are.
-func (s *Server) withDays(ctx context.Context, asked string, res []byte) json.RawMessage {
+// dates in both are and what else the platform knows about it: the app's own
+// words stay as they are.
+func (s *Server) withDays(ctx context.Context, asked string, res []byte, more string) json.RawMessage {
 	loc, err := s.zone(ctx)
 	if err != nil {
 		return res
 	}
-	days := inwords.Days(asked+" "+string(res), s.now(), loc)
+	days := strings.TrimSpace(inwords.Days(asked+" "+string(res), s.now(), loc) + "\n" + more)
 	var out map[string]json.RawMessage
 	var said []json.RawMessage
 	if days == "" || json.Unmarshal(res, &out) != nil || json.Unmarshal(out["content"], &said) != nil {

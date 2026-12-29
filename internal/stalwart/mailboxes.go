@@ -403,3 +403,46 @@ func (c *Client) SetAdminMail(ctx context.Context, name string, to []string) err
 	}
 	return err
 }
+
+// Nobodys are those of names no mail reaches on the cell's domain: neither
+// somebody's mailbox nor a shared one, an app's or a list has it, and none has
+// it as a further name. What follows a + is the reader's own.
+func (c *Client) Nobodys(ctx context.Context, names []string) ([]string, error) {
+	domain, err := c.domainID(ctx)
+	if err != nil || domain == "" {
+		return nil, err
+	}
+	var as []account
+	if err := c.list(ctx, "Account", nil, &as); err != nil {
+		return nil, err
+	}
+	var ls []struct {
+		Name     string           `json:"name"`
+		DomainID string           `json:"domainId"`
+		Aliases  map[string]alias `json:"aliases"`
+	}
+	if err := c.list(ctx, "MailingList", map[string]any{"properties": []string{"name", "domainId", "aliases"}}, &ls); err != nil {
+		return nil, err
+	}
+	has := map[string]bool{}
+	note := func(name, at string, more map[string]alias) {
+		if at == domain {
+			has[strings.ToLower(name)] = true
+		}
+		for _, a := range more {
+			if a.DomainID == domain {
+				has[strings.ToLower(a.Name)] = true
+			}
+		}
+	}
+	for _, a := range as {
+		note(a.Name, a.DomainID, a.Aliases)
+	}
+	for _, l := range ls {
+		note(l.Name, l.DomainID, l.Aliases)
+	}
+	return slices.DeleteFunc(slices.Clone(names), func(n string) bool {
+		n, _, _ = strings.Cut(strings.ToLower(n), "+")
+		return has[n]
+	}), nil
+}
