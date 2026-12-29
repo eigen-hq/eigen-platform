@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -49,10 +50,19 @@ func TestSummary(t *testing.T) {
 	if err := c.Create(ctx, change("old", cellv1.PolicyAutonomy, 25*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
+	// The same update of many apps is one line (E-1641).
+	for i, app := range []string{"mika-a", "mika-b", "mika-c", "mika-d", "mika-e", "mika-f", "mika-a"} {
+		cr := change("update-"+strconv.Itoa(i), cellv1.PolicyUpdates, 2*time.Hour)
+		cr.Spec.App, cr.Spec.Reason, cr.Labels = app, "Update "+app+" from 1.1.1 to 1.1.2", map[string]string{cell.LabelUpdateTo: "1.1.2"}
+		if err := c.Create(ctx, cr); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := s.Summarize(ctx, now); err != nil || len(bodies) != 1 {
 		t.Fatalf("with one a day old: %v %v", err, bodies)
 	}
-	if b := bodies[0]; !strings.Contains(b, "- wiki (") || !strings.Contains(b, "\n  Restarted. By the agent ops. It hung.\n") ||
+	if b := bodies[0]; !strings.Contains(b, "- wiki (") || !strings.Contains(b, "\n  Restarted. By the agent ops. It hung. 2 times.\n") ||
+		strings.Count(b, "\n- ") != 1 || !strings.Contains(b, "- mika-a, mika-b, mika-c, mika-d and 2 more (") || !strings.Contains(b, "\n  Updated to version 1.1.2. 7 times.\n") ||
 		!strings.Contains(b, "https://console.cell.example.com/changes") || strings.Contains(b, "t-1") ||
 		// The time as the office in Sydney reads it, UTC beside it (E-426).
 		!strings.Contains(b, now.Add(-time.Hour).In(sydney).Format("2006-01-02 15:04 MST")+" (") {

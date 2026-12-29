@@ -73,29 +73,7 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	var rows []cell.Row
-	for _, cr := range due {
-		by := "By the agent " + cr.Spec.Requester.Name + "."
-		switch cr.Spec.Approval.By {
-		case cellv1.PolicyUpdates:
-			by = "In the update window."
-		case cellv1.PolicySource:
-			by = "From the repository the app follows."
-		case cellv1.PolicyRoom:
-			by = "Before the cell ran out of room."
-		}
-		about := []string{didTo(&cr), by}
-		switch cr.Status.Phase {
-		case cellv1.RunRolledBack:
-			about = append(about, "That did not work out, so it is as it was before.")
-		case cellv1.RunFailed:
-			about = append(about, "That did not work.")
-		}
-		if reason := oneLine(cr.Spec.Reason, 200); reason != "" {
-			about = append(about, reason)
-		}
-		rows = append(rows, cell.Row{Name: called(ctx, s.Reader, cr.Spec.App), Beside: cr.Status.FinishedAt.UTC().Format(cell.Stamp), About: strings.Join(about, " ")})
-	}
+	rows := s.rows(ctx, due)
 	subject := "Your cell made one change for you"
 	if len(due) > 1 {
 		subject = fmt.Sprintf("Your cell made %d changes for you", len(due))
@@ -113,6 +91,75 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 		}
 	}
 	return nil
+}
+
+// namedApps is how many apps a row of the summary names.
+const namedApps = 4
+
+// rows are what due did, in the order it began: the same thing done to many
+// apps, or again and again, is one row with the time of the last (E-1641).
+func (s *Summary) rows(ctx context.Context, due []cellv1.ChangeRequest) []cell.Row {
+	type same struct {
+		about string
+		apps  []string
+		n     int
+		last  time.Time
+	}
+	var all []*same
+	for i := range due {
+		cr := &due[i]
+		about, app := aboutChange(cr), called(ctx, s.Reader, cr.Spec.App)
+		at := slices.IndexFunc(all, func(x *same) bool { return x.about == about })
+		if at < 0 {
+			at, all = len(all), append(all, &same{about: about})
+		}
+		x := all[at]
+		x.n, x.last = x.n+1, cr.Status.FinishedAt.Time
+		if !slices.Contains(x.apps, app) {
+			x.apps = append(x.apps, app)
+		}
+	}
+	rows := make([]cell.Row, len(all))
+	for i, x := range all {
+		name := cell.AndList(x.apps)
+		if more := len(x.apps) - namedApps; more > 0 {
+			name = fmt.Sprintf("%s and %d more", strings.Join(x.apps[:namedApps], ", "), more)
+		}
+		if x.n > len(x.apps) {
+			x.about += fmt.Sprintf(" %d times.", x.n)
+		}
+		rows[i] = cell.Row{Name: name, Beside: x.last.UTC().Format(cell.Stamp), About: x.about}
+	}
+	return rows
+}
+
+// aboutChange is what cr did, who wanted it and why. An update says its
+// version and no more: every one comes the same way, for the same reason.
+func aboutChange(cr *cellv1.ChangeRequest) string {
+	about := []string{didTo(cr)}
+	switch cr.Spec.Approval.By {
+	case cellv1.PolicyUpdates:
+		about = []string{"Updated in the update window."}
+		if v := cr.Labels[cell.LabelUpdateTo]; v != "" {
+			about = []string{"Updated to version " + v + "."}
+		}
+	case cellv1.PolicySource:
+		about = append(about, "From the repository the app follows.")
+	case cellv1.PolicyRoom:
+		about = append(about, "Before the cell ran out of room.")
+	default:
+		about = append(about, "By the agent "+cr.Spec.Requester.Name+".")
+	}
+	switch cr.Status.Phase {
+	case cellv1.RunRolledBack:
+		about = append(about, "That did not work out, so it is as it was before.")
+	case cellv1.RunFailed:
+		about = append(about, "That did not work.")
+	}
+	if reason := oneLine(cr.Spec.Reason, 200); reason != "" && cr.Spec.Approval.By != cellv1.PolicyUpdates {
+		about = append(about, reason)
+	}
+	return strings.Join(about, " ")
 }
 
 // didTo is what cr did to its app, in a word or two.
