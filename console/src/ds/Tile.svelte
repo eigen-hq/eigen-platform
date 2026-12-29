@@ -100,13 +100,8 @@
     background: var(--surface);
     cursor: pointer;
     --vk: var(--vrest, 0%);
-    --c2: color-mix(in oklch, var(--g1) 67%, var(--g2));
-    --c3: color-mix(in oklch, var(--g1) 33%, var(--g2));
-    --vz1: color-mix(in oklab, var(--g1) var(--vk), var(--viz));
-    --vz2: color-mix(in oklab, var(--c2) var(--vk), var(--viz));
-    --vz3: color-mix(in oklab, var(--c3) var(--vk), var(--viz));
+    --vz2: color-mix(in oklab, color-mix(in oklch, var(--g1) 67%, var(--g2)) var(--vk), var(--viz));
     --vz4: color-mix(in oklab, var(--g2) var(--vk), var(--viz));
-    --vizg: linear-gradient(90deg, var(--vz1), var(--vz2), var(--vz3), var(--vz4));
     transition: background var(--d2) var(--ease), box-shadow var(--d2) var(--ease), transform var(--d2) var(--ease), --vk 0.6s var(--ease);
     animation: rise 0.5s var(--ease) both;
     animation-delay: calc(var(--i, 0) * 35ms);

@@ -227,7 +227,7 @@
         <div class="opc-h"><span class="mt neu"><Icon name={w.icon} /></span><span class="nm">{w.title}<small>{w.cost}</small></span></div>
         {#if Number.isFinite(w.days)}
           <span class="cap2">The room then lasts</span>
-          <div class="opc-b"><Bar pct={span(w.days, w.longest)} label="With it the room lasts {lasts(w.days) || 'years'}" /></div>
+          <div><Bar pct={span(w.days, w.longest)} label="With it the room lasts {lasts(w.days) || 'years'}" /></div>
           <span class="lasts">{w.days >= 730 ? "Years" : lasts(w.days)[0]!.toUpperCase() + lasts(w.days).slice(1)}</span>
         {/if}
         <small>{w.note}</small>
@@ -524,9 +524,6 @@
     font-weight: 400;
     font-size: var(--t-cap);
     color: var(--mute);
-  }
-  .opc-b {
-    --vizg: var(--viz);
   }
   .lasts {
     font-size: var(--t-sm);
