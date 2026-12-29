@@ -204,7 +204,7 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// the host's ceiling changed (E-541), the company's name changed and
 		// apps that show it render anew (#603), a new mail domain moves the
 		// apps' mail logins (E-340, E-341), and the cell's time zone, which
-		// assistants go by.
+		// assistants and the apps that ask for it (E-1742) go by.
 		Watches(&corev1.ConfigMap{}, allApps, named(cell.ConfigName, cell.Updates, cell.BackupSettings,
 			cell.Assistants, cell.PlacesConfig, cell.ProtectionConfig, cell.HostingProfile, cell.Company, cell.OwnMail, cell.WebAccess)).
 		// The machine listens on another port itself: the apps it is about.

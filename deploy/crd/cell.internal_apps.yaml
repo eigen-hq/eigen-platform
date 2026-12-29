@@ -3659,6 +3659,8 @@ spec:
                     type: string
                   language:
                     type: string
+                  timeZone:
+                    type: string
                 type: object
               hosts:
                 description: Hosts says where each host of access.hosts is served,
