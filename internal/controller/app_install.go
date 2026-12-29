@@ -281,15 +281,20 @@ func (p *installPass) fromCell(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	zone, err := cell.Zone(ctx, p.Client)
-	if err != nil {
-		return err
+	// Its zone (E-1742) is asked for only where the app names it.
+	zone := ""
+	if p.app.Spec.Names("timeZone") {
+		at, err := cell.Zone(ctx, p.Client)
+		if err != nil {
+			return err
+		}
+		zone = at.String()
 	}
 	mbit, err := p.bandwidth(ctx, p.app)
 	if err != nil {
 		return err
 	}
-	st, set := &p.app.Status, cellv1.FromCell{Company: company, Language: language, TimeZone: zone.String(), Bandwidth: mbit}
+	st, set := &p.app.Status, cellv1.FromCell{Company: company, Language: language, TimeZone: zone, Bandwidth: mbit}
 	has := st.FromCell
 	st.FromCell = &set
 	if has == nil || *has == set {
