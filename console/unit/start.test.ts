@@ -127,6 +127,7 @@ test("what was down is said until a day after it is over, before anything that o
   // While the entrance is away all of it is; a pause of the checks, as it was written until E-1258, nobody noticed.
   const parts = { ...d, broke: { actions: [outage("1", "part/entrance", "2026-12-14T03:12:00Z", "2026-12-14T03:14:00Z"), outage("2", "part/keycloak", "2026-12-14T03:10:00Z"), outage("3", "part/cell-metrics", "2026-12-14T03:08:00Z"), outage("4", "cell", "2026-12-14T03:00:00Z", "2026-12-14T03:04:00Z")] } };
   assert.deepEqual(downs(parts).map((x) => x.name), ["Everything", "the sign-in", "a part of the platform"]);
+  assert.ok(downs(parts).every((x) => x.href === "/audit"), "a part of the platform is no machine: its record tells more, not Storage");
   assert.match(calmly({ ...d, broke: { actions: parts.broke.actions.slice(0, 1) } }, true, now).line, /^Everything was down /);
 });
 
