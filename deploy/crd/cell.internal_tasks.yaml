@@ -1054,7 +1054,8 @@ spec:
                 description: |-
                   Received is, by change, the news a receipt answered (E-109): the API
                   records it as it accepts the receipt, and a later answer or reply
-                  leaves it.
+                  leaves it. Or how the change stood when the task's agent read it by
+                  itself (E-1703).
                 type: object
               reply:
                 description: |-

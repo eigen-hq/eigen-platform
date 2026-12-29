@@ -125,6 +125,27 @@ func NewsID(text string) string {
 	return fmt.Sprintf("%08x", h.Sum32())
 }
 
+// SeenID names how a change stands that ended (E-1703): what an agent read of
+// it in its task is no news to it. The API records it as the agent reads the
+// change, the operator looks for it before it tells the task. A check that
+// passes on the way to the end of the watch changes nothing about it.
+func SeenID(cr *cellv1.ChangeRequest) string {
+	said, over := string(cr.Status.Phase), true
+	for i := range cr.Spec.Checks {
+		if i >= len(cr.Status.Checks) {
+			over = false
+			continue
+		}
+		switch state := cr.Status.Checks[i].State; state {
+		case "", "Ended":
+			over = false
+		case "Failed", "Inconclusive":
+			said += fmt.Sprintf(" %d %s", i, state)
+		}
+	}
+	return cellv1.SeenPrefix + NewsID(fmt.Sprintf("%s %t", said, over))
+}
+
 // AgentOf is the Agent name and UID of an agent's account; ok is false for
 // every other username.
 func AgentOf(account string) (name, uid string, ok bool) {
