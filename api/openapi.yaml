@@ -8922,8 +8922,8 @@ paths:
       x-asked: address from microsoft after signing in; key from google
       description: |
         Hands the cell what the administrator brings back from the old
-        provider: for a Microsoft link the whole `address` their browser ended
-        at (http://localhost...), for a registration made by hand its tenant,
+        provider: for a Microsoft link the whole `address` of the error page
+        their browser ended at (Microsoft sends it to localhost), for a registration made by hand its tenant,
         clientId and clientSecret, for Google the key file and the address of
         the super administrator. With only `admin` it corrects that address.
       requestBody:
