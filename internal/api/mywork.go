@@ -52,6 +52,8 @@ type myWork struct {
 	At    time.Time `json:"at"`
 	// Again is when the assistant comes back to it by itself.
 	Again *time.Time `json:"again,omitempty"`
+	// Why says why it is not done, where they said yes before.
+	Why string `json:"why,omitempty" said:"platform"`
 	// Now is what it does this moment.
 	Now *workStep `json:"now,omitempty"`
 }
@@ -62,9 +64,15 @@ type deskWork struct {
 	At     float64 `json:"at"`
 	Again  float64 `json:"again"`
 	Answer string  `json:"answer"`
+	// Why is what kept it from being done (E-1659): what an app asks and has
+	// no yes to, or how it ended.
+	Why struct {
+		Asks string `json:"asks"`
+		How  string `json:"how"`
+	} `json:"why"`
 }
 
-func (d deskWork) view() myWork {
+func (d deskWork) view(ctx context.Context) myWork {
 	w := d.myWork
 	w.At = unixTime(d.At)
 	if d.Again > 0 {
@@ -73,6 +81,16 @@ func (d deskWork) view() myWork {
 	}
 	if w.State != workWaits {
 		w.Yes = ""
+		return w
+	}
+	lang := languageOf(ctx)
+	switch {
+	case d.Why.Asks != "":
+		w.Why = say.In(lang, "Not done yet. The app asks:") + " " + d.Why.Asks
+	case d.Why.How == "failed":
+		w.Why = say.In(lang, "That did not work. The conversation says why.")
+	case d.Why.How == "unsure":
+		w.Why = say.In(lang, "It is not certain that this was done. Have a look at the conversation.")
 	}
 	return w
 }
@@ -129,23 +147,23 @@ func (s *Server) getAssistantWork(w http.ResponseWriter, r *http.Request, c *Cal
 			}
 			// An answer given this moment has not reached it yet.
 			if named[d.Talk] = true; len(k.Runs) == 0 && (!k.At.Before(unixTime(d.At)) || s.now().Sub(unixTime(d.At)) > 2*time.Minute) {
-				how := "over"
+				how := map[string]string{"answer": "over"}
 				if k.End == "failed" || k.End == "stopped" {
-					how = "back"
+					how = map[string]string{"answer": "back", "why": k.End}
 				}
-				if _, err := s.workCall(ctx, a, http.MethodPost, d.ID, map[string]string{"answer": how}, &d); err != nil {
+				if _, err := s.workCall(ctx, a, http.MethodPost, d.ID, how, &d); err != nil {
 					return err
 				}
 			}
 		}
-		out = append(out, d.view())
+		out = append(out, d.view(ctx))
 	}
 	for _, run := range desk.Runs {
 		at := s.now()
 		if run.At != nil {
 			at = run.At.UTC()
 		}
-		out = append(out, myWork{ID: run.ID, State: workRunning, Title: run.Title, Asked: run.Asked, At: at})
+		out = append(out, myWork{ID: run.ID, State: workRunning, Title: routineName(ctx, run.Title), Asked: run.Asked, At: at})
 	}
 	talks, err := s.myTalks(ctx, a)
 	if err != nil {
@@ -247,7 +265,7 @@ func (s *Server) answerAssistantWork(w http.ResponseWriter, r *http.Request, c *
 			words = append(words, in.Text)
 		}
 		if err := s.sayTalk(ctx, c, a, d.Talk, talkSaid{Text: strings.Join(words, " ")}); err != nil {
-			if _, back := s.workCall(context.WithoutCancel(ctx), a, http.MethodPost, id, map[string]string{"answer": "back"}, nil); back != nil {
+			if _, back := s.workCall(context.WithoutCancel(ctx), a, http.MethodPost, id, map[string]string{"answer": "back", "why": "stopped"}, nil); back != nil {
 				s.log().Warn("an answer did not reach an assistant, and its work seems under way", "app", a.Name, "error", back)
 			}
 			return err
@@ -256,7 +274,7 @@ func (s *Server) answerAssistantWork(w http.ResponseWriter, r *http.Request, c *
 	if d.State == "declined" {
 		d.State = workDone
 	}
-	writeJSON(w, http.StatusOK, d.view())
+	writeJSON(w, http.StatusOK, d.view(ctx))
 	return nil
 }
 

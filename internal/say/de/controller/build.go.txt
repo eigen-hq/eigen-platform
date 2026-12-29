@@ -82,6 +82,10 @@ This cell has no builder.
 The platform builds the image of {name}.
   Die Plattform baut das Image von {name}.
 
+// {size}: …
+The build ran out of memory: it may take {~size}.
+  Dem Bauen ist der Arbeitsspeicher ausgegangen: Es darf höchstens {size} belegen.
+
 Waiting for a running backup to finish.
   Wartet, bis das laufende Backup fertig ist.
 
@@ -95,10 +99,6 @@ The build needs {~size} of memory, and the first machine has less free. Pause an
 
 The part of the platform that builds apps did not start, three times in a row. Your app is not the cause, and nothing is lost. Deploy it again in a while.
   Die App-Werkstatt der Plattform ist dreimal hintereinander nicht angesprungen. An deiner App liegt es nicht, und es ist nichts verloren. Starte sie in einer Weile erneut.
-
-// {size}: …
-The build ran out of memory: it may take {~size}.
-  Dem Bauen ist der Arbeitsspeicher ausgegangen: Es darf höchstens {size} belegen.
 
 // {firstLine}: …
 The build reported {~firstLine}

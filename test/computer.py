@@ -63,8 +63,15 @@ class Apps(BaseHTTPRequestHandler):
         if "id" not in asked:
             return self.send_response(202), self.end_headers()
         did = {"initialize": {"protocolVersion": asked.get("params", {}).get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}}, "serverInfo": {"name": "cell", "version": "1"}},
+               "server/discover": {"supportedVersions": ["2026-07-28"], "capabilities": {"tools": {}}, "ttlMs": 0, "cacheScope": "private", "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "cell", "version": "1"}}},
                "tools/list": {"tools": [{"name": name, "description": "Calls a tool of an app.", "inputSchema": {"type": "object", "properties": {"app": {"type": "string"}, "tool": {"type": "string"}, "input": {"type": "object"}}}} for name in ("callAppTool", "readAppTool", "callOperation")]},
                "tools/call": {"content": [{"type": "text", "text": open(Apps.rooms).read() if "takeBrowserRoom" in str(asked.get("params")) and os.path.exists(Apps.rooms) else json.dumps({"mails": json.load(open(Apps.mails))}) + "\n\n[Days: none]" if "list_mails" in str(asked.get("params")) else '{"declined":true}' if "decline" in str(asked.get("params")) else "Sent."}]}}.get(asked["method"], {})
+        did = {"resultType": "complete", **({"ttlMs": 0, "cacheScope": "private"} if asked["method"] == "tools/list" else {}), **did}
+        if "send_asking" in str(asked.get("params")):
+            # An app that asks its person first (E-1205).
+            said, about = asked["params"].get("inputResponses"), asked["params"]["arguments"]["input"]["to"]
+            did = {"resultType": "complete", "content": [{"type": "text", "text": "Sent to " + about if any(a.get("action") == "accept" for a in said.values()) else '{"declined": true, "says": "The person said no."}'}]} if said else {
+                "resultType": "input_required", "requestState": "s", "inputRequests": {"q": {"method": "elicitation/create", "params": {"mode": "form", "message": f"Send to {about}?\nHello", "requestedSchema": {"type": "object", "properties": {}}}}}}
         self.answer({"jsonrpc": "2.0", "id": asked["id"], "result": did})
 
 
@@ -295,7 +302,7 @@ def routine():
 def alone(*_):
     """What happens in an app starts it, once and only where it is worth it; what it made waits for a yes on their page, and what it took on it comes back to."""
     jobs = lambda: {j["name"]: j for j in json.loads(ask("GET", "/api/jobs")[1])["jobs"]}
-    look, desk = jobs()["Through the day"]["id"], "/plugins/cell-desk/work"
+    desk = "/plugins/cell-desk/work"
     mails = [{"id": "m1", "from": "Anna", "subject": "Hello", "unread": True}]
 
     def there_are(mails):
@@ -306,11 +313,13 @@ def alone(*_):
     there_are(mails)
     Model.calls = [["mcp__cell__readAppTool", {"app": "office", "tool": "list_mails", "input": {"since": time.strftime("%Y-%m-%d")}}]]
     ran = jobs()["Through the day"].get("last_run_at")
-    ask("POST", f"/api/jobs/{look}/run", {})
-    for _ in range(90):
+    # On its first day it never read their mail, and looks itself (E-1659).
+    nudge()
+    for _ in range(120):
         time.sleep(1)
         if jobs()["Through the day"].get("last_run_at") != ran:
             break
+    blind = Model.asked
     # The very first look finds the mail that led to it, and not what the job read (E-1656).
     Model.news = []
     mails = [*mails, {"id": "m0", "from": "Bank", "subject": "First"}]
@@ -361,6 +370,7 @@ def alone(*_):
     back = Model.asked
     return [
         ("it comes back to what it took on", "within a year" in vague and "needs then" in past and "ask Weber whether the offer fits" in back, (vague, past, back[-1500:])),
+        ("mail starts it on the first day too", "Mail came for your person" in blind, blind),
         ("the first look finds what led to it, and nothing it read before", len(first) == 1 and "First" in first[0] and "Hello" not in first[0], first),
         ("a mail they only read is no news", read == [], read),
         ("news not worth it starts nothing", len(Model.news) >= 1 and "Sale" in Model.news[0] and "just came" not in idle, (Model.news, idle)),
@@ -370,6 +380,42 @@ def alone(*_):
         ("the second answer does not count", twice[0] == 409, twice),
         ("what it did on a yes stands there once", [(w["id"], w["state"]) for w in once] == [(piece.get("id"), "done")], once),
         ("and then it is done", over.get("state") == "done", over),
+    ]
+
+
+def asking(*_):
+    """What an app asks waits for its person; their yes is for that question and once, and a piece of work is done only when it is (E-1659)."""
+    desk, talk = "/plugins/cell-desk", f"talk-{time.time_ns()}"
+    send = lambda to: ["mcp__cell__callAppTool", {"app": "office", "tool": "send_asking", "input": {"to": to}}]
+    there = lambda: json.loads(ask("GET", f"{desk}/asked?talk={talk}")[1])
+    first, asked = play([send("Dorn")], "Go", talk), there()
+    play([], "Something else", talk)
+    left = there()
+    play([send("Dorn")], "Go", talk)
+    old, now = ask("POST", f"{desk}/asked?talk={talk}", {"id": asked.get("id"), "yes": True})[0], there()
+    yes = ask("POST", f"{desk}/asked?talk={talk}", {"id": now.get("id"), "yes": True})[0]
+    after = play([send("Weber"), send("Dorn"), send("Dorn")], "Yes, do it.", talk)[-3:]
+    no = ask("POST", f"{desk}/asked?talk={talk}", {"id": there().get("id"), "yes": False})[0], there()
+
+    def piece(calls):
+        """How it stands after their yes to a piece of work, and what the tools answered."""
+        id = json.loads(play([["showWork", {"title": "Answer to Dorn", "state": "waits", "how": "send it", "yes": "Send"}]])[0])["id"]
+        talk = json.loads(ask("POST", f"{desk}/work?id={id}", {"answer": "yes"})[1])["talk"]
+        got = play([[name, {**args, **({"id": id} if name == "showWork" else {})}] for name, args in calls], "Yes, do it.", talk)
+        return json.loads(ask("POST", f"{desk}/work?id={id}", {"answer": "over"})[1]), got
+
+    done, went = piece([send("Dorn")])
+    more, two = piece([send("Dorn"), send("Weber"), ["showWork", {"state": "done"}]])
+    idle, _ = piece([])
+    return [
+        ("an app's question ends the call and waits", "Send to Dorn?" in first[0] and "did not say no" in first[0] and asked.get("text") == "Send to Dorn?\nHello", (first, asked)),
+        ("and is gone when they say something else", left == {}, left),
+        ("an old question takes no yes", (old, yes) == (409, 200), (old, yes)),
+        ("a yes is for that question, and once", "Send to Weber?" in after[0] and "Sent to" not in after[0] + after[2] and "Send to Dorn?" in after[2], after),
+        ("a no closes it", no == (200, {}), no),
+        ("their yes to a piece of work sends", "Sent to Dorn" in went[0] and done.get("state") == "done", (went, done)),
+        ("but nothing else, and then it is not done", "Sent to Dorn" in two[0] and "Send to Weber?" in two[1] and "not done" in two[2] and more.get("state") == "waits" and more.get("why") == {"asks": "Send to Weber?\nHello"}, (two, more)),
+        ("where nothing was done it says so", idle.get("state") == "waits" and idle.get("why") == {"how": "unsure"}, idle),
     ]
 
 
@@ -508,7 +554,7 @@ if __name__ == "__main__":
         ThreadingHTTPServer(("127.0.0.1", 9998), Apps).serve_forever()
     threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 9999), Model).serve_forever, daemon=True).start()
     bad = 0
-    for what, ok, answer in {"works": works, "heavy": heavy, "apps": apps, "alone": alone, "watch": watch, "early": early, "busy": busy, "room": room, "back": back, "mine": mine, "kept": kept, "without": without}[sys.argv[1]](*sys.argv[2:]):
+    for what, ok, answer in {"works": works, "heavy": heavy, "apps": apps, "alone": alone, "asking": asking, "watch": watch, "early": early, "busy": busy, "room": room, "back": back, "mine": mine, "kept": kept, "without": without}[sys.argv[1]](*sys.argv[2:]):
         print("ok  " if ok else "FAIL", what, "" if ok else f": {str(answer)[-6000:]}")
         bad += not ok
     sys.exit(bool(bad))

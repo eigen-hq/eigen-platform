@@ -36,6 +36,8 @@ type talkProgram struct {
 	self           bool   // it wrote one by itself
 	runs           []string
 	messages       string
+	question       string   // what an app asks
+	answers        []string // and what it heard
 	asked          []string
 }
 
@@ -86,6 +88,17 @@ func (p *talkProgram) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		out(`{"data":[{"id":"api_1","title":"not ours"},{"id":"` + p.runs[0] + `","title":"Weber","last_active":1798452626.2}]}`)
 	case len(p.runs) > 0 && path == "/api/sessions/"+p.runs[0]:
 		out(`{"session":{"id":"` + p.runs[0] + `","title":"Weber","started_at":1798452620.6}}`)
+	case path == deskAt+"/asked" && p.question != "" && r.URL.Query().Get("talk") == p.runs[0]:
+		switch {
+		case r.Method == "GET":
+			out(`{"id":"q1","text":"` + p.question + `"}`)
+		case in["id"] != "q1":
+			http.Error(w, "{}", http.StatusConflict)
+		default:
+			p.answers = append(p.answers, fmt.Sprint(in["yes"]))
+			p.question, p.status = "", "running"
+			out("{}")
+		}
 	default:
 		http.Error(w, "{}", http.StatusNotFound)
 	}
@@ -441,5 +454,72 @@ func TestTalksKeepEveryWord(t *testing.T) {
 	}
 	if all, err := h.server.shared().States(ctx, "talk/"); err != nil || len(all) != 1 || strings.Contains(string(all["talk/u-mine/"+id]), "one more") {
 		t.Errorf("kept: %s %v", all, err)
+	}
+}
+
+// What an app asks stands with the conversation once the answer is there: a yes
+// goes to the assistant and on in the conversation, a no begins nothing, and
+// each counts once (E-1659).
+func TestMyTalkAsks(t *testing.T) {
+	ctx := context.Background()
+	h := newHarness(t, cellConfigured(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Assistants}})
+	p := &talkProgram{status: "running", messages: talkMessages}
+	srv := httptest.NewServer(p)
+	defer srv.Close()
+	h.server.Apps = srv.URL
+	raw, err := os.ReadFile("../../catalog/hermes/manifest.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := &cellv1.App{}
+	if err := yaml.Unmarshal(raw, app); err != nil {
+		t.Fatal(err)
+	}
+	app.Name, app.UID, app.Spec.Title, app.Spec.Owner, app.Spec.Assistant = "assistant-none", "u-mine", "Mika", "none-user", &cellv1.AssistantSettings{}
+	for _, o := range []client.Object{app, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-assistant-none", Name: cell.AssistantKeySecret}, Data: map[string][]byte{cell.AssistantKey: []byte("k1")}}} {
+		if err := h.kube.Create(ctx, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const talks = "/v0/me/assistant/talks"
+	_, body := h.do("POST", talks, "none", map[string]any{"text": "Write to Weber"})
+	at := talks + "/" + field(body, "id").(string)
+	asks := func(question, status string) any {
+		t.Helper()
+		p.Lock()
+		p.question, p.status = question, status
+		p.Unlock()
+		code, body := h.do("GET", at, "none", nil)
+		if code != 200 {
+			t.Fatalf("read: %d %v", code, body)
+		}
+		return body
+	}
+	if body := asks("Send to Weber?", "running"); field(body, "asks") != nil {
+		t.Errorf("while it works: %v", body)
+	}
+	if body := asks("Send to Weber?", "completed"); field(field(body, "asks"), "text") != "Send to Weber?" || field(body, "next") != nil {
+		t.Errorf("asked: %v", body)
+	}
+	for _, x := range []struct {
+		in   map[string]any
+		want int
+	}{{map[string]any{"id": "q1"}, 400}, {map[string]any{"id": "q0", "yes": true}, 409}, {map[string]any{"id": "q1", "yes": false}, 200}, {map[string]any{"id": "q1", "yes": true}, 409}} {
+		if code, body := h.do("POST", at+"/answer", "none", x.in); code != x.want {
+			t.Errorf("%v: %d %v", x.in, code, body)
+		}
+	}
+	if len(p.runs) != 1 {
+		t.Errorf("a no began something: %v", p.asked)
+	}
+	asks("Send to Weber?", "completed")
+	if code, body := h.do("POST", at+"/answer", "none", map[string]any{"id": "q1", "yes": true}); code != 200 || field(body, "state") != "running" {
+		t.Errorf("yes: %d %v", code, body)
+	}
+	if fmt.Sprint(p.answers) != "[false true]" || len(p.runs) != 2 || p.asked[1] != "Yes, do it." {
+		t.Errorf("it heard %v and %q", p.answers, p.asked)
+	}
+	if got := routineName(context.WithValue(ctx, languageKey{}, "de"), "Morning brief"); got != "Morgenbrief" {
+		t.Errorf("the brief in German: %s", got)
 	}
 }

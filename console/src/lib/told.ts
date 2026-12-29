@@ -282,6 +282,7 @@ export const TOLD: Record<string, string> = {
   removeAssistantWork: "clear what their assistant did from the list",
   startMyTalk: "write to their assistant",
   replyMyTalk: "write to their assistant",
+  answerMyTalk: "answer what an app asks for their assistant",
   stopMyTalk: "stop their assistant",
   addAssistantNote: "let their assistant remember something",
   changeAssistantNote: "correct what their assistant remembers",

@@ -278,6 +278,7 @@ export const TOLD: Record<string, string> = {
   removeAssistantWork: "Erledigtes des eigenen Assistenten aus der Liste nehmen",
   startMyTalk: "dem eigenen Assistenten schreiben",
   replyMyTalk: "dem eigenen Assistenten schreiben",
+  answerMyTalk: "auf die Frage einer App im Gespräch mit dem Assistenten antworten",
   stopMyTalk: "den eigenen Assistenten stoppen",
   addAssistantNote: "dem eigenen Assistenten etwas zu merken geben",
   changeAssistantNote: "das Gedächtnis des eigenen Assistenten ändern",
