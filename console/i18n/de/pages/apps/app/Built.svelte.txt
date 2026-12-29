@@ -1,0 +1,170 @@
+Object storage
+  Objektspeicher
+
+${sizeOf(Math.min(k.used, k.room))} of ${sizeOf(k.room)}
+  ${sizeOf(Math.min(k.used, k.room))} von ${sizeOf(k.room)}
+
+Nobody, while it is disconnected
+  Niemand, solange sie getrennt ist
+
+one request
+  eine Anfrage
+
+${n} requests
+  ${n} Anfragen
+
+one tool call
+  ein Werkzeugaufruf
+
+${n} tool calls
+  ${n} Werkzeugaufrufe
+
+one action
+  eine Aktion
+
+${n} actions
+  ${n} Aktionen
+
+${n} tokens
+  ${n} Tokens
+
+one busy minute
+  eine aktive Minute
+
+${n} busy minutes
+  ${n} aktive Minuten
+
+uses it
+  nutzt sie
+
+works on it
+  arbeitet daran
+
+keeps its data here
+  hat hier ihre Daten
+
+${sizeOf(s.bucket.bytes)} on ${machineName(s.bucket.machine)}
+  ${sizeOf(s.bucket.bytes)} auf ${machineName(s.bucket.machine)}
+
+sends none
+  verschickt keine
+
+as ${app.mail.address}
+  als ${app.mail.address}
+
+people's own
+  eigene Postfächer
+
+waits for a login
+  wartet auf Zugang
+
+Calls
+  Anrufe
+
+its own call server
+  eigener Anrufserver
+
+call server starts
+  Anrufserver startet
+
+relayed here
+  hier weitergeleitet
+
+keeps its data there
+  hat dort ihre Daten
+
+it is a copy of it
+  ist eine Kopie davon
+
+carries its mail
+  verschickt ihre Mails
+
+it tried, and may not
+  versucht, aber nicht erlaubt
+
+new,
+  neu,
+
+[note] time
+  Mal
+
+times
+  Mal
+
+Port ${o.port || "any"}
+  Port ${o.port || "beliebig"}
+
+in your network
+  in deinem Netzwerk
+
+port ${o.port}
+  Port ${o.port}
+
+every port
+  jeder Port
+
+One day back
+  Einen Tag zurück
+
+${nights} days back
+  ${nights} Tage zurück
+
+Who uses it
+  Wer sie nutzt
+
+{signed.size} signed in this month
+  {signed.size} diesen Monat angemeldet
+
+{users.length - 3} more ›
+  {users.length - 3} weitere ›
+
+Nowhere, it is paused
+  Nirgends, sie ist pausiert
+
+paused
+  pausiert
+
+Memory in use
+  Belegter Arbeitsspeicher
+
+{mb(memory.now)} of {mb(memory.limit)}
+  {mb(memory.now)} von {mb(memory.limit)}
+
+Disk, {sizeOf(disk.all)}
+  Festplatte, {sizeOf(disk.all)}
+
+the rest {sizeOf(disk.all - disk.free - ours)}
+  alles andere {sizeOf(disk.all - disk.free - ours)}
+
+free {sizeOf(disk.free)}
+  frei {sizeOf(disk.free)}
+
+It keeps no data ›
+  ?
+
+It keeps no data.
+  Sie speichert keine Daten.
+
+In your cell
+  Auf deiner Plattform
+
+{inside.length - 4} more ›
+  {inside.length - 4} weitere ›
+
+{outside.length - 4} more ›
+  {outside.length - 4} weitere ›
+
+Nothing
+  Nichts
+
+Nothing yet
+  Noch nichts
+
+Second copy
+  Zweite Kopie
+
+being made
+  wird angelegt
+
+waits for a machine
+  wartet auf einen Server

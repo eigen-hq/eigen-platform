@@ -256,7 +256,7 @@ export function cell(now: number, domain: string): Cell {
       ],
       url: "https://files.example.com",
       downloads: nextcloudApps,
-      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, knowledge: { read: true, leaveOut: ["files:data/HR"] }, secondCopy: true, autoUpdate: true, needs: { mail: true, mailboxes: true, malwareScan: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", aliases: ["cloud.example.com", "random.foo.com", "shop.example.org", "files.example.net"] } },
+      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, knowledge: { read: true, leaveOut: ["files:data/HR"] }, secondCopy: true, autoUpdate: true, needs: { volumes: [{ name: "data", size: "32Gi", mountPath: "/var/www/html/data" }], database: { engine: "postgres", size: "8Gi" }, bucket: true, mail: true, mailboxes: true, malwareScan: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", aliases: ["cloud.example.com", "random.foo.com", "shop.example.org", "files.example.net"] } },
       // Office devices by name (E-424): one resolves, one did not at the
       // last look and keeps its last address.
       officeNames: [

@@ -1828,7 +1828,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
           const copies = a.data!.secondCopy === "On" ? 2 : 1;
           const base = (a.spec.needs as { database?: { size?: string } } | undefined)?.database;
           const db = base ? roomOf(base.size ?? "1Gi") * 0.4 : 0;
-          return { app: a.name, files: Math.round(roomOf(a.data!.size) * Math.max(0.1, 0.7 - i * 0.08) * copies), database: Math.round(db * copies) };
+          const kept = fileRoom().apps.find((x) => x.app === a.name)?.bytes ?? 0;
+          return { app: a.name, files: Math.round(Math.max(roomOf(a.data!.size) - (base ? roomOf(base.size ?? "1Gi") : 0), 0) * Math.max(0.1, 0.7 - i * 0.08) * copies) + kept, database: Math.round(db * copies) };
         })
         .sort((x, y) => y.files + y.database - (x.files + x.database));
       return { measured: true, apps, leftovers: c.sample ? [] : leftovers, files: fileRoom() };

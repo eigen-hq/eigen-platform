@@ -69,7 +69,7 @@ A personal app you have not opened for 14 days is removed with its data. On day 
 
 To try your app on real data, give it a copy of a company database. Your app works on the copy; the company's data stays as it is.
 
-1. On the app's page, under **Data and workings**, press **Storage**, then **Data from another app**.
+1. On the app's page, under **How it is built**, press **Files**, on a phone **Storage**, then **Data from another app**.
 2. Find the database, such as the shop's or the CRM's. Each shows its size and the time of the backup the copy comes from.
 3. Press **Ask an admin** on its row.
 
@@ -81,7 +81,7 @@ Good to know: the copy is of the last backup, not of this minute. It comes as Po
 
 When your app has a database, you can look into its data with a program on your own laptop, such as DBeaver, TablePlus or Excel.
 
-1. On the app's page, under **Data and workings**, press **Database**, then **Open to a program**.
+1. On the app's page, under **How it is built**, press the database, then **Open to a program**.
 2. Name the program, such as `dbeaver`, and pick **May change data** only if it should write.
 3. Press **Open**. Pick your program's tab and copy what it shows. Copy the password now: it is never shown again.
 

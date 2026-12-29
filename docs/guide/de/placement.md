@@ -1,7 +1,7 @@
 ---
 title: "Festlegen, wo eine App läuft"
 summary: "Halte eine App an einem Ort oder auf Servern, denen du vertraust, verschiebe sie, oder behalte eine zweite Kopie ihrer Daten."
-english: b20a2bfc4b0e
+english: f5a121e1398d
 ---
 
 Die Plattform wählt für jede App einen Server mit Platz, und den meisten Apps reicht das. Wähle selbst, wenn es darauf ankommt, wo eine App läuft und ihre Daten liegen: Daten, die in einem Land oder Büro bleiben müssen, sensible Daten, die nie neben Apps liegen dürfen, die jemand nur ausprobiert, oder eine App, die weiterlaufen soll, wenn ein Server ausfällt.
@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin, und bei den Servern müssen **S
 
 ## Festlegen, wo sie läuft
 
-1. Öffne die Seite der App und klicke unter **Daten und Technik** auf **Wo sie läuft**: deine Standorte als Bahnen, jeder Server als Kachel, und warum, wenn eine Regel sie dort hält.
+1. Öffne die Seite der App und klicke unter **So ist sie aufgebaut** auf den Namen des Servers, am Handy auf **Wo sie läuft**: deine Standorte als Bahnen, jeder Server als Kachel, und warum, wenn eine Regel sie dort hält.
 2. Klicke oben auf **Ändern**.
 3. Lass unter **Standort** **Überall** stehen, oder wähle einen deiner Standorte. Die App läuft dann nur dort und behält dort ihre Daten.
 4. Enthält sie sensible Daten, wähle unter **Ihre Daten** **Sensibel: nur freigegebene Server**: Sie läuft dann nur auf freigegebenen Servern, nie neben persönlichen Apps.
@@ -27,7 +27,7 @@ Ab zwei Servern behält die Plattform von selbst eine zweite Kopie der Daten jed
 
 Willst du eine, wo die Plattform keinen Platz fand, oder keine:
 
-1. Klicke auf der Seite der App unter **Daten und Technik** auf **Speicher**.
+1. Klicke auf der Seite der App unter **So ist sie aufgebaut** auf **Dateien**, am Handy auf **Speicher**.
 2. Klicke auf **Zweite Kopie erstellen** und bestätige.
 
 Ergebnis: Zuerst wird kopiert, dann ist sie an. Die Daten brauchen doppelt so viel Festplatte, und Schreiben wird etwas langsamer. **Zweite Kopie entfernen** gibt den Platz frei, und die Plattform macht keine neue, bis du es willst.
