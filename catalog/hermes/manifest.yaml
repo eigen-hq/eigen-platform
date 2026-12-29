@@ -1649,7 +1649,7 @@ spec:
 
                 # Nobody waits for a job, and the texts it comes with name websites:
                 # each one started a browser that none of them used (E-1657).
-                if used["on"] or starts or current_execution() or not SITE.search(str(text)) and not any("browser_exec" in str(m.get("tool_calls")) for m in before[-12:]):
+                if used["on"] and not ending.locked() or starts or current_execution() or not SITE.search(str(text)) and not any("browser_exec" in str(m.get("tool_calls")) for m in before[-12:]):
                     return
 
                 def start():
@@ -1723,9 +1723,20 @@ spec:
                     used["at"] = time.time()
 
 
+            def hang_up():
+                """Its programs' line to the browser ends. The tool's own way waits 15 seconds for a process nobody collects."""
+                from tools.browser_harness_dirs import _ask_daemon, harness_pid_file
+
+                for sock, env in {harness_pid_file(env, ".sock"): env for env, _ in list(talks.values())}.items():
+                    _ask_daemon(env, {"meta": "shutdown"}, 3)
+                    for _ in range(30):
+                        if not sock.exists():
+                            break
+                        time.sleep(0.1)
+
+
             def rest():
                 from bots.desktop import lease, runtime
-                from tools import browser_use_cli
 
                 if used["at"] and time.time() - used["at"] > REST and not lines and lease.get().holder != lease.HUMAN:
                     if runtime.sandbox_screen_running():
@@ -1746,9 +1757,9 @@ spec:
                         with ending:
                             if used["at"] != at:
                                 return
+                            hang_up()
                             there_run(CLOSE)
                             runtime.stop()
-                            browser_use_cli.stop_harness_daemons()
                             used.update(at=0, on=False)
                     else:
                         used.update(at=0, on=False)
