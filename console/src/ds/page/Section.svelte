@@ -55,7 +55,7 @@
 {/snippet}
 
 {#if line}
-  <div class="taplist" {@attach hold ? holds(hold, ready) : undefined}><Tap {icon} name={title} is={is ?? statement} tone={need ? "bad" : undefined} onpress={() => (open = true)} /></div>
+  <div class="taplist" {@attach hold ? holds(hold, ready) : undefined}><Tap {icon} name={title} is={is ?? statement} tone={need ? "wait" : undefined} onpress={() => (open = true)} /></div>
   {#if open}
     <Sheet {title} {icon} {wide} onclose={() => (open = false)}>
       <div class="bare"><section class="dsec">{#if link}<div class="ch"><span></span>{@render link()}</div>{/if}{@render body()}</section></div>

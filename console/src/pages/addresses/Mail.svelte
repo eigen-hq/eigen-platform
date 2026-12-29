@@ -142,7 +142,7 @@
   const head = $derived.by(() => {
     if (!mail) return null;
     const n = boxList.length;
-    if (held.length) return { title: held.length === 1 ? "A sender waits for you." : `${Word(held.length)} senders wait for you.`, sub: `${held.map((h) => called(h.address)).join(", ")} sent far more than usual, so I stopped it.`, dot: "bad" as const };
+    if (held.length) return { title: held.length === 1 ? "A sender waits for you." : `${Word(held.length)} senders wait for you.`, sub: `${held.map((h) => called(h.address)).join(", ")} sent far more than usual, so I stopped it.`, dot: "wait" as const };
     if (server?.pausedSince) return { title: "Mail from outside waits.", sub: "Its senders keep it and try again.", dot: "warn" as const };
     if (!mail.configured && (!server || asleep)) return { title: "I cannot send mail yet.", sub: "Until then you hand over each invite yourself, and warnings stay in here.", dot: "warn" as const };
     if (!server || asleep) return { title: "Mail goes out.", sub: `Through ${mail.host}.`, dot: "" as const };
@@ -151,7 +151,7 @@
     return { title: mx ? "Mail arrives and goes out." : "Mail goes out.", sub: `${Word(n)} ${n === 1 ? "mailbox" : "mailboxes"} on @${server.domain}.`, dot: "" as const };
   });
   $effect(() => {
-    dots.set("/mail", !mail ? undefined : held.length ? "bad" : head?.dot === "warn" || ports.length || heldMail.length ? "warn" : undefined);
+    dots.set("/mail", !mail ? undefined : held.length ? "wait" : head?.dot === "warn" || ports.length || heldMail.length ? "warn" : undefined);
   });
 
   const doing = new Doing(() => load());

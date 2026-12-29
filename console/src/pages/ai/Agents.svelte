@@ -105,7 +105,7 @@
   const team = $derived(
     (d?.agents ?? []).map((a) => {
       const now = working.filter((x) => isOf(a, x)), asks = waiting.filter((x) => isOf(a, x)), ended = finished.filter((x) => isOf(a, x));
-      const st = a.paused ? { word: "Paused", tone: "off" } : asks.length ? { word: asks.length === 1 ? "Asks you" : `Asks you ${asks.length} things`, tone: "bad" } : now[0]?.waits ? { word: waitsFor(now[0]), tone: "" } : now.length ? { word: `At work on ${plural(now.filter((x) => !x.waits).length, "task")}`, tone: "" } : { word: "Free", tone: "" };
+      const st = a.paused ? { word: "Paused", tone: "off" } : asks.length ? { word: asks.length === 1 ? "Asks you" : `Asks you ${asks.length} things`, tone: "wait" } : now[0]?.waits ? { word: waitsFor(now[0]), tone: "" } : now.length ? { word: `At work on ${plural(now.filter((x) => !x.waits).length, "task")}`, tone: "" } : { word: "Free", tone: "" };
       return { a, now, asks, last: ended[0], week: days(ended), st };
     }),
   );
@@ -117,13 +117,13 @@
     const brief = (s: string) => s.split(/(?<=[.!?])\s/)[0]!.replace(/\.$/, "");
     const rest = (n: number) => (n > 1 ? `, and ${plural(n - 1, "more thing", "more things")}` : "");
     const resting = paused.length ? ` ${and(paused.map((p) => cap(p.a.name)))} ${paused.length === 1 ? "is" : "are"} paused.` : "";
-    if (waiting.length) return { title: waiting.length === 1 ? "An agent waits for you." : `${Word(waiting.length)} things wait for you.`, sub: `${brief(line(waiting[0]!, title(waiting[0]!.app)))}${rest(waiting.length)}.`, dot: "bad" as const };
+    if (waiting.length) return { title: waiting.length === 1 ? "An agent waits for you." : `${Word(waiting.length)} things wait for you.`, sub: `${brief(line(waiting[0]!, title(waiting[0]!.app)))}${rest(waiting.length)}.`, dot: "wait" as const };
     if (working[0]?.waits) return { title: teamWaits(working[0]), sub: `It goes on by itself where it was: ${brief(line(working[0], title(working[0].app)))}${rest(working.length)}.` };
     if (working.length) return { title: working.length === 1 ? `${cap(agentName(working[0]!) ?? "An agent")} is at work.` : "Your team is at work.", sub: `${brief(line(working[0]!, title(working[0]!.app)))}${rest(working.length)}.`, acting: true };
     if (!ask.brain && !ask.duty) return { title: "Your team waits for a model.", sub: "It starts as soon as you give it an AI model.", dot: "warn" as const };
     return { title: "Your team is free.", sub: `Nothing waits for you.${resting}` };
   });
-  $effect(() => dots.set("/agents", waiting.length ? "bad" : working.length && !working[0]!.waits ? "warn" : undefined));
+  $effect(() => dots.set("/agents", waiting.length ? "wait" : working.length && !working[0]!.waits ? "warn" : undefined));
 
   let editing = $state("");
   const edited = $derived(team.find((c) => c.a.name === editing));
@@ -283,7 +283,7 @@
       {#each waiting.slice(0, 5) as x (x.name)}
         <Row title={line(x, title(x.app))} note={plain(x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? x.result).split('\n')[0]} href="/agents/{encodeURIComponent(x.name)}">
           {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} size={32} />{:else}<Mascot mood="ask" size={28} />{/if}{/snippet}
-          {#snippet trail()}<time class="bad">{x.phase === "WaitingForInput" ? "Asks you" : "Action required"}</time>{/snippet}
+          {#snippet trail()}<time class="asks">{x.phase === "WaitingForInput" ? "Asks you" : "Action required"}</time>{/snippet}
         </Row>
       {/each}
       </div>
@@ -359,8 +359,8 @@
     font-size: var(--t-sm);
     color: var(--mute);
   }
-  time.bad {
-    color: var(--bad);
+  time.asks {
+    color: var(--ink);
     font-weight: 600;
   }
   .more2 {

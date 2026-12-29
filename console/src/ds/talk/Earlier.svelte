@@ -41,9 +41,9 @@
 
 {#snippet row(t: Task)}
   <button type="button" class="row" onclick={() => onpick(t.name)}>
-    <i class:bad={waits(t)} class:live={running(t) && !t.waits} class:warn={t.phase === "Failed" && !t.stopped}></i>
+    <i class:asks={waits(t)} class:live={running(t) && !t.waits} class:warn={t.phase === "Failed" && !t.stopped}></i>
     <span class="tx"><b>{words(t)}</b><small>{t.app ? `${title(t.app)}: ` : ""}{came(t)}</small></span>
-    <time class:bad={waits(t)}>{waits(t) ? "Asks you" : t.waits ? "Waits" : running(t) ? "Now" : ago(when(t))}</time>
+    <time class:asks={waits(t)}>{waits(t) ? "Asks you" : t.waits ? "Waits" : running(t) ? "Now" : ago(when(t))}</time>
   </button>
 {/snippet}
 
@@ -99,8 +99,8 @@
   i.warn {
     background: var(--warn);
   }
-  i.bad {
-    background: var(--bad);
+  i.asks {
+    background: var(--ink);
   }
   i.live {
     background: var(--grad);
@@ -126,8 +126,8 @@
   time {
     white-space: nowrap;
   }
-  time.bad {
-    color: var(--bad);
+  time.asks {
+    color: var(--ink);
     font-weight: 600;
   }
   .find {

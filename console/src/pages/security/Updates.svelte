@@ -92,10 +92,10 @@
   // The answer at the top.
   const hd = $derived.by(() => {
     if (platform?.state === "running") return { title: "The platform updates itself.", sub: "Your apps keep running. The console may be away for a moment.", dot: "" as const, acting: true };
-    if (platform?.state === "stuck") return { title: "The platform's update got stuck.", sub: "The machine tries again every hour. Your apps and data are there.", dot: "bad" as const, acting: false };
+    if (platform?.state === "stuck") return { title: "The platform's update got stuck.", sub: "The machine tries again every hour. Your apps and data are there.", dot: "wait" as const, acting: false };
     const c = running[0];
     if (c) return { title: running.length === 1 ? "An update is running." : `${Word(running.length)} updates are running.`, sub: `${title(c.app)} gets ${versionOf(c)}.`, dot: "" as const, acting: true };
-    if (mine.length) return { title: mine.length === 1 ? "An update waits for your OK." : `${Word(mine.length)} updates wait for your OK.`, sub: mine.map((m) => title(m.app)).join(", "), dot: "bad" as const, acting: false };
+    if (mine.length) return { title: mine.length === 1 ? "An update waits for your OK." : `${Word(mine.length)} updates wait for your OK.`, sub: mine.map((m) => title(m.app)).join(", "), dot: "wait" as const, acting: false };
     if (blocked.length) return { title: blocked.length === 1 ? `${blocked[0]!.title} waits with its update.` : `${Word(blocked.length)} updates wait.`, sub: "I copy an app before I update it, so that I can restore it. Tell me where the copies go, and I start.", dot: "warn" as const, acting: false };
     const f = failedOnes[0];
     if (f) return { title: failedOnes.length === 1 ? `${title(f.app)} stayed on its version.` : `${Word(failedOnes.length)} updates did not work.`, sub: neverRan(f) ? `The update to ${versionOf(f)} did not start. Nothing changed${held.some((b) => b.app === f.app && b.auto) ? `, and I try again ${when}` : ""}.` : `${versionOf(f)} did not pass its check. Nothing is lost.`, dot: "warn" as const, acting: false };
@@ -104,7 +104,7 @@
     if (holding.length) return { title: holding.length === 1 ? `${holding[0]!.title} holds its version.` : `${Word(holding.length)} apps hold their version.`, sub: holding.length === 1 ? `${holding[0]!.to} is out.` : "Newer ones are out.", dot: "" as const, acting: false };
     return { title: "Everything is up to date.", sub: shown && !shown.from ? "New versions come by themselves, at any hour." : `I look again ${when}.`, dot: "" as const, acting: false };
   });
-  $effect(() => dots.set("/updates", mine.length ? "bad" : hd.acting ? "warn" : undefined));
+  $effect(() => dots.set("/updates", mine.length ? "wait" : hd.acting ? "warn" : undefined));
 
   // The line of time: the last days, now, the nights ahead, and what stands.
   const slots = $derived(changes ? timeline(changes, held, shown?.night ? "Tonight" : shown && !shown.from ? "Coming next" : "Next window", Date.now(), plans ?? []) : []);
@@ -262,7 +262,7 @@
   <Need>
     {#each mine as c (c.name)}
       <Row title={headline(c, title(c.app))} note="Asked by {c.requester.kind === 'Human' ? personName(c.requester.name) : 'an agent'}, {ago(c.createdAt)}" href="/changes/{encodeURIComponent(c.name)}">
-        {#snippet lead()}<AppIcon title={title(c.app)} mark={logo(c.app).mark} state="need" size={32} />{/snippet}
+        {#snippet lead()}<AppIcon title={title(c.app)} mark={logo(c.app).mark} state="ask" size={32} />{/snippet}
       </Row>
       {#if done[c.name]}{@render said(c.name)}{:else}
         {@render failure(c.name)}

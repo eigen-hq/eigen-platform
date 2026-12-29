@@ -167,7 +167,7 @@
   {#if lost && !all}<Failure error={lost} doing="loading your tools" onretry={load} />{/if}
   {#each tools as t (t.name)}
     <Row title={t.title} note={t.state === "signedOut" ? (t.key ? "The key no longer works" : "Signed out") : `Connected ${ago(t.since)}`}>
-      {#snippet lead()}<AppIcon title={t.title} mark={mark([t.name, t.title])} size={32} state={t.state === "signedOut" ? "need" : ""} />{/snippet}
+      {#snippet lead()}<AppIcon title={t.title} mark={mark([t.name, t.title])} size={32} state={t.state === "signedOut" ? "ask" : ""} />{/snippet}
       {#snippet trail()}
         {#if t.state === "signedOut"}<button class="b p" disabled={!!busy} onclick={() => connect(t.name, t.title, { name: t.name })}>{t.key ? "New key" : "Sign in again"}</button>{/if}
         <button class="b" disabled={!!busy} aria-label="Disconnect {t.title}" onclick={() => disconnect(t)}>{busy === t.name ? "One moment …" : "Disconnect"}</button>

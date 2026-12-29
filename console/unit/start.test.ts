@@ -53,7 +53,7 @@ test("a tile whose data did not come is left out", () => {
   assert.equal(apps.caption, "1 running, 1 needs you");
 });
 
-test("storage says how long it lasts, and turns red when it is nearly full", () => {
+test("storage says how long it lasts, and asks when it is nearly full", () => {
   const room = { size: 8e9, reserved: 4e9 };
   const cap = (used: number, growth: number) => ({ enough: true, summary: "Fine.", memory: room, cpu: { size: 4, reserved: 1 }, disk: { size: 100e9, used, images: 0, growth }, reasons: [] }) as never;
   const store = (c: never) => tiles({ apps: [], changes: [], capacity: c }, noMark).find((t) => t.key === "store")!;
@@ -61,11 +61,11 @@ test("storage says how long it lasts, and turns red when it is nearly full", () 
   assert.equal(store(cap(60e9, 40e9 / 300)).state, undefined);
   const full = store(cap(95e9, 1e9));
   assert.equal(full.caption, "full in about 5 days");
-  assert.equal(full.state, "bad");
+  assert.equal(full.state, "wait");
   // One machine alone, and what the cell's sum does not know: as the pages behind it say (E-1333).
   const node = (name: string, used: number, diskGrowth?: number) => ({ name, ready: true, disk: 50e9, diskUsed: used, diskGrowth });
   const on = (c: never, ...nodes: unknown[]) => tiles({ apps: [], changes: [], capacity: c, nodes: nodes as never }, noMark).find((t) => t.key === "store")!;
-  assert.deepEqual([on(cap(58e9, 0), node("a", 46e9, 1e9), node("b", 12e9, 0))].map((t) => [t.caption, t.state]), [["used; one machine runs short", "bad"]]);
+  assert.deepEqual([on(cap(58e9, 0), node("a", 46e9, 1e9), node("b", 12e9, 0))].map((t) => [t.caption, t.state]), [["used; one machine runs short", "wait"]]);
   assert.deepEqual([on(cap(78e9, 0), node("a", 39e9), node("b", 39e9))].map((t) => [t.caption, t.state]), [["used, no room for a new app", undefined]]);
   assert.equal(on(cap(58e9, 0), node("a", 29e9), node("b", 29e9)).caption, "used", "no pace was measured");
   // The page's one answer says it too, to who can do something about it.
@@ -83,7 +83,7 @@ test("an AI provider that refuses is an admin's to solve, and says what waits (E
   const de = { ...d, findings: { problems: [], warnings: [], all: [{ ...f, detail: "Das Guthaben ist leer. Die Agenten warten. Das hilft: Lade dort Guthaben auf." }] } } as unknown as Data;
   assert.equal(waits(de, true)[0]!.sub, "Das Guthaben ist leer. Die Agenten warten.");
   const tile = tiles(d, noMark).find((t) => t.key === "ai")!;
-  assert.deepEqual([tile.state, tile.caption], ["bad", "The AI provider anthropic refuses the cell"]);
+  assert.deepEqual([tile.state, tile.caption], ["wait", "The AI provider anthropic refuses the cell"]);
 });
 
 test("without a place for backups the tile says so, whatever failed for want of one", () => {

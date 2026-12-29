@@ -35,7 +35,7 @@
     sentence?: boolean;
     caption: string;
     tone?: "bad" | "agent";
-    state?: "warn" | "bad";
+    state?: "warn" | "wait" | "bad";
     /** What the flag in the corner says (the agent works, it needs you). */
     flag?: string;
     kind?: "" | "apps" | "door";
@@ -229,6 +229,10 @@
     border-radius: 50%;
     background: var(--bad);
     animation: pulse var(--pulse) ease-in-out infinite;
+  }
+  .flag.wait i {
+    background: var(--ink);
+    animation: none;
   }
   .flag.bad {
     color: var(--bad);

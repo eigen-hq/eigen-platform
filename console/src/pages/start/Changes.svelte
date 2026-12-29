@@ -131,7 +131,7 @@
   const mine = $derived(waiting.filter((c) => c.mayDecide));
   const wanted = $derived(requests.filter((r) => r.waits));
   const theirs = $derived(waiting.filter((c) => !c.mayDecide).length);
-  $effect(() => dots.set("/changes", asks ? "bad" : undefined));
+  $effect(() => dots.set("/changes", asks ? "wait" : undefined));
 
   // The week, as Start's tile counts it.
   const weekly = $derived(changes ? thisWeek(changes) : []);
@@ -382,7 +382,7 @@
   {/if}
 {:else}
   {#if changes}
-    <Head title={head.title} sub={head.sub} dot={asks ? "bad" : wrong ? "warn" : ""} about="Changes" />
+    <Head title={head.title} sub={head.sub} dot={asks ? "wait" : wrong ? "warn" : ""} about="Changes" />
   {:else if !failed}
     <Reading title="Looking at your changes" />
   {/if}

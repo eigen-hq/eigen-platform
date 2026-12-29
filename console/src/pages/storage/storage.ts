@@ -8,7 +8,7 @@ import { tight, type Fill, type Room } from "./disks.ts";
 type S = components["schemas"];
 type App = S["App"];
 
-export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; acting: boolean };
+export type Head = { title: string; sub: string; dot: "" | "warn" | "wait" | "bad"; acting: boolean };
 
 /** What removed apps left and a backup still holds, where it is enough to end the shortage: the way that costs nothing comes first (E-1330). */
 export type Clean = { apps: string[]; bytes: number; days: number; backup: string };
@@ -25,7 +25,7 @@ export function head(r: Room | null, apps: App[]): Head {
   if (copying.length) return { title: copying.length === 1 ? `${copying[0]!.title || copying[0]!.name} gets a second copy.` : `${plural(copying.length, "app")} get a second copy.`, sub: "I am copying the data to another machine, so a broken disk loses nothing.", dot: "warn", acting: true };
   if (!r) return { title: "Storage is not measured here.", sub: "The machines report no disk use yet.", dot: "", acting: false };
   const f = r.fill;
-  if (r.short) return { title: r.machine ? `The disk of ${machineName(r.machine.name)} is running short.` : "Storage is running short.", sub: `${r.pct} % used${Number.isFinite(r.days) ? `, full in ${lasts(r.days)} at this pace` : ""}.`, dot: "bad", acting: false };
+  if (r.short) return { title: r.machine ? `The disk of ${machineName(r.machine.name)} is running short.` : "Storage is running short.", sub: `${r.pct} % used${Number.isFinite(r.days) ? `, full in ${lasts(r.days)} at this pace` : ""}.`, dot: "wait", acting: false };
   const title = Number.isFinite(f.days) ? (f.days >= 730 ? "The room lasts for years." : `The room lasts ${lasts(f.days)}.`) : r.shut ? "What runs has enough room." : f.pct >= 65 ? "There is enough room." : "There is plenty of room.";
   if (r.shut) return { title, sub: `${f.pct} % used. What runs goes on; only a new app no longer fits.`, dot: "", acting: false };
   return { title, sub: f.growth === 0 ? `${f.pct} % used, and it is not growing.` : `${f.pct} % used.`, dot: "", acting: false };

@@ -32,6 +32,7 @@
   import { again } from "./shell/again.svelte.ts";
   import { asks, opens, whose, type Role } from "./shell/nav";
   import { ask } from "./shell/ask.svelte";
+  import type { Dot } from "./shell/dots.svelte";
   import type { Component } from "svelte";
   import type { PageProps } from "./pages/page";
   import { adoptZone } from "./lib/adoptzone";
@@ -77,7 +78,7 @@
   let standing = $state<{ working: number; down: number }>({ working: 0, down: 0 });
   // The dot of each area before its page was opened (E-561): what the same
   // reads say about it. A page that was opened says it better itself.
-  let early = $state<Record<string, "warn" | "bad" | undefined>>({});
+  let early = $state<Record<string, Dot>>({});
   const guard = newest();
   // The person's own tasks that run: one that ends while they are elsewhere
   // in the console is said by the agent in the corner.
@@ -107,18 +108,19 @@
       const down = must(a).filter(isDown).length;
       standing = { down, working: busy.length };
       const waits = (...kinds: string[]) => inbox.items.some((i) => kinds.includes(i.kind));
-      // The health findings by area: an agent on it is its gradient, a failure nobody took up is red.
-      const worst = (a: "warn" | "bad" | undefined, b: "warn" | "bad" | undefined) => (a === "bad" || b === "bad" ? "bad" : a ?? b);
-      const next: Record<string, "warn" | "bad" | undefined> = {
+      // The health findings by area: an agent on it is its gradient, a machine or app that is down is red, any other failure waits for somebody.
+      const RANK: Dot[] = [undefined, "warn", "wait", "bad"];
+      const worst = (a: Dot, b: Dot) => (RANK.indexOf(a) >= RANK.indexOf(b) ? a : b);
+      const next: Record<string, Dot> = {
         "/apps": down ? "bad" : busy.some((x) => x.app) ? "warn" : undefined,
-        "/ai": waits("question", "proposal", "right", "todo", "budget") ? "bad" : busy.length ? "warn" : undefined,
-        "/team": waits("request") ? "bad" : undefined,
+        "/ai": waits("question", "proposal", "right", "todo", "budget") ? "wait" : busy.length ? "warn" : undefined,
+        "/team": waits("request") ? "wait" : undefined,
         "/security": waits("alert", "attack", "breach") ? "bad" : undefined,
-        "/addresses": waits("hold") ? "bad" : waits("pause") ? "warn" : undefined,
+        "/addresses": waits("hold") ? "wait" : waits("pause") ? "warn" : undefined,
       };
       for (const f of h.response.ok ? (h.data?.findings ?? []) : []) {
         const area = f.id.startsWith("backup") ? "/backups" : /^(disk|volumes|capacity|storage|machine|runtime)/.test(f.id) ? "/storage" : f.layer === "app" ? "/apps" : "";
-        if (area) next[area] = worst(next[area], f.task ? "warn" : f.severity === "fail" ? "bad" : undefined);
+        if (area) next[area] = worst(next[area], f.task ? "warn" : f.severity === "fail" ? (f.layer === "app" || /^(machine|runtime)/.test(f.id) ? "bad" : "wait") : undefined);
       }
       early = next;
     } catch (e) {
@@ -132,7 +134,7 @@
     const t = setInterval(() => document.hidden || count(), 30000);
     return () => clearInterval(t);
   });
-  const mood = $derived(inbox.items.length || standing.down ? "bad" : standing.working ? "warn" : "ok");
+  const mood = $derived(standing.down || inbox.items.some((i) => ["alert", "attack", "breach"].includes(i.kind)) ? "bad" : standing.working ? "warn" : "ok");
   const dots = $derived(early);
 
   // What a page needs is asked before it opens (E-584): when a person points
@@ -410,6 +412,7 @@
     {guest}
     {path}
     {mood}
+    waits={!!inbox.items.length || !!standing.down}
     {dots}
   >
     {#if !guest && section === "/all"}

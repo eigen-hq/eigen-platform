@@ -102,7 +102,7 @@ export const workOn = (tasks: Task[], app: string) => tasks.find((t) => t.app ==
  * acts and the dot. title names an app for people; admin says whether the
  * reader can act on it, or only reads how things stand.
  */
-export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, admin = true, agents = true): { title: string; sub: string; acting: boolean; dot: "" | "warn" | "bad" } {
+export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, admin = true, agents = true): { title: string; sub: string; acting: boolean; dot: "" | "warn" | "wait" | "bad" } {
   if (!apps.length) return { title: "No apps yet.", sub: admin ? "Pick one from the catalog, or bring your own. I set it up and look after it." : "An admin adds them from the catalog.", acting: false, dot: "" };
   const name = (list: App[]) => (list.length === 1 ? title(list[0]!) : `${list.length} apps`);
   const are = (list: App[]) => (list.length === 1 ? "is" : "are");

@@ -230,10 +230,10 @@
     color: var(--warn-ink);
   }
   .s.ask {
-    box-shadow: inset 0 0 0 1.5px var(--bad);
+    background: var(--tint2);
   }
   .s.ask small {
-    color: var(--bad);
+    color: var(--ink);
     font-weight: 600;
   }
   /* On a phone who it is and what it is at; its jobs and its week are in its room (E-1613). */

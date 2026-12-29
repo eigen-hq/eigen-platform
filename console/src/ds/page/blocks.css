@@ -84,7 +84,6 @@
 /* What follows "Waits for you" stands as close as any two cards. */
 .dwrap.dtop:has(>.dsec.need)+:is(.dwrap,.dgrid){margin-top:var(--s3)}
 .dtop+.dh{margin-top:var(--s5)}
-.dsec.need{box-shadow:inset 0 0 0 1.5px var(--bad)}
 .dn-b{margin-top:var(--s3)}
 .st-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:var(--s5) var(--s8);align-items:end}
 .st-top .sbar{margin-top:var(--s4)}.st-top .ptop{margin-top:var(--s4)}
@@ -129,7 +128,7 @@
 .ptabs a:hover{color:var(--ink)}
 .ptabs a.on{background:var(--ink);color:var(--bg-page)}
 .tdot{width:6px;height:6px;border-radius:50%;background:var(--bad);flex:none}
-.tdot.warn{background:var(--grad)}
+.tdot.warn{background:var(--grad)}.tdot.wait{background:var(--ink)}
 @container sheet (max-width:750px){
   .dgrid{grid-template-columns:minmax(0,1fr)}
   .st-top{grid-template-columns:minmax(0,1fr)}
@@ -203,3 +202,6 @@
 /* 320 pixels, 400 % zoom, or a phone whose person reads large letters (that is why it is in em): a long word
    breaks, a choice takes a second row, a button and a link a second line, instead of leaving the page. */
 @media (max-width:21.25em){h1,h2{hyphens:auto;hyphenate-limit-chars:8 4 3;overflow-wrap:anywhere}.seg2{flex-wrap:wrap}.b,.lk{white-space:normal!important}.b{height:auto!important;min-height:var(--h-b);padding-block:4px!important;line-height:1.25;text-align:center}}
+/* Apps without a logo (lib/appcolor.ts): one arc, white letters at 5:1 and more on each. */
+:root{--app-0:#14764a;--app-1:#007373;--app-2:#007098;--app-3:#356abb;--app-4:#655cb8;--app-5:#7f4d9b;--app-6:#984377;--app-7:#8b5a1a}
+.app-0{--app-mono:var(--app-0)}.app-1{--app-mono:var(--app-1)}.app-2{--app-mono:var(--app-2)}.app-3{--app-mono:var(--app-3)}.app-4{--app-mono:var(--app-4)}.app-5{--app-mono:var(--app-5)}.app-6{--app-mono:var(--app-6)}.app-7{--app-mono:var(--app-7)}

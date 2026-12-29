@@ -46,7 +46,7 @@
   const stands = (of: Task[]) => {
     const asks = of.filter(waits).length, runs = of.filter((x) => !waits(x) && busy(x)).length, bad = of.filter((x) => !waits(x) && failed(x)).length, done = of.length - asks - runs - bad;
     return [
-      asks ? { tone: "bad", say: `${asks} for you` } : null,
+      asks ? { tone: "asks", say: `${asks} for you` } : null,
       runs ? { tone: "", say: `${runs} under way` } : null,
       bad ? { tone: "warn", say: `${bad} not finished` } : null,
       done ? { tone: "", say: `${done} done` } : null,
@@ -56,9 +56,9 @@
 
 {#snippet row(x: Task)}
   <a class="tr" href="/agents/{encodeURIComponent(x.name)}">
-    <i class="m" class:bad={waits(x)} class:warn={failed(x)} class:live={busy(x) && !x.waits}></i>
+    <i class="m" class:asks={waits(x)} class:warn={failed(x)} class:live={busy(x) && !x.waits}></i>
     <span class="tx"><b class:agentv={busy(x) && !x.waits}>{line(x, title(x.app), false)}</b><small>{busy(x) ? taskState(x, asksAgent(x, all)).label : says(x) || (x.withheld ? "Only they read what we wrote" : x.stopped?.why ? cap(x.stopped.why) : x.stopped ? `Stopped by ${byWhom(x.stopped.by)}` : "No answer")}</small></span>
-    <span class="by"><time class:bad={waits(x)} class:warn={failed(x)}>{waits(x) ? (x.phase === "WaitingForInput" ? "Asks you" : "Action required") : x.stopped ? "Stopped" : failed(x) ? "Could not finish" : x.waits ? "Waits" : ago(when(x))}</time><small>{cap(agentName(x) ?? "An agent")}</small></span>
+    <span class="by"><time class:asks={waits(x)} class:warn={failed(x)}>{waits(x) ? (x.phase === "WaitingForInput" ? "Asks you" : "Action required") : x.stopped ? "Stopped" : failed(x) ? "Could not finish" : x.waits ? "Waits" : ago(when(x))}</time><small>{cap(agentName(x) ?? "An agent")}</small></span>
   </a>
 {/snippet}
 
@@ -172,8 +172,8 @@
     margin-top: 2px;
     line-height: 1.35;
   }
-  .nm .bad {
-    color: var(--bad);
+  .nm .asks {
+    color: var(--ink);
     font-weight: 600;
   }
   .nm .warn {
@@ -206,8 +206,8 @@
   .m.warn {
     background: var(--warn);
   }
-  .m.bad {
-    background: var(--bad);
+  .m.asks {
+    background: var(--ink);
   }
   .m.live {
     background: var(--grad);
@@ -239,8 +239,8 @@
   .by small {
     font-size: var(--t-cap);
   }
-  time.bad {
-    color: var(--bad);
+  time.asks {
+    color: var(--ink);
     font-weight: 600;
   }
   time.warn {

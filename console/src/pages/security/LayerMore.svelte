@@ -120,7 +120,7 @@
     {#each every ? holed : holed.slice(0, 5) as a (a.app)}
       {@const said = holesSaid(a.check, a.takesUpdates, a.title)}
       <button type="button" class="hrow" onclick={() => onholes(a)}>
-        <AppIcon title={a.title} mark={logo(a.app)} state={said.act === "update" ? "need" : undefined} size={28} />
+        <AppIcon title={a.title} mark={logo(a.app)} state={said.act === "update" ? "ask" : undefined} size={28} />
         <span class="ht"><b>{a.title}</b><small class:warn={said.tone === "warn"}>{said.title}</small></span>
         {#if !blind(a.check)}<HoleLights critical={count(a.check!.counts, "critical")} high={count(a.check!.counts, "high")} fixCritical={count(a.check!.fixable, "critical")} fixHigh={count(a.check!.fixable, "high")} act={said.act === "update"} max={24} label="{a.title}: {countsSaid(a.check!.counts)} known, {countsSaid(a.check!.fixable)} with a fix" />{/if}
       </button>

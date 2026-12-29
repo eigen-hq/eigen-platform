@@ -473,7 +473,7 @@
       </div>
     {:else}
       <div class="sub">
-        {#if cards.length && !waiting}<Mascot mood="wink" size={28} />{:else}<span class="sdot" class:bad={bad || waiting > 0}></span>{/if}
+        {#if cards.length && !waiting}<Mascot mood="wink" size={28} />{:else}<span class="sdot" class:bad class:wait={!bad && waiting > 0}></span>{/if}
         <span class="hst">{lines[1]}
           {#if waiting > SHOWN}<button class="lk" onclick={() => (all = true)}>{plural(waiting - SHOWN, "more waits", "more wait")} in the list ›</button>
           {:else if calm?.href && !cards.length}<a class="lk" href={calm.href}>{calm.go} ›</a>
@@ -782,6 +782,9 @@
   }
   :global(:root[data-lv]) .sdot::after {
     animation: ping 2.8s var(--ease, ease) infinite;
+  }
+  .sdot.wait {
+    background: var(--ink);
   }
   .sdot.bad {
     background: var(--bad);

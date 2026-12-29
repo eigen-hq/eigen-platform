@@ -7,7 +7,7 @@
   import { INSIDE, phone } from "../phone.svelte";
   import Tap from "./Tap.svelte";
 
-  let { icon, title, is = "", tone, wide = false, hash = "", open = $bindable(false), children }: { icon: IconName; title: string; is?: string; tone?: "bad" | "warn"; wide?: boolean; /** An address that names it opens it: /storage#clean. */ hash?: string; open?: boolean; children: Snippet } = $props();
+  let { icon, title, is = "", tone, wide = false, hash = "", open = $bindable(false), children }: { icon: IconName; title: string; is?: string; tone?: "bad" | "wait" | "warn"; wide?: boolean; /** An address that names it opens it: /storage#clean. */ hash?: string; open?: boolean; children: Snippet } = $props();
   const inside = getContext<boolean | undefined>(INSIDE);
   const line = $derived(phone.current && !inside);
   function asked() {

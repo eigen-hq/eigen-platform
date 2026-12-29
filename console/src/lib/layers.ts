@@ -216,7 +216,7 @@ export function mendingSaid(ls: Layer[]): string {
 }
 
 /** The page's answer: a headline, the line under it, and the dot. Who signs in with a password alone is not said twice when a recommendation on the page says it already (told). */
-export function head(ls: Layer[], unknown: number, admin = true, told = false): { title: string; sub: string; dot: "" | "warn" | "bad" } {
+export function head(ls: Layer[], unknown: number, admin = true, told = false): { title: string; sub: string; dot: "" | "warn" | "wait" | "bad" } {
   const n = ls.length;
   const done = ls.filter((l) => l.done).length;
   const open = gaps(ls);

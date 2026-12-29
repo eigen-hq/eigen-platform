@@ -110,7 +110,7 @@
   const nearly = $derived(!!d?.budget.spent.nearly && !reached);
   const none = $derived(!!d && !d.models.configured && !d.models.pending);
   const served = $derived(!!duty?.by);
-  const dot = $derived<"" | "warn" | "bad">(reached ? "bad" : none && duty?.late ? "bad" : (none && !served) || over || nearly ? "warn" : "");
+  const dot = $derived<"" | "warn" | "wait">(reached || (none && duty?.late) ? "wait" : (none && !served) || over || nearly ? "warn" : "");
   $effect(() => dots.set("/ai", dot || undefined));
 
   const head = $derived.by(() => {
@@ -313,7 +313,7 @@
   </div>
 
   <div class="dgrid">
-    <Folded icon="sliders" title="How much may it cost" is={stopped.length && !reached ? `${stopped[0]!.title} stopped at its limit` : shown ? `${money(shown)} a month` : "no limit"} tone={reached || stopped.length ? "bad" : undefined} wide>
+    <Folded icon="sliders" title="How much may it cost" is={stopped.length && !reached ? `${stopped[0]!.title} stopped at its limit` : shown ? `${money(shown)} a month` : "no limit"} tone={reached || stopped.length ? "wait" : undefined} wide>
     <section class="dsec wide" class:need={reached}><Fence>
       <div class="ch"><span class="ct"><Icon name="sliders" /><h2>How much may it cost</h2></span><button class="lk" onclick={() => (deeper = "budgets")}>Each one's limit ›</button></div>
       <div class="cost">
@@ -385,7 +385,7 @@
         phone.current && { key: "use", icon: "team", name: "Who uses it", is: unusual.length ? `${unusual[0]!.title} more than usual` : asking.length ? `${asking.length} this month` : "nobody yet", tone: unusual.length ? "warn" : undefined, body: askPart, wide: true },
         { key: "stays", icon: "sec", name: "What never goes outside", is: !outside.length ? "anything" : speechStays ? "passwords, keys, speech" : "passwords, keys", body: staysPart, wide: true },
         !!d.remote && { key: "agents", icon: "robot", name: "Outside agents", is: d.remote.length ? `${d.remote.length} connected` : "none", go: () => (deeper = "agents") },
-        !!d.mcp && { key: "tools", icon: "tools", name: "Outside tools", is: failing.length ? `${failing[0]!.name} did not answer` : d.mcp.length ? `${d.mcp.length} connected` : "none", tone: failing.length ? "bad" : undefined, go: () => (deeper = "tools") },
+        !!d.mcp && { key: "tools", icon: "tools", name: "Outside tools", is: failing.length ? `${failing[0]!.name} did not answer` : d.mcp.length ? `${d.mcp.length} connected` : "none", tone: failing.length ? "warn" : undefined, go: () => (deeper = "tools") },
       ]}
     />
 
@@ -450,7 +450,7 @@
     margin-top: var(--s3);
   }
   .small.bad {
-    color: var(--bad);
+    color: var(--ink);
   }
   .more {
     display: flex;

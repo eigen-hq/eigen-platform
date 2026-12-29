@@ -167,7 +167,7 @@
     }
   }
 
-  $effect(() => void (!props.open && dots.set("/apps", cut.length || down.length || waiting.length ? "bad" : head?.acting ? "warn" : undefined)));
+  $effect(() => void (!props.open && dots.set("/apps", cut.length || down.length ? "bad" : waiting.length ? "wait" : head?.acting ? "warn" : undefined)));
 
   // Icons or a list, as the person last chose, and what they look for.
   let view = $state<"cards" | "list">(localStorage.getItem("apps.view") === "list" ? "list" : "cards");

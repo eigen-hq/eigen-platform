@@ -92,7 +92,7 @@
     ];
   });
   const head = $derived(need.length ? `${plural(need.length, "install")} ${need.length === 1 ? "needs" : "need"} you.` : moving.length ? `${plural(moving.length, "app is", "apps are")} on the way.` : all && !all.length ? "No app was set up yet." : "Nothing is on its way.");
-  const tile = (d: Deploy): AppState => (waits(d) ? "need" : "upd");
+  const tile = (d: Deploy): AppState => (waits(d) ? "ask" : "upd");
 </script>
 
 {#if failed && !all}
@@ -235,7 +235,7 @@
     display: block;
   }
   small.need {
-    color: var(--bad);
+    color: var(--ink);
     font-weight: 600;
   }
   .go small {

@@ -114,7 +114,7 @@
     const x = head(d);
     return !admin && d.target && !d.target.configured ? { ...x, sub: "As soon as an admin chooses a place outside the cell, I back up everything every night." } : x;
   });
-  $effect(() => dots.set("/backups", h?.dot === "bad" ? "bad" : h?.acting ? "warn" : undefined));
+  $effect(() => dots.set("/backups", h?.dot === "wait" ? "wait" : h?.acting ? "warn" : undefined));
 
   // The nights, and the one picked: by default the newest.
   const nights = $derived(d ? nightsOf(d.backups, undefined, undefined, d.apps) : []);

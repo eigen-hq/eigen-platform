@@ -10,7 +10,7 @@ const done = { name: "wiki-1", app: "wiki", phase: "Completed", createdAt: "2026
 const target = { configured: true, where: "s3://bucket" } as never;
 
 test("the worst news wins the headline", () => {
-  assert.equal(head({ apps: [wiki], backups: [done], target: { configured: false } as never }, now).dot, "bad");
+  assert.equal(head({ apps: [wiki], backups: [done], target: { configured: false } as never }, now).dot, "wait");
   const failing = { ...(target as object), recheck: { state: "failed", target: "s3://bucket", message: "refused" } } as never;
   assert.equal(head({ apps: [wiki], backups: [done], target: failing }, now).title, "The backups cannot reach their target.");
   const gap = { app: "wiki", state: "failed", running: false } as never;

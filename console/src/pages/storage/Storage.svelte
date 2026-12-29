@@ -85,7 +85,7 @@
   const fill = $derived(disks?.fill ?? null);
   const h = $derived(d ? head(disks, d.apps) : null);
   const short = $derived(!!disks?.short);
-  $effect(() => dots.set("/storage", h?.dot === "bad" ? "bad" : h?.acting ? "warn" : undefined));
+  $effect(() => dots.set("/storage", h?.dot === "wait" ? "wait" : h?.acting ? "warn" : undefined));
 
   const room = $derived(d ? rooms(d.apps) : []);
   const spare = $derived(d ? copies(d.apps) : []);

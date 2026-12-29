@@ -5,10 +5,10 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { initials } from "../lib/team";
   import { search } from "./chrome.svelte";
-  import { dots as marks } from "./dots.svelte";
+  import { dots as marks, type Dot } from "./dots.svelte";
   import { areaOf, everything, SETTINGS, type Place, type Role } from "./nav";
 
-  let { role, name, roleLine, dots = {} }: { role: Role; name: string; roleLine: string; dots?: Record<string, "warn" | "bad" | undefined> } = $props();
+  let { role, name, roleLine, dots = {} }: { role: Role; name: string; roleLine: string; dots?: Record<string, Dot> } = $props();
   const groups = $derived(everything(role));
   // What only its area is known to have shows at the page the area opens with.
   const dot = (p: Place) => marks.get(p.href) ?? (areaOf(p.href, role)?.href === p.href ? dots[p.href] : undefined);
@@ -23,7 +23,7 @@
       <div class="ps">
         {#each g.places as p (p.href)}
           {@const d = dot(p)}
-          <a href={p.href}><span class="ic"><Icon name={p.icon} size={24} />{#if d}<i class={d}></i>{/if}</span><span class="nm">{p.label}</span>{#if d}<span class="vh">{d === "bad" ? "needs you" : "the agent is working on it"}</span>{/if}</a>
+          <a href={p.href}><span class="ic"><Icon name={p.icon} size={24} />{#if d}<i class={d}></i>{/if}</span><span class="nm">{p.label}</span>{#if d}<span class="vh">{d === "warn" ? "the agent is working on it" : "needs you"}</span>{/if}</a>
         {/each}
       </div>
     </section>

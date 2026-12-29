@@ -108,7 +108,7 @@
     if (!apps) return null;
     const n = list.length;
     const count = `${Word(n)} ${n === 1 ? "address leads" : "addresses lead"} to your cell`;
-    if (decide.length) return { title: decide.length === 1 ? "A record waits for you." : `${Word(decide.length)} records wait for you.`, sub: decide.map(recordWord).join(", "), dot: "bad" as const };
+    if (decide.length) return { title: decide.length === 1 ? "A record waits for you." : `${Word(decide.length)} records wait for you.`, sub: decide.map(recordWord).join(", "), dot: "wait" as const };
     if (late.length) {
       const c = late[0]!;
       const ends = c.notAfter ? (gone ? `It ended ${shortDay(c.notAfter)}. Browsers warn people now.` : `It ends ${shortDay(c.notAfter)}.`) : "";
@@ -122,7 +122,7 @@
   });
 
   $effect(() => {
-    dots.set("/addresses", !apps ? undefined : decide.length || gone ? "bad" : late.length || names.length || byHand.length || closed.length ? "warn" : undefined);
+    dots.set("/addresses", !apps ? undefined : gone ? "bad" : decide.length ? "wait" : late.length || names.length || byHand.length || closed.length ? "warn" : undefined);
   });
 
   // The address in the picture: the one picked, else the first that needs a look.
@@ -550,7 +550,7 @@
     color: #000;
   }
   .recs .change i {
-    background: var(--bad);
+    background: var(--ink);
     color: #000;
   }
   .recs em {

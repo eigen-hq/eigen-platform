@@ -7,6 +7,7 @@
   // stands faded, its lines broken. A tap on anything lights what it is
   // wired to, a second one opens its place. A narrow screen gets the same map
   // upright: as many apps in a row as fit, and the lines run down between them.
+  import { hueOf, letters } from "../../lib/appcolor";
   import { calls } from "../../lib/apps";
   import { plural } from "../../lib/text";
   import type { AppState } from "../AppIcon.svelte";
@@ -27,9 +28,10 @@
   const look = $derived(sel || hov);
   const lit = $derived(look ? related(m, look) : null);
   const ICON: Record<string, IconName> = { db: "db", files: "files", mail: "mail", ai: "ai", know: "know", tools: "tools", net: "globe", lan: "lan", prov: "prov", mx: "mx", bk: "bk", login: "login" };
+  const titleOf = (app: string) => m.apps.find((a) => a.name === app)?.title ?? app;
   const tint = (app: string) => {
     const k = markOf(app);
-    return k && "hex" in k ? `color-mix(in oklch, #${k.hex} calc(var(--appsat, 1) * 100%), var(--app-mono))` : "var(--app-mono)";
+    return k && "hex" in k ? `color-mix(in oklch, #${k.hex} calc(var(--appsat, 1) * 100%), var(--app-mono))` : `var(--app-${hueOf(titleOf(app))})`;
   };
   // A line in the app's color; a black, white or grey brand draws in the ink so it still shows.
   const line = (app: string) => {
@@ -138,7 +140,7 @@
 {#snippet logo(k: Mark | undefined, x: number, y: number, size: number, title: string)}
   <g>
     <title>{title}</title>
-    <rect class="lt" {x} {y} width={size} height={size} rx={size * 0.26} style:fill={k && "hex" in k ? `#${k.hex}` : "var(--white)"} />
+    <rect class="lt" {x} {y} width={size} height={size} rx={size * 0.26} style:fill={k && "hex" in k ? `#${k.hex}` : k ? "var(--white)" : `var(--app-${hueOf(title)})`} />
     {#if k && "path" in k}<svg x={x + size * 0.21} y={y + size * 0.21} width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" aria-hidden="true"><path d={k.path} class="lg" /></svg>
     {:else if k && "url" in k}<image href={k.url} x={x + size * 0.18} y={y + size * 0.18} width={size * 0.64} height={size * 0.64} />
     {:else}<text class="one" aria-hidden="true" text-anchor="middle" x={x + size / 2} y={y + size * 0.68}>{title.slice(0, 1).toUpperCase()}</text>{/if}
@@ -204,7 +206,7 @@
       <rect class="at" x="-25" y="-25" width="50" height="50" rx="15" style:fill={k && "url" in k ? "var(--white)" : tint(a.name)} />
       {#if k && "path" in k}<svg x="-12" y="-12" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d={k.path} class="lg" /></svg>
       {:else if k && "url" in k}<image href={k.url} x="-14" y="-14" width="28" height="28" />
-      {:else}<text class="ini" aria-hidden="true" text-anchor="middle" y="5">{a.title.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</text>{/if}
+      {:else}<text class="ini" aria-hidden="true" text-anchor="middle" y="5">{letters(a.title).split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</text>{/if}
       {#if st}<circle class="st {st}" cx="20" cy="-20" r="6" />{/if}
       <text class="sub" text-anchor="middle" y="44">{short(label(a), 14)}</text>
     </g>
@@ -338,7 +340,7 @@
   .one {
     font-size: 10px;
     font-weight: 700;
-    fill: #22212b;
+    fill: var(--white);
   }
   .node {
     cursor: pointer;

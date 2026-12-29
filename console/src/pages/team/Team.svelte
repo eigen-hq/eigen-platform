@@ -129,11 +129,11 @@
 
   const firstOf = (username: string) => nameFor(username).split(/\s+/)[0]!;
 
-  $effect(() => dots.set("/team", waiting.length ? "bad" : undefined));
+  $effect(() => dots.set("/team", waiting.length ? "wait" : undefined));
 
   const head = $derived.by(() => {
     if (!d) return null;
-    if (waiting.length) return { title: waiting.length === 1 ? `${nameFor(waiting[0]!.people[0]?.username ?? "").split(/\s+/)[0]} waits for you.` : `${waiting.length} requests wait for you.`, dot: "bad" as const };
+    if (waiting.length) return { title: waiting.length === 1 ? `${nameFor(waiting[0]!.people[0]?.username ?? "").split(/\s+/)[0]} waits for you.` : `${waiting.length} requests wait for you.`, dot: "wait" as const };
     if (!here.length) return { title: "Nobody is here yet.", dot: "" as const };
     const n = outside.length;
     const names = outside.map(firstName);
