@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: ecba5a5ab736
+english: dbf61359b35e
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -23,7 +23,7 @@ Damit er dir deinen Tag schicken kann, muss er wissen, wo du Mails liest. Hast d
 
 ## Mit ihm reden
 
-Schreib auf deiner Startseite in die Zeile ganz oben, am Computer oder am Handy. Er antwortet dort und bietet dir zum Antippen an, was du als Nächstes sagen könntest. Solange er noch in keinem Tool außerhalb der Plattform arbeitet, steht unter den Vorschlägen „Verbinde deine Tools“ (Anleitung: Gmail, Notion und deine anderen Tools verbinden). Du kannst die Seite zwischendurch schließen: Die Antwort wartet dort, und ein Handy mit eingeschalteten Mitteilungen sagt dir Bescheid. Mit der Büroklammer gibst du ihm Dateien, höchstens 9 MB pro Datei, etwa einen Vertrag zum Zusammenfassen oder eine Tabelle zum Auswerten. Das Mikrofon schreibt mit, was du sagst. **Stoppen** beendet, was er gerade tut. Er arbeitet an zwei Gesprächen zugleich, weitere warten, bis sie dran sind. Deine Gespräche mit ihm stehen dort in der Liste, und niemand sonst kann sie öffnen.
+Schreib auf deiner Startseite in die Zeile ganz oben, am Computer oder am Handy. Er antwortet dort und bietet dir zum Antippen an, was du als Nächstes sagen könntest. Solange er noch in keinem Tool außerhalb der Plattform arbeitet, steht unter den Vorschlägen „Verbinde deine Tools“ (Anleitung: Gmail, Notion und deine anderen Tools verbinden). Du kannst die Seite zwischendurch schließen: Die Antwort wartet dort, und ein Handy mit eingeschalteten Mitteilungen sagt dir Bescheid. Mit der Büroklammer gibst du ihm Dateien, höchstens 9 MB pro Datei, etwa einen Vertrag zum Zusammenfassen oder eine Tabelle zum Auswerten. Das Mikrofon schreibt mit, was du sagst. **Stoppen** beendet, was er gerade tut. Er arbeitet an drei Gesprächen zugleich, weitere warten, bis sie dran sind. Deine Gespräche mit ihm stehen dort in der Liste, und niemand sonst kann sie öffnen.
 
 Per Mail schreibst du an seine Adresse, von der Mailadresse in deinem Konto oder aus deinem Postfach hier. Er antwortet im selben Verlauf, jede Mail unter ihrem eigenen Betreff. Was er selbst anfängt, etwa eine Erinnerung oder den Überblick am Morgen, kommt als eigene Mail, und du kannst einfach darauf antworten. Er schreibt dir in dein Postfach hier, wenn du eins hast, sonst an die Adresse in deinem Konto. Beispiele:
 

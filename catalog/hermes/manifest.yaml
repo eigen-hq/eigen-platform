@@ -464,9 +464,10 @@ spec:
 
 
             # Each conversation it answers takes memory here and on its computer, so
-            # it is at two at once, and the others wait their turn as queued. A
-            # second message in one of the two is no third.
-            def in_turn(most=2):
+            # it is at three at once, as many as it keeps pages open, and the others
+            # wait their turn as queued. A second message in one of them is no
+            # further one.
+            def in_turn(most=3):
                 try:
                     from gateway.platforms import api_server_runs as runs
                     work = runs._execute_run
@@ -590,7 +591,7 @@ spec:
             # nobody closed it. What lies there never comes back into its own
             # settings either: its files come through Shared, and nothing else does.
             def one_computer():
-                from browser import session, session_sandbox
+                from browser import session, session_sandbox, supervisor
                 from tools import browser_use_cli
                 from terminal_backends import file_sync, streams
 
@@ -613,6 +614,10 @@ spec:
                 session.BROWSER_SESSION_INACTIVITY_TIMEOUT = REST
                 # The page it works on lies in front: that is the one its person sees.
                 browser_use_cli.ACTIVATE_NEVER = "always"
+                # It waited seven seconds after each answer for the line to its
+                # browser to close, with its person looking on (E-1632).
+                stop = supervisor.CDPSupervisor.stop
+                supervisor.CDPSupervisor.stop = lambda self, timeout=5.0: threading.Thread(target=stop, args=(self, timeout), daemon=True).start()
                 file_sync.FileSyncManager.sync_back = lambda self, hermes_home=None: None
 
 

@@ -293,7 +293,7 @@ let routines: S["Routine"][] = [
   { id: "r1", name: "Morning brief", task: "Write your person their morning brief.", schedule: "0 7 * * 1-5", paused: false, last: new Date(Date.now() - 6 * 3_600_000).toISOString() },
   { id: "r3", name: "Through the day", task: "Look at what came for your person.", schedule: "0 11,14 * * 1-5", paused: false },
   { id: "r2", name: "Weekly review", task: "Write your person their weekly review.", schedule: "0 15 * * 5", paused: false },
-  { id: "r3", name: "Unpaid invoices", task: "List the invoices nobody paid and draft a reminder for each.", schedule: "0 9 1 * *", paused: true },
+  { id: "r4", name: "Unpaid invoices", task: "List the invoices nobody paid and draft a reminder for each.", schedule: "0 9 1 * *", paused: true },
 ];
 let ownNotes: S["AssistantNote"][] = [
   { id: "n1", about: "person", text: "Writes to customers formally, to colleagues by first name." },

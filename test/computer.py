@@ -32,7 +32,7 @@ def render(manifest, out):
 
 
 class Model(BaseHTTPRequestHandler):
-    calls = []
+    calls, said = [], None  # said: when it gave its last words
 
     def log_message(self, *_):
         pass
@@ -55,10 +55,11 @@ class Model(BaseHTTPRequestHandler):
                                          "choices": [{"index": 0, "message": words, "finish_reason": "stop"}]}).encode())
             return
         self.send_header("content-type", "text/event-stream"), self.end_headers()
-        delta, why = {"role": "assistant", "content": "Done."}, "stop"
+        delta, why, Model.said = {"role": "assistant", "content": "Done."}, "stop", time.time()
         if n < len(self.calls) and asked.get("tools"):
             name, args = self.calls[n]
-            delta, why = {"role": "assistant", "tool_calls": [{"index": 0, "id": f"c{n}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}, "tool_calls"
+            Model.said = None
+            delta, why = {"role": "assistant", "tool_calls": [{"index": 0, "id": f"c{time.time_ns()}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}, "tool_calls"
         for d, fin in ((delta, None), ({}, why)):
             self.wfile.write(b"data: " + json.dumps({"id": "1", "object": "chat.completion.chunk", "created": 1, "model": "m", "usage": usage if fin else None,
                                                      "choices": [{"index": 0, "delta": d, "finish_reason": fin}]}).encode() + b"\n\n")
@@ -78,7 +79,7 @@ def ask(method, path, body=None):
 def play(calls):
     """What the assistant's tools answered, in one conversation."""
     Model.calls = calls
-    talk = f"test-{time.time_ns()}"
+    talk = f"test-{time.time_ns()}-{threading.get_ident()}"
     run = json.loads(ask("POST", "/v1/runs", {"input": "Go", "session_id": talk})[1])["run_id"]
     for _ in range(240):
         time.sleep(1)
@@ -112,6 +113,14 @@ def works(site, title):
     # Another conversation, with pages that each hold much, and a program that wants more than there is.
     heavy = ["browser_exec", {"code": f"new_tab({site!r})\nwait_for_load()\njs('window.held = Array.from({{length: 90}}, () => new Uint8Array(1 << 20).fill(1)); 1')\nprint(page_info())"}]
     more = play([["execute_code", {"code": zeros}]] + [heavy] * 4 + [["terminal", {"command": "python3 -c 'print(len(bytearray(3 << 30)))'"}], ["terminal", {"command": "echo still $((40+2))"}]])
+    # Three things at once, as somebody with a full day asks for them.
+    beside = [[], [], []]
+    both = [browse(site), ["execute_code", {"code": "import papers\nprint(papers.pdf('Offer', '# Offer'))"}], ["browser_exec", {"code": "print(page_info())"}]]
+    at = [threading.Thread(target=lambda one=one: one.extend(play(both))) for one in beside]
+    [t.start() for t in at]
+    [t.join() for t in at]
+    play([browse(site)])
+    lingers = time.time() - Model.said
     screen = ask("GET", "/plugins/cell-desk/screen/picture?view=v&n=1&new=1")
     files = json.loads(ask("GET", "/plugins/cell-desk/files")[1])["files"]
     return [
@@ -128,6 +137,8 @@ def works(site, title):
         ("a page keeps its own title", "\U0001F434" not in got[2], got[2]),
         ("what wants too much ends, and it is told why", "were used up" in more[5], more[5]),
         ("the computer stays", "still 42" in more[6], more[6]),
+        ("three conversations at once, each with its page", all(title in one[0] and ".pdf](files/" in one[1] and title in one[2] for one in beside), beside),
+        ("an answer is done once it is said", lingers < 4, lingers),
         ("it answers others meanwhile", max(slow) < 5, max(slow)),
     ]
 
