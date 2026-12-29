@@ -40,6 +40,7 @@
   import Folded from "../../ds/page/Folded.svelte";
   import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
+  import { RECORD_APPS } from "../../lib/firstapps";
 
   type App = components["schemas"]["App"];
   type Data = { dbs: Db[]; apps: App[]; clients?: Client[]; changes?: Change[] };
@@ -190,7 +191,7 @@
     {:else}
       <First
         stops={[
-          { key: "app", title: "You pick an app", note: "one that keeps records", marks: [{ title: "Odoo", mark: mark(["odoo"]) }, { title: "Paperless-ngx", mark: mark(["paperless-ngx"]) }, { title: "Nextcloud", mark: mark(["nextcloud"]) }] },
+          { key: "app", title: "You pick an app", note: "one that keeps records", marks: RECORD_APPS.map((a) => ({ title: a.title, mark: mark([a.logo]) })) },
           { key: "db", title: "I set up its database", note: "one of its own, nobody else reads it", icon: "db", empty: true },
           { key: "back", title: "I keep its past", note: "a mistake goes back to before it", icon: "undo", empty: true },
         ]}

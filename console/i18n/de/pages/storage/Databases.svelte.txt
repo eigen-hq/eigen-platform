@@ -118,9 +118,6 @@ Not measured:
 one that keeps records
   eine, die Einträge speichert
 
-Odoo
-  =
-
 I set up its database
   Ich richte ihre Datenbank ein
 

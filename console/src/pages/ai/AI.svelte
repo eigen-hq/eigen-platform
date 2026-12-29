@@ -9,7 +9,7 @@
   import { cheaper } from "../../lib/prices";
   import { dutySays, type Duty as OnDuty } from "../../lib/duty";
   import { setBudget } from "../../lib/setbudget";
-  import { cover, month, step } from "../../lib/spend";
+  import { CURRENCY, cover, month, step } from "../../lib/spend";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
@@ -89,7 +89,7 @@
   const reload = upToDate(load, { every: 60000 });
 
   // Amounts in the budget's currency, cents only where they matter.
-  const cur = $derived(d?.budget.currency || d?.spend.currency || "USD");
+  const cur = $derived(d?.budget.currency || d?.spend.currency || CURRENCY);
   const money = (v: number) => new Intl.NumberFormat("en", { style: "currency", currency: cur, maximumFractionDigits: v !== 0 && Math.abs(v) < 10 ? 2 : 0 }).format(v);
 
   const monthly = $derived(d?.budget.monthly ?? 0);

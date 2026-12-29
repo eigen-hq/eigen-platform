@@ -35,3 +35,14 @@ func TestTrim(t *testing.T) {
 		t.Errorf("embed-m: %+v", p)
 	}
 }
+
+func TestRates(t *testing.T) {
+	r, err := Rates([]byte(`<gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref">
+<Cube><Cube time='2026-12-29'><Cube currency='USD' rate='1.0662'/><Cube currency='JPY' rate='173.57'/></Cube></Cube></gesmes:Envelope>`))
+	if err != nil || r.Date != "2026-12-29" || r.PerEuro["EUR"] != 1 || r.PerEuro["USD"] != 1.0662 || r.PerEuro["JPY"] != 173.57 {
+		t.Errorf("read: %+v %v", r, err)
+	}
+	if _, err := Rates([]byte(`<html></html>`)); err == nil {
+		t.Error("a page without rates passes")
+	}
+}

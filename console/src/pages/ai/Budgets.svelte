@@ -7,7 +7,7 @@
   import type { components } from "../../lib/api/schema";
   import { obj } from "../../lib/change";
   import { newest, STALE } from "@cell/ui/newest";
-  import type { Who } from "../../lib/spend";
+  import { CURRENCY, type Who } from "../../lib/spend";
   import Failure from "../../lib/ui/Failure.svelte";
   import { zoneTime } from "../../lib/zone";
   import { groupName } from "../../lib/groupname";
@@ -84,7 +84,7 @@
     load();
   });
 
-  const money = (n: number) => n.toLocaleString("en", { style: "currency", currency: budget?.currency || "USD", maximumFractionDigits: n !== 0 && Math.abs(n) < 10 ? 2 : 0 });
+  const money = (n: number) => n.toLocaleString("en", { style: "currency", currency: budget?.currency || CURRENCY, maximumFractionDigits: n !== 0 && Math.abs(n) < 10 ? 2 : 0 });
   const sign = $derived(/^[A-Za-z]{3}$/.test(form?.currency ?? "") ? (new Intl.NumberFormat("en", { style: "currency", currency: form!.currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? "") : "");
 
   const dirty = $derived(!!form && JSON.stringify(form) !== before);

@@ -55,6 +55,10 @@ func TestOwnAssistant(t *testing.T) {
 	if code != 200 || field(body, "state") != "off" || !strings.Contains(field(body, "unavailable").(string), "mail server") || field(body, "software") != "Hermes Agent "+string(version[1]) {
 		t.Fatalf("without mail: %d %v", code, body)
 	}
+	// What it takes is what the catalog asks for it: 512Mi and 96Mi.
+	if field(body, "memory") != "608 MB" {
+		t.Errorf("the memory it takes: %v", field(body, "memory"))
+	}
 	if code, _ := h.do("POST", "/v0/me/assistant", "none", nil); code != 409 {
 		t.Fatalf("switch on without mail: %d", code)
 	}

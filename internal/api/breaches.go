@@ -18,6 +18,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/feasts"
 	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
@@ -227,14 +228,18 @@ func advise(b store.Breach, locked bool, now time.Time) breachAdvice {
 }
 
 // authorities are where a report goes, as pages that list them: which one is
-// the company's depends on where it is based.
-func authorities(lang string) []breachAuthority {
+// the company's depends on where it is based. country is that of the cell's
+// time zone; where it says none, the reader's language is the best guess.
+func authorities(country, lang string) []breachAuthority {
 	eu := breachAuthority{"Authorities in Europe", "https://www.edpb.europa.eu/about-edpb/our-members_en"}
 	de := breachAuthority{"Authorities in Germany", "https://www.datenschutzkonferenz-online.de/datenschutzaufsichtsbehoerden.html"}
-	if lang == "de" {
+	switch {
+	case country == "DE" || country == "" && lang == "de":
 		return []breachAuthority{de, eu}
+	case country == "":
+		return []breachAuthority{eu, de}
 	}
-	return []breachAuthority{eu, de}
+	return []breachAuthority{eu}
 }
 
 type breachAuthority struct {
@@ -277,7 +282,11 @@ func (s *Server) listBreaches(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, breachList{bs, authorities(languageOf(r.Context()))})
+	loc, err := s.zone(r.Context())
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, breachList{bs, authorities(feasts.Country(loc.String()), languageOf(r.Context()))})
 	return nil
 }
 
