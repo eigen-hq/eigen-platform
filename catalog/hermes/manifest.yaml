@@ -2026,7 +2026,9 @@ spec:
       # (E-611). Its programs and its browser run on its computer.
       resources:
         requests: {cpu: 50m, memory: 512Mi}
-        limits: {memory: 1536Mi}
+        # It and its browser start on several processors at once: with the one an own app
+        # has unasked it took half as long again until the first page (E-1639).
+        limits: {cpu: "2", memory: 1536Mi}
   needs:
     models:
       - name: assistant
@@ -2046,7 +2048,7 @@ spec:
       # closes after ten minutes. Short of the limit its largest program ends.
       resources:
         requests: {cpu: 20m, memory: 96Mi}
-        limits: {memory: 1536Mi}
+        limits: {cpu: "2", memory: 1536Mi}
     secrets:
       - api
     credentials:

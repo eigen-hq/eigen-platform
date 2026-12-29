@@ -15,7 +15,6 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/api/resource"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -282,16 +281,20 @@ func AssistantForm(app, entry *cellv1.App) (map[string]any, string) {
 	// Its room only grows: more than the catalog says was given to it here.
 	room := func(s *cellv1.AppSpec) map[string]any {
 		is, asks := app.Spec.Source.Image.Resources, s.Source.Image.Resources
-		more := func(has, wants *resource.Quantity) string {
-			if wants.Cmp(*has) < 0 {
-				wants = has
+		more := func(has, wants corev1.ResourceList) map[string]any {
+			out := map[string]any{"memory": "0"}
+			for _, k := range []corev1.ResourceName{corev1.ResourceMemory, corev1.ResourceCPU} {
+				h, w := has[k], wants[k]
+				if w.Cmp(h) < 0 {
+					w = h
+				}
+				if !w.IsZero() {
+					out[string(k)] = w.String()
+				}
 			}
-			return wants.String()
+			return out
 		}
-		return map[string]any{
-			"requests": map[string]any{"memory": more(is.Requests.Memory(), asks.Requests.Memory())},
-			"limits":   map[string]any{"memory": more(is.Limits.Memory(), asks.Limits.Memory())},
-		}
+		return map[string]any{"requests": more(is.Requests, asks.Requests), "limits": more(is.Limits, asks.Limits)}
 	}
 	form := func(s *cellv1.AppSpec) (map[string]any, []byte) {
 		i, v := s.Source.Image, entry.Spec.Version
