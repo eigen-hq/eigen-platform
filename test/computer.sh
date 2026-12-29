@@ -79,6 +79,7 @@ left=$(docker exec "$N-computer" pgrep -c -f user-data-dir || true)
 [ "$left" = 0 ] || { echo "FAIL $left programs of its browser are left at rest"; exit 1; }
 echo "ok   its memory: $work MB at work with $pages pages, $rest MB at rest"
 py /computer.py apps
+py /computer.py alone
 
 # Whoever looks now sees the page at once, no dark screen with the browser still
 # on its way (E-1634).

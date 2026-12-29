@@ -1,12 +1,13 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: 9e3b7a7a9496
+english: 5d9a167ba6f9
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
 
 - Jeden Arbeitstag schickt er dir morgens, am Ende deiner Ruhezeit, deinen Tag per Mail: was ansteht, was fällig ist und welche Mail dich braucht. Antworten, die er vorbereiten konnte, liegen in deinen Entwürfen.
+- An Arbeitstagen sieht er alle zehn Minuten in deine Apps. Kann etwas nicht warten, etwa ein verschobener Termin oder eine Kollegin, die eine Antwort braucht, fängt er damit an. Sonst sucht er zweimal am Tag nach Arbeit, die er dir vorbereiten kann. Nichts verlässt die Firma ohne dein Ja.
 - Jeden Freitag um 15:00 Uhr schickt er dir, was erledigt ist, was noch offen ist und was nächste Woche kommt.
 
 Was er findet, hängt davon ab, wo du arbeitest. Er nutzt Mails, Kalender, Aufgaben und Dateien der Apps, die du hier öffnen darfst. Er merkt sich, was du ihm sagst, schreibt nur dir und fragt vor allem, was sich nicht rückgängig machen lässt. Solange du ihn nicht einschaltest, läuft nichts.
@@ -27,6 +28,7 @@ Schreib auf deiner Startseite in die Zeile ganz oben, am Computer oder am Handy.
 
 Mehr Platz hat er auf seiner eigenen Seite, `https://assistant.{{domain}}`. Die Pfeile oben rechts an einem Gespräch auf deiner Startseite öffnen es dort. Du findest dieselben Gespräche und daneben:
 
+- Heute: was auf dein Ja wartet, woran er gerade arbeitet und was er von selbst erledigt hat. Sag Ja oder Nein, oder schreib, wie es stattdessen sein soll.
 - Seinen Computer: Du siehst live und Schritt für Schritt, was er macht, und übernimmst mit einem Klick.
 - Regelmäßig: was er von selbst macht: jetzt ausführen, pausieren oder entfernen.
 - Dateien: was er gemacht hat und was du ihm gegeben hast.
@@ -68,7 +70,7 @@ Aufträge nimmt er nur von dir an, auf deiner Startseite und aus deinen Mails. D
 
 **Dein Assistent** zeigt, was nur du siehst:
 
-- **Von selbst**: seine regelmäßigen Aufgaben, etwa der Morgenbrief. **Jetzt starten** führt eine sofort aus und schickt dir das Ergebnis per Mail, **Pausieren** und **Fortsetzen** halten sie an und lassen sie weiterlaufen, das Kreuz entfernt sie. Neue gibst du ihm im Gespräch: „Liste jeden ersten Montag die Rechnungen auf, die noch niemand bezahlt hat.“
+- **Von selbst**: seine regelmäßigen Aufgaben, etwa der Morgenbrief. **Jetzt starten** führt eine sofort aus und schickt dir das Ergebnis per Mail, **Pausieren** und **Fortsetzen** halten sie an und lassen sie weiterlaufen, das Kreuz entfernt sie. Pausierst du **Through the day**, sieht er auch nicht mehr in deine Apps. Neue gibst du ihm im Gespräch: „Liste jeden ersten Montag die Rechnungen auf, die noch niemand bezahlt hat.“
 - **Gedächtnis**: was er sich über dich und deine Arbeit merkt. Klicke auf eine Notiz, um sie zu berichtigen oder ihn sie vergessen zu lassen. Mit **Etwas zum Merken** kommt eine dazu.
 - **Gelernt**: wie er macht, was wiederkam oder was du ihm gezeigt hast, etwa „so möchte ich den Wochenbericht“. **Details** zeigt es ganz, das Kreuz lässt ihn es vergessen. Soll er etwas anders machen, sag es ihm.
 - **Dateien**: was er für dich erstellt hat und was du ihm gegeben hast, zum Herunterladen oder Löschen.
@@ -112,6 +114,6 @@ Admins sehen auf derselben Seite **Assistenten im Team**: wer einen eingeschalte
 
 Dahinter steckt das Programm Hermes Agent von Nous Research, aus dem Katalog der Plattform.
 
-Die Operationen: `getMyAssistant` liest deinen Assistenten, `switchOnAssistant` nimmt seinen Namen und beginnt die Anmeldung, `getAssistantScreen` sagt, wer an seinem Bildschirm arbeitet, `finishAssistantSignin` nimmt die Anmeldung entgegen und installiert ihn, `updateMyAssistant` pausiert ihn und setzt Limit und Ruhezeit, `updateMyAssistantNow` aktualisiert ihn sofort, `removeMyAssistant` entfernt ihn. `listAssistantNotes`, `addAssistantNote`, `changeAssistantNote` und `forgetAssistantNote` sind sein Gedächtnis, `listAssistantSkills` und `forgetAssistantSkill`, was er gelernt hat, `listRoutines`, `updateRoutine`, `runRoutine` und `removeRoutine` seine regelmäßigen Aufgaben, `listAssistantFiles`, `addAssistantFile`, `getAssistantFile` und `deleteAssistantFile` seine Dateien. Für Admins gibt es `listAssistants` und `setAssistantSettings`. Ein Assistent ruft alle davon für dich auf, bis auf den letzten Schritt der Anmeldung. Das Entfernen musst du genau so genehmigen.
+Die Operationen: `getMyAssistant` liest deinen Assistenten, `switchOnAssistant` nimmt seinen Namen und beginnt die Anmeldung, `getAssistantScreen` sagt, wer an seinem Bildschirm arbeitet, `finishAssistantSignin` nimmt die Anmeldung entgegen und installiert ihn, `updateMyAssistant` pausiert ihn und setzt Limit und Ruhezeit, `updateMyAssistantNow` aktualisiert ihn sofort, `removeMyAssistant` entfernt ihn. `listAssistantNotes`, `addAssistantNote`, `changeAssistantNote` und `forgetAssistantNote` sind sein Gedächtnis, `listAssistantSkills` und `forgetAssistantSkill`, was er gelernt hat, `listRoutines`, `updateRoutine`, `runRoutine` und `removeRoutine` seine regelmäßigen Aufgaben, `getAssistantWork`, `answerAssistantWork` und `removeAssistantWork`, was er getan hat, gerade tut und für dein Ja vorbereitet hat, `listAssistantFiles`, `addAssistantFile`, `getAssistantFile` und `deleteAssistantFile` seine Dateien. Für Admins gibt es `listAssistants` und `setAssistantSettings`. Ein Assistent ruft alle davon für dich auf, bis auf den letzten Schritt der Anmeldung. Das Entfernen musst du genau so genehmigen.
 
 Er läuft als App namens `assistant-` und deinem Anmeldenamen, abgeschottet von allem anderen. Er erreicht nur die KI-Modelle der Plattform, ihre MCP-Adresse, die Anmeldung, den Mailserver und seinen eigenen Computer. Der läuft getrennt von ihm und abgeschottet: Er erreicht Websites, aber nichts auf der Plattform, und kennt keine deiner Anmeldungen hier. Dateien gehen zwischen beiden hin und her, bis 64 MB pro Datei. Was sonst auf dem Computer liegt, wird nicht gesichert. Schaltet ein Admin das Web für Agenten aus, hat auch der Computer kein Internet. Sein Gedächtnis wird jede Nacht gesichert wie die Apps der Firma, er wird im Zeitfenster für Updates aktualisiert und läuft nie ab, anders als persönliche Apps. Startet er neu, wegen eines neuen Namens oder eines Updates, beendet er erst die laufende Antwort. Was du ihm inzwischen schreibst, beantwortet er eine Minute später. Über den Neustart selbst bekommst du keine Mail. Seine Kosten zählen getrennt vom Limit deiner eigenen Apps. Für seine Anmeldung hat er einen eigenen Client, `cell-assistant-` und den Namen der App. Er wird beim Entfernen gelöscht.

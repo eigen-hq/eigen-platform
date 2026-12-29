@@ -272,6 +272,8 @@ export const TOLD: Record<string, string> = {
   signOutAssistant: "sign out one of their assistants",
   connectMyTool: "connect a tool of their own",
   finishMyTool: "connect a tool of their own",
+  answerAssistantWork: "answer what their assistant prepared",
+  removeAssistantWork: "clear what their assistant did from the list",
   startMyTalk: "write to their assistant",
   replyMyTalk: "write to their assistant",
   stopMyTalk: "stop their assistant",
