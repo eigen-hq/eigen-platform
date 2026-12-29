@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/feasts"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -78,6 +80,13 @@ func studioWhy(err error) StudioWhy {
 	return StudioDown
 }
 
+// studioLater tells whether err only means: not yet, since enough is being
+// made already. That is no try.
+func studioLater(err error) bool {
+	e, ok := errors.AsType[*Error](err)
+	return ok && (e.Status == http.StatusTooManyRequests || e.Status == http.StatusServiceUnavailable)
+}
+
 // filmSeconds is how long a film is.
 const filmSeconds = 4
 
@@ -87,7 +96,7 @@ const (
 	figureModel = "model"
 
 	maxFigures = 12
-	maxScenes  = 24
+	maxTricks  = 18
 	figureRoom = 2 << 30
 	// filmTakes is how long a film may take before it is tried again.
 	filmTakes = 20 * time.Minute
@@ -153,6 +162,16 @@ func (d *figureDoc) making() bool {
 		(!slices.Contains(d.Stills, stillBase) || slices.ContainsFunc(d.Scenes, func(s scene) bool { return s.State == sceneMaking }))
 }
 
+// wishes is how much its person asked for; what comes with a feast has room beside it.
+func (d *figureDoc) wishes() (n int) {
+	for _, s := range d.Scenes {
+		if s.Wish != "" {
+			n++
+		}
+	}
+	return n
+}
+
 // figureLook is what a person chose, kept as a figure without files.
 type figureLook struct {
 	// Set is a figure the assistant comes with, Hue its colour; Own the id of
@@ -162,6 +181,8 @@ type figureLook struct {
 	Own string `json:"own,omitempty"`
 	// Plain: nothing new on holidays.
 	Plain bool `json:"plain,omitempty"`
+	// Feasts are those they switched on or off themselves.
+	Feasts map[string]bool `json:"feasts,omitempty"`
 }
 
 const lookPrefix = "look-"
@@ -202,48 +223,72 @@ func filmPrompt(d *figureDoc, happens string) string {
 	return happens + " The movement is natural, with weight and small follow-through, as animated by a master. It stays in its place and wholly in the picture, and ends exactly as it began. The camera does not move, there is no cut. " + backdrop(d)
 }
 
-// season is a time of the year at which a figure does something of its own.
-type season struct {
-	name, happens string
-	// days are the first and the last day of it in a year.
-	days func(year int) (from, to time.Time)
+// What a figure does around a feast (internal/feasts). It meets a thing people
+// know the feast by, never a rite or anything sacred.
+var feastHappens = map[string]string{
+	"new-year":           "A small sparkler appears in front of it; it watches the sparks with wide eyes, is delighted, and the sparkler burns out and is gone.",
+	"christmas-orthodox": "A few snowflakes fall and a small golden star floats down to it; it follows the star with its eyes, catches it for a moment, beams, and the star floats up and away.",
+	"lunar-new-year":     "A round red paper lantern with golden tassels comes down in front of it and glows; it taps a tassel, the lantern swings, it is delighted, and the lantern rises away.",
+	"carnival":           "Colourful confetti rains down and a tiny striped party hat lands on its head at an angle; it looks up at it, shakes itself with pleasure, and hat and confetti are gone.",
+	"holi":               "Two soft puffs of pink and yellow powder burst beside it; it is surprised, has a dab of colour on its nose, laughs, shakes itself and is clean again.",
+	"nowruz":             "A small bowl of fresh wheat sprouts with a red ribbon slides in; it sniffs at the sprouts, they tickle its nose, it is pleased, and the bowl slides out again.",
+	"easter":             "A painted egg rolls in; it nudges it with curiosity, the egg wobbles, it is pleased, and the egg rolls out again.",
+	"easter-orthodox":    "A shiny red egg rolls in; it taps it gently with a second red egg, looks which one held, is pleased, and both roll out again.",
+	"songkran":           "A small silver bowl tips a little water with flower petals over its head; it blinks, laughs, shakes off the drops and is dry again.",
+	"midsummer":          "A wreath of meadow flowers comes down onto its head; it feels for it, sways happily from side to side, and the wreath lifts off again.",
+	"eid-al-fitr":        "A small brass lantern with coloured glass comes in and throws warm patterns of light; it looks at them in wonder, finds a date beside it, eats it with relish, and the lantern goes again.",
+	"eid-al-adha":        "A ribboned box of sweet pastries slides in; it lifts the lid, is delighted, holds one out to the viewer to share, and the box slides out again.",
+	"rosh-hashanah":      "A slice of apple and a small pot of honey slide in; it dips the apple, tastes it, closes its eyes with pleasure, and both are gone.",
+	"mid-autumn":         "A small paper lantern shaped like a rabbit floats in; it breaks a round moon cake in two, holds out one half to the viewer, and lantern and cake are gone.",
+	"diwali":             "Three small clay oil lamps light up in a row before it, one after the other; their warm light dances in its eyes, it is full of joy, and the lamps fade away.",
+	"halloween":          "A little carved pumpkin with a warm light rolls in; it starts back, sniffs at it, finds it funny, and the pumpkin rolls out again.",
+	"day-of-the-dead":    "Orange marigold petals drift down and a small colourful sugar skull slides in; it looks at it fondly, puts a flower beside it, and all of it drifts away.",
+	"thanksgiving":       "A small pumpkin pie slides in, steaming; it smells it with closed eyes, takes a big bite, has a crumb on its face, is content, and the pie is gone.",
+	"hanukkah":           "A wooden dreidel spins in; it follows it with its eyes, gives it a new turn, is thrilled as it spins and tips over, and the dreidel rolls out again.",
+	"christmas":          "A shiny red Christmas bauble rolls in; it pats it playfully from one side to the other, sees itself in it, and the bauble rolls out again.",
 }
 
-func fixed(m1 time.Month, d1 int, m2 time.Month, d2 int) func(int) (time.Time, time.Time) {
-	return func(y int) (time.Time, time.Time) {
-		return time.Date(y, m1, d1, 0, 0, 0, 0, time.UTC), time.Date(y, m2, d2, 0, 0, 0, 0, time.UTC)
+// feastView is a feast and whether this person's figure joins in.
+type feastView struct {
+	Name   string `json:"name"`
+	Wanted bool   `json:"wanted"`
+	// Now: these are its days.
+	Now bool `json:"now"`
+}
+
+// feastsFor are all feasts as somebody has them: what they said, and else what
+// is known in the country of the cell's time zone. Who they are is never asked
+// or guessed.
+func (s *Server) feastsFor(ctx context.Context, look figureLook) ([]feastView, error) {
+	loc, err := s.zone(ctx)
+	if err != nil {
+		return nil, err
 	}
+	now, out := s.now().In(loc), []feastView{}
+	for _, f := range feasts.All {
+		on, said := look.Feasts[f.Name]
+		if !said {
+			on = f.In(loc.String())
+		}
+		out = append(out, feastView{Name: f.Name, Wanted: on, Now: f.On(now)})
+	}
+	return out, nil
 }
 
-var seasons = []season{
-	{"new-year", "A small sparkler appears in front of it; it watches the sparks with wide eyes, is delighted, and the sparkler burns out and is gone.", fixed(time.January, 1, time.January, 3)},
-	{"easter", "A painted egg rolls in; it nudges it with curiosity, the egg wobbles, it is pleased, and the egg rolls out again.", func(y int) (time.Time, time.Time) {
-		e := easter(y)
-		return e.AddDate(0, 0, -7), e.AddDate(0, 0, 1)
-	}},
-	{"halloween", "A little carved pumpkin with a warm light rolls in; it starts back, sniffs at it, finds it funny, and the pumpkin rolls out again.", fixed(time.October, 25, time.October, 31)},
-	{"christmas", "A shiny red Christmas bauble rolls in; it pats it playfully from one side to the other, sees itself in it, and the bauble rolls out again.", fixed(time.December, 6, time.December, 26)},
-}
-
-// easter is Easter Sunday (the Gregorian computus of Meeus).
-func easter(y int) time.Time {
-	a, b, c := y%19, y/100, y%100
-	h := (19*a + b - b/4 - (b-(b+8)/25+1)/3 + 15) % 30
-	l := (32 + 2*(b%4) + 2*(c/4) - h - c%4) % 7
-	m := (a + 11*h + 22*l) / 451
-	n := h + l - 7*m + 114
-	return time.Date(y, time.Month(n/31), n%31+1, 0, 0, 0, 0, time.UTC)
-}
-
-// seasonNow is the season of a day, nil for none.
-func seasonNow(day time.Time) *season {
-	d := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)
-	for i := range seasons {
-		if from, to := seasons[i].days(d.Year()); !d.Before(from) && !d.After(to) {
-			return &seasons[i]
+// feastsToday are the names of those whose days these are, none for somebody
+// who wants nothing of it.
+func (s *Server) feastsToday(ctx context.Context, look figureLook) ([]string, error) {
+	all, err := s.feastsFor(ctx, look)
+	if err != nil || look.Plain {
+		return nil, err
+	}
+	var out []string
+	for _, f := range all {
+		if f.Wanted && f.Now {
+			out = append(out, f.Name)
 		}
 	}
-	return nil
+	return out, nil
 }
 
 type sceneView struct {
@@ -278,6 +323,7 @@ type figuresView struct {
 	Hue     *int         `json:"hue,omitempty"`
 	Own     string       `json:"own,omitempty"`
 	Seasons bool         `json:"seasons"`
+	Feasts  []feastView  `json:"feasts"`
 	Figures []figureView `json:"figures"`
 	// CanMake: a figure can be made from a picture now; CannotWhy says why not.
 	CanMake   bool   `json:"canMake"`
@@ -296,10 +342,16 @@ func (s *Server) figures() (Figures, error) {
 // studio is what makes pictures and films for username's assistant, nil while
 // the cell has nothing for it.
 func (s *Server) studio(ctx context.Context, username string) (Studio, error) {
-	if s.Studio == nil {
-		return nil, nil
+	account := cell.AssistantAccountPrefix + username
+	if s.Studio != nil {
+		return s.Studio(ctx, account)
 	}
-	return s.Studio(ctx, cell.AssistantAccountPrefix+username)
+	m := s.MediaFor(account)
+	pictures, films, err := m.Can(ctx)
+	if err != nil || !pictures || !films {
+		return nil, err
+	}
+	return mediaStudio{m}, nil
 }
 
 // mayMake says why nothing can be made for username now, nil when it can;
@@ -367,7 +419,7 @@ func (s *Server) putLook(ctx context.Context, person string, look figureLook) er
 	return s.Figures.PutFigure(ctx, store.Figure{ID: lookPrefix + person, Person: person, Doc: raw})
 }
 
-func (s *Server) viewFigure(f store.Figure, today *season) figureView {
+func (s *Server) viewFigure(f store.Figure, today []string) figureView {
 	var d figureDoc
 	_ = json.Unmarshal(f.Doc, &d)
 	v := figureView{ID: f.ID, Kind: d.Kind, Name: d.Name, State: sceneReady, Why: d.Why, Back: d.Back, File: d.File, Scenes: []sceneView{}, Moves: orNone(d.Moves), VRM: d.VRM, At: f.At}
@@ -378,7 +430,7 @@ func (s *Server) viewFigure(f store.Figure, today *season) figureView {
 		v.Still = stillSource
 	}
 	for _, c := range d.Scenes {
-		v.Scenes = append(v.Scenes, sceneView{Name: c.Name, Wish: c.Wish, Season: c.Season, State: c.State, Why: c.Why, Now: c.Season == "" || today != nil && today.name == c.Season})
+		v.Scenes = append(v.Scenes, sceneView{Name: c.Name, Wish: c.Wish, Season: c.Season, State: c.State, Why: c.Why, Now: c.Season == "" || slices.Contains(today, c.Season)})
 	}
 	if d.Kind == figureMade {
 		idle := d.scene("idle")
@@ -392,14 +444,6 @@ func (s *Server) viewFigure(f store.Figure, today *season) figureView {
 	return v
 }
 
-func (s *Server) seasonToday(ctx context.Context) (*season, error) {
-	loc, err := s.zone(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return seasonNow(s.now().In(loc)), nil
-}
-
 func (s *Server) listMyFigures(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
 	look, own, err := s.lookOf(ctx, c.ID)
@@ -409,11 +453,15 @@ func (s *Server) listMyFigures(w http.ResponseWriter, r *http.Request, c *Caller
 	if err := s.greetSeason(ctx, c, look, own); err != nil {
 		s.log().Warn("no greeting for the holidays", "error", err)
 	}
-	today, err := s.seasonToday(ctx)
+	today, err := s.feastsToday(ctx, look)
 	if err != nil {
 		return err
 	}
-	v := figuresView{Set: look.Set, Hue: look.Hue, Own: look.Own, Seasons: !look.Plain, Figures: []figureView{}}
+	all, err := s.feastsFor(ctx, look)
+	if err != nil {
+		return err
+	}
+	v := figuresView{Set: look.Set, Hue: look.Hue, Own: look.Own, Seasons: !look.Plain, Feasts: all, Figures: []figureView{}}
 	for _, f := range own {
 		v.Figures = append(v.Figures, s.viewFigure(f, today))
 	}
@@ -441,6 +489,8 @@ func (s *Server) chooseMyFigure(w http.ResponseWriter, r *http.Request, c *Calle
 		Hue     *int    `json:"hue"`
 		Own     *string `json:"own"`
 		Seasons *bool   `json:"seasons"`
+		// Feasts to switch on or off; the others stay.
+		Feasts map[string]bool `json:"feasts"`
 	}
 	if err := readJSON(r, &req); err != nil {
 		return err
@@ -464,10 +514,41 @@ func (s *Server) chooseMyFigure(w http.ResponseWriter, r *http.Request, c *Calle
 	if req.Seasons != nil {
 		look.Plain = !*req.Seasons
 	}
+	if err := s.chooseFeasts(ctx, c.ID, &look, req.Feasts); err != nil {
+		return err
+	}
 	if err := s.putLook(ctx, c.ID, look); err != nil {
 		return err
 	}
 	return s.listMyFigures(w, r, c)
+}
+
+func (s *Server) chooseFeasts(ctx context.Context, person string, look *figureLook, want map[string]bool) error {
+	var on []string
+	for name, is := range want {
+		if _, ok := feasts.Named(name); !ok {
+			return errorf(http.StatusBadRequest, "This feast is not among those your assistant knows | It knows %d of them. | Pick one of the list, or wish for what the figure should do then (listMyFigures) | raw: %s", len(feasts.All), name)
+		}
+		if is {
+			on = append(on, name)
+		}
+	}
+	if len(want) == 0 {
+		return nil
+	}
+	if look.Feasts == nil {
+		look.Feasts = map[string]bool{}
+	}
+	maps.Copy(look.Feasts, want)
+	if len(on) == 0 || look.Own == "" {
+		return nil
+	}
+	// What they took away from the figure comes back with the yes.
+	_, err := s.changeDoc(ctx, person, look.Own, func(d *figureDoc) error {
+		d.Seasons = slices.DeleteFunc(d.Seasons, func(n string) bool { return slices.Contains(on, n) && d.scene("season-"+n) == nil })
+		return nil
+	})
+	return err
 }
 
 // addMyFigure takes whatever its person has: a picture or only words, from
@@ -658,8 +739,8 @@ func (s *Server) addMyFigureScene(w http.ResponseWriter, r *http.Request, c *Cal
 			return errorf(http.StatusConflict, "This figure cannot learn anything new | It was finished when you brought it. | Make one from a picture (addMyFigure)")
 		case !slices.Contains(d.Stills, stillBase):
 			return errorf(http.StatusConflict, "Your figure is not finished yet | It is being made. | Try again in a few minutes.")
-		case len(d.Scenes) >= maxScenes:
-			return errorf(http.StatusConflict, "Your figure can do %d things already | More do not fit. | Take one away first (deleteMyFigureScene)", maxScenes)
+		case d.wishes() >= maxTricks:
+			return errorf(http.StatusConflict, "Your figure can do %d things already | More do not fit. | Take one away first (deleteMyFigureScene)", maxTricks)
 		}
 		d.Scenes = append(d.Scenes, scene{Name: "s-" + strings.ToLower(rand.Text())[:10], Wish: wish, State: sceneMaking, From: stillBase})
 		return nil
@@ -679,7 +760,11 @@ func (s *Server) answerFigure(w http.ResponseWriter, r *http.Request, c *Caller,
 			return err
 		}
 	}
-	today, err := s.seasonToday(r.Context())
+	look, _, err := s.lookOf(r.Context(), c.ID)
+	if err != nil {
+		return err
+	}
+	today, err := s.feastsToday(r.Context(), look)
 	if err != nil {
 		return err
 	}
@@ -799,7 +884,9 @@ func (s *Server) goOnMaking(ctx context.Context, f store.Figure) error {
 		case !errors.Is(err, store.ErrNoFigure):
 			return err
 		}
-		if err := s.makeStill(ctx, st, f, &d, stillBase, stillPrompt(&d, len(from) > 0), from...); err != nil {
+		if err := s.makeStill(ctx, st, f, &d, stillBase, stillPrompt(&d, len(from) > 0), from...); studioLater(err) {
+			return nil
+		} else if err != nil {
 			if s.hopeless(ctx, f.ID, err, d.Tries) {
 				return fail(madeNothing(err))
 			}
@@ -870,10 +957,8 @@ func happens(x scene) string {
 			return st.happens
 		}
 	}
-	for _, se := range seasons {
-		if se.name == x.Season {
-			return se.happens
-		}
+	if h, ok := feastHappens[x.Season]; ok {
+		return h
 	}
 	return "This happens, as the person wishes it: \"" + x.Wish + "\". What it needs for that comes into the picture and leaves it again."
 }
@@ -884,7 +969,9 @@ func (s *Server) filmsOf(ctx context.Context, st Studio, f store.Figure, d figur
 	still := base
 	if from != stillBase {
 		if !slices.Contains(d.Stills, from) {
-			if err := s.makeStill(ctx, st, f, &d, from, otherStill(&d, from), base); err != nil {
+			if err := s.makeStill(ctx, st, f, &d, from, otherStill(&d, from), base); studioLater(err) {
+				return nil
+			} else if err != nil {
 				return s.scenesFail(ctx, f.ID, from, err)
 			}
 		}
@@ -943,6 +1030,9 @@ func (s *Server) goOnFilm(ctx context.Context, st Studio, f store.Figure, d figu
 	}
 	if x.Job == "" {
 		job, err := st.Film(ctx, filmPrompt(&d, happens(x)), still, filmSeconds)
+		if studioLater(err) {
+			return nil
+		}
 		return change(func(d *figureDoc, y *scene) {
 			if err != nil {
 				d.fails(y, err)
@@ -982,8 +1072,8 @@ func (s *Server) goOnFilm(ctx context.Context, st Studio, f store.Figure, d figu
 // greetSeason has the figure somebody chose do something for the holidays, once
 // for each figure and season, when they look at it and money is left (E-643).
 func (s *Server) greetSeason(ctx context.Context, c *Caller, look figureLook, own []store.Figure) error {
-	today, err := s.seasonToday(ctx)
-	if err != nil || today == nil || look.Plain || look.Own == "" {
+	today, err := s.feastsToday(ctx, look)
+	if err != nil || look.Own == "" {
 		return err
 	}
 	i := slices.IndexFunc(own, func(f store.Figure) bool { return f.ID == look.Own })
@@ -991,16 +1081,22 @@ func (s *Server) greetSeason(ctx context.Context, c *Caller, look figureLook, ow
 		return nil
 	}
 	var d figureDoc
-	if json.Unmarshal(own[i].Doc, &d) != nil || d.Kind != figureMade || !slices.Contains(d.Stills, stillBase) || d.making() || slices.Contains(d.Seasons, today.name) || len(d.Scenes) >= maxScenes {
+	if json.Unmarshal(own[i].Doc, &d) != nil || d.Kind != figureMade || !slices.Contains(d.Stills, stillBase) || d.making() {
+		return nil
+	}
+	today = slices.DeleteFunc(today, func(n string) bool { return slices.Contains(d.Seasons, n) })
+	if len(today) == 0 {
 		return nil
 	}
 	if no, _, err := s.mayMake(ctx, c.Username); err != nil || no != nil {
 		return err
 	}
 	f, err := s.changeDoc(ctx, c.ID, own[i].ID, func(d *figureDoc) error {
-		if !slices.Contains(d.Seasons, today.name) {
-			d.Seasons = append(d.Seasons, today.name)
-			d.Scenes = append(d.Scenes, scene{Name: "season-" + today.name, Season: today.name, State: sceneMaking, From: stillBase})
+		for _, n := range today {
+			if !slices.Contains(d.Seasons, n) {
+				d.Seasons = append(d.Seasons, n)
+				d.Scenes = append(d.Scenes, scene{Name: "season-" + n, Season: n, State: sceneMaking, From: stillBase})
+			}
 		}
 		return nil
 	})
