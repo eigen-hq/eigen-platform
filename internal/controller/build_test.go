@@ -471,8 +471,8 @@ func TestBuildsShareTheMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// ends has d's BuildKit end like that, and with it the build, which says
-	// said; how is nil when only what ran in it ended.
+	// ends has d's BuildKit end like that, how is nil when only what ran in it
+	// ended. Its Job then says said, or does not notice.
 	ends := func(d *cellv1.Deploy, how func(*corev1.Pod), said string) {
 		t.Helper()
 		var job batchv1.Job
@@ -480,7 +480,9 @@ func TestBuildsShareTheMemory(t *testing.T) {
 		if err := errors.Join(c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: buildJobName(d)}, &job), c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: buildDaemonName(d)}, &p)); err != nil {
 			t.Fatal(err)
 		}
-		job.Status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobFailed, Status: corev1.ConditionTrue}}
+		if said != "" {
+			job.Status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobFailed, Status: corev1.ConditionTrue}}
+		}
 		if how != nil {
 			p.Status.Phase = corev1.PodFailed
 			how(&p)
@@ -496,11 +498,11 @@ func TestBuildsShareTheMemory(t *testing.T) {
 			}
 		}
 	}
-	runsOut := func(d *cellv1.Deploy) {
+	runsOut := func(d *cellv1.Deploy, said string) {
 		t.Helper()
 		ends(d, func(p *corev1.Pod) {
 			p.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "buildkit", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 137, Reason: "OOMKilled"}}}}
-		}, "")
+		}, said)
 	}
 	// A little is idle: a website still gets what it needs.
 	if err := r.stopJobs(ctx, web); err != nil {
@@ -510,7 +512,7 @@ func TestBuildsShareTheMemory(t *testing.T) {
 	if n := builds(web); n != buildLeast/mib {
 		t.Errorf("with little idle it may take %d MB", n)
 	}
-	runsOut(web)
+	runsOut(web, "")
 	builds(web) // it is noted,
 	builds(web) // then its parts go
 	idle(2200 * mib)
@@ -521,16 +523,37 @@ func TestBuildsShareTheMemory(t *testing.T) {
 	if n := builds(web); n != 2048 {
 		t.Errorf("with twice as much it may take %d MB", n)
 	}
-	runsOut(web)
+	runsOut(web, "ERROR: connection reset by peer")
 	builds(web)
 	builds(web)
+	// The Jobs here have no UID, so the next one would say it too.
+	if err := c.Delete(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: buildJobName(web) + "-pod"}}); err != nil {
+		t.Fatal(err)
+	}
 	idle(6000 * mib)
 	if n := builds(web); n != buildMost/mib {
 		t.Errorf("at last it may take %d MB", n)
 	}
-	runsOut(web)
+	runsOut(web, "")
 	if _, err := r.build(ctx, web); err != nil || web.Status.Stage != cellv1.DeployFailed || !strings.Contains(web.Status.Summary, "ran out of memory: it may take 4 GB") {
 		t.Errorf("with the most there is: %v %s", err, web.Status.Summary)
+	}
+	if err := c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: buildJobName(web)}, &batchv1.Job{}); !apierrors.IsNotFound(err) {
+		t.Errorf("its Job goes on: %v", err)
+	}
+	// One that ended for no reason we know, with its Job left waiting.
+	fell := site("fell")
+	if err := c.Create(ctx, fell); err != nil {
+		t.Fatal(err)
+	}
+	builds(fell)
+	ends(fell, func(*corev1.Pod) {}, "")
+	builds(fell)
+	if n := builds(fell); n != buildMost/mib || fell.Status.CutOff != 1 {
+		t.Errorf("a build whose BuildKit fell over: %d MB, %+v", n, fell.Status)
+	}
+	if err := r.stopJobs(ctx, fell); err != nil {
+		t.Fatal(err)
 	}
 
 	// The kubelet stops one that takes more than was idle: next time all of

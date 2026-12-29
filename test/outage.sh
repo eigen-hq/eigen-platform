@@ -578,7 +578,7 @@ builds_at_once() {
   log "two apps are built at once, on a machine with memory for one"
   local node one two big left was batch t0
   says() { kc get deploys.cell.internal "$1" -o jsonpath="{.status.$2}"; }
-  stage() { [ "$(says "$1" stage)" = "$2" ]; }
+  stage() { says "$1" summary; [ "$(says "$1" stage)" = "$2" ]; }
   node=$(kc get nodes -l node-role.kubernetes.io/control-plane -o jsonpath='{.items[0].metadata.name}')
   # In MiB: what the kubelet has left, and where it begins to stop pods.
   left() { kc get --raw "/api/v1/nodes/$node/proxy/stats/summary" | python3 -c 'import json,sys; print(json.load(sys.stdin)["node"]["memory"]["availableBytes"] >> 20)'; }
@@ -613,6 +613,7 @@ for p in json.load(sys.stdin)["items"]:
   within 15 "the second app is not there" stage "$two" Ready
   kill "$watcher" || true
   cat "$work/builds.log"
+  ! grep -q "Running/.*Running/" "$work/builds.log" || fail "two builds ran at once, and there was memory for one"
   noted() { person ask GET "/v0/backups?batch=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["batch"])' "$batch")" | python3 -c 'import json,sys; b=json.load(sys.stdin); sys.exit(not b or any(x["phase"] != "Completed" for x in b))'; }
   within 10 "the backup does not complete" noted
   kc get events -A --field-selector reason=Evicted -o json | python3 -c '
@@ -623,7 +624,7 @@ sys.exit(bool(bad))' "$t0" || fail "something had to go for the builds"
   diff <(echo "$was") <(critical; storage) || fail "a part everybody needs was stopped"
   log "a build takes more memory than there is, and gets it once there is"
   person ask POST "/v0/deploys/$big/start" '{"name":"big","mode":"personal"}' >/dev/null || fail "the app cannot be started"
-  lacks() { [ -n "$(says "$big" buildMemory)" ] && [ -n "$(says "$big" needsMemory)" ]; }
+  lacks() { kc get deploys.cell.internal "$big" -o jsonpath='{.status}'; [ -n "$(says "$big" buildMemory)" ] && [ -n "$(says "$big" needsMemory)" ]; }
   within 15 "a build that ran out of memory does not wait for more" lacks
   says "$big" summary
   signs_in >/dev/null || fail "nobody can sign in beside it"

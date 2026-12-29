@@ -872,8 +872,33 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		return ctrl.Result{}, err
 	}
 	gone := err != nil
+	// more has the build begin again once there is twice the memory: there was
+	// no more at the time, and it would run into the same end. That is noted
+	// before its parts go.
+	more := func() (ctrl.Result, error) {
+		building()
+		if had := buildMay(&runs); d.Status.BuildMemory <= had {
+			d.Status.BuildMemory = min(2*had, buildMost)
+			return ctrl.Result{RequeueAfter: time.Second}, nil
+		}
+		return ctrl.Result{RequeueAfter: 5 * time.Second}, r.stopJobs(ctx, d)
+	}
+	ranShort := func() string {
+		return "The build ran out of memory: it may take " + health.Size(float64(buildMay(&runs))) + "."
+	}
 	switch {
-	case began && !is(batchv1.JobComplete) && (gone || runs.DeletionTimestamp != nil || stoppedFromOutside(runs)):
+	case began && !ended && outOfMemory(runs):
+		// Its Job does not notice: nobody closes the connection of a sandbox
+		// that was killed.
+		if buildMay(&runs) < buildMost {
+			return more()
+		}
+		res, err := r.unbuilt(ctx, d, ranShort())
+		if err != nil {
+			return res, err
+		}
+		return res, r.stopJobs(ctx, d)
+	case began && !is(batchv1.JobComplete) && (gone || runs.DeletionTimestamp != nil || stoppedFromOutside(runs) || !ended && !buildsNow(&runs)):
 		// Its BuildKit made room for an app, or went with the machine's
 		// power: what its Job says of that is no failure of the source. Next
 		// time all it may take has to be there.
@@ -951,19 +976,11 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		}
 		return r.fail(d, "The part of the platform that builds apps did not start, three times in a row. Your app is not the cause, and nothing is lost. Deploy it again in a while.")
 	case err != nil && done:
-		if had := buildMay(&runs); outOfMemory(runs) || ranOut.MatchString(msg) {
-			if had < buildMost {
-				// There was no more at the time: it begins again once there
-				// is twice as much, not into the same end. That is noted
-				// before its parts go.
-				building()
-				if d.Status.BuildMemory <= had {
-					d.Status.BuildMemory = min(2*had, buildMost)
-					return ctrl.Result{RequeueAfter: time.Second}, nil
-				}
-				return ctrl.Result{RequeueAfter: 5 * time.Second}, r.stopJobs(ctx, d)
+		if outOfMemory(runs) || ranOut.MatchString(msg) {
+			if buildMay(&runs) < buildMost {
+				return more()
 			}
-			msg += "\nThe build ran out of memory: it may take " + health.Size(float64(had)) + "."
+			msg += "\n" + ranShort()
 		}
 		res, err := r.unbuilt(ctx, d, msg)
 		if err != nil {
