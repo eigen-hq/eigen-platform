@@ -198,9 +198,12 @@ func (q request) keeps(p *plan) (account bool, against detail) {
 
 // notClear refuses words that are no clear yes, so the agent quotes better,
 // goes on without them or asks back.
-func notClear(name string) *Error {
+func notClear(name, doubt string) *Error {
+	if doubt != "" {
+		doubt = " This one reads so: \"" + doubt + "\""
+	}
 	return &Error{Status: http.StatusBadRequest, Code: "not-clear", Msg: "These words are no clear yes",
-		Detail: "A sentence that says no, sets a condition or asks a question is no request, and neither is one that " + name + " took back or limited later. What counts is the whole sentence around the words.",
+		Detail: "A sentence that says no, sets a condition or asks a question is no request, and neither is one that " + name + " took back or limited later. What counts is the whole sentence around the words." + doubt,
 		Next: []Step{
 			{Text: "Quote only the sentence that asks for it."},
 			{Text: "If that is the one and they want it, make the call without askedFor: what needs no yes is done at once, and the rest waits for one click of theirs."},
