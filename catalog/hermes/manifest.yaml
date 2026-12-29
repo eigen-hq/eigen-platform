@@ -1646,7 +1646,7 @@ spec:
                 def start():
                     from tools import browser_use_cli
 
-                    used["at"] = time.time()
+                    in_use()
                     try:
                         if room():
                             return
@@ -1699,15 +1699,28 @@ spec:
             pkill -KILL -f 'user-data-dir=.*/[b]ot-desktop/browser-profile' || true"""
 
 
+            # Who came while it closed got the browser that was just ending, and the
+            # next one the line to it: "unhealthy" (E-1660).
+            ending = threading.Lock()
+
+
+            def in_use():
+                used["at"] = time.time()  # what has not begun to close stays open
+                with ending:
+                    used["at"] = time.time()
+
+
             def rest():
                 from bots.desktop import lease, runtime
+                from tools import browser_use_cli
 
                 if used["at"] and time.time() - used["at"] > REST and not lines and lease.get().holder != lease.HUMAN:
                     if runtime.sandbox_screen_running():
                         # Its browser opens again with what it had: only the page
                         # it was at, or three load at once beside the next one.
                         pages.go_on()
-                        at, closed = used["at"], few_pages(1)
+                        at = used["at"]
+                        closed = few_pages(1)
                         if closed:
                             # A page takes up to a second to go, and the browser writes
                             # that down two and a half later: ended before, it came
@@ -1717,11 +1730,15 @@ spec:
                                 if not any(id.encode() in there_run(BROWSER + "list") for id in closed):
                                     break
                             time.sleep(3)
+                        with ending:
                             if used["at"] != at:
                                 return
-                        there_run(CLOSE)
-                        runtime.stop()
-                    used.update(at=0, on=False)
+                            there_run(CLOSE)
+                            runtime.stop()
+                            browser_use_cli.stop_harness_daemons()
+                            used.update(at=0, on=False)
+                    else:
+                        used.update(at=0, on=False)
 
 
             class Shared:
@@ -1844,7 +1861,7 @@ spec:
                     log.warning("Its computer does not answer: %s", getattr(e, "stderr", b"")[-200:] or type(e).__name__)
                     return {"action": "block", "message": "Your computer does not answer, after two and a half minutes of waiting: programs, files and the browser do not work right now, everything else does. It is brought back by itself, mostly within a few minutes; you cannot repair it from here. One that is still gone after an hour is something for the IT (createTask)."}
                 if what.startswith(("browser_", "computer_")):
-                    used["at"] = time.time()
+                    in_use()
                     for start in starts[:]:
                         start.join(90)
                     if not used["on"] and (none := room(ROOM)):
@@ -1977,6 +1994,7 @@ spec:
                     from bots.desktop.rfb_filter import RfbClientFilter
 
                     computer.reach(5)
+                    in_use()
                     if not used["on"] and not starts and (none := room()):
                         raise RuntimeError(none)
                     if not runtime.sandbox_screen_running():
