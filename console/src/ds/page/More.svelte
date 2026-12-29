@@ -37,8 +37,11 @@
   // A link to one of them, from the guide, another page or an agent.
   function asked() {
     const l = shown.find((x) => x.key === decodeURIComponent(location.hash.slice(1)));
-    if (l?.body) open = l.key;
-    else if (l?.go) {
+    if (l?.body) {
+      // The address goes before the sheet has its entry: closing steps back to this one, which would open it again.
+      history.replaceState(history.state, "", location.pathname + location.search);
+      open = l.key;
+    } else if (l?.go) {
       history.replaceState(history.state, "", location.pathname);
       l.go();
     } else open = "";
@@ -46,10 +49,6 @@
   onMount(() => {
     if (location.hash) asked();
   });
-  function close() {
-    if (location.hash === `#${open}`) history.replaceState(history.state, "", location.pathname);
-    open = "";
-  }
 </script>
 
 <svelte:window onhashchange={asked} />
@@ -79,7 +78,7 @@
 {/if}
 
 {#if now}
-  <Sheet title={now.name} icon={now.icon} wide={now.wide} mid={!now.wide} onclose={close}><div class="bare">{@render now.body?.()}</div></Sheet>
+  <Sheet title={now.name} icon={now.icon} wide={now.wide} mid={!now.wide} onclose={() => (open = "")}><div class="bare">{@render now.body?.()}</div></Sheet>
 {/if}
 
 <style>
