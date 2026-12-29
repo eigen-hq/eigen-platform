@@ -115,7 +115,7 @@ def works(site, title):
     more = play([["execute_code", {"code": zeros}]] + [heavy] * 4 + [["terminal", {"command": "python3 -c 'print(len(bytearray(3 << 30)))'"}], ["terminal", {"command": "echo still $((40+2))"}]])
     # Three things at once, as somebody with a full day asks for them.
     beside = [[], [], []]
-    both = [browse(site), ["execute_code", {"code": "import papers\nprint(papers.pdf('Offer', '# Offer'))"}], ["browser_exec", {"code": "print(page_info())"}]]
+    both = [browse(site), ["execute_code", {"code": "import papers\nprint(papers.pdf('Offer', '# Offer'))"}], ["browser_exec", {"code": "print(page_list())"}]]
     at = [threading.Thread(target=lambda one=one: one.extend(play(both))) for one in beside]
     [t.start() for t in at]
     [t.join() for t in at]
