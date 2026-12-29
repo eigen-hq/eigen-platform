@@ -41,16 +41,17 @@ login=$(docker run --rm --network none -v "$W/keys:/k" --entrypoint sh "$image" 
 docker run --rm --network none -v "$PWD:/repo:ro" -v "$W/app:/out" --entrypoint /opt/hermes/.venv/bin/python3 "$image" /repo/test/computer.py render /repo/catalog/hermes/manifest.yaml /out
 docker run --rm --network none -v "$N-c:/v" --entrypoint chown "$image" 10000:10000 /v
 
-# As much as the manifest gives it, in bytes.
-limit=$(($(sed -n '/^    computer:/,/^    [a-z]*:$/s/.*limits: {memory: \([0-9]*\)Mi}.*/\1/p' catalog/hermes/manifest.yaml) * 1048576))
+# As much as the manifest gives it: processors, and memory in bytes.
+read -r cpus limit < <(sed -n '/^    computer:/,/^    [a-z]*:$/s/.*limits: {cpu: "\([0-9]*\)", memory: \([0-9]*\)Mi}.*/\1 \2/p' catalog/hermes/manifest.yaml)
+limit=$((limit * 1048576))
 host=${SITE#*://}; host=${host%%/*}
 docker run -d --runtime runsc --name "$N-computer" --network "$NET" --add-host inside.example.com:10.0.0.7 ${SITE_IP:+--add-host "$host:$SITE_IP"} \
-  --memory "$limit" -e COMPUTER_MEMORY="$limit" --shm-size 1g --user 10000:10000 --cap-drop ALL --security-opt no-new-privileges \
+  --cpus "$cpus" --memory "$limit" -e COMPUTER_MEMORY="$limit" --shm-size 1g --user 10000:10000 --cap-drop ALL --security-opt no-new-privileges \
   -e HOME=/opt/data -e PATH=/opt/data/.cell/bin:/opt/hermes/.venv/bin:/usr/local/bin:/usr/bin:/bin -e PLAYWRIGHT_BROWSERS_PATH=/opt/data/.cell/browsers \
   -v "$N-c:/opt/data" -v "$W/computer:/run/cell/computer:ro" -v "$W/keys:/etc/computer:ro" --entrypoint /run/cell/computer "$image" >/dev/null
 at=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$N-computer")
 # As in a cell, it knows no name of the internet: only its computer does.
-docker run -d --runtime runsc --name "$N-assistant" --network "$NET" --dns 127.0.0.1 --add-host "computer:$at" --memory 2g \
+docker run -d --runtime runsc --name "$N-assistant" --network "$NET" --dns 127.0.0.1 --add-host "computer:$at" --cpus "$cpus" --memory 2g \
   --env-file "$W/app/env" -e CELL_COMPUTER_LOGIN="$login" -e CELL_COMPUTER_KNOWN="$(cat "$W/keys/host.pub")" \
   -v "$W/app/etc/cell:/etc/cell:ro" -v "$PWD/test/computer.py:/computer.py:ro" -v "$N-a:/opt/data" --entrypoint /bin/sh "$image" /etc/cell/start.sh >/dev/null
 py() { docker exec "$N-assistant" /opt/hermes/.venv/bin/python3 "$@"; }

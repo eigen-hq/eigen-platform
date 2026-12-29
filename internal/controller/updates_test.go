@@ -284,7 +284,7 @@ func TestAssistantForm(t *testing.T) {
 	retagged := older("retagged", tag)
 	both := older("both", func(a *cellv1.App) { tag(a); a.Spec.Version = "1.0.1" })
 	// The room somebody gave one stays.
-	current.Spec.Source.Image.Resources.Limits = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("4Gi")}
+	current.Spec.Source.Image.Resources.Limits[corev1.ResourceMemory] = resource.MustParse("4Gi")
 	c := fakeClient(first, current, paused, behind, retagged, both)
 	u := &Updater{Client: c, Reader: c, Catalog: catalog.FS}
 	changes := func(at time.Time) map[string]*cellv1.ChangeRequest {
