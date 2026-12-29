@@ -6535,7 +6535,7 @@ paths:
     get:
       operationId: listInbox
       x-brief:
-        keep: [count, items.id, items.kind, items.title, items.app, items.appTitle, items.by.name, items.at, items.due, later.id, later.kind, later.title, later.app, later.appTitle, later.later, unreached]
+        keep: [count, apps, items.id, items.kind, items.title, items.app, items.appTitle, items.by.name, items.at, items.due, later.id, later.kind, later.title, later.app, later.appTitle, later.later, unreached]
         whole: listInbox
         long: true
       x-asked: >-
@@ -16745,7 +16745,18 @@ components:
       additionalProperties: false
       required: [count, items, later, unreached]
       properties:
-        count: {type: integer, description: "How many items wait now: the length of items."}
+        count: {type: integer, description: "How many items wait now, everywhere: the length of items."}
+        apps:
+          type: array
+          description: "How many of them wait in each app. Take a number for one app from here, never count or add up."
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, title, count]
+            properties:
+              app: {type: string}
+              title: {type: string}
+              count: {type: integer}
         items: {type: array, description: "What waits now: the urgent first, what can wait longest last, and the newest first among them.", items: {$ref: "#/components/schemas/InboxItem"}}
         later: {type: array, description: "What you put off, until its time.", items: {$ref: "#/components/schemas/InboxItem"}}
         unreached:

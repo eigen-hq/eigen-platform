@@ -68,6 +68,9 @@ func TestWhatWaitsInApps(t *testing.T) {
 	if !slices.Equal(titles, []string{"Answer Mrs Koch", "Send the offer to Berger", "Ask Weber how it went"}) || len(field(body, "unreached").([]any)) != 0 {
 		t.Fatalf("the admin's: %v %v", titles, body)
 	}
+	if in := field(body, "apps"); field(body, "count") != 3.0 || field(nth(in, 0), "app") != "service" || field(nth(in, 0), "count") != 1.0 || field(nth(in, 1), "title") != "Eigen CRM" || field(nth(in, 1), "count") != 2.0 {
+		t.Errorf("how many wait in each app: %v", in)
+	}
 	offer, yes := items["Send the offer to Berger"], nth(field(items["Send the offer to Berger"], "actions"), 0)
 	if field(offer, "kind") != "app" || field(offer, "app") != "crm" || field(offer, "appTitle") != "Eigen CRM" || field(offer, "uid") != "proposal/12" || field(offer, "priority") != 5.0 ||
 		field(offer, "due") != "2026-12-28T11:00:00Z" || field(offer, "url") != "https://crm.example-apps.com/to/proposal/12" || field(offer, "why") != "It was finished yesterday." || field(field(offer, "by"), "kind") != "app" {
