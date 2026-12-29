@@ -21,6 +21,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -61,7 +62,7 @@ type assistantSignin struct {
 const signinState = "signin/"
 
 type myAssistant struct {
-	// State: off, starting, running, paused, stopped (an admin switched
+	// State: off, waiting (for room), starting, running, paused, stopped (an admin switched
 	// assistants off), noAddress (its person reads mail nowhere), signedOut,
 	// failed or removing.
 	State string `json:"state"`
@@ -197,7 +198,7 @@ func (s *Server) installing(ctx context.Context, username string) (string, error
 
 // installingApp is the app cr installs while it is not done yet, or "".
 func installingApp(cr *cellv1.ChangeRequest) string {
-	if cr == nil || cr.Status.Phase.Ended() {
+	if cr == nil || cr.Status.Phase.Ended() || cr.Spec.Approval.Decision == "Rejected" {
 		return ""
 	}
 	return cr.Spec.App
@@ -217,6 +218,50 @@ func (s *Server) lastInstall(ctx context.Context, username string) (*cellv1.Chan
 		}
 	}
 	return last, nil
+}
+
+// waitsForRoom tells whether the install cr waits until a machine has room.
+func waitsForRoom(cr *cellv1.ChangeRequest) bool {
+	return cr.Status.Phase == cellv1.RunPending && cr.Status.Code == cellv1.CodeNoRoom
+}
+
+// letAssistantGo ends the installs of username's assistant that have not begun
+// yet: one that waits for room would start on its own long after its person
+// changed their mind, or left (E-1656).
+func (s *Server) letAssistantGo(ctx context.Context, c *Caller, username string) error {
+	var crs cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &crs); err != nil {
+		return err
+	}
+	for i := range crs.Items {
+		name := crs.Items[i].Name
+		var app string
+		err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+			cr := &cellv1.ChangeRequest{}
+			if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, cr); err != nil {
+				return client.IgnoreNotFound(err)
+			}
+			app = ""
+			if cr.Spec.Action != "install" || cr.Spec.Requester.Name != username || !strings.HasPrefix(cr.Spec.App, cell.AssistantAccountPrefix) ||
+				cr.Spec.Approval.Decision == "Rejected" || cr.Status.Phase != "" && cr.Status.Phase != cellv1.RunPending {
+				return nil
+			}
+			app = cr.Spec.App
+			cr.Spec.Approval.Decision, cr.Spec.Approval.By, cr.Spec.Approval.ByID, cr.Spec.Approval.At = "Rejected", c.Username, c.ID, &metav1.Time{Time: s.now()}
+			return s.Kube.Update(ctx, cr)
+		})
+		if err != nil {
+			return err
+		}
+		if app == "" {
+			continue
+		}
+		affects(ctx, "change/"+name)
+		if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+app); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
+			return identityError(err)
+		}
+	}
+	return nil
 }
 
 // assistantUnavailable says why nobody can switch an assistant on now.
@@ -300,6 +345,16 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		}
 		if out.App = installingApp(cr); out.App != "" {
 			out.State, out.Why, out.Changing = "starting", "It starts, which takes a few minutes the first time. It writes you as soon as it runs.", true
+			if waitsForRoom(cr) {
+				var called struct {
+					Title string `json:"title"`
+				}
+				if cr.Spec.Patch != nil {
+					_ = json.Unmarshal(cr.Spec.Patch.Raw, &called)
+				}
+				out.Name = called.Title
+				out.State, out.Why, out.Changing = "waiting", strings.TrimPrefix(cr.Status.Message, "Waits for room. ")+" An admin can make room under Machines.", false
+			}
 			return out, nil
 		}
 		// Its install failed before there was an app: say why.
@@ -831,6 +886,9 @@ func (s *Server) removeMyAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 		return err
 	}
 	if a == nil {
+		if err := s.letAssistantGo(ctx, c, c.Username); err != nil {
+			return err
+		}
 		w.WriteHeader(http.StatusNoContent)
 		return nil
 	}

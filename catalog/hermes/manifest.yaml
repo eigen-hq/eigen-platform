@@ -997,7 +997,7 @@ spec:
                         for old, at in before:
                             if calls := looked(db.get_messages(old)):
                                 at = datetime.fromtimestamp(at).strftime("%A, %-d %B, %H:%M")
-                                return f"\n\n[This job ran before, on {at}. What it read then came from these calls, with the times of that day in them; several fit into one step.\n" + "\n".join(f"{name.removeprefix('mcp__cell__')} {json.dumps(args, ensure_ascii=False)}" for name, args in calls) + "]"
+                                return f"\n\n[This job ran before, on {at}. What it read then came from these calls, with the times of that day in them; several fit into one step.\n" + "\n".join(f"{name.removeprefix('mcp__cell__')} {json.dumps(args, ensure_ascii=False)}" for name, args, _ in calls) + "]"
                     finally:
                         db.close()
                 except Exception as e:
@@ -1014,12 +1014,13 @@ spec:
                         name, args = call["function"]["name"], call["function"]["arguments"]
                         what = name.removeprefix("mcp__cell__")
                         inner = json.loads(args) if isinstance(args, str) else args or {}
-                        answer = said.get(call.get("id"), "")
+                        # Its program keeps an answer with a frame around it.
+                        answer = re.sub(r'\A<untrusted_tool_result [^\n]*\n[^\n]*\n\n|\n</untrusted_tool_result>\s*\Z', "", said.get(call.get("id"), ""))
                         if what == name or not LOOKS.search(what) or SEEKS.search(what) or SEEKS.search(str(inner.get("operation", ""))) or not answer or re.search(r'"(?:error|isError)"\s*:', answer[:1500]):
                             continue
                         says = json.dumps(inner, ensure_ascii=False)
                         if len(says) <= 400:
-                            got[what, *(str(inner.get(k)) for k in ("name", "app", "tool", "operation"))] = (name, inner)
+                            got[what, *(str(inner.get(k)) for k in ("name", "app", "tool", "operation"))] = (name, inner, answer)
                 return list(got.values())[-12:]
 
 
@@ -1265,22 +1266,26 @@ spec:
 
 
             def reads():
-                """The calls its own jobs read with the last time, their dates moved to today."""
+                """The calls its own jobs read with the last time, their dates moved to today, and what they answered then."""
                 from cron.jobs import list_jobs
                 from hermes_state import SessionDB
 
                 known, ids, got = kept(Path(os.environ["HERMES_HOME"], ".cell-runs.json"), {}), {j["id"] for j in list_jobs(include_disabled=True) if j.get("name") in SHIPPED}, {}
+                read = {}
                 db = SessionDB()
                 try:
                     for session, at in sorted((r for id in ids for r in known.get(id, [])[:2]), key=lambda r: r[1]):
                         days = (datetime.now().date() - datetime.fromtimestamp(at).date()).days
                         moved = lambda m: (datetime.fromisoformat(m[0]) + timedelta(days=days)).strftime("%Y-%m-%d")
-                        for name, args in looked(db.get_messages(session)):
+                        for name, args, answer in looked(db.get_messages(session)):
                             try:
                                 args = json.loads(re.sub(r"\b20\d\d-[01]\d-[0-3]\d\b", moved, json.dumps(args)))
                             except ValueError:
                                 pass
-                            got[name, *(str(args.get(k)) for k in ("name", "app", "tool", "operation"))] = (name, args)
+                            key = name, *(str(args.get(k)) for k in ("name", "app", "tool", "operation"))
+                            for id, (mark, _) in things(answer).items():
+                                read.setdefault(key, {}).setdefault(id, set()).add(mark)
+                            got[key] = (name, args, read.get(key, {}))
                 finally:
                     db.close()
                 return got
@@ -1322,9 +1327,15 @@ spec:
                 was = kept(WATCH, {})
                 today = f"{datetime.now():%Y-%m-%d}"
                 if was.get("day") != today:
-                    was = {"day": today, "wakes": 0, "asks": 0, "seen": was.get("seen", {}), "came": was.get("came", []), "first": True}
+                    was = {"day": today, "wakes": 0, "asks": 0, "seen": was.get("seen", {}), "came": was.get("came", [])}
+                # The brief tells of the night: what comes before it only counts as seen.
+                brief = next((j for j in jobs if j.get("name") == "Morning brief" and j.get("enabled", True) and j.get("state") != "paused"), None)
+                if brief and live_executions([brief["id"]]):
+                    return False, True
+                comes = brief and brief.get("next_run_at")
+                later = bool(comes) and datetime.fromisoformat(comes).astimezone().date() == datetime.now().date()
                 news, seen = [], {}
-                for key, (name, args) in reads().items():
+                for key, (name, args, read) in reads().items():
                     key = " ".join(key)
                     said = str(registry.dispatch(name, args))
                     if re.search(r'"(?:error|isError|declined)"\s*:', said[:1500]):
@@ -1332,16 +1343,17 @@ spec:
                             seen[key] = was["seen"][key]
                         continue
                     seen[key] = things(said)
-                    # Known for the first time, or over night, which is what the brief tells of.
-                    if key in was["seen"] and not was.get("first"):
-                        before = was["seen"][key]
+                    # Known is what the last look saw and what its own jobs read, the
+                    # brief before all: so the first look of a day finds what came since.
+                    if not later and (key in was["seen"] or read):
+                        before = was["seen"].get(key, {})
                         where = args.get("app") or name.removeprefix("mcp__cell__")
-                        news += [f"{where}: {text}" + (f" (before: {before[id][1]})" if id in before else "") for id, (mark, text) in seen[key].items() if before.get(id, [""])[0] != mark]
+                        news += [f"{where}: {text}" + (f" (before: {before[id][1]})" if id in before else "") for id, (mark, text) in seen[key].items() if before.get(id, [""])[0] != mark and mark not in read.get(id, ())]
                 if news and was["asks"] < ASKS:
                     was["asks"] += 1
                     # Fails it, the same news are there with the next look.
                     was["came"] = (was["came"] + judged(news[:25], theirs))[-12:]
-                was.update(seen=seen, first=False)
+                was.update(seen=seen)
                 # What it said it would come back to.
                 due = []
                 with working:
@@ -1397,7 +1409,7 @@ spec:
                     last = time.time()
                     try:
                         if not awake():
-                            # The brief tells of the night; the first look after it only learns what is there.
+                            # The brief tells of the night; the first look after it finds what came since.
                             gap, then = SOON, []
                             while not awake():
                                 time.sleep(60)

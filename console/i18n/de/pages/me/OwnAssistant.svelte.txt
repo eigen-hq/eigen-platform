@@ -34,6 +34,9 @@ saving its quiet hours
 Yours, for everything at work
   Deiner, für alles bei der Arbeit
 
+It waits for room
+  Er wartet auf Platz
+
 It starts
   Er startet
 
@@ -192,6 +195,9 @@ starting it again
 
 pausing it
   das Pausieren
+
+Cancelling …
+  Wird abgebrochen …
 
 Where I write you
   Wohin ich dir schreibe

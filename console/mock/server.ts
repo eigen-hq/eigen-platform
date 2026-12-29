@@ -285,7 +285,7 @@ function ownView(): Own {
   }
   const limit = Math.min(ownLimit ?? ownSettings.limit, ownSettings.limit);
   const state = own.state === "removing" ? own.state : ownSettings.off ? "stopped" : own.paused ? "paused" : !reads ? "noAddress" : own.state === "stopped" || own.state === "paused" ? "running" : own.state;
-  const why = { stopped: "An admin switched assistants off for this cell. Its memory stays; it starts again when they switch them on.", paused: "It does nothing and answers no mail until you start it again. Its memory stays.", noAddress: "It talks to you by mail, and I do not know where you read yours. Tell me, and it is back within a minute or two. Its memory stays.", starting: "It starts, which takes a few minutes the first time. It writes you as soon as it runs.", removing: "It is being removed with its memory." } as Record<string, string>;
+  const why = { stopped: "An admin switched assistants off for this cell. Its memory stays; it starts again when they switch them on.", paused: "It does nothing and answers no mail until you start it again. Its memory stays.", noAddress: "It talks to you by mail, and I do not know where you read yours. Tell me, and it is back within a minute or two. Its memory stays.", starting: "It starts, which takes a few minutes the first time. It writes you as soon as it runs.", removing: "It is being removed with its memory.", waiting: "It needs 896 MB of memory, and no machine has more than 200 MB free. It starts by itself once there is room. An admin can make room under Machines." } as Record<string, string>;
   return { ...own, state, why: why[state], needsAddress: state === "noAddress" || undefined, limit, maxLimit: ownSettings.limit, reached: own.spent >= limit };
 }
 // What their assistant does by itself, remembers and has as files (E-1615).
@@ -345,6 +345,8 @@ function ownAnswer(method: string, d: string | undefined, body: Record<string, u
   if (method === "POST" && d === "signin") {
     if (own.state === "off") own = { ...own, state: "starting", name: ownName, app: `assistant-${me.username}`, address: `assistant-${me.username}@${domain}`, since: new Date().toISOString(), spent: 0 };
     else own = { ...own, state: "starting" };
+    // One called Waits finds no room.
+    if (ownName === "Waits") own = { ...own, state: "waiting", address: undefined, since: undefined };
     setTimeout(() => own.state === "starting" && (own = { ...own, state: "running", spent: 0.37, update: "ready" }), 8000);
     return ownView();
   }

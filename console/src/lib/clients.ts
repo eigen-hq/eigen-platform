@@ -412,6 +412,7 @@ export function names(list: string[]): string {
 type Own = components["schemas"]["MyAssistant"]["state"];
 const OWN: Record<Own, string> = {
   off: "Let your assistant work in your name.",
+  waiting: "Your assistant waits for room.",
   starting: "Your assistant is starting.",
   running: "Your assistant works in your name.",
   paused: "Your assistant is paused.",

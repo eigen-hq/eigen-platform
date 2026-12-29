@@ -9,7 +9,7 @@ KEY = "key-of-this-test-123"
 BY_HAND = "Your person started this just now and waits for the result, also when nothing is new, nothing is open or they heard it before. [SILENT] would leave them without an answer."
 VALUES = {
     "app.version": "", "assistant.timeZone": "Europe/Berlin", "assistant.allowed": "lea@example.test", "assistant.person": "lea@example.test",
-    "assistant.personName": "Lea", "assistant.briefCron": "0 7 * * 1-5", "assistant.dayCron": "0 11,14 * * 1-5", "assistant.name": "Mika", "assistant.language": "de",
+    "assistant.personName": "Lea", "assistant.briefCron": "0 0 * * *", "assistant.dayCron": "0 11,14 * * 1-5", "assistant.name": "Mika", "assistant.language": "de",
     "assistant.mcpUrl": "http://127.0.0.1:9998/mcp", "mail.username": "mika@example.test", "mail.host": "127.0.0.1", "mail.imapPort": "9993",
     "mail.port": "9465", "models.openaiUrl": "http://127.0.0.1:9999/v1", "cell.domain": "example.test",
     "computer.host": "computer", "computer.port": "2222", "computer.user": "user",
@@ -302,9 +302,18 @@ def alone(*_):
         time.sleep(1)
         if jobs()["Through the day"].get("last_run_at") != ran:
             break
-    nudge(), time.sleep(12)  # what is there is known
+    # The very first look finds the mail that led to it, and not what the job read (E-1656).
+    Model.news = []
+    mails = [*mails, {"id": "m0", "from": "Bank", "subject": "First"}]
+    there_are(mails), nudge()
+    for _ in range(40):
+        time.sleep(1)
+        if Model.news:
+            break
+    first = list(Model.news)
+    time.sleep(3)
     Model.calls, Model.news, Model.asked = [], [], ""
-    mails = [{**mails[0], "unread": False}]
+    mails = [{**mails[0], "unread": False}, *mails[1:]]
     there_are(mails), nudge(), nudge()
     time.sleep(15)
     read = list(Model.news)
@@ -343,6 +352,7 @@ def alone(*_):
     back = Model.asked
     return [
         ("it comes back to what it took on", "within a year" in vague and "needs then" in past and "ask Weber whether the offer fits" in back, (vague, past, back[-1500:])),
+        ("the first look finds what led to it, and nothing it read before", len(first) == 1 and "First" in first[0] and "Hello" not in first[0], first),
         ("a mail they only read is no news", read == [], read),
         ("news not worth it starts nothing", len(Model.news) >= 1 and "Sale" in Model.news[0] and "just came" not in idle, (Model.news, idle)),
         ("what is worth it starts it, once", "just came" in woke and "Wednesday?" in woke and "Sale" not in woke.split("just came")[1] and asked == 2, (woke, asked)),
