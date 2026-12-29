@@ -24,7 +24,21 @@
     went = true;
     toClipboard(value).then(() => (refused = false), () => (refused = true));
   }
+  // Microsoft ends this sign-in at localhost, in every company: the client it
+  // belongs to knows no address of ours (E-1740). So the person carries it over.
   let address = $state("");
+  const SAMPLE = "localhost/?code=1.AXkA8f…";
+  let field = $state<HTMLInputElement>();
+  const came = (a: string) => /[?&](code|error)=/.test(a);
+  const bring = () => ongive({ address: address.trim() });
+  async function paste() {
+    try {
+      address = await navigator.clipboard.readText();
+    } catch {
+      return field?.focus(); // the browser wants it pasted by hand
+    }
+    if (came(address)) bring();
+  }
   let tenant = $state(""), client = $state(""), secret = $state("");
   let admin = $state("");
   let key = $state<{ name: string; text: string }>();
@@ -90,13 +104,14 @@
     {:else if c.way === "link"}
       <div class="ds-b first"><b>Sign in with a link</b><span>You need to be an administrator of your company at Microsoft.</span></div>
       <ol class="steps">
-        <Step n={1} state={went ? "done" : "now"} title="Sign in at Microsoft" note="At the end your browser says that it cannot reach the page. That is right.">
+        <Step n={1} state={went ? "done" : "now"} title="Sign in at Microsoft" note="After the sign-in that tab shows an error page. That is right: leave it open.">
           <div class="act"><a class="b" class:p={!went} href={c.link} target="_blank" rel="noopener noreferrer" onclick={() => (went = true)}>Open Microsoft<Icon name="go" size={12} /></a></div>
         </Step>
-        <Step n={2} state={went ? "now" : "later"} title="Copy the address of that page" note="All of it, from the line at the top of your browser. It begins with http://localhost." always>
-          <form class="frm" onsubmit={(e) => (e.preventDefault(), ongive({ address: address.trim() }))}>
-            <input bind:value={address} aria-label="The address of that page" placeholder="http://localhost/?code=…" autocomplete="off" spellcheck="false" />
-            <div class="acts"><button class="b" class:p={went} disabled={busy || !address.trim()}>{busy ? "One moment …" : "Continue"}</button></div>
+        <Step n={2} state={went ? "now" : "later"} title="Paste the address of the error page" note={went ? "Click the address line of that tab, copy all of it and paste it here." : ""}>
+          <div class="tab" aria-hidden="true"><div class="bar"><i></i><i></i><i></i><span>{SAMPLE}</span></div><p>This page cannot be reached</p></div>
+          <form class="frm" onsubmit={(e) => (e.preventDefault(), bring())}>
+            <input bind:this={field} bind:value={address} onpaste={() => setTimeout(() => came(address) && bring())} aria-label="The address of the error page" autocomplete="off" spellcheck="false" />
+            <div class="acts">{#if address.trim()}<button class="b p" disabled={busy}>{busy ? "One moment …" : "Continue"}</button>{:else}<button type="button" class="b p" disabled={busy} onclick={paste}><Icon name="copy" size={14} />Paste the address</button>{/if}</div>
           </form>
         </Step>
       </ol>
@@ -165,6 +180,47 @@
     font-weight: 600;
     letter-spacing: 0.12em;
     user-select: all;
+  }
+  /* The tab at Microsoft, so that nobody takes this page's own address. */
+  .tab {
+    max-width: 420px;
+    margin-bottom: 12px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    overflow: hidden;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px;
+  }
+  .bar i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--line);
+  }
+  .bar span {
+    flex: 1;
+    min-width: 0;
+    margin-left: 6px;
+    padding: 5px 12px;
+    border-radius: 99px;
+    outline: 2px solid var(--focus);
+    color: var(--ink);
+    font-size: var(--t-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tab p {
+    margin: 0;
+    padding: 14px 12px 20px;
+    text-align: center;
+    font-size: var(--t-sm);
+    color: var(--mute);
   }
   .small {
     font-size: var(--t-sm);

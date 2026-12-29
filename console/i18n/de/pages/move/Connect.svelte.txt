@@ -130,20 +130,26 @@ You need to be an administrator of your company at Microsoft.
 Sign in at Microsoft
   Bei Microsoft anmelden
 
-At the end your browser says that it cannot reach the page. That is right.
-  Am Ende meldet dein Browser, dass er die Seite nicht erreicht. Das soll so sein.
+After the sign-in that tab shows an error page. That is right: leave it open.
+  Nach der Anmeldung zeigt der Tab eine Fehlerseite. Das soll so sein, lass ihn offen.
 
 Open Microsoft
   Microsoft öffnen
 
-Copy the address of that page
-  Adresse der Seite kopieren
+Paste the address of the error page
+  Adresse der Fehlerseite hier einfügen
 
-All of it, from the line at the top of your browser. It begins with http://localhost.
-  Die ganze Adresse aus der Zeile oben im Browser. Sie beginnt mit http://localhost.
+Click the address line of that tab, copy all of it and paste it here.
+  Klicke in die Adresszeile dieses Tabs, kopiere alles und füge es hier ein.
 
-The address of that page
-  Die Adresse der Seite
+This page cannot be reached
+  Diese Seite ist nicht erreichbar
+
+The address of the error page
+  Die Adresse der Fehlerseite
+
+Paste the address
+  Adresse einfügen
 
 That does not work either?
   Das geht auch nicht?

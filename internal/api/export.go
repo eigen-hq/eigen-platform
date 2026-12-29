@@ -1325,7 +1325,7 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 		}
 	}
 	p("\n## Bring it up on another cell\n\n")
-	p("1. Install a cell with the installer at https://github.com/eigen-hq/eigen-platform and give it the same backup target (`CELL_BACKUP_S3_*`). It finds this folder under `exports/`.\n")
+	p("1. Install a cell (`curl -fsSL %s | bash`) and give it the same backup target (`CELL_BACKUP_S3_*`). It finds this folder under `exports/`.\n", cell.InstallerURL)
 	p("2. In its console open Backups, Bring a cell here, and pick `%s`.\n", folder)
 	p("3. If you downloaded this folder as a zip, unpack it and put it back under `exports/` of the new cell's backup target first, for example with `rclone copy ./%s <target>:<bucket>/exports/%s`.\n", folder, folder)
 	return b.String()
