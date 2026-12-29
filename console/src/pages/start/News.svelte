@@ -11,7 +11,7 @@
   import { ago } from "../../lib/time";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import { named } from "../../lib/change";
+  import { named, titled } from "../../lib/change";
   import { nights } from "../../lib/nights";
   import { byAgent } from "../../lib/weeklog";
   import { downs, lasted, since, sinceWhen, spanned, type Data } from "../start";
@@ -63,7 +63,7 @@
     });
   });
   const ended = $derived(d.changes.filter((c) => c.finishedAt && Date.parse(c.finishedAt) > when.from));
-  const told = (list: typeof ended) => list.map((c) => ({ at: Date.parse(c.finishedAt!), app: logoOf(c.app) ?? { title: title(c.app) }, label: `${named(c, title(c.app))}, ${ago(c.finishedAt, now)}` }));
+  const told = (list: typeof ended) => list.map((c) => ({ at: Date.parse(c.finishedAt!), app: logoOf(c.app) ?? { title: titled(c, title(c.app)), face: !!c.assistantOf }, label: `${named(c, title(c.app))}, ${ago(c.finishedAt, now)}` }));
   const mine = $derived(told(ended.filter(byAgent))), theirs = $derived(told(ended.filter((c) => !byAgent(c))));
   const holes = $derived(broke.map((x) => ({ from: x.from, to: x.to, name: big(x.name), says: x.to ? `down for ${lasted(x.to - x.from)}` : "is down", app: logoOf(x.app) })));
   const off = $derived(broke.reduce((n, x) => n + ((x.to ?? now) - Math.max(x.from, when.from)), 0));
@@ -88,7 +88,7 @@
         { key: "apps", icon: "apps", name: "Apps", href: "/apps", kind: "up", holes, is: holes.some((h) => !h.to) ? (broke.filter((x) => !x.to).length > 1 ? `${broke.filter((x) => !x.to).length} are down` : `${big(broke.find((x) => !x.to)!.name)} is down`) : holes.length ? `${lasted(off)} down` : "never down", tone: holes.length ? "warn" : undefined },
         { key: "agents", icon: "robot", name: "Agents", href: "/changes", kind: "count", at: mine, is: mine.length ? plural(mine.length, "change") : "no change" },
         { key: "people", icon: "team", name: "People", href: "/changes", kind: "count", at: theirs, is: theirs.length ? plural(theirs.length, "change") : "no change" },
-        ...(d.backups ? [{ key: "backups", icon: "backup", name: "Backups", href: "/backups", kind: "marks", marks: copies, is: !copies.length ? "none yet" : late ? "an app is missing" : "complete", tone: late ? "warn" : undefined } as const] : []),
+        ...(d.backups ? [{ key: "backups", icon: "backup", name: "Backups", href: "/backups", kind: "marks", marks: copies, is: !copies.length ? "none yet" : late ? "an app is missing" : "every app is in it", tone: late ? "warn" : undefined } as const] : []),
       ]}
     />
   </div>

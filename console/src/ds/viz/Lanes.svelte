@@ -11,10 +11,11 @@
   import AppIcon from "../AppIcon.svelte";
   import DayMark from "./DayMark.svelte";
 
-  type Hole = { from: number; to?: number; name: string; says: string; app?: { title: string; mark?: Mark } };
+  type Shown = { title: string; mark?: Mark; /** Someone's own assistant. */ face?: boolean };
+  type Hole = { from: number; to?: number; name: string; says: string; app?: Shown };
   type Lane = { key: string; icon: IconName; name: string; is: string; tone?: "warn"; href?: string } & (
     | { kind: "up"; holes: Hole[] }
-    | { kind: "count"; at: { at: number; label: string; app: { title: string; mark?: Mark } }[] }
+    | { kind: "count"; at: { at: number; label: string; app: Shown }[] }
     | { kind: "marks"; marks: { at: number; state: "ok" | "late" | "part"; label: string }[] }
   );
   let { from, now = Date.now(), lanes, label }: { from: number; now?: number; lanes: Lane[]; label: string } = $props();
@@ -26,8 +27,8 @@
   const col = (t: number) => Math.min(n - 1, Math.floor(at(t) * n));
   const down = (holes: Hole[], i: number) => holes.find((h) => i >= col(h.from) && i <= col(h.to ?? now));
   // Logos that would lie on each other become one, with how many it stands for.
-  type Stop = { x: number; app: { title: string; mark?: Mark }; n: number; says: string };
-  function stops(list: { at: number; label: string; app: { title: string; mark?: Mark } }[]): Stop[] {
+  type Stop = { x: number; app: Shown; n: number; says: string };
+  function stops(list: { at: number; label: string; app: Shown }[]): Stop[] {
     const out: Stop[] = [];
     for (const c of [...list].sort((a, b) => a.at - b.at)) {
       const x = Math.min(wide - 12, Math.max(12, at(c.at) * wide)), last = out.findLast((o) => x - o.x < 34);
@@ -57,10 +58,10 @@
     <div class="t" aria-hidden="true">
       {#if l.kind === "up"}
         {#each { length: n } as _, i (i)}{@const h = down(l.holes, i)}<i class="up" class:off={h} style:--k={i / n} title={h ? `${h.name} ${h.says}` : undefined}></i>{/each}
-        {#each l.holes.slice(0, 4) as h (h.from + h.name)}{#if h.app}<span class="lo" style:left="{((col(h.from) + col(h.to ?? now) + 1) / 2 / n) * 100}%" title="{h.name} {h.says}"><AppIcon title={h.app.title} mark={h.app.mark} size={22} /></span>{/if}{/each}
+        {#each l.holes.slice(0, 4) as h (h.from + h.name)}{#if h.app}<span class="lo" style:left="{((col(h.from) + col(h.to ?? now) + 1) / 2 / n) * 100}%" title="{h.name} {h.says}"><AppIcon title={h.app.title} mark={h.app.mark} face={h.app.face} size={22} /></span>{/if}{/each}
       {:else if l.kind === "count"}
         {#each { length: n } as _, i (i)}<i class="c no"></i>{/each}
-        {#each stops(l.at) as o, i (i)}<span class="lo" style:left="{o.x}px" title={o.says}><AppIcon title={o.app.title} mark={o.app.mark} size={24} />{#if o.n > 1}<em>{o.n}</em>{/if}</span>{/each}
+        {#each stops(l.at) as o, i (i)}<span class="lo" style:left="{o.x}px" title={o.says}><AppIcon title={o.app.title} mark={o.app.mark} face={o.app.face} size={24} />{#if o.n > 1}<em>{o.n}</em>{/if}</span>{/each}
       {:else}
         {#each { length: n } as _, i (i)}<i class="c no"></i>{/each}
         {#each l.marks as m (m.at)}<span class="lo" style:left="{at(m.at) * 100}%"><DayMark state={m.state} p={at(m.at)} size={22} title={m.label} /></span>{/each}

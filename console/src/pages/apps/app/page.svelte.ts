@@ -9,7 +9,7 @@ import type { Adaptation } from "../../../lib/adapted";
 import { api, must, type Api } from "../../../lib/api/client";
 import { each } from "../../../lib/api/parts";
 import type { components } from "../../../lib/api/schema";
-import { calls, outage, pausedLine, perDay, purposeName, unused, useLine, workOn } from "../../../lib/apps";
+import { calls, lastWeek, outage, pausedLine, perDay, purposeName, unused, useLine, workOn } from "../../../lib/apps";
 import { headline, obj, open as isOpen, withChange, type Change } from "../../../lib/change";
 import type { Container, Pod } from "../../../lib/container";
 import { speaks } from "../../../lib/speaks";
@@ -224,8 +224,11 @@ export class AppPage {
       ["use", this.admin, async () => (this.use = must(await from.GET("/v0/capabilities")).apps.find((m) => m.app === name)?.use)],
       ["what it is wired to", this.sees, async () => (this.wiring = must(await from.GET("/v0/wiring", { params: { query: { app: name, range: "7d" } } })))],
       ["the last seven days", this.admin, async () => {
-        const u = must(await from.GET("/v0/apps/{name}/usage", { params: { path: { name }, query: { range: "7d" } } }));
-        this.week = { use: perDay(u), down: outage(u), peak: Math.max(0, ...u.points.map((p) => p.memory ?? 0)), limit: u.memoryLimit ?? 0, busy: (u.points.at(-1)?.requests ?? 0) > 0 };
+        const [uses, broke] = await Promise.all([
+          from.GET("/v0/apps/{name}/usage", { params: { path: { name }, query: { range: "7d" } } }),
+          from.GET("/v0/actions", { params: { query: { broke: true, since: lastWeek() } } }),
+        ]), u = must(uses);
+        this.week = { use: perDay(u), down: outage(u, Date.now(), broke.data?.actions), peak: Math.max(0, ...u.points.map((p) => p.memory ?? 0)), limit: u.memoryLimit ?? 0, busy: (u.points.at(-1)?.requests ?? 0) > 0 };
       }],
       ["who gets in", this.sees, async () => {
         const b = must(await from.GET("/v0/boundary"));

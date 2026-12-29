@@ -485,3 +485,39 @@ func TestAssistantWithoutRoom(t *testing.T) {
 		}
 	}
 }
+
+// A change of someone's own assistant says whose it is and, to them and
+// admins, by the name they gave it: also once the assistant is gone.
+func TestAssistantInChanges(t *testing.T) {
+	change := func(name, app, action, patch string) *cellv1.ChangeRequest {
+		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.ChangeRequestSpec{App: app, Action: action, Risk: "low", Requester: cellv1.Requester{Kind: "Human", Name: "tilda"}},
+			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded}}
+		if patch != "" {
+			cr.Spec.Patch = &apiextensionsv1.JSON{Raw: []byte(patch)}
+		}
+		return cr
+	}
+	h := newHarness(t,
+		change("came", "assistant-tilda", "install", `{"title":"Mika","owner":"tilda","assistant":{}}`), change("went", "assistant-tilda", "remove", ""),
+		change("old", "assistant-tom", "remove", ""), change("bot", "assistant-bot", "install", `{"title":"Helper"}`), change("wiki", "wiki", "remove", ""))
+	want := map[string][2]any{"came": {"tilda", "Mika"}, "went": {"tilda", "Mika"}, "old": {"tom", nil}, "bot": {nil, nil}, "wiki": {nil, nil}}
+	for _, role := range []string{"admin", "viewer"} {
+		_, body := h.do("GET", "/v0/changes", role, nil)
+		list, _ := body.([]any)
+		if len(list) != len(want) {
+			t.Fatalf("%s: %v", role, body)
+		}
+		for _, x := range list {
+			w := want[field(x, "name").(string)]
+			if role == "viewer" {
+				w[1] = nil
+			}
+			if field(x, "assistantOf") != w[0] || field(x, "called") != w[1] {
+				t.Errorf("%s reads %v", role, x)
+			}
+		}
+		if _, one := h.do("GET", "/v0/changes/went", role, nil); field(one, "assistantOf") != "tilda" || (field(one, "called") == "Mika") != (role == "admin") {
+			t.Errorf("%s opens %v", role, one)
+		}
+	}
+}
