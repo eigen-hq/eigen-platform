@@ -1,6 +1,3 @@
-Removed apps
-  Entfernte Apps
-
 free{Number.isFinite(fill.days) ? (fill.days >= 730 ? ", enough for years" : `, enough for ${lasts(fill.days)}`) : ""}
   frei{Number.isFinite(fill.days) ? (fill.days >= 730 ? ", das reicht noch Jahre" : `, das reicht noch ${lasts(fill.days)}`) : ""}
 
@@ -10,11 +7,8 @@ does not answer
 ${big(Math.max(0, n.disk - used))} of ${big(n.disk)} free
   ${big(Math.max(0, n.disk - used))} von ${big(n.disk)} frei
 
-{machineName(n.name)}, {big(used)} of {big(n.disk)} used
-  {machineName(n.name)}, {big(used)} von {big(n.disk)} belegt
+{l.few.length} smaller ones
+  {l.few.length} kleinere
 
-Set aside for apps
-  Für Apps reserviert
-
-${t.of.length} small ones
-  ${t.of.length} kleine
+In use
+  Belegt

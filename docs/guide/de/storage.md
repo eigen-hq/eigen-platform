@@ -1,7 +1,7 @@
 ---
 title: "Sehen, wie voll der Speicher ist"
 summary: "Sieh, was Platz braucht, was weg kann, wie lange der Platz reicht, und was die Plattform empfiehlt, wenn es eng wird."
-english: 73bba2bddb10
+english: 93fc90cd2979
 ---
 
 Die Apps speichern ihre Daten auf den Festplatten der Server. Sind sie voll, lässt sich nichts mehr speichern, und Backups scheitern. Deshalb sagt es dir die Plattform früh.
@@ -11,7 +11,7 @@ Die Seite Speicher sehen alle, die die Plattform lesen dürfen. Eine Kopie zu en
 ## Die Seite lesen
 
 1. Öffne Speicher, `https://console.{{domain}}/storage`. Die Überschrift sagt, wie lange der Platz beim jetzigen Wachstum reicht oder dass er knapp wird.
-2. **Was den Platz belegt** zeigt die Festplatte jedes Servers im selben Maßstab und so voll, wie sie ist: Eine doppelt so große Festplatte ist doppelt so groß gezeichnet. Der grüne Block darin ist der Platz, den die Apps belegen. Darunter ist er vergrößert, jede App so groß wie ihr Platz; was entfernte Apps hinterlassen haben, ist grau. Darüber steht, was frei ist und wie lange es reicht. Drück auf eine App, um ihre Dateien und ihre Datenbank zu sehen und sie zu öffnen, auf die Festplatte für System und Programme oder auf den Namen des Servers. Eine gestrichelte Festplatte gehört zu einem Server, der nicht antwortet. Backups liegen außerhalb der Plattform und belegen hier keinen Platz.
+2. **Was den Platz belegt** zeigt die Festplatte jedes Servers im selben Maßstab und so voll, wie sie ist: Eine doppelt so große Festplatte ist doppelt so groß gezeichnet. Der leuchtende Teil ist belegt. Darin stehen die Apps mit ihrem Logo, jede so groß wie ihr Platz; der Rest davon sind System und Programme. Eine Festplatte, die rot leuchtet, wird knapp. Unter jeder Festplatte steht dasselbe als Liste. Drück auf eine App, um ihre Dateien und ihre Datenbank zu sehen und sie zu öffnen, auf **System und Programme** oder auf den Namen des Servers. Eine Festplatte ohne Licht gehört zu einem Server, der nicht antwortet. Backups liegen außerhalb der Plattform und belegen hier keinen Platz.
 3. **Technische Details** führt die Festplatte jedes Servers auf und wie schnell sie voll wird. Der Tab **Server** zeigt deren Zustand, der Tab **Datenbanken** die Datenbanken.
 4. **Wachstum** zeigt, wie voll die Platten heute sind, wie viel jeden Tag dazukommt und wann sie bei diesem Tempo voll sind. **Die letzte Woche** zeigt den Verlauf.
 

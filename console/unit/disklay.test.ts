@@ -3,21 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { components } from "../src/lib/api/schema";
 import { housed } from "../src/pages/storage/housed.ts";
-import { block, closeUp, drawnDisks, layApps, onDisks } from "../src/pages/storage/disklay.ts";
+import { grounds, lying, plan, seen, PAD, RIM, RISE, TURN } from "../src/pages/storage/driveplan.ts";
+import { layApps, onDisks } from "../src/pages/storage/disklay.ts";
 
 type S = components["schemas"];
 const area = (b: { w: number; h: number }) => b.w * b.h;
-
-test("disks are drawn with area as amount, side by side or in columns", () => {
-  const [a, b] = drawnDisks([480, 240], 1020, 170, 20);
-  assert.equal(a!.h, b!.h);
-  assert.ok(Math.abs(area(a!) / area(b!) - 2) < 0.02);
-  const [c, d] = drawnDisks([8000, 4000, 100], 1088, 170, 20);
-  assert.equal(c!.w, d!.w);
-  assert.equal(area(c!) / area(d!), 2);
-  assert.ok(drawnDisks([1, 2, 3, 4], 320, 110, 20).every((x) => x.w === 320));
-  assert.deepEqual(drawnDisks([], 320, 110, 20), []);
-});
 
 test("an app lies on every machine that holds a copy, its objects where the file storage is, and nothing is guessed", () => {
   const nodes = [{ name: "m1", apps: ["chat"] }, { name: "m2", apps: ["files"] }];
@@ -41,9 +31,34 @@ test("the apps up close: as large as what they take, the small ones together", (
   assert.ok(many.every((t) => t.w >= 26 && t.h >= 26));
   assert.equal(many.length - 1 + by(many, "small").of!.length, 61);
   assert.deepEqual(layApps([], 300, 150), []);
-  assert.deepEqual(closeUp([100, 50, 0], [300, 300, 300], 190), [190, 95, 0]);
-  const b = block(50, 200, 400, 100, 60);
-  assert.ok(Math.abs(area(b) - 10000) < 1 && b.h <= 60);
+});
+
+test("every disk is drawn to one scale, and what is in it covers its share", () => {
+  const [a, b, tiny] = grounds([480, 240, 1], 400);
+  assert.ok(Math.abs(area({ w: a!.a, h: a!.b }) / area({ w: b!.a, h: b!.b }) - 2) < 0.01);
+  assert.ok(seen(a!.a + 2 * RIM, a!.b + 2 * RIM, 0).w <= 400 && tiny!.a === 84);
+  const room = (a!.a - 2 * PAD) * (a!.b - 2 * PAD), lies = [{ key: "app:a", value: 60 }, { key: "app:b", value: 40 }];
+  const p = plan(a!.a, a!.b, 480, 240, lies);
+  assert.ok(Math.abs(p.level / (a!.a - 2 * PAD) - 0.5) < 0.001);
+  assert.ok(Math.abs((p.aw * p.ah) / room - 100 / 480) < 0.001);
+  // Whatever stands in it, nothing leaves the lit part or the disk.
+  for (const g of grounds([2000, 480, 40], 300))
+    for (const used of [0, 1, 20, 50, 97, 100, 130])
+      for (const n of [0, 1, 3, 60]) {
+        const q = plan(g.a, g.b, 100, used, Array.from({ length: n }, (_, i) => ({ key: `app:${i}`, value: used / n / (i + 1) })));
+        assert.ok(q.level <= g.a - 2 * PAD + 0.01 && q.aw <= q.level + 0.01 && q.ah <= g.b - 2 * PAD + 0.01, `${g.a} ${used} ${n}`);
+        assert.ok(q.tiles.every((t) => t.x >= -0.01 && t.y >= -0.01 && t.x + t.w <= q.aw + 0.01 && t.y + t.h <= q.ah + 0.01));
+      }
+});
+
+test("what is written on a disk lies on it: the page and the picture share one perspective", () => {
+  const at = (x: number, up: number, z: number) => lying(TURN, x, up, z, 0, 0).slice(7, -1).split(",").map(Number);
+  const [a, b, c, d, x, y] = at(0, 0, 0) as [number, number, number, number, number, number];
+  assert.deepEqual([x, y], [0, 0]);
+  // One step along the disk moves the word as its own first axis does.
+  const right = at(1, 0, 0), front = at(0, 0, 1), up = at(0, 1, 0);
+  assert.ok(Math.abs(right[4]! - a) < 1e-3 && Math.abs(right[5]! - b) < 1e-3 && Math.abs(front[4]! - c) < 1e-3 && Math.abs(front[5]! - d) < 1e-3);
+  assert.ok(Math.abs(up[5]! + Math.cos(RISE)) < 1e-3 && up[4] === 0);
 });
 
 test("a database stands on the machine its app runs on, with everyone who keeps or reads data in it", () => {

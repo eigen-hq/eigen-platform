@@ -60,7 +60,8 @@ Every area of the console is laid out the same (E-1610), so people know where to
 
 - A thing stands in what it stands in: the app in its machine, its files on that machine's disk. What it talks to stands beside it, joined by a line, with the measured number.
 - Sizes are drawn to one scale (`lib/scale.ts`, area is amount) and filled as far as they are full (`Barrel`). The square of the scale and its amount stand in the picture. What would be too small to see is drawn at the least size, with its number.
-- What nobody measured is dashed and empty, never a guess.
+- Depth is real or left out (E-1770): a solid picture is built on `ds/viz/stage.ts`, with its one view, light and materials. Never a skewed box or a gradient that pretends to be a side.
+- What nobody measured is empty and unlit, never a guess.
 - Each part opens its details.
 - Where it gets too much to take in, leave out or put together, but never so far that a part is no longer something people know.
 
