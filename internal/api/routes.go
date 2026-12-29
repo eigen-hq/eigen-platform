@@ -510,6 +510,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/me/assistant/work", RoleNone, s.getAssistantWork},
 		{"POST", "/v0/me/assistant/work/{id}/answer", RoleNone, s.answerAssistantWork},
 		{"DELETE", "/v0/me/assistant/work/{id}", RoleNone, s.removeAssistantWork},
+		{"POST", "/v0/me/assistant/browser", RoleNone, s.takeBrowserRoom},
 		{"GET", "/v0/me/assistant/screen", RoleNone, s.getAssistantScreen},
 		{"PUT", "/v0/me/assistant/screen/{view}", RoleNone, s.takeAssistantScreen},
 		{"GET", "/v0/me/assistant/screen/{view}/picture", RoleNone, s.watchAssistantScreen},

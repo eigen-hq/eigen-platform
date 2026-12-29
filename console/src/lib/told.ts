@@ -291,6 +291,7 @@ export const TOLD: Record<string, string> = {
   runRoutine: "let their assistant start now",
   removeRoutine: "stop what their assistant does by itself",
   addAssistantFile: "give their assistant a file",
+  takeBrowserRoom: "open their assistant's browser",
   takeAssistantScreen: "take over their assistant's screen",
   typeOnAssistantScreen: "work on their assistant's screen",
   deleteAssistantFile: "delete a file of their assistant",

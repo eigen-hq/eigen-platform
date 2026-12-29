@@ -733,6 +733,8 @@ takeAssistantScreen
 takeBackCommandRule
   Remove a rule for commands in {on}
   Remove a rule for commands in the cell
+takeBrowserRoom
+  Open your assistant's browser
 takeMailAgain
   Let mail from outside in again
 takeRight

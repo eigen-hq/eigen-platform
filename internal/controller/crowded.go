@@ -18,17 +18,16 @@ import (
 // nothing else fits, they start there as before.
 var crowded = corev1.Taint{Key: "node-restriction.kubernetes.io/cell-crowded", Effect: corev1.TaintEffectPreferNoSchedule}
 
-// machineUsual is what each machine had in use over 10 minutes: no spike.
-const machineUsual = `avg_over_time(node_memory_working_set_bytes[10m])`
+// machineUsual is what each machine had in use over 3 minutes: no spike, and
+// soon enough that a computer at rest is elsewhere before its next browser
+// (E-1655).
+const machineUsual = `avg_over_time(node_memory_working_set_bytes[3m])`
 
 const (
-	// crowdedFree is how little memory a crowded machine has free, and
-	// crowdedLess by how much another has to have more. A computer with its
-	// browser open takes 800 MB, and the machine stops pods while it still has
-	// 8 % free (kubelet_room in deploy/node.sh), so 1 GB was too late: it
-	// stopped the browser of a computer that had started with 1.4 GB free.
-	crowdedFree int64 = 1536 << 20
-	crowdedLess int64 = 256 << 20
+	// crowdedSpare is what a machine has free beside a browser before it is
+	// crowded, and crowdedLess by how much another has to have more.
+	crowdedSpare int64 = 256 << 20
+	crowdedLess  int64 = 256 << 20
 )
 
 // computersBusy names the computers that did something over 15 minutes: a
@@ -77,10 +76,11 @@ func (h *HealthChecker) spreadByUse(ctx context.Context) error {
 	for i := range nodes.Items {
 		n := &nodes.Items[i]
 		left, known := free[n.Name]
-		short, less := crowdedFree, crowdedLess
+		// One more browser would bring it to where it stops pods.
+		short, less := cell.MemoryLine(n.Status.Capacity.Memory().Value())+cell.BrowserMemory+crowdedSpare, crowdedLess
 		if hasTaint(n, crowded) {
 			// Half as much again, so it does not come and go.
-			short, less = short*3/2, less/2
+			short, less = short*5/4, less/2
 		}
 		errs = append(errs, h.taint(ctx, n, crowded, known && left < short && most-left >= less))
 	}

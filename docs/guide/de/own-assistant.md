@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: 9ad3e842d960
+english: 18b077cecb88
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -18,7 +18,7 @@ Was er findet, hängt davon ab, wo du arbeitest. Er nutzt Mails, Kalender, Aufga
 2. Gib ihm einen Namen oder bleib bei Mika, und klicke auf **Einschalten**. Die Anmeldeseite fragt nach deinem Passwort und dann, ob dein Assistent auf der Plattform für dich handeln darf. Stimme zu.
 3. Du kommst zur Seite zurück, und sie sagt, dass er startet. Ein paar Minuten später schickt er dir eine erste Mail, mit der ersten erledigten Arbeit. Sie kommt von seiner eigenen Adresse: `assistant-`, dein Anmeldename und die Mail-Domain der Plattform. Die Seite zeigt diese Adresse, einen Knopf, der deine Startseite zum Reden öffnet, und **E-Mail schreiben**.
 
-Solange er läuft, braucht er etwa 500 MB Arbeitsspeicher, und bis zu 1,5 GB mehr, solange sein Browser offen ist. Der schließt sich, wenn er zehn Minuten nicht gebraucht wurde. Lässt sich der Knopf nicht drücken, sagt die Seite, warum: Ein Admin hat Assistenten ausgeschaltet, die Plattform hat noch keinen eigenen Mailserver, oder es ist kein KI-Modell eingerichtet.
+Solange er läuft, braucht er etwa 500 MB Arbeitsspeicher, und bis zu 1,5 GB mehr, solange sein Browser offen ist. Der schließt sich, wenn er zehn Minuten nicht gebraucht wurde. Hat ein Server für einen weiteren Browser keinen Platz, sagt der Assistent das und liest Websites so lange ohne ihn. Lässt sich der Knopf nicht drücken, sagt die Seite, warum: Ein Admin hat Assistenten ausgeschaltet, die Plattform hat noch keinen eigenen Mailserver, oder es ist kein KI-Modell eingerichtet.
 
 Damit er dir deinen Tag schicken kann, muss er wissen, wo du Mails liest. Hast du hier kein Postfach und steht in deinem Konto keine Mailadresse, zeigt die Seite zuerst **Sag mir, wo du Mails liest**. Gib deine Adresse ein, dann den Code, der dort ankommt, und schalte den Assistenten ein. Ein eigenes Postfach auf der Plattform, das dir ein Admin einrichtet, geht auch.
 

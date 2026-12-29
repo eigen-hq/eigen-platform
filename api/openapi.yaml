@@ -11223,6 +11223,30 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/browser:
+    post:
+      operationId: takeBrowserRoom
+      x-asked: why does my assistant's browser not open; is there memory for my assistant's browser
+      description: >-
+        Whether the machine of the computer the caller's own assistant works on has memory for
+        its browser now (E-1655), beside those that are open there. If so, the room is kept
+        for three minutes, until the browser is open. The assistant asks before it opens
+        one; asking changes nothing else.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: Whether it may open.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [room, open, elsewhere]
+                properties:
+                  room: {type: boolean, description: "Whether it may open now."}
+                  open: {type: integer, description: "How many other browsers are open on that machine."}
+                  elsewhere: {type: boolean, description: "Whether another machine has the room this one lacks: a computer at rest moves there within a few minutes."}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/me/assistant/screen:
     get:
       operationId: getAssistantScreen
