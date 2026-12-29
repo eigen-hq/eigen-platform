@@ -5,7 +5,7 @@
 # the cluster's DNS: the kubelet never stops those for room.
 # The rest of the platform comes next, the apps (no class, 0) after it, and
 # builds, copies and the speech model last: they wait for room instead of
-# taking it (E-611). Longhorn's instance managers and the ingress are
+# taking it (E-611). Longhorn and the ingress are
 # system-node-critical: when the machine is out of memory all at once, the
 # kernel ends a process before the kubelet acts, whatever the priority. It
 # takes those that asked for little first, but the ones of this class last.

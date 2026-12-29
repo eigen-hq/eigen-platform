@@ -948,6 +948,12 @@ spec:
                   new release is still being built (E-637). It stays on a run that
                   failed for it: the commit watch takes the version again.
                 type: string
+              buildMemory:
+                description: |-
+                  BuildMemory is how much memory, in bytes, its build has to find before
+                  it begins again, since it ran out of half as much (E-1259).
+                format: int64
+                type: integer
               change:
                 description: Change is the latest change the deploy recorded.
                 type: string

@@ -9,7 +9,10 @@
 # with the machine. It and the other parts Longhorn starts itself are
 # system-node-critical instead (E-611): the kubelet admits them on a full
 # machine, never stops them for room, and the kernel takes them last, so a
-# short machine stops an app, never every volume on it.
+# short machine stops an app, never every volume on it. So are the ones the
+# chart starts (E-1259): a pod that just began has no figures yet, and the
+# kubelet stops one of those before all others, whatever its class, unless that
+# is a critical one.
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
@@ -36,14 +39,17 @@ spec:
       priorityClass: null
       disableRevisionCounter: null
     longhornManager:
+      priorityClass: system-node-critical
       resources: {requests: {memory: 96Mi}}
     # Off (E-240): its nginx proxies /v1 of the manager API without a
     # sign-in, so any pod could delete or detach any volume through it.
     longhornUI:
       replicas: 0
     longhornDriver:
+      priorityClass: system-node-critical
       nodeSelector: {node-role.kubernetes.io/control-plane: "true"}
     longhornGlobalManager:
+      priorityClass: system-node-critical
       resources: {requests: {memory: 32Mi}}
       replicas: 1
       nodeSelector: {node-role.kubernetes.io/control-plane: "true"}
