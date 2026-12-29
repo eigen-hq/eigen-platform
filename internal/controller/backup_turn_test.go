@@ -33,14 +33,15 @@ func TestBackupsTakeTurns(t *testing.T) {
 	backup := func(app, reason string, labels map[string]string) string {
 		name := app + "-1"
 		objects = append(objects, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: app, UID: types.UID(app)}, Spec: cellv1.AppSpec{Title: strings.ToUpper(app),
-			Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}}},
+			Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}},
+			Status: cellv1.AppStatus{Conditions: []metav1.Condition{{Type: condReady, Status: metav1.ConditionTrue}}}},
 			&corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Namespace: Namespace(app), Name: app + "-data"}},
 			&cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: name, UID: types.UID(name), Finalizers: []string{backupFinalizer}, Labels: labels}, Spec: cellv1.BackupSpec{App: app, Reason: reason}})
 		return name
 	}
 	batch := map[string]string{cellv1.LabelBatch: "batch-1"}
 	all := []string{backup("crm", cellv1.BackupByHand+"anna, all apps at once", batch), backup("shop", cellv1.BackupByHand+"anna, all apps at once", batch),
-		backup("wiki", "scheduled", nil), backup("chat", preChange, nil), backup("forge", cellv1.BackupByHand+"anna", nil)}
+		backup("wiki", onSchedule, nil), backup("chat", preChange, nil), backup("forge", cellv1.BackupByHand+"anna", nil)}
 	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(objects...).WithStatusSubresource(&cellv1.Backup{}).Build()
 	r := &BackupReconciler{Client: c, Reader: c, ResticImage: "restic:test", Now: func() time.Time { return now }}
 	look := func(names ...string) map[string]string {
@@ -90,6 +91,23 @@ func TestBackupsTakeTurns(t *testing.T) {
 	if got := look("shop-1", "wiki-1"); got["shop-1"] != "Running" || got["wiki-1"] != "waiting for the backup of SHOP" {
 		t.Errorf("after ten minutes %v", got)
 	}
+	// While it waits the app may pause, with a backup of its own, or fall
+	// over: then the schedule's goes, and the next comes once the app runs.
+	for name, change := range map[string]func(*cellv1.App){
+		"paused": func(a *cellv1.App) { a.Spec.Paused = true }, "fell over": func(a *cellv1.App) { a.Status.Conditions[0].Status = metav1.ConditionFalse }} {
+		var app cellv1.App
+		if err := c.Get(ctx, client.ObjectKey{Name: "wiki"}, &app); err != nil {
+			t.Fatal(err)
+		}
+		change(&app)
+		for reason, stays := range map[string]bool{onSchedule: false, preChange: true, cellv1.BackupByHand + "anna": name != "paused"} {
+			b := &cellv1.Backup{Spec: cellv1.BackupSpec{App: "wiki", Reason: reason}, Status: cellv1.BackupStatus{Phase: cellv1.RunPending, Message: inTurn + "CRM"}}
+			if p := (&backupPass{BackupReconciler: r, b: b, app: &app}); p.outdated() == stays {
+				t.Errorf("%s, %s: stays is not %v", name, reason, stays)
+			}
+		}
+	}
+
 	// One that ended lets the next begin at once.
 	if err := c.Get(ctx, client.ObjectKey{Name: "shop-1"}, &shop); err != nil {
 		t.Fatal(err)
@@ -105,15 +123,22 @@ func TestBackupsTakeTurns(t *testing.T) {
 
 // Kubernetes was away for a moment while a database ended its backup: the
 // record says "started" for good. The operator asks the database, and once
-// nothing copied for three minutes it takes the backup again (E-1255).
+// nothing copied for ten minutes it takes the backup again (E-1255).
 func TestBackupWhoseEndGotLost(t *testing.T) {
 	ctx, now := t.Context(), time.Date(2026, 12, 29, 10, 17, 0, 0, time.UTC)
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill", UID: "quill"},
 		Spec: cellv1.AppSpec{Title: "Quill", Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
+	away := 1 // Kubernetes, once more, as the operator lets go of the record.
 	b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-1", UID: "b-1", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill"}}
 	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(targetSecret(), settings("14"), app, b, postgresAt("app-quill", dbCluster, "1Gi", "crypt-20261201t030000")).
 		WithStatusSubresource(&cellv1.Backup{}).
-		WithInterceptorFuncs(interceptor.Funcs{Create: func(ctx context.Context, c client.WithWatch, o client.Object, opts ...client.CreateOption) error {
+		WithInterceptorFuncs(interceptor.Funcs{Delete: func(ctx context.Context, c client.WithWatch, o client.Object, opts ...client.DeleteOption) error {
+			if away > 0 {
+				away--
+				return errAway
+			}
+			return c.Delete(ctx, o, opts...)
+		}, Create: func(ctx context.Context, c client.WithWatch, o client.Object, opts ...client.CreateOption) error {
 			o.SetCreationTimestamp(metav1.NewTime(now))
 			return c.Create(ctx, o, opts...)
 		}}).Build()
@@ -139,7 +164,7 @@ func TestBackupWhoseEndGotLost(t *testing.T) {
 		t.Helper()
 		for end := now.Add(d); !now.After(end); {
 			res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(b)})
-			if err != nil {
+			if err != nil && !errors.Is(err, errAway) {
 				t.Fatal(err)
 			}
 			now = now.Add(max(res.RequeueAfter, time.Second))
@@ -187,6 +212,15 @@ func TestBackupWhoseEndGotLost(t *testing.T) {
 	passes(time.Hour)
 	if !started() {
 		t.Error("the second copy was thrown away too")
+	}
+	pg := copying()
+	pg.Object["status"] = map[string]any{"phase": "completed", "backupId": "20261229T101700", "startedAt": now.Format(time.RFC3339), "stoppedAt": now.Format(time.RFC3339)}
+	if err := c.Update(ctx, pg); err != nil {
+		t.Fatal(err)
+	}
+	passes(time.Minute)
+	if n := len(r.began) + len(r.quiet) + len(r.again); n != 0 {
+		t.Errorf("the operator still remembers %d things of a backup that is over", n)
 	}
 }
 

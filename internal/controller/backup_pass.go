@@ -132,6 +132,7 @@ func (p *backupPass) leave(ctx context.Context) (ctrl.Result, error) {
 				}
 			}
 		}
+		p.forget(p.b.UID)
 		if err := p.release(ctx); err != nil {
 			return ctrl.Result{}, err
 		}
@@ -156,8 +157,7 @@ func (p *backupPass) ended(ctx context.Context) (ctrl.Result, error) {
 	if p.b.Status.Phase != cellv1.RunCompleted && p.b.Status.Phase != cellv1.RunFailed {
 		return ctrl.Result{}, errNext
 	}
-	delete(p.began, p.b.UID)
-	delete(p.again, p.b.UID)
+	p.forget(p.b.UID)
 	if err := p.release(ctx); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -202,8 +202,8 @@ func (p *backupPass) load(ctx context.Context) (ctrl.Result, error) {
 	return ctrl.Result{}, errNext
 }
 
-// drop forgets a backup that still waits while its app goes: the change that
-// removes the app made one already, and one that failed would only alarm.
+// drop forgets a backup that still waits while its app goes or pauses: the
+// change that does it made one already, and one that failed would only alarm.
 func (p *backupPass) drop(ctx context.Context) (ctrl.Result, error) {
 	return ctrl.Result{}, client.IgnoreNotFound(p.Delete(ctx, p.b))
 }
@@ -224,6 +224,9 @@ func (p *backupPass) begin(ctx context.Context) (ctrl.Result, error) {
 	if p.app.Spec.CopyOf != nil {
 		// Its key only reads its original's backups.
 		return p.fail(ctx, "app "+p.app.Name+" is a copy of "+p.app.Spec.CopyOf.App+": the platform keeps no backups of it")
+	}
+	if p.outdated() {
+		return p.drop(ctx)
 	}
 	if why, err := p.turn(ctx); err != nil {
 		return ctrl.Result{}, err
@@ -372,9 +375,11 @@ func (p *backupPass) databaseCopied(ctx context.Context, pg *unstructured.Unstru
 	default:
 		// Once: a copy the question does not find goes on as it did.
 		if !p.again[p.b.UID] && p.lostEnd(ctx, pg) {
+			if err := p.Delete(ctx, pg); client.IgnoreNotFound(err) != nil {
+				return ctrl.Result{}, err
+			}
 			p.again[p.b.UID] = true
-			delete(p.quiet, pg.GetUID())
-			return ctrl.Result{RequeueAfter: time.Second}, client.IgnoreNotFound(p.Delete(ctx, pg))
+			return ctrl.Result{RequeueAfter: time.Second}, nil
 		}
 		// The database starts its backup soon, and ends it within the
 		// ceiling of a copy; past either it goes (E-520).
@@ -503,8 +508,12 @@ func (p *backupPass) retained(ctx context.Context) ([]corev1.EnvVar, error) {
 // packsMissing is what a prune says that misses files at the target.
 const packsMissing = "packs from index missing"
 
-// preChange is the reason of the backup a change takes before it starts.
-const preChange = "pre-change"
+// preChange is the reason of the backup a change takes before it starts,
+// onSchedule that of the usual one.
+const (
+	preChange  = "pre-change"
+	onSchedule = "scheduled"
+)
 
 // damaged tells whether something at the backup target that the app's copies
 // need is gone or not as written, and no copy looked after it since (E-1064):

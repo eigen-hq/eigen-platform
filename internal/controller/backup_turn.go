@@ -66,3 +66,12 @@ func (p *backupPass) turn(ctx context.Context) (string, error) {
 func waitsForTurn(b *cellv1.Backup) bool {
 	return b.Status.Phase == cellv1.RunPending && strings.HasPrefix(b.Status.Message, inTurn)
 }
+
+// outdated tells whether nobody wants the backup any more now that it could
+// start: its app was paused meanwhile, with a backup before, and its database
+// sleeps; or the schedule asked for it, and the app fell over while it waited
+// for its turn. The schedule asks again once the app runs.
+func (p *backupPass) outdated() bool {
+	reason := p.b.Spec.Reason
+	return reason != preChange && p.app.Spec.Paused || (reason == onSchedule || reason == cellv1.BackupRetry) && waitsForTurn(p.b) && !isReady(p.app)
+}

@@ -20,9 +20,9 @@ const (
 	// askEvery is how often it asks.
 	askEvery = 15 * time.Second
 	// lostAfter is how long no copy runs in the database before its end counts
-	// as lost. The archiver lists the target after its copy, which takes
-	// seconds to a minute.
-	lostAfter = 3 * time.Minute
+	// as lost. After its copy the archiver reads every older one's record at
+	// the target, one by one: seconds, or minutes where there are hundreds.
+	lostAfter = 10 * time.Minute
 )
 
 // notCopying is what askBackup ends with when no backup runs in the database.
@@ -48,13 +48,13 @@ func (p *backupPass) lostEnd(ctx context.Context, pg *unstructured.Unstructured)
 	if !errors.As(err, &code) || code.Code != notCopying {
 		// It runs, or nobody can tell.
 		if err == nil {
-			delete(p.quiet, pg.GetUID())
+			delete(p.quiet, p.b.UID)
 		}
 		return false
 	}
-	since, seen := p.quiet[pg.GetUID()]
+	since, seen := p.quiet[p.b.UID]
 	if !seen {
-		p.quiet[pg.GetUID()] = p.now()
+		p.quiet[p.b.UID] = p.now()
 		return false
 	}
 	return p.now().Sub(since) >= lostAfter

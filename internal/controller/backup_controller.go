@@ -39,8 +39,9 @@ type BackupReconciler struct {
 	Now  func() time.Time
 
 	// What the operator remembers of the backups under way, by their UIDs:
-	// when it let one begin, since when a database says it copies and does not,
-	// and which copy it asked for a second time. One worker, so no lock.
+	// when it let one begin, since when its database says it copies and does
+	// not, and whether it asked for that copy a second time. One worker, so no
+	// lock.
 	began, quiet map[types.UID]time.Time
 	again        map[types.UID]bool
 }
@@ -50,6 +51,13 @@ func (r *BackupReconciler) remember() {
 	if r.began == nil {
 		r.began, r.quiet, r.again = map[types.UID]time.Time{}, map[types.UID]time.Time{}, map[types.UID]bool{}
 	}
+}
+
+// forget drops what the operator remembers of a backup that is over.
+func (r *BackupReconciler) forget(uid types.UID) {
+	delete(r.began, uid)
+	delete(r.quiet, uid)
+	delete(r.again, uid)
 }
 
 // hooks runs the app's hooks of when for the backup, each result kept on it.
