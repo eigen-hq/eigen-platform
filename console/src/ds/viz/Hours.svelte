@@ -18,10 +18,10 @@
 
 <style>
   .hours {
-    --lamp: var(--ok);
+    --lamp: color-mix(in oklch, var(--ink) 62%, transparent);
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
+    gap: 8px;
     margin: var(--s4) 0 var(--s2);
   }
   .hours.last {
@@ -32,21 +32,19 @@
   }
   .day {
     display: flex;
-    gap: clamp(1px, 0.3vw, 4px);
+    gap: clamp(1px, 0.2vw, 3px);
   }
   .hours .hour {
     flex: 1;
-    height: 34px;
+    height: 22px;
     border-radius: 2px;
     background: var(--lamp);
-    box-shadow: 0 0 8px color-mix(in oklab, var(--lamp) 45%, transparent);
     transition:
       opacity var(--d2) var(--ease),
       scale var(--d2) var(--ease);
   }
   .hours .hour.out {
     opacity: 0.16;
-    box-shadow: none;
     scale: 1 0.6;
   }
   .hours.over .hour {
