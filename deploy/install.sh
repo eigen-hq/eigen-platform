@@ -432,6 +432,7 @@ first_link /etc/cell/login-shown || found=$?
 if [ "$found" = 2 ] || [ -z "$ui_tty" ]; then
   says Console "https://console.$CELL_DOMAIN"
   says "Start page" "https://start.$CELL_DOMAIN"
+  says Assistant "https://assistant.$CELL_DOMAIN"
 fi
 [ -z "${CELL_INVITED:-}" ] || says Invite "sent to $CELL_ADMIN_EMAIL"
 if [ -f "$recovery" ]; then says Apps "come back one after the other with their data. The console shows them under Backups."

@@ -1460,7 +1460,7 @@ func TestAccessGroups(t *testing.T) {
 		t.Error("accounts is no name of the platform")
 	}
 	var err error
-	for _, sub := range []string{"auth", "console", "start"} {
+	for _, sub := range []string{"auth", "console", "start", "assistant"} {
 		err = k8s.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "fake-" + sub}, Spec: plainSpec(sub)})
 		if !apierrors.IsInvalid(err) || !strings.Contains(err.Error(), "belong to the cell") {
 			t.Errorf("app on the cell's subdomain %s: %v", sub, err)

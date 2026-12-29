@@ -38,7 +38,7 @@ const (
 // answer from the start, also before a new cell's installer comes to the part
 // behind one: CoreDNS takes up to a minute and a half to see a name that comes
 // later, and the mesh's router waited for its own (E-1125).
-var platformHosts = []string{"api", "auth", "console", "mcp", "mesh", "models", "start"}
+var platformHosts = []string{"api", "assistant", "auth", "console", "mcp", "mesh", "models", "start"}
 
 var hostSNI = regexp.MustCompile("HostSNI\\(`([^`]+)`\\)")
 

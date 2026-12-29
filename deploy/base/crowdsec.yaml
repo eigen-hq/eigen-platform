@@ -64,7 +64,7 @@ data:
     pre_eval:
       - filter: >-
           req.Host in ['models.${CELL_DOMAIN}', 'mcp.${CELL_DOMAIN}']
-          || (req.Host in ['api.${CELL_DOMAIN}', 'console.${CELL_DOMAIN}', 'start.${CELL_DOMAIN}'] && req.URL.Path matches '^/v0/agents/[^/]+/a2a(/|$)')
+          || (req.Host in ['api.${CELL_DOMAIN}', 'console.${CELL_DOMAIN}', 'start.${CELL_DOMAIN}', 'assistant.${CELL_DOMAIN}'] && req.URL.Path matches '^/v0/agents/[^/]+/a2a(/|$)')
         apply:
           - DisableBodyInspection()
   # What the platform's API answered to someone signed in is no attack

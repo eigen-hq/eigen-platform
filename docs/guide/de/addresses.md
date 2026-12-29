@@ -1,13 +1,14 @@
 ---
 title: "Die Adressen der Plattform"
 summary: "Alle Adressen dieser Plattform zum Kopieren: Console, Anmeldung, dein Assistent, die API und der Mailserver."
-english: 2feba02c7d42
+english: 89c8ee401b03
 ---
 
 Die Adressen dieser Plattform zum Kopieren.
 
 - Die Console, in der du alles betreust: `https://console.{{domain}}`
 - Die Startseite, auf der alle hier ihre Apps öffnen: `https://start.{{domain}}`
+- Der eigene Assistent, für alle auf einer eigenen Seite: `https://assistant.{{domain}}`
 - Die Anmeldeseite für die Konten: `https://auth.{{domain}}`
 - Dein eigener Assistent (Claude, Claude Code und andere MCP-Clients) verbindet sich mit `https://mcp.{{domain}}/mcp`
 - Die API der Plattform, für Skripte: `https://api.{{domain}}`

@@ -18,7 +18,7 @@ What it finds depends on where you work: it uses the mail, calendar, tasks and f
 
 1. Open **Your assistant**, `https://console.{{domain}}/assistant`, in Settings under **Also yours** (your initials at the top right lead there). Your start page offers it once, too.
 2. Give it a name, or keep Mika, and press **Turn on**. The cell's sign-in page asks for your password, then whether your assistant in the cell may act for you. Agree.
-3. You are back on the page, which says it starts. A few minutes later it sends you a first mail, with the first piece of work already done, from its own address in the cell, `assistant-` followed by your user name at the cell's mail domain. The page shows that address, with a button to talk to it, which opens your start page, and **Write a mail**.
+3. You are back on the page, which says it starts. A few minutes later it sends you a first mail, with the first piece of work already done, from its own address in the cell, `assistant-` followed by your user name at the cell's mail domain. The page shows that address, with a button to talk to it, and **Write a mail**.
 
 While it is on, it takes about 500 MB of the cell's memory, and up to 1.5 GB more while its browser is open, which closes after ten minutes without use. If the button cannot be pressed, the page says why: an admin switched assistants off, the cell has no mail server of its own yet, or no AI model is set up.
 
@@ -27,6 +27,14 @@ It mails you your day, so it needs to know where you read yours. With neither a 
 ## Talk to it
 
 On your start page, write into the line at the top, from your computer or your phone. It answers there, and offers what you may want to say next as something to press. As long as it works in no tool outside the cell, "Connect your tools" stands under the suggestions there (Guide: Connect Gmail, Notion and your other tools). You can close the page meanwhile: the answer waits there, and a phone with notifications on tells you. The paperclip gives it files, 9 MB each at most, such as a contract to sum up or a table to work with. The microphone writes down what you say. The speaker under an answer reads it aloud, with a voice of your own device; without one, the button is not there. **Stop** ends what it is doing. It works on three conversations at once, and the next ones wait their turn. Your conversations with it stand in the list there; nobody else can open them.
+
+It also has a page of its own, `https://assistant.{{domain}}`, with more room. The arrows at the top right of a conversation on your start page open it there. You find the same conversations, and beside them:
+
+- Its computer: you see live what it does, step by step, and take over with one press.
+- Scheduled: what it does by itself: run it now, pause it or remove it.
+- Files: what it made and what you gave it.
+- Memory: what it knows about you and your work: add, correct or delete it.
+- Tools and Settings: the tools it works in, its name, a pause, its limit for the month and your quiet hours.
 
 By mail, write to its address from your own mail, the one your account has, or your mailbox in the cell. It answers in the same thread, each mail under its own subject. What it starts itself, such as a reminder or the morning brief, comes as a mail of its own, and you can simply answer it. It writes you at your mailbox in the cell when you have one, else at the address your account has. Examples:
 

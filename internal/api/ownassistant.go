@@ -94,6 +94,8 @@ type myAssistant struct {
 	Update string `json:"update,omitempty"`
 	// Page is where its person switches it on and sets it up.
 	Page string `json:"page"`
+	// Desk is the address of its own page (E-1710), "" while the cell serves none.
+	Desk string `json:"desk,omitempty"`
 }
 
 // assistantMoney is what assistants may spend and spent this month (E-506).
@@ -479,7 +481,7 @@ func (s *Server) getMyAssistant(w http.ResponseWriter, r *http.Request, c *Calle
 	if err != nil {
 		return err
 	}
-	v.Page = "https://console." + s.Domain + "/assistant"
+	v.Page, v.Desk = "https://console."+s.Domain+"/assistant", s.assistantAt()
 	writeJSON(w, http.StatusOK, v)
 	return nil
 }

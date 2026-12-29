@@ -12808,6 +12808,7 @@ components:
         changing: {type: boolean, description: A change of it is under way.}
         update: {type: string, enum: [ready, running], description: "ready: one installs by itself in the next update window, or now with updateMyAssistantNow. Left out while there is none."}
         page: {type: string, description: Where its person switches it on and sets it up.}
+        desk: {type: string, description: 'Its own page, where its person talks with it, watches its computer and sees its files, what it remembers and what it does by itself (E-1710).'}
     AssistantSettings:
       type: object
       description: The cell's settings for everyone's assistants (E-506).

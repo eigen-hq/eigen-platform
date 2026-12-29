@@ -45,6 +45,13 @@
     const q = new URLSearchParams(location.search);
     const code = q.get("code"), state = q.get("state") ?? "", error = q.get("error"), iss = q.get("iss");
     if (!state.startsWith("tool.") || (!code && !error)) return;
+    // It began on the assistant's own page, which shares this cookie: it ends there (E-1710).
+    if (/(?:^|; )cell_tools=assistant/.test(document.cookie)) {
+      const above = location.hostname.split(".").slice(1).join(".");
+      document.cookie = `cell_tools=; path=/; max-age=0; samesite=lax${above.includes(".") ? `; domain=${above}; secure` : ""}`;
+      location.replace(`https://assistant.${cell}/tools${location.search}`);
+      return new Promise<void>(() => {}); // the page is leaving
+    }
     history.replaceState(null, "", location.pathname);
     document.getElementById("tools")?.scrollIntoView();
     if (error) {
@@ -184,7 +191,7 @@
     {/if}
     {#if wanted && !found.length}
       <p class="small" role="status">{name ? `Not here yet. ${name} can work on its website instead: you sign in there yourself.` : "No tool found"}</p>
-      {#if name}<div><a class="b all" href="https://start.{cell}/ask?say={encodeURIComponent(`Can you work with ${search.trim()} for me, on its website?`)}">Ask {name}</a></div>{/if}
+      {#if name}<div><a class="b all" href="https://assistant.{cell}/?say={encodeURIComponent(`Can you work with ${search.trim()} for me, on its website?`)}">Ask {name}</a></div>{/if}
     {/if}
     {#if keyFor}{@const k = keyFor}
       <form class="frm by" {@attach (f) => (f.scrollIntoView({ block: "center" }), f.querySelector("input")?.focus())} onsubmit={(e) => (e.preventDefault(), connect("key", k.title, { ...k.body, key: key.trim() }))}>

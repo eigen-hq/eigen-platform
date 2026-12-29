@@ -217,7 +217,7 @@ func (s *Server) otherCompanies() *http.Client {
 }
 
 // ownPages are the hosts a platform's own pages have below its domain.
-var ownPages = map[string]bool{"start": true, "console": true, "auth": true, "api": true, "mcp": true}
+var ownPages = map[string]bool{"start": true, "assistant": true, "console": true, "auth": true, "api": true, "mcp": true}
 
 var companyHost = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$`)
 
