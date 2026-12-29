@@ -814,7 +814,23 @@ function offered(c: Cell, p: { name: string; provider: string; baseUrl?: string;
   const maker = (n: string) => n.slice(0, n.lastIndexOf("/") + 1);
   const of = models.models.find((m) => m.name === usual);
   const fast = models.models.find((m) => of && m.kind === "chat" && maker(m.name) === maker(of.name) && m.output! < 5 && m.output! <= of.output! / 4);
-  return { name: p.name, models: models.models, usual: usual || undefined, fast: fast?.name };
+  return { name: p.name, models: models.models, usual: usual || undefined, fast: fast?.name, image: models.models.find((m) => m.kind === "image")?.name, video: models.models.find((m) => m.kind === "video")?.name };
+}
+
+/** Who does what (E-1730), as internal/api/jobs.go has it. */
+function modelJobs(c: Cell): S["ModelJob"][] {
+  const name = (p: S["ModelProviderView"], m: string) => ({ model: p.provider === "cell" ? m : `${p.name}/${m}`, ...(p.provider !== "cell" && { provider: p.name }) });
+  return (["think", "quick", "image", "video"] as const).map((job) => {
+    const way = c.models.ways?.[job];
+    if (way?.models?.length) return { job, automatic: false, share: !!way.share, models: way.models };
+    const models = c.models.providers.flatMap((p) => {
+      if (job === "think" || job === "quick") return [name(p, (job === "quick" && p.fast) || p.model)];
+      const m = p.provider === "openai" && offered(c, p)[job];
+      return m ? [name(p, m)] : [];
+    });
+    const what = job === "video" ? ["None of your AI providers makes videos.", "Connect OpenRouter. One key is enough."] : ["None of your AI providers makes pictures.", "Connect OpenRouter or OpenAI. One key is enough."];
+    return { job, automatic: true, share: false, models, ...(!models.length && { missing: what[0], next: what[1] }) };
+  });
 }
 
 // The open models the platform knows (internal/cell/openmodels.go).
@@ -1079,7 +1095,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   const now = new Date().toISOString();
   // models/usage and mail/revoking are the paths whose second part is no name.
   // models/cell/<name> and models/keys/<name> are the models paths with a name in them.
-  const key = `${method} ${[a, b && (a === "models" || a === "mail" || a === "health" ? b : ":name"), d && (a === "models" && (b === "cell" || b === "keys" || b === "providers") ? ":name" : d), e && a === "context" ? ":id" : e && a === "shared-mailboxes" ? (d === "apps" ? ":app" : ":username") : e, f && ":id"].filter(Boolean).join("/")}`;
+  const key = `${method} ${[a, b && (a === "models" || a === "mail" || a === "health" ? b : ":name"), d && (a === "models" && (b === "cell" || b === "keys" || b === "providers" || b === "jobs") ? ":name" : d), e && a === "context" ? ":id" : e && a === "shared-mailboxes" ? (d === "apps" ? ":app" : ":username") : e, f && ":id"].filter(Boolean).join("/")}`;
   if (method === "DELETE" && a === "me" && b === "assistants" && d) {
     if (!assistants.some((x) => x.id === d)) throw new Refused(404, `assistant "${d}": not found`);
     assistants = assistants.filter((x) => x.id !== d);
@@ -2199,13 +2215,24 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (apiKey) aiSaysNo(baseUrl, apiKey);
       return offered(c, { name: name || provider, provider, baseUrl, model });
     }
+    case "GET models/jobs":
+      return modelJobs(c);
+    case "PUT models/jobs/:name": {
+      const way = body as S["ModelWay"], { [d!]: _, ...ways } = c.models.ways ?? {};
+      return (c.models = { ...c.models, ways: way.models?.length ? { ...ways, [d!]: way } : ways });
+    }
+    case "POST media": {
+      const m = modelJobs(c).find((j) => j.job === body.kind)?.models[0];
+      if (!m) throw new Refused(409, "None of your AI providers makes pictures | Everything else of the AI works on. | Connect OpenRouter or OpenAI. One key is enough. (setModels)", { code: "no-image-ai" });
+      return { id: "made-1", kind: body.kind, state: "done", model: m.model, cost: 0.12, currency: "EUR", type: "image/svg+xml", at: new Date().toISOString(), until: new Date(Date.now() + 7 * 864e5).toISOString() };
+    }
     case "PUT models/routing": {
       const { order, tokensPerHour, longContext } = body as S["ModelRoutingRequest"];
       const providers = order ? order.map((n) => c.models.providers.find((x) => x.name === n)!) : c.models.providers;
       return settle(c, { ...c.models, providers, tokensPerHour, longContext });
     }
     case "DELETE models/providers/:name":
-      return settle(c, { ...c.models, providers: c.models.providers.filter((x) => x.name !== d) });
+      return settle(c, { ...c.models, ways: undefined, providers: c.models.providers.filter((x) => x.name !== d) });
     case "GET models/cell": {
       const main = c.models.providers.filter((p) => p.provider === "cell").map((p) => p.model);
       return c.cellModels.map((m) => ({ ...m, main: main.includes(m.model) }));
@@ -3605,6 +3632,10 @@ export function mock(): Plugin {
           const name = (url.searchParams.get("name") ?? "").split(/[/\\]/).pop()!.trim() || "file";
           state.files[id] = { id, name, mediaType, size: data.length, data };
           return send(201, { id, name, mediaType, size: data.length });
+        }
+        if (/^\/v0\/media\/[^/]+\/file$/.test(path)) {
+          res.setHeader("Content-Type", "image/svg+xml");
+          return res.end(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#dfe7ee"/><path d="M0 300h400v100H0z" fill="#b9c6d2"/><g fill="none" stroke="#1d2a35" stroke-width="7"><circle cx="125" cy="265" r="58"/><circle cx="285" cy="265" r="58"/></g><path d="M125 265l45-90h85l30 90M170 175l40 90h-85M210 265l45-90-8-26h28M155 160h32" fill="none" stroke="#d3322c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
         }
         const file = /^\/v0\/tasks\/([^/]+)\/attachments\/([^/]+)$/.exec(path);
         if (file && req.method === "GET") {

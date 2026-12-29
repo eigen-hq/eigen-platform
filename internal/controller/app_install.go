@@ -397,7 +397,7 @@ func (p *installPass) services(ctx context.Context) (string, error) {
 		for _, m := range p.app.Spec.Needs.Models {
 			names[m.Name] = cell.AppModelName(p.app.Name, m.Name)
 		}
-		p.data["models"] = map[string]any{"url": cell.ModelsURL, "openaiUrl": cell.ModelsURL + "/v1", "secretName": cell.AppModelsSecret, "names": names}
+		p.data["models"] = map[string]any{"url": cell.ModelsURL, "openaiUrl": cell.ModelsURL + "/v1", "mediaUrl": cell.MediaURL, "secretName": cell.AppModelsSecret, "names": names}
 	}
 	if p.app.Spec.Needs.Speech {
 		p.data["speech"] = map[string]any{"url": cell.ModelsURL + "/v1", "secretName": cell.AppModelsSecret,

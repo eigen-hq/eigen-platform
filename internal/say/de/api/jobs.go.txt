@@ -1,0 +1,50 @@
+None of your AI providers makes pictures.
+  Keiner deiner KI-Anbieter erstellt Bilder.
+
+Connect OpenRouter or OpenAI. One key is enough.
+  Verbinde OpenRouter oder OpenAI. Ein Schlüssel reicht.
+
+None of your AI providers makes videos.
+  Keiner deiner KI-Anbieter erstellt Videos.
+
+Connect OpenRouter. One key is enough.
+  Verbinde OpenRouter. Ein Schlüssel reicht.
+
+No AI is connected yet.
+  Es ist noch keine KI verbunden.
+
+Connect a provider.
+  Verbinde einen Anbieter.
+
+There is no job of this name for AI
+  Diese Aufgabe gibt es für die KI nicht
+
+There are thinking, quick work, pictures and videos.
+  Es gibt Denken, schnelle Arbeit, Bilder und Videos.
+
+See who does what.
+  Sieh nach, welches Modell was macht.
+
+This model is not there
+  Dieses Modell gibt es dort nicht
+
+The provider {name} does not list it, or it ended.
+  Der Anbieter {name} führt es nicht oder hat es eingestellt.
+
+Pick one it has.
+  Wähle eins, das er hat.
+
+This model does not do that
+  Dieses Modell kann das nicht
+
+It makes pictures.
+  Es erstellt Bilder.
+
+It makes videos.
+  Es erstellt Videos.
+
+It only helps to search.
+  Es hilft nur bei der Suche.
+
+Pick one for this job.
+  Wähle eins für diese Aufgabe.

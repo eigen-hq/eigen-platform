@@ -32,9 +32,6 @@ The old password of {name} opens nothing any more, but no way to a new one went 
 the password of {name} is replaced
   das Passwort von {name} ist ersetzt
 
-This length does not work
-  Diese Länge geht nicht
-
 A password has 8 to 128 characters here.
   Ein Passwort hat hier 8 bis 128 Zeichen.
 

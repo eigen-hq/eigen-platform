@@ -303,6 +303,9 @@ It may be deleted already.
 It may be old or mistyped.
   Vielleicht ist sie alt, oder ein Tippfehler steckt darin.
 
+It reads and writes text.
+  Es liest und schreibt Text.
+
 It starts with https:// and has no name, password or # in it.
   Sie muss mit https:// beginnen und darf keinen Namen, kein Passwort und kein # enthalten.
 
@@ -412,6 +415,9 @@ None here is called "{name}". It has another name, or was removed.
 // {group}: agents | assistant | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | …
 None here is called {~group}. It has another name, or was removed.
   Keine heißt {group}. Sie hat einen anderen Namen oder wurde entfernt.
+
+None of your providers has it.
+  Keiner deiner Anbieter hat es.
 
 Note
   Notiz
@@ -633,6 +639,9 @@ Support
 
 Switch it on under Your assistant.
   Schalte ihn unter „Dein Assistent“ ein.
+
+Take some out.
+  Entferne einige.
 
 Take them off one of the two.
   Streich die Person von einer der beiden.
@@ -892,6 +901,9 @@ This is too long
 
 This key does not work
   Dieser Schlüssel geht nicht
+
+This length does not work
+  Diese Länge geht nicht
 
 This limit does not work
   Dieses Limit geht nicht
@@ -1369,6 +1381,9 @@ waiting for {~name}
 
 warn
   =
+
+{#madeAtOnce} is the most.
+  Höchstens {madeAtOnce} sind möglich.
 
 {#maxAbout} characters are the most.
   Höchstens {maxAbout} Zeichen sind möglich.

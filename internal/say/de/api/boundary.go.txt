@@ -16,6 +16,9 @@ what {person}'s own app sends
 what {person}'s assistant reads and writes
   was der eigene Assistent von {person} liest und schreibt
 
+what a picture or video is to show
+  was ein Bild oder Video zeigen soll
+
 the knowledge entries it makes searchable, and what the setup was told about the company
   die Einträge im Wissen, die sie durchsuchbar macht, und was bei der Einrichtung über die Firma erzählt wurde
 

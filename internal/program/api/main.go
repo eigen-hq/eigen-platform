@@ -104,6 +104,12 @@ func run(log *slog.Logger) error {
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/", cellapi.Voice(""))
+	// Pictures and films for apps (E-1731), once the API is up.
+	pictures := &door{}
+	pictures.ready.Store(true)
+	mux.Handle("/v1/images/", pictures)
+	mux.Handle("/v1/videos", pictures)
+	mux.Handle("/v1/videos/", pictures)
 	// So does what the apps an admin looks into ask their models (E-777).
 	mux.Handle("POST "+cell.ModelTracesPath, cellapi.ModelTraces(kube, log))
 	speaks := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
@@ -130,7 +136,7 @@ func run(log *slog.Logger) error {
 			log.Error("the page of apps that do not answer stopped", "error", err)
 		}
 	}()
-	if err := serve(ctx, log, cfg, kube, clientset.CoreV1(), ln); err != nil {
+	if err := serve(ctx, log, cfg, kube, clientset.CoreV1(), ln, pictures); err != nil {
 		return err
 	}
 	<-silent
@@ -180,7 +186,7 @@ func (d *door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // Its readiness (/readyz) comes with the setup of the sign-in, or once the
 // identity turns out to be away: then people see the console, which says so
 // and goes on by itself, instead of nothing (E-1056).
-func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.WithWatch, pods corev1client.PodsGetter, ln net.Listener) error {
+func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.WithWatch, pods corev1client.PodsGetter, ln net.Listener, pictures *door) error {
 	front := &door{}
 	srv := &http.Server{Handler: front, ReadHeaderTimeout: 10 * time.Second}
 	served := make(chan error, 1)
@@ -208,6 +214,8 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	s.detection(ctx)
 	handler := platform.Handler()
 	front.api.Store(&handler)
+	makes := platform.MediaDoor()
+	pictures.api.Store(&makes)
 	// The identity side of the API: its login client and the role groups.
 	asked, once := make(chan struct{}), sync.Once{}
 	go func() {
@@ -480,6 +488,7 @@ func (s *setup) wire(cfg *rest.Config) error {
 	p.Catalog, p.OpenAPI = catalog.FS, api.OpenAPI
 	p.APIHost, p.DeviceDir = s.cell.Host("api"), os.Getenv("DEVICE_DIR")
 	p.Promises, p.Notices, p.Breaches, p.Devices, p.Transcripts, p.Notes, p.Usage, p.Actions = s.db, s.db, s.db, s.db, s.db, s.db, s.db, s.db
+	p.Made = s.db
 	p.ContextIndex, p.Attachments, p.Finds, p.Lookups, p.Traffic, p.Traces = s.db, s.db, s.db, s.db, s.db, s.db
 	p.ModelKey = cell.PlatformModelKey(s.secret)
 	if pw := os.Getenv("REGISTRY_PASSWORD"); pw != "" {

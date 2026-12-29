@@ -49,6 +49,9 @@ its context window
 loading the model providers
   das Laden der Anbieter
 
+Providers
+  Anbieter
+
 if it fails
   bei einem Ausfall
 
@@ -66,9 +69,6 @@ Move {host(p)} down
 
 Later in the order
   Später an der Reihe
-
-Thinking
-  Nachdenken
 
 {pretty(s.name)} does quick work{s.less ? ` ${s.less}` : ""}.
   {pretty(s.name)} erledigt schnelle Arbeit{s.less ? ` ${s.less}` : ""}.

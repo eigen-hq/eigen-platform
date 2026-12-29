@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -8,7 +9,9 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -233,6 +236,13 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 			route = append(route, "fast", p.Fast)
 		}
 	}
+	if len(m.Ways) > 0 {
+		ways, err := json.Marshal(m.Ways) // a map's keys come sorted
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		route = append(route, string(ways))
+	}
 	h := sha256.Sum256([]byte(strings.Join(route, " ")))
 	mark := routeMark + hex.EncodeToString(h[:])[:16]
 	conf, err := modelsConfig(m, keys, own.Items, mark)
@@ -378,6 +388,11 @@ type modelsKey struct {
 	traced bool
 }
 
+// jobOf is the job an alias stands for, "" for any other name.
+func jobOf(alias string) string {
+	return map[string]string{cell.ModelAlias: cell.JobThink, cell.FastAlias: cell.JobQuick}[alias]
+}
+
 // appModel renders how the gateway reaches the model an app declared:
 // default and fast for the first provider's, cell-<name> for one the cell
 // runs, <provider>/<model> or a model of the first hosted provider by its
@@ -386,6 +401,9 @@ type modelsKey struct {
 func appModel(target string, m cell.Models, routes map[string]map[string]any, hosted *cell.ModelProvider) (kind any, params map[string]any, ok bool) {
 	provider, model, qualified := strings.Cut(target, "/")
 	alias := target == cell.ModelAlias || target == cell.FastAlias
+	if w := m.Ways[jobOf(target)]; alias && len(w.Models) > 0 {
+		return appModel(w.Models[0].Model, m, routes, hosted)
+	}
 	switch {
 	case strings.HasPrefix(target, cell.LocalModelPrefix):
 		if params = maps.Clone(routes[target]); params == nil {
@@ -466,6 +484,45 @@ func gatewayProvider(p cell.ModelProvider, routes map[string]map[string]any) (an
 	return "anthropic", params
 }
 
+// mediaRoutes are the ways for pictures and films (E-1731), on a port of
+// their own since no model answers there: what an app or a key from outside
+// asks goes to the API with the name of its account, and what the API asks a
+// provider goes there with that provider's key. Only the platform takes the
+// second one: nobody else spends a provider's money past the budget.
+func mediaRoutes(m cell.Models, keys []any) []any {
+	route := func(prefix, rewrite, allow, host string, policies, backend map[string]any) any {
+		policies["apiKey"] = map[string]any{"mode": "strict", "keys": keys}
+		policies["authorization"] = map[string]any{"rules": []any{map[string]any{"allow": allow}}}
+		if rewrite != "" {
+			// The provider's own name as the host: many share one address.
+			policies["urlRewrite"] = map[string]any{"path": map[string]any{"prefix": rewrite}, "authority": map[string]any{"full": strings.TrimSuffix(host, ":443")}}
+		}
+		to := map[string]any{"host": host}
+		if len(backend) > 0 {
+			to["policies"] = backend
+		}
+		return map[string]any{"gateways": []string{"media"}, "matches": []any{map[string]any{"path": map[string]any{"pathPrefix": prefix}}},
+			"policies": policies, "backends": []any{to}}
+	}
+	out := []any{}
+	for _, p := range m.Providers {
+		u, err := url.Parse(p.BaseURL)
+		if p.Provider != cell.ProviderOpenAI || err != nil || u.Host == "" {
+			continue
+		}
+		port, backend := cmp.Or(u.Port(), map[bool]string{true: "443", false: "80"}[u.Scheme == "https"]), map[string]any{}
+		if u.Scheme == "https" {
+			backend["backendTLS"] = map[string]any{}
+		}
+		if p.APIKey != "" {
+			backend["backendAuth"] = map[string]any{"key": p.APIKey}
+		}
+		out = append(out, route("/to/"+p.Name+"/", strings.TrimSuffix(u.Path, "/")+"/", fmt.Sprintf("apiKey.account == %q", cell.PlatformAccount), net.JoinHostPort(u.Hostname(), port), map[string]any{}, backend))
+	}
+	return append(out, route("/v1/", "", fmt.Sprintf("apiKey.account.startsWith(%q) || apiKey.account.startsWith(%q)", cell.AppAccountPrefix, cell.ClientPrefix), cell.MediaHost,
+		map[string]any{"transformations": map[string]any{"request": map[string]any{"set": map[string]string{cell.AccountHeader: "apiKey.account"}}}}, nil))
+}
+
 // speechBucket picks the bucket a request counts in for the speech limit
 // (E-447): the account's for audio, else one of the account and second.
 const speechBucket = `request.path.startsWith("/v1/audio/") ? apiKey.account : apiKey.account + " " + string(request.startTime).substring(0, 19)`
@@ -492,6 +549,11 @@ func modelCatalog(m cell.Models, accounts []modelsKey) []any {
 	asked := []string{m.LongContext.Model}
 	for _, p := range m.Providers {
 		asked = append(asked, p.Model, p.Fast)
+	}
+	for _, job := range []string{cell.JobThink, cell.JobQuick} {
+		for _, x := range m.Ways[job].Models {
+			asked = append(asked, x.Model)
+		}
 	}
 	for _, a := range accounts {
 		asked = append(asked, a.asks)
@@ -570,7 +632,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, mark 
 	if len(limits) > 0 {
 		policies["localRateLimit"] = limits
 	}
-	if len(m.Providers) > 1 {
+	if len(m.Providers) > 1 || len(m.Ways[cell.JobThink].Models) > 1 || len(m.Ways[cell.JobQuick].Models) > 1 {
 		policies["timeout"] = map[string]any{"requestTimeout": firstWord}
 	}
 	models := []any{}
@@ -609,26 +671,44 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, mark 
 	from := func(provider string) map[string]any {
 		return map[string]any{"set": map[string]string{cell.ProviderHeader: provider}}
 	}
-	// What serves each alias, in the providers' order.
+	// What serves each alias, in turn: each provider's model, or the ones an
+	// admin named for the job (E-1730). One alone is never paused.
 	targets := map[string][]any{}
+	serves := func(alias, name string, p cell.ModelProvider, model string, alone bool) {
+		kind, params := gatewayProvider(p, routes)
+		params["model"] = model
+		target := map[string]any{"name": name, "visibility": "internal", "provider": kind, "params": params, "promptCaching": caching, "responseHeaders": from(p.Name)}
+		if !alone {
+			target["health"] = map[string]any{"unhealthyExpression": providerFails,
+				"eviction": map[string]any{"consecutiveFailures": failuresBeforePause, "duration": pauseFor}}
+		}
+		models = append(models, target)
+		targets[alias] = append(targets[alias], map[string]any{"model": name, "priority": len(targets[alias])})
+	}
+	for _, alias := range []string{cell.ModelAlias, cell.FastAlias} {
+		way := m.Ways[jobOf(alias)].Models
+		for _, x := range way {
+			p, model := cell.ModelProvider{Name: cell.ProviderCell, Provider: cell.ProviderCell, Model: x.Model}, x.Model
+			if !strings.HasPrefix(x.Model, cell.LocalModelPrefix) {
+				name, own, _ := strings.Cut(x.Model, "/")
+				p, model = *m.Provider(name), own
+			}
+			serves(alias, alias+":"+x.Model, p, model, len(way) == 1)
+		}
+	}
 	for i, p := range m.Providers {
 		kind, params := gatewayProvider(p, routes)
-		serves := func(alias, model string) {
-			pinned := maps.Clone(params)
-			pinned["model"] = model
-			target := map[string]any{"name": alias + ":" + p.Name, "visibility": "internal", "provider": kind, "params": pinned, "promptCaching": caching, "responseHeaders": from(p.Name)}
-			if len(m.Providers) > 1 {
-				target["health"] = map[string]any{"unhealthyExpression": providerFails,
-					"eviction": map[string]any{"consecutiveFailures": failuresBeforePause, "duration": pauseFor}}
-			}
-			models = append(models, target)
-			targets[alias] = append(targets[alias], map[string]any{"model": alias + ":" + p.Name, "priority": i})
+		alone := len(m.Providers) == 1
+		if len(m.Ways[cell.JobThink].Models) == 0 {
+			serves(cell.ModelAlias, cell.ModelAlias+":"+p.Name, p, p.Model, alone)
 		}
-		serves(cell.ModelAlias, p.Model)
-		if p.Fast != "" {
-			serves(cell.FastAlias, p.Fast)
-		} else {
+		switch {
+		case len(m.Ways[cell.JobQuick].Models) > 0:
+		case p.Fast == "" && len(m.Ways[cell.JobThink].Models) == 0:
+			// The same model: it pauses for both at once.
 			targets[cell.FastAlias] = append(targets[cell.FastAlias], map[string]any{"model": cell.ModelAlias + ":" + p.Name, "priority": i})
+		default:
+			serves(cell.FastAlias, cell.FastAlias+":"+p.Name, p, cmp.Or(p.Fast, p.Model), alone)
 		}
 		if p.Provider == cell.ProviderCell {
 			continue
@@ -673,6 +753,30 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, mark 
 				map[string]any{"name": "*", "provider": "openAI", "params": speech[name], "authorization": rule})
 		}
 	}
+	routing := map[string]map[string]any{}
+	virtual := []any{}
+	for alias, ts := range targets {
+		routing[alias] = map[string]any{"failover": map[string]any{"targets": ts}}
+	}
+	// Work that is shared goes to each model by its weight, and while that
+	// one fails to the others in turn (E-1730).
+	for _, alias := range []string{cell.ModelAlias, cell.FastAlias} {
+		w := m.Ways[jobOf(alias)]
+		if !w.Share || len(w.Models) < 2 {
+			continue
+		}
+		var parts []any
+		for i, x := range w.Models {
+			name := fmt.Sprintf("%s:part-%d", alias, i+1)
+			var ts []any
+			for j := range w.Models {
+				ts = append(ts, map[string]any{"model": alias + ":" + w.Models[(i+j)%len(w.Models)].Model, "priority": j})
+			}
+			virtual = append(virtual, map[string]any{"name": name, "routing": map[string]any{"failover": map[string]any{"targets": ts}}})
+			parts = append(parts, map[string]any{"model": name, "weight": x.Weight})
+		}
+		routing[alias] = map[string]any{"weighted": map[string]any{"targets": parts}}
+	}
 	var appVirtual []any
 	for _, a := range accounts {
 		if len(a.key) == 0 {
@@ -688,11 +792,11 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, mark 
 			if !strings.HasPrefix(am.Target(), cell.LocalModelPrefix) {
 				e["promptCaching"] = caching
 			}
-			if ts := targets[am.Target()]; ts != nil {
+			if to := routing[am.Target()]; to != nil {
 				// The cell's models fail over as for everyone (E-280): a
 				// virtual model of the app's name, which reaches nothing
 				// any key does not reach as default or fast.
-				appVirtual = append(appVirtual, map[string]any{"name": e["name"], "routing": map[string]any{"failover": map[string]any{"targets": ts}}})
+				appVirtual = append(appVirtual, map[string]any{"name": e["name"], "routing": to})
 			} else {
 				models = append(models, e)
 			}
@@ -725,9 +829,8 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, mark 
 	// The cell's models, failing over in the providers' order; one
 	// provider alone is never paused.
 	if len(m.Providers) > 0 {
-		virtual := []any{}
 		for _, alias := range []string{cell.ModelAlias, cell.FastAlias} {
-			virtual = append(virtual, map[string]any{"name": alias, "routing": map[string]any{"failover": map[string]any{"targets": targets[alias]}}})
+			virtual = append(virtual, map[string]any{"name": alias, "routing": routing[alias]})
 		}
 		llm["virtualModels"] = append(virtual, appVirtual...)
 	}
@@ -764,5 +867,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, mark 
 		"config":           conf,
 		"frontendPolicies": front,
 		"llm":              llm,
+		"gateways":         map[string]any{"media": map[string]any{"port": cell.MediaPort}},
+		"routes":           mediaRoutes(m, keys),
 	})
 }

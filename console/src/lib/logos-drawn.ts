@@ -18,6 +18,7 @@ import blender from "simple-icons/icons/blender.svg?raw";
 import brave from "simple-icons/icons/brave.svg?raw";
 import bun from "simple-icons/icons/bun.svg?raw";
 import caldotcom from "simple-icons/icons/caldotcom.svg?raw";
+import bytedance from "simple-icons/icons/bytedance.svg?raw";
 import calendly from "simple-icons/icons/calendly.svg?raw";
 import celery from "simple-icons/icons/celery.svg?raw";
 import clickup from "simple-icons/icons/clickup.svg?raw";
@@ -67,6 +68,7 @@ import keepassxc from "simple-icons/icons/keepassxc.svg?raw";
 import kotlin from "simple-icons/icons/kotlin.svg?raw";
 import krita from "simple-icons/icons/krita.svg?raw";
 import kubernetes from "simple-icons/icons/kubernetes.svg?raw";
+import kuaishou from "simple-icons/icons/kuaishou.svg?raw";
 import laravel from "simple-icons/icons/laravel.svg?raw";
 import libreoffice from "simple-icons/icons/libreoffice.svg?raw";
 import linear from "simple-icons/icons/linear.svg?raw";
@@ -80,6 +82,7 @@ import mixpanel from "simple-icons/icons/mixpanel.svg?raw";
 import natsdotio from "simple-icons/icons/natsdotio.svg?raw";
 import nestjs from "simple-icons/icons/nestjs.svg?raw";
 import netlify from "simple-icons/icons/netlify.svg?raw";
+import minimax from "simple-icons/icons/minimax.svg?raw";
 import nextdotjs from "simple-icons/icons/nextdotjs.svg?raw";
 import notion from "simple-icons/icons/notion.svg?raw";
 import npm from "simple-icons/icons/npm.svg?raw";
@@ -148,6 +151,7 @@ export const drawn = Object.entries({
   brave,
   bun,
   caldotcom,
+  bytedance,
   calendly,
   celery,
   clickup,
@@ -197,6 +201,7 @@ export const drawn = Object.entries({
   kotlin,
   krita,
   kubernetes,
+  kuaishou,
   laravel,
   libreoffice,
   linear,
@@ -210,6 +215,7 @@ export const drawn = Object.entries({
   natsdotio,
   nestjs,
   netlify,
+  minimax,
   nextdotjs,
   notion,
   npm,

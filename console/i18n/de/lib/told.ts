@@ -293,6 +293,8 @@ export const TOLD: Record<string, string> = {
 
   // KI-Modelle, Datenbanken und Wissen.
   setModels: "die KI-Modelle einrichten",
+  setModelJob: "das KI-Modell für eine Aufgabe festlegen",
+  makeMedia: "ein Bild oder Video erstellen",
   setModelRouting: "die Auswahl des KI-Modells ändern",
   removeModelProvider: "den KI-Anbieter[ {on}] trennen",
   setCellModel: "das eigene KI-Modell[ {on}] einrichten",

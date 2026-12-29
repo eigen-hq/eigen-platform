@@ -242,6 +242,12 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/models", RoleAdmin, s.setModels},
 		{"PUT", "/v0/models/routing", RoleAdmin, s.setModelRouting},
 		{"DELETE", "/v0/models/providers/{name}", RoleAdmin, s.removeModelProvider},
+		// Who does what of the AI (E-1730), and pictures and films (E-1731).
+		{"GET", "/v0/models/jobs", RoleAgent, s.getModelJobs},
+		{"PUT", "/v0/models/jobs/{job}", RoleAdmin, s.setModelJob},
+		{"POST", "/v0/media", RoleNone, s.makeMade},
+		{"GET", "/v0/media/{id}", RoleNone, s.getMade},
+		{"GET", "/v0/media/{id}/file", RoleNone, s.getMadeFile},
 		{"GET", "/v0/models/usage", RoleAdmin, s.modelsUsage},
 		{"GET", "/v0/models/prices", RoleAdmin, s.getModelPrices},
 		{"GET", "/v0/models/offered", RoleAdmin, s.getOffered},

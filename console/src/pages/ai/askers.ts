@@ -2,6 +2,7 @@
 // this month, its own budget, its days, and where it lives in the console.
 import type { components } from "../../lib/api/schema";
 import { who, whoKey, type Who } from "../../lib/spend";
+import { serviceOf } from "../../lib/keyhelp";
 import { cap } from "./words";
 
 type S = components["schemas"];
@@ -14,6 +15,7 @@ export type AIData = {
   usage?: S["ModelsUsage"];
   tokens?: S["ModelsTokens"];
   offered?: S["OfferedModels"][];
+  jobs?: S["ModelJob"][];
   cell?: S["CellModel"][];
   people?: S["AssistantsOverview"];
   remote?: S["RemoteAgent"][];
@@ -49,7 +51,7 @@ export const growth = (u: Asker) => (u.usualDay >= 1000 ? u.last24h / u.usualDay
 
 /** Where a provider's models run, as people name it. */
 export const host = (p: { provider: string; baseUrl?: string; name: string }) =>
-  p.provider === "anthropic" ? "Anthropic" : p.provider === "cell" ? "Your cell" : p.baseUrl && URL.canParse(p.baseUrl) ? new URL(p.baseUrl).hostname.replace(/^api\./, "") : p.name;
+  p.provider === "anthropic" ? "Anthropic" : p.provider === "cell" ? "Your cell" : serviceOf(p)?.title ?? (p.baseUrl && URL.canParse(p.baseUrl) ? new URL(p.baseUrl).hostname.replace(/^api\./, "") : p.name);
 
 /** The names its logo may be filed under: its own or the host it answers at. */
 export const hostLogo = (p: { provider: string; baseUrl?: string; name: string }) => [
@@ -66,6 +68,7 @@ const WORDS: Record<Who["kind"], (name: string) => [string, string]> = {
   app: (n) => [n, "App"],
   key: (n) => [`${n} key`, "Key from outside"],
   assistant: (n) => [`${n}'s assistant`, "Personal assistant"],
+  person: (n) => [n, "Pictures and videos"],
   own: (n) => [`${n}'s own apps`, "Own apps"],
   search: () => ["Knowledge search", "Finds things in your documents"],
   other: (n) => [n, "Account at the model gateway"],
@@ -82,7 +85,7 @@ export function askers(d: AIData): Asker[] {
   const b = d.budget, sp = b.spent;
   const all = new Map<string, Asker>();
   const person = (u: string) => d.people?.people.find((p) => p.person === u)?.name ?? u;
-  const named = (w: Who) => (w.kind === "app" ? d.apps?.find((a) => a.name === w.name)?.title || w.name : w.kind === "assistant" || w.kind === "own" ? person(w.name) : w.name);
+  const named = (w: Who) => (w.kind === "app" ? d.apps?.find((a) => a.name === w.name)?.title || w.name : w.kind === "assistant" || w.kind === "person" || w.kind === "own" ? person(w.name) : w.name);
   const at = (w: Who) => {
     const k = whoKey(w);
     let u = all.get(k);

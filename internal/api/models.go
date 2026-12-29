@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -126,7 +127,7 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	// A model the cell runs takes far less than a provider's (E-890).
 	room := 0
-	if a := v.Answering(m); !long && len(a) > 0 && strings.HasPrefix(a[0], cell.LocalModelPrefix) {
+	if !long && slices.ContainsFunc(v.Answering(m), func(x string) bool { return strings.HasPrefix(x, cell.LocalModelPrefix) }) {
 		room = cell.LocalModelContext
 	}
 	// Its model, asked for at each call (E-201): a change counts in running
@@ -388,6 +389,12 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 	}
 	f := p.Name + "."
+	// At another address its models are others: no job waits for one that is
+	// not there.
+	var ways map[string]any
+	if moved {
+		ways = pruned(&next, p.Name)
+	}
 	data := map[string]any{f + "provider": []byte(p.Provider), f + "model": []byte(p.Model), f + "fast": nil, f + "baseUrl": nil}
 	if p.Fast != "" {
 		data[f+"fast"] = []byte(p.Fast)
@@ -395,6 +402,7 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if p.BaseURL != "" {
 		data[f+"baseUrl"] = []byte(p.BaseURL)
 	}
+	maps.Copy(data, ways)
 	switch {
 	case p.APIKey != "":
 		data[f+"apiKey"] = []byte(p.APIKey)
@@ -596,6 +604,7 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 	}
 	next := before.Settings()
 	next.Providers = slices.Delete(next.Providers, i, i+1)
+	ways := pruned(&next, name)
 	if err := next.Check(); err != nil {
 		return errorf(http.StatusConflict, "This provider is still needed | Long conversations go to one of its models. | Choose another model for them first, then remove it. | raw: %v", err)
 	}
@@ -607,6 +616,7 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 		return err
 	}
 	data := map[string]any{cell.ModelsOrder: []byte(order(next))}
+	maps.Copy(data, ways)
 	if len(next.Providers) == 0 {
 		data[cell.ModelsOrder] = nil
 	}
@@ -618,6 +628,20 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 	}
 	s.noteProviders(r.Context(), nil, name, nil)
 	return nil
+}
+
+// pruned takes the models of provider name out of the jobs an admin named
+// them for (E-1730), and is what to write for it.
+func pruned(m *cell.Models, name string) map[string]any {
+	data := map[string]any{}
+	for _, job := range m.PruneWays(func(model string) bool { return strings.HasPrefix(model, name+"/") }) {
+		data[cell.ModelsWay+job] = nil
+		if w, ok := m.Ways[job]; ok {
+			raw, _ := json.Marshal(w)
+			data[cell.ModelsWay+job] = raw
+		}
+	}
+	return data
 }
 
 type routingRequest struct {

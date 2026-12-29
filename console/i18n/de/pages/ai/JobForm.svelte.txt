@@ -1,0 +1,71 @@
+about ${m.picture.toLocaleString("en", { style: "currency", currency: "USD", maximumFractionDigits: 3 })} a picture
+  rund ${m.picture.toLocaleString("de-DE", { style: "currency", currency: "USD", maximumFractionDigits: 3 })} pro Bild
+
+Your own cell
+  Deine eigene Plattform
+
+Free per question
+  Kostenlos pro Frage
+
+None of your AI providers lists a model for it.
+  Keiner deiner KI-Anbieter hat ein Modell dafür.
+
+Connect one that does.
+  Verbinde einen, der eins hat.
+
+Connect a provider
+  Anbieter verbinden
+
+Back
+  Zurück
+
+Who does it?
+  Wer macht das?
+
+Automatic
+  Automatisch
+
+Recommended
+  Empfohlen
+
+My choice
+  Eigene Auswahl
+
+One model, or several
+  Ein Modell oder mehrere
+
+if it fails
+  bei einem Ausfall
+
+One after another
+  Nacheinander
+
+Share the work
+  Arbeit aufteilen
+
+With several models
+  Bei mehreren Modellen
+
+Move {pretty(m.model)} up
+  {pretty(m.model)} nach oben
+
+Move {pretty(m.model)} down
+  {pretty(m.model)} nach unten
+
+Take out {pretty(m.model)}
+  {pretty(m.model)} entfernen
+
+Part of {pretty(m.model)}
+  Anteil von {pretty(m.model)}
+
+Find a model
+  Modell suchen
+
+No model of this name.
+  Kein Modell mit diesem Namen.
+
+Add another model
+  Weiteres Modell hinzufügen
+
+changing the models
+  das Ändern der Modelle

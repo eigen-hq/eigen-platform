@@ -88,8 +88,5 @@ Fill in both, or leave both empty.
 The model for long conversations is gone
   Das Modell für lange Gespräche ist nicht mehr da
 
-None of your providers has it.
-  Keiner deiner Anbieter hat es.
-
 Choose another one first.
   Wähle zuerst ein anderes.

@@ -431,6 +431,25 @@ var migrations = []string{
 	// table from what nobody meant to put there.
 	`alter table context_entries drop constraint context_entries_body_check,
 		add constraint context_entries_body_check check (octet_length(body) <= 100000)`,
+	// The pictures and films the cell had made (E-1731), for a week.
+	`create table made (
+		id text primary key,
+		account text not null,
+		agent text not null,
+		task text not null,
+		requester text not null,
+		owner text not null,
+		kind text not null,
+		model text not null,
+		job text not null,
+		state text not null check (state in ('making', 'done', 'failed')),
+		why text not null,
+		micros bigint not null check (micros >= 0),
+		type text not null,
+		at timestamptz not null default now(),
+		data bytea);
+	create index made_making on made (at) where state = 'making';
+	create index made_at on made (at)`,
 }
 
 // usableFrom is the version of the schema whose code can still work with
@@ -967,6 +986,7 @@ type Memory struct {
 	// expected are the names marked expected, by app.
 	expected map[string][]string
 	files    []memFile
+	made     []memMade
 	finds    []memFind
 	headers  []memHeader
 	past     []Past

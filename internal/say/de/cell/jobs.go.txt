@@ -1,0 +1,29 @@
+These are too many models for one job
+  Das sind zu viele Modelle für eine Aufgabe
+
+There is no model of this name for the job
+  Für die Aufgabe gibt es kein Modell mit diesem Namen
+
+{p} does not do this job
+  {p} kann diese Aufgabe nicht
+
+Pick a model of another provider.
+  Wähle ein Modell eines anderen Anbieters.
+
+One model is there twice
+  Ein Modell steht zweimal da
+
+Each does its part once.
+  Jedes übernimmt seinen Teil einmal.
+
+Keep one of the two.
+  Behalte nur eins davon.
+
+This part of the work does not fit
+  Dieser Anteil geht nicht
+
+It is a whole number from 1 to {#maxWeight}.
+  Möglich ist eine ganze Zahl von 1 bis {maxWeight}.
+
+Give it one of these.
+  Wähle eine davon.

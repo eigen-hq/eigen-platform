@@ -310,6 +310,8 @@ loseMyDevice
   Report your own computer as lost
 makeFirstAccount
   Create the first account
+makeMedia
+  Make a picture or a video
 moveOutName
   Take the cell's name along
 newAdminPassword
@@ -609,6 +611,8 @@ setMailDomain
   Change the mail domain
 setMalwareScanner
   Change when files are checked for malware
+setModelJob
+  Choose the AI model for a job
 setModelRouting
   Change which AI model answers
 setModels

@@ -106,7 +106,7 @@ func network(app *cellv1.App, cellNet cellv1.Network, env *cellv1.RuleEnv) []cli
 		if app.Spec.Needs.ModelKey() {
 			// The calls alone (E-492), not the gateway's other ports.
 			egress = append(egress, networkingv1.NetworkPolicyEgressRule{To: []networkingv1.NetworkPolicyPeer{platform("cell-models")},
-				Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromString("http"))}}})
+				Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromString("http"))}, {Port: ptr(intstr.FromString("media"))}}})
 		}
 		if app.Spec.IsAssistant() {
 			// A person's assistant (E-503): its sign-in at the identity, the

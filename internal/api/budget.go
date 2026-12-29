@@ -293,6 +293,10 @@ func (b Budget) price(model string) (Price, bool) {
 	if strings.HasPrefix(model, cell.LocalModelPrefix) {
 		return Price{}, true
 	}
+	// A picture or a film was booked at what it cost, in dollars (E-1731).
+	if strings.HasPrefix(model, cell.MadePrefix) {
+		return Price{Output: modelprices.Price{Output: 1}.In(b.Currency).Output}, true
+	}
 	p, ok := b.Prices[model]
 	if m := dated.FindStringSubmatch(model); !ok && m != nil {
 		p, ok = b.Prices[m[1]]

@@ -27,6 +27,9 @@ type List struct {
 // none.
 const Embedding = "embedding"
 
+// Pictures is the Mode of a model that makes pictures (E-1731).
+const Pictures = "image"
+
 // Price is what a model costs per million tokens, and what the list knows
 // of it besides: whether it calls tools and the day it ends.
 type Price struct {
@@ -37,6 +40,11 @@ type Price struct {
 	Mode       string  `json:"mode,omitempty"`
 	Tools      bool    `json:"tools,omitempty"`
 	Until      string  `json:"until,omitempty"`
+	// Of a model that makes pictures: what a million tokens of pictures read
+	// and made cost, and what a usual picture costs.
+	PictureIn  float64 `json:"pictureIn,omitempty"`
+	PictureOut float64 `json:"pictureOut,omitempty"`
+	Picture    float64 `json:"picture,omitempty"`
 }
 
 // Get reads the embedded list.

@@ -72,7 +72,10 @@ const (
 	// count in, own-<person>/<app> (E-492). The gateway knows the app's
 	// account alone; the API's meter writes this one.
 	OwnAccountPrefix = "own-"
-	ModelsSubdomain  = "models"
+	// PersonAccountPrefix starts the account of what a person had made
+	// themselves, in the console or by their assistant (E-1731).
+	PersonAccountPrefix = "person-"
+	ModelsSubdomain     = "models"
 	// ProviderHeader names the provider that gave an answer of the gateway, a
 	// refusal too; the gateway's own answers have none (E-1055).
 	ProviderHeader = "X-Cell-Provider"
@@ -150,7 +153,8 @@ type ModelsView struct {
 	// (E-211): agents take no task, and running tasks wait.
 	Pending bool `json:"pending,omitempty"`
 	// Model is the cell's model, the one agents get as ModelAlias: the
-	// first provider's, by its gateway name.
+	// first provider's, or the first an admin named for it, by its gateway
+	// name.
 	Model string `json:"model,omitempty"`
 	// Providers in their order: the first serves the cell's model, the
 	// others take over in turn while the ones before fail.
@@ -160,6 +164,9 @@ type ModelsView struct {
 	// LongContext takes an agent's conversation once it outgrows the
 	// window of the model it calls.
 	LongContext *LongContext `json:"longContext,omitempty"`
+	// Ways are who does a job, for the jobs an admin named somebody for
+	// (E-1730); the others are automatic.
+	Ways map[string]Way `json:"ways,omitempty"`
 }
 
 // ProviderView is a provider without its key.
@@ -204,6 +211,8 @@ type Models struct {
 	Providers     []ModelProvider
 	TokensPerHour int64
 	LongContext   LongContext
+	// Ways are who does a job where an admin chose (E-1730).
+	Ways map[string]Way
 	// AppTokensPerDay bounds each app's own key a day (E-541); it comes
 	// from ProtectionConfig, not from these settings.
 	AppTokensPerDay int64
@@ -239,6 +248,8 @@ func ReadModels(data map[string][]byte) Models {
 	}
 	m.TokensPerHour = number(ModelsTokensPerHour)
 	m.LongContext = LongContext{Model: string(data[ModelsLongContextModel]), Tokens: number(ModelsLongContextTokens)}
+	m.Ways = readWays(data)
+	m.PruneWays(nil) // one that names nothing never stops the others
 	return m
 }
 
@@ -318,6 +329,11 @@ func (m Models) Check() error {
 	if lc.Model != "" && !m.Names(lc.Model) {
 		return Unfit("The model for long conversations is gone | None of your providers has it. | Choose another one first. | raw: <provider>/<model> or %s<name>", LocalModelPrefix)
 	}
+	for _, job := range Jobs {
+		if err := m.Ways[job].check(job, m); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -391,23 +407,27 @@ func (m Models) View() ModelsView {
 		lc := m.LongContext
 		v.LongContext = &lc
 	}
+	v.Ways = m.Ways
+	if w := v.Ways[JobThink]; len(w.Models) > 0 {
+		v.Model = w.Models[0].Model
+	}
 	return v
 }
 
 // Answering is every model that may answer a call for name, by its
-// provider's own name, the first in turn first: the providers' usual or
-// fast ones for the aliases ("" is ModelAlias), else the one named.
+// provider's own name, the first in turn first: the ones that do the job of
+// an alias ("" is ModelAlias), else the one named.
 func (v ModelsView) Answering(name string) []string {
 	if name != "" && name != ModelAlias && name != FastAlias {
 		return []string{ProviderModel(name)}
 	}
+	job := JobThink
+	if name == FastAlias {
+		job = JobQuick
+	}
 	var out []string
-	for _, p := range v.Providers {
-		m := p.Model
-		if name == FastAlias && p.Fast != "" {
-			m = p.Fast
-		}
-		out = append(out, m)
+	for _, m := range v.Serving(job) {
+		out = append(out, ProviderModel(m))
 	}
 	// Never none while a model answers: a budget checks each of them.
 	if out == nil && v.Model != "" {
@@ -418,7 +438,7 @@ func (v ModelsView) Answering(name string) []string {
 
 // Settings are the settings v tells, without keys.
 func (v ModelsView) Settings() Models {
-	m := Models{TokensPerHour: v.TokensPerHour}
+	m := Models{TokensPerHour: v.TokensPerHour, Ways: v.Ways}
 	for _, p := range v.Providers {
 		m.Providers = append(m.Providers, ModelProvider{Name: p.Name, Provider: p.Provider, BaseURL: p.BaseURL, Model: p.Model, Fast: p.Fast})
 	}

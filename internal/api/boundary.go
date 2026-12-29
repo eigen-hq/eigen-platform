@@ -665,6 +665,8 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 			case strings.HasPrefix(r.Account, cell.AssistantAccountPrefix):
 				person := strings.TrimPrefix(r.Account, cell.AssistantAccountPrefix)
 				use(p, "assistant", person, "what "+person+"'s assistant reads and writes", r.Model, r.Tokens, true)
+			case strings.HasPrefix(r.Account, cell.PersonAccountPrefix):
+				use(p, "person", strings.TrimPrefix(r.Account, cell.PersonAccountPrefix), "what a picture or video is to show", r.Model, r.Tokens, true)
 			case r.Account == cell.PlatformAccount:
 				use(p, "knowledge", "knowledge search", "the knowledge entries it makes searchable, and what the setup was told about the company", r.Model, r.Tokens, true)
 			default:

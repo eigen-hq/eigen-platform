@@ -39,6 +39,7 @@
   import Duty from "./Duty.svelte";
   import DutySteps from "./DutySteps.svelte";
   import Jobs from "./Jobs.svelte";
+  import type { Job } from "./JobIcon.svelte";
   import Keys from "./Keys.svelte";
   import Lend from "./Lend.svelte";
   import Money from "./Money.svelte";
@@ -65,6 +66,7 @@
         usage: from.GET("/v0/models/usage").then(must),
         tokens: from.GET("/v0/models/tokens").then(must),
         offered: from.GET("/v0/models/offered").then(must),
+        jobs: from.GET("/v0/models/jobs").then(must),
         cell: from.GET("/v0/models/cell").then(must),
         people: from.GET("/v0/assistants").then(must),
         remote: from.GET("/v0/remote-agents").then(must),
@@ -163,8 +165,9 @@
   type Deeper = "duty" | "brains" | "add" | "cell" | "budgets" | "prices" | "uses" | "keys" | "agents" | "tools";
   let deeper = $state<Deeper | null>(null);
   let fix = $state(""); // the provider whose form the brains open on
+  let task = $state<Job["job"] | undefined>(); // the job the brains open on
   let whose = $state("");
-  const close = () => ((deeper = null), (fix = ""), reload.run());
+  const close = () => ((deeper = null), (fix = ""), (task = undefined), reload.run());
   const openUse = (u?: Asker) => ((whose = u?.key ?? ""), (deeper = "uses"));
 
   // What the agent proposes (E-577), each by a rule from the API's figures.
@@ -229,6 +232,7 @@
       setModelsBudget: "changed the budget",
       setModels: "set a model provider",
       setModelRouting: "changed the order of the models",
+      setModelJob: "changed which model does what",
       removeModelProvider: "took out a model provider",
       setCellModel: "set a model in the cell",
       removeCellModel: "removed a model from the cell",
@@ -355,7 +359,7 @@
     {#snippet modelPart()}{#if d}
     <Section icon="spark" title="Models by task" statement={d.models.providers[0] ? `${pretty(d.models.providers[0].model)} does the thinking` : "No model yet"}>
       {#snippet link()}<button class="lk" onclick={() => (deeper = "brains")}>Change ›</button>{/snippet}
-      <Jobs models={d.models} cell={cellModels} onbrains={() => (deeper = "brains")} oncell={() => (deeper = "cell")} />
+      <Jobs jobs={d.jobs ?? []} longTalks={d.models.longContext?.model} cell={cellModels} onjob={(j) => ((task = j.job), (deeper = "brains"))} onlong={() => (deeper = "brains")} oncell={() => (deeper = "cell")} />
       {#if !cellModels.length}<button class="more" onclick={() => (deeper = "cell")}><Icon name="home" size={16} />Run one at home ›</button>{/if}
     </Section>{/if}{/snippet}
     {#if !phone.current}{@render modelPart()}{/if}
@@ -389,7 +393,7 @@
 
 {#if d && deeper}
   {#if deeper === "duty"}<Sheet title="Your own assistant does the work" icon="clock" about="letting my own AI assistant do the agents' work" onclose={close}><DutySteps /></Sheet>
-  {:else if deeper === "brains" || deeper === "add"}<Brains add={deeper === "add"} {fix} currency={cur} onclose={close} />
+  {:else if deeper === "brains" || deeper === "add"}<Brains add={deeper === "add"} {fix} job={task} currency={cur} onclose={close} />
   {:else if deeper === "cell"}<CellBrains apps={d.apps ?? []} onclose={close} />
   {:else if deeper === "budgets" || deeper === "prices"}<Budgets models={d.models} apps={d.apps ?? []} prices={deeper === "prices"} onclose={close} />
   {:else if deeper === "uses"}<Uses all={everyone} usage={d.usage} apps={d.apps ?? []} {money} start={whose} onclose={close} />

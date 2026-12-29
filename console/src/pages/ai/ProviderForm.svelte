@@ -19,6 +19,7 @@
   import Amount from "./Amount.svelte";
   import OpenModels from "./OpenModels.svelte";
   import { runModel } from "./openmodels";
+  import { JOB, type Job } from "./JobIcon.svelte";
   import { pretty } from "./words";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
@@ -27,16 +28,16 @@
   type Provider = components["schemas"]["ModelProviderView"];
   type Body = components["schemas"]["ModelsRequest"];
   type Offer = components["schemas"]["OfferedModels"];
-  let { provider, first, currency = "USD", asks = false, mine, onclose, save }: { provider?: Provider; first: boolean; /** The budget's. */ currency?: string; /** The first setup asks: its question stands above, and there is no way back to cancel to. */ asks?: boolean; /** How the assistant a person already pays for does the work instead (E-893). */ mine?: Snippet; onclose?: () => void; save: (body: Body) => Promise<void> } = $props();
+  let { provider, first, want, currency = "USD", asks = false, mine, onclose, save }: { provider?: Provider; first: boolean; /** The job it is for (E-1730). */ want?: Job["job"]; /** The budget's. */ currency?: string; /** The first setup asks: its question stands above, and there is no way back to cancel to. */ asks?: boolean; /** How the assistant a person already pays for does the work instead (E-893). */ mine?: Snippet; onclose?: () => void; save: (body: Body) => Promise<void> } = $props();
 
   // svelte-ignore state_referenced_locally
   const known = !!provider;
   // A first provider is Anthropic's; a second one, more often another kind.
   // svelte-ignore state_referenced_locally
-  const kind: Provider["provider"] = provider?.provider ?? (first ? "anthropic" : "openai");
+  const kind: Provider["provider"] = provider?.provider ?? (first && !want ? "anthropic" : "openai");
   // svelte-ignore state_referenced_locally
   let f = $state({
-    name: provider?.name ?? (first ? "anthropic" : ""),
+    name: provider?.name ?? (first && !want ? "anthropic" : ""),
     provider: kind,
     baseUrl: provider?.baseUrl ?? "",
     apiKey: "",
@@ -54,7 +55,9 @@
 
   // The first setup names the services people know and leads to their keys;
   // any other one is an address and a key.
-  let service = $state(AI_SERVICES[0]!.id);
+  // One for pictures or videos starts at the service that has the most of them.
+  // svelte-ignore state_referenced_locally
+  let service = $state(want ? "openrouter" : AI_SERVICES[0]!.id);
   // svelte-ignore state_referenced_locally
   let went = $state(asks && kind === "anthropic" && fetching(ANTHROPIC.id));
   const guide = $derived(!asks ? undefined : f.provider === "anthropic" ? ANTHROPIC : f.provider === "openai" ? AI_SERVICES.find((s) => s.id === service) : undefined);
@@ -64,6 +67,15 @@
     f.name = guide?.id ?? "";
     f.apiKey = "";
     went = !!guide && fetching(guide.id);
+    offer = null;
+  });
+
+  // A further one takes its address and name from the service, too.
+  const plain = $derived(!asks && !provider && f.provider === "openai");
+  $effect(() => {
+    if (!plain) return;
+    const s = AI_SERVICES.find((x) => x.id === service);
+    [f.baseUrl, f.name] = [s?.baseUrl ?? "", s?.id ?? ""];
     offer = null;
   });
 
@@ -217,7 +229,11 @@
       </Step>
     </ol>
   {:else}
-    {#if !asks || f.provider === "openai"}<div class:two={f.provider === "openai"}>
+    {#if plain}{@const s = AI_SERVICES.find((x) => x.id === service)}
+      <span class="which"><Seg bind:value={service} options={[...AI_SERVICES.map((x): [string, string, string] => [x.id, x.title, x.logo]), ["other", "Another"]]} label="Which provider" /></span>
+      {#if s}<small>You get the key <a class="lk" href={s.keys} target="_blank" rel="noreferrer">at {s.title} ↗</a></small>{/if}
+    {/if}
+    {#if (!asks && !plain) || (f.provider === "openai" && service === "other")}<div class:two={f.provider === "openai"}>
       {#if f.provider === "openai"}<label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} onchange={nameIt} disabled={!!busy} required placeholder="https://api.openai.com/v1" autocomplete="off" /></label>{/if}
       {#if !own}<label>Name<input bind:value={f.name} disabled={known || !!busy} required pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={f.provider} autocomplete="off" /></label>{/if}
     </div>{/if}
@@ -267,6 +283,9 @@
           {@render price(f.fast, f.model)}
         </label>
       </div>
+      {#each [["image", offer?.image], ["video", offer?.video]] as const as [job, model] (job)}
+        {#if model}<div class="lvl can"><AppIcon title={pretty(model)} mark={mark(modelLogo(model))} size={32} /><span><b>{JOB[job]}</b><small>{pretty(model)}</small></span></div>{/if}
+      {/each}
       {#if suggested && f.fast !== suggested}
         <small>Suggested for quick work: <button type="button" class="lk" onclick={() => ((f.fast = suggested), (picked = true))}>{pretty(suggested)}</button></small>
       {/if}
@@ -345,6 +364,13 @@
   .lvl b {
     color: var(--ink);
     font-weight: 600;
+  }
+  .can {
+    align-items: center;
+  }
+  .can span {
+    display: grid;
+    font-size: var(--t-cap);
   }
   button.lk {
     border: 0;
