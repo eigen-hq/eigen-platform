@@ -13,6 +13,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -428,5 +429,40 @@ func TestUpdateOwnAssistantNow(t *testing.T) {
 	}
 	if code, _ := h.do("POST", "/v0/me/assistant/update", "admin", nil); code != 404 {
 		t.Errorf("someone without one: %d", code)
+	}
+}
+
+// Without room an assistant says so, and its install ends when its person or
+// an admin lets it go: it does not start by itself long after (E-1656).
+func TestAssistantWithoutRoom(t *testing.T) {
+	for what, end := range map[string]func(h *harness) error{
+		"their own no": func(h *harness) error {
+			if code, body := h.do("DELETE", "/v0/me/assistant", "none", nil); code != 204 {
+				return fmt.Errorf("%d %v", code, body)
+			}
+			return nil
+		},
+		"their leaving": func(h *harness) error {
+			_, _, err := h.server.takeOwnApps(t.Context(), &Caller{Username: "admin-user", Role: RoleAdmin}, "none-user")
+			return err
+		},
+	} {
+		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "assistant-none-user-install-1"}, Spec: cellv1.ChangeRequestSpec{App: "assistant-none-user", Action: "install",
+			Requester: cellv1.Requester{Kind: "Human", Name: "none-user"}, Approval: cellv1.Approval{Required: true, Decision: "Approved"}, Patch: &apiextensionsv1.JSON{Raw: []byte(`{"title":"Mika"}`)}},
+			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunPending, Code: cellv1.CodeNoRoom,
+				Message: "Waits for room. It needs 896 MB of memory, and no machine has more than 200 MB free. It starts by itself once there is room."}}
+		h := newHarness(t, cellConfigured(), cr)
+		if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "waiting" || field(body, "name") != "Mika" || !strings.HasPrefix(field(body, "why").(string), "It needs 896 MB") {
+			t.Errorf("without room: %d %v", code, body)
+		}
+		if err := end(h); err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+		if err := h.kube.Get(t.Context(), client.ObjectKeyFromObject(cr), cr); err != nil || cr.Spec.Approval.Decision != "Rejected" {
+			t.Errorf("after %s its install still waits: %v", what, err)
+		}
+		if _, body := h.do("GET", "/v0/me/assistant", "none", nil); field(body, "state") != "off" {
+			t.Errorf("after %s: %v", what, body)
+		}
 	}
 }

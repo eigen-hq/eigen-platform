@@ -13144,7 +13144,7 @@ components:
       additionalProperties: false
       required: [state, paused, limit, maxLimit, spent, reached, currency, quietFrom, quietTo, timeZone, software, memory, changing, page]
       properties:
-        state: {type: string, enum: ["off", starting, running, paused, stopped, noAddress, signedOut, failed, removing], description: "stopped: an admin switched assistants off. noAddress: it sleeps because the person has neither a mailbox nor a mail address here."}
+        state: {type: string, enum: ["off", waiting, starting, running, paused, stopped, noAddress, signedOut, failed, removing], description: "waiting: no machine has room for it yet, and it starts by itself once one has. stopped: an admin switched assistants off. noAddress: it sleeps because the person has neither a mailbox nor a mail address here."}
         why: {type: string, description: "What the state means for the person, in a sentence."}
         unavailable: {type: string, description: "With state off: why it cannot be switched on now."}
         needsAddress: {type: boolean, description: "It waits for the person to say where they read their mail (setMyMailAddress)."}

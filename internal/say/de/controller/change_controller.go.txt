@@ -10,9 +10,6 @@ There is nothing to install in this. Start the install again.
 The platform cannot read what to install. Start the install again.
   Die Plattform kann nicht lesen, was installiert werden soll. Starte die Installation erneut.
 
-Waits for room.
-  Wartet auf Platz.
-
 It starts by itself once there is room.
   Sobald Platz ist, geht es von selbst los.
 
