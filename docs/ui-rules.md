@@ -56,6 +56,14 @@ Every area of the console is laid out the same (E-1610), so people know where to
 - Every icon, tile and line says something the word beside it does not, or it goes.
 - What only technicians open is laid out with the same care.
 
+**Show it as it is** (E-1760). What has parts that hold, contain or talk to each other is drawn as those parts, not as a list about them:
+
+- A thing stands in what it stands in: the app in its machine, its files on that machine's disk. What it talks to stands beside it, joined by a line, with the measured number.
+- Sizes are drawn to one scale (`lib/scale.ts`, area is amount) and filled as far as they are full (`Barrel`). The square of the scale and its amount stand in the picture. What would be too small to see is drawn at the least size, with its number.
+- What nobody measured is dashed and empty, never a guess.
+- Each part opens its details.
+- Where it gets too much to take in, leave out or put together, but never so far that a part is no longer something people know.
+
 **On a phone** (E-1613) the same frame is an app of its own. Whoever works there wants the most important things and large buttons:
 
 - One sentence, the round signs (`AskBand` with `deeds`), one decision or recommendation at a time, one picture. The agent is the face in the middle of the bar.

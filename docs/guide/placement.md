@@ -13,7 +13,7 @@ Before you start: you need an admin role, and machines with their **Site** and *
 
 ## Choose where it runs
 
-1. Open the app's page, press **Where it runs** under **Data and workings**: your sites as lanes, each machine as a tile, and, when a rule holds it there, why.
+1. Open the app's page, press the machine's name under **How it is built**, on a phone **Where it runs**: your sites as lanes, each machine as a tile, and, when a rule holds it there, why.
 2. Press **Change** at the top of it.
 3. Under **Runs in**, keep **Any site** or pick one of your sites. The app then runs and keeps its data only there.
 4. If the app holds sensitive data, pick **Sensitive: trusted machines only** under **Its data**: it then runs only on trusted machines, never beside personal apps.
@@ -30,7 +30,7 @@ With two machines, the platform keeps a second copy of each company app's data o
 
 To have one where the platform found no room, or to do without:
 
-1. On the app's page, under **Data and workings**, press **Storage**.
+1. On the app's page, under **How it is built**, press **Files**, on a phone **Storage**.
 2. Press **Keep a second copy**, then "Yes, keep a second copy".
 
 Result: the state shows Copying, then On. The data takes twice the disk, and writes get a little slower. **Drop the second copy** frees it, and the platform makes none again until you ask.
