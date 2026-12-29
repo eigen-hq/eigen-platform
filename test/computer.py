@@ -262,6 +262,14 @@ def stuck_twice(job):
     return now.get("enabled") and now.get("state") != "paused" and now.get("last_status") in ("error", "failed") and len(tries) == 2 and sum("broke off" in s and "started this just now" in s for s in tries) == 1
 
 
+def unused():
+    play([], "What is new online?")
+    for _ in range(60):
+        if json.loads(ask("GET", "/plugins/cell-desk/screen")[1])["on"]:
+            return True
+        time.sleep(1)
+
+
 def routine():
     """What it was asked for in the chat works in the apps of its person, and the next run knows how the last one went."""
     play([["cronjob_manage", {"action": "create", "name": "Blick", "schedule": "0 7 * * 2", "prompt": "What is new?", "enabled_toolsets": ["web"]}]])
@@ -393,6 +401,9 @@ def apps(*_):
         ("a run by hand always tells", ask("POST", f"/api/jobs/{monday}/run", {"prompt": BY_HAND})[0] == 200, monday),
         *routine(),
         ("one that gets stuck starts once more", stuck_twice(monday), (len(Model.stuck), [s[-400:] for s in Model.stuck])),
+        ("and none of its jobs started a browser", not json.loads(ask("GET", "/plugins/cell-desk/screen")[1])["on"], "on"),
+        # The browser starts for this and is not used: what was open is still there after its rest (test/computer.sh).
+        ("one that starts early and is not used", unused(), "off"),
     ]
 
 

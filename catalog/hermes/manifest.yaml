@@ -1471,7 +1471,11 @@ spec:
 
 
             def soon(text, before, task):
-                if used["on"] or starts or not SITE.search(str(text)) and not any("browser_exec" in str(m.get("tool_calls")) for m in before[-12:]):
+                from gateway.session_cron import current_execution
+
+                # Nobody waits for a job, and the texts it comes with name websites:
+                # each one started a browser that none of them used (E-1657).
+                if used["on"] or starts or current_execution() or not SITE.search(str(text)) and not any("browser_exec" in str(m.get("tool_calls")) for m in before[-12:]):
                     return
 
                 def start():
@@ -1497,9 +1501,12 @@ spec:
 
             def few_pages(most=PAGES):
                 try:
-                    pages = [p["id"] for p in json.loads(there_run(BROWSER + "list")) if p["type"] == "page"]
+                    pages = [p for p in json.loads(there_run(BROWSER + "list")) if p["type"] == "page"]
+                    # A browser that started early and was not used has an empty page
+                    # in front: that one goes before what was open (E-1657).
+                    pages.sort(key=lambda p: p.get("url") == "about:blank")
                     for page in pages[most:]:
-                        there_run(BROWSER + "close/" + shlex.quote(page))
+                        there_run(BROWSER + "close/" + shlex.quote(page["id"]))
                 except (subprocess.SubprocessError, OSError, ValueError, KeyError):
                     log.info("Its pages stay open for now")
 
