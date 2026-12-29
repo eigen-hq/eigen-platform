@@ -21,6 +21,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/feasts"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -181,6 +182,24 @@ func TestAnOwnFigure(t *testing.T) {
 		t.Errorf("it came back: %v", fig)
 	}
 
+	// Which feasts it joins in is theirs to say; two at a time are two.
+	if code, _ := h.do("PATCH", at, "none", map[string]any{"feasts": map[string]bool{"birthday-of-nobody": true}}); code != 400 {
+		t.Errorf("a feast nobody knows: %d", code)
+	}
+	h.server.Now = func() time.Time { return time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC) }
+	h.do("PATCH", at, "none", map[string]any{"feasts": map[string]bool{"christmas": true, "hanukkah": true}})
+	rounds(2)
+	_, fig = mine()
+	if got := field(fig, "scenes").([]any); len(got) != 7 || field(got[5], "now") != true || field(got[6], "now") != true {
+		t.Errorf("Christmas and Hanukkah: %v", got)
+	}
+	_, all = h.do("PATCH", at, "none", map[string]any{"feasts": map[string]bool{"christmas": false}})
+	for _, x := range field(nth(field(all, "figures"), 0), "scenes").([]any) {
+		if field(x, "season") == "christmas" && field(x, "now") != false {
+			t.Errorf("switched off and still there: %v", x)
+		}
+	}
+
 	// Nobody else reads, changes or deletes it.
 	for _, c := range [][2]string{{"GET", "/files/idle"}, {"POST", "/retry"}, {"DELETE", ""}} {
 		if code, _ := h.do(c[0], at+"/"+id+c[1], "viewer", nil); code != 404 && code != 409 {
@@ -261,15 +280,14 @@ func TestAPictureForTheModel(t *testing.T) {
 	}
 }
 
-func TestSeasons(t *testing.T) {
-	for day, want := range map[string]string{"2026-12-24": "christmas", "2027-01-01": "new-year", "2026-04-05": "easter", "2027-03-28": "easter", "2026-10-31": "halloween", "2026-06-01": ""} {
-		d, _ := time.Parse(time.DateOnly, day)
-		got := ""
-		if s := seasonNow(d); s != nil {
-			got = s.name
+// Every feast has something a figure does, and nothing is left over.
+func TestFeastsHappen(t *testing.T) {
+	for _, f := range feasts.All {
+		if feastHappens[f.Name] == "" {
+			t.Errorf("nothing happens at %s", f.Name)
 		}
-		if got != want {
-			t.Errorf("%s: %q, want %q", day, got, want)
-		}
+	}
+	if len(feastHappens) != len(feasts.All) {
+		t.Errorf("%d happen, %d are known", len(feastHappens), len(feasts.All))
 	}
 }
