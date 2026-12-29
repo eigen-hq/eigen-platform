@@ -88,8 +88,8 @@ const (
 	// ProviderCell is a model the cell runs itself (E-211): one of its
 	// Models, by its gateway name (E-1560).
 	ProviderCell = "cell"
-	// DefaultModel is the Anthropic model without one set (E-33).
-	DefaultModel = "claude-opus-5-5"
+	// DefaultModel is the Anthropic model without one set (E-33, E-778).
+	DefaultModel = "claude-sonnet-5-6"
 )
 
 // AppModelName is the gateway's name of an app's model (E-447): its own

@@ -174,7 +174,13 @@ func (s *Server) offeredView(p cell.ProviderView, o cell.Offered) (offeredView, 
 	if v.Models == nil {
 		v.Models = []offer{}
 	}
-	v.Usual, v.Fast = suggest(v.Models, p.Model)
+	// Of several that would do, Anthropic's is the one a cell without a
+	// choice works with (E-778), whichever came out last.
+	usual := p.Model
+	if usual == "" && p.Provider == cell.ProviderAnthropic && slices.ContainsFunc(v.Models, func(o offer) bool { return o.Name == cell.DefaultModel }) {
+		usual = cell.DefaultModel
+	}
+	v.Usual, v.Fast = suggest(v.Models, usual)
 	return v, nil
 }
 

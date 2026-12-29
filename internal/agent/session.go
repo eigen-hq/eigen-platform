@@ -191,6 +191,9 @@ func (s *session) takeUp(ctx context.Context) *answer {
 
 // act makes the calls of a turn; had are the outputs it has already.
 func (s *session) act(ctx context.Context, calls []toolCall, had []message) *answer {
+	if owed(s.msgs) {
+		ctx = context.WithValue(ctx, owedKey{}, true)
+	}
 	outputs, end, done, err := s.a.act(ctx, s.tools, s.tr, calls, had)
 	if err != nil {
 		return over(stuck(err))

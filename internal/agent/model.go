@@ -79,6 +79,8 @@ type message struct {
 	// Platform says that the platform wrote a user message for the person in
 	// Name, such as after they pressed a button (E-1217).
 	Platform bool
+	// During says that the message came in while the run worked (E-1701).
+	During bool
 	// Sum tells the agent's own summary of what was said before (E-890).
 	Sum bool
 }

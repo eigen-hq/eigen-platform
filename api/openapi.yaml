@@ -8502,8 +8502,9 @@ paths:
         changes nothing, so it needs no approval). Each app gets a backup of
         its own with the batch's name; apps the platform keeps no backups of
         (personal, copies, without data, being removed) are skipped with the
-        reason. Follow the result with GET /v0/backups?batch=. Mailboxes
-        and the platform's own records keep their own schedule.
+        reason. They start one after the other (E-1256). Follow the result
+        with GET /v0/backups?batch=. Mailboxes and the platform's own
+        records keep their own schedule.
       requestBody:
         content: {application/json: {schema: {$ref: "#/components/schemas/BackupBatchRequest"}}}
       responses:
@@ -17311,6 +17312,7 @@ components:
         text: {type: string, description: Of reasoning or a compaction.}
         signature: {type: string, description: "Of reasoning, opaque."}
         platform: {type: boolean, description: "Of a user message: the platform wrote it for the agent after the person named pressed something, such as a yes. No words of theirs: show it as something that happened."}
+        during: {type: boolean, description: "Of a user message: it came in while the agent worked, which goes on with what was asked before. What the agent says to it meanwhile is its call of `tell`."}
     Rating:
       type: object
       additionalProperties: false
@@ -19140,7 +19142,7 @@ components:
         name: {type: string, description: "Names the provider: its models are <name>/<model> in the model gateway. Lowercase letters, digits and dashes, up to 24, not default or fast and not starting with cell. A new name comes last in the order. Default: the provider's type, open for cell."}
         provider: {type: string, enum: [anthropic, openai, cell], description: "Default: anthropic. openai means any OpenAI-compatible API (baseUrl required). cell is a model the cell runs itself (E-211), without baseUrl or apiKey: model names one it has (listCellModels) or one of listOpenModels, which starts then; agents get it once it answers."}
         baseUrl: {type: string, description: "Default for anthropic: https://api.anthropic.com. For anthropic the address without /v1 (a trailing /v1 is dropped); for openai the address the API answers under, such as https://api.openai.com/v1."}
-        model: {type: string, description: "Its usual model, by the provider's name for it; default for anthropic: claude-opus-5-5, for cell: gemma-4-e2b, which runs on a small server."}
+        model: {type: string, description: "Its usual model, by the provider's name for it; default for anthropic: claude-sonnet-5-6, for cell: gemma-4-e2b, which runs on a small server."}
         fast: {type: string, description: "Its model for short, simple work, smaller and cheaper (E-485): what agents, apps and keys get for fast. Empty or absent: none, and the usual model does that too; a change of a provider that has one sends it again to keep it."}
         apiKey: {type: string, x-credential: true, description: "Stays in the model gateway; no answer holds it. Empty keeps the key set before for the same name, provider and address."}
         monthly: {type: number, minimum: 0, description: "What everything that uses AI may spend per month together, in the budget's currency (US dollars by default); 0 for no limit. Absent keeps the budget; a cell that never paid for a model gets a limit of 50 with its first one, unless that is a server of its own (E-897)."}
