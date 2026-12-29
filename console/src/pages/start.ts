@@ -21,6 +21,7 @@ import { machineName, plural } from "../lib/text.ts";
 import { ago, clock24, onDay } from "../lib/time.ts";
 import { roomOn } from "./storage/disks.ts";
 import { cleaning } from "./storage/storage.ts";
+import { CURRENCY } from "../lib/spend.ts";
 import { word, Word } from "../lib/soul.ts";
 import { nextStep, WORDS } from "../lib/setup.ts";
 import { holesSaid } from "../lib/vulns.ts";
@@ -188,7 +189,7 @@ function storage(d: Data): TileModel | null {
 function ai(d: Data): TileModel | null {
   const s = d.spend;
   if (!s) return null;
-  const money = (v: number) => new Intl.NumberFormat([], { style: "currency", currency: s.currency || "EUR", maximumFractionDigits: v < 10 ? 2 : 0 }).format(v);
+  const money = (v: number) => new Intl.NumberFormat([], { style: "currency", currency: s.currency || CURRENCY, maximumFractionDigits: v < 10 ? 2 : 0 }).format(v);
   const now = new Date(), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const budget = d.budget?.monthly || s.monthly || undefined;
   let sum = 0;

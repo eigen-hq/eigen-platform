@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/modelprices"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -204,8 +206,10 @@ func TestBudget(t *testing.T) {
 	if err := h.kube.Update(t.Context(), status); err != nil {
 		t.Fatal(err)
 	}
-	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "CHF", "monthly": 40}); code != 200 || field(body, "monthly") != 40.0 || field(body, "prices", "claude-opus-4-8", "input") != 4.775 ||
-		field(body, "agents", "other") != 4.65 || field(body, "prices", "m2", "input") != 0.9293 {
+	// The rates move with every release, so the test asks for today's.
+	francs := modelprices.Convert(1, "EUR", "CHF")
+	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "CHF", "monthly": 40}); code != 200 || field(body, "monthly") != 40.0 || field(body, "prices", "claude-opus-4-8", "input") != modelprices.Round((modelprices.Price{Input: 5}).In("EUR").Input*francs) ||
+		field(body, "agents", "other") != math.Round(500*francs)/100 || field(body, "prices", "m2", "input") != modelprices.Round(francs) {
 		t.Errorf("a budget in francs: %d %v", code, body)
 	}
 

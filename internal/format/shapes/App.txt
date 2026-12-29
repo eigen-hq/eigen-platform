@@ -540,6 +540,7 @@ status.fromCell object
 status.fromCell.bandwidth integer
 status.fromCell.company string
 status.fromCell.language string
+status.fromCell.timeZone string
 status.hosts array
 status.hosts[] object
 status.hosts[].address string required

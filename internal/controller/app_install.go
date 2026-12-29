@@ -348,11 +348,15 @@ func (p *installPass) fromCell(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	zone, err := cell.Zone(ctx, p.Client)
+	if err != nil {
+		return err
+	}
 	mbit, err := p.bandwidth(ctx, p.app)
 	if err != nil {
 		return err
 	}
-	st, set := &p.app.Status, cellv1.FromCell{Company: company, Language: language, Bandwidth: mbit}
+	st, set := &p.app.Status, cellv1.FromCell{Company: company, Language: language, TimeZone: zone.String(), Bandwidth: mbit}
 	has := st.FromCell
 	st.FromCell = &set
 	if has == nil || *has == set {
@@ -376,6 +380,9 @@ func (p *installPass) fromCell(ctx context.Context) error {
 	if p.app.Spec.Names("language") {
 		keep.Language = has.Language
 	}
+	if p.app.Spec.Names("timeZone") {
+		keep.TimeZone = has.TimeZone
+	}
 	if keep == set {
 		return nil
 	}
@@ -395,7 +402,7 @@ func (p *installPass) values(ctx context.Context) (string, error) {
 	of := p.app.Status.FromCell
 	p.data = map[string]any{
 		"app":    map[string]any{"name": p.app.Name, "version": p.app.Spec.Version, "digest": versionDigest(p.app), "namespace": p.ns},
-		"cell":   map[string]any{"domain": p.cfg.Domain, "caConfigMap": caConfigMap, "address": p.cfg.PublicAddress, "company": of.Company, "language": of.Language},
+		"cell":   map[string]any{"domain": p.cfg.Domain, "caConfigMap": caConfigMap, "address": p.cfg.PublicAddress, "company": of.Company, "language": of.Language, "timeZone": of.TimeZone},
 		"access": map[string]any{"host": p.addr, "url": "https://" + p.addr, "cellHost": p.host, "hosts": hostNames(p.extra)},
 	}
 	secrets := map[string]any{}

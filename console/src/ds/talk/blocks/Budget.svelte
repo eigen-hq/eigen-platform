@@ -5,7 +5,7 @@
   // (E-566).
   import { api, must } from "../../../lib/api/client";
   import { setBudget } from "../../../lib/setbudget";
-  import { month, step } from "../../../lib/spend";
+  import { CURRENCY, month, step } from "../../../lib/spend";
   import Spark from "../../viz/Spark.svelte";
   import Stepper from "../../page/Stepper.svelte";
   import Frame from "./Frame.svelte";
@@ -22,7 +22,7 @@
   let draft = $state<number | null>(null);
 
   type Got = NonNullable<typeof r.data>;
-  const money = (g: Got, v: number) => new Intl.NumberFormat("en", { style: "currency", currency: g.budget.currency || g.spend.currency || "USD", maximumFractionDigits: v !== 0 && Math.abs(v) < 10 ? 2 : 0 }).format(v);
+  const money = (g: Got, v: number) => new Intl.NumberFormat("en", { style: "currency", currency: g.budget.currency || g.spend.currency || CURRENCY, maximumFractionDigits: v !== 0 && Math.abs(v) < 10 ? 2 : 0 }).format(v);
   // The month's money by model, the most first: the three biggest.
   function byModel(g: Got): { model: string; spent: number }[] {
     const sum = new Map<string, number>();

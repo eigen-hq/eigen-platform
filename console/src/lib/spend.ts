@@ -84,6 +84,9 @@ export function who(account: string): Who {
   return account === "cell-api" ? { kind: "search", name: "" } : { kind: "other", name: account };
 }
 
+/** What money counts in until an admin picks another currency, as the API has it. */
+export const CURRENCY = "USD";
+
 /** One key per one who spends, across the API's lists. */
 /** The sign of a currency before an amount: "$", "€". */
 export const signOf = (currency: string) => new Intl.NumberFormat("en", { style: "currency", currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? currency;

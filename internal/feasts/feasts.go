@@ -4,6 +4,7 @@
 package feasts
 
 import (
+	"cmp"
 	_ "embed"
 	"slices"
 	"strings"
@@ -162,13 +163,11 @@ func (f Feast) On(t time.Time) bool {
 
 // In tells whether it is on by itself in a time zone. A zone without a
 // country, such as UTC, gets what a German one does.
-func (f Feast) In(zone string) bool {
-	c := countries[zone]
-	if c == "" {
-		c = "DE"
-	}
-	return f.where(c)
-}
+func (f Feast) In(zone string) bool { return f.where(cmp.Or(Country(zone), "DE")) }
+
+// Country is the ISO code of the country a time zone is in, empty for one
+// without, such as UTC.
+func Country(zone string) string { return countries[zone] }
 
 func day(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
 

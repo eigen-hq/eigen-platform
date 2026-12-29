@@ -11,6 +11,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/modelprices"
 )
 
 // What a provider has for the search: the cheapest first, no free ones and
@@ -195,7 +196,7 @@ func TestFastModel(t *testing.T) {
 	}
 	// In euros too, a little above the rate of the day, and a price an admin
 	// types stays (E-935).
-	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "EUR", "agents": map[string]any{"ops": 5}, "prices": map[string]any{"claude-opus-5-5": map[string]any{"input": 3, "output": 19}}}); code != 200 || field(body, "prices", "claude-haiku-5-5", "output") != 0.5138 || field(body, "prices", "claude-opus-5-5", "output") != 19.0 {
+	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "EUR", "agents": map[string]any{"ops": 5}, "prices": map[string]any{"claude-opus-5-5": map[string]any{"input": 3, "output": 19}}}); code != 200 || field(body, "prices", "claude-haiku-5-5", "output") != (modelprices.Price{Output: 0.5}).In("EUR").Output || field(body, "prices", "claude-opus-5-5", "output") != 19.0 {
 		t.Errorf("a budget in euros: %d %v", code, body)
 	}
 	m.Providers[0].Fast = ""

@@ -1,6 +1,7 @@
 // Who gets in and what leaves the cell (E-511): the picture's items and
 // lines, and the words for each, from the one read getBoundary.
 import type { components } from "./api/schema";
+import { CURRENCY } from "./spend.ts";
 import { plural, decimal } from "./text.ts";
 import type { IconName } from "./ui/icons";
 import { groupName, groupNames } from "./groupname.ts";
@@ -184,7 +185,7 @@ export function money(
 ): string {
   return new Intl.NumberFormat("en", {
     style: "currency",
-    currency: currency || "USD",
+    currency: currency || CURRENCY,
     maximumFractionDigits: v < 1 ? 2 : 0,
   }).format(v);
 }
