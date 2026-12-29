@@ -6,6 +6,7 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { mark } from "../../lib/logos";
+  import { beganThere } from "../../lib/toolback";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -45,10 +46,7 @@
     const q = new URLSearchParams(location.search);
     const code = q.get("code"), state = q.get("state") ?? "", error = q.get("error"), iss = q.get("iss");
     if (!state.startsWith("tool.") || (!code && !error)) return;
-    // It began on the assistant's own page, which shares this cookie: it ends there (E-1710).
-    if (/(?:^|; )cell_tools=assistant/.test(document.cookie)) {
-      const above = location.hostname.split(".").slice(1).join(".");
-      document.cookie = `cell_tools=; path=/; max-age=0; samesite=lax${above.includes(".") ? `; domain=${above}; secure` : ""}`;
+    if (beganThere()) {
       location.replace(`https://assistant.${cell}/tools${location.search}`);
       return new Promise<void>(() => {}); // the page is leaving
     }
