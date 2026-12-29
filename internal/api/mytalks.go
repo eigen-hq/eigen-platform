@@ -163,30 +163,89 @@ func (s *Server) openTalk(ctx context.Context, a *cellv1.App, method, path strin
 	return s.sendTalk(ctx, a, method, path, bytes.NewReader(raw))
 }
 
+// programKey is the key of the assistant's program, read once: a word to it
+// waits for no cluster under load (E-1630). fresh reads it again.
+func (s *Server) programKey(ctx context.Context, a *cellv1.App, fresh bool) (string, error) {
+	if key, ok := s.talkKeys.Load(string(a.UID)); ok && !fresh {
+		return key.(string), nil
+	}
+	var sec corev1.Secret
+	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: "app-" + a.Name, Name: cell.AssistantKeySecret}, &sec); err != nil {
+		if apierrors.IsNotFound(err) {
+			return "", talkAsleep(a, err)
+		}
+		return "", fmt.Errorf("the key of %s: %w", a.Name, err)
+	}
+	key := string(sec.Data[cell.AssistantKey])
+	s.talkKeys.Store(string(a.UID), key)
+	return key, nil
+}
+
 // sendTalk is openTalk with the body as it goes out.
 func (s *Server) sendTalk(ctx context.Context, a *cellv1.App, method, path string, in io.Reader) (*http.Response, error) {
 	base, err := s.appBase(a)
 	if err != nil {
 		return nil, err
 	}
-	var sec corev1.Secret
-	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: "app-" + a.Name, Name: cell.AssistantKeySecret}, &sec); err != nil {
-		if apierrors.IsNotFound(err) {
-			return nil, talkAsleep(a, err)
-		}
-		return nil, fmt.Errorf("the key of %s: %w", a.Name, err)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, base+path, in)
+	key, err := s.programKey(ctx, a, false)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Authorization", "Bearer "+string(sec.Data[cell.AssistantKey]))
-	req.Header.Set("Content-Type", "application/json")
-	res, err := talkClient.Do(req)
-	if err != nil {
-		return nil, talkAsleep(a, err)
+	for again := false; ; again = true {
+		req, err := http.NewRequestWithContext(ctx, method, base+path, in)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Authorization", "Bearer "+key)
+		req.Header.Set("Content-Type", "application/json")
+		res, err := talkClient.Do(req)
+		if err != nil {
+			return nil, talkAsleep(a, err)
+		}
+		if res.StatusCode != http.StatusUnauthorized || again {
+			return res, nil
+		}
+		// It has another key by now. What cannot be sent twice goes with the
+		// next try of its sender.
+		if key, err = s.programKey(ctx, a, true); err != nil {
+			_ = res.Body.Close()
+			return nil, err
+		}
+		if in != nil {
+			back, ok := in.(io.Seeker)
+			if !ok {
+				return res, nil
+			}
+			if _, err := back.Seek(0, io.SeekStart); err != nil {
+				return res, nil
+			}
+		}
+		_ = res.Body.Close()
 	}
-	return res, nil
+}
+
+// fineFor is how long an assistant that was seen to answer its person counts
+// as one that does: the page they write on just read it.
+const fineFor = 2 * time.Minute
+
+// maySay tells whether the assistant answers now, else what helps.
+func (s *Server) maySay(ctx context.Context, c *Caller, a *cellv1.App) error {
+	if at, ok := s.talkFine.Load(string(a.UID)); ok && s.now().Sub(at.(time.Time)) < fineFor {
+		return nil
+	}
+	v, err := s.myAssistantView(ctx, c.Username)
+	if err != nil {
+		return err
+	}
+	if v.Reached {
+		return &Error{Status: http.StatusConflict, Code: "assistant-limit", Msg: a.Spec.Title + " has used up this month's limit", Detail: v.Why,
+			Next: []Step{{Text: "Raise its limit under Your assistant, or ask an admin.", Operation: "updateMyAssistant"}}}
+	}
+	if v.State == "signedOut" {
+		return &Error{Status: http.StatusConflict, Code: "assistant-signed-out", Msg: a.Spec.Title + " is signed out", Detail: "So it cannot work in your apps.",
+			Next: []Step{{Text: "Sign it in again under Your assistant.", Operation: "switchOnAssistant"}}}
+	}
+	return nil
 }
 
 // errNoTalk: the assistant knows no such conversation or answer.
@@ -325,17 +384,8 @@ func (s *Server) sayTalk(ctx context.Context, c *Caller, a *cellv1.App, id strin
 	case n > maxAsk:
 		return errorf(http.StatusBadRequest, "This is too long | It has %d characters, and %d is the most. | Shorten it, or say it in two messages.", n, maxAsk)
 	}
-	v, err := s.myAssistantView(ctx, c.Username)
-	if err != nil {
+	if err := s.maySay(ctx, c, a); err != nil {
 		return err
-	}
-	if v.Reached {
-		return &Error{Status: http.StatusConflict, Code: "assistant-limit", Msg: a.Spec.Title + " has used up this month's limit", Detail: v.Why,
-			Next: []Step{{Text: "Raise its limit under Your assistant, or ask an admin.", Operation: "updateMyAssistant"}}}
-	}
-	if v.State == "signedOut" {
-		return &Error{Status: http.StatusConflict, Code: "assistant-signed-out", Msg: a.Spec.Title + " is signed out", Detail: "So it cannot work in your apps.",
-			Next: []Step{{Text: "Sign it in again under Your assistant.", Operation: "switchOnAssistant"}}}
 	}
 	var run struct {
 		ID string `json:"run_id"`
@@ -752,7 +802,14 @@ func readSaid(r *http.Request) (talkSaid, error) {
 	return req, nil
 }
 
+// fromKept lets a word to one's assistant read the cell from memory, as a page
+// does: it changes nothing in the cluster, and waits for none (E-1630).
+func fromKept(r *http.Request) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), looksOver{}, true))
+}
+
 func (s *Server) startMyTalk(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	r = fromKept(r)
 	a, err := s.talkTo(r.Context(), c)
 	if err != nil {
 		return err
@@ -769,6 +826,7 @@ func (s *Server) startMyTalk(w http.ResponseWriter, r *http.Request, c *Caller) 
 }
 
 func (s *Server) replyMyTalk(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	r = fromKept(r)
 	a, err := s.talkTo(r.Context(), c)
 	if err != nil {
 		return err
@@ -800,6 +858,7 @@ func (s *Server) replyMyTalk(w http.ResponseWriter, r *http.Request, c *Caller) 
 }
 
 func (s *Server) stopMyTalk(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	r = fromKept(r)
 	a, err := s.talkTo(r.Context(), c)
 	if err != nil {
 		return err

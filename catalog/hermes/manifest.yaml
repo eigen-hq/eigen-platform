@@ -1607,6 +1607,12 @@ spec:
             _config_version: 57
             plugins:
               enabled: [cell-mail, cell-desk]
+              # Its person writes to it by mail and through the API. Without this
+              # it loads the programs of each messenger too, 60 MB for nothing
+              # (E-1631).
+              disabled: [platforms/a2a, platforms/bluebubbles, platforms/buzz, platforms/discord, platforms/google_chat, platforms/irc,
+                platforms/line, platforms/matrix, platforms/mattermost, platforms/ntfy, platforms/photon, platforms/raft, platforms/signal,
+                platforms/simplex, platforms/slack, platforms/sms, platforms/teams, platforms/telegram, platforms/whatsapp, platforms/whatsapp_cloud]
               # Large files take a while to its computer and back.
               hook_callback_timeout: 120
             model:

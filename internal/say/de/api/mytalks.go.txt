@@ -25,18 +25,6 @@ Mostly it just starts, which takes a minute or two. What you talked about is sti
 If it stays like this, see what is wrong under Your assistant.
   Bleibt es so, sieh unter „Dein Assistent“ nach, was los ist.
 
-There is nothing in it yet
-  Hier steht noch nichts
-
-It holds no words.
-  Die Nachricht ist leer.
-
-Write what you want, then send it.
-  Schreib, was du möchtest, und schick es ab.
-
-Shorten it, or say it in two messages.
-  Kürze den Text oder teile ihn auf zwei Nachrichten auf.
-
 {title} has used up this month's limit
   {title} hat das Limit für diesen Monat aufgebraucht
 
@@ -48,6 +36,18 @@ So it cannot work in your apps.
 
 Sign it in again under Your assistant.
   Melde ihn unter „Dein Assistent“ wieder an.
+
+There is nothing in it yet
+  Hier steht noch nichts
+
+It holds no words.
+  Die Nachricht ist leer.
+
+Write what you want, then send it.
+  Schreib, was du möchtest, und schick es ab.
+
+Shorten it, or say it in two messages.
+  Kürze den Text oder teile ihn auf zwei Nachrichten auf.
 
 I have an answer for you.
   Ich habe eine Antwort für dich.

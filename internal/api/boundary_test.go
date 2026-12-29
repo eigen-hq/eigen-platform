@@ -14,6 +14,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -126,8 +127,10 @@ func TestBoundary(t *testing.T) {
 	payroll.Spec.Access.Groups = []string{"finance"}
 	mine := installed("mine", "proxy")
 	mine.Spec.Owner = "ben"
+	mika := installed("mika", "proxy")
+	mika.Spec.Owner, mika.Spec.Assistant, mika.Status.URL = "ben", &cellv1.AssistantSettings{}, ""
 	providers, _ := json.Marshal(cell.ModelsView{Configured: true, Providers: []cell.ProviderView{{Name: "anthropic", Provider: cell.ProviderAnthropic, Model: "claude-x"}}})
-	h := newHarness(t, payroll, wiki, forms, mine,
+	h := newHarness(t, payroll, wiki, forms, mine, mika,
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.org", "address": "203.0.113.7"}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: string(providers)}})
 	id := h.server.Identity.(*fakeIdentity)
@@ -201,6 +204,9 @@ func TestBoundary(t *testing.T) {
 	}
 	if m := app(v, "mine"); strings.Join(m.MayOpen, ",") != "ben" {
 		t.Errorf("an own app may be opened by %v", m.MayOpen)
+	}
+	if m := app(v, "mika"); m.WayIn != "none" || m.Kind != "noWeb" {
+		t.Errorf("an assistant has no address (E-1629): %+v", m)
 	}
 	if f := app(v, "forms"); f.WayIn != "none" || len(f.MayOpen) != 0 || f.SignedIn != nil {
 		t.Errorf("forms, open to anyone: %+v", f)

@@ -121,6 +121,15 @@ You only cannot open it yet.
 Ask for access to it instead of a new app.
   Frag nach Zugriff darauf, statt nach einer neuen App.
 
+{called} is your own assistant
+  {called} ist dein eigener Assistent
+
+You write to it by mail or on your start page.
+  Du schreibst ihm per Mail oder auf deiner Startseite.
+
+Write to it.
+  Schreib ihm.
+
 You have no such app of your own
   So eine eigene App hast du nicht
 

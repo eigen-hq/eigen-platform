@@ -360,7 +360,7 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 			// A database of its own: the apps that share it and the
 			// connections made for it reach it, never people's browsers.
 			v.WayIn, v.Kind = "none", "block"
-		case a.Spec.Access.Subdomain == "" && a.Status.URL == "":
+		case a.Unaddressed(), a.Spec.Access.Subdomain == "" && a.Status.URL == "":
 			v.WayIn, v.Kind = "none", "noWeb"
 		}
 		for _, o := range a.Spec.Needs.Outbound {

@@ -135,6 +135,9 @@ type Server struct {
 	// insideAPI is this API as its own parts call it.
 	insideOnce sync.Once
 	insideAPI  http.Handler
+	// talkKeys are the keys of the assistants' programs and talkFine is when
+	// each was last seen to answer its person, both by the app's UID.
+	talkKeys, talkFine sync.Map
 	// asked is what several parts of one page read now, together.
 	asked singleflight.Group
 	// zoned is the cell's time zone as it was read last (zone).

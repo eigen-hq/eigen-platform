@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -15,7 +16,9 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -29,7 +32,8 @@ import (
 type talkProgram struct {
 	sync.Mutex
 	status, denied string
-	self           bool // it wrote one by itself
+	key            string // "" is k1
+	self           bool   // it wrote one by itself
 	runs           []string
 	messages       string
 	asked          []string
@@ -38,7 +42,7 @@ type talkProgram struct {
 func (p *talkProgram) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p.Lock()
 	defer p.Unlock()
-	if r.Header.Get("Authorization") != "Bearer k1" {
+	if r.Header.Get("Authorization") != "Bearer "+cmp.Or(p.key, "k1") {
 		http.Error(w, "{}", http.StatusUnauthorized)
 		return
 	}
@@ -98,8 +102,24 @@ const talkMessages = `{"role":"user","content":"When can Weber come?","timestamp
 // with what they may want to say next, and nobody else reads it.
 func TestMyTalks(t *testing.T) {
 	ctx := context.Background()
-	h := newHarness(t, cellConfigured(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Assistants}})
-	p := &talkProgram{status: "running"}
+	// What the cluster itself is asked, and not the memory of the API.
+	var asks []string
+	noted := func(ctx context.Context, o runtime.Object, name string) {
+		if !fromMemory(ctx, o) {
+			asks = append(asks, fmt.Sprintf("%T %s", o, name))
+		}
+	}
+	h := newHarnessWith(t, interceptor.Funcs{
+		Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, o client.Object, opts ...client.GetOption) error {
+			noted(ctx, o, key.Name)
+			return c.Get(ctx, key, o, opts...)
+		},
+		List: func(ctx context.Context, c client.WithWatch, l client.ObjectList, opts ...client.ListOption) error {
+			noted(ctx, l, "")
+			return c.List(ctx, l, opts...)
+		},
+	}, cellConfigured(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Assistants}})
+	p := &talkProgram{status: "running", key: "k1"}
 	srv := httptest.NewServer(p)
 	defer srv.Close()
 	h.server.Apps = srv.URL
@@ -223,6 +243,45 @@ func TestMyTalks(t *testing.T) {
 	}
 	p.Lock()
 	p.self, p.messages = false, was
+	p.Unlock()
+
+	// A cluster under load holds up no word to it (E-1630): once it was seen to
+	// answer, the next conversation asks the cluster for one thing, whether an
+	// update is at its data (E-1580), as each write does.
+	app.Status.Phase = cellv1.PhaseReady
+	if err := h.kube.Update(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	ident := h.server.Identity.(*fakeIdentity)
+	ident.users["none-user"] = keycloak.User{UID: "uid-none-user", Username: "none-user", Email: "mia@home.test", Active: true}
+	ident.own = map[string]string{keycloak.AssistantPrefix + app.Name: "none-user"}
+	if code, body = h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "running" {
+		t.Fatalf("it runs: %d %v", code, body)
+	}
+	p.Lock()
+	p.status = "running"
+	p.Unlock()
+	asks = nil
+	if code, body = h.do("POST", talks, "none", map[string]any{"text": "And Tuesday?"}); code != 201 || fmt.Sprint(asks) != "[*v1.ConfigMap cell-format]" {
+		t.Errorf("a new conversation: %d %v, asked the cluster for %q", code, body, asks)
+	}
+	// Its key changed: the next word reads the new one.
+	var sec corev1.Secret
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: "app-assistant-none", Name: cell.AssistantKeySecret}, &sec); err != nil {
+		t.Fatal(err)
+	}
+	sec.Data[cell.AssistantKey] = []byte("k2")
+	if err := h.kube.Update(ctx, &sec); err != nil {
+		t.Fatal(err)
+	}
+	p.Lock()
+	p.key = "k2"
+	p.Unlock()
+	if code, body = h.do("POST", talks, "none", map[string]any{"text": "And Friday?"}); code != 201 || p.asked[len(p.asked)-1] != "And Friday?" {
+		t.Errorf("with another key: %d %v", code, body)
+	}
+	p.Lock()
+	p.status = "stopped"
 	p.Unlock()
 
 	// Nobody else: not an admin, not an app, not an agent, not itself.
