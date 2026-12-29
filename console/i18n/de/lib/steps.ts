@@ -189,6 +189,8 @@ export const SEES: Record<string, string | ((a: Name) => string)> = {
 const it = (a: Name) => a() || "die App";
 const inIt = (a: Name) => a() || "der App";
 export const DOES: Record<string, (a: Name) => [now: string, did: string]> = {
+  runScript: () => ["Ich gehe die Einzelheiten durch", "Einzelheiten durchgegangen"],
+  wait: () => ["Ich warte einen Moment", "Einen Moment gewartet"],
   installApp: (a) => [`Ich bereite ${it(a)} vor`, `${upper(it(a))} vorbereitet`],
   undoAction: () => ["Ich mache es rückgängig", "Rückgängig gemacht"],
   updateApp: (a) => [`Ich bereite eine Änderung an ${inIt(a)} vor`, `Änderung an ${inIt(a)} vorbereitet`],

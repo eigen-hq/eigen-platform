@@ -1207,11 +1207,11 @@ func TestUsage(t *testing.T) {
 	t.Cleanup(srv.Close)
 	m := &Model{URL: srv.URL, Key: "test", Name: "default", HTTP: http.DefaultClient}
 	if reply, _, used, err := m.complete(context.Background(), []message{{Role: "user", Text: "hi"}}, nil, "high", nil); err != nil ||
-		reply.Text != "hi" || used.Input < 50 || used.Output != 16000 {
+		reply.Text != "hi" || used.Input < 50 || used.Output != longAnswer {
 		t.Errorf("answer without usage: %+v, %+v, %v", reply, used, err)
 	}
 	answer = `{"choices":[{"message":{"role":"assistant","content":"hi"},"finish_reason":"stop"}],"usage":{"prompt_tokens":0,"completion_tokens":0,"total_tokens":0}}`
-	if _, _, used, err := m.complete(context.Background(), []message{{Role: "user", Text: "hi"}}, nil, "high", nil); err != nil || used.Input < 50 || used.Output != 16000 {
+	if _, _, used, err := m.complete(context.Background(), []message{{Role: "user", Text: "hi"}}, nil, "high", nil); err != nil || used.Input < 50 || used.Output != longAnswer {
 		t.Errorf("answer with zero usage: %+v, %v", used, err)
 	}
 	answer = `{"model":"gemini-3-pro","choices":[{"message":{"role":"assistant","content":"hi"},"finish_reason":"stop"}],` +
@@ -1268,6 +1268,39 @@ func TestRefusedEffort(t *testing.T) {
 		}
 	}
 	if want := []string{"new:high", "new:", "new:", "old:high", "none:high", "none:"}; !slices.Equal(got, want) {
+		t.Errorf("calls %q, want %q", got, want)
+	}
+}
+
+// A turn has room to think and to write; a model that takes no turn that long
+// gets the call again with less and keeps that, and one the cell runs gets
+// less from the start (E-1700).
+func TestRoomForAnAnswer(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Model string `json:"model"`
+			Most  int    `json:"max_completion_tokens"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		got = append(got, fmt.Sprintf("%s:%d", in.Model, in.Most))
+		if in.Model == "old" && in.Most > 20_000 {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"error":{"message":"max_tokens: 64000 > 20000, which is the maximum allowed number of output tokens"}}`))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"hi"},"finish_reason":"stop"}]}`))
+	}))
+	t.Cleanup(srv.Close)
+	m := &Model{URL: srv.URL, Key: "test", HTTP: http.DefaultClient}
+	for _, name := range []string{"new", "old", "old", "cell-small"} {
+		m.Name, m.small = name, name == "cell-small"
+		if _, _, _, err := m.complete(context.Background(), []message{{Role: "user", Text: "hi"}}, nil, "high", nil); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if want := []string{"new:64000", "old:64000", "old:16000", "old:16000", "cell-small:16000"}; !slices.Equal(got, want) {
 		t.Errorf("calls %q, want %q", got, want)
 	}
 }
@@ -2283,40 +2316,19 @@ func TestResumeAfterTwoCuts(t *testing.T) {
 	}
 }
 
-// An answer nobody would read to its end goes back to the agent once, whether
-// it came as a call or as text; the second one counts (E-938).
-func TestLongAnswer(t *testing.T) {
-	long := strings.Repeat("word ", briefWords+1)
-	for name, turn := range map[string]func(string) agenttest.Turn{
-		"call": func(s string) agenttest.Turn {
-			return agenttest.Turn{Calls: []agenttest.Call{{Tool: "answer", Input: map[string]any{"summary": s}}}}
-		},
-		"text": func(s string) agenttest.Turn { return agenttest.Turn{Text: s} },
-	} {
-		for _, second := range []string{"Switch it off and on.", strings.TrimSpace(long) + " again"} {
-			calls := 0
-			tk := askTask("The printer does not print!")
-			c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
-				calls++
-				if calls == 1 {
-					return turn(long), nil
-				}
-				if said := strings.Join(conv.Results, " ") + strings.Join(conv.Notes, " "); !strings.Contains(said, "has 121 words") {
-					return agenttest.Turn{}, fmt.Errorf("the agent was not told: %q", said)
-				}
-				return turn(second), nil
-			}, tk)
-			if err := c.agent.Once(context.Background()); err != nil {
-				t.Fatal(err)
-			}
-			if got, _ := c.task(t, tk.Name); calls != 2 || got.Status.Result != second {
-				t.Errorf("%s: %d calls, %+v", name, calls, got.Status)
-			}
+// An answer that says nothing is none: the model does the turn again.
+func TestEmptyAnswer(t *testing.T) {
+	calls := 0
+	tk := askTask("Does it run?")
+	c := newCell(t, func(agenttest.Conversation) (agenttest.Turn, error) {
+		if calls++; calls == 1 {
+			return agenttest.Turn{Finish: "stop"}, nil
 		}
-	}
-	// Who wants every detail gets it at once.
-	if b := brevityFor(task{Kind: "ask", Person: &person{Length: "long"}}); b.note(long) != "" {
-		t.Error("a long answer someone asked for went back")
+		return agenttest.Turn{Text: "It runs."}, nil
+	}, tk)
+	c.once(t)
+	if got, _ := c.task(t, tk.Name); calls != 2 || got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "It runs." {
+		t.Errorf("%d calls, %+v", calls, got.Status)
 	}
 }
 
@@ -2424,10 +2436,18 @@ func TestStop(t *testing.T) {
 	}
 }
 
-// A plain answer to the news of a change, without the receipt, fails the
-// task, so its change goes to a diagnose task (E-109).
+// A plain answer to the news of a change, without the receipt, goes back to
+// the model with why (E-1700); one it never puts right fails the task, so its
+// change goes to a diagnose task (E-109).
 func TestPlainAnswerToNewsFails(t *testing.T) {
-	c := newCell(t, func(agenttest.Conversation) (agenttest.Turn, error) {
+	news, told := 0, 0
+	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
+		if strings.Contains(conv.Last, "board-fix") {
+			news++
+		}
+		if strings.Contains(conv.Last, "did not take your answer") && strings.Contains(conv.Last, "receipt") {
+			told++
+		}
 		return agenttest.Turn{Text: "Done."}, nil
 	}, board.DeepCopy(), askTask("Update board."))
 	c.once(t)
@@ -2438,8 +2458,8 @@ func TestPlainAnswerToNewsFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.once(t)
-	if got, _ := c.task(t, "board-ask-1"); got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Result, "needs an answer with a receipt") {
-		t.Errorf("task %+v", got.Status)
+	if got, _ := c.task(t, "board-ask-1"); got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Result, "needs an answer with a receipt") || told != refusals-1 {
+		t.Errorf("told %d times of %d, task %+v", told, news, got.Status)
 	}
 }
 

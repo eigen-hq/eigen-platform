@@ -49,6 +49,10 @@ type Model struct {
 	Wait func(context.Context) (string, error)
 	// plain is the model that refused an effort: it gets none (E-1059).
 	plain string
+	// tight is the model that refused room for a long answer: it gets less.
+	// small says that the cell runs it itself, with little room for all.
+	tight string
+	small bool
 	// answered is the provider of the last answer, refused the ones that
 	// refused a call since for a reason only a person ends, with why.
 	answered string
@@ -236,7 +240,7 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 		Effort        string        `json:"reasoning_effort,omitempty"`
 		Stream        bool          `json:"stream"`
 		StreamOptions streamOptions `json:"stream_options"`
-	}{MaxTokens: 16000, Stream: true, StreamOptions: streamOptions{IncludeUsage: true}}
+	}{Stream: true, StreamOptions: streamOptions{IncludeUsage: true}}
 	sent := map[string]bool{}
 	for _, msg := range msgs {
 		w := wireMessage{Role: msg.Role, Content: content(msg, sent), ToolCallID: msg.CallID,
@@ -258,7 +262,10 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 	}
 	var body []byte
 	render := func() ([]byte, error) {
-		req.Model, req.Effort = m.Name, effort
+		req.Model, req.Effort, req.MaxTokens = m.Name, effort, longAnswer
+		if m.small || m.tight == m.Name {
+			req.MaxTokens = shortAnswer
+		}
 		if m.plain == m.Name {
 			req.Effort = ""
 		}
@@ -266,6 +273,11 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 		return body, err
 	}
 	res, err := m.post(ctx, render, on)
+	// How long a turn may get differs too, and no standard tells (E-1700).
+	if req.MaxTokens == longAnswer && refusedRoom(err) {
+		m.tight = m.Name
+		res, err = m.post(ctx, render, on)
+	}
 	// Each generation of models says how hard to think in its own way, and
 	// the gateway knows a new one only later: one that refuses the call gets
 	// it once without, and thinks as hard as it does by itself. A refused
@@ -308,6 +320,28 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 		used.Written = min(max(u.CacheWrite, u.Details.Written), u.Input-used.Cached)
 	}
 	return reply, res.Choices[0].FinishReason, used, nil
+}
+
+// longAnswer is how many tokens a turn may have, its thinking included: a
+// model that thinks hard about a long manifest needs them (E-1700).
+// shortAnswer is for one that takes no more.
+const (
+	longAnswer  = 64_000
+	shortAnswer = 16_000
+)
+
+// tooRoomy is how providers say that a model writes no answer that long, or
+// that it does not fit beside the conversation.
+var tooRoomy = regexp.MustCompile(`(?i)max_?(completion_|output_|new_)?_?tokens|(completion|output) tokens|context[ _](length|window)|request too large`)
+
+// tooLarge is a 429 no wait ends: the one call asks for more than a minute has.
+var tooLarge = regexp.MustCompile(`(?i)request too large`)
+
+// refusedRoom tells whether err is about the room a call asks for.
+func refusedRoom(err error) bool {
+	var se *statusError
+	return errors.As(err, &se) && se.Code < http.StatusInternalServerError && !noCredit.Match(se.Body) && tooRoomy.Match(se.Body) &&
+		(se.Code != http.StatusTooManyRequests || tooLarge.Match(se.Body))
 }
 
 // unfit tells whether a provider refused the call as it was put; some say

@@ -74,6 +74,8 @@ type Agent struct {
 	// them (E-184).
 	mine map[string][2]int
 	wg   sync.WaitGroup
+	// outside says that somebody else's AI does the thinking (Desk).
+	outside bool
 	// looked is when start looked last at what waits for the budget.
 	looked time.Time
 }
@@ -248,7 +250,9 @@ type answer struct {
 	Again *later `json:"again,omitempty"`
 	// Refused are the providers that refused the run's last call, with why.
 	Refused map[string]string `json:"refused,omitempty"`
-	Answer  json.RawMessage   `json:"answer,omitempty"`
+	// kept says that the platform has taken it already.
+	kept   bool
+	Answer json.RawMessage `json:"answer,omitempty"`
 }
 
 // later is why a task is tried again, and after how many seconds if somebody
@@ -827,7 +831,10 @@ func (a *Agent) serve(ctx context.Context, t task) error {
 	ctx = withAttempt(ctx, t.Attempt)
 	a.Log.Info("working", "task", t.Name, "kind", t.Kind, "app", t.App)
 	ans := a.work(ctx, t)
-	err := a.finish(ctx, t.Name, ans)
+	var err error
+	if !ans.kept {
+		err = a.finish(ctx, t.Name, ans)
+	}
 	if err != nil && a.lost(ctx, t.Name) {
 		// A person stopped the task (E-101), or the platform ended it: the
 		// API refused the run's next call, and the task stays as it is.
@@ -835,11 +842,8 @@ func (a *Agent) serve(ctx context.Context, t task) error {
 		return nil
 	}
 	if err != nil && !ans.Failed {
-		// The platform refused the answer: a plain result to the news of a
-		// change, which needs a receipt (E-109), or an answer that passed
-		// the check but not the finish, as the task changed in between (its
-		// change was deleted, say). The task fails; a change whose news it
-		// held goes to a diagnose task.
+		// The platform refused the answer each time (session.taken). The task
+		// fails; a change whose news it held goes to a diagnose task (E-109).
 		ans = failed(platform.Failure{What: "The agent's answer was not taken", Why: "the platform could not keep it as it was", Next: "Reply to let it try again", Raw: err.Error()}.String())
 		err = a.finish(ctx, t.Name, ans)
 	}
@@ -872,8 +876,8 @@ func finishPath(name string) string { return "/v0/tasks/" + url.PathEscape(name)
 // circleNote and stockNote are the harness's own words to a model that works
 // on: they carry no name, so nobody takes them for a person's (E-890).
 const (
-	circleNote = "The last %d turns made the same calls and got the same answers. If you wait for something, end your turn: the platform tells you when a change ends, and createPromise wakes you at a time you name. Otherwise take another way, or finish with what you know."
-	stockNote  = "You have made %d model calls in this run. Take stock before the next one: what was asked, what is done, what is left. Go on if it brings you closer; end your turn if you wait for something; hand it over if you are stuck."
+	circleNote = "The last %d turns made the same calls and got the same answers. If you wait for something, wait lets time pass, and the platform wakes you when a change ends or at the time of a promise."
+	stockNote  = "You have made %d model calls in this run, and people see no answer yet. This is for you to know, not a request to stop."
 )
 
 // noted tells whether the conversation ends with one of the two.
@@ -902,6 +906,10 @@ func again(msgs []message) int {
 		if turn == end || turn == 0 || msgs[turn-1].Role != "assistant" {
 			break
 		}
+		// Who waits goes in no circle: time passed.
+		if slices.ContainsFunc(msgs[turn-1].Calls, func(c toolCall) bool { return c.Name == waitName }) {
+			break
+		}
 		var b strings.Builder
 		for _, c := range msgs[turn-1].Calls {
 			b.WriteString(c.Name + "\x00" + string(c.Args) + "\x00")
@@ -920,9 +928,9 @@ func again(msgs []message) int {
 	return n
 }
 
-// stepMark is the number of its step a tool's output starts with: the same
-// answer has another one each time.
-var stepMark = regexp.MustCompile(`^\[step \d+\]\s*`)
+// stepMark is what a tool's output starts with, the number of its step or of
+// all a script made: the same answer has another one each time.
+var stepMark = regexp.MustCompile(`^(ERROR )?\[steps? [\d, -]+\]\s*`)
 
 // offered are the tools the agent has in task now, with what an admin gave
 // it there or for good (E-462), and its own instructions.
@@ -992,6 +1000,12 @@ func (a *Agent) offered(ctx context.Context, name string) ([]tool, string, error
 	if len(more) > 0 {
 		all := !withColleague(tools) && slices.ContainsFunc(tools, func(x tool) bool { return x.Name == "callOperation" })
 		tools = append(tools, openTopic(more, all))
+	}
+	// What an app or a colleague wrote steers these two kinds: they have their
+	// few calls and nothing else. Whoever sits at the desk from outside has
+	// code and a clock of their own.
+	if t.Kind != cellv1.TaskRequest && t.Kind != cellv1.TaskAlert && !a.outside {
+		tools = append(tools, a.runScript(slices.Clone(tools)), a.waitTool(name))
 	}
 	return tools, me.Agent.Instructions, nil
 }
@@ -1328,17 +1342,11 @@ func cut(m message) bool {
 	return m.Role == "user" && strings.HasPrefix(m.Text, cutNote[:strings.Index(cutNote, " (")])
 }
 
-// tooLong tells the note that stands in the place of an answer sent back for
-// its length.
-func tooLong(m message) bool {
-	return m.Role == "user" && m.Name == "" && strings.HasPrefix(m.Text, briefNote[:strings.Index(briefNote, "%")])
-}
-
 // turns counts the model calls in msgs: the turns it answered, each of
 // one or more assistant messages, and the turns dropped.
 func turns(msgs []message) (n int) {
 	for i, m := range msgs {
-		if m.Role == "assistant" && (i == 0 || msgs[i-1].Role != "assistant") || cut(m) || tooLong(m) {
+		if m.Role == "assistant" && (i == 0 || msgs[i-1].Role != "assistant") || cut(m) {
 			n++
 		}
 	}
@@ -1415,7 +1423,7 @@ const toolLimit = 6 * time.Minute
 func (a *Agent) run(ctx context.Context, tools []tool, c toolCall) string {
 	i := slices.IndexFunc(tools, func(t tool) bool { return t.Name == c.Name })
 	if i < 0 {
-		return "ERROR no tool " + c.Name
+		return "ERROR " + noTool(c.Name)
 	}
 	ctx, cancel := context.WithTimeout(ctx, toolLimit)
 	defer cancel()

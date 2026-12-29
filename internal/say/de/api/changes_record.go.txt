@@ -31,6 +31,16 @@ This is someone's own assistant
 Only they change it, or an agent they ask to.
   Ändern kann ihn nur die Person, der er gehört, oder ein Agent, den sie darum bittet.
 
+// {called}: assistant
+{#failed} changes of {~called} did not work in this task
+  {failed} Änderungen an {called} haben in dieser Aufgabe nicht geklappt
+
+Each one interrupted the people who use it.
+  Jede davon hat alle unterbrochen, die damit arbeiten.
+
+Try the next one on a copy (copyApp), as often as you need, and bring it here once it works there; or say what you found and what you would do next: once a person answers, you can go on here.
+  =
+
 a person said no to a change of this task
   Jemand hat eine Änderung aus dieser Aufgabe abgelehnt
 

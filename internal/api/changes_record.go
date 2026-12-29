@@ -29,8 +29,10 @@ import (
 
 // --- changes to apps -------------------------------------------------------
 
-// maxFailedChanges is how many changes of one task may fail or roll back
-// before the agent proposes no more in it.
+// maxFailedChanges is how many changes of one app may fail or roll back in a
+// task before the agent tries on: each one interrupts who works in the app.
+// A copy of it is there to try on, and what failed before a person last said
+// something counts no more: they know, and want it to go on (E-1700).
 const maxFailedChanges = 3
 
 // record writes a ChangeRequest for the caller and answers it. What the
@@ -385,9 +387,6 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 		return "", "", nil, err
 	}
 	after = before.runs
-	if before.failed >= maxFailedChanges {
-		return "", "", nil, errorf(http.StatusConflict, "%d changes of task %s failed or rolled back: propose no more, answer with what they showed", before.failed, task.Name)
-	}
 	// After a person rejected one, or while one has not ended (it may
 	// yet fail), or one of the app that applied itself, a person looks at
 	// the next, unless one asked for it: a request is one yes to all it takes,
@@ -411,6 +410,13 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 		if old = !task.Asked.yesTo(within); !old {
 			spec.AskedFor = task.Asked.Words
 		}
+	}
+	called := spec.App
+	if target != nil {
+		called = titleOf(target)
+	}
+	if before.failed >= maxFailedChanges && !tries && !reads {
+		return "", "", nil, errorf(http.StatusConflict, "%d changes of %s did not work in this task | Each one interrupted the people who use it. | Try the next one on a copy (copyApp), as often as you need, and bring it here once it works there; or say what you found and what you would do next: once a person answers, you can go on here. | raw: task %s", before.failed, called, task.Name)
 	}
 	if after == "" && spec.AskedFor != "" && spec.Action != "install" {
 		after = before.install
@@ -450,7 +456,7 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 
 // earlier is what the changes before one say about it.
 type earlier struct {
-	failed   int  // of the task: failed or rolled back
+	failed   int  // of the task, for this app: failed or rolled back since a person's last word
 	rejected bool // of the task: a person said no
 	open     bool // of the task or the app: one has not ended
 	waits    bool // of the task, for this app: one waits for a person
@@ -564,7 +570,10 @@ func (s *Server) changesBefore(ctx context.Context, app, task string) (e earlier
 		}
 		switch cr.Status.Phase {
 		case cellv1.RunFailed, cellv1.RunRolledBack:
-			e.failed++
+			heard := t.Status.LastWord
+			if cr.Spec.App == app && (heard == nil || cr.Status.FinishedAt == nil || heard.At.Before(cr.Status.FinishedAt)) {
+				e.failed++
+			}
 		case cellv1.RunRejected:
 			// Set aside for another option or a revision (E-247,
 			// E-527): no verdict on it.
