@@ -25,7 +25,8 @@ def render(manifest, out):
         path = out + file["path"]
         os.makedirs(os.path.dirname(path), exist_ok=True)
         # Its rest comes after half a minute instead of ten.
-        open(path, "w").write(fill(file["content"]).replace("PAGES, REST, QUIET = 3, 600, 60", "PAGES, REST, QUIET = 3, 30, 5"))
+        open(path, "w").write(fill(file["content"]).replace("PAGES, REST, QUIET = 3, 600, 60", "PAGES, REST, QUIET = 3, 30, 5")
+                              .replace("APART = 900, 7200, 20, 6, 40, 1200", "APART = 3600, 3600, 3, 6, 40, 0"))
     with open(out + "/env", "w") as env:
         for v in image["env"]:
             if v["name"] not in ("CELL_COMPUTER_LOGIN", "CELL_COMPUTER_KNOWN"):
@@ -35,6 +36,7 @@ def render(manifest, out):
 
 class Apps(BaseHTTPRequestHandler):
     """The cell's apps: one tool that takes everything."""
+    mails = "/tmp/mails.json"  # it runs beside the checks, which change what is there
 
     def log_message(self, *_):
         pass
@@ -61,12 +63,13 @@ class Apps(BaseHTTPRequestHandler):
             return self.send_response(202), self.end_headers()
         did = {"initialize": {"protocolVersion": asked.get("params", {}).get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}}, "serverInfo": {"name": "cell", "version": "1"}},
                "tools/list": {"tools": [{"name": name, "description": "Calls a tool of an app.", "inputSchema": {"type": "object", "properties": {"app": {"type": "string"}, "tool": {"type": "string"}, "input": {"type": "object"}}}} for name in ("callAppTool", "readAppTool")]},
-               "tools/call": {"content": [{"type": "text", "text": '{"declined":true}' if "decline" in str(asked.get("params")) else "Sent."}]}}.get(asked["method"], {})
+               "tools/call": {"content": [{"type": "text", "text": json.dumps({"mails": json.load(open(Apps.mails))}) + "\n\n[Days: none]" if "list_mails" in str(asked.get("params")) else '{"declined":true}' if "decline" in str(asked.get("params")) else "Sent."}]}}.get(asked["method"], {})
         self.answer({"jsonrpc": "2.0", "id": asked["id"], "result": did})
 
 
 class Model(BaseHTTPRequestHandler):
     asked, stuck = "", []  # stuck: what it was told each time in a run that never ends well
+    news = []  # what it was asked about, before it starts by itself
     calls, said, tools = [], None, []  # said: when it gave its last words, tools: those it was shown
 
     def log_message(self, *_):
@@ -87,6 +90,9 @@ class Model(BaseHTTPRequestHandler):
         if not asked.get("stream"):
             self.end_headers()
             words = {"role": "assistant", "content": "Test"}
+            if "This is new in their apps" in str(said):
+                Model.news.append(said[-1]["content"])
+                words["content"] = next((line.split(".")[0] for line in said[-1]["content"].splitlines() if "Weber" in line and line[:1].isdigit()), "none")
             self.wfile.write(json.dumps({"id": "1", "object": "chat.completion", "created": 1, "model": "m", "usage": usage,
                                          "choices": [{"index": 0, "message": words, "finish_reason": "stop"}]}).encode())
             return
@@ -276,6 +282,73 @@ def routine():
     ]
 
 
+def alone(*_):
+    """What happens in an app starts it, once and only where it is worth it; what it made waits for a yes on their page, and what it took on it comes back to."""
+    jobs = lambda: {j["name"]: j for j in json.loads(ask("GET", "/api/jobs")[1])["jobs"]}
+    look, desk = jobs()["Through the day"]["id"], "/plugins/cell-desk/work"
+    mails = [{"id": "m1", "from": "Anna", "subject": "Hello", "unread": True}]
+
+    def there_are(mails):
+        json.dump(mails, open(Apps.mails + ".new", "w")), os.replace(Apps.mails + ".new", Apps.mails)
+
+    # Nobody looks by itself here: the platform says that something came.
+    nudge = lambda: ask("POST", "/plugins/cell-desk/news", {})
+    there_are(mails)
+    Model.calls = [["mcp__cell__readAppTool", {"app": "office", "tool": "list_mails", "input": {"since": time.strftime("%Y-%m-%d")}}]]
+    ran = jobs()["Through the day"].get("last_run_at")
+    ask("POST", f"/api/jobs/{look}/run", {})
+    for _ in range(90):
+        time.sleep(1)
+        if jobs()["Through the day"].get("last_run_at") != ran:
+            break
+    nudge(), time.sleep(12)  # what is there is known
+    Model.calls, Model.news, Model.asked = [], [], ""
+    mails = [{**mails[0], "unread": False}]
+    there_are(mails), nudge(), nudge()
+    time.sleep(15)
+    read = list(Model.news)
+    mails = [*mails, {"id": "m2", "from": "Shop", "subject": "Sale"}]
+    there_are(mails), nudge(), nudge()
+    time.sleep(15)
+    idle = Model.asked
+    Model.calls = [["showWork", {"title": "Answer to Weber: Wednesday suits", "state": "waits", "text": "Wednesday suits me.", "yes": "Send", "app": "office"}],
+                   ["showWork", {"title": "Answer to Weber: Wednesday suits", "state": "waits", "text": "Wednesday suits me.", "yes": "Send", "app": "office", "how": "send draft d7 with send_draft"}]]
+    mails = [*mails, {"id": "m3", "from": "Weber", "subject": "Wednesday?"}]
+    there_are(mails), nudge()
+    for _ in range(90):
+        time.sleep(1)
+        there = json.loads(ask("GET", desk)[1])["work"]
+        if there:
+            break
+    time.sleep(20)
+    woke, asked = Model.asked, len(Model.news)
+    piece = there[0] if there else {}
+    yes = ask("POST", f"{desk}?id={piece.get('id')}", {"answer": "yes"})
+    twice = ask("POST", f"{desk}?id={piece.get('id')}", {"answer": "no"})
+    talk = json.loads(yes[1]).get("talk")
+    said = str(json.loads(ask("GET", f"/api/sessions/{talk}/messages")[1]).get("data"))
+    over = json.loads(ask("POST", f"{desk}?id={piece.get('id')}", {"answer": "over"})[1])
+    Model.calls = []
+    show = lambda **said: play([["showWork", {"title": "Offer to Weber is out", "state": "done", **said}]])[0]
+    vague, past = show(again="2099-01-01T10:00", then="x"), show(again=time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() + 25)))
+    show(again=time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() + 25)), then="ask Weber whether the offer fits")
+    for _ in range(60):
+        time.sleep(1)
+        if "You wanted to come back" in Model.asked:
+            break
+    back = Model.asked
+    return [
+        ("it comes back to what it took on", "within a year" in vague and "needs then" in past and "ask Weber whether the offer fits" in back, (vague, past, back[-1500:])),
+        ("a mail they only read is no news", read == [], read),
+        ("news not worth it starts nothing", len(Model.news) >= 1 and "Sale" in Model.news[0] and "just came" not in idle, (Model.news, idle)),
+        ("what is worth it starts it, once", "just came" in woke and "Wednesday?" in woke and "Sale" not in woke.split("just came")[1] and asked == 2, (woke, asked)),
+        ("what it made waits on their page", len(there) == 1 and piece.get("state") == "waits" and piece.get("asked") is False and "how" not in piece, there),
+        ("a yes begins a conversation that knows what to do", yes[0] == 200 and "send draft d7" in said and "Wednesday suits me." in said, (yes, said)),
+        ("the second answer does not count", twice[0] == 409, twice),
+        ("and then it is done", over.get("state") == "done", over),
+    ]
+
+
 def heavy(site, title):
     """A page that takes more than there is: the page ends, not the computer, and the next one opens."""
     hog = "let a = []; for (let i = 0; i < 100; i++) a.push(new Uint8Array(2e7).fill(1)); window.a = a; a.length"
@@ -372,7 +445,7 @@ if __name__ == "__main__":
         ThreadingHTTPServer(("127.0.0.1", 9998), Apps).serve_forever()
     threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 9999), Model).serve_forever, daemon=True).start()
     bad = 0
-    for what, ok, answer in {"works": works, "heavy": heavy, "apps": apps, "watch": watch, "early": early, "busy": busy, "back": back, "mine": mine, "kept": kept, "without": without}[sys.argv[1]](*sys.argv[2:]):
+    for what, ok, answer in {"works": works, "heavy": heavy, "apps": apps, "alone": alone, "watch": watch, "early": early, "busy": busy, "back": back, "mine": mine, "kept": kept, "without": without}[sys.argv[1]](*sys.argv[2:]):
         print("ok  " if ok else "FAIL", what, "" if ok else f": {str(answer)[-6000:]}")
         bad += not ok
     sys.exit(bool(bad))

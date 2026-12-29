@@ -10,6 +10,7 @@ page: /assistant
 Everyone who works here can turn on an assistant of their own. It works in your name with exactly your rights, and you talk to it on your start page or by mail. By itself it does this:
 
 - Every workday morning, at the end of your quiet hours, it mails you your day: what is on, what is due, and which mail needs you. Replies it could prepare wait in your drafts.
+- On workdays it notices new mail in your mailbox in the cell at once, and looks into your other apps now and then, more often while something happens there. When something cannot wait, such as a moved appointment or a colleague who needs an answer, it starts on it. Else it looks twice a day for work it can prepare for you. It comes back to what is open, such as an offer nobody answered. Nothing leaves the company without your yes.
 - Every Friday at 15:00 it mails you what got done, what is still open and what comes next week.
 
 What it finds depends on where you work: it uses the mail, calendar, tasks and files of the apps in the cell that you may open. It remembers what you told it, writes only to you, and asks before anything that cannot be undone. Nothing runs until you turn yours on.
@@ -30,6 +31,7 @@ On your start page, write into the line at the top, from your computer or your p
 
 It also has a page of its own, `https://assistant.{{domain}}`, with more room. The arrows at the top right of a conversation on your start page open it there. You find the same conversations, and beside them:
 
+- Today: what waits for your yes, what it is doing and what it got done by itself. Say yes or no, or write how it should be instead.
 - Its computer: you see live what it does, step by step, and take over with one press.
 - Scheduled: what it does by itself: run it now, pause it or remove it.
 - Files: what it made and what you gave it.
@@ -71,7 +73,7 @@ It takes orders only from you, on your start page and from your mail. The mail s
 
 **Your assistant** shows what only you see:
 
-- **By itself**: what it does regularly, such as the morning brief. **Run now** starts one at once and mails you the result, **Pause** and **Resume** stop it and let it go on, the cross removes it. A new one you ask it for: "every first Monday, list the invoices nobody paid".
+- **By itself**: what it does regularly, such as the morning brief. **Run now** starts one at once and mails you the result, **Pause** and **Resume** stop it and let it go on, the cross removes it. Pause **Through the day**, and it stops looking into your apps too. A new one you ask it for: "every first Monday, list the invoices nobody paid".
 - **Its memory**: what it remembers about you and your work. Press a note to correct it or to let it forget, press **Something to remember** to add one.
 - **What it learned**: how it does what came back or what you showed it, such as "this is how I want the weekly report". Press **Details** to read it, the cross to let it forget. To change it, tell it.
 - **Files**: what it made for you and what you gave it, to download or delete.
@@ -115,6 +117,6 @@ Admins see **Everyone's assistants** on the same page: who switched theirs on, i
 
 The program behind it is Hermes Agent by Nous Research, from the cell's catalog.
 
-The operations: `getMyAssistant` reads your assistant, `switchOnAssistant` takes its name and starts the sign-in, `finishAssistantSignin` takes the sign-in back and installs it, `getAssistantScreen` says who works on its screen, `updateMyAssistant` pauses it and sets its limit and quiet hours, `updateMyAssistantNow` updates it at once, `removeMyAssistant` removes it. `listAssistantNotes`, `addAssistantNote`, `changeAssistantNote` and `forgetAssistantNote` are its memory, `listAssistantSkills` and `forgetAssistantSkill` what it learned, `listRoutines`, `updateRoutine`, `runRoutine` and `removeRoutine` what it does by itself, `listAssistantFiles`, `addAssistantFile`, `getAssistantFile` and `deleteAssistantFile` its files. For admins, `listAssistants` and `setAssistantSettings`. An assistant calls all of them for you but the last step of the sign-in; removing one needs your approval to exactly that.
+The operations: `getMyAssistant` reads your assistant, `switchOnAssistant` takes its name and starts the sign-in, `finishAssistantSignin` takes the sign-in back and installs it, `getAssistantScreen` says who works on its screen, `updateMyAssistant` pauses it and sets its limit and quiet hours, `updateMyAssistantNow` updates it at once, `removeMyAssistant` removes it. `listAssistantNotes`, `addAssistantNote`, `changeAssistantNote` and `forgetAssistantNote` are its memory, `listAssistantSkills` and `forgetAssistantSkill` what it learned, `listRoutines`, `updateRoutine`, `runRoutine` and `removeRoutine` what it does by itself, `getAssistantWork`, `answerAssistantWork` and `removeAssistantWork` what it did, does and laid ready for your yes, `listAssistantFiles`, `addAssistantFile`, `getAssistantFile` and `deleteAssistantFile` its files. For admins, `listAssistants` and `setAssistantSettings`. An assistant calls all of them for you but the last step of the sign-in; removing one needs your approval to exactly that.
 
 Its copy is an app named `assistant-` followed by your user name, in the cell's sandbox. It reaches only the cell's AI models, its MCP address, the sign-in, the mail server and its own computer. That one runs apart from it in a sandbox: it reaches websites and nothing in the cell, and holds none of your sign-ins here. Files go back and forth between the two, up to 64 MB each. Whatever else lies on the computer is not backed up. When an admin turns the web off for agents, the computer has no internet either. Its memory is backed up every night like the company's apps and updated in the update window, and it never expires like personal apps do. When it restarts, for a new name or an update, it finishes the answer it is at, and what you write it meanwhile gets its answer a minute later; you get no mail about the restart itself. Its spend counts apart from your own apps' limit. Its sign-in is a client of its own at the identity, `cell-assistant-` followed by the app's name, which removing it deletes.

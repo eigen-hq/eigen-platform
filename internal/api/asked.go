@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -18,6 +19,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"k8s.io/apimachinery/pkg/api/equality"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -45,8 +47,13 @@ type request struct {
 	// Seen is what the agent said before the answer that asks: the person
 	// read it, so what it names is named (E-934).
 	Seen string
-	By   *keycloak.User
-	Role string
+	// Orders is what else they want in the same message, where that is about
+	// one app; only what a program is started with is looked for there (E-1702).
+	Orders string
+	// IfFails tells that they want it only once a step before it failed.
+	IfFails bool
+	By      *keycloak.User
+	Role    string
 	// Age is how long before they asked they had signed in (E-1142).
 	Age time.Duration
 	// Without is what they leave out of the account they ask for (E-899).
@@ -82,7 +89,8 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, u *keycloak.User, h
 	texts := textsOf(sent)
 	wrote := typedAll(texts)
 	// The whole sentence counts, whatever part of it the agent quotes.
-	asks, without, clear := asking(wrote, withoutPassedOn(words))
+	read := readOrder(wrote, withoutPassedOn(words))
+	asks, without := read.asks, read.without
 	if asks == "" {
 		return request{}, &Error{Status: http.StatusBadRequest, Code: "not-asked", Msg: "Nobody wrote these words in this task",
 			Detail: "askedFor holds words of " + task.Requester.Name + ", copied from one of their messages in this task. What you read or concluded is no request, and neither is what they only pass on: a mail, or a sentence in quotation marks.",
@@ -90,8 +98,8 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, u *keycloak.User, h
 	}
 	// Only a plan makes an account, and only planAsked holds it to what they
 	// leave out.
-	if !clear || passedOnNo(texts, withoutPassedOn(words)) || utf8.RuneCountInString(asks) > maxAskedFor || len(without) > 0 && task.Op != "runPlan" && task.Op != "callOperation" {
-		return request{}, notClear(task.Requester.Name)
+	if !read.clear || read.ifFails && task.Op != "updateApp" || passedOnNo(texts, withoutPassedOn(words)) || utf8.RuneCountInString(asks) > maxAskedFor || len(without) > 0 && task.Op != "runPlan" && task.Op != "callOperation" {
+		return request{}, notClear(task.Requester.Name, read.doubt)
 	}
 	// Their answer to the agent's offer asks for what the agent said.
 	seen := ""
@@ -119,6 +127,19 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, u *keycloak.User, h
 			return request{}, err
 		}
 	}
+	orders := ""
+	if task.Op == "updateApp" {
+		// "The wiki is mine alone. Change its start command": its is the wiki's.
+		// A message about two apps leaves open whose, so there only the sentence
+		// itself counts.
+		only, err := s.onlyNamed(ctx, read.message)
+		if err != nil {
+			return request{}, err
+		}
+		if only != "" && (len(called) == 0 || slices.Equal(called, []string{only})) {
+			called, orders = []string{only}, read.orders
+		}
+	}
 	groups, err := s.Identity.ListGroups(ctx)
 	if err != nil {
 		return request{}, identityError(err)
@@ -127,7 +148,7 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, u *keycloak.User, h
 	for _, g := range groups {
 		titles[g.Name] = cmp.Or(g.Title, g.Name)
 	}
-	return request{Words: asks, Seen: seen, By: u, Role: role, Age: ageOf(sent, withoutPassedOn(words)), Without: without, app: task.App, called: called, titles: titles}, nil
+	return request{Words: asks, Seen: seen, Orders: orders, IfFails: read.ifFails, By: u, Role: role, Age: ageOf(sent, withoutPassedOn(words)), Without: without, app: task.App, called: called, titles: titles}, nil
 }
 
 // ageOf is how long before a person had signed in who wrote words in sent, or
@@ -508,7 +529,39 @@ func (q request) covers(spec cellv1.ChangeRequestSpec, app *cellv1.App) bool {
 	if !writes || spec.Action == "install" {
 		return !slices.ContainsFunc(next.Access.Groups, func(g string) bool { return !q.names(g) })
 	}
-	return q.opens(cellv1.Widens(spec.App, cur, next)) && q.unguards(app, next)
+	named, kinds := cellv1.Widens(spec.App, cur, next)
+	if q.starts(cur.Source.Image, next.Source.Image) {
+		kinds = slices.DeleteFunc(kinds, func(k string) bool { return k == cellv1.ToCommand })
+	}
+	if q.IfFails {
+		// Whether the step before failed is the agent's word: enough to go on,
+		// not to open anything or take a guard off.
+		q.Words, q.Seen = "", ""
+	}
+	return q.opens(named, kinds) && q.unguards(app, next)
+}
+
+// starts tells whether the request names the file next starts and all it
+// starts it with, and nothing else of next runs another command: "take
+// fail-2.py" is a request for a command without the word (E-1702).
+func (q request) starts(cur, next *cellv1.ImageSource) bool {
+	if cur == nil || next == nil || !equality.Semantic.DeepEqual(cur.Containers, next.Containers) || !equality.Semantic.DeepEqual(cur.Probes, next.Probes) {
+		return false
+	}
+	had, file := slices.Concat(cur.Command, cur.Args), false
+	wrote := q.Words + "\n" + q.Orders
+	for _, w := range slices.Concat(next.Command, next.Args) {
+		if slices.Contains(had, w) {
+			continue
+		}
+		dir, name := path.Split(w)
+		if strings.Contains(name, ".") && stands(q.Words, name) && (dir == "" || strings.Contains(wrote, dir) || slices.ContainsFunc(had, func(h string) bool { return strings.HasPrefix(h, dir) })) {
+			file = true
+		} else if !stands(wrote, w) {
+			return false
+		}
+	}
+	return file
 }
 
 // unguards tells whether the request has a word for each guard next takes off
@@ -750,7 +803,7 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 		return false, err
 	}
 	if account, against := q.keeps(p); !account && len(q.Without) > 0 {
-		return false, notClear(task.Requester.Name)
+		return false, notClear(task.Requester.Name, "")
 	} else if against != "" {
 		return false, leavesOut(q.By, against)
 	}

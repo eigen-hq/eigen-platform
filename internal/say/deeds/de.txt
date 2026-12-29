@@ -24,6 +24,8 @@ allowDeploy
   Über Verbindungen von der Plattform nach außen entscheiden
 allowDevice
   Einen unsicheren Computer zulassen
+answerAssistantWork
+  Dem eigenen Assistenten ein Ja oder Nein geben
 answerMyRequest
   Eine Rückfrage zur eigenen Anfrage beantworten
 answerRight
@@ -368,6 +370,8 @@ removeAdaptation
 removeApp
   {on} entfernen
   Die Plattform entfernen
+removeAssistantWork
+  Erledigtes des eigenen Assistenten aus der Liste nehmen
 removeBackupPlace
   Einen Ort für Kopien der Backups entfernen
 removeCellModel

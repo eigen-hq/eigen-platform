@@ -181,7 +181,8 @@ func (b *brought) readModel() error {
 				Attributes map[string]int `json:"attributes"`
 			} `json:"primitives"`
 		} `json:"meshes"`
-		Used []string `json:"extensionsUsed"`
+		Used   []string `json:"extensionsUsed"`
+		Needed []string `json:"extensionsRequired"`
 	}
 	if err := json.Unmarshal(d[20:20+n], &m); err != nil || len(m.Meshes) == 0 {
 		return broken
@@ -189,6 +190,12 @@ func (b *brought) readModel() error {
 	for _, o := range append(m.Buffers, m.Images...) {
 		if o.URI != "" && !strings.HasPrefix(o.URI, "data:") {
 			return errorf(http.StatusBadRequest, "A part of this 3D model is missing | It lies in another file. | Export it as one file, with its pictures in it (.glb).")
+		}
+	}
+	// Unpacking these takes a program the page does not run.
+	for _, x := range []string{"KHR_draco_mesh_compression", "EXT_meshopt_compression", "KHR_meshopt_compression", "KHR_texture_basisu"} {
+		if slices.Contains(m.Needed, x) {
+			return errorf(http.StatusBadRequest, "This 3D model is packed too tightly | It was exported with compression. | Export it again without compression.")
 		}
 	}
 	var corners int64

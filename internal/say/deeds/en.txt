@@ -24,6 +24,8 @@ allowDeploy
   Decide what the cell may reach outside
 allowDevice
   Let a computer in although it is not safe
+answerAssistantWork
+  Answer what your assistant prepared
 answerMyRequest
   Answer a question about your request
 answerRight
@@ -368,6 +370,8 @@ removeAdaptation
 removeApp
   Remove {on}
   Remove the cell
+removeAssistantWork
+  Clear what your assistant did from the list
 removeBackupPlace
   Remove a place for copies of the backups
 removeCellModel

@@ -37,6 +37,15 @@ It lies in another file.
 Export it as one file, with its pictures in it (.glb).
   Exportiere es als eine Datei, mit seinen Bildern darin (.glb).
 
+This 3D model is packed too tightly
+  Dieses 3D-Modell ist zu stark gepackt
+
+It was exported with compression.
+  Es wurde mit Komprimierung exportiert.
+
+Export it again without compression.
+  Exportiere es noch einmal ohne Komprimierung.
+
 This 3D model is too detailed
   Dieses 3D-Modell ist zu fein
 

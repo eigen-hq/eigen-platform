@@ -11064,6 +11064,65 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/work:
+    get:
+      operationId: getAssistantWork
+      x-verbatim: true
+      x-asked: what did my assistant do by itself; what is my assistant doing; what waits for my yes; what did my assistant prepare
+      description: >-
+        What the caller's own assistant did by itself, what it is at and what it laid ready for
+        their yes, in one list (E-1652): what waits first, then what runs, then what was done in
+        the last seven days. What runs holds its conversations and routines too.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The pieces of work.
+          content: {application/json: {schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: "#/components/schemas/AssistantWork"}}}}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/work/{id}/answer:
+    parameters: [{name: id, in: path, required: true, schema: {type: string, maxLength: 64}}]
+    post:
+      operationId: answerAssistantWork
+      x-asked: yes to what my assistant prepared; no to what my assistant prepared; let my assistant change what it prepared
+      description: >-
+        Answers what the caller's own assistant laid ready (E-1652). With yes it carries it out,
+        with text it changes it or takes the text along with the yes; both go on in the
+        conversation that `talk` names. With a no it is off the list, without any work of the
+        AI. The first answer counts: a second one gets 409 already-answered.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                "yes": {type: boolean, description: "True carries it out, false says no. Left out, text says how it should be."}
+                text: {type: string, maxLength: 20000, description: "How it should be instead, or what goes along with the yes."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The piece of work as it stands now., content: {application/json: {schema: {$ref: "#/components/schemas/AssistantWork"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/work/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: string, maxLength: 64}}]
+    delete:
+      operationId: removeAssistantWork
+      x-asked: take something my assistant did off the list
+      description: Takes a piece of work off the list (E-1652). What the assistant did stays done.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Done.}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/me/assistant/screen:
     get:
       operationId: getAssistantScreen
@@ -17504,6 +17563,33 @@ components:
         about: {type: string, description: "In one sentence what it does and when."}
         text: {type: string, description: "How it does it, in Markdown."}
         at: {type: string, format: date-time, description: When it was last changed.}
+    AssistantWork:
+      type: object
+      required: [id, state, title, asked, at]
+      properties:
+        id: {type: string}
+        state: {type: string, enum: [waits, running, done], description: "waits for their yes, runs now, or is done."}
+        title: {type: string, description: "It in one line, in the person's language."}
+        text: {type: string, description: "What to read before a yes, such as the words of a mail."}
+        "yes": {type: string, description: "What the button says that carries it out, while it waits."}
+        app: {type: string, description: "The app it is about, by its name in listMyApps, or the name of a tool outside the company."}
+        link:
+          type: object
+          required: [url]
+          properties:
+            title: {type: string}
+            url: {type: string}
+        talk: {type: string, description: "The conversation about it (getMyTalk)."}
+        asked: {type: boolean, description: "Whether the person asked for it; else the assistant did it by itself."}
+        at: {type: string, format: date-time}
+        again: {type: string, format: date-time, description: "When the assistant comes back to it by itself, such as the day an answer is due."}
+        now:
+          type: object
+          description: What it does this moment, as a step of a conversation.
+          required: [name]
+          properties:
+            name: {type: string}
+            arguments: {type: string}
     AssistantScreen:
       type: object
       required: ["on", hands]
