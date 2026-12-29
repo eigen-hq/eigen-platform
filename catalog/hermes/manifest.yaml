@@ -557,11 +557,13 @@ spec:
 
 
             # What it came with it cannot change: how its person wants one of
-            # these is a skill of its own that says so (`for: weekly-review`), and
-            # comes along whenever that one is opened, also by what runs on Friday
-            # (E-1641). Its program asks for "Use when ..." in English, which its
-            # person reads on their page.
+            # these is a skill of its own that names it, and comes along whenever
+            # that one is opened, also by what runs on Friday (E-1641). One that
+            # names none is told of there: whether it fits, the AI sees. Its
+            # program asks for "Use when ..." in English, which its person reads
+            # on their page, and refuses a sentence with a colon in it.
             def ways_of_its_person():
+                import yaml
                 from agent.skill_utils import parse_frontmatter
                 from tools import skill_manager_tool, skills_tool
 
@@ -571,12 +573,18 @@ spec:
                     said = look(name, file_path, *more, **named)
                     try:
                         got = json.loads(said)
-                        if file_path or not got.get("success") or not got.get("content"):
+                        if file_path or not got.get("success") or not got.get("content") or got.get("name") in learned():
                             return said
+                        this, others = re.compile(rf"(?<![\w-]){re.escape(got['name'])}(?![\w-])"), []
                         for own, file in sorted(learned().items()):
-                            head, text = parse_frontmatter(file.read_text(encoding="utf-8", errors="replace"))
-                            if own != got.get("name") and str(head.get("for") or "").strip() == got.get("name"):
-                                got["content"] += "\n\n# How your person wants it\n\nThey showed you this. Where it says something else than what stands above, do it this way.\n\n" + text.strip()
+                            text = file.read_text(encoding="utf-8", errors="replace")
+                            head, how = parse_frontmatter(text)
+                            if this.search(text):
+                                got["content"] += "\n\n# How your person wants it\n\nThey showed you this. Where it says something else than what stands above, do it this way.\n\n" + how.strip()
+                            else:
+                                others.append(f"- {own}: {head.get('description')}")
+                        if others:
+                            got["content"] += "\n\n# What your person showed you\n\nIs one of these about what you do now? Then open it with skill_view first, and do it that way.\n\n" + "\n".join(others[-30:])
                         return json.dumps(got, ensure_ascii=False)
                     except (OSError, ValueError, AttributeError):
                         return said
@@ -584,12 +592,26 @@ spec:
                 def how(*limit):
                     said = says_how(*limit)
                     for old, new in (("'Use when <trigger>. <behavior>.'", "one plain sentence in your person's language that tells them what you do, never 'Use when'"),
-                                     ("Existing skills are modified wherever they live.", "Those under /etc/cell/skills cannot be changed: for how your person wants one of them, create one of your own with `for: <its name>` in the frontmatter, and both open together.")):
+                                     ("Existing skills are modified wherever they live.", "Those under /etc/cell/skills cannot be changed: for how your person wants one of them, create one of your own whose text names it, such as weekly-review, and both open together.")):
                         if old not in said:
                             log.warning("skill_manage no longer says %r", old)
                         said = said.replace(old, new)
                     return said
 
+                def quoted(text):
+                    parts = str(text or "").split("---", 2)
+                    if len(parts) < 3 or parts[0].strip():
+                        return text
+                    try:
+                        yaml.safe_load(parts[1])
+                        return text
+                    except yaml.YAMLError:
+                        head = re.sub(r"(?m)^([\w-]+): +(?![\"'|>\[{])(.+?) *$", lambda m: f"{m[1]}: {json.dumps(m[2], ensure_ascii=False)}", parts[1])
+                        return "---".join(["", head, parts[2]])
+
+                create, edit = skill_manager_tool._create_skill, skill_manager_tool._edit_skill
+                skill_manager_tool._create_skill = lambda name, content, *more, **named: create(name, quoted(content), *more, **named)
+                skill_manager_tool._edit_skill = lambda name, content, *more, **named: edit(name, quoted(content), *more, **named)
                 skills_tool.skill_view, skill_manager_tool._skill_manage_description = view, how
 
 
