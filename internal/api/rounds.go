@@ -38,7 +38,7 @@ type letterView struct {
 // getRounds answers when an agent looks after the cell by itself, and the
 // last letter.
 func (s *Server) getRounds(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	v, err := s.rounds(r.Context(), c)
+	v, err := s.rounds(r.Context())
 	if err != nil {
 		return err
 	}
@@ -46,7 +46,7 @@ func (s *Server) getRounds(w http.ResponseWriter, r *http.Request, c *Caller) er
 	return nil
 }
 
-func (s *Server) rounds(ctx context.Context, c *Caller) (roundsView, error) {
+func (s *Server) rounds(ctx context.Context) (roundsView, error) {
 	st, err := cell.ReadRoundState(ctx, s.Kube)
 	if err != nil {
 		return roundsView{}, err
@@ -147,7 +147,7 @@ func (s *Server) setRounds(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err := s.patchConfig(r.Context(), cell.Rounds, map[string]string{"every": req.Every}); err != nil {
 		return err
 	}
-	v, err := s.rounds(r.Context(), c)
+	v, err := s.rounds(r.Context())
 	if err != nil {
 		return err
 	}

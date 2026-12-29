@@ -40,7 +40,7 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	if err := checkStart(c, &req); err != nil {
+	if err := checkStart(&req); err != nil {
 		return err
 	}
 	if err := s.mayStartPersonal(r.Context(), c, req.Mode); err != nil {
@@ -98,7 +98,7 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 
 // checkStart checks a start on its own: mode, name, port, and no secret
 // typed as a setting.
-func checkStart(c *Caller, req *startRequest) error {
+func checkStart(req *startRequest) error {
 	if req.Mode != "personal" && req.Mode != "company" {
 		return errorf(http.StatusBadRequest, "mode: personal (just me) or company")
 	}
@@ -198,7 +198,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	if err := checkStart(c, &req); err != nil {
+	if err := checkStart(&req); err != nil {
 		return err
 	}
 	if err := s.mayStartPersonal(r.Context(), c, req.Mode); err != nil {

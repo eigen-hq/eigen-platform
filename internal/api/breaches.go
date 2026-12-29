@@ -551,15 +551,7 @@ func (s *Server) attackBreaches(ctx context.Context, byKey map[string]*store.Bre
 	for i := range apps.Items {
 		byName[apps.Items[i].Name] = &apps.Items[i]
 	}
-	allowed, err := cell.ReadAllowed(ctx, s.Kube)
-	if err != nil {
-		return err
-	}
-	applied, err := s.appliedCuts(ctx)
-	if err != nil {
-		return err
-	}
-	left, err := s.dataLeft(ctx, alerts.Items, byName)
+	around, err := s.aroundAlerts(ctx, alerts.Items, byName)
 	if err != nil {
 		return err
 	}
@@ -568,7 +560,7 @@ func (s *Server) attackBreaches(ctx context.Context, byKey map[string]*store.Bre
 	views, attack, sure := make([]alertView, len(alerts.Items)), map[string]bool{}, make([]bool, len(alerts.Items))
 	for i := range alerts.Items {
 		al := &alerts.Items[i]
-		v := viewAlert(al, byName[al.Spec.App], allowed, applied, left)
+		v := around.view(al)
 		views[i] = v
 		// The state stays that of the cut, so a person's verdict is read here.
 		if al.Status.Cut != "" && v.State != "allowed" && (al.Status.Decided == nil || al.Status.Verdict != cellv1.VerdictHarmless) {

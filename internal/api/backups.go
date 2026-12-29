@@ -73,14 +73,14 @@ func holds(b *cellv1.BackupStatus) []string {
 // keepBackup keeps a completed backup beyond the retention until it is
 // released (E-403); releaseBackup lets the retention take it again.
 func (s *Server) keepBackup(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	return s.setKeep(w, r, c, true)
+	return s.setKeep(w, r, true)
 }
 
 func (s *Server) releaseBackup(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	return s.setKeep(w, r, c, false)
+	return s.setKeep(w, r, false)
 }
 
-func (s *Server) setKeep(w http.ResponseWriter, r *http.Request, c *Caller, keep bool) error {
+func (s *Server) setKeep(w http.ResponseWriter, r *http.Request, keep bool) error {
 	ctx := r.Context()
 	var b cellv1.Backup
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: r.PathValue("name")}, &b); err != nil {

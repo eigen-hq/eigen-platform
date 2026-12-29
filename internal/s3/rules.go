@@ -47,7 +47,7 @@ func (c *Client) Takes(ctx context.Context, bucket, prefix string) (*Rule, error
 			Transitions []when `xml:"Transition"`
 		} `xml:"Rule"`
 	}
-	if err := c.call(ctx, http.MethodGet, bucket, "", url.Values{"lifecycle": {""}}, nil, nil, &conf); err != nil {
+	if err := c.call(ctx, http.MethodGet, bucket, "", url.Values{"lifecycle": {""}}, nil, &conf); err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return nil, nil
 		}

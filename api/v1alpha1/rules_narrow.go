@@ -84,7 +84,7 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 		}
 	}
 	var wheres []Visitor
-	for mask := 0; mask < 1<<len(vars); mask++ {
+	for mask := range 1 << len(vars) {
 		in := map[string]bool{}
 		for i, v := range vars {
 			in[v] = mask&(1<<i) != 0
@@ -102,7 +102,7 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 		}
 	}
 	whos := []Visitor{{}}
-	for mask := 0; mask < 1<<len(groups); mask++ {
+	for mask := range 1 << len(groups) {
 		var gs []string
 		for i, g := range groups {
 			if mask&(1<<i) != 0 {

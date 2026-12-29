@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -124,9 +125,7 @@ func operationActive(ctx context.Context, rd client.Reader, holder string) (bool
 // than a label value allows are left out; those runs rely on requeues.
 func runLabels(labels map[string]string, key, run string) map[string]string {
 	out := map[string]string{}
-	for k, v := range labels {
-		out[k] = v
-	}
+	maps.Copy(out, labels)
 	if len(run) <= 63 {
 		out[key] = run
 	}

@@ -425,7 +425,7 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 	}
 	// Whoever reads this, a person or their AI, gets it done all the same:
 	// those who can hear of it.
-	need, yours := rt.role, "yours is "+string(c.Role)
+	need, yours := rt.role, "yours is "+c.Role
 	if need == RoleAgent {
 		need = RoleAdmin // the next one a person can have
 	}

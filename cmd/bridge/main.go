@@ -35,11 +35,9 @@ func bridge(target string, listen ...string) {
 			continue
 		}
 		log.Printf("bridge: %s -> %s", addr, target)
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			serve(ln, target)
-		}()
+		})
 	}
 	wg.Wait()
 	log.Fatal("bridge: no listener")

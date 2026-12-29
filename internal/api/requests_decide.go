@@ -904,7 +904,7 @@ func (s *Server) decideRequest(w http.ResponseWriter, r *http.Request, c *Caller
 			})
 			break
 		}
-		_, err = s.changeRequest(ctx, id, func(q *cellv1.Request) error {
+		err = s.changeRequest(ctx, id, func(q *cellv1.Request) error {
 			if !q.Open() {
 				return errorf(http.StatusConflict, "This is not possible any more | The request moved on. | Look at it again. | raw: request %s is %s", q.Name, q.Status.State)
 			}
@@ -928,7 +928,7 @@ func (s *Server) decideRequest(w http.ResponseWriter, r *http.Request, c *Caller
 func (s *Server) putDecision(ctx context.Context, g []*cellv1.Request, change func(*cellv1.Request)) error {
 	for _, q := range g {
 		// The person who left keeps nobody else from the decision.
-		if _, err := s.changeRequest(context.WithoutCancel(ctx), q.Name, func(q *cellv1.Request) error {
+		if err := s.changeRequest(context.WithoutCancel(ctx), q.Name, func(q *cellv1.Request) error {
 			if q.Open() {
 				q.Status.Failed = ""
 				change(q)
@@ -1342,7 +1342,7 @@ func (s *Server) prepareRequest(w http.ResponseWriter, r *http.Request, c *Calle
 	}
 	found := &cellv1.RequestFound{By: agentOf(ctx).Name, At: metav1.NewTime(s.now()), Catalog: req.Catalog, Source: req.Source, Summary: req.Summary, Concerns: req.Concerns}
 	for _, q := range g {
-		if _, err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error {
+		if err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error {
 			// An admin who decided meanwhile keeps what they decided on.
 			if !q.Open() || q.Status.Task != task.Name {
 				return errorf(http.StatusConflict, "request %s was decided or taken back meanwhile: end with your answer", q.Name)

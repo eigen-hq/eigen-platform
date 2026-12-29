@@ -399,7 +399,7 @@ func mcpCall(ctx context.Context, m *cellv1.MCPServer, c remoteCred, method stri
 		session := http.Header{"Mcp-Protocol-Version": {version}}
 		if sid != "" {
 			session.Set("Mcp-Session-Id", sid)
-			defer mcpClose(ctx, m, c, session)
+			defer mcpClose(ctx, c, session)
 		}
 		resp, _, serr := mcpSend(ctx, m, c, session, map[string]any{"jsonrpc": "2.0", "method": "notifications/initialized"})
 		if serr != nil {
@@ -710,7 +710,7 @@ func mcpOpen(ctx context.Context, m *cellv1.MCPServer, c remoteCred) (sid, versi
 
 // mcpClose ends a session. The server ends it anyway in time, and may not
 // let a client end it, so its answer does not matter.
-func mcpClose(ctx context.Context, m *cellv1.MCPServer, c remoteCred, h http.Header) {
+func mcpClose(ctx context.Context, c remoteCred, h http.Header) {
 	// The session ends even when the call ran out of time.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()

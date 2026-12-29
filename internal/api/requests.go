@@ -204,7 +204,7 @@ func (s *Server) namedHere(ctx context.Context) (func(*cellv1.App) bool, error) 
 	if name == "" {
 		return func(*cellv1.App) bool { return false }, nil
 	}
-	wrote, _, err := s.wrote(ctx, name)
+	wrote, err := s.wrote(ctx, name)
 	return func(a *cellv1.App) bool {
 		return slices.ContainsFunc(wrote, func(text string) bool { return namedIn(text, a) })
 	}, err
@@ -703,7 +703,7 @@ func (s *Server) onMine(w http.ResponseWriter, r *http.Request, c *Caller, chang
 	if _, err := now.myOwn(c, r.PathValue("id")); err != nil {
 		return err
 	}
-	if _, err := s.changeRequest(ctx, r.PathValue("id"), func(q *cellv1.Request) error {
+	if err := s.changeRequest(ctx, r.PathValue("id"), func(q *cellv1.Request) error {
 		if !q.Open() {
 			return errorf(http.StatusConflict, "This request is closed | Nothing can be added or withdrawn. | Make a new one if something is still open. | raw: request %s is %s", q.Name, q.Status.State)
 		}
@@ -736,25 +736,24 @@ func addMessage(q *cellv1.Request, m cellv1.RequestMessage) error {
 
 // changeRequest changes the status of request id, again on a conflict, and
 // gives the change its place in the order people follow.
-func (s *Server) changeRequest(ctx context.Context, id string, change func(*cellv1.Request) error) (*cellv1.Request, error) {
+func (s *Server) changeRequest(ctx context.Context, id string, change func(*cellv1.Request) error) error {
 	unlock, err := s.lock(ctx, lockRequests)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer unlock()
-	q, err := s.onRequest(ctx, id, func(q *cellv1.Request) error {
+	return s.onRequest(ctx, id, func(q *cellv1.Request) error {
 		if err := change(q); err != nil {
 			return err
 		}
 		return s.stamp(ctx, q)
 	})
-	return q, err
 }
 
 // onRequest changes what the platform keeps beside the person's view.
-func (s *Server) onRequest(ctx context.Context, id string, change func(*cellv1.Request) error) (*cellv1.Request, error) {
+func (s *Server) onRequest(ctx context.Context, id string, change func(*cellv1.Request) error) error {
 	var q cellv1.Request
-	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: id}, &q); err != nil {
 			if apierrors.IsNotFound(err) {
 				return errorf(http.StatusNotFound, "This request is not there any more | It was withdrawn, or the link is old. | Look at your open requests. | raw: %q", id)
@@ -770,7 +769,6 @@ func (s *Server) onRequest(ctx context.Context, id string, change func(*cellv1.R
 		}
 		return err
 	})
-	return &q, err
 }
 
 // putRequest writes the status of a request just made; the caller holds

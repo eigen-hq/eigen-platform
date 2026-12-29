@@ -227,7 +227,7 @@ const joining = "a an the and or of in on for to is are means mean stands called
 // theirWords tells whether text says nothing but what the task's person wrote
 // in it, with the names of the company's apps.
 func (s *Server) theirWords(ctx context.Context, task taskRef, text string) (bool, error) {
-	wrote, _, err := s.wrote(ctx, task.Name)
+	wrote, err := s.wrote(ctx, task.Name)
 	if err != nil || len(wrote) == 0 {
 		return false, err
 	}
@@ -367,7 +367,7 @@ func (s *Server) noNoteForAWish(ctx context.Context, task taskRef, text string) 
 	if task.Person == "" {
 		return nil
 	}
-	wrote, _, err := s.wrote(ctx, task.Name)
+	wrote, err := s.wrote(ctx, task.Name)
 	if err != nil || len(wrote) == 0 {
 		return err
 	}

@@ -77,8 +77,7 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	// An agent on a model the cell runs waits for that model, not for the
 	// providers (E-230).
-	if strings.HasPrefix(route, cell.LocalModelPrefix) {
-		name := strings.TrimPrefix(route, cell.LocalModelPrefix)
+	if name, ok := strings.CutPrefix(route, cell.LocalModelPrefix); ok {
 		var model cellv1.Model
 		// A name no Model can have is one that does not run.
 		var err error = apierrors.NewNotFound(cellv1.GroupVersion.WithResource("models").GroupResource(), name)

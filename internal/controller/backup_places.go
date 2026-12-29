@@ -149,10 +149,7 @@ func (r *BackupTargetReconciler) places(ctx context.Context, target *corev1.Secr
 				continue
 			}
 			if p.Copy == nil || !p.Copy.Started.Equal(started) || p.Copy.State == cell.CopyRunning {
-				ended, err := r.placeResult(ctx, &job, target, s.Data[placeKey(p.Name, "conf")])
-				if err != nil {
-					return nil, 0, err
-				}
+				ended := r.placeResult(ctx, &job, target, s.Data[placeKey(p.Name, "conf")])
 				p.Copy = recorded(p.Copy, started, ended)
 				soon(time.Second) // written first: a new run starts after
 				continue
@@ -277,7 +274,7 @@ func recorded(c *cell.PlaceCopy, started time.Time, e placeEnd) *cell.PlaceCopy 
 
 // placeResult reads how a finished run went: its end, why it failed (the
 // keys of target and place blanked out), what the place holds.
-func (r *BackupTargetReconciler) placeResult(ctx context.Context, job *batchv1.Job, target *corev1.Secret, conf []byte) (placeEnd, error) {
+func (r *BackupTargetReconciler) placeResult(ctx context.Context, job *batchv1.Job, target *corev1.Secret, conf []byte) placeEnd {
 	e := placeEnd{at: r.now().UTC().Truncate(time.Second)}
 	late := false
 	for _, c := range job.Status.Conditions {
@@ -299,7 +296,7 @@ func (r *BackupTargetReconciler) placeResult(ctx context.Context, job *batchv1.J
 			e.bytes = size.Bytes
 		}
 	}
-	return e, nil
+	return e
 }
 
 // placeScript mirrors the target's folder to the place. The place's

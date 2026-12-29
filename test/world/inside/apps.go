@@ -122,7 +122,7 @@ func (a *apps) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var says any = map[string]any{"status": "ok", "installed": true, "maintenance": false}
-	switch host := strings.Split(r.Host, ".")[0]; { // the detection fetches its rules from the internet when it starts, so it is played: it has caught nobody
+	switch host, _, _ := strings.Cut(r.Host, "."); { // the detection fetches its rules from the internet when it starts, so it is played: it has caught nobody
 	case host == "cell-crowdsec" && r.URL.Path == "/v1/watchers/login":
 		says = map[string]any{"token": "world", "expire": time.Now().Add(time.Hour)}
 	case host == "cell-crowdsec":

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -412,9 +413,7 @@ func (r *Reader) listLite(ctx context.Context, f fileAt) ([]connector.Item, []co
 	}
 	left := strings.Join(r.cfg.LeaveOut, "\n")
 	if c.items != nil && c.state == stateOf(f.path) && c.leftOut == left {
-		for id, at := range c.rows {
-			r.rows[id] = at
-		}
+		maps.Copy(r.rows, c.rows)
 		return c.items, c.places
 	}
 	fail := func(err error) ([]connector.Item, []connector.Place) {

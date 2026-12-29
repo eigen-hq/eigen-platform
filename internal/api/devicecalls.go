@@ -670,7 +670,7 @@ func (s *Server) reportDevice(w http.ResponseWriter, r *http.Request, _ *Caller)
 	}
 	writeJSON(w, http.StatusOK, wants)
 	if tell != 0 && d.Care.Lost == nil {
-		if err := s.mailDevice(ctx, d, issues, now); err != nil {
+		if err := s.mailDevice(ctx, d, issues); err != nil {
 			s.log().Error("the mail about a computer", "person", d.Person, "error", err)
 		}
 	}
@@ -678,7 +678,7 @@ func (s *Server) reportDevice(w http.ResponseWriter, r *http.Request, _ *Caller)
 }
 
 // mailDevice tells a computer's person what its screen tells them too.
-func (s *Server) mailDevice(ctx context.Context, d store.Device, issues []DeviceIssue, now time.Time) error {
+func (s *Server) mailDevice(ctx context.Context, d store.Device, issues []DeviceIssue) error {
 	return s.mailOwner(ctx, d, func(p keycloak.User, _ []keycloak.User) cell.Letter {
 		_, l := deviceNews(d, issues, s.devicePage(p.Groups, d.ID))
 		return l

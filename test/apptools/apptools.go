@@ -10,27 +10,10 @@ package apptools
 import (
 	"embed"
 	"encoding/json"
-	"io/fs"
-	"slices"
-	"strings"
 )
 
 //go:embed *.json
 var lists embed.FS
-
-// Apps are the apps there is a list of, by their names in the catalog.
-func Apps() []string {
-	files, err := fs.Glob(lists, "*.json")
-	if err != nil {
-		panic(err) // the pattern is right
-	}
-	var out []string
-	for _, f := range files {
-		out = append(out, strings.TrimSuffix(f, ".json"))
-	}
-	slices.Sort(out)
-	return out
-}
 
 // Of is what app offers, nil without a list.
 func Of(app string) []json.RawMessage {

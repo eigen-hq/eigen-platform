@@ -77,8 +77,8 @@ func (r *DeployReconciler) read(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 		if err != nil {
 			return r.fail(d, "How the app is set up cannot be read. Details: "+err.Error())
 		}
-		if why, res, err := r.pin(ctx, d, metaName, s); why != "" || err != nil || !res.IsZero() {
-			return res, err
+		if why, res := r.pin(ctx, d, metaName, s); why != "" || !res.IsZero() {
+			return res, nil
 		}
 		spec, name = s, metaName
 		det.Port = s.Access.Port
@@ -329,16 +329,16 @@ func unpinned(s *cellv1.AppSpec) string {
 
 // pin is digest while the deploy reads its input. It returns why the
 // deploy failed, or a result to wait with.
-func (r *DeployReconciler) pin(ctx context.Context, d *cellv1.Deploy, name string, s *cellv1.AppSpec) (string, ctrl.Result, error) {
+func (r *DeployReconciler) pin(ctx context.Context, d *cellv1.Deploy, name string, s *cellv1.AppSpec) (string, ctrl.Result) {
 	if err := r.digest(ctx, name, s); err != nil {
 		var p cell.PlaceError
 		if errors.As(err, &p) {
 			res, _ := r.fail(d, p.Why)
-			return p.Why, res, nil
+			return p.Why, res
 		}
 		res, _ := r.registryTrouble(d, err)
-		return d.Status.Summary, res, nil
+		return d.Status.Summary, res
 	}
 	d.Status.AwaitsImage = ""
-	return "", ctrl.Result{}, nil
+	return "", ctrl.Result{}
 }

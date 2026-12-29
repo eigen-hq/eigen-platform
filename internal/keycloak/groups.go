@@ -254,9 +254,7 @@ func (c *Client) structure(ctx context.Context, all []kgroup, name string, g *kg
 	}
 	attrs := map[string][]string{}
 	if g != nil {
-		for k, v := range g.Attributes {
-			attrs[k] = v
-		}
+		maps.Copy(attrs, g.Attributes)
 		if kind != KindDepartment && slices.ContainsFunc(all, func(o kgroup) bool { return o.ParentID == g.ID }) {
 			return kgroup{}, nil, fmt.Errorf("group %q has teams: %w", name, ErrStructure)
 		}

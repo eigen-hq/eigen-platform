@@ -92,7 +92,7 @@ func (s *Server) tellApp(ctx context.Context, now *requestsNow, app *cellv1.App)
 			}
 		}
 		at := q.Status.ChangedAt
-		if _, err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error {
+		if err := s.onRequest(ctx, q.Name, func(q *cellv1.Request) error {
 			if q.Status.Heard == nil {
 				q.Status.Heard = map[string]metav1.MicroTime{}
 			}

@@ -100,7 +100,7 @@ func TestAWishSaysWhereItComesFrom(t *testing.T) {
 	if err := h.kube.Create(context.Background(), dep); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.server.onRequest(context.Background(), id, func(q *cellv1.Request) error {
+	if err := h.server.onRequest(context.Background(), id, func(q *cellv1.Request) error {
 		q.Status.Deploy = dep.Name
 		q.Status.Found = &cellv1.RequestFound{By: "ops", Summary: "The maintained build.", Source: &cellv1.RequestSource{Kind: "git", URL: dep.Spec.Input.URL}}
 		return nil

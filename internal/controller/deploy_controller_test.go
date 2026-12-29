@@ -656,11 +656,7 @@ func TestDeployAwaitsReleaseImage(t *testing.T) {
 	read := func(d *cellv1.Deploy) (string, ctrl.Result) {
 		t.Helper()
 		s := &cellv1.AppSpec{Version: "0.1.7", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/app"}}}
-		why, res, err := r.pin(ctx, d, "app", s)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return why, res
+		return r.pin(ctx, d, "app", s)
 	}
 	d := run(cellv1.FollowReleases, "u1")
 	if _, res := read(d); res.RequeueAfter != imageWait || d.Status.Stage != cellv1.DeployReading || d.Status.AwaitsImage != "ghcr.io/o/app:0.1.7" || !strings.Contains(d.Status.Summary, "Waits for the image") {

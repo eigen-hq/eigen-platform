@@ -192,7 +192,7 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 			// So can one that waits for the step before it (E-1289).
 		case cr.Spec.Approval.Decision != "":
 			return &Error{Status: http.StatusConflict, Code: "already-decided", Msg: "This change was already decided",
-				Detail:   fmt.Sprintf("%s %s it, so your decision changes nothing.", cr.Spec.Approval.By, strings.ToLower(string(cr.Spec.Approval.Decision))),
+				Detail:   fmt.Sprintf("%s %s it, so your decision changes nothing.", cr.Spec.Approval.By, strings.ToLower(cr.Spec.Approval.Decision)),
 				Evidence: "/v0/changes/" + cr.Name}
 		case cr.Status.Phase == cellv1.RunFailed || cr.Status.Phase == cellv1.RunSucceeded:
 			return &Error{Status: http.StatusConflict, Code: "change-ended", Msg: "This change already ended", Detail: cr.Status.Message,
@@ -238,10 +238,10 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 	if decision == "Approved" && cr.Spec.Action == "remove" {
 		if a, err := s.appNow(r.Context(), cr.Spec.App); err != nil {
 			return err
-		} else if a == nil || !a.Spec.IsAssistant() {
-			// Any other app has no sign-in of its own.
-		} else if err := s.Identity.RemoveOwnAssistant(r.Context(), keycloak.AssistantPrefix+a.Name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
-			return identityError(err)
+		} else if a != nil && a.Spec.IsAssistant() { // any other app has no sign-in of its own
+			if err := s.Identity.RemoveOwnAssistant(r.Context(), keycloak.AssistantPrefix+a.Name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
+				return identityError(err)
+			}
 		}
 	}
 	affects(r.Context(), "app/"+cr.Spec.App)
@@ -328,7 +328,7 @@ func (s *Server) trust(ctx context.Context, c *Caller, change string, rule cellv
 	if err != nil {
 		return err
 	}
-	if _, err := s.addRules(ctx, c, cr.Spec.App, []cellv1.CommandRule{rule}, "approved with change "+change); err != nil {
+	if err := s.addRules(ctx, c, cr.Spec.App, []cellv1.CommandRule{rule}, "approved with change "+change); err != nil {
 		return fmt.Errorf("change %s is approved, but the rule did not go in: %w", change, err)
 	}
 	return nil
@@ -810,16 +810,14 @@ func (s *Server) undoRestore(ctx context.Context, cr *cellv1.ChangeRequest, app 
 // approveNew records c's approval of the change name, which the API made
 // without a decision, as admission asks of every person's decision. The
 // operator may write the change in between, so it reads it again.
-func (s *Server) approveNew(ctx context.Context, name string, c *Caller, reason string) (*cellv1.ChangeRequest, error) {
-	var cr *cellv1.ChangeRequest
-	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
-		var err error
-		if cr, err = s.change(ctx, name); err != nil {
+func (s *Server) approveNew(ctx context.Context, name string, c *Caller, reason string) error {
+	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		cr, err := s.change(ctx, name)
+		if err != nil {
 			return err
 		}
 		cr.Spec.Approval.Decision, cr.Spec.Approval.By, cr.Spec.Approval.ByID, cr.Spec.Approval.At = "Approved", c.Username, c.ID, &metav1.Time{Time: s.now()}
 		cr.Spec.Approval.Reason = reason
 		return s.Kube.Update(ctx, cr)
 	})
-	return cr, err
 }

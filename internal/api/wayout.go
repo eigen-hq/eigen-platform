@@ -87,7 +87,7 @@ func (s *Server) cameUp(ctx context.Context, raw string, ways ...string) (bool, 
 	if task.Name == "" {
 		return true, nil
 	}
-	wrote, _, err := s.wrote(ctx, task.Name)
+	wrote, err := s.wrote(ctx, task.Name)
 	if err != nil {
 		return false, err
 	}

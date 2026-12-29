@@ -743,7 +743,7 @@ func (s *Server) learn(ctx context.Context, c *Caller, t *cellv1.Task, values st
 		for i, r := range byApp[app] {
 			likes[i] = "`" + r.Like() + "`"
 		}
-		if _, err := s.addRules(ctx, c, app, byApp[app], "approved in task "+task); err != nil {
+		if err := s.addRules(ctx, c, app, byApp[app], "approved in task "+task); err != nil {
 			fmt.Fprintf(&out, " The rule for calls like %s did not go in: %s.", cell.AndList(likes), failureText(err))
 			continue
 		}
@@ -819,23 +819,23 @@ func (s *Server) declineCalls(ctx context.Context, agent string, calls map[strin
 
 // addRules adds rules to app as a change the admin approves at once: it
 // changes the app's spec, so it runs as every change does (E-531, E-608).
-func (s *Server) addRules(ctx context.Context, c *Caller, name string, rules []cellv1.CommandRule, with string) (string, error) {
+func (s *Server) addRules(ctx context.Context, c *Caller, name string, rules []cellv1.CommandRule, with string) error {
 	app, err := s.app(ctx, name)
 	if err != nil {
-		return "", err
+		return err
 	}
 	add := slices.DeleteFunc(slices.Clone(rules), func(r cellv1.CommandRule) bool {
 		return slices.ContainsFunc(app.Spec.CommandRules, func(have cellv1.CommandRule) bool { return reflect.DeepEqual(have, r) })
 	})
 	if len(add) == 0 {
-		return "", nil
+		return nil
 	}
 	if n := len(app.Spec.CommandRules) + len(add); n > 32 {
-		return "", errorf(http.StatusConflict, "That is one rule too many | %s would have %d, and 32 is the most. | Revoke one it no longer needs, on its page.", titleOf(app), n)
+		return errorf(http.StatusConflict, "That is one rule too many | %s would have %d, and 32 is the most. | Revoke one it no longer needs, on its page.", titleOf(app), n)
 	}
 	patch, err := json.Marshal(map[string]any{"commandRules": append(slices.Clone(app.Spec.CommandRules), add...)})
 	if err != nil {
-		return "", err
+		return err
 	}
 	likes := make([]string, len(add))
 	kind := "commands"
@@ -848,7 +848,7 @@ func (s *Server) addRules(ctx context.Context, c *Caller, name string, rules []c
 	next, err := s.newChange(ctx, c, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Risk: "medium", Patch: &apiextensionsv1.JSON{Raw: patch},
 		Reason: fmt.Sprintf("Let %s like %s run by themselves in %s (%s)", kind, cell.AndList(likes), app.Name, with)})
 	if err != nil {
-		return "", err
+		return err
 	}
-	return next.Name, s.approveAs(ctx, c, next.Name)
+	return s.approveAs(ctx, c, next.Name)
 }

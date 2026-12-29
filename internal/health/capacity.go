@@ -176,7 +176,7 @@ func Judge(machines []MachineLoad, memPeak, cpuPeak *float64, disk *DiskRoom) Ca
 		what = append(what, Size(float64(add.Memory))+" of memory")
 	}
 	if add.CPU > 0 {
-		what = append(what, cell.Count(int(add.CPU), "core"))
+		what = append(what, cell.Count(add.CPU, "core"))
 	}
 	if add.Disk > 0 {
 		what = append(what, Size(float64(add.Disk))+" of disk")

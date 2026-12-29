@@ -432,7 +432,7 @@ func (s *Server) viewAdaptation(app *cellv1.App, deploys []cellv1.Deploy) adapta
 	if o := a.Original; o != nil {
 		v.Original = o.Repository
 	}
-	v.State, v.Line = adaptState(app, d, ran)
+	v.State, v.Line = adaptState(d, ran)
 	if misfits(d) && d.Status.Fit.Result != cellv1.FitUnrelated {
 		v.Task = fitTask(app, d, ran)
 	}
@@ -441,7 +441,7 @@ func (s *Server) viewAdaptation(app *cellv1.App, deploys []cellv1.Deploy) adapta
 
 // adaptState is the state of the changed copy whose last run is d, and the
 // sentence that says it.
-func adaptState(app *cellv1.App, d, ran *cellv1.Deploy) (state, line string) {
+func adaptState(d, ran *cellv1.Deploy) (state, line string) {
 	a, fit := d.Spec.Adapts, d.Status.Fit
 	on, newest, up := short(runsOn(ran)), short(a.Newest), d.Spec.Updates
 	runs := "The app runs the original."

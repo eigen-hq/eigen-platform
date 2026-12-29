@@ -185,23 +185,15 @@ func (s *Server) incidents(ctx context.Context, now time.Time) (map[string]incid
 	if len(alerts.Items) == 0 {
 		return out, nil
 	}
-	allowed, err := cell.ReadAllowed(ctx, s.Kube)
-	if err != nil {
-		return nil, err
-	}
-	applied, err := s.appliedCuts(ctx)
-	if err != nil {
-		return nil, err
-	}
-	left, err := s.dataLeft(ctx, alerts.Items, byName)
+	around, err := s.aroundAlerts(ctx, alerts.Items, byName)
 	if err != nil {
 		return nil, err
 	}
 	for i := range alerts.Items {
 		al := &alerts.Items[i]
-		v := viewAlert(al, byName[al.Spec.App], allowed, applied, left)
+		v := around.view(al)
 		became := alertBecame[v.State]
-		if v.State == "cut" && !applied[v.Cut] {
+		if v.State == "cut" && !around.applied[v.Cut] {
 			became = " The cell is disconnecting the app."
 		}
 		a := store.Action{Action: noticeAttack, Targets: []string{"app/" + v.App}, Task: v.Task, Detail: fmt.Sprintf("%s %s, as attackers do.", v.Title, v.Text.Short) + became}
