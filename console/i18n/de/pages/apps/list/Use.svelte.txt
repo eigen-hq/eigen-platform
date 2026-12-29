@@ -1,20 +1,32 @@
 ${few.length} hardly used
   ${few.length} kaum genutzt
 
-${paused.length} asleep
-  ${paused.length} ${paused.length === 1 ? "schläft" : "schlafen"}
+${paused.length} paused
+  ${paused.length} pausiert
 
-People in 30 days
-  Nutzung in 30 Tagen
+Who uses what
+  Wer nutzt was
 
-People who signed in within 30 days, by app
-  Wie viele Personen sich in 30 Tagen bei jeder App angemeldet haben
+People who opened each app in the last 30 days
+  So viele haben die App in den letzten 30 Tagen geöffnet
+
+People who opened each app within 30 days
+  So viele haben die App innerhalb von 30 Tagen geöffnet
+
+All ${well.length} apps ›
+  Alle ${well.length} Apps ›
+
+Hardly used
+  Kaum genutzt
+
+Paused apps
+  Pausierte Apps
 
 ${x.n} of ${plural(x.u.mayOpen, 'person', 'people')} opened it
   ${x.n} von ${plural(x.u.mayOpen, 'Person|Personen')} ${x.n === 1 || x.u.mayOpen === 1 ? "hat" : "haben"} sie geöffnet
 
-{x.n} of {x.u.mayOpen}
-  {x.n} von {x.u.mayOpen}
+${x.n} of ${plural(x.u.mayOpen, "person", "people")}
+  ${x.n} von ${x.u.mayOpen === 1 ? "einer Person" : `${x.u.mayOpen} Personen`}
 
 Pausing
   Wird pausiert

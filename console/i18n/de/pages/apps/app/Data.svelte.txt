@@ -13,6 +13,36 @@ I am backing it up right now
 Backed up ${when(doneAt(s.lastOk))}
   Zuletzt gesichert ${when(doneAt(s.lastOk))}
 
+its files
+  Dateien
+
+its database
+  Datenbank
+
+its storage
+  Speicher
+
+its keys
+  Schlüssel
+
+Tried for real
+  Wiederherstellungstest bestanden
+
+Its copy did not come up
+  Beim Wiederherstellungstest ist die Kopie nicht gestartet
+
+came back, ${ago(tried.at)}
+  hat geklappt, ${ago(tried.at)}
+
+In the copy
+  In der Kopie
+
+Goes back to
+  Lässt sich zurücksetzen
+
+any of ${plural(nights.filter((n) => n.state !== "miss").length, "day")}
+  auf ${nights.filter((n) => n.state !== "miss").length === 1 ? "einen Tag" : `jeden von ${nights.filter((n) => n.state !== "miss").length} Tagen`}
+
 Backup and data
   Backup und Daten
 
@@ -25,20 +55,8 @@ its copy did not come up
 {n.label}. See what was kept.
   {n.label}. Ansehen, was gesichert ist.
 
-The next one, tonight
-  Das nächste, heute Nacht
-
-tonight
-  heute Nacht
-
 {plural(none, "night")} without a backup
   {plural(none, "Nacht|Nächte")} ohne Backup
-
-Tried for real, {ago(tried.at)}
-  Wiederherstellungstest bestanden, {ago(tried.at)}
-
-Its copy did not come up ›
-  Die Kopie ist nicht gestartet ›
 
 The next try waits: {localTimes(app.restoreTestHeld.message)}
   Der nächste Wiederherstellungstest wartet: {localTimes(app.restoreTestHeld.message)}

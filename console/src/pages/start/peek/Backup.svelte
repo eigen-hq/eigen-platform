@@ -6,7 +6,7 @@
   import type { components } from "../../../lib/api/schema";
   import { ago } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import Moon from "../../../ds/viz/Moon.svelte";
+  import DayMark from "../../../ds/viz/DayMark.svelte";
   import { backedUp, nightsOf } from "../../backups/backups";
   import type { Data, TileModel } from "../../start";
 
@@ -43,7 +43,7 @@
     {#each nights as n, i (n.at)}
       {@const now = new Date(n.at).toDateString() === today}
       {@const soon = now && n.state === "miss"}
-      <span class="dc" class:now aria-hidden="true"><Moon state={soon ? "none" : n.state} p={i / Math.max(1, nights.length - 1)} size={26} title={soon ? "Today: the backup runs tonight" : n.label} />{new Date(n.at).getDate()}</span>
+      <span class="dc" class:now aria-hidden="true"><DayMark state={soon ? "none" : n.state} p={i / Math.max(1, nights.length - 1)} size={26} title={soon ? "Today: the backup runs tonight" : n.label} />{new Date(n.at).getDate()}</span>
     {/each}
   </div>
 {/if}

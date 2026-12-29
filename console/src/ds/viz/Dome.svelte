@@ -112,6 +112,18 @@
   @container dome (max-width: 600px) {
     .tag {
       translate: calc(-50% + var(--side) * (50% + 4px)) -50%;
+      max-width: 50cqw;
+    }
+    .tag :is(b, small) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tag > :global(svg),
+    .tag::after {
+      flex: none;
+    }
+    .tag b {
+      flex: none;
     }
   }
   /* On a phone the shells take the card's whole width, so each name has room for a finger. */

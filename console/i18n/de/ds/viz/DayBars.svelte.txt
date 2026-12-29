@@ -1,0 +1,2 @@
+{d.title}: {d.done} done{d.bad ? `, ${d.bad} not finished` : ''}
+  {d.title}: {d.done} erledigt{d.bad ? `, ${d.bad} nicht fertig geworden` : ''}

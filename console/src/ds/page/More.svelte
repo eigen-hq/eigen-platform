@@ -20,12 +20,12 @@
 </script>
 
 <script lang="ts">
-  // The rest of a page (E-1610, as on an app's page, E-1341): each line says
+  // The rest of a page (E-1610, as on an app's page, E-1341): each tile says
   // how it stands, so most looks need no press, and one press opens it.
   import { onMount } from "svelte";
-  import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../Sheet.svelte";
   import { phone } from "../phone.svelte";
+  import Facts from "./Facts.svelte";
   import Fence from "./Fence.svelte";
   import Tap from "./Tap.svelte";
 
@@ -53,10 +53,6 @@
 
 <svelte:window onhashchange={asked} />
 
-{#snippet body(l: Line)}
-  <Icon name={l.icon} size={17} /><b>{l.name}</b><span class={l.tone ?? ""}>{l.is}</span>
-{/snippet}
-
 {#if shown.length && phone.current}
   {#if named}<h2 class="above">{title}</h2>{/if}
   <div class="taplist">
@@ -66,13 +62,7 @@
   <section class="dsec more" class:wide>
     <Fence>
       <h2>{title}</h2>
-      <div class="ls" class:two={wide && shown.length > 3}>
-        {#each shown as l (l.key)}
-          {#if l.href}<a class="l" href={l.href}>{@render body(l)}<i aria-hidden="true">›</i></a>
-          {:else if l.body || l.go}<button type="button" class="l" onclick={() => (l.body ? (open = l.key) : l.go?.())}>{@render body(l)}<i aria-hidden="true">›</i></button>
-          {:else}<div class="l">{@render body(l)}<i></i></div>{/if}
-        {/each}
-      </div>
+      <Facts facts={shown.map((l) => ({ ...l, go: l.body ? () => (open = l.key) : l.go }))} narrow={!wide} />
     </Fence>
   </section>
 {/if}
@@ -83,7 +73,7 @@
 
 <style>
   h2 {
-    margin: 0 0 var(--s2);
+    margin: 0 0 var(--s3);
     font-size: var(--t-lead);
     font-weight: 600;
     line-height: 1.3;
@@ -92,62 +82,5 @@
     margin: var(--s3) 4px -4px;
     font-size: var(--t-sm);
     color: var(--mute);
-  }
-  .l {
-    display: grid;
-    grid-template-columns: 17px auto minmax(0, 1fr) 8px;
-    align-items: center;
-    gap: 12px;
-    width: calc(100% + 16px);
-    min-height: 40px;
-    margin: 0 -8px;
-    padding: 8px;
-    border-radius: var(--r-md);
-    background: none;
-    color: inherit;
-    font-size: var(--t-sm);
-    line-height: 1.35;
-    text-align: left;
-    text-decoration: none;
-    transition: background var(--d1) var(--ease);
-  }
-  a.l:hover,
-  button.l:hover {
-    background: var(--tint-ink);
-  }
-  .l > :global(svg) {
-    color: var(--mute);
-  }
-  b {
-    font-weight: 500;
-  }
-  span {
-    text-align: right;
-    color: var(--mute);
-    overflow-wrap: anywhere;
-  }
-  span.bad {
-    color: var(--bad);
-    font-weight: 500;
-  }
-  span.warn {
-    color: var(--ink);
-    font-weight: 500;
-  }
-  i {
-    font-style: normal;
-    color: var(--mute);
-  }
-  @container sec (min-width: 700px) {
-    .two {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: var(--s8);
-    }
-  }
-  @media (pointer: coarse) {
-    .l {
-      min-height: 44px;
-    }
   }
 </style>

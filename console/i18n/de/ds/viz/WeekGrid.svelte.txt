@@ -1,0 +1,8 @@
+${x.n} planned
+  ${x.n} geplant
+
+, ${x.bad} failed
+  , ${x.bad} fehlgeschlagen
+
+{x.bad} failed
+  {x.bad} fehlgeschlagen

@@ -951,10 +951,7 @@ type exportSettingsFile struct {
 func (s *Server) exportSettings(w *partWriter) error {
 	var f exportSettingsFile
 	var err error
-	if f.Backups.RetentionDays, err = cell.RetentionDays(w.ctx, s.Kube); err != nil {
-		return err
-	}
-	if f.Backups.KeepCopies, err = cell.KeepCopies(w.ctx, s.Kube); err != nil {
+	if f.Backups.RetentionDays, f.Backups.KeepCopies, err = cell.Retention(w.ctx, s.Kube); err != nil {
 		return err
 	}
 	if f.Updates, err = cell.ReadUpdateWindow(w.ctx, s.Kube); err != nil {

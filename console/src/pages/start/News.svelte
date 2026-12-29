@@ -3,7 +3,7 @@
   // then the few things worth knowing, what broke first. It says so too when
   // nothing did, for that is why most people look.
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Lately from "../../ds/viz/Lately.svelte";
+  import Lanes from "../../ds/viz/Lanes.svelte";
   import type { components } from "../../lib/api/schema";
   import type { Mark } from "../../lib/logos";
   import { task, type Task } from "../../lib/task";
@@ -13,6 +13,7 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import { named } from "../../lib/change";
   import { nights } from "../../lib/nights";
+  import { byAgent } from "../../lib/weeklog";
   import { downs, lasted, since, sinceWhen, spanned, type Data } from "../start";
 
   let {
@@ -41,12 +42,16 @@
 
   const now = $derived.by(() => (void d, Date.now()));
   const when = $derived(sinceWhen(last, now));
+  const logoOf = (name?: string) => {
+    const a = d.apps.find((x) => x.name === name);
+    return a && { title: a.title || a.name, mark: markOf(a) };
+  };
   const broke = $derived(downs(d).filter((x) => (x.to ?? now) > when.from));
   const did = $derived(since(d.changes, new Date(when.from).toISOString(), title, now, me));
   const big = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 
   // Each night's backup once, at the hour the last of it was done.
-  const moons = $derived.by(() => {
+  const copies = $derived.by(() => {
     const how = nights(d.backups ?? [], now, 9, d.apps), by = new Map<string, number>();
     for (const b of d.backups ?? []) {
       const t = Date.parse(b.completedAt ?? b.createdAt), key = new Date(t).toDateString();
@@ -57,10 +62,14 @@
       return { at, state: !n || n.state === "miss" ? ("ok" as const) : n.state, label: n?.label ?? "" };
     });
   });
-  const marks = $derived(d.changes.filter((c) => c.finishedAt && Date.parse(c.finishedAt) > when.from).map((c) => ({ at: Date.parse(c.finishedAt!), label: `${named(c, title(c.app))}, ${ago(c.finishedAt, now)}` })));
-  const holes = $derived(broke.map((x) => ({ from: x.from, to: x.to, name: big(x.name), says: x.to ? `down for ${lasted(x.to - x.from)}` : "is down" })));
+  const ended = $derived(d.changes.filter((c) => c.finishedAt && Date.parse(c.finishedAt) > when.from));
+  const told = (list: typeof ended) => list.map((c) => ({ at: Date.parse(c.finishedAt!), app: logoOf(c.app) ?? { title: title(c.app) }, label: `${named(c, title(c.app))}, ${ago(c.finishedAt, now)}` }));
+  const mine = $derived(told(ended.filter(byAgent))), theirs = $derived(told(ended.filter((c) => !byAgent(c))));
+  const holes = $derived(broke.map((x) => ({ from: x.from, to: x.to, name: big(x.name), says: x.to ? `down for ${lasted(x.to - x.from)}` : "is down", app: logoOf(x.app) })));
+  const off = $derived(broke.reduce((n, x) => n + ((x.to ?? now) - Math.max(x.from, when.from)), 0));
+  const late = $derived(copies.filter((x) => x.state === "part").length);
   const said = $derived(
-    [when.visit ? "Since you were last here" : "The last 24 hours", holes.length ? holes.map((h) => `${h.name} ${h.says}`).join(", ") : "nothing was down", plural(moons.length, "backup"), plural(marks.length, "change")].join(": ").replace(/: (?=[^:]*$)/, ", "),
+    [when.visit ? "Since you were last here" : "The last 24 hours", holes.length ? holes.map((h) => `${h.name} ${h.says}`).join(", ") : "nothing was down", plural(copies.length, "backup"), plural(ended.length, "change")].join(": ").replace(/: (?=[^:]*$)/, ", "),
   );
   const LINES = 2;
   // The company's move while it goes on by itself (E-1330); where it needs the person it is a card further up.
@@ -70,7 +79,19 @@
 
 <section class="news" aria-label="What happened">
   <h2>{when.visit ? "Since you were last here" : "The last 24 hours"}</h2>
-  <Lately from={when.from} {now} {holes} {moons} {marks} label={said} />
+  <div class="pic">
+    <Lanes
+      from={when.from}
+      {now}
+      label={said}
+      lanes={[
+        { key: "apps", icon: "apps", name: "Apps", href: "/apps", kind: "up", holes, is: holes.some((h) => !h.to) ? (broke.filter((x) => !x.to).length > 1 ? `${broke.filter((x) => !x.to).length} are down` : `${big(broke.find((x) => !x.to)!.name)} is down`) : holes.length ? `${lasted(off)} down` : "never down", tone: holes.length ? "warn" : undefined },
+        { key: "agents", icon: "robot", name: "Agents", href: "/changes", kind: "count", at: mine, is: mine.length ? plural(mine.length, "change") : "no change" },
+        { key: "people", icon: "team", name: "People", href: "/changes", kind: "count", at: theirs, is: theirs.length ? plural(theirs.length, "change") : "no change" },
+        ...(d.backups ? [{ key: "backups", icon: "backup", name: "Backups", href: "/backups", kind: "marks", marks: copies, is: !copies.length ? "none yet" : late ? "an app is missing" : "complete", tone: late ? "warn" : undefined } as const] : []),
+      ]}
+    />
+  </div>
   <div class="rows">
     {#if move}
       <a href="/move">
@@ -126,6 +147,10 @@
     font-size: var(--t-sm);
     font-weight: 500;
     color: var(--t2);
+  }
+  .pic {
+    --ground: var(--surface);
+    container: lanes / inline-size;
   }
   .rows {
     display: grid;

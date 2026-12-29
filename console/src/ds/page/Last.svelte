@@ -1,7 +1,7 @@
 <script lang="ts">
   // What the agents did here this week (E-552, E-577, E-1610): the person
   // reviews it where it belongs, and takes back what they do not want. A
-  // page whose record is no change (people, sign-ins) keeps one line: the
+  // page whose record is no change (people, sign-ins) keeps one card: the
   // number, the latest and the way to all.
   import { api, must } from "../../lib/api/client";
   import { named, type Change } from "../../lib/change";
@@ -84,24 +84,36 @@
 {:else if phone.current}
   <div class="taplist"><Tap icon="log" name="Changes to {label}" is={text} {href} /></div>
 {:else}
-  <div class="dlast">
-    <span class="l">{#if n}<Mascot mood="neutral" size={20} /><span><b>I did {word(n)} {n === 1 ? "thing" : "things"} here this week.</b> {text}</span>{:else}{text}{/if}</span>
+  <section class="dsec wide did slim">
+    <Mascot mood="neutral" size={28} />
+    <span class="l">{#if n}<b>I did {word(n)} {n === 1 ? "thing" : "things"} here this week</b><small>{text}</small>{:else}<b>{text}</b>{/if}</span>
     <a class="lk" {href}>Changes to {label} ›</a>
-  </div>
+  </section>
 {/if}
 
 <style>
-  .l {
+  .slim {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    /* A long text turns in its own column: the link keeps the end of the line. On a phone it goes below. */
-    flex: 1 1 280px;
+    gap: 8px 12px;
+    padding-block: var(--s4);
+  }
+  .l {
+    flex: 1 1 240px;
     min-width: 0;
   }
-  b {
+  .l b {
+    display: block;
+    font-size: var(--t-sm);
     font-weight: 600;
-    color: var(--t2);
+    line-height: 1.35;
+  }
+  .l small {
+    display: block;
+    font-size: var(--t-cap);
+    line-height: 1.35;
+    color: var(--mute);
   }
   ul {
     list-style: none;

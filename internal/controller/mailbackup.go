@@ -85,11 +85,7 @@ func (m *MailBackup) Run(ctx context.Context) error {
 	if err := m.ensureSecret(ctx, target); err != nil {
 		return err
 	}
-	days, err := cell.RetentionDays(ctx, m.Client)
-	if err != nil {
-		return err
-	}
-	copies, err := cell.KeepCopies(ctx, m.Client)
+	days, copies, err := cell.Retention(ctx, m.Client)
 	if err != nil {
 		return err
 	}

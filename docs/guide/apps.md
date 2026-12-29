@@ -60,7 +60,7 @@ Press an app on Apps, `https://console.{{domain}}/apps`. Its page says first how
 - **Version**: what it runs, the way back to the one before, and what happens with new ones. An app you build has **Get the newest from its source** there.
 - **Something wrong with** the app? Say it the way you noticed it, and the agent looks.
 - **People** (who uses it, who may) and **Backup and data**.
-- Everything one looks up or sets now and then, as rows that say how it stands: **How one gets in**, **How it is set up**, **Protection** and **Data and workings**. Press a row to see it or change it. **What belongs to it** draws the app with all it needs and the ways outside.
+- Everything one looks up or sets now and then, each with how it stands: **How one gets in** draws the way from the person to the app, **Protection** its layers, **Data and workings** the machine it runs on, and **How it is set up** the rest. Press a part to see it or change it. **What belongs to it** draws the app with all it needs and the ways outside.
 - **When you no longer need it**: pause or remove it.
 - **Show for technicians** at the end: each container with its memory and its log, and what the cell knows of it.
 

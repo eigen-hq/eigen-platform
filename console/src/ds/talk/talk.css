@@ -690,6 +690,7 @@
   align-self: end;
 }
 .tk-in {
+  --row: 32px;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -723,11 +724,15 @@
   font-size: var(--t-body);
   line-height: 1.45;
   color: var(--ink);
-  padding: 4px 8px;
+  /* One line stands in the middle of the row, as high as the buttons beside it. */
+  padding: calc((var(--row) - 1.45em) / 2) 8px;
 }
 /* Several lines: the buttons stay with the last one. */
 .tk-in > * {
   align-self: end;
+}
+.tk-in > :first-child:not(textarea) {
+  margin-block: calc((var(--row) - 24px) / 2);
 }
 .tk-in textarea:focus-visible {
   outline: 0;
@@ -880,12 +885,10 @@
 
 /* In the dock, the box stands out and the cards sit on the page color. */
 .tk-dock .tk-in {
+  --row: 36px;
   min-height: 56px;
   padding: 8px 8px 8px 14px;
   border-radius: 28px;
-}
-.tk-dock .tk-in textarea {
-  padding-block: 6px;
 }
 .tk-dock .tk-b {
   width: 36px;

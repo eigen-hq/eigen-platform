@@ -9,7 +9,7 @@
   import Failure from "../../../lib/ui/Failure.svelte";
   import AppIcon, { STATE_LABEL } from "../../../ds/AppIcon.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
-  import Swarm from "../../../ds/viz/Swarm.svelte";
+  import UseBars from "../../../ds/viz/UseBars.svelte";
   import { appBadge, appState } from "../../../lib/home";
   import type { Data } from "../../start";
 
@@ -73,7 +73,7 @@
 {#if top.length}
   <div class="ptop">
     <span class="cap2">Used most today</span>
-    <Swarm label="People who used each app today" apps={top.map((x) => ({ title: name(x.a), mark: markOf(x.a), n: x.people, low: false, href: `/apps/${encodeURIComponent(x.a.name)}`, note: `${plural(x.people, "person", "people")} today` }))} />
+    <UseBars label="People who used each app today" apps={top.map((x) => ({ title: name(x.a), mark: markOf(x.a), n: x.people, href: `/apps/${encodeURIComponent(x.a.name)}`, note: `${plural(x.people, "person", "people")} today` }))} />
   </div>
 {/if}
 <div class="wf">

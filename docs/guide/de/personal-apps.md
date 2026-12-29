@@ -1,7 +1,7 @@
 ---
 title: "Eine App nur für dich nutzen"
 summary: "Betreibe eine App, die nur du nutzt, ohne Genehmigung, und mach sie zur App der Firma, sobald auch andere sie brauchen."
-english: ae6397731558
+english: a978942ba3cd
 ---
 
 Eine persönliche App nutzt nur du: dein Feedreader, eine Notiz-App oder ein Tool zum Ausprobieren. Niemand sonst kann sie öffnen, niemand genehmigt sie, und sie verschwindet von selbst, wenn du sie nicht mehr nutzt.
@@ -66,7 +66,7 @@ Eine persönliche App, die du 14 Tage nicht geöffnet hast, wird samt Daten entf
 
 Um deine App mit echten Daten auszuprobieren, gib ihr eine Kopie einer Datenbank der Firma. Sie arbeitet mit der Kopie, die Daten der Firma bleiben unberührt.
 
-1. Klicke auf der Seite der App unter **Backup und Daten** auf den Server, auf dem ihre Daten liegen, und dann auf **Daten aus einer anderen App**.
+1. Klicke auf der Seite der App unter **Daten und Technik** auf **Speicher** und dann auf **Daten aus einer anderen App**.
 2. Suche die Datenbank, etwa die des Shops oder des CRM. Bei jeder stehen die Größe und die Zeit des Backups, aus dem die Kopie stammt.
 3. Klicke in ihrer Zeile auf **Einen Admin fragen**.
 

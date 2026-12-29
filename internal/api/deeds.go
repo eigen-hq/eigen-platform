@@ -405,11 +405,7 @@ func (s *Server) keepingDeed(ctx context.Context, p planOperation) deed {
 		return deed{}
 	}
 	d := deed{Says: fmt.Sprintf("Keep backups for %s, and always the last %d of each app", count(next.RetentionDays, "day", "days"), next.KeepCopies)}
-	days, err := cell.RetentionDays(ctx, s.Kube)
-	if err != nil {
-		return d
-	}
-	copies, err := cell.KeepCopies(ctx, s.Kube)
+	days, copies, err := cell.Retention(ctx, s.Kube)
 	if err != nil {
 		return d
 	}

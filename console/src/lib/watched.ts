@@ -35,7 +35,7 @@ export function lenses({ q, m, sensor, apps, logo }: Seen): Lens[] {
     if (s.phase === "starting") return { tone: "idle", value: "Starting" };
     return said.tone === "ok" ? { tone: "ok", value: "All checked" } : { tone: "warn", value: s.phase === "on" ? "Old signatures" : s.phase === "down" ? "Held back" : "Not checked" };
   };
-  const bad = infected(m, sensor).length;
+  const sick = infected(m, sensor), bad = sick.length;
   const old = m.index.stale || !!m.index.error;
   const open = openAlerts(sensor);
   const needing = open.filter(needsYou).length;
@@ -43,7 +43,7 @@ export function lenses({ q, m, sensor, apps, logo }: Seen): Lens[] {
   return [
     { key: "files", label: "Files", draw: "files", apps: s.apps.map((a) => ({ name: a.app, title: a.title, mark: logo(a.app) })), ...scan(s.apps.length > 0) },
     { key: "mail", label: "Mail", draw: "mail", ...scan(s.mail) },
-    { key: "packages", label: "What apps bring along", draw: "dots", bad, tone: bad ? "bad" : old ? "idle" : m.checked ? "ok" : "idle", value: bad ? `${plural(bad, "app")} with malware` : old ? "I am renewing my list" : m.checked ? `${compared(m).toLocaleString("en")} packages` : "Not compared yet" },
+    { key: "packages", label: "What apps bring along", draw: "parcels", apps: sick.map((a) => ({ name: a.app, title: a.title, mark: logo(a.app) })), tone: bad ? "bad" : old ? "idle" : m.checked ? "ok" : "idle", value: bad ? `${plural(bad, "app")} with malware` : old ? "I am renewing my list" : m.checked ? `${compared(m).toLocaleString("en")} packages` : "Not compared yet" },
     {
       key: "running",
       label: "What apps do",

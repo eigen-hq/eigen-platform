@@ -1,7 +1,7 @@
 ---
 title: "Festlegen, wo eine App läuft"
 summary: "Halte eine App an einem Ort oder auf Servern, denen du vertraust, verschiebe sie, oder behalte eine zweite Kopie ihrer Daten."
-english: 2d5c11c86573
+english: b20a2bfc4b0e
 ---
 
 Die Plattform wählt für jede App einen Server mit Platz, und den meisten Apps reicht das. Wähle selbst, wenn es darauf ankommt, wo eine App läuft und ihre Daten liegen: Daten, die in einem Land oder Büro bleiben müssen, sensible Daten, die nie neben Apps liegen dürfen, die jemand nur ausprobiert, oder eine App, die weiterlaufen soll, wenn ein Server ausfällt.
@@ -27,7 +27,7 @@ Ab zwei Servern behält die Plattform von selbst eine zweite Kopie der Daten jed
 
 Willst du eine, wo die Plattform keinen Platz fand, oder keine:
 
-1. Klicke auf der Seite der App unter **Backup und Daten** auf den Server, auf dem ihre Daten liegen.
+1. Klicke auf der Seite der App unter **Daten und Technik** auf **Speicher**.
 2. Klicke auf **Zweite Kopie erstellen** und bestätige.
 
 Ergebnis: Zuerst wird kopiert, dann ist sie an. Die Daten brauchen doppelt so viel Festplatte, und Schreiben wird etwas langsamer. **Zweite Kopie entfernen** gibt den Platz frei, und die Plattform macht keine neue, bis du es willst.

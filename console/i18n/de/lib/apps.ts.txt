@@ -13,15 +13,6 @@ minute
 ${m % 60} min
   =
 
-on ${days[i]}
-  am ${days[i]}
-
-${took(off.reduce((sum, d) => sum + d.n, 0))} down, spread over ${off.length} days
-  ${took(off.reduce((sum, d) => sum + d.n, 0))} Ausfall, verteilt auf ${off.length} Tage
-
-[said] down
-  Ausfall
-
 Nobody opened it yet
   Noch niemand hat sie geöffnet
 
@@ -117,6 +108,3 @@ by ${byWhom(p.by)}
 
 Paused${who ? ` ${who}` : ""}${p?.reason ? `: ${p.reason.replace(/\.$/, "")}` : ""}. It keeps its data and settings and uses no memory until it starts again.
   ${`Pausiert${who ? ` ${who}` : ""}${p?.reason ? `: ${p.reason}` : ""}`.replace(/\.?$/, ".")} Daten und Einstellungen bleiben. Bis zum nächsten Start braucht die App keinen Arbeitsspeicher.
-
-[on] today
-  heute

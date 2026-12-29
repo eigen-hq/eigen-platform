@@ -28,7 +28,7 @@ export function went(own: S["Backup"][], day: number, now = Date.now()): "ok" | 
 
 /** The last nights, oldest first, from the first night anything was backed up.
  * With the apps, one that is gone counts no more, and a paused one is not missing. */
-export function nights(backups: S["Backup"][], now = Date.now(), n = 14, apps?: S["App"][]): { state: NightState; label: string; day: string }[] {
+export function nights(backups: S["Backup"][], now = Date.now(), n = 14, apps?: S["App"][]): { state: NightState; label: string; day: string; /** Which apps are missing, when some are. */ out?: string }[] {
   // Tonight's backup has not run yet while the last one is under a day old:
   // the strip ends with last night instead of a night that is not over.
   const real = now;
@@ -38,7 +38,7 @@ export function nights(backups: S["Backup"][], now = Date.now(), n = 14, apps?: 
   const by = new Map<string, S["Backup"][]>();
   for (const b of backups) by.set(b.app, [...(by.get(b.app) ?? []), b]);
   const known = apps && new Map(apps.map((a) => [a.name, a])), called = calls(apps ?? []).short;
-  const out: { state: NightState; label: string; day: string }[] = [];
+  const out: ReturnType<typeof nights> = [];
   for (let i = n - 1; i >= 0; i--) {
     const day = now - i * DAY;
     if (!Number.isFinite(first) || (day < first && localDay(day) !== localDay(first))) continue;
@@ -48,8 +48,9 @@ export function nights(backups: S["Backup"][], now = Date.now(), n = 14, apps?: 
     const state: NightState = !that.some((b) => b.phase === "Completed") ? "miss" : missing.length ? "part" : how.some((x) => x.is === "late") ? "late" : "ok";
     const k = early ? i + 1 : i;
     const when = k === 0 ? "Today" : k === 1 ? "Yesterday" : `${k} days ago`;
-    const say = { ok: "backed up", late: "backed up, after a second try", part: `backed up, except ${missing.length > 2 ? `${missing.length} apps` : missing.join(" and ")}`, miss: "no backup" }[state];
-    out.push({ state, label: `${when}: ${say}`, day: localDay(day) });
+    const gone = missing.length > 2 ? `${missing.length} apps` : missing.join(" and ");
+    const say = { ok: "backed up", late: "backed up, after a second try", part: `backed up, except ${gone}`, miss: "no backup" }[state];
+    out.push({ state, label: `${when}: ${say}`, day: localDay(day), ...(state === "part" ? { out: gone } : {}) });
   }
   return out;
 }

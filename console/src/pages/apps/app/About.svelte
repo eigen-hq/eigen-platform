@@ -1,6 +1,8 @@
 <script lang="ts">
   // Everything about an app that one looks up or sets now and then (E-1340):
-  // four groups of rows, each with how it stands, one click from changing it.
+  // four groups, each with how it stands, one click from changing it: the way
+  // in as a path, its protection as layers like the cell's own, where it lives
+  // as its machine, and the rest as tiles (E-1690). On a phone they are rows.
   // What people come for every day stands above, in the bar and the cards.
   import { api, must } from "../../../lib/api/client";
   import { obj } from "../../../lib/change";
@@ -12,18 +14,20 @@
   import { plural, quantity } from "../../../lib/text";
   import { ago } from "../../../lib/time";
   import { serious, holesSaid } from "../../../lib/vulns";
-  import Icon from "@cell/ui/Icon.svelte";
-  import type { IconName } from "@cell/ui/icons";
   import Fence from "../../../ds/page/Fence.svelte";
   import { phone } from "../../../ds/phone.svelte";
   import Lines from "../../../ds/page/Lines.svelte";
+  import Facts, { type Fact } from "../../../ds/page/Facts.svelte";
+  import Dome from "../../../ds/viz/Dome.svelte";
+  import Home from "./Home.svelte";
   import Limits from "./Limits.svelte";
+  import WayIn from "./WayIn.svelte";
   import type { AppPage } from "./page.svelte";
 
   let { s }: { s: AppPage } = $props();
   const app = $derived(s.app!);
 
-  type Line = { key: string; icon: IconName; name: string; is: string; tone?: "bad" | "warn"; go?: () => void; href?: string };
+  type Line = Fact;
   const on = (when: unknown, line: () => Line): Line[] => (when ? [line()] : []);
 
   const without = (need: string) => app.without.some((w) => w.need === need);
@@ -71,6 +75,14 @@
     ...on(s.sensor && !app.owner, () => ({ key: "watched", icon: "eye", name: "Watched", is: alerts ? `${alerts} to look at` : s.sensor!.watched < s.sensor!.machines ? `on ${s.sensor!.watched} of ${s.sensor!.machines} machines` : "day and night", tone: alerts ? "bad" : undefined, href: "/malware" })),
   ]);
 
+  // The same as layers around it: one that holds is closed.
+  const shells = $derived(safe.map((l) => ({ key: l.key, icon: l.icon, label: l.name, value: l.is, done: !l.tone, tone: l.tone ?? ("ok" as const) })));
+  const pick = (key: string) => {
+    const l = safe.find((x) => x.key === key);
+    if (l?.go) l.go();
+    else if (l?.href) s.onnavigate(l.href);
+  };
+
   const look = $derived<Line[]>([
     ...on(app.data || s.nodes.length > 1 || s.mine, () => ({ key: "store", icon: "files", name: "Storage", is: app.data ? `${quantity(app.data.size)}${s.copyOn ? ", twice" : ""}` : "keeps no data", go: () => s.show("store") })),
     ...on(s.needs.database && (s.admin || s.mine), () => ({ key: "db", icon: "db", name: "Database", is: s.engine, ...(s.mine ? { go: () => s.show("database") } : { href: itemPath("/databases", app.name) }) })),
@@ -93,86 +105,45 @@
   );
 </script>
 
-{#snippet body(l: Line)}
-  <Icon name={l.icon} size={17} /><b>{l.name}</b><span class={l.tone ?? ""}>{l.is}</span>
-{/snippet}
-
-{#each groups as [key, name, lines] (key)}
-  {#if phone.current}
-    <Lines {name} {lines} />
-  {:else}
-  <section class="dsec">
-    <Fence>
-      <h2>{name}</h2>
-      {#each lines as l (l.key)}
-        {#if l.href}<a class="l" href={l.href}>{@render body(l)}<i aria-hidden="true">›</i></a>
-        {:else if l.go}<button type="button" class="l" onclick={l.go}>{@render body(l)}<i aria-hidden="true">›</i></button>
-        {:else}<div class="l">{@render body(l)}<i></i></div>{/if}
-      {/each}
-      {#if key === "safe" && !app.cutOff}<div class="lim"><Limits check={app.malware} bare /></div>{/if}
-    </Fence>
-  </section>
+{#if phone.current}
+  {#each groups as [key, name, lines] (key)}<Lines {name} {lines} />{/each}
+{:else}
+  {#if inside.length}
+    <section class="dsec wide"><Fence>
+      <h2>How one gets in</h2>
+      <WayIn {s} from={inside.find((l) => l.key === "from")} address={inside.find((l) => l.key === "address")} />
+      <Facts facts={inside.filter((l) => l.key !== "from" && l.key !== "address")} />
+    </Fence></section>
   {/if}
-{/each}
+  <section class="dsec"><Fence>
+    <h2>Protection</h2>
+    <Dome layers={shells} onpick={pick} />
+    {#if !app.cutOff}<div class="lim"><Limits check={app.malware} bare /></div>{/if}
+  </Fence></section>
+  <section class="dsec"><Fence>
+    <h2>Data and workings</h2>
+    <Home {s} />
+    <Facts facts={look.filter((l) => l.key !== "place" && !(l.key === "store" && s.copyOn))} narrow />
+  </Fence></section>
+  {#if own.length}
+    <section class="dsec wide"><Fence>
+      <h2>How it is set up</h2>
+      <Facts facts={own} />
+    </Fence></section>
+  {/if}
+{/if}
 
 <style>
   h2 {
-    margin: 0 0 var(--s2);
+    margin: 0 0 var(--s3);
     font-size: var(--t-lead);
     font-weight: 600;
     line-height: 1.3;
   }
-  .l {
-    display: grid;
-    grid-template-columns: 17px auto minmax(0, 1fr) 8px;
-    align-items: center;
-    gap: 12px;
-    width: calc(100% + 16px);
-    min-height: 40px;
-    margin: 0 -8px;
-    padding: 8px;
-    border-radius: var(--r-md);
-    background: none;
-    color: inherit;
-    font-size: var(--t-sm);
-    line-height: 1.35;
-    text-align: left;
-    text-decoration: none;
-    transition: background var(--d1) var(--ease);
-  }
-  a.l:hover,
-  button.l:hover {
-    background: var(--tint-ink);
-  }
-  .l > :global(svg) {
-    color: var(--mute);
-  }
-  b {
-    font-weight: 500;
-  }
-  span {
-    text-align: right;
-    color: var(--mute);
-    overflow-wrap: anywhere;
-  }
-  span.bad {
-    color: var(--bad);
-    font-weight: 500;
-  }
-  span.warn {
-    color: var(--ink);
-    font-weight: 500;
-  }
-  i {
-    font-style: normal;
-    color: var(--mute);
-  }
   .lim {
-    margin-top: var(--s2);
-  }
-  @media (pointer: coarse) {
-    .l {
-      min-height: 44px;
-    }
+    margin-top: var(--s4);
+    text-align: center;
+    display: grid;
+    justify-items: center;
   }
 </style>

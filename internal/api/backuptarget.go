@@ -234,11 +234,7 @@ func (b BackupSettings) check() error {
 }
 
 func (s *Server) getBackupSettings(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	days, err := cell.RetentionDays(r.Context(), s.Kube)
-	if err != nil {
-		return err
-	}
-	copies, err := cell.KeepCopies(r.Context(), s.Kube)
+	days, copies, err := cell.Retention(r.Context(), s.Kube)
 	if err != nil {
 		return err
 	}

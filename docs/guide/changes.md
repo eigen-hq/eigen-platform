@@ -27,11 +27,11 @@ Tip: an agent's proposal also shows in its conversation, so you can decide witho
 
 ## Read what changed
 
-Under **This week**, a picture shows the last seven days side by side, the night on top and the evening below. Each change is a light: in color when an agent or the platform made it, white when a person did.
+Under **This week**, each app stands with its logo on the day it was changed, with how often. What the agents did piles up above the days, what people did hangs below them. An orange mark means that one of them did not work.
 
 1. Press **All**, **Agents** or **People** to see who made what; press an area such as **Apps**, **Access** or **Backups** to see only its changes. The picture keeps the rest of the week, faded.
-2. Press a day in the picture to read only that day. **Show every day** goes back.
-   The last column, **Planned**, shows what is coming in the next days, as faint lights: updates waiting for the update window, the next backups, restore tests, and planned work on a machine. Press it to read only those. Nothing in it is guessed: each comes from the update window, an app's backup schedule, the weekly restore test rule or the planned work an admin set.
+2. Press a logo or a day to read only that. **Show everything** goes back.
+   The last column, **Planned**, shows what is coming in the next days, in dashed frames: updates waiting for the update window, the next backups, restore tests, and planned work on a machine. Press it to read only those. Nothing in it is guessed: each comes from the update window, an app's backup schedule, the weekly restore test rule or the planned work an admin set.
 3. Below the picture, the changes stand by day, each with the app it touched and who did it on its corner, and how it ended when it did not go well. **Show the whole week** lists more, and **Show older changes** goes back a page at a time, through this year and the three before it.
 4. Press a change to open it: the app before and after it, the steps it ran, why it ran, **The proof** (its checks, each figure against its limit), and **How the agent got there** for an agent's change.
 

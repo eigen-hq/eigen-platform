@@ -151,6 +151,7 @@
       </svg>
     {/if}
   </div>
+  {#if shown.length}<ul>{#each shown.slice(-3).reverse() as m, i (i)}<li><i class={m.tone ?? "agent"}></i><time>{when(m.at)}</time><span>{m.label}</span></li>{/each}</ul>{/if}
 </figure>
 
 <style>
@@ -164,6 +165,39 @@
     gap: 6px;
     font-size: var(--t-cap);
     color: var(--mute);
+  }
+  /* What the marks on the line were, the newest first. */
+  ul {
+    display: grid;
+    gap: 4px;
+    margin: var(--s3) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-cap);
+    line-height: 1.4;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 8px auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+  }
+  li i {
+    width: 7px;
+    height: 7px;
+    rotate: 45deg;
+    border-radius: 1.5px;
+    background: var(--link);
+  }
+  li .warn {
+    background: var(--warn);
+  }
+  li .plain {
+    background: var(--ink);
+  }
+  li time {
+    color: var(--mute);
+    font-variant-numeric: tabular-nums;
   }
   figcaption b {
     font-weight: 600;
