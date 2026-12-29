@@ -113,6 +113,10 @@ const (
 	// tells them: OTLP with these attributes of its own.
 	ModelTracesHost = "cell-api.cell-system.svc.cluster.local:8081"
 	ModelTracesPath = "/v1/traces"
+	// MailNewsURL and MailNewsPath, there too, are where the mail server says
+	// that mail reached a mailbox (E-1654).
+	MailNewsURL     = "http://" + ModelTracesHost + MailNewsPath
+	MailNewsPath    = "/v1/mail-news"
 	TraceAccount    = "cell.account"
 	TracePrompt     = "cell.prompt"
 	TraceCompletion = "cell.completion"

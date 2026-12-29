@@ -37,7 +37,7 @@ func TestMyWork(t *testing.T) {
 		out := func(v any) { _ = json.NewEncoder(w).Encode(v) }
 		switch r.Method + " " + strings.TrimPrefix(r.URL.Path, deskAt) {
 		case "GET /work":
-			out(map[string]any{"work": []any{map[string]any{"id": "w0", "state": "done", "title": "Tidied the notes", "at": at - 60}, piece}, "runs": []any{map[string]any{"id": "j1", "title": "Through the day", "at": "2026-12-29T11:00:00+01:00"}}})
+			out(map[string]any{"work": []any{map[string]any{"id": "w0", "state": "done", "title": "Tidied the notes", "at": at - 60, "again": 1798700400.0}, piece}, "runs": []any{map[string]any{"id": "j1", "title": "Through the day", "at": "2026-12-29T11:00:00+01:00"}}})
 		case "POST /work":
 			switch {
 			case r.URL.Query().Get("id") != "w1":
@@ -107,7 +107,7 @@ func TestMyWork(t *testing.T) {
 			t.Errorf("%s %s: %d %s", method, path, rec.Code, got)
 		}
 	}
-	is("GET", "", "", 200, `"id":"w1","state":"waits"`, `"yes":"Send"`, `"id":"j1","state":"running"`, `"id":"w0","state":"done"`)
+	is("GET", "", "", 200, `"id":"w1","state":"waits"`, `"yes":"Send"`, `"id":"j1","state":"running"`, `"id":"w0","state":"done"`, `"again":"2026-12-31T07:00:00Z"`)
 	is("POST", "/w1/answer", `{}`, 400, "not clear what you want")
 	is("POST", "/w9/answer", `{"yes":true}`, 404, "not there any more")
 	// What did not reach it still waits.

@@ -112,6 +112,8 @@ func run(log *slog.Logger) error {
 	mux.Handle("/v1/videos/", pictures)
 	// So does what the apps an admin looks into ask their models (E-777).
 	mux.Handle("POST "+cell.ModelTracesPath, cellapi.ModelTraces(kube, log))
+	// And the mail server says when mail came (E-1654).
+	mux.Handle("POST "+cell.MailNewsPath, cellapi.MailNews(kube, log))
 	speaks := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	silent := endsWith(ctx, speaks)
 	go func() {

@@ -60,6 +60,14 @@ func TestLiveAdminMail(t *testing.T) {
 	if holds, err := unnamed.HoldsMail(ctx); err != nil || holds {
 		t.Errorf("an empty server: %v %v", holds, err)
 	}
+	// The server takes the word of new mail as we write it, and keeps it so.
+	if err := c.ensureNews(ctx); err != nil {
+		t.Fatal(err)
+	}
+	c.settled = true
+	if err := c.ensureNews(ctx); err != nil || !c.settled {
+		t.Errorf("the word of new mail is set again: %v", err)
+	}
 	if _, err := c.Create(ctx, "held", "Held"); err != nil {
 		t.Fatal(err)
 	}
