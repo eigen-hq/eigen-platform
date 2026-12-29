@@ -203,7 +203,7 @@
   {#if !admin}<p class="note">Your admins can read what we write here, but not where I opened something only you may read, like a mail.</p>{/if}
 {/snippet}
 
-<div class="dock" class:open>
+<div class="dock" class:open class:rest={!open && !moment.now?.say}>
   {#if open}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="veil" onclick={toggle}></div>
@@ -424,6 +424,18 @@
   }
   .me:hover {
     transform: scale(1.05);
+  }
+  /* At rest it waits small in the page's margin, where nothing lies under it, and grows when one comes near or it says something. */
+  @media (min-width: 721px) {
+    .dock:not(.open) {
+      right: 2px;
+    }
+    .dock:not(.open) .me {
+      transform-origin: 100% 100%;
+    }
+    .dock.rest .me:not(:hover, :focus-visible) {
+      transform: scale(0.5);
+    }
   }
   :global(:root[data-gring="1"]) .me {
     border: 3px solid transparent;

@@ -32,6 +32,8 @@ answerAssistantWork
   Answer what your assistant prepared
 answerMyRequest
   Answer a question about your request
+answerMyTalk
+  Answer what an app asks for your assistant
 answerRight
   Decide about a right for an agent
 answerTodo

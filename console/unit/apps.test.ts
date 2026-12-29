@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { appsHead, hardlyUsed, outage, pausedLine, pauseMeans, perDay, purposeName, took } from "../src/lib/apps.ts";
+import type { components } from "../src/lib/api/schema";
 
 const now = new Date(2026, 11, 14, 12).getTime();
 const at = (daysAgo: number, hour: number) => new Date(2026, 11, 14 - daysAgo, hour).toISOString();
@@ -26,6 +27,9 @@ test("an outage is the share of failed checks times their step, per day", () => 
   const u = { step: 600, points: [{ at: at(2, 10), available: 0.95 }, { at: at(1, 10), available: 0.5 }, { at: at(1, 11), available: 1 }, { at: at(0, 9) }] } as never;
   // 30 seconds two days ago is under the floor; 300 seconds yesterday is an outage.
   assert.deepEqual(outage(u, now), [0, 0, 0, 0, 0, 300, 0]);
+  // Everything was away, the checks too: the record knows it, and what else broke is no outage of this app.
+  const shut = (target: string, from: number, to: number) => ({ action: "noticeOutage", targets: [target], startedAt: new Date(from).toISOString(), endedAt: new Date(to).toISOString() }) as components["schemas"]["Action"];
+  assert.deepEqual(outage(u, now, [shut("part/entrance", now - 420_000, now), shut("app/other", now - 900_000, now)]), [0, 0, 0, 0, 0, 300, 420]);
   assert.equal(took(20), "under a minute");
   assert.equal(took(300), "5 minutes");
   assert.equal(took(7500), "2 h 5 min");

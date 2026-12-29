@@ -1,3 +1,12 @@
+Not done yet. The app asks:
+  Noch nicht erledigt. Die App fragt:
+
+That did not work. The conversation says why.
+  Das hat nicht geklappt. Warum, steht im Gespräch.
+
+It is not certain that this was done. Have a look at the conversation.
+  Ob das erledigt ist, ist nicht sicher. Sieh im Gespräch nach.
+
 This is not there any more
   Das gibt es nicht mehr
 
@@ -7,23 +16,11 @@ It was put away, or it is too old to be kept.
 Look at what waits now.
   Sieh nach, was jetzt wartet.
 
-It is not clear what you want
-  Es ist nicht klar, was du möchtest
-
 An answer is a yes, a no, or how it should be instead.
   Eine Antwort ist ein Ja, ein Nein oder wie es stattdessen sein soll.
-
-Say one of them.
-  Sag eins davon.
 
 You decided this already
   Das hast du schon entschieden
 
 Your first answer counts, from this device or another one.
   Deine erste Antwort zählt, egal von welchem Gerät.
-
-Look at how it stands.
-  Sieh nach, wie es steht.
-
-Yes, do it.
-  Ja, mach das.

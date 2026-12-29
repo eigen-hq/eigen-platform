@@ -8,7 +8,7 @@
   import { type Caller, api, isForbidden, must, signedIn } from "../lib/api/client";
   import { initials } from "../lib/team";
   import type { components } from "../lib/api/schema";
-  import { calls } from "../lib/apps";
+  import { calls, lastWeek } from "../lib/apps";
   import { goes, named, safety, type Change } from "../lib/change";
   import { healthOf, heldBy, isDefaultWarning, plannedLine, type Health } from "../lib/health";
   import { hero, isDown } from "../lib/home";
@@ -139,7 +139,7 @@
         ["setup", admin, () => from.GET("/v0/setup")],
         ["switchover", admin, () => from.GET("/v0/switchover")],
         ["todos", admin, () => from.GET("/v0/todos")],
-        ["broke", admin, () => from.GET("/v0/actions", { params: { query: { broke: true, since: new Date((Math.floor(Date.now() / 864e5) - 7) * 864e5).toISOString() } } })],
+        ["broke", admin, () => from.GET("/v0/actions", { params: { query: { broke: true, since: lastWeek() } } })],
         ["rounds", admin, () => from.GET("/v0/rounds")],
         ["nodes", true, () => from.GET("/v0/nodes")],
         ["quarantine", oversees, () => from.GET("/v0/quarantine")],

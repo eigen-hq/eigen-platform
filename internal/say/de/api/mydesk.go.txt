@@ -67,6 +67,18 @@ The AI did not answer. Start it again later.
 It got stuck twice. Start it again.
   Zweimal hängen geblieben. Starte es noch einmal.
 
+Welcome
+  Willkommen
+
+Morning brief
+  Morgenbrief
+
+Through the day
+  Durch den Tag
+
+Weekly review
+  Wochenrückblick
+
 It does not do this any more
   Das macht er nicht mehr
 

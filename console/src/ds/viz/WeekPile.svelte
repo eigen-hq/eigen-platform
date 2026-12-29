@@ -2,7 +2,7 @@
   import type { IconName } from "@cell/ui/icons";
   import type { Mark } from "../../lib/logos";
   /** What was changed on a day: an app by its logo, or a sign for what is none. */
-  export type Piece = { key: string; title: string; mark?: Mark; icon?: IconName; n: number; bad: number };
+  export type Piece = { key: string; title: string; mark?: Mark; icon?: IconName; /** Someone's own assistant. */ face?: boolean; n: number; bad: number };
   export type PileDay = { key: string; label: string; title: string; today?: boolean; plan?: boolean; agents: Piece[]; people: Piece[] };
 </script>
 
@@ -29,7 +29,7 @@
   <div class="p" class:down={people} class:off={(!!day && day !== d.key) || who === (people ? "ag" : "pp")}>
     {#each list.slice(0, cut) as p, k (p.key)}
       <button type="button" class:plan={d.plan} class:off={!!piece && piece !== p.key} aria-pressed={day === d.key && piece === p.key} aria-label={what(d, p)} title={what(d, p)} style:--j={i * 2 + k} onclick={() => (day === d.key && piece === p.key ? onpick("", "") : onpick(d.key, p.key))}>
-        {#if p.icon}<span class="sg"><Icon name={p.icon} size={17} /></span>{:else}<AppIcon title={p.title} mark={p.mark} size={32} />{/if}
+        {#if p.icon}<span class="sg"><Icon name={p.icon} size={17} /></span>{:else}<AppIcon title={p.title} mark={p.mark} face={p.face} size={32} />{/if}
         {#if p.bad}<i class="bad" aria-hidden="true" data-i="!"></i>{/if}{#if p.n > 1}<b class:hot={p.bad}>{p.n}</b>{/if}
       </button>
     {/each}

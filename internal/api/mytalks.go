@@ -111,8 +111,17 @@ type myTalk struct {
 	Waits bool `json:"waits,omitempty"`
 	// Next is what the person may want to say now, in a tap.
 	Next []string `json:"next,omitempty"`
+	// Asks is what an app asks the person before it does what the assistant
+	// called for.
+	Asks *talkAsks `json:"asks,omitempty"`
 	// Entries is the conversation, left out in a list.
 	Entries []store.Item `json:"entries,omitempty"`
+}
+
+// talkAsks is an app's question in a conversation, in the app's words.
+type talkAsks struct {
+	ID   string `json:"id"`
+	Text string `json:"text"`
 }
 
 // talkRefused refuses whoever is neither the person nor an assistant of theirs.
@@ -346,7 +355,8 @@ func (s *Server) followTalk(ctx context.Context, a *cellv1.App, id string) (k ta
 				queued = append(queued, run.shown())
 			}
 			// It asks before a command that deletes on its own disk. Nobody
-			// here can judge one, and the work in people's apps needs none.
+			// here can judge one, and the work in people's apps needs none:
+			// what an app asks is kept beside this (openAsks).
 			for _, p := range is.Pending {
 				if p.Kind != "approval" {
 					continue
@@ -660,7 +670,12 @@ func (s *Server) showTalk(w http.ResponseWriter, r *http.Request, c *Caller, a *
 		v.At = unixTime(said.Data[n-1].At)
 	}
 	v.Entries, v.Next = talkEntries(unwritten(said.Data, k.Runs[:max(0, len(k.Runs)-len(queued))]), c.Username)
-	if v.State != "done" {
+	if v.State != "running" {
+		if v.Asks, err = s.openAsks(ctx, a, id); err != nil {
+			return err
+		}
+	}
+	if v.State != "done" || v.Asks != nil {
 		v.Next = nil
 	}
 	if v.State == "failed" {
@@ -874,6 +889,82 @@ func (s *Server) replyMyTalk(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	if err := s.sayTalk(r.Context(), c, a, id, said); err != nil {
 		return err
+	}
+	return s.showTalk(w, r, c, a, id, http.StatusOK)
+}
+
+// openAsks is what an app asks in a conversation and has no answer to yet
+// (E-1659). The call that led to it ended with nothing done.
+func (s *Server) openAsks(ctx context.Context, a *cellv1.App, id string) (*talkAsks, error) {
+	raw, status, err := s.deskCall(ctx, a, http.MethodGet, askedAt(id), nil, maxTalk)
+	if err != nil || status != http.StatusOK {
+		return nil, err // one of before does not know them
+	}
+	var q talkAsks
+	if err := json.Unmarshal(raw, &q); err != nil {
+		return nil, talkAsleep(a, err)
+	}
+	if q.ID == "" {
+		return nil, nil
+	}
+	return &q, nil
+}
+
+func askedAt(talk string) string { return deskAt + "/asked?talk=" + url.QueryEscape(talk) }
+
+// answerMyTalk is the person's yes or no to what an app asks. Their yes is for
+// these words of the app and for one call.
+func (s *Server) answerMyTalk(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	r = fromKept(r)
+	ctx := r.Context()
+	var in struct {
+		ID  string `json:"id"`
+		Yes *bool  `json:"yes"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	if in.ID == "" || in.Yes == nil {
+		return errorf(http.StatusBadRequest, "It is not clear what you want | An answer is a yes or a no to what the app asks. | Say one of them (answerMyTalk)")
+	}
+	a, err := s.talkTo(ctx, c)
+	if err != nil {
+		return err
+	}
+	id, err := s.myTalkID(r)
+	if err != nil {
+		return err
+	}
+	if *in.Yes {
+		// Nothing begins that its limit or a pause would stop.
+		if err := s.maySay(ctx, c, a); err != nil {
+			return err
+		}
+	}
+	tell := func(ctx context.Context, what map[string]any) (int, error) {
+		raw, err := json.Marshal(what)
+		if err != nil {
+			return 0, err
+		}
+		_, status, err := s.deskCall(ctx, a, http.MethodPost, askedAt(id), bytes.NewReader(raw), maxTalk)
+		return status, err
+	}
+	switch status, err := tell(ctx, map[string]any{"id": in.ID, "yes": *in.Yes}); {
+	case err != nil:
+		return err
+	case status == http.StatusConflict || status == http.StatusNotFound:
+		return &Error{Status: http.StatusConflict, Code: "already-answered", Msg: "This question is not open any more", Detail: "It was answered, or the app asks something else by now.",
+			Next: []Step{{Text: "Look at how it stands.", Operation: "getMyTalk"}}}
+	case status >= 300:
+		return talkAsleep(a, fmt.Errorf("asked: HTTP %d", status))
+	}
+	if *in.Yes {
+		if err := s.sayTalk(ctx, c, a, id, talkSaid{Text: say.In(languageOf(ctx), "Yes, do it.")}); err != nil {
+			if _, back := tell(context.WithoutCancel(ctx), map[string]any{"id": in.ID, "back": true}); back != nil {
+				s.log().Warn("a yes did not reach an assistant", "app", a.Name, "error", back)
+			}
+			return err
+		}
 	}
 	return s.showTalk(w, r, c, a, id, http.StatusOK)
 }

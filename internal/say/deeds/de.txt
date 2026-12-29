@@ -32,6 +32,8 @@ answerAssistantWork
   Dem eigenen Assistenten ein Ja oder Nein geben
 answerMyRequest
   Eine Rückfrage zur eigenen Anfrage beantworten
+answerMyTalk
+  Auf die Frage einer App im Gespräch mit dem Assistenten antworten
 answerRight
   Über ein Recht für einen Agenten entscheiden
 answerTodo

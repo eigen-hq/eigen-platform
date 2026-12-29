@@ -83,6 +83,33 @@ func calledInChange(c *Caller, a *cellv1.App, decides bool, apps []cellv1.App) s
 	return ""
 }
 
+// assistantIn says whose own assistant the app of cr is, or was before it was
+// removed, and what they named it: only its person and admins read the name.
+func assistantIn(c *Caller, cr *cellv1.ChangeRequest, a *cellv1.App, changes []cellv1.ChangeRequest) (person, name string) {
+	var spec cellv1.AppSpec
+	switch {
+	case a != nil:
+		spec = a.Spec
+	case !strings.HasPrefix(cr.Spec.App, cell.AssistantAccountPrefix):
+		return "", ""
+	default:
+		// It is gone: the change that installed it still knows.
+		i := slices.IndexFunc(changes, func(x cellv1.ChangeRequest) bool {
+			return x.Spec.App == cr.Spec.App && x.Spec.Action == "install" && x.Spec.Patch != nil
+		})
+		if i < 0 || json.Unmarshal(changes[i].Spec.Patch.Raw, &spec) != nil {
+			return strings.TrimPrefix(cr.Spec.App, cell.AssistantAccountPrefix), ""
+		}
+	}
+	if !spec.IsAssistant() {
+		return "", ""
+	}
+	if c.Role == RoleAdmin || c.Username == spec.Owner {
+		name = spec.Title
+	}
+	return spec.Owner, name
+}
+
 // --- change log ------------------------------------------------------------
 
 type changeView struct {
@@ -94,11 +121,13 @@ type changeView struct {
 	App   string `json:"app"`
 	// Called is the app's title with its name, for one whose title another app
 	// has too (E-1496).
-	Called    string        `json:"called,omitempty"`
-	Gone      bool          `json:"gone,omitempty"` // the app is not there any more
-	Action    string        `json:"action"`
-	Requester requesterView `json:"requester"`
-	Reason    string        `json:"reason" said:"mixed"`
+	Called string `json:"called,omitempty"`
+	// AssistantOf is whose own assistant the app is or was.
+	AssistantOf string        `json:"assistantOf,omitempty"`
+	Gone        bool          `json:"gone,omitempty"` // the app is not there any more
+	Action      string        `json:"action"`
+	Requester   requesterView `json:"requester"`
+	Reason      string        `json:"reason" said:"mixed"`
 	// AskedFor are the words of the person who asked an agent for it, WhyYou
 	// is why an agent's change waits for a person (E-690). Viewers get none.
 	AskedFor string `json:"askedFor,omitempty"`
@@ -484,11 +513,14 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 				v.Rollback = &rollbackView{Kind: "stays"} // nobody can take it back
 			}
 			v.Gone = a == nil && cr.Spec.Action == "update"
+			v.AssistantOf, v.Called = assistantIn(c, cr, a, list.Items)
 			out = append(out, v)
 			continue
 		}
 		v := viewChangeFor(c, cr, a, mine(cr, a), list.Items)
-		v.Called = calledInChange(c, a, v.MayDecide, al.Items)
+		if v.AssistantOf, v.Called = assistantIn(c, cr, a, list.Items); v.AssistantOf == "" {
+			v.Called = calledInChange(c, a, v.MayDecide, al.Items)
+		}
 		if v.Removal, err = s.removal(r.Context(), c, cr, a); err != nil {
 			return err
 		}
@@ -618,7 +650,8 @@ func (s *Server) getChange(w http.ResponseWriter, r *http.Request, c *Caller) er
 	}
 	v := viewChangeFor(c, cr, a, mine(cr, a), all.Items)
 	s.noteSeen(r.Context(), c, *cr)
-	if a != nil && !cr.Status.Phase.Ended() {
+	v.AssistantOf, v.Called = assistantIn(c, cr, a, all.Items)
+	if a != nil && v.AssistantOf == "" && !cr.Status.Phase.Ended() {
 		var apps cellv1.AppList
 		if err := s.Kube.List(r.Context(), &apps); err != nil {
 			return err

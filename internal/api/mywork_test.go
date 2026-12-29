@@ -43,13 +43,14 @@ func TestMyWork(t *testing.T) {
 			case r.URL.Query().Get("id") != "w1":
 				w.WriteHeader(http.StatusNotFound)
 			case in["answer"] == "over":
-				piece["state"] = "done"
+				piece["state"], piece["why"] = "waits", map[string]string{"asks": "Send to Weber?"}
 			case in["answer"] == "back":
-				piece["state"] = "waits"
+				piece["state"], piece["why"] = "waits", map[string]string{"how": in["why"]}
 			case piece["state"] != "waits":
 				w.WriteHeader(http.StatusConflict)
 			default:
 				piece["state"], piece["talk"] = "running", talk
+				delete(piece, "why")
 			}
 			out(piece)
 		case "DELETE /work":
@@ -129,6 +130,17 @@ func TestMyWork(t *testing.T) {
 	mu.Lock()
 	run = "completed"
 	mu.Unlock()
-	is("GET", "", "", 200, `"id":"j1"`, `"id":"w1","state":"done"`)
+	// What the app still asks was not done, whatever the conversation says (E-1659).
+	is("GET", "", "", 200, `"id":"w1","state":"waits"`, `"why":"Not done yet. The app asks: Send to Weber?"`, `"id":"j1"`)
+	mu.Lock()
+	piece["state"], run = "running", "failed"
+	delete(piece, "why")
+	mu.Unlock()
+	is("POST", "/w1/answer", `{"yes":true}`, 409)
+	mu.Lock()
+	piece["state"] = "waits"
+	mu.Unlock()
+	is("POST", "/w1/answer", `{"yes":true}`, 200, `"state":"running"`)
+	is("GET", "", "", 200, `"id":"w1","state":"waits"`, `"why":"That did not work. The conversation says why."`)
 	is("DELETE", "/w1", "", 204)
 }

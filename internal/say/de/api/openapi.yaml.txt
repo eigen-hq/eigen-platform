@@ -904,6 +904,9 @@ Says something to the caller's own assistant in a new conversation
 Says something more in a conversation with the caller's own assistant
   Schreibt dem eigenen Assistenten in einem Gespräch weiter
 
+Answers what an app asks before it does what the caller's own assistant called for, such as sending a mail: `asks` of the conversation
+  Beantwortet, was eine App fragt, bevor sie tut, was der eigene Assistent wollte, etwa eine Mail senden: `asks` des Gesprächs
+
 Stops what the caller's own assistant is doing in a conversation
   Hält an, was der eigene Assistent in einem Gespräch gerade tut
 

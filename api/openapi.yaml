@@ -10966,6 +10966,36 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/me/assistant/talks/{id}/answer:
+    parameters: [{$ref: "#/components/parameters/talk"}]
+    post:
+      operationId: answerMyTalk
+      x-asked: yes to what the app asks in a conversation with my assistant; no to what the app asks
+      description: >-
+        Answers what an app asks before it does what the caller's own assistant called for
+        (E-1659), such as sending a mail: `asks` of the conversation. With yes the
+        assistant makes the call once more and goes on in the conversation; the yes counts for
+        these words of the app and once. With a no nothing is done. A question that is not open
+        any more gets 409 already-answered.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, "yes"]
+              properties:
+                id: {type: string, maxLength: 64, description: "The question, as asks has it."}
+                "yes": {type: boolean}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The conversation., content: {application/json: {schema: {$ref: "#/components/schemas/MyTalk"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/me/assistant/talks/{id}/stop:
     parameters: [{$ref: "#/components/parameters/talk"}]
     post:
@@ -15853,7 +15883,8 @@ components:
       properties:
         name: {type: string}
         app: {type: string}
-        called: {type: string, description: "The app's title with its name in brackets, until the change ended: only where another app has the same title (E-1496). Name the app like this to whoever decides."}
+        called: {type: string, description: "The app's title with its name in brackets, until the change ended: only where another app has the same title (E-1496). Name the app like this to whoever decides. For someone's own assistant the name they gave it, for them and admins, also afterwards."}
+        assistantOf: {type: string, description: "Whose own assistant the app is, or was before it was removed: their username."}
         gone: {type: boolean, description: "listChanges, an ended update: the app was removed since, so a failed one needs nobody any more."}
         action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, password, command, direct, call]}
         undoes: {type: string, description: "The change this one takes back (undoChange), by its name."}
@@ -17725,6 +17756,7 @@ components:
         asked: {type: boolean, description: "Whether the person asked for it; else the assistant did it by itself."}
         at: {type: string, format: date-time}
         again: {type: string, format: date-time, description: "When the assistant comes back to it by itself, such as the day an answer is due."}
+        why: {type: string, description: "Why it waits again after a yes: what the app asks, or that it did not work (E-1659)."}
         now:
           type: object
           description: What it does this moment, as a step of a conversation.
@@ -17828,6 +17860,13 @@ components:
         queued: {type: array, items: {type: string}, description: What the person said that it reads next.}
         waits: {type: boolean, description: "It is at three other conversations, the most at once, and begins with this one after them."}
         next: {type: array, items: {type: string}, description: "What the person may want to say now: one goes back as it is with replyMyTalk."}
+        asks:
+          type: object
+          description: "What an app asks before it does what the assistant called for (E-1659); nothing was done yet. answerMyTalk answers it."
+          required: [id, text]
+          properties:
+            id: {type: string}
+            text: {type: string, description: "The question, in the app's words. Its first line is the question itself."}
         entries: {type: array, items: {$ref: "#/components/schemas/TranscriptEntry"}, description: "What was said and done, as listTaskItems has it for a task, without what the tools answered; not in a list."}
     TranscriptEntry:
       type: object

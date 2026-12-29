@@ -72,3 +72,9 @@ Up to {#maxTalkFiles} go with one message.
 
 Send the rest with the next one.
   Schick die übrigen mit der nächsten.
+
+An answer is a yes or a no to what the app asks.
+  Eine Antwort ist ein Ja oder ein Nein zu dem, was die App fragt.
+
+It was answered, or the app asks something else by now.
+  Sie ist beantwortet, oder die App fragt inzwischen etwas anderes.
