@@ -118,22 +118,30 @@ const (
 // by the operator's health check every minute.
 const unusedImages = "cell_disk_unused_images_bytes"
 
-// diskGrowth is how many bytes a second each machine's fullest filesystem
-// grew over window (such as 6h or 24h, read every step), for machines
-// measured for so many hours at least: a shorter history says nothing of a
-// day's rhythm. Images nothing
-// uses are left out, since the machine removes them itself (E-104); one whose
-// images are not measured that long grows by all it writes.
-func diskGrowth(window, step string, hours int) string {
-	known := "24h"
-	if window == "14d" {
-		known = window
-	}
+// diskPace asks for how many bytes a second each machine's fullest filesystem
+// grows, as pace works it out of what it holds, for machines measured for so
+// many hours of known at least: a shorter history says nothing of a day's
+// rhythm. Images nothing uses are left out, since the machine removes them
+// itself (E-104); one whose images are not measured that long grows by all it
+// writes.
+func diskPace(pace func(holds string) string, known string, hours int) string {
 	const used = "max by (node) (" + FilesystemUsed + ")"
-	rate := func(what, since string) string {
-		return fmt.Sprintf("(deriv((%s)[%s:%s]) and on (node) (time() - min by (node) (tfirst_over_time(%s[%s])) > %d))", what, window, step, since, known, hours*3600)
+	of := func(holds, since string) string {
+		return fmt.Sprintf("(%s and on (node) (time() - min by (node) (tfirst_over_time(%s[%s])) > %d))", pace(holds), since, known, hours*3600)
 	}
-	return rate(used+" - on (node) max by (node) ("+unusedImages+")", unusedImages) + " or on (node) " + rate(used, FilesystemUsed)
+	return of("("+used+" - on (node) max by (node) ("+unusedImages+"))", unusedImages) + " or on (node) " + of(used, FilesystemUsed)
+}
+
+// steepness is the pace over a window such as 6h or 24h.
+func steepness(window string) func(string) string {
+	return func(holds string) string { return fmt.Sprintf("deriv(%s[%s:5m])", holds, window) }
+}
+
+// usualDay is what the filesystem grows by on the middle one of the last seven
+// days, each against the same hour of the day before: a burst, and one large
+// write however long ago, are single days and move it by nothing.
+func usualDay(holds string) string {
+	return fmt.Sprintf("median_over_time((%s - (%s offset 1d))[7d:1h]) / 86400", holds, holds)
 }
 
 // imageOnDisk is what an image takes on disk for each byte of its packed
@@ -212,24 +220,26 @@ func DiskImages(ctx context.Context, query func(ctx context.Context, promql stri
 // now for its usual growth not to count.
 const diskSoon = 2
 
-// diskRoom is how many bytes each machine's fullest filesystem has left
-// before the line no disk may pass (E-1053).
-const diskRoom = "min by (node) (0.75 * " + FilesystemSize + " - on (node, device) " + FilesystemUsed + ")"
+// diskRoom is how many bytes each machine's fullest filesystem has left, with
+// those of the images nothing uses.
+const diskRoom = "((" + diskFree + " + on (node) max by (node) (" + unusedImages + ")) or on (node) " + diskFree + ")"
+
+const diskFree = "min by (node) (" + FilesystemSize + " - on (node, device) " + FilesystemUsed + ")"
 
 // DiskGrowth is how many bytes a day each machine's disk grows, by machine
 // (E-266), without images nothing uses: the lower of the last 6 and 24 hours,
 // so neither one large write a day ago nor a burst of the last hours reads as
-// a trend. Busy days are no trend either (E-1467): what the disk grew by over
-// two weeks counts where that is lower, unless the disk would be full within
-// diskSoon days as it goes now.
+// a trend. Busy days are no trend either (E-1467, E-1253): what the disk grows
+// by on a usual day of the last week counts where that is lower, unless the
+// disk would be full within diskSoon days as it goes now.
 func DiskGrowth(ctx context.Context, query func(ctx context.Context, promql string) ([]Series, error)) (map[string]float64, error) {
 	const day = 86400
 	// One question for all of it, each part told by its label.
 	part := func(name, promql string) string { return fmt.Sprintf("label_set(%s, %q, %q)", promql, "part", name) }
 	list, err := query(ctx, "union("+strings.Join([]string{
-		part("long", diskGrowth("24h", "5m", 12)),
-		part("short", diskGrowth("6h", "5m", 12)),
-		part("usual", diskGrowth("14d", "1h", 4*24)),
+		part("long", diskPace(steepness("24h"), "24h", 12)),
+		part("short", diskPace(steepness("6h"), "24h", 12)),
+		part("usual", diskPace(usualDay, "7d", 4*24)),
 		part("room", diskRoom),
 	}, ", ")+")")
 	if err != nil {
@@ -245,7 +255,8 @@ func DiskGrowth(ctx context.Context, query func(ctx context.Context, promql stri
 	for node, v := range read["long"] {
 		if w, ok := read["short"][node]; ok {
 			now := min(v, w)
-			if u, ok := read["usual"][node]; ok && read["room"][node] > diskSoon*day*now {
+			room, known := read["room"][node]
+			if u, ok := read["usual"][node]; ok && (!known || room > diskSoon*day*now) {
 				now = min(now, u)
 			}
 			out[node] = now * day
