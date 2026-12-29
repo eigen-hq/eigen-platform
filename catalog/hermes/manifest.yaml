@@ -492,7 +492,7 @@ spec:
                 ctx.register_hook("transform_tool_result", lambda tool_name="", args=None, result="", status="", tool_call_id="", **_: again(tool_name, args, result, status, tool_call_id))
                 # Not called cell: a set with the name of the apps' server takes its place, and the apps are gone.
                 ctx.register_tool("mailPerson", "person", MAIL, lambda args, **_: mail_person(**args))
-                ctx.register_tool("showWork", "person", SHOW, lambda args, **_: show_work(**args))
+                ctx.register_tool("showWork", "person", SHOW, lambda args, session_id="", **_: show_work(**{**args, "talk": session_id}))
                 heard()
                 looked_up_there()
                 one_computer()
@@ -1104,10 +1104,11 @@ spec:
                 return (get_job(runs[2]) or {}).get("name") if runs else None
 
 
-            def show_work(title="", state="", text="", yes="", how="", app="", link=None, id="", again="", then="", **_):
+            def show_work(title="", state="", text="", yes="", how="", app="", link=None, id="", again="", then="", talk="", **_):
                 with working:
                     all = pieces()
-                    w = next((w for w in all if w["id"] == id), None)
+                    # In the conversation about a yes it is that piece, also where it forgot the id: else it stood there twice.
+                    w = next((w for w in all if (w["id"] == id if id else w["state"] == "running" and talk and w.get("talk") == talk)), None)
                     if id and not w:
                         return json.dumps({"error": f"There is no {id} on their page.", "there": [{"id": w["id"], "state": w["state"], "title": w["title"]} for w in all if w["state"] != "declined"]})
                     said = {"title": " ".join(str(title).split())[:160], "text": str(text)[:4000], "yes": " ".join(str(yes).split())[:30], "how": str(how)[:3000], "app": str(app)[:80], "then": str(then)[:3000]}
