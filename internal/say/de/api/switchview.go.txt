@@ -55,8 +55,8 @@ Sign in with the link, then paste the address your browser ends at.
 Open {page}, press "Open Microsoft", sign in as a global administrator of your company and agree to what the cell may read.
   Öffne {page}, klicke auf „Microsoft öffnen“, melde dich als globaler Administrator deiner Firma an und erlaube der Plattform das Lesen.
 
-Your browser then ends at a page that does not open. That is right: copy its address, paste it on the cell's page and press "Go on".
-  Dein Browser landet dann auf einer Seite, die sich nicht öffnet. Das soll so sein. Kopiere ihre Adresse, füge sie auf der Seite der Plattform ein und klicke auf „Weiter“.
+That tab then shows an error page at localhost. That is right, Microsoft ends this sign-in there: copy the whole address of that tab, go back to the page of the move and press "Paste the address".
+  Dieser Tab zeigt dann eine Fehlerseite unter localhost. Das soll so sein, Microsoft beendet die Anmeldung dort. Kopiere die ganze Adresse dieses Tabs, geh zurück auf die Seite des Umzugs und klicke auf „Adresse einfügen“.
 
 Enter the code at Microsoft and sign in as an administrator. The platform goes on by itself.
   Gib den Code bei Microsoft ein und melde dich als Admin an. Die Plattform macht von selbst weiter.

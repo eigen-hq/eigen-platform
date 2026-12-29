@@ -148,11 +148,11 @@ Nothing waits for this now
 The move is past this step, or none was started.
   Der Umzug ist schon weiter, oder es wurde keiner gestartet.
 
-This address does not hold what is needed
-  In dieser Adresse fehlt etwas
+This is not the address from Microsoft
+  Das ist nicht die Adresse von Microsoft
 
-It is the one your browser shows after the sign-in, on the page that does not load. It starts with http://localhost.
-  Gemeint ist die Adresse der Seite, die nach der Anmeldung nicht lädt. Sie steht oben im Browser und beginnt mit http://localhost.
+It is in the tab where you signed in, on the error page, and begins with localhost.
+  Sie steht in dem Tab, in dem du dich angemeldet hast, auf der Fehlerseite, und beginnt mit localhost.
 
 Copy all of it, or start again for a new link.
   Kopiere die ganze Adresse, oder fang mit einem neuen Link erneut an.

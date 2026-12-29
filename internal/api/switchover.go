@@ -434,7 +434,7 @@ func (s *Server) giveSwitchoverAccess(w http.ResponseWriter, r *http.Request, c 
 		token, err := s.provider().MicrosoftCameBack(ctx, req.Address, v.Verifier)
 		if err != nil {
 			if switchover.KindOf(err) == switchover.Expired {
-				return errorf(http.StatusBadRequest, "This address does not hold what is needed | It is the one your browser shows after the sign-in, on the page that does not load. It starts with http://localhost. | Copy all of it, or start again for a new link (startSwitchover) | raw: %v", err)
+				return errorf(http.StatusBadRequest, "This is not the address from Microsoft | It is in the tab where you signed in, on the error page, and begins with localhost. | Copy all of it, or start again for a new link (startSwitchover) | raw: %v", err)
 			}
 			return providerSaid(v.Provider, err)
 		}
