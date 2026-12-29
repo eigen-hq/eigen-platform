@@ -1,7 +1,7 @@
 ---
 title: "Die KI-Modelle auswählen"
 summary: "Wähle den KI-Anbieter für Agenten und Apps, sein übliches und sein schnelles Modell, und erfahre, was er zu sehen bekommt."
-english: 17541d2789a7
+english: 5b2374ccc919
 ---
 
 Die Agenten brauchen ein KI-Modell, bevor sie für dich arbeiten können. Du wählst den Anbieter dahinter: einen Dienst wie Anthropic oder ein offenes Modell, das die Plattform selbst betreibt. Bis es eines gibt, sagen das die Stellen, an denen du einen Agenten fragst, und führen zur Seite KI. Apps, Backups und Updates laufen ohne weiter.
@@ -26,7 +26,7 @@ Die Ersteinrichtung zeigt dieselben Schritte, mit einem Knopf zu jeder Seite. F�
 1. Öffne KI, `https://console.{{domain}}/ai`, klicke unter **Modelle nach Aufgabe** auf **Ändern ›** und dann auf **Anbieter hinzufügen**. Hat eine neue Plattform noch kein Modell, klicke dort stattdessen auf **Anbieter verbinden**.
 2. Klicke unter **Woher kommen die Antworten?** auf eines: Anthropic, einen anderen Dienst mit der API von OpenAI (auch auf eigener Hardware) oder ein offenes Modell auf deiner Plattform (siehe Anleitung: Offene Modelle auf der Plattform betreiben).
 3. Bei einem anderen Dienst gib die **Adresse** ein, etwa `https://api.openai.com/v1`. Bei Anthropic kann sie leer bleiben.
-4. Prüfe den **Namen**: Er füllt sich aus der Adresse, kurz und klein geschrieben, etwa `anthropic`. Damit beginnen die Namen seiner Modelle: `anthropic/claude-opus-5-5`.
+4. Prüfe den **Namen**: Er füllt sich aus der Adresse, kurz und klein geschrieben, etwa `anthropic`. Damit beginnen die Namen seiner Modelle: `anthropic/claude-sonnet-5-6`.
 5. Gib den **Schlüssel** ein. Anthropic braucht einen, ein Server auf eigener Hardware vielleicht nicht.
 6. Klicke auf **Modelle ansehen**. Die Plattform zeigt zwei Modelle aus der Liste des Anbieters, mit Preisen: das übliche, bei dem **Denkt nach** steht, und ein schnelles für **Schnelle Arbeit**, das viel weniger kostet.
 7. Klicke auf **Diese Modelle nehmen**, oder wähle zuerst andere. Die Plattform stellt beiden eine kurze Frage, bevor sie etwas speichert. Bei einem Anbieter mit Modellen vieler Hersteller, etwa einem Router, gibt es keinen Vorschlag: Wähle das übliche, dann folgt ein schnelles desselben Herstellers.

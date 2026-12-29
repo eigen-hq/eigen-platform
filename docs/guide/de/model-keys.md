@@ -1,7 +1,7 @@
 ---
 title: "Andere Programme die Modelle der Plattform nutzen lassen"
 summary: "Erstelle einen Schlüssel, damit ein Editor, ein Skript oder ein anderes Programm außerhalb der Plattform ihre KI-Modelle nutzen kann."
-english: 80dcadd1dbbd
+english: 3195c8e47bde
 ---
 
 Mit einem Schlüssel für außen nutzt ein Programm außerhalb der Plattform, etwa ein Code-Editor auf einem Laptop, ein Skript oder eine Unternehmenssoftware, dieselben KI-Modelle wie die Agenten. Das Programm hat nur seinen eigenen Schlüssel, den du jederzeit entfernen kannst. Die Schlüssel der Firma beim Anbieter bleiben auf der Plattform.
@@ -24,7 +24,7 @@ Gib dem Programm den Schlüssel und die Adresse für die API, die es spricht:
 - Die Messages API von Anthropic: `https://models.{{domain}}`
 - Die zu OpenAI kompatible API: `https://models.{{domain}}/v1`
 
-Als Modell nennt das Programm `default` (das übliche der Plattform), `fast` (das für kurze, einfache Arbeit), das eines Anbieters wie `anthropic/claude-opus-5-5`, oder eines, das die Plattform selbst betreibt, als `cell-` und sein Name (siehe Anleitung: Offene Modelle auf der Plattform betreiben).
+Als Modell nennt das Programm `default` (das übliche der Plattform), `fast` (das für kurze, einfache Arbeit), das eines Anbieters wie `anthropic/claude-sonnet-5-6`, oder eines, das die Plattform selbst betreibt, als `cell-` und sein Name (siehe Anleitung: Offene Modelle auf der Plattform betreiben).
 
 ## Gut zu wissen
 

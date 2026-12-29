@@ -217,7 +217,7 @@ func TestSetModels(t *testing.T) {
 	}
 	// A second provider comes last; it has a key of its own.
 	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"name": "spare", "provider": "openai", "baseUrl": "http://llm.app-models.svc/v1/", "model": "qwen3"}); code != 200 ||
-		field(body, "model") != "anthropic/claude-opus-5-5" || field(nth(field(body, "providers"), 1), "name") != "spare" || field(body, "pending") != true {
+		field(body, "model") != "anthropic/"+cell.DefaultModel || field(nth(field(body, "providers"), 1), "name") != "spare" || field(body, "pending") != true {
 		t.Errorf("openai: %d %v", code, body)
 	}
 	if d := settings(); d["spare.apiKey"] != nil || string(d["spare.baseUrl"]) != "http://llm.app-models.svc/v1" || string(d["order"]) != "anthropic spare" || string(d["anthropic.apiKey"]) != "k3" {
@@ -274,7 +274,7 @@ func TestSetModels(t *testing.T) {
 	if code, _ := h.do("DELETE", "/v0/models/providers/nobody", "admin", nil); code != 404 {
 		t.Errorf("removing no provider: %d", code)
 	}
-	if code, body := h.do("DELETE", "/v0/models/providers/spare", "admin", nil); code != 200 || field(body, "model") != "anthropic/claude-opus-5-5" {
+	if code, body := h.do("DELETE", "/v0/models/providers/spare", "admin", nil); code != 200 || field(body, "model") != "anthropic/"+cell.DefaultModel {
 		t.Errorf("remove: %d %v", code, body)
 	}
 	if d := settings(); string(d["order"]) != "anthropic" || d["spare.provider"] != nil || d["spare.baseUrl"] != nil {

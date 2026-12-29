@@ -1,7 +1,7 @@
 ---
 title: "Festlegen, was die Agenten dürfen"
 summary: "Pausiere einen Agenten, lass ihn vorher fragen oder ändere sein Modell, seine Anweisungen, seine Aufgaben und seine Tools."
-english: 98665c8880e3
+english: 9f85beed3203
 ---
 
 Jeder Agent der Plattform hat ein eigenes Konto mit genau den Rechten, die du ihm gibst, und die Plattform prüft jeden seiner Aufrufe. Du kannst einen Agenten pausieren, ihn vor jeder Änderung fragen lassen oder einschränken, was er tun darf.
@@ -35,7 +35,7 @@ Ergebnis: Es gilt ab dem nächsten Aufruf des Agenten, auch in laufenden Aufgabe
 
 Ergebnis: Auf der Seite steht „Gespeichert“. Ein Tool oder Modell gilt ab dem nächsten Aufruf des Agenten, auch in laufenden Aufgaben.
 
-- **Modell**: **Übliches Modell**, das der Plattform, das gründlich nachdenkt; **Schnelles Modell**, für kurze, einfache Arbeit zu einem kleineren Preis; oder **Anderes Modell**, etwa `anthropic/claude-sonnet-5-5`. Lass einen Agenten, der Ursachen findet oder etwas ändert, beim üblichen.
+- **Modell**: **Übliches Modell**, das der Plattform, das gründlich nachdenkt; **Schnelles Modell**, für kurze, einfache Arbeit zu einem kleineren Preis; oder **Anderes Modell**, etwa `anthropic/claude-opus-5-6`. Lass einen Agenten, der Ursachen findet oder etwas ändert, beim üblichen.
 - **Anweisungen**: was der Agent in jeder Aufgabe gesagt bekommt, etwa „Antworte auf Deutsch. Neustarts erst nach 18:00 Uhr.“ Nutze das für Regeln, die gelten müssen.
 - **Aufgaben gleichzeitig**: wie viele Aufgaben er nebeneinander bearbeitet. Bei mehr läuft mehr auf einmal, und das Geld ist schneller ausgegeben. Der Rest wartet.
 - **Übernimmt**: welche Arten von Aufgaben er annimmt: **Ursachen finden**, **Neue Apps vorbereiten**, **Fragen beantworten**, **Auffällige Apps prüfen** (was der Sensor gesehen hat, Anleitung: Wenn eine App etwas Verdächtiges getan hat), **Nach dem Rechten sehen** (sein Routinecheck, Anleitung: Den Brief des Agenten lesen).
