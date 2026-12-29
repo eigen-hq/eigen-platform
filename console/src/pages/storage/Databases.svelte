@@ -19,6 +19,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -160,13 +161,14 @@
   </Head>
   {#if failed}<Unread what="your databases" error={failed} stale onretry={() => load()} />{/if}
 
-  <div class="dgrid lead">
-    <Offers {offers} about="Databases" />
-    {#if dbs.length}<AskBand title="Something broken?" placeholder="What happened?" about="Databases" deeds={phone.current ? [timed.length > 0 && { icon: "backup", label: "Restore", go: () => (backing = true) }, { icon: "key", label: "Give a tool access", go: letIn }] : []} suggest={[...(chosen ? [`Restore ${named(chosen)} to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
-    {:else}<AskBand title="Moving from another system?" placeholder="Where are your records today?" about="Databases" suggest={["Our records are in Excel lists", "Can you take over our old database?"]} />{/if}
-  </div>
-  <div class="dgrid top">
-
+  <Front>
+    {#snippet side()}
+      <Offers {offers} about="Databases" />
+    {/snippet}
+    {#snippet asks()}
+      {#if dbs.length}<AskBand title="Something broken?" placeholder="What happened?" about="Databases" deeds={phone.current ? [timed.length > 0 && { icon: "backup", label: "Restore", go: () => (backing = true) }, { icon: "key", label: "Give a tool access", go: letIn }] : []} suggest={[...(chosen ? [`Restore ${named(chosen)} to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
+      {:else}<AskBand title="Moving from another system?" placeholder="Where are your records today?" about="Databases" suggest={["Our records are in Excel lists", "Can you take over our old database?"]} />{/if}
+    {/snippet}
     {#if dbs.length}
       <section class="dsec wide"><Fence>
         <div class="ch"><span class="ct"><Icon name="db" /><h2>{plural(dbs.length, "database")}</h2></span></div>
@@ -185,6 +187,8 @@
         why="A database is where an app keeps its records. If something goes wrong, you say how far back it goes."
       ><a class="b p" href="/catalog">Find an app</a></First>
     {/if}
+  </Front>
+  <div class="dgrid">
 
 
     {#if timed.length && chosen}
@@ -246,9 +250,6 @@
 {/if}
 
 <style>
-  .top {
-    margin-top: var(--s8);
-  }
   .missed {
     margin: var(--s3) 0 0;
     font-size: var(--t-sm);

@@ -23,6 +23,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
@@ -258,40 +259,41 @@
   <Head title={hd.title} sub={hd.sub} dot={hd.dot} acting={hd.acting} about="Updates" />
 {/if}
 
-{#if loaded && mine.length}
-  <Need>
-    {#each mine as c (c.name)}
-      <Row title={headline(c, title(c.app))} note="Asked by {c.requester.kind === 'Human' ? personName(c.requester.name) : 'an agent'}, {ago(c.createdAt)}" href="/changes/{encodeURIComponent(c.name)}">
-        {#snippet lead()}<AppIcon title={title(c.app)} mark={logo(c.app).mark} state="ask" size={32} />{/snippet}
-      </Row>
-      {#if done[c.name]}{@render said(c.name)}{:else}
-        {@render failure(c.name)}
-        <div class="pact in" role="group" aria-label={headline(c, title(c.app))}>
-          <button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Approve</button>
-          <button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>Decline</button>
-          <button type="button" class="b q" onclick={() => readNotes(c.app, versionOf(c))}><Icon name="log" size={14} />What changes?</button>
-          {#if ask.can}<button type="button" class="b q askq" aria-label="Ask first" onclick={() => ask.open("", `the update of the app ${c.app} that waits, change ${c.name}`, false, `What do you want to know about this update?`)}><Icon name="chat" size={14} /><span>Ask first</span></button>{/if}
-        </div>
-      {/if}
-    {/each}
-  </Need>
-{/if}
-
 {#if loaded}
-  <div class="dgrid lead">
-    <Offers {offers} about="Updates" />
-    <AskBand
-      title="Bad time for an update?"
-      placeholder="No updates tonight, please"
-      about="Updates"
-      deeds={[
-        admin && !!win && { icon: "clock", label: "When updates run", go: () => (windowing = true) },
-        admin && governed.length > 0 && { icon: "check", label: "Which ask first", href: "#decides" },
-      ]}
-      suggest={["An app is slow since its update", "What changes with the next update?"]}
-    />
-  </div>
-  <div class="dwrap top">
+  <Front>
+    {#snippet side()}
+      {#if loaded && mine.length}
+        <Need>
+          {#each mine as c (c.name)}
+            <Row title={headline(c, title(c.app))} note="Asked by {c.requester.kind === 'Human' ? personName(c.requester.name) : 'an agent'}, {ago(c.createdAt)}" href="/changes/{encodeURIComponent(c.name)}">
+              {#snippet lead()}<AppIcon title={title(c.app)} mark={logo(c.app).mark} state="ask" size={32} />{/snippet}
+            </Row>
+            {#if done[c.name]}{@render said(c.name)}{:else}
+              {@render failure(c.name)}
+              <div class="pact in" role="group" aria-label={headline(c, title(c.app))}>
+                <button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Approve</button>
+                <button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>Decline</button>
+                <button type="button" class="b q" onclick={() => readNotes(c.app, versionOf(c))}><Icon name="log" size={14} />What changes?</button>
+                {#if ask.can}<button type="button" class="b q askq" aria-label="Ask first" onclick={() => ask.open("", `the update of the app ${c.app} that waits, change ${c.name}`, false, `What do you want to know about this update?`)}><Icon name="chat" size={14} /><span>Ask first</span></button>{/if}
+              </div>
+            {/if}
+          {/each}
+        </Need>
+      {/if}
+          <Offers {offers} about="Updates" />
+    {/snippet}
+    {#snippet asks()}
+      <AskBand
+        title="Bad time for an update?"
+        placeholder="No updates tonight, please"
+        about="Updates"
+        deeds={[
+          admin && !!win && { icon: "clock", label: "When updates run", go: () => (windowing = true) },
+          admin && governed.length > 0 && { icon: "check", label: "Which ask first", href: "#decides" },
+        ]}
+        suggest={["An app is slow since its update", "What changes with the next update?"]}
+      />
+    {/snippet}
     <section class="dsec"><Fence>
       <div class="ch"><span class="ct"><Icon name="up" /><h2>This week</h2></span></div>
       {#if lost.changes}
@@ -303,7 +305,7 @@
       {/if}
       {#if !lost.changes && (lost.apps || lost.plans)}<Failure error={lost.apps ?? lost.plans} doing="reading which apps are behind the catalog" onretry={() => load()} />{/if}
     </Fence></section>
-  </div>
+  </Front>
 
   <div class="dgrid">
     {#snippet platformPart()}
@@ -381,9 +383,6 @@
 {/if}
 
 <style>
-  .top {
-    margin-top: var(--s8);
-  }
   .sel {
     --under: var(--bg-page);
     display: grid;

@@ -20,6 +20,7 @@
   import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -274,8 +275,11 @@
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={dot} about="AI">
     {#if missed.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={reload.run}>Try again</button></p>{/if}
   </Head>
-  <div class="dgrid lead">
-    <Offers {offers} about="AI" />
+  <Front>
+    {#snippet side()}
+      <Offers {offers} about="AI" />
+    {/snippet}
+    {#snippet asks()}
     {#if !none}<AskBand
         title="Questions about AI?"
         placeholder="What does most of the money go to?"
@@ -287,8 +291,7 @@
         ]}
         suggest={["Can I change the budget?"]}
       />{/if}
-  </div>
-
+    {/snippet}
   {#if none}
   <div class="dgrid none">
     {#if duty?.by}<Duty {duty} onsteps={() => (deeper = "duty")} onadd={() => (deeper = "add")} onended={reload.run} />{:else}
@@ -305,13 +308,17 @@
     {/if}
   </div>
   {:else}
-  <div class="dh"><span class="ct"><Icon name="ai" /><h2>Where {name}'s money goes</h2></span></div>
   <div class="dwrap">
     <section class="dsec"><Fence>
+  <div class="ch"><span class="ct"><Icon name="ai" /><h2>Where {name}'s money goes</h2></span></div>
       <Money {d} all={everyone} total={m} month={name} {money} onasker={openUse} onmodel={() => (deeper = "brains")} />
     </Fence></section>
   </div>
 
+  {/if}
+  </Front>
+
+  {#if !none}
   <div class="dgrid">
     <Folded icon="sliders" title="How much may it cost" is={stopped.length && !reached ? `${stopped[0]!.title} stopped at its limit` : shown ? `${money(shown)} a month` : "no limit"} tone={reached || stopped.length ? "wait" : undefined} wide>
     <section class="dsec wide" class:need={reached}><Fence>

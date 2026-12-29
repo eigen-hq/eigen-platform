@@ -268,7 +268,7 @@
     }
   }
   /* Narrow: the line runs down, one part under the other. */
-  @container sec (max-width: 700px) {
+  @container sec (max-width: 600px) {
     .road {
       flex-direction: column;
       gap: 0;

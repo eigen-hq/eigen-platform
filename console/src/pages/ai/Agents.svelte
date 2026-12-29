@@ -24,6 +24,7 @@
   import { ask } from "../../shell/ask.svelte";
   import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -277,39 +278,42 @@
     {#if missed.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={reload.run}>Try again</button></p>{/if}
   </Head>
 
-  {#if waiting.length}
-    <Need>
-      <div class="asks">
-      {#each waiting.slice(0, 5) as x (x.name)}
-        <Row title={line(x, title(x.app))} note={plain(x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? x.result).split('\n')[0]} href="/agents/{encodeURIComponent(x.name)}">
-          {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} size={32} />{:else}<Mascot mood="ask" size={28} />{/if}{/snippet}
-          {#snippet trail()}<time class="asks">{x.phase === "WaitingForInput" ? "Asks you" : "Action required"}</time>{/snippet}
-        </Row>
+  <Front>
+    {#snippet side()}{#if d}
+      {#if waiting.length}
+        <Need>
+          <div class="asks">
+          {#each waiting.slice(0, 5) as x (x.name)}
+            <Row title={line(x, title(x.app))} note={plain(x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? x.result).split('\n')[0]} href="/agents/{encodeURIComponent(x.name)}">
+              {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} size={32} />{:else}<Mascot mood="ask" size={28} />{/if}{/snippet}
+              {#snippet trail()}<time class="asks">{x.phase === "WaitingForInput" ? "Asks you" : "Action required"}</time>{/snippet}
+            </Row>
+          {/each}
+          </div>
+          {#if waiting.length > 5}<p class="small more2">{waiting.length - 5} more. <a class="lk" href="/">Answer them all on Start ›</a></p>{/if}
+        </Need>
+      {/if}
+        <Offers {offers} about="Agents" max={1} />
+    {/if}{/snippet}
+    {#snippet asks()}{#if d}
+      <AskBand
+        title="Something for the agents?"
+        placeholder="What should they do?"
+        about="Agents"
+        deeds={[
+          { icon: "shield", label: "What they may do", href: "#may" },
+          !!d.rounds && { icon: "sun", label: "Routine check", href: "#check" },
+        ]}
+        suggest={["What did you do today?", ...(failedLast ? [`What went wrong with ${failedLast.app ? title(failedLast.app) : `the task ${failedLast.name}`}?`] : []), "What do you remember about our apps?"]}
+      />
+    {/if}{/snippet}
+    <h2 class="vh">Your team</h2>
+    <div class="dwrap tm" class:two={team.length === 2 || team.length === 4} class:one={team.length === 1}>
+      {#each team as c (c.a.name)}
+        <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} {title} logo={appMark} onopen={() => (editing = c.a.name)} />
       {/each}
-      </div>
-      {#if waiting.length > 5}<p class="small more2">{waiting.length - 5} more. <a class="lk" href="/">Answer them all on Start ›</a></p>{/if}
-    </Need>
-  {/if}
-  <div class="dgrid lead">
-    <Offers {offers} about="Agents" max={1} />
-    <AskBand
-      title="Something for the agents?"
-      placeholder="What should they do?"
-      about="Agents"
-      deeds={[
-        { icon: "shield", label: "What they may do", href: "#may" },
-        !!d.rounds && { icon: "sun", label: "Routine check", href: "#check" },
-      ]}
-      suggest={["What did you do today?", ...(failedLast ? [`What went wrong with ${failedLast.app ? title(failedLast.app) : `the task ${failedLast.name}`}?`] : []), "What do you remember about our apps?"]}
-    />
-  </div>
-
-  <div class="dh"><span class="ct"><Icon name="robot" /><h2>Your team</h2></span></div>
-  <div class="dwrap tm" class:two={team.length === 2 || team.length === 4} class:one={team.length === 1}>
-    {#each team as c (c.a.name)}
-      <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} {title} logo={appMark} onopen={() => (editing = c.a.name)} />
-    {/each}
-  </div>
+    </div>
+  </Front>
 
   <div class="dgrid">
 
@@ -341,6 +345,13 @@
 {/if}
 
 <style>
+  .vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   /* Narrow, the card's title already says that they ask: the words get the room. */
   @container sec (max-width: 520px) {
     .asks :global(.prow > .tr) {

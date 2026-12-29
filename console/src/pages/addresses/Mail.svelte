@@ -27,6 +27,7 @@
   import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -296,32 +297,33 @@
 {:else}
   <Head title={head.title} sub={head.sub} dot={head.dot} about="Mail" />
 
-  <Held {held} {called} onchanged={() => load()} onlimit={(id) => (sheet = { of: "sender", id })} />
-  {#if server?.pausedSince}
-    <Need>
-      <Row icon="mail" title="Mail from outside waits at its senders" note={`Since the final export, ${ago(server.pausedSince)}. It arrives at the new server; if you stay, it comes here.`}>
-        {#snippet trail()}<button class="b p" disabled={doing.busy === "pause"} onclick={takeAgain}>Take mail again</button>{/snippet}
-      </Row>
-      {@render failure("pause")}
-    </Need>
-  {/if}
-
-  <div class="dgrid lead">
-    <Offers {offers} about="Mail" />
-    {#if mail?.configured || server}<AskBand
-        title="Missing a mail?"
-        placeholder="A customer did not get my mail"
-        about="Mail"
-        deeds={[
-          !!server && without.length > 0 && { icon: "plus", label: "New mailbox", go: () => (sheet = { of: "add" }) },
-          !!server && !!boxes.v && { icon: "team", label: "New shared mailbox", go: () => (sheet = { of: "new" }) },
-          !!server && { icon: "globe", label: "Your own domain", go: () => (sheet = { of: "domain" }) },
-        ]}
-        suggest={["A mail does not arrive"]}
-      />
-    {:else}<AskBand title="Not sure which mailbox?" placeholder="Where is your mail today?" about="Mail" suggest={["We use Microsoft 365", "We use Google Workspace", "We have no company mail yet"]} />{/if}
-  </div>
-  <div class="dwrap top">
+  <Front>
+    {#snippet side()}
+      <Held {held} {called} onchanged={() => load()} onlimit={(id) => (sheet = { of: "sender", id })} />
+      {#if server?.pausedSince}
+        <Need>
+          <Row icon="mail" title="Mail from outside waits at its senders" note={`Since the final export, ${ago(server.pausedSince)}. It arrives at the new server; if you stay, it comes here.`}>
+            {#snippet trail()}<button class="b p" disabled={doing.busy === "pause"} onclick={takeAgain}>Take mail again</button>{/snippet}
+          </Row>
+          {@render failure("pause")}
+        </Need>
+      {/if}
+        <Offers {offers} about="Mail" />
+    {/snippet}
+    {#snippet asks()}
+      {#if mail?.configured || server}<AskBand
+          title="Missing a mail?"
+          placeholder="A customer did not get my mail"
+          about="Mail"
+          deeds={[
+            !!server && without.length > 0 && { icon: "plus", label: "New mailbox", go: () => (sheet = { of: "add" }) },
+            !!server && !!boxes.v && { icon: "team", label: "New shared mailbox", go: () => (sheet = { of: "new" }) },
+            !!server && { icon: "globe", label: "Your own domain", go: () => (sheet = { of: "domain" }) },
+          ]}
+          suggest={["A mail does not arrive"]}
+        />
+      {:else}<AskBand title="Not sure which mailbox?" placeholder="Where is your mail today?" about="Mail" suggest={["We use Microsoft 365", "We use Google Workspace", "We have no company mail yet"]} />{/if}
+    {/snippet}
     {#if server && !asleep}
       <section class="dsec"><Fence>
         <div class="ch"><span class="ct"><Icon name="mail" /><h2>Two weeks of mail</h2></span></div>
@@ -345,7 +347,7 @@
           <p class="small how">{at?.server ? "" : "Your provider lists server and port under SMTP. "}<a class="lk" href="/guide/mail">Show me how ›</a></p>{/if}
       </First>
     {/if}
-  </div>
+  </Front>
 
   <div class="dgrid">
     {#if heldMail.length}{@render spam()}{/if}
@@ -467,9 +469,6 @@
 {/if}
 
 <style>
-  .top {
-    margin-top: var(--s8);
-  }
   .tfail {
     margin: 8px 0;
   }

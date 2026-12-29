@@ -39,9 +39,9 @@ What is quoted often and does not carry a rule here: "seven plus or minus two" i
 Every area of the console is laid out the same (E-1610), so people know where to look before they read:
 
 1. **Head**: how it stands, in one sentence.
-2. **Waits for you** (`Need`): only what a person decides. Nothing waits, nothing shows.
-3. **What I recommend** (`Offers`) beside **the line for the agent** (`AskBand` with `deeds`): each recommendation with its reason and the button that does it; the ready deeds are what people come for most.
-4. **The picture** that answers the page's question. One, not three.
+2. **The picture** that answers the page's question, right under the headline (`Front`, E-1780). One, not three. What is too long for one screen stands further down.
+3. **Beside it, one narrow column** from 1200 px on: what waits for you (`Need`), only what a person decides, then what I recommend (`Offers`), each with its reason and the button that does it. Nothing waits, and the picture has the whole width. One button is filled, the first; the others are quiet.
+4. **The line for the agent** (`AskBand` with `deeds`) under both: the ready deeds are what people come for most.
 5. **More** (`More`): the rest as rows, each with how it stands. One press opens it over the page, `/page#key` from a link. A row without a value is fine only where nothing can be known.
 6. **What happened here** (`Last` with `changes`): what the agents did, with **Undo**.
 
@@ -50,7 +50,8 @@ Every area of the console is laid out the same (E-1610), so people know where to
 - A number stands where one would count. Points, beads and squares never stand for a count.
 - The picture is made of the things themselves: the apps' logos, copies, layers, machines. Not a table, not bars alone: Security with its layers is the measure.
 - The shape is one people know (check mark, bar, path, layer, pile, ring) or carries its word. No symbol of our own that needs a legend.
-- Red is for what is broken now. What was down for minutes is a mark in the line and a sentence.
+- Red is for what is down or under attack now (E-1780). What waits for a person is neutral: a white dot, a number, no frame. What was down for minutes is a mark in the line and a sentence.
+- An app without a logo has a color of its own, always the same for its name, and two letters (`lib/appcolor.ts`).
 - Not four lists of icon, word and value under each other: a path, layers, a machine that fills up, tiles.
 - A card fills its width or shares it with another.
 - Every icon, tile and line says something the word beside it does not, or it goes.

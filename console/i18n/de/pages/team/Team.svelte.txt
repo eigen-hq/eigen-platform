@@ -118,6 +118,18 @@ I could not read {lostWords(lost)} just now. <button>Try again</button>
 ${plural(waiting.length - 3, "more waits", "more wait")} for you
   ${plural(waiting.length - 3, "weitere Anfrage wartet", "weitere Anfragen warten")} auf dich
 
+Stands out
+  Fällt auf
+
+${plural(hands, "person", "people")} may need a hand
+  ${hands === 1 ? "Eine Person braucht" : `${hands} Personen brauchen`} vielleicht Hilfe
+
+${firstName(out[0]!.u)} leaves soon
+  ${firstName(out[0]!.u)} geht bald
+
+${out.length} people leave soon
+  ${out.length} Personen gehen bald
+
 Is someone joining or leaving?
   Kommt oder geht jemand?
 
@@ -135,18 +147,6 @@ Someone is leaving
 
 Someone cannot sign in
   Jemand kann sich nicht anmelden
-
-Stands out
-  Fällt auf
-
-${plural(hands, "person", "people")} may need a hand
-  ${hands === 1 ? "Eine Person braucht" : `${hands} Personen brauchen`} vielleicht Hilfe
-
-${firstName(out[0]!.u)} leaves soon
-  ${firstName(out[0]!.u)} geht bald
-
-${out.length} people leave soon
-  ${out.length} Personen gehen bald
 
 , ${guests.length} from outside
   , ${guests.length} von außen

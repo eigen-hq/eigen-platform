@@ -20,6 +20,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -250,44 +251,39 @@
   </Head>
   {#if failed}<Unread what="your storage" error={failed} stale onretry={() => load()} />{/if}
 
-  {#if freed}
-    <div class="dwrap news">{#if gone}<Notice>{big(freed.bytes)} are free again. The backup of {said(freed.apps)} stays.</Notice>{:else}<Notice kind="wait">I am clearing away what {said(freed.apps)} left. The {big(freed.bytes)} are free within a minute or two.</Notice>{/if}</div>
-  {:else if short && fill && free}
-    <Need>
-      <div class="ds-b first"><b>I recommend: delete what {said(free.apps)} left</b><span>{free.apps.length === 1 ? "The app was removed, but its data stayed" : "The apps were removed, but their data stayed"} and takes {big(free.bytes)}. Nobody uses it any more, and the backup from {ago(free.backup)} stays. The room then lasts {lasts(free.days) || "for years"}{Number.isFinite(fill.days) ? ` instead of ${lasts(fill.days)}` : ""}.</span></div>
-      <span class="ac"><button class="b p" disabled={!!doing} onclick={() => freeRoom(free)}>{doing ? "Deleting …" : `Delete ${big(free.bytes)}`}</button><button class="b" onclick={() => (opened = "more")}>Other ways</button></span>
-      {#each free.apps as app (app)}{#if tried[`left:${app}`]}<Failure error={tried[`left:${app}`]!.error} onretry={() => freeRoom(free)} />{/if}{/each}
-    </Need>
-  {:else if disks?.short && disks.machine && !disks.shut}
-    <Need title={admin ? undefined : "Waits for an admin"}>
-      <div class="ds-b first"><b>{biggest ? `I recommend: move ${biggest.title || biggest.name} to another machine` : "I recommend: move an app to another machine"}</b><span>The other machines have room. {biggest ? `Of all apps on ${machineName(disks.machine.name)} it takes the most.` : ""} When a disk is full, the apps on it can save nothing new.</span></div>
-      {#if admin}<span class="ac">{#if ask.can && biggest}<button class="b p" onclick={() => ask.open(`The disk of ${machineName(disks!.machine!.name)} is running short. Move ${biggest!.title || biggest!.name} to another machine that has room.`, "Storage", true)}>Move it for me</button>{:else if biggest}<a class="b p" href={itemPath("/apps", biggest.name)}>Open {biggest.title || biggest.name}</a>{/if}<button class="b" onclick={() => (opened = "more")}>Other ways</button></span>{/if}
-    </Need>
-  {:else if short && fill}
-    <Need title={admin ? undefined : "Waits for an admin"}>
-      <div class="ds-b first"><b>I recommend another machine</b><span>{Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} Then nothing more can be saved, and backups fail. {canGo ? "Cleaning up alone is not enough." : ""}</span></div>
-      {@render options()}
-    </Need>
-  {/if}
-
-  <div class="dgrid lead">
-    <AskBand
-      title="Getting tight?"
-      placeholder="What takes the most room?"
-      about="Storage"
-      deeds={admin ? [
-        canGo > 0 && { icon: "files", label: "Clean up", go: () => clean() },
-        { icon: "plus", label: "More room", go: () => (opened = "more") },
-      ] : []}
-      suggest={["Can something be cleaned up?", "When do we need more room?"]}
-    />
-  </div>
-  <div class="dgrid top">
-    {#if disks?.shut && !short && !freed && admin}
-      <Section wide icon="apps" title="Room for a new app" statement={cleanFits ? `Clean up ${big(canGo)}, and one fits again` : "Another machine makes room for one"} caption={cleanFits ? "You see what it is before anything goes." : `${canGo ? "Cleaning up alone is not enough." : "There is nothing to clean up."} What runs keeps its room.`}>
-        <div class="ac">{#if cleanFits}<button class="b p" onclick={() => clean()}>Show what can go</button><button class="b" onclick={() => (opened = "more")}>Other ways</button>{:else}<button class="b p" onclick={() => (opened = "more")}>More room</button>{/if}</div>
-      </Section>
-    {/if}
+  <Front>
+    <!-- The disk itself says it runs short: what helps stands under the picture, which keeps its width. -->
+    {#snippet asks()}
+      {#if freed}
+        <div class="dwrap news">{#if gone}<Notice>{big(freed.bytes)} are free again. The backup of {said(freed.apps)} stays.</Notice>{:else}<Notice kind="wait">I am clearing away what {said(freed.apps)} left. The {big(freed.bytes)} are free within a minute or two.</Notice>{/if}</div>
+      {:else if short && fill && free}
+        <Need>
+          <div class="ds-b first"><b>I recommend: delete what {said(free.apps)} left</b><span>{free.apps.length === 1 ? "The app was removed, but its data stayed" : "The apps were removed, but their data stayed"} and takes {big(free.bytes)}. Nobody uses it any more, and the backup from {ago(free.backup)} stays. The room then lasts {lasts(free.days) || "for years"}{Number.isFinite(fill.days) ? ` instead of ${lasts(fill.days)}` : ""}.</span></div>
+          <span class="ac"><button class="b p" disabled={!!doing} onclick={() => freeRoom(free)}>{doing ? "Deleting …" : `Delete ${big(free.bytes)}`}</button><button class="b" onclick={() => (opened = "more")}>Other ways</button></span>
+          {#each free.apps as app (app)}{#if tried[`left:${app}`]}<Failure error={tried[`left:${app}`]!.error} onretry={() => freeRoom(free)} />{/if}{/each}
+        </Need>
+      {:else if disks?.short && disks.machine && !disks.shut}
+        <Need title={admin ? undefined : "Waits for an admin"}>
+          <div class="ds-b first"><b>{biggest ? `I recommend: move ${biggest.title || biggest.name} to another machine` : "I recommend: move an app to another machine"}</b><span>The other machines have room. {biggest ? `Of all apps on ${machineName(disks.machine.name)} it takes the most.` : ""} When a disk is full, the apps on it can save nothing new.</span></div>
+          {#if admin}<span class="ac">{#if ask.can && biggest}<button class="b p" onclick={() => ask.open(`The disk of ${machineName(disks!.machine!.name)} is running short. Move ${biggest!.title || biggest!.name} to another machine that has room.`, "Storage", true)}>Move it for me</button>{:else if biggest}<a class="b p" href={itemPath("/apps", biggest.name)}>Open {biggest.title || biggest.name}</a>{/if}<button class="b" onclick={() => (opened = "more")}>Other ways</button></span>{/if}
+        </Need>
+      {:else if short && fill}
+        <Need title={admin ? undefined : "Waits for an admin"}>
+          <div class="ds-b first"><b>I recommend another machine</b><span>{Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} Then nothing more can be saved, and backups fail. {canGo ? "Cleaning up alone is not enough." : ""}</span></div>
+          {@render options()}
+        </Need>
+      {/if}
+      <AskBand
+        title="Getting tight?"
+        placeholder="What takes the most room?"
+        about="Storage"
+        deeds={admin ? [
+          canGo > 0 && { icon: "files", label: "Clean up", go: () => clean() },
+          { icon: "plus", label: "More room", go: () => (opened = "more") },
+        ] : []}
+        suggest={["Can something be cleaned up?", "When do we need more room?"]}
+      />
+    {/snippet}
     <section class="dsec wide"><Fence>
       <div class="ch"><span class="ct"><Icon name="cloud" /><h2>Where the room goes</h2></span></div>
       {#if fill}
@@ -302,7 +298,13 @@
         ]}
       />
     </Fence></section>
-
+  </Front>
+  <div class="dgrid">
+    {#if disks?.shut && !short && !freed && admin}
+      <Section wide icon="apps" title="Room for a new app" statement={cleanFits ? `Clean up ${big(canGo)}, and one fits again` : "Another machine makes room for one"} caption={cleanFits ? "You see what it is before anything goes." : `${canGo ? "Cleaning up alone is not enough." : "There is nothing to clean up."} What runs keeps its room.`}>
+        <div class="ac">{#if cleanFits}<button class="b p" onclick={() => clean()}>Show what can go</button><button class="b" onclick={() => (opened = "more")}>Other ways</button>{:else}<button class="b p" onclick={() => (opened = "more")}>More room</button>{/if}</div>
+      </Section>
+    {/if}
 
     <Folded icon="files" title="Clean up" is={canGo ? `${big(canGo)} can go right away` : "nothing to clean up"} hash="clean" bind:open={tidying}>
     <section class="dsec" id="clean"><Fence>
@@ -404,9 +406,6 @@
   }
   .news {
     margin-top: var(--s5);
-  }
-  .top {
-    margin-top: var(--s8);
   }
   .num {
     font-size: var(--t-sm);

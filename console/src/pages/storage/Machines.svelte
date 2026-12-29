@@ -23,6 +23,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Num from "../../ds/Num.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -202,23 +203,26 @@
   </Head>
   {#if failed}<Unread what="your machines" error={failed} stale onretry={() => load()} />{/if}
 
-  <div class="dgrid lead">
-    <Offers {offers} about="Machines" />
-    <AskBand
-      title="Something slow?"
-      placeholder="Everything was slow yesterday afternoon"
-      about="Machines"
-      deeds={admin ? [
-        !!plan?.books && !!booked && { icon: "card", label: budget ? "Change the budget" : "Set a budget", go: () => (budgeting = true) },
-      ] : []}
-      suggest={["Is there room for more apps?", "Which machine can go?"]}
-    />
-  </div>
-  <div class="dgrid top">
+  <Front>
+    {#snippet side()}
+      <Offers {offers} about="Machines" />
+    {/snippet}
+    {#snippet asks()}
+      <AskBand
+        title="Something slow?"
+        placeholder="Everything was slow yesterday afternoon"
+        about="Machines"
+        deeds={admin ? [
+          !!plan?.books && !!booked && { icon: "card", label: budget ? "Change the budget" : "Set a budget", go: () => (budgeting = true) },
+        ] : []}
+        suggest={["Is there room for more apps?", "Which machine can go?"]}
+      />
+    {/snippet}
     <section class="dsec wide"><Fence>
       <MachineRoom nodes={d.nodes} apps={d.apps} cap={d.cap} filling={disks?.short ? (disks.machine ? [disks.machine.name] : d.nodes.length === 1 ? [d.nodes[0]!.name] : []) : []} onopen={show} add={admin ? one : undefined} />
     </Fence></section>
-
+  </Front>
+  <div class="dgrid">
 
     {#snippet busyPart()}{#if d}
     <Section icon="server" title="How busy" statement={series.length ? `${Math.round(100 * (shares.at(-1) ?? 0))} % now` : "No load measured yet"}>
@@ -248,7 +252,6 @@
       </Section>
     {/if}{/if}{/snippet}
     {#if !phone.current}{@render roomPart()}{/if}
-
 
     <More
       title="More"
@@ -284,9 +287,6 @@
   }
   .own span {
     flex: 1 1 220px;
-  }
-  .top {
-    margin-top: var(--s8);
   }
   .missed {
     margin: var(--s3) 0 0;

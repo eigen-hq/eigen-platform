@@ -22,6 +22,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -269,21 +270,25 @@
   <Head title={head.title} sub={said[0]} dot={head.dot} about="Network" />
   {#if b.problems.length}<p class="miss">Part of this is missing, because a part of the cell did not answer: {b.problems.join("; ")}. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
-  {#if admin}<NewPlaces {b} {appMark} onchanged={() => load()} onlook={(id) => (shown = id)} />{/if}
-
-  <div class="dgrid lead">
-    <Offers {offers} about="Network" />
-    <AskBand
-      title="Worried about what leaves?"
-      placeholder="Who can open our apps from outside?"
-      about="Network"
-      deeds={admin ? [
-        { icon: "team", label: "Let someone in from outside", href: "/team" },
-        { icon: "db", label: "Connect a tool to a database", go: () => (shown = "outside") },
-      ] : []}
-      suggest={["What do we send to AI providers?", "Which apps reach the internet?"]}
-    />
-  </div>
+  <Front>
+    {#snippet side()}{#if b}
+      {#if admin}<NewPlaces {b} {appMark} onchanged={() => load()} onlook={(id) => (shown = id)} />{/if}
+        <Offers {offers} about="Network" />
+    {/if}{/snippet}
+    {#snippet asks()}{#if b}
+      <AskBand
+        title="Worried about what leaves?"
+        placeholder="Who can open our apps from outside?"
+        about="Network"
+        deeds={admin ? [
+          { icon: "team", label: "Let someone in from outside", href: "/team" },
+          { icon: "db", label: "Connect a tool to a database", go: () => (shown = "outside") },
+        ] : []}
+        suggest={["What do we send to AI providers?", "Which apps reach the internet?"]}
+      />
+    {/if}{/snippet}
+    {#if !phone.current}<div class="dwrap top">{@render trafficPart()}</div>{/if}
+  </Front>
   {#snippet trafficPart()}{#if b}
     <section class="dsec"><Fence>
       <div class="ch"><span class="ct"><Icon name="home" /><h2>Traffic of your cell</h2></span><span class="cap2">{reachWords[b.reach]}</span></div>
@@ -296,7 +301,6 @@
         </div>
       {/if}
     </Fence></section>{/if}{/snippet}
-  {#if !phone.current}<div class="dwrap top">{@render trafficPart()}</div>{/if}
 
   <div class="dgrid">
     <More

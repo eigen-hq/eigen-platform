@@ -17,6 +17,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -127,32 +128,33 @@
   {#if removedSaid}<div class="dwrap"><Notice>{removedSaid}</Notice></div>{/if}
   {#if lost.length}<p class="dwrap missed">I could not read {lostWords(lost)} just now. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
-  <div class="dgrid lead">
-    <Offers about="Access" {offers} />
-    <AskBand
-      title="Should someone be allowed more?"
-      placeholder="Sales may use the CRM too"
-      about="Access"
-      deeds={admin ? [
-        (d.security?.admins ?? []).length > 0 && { icon: "key", label: "Add an admin", go: () => show("cell-admins") },
-      ] : []}
-      suggest={[...(apps[0] ? [`Who can open ${apps[0].title || apps[0].name}?`] : []), ...(d.agents ? ["What may the agents do alone?"] : [])]}
-    />
-  </div>
-
-  {#if phone.current}
-    <div class="dwrap folk"><Board {d} {admin} ongroup={show} onnew={() => (sheet = "new")} onchanged={() => load()} /></div>
-  {:else}
-  <div class="dh">
-    <span class="ct"><Icon name="team" /><h2>{WHO}</h2></span>
-    {#if apps.length}<button class="b sm" onclick={exportList}><Icon name="files" />Export as a list</button>{/if}
-  </div>
-  <div class="dwrap">
-    <section class="dsec"><Fence>
-      {#key lifted?.n}<Board {d} {admin} start={lifted?.app} ongroup={show} onnew={() => (sheet = "new")} onchanged={() => load()} />{/key}
-    </Fence></section>
-  </div>
-  {/if}
+  <Front>
+    {#snippet side()}{#if d}
+      <Offers about="Access" {offers} />
+    {/if}{/snippet}
+    {#snippet asks()}{#if d}
+      <AskBand
+        title="Should someone be allowed more?"
+        placeholder="Sales may use the CRM too"
+        about="Access"
+        deeds={admin ? [
+          (d.security?.admins ?? []).length > 0 && { icon: "key", label: "Add an admin", go: () => show("cell-admins") },
+        ] : []}
+        suggest={[...(apps[0] ? [`Who can open ${apps[0].title || apps[0].name}?`] : []), ...(d.agents ? ["What may the agents do alone?"] : [])]}
+      />
+    {/if}{/snippet}
+    {#if phone.current}
+      <div class="dwrap folk"><Board {d} {admin} ongroup={show} onnew={() => (sheet = "new")} onchanged={() => load()} /></div>
+    {:else}
+        <section class="dsec"><Fence>
+      <div class="ch">
+        <span class="ct"><Icon name="team" /><h2>{WHO}</h2></span>
+        {#if apps.length}<button class="b sm" onclick={exportList}><Icon name="files" />Export as a list</button>{/if}
+      </div>
+          {#key lifted?.n}<Board {d} {admin} start={lifted?.app} ongroup={show} onnew={() => (sheet = "new")} onchanged={() => load()} />{/key}
+        </Fence></section>
+    {/if}
+  </Front>
 
   <div class="dgrid">
     {#snippet alonePart()}{#if d}

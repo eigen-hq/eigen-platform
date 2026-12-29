@@ -83,7 +83,6 @@
   /* What the page is opened for: the box over the whole width, the ways under it. */
   .dsec.dask.lead:not(.open) {
     display: block;
-    padding: var(--s4);
   }
   .dsec.dask.lead :global(.tk-box) {
     order: 1;

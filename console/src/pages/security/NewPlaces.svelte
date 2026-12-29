@@ -106,12 +106,13 @@
     flex-wrap: wrap;
     gap: 6px;
   }
-  @container sheet (max-width: 720px) {
+  @container sec (max-width: 640px) {
     .way {
       grid-template-columns: 32px 40px 32px minmax(0, 1fr);
     }
     .way .acts {
       grid-column: 1 / -1;
+      margin-top: 6px;
     }
   }
 </style>

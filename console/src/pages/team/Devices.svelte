@@ -16,6 +16,7 @@
   import { moment } from "../../shell/moment.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Unread from "../../ds/page/Unread.svelte";
@@ -121,7 +122,6 @@
     })],
   );
 
-
   // One question for all of them at once; whose computer answers it lights up.
   const asked = $derived(lenses(d?.devices ?? []));
   let lens = $state<Lens | "">("");
@@ -170,26 +170,27 @@
   <Head title={h.title} {sub} dot={d.enabled && d.devices.length ? h.dot : "none"} about="Devices" />
   {#if failed}<Unread what={mine ? "your computers" : "the computers"} error={failed} stale onretry={() => load()} />{/if}
 
-  <div class="dgrid lead">
-    <Offers {offers} about="Devices" />
-    {#if d.enabled || d.devices.length}
-      <AskBand
-        title={mine ? "Something wrong with your computer?" : "Something about a computer?"}
-        placeholder={mine ? "My disk is full" : "A laptop was stolen"}
-        about="Devices"
-        deeds={[
-          d.enabled && d.devices.length > 0 && { icon: "plus", label: "Add a computer", go: add },
-          gone.length > 0 && { icon: "lock", label: "Lost or stolen", go: () => (gone.length === 1 ? open(gone[0]!.id, true) : (picking = true)) },
-          d.enabled && admin && invited.length > 1 && d.devices.length > 0 && { icon: "mail", label: `Invite the ${invited.length} without one`, href: inviteMail(invited.map((u) => u.email!), link) },
-        ]}
-        suggest={mine ? ["How do I install updates?"] : ["Whose computer is not encrypted?", "Put Firefox on everyone's computer"]}
-      />
-    {:else if admin}
-      <AskBand title="Not sure you need this?" placeholder="Which computers do you use?" about="Devices" suggest={["What happens when a laptop is stolen?", "We use Macs and Windows", "Do my people have to agree?"]} />
-    {/if}
-  </div>
-  <div class="dgrid top">
-
+  <Front>
+    {#snippet side()}{#if d}
+      <Offers {offers} about="Devices" />
+    {/if}{/snippet}
+    {#snippet asks()}{#if d}
+      {#if d.enabled || d.devices.length}
+        <AskBand
+          title={mine ? "Something wrong with your computer?" : "Something about a computer?"}
+          placeholder={mine ? "My disk is full" : "A laptop was stolen"}
+          about="Devices"
+          deeds={[
+            d.enabled && d.devices.length > 0 && { icon: "plus", label: "Add a computer", go: add },
+            gone.length > 0 && { icon: "lock", label: "Lost or stolen", go: () => (gone.length === 1 ? open(gone[0]!.id, true) : (picking = true)) },
+            d.enabled && admin && invited.length > 1 && d.devices.length > 0 && { icon: "mail", label: `Invite the ${invited.length} without one`, href: inviteMail(invited.map((u) => u.email!), link) },
+          ]}
+          suggest={mine ? ["How do I install updates?"] : ["Whose computer is not encrypted?", "Put Firefox on everyone's computer"]}
+        />
+      {:else if admin}
+        <AskBand title="Not sure you need this?" placeholder="Which computers do you use?" about="Devices" suggest={["What happens when a laptop is stolen?", "We use Macs and Windows", "Do my people have to agree?"]} />
+      {/if}
+    {/if}{/snippet}
     {#if !d.enabled || !d.devices.length}
       <section class="dsec wide hero"><Fence>
         <Anatomy state="good" face parts={PROMISE} first="encryption" label="What a computer tells once it joined" />
@@ -212,7 +213,6 @@
         </div>
       </Fence></section>
     {/if}
-
     {#if mine && d.enabled}
       {#each sorted as x (x.id)}
         <section class="dsec wide own"><Fence>
@@ -260,6 +260,8 @@
         </ul>
       </Fence></section>
     {/if}
+  </Front>
+  <div class="dgrid">
 
     {#if d.enabled && !mine}<DeviceSetup bind:d {admin} {groups} />{/if}
 

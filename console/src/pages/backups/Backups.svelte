@@ -37,6 +37,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -333,24 +334,25 @@
   </Head>
   {#if failed}<Unread what="your backups" error={failed} stale onretry={() => load()} />{/if}
 
-  <div class="dgrid lead">
-    <Offers {offers} about="Backups" />
-    <AskBand
-      title="Lost something?"
-      placeholder="What should come back?"
-      about="Backups"
-      deeds={admin ? [
-        d.backups.length > 0 && { icon: "files", label: "Restore a file", go: () => bring("", "file") },
-        d.backups.length > 0 && { icon: "apps", label: "Restore an app", go: () => bring("", "app") },
-        !!target?.configured && !d.backups.some(running) && { icon: "backup", label: "Back up now", go: () => act("now", async () => (await backUp(d!.apps.filter(backedUp).map((a) => a.name)), "Every app is being backed up.")) },
-        !!target?.configured && { icon: "plus", label: "One more copy elsewhere", go: () => openPlace("") },
-      ] : []}
-      suggest={["An app shows old data since today", "What happens if the server is lost?"]}
-    />
-    {#if tried.now || did.now}<div class="now">{@render failure("now")}{@render done("now")}</div>{/if}
-  </div>
-  <div class="dgrid top">
-
+  <Front>
+    {#snippet side()}{#if d}
+      <Offers {offers} about="Backups" />
+      {#if tried.now || did.now}<div class="now">{@render failure("now")}{@render done("now")}</div>{/if}
+    {/if}{/snippet}
+    {#snippet asks()}{#if d}
+      <AskBand
+        title="Lost something?"
+        placeholder="What should come back?"
+        about="Backups"
+        deeds={admin ? [
+          d.backups.length > 0 && { icon: "files", label: "Restore a file", go: () => bring("", "file") },
+          d.backups.length > 0 && { icon: "apps", label: "Restore an app", go: () => bring("", "app") },
+          !!target?.configured && !d.backups.some(running) && { icon: "backup", label: "Back up now", go: () => act("now", async () => (await backUp(d!.apps.filter(backedUp).map((a) => a.name)), "Every app is being backed up.")) },
+          !!target?.configured && { icon: "plus", label: "One more copy elsewhere", go: () => openPlace("") },
+        ] : []}
+        suggest={["An app shows old data since today", "What happens if the server is lost?"]}
+      />
+    {/if}{/snippet}
     <section class="dsec wide"><Fence>
       <div class="ch"><span class="ct"><Icon name="server" /><h2>Copies</h2></span><button class="lk" onclick={() => (sheet = "all")}>Every backup and setting ›</button></div>
       <div class="ds-b"><b>{cop.statement}</b>{#if cop.caption}<span>{cop.caption}</span>{/if}</div>
@@ -374,7 +376,8 @@
         {#if night && phone.current}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{told.said}</span></div>{/if}
       {:else}<p class="small pchk">{target && !target.configured ? "Each night shows here once the backups have a place." : d.backups.some(running) ? "The first backup is being made right now." : "The first backup comes as soon as an app runs."}</p>{/if}
     </Fence></section>
-
+  </Front>
+  <div class="dgrid">
 
     <More
       title="More"
@@ -446,9 +449,6 @@
   /* On a phone the label stands over its two ways. */
   @container sec (max-width: 420px) {
     }
-  .top {
-    margin-top: var(--s8);
-  }
   .missed {
     margin: var(--s3) 0 0;
     font-size: var(--t-sm);

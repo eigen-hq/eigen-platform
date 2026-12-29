@@ -1,8 +1,8 @@
 An app, a place or a question
   App, Seite oder Frage
 
-needs you
-  Aktion erforderlich
-
 the agent is working on it
   der Agent arbeitet daran
+
+needs you
+  Aktion erforderlich

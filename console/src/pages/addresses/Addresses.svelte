@@ -26,6 +26,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import More from "../../ds/page/More.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -276,92 +277,94 @@
 {:else}
   <Head title={head.title} sub={head.sub} dot={head.dot} about="Addresses" />
 
-  {#if decide.length || doing.said.records || late.length || byHand.length || unset.length}
-    <Need>
-      {#each decide as r}
-        <Row icon="net" title="{recordWord(r)}, {r.name}" note={r.state === "change" ? "replaces someone else's entry" : "new"} />
-      {/each}
-      {#if doing.said.records}<Row icon="check" title="Done" note={doing.said.records}>{#snippet trail()}<button class="b" onclick={() => delete doing.said.records}>Close</button>{/snippet}</Row>{/if}
-      {#if decide.length}
-        <div class="pact in">
-          <button class="b p" disabled={doing.busy === "records"} onclick={() => setRecords(decide)}>{decide.length === 1 ? "Change it" : "Change them"}</button>
-          {#if ask.can}<button class="b" onclick={() => ask.open(`About the DNS change of ${decide.map((r) => r.name).join(", ")}: `, "Addresses")}>Ask first</button>{/if}
-        </div>
-        {@render failure("records")}
-      {/if}
-      {#each late as c, i (i)}
-        <Row icon="lock" title="Certificate of {certFor(c)}" note={c.notAfter ? `ends ${shortDay(c.notAfter)}` : "not issued yet"}>
-          {#snippet trail()}{#if ask.can}<button class="lk" onclick={() => ask.open(`The certificate ${c.name} (${c.names.join(", ")}) did not renew: `, "Addresses")}>Fix with me</button>{/if}{/snippet}
-        </Row>
-      {/each}
-      {#if hands.length}
-        <!-- One message for whoever looks after the domain works everywhere; a key only where the DNS takes one. -->
-        <Row icon="globe" title={hands.length === 1 ? "One entry of your domain is missing or wrong" : `${Word(hands.length)} entries of your domain are missing or wrong`} note="Without {hands.length === 1 ? 'it' : 'them'}, {handsFor} may not be found. Send this message to whoever looks after your domain{admin && !domains.length ? ', or leave it to me' : ''}.">
-          {#snippet trail()}
-            <button class="b p" onclick={() => copy(handsText)}><Icon name="copy" size={14} />{copied === handsText ? "Copied" : "Copy the message"}</button>
-            {#if admin && !domains.length}<button class="b" onclick={() => (sheet = "key")}>Let me set them</button>{/if}
-          {/snippet}
-        </Row>
-      {/if}
-      {@render failure("copy")}
-      <Tech
-        cells={[
-          ...decide.map((r): [string, string] => [`${r.type} ${r.name}`, `holds ${r.now?.join(", ") || "something else"}; I would write ${r.value}`]),
-          ...late.map((c): [string, string] => [`Certificate ${c.name}`, c.why ?? "no reason given"]),
-          ...hands.map((r): [string, string] => [`${r.type} ${r.name}`, r.value]),
-        ]}
-      />
-    </Need>
-  {/if}
-
-  <div class="dgrid lead">
-    <AskBand
-      title="Something does not open?"
-      placeholder="An app opens only in the office"
-      about="Addresses"
-      deeds={admin ? [
-        !!apps && { icon: "plus", label: "Your own name for an app", go: () => (sheet = "name") },
-        !!dns.v && { icon: "globe", label: "Connect a domain", go: () => (sheet = "key") },
-        { icon: "eye", label: "Check from outside", href: "#outside" },
-      ] : []}
-      suggest={["What can be reached from outside?"]}
-    />
-  </div>
-  {#if shown}
-    {@const a = shown}
-    {@const c = certOf(a.host, certList)}
-    {@const way = wayOf(a, c)}
-    <div class="dwrap top">
-      <section class="dsec"><Fence>
-        <div class="ch"><span class="ct"><Icon name="globe" /><h2>{phone.current ? "Who reaches what" : "From the browser to the app"}</h2></span><button type="button" class="lk" onclick={() => (sheet = "all")}>All addresses ›</button></div>
-        {#if !phone.current}
-        <div class="top2"><p class="host">{way.host}</p><button type="button" class="b" onclick={() => (open = a.key)}>Details</button></div>
-        {#key a.key}<Way {a} cert={c} />{/key}
-        {/if}
-        <div class="dock">
-          {#each ZONES as z, i}
-            {@const inside = list.filter((x) => x.zone === i)}
-            <div class="z{i}" role="group" aria-label="{z.title}, {z.note}">
-              <span class="zl" title={z.note}><Icon name={z.icon} size={14} /><b>{z.title}</b>{inside.length || "none"}</span>
-              {#if inside.length || (i === 1 && admin)}
-                <div class="tl">
-                  {#each inside as x (x.key)}
-                    <button type="button" class:on={x === a && !phone.current} aria-pressed={phone.current ? undefined : x === a} title={x.host} aria-label="{x.what}, {x.host}" onclick={() => (phone.current ? (open = x.key) : (picked = x.key))}>{@render lead(x.key)}{#if broken(x)}<i></i>{/if}</button>
-                  {/each}
-                  {#if i === 1 && admin}<button type="button" class="own" onclick={() => (sheet = "name")}><Icon name="plus" size={14} />Own name</button>{/if}
-                </div>
-              {/if}
-            </div>
+  <Front>
+    {#snippet side()}
+      {#if decide.length || doing.said.records || late.length || byHand.length || unset.length}
+        <Need>
+          {#each decide as r}
+            <Row icon="net" title="{recordWord(r)}, {r.name}" note={r.state === "change" ? "replaces someone else's entry" : "new"} />
           {/each}
-        </div>
-      </Fence></section>
-    </div>
-  {/if}
+          {#if doing.said.records}<Row icon="check" title="Done" note={doing.said.records}>{#snippet trail()}<button class="b" onclick={() => delete doing.said.records}>Close</button>{/snippet}</Row>{/if}
+          {#if decide.length}
+            <div class="pact in">
+              <button class="b p" disabled={doing.busy === "records"} onclick={() => setRecords(decide)}>{decide.length === 1 ? "Change it" : "Change them"}</button>
+              {#if ask.can}<button class="b" onclick={() => ask.open(`About the DNS change of ${decide.map((r) => r.name).join(", ")}: `, "Addresses")}>Ask first</button>{/if}
+            </div>
+            {@render failure("records")}
+          {/if}
+          {#each late as c, i (i)}
+            <Row icon="lock" title="Certificate of {certFor(c)}" note={c.notAfter ? `ends ${shortDay(c.notAfter)}` : "not issued yet"}>
+              {#snippet trail()}{#if ask.can}<button class="lk" onclick={() => ask.open(`The certificate ${c.name} (${c.names.join(", ")}) did not renew: `, "Addresses")}>Fix with me</button>{/if}{/snippet}
+            </Row>
+          {/each}
+          {#if hands.length}
+            <!-- One message for whoever looks after the domain works everywhere; a key only where the DNS takes one. -->
+            <Row icon="globe" title={hands.length === 1 ? "One entry of your domain is missing or wrong" : `${Word(hands.length)} entries of your domain are missing or wrong`} note="Without {hands.length === 1 ? 'it' : 'them'}, {handsFor} may not be found. Send this message to whoever looks after your domain{admin && !domains.length ? ', or leave it to me' : ''}.">
+              {#snippet trail()}
+                <button class="b p" onclick={() => copy(handsText)}><Icon name="copy" size={14} />{copied === handsText ? "Copied" : "Copy the message"}</button>
+                {#if admin && !domains.length}<button class="b" onclick={() => (sheet = "key")}>Let me set them</button>{/if}
+              {/snippet}
+            </Row>
+          {/if}
+          {@render failure("copy")}
+          <Tech
+            cells={[
+              ...decide.map((r): [string, string] => [`${r.type} ${r.name}`, `holds ${r.now?.join(", ") || "something else"}; I would write ${r.value}`]),
+              ...late.map((c): [string, string] => [`Certificate ${c.name}`, c.why ?? "no reason given"]),
+              ...hands.map((r): [string, string] => [`${r.type} ${r.name}`, r.value]),
+            ]}
+          />
+        </Need>
+      {/if}
+    {/snippet}
+    {#snippet asks()}
+      <AskBand
+        title="Something does not open?"
+        placeholder="An app opens only in the office"
+        about="Addresses"
+        deeds={admin ? [
+          !!apps && { icon: "plus", label: "Your own name for an app", go: () => (sheet = "name") },
+          !!dns.v && { icon: "globe", label: "Connect a domain", go: () => (sheet = "key") },
+          { icon: "eye", label: "Check from outside", href: "#outside" },
+        ] : []}
+        suggest={["What can be reached from outside?"]}
+      />
+    {/snippet}
+    {#if shown}
+      {@const a = shown}
+      {@const c = certOf(a.host, certList)}
+      {@const way = wayOf(a, c)}
+      <div class="dwrap top">
+        <section class="dsec"><Fence>
+          <div class="ch"><span class="ct"><Icon name="globe" /><h2>{phone.current ? "Who reaches what" : "From the browser to the app"}</h2></span><button type="button" class="lk" onclick={() => (sheet = "all")}>All addresses ›</button></div>
+          {#if !phone.current}
+          <div class="top2"><p class="host">{way.host}</p><button type="button" class="b" onclick={() => (open = a.key)}>Details</button></div>
+          {#key a.key}<Way {a} cert={c} />{/key}
+          {/if}
+          <div class="dock">
+            {#each ZONES as z, i}
+              {@const inside = list.filter((x) => x.zone === i)}
+              <div class="z{i}" role="group" aria-label="{z.title}, {z.note}">
+                <span class="zl" title={z.note}><Icon name={z.icon} size={14} /><b>{z.title}</b>{inside.length || "none"}</span>
+                {#if inside.length || (i === 1 && admin)}
+                  <div class="tl">
+                    {#each inside as x (x.key)}
+                      <button type="button" class:on={x === a && !phone.current} aria-pressed={phone.current ? undefined : x === a} title={x.host} aria-label="{x.what}, {x.host}" onclick={() => (phone.current ? (open = x.key) : (picked = x.key))}>{@render lead(x.key)}{#if broken(x)}<i></i>{/if}</button>
+                    {/each}
+                    {#if i === 1 && admin}<button type="button" class="own" onclick={() => (sheet = "name")}><Icon name="plus" size={14} />Own name</button>{/if}
+                  </div>
+                {/if}
+              </div>
+            {/each}
+          </div>
+        </Fence></section>
+      </div>
+    {/if}
+  </Front>
 
   <div class="dgrid">
 
     {#if mail.err}<Section icon="mail" title="Mail" statement="I could not read the mail server"><Failure error={mail.err} onretry={() => load()} /></Section>{/if}
-
 
     <More
       title="More"
