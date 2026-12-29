@@ -591,7 +591,7 @@ spec:
             # nobody closed it. What lies there never comes back into its own
             # settings either: its files come through Shared, and nothing else does.
             def one_computer():
-                from browser import session, session_sandbox, supervisor
+                from browser import session, session_sandbox
                 from tools import browser_use_cli
                 from terminal_backends import file_sync, streams
 
@@ -614,10 +614,10 @@ spec:
                 session.BROWSER_SESSION_INACTIVITY_TIMEOUT = REST
                 # The page it works on lies in front: that is the one its person sees.
                 browser_use_cli.ACTIVATE_NEVER = "always"
-                # It waited seven seconds after each answer for the line to its
-                # browser to close, with its person looking on (E-1632).
-                stop = supervisor.CDPSupervisor.stop
-                supervisor.CDPSupervisor.stop = lambda self, timeout=5.0: threading.Thread(target=stop, args=(self, timeout), daemon=True).start()
+                # A second line to its browser, for passwords from a vault it does not
+                # have. It waited for it before the first page, up to 15 seconds while
+                # the browser was starting, and seven after each answer (E-1634).
+                browser_use_cli._attach_vault_supervisor = lambda env, task: None
                 file_sync.FileSyncManager.sync_back = lambda self, hermes_home=None: None
 
 
@@ -636,12 +636,14 @@ spec:
                     threading.Thread(target=few_pages, daemon=True).start()
 
 
-            def few_pages():
-                ask = "p=$(head -n1 ~/.hermes/bot-desktop/browser-profile/DevToolsActivePort) && curl -s -m 5 http://127.0.0.1:$p/json/"
+            BROWSER = "p=$(head -n1 ~/.hermes/bot-desktop/browser-profile/DevToolsActivePort) && curl -s -m 5 http://127.0.0.1:$p/json/"
+
+
+            def few_pages(most=PAGES):
                 try:
-                    pages = [p["id"] for p in json.loads(there_run(ask + "list")) if p["type"] == "page"]
-                    for page in pages[PAGES:]:
-                        there_run(ask + "close/" + shlex.quote(page))
+                    pages = [p["id"] for p in json.loads(there_run(BROWSER + "list")) if p["type"] == "page"]
+                    for page in pages[most:]:
+                        there_run(BROWSER + "close/" + shlex.quote(page))
                 except (subprocess.SubprocessError, OSError, ValueError, KeyError):
                     log.info("Its pages stay open for now")
 
@@ -651,6 +653,10 @@ spec:
 
                 if used["at"] and time.time() - used["at"] > REST and not lines and lease.get().holder != lease.HUMAN:
                     if runtime.sandbox_screen_running():
+                        # Its browser opens again with what it had: only the page
+                        # it was at, or three load at once beside the next one.
+                        few_pages(1)
+                        time.sleep(3)  # until it wrote down what is open
                         runtime.stop()
                     used["at"] = 0
 
@@ -853,14 +859,22 @@ spec:
             ENV = "set -a; . /tmp/hermes-bot-desktop/default/env; set +a; "
 
 
+            DRAWN = r"""import os, time
+            from PIL import ImageGrab
+            while len(ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).getcolors(1 << 21) or range(99)) < 20:
+                time.sleep(0.3)
+            """
+
+
             def open_again():
-                """After a rest its browser is closed: whoever looks then finds the pages as they were."""
+                """After a rest its browser is closed: whoever looks then finds the page it was at, not a dark screen."""
                 from browser.desktop_profile import dock_argv
 
                 profile = "$HOME/.hermes/bot-desktop/browser-profile"
                 go = shlex.join(dock_argv("CHROME", "PROFILE", sandbox_bypass=True)).replace("CHROME", "$HOME/.cell/browsers/chromium-0/chrome-linux/chrome").replace("PROFILE", profile)
                 up = f"curl -sf -m 3 http://127.0.0.1:$(head -n1 {profile}/DevToolsActivePort)/json/version >/dev/null 2>&1"
                 there_run(ENV + f"{up} && exit; setsid -f {go} >/dev/null 2>&1 </dev/null; for _ in $(seq 40); do {up} && exit; sleep 0.25; done")
+                there_run(ENV + "timeout 12 python3 -c " + shlex.quote(DRAWN) + " || true")
 
 
             def its_size():
