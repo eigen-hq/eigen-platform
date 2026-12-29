@@ -71,9 +71,18 @@ func TestLonghornSettingsAreNotInTheChart(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(read(t, "base/storage-longhorn.yaml")), &chart); err != nil {
 		t.Fatal(err)
 	}
-	var values struct{ DefaultSettings map[string]any }
+	var values struct {
+		DefaultSettings                                        map[string]any
+		LonghornManager, LonghornGlobalManager, LonghornDriver struct{ PriorityClass string }
+	}
 	if err := yaml.Unmarshal([]byte(chart.Spec.ValuesContent), &values); err != nil {
 		t.Fatal(err)
+	}
+	// A machine short of memory stops none of it (E-1259).
+	for _, part := range []struct{ PriorityClass string }{values.LonghornManager, values.LonghornGlobalManager, values.LonghornDriver} {
+		if part.PriorityClass != "system-node-critical" {
+			t.Errorf("a part of Longhorn goes for memory: %+v", values)
+		}
 	}
 	for name, v := range values.DefaultSettings {
 		if v != nil {

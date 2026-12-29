@@ -559,12 +559,14 @@ const StepAsks = 320 << 20
 // forStep is what a step that asks for asks finds. Apps ask for more than they
 // use, so on a small machine everything can be promised while much lies idle:
 // what really does is enough for something that runs for minutes (E-1249). What
-// was moved to the disk takes none of it (E-1250).
+// was moved to the disk takes none of it (E-1250), nor does what the machine
+// keeps free: below that it stops pods (E-1259).
 func (m *machine) forStep(asks int64) int64 {
 	if m.Used == 0 || m.free() < asks {
 		return m.free()
 	}
-	return max(m.free(), m.node.Status.Capacity.Memory().Value()-m.Used+m.Swapped)
+	size := m.node.Status.Capacity.Memory().Value()
+	return max(0, size-m.Used+m.Swapped-cell.MemoryLine(size))
 }
 
 // ForStep is what a step of an install finds on the first machine, beside
@@ -576,8 +578,9 @@ func (m *Machines) ForStep(others int64) (free int64, ok bool) {
 		return 0, false
 	}
 	x := m.list[i]
+	x.Requested += others
 	if x.Used > 0 {
-		x.Used += others
+		x.Requested, x.Used = m.list[i].Requested, x.Used+others
 	}
 	return x.forStep(StepAsks), true
 }

@@ -521,6 +521,13 @@ type DeployStatus struct {
 	// on the first machine; 0 while it waits for none (E-912).
 	// +optional
 	NeedsMemory int64 `json:"needsMemory,omitempty"`
+	// BuildMemory is how much memory, in bytes, its build has to find before
+	// it begins again, since it ran out of half as much (E-1259).
+	// +optional
+	BuildMemory int64 `json:"buildMemory,omitempty"`
+	// BuildWaits is since when its build waits for memory or a backup.
+	// +optional
+	BuildWaits *metav1.Time `json:"buildWaits,omitempty"`
 	// CutOff is how often a step of it was stopped from outside, for room or
 	// by a power cut (E-1245), or got no answer from the part that builds
 	// (E-1450), and began anew.

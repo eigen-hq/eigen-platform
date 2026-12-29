@@ -213,10 +213,18 @@ func TestStepBesidePromises(t *testing.T) {
 		"much lies idle":       {5 * gib, 0, Yes},
 		"all in use":           {8*gib - gib/8, 0, No},
 		"part of it on a disk": {8*gib - gib/8, 2 * gib, Yes},
+		"the machine's own":    {7*gib - gib/8, 0, No}, // below 0.6 GB it stops pods (E-1259)
 	} {
-		m := Of([]corev1.Node{first}, nil, []cell.MachineRoom{{Name: "a", Memory: 8 * gib, Requested: 7*gib + gib/2, Used: x.used, Swapped: x.swapped}}, nil)
-		if f := m.Judge(Wish{Name: "crm", Step: gib})[0]; f.Fits != x.fits {
+		of := func() *Machines {
+			return Of([]corev1.Node{first}, nil, []cell.MachineRoom{{Name: "a", Memory: 8 * gib, Requested: 7*gib + gib/2, Used: x.used, Swapped: x.swapped}}, nil)
+		}
+		if f := of().Judge(Wish{Name: "crm", Step: gib})[0]; f.Fits != x.fits {
 			t.Errorf("%s: %+v", name, f)
+		}
+		// What another build may take is gone either way (E-1259).
+		one, _ := of().ForStep(0)
+		if two, ok := of().ForStep(gib / 2); !ok || two != max(0, one-gib/2) {
+			t.Errorf("%s: %d is free, and %d beside half a gigabyte", name, one, two)
 		}
 	}
 }

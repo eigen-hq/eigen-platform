@@ -234,7 +234,7 @@ func TestDeployBuildsFromGit(t *testing.T) {
 		t.Errorf("the build's BuildKit outlives its Job: %v", err)
 	}
 	// A cancelled deploy takes its BuildKit along.
-	if err := c.Create(ctx, r.Builder.buildDaemon(d)); err != nil {
+	if err := c.Create(ctx, r.Builder.buildDaemon(d, buildLeast)); err != nil {
 		t.Fatal(err)
 	}
 	if err := r.stopJobs(ctx, d); err != nil {
@@ -323,7 +323,7 @@ func TestDeployWaitsForMemory(t *testing.T) {
 	noJob := func() bool {
 		return apierrors.IsNotFound(c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: "deploy-b-build"}, &job))
 	}
-	daemon := r.Builder.buildDaemon(b)
+	daemon := r.Builder.buildDaemon(b, buildLeast)
 	noDaemon := func() bool {
 		return apierrors.IsNotFound(c.Get(ctx, client.ObjectKeyFromObject(daemon), &corev1.Pod{}))
 	}
@@ -346,10 +346,19 @@ func TestDeployWaitsForMemory(t *testing.T) {
 	if err := c.Status().Update(ctx, daemon); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.build(ctx, b); err != nil || b.Status.NeedsMemory != both || !noJob() {
+	if _, err := r.build(ctx, b); err != nil || b.Status.NeedsMemory != both || !noJob() || !noDaemon() {
 		t.Errorf("a build whose BuildKit waits: %v %+v", err, b.Status)
 	}
-	daemon.Spec.NodeName, daemon.Status.Conditions = "node-1", nil
+	// It gave its place in the line back, so another build waits for memory and
+	// not for it, and comes again (E-1259).
+	b.Status.NeedsMemory = 0
+	if _, err := r.build(ctx, b); err != nil || !noJob() {
+		t.Fatalf("a build that found no machine: %v %+v", err, b.Status)
+	}
+	if err := c.Get(ctx, client.ObjectKeyFromObject(daemon), daemon); err != nil {
+		t.Fatal(err)
+	}
+	daemon.Spec.NodeName = "node-1"
 	if err := c.Update(ctx, daemon); err != nil {
 		t.Fatal(err)
 	}
@@ -368,8 +377,8 @@ func TestDeployWaitsForMemory(t *testing.T) {
 		t.Errorf("a build whose Job finds no room: %v %+v", err, b.Status)
 	}
 	// All promised but what it asks for, and enough of it idle: it finds its
-	// room, unless another build is about to take the same (E-1249).
-	asks := cell.PodMemory(r.Builder.buildDaemon(b)) + cell.PodMemory(&corev1.Pod{Spec: job.Spec.Template.Spec}) + 2*sandboxOverhead
+	// room (E-1249), above what the machine keeps free (E-1259).
+	asks := cell.PodMemory(r.Builder.buildDaemon(b, buildLeast)) + cell.PodMemory(&corev1.Pod{Spec: job.Spec.Template.Spec}) + 2*sandboxOverhead
 	if asks != room.StepAsks {
 		t.Errorf("a build asks for %d, the rule on room says %d", asks, int64(room.StepAsks))
 	}
@@ -386,26 +395,214 @@ func TestDeployWaitsForMemory(t *testing.T) {
 		if err := c.Update(ctx, used); err != nil {
 			t.Fatal(err)
 		}
-		n, _, err := r.buildRoom(ctx, b, both)
-		if err != nil {
-			t.Fatal(err)
+		n, other, _, err := r.buildRoom(ctx, b, 192<<20)
+		if err != nil || other != "" {
+			t.Fatal(other, err)
 		}
 		return n
 	}
-	if a, b, n := free(1<<30), free(both-1), free(-1); a != 1<<30 || b != both-1 || n != asks {
+	line := cell.MemoryLine(2 << 30)
+	if a, b, n := free(1<<30), free(line-1), free(-1); a != 1<<30-line || b != 0 || n != asks {
 		t.Errorf("room with 1 GB idle: %d, with too little: %d, measured by nobody: %d", a, b, n)
-	}
-	next := b.DeepCopy()
-	next.Name = "deploy-c"
-	if err := c.Create(ctx, r.Builder.buildDaemon(next)); err != nil {
-		t.Fatal(err)
-	}
-	if n := free(1 << 30); n >= both {
-		t.Errorf("room while another build begins: %d", n)
 	}
 	raw, err := os.ReadFile("../../deploy/base/sandbox.yaml")
 	if err != nil || !strings.Contains(string(raw), "memory: 32Mi}") {
 		t.Errorf("the sandbox takes other than sandboxOverhead: %v", err)
+	}
+}
+
+// A build takes what lies idle when it begins and no more, another one waits
+// where that is not there for both, a backup and a build wait for each other,
+// and a build that ran out of memory begins again only where there is twice as
+// much (E-1259).
+func TestBuildsShareTheMemory(t *testing.T) {
+	ctx, now := t.Context(), time.Date(2026, 12, 29, 18, 37, 0, 0, time.UTC)
+	const size, mib = 8 << 30, 1 << 20
+	memoryOf := corev1.ResourceList{corev1.ResourceMemory: *resource.NewQuantity(size, resource.BinarySI)}
+	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "node-1", Labels: map[string]string{serverLabel: "true"}},
+		Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}, Capacity: memoryOf, Allocatable: memoryOf}}
+	used := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsRoom}}
+	backup := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "crm-1"}, Spec: cellv1.BackupSpec{App: "crm"}, Status: cellv1.BackupStatus{Phase: cellv1.RunRunning, StartedAt: ptr(metav1.NewTime(now))}}
+	site := func(name string) *cellv1.Deploy {
+		return &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-" + name}, Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{Name: name}},
+			Status: cellv1.DeployStatus{Stage: cellv1.DeployBuild, Source: &cellv1.DeploySource{Artifact: "x"}, Detected: &cellv1.DeployDetected{Kind: "dockerfile", Path: "Dockerfile"}}}
+	}
+	web, docs := site("web"), site("docs")
+	c := fakeClient(node, used, backup, web, docs)
+	r := &DeployReconciler{Client: withRoom{c}, Reader: c, Now: func() time.Time { return now }, Builder: &Builder{BuildKit: "buildkit", Source: "platform"}}
+	idle := func(n int64) {
+		t.Helper()
+		// What the machine keeps free is no build's.
+		used.Data = map[string]string{cell.ModelsRoomKey: fmt.Sprintf(`[{"name":"node-1","used":%d}]`, size-cell.MemoryLine(size)-n)}
+		if err := c.Update(ctx, used); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// builds has d go on, and is what its BuildKit may take, 0 while it waits.
+	builds := func(d *cellv1.Deploy) int64 {
+		t.Helper()
+		d.Status.NeedsMemory = 0
+		if _, err := r.build(ctx, d); err != nil || d.Status.Stage != cellv1.DeployBuild {
+			t.Fatalf("%s: %v %s", d.Name, err, d.Status.Summary)
+		}
+		var p corev1.Pod
+		if err := c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: buildDaemonName(d)}, &p); err != nil {
+			return 0
+		}
+		return buildMay(&p) / mib
+	}
+	idle(3000 * mib)
+	if n := builds(web); n != 0 || !strings.HasPrefix(web.Status.Summary, "Waiting for a running backup") {
+		t.Errorf("beside a backup: %d MB, %s", n, web.Status.Summary)
+	}
+	now = now.Add(turnFor) // one that takes hours holds nobody up
+	if n := builds(web); n != 3000-192 {
+		t.Errorf("it may take %d MB of 3000", n)
+	}
+	// The figures do not show yet what the first one takes.
+	if n := builds(docs); n != 0 || docs.Status.NeedsMemory != 0 || !strings.HasPrefix(docs.Status.Summary, "Waiting for the build of web") {
+		t.Errorf("a second one beside it: %d MB, %+v", n, docs.Status)
+	}
+	idle(9000 * mib)
+	if n := builds(docs); n != buildMost/mib {
+		t.Errorf("on a large machine the second one may take %d MB", n)
+	}
+	if err := r.stopJobs(ctx, docs); err != nil {
+		t.Fatal(err)
+	}
+
+	// ends has d's BuildKit end like that, how is nil when only what ran in it
+	// ended. Its Job then says said, or does not notice.
+	ends := func(d *cellv1.Deploy, how func(*corev1.Pod), said string) {
+		t.Helper()
+		var job batchv1.Job
+		var p corev1.Pod
+		if err := errors.Join(c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: buildJobName(d)}, &job), c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: buildDaemonName(d)}, &p)); err != nil {
+			t.Fatal(err)
+		}
+		if said != "" {
+			job.Status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobFailed, Status: corev1.ConditionTrue}}
+		}
+		if how != nil {
+			p.Status.Phase = corev1.PodFailed
+			how(&p)
+		}
+		if err := errors.Join(c.Status().Update(ctx, &job), c.Status().Update(ctx, &p)); err != nil {
+			t.Fatal(err)
+		}
+		if said != "" {
+			of := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: job.Name + "-pod", Labels: map[string]string{"job-name": job.Name, "batch.kubernetes.io/job-name": job.Name, "batch.kubernetes.io/controller-uid": string(job.UID)}},
+				Status: corev1.PodStatus{Phase: corev1.PodFailed, ContainerStatuses: []corev1.ContainerStatus{{Name: "build", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 1, Message: said}}}}}}
+			if err := c.Create(ctx, of); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	runsOut := func(d *cellv1.Deploy, said string) {
+		t.Helper()
+		ends(d, func(p *corev1.Pod) {
+			p.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "buildkit", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 137, Reason: "OOMKilled"}}}}
+		}, said)
+	}
+	// A little is idle: a website still gets what it needs.
+	if err := r.stopJobs(ctx, web); err != nil {
+		t.Fatal(err)
+	}
+	idle(800 * mib)
+	if n := builds(web); n != buildLeast/mib {
+		t.Errorf("with little idle it may take %d MB", n)
+	}
+	runsOut(web, "")
+	builds(web) // it is noted,
+	builds(web) // then its parts go
+	idle(2200 * mib)
+	if n := builds(web); n != 0 || web.Status.NeedsMemory != (2048+192)*mib || web.Status.CutOff != 0 {
+		t.Errorf("it ran out of memory and began again with %d MB: %+v", n, web.Status)
+	}
+	idle(2240 * mib)
+	if n := builds(web); n != 2048 {
+		t.Errorf("with twice as much it may take %d MB", n)
+	}
+	runsOut(web, "ERROR: connection reset by peer")
+	builds(web)
+	builds(web)
+	// The Jobs here have no UID, so the next one would say it too.
+	if err := c.Delete(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: buildJobName(web) + "-pod"}}); err != nil {
+		t.Fatal(err)
+	}
+	idle(6000 * mib)
+	if n := builds(web); n != buildMost/mib {
+		t.Errorf("at last it may take %d MB", n)
+	}
+	runsOut(web, "")
+	if _, err := r.build(ctx, web); err != nil || web.Status.Stage != cellv1.DeployFailed || !strings.Contains(web.Status.Summary, "ran out of memory: it may take 4 GB") {
+		t.Errorf("with the most there is: %v %s", err, web.Status.Summary)
+	}
+	if err := c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: buildJobName(web)}, &batchv1.Job{}); !apierrors.IsNotFound(err) {
+		t.Errorf("its Job goes on: %v", err)
+	}
+	// One that ended for no reason we know, with its Job left waiting.
+	fell := site("fell")
+	if err := c.Create(ctx, fell); err != nil {
+		t.Fatal(err)
+	}
+	builds(fell)
+	ends(fell, func(*corev1.Pod) {}, "")
+	builds(fell)
+	if n := builds(fell); n != buildMost/mib || fell.Status.CutOff != 1 {
+		t.Errorf("a build whose BuildKit fell over: %d MB, %+v", n, fell.Status)
+	}
+	if err := r.stopJobs(ctx, fell); err != nil {
+		t.Fatal(err)
+	}
+
+	// The kubelet stops one that takes more than was idle: next time all of
+	// it has to be there.
+	idle(800 * mib)
+	if n := builds(docs); n != buildLeast/mib {
+		t.Errorf("with little idle the next one may take %d MB", n)
+	}
+	ends(docs, func(p *corev1.Pod) {
+		p.Status.Conditions = []corev1.PodCondition{{Type: corev1.DisruptionTarget, Status: corev1.ConditionTrue, Reason: "TerminationByKubelet"}}
+	}, "")
+	builds(docs)
+	if n := builds(docs); n != 0 || docs.Status.NeedsMemory != (1024+192)*mib || docs.Status.CutOff != 1 {
+		t.Errorf("it was stopped for room and began again with %d MB: %+v", n, docs.Status)
+	}
+	// Node gives up before its machine is full.
+	idle(1300 * mib)
+	if n := builds(docs); n != 1300-192 {
+		t.Errorf("with all of it idle it may take %d MB", n)
+	}
+	ends(docs, nil, "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory")
+	builds(docs)
+	builds(docs)
+	if n := builds(docs); n != 0 || docs.Status.NeedsMemory != 2*(1300-192)*mib+192*mib {
+		t.Errorf("Node ran out of memory and began again with %d MB: %+v", n, docs.Status)
+	}
+	// It does not wait for what never comes.
+	now = now.Add(buildPatience)
+	builds(docs)
+	now = now.Add(time.Minute)
+	if _, err := r.build(ctx, docs); err != nil || docs.Status.Stage != cellv1.DeployFailed || !strings.Contains(docs.Status.Summary, "The build needs 2.4 GB of memory") {
+		t.Errorf("after an hour: %v %s %s", err, docs.Status.Stage, docs.Status.Summary)
+	}
+	// The line of backups goes on all night, a build waits for ten minutes.
+	late := site("late")
+	if err := c.Create(ctx, late); err != nil {
+		t.Fatal(err)
+	}
+	idle(3000 * mib)
+	for n := range 2 {
+		next := backup.DeepCopy()
+		next.Name, next.ResourceVersion, next.Status.StartedAt = fmt.Sprint("erp-", n), "", ptr(metav1.NewTime(now))
+		if err := c.Create(ctx, next); err != nil {
+			t.Fatal(err)
+		}
+		if may := builds(late); (may > 0) != (n == 1) {
+			t.Errorf("beside backup %d in a row it may take %d MB", n, may)
+		}
+		now = now.Add(turnFor)
 	}
 }
 
@@ -719,41 +916,13 @@ func TestBuildMakesRoom(t *testing.T) {
 		t.Errorf("its BuildKit stays: %v", err)
 	}
 
-	// A build that takes more than it may fails, and says that it did.
-	if err := c.Get(ctx, client.ObjectKeyFromObject(d), d); err != nil {
-		t.Fatal(err)
-	}
-	_ = c.Delete(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: "deploy-m-build-pod"}})
-	d.Status.Stage, d.Status.CutOff = cellv1.DeployBuild, 0
-	if err := c.Status().Update(ctx, d); err != nil {
-		t.Fatal(err)
-	}
-	begins()
-	failBuild(t, c, "deploy-m-build", "connection reset")
-	var full corev1.Pod
-	if err := c.Get(ctx, daemon, &full); err != nil {
-		t.Fatal(err)
-	}
-	full.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "buildkit", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 137, Reason: "OOMKilled"}}}}
-	if err := c.Status().Update(ctx, &full); err != nil {
-		t.Fatal(err)
-	}
-	if got := pass(); got.Status.Stage != cellv1.DeployFailed || got.Status.CutOff != 0 || !strings.Contains(got.Status.Summary, "The build ran out of memory: it may take 4 GB.") {
-		t.Errorf("a build out of memory: %+v", got.Status)
-	}
-	for _, o := range []client.Object{&corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: "deploy-m-build-pod"}},
-		&batchv1.Job{ObjectMeta: metav1.ObjectMeta{Namespace: job.Namespace, Name: job.Name}}} {
-		if err := c.Delete(ctx, o); err != nil {
-			t.Fatal(err)
-		}
-	}
-
 	// Its BuildKit never answered: that is no fault of the source either, and
 	// a new one gets the next try (E-1450).
 	if err := c.Get(ctx, client.ObjectKeyFromObject(d), d); err != nil {
 		t.Fatal(err)
 	}
-	d.Status.Stage = cellv1.DeployBuild
+	_ = c.Delete(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: "deploy-m-build-pod"}})
+	d.Status.Stage, d.Status.CutOff = cellv1.DeployBuild, 0
 	if err := c.Status().Update(ctx, d); err != nil {
 		t.Fatal(err)
 	}
