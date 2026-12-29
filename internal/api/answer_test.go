@@ -260,11 +260,13 @@ func TestCut(t *testing.T) {
 	}
 }
 
-// Each change's news wakes its task (E-109): after three changes of a task
-// failed or rolled back, its agent proposes no more in it.
-func TestFailedChangesEndProposals(t *testing.T) {
+// After three changes of an app failed or rolled back in a task, its agent
+// tries on a copy, where nobody works, and changes the app again once a person
+// asks for it; the task's other apps have nothing to do with it (E-1700).
+func TestFailedChangesGoToACopy(t *testing.T) {
+	of := "notes"
 	ended := func(name string, phase cellv1.RunPhase) *cellv1.ChangeRequest {
-		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.ChangeRequestSpec{App: "notes", Task: "notes-diagnose-1"},
+		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.ChangeRequestSpec{App: of, Task: "notes-diagnose-1"},
 			Status: cellv1.ChangeRequestStatus{Phase: phase}}
 	}
 	task := pendingTask("notes-diagnose-1")
@@ -277,10 +279,20 @@ func TestFailedChangesEndProposals(t *testing.T) {
 	if code, body := propose(); code != 202 {
 		t.Fatalf("two failed changes: %d %v", code, body)
 	}
-	if err := h.kube.Create(context.Background(), ended("d", cellv1.RunRolledBack)); err != nil {
-		t.Fatal(err)
+	add := func(name string) {
+		t.Helper()
+		if err := h.kube.Create(context.Background(), ended(name, cellv1.RunRolledBack)); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if code, body := propose(); code != 409 || !strings.Contains(fmt.Sprint(field(body, "error")), "3 changes of task notes-diagnose-1 failed or rolled back") {
+	of = "notes-copy"
+	add("on-the-copy")
+	if code, body := propose(); code != 202 {
+		t.Errorf("two failed changes and one of the copy: %d %v", code, body)
+	}
+	of = "notes"
+	add("d")
+	if code, body := propose(); code != 409 || !strings.Contains(fmt.Sprint(body), "copyApp") {
 		t.Errorf("three failed changes: %d %v", code, body)
 	}
 }

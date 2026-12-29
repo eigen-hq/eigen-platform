@@ -193,6 +193,8 @@ export const SEES: Record<string, string | ((a: Name) => string)> = {
 // Many of these wait for a yes, so they say "prepare", never that it is done.
 const it = (a: Name) => a() || "it";
 export const DOES: Record<string, (a: Name) => [now: string, did: string]> = {
+  runScript: () => ["Working through the details", "Worked through the details"],
+  wait: () => ["Waiting a moment", "Waited a moment"],
   installApp: (a) => [`Preparing ${it(a)}`, `Prepared ${it(a)}`],
   updateApp: (a) => [`Preparing a change to ${it(a)}`, `Prepared a change to ${it(a)}`],
   removeApp: (a) => [`Preparing to remove ${it(a)}`, `Prepared to remove ${it(a)}`],

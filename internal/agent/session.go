@@ -20,7 +20,6 @@ type session struct {
 	tr    *transcript
 	msgs  []message
 	tools []tool
-	short *brevity
 	live  *progress
 
 	model Model
@@ -33,6 +32,8 @@ type session struct {
 	// made is how many model calls the run made before a restart, calls how
 	// many since; cuts is how many turns in a row broke off.
 	made, calls, cuts int
+	// refused is how many answers of the run the platform did not take.
+	refused int
 	// seen is how many tools the last call saw, retooled that they changed.
 	seen     int
 	retooled bool
@@ -51,7 +52,7 @@ func (a *Agent) work(ctx context.Context, t task) (end answer) {
 				Next: "Reply to let it go on, or ask again", Raw: fmt.Sprint(p)}.String())
 		}
 	}()
-	s := &session{a: a, t: t, short: brevityFor(t), model: *a.Model,
+	s := &session{a: a, t: t, model: *a.Model,
 		tr: &transcript{a: a, path: "/v0/tasks/" + url.PathEscape(t.Name) + "/items"}}
 	if t.waited {
 		// It only looks whether it goes on: others wait too, and a call that
@@ -61,17 +62,42 @@ func (a *Agent) work(ctx context.Context, t task) (end answer) {
 	if err := s.begin(ctx); err != nil {
 		return stuck(err)
 	}
-	if end := s.takeUp(ctx); end != nil {
+	if end := s.takeUp(ctx); end != nil && s.taken(ctx, end) {
 		return *end
 	}
 	live, unfollow := a.progress(ctx, t.Name)
 	defer unfollow()
 	s.live = live
 	for {
-		if end := s.turn(ctx); end != nil {
+		if end := s.turn(ctx); end != nil && s.taken(ctx, end) {
 			return *end
 		}
 	}
+}
+
+// refusedNote tells the model that the platform did not take its answer.
+const refusedNote = "The platform did not take your answer: %s\n\nWhat you found and did stands. Put right what it names and answer again."
+
+// refusals is how often a run's answers may be refused before it fails.
+const refusals = 3
+
+// taken hands the run's end to the platform. One the platform refuses goes
+// back to the model with why, which can put it right (E-1700); it is false
+// then, and the run goes on.
+func (s *session) taken(ctx context.Context, end *answer) bool {
+	if end.Failed {
+		return true
+	}
+	err := s.a.finish(ctx, s.t.Name, *end)
+	if err == nil {
+		end.kept = true
+		return true
+	}
+	var said *platformError
+	if s.refused++; s.refused >= refusals || !errors.As(err, &said) || passing(err) || s.a.lost(ctx, s.t.Name) {
+		return true
+	}
+	return s.say(ctx, message{Role: "user", Text: fmt.Sprintf(refusedNote, said)}) != nil
 }
 
 // begin brings the session its tools, its instructions and what was said so far.
@@ -111,7 +137,6 @@ func (s *session) offered(ctx context.Context) (instructions string, err error) 
 	if s.tools, instructions, err = s.a.offered(ctx, s.t.Name); err != nil {
 		return "", err
 	}
-	s.short.watch(s.tools)
 	return instructions, nil
 }
 
@@ -150,7 +175,7 @@ func (s *session) takeUp(ctx context.Context) *answer {
 		for s.msgs[turn].Role == "tool" {
 			turn--
 		}
-		if end := s.act(ctx, s.msgs[turn].Calls, s.msgs[turn+1:]); end != nil {
+		if end := s.act(context.WithValue(ctx, resumedKey{}, true), s.msgs[turn].Calls, s.msgs[turn+1:]); end != nil {
 			return end
 		}
 	}
@@ -203,17 +228,12 @@ func (s *session) turn(ctx context.Context) *answer {
 	if stop != "stop" && (stop != "tool_calls" || len(reply.Calls) == 0) {
 		return s.cutOff(ctx, reply, stop)
 	}
-	s.cuts = 0
 	text := strings.TrimSpace(reply.Text)
-	if len(reply.Calls) == 0 {
-		// As a turn that was cut: the note stands in its place.
-		if n := s.short.note(text); n != "" {
-			if err := s.say(ctx, message{Role: "user", Text: n}); err != nil {
-				return unkept(err)
-			}
-			return nil
-		}
+	if len(reply.Calls) == 0 && text == "" {
+		// Nobody can read an end without a word.
+		return s.cutOff(ctx, reply, "it was empty")
 	}
+	s.cuts = 0
 	if err := s.say(ctx, reply); err != nil {
 		return unkept(err)
 	}
@@ -276,6 +296,7 @@ func (s *session) ready(ctx context.Context) (fits int, small bool, end *answer)
 	}
 	// The gateway routes a model of the agent's own to the provider (E-201).
 	s.model.Name, s.billed, fits = v.call(s.a.Model.Name, s.long)
+	s.model.small = v.Context > 0
 	if why != "" {
 		if v.BudgetReached != "" {
 			return 0, false, over(noMoney(why).answer())

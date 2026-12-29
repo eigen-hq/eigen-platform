@@ -30,7 +30,7 @@ const maxBrief = 30000
 
 // at is the agent of account, whose calls go through as.
 func (d *Desk) at(as http.RoundTripper, account string) *Agent {
-	return &Agent{Log: d.Log, API: &API{URL: "http://desk", Username: account, HTTP: &http.Client{Transport: as},
+	return &Agent{Log: d.Log, outside: true, API: &API{URL: "http://desk", Username: account, HTTP: &http.Client{Transport: as},
 		token: "desk", expires: time.Now().Add(24 * time.Hour)}}
 }
 

@@ -14,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	apidoc "github.com/eigen-hq/eigen-platform/api"
@@ -31,6 +30,9 @@ type tool struct {
 	// Params is the JSON schema of the arguments.
 	Params map[string]any
 	Run    func(ctx context.Context, args json.RawMessage) (string, error)
+	// raw is Run for a script (E-1700): the step it was and the whole answer,
+	// as data. A tool of the harness itself has none.
+	raw func(ctx context.Context, args json.RawMessage) (int, []byte, error)
 }
 
 // operation is an operation of the platform API that api/openapi.yaml
@@ -287,18 +289,28 @@ func (a *Agent) tools(task string, names, without, given []string) ([]tool, erro
 			lacks += "\n- " + op.Name + ": " + modeltext.FirstSentence(op.Description)
 			continue
 		}
+		asked := func(ctx context.Context, args json.RawMessage) context.Context {
+			if op.in[askedFor] == "" {
+				return ctx
+			}
+			var in map[string]any
+			_ = json.Unmarshal(args, &in)
+			return context.WithValue(ctx, askedForKey{}, in[askedFor])
+		}
 		tools = append(tools, tool{Name: op.Name, Description: op.Description, Params: op.Params,
 			Run: func(ctx context.Context, args json.RawMessage) (string, error) {
 				path, body, err := op.request(args)
 				if err != nil {
 					return "", err
 				}
-				if op.in[askedFor] != "" {
-					var in map[string]any
-					_ = json.Unmarshal(args, &in)
-					ctx = context.WithValue(ctx, askedForKey{}, in[askedFor])
+				return a.call(asked(ctx, args), op.Method, path, task, body)
+			},
+			raw: func(ctx context.Context, args json.RawMessage) (int, []byte, error) {
+				path, body, err := op.request(args)
+				if err != nil {
+					return 0, nil, err
 				}
-				return a.call(ctx, op.Method, path, task, body)
+				return a.whole(asked(ctx, args), op.Method, path, task, body)
 			}})
 	}
 	if i := slices.IndexFunc(tools, func(t tool) bool { return t.Name == "requestRight" }); i >= 0 && lacks != "" {
@@ -306,12 +318,18 @@ func (a *Agent) tools(task string, names, without, given []string) ([]tool, erro
 	}
 	if i := slices.IndexFunc(tools, func(t tool) bool { return t.Name == callOperationName }); i >= 0 {
 		// The API would only say "call it directly" (E-795).
-		through := tools[i].Run
+		through, whole := tools[i].Run, tools[i].raw
 		tools[i].Run = func(ctx context.Context, args json.RawMessage) (string, error) {
 			if own, flat, ok := directly(tools, args); ok {
 				return own.Run(ctx, flat)
 			}
 			return through(ctx, args)
+		}
+		tools[i].raw = func(ctx context.Context, args json.RawMessage) (int, []byte, error) {
+			if own, flat, ok := directly(tools, args); ok && own.raw != nil {
+				return own.raw(ctx, flat)
+			}
+			return whole(ctx, args)
 		}
 	}
 	finish := "/v0/tasks/" + url.PathEscape(task) + "/finish"
@@ -372,54 +390,6 @@ const answerDescription = "End the task with your answer: the summary, what you 
 	"Call it alone in your last turn, once the results it names are in; the task ends after this call's turn. " +
 	"The platform checks the answer against the task: an error says what to fix, then call it again."
 
-// briefWords is how long an answer to a person is before the agent reads it
-// once more (E-938): the prompt asks for 80 words and a model that means well
-// writes 200.
-const briefWords = 120
-
-const briefNote = "Your answer has %d words, and they read it between two things. Say it again in at most 80: the answer first, then the one or two things that help most. Leave out how the platform works, what is fine and what they did not ask; what proves it goes into findings. Did they ask for every detail, give it once more as it was."
-
-// brevity sends a long answer to a person back once in a run: they read it in
-// a hurry, or not at all. The second one counts as it is, since some questions
-// do need more. Who set long answers for themselves gets them.
-type brevity struct{ done atomic.Bool }
-
-func brevityFor(t task) *brevity {
-	b := &brevity{}
-	b.done.Store(t.Kind != "ask" || t.Parent != "" || t.Person != nil && t.Person.Length == "long")
-	return b
-}
-
-// note is what to tell the agent about text, "" when it may stay.
-func (b *brevity) note(text string) string {
-	n := len(strings.Fields(text))
-	if n <= briefWords || b.done.Swap(true) {
-		return ""
-	}
-	return fmt.Sprintf(briefNote, n)
-}
-
-// watch has the answer tool among tools look at the length.
-func (b *brevity) watch(tools []tool) {
-	i := slices.IndexFunc(tools, func(x tool) bool { return x.Name == answerName })
-	if i < 0 {
-		return
-	}
-	check := tools[i].Run
-	tools[i].Run = func(ctx context.Context, args json.RawMessage) (string, error) {
-		out, err := check(ctx, args)
-		var in struct {
-			Summary string `json:"summary"`
-		}
-		if err == nil && json.Unmarshal(args, &in) == nil {
-			if n := b.note(in.Summary); n != "" {
-				return "", errors.New(n)
-			}
-		}
-		return out, err
-	}
-}
-
 // call makes one API call in task and returns its body for the model.
 func (a *Agent) call(ctx context.Context, method, path, task string, in any) (string, error) {
 	step, body, loc, err := a.answer(ctx, method, path, task, in)
@@ -434,6 +404,28 @@ func (a *Agent) call(ctx context.Context, method, path, task string, in any) (st
 		}
 	}
 	return told, nil
+}
+
+// whole makes one API call in task for a script: the number of its step and
+// all it answered. What a tool of an app says comes without its wrapping.
+func (a *Agent) whole(ctx context.Context, method, path, task string, in any) (int, []byte, error) {
+	line, body, _, err := a.answer(ctx, method, path, task, in)
+	step := 0
+	if err != nil {
+		line = err.Error()
+	}
+	_, _ = fmt.Sscanf(line, "[step %d]", &step)
+	if err != nil || !apidoc.ToolCalled(method, path) {
+		return step, body, err
+	}
+	var how struct {
+		Failed bool `json:"isError"`
+	}
+	said := modeltext.Tool(body)
+	if json.Unmarshal(body, &how) == nil && how.Failed {
+		return step, nil, fmt.Errorf("[step %d]\nthe tool did not do it: %s", step, modeltext.Cut(string(said), maxResult))
+	}
+	return step, said, nil
 }
 
 // answer makes one API call in task: the line that names its step, its whole
