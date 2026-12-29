@@ -879,6 +879,19 @@ spec:
                 session.BROWSER_SESSION_INACTIVITY_TIMEOUT = REST
                 # The page it works on lies in front: that is the one its person sees.
                 browser_use_cli.ACTIVATE_NEVER = "always"
+                # All conversations shared one page: of three at once, one read what
+                # another had just opened, or found its own page closed (E-1658).
+                route = browser_use_cli._route_exec_current
+
+                def own_page(env, session, task, *more):
+                    got = route({**env, "BH_OWNER": str(task or "default")}, session, task, *more)
+                    talks.pop(task, None)
+                    talks[task] = got[0], time.time()
+                    for old in list(talks)[:-8]:
+                        talks.pop(old, None)
+                    return got
+
+                browser_use_cli._route_exec_current = own_page
                 # A second line to its browser, for passwords from a vault it does not
                 # have. It waited for it before the first page, up to 15 seconds while
                 # the browser was starting, and seven after each answer (E-1634).
@@ -893,6 +906,7 @@ spec:
             PAGES, REST, QUIET = 3, 600, 60
             ROOM = 60  # so many seconds it waits for memory
             used = {"at": time.time(), "on": False}
+            talks = {}  # who was in the browser last, and when
 
 
             # A page goes on working when nobody does: news took a third of a
@@ -1502,9 +1516,19 @@ spec:
             def few_pages(most=PAGES):
                 try:
                     pages = [p for p in json.loads(there_run(BROWSER + "list")) if p["type"] == "page"]
-                    # A browser that started early and was not used has an empty page
-                    # in front: that one goes before what was open (E-1657).
-                    pages.sort(key=lambda p: p.get("url") == "about:blank")
+                    from tools.browser_harness_dirs import harness_current_target
+
+                    # What a conversation is at stays before what it left behind, and
+                    # none loses its page while it is at work (E-1658).
+                    at = {harness_current_target(env): when for env, when in list(talks.values())}
+                    empty = lambda p: p.get("url") == "about:blank"
+                    if most == 1:
+                        # A browser that started early and was not used has an empty page
+                        # in front: that one goes before what was open (E-1657).
+                        pages.sort(key=lambda p: (empty(p), -at.get(p["id"], 0)))
+                    else:
+                        pages.sort(key=lambda p: (-at.get(p["id"], 0), empty(p)))
+                        most = max(most, sum(time.time() - at.get(p["id"], 0) < 120 for p in pages))
                     for page in pages[most:]:
                         there_run(BROWSER + "close/" + shlex.quote(page["id"]))
                     return {p["id"] for p in pages[most:]}

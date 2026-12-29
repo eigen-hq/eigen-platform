@@ -162,7 +162,8 @@ def works(site, title):
     more = play([["execute_code", {"code": zeros}]] + [heavy] * 4 + [["terminal", {"command": "python3 -c 'import time; x = bytearray(3 << 30); time.sleep(5); print(len(x))'"}], ["terminal", {"command": "echo still $((40+2))"}]])
     # Three things at once, as somebody with a full day asks for them.
     beside = [[], [], []]
-    both = [browse(site), ["execute_code", {"code": "import papers\nprint(papers.pdf('Offer', '# Offer'))"}], ["browser_exec", {"code": "print(page_list())"}]]
+    own = ["browser_exec", {"code": f"import uuid\nnew_tab({site!r} + '?' + uuid.uuid4().hex)\nwait_for_load()\nprint(page_info())"}]
+    both = [own, ["execute_code", {"code": "import papers\nprint(papers.pdf('Offer', '# Offer'))"}], ["browser_exec", {"code": "print(page_info())"}]]
     at = [threading.Thread(target=lambda one=one: one.extend(play(both))) for one in beside]
     [t.start() for t in at]
     [t.join() for t in at]
@@ -195,7 +196,7 @@ def works(site, title):
         ("a page keeps its own title", "\U0001F434" not in got[2], got[2]),
         ("what wants too much ends, and it is told why", "were used up" in more[5], more[5]),
         ("the computer stays", "still 42" in more[6], more[6]),
-        ("three conversations at once, each with its page", all(title in one[0] and ".pdf](files/" in one[1] and title in one[2] for one in beside), beside),
+        ("three conversations at once, each with its page", all(title in one[0] and ".pdf](files/" in one[1] and title in one[2] and re.findall(r"\?(\w{32})", one[0])[-1:] == re.findall(r"\?(\w{32})", one[2])[-1:] for one in beside), beside),
         ("an answer is done once it is said", lingers < 4, lingers),
         ("it answers others meanwhile", max(slow) < 5, max(slow)),
     ]
