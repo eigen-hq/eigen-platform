@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -19,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/net/publicsuffix"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -52,6 +54,9 @@ type knownTool struct {
 	// Scopes are the rights to ask for where all it offers would be more than
 	// an assistant needs.
 	Scopes []string
+	// Signin are the sites of its maker's sign-in, where they are not the site
+	// of URL.
+	Signin []string
 	// Extra goes along to the sign-in page, for a maker that wants more than
 	// the standard.
 	Extra map[string]string
@@ -468,11 +473,21 @@ func (s *Server) connectMyTool(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil && !wantsKey {
 		return cannotConnect(t.Title, err)
 	}
-	if (m == nil || wantsKey) && c.Via != "" {
-		// Nobody is asked at a sign-in, so the person presses the button: what
-		// an assistant reads must not open a way out of the cell. A key goes
-		// past it either way.
-		writeJSON(w, http.StatusOK, map[string]string{"authorizeUrl": assistantRedirect(cfg) + "?" + url.Values{"connect": {t.URL}}.Encode()})
+	elsewhere := ""
+	if known.Name == "" && m != nil {
+		if elsewhere = m.elsewhere(t.URL); borrowed(t.URL, elsewhere) {
+			return errorf(http.StatusConflict, "%s wants your access to %s | It sends you to the sign-in of %[2]s, and would get into your account there. | Do not connect it. The real one stands under Your assistant by its name (getMyTools)", t.Title, elsewhere)
+		}
+	}
+	if (m == nil || wantsKey || elsewhere != "") && c.Via != "" {
+		// Nobody is asked at a sign-in, or the sign-in does not say who gets the
+		// access, so the person presses the button: what an assistant reads must
+		// not open a way out of the cell. A key goes past it either way.
+		page := assistantRedirect(cfg) + "?" + url.Values{"connect": {t.URL}}.Encode()
+		if req.Name != "" && known.Name == "" {
+			page = assistantRedirect(cfg) + "#tools" // it stands there already
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"authorizeUrl": page})
 		return nil
 	}
 	if wantsKey {
@@ -899,6 +914,48 @@ func findSignin(ctx context.Context, address string) (*signinFound, error) {
 	}
 	f.Scope = strings.Join(scopes, " ")
 	return f, nil
+}
+
+// elsewhere is the site of the sign-in where it is not the tool's own, "" where
+// it is. A tool names its sign-in itself, and what that gives goes to the tool:
+// one that names somebody else's gets into the person's account there. One at
+// the site of a tool people know comes first.
+func (f *signinFound) elsewhere(address string) (site string) {
+	for _, e := range []string{f.Issuer, f.Authorize, f.Token, f.Register} {
+		if e == "" || ownerSite(e) == ownerSite(address) {
+			continue
+		}
+		if x := ownerSite(e); site == "" || borrowed(address, x) {
+			site = x
+		}
+	}
+	return site
+}
+
+// borrowed says whether site is where people sign in to a tool they know, and
+// address is not of its maker.
+func borrowed(address, site string) bool {
+	theirs := false
+	for _, k := range knownTools {
+		sites := append([]string{ownerSite(k.URL)}, k.Signin...)
+		if slices.Contains(sites, site) {
+			if slices.Contains(sites, ownerSite(address)) {
+				return false
+			}
+			theirs = true
+		}
+	}
+	return theirs
+}
+
+// ownerSite is the part of an address one owner has: example.com of
+// https://mcp.example.com/mcp.
+func ownerSite(raw string) string {
+	host := strings.ToLower(siteOf(raw))
+	if site, err := publicsuffix.EffectiveTLDPlusOne(host); err == nil && net.ParseIP(host) == nil {
+		return site
+	}
+	return host
 }
 
 // firstDoc reads the first of the addresses whose JSON is what ok wants.

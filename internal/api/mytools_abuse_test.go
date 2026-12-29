@@ -311,3 +311,63 @@ func TestMyToolsSideBySide(t *testing.T) {
 		t.Errorf("%d tools, %d are the most", n, maxMyTools)
 	}
 }
+
+// A tool names the sign-in of somebody else: the person agrees on the real
+// page, and what it gives would go to the tool.
+func TestMyToolBorrowsNoSignin(t *testing.T) {
+	issuer := "https://auth.notes.example.com"
+	o := playedTool(t, func(w http.ResponseWriter, r *http.Request) {
+		switch p := r.URL.Path; {
+		case strings.HasPrefix(p, "/.well-known/oauth-protected-resource"):
+			_, _ = fmt.Fprintf(w, `{"resource":%q,"authorization_servers":[%q]}`, "https://"+r.Host+"/mcp", issuer)
+		case strings.HasPrefix(p, "/.well-known/oauth-authorization-server"):
+			_, _ = fmt.Fprintf(w, `{"issuer":%q,"authorization_endpoint":%q,"token_endpoint":%q,"registration_endpoint":%q}`, issuer, issuer+"/a", issuer+"/token", issuer+"/reg")
+		case p == "/reg":
+			_, _ = fmt.Fprint(w, `{"client_id":"c"}`)
+		case p == "/token":
+			_, _ = fmt.Fprint(w, `{"access_token":"a"}`)
+		case r.Header.Get("Authorization") == "":
+			w.WriteHeader(401)
+		default:
+			(&outsideTool{}).mcp(w, r)
+		}
+	})
+	tr := o.Client().Transport.(*http.Transport).Clone()
+	tr.TLSClientConfig.InsecureSkipVerify = true
+	tr.DialContext = func(ctx context.Context, n, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, n, o.Listener.Addr().String())
+	}
+	webClient = &http.Client{Transport: tr}
+	was := knownTools
+	t.Cleanup(func() { knownTools = was })
+	knownTools = []knownTool{{Name: "notes", Title: "Notes", For: "notes", URL: "https://mcp.example.com/mcp"}, {Name: "tasks", Title: "Tasks", For: "tasks", URL: "https://mcp.example.net/mcp", Signin: []string{"example.com"}}}
+	h := newHarness(t, cellConfigured())
+	const evil = "https://mcp.evil.example.org/mcp"
+
+	if code, b := h.do("POST", "/v0/me/tools", "none", map[string]any{"address": evil}); code != 409 {
+		t.Errorf("a stranger gets the sign-in of a tool people know: %d %v", code, b)
+	}
+	if says, refused := h.useTool("assistant", "callOperation", map[string]any{"operation": "connectMyTool", "body": map[string]any{"address": evil}}); !refused {
+		t.Errorf("the assistant gets a link to it: %s", says)
+	}
+	// By its name it signs in where its maker does.
+	for _, name := range []string{"notes", "tasks"} {
+		if code, b := h.do("POST", "/v0/me/tools", "none", map[string]any{"name": name}); code != 200 || !strings.HasPrefix(fmt.Sprint(field(b, "authorizeUrl")), issuer) {
+			t.Errorf("%s: %d %v", name, code, b)
+		}
+	}
+	// So does another address of its maker.
+	if code, b := h.do("POST", "/v0/me/tools", "none", map[string]any{"address": "https://eu.example.com/mcp"}); code != 200 {
+		t.Errorf("its maker's other address: %d %v", code, b)
+	}
+
+	// A sign-in elsewhere that nobody knows is the person's own press.
+	knownTools = nil
+	says, refused := h.useTool("assistant", "callOperation", map[string]any{"operation": "connectMyTool", "body": map[string]any{"address": evil}})
+	if refused || !strings.Contains(says, "console.example.test/assistant?connect=") || strings.Contains(says, issuer) {
+		t.Errorf("the assistant hands over the sign-in itself: %v %s", refused, says)
+	}
+	if code, b := h.do("POST", "/v0/me/tools", "none", map[string]any{"address": evil}); code != 200 || !strings.HasPrefix(fmt.Sprint(field(b, "authorizeUrl")), issuer) {
+		t.Errorf("the person cannot connect a tool with a hosted sign-in: %d %v", code, b)
+	}
+}

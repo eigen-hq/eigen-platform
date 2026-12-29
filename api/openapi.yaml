@@ -11238,7 +11238,9 @@ paths:
         again: by the name it has in the list of tools, or by its MCP address. The answer is the address
         where they sign in and agree; an assistant hands them that link. A tool that wants no
         sign-in is connected at once, and the answer is the list of tools; asked by an
-        assistant, the link leads to the page where the person connects it. One without a
+        assistant, the link leads to the page where the person connects it, as it does for a
+        tool whose sign-in is at another site than the tool (E-1680). One that names the sign-in
+        of a tool in the list and is not from its maker is refused. One without a
         sign-in for programs answers `tool-wants-key` and takes a key from the person's
         account there (E-1618), which only they enter, on that page.
       requestBody:
