@@ -16,7 +16,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";
   import Moon from "../../ds/viz/Moon.svelte";
-  import { backedUp, gapLine, running } from "./backups";
+  import { backedUp, gapLine, held, running } from "./backups";
   import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
@@ -187,7 +187,7 @@
 {#if admin && configured && backable.length}
   <section class="blk">
     <h3 class="cap2">Back up now</h3>
-    <Row icon="backup" title={choosing ? `${plural(chosen.length, "app")} picked` : "Every app, at once"} note={choosing ? "The apps keep running." : undefined}>
+    <Row icon="backup" title={choosing ? `${plural(chosen.length, "app")} picked` : "Every app"} note={choosing ? "The apps keep running." : undefined}>
       {#snippet trail()}{#if !choosing}<button class="b" onclick={() => ((chosen = backable.map((a) => a.name)), (choosing = true))}>Back up now</button>{/if}{/snippet}
     </Row>
     {#if choosing}
@@ -215,6 +215,11 @@
           {#snippet trail()}{#if admin}<button class="b" disabled={doing === `again:${b.app}`} onclick={() => again(b.app)}>Try again</button>{/if}{/snippet}
         </Row>
         {@render failure(`again:${b.app}`)}
+      {/each}
+      {#each batchRows.filter(held) as b (b.name)}
+        <Row title={title(b.app)} note={held(b)}>
+          {#snippet lead()}{@render appLead(b.app)}{/snippet}
+        </Row>
       {/each}
       {#each skipped as k (k.app)}
         <Row title={title(k.app)} note={`skipped: ${k.reason}`} off>
@@ -309,7 +314,7 @@
       </summary>
       {#each g.items as b, i (i)}
         {@const hooks = (b.hooks ?? []).filter((h) => h.phase === "Skipped" || h.phase === "Waiting" || (h.phase === "Failed" && b.phase !== "Failed"))}
-        <Row title={title(b.app)} note={[clock24(at(b)), b.reason, incomplete(b) && "without its keys", ...hooks.map((h) => h.phase === "Waiting" ? `after it, ${h.name} follows once the app runs` : `${h.when === "before" ? "before" : "after"} it, ${h.name} ${h.phase === "Failed" ? "failed" : "was skipped"}`)].filter(Boolean).join(" · ")}>
+        <Row title={title(b.app)} note={[clock24(at(b)), held(b) || b.reason, incomplete(b) && "without its keys", ...hooks.map((h) => h.phase === "Waiting" ? `after it, ${h.name} follows once the app runs` : `${h.when === "before" ? "before" : "after"} it, ${h.name} ${h.phase === "Failed" ? "failed" : "was skipped"}`)].filter(Boolean).join(" · ")}>
           {#snippet lead()}{@render appLead(b.app)}{/snippet}
           {#snippet trail()}
             {#if b.keep}<Ok text="kept" />{:else if admin && b.phase === "Completed" && !b.formerTarget}<button class="b" disabled={doing === `keep:${b.name}`} onclick={() => setKeep(b, true)}>Keep</button>{/if}

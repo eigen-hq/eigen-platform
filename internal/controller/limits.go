@@ -31,6 +31,8 @@ const (
 	// startWithin fails a run whose pod did not start, or whose database
 	// did not start its backup.
 	startWithin = 15 * time.Minute
+	// sayWhyAfter is when a backup that has not started says why.
+	sayWhyAfter = time.Minute
 	// brokenWithin is startWithin for the database of an app that does not
 	// run, before the change that is to set it right (E-1243).
 	brokenWithin = 3 * time.Minute
@@ -215,21 +217,51 @@ func timeLimit(ctx context.Context, rd client.Reader, tail TailLogs, job *batchv
 }
 
 // notStarted says why a Job's pod did not start within startWithin of the
-// Job's start, or "" while it may still. A pod whose init containers run
-// has started.
-func notStarted(ctx context.Context, rd client.Reader, job *batchv1.Job, now time.Time) (string, error) {
+// Job's start, or "" while it may still, and what Kubernetes said to it.
+func notStarted(ctx context.Context, rd client.Reader, job *batchv1.Job, now time.Time) (why, raw string, err error) {
 	if job.Status.StartTime == nil || now.Sub(job.Status.StartTime.Time) < startWithin {
-		return "", nil
+		return "", "", nil
 	}
+	if why, raw, err = unstarted(ctx, rd, job); why != "" {
+		why = "its job did not start within " + cell.Took(startWithin) + ": " + why
+	}
+	return why, raw, err
+}
+
+// unstarted says why no pod of a Job has started, for people and as
+// Kubernetes puts it, or "" once one has. A pod whose init containers run
+// has started.
+func unstarted(ctx context.Context, rd client.Reader, job *batchv1.Job) (why, raw string, err error) {
 	pods, err := jobPods(ctx, rd, job)
-	if err != nil {
-		return "", err
+	if err != nil || ran(pods) {
+		return "", "", err
 	}
-	if ran(pods) {
-		return "", nil
+	for _, p := range pods {
+		for _, c := range p.Status.Conditions {
+			if c.Type == corev1.PodScheduled && c.Status == corev1.ConditionFalse {
+				raw = c.Message
+			}
+		}
 	}
-	why, err := podWarning(ctx, rd, job.Namespace, job.Name)
-	return "its job did not start within " + cell.Took(startWithin) + ": " + cmp.Or(why, "no machine took it"), err
+	if raw == "" {
+		if raw, err = podWarning(ctx, rd, job.Namespace, job.Name); err != nil {
+			return "", "", err
+		}
+	}
+	has := func(words ...string) bool {
+		return slices.ContainsFunc(words, func(w string) bool { return strings.Contains(strings.ToLower(raw), w) })
+	}
+	switch {
+	case has("insufficient ", "too many pods"):
+		return "there is no room for it on the machine", raw, nil
+	case has("nodes are available"):
+		return "the machine it needs takes no work right now", raw, nil
+	case has("volume"):
+		return "the app's storage is not connected to the machine yet", raw, nil
+	case has("pull"):
+		return "the program for it could not be downloaded", raw, nil
+	}
+	return "it takes longer than usual", raw, nil
 }
 
 // ran tells whether a container of one of pods has started.

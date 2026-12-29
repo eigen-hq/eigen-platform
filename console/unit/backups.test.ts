@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { quoted } from "../src/lib/text.ts";
-import { copiesLine, head, nextTry, nightSays, nightsOf, placeName, placeTag } from "../src/pages/backups/backups.ts";
+import { copiesLine, head, held, nextTry, nightSays, nightsOf, placeName, placeTag } from "../src/pages/backups/backups.ts";
 
 const now = Date.parse("2026-12-14T12:00:00Z");
 const wiki = { name: "wiki", title: "Wiki" } as never;
@@ -101,4 +101,10 @@ test("a failure names its cause right after what happened, and keeps the evidenc
   assert.equal(quoted(said, "it does not accept the password Details: 403 Forbidden"), "backup.example.com did not pass its check. It does not accept the password. Nothing was added: fix it and try again. Details: 403 Forbidden");
   assert.equal(quoted("The last check failed.", "Nobody answers there."), "The last check failed. Nobody answers there.");
   assert.equal(quoted(said), said);
+});
+
+test("a backup that has not started says why, one under way does not", () => {
+  const b = (phase: string, message: string) => held({ phase, message } as never);
+  assert.equal(b("Running", "Es ist noch nicht losgegangen: auf dem Server ist kein Platz dafür Details: 0/2 nodes are available: 1 Too many pods."), "Es ist noch nicht losgegangen: auf dem Server ist kein Platz dafür");
+  assert.deepEqual([b("Running", "volumes"), b("Failed", "The backup did not run: why"), b("Pending", "waiting for the backup of CRM")], ["", "", ""]);
 });

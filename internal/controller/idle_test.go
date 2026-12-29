@@ -244,10 +244,11 @@ func TestMailServerSleepsUntilUsed(t *testing.T) {
 }
 
 // The platform's own jobs beside an app never wait for memory on a machine
-// full of apps (E-797); without a request they would take the namespace's
-// default, which is an app's.
+// full of apps (E-797): the scheduler asks how much is free only for a pod
+// that wants some, and 1 MiB was too much on the test cell (E-1257). They say
+// that it is nothing: left out it would be the namespace's default, an app's.
 func TestOwnJobsFitAFullMachine(t *testing.T) {
-	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}, Volumes: []cellv1.Volume{{Name: "data", MountPath: "/data"}}}}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}, Bucket: true, Volumes: []cellv1.Volume{{Name: "data", MountPath: "/data"}}}}}
 	direct, _, why := directJob(&cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{Direct: &cellv1.ChangeDirect{Kind: cellv1.DirectQuery}}}, app)
 	if why != "" {
 		t.Fatal(why)
@@ -255,14 +256,15 @@ func TestOwnJobsFitAFullMachine(t *testing.T) {
 	backup, restore := resticJob(app, "restic", "b", backupScript, nil, true), resticJob(app, "restic", "r", restoreScript, nil, false)
 	stageIn(backup, "dump", dumpStage, corev1.EnvVar{}, corev1.Container{Name: "dump"}, false)
 	stageIn(restore, "dump", dumpStage, corev1.EnvVar{}, corev1.Container{Name: "load"}, true)
+	withBucket(backup, "restic", "rclone", false, 0)
+	withBucket(restore, "restic", "rclone", true, 0)
 	for name, j := range map[string]*batchv1.Job{"backup": backup, "restore": restore, "direct": direct, "export": exportJob(app, "rclone", "e", nil),
-		"barman": barmanJob(app, "barman", "k", "true", nil), "purge": purgeJob(app, "rclone", "a")} {
-		if n := cell.PodMemory(&corev1.Pod{Spec: j.Spec.Template.Spec}); n == 0 || n > 4<<20 {
-			t.Errorf("%s asks for %d bytes", name, n)
-		}
+		"barman": barmanJob(app, "barman", "k", "true", nil), "purge": purgeJob(app, "rclone", "a"), "pull": pullJob(app, "p", "one", []string{"app:1"})} {
 		for _, c := range append(j.Spec.Template.Spec.InitContainers, j.Spec.Template.Spec.Containers...) {
-			if c.Resources.Requests.Memory().IsZero() || c.Resources.Requests.Cpu().IsZero() {
-				t.Errorf("%s: container %s takes an app's default", name, c.Name)
+			for _, r := range []corev1.ResourceName{corev1.ResourceCPU, corev1.ResourceMemory} {
+				if q, said := c.Resources.Requests[r]; !said || !q.IsZero() {
+					t.Errorf("%s: container %s asks for %s of %s, said: %v", name, c.Name, q.String(), r, said)
+				}
 			}
 		}
 	}

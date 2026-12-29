@@ -1,7 +1,7 @@
 ---
 title: "Jetzt sichern oder ein Backup behalten"
 summary: "Mach ein Backup, bevor du etwas Riskantes tust, und behalte eines länger als üblich."
-english: 6bbf266de08d
+english: e4e34fa67482
 ---
 
 Mach vor etwas Riskantem ein Backup von Hand: vor einem großen Update, dem Umzug auf einen anderen Server, dem Urlaub. Behalte eines, wenn du es vielleicht noch nach den üblichen 30 Tagen brauchst.
@@ -26,6 +26,7 @@ Ergebnis: Es steht unter **Länger behalten** mit dem Hinweis **Aufbewahrt**, un
 ## Wenn es nicht klappt
 
 - Eine App wird übersprungen: Sie hat keine Backups, etwa eine persönliche App oder eine ohne Daten. Die Zeile sagt, warum.
+- Ein Backup sagt, dass es noch nicht losgegangen ist: Der Grund steht daneben. Es beginnt von selbst, sobald das vorbei ist. Nach 15 Minuten gilt es als fehlgeschlagen.
 - **Behalten** fehlt bei einem Backup: Eines in einem früheren Ziel, eines, das nicht fertig wurde, und eines von einer entfernten App lassen sich nicht behalten.
 
 ## Details

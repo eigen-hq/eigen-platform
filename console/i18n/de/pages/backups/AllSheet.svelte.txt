@@ -67,8 +67,8 @@ I could not read this just now.
 ${plural(chosen.length, "app")} picked
   ${plural(chosen.length, "App|Apps")} ausgewählt
 
-Every app, at once
-  Alle Apps auf einmal
+Every app
+  Alle Apps
 
 The apps keep running.
   Die Apps laufen dabei weiter.
