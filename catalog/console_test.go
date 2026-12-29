@@ -8,7 +8,7 @@ import (
 )
 
 // The apps the console names on its empty pages are in the catalog, under
-// this name and title, and those that keep records have a database (E-1740).
+// this name and title, and those that keep records have a database (E-1741).
 func TestConsoleExamples(t *testing.T) {
 	src, err := os.ReadFile("../console/src/lib/firstapps.ts")
 	if err != nil {
