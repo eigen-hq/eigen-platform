@@ -600,6 +600,24 @@ export function cell(now: number, domain: string): Cell {
       risk: "medium",
       patch: { access: { appTools: [{ app: "memos", groups: ["finance"] }, { app: "crm" }, { app: "nextcloud" }] } },
     }),
+    // People's own assistants are no apps of the list: the change says whose they are.
+    change("assistant-jonas-quiet-3k1", "assistant-jonas", "update", "Succeeded", 90 * MIN, {
+      requester: { kind: "Human", name: "jonas" },
+      reason: "Quiet from 19:00.",
+      assistantOf: "jonas",
+      called: "Mika",
+      patch: { assistant: { quietFrom: "19:00" } },
+      approval: { required: true, decision: "Approved", by: "jonas", at: at(90 * MIN) },
+      rollback: { kind: "none" },
+    }),
+    change("assistant-tilda-remove-8p2", "assistant-tilda", "remove", "Succeeded", 2 * HOUR, {
+      requester: { kind: "Human", name: "anna" },
+      reason: "Tilda left.",
+      assistantOf: "tilda",
+      deleteData: true,
+      approval: { required: true, decision: "Approved", by: "anna", at: at(2 * HOUR) },
+      rollback: { kind: "none" },
+    }),
     // Jonas paused the survey app between two surveys (E-569).
     change("survey-update-p4u5", "survey", "update", "Succeeded", 3 * DAY + 2 * HOUR + 5 * MIN, {
       requester: { kind: "Human", name: "jonas" },
@@ -2198,6 +2216,7 @@ export function cell(now: number, domain: string): Cell {
       box("metrics", "registry.example/forgejo-exporter:0.4.2", { cpuUsed: 0.004, memoryUsed: 22 * 1024 ** 2, cpuLimit: 0.1, memoryLimit: 64 * 1024 ** 2, memoryRequest: 32 * 1024 ** 2 }),
     ]),
     pod("forgejo-postgresql-0", 6 * DAY, [box("postgresql", "docker.io/bitnami/postgresql:17.6.0", { cpuUsed: 0.03, memoryUsed: 96 * 1024 ** 2, memoryLimit: 256 * 1024 ** 2 })]),
+    pod("forgejo-backup-29441205-w8kzt", 5 * HOUR, [box("backup", "registry.example/cell-backup:1.4.0", { ready: false, state: "terminated", reason: "Completed", cpuUsed: undefined, memoryUsed: undefined })], { phase: "Succeeded" }),
   ];
 
   const events: Cell["events"] = {

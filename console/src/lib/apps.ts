@@ -42,6 +42,9 @@ export function calls(apps: Pick<App, "name" | "title" | "named" | "usedFor">[])
   };
 }
 
+/** The start of the day a week ago, the same all day long. */
+export const lastWeek = (now = Date.now()) => new Date((Math.floor(now / 864e5) - 7) * 864e5).toISOString();
+
 /** Requests through its address on each of the last seven days, oldest first, today last. */
 export function perDay(u: S["Usage"], now = Date.now()): number[] {
   // A point averages requests per second over its step.
@@ -51,11 +54,19 @@ export function perDay(u: S["Usage"], now = Date.now()): number[] {
 /**
  * Seconds on each of the last seven days in which the checks from outside
  * could not open it, oldest first. Under a minute a day counts as none: a
- * single missed check is no outage anyone noticed.
+ * single missed check is no outage anyone noticed. When everything
+ * was away nobody checked either: shut are the times the record says so for the
+ * entrance, and they count where they are more.
  */
-export function outage(u: S["Usage"], now = Date.now()): number[] {
-  return lastDays(u.points, (p) => p.at, 7, now).map((d) => {
-    const s = Math.round(d.items.reduce((n, p) => n + (p.available === undefined ? 0 : (1 - p.available) * u.step), 0));
+export function outage(u: S["Usage"], now = Date.now(), shut: S["Action"][] = []): number[] {
+  const known = shut.filter((a) => a.action === "noticeOutage" && a.targets[0] === "part/entrance").map((a) => ({ from: Date.parse(a.startedAt), to: a.endedAt ? Date.parse(a.endedAt) : now }));
+  return lastDays(u.points, (p) => p.at, 7, now).map((d, i) => {
+    const day = new Date(now);
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() - 6 + i);
+    const from = day.getTime(), to = day.setDate(day.getDate() + 1);
+    const told = known.reduce((n, x) => n + Math.max(0, Math.min(x.to, to) - Math.max(x.from, from)), 0) / 1000;
+    const s = Math.round(Math.max(told, d.items.reduce((n, p) => n + (p.available === undefined ? 0 : (1 - p.available) * u.step), 0)));
     return s < 60 ? 0 : s;
   });
 }

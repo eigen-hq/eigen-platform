@@ -14,7 +14,7 @@
   import { api, must } from "../../lib/api/client";
   import { parts } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
-  import { ended, headline, isUpdate, named, type Change } from "../../lib/change";
+  import { ended, headline, isUpdate, named, titled, type Change } from "../../lib/change";
   import { csv, download } from "../../lib/csv";
   import { logoKeys, mark } from "../../lib/logos";
   import { olderChanges } from "../../lib/older.svelte";
@@ -202,7 +202,7 @@
     const by = new Map<string, Piece>();
     for (const x of list) {
       const key = pieceOf(x), a = byName.get(key), k = key.startsWith("area/") ? (key.slice(5) as Area) : undefined;
-      const p = by.get(key) ?? { key, title: k ? AREAS.find(([v]) => v === k)![1] : title(key), ...(k ? { icon: AREA_ICON[k] } : key === "cell-mail" ? { icon: "mail" as const } : { mark: mark(logoKeys(a ?? { name: key })) }), n: 0, bad: 0 };
+      const p = by.get(key) ?? { key, title: k ? AREAS.find(([v]) => v === k)![1] : "kind" in x || isNote(x) ? title(key) : titled(x, title(key)), ...("assistantOf" in x && x.assistantOf ? { face: true } : k ? { icon: AREA_ICON[k] } : key === "cell-mail" ? { icon: "mail" as const } : { mark: mark(logoKeys(a ?? { name: key })) }), n: 0, bad: 0 };
       p.n++;
       if (!("kind" in x) && failedOne(x)) p.bad++;
       by.set(key, p);
@@ -306,7 +306,7 @@
   {#if sorry}<span class="ld"><Mascot mood="sorry" size={28} /></span>
   {:else}
     <span class="ld app">
-      {#if c.app === "cell-mail"}<span class="mt neu"><Icon name="mail" /></span>{:else}<AppIcon title={title(c.app)} mark={mark(logoKeys(byName.get(c.app) ?? { name: c.app }))} size={32} />{/if}
+      {#if c.app === "cell-mail"}<span class="mt neu"><Icon name="mail" /></span>{:else}<AppIcon title={titled(c, title(c.app))} face={!!c.assistantOf} mark={mark(logoKeys(byName.get(c.app) ?? { name: c.app }))} size={32} />{/if}
       <span class="by" role="img" aria-label={who(c)} title={who(c)}>{#if byAgent(c)}<Mascot mood="neutral" size={16} />{:else}<i data-i={initials(personName(c.requester.name))}></i>{/if}</span>
     </span>
   {/if}

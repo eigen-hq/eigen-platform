@@ -695,9 +695,9 @@
   align-items: center;
   min-width: 0;
   gap: 2px;
-  min-height: 44px;
   box-sizing: border-box;
-  padding: 4px 4px 4px 8px;
+  /* The same room above and below: 44 px with one line, and it grows with the text. */
+  padding: 5px 5px 5px 9px;
   border-radius: 22px;
   border: 1.5px solid transparent;
   background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, linear-gradient(var(--edge), var(--edge)) border-box;
