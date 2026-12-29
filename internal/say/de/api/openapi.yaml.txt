@@ -739,8 +739,8 @@ Starts a move from Microsoft 365 or Google Workspace: mail, calendars, contacts,
 Stops a move before its switch and takes the cell's access at the old provider away
   Bricht einen Umzug vor dem Wechsel ab und nimmt der Plattform den Zugang beim alten Anbieter
 
-Hands the cell what the administrator brings back from the old provider: for a Microsoft link the whole `address` their browser ended at (http://localhost...), for a registration made by hand its tenant, clientId and clientSecret, for Google the key file and the address of the super administrator
-  Gibt der Plattform, was der Admin vom alten Anbieter mitbringt: bei einem Microsoft-Link die ganze Adresse, bei der der Browser gelandet ist, bei einer von Hand erstellten Registrierung ihre Kennung und ihr Geheimnis, bei Google die Schlüsseldatei und die Adresse des Super-Admins
+Hands the cell what the administrator brings back from the old provider: for a Microsoft link the whole `address` of the error page their browser ended at (Microsoft sends it to localhost), for a registration made by hand its tenant, clientId and clientSecret, for Google the key file and the address of the super administrator
+  Gibt der Plattform, was der Admin vom alten Anbieter mitbringt: bei einem Microsoft-Link die ganze Adresse der Fehlerseite, bei der der Browser gelandet ist (Microsoft leitet ihn auf localhost), bei einer von Hand erstellten Registrierung ihre Kennung und ihr Geheimnis, bei Google die Schlüsseldatei und die Adresse des Super-Admins
 
 The command at Google hands in the key it made, with the one-time code of this move as its bearer token
   Der Befehl bei Google gibt den Schlüssel ab, den er erstellt hat, mit dem einmaligen Code dieses Umzugs als Token

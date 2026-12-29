@@ -371,7 +371,7 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 		case v.Link != "":
 			step("Sign in with the link, then paste the address your browser ends at.", "giveSwitchoverAccess")
 			m.Steps = []string{"Open " + page + ", press \"Open Microsoft\", sign in as a global administrator of your company and agree to what the cell may read.",
-				"Your browser then ends at a page that does not open. That is right: copy its address, paste it on the cell's page and press \"Go on\"."}
+				"That tab then shows an error page at localhost. That is right, Microsoft ends this sign-in there: copy the whole address of that tab, go back to the page of the move and press \"Paste the address\"."}
 		case v.Code != nil:
 			step("Enter the code at Microsoft and sign in as an administrator. The platform goes on by itself.", "")
 			m.Steps = []string{fmt.Sprintf("Open %s and enter the code %s. %s", v.Code.URL, v.Code.Code, codeLasts(v.Code.Expires.Sub(s.now()))),
