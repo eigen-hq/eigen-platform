@@ -75,3 +75,13 @@ test("a sheet opened by its address closes at once, and opens again by the same 
   await page.waitForTimeout(400);
   await expect(sheet(page)).toHaveCount(0);
 });
+
+test("the strip's Back stays in the console after the browser's", async ({ page }) => {
+  await page.goto("/security");
+  await page.getByRole("navigation").getByRole("link", { name: "Team" }).click();
+  await expect.poll(() => path(page)).toBe("/team");
+  await page.goBack();
+  await expect.poll(() => path(page)).toBe("/security");
+  await page.getByRole("button", { name: /^Back/ }).first().click();
+  await expect.poll(() => path(page)).toBe("/all");
+});

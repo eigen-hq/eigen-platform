@@ -80,7 +80,9 @@
   // Where one came from in the console; opened by a link, the page above this one.
   function back() {
     const { section, rest } = route(path);
-    if (moved > 1) return ((moved -= 2), history.back());
+    // The browser knows whether a page of the console lies behind; one that does not say counts by the pages seen.
+    const behind = (window as { navigation?: { canGoBack: boolean } }).navigation?.canGoBack ?? moved > 1;
+    if (behind) return ((moved -= 2), history.back());
     history.pushState(null, "", rest ? section : "/all");
     dispatchEvent(new PopStateEvent("popstate"));
   }
