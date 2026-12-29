@@ -76,6 +76,9 @@ Approve all ${word(bulk.length)}
 Good. I take ${list.length === 2 ? "both" : `all ${word(list.length)}`} one after the other.
   Gut. Ich mache ${list.length === 2 ? "beide" : `alle ${word(list.length)}`} nacheinander.
 
+Planned
+  Geplant
+
 What agents changed
   Was Agenten geändert haben
 
@@ -154,11 +157,11 @@ What went wrong this week?
 Who made it
   Wer es geändert hat
 
+What was changed, by day and by whom
+  Was geändert wurde, nach Tag und wer es war
+
 Area
   Bereich
-
-Planned
-  Geplant
 
 {shownPlans.length - few.length} more planned
   {shownPlans.length - few.length} weitere geplant
@@ -169,8 +172,8 @@ Nothing here matches.
 Nothing changed in the last seven days.
   In den letzten sieben Tagen hat sich nichts geändert.
 
-Show every day
-  Alle Tage zeigen
+Show everything
+  Alles zeigen
 
 Show the whole week
   Ganze Woche zeigen

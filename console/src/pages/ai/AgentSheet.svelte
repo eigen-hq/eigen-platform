@@ -22,8 +22,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
-  import Points from "../../ds/viz/Points.svelte";
-  import WeekClock from "../../ds/viz/WeekClock.svelte";
+  import WeekGrid from "../../ds/viz/WeekGrid.svelte";
   import Learn from "../me/Learn.svelte";
   import { learning } from "../me/learning.svelte";
   import AgentForm from "./AgentForm.svelte";
@@ -46,12 +45,12 @@
   }: { agent: Agent; status: { word: string; tone: string }; tasks: Task[]; changes: Change[]; appTitle: (app: string) => string; onclose: () => void; onsaved: (a: Agent) => void } = $props();
   const title = $derived(`${cap(agent.name)} agent`);
 
-  // Its week: each finished task at its hour; a day narrows the list to it.
+  // Its week: how many it finished each day; a day narrows the list to it.
   const mine = $derived(tasks.filter((x) => isOf(agent, x) && x.finishedAt && inWeek(x.finishedAt)).sort((a, b) => when(b).localeCompare(when(a))));
   const done = $derived(mine.filter((x) => x.phase === "Succeeded").length);
   const bad = $derived(mine.filter(missed).length);
   let picked = $state("");
-  const clock = $derived(daysOf(mine.map((x) => ({ createdAt: when(x), requester: { kind: "Agent" }, x })), () => true, (m) => line(m.x, appTitle(m.x.app))));
+  const clock = $derived(daysOf(mine.map((x) => ({ createdAt: when(x), x }))));
   const onDay = $derived(picked ? mine.filter((x) => new Date(when(x)).toDateString() === picked) : []);
   const slips = $derived(thisWeek(changes.filter((c) => c.requester.kind === "Agent" && c.requester.name === agent.name)).flatMap((c) => { const o = oops(c, changes, tasks, appTitle(c.app)); return o ? [{ c, o }] : []; }));
   let allSlips = $state(false);
@@ -116,7 +115,7 @@
 
     <section>
       <h3>{mine.length ? `${Word(done)} done this week${bad ? `, ${bad} not finished` : ""}` : "Nothing finished this week"}</h3>
-      {#if mine.length}<div class="clock"><WeekClock days={clock} {picked} onpick={(k) => (picked = k)} unit="task" /></div>{/if}
+      {#if mine.length}<WeekGrid cols={clock} rows={[{ key: "tasks", icon: "check", name: "Tasks", cells: clock.map((d) => ({ n: d.items.length, bad: d.items.filter((i) => missed(i.x)).length })) }]} col={picked} onpick={(_, c) => (picked = c)} label="What it finished, by day" />{/if}
       {#if picked}
         <ul class="day">{#each onDay as x (x.name)}<li><a href="/agents/{encodeURIComponent(x.name)}">{line(x, appTitle(x.app))}</a><time class:warn={missed(x)}>{missed(x) ? "Could not finish" : ago(when(x))}</time></li>{:else}<li class="small">Nothing that day.</li>{/each}</ul>
       {/if}
@@ -167,7 +166,7 @@
       {:else}
         <div class="how">
           <div class="md">{#if model}<AppIcon title={pretty(model)} mark={mark(modelLogo(bare(model)))} size={36} />{/if}<span>{agent.model === "fast" ? "Fast model" : agent.model ? "Its own model" : "Usual model"}</span><b>{model ? pretty(model) : "Not set"}</b></div>
-          <div><span>Tasks at once</span><b class="at"><i>{agent.maxTasks ?? 3}</i><span class="pt" style:width="{Math.min(agent.maxTasks ?? 3, 10) * 15}px"><Points of={Array.from({ length: Math.min(agent.maxTasks ?? 3, 10) }, () => 1)} on={99} height={14} /></span></b></div>
+          <div><span>Tasks at once</span><b>{agent.maxTasks ?? 3}</b></div>
           <div><span>Tools</span><b>{agent.allTools?.length ? `${toolsOn} of ${agent.allTools.length}` : "None"}</b>{#if agent.allTools?.length}<Bar pct={(toolsOn / agent.allTools.length) * 100} label="{toolsOn} of {agent.allTools.length} tools on" />{/if}</div>
           <div class="full"><span>Told in every task</span><b>{agent.instructions.trim() || "Nothing yet"}</b></div>
         </div>
@@ -206,9 +205,6 @@
     background: var(--bg-page);
     font-size: var(--t-cap);
     font-weight: 500;
-  }
-  .clock :global(.wkp) {
-    margin-top: 0;
   }
   .day {
     margin: var(--s3) 0 0;

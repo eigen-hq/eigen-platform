@@ -3,7 +3,7 @@
   // day, the night with its moon and stars where it is quiet (E-587), and two handles to pull the quiet hours by. The arrow keys move a
   // handle too.
   import { hh, quiet } from "../../lib/soul";
-  import Moon from "../../ds/viz/Moon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let {
     from = $bindable(),
@@ -38,7 +38,7 @@
   <div class="sky">
     {#each calm as [a, b] (a)}<i class="q" style:left={pc(a)} style:width={pc(b - a)}></i>{/each}
     <span class="s sun" class:dim={calm.some(([a, b]) => a <= 12 && b > 12)}></span>
-    <span class="s m1"><Moon state="ok" size={small ? 18 : 24} /></span>
+    <span class="s m1"><Icon name="moon" size={small ? 18 : 24} /></span>
     {#if now !== undefined}<i class="n" style:left={pc(now)} title="Now, {hh(now)}"></i>{/if}
     {#if calm.length || held}
       {@render handle("Quiet from", from, (h) => (from = h))}

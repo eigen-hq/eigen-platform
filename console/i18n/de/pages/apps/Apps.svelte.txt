@@ -94,8 +94,8 @@ Icons
 List
   Liste
 
-People in 30 days
-  Nutzung in 30 Tagen
+Who uses what
+  Wer nutzt was
 
 ${idle} hardly used
   ${idle} kaum genutzt

@@ -1,7 +1,7 @@
 <script lang="ts">
-  // How full something is, in a row, as a string of lights (E-587): as many
-  // are lit as it is full, and it stands still, so a list of them is calm.
-  // A mark says where it usually is.
+  // How full something is, in a row: a bar as everyone knows it (E-1690), in
+  // the light of the gradient (E-587). It stands still, so a list of them is
+  // calm. A mark says where it usually is.
   let { pct, bad = false, warn = false, mark, label }: { pct: number; bad?: boolean; warn?: boolean; /** Where it usually is, 0 to 100. */ mark?: number; label: string } = $props();
   const full = $derived(Math.min(100, Math.max(0, pct)));
 </script>
@@ -13,28 +13,22 @@
 
 <style>
   .vb {
-    --dot: radial-gradient(circle at 4.5px 50%, #000 2.4px, transparent 3px) 0 0 / 9px 100%;
     --ramp: linear-gradient(90deg, var(--ink), var(--ink));
     --halo: transparent;
     position: relative;
     container-type: inline-size;
-    width: round(down, 100%, 9px);
-    height: 12px;
-  }
-  /* What is not lit yet. */
-  .vb::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: color-mix(in oklch, var(--ink) 15%, transparent);
-    mask: var(--dot);
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background: color-mix(in oklch, var(--ink) 10%, transparent);
   }
   i {
     position: absolute;
     inset: 0 auto 0 0;
-    width: max(9px, round(var(--f), 9px));
-    max-width: 100%;
-    filter: drop-shadow(0 0 3px var(--halo));
+    width: max(8px, var(--f));
+    overflow: hidden;
+    border-radius: 4px;
+    box-shadow: 0 0 8px -1px var(--halo);
     animation: lit 0.9s 0.2s var(--ease) both;
   }
   i::before {
@@ -42,15 +36,14 @@
     position: absolute;
     inset: 0;
     background: var(--ramp) 0 0 / 100cqw 100%;
-    mask: var(--dot);
   }
   .none {
     display: none;
   }
   em {
     position: absolute;
-    top: -1px;
-    bottom: -1px;
+    top: -3px;
+    bottom: -3px;
     width: 2px;
     margin-left: -1px;
     border-radius: 1px;

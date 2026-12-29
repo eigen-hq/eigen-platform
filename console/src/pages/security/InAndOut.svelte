@@ -89,7 +89,7 @@
   const ported = $derived((b?.apps ?? []).filter(skipped));
   const unused = $derived((b?.apps ?? []).filter((a) => !a.kind && a.wayIn !== "none" && a.signedIn && !a.signedIn.length).length);
   const sortedApps = $derived(b ? doors(b) : []);
-  const times = (n: number) => `${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en")}x`;
+  const times = (n: number) => `${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en")} ${n === 1 ? "time" : "times"}`;
   // The exits the platform names itself, after their kind: the label says it already.
   const NAMED: BExit["kind"][] = ["backup", "mail", "web"];
   const waySub = (k: { kind: BExit["kind"]; es: BExit[] }) => (k.es.every((e) => e.encrypted) ? "encrypted" : k.es.length > 1 ? plural(k.es.length, "way") : NAMED.includes(k.kind) ? "" : k.es[0]!.name);

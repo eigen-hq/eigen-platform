@@ -23,6 +23,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Anatomy from "../../ds/viz/Anatomy.svelte";
+  import Bar from "../../ds/viz/Bar.svelte";
   import Laptop from "../../ds/viz/Laptop.svelte";
   import type { PageProps } from "../page";
   import AddDevice from "./AddDevice.svelte";
@@ -231,7 +232,7 @@
           <div class="lens" role="group" aria-label="Show whose computer is">
             {#each asked as a (a.key)}
               <button type="button" class="q" class:on={lens === a.key} aria-pressed={lens === a.key} onclick={() => (lens = lens === a.key ? "" : a.key)}>
-                <span class="beads" aria-hidden="true">{#each sorted.filter(speaks).slice(0, 24) as x (x.id)}<i class={signs(x).find((s) => s.key === a.key)?.tone}></i>{/each}</span>
+                <span class="q-b"><Bar pct={(a.ok / Math.max(1, a.of)) * 100} warn={a.warn > 0} label="" /></span>
                 <span><b>{a.label}</b><small class:warn={a.warn > 0}>{a.ok === a.of ? (a.of === 1 ? "yes" : `all ${a.of}`) : `${a.ok} of ${a.of}`}</small></span>
               </button>
             {/each}
@@ -484,25 +485,8 @@
   .q small.warn {
     color: var(--warn-ink);
   }
-  .beads {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 4px;
-  }
-  .beads i {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ok);
-  }
-  .beads .warn {
-    background: var(--warn);
-    box-shadow: 0 0 8px color-mix(in oklch, var(--warn) 60%, transparent);
-  }
-  .beads .open {
-    background: none;
-    box-shadow: inset 0 0 0 1.5px var(--hl3);
+  .q-b {
+    flex: 0 1 120px;
   }
   .desk {
     display: grid;

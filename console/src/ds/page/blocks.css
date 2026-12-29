@@ -3,6 +3,8 @@
    page; the band where the agent answers in place. Pages compose these
    classes through the components in ds/page; a new look changes them
    here, never in a page. */
+/* No button ever shows the browser's own edge or font, wherever it stands. */
+:where(button){font:inherit;color:inherit;border:0;cursor:pointer}
 .seg2{display:inline-flex;flex-wrap:wrap;max-width:100%;background:var(--raised);border-radius:var(--r-pill);padding:2px;font-size:var(--t-micro);font-weight:500}.seg2>span{padding:1px 8px;border-radius:var(--r-pill);color:var(--mute);cursor:pointer}.seg2>span.on{background:var(--ink);color:var(--bg-page)}
 .mt{width:24px;height:24px;border-radius:var(--r-sm);background:var(--c);display:grid;place-items:center;color:#fff}.mt svg{width:14px;height:14px;fill:#fff}
 .mt.neu{background:var(--accent-soft);color:var(--accent-ink)}.mt.neu svg{fill:none}
@@ -30,10 +32,6 @@
 .prow:has(>.tr):not(.ln)>:nth-child(2){flex:1 1 150px}
 .prow .tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .prow time{font-size:var(--t-cap);color:var(--mute);font-variant-numeric:tabular-nums}
-.stp{display:inline-flex;align-items:center;gap:2px;background:var(--bg-page);border-radius:var(--r-pill);padding:2px}
-.stp button{width:calc(var(--h-b) - 4px);height:calc(var(--h-b) - 4px);border-radius:50%;background:transparent;font-size:var(--t-lead);line-height:1;display:grid;place-items:center;padding:0}
-.stp button:hover{background:var(--tint2)}.stp button[aria-disabled=true]{opacity:.3;cursor:default;background:transparent}
-.stp b{min-width:60px;text-align:center;font-size:var(--t-sm);font-weight:600;font-variant-numeric:tabular-nums;padding:0 4px;white-space:nowrap}
 .pline0{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 8px}
 .pline0 .cap2{font-size:var(--t-cap);margin:0 auto 0 0}.pline0 .cap2+.cap2{margin:0}.cap2.badc{color:var(--bad);font-weight:500}
 .prow+.pline0{padding-top:4px}
@@ -75,12 +73,11 @@
 .dask.open .tk{max-width:760px}.dask.open .da-h small{max-width:none}
 .dask .tk-sug{order:2}.dask .tk-in,.dask .tk-opt{order:3}
 .dask .blk{background:var(--bg-page)}.dask .bw{--surface:var(--pg0);--bg-page:var(--sf0)}
-.ap-f{margin-top:var(--s3);font-size:var(--t-sm)}
-.ap-t{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-.ap-t div{background:var(--bg-page);border-radius:var(--r-md);padding:12px 12px;display:grid;align-content:start;gap:2px;min-width:0}.ap-t b{overflow-wrap:anywhere}
-.ap-t span{font-size:var(--t-micro);color:var(--mute)}.ap-t b{font-size:var(--t-sm);font-weight:600;font-variant-numeric:tabular-nums}
+/* What a technician looks up: names beside their values in one panel, two such columns where there is room. */
+.ap-t{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 var(--s8);margin-top:var(--s3);padding:var(--s2) var(--s4);border-radius:var(--r-md);background:var(--bg-page)}
+.ap-t div{display:grid;grid-template-columns:minmax(96px,132px) minmax(0,1fr);gap:var(--s3);align-items:baseline;min-width:0;padding:9px 0;box-shadow:0 1px 0 var(--hl)}
+.ap-t span{font-size:var(--t-cap);line-height:1.4;color:var(--mute);overflow-wrap:anywhere}.ap-t b{font-size:var(--t-sm);font-weight:500;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ds-b.first{margin-top:0}
-.dsec>.ap-t{grid-template-columns:repeat(4,minmax(0,1fr))}
 .dsec .seg2{font-size:var(--t-cap);padding:4px;background:var(--bg-page)}.dsec .seg2>span{padding:4px 12px;white-space:nowrap}
 @media (pointer:coarse){.seg2>span,.dsec .seg2>span,.dh .seg2>span{padding:7px 12px}}
 .dwrap.dtop{margin-top:var(--s8)}
@@ -96,7 +93,6 @@
 .lg-d{font-size:var(--t-micro);font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:var(--tr-c);padding:var(--s4) 0 6px;border-bottom:1px solid var(--hl)}
 .lg-d+.prow{border-top:0}
 .lg-m{margin-top:var(--s3)!important}
-.dgrid .dsec>.ap-t{grid-template-columns:repeat(2,minmax(0,1fr))}
 .st-ch{max-width:600px;justify-self:end;width:100%}
 .tnav{display:flex;align-items:center;gap:var(--s4);min-width:0}
 .tnav .crumb{flex:0 1 auto;min-width:32px;height:40px}.tnav .crumb b{font-size:var(--t-body);letter-spacing:var(--tr-s)}
@@ -139,7 +135,6 @@
   .st-top{grid-template-columns:minmax(0,1fr)}
   .st-ch{justify-self:stretch}
   .dsec.dask{grid-template-columns:minmax(0,1fr)}
-  .dsec>.ap-t{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* A list on a phone (E-1613): lines in one card, and what follows it as lines goes on in the same card. */
 .taplist{grid-column:1 / -1;min-width:0;overflow:hidden;border-radius:var(--r-lg);background:var(--surface)}

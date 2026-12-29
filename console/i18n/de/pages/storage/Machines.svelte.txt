@@ -4,6 +4,9 @@ ${machineName(n.name)} joined.
 ${machineName(here.name)} joined.
   ${machineName(here.name)} ist jetzt dabei.
 
+${machineName(a.actor)} joined
+  ${machineName(a.actor)} ist dazugekommen
+
 processor ${decimal(s.before)} → ${decimal(s.now)} cores
   Prozessor ${decimal(s.before)} → ${decimal(s.now)} Kerne
 

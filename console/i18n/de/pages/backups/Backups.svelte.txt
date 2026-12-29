@@ -268,11 +268,8 @@ adding a place for the backups
 , today
   , heute
 
-Not backed up that night: {told.out.map((a) => a.title || a.name).join(', ')}
-  In dieser Nacht nicht gesichert: {told.out.map((a) => a.title || a.name).join(', ')}
-
-{a.title || a.name}: not backed up that night
-  {a.title || a.name}: in dieser Nacht nicht gesichert
+Restore from this night
+  Aus dieser Nacht wiederherstellen
 
 Each night shows here once the backups have a place.
   Sobald die Backups einen Speicherort haben, siehst du hier jede Nacht.

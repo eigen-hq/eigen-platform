@@ -1,7 +1,7 @@
 ---
 title: "Eine App installieren"
 summary: "Installiere eine App aus dem Katalog mit einem Klick, oder bitte einen Agenten, eine zu finden und zu installieren."
-english: 3a404159c9d0
+english: 1bfaf254731a
 ---
 
 Eine App ist ein Programm, das ihr nutzt, etwa für gemeinsame Dateien, Aufgaben oder Passwörter. Installiere sie aus dem Katalog, und die Plattform betreibt sie für dich.
@@ -57,7 +57,7 @@ Klicke unter Apps, `https://console.{{domain}}/apps`, auf eine App. Ihre Seite s
 - **Version**: was läuft, der Weg zurück zur vorigen und was mit neuen geschieht. Bei einer App, die hier gebaut wird, steht dort **Neueste aus der Quelle holen**.
 - **Stimmt etwas nicht mit** der App? Beschreib es so, wie es dir aufgefallen ist, und der Agent sieht nach.
 - **Personen** (wer sie nutzt und wer darf) und **Backup und Daten**.
-- Alles, was man ab und zu nachsieht oder einstellt, als Zeilen, die den Stand sagen: **So kommt man hinein**, **So ist sie eingerichtet**, **Schutz** und **Daten und Technik**. Klicke auf eine Zeile, um sie zu sehen oder zu ändern. **Was dazugehört** zeichnet die App mit allem, was sie braucht, und den Wegen nach außen.
+- Alles, was man ab und zu nachsieht oder einstellt, jedes mit seinem Stand: **So kommt man hinein** zeichnet den Weg von der Person zur App, **Schutz** ihre Schichten, **Daten und Technik** den Server, auf dem sie läuft, und **So ist sie eingerichtet** den Rest. Klicke auf einen Teil, um ihn zu sehen oder zu ändern. **Was dazugehört** zeichnet die App mit allem, was sie braucht, und den Wegen nach außen.
 - **Wenn du sie nicht mehr brauchst**: pausieren oder entfernen.
 - **Technische Details** am Ende: jeder Container mit Arbeitsspeicher und Log und was die Plattform über die App weiß.
 

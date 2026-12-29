@@ -22,6 +22,15 @@ is out
 undone
   rückgängig gemacht
 
+Back it up
+  Backup
+
+[says] Update
+  Update
+
+Check it, or go back
+  Prüfen, sonst zurück
+
 By themselves
   Von selbst
 
@@ -81,9 +90,6 @@ Versions ›
 
 Its versions, oldest first
   Ihre Versionen, die älteste zuerst
-
-Backed up before
-  Vorher gesichert
 
 version ${s.newer} from the catalog, from the console
   Version ${s.newer} aus dem Katalog, in der Console gewählt
