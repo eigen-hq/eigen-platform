@@ -2652,7 +2652,7 @@ export function cell(now: number, domain: string): Cell {
     events,
     security: { dormantAfterDays: 30, admins: ["anna", "jonas"], adminScripts: ["nightly-export"], noSecondFactor: ["lea", "paul"], dormant: ["tom"] },
     loginPolicy: { secondFactorRequired: true, passwordMinLength: 12 },
-    // Off until an admin turns it on (E-359).
+    // On until an admin turns it off (E-359, E-1614).
     webAccess: { enabled: true },
     roundsEvery: "week",
     offers: {

@@ -13,8 +13,8 @@ The search on the web does not answer
 The agents may not go online here
   Die Agenten dürfen hier nicht ins Internet
 
-It is off until an admin switches it on: what they search for then leaves the cell.
-  Das ist aus, bis ein Admin es einschaltet. Wonach sie suchen, verlässt dann die Plattform.
+An admin switched it off: what they search for leaves the cell.
+  Ein Admin hat das ausgeschaltet. Wonach sie suchen, verlässt die Plattform.
 
 Offer to switch it on, and say what you would look up.
   =
