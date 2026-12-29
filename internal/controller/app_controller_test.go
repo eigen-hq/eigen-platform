@@ -262,6 +262,8 @@ func (m hasty) Add(r manager.Runnable) error {
 	if do := reflect.ValueOf(r).Elem().FieldByName("Do"); do.IsValid() {
 		pass := do.Interface().(reconcile.Reconciler)
 		do.Set(reflect.ValueOf(reconcile.Reconciler(reconcile.Func(func(ctx context.Context, req reconcile.Request) (reconcile.Result, error) {
+			gating.RLock()
+			defer gating.RUnlock()
 			res, err := pass.Reconcile(ctx, req)
 			if res.RequeueAfter <= 10*time.Second {
 				res.RequeueAfter /= 20
@@ -270,6 +272,22 @@ func (m hasty) Add(r manager.Runnable) error {
 		}))))
 	}
 	return m.Manager.Add(r)
+}
+
+// gating lets no controller of these tests look while a test changes GateImage,
+// which they read.
+var gating sync.RWMutex
+
+// gate gives the operator a gate image for the length of a test.
+func gate(t *testing.T) {
+	set := func(image string) (was string) {
+		gating.Lock()
+		defer gating.Unlock()
+		was, GateImage = GateImage, image
+		return was
+	}
+	was := set("busybox:gate")
+	t.Cleanup(func() { set(was) })
 }
 
 // misfilled is where the placeholders the operator had a value for were not

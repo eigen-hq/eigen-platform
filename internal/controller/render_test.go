@@ -937,9 +937,7 @@ func TestVolumesWritableByImageUser(t *testing.T) {
 // policy hold (E-387) and its own database and cache answer (E-1236); the gate
 // itself runs as nobody. One that has neither keeps the gate it had.
 func TestNetworkGate(t *testing.T) {
-	was := GateImage
-	GateImage = "busybox:gate"
-	t.Cleanup(func() { GateImage = was })
+	gate(t)
 	for name, c := range map[string]struct {
 		needs cellv1.Needs
 		waits []string

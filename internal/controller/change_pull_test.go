@@ -21,9 +21,7 @@ import (
 // goes wrong with it stops no change (E-1052).
 func TestImagesComeBeforeTheAppStops(t *testing.T) {
 	ctx := context.Background()
-	was := GateImage
-	GateImage = "busybox:gate"
-	t.Cleanup(func() { GateImage = was })
+	gate(t)
 	start := time.Date(2026, 12, 25, 2, 0, 0, 0, time.UTC)
 	spec := cellv1.AppSpec{Title: "Shop", Version: "1", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "x/shop", Tag: "v{{ .app.version }}",
 		Env:        []corev1.EnvVar{{Name: "DB", Value: "{{ .database.host }}"}},
