@@ -207,7 +207,7 @@ platform-image: ## Build the platform image for amd64 and arm64 and push it as P
 db-test: ## The platform's queries on a real PostgreSQL, and what agents ask an app's MariaDB or MySQL (Docker, 1 min; RUN=TestDBActions)
 	test/db.sh $(if $(RUN),'$(RUN)')
 
-live-test: ## The clients of Keycloak, the mail server and the backup gateway against the real ones (Docker, 1 min; RUN=TestLiveShared)
+live-test: ## The clients of Keycloak, the mail server, the backup gateway and the metrics store against the real ones (Docker, 1 min; RUN=TestLiveShared)
 	test/live.sh $(if $(RUN),-run '$(RUN)')
 
 LIMACTL := $(BIN)/lima/bin/limactl

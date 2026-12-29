@@ -92,6 +92,10 @@ type Result struct {
 	// Hold: the check is between its clear and its raise level. It keeps
 	// a warning that is open and opens none (Track, E-260).
 	Hold bool `json:"-"`
+	// Ahead: nothing is wrong yet, the warning says what comes at today's
+	// pace. Paces swing, so one that is back soon after its diagnosis is no
+	// news until it lasts (E-1253).
+	Ahead bool `json:"-"`
 	// Notify: no rule solves the warning. Once it lasted its Grace, the
 	// operator hands it to the ops agent, once per cause (E-260, E-460).
 	Notify bool `json:"-"`

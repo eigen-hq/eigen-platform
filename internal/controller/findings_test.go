@@ -112,6 +112,65 @@ func TestFindingsOpenOneTaskPerCause(t *testing.T) {
 	}
 }
 
+// A forecast that comes and goes is looked into once (E-1253, found on the
+// test cell, where the same disk woke an agent twice within 45 minutes): back
+// within the week it waits, unless it is worse, lasts a day, or its diagnosis
+// came to nothing.
+func TestForecastBackSoonWakesNobody(t *testing.T) {
+	ctx := context.Background()
+	start := time.Now().UTC().Truncate(time.Second)
+	for name, c := range map[string]struct {
+		back, lasts  time.Duration
+		level, tasks int
+		phase        cellv1.RunPhase
+		broken       bool
+	}{
+		"back after 45 minutes":              {back: 45 * time.Minute, lasts: time.Hour, tasks: 1},
+		"back the next day":                  {back: 26 * time.Hour, lasts: 10 * time.Hour, tasks: 1},
+		"back and worse":                     {back: 45 * time.Minute, level: 2, tasks: 2},
+		"back and it lasts":                  {back: 45 * time.Minute, lasts: 24 * time.Hour, tasks: 2},
+		"back after more than a week":        {back: 8 * 24 * time.Hour, tasks: 2},
+		"back after a diagnosis that failed": {back: 45 * time.Minute, phase: cellv1.RunFailed, tasks: 2},
+		"back, and no forecast":              {back: 45 * time.Minute, broken: true, tasks: 2},
+	} {
+		c0 := fakeClient()
+		h := &HealthChecker{Client: c0, Reader: c0}
+		hand := func(level int, since, now time.Time) []cellv1.Task {
+			t.Helper()
+			f := warning("disk/m1", health.Machine, "m1", since)
+			f.Level, f.Ahead = level, !c.broken
+			st := health.Status{State: health.StateOK, Findings: []health.Finding{f}}
+			var l cellv1.TaskList
+			if _, err := h.handOver(ctx, &st, now); err != nil {
+				t.Fatal(err)
+			}
+			if err := c0.List(ctx, &l); err != nil {
+				t.Fatal(err)
+			}
+			return l.Items
+		}
+		first := hand(1, start, start)
+		if len(first) != 1 {
+			t.Fatalf("%s: %d tasks for a new one", name, len(first))
+		}
+		first[0].CreationTimestamp = metav1.NewTime(start)
+		if err := c0.Update(ctx, &first[0]); err != nil {
+			t.Fatal(err)
+		}
+		first[0].Status.Phase = cellv1.RunSucceeded
+		if c.phase != "" {
+			first[0].Status.Phase = c.phase
+		}
+		if err := c0.Status().Update(ctx, &first[0]); err != nil {
+			t.Fatal(err)
+		}
+		back := start.Add(c.back)
+		if n := len(hand(max(1, c.level), back, back.Add(c.lasts))); n != c.tasks {
+			t.Errorf("%s: %d tasks, want %d", name, n, c.tasks)
+		}
+	}
+}
+
 // The mail of a warning's task waits for the agent: it goes out once, when
 // something needs a person, and not at all for what the agent solved
 // (E-460).

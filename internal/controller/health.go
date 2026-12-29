@@ -436,8 +436,9 @@ func ofIncident(t *cellv1.Task, since time.Time) bool {
 // (WarningReconciler) is the only one. A warning of an app joins the app's
 // current incident; one of the cell joins the task the same cause (causeOf)
 // had within the day. While the cell is degraded the incident's task covers
-// its layers: a warning of theirs that outlasts it is handed over then. It
-// says whether it changed st.
+// its layers: a warning of theirs that outlasts it is handed over then. A
+// forecast that is back within a week of its diagnosis, no worse, gets another
+// only once it lasts a day (E-1253). It says whether it changed st.
 func (h *HealthChecker) handOver(ctx context.Context, st *health.Status, now time.Time) (bool, error) {
 	var tasks *cellv1.TaskList
 	var errs []error
@@ -463,6 +464,9 @@ func (h *HealthChecker) handOver(ctx context.Context, st *health.Status, now tim
 			continue
 		}
 		if f.Layer != health.App && st.State == health.StateDegraded {
+			continue
+		}
+		if f.Ahead && now.Sub(f.Since) < stillOpen && lookedInto(tasks, *f, now) {
 			continue
 		}
 		// A backup that fails while the target itself does is the target's
@@ -596,7 +600,7 @@ func (h *HealthChecker) taskOf(ctx context.Context, tasks *cellv1.TaskList, st *
 			strings.Join(detail, "\n")+"\n\ncellHealth has the finding as it is now.", "")
 		fresh.Annotations[cellv1.AnnotationFinding] = f.ID
 	}
-	at := map[string]string{WarningAnnotation: f.ID, WarningAtAnnotation: now.UTC().Format(time.RFC3339)}
+	at := map[string]string{WarningAnnotation: f.ID, WarningAtAnnotation: now.UTC().Format(time.RFC3339), WarningLevelAnnotation: strconv.Itoa(f.Level)}
 	if task != nil {
 		return task.Name, annotateAll(ctx, h.Client, task, at)
 	}
@@ -629,12 +633,24 @@ func causeOf(id string) string {
 const platformBackups = "platform-db-backup"
 
 // The annotations of a diagnose task a warning opened or joined (E-260):
-// the last such warning and when it joined. The app's own health that fails
-// after is the same outage.
+// the last such warning, when it joined and how bad it was then. The app's own
+// health that fails after is the same outage.
 const (
-	WarningAnnotation   = "cell.internal/warning"
-	WarningAtAnnotation = "cell.internal/warning-at"
+	WarningAnnotation      = "cell.internal/warning"
+	WarningAtAnnotation    = "cell.internal/warning-at"
+	WarningLevelAnnotation = "cell.internal/warning-level"
 )
+
+// lookedInto tells whether an agent ended its look at warning f within the
+// week, when it was as bad as now: a forecast that comes and goes since then
+// is what the agent already spoke of (E-1253).
+func lookedInto(tasks *cellv1.TaskList, f health.Finding, now time.Time) bool {
+	return slices.ContainsFunc(tasks.Items, func(t cellv1.Task) bool {
+		level, err := strconv.Atoi(t.Annotations[WarningLevelAnnotation])
+		return err == nil && level >= f.Level && t.Annotations[WarningAnnotation] == f.ID &&
+			t.Status.Phase == cellv1.RunSucceeded && now.Sub(t.CreationTimestamp.Time) <= health.RemindAfter
+	})
+}
 
 // incidentOf is the diagnose task of app's current incident, and the cause
 // a new one gets. While the app's health fails, it is the task the app's

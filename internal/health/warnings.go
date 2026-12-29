@@ -516,7 +516,7 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 			detail += "; " + parts
 		}
 		out = append(out, Result{ID: DiskFinding(n.GetName()), Layer: Machine, Component: n.GetName(), Severity: Warn, Level: diskLevel(float64(used) / float64(size)),
-			Detail: detail, Hold: !short, Notify: true, Grace: diskGrace})
+			Detail: detail, Hold: !short, Notify: true, Grace: diskGrace, Ahead: float64(used)/float64(size) < diskRaise})
 	}
 	return out
 }

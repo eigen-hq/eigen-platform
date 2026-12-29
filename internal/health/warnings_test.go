@@ -379,8 +379,8 @@ func TestSystemWarnings(t *testing.T) {
 }
 
 // The growth is the lower of the last 6 and 24 hours, a day's worth; busy
-// days do not count where two weeks say otherwise, unless the disk is nearly
-// full as it goes now (E-1467).
+// days do not count where the week says otherwise, unless the disk is nearly
+// full as it goes now (E-1467, E-1253). TestLiveDiskGrowth asks the real store.
 func TestDiskGrowth(t *testing.T) {
 	for _, c := range []struct {
 		name, usual, room string
@@ -389,6 +389,7 @@ func TestDiskGrowth(t *testing.T) {
 		{"a new machine", "", "1e9", 864000},
 		{"busy days", "2", "1e9", 172800},
 		{"busy days on a disk that is nearly full", "2", "1.7e6", 864000},
+		{"busy days, and nobody knows what is left", "2", "", 172800},
 		{"quieter than usual", "50", "1e9", 864000},
 	} {
 		q := func(context.Context, string) ([]cell.Series, error) {

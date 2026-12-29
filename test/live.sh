@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The clients of Keycloak, the mail server, its malware scanner and the backup gateway against the
-# real ones, at the versions and with the settings a cell runs them with, in throwaway containers
+# The clients of Keycloak, the mail server, its malware scanner, the backup gateway and the metrics
+# store against the real ones, at the versions and with the settings a cell runs them with, in throwaway containers
 # (Docker, 2 min):
 #   test/live.sh [go test flags, such as -run TestLiveShared or -cover]
 # Unit tests against stand-ins only show what we think these services answer.
@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 WORK=$(mktemp -d)
-NAMES="cell-live-identity cell-live-identity-db cell-live-mail cell-live-clamd cell-live-s3"
+NAMES="cell-live-identity cell-live-identity-db cell-live-mail cell-live-clamd cell-live-s3 cell-live-metrics"
 gone() { docker rm -f -v $NAMES >/dev/null 2>&1 || true; docker network rm cell-live >/dev/null 2>&1 || true; }
 cleanup() { [ -n "${KEEP:-}" ] || gone; rm -rf "$WORK"; }
 trap cleanup EXIT
@@ -43,7 +43,10 @@ docker run -d --name cell-live-clamd -p 127.0.0.1:25441:3310 --tmpfs /tmp:mode=1
   --entrypoint clamd "$(loaded "${CLAMAV_IMAGE:-$(pinned clamav/clamav-debian)}")" --config-file=/settings/clamd.conf >/dev/null
 docker run -d --name cell-live-s3 -p 127.0.0.1:25438:8080 "$(loaded "${RCLONE_IMAGE:-$(pinned rclone/rclone)}")" \
   serve s3 /tmp --addr :8080 --auth-key cell-exports,s3cret >/dev/null
+docker run -d --name cell-live-metrics -p 127.0.0.1:25444:8428 "$(loaded "${METRICS_IMAGE:-$(pinned victoriametrics/victoria-metrics)}")" \
+  "$(grep -o -m1 'retentionPeriod=.*' deploy/base/metrics.yaml | sed 's/^/-/')" >/dev/null
 up cell-live-s3 http://127.0.0.1:25438/
+up cell-live-metrics http://127.0.0.1:25444/health
 up cell-live-mail http://127.0.0.1:25434/
 up cell-live-identity http://127.0.0.1:25433/realms/cell -f
 
@@ -53,8 +56,8 @@ here=host.docker.internal
 [ "$(uname)" != Linux ] || here=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}' cell-live-mail)
 export STALWART_TEST_APPS=127.0.0.1:25439 STALWART_TEST_OWN=127.0.0.1:25440 STALWART_TEST_CLAMD=127.0.0.1:25441 \
   STALWART_TEST_RELAY=$here:25442 STALWART_TEST_SCANNER=$here:25443 STALWART_TEST_ISSUER_HOST=$here STALWART_TEST_RESTART='docker restart cell-live-mail'
-export KEYCLOAK_TEST_URL=http://127.0.0.1:25433 KEYCLOAK_TEST_SECRET=throwaway S3_TEST_URL=http://127.0.0.1:25438 \
+export KEYCLOAK_TEST_URL=http://127.0.0.1:25433 KEYCLOAK_TEST_SECRET=throwaway S3_TEST_URL=http://127.0.0.1:25438 METRICS_TEST_URL=http://127.0.0.1:25444 \
   KEYCLOAK_TEST_RESTART_DATABASE="docker restart -t 5 cell-live-identity-db && timeout 60 sh -c '$answers'" \
   STALWART_TEST_URL=http://127.0.0.1:25434 STALWART_TEST_PASSWORD=throwaway STALWART_TEST_SMTP=127.0.0.1:25435 \
   STALWART_TEST_MX=127.0.0.1:25436 STALWART_TEST_SMTP25=127.0.0.1:25436 STALWART_TEST_IMAP=127.0.0.1:25437 NO_PROXY="127.0.0.1,${NO_PROXY:-}"
-go test -count=1 "$@" ./internal/keycloak ./internal/stalwart ./internal/s3
+go test -count=1 "$@" ./internal/keycloak ./internal/stalwart ./internal/s3 ./internal/health
