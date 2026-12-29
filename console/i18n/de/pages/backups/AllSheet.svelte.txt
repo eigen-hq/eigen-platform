@@ -82,8 +82,8 @@ Back up every app
 Back up ${plural(chosen.length, "app")}
   ${plural(chosen.length, "App|Apps")} sichern
 
-{live ? `Backing up ${plural(batchRows.length, "app")}: ${tally("ok")} done, ${live} running` : bad ? `${bad} of ${batchRows.length} backups failed` : `${plural(batchRows.length, "app")} backed up`}, started {ago(batchRows[0]!.createdAt)}.
-  {live ? `${plural(batchRows.length, "App wird|Apps werden")} gesichert: ${tally("ok")} fertig, ${live} ${live === 1 ? "läuft" : "laufen"}` : bad ? `${bad} von ${batchRows.length} Backups ${bad === 1 ? "hat" : "haben"} nicht geklappt` : `${plural(batchRows.length, "App|Apps")} gesichert`} (gestartet {ago(batchRows[0]!.createdAt)}).
+{live ? `Backing up ${plural(batchRows.length, "app")}: ${tally("ok")} done` : bad ? `${bad} of ${batchRows.length} backups failed` : `${plural(batchRows.length, "app")} backed up`}, started {ago(batchRows[0]!.createdAt)}.
+  {live ? `${plural(batchRows.length, "App wird|Apps werden")} gesichert: ${tally("ok")} fertig` : bad ? `${bad} von ${batchRows.length} Backups ${bad === 1 ? "hat" : "haben"} nicht geklappt` : `${plural(batchRows.length, "App|Apps")} gesichert`} (gestartet {ago(batchRows[0]!.createdAt)}).
 
 [note] failed
   fehlgeschlagen

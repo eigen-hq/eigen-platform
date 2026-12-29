@@ -13,9 +13,9 @@ Take a backup by hand before something risky: a big update, a move to another ma
 
 1. Open Backups, `https://console.{{domain}}/backups`, press **Every backup and setting** under **Copies**, and press **Back up now**.
 2. Untick the apps you do not need. All of them are ticked at first.
-3. Start it. The apps keep running while they are copied.
+3. Start it. The apps are copied one after the other and keep running.
 
-Result: the page shows one line per app, running, done or failed with why, for a day.
+Result: the page shows one line per app, waiting, running, done or failed with why, for a day.
 
 Tip: on an app's own page, **Back up now** backs up only that app.
 

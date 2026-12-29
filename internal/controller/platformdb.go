@@ -475,7 +475,8 @@ func (p *PlatformDB) ensureDaily(ctx context.Context, rd client.Reader, db platf
 }
 
 // pruneRecords deletes a database's Backup records older than the
-// retention; barman keeps the archive itself.
+// retention; barman keeps the archive itself. So goes one that never ends: the
+// end of its copy got lost, and no later one would begin (E-1255).
 func (p *PlatformDB) pruneRecords(ctx context.Context, rd client.Reader, db platformDatabase) error {
 	days, err := cell.RetentionDays(ctx, rd)
 	if err != nil {
@@ -488,8 +489,11 @@ func (p *PlatformDB) pruneRecords(ctx context.Context, rd client.Reader, db plat
 	}
 	for i := range list.Items {
 		b := &list.Items[i]
-		if c, _, _ := unstructured.NestedString(b.Object, "spec", "cluster", "name"); c != db.name ||
-			p.now().Sub(b.GetCreationTimestamp().Time) < time.Duration(days+1)*24*time.Hour {
+		keep := time.Duration(days+1) * 24 * time.Hour
+		if phase, _, _ := unstructured.NestedString(b.Object, "status", "phase"); phase == "started" || phase == "running" {
+			keep = copyLimit
+		}
+		if c, _, _ := unstructured.NestedString(b.Object, "spec", "cluster", "name"); c != db.name || p.now().Sub(b.GetCreationTimestamp().Time) < keep {
 			continue
 		}
 		if err := p.Delete(ctx, b); client.IgnoreNotFound(err) != nil {

@@ -39,6 +39,7 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if err := r.Get(ctx, req.NamespacedName, &b); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	r.remember()
 	p := &backupPass{BackupReconciler: r, b: &b, holder: "Backup/" + b.Name}
 	return steps(ctx, p.leave, p.ended, p.load, p.begin, p.before, p.copyDatabase, p.copyVolumes)
 }
@@ -155,6 +156,8 @@ func (p *backupPass) ended(ctx context.Context) (ctrl.Result, error) {
 	if p.b.Status.Phase != cellv1.RunCompleted && p.b.Status.Phase != cellv1.RunFailed {
 		return ctrl.Result{}, errNext
 	}
+	delete(p.began, p.b.UID)
+	delete(p.again, p.b.UID)
 	if err := p.release(ctx); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -222,6 +225,11 @@ func (p *backupPass) begin(ctx context.Context) (ctrl.Result, error) {
 		// Its key only reads its original's backups.
 		return p.fail(ctx, "app "+p.app.Name+" is a copy of "+p.app.Spec.CopyOf.App+": the platform keeps no backups of it")
 	}
+	if why, err := p.turn(ctx); err != nil {
+		return ctrl.Result{}, err
+	} else if why != "" {
+		return p.waits(ctx, why)
+	}
 	// A backup does not run alongside a restore or change of the app:
 	// it would copy data being replaced. A change's own backup runs
 	// under that change's hold.
@@ -245,6 +253,7 @@ func (p *backupPass) begin(ctx context.Context) (ctrl.Result, error) {
 	p.b.Status.Phase, p.b.Status.StartedAt, p.b.Status.Message = cellv1.RunRunning, ptr(metav1.NewTime(p.now())), step
 	// Now, not at the end: its own maintenance mode may look as if it did not run.
 	p.b.Status.AsItIs = p.b.Spec.Reason == preChange && !isReady(p.app)
+	p.began[p.b.UID] = p.now()
 	return ctrl.Result{RequeueAfter: time.Second}, p.Status().Update(ctx, p.b)
 }
 
@@ -361,6 +370,12 @@ func (p *backupPass) databaseCopied(ctx context.Context, pg *unstructured.Unstru
 		msg, _, _ := unstructured.NestedString(pg.Object, "status", "error")
 		return p.failed(ctx, "the copy of its database failed", msg)
 	default:
+		// Once: a copy the question does not find goes on as it did.
+		if !p.again[p.b.UID] && p.lostEnd(ctx, pg) {
+			p.again[p.b.UID] = true
+			delete(p.quiet, pg.GetUID())
+			return ctrl.Result{RequeueAfter: time.Second}, client.IgnoreNotFound(p.Delete(ctx, pg))
+		}
 		// The database starts its backup soon, and ends it within the
 		// ceiling of a copy; past either it goes (E-520).
 		why := ""
@@ -372,7 +387,10 @@ func (p *backupPass) databaseCopied(ctx context.Context, pg *unstructured.Unstru
 		}
 		if why == "" {
 			// Nothing tells the operator when it ends (E-1237).
-			return ctrl.Result{RequeueAfter: soon(p.running())}, nil
+			if p.running() < askAfter {
+				return ctrl.Result{RequeueAfter: soon(p.running())}, nil
+			}
+			return ctrl.Result{RequeueAfter: askEvery}, nil
 		}
 		if err := p.Delete(ctx, pg); client.IgnoreNotFound(err) != nil {
 			return ctrl.Result{}, err

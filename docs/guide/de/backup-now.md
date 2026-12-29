@@ -1,7 +1,7 @@
 ---
 title: "Jetzt sichern oder ein Backup behalten"
 summary: "Mach ein Backup, bevor du etwas Riskantes tust, und behalte eines länger als üblich."
-english: ea63983f66d3
+english: 6bbf266de08d
 ---
 
 Mach vor etwas Riskantem ein Backup von Hand: vor einem großen Update, dem Umzug auf einen anderen Server, dem Urlaub. Behalte eines, wenn du es vielleicht noch nach den üblichen 30 Tagen brauchst.
@@ -10,9 +10,9 @@ Mach vor etwas Riskantem ein Backup von Hand: vor einem großen Update, dem Umzu
 
 1. Öffne Backups, `https://console.{{domain}}/backups`, klicke unter **Kopien** auf **Alle Backups und Einstellungen** und dann auf **Jetzt sichern**.
 2. Nimm die Haken bei den Apps weg, die du nicht brauchst. Am Anfang sind alle ausgewählt.
-3. Starte es. Die Apps laufen dabei weiter.
+3. Starte es. Die Apps werden nacheinander gesichert und laufen dabei weiter.
 
-Ergebnis: Einen Tag lang zeigt die Seite für jede App eine Zeile: läuft, fertig oder fehlgeschlagen, mit dem Grund.
+Ergebnis: Einen Tag lang zeigt die Seite für jede App eine Zeile: wartet, läuft, fertig oder fehlgeschlagen, mit dem Grund.
 
 Tipp: Auf der Seite einer App sichert **Jetzt sichern** nur diese App.
 
