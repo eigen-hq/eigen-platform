@@ -72,6 +72,12 @@ if has '^console/src/|^api/openapi\.yaml$|^deploy/base/agent\.yaml$' && ! has '^
   go test ./docs/guide
 fi
 
+# The console's German holds to the words people know, a test of internal/say: main turned red there after a change to the console alone.
+if has '^console/i18n/'; then
+  step "the console's German words"
+  go test -run '^TestTheWordsPeopleKnow$' ./internal/say
+fi
+
 if has '^console/|^api/openapi\.yaml$|^(Dockerfile|\.dockerignore)$'; then
   step console
   ( cd console
