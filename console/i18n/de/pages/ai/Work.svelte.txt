@@ -1,3 +1,15 @@
+${asks} for you
+  ${asks} für dich
+
+${runs} under way
+  ${runs} in Arbeit
+
+${bad} not finished
+  ${bad} nicht fertig geworden
+
+${done} done
+  ${done} erledigt
+
 Only they read what we wrote
   Was wir geschrieben haben, liest nur diese Person
 
@@ -24,12 +36,6 @@ Nothing about "{q.trim()}". Ask the agents below; they read what is older, too.
 
 And {hits.length - 20} more. Another word narrows it.
   Und {hits.length - 20} weitere. Noch ein Wort grenzt es ein.
-
-[plural] task
-  Aufgabe|Aufgaben
-
-, one waits for you
-  , eine wartet auf dich
 
 ${list.length - SHOWN} more
   ${list.length - SHOWN} weitere

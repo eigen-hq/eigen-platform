@@ -1,0 +1,2 @@
+{a.title} is not in this copy
+  {a.title} fehlt in dieser Kopie

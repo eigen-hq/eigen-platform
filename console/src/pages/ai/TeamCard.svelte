@@ -1,6 +1,6 @@
 <script lang="ts">
   // One agent of the team (E-577): its face, its jobs as signs, its week as
-  // hills with a point for each task (E-587), and what it is at right now or did last (the gradient only while
+  // a bar a day (E-1690), and what it is at right now or did last (the gradient only while
   // it works). It opens to its room.
   import type { Mark } from "../../lib/logos";
   import { sentence } from "../../lib/soul";
@@ -11,7 +11,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import Num from "../../ds/Num.svelte";
-  import Piles from "../../ds/viz/Piles.svelte";
+  import DayBars from "../../ds/viz/DayBars.svelte";
   import type { Mood } from "@cell/ui/mascot";
   import { failed, job, signOf, signs, type Agent, type Day } from "./team";
   import { cap } from "./words";
@@ -62,7 +62,7 @@
   </div>
   <ul>{#each signs(a) as k}<li><Icon name={k.icon} size={14} />{k.word}</li>{:else}<li>No new work</li>{/each}</ul>
   <button type="button" class="bars" onclick={onopen} aria-label="{cap(a.name)}'s week: {plural(done, 'task')} done{bad ? `, ${bad} not finished` : ''}">
-    <Piles small label="" days={week.map((x) => ({ when: x.today ? x.label : x.title, note: `${x.done} done${x.bad ? `, ${x.bad} not finished` : ""}`, up: x.done + x.bad, warn: x.bad }))} />
+    <DayBars days={week} />
   </button>
   <div class="ss">
     {#if a.paused}<span class="s rest"><span class="ic"><Icon name="moon" size={16} /></span><b>Paused</b>{#if now.length}<small>{now.length === 1 ? "One task waits" : `${now.length} tasks wait`}</small>{/if}</span>

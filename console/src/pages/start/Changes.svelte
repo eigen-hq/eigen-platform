@@ -23,7 +23,7 @@
   import { initials } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { byDay, clock24 } from "../../lib/time";
-  import { isNote, marks, notesOf, planned, type Note, type Plan } from "../../lib/planned";
+  import { isNote, notesOf, planned, type Note, type Plan } from "../../lib/planned";
   import { word, Word } from "../../lib/soul";
   import { AREAS, areas, atNight, byAgent, lower, oops, thisWeek, undoable, week, type Area } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -44,7 +44,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import { phone } from "../../ds/phone.svelte";
-  import WeekClock from "../../ds/viz/WeekClock.svelte";
+  import WeekPile, { type PileDay, type Piece } from "../../ds/viz/WeekPile.svelte";
   import type { PageProps } from "../page";
   import Waiting from "./Waiting.svelte";
   import Reading from "../../ds/page/Waiting.svelte";
@@ -177,22 +177,46 @@
     ];
   });
 
-  // Who and which area: the picture keeps every day and fades what the filter leaves out.
+  // Who, which area and which day: the week's table is the filter, and fades what it leaves out.
   let whoView = $state<"all" | "ag" | "pp">("all");
   let area = $state<Area | "">("");
   let picked = $state("");
+  /** The one app picked in the week. */
+  let only = $state("");
   let full7 = $state(false);
   let opened = $state<string[]>([]);
   const areasOf = (x: Entry) => (isNote(x) ? x.areas : areas(x));
-  const hit = (c: Entry) => (whoView === "all" || byAgent(c) === (whoView === "ag")) && (!area || areasOf(c).includes(area));
-  const planHit = (p: Plan) => (whoView === "all" || p.agent === (whoView === "ag")) && (!area || p.areas.includes(area));
+  const hit = (c: Entry) => (whoView === "all" || byAgent(c) === (whoView === "ag")) && (!area || areasOf(c).includes(area)) && (!only || pieceOf(c) === only);
+  const planHit = (p: Plan) => (whoView === "all" || p.agent === (whoView === "ag")) && (!area || p.areas.includes(area)) && (!only || pieceOf(p) === only);
   const shownPlans = $derived(plans.filter(planHit));
   /** Planned work shows its next few; the rest opens with a click. */
   const PLANS = 3;
   const PLAN_ICON: Record<Plan["kind"], IconName> = { update: "up", backup: "backup", test: "shield", machine: "server" };
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
-  const days = $derived(week(entries, hit, (c) => `${clock24(c.createdAt)} · ${isNote(c) ? c.title : named(c, title(c.app))}`));
-  const planMarks = $derived(marks(plans, planHit, (p) => `${when(p.at)} · ${p.title}`));
+  const AREA_ICON: Record<Area, IconName> = { apps: "apps", access: "key", backup: "backup", sec: "shield", store: "server" };
+  const ofWho = (agent: boolean) => whoView === "all" || agent === (whoView === "ag");
+  const failedOne = (x: Entry) => !isNote(x) && (x.phase === "Failed" || x.phase === "RolledBack");
+  // The app a change is about, or the area where it is about none.
+  const pieceOf = (x: Entry | Plan) => ("kind" in x ? (x.app ?? `area/${x.areas[0] ?? "apps"}`) : isNote(x) ? `area/${x.areas[0] ?? "access"}` : x.app);
+  function pieces(list: (Entry | Plan)[]): Piece[] {
+    const by = new Map<string, Piece>();
+    for (const x of list) {
+      const key = pieceOf(x), a = byName.get(key), k = key.startsWith("area/") ? (key.slice(5) as Area) : undefined;
+      const p = by.get(key) ?? { key, title: k ? AREAS.find(([v]) => v === k)![1] : title(key), ...(k ? { icon: AREA_ICON[k] } : key === "cell-mail" ? { icon: "mail" as const } : { mark: mark(logoKeys(a ?? { name: key })) }), n: 0, bad: 0 };
+      p.n++;
+      if (!("kind" in x) && failedOne(x)) p.bad++;
+      by.set(key, p);
+    }
+    return [...by.values()].sort((x, y) => y.n - x.n);
+  }
+  const pile = $derived.by((): PileDay[] => {
+    const days = week(entries.filter((c) => !area || areasOf(c).includes(area))), ahead = plans.filter((p) => !area || p.areas.includes(area));
+    return [
+      ...days.map((d) => ({ key: d.key, label: d.label, title: d.title, today: d.today, agents: pieces(d.items.filter(byAgent)), people: pieces(d.items.filter((x) => !byAgent(x))) })),
+      ...(ahead.length ? [{ key: "plan", label: "Planned", title: "Planned", plan: true, agents: pieces(ahead.filter((p) => p.agent)), people: pieces(ahead.filter((p) => !p.agent)) }] : []),
+    ];
+  });
+  const sums = $derived({ agents: entries.filter((c) => byAgent(c) && (!area || areasOf(c).includes(area))).length, people: entries.filter((c) => !byAgent(c) && (!area || areasOf(c).includes(area))).length });
   const present = $derived(AREAS.filter(([k]) => !k || entries.some((c) => areasOf(c).includes(k)) || plans.some((p) => p.areas.includes(k))));
   const filtering = $derived(whoView !== "all" || !!area);
   const groups = $derived.by(() => {
@@ -391,7 +415,7 @@
     <div class="dwrap">
       <div class="dsec">
         <div class="ds-b first"><b>{lede}</b></div>
-        {#if !phone.current}<WeekClock {days} {picked} onpick={(k) => (picked = k)} plan={planMarks} counts={{ agents: weekly.filter((c) => hit(c) && byAgent(c)).length, people: weekly.filter((c) => hit(c) && !byAgent(c)).length }} />{/if}
+        {#if !phone.current}<WeekPile days={pile} {sums} day={picked} piece={only} who={whoView} onpick={(d, p) => ((picked = d), (only = p))} label="What was changed, by day and by whom" />{/if}
         {#if present.length > 2}
           <div class="fchips" role="group" aria-label="Area">
             {#each present as [k, t] (k)}<button type="button" class:on={area === k} aria-pressed={area === k} onclick={() => (area = k)}>{t}</button>{/each}
@@ -409,7 +433,7 @@
           {#each old as g (g.key)}{@render day_(g)}{/each}
         </div>
         <p class="small lg-m">
-          {#if picked}<button class="lk" onclick={() => (picked = "")}>Show every day</button>
+          {#if picked || only || (area && !phone.current)}<button class="lk" onclick={() => ((picked = ""), (only = ""), (area = ""))}>Show everything</button>
           {:else if !full7 && !filtering && byDay(weekly, (c) => c.createdAt).length > 2}<button class="lk" onclick={() => (full7 = true)}>Show the whole week</button>
           {:else if past.end}That is everything.
           {:else}<button class="lk" disabled={past.busy} onclick={past.more}>{past.busy ? "Loading …" : "Show older changes"}</button>{/if}

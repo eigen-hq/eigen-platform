@@ -37,7 +37,7 @@ export type CellMap = {
 };
 
 export const SW = 140;
-export const SH = 134;
+export const SH = 126;
 const FX = 24, FW = 952, FY = 118, GY = 188, AY = 290, ROW = 104, PER = 12;
 
 const SVCS: [Svc, string, string][] = [

@@ -573,7 +573,7 @@
   }
   .hands {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr));
     gap: var(--s3);
   }
   .hands li {

@@ -1,6 +1,6 @@
 <script lang="ts">
   // Everything the agents did (E-577), by what it was for: an app, your
-  // questions, new apps, a dot for each task. A shelf opens to its tasks;
+  // questions, new apps, each with how it stands in words. A shelf opens to its tasks;
   // the search reads them all.
   import { byWhom } from "../../lib/who";
   import { logoKeys, mark } from "../../lib/logos";
@@ -22,7 +22,6 @@
   let { tasks, all, apps, title, flat = false, older }: { /** What is long over, read when asked for. */ older?: { more: () => Promise<void>; end: boolean; busy: boolean; failed: unknown }; /** One shelf's tasks, as rows at once. */ flat?: boolean; /** What shows, the newest first. */ tasks: Task[]; /** Every task, for whose question waits for whom. */ all: Task[]; apps: components["schemas"]["App"][]; title: (app: string) => string } = $props();
   const SHOWN = 8;
   const ROWS = 6;
-  const DOTS = 10;
   let q = $state("");
   let open = $state("");
   let every = $state(false);
@@ -43,6 +42,16 @@
   const open1 = (s: Shelf) => ((open = open === s.key ? "" : s.key), (rows = ROWS));
   const waits = (x: Task) => !x.replyClosed && ((x.phase === "WaitingForInput" && !asksAgent(x, all)) || needsYou(x));
   const busy = (x: Task) => x.phase === "Pending" || x.phase === "Running" || asksAgent(x, all);
+  // How a shelf stands: what waits for a person, else what runs, else what did not work, and what is done.
+  const stands = (of: Task[]) => {
+    const asks = of.filter(waits).length, runs = of.filter((x) => !waits(x) && busy(x)).length, bad = of.filter((x) => !waits(x) && failed(x)).length, done = of.length - asks - runs - bad;
+    return [
+      asks ? { tone: "bad", say: `${asks} for you` } : null,
+      runs ? { tone: "", say: `${runs} under way` } : null,
+      bad ? { tone: "warn", say: `${bad} not finished` } : null,
+      done ? { tone: "", say: `${done} done` } : null,
+    ].filter((x) => !!x).slice(0, 2);
+  };
 </script>
 
 {#snippet row(x: Task)}
@@ -71,7 +80,7 @@
     {#each shown as s, i (s.key)}
       <button type="button" class:on={open === s.key} aria-expanded={open === s.key} style:--i={i} onclick={() => open1(s)}>
         {#if s.app}<AppIcon title={s.title} mark={icon(s.app)} size={40} />{:else}<span class="ic"><Icon name={s.icon} size={19} /></span>{/if}
-        <span class="nm"><b>{s.title}</b><span class="tks" role="img" aria-label="{plural(s.tasks.length, 'task')}{s.tasks.some(waits) ? ', one waits for you' : ''}">{#each s.tasks.slice(0, DOTS) as x (x.name)}<i class="m" class:bad={waits(x)} class:warn={failed(x)} class:live={busy(x) && !x.waits}></i>{/each}{#if s.tasks.length > DOTS}<small>+{s.tasks.length - DOTS}</small>{/if}</span></span>
+        <span class="nm"><b>{s.title}</b><small>{#each stands(s.tasks) as x, k (k)}{#if k}{", "}{/if}<span class={x.tone}>{x.say}</span>{/each}</small></span>
       </button>
     {/each}
   </div>
@@ -119,7 +128,7 @@
   }
   .sh {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
     gap: 8px;
   }
   .sh button {
@@ -158,18 +167,17 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  /* A dot for each task: amber where one was not finished, red where one waits for you. */
-  .tks {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    min-height: 14px;
-    margin-top: 5px;
+  .nm small {
+    display: block;
+    margin-top: 2px;
+    line-height: 1.35;
   }
-  .sh .m {
-    margin: 0;
-    align-self: center;
+  .nm .bad {
+    color: var(--bad);
+    font-weight: 600;
+  }
+  .nm .warn {
+    color: var(--warn-ink);
   }
   .rows .lg-d {
     padding-top: var(--s5);

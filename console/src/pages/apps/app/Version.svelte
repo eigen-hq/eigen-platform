@@ -13,6 +13,7 @@
   import { undoable } from "../../../lib/weeklog";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Seg from "../../../ds/page/Seg.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import Wires, { type Wire } from "../../../ds/viz/Wires.svelte";
@@ -38,7 +39,7 @@
   type Stop = { v: string; note: string; at: "old" | "on" | "next" | "run" };
   const stops = $derived.by((): Stop[] => {
     const seen = new Set([s.runs, next, left]);
-    const old = done.filter((c) => !seen.has(versionOf(c)) && seen.add(versionOf(c))).slice(0, 2).reverse();
+    const old = done.filter((c) => !seen.has(versionOf(c)) && seen.add(versionOf(c))).slice(0, 3).reverse();
     const now = done.find((c) => versionOf(c) === s.runs);
     return [
       ...old.map((c): Stop => ({ v: versionOf(c), note: day(whenOf(c)), at: "old" })),
@@ -47,10 +48,16 @@
     ];
   });
 
+  // What I do on the way to the next one: said here, so nobody wonders whether it is safe to press.
+  const WAY: { key: string; icon: IconName; says: string }[] = [
+    { key: "w-backup", icon: "backup", says: "Back it up" },
+    { key: "w-update", icon: "up", says: "Update" },
+    { key: "w-check", icon: "check", says: "Check it, or go back" },
+  ];
   // The way behind is done; the one ahead waits until the update runs.
   const road = $derived<Wire[]>([
-    ...stops.slice(1).map((x, i): Wire => ({ from: stops[i]!.v, to: x.at === "old" || x.at === "on" ? x.v : "bk", state: x.at === "run" ? "works" : "rest", dashed: x.at === "next" })),
-    ...(stops.length === 1 ? [{ from: stops[0]!.v, to: "ahead", state: "rest", dashed: true } as const] : ["on", "old"].includes(stops.at(-1)!.at) ? [] : [{ from: "bk", to: stops.at(-1)!.v, state: running ? "works" : "rest", dashed: !running } as const]),
+    ...stops.slice(1).map((x, i): Wire => ({ from: stops[i]!.v, to: x.at === "old" || x.at === "on" ? x.v : WAY[0]!.key, state: x.at === "run" ? "works" : "rest", dashed: x.at === "next" })),
+    ...(stops.length === 1 ? [{ from: stops[0]!.v, to: "ahead", state: "rest", dashed: true } as const] : ["on", "old"].includes(stops.at(-1)!.at) ? [] : WAY.map((w, i): Wire => ({ from: w.key, to: WAY[i + 1]?.key ?? stops.at(-1)!.v, state: running ? "works" : "rest", dashed: !running }))),
   ]);
 
   // A catalog app takes new versions or holds; one from a repository may also ask before each.
@@ -85,8 +92,10 @@
   {#snippet link()}{#if s.admin}<button class="lk" onclick={() => s.show("update")}>Versions ›</button>{/if}{/snippet}
   <div class="road"><Wires wires={road} /><ol class="vl" aria-label="Its versions, oldest first">
     {#each stops as x, i (x.v)}
+      {#if x.at === "next" || x.at === "run"}
+        {#each WAY as w (w.key)}<li class="mid" style:--j={i}><span class="st" data-at={w.key} aria-hidden="true"><em><Icon name={w.icon} size={15} /></em></span><small>{w.says}</small></li>{/each}
+      {/if}
       <li class={x.at} style:--j={i}>
-        {#if x.at === "next" || x.at === "run"}<span class="bk" data-at="bk" title="Backed up before" aria-hidden="true"><Icon name="backup" size={13} /></span>{/if}
         <span class="st" data-at={x.v} aria-hidden="true">{#if x.at === "on"}<AppIcon title={s.title} mark={s.mark} state={running ? "upd" : s.paused ? "sleep" : ""} size={44} />{:else}<i></i>{/if}</span>
         <b title={x.v}>{x.v}</b><small>{x.note}</small>
         {#if x.at === "next" && s.admin && s.newer && !s.updating && !s.paused}<button class="b p" onclick={() => s.change({ version: s.newer }, `version ${s.newer} from the catalog, from the console`)}>Update now</button>
@@ -130,8 +139,23 @@
     min-width: 0;
     animation: popin 0.4s calc(0.2s + var(--j) * 90ms) var(--ease) both;
   }
-  li.on {
-    flex-grow: 1.5;
+  /* The way goes from edge to edge, however wide the page is: the last one stands at its end. */
+  li:last-child:not(:first-child) {
+    flex: 0 1 auto;
+    justify-items: end;
+    text-align: right;
+  }
+  li:last-child small {
+    padding-right: 0;
+  }
+  em {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-page);
+    color: var(--mute);
   }
   .st {
     position: relative;
@@ -166,18 +190,6 @@
     border: 2px solid var(--ink);
     border-right-color: transparent;
     animation: spin 1s linear infinite;
-  }
-  .bk {
-    position: absolute;
-    left: -42px;
-    top: 10px;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: var(--bg-page);
-    color: var(--mute);
   }
   b {
     max-width: 100%;
@@ -228,6 +240,11 @@
     display: block;
     color: var(--ink);
     font-weight: 600;
+  }
+  @container sec (max-width: 640px) {
+    .mid small {
+      font-size: 0;
+    }
   }
   .pol {
     display: flex;

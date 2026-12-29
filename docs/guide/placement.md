@@ -30,7 +30,7 @@ With two machines, the platform keeps a second copy of each company app's data o
 
 To have one where the platform found no room, or to do without:
 
-1. On the app's page, under **Backup and data**, press the machine its data lies on.
+1. On the app's page, under **Data and workings**, press **Storage**.
 2. Press **Keep a second copy**, then "Yes, keep a second copy".
 
 Result: the state shows Copying, then On. The data takes twice the disk, and writes get a little slower. **Drop the second copy** frees it, and the platform makes none again until you ask.

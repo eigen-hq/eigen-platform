@@ -12,6 +12,7 @@
   export type Spot = { key: string; icon: IconName; title: string; note: string; tag: string; state: "ok" | "copying" | "behind" | "failed"; onpick?: () => void };
   let { apps, places, onadd, onapp }: { apps: { name: string; title: string; mark?: Mark; need?: boolean; /** Its data lies on two machines. */ twice?: boolean }[]; places: Spot[]; /** For an admin: one more place. */ onadd?: () => void; onapp: (name: string) => void } = $props();
 
+  const twice = $derived(apps.filter((a) => a.twice));
   const wires = $derived<Wire[]>([
     ...places.map((p): Wire => ({ from: "cell", to: p.key, state: p.state === "failed" ? "cut" : p.state === "behind" ? "rest" : "works", dashed: p.state === "behind", color: p.state === "behind" ? "var(--warn)" : undefined })),
     ...(places.length ? [] : [{ from: "cell", to: "free", state: "rest", dashed: true } as const]),
@@ -23,9 +24,10 @@
   <div class="cell" data-at="cell">
     <span class="ct1"><b>Your cell</b></span>
     <div class="logos">
-      {#each apps.slice(0, 20) as a, i (a.name)}<button type="button" style:--k={i} onclick={() => onapp(a.name)} class:twice={a.twice} title={a.twice ? `${a.title}, kept twice, on two machines` : a.title} aria-label="{a.title}{a.need ? ': not backed up' : ''}{a.twice ? ', kept twice, on two machines' : ''}"><AppIcon title={a.title} mark={a.mark} size={32} state={a.need ? "need" : ""} /></button>{/each}
+      {#each apps.slice(0, 20) as a, i (a.name)}<button type="button" style:--k={i} onclick={() => onapp(a.name)} title={a.title} aria-label="{a.title}{a.need ? ': not backed up' : ''}"><AppIcon title={a.title} mark={a.mark} size={32} state={a.need ? "need" : ""} /></button>{/each}
       {#if apps.length > 20}<em>+{apps.length - 20}</em>{/if}
     </div>
+    {#if twice.length}<p title={twice.map((a) => a.title).join(", ")}><Icon name="copy" size={14} />{twice.length === 1 ? `${twice[0]!.title} is also kept on a second machine, so it runs on when one fails.` : twice.length === apps.length ? "Everything is kept on two machines, so it runs on when one fails." : `${twice.length} of ${apps.length} apps are also kept on a second machine, so they run on when one fails.`}</p>{/if}
   </div>
   <div class="spots">
     {#each places as p, i (p.key)}
@@ -82,9 +84,17 @@
     cursor: pointer;
     transition: transform var(--d2) var(--ease);
   }
-  /* Kept twice: a second edge behind the logo. */
-  .logos .twice {
-    box-shadow: 4px -4px 0 -1px var(--surface), 4px -4px 0 0.5px var(--ink);
+  p {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    font-size: var(--t-cap);
+    line-height: 1.4;
+    color: var(--mute);
+  }
+  p :global(svg) {
+    flex: none;
+    margin-top: 1px;
   }
   .logos button:hover {
     transform: translateY(-3px);

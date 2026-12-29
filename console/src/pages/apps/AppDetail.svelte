@@ -123,7 +123,7 @@
     <About {s} />
     {#if (s.admin || s.mine) && app.phase !== "Removing"}<End {s} />{/if}
     <Inside {s} />
-    {#if s.recent}<Last text="{headline(s.recent, t)}, {lower(ended(s.recent).label)}, {ago(s.recent.createdAt)}" label={t} did={s.changes} />{/if}
+    {#if s.recent}<Last text="{headline(s.recent, t)}, {lower(ended(s.recent).label)}, {ago(s.recent.createdAt)}" label={t} changes={s.changes} title={() => t} admin={s.admin} onundone={s.reload.run} />{/if}
   </div>
 
   <Sheets {s} />

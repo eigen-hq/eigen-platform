@@ -1,7 +1,7 @@
 ---
 title: "Entscheiden, was auf dich wartet"
 summary: "Genehmige oder lehne ab, was Agenten und Personen vorschlagen, genehmige ein Update mit einer anderen Version, lies, was sich diese Woche geändert hat, und mach ein Update oder eine Wiederherstellung rückgängig."
-english: fdb22a420b99
+english: 8d0d059d1688
 ---
 
 Manche Änderungen brauchen eine Person: Ein Agent oder jemand aus dem Team schlägt sie vor, und sie warten, bis jemand mit dem Recht dazu ja sagt. Änderungen, `https://console.{{domain}}/changes`, zeigt sie oben und darunter, was sich diese Woche geändert hat. Warum manche warten und andere von selbst gelten: Anleitung: Wie Änderungen ablaufen. Auch was das Team sich wünscht, wartet dort: Anleitung: Über Anfragen aus dem Team entscheiden.
@@ -24,11 +24,11 @@ Tipp: Was ein Agent vorschlägt, steht auch in seinem Gespräch, du kannst also 
 
 ## Lesen, was sich geändert hat
 
-Unter **Diese Woche** zeigt ein Bild die letzten sieben Tage nebeneinander, die Nacht oben und den Abend unten. Jede Änderung ist ein Licht: farbig, wenn ein Agent oder die Plattform sie gemacht hat, weiß bei einer Person.
+Unter **Diese Woche** steht jede App mit ihrem Logo an dem Tag, an dem sie geändert wurde, und wie oft. Was die Agenten getan haben, stapelt sich über den Tagen, was Personen getan haben, hängt darunter. Ein oranges Zeichen heißt, dass eine davon nicht geklappt hat.
 
 1. Klicke auf **Alle**, **Agenten** oder **Personen**, um zu sehen, wer was gemacht hat, oder auf einen Bereich wie **Apps**, **Zugriff** oder **Backups**, um nur dessen Änderungen zu sehen. Der Rest der Woche bleibt im Bild, blasser.
-2. Klicke im Bild auf einen Tag, um nur diesen zu lesen. **Alle Tage zeigen** führt zurück.
-   Die letzte Spalte, **Geplant**, zeigt als schwache Lichter, was in den nächsten Tagen kommt: Updates, die auf das Zeitfenster warten, die nächsten Backups, Wiederherstellungstests und geplante Wartung an einem Server. Klicke darauf, um nur das zu lesen. Nichts darin ist geschätzt: Alles kommt aus dem Zeitfenster für Updates, dem Zeitplan der Backups einer App, der Regel für den wöchentlichen Wiederherstellungstest oder der Wartung, die ein Admin geplant hat.
+2. Klicke auf ein Logo oder einen Tag, um nur das zu lesen. **Alles zeigen** führt zurück.
+   Die letzte Spalte, **Geplant**, zeigt in gestrichelten Rahmen, was in den nächsten Tagen kommt: Updates, die auf das Zeitfenster warten, die nächsten Backups, Wiederherstellungstests und geplante Wartung an einem Server. Klicke darauf, um nur das zu lesen. Nichts darin ist geschätzt: Alles kommt aus dem Zeitfenster für Updates, dem Zeitplan der Backups einer App, der Regel für den wöchentlichen Wiederherstellungstest oder der Wartung, die ein Admin geplant hat.
 3. Unter dem Bild stehen die Änderungen nach Tagen, jede mit der App und an deren Ecke, wer es war, und wie sie ausging, wenn etwas nicht klappte. **Ganze Woche zeigen** zeigt mehr, und **Ältere Änderungen zeigen** geht Seite für Seite zurück, durch dieses Jahr und die drei davor.
 4. Klicke auf eine Änderung, um sie zu öffnen: die App vorher und nachher, die gelaufenen Schritte, warum sie lief, **Der Beweis** (ihre Prüfungen, jeder Wert neben seiner Grenze) und bei der Änderung eines Agenten **Wie der Agent darauf kam**.
 

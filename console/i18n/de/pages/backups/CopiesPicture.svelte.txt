@@ -1,14 +1,17 @@
 Your cell
   Deine Plattform
 
-${a.title}, kept twice, on two machines
-  ${a.title}, Daten doppelt auf zwei Servern
-
 : not backed up
   : nicht gesichert
 
-, kept twice, on two machines
-  , Daten doppelt auf zwei Servern
+${twice[0]!.title} is also kept on a second machine, so it runs on when one fails.
+  ${twice[0]!.title} liegt auch auf einem zweiten Server und läuft weiter, wenn einer ausfällt.
+
+Everything is kept on two machines, so it runs on when one fails.
+  Alles liegt auf zwei Servern und läuft weiter, wenn einer ausfällt.
+
+${twice.length} of ${apps.length} apps are also kept on a second machine, so they run on when one fails.
+  ${twice.length} von ${apps.length} Apps liegen auch auf einem zweiten Server und laufen weiter, wenn einer ausfällt.
 
 Choose a place
   Speicherort wählen

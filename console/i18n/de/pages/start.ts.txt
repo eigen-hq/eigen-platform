@@ -76,6 +76,9 @@ the first backup
 last backup; ${plural(none.length, "app")} not yet
   letztes Backup, ${plural(none.length, "App", "Apps")} noch nicht
 
+last backup, without ${without}
+  letztes Backup, ohne ${without}
+
 last backup, complete
   letztes Backup, vollständig
 

@@ -37,6 +37,21 @@ Copied from
 ${app.copyOf.app}, backup ${app.copyOf.backup}
   ${app.copyOf.app}, Backup ${app.copyOf.backup}
 
+Version ${s.runs}
+  =
+
+container
+  Container|Container
+
+${mb(total)} of memory
+  ${mb(total)} Arbeitsspeicher
+
+Nothing runs while it is paused
+  Solange sie pausiert ist, läuft nichts
+
+Nothing runs right now
+  Gerade läuft nichts
+
 A command that only reads
   Ein Befehl, der nur liest
 
@@ -49,32 +64,26 @@ A command that changes data
 A command that deletes data
   Ein Befehl, der Daten löscht
 
-What runs in it
-  Was darin läuft
-
-container
-  Container|Container
-
-, ${mb(total)} of memory
-  , ${mb(total)} Arbeitsspeicher
-
-Nothing runs while it is paused
-  Solange sie pausiert ist, läuft nichts
-
-Nothing runs right now
-  Gerade läuft nichts
-
-, restarted ${plural(c.restarts, "time")}
-  , ${c.restarts === 1 ? "einmal" : `${c.restarts}-mal`} neu gestartet
+What runs
+  Was läuft
 
 {mb(c.memoryUsed)} of the {mb(c.memoryLimit)} of memory it may use
   {mb(c.memoryUsed)} von höchstens {mb(c.memoryLimit)} Arbeitsspeicher
 
-Log ›
-  =
+${mb(c.memoryUsed)} of ${mb(c.memoryLimit)}
+  ${mb(c.memoryUsed)} von ${mb(c.memoryLimit)}
 
-What the cell knows of it
-  Was die Plattform darüber weiß
+Restarts
+  Neustarts
+
+Log and command line ›
+  Log und Befehlszeile ›
+
+Facts
+  Daten
+
+What happened last
+  Was zuletzt passiert ist
 
 What agents do here without asking
   Was Agenten hier ohne Nachfrage tun

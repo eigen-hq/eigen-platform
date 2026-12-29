@@ -141,13 +141,6 @@
     align-items: center;
     gap: 8px;
   }
-  .st :global(.stp) {
-    background: var(--surface);
-    color: var(--ink);
-  }
-  .st :global(.stp button) {
-    border: 0;
-  }
   .acts {
     display: flex;
     gap: 6px;

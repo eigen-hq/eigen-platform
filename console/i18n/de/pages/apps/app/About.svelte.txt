@@ -89,7 +89,7 @@ Files people put in
   Hochgeladene Dateien
 
 ${q!.waiting} held back
-  ${q!.waiting} zurückgehalten
+  ${q!.waiting} gestoppt
 
 each one checked
   jede wird geprüft

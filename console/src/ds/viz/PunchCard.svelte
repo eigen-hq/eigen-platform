@@ -6,22 +6,15 @@
 
 <script lang="ts">
   import { initials } from "../../lib/team";
-  // Who did something when (E-577, E-587): a row per person or agent, a
-  // column per day, a light for each thing they did, close together. An
-  // orange one did not go through, so the days stay green to purple. A face or a day narrows the page to it.
-  import { theme } from "@cell/ui/theme";
+  // Who did something when (E-577, E-1690): a row per person or agent, a
+  // column per day, and in it how many things they did, the fuller the more.
+  // What did not go through has an orange point. A face or a day narrows the page to it.
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
 
   let { rows, cols, who = "", col = -1, label, onpick }: { rows: Puncher[]; cols: { short: string; long: string }[]; who?: string; col?: number; label: string; onpick: (who: string, col: number) => void } = $props();
 
-  // The lights lie like the seeds of a sunflower; more than 60 look the same, their number is at the pointer.
-  function seeds(n: number) {
-    const at = Array.from({ length: Math.min(n, 60) }, (_, i) => ({ x: 5.6 * Math.sqrt(i + 0.5) * Math.cos(i * 2.39996), y: 5.6 * Math.sqrt(i + 0.5) * Math.sin(i * 2.39996) }));
-    const mx = at.reduce((s, p) => s + p.x, 0) / at.length, my = at.reduce((s, p) => s + p.y, 0) / at.length;
-    const lie = at.map((p) => ({ x: p.x - mx, y: p.y - my }));
-    return { lie, r: Math.max(...lie.map((p) => Math.hypot(p.x, p.y))) + 4 };
-  }
+  const most = $derived(Math.max(1, ...rows.flatMap((r) => r.n)));
   // Many columns name only every few.
   const every = $derived(cols.length > 14 ? 5 : 1);
 </script>
@@ -35,10 +28,8 @@
     {#each r.n as n, c (c)}
       <span class="cell" class:dim={(!!who && who !== r.key) || (col >= 0 && col !== c)}>
         {#if n}
-          {@const s = seeds(n)}
-          {@const bad = r.bad[c] ? Math.max(1, Math.round((r.bad[c] / n) * s.lie.length)) : 0}
-          <button type="button" class:on={who === r.key && col === c} style:--j={i + c} style:--c={theme.level ? theme.ramp((0.45 * c) / (cols.length - 1)) : undefined} aria-label="{r.name}, {cols[c]!.long}: {n} {n === 1 ? 'action' : 'actions'}{r.bad[c] ? `, ${r.bad[c]} did not go through` : ''}" title="{cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} did not go through` : ''}" onclick={() => (who === r.key && col === c ? onpick("", -1) : onpick(r.key, c))}>
-            <svg viewBox="{-s.r} {-s.r} {2 * s.r} {2 * s.r}" style:width="{Math.min(40, 2.5 * s.r)}px" aria-hidden="true">{#each s.lie as p, k (k)}<circle class:bad={k >= s.lie.length - bad} cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r="4" />{/each}</svg>
+          <button type="button" class:on={who === r.key && col === c} class:dark={n / most > 0.5} style:--j={i + c} style:--k={Math.sqrt(n / most)} style:--x={c / Math.max(1, cols.length - 1)} aria-label="{r.name}, {cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} failed` : ''}" title="{cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} did not go through` : ''}" onclick={() => (who === r.key && col === c ? onpick("", -1) : onpick(r.key, c))}>
+            {#if cols.length <= 14}<b>{n}</b>{/if}{#if r.bad[c]}{" "}<em><i></i>{#if cols.length <= 14}<small>{r.bad[c]} failed</small>{/if}</em>{/if}
           </button>
         {/if}
       </span>
@@ -102,33 +93,83 @@
     height: 44px;
     transition: opacity var(--d2) var(--ease);
   }
-  /* A day without anything is a light that is out. */
   .cell:empty {
-    background: radial-gradient(circle, color-mix(in oklch, var(--ink) 15%, transparent) 1.8px, transparent 2.4px);
+    height: 40px;
+    margin: 2px;
+    border-radius: var(--r-sm);
+    background: color-mix(in oklch, var(--ink) 4%, transparent);
+  }
+  .dense .cell:empty {
+    margin: 2px 1px;
+    border-radius: 3px;
   }
   .cell button {
+    --own: var(--ink);
+    position: relative;
     display: grid;
     place-items: center;
     min-width: 0;
+    margin: 2px;
     padding: 0;
-    border-radius: var(--r-md);
-    transition: background var(--d1) var(--ease);
+    border-radius: var(--r-sm);
+    background: color-mix(in oklab, var(--own) calc(var(--k) * 78% + 14%), var(--bg-page));
+    font-size: var(--t-sm);
+    font-variant-numeric: tabular-nums;
+    transition: scale var(--d1) var(--ease);
   }
-  .cell button:hover,
+  :global(:root[data-lv]) .cell button {
+    --own: color-mix(in oklch, var(--g2) calc(var(--x) * 100%), var(--g1));
+  }
+  .cell b {
+    font-weight: 600;
+  }
+  :global(:root:not([data-tone="paper"])) .cell .dark {
+    color: var(--bg-page);
+  }
+  .cell button:hover {
+    scale: 1.04;
+  }
   .cell button.on {
-    background: var(--bg-page);
+    box-shadow: inset 0 0 0 2px var(--ink);
   }
-  svg {
-    max-width: 100%;
-    overflow: visible;
+  .dense .cell button {
+    margin: 2px 1px;
+    border-radius: 3px;
   }
-  circle {
-    fill: var(--c, var(--ink));
-    filter: drop-shadow(0 0 3px color-mix(in oklch, var(--c, transparent) 70%, transparent));
+  .cell button {
+    grid-auto-flow: column;
+    justify-content: center;
+    gap: 8px;
   }
-  .bad {
-    fill: var(--warn);
-    filter: drop-shadow(0 0 3px color-mix(in oklch, var(--warn) 70%, transparent));
+  em {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-style: normal;
+    white-space: nowrap;
+  }
+  em i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warn);
+    box-shadow: 0 0 0 2px var(--bg-page);
+  }
+  em small {
+    font-size: var(--t-micro);
+  }
+  .dense em i {
+    width: 5px;
+    height: 5px;
+    box-shadow: 0 0 0 1px var(--bg-page);
+  }
+  @container sec (max-width: 760px) {
+    em small {
+      display: none;
+    }
+    .cell button {
+      gap: 4px;
+    }
   }
   .dim {
     opacity: 0.22;
@@ -158,8 +199,8 @@
     font-weight: 700;
   }
   @media (prefers-reduced-motion: no-preference) {
-    svg {
-      animation: pop 0.4s calc(0.1s + var(--j) * 35ms) var(--ease) both;
+    .cell button {
+      animation: popin 0.4s calc(0.1s + var(--j) * 35ms) var(--ease) both;
     }
   }
   @container sec (max-width: 560px) {

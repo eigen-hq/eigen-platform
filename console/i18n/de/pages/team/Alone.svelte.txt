@@ -22,8 +22,14 @@ Calls inside an app you let run by themselves. Backed up first.
 Goes in as the catalog has it and widens nothing. Undo removes it.
   Kommt genau so, wie sie im Katalog steht, und bekommt keine zusätzlichen Rechte. Rückgängig machen entfernt sie wieder.
 
+undo removes it
+  lässt sich rückgängig machen
+
 Data or an app, or an older backup over today's. No undo restores that.
   Daten oder eine App, oder ein älteres Backup über den Stand von heute. Das lässt sich nicht wiederherstellen.
+
+no undo
+  endgültig
 
 Money
   Geld
@@ -31,11 +37,17 @@ Money
 A model provider or the budget.
   Ein Anbieter für KI-Modelle oder das Budget.
 
+costs money
+  kostet Geld
+
 Outside
   Nach außen
 
 Mail and domains: what leaves the cell.
   Mails und Domains: alles, was die Plattform verlässt.
+
+leaves your cell
+  verlässt deine Plattform
 
 Rights
   Rechte
@@ -43,17 +55,26 @@ Rights
 Who opens an app, and what an agent may use.
   Wer eine App öffnen und was ein Agent nutzen darf.
 
+gives access
+  gibt Zugriff
+
 The ones an app does not name safe.
   Alle außer denen, die laut App unbedenklich sind.
+
+not marked safe
+  nicht als sicher markiert
 
 ask me first from now on
   ab jetzt erst mich fragen
 
-let them do it alone
+let them alone
   allein machen lassen
 
-${s.name}${s.some ? ` ${s.some}` : ""}: why
-  ${s.name}${s.some ? ` ${s.some}` : ""}: warum
+${s.name}${s.some || s.since ? ` ${s.some ?? s.since}` : ""}: why
+  ${s.name}${s.some || s.since ? ` ${s.some ?? s.since}` : ""}: warum
+
+Let them alone
+  Allein machen lassen
 
 What agents do alone
   Was Agenten allein tun
@@ -61,8 +82,14 @@ What agents do alone
 {through.length} alone, {held.length} only with you
   {through.length} allein, {held.length} nur mit dir
 
+They do it, and tell you after
+  Machen sie allein und sagen es danach
+
 On their own
   Allein
+
+They ask you first
+  Dafür fragen sie dich zuerst
 
 Ask you first
   Nur mit deiner Genehmigung

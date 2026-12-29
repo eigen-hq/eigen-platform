@@ -140,7 +140,7 @@
   const h = $derived(d ? head(d.nodes, d.cap, (n) => onMachine(d!.health, n.name), shares, disks) : null);
   $effect(() => dots.set("/machines", h?.dot === "bad" ? "bad" : h?.dot === "warn" || h?.acting ? "warn" : undefined));
   const step = $derived([...(d?.usage.values() ?? [])][0]?.step ?? 300);
-  const marks = $derived([...(d?.usage.values() ?? [])].flatMap((u) => (u.actions ?? []).map((a) => ({ at: Date.parse(a.startedAt), label: `${Whom(a.actor, a.actorKind)}: ${a.detail || said(a.action)}`, tone: a.actorKind === "person" ? ("plain" as const) : ("agent" as const) }))));
+  const marks = $derived([...(d?.usage.values() ?? [])].flatMap((u) => (u.actions ?? []).map((a) => ({ at: Date.parse(a.startedAt), label: a.action === "join" ? `${machineName(a.actor)} joined` : `${Whom(a.actor, a.actorKind)}: ${a.detail || said(a.action)}`, tone: a.actorKind === "person" ? ("plain" as const) : ("agent" as const) }))));
   const shifts = $derived((d?.trends?.shifts ?? []).filter((s) => s.target.startsWith("node/") && (s.figure === "cpu" || s.figure === "memory")));
   const figure = (s: S["Trends"]["shifts"][number]) => (s.figure === "cpu" ? `processor ${decimal(s.before)} → ${decimal(s.now)} cores` : `memory ${big(s.before)} → ${big(s.now)}`);
   const oldest = $derived([...(d?.nodes ?? [])].sort((x, y) => x.joined.localeCompare(y.joined))[0]);
