@@ -53,15 +53,27 @@ export function block(bytes: number, disk: number, w: number, h: number, level: 
   return { w: Math.min(w, Math.max(6, high ? area / high : 0)), h: Math.max(4, high) };
 }
 
-/** What the apps take, laid out: each as large as what it takes, the small ones together. */
+/** What the apps take, laid out: each as large as what it takes, the small ones together, until a finger meets every one. */
 export function layApps(lies: Lies[], w: number, h: number): Tile[] {
   const sum = lies.reduce((n, l) => n + l.value, 0);
   if (w <= 0 || h <= 0 || sum <= 0) return [];
-  const own = lies.filter((l) => (l.value / sum) * w * h >= LEAST ** 2);
-  const few = lies.length - own.length === 1 ? [] : lies.filter((l) => !own.includes(l)), rest = few.reduce((n, l) => n + l.value, 0);
-  const least = (LEAST ** 2 / (w * h)) * sum;
-  // Together they are at least large enough to be met; one alone too small is drawn at the least as well.
-  const items = [...own, ...(few.length ? [{ key: "small", value: rest }] : lies.filter((l) => !own.includes(l)))];
-  const value = new Map(items.map((i) => [i.key, i.value]));
-  return treemap(items.map((i) => ({ key: i.key, value: Math.max(i.value, least) })), w, h).map((b) => ({ ...b, value: value.get(b.key)!, ...(b.key === "small" ? { of: few.map((l) => l.key.slice(l.key.indexOf(":") + 1)) } : {}) }));
+  const all = lies.toSorted((a, b) => b.value - a.value);
+  let tiles: Tile[] = [];
+  for (let own = all.length; own >= 0; own--) {
+    // One alone goes by its own name.
+    if (own === all.length - 1) continue;
+    const few = all.slice(own), items = [...all.slice(0, own), ...(few.length ? [{ key: "small", value: few.reduce((n, l) => n + l.value, 0) }] : [])];
+    // A narrow one gets more than its due, as long as that takes no more than a fifth of the picture.
+    for (const more of [1, 2, 4, 8]) {
+      const least = ((more * LEAST ** 2) / (w * h)) * sum, drawn = items.map((i) => ({ key: i.key, value: Math.max(i.value, least) }));
+      if (more > 1 && drawn.reduce((n, i) => n + i.value, 0) > sum * 1.2) break;
+      tiles = treemap(drawn, w, h).map((b) => ({
+        ...b,
+        value: items.find((i) => i.key === b.key)!.value,
+        ...(b.key === "small" ? { of: few.map((l) => l.key.slice(l.key.indexOf(":") + 1)) } : {}),
+      }));
+      if (tiles.every((t) => t.w >= LEAST && t.h >= LEAST)) return tiles;
+    }
+  }
+  return tiles;
 }

@@ -70,7 +70,7 @@
               {@const words = wide || (t.w > 72 && t.h > 76)}
               <button type="button" class="t" class:wide class:gone style:left="{t.x + 4}px" style:top="{t.y + 4}px" style:width="{t.w}px" style:height="{t.h}px" title="{title}, {big(t.value)}" onclick={() => onopen(t.key, t.of)}>
                 {#if !t.of}<AppIcon {title} mark={mark(a ? logoKeys(a) : [nameOf(t.key)])} state={gone ? "sleep" : undefined} size={Math.max(14, Math.min(36, Math.round(Math.min(t.w, t.h) * 0.6)))} />{/if}
-                {#if words}<span><b>{title}</b>{" "}<small>{big(t.value)}</small></span>{:else}{#if t.of}<b aria-hidden="true">+{t.of.length}</b>{/if}<span class="vh">{title}, {big(t.value)}</span>{/if}
+                {#if words}<span class="tx" aria-hidden="true"><b>{title}</b><small>{big(t.value)}</small></span>{:else if t.of}<b aria-hidden="true">+{t.of.length}</b>{/if}<span class="vh">{title}, {big(t.value)}</span>
               </button>
             {/each}
           </div>
@@ -210,7 +210,7 @@
   .t:hover {
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
-  .t > span:not(.vh) {
+  .tx {
     display: grid;
     min-width: 0;
     max-width: 100%;
@@ -235,6 +235,20 @@
   }
   .gone {
     background: color-mix(in oklch, var(--ink) 8%, var(--bg-page));
+  }
+  /* Larger text than the tile holds: the logo alone, the name stays for who listens. */
+  .t {
+    container: tile / size;
+  }
+  @container tile (max-height: calc(44px + 2.1rem)) or (max-width: 4.4rem) {
+    .t:not(.wide) > .tx {
+      display: none;
+    }
+  }
+  @container tile (max-height: 2.3rem) or (max-width: calc(56px + 4.4rem)) {
+    .wide > .tx {
+      display: none;
+    }
   }
   .vh {
     position: absolute;

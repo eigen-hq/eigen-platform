@@ -32,11 +32,13 @@ test("an app lies on every machine that holds a copy, its objects where the file
 });
 
 test("the apps up close: as large as what they take, the small ones together", () => {
-  const t = layApps([{ key: "app:a", value: 80 }, { key: "app:b", value: 20 }, { key: "app:c", value: 0.1 }, { key: "app:d", value: 0.1 }], 300, 150);
-  const by = (k: string) => t.find((x) => x.key === k)!;
-  assert.ok(Math.abs(area(by("app:a")) / area(by("app:b")) - 4) < 0.01);
-  assert.deepEqual(by("small").of, ["c", "d"]);
-  assert.ok(area(by("small")) >= 600);
+  const few = layApps([{ key: "app:a", value: 80 }, { key: "app:b", value: 20 }, { key: "app:c", value: 0.1 }], 300, 150);
+  const by = (l: typeof few, k: string) => l.find((x) => x.key === k)!;
+  assert.ok(Math.abs(area(by(few, "app:a")) / area(by(few, "app:b")) - 4) < 0.01);
+  assert.equal(by(few, "app:c").value, 0.1);
+  const many = layApps([{ key: "app:a", value: 80 }, ...Array.from({ length: 60 }, (_, i) => ({ key: `app:s${i}`, value: 0.01 }))], 300, 80);
+  assert.ok(many.every((t) => t.w >= 26 && t.h >= 26));
+  assert.equal(many.length - 1 + by(many, "small").of!.length, 61);
   assert.deepEqual(layApps([], 300, 150), []);
   assert.deepEqual(closeUp([100, 50, 0], [300, 300, 300], 190), [190, 95, 0]);
   const b = block(50, 200, 400, 100, 60);
