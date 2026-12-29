@@ -430,7 +430,21 @@ var migrations = []string{
 	// how long each may be is the API's to say (E-1620): this only keeps the
 	// table from what nobody meant to put there.
 	`alter table context_entries drop constraint context_entries_body_check,
-		add constraint context_entries_body_check check (octet_length(body) <= 100000)`,
+		add constraint context_entries_body_check check (octet_length(body) <= 100000)`, // The figures people made or brought for their assistants (E-1720).
+	`create table figures (
+		id text primary key,
+		person_id text not null,
+		doc jsonb not null,
+		making boolean not null default false,
+		at timestamptz not null default now());
+	create index figures_person on figures (person_id, at desc);
+	create table figure_files (
+		figure text not null references figures (id) on delete cascade,
+		name text not null,
+		media_type text not null,
+		size bigint not null,
+		data bytea not null,
+		primary key (figure, name))`,
 }
 
 // usableFrom is the version of the schema whose code can still work with
@@ -968,9 +982,11 @@ type Memory struct {
 	expected map[string][]string
 	files    []memFile
 	finds    []memFind
-	headers  []memHeader
-	past     []Past
-	kept     map[string]Kept
+	// figures are what people's assistants look like (E-1720).
+	figures []memFigure
+	headers []memHeader
+	past    []Past
+	kept    map[string]Kept
 	// sh is what every API pod reads alike (E-620).
 	sh memShared
 	// cell is the cell the database belongs to (AdoptCell).

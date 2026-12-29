@@ -26,6 +26,7 @@ func (d *DB) ForgetPerson(ctx context.Context, id string) error {
 			"delete from promises where person_id = $1",
 			"delete from notice_browsers where person_id = $1",
 			"delete from heard where person_id = $1",
+			"delete from figures where person_id = $1",
 		} {
 			if _, err := tx.Exec(ctx, q, id); err != nil {
 				return err
@@ -49,5 +50,6 @@ func (m *Memory) ForgetPerson(_ context.Context, id string) error {
 	m.promises = slices.DeleteFunc(m.promises, func(p Promise) bool { return p.PersonID == id })
 	m.browsers = slices.DeleteFunc(m.browsers, func(b NoticeBrowser) bool { return b.PersonID == id })
 	delete(m.heard, id)
+	m.figures = slices.DeleteFunc(m.figures, func(f memFigure) bool { return f.Person == id })
 	return nil
 }

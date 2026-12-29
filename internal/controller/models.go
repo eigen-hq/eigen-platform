@@ -9,6 +9,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -466,6 +467,39 @@ func gatewayProvider(p cell.ModelProvider, routes map[string]map[string]any) (an
 	return "anthropic", params
 }
 
+// studio lets the platform alone reach what the provider that makes pictures
+// and films has for them (E-1720), on a port of its own: no model answers
+// there, so the gateway passes it on as it is, with the provider's key.
+func studio(conf map[string]any, m cell.Models, keys []any) {
+	p := m.Studio()
+	if p == nil {
+		return
+	}
+	u, err := url.Parse(p.BaseURL)
+	if err != nil {
+		return
+	}
+	port := u.Port()
+	if port == "" {
+		port = map[bool]string{true: "443", false: "80"}[u.Scheme == "https"]
+	}
+	policies := map[string]any{"backendAuth": map[string]any{"key": p.APIKey}}
+	if u.Scheme == "https" {
+		policies["backendTLS"] = map[string]any{}
+	}
+	conf["gateways"] = map[string]any{"studio": map[string]any{"port": cell.StudioPort}}
+	conf["routes"] = []any{map[string]any{
+		"gateways": []string{"studio"},
+		"matches":  []any{map[string]any{"path": map[string]any{"pathPrefix": "/v1/"}}},
+		"policies": map[string]any{
+			"apiKey":        map[string]any{"mode": "strict", "keys": keys},
+			"authorization": map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("apiKey.account == %q", cell.PlatformAccount)}}},
+			"urlRewrite":    map[string]any{"path": map[string]any{"prefix": strings.TrimSuffix(u.Path, "/") + "/"}},
+		},
+		"backends": []any{map[string]any{"host": u.Hostname() + ":" + port, "policies": policies}},
+	}}
+}
+
 // speechBucket picks the bucket a request counts in for the speech limit
 // (E-447): the account's for audio, else one of the account and second.
 const speechBucket = `request.path.startsWith("/v1/audio/") ? apiKey.account : apiKey.account + " " + string(request.startTime).substring(0, 19)`
@@ -760,9 +794,11 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, mark 
 	if c := modelCatalog(m, accounts); c != nil {
 		conf["modelCatalog"] = c
 	}
-	return yaml.Marshal(map[string]any{
+	out := map[string]any{
 		"config":           conf,
 		"frontendPolicies": front,
 		"llm":              llm,
-	})
+	}
+	studio(out, m, keys)
+	return yaml.Marshal(out)
 }
