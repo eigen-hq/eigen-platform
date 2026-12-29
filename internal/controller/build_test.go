@@ -346,10 +346,19 @@ func TestDeployWaitsForMemory(t *testing.T) {
 	if err := c.Status().Update(ctx, daemon); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.build(ctx, b); err != nil || b.Status.NeedsMemory != both || !noJob() {
+	if _, err := r.build(ctx, b); err != nil || b.Status.NeedsMemory != both || !noJob() || !noDaemon() {
 		t.Errorf("a build whose BuildKit waits: %v %+v", err, b.Status)
 	}
-	daemon.Spec.NodeName, daemon.Status.Conditions = "node-1", nil
+	// It gave its place in the line back, so another build waits for memory and
+	// not for it, and comes again (E-1259).
+	b.Status.NeedsMemory = 0
+	if _, err := r.build(ctx, b); err != nil || !noJob() {
+		t.Fatalf("a build that found no machine: %v %+v", err, b.Status)
+	}
+	if err := c.Get(ctx, client.ObjectKeyFromObject(daemon), daemon); err != nil {
+		t.Fatal(err)
+	}
+	daemon.Spec.NodeName = "node-1"
 	if err := c.Update(ctx, daemon); err != nil {
 		t.Fatal(err)
 	}
