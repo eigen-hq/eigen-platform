@@ -11,7 +11,6 @@
   // did not work stands beside the number. A cell, a day or an area narrows
   // the list under it, so the picture is the filter too.
   import Icon from "@cell/ui/Icon.svelte";
-  import { plural } from "../../lib/text";
 
   let {
     rows,
@@ -20,12 +19,10 @@
     col = "",
     onpick,
     label,
-    unit = "change",
-  }: { rows: GridRow[]; cols: GridCol[]; /** The picked area. */ row?: string; /** The picked day. */ col?: string; onpick: (row: string, col: string) => void; label: string; unit?: "change" | "task" } = $props();
+  }: { rows: GridRow[]; cols: GridCol[]; /** The picked area. */ row?: string; /** The picked day. */ col?: string; onpick: (row: string, col: string) => void; label: string } = $props();
 
   const most = $derived(Math.max(1, ...rows.flatMap((r) => r.cells.map((c) => c.n))));
-  const said = (n: number) => (unit === "task" ? plural(n, "task") : plural(n, "change"));
-  const what = (r: GridRow, c: GridCol, x: Cell) => `${r.name}, ${c.title}: ${c.plan ? `${x.n} planned` : said(x.n)}${x.bad ? `, ${x.bad} did not work` : ""}`;
+  const what = (r: GridRow, c: GridCol, x: Cell) => `${r.name}, ${c.title}: ${c.plan ? `${x.n} planned` : x.n}${x.bad ? `, ${x.bad} failed` : ""}`;
   const sum = (r: GridRow) => r.cells.reduce((n, c, i) => n + (cols[i]!.plan ? 0 : c.n), 0);
   const lone = $derived(rows.length === 1);
 </script>
@@ -33,7 +30,7 @@
 <div class="g" class:lone role="group" aria-label={label} style:--n={cols.length}>
   {#if !lone}<span></span>{/if}
   {#each cols as c, i (c.key)}
-    <button type="button" class="d" class:on={col === c.key} class:now={c.today} class:plan={c.plan} aria-pressed={col === c.key} aria-label="Only {c.title}" style:grid-column={i + (lone ? 1 : 2)} onclick={() => onpick(row, col === c.key ? "" : c.key)}>{c.label}</button>
+    <button type="button" class="d" class:on={col === c.key} class:now={c.today} class:plan={c.plan} aria-pressed={col === c.key} title={c.title} style:grid-column={i + (lone ? 1 : 2)} onclick={() => onpick(row, col === c.key ? "" : c.key)}>{c.label}</button>
   {/each}
   {#each rows as r (r.key)}
     {#if !lone}<button type="button" class="a" class:on={row === r.key} aria-pressed={row === r.key} onclick={() => onpick(row === r.key ? "" : r.key, col)}><Icon name={r.icon} size={16} /><b>{r.name}</b><small>{sum(r)}</small></button>{/if}
@@ -41,7 +38,7 @@
       {@const c = cols[i]!}
       {@const off = (row && row !== r.key) || (col && col !== c.key)}
       {#if x.n}
-        <button type="button" class="c" class:off class:plan={c.plan} class:dark={!c.plan && x.n / most > 0.5} style:--k={Math.sqrt(x.n / most)} style:--x={i / Math.max(1, cols.length - 1)} title={what(r, c, x)} aria-label={what(r, c, x)} aria-pressed={col === c.key && (lone || row === r.key)} onclick={() => (col === c.key && (lone || row === r.key) ? onpick("", "") : onpick(lone ? "" : r.key, c.key))}><b>{x.n}</b>{#if x.bad}<em><i aria-hidden="true"></i>{x.bad} failed</em>{/if}</button>
+        <button type="button" class="c" class:off class:plan={c.plan} class:dark={!c.plan && x.n / most > 0.5} style:--k={Math.sqrt(x.n / most)} style:--x={i / Math.max(1, cols.length - 1)} title={what(r, c, x)} aria-label={what(r, c, x)} aria-pressed={col === c.key && (lone || row === r.key)} onclick={() => (col === c.key && (lone || row === r.key) ? onpick("", "") : onpick(lone ? "" : r.key, c.key))}><b>{x.n}</b>{#if x.bad}{" "}<em><i aria-hidden="true"></i>{x.bad} failed</em>{/if}</button>
       {:else}<span class="c no" class:off></span>{/if}
     {/each}
   {/each}
@@ -129,7 +126,7 @@
     font-size: var(--t-sm);
     font-weight: 600;
   }
-  .c.dark {
+  :global(:root:not([data-tone="paper"])) .c.dark {
     color: var(--bg-page);
   }
   button.c:hover {

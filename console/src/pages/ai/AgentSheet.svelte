@@ -115,7 +115,7 @@
 
     <section>
       <h3>{mine.length ? `${Word(done)} done this week${bad ? `, ${bad} not finished` : ""}` : "Nothing finished this week"}</h3>
-      {#if mine.length}<WeekGrid cols={clock} rows={[{ key: "tasks", icon: "check", name: "Tasks", cells: clock.map((d) => ({ n: d.items.length, bad: d.items.filter((i) => missed(i.x)).length })) }]} col={picked} onpick={(_, c) => (picked = c)} unit="task" label="What it finished, by day" />{/if}
+      {#if mine.length}<WeekGrid cols={clock} rows={[{ key: "tasks", icon: "check", name: "Tasks", cells: clock.map((d) => ({ n: d.items.length, bad: d.items.filter((i) => missed(i.x)).length })) }]} col={picked} onpick={(_, c) => (picked = c)} label="What it finished, by day" />{/if}
       {#if picked}
         <ul class="day">{#each onDay as x (x.name)}<li><a href="/agents/{encodeURIComponent(x.name)}">{line(x, appTitle(x.app))}</a><time class:warn={missed(x)}>{missed(x) ? "Could not finish" : ago(when(x))}</time></li>{:else}<li class="small">Nothing that day.</li>{/each}</ul>
       {/if}

@@ -48,7 +48,8 @@ Every area of the console is laid out the same (E-1610), so people know where to
 **Every mark names itself** (E-1690). Before a picture stays, ask someone who has never seen it what it says:
 
 - A number stands where one would count. Points, beads and squares never stand for a count.
-- The shape is one people know (check mark, bar, table, path, layer) or carries its word. No symbol of our own that needs a legend.
+- The picture is made of the things themselves: the apps' logos, copies, layers, machines. Not a table, not bars alone: Security with its layers is the measure.
+- The shape is one people know (check mark, bar, path, layer, pile, ring) or carries its word. No symbol of our own that needs a legend.
 - Red is for what is broken now. What was down for minutes is a mark in the line and a sentence.
 - Not four lists of icon, word and value under each other: a path, layers, a machine that fills up, tiles.
 - A card fills its width or shares it with another.

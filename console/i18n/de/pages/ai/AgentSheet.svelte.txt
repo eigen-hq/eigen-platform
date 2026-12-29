@@ -28,9 +28,6 @@ Nothing finished this week
 Tasks
   Aufgaben
 
-[unit] task
-  =
-
 What it finished, by day
   Was er erledigt hat, nach Tagen
 

@@ -49,6 +49,8 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import BackupNights from "../../ds/viz/BackupNights.svelte";
+  import { phone } from "../../ds/phone.svelte";
+  import NightStack from "../../ds/viz/NightStack.svelte";
   import BackupMonth from "../../ds/viz/BackupMonth.svelte";
   import RestoreTests from "../../ds/viz/RestoreTests.svelte";
   import { itemPath } from "../../lib/route";
@@ -120,6 +122,9 @@
   const pick = $derived(picked >= 0 && picked < nights.length ? picked : nights.length - 1);
   const night = $derived(nights[pick]);
   const lines = $derived(stripLines(nights));
+  // Which apps the picked night's copy holds, as tiles.
+  const tile = (a: App) => ({ name: a.name, title: a.title || a.name, mark: logo(a) });
+  const inCopy = $derived(night && d ? d.apps.filter((a) => backedUp(a) && !told.out.includes(a) && night.backups.some((b) => b.app === a.name && b.phase === "Completed")).map(tile) : []);
   const told = $derived(night && d ? nightSays(night, d) : { said: "", out: [] });
   const full = (t: number) => new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
@@ -360,8 +365,13 @@
 
       {#if nights.length}
         <div class="nh"><b>{lines.title}</b></div>
+        {#if night && !phone.current}
+          <NightStack {nights} bind:pick={() => pick, (v) => (picked = v)} title="{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ', today' : ''}" said={told.said} kept={inCopy} out={told.out.map(tile)}>
+            {#snippet trail()}{#if admin && inCopy.length}<button class="b" onclick={() => ((picked = pick), bring("", "app"))}><Icon name="undo" size={14} />Restore from this night</button>{/if}{/snippet}
+          </NightStack>
+        {/if}
         <BackupNights {nights} bind:pick={() => pick, (v) => (picked = v)} />
-        {#if night}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{told.said}</span>{#if told.out.length}<span class="out" role="img" aria-label="Not backed up that night: {told.out.map((a) => a.title || a.name).join(', ')}">{#each told.out.slice(0, 6) as a (a.name)}<span title="{a.title || a.name}: not backed up that night"><AppIcon title={a.title || a.name} mark={logo(a)} size={20} /></span>{/each}</span>{/if}</div>{/if}
+        {#if night && phone.current}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{told.said}</span></div>{/if}
       {:else}<p class="small pchk">{target && !target.configured ? "Each night shows here once the backups have a place." : d.backups.some(running) ? "The first backup is being made right now." : "The first backup comes as soon as an app runs."}</p>{/if}
     </Fence></section>
 
@@ -478,12 +488,6 @@
   }
   .nsi b {
     color: var(--ink);
-  }
-  .out {
-    display: inline-flex;
-    gap: 4px;
-    opacity: 0.45;
-    align-self: center;
   }
   .ends .lk {
     display: inline-flex;

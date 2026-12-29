@@ -67,11 +67,11 @@ not marked safe
 ask me first from now on
   ab jetzt erst mich fragen
 
-let them do it alone
+let them alone
   allein machen lassen
 
-${s.name}${s.some ? ` ${s.some}` : ""}: why
-  ${s.name}${s.some ? ` ${s.some}` : ""}: warum
+${s.name}${s.some || s.since ? ` ${s.some ?? s.since}` : ""}: why
+  ${s.name}${s.some || s.since ? ` ${s.some ?? s.since}` : ""}: warum
 
 Let them alone
   Allein machen lassen

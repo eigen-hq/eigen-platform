@@ -63,7 +63,7 @@
     });
   });
   const ended = $derived(d.changes.filter((c) => c.finishedAt && Date.parse(c.finishedAt) > when.from));
-  const told = (list: typeof ended) => list.map((c) => ({ at: Date.parse(c.finishedAt!), label: `${named(c, title(c.app))}, ${ago(c.finishedAt, now)}` }));
+  const told = (list: typeof ended) => list.map((c) => ({ at: Date.parse(c.finishedAt!), app: logoOf(c.app) ?? { title: title(c.app) }, label: `${named(c, title(c.app))}, ${ago(c.finishedAt, now)}` }));
   const mine = $derived(told(ended.filter(byAgent))), theirs = $derived(told(ended.filter((c) => !byAgent(c))));
   const holes = $derived(broke.map((x) => ({ from: x.from, to: x.to, name: big(x.name), says: x.to ? `down for ${lasted(x.to - x.from)}` : "is down", app: logoOf(x.app) })));
   const off = $derived(broke.reduce((n, x) => n + ((x.to ?? now) - Math.max(x.from, when.from)), 0));

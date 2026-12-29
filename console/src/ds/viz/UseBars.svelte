@@ -11,9 +11,9 @@
 
 <div class="ub" role="group" aria-label={label}>
   {#each apps as a, i (a.href)}
-    <a href={a.href} class:low={a.low} aria-label="{a.title}: {a.note}" title={a.note} style:--i={i} style:--x={i / Math.max(1, apps.length - 1)}>
+    <a href={a.href} class:low={a.low} title={a.note} style:--i={i} style:--x={i / Math.max(1, apps.length - 1)}>
       <AppIcon title={a.title} mark={a.mark} size={32} />
-      <b>{a.title}</b><span>{a.n}{#if a.of}<small>of {a.of}</small>{/if}</span>
+      <b>{a.title}</b>{" "}<span>{a.n}{#if a.of}{" "}<small>of {a.of}</small>{/if}</span>
       <i style:--w="{Math.min(1, a.n / Math.max(1, a.of ?? most)) * 100}%"></i>
     </a>
   {/each}
@@ -59,7 +59,6 @@
     font-variant-numeric: tabular-nums;
   }
   small {
-    margin-left: 0.3em;
     font-size: var(--t-cap);
     font-weight: 400;
     color: var(--mute);

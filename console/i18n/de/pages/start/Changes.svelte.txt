@@ -157,8 +157,8 @@ What went wrong this week?
 Who made it
   Wer es geändert hat
 
-What changed, by area and day
-  Was sich geändert hat, nach Bereich und Tag
+What was changed, by day and by whom
+  Was geändert wurde, nach Tag und wer es war
 
 Area
   Bereich

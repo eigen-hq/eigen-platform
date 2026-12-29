@@ -74,7 +74,7 @@
 {#snippet stop(s: Stop)}
   {@const can = admin && !!s.kind}
   <li>
-    <button type="button" class:can class:pick={why === s.key} disabled={!!moving} aria-label={can ? `${s.name}${s.some ? ` ${s.some}` : ""}: ${s.alone ? "ask me first from now on" : "let them do it alone"}` : `${s.name}${s.some ? ` ${s.some}` : ""}: why`} title={s.says} onclick={() => (can ? flip(s) : (why = why === s.key ? "" : s.key))}>
+    <button type="button" class:can class:pick={why === s.key} disabled={!!moving} aria-label={can ? `${s.name}${s.some || s.since ? ` ${s.some ?? s.since}` : ""}: ${s.alone ? "ask me first from now on" : "let them alone"}` : `${s.name}${s.some || s.since ? ` ${s.some ?? s.since}` : ""}: why`} title={s.says} onclick={() => (can ? flip(s) : (why = why === s.key ? "" : s.key))}>
       <i><Icon name={s.icon} size={18} /></i>
       <span>{s.name}</span>{" "}
       <small>{s.some ?? s.since ?? ""}{#if can}<em>{s.alone ? "Ask me first" : "Let them alone"}</em>{/if}</small>

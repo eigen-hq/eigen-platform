@@ -1,20 +1,8 @@
-[unit] change
-  =
-
-[plural] task
-  Aufgabe|Aufgaben
-
-[plural] change
-  Änderung|Änderungen
-
 ${x.n} planned
   ${x.n} geplant
 
-, ${x.bad} did not work
+, ${x.bad} failed
   , ${x.bad} fehlgeschlagen
-
-Only {c.title}
-  Nur {c.title}
 
 {x.bad} failed
   {x.bad} fehlgeschlagen

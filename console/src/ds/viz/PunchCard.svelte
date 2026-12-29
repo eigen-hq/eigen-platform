@@ -28,8 +28,8 @@
     {#each r.n as n, c (c)}
       <span class="cell" class:dim={(!!who && who !== r.key) || (col >= 0 && col !== c)}>
         {#if n}
-          <button type="button" class:on={who === r.key && col === c} class:dark={n / most > 0.5} style:--j={i + c} style:--k={Math.sqrt(n / most)} style:--x={c / Math.max(1, cols.length - 1)} aria-label="{r.name}, {cols[c]!.long}: {n} {n === 1 ? 'action' : 'actions'}{r.bad[c] ? `, ${r.bad[c]} did not go through` : ''}" title="{cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} did not go through` : ''}" onclick={() => (who === r.key && col === c ? onpick("", -1) : onpick(r.key, c))}>
-            {#if cols.length <= 14}<b>{n}</b>{/if}{#if r.bad[c]}<em><i></i>{#if cols.length <= 14}<small>{r.bad[c]} failed</small>{/if}</em>{/if}
+          <button type="button" class:on={who === r.key && col === c} class:dark={n / most > 0.5} style:--j={i + c} style:--k={Math.sqrt(n / most)} style:--x={c / Math.max(1, cols.length - 1)} aria-label="{r.name}, {cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} failed` : ''}" title="{cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} did not go through` : ''}" onclick={() => (who === r.key && col === c ? onpick("", -1) : onpick(r.key, c))}>
+            {#if cols.length <= 14}<b>{n}</b>{/if}{#if r.bad[c]}{" "}<em><i></i>{#if cols.length <= 14}<small>{r.bad[c]} failed</small>{/if}</em>{/if}
           </button>
         {/if}
       </span>
@@ -123,7 +123,7 @@
   .cell b {
     font-weight: 600;
   }
-  .cell .dark {
+  :global(:root:not([data-tone="paper"])) .cell .dark {
     color: var(--bg-page);
   }
   .cell button:hover {

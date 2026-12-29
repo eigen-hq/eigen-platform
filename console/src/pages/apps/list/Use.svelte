@@ -11,7 +11,7 @@
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
-  import UseBars from "../../../ds/viz/UseBars.svelte";
+  import UseRings from "../../../ds/viz/UseRings.svelte";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -64,7 +64,7 @@
 <!-- Before anyone came to a new app there is nothing to tell. -->
 {#if few.length || paused.length || used.some((x) => x.n)}
   <Section icon="team" title="Who uses what" statement={says} caption="People who opened each app in the last 30 days" wide={used.length > 6}>
-    {#if well.length}<UseBars label="People who opened each app within 30 days" apps={(every ? well : well.slice(0, TOP)).map((x) => ({ title: title(x.a), mark: mark(logoKeys(x.a)), n: x.n, of: x.u.mayOpen, href: `/apps/${encodeURIComponent(x.a.name)}`, note: useLine(x.u) }))} />
+    {#if well.length}<UseRings label="People who opened each app within 30 days" apps={(every ? well : well.slice(0, TOP)).map((x) => ({ title: title(x.a), mark: mark(logoKeys(x.a)), n: x.n, of: x.u.mayOpen, href: `/apps/${encodeURIComponent(x.a.name)}`, note: useLine(x.u) }))} />
       {#if well.length > TOP}<button class="lk" onclick={() => (every = !every)}>{every ? "Show fewer" : `All ${well.length} apps ›`}</button>{/if}{/if}
     {#if few.length + paused.length}
       <h3>{few.length ? "Hardly used" : "Paused apps"}</h3>

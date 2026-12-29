@@ -1,8 +1,8 @@
 <script lang="ts">
   // What happened lately, a lane for each kind (E-1690): the apps as the bars
   // people know from status pages, a gap in them with the app's own logo; what
-  // the agents and the people changed as bars, higher where it was more; each
-  // backup as its check at its hour. Every lane says its name and its sum, so
+  // the agents and the people changed as the logo of the app they changed, at
+  // its hour, with how often where they stand too close; each backup as its check at its hour. Every lane says its name and its sum, so
   // nothing here has to be guessed.
   import type { IconName } from "@cell/ui/icons";
   import Icon from "@cell/ui/Icon.svelte";
@@ -14,7 +14,7 @@
   type Hole = { from: number; to?: number; name: string; says: string; app?: { title: string; mark?: Mark } };
   type Lane = { key: string; icon: IconName; name: string; is: string; tone?: "warn"; href?: string } & (
     | { kind: "up"; holes: Hole[] }
-    | { kind: "count"; at: { at: number; label: string }[] }
+    | { kind: "count"; at: { at: number; label: string; app: { title: string; mark?: Mark } }[] }
     | { kind: "marks"; marks: { at: number; state: "ok" | "late" | "part"; label: string }[] }
   );
   let { from, now = Date.now(), lanes, label }: { from: number; now?: number; lanes: Lane[]; label: string } = $props();
@@ -25,13 +25,17 @@
   const at = (t: number) => Math.min(1, Math.max(0, (t - from) / Math.max(1, now - from)));
   const col = (t: number) => Math.min(n - 1, Math.floor(at(t) * n));
   const down = (holes: Hole[], i: number) => holes.find((h) => i >= col(h.from) && i <= col(h.to ?? now));
-  function counts(list: { at: number }[]) {
-    const c = Array<number>(n).fill(0);
-    for (const x of list) c[col(x.at)]!++;
-    return c;
+  // Logos that would lie on each other become one, with how many it stands for.
+  type Stop = { x: number; app: { title: string; mark?: Mark }; n: number; says: string };
+  function stops(list: { at: number; label: string; app: { title: string; mark?: Mark } }[]): Stop[] {
+    const out: Stop[] = [];
+    for (const c of [...list].sort((a, b) => a.at - b.at)) {
+      const x = Math.min(wide - 12, Math.max(12, at(c.at) * wide)), last = out.findLast((o) => x - o.x < 34);
+      if (last) ((last.n += 1), (last.says += `\n${c.label}`));
+      else out.push({ x, app: c.app, n: 1, says: c.label });
+    }
+    return out;
   }
-  const most = $derived(Math.max(1, ...lanes.flatMap((l) => (l.kind === "count" ? counts(l.at) : []))));
-  const names = (list: { at: number; label: string }[], i: number) => list.filter((x) => col(x.at) === i).map((x) => x.label).join("\n");
   // The days or hours under the lanes, as many as there is room for.
   const ticks = $derived.by(() => {
     if (!wide) return [];
@@ -55,7 +59,8 @@
         {#each { length: n } as _, i (i)}{@const h = down(l.holes, i)}<i class="up" class:off={h} style:--k={i / n} title={h ? `${h.name} ${h.says}` : undefined}></i>{/each}
         {#each l.holes.slice(0, 4) as h (h.from + h.name)}{#if h.app}<span class="lo" style:left="{((col(h.from) + col(h.to ?? now) + 1) / 2 / n) * 100}%" title="{h.name} {h.says}"><AppIcon title={h.app.title} mark={h.app.mark} size={22} /></span>{/if}{/each}
       {:else if l.kind === "count"}
-        {#each counts(l.at) as c, i (i)}<i class="c" class:no={!c} style:--k={i / n} style:--h={c ? 0.35 + 0.65 * Math.sqrt(c / most) : 0} title={c ? names(l.at, i) : undefined}></i>{/each}
+        {#each { length: n } as _, i (i)}<i class="c no"></i>{/each}
+        {#each stops(l.at) as o, i (i)}<span class="lo" style:left="{o.x}px" title={o.says}><AppIcon title={o.app.title} mark={o.app.mark} size={24} />{#if o.n > 1}<em>{o.n}</em>{/if}</span>{/each}
       {:else}
         {#each { length: n } as _, i (i)}<i class="c no"></i>{/each}
         {#each l.marks as m (m.at)}<span class="lo" style:left="{at(m.at) * 100}%"><DayMark state={m.state} p={at(m.at)} size={22} title={m.label} /></span>{/each}
@@ -105,7 +110,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    height: 32px;
+    height: 36px;
   }
   .w {
     position: absolute;
@@ -134,8 +139,22 @@
     height: 10px;
     background: var(--warn);
   }
-  .c::before {
-    height: calc(var(--h) * 28px);
+  em {
+    position: absolute;
+    right: -7px;
+    bottom: -5px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg-page);
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
   }
   :global(:root[data-lv]) .no::before,
   .no::before {
