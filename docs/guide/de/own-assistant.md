@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: 61d4ec163e11
+english: 9e3b7a7a9496
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -24,6 +24,14 @@ Damit er dir deinen Tag schicken kann, muss er wissen, wo du Mails liest. Hast d
 ## Mit ihm reden
 
 Schreib auf deiner Startseite in die Zeile ganz oben, am Computer oder am Handy. Er antwortet dort und bietet dir zum Antippen an, was du als Nächstes sagen könntest. Solange er noch in keinem Tool außerhalb der Plattform arbeitet, steht unter den Vorschlägen „Verbinde deine Tools“ (Anleitung: Gmail, Notion und deine anderen Tools verbinden). Du kannst die Seite zwischendurch schließen: Die Antwort wartet dort, und ein Handy mit eingeschalteten Mitteilungen sagt dir Bescheid. Mit der Büroklammer gibst du ihm Dateien, höchstens 9 MB pro Datei, etwa einen Vertrag zum Zusammenfassen oder eine Tabelle zum Auswerten. Das Mikrofon schreibt mit, was du sagst. Der Lautsprecher unter einer Antwort liest sie vor, mit einer Stimme deines eigenen Geräts; hat es keine, fehlt der Knopf. **Stoppen** beendet, was er gerade tut. Er arbeitet an drei Gesprächen zugleich, weitere warten, bis sie dran sind. Deine Gespräche mit ihm stehen dort in der Liste, und niemand sonst kann sie öffnen.
+
+Mehr Platz hat er auf seiner eigenen Seite, `https://assistant.{{domain}}`. Die Pfeile oben rechts an einem Gespräch auf deiner Startseite öffnen es dort. Du findest dieselben Gespräche und daneben:
+
+- Seinen Computer: Du siehst live und Schritt für Schritt, was er macht, und übernimmst mit einem Klick.
+- Regelmäßig: was er von selbst macht: jetzt ausführen, pausieren oder entfernen.
+- Dateien: was er gemacht hat und was du ihm gegeben hast.
+- Gedächtnis: was er über dich und deine Arbeit weiß: ergänzen, ändern oder löschen.
+- Tools und Einstellungen: die Tools, in denen er arbeitet, sein Name, eine Pause, sein Limit im Monat und deine Ruhezeit.
 
 Per Mail schreibst du an seine Adresse, von der Mailadresse in deinem Konto oder aus deinem Postfach hier. Er antwortet im selben Verlauf, jede Mail unter ihrem eigenen Betreff. Was er selbst anfängt, etwa eine Erinnerung oder den Überblick am Morgen, kommt als eigene Mail, und du kannst einfach darauf antworten. Er schreibt dir in dein Postfach hier, wenn du eins hast, sonst an die Adresse in deinem Konto. Beispiele:
 

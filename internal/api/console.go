@@ -57,8 +57,11 @@ type Console struct {
 // computer. It is a client of this API like the console, with a login
 // client of its own (keycloak.StartClient).
 type StartPage struct {
-	Host  string
-	Files fs.FS // index.html and assets/, built in its own repo
+	Host string
+	// Assistant is the host of a person's own assistant (E-1710), a second
+	// page of the same build: it signs in with the same client. "" without one.
+	Assistant string
+	Files     fs.FS // index.html, assistant.html and assets/, built in its own repo
 }
 
 // getLogin answers each page with its own client. While the identity is away
@@ -87,8 +90,8 @@ func (s *Server) loginFor(r *http.Request, patience time.Duration) (Login, error
 	l := *s.Login
 	// Without its name one signs in just the same.
 	l.Company, _ = cell.ReadCompany(r.Context(), s.Kube)
-	if p := s.start(); p != nil && onHost(r) == p.Host {
-		l.ClientID, l.RedirectURI = keycloak.StartClient, "https://"+p.Host+"/"
+	if p := s.start(); p.on(onHost(r)) {
+		l.ClientID, l.RedirectURI = keycloak.StartClient, "https://"+onHost(r)+"/"
 	}
 	return l, nil
 }
@@ -124,6 +127,20 @@ func (s *Server) start() *StartPage {
 	return s.Console.Start
 }
 
+// on reports whether a host is one of the page's.
+func (p *StartPage) on(host string) bool {
+	return p != nil && host != "" && (host == p.Host || host == p.Assistant)
+}
+
+// assistantAt is the address of the page of a person's own assistant, "" when
+// the cell serves none.
+func (s *Server) assistantAt() string {
+	if p := s.start(); p != nil && p.Assistant != "" {
+		return "https://" + p.Assistant
+	}
+	return ""
+}
+
 // onHost is the host a request reached.
 func onHost(r *http.Request) string {
 	host, _, _ := strings.Cut(r.Host, ":")
@@ -139,7 +156,7 @@ func (s *Server) pageFiles(r *http.Request) fs.FS {
 		return nil
 	case host == s.Console.Host:
 		return s.Console.Files
-	case p != nil && host == p.Host:
+	case p.on(host):
 		return p.Files
 	}
 	return nil
@@ -171,7 +188,10 @@ func (s *Server) serveMCPHost(w http.ResponseWriter, r *http.Request) {
 // build made one of its own: as the cookie says that the platform's pages
 // share once they know the person (console/src/lib/languages.ts), before that
 // as the browser does.
-func pageIn(r *http.Request, files fs.FS) string {
+func (s *Server) pageIn(r *http.Request, files fs.FS) string {
+	if p := s.start(); p != nil && p.Assistant != "" && onHost(r) == p.Assistant {
+		return "assistant.html"
+	}
 	reads := cell.LanguageOf(r.Header.Get("Accept-Language"))
 	if c, err := r.Cookie("cell_lang"); err == nil && slices.Contains(cell.Languages, c.Value) {
 		reads = c.Value
@@ -206,7 +226,7 @@ func (s *Server) servePage(w http.ResponseWriter, r *http.Request, files fs.FS) 
 			http.NotFound(w, r)
 			return
 		}
-		name = pageIn(r, files)
+		name = s.pageIn(r, files)
 		page, err := fs.ReadFile(files, name)
 		if err != nil {
 			writeError(w, unexpected(err))

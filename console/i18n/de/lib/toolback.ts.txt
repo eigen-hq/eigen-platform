@@ -1,0 +1,2 @@
+cell_tools=; path=/; max-age=0; samesite=lax${above.includes(".") ? `; domain=${above}; secure` : ""}
+  =

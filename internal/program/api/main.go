@@ -306,7 +306,7 @@ func (s *setup) open(ctx, kept context.Context) (err error) {
 	if err != nil || files == nil {
 		return err
 	}
-	s.start = &cellapi.StartPage{Host: s.cell.Host("start"), Files: files}
+	s.start = &cellapi.StartPage{Host: s.cell.Host("start"), Assistant: s.cell.Host("assistant"), Files: files}
 	s.identity.StartURL = "https://" + s.start.Host + "/"
 	s.identity.AtStart = func(groups []string) bool { return cellapi.RoleOf(groups) == cellapi.RoleNone }
 	return nil
@@ -389,8 +389,9 @@ func (s *setup) signIn(ctx context.Context) error {
 		return err
 	}
 	if s.start != nil {
+		at := []string{s.identity.StartURL, "https://" + s.start.Assistant + "/"}
 		if err := s.identity.EnsureOIDC(ctx, keycloak.OIDC{Slug: startClient, Title: "Start", LaunchURL: s.identity.StartURL,
-			RedirectURIs: []string{s.identity.StartURL}, Public: true, API: true, BackchannelLogoutURL: cell.SignOutsURL(s.secret), BackchannelSessionRequired: true}); err != nil {
+			RedirectURIs: at, Origins: at, Public: true, API: true, BackchannelLogoutURL: cell.SignOutsURL(s.secret), BackchannelSessionRequired: true}); err != nil {
 			return err
 		}
 	}

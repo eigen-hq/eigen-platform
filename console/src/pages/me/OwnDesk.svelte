@@ -148,7 +148,7 @@
         </Row>
       {/each}
       {@render trouble("routines")}
-      <a class="lk more" href="https://start.{cell}/ask">Ask {name} for another one ›</a>
+      <a class="lk more" href="https://assistant.{cell}/">Ask {name} for another one ›</a>
     </Section>
 
     {#if files.length}<Section icon="files" title="Files" statement={files.length === 1 ? "One file" : `${files.length} files`}>
@@ -183,7 +183,7 @@
         {#if read === k.name}<div class="how"><Prose text={how(k)} /></div>{/if}
       {/each}
       {@render trouble("skills")}
-      <a class="lk more" href="https://start.{cell}/ask">Tell {name} how to do it differently ›</a>
+      <a class="lk more" href="https://assistant.{cell}/">Tell {name} how to do it differently ›</a>
     </Section>{/if}
 
     <Section icon="bk" title="Its memory" wide statement={notes.length ? `What ${name} remembers` : "Nothing remembered yet"}>
