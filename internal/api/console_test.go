@@ -33,8 +33,8 @@ func TestLogin(t *testing.T) {
 	}
 	h.server.Identity.(*fakeIdentity).away = nil
 	// The start page signs in with a client of its own (E-981).
-	h.server.Console = &Console{Host: "console.x", Start: &StartPage{Host: "start.x"}}
-	for host, want := range map[string]string{"start.x": "cell-start https://start.x/", "console.x": "cell-console https://console.x/"} {
+	h.server.Console = &Console{Host: "console.x", Start: &StartPage{Host: "start.x", Assistant: "assistant.x"}}
+	for host, want := range map[string]string{"start.x": "cell-start https://start.x/", "assistant.x": "cell-start https://assistant.x/", "console.x": "cell-console https://console.x/"} {
 		req, _ := http.NewRequest("GET", h.srv.URL+"/v0/login", nil)
 		req.Host = host
 		resp, err := h.srv.Client().Do(req)
@@ -95,7 +95,7 @@ func TestConsole(t *testing.T) {
 		"assets/app-1a2b.js":    {Data: []byte("app()")},
 		"assets/app-1a2b.js.br": {Data: []byte("in brotli")},
 		"favicon.ico":           {Data: []byte("icon")},
-	}, Start: &StartPage{Host: "start.x", Files: fstest.MapFS{"index.html": {Data: []byte("<!doctype html>start")}, "sw.js": {Data: []byte("push()")}, "manifest.webmanifest": {Data: []byte("{}")}}}}
+	}, Start: &StartPage{Host: "start.x", Assistant: "assistant.x", Files: fstest.MapFS{"index.html": {Data: []byte("<!doctype html>start")}, "assistant.html": {Data: []byte("<!doctype html>assistant")}, "sw.js": {Data: []byte("push()")}, "manifest.webmanifest": {Data: []byte("{}")}}}}
 	get := func(host, path, token string) (*http.Response, string) {
 		t.Helper()
 		req, _ := http.NewRequest("GET", h.srv.URL+path, nil)
@@ -172,6 +172,15 @@ func TestConsole(t *testing.T) {
 	// The start page on its own host (E-981), the same way.
 	if resp, body := get("start.x", "/", ""); body != "<!doctype html>start" || !strings.Contains(resp.Header.Get("Content-Security-Policy"), "connect-src 'self' https://auth.x;") {
 		t.Errorf("start page: %q %v", body, resp.Header)
+	}
+	// A person's own assistant has a page of its own from the same build (E-1710).
+	for _, path := range []string{"/", "/talk/talk-1"} {
+		if _, body := get("assistant.x", path, ""); body != "<!doctype html>assistant" {
+			t.Errorf("the assistant's page %s: %q", path, body)
+		}
+	}
+	if _, body := get("assistant.x", "/v0/me/assistant", "admin"); !strings.Contains(body, `"desk":"https://assistant.x"`) {
+		t.Errorf("the assistant without the address of its page: %q", body)
 	}
 	if _, body := get("start.x", "/v0/whoami", "admin"); !strings.Contains(body, `"username":"admin-user"`) {
 		t.Errorf("API on the start page's host: %q", body)

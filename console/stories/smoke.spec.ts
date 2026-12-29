@@ -3,7 +3,7 @@
 // has its people.
 import type { Page, Response } from "@playwright/test";
 import { opener, pages } from "./pages.ts";
-import { anna, consoleURL, expect, jonas, open } from "./people.ts";
+import { anna, app, consoleURL, expect, jonas, lea, open } from "./people.ts";
 import { test } from "./story.ts";
 
 test("every page of the console opens", async ({ browser }) => {
@@ -29,4 +29,13 @@ test("every page of the console opens", async ({ browser }) => {
   // Two people side by side: nobody opens pages faster than the cell answers one.
   await Promise.all([look(await open(browser, anna)), look(await open(browser, jonas))]);
   expect(wrong).toEqual([]);
+});
+
+// Its address is one more host with a certificate and a way back from the sign-in (E-1710).
+test("smoke: the assistant's own page opens for who works here", async ({ browser }) => {
+  const page = await open(browser, lea);
+  await page.goto(app("assistant"));
+  await expect(page.getByRole("button", { name: "Lea Hoffmann" })).toBeVisible();
+  await expect(page.locator("main h2, main h1").first()).toBeVisible();
+  expect(new URL(page.url()).origin).toBe(new URL(app("assistant")).origin);
 });

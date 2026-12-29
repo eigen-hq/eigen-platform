@@ -103,6 +103,7 @@ EndpointSlice/cell-system/cell-turn name
 HelmChart/kube-system/longhorn name
 HelmChartConfig/kube-system/traefik name
 Ingress/cell-system/cell-api name
+Ingress/cell-system/cell-assistant name
 Ingress/cell-system/cell-console name
 Ingress/cell-system/cell-mcp name
 Ingress/cell-system/cell-mcp-page name

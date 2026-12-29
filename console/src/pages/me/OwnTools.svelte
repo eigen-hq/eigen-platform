@@ -6,6 +6,7 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { mark } from "../../lib/logos";
+  import { beganThere } from "../../lib/toolback";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -45,6 +46,10 @@
     const q = new URLSearchParams(location.search);
     const code = q.get("code"), state = q.get("state") ?? "", error = q.get("error"), iss = q.get("iss");
     if (!state.startsWith("tool.") || (!code && !error)) return;
+    if (beganThere()) {
+      location.replace(`https://assistant.${cell}/tools${location.search}`);
+      return new Promise<void>(() => {}); // the page is leaving
+    }
     history.replaceState(null, "", location.pathname);
     document.getElementById("tools")?.scrollIntoView();
     if (error) {
@@ -184,7 +189,7 @@
     {/if}
     {#if wanted && !found.length}
       <p class="small" role="status">{name ? `Not here yet. ${name} can work on its website instead: you sign in there yourself.` : "No tool found"}</p>
-      {#if name}<div><a class="b all" href="https://start.{cell}/ask?say={encodeURIComponent(`Can you work with ${search.trim()} for me, on its website?`)}">Ask {name}</a></div>{/if}
+      {#if name}<div><a class="b all" href="https://assistant.{cell}/?say={encodeURIComponent(`Can you work with ${search.trim()} for me, on its website?`)}">Ask {name}</a></div>{/if}
     {/if}
     {#if keyFor}{@const k = keyFor}
       <form class="frm by" {@attach (f) => (f.scrollIntoView({ block: "center" }), f.querySelector("input")?.focus())} onsubmit={(e) => (e.preventDefault(), connect("key", k.title, { ...k.body, key: key.trim() }))}>

@@ -1298,6 +1298,30 @@ spec:
                 name: cell-api
                 port: {name: http}
 ---
+# The page of a person's own assistant (E-1710), the same way.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cell-assistant
+  namespace: cell-system
+  annotations:
+    ${CELL_SERVICE_ISSUER}
+spec:
+  ingressClassName: traefik
+  tls:
+    - secretName: ${CELL_SERVICE_TLS:-assistant-tls}
+      hosts: [assistant.${CELL_DOMAIN}]
+  rules:
+    - host: assistant.${CELL_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cell-api
+                port: {name: http}
+---
 # The tokens of remote agents (E-146) and outside MCP servers (E-163): the
 # API alone reads them, to call each with its own. The warning channels
 # (E-267): the API writes them, the operator reads them too, and the address
