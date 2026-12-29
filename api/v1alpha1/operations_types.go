@@ -752,6 +752,14 @@ func (d *Database) Room() resource.Quantity {
 	return d.Size
 }
 
+// Room is the size of the computer's disk, 5Gi when it has none ("0").
+func (c *Computer) Room() resource.Quantity {
+	if c.Size.IsZero() {
+		return resource.MustParse("5Gi")
+	}
+	return c.Size
+}
+
 // KeepSizes gives s the sizes of cur's volumes and database where they are
 // larger: a rollback to s keeps what a change grew (E-383).
 func (s *AppSpec) KeepSizes(cur AppSpec) {

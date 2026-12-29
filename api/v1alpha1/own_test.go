@@ -173,3 +173,16 @@ func TestRefusedModelsLeaveNoPlaceholder(t *testing.T) {
 		t.Errorf("env left: %+v, %+v", img.Env, img.Containers[0].Env)
 	}
 }
+
+// A computer that names no size gets the disk the operator gives it, and a
+// copy of the app gets no computer.
+func TestDisksCountTheComputer(t *testing.T) {
+	s := &AppSpec{Needs: Needs{Computer: &Computer{}}}
+	if got := s.Disks(); !slices.Equal(got, []int64{5 << 30}) {
+		t.Errorf("a computer without a size takes %v", got)
+	}
+	s.CopyOf = &CopyOf{}
+	if got := s.Disks(); len(got) != 0 {
+		t.Errorf("a copy takes %v for a computer it does not get", got)
+	}
+}
