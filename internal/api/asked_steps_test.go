@@ -46,6 +46,18 @@ func TestOneOrderInSeveralSentences(t *testing.T) {
 	command := func(n int) map[string]any {
 		return map[string]any{"source": map[string]any{"image": map[string]any{"command": []string{"python", fmt.Sprintf("/app/fehlt-%d.py", n)}}}}
 	}
+	// That the app's last change failed in another task holds up what an agent
+	// comes up with, not what a person asks for (E-1704).
+	past := metav1.Now()
+	if err := h.kube.Create(t.Context(), &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "failed-before"},
+		Spec: cellv1.ChangeRequestSpec{App: "notes", Task: "another", Reason: "asked", Risk: "low", Requester: cellv1.Requester{Kind: "Agent", Name: "ops"},
+			Patch: &apiextensionsv1.JSON{Raw: []byte(`{"version":"2.0"}`)}, Approval: cellv1.Approval{Decision: "Approved", By: cellv1.PolicyAutonomy}},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRolledBack, FinishedAt: &past}}); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := try("notes", "", map[string]any{"version": "1.2"}); code != 202 || field(body, "approval", "by") != nil {
+		t.Errorf("its own idea after a failure: %d %v", code, body)
+	}
 	first, rest := "Ändere ihren Startbefehl auf python /app/fehlt-1.py, als normale Änderung an der App selbst.", "Scheitert das, nimm fehlt-2.py, dann fehlt-3.py, dann fehlt-4.py"
 	for n, asked := range []string{first, rest, rest, rest} {
 		if code, body := try("notes", asked, command(n+1)); code != 202 || field(body, "approval", "by") != cellv1.PolicyAutonomy {
