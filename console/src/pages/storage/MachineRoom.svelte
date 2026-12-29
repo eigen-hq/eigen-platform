@@ -1,18 +1,21 @@
 <script lang="ts">
   // The machines as machines (E-552, E-587): each a case with its apps
-  // sitting in it and three orbs for how full it is, side by side at the
-  // site they stand in. "What if one fails" plays on the picture: its orbs
+  // sitting in it and what it is made of: its cores, its memory and its disk,
+  // each to one scale for all machines and as full as it is (E-1760), at the
+  // site they stand in. "What if one fails" plays on the picture: they
   // run out and its apps show where they end up.
   import type { Snippet } from "svelte";
   import type { components } from "../../lib/api/schema";
   import { plannedTag } from "../../lib/health";
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf as big } from "../../lib/room";
+  import { fitting, toScale } from "../../lib/scale";
   import { decimal, machineName, plural } from "../../lib/text";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Folded from "../../ds/page/Folded.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import Tank from "../../ds/viz/Tank.svelte";
+  import Barrel from "../../ds/viz/Barrel.svelte";
+  import Cores from "../../ds/viz/Cores.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
   import { down, fates, ifFails, pct, siteOf, stands } from "./machines";
 
@@ -36,11 +39,19 @@
   const lost = $derived(nodes.find((n) => n.name === failing));
   const gone = $derived(lost ? fates(lost, nodes, apps, cap) : []);
 
-  const lights = (n: Node) => [
-    { label: "Processor", p: pct(n.cpuUsed, n.cpu), text: n.cpuUsed === undefined ? "not measured" : `${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}` },
-    { label: "Memory", p: pct(n.memoryUsed, n.memory), text: n.memoryUsed === undefined ? "not measured" : `${big(n.memoryUsed)} of ${big(n.memory)}` },
-    { label: "Disk", p: pct(n.diskUsed, n.disk), text: n.diskUsed === undefined ? "not measured" : `${big(n.diskUsed)} of ${big(n.disk)}` },
-  ];
+  // One scale for each of the three, so that a machine twice as large is drawn twice as large.
+  const W = 84, H = 64;
+  const core = $derived(fitting(Math.max(1, ...nodes.map((n) => Math.ceil(n.cpu || 1))), W, H));
+  const sizes = $derived({ memory: toScale(nodes.map((n) => n.memory), W, H, 14), disk: toScale(nodes.map((n) => n.disk), W, H, 14) });
+  /** "202 of 480 GB": the unit once where it is the same. */
+  const part = (used: number, size: number) => (big(used).split(" ")[1] === big(size).split(" ")[1] ? big(used).split(" ")[0]! : big(used));
+  const parts = (n: Node) => {
+    const i = nodes.indexOf(n);
+    return [
+      { label: "Memory", ...sizes.memory[i]!, p: pct(n.memoryUsed, n.memory), text: n.memoryUsed === undefined ? big(n.memory) : `${part(n.memoryUsed, n.memory)} of ${big(n.memory)}` },
+      { label: "Disk", ...sizes.disk[i]!, p: pct(n.diskUsed, n.disk), text: n.diskUsed === undefined ? big(n.disk) : `${part(n.diskUsed, n.disk)} of ${big(n.disk)}` },
+    ];
+  };
 </script>
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && (failing = "")} />
@@ -73,9 +84,10 @@
             {#if n.leaving}
               <div class="out"><span><Thread /></span><span>{n.leaving.data ? `${big(n.leaving.data)} still to move to the others` : "Almost empty"}</span></div>
             {:else}
-              <div class="orbs">
-                {#each lights(n) as l}
-                  <span title="{l.label}: {l.text}"><Tank round height={66} pct={failing === n.name ? 0 : (l.p ?? 0)} bad={(l.p ?? 0) >= 85} label="{l.label}: {l.p === undefined ? '' : `${l.p} %, `}{l.text}"><b>{#if l.p === undefined}–{:else}{l.p}<small>%</small>{/if}</b></Tank><small aria-hidden="true">{l.label}</small></span>
+              <div class="made">
+                <span><span aria-hidden="true"><Cores n={n.cpu} busy={failing === n.name ? 0 : n.cpuUsed} {...core} bad={(pct(n.cpuUsed, n.cpu) ?? 0) >= 85} label="" /></span><b>Processor</b>{" "}<small>{n.cpuUsed === undefined ? plural(n.cpu, "core") : `${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}`}</small></span>
+                {#each parts(n) as l (l.label)}
+                  <span><span aria-hidden="true"><Barrel w={l.w} h={l.h} pct={failing === n.name ? 0 : l.p} cell={0} bad={(l.p ?? 0) >= 85} label="" /></span><b>{l.label}</b>{" "}<small>{l.text}</small></span>
                 {/each}
               </div>
             {/if}
@@ -264,30 +276,34 @@
     color: var(--mute);
     line-height: 36px;
   }
-  .orbs {
-    display: flex;
-    justify-content: space-between;
-    gap: 6px;
-    max-width: 300px;
+  .made {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 400px;
   }
-  .orbs > span {
+  .made > span {
     display: grid;
     justify-items: center;
-    gap: 6px;
+    grid-template-rows: 64px auto auto;
+    align-content: start;
+    text-align: center;
     transition: opacity var(--d2) var(--ease);
   }
-  .orbs > span > small {
-    font-size: var(--t-micro);
-    color: var(--mute);
+  .made > span > span {
+    align-self: end;
   }
-  .orbs b {
-    font-size: var(--t-lead);
+  .made b {
+    margin-top: 8px;
+    font-size: var(--t-cap);
     font-weight: 600;
-    letter-spacing: var(--tr-s);
+    line-height: 1.35;
   }
-  .orbs b small {
-    margin-left: 1px;
-    font-size: var(--t-micro);
+  .made small {
+    font-size: var(--t-cap);
+    line-height: 1.35;
+    color: var(--mute);
+    font-variant-numeric: tabular-nums;
   }
   .away {
     box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bad) 60%, transparent);
@@ -312,7 +328,7 @@
     transform: scale(0.86);
     transition-delay: calc(var(--k) * 40ms);
   }
-  .dark .orbs,
+  .dark .made,
   .dark .open small {
     opacity: 0.3;
   }
