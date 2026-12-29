@@ -33,7 +33,7 @@ Mehr Platz hat er auf seiner eigenen Seite, `https://assistant.{{domain}}`. Die 
 - Regelmäßig: was er von selbst macht: jetzt ausführen, pausieren oder entfernen.
 - Dateien: was er gemacht hat und was du ihm gegeben hast.
 - Gedächtnis: was er über dich und deine Arbeit weiß: ergänzen, ändern oder löschen.
-- Tools und Einstellungen: die Tools, in denen er arbeitet, sein Name, eine Pause, sein Limit im Monat und deine Ruhezeit.
+- Tools und Einstellungen: die Tools, in denen er arbeitet, sein Name, sein Aussehen, eine Pause, sein Limit im Monat und deine Ruhezeit.
 
 ### Gib ihm ein eigenes Aussehen
 
