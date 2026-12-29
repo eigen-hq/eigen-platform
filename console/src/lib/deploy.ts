@@ -62,14 +62,14 @@ const stages: Record<Deploy["stage"], [string, Tone]> = {
   Queued: ["Queued", "wait"],
   Reading: ["Reading", "wait"],
   Understood: ["Waits for its start", "wait"],
-  WaitingForYou: ["Waits for you", "bad"],
+  WaitingForYou: ["Waits for you", "wait"],
   Build: ["Preparing", "wait"],
   Start: ["Installing", "wait"],
   Try: ["Trying it on a copy", "wait"],
   Check: ["Checking", "wait"],
   Ready: ["Running", "ok"],
   WaitingForApproval: ["Ready to install", "wait"],
-  Failed: ["Failed", "bad"],
+  Failed: ["Failed", "warn"],
   Cancelled: ["Cancelled", "none"],
 };
 

@@ -501,13 +501,13 @@
     {:else if "i" in card && card.i.kind === "question" && card.i.open?.params?.name}
       <div class="tka"><Talk at="band" face placeholder="Your answer …" task={card.i.open.params.name} /></div>
     {:else}
-      <div class="tka"><Talk at="band" face placeholder="Ask back …" about={`the to-do "${about}" on Start`} /></div>
+      <div class="tka"><Talk at="band" face placeholder="What do you want to know?" about={`the to-do "${about}" on Start`} /></div>
     {/if}
   {/if}
 {/snippet}
 
 {#snippet askBtn(key: string)}
-  {#if ask.can}<button class="b ab" aria-expanded={asking === key} onclick={() => (asking = asking === key ? "" : key)}><Icon name={asking === key ? "x" : "chat"} size={14} /><span>{asking === key ? "Close" : "Ask back"}</span></button>{/if}
+  {#if ask.can}<button class="b ab" aria-expanded={asking === key} onclick={() => (asking = asking === key ? "" : key)}><Icon name={asking === key ? "x" : "chat"} size={14} /><span>{asking === key ? "Close" : "Ask"}</span></button>{/if}
 {/snippet}
 
 {#snippet face(l: Row["lead"], who?: string)}

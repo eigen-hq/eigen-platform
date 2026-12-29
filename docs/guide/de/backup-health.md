@@ -1,7 +1,7 @@
 ---
 title: "Prüfen, ob die Backups funktionieren"
 summary: "Sieh auf einen Blick, welche Apps ein brauchbares Backup haben, und was bei einer ohne zu tun ist."
-english: da4cc9f33788
+english: 82602a44ac54
 ---
 
 Ein Backup, das nie jemand prüft, ist nur eine Hoffnung. Die Seite Backups zeigt das Dringendste zuerst, ein Blick sagt dir also, ob sich jede App wiederherstellen lässt.
@@ -9,7 +9,7 @@ Ein Backup, das nie jemand prüft, ist nur eine Hoffnung. Die Seite Backups zeig
 ## Die Seite lesen
 
 1. Öffne Backups, `https://console.{{domain}}/backups`. Die Überschrift nennt das Dringendste, etwa eine App ohne Backup, oder sagt, dass alles gesichert ist.
-2. Lies darunter, was der Agent vorschlägt. Das steht nur da, wenn er dich braucht: kein Ziel, ein Ziel, das nicht antwortet, oder ein Ort, dem Kopien fehlen. Mit **Nachfragen** fragst du ihn dazu. Was er selbst kann, tut er ohne zu fragen, etwa ein Backup noch einmal versuchen.
+2. Lies darunter, was der Agent vorschlägt. Das steht nur da, wenn er dich braucht: kein Ziel, ein Ziel, das nicht antwortet, oder ein Ort, dem Kopien fehlen. Mit **Fragen** fragst du ihn dazu. Was er selbst kann, tut er ohne zu fragen, etwa ein Backup noch einmal versuchen.
 3. Sieh dir das Bild unter **Kopien** an: links deine Apps, rechts jeder Ort mit einer Kopie. Eine rote Markierung an einer App heißt, dass sie kein brauchbares Backup hat. Klicke auf die App, um ihre neueste Kopie und den Grund zu sehen, sie jetzt zu sichern oder wiederherzustellen.
 4. Sieh dir die letzten 14 Nächte an, rechts ist heute: Ein Haken ist eine Nacht mit Backup, bei einem Ausrufezeichen fehlt eine App, ein Kreuz ist eine Nacht ohne Backup. Die Nacht, auf die du klickst, liegt im Stapel darüber vorne, mit jeder App in ihrer Kopie. Ein gestrichelter Rahmen ist eine App, die fehlt. Neben dem Datum steht, wann der nächste Versuch kommt. **Aus dieser Nacht wiederherstellen** geht von ihr aus.
 5. Klicke auf **Wiederherstellungstest**. Dort steht das Logo jeder App an dem Tag, an dem ihre Kopie ausprobiert wurde: Einmal in der Woche stellt die Plattform das neueste Backup jeder App als verborgene Kopie wieder her und prüft, ob sie startet. Eine, die nicht zurückkam, steht mit dem Grund da. **Kein Wiederherstellungstest** sagt nichts über das Backup: Es war etwa kein Platz für den Versuch.

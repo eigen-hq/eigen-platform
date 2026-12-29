@@ -1,14 +1,14 @@
 ---
 title: "Überblick über die Console"
 summary: "Wofür jede Seite der Console da ist, wo du die Anleitung und deine Einstellungen findest und wo du die Agenten fragst."
-english: c0de95e22c34
+english: 9f9259aa042f
 ---
 
 In der Console betreust du die Plattform: `https://console.{{domain}}`. Ihre Bereiche stehen links in der Leiste, auf dem Handy hat die Leiste unten Start, Apps, Team und **Alles** mit jedem Bereich. Was du siehst, hängt von deiner Rolle ab (Anleitung: Wer was darf).
 
 ## Die Seiten
 
-- **Start**, ganz oben in der Leiste: die Plattform auf einen Blick. Die Überschrift sagt, ob alles in Ordnung ist. Darunter wartet, was du entscheiden oder tun kannst, und du beantwortest es direkt in der Karte (**Zurückfragen** fragt dort den Agenten, **Später** verschiebt es). Dann kommt, was am häufigsten gebraucht wird, was zuletzt passiert ist, und je eine Kachel für Apps, Backups, Sicherheit, Speicher und KI. Eine Kachel öffnet ihre Einzelheiten, und von dort führt **Seite öffnen ›** zur Seite des Bereichs. Oben liegen die Tabs **Übersicht**, **Änderungen**, **Karte** (Admins) und **Wissen**.
+- **Start**, ganz oben in der Leiste: die Plattform auf einen Blick. Die Überschrift sagt, ob alles in Ordnung ist. Darunter wartet, was du entscheiden oder tun kannst, und du beantwortest es direkt in der Karte (**Fragen** fragt dort den Agenten, **Später** verschiebt es). Dann kommt, was am häufigsten gebraucht wird, was zuletzt passiert ist, und je eine Kachel für Apps, Backups, Sicherheit, Speicher und KI. Eine Kachel öffnet ihre Einzelheiten, und von dort führt **Seite öffnen ›** zur Seite des Bereichs. Oben liegen die Tabs **Übersicht**, **Änderungen**, **Karte** (Admins) und **Wissen**.
 - **Apps**: was läuft, was gerade eingerichtet wird, und wie du eine App installierst. Jede App hat eine eigene Seite.
 - **Team und Zugriff**: Personen und Gruppen im Tab **Team**, wer was nutzen darf und wie sich alle anmelden im Tab **Zugriff** (Admins, Auditoren lesen mit).
 - **Backups**: wohin die Kopien gehen, ob sie funktionieren, und wie du eine wiederherstellst.

@@ -69,6 +69,10 @@
       align-items: start;
       padding-block: var(--s3);
     }
+    /* A row that opens something keeps its room for the pointer outside the edge the words stand on. */
+    .fr-side :global(.prow.sr) {
+      margin-inline: -12px;
+    }
     .fr-side :global(.prow:first-child) {
       padding-top: 0;
     }

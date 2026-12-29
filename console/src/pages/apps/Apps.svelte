@@ -339,14 +339,13 @@
     {#snippet usePart()}
     {#if used}<UseCard apps={lie} use={useOf} {admin} changing={pauseOpen} onpause={setPaused} />{/if}
     {/snippet}
-    {#if !phone.current}{@render usePart()}{/if}
 
     {#if apps.length}
       <More
         title="More"
         wide
         lines={[
-          phone.current && used && { key: "use", icon: "team", name: "Who uses what", is: idle ? `${idle} hardly used` : "all in use", body: usePart, wide: true },
+          used && { key: "use", icon: "team", name: "Who uses what", is: idle ? `${idle} hardly used` : "all in use", body: usePart, wide: true },
           (weekWait || (known.length > 0 && (outApps > 0 || wholeWeek))) && { key: "outages", icon: "sec", name: "Outages this week", is: weekWait ? "…" : outApps ? plural(outApps, "app") : "none", tone: outApps ? "warn" : undefined, body: weekWait ? undefined : outages },
           admin && { key: "jobs", icon: "todo", name: "What they do", is: map?.overlaps.length ? `${plural(map.overlaps.length, "job")} twice` : "each job once", href: "/jobs" },
           adaptedApps.length > 0 && { key: "yours", icon: "wrench", name: "With your changes", is: plural(adaptedApps.length, "app"), body: yours },

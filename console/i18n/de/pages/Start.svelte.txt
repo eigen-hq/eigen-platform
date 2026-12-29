@@ -193,17 +193,11 @@ Your answer …
 Send
   Senden
 
-Ask back …
-  Rückfrage …
-
 the to-do "${about}" on Start
   die Aufgabe „${about}“ auf der Startseite
 
 Close
   Schließen
-
-Ask back
-  Nachfragen
 
 Put off
   Verschoben

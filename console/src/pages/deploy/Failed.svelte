@@ -64,7 +64,7 @@
   const said = $derived(ans?.summary ?? ((d.summary || record?.note || "Nothing recorded the cause.").split(" Details: ")[0] ?? ""));
 </script>
 
-<Todo bad label={updating(d) ? "The app runs as before" : ""} when={ago(when)} mood="sorry" question={misfit ? `${failure(d, phase)}.` : "What shall I try?"}>
+<Todo label={updating(d) ? "The app runs as before" : ""} when={ago(when)} mood="sorry" question={misfit ? `${failure(d, phase)}.` : "What shall I try?"}>
   <div class="why"><Prose text={said} /></div>
   {#if other}
     <p class="by">The cell can read it now as {other}. Deploy that link: this one keeps asking for a token.</p>
@@ -83,7 +83,6 @@
       {#each notes ? (ans?.options ?? []) : [] as o, i (i)}
         <Choice pick={o.recommended} icon={o.recommended ? "spark" : "tools"} title={o.title} note={o.why} risk={o.risk} go="Try this way" disabled={busy} onclick={() => onagain(`${o.title}. ${o.why ?? ""}`.trim())} />
       {/each}
-      <Choice icon="reset" title="Once more, as it is" note="When a registry or the network was away." go="Try again" disabled={busy} onclick={() => onagain("")} />
     {/if}
   </div>
   {#if notes}
@@ -94,6 +93,7 @@
   {/if}
 
   {#snippet buttons()}
+    {#if rerun}<button class="b" disabled={busy} onclick={() => onagain("")}><Icon name="reset" size={14} />Try again</button>{/if}
     <button class="b" disabled={busy} onclick={onask}>Ask Ops about it</button>
     {#if ans?.summary && onwork}<button class="b" onclick={onwork}>See my work</button>{/if}
     <button class="b q" onclick={() => (evidence = true)}>Show the evidence</button>

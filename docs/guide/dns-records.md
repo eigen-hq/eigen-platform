@@ -33,7 +33,7 @@ The cell never overwrites what someone else set without you. When a name already
 - SPF: your domain already names other senders. The cell adds its own address to the record and keeps the others.
 - An app's domain that still points somewhere else, and an app's new domain: a new name in your DNS is yours to approve once.
 
-The Addresses page shows them at the top under **Waits for you**. **Show for technicians** says what each holds now and what the cell would write. Press **Change it**, or **Ask first**. When Ops proposes them, they come as one change to approve. **All records** under **Domain** lists every record with its state.
+The Addresses page shows them at the top under **Waits for you**. **Show for technicians** says what each holds now and what the cell would write. Press **Change it**, or **Ask**. When Ops proposes them, they come as one change to approve. **All records** under **Domain** lists every record with its state.
 
 ## Certificates
 

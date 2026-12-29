@@ -71,7 +71,8 @@
 {#snippet failure()}{#if failed}<div class="tfail"><Failure error={failed.error} onretry={failed.again} /></div>{/if}{/snippet}
 
 <Section icon="cloud" title="The platform itself" {statement} {caption} wide need={it.state === "stuck"}>
-  {#if next || it.state === "running"}<UpdateTrack app={{ title: "The platform", mark: { path: SIGN, hex: "1f2126" } }} from={plain(it.version)} to={next || "new"} {at} />{/if}
+  <!-- The way itself only while it is on it: ahead of that it is every update's way, shown above. -->
+  {#if it.state === "running" || it.state === "wentBack" || it.state === "stuck"}<UpdateTrack app={{ title: "The platform", mark: { path: SIGN, hex: "1f2126" } }} from={plain(it.version)} to={next || "new"} {at} />{/if}
   {#if said && (it.state === "waits" || it.state === "running")}<Notice kind="wait">{said}</Notice>{/if}
   {#if !moving}{@render failure()}{/if}
   {#if it.error && it.state !== "running"}<Notice kind="note">I could not look for a new version. I try again within the hour.</Notice>{/if}
