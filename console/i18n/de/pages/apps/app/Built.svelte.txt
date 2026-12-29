@@ -164,7 +164,7 @@ Second copy
   Zweite Kopie
 
 being made
-  wird angelegt
+  wird erstellt
 
 waits for a machine
   wartet auf einen Server
