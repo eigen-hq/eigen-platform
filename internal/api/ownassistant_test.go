@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -42,10 +43,15 @@ func TestOwnAssistant(t *testing.T) {
 	h := newHarness(t, cfg, settings)
 	h.server.Catalog = fstest.MapFS{"notes/manifest.yaml": {Data: []byte(manifest)}, "hermes/manifest.yaml": {Data: hermes}}
 
+	version := regexp.MustCompile(`(?m)^  version: "(.+)"`).FindSubmatch(hermes)
+	if version == nil {
+		t.Fatal("the catalog names no version of Hermes")
+	}
+
 	// Without the cell's own mail server it cannot be switched on, and the
 	// card says why.
 	code, body := h.do("GET", "/v0/me/assistant", "none", nil)
-	if code != 200 || field(body, "state") != "off" || !strings.Contains(field(body, "unavailable").(string), "mail server") || field(body, "software") != "Hermes Agent 1.1.1" {
+	if code != 200 || field(body, "state") != "off" || !strings.Contains(field(body, "unavailable").(string), "mail server") || field(body, "software") != "Hermes Agent "+string(version[1]) {
 		t.Fatalf("without mail: %d %v", code, body)
 	}
 	if code, _ := h.do("POST", "/v0/me/assistant", "none", nil); code != 409 {
