@@ -72,6 +72,16 @@ for _ in $(seq 24); do rest=$(held); [ "$rest" -lt 200 ] && break; sleep 5; done
 [ "$rest" -lt 200 ] || { echo "FAIL it holds $rest MB with nothing to do, $work MB at work"; docker exec "$N-computer" ps -eo rss,args | cut -c1-120; exit 1; }
 echo "ok   its memory: $work MB at work with $pages pages, $rest MB at rest"
 
+# Whoever looks now sees the page at once, no dark screen with the browser still
+# on its way (E-1634).
+py -c 'import sys; sys.path.insert(0, "/"); import computer; computer.ask("GET", "/plugins/cell-desk/screen/picture?view=q&n=1&new=1")'
+seen=$(docker exec "$N-computer" sh -c '. /tmp/hermes-bot-desktop/default/env; DISPLAY=$DISPLAY XAUTHORITY=$XAUTHORITY /opt/hermes/.venv/bin/python3 -c "
+import os
+from PIL import ImageGrab
+print(len(ImageGrab.grab(xdisplay=os.environ[\"DISPLAY\"]).getcolors(1 << 21) or range(99)))"')
+[ "$seen" -ge 20 ] || { echo "FAIL the screen comes on dark: $seen colours"; exit 1; }
+echo "ok   the screen comes on with its browser in it"
+
 py /computer.py watch "$SITE" "$TITLE"
 front=$(docker exec "$N-computer" sh -c 'curl -s "http://127.0.0.1:$(head -n1 ~/.hermes/bot-desktop/browser-profile/DevToolsActivePort)/json/list"' | grep -m1 '"url"')
 [[ "$front" == *"$SITE"* ]] || { echo "FAIL after its rest the browser shows: $front"; exit 1; }
