@@ -542,6 +542,9 @@ func (f *fakeIdentity) RedeemAssistant(_ context.Context, clientID, code, verifi
 }
 
 func (f *fakeIdentity) RemoveOwnAssistant(_ context.Context, clientID string) error {
+	if f.slow != nil {
+		<-f.slow
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	delete(f.own, clientID)
