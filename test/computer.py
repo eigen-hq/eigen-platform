@@ -124,17 +124,17 @@ def works(site, title):
     lingers = time.time() - Model.said
     screen = ask("GET", "/plugins/cell-desk/screen/picture?view=v&n=1&new=1")
     # What it learns its person sees, without what it came with, and takes away.
-    long = "Every Friday the numbers of the week for Weber, as a table, with the three that changed most on top."
-    play([["skill_manage", {"action": "create", "name": "wochenbericht", "content": f"---\nname: wochenbericht\ndescription: {long}\nfor: weekly-review\n---\n\nMake a table."}]])
+    long = "Dein Wochenbericht: jeden Freitag die Zahlen f\u00fcr Weber als Tabelle, oben die drei, die sich am meisten ge\u00e4ndert haben."
+    play([["skill_manage", {"action": "create", "name": "wochenbericht", "content": f"---\nname: wochenbericht\ndescription: {long}\n---\n\nMake a table. Also for the week (weekly-review)."}]])
     both_open = play([["skill_view", {"name": "weekly-review"}], ["skill_view", {"name": "meeting-prep"}]])
     learned = json.loads(ask("GET", "/plugins/cell-desk/skills")[1])["skills"]
     forgot = ask("DELETE", "/plugins/cell-desk/skills?name=wochenbericht")[0], ask("DELETE", "/plugins/cell-desk/skills?name=make-files")[0]
     left = json.loads(ask("GET", "/plugins/cell-desk/skills")[1])["skills"]
     files = json.loads(ask("GET", "/plugins/cell-desk/files")[1])["files"]
     return [
-        ("what it learned is there to see", [(k["name"], k["about"], k["text"]) for k in learned] == [("wochenbericht", long, "Make a table.")], learned),
+        ("what it learned is there to see", [(k["name"], k["about"], k["text"]) for k in learned] == [("wochenbericht", long, "Make a table. Also for the week (weekly-review).")], learned),
         ("it is asked for plain words", "one plain sentence in your person's language" in str(Model.tools) and "Use when <" not in str(Model.tools), "skill_manage"),
-        ("and comes along with what it came with", "How your person wants it" in both_open[0] and "Make a table." in both_open[0] and "How your person" not in both_open[1], both_open),
+        ("and comes along with what it came with", "How your person wants it" in both_open[0] and "Make a table." in both_open[0] and "How your person" not in both_open[1] and "- wochenbericht: Dein" in both_open[1], both_open),
         ("and to forget, but not what it came with", forgot == (200, 404) and left == [], (forgot, left)),
         ("a command runs on its computer", "seven is 42" in got[0], got[0]),
         ("its own Python makes files", "Offer.pdf" in got[1] and "Sales.xlsx" in got[1], got[1]),
