@@ -19,7 +19,7 @@ Nobody got it. A file was refused as it came in. In place of a mail from outside
 2. Follow **What you can do**. If one of your colleagues uploaded or sent it and does not know the file, their computer may be infected: have it checked.
 3. Press **Delete it for good**. If you are not sure, ask in the box below first; Ops knows which file you mean.
 
-To clear everything that waits, press **Delete all**. What you leave alone goes by itself after 30 days.
+To delete every file that waits at once, press the line under the shelf that says how many there are. What you leave alone goes by itself after 30 days.
 
 ## It was a false alarm
 

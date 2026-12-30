@@ -28,6 +28,21 @@ We have it back
 Switch ${titleOf(x)} on: within a minute it unlocks and leaves the list.
   Schalte ${titleOf(x)} ein. Innerhalb einer Minute entsperrt er sich und verschwindet aus der Liste.
 
+${titleOf(x)} is reported lost.
+  ${titleOf(x)} ist als verloren gemeldet.
+
+It erases itself as soon as it is on.
+  Das Gerät löscht sich, sobald es an ist.
+
+It is locked: nobody gets at what is on it.
+  Das Gerät ist gesperrt, an die Daten darauf kommt niemand.
+
+It locks itself as soon as it is on. Until then nobody gets into your apps with it.
+  Das Gerät sperrt sich, sobald es an ist. Bis dahin kommt damit niemand in eure Apps.
+
+[yes] Open
+  Öffnen
+
 ${to}'s computer: ${x.issues[0]!.say}.
   Computer von ${to}: ${x.issues[0]!.say}.
 

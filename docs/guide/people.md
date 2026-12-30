@@ -14,7 +14,7 @@ Before you start: you need an admin role. For an invite by mail, the cell must s
 ## Invite a person
 
 1. Open Team, `https://console.{{domain}}/team`, in the bar on the left.
-2. Press **Invite someone**, in the org chart or among the cards.
+2. Press **Invite someone**, in the org chart.
 3. Type their name, their mail address or both in the one field, such as "Jana Mueller jana@example.com". Their badge fills in: the rest is read from what you typed. To change a part, press the line under the groups: **Name**, **Mail address** and **Sign-in name**. The sign-in name cannot change later.
 4. Tap the groups of their team or department. The apps they get show on the badge (Guide: Sort people into groups).
 5. Press **Invite**.
@@ -42,7 +42,7 @@ The account and its mail are one step: when the mail does not go out, there is n
 
 To send an invite again, open the person and press **Send the link again**, or **Send a link** under **Password**. On Team, **Remind** under their face does the same. A new invite ends the open one at once: only the link in the newest mail works.
 
-Someone who has an account and was never invited stands under **Stands out** on Team as "not invited yet", for example when a script made the account or nobody read the one-time password. Press **Invite** under their face, or **Send the invitation** on their sheet.
+Someone who has an account and was never invited shows in Team's org chart as "not invited yet", for example when a script made the account or nobody read the one-time password. Press **Invite** under their face, or **Send the invitation** on their sheet.
 
 ## Set up a new employee, in order
 
@@ -74,7 +74,7 @@ Someone who has an account and was never invited stands under **Stands out** on 
 - Scripts may give a first password with `createUser`, so the person signs in at once without an invite. It needs at least the cell's password length, 12 characters unless you changed it (Guide: Set the sign-in rules).
 - `createUser` with `invite` makes the account and mails the invite in one step (E-1136). Where no mail reaches the person, the answer has no `invite`; `inviteUser` then gives the one-time password to hand over.
 - Until a mailed link is used, the old password keeps working. The link opens a page of the platform (`getInvitation`, `openInvitation`); it also ends when their mail address changes. A one-time password replaces the current password at once and signs in as that person, so give it only to them. Removed people, machine accounts and superusers (managed in the identity itself) get no invite.
-- What a card or **Stands out** says of a person: "locked", "removed", "invited" or "not invited yet" (no sign-in so far), "password alone", "leaves" with the day and time someone set (Guide: Remove a person, or restore them) or "leave not complete", and how many days they have been away (no sign-in for 90 days). Agent accounts (`agent-...`) belong to the platform's agents and have a column of their own in the org chart, **Agents**.
+- What a tile says of a person: "locked", "removed", "invited" or "not invited yet" (no sign-in so far), "password alone", "leaves" with the day and time someone set (Guide: Remove a person, or restore them) or "leave not complete", and how many days they have been away (no sign-in for 90 days). Agent accounts (`agent-...`) belong to the platform's agents and have a column of their own in the org chart, **Agents**.
 - Accounts for programs and scripts (machine accounts) call the platform's API. They have no password, email or second factor of their own. Ask the agent ("set up an account for our export program"), or make one with `createUser` and `machine` set, then `createUserToken` for its app password; with technical detail turned on in your settings, **New account for a script** under **Other services** on Access does the same, and **Create the account** shows the app password once, with **Copy**. Give it the least groups the script needs: its role is the highest of its groups (a `cell-viewers` script only reads). Keep the app password in the script's own secret store.
 - The script exchanges the app password for an access token: a POST to `https://auth.{{domain}}/realms/cell/protocol/openid-connect/token` with `grant_type=password`, `client_id=cell-api`, `scope=openid`, the username and the app password. The token works as a bearer token on `https://api.{{domain}}`; the API's description is at `https://api.{{domain}}/openapi.yaml`.
 - **New app password** on a machine account's sheet makes a new one and ends the old one at once. People and agents get none.

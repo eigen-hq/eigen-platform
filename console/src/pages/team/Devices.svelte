@@ -113,7 +113,13 @@
   });
 
   const offers = $derived.by((): (Offer | false | undefined)[] =>
-    !d?.enabled || !admin ? [] : [...sorted.filter(toCome).map(missing), ...sorted.filter((x) => x.issues.length && (x.state === "closed" || x.state === "attention")).map((x) => {
+    !d?.enabled || !admin ? [] : [...sorted.filter(toCome).map(missing), ...sorted.filter((x) => x.state === "lost" && !toCome(x)).map((x) => ({
+      key: `lost-${x.id}`,
+      say: `${titleOf(x)} is reported lost.`,
+      why: x.erasing ? "It erases itself as soon as it is on." : x.locked ? "It is locked: nobody gets at what is on it." : "It locks itself as soon as it is on. Until then nobody gets into your apps with it.",
+      yes: "Open",
+      open: () => open(x.id),
+    })), ...sorted.filter((x) => x.issues.length && (x.state === "closed" || x.state === "attention")).map((x) => {
       const u = person(x.person);
       const to = whose(x).split(/\s+/)[0]!;
       return u?.email && u.username !== me.username

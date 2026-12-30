@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-  // The company as a tree (E-552, E-1801): its name on top, a bundle of
+  // The company as a tree (E-552, E-1800): its name on top, a bundle of
   // light down between the departments (E-587) and one line into each, with
   // everyone in it as a face. Whoever needs a hand has the press that helps
   // right under their name. A department's head shows the apps it opens.

@@ -151,6 +151,7 @@
   .dsec .prow .tr:has(>.b.p,>.b~.b){flex-basis:100%;margin-left:-44px;padding-top:var(--s2)}
   .dsec .prow .tr>.b{flex:0 1 auto;justify-content:center}
   .dsec .prow .tr>.b.p{flex:1 1 auto}
+  .dsec .prow .tr:has(>.b.p):has(>.b.q){flex-wrap:nowrap}.dsec .prow .tr:has(>.b.q)>.b.p{flex:1 1 0}.dsec .prow .tr>.b.q{padding-inline:8px}
   .dgrid{padding-bottom:0}
   .dwrap.dtop,.dgrid.lead{margin-top:var(--s4)}
   .dh{margin-top:var(--s5)}

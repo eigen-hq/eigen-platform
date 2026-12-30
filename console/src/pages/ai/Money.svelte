@@ -1,14 +1,11 @@
 <script lang="ts">
-  // Where the month's money goes, as one picture: the month as a comet
-  // on its way to where it ends at this pace, and under it who asked which
+  // Where the month's money goes, as one picture: who asked which
   // model, as streams of light as dense and as wide as their money (E-587).
   import { mark } from "../../lib/logos";
   import { modelLogo } from "../../lib/aimodels";
   import { who, whoKey, type Month } from "../../lib/spend";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import Num from "../../ds/Num.svelte";
-  import Spark from "../../ds/viz/Spark.svelte";
   import Flow, { type FlowBand, type FlowNode } from "../../ds/viz/Flow.svelte";
   import { bare, type AIData, type Asker } from "./askers";
   import Face from "./Face.svelte";
@@ -23,11 +20,14 @@
   const flow = $derived.by(() => {
     const lines = d.spend.models.filter((x) => x.tokens > 0 || x.spent > 0).map((x) => ({ from: whoKey(who(x.account)), to: x.model, w: byMoney ? x.spent : x.tokens, spent: x.spent }));
     if (!lines.length) return null;
+    // What the providers billed without saying for whom belongs to the sum as well.
+    const open = byMoney ? total.now - lines.reduce((t, l) => t + l.spent, 0) : 0;
+    if (open > total.now / 100) lines.push({ from: "rest", to: "rest", w: open, spent: open });
     const rank = (side: "from" | "to") => {
       const sums = new Map<string, number>();
       for (const l of lines) sums.set(l[side], (sums.get(l[side]) ?? 0) + l.w);
-      const order = [...sums.entries()].sort((x, y) => y[1] - x[1]).map(([k]) => k);
-      return order.length > 5 ? [...order.slice(0, 4), "rest"] : order;
+      const order = [...sums.entries()].sort((x, y) => y[1] - x[1]).map(([k]) => k).filter((k) => k !== "rest");
+      return order.length > 5 || (sums.has("rest") && order.length) ? [...order.slice(0, 4), ...(order.length > 4 || sums.has("rest") ? ["rest"] : [])] : order;
     };
     const from = rank("from"), to = rank("to");
     const fold = (ids: string[], id: string) => (ids.includes(id) ? id : "rest");
@@ -61,11 +61,6 @@
   {/if}
 {/snippet}
 
-<div class="way">
-  <div><b><Num text={money(total.now)} /></b><span>all together so far</span></div>
-  <div class="bar"><Spark sofar={total.sofar} days={total.length} end={total.end ?? null} height={64} label={total.end ? `${money(total.now)} spent so far, about ${money(total.end)} by the end of ${month} at this pace` : `${money(total.now)} spent so far; too early to say where ${month} ends`} /></div>
-  <div class="end"><b>{total.end !== undefined ? `≈ ${money(total.end)}` : "?"}</b><span>{total.end !== undefined ? `by the end of ${month}` : "too early to say"}</span></div>
-</div>
 {#if flow}
   <Flow left={flow.left} right={flow.right} bands={flow.bands} {lead} label="Who asks which model" onopen={(id, side) => (side === "to" ? onmodel() : onasker(all.find((x) => x.key === id)))} />
   {#if !byMoney}<p class="small">Free so far. The bands show how much was asked.</p>{/if}
@@ -74,34 +69,6 @@
 {/if}
 
 <style>
-  .way {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--s5);
-    margin: var(--s4) 0 var(--s6);
-  }
-  .way div:not(.bar) {
-    display: grid;
-    gap: 2px;
-  }
-  .way b {
-    font-size: var(--t-num);
-    font-weight: 600;
-    letter-spacing: var(--tr-d);
-    line-height: 1.05;
-    font-variant-numeric: tabular-nums;
-  }
-  .way span {
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .end {
-    text-align: right;
-  }
-  .end b {
-    color: var(--mute);
-  }
   .home {
     width: 32px;
     height: 32px;
@@ -109,18 +76,5 @@
     place-items: center;
     border-radius: var(--r-sm);
     background: var(--bg-page);
-  }
-  @container sec (max-width: 560px) {
-    .way {
-      grid-template-columns: 1fr auto;
-      gap: var(--s4);
-    }
-    .bar {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
-    .way b {
-      font-size: var(--t-title);
-    }
   }
 </style>

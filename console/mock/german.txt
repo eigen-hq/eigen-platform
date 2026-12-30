@@ -1,0 +1,145 @@
+// What the made-up company, its people and its agents wrote, for the mock in German (german.ts).
+
+Set up the departments Sales, Support and Finance. Sales gets the CRM and the invoice app, Finance the accounting app. Anna moves to Finance and edits in Nextcloud.
+  Richte die Abteilungen Vertrieb, Support und Finanzen ein. Der Vertrieb bekommt das CRM und die Rechnungs-App, Finanzen die Buchhaltung. Anna wechselt zu Finanzen und bearbeitet Dateien in Nextcloud.
+
+I propose one plan of 7 steps: the three departments, Anna into Finance and out of Sales, who opens the three apps, and Anna into Nextcloud's editors.
+  Ich schlage einen Plan mit 7 Schritten vor: die drei Abteilungen, Annas Wechsel vom Vertrieb zu Finanzen, wer die drei Apps öffnet, und Annas Recht zum Bearbeiten in Nextcloud.
+
+Wiki should summarize pages with a model of our own, not a provider's.
+  Das Wiki soll Seiten mit einem eigenen Modell zusammenfassen, nicht mit dem eines Anbieters.
+
+I propose to run Qwen3 8B in the cell as cell-qwen8, 7 GB a copy, two copies so two summaries run at once. Wiki then names cell-qwen8 in needs.models.
+  Ich schlage vor, Qwen3 8B auf eurer Plattform zu betreiben: zwei Kopien mit je 7 GB, damit zwei Zusammenfassungen gleichzeitig laufen. Das Wiki nutzt dann dieses Modell.
+
+Send Gasthof Linde the invoice for the terrace.
+  Schick dem Gasthof Linde die Rechnung für die Terrasse.
+
+The invoice for the terrace is ready: 571.20 euros, due on 8 January. It goes to the address Gasthof Linde gave for invoices.
+  Die Rechnung für die Terrasse ist fertig: 571,20 Euro, fällig am 8. Januar. Sie geht an die Rechnungsadresse des Gasthofs Linde.
+
+Set up mail so the apps can send invites. Our server is smtp.mailbox.org.
+  Richte E-Mail ein, damit die Apps Einladungen verschicken können. Unser Server ist smtp.mailbox.org.
+
+I propose mailbox.org as the cell's mail server. Approve it and enter the password of cell@example.com.
+  Ich schlage mailbox.org als Mailserver der Plattform vor. Stimme zu und gib das Passwort von cell@example.com ein.
+
+I propose **mailbox.org** as the cell's mail server. Approve it and enter the password of cell@example.com.
+  Ich schlage **mailbox.org** als Mailserver der Plattform vor. Stimme zu und gib das Passwort von cell@example.com ein.
+
+Jonas and Mia can't get into Nextcloud again after the weekend's sync. Please fix it.
+  Jonas und Mia kommen seit dem Abgleich am Wochenende wieder nicht in Nextcloud. Bitte beheben.
+
+Nextcloud's directory sync locked jonas and mia again on Saturday, as it did the last two weekends. I propose to enable their accounts and clear the warning it left.
+  Der Verzeichnisabgleich von Nextcloud hat Jonas und Mia am Samstag wieder gesperrt, wie an den letzten beiden Wochenenden. Ich schlage vor, ihre Konten zu entsperren und die Warnung zu entfernen.
+
+Nextcloud's directory sync locked **jonas** and **mia** again on Saturday, as it did the last two weekends. I propose to enable their accounts and clear the warning it left.
+  Der Verzeichnisabgleich von Nextcloud hat **jonas** und **mia** am Samstag wieder gesperrt, wie an den letzten beiden Wochenenden. Ich schlage vor, ihre Konten zu entsperren und die Warnung zu entfernen.
+
+Jonas and Mia get into Nextcloud again.
+  Jonas und Mia kommen wieder in Nextcloud.
+
+Which Paperless backups can go to free disk on m3?
+  Welche Backups von Paperless können weg, damit auf m3 Platz frei wird?
+
+Keep the last 7 nights or the last 14?
+  Die letzten 7 Nächte behalten oder die letzten 14?
+
+It reads your scans from there, and no app reaches a device in your network until you agree. Without it, new scans keep waiting on the file server. It reaches only this address, on port 445.
+  Dort liegen eure Scans, und keine App erreicht ein Gerät in eurem Netzwerk ohne dein Ja. Bis dahin warten neue Scans auf dem Dateiserver. Erreichbar ist nur diese Adresse, über Port 445.
+
+Finance asked for invoice workflows; n8n from the catalog, open to finance only.
+  Finanzen wollte Abläufe für Rechnungen: n8n aus dem Katalog, nur für Finanzen offen.
+
+handed a command line to a connection
+  hat eine Eingabezeile nach außen geöffnet
+
+Habits handed a command line to a connection. The cell disconnected the app: it reaches nothing, and nobody reaches it.
+  Habits hat eine Eingabezeile nach außen geöffnet. Die Plattform hat die App getrennt: Sie erreicht nichts, und niemand erreicht sie.
+
+The app handed a command line to a connection: a command line reached from outside lets someone run anything in the app
+  Die App hat eine Eingabezeile nach außen geöffnet: Darüber kann jemand von außen in der App alles ausführen
+
+That is how someone outside takes over an app: a command line reached from outside lets them run anything in it.
+  So übernimmt jemand von außen eine App: Über eine offene Eingabezeile lässt sich darin alles ausführen.
+
+Lee from Support
+  Lee aus dem Support
+
+Onboarding a new colleague
+  Neue Kollegen einarbeiten
+
+The cold problem in one page
+  Das Kälteproblem auf einer Seite
+
+Letter to customers, draft
+  Brief an Kunden, Entwurf
+
+Machine m3 does not answer as it should.
+  Server m3 antwortet nicht, wie er sollte.
+
+Sent 412 mails in 20 minutes, 30 times the usual day, most to addresses that do not exist
+  Hat in 20 Minuten 412 Mails verschickt, 30-mal so viele wie sonst am Tag, die meisten an Adressen, die es nicht gibt
+
+Your invoice 20871
+  Ihre Rechnung 20871
+
+I sent the list with everyone's wages to a customer by mistake.
+  Ich habe die Gehaltsliste aus Versehen an einen Kunden geschickt.
+
+Rights to administer the identity granted to jonas by a person
+  Jemand hat Jonas Admin-Rechte für die Anmeldung gegeben
+
+Plan the trade fair in February: who does what until when, with a board we can all see.
+  Die Messe im Februar planen: wer was bis wann macht, auf einem Board, das alle sehen.
+
+I look up supplier invoices twice a week.
+  Ich suche zweimal die Woche Rechnungen von Lieferanten heraus.
+
+Customers should sign our offers without printing them.
+  Kunden sollen unsere Angebote unterschreiben, ohne sie zu drucken.
+
+Customers and sales
+  Kunden und Vertrieb
+
+Invoices and expenses
+  Rechnungen und Ausgaben
+
+People and hours
+  Personal und Arbeitszeit
+
+Stock and books
+  Lager und Buchhaltung
+
+Letters and receipts
+  Briefe und Belege
+
+Find out whether somebody got at people's data
+  Klären, ob jemand an Daten von Menschen gekommen ist
+
+Habits: handed a command line to a connection
+  Habits: hat eine Eingabezeile nach außen geöffnet
+
+Runs docker.io/documenso/documenso
+  Startet docker.io/documenso/documenso
+
+Signatures
+  Unterschriften
+
+Projects
+  Projekte
+
+Newsletters
+  Newsletter
+
+Files
+  Dateien
+
+Customer service
+  Kundenservice
+
+Status checks
+  Erreichbarkeit
+
+Office file server
+  Dateiserver im Büro

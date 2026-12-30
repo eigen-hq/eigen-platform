@@ -100,8 +100,8 @@ person reaches
 people reach
   Personen erreichen
 
-; ${open} ${open === 1 ? "is" : "are"} open to anyone with the link
-  , ${web.length === 1 ? "sie steht" : open === 1 ? "eine davon steht" : `${open} davon stehen`} allen mit dem Link offen
+; ${open} are open to anyone with the link
+  ; ${open} sind für alle mit dem Link offen
 
 This month ${plural(apps.size, "app")} and the agents sent data to ${plural(hosted.length, "AI provider")}.
   Diesen Monat haben ${apps.size ? `${apps.size === 1 ? "eine App" : `${apps.size} Apps`} und ` : ""}die Agenten Daten an ${hosted.length === 1 ? "einen KI-Anbieter" : `${hosted.length} KI-Anbieter`} geschickt.

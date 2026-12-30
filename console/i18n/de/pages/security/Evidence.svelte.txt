@@ -22,26 +22,17 @@ Making the package
 Download the proof
   Nachweise herunterladen
 
+Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evidence over:\n${gaps.map((g) => `- ${g.text}`).join("\n")}
+  Bring ${gaps.length === 1 ? "das" : "diese Punkte"} bitte in Ordnung, bevor ich unsere Nachweise übergebe:\n${gaps.map((g) => `- ${g.text}`).join("\n")}
+
+Fix what is open first
+  Offenes zuerst beheben
+
 Saved as <b>{made}</b>.
   Gespeichert als <b>{made}</b>.
 
 creating the package
   das Erstellen des Pakets
-
-What the auditor may ask about
-  Wonach der Prüfer fragen kann
-
-One thing is still open
-  Eine Sache ist noch offen
-
-${Word(gaps.length)} things are still open
-  ${Word(gaps.length)} Sachen sind noch offen
-
-Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evidence over:\n${gaps.map((g) => `- ${g.text}`).join("\n")}
-  Bring ${gaps.length === 1 ? "das" : "diese Punkte"} bitte in Ordnung, bevor ich unsere Nachweise übergebe:\n${gaps.map((g) => `- ${g.text}`).join("\n")}
-
-Fix them with me
-  Bring sie mit mir in Ordnung
 
 A question from your auditor?
   Eine Frage aus der Prüfung?

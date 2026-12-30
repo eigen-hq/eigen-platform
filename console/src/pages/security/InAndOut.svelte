@@ -94,7 +94,6 @@
 
   // The walls: who comes in by which door, the apps, and the ways out.
   const walls = $derived(b ? { ...doorsOf(b), ways: waysOf(b) } : { doors: [], inside: [], ways: [] });
-  const reachWords = { internet: "Reached from the internet", network: "Reached from your network only", none: "Reached from nowhere outside" } as const;
 
   // The app pressed in the house: it stays lit, and a line says what it does.
   let picked = $state("");
@@ -272,11 +271,11 @@
         suggest={["What do we send to AI providers?", "Which apps reach the internet?"]}
       />
     {/if}{/snippet}
-    {#if !phone.current}<div class="dwrap top">{@render trafficPart()}</div>{/if}
+    <div class="dwrap top">{@render trafficPart()}</div>
   </Front>
   {#snippet trafficPart()}{#if b}
     <section class="dsec"><Fence>
-      <div class="ch"><span class="ct"><Icon name="net" /><h2>Traffic of your cell</h2></span><span class="cap2">{reachWords[b.reach]}</span></div>
+      <div class="ch"><span class="ct"><Icon name="net" /><h2>Traffic of your cell</h2></span></div>
       <Walls {...walls} {picked} {appMark} onapp={(n) => (picked = n)} onopen={look} />
       {#if lit}
         <div class="strip">
@@ -292,7 +291,6 @@
       title="More"
       wide
       lines={[
-        phone.current && { key: "traffic", icon: "home", name: "Traffic of your cell", is: plural(b.apps.length, "app"), body: trafficPart, wide: true },
         sortedApps.length > 0 && { key: "apps", icon: "team", name: "Who opens your apps", is: unused ? `${unused} nobody opened` : "all in use", body: sheetApps },
         { key: "models", icon: "ai", name: "AI providers", is: providers.some((p) => !p.inside) ? `${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month` : "nothing went outside", body: sheetModels },
         { key: "internet", icon: "net", name: "The internet", is: net?.count ? plural(net.count, "place") : "none", body: sheetPlaces },

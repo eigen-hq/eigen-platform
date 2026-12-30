@@ -1,7 +1,7 @@
 ---
 title: "Nachweise für eine Prüfung bereitstellen"
 summary: "Lade in einer Datei herunter, wie Änderungen, Zugriffe, Backups und Updates in einem Zeitraum geregelt waren und was ausfiel, und behebe zuerst, was dabei noch offen ist."
-english: d0ce3cf648bb
+english: ce71fe00d576
 ---
 
 Ein Kunde, eine Versicherung oder eine Prüferin fragt, wie eure IT geregelt ist: wer Änderungen genehmigt, wer was darf, ob sich Backups wirklich wiederherstellen lassen, was schiefging und was daraufhin geschah, ob Software aktuell und frei von bekannten Sicherheitslücken ist. All das hat die Plattform von selbst aufgezeichnet. Du wählst den Zeitraum und lädst die Nachweise herunter, von Hand schreibt niemand etwas.
@@ -19,7 +19,7 @@ Ergebnis: eine ZIP-Datei, benannt nach dem Zeitraum, etwa `evidence-2026-09-22-t
 
 ## Zuerst beheben, was offen ist
 
-Übergeben kannst du die Nachweise jederzeit. **Wonach der Prüfer fragen kann** zählt, was in allen Teilen noch offen ist. Klicke auf **Bring sie mit mir in Ordnung**, dann geht der Agent es mit dir durch. Oder klicke im Ordner auf einen Zettel, um die Stelle zu öffnen, an der du es behebst. Lade die Datei danach neu herunter: Sie zeigt die Plattform, wie sie jetzt ist.
+Übergeben kannst du die Nachweise jederzeit. Die Zettel auf den Seiten sagen, was noch offen ist. Klicke auf **Offenes zuerst beheben**, dann geht der Agent es mit dir durch. Oder klicke auf einen Zettel, um die Stelle zu öffnen, an der du es behebst. Lade die Datei danach neu herunter: Sie zeigt die Plattform, wie sie jetzt ist.
 
 Unten auf jeder Seite stehen die Kontrollen, die sie belegt.
 

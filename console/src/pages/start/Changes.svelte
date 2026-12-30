@@ -12,6 +12,7 @@
   // staff asked for under /changes/requests/<id>.
   import { Whom, personName } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
+  import { calls } from "../../lib/apps";
   import { parts } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
   import { ended, headline, isUpdate, named, titled, type Change } from "../../lib/change";
@@ -96,7 +97,7 @@
       // The head counts what staff asked for too, and not what is put off: it waits for both rather than say a number it takes back.
       const [c, a, r] = await Promise.all([cp, ap, asking?.catch(() => undefined), inbox.read ? undefined : held]);
       requests = r?.data ?? requests;
-      titles = new Map([MAIL, ...a.map((x) => [x.name, x.title || x.name] as const)]);
+      titles = new Map([MAIL, ...apart(a)]);
       changes = [...c].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       apps = a;
       failed = null;
@@ -106,7 +107,7 @@
       pending = got.updates ?? [];
       nodes = got.nodes ?? [];
       actions = got.locked?.actions ?? [];
-      titles = new Map([MAIL, ...catalog.map((e) => [e.name, e.title] as const), ...a.map((x) => [x.name, x.title || x.name] as const)]);
+      titles = new Map([MAIL, ...catalog.map((e) => [e.name, e.title] as const), ...apart(a)]);
       tasks = got.tasks ?? [];
       requests = got.asked ?? [];
       missed = [...lost.map((k) => PART[k]), ...((await held) ? [] : ["what is put off"])];
@@ -116,6 +117,11 @@
       failed = e;
     }
   }
+  // Two of the same product: each by what it is for, or nobody can tell them apart.
+  const apart = (a: App[]) => {
+    const c = calls(a), twice = (x: App) => a.some((y) => y !== x && (y.title || y.name) === (x.title || x.name));
+    return a.map((x) => [x.name, twice(x) ? c.short(x.name) : x.title || x.name] as const);
+  };
   soon(() => changes, REQUEST, CHANGE);
   $effect.pre(() => {
     if (open) void (open.startsWith("requests/") ? REQUEST : CHANGE).bring();
@@ -298,7 +304,7 @@
   const status = (c: Change) => {
     if (c.phase === "WaitingForApproval") return { text: c.mayDecide ? "Waits for you" : "Waits for an admin", tone: "warn" };
     const e = ended(c);
-    return e.tone === "ok" ? null : { text: e.label, tone: e.tone === "bad" ? "bad" : e.tone === "wait" ? "warn" : "mute" };
+    return e.tone === "ok" ? null : { text: e.label, tone: e.tone === "none" ? "mute" : "warn" };
   };
 </script>
 

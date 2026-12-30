@@ -47,7 +47,7 @@
         <span class="acts">
           <button class="b" disabled={doing.busy === k} onclick={() => settle(h.address, true)}>Let it send</button>
           <button class="b p" disabled={doing.busy === k} onclick={() => (locking = locking === h.address ? "" : h.address)}>Lock the mailbox</button>
-          {#if ask.can}<button class="b" onclick={() => ask.open(`About the held sender ${h.address}: `, "Mail")}>Ask</button>{/if}
+          {#if ask.can}<button class="b askq" aria-label="Ask" onclick={() => ask.open(`About the held sender ${h.address}: `, "Mail")}><Icon name="chat" size={14} /><span>Ask</span></button>{/if}
         </span>
       </div>
       {#if locking === h.address}

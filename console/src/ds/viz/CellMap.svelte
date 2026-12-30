@@ -26,6 +26,9 @@
   let hov = $state("");
   const look = $derived(sel || hov);
   const lit = $derived(look ? related(m, look) : null);
+  // Until somebody points at something, one app shows its ways, so that one sees there are some: the one with the most, of those that run.
+  let met = $state(false);
+  const shown = $derived(met || look || flow ? "" : ([...m.apps].filter((a) => stateOf(a.name) === "").sort((a, b) => b.uses.length + b.out.length - a.uses.length - a.out.length || b.y - a.y)[0]?.name ?? ""));
   const ICON: Record<string, IconName> = { db: "db", files: "files", mail: "mail", ai: "ai", know: "know", tools: "tools", net: "globe", lan: "lan", prov: "prov", mx: "mx", bk: "bk", login: "login" };
   const titleOf = (app: string) => m.apps.find((a) => a.name === app)?.title ?? app;
   const tint = (app: string) => {
@@ -78,9 +81,10 @@
     for (const s of m.services) {
       const us = m.apps.filter((a) => a.uses.includes(s.key));
       us.forEach((a, i) => {
-        const q = us.length > 1 ? i / (us.length - 1) : 0.5, px = m.tall ? s.cx - 14 + 28 * q : s.x + 16 + (SW - 32) * q;
-        const y1 = a.y + 50, y2 = m.sy - 2;
-        out.push({ id: `${a.name}-${s.key}`, d: m.tall ? gutter(m, a, px, out.length) : `M${a.x.toFixed(1)} ${y1} C${a.x.toFixed(1)} ${y1 + 70} ${px.toFixed(1)} ${y2 - 70} ${px.toFixed(1)} ${y2}`, ends: [a.name, s.key], color: line(a.name), used: m.measured.get(`${a.name}|${s.key}`) });
+        const q = us.length > 1 ? i / (us.length - 1) : 0.5, one = (look || shown) === a.name, mid = m.tall ? s.cx : s.x + SW / 2;
+        // Alone it ends in the middle; many share the card's top.
+        const px = one ? mid : m.tall ? s.cx - 14 + 28 * q : s.x + 16 + (SW - 32) * q;
+        out.push({ id: `${a.name}-${s.key}`, d: gutter(m, a, px, out.length), ends: [a.name, s.key], color: line(a.name), used: m.measured.get(`${a.name}|${s.key}`) });
       });
     }
     // The sign-in: a short plug from each app behind it.
@@ -108,11 +112,11 @@
     }
     return out;
   });
-  const on = (l: Line) => !!look && l.ends.includes(look);
+  const on = (l: Line) => (!!look && l.ends.includes(look)) || (!!shown && l.ends[0] === shown);
   // An app's ways to the services each in a color of their own, from our arc; a service's in the colors of its apps.
   const shade = (l: Line) => {
     const i = m.services.findIndex((s) => s.key === l.ends[1]);
-    return i >= 0 && look === l.ends[0] ? hue(i / (m.services.length - 1)) : l.color;
+    return i >= 0 && (look || shown) === l.ends[0] ? hue(i / (m.services.length - 1)) : l.color;
   };
   const strands = $derived(
     lines.map((l): Strand => {
@@ -137,7 +141,7 @@
     const r = box!.getBoundingClientRect();
     [px, py] = [e.clientX - r.left, e.clientY - r.top];
   };
-  const hover = (k: string) => ({ onpointerenter: (e: PointerEvent) => e.pointerType === "mouse" && (hov = k), onpointerleave: () => (hov = "") });
+  const hover = (k: string) => ({ onpointerenter: (e: PointerEvent) => e.pointerType === "mouse" && ((hov = k), (met = true)), onpointerleave: () => (hov = "") });
   const key = (e: KeyboardEvent, k: string) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onpick(k === sel ? "" : k));
   const tap = (k: string) => onpick(k === sel ? "" : k);
   const twice = (k: string) => ({ ondblclick: () => onopen?.(k) });
@@ -173,7 +177,7 @@
 
   {#each m.world as w (w.key)}
     {@const up = w.y < m.frame.y}
-    {@const wide = m.tall && up ? Math.min(208, m.frame.w / m.world.filter((x) => x.y === w.y).length - 6) : up ? 208 : 142}
+    {@const wide = m.tall && up ? Math.min(208, m.frame.w / m.world.filter((x) => x.y === w.y).length - 6) : up ? 208 : 148}
     {@const room = Math.floor((wide - 58) / 6)}
     {@const tx = m.tall ? -55 : -50}
     <g class="node out" class:me={look === w.key} class:hi={lit?.has(w.key)} transform="translate({w.x} {w.y})" role="button" tabindex="0" aria-label="{w.title}: {w.sub}" aria-pressed={sel === w.key} {...hover(w.key)} {...twice(w.key)} onclick={() => tap(w.key)} onkeydown={(e) => key(e, w.key)}>
@@ -211,7 +215,7 @@
     {@const k = markOf(a.name)}
     {@const st = stateOf(a.name)}
     {@const name = lines2(label(a), m.tall ? 12 : 13)}
-    <g class="node app" class:down={down.has(a.name)} class:hi={lit?.has(a.name)} transform="translate({a.x.toFixed(1)} {a.y})" role="button" tabindex="0" aria-label="{label(a) === a.title ? a.title : `${label(a)}, ${a.title}`}{STATE[st] ?? ''}" aria-pressed={sel === a.name} {...hover(a.name)} {...twice(a.name)} onclick={() => tap(a.name)} onkeydown={(e) => key(e, a.name)}>
+    <g class="node app" class:down={down.has(a.name)} class:hi={lit?.has(a.name)} class:shown={shown === a.name} transform="translate({a.x.toFixed(1)} {a.y})" role="button" tabindex="0" aria-label="{label(a) === a.title ? a.title : `${label(a)}, ${a.title}`}{STATE[st] ?? ''}" aria-pressed={sel === a.name} {...hover(a.name)} {...twice(a.name)} onclick={() => tap(a.name)} onkeydown={(e) => key(e, a.name)}>
       <rect class="at" x="-25" y="-25" width="50" height="50" rx="15" style:fill={k && "url" in k ? "var(--white)" : tint(a.name)} />
       {#if k && "path" in k}<svg x="-12" y="-12" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d={k.path} class="lg" /></svg>
       {:else if k && "url" in k}<image href={k.url} x="-14" y="-14" width="28" height="28" />

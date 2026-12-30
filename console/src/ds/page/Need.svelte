@@ -34,7 +34,8 @@
   .one > :global(:is(.prow, .hold, .way) ~ :is(.prow, .hold, .way) ~ *),
   .one > :global(:is(.asks, .rs) > * + *),
   .one > :global(:is(.asks, .rs) ~ *),
-  .three > :global(:is(.prow, .hold, .way) ~ :is(.prow, .hold, .way) ~ :is(.prow, .hold, .way) ~ *),
+  .three > :global(:is(.prow, .hold, .way) ~ :is(.prow, .hold, .way) ~ :is(.prow, .hold, .way) ~ :is(.prow, .hold, .way)),
+  .three > :global(:is(.prow, .hold, .way) ~ :is(.prow, .hold, .way) ~ :is(.prow, .hold, .way) ~ :is(.prow, .hold, .way) ~ *),
   .three > :global(:is(.asks, .rs) > :nth-child(n + 4)) {
     display: none;
   }

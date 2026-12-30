@@ -22,7 +22,7 @@ Result: a zip named after the period, such as `evidence-2026-09-22-to-2026-12-21
 
 ## Fix what it shows first
 
-You can hand the proof over at any time. **What the auditor may ask about** counts what is still open, of all parts. Press **Fix them with me** and the agent goes through them with you. Or press a note on a page of the folder to open the place where it is fixed. Then download again: the proof reads the cell as it is now.
+You can hand the proof over at any time. The notes on the pages say what is still open. Press **Fix what is open first** and the agent goes through them with you. Or press a note to open the place where it is fixed. Then download again: the proof reads the cell as it is now.
 
 At the bottom of each page stand the audit controls it supports.
 

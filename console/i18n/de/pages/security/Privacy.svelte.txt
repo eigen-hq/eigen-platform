@@ -1,9 +1,6 @@
 Whose data do ${unknown.length} of your apps hold?
   Wessen Daten liegen in ${unknown.length} deiner Apps?
 
-Agent chats
-  Agentenchats
-
 Activity
   Aktivitäten
 
@@ -25,8 +22,8 @@ Outside Europe
 In Europe
   In Europa
 
-Country not known
-  Land unbekannt
+Country still open
+  Land noch offen
 
 ${a.by} said so
   So gesagt von ${a.by}

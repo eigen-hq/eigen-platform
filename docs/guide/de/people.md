@@ -1,7 +1,7 @@
 ---
 title: "Eine Person hinzufügen"
 summary: "Füge jemanden hinzu und schick eine Einladung. Die Person wählt damit ihr Passwort und öffnet die Apps ihrer Gruppen."
-english: c8f57c5b4273
+english: c3f4b1d4473b
 ---
 
 Alle, die sich hier anmelden, haben ein Konto. Fängt jemand in deiner Firma an, lade die Person ein: Sie bekommt einen Link, wählt ihr eigenes Passwort und öffnet die Apps ihrer Gruppen. Arbeitet jemand nicht hier und braucht nur ein, zwei Apps, etwa die Steuerberatung oder ein Freelancer, dann lies Anleitung: Jemanden von außen einladen.
@@ -11,7 +11,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Für eine Einladung per Mail mu
 ## Eine Person einladen
 
 1. Öffne links in der Leiste Team, `https://console.{{domain}}/team`.
-2. Klicke im Organigramm oder bei den Karten auf **Jemanden einladen**.
+2. Klicke im Organigramm auf **Jemanden einladen**.
 3. Gib Namen, Mailadresse oder beides in das eine Feld ein, etwa „Jana Müller jana@example.com“. Der Ausweis füllt sich, alles Weitere wird daraus gelesen. Um etwas zu ändern, klicke auf die Zeile unter den Gruppen: **Name**, **Mailadresse** und **Anmeldename**. Der Anmeldename lässt sich später nicht mehr ändern.
 4. Tippe auf die Gruppen des Teams oder der Abteilung. Welche Apps die Person bekommt, steht auf dem Ausweis (Anleitung: Personen in Gruppen ordnen).
 5. Klicke auf **Einladen**.
@@ -39,7 +39,7 @@ Konto und Mail gehören zusammen: Geht die Mail nicht raus, gibt es auch kein Ko
 
 Um eine Einladung noch einmal zu schicken, öffne die Person und klicke auf **Link erneut senden** oder unter **Passwort** auf **Link senden**. Auf der Seite Team macht **Erinnern** unter ihrem Bild dasselbe. Eine neue Einladung beendet die offene sofort: Nur der Link in der neuesten Mail gilt.
 
-Wer ein Konto hat und nie eingeladen wurde, steht auf der Seite Team unter **Fällt auf** als „noch nicht eingeladen“, etwa wenn ein Skript das Konto erstellt hat oder niemand das Einmalpasswort gelesen hat. Klicke unter dem Bild auf **Einladen** oder auf dem Blatt auf **Einladung senden**.
+Wer ein Konto hat und nie eingeladen wurde, steht im Organigramm als „noch nicht eingeladen“, etwa wenn ein Skript das Konto erstellt hat oder niemand das Einmalpasswort gelesen hat. Klicke unter dem Bild auf **Einladen** oder auf dem Blatt auf **Einladung senden**.
 
 ## Neu im Team, Schritt für Schritt
 
@@ -71,7 +71,7 @@ Wer ein Konto hat und nie eingeladen wurde, steht auf der Seite Team unter **Fä
 - Skripte können mit `createUser` ein erstes Passwort vergeben, dann meldet sich die Person ohne Einladung sofort an. Es muss mindestens so lang sein, wie die Plattform verlangt, 12 Zeichen, wenn du nichts geändert hast (Anleitung: Regeln für die Anmeldung festlegen).
 - `createUser` mit `invite` erstellt das Konto und verschickt die Einladung in einem Schritt (E-1136). Erreicht die Person keine Mail, fehlt `invite` in der Antwort. Dann gibt `inviteUser` das Einmalpasswort zum Weitergeben.
 - Bis ein verschickter Link benutzt ist, gilt das alte Passwort weiter. Der Link öffnet eine Seite der Plattform (`getInvitation`, `openInvitation`). Er endet auch, wenn sich die Mailadresse ändert. Ein Einmalpasswort ersetzt das bisherige sofort und meldet als diese Person an, gib es also nur ihr. Entfernte Personen, Konten für Skripte und Superuser (im Identitätsdienst selbst verwaltet) bekommen keine Einladung.
-- Was eine Karte oder **Fällt auf** über eine Person sagt: gesperrt, entfernt, eingeladen oder noch nicht eingeladen (bisher keine Anmeldung), nur mit Passwort, dass sie geht, mit Tag und Uhrzeit (Anleitung: Eine Person entfernen oder wiederherstellen), Austritt unvollständig, und wie viele Tage sie weg war (90 Tage keine Anmeldung). Die Konten der Agenten (`agent-...`) gehören der Plattform und haben im Organigramm eine eigene Spalte, **Agenten**.
+- Was eine Kachel über eine Person sagt: gesperrt, entfernt, eingeladen oder noch nicht eingeladen (bisher keine Anmeldung), nur mit Passwort, dass sie geht, mit Tag und Uhrzeit (Anleitung: Eine Person entfernen oder wiederherstellen), Austritt unvollständig, und wie viele Tage sie weg war (90 Tage keine Anmeldung). Die Konten der Agenten (`agent-...`) gehören der Plattform und haben im Organigramm eine eigene Spalte, **Agenten**.
 - Konten für Programme und Skripte rufen die API der Plattform auf. Sie haben kein Passwort, keine Mailadresse und keinen zweiten Faktor. Bitte den Agenten („Richte ein Konto für unser Exportprogramm ein“), oder erstelle eins mit `createUser` und `machine`, dann mit `createUserToken` sein App-Passwort. Sind in deinen Einstellungen technische Einzelheiten eingeschaltet, macht **Neues Konto für ein Skript** unter **Andere Dienste** auf der Seite Zugriff dasselbe, und **Konto erstellen** zeigt das App-Passwort einmal, mit **Kopieren**. Gib ihm nur die Gruppen, die das Skript braucht. Seine Rolle ist die höchste seiner Gruppen (ein Skript in `cell-viewers` liest nur). Bewahre das App-Passwort im Geheimnisspeicher des Skripts auf.
 - Das Skript tauscht das App-Passwort gegen ein Zugriffstoken: ein POST an `https://auth.{{domain}}/realms/cell/protocol/openid-connect/token` mit `grant_type=password`, `client_id=cell-api`, `scope=openid`, dem Anmeldenamen und dem App-Passwort. Das Token gilt als Bearer-Token auf `https://api.{{domain}}`. Die Beschreibung der API steht unter `https://api.{{domain}}/openapi.yaml`.
 - **Neues App-Passwort** auf dem Blatt eines solchen Kontos erstellt ein neues und beendet das alte sofort. Personen und Agenten haben keins.

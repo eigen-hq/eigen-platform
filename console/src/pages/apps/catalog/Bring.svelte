@@ -52,10 +52,6 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
-  .to {
-    background: var(--ink);
-    color: var(--surface);
-  }
   @media (prefers-reduced-motion: no-preference) {
     button {
       animation: popin 0.35s calc(var(--j) * 60ms) var(--ease) backwards;

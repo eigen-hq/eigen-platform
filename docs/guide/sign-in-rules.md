@@ -7,7 +7,7 @@ icon: shield
 page: /access
 ---
 
-Two rules count for everyone's sign-in: whether a code from the phone is required (a second factor), and how long a password must be. Team's **Stands out** shows who does not meet them yet. What a second factor is: Guide: How people sign in.
+Two rules count for everyone's sign-in: whether a code from the phone is required (a second factor), and how long a password must be. The tiles on Team show who does not meet them yet. What a second factor is: Guide: How people sign in.
 
 Before you start: you need an admin role. Auditors can read the rules and the list.
 
@@ -22,12 +22,12 @@ Result: the section confirms what changed.
 ## What the rules do
 
 - **Required**: whoever has connected no phone does it at their next sign-in, before they get in. Until then, whoever has their password could connect one instead of them, so ask them to sign in soon. Who has none yet stands there as a face.
-- **Recommended**: the code is up to each person. Whoever has connected a phone still uses it, and **Stands out** on Team marks those who sign in with a password alone.
+- **Recommended**: the code is up to each person. Whoever has connected a phone still uses it, and the tiles on Team mark those who sign in with a password alone.
 - The password length counts for every new password: invites, first passwords and changes. Passwords already set stay. A password may not equal the username.
 
 ## Read who stands out
 
-On Team, `https://console.{{domain}}/team`, **Stands out** shows, from the cell's own data:
+On Team, `https://console.{{domain}}/team`, the tiles in the org chart show, from the cell's own data:
 
 - who signs in with a password alone, or has not yet connected the phone that is required.
 - accounts nobody signed in as for 90 days. Lock or remove the ones nobody needs (Guide: Remove a person, or restore them).
