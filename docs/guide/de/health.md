@@ -1,7 +1,7 @@
 ---
 title: "Den Zustand der Plattform verstehen"
 summary: "Lies die Seite Start von oben nach unten, und erfahre, was die Plattform prüft und wonach die Agenten gesehen haben."
-english: 8bae666511c7
+english: 0362927fb346
 ---
 
 Die Plattform überwacht sich selbst, damit du es nicht musst. Start, die erste Seite der Console, sagt dir auf einen Blick, ob alles in Ordnung ist, und was zu tun ist, wenn nicht.
