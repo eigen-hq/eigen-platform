@@ -10,3 +10,5 @@ public/setup/
 public/guide/
 public/de/
 public/reference/
+# Taken by shots.mjs from the console
+public/console/

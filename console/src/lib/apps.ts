@@ -3,7 +3,7 @@
 // every number is the platform's and the logic is tested.
 import { byWhom } from "./who.ts";
 import type { components } from "./api/schema";
-import { downSaid, isDown, isUp, startsAgain, waitsForCert } from "./home.ts";
+import { downSaid, isDown, isUp, lacks, startsAgain, stuck, waitsForCert } from "./home.ts";
 import { ago, lastDays } from "./time.ts";
 import { plural, decimal } from "./text.ts";
 
@@ -113,6 +113,8 @@ export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, 
   if (down.length && mended.length === down.length)
     return { title: `${name(down)} ${down.length === 1 ? "does" : "do"} not start.`, sub: `I am repairing ${down.length === 1 ? "it" : "them"} right now.`, acting: true, dot: "warn" };
   if (down.length) return { title: down.length === 1 ? downSaid(down[0]!, title(down[0]!)) : `${name(down)} are down.`, sub: admin && agents ? "Open it to see why." : "Open it to see why.", acting: false, dot: "bad" };
+  const hung = apps.filter(stuck);
+  if (hung.length) return { title: hung.length === 1 ? `${title(hung[0]!)} needs a look.` : `${hung.length} apps need a look.`, sub: hung.length > 1 ? "They still run." : hung.some(lacks) ? "A part of it is missing; it still runs." : "A change did not go through; it still runs.", acting: false, dot: "warn" };
   const coming = apps.filter((a) => a.phase === "Installing" || a.phase === "");
   if (coming.length) return { title: `${name(coming)} ${coming.length === 1 ? "is" : "are"} on the way.`, sub: `I am setting ${coming.length === 1 ? "it" : "them"} up.`, acting: true, dot: "warn" };
   const up = apps.filter(isUp).length;

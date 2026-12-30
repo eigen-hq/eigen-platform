@@ -74,8 +74,7 @@
           <li class:on={asking === x.a.name}>
             <a href="/apps/{encodeURIComponent(x.a.name)}" aria-label="{t}: {x.u.mayOpen ? `${x.n} of ${plural(x.u.mayOpen, 'person', 'people')} opened it` : useLine(x.u)}">
               <AppIcon title={t} mark={mark(logoKeys(x.a))} size={32} />
-              <span class="n"><b>{t}</b>
-                <small>{x.u.mayOpen ? `${x.n} of ${plural(x.u.mayOpen, "person", "people")}` : useLine(x.u)}</small>
+              <span class="n"><b>{t}</b>{" "}<small>{x.u.mayOpen ? `${x.n} of ${plural(x.u.mayOpen, "person", "people")}` : useLine(x.u)}</small>
               </span>
             </a>
             {#if changing(x.a)}<span class="okm">Pausing</span>
