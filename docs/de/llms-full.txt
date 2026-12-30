@@ -60,6 +60,8 @@ Weitere Server kannst du später hinzufügen.
    cat ~/.ssh/id_ed25519.pub
    ```
 
+   Den Server gibt es schon? Melde dich mit dem root-Passwort aus der Mail deines Anbieters an, oder füge den Schlüssel von deinem Computer aus hinzu: `ssh-copy-id root@203.0.113.10`.
+
 3. Notiere die IPv4-Adresse. Sie sieht aus wie `203.0.113.10`.
 4. Melde dich an:
 
@@ -97,7 +99,7 @@ Ausgehend bleibt alles offen. Öffne 6443 und 51820 nie zum Internet.
 Deine eigene Adresse wechselt, wie bei den meisten Anschlüssen zu Hause? Dann lass Port 22 für alle offen und melde dich nur mit SSH-Schlüssel an.
 
 > [!NOTE]
-> Manche Firewalls verwerfen die Antworten auf UDP-Anfragen, auch die von netcup. Erlaube dort zusätzlich eingehendes UDP mit Quellport 53 (DNS) und 123 (Uhrzeit).
+> Manche Firewalls verwerfen die Antworten auf UDP-Anfragen, auch die von netcup. Lege dort zwei weitere Regeln für eingehendes UDP an: eine mit **Quellport** 53 (DNS), eine mit **Quellport** 123 (Uhrzeit), beide zu jedem Zielport. Ohne sie findet der Server keinen anderen Server beim Namen, und die Installation bleibt stehen.
 
 Apps mit eigenen Ports, etwa große Videokonferenzen oder ein Spieleserver, zeigen sie nach der Installation auf ihrer Seite.
 
@@ -215,7 +217,9 @@ Der Stern steht für jede App, die du installierst.
 - Hat dein Server eine IPv6-Adresse? Dann kannst du denselben Namen auch als AAAA eintragen. Ein falscher AAAA-Eintrag verhindert die Zertifikate, lass ihn also weg, wenn du unsicher bist.
 
 > [!WARNING]
-> Du nimmst die ganze Domain? `*.example.com` gilt auch für jeden Namen ohne eigenen Eintrag. Laufen dort schon Website oder Mail, gib `www`, `mail` und den anderen vorher eigene Einträge. `example.com` selbst bleibt unberührt.
+> Du nimmst die ganze Domain? `*.example.com` gilt auch für jeden Namen ohne eigenen Eintrag. Laufen dort schon Website oder Mail, gib `www` und den anderen vorher eigene Einträge. `example.com` selbst bleibt unberührt.
+>
+> `mail` ist besonders. Soll Eigen eure Postfächer hosten, muss `mail.example.com` zum neuen Server führen. Nutzt dein Mailanbieter diesen Namen heute schon? Dann nimm `cloud.example.com`.
 
 ## Prüfen
 
@@ -272,7 +276,7 @@ Du wirst nach deiner Domain gefragt. Tippe `cloud.example.com` und drücke Enter
 
 Steht das bei dir auf Englisch, ist dein Terminal auf Englisch eingestellt. Der Ablauf ist derselbe.
 
-Fehlt der DNS-Eintrag noch, zeigt ihn der Befehl und wartet bis zu einer Stunde darauf.
+Fehlt der DNS-Eintrag noch, zeigt ihn der Befehl und wartet bis zu einer Stunde darauf. Den Namen zeigt er so, wie ihn die meisten Anbieter wollen, ohne deine Domain am Ende: `*.cloud` oder nur `*`.
 
 > [!WARNING]
 > Wer den Link zuerst öffnet, verwaltet deine Installation. Gib ihn nicht weiter. Er gilt 7 Tage.
@@ -298,12 +302,12 @@ Dein Konto, deine Apps, Backups und Mail. Danach läuft es von selbst.
 ## Dein Konto
 
 1. Öffne den Link aus der Installation.
-2. Gib deinen Namen und deine Mailadresse ein.
+2. Gib deinen Namen ein und eine Mailadresse, die heute schon funktioniert und nicht auf dieser Installation liegt, etwa die bei deinem bisherigen Anbieter. Dorthin gehen Warnungen.
 3. Verbinde eine Authenticator-App auf deinem Handy, etwa Google Authenticator oder 2FAS, und wähle ein Passwort.
 
 ## Deine Apps
 
-Du kommst von einem anderen Server mit Eigen? Klicke auf **Wir haben schon eine Plattform** und [hol alles herein](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md).
+Du kommst von einem anderen Server mit Eigen? Klicke auf **Erst mal umsehen** und [hol alles herein](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md).
 
 Sag in einem Satz, was deine Firma macht, zum Beispiel: „Wir sind eine Tischlerei mit 12 Leuten, schreiben Angebote und brauchen einen Ort für Dateien.“ Du bekommst eine Liste passender Apps. Lass weg, was du nicht willst, und sag Ja. Sie werden installiert, während du weitermachst.
 
@@ -313,21 +317,25 @@ Danach geht es um drei Zugänge, die nur du hast. Jeden kannst du überspringen 
 |---|---|
 | KI-Modell | Damit die Agenten Probleme untersuchen und dir antworten ([auswählen](https://get.eigen-platform.com/docs/de/guide/models.md)) |
 | Backups | Ein Speicherort außerhalb des Servers ([was geht](https://get.eigen-platform.com/docs/de/guide/backups.md)) |
-| Mail | Für Einladungen und Warnungen. Deine Mailadresse und ihr Passwort reichen ([Mail](https://get.eigen-platform.com/docs/de/guide/mail.md)) |
+| Mail | Für Einladungen und Warnungen. Deine Mailadresse und ihr Passwort reichen. Gmail und manche andere wollen ein App-Passwort, das du in den Einstellungen deines Postfachs erstellst ([Mail](https://get.eigen-platform.com/docs/de/guide/mail.md)). Lieber der eigene Mailserver? Überspring das |
 
 ## Bevor echte Daten hineinkommen
 
 1. **Leg den Speicherort für Backups fest.** Ohne ihn wird nichts gesichert.
-2. **Lade das Notfallblatt herunter**, unter Backups. Mit dieser einen Seite holst du alles zurück, wenn der Server verloren ist. Bewahre sie außerhalb des Servers auf, etwa ausgedruckt oder im Passwortmanager.
+2. **Lade das Notfallblatt herunter**: Backups, **Etwas wiederherstellen**, **Alles**, **Herunterladen**. Mit dieser einen Seite holst du alles zurück, wenn der Server verloren ist. Bewahre sie außerhalb des Servers auf, etwa ausgedruckt oder im Passwortmanager.
 3. **Probier es einmal aus.** Installiere eine kleine App, [sichere sie](https://get.eigen-platform.com/docs/de/guide/backup-now.md), [stell sie wieder her](https://get.eigen-platform.com/docs/de/guide/restore.md), entferne sie.
 
 ## Eigenen Mailserver einschalten
 
 Nur, wenn du [Mail vorbereitet](https://get.eigen-platform.com/docs/de/setup/mail.md) hast:
 
-1. Öffne in der Console Mail, dann **Adresse und Versand**, dann **Eigenen Server nehmen**.
-2. Trage bei deinem Domain-Anbieter ein, was unter **Einträge deiner Domain** steht. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
-3. [Gib deinem Team Postfächer](https://get.eigen-platform.com/docs/de/guide/mailboxes.md).
+1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** bei deinem Domain-Anbieter ein. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
+2. Klicke auf **Eigenen Server nehmen**.
+3. [Gib allen ein Postfach](https://get.eigen-platform.com/docs/de/guide/mailboxes.md). Sollen die Adressen auf eine andere Domain enden als die Installation, etwa `@example.com`? [Stell zuerst diese Domain ein](https://get.eigen-platform.com/docs/de/guide/mail-domain.md).
+4. Trage den MX-Eintrag zuletzt ein.
+
+> [!WARNING]
+> Ab dem MX-Eintrag kommt alle Mail an deine Domain hier an und nicht mehr beim bisherigen Anbieter. Was dort schon liegt, kommt nicht von selbst mit.
 
 ## Dein Team
 

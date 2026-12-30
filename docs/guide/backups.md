@@ -21,6 +21,12 @@ The simplest one is cloud storage at a company that offers it: it is away from y
 2. Once you were there, the form shows what to press (with the keys at hand already, press **I have the keys already**). Open Security, then S3 Credentials, and press Generate credentials. You get an access key, the upper one, and a secret key, the lower one. Leave that page open until both are in the cell: the secret one shows only once.
 3. Paste both into the form. The first setup tries them right away (typed by hand, press **Use this place**); later, press **Check and use**. The cell makes its folder there and puts the copies in it.
 
+## With a Hetzner Storage Box
+
+1. At Hetzner, open the Storage Box and turn on SSH support, and external reachability when your server stands elsewhere.
+2. Make a sub-account with a folder of its own, and note its user, such as `u123456-sub1`, and its password. Keep both: a new server needs this same login to bring everything in.
+3. In the form, choose **I have room elsewhere**, then SFTP and **Hetzner Storage Box**, and enter both.
+
 ## Set the target
 
 1. Open Backups, `https://console.cell.example.com/backups`, and press **Choose a place** in the picture. It opens **Where the backups go**; press **Set a target** there.

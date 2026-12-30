@@ -30,7 +30,9 @@ Der Stern steht für jede App, die du installierst.
 - Hat dein Server eine IPv6-Adresse? Dann kannst du denselben Namen auch als AAAA eintragen. Ein falscher AAAA-Eintrag verhindert die Zertifikate, lass ihn also weg, wenn du unsicher bist.
 
 > [!WARNING]
-> Du nimmst die ganze Domain? `*.example.com` gilt auch für jeden Namen ohne eigenen Eintrag. Laufen dort schon Website oder Mail, gib `www`, `mail` und den anderen vorher eigene Einträge. `example.com` selbst bleibt unberührt.
+> Du nimmst die ganze Domain? `*.example.com` gilt auch für jeden Namen ohne eigenen Eintrag. Laufen dort schon Website oder Mail, gib `www` und den anderen vorher eigene Einträge. `example.com` selbst bleibt unberührt.
+>
+> `mail` ist besonders. Soll Eigen eure Postfächer hosten, muss `mail.example.com` zum neuen Server führen. Nutzt dein Mailanbieter diesen Namen heute schon? Dann nimm `cloud.example.com`.
 
 ## Prüfen
 

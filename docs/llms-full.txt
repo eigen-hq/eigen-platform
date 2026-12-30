@@ -60,6 +60,8 @@ You can add more servers later.
    cat ~/.ssh/id_ed25519.pub
    ```
 
+   The server exists already? Sign in with the root password from your provider's mail, or add the key from your computer with `ssh-copy-id root@203.0.113.10`.
+
 3. Note the IPv4 address. It looks like `203.0.113.10`.
 4. Sign in:
 
@@ -97,7 +99,7 @@ Leave outgoing traffic open. Never open 6443 or 51820 to the internet.
 Your own address changes, as at most homes? Then leave port 22 open to everyone and sign in with an SSH key only.
 
 > [!NOTE]
-> Some firewalls drop the answers to UDP requests, netcup's among them. There, also allow incoming UDP from source port 53 (DNS) and 123 (time).
+> Some firewalls drop the answers to UDP requests, netcup's among them. There, add two more rules for incoming UDP: one with **source** port 53 (DNS), one with **source** port 123 (time), both to any destination port. Without them the server finds no other server by name, and the installation stops.
 
 Apps with ports of their own, such as large video calls or a game server, show them on their page once they are installed.
 
@@ -215,7 +217,9 @@ The star stands for every app you will install.
 - Does your server have an IPv6 address? You can add the same name as AAAA. A wrong AAAA record stops the certificates, so leave it out if you are not sure.
 
 > [!WARNING]
-> Using the whole domain? `*.example.com` also catches every name without a record of its own. If a website or mail already runs there, make sure `www`, `mail` and the others have their own records first. `example.com` itself is never touched.
+> Using the whole domain? `*.example.com` also catches every name without a record of its own. If a website or mail already runs there, make sure `www` and the others have their own records first. `example.com` itself is never touched.
+>
+> `mail` is special. If Eigen should host your mailboxes, `mail.example.com` has to lead to your new server. Does your mail provider use that name today? Then take `cell.example.com`.
 
 ## Check it
 
@@ -270,7 +274,7 @@ It asks for your domain. Type `cell.example.com` and press Enter.
   https://console.cell.example.com/welcome#…
 ```
 
-If the DNS record is not there yet, the command shows it and waits, for up to an hour.
+If the DNS record is not there yet, the command shows it and waits, for up to an hour. It shows the name the way most providers want it, without your domain at the end: `*.cell` or just `*`.
 
 > [!WARNING]
 > Whoever opens the link first runs your installation. Do not share it. It works for 7 days.
@@ -296,12 +300,12 @@ Your account, your apps, backups and mail. Then it runs by itself.
 ## Your account
 
 1. Open the link from the installation.
-2. Enter your name and mail address.
+2. Enter your name and a mail address that works today and lies outside this installation, for example at your current provider. Warnings go there.
 3. Link an authenticator app on your phone, such as Google Authenticator or 2FAS, and choose a password.
 
 ## Your apps
 
-Coming from another server with Eigen? Press **We have a cell already** and [bring everything in](https://get.eigen-platform.com/docs/guide/move-or-leave.md).
+Coming from another server with Eigen? Press **Look around first** and [bring everything in](https://get.eigen-platform.com/docs/guide/move-or-leave.md).
 
 Say in one sentence what your company does, for example "We are a carpentry with 12 people, we write quotes and need a place for files." You get a list of apps that fit. Leave out what you do not want and say yes. They install while you go on.
 
@@ -311,21 +315,25 @@ It then asks for three logins only you have. You can skip each one and do it lat
 |---|---|
 | AI model | The agents need one to look into problems and answer you ([choose one](https://get.eigen-platform.com/docs/guide/models.md)) |
 | Backups | A place outside the server ([which ones work](https://get.eigen-platform.com/docs/guide/backups.md)) |
-| Mail | For invites and warnings. Your mail address and its password are enough ([mail](https://get.eigen-platform.com/docs/guide/mail.md)) |
+| Mail | For invites and warnings. Your mail address and its password are enough; Gmail and some others want an app password, which you make in your mailbox's settings ([mail](https://get.eigen-platform.com/docs/guide/mail.md)). Your own mail server instead? Skip this |
 
 ## Before you put real data in
 
 1. **Set the backup place.** Without one, nothing is backed up.
-2. **Download the emergency sheet** under Backups. It is the one page that brings everything back if the server is lost. Keep it outside the server, for example printed or in your password manager.
+2. **Download the emergency sheet**: Backups, **Restore something**, **Everything**, **Download it**. It is the one page that brings everything back if the server is lost. Keep it outside the server, for example printed or in your password manager.
 3. **Try it once.** Install a small app, [back it up](https://get.eigen-platform.com/docs/guide/backup-now.md), [restore it](https://get.eigen-platform.com/docs/guide/restore.md), remove it.
 
 ## Turn on your own mail server
 
 Only if you [prepared mail](https://get.eigen-platform.com/docs/setup/mail.md):
 
-1. In the console, open Mail, then **Address and sending**, then **Use the cell's own**.
-2. Add the records under **Records of your domain** at your domain provider. Each one turns to **Set** once it works.
-3. [Give people a mailbox](https://get.eigen-platform.com/docs/guide/mailboxes.md).
+1. In the console, open Mail, then **Address and sending**. Add SPF, DKIM and DMARC from **Records of your domain** at your domain provider. Each one turns to **Set** once it works.
+2. Press **Use the cell's own**.
+3. [Give everyone a mailbox](https://get.eigen-platform.com/docs/guide/mailboxes.md). Mail should end in another domain than the installation, such as `@example.com`? [Set that domain first](https://get.eigen-platform.com/docs/guide/mail-domain.md).
+4. Add the MX record last.
+
+> [!WARNING]
+> From the MX record on, all mail to your domain arrives here and no longer at your current provider. Mail that lies there does not come along by itself.
 
 ## Your team
 

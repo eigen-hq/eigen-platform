@@ -21,6 +21,12 @@ Am einfachsten ist Cloud-Speicher bei einem Anbieter: Er steht nicht neben deine
 2. Warst du dort, zeigt das Formular, worauf du klickst (hast du die Schlüssel schon, klicke auf **Ich habe die Schlüssel schon**). Öffne Security, dann S3 Credentials, und klicke auf Generate credentials. Du bekommst einen Access Key, den oberen, und einen Secret Key, den unteren. Lass die Seite offen, bis beide auf der Plattform sind: Den geheimen zeigt sie nur einmal.
 3. Füge beide in das Formular ein. Beim ersten Einrichten probiert die Plattform sie sofort aus (hast du sie abgetippt, klicke auf **Diesen Speicherort nehmen**), später klickst du auf **Prüfen und verwenden**. Sie erstellt dort ihren Ordner und legt die Kopien hinein.
 
+## Mit einer Hetzner Storage Box
+
+1. Öffne bei Hetzner die Storage Box und schalte die SSH-Unterstützung ein, und die externe Erreichbarkeit, wenn dein Server woanders steht.
+2. Lege einen Sub-Account mit eigenem Ordner an und notiere den Benutzer, etwa `u123456-sub1`, und das Passwort. Hebe beides auf: Ein neuer Server braucht genau diesen Zugang, um alles hereinzuholen.
+3. Wähle im Formular **Ich habe schon woanders Platz**, dann SFTP und **Hetzner Storage Box**, und trag beides ein.
+
 ## Das Ziel festlegen
 
 1. Öffne Backups, `https://console.cloud.example.com/backups`, und klicke im Bild auf **Speicherort wählen**. Damit öffnet sich **Wohin die Backups gehen**. Klicke dort auf **Ziel wählen**.

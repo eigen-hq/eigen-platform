@@ -27,6 +27,8 @@ You can add more servers later.
    cat ~/.ssh/id_ed25519.pub
    ```
 
+   The server exists already? Sign in with the root password from your provider's mail, or add the key from your computer with `ssh-copy-id root@203.0.113.10`.
+
 3. Note the IPv4 address. It looks like `203.0.113.10`.
 4. Sign in:
 
@@ -64,7 +66,7 @@ Leave outgoing traffic open. Never open 6443 or 51820 to the internet.
 Your own address changes, as at most homes? Then leave port 22 open to everyone and sign in with an SSH key only.
 
 > [!NOTE]
-> Some firewalls drop the answers to UDP requests, netcup's among them. There, also allow incoming UDP from source port 53 (DNS) and 123 (time).
+> Some firewalls drop the answers to UDP requests, netcup's among them. There, add two more rules for incoming UDP: one with **source** port 53 (DNS), one with **source** port 123 (time), both to any destination port. Without them the server finds no other server by name, and the installation stops.
 
 Apps with ports of their own, such as large video calls or a game server, show them on their page once they are installed.
 

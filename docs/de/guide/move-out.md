@@ -34,7 +34,7 @@ Wähle unter **Alles exportieren** neben **Jetzt exportieren** **Monatlich** ode
 
 ## Zu einer anderen Plattform umziehen
 
-1. Installiere die neue Plattform mit dem öffentlichen Installer und gib ihr dasselbe Backup-Ziel wie der alten.
+1. Installiere die neue Plattform mit dem öffentlichen Installer und gib ihr dasselbe Backup-Ziel wie der alten, darin aber einen eigenen **Ordner**: Der alte ist mit dem Backup-Schlüssel der alten Plattform verschlossen.
 2. Öffne dort Backups, klicke auf **Etwas wiederherstellen**, wähle **Alles**, klicke bei **Umziehen oder hierher holen** auf **Öffnen** und geh zu **Plattform hierher holen**. Der Export der alten erscheint mit seiner Größe.
 3. Klicke auf **Hineinsehen**. Du siehst, welche Apps mit ihren Daten kommen, welche bleiben, wie sie sind, weil hier schon eine App mit dem Namen läuft, und welche nicht kommen können und warum. Noch ändert sich nichts.
 4. Klicke auf **Alles hierher holen**. Gruppen, Personen, Einstellungen, Wissen, Mail und dann jede App kommen herein. Jede App zeigt ihre Schritte in einer Zeile: Installieren, Schlüssel, Dateien, Datenbank, Start, Bereit. Läuft sie, sagt ihre Zeile, wie viele Daten kamen, und **Öffnen** öffnet sie. Du kannst die Seite schließen: Es geht weiter, auch nach einem Neustart der Plattform.

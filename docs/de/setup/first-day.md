@@ -7,12 +7,12 @@ Dein Konto, deine Apps, Backups und Mail. Danach läuft es von selbst.
 ## Dein Konto
 
 1. Öffne den Link aus der Installation.
-2. Gib deinen Namen und deine Mailadresse ein.
+2. Gib deinen Namen ein und eine Mailadresse, die heute schon funktioniert und nicht auf dieser Installation liegt, etwa die bei deinem bisherigen Anbieter. Dorthin gehen Warnungen.
 3. Verbinde eine Authenticator-App auf deinem Handy, etwa Google Authenticator oder 2FAS, und wähle ein Passwort.
 
 ## Deine Apps
 
-Du kommst von einem anderen Server mit Eigen? Klicke auf **Wir haben schon eine Plattform** und [hol alles herein](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md).
+Du kommst von einem anderen Server mit Eigen? Klicke auf **Erst mal umsehen** und [hol alles herein](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md).
 
 Sag in einem Satz, was deine Firma macht, zum Beispiel: „Wir sind eine Tischlerei mit 12 Leuten, schreiben Angebote und brauchen einen Ort für Dateien.“ Du bekommst eine Liste passender Apps. Lass weg, was du nicht willst, und sag Ja. Sie werden installiert, während du weitermachst.
 
@@ -22,21 +22,25 @@ Danach geht es um drei Zugänge, die nur du hast. Jeden kannst du überspringen 
 |---|---|
 | KI-Modell | Damit die Agenten Probleme untersuchen und dir antworten ([auswählen](https://get.eigen-platform.com/docs/de/guide/models.md)) |
 | Backups | Ein Speicherort außerhalb des Servers ([was geht](https://get.eigen-platform.com/docs/de/guide/backups.md)) |
-| Mail | Für Einladungen und Warnungen. Deine Mailadresse und ihr Passwort reichen ([Mail](https://get.eigen-platform.com/docs/de/guide/mail.md)) |
+| Mail | Für Einladungen und Warnungen. Deine Mailadresse und ihr Passwort reichen. Gmail und manche andere wollen ein App-Passwort, das du in den Einstellungen deines Postfachs erstellst ([Mail](https://get.eigen-platform.com/docs/de/guide/mail.md)). Lieber der eigene Mailserver? Überspring das |
 
 ## Bevor echte Daten hineinkommen
 
 1. **Leg den Speicherort für Backups fest.** Ohne ihn wird nichts gesichert.
-2. **Lade das Notfallblatt herunter**, unter Backups. Mit dieser einen Seite holst du alles zurück, wenn der Server verloren ist. Bewahre sie außerhalb des Servers auf, etwa ausgedruckt oder im Passwortmanager.
+2. **Lade das Notfallblatt herunter**: Backups, **Etwas wiederherstellen**, **Alles**, **Herunterladen**. Mit dieser einen Seite holst du alles zurück, wenn der Server verloren ist. Bewahre sie außerhalb des Servers auf, etwa ausgedruckt oder im Passwortmanager.
 3. **Probier es einmal aus.** Installiere eine kleine App, [sichere sie](https://get.eigen-platform.com/docs/de/guide/backup-now.md), [stell sie wieder her](https://get.eigen-platform.com/docs/de/guide/restore.md), entferne sie.
 
 ## Eigenen Mailserver einschalten
 
 Nur, wenn du [Mail vorbereitet](https://get.eigen-platform.com/docs/de/setup/mail.md) hast:
 
-1. Öffne in der Console Mail, dann **Adresse und Versand**, dann **Eigenen Server nehmen**.
-2. Trage bei deinem Domain-Anbieter ein, was unter **Einträge deiner Domain** steht. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
-3. [Gib deinem Team Postfächer](https://get.eigen-platform.com/docs/de/guide/mailboxes.md).
+1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** bei deinem Domain-Anbieter ein. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
+2. Klicke auf **Eigenen Server nehmen**.
+3. [Gib allen ein Postfach](https://get.eigen-platform.com/docs/de/guide/mailboxes.md). Sollen die Adressen auf eine andere Domain enden als die Installation, etwa `@example.com`? [Stell zuerst diese Domain ein](https://get.eigen-platform.com/docs/de/guide/mail-domain.md).
+4. Trage den MX-Eintrag zuletzt ein.
+
+> [!WARNING]
+> Ab dem MX-Eintrag kommt alle Mail an deine Domain hier an und nicht mehr beim bisherigen Anbieter. Was dort schon liegt, kommt nicht von selbst mit.
 
 ## Dein Team
 

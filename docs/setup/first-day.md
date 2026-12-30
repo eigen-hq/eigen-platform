@@ -7,12 +7,12 @@ Your account, your apps, backups and mail. Then it runs by itself.
 ## Your account
 
 1. Open the link from the installation.
-2. Enter your name and mail address.
+2. Enter your name and a mail address that works today and lies outside this installation, for example at your current provider. Warnings go there.
 3. Link an authenticator app on your phone, such as Google Authenticator or 2FAS, and choose a password.
 
 ## Your apps
 
-Coming from another server with Eigen? Press **We have a cell already** and [bring everything in](https://get.eigen-platform.com/docs/guide/move-or-leave.md).
+Coming from another server with Eigen? Press **Look around first** and [bring everything in](https://get.eigen-platform.com/docs/guide/move-or-leave.md).
 
 Say in one sentence what your company does, for example "We are a carpentry with 12 people, we write quotes and need a place for files." You get a list of apps that fit. Leave out what you do not want and say yes. They install while you go on.
 
@@ -22,21 +22,25 @@ It then asks for three logins only you have. You can skip each one and do it lat
 |---|---|
 | AI model | The agents need one to look into problems and answer you ([choose one](https://get.eigen-platform.com/docs/guide/models.md)) |
 | Backups | A place outside the server ([which ones work](https://get.eigen-platform.com/docs/guide/backups.md)) |
-| Mail | For invites and warnings. Your mail address and its password are enough ([mail](https://get.eigen-platform.com/docs/guide/mail.md)) |
+| Mail | For invites and warnings. Your mail address and its password are enough; Gmail and some others want an app password, which you make in your mailbox's settings ([mail](https://get.eigen-platform.com/docs/guide/mail.md)). Your own mail server instead? Skip this |
 
 ## Before you put real data in
 
 1. **Set the backup place.** Without one, nothing is backed up.
-2. **Download the emergency sheet** under Backups. It is the one page that brings everything back if the server is lost. Keep it outside the server, for example printed or in your password manager.
+2. **Download the emergency sheet**: Backups, **Restore something**, **Everything**, **Download it**. It is the one page that brings everything back if the server is lost. Keep it outside the server, for example printed or in your password manager.
 3. **Try it once.** Install a small app, [back it up](https://get.eigen-platform.com/docs/guide/backup-now.md), [restore it](https://get.eigen-platform.com/docs/guide/restore.md), remove it.
 
 ## Turn on your own mail server
 
 Only if you [prepared mail](https://get.eigen-platform.com/docs/setup/mail.md):
 
-1. In the console, open Mail, then **Address and sending**, then **Use the cell's own**.
-2. Add the records under **Records of your domain** at your domain provider. Each one turns to **Set** once it works.
-3. [Give people a mailbox](https://get.eigen-platform.com/docs/guide/mailboxes.md).
+1. In the console, open Mail, then **Address and sending**. Add SPF, DKIM and DMARC from **Records of your domain** at your domain provider. Each one turns to **Set** once it works.
+2. Press **Use the cell's own**.
+3. [Give everyone a mailbox](https://get.eigen-platform.com/docs/guide/mailboxes.md). Mail should end in another domain than the installation, such as `@example.com`? [Set that domain first](https://get.eigen-platform.com/docs/guide/mail-domain.md).
+4. Add the MX record last.
+
+> [!WARNING]
+> From the MX record on, all mail to your domain arrives here and no longer at your current provider. Mail that lies there does not come along by itself.
 
 ## Your team
 
