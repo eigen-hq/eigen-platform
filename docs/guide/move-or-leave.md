@@ -65,7 +65,7 @@ The plan and the page list each entry with what it says now. At your DNS provide
 Take a week, and look first: you and one colleague can sign in, each app shows what you last worked on, a mail arrives and one gets out, and Backups says that everything is backed up. The old server stands still meanwhile and keeps everything.
 
 1. Sign in to the old server and type `hostname -I`. If the new server's address stands there, stop: you are on the wrong one.
-2. Run `sudo cell-remove --purge`. It ends with its proof that nothing of the cell is left there.
+2. Run `sudo cell-remove --purge`. It ends with its proof that nothing of the cell is left there. Did other machines join the old cell? Run it on each of them too; the page names them.
 3. Cancel the old server at its provider. Until then you keep paying.
 
 Warning: never choose to delete the backups too. The new server goes on with them.

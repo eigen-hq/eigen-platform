@@ -65,7 +65,7 @@ Der Plan und die Seite zeigen jeden Eintrag und was jetzt darin steht. Trag beim
 Lass dir eine Woche Zeit und sieh vorher nach: Du und eine zweite Person könnt euch anmelden, jede App zeigt, woran ihr zuletzt gearbeitet habt, eine Mail kommt an und eine geht raus, und auf der Seite Backups ist alles gesichert. Der alte Server steht solange still und behält alles.
 
 1. Melde dich auf dem alten Server an und gib `hostname -I` ein. Steht dort die Adresse des neuen, hör auf: Du bist auf dem falschen.
-2. Führe `sudo cell-remove --purge` aus. Am Ende steht der Nachweis, dass dort nichts von der Plattform übrig ist.
+2. Führe `sudo cell-remove --purge` aus. Am Ende steht der Nachweis, dass dort nichts von der Plattform übrig ist. Lief die alte Plattform auf mehreren Rechnern? Führe ihn auf jedem aus, die Seite nennt sie.
 3. Kündige den alten Server beim Anbieter. Bis dahin zahlst du ihn weiter.
 
 Achtung: Lösche nie die Backups mit. Der neue Server arbeitet mit ihnen weiter.

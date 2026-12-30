@@ -8,13 +8,13 @@
    "route": "/setup",
    "page": "Your company"
   },
-  "ai-quality": {
-   "route": "/catalog",
-   "page": "Catalog"
-  },
   "analytics": {
    "route": "/agents",
    "page": "Agents"
+  },
+  "ai-quality": {
+   "route": "/catalog",
+   "page": "Catalog"
   },
   "agents": {
    "route": "/agents",
@@ -41,21 +41,21 @@
    "label": "What they do",
    "page": "Your apps"
   },
-  "apps": {
-   "route": "/catalog",
-   "page": "Catalog"
-  },
   "app-wiring": {
    "route": "/apps",
    "page": "Your apps"
   },
-  "audit": {
-   "route": "/audit",
-   "page": "Audit log"
-  },
   "apps-for-people": {
    "route": "/apps",
    "page": "Your apps"
+  },
+  "apps": {
+   "route": "/catalog",
+   "page": "Catalog"
+  },
+  "audit": {
+   "route": "/audit",
+   "page": "Audit log"
   },
   "backup-health": {
    "route": "/backups",
@@ -84,24 +84,24 @@
    "label": "Team and access",
    "page": "Team"
   },
-  "data-protection": {
-   "route": "/privacy",
-   "label": "Find it out for me",
-   "page": "Data protection"
-  },
   "databases": {
    "route": "/databases",
    "label": "Give a tool access",
    "page": "Databases"
   },
-  "devices": {
-   "route": "/devices",
-   "label": "Lost or stolen",
-   "page": "Devices"
+  "data-protection": {
+   "route": "/privacy",
+   "label": "Find it out for me",
+   "page": "Data protection"
   },
   "direct-access": {
    "route": "/changes",
    "page": "Changes"
+  },
+  "devices": {
+   "route": "/devices",
+   "label": "Lost or stolen",
+   "page": "Devices"
   },
   "duty": {
    "route": "/ai",
@@ -112,14 +112,14 @@
    "label": "Connect",
    "page": "Addresses"
   },
+  "evidence": {
+   "route": "/evidence",
+   "page": "Evidence"
+  },
   "end-the-cell": {
    "route": "/backups",
    "label": "Leave, stop or delete",
    "page": "Backups"
-  },
-  "evidence": {
-   "route": "/evidence",
-   "page": "Evidence"
   },
   "health": {
    "route": "/",
@@ -154,13 +154,13 @@
    "label": "Address and sending",
    "page": "Mail"
   },
-  "mailboxes": {
-   "route": "/mail",
-   "page": "Mail"
-  },
   "mail": {
    "route": "/mail",
    "label": "Address and sending",
+   "page": "Mail"
+  },
+  "mailboxes": {
+   "route": "/mail",
    "page": "Mail"
   },
   "model-keys": {
@@ -195,23 +195,23 @@
    "route": "/apps",
    "page": "Your apps"
   },
-  "outside": {
-   "route": "/ai",
-   "label": "Outside agents",
-   "page": "AI"
-  },
   "own-apps": {
    "route": "/apps",
    "label": "Your own app",
    "page": "Your apps"
   },
-  "own-assistant": {
-   "route": "/assistant",
-   "label": "Turn on",
-   "page": "Your assistant"
+  "outside": {
+   "route": "/ai",
+   "label": "Outside agents",
+   "page": "AI"
   },
   "own-tools": {
    "route": "/assistant",
+   "page": "Your assistant"
+  },
+  "own-assistant": {
+   "route": "/assistant",
+   "label": "Turn on",
    "page": "Your assistant"
   },
   "phones": {
@@ -231,11 +231,11 @@
    "route": "/apps",
    "page": "Your apps"
   },
-  "reach-rules": {
+  "remove-app": {
    "route": "/apps",
    "page": "Your apps"
   },
-  "remove-app": {
+  "reach-rules": {
    "route": "/apps",
    "page": "Your apps"
   },
@@ -297,15 +297,15 @@
    "label": "Update window",
    "page": "Updates"
   },
-  "web-access": {
-   "route": "/agents",
-   "label": "On the web",
-   "page": "Agents"
-  },
   "warnings": {
    "route": "/me",
    "label": "Where I reach you",
    "page": "Settings"
+  },
+  "web-access": {
+   "route": "/agents",
+   "label": "On the web",
+   "page": "Agents"
   },
   "work-in-apps": {
    "route": "/agents",
@@ -325,13 +325,13 @@
    "route": "/agents",
    "page": "Agenten"
   },
-  "ai-quality": {
-   "route": "/catalog",
-   "page": "Katalog"
-  },
   "analytics": {
    "route": "/agents",
    "page": "Agenten"
+  },
+  "ai-quality": {
+   "route": "/catalog",
+   "page": "Katalog"
   },
   "app-domain": {
    "route": "/apps",
@@ -453,14 +453,14 @@
    "label": "English",
    "page": "Einstellungen"
   },
-  "machines": {
-   "route": "/machines",
-   "page": "Server"
-  },
   "lost-cell": {
    "route": "/backups",
    "label": "Etwas wiederherstellen",
    "page": "Backups"
+  },
+  "machines": {
+   "route": "/machines",
+   "page": "Server"
   },
   "mail-domain": {
    "route": "/mail",
@@ -508,15 +508,15 @@
    "route": "/apps",
    "page": "Deine Apps"
   },
-  "own-apps": {
-   "route": "/apps",
-   "label": "Eigene App",
-   "page": "Deine Apps"
-  },
   "outside": {
    "route": "/ai",
    "label": "Agenten von außen",
    "page": "KI"
+  },
+  "own-apps": {
+   "route": "/apps",
+   "label": "Eigene App",
+   "page": "Deine Apps"
   },
   "own-assistant": {
    "route": "/assistant",
@@ -527,14 +527,14 @@
    "route": "/assistant",
    "page": "Dein Assistent"
   },
-  "phones": {
-   "route": "/apps",
-   "page": "Deine Apps"
-  },
   "people": {
    "route": "/team",
    "label": "Jemanden einladen",
    "page": "Team"
+  },
+  "phones": {
+   "route": "/apps",
+   "page": "Deine Apps"
   },
   "planned-work": {
    "route": "/machines",
@@ -613,13 +613,13 @@
    "label": "Wo ich dich erreiche",
    "page": "Einstellungen"
   },
-  "work-in-apps": {
-   "route": "/agents",
-   "page": "Agenten"
-  },
   "web-access": {
    "route": "/agents",
    "label": "Im Web",
+   "page": "Agenten"
+  },
+  "work-in-apps": {
+   "route": "/agents",
    "page": "Agenten"
   }
  }
