@@ -83,6 +83,7 @@ story("A4", async ({ must, as, skip }) => {
   await talk.getByLabel("Message to the agent").fill("What is a DNS entry?");
   await page.keyboard.press("Enter");
   await expect(talk.getByText("I need an AI to answer this.")).toBeVisible();
+  await talk.getByRole("button", { name: "Close the conversation" }).click();
   await page.goto("/setup#models");
   await page.getByText("Another provider", { exact: true }).click();
   await page.getByRole("button", { name: "I have the key already" }).click();
