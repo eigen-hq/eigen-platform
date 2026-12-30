@@ -22,7 +22,13 @@ function renderer(): T.WebGLRenderer {
 /** Throws where the browser cannot draw in 3D, so that one can leave the picture out. */
 export const ready = () => void renderer();
 
-export type Stage = { scene: T.Scene; key: T.DirectionalLight; /** Draws it into the canvas; moved says that shadows fall elsewhere now. */ draw(out: HTMLCanvasElement, w: number, h: number, dpr: number, moved: boolean): void; dispose(): void };
+// A computer without a graphics card takes half a second for one picture, and
+// the page would hang while it moves: there the pictures stand still.
+let slow = 0, drawn = 0;
+/** Whether this computer can move them. */
+export const nimble = () => slow < 3;
+
+export type Stage = { scene: T.Scene; key: T.DirectionalLight; /** Draws it into the canvas, if something moved or the canvas has another size. */ draw(out: HTMLCanvasElement, w: number, h: number, dpr: number, moved: boolean): void; dispose(): void };
 /** An empty stage with its light. rise is how steeply the camera looks down, reach how far the light has to go. */
 export function stage(rise: number, reach: number, dark: boolean): Stage {
   const r = renderer(), scene = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 6000);
@@ -33,33 +39,40 @@ export function stage(rise: number, reach: number, dark: boolean): Stage {
   const key = new T.DirectionalLight(0xffffff, dark ? 2.4 : 2.3);
   key.position.set(-460, 900, -150);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  // A small picture needs no large shadow, and that is most of the work.
+  const map = reach > 300 ? 2048 : 1024;
+  key.shadow.mapSize.set(map, map);
   Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 100, far: 2200 });
-  key.shadow.radius = 5;
+  key.shadow.radius = (5 * map) / 2048;
   key.shadow.blurSamples = 20;
   key.shadow.bias = -0.0004;
   key.shadow.camera.updateProjectionMatrix();
   scene.add(key, new T.HemisphereLight(0xffffff, dark ? 0x0c0d10 : 0xdfe3ea, dark ? 0.3 : 0.5));
+  let was = "";
   return {
     scene,
     key,
     draw(out, w, h, dpr, moved) {
       // Drawn larger than it is shown: every edge comes out smooth.
       const fine = dpr < 2 ? 2 : 1.5, W = Math.round(w * dpr * fine), H = Math.round(h * dpr * fine), size = r.getSize(new T.Vector2());
-      if (!W || !H) return;
+      if (!W || !H || (!moved && was === `${W} ${H}`)) return;
+      was = `${W} ${H}`;
+      const began = performance.now();
       if (size.x < W || size.y < H) r.setSize(Math.max(size.x, W), Math.max(size.y, H), false);
       Object.assign(cam, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 });
       cam.updateProjectionMatrix();
       r.setViewport(0, 0, W, H);
       r.setScissor(0, 0, W, H);
       r.setScissorTest(true);
-      r.shadowMap.needsUpdate = moved;
+      r.shadowMap.needsUpdate = true;
       r.render(scene, cam);
       const x = out.getContext("2d")!;
       x.setTransform(1, 0, 0, 1, 0, 0);
       x.clearRect(0, 0, out.width, out.height);
       x.imageSmoothingQuality = "high";
       x.drawImage(r.domElement, 0, r.domElement.height - H, W, H, 0, 0, out.width, out.height);
+      // The first ones take long everywhere: the graphics card learns the materials.
+      if (++drawn > 2) slow = performance.now() - began > 120 ? slow + 1 : nimble() ? 0 : slow;
     },
     dispose() {
       scene.traverse((o) => {

@@ -1,7 +1,7 @@
 ---
 title: "Eine App nur für dich nutzen"
 summary: "Betreibe eine App, die nur du nutzt, ohne Genehmigung, und mach sie zur App der Firma, sobald auch andere sie brauchen."
-english: ed0da0835a3d
+english: 957ac60cb1ab
 ---
 
 Eine persönliche App nutzt nur du: dein Feedreader, eine Notiz-App oder ein Tool zum Ausprobieren. Niemand sonst kann sie öffnen, niemand genehmigt sie, und sie verschwindet von selbst, wenn du sie nicht mehr nutzt.
@@ -29,7 +29,7 @@ Das Internet und die KI-Modelle der Firma hat sie von Anfang an. Will sie mehr e
 
 Ergebnis: Sie wird innerhalb weniger Minuten installiert und steht unter „Läuft für dich“, mit dem, was sie erreicht, und **Öffnen**.
 
-**Eigene Apps** zeigt unter „Läuft für dich“ auch jeden Start, der noch läuft, mit **Start abbrechen**. Braucht einer einen Wert, den nur du kennst, etwa den API-Schlüssel eines anderen Dienstes, fragt er dort danach: Gib ihn ein und klicke auf **Speichern**, niemand liest ihn zurück. Jede App steht in einem Raum aus Glas, mit einer Lichtlinie zu dem, was sie erreichen darf. Ein Start, der in der letzten Woche nicht geklappt hat, steht unter **Nicht gestartet**, mit dem Grund und dem nächsten Schritt, und mit **Neu starten**, wenn er sich aus seiner Quelle wiederholen lässt.
+**Eigene Apps** zeigt unter „Läuft für dich“ auch jeden Start, der noch läuft, mit **Start abbrechen**. Braucht einer einen Wert, den nur du kennst, etwa den API-Schlüssel eines anderen Dienstes, fragt er dort danach: Gib ihn ein und klicke auf **Speichern**, niemand liest ihn zurück. Jede App steht in einem Raum aus Glas, mit einer Lichtlinie zu dem, was sie erreichen darf. Läuft eine nicht, klicke bei ihr auf **Neu starten**. Ein Start, der in der letzten Woche nicht geklappt hat, steht unter **Nicht gestartet**, mit dem Grund und dem nächsten Schritt, und mit **Neu starten**, wenn er sich aus seiner Quelle wiederholen lässt.
 
 ## Sie läuft in einer Sandbox
 
