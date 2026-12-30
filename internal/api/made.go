@@ -175,7 +175,11 @@ func placeFor(r *http.Request) (done func(), err error) {
 	case <-r.Context().Done():
 	case <-time.After(20 * time.Second):
 	}
-	return nil, &Error{Status: http.StatusTooManyRequests, Code: "media-busy", Msg: "A lot is being worked on right now", Detail: "Nothing is wrong with yours.",
+	return nil, errBusy()
+}
+
+func errBusy() *Error {
+	return &Error{Status: http.StatusTooManyRequests, Code: "media-busy", Msg: "A lot is being worked on right now", Detail: "Nothing is wrong with yours.",
 		Next: []Step{{Text: "Try again in a minute."}}, Retry: time.Minute}
 }
 
@@ -699,14 +703,14 @@ func mayPay(b Budget, sp Spent, as assistantMoney, who payer, micros int64, othe
 		if b.OwnApps <= 0 || past(sp.People[person], own, b.OwnApps) {
 			limit, what = b.OwnApps, "your own apps"
 		}
+	case strings.HasPrefix(who.account, cell.AssistantAccountPrefix):
+		if person := name(cell.AssistantAccountPrefix); as.reached(person) || past(as.spent[person], own, as.limit[person]) {
+			limit, what, next.Operation = as.limit[person], "your assistant", "updateMyAssistant"
+		}
 	}
 	if what == "" && who.agent != "" && who.requester != "" {
 		if gone := b.gone(sp, who.agent, who.requester); gone != nil {
 			limit, what = gone.limit, "this department"
-		}
-	case strings.HasPrefix(who.account, cell.AssistantAccountPrefix):
-		if person := name(cell.AssistantAccountPrefix); as.reached(person) || past(as.spent[person], own, as.limit[person]) {
-			limit, what, next.Operation = as.limit[person], "your assistant", "updateMyAssistant"
 		}
 	}
 	if what == "" {

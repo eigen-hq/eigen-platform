@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -13,6 +14,8 @@ import (
 	pngs "image/png"
 	"io"
 	"net/http"
+	"net/http/httptest"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -277,6 +280,38 @@ func TestAPictureForTheModel(t *testing.T) {
 	}
 	if c, _, _ := image.DecodeConfig(bytes.NewReader(out)); c.Width != 60 || c.Height != 100 {
 		t.Errorf("%d by %d", c.Width, c.Height)
+	}
+}
+
+// A large picture is unpacked alone and without a second copy as large as
+// itself: two photos at once ended the API.
+func TestALargePictureForTheModel(t *testing.T) {
+	var b bytes.Buffer
+	if err := jpeg.Encode(&b, image.NewGray(image.Rect(0, 0, 5000, 4800)), nil); err != nil {
+		t.Fatal(err)
+	}
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	if _, _, err := forModel(b.Bytes()); err != nil {
+		t.Fatal(err)
+	}
+	runtime.ReadMemStats(&after)
+	if mb := (after.TotalAlloc - before.TotalAlloc) >> 20; mb > 200 {
+		t.Errorf("it took %d MB", mb)
+	}
+	if err := oneDecodes(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { <-decodes }()
+	gone, leave := context.WithCancel(t.Context())
+	leave()
+	h, _, db := mediaHarness(t)
+	h.server.Figures = db
+	giveAssistant(t, h, "")
+	r := httptest.NewRequestWithContext(gone, "POST", "/v0/me/assistant/figures?name=cat.jpg", bytes.NewReader(b.Bytes()))
+	err := h.server.addMyFigure(httptest.NewRecorder(), r, &Caller{ID: "x", Username: "none-user"})
+	if e, ok := errors.AsType[*Error](err); !ok || e.Code != "media-busy" {
+		t.Errorf("a second one at the same time: %v", err)
 	}
 }
 
