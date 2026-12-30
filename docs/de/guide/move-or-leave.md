@@ -37,7 +37,7 @@ Mit eigenem Mailserver: Setze beim Anbieter den Reverse DNS der neuen Adresse au
 
 ## Schritt 2: Die Seite für den neuen Server speichern
 
-Klicke auf **Seite herunterladen** und speichere sie auf deinem eigenen Computer. Darauf steht jeder weitere Schritt mit Befehl und Code, denn die Console ist weg, wenn du sie brauchst.
+Klicke auf **Seite herunterladen** und speichere sie auf deinem eigenen Computer. Darauf steht jeder weitere Schritt mit Befehl und Code, denn die Console ist weg, wenn du sie brauchst. Dein Notfallblatt ersetzt sie nicht: Darauf fehlen die DNS-Einträge. Ändern sich diese oder der Ort deiner Backups danach noch, bittet dich der Plan, sie neu zu speichern.
 
 Achtung: Wer die Seite hat, kann alle eure Backups lesen. Schick sie niemandem.
 
