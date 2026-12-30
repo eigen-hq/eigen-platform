@@ -99,8 +99,8 @@
 <p>Notiere den Endpoint, die Adresse des Speichers. Sie beginnt mit <code dir="auto">https://</code> und steht meist neben den Schlüsseln oder in der Übersicht des Speichers.</p>
 </li>
 <li>
-<p>Öffne Backups, <code dir="auto">https://console.cloud.example.com/backups</code>, klicke auf <strong>Speicherort wählen</strong>, dann auf <strong>Ziel wählen</strong>. Klicke im Formular auf <strong>Ich habe schon woanders Platz</strong>, denn den hast du jetzt, wähle <strong>Cloud-Speicher</strong> und <strong>Anderer Dienst</strong>, und trag die drei ein. Die Plattform erstellt dort ihren Ordner und legt die Kopien hinein.</p>
-<p><a class="shot" href="/docs/console/de/backups.webp" target="_blank"><img src="/docs/console/de/backups.webp" alt="Die Seite Backups in der Console, Cloud-Speicher ist markiert" width="1120" height="720" loading="lazy" /></a></p>
+<p>Öffne Backups, <code dir="auto">https://console.cloud.example.com/backups</code>, klicke auf <strong>Speicherort wählen</strong>, dann auf <strong>Ziel wählen</strong>. Trag die drei ein. <strong>Zeig mir, wie ich das bekomme</strong> nennt dieselben Schritte neben dem Formular. Die Plattform erstellt dort ihren Ordner und legt die Kopien hinein.</p>
+<p><a class="shot" href="/docs/console/de/backups.webp" target="_blank"><img src="/docs/console/de/backups.webp" alt="Die Seite Backups in der Console" width="1120" height="720" loading="lazy" /></a></p>
 </li>
 </ol>
 <p>Hebe Adresse und Schlüssel auf, etwa beim Notfallblatt. Du brauchst sie wieder, wenn du den Server wechselst.</p>
@@ -121,7 +121,7 @@
 </details>
 </li>
 <li>
-<p>Wähle im Formular <strong>Ich habe schon woanders Platz</strong>, dann SFTP, und trag sie ein.</p>
+<p>Klicke im Formular auf <strong>Ich habe schon woanders Platz</strong>, wähle <strong>Storage Box oder Server</strong> und trag sie ein.</p>
 </li>
 </ol>
 <p>Liegt dort schon etwas anderes, etwa die Sicherung eines NAS? Dann mach zuerst einen Snapshot der Box. Mit eigenem Zugang kommt die Plattform an den Rest nicht heran. Eine Ausnahme: Beim Umzug auf einen neuen Server nimmt der neue den Zugang des alten. Ändere das Hauptpasswort nur, wenn du es überall, wo es genutzt wird, gleich neu eintragen kannst.</p>
@@ -132,7 +132,7 @@
 </summary>
 <ol>
 <li>Öffne Backups, <code dir="auto">https://console.cloud.example.com/backups</code>, und klicke im Bild auf <strong>Speicherort wählen</strong>. Damit öffnet sich <strong>Wohin die Backups gehen</strong>. Klicke dort auf <strong>Ziel wählen</strong>.</li>
-<li>Hast du noch keinen Ort, besorge dir zuerst einen, wie oben. Dann klicke auf <strong>Ich habe schon woanders Platz</strong>, beantworte <strong>Wo hast du Platz?</strong> und fülle aus, was das Formular verlangt: bei <strong>Cloud-Speicher</strong> den <strong>Anbieter</strong> und die zwei Schlüssel, bei SFTP den Server und ein <strong>Passwort</strong> oder einen <strong>SSH-Schlüssel</strong>, bei WebDAV die <strong>URL</strong> des Ordners, bei SMB die <strong>Adresse</strong> und die <strong>Freigabe</strong>.</li>
+<li>Hast du noch keinen Ort, besorge dir zuerst einen, wie oben. Für Cloud-Speicher trag die Adresse und die zwei Schlüssel ein. Für alles andere klicke auf <strong>Ich habe schon woanders Platz</strong>, beantworte <strong>Wo hast du Platz?</strong> und fülle aus, was das Formular verlangt: bei SFTP den Server und ein <strong>Passwort</strong> oder einen <strong>SSH-Schlüssel</strong>, bei WebDAV die <strong>URL</strong> des Ordners, bei SMB die <strong>Adresse</strong> und die <strong>Freigabe</strong>.</li>
 <li>Klicke auf <strong>Prüfen und verwenden</strong>. Die Plattform schreibt eine kleine Testdatei in das Ziel, liest sie zurück und löscht sie. Das dauert ein paar Sekunden, höchstens zwei Minuten.</li>
 </ol>
 <p class="said"><strong>Ergebnis</strong></p>
@@ -165,7 +165,7 @@
 <p>Klicke auf der Seite Backups unter <strong>Kopien</strong> auf <strong>Speicherort hinzufügen</strong>.</p>
 </li>
 <li>
-<p>Wähle <strong>Hetzner Object Storage</strong> oder <strong>Anderer Dienst</strong> und dessen Adresse, und füge die zwei Schlüssel ein. Den Ordner dort erstellt die Plattform selbst, mit <strong>Ändern</strong> nennst du einen, den es schon gibt.</p>
+<p>Trag die Adresse und die zwei Schlüssel ein. <strong>Zeig mir, wie ich das bekomme</strong> sagt dir, wo sie stehen. Den Ordner dort erstellt die Plattform selbst, mit <strong>Ändern</strong> nennst du einen, den es schon gibt.</p>
 <details class="i">
 <summary><span>Mehr</span></summary>
 <p>Bei einem Computer im Büro, der nur über <code dir="auto">http</code> erreichbar ist, kreuze an, dass er in deinem eigenen Netz steht.</p>
@@ -198,7 +198,7 @@
 <details class="more">
 <summary>Details</summary>
 <ul>
-<li>Was jede Art verlangt: S3 mit <strong>Hetzner Object Storage</strong> oder <strong>Anderer Dienst</strong> (dessen <strong>Adresse (Endpoint)</strong>). <strong>Ändern</strong> öffnet, was für dich entschieden ist: den <strong>Standort</strong> bei Hetzner, sonst eine Region, wenn nötig, und einen Bucket, den du dort schon hast. Ohne ihn erstellt die Plattform einen mit dem Namen ihrer Domain, etwa <code dir="auto">mueller-bau-de-backups-x7k2qa</code>, und das müssen die Schlüssel dürfen. SFTP mit <strong>Hetzner Storage Box</strong> (ein Benutzername wie <code dir="auto">u123456</code>) oder <strong>Anderer SFTP-Server</strong> (Host, Port, Benutzername), mit einem Passwort oder einem privaten Schlüssel ohne Passphrase, dessen öffentlicher Teil schon auf dem Server liegt. WebDAV mit der Art des Servers (<strong>Nextcloud</strong>, <strong>ownCloud</strong> oder <strong>Anderer</strong>). SMB mit <strong>Port</strong> (445) und bei Bedarf einer <strong>Domain</strong> wie <code dir="auto">WORKGROUP</code>.</li>
+<li>Was jede Art verlangt: S3 die <strong>Adresse (Endpoint)</strong> und zwei Schlüssel. <strong>Ändern</strong> öffnet, was für dich entschieden ist: die Region, die die Plattform aus der Adresse liest, wenn sie darin steht, und einen Bucket, den du dort schon hast. Ohne ihn erstellt die Plattform einen mit dem Namen ihrer Domain, etwa <code dir="auto">mueller-bau-de-backups-x7k2qa</code>, und das müssen die Schlüssel dürfen. SFTP Host, Port und Benutzername, mit einem Passwort oder einem privaten Schlüssel ohne Passphrase, dessen öffentlicher Teil schon auf dem Server liegt. WebDAV mit der Art des Servers (<strong>Nextcloud</strong>, <strong>ownCloud</strong> oder <strong>Anderer</strong>). SMB mit <strong>Port</strong> (445) und bei Bedarf einer <strong>Domain</strong> wie <code dir="auto">WORKGROUP</code>.</li>
 <li>Jede Art nimmt auch einen Ordner. Lässt du ihn leer, heißt er wie die Domain der Plattform mit einem Kennzeichen ihres Backup-Schlüssels, etwa <code dir="auto">mueller-bau.de-4f2a9c</code>. So können sich mehrere Plattformen einen Bucket oder eine Storage Box teilen, und nach einem Umzug schreibt die neue nie zwischen die Backups der alten. Nennst du einen Ordner, der schon benutzt wird, bleibt darin alles, wie es ist: Die Plattform nimmt einen Ordner daneben, mit ihrem Kennzeichen am Ende, und die Seite sagt es. Mit demselben Zugang könnte jede aber den Ordner der anderen öffnen: Gib jeder einen eigenen, der nur ihren Ordner sieht, bei einer Storage Box einen Sub-Account.</li>
 <li>Einfaches <code dir="auto">http</code> ohne TLS wird abgelehnt, außer du kreuzt an, dass es absichtlich in einem privaten Netz liegt, und auch dann nur zu einer privaten Adresse.</li>
 <li>Bei SFTP vertraut die Plattform dem Host-Schlüssel, den sie bei der Prüfung liest, und nur diesem (<code dir="auto">Trusts host key</code> auf der Seite). Vergleiche den Fingerabdruck mit dem, den dein Anbieter zeigt.</li>
