@@ -95,3 +95,63 @@
   animation-duration: 0.42s;
   animation-timing-function: var(--ease, ease);
 }
+
+/* A choice looks like the rest of the console, not like the browser (E-1833):
+   its own mark, and where the browser lets us, its own list. It stays the
+   browser's select, so keys, phones and screen readers know it. */
+select {
+  appearance: none;
+  field-sizing: content;
+  max-width: 100%;
+  padding-inline: 12px 30px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 11px center !important;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  cursor: pointer;
+}
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    align-items: center;
+  }
+  select::picker-icon {
+    display: none;
+  }
+  ::picker(select) {
+    max-height: min(320px, 50dvh);
+    margin-block: 6px;
+    padding: 6px;
+    border: 0;
+    border-radius: var(--r-lg);
+    background: var(--raised);
+    color: var(--ink);
+    box-shadow: 0 0 0 1px var(--line), 0 12px 36px rgb(0 0 0 / 0.22);
+  }
+  option {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: var(--r-md);
+    font-size: var(--t-sm);
+    font-weight: 500;
+  }
+  option:is(:hover, :focus-visible) {
+    background: var(--tint2);
+    outline: 0;
+  }
+  option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+  optgroup {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  optgroup option {
+    color: var(--ink);
+  }
+}
