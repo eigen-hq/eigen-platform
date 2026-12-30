@@ -1,6 +1,6 @@
 // A disk, solid and lit (E-1770), on the stage all our solid pictures share.
 import { fit, hand, loop, palette } from "../../ds/motion";
-import { T, dashes, floor, glass, lacquer, metal, plate, ready, seam, shade, shine, solid, stage, type Stage } from "../../ds/viz/stage";
+import { T, dashes, floor, glass, lacquer, metal, nimble, plate, ready, seam, shade, shine, solid, stage, type Stage } from "../../ds/viz/stage";
 import { BLOCK, CASE, DEEP, GAP, PAD, RIM, RISE, TURN, lying, type Plan } from "./driveplan";
 
 export type Drive = { a: number; b: number; plan: Plan; /** Each tile's own color, in their order. */ colors: string[]; /** Little room is left. */ short: boolean; /** Nobody knows what is on it. */ dead: boolean; /** The app one looks at. */ hot: string };
@@ -58,7 +58,9 @@ export function drive(el: HTMLCanvasElement, get: () => Drive, place: (i: number
     if (first) level = 0;
   }
 
-  const run = loop(el, (dt, _t, live) => {
+  let stood = "";
+  const run = loop(el, (dt, _t, moving) => {
+    const live = moving && nimble();
     const { w, h, dpr } = fit(el), c = look(), d = get();
     if (!w || !h) return;
     const key = [d.a, d.b, d.short, d.dead, c.dark, c.ramp.join(), d.plan.level, d.plan.own, d.colors.join(), d.plan.tiles.map((x) => [x.key, x.x, x.y, x.w, x.h])].join();
@@ -67,8 +69,8 @@ export function drive(el: HTMLCanvasElement, get: () => Drive, place: (i: number
       build(d, c, !made && live);
       made = key;
       moved = true;
-      if (!live) level = 1;
     }
+    if (!live) level = 1;
     at.ease(dt);
     const lean = live ? (at.x / w - 0.5) * at.on * 0.12 : 0;
     if (Math.abs(TURN + lean - turn) > 1e-5) moved = true;
@@ -98,7 +100,10 @@ export function drive(el: HTMLCanvasElement, get: () => Drive, place: (i: number
       place(i, lying(turn, m.position.x, m.position.y + BLOCK, m.position.z, w / 2, cy), m.visible ? Math.min(1, Math.max(0, 1.4 - b.y / 60)) : 0);
     });
     place(-1, lying(turn, -d.a / 2 + PAD + d.plan.own / 2, tray.position.y + UP + 0.5 + BLOCK, 0, w / 2, h / 2), level);
-    on!.draw(el, w, h, dpr, moved);
+    // Where nothing runs, what one looks at still jumps to its place.
+    const stands = `${live} ${d.hot}`;
+    on!.draw(el, w, h, dpr, moved || stands !== stood);
+    stood = stands;
   }, 24);
   return {
     kick: run.kick,

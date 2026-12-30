@@ -32,7 +32,7 @@ It has the internet and the company's AI models from the start. When it wants to
 
 Result: it installs within a few minutes and shows under Running for you, with what it reaches and **Open**.
 
-**Your own apps** also shows each start on its way under Running for you, with **Cancel start**. One that needs a value only you know, such as another service's API key, asks for it there: enter it and press **Save it**; nobody reads it back. Each app stands in a room of glass, with a line of light to what it may reach. A start that failed in the last week stands under **Did not start** with what failed, why and what to do, and **Start it again** when it can run again from its source.
+**Your own apps** also shows each start on its way under Running for you, with **Cancel start**. One that needs a value only you know, such as another service's API key, asks for it there: enter it and press **Save it**; nobody reads it back. Each app stands in a room of glass, with a line of light to what it may reach. One that does not run has **Restart**. A start that failed in the last week stands under **Did not start** with what failed, why and what to do, and **Start it again** when it can run again from its source.
 
 ## It runs in a sandbox
 

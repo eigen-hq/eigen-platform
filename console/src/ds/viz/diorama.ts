@@ -2,7 +2,7 @@
 // drop into place, the one looked at rises, and what is written on them lies
 // on them. Whoever shows one builds its parts; this keeps them moving.
 import { fit, hand, loop, palette } from "../motion";
-import { ready, stage, T, type Stage } from "./stage";
+import { nimble, ready, stage, T, type Stage } from "./stage";
 import { lying, RISE, TURN } from "./view";
 
 export type Look = ReturnType<ReturnType<typeof palette>>;
@@ -16,7 +16,9 @@ export function diorama<D>(el: HTMLCanvasElement, get: () => Shown<D>, build: (d
   const look = palette(), at = hand(el, el.parentElement!);
   let on: Stage | undefined, set: Set | undefined, made = "", turn = TURN, level = 0;
   let moves: { y: number; v: number; wait: number; base: number }[] = [];
-  const run = loop(el, (dt, _t, live) => {
+  let stood = "";
+  const run = loop(el, (dt, _t, moving) => {
+    const live = moving && nimble();
     const { w, h, dpr } = fit(el), c = look(), d = get();
     if (!w || !h) return;
     const key = `${d.key} ${c.dark} ${c.ramp.join()}`;
@@ -39,6 +41,11 @@ export function diorama<D>(el: HTMLCanvasElement, get: () => Shown<D>, build: (d
     if (Math.abs(TURN + lean - turn) > 1e-5) moved = true;
     set!.all.rotation.y = turn = TURN + lean;
     set!.all.position.y = -set!.mid;
+    if (!live && level < 1) {
+      level = 1;
+      set!.fill?.(1);
+      moved = true;
+    }
     if (level < 1) {
       level = Math.min(1, level + dt * 0.9);
       set!.fill?.(1 - (1 - level) ** 3);
@@ -58,7 +65,10 @@ export function diorama<D>(el: HTMLCanvasElement, get: () => Shown<D>, build: (d
       p.body.visible = m.wait <= 0 || !live;
       if (p.up !== undefined) place(p.key, lying(turn, p.body.position.x, p.body.position.y + p.up, p.body.position.z, w / 2, cy), p.body.visible ? Math.min(1, Math.max(0, 1.4 - m.y / 60)) : 0);
     });
-    on!.draw(el, w, h, dpr, moved);
+    // Where nothing runs, what one looks at still jumps to its place.
+    const stands = `${live} ${d.hot}`;
+    on!.draw(el, w, h, dpr, moved || stands !== stood);
+    stood = stands;
   }, 24);
   return {
     kick: run.kick,

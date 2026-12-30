@@ -4,6 +4,9 @@ removed by its owner on Your own apps
 ${a.title} is gone, and its data too.
   ${a.title} ist weg, die Daten auch.
 
+restarted by its owner on Your own apps
+  von der Person neu gestartet, der die App gehört
+
 Your network
   Firmennetz
 
@@ -87,6 +90,9 @@ Nothing yet
 
 reaches nothing outside
   erreicht nichts außerhalb
+
+Starting again
+  Startet neu
 
 does not run
   läuft nicht
