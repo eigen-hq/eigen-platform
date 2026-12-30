@@ -19,7 +19,7 @@
   import { APP, away, between, fromDoor, land, outward, past, SERVICE, spot, toShared, UP, WALL, way, type Server } from "./landplan";
 
   type Stand = Server & { name: string; /** Where there is little room. */ short?: string; note?: string };
-  let { m, servers, full, sel = "", flow = false, icons, markOf, stateOf, onpick, onopen }: { m: CellMap; servers: Stand[]; /** How full a shared store is, 0 to 1. */ full: Record<string, number>; sel?: string; flow?: boolean; icons: Record<string, IconName>; markOf: (app: string) => Mark | undefined; stateOf: (app: string) => AppState; onpick: (key: string) => void; onopen: (key: string) => void } = $props();
+  let { m, servers, full, ownAt, hung, sel = "", flow = false, icons, markOf, stateOf, onpick, onopen }: { m: CellMap; servers: Stand[]; /** How full a shared store is, 0 to 1. */ full: Record<string, number>; /** People's assistants or own apps on a server, by their key. */ ownAt: (k: string) => { icon: IconName; title: string; count: number } | undefined; /** Apps that run and still need somebody. */ hung: string[]; sel?: string; flow?: boolean; icons: Record<string, IconName>; markOf: (app: string) => Mark | undefined; stateOf: (app: string) => AppState; onpick: (key: string) => void; onopen: (key: string) => void } = $props();
 
   let box = $state<HTMLElement>(), wide = $state(0), hov = $state("");
   const small = $derived(phone.current || wide < 720);
@@ -40,7 +40,7 @@
   const shown = $derived(met || look || flow || small ? "" : ([...m.apps].filter((a) => stateOf(a.name) === "").sort((a, b) => b.uses.length + b.out.length - a.uses.length - a.out.length)[0]?.name ?? ""));
 
   const byName = $derived(new Map(m.apps.map((a) => [a.name, a])));
-  const title = (k: string) => byName.get(k)?.title ?? m.services.find((x) => x.key === k)?.title ?? m.world.find((x) => x.key === k)?.title ?? servers.find((x) => x.key === k)?.name ?? "Sign-in";
+  const title = (k: string) => byName.get(k)?.title ?? m.services.find((x) => x.key === k)?.title ?? m.world.find((x) => x.key === k)?.title ?? servers.find((x) => x.key === k)?.name ?? ownAt(k)?.title ?? "Sign-in";
   const also = $derived.by(() => {
     const out: Record<string, string[]> = {};
     for (const k of [...m.apps.map((a) => a.name), ...m.services.map((x) => x.key), ...m.world.map((x) => x.key), ...servers.map((x) => x.key)]) for (const x of near(k)) if (x !== k) (out[x] ??= []).push(k);
@@ -49,11 +49,11 @@
   const DOT: Partial<Record<AppState, string>> = { need: "var(--bad)", work: "var(--warn)", ask: "var(--ink)", upd: "var(--accent)", new: "var(--accent)", sleep: "var(--mute)" };
   const tops = $derived(
     !l ? [] : [
-      ...l.apps.map((a) => ({ key: a.key, size: l.tile, mark: markOf(a.key), title: title(a.key), dot: DOT[stateOf(a.key)] ?? (open.includes(a.key) ? "var(--warn)" : undefined), dim: !!lit && !lit.has(a.key) })),
+      ...l.apps.map((a) => ({ key: a.key, size: l.tile, ...(ownAt(a.key) ? { icon: ownAt(a.key)!.icon } : { mark: markOf(a.key), title: title(a.key) }), dot: DOT[stateOf(a.key)] ?? (open.includes(a.key) || hung.includes(a.key) ? "var(--warn)" : undefined), dim: !!lit && !lit.has(a.key) })),
       ...l.shared.map((a) => ({ key: a.key, size: l.block, icon: icons[a.key]!, dim: !!lit && !lit.has(a.key) })),
     ],
   );
-  const scene = $derived(l && { land: l, tints: l.apps.map((a) => groundOf(title(a.key), markOf(a.key))), also, full });
+  const scene = $derived(l && { land: l, tints: l.apps.map((a) => (ownAt(a.key) ? "var(--app-mono)" : groundOf(title(a.key), markOf(a.key)))), also, full });
 
   /* What is outside: above the sign-in who comes in, before the services where they lead. */
   const chips = $derived.by(() => {
@@ -119,17 +119,17 @@
     const t = l && (l.apps.find((a) => a.key === k) ?? l.shared.find((a) => a.key === k));
     if (!l || !t) return undefined;
     const [x, y] = spot(t.x, UP + (t.on < 0 ? SERVICE * l.k : APP) + 12, t.z), st = byName.has(k) ? stateOf(k) : "";
-    return { x: x + l.width / 2, y: y + l.high / 2 - l.tile * 0.62, text: title(k), more: st ? STATE_LABEL[st] : m.services.find((s) => s.key === k)?.metric };
+    return { x: x + l.width / 2, y: y + l.high / 2 - l.tile * 0.62, text: title(k), more: ownAt(k) ? String(ownAt(k)!.count) : hung.includes(k) ? "needs a look" : st ? STATE_LABEL[st] : m.services.find((s) => s.key === k)?.metric };
   };
   /** One that is open to everyone says so left of its server, where nothing stands, else over itself. */
   const freed = (k: string) => {
     const t = l!.apps.find((a) => a.key === k), v = t && l!.servers[t.on]!;
     if (!t || !v) return undefined;
     const beside = !l!.servers.some((o) => o !== v && Math.abs(o.z - v.z) < v.b / 2 && o.x < v.x), [x, y] = spot(v.x - v.a / 2 - 8 * l!.k, 0, t.z);
-    return { ...(beside ? { x: Math.max(172, x + l!.width / 2), y: y + l!.high / 2 } : plate(k)!), text: title(k), more: "without sign-in", warn: true, beside };
+    return { ...(beside ? { x: Math.max(small ? 64 : 172, x + l!.width / 2), y: y + l!.high / 2 } : plate(k)!), text: title(k), more: small ? undefined : "without sign-in", warn: true, beside };
   };
   // At rest the app whose ways are lit says who it is, and one that is open to everyone.
-  const plates = $derived(hov ? [plate(hov)] : look || flow || small ? [] : [...open.slice(0, 2).map(freed), ...(shown && !open.includes(shown) ? [plate(shown)] : [])]);
+  const plates = $derived(hov ? [plate(hov)] : look || flow ? [] : [...open.slice(0, small ? 1 : 2).map(freed), ...(shown && !open.includes(shown) ? [plate(shown)] : [])]);
   const follow = (e: PointerEvent) => {
     const r = box!.getBoundingClientRect();
     [px, py] = [e.clientX - r.left, e.clientY - r.top];
@@ -149,7 +149,9 @@
     <Strands {strands} width={l.width} area={box} onnear={(id) => (line = id)} />
     {#each l.servers as v, i (v.key)}
       {@const s = servers[i]!}
-      <button type="button" class="on" class:dim={lit && !lit.has(v.key) && !s.apps.includes(look)} style:--k={write} style:transform={flat(v.x - v.a / 2 + 10, 0, v.z + v.b / 2 + 4 * l.k)} {...over(v.key)}><b>{small ? (s.short ?? s.name) : s.name}</b>{#if s.note && !small}<small>{s.note}</small>{/if}</button>
+      {@const room = (v.a - 6) / (7.4 * write)}
+      {@const name = (small || s.dead || s.name.length > room) && s.short ? s.short : s.name}
+      <button type="button" class="on" class:dim={lit && !lit.has(v.key) && !s.apps.includes(look)} style:--k={write} style:transform={flat(v.x - v.a / 2 + 10, 0, v.z + v.b / 2 + 4 * l.k)} {...over(v.key)}><b style:max-width="{Math.round(v.a)}px">{name}</b>{#if s.note && !small && (s.dead || name.length + s.note.length + 2 < room)}<small>{s.note}</small>{/if}</button>
     {/each}
     {#each small ? [] : l.shared as a (a.key)}
       <span class="on mid" class:dim={lit && !lit.has(a.key)} style:--k={write} style:transform={flat(a.x, UP, a.z + l.block / 2 + 4 * l.k)}><b>{title(a.key)}</b></span>
@@ -163,7 +165,7 @@
         {#if !small}<span><b>{c.w.title}</b>{#if (c.w.who?.length ?? 0) > 1}<em>{#each c.w.who!.slice(0, 5) as p, j (j)}<AppIcon title={p.title} mark={mark(p.logo)} size={16} />{/each}</em>{:else}<small>{c.w.sub}</small>{/if}</span>{/if}
       </button>
     {/each}
-    {#each plates as p, i (i)}{#if p}<div class="tag" class:warn={"warn" in p} class:beside={"beside" in p && p.beside} style:left="{p.x}px" style:top="{p.y}px" style:max-width={"beside" in p && p.beside ? `${p.x - 8}px` : undefined}><b>{p.text}</b>{#if p.more}<small>{p.more}</small>{/if}</div>{/if}{/each}
+    {#each plates as p, i (i)}{#if p}<div class="tag" class:small class:warn={"warn" in p} class:beside={"beside" in p && p.beside} style:left="{p.x}px" style:top="{p.y}px" style:max-width={"beside" in p && p.beside ? `${p.x - 8}px` : undefined}><b>{p.text}</b>{#if p.more}<small>{p.more}</small>{/if}</div>{/if}{/each}
     {#if under}
       <div class="tip" class:left={px > wide / 2} style:translate="{px}px {py}px">{@render end(under.ends[0])}<i></i>{@render end(under.ends[1])}{#if under.used}<b>{amount(under.used)}</b>{:else if under.ends.some((e) => down.has(e))}<b>down</b>{/if}</div>
     {/if}
@@ -200,6 +202,15 @@
   }
   button.on {
     cursor: pointer;
+  }
+  .on:not(.mid) {
+    padding: 0.1em 0.35em;
+    border-radius: 5px;
+    background: color-mix(in oklab, var(--surface) 72%, transparent);
+  }
+  .on:not(.mid) b {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .on b {
     font-weight: 600;
@@ -299,6 +310,11 @@
   }
   .tag.warn small {
     opacity: 1;
+  }
+  .tag.small.warn {
+    height: 24px;
+    padding: 0 8px;
+    font-size: var(--t-cap);
   }
   .tag.warn {
     background: var(--warn);

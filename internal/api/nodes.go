@@ -72,6 +72,12 @@ type nodeView struct {
 	Unmeasured bool `json:"unmeasured,omitempty"`
 	// Apps with a pod on the machine; System: the cell's own services run there.
 	Apps []string `json:"apps"`
+	// Parts are those of Apps of which only a part runs here, such as the
+	// database: the program itself runs on another machine.
+	Parts []string `json:"parts"`
+	// What people run for themselves here: their assistants and own apps.
+	Assistants *ownOnMachine `json:"assistants,omitempty"`
+	OwnApps    *ownOnMachine `json:"ownApps,omitempty"`
 	// Calls are the apps whose call server runs on the machine (E-448).
 	Calls   []string  `json:"calls"`
 	System  bool      `json:"system"`
@@ -92,6 +98,13 @@ type nodeView struct {
 	Planned *cell.Work `json:"planned,omitempty"`
 }
 
+// ownOnMachine is how much people run for themselves on a machine.
+type ownOnMachine struct {
+	Count int `json:"count"`
+	// Memory is what they reserve, in bytes.
+	Memory int64 `json:"memory"`
+}
+
 // leaving is how far the removal of a machine got: moving its apps and
 // data off, then stopping k3s on it.
 type leaving struct {
@@ -103,7 +116,7 @@ type leaving struct {
 }
 
 func viewNode(n *corev1.Node) nodeView {
-	v := nodeView{Name: n.Name, Role: "agent", Calls: []string{}, CPU: n.Status.Capacity.Cpu().Value(), Memory: n.Status.Capacity.Memory().Value(),
+	v := nodeView{Name: n.Name, Role: "agent", Calls: []string{}, Parts: []string{}, CPU: n.Status.Capacity.Cpu().Value(), Memory: n.Status.Capacity.Memory().Value(),
 		Disk: n.Status.Capacity.StorageEphemeral().Value(), Apps: []string{},
 		OS: n.Status.NodeInfo.OSImage, Version: n.Status.NodeInfo.KubeletVersion, Joined: n.CreationTimestamp.UTC(),
 		Arch: n.Labels[corev1.LabelArchStable]}
@@ -133,12 +146,14 @@ func viewNode(n *corev1.Node) nodeView {
 func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	var nodes corev1.NodeList
 	var pods []corev1.Pod
+	var apps cellv1.AppList
 	var said map[string]cell.Machine
 	var gone corev1.ConfigMap
 	var use machineUse
 	if err := sideBySide(r.Context(),
 		func(ctx context.Context) error { return s.Kube.List(ctx, &nodes) },
 		func(ctx context.Context) (err error) { pods, err = s.cellPods(ctx); return },
+		func(ctx context.Context) error { return s.Kube.List(ctx, &apps) },
 		func(ctx context.Context) (err error) { said, err = cell.ReadMachines(ctx, s.Kube); return },
 		func(ctx context.Context) error {
 			return client.IgnoreNotFound(s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.MachinesGone}, &gone))
@@ -148,6 +163,7 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		return err
 	}
 	on, calls := placed(pods)
+	parts := onlyParts(pods)
 	out := []nodeView{}
 	byName := map[string]*nodeView{}
 	now := time.Now()
@@ -162,9 +178,12 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		v.Apps = append(v.Apps, on[v.Name]...)
 		v.Calls = append(v.Calls, calls[v.Name]...)
 		slices.Sort(v.Calls)
+		v.Parts = append(v.Parts, parts[v.Name]...)
+		slices.Sort(v.Parts)
 		v.System = slices.Contains(on[v.Name], "")
 		v.Apps = slices.DeleteFunc(v.Apps, func(a string) bool { return a == "" })
 	}
+	ownOnes(byName, pods, apps.Items)
 	for name := range gone.Data {
 		if v := byName[name]; v != nil {
 			v.Gone = true
@@ -276,6 +295,69 @@ func placed(pods []corev1.Pod) (on, calls map[string][]string) {
 		}
 	}
 	return on, calls
+}
+
+// onlyParts maps each machine to the apps of which only a part runs there,
+// their database or sign-in for one, while the program runs on another.
+func onlyParts(pods []corev1.Pod) map[string][]string {
+	at, program := map[string]map[string]bool{}, map[string]map[string]bool{}
+	for _, p := range pods {
+		app, ok := strings.CutPrefix(p.Namespace, "app-")
+		if !ok || p.Spec.NodeName == "" {
+			continue
+		}
+		in := at
+		if p.Labels[cellv1.LabelApp] == app && !cell.PlatformPod(p.Labels) && p.Labels["app.kubernetes.io/name"] != "cell-sfu" {
+			in = program
+		}
+		if in[app] == nil {
+			in[app] = map[string]bool{}
+		}
+		in[app][p.Spec.NodeName] = true
+	}
+	out := map[string][]string{}
+	for app, machines := range at {
+		for m := range machines {
+			if program[app] != nil && !program[app][m] {
+				out[m] = append(out[m], app)
+			}
+		}
+	}
+	return out
+}
+
+// ownOnes counts people's assistants and own apps on each machine, and the
+// memory they reserve there.
+func ownOnes(nodes map[string]*nodeView, pods []corev1.Pod, apps []cellv1.App) {
+	kinds := map[string]bool{} // of the personal ones, whether it is an assistant
+	for i := range apps {
+		if apps[i].Spec.Owner != "" {
+			kinds[apps[i].Name] = apps[i].Spec.IsAssistant()
+		}
+	}
+	seen := map[[2]string]bool{}
+	for _, p := range pods {
+		app, _ := strings.CutPrefix(p.Namespace, "app-")
+		assistant, ok := kinds[app]
+		v := nodes[p.Spec.NodeName]
+		if !ok || v == nil {
+			continue
+		}
+		at := &v.OwnApps
+		if assistant {
+			at = &v.Assistants
+		}
+		if *at == nil {
+			*at = &ownOnMachine{}
+		}
+		for _, c := range p.Spec.Containers {
+			(*at).Memory += c.Resources.Requests.Memory().Value()
+		}
+		if k := [2]string{v.Name, app}; !seen[k] {
+			seen[k] = true
+			(*at).Count++
+		}
+	}
 }
 
 // describeMachine sets what an admin says about a machine (E-350): its

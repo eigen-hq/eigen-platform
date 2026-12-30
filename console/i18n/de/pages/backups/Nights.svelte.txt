@@ -1,3 +1,6 @@
+${apps[i]!.title} and ${out.length - 1} more
+  ${apps[i]!.title} und ${out.length - 1} weitere
+
 not in this copy
   nicht in dieser Kopie
 
