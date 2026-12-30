@@ -27,24 +27,25 @@ export type Nights = {
 export const APP = 11, FOOT = 11;
 /** What the picture is higher than what stands in it, for the names in front. */
 export const NAME = 22;
-const T = 32, GAP = 12, EDGE = 14, STEP = 21, THICK = 10, STREET = 58, PLATE = 88, AIR = 26, DAY = 92, SPOT = 118, FREE = 158;
+const T = 32, GAP = 12, EDGE = 14, STEP = 21, THICK = 10, STREET = 58, PLATE = 88, AIR = 26, DAY = 92, SPOT = 118, FREE = 158, APART = 44, /** What a day takes on a phone, in pixels. */ SAID = 62;
 const c = Math.cos(TURN), s = Math.sin(TURN), HID = Math.cos(RISE) / Math.sin(RISE);
 
-export function nightsAt({ apps, tiers, places: held, free = false, wide, tallest = 520 }: { apps: number; /** How many nights lie on each other. */ tiers: number; places: number; /** One more place could be added. */ free?: boolean; wide: number; tallest?: number }): Nights {
+export function nightsAt({ apps, tiers, places: held, free = false, narrow = false, wide, tallest = 520 }: { apps: number; /** How many nights lie on each other. */ tiers: number; places: number; /** One more place could be added. */ free?: boolean; /** A phone: only the nights, their days beside them. */ narrow?: boolean; wide: number; tallest?: number }): Nights {
   const places = held + (free ? 1 : 0);
-  const cols = Math.max(3, Math.ceil(Math.sqrt(apps * 2.1))), rows = Math.max(1, Math.ceil(apps / cols)), pitch = T + GAP;
-  const a = cols * pitch - GAP + 2 * EDGE, b = Math.max(78, rows * pitch - GAP + 2 * EDGE), pile = (tiers - 1) * STEP + THICK;
-  const z = 0, pz = b / 2 + STREET + PLATE / 2, px = (i: number) => (i - (places - 1) / 2) * (PLATE + AIR);
+  const cols = Math.max(3, Math.ceil(Math.sqrt(apps * (narrow ? 1.4 : 2.1)))), rows = Math.max(1, Math.ceil(apps / cols)), pitch = T + GAP;
+  const a = cols * pitch - GAP + 2 * EDGE, b = Math.max(78, rows * pitch - GAP + 2 * EDGE), step = narrow ? 30 : STEP, pile = (tiers - 1) * step + THICK;
+  const z = 0, pz = b / 2 + STREET + PLATE / 2, px = (i: number) => (i - (places - 1) / 2) * (PLATE + AIR) + (free && held && i === held ? APART : 0);
   // All corners, to center what one sees and to make it as large as there is room.
   const all: [number, number][] = [];
   const box = (x: number, z: number, a: number, b: number, h: number) => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [0, h]) all.push(spotOf(x + (sx * a) / 2, y, z + (sz * b) / 2, 0)); };
   box(0, z, a, b, pile + APP);
   for (let i = 0; i < places; i++) box(px(i), pz, PLATE, PLATE, FOOT + tiers * 5);
-  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]), left = Math.min(...xs), right = Math.max(Math.max(...xs), spotOf(a / 2, 0, b / 2, 0)[0] + DAY, places ? spotOf(px(places - 1) + PLATE / 2, 0, pz + PLATE / 2, 0)[0] + (free ? FREE : SPOT) : 0), top = Math.min(...ys), bottom = Math.max(...ys);
-  const k = Math.min((wide - 24) / (right - left), (tallest - NAME - 24) / (bottom - top), 2), shift = -(left + right) / 2;
+  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]), left = Math.min(...xs), right = Math.max(Math.max(...xs), spotOf(a / 2, 0, b / 2, 0)[0] + (narrow ? 0 : DAY), places ? spotOf(px(places - 1) + PLATE / 2, 0, pz + PLATE / 2, 0)[0] + (free ? FREE : SPOT) : 0), top = Math.min(...ys), bottom = Math.max(...ys);
+  const room = narrow ? SAID + 8 : 24;
+  const k = Math.min((wide - room) / (right - left), (tallest - NAME - 24) / (bottom - top), 2), shift = -(left + right) / 2 - (narrow ? SAID / 2 / k : 0);
   const at = (x: number, z: number) => ({ x: (x + shift * c) * k, z: (z + shift * s) * k });
   return {
-    k, a: a * k, b: b * k, ...at(0, z), thick: THICK * k, step: STEP * k, tile: T * k,
+    k, a: a * k, b: b * k, ...at(0, z), thick: THICK * k, step: step * k, tile: T * k,
     apps: Array.from({ length: apps }, (_, i) => at((i % cols) * pitch - ((cols - 1) * pitch) / 2, Math.floor(i / cols) * pitch - ((rows - 1) * pitch) / 2)),
     places: Array.from({ length: places }, (_, i) => at(px(i), pz)),
     plate: PLATE * k, small: { a: (PLATE - 26) * k, thick: 3.4 * k, step: 5 * k },

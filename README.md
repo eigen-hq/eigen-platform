@@ -38,7 +38,7 @@ CELL_PERF_URL=https://api.<domain> make perf-live
 
 `make a11y` also runs only on purpose (E-591), takes about four minutes and needs no cell; `make a11y RUN=Team` looks at one page. It ends with a table of the problems and fails (a non-zero exit code) for those that `console/a11y/known.json` does not name, and when a page could not be checked. After a fix, `make a11y KNOWN=write` takes it off that list. A CI calls the same target on a machine with Node and reads `.a11y/report.json`: `ok`, what is new (`new`), what could not be checked (`broken`) and what is fixed (`gone`). The list was written on macOS: text close to the limit of contrast may be judged differently where fonts are drawn differently, so the first run elsewhere may need one `KNOWN=write`.
 
-On your own server, for installation and update (requirements and steps in `docs/installation.md`):
+On your own server, for installation and update (step by step: https://get.eigen-platform.com/docs/):
 
 ```
 curl -fsSL https://get.eigen-platform.com | bash
@@ -65,7 +65,7 @@ The MCP gateway is for people's own assistants: each registers a client of its o
 
 1. `docs/architecture.md` - how the platform is built
 2. `docs/status.md` - what runs today, with evidence
-3. `docs/installation.md` - requirements and installation on your own servers
+3. `docs/setup/` - installing it on your own server, as customers read it at https://get.eigen-platform.com/docs/; `docs/installation.md` - every setting, port and special case
 4. `docs/backlog.md` - all features with status
 5. `docs/app-manifest.md` - draft of the central abstraction
 6. `docs/decisions.md` - what is decided, what is an assumption, what is open

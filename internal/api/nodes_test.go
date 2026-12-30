@@ -7,11 +7,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -429,5 +431,39 @@ func TestRemoval(t *testing.T) {
 	status, body := h2.do("GET", "/v0/nodes/m2/removal", "viewer", nil)
 	if status != 200 || !strings.Contains(fmt.Sprint(body.(map[string]any)["refusal"]), "wiki needs 9 GB of memory; the most another machine it may run on has left is 7 GB (server)") {
 		t.Errorf("memory: %d %v", status, body)
+	}
+}
+
+// An app stands where its own program runs; a machine with only its database
+// or sign-in says so (E-1830).
+func TestAppStandsWhereItRuns(t *testing.T) {
+	pod := func(app, node string, labels map[string]string) corev1.Pod {
+		return corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-" + app, Labels: labels}, Spec: corev1.PodSpec{NodeName: node,
+			Containers: []corev1.Container{{Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("512Mi")}}}}}}
+	}
+	own := func(app string) map[string]string { return map[string]string{cellv1.LabelApp: app} }
+	pods := []corev1.Pod{
+		pod("umami", "first", map[string]string{"cnpg.io/cluster": "db"}), pod("umami", "second", own("umami")),
+		pod("board", "first", map[string]string{cellv1.LabelApp: "board", "app.kubernetes.io/component": "login-proxy"}), pod("board", "second", own("board")),
+		pod("wiki", "first", own("wiki")), pod("wiki", "first", map[string]string{"cnpg.io/cluster": "db"}),
+		pod("paused", "first", map[string]string{"cnpg.io/cluster": "db"}),
+		pod("annas", "second", own("annas")), pod("mine", "second", own("mine")),
+	}
+	parts := onlyParts(pods)
+	slices.Sort(parts["first"])
+	if fmt.Sprint(parts) != "map[first:[board umami]]" {
+		t.Errorf("parts: %v", parts)
+	}
+	nodes := map[string]*nodeView{"first": {Name: "first"}, "second": {Name: "second"}}
+	ownOnes(nodes, pods, []cellv1.App{
+		{ObjectMeta: metav1.ObjectMeta{Name: "annas"}, Spec: cellv1.AppSpec{Owner: "anna", Assistant: &cellv1.AssistantSettings{}}},
+		{ObjectMeta: metav1.ObjectMeta{Name: "mine"}, Spec: cellv1.AppSpec{Owner: "anna"}},
+		{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}},
+	})
+	if v := nodes["second"]; v.Assistants == nil || *v.Assistants != (ownOnMachine{1, 512 << 20}) || v.OwnApps == nil || v.OwnApps.Count != 1 {
+		t.Errorf("second: %+v %+v", v.Assistants, v.OwnApps)
+	}
+	if v := nodes["first"]; v.Assistants != nil || v.OwnApps != nil {
+		t.Errorf("first: %+v %+v", v.Assistants, v.OwnApps)
 	}
 }

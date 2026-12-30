@@ -1,0 +1,47 @@
+---
+title: "Set it up"
+summary: "Your account, your apps, backups and mail. Then it runs by itself."
+order: 6
+---
+
+## Your account
+
+1. Open the link from the installation.
+2. Enter your name and mail address.
+3. Link an authenticator app on your phone, such as Google Authenticator or 2FAS, and choose a password.
+
+## Your apps
+
+Say in one sentence what your company does, for example "We are a carpentry with 12 people, we write quotes and need a place for files." You get a list of apps that fit. Leave out what you do not want and say yes. They install while you go on.
+
+It then asks for three logins only you have. You can skip each one and do it later.
+
+| | |
+|---|---|
+| AI model | The agents need one to look into problems and answer you ([choose one](../guide/models.md)) |
+| Backups | A place outside the server ([which ones work](../guide/backups.md)) |
+| Mail | For invites and warnings. Your mail address and its password are enough ([mail](../guide/mail.md)) |
+
+## Before you put real data in
+
+1. **Set the backup place.** Without one, nothing is backed up.
+2. **Download the emergency sheet** under Backups. It is the one page that brings everything back if the server is lost. Keep it outside the server, for example printed or in your password manager.
+3. **Try it once.** Install a small app, [back it up](../guide/backup-now.md), [restore it](../guide/restore.md), remove it.
+
+## Turn on your own mail server
+
+Only if you [prepared mail](mail.md):
+
+1. In the console, open Mail, then **Address and sending**, then **Use the cell's own**.
+2. Add the records under **Records of your domain** at your domain provider. Each one turns to **Set** once it works.
+3. [Give people a mailbox](../guide/mailboxes.md).
+
+## Your team
+
+[Add everyone at once](../guide/people.md): paste names and addresses from a mail or a list. Let one of them be an admin too, so it does not depend on you alone.
+
+Bringing mail and files from Microsoft 365 or Google Workspace? [Move your company over](../guide/move-your-company.md).
+
+## From now on
+
+Updates, backups and repairs happen by themselves. When something needs you, you get a mail. For everything else, ask in the console, or [connect your own assistant](../guide/assistant.md).

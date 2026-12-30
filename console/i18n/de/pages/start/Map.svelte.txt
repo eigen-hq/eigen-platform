@@ -13,6 +13,12 @@ your servers
 how full they are
   wie voll sie sind
 
+Assistants
+  Assistenten
+
+People's own apps
+  Persönliche Apps
+
 Server ${machineName(n.name)}
   Server ${machineName(n.name)}
 
@@ -70,6 +76,12 @@ No web page
 ${title(l.from)} ${VIA[l.via]} it
   ${title(l.from)} ${VIA[l.via]} ${a.title}
 
+A part of it runs on Server ${machineName(n.name)}
+  Ein Teil davon läuft auf Server ${machineName(n.name)}
+
+${o.count} on this server, ${sizeOf(o.memory)} of memory
+  ${o.count} auf diesem Server, ${sizeOf(o.memory)} Arbeitsspeicher
+
 No app uses it yet
   Noch nutzt es keine App
 
@@ -78,6 +90,12 @@ one account for ${m.gate.web - m.gate.open} of ${plural(m.gate.web, "app")}
 
 ${x.title} is open without it
   ${x.title} ist ohne Anmeldung offen
+
+needs a look
+  braucht einen Blick
+
+without sign-in
+  ohne Anmeldung
 
 [login] Access
   Zugriff
@@ -109,11 +127,11 @@ Choose who may open it
 No app runs yet.
   Noch läuft keine App.
 
-${down[0]!.title} needs a look.
-  ${down[0]!.title} braucht einen Blick.
+${looks[0]!.title} needs a look.
+  ${looks[0]!.title} braucht einen Blick.
 
-${Word(down.length)} apps need a look.
-  ${Word(down.length)} Apps brauchen einen Blick.
+${Word(looks.length)} apps need a look.
+  ${Word(looks.length)} Apps brauchen einen Blick.
 
 Everything is connected.
   Alles ist verbunden.
@@ -156,6 +174,9 @@ What your apps do ›
 
 If it fails
   Wenn er ausfällt
+
+Open AI
+  KI öffnen
 
 Open {place(sel)![1]}
   {place(sel)![1]} öffnen

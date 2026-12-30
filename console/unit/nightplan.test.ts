@@ -18,6 +18,16 @@ test("the nights, their apps and every place stand in the picture", () => {
   }
 });
 
+test("on a phone the nights leave room for their days", () => {
+  for (const apps of [1, 3, 20, 60]) {
+    const l = nightsAt({ apps, tiers: 5, places: 0, narrow: true, wide: 326 });
+    for (const [x, z] of [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const) for (const y of [0, 4 * l.step + l.thick]) {
+      const [px] = on(l, l.x + (x * l.a) / 2, y, l.z + (z * l.b) / 2);
+      assert.ok(px >= 0 && px <= 326 - 62, `${apps}: ${px}`);
+    }
+  }
+});
+
 test("each app stands on the night and beside the others, and each way can be drawn", () => {
   for (const q of all) {
     const l = nightsAt(q);
