@@ -894,6 +894,28 @@ spec:
                     return got
 
                 browser_use_cli._route_exec_current = own_page
+                run = browser_use_cli._run_cli_killing_process_group
+
+                # After its rest its page is another one to the browser, and it got an
+                # empty one beside it (E-1660).
+                def goes_back(cmd, code, env, timeout):
+                    who = env.get("BH_OWNER")
+                    if who not in left or "--reload" in cmd:
+                        return run(cmd, code, env, timeout)
+                    url, stays = left[who]
+                    moves = "new_tab(" in code or "goto_url(" in code
+                    # One that only starts the browser may come before the page does.
+                    if not stays and (moves or code == "pass"):
+                        if moves:
+                            left.pop(who, None)
+                        return run(cmd, code, env, timeout)
+                    done = run(cmd, f"{GO_BACK}_go_back({url!r}, {stays})\ndel _go_back\n{code}", env, timeout)
+                    if BACK in done.stdout or code != "pass":
+                        left.pop(who, None)
+                    done.stdout = done.stdout.replace(BACK + "\n", "")
+                    return done
+
+                browser_use_cli._run_cli_killing_process_group = goes_back
                 # A second line to its browser, for passwords from a vault it does not
                 # have. It waited for it before the first page, up to 15 seconds while
                 # the browser was starting, and seven after each answer (E-1634).
@@ -909,6 +931,25 @@ spec:
             ROOM = 60  # so many seconds it waits for memory
             used = {"at": time.time(), "on": False}
             talks = {}  # who was in the browser last, and when
+            left = {}  # which page a conversation comes back to after the rest, and whether it stays open
+            BACK = "--it is back at its page--"
+            GO_BACK = f"""def _go_back(url, stays):
+                import contextlib, io, time
+                for _ in range(20 if stays else 1):
+                    try:
+                        for t in list_tabs():
+                            if t["owner"] is None and t["url"] == url:
+                                switch_tab(t)
+                                return print({BACK!r})
+                    except Exception:
+                        pass  # the browser is still on its way
+                    time.sleep(0.5)
+                with contextlib.suppress(Exception):
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        new_tab(url)
+                        wait_for_load()
+                    print({BACK!r})
+            """
 
 
             # A page goes on working when nobody does: news took a third of a
@@ -1608,13 +1649,13 @@ spec:
 
                 # Nobody waits for a job, and the texts it comes with name websites:
                 # each one started a browser that none of them used (E-1657).
-                if used["on"] or starts or current_execution() or not SITE.search(str(text)) and not any("browser_exec" in str(m.get("tool_calls")) for m in before[-12:]):
+                if used["on"] and not ending.locked() or starts or current_execution() or not SITE.search(str(text)) and not any("browser_exec" in str(m.get("tool_calls")) for m in before[-12:]):
                     return
 
                 def start():
                     from tools import browser_use_cli
 
-                    used["at"] = time.time()
+                    in_use()
                     try:
                         if room():
                             return
@@ -1645,6 +1686,14 @@ spec:
                         # A browser that started early and was not used has an empty page
                         # in front: that one goes before what was open (E-1657).
                         pages.sort(key=lambda p: (empty(p), -at.get(p["id"], 0)))
+                        # Only one stays, and each finds its own again (E-1660).
+                        at_url = {p["id"]: (p["url"], p is pages[0]) for p in pages if p["url"].startswith("http")}
+                        left.update({who: (url, False) for who, (url, _) in left.items()})
+                        for env, _ in list(talks.values()):
+                            if (now := at_url.get(harness_current_target(env))):
+                                left[env["BH_OWNER"]] = now
+                        for who in left.keys() - {env["BH_OWNER"] for env, _ in list(talks.values())}:
+                            left.pop(who, None)
                     else:
                         pages.sort(key=lambda p: (-at.get(p["id"], 0), empty(p)))
                         most = max(most, sum(time.time() - at.get(p["id"], 0) < 120 for p in pages))
@@ -1663,6 +1712,29 @@ spec:
             pkill -KILL -f 'user-data-dir=.*/[b]ot-desktop/browser-profile' || true"""
 
 
+            # Who came while it closed got the browser that was just ending, and the
+            # next one the line to it: "unhealthy" (E-1660).
+            ending = threading.Lock()
+
+
+            def in_use():
+                used["at"] = time.time()  # what has not begun to close stays open
+                with ending:
+                    used["at"] = time.time()
+
+
+            def hang_up():
+                """Its programs' line to the browser ends. The tool's own way waits 15 seconds for a process nobody collects."""
+                from tools.browser_harness_dirs import _ask_daemon, harness_pid_file
+
+                for sock, env in {harness_pid_file(env, ".sock"): env for env, _ in list(talks.values())}.items():
+                    _ask_daemon(env, {"meta": "shutdown"}, 3)
+                    for _ in range(30):
+                        if not sock.exists():
+                            break
+                        time.sleep(0.1)
+
+
             def rest():
                 from bots.desktop import lease, runtime
 
@@ -1671,7 +1743,8 @@ spec:
                         # Its browser opens again with what it had: only the page
                         # it was at, or three load at once beside the next one.
                         pages.go_on()
-                        at, closed = used["at"], few_pages(1)
+                        at = used["at"]
+                        closed = few_pages(1)
                         if closed:
                             # A page takes up to a second to go, and the browser writes
                             # that down two and a half later: ended before, it came
@@ -1681,11 +1754,15 @@ spec:
                                 if not any(id.encode() in there_run(BROWSER + "list") for id in closed):
                                     break
                             time.sleep(3)
+                        with ending:
                             if used["at"] != at:
                                 return
-                        there_run(CLOSE)
-                        runtime.stop()
-                    used.update(at=0, on=False)
+                            hang_up()
+                            there_run(CLOSE)
+                            runtime.stop()
+                            used.update(at=0, on=False)
+                    else:
+                        used.update(at=0, on=False)
 
 
             class Shared:
@@ -1808,7 +1885,7 @@ spec:
                     log.warning("Its computer does not answer: %s", getattr(e, "stderr", b"")[-200:] or type(e).__name__)
                     return {"action": "block", "message": "Your computer does not answer, after two and a half minutes of waiting: programs, files and the browser do not work right now, everything else does. It is brought back by itself, mostly within a few minutes; you cannot repair it from here. One that is still gone after an hour is something for the IT (createTask)."}
                 if what.startswith(("browser_", "computer_")):
-                    used["at"] = time.time()
+                    in_use()
                     for start in starts[:]:
                         start.join(90)
                     if not used["on"] and (none := room(ROOM)):
@@ -1941,6 +2018,7 @@ spec:
                     from bots.desktop.rfb_filter import RfbClientFilter
 
                     computer.reach(5)
+                    in_use()
                     if not used["on"] and not starts and (none := room()):
                         raise RuntimeError(none)
                     if not runtime.sandbox_screen_running():

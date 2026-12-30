@@ -456,6 +456,8 @@ func TestAssistantWithoutRoom(t *testing.T) {
 			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunPending, Code: cellv1.CodeNoRoom,
 				Message: "Waits for room. It needs 896 MB of memory, and no machine has more than 200 MB free. It starts by itself once there is room."}}
 		h := newHarness(t, cellConfigured(), cr)
+		id, signin := h.server.Identity.(*fakeIdentity), keycloak.AssistantPrefix+cr.Spec.App
+		id.own, id.slow = map[string]string{signin: "none-user"}, make(chan struct{})
 		if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "waiting" || field(body, "name") != "Mika" || !strings.HasPrefix(field(body, "why").(string), "It needs 896 MB") {
 			t.Errorf("without room: %d %v", code, body)
 		}
@@ -467,6 +469,19 @@ func TestAssistantWithoutRoom(t *testing.T) {
 		}
 		if _, body := h.do("GET", "/v0/me/assistant", "none", nil); field(body, "state") != "off" {
 			t.Errorf("after %s: %v", what, body)
+		}
+		// All of that without its sign-in, which takes its time to go (E-1660).
+		close(id.slow)
+		for end := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+			id.mu.Lock()
+			_, there := id.own[signin]
+			id.mu.Unlock()
+			if !there {
+				break
+			}
+			if time.Now().After(end) {
+				t.Fatalf("after %s its sign-in stays", what)
+			}
 		}
 	}
 }
