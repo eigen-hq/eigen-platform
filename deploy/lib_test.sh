@@ -242,6 +242,20 @@ check "and says once what it waits for" 1 "$(grep -c 'point \*.cell.example.com 
 out=$(GONE=1 points "-" 1 2>&1) && rc=0 || rc=$?
 check "a terminal that went away ends the wait" 130 "$rc"
 unset -f wrong points
+# Where to set the record, without a list of companies (E-1870).
+kept() ( # <domain> <who has name servers=which>
+  CELL_DOMAIN=$1 at=$2
+  resolvectl() { [ "${*: -1}" != "${at%%=*}" ] || echo "${at%%=*} IN NS ${at#*=}"; }
+  timeout() { shift; "$@"; }
+  dns_keeper
+  echo "$zone $keeper"
+)
+check "the name servers hint at the company" "example.com keeper.net" "$(kept cell.example.com example.com=ns1.keeper.net.)"
+check "also with an ending of two parts" "example.com host.co.uk" "$(kept cell.example.com example.com=a.dns.host.co.uk.)"
+check "the servers of a whole ending are no company" " " "$(kept cell.example.co.uk co.uk=dns1.nic.uk.)"
+question=$(CELL_SPEAKS=de CELL_DOMAIN=cell.example.com zone=example.com keeper=keeper.net dns_help question 203.0.113.7)
+check "a question for any AI has all it needs, in the person's language" "1:1:1" "$(grep -c 'Name \*.cell.example.com, Wert 203.0.113.7' <<<"$question"):$(grep -c 'gehören zu keeper.net' <<<"$question"):$(grep -c 'nie nach einem Passwort' <<<"$question")"
+unset -f kept
 looked() { (local them=("$@"); getent() { printf '%s STREAM x\n' "${them[@]}"; }; CELL_DOMAIN=c.example.com CELL_INGRESS_IP=203.0.113.7; dns_look; echo "$got"); }
 check "a proxy's addresses are the same in any order" "104.21.5.5 104.21.5.5" "$(looked 172.67.1.1 104.21.5.5) $(looked 104.21.5.5 172.67.1.1)"
 check "the cell's own address counts among several" 203.0.113.7 "$(looked 104.21.5.5 203.0.113.7)"

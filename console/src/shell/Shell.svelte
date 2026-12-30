@@ -22,6 +22,7 @@
   import { newPage } from "../lib/gloss.svelte";
   import { Code, soon } from "./code.svelte";
   import { search } from "./chrome.svelte";
+  import { provider } from "./provider.svelte";
   import TabBar from "./TabBar.svelte";
   import { phone } from "../ds/phone.svelte";
 
@@ -217,6 +218,7 @@
   <div class="alone"><TabBar {role} {path} {waits} marked={elsewhere} /></div>
 {/if}
 {#if search.open && SEARCH.page}<SEARCH.page {role} onclose={() => (search.open = false)} />{/if}
+{#if provider.now}{#await import("../pages/elsewhere/ElsewhereSheet.svelte") then { default: AtProvider }}<AtProvider {...provider.now} onclose={provider.close} />{/await}{/if}
 {#if look.open && LOOK.page}<LOOK.page onclose={() => (look.open = false)} />{/if}
 
 <style>

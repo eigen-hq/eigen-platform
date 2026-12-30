@@ -1,0 +1,120 @@
+There is no such step
+  Diesen Schritt gibt es nicht
+
+// {all}: address | mailbox | ports
+These are the ones there are: {~all}.
+  Es gibt diese: {~all}.
+
+Take one of them.
+  Nimm einen davon.
+
+No app has the name {name}
+  Keine App hat den Namen {name}
+
+An app gets the name first, then its entry.
+  Erst bekommt eine App den Namen, dann kommt der Eintrag dazu.
+
+Give it to an app.
+  Gib ihn einer App.
+
+This address came with the platform. There is nothing to enter.
+  Diese Adresse kam mit der Plattform. Es gibt nichts einzutragen.
+
+Lead {name} to your server
+  {name} mit deinem Server verbinden
+
+A browser only knows the name. The internet has to tell it which server that is, like a phone book tells a number.
+  Der Browser kennt nur den Namen. Welcher Server dazugehört, schlägt er im Internet nach, wie eine Nummer im Telefonbuch.
+
+The app cannot be opened under this name.
+  Unter diesem Namen lässt sich die App nicht öffnen.
+
+A browser
+  Ein Browser
+
+Where is {name}?
+  Wo ist {name}?
+
+There is one already. Change it instead of adding a second one.
+  Es gibt schon einen. Ändere ihn, statt einen zweiten hinzuzufügen.
+
+Enter this one last. From then on, mail to you arrives here and no longer at your mail provider.
+  Trage diesen zuletzt ein. Ab dann kommen Mails an dich hier an und nicht mehr bei deinem Mailanbieter.
+
+It is there.
+  Der Eintrag ist da.
+
+They are all there.
+  Alle Einträge sind da.
+
+Not there yet.
+  Noch nicht zu sehen.
+
+Something else is there.
+  Dort steht etwas anderes.
+
+The internet did not answer. I look again.
+  Das Internet hat nicht geantwortet. Ich prüfe es noch einmal.
+
+Only its own mail server needs this.
+  Das braucht nur ein eigener Mailserver.
+
+An admin can set it up under Mail.
+  Ein Admin kann ihn unter „Mail“ einrichten.
+
+Who may send for you (SPF)
+  Wer für dich verschicken darf (SPF)
+
+The seal on your mail (DKIM)
+  Die Signatur auf deinen Mails (DKIM)
+
+What happens to forged mail (DMARC)
+  Was mit gefälschten Mails passiert (DMARC)
+
+The address of the mail server
+  Die Adresse des Mailservers
+
+Where mail to you goes (MX)
+  Wohin Mails an dich gehen (MX)
+
+IPv4 address
+  IPv4-Adresse
+
+IPv6 address
+  IPv6-Adresse
+
+Your server's address answers with its name.
+  Zur Adresse deines Servers gehört jetzt der richtige Name.
+
+The address still has the name your host gave it.
+  Dort steht noch der Name, den dein Serveranbieter vergeben hat.
+
+The address has no name yet.
+  Zu der Adresse gehört noch kein Name.
+
+Gmail, Outlook and others
+  Gmail, Outlook und andere
+
+Who is {address}?
+  Wer ist {address}?
+
+Protocol
+  Protokoll
+
+I can only try it once someone here has a mail address elsewhere.
+  Prüfen kann ich das erst, wenn jemand hier eine Mailadresse bei einem anderen Anbieter hat.
+
+Your server reaches other mail servers.
+  Dein Server erreicht andere Mailserver.
+
+I tried another mail server and did not get through. The port is most likely still closed.
+  Ich habe einen anderen Mailserver nicht erreicht. Der Port ist wahrscheinlich noch gesperrt.
+
+Every page and the certificates
+  Alle Seiten und die Zertifikate
+
+Calls
+  Anrufe
+
+Your devices in the company network
+  Eure Geräte im Firmennetz

@@ -1,0 +1,227 @@
+{
+  "address": {
+    "step": "address",
+    "title": "Lead your domain to your server",
+    "why": "A browser only knows the name. The internet has to tell it which server that is, like a phone book tells a number. One entry with a star does it for every app at once.",
+    "without": "Nobody can open the apps, and there are no certificates.",
+    "where": "Where you manage your domain. That is mostly where you bought it; the yearly bill for the domain names the company.",
+    "called": [
+      "DNS",
+      "DNS settings",
+      "DNS records",
+      "Zone",
+      "Name server settings"
+    ],
+    "look": "Open your domain there, then its DNS settings. You see a list of entries with a type, a name and a value. Add one, and leave the others as they are.",
+    "takes": "Mostly a few minutes, at worst a day.",
+    "read": {
+      "en": "https://en.wikipedia.org/wiki/Domain_Name_System",
+      "de": "https://de.wikipedia.org/wiki/Domain_Name_System"
+    }
+  },
+  "ai-key": {
+    "step": "ai-key",
+    "title": "Get a key for the AI",
+    "why": "The agents think with an AI model of a provider you choose. The key lets them in, and you pay the provider for what they use.",
+    "without": "The platform runs, but no agent answers.",
+    "where": "At the AI provider, in the part for developers. That is mostly another page than the chat, and a chat subscription does not count there.",
+    "called": [
+      "API keys",
+      "API",
+      "Developer platform",
+      "Console"
+    ],
+    "look": "Add some credit first, under billing. Then make a key under API keys. It shows only once, so copy it right away.",
+    "bring": [
+      {
+        "label": "Key",
+        "like": "a long row of letters and numbers"
+      }
+    ],
+    "read": {
+      "en": "https://en.wikipedia.org/wiki/API_key",
+      "de": "https://de.wikipedia.org/wiki/Programmierschnittstelle"
+    }
+  },
+  "backup-server": {
+    "step": "backup-server",
+    "title": "Get storage for the backups",
+    "why": "If the server breaks, its backups must not be gone with it. So they go to another place, encrypted before they leave.",
+    "without": "Without a second place there is no way back after a lost server.",
+    "where": "At the company you rent the storage from, or in the settings of your own storage device.",
+    "called": [
+      "Storage box",
+      "Backup space",
+      "SFTP",
+      "SSH access"
+    ],
+    "look": "Open the storage there. Its page names the server and the user. Allow access with SFTP or SSH, also from outside. If you can add a second user with a folder of its own, take that one: then the backups see nothing else.",
+    "bring": [
+      {
+        "label": "Host",
+        "like": "looks like backup.example.com"
+      },
+      {
+        "label": "User",
+        "like": "often a letter and numbers"
+      },
+      {
+        "label": "Password",
+        "like": "the one of this user, not of your account there"
+      },
+      {
+        "label": "Port",
+        "like": "22, unless the page names another"
+      }
+    ],
+    "read": {
+      "en": "https://en.wikipedia.org/wiki/SSH_File_Transfer_Protocol",
+      "de": "https://de.wikipedia.org/wiki/SSH_File_Transfer_Protocol"
+    }
+  },
+  "backup-storage": {
+    "step": "backup-storage",
+    "title": "Get storage for the backups",
+    "why": "If the server breaks, its backups must not be gone with it. So they go to another place, encrypted before they leave.",
+    "without": "Without a second place there is no way back after a lost server.",
+    "where": "At any company that offers cloud storage with an S3 interface. Most that rent out servers do. Best is another company or at least another city than your server's.",
+    "called": [
+      "Object storage",
+      "S3",
+      "S3 credentials",
+      "Access keys"
+    ],
+    "look": "Switch object storage on. Then make keys for it, mostly under access keys or S3 credentials. The secret key shows only once, so leave the page open until it is here.",
+    "bring": [
+      {
+        "label": "Address (Endpoint)",
+        "like": "looks like https://s3.example.com, without the folder's name"
+      },
+      {
+        "label": "Access key",
+        "like": "like a user name"
+      },
+      {
+        "label": "Secret key",
+        "like": "like a password"
+      }
+    ],
+    "read": {
+      "en": "https://en.wikipedia.org/wiki/Object_storage",
+      "de": "https://de.wikipedia.org/wiki/Objektspeicher"
+    }
+  },
+  "mail-port": {
+    "step": "mail-port",
+    "title": "Let your server send mail",
+    "why": "Mail servers hand each other mail on port 25. Many companies keep it closed on new servers, so that nobody sends spam from them.",
+    "without": "Mail from your own server does not leave it. Until then the platform can send through a mailbox you have.",
+    "where": "At the company you rent the server from. Not where you bought the domain. If the server stands in your office, at your internet provider.",
+    "called": [
+      "Port 25",
+      "Outgoing mail",
+      "SMTP",
+      "Firewall"
+    ],
+    "look": "Look at the server's firewall first: is there a rule that blocks outgoing mail? Remove it. If there is none, write to support and ask them to open port 25. Some do it only after the first paid bill.",
+    "takes": "At once with a rule of the firewall, up to a few days with support.",
+    "read": {
+      "en": "https://en.wikipedia.org/wiki/Simple_Mail_Transfer_Protocol",
+      "de": "https://de.wikipedia.org/wiki/Simple_Mail_Transfer_Protocol"
+    }
+  },
+  "mail-records": {
+    "step": "mail-records",
+    "title": "Tell the internet who sends your mail",
+    "why": "Anyone can write your address on a mail. These entries say which server really sends for you, and where mail to you goes.",
+    "without": "Your mail lands in spam, and mail to you does not arrive here.",
+    "where": "Where you manage your domain. That is mostly where you bought it; the yearly bill for the domain names the company.",
+    "called": [
+      "DNS",
+      "DNS settings",
+      "DNS records",
+      "Zone",
+      "Name server settings"
+    ],
+    "look": "Open your domain there, then its DNS settings. You see a list of entries with a type, a name and a value. Add one, and leave the others as they are.",
+    "takes": "Mostly a few minutes, at worst a day.",
+    "read": {
+      "en": "https://en.wikipedia.org/wiki/Email_authentication",
+      "de": "https://de.wikipedia.org/wiki/Sender_Policy_Framework"
+    }
+  },
+  "mailbox": {
+    "step": "mailbox",
+    "title": "Lend a mailbox to send from",
+    "why": "Invites, new passwords and warnings go out by mail. The platform sends them through a mailbox you have, like a mail program does.",
+    "without": "You hand over each invite yourself, and warnings stay in the console.",
+    "where": "Where your mail is today.",
+    "called": [
+      "SMTP",
+      "Outgoing server",
+      "Mail program settings",
+      "App password"
+    ],
+    "look": "Look for the settings for mail programs such as Outlook or Thunderbird. You need those of the outgoing server. If you sign in there with a second step, make an app password and take that instead of your own.",
+    "bring": [
+      {
+        "label": "Server",
+        "like": "looks like smtp.example.com"
+      },
+      {
+        "label": "Port",
+        "like": "465 or 587"
+      },
+      {
+        "label": "Login",
+        "like": "mostly the mail address"
+      },
+      {
+        "label": "Password",
+        "like": "of the mailbox, or an app password"
+      }
+    ],
+    "read": {
+      "en": "https://en.wikipedia.org/wiki/Simple_Mail_Transfer_Protocol",
+      "de": "https://de.wikipedia.org/wiki/Simple_Mail_Transfer_Protocol"
+    }
+  },
+  "ports": {
+    "step": "ports",
+    "title": "Open the way to your server",
+    "why": "A firewall lets in only what a rule allows. Each service has a number of its own there, the port.",
+    "without": "What comes through a closed port does not arrive.",
+    "where": "At the company you rent the server from. Not where you bought the domain. If the server stands in your office, at your internet provider.",
+    "called": [
+      "Firewall",
+      "Security group",
+      "Port forwarding",
+      "Inbound rules"
+    ],
+    "look": "Open your server there, then its firewall. Add a rule for incoming traffic for each line below, from anywhere. In an office, the router forwards the ports to the server.",
+    "takes": "At once.",
+    "read": {
+      "en": "https://en.wikipedia.org/wiki/Firewall_(computing)",
+      "de": "https://de.wikipedia.org/wiki/Firewall"
+    }
+  },
+  "reverse-dns": {
+    "step": "reverse-dns",
+    "title": "Give your server's address its name",
+    "why": "Anyone can rent a server and send mail in your name. So before Gmail or Outlook take a mail, they look up which name belongs to the address it comes from. It has to be the name of your mail server.",
+    "without": "Your mail lands in spam or is refused. Everything else works.",
+    "where": "At the company you rent the server from. Not where you bought the domain. If the server stands in your office, at your internet provider.",
+    "called": [
+      "Reverse DNS",
+      "rDNS",
+      "PTR",
+      "PTR record"
+    ],
+    "look": "Open your server there and find its IPv4 address, mostly under network or IP addresses. The name stands beside it and can be changed. If you find nothing, support sets it for you.",
+    "takes": "Mostly a few minutes, at worst a day.",
+    "read": {
+      "en": "https://en.wikipedia.org/wiki/Reverse_DNS_lookup",
+      "de": "https://de.wikipedia.org/wiki/Reverse_DNS"
+    }
+  }
+}

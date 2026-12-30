@@ -3,3 +3,9 @@
 
 missing
   fehlt
+
+Show me how to enter them
+  Zeig mir, wie ich sie eintrage
+
+Name the server's address
+  Reverse DNS eintragen

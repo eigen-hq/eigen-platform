@@ -1,0 +1,32 @@
+Can you do this for us? ${s.title}
+  Kannst du das für uns erledigen? ${s.title}
+
+Please send me:
+  Bitte schick mir:
+
+Please give me passwords and keys in person or through a password manager, not by mail.
+  Gib mir Passwörter und Schlüssel bitte persönlich oder über einen Passwortmanager, nicht per Mail.
+
+I run my company's software on a server of my own and have never done this: ${s.title}
+  Ich betreibe die Software meiner Firma auf einem eigenen Server und habe das noch nie gemacht: ${s.title}
+
+What it is for: ${s.why}
+  Wofür es ist: ${s.why}
+
+Where it is done: ${s.where}
+  Wo man es macht: ${s.where}
+
+The name servers there belong to ${s.keeper}.
+  Die Nameserver dort gehören zu ${s.keeper}.
+
+What it is called there: ${s.called.join(", ")}
+  Wie es dort heißt: ${s.called.join(", ")}
+
+What I have to enter:\n${list(s)}
+  Was ich eintragen muss:\n${list(s)}
+
+What I need from there: ${s.bring.map((b) => b.label).join(", ")}
+  Was ich von dort brauche: ${s.bring.map((b) => b.label).join(", ")}
+
+First ask me which company it is. Then lead me there one click at a time and wait for my answer each time. If something looks different, ask me what I see. Never ask me for a password or a key.
+  Frag mich zuerst, welche Firma es ist. Führe mich dann dort Klick für Klick und warte jedes Mal auf meine Antwort. Sieht etwas anders aus, frag mich, was ich sehe. Frag mich nie nach einem Passwort oder einem Schlüssel.

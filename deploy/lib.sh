@@ -1106,6 +1106,47 @@ dns_wrong() {
   elif [ -n "$own" ]; then echo other; fi
 }
 
+# dns_keeper finds the zone the cell's domain lies in and keeper, the domain of
+# the name servers that answer for it: a hint at the company it is kept at,
+# without a list of companies (E-1870).
+dns_keeper() {
+  local d=${CELL_DOMAIN#\*.} ns=""
+  zone="" keeper=""
+  command -v resolvectl >/dev/null || return 0
+  while [[ $d == *.* ]]; do
+    ns=$(timeout 5 resolvectl query --legend=no -t NS "$d" 2>/dev/null | awk '$2 == "IN" && $3 == "NS" {print tolower($4); exit}') || ns=""
+    if [ -n "$ns" ]; then break; fi
+    d=${d#*.}
+  done
+  # The servers of a whole ending such as co.uk are nobody's company.
+  case ${ns%.} in "" | *.nic.* | *.gtld-servers.net | *.denic.de) return 0 ;; esac
+  zone=$d keeper=$(awk -F. '{n = $NF ~ /^..$/ && $(NF-1) ~ /^(co|com|net|org)$/ ? 3 : 2; k = $NF; for (i = 1; i < n && i < NF; i++) k = $(NF-i) "." k; print k}' <<<"${ns%.}")
+}
+
+# dns_help <why|where|find|whole|keeper|question> prints one text on the record
+# the cell's domain needs, for whoever never set one, wherever their domain is
+# (E-1870). The console and the agents say the same (internal/elsewhere, whose
+# test holds them together). question is for any AI and holds no secret.
+dns_help() { # <which> [address]
+  local to=${2:-$(told "the public address")} at=${zone:-$CELL_DOMAIN}
+  case $1 in
+    why) told "A browser only knows the name. The internet has to tell it which server that is, like a phone book tells a number. One entry with a star does it for every app at once." ;;
+    where) told "Where you manage your domain. That is mostly where you bought it; the yearly bill for the domain names the company." ;;
+    find) told "Open your domain there, then its DNS settings. You see a list of entries with a type, a name and a value. Add one, and leave the others as they are." ;;
+    whole) told "If the form does not add $at by itself, enter the whole name: *.$CELL_DOMAIN" ;;
+    keeper) [ -z "${keeper:-}" ] || told "The name servers of $zone belong to $keeper." ;;
+    question)
+      told "I am installing my company's software on a server of my own and have never changed a DNS entry. My domain is $at."
+      echo
+      told "It needs this entry: type A, name *.$CELL_DOMAIN, value $to."
+      echo
+      [ -z "${keeper:-}" ] || { dns_help keeper; echo; }
+      told "First ask me at which company I manage the domain. Then lead me there one click at a time and wait for my answer each time. If something looks different, ask me what I see. Never ask me for a password."
+      ;;
+  esac
+  echo
+}
+
 # dns_points waits until the cell's names lead here (E-1640). At the terminal it
 # shows the record to set, and goes on by itself once it is there. Without one
 # it waits a while: whoever starts machines by program knows the address only
