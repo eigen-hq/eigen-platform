@@ -13,9 +13,6 @@ the record
 the company
   die Angaben zur Firma
 
-the time zone
-  die Zeitzone
-
 the mailboxes
   die Postfächer
 

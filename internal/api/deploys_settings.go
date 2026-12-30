@@ -105,7 +105,7 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 	}
 	affects(r.Context(), "app/"+st.Name)
 	actionDetail(r.Context(), req.Follow)
-	writeJSON(w, http.StatusOK, viewDeployFor(c, d))
+	writeJSON(w, http.StatusOK, s.viewDeployFor(r.Context(), c, d))
 	return nil
 }
 
@@ -355,7 +355,7 @@ func (s *Server) setDeployManifest(w http.ResponseWriter, r *http.Request, c *Ca
 	}
 	affects(r.Context(), "app/"+d.Spec.Start.Name)
 	actionDetail(r.Context(), "manifest")
-	writeJSON(w, http.StatusAccepted, viewDeployFor(c, d))
+	writeJSON(w, http.StatusAccepted, s.viewDeployFor(r.Context(), c, d))
 	return nil
 }
 

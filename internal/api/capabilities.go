@@ -667,7 +667,7 @@ func (s *Server) setDeployCapabilities(w http.ResponseWriter, r *http.Request, c
 		return err
 	}
 	actionDetail(r.Context(), "what it is for")
-	writeJSON(w, http.StatusOK, viewDeployFor(c, d))
+	writeJSON(w, http.StatusOK, s.viewDeployFor(r.Context(), c, d))
 	return nil
 }
 

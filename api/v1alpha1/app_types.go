@@ -2081,6 +2081,9 @@ type AppStatus struct {
 	// Data is what the app keeps on its volumes; set on cells with
 	// Longhorn storage.
 	Data *DataStatus `json:"data,omitempty"`
+	// DatabaseOn is the machine the app's own database runs on, which may
+	// be another than the app's (E-1825).
+	DatabaseOn string `json:"databaseOn,omitempty"`
 	// Mail is how the app sends mail (E-341); set once its login is there.
 	Mail *MailStatus `json:"mail,omitempty"`
 	// Without are the optional needs the app runs without now (E-444).

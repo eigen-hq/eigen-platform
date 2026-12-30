@@ -134,6 +134,8 @@
       .map((h): Part => ({ key: h.host, icon: "globe", logo: mark(hostLogo(h.host)), title: h.host, note: h.refused ? "it tried, and may not" : `${h.new ? "new, " : ""}${h.lookups.toLocaleString("en")} ${h.lookups === 1 ? "time" : "times"}`, off: h.refused > 0, go: () => ((s.way = h.host), s.show("way")) })),
     ...list(s.needs.outbound).map(obj).map((o, i): Part => ({ key: `o${i}`, icon: o.address ? "lan" : "net", title: String(o.purpose || o.address || `Port ${o.port || "any"}`), note: o.address ? "in your network" : o.port ? `port ${o.port}` : "every port", go: () => s.show("outside") })),
   ]);
+  // It stands in the middle of the picture, so it comes once it is known how long it is.
+  const known = $derived(!s.sees || s.boundRead);
   const cut = (l: Part[], n: number) => l.slice(0, l.length === n + 1 ? n + 1 : n);
 
   /* The same data once more. */
@@ -187,7 +189,7 @@
     </div>
   </div>
 
-  {#if !bare}<div class="side" data-at="talks">
+  {#if !bare}<div class="side" class:wait={!known} data-at="talks">
     {#if inside.length}<div class="g"><small class="cap">In your cell</small>{#each cut(inside, 4) as p, i (p.key)}{@render part(p, i ? undefined : "inside")}{/each}{#if inside.length > 5}<button class="lk" onclick={() => s.show("wiring")}>{inside.length - 4} more ›</button>{/if}</div>{/if}
     <div class="g out"><small class="cap">Outside</small>
       {#each cut(outside, 4) as p, i (p.key)}{@render part(p, i ? undefined : "outside")}{/each}
@@ -303,6 +305,9 @@
   }
   .n.warn small {
     color: var(--warn-ink);
+  }
+  .side.wait {
+    visibility: hidden;
   }
   .n.off b {
     color: var(--mute);

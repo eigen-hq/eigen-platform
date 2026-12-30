@@ -95,8 +95,11 @@ test("at rest", async ({ browser }) => {
 });
 
 test("the built files", () => {
-  const size = (end: string) => weigh(readdirSync(`${built}/assets`).filter((f) => f.endsWith(end)));
-  rows.push({ section: "files", name: "JavaScript", got: { kB: size(".js") } }, { section: "files", name: "Styles", got: { kB: size(".css") } });
+  // What draws the solid pictures runs beside the page, in a worker, and only where there is one (E-1829): it is weighed by itself.
+  const files = readdirSync(`${built}/assets`), drawing = files.filter((f) => /^painter-.*\.js$/.test(f));
+  expect(drawing, "the painter's file").toHaveLength(1);
+  const size = (end: string) => weigh(files.filter((f) => f.endsWith(end) && !drawing.includes(f)));
+  rows.push({ section: "files", name: "JavaScript", got: { kB: size(".js") } }, { section: "files", name: "Solid pictures", got: { kB: weigh(drawing) } }, { section: "files", name: "Styles", got: { kB: size(".css") } });
 });
 
 test.afterAll(() => writeFileSync(`${process.env.CELL_PERF}/console.json`, JSON.stringify(rows, null, 2)));

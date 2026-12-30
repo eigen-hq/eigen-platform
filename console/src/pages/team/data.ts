@@ -23,7 +23,6 @@ export type TeamData = {
   requests?: S["Request"][];
   actions?: S["Action"][];
   company?: S["Company"];
-  settings?: S["UpdateSettings"];
   /** The people's mailboxes; absent without the cell's own mail server. */
   boxes?: S["Mailboxes"];
   /** Whose mail passwords still wait to be ended (the mail server was away). */
@@ -43,7 +42,6 @@ export async function readTeam(admin: boolean, also: (keyof TeamData)[], from: A
     requests: admin && on("requests") ? from.GET("/v0/requests").then(must) : undefined,
     actions: on("actions") ? from.GET("/v0/actions", { params: { query: { limit: 200 } } }).then((r) => must(r).actions) : undefined,
     company: on("company") ? from.GET("/v0/company").then(must) : undefined,
-    settings: on("settings") ? from.GET("/v0/update-settings").then(must) : undefined,
     // A cell without its own mail server has no mailboxes: that is no failure.
     boxes: admin && on("boxes") ? from.GET("/v0/mailboxes").then((r) => (r.response.status === 409 ? undefined : must(r))) : undefined,
     revoking: admin && on("revoking") ? from.GET("/v0/mail/revoking").then((r) => must(r).revoking) : undefined,
@@ -56,7 +54,7 @@ export async function readTeam(admin: boolean, also: (keyof TeamData)[], from: A
   return { d: { users, groups, apps, ...got }, lost: missed };
 }
 
-const WORDS: Partial<Record<keyof TeamData, string>> = { security: "who signs in with a password alone", policy: "the sign-in rules", agents: "the agents", requests: "what colleagues asked for", actions: "the record", company: "the company", settings: "the time zone", boxes: "the mailboxes", revoking: "whose mail is still open", sso: "the other services", move: "where your company is today" };
+const WORDS: Partial<Record<keyof TeamData, string>> = { security: "who signs in with a password alone", policy: "the sign-in rules", agents: "the agents", requests: "what colleagues asked for", actions: "the record", company: "the company", boxes: "the mailboxes", revoking: "whose mail is still open", sso: "the other services", move: "where your company is today" };
 /** The parts that failed, in words. */
 export const lostWords = (lost: string[]) => lost.map((k) => WORDS[k as keyof TeamData] ?? k).join(", ");
 

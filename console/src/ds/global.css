@@ -23,6 +23,30 @@
   }
 }
 
+/* The ring that runs around an icon while somebody works on it. Its light is
+   turned as a whole, which the graphics card does alone: an angle that runs
+   has the page work out its styles for every frame (E-1126). */
+.halo {
+  position: absolute;
+  inset: -7px;
+  border-radius: 23px;
+  padding: 2.5px;
+  overflow: hidden;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.halo::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  background: conic-gradient(in oklch, transparent 0 35%, var(--g1), var(--g2), var(--g3), var(--g4));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .halo::before {
+    animation: spin 2.6s linear infinite;
+    animation-play-state: var(--gplay, running);
+  }
+}
+
 /* Alive (E-577): a card rises and plays its pictures once it is in sight
    (ds/alive.ts marks it seen), and light follows the pointer over it. */
 @media (prefers-reduced-motion: no-preference) {

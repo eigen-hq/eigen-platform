@@ -4,5 +4,5 @@
     "types": ["vite/client", "node"],
     "noUncheckedIndexedAccess": false
   },
-  "include": ["mock/**/*.ts", "unit/**/*.ts", "i18n/*.ts", "vite.config.ts", "src/**/*.d.ts", "tests/**/*.ts", "stories/**/*.ts", "a11y/**/*.ts", "steady/**/*.ts", "perf/**/*.ts", "problems/**/*.ts"]
+  "include": ["mock/**/*.ts", "unit/**/*.ts", "i18n/*.ts", "vite.config.ts", "paths.ts", "src/**/*.d.ts", "tests/**/*.ts", "stories/**/*.ts", "a11y/**/*.ts", "steady/**/*.ts", "perf/**/*.ts", "problems/**/*.ts"]
 }

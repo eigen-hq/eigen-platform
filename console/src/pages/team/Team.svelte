@@ -62,7 +62,7 @@
   let loads = $state(0);
   async function load(from = api) {
     try {
-      const r = await readTeam(admin, ["security", "policy", "agents", "requests", "actions", "company", "settings", "boxes", "revoking", "move"], from);
+      const r = await readTeam(admin, ["security", "policy", "agents", "requests", "actions", "company", "boxes", "revoking", "move"], from);
       loads++;
       d = r.d;
       lost = r.lost;
@@ -306,7 +306,7 @@
       wide
       lines={[
         asked.length > 0 && { key: "asked", icon: "chat", name: "Asked by colleagues", is: plural(asked.length, "earlier wish", "earlier wishes"), body: wishes },
-        (d.company?.name !== undefined || !!d.settings) && { key: "company", icon: "home", name: "Your company", is: d.company?.name || "no name yet", body: company },
+        d.company?.name !== undefined && { key: "company", icon: "home", name: "Your company", is: d.company?.name || "no name yet", body: company },
       ]}
     />
 
@@ -336,7 +336,7 @@
     {/if}
 
 {/snippet}
-{#snippet company()}<Company name={d?.company?.name} language={d?.company?.language} zone={d?.settings?.timeZone} {admin} onchanged={() => load()} />{/snippet}
+{#snippet company()}<Company name={d?.company?.name} language={d?.company?.language} {admin} onchanged={() => load()} />{/snippet}
 
 {#if d && sheet}
   {@const s = sheet}

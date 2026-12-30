@@ -15,7 +15,10 @@
   import Clock from "../../ds/viz/Clock.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
 
-  let { name, language, zone, admin, onchanged }: { name?: string; language?: Language; zone?: string; admin: boolean; onchanged: () => Promise<void> } = $props();
+  let { name, language, admin, onchanged }: { name?: string; language?: Language; admin: boolean; onchanged: () => Promise<void> } = $props();
+  // Read once somebody opens this. Without an answer its clock is left out: the update page says why.
+  let zone = $state<string>();
+  void api.GET("/v0/update-settings").then((r) => (zone = r.data?.timeZone));
   let form = $state<string | null>(null);
   let busy = $state(false);
   let failed = $state<unknown>(null);
@@ -57,7 +60,7 @@
   const speak = (l: Language) => void put({ name: name ?? "", language: l }, () => `Done. The next invite is in ${LANGUAGE[l]}.`);
 </script>
 
-{#if name !== undefined || zone !== undefined}
+{#if name !== undefined}
   <Section icon="home" title="Your company" statement={name || "What is it called?"}>
     <div class="row">
       {#if name !== undefined}

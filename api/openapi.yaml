@@ -15805,6 +15805,7 @@ components:
               key: {type: string, description: "internet, or an entry of needs.outbound, such as outbound:993/TCP."}
               text: {type: string, description: "What it is, after \"It wants to reach\"."}
         proposedName: {type: string, description: The app name the platform proposes.}
+        title: {type: string, description: "What the app is called today, once it is there: the title it has on every page."}
         detected:
           type: object
           additionalProperties: false

@@ -15,7 +15,8 @@ export const glossary = {
   get terms() {
     if (!loaded) {
       loaded = true;
-      void load();
+      // Nobody asks what a word means in the first seconds: what the page shows goes first.
+      setTimeout(() => void load(), Math.max(0, 5000 - performance.now()));
     }
     return terms;
   },

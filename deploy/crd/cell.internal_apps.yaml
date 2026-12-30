@@ -3572,6 +3572,11 @@ spec:
                 - size
                 - volumes
                 type: object
+              databaseOn:
+                description: |-
+                  DatabaseOn is the machine the app's own database runs on, which may
+                  be another than the app's (E-1825).
+                type: string
               domain:
                 description: Domain says how far the app's own domain is (E-330).
                 properties:

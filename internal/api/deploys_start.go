@@ -224,7 +224,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	// Nothing changed: what it prepared stays, ready to install.
 	if st := old.Spec.Start; req.Note == "" && slices.Equal(req.Groups, st.Groups) && req.Name == st.Name && req.Mode == st.Mode && req.Port == st.Port && equality.Semantic.DeepEqual(st.Setup.Merged(req.Setup), st.Setup) {
-		writeJSON(w, http.StatusOK, viewDeployFor(c, old))
+		writeJSON(w, http.StatusOK, s.viewDeployFor(r.Context(), c, old))
 		return nil
 	}
 	if err := s.startFits(r.Context(), c, old, &req, old.Name); err != nil {
@@ -266,7 +266,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	affects(r.Context(), "deploy/"+d.Name)
 	affects(r.Context(), "app/"+req.Name)
 	actionDetail(r.Context(), req.Mode)
-	writeJSON(w, http.StatusCreated, viewDeployFor(c, d))
+	writeJSON(w, http.StatusCreated, s.viewDeployFor(r.Context(), c, d))
 	return nil
 }
 

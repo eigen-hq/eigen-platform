@@ -6,12 +6,13 @@
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Chain from "./Chain.svelte";
+  import { phone } from "../phone.svelte";
 
   export type Stop = { key: string; icon?: IconName; title: string; note: string; state: "ok" | "wait" | "bad" | "later" };
   let { stops, lead, label, small = false }: { stops: Stop[]; /** The app at the end: the stop without an icon. */ lead: Snippet; label: string; small?: boolean } = $props();
   let w = $state(0);
   // On a narrow card it runs down instead.
-  const down = $derived(!small && w <= 520);
+  const down = $derived(!small && (w ? w <= 520 : phone.current));
 </script>
 
 <div class="way" class:small class:down bind:clientWidth={w} style:--n={stops.length}>

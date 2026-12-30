@@ -13,6 +13,7 @@
   import { ask } from "../../../shell/ask.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import { phone } from "../../../ds/phone.svelte";
+  import { called } from "../../deploy/words";
   import Icon from "@cell/ui/Icon.svelte";
   import Pulse from "../../../ds/viz/Pulse.svelte";
 
@@ -77,7 +78,7 @@
       {@const s = says(a)}
       <li style:--i={i}>
         <a class="w" href="/apps/{encodeURIComponent(a.name)}" onpointerenter={() => (over = a.name)} onfocus={() => (over = a.name)}>
-          <span class="ic {b}"><AppIcon title={title(a)} mark={mark(logoKeys(a))} state={b === "upd" ? "" : b} size={phone.current ? 60 : 68} /></span>
+          <span class="ic {b}"><AppIcon title={title(a)} mark={mark(logoKeys(a))} state={b === "upd" ? "" : b} size={phone.current ? 60 : 68} />{#if b === "upd" || b === "work" || b === "new"}<span class="halo"></span>{/if}</span>
           <b>{brief(a)}</b>
           <small class={s?.tone}>{phone.current && !s ? "" : s ? s.text : a.owner ? `${a.owner}'s own` : below(a, brief(a))}</small>
         </a>
@@ -86,10 +87,10 @@
     {#if !find.trim()}
       {#each coming as d, i (d.name)}
         {@const s = deployState(d)}
-        {@const t = d.start?.name ?? d.proposedName ?? d.name}
+        {@const t = called(d)}
         <li style:--i={hit.length + i}>
           <a class="w" href="/deploys/{encodeURIComponent(d.name)}" title={given(d)}>
-            <span class="ic way" class:bad={s.tone === "bad"} class:failed={s.tone === "warn"} style:--p={step(d)}><AppIcon title={t} mark={mark(logoKeys({ name: t }))} state={s.tone === "bad" ? "need" : d.stage === "WaitingForYou" || s.tone === "warn" ? "ask" : "new"} size={phone.current ? 60 : 68} /></span>
+            <span class="ic way" class:bad={s.tone === "bad"} class:failed={s.tone === "warn"} style:--p={step(d)}><AppIcon title={t} mark={mark(logoKeys({ name: d.start?.name ?? d.proposedName ?? d.name, title: t }))} state={s.tone === "bad" ? "need" : d.stage === "WaitingForYou" || s.tone === "warn" ? "ask" : "new"} size={phone.current ? 60 : 68} /></span>
             <b>{t}</b>
             <small class={s.tone === "bad" ? "bad" : s.tone === "warn" ? "back" : "warn"}>{s.label}</small>
           </a>
@@ -185,10 +186,6 @@
   .w:active .ic {
     transform: scale(0.94);
   }
-  /* The ring around an icon somebody works on: it runs while it happens. */
-  .ic.upd::before,
-  .ic.work::before,
-  .ic.new::before,
   .ic.way::before {
     content: "";
     position: absolute;
@@ -197,11 +194,6 @@
     padding: 2.5px;
     -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  }
-  .ic.upd::before,
-  .ic.work::before,
-  .ic.new::before {
-    background: conic-gradient(from var(--ang) in oklch, transparent 0 35%, var(--g1), var(--g2), var(--g3), var(--g4));
   }
   /* An install on its way: how far it is. */
   .ic.way::before {
@@ -300,12 +292,6 @@
   @media (prefers-reduced-motion: no-preference) {
     .wall li {
       animation: pop 0.45s calc(var(--i) * 28ms) var(--ease) backwards;
-    }
-    .ic.upd::before,
-    .ic.work::before,
-    .ic.new::before {
-      animation: ang 2.6s linear infinite;
-      animation-play-state: var(--gplay, running);
     }
     .ic.sleep {
       animation: doze 4.6s ease-in-out infinite;

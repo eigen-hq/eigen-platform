@@ -161,7 +161,7 @@
           {@const moving = (st === "coming" && underway.get(e.name) !== YES) || st === "asked"}
           <li class:here={st === "here"} style:--i={i}>
             <button type="button" class="t" onclick={() => (peek = e.name)} aria-label="{purpose(e) && purpose(e) !== e.title ? `${purpose(e)}: ` : ""}{e.title}. See what comes with it">
-              <span class="ic" class:moving><AppIcon title={e.title} mark={markOf(e)} state={moving ? "new" : st === "here" ? "" : undefined} size={phone.current ? 56 : 84} />{#if st === "here"}<i><Icon name="check" size={13} /></i>{/if}</span>
+              <span class="ic" class:moving><AppIcon title={e.title} mark={markOf(e)} state={moving ? "new" : st === "here" ? "" : undefined} size={phone.current ? 56 : 84} />{#if moving}<span class="halo"></span>{/if}{#if st === "here"}<i><Icon name="check" size={13} /></i>{/if}</span>
               <b>{e.usedFor || e.capabilities[0]?.title || e.title}</b>{" "}<small>{(e.usedFor || e.capabilities[0]?.title || e.title) === e.title ? "" : e.title}</small>
             </button>
             {#if st === "free"}<button type="button" class="b" onclick={() => install(e)} aria-label={asked[e.name]?.error ? `Try again: ${e.title}` : `Install ${e.title}`}>{asked[e.name]?.error ? "Try again" : "Install"}</button>
@@ -252,15 +252,9 @@
     color: var(--surface);
     box-shadow: 0 0 0 3px var(--surface);
   }
-  .moving::before {
-    content: "";
-    position: absolute;
+  .moving .halo {
     inset: -8px;
     border-radius: 27px;
-    padding: 2.5px;
-    background: conic-gradient(from var(--ang) in oklch, transparent 0 35%, var(--g1), var(--g2), var(--g3), var(--g4));
-    -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   }
   li .b {
     text-decoration: none;
@@ -268,10 +262,6 @@
   @media (prefers-reduced-motion: no-preference) {
     li {
       animation: pop 0.45s calc(var(--i) * 45ms) var(--ease) backwards;
-    }
-    .moving::before {
-      animation: ang 2.6s linear infinite;
-      animation-play-state: var(--gplay, running);
     }
   }
   @media (max-width: 720px) {

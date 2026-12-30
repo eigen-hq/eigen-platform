@@ -3,7 +3,7 @@
 // in logos/ first, then the project's mark from simple-icons (CC0) in its
 // brand color (logos-projects.ts, logos-tools.ts). Found by Helm chart, image
 // or name; without one the caller shows initials or an icon (Logo.svelte).
-import { brands as appBrands, files as appFiles } from "@cell/ui/logos";
+import { files as appFiles, others, own } from "virtual:app-marks";
 import { SvelteMap } from "svelte/reactivity";
 import { projects } from "./logos-projects";
 import { tools } from "./logos-tools";
@@ -18,7 +18,7 @@ const urls = new Map([
   ...Object.entries(files).map(([path, url]) => [path.slice("./logos/".length, -".svg".length), url] as const),
 ]);
 
-const brands = new Map<string, { path: string; hex: string; title: string }>(appBrands);
+const brands = new Map<string, { path: string; hex: string; title: string }>(own);
 
 type Drawn = { drawn: (readonly [slug: string, path: string])[] };
 
@@ -49,11 +49,12 @@ function later(marks: Record<string, { hex: string; title: string }>, load: () =
     });
   return bring;
 }
+const bringApps = later(others, () => import("virtual:app-marks/drawn"));
 const bringProjects = later(projects, () => import("./logos-projects-drawn"));
 const bringTools = later(tools, () => import("./logos-drawn"));
 
 /** Brings all drawings, while nothing else happens. */
-export const draw = () => Promise.all([bringProjects(), bringTools()]);
+export const draw = () => Promise.all([bringApps(), bringProjects(), bringTools()]);
 
 // Names images and charts use for a project whose mark is filed otherwise.
 const alias: Record<string, string> = {
