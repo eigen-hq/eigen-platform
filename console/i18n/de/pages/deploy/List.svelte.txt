@@ -130,12 +130,6 @@ Shall I set something up?
 Arrived
   Angekommen
 
-app runs
-  App läuft
-
-apps run
-  Apps laufen
-
 Did not work
   Fehlgeschlagen
 
