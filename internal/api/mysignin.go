@@ -41,7 +41,7 @@ func (s *Server) getMySignIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return identityError(err)
 	}
-	policy, err := s.loginPolicySoon(ctx)
+	policy, err := s.signInRules(ctx)
 	if err != nil {
 		return identityError(err)
 	}

@@ -84,8 +84,9 @@ type fakeIdentity struct {
 	// company is what the sign-in knows of the company (E-1130).
 	company string
 	// factors counts the second factors of each person.
-	factors map[string]int
-	policy  keycloak.LoginPolicy
+	factors     map[string]int
+	policy      keycloak.LoginPolicy
+	policyReads int // how often LoginPolicy was asked
 	// access holds who passes which app's login, as {username, app}.
 	access map[[2]string]bool
 	// starting are the apps the sign-in does not know yet.
