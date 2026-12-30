@@ -1,7 +1,7 @@
 ---
 title: "Den Speicherort für Backups festlegen"
 summary: "Wähle einen Ort außerhalb der Plattform für die Kopien deiner Apps, damit du ihre Daten wiederherstellen kannst."
-english: a3b8900c3944
+english: 6ad52af3d760
 ---
 
 Die Plattform sichert die Daten jeder App der Firma nach einem Zeitplan, aber erst, wenn du sagst, wohin: in ein Backup-Ziel, einen Ort außerhalb der Plattform. Bis dahin wird keine App gesichert, und Apps mit Daten bekommen keine neuen Versionen, weil die Plattform eine App vor jedem Update sichert. Wer eine App öffnen darf und ihre Einstellungen kannst du trotzdem ändern. Leg das Ziel also fest, bevor das Team Daten in die Apps bringt. Wie die Backups funktionieren, steht in Anleitung: Wie Backups deine Daten schützen.
@@ -20,6 +20,12 @@ Am einfachsten ist Cloud-Speicher bei einem Anbieter: Er steht nicht neben deine
 1. Melde dich unter `https://console.hetzner.com` an, oder erstelle ein Konto, und öffne ein Projekt.
 2. Warst du dort, zeigt das Formular, worauf du klickst (hast du die Schlüssel schon, klicke auf **Ich habe die Schlüssel schon**). Öffne Security, dann S3 Credentials, und klicke auf Generate credentials. Du bekommst einen Access Key, den oberen, und einen Secret Key, den unteren. Lass die Seite offen, bis beide auf der Plattform sind: Den geheimen zeigt sie nur einmal.
 3. Füge beide in das Formular ein. Beim ersten Einrichten probiert die Plattform sie sofort aus (hast du sie abgetippt, klicke auf **Diesen Speicherort nehmen**), später klickst du auf **Prüfen und verwenden**. Sie erstellt dort ihren Ordner und legt die Kopien hinein.
+
+## Mit einer Hetzner Storage Box
+
+1. Öffne bei Hetzner die Storage Box und schalte die SSH-Unterstützung ein, und die externe Erreichbarkeit, wenn dein Server woanders steht.
+2. Lege einen Sub-Account mit eigenem Ordner an und notiere den Benutzer, etwa `u123456-sub1`, und das Passwort. Hebe beides auf: Ein neuer Server braucht genau diesen Zugang, um alles hereinzuholen.
+3. Wähle im Formular **Ich habe schon woanders Platz**, dann SFTP und **Hetzner Storage Box**, und trag beides ein.
 
 ## Das Ziel festlegen
 
