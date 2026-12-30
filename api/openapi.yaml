@@ -14867,6 +14867,7 @@ components:
         engine: {type: string, enum: [postgres, mariadb, mysql]}
         owner: {type: string, description: "The owner of a personal app."}
         room: {type: string, description: "The disk room the database has, such as 10Gi."}
+        machine: {type: string, description: "The machine it runs on, which may be another than its app's. Absent while it does not run."}
         size: {type: integer, x-unit: bytes, format: int64, nullable: true, description: "Bytes, when last read; null where not measured (MariaDB, MySQL)."}
         sizeAt: {type: string, format: date-time, nullable: true}
         growth: {type: integer, x-unit: bytes, format: int64, nullable: true, description: "Bytes since growthSince, the oldest sample of the last 30 days; negative when it shrank; null until two days hold a sample."}
@@ -18729,6 +18730,10 @@ components:
               app: {type: string}
               files: {type: integer, x-unit: bytes, format: int64, description: "Bytes its volumes take on the disks, every copy counted, and its files in the cell's object storage."}
               database: {type: integer, x-unit: bytes, format: int64, description: "Bytes its database's volumes take, every copy counted."}
+              "on":
+                type: array
+                description: "Where it lies: the bytes on each machine that holds some of it, every copy counted where it lies. Absent where the cell cannot say."
+                items: {$ref: "#/components/schemas/DiskOn"}
         leftovers:
           type: array
           description: Data removed apps left in the cell for a reinstall, largest first.
@@ -18741,6 +18746,19 @@ components:
               size: {type: integer, x-unit: bytes, format: int64, description: "Bytes on the disks, every copy counted."}
               backup: {type: string, format: date-time, description: "When the app's newest backup was done; absent without one."}
         files: {$ref: "#/components/schemas/FileRoom"}
+        assistants:
+          type: object
+          additionalProperties: false
+          description: "What people's own assistants take, all together; whose takes what is theirs. Absent without one."
+          properties:
+            "on": {type: array, description: The bytes on each machine that holds some., items: {$ref: "#/components/schemas/DiskOn"}}
+    DiskOn:
+      type: object
+      additionalProperties: false
+      required: [machine, bytes]
+      properties:
+        machine: {type: string, description: The machine's name.}
+        bytes: {type: integer, x-unit: bytes, format: int64}
     FileRoom:
       type: object
       additionalProperties: false

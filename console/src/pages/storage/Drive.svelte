@@ -7,16 +7,17 @@
   import { hueOf } from "../../lib/appcolor.svelte";
   import type { Mark } from "../../lib/logos";
   import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import { CASE, GAP, seen, RIM, type Plan } from "./driveplan";
 
-  export type Face = { title: string; mark?: Mark; gone?: boolean };
+  export type Face = { title: string; mark?: Mark; /** What is no app of its own. */ icon?: IconName; gone?: boolean };
   let { label, a, b, plan: p, high, dead = false, face, short = false, hot = $bindable(""), onpick, otherwise }: { /** What the picture says, in words. */ label: string; a: number; b: number; plan: Plan; /** How high the picture is, the same for all in a row. */ high: number; /** Nobody knows what is on it. */ dead?: boolean; face: (key: string) => Face; short?: boolean; hot?: string; onpick: (key: string, of?: string[]) => void; /** Where this browser cannot draw in 3D. */ otherwise?: Snippet } = $props();
 
   const wide = $derived(Math.ceil(seen(a + 2 * RIM, b + 2 * RIM, CASE).w) + 90);
   const paint = (key: string, few?: string[]) => {
     const f = few ? undefined : face(key), m = f?.mark;
     if (f?.gone) return "color-mix(in oklab, var(--app-mono), var(--surface) 50%)";
-    if (!m) return few ? "var(--app-mono)" : `var(--app-${hueOf(f!.title)})`;
+    if (!m) return few || f?.icon ? "var(--app-mono)" : `var(--app-${hueOf(f!.title)})`;
     return "url" in m ? "var(--white)" : `#${m.hex}`;
   };
   const colors = $derived(p.tiles.map((t) => paint(t.key, t.of)));
@@ -66,6 +67,7 @@
         <span bind:this={tops[i]} class="top" style:width="{w}px" style:height="{h}px" style:margin="{-h / 2}px 0 0 {-w / 2}px" style:transform-origin="{w / 2}px {h / 2}px" style:--s="{s}px" onpointerenter={() => (hot = t.key)} onpointerleave={() => (hot = "")} onclick={() => onpick(t.key, t.of)}>
           {#if s < 13}<!-- too narrow to write on -->
           {:else if t.of}<b data-i="+{t.of.length}"></b>
+          {:else if f.icon}<Icon name={f.icon} size={Math.round(s * 0.5)} />
           {:else if f.mark && !f.gone && "url" in f.mark}<img src={f.mark.url} alt="" draggable="false" />
           {:else if f.mark && "path" in f.mark}<svg viewBox="0 0 24 24"><path d={f.mark.path} /></svg>
           {:else}<b data-i={initials(f.title)}></b>{/if}

@@ -1,14 +1,20 @@
-${sizeOf(d.room)} of room
-  ${sizeOf(d.room)} Platz
+${sizeOf(room)} of room
+  ${sizeOf(room)} Platz
 
-${sizeOf(d.db.size)} of ${sizeOf(d.room)}
-  ${sizeOf(d.db.size)} von ${sizeOf(d.room)}
+${sizeOf(used)} of ${sizeOf(room)}
+  ${sizeOf(used)} von ${sizeOf(room)}
 
 Where the databases stand
   Wo die Datenbanken liegen
 
-{h.dbs.length - shown(h).length} smaller ›
-  {h.dbs.length - shown(h).length} kleinere ›
+[plural] database
+  Datenbank|Datenbanken
+
+no database of its own
+  keine eigene Datenbank
+
+${rest(h).length} smaller ones
+  ${rest(h).length} kleinere
 
 second copy
   zweite Kopie

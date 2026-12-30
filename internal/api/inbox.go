@@ -825,16 +825,17 @@ func (s *Server) waitingAlerts(ctx context.Context, add func(inboxItem)) error {
 			why = "The app was removed, and its data is still in the cell. " + why
 			does = act("delete", "Delete its data", ref("removeLeftover", "name", a.Spec.App), nil)
 		}
+		answers := []inboxAction{does, act("harmless", "It is harmless", name, map[string]any{"verdict": cellv1.VerdictHarmless})}
+		if v.State == "cut" { // disconnected already: how it comes back is decided where its story is
+			answers = answers[1:]
+		}
 		at := a.CreationTimestamp.UTC()
 		if v.LastAt != nil {
 			at = *v.LastAt
 		}
 		add(inboxItem{ID: "alert:" + a.Name, Kind: "alert", Title: v.Title + ": " + cmp.Or(v.Text.Short, a.Spec.Rule), Ours: true, Why: why, App: a.Spec.App,
 			By: inboxBy{Kind: "operator", Name: "Sensor"}, At: at, Open: refp("getAlert", "name", a.Name),
-			Actions: []inboxAction{
-				does,
-				act("harmless", "It is harmless", name, map[string]any{"verdict": cellv1.VerdictHarmless}),
-			}})
+			Actions: answers})
 	}
 	return nil
 }

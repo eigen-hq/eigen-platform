@@ -7,9 +7,9 @@
 </script>
 
 <script lang="ts">
-  // The company as a tree (E-552, E-1800): its name on top, a bundle of
-  // light down between the departments (E-587) and one line into each, with
-  // everyone in it as a face. Whoever needs a hand has the press that helps
+  // The company as a tree (E-552, E-1800): its name on top, one trunk
+  // down between the departments and a branch into each, with everyone in it
+  // as a face. Whoever needs a hand has the press that helps
   // right under their name. A department's head shows the apps it opens.
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
@@ -35,22 +35,26 @@
     for (const b of deps.children) ro.observe(b);
     return () => ro.disconnect();
   });
-  // The first row hangs right under the name; what stands lower is reached down the gap nearest the middle.
+  // One trunk down the gap nearest the middle, one branch into each box: across just above it, then in.
   const lines = $derived.by(() => {
-    const row = at.filter((b) => b.y === at[0]?.y);
-    if (!row.length || row.length === 1) return [];
-    const mid = w / 2;
-    const gaps = row.slice(1).map((b, i) => (row[i]!.x + row[i]!.w + b.x) / 2);
-    const lower = at.filter((b) => b.y !== at[0]!.y).length;
-    let n = 0;
-    return at.map((b, i) => {
-      const x = b.x + b.w / 2, y = b.y;
-      const common = { id: boxes[i]?.key ?? String(i), color: hue(Math.min(0.99, x / w)), flow: 0.25, look: "lit" as const };
-      if (y === at[0]!.y) return { ...common, d: `M${mid} ${from}C${mid} ${from + (y - from) * 0.65} ${x} ${from + (y - from) * 0.35} ${x} ${y}` };
-      const gap = gaps.reduce((a, g) => (Math.abs(g - mid) < Math.abs(a - mid) ? g : a)) + (n++ - (lower - 1) / 2) * 3;
-      const first = at[0]!.y, above = Math.max(...at.filter((o) => o.y < y).map((o) => o.y + o.h));
-      return { ...common, d: `M${mid} ${from}C${mid} ${first} ${gap} ${from} ${gap} ${first + 12}L${gap} ${above - 8}C${gap} ${y - 4} ${x} ${above + 4} ${x} ${y}` };
-    });
+    const first = at[0]?.y, row = at.filter((b) => b.y === first);
+    if (first === undefined || row.length < 2) return [];
+    const mid = w / 2, R = 14;
+    const gap = row.slice(1).map((b, i) => (row[i]!.x + row[i]!.w + b.x) / 2).reduce((a, g) => (Math.abs(g - mid) < Math.abs(a - mid) - 1 ? g : a));
+    const line = (id: string, x: number, d: string) => ({ id, d, color: hue(Math.min(0.99, x / w)), flow: 0.25, look: "lit" as const });
+    /** From a point down, across at a height and down again, round where it turns. */
+    const bend = (x0: number, y0: number, bus: number, x: number, y: number) => {
+      const r = Math.min(R, Math.abs(x - x0) / 2, bus - y0, y - bus), s = Math.sign(x - x0);
+      return r < 1 ? `M${x0} ${y0}L${x0} ${y}` : `M${x0} ${y0}L${x0} ${bus - r}Q${x0} ${bus} ${x0 + s * r} ${bus}L${x - s * r} ${bus}Q${x} ${bus} ${x} ${bus + r}L${x} ${y}`;
+    };
+    const top = (first + from) / 2, last = Math.max(...at.map((b) => b.y)), more = last > first;
+    return [
+      ...(more ? [line("/", gap, `${bend(mid, from, top, gap, first)}L${gap} ${last - 18 - R}`)] : []),
+      ...at.map((b, i) => {
+        const x = b.x + b.w / 2, id = boxes[i]?.key ?? String(i);
+        return line(id, x, b.y === first ? bend(mid, from, top, x, b.y) : bend(gap, b.y - 18 - R, b.y - 18, x, b.y));
+      }),
+    ];
   });
 </script>
 

@@ -68,7 +68,7 @@ export type Data = {
 type Lead = { app: { title: string; mark?: Mark; state: AppState } } | { face: string } | { icon: IconName } | { agent: true; sorry?: boolean };
 export type Row = { lead: Lead; name: string; note: string; trail?: string; tone?: "ok" | "warn" | "bad" | "mute"; href?: string; /** A heading above the row where a new part of the list starts. */ section?: string };
 type Visual =
-  | { kind: "apps"; /** Apps that did not fit. */ more: number; apps: { title: string; mark?: Mark; state: AppState; href: string }[] }
+  | { kind: "apps"; /** Apps that did not fit. */ more: number; apps: { title: string; /** Its own name, which its sign without a logo is made of: the same sign on every page. */ face: string; mark?: Mark; state: AppState; href: string }[] }
   | { kind: "nights"; nights: { state: NightState; label: string; day: string }[] }
   | { kind: "arcs"; layers: Layer[] }
   | { kind: "bar"; pct: number; bad: boolean; label: string; /** The disks as one, and what each app takes of them. */ disk?: { size: number; used: number; apps: { key: string; value: number }[] } }
@@ -118,7 +118,7 @@ function apps(d: Data, markOf: MarkOf): TileModel {
     caption: d.apps.length ? parts.join(", ") : "None yet",
     state: n("need") ? "bad" : working ? "warn" : undefined,
     flag: n("need") ? "Action required" : n("work") ? "Agent repairing" : n("new") ? "Agent setting up" : undefined,
-    visual: { kind: "apps", more: Math.max(0, lie.length - fit), apps: lie.slice(0, fit).map(({ a, s }) => ({ title: say.short(a.name), mark: markOf(a), state: s, href: `/apps/${encodeURIComponent(a.name)}` })) },
+    visual: { kind: "apps", more: Math.max(0, lie.length - fit), apps: lie.slice(0, fit).map(({ a, s }) => ({ title: say.short(a.name), face: a.title || a.name, mark: markOf(a), state: s, href: `/apps/${encodeURIComponent(a.name)}` })) },
     peek: {
       wide: true,
       suggest: [
@@ -301,6 +301,14 @@ export function inOrder(ws: Wait[], items: Item[]): Card[] {
   const cut = (w: Wait) => w.key.startsWith("cut/"), asks = (i: Item) => i.kind === "app" && i.priority !== 1;
   const wait = (w: Wait): Card => ({ key: w.key, w }), item = (i: Item): Card => ({ key: i.id, i });
   return [...ws.filter(cut).map(wait), ...items.filter((i) => !asks(i)).map(item), ...ws.filter((w) => w.soon).map(wait), ...items.filter(asks).map(item), ...ws.filter((w) => !w.soon && !cut(w)).map(wait)];
+}
+
+/** How pressing a card is, for the list of all that waits (E-1823): what is broken, at risk or soon over; what somebody asked for and waits on; what has time. */
+export function pressing(k: Card, now = Date.now()): "now" | "asked" | "time" {
+  if ("w" in k) return k.w.soon || k.w.key.startsWith("cut/") ? "now" : "time";
+  const i = k.i;
+  if (["alert", "attack", "breach", "budget", "pause"].includes(i.kind) || i.priority === 1 || (i.due && Date.parse(i.due) - now < 2 * DAY)) return "now";
+  return ["request", "question", "right", "app"].includes(i.kind) || i.by.kind === "person" ? "asked" : "time";
 }
 
 /** What happened since the person was last here (E-552, the soul): the

@@ -35,6 +35,7 @@
   import type { Dot } from "./shell/dots.svelte";
   import { settle } from "./lib/appcolor.svelte";
   import { logoKeys, mark } from "./lib/logos";
+  import { sees } from "./lib/seen";
   import type { Component } from "svelte";
   import type { PageProps } from "./pages/page";
   import { adoptZone } from "./lib/adoptzone";
@@ -47,6 +48,7 @@
 
   let screen = $state<{ kind: "loading" } | { kind: "new"; token: string; /** By an invitation, not the link of a new cell. */ invited?: true } | { kind: "handed"; /** The page that opened this window has the sign-in. */ waited: boolean } | { kind: "error"; /** What happened, where the console itself is fine. */ title?: string; message: string; /** Another account is signed in here: it goes out first. */ out?: boolean; /** Nothing answered: the console looks again by itself. */ away?: boolean } | { kind: "ready"; me: Caller }>({ kind: "loading" });
   let path = $state(location.pathname);
+  $effect(() => void (path !== "/" && sees(path)));
   // The first part of the path picks the view; the rest is the view's (for
   // example /apps/<name> opens that app).
   let section = $derived(route(path).section);
@@ -100,9 +102,9 @@
     try {
       const talks = asks(role as Role) ? api.GET("/v0/tasks") : null;
       if (!runs) return void (talks && screen.kind === "ready" && tell(must(await talks), screen.me.username));
-      const answer = await guard(Promise.all([api.GET("/v0/apps"), talks, api.GET("/v0/health"), inbox.load()]));
+      const answer = await guard(Promise.all([api.GET("/v0/apps"), talks, api.GET("/v0/health"), inbox.load(), api.GET("/v0/backup-gaps")]));
       if (answer === STALE) return;
-      const [a, t, h] = answer;
+      const [a, t, h, , g] = answer;
       const tasks = t ? must(t) : [];
       if (screen.kind === "ready") tell(tasks, screen.me.username);
       // The cell's own work: a question somebody asks for themselves is none of it (E-892).
@@ -119,6 +121,7 @@
         "/apps": down ? "bad" : busy.some((x) => x.app) ? "warn" : undefined,
         "/ai": waits("question", "proposal", "right", "todo", "budget") ? "wait" : busy.length ? "warn" : undefined,
         "/team": waits("request") ? "wait" : undefined,
+        "/backups": g.data?.some((x) => (x.state === "failed" || x.state === "none") && !x.running) ? "wait" : undefined,
         "/security": waits("alert", "attack", "breach") ? "bad" : undefined,
         "/addresses": waits("hold") ? "wait" : waits("pause") ? "warn" : undefined,
       };

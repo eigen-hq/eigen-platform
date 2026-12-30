@@ -18,8 +18,8 @@
   const app = $derived(s.app!);
   let open = $state<boolean>();
   const shown = $derived(open ?? prefs.tech);
-  // A backup's run that came to its end stays listed for a while, and runs no more.
-  const all = $derived((s.pods ?? []).filter((p) => p.phase !== "Succeeded").flatMap((p) => p.containers.map((c) => ({ p, c }))));
+  // A backup's run or a step before the start that came to its end stays listed for a while, and runs no more.
+  const all = $derived((s.pods ?? []).filter((p) => p.phase !== "Succeeded").flatMap((p) => p.containers.filter((c) => !(c.state === "terminated" && c.reason === "Completed")).map((c) => ({ p, c }))));
   const total = $derived(all.reduce((n, { c }) => n + (c.memoryUsed ?? 0), 0));
   const pinned = $derived(s.runs === app.version ? app.digest : undefined);
   const facts = $derived<[string, string][]>([

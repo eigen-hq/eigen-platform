@@ -445,7 +445,7 @@
   }
   .as {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(4.1rem, 1fr));
     gap: 4px 2px;
     min-width: 0;
   }

@@ -176,3 +176,27 @@ The place refused the key
 
 the place refused the key
   der Speicherort hat den Schlüssel abgelehnt
+
+Nextcloud: Let Anna edit the shared documents
+  Nextcloud: Anna die gemeinsamen Dokumente bearbeiten lassen
+
+Anna is to edit the shared documents, so she joins the group that may
+  Anna soll die gemeinsamen Dokumente bearbeiten und kommt deshalb in die Gruppe, die das darf
+
+Let Anna edit the shared documents
+  Anna die gemeinsamen Dokumente bearbeiten lassen
+
+It ran out of memory four times since yesterday, each time while making previews.
+  Seit gestern ging ihr viermal der Arbeitsspeicher aus, jedes Mal beim Erstellen von Vorschauen.
+
+Without more it keeps stopping while people work.
+  Ohne mehr davon bleibt sie immer wieder stehen, während Menschen damit arbeiten.
+
+m2 has 9 GB free.
+  m2 hat 9 GB frei.
+
+Send invoice 2026-0031 of 1,240 euros to Berger Carpentry
+  Rechnung 2026-0031 über 1.240 Euro an die Schreinerei Berger senden
+
+ran a program it did not bring
+  hat ein fremdes Programm gestartet

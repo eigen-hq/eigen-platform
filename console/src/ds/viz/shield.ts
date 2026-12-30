@@ -6,7 +6,7 @@ import { theme } from "@cell/ui/theme";
 import { along, dice, drift, fit, hand, lights, lit, loop, palette, spark, spread } from "../motion";
 import { critter } from "./critter";
 
-export type State = { shells: { done: boolean; tone: "ok" | "warn" | "bad" }[]; /** The shell that is looked at. */ on: number; caught: number };
+export type State = { shells: { done: boolean; tone: "ok" | "warn" | "bad" }[]; /** The shell that is looked at. */ on: number; caught: number; /** How much taller than round the shells stand, where there is room above them. */ tall?: number };
 export type Frame = { /** The drawing's own size; the canvas is wider by pad CSS pixels on every side. */ w: number; h: number; out: number; in: number; base: number; pad: number; /** How thick a shell is, and how many points it has per unit of its radius. */ thick: number; dense: number; small?: boolean };
 type P = { i: number; a: number; v: number; s: number; seed: number; dx: number; dy: number; vx: number; vy: number };
 type Foe = { a: number; r: number; v: number; turn: number; spin: number; path: Path2D; out: number };
@@ -41,7 +41,7 @@ export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
       of = c;
       dots = { warn: spark(c.css("var(--warn)")), bad: spark(c.bad) };
     }
-    const all = glow(c), X = o.pad + (o.w / 2) * k, Y = o.pad + o.base * k, rim = o.out * k;
+    const all = glow(c), X = o.pad + (o.w / 2) * k, V = st.tall ?? 1, Y = el.clientHeight - o.pad - (o.h - o.base) * k, rim = o.out * k;
     at.ease(dt);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, el.clientHeight);
@@ -70,8 +70,8 @@ export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
         const arc = (q: number, wide: number, al: number, paint = edge) => {
           ctx.beginPath();
           if (s === shells[0] && blows.length)
-            for (let a = from!; a <= to!; a += 0.006) ctx.lineTo(X - (q - dent(a)) * Math.cos(Math.PI * a), Y - (q - dent(a)) * Math.sin(Math.PI * a));
-          else ctx.arc(X, Y, q, Math.PI * (1 + from!), Math.PI * (1 + to!));
+            for (let a = from!; a <= to!; a += 0.006) ctx.lineTo(X - (q - dent(a)) * Math.cos(Math.PI * a), Y - (q - dent(a)) * V * Math.sin(Math.PI * a));
+          else ctx.ellipse(X, Y, q, q * V, 0, Math.PI * (1 + from!), Math.PI * (1 + to!));
           ctx.lineWidth = wide;
           ctx.globalAlpha = Math.min(1, al);
           ctx.strokeStyle = paint;
@@ -113,7 +113,7 @@ export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
       }
       const th = Math.PI * (1 - a);
       if (p.i === 0 && blows.length) r -= dent(a);
-      const x = X + r * Math.cos(th), y = Y - r * Math.sin(th);
+      const x = X + r * Math.cos(th), y = Y - r * V * Math.sin(th);
       if (live) {
         const mx = x + p.dx - at.x, my = y + p.dy - at.y, d = Math.hypot(mx, my) || 1, f = o.small ? 0 : at.on * Math.max(0, 1 - d / 46) ** 2, damp = Math.exp(-dt * 6);
         p.vx = (p.vx - p.dx * 46 * dt + ((mx / d) * 1500 + at.vx * 2) * f * dt) * damp;
@@ -158,7 +158,7 @@ export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
         const th = Math.PI * (1 - f.a);
         ctx.globalAlpha = f.out ? Math.max(0, 1 - f.out / 1.1) : Math.min(1, Math.max(0, (rim + 40 - f.r) / 12 + (live ? 0 : 1)));
         ctx.save();
-        ctx.translate(X + f.r * Math.cos(th), Y - f.r * Math.sin(th));
+        ctx.translate(X + f.r * Math.cos(th), Y - f.r * V * Math.sin(th));
         ctx.rotate(Math.sin(f.turn) * 0.5);
         drawFoe(ctx, f.path, c.css("var(--ink)"), c.surface, 8);
         ctx.restore();

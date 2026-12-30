@@ -64,5 +64,7 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
+  // Bundled ahead, the shared parts would keep their English words.
+  ...(lang === "en" ? {} : { optimizeDeps: { exclude: ["@cell/ui"] } }),
   cacheDir: `node_modules/.vite${lang === "en" ? "" : `-${lang}`}`,
 }));

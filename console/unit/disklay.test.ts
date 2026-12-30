@@ -17,6 +17,9 @@ test("an app lies on every machine that holds a copy, its objects where the file
   const on = onDisks(nodes, apps, use, taking);
   assert.deepEqual(on.get("m1"), [{ key: "app:files", value: 60 }, { key: "app:chat", value: 5 }]);
   assert.deepEqual(on.get("m2"), [{ key: "app:files", value: 40 }]);
+  // Where the cell says it, that counts: a database on another machine than its app.
+  const said = onDisks(nodes, apps, { ...use, assistants: { on: [{ machine: "m2", bytes: 8 }] } } as S["Storage"], [{ app: "chat", files: 5, database: 9, on: [{ machine: "m1", bytes: 5 }, { machine: "m2", bytes: 9 }] }]);
+  assert.deepEqual([...said], [["m1", [{ key: "app:chat", value: 5 }]], ["m2", [{ key: "app:chat", value: 9 }, { key: "assistants", value: 8 }]]]);
   const one = onDisks(nodes.slice(0, 1), apps, use, taking).get("m1")!;
   assert.equal(one.reduce((n, l) => n + l.value, 0), 115);
   assert.ok(one.some((l) => l.key === "left:old"));

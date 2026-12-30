@@ -1832,8 +1832,14 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
           const kept = fileRoom().apps.find((x) => x.app === a.name)?.bytes ?? 0;
           return { app: a.name, files: Math.round(Math.max(roomOf(a.data!.size) - (base ? roomOf(base.size ?? "1Gi") : 0), 0) * Math.max(0.1, 0.7 - i * 0.08) * copies) + kept, database: Math.round(db * copies) };
         })
+        .map((u) => {
+          const a = c.apps.find((x) => x.name === u.app)!, kept = fileRoom().apps.find((x) => x.app === u.app)?.bytes ?? 0, runs = c.nodes.filter((n) => n.apps.includes(a.name)).map((n) => n.name);
+          const at = a.data!.secondCopy === "On" && a.data!.machines?.length ? a.data!.machines : runs.slice(0, 1), on = new Map(at.map((m) => [m, (u.files + u.database - kept) / at.length]));
+          if (kept) on.set(fileRoom().machine, (on.get(fileRoom().machine) ?? 0) + kept);
+          return { ...u, on: [...on].map(([machine, bytes]) => ({ machine, bytes: Math.round(bytes) })) };
+        })
         .sort((x, y) => y.files + y.database - (x.files + x.database));
-      return { measured: true, apps, leftovers: c.sample ? [] : leftovers, files: fileRoom() };
+      return { measured: true, apps, leftovers: c.sample ? [] : leftovers, files: fileRoom(), ...(!c.sample && c.nodes.some((n) => n.name === "m1") && { assistants: { on: [{ machine: "m1", bytes: 11 * 2 ** 30 }] } }) };
     }
     case "PUT storage/:name": {
       if (role !== "admin") throw new Refused(403, "admins only");

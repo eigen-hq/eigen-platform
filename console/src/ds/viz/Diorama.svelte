@@ -1,0 +1,111 @@
+<script lang="ts" module>
+  import type { IconName } from "@cell/ui/icons";
+  import type { Mark } from "../../lib/logos";
+  /** What stands on top of a part: a logo, a sign or a few letters. */
+  export type Top = { key: string; /** How large the part is, in pixels. */ size: number; mark?: Mark; icon?: IconName; text?: string; title?: string };
+</script>
+
+<script lang="ts" generics="D">
+  // The frame of a solid picture (E-1770): the canvas and what lies on its
+  // parts. Everything it shows stands in a list beside it too, for the
+  // keyboard and for who listens; here the mouse has a shortcut.
+  import { onMount, type Snippet } from "svelte";
+  import { letters } from "../../lib/appcolor";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { Look, Set } from "./diorama";
+
+  let { label, high, data, load, tops, hot = $bindable(""), lift, onpick, otherwise }: { /** What the picture says, in words. */ label: string; high: number; data: D; /** Brings what builds it: only then is 3D loaded. */ load: () => Promise<{ build: (d: D, c: Look) => Set }>; tops: Top[]; hot?: string; lift?: number; onpick?: (key: string) => void; /** Where this browser cannot draw in 3D. */ otherwise?: Snippet } = $props();
+
+  let cv = $state<HTMLCanvasElement>(), flat = $state(false);
+  const at: Record<string, HTMLElement | undefined> = $state({});
+  const now = $derived({ data, key: JSON.stringify(data), hot, lift });
+  let live: { kick(): void; stop(): void } | undefined;
+  $effect(() => (void now, void tops, live?.kick()));
+  onMount(() => {
+    let gone = false;
+    void Promise.all([import("./diorama"), load()]).then(
+      ([m, { build }]) => {
+        if (gone) return;
+        try {
+          live = m.diorama(cv!, () => now, build, (key, matrix, shown) => {
+            const el = at[key];
+            if (el) (el.style.transform = matrix), (el.style.opacity = String(shown));
+          });
+        } catch {
+          flat = true;
+        }
+      },
+      () => (flat = true),
+    );
+    return () => ((gone = true), live?.stop());
+  });
+  const initials = (s: string) => letters(s).split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase();
+</script>
+
+{#if !flat}
+  <div class="dio" role="img" aria-label={label} style:height="{high}px">
+    <div class="in">
+    <canvas bind:this={cv}></canvas>
+    {#each tops as t (t.key)}
+      {@const s = Math.min(t.size, 64)}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <span bind:this={at[t.key]} class="top" class:go={onpick} style:width="{t.size}px" style:height="{t.size}px" style:margin="{-t.size / 2}px 0 0 {-t.size / 2}px" style:--s="{s}px" onpointerenter={() => (hot = t.key)} onpointerleave={() => (hot = "")} onclick={() => onpick?.(t.key)}>
+        {#if s < 13}<!-- too narrow to write on -->
+        {:else if t.icon}<Icon name={t.icon} size={Math.round(s * 0.5)} />
+        {:else if t.text}<b data-i={t.text}></b>
+        {:else if t.mark && "url" in t.mark}<img src={t.mark.url} alt="" draggable="false" />
+        {:else if t.mark && "path" in t.mark}<svg viewBox="0 0 24 24"><path d={t.mark.path} /></svg>
+        {:else if t.title}<b data-i={initials(t.title)}></b>{/if}
+      </span>
+    {/each}
+    </div>
+  </div>
+{:else}{@render otherwise?.()}{/if}
+
+<style>
+  .dio {
+    position: relative;
+  }
+  /* Its light may fall a little over the edge, and fades out there. */
+  .in {
+    position: absolute;
+    inset: 0 -20px;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+    pointer-events: none;
+  }
+  .top {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    color: var(--white);
+    border-radius: 50%;
+    backface-visibility: hidden;
+  }
+  .go:hover {
+    cursor: pointer;
+  }
+  .top > svg {
+    width: calc(var(--s) * 0.5);
+    height: calc(var(--s) * 0.5);
+    fill: currentColor;
+  }
+  .top > img {
+    width: calc(var(--s) * 0.58);
+    height: calc(var(--s) * 0.58);
+    object-fit: contain;
+  }
+  .top > b {
+    font-size: calc(var(--s) * 0.34);
+    font-weight: 700;
+    line-height: 1;
+  }
+</style>

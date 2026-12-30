@@ -85,7 +85,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
     const p = { name: a.name };
     out.push({
       id: `alert:${a.name}`, kind: "alert", title: `${a.title}: ${a.text.short}`, why: `${a.state === "left" ? "The app was removed, and its data is still in the cell. " : ""}${a.text.why}`, app: a.app, by: { kind: "operator", name: "Sensor" }, at: a.lastAt ?? new Date().toISOString(), open: { operation: "getAlert", params: p },
-      actions: [a.state === "left" ? act("delete", "Delete its data", "removeLeftover", { name: a.app }) : act("malicious", "Disconnect it", "decideAlert", p, { verdict: "malicious" }), act("harmless", "It is harmless", "decideAlert", p, { verdict: "harmless" })],
+      actions: [...(a.state === "cut" ? [] : [a.state === "left" ? act("delete", "Delete its data", "removeLeftover", { name: a.app }) : act("malicious", "Disconnect it", "decideAlert", p, { verdict: "malicious" })]), act("harmless", "It is harmless", "decideAlert", p, { verdict: "harmless" })],
     });
   }
   for (const h of held) {

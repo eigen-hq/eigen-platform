@@ -26,9 +26,9 @@ export function housed(dbs: Db[], apps: Pick<App, "name" | "spec" | "data">[], c
   const house = (m: string) => at.get(m) ?? at.set(m, { machine: m, second: [], dbs: [] }).get(m)!;
   for (const db of dbs) {
     const a = apps.find((x) => x.name === db.app), on = a?.data?.machines ?? [];
-    // It runs where its app does; the other machine that holds it has the second copy.
+    // The cell says where it runs; else it is where its app is. The other machine that holds it has the second copy.
     const runs = nodes.filter((n) => n.apps.includes(db.app)).map((n) => n.name);
-    const home = on.find((m) => runs.includes(m)) ?? on[0] ?? runs[0] ?? (nodes.length === 1 ? nodes[0]!.name : "");
+    const home = db.machine ?? on.find((m) => runs.includes(m)) ?? on[0] ?? runs[0] ?? (nodes.length === 1 ? nodes[0]!.name : "");
     house(home).dbs.push({ db, room: Math.max(bytes(db.room), db.size ?? 0), users: [...(alone(a) ? [] : [db.app]), ...sharing(db.app, apps)], tools: clients.filter((c) => c.app === db.app) });
     if (a?.data?.secondCopy === "On") for (const m of on.filter((x) => x !== home)) house(m).second.push(db.app);
   }
