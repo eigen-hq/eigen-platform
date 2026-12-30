@@ -485,7 +485,8 @@ ui_start() {
   # and the commands it runs keep the default.
   trap '' HUP
   trap : PIPE
-  exec 3>&1 >>"$CELL_UI_LOG" 2>&1
+  ui_open
+  exec >>"$CELL_UI_LOG" 2>&1
   ui_fd=3 ui_efd=3
   printf '\n===== %s %s\n' "$(date -u +%FT%TZ)" "$0"
   set -E
@@ -504,6 +505,20 @@ ui_start() {
     [ "$TERM" = linux ] || ui '\033[22;2t'
   fi
 }
+
+# ui_open makes fd 3 the terminal, or what stands for it. A line that broke takes
+# nothing any more, and nobody says so for a quarter of an hour (SSH), or ever
+# (sudo-rs, whose own terminal lies between): a write that waits for it would
+# hold up the whole installation. So the terminal is opened once more, and what
+# it does not take is lost. watch.sh shows it to whoever comes back.
+ui_open() {
+  if [ -n "$ui_tty" ] && { exec 3>/proc/self/fd/1; } 2>/dev/null &&
+    perl -MFcntl -e 'fcntl(STDOUT, F_SETFL, O_WRONLY | O_NONBLOCK) or exit 1' >&3; then return 0; fi
+  exec 3>&1
+}
+# ui_calm waits, 10 seconds at most, until the terminal took what it has: before
+# lines that must not get lost.
+ui_calm() { [ -z "$ui_tty" ] || perl -e 'my $w = ""; vec($w, 1, 1) = 1; select(undef, $w, undef, 10)' >&"$ui_fd" || true; }
 
 # ui_tick <pid> redraws what moves while <pid> runs.
 ui_tick() {

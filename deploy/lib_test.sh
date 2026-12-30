@@ -2171,6 +2171,22 @@ check "a program hears every step at once, and the link with the end" \
       source "$1"; ui_start "$2"; step "First \"one\""; step Second; step_end; ui_json_link=https://console.cell.example.com/welcome#x; report ready' _ "$here/ui.sh" "$tmp/run.log" 2>/dev/null |
       python3 -c 'import json, sys
 for l in sys.stdin: r = json.loads(l); print(r["state"], r.get("link"))' | paste -sd'|')|$(grep -c 'welcome#' "$tmp/result.json" "$tmp/run.log" | awk -F: '{n += $2} END {print n}')"
+# A line that broke (E-1871): the terminal takes nothing any more, and nobody says so.
+check "a terminal that takes nothing holds nothing up" "ended 0" "$(python3 - "$here/ui.sh" "$tmp/stuck.log" <<'EOF'
+import os, pty, sys, time
+pid, _ = pty.fork()
+if pid == 0:
+    os.environ.update(TERM="xterm-256color", CELL_STEP_FILE="", CELL_UI_LOG="", CELL_RESULT_FILE="")
+    os.environ.pop("NO_COLOR", None)
+    os.execvp("bash", ["bash", "-c", 'source "$1"; ui_start "$2"; for i in {1..3000}; do ui "%0100d\\n" "$i"; done; step First; step_end', "_", *sys.argv[1:]])
+for _ in range(300):
+    done, status = os.waitpid(pid, os.WNOHANG)
+    if done: print("ended", os.waitstatus_to_exitcode(status)); break
+    time.sleep(0.1)
+else:
+    os.kill(pid, 9); print("hangs")
+EOF
+)"
 check "the result is root's alone" 600 "$(stat -c %a "$tmp/result.json" 2>/dev/null || stat -f %Lp "$tmp/result.json")"
 
 # company (E-544, E-1130) makes the place for the company's name and language
