@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"testing"
 
@@ -11,6 +12,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -67,9 +69,9 @@ func TestSpreadByUse(t *testing.T) {
 func TestRestElsewhere(t *testing.T) {
 	ctx := context.Background()
 	for what, c := range map[string]struct {
-		busy, unseen, full, moves bool
+		busy, unseen, full, trusted, moves bool
 	}{
-		"rests": {moves: true}, "works": {busy: true}, "is new": {unseen: true}, "no room elsewhere": {full: true},
+		"rests": {moves: true}, "works": {busy: true}, "is new": {unseen: true}, "no room elsewhere": {full: true}, "may not run elsewhere": {trusted: true},
 	} {
 		cl := fakeClient()
 		for i, name := range []string{"n1", "n2"} {
@@ -80,6 +82,20 @@ func TestRestElsewhere(t *testing.T) {
 				n.Status.Allocatable = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("64Mi")}
 			}
 			if err := cl.Create(ctx, n); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := cl.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-lena"}, Spec: cellv1.AppSpec{Owner: "lena"}}); err != nil {
+			t.Fatal(err)
+		}
+		if c.trusted {
+			var n cell.Machine
+			n.Trusted = true
+			raw, err := json.Marshal(n)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := cl.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesConfig}, Data: map[string]string{"n2": string(raw)}}); err != nil {
 				t.Fatal(err)
 			}
 		}
