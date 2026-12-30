@@ -14,7 +14,8 @@
 # With ELSEWHERE=true they sit at a laptop and name the server (E-1871): first
 # with its password, then with their key, and the line between the two breaks in
 # the middle of the installation. The laptop is a network of its own on this
-# machine, with SSH as the only way over.
+# machine, with SSH as the only way over; the command from the
+# website needs the internet there too.
 #
 # <image> is the platform image of this commit, by digest. With PUBLISHED=true
 # it is the command from the website instead, with the newest release out there,
@@ -54,6 +55,17 @@ if [ "${ELSEWHERE:-}" = true ]; then
   ip -n laptop link set lo up
   ip -n laptop link set line up
   ip -n laptop route add default via 10.99.0.1
+  if [ "${PUBLISHED:-}" = true ]; then
+    # The command comes from the website, so the laptop needs the internet.
+    # Its own names: the machine's resolver listens on an address of its own.
+    sysctl -qw net.ipv4.ip_forward=1
+    iptables -t nat -I POSTROUTING -s 10.99.0.0/24 ! -o cell-laptop -j MASQUERADE
+    iptables -I FORWARD -i cell-laptop -j ACCEPT
+    iptables -I FORWARD -o cell-laptop -j ACCEPT
+    mkdir -p /etc/netns/laptop
+    cp /run/systemd/resolve/resolv.conf /etc/netns/laptop/resolv.conf
+    "${laptop[@]}" curl -fsSL --max-time 60 -o /dev/null "$command" || fail "the laptop of this test does not reach $command"
+  fi
 
   log "a script that says too little changes nothing and says all it needs"
   rc=0
