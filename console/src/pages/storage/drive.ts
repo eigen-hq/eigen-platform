@@ -85,7 +85,7 @@ export function drive(el: HTMLCanvasElement, get: () => Drive, place: (i: number
     const few = d.plan.tiles.map((x) => x.of);
     blocks.forEach((b, i) => {
       b.wait -= dt;
-      const to = d.hot && (b.key === d.hot || few[i]?.includes(d.hot.slice(d.hot.indexOf(":") + 1))) ? 13 : 0;
+      const to = d.hot && (b.key === d.hot || few[i]?.includes(d.hot)) ? 13 : 0;
       if (!live) b.y = to;
       else if (b.wait <= 0 && (Math.abs(b.y - to) > 0.02 || Math.abs(b.v) > 0.02)) {
         b.v += ((to - b.y) * 190 - b.v * 21) * dt;
