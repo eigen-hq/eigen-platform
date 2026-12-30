@@ -682,6 +682,7 @@ getApp.appTools[].groups[] string
 getApp.appTools[].here boolean
 getApp.appTools[].title string
 getApp.appTools[].tools boolean
+getApp.assistant boolean
 getApp.catalog.newer boolean
 getApp.catalog.version string
 getApp.certificate.message string
@@ -1299,6 +1300,7 @@ listApps[].appTools[].groups[] string
 listApps[].appTools[].here boolean
 listApps[].appTools[].title string
 listApps[].appTools[].tools boolean
+listApps[].assistant boolean
 listApps[].catalog.newer boolean
 listApps[].catalog.version string
 listApps[].certificate.message string

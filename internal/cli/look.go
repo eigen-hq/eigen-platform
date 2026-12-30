@@ -309,17 +309,35 @@ func (a *app) table(head []string, rows [][]cell) {
 		}
 	}
 	wide := make([]int, len(head))
-	for i, h := range head {
-		wide[i] = width(h)
-		for _, r := range rows {
-			wide[i] = max(wide[i], width(r[i].said))
+	measure := func() bool {
+		for i, h := range head {
+			wide[i] = width(h)
+			for _, r := range rows {
+				wide[i] = max(wide[i], width(r[i].said))
+			}
 		}
+		return sum(wide)+2*(len(wide)-1) > a.width
 	}
-	// Too wide: the widest columns give way, the first (what one types) last.
-	for sum(wide)+2*len(wide) > a.width {
+	if measure() { // no room to draw: the number alone says it too
+		for _, r := range rows {
+			for i, c := range r {
+				if escapes.MatchString(c.said) {
+					r[i].said = c.raw
+				}
+			}
+		}
+		measure()
+	}
+	// Too wide: the widest columns give way, never the first (what one types)
+	// and never how something stands.
+	holds := make([]bool, len(head))
+	for i := range head {
+		holds[i] = i == 0 || slices.ContainsFunc(rows, func(r []cell) bool { return slices.Contains([]style{good, bad, care, hue}, r[i].style) })
+	}
+	for sum(wide)+2*(len(wide)-1) > a.width {
 		at := 0
 		for i := 1; i < len(wide); i++ {
-			if wide[i] > 8 && (at == 0 || wide[i] > wide[at]) {
+			if !holds[i] && wide[i] > 8 && (at == 0 || wide[i] > wide[at]) {
 				at = i
 			}
 		}
