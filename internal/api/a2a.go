@@ -819,3 +819,4 @@ func (s *Server) a2aList(ctx context.Context, c *Caller, agent string, raw json.
 	}
 	return map[string]any{"tasks": page, "nextPageToken": next, "pageSize": p.PageSize, "totalSize": len(all)}, nil
 }
+// measuring check, taken back in the next commit
