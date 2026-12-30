@@ -8,9 +8,13 @@ on:
   schedule:
     - cron: '47 1 * * 0'
   workflow_dispatch:
+    inputs:
+      from:
+        description: A run of the last day whose old server passed; only the new one runs then
   pull_request:
     paths: [internal/controller/moveout.go, test/move.sh, .github/workflows/move-test.yml]
 permissions:
+  actions: read
   contents: read
   packages: write
 concurrency:
@@ -18,6 +22,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   old:
+    if: ${{ !inputs.from }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     outputs:
@@ -43,20 +48,25 @@ jobs:
         run: sudo tail -n 200 /var/log/cell-install.log || true
   new:
     needs: old
+    if: ${{ !cancelled() && (needs.old.result == 'success' || inputs.from) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: A bare machine
+        id: machine
         uses: ./.github/actions/cell-machine
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           image: ${{ needs.old.outputs.image }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: {name: moving}
+        with:
+          name: moving
+          run-id: ${{ inputs.from || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: The new server
         env:
-          IMAGE: ${{ needs.old.outputs.image }}
+          IMAGE: ${{ steps.machine.outputs.image }}
         run: |
           sudo tar -xf moving.tar
           rm moving.tar

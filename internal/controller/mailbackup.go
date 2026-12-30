@@ -242,7 +242,8 @@ func (m *MailBackup) bringBack(ctx context.Context, t *backupTarget) (string, er
 		ObjectMeta: metav1.ObjectMeta{Name: name},
 		Spec: cellv1.ChangeRequestSpec{App: cell.MailBackupKey, Action: actionRestore, Risk: "low", Backup: cell.NewestMailCopy,
 			Reason:    "bring the mailboxes of the lost cell back",
-			Requester: cellv1.Requester{Kind: "Operator", Name: "mail"}},
+			Requester: cellv1.Requester{Kind: "Operator", Name: "mail"},
+			Approval:  cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyReturn, At: ptr(metav1.NewTime(now))}},
 	}))
 }
 
