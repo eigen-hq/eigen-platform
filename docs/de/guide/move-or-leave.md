@@ -31,7 +31,7 @@ Das kann Tage dauern, fang also früh an. Der Plan sagt, wie viel Arbeitsspeiche
 
 Stell am Tag davor die TTL der Einträge deiner Domain auf 300 Sekunden oder „5 Minuten“: Dann finden alle den neuen Server innerhalb von Minuten. Willst du vorher sehen, ob alles ankommt? Probe es unter einer Testadresse: `https://get.eigen-platform.com/docs/de/setup/try-first/`.
 
-Mit eigenem Mailserver: Setze beim Anbieter den Reverse DNS der neuen Adresse auf `mail.cloud.example.com` und lass ausgehende Mail auf Port 25 freigeben. Beides zieht nicht mit um, weil es zur Adresse gehört. So geht es: `https://get.eigen-platform.com/docs/de/setup/mail/`.
+Mit eigenem Mailserver: Setze beim Anbieter den Reverse DNS der neuen Adresse auf `mail.cloud.example.com` und lass ausgehende Mail auf Port 25 freigeben: Gib die Adresse im Plan ein, dann zeigen **Reverse DNS eintragen** und **Port 25 öffnen**, was du wo einträgst. Beides zieht nicht mit um, weil es zur Adresse gehört. So geht es: `https://get.eigen-platform.com/docs/de/setup/mail/`.
 
 ## Schritt 2: Die Seite für den neuen Server speichern
 
