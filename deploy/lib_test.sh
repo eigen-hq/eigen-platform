@@ -421,6 +421,10 @@ check "render takes the word while the variable is empty" "secret: {secretName: 
 check "render takes the variable once it is set" "secret: {secretName: cell-wildcard}" "$(CELL_SERVICE_TLS=cell-wildcard render w.yaml)"
 check "render fails on an unset variable with a word" "1" "$( (unset CELL_SERVICE_TLS; render w.yaml >/dev/null 2>&1) && echo 0 || echo 1)"
 
+# A script in a manifest writes ${NAME-}, which render leaves alone.
+check "every variable render looks for in the base is set by the installer" "" "$(perl -ne 'print "$1\n" while /\$\{([A-Z][A-Z0-9_]*)(?::-[^}]*)?\}/g' "$here"/base/*.yaml | sort -u |
+  while read -r v; do grep -qE "(^|[^A-Z_\$])$v=|export ([A-Z_0-9]+ )*$v( |\$)" "$here"/{bootstrap,lib,install,address}.sh "$here/versions.env" || echo "$v"; done)"
+
 export RETRY_ATTEMPTS=3 RETRY_DELAY=0
 succeed_on() { echo x >>"$tmp/attempts"; [ "$(wc -l <"$tmp/attempts")" -ge "$1" ]; }
 : >"$tmp/attempts"

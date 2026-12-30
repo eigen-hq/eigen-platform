@@ -128,9 +128,12 @@ data:
     set -eu
     export RCLONE_CONFIG_TARGET_NO_CHECK_BUCKET=true # a key that may make no bucket is enough
     mine=$(printf 'holder:%s' "$(cat /target/gatewayKey)" | sha256sum | cut -c1-16)
-    at="target:${HOLD_ROOT:-$(cat /target/root)}/apps/.holder"
     seen=/tmp/holder
-    [ -z "${HOLD_ROOT:-}" ] || { seen=/tmp/holder-elsewhere; rm -f "$seen"; }
+    if elsewhere=$(printenv HOLD_ROOT); then
+      seen=/tmp/holder-elsewhere
+      rm -f "$seen"
+    fi
+    at="target:${elsewhere:-$(cat /target/root)}/apps/.holder"
     look() { timeout 30 rclone "$@" --contimeout 10s --timeout 15s --retries 1 --low-level-retries 2; }
     exec 9>"$seen.lock"
     locked=1

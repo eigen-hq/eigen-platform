@@ -62,7 +62,8 @@ func TestLiveAnotherCellsBackups(t *testing.T) {
 			put("/target/rclone.conf", "[target]\n"+conf)
 			put("/target/root", root)
 			put("/target/gatewayKey", "gk")
-			in("", "mkdir -p /tmp/bkt-"+kind)
+			// Made through the storage: it remembers which buckets there are.
+			in("", "rclone mkdir target:bkt-"+kind, "RCLONE_CONFIG=/target/rclone.conf")
 			// writes puts a file of a database's archive there, as the gateway of
 			// the cell with this key does.
 			writes := func(key, app string) bool {
