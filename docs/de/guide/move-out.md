@@ -42,7 +42,7 @@ Wähle unter **Alles exportieren** neben **Jetzt exportieren** **Monatlich** ode
 
 Ein Hoster, oder wer die neue Plattform mit einer Einstellungsdatei installiert, kann die Schritte 2 bis 5 ihr selbst überlassen (`CELL_MOVE_IN`, siehe die Installationsanleitung).
 
-Richte danach deine DNS-Einträge auf die neue Plattform, wie es **Was nicht mitkommt** sagt. Den ganzen Umzug mit Plan, vom letzten Export bis zum Ende der alten Plattform, findest du in [Den Server wechseln oder ganz aufhören](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md).
+Richte danach deine DNS-Einträge auf die neue Plattform, wie es **Was nicht mitkommt** sagt. Auf einen neuen Server mit derselben Adresse ziehst du ohne Export um: Dann kommen auch Passwörter, Handys und selbst gebaute Apps mit ([Den Server wechseln oder ganz aufhören](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md)).
 
 Tipp: Du kannst auch im Fragefeld fragen, etwa „Ist unser letzter Export vollständig?“ Die Agenten lesen die Exporte und sagen dir, was darin ist.
 

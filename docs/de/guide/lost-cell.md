@@ -22,7 +22,7 @@ Kein Blatt, oder dein Hoster bewahrt die Backups auf? Ein Hoster stellt sie für
 
 Du brauchst das Backup-Ziel, das Cloud-Speicher (S3) sein muss, seinen Zugang und den Backup-Schlüssel ([Wie Backups deine Daten schützen](https://get.eigen-platform.com/docs/de/guide/how-backups.md)). Ohne den Schlüssel kann niemand die Backups lesen, und er lag nur im Notfallblatt, in der Plattform und dort, wo du ihn notiert hast.
 
-Läuft die alte Plattform noch, oder hat sie vor dem Verlust einen Export gemacht, zieh stattdessen um ([Alles mitnehmen oder zu einer anderen Plattform umziehen](https://get.eigen-platform.com/docs/de/guide/move-out.md)): Das bringt Personen, Einstellungen und jede App mit ihren Schlüsseln auf einmal.
+Läuft die alte Plattform noch, zieh stattdessen um ([Den Server wechseln oder ganz aufhören](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md)): Dann fehlt nichts aus den letzten Minuten.
 
 1. Installiere die neue Plattform mit dem Backup-Schlüssel der verlorenen (`CELL_BACKUP_PASSWORD`) und ihrem Ziel. Den Befehl zum Kopieren hat `https://get.eigen-platform.com/docs/de/setup/trouble/#der-server-ist-verloren`. Die Installation nimmt so nur Cloud-Speicher (S3). Bei Storage Box, Freigabe oder WebDAV kommen Personen und Einstellungen nur mit dem Notfallblatt zurück. Unter derselben Domain findet sie den Ordner der verlorenen am Schlüssel. Ist die Domain eine andere, oder hat der Ordner einen eigenen Namen oder heißt nur wie die Domain, nenne ihn mit `CELL_BACKUP_PREFIX`.
 2. Öffne Backups, `https://console.cloud.example.com/backups`, klicke auf **Etwas wiederherstellen**, wähle **Alles**, klicke auf **Umziehen oder hierher holen** und geh zu **Plattform hierher holen**. Innerhalb weniger Minuten nach dem Start stehen dort **Backups von** den Apps, **die hier nicht laufen**, mit dem neuesten Backup und der Größe. **Jedes Backup, nach App** zeigt die Backups jeder App mit Datum und Größe. **Erneut nachsehen** sieht sofort nach.
@@ -39,7 +39,7 @@ Auch die eigenen Aufzeichnungen der Plattform kommen zurück: die Gespräche mit
 
 Achtung: Nenne das Ziel schon bei der Installation (Schritt 1). Ein später unter Backups festgelegtes bringt die Apps zurück, nicht die Personen, Einstellungen und Aufzeichnungen: Installiere die Plattform dann noch einmal mit dem Ziel, solange niemand auf ihr arbeitet.
 
-Hinweis: Hatte die verlorene Plattform ihren eigenen Mailserver, wähle ihn unter Mail neu, weil der neue Server vielleicht noch keine Mails verschicken darf. Stell danach die Postfächer wieder her. Programme außerhalb der Plattform, die die Datenbank einer App lesen, bekommen einen neuen Zugang, weil die Adresse eine andere ist.
+Hatte die verlorene Plattform ihren eigenen Mailserver, kommen die Postfächer von selbst zurück, und er signiert wie bisher. Oft darf ein neuer Server noch keine Mails verschicken: Dann steht auf der Startseite, worum du seinen Anbieter bittest, und die Plattform beginnt von selbst, sobald er darf. Programme außerhalb der Plattform, die die Datenbank einer App lesen, bekommen einen neuen Zugang, weil die Adresse eine andere ist.
 
 Hinweis: Persönliche Apps kommen nicht mit, ihre Besitzer installieren sie selbst neu. Ein Backup aus der Zeit, bevor Backups Schlüssel enthielten, geht auch nicht: Nur die verlorene Plattform konnte es öffnen.
 

@@ -24,7 +24,7 @@ Danach geht es um drei Zugänge, die nur du hast. Jeder kann warten.
 
 **Du kommst von einem anderen Server mit Eigen**
 
-Klicke auf **Erst mal umsehen** und [hol alles herein](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md).
+Du hast den Code der alten eingegeben? Melde dich an wie bisher, alles kommt von selbst. Mit einem Export klickst du auf **Erst mal umsehen** und [holst alles herein](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md).
 
 **Mein Postfach lehnt das Passwort ab**
 

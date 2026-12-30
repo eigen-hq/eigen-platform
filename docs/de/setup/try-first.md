@@ -17,17 +17,17 @@ Unter einer Testadresse installieren, dich umsehen oder einen Umzug proben, dann
 
 Eigen läuft bei dir auf einem anderen Server, und du willst vor dem Umzug sehen, ob alles ankommt? Die alte Installation läuft dabei weiter.
 
-1. Öffne auf der alten Backups und klicke auf **Alles exportieren**, dann auf **Jetzt exportieren**. Fang nicht unter **Server wechseln** an: Dort wartet ankommende Mail ab dem Export.
+1. Öffne auf der alten Backups und klicke auf **Alles exportieren**, dann auf **Jetzt exportieren**. Klicke nicht auf **Umzug starten**: Das hält die alte an.
 2. Installiere auf dem neuen Server unter einer Testadresse, wie oben. Klicke auf **Erst mal umsehen** und richte weder Mail noch ein KI-Modell ein.
-3. Verbinde den Speicher und hol alles herein, wie in den [Schritten 5 und 6 des Umzugs](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md). Klicke **nicht** auf **Einladungen senden**.
+3. Verbinde den Speicher und hol alles herein, wie unter [Mit einem Export umziehen](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md). Klicke **nicht** auf **Einladungen senden**.
 4. Öffne deine Apps mit dem Konto, das du bei der Installation angelegt hast.
 
 > [!WARNING]
 > Holt eine App Bestellungen ab oder schickt etwas woandershin, passiert das jetzt doppelt. Pausiere sie auf ihrer Seite.
 
-**Wo sind die Postfächer?**
+**Wo sind Postfächer und Passwörter?**
 
-Sie bleiben bei einer Probe zurück, weil sie nur auf dieselbe Domain mitkommen.
+Sie bleiben bei einer Probe zurück, wie in Eigen gebaute Apps. Beim richtigen Umzug kommen sie mit.
 
 Sieht alles gut aus? Leere den neuen Server wie unten, dann [zieh richtig um](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md).
 

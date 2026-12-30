@@ -24,7 +24,7 @@ It then asks for three logins only you have. Each can wait.
 
 **You come from another server with Eigen**
 
-Press **Look around first** and [bring everything in](https://get.eigen-platform.com/docs/guide/move-or-leave.md).
+You entered the code of your old one? Sign in as before, everything comes by itself. With an export, press **Look around first** and [bring everything in](https://get.eigen-platform.com/docs/guide/move-or-leave.md).
 
 **My mailbox refuses the password**
 

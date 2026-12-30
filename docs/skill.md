@@ -5,7 +5,7 @@ description: Install Eigen, the open source platform that runs a company's apps,
 
 # Install Eigen on a server
 
-**Moving an existing installation, or ending one?** Stop here and follow https://get.eigen-platform.com/docs/guide/move-or-leave.md instead. Of this page, use only steps 1, 3, 4 and 5 for the new server, and not the text of step 6: with the usual account the old one would stay behind.
+**Moving an existing installation, or ending one?** Stop here and follow https://get.eigen-platform.com/docs/guide/move-or-leave.md instead. Of this page, use only steps 1, 3 and 4 to get the new server ready. DNS and the installation go as the page for the new server says, which the person downloads there.
 
 **Is the server of an existing installation dead or gone?** Do not install as below: a fresh start without the old backups loses the people and settings. Follow https://get.eigen-platform.com/docs/guide/lost-cell.md. With the emergency sheet the person types its code themselves, never into a chat; you watch `install.json` as in step 5.
 

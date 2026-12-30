@@ -144,7 +144,7 @@ From here on the cell runs itself. Nothing of the installation keeps an access t
 
 ### A company that brings its cell along
 
-The new cell can bring everything in from the old one while it installs (E-650). The company takes the final export on the old cell (Backups, **Move to a new server**); then the new machine starts with these settings beside the usual ones:
+The new cell can bring everything in from the old one while it installs (E-650). A company that installs the new server itself, with its own backup storage, needs none of this: the page from **Move to a new server** has the command and the code (E-1862). Otherwise the company takes the final export on the old cell (there, **Move with an export**); then the new machine starts with these settings beside the usual ones:
 
 | | |
 |---|---|
