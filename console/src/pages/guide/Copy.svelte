@@ -5,7 +5,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { toClipboard } from "../../lib/clipboard";
 
-  let { value, box = false, prose = false, label = "" }: { value: string; box?: boolean; /** Words to say to someone, not a command: read like text, the button below. */ prose?: boolean; label?: string } = $props();
+  let { value, box = false, prose = false, brief = false, label = "" }: { value: string; box?: boolean; /** Its button is a sign alone. */ brief?: boolean; /** Words to say to someone, not a command: read like text, the button below. */ prose?: boolean; label?: string } = $props();
   let copied = $state(false);
   let refused = $state(false);
   async function copy() {
@@ -24,7 +24,7 @@
   <span class="box" class:prose>
     {#if label}<span class="cap2">{label}</span>{/if}
     <code>{value}</code>
-    <button type="button" class="b" onclick={copy} aria-label="Copy {label || value}"><Icon name={copied ? "check" : "copy"} size={14} />{copied ? "Copied" : refused ? "Select it" : "Copy"}</button>
+    <button type="button" class="b" class:brief onclick={copy} aria-label="Copy {label || value}"><Icon name={copied ? "check" : "copy"} size={14} />{#if !brief}{copied ? "Copied" : refused ? "Select it" : "Copy"}{/if}</button>
   </span>
 {:else}<button type="button" class="chip" class:done={copied} onclick={copy} title={refused ? "Select it to copy" : "Copy"} aria-label="Copy {value}"><code>{value}</code><Icon name={copied ? "check" : "copy"} size={12} /></button>{/if}
 
@@ -91,6 +91,11 @@
     font-family: inherit;
     line-height: 1.5;
     text-wrap: pretty;
+  }
+  .box .brief {
+    width: var(--h-b);
+    padding: 0;
+    justify-content: center;
   }
   .box .b {
     height: var(--h-s);

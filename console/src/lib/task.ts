@@ -65,7 +65,9 @@ export function task(t: Task, title: string, about = true): string {
       return t.phase === "Succeeded" || t.letter ? "I looked after everything" : t.phase === "Failed" ? "I could not look after everything" : "I am looking after everything";
     case "ask": {
       const q = said(t.input ?? "").text.split("\n")[0] ?? "";
-      const short = q.length > 90 ? `${q.slice(0, 89)}…` : q;
+      // The first sentence is the title; what is still too long ends at a word.
+      const first = /^.{12,90}?[.?!](?=\s)/.exec(q)?.[0] ?? q;
+      const short = first.length > 90 ? `${first.slice(0, 89).replace(/\s+\S*$/, "")} …` : first;
       return t.app && about ? `About ${title}: ${short}` : short || "A question about the cell";
     }
   }

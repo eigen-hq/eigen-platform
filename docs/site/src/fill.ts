@@ -1,6 +1,7 @@
 /** What the pages have as examples, longest first. */
 const DOMAINS = ["cell.example.com", "cloud.example.com"];
 const ADDRESS = "203.0.113.10";
+const STAR = /\*\.(?:cell|cloud)(?![\w.-]*\w)/g;
 const KEYS = { domain: "docs-domain", address: "docs-address" } as const;
 export type Own = { domain: string; address: string };
 
@@ -26,7 +27,15 @@ export function keep(kind: keyof Own, value: string) {
     // A browser that keeps nothing: it holds for this page.
   }
 }
+/** The star as a form wants it that adds the domain by itself: `*.cell`, or `*` for a whole domain. */
+function star(domain: string): string {
+  const parts = domain.split(".");
+  // co.uk and the like: the name one buys has three parts.
+  const own = parts.length > 2 && parts.at(-1)!.length === 2 && /^(co|com|net|org|ac|gov|or|ne)$/.test(parts.at(-2)!) ? 3 : 2;
+  return ["*", ...parts.slice(0, -own)].join(".");
+}
 export function filled(text: string, is: Own): string {
+  if (is.domain) text = text.replace(STAR, star(is.domain));
   if (is.domain) for (const d of DOMAINS) text = text.replaceAll(d, is.domain);
   if (is.address) text = text.replaceAll(ADDRESS, is.address);
   return text;
@@ -41,7 +50,7 @@ export function fill(is: Own = own()) {
   if (!texts.size) {
     const walk = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode() as Text | null; n; n = walk.nextNode() as Text | null) {
-      if ([...DOMAINS, ADDRESS].some((e) => n!.data.includes(e))) texts.set(n, n.data);
+      if ([...DOMAINS, ADDRESS].some((e) => n!.data.includes(e)) || n.data.search(STAR) >= 0) texts.set(n, n.data);
     }
     for (const b of page.querySelectorAll<HTMLElement>("[data-code]")) copies.set(b, b.dataset.code!);
   }

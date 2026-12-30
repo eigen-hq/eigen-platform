@@ -6,7 +6,7 @@
   // a menu and the sheet takes the full width.
   import { untrack, type Snippet } from "svelte";
   import { fullName } from "../lib/api/auth";
-  import { api, signedIn } from "../lib/api/client";
+  import { signedIn } from "../lib/api/client";
   import { initials } from "../lib/team";
   import Icon from "@cell/ui/Icon.svelte";
   import { skip } from "@cell/ui/keyboard";
@@ -15,6 +15,7 @@
   import { strip } from "../ds/more";
   import { look } from "./look.svelte";
   import Aurora, { type Mood } from "./Aurora.svelte";
+  import Connecting from "./Connecting.svelte";
   import Dock from "./Dock.svelte";
   import { dots as marks, type Dot } from "./dots.svelte";
   import { areaOf, AREAS, asks, at, bar, placeOf, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
@@ -128,7 +129,7 @@
   }
   const tabOn = (t: Place) => at(t, path);
   $effect(() => {
-    ask.can = !guest && (role === "admin" || (asks(role) && ask.brain));
+    ask.can = !guest && (role === "admin" || asks(role));
   });
   // Said with the sign-in, and asked again on each page while there is none: it may have been set up meanwhile.
   let looked = false;
@@ -138,7 +139,7 @@
       looked = true;
       ask.brain = signedIn()?.agentReady ?? true;
       ask.duty = signedIn()?.onDuty ?? "";
-    } else if (!untrack(() => ask.brain)) void api.GET("/v0/whoami").then(({ data }) => data && ((ask.brain = !!data.agentReady), (ask.duty = data.onDuty ?? ""))).catch(() => {});
+    } else if (!untrack(() => ask.brain)) void ask.look();
   });
 </script>
 
@@ -216,6 +217,7 @@
 {:else if phone.current && !guest}
   <div class="alone"><TabBar {role} {path} {waits} marked={elsewhere} /></div>
 {/if}
+<Connecting />
 {#if search.open && SEARCH.page}<SEARCH.page {role} onclose={() => (search.open = false)} />{/if}
 {#if look.open && LOOK.page}<LOOK.page onclose={() => (look.open = false)} />{/if}
 

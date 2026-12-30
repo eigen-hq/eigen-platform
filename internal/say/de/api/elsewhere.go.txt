@@ -1,0 +1,117 @@
+There is no such step
+  Diesen Schritt gibt es nicht
+
+// {all}: address | mailbox | ports
+These are the ones there are: {~all}.
+  Es gibt diese: {all}.
+
+Take one of them.
+  Nimm einen davon.
+
+No app has the name {name}
+  Keine App hat den Namen {name}
+
+An app gets the name first, then its entry.
+  Erst bekommt eine App den Namen, dann kommt der Eintrag dazu.
+
+Give it to an app.
+  Gib ihn einer App.
+
+This address came with the platform. There is nothing to enter.
+  Diese Adresse kam mit der Plattform. Es gibt nichts einzutragen.
+
+Connect {name} to your server
+  {name} mit deinem Server verbinden
+
+The app cannot be opened under this name.
+  Unter diesem Namen lässt sich die App nicht öffnen.
+
+A browser
+  Ein Browser
+
+Where is {name}?
+  Wo ist {name}?
+
+There is one already. Change it instead of adding a second one.
+  Es gibt schon einen. Ändere ihn, statt einen zweiten hinzuzufügen.
+
+Enter this one last. From then on, mail to you arrives here and no longer at your mail provider.
+  Trage diesen zuletzt ein. Ab dann kommen Mails an dich hier an und nicht mehr bei deinem Mailanbieter.
+
+It is there.
+  Der Eintrag ist da.
+
+They are all there.
+  Alle Einträge sind da.
+
+Waiting for the entry.
+  Ich warte auf den Eintrag.
+
+Waiting for the entries.
+  Ich warte auf die Einträge.
+
+The internet did not answer. I look again.
+  Das Internet hat nicht geantwortet. Ich prüfe es noch einmal.
+
+Only its own mail server needs this.
+  Das braucht nur ein eigener Mailserver.
+
+An admin can set it up under Mail.
+  Ein Admin kann ihn unter „Mail“ einrichten.
+
+Who may send for you (SPF)
+  Wer für dich verschicken darf (SPF)
+
+The seal on your mail (DKIM)
+  Die Signatur auf deinen Mails (DKIM)
+
+What happens to forged mail (DMARC)
+  Was mit gefälschten Mails passiert (DMARC)
+
+The address of the mail server
+  Die Adresse des Mailservers
+
+Where mail to you goes (MX)
+  Wohin Mails an dich gehen (MX)
+
+Enter this one last, once the mail here has moved to this domain. Before that, mail to you would be refused.
+  Trage diesen zuletzt ein, wenn du hier auf diese Domain gewechselt hast. Vorher würden Mails an dich abgelehnt.
+
+IPv4 address
+  IPv4-Adresse
+
+IPv6 address
+  IPv6-Adresse
+
+The name is right now.
+  Der Name stimmt jetzt.
+
+Your server still carries its provider's name. That is why Gmail and Outlook often refuse your mail.
+  Dein Server trägt noch den Namen des Anbieters. Deshalb lehnen Gmail und Outlook deine Mails oft ab.
+
+Gmail, Outlook and others
+  Gmail, Outlook und andere
+
+Who is {address}?
+  Wer ist {address}?
+
+Protocol
+  Protokoll
+
+I can only try it once someone here has a mail address elsewhere.
+  Prüfen kann ich das erst, wenn jemand hier eine Mailadresse bei einem anderen Anbieter hat.
+
+Port 25 is open.
+  Port 25 ist offen.
+
+Waiting for port 25.
+  Ich warte auf Port 25.
+
+Every page and the certificates
+  Alle Seiten und die Zertifikate
+
+Calls
+  Anrufe
+
+Your devices in the company network
+  Eure Geräte im Firmennetz

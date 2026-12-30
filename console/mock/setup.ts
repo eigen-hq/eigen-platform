@@ -26,7 +26,7 @@ export function newCell(c: Cell, kind: string, me: string): void {
     backupTarget: { configured: false, prefix: c.backupTarget.prefix },
     mail: { configured: false, tls: false, own: false, ownServer: { ...c.mail.ownServer!, health: undefined, proven: false, asleep: true } },
     mailboxes: { ...c.mailboxes, mailboxes: [], shared: [], adminMail: { postmaster: [], abuse: [] } },
-    models: { ...c.models, providers: [], model: undefined, provider: undefined },
+    models: { ...c.models, configured: false, pending: undefined, providers: [], model: undefined, provider: undefined },
     modelsBudget: { ...c.modelsBudget, monthly: undefined, agents: {}, keys: {}, apps: {}, departments: {}, spent: { ...c.modelsBudget.spent, all: 0, knowledge: 0, agents: {}, keys: {}, apps: {}, people: {} } },
     modelsUsage: { ...c.modelsUsage, accounts: [] },
     health: { ...c.health, state: "ok", since: undefined, findings: [] },

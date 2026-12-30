@@ -46,6 +46,8 @@ type ownLimit struct {
 	Reached  bool    `json:"reached"`
 	// all: the budget for everything is used up, not this one.
 	all bool
+	// none: there is no AI to open to them.
+	none bool
 }
 
 func (s *Server) ownLimit(ctx context.Context, person string) (ownLimit, error) {
@@ -62,6 +64,7 @@ func (s *Server) ownLimit(ctx context.Context, person string) (ownLimit, error) 
 		out.Closed = "The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, on the AI page."
 		return out, nil
 	case !v.Configured:
+		out.none = true
 		out.Closed = "The cell has no AI model yet: an admin adds one on the AI page."
 		return out, nil
 	}
@@ -90,6 +93,8 @@ func (s *Server) ownModelsOpen(ctx context.Context, person string) error {
 	switch {
 	case err != nil:
 		return err
+	case l.none:
+		return noAI("Your own apps have no AI yet | The cell has no AI to answer with. | An admin connects one under AI (setModels)")
 	case l.Closed != "":
 		return errorf(http.StatusConflict, "Your own apps have no AI yet | %s", l.Closed)
 	case l.all:

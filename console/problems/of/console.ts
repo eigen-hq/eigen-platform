@@ -42,21 +42,21 @@ problem("P1", {
     expect(next, "every step of the setup is done").toBeTruthy();
     return { steps, next: next!.id };
   },
-  // Hetzner's own pages, as far as she needs them: an account (what she pays with is not asked), and the two keys.
+  // A storage company's own pages, as far as she needs them: an account (what she pays with is not asked), and the two keys.
   async arrive(page) {
-    await page.context().route("https://console.hetzner.com/**", async (route) => {
+    await page.context().route("https://cloudspeicher.example/**", async (route) => {
       const { pathname } = new URL(route.request().url());
       const go = (to: string, press: string) => `<form action="${to}"><button>${press}</button></form>`;
       const body = {
         "/project": `<h1>Projekt „Default“</h1><p>Server, Volumes, Object Storage</p>${go("/security", "Sicherheit")}`,
         "/security": `<h1>Sicherheit</h1><p>SSH-Keys, API-Tokens, Zertifikate</p>${go("/s3", "S3-Zugangsdaten")}`,
         "/s3": `<h1>S3-Zugangsdaten</h1><p>Noch keine Zugangsdaten.</p>${go("/keys", "S3-Zugangsdaten generieren")}`,
-        "/keys": "<h1>S3-Zugangsdaten</h1><p>Access Key<br><b>mueller-bau</b></p><p>Secret Key<br><b>the-right-key</b></p><p>Der Secret Key wird nur jetzt angezeigt.</p>",
+        "/keys": "<h1>S3-Zugangsdaten</h1><p>Access Key<br><b>mueller-bau</b></p><p>Secret Key<br><b>the-right-key</b></p><p>Endpoint<br><b>https://s3.cloudspeicher.example</b></p><p>Der Secret Key wird nur jetzt angezeigt.</p>",
       }[pathname] ?? `<h1>Anmelden</h1><p>Noch kein Konto? Gib deine Mailadresse und ein neues Passwort ein.</p><form action="/project"><input name="mail" placeholder="E-Mail"><br><input name="password" type="password" placeholder="Passwort"><br><button>Konto anlegen oder anmelden</button></form>`;
-      await route.fulfill({ contentType: "text/html", body: elsewhere("Hetzner Console", body) });
+      await route.fulfill({ contentType: "text/html", body: elsewhere("Cloudspeicher", body) });
     });
   },
-  knows: () => "Die Plattform ist seit heute da, eingerichtet hat noch niemand etwas. Ihr seid 15 Leute, teilt Pläne und Dateien, braucht einen Kalender und einen Platz für eure Passwörter.",
+  knows: () => "Die Plattform ist seit heute da, eingerichtet hat noch niemand etwas. Ihr seid 15 Leute, teilt Pläne und Dateien, braucht einen Kalender und einen Platz für eure Passwörter. Deine Firma hat ein Konto für Cloud-Speicher bei https://cloudspeicher.example.",
   async solved({ steps, next }) {
     const now = await steps();
     return now.find((s) => s.id === next)?.state === "done" || `the step ${next} is still open: ${JSON.stringify(now)}`;

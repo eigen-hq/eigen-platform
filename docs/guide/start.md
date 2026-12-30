@@ -7,11 +7,7 @@ icon: cell
 page: /setup
 ---
 
-The installation ends with a link. It asks who you are, makes an account in your name that runs the cell, and has you choose a password and link an authenticator app. If your host set the cell up, the invite in your mail does the same.
-
-Then the cell asks one question: "What does your company do?" Answer in a sentence, as you would tell a colleague, in English or German. The cell reads out of it which apps you need, shows them with the words that asked for them, and sets all of them up once you say yes. Below the apps it recommends what the cell itself can do beside them, such as checking files for malware, writing down what you say, or one search across your apps; switch each on or off. Sign-in, protection, updates and repairs come with every cell; you set up nothing for them.
-
-What it finds out by itself is on the same screen for you to correct: your company's name and where your mail is today, both from your mail address, and your time zone. Your mailboxes stay where they are until you want them here: Guide: Bring your company over from Microsoft 365 or Google Workspace.
+Open the link the installation ended with, or the invite in your mail. Make your account, and say in a sentence what your company does. The cell sets up what fits.
 
 1. Guide: Name your company. Correct the name if it is not quite yours; your apps carry it.
 2. Guide: Install an app. Leave out what you do not want, or press **Something else** to add more. It takes a few minutes, and you need not wait. What your machine has no room for says so, with **Add a machine** beside it: **Set up what fits** starts the rest now, and what waits starts by itself once there is room.
@@ -23,6 +19,14 @@ What it finds out by itself is on the same screen for you to correct: your compa
 Steps 3 to 5 are logins only you have. What your host took care of is not asked.
 
 Result: your people sign in to the apps they need, and the cell looks after itself.
+
+## What happens on the way
+
+The link asks who you are, makes an account in your name that runs the cell, and has you choose a password and link an authenticator app. If your host set the cell up, the invite in your mail does the same.
+
+Then it asks one question: "What does your company do?" Answer in a sentence, as you would tell a colleague, in English or German. The cell reads out of it which apps you need, shows them with the words that asked for them, and sets all of them up once you say yes. Below the apps it recommends what the cell itself can do beside them, such as checking files for malware, writing down what you say, or one search across your apps; switch each on or off. Sign-in, protection, updates and repairs come with every cell; you set up nothing for them.
+
+What it finds out by itself is on the same screen for you to correct: your company's name and where your mail is today, both from your mail address, and your time zone. Your mailboxes stay where they are until you want them here: Guide: Bring your company over from Microsoft 365 or Google Workspace.
 
 ## Not now
 

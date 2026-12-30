@@ -8,7 +8,6 @@
   import type { Duty } from "../../lib/duty";
   import { waiting, type RoomCheck } from "../../lib/fits";
   import { fetched } from "../../lib/fetching";
-  import { AI_SERVICES, ANTHROPIC } from "../../lib/keyhelp";
   import { isKey, KEYS, missing, type Key } from "../../lib/onboard";
   import { sizeOf } from "../../lib/room";
   import { WORDS } from "../../lib/setup";
@@ -80,7 +79,7 @@
     }
   }
   // Whoever goes for a login later need not be led back to it now.
-  const forget = (k: Key) => (k === "models" ? fetched(ANTHROPIC.id, ...AI_SERVICES.map((s) => s.id)) : k === "backups" && fetched("hetzner"));
+  const forget = (k: Key) => k === "backups" && fetched("storage");
   // The others that are still open: each wants a login from somewhere else, so whoever has no time for one has none for them (E-1520).
   const others = $derived(open.filter((k) => k !== at));
   const putAll = () => act("later", async () => {
@@ -100,7 +99,6 @@
   async function saveModel(body: S["ModelsRequest"]) {
     applied(await api.PUT("/v0/models", { body }));
     await setup.load();
-    forget("models");
     go(body.provider === "cell" ? "Your own AI downloads once. Then I can help." : `Thank you. I can think now, and you can ask me anything. ${body.monthly ? `I spend at most $${body.monthly} a month.` : "Nothing limits what I spend."}`, "models");
   }
   // Their own assistant came by for the first time, while they were here.
@@ -185,7 +183,6 @@
             </details>
           {/if}
         {/if}
-        {#if !step.found?.server && !on.mailStarts}<p class="tip"><Icon name="info" size={14} /><span>Your mail provider shows server and port under SMTP. <a class="lk" href="/guide/mail" target="_blank">Show me how ›</a></span></p>{/if}
       {/if}
       {#if failed}<Failure error={failed} doing="the first setup" onretry={() => need(at)} />{/if}
     </div>
@@ -202,7 +199,7 @@
       {:else}<button class="b big" disabled={!!busy} onclick={() => put("later")}>Later</button>{/if}
       {#if words.skip}<button class="lk" disabled={!!busy} onclick={() => put("skipped")}>{words.skip}</button>{/if}
     {/if}
-    {#if thinks && ask.can && isKey(at)}<button class="lk ask" onclick={() => ask.open("", `the setup question "${words.question}"`, false, words.question)}><Icon name="chat" size={14} />Ask me about this</button>{/if}
+    {#if isKey(at) && (thinks || at !== "models")}<button class="lk ask" onclick={() => ask.open("", `the setup question "${words.question}"`, false, words.question)}><Icon name="chat" size={14} />Ask me about this</button>{/if}
   </div>
   {#if step.state !== "done" && !(at === "backups" && checking) && !(at === "mail" && on.mailStarts)}<p class="note">{words.without}</p>{/if}
 {/if}
@@ -211,8 +208,7 @@
   .dsec {
     animation: rise 0.45s var(--ease) both;
   }
-  .ok,
-  .tip {
+  .ok {
     display: flex;
     align-items: flex-start;
     gap: 8px;
@@ -220,19 +216,12 @@
     font-size: var(--t-sm);
     line-height: 20px;
   }
-  .ok > :global(svg),
-  .tip > :global(svg) {
+  .ok > :global(svg) {
     flex: none;
     height: 20px;
   }
   .ok > :global(svg) {
     color: var(--ok);
-  }
-  .tip {
-    margin-top: var(--s4);
-    padding-top: var(--s4);
-    border-top: 1px solid var(--hl);
-    color: var(--mute);
   }
   details {
     margin-top: var(--s4);

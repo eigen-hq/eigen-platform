@@ -22,7 +22,15 @@ You have Eigen on another server and want to see whether everything arrives befo
 3. Connect the storage and bring everything in, as in [steps 5 and 6 of the move](../guide/move-or-leave.md). Do **not** press **Send the invites**.
 4. Open your apps with the account you made during the installation.
 
-Mailboxes stay behind in a rehearsal, because they only come to the same domain. Apps bring their keys: if one collects orders or posts something elsewhere, it now does so twice. Pause it on its page.
+> [!WARNING]
+> An app that collects orders or posts something elsewhere now does it twice. Pause it on its page.
+
+<details>
+<summary>Where are the mailboxes?</summary>
+
+They stay behind in a rehearsal, because they only come to the same domain.
+
+</details>
 
 Does it all look right? Empty the new server as below, then [move for real](../guide/move-or-leave.md).
 
@@ -40,6 +48,9 @@ Does it all look right? Empty the new server as below, then [move for real](../g
 4. Connect the same storage and [bring the export in](../guide/move-out.md). Make the first account with another mail address than in the test, or your old one stays behind.
 5. Delete the export from the storage. It is not encrypted.
 
-## How often you can start over
+<details>
+<summary>How often you can start over</summary>
 
 Let's Encrypt gives a domain 50 new certificates in 7 days, all its subdomains together, and the same name at most 5. Eigen needs about ten, and one more for each app. So with many apps, leave a week between the rehearsal and the move. If you reach the limit, the installation says from when on it works again.
+
+</details>

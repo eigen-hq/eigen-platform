@@ -115,7 +115,9 @@
     line-height: 1.35;
     color: var(--mute);
   }
+  /* In a sheet the link above floats; beside it a row had no room left. */
   ul {
+    clear: both;
     list-style: none;
     margin: var(--s3) 0 0;
     padding: 0;

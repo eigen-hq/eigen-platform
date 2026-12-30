@@ -1,7 +1,7 @@
 ---
 title: "Festlegen, was die Agenten dürfen"
 summary: "Pausiere einen Agenten, lass ihn vorher fragen oder ändere sein Modell, seine Anweisungen, seine Aufgaben und seine Tools."
-english: 1dce6ec5c176
+english: 4b7d0e445b22
 ---
 
 Jeder Agent der Plattform hat ein eigenes Konto mit genau den Rechten, die du ihm gibst, und die Plattform prüft jeden seiner Aufrufe. Du kannst einen Agenten pausieren, ihn vor jeder Änderung fragen lassen oder einschränken, was er tun darf.
@@ -14,7 +14,7 @@ Zwei Agenten bringt die Plattform mit. **Ops** findet heraus, warum eine App Auf
 
 Das hilft, wenn ein Agent sich falsch verhält, wenn du kein Geld mehr ausgeben willst oder während du seine Einstellungen änderst.
 
-1. Öffne die Seite des Agenten und klicke auf **Pausieren**.
+1. Öffne die Seite des Agenten und klicke unter **Wie ich arbeite** auf **Pausieren**.
 
 Ergebnis: Auf seiner Karte steht **Pausiert**. Er nimmt keine neue Aufgabe an, und seine laufenden warten. Nichts geht verloren. Mit **Fortsetzen** arbeitet er wieder.
 

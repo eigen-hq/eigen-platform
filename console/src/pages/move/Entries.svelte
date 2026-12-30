@@ -47,7 +47,7 @@
   <div class="act">
     {#if by !== "me"}<button type="button" class="b" onclick={() => (doer = "me")}>{open.length === 1 ? "Show me the entry" : "Show me the entries"}</button>{/if}
     {#if by !== "other"}<button type="button" class="b" onclick={() => (doer = "other")}>Somebody else does that for us</button>{/if}
-    {#if by === "me" && ask.can && ask.brain}<button type="button" class="b" onclick={() => ask.open(`I have never changed the entries of a domain. Where do I do that for ${m.domain}, and what exactly do I enter?`, `the entries of ${m.domain} for the move from ${m.title}`, true)}><Icon name="chat" size={14} />I have never done this</button>{/if}
+    {#if by === "me" && ask.can}<button type="button" class="b" onclick={() => ask.open(`I have never changed the entries of a domain. Where do I do that for ${m.domain}, and what exactly do I enter?`, `the entries of ${m.domain} for the move from ${m.title}`, true)}><Icon name="chat" size={14} />I have never done this</button>{/if}
   </div>
 {/if}
 

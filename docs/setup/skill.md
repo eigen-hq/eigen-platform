@@ -7,6 +7,8 @@ description: Install Eigen, the open source platform that runs a company's apps,
 
 **Moving an existing installation, or ending one?** Stop here and follow https://get.eigen-platform.com/docs/guide/move-or-leave.md instead. Of this page, use only steps 1, 3, 4 and 5 for the new server, and not the text of step 6: with the usual account the old one would stay behind.
 
+**Is the server of an existing installation dead or gone?** Do not install as below: a fresh start without the old backups loses the people and settings. Follow https://get.eigen-platform.com/docs/guide/lost-cell.md. With the emergency sheet the person types its code themselves, never into a chat; you watch `install.json` as in step 5.
+
 You work over SSH. The person makes the decisions and does what needs their accounts. In commands, replace `cell.example.com` with their domain and `203.0.113.10` with the server's IPv4 address.
 
 ## Rules
@@ -14,13 +16,13 @@ You work over SSH. The person makes the decisions and does what needs their acco
 - The server must be empty. If anything else runs on it (step 1), stop and ask. Never remove software or data to make room.
 - Never print or ask for passwords, keys or tokens. The person types them into the console.
 - The account link at the end is a secret: whoever opens it first owns the installation. Show it to the person only, never open it, never put it into a file, an issue or a log.
-- `cell-remove --purge` deletes all data for good. "Shut it down" is not yet a yes to that: say what goes for good and ask. Run `hostname -I` first and compare the address.
+- `cell-remove --purge` deletes all data for good. "Shut it down" is not yet a yes to that: say what goes for good and ask. Run `hostname; hostname -I` first and compare both with what the provider shows. No match, also behind NAT: stop.
 - Do not repair the installation by hand (kubectl edit, iptables, apt). Run the installer again: it goes on where it stopped.
 - The same failure three times: stop and show the person the step, the message and the last 20 log lines, without secrets.
 
 ## Ask first
 
-1. The server's IPv4 address, and the user for SSH (default `root`).
+1. The server's IPv4 address, and the user for SSH (default `root`). With another user, such as `ubuntu`, send each command as `ssh ubuntu@203.0.113.10 sudo bash -s <<'END'`, the command, `END`. On the first connection add `-o StrictHostKeyChecking=accept-new`.
 2. The domain. Recommend a part of theirs, such as `cell.example.com`: website and mail stay untouched. It cannot be changed later without moving to a new installation.
 3. Should Eigen host their mailboxes? If yes or later, do step 3 now, because opening the port can take days.
 
@@ -35,7 +37,7 @@ ssh root@203.0.113.10 '. /etc/os-release; echo "$ID $VERSION_ID"; uname -m; npro
 | `ubuntu 24.04` or `ubuntu 26.04` | Ask the person to reinstall the server with Ubuntu 26.04 or 24.04 |
 | `x86_64` | ARM is not supported yet. Another server is needed |
 | 2 cores or more, 4 recommended | Another size |
-| Memory 7 or more (8 GB), 15 recommended | Another size |
+| Memory 7 or more (8 GB), 15 recommended; 15 with mailboxes on the server | Another size |
 | 30G or more free (a 40 GB disk) | Another size |
 | Listening: only sshd and systemd-resolved | Something else runs there. Stop and ask |
 | No `INSTALLED` | Eigen is here already. The same command updates it. Ask what they want |
@@ -70,7 +72,7 @@ Closed, or not set yet: tell the person where to change it (https://get.eigen-pl
 
 ## 4. Firewall at the provider
 
-Incoming from anywhere: TCP 80, 443, 3478. UDP 3478, 41478, 49152-49407. For mailboxes also TCP 25, 465, 993. TCP 22 from the person's own address. Outgoing: everything. Never 6443 or 51820.
+Incoming from anywhere: TCP 80, 443, 3478. UDP 3478, 41478, 49152-49407. For mailboxes also TCP 25, 465, 993. Leave TCP 22 open too; close it to others only when the person confirms a fixed address and you connect from it. Outgoing: everything. Never 6443 or 51820.
 
 ## 5. Install
 
@@ -82,7 +84,7 @@ ssh root@203.0.113.10 'curl -fsSL https://get.eigen-platform.com -o /root/get.sh
 
 It answers `started` within seconds. Anything else: the download failed.
 
-Look every 30 seconds. No file after 2 minutes, or `updatedAt` unchanged for 15: read the last 20 lines of the log and run step 5 once more. After 60 minutes, stop and report.
+Look every 30 seconds. No file after 2 minutes, or `updatedAt` unchanged for 20 (it waits up to 15 for DNS): read the last 20 lines of the log and run step 5 once more. After 60 minutes, stop and report.
 
 ```bash
 ssh root@203.0.113.10 'cat /var/lib/cell/install.json'
@@ -113,12 +115,16 @@ Tell them:
 
 1. Open the link, create the account, link an authenticator app. It works for 7 days.
 2. Set the backup place and download the emergency sheet before real data goes in.
-3. With mailboxes: open Mail, **Address and sending**, **Use the cell's own**, then add SPF, DKIM and DMARC. Change MX only when everyone has a mailbox, and replace the old one: https://get.eigen-platform.com/docs/setup/first-day.md
+3. With mailboxes: open Mail, **Address and sending**, add SPF, DKIM and DMARC as listed there (extend an SPF record that exists), then press **Use the cell's own**. Addresses end in another domain than the installation, such as `@example.com`? Switch the mail domain first, or mail to it is refused (https://get.eigen-platform.com/docs/guide/mail-domain.md). Change MX last, when everyone has a mailbox, and replace the old one: https://get.eigen-platform.com/docs/setup/first-day.md
 
 Backup storage, with a storage box too, is set in the console: https://get.eigen-platform.com/docs/guide/backups.md (ask for "done", never for the password)
 
 ## Afterwards
 
 Work through the platform, not over SSH. The person connects you at `https://mcp.cell.example.com/mcp` (MCP with OAuth, they sign in in the browser): https://get.eigen-platform.com/docs/guide/assistant.md
+
+Connected, check before real data goes in: `getBackupTarget` (the place works, and `sheet` says the emergency sheet was downloaded and fits) and `listBackupGaps` (nothing is missing). Only then say that it is ready.
+
+Updates come by themselves at night, with the way back when one fails. Do not run the installer for them on a cell people work in: use **Update now** in the console.
 
 Every page of the docs: https://get.eigen-platform.com/docs/llms.txt

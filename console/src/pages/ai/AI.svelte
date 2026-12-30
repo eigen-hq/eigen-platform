@@ -193,8 +193,7 @@
       // It refuses the key, the account or the model: only a person ends that (E-1055).
       ...d.models.providers.flatMap((x): Offer[] => {
         if (!x.refused) return [];
-        const credit = x.refused.reason === "credit" ? serviceOf(x)?.credit : undefined;
-        return [{ key: `refused/${x.name}/${x.refused.since}`, say: `${host(x)} refuses us.`, why: x.refused.detail, ...(credit ? { yes: "Add credit there", href: credit } : { yes: x.refused.reason === "refused" ? "Enter a new key" : x.refused.reason === "unknown" ? "Choose another model" : "View", open: () => ((fix = x.name), (deeper = "brains")) }) }];
+        return [{ key: `refused/${x.name}/${x.refused.since}`, say: `${host(x)} refuses us.`, why: x.refused.detail, ...({ yes: x.refused.reason === "refused" ? "Enter a new key" : x.refused.reason === "unknown" ? "Choose another model" : "View", open: () => ((fix = x.name), (deeper = "brains")) }) }];
       }),
       (over || reached) && { key: `raise/${enough}`, say: reached ? "Shall we go on working?" : `The budget ends around ${until || "the last days"}.`, why: `${name} needs about ${money(m.end ?? m.now)}.`, yes: `Raise it to ${money(enough)}`, run: toBudget(enough, `Done. We may spend up to ${money(enough)} a month.`) },
 // An app's unusual use opens an agent's task by itself (E-589); into a key from outside the cell cannot see, so a limit holds it.

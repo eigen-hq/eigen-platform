@@ -20,3 +20,5 @@ console/playwright-report
 console/src/lib/api/schema.d.ts
 **/*_test.go
 **/testdata
+# What the console is built with (E-1880).
+!internal/elsewhere/testdata/steps.json

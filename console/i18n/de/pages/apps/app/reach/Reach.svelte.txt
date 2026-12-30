@@ -61,6 +61,15 @@ Change in words ›
 Take away
   Entfernen
 
+What it reaches ›
+  Was sie erreicht ›
+
+Only to some servers
+  Nur zu bestimmten Servern
+
+Never to somewhere
+  Nie zu bestimmten Zielen
+
 Access rules
   Zugriffsregeln
 
@@ -100,20 +109,26 @@ trying rules for who gets in to {s.title}
 Cancel
   Verwerfen
 
-Test access
-  Zugriff testen
-
-What it lets through
-  Was sie durchlässt
-
-Say it: only from Germany and our office, the API only for our partner
-  Sag es einfach: nur aus Deutschland und unserem Büro, die API nur für unseren Partner
+Only from Germany and our office
+  Nur aus Deutschland und unserem Büro
 
 Say who may get in
   Lege fest, wer Zugriff hat
 
 Work it out
   Regeln daraus machen
+
+Test access
+  Zugriff testen
+
+pick who, from where
+  Person und Ort wählen
+
+What it lets through
+  Was sie durchlässt
+
+[plural] rule
+  Regel|Regeln
 
 No rules of its own
   Keine eigenen Regeln
@@ -127,17 +142,11 @@ To the internet, as it needs
 Nowhere outside the cell
   Nur innerhalb der Plattform
 
-What it reaches ›
-  Was sie erreicht ›
-
-Only to some servers
-  Nur zu bestimmten Servern
-
-Never to somewhere
-  Nie zu bestimmten Zielen
-
 If it gets too much
   Wenn es zu viel wird
+
+switched off
+  ausgeschaltet
 
 As the cell holds it
   So steht es in der Plattform

@@ -34,18 +34,19 @@ The machine is too small for everything Anna wants.
 
 ### A4 The AI gets its key
 
-Anna connects an AI provider, first with a wrong key, then with one of an account without credit, then with the right one.
+Anna asks the agent something before there is an AI. Then she connects a provider, first with a wrong key, then with one of an account without credit, then with the right one.
 
 - The wrong key is refused, with the reason in plain words, and nothing is saved.
 - A key of an account without credit is refused too, and she reads that credit is missing and where to add it.
 - The right one is tried with a real question.
 - It gets a spending limit by itself.
+- What she asked the agent before there was an AI waited, and is answered now.
 
 ### A5 The backups get a place
 
 Anna says where the copies of the company's data go.
 
-- She reads which place to take, what it costs and where its two keys are.
+- She reads which place to take, and at any company what to look for and what to bring back.
 - A wrong password is named as the cause.
 - With the right one the cell makes its folder there, checks it and says when the first backup comes.
 - The emergency sheet is offered.

@@ -58,6 +58,21 @@ ${name(down)} are down.
 Open it to see why.
   Öffne sie, um zu sehen, warum.
 
+${title(hung[0]!)} needs a look.
+  ${title(hung[0]!)} braucht einen Blick.
+
+${hung.length} apps need a look.
+  ${hung.length} Apps brauchen einen Blick.
+
+They still run.
+  Sie laufen weiter.
+
+A part of it is missing; it still runs.
+  Ein Teil fehlt. Die App läuft weiter.
+
+A change did not go through; it still runs.
+  Eine Änderung hat nicht geklappt. Die App läuft weiter.
+
 ${name(coming)} ${coming.length === 1 ? "is" : "are"} on the way.
   ${name(coming)} ${coming.length === 1 ? "ist" : "sind"} unterwegs.
 

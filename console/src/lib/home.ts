@@ -47,7 +47,7 @@ export const isDown = (a: App) => a.phase === "NeedsAttention" && !isUp(a) && !w
 export const stuck = (a: App) => a.phase === "NeedsAttention" && !isDown(a) && !waitsForCert(a);
 
 /** Runs, but a part of it is missing for long, such as its mail (E-1258). */
-const lacks = (a: App) => a.conditions.some((c) => c.type === "PartsReady" && c.status === "False");
+export const lacks = (a: App) => a.conditions.some((c) => c.type === "PartsReady" && c.status === "False");
 
 /** Down before it ever ran: a new app whose start failed. Nobody lost anything
  * that worked. */

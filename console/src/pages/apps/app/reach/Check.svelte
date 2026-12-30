@@ -73,9 +73,7 @@
 
 <style>
   .ck {
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    padding: var(--s4);
+    padding-top: 4px;
   }
   .q {
     margin: 0;
@@ -86,16 +84,12 @@
   }
   select {
     max-width: 100%;
-    field-sizing: content;
-    height: 32px;
-    padding: 0 8px;
+    height: 34px;
     border: 0;
-    border-radius: var(--r-sm);
-    background: var(--surface);
+    border-radius: var(--r-pill);
+    background: color-mix(in oklab, var(--ink) 7%, transparent);
     font-weight: 600;
-    cursor: pointer;
-    text-overflow: ellipsis;
-    box-shadow: inset 0 0 0 1px var(--edge);
+    line-height: 1.3;
   }
   .walk {
     position: relative;
@@ -144,7 +138,7 @@
     place-items: center;
     background: var(--ink);
     color: var(--bg-page);
-    box-shadow: 0 0 0 4px var(--bg-page);
+    box-shadow: 0 0 0 4px var(--raised);
   }
   .out .me {
     --to: calc(50% - 52px);

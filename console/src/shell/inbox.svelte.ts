@@ -96,6 +96,7 @@ export function whole(i: Item): string {
     case "breach":
       return `/privacy/cases/${e(i.id.split(":")[1] ?? "")}`;
     case "budget":
+    case "ai":
       return "/ai";
     default:
       return p.name ? `/agents/${e(p.name)}` : "/agents";

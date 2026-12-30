@@ -9,7 +9,7 @@ page: /
 
 You do not need to know whom to call. The agent in the bottom right corner of the console is there for everyone who works in the company, not only for the people who run its IT. Say what is wrong or what you need, as you would to a colleague. A vague sentence is enough: it asks back once if it has to.
 
-Before you start: sign in at `https://console.{{domain}}` with your usual account. The agents need a model, which an admin connects once (Guide: Choose the AI models); until then the agent is not there.
+Before you start: sign in at `https://console.{{domain}}` with your usual account. The agents need a model, which an admin connects once (Guide: Choose the AI models); until then your question waits, the admins hear that somebody needs an answer, and it comes by itself once there is one.
 
 ## Ask
 
@@ -37,7 +37,7 @@ Result: the people who look after your IT get a mail with your question, what th
 - "I am still on what you asked before": the agent works on three things for you already. Wait until one is done, or write to it there.
 - "I cannot reach anyone from here yet": the people who look after your IT have no mail address in the cell. Tell them in person; they find your conversation under Agents, unless it is yours alone.
 - It says that an app is there but not open to you: ask it for access. It sends the question to an admin, and you hear the answer (Guide: Decide what staff ask for).
-- The agent is not in the corner: no AI model is connected yet, or it does not answer. Tell an admin.
+- It says that no AI is connected yet: leave the question there. The admins know that somebody waits, and the answer comes in the same conversation and by mail. **Withdraw the question** takes it back.
 
 ## Details
 

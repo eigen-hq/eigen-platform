@@ -67,41 +67,17 @@ Try another place
 Set a target
   Ziel wählen
 
-Hetzner
-  =
+I recommend cloud storage
+  Ich empfehle Cloud-Speicher
 
-I recommend cloud storage at Hetzner
-  Ich empfehle Cloud-Speicher bei Hetzner
-
-A German company, away from this server. You pay {STORAGE_PRICE} a month there, which is enough for most.
-  Eine deutsche Firma, und die Kopien liegen nicht auf diesem Server. Du zahlst dort {STORAGE_PRICE} im Monat, das reicht für die meisten.
+It lies away from this server, so a broken server takes no backup with it. You pay the company you choose, by the month.
+  Er liegt nicht auf diesem Server. Geht der kaputt, bleiben die Backups. Du bezahlst monatlich bei der Firma, die du auswählst.
 
 Where do you have room?
   Wo hast du Platz?
 
-Hetzner Object Storage
-  =
-
-Another service
-  Anderer Dienst
-
-Hetzner Storage Box
-  =
-
-Another SFTP server
-  Anderer SFTP-Server
-
-Storage Box user
-  Benutzer der Storage Box
-
-22, as delivered
-  22, wie geliefert
-
-23, with SSH support on
-  23, mit SSH-Zugang
-
-sftp://{storageBoxHost(form.user.trim() || "u123456")}:{form.boxPort}
-  =
+Show me how to get these
+  Zeig mir, wie ich das bekomme
 
 Host
   =
@@ -121,8 +97,8 @@ SSH key
 Private key, without a passphrase
   Privater Schlüssel, ohne Passphrase
 
-Its public key must be on the server first{form.server === "storagebox" ? `, in the Storage Box's authorized keys in ${form.boxPort === "22" ? "RFC4716" : "OpenSSH"} format; install-ssh-key writes both` : ""}.
-  Sein öffentlicher Schlüssel muss vorher auf dem Server liegen{form.server === "storagebox" ? `, und zwar in den „authorized keys“ der Storage Box im Format ${form.boxPort === "22" ? "RFC4716" : "OpenSSH"}. install-ssh-key schreibt beide` : ""}.
+Its public key must be on the server first.
+  Sein öffentlicher Schlüssel muss vorher auf dem Server liegen.
 
 At the check I read the server's host key and from then on trust only that one. Compare its fingerprint with the one your provider shows.
   Bei der Prüfung lese ich den Host-Schlüssel des Servers und vertraue ab dann nur noch diesem. Vergleiche seinen Fingerabdruck mit dem, den dein Anbieter zeigt.
