@@ -54,7 +54,7 @@ Zum Beispiel auf Papier und auf einem USB-Stick. Nicht nur in einer Passwort-App
 
 Nur, wenn du [Mail vorbereitet](mail.md) hast:
 
-1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** beim Domain-Anbieter ein: Sie beweisen, dass deine Mails wirklich von dir sind. Gibt es schon einen SPF-Eintrag? Ergänze ihn, erstelle nie einen zweiten. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
+1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** beim Domain-Anbieter ein: Sie beweisen, dass deine Mails wirklich von dir sind. **Zeig mir, wie ich sie eintrage** nennt jeden Wert zum Kopieren. Gibt es schon einen SPF-Eintrag? Ergänze ihn, erstelle nie einen zweiten. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
 2. Klicke auf **Eigenen Server nehmen**.
 3. [Gib allen ein Postfach](../../guide/de/mailboxes.md).
 4. **Ersetze** den MX-Eintrag deiner Domain durch den aus der Console. Schreib dir den alten vorher auf.
