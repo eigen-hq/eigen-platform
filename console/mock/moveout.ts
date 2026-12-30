@@ -397,10 +397,13 @@ export function outPlan(c: Cell, domain: string, leave: boolean, hosted: boolean
 // MOCK_MOVE=fails a backup does not work.
 let moving: { by: string; at: number; stopping?: number } | undefined;
 let stopped = "";
+// Where the backups lay when somebody saved the page for the new server.
+let pageFor: string | undefined;
+export const savedPage = (c: Cell) => void (pageFor = c.backupTarget.where);
 let told: S["MoveOutPlan"]["told"];
 const PHASES = [["apps", 10], ["doors", 3], ["rest", 7], ["platform", 4], ["stops", 6]] as const;
 export function movePlan(c: Cell, domain: string): S["MoveOutPlan"] {
-  const mail = c.mail.ownServer?.domain, sheet = !!c.backupTarget.sheet?.current;
+  const mail = c.mail.ownServer?.domain, sheet = pageFor === c.backupTarget.where;
   let run: S["MoveOutRun"] | undefined = stopped ? { done: 0, of: 0, failed: stopped, raw: "paperless-move-1798640000a: restic: no space left on device" } : undefined;
   if (moving) {
     let t = (Date.now() - moving.at) / 1000;
@@ -451,7 +454,7 @@ export function movePlan(c: Cell, domain: string): S["MoveOutPlan"] {
   };
 }
 export function startMove(c: Cell, domain: string, by: string): S["MoveOutPlan"] {
-  if (!c.backupTarget.sheet?.current) throw new Refused(409, "You do not have the page for the new server yet | This console is away from the last step on, and the new server asks for the code on that page. | Download it first (createEmergencySheet)");
+  if (pageFor !== c.backupTarget.where) throw new Refused(409, "You do not have the page for the new server yet | This console is away from the last step on, and the new server asks for the code on that page. | Download it first (createEmergencySheet)");
   stopped = "";
   moving = { by, at: Date.now() };
   return movePlan(c, domain);

@@ -28,6 +28,9 @@ Save the page for the new server
 It has every step from here on, the command and the code. This console is away then. Whoever has the page can read all your backups.
   Darauf steht jeder weitere Schritt mit Befehl und Code. Diese Console ist dann weg. Wer die Seite hat, kann alle eure Backups lesen.
 
+The one you saved is out of date: your DNS entries or the place of your backups changed since.
+  Deine gespeicherte Seite ist veraltet: Deine DNS-Einträge oder der Ort deiner Backups haben sich seither geändert.
+
 Tell your people
   Sag deinem Team Bescheid
 

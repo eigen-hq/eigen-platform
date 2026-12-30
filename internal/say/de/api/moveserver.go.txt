@@ -28,6 +28,15 @@ This console is away from the last step on, and the new server asks for the code
 Download it first.
   Lade sie zuerst herunter.
 
+Your page for the new server is out of date
+  Deine Seite für den neuen Server ist veraltet
+
+Your DNS entries or the place of your backups changed since you saved it.
+  Seit du sie gespeichert hast, haben sich deine DNS-Einträge oder der Ort deiner Backups geändert.
+
+Download it again.
+  Lade sie neu herunter.
+
 Typing it makes sure that the right cell moves.
   So ist sicher, dass die richtige Plattform umzieht.
 

@@ -40,7 +40,7 @@ With the cell's own mail server, set the reverse DNS of the new address at its p
 
 ## Step 2: Save the page for the new server
 
-Press **Download the page** and save it on your own computer. It has every further step, the command and the code, and the console is away while you need them.
+Press **Download the page** and save it on your own computer. It has every further step, the command and the code, and the console is away while you need them. Your emergency sheet does not replace it: it lacks the DNS entries. If those or the place of your backups change afterwards, the plan asks you to save it again.
 
 Warning: whoever has the page can read all your backups. Send it to nobody.
 

@@ -9576,7 +9576,8 @@ paths:
         machine (its `sheet.current` turns false).
         `for=move` answers it for a move to a new server (startMoveOut): the
         same code, with the DNS entries to change, the way back and how the
-        old server ends. It counts as the emergency sheet.
+        old server ends. It counts as the emergency sheet; an emergency
+        sheet does not count as this page.
         409: no backup target yet, or a host keeps the backups and brings
         the cell back.
       parameters:
