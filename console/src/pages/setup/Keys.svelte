@@ -8,7 +8,6 @@
   import type { Duty } from "../../lib/duty";
   import { waiting, type RoomCheck } from "../../lib/fits";
   import { fetched } from "../../lib/fetching";
-  import { AI_SERVICES, ANTHROPIC } from "../../lib/keyhelp";
   import { isKey, KEYS, missing, type Key } from "../../lib/onboard";
   import { sizeOf } from "../../lib/room";
   import { WORDS } from "../../lib/setup";
@@ -80,7 +79,7 @@
     }
   }
   // Whoever goes for a login later need not be led back to it now.
-  const forget = (k: Key) => (k === "models" ? fetched(ANTHROPIC.id, ...AI_SERVICES.map((s) => s.id)) : k === "backups" && fetched("storage"));
+  const forget = (k: Key) => k === "backups" && fetched("storage");
   // The others that are still open: each wants a login from somewhere else, so whoever has no time for one has none for them (E-1520).
   const others = $derived(open.filter((k) => k !== at));
   const putAll = () => act("later", async () => {
@@ -100,7 +99,6 @@
   async function saveModel(body: S["ModelsRequest"]) {
     applied(await api.PUT("/v0/models", { body }));
     await setup.load();
-    forget("models");
     go(body.provider === "cell" ? "Your own AI downloads once. Then I can help." : `Thank you. I can think now, and you can ask me anything. ${body.monthly ? `I spend at most $${body.monthly} a month.` : "Nothing limits what I spend."}`, "models");
   }
   // Their own assistant came by for the first time, while they were here.

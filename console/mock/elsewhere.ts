@@ -51,6 +51,7 @@ export function elsewhere(c: Cell, step: string, name: string | null): Step {
         entry("A", host, at, d, { for: "The address of the mail server", state: "done" }),
         entry("MX", d, `10 ${host}`, d, { for: "Where mail to you goes (MX)", note: "Enter this one last. From then on, mail to you arrives here and no longer at your mail provider." }),
       ]);
+      if (!done) s.file = `cell._domainkey.${d}.\t300\tIN\tTXT\t"v=DKIM1; k=rsa; p=MIIB"\n_dmarc.${d}.\t300\tIN\tTXT\t"v=DMARC1; p=quarantine"\n`;
       s.says = done ? "They are all there." : "Waiting for the entries.";
       break;
     }

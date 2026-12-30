@@ -19183,6 +19183,7 @@ components:
             properties:
               label: {type: string}
               like: {type: string, description: "How it looks."}
+        file: {type: string, description: "A zone file (RFC 1035) with the entries nothing stands in the way of, for providers that import one. Without the MX: it moves the mail."}
         asks:
           type: object
           additionalProperties: false

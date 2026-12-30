@@ -1,3 +1,9 @@
+Anthropic
+  =
+
+Mistral
+  =
+
 The AI provider
   Der KI-Anbieter
 
@@ -7,21 +13,23 @@ the provider
 Often a part is missing at the start or the end, or the key was deleted there. Nothing was saved.
   Oft fehlt am Anfang oder am Ende ein Stück, oder der Schlüssel wurde dort gelöscht. Gespeichert ist nichts.
 
-Make a new key at {keys}
-  Erstelle {keys|the provider=beim Anbieter|bei {keys}} einen neuen Schlüssel
+// {there}: Anthropic | Mistral | the provider
+Make a new key at {~there}.
+  Erstelle {there|the provider=beim Anbieter|bei {there}} einen neuen Schlüssel.
 
 Or copy the one you have once more, all of it.
   Oder kopiere deinen Schlüssel erneut, und zwar ganz.
 
-// {there}: the provider
+// {there}: Anthropic | Mistral | the provider
 Your account at {~there} has no credit
   Dein Konto {there|the provider=beim Anbieter|bei {there}} hat kein Guthaben
 
 The key is right, but nobody answers there without credit. A spending limit you set there does the same once it is reached. Nothing was saved.
   Der Schlüssel stimmt, aber ohne Guthaben antwortet dort niemand. Genauso ist es, wenn du dort ein Limit gesetzt hast und es erreicht ist. Gespeichert ist nichts.
 
-Add credit at {credit}
-  Lade {credit|the provider=beim Anbieter|bei {credit}} Guthaben auf
+// {there}: Anthropic | Mistral | the provider
+Add credit at {~there}.
+  Lade {there|the provider=beim Anbieter|bei {there}} Guthaben auf.
 
 It can take a few minutes until the credit counts. Then try again.
   Es kann ein paar Minuten dauern, bis das Guthaben zählt. Versuche es dann erneut.
@@ -33,8 +41,9 @@ This key has too few rights
 {~name} knows it, but it may not list the models or ask them. Nothing was saved.
   {name} kennt ihn, aber er darf die Modelle nicht auflisten oder nichts fragen. Gespeichert ist nichts.
 
-Make a key with all rights at {keys}
-  Erstelle {keys|the provider=beim Anbieter|bei {keys}} einen Schlüssel mit allen Rechten
+// {there}: Anthropic | Mistral | the provider
+Make a key with all rights at {~there}.
+  Erstelle {there|the provider=beim Anbieter|bei {there}} einen Schlüssel mit allen Rechten.
 
 // {name}: The AI provider
 {~name} does not answer with {model}
@@ -45,9 +54,6 @@ The key is right. Your account there cannot use this model, or it ended. Nothing
 
 Choose another model.
   Wähle ein anderes Modell.
-
-See which ones you have at {models}
-  Welche du nutzen kannst, siehst du {models|the provider=beim Anbieter|bei {models}}
 
 It refused even a short question to this model and does not say why in words I know. Nothing was saved.
   Schon eine kurze Frage an dieses Modell wurde abgelehnt, und den Grund dafür verstehe ich nicht. Gespeichert ist nichts.

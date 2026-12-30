@@ -4,6 +4,33 @@ probably {s.keeper}
 Where do I find it?
   Wo finde ich das?
 
+Entered
+  Eingetragen
+
+I can enter them all
+  Ich kann alle eintragen
+
+From then on, mail to you arrives here.
+  Ab dann kommen Mails an dich hier an.
+
+I note what stood there before.
+  Ich merke mir, was vorher dort stand.
+
+Entering …
+  Trage ein …
+
+Enter them
+  Eintragen
+
+{filed} at once, as a file
+  {filed} auf einmal, als Datei
+
+if there is an import there
+  wenn es dort einen Import gibt
+
+if your DNS provider gives you a key for updates
+  wenn dein DNS-Anbieter dir einen Schlüssel für Änderungen gibt
+
 With the domain:
   Mit Domain:
 
