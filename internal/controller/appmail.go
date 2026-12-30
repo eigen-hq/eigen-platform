@@ -67,8 +67,12 @@ func (r *AppReconciler) assistantData(ctx context.Context, app *cellv1.App, cfg 
 		return nil, err
 	}
 	from, to := cmp.Or(app.Spec.Assistant.QuietFrom, set.QuietFrom), cmp.Or(app.Spec.Assistant.QuietTo, set.QuietTo)
+	writes := ""
+	if len(person.addrs) > 0 {
+		writes = person.addrs[0]
+	}
 	return map[string]any{"name": cmp.Or(app.Spec.Title, app.Name), "client": keycloak.AssistantPrefix + app.Name, "mcpUrl": "https://" + cfg.Host("mcp") + "/mcp",
-		"person": person.addrs[0], "allowed": strings.Join(person.addrs, ","), "personName": person.name, "language": cmp.Or(person.language, company, cell.Languages[0]), "quietFrom": from, "quietTo": to,
+		"person": writes, "allowed": strings.Join(person.addrs, ","), "personName": person.name, "language": cmp.Or(person.language, company, cell.Languages[0]), "quietFrom": from, "quietTo": to,
 		"briefCron": fmt.Sprintf("%d %d * * 1-5", atoi(to[3:]), atoi(to[:2])),
 		"dayCron":   dayCron(from, to),
 		"timeZone":  loc.String()}, nil
@@ -133,11 +137,14 @@ func (r *AppReconciler) personOf(ctx context.Context, app *cellv1.App, domain st
 	return p, err
 }
 
-func (r *AppReconciler) lookUpPerson(ctx context.Context, owner, domain string) (person, error) {
+func (r *AppReconciler) lookUpPerson(ctx context.Context, owner, domain string) (_ person, err error) {
 	p := person{name: owner}
 	box := strings.ToLower(owner + "@" + domain)
-	boxes, err := r.Mail.List(ctx)
-	if err != nil {
+	var boxes []stalwart.Mailbox
+	// A cell without a mail server has no mailbox for anybody.
+	if domain == "" {
+		box = ""
+	} else if boxes, err = r.Mail.List(ctx); err != nil {
 		return person{}, err
 	}
 	has := slices.ContainsFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == owner })
@@ -158,14 +165,11 @@ func (r *AppReconciler) lookUpPerson(ctx context.Context, owner, domain string) 
 			}
 		}
 	}
-	p.addrs = []string{box}
-	switch {
-	case email == "":
-	case has:
-		p.addrs = append(p.addrs, email)
-	default:
+	p.addrs = []string{box, email}
+	if !has {
 		p.addrs = []string{email, box}
 	}
+	p.addrs = slices.DeleteFunc(p.addrs, func(a string) bool { return a == "" })
 	// The addresses go into the mail server's rules (E-505).
 	for _, a := range p.addrs {
 		if err := stalwart.CheckAddress(a); err != nil {
