@@ -169,13 +169,13 @@
     }
   }
 
-  // The data a removed app left (E-564): the admin's confirm is the decision.
+  // The data a removed app left (E-564): the admin's confirm is the decision. The API gives the reason, which each reader gets in their own language.
   async function dropLeft(name: string) {
     const key = `left:${name}`;
     doing = key;
     delete tried[key];
     try {
-      const c = must(await api.DELETE("/v0/leftovers/{name}", { params: { path: { name }, query: { reason: `delete the data ${name} left when it was removed, to free storage on the Storage page` } } }));
+      const c = must(await api.DELETE("/v0/leftovers/{name}", { params: { path: { name } } }));
       did[key] = waits(c) ? "Asked for; it waits for approval under Changes." : "Going. Its room comes back in a minute.";
       asking = "";
       await load();

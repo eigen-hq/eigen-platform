@@ -19,9 +19,6 @@ a copy from a backup, removed to free storage on the Storage page
 Going. Its room comes back in a minute.
   Wird gelöscht. In einer Minute ist der Platz wieder frei.
 
-delete the data ${name} left when it was removed, to free storage on the Storage page
-  übrige Daten der entfernten App ${name} löschen, angefragt auf der Seite Speicher, um Platz zu schaffen
-
 what ${left[0]!.app} left
   Reste von ${left[0]!.app}
 
