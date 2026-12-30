@@ -7,7 +7,7 @@ type S = components["schemas"];
 
 export type Lies = { key: string; value: number };
 
-/** What lies on which disk: an app's files and database on every machine that holds a copy, its objects where the cell's file storage is.
+/** What lies on which disk, as the cell says it (E-1825). Where it cannot: an app's files and database on every machine that holds a copy, its objects where the cell's file storage is.
  * What nobody can place stays out, and so counts to the rest. */
 export function onDisks(nodes: Pick<S["Node"], "name" | "apps">[], apps: Pick<S["App"], "name" | "data">[], use: S["Storage"] | undefined, taking: S["Storage"]["apps"]): Map<string, Lies[]> {
   const out = new Map<string, Map<string, number>>(nodes.map((n) => [n.name, new Map()]));
@@ -17,12 +17,17 @@ export function onDisks(nodes: Pick<S["Node"], "name" | "apps">[], apps: Pick<S[
     if (at && bytes > 0) at.set(key, (at.get(key) ?? 0) + bytes);
   };
   for (const u of taking) {
+    if (u.on?.length) {
+      for (const o of u.on) put(only || o.machine, `app:${u.app}`, o.bytes);
+      continue;
+    }
     const kept = use?.files?.apps.find((x) => x.app === u.app)?.bytes ?? 0;
     const held = apps.find((a) => a.name === u.app)?.data?.machines?.filter((m) => out.has(m)) ?? [];
     const on = only ? [only] : held.length ? held : nodes.filter((n) => n.apps.includes(u.app)).map((n) => n.name).slice(0, 1);
     for (const m of on) put(m, `app:${u.app}`, Math.max(0, u.files + u.database - kept) / on.length);
     if (kept) put(only || use!.files!.machine, `app:${u.app}`, kept);
   }
+  for (const o of use?.assistants?.on ?? []) put(only || o.machine, "assistants", o.bytes);
   if (only) for (const l of use?.leftovers ?? []) put(only, `left:${l.app}`, l.size);
   return new Map([...out].map(([n, m]) => [n, [...m].map(([key, value]) => ({ key, value })).sort((a, b) => b.value - a.value)]));
 }

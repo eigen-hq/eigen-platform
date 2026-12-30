@@ -485,11 +485,11 @@
     flex-direction: column;
   }
   .two {
-    margin: auto 0;
+    flex: 1;
+    margin-top: 30px;
     display: grid;
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
     gap: var(--s5) var(--s8);
-    align-items: center;
   }
   .two:not(:has(.side)) {
     grid-template-columns: minmax(0, 1fr);

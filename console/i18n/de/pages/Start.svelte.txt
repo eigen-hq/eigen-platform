@@ -49,6 +49,15 @@ Asked by ${nameOf(i.by.name)}
 Shall I do these ${word(i.does.length)} things?
   Soll ich diese ${word(i.does.length)} Dinge machen?
 
+Urgent
+  Dringend
+
+Somebody is waiting
+  Jemand wartet darauf
+
+Whenever you like
+  Hat Zeit
+
 [word] yes
   =
 
@@ -121,6 +130,9 @@ by ${left < 6 * 86_400_000 ? when(iso) : new Date(iso).toLocaleDateString("en-GB
 I would delete its data
   Ich würde die Daten löschen
 
+I disconnected it
+  Ich habe es vom Netz getrennt
+
 ${nameOf(i.by.name).split(" ")[0]} asks
   ${nameOf(i.by.name).split(" ")[0]} fragt
 
@@ -159,6 +171,15 @@ In an app
 
 The agents wait
   Die Agenten warten
+
+It's done
+  Ist erledigt
+
+Yes, do it
+  Ja, mach das
+
+No
+  Nein
 
 {more} more apps
   {more} weitere Apps
@@ -250,14 +271,8 @@ View
 Look and decide
   Ansehen und entscheiden
 
-It's done
-  Ist erledigt
-
-Yes, do it
-  Ja, mach das
-
-No
-  Nein
+Decide how it comes back
+  Entscheiden, wie sie zurückkommt
 
 Show me how
   Zeig mir, wie
@@ -282,9 +297,6 @@ What was changed
 
 What waits for you
   Was auf dich wartet
-
-${plural(rows.length, "thing waits", "things wait")} for you. Pick one and answer it on Start.
-  ${plural(rows.length, "Sache wartet", "Sachen warten")} auf dich. Wähle eine aus und antworte auf der Startseite.
 
 Nothing waits for you now.
   Gerade wartet nichts auf dich.

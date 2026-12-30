@@ -1,14 +1,14 @@
 ---
 title: "Von außen auf die Datenbank einer App zugreifen"
 summary: "Sieh, wie groß jede Datenbank ist und wie schnell sie wächst, gib einem Auswertungsprogramm, einem Laptop oder einem anderen Server einen eigenen Zugang, und betreibe eine Datenbank, die sich mehrere Apps teilen."
-english: 5ff75ff591eb
+english: 05d9f4c66889
 ---
 
 Ein Auswertungsprogramm wie Metabase, Power BI oder Excel, ein Datenbankprogramm auf dem Laptop oder ein anderer Server deiner Firma muss vielleicht die Daten einer App lesen. Gib jedem einen eigenen Zugang. Die Plattform betreibt die Datenbank (PostgreSQL, MariaDB oder MySQL) und hält sie zu, bis ein Admin sie für ein Programm öffnet.
 
 ## Sehen, wie groß jede Datenbank ist
 
-Admins öffnen Datenbanken, `https://console.{{domain}}/databases`: Jede ist ein Fass auf dem Server, auf dem sie liegt, so groß wie ihr Platz und so voll, wie sie ist, alle im selben Maßstab. Darauf stehen die Apps, die ihre Daten darin haben, und die Programme mit einem eigenen Zugang. Bei einem gestrichelten Fass misst die Plattform die Größe nicht. **Wachstum** zeigt die, die am meisten wachsen. Klicke auf eine für Art, Größe und Wachstum. Oder frag Ops im Fragefeld, etwa „Welche Datenbank wächst am schnellsten?“: Es antwortet mit denselben Zahlen aus den Messungen der Plattform.
+Admins öffnen Datenbanken, `https://console.{{domain}}/databases`: Jede ist ein Fass auf dem Server, auf dem sie liegt, so groß wie ihr Platz und so voll, wie sie ist, alle im selben Maßstab. Der Deckel zeigt die App, zu der sie gehört. Die Liste darunter nennt die anderen Apps und die Programme mit einem eigenen Zugang. Bei einem gestrichelten Fass misst die Plattform die Größe nicht. **Wachstum** zeigt die, die am meisten wachsen. Klicke auf eine für Art, Größe und Wachstum. Oder frag Ops im Fragefeld, etwa „Welche Datenbank wächst am schnellsten?“: Es antwortet mit denselben Zahlen aus den Messungen der Plattform.
 
 Hinweis: Die Größe einer PostgreSQL-Datenbank liest die Plattform einmal pro Stunde, Wachstum gibt es, sobald zwei Tage einen Messwert haben. MariaDB und MySQL zeigen ihren Platz, aber noch keine Größe. Agenten und Skripte nutzen `listDatabases`.
 

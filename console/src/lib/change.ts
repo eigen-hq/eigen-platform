@@ -56,7 +56,7 @@ export const isUpdate = (c: Change) => {
 
 /** What the change is about, by the name people know: someone's own assistant is
  * no app of the list, so the change says what it is called, or whose it is. */
-export const titled = (c: Change, appTitle: string): string => c.called || (c.assistantOf ? `${personName(c.assistantOf)}'s assistant` : appTitle);
+export const titled = (c: Change, appTitle: string): string => c.called ? (c.assistantOf ? `${c.called} (${personName(c.assistantOf)})` : c.called) : (c.assistantOf ? `${personName(c.assistantOf)}'s assistant` : appTitle);
 
 /** One sentence for the change; title is the app's name for people. Where another
  * app has the same title, the change brings a name that tells them apart (E-1496). */

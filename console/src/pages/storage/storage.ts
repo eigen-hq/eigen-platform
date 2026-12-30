@@ -53,12 +53,14 @@ export function partsOf(use: S["Storage"] | undefined, f: Fill | null): Part[] {
   const files = sum(use.apps, (a) => a.files);
   const db = sum(use.apps, (a) => a.database);
   const left = sum(use.leftovers, (l) => l.size);
+  const own = sum(use.assistants?.on ?? [], (o) => o.bytes);
   const out: Part[] = [
     { key: "files", name: "Apps' files", bytes: files, text: big(files) },
     { key: "db", name: "Databases", bytes: db, text: big(db) },
+    { key: "assistants", name: "Personal assistants", bytes: own, text: big(own) },
     { key: "left", name: "Left by removed apps", bytes: left, text: big(left) },
   ].filter((p) => p.bytes > 0);
-  const rest = Math.max(0, f.used - files - db - left);
+  const rest = Math.max(0, f.used - files - db - own - left);
   return rest > 0 ? [...out, { key: "rest", name: "System and programs", bytes: rest, text: big(rest), rest: true }] : out;
 }
 

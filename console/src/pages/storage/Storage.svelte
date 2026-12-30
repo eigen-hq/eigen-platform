@@ -384,6 +384,11 @@
     {#if !short}<div class="ds-b first"><b>No hurry</b><span>When it gets tight, I ask you in time.</span></div>{/if}
     {@render options()}
   </Sheet>
+{:else if opened === "assistants" && d?.use}
+  <Sheet title="Personal assistants" icon="ai" onclose={() => (opened = "")}>
+    <div class="ds-b first"><b>{big(fills.find((p) => p.key === "assistants")?.bytes ?? 0)}</b><span>What they keep for their people: files, notes and tools.</span></div>
+    {#if admin}<Row icon="ai" title="Assistants" note="Who has one, and what it may do" href="/agents" />{/if}
+  </Sheet>
 {:else if opened === "rest"}
   <Sheet title="System and programs" icon="server" onclose={() => (opened = "")}>
     <div class="ds-b first"><b>{big(fills.find((p) => p.rest)?.bytes ?? 0)}</b><span>{fill?.images ? `${big(fill.images)} of it are old program versions. The machines clear them by themselves.` : "The system, the programs and their logs."}</span></div>

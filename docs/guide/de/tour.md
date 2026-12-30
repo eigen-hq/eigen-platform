@@ -1,7 +1,7 @@
 ---
 title: "Überblick über die Console"
 summary: "Wofür jede Seite der Console da ist, wo du die Anleitung und deine Einstellungen findest und wo du die Agenten fragst."
-english: 9f9259aa042f
+english: 50ee763e6dc7
 ---
 
 In der Console betreust du die Plattform: `https://console.{{domain}}`. Ihre Bereiche stehen links in der Leiste, auf dem Handy hat die Leiste unten Start, Apps, Team und **Alles** mit jedem Bereich. Was du siehst, hängt von deiner Rolle ab (Anleitung: Wer was darf).
@@ -23,7 +23,7 @@ Die meisten Seiten sind gleich aufgebaut: Die Überschrift sagt, wie es steht. D
 
 - **Einstellungen**, unten in der Leiste: wie die Agenten mit dir reden, wann sie dich in Ruhe lassen, was sie sich gemerkt und dir versprochen haben, deine eigenen Schlüssel für Apps, in welcher Firma du gerade arbeitest und wie die Console aussieht (Anleitung: Den Agenten sagen, wie du es magst).
 - Am Handy zeigt jede Seite nur eine Entscheidung auf einmal. Der Rest sind Zeilen: Tippe auf eine, um sie zu öffnen, und wische nach unten, um sie zu schließen.
-- **Suchen** oben, auch mit Strg K oder Cmd K, findet einen Bereich oder eine App nach Namen, und die Anleitung.
+- **Suchen** oben, auch mit Strg K oder Cmd K, findet einen Bereich oder eine App nach Namen, und die Anleitung. Oben steht, was du zuletzt geöffnet hast.
 - Deine Initialen führen ebenfalls zu den Einstellungen. Unter **Dein Konto** stehen dein Passwort und das Aussehen, **Auch deins** führt zu **Dein Assistent**, **Deine eigenen Apps** und **Hilfe und Anleitung**.
 - Betreibt eine Firma die Plattform für dich, führen die Einstellungen unter **Zuständig für die Server** zu deinem Tarif und deinen Rechnungen. Das öffnet die Website dieser Firma. In der Console selbst stehen keine Preise und keine Zahlungsdaten.
 

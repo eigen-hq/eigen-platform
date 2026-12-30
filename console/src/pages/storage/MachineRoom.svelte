@@ -1,22 +1,23 @@
 <script lang="ts">
-  // The machines as machines (E-552, E-587): each a case with its apps
-  // sitting in it and what it is made of: its cores, its memory and its disk,
-  // each to one scale for all machines and as full as it is (E-1760), at the
-  // site they stand in. "What if one fails" plays on the picture: they
-  // run out and its apps show where they end up.
+  // The servers as servers (E-552, E-1760, E-1821): one looks into each, sees
+  // its cores, its memory and its disk, lit as far as they are used and to one
+  // scale for all, and under it the same in words and the apps that run
+  // there. "What if one fails" plays on the picture: it goes dark and its
+  // apps show where they end up.
   import type { Snippet } from "svelte";
   import type { components } from "../../lib/api/schema";
   import { plannedTag } from "../../lib/health";
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf as big } from "../../lib/room";
-  import { fitting, toScale } from "../../lib/scale";
   import { decimal, machineName, plural } from "../../lib/text";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Folded from "../../ds/page/Folded.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import Barrel from "../../ds/viz/Barrel.svelte";
-  import Cores from "../../ds/viz/Cores.svelte";
+  import Diorama from "../../ds/viz/Diorama.svelte";
+  import Lines, { type Line } from "../../ds/viz/Lines.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
+  import { seen } from "../../ds/viz/view";
+  import { CASE, insides, type Made } from "./boardplan";
   import { down, fates, ifFails, pct, siteOf, stands } from "./machines";
 
   type S = components["schemas"];
@@ -27,76 +28,72 @@
   const title = (name: string) => app(name)?.title || name;
   const logo = (name: string) => mark(app(name) ? logoKeys(app(name)!) : [name]);
 
-  const sites = $derived(
-    [...new Set(nodes.map((n) => n.site ?? ""))]
-      .sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)))
-      .map((site) => ({ site, kept: site ? apps.filter((a) => siteOf(a) === site).map((a) => a.name) : [], nodes: nodes.filter((n) => (n.site ?? "") === site) })),
-  );
-  const named = $derived(sites.some((s) => s.site));
+  // Those of one place stand beside each other.
+  const order = $derived(nodes.toSorted((a, b) => (a.site ? 0 : 1) - (b.site ? 0 : 1) || (a.site ?? "").localeCompare(b.site ?? "")));
+  const GAP = 32;
+  const MOST = $derived(nodes.length === 1 ? 24 : 7);
+  let wide = $state(0), hot = $state<Record<string, string>>({});
+  const cols = $derived(Math.max(1, Math.min(order.length + (add ? 1 : 0), 4, Math.floor((wide + GAP) / (270 + GAP)))));
+  const inside = $derived.by(() => {
+    if (!wide) return [];
+    const room = (wide - GAP * (cols - 1)) / cols - 34, one = insides([made(order[0]!)], 100)[0]!;
+    return insides(order.map(made), Math.min(300, room / (seen(one.a, one.b, 0).w / 100)));
+  });
+  const high = $derived(inside.length ? Math.ceil(seen(inside[0]!.a, inside[0]!.b, CASE + 14).h) + 36 : 0);
 
   // The machine somebody lets fail, to see what would happen.
   let failing = $state("");
   const lost = $derived(nodes.find((n) => n.name === failing));
   const gone = $derived(lost ? fates(lost, nodes, apps, cap) : []);
 
-  // One scale for each of the three, so that a machine twice as large is drawn twice as large.
-  const W = 84, H = 64;
-  const core = $derived(fitting(Math.max(1, ...nodes.map((n) => Math.ceil(n.cpu || 1))), W, H));
-  const sizes = $derived({ memory: toScale(nodes.map((n) => n.memory), W, H, 14), disk: toScale(nodes.map((n) => n.disk), W, H, 14) });
+  const made = (n: Node): Made => ({ cores: n.cpu, coresUsed: n.cpuUsed, memory: n.memory, memoryUsed: n.memoryUsed, disk: n.disk, diskUsed: n.diskUsed });
   /** "202 of 480 GB": the unit once where it is the same. */
   const part = (used: number, size: number) => (big(used).split(" ")[1] === big(size).split(" ")[1] ? big(used).split(" ")[0]! : big(used));
-  const parts = (n: Node) => {
-    const i = nodes.indexOf(n);
+  const parts = (n: Node): Line[] => {
+    const p = [pct(n.cpuUsed, n.cpu), pct(n.memoryUsed, n.memory), pct(n.diskUsed, n.disk)];
+    const line = (i: number) => ({ share: failing === n.name ? 0 : (p[i] ?? 0) / 100, warn: (p[i] ?? 0) >= 85 });
     return [
-      { key: "memory", label: "Memory", ...sizes.memory[i]!, p: pct(n.memoryUsed, n.memory), text: n.memoryUsed === undefined ? big(n.memory) : `${part(n.memoryUsed, n.memory)} of ${big(n.memory)}` },
-      { key: "disk", label: "Disk", ...sizes.disk[i]!, p: pct(n.diskUsed, n.disk), text: n.diskUsed === undefined ? big(n.disk) : `${part(n.diskUsed, n.disk)} of ${big(n.disk)}` },
+      { key: "cpu", title: "Processor", ...line(0), value: n.cpuUsed === undefined ? plural(n.cpu, "core") : `${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}` },
+      { key: "memory", title: "Memory", ...line(1), value: n.memoryUsed === undefined ? big(n.memory) : `${part(n.memoryUsed, n.memory)} of ${big(n.memory)}` },
+      { key: "disk", title: "Disk", ...line(2), value: n.diskUsed === undefined ? big(n.disk) : `${part(n.diskUsed, n.disk)} of ${big(n.disk)}` },
     ];
   };
 </script>
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && (failing = "")} />
 
-<div class="room" class:plain={!named}>
-  {#each sites as z (z.site)}
-    <div class="site" class:named style:--n={z.nodes.length + (add && z === sites.at(-1) ? 1 : 0)}>
-      {#if named}
-        <div class="sl"><Icon name={z.site ? "map" : "server"} size={14} /><b>{z.site || "No place named"}</b>{#if z.kept.length}<span>keeps</span>{#each z.kept.slice(0, 4) as a (a)}<a href="/apps/{encodeURIComponent(a)}" title="{title(a)} runs only here"><AppIcon title={title(a)} mark={logo(a)} size={18} /></a>{/each}<span>here</span>{/if}</div>
-      {/if}
-      <div class="boxes">
-        {#each z.nodes as n, i (n.name)}
-          <div class="mb" class:away={down(n)} class:dark={failing === n.name} class:leaving={n.leaving} style:--i={i}>
-            <div class="mb-h">
-              <button type="button" class="open" onclick={() => onopen(n.name)}><b>{machineName(n.name)}</b>{" "}{#if n.role === "server"}<small>the cell itself</small>{:else if n.calls.length}<small>and calls</small>{/if}</button>
-              {#if failing === n.name}<span class="cflag bad"><i></i>failed</span>
-              {:else if n.gone}<span class="cflag bad"><i></i>gone</span>
-              {:else if down(n)}<span class="cflag bad"><i></i>does not answer</span>
-              {:else if n.leaving}<span class="cflag warn"><i></i>leaving</span>
-              {:else if filling.includes(n.name)}<span class="cflag warn"><i></i>disk filling up</span>
-              {:else if n.planned}<span class="cflag warn"><i></i>{plannedTag(n.planned)}</span>
-              {:else}<span class="led" title="Runs"><i></i></span>{/if}
-              {#if n.trusted}<span class="tr" title="Trusted with sensitive data"><Icon name="lock" size={13} /><span class="vh">trusted with sensitive data</span></span>{/if}
-            </div>
-            <div class="seat">
-              {#each n.apps.slice(0, nodes.length === 1 ? 24 : 8) as a, k (a)}<a href="/apps/{encodeURIComponent(a)}" aria-label={title(a)} style:--k={k}><AppIcon title={title(a)} mark={logo(a)} size={nodes.length === 1 ? 44 : 36} /></a>{/each}
-              {#if n.apps.length > (nodes.length === 1 ? 24 : 8)}<button type="button" class="more" onclick={() => onopen(n.name)}>+{n.apps.length - (nodes.length === 1 ? 24 : 8)}</button>{/if}
-              {#if !n.apps.length}<span class="empty">{n.gone ? "Its apps run on the others" : down(n) ? "Nothing runs here while it is away" : n.role === "server" ? "Only the cell itself" : "Free for new apps"}</span>{/if}
-            </div>
-            {#if n.leaving}
-              <div class="out"><span><Thread /></span><span>{n.leaving.data ? `${big(n.leaving.data)} still to move to the others` : "Almost empty"}</span></div>
-            {:else}
-              <div class="made">
-                <span><span><Cores n={n.cpu} busy={failing === n.name ? 0 : n.cpuUsed} {...core} bad={(pct(n.cpuUsed, n.cpu) ?? 0) >= 85} label="Processor" /></span><b aria-hidden="true">Processor</b>{" "}<small>{n.cpuUsed === undefined ? plural(n.cpu, "core") : `${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}`}</small></span>
-                {#each parts(n) as l (l.key)}
-                  <span><span><Barrel w={l.w} h={l.h} pct={failing === n.name ? 0 : l.p} cell={0} bad={(l.p ?? 0) >= 85} label={l.label} /></span><b aria-hidden="true">{l.label}</b>{" "}<small>{l.text}</small></span>
-                {/each}
-              </div>
-            {/if}
-          </div>
-        {/each}
-        {#if add && z === sites.at(-1)}{@render add()}{/if}
+<div class="room" bind:clientWidth={wide} style:--n={cols} style:--gap="{GAP}px">
+  {#each order as n, i (n.name)}
+    {@const p = inside[i]}
+    {@const off = failing === n.name}
+    {@const kept = apps.filter((a) => n.site && siteOf(a) === n.site).map((a) => a.name)}
+    <section class="m" class:off class:leaving={n.leaving} aria-label={machineName(n.name)}>
+      {#if p}<Diorama label="{machineName(n.name)}: {down(n) ? 'does not answer' : parts(n).map((l) => `${l.title} ${l.value}`).join(', ')}" {high} data={{ inside: p, dead: down(n), off }} load={() => import("./board")} tops={[]} bind:hot={() => hot[n.name] ?? "", (k) => (hot[n.name] = k)} />{/if}
+      <div class="say">
+        <button type="button" class="nm" onclick={() => onopen(n.name)}>
+          <span><b>{machineName(n.name)}</b>{#if n.site}<small>{n.site}</small>{/if}{#if n.trusted}<span class="tr" title="Trusted with sensitive data"><Icon name="lock" size={13} /><span class="vh">trusted with sensitive data</span></span>{/if}</span>
+          {#if off}<span class="cflag bad"><i></i>failed</span>
+          {:else if n.gone}<span class="cflag bad"><i></i>gone</span>
+          {:else if down(n)}<span class="cflag bad"><i></i>does not answer</span>
+          {:else if n.leaving}<span class="cflag warn"><i></i>leaving</span>
+          {:else if filling.includes(n.name)}<span class="cflag warn"><i></i>disk filling up</span>
+          {:else if n.planned}<span class="cflag warn"><i></i>{plannedTag(n.planned)}</span>
+          {:else}<small>{n.role === "server" ? "the cell itself" : n.calls.length ? "and calls" : ""}</small>{/if}
+        </button>
+        {#if n.leaving}
+          <div class="out"><span><Thread /></span><span>{n.leaving.data ? `${big(n.leaving.data)} still to move to the others` : "Almost empty"}</span></div>
+        {:else}
+          <Lines items={parts(n)} bind:hot={() => hot[n.name] ?? "", (k) => (hot[n.name] = k)} onpick={() => onopen(n.name)} />
+        {/if}
+        <div class="seat">
+          {#each n.apps.slice(0, MOST) as a, k (a)}<a href="/apps/{encodeURIComponent(a)}" aria-label={title(a)} title={kept.includes(a) ? `${title(a)} runs only here` : title(a)} style:--k={k}><AppIcon title={title(a)} mark={logo(a)} size={32} /></a>{/each}
+          {#if n.apps.length > MOST}<button type="button" class="more" onclick={() => onopen(n.name)}>+{n.apps.length - MOST}</button>{/if}
+          {#if !n.apps.length}<span class="empty">{n.gone ? "Its apps run on the others" : down(n) ? "Nothing runs here while it is away" : n.role === "server" ? "Only the cell itself" : "Free for new apps"}</span>{/if}
+        </div>
       </div>
-    </div>
+    </section>
   {/each}
+  {#if add}<div class="m" style:grid-column={order.length % cols ? undefined : "1 / -1"}>{@render add()}</div>{/if}
 </div>
 
 {#if nodes.some((n) => n.ready)}
@@ -128,133 +125,61 @@
 
 <style>
   .room {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s3);
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: var(--s6) var(--gap);
   }
-  .site {
-    flex: var(--n) 1 calc(var(--n) * 272px);
+  .m {
+    display: grid;
+    align-content: end;
     min-width: 0;
-    display: grid;
-    gap: var(--s3);
-    align-content: start;
   }
-  .site.named {
-    grid-template-rows: auto 1fr;
-    align-content: stretch;
-    padding: var(--s3) var(--s4) var(--s4);
-    border-radius: calc(var(--r-lg) - 4px);
-    background: var(--bg-page);
-  }
-  .sl {
+  .nm {
     display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 20px;
-    font-size: var(--t-cap);
-    color: var(--mute);
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 0 0 10px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--hl);
+    background: none;
+    color: inherit;
+    text-align: left;
   }
-  .sl b {
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .sl a {
-    display: inline-flex;
-  }
-  .boxes {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 244px), 1fr));
-    gap: var(--s3);
-  }
-  /* A machine: a case, its apps, and its orbs. */
-  .mb {
-    position: relative;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    gap: var(--s4);
-    min-width: 0;
-    min-height: 208px;
-    padding: var(--s4);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    transition: box-shadow var(--d2) var(--ease), background var(--d2) var(--ease), transform var(--d2) var(--ease);
-  }
-  .plain .mb {
-    background: var(--bg-page);
-  }
-  .mb:hover {
-    transform: translateY(-2px);
-  }
-  .mb-h {
+  .nm > span:first-child {
     display: flex;
-    align-items: flex-start;
+    align-items: baseline;
     gap: 8px;
     min-width: 0;
   }
-  .open {
-    flex: 1;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-  .open::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: var(--r-lg);
-  }
-  .open:focus-visible {
-    outline: 0;
-  }
-  .open:focus-visible::after {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .open b {
-    display: block;
-    font-size: var(--t-lead);
+  .nm b {
+    font-size: var(--t-body);
     font-weight: 600;
-    letter-spacing: var(--tr-s);
-    line-height: 1.2;
     overflow-wrap: anywhere;
   }
-  .open small {
-    display: block;
-    margin-top: 2px;
+  .nm:hover b {
+    text-decoration: underline;
+  }
+  .nm small {
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .led {
-    display: inline-flex;
-    padding: 5px 2px;
-  }
-  .led i {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ok);
-  }
   .tr {
+    align-self: center;
     display: inline-flex;
-    padding-top: 3px;
     color: var(--mute);
   }
   .seat {
     display: flex;
     flex-wrap: wrap;
-    align-content: end;
-    align-items: flex-end;
+    align-items: center;
     gap: 8px;
+    min-height: 32px;
+    margin-top: 8px;
   }
   .seat a,
   .more {
-    position: relative;
-    z-index: 1;
     display: inline-flex;
     border-radius: 9px;
     transition: transform var(--d2) var(--ease), opacity var(--d2) var(--ease);
@@ -263,7 +188,7 @@
     transform: translateY(-3px);
   }
   .more {
-    height: 36px;
+    height: 32px;
     padding: 0 8px;
     border: 0;
     align-items: center;
@@ -274,39 +199,6 @@
   .empty {
     font-size: var(--t-cap);
     color: var(--mute);
-    line-height: 36px;
-  }
-  .made {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    gap: 8px;
-    max-width: 440px;
-  }
-  .made > span {
-    display: grid;
-    justify-items: center;
-    grid-template-rows: 64px auto auto;
-    align-content: start;
-    text-align: center;
-    transition: opacity var(--d2) var(--ease);
-  }
-  .made > span > span {
-    align-self: end;
-  }
-  .made b {
-    margin-top: 8px;
-    font-size: var(--t-cap);
-    font-weight: 600;
-    line-height: 1.35;
-  }
-  .made small {
-    font-size: var(--t-cap);
-    line-height: 1.35;
-    color: var(--mute);
-    font-variant-numeric: tabular-nums;
-  }
-  .away {
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bad) 60%, transparent);
   }
   .out {
     display: grid;
@@ -319,18 +211,11 @@
     align-items: center;
     height: 24px;
   }
-  .dark {
-    box-shadow: inset 0 0 0 1px var(--bad);
-  }
-  .dark .seat a {
+  .off .seat a {
     opacity: 0.18;
     filter: grayscale(1);
     transform: scale(0.86);
     transition-delay: calc(var(--k) * 40ms);
-  }
-  .dark .made,
-  .dark .open small {
-    opacity: 0.3;
   }
 
   .what {
@@ -429,7 +314,7 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .seat a {
-      animation: pop 0.4s calc(0.1s + var(--i, 0) * 80ms + var(--k) * 45ms) var(--ease) backwards;
+      animation: pop 0.4s calc(0.3s + var(--k) * 45ms) var(--ease) backwards;
     }
     .fate {
       animation: popin 0.35s calc(var(--i) * 70ms) var(--ease) backwards;
@@ -439,21 +324,8 @@
     }
   }
   @media (max-width: 720px) {
-    .site {
-      flex-basis: 100%;
-    }
-    .site.named {
-      padding: var(--s3) 0 0;
-      background: none;
-    }
-    .seat {
-      display: none;
-    }
     :global(.taplist) {
       margin-top: var(--s3);
-    }
-    .mb {
-      min-height: 0;
     }
   }
 </style>

@@ -331,6 +331,18 @@ No hurry
 When it gets tight, I ask you in time.
   Wird es eng, melde ich mich rechtzeitig.
 
+Personal assistants
+  Persönliche Assistenten
+
+What they keep for their people: files, notes and tools.
+  Was sie für ihre Menschen aufbewahren: Dateien, Notizen und Werkzeuge.
+
+Assistants
+  Assistenten
+
+Who has one, and what it may do
+  Wer einen hat und was er darf
+
 ${big(fill.images)} of it are old program versions. The machines clear them by themselves.
   ${big(fill.images)} davon sind alte Programmversionen. Die räumen die Server von selbst weg.
 

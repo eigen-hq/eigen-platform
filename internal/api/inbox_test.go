@@ -247,6 +247,22 @@ func TestWhatAPlanWaitsAs(t *testing.T) {
 // What was asked about an app that was removed leaves the inbox and stays to
 // read; an alert waits as long as the app's data is in the cell, since a
 // reinstall brings back what someone put there.
+// What the sensor disconnected already is not offered to be disconnected (E-1823).
+func TestACutAppIsNotOfferedToBeCut(t *testing.T) {
+	at := metav1.NewTime(time.Now().Add(-time.Hour))
+	h := newHarness(t, installed("wiki", "oidc"), &cellv1.Alert{ObjectMeta: metav1.ObjectMeta{Name: "wiki-shell"}, Spec: cellv1.AlertSpec{App: "wiki", AppUID: "uid-wiki", Rule: sensor.RuleShell},
+		Status: cellv1.AlertStatus{Verdict: cellv1.VerdictMalicious, Cut: "cut-wiki", LastAt: &at}})
+	_, body := h.do("GET", "/v0/inbox", "admin", nil)
+	items := field(body, "items").([]any)
+	if len(items) != 1 {
+		t.Fatalf("waits: %v", items)
+	}
+	actions := field(items[0], "actions").([]any)
+	if len(actions) != 1 || field(actions[0], "answer") != "harmless" {
+		t.Errorf("offers: %v", actions)
+	}
+}
+
 func TestRemovedAppsLeaveTheInbox(t *testing.T) {
 	at := metav1.NewTime(time.Now().Add(-time.Hour))
 	alert := func(app, verdict string) *cellv1.Alert {

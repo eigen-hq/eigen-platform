@@ -4,11 +4,17 @@
 help how to
   hilfe wie geht
 
-App · ${a.name}
+[note] App
   =
 
 Conversation · ${t.name} · ${ago(t.finishedAt ?? t.createdAt)}
   Gespräch · ${t.name} · ${ago(t.finishedAt ?? t.createdAt)}
+
+Recent
+  Zuletzt geöffnet
+
+Actions
+  Aktionen
 
 Ask the agent: “${q.trim()}”
   Den Agenten fragen: „${q.trim()}“

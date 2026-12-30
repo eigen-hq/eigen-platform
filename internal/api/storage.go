@@ -28,6 +28,9 @@ type storageView struct {
 	Measured  bool       `json:"measured"`
 	Apps      []diskUse  `json:"apps"`
 	Leftovers []leftover `json:"leftovers"`
+	// Assistants is what people's own assistants take, all together: whose
+	// takes what is theirs (E-506). Nil without one, and for an app's agent.
+	Assistants *lying `json:"assistants,omitempty"`
 	// Files is the room of the files apps keep in the cell's object storage
 	// (E-642); nil before the operator measured it.
 	Files *filesView `json:"files,omitempty"`
@@ -128,6 +131,29 @@ type diskUse struct {
 	App      string `json:"app"`
 	Files    int64  `json:"files"`
 	Database int64  `json:"database"`
+	lying
+}
+
+// lying is where data lies (E-1825): the bytes on each machine that holds
+// some, every copy counted where it lies. Empty where Longhorn does not say.
+type lying struct {
+	On []diskOn `json:"on,omitempty"`
+}
+
+type diskOn struct {
+	Machine string `json:"machine"`
+	Bytes   int64  `json:"bytes"`
+}
+
+func (p *lying) put(machine string, bytes int64) {
+	if machine == "" || bytes == 0 {
+		return
+	}
+	i, ok := slices.BinarySearchFunc(p.On, machine, func(o diskOn, m string) int { return strings.Compare(o.Machine, m) })
+	if !ok {
+		p.On = slices.Insert(p.On, i, diskOn{Machine: machine})
+	}
+	p.On[i].Bytes += bytes
 }
 
 // leftover is the data an app removed without it left in the cell for a
@@ -144,6 +170,9 @@ type volume struct {
 	Namespace, Claim string
 	// Bytes it takes on the disks, every copy counted.
 	Bytes int64
+	// One is what a copy takes, On the machines that hold one.
+	One int64
+	On  []string
 }
 
 // volumes are the Longhorn volumes of claims; ok is false on a cell
@@ -157,6 +186,7 @@ func (s *Server) volumes(ctx context.Context) ([]volume, bool, error) {
 	} else if err != nil {
 		return nil, false, nil
 	}
+	lies := s.copiesOn(ctx)
 	var out []volume
 	for _, v := range list.Items {
 		ns, _, _ := unstructured.NestedString(v.Object, "status", "kubernetesStatus", "namespace")
@@ -164,10 +194,34 @@ func (s *Server) volumes(ctx context.Context) ([]volume, bool, error) {
 		size, _, _ := unstructured.NestedFieldNoCopy(v.Object, "status", "actualSize")
 		copies, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas")
 		if ns != "" && claim != "" {
-			out = append(out, volume{Namespace: ns, Claim: claim, Bytes: number(size) * max(1, copies)})
+			out = append(out, volume{Namespace: ns, Claim: claim, Bytes: number(size) * max(1, copies), One: number(size), On: lies[v.GetName()]})
 		}
 	}
 	return out, true, nil
+}
+
+// copiesOn are the machines that hold a copy of each volume, by what their
+// disks say they carry; a copy is named after its volume (pvc-…-r-1a2b3c4d).
+func (s *Server) copiesOn(ctx context.Context) map[string][]string {
+	list := &unstructured.UnstructuredList{}
+	list.SetGroupVersionKind(schema.GroupVersionKind{Group: "longhorn.io", Version: "v1beta2", Kind: "NodeList"})
+	out := map[string][]string{}
+	if err := s.Kube.List(ctx, list, client.InNamespace("longhorn-system")); err != nil {
+		return out // then nobody says where it lies, only how much it is
+	}
+	for _, n := range list.Items {
+		disks, _, _ := unstructured.NestedMap(n.Object, "status", "diskStatus")
+		for _, raw := range disks {
+			d, _ := raw.(map[string]any)
+			copies, _ := d["scheduledReplica"].(map[string]any)
+			for name := range copies {
+				if i := strings.LastIndex(name, "-r-"); i > 0 {
+					out[name[:i]] = append(out[name[:i]], n.GetName())
+				}
+			}
+		}
+	}
+	return out
 }
 
 // storage answers what each app takes and what could be cleaned up; an
@@ -225,6 +279,9 @@ func (s *Server) storage(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		} else {
 			use[name].Files += vol.Bytes
 		}
+		for _, m := range vol.On {
+			use[name].put(m, vol.One)
+		}
 	}
 	// What an app keeps in its bucket is its files too, a removed one's
 	// what it left.
@@ -237,6 +294,7 @@ func (s *Server) storage(w http.ResponseWriter, r *http.Request, c *Caller) erro
 				use[b.App] = &diskUse{App: b.App}
 			}
 			use[b.App].Files += b.Bytes
+			use[b.App].put(v.Files.Machine, b.Bytes)
 		}
 		if only != "" {
 			v.Files.Apps = slices.DeleteFunc(v.Files.Apps, func(b fileUse) bool { return b.App != only })
@@ -267,6 +325,13 @@ func (s *Server) storage(w http.ResponseWriter, r *http.Request, c *Caller) erro
 			}
 		case !a.Spec.IsAssistant(): // a person's assistant is theirs (E-506)
 			v.Apps = append(v.Apps, *u)
+		case only == "":
+			if v.Assistants == nil {
+				v.Assistants = &lying{}
+			}
+			for _, o := range u.On {
+				v.Assistants.put(o.Machine, o.Bytes)
+			}
 		}
 	}
 	slices.SortFunc(v.Apps, func(a, b diskUse) int { return cmp.Compare(b.Files+b.Database, a.Files+a.Database) })

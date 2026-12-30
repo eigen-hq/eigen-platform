@@ -7,18 +7,25 @@
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import { api } from "../lib/api/client";
+  import type { components } from "../lib/api/schema";
+  import { logoKeys, mark } from "../lib/logos";
   import { itemPath } from "../lib/route";
+  import { seen } from "../lib/seen";
+  import AppIcon from "../ds/AppIcon.svelte";
+  import { wishes } from "../pages/start";
   import { task } from "../lib/task";
   import { ago } from "../lib/time";
   import { ask } from "./ask.svelte";
   import { AREAS, MOVE, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
 
+  type S = components["schemas"];
   let { role, onclose }: { role: Role; onclose: () => void } = $props();
 
-  type Hit = { label: string; note: string; icon: IconName; href?: string; words?: string };
+  type Hit = { key?: string; label: string; note: string; icon: IconName; href?: string; words?: string; app?: S["App"] };
   let q = $state("");
   let active = $state(0);
   let apps = $state<Hit[]>([]);
+  const been = seen();
   // What people asked the agents: by its words or its number, once there is something to look for.
   let talks = $state<Hit[]>([]);
 
@@ -31,7 +38,7 @@
   onMount(() => {
     if (role === "none") return;
     api.GET("/v0/apps").then(
-      (r) => (apps = (r.data ?? []).map((a) => ({ label: a.title || a.name, note: `App · ${a.name}`, icon: "apps" as IconName, href: itemPath("/apps", a.name) }))),
+      (r) => (apps = (r.data ?? []).map((a) => ({ label: a.title || a.name, note: "App", words: a.name, icon: "apps" as IconName, href: itemPath("/apps", a.name), app: a }))),
       (e: unknown) => console.error("search: the apps did not load", e),
     );
     if (ask.can)
@@ -41,13 +48,25 @@
       );
   });
 
-  const hits = $derived.by(() => {
+  // Before a word is typed (E-1824): where one was last, and what people come for most.
+  const open = $derived.by((): Part[] => {
+    const all = [...apps, ...places], last = been.map((href) => all.find((h) => h.href === href)).filter((h): h is Hit => !!h && h.href !== location.pathname).slice(0, 4);
+    const rest = last.some((h) => h.app) || !apps.length ? [] : apps.filter((h) => !last.includes(h)).slice(0, 4);
+    const deeds = wishes(role === "admin").map((w): Hit => ({ label: w.label, note: "", icon: w.icon, href: w.href }));
+    const parts: Part[] = [{ name: "Recent", hits: last }, { name: "Apps", hits: rest }, { name: "Actions", hits: deeds }].filter((p) => p.hits.length);
+    return parts.length ? parts : [{ name: "", hits: places.slice(0, 7) }];
+  });
+  type Part = { name: string; hits: Hit[] };
+  const found = $derived.by(() => {
     const t = q.trim().toLowerCase();
     const all = [...places, ...apps];
-    const found = t ? all.filter((h) => `${h.label} ${h.note} ${h.words ?? ""}`.toLowerCase().includes(t)) : places.slice(0, 7);
+    const deeds = wishes(role === "admin").map((w): Hit => ({ label: w.label, note: "", icon: w.icon, href: w.href }));
+    const found = [...all, ...deeds].filter((h) => `${h.label} ${h.words ?? ""}`.toLowerCase().includes(t)).sort((a, b) => Number(b.label.toLowerCase().startsWith(t)) - Number(a.label.toLowerCase().startsWith(t)));
     const said = t.length > 1 ? talks.filter((h) => `${h.label} ${h.note}`.toLowerCase().includes(t)).slice(0, 3) : [];
-    return [...found.slice(0, 8 - said.length), ...said, ...(t && ask.can ? [{ label: `Ask the agent: “${q.trim()}”`, note: "It answers right here, in the corner", icon: "spark" as IconName }] : [])];
+    return [...found.slice(0, 8 - said.length), ...said, ...(ask.can ? [{ label: `Ask the agent: “${q.trim()}”`, note: "It answers right here, in the corner", icon: "spark" as IconName }] : [])];
   });
+  const parts = $derived(q.trim() ? [{ name: "", hits: found }] : open);
+  const hits = $derived(parts.flatMap((p) => p.hits));
   $effect(() => {
     void q;
     active = 0;
@@ -81,10 +100,16 @@
       <button type="button" class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
     </label>
     <div id="hits" role="listbox" aria-label="Results">
-      {#each hits as h, i}
-        <button role="option" aria-selected={i === active} class:act={i === active} onpointerenter={() => (active = i)} onclick={() => go(h)}>
-          <span class="ic"><Icon name={h.icon} /></span><span class="nm">{h.label}{#if h.note}<small>{h.note}</small>{/if}</span>
-        </button>
+      {#each parts as p (p.name)}
+        <div role="group" aria-label={p.name || "Results"}>
+          {#if p.name}<span class="grp" aria-hidden="true">{p.name}</span>{/if}
+          {#each p.hits as h (h)}
+            {@const i = hits.indexOf(h)}
+            <button role="option" aria-selected={i === active} class:act={i === active} onpointermove={() => (active = i)} onclick={() => go(h)}>
+              {#if h.app}<AppIcon title={h.label} mark={mark(logoKeys(h.app))} size={32} />{:else}<span class="ic"><Icon name={h.icon} /></span>{/if}<span class="nm">{h.label}{#if h.note}<small>{h.note}</small>{/if}</span>
+            </button>
+          {/each}
+        </div>
       {/each}
     </div>
   </div>
@@ -98,7 +123,7 @@
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: 64px var(--s4) 0;
+    padding: 64px var(--s4) 0 calc(var(--nav-w) + var(--s4));
     background: rgba(0, 0, 0, 0.32);
     animation: fadein 0.18s ease both;
   }
@@ -135,7 +160,21 @@
     padding: 6px 2px 2px;
     border-top: 1px solid var(--hl);
   }
+  #hits {
+    max-height: calc(100dvh - 160px);
+    overflow-y: auto;
+  }
+  #hits > div + div {
+    margin-top: var(--s2);
+  }
+  .grp {
+    display: block;
+    padding: var(--s2) 12px 4px;
+    color: var(--mute);
+    font-size: var(--t-cap);
+  }
   #hits button {
+    width: 100%;
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr);
     gap: 12px;

@@ -97,10 +97,10 @@
   }
   @container sec (max-width: 420px) {
     .n14 {
-      margin-inline: -18px;
+      margin-inline: -4px;
     }
     .n14 :global(i) {
-      width: 18px;
+      width: 20px;
     }
   }
 </style>

@@ -20,24 +20,31 @@
   const open = $derived(layers.filter((l) => !l.done).length);
   const mood = $derived<Mood>(layers.some((l) => l.tone === "bad") ? "ask" : open ? "neutral" : "happy");
 
+  // Where the card is taller than the shells are round, they stand taller: the picture ends where the card does.
+  let w = $state(0), h = $state(0);
+  const k = $derived(w / F.w);
+  const tall = $derived(w ? Math.max(1, Math.min(1.5, (h - (F.h - F.base) * k - 24) / (F.out * k))) : 1);
+  const from = $derived(h - (F.h - F.base) * k);
+  const roomy = $derived(((F.out - F.in) / Math.max(1, layers.length - 1)) * k * tall > 42);
+
   let cv = $state<HTMLCanvasElement>(), light: ReturnType<typeof shield> | undefined;
-  const now = $derived({ shells: layers.map((l) => ({ done: l.done, tone: l.tone })), on: layers.findIndex((l) => l.key === selected), caught });
+  const now = $derived({ shells: layers.map((l) => ({ done: l.done, tone: l.tone })), on: layers.findIndex((l) => l.key === selected), caught, tall });
   $effect(() => (void now, light?.kick()));
   onMount(() => ((light = shield(cv!, () => now, F)), () => light?.stop()));
 
   // A click on a shell itself picks it too; the names do the same for the keyboard.
   function near(e: MouseEvent) {
-    const b = cv!.getBoundingClientRect(), k = (b.width - F.pad * 2) / F.w, r = Math.hypot(e.clientX - b.left - F.pad - (F.w / 2) * k, e.clientY - b.top - F.pad - F.base * k) / k;
+    const b = cv!.getBoundingClientRect(), r = Math.hypot(e.clientX - b.left - F.pad - (F.w / 2) * k, (e.clientY - b.top - F.pad - from) / tall) / k;
     const i = layers.findIndex((_, i) => Math.abs(radius(F, i, layers.length) - r) < 18);
     if (i >= 0) onpick(layers[i]!.key);
   }
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<div class="dome" role="group" aria-label="{layers.length} layers of protection, {layers.length - open} complete" style:aspect-ratio="{F.w} / {F.h}" onclick={(e) => e.target === e.currentTarget && near(e)}>
+<div class="dome" role="group" aria-label="{layers.length} layers of protection, {layers.length - open} complete" class:roomy bind:clientWidth={w} bind:clientHeight={h} style:--least="{F.h * k}px" onclick={(e) => e.target === e.currentTarget && near(e)}>
   <canvas bind:this={cv} aria-hidden="true" style:inset="-{F.pad}px" style:width="calc(100% + {F.pad * 2}px)" style:height="calc(100% + {F.pad * 2}px)"></canvas>
   {#each layers as l, i (l.key)}
-    <button type="button" class="tag {l.done ? '' : l.tone}" class:on={selected === l.key} aria-pressed={selected === l.key} style:top="{((F.base - radius(F, i, layers.length)) / F.h) * 100}%" style:--side={i % 2 ? 1 : -1} onclick={() => onpick(l.key)}>
+    <button type="button" class="tag {l.done ? '' : l.tone}" class:on={selected === l.key} aria-pressed={selected === l.key} style:top="{from - radius(F, i, layers.length) * k * tall}px" style:--side={i % 2 ? 1 : -1} onclick={() => onpick(l.key)}>
       <Icon name={l.icon} size={14} /><b>{l.label}</b><small>{l.value}</small>
     </button>
   {/each}
@@ -49,7 +56,9 @@
     position: relative;
     width: 100%;
     max-width: 1040px;
-    margin: 30px auto 0;
+    height: 100%;
+    min-height: var(--least);
+    margin: 0 auto;
     container: dome / inline-size;
   }
   canvas {
@@ -73,6 +82,14 @@
     white-space: nowrap;
     box-shadow: 0 0 0 4px var(--surface);
     transition: background var(--d1) var(--ease), color var(--d1) var(--ease), scale var(--d2) var(--ease);
+  }
+  .roomy .tag {
+    height: 34px;
+    padding: 0 16px 0 12px;
+    font-size: var(--t-sm);
+  }
+  .roomy .tag small {
+    font-size: var(--t-cap);
   }
   .tag small {
     color: var(--mute);

@@ -42,7 +42,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(7.75rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
     grid-auto-rows: 216px;
     /* The board under every row of jars. */
     background: repeating-linear-gradient(to bottom, transparent 0 var(--up), var(--hl) var(--up) calc(var(--up) + 3px), transparent calc(var(--up) + 3px) 216px);
@@ -59,7 +59,7 @@
     grid-template-rows: var(--up) auto auto;
     justify-items: center;
     align-content: start;
-    padding: 0 6px;
+    padding: 0 4px;
     color: inherit;
     text-align: center;
     text-decoration: none;
@@ -113,6 +113,7 @@
     line-height: 1.3;
     font-size: var(--t-cap);
     color: var(--mute);
+    text-wrap: balance;
   }
   small.need {
     color: var(--bad);

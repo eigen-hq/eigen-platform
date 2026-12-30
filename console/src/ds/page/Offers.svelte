@@ -153,6 +153,7 @@
     grid-template-columns: 32px minmax(0, 1fr);
     gap: var(--s4);
     align-items: start;
+    align-content: start;
   }
   .of-t h2 {
     display: block;

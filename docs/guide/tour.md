@@ -26,7 +26,7 @@ Most pages are built the same: the headline says how things stand; under it stan
 
 - **Settings**, at the bottom of the bar: how the agents talk to you, when they leave you alone, what they remember and promised you, your own app keys, the cell you work in, and how the console looks (Guide: Tell the agents how you like it).
 - On a phone each page shows one thing to decide at a time. The rest are rows: press one to open it, swipe down to close it.
-- **Search** at the top, also with Ctrl K or Cmd K, finds a place or an app by name, and the guide.
+- **Search** at the top, also with Ctrl K or Cmd K, finds a place or an app by name, and the guide. It starts with what you opened last.
 - Your initials lead to Settings too. **Your account** holds your password and the look, **Also yours** leads to **Your assistant**, **Your own apps** and **Help and guide**.
 - When a company hosts your cell for you, Settings leads to your plan and bills, under **Runs the machines**. It opens that company's website, where you change your plan and see your bills. The console itself holds no prices and no payment data.
 

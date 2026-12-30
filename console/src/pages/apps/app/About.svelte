@@ -124,7 +124,7 @@
   {/if}
   <section class="dsec"><Fence>
     <h2>Protection</h2>
-    <Dome layers={shells} onpick={pick} />
+    <div class="dm"><Dome layers={shells} onpick={pick} /></div>
     {#if !app.cutOff}<div class="lim"><Limits check={app.malware} bare /></div>{/if}
   </Fence></section>
   {#if rest.length}
@@ -136,6 +136,9 @@
 {/if}
 
 <style>
+  .dm {
+    margin-top: var(--s5);
+  }
   h2 {
     margin: 0 0 var(--s3);
     font-size: var(--t-lead);

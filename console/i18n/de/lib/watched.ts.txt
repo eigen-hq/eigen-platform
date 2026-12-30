@@ -58,5 +58,5 @@ A bad package
 Still runs
   Läuft noch
 
-Removed, data still here
-  Entfernt, Daten noch da
+Data still here
+  Daten noch da

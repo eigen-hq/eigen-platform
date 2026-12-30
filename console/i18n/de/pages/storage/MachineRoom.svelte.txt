@@ -1,26 +1,20 @@
+core
+  Kern|Kerne
+
+${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}
+  ${decimal(n.cpuUsed)} von ${plural(n.cpu, "Kern|Kernen")}
+
 ${part(n.memoryUsed, n.memory)} of ${big(n.memory)}
   ${part(n.memoryUsed, n.memory)} von ${big(n.memory)}
 
 ${part(n.diskUsed, n.disk)} of ${big(n.disk)}
   ${part(n.diskUsed, n.disk)} von ${big(n.disk)}
 
-No place named
-  Kein Standort genannt
+does not answer
+  antwortet nicht
 
-keeps
-  behält
-
-{title(a)} runs only here
-  {title(a)} läuft nur hier
-
-here
-  bei sich
-
-the cell itself
-  die Plattform selbst
-
-and calls
-  auch für Anrufe
+trusted with sensitive data
+  für sensible Daten freigegeben
 
 failed
   ausgefallen
@@ -28,17 +22,26 @@ failed
 gone
   verloren
 
-does not answer
-  antwortet nicht
-
 leaving
   wird geleert
 
 disk filling up
   Platte wird voll
 
-trusted with sensitive data
-  für sensible Daten freigegeben
+the cell itself
+  die Plattform selbst
+
+and calls
+  auch für Anrufe
+
+${big(n.leaving.data)} still to move to the others
+  ${big(n.leaving.data)} müssen noch umziehen
+
+Almost empty
+  Fast leer
+
+${title(a)} runs only here
+  ${title(a)} läuft nur hier
 
 Its apps run on the others
   Seine Apps laufen auf den anderen
@@ -51,18 +54,6 @@ Only the cell itself
 
 Free for new apps
   Frei für neue Apps
-
-${big(n.leaving.data)} still to move to the others
-  ${big(n.leaving.data)} müssen noch umziehen
-
-Almost empty
-  Fast leer
-
-core
-  Kern|Kerne
-
-${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}
-  ${decimal(n.cpuUsed)} von ${plural(n.cpu, "Kern|Kernen")}
 
 What if one fails?
   Was, wenn einer ausfällt?

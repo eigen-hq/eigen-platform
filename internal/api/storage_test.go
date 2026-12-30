@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -30,6 +31,19 @@ func longhornVolume(name, ns, claim string, size, copies int64) *unstructured.Un
 	return v
 }
 
+// longhornNode is a machine whose disk carries these copies.
+func longhornNode(name string, copies ...string) *unstructured.Unstructured {
+	held := map[string]any{}
+	for _, c := range copies {
+		held[c] = int64(1)
+	}
+	n := &unstructured.Unstructured{Object: map[string]any{"status": map[string]any{"diskStatus": map[string]any{"disk-1": map[string]any{"scheduledReplica": held}}}}}
+	n.SetGroupVersionKind(schema.GroupVersionKind{Group: "longhorn.io", Version: "v1beta2", Kind: "Node"})
+	n.SetName(name)
+	n.SetNamespace("longhorn-system")
+	return n
+}
+
 // What each app takes on the disks, its database apart, every copy
 // counted; and the data a removed app left, with its newest backup
 // (E-564). Deleting that data is a change an admin approves.
@@ -42,6 +56,8 @@ func TestStorage(t *testing.T) {
 	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "room", Annotations: map[string]string{assistantAnnotation: "false"}},
 		Spec:   cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	mika := installed("mika", "oidc")
+	mika.Spec.Owner, mika.Spec.Assistant = "tilda", &cellv1.AssistantSettings{}
 	retained := map[string]string{cellv1.LabelRetained: "true"}
 	h := newHarness(t, installed("notes", "oidc"), db, backup, job,
 		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-notes", Labels: retained}},
@@ -52,13 +68,23 @@ func TestStorage(t *testing.T) {
 		longhornVolume("pvc-a", "app-notes", "data", 3<<30, 2),
 		longhornVolume("pvc-b", "app-notes", "db-1", 1<<30, 1),
 		longhornVolume("pvc-c", "app-wiki", "data", 5<<30, 1),
-		longhornVolume("pvc-d", "cell-system", "cell-db-1", 1<<30, 1))
+		longhornVolume("pvc-d", "cell-system", "cell-db-1", 1<<30, 1),
+		mika, longhornVolume("pvc-f", "app-mika", "data", 2<<30, 1),
+		longhornNode("m1", "pvc-a-r-11111111", "pvc-d-r-11111111", "pvc-f-r-11111111"), longhornNode("m2", "pvc-a-r-22222222", "pvc-b-r-11111111"))
 
 	code, body := h.do("GET", "/v0/storage", "viewer", nil)
 	app, left := nth(field(body, "apps"), 0), nth(field(body, "leftovers"), 0)
 	if code != 200 || field(body, "measured") != true || field(app, "app") != "notes" || field(app, "files") != float64(6<<30) || field(app, "database") != float64(1<<30) ||
 		field(left, "app") != "wiki" || field(left, "size") != float64(5<<30) || field(left, "backup") != "2026-12-01T03:00:00Z" || len(field(body, "apps").([]any)) != 1 || len(field(body, "leftovers").([]any)) != 1 {
 		t.Errorf("storage: %d %v", code, body)
+	}
+	// Each copy where it lies, the database where it lies; assistants as one sum.
+	on := func(v any) string { return fmt.Sprint(field(v, "on")) }
+	if want := fmt.Sprintf("[map[bytes:%v machine:m1] map[bytes:%v machine:m2]]", float64(3<<30), float64(4<<30)); on(app) != want {
+		t.Errorf("where it lies: %s, want %s", on(app), want)
+	}
+	if want := fmt.Sprintf("[map[bytes:%v machine:m1]]", float64(2<<30)); on(field(body, "assistants")) != want {
+		t.Errorf("the assistants: %v", field(body, "assistants"))
 	}
 
 	if code, _ := h.do("DELETE", "/v0/leftovers/notes", "admin", nil); code != 409 {

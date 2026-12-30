@@ -50,7 +50,7 @@
   import Asked from "../ds/talk/Asked.svelte";
   import { stepSays } from "../ds/talk/proposal";
   import { lastRead, unread, type Rounds } from "../lib/rounds";
-  import { calmly, inOrder, OUTLINE, sentence, since, tiles, waits, wishes, type Card, type Data, type Row, type TileModel, type Wait } from "./start";
+  import { calmly, inOrder, pressing, OUTLINE, sentence, since, tiles, waits, wishes, type Card, type Data, type Row, type TileModel, type Wait } from "./start";
   import MiniDrive from "./start/MiniDrive.svelte";
   import News from "./start/News.svelte";
   import Peek from "./start/Peek.svelte";
@@ -322,14 +322,28 @@
   const STEPS = 4;
   const long = (i: Item) => (i.does?.length ?? 0) > STEPS;
   const here = (i: Item) => i.actions.filter((a) => tap(a) && !(a.answer === "yes" && long(i)));
-  // Every card as a row, for the sheet that lists all that waits.
-  const rows = $derived(
-    cards.filter((k) => !said[k.key]).map((k): Row & { key: string } => {
-      if ("w" in k) return { key: k.key, lead: k.w.lead, name: k.w.question, note: k.w.sub };
+  // Every card as a row, for the sheet that lists all that waits: the most pressing first, each answered right there.
+  const listed = $derived(
+    cards.map((k): Row & { key: string; card: Card } => {
+      if ("w" in k) return { key: k.key, card: k, lead: k.w.lead, name: k.w.question, note: k.w.sub };
       const x = say(k.i);
-      return { key: k.key, lead: x.lead, name: k.i.does ? k.i.title : flat(k.i, x.q), note: plain(x.why), trail: ago(k.i.at) };
+      return { key: k.key, card: k, lead: x.lead, name: k.i.does ? k.i.title : flat(k.i, x.q), note: plain(x.why), trail: ago(k.i.at) };
     }),
   );
+  const groups = $derived(([["now", "Urgent"], ["asked", "Somebody is waiting"], ["time", "Whenever you like"]] as const).map(([key, name]) => ({ key, name, rows: listed.filter((r) => pressing(r.card) === key) })).filter((g) => g.rows.length));
+  /** Shows a card in full on Start, the one to answer in words with its line open. */
+  function pick(key: string, words = false) {
+    done();
+    front = key;
+    held = [];
+    asking = words ? key : "";
+    scrollTo({ top: 0 });
+  }
+  // What was answered in the list is not shown again behind it.
+  function done() {
+    all = false;
+    for (const k of Object.keys(said)) forget(k);
+  }
 
   async function act(card: Card, run: () => Promise<Said>) {
     const key = card.key, at = cards.findIndex((k) => k.key === key);
@@ -421,9 +435,12 @@
     return left < 0 ? `due ${ago(iso)}` : `by ${left < 6 * 86_400_000 ? when(iso) : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
   };
   // A person's change names who asks; what an agent proposes is a recommendation (E-589).
-  const kind = (i: Item) => (i.actions.some((a) => a.answer === "delete") ? "I would delete its data" : i.kind === "change" && i.by.kind === "person" ? `${nameOf(i.by.name).split(" ")[0]} asks` : i.kind === "app" ? i.appTitle : KIND[i.kind]);
+  const kind = (i: Item) => (i.actions.some((a) => a.answer === "delete") ? "I would delete its data" : parted(i) ? "I disconnected it" : i.kind === "change" && i.by.kind === "person" ? `${nameOf(i.by.name).split(" ")[0]} asks` : i.kind === "app" ? i.appTitle : KIND[i.kind]);
   const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would disconnect it", hold: "Held mail", pause: "Mail waits", attack: "Protection", breach: "Data may have got out", app: "In an app", budget: "The agents wait" };
   // Of an app's answers the first is what it recommends.
+  const labelOf = (a: Answer, i: Item) => (a.answer === "done" ? "It's done" : i.kind === "proposal" || i.kind === "change" ? (a.answer === "yes" ? "Yes, do it" : "No") : a.label);
+  /** An app that is disconnected already: what is left to say is how it comes back. */
+  const parted = (i: Item) => i.kind === "alert" && !i.actions.some((a) => a.answer === "malicious" || a.answer === "delete");
   const primary = (a: Answer, i: Item) => (i.kind === "app" ? a === i.actions[0] : ["yes", "task", "done", "malicious", "delete", "release", "off", "close"].includes(a.answer));
 
   function go(href: string) {
@@ -447,7 +464,7 @@
   {:else if v.kind === "apps"}
     <div class="capps" class:roomy={v.apps.length <= 12}>
       {#each v.apps as a, i (i)}
-        <a class="ca" class:far={i >= FEW && v.apps.length + v.more > FEW + 1} href={a.href} style:--j={i} onclick={(e) => e.stopPropagation()} title={a.title}><AppIcon title={a.title} mark={a.mark} state={a.state} /><span>{a.title}</span></a>
+        <a class="ca" class:far={i >= FEW && v.apps.length + v.more > FEW + 1} href={a.href} style:--j={i} onclick={(e) => e.stopPropagation()} title={a.title}><AppIcon title={a.face} mark={a.mark} state={a.state} /><span>{a.title}</span></a>
       {/each}
       {#if v.apps.length + v.more > FEW + 1}{@const more = v.apps.length + v.more - FEW}<a class="ca few" href="/apps" onclick={(e) => e.stopPropagation()} aria-label="{more} more apps"><span class="cmo">+{more}</span><span>more</span></a>{/if}
       {#if v.more}<a class="ca far" href="/apps" onclick={(e) => e.stopPropagation()} aria-label="{v.more} more apps"><span class="cmo">+{v.more}</span><span>more</span></a>{/if}
@@ -578,8 +595,9 @@
             {:else}
               {#if i.kind === "app" && !taps.length}<a class="b p" {href} target="_blank" rel="noreferrer">Open {i.appTitle} <Icon name="out" size={13} /></a>{/if}
               {#if i.actions.some((a) => primary(a, i) && !taps.includes(a))}<a class="b p" {href}>{i.kind === "request" ? "View" : "Look and decide"}</a>{/if}
+              {#if parted(i)}<a class="b p" {href}>Decide how it comes back</a>{/if}
               {#each taps as a}
-                <button class="b" class:p={primary(a, i)} disabled={busy === card.key} onclick={() => reply(card, a)}>{a.answer === "done" ? "It's done" : i.kind === "proposal" || i.kind === "change" ? (a.answer === "yes" ? "Yes, do it" : "No") : a.label}</button>
+                <button class="b" class:p={primary(a, i)} disabled={busy === card.key} onclick={() => reply(card, a)}>{labelOf(a, i)}</button>
               {/each}
               {#if t?.page}<button class="b" onclick={() => go(t.page!)}>Show me how</button>{/if}
             {/if}
@@ -705,12 +723,28 @@
 {/if}
 
 {#if all}
-  <Sheet title="What waits for you" icon="todo" onclose={() => (all = false)}>
-    <p class="says">{rows.length ? `${plural(rows.length, "thing waits", "things wait")} for you. Pick one and answer it on Start.` : "Nothing waits for you now."}</p>
-    {#each rows as r (r.key)}
-      <button class="prow lnk" onclick={() => ((front = r.key), (held = []), (said = {}), (all = false), scrollTo({ top: 0 }))}>
-        {@render lead(r)}<span class="nm">{r.name}<small>{r.note}</small></span>{#if r.trail}<span class="tr">{r.trail}</span>{/if}
-      </button>
+  <Sheet title="What waits for you" icon="todo" wide onclose={done}>
+    {#if !listed.length}<p class="says">Nothing waits for you now.</p>{/if}
+    {#each groups as g (g.key)}
+      <h3 class="shd">{g.name}</h3>
+      {#each g.rows as r (r.key)}
+        {@const ok = said[r.key]}
+        {@const c = r.card}
+        <div class="prow">
+          {@render lead(r)}<button type="button" class="nm" onclick={() => pick(r.key)}>{r.name}<small>{r.note}</small></button>
+          <span class="tr">
+            {#if ok}<span class="okd" role="status"><Icon name="check" size={14} />{ok.word === "later" ? "Put off" : ok.word === "no" ? "Declined" : "Done"}</span>
+            {:else if "w" in c}<button type="button" class="b sm" onclick={() => go(c.w.href)}>{c.w.go}</button>
+            {:else}
+              {@const taps = here(c.i)}
+              {#if c.i.kind === "question"}<button type="button" class="b sm" onclick={() => pick(r.key, true)}>Answer</button>
+              {:else if !taps.some((a) => primary(a, c.i))}<a class="b sm" href={whole(c.i)} target={c.i.kind === "app" ? "_blank" : undefined} rel="noreferrer">View</a>{/if}
+              {#if c.i.kind !== "question"}{#each taps.slice(0, 2) as a}<button type="button" class="b sm" class:q={!primary(a, c.i)} disabled={busy === r.key} onclick={() => reply(c, a)}>{labelOf(a, c.i)}</button>{/each}{/if}
+            {/if}
+          </span>
+        </div>
+        {@render failure(r.key)}
+      {/each}
     {/each}
     {#if inbox.later.length}
       <h3 class="shd">Put off</h3>
@@ -726,6 +760,22 @@
 {/if}
 
 <style>
+  .prow > button.nm {
+    padding: 0;
+    background: none;
+    text-align: left;
+    color: inherit;
+  }
+  .prow > button.nm:hover {
+    color: var(--g2);
+  }
+  .okd {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    font-weight: 600;
+  }
   .head {
     padding: calc(var(--s8) + var(--s4)) var(--pad) 0;
     position: relative;
@@ -1070,10 +1120,16 @@
   .capps {
     width: 100%;
     display: grid;
-    align-content: space-between;
+    align-content: space-evenly;
     grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
     gap: var(--s4) var(--s2);
     padding-top: var(--s5);
+  }
+  /* On a wide screen the signs grow instead of standing in two far rows. */
+  @media (min-width: 1900px) {
+    .capps {
+      grid-template-columns: repeat(auto-fill, minmax(5.3rem, 1fr));
+    }
   }
   /* Few enough for two rows: a name gets the room it needs. */
   .capps.roomy {
@@ -1172,15 +1228,6 @@
   }
   .prow + .prow {
     border-top: 1px solid var(--hl);
-  }
-  button.prow {
-    width: 100%;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: var(--t-cap);
-    text-align: left;
-    cursor: pointer;
   }
   .prow.lnk:hover .nm {
     color: var(--link);

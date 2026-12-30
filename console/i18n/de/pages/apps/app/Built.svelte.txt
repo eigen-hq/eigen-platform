@@ -4,6 +4,15 @@ Object storage
 ${sizeOf(Math.min(k.used, k.room))} of ${sizeOf(k.room)}
   ${sizeOf(Math.min(k.used, k.room))} von ${sizeOf(k.room)}
 
+${mb(memory.now)} of ${mb(memory.limit)}
+  ${mb(memory.now)} von ${mb(memory.limit)}
+
+Its part of the disk
+  Anteil an der Festplatte
+
+${sizeOf(ours)} of ${sizeOf(disk.all)}
+  ${sizeOf(ours)} von ${sizeOf(disk.all)}
+
 Nobody, while it is disconnected
   Niemand, solange sie getrennt ist
 
@@ -121,23 +130,8 @@ Who uses it
 Nowhere, it is paused
   Nirgends, sie ist pausiert
 
-paused
-  pausiert
-
-Memory in use
-  Belegter Arbeitsspeicher
-
-{mb(memory.now)} of {mb(memory.limit)}
-  {mb(memory.now)} von {mb(memory.limit)}
-
-Disk, {sizeOf(disk.all)}
-  Festplatte, {sizeOf(disk.all)}
-
-the rest {sizeOf(disk.all - disk.free - ours)}
-  alles andere {sizeOf(disk.all - disk.free - ours)}
-
-free {sizeOf(disk.free)}
-  frei {sizeOf(disk.free)}
+is paused
+  ist pausiert
 
 It keeps no data ›
   Sie speichert keine Daten ›

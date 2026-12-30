@@ -125,9 +125,6 @@
     .fr-side :global(.prow.sr) {
       margin-inline: -12px;
     }
-    .fr-side :global(.prow:first-child) {
-      padding-top: 0;
-    }
     .fr-side :global(.prow > .tr) {
       grid-column: 2;
     }

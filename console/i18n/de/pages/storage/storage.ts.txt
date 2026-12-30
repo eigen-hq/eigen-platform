@@ -49,6 +49,9 @@ Apps' files
 [name] Databases
   Datenbanken
 
+Personal assistants
+  Persönliche Assistenten
+
 Left by removed apps
   Reste entfernter Apps
 

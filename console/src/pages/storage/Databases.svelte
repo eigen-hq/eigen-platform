@@ -173,7 +173,7 @@
       <section class="dsec wide"><Fence>
         <div class="ch"><span class="ct"><Icon name="db" /><h2>{plural(dbs.length, "database")}</h2></span></div>
         <div class="ds-b"><b>{total ? `${big(total)} together` : "No size is read yet"}</b></div>
-        <DbHouse {houses} named={(n) => named({ app: n })} onopen={open} {lead} />
+        <DbHouse {houses} named={(n) => named({ app: n })} {logo} onopen={open} />
       </Fence></section>
     {:else}
       <First

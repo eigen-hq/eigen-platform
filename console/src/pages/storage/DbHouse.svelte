@@ -1,207 +1,152 @@
 <script lang="ts">
-  // The databases as they stand (E-1760): each machine a case, in it every
-  // database as a drum, as large as its room and filled as far as it is full,
-  // and on it whoever keeps or reads data there. All drums share one scale.
-  import type { Snippet } from "svelte";
-  import Icon from "@cell/ui/Icon.svelte";
+  // The databases as they stand (E-1760, E-1820): each server a plate, on it
+  // every database as a drum, as large as its room and with as much light in
+  // it as it holds, its app's logo on the lid. Under it the same as a list,
+  // with the tools from outside that read there. Everything opens.
   import { sizeOf } from "../../lib/room";
-  import { side, square, toScale } from "../../lib/scale";
   import { machineName, plural } from "../../lib/text";
-  import Barrel from "../../ds/viz/Barrel.svelte";
+  import type { Mark } from "../../lib/logos";
+  import AppIcon from "../../ds/AppIcon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import { phone } from "../../ds/phone.svelte";
+  import Diorama from "../../ds/viz/Diorama.svelte";
+  import Lines from "../../ds/viz/Lines.svelte";
+  import { groundOf } from "../../ds/viz/tile";
+  import { seen } from "../../ds/viz/view";
   import { reach } from "./databases";
+  import { boards, PLATE, type Barrel } from "./drumplan";
   import type { House, Housed } from "./housed";
 
-  let { houses, named, onopen, lead }: { houses: House[]; named: (app: string) => string; onopen: (app: string) => void; lead: Snippet<[string]> } = $props();
+  let { houses, named, logo, onopen }: { houses: House[]; named: (app: string) => string; logo: (app: string) => Mark | undefined; onopen: (app: string) => void } = $props();
 
-  let wide = $state(1080);
-  const small = $derived(wide <= 520);
-  const W = $derived(small ? 92 : 104), H = $derived(Math.round(W * 0.95));
-  const top = $derived(Math.max(0, ...houses.flatMap((h) => h.dbs.map((d) => d.room))));
-  const unit = $derived(square(top)), cell = $derived(side(unit, top, W, H));
-  const size = (d: Housed) => toScale([top, d.room], W, H, 22)[1]!;
-  const full = (d: Housed) => (d.db.size === null || !d.room ? undefined : Math.min(100, (d.db.size / d.room) * 100));
-  const says = (d: Housed) => (d.db.size === null ? `${sizeOf(d.room)} of room` : `${sizeOf(d.db.size)} of ${sizeOf(d.room)}`);
-
-  // Too many on one machine: the largest, until the rest is asked for.
+  let wide = $state(0);
+  const GAP = 32, FEW = "few";
+  // Of many on one server the small ones stand together as one, until they are asked for.
   let all = $state<string[]>([]);
-  const MOST = $derived(small ? 6 : 12);
-  const shown = (h: House) => (all.includes(h.machine) || h.dbs.length <= MOST + 1 ? h.dbs : h.dbs.slice(0, MOST));
+  const MOST = 6;
+  const alone = (h: House) => (h.dbs.length <= MOST || all.includes(h.machine) ? h.dbs : h.dbs.slice(0, MOST - 1));
+  const rest = (h: House) => h.dbs.slice(alone(h).length);
+  const sum = (l: Housed[], f: (d: Housed) => number) => l.reduce((n, d) => n + f(d), 0);
+  const says = (used: number | undefined, room: number) => (used === undefined ? `${sizeOf(room)} of room` : `${sizeOf(used)} of ${sizeOf(room)}`);
+  const barrels = (h: House): Barrel[] => [
+    ...alone(h).map((d) => ({ key: d.db.app, room: d.room, used: d.db.size ?? undefined })),
+    ...(rest(h).length ? [{ key: FEW, room: sum(rest(h), (d) => d.room), used: sum(rest(h), (d) => d.db.size ?? 0) }] : []),
+  ];
+  // Side by side while each has room to be looked at; one alone has its list beside it.
+  const cols = $derived(Math.max(1, Math.min(houses.length, 3, Math.floor((wide + GAP) / (290 + GAP)))));
+  const beside = $derived(houses.length === 1 && wide >= 760);
+  const room = $derived(beside ? wide * 0.56 : (wide - GAP * (cols - 1)) / cols);
+  const plates = $derived(wide ? boards(houses.map(barrels), room - 34, beside ? 58 : 42) : []);
+  const highs = $derived(plates.map((p) => Math.max(0, ...p.drums.map((d) => d.h))));
+  const high = $derived(plates.length ? Math.ceil(seen(plates[0]!.a, plates[0]!.b, PLATE + Math.max(...highs)).h) + 40 : 0);
+  let hot = $state<Record<string, string>>({});
+  const pick = (h: House) => (key: string) => (key === FEW ? (all = [...all, h.machine]) : onopen(key));
+  const nameOf = (h: House) => (h.machine ? machineName(h.machine) : "Your cell");
 </script>
 
-<div class="hold" bind:clientWidth={wide}>
-  <div class="hs" role="group" aria-label="Where the databases stand">
-    {#each houses as h (h.machine)}
-      <section class="box" style:flex-grow={Math.max(1, shown(h).length)} style:flex-basis="{Math.min(4, Math.max(2, shown(h).length)) * (small ? 116 : 132)}px" aria-label={h.machine ? machineName(h.machine) : "Your cell"}>
-        <svelte:element this={h.machine ? "a" : "div"} href={h.machine ? `/machines/${h.machine}` : undefined} class="hd"><Icon name="server" size={18} /><b>{h.machine ? machineName(h.machine) : "Your cell"}</b></svelte:element>
-        {#if h.dbs.length}
-          <div class="ks" style:--col="{W + 4}px">
-            {#each shown(h) as d (d.db.app)}
-              {@const s = size(d)}{@const p = full(d)}
-              <button type="button" class="k" onclick={() => onopen(d.db.app)}>
-                <span class="us">
-                  {#each d.users.slice(0, 3) as u (u)}<span class="u" title={named(u)}>{@render lead(u)}</span>{/each}
-                  {#if d.users.length > 3}<span class="u n">+{d.users.length - 3}</span>{/if}
-                  {#each d.tools as t (t.name)}<span class="u t" class:risk={t.write && t.public} title="{t.name} {reach(t)}"><Icon name={t.public ? "globe" : "lan"} size={14} />{t.name}</span>{/each}
-                </span>
-                <i class="stem" aria-hidden="true"></i>
-                <Barrel w={s.w} h={s.h} pct={p} bad={(p ?? 0) >= 90} {cell} round label={says(d)} />
-                <b>{named(d.db.app)}</b>{" "}<small>{says(d)}</small>
-              </button>
-            {/each}
-          </div>
-          {#if shown(h).length < h.dbs.length}<button class="lk" onclick={() => (all = [...all, h.machine])}>{h.dbs.length - shown(h).length} smaller ›</button>{/if}
-        {/if}
+<div class="hs" class:beside bind:clientWidth={wide} style:--n={cols} style:--gap="{GAP}px" role="group" aria-label="Where the databases stand">
+  {#each houses as h, i (h.machine)}
+    {@const p = plates[i]}
+    {@const used = sum(h.dbs, (d) => d.db.size ?? 0)}
+    <section class="d" aria-label={nameOf(h)}>
+      {#if p && !(phone.current && !h.dbs.length)}
+        <Diorama label="{nameOf(h)}: {plural(h.dbs.length, 'database')}, {sizeOf(used)}" {high} data={{ board: p, colors: p.drums.map((x) => (x.key === FEW ? "var(--app-mono)" : groundOf(named(x.key), logo(x.key)))) }} load={() => import("./drums")} tops={p.drums.map((x) => ({ key: x.key, size: Math.round(x.r * 2), ...(x.key === FEW ? { text: `+${rest(h).length}` } : { mark: logo(x.key), title: named(x.key) }) }))} bind:hot={() => hot[h.machine] ?? "", (k) => (hot[h.machine] = k)} onpick={pick(h)} />
+      {/if}
+      <div>
+        <svelte:element this={h.machine ? "a" : "div"} class="nm" href={h.machine ? `/machines/${h.machine}` : undefined}><b>{nameOf(h)}</b><small>{h.dbs.length ? `${plural(h.dbs.length, "database")}, ${sizeOf(used)}` : "no database of its own"}</small></svelte:element>
+        <Lines
+          items={[
+            ...alone(h).map((d) => ({ key: d.db.app, title: named(d.db.app), mark: logo(d.db.app), value: says(d.db.size ?? undefined, d.room), warn: !!d.db.size && d.db.size >= d.room * 0.9 })),
+            ...(rest(h).length ? [{ key: FEW, title: `${rest(h).length} smaller ones`, few: rest(h).length, value: sizeOf(sum(rest(h), (d) => d.db.size ?? 0)) }] : []),
+          ]}
+          bind:hot={() => hot[h.machine] ?? "", (k) => (hot[h.machine] = k)}
+          onpick={pick(h)}
+        >
+          {#snippet more(key)}
+            {@const d = h.dbs.find((x) => x.db.app === key)}
+            {@const also = d?.users.filter((u) => u !== key) ?? []}
+            {#if d && (also.length || d.tools.length)}
+              <p class="also">
+                {#each also as u (u)}<span><AppIcon title={named(u)} mark={logo(u)} size={16} />{named(u)}</span>{/each}
+                {#each d.tools as t (t.name)}<span class:risk={t.write && t.public}><Icon name={t.public ? "globe" : "lan"} size={14} />{t.name} {reach(t)}</span>{/each}
+              </p>
+            {/if}
+          {/snippet}
+        </Lines>
         {#if h.second.length}
-          <div class="two"><small>{plural(h.second.length, "second copy", "second copies")}</small>{#each h.second as u (u)}<button type="button" class="u" title={named(u)} aria-label={named(u)} onclick={() => onopen(u)}>{@render lead(u)}</button>{/each}</div>
+          <div class="two"><small>{plural(h.second.length, "second copy", "second copies")}</small>{#each h.second as u (u)}<button type="button" title={named(u)} aria-label={named(u)} onclick={() => onopen(u)}><AppIcon title={named(u)} mark={logo(u)} size={24} /></button>{/each}</div>
         {/if}
-      </section>
-    {/each}
-  </div>
-  {#if cell >= 7}<small class="sc"><i style:width="{cell}px" style:height="{cell}px"></i>{sizeOf(unit)}</small>{/if}
+      </div>
+    </section>
+  {/each}
 </div>
 
 <style>
-  .hold {
-    margin-top: var(--s4);
+  .hs {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: var(--s6) var(--gap);
+  }
+  .d {
+    min-width: 0;
+  }
+  .beside .d {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    gap: var(--s6);
+  }
+  .nm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hl);
+    font-size: var(--t-sm);
+  }
+  .nm b {
+    font-size: var(--t-body);
+  }
+  a.nm:hover b {
+    text-decoration: underline;
   }
   small {
     font-size: var(--t-cap);
-    font-weight: 400;
-    line-height: 1.35;
-    color: var(--mute);
-    font-variant-numeric: tabular-nums;
-  }
-  .hs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    gap: 16px;
-  }
-  /* The machine: a case with its databases in it. */
-  .box {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    min-width: 0;
-    max-width: 100%;
-    padding: var(--s4) var(--s4) var(--s5);
-    border-radius: var(--r-lg);
-    background: color-mix(in oklch, var(--bg-page) 55%, var(--surface));
-    box-shadow: inset 0 0 0 1.5px var(--hl3);
-  }
-  .hd {
-    display: flex;
-    align-items: center;
-    align-self: start;
-    gap: 8px;
-    font-size: var(--t-sm);
-    color: inherit;
-    text-decoration: none;
-  }
-  a.hd:hover b {
-    text-decoration: underline;
-  }
-  .hd b {
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .hd > :global(svg) {
     color: var(--mute);
   }
-  .ks {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col)), 1fr));
-    gap: 28px 12px;
-    align-items: end;
-  }
-  .k {
-    display: grid;
-    justify-items: center;
-    align-content: end;
-    min-width: 0;
-    padding: 0;
-    background: none;
-    color: inherit;
-    text-align: center;
-  }
-  .k > b {
-    max-width: 100%;
-    margin-top: 8px;
-    font-size: var(--t-sm);
-    font-weight: 600;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-  }
-  .k > :global(.brl) {
-    transition: translate var(--d2) var(--ease);
-  }
-  .k:hover > :global(.brl) {
-    translate: 0 -3px;
-  }
-  .us {
+  .also {
     display: flex;
     flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: -2px 0 6px 42px;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .also span {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
     gap: 6px;
   }
-  .u {
-    display: grid;
-    place-items: center;
-    min-width: 28px;
-    height: 28px;
-    padding: 0;
-    background: none;
-  }
-  .t,
-  .n {
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1.5px var(--hl3);
-    font-size: var(--t-mark);
-    color: var(--t2);
-  }
-  .t {
-    display: flex;
-    gap: 4px;
-    height: 24px;
-    padding: 0 8px;
-    border-radius: var(--r-pill, 99px);
-    font-size: var(--t-cap);
-  }
-  .t.risk {
+  .also .risk {
     color: var(--bad);
-    box-shadow: inset 0 0 0 1px currentColor;
-  }
-  .stem {
-    width: 2px;
-    height: 14px;
-    margin: 2px 0 -4px;
-    background: var(--g1);
-    z-index: 1;
   }
   .two {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    padding-top: var(--s3);
+    margin-top: 8px;
+    padding-top: 12px;
     border-top: 1px solid var(--hl);
   }
   .two small {
     margin-right: 4px;
   }
-  .lk {
-    align-self: start;
-    font-size: var(--t-cap);
-  }
-  .sc {
-    display: flex;
-    align-items: center;
-    justify-content: end;
-    gap: 6px;
-    margin-top: var(--s3);
-  }
-  .sc i {
-    border: 1px solid var(--mute);
+  .two button {
+    display: grid;
+    padding: 0;
+    background: none;
   }
 </style>

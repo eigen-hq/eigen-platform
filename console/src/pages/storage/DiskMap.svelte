@@ -39,6 +39,7 @@
   }));
   const lies = $derived(use?.measured ? onDisks(all, apps, use, taking) : new Map<string, { key: string; value: number }[]>());
   const face = (key: string): Face => {
+    if (key === "assistants") return { title: "Personal assistants", icon: "chat" };
     const a = of(nameOf(key));
     const title = a?.title || nameOf(key), twice = apps.some((x) => x !== a && x.title === title);
     return { title: twice ? `${title} (${nameOf(key)})` : title, mark: mark(a ? logoKeys(a) : [nameOf(key)]), gone: key.startsWith("left:") };
@@ -83,7 +84,7 @@
                 <li><button type="button" onpointerenter={() => (hot[n.name] = x.key)} onpointerleave={() => (hot[n.name] = "")} onclick={() => onopen("small", x.of)}><i class="few" data-i="+{x.of.length}"></i><span>{x.of.length} smaller ones</span><b>{big(x.value)}</b></button></li>
               {:else}
                 {@const f = face(x.key)}
-                <li><button type="button" onpointerenter={() => (hot[n.name] = x.key)} onpointerleave={() => (hot[n.name] = "")} onfocus={() => (hot[n.name] = x.key)} onblur={() => (hot[n.name] = "")} onclick={() => onopen(x.key)}><AppIcon title={f.title} mark={f.mark} state={f.gone ? "sleep" : undefined} size={24} /><span>{f.title}{#if isCopy(n, x.key)}<small>Second copy</small>{/if}</span><b>{big(x.value)}</b></button></li>
+                <li><button type="button" onpointerenter={() => (hot[n.name] = x.key)} onpointerleave={() => (hot[n.name] = "")} onfocus={() => (hot[n.name] = x.key)} onblur={() => (hot[n.name] = "")} onclick={() => onopen(x.key)}>{#if f.icon}<i class="sys"><Icon name={f.icon} size={14} /></i>{:else}<AppIcon title={f.title} mark={f.mark} state={f.gone ? "sleep" : undefined} size={24} />{/if}<span>{f.title}{#if x.key !== "assistants" && isCopy(n, x.key)}<small>Second copy</small>{/if}</span><b>{big(x.value)}</b></button></li>
               {/if}
             {/each}
           </ul>

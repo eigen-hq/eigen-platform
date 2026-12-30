@@ -11,6 +11,8 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
+	corev1 "k8s.io/api/core/v1"
+
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -29,6 +31,8 @@ type databaseView struct {
 	Owner string `json:"owner,omitempty"`
 	// Room is the disk room the database has.
 	Room string `json:"room"`
+	// Machine it runs on, which may be another than its app's (E-1825).
+	Machine string `json:"machine,omitempty"`
 	// Size in bytes when last read, null where the platform does not
 	// measure it.
 	Size   *int64     `json:"size"`
@@ -71,6 +75,10 @@ func (s *Server) listDatabases(w http.ResponseWriter, r *http.Request, c *Caller
 	if err := s.Kube.List(ctx, &backups); err != nil {
 		return err
 	}
+	pods, err := s.cellPods(ctx)
+	if err != nil {
+		return err
+	}
 	now := s.now().UTC()
 	var samples []store.DatabaseSize
 	if s.Traffic != nil {
@@ -87,7 +95,7 @@ func (s *Server) listDatabases(w http.ResponseWriter, r *http.Request, c *Caller
 			continue
 		}
 		room := db.Room()
-		v := databaseView{App: a.Name, Title: titleOf(a), Engine: db.Engine, Owner: a.Spec.Owner, Room: room.String(), Restore: []restoreSpan{}}
+		v := databaseView{App: a.Name, Title: titleOf(a), Engine: db.Engine, Owner: a.Spec.Owner, Room: room.String(), Machine: databaseOn(a.Name, pods), Restore: []restoreSpan{}}
 		// An earlier installation's samples are not this database's.
 		mine := slices.DeleteFunc(slices.Clone(samples), func(x store.DatabaseSize) bool {
 			return x.App != a.Name || x.At.Before(a.CreationTimestamp.Time)
@@ -116,6 +124,23 @@ func (s *Server) listDatabases(w http.ResponseWriter, r *http.Request, c *Caller
 	})
 	writeJSON(w, http.StatusOK, out)
 	return nil
+}
+
+// databaseOn is the machine the app's database runs on: the instance that
+// writes, where there are several.
+func databaseOn(app string, pods []corev1.Pod) string {
+	on := ""
+	for _, p := range pods {
+		_, pg := p.Labels["cnpg.io/cluster"]
+		_, my := p.Labels[cellv1.GroupVersion.Group+"/database"]
+		if p.Namespace != "app-"+app || !pg && !my || p.Status.Phase != corev1.PodRunning {
+			continue
+		}
+		if on == "" || p.Labels["cnpg.io/instanceRole"] == "primary" {
+			on = p.Spec.NodeName
+		}
+	}
+	return on
 }
 
 // baseBackups are the app's completed backups with a base backup of its
