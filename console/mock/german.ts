@@ -47,7 +47,7 @@ function words(s: string): string {
     const f = forms.find((x) => x.at.test(s));
     if (f) {
       const got = f.at.exec(s)!;
-      out = f.to.replace(/\{~?(\w+)\}/g, (_, k: string) => words(got[f.holes.indexOf(k) + 1] ?? ""));
+      out = f.to === "=" ? s : f.to.replace(/\{~?(\w+)\}/g, (_, k: string) => words(got[f.holes.indexOf(k) + 1] ?? ""));
     } else {
       // Several sentences: each by itself.
       const parts = s.split(/(?<=[.?!]) (?=[A-Z])/);

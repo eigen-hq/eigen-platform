@@ -269,10 +269,11 @@ func programsCopy(restic, platform, app string, images []string, here bool) *bat
 	for _, i := range images {
 		folders = append(folders, i[strings.LastIndex(i, ":")+1:])
 	}
-	secret := func(name, from, key string) corev1.EnvVar {
+	from := func(secret, key, name string) corev1.EnvVar {
 		return corev1.EnvVar{Name: name, ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
-			LocalObjectReference: corev1.LocalObjectReference{Name: from}, Key: key}}}
+			LocalObjectReference: corev1.LocalObjectReference{Name: secret}, Key: key}}}
 	}
+	secret := func(key string) corev1.EnvVar { return from(programsSecret, key, key) }
 	step := func(name, image string, command []string, env ...corev1.EnvVar) corev1.Container {
 		return corev1.Container{Name: name, Image: image, Command: command, Resources: ownWork, Env: env,
 			VolumeMounts: []corev1.VolumeMount{{Name: "work", MountPath: "/work"}, {Name: "tmp", MountPath: "/tmp"}},
@@ -284,10 +285,10 @@ func programsCopy(restic, platform, app string, images []string, here bool) *bat
 		return step("restic", restic, []string{"sh", "-c", script},
 			corev1.EnvVar{Name: "APP", Value: app}, corev1.EnvVar{Name: "FOLDERS", Value: strings.Join(folders, " ")},
 			corev1.EnvVar{Name: "RESTIC_REPOSITORY", Value: resticRepository}, corev1.EnvVar{Name: "RESTIC_CACHE_DIR", Value: "/tmp/cache"}, corev1.EnvVar{Name: "HOME", Value: "/tmp"},
-			secret("RESTIC_PASSWORD", programsSecret, "RESTIC_PASSWORD"), secret("AWS_ACCESS_KEY_ID", programsSecret, "AWS_ACCESS_KEY_ID"),
-			secret("AWS_SECRET_ACCESS_KEY", programsSecret, "AWS_SECRET_ACCESS_KEY"), secret("AWS_DEFAULT_REGION", programsSecret, "AWS_DEFAULT_REGION"))
+			secret("RESTIC_PASSWORD"), secret("AWS_ACCESS_KEY_ID"),
+			secret("AWS_SECRET_ACCESS_KEY"), secret("AWS_DEFAULT_REGION"))
 	}
-	password := secret("REGISTRY_PASSWORD", registrySecret, "password")
+	password := from(registrySecret, "password", "REGISTRY_PASSWORD")
 	first, then := step("keep", platform, append([]string{"/source", "keep", "/work"}, images...), password), target(programsSaveScript)
 	if !here {
 		first, then = target(programsFetchScript), step("put", platform, append([]string{"/source", "put", "/work"}, images...), password)

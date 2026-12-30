@@ -152,7 +152,7 @@ func (m *MoveOut) step(ctx context.Context) error {
 	case err != nil:
 		return err
 	case next != "":
-		return m.begin(ctx, d, next)
+		return m.begin(ctx, next)
 	case strconv.Itoa(of) != d[cell.MoveOf] || strconv.Itoa(done) != d[cell.MoveDone]:
 		return m.patch(ctx, map[string]any{cell.MoveOf: strconv.Itoa(of), cell.MoveDone: strconv.Itoa(done)})
 	}
@@ -160,7 +160,7 @@ func (m *MoveOut) step(ctx context.Context) error {
 }
 
 // begin goes on to the next step.
-func (m *MoveOut) begin(ctx context.Context, d map[string]string, step string) error {
+func (m *MoveOut) begin(ctx context.Context, step string) error {
 	now := m.now().UTC().Format(time.RFC3339)
 	set := map[string]any{cell.MoveStep: step, cell.MoveSince: now, cell.MoveDone: nil, cell.MoveOf: nil, cell.MoveUpload: nil, cell.MoveFailed: nil, cell.MoveRaw: nil}
 	if step == cell.MoveDoors {
