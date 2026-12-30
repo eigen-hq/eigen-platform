@@ -68,7 +68,7 @@ This mailbox has no room for another mail password
   In dieses Postfach passt kein weiteres Mail-Passwort
 
 It holds {#has}, the most there can be.
-  Es hat schon {#has}, mehr gehen nicht.
+  Es hat schon {has}, mehr gehen nicht.
 
 End one that is no longer used, then create this one.
   Lösche eines, das niemand mehr nutzt, und erstelle dann dieses.
