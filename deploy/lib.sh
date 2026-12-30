@@ -1063,7 +1063,7 @@ dns_look() {
 
 # dns_keeper finds the zone the cell's domain lies in and keeper, the domain of
 # the name servers that answer for it: a hint at the company it is kept at,
-# without a list of companies (E-1870). Only to show; nothing depends on it.
+# without a list of companies (E-1872). Only to show; nothing depends on it.
 dns_keeper() {
   local d=$CELL_DOMAIN ns=""
   zone="" keeper=""

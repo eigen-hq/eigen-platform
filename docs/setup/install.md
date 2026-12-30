@@ -4,7 +4,7 @@ summary: "One command, one question, about 5 minutes."
 order: 5
 ---
 
-[Open the window for commands](server.md#open-a-window-for-commands) and sign in to the server:
+[Sign in to the server](server.md#sign-in):
 
 ```bash
 ssh root@203.0.113.10
@@ -34,14 +34,12 @@ It asks for your domain. Type `cell.example.com` and press Enter.
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  18 %  about 3 min left
 ```
 
-It ends with a link. Open it and create your account.
+It ends with a link. Open it and [set everything up](first-day.md).
 
 If the DNS record is not there yet, the command shows it and waits, for up to an hour. Press `?` and it explains the record. Some providers add your domain by themselves: then the name is only `*.cell`.
 
 > [!WARNING]
 > Whoever opens the link first runs your installation. Do not share it. It works for 7 days.
-
-Then open the link and [set it up](first-day.md).
 
 ## It stopped
 
@@ -49,7 +47,8 @@ Run the same command again. It goes on where it stopped. The reason is on the sc
 
 Closed the window, or the connection dropped? The installation goes on, and the same command shows it to you again.
 
-## From your own computer
+<details>
+<summary>From your own computer</summary>
 
 Instead of signing in first, run the command on your Mac or Linux computer and name your server:
 
@@ -66,3 +65,5 @@ ssh -t root@203.0.113.10 "curl -fsSL https://get.eigen-platform.com | bash"
 ```
 
 Without any question, for scripts and AI agents: [all options](https://github.com/eigen-hq/eigen-platform/blob/main/docs/installation.md#the-command-and-its-options).
+
+</details>

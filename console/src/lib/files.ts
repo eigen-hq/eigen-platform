@@ -51,8 +51,8 @@ export function languageOf(path: string): string {
   const byExt: Record<string, string> = {
     yml: "yaml", yaml: "yaml", json: "json", jsonc: "json", lock: "", toml: "ini", ini: "ini", conf: "ini", cfg: "ini", properties: "properties",
     sh: "bash", bash: "bash", zsh: "bash", go: "go", mod: "go", py: "python", rb: "ruby", rs: "rust", php: "php", java: "java", kt: "java",
-    js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "javascript", ts: "typescript", tsx: "typescript", mts: "typescript",
-    svelte: "xml", vue: "xml", html: "xml", xml: "xml", svg: "xml", css: "css", scss: "css", md: "markdown", mdx: "markdown", sql: "sql", diff: "diff", patch: "diff",
+    js: "typescript", mjs: "typescript", cjs: "typescript", jsx: "typescript", ts: "typescript", tsx: "typescript", mts: "typescript",
+    svelte: "xml", vue: "xml", html: "xml", xml: "xml", svg: "xml", md: "markdown", mdx: "markdown", diff: "diff", patch: "diff",
   };
   return byExt[ext] ?? "";
 }

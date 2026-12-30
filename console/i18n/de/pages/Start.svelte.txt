@@ -262,6 +262,9 @@ And {word(i.does.length - STEPS)} more ›
 Answer
   Antworten
 
+Connect an AI
+  KI verbinden
+
 Open {i.appTitle}
   {i.appTitle} öffnen
 

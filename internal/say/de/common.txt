@@ -52,6 +52,9 @@ All fields are empty.
 An admin can set up the cell's own under Mail.
   Ein Admin kann unter „Mail“ einen eigenen Mailserver einrichten.
 
+An admin connects one under AI.
+  Ein Admin verbindet eins unter „KI“.
+
 An admin decides this one
   Das entscheidet ein Admin
 

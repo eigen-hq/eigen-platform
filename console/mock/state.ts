@@ -41,7 +41,7 @@ const placeOk = (p: S["BackupPlace"]): S["BackupPlace"] => {
 // A machine that is measured, with room on its disk.
 const roomy = (n: S["Node"]): S["Node"] => {
   const size = n.disk ?? 0;
-  return { ...n, ready: true, planned: undefined, cpuUsed: n.cpuUsed ?? 0.4, memoryUsed: n.memoryUsed ?? Math.round((n.memory ?? 0) * 0.2), diskUsed: Math.round(Math.min(n.diskUsed ?? size * 0.1, size * 0.55)) };
+  return { ...n, ready: true, planned: undefined, diskShort: undefined, cpuUsed: n.cpuUsed ?? 0.4, memoryUsed: n.memoryUsed ?? Math.round((n.memory ?? 0) * 0.2), diskUsed: Math.round(Math.min(n.diskUsed ?? size * 0.1, size * 0.55)) };
 };
 
 /** Mail on a quiet day: on no blocklist, every record set, a mailbox for everyone. */

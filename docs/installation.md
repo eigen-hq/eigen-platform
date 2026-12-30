@@ -54,7 +54,7 @@ For a program that sets up cells: one file with the settings and one command, on
 
 | | |
 |---|---|
-| Machine | As under [Requirements](setup/server.md#pick-a-size): a fresh Ubuntu 24.04 LTS with 4 cores, 16 GB of memory (at least 8) and 80 GB of disk, a public IPv4 address of its own, root, and a way to leave one file on it and run one command at the first start (cloud-init, a first-boot script, or SSH once) |
+| Machine | As under [Requirements](setup/server.md#create-it): a fresh Ubuntu 24.04 LTS with 4 cores, 16 GB of memory (at least 8) and 80 GB of disk, a public IPv4 address of its own, root, and a way to leave one file on it and run one command at the first start (cloud-init, a first-boot script, or SSH once) |
 | Network | The inbound ports of the [firewall table](setup/server.md#open-the-ports). Outbound everything, at least DNS, 80, 443 and the port of your mail server. The cell needs no outbound port 25 for this |
 | Address | One of the two ways under [The address](#the-address) |
 | Mail server | Any SMTP server that takes mail for the cell, with TLS and a login: the invite goes out through it, later the warnings to the admins. Use port 587 or 465; many providers block 25 |
@@ -377,7 +377,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_SUPPORT_EMAIL`, `CELL_SUPPORT_NAME` | Hosting profile: the support account the cell makes once, locked until an admin lets it in | none |
 | `CELL_RESULT_URL`, `CELL_RESULT_TOKEN` | Where the installation reports how far it is, and the token it sends with it | none, only the file on the machine |
 | `CELL_SETTINGS_FILE` | A file with these settings, root's alone; deleted once the cell is ready | none |
-| `CELL_LLM_API_KEY` | Anthropic key for the model gateway; set, it replaces the providers on every run with one named `anthropic` (E-280) | without it: an admin sets a provider in the console (Organization, Models); until then agent tasks wait |
+| `CELL_LLM_API_KEY` | Anthropic key for the model gateway; set, it replaces the providers on every run with one named `anthropic` (E-280) | without it: an admin connects an AI in the console, from the first minute of the setup on: under **AI**, or right where they ask an agent; until then questions wait (E-1870) |
 
 A host that names a price writes it into the hosting profile, ConfigMap `cell-hosting` in `cell-system`, next to the plan (E-564): `machinePrice` (what one more machine costs a month, such as `9.00`), `machineCurrency` (ISO 4217, such as `EUR`) and `machineDisk` (the disk it brings, such as `160Gi`), all three or none, and only with `CELL_PLAN_URL`. Written with `kubectl patch`, they stay through later runs of the installer. The console shows that price where it compares the ways to more room; without it, it shows none.
 

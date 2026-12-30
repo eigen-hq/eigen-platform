@@ -3,7 +3,7 @@ title: "Installieren"
 summary: "Ein Befehl, eine Frage, etwa 5 Minuten."
 ---
 
-[Öffne das Fenster für Befehle](server.md#fenster-für-befehle-öffnen) und melde dich auf dem Server an:
+[Melde dich auf dem Server an](server.md#anmelden):
 
 ```bash
 ssh root@203.0.113.10
@@ -33,7 +33,7 @@ Du wirst nach deiner Domain gefragt. Tippe `cloud.example.com` und drücke Enter
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  18 %  noch etwa 3 Min.
 ```
 
-Am Ende steht ein Link. Öffne ihn und erstelle dein Konto.
+Am Ende steht ein Link. Öffne ihn und [richte alles ein](first-day.md).
 
 Steht das bei dir auf Englisch, ist dein Terminal auf Englisch eingestellt. Der Ablauf ist derselbe.
 
@@ -42,15 +42,14 @@ Fehlt der DNS-Eintrag noch, zeigt ihn der Befehl und wartet bis zu einer Stunde 
 > [!WARNING]
 > Wer den Link zuerst öffnet, verwaltet deine Installation. Gib ihn nicht weiter. Er gilt 7 Tage.
 
-Öffne danach den Link und [richte alles ein](first-day.md).
-
 ## Es ist stehen geblieben
 
 Führe denselben Befehl noch einmal aus. Er macht dort weiter, wo er aufgehört hat. Der Grund steht auf dem Bildschirm, und [hier steht, was jeweils hilft](trouble.md).
 
 Fenster geschlossen oder Verbindung abgebrochen? Die Installation läuft weiter, und derselbe Befehl zeigt sie dir wieder.
 
-## Von deinem Computer aus
+<details>
+<summary>Von deinem Computer aus</summary>
 
 Statt dich vorher anzumelden, kannst du den Befehl auf deinem Mac oder Linux-Rechner ausführen und deinen Server nennen:
 
@@ -67,3 +66,5 @@ ssh -t root@203.0.113.10 "curl -fsSL https://get.eigen-platform.com | bash"
 ```
 
 Ganz ohne Fragen, für Skripte und KI-Agenten: [alle Parameter](https://github.com/eigen-hq/eigen-platform/blob/main/docs/installation.md#the-command-and-its-options).
+
+</details>

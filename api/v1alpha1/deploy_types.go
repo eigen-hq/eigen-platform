@@ -500,6 +500,10 @@ type DeployStatus struct {
 	// failed for it: the commit watch takes the version again.
 	// +optional
 	AwaitsImage string `json:"awaitsImage,omitempty"`
+	// AwaitsAI says that its next step is an agent's and the cell has no AI
+	// yet (E-1870): it goes on by itself once there is one.
+	// +optional
+	AwaitsAI bool `json:"awaitsAI,omitempty"`
 	// Task is the packer's task, when the rules could not finish it.
 	Task string `json:"task,omitempty"`
 	// Change is the latest change the deploy recorded.

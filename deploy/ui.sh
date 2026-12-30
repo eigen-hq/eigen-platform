@@ -3,7 +3,7 @@
 # keeps the terminal for progress lines; without it (make cell-up), output
 # goes to stdout as is.
 #
-#   plan "Sign-in" 70 "why" ...   what is ahead (E-1870): the parts of the way,
+#   plan "Sign-in" 70 "why" ...   what is ahead (E-1872): the parts of the way,
 #                     about how many seconds each takes, and what it is for; a
 #                     terminal then shows all of them with a bar and the time left
 #   phase "Sign-in"   a part of the way a person follows (E-1640): until the next

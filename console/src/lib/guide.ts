@@ -59,6 +59,42 @@ export function parts(body: string): Part[] {
     });
 }
 
+const count = (list: Inline[]): number => list.reduce((n, x) => n + (x.t === "bold" ? count(x.parts) : x.v.split(/\s+/).filter(Boolean).length), 0);
+
+/**
+ * What of a step or paragraph people see at once, and what opens behind "More":
+ * its first sentences and each that names something to press or another page stay
+ * (docs/site/pages.mjs cuts the public site the same way). Nothing when all of it stays.
+ */
+export function brief(item: Inline[], least: number): { now: Inline[]; more: Inline[] } | null {
+  const said: Inline[][] = [[]];
+  for (const x of item) {
+    if (x.t !== "text") {
+      said.at(-1)!.push(x);
+      continue;
+    }
+    x.v.split(/(?<=[.!?]["”“)]?\s)/).forEach((v, i) => {
+      if (i) said.push([]);
+      if (v) said.at(-1)!.push({ t: "text", v });
+    });
+  }
+  let keep = 0, n = 0;
+  said.forEach((s, i) => {
+    if (n < least || s.some((x) => x.t === "bold" || x.t === "page" || (x.t === "text" && x.v.includes(REF)))) keep = i + 1;
+    n += count(s);
+  });
+  const more = said.slice(keep).flat();
+  return count(more) < 12 ? null : { now: said.slice(0, keep).flat(), more };
+}
+
+/** A part's blocks up to its result, and the paragraphs after it when they are long: for whoever wants more than the task. */
+export function untilResult(blocks: GuideBlock[]): { now: GuideBlock[]; more: GuideBlock[] } {
+  const at = blocks.findIndex((b) => b.t === "callout" && b.kind === "result") + 1;
+  const more = at ? blocks.slice(at) : [];
+  const n = more.reduce((n, b) => n + ("parts" in b ? count(b.parts) : 0), 0);
+  return n > 45 && more.every((b) => b.t !== "ol") ? { now: blocks.slice(0, at), more } : { now: blocks, more: [] };
+}
+
 /** An item of "If it does not work": the symptom before the first ": ", and what to do after it. */
 export function problem(item: Inline[]): { symptom: Inline[]; fix: Inline[] } | null {
   const i = item.findIndex((x) => x.t === "text" && x.v.includes(": "));

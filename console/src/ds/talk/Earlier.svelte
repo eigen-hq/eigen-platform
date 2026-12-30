@@ -7,6 +7,7 @@
   import { inWords } from "../../lib/failure";
   import { said } from "../../lib/said";
   import { waitsFor, type Task } from "../../lib/task";
+  import { ask } from "../../shell/ask.svelte";
   import { ago, byDay } from "../../lib/time";
   import Icon from "@cell/ui/Icon.svelte";
   import { running } from "./follow.svelte";
@@ -28,7 +29,7 @@
   const when = (t: Task) => t.finishedAt ?? t.startedAt ?? t.createdAt;
   const waits = (t: Task) => !t.replyClosed && (t.phase === "WaitingForInput" || needsYou(t));
   const words = (t: Task) => said(t.input).text.split("\n")[0]!;
-  const came = (t: Task) => (t.waits ? waitsFor(t) : running(t) ? "At work on it" : waits(t) ? plain(t.todos.find((d) => d.state === "open")?.title ?? t.rights.find((r) => r.state === "open")?.what ?? t.result) : plain(t.answer?.summary || inWords(t.result)) || t.stopped?.why || (t.stopped ? "Stopped" : "No answer")).split("\n")[0]!;
+  const came = (t: Task) => (t.waits ? waitsFor(t) : t.phase === "Pending" && !ask.brain ? "Waits for an AI" : running(t) ? "At work on it" : waits(t) ? plain(t.todos.find((d) => d.state === "open")?.title ?? t.rights.find((r) => r.state === "open")?.what ?? t.result) : plain(t.answer?.summary || inWords(t.result)) || t.stopped?.why || (t.stopped ? "Stopped" : "No answer")).split("\n")[0]!;
 
   const hits = $derived.by(() => {
     const w = q.trim().toLowerCase().split(/\s+/).filter(Boolean);

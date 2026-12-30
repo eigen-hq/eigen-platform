@@ -436,7 +436,7 @@
   };
   // A person's change names who asks; what an agent proposes is a recommendation (E-589).
   const kind = (i: Item) => (i.actions.some((a) => a.answer === "delete") ? "I would delete its data" : parted(i) ? "I disconnected it" : i.kind === "change" && i.by.kind === "person" ? `${nameOf(i.by.name).split(" ")[0]} asks` : i.kind === "app" ? i.appTitle : KIND[i.kind]);
-  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would disconnect it", hold: "Held mail", pause: "Mail waits", attack: "Protection", breach: "Data may have got out", app: "In an app", budget: "The agents wait" };
+  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would disconnect it", hold: "Held mail", pause: "Mail waits", attack: "Protection", breach: "Data may have got out", app: "In an app", budget: "The agents wait", ai: "The agents wait" };
   // Of an app's answers the first is what it recommends.
   const labelOf = (a: Answer, i: Item) => (a.answer === "done" ? "It's done" : i.kind === "proposal" || i.kind === "change" ? (a.answer === "yes" ? "Yes, do it" : "No") : a.label);
   /** An app that is disconnected already: what is left to say is how it comes back. */
@@ -592,6 +592,8 @@
           <div class="btns">
             {#if i.kind === "question"}
               {#if asking !== card.key}<button class="b p" onclick={() => (asking = card.key)}>Answer</button>{/if}
+            {:else if i.kind === "ai"}
+              <button class="b p" onclick={() => ask.connect(() => void inbox.load())}>Connect an AI</button>
             {:else}
               {#if i.kind === "app" && !taps.length}<a class="b p" {href} target="_blank" rel="noreferrer">Open {i.appTitle} <Icon name="out" size={13} /></a>{/if}
               {#if i.actions.some((a) => primary(a, i) && !taps.includes(a))}<a class="b p" {href}>{i.kind === "request" ? "View" : "Look and decide"}</a>{/if}
@@ -603,7 +605,7 @@
             {/if}
             <button class="b q" disabled={busy === card.key} onclick={() => later(card)}>Later</button>
             <!-- Without money no agent answers. -->
-            {#if i.kind !== "budget" && (i.kind !== "question" || asking === card.key)}{@render askBtn(card.key)}{/if}
+            {#if i.kind !== "budget" && i.kind !== "ai" && (i.kind !== "question" || asking === card.key)}{@render askBtn(card.key)}{/if}
           </div>
         </div>
       {:else}
@@ -738,6 +740,7 @@
             {:else}
               {@const taps = here(c.i)}
               {#if c.i.kind === "question"}<button type="button" class="b sm" onclick={() => pick(r.key, true)}>Answer</button>
+              {:else if c.i.kind === "ai"}<button type="button" class="b sm" onclick={() => ask.connect(() => void inbox.load())}>Connect an AI</button>
               {:else if !taps.some((a) => primary(a, c.i))}<a class="b sm" href={whole(c.i)} target={c.i.kind === "app" ? "_blank" : undefined} rel="noreferrer">View</a>{/if}
               {#if c.i.kind !== "question"}{#each taps.slice(0, 2) as a}<button type="button" class="b sm" class:q={!primary(a, c.i)} disabled={busy === r.key} onclick={() => reply(c, a)}>{labelOf(a, c.i)}</button>{/each}{/if}
             {/if}

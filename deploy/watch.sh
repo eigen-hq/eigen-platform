@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Watches the installation that runs on this machine, for whoever closed the
-# window it began in (E-1870): the installation command starts it when it finds
+# window it began in (E-1872): the installation command starts it when it finds
 # one under way. It changes nothing; Ctrl-C ends the watching only.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)

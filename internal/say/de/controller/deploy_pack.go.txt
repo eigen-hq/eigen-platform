@@ -10,8 +10,8 @@ The cell finds nothing in this repository it can run {name} from: it needs a cel
 Nothing to install.
   Es gibt nichts zu installieren.
 
-The agent packages this source, and this cell has no model provider: an admin chooses one under AI. Then start the install again.
-  Aus dieser Quelle macht ein Agent eine App, aber hier ist noch keine KI eingerichtet. Ein Admin wählt unter „KI“ einen Anbieter. Starte die Installation danach erneut.
+An agent finds out how this runs, and it needs an AI for that. As soon as an admin connects one, this goes on by itself.
+  Ein Agent findet heraus, wie das hier läuft, und braucht dafür eine KI. Sobald ein Admin eine verbindet, geht es von selbst weiter.
 
 the source of the scan below: rules found no cell.yaml, Compose file, Dockerfile or app the builder knows. Find how the app runs from its files, a published image its README or registry names for example, or answer why it cannot run
   =
