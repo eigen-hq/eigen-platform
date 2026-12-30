@@ -22,9 +22,10 @@ import (
 // calls it carried out.
 type askingApp struct {
 	*harness
-	title string // what it asks now
-	did   []string
-	heard []map[string]any
+	title    string // what it asks now
+	did      []string
+	heard    []map[string]any
+	stumbles int // how often it still answers with an error
 }
 
 func newAskingApp(t *testing.T) *askingApp {
@@ -47,6 +48,11 @@ func newAskingApp(t *testing.T) *askingApp {
 		}
 		raw, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(raw, &msg)
+		if a.stumbles > 0 {
+			a.stumbles--
+			http.Error(w, "starting", http.StatusBadGateway)
+			return
+		}
 		p, result := msg.Params, ""
 		modern := p.Meta[metaVersion] == "2026-07-28"
 		if modern && (r.Header.Get("Mcp-Protocol-Version") != "2026-07-28" || r.Header.Get("Mcp-Method") != msg.Method || r.Header.Get("Mcp-Name") != p.Name || p.Meta[metaCapabilities] == nil ||
@@ -113,6 +119,7 @@ func stepWith(tool string, more map[string]any) map[string]any {
 // shows the app's own question, and the yes answers it (E-1205).
 func TestAppAsksFirst(t *testing.T) {
 	a := newAskingApp(t)
+	a.stumbles = 1 // as it starts: no reason to take it for one that cannot ask
 	call := func(tool string, args map[string]any) (int, any) {
 		return a.do("POST", "/v0/apps/notes/tools/"+tool, "agent", map[string]any{"arguments": args})
 	}
