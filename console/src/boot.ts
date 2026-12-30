@@ -27,4 +27,3 @@ if (told() && leaves()) {
     .catch(() => {});
   app();
 }
-// measuring check, taken back in the next commit
