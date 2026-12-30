@@ -21,7 +21,7 @@ Du kannst es auch [deine KI machen lassen](with-ai.md) oder [erst ausprobieren](
 |---|---|
 | Server | 4 Kerne, 16 GB Arbeitsspeicher, 80 GB Festplatte, x86. Bei einem beliebigen Anbieter oder bei dir im Haus |
 | Domain | Eine eigene, mit Zugang zu ihren DNS-Einstellungen |
-| Speicherort für Backups | Cloud-Speicher (S3), eine Hetzner Storage Box, ein NAS oder ein SFTP-Server. Geht auch nach der Installation |
+| Speicherort für Backups | Cloud-Speicher (S3), eine Storage Box, ein NAS oder ein SFTP-Server. Geht auch nach der Installation |
 | KI-Modell | Ein Schlüssel oder Abo für die Agenten. Geht auch später |
 
 ## Was es kostet

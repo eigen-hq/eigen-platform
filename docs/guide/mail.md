@@ -16,7 +16,7 @@ Before you start: you need an admin role. Choose one way to send:
 
 ## Use the cell's own mail server
 
-1. Ask your hosting provider to allow outgoing mail on port 25 for your server. Many, Hetzner among them, block it on new servers. At Hetzner you can ask once the account is a month old and its first invoice is paid. At netcup you delete the rule "netcup Mail block" in the server's firewall yourself.
+1. Ask your hosting provider to allow outgoing mail on port 25 for your server. Many block it on new servers, some until the account is a few weeks old or its first invoice is paid. Look at the server's firewall there first: a rule that blocks mail you delete yourself.
 2. At the hosting provider, set the server's reverse DNS (PTR) to `mail.{{domain}}`.
 3. Open Mail, `https://console.{{domain}}/mail`. Press **Address and sending**: **Records of your domain** lists each DNS record your domain needs, with its exact value. Once the server runs, **Records** under **Delivery** shows them.
 4. Add the records at your domain provider: SPF, DKIM and DMARC. With mailboxes, add MX last, once everyone has theirs: from then on mail to your domain arrives here and no longer at your provider until now. Add to an SPF record that exists, never make a second one. If your website or a newsletter sends mail from your domain too, its server belongs into the SPF record as well; its provider names the value. Each shows **Set** once DNS answers with it. If your DNS takes dynamic updates, the cell sets them itself (Guide: Let the cell set its DNS records).
@@ -68,7 +68,7 @@ The records **Records** lists under **Delivery**, each tagged **Set**, **Missing
 - DKIM, TXT at the selector the list shows, then `._domainkey.{{domain}}`: `v=DKIM1; k=rsa; p=<the key>`.
 - DMARC, TXT at `_dmarc.{{domain}}`: `v=DMARC1; p=quarantine`.
 - A at `mail.{{domain}}`, to the server's address. The wildcard record from the installation usually covers it. Mail runs over IPv4 only: other mail servers that try the wildcard's AAAA record first go on over IPv4.
-- PTR, only at the hosting provider (Hetzner Cloud Console: the server, Networking, the edit button next to the IP address). Receivers check that name and address lead to each other.
+- PTR, only at the hosting provider (on the server's page, in the network settings next to the IP address, as Reverse DNS, rDNS or PTR). Receivers check that name and address lead to each other.
 - MX at `{{domain}}`: `10 mail.{{domain}}`. Only for mailboxes, not for sending.
 
 - The port 25 check needs a person with an address outside the cell's domain, at a domain that takes mail. It sends no mail. With your own mail domain the sender is `cell@` that domain.

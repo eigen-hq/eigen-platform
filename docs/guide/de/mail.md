@@ -1,7 +1,7 @@
 ---
 title: "Den Mailversand einrichten"
 summary: "Wähle, wie die Plattform Einladungen und Warnungen verschickt, über ihren eigenen Mailserver oder einen anderen, und halte ihre Mails aus dem Spam."
-english: aafd0ed6f135
+english: 39a2c5ebfed8
 ---
 
 Die Plattform verschickt selbst Mails: Einladungen an neue Personen und Warnungen an die Admins. Bis du festlegst, wie, geht nichts kaputt: Einladungen bekommst du als Links zum Weitergeben, und Warnungen stehen in der Console.
@@ -13,7 +13,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Wähle einen Weg:
 
 ## Den eigenen Mailserver nutzen
 
-1. Bitte deinen Hoster, für deinen Server ausgehende Mail auf Port 25 zu erlauben. Viele, auch Hetzner, sperren ihn bei neuen Servern. Bei Hetzner kannst du darum bitten, sobald das Konto einen Monat alt und die erste Rechnung bezahlt ist. Bei netcup löschst du die Regel „netcup Mail block“ in der Firewall des Servers selbst.
+1. Bitte deinen Hoster, für deinen Server ausgehende Mail auf Port 25 zu erlauben. Viele sperren ihn bei neuen Servern, manche, bis das Konto ein paar Wochen alt oder die erste Rechnung bezahlt ist. Sieh dort zuerst in die Firewall des Servers: Eine Regel, die Mail sperrt, löschst du selbst.
 2. Setze beim Hoster den Reverse-DNS-Eintrag (PTR) des Servers auf `mail.{{domain}}`.
 3. Öffne Mail, `https://console.{{domain}}/mail`. Klicke auf **Adresse und Versand**. Dort steht bei **Einträge deiner Domain** jeder DNS-Eintrag, den deine Domain braucht, mit seinem genauen Wert. Läuft der Server, zeigt sie **Einträge** unter **Zustellung**.
 4. Trag sie bei deinem Domain-Anbieter ein: SPF, DKIM und DMARC. Bekommt dein Team Postfächer, trag MX zuletzt ein, wenn alle eines haben: Ab dann kommt Mail an deine Domain hier an und nicht mehr beim bisherigen Anbieter. Ergänze einen vorhandenen SPF-Eintrag, erstelle nie einen zweiten. Verschickt auch deine Website oder ein Newsletter Mails mit deiner Domain, gehört deren Server ebenfalls in den SPF-Eintrag. Den Wert nennt der Anbieter. Bei jedem steht **Eingetragen**, sobald das DNS damit antwortet. Nimmt dein DNS dynamische Updates an, setzt die Plattform sie selbst (Anleitung: DNS-Einträge von der Plattform setzen lassen).
@@ -65,7 +65,7 @@ Das sind die Einträge unter **Einträge** bei **Zustellung**, jeder mit **Einge
 - DKIM, TXT bei dem Selektor aus der Liste, gefolgt von `._domainkey.{{domain}}`: `v=DKIM1; k=rsa; p=<the key>`.
 - DMARC, TXT bei `_dmarc.{{domain}}`: `v=DMARC1; p=quarantine`.
 - A bei `mail.{{domain}}`, auf die Adresse des Servers. Meist deckt ihn der Wildcard-Eintrag aus der Installation ab. Mail läuft nur über IPv4: Andere Mailserver, die zuerst den AAAA-Eintrag des Wildcards versuchen, machen über IPv4 weiter.
-- PTR, nur beim Hoster (Hetzner Cloud Console: der Server, Networking, der Knopf zum Bearbeiten neben der IP-Adresse). Empfänger prüfen, ob Name und Adresse zueinander führen.
+- PTR, nur beim Hoster (auf der Seite des Servers, in den Netzwerkeinstellungen bei der IP-Adresse, als Reverse DNS, rDNS oder PTR). Empfänger prüfen, ob Name und Adresse zueinander führen.
 - MX bei `{{domain}}`: `10 mail.{{domain}}`. Nur für Postfächer, nicht zum Verschicken.
 
 - Die Prüfung von Port 25 braucht eine Person mit einer Adresse außerhalb der Domain der Plattform, bei einer Domain, die Mail annimmt. Sie verschickt keine Mail. Mit eigener Mail-Domain ist der Absender `cell@` diese Domain.

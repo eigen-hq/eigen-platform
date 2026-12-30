@@ -48,7 +48,7 @@ Tip: ask in the ask box on the app's page, such as "Why does <app> fail?" or "Is
 
 When you are not sure a fix is safe, try it on a copy of the app first.
 
-1. On Backups, press **Restore something**, choose **A file**, press **Open a copy** on the app's row, then **Open the copy** (admins).
+1. On Backups, press **Restore something**, choose **A file or folder**, press **Open a copy** on the app's row, then **Open the copy** (admins).
 2. The copy `<name>-copy` starts at once and runs at an address of its own.
 3. Let Ops try the fix there. When you are done, remove the copy with **Remove and delete**.
 

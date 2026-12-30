@@ -49,6 +49,7 @@ On a cell from before that link, the first account is the built-in `admin`, whic
 
 ## Next
 
+- Download your emergency sheet as soon as backups are set, and keep it outside the cell. It is the one page that brings everything back if the server is lost: Guide: How backups keep your data safe.
 - Guide: Bring your company over from Microsoft 365 or Google Workspace, if that is where you work today.
 - Guide: Connect your own assistant. Then you can run the cell from Claude or Claude Code, in your own words.
 - Guide: What your cell is, if you want the picture first.

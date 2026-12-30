@@ -1,7 +1,7 @@
 ---
 title: "Die Plattform einrichten"
 summary: "Sag, was deine Firma macht. Die Plattform richtet sich danach ein und fragt nur, was sie nicht selbst herausfindet. Die Anleitung hakt jeden Schritt ab, der hier erledigt ist."
-english: b09fe2d1cfa5
+english: ccaad3ab51ef
 ---
 
 Am Ende der Installation steht ein Link. Er fragt, wer du bist, und erstellt ein Konto auf deinen Namen, mit dem du die Plattform betreust. Du wählst ein Passwort und verbindest eine Authenticator-App. Hat dein Hosting die Plattform eingerichtet, führt dich die Einladung in deiner Mail genauso dorthin.
@@ -46,6 +46,7 @@ Auf einer Plattform aus der Zeit vor diesem Link ist das erste Konto das eingeba
 
 ## Wie es weitergeht
 
+- Lade dein Notfallblatt herunter, sobald die Backups eingerichtet sind, und bewahre es außerhalb der Plattform auf. Mit dieser einen Seite kommt alles zurück, falls der Server verloren geht (Anleitung: Wie Backups deine Daten schützen).
 - Anleitung: Von Microsoft 365 oder Google Workspace umziehen, falls ihr heute dort arbeitet.
 - Anleitung: Deinen eigenen Assistenten verbinden. Danach steuerst du die Plattform aus Claude oder Claude Code, in deinen eigenen Worten.
 - Anleitung: Was die Plattform ist, wenn du erst das ganze Bild willst.

@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Zuerst der Plan, dann jeder Schritt vom letzten Export bis zum Nachweis, dass auf den alten Servern nichts von der Plattform übrig ist."
-english: c8e645c36ed9
+english: b02051c75b5e
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht (auf einen eigenen, zu einem Hoster oder von dort auf einen eigenen) oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle ungefähr warten, was sie merken, was gefährdet ist und was nicht mitkommt. Dann führt sie dich durch die Schritte.
@@ -32,6 +32,7 @@ Die ersten beiden Punkte können Tage dauern, fang also früh an. Die laufende P
 - Halte den Zugang zum Backup-Ziel bereit. Die neue Plattform muss den Ordner lesen, in den die alte schreibt, gib ihr also denselben Zugang. Ein neuer Sub-Account, der nur seinen eigenen Ordner sieht, findet den Export nicht.
 - Mit eigenem Mailserver: Schreib dir die Einträge SPF und DKIM deiner Domain auf, wie sie jetzt sind. Du brauchst sie, falls du zurückgehst.
 - Willst du vorher sehen, ob alles ankommt? Probe es unter einer Testadresse, während die alte Plattform weiterläuft: `https://get.eigen-platform.com/docs/de/setup/try-first/`.
+- Stell am Tag davor die TTL der Einträge deiner Domain auf 300 Sekunden oder „5 Minuten“. Dann finden alle den neuen Server innerhalb von Minuten.
 - Halte das Notfallblatt bereit (Anleitung: Eine verlorene Plattform wiederherstellen), und sag dem Team, wann es losgeht.
 
 ## Schritt 1: Den letzten Export machen
@@ -95,6 +96,15 @@ Die wartenden Mails kommen von selbst, meist innerhalb von Stunden.
 ## Schritt 8: Beende die Plattform hier
 
 Warte, bis drüben alles läuft und die Daten deiner eigenen Apps sicher sind. Bis dahin kannst du zurück: siehe „Doch bleiben“.
+
+Prüfe auf der neuen:
+
+- Du und eine zweite Person könnt euch anmelden.
+- Jede App öffnet sich und zeigt, woran ihr zuletzt gearbeitet habt.
+- Mit eigenem Mailserver: Eine Mail an dich kommt an, und eine von dir erreicht eine Adresse außerhalb.
+- Auf der Seite Backups ist alles gesichert, und du hast das neue Notfallblatt heruntergeladen.
+
+Im Zweifel schalte den alten Server ein paar Tage aus, bevor du darauf etwas löschst.
 
 1. Führe auf dem alten Server `sudo cell-remove --purge` aus. Am Ende steht der Nachweis, dass dort nichts von der Plattform übrig ist.
 2. Bewahre das alte Notfallblatt auf, solange du etwas von früher brauchen könntest. Nur damit lassen sich die alten Backups öffnen.
