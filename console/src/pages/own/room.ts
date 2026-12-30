@@ -2,14 +2,13 @@
 // through it only to what the person allowed.
 import type { Look, Set } from "../../ds/viz/diorama";
 import { color, slab, trace } from "../../ds/viz/parts";
-import { dashes, lacquer, metal, plate, shade, solid, T } from "../../ds/viz/stage";
+import { lacquer, metal, plate, shade, solid, T } from "../../ds/viz/stage";
 import { PLATE, TILE, type Room } from "./roomplan";
 
-export type Scene = { room: Room; tint: string; /** Nothing runs in it. */ rest?: boolean; /** Still free: only its outline. */ free?: boolean };
+export type Scene = { room: Room; tint: string; /** Nothing runs in it. */ rest?: boolean; /** Its walls while it waits for an answer, the app in a room still free. */ lacks?: "walls" | "app" };
 
-export function build({ room: p, tint, rest, free }: Scene, c: Look): Set {
+export function build({ room: p, tint, rest, lacks }: Scene, c: Look): Set {
   const all = new T.Group(), top = PLATE - 2.4, reach = Math.max(p.a, 160) * 0.95, mid = (PLATE + p.glass.h * 0.7) / 2;
-  if (free) return all.add(dashes(plate(-p.a / 2, -p.b / 2, p.a, p.b, Math.min(22, p.b * 0.2)), 0.9, c.css("var(--mute)"))), { all, parts: [], reach, mid };
   all.add(slab(p.a, p.b, PLATE, c, rest ? c.css("var(--hl3)") : undefined));
   const { x, w, h } = p.glass, s = p.app, r = w * 0.13;
   // The light runs in the ground, through the foot of the glass.
@@ -18,7 +17,9 @@ export function build({ room: p, tint, rest, free }: Scene, c: Look): Set {
   under.position.set(3, 0.3, 2);
   app.position.set(x, top, 0);
   app.add(solid(plate(-s / 2, -s / 2, s, s, s * 0.225), TILE, 1.5, lacquer(color(c, tint))), under);
-  all.add(app);
+  if (lacks !== "app") all.add(app);
+  const parts = lacks === "app" ? [] : [{ key: "app", body: app, up: TILE }];
+  if (lacks === "walls") return { all, parts, reach, mid };
   // The walls: a thin frame at the foot and at the top, glass between them.
   const ring = (less: number) => {
     const o = plate(-w / 2, -w / 2, w, w, r);
@@ -33,7 +34,6 @@ export function build({ room: p, tint, rest, free }: Scene, c: Look): Set {
   glass.position.set(x, top + 3, 0);
   glass.renderOrder = 2;
   all.add(foot, rim, glass);
-  const parts = [{ key: "app", body: app, up: TILE }];
   for (const o of p.pads) {
     const g = new T.Group(), soft = shade(p.pad, p.pad, p.pad * 0.3, 4, c.dark ? 0.5 : 0.3);
     soft.position.set(2, 0.3, 1.5);

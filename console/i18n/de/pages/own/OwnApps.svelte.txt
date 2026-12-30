@@ -52,6 +52,15 @@ loading your own apps again
 that step
   dieser Schritt
 
+Also waiting
+  Wartet auch
+
+Wants to reach out
+  Will nach außen
+
+Answer
+  Antworten
+
 {titled(st.app)} needs {st.credentials!.length === 1 ? 'a value' : 'values'} only you know
   {titled(st.app)} braucht {st.credentials!.length === 1 ? 'einen Wert, den' : 'Werte, die'} nur du kennst
 
@@ -66,6 +75,12 @@ Start it again the way you started it, with its files.
 
 Running for you
   Läuft für dich
+
+${asking.length} more waiting
+  ${asking.length} weitere warten
+
+${asking.length} waiting
+  ${asking.length} warten auf dich
 
 Nothing yet
   Noch nichts
@@ -100,8 +115,8 @@ An admin looks at it
 ${titled(app)}: waits for you
   ${titled(app)}: wartet auf dich
 
-A free place
-  Ein freier Platz
+A free room
+  Ein freier Raum
 
 Want another?
   Noch eine?

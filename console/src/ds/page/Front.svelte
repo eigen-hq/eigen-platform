@@ -48,6 +48,9 @@
     margin-top: var(--s6);
     padding: 0 var(--pad);
   }
+  .front:last-child {
+    margin-bottom: var(--s6);
+  }
   .front > div {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
