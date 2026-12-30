@@ -232,11 +232,11 @@ func (s *Server) protectionView(ctx context.Context) (protectionView, error) {
 		}
 		if attacks != nil {
 			if u, ok := cell.UnderAttackOf(attacks.Data, a.Name, now); ok {
-				v.UnderAttack = append(v.UnderAttack, underAttackView{App: a.Name, Title: titleOf(a), Paths: u.Paths, Since: u.Since, Until: u.Until, By: u.By, Why: u.Why})
+				v.UnderAttack = append(v.UnderAttack, underAttackView{App: a.Name, Title: a.Called(), Paths: u.Paths, Since: u.Since, Until: u.Until, By: u.By, Why: u.Why})
 			}
 		}
 		if len(a.Spec.Access.Limits) > 0 || a.Spec.Needs.Bandwidth > 0 {
-			v.Apps = append(v.Apps, limitedApp{App: a.Name, Title: titleOf(a), Limits: a.Spec.Access.Limits, Bandwidth: a.Spec.BandwidthOf(p.Bandwidth, ceil.Bandwidth)})
+			v.Apps = append(v.Apps, limitedApp{App: a.Name, Title: a.Called(), Limits: a.Spec.Access.Limits, Bandwidth: a.Spec.BandwidthOf(p.Bandwidth, ceil.Bandwidth)})
 		}
 	}
 	if s.CrowdSec == nil {

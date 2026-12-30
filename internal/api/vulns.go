@@ -80,7 +80,7 @@ func (s *Server) getVulnerabilities(w http.ResponseWriter, r *http.Request, c *C
 		if only != "" && a.Name != only || !cell.VulnScanned(a) {
 			continue
 		}
-		v := vulnApp{App: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), TakesUpdates: a.Spec.AutoUpdate, Check: a.Status.Vulnerabilities}
+		v := vulnApp{App: a.Name, Title: a.Called(), TakesUpdates: a.Spec.AutoUpdate, Check: a.Status.Vulnerabilities}
 		if only != "" && v.Check != nil {
 			list, err := s.appVulns(r, v.Check, min)
 			if err != nil {

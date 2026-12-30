@@ -79,7 +79,7 @@ func (p *backupPass) fail(ctx context.Context, msg string) (ctrl.Result, error) 
 // stopped ends a backup that reached a time limit (E-520): it only reads
 // the app, so nothing in it changed.
 func (p *backupPass) stopped(ctx context.Context, why, evidence string) (ctrl.Result, error) {
-	f := cell.TimedOut("The backup of "+cmp.Or(p.app.Spec.Title, p.app.Name), p.running(), why, "Nothing in the app changed", "Try again, or ask Ops")
+	f := cell.TimedOut("The backup of "+p.app.Called(), p.running(), why, "Nothing in the app changed", "Try again, or ask Ops")
 	f.Raw = evidence
 	return p.fail(ctx, f.String())
 }
@@ -90,7 +90,7 @@ func (p *backupPass) failed(ctx context.Context, why, raw string) (ctrl.Result, 
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	return p.fail(ctx, cell.Failure{What: "The backup of " + cmp.Or(p.app.Spec.Title, p.app.Name) + " did not finish", Why: why, State: state,
+	return p.fail(ctx, cell.Failure{What: "The backup of " + p.app.Called() + " did not finish", Why: why, State: state,
 		Next: "Back it up again from the app's page; if it fails again, ask an agent", Raw: raw}.String())
 }
 
@@ -320,7 +320,7 @@ func (p *backupPass) copyDatabase(ctx context.Context) (ctrl.Result, error) {
 	}
 	// Neither waits here (E-1050): the change that gives a database its room
 	// waits for this backup, and a paused archive for the target.
-	what := "The backup of " + cmp.Or(p.app.Spec.Title, p.app.Name) + " did not run"
+	what := "The backup of " + p.app.Called() + " did not run"
 	if cell.RanFull(cluster) {
 		return p.fail(ctx, cell.Failure{What: what, Why: "its database ran out of room and stopped",
 			State: "It gets more room and starts again by itself", Next: "The next backup follows once it runs"}.String())

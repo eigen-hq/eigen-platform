@@ -248,7 +248,7 @@ func wiringNodes(apps []cellv1.App, links []wiringLink, only string) []wiringNod
 		if a.Block() {
 			kind = "database"
 		}
-		known[sourceApp+a.Name] = wiringNode{ID: sourceApp + a.Name, Kind: kind, Title: cmp.Or(a.Spec.Title, a.Name)}
+		known[sourceApp+a.Name] = wiringNode{ID: sourceApp + a.Name, Kind: kind, Title: a.Called()}
 		if d := a.Spec.Needs.Database; d != nil && !a.Block() {
 			known["database/"+a.Name] = wiringNode{ID: "database/" + a.Name, Kind: "database", Title: engineTitles[d.Engine]}
 		}

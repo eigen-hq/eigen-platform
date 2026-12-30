@@ -59,11 +59,11 @@ func (s *Server) saysWhetherAllRuns(ctx context.Context, st health.Status, app s
 	var apps []health.AppState
 	for i := range list.Items {
 		a := &list.Items[i]
-		titles[a.Name] = titleOf(a)
+		titles[a.Name] = a.Called()
 		if !listed(a, app) || a.Status.Phase == cellv1.PhasePaused || a.Status.Phase == cellv1.PhaseRemoving {
 			continue
 		}
-		apps = append(apps, health.AppState{Title: titleOf(a), Down: isDown(a),
+		apps = append(apps, health.AppState{Title: a.Called(), Down: isDown(a),
 			Busy: a.Status.Phase != cellv1.PhaseReady && a.Status.Phase != cellv1.PhaseNeedsAttention})
 	}
 	return st.Says(apps, func(name string) string { return cmp.Or(titles[name], name) }), nil

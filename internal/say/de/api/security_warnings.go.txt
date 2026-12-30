@@ -158,9 +158,6 @@ the cell itself
 If you did not ask it to, sign it out right away under Your assistant, then tell the Ops agent: it checks what else happened and helps you undo it.
   Hast du ihn nicht darum gebeten, melde ihn sofort unter „Dein Assistent“ ab und sag es dem Ops-Agenten: Er prüft, was noch passiert ist, und hilft dir, es rückgängig zu machen.
 
-your assistant
-  dein Assistent
-
 // {who}: an admin of the identity | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
 If not, ask {~who}. If they do not know either, tell the Ops agent right away: it checks what else happened and helps you undo it.
   Wenn nicht, frag {who}. Ist es auch dort nicht bekannt, sag es sofort dem Ops-Agenten: Er prüft, was noch passiert ist, und hilft dir, es rückgängig zu machen.

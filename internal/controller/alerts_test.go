@@ -92,6 +92,13 @@ func TestAlertReconciler(t *testing.T) {
 		t.Fatalf("mails %q", mails)
 	}
 
+	// Everybody's assistant may be called the same: the mail says whose it is (E-1668).
+	mika := app("assistant-anna")
+	mika.Spec.Title, mika.Spec.Owner, mika.Spec.Assistant = "Mika", "anna", &cellv1.AssistantSettings{}
+	if l := alertMail(mika, &rs, nil, cell.Config{Domain: "cell.example.com"}, false); !strings.HasPrefix(l.Subject, "Mika (anna) is disconnected") {
+		t.Errorf("whose assistant it is: %q", l.Subject)
+	}
+
 	// A false alarm says so first, with the one step that is left, unless
 	// something else behind the same cut is none (E-1500).
 	rs.Status.Verdict, rs.Status.Reason = cellv1.VerdictHarmless, "It is a small web server."

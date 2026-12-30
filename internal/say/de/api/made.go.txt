@@ -175,7 +175,7 @@ this department
 The AI budget does not hold this any more
   Das KI-Budget reicht dafür nicht mehr
 
-// {what}: everything that uses AI | this agent | this app | this department | this key | your own apps
+// {what}: everything that uses AI | this agent | this app | this department | this key | your assistant | your own apps
 This month's limit for {~what} is {amount}.
   Das Limit für {what} liegt diesen Monat bei {amount}.
 

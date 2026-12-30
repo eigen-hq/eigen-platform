@@ -1433,6 +1433,9 @@ waiting for {~name}
 warn
   =
 
+your assistant
+  dein Assistent
+
 {#madeAtOnce} is the most.
   Höchstens {madeAtOnce} sind möglich.
 

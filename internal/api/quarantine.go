@@ -116,7 +116,7 @@ func (s *Server) getQuarantine(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	title := map[string]string{}
 	for _, a := range apps.Items {
-		title[a.Name] = cmp.Or(a.Spec.Title, a.Name)
+		title[a.Name] = a.Called()
 	}
 	v := scannerView{Mode: cmp.Or(setting.Data[cell.ScanKey], cell.ScanAuto), Phase: cmp.Or(st.Phase, cell.ScanPhaseIdle), Checking: st.Armed, Apps: []scannerApp{}, Mail: st.Mail,
 		Free: st.Free, Machine: st.Machine, Why: st.Why, Engine: st.Engine, Signatures: st.Signatures, Old: st.Old(s.now()), Error: st.Error, Need: st.Need, MaxBytes: cell.ScanMaxFile}

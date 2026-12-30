@@ -1,6 +1,6 @@
 // {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | every part of it is there | health check passed | it did not get ready | …
-{titleOf} is down: {~why}.
-  {titleOf} ist ausgefallen: {why}.
+{called} is down: {~why}.
+  {called} ist ausgefallen: {why}.
 
 Nothing in the cell opens: its entrance does not run.
   Auf der Plattform öffnet sich nichts, weil ihr Eingang nicht läuft.
