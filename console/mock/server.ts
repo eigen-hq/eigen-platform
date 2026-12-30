@@ -1138,7 +1138,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   // Taking back a command rule (E-531) is a change of the app, as an update is.
   if (method === "DELETE" && a === "apps" && d === "command-rules") return answer(c, "PATCH", `/v0/apps/${b}`, query, { patch: { commandRules: { takeBack: Number(e) } }, reason: "took back a command that ran by itself" });
   // Their own apps and starts (E-500): the API checks the owner; the mock's are all theirs.
-  const ownersOwn = ["POST deploys/:name/allow", "POST deploys/:name/cancel", "POST deploys/:name/again", "PUT deploys/:name/credentials", "DELETE apps/:name"].includes(key);
+  const ownersOwn = ["POST deploys/:name/allow", "POST deploys/:name/cancel", "POST deploys/:name/again", "PUT deploys/:name/credentials", "DELETE apps/:name", "POST apps/:name/restart"].includes(key);
   if (role === "none" && !openToAll.includes(key) && !ownersOwn) throw new Refused(403, noRole);
   if (a === "assistants") {
     if (role !== "admin") throw new Refused(403, "only admins see everyone's assistants");
@@ -1677,7 +1677,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     // A restart (E-552's app page): a change that waits for a yes, as the restore does.
     case "POST apps/:name/restart": {
-      const a = find(c.apps, b!, "app");
+      const a = find([...c.apps, { name: "price-watch" }], b!, "app");
       return add(c, asks(a.name, "restart", `${a.name}-restart-${Math.random().toString(36).slice(2, 7)}`, { reason: String(body.reason ?? "") }));
     }
     // A backup now is no change: it starts at once and ends a little later.

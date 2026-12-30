@@ -64,6 +64,8 @@
       // An answered start leaves the list once the platform took the answer;
       // one that asks again later shows again.
       answered = answered.filter((d) => view!.waiting.some((w) => w.deploy === d));
+      // One started anew that still does not run after a few minutes can be started again.
+      anew = anew.filter((x) => Date.now() - x.at < 5 * 60e3 && view!.apps.some((a) => a.name === x.name && a.phase === "NeedsAttention"));
       failed = null;
     } catch (e) {
       failed = e;
@@ -104,6 +106,13 @@
       // The button they pressed went with it.
       await tick();
       running?.focus({ preventScroll: true });
+    });
+  // One that does not run starts anew; what comes of it shows with the next read.
+  let anew = $state<{ name: string; at: number }[]>([]);
+  const restart = (a: OwnApp) =>
+    act(async () => {
+      must(await api.POST("/v0/apps/{name}/restart", { params: { path: { name: a.name } }, body: { reason: "restarted by its owner on Your own apps" } }));
+      anew = [...anew, { name: a.name, at: Date.now() }];
     });
   let running = $state<HTMLElement>();
   const at = (deploy: string) => ({ params: { path: { name: deploy } } });
@@ -195,9 +204,10 @@
         {#each view.apps as a (a.name)}
           {@const going = gone.includes(a.name)}
           {@const down = a.phase === "NeedsAttention"}
+          {@const again = anew.some((x) => x.name === a.name)}
           <li class:going>
             {@render solid(a.name, a.title, a.reaches, down || a.phase !== "Ready", `${a.title}: ${a.reaches.join("; ") || "reaches nothing outside"}`)}
-            <div class="nm"><b>{a.title}</b>{#if down}<span class="cflag bad"><i></i>does not run</span>{:else if a.phase !== "Ready"}<small>{appStatus(a.phase as components["schemas"]["App"]["phase"]).label}</small>{/if}</div>
+            <div class="nm"><b>{a.title}</b>{#if down}{#if again}<small role="status">Starting again</small>{:else}<span class="cflag bad"><i></i>does not run</span>{/if}{:else if a.phase !== "Ready"}<small>{appStatus(a.phase as components["schemas"]["App"]["phase"]).label}</small>{/if}</div>
             <small>{going ? "Goes within a minute" : a.reaches.map((r) => way(r)[2]).join(", ") || "Closed off"}</small>
             {#if removing === a.name && !going}
               <p class="sure"><b>Its data goes too.</b> Own apps have no backup.</p>
@@ -208,6 +218,7 @@
             {:else if !going}
               <span class="act" role="group" aria-label={a.title}>
                 {#if a.url && a.phase === "Ready"}<a class="b s" href={a.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={13} /></a>{/if}
+                {#if down && !again}<button class="b s" disabled={busy} onclick={() => restart(a)}>Restart</button>{/if}
                 <button class="b s" onclick={() => (removing = a.name)}>Remove</button>
               </span>
             {/if}

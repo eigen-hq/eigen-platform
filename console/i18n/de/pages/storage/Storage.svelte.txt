@@ -322,6 +322,9 @@ its size and growth
 The small ones
   Die kleinen Apps
 
+Personal assistants
+  Persönliche Assistenten
+
 Used over the last week
   Belegt in der letzten Woche
 
@@ -330,9 +333,6 @@ No hurry
 
 When it gets tight, I ask you in time.
   Wird es eng, melde ich mich rechtzeitig.
-
-Personal assistants
-  Persönliche Assistenten
 
 What they keep for their people: files, notes and tools.
   Was sie für ihre Menschen aufbewahren: Dateien, Notizen und Werkzeuge.
