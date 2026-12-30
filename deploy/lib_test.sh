@@ -260,7 +260,7 @@ check "a text in German, with what changes in it" "Backup der Datenbanken|sent z
 check "every German text has its English one in the scripts" "" "$(german_words | perl -00 -e '
   local $/; my $all = ""; for my $f (@ARGV) { open my $h, "<", $f; $all .= <$h>; }
   local $/ = ""; while (<STDIN>) { chomp; my ($en, $de) = split /\n/, $_, 2; print "no German: $en\n" unless $de;
-    my $re = join ".{1,120}?", map quotemeta, split /\{\}/, $en, -1; print "$en\n" unless $all =~ /$re/ }' "$here"/{install,bootstrap,node,lib,ui,watch}.sh)"
+    my $re = join ".{1,120}?", map quotemeta, split /\{\}/, $en, -1; print "$en\n" unless $all =~ /$re/ }' "$here"/{install,bootstrap,node,lib,backup-storage,ui,watch}.sh)"
 printf 'CELL_TLS=selfsigned\nCELL_ACME_EMAIL=\nCELL_DOMAIN=c.example.com\n' >"$tmp/install.env"
 check "a saved setting fills in what the run does not set" "selfsigned c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; load_settings "$tmp/install.env"; echo "$CELL_TLS $CELL_DOMAIN")"
 check "a saved setting comes under its new name" "c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; renamed_settings="CELL_X=CELL_Y CELL_DOMAIN=CELL_HOME"; load_settings "$tmp/install.env"; echo "$CELL_HOME")"

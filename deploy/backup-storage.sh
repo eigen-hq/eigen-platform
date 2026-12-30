@@ -24,20 +24,30 @@ storage_named() {
 # whose values rclone.conf reads as more than a value, as
 # cell.TargetRequest.Check does.
 storage_ok() {
-  local v bad="[\"'\`%\\#;]" plain='^[A-Za-z0-9][A-Za-z0-9.-]*$' user='^[A-Za-z0-9_][A-Za-z0-9._@+-]{0,63}$'
+  local v missing="" bad="[\"'\`%\\#;]" plain='^[A-Za-z0-9][A-Za-z0-9.-]*$' user='^[A-Za-z0-9_][A-Za-z0-9._@+-]{0,63}$'
+  # All that is missing at once: whoever fills in a file reads one answer.
+  case $1 in
+    sftp) set -- "$1" CELL_BACKUP_SFTP_USER CELL_BACKUP_PASSWORD ;;
+    webdav) set -- "$1" CELL_BACKUP_WEBDAV_USER CELL_BACKUP_WEBDAV_PASSWORD CELL_BACKUP_PASSWORD ;;
+    smb) set -- "$1" CELL_BACKUP_SMB_SHARE CELL_BACKUP_SMB_USER CELL_BACKUP_SMB_PASSWORD CELL_BACKUP_PASSWORD ;;
+    s3) set -- "$1" CELL_BACKUP_S3_BUCKET CELL_BACKUP_S3_ACCESS_KEY CELL_BACKUP_S3_SECRET_KEY $([ "${CELL_MOVE_IN:-}" != backups ] || echo CELL_BACKUP_PASSWORD) ;;
+  esac
+  for v in "${@:2}"; do [ -n "${!v:-}" ] || missing+="${missing:+, }$v"; done
+  [ "$1" != sftp ] || [ -n "${CELL_BACKUP_SFTP_PASSWORD:-}${CELL_BACKUP_SFTP_KEY:-}${CELL_BACKUP_SFTP_KEY_FILE:-}" ] ||
+    missing+="${missing:+, }CELL_BACKUP_SFTP_PASSWORD (or CELL_BACKUP_SFTP_KEY_FILE)"
+  [ -z "$missing" ] || refuse "The storage of the backups needs these settings too: $missing. CELL_BACKUP_PASSWORD is the backup key."
   case $1 in
     sftp)
       [[ $CELL_BACKUP_SFTP_HOST =~ $plain || $CELL_BACKUP_SFTP_HOST =~ ^[0-9a-fA-F:]+$ ]] || refuse "CELL_BACKUP_SFTP_HOST is the name or address of the server, without sftp:// and without a port."
-      [[ ${CELL_BACKUP_SFTP_USER:-} =~ $user ]] || refuse "CELL_BACKUP_SFTP_USER is the user name at the storage. It is missing, or holds something a user name has not."
-      [ -n "${CELL_BACKUP_SFTP_PASSWORD:-}${CELL_BACKUP_SFTP_KEY:-}${CELL_BACKUP_SFTP_KEY_FILE:-}" ] || refuse "The storage lets nobody in without a password or an SSH key: set CELL_BACKUP_SFTP_PASSWORD, CELL_BACKUP_SFTP_KEY_FILE, or CELL_BACKUP_SFTP_KEY, which is the key's file in base64." ;;
+      [[ ${CELL_BACKUP_SFTP_USER:-} =~ $user ]] || refuse "CELL_BACKUP_SFTP_USER is no user name." ;;
     webdav)
       backup_endpoint_ok "$CELL_BACKUP_WEBDAV_URL" true && [[ ! $CELL_BACKUP_WEBDAV_URL =~ $bad ]] || refuse "CELL_BACKUP_WEBDAV_URL is the https address of the folder. Plain http works only for an address in your own network."
       [[ ${CELL_BACKUP_WEBDAV_VENDOR:=other} =~ ^(nextcloud|owncloud|other)$ ]] || refuse "CELL_BACKUP_WEBDAV_VENDOR is nextcloud, owncloud or other."
-      [[ ${CELL_BACKUP_WEBDAV_USER:-} =~ $user ]] && [ -n "${CELL_BACKUP_WEBDAV_PASSWORD:-}" ] || refuse "CELL_BACKUP_WEBDAV_USER and CELL_BACKUP_WEBDAV_PASSWORD are the login of the storage. One of them is missing." ;;
+      [[ ${CELL_BACKUP_WEBDAV_USER:-} =~ $user ]] || refuse "CELL_BACKUP_WEBDAV_USER is no user name." ;;
     smb)
       private_ip "$CELL_BACKUP_SMB_HOST" || refuse "CELL_BACKUP_SMB_HOST is an address in your own network, such as 192.168.1.20. A share is not safe to reach over the internet."
       [[ ${CELL_BACKUP_SMB_SHARE:-} =~ ^[A-Za-z0-9._-]+$ ]] || refuse "CELL_BACKUP_SMB_SHARE is the name of the share, such as backups."
-      [[ ${CELL_BACKUP_SMB_USER:-} =~ $user ]] && [ -n "${CELL_BACKUP_SMB_PASSWORD:-}" ] || refuse "CELL_BACKUP_SMB_USER and CELL_BACKUP_SMB_PASSWORD are the login of the share. One of them is missing."
+      [[ ${CELL_BACKUP_SMB_USER:-} =~ $user ]] || refuse "CELL_BACKUP_SMB_USER is no user name."
       [[ ${CELL_BACKUP_SMB_DOMAIN:-x} =~ ^[A-Za-z0-9._-]{1,64}$ ]] || refuse "CELL_BACKUP_SMB_DOMAIN is the Windows domain. Leave it out if you are not sure." ;;
     s3)
       s3_env_ok
@@ -50,7 +60,7 @@ storage_ok() {
 }
 
 # storage_conf prints the rclone.conf of a storage of kind $1 as
-# cell.TargetRequest.Conf writes it (storage_test.go compares them), for a
+# cell.TargetRequest.Conf writes it (backup_storage_test.go compares them), for a
 # gateway that finds the keys of an SFTP server where they are mounted.
 storage_conf() {
   local pass=""
@@ -111,7 +121,7 @@ storage_why() {
       echo "The storage does not let this login in. Copy the user name and the password or key again." ;;
     *"no such host"*) echo "There is no server with this name. Copy the address of the storage again." ;;
     *"connection refused"* | *timeout* | *"timed out"* | *"no route"* | *unreachable* | *"deadline exceeded"*)
-      echo "The storage does not answer at this address and port. A storage box takes SFTP on port 23." ;;
+      echo "The storage does not answer. Check its address and port." ;;
     *nosuchbucket* | *"bad network name"* | *"directory not found"*) echo "The storage has no such bucket, share or folder. Copy its name again." ;;
     *) echo "The storage could not be read: $(tail -n 1 "$1/why" | cut -c1-200)" ;;
   esac
@@ -133,7 +143,7 @@ storage_find() {
   local at=$1 base=$2 d own=()
   : >"$at/seen"
   [ -z "${CELL_DOMAIN:-}" ] || own=("$(own_backup_folder "$CELL_DOMAIN" "$CELL_BACKUP_PASSWORD")" "$CELL_DOMAIN")
-  for d in "${own[@]}" $(STORAGE_WAIT=180 storage_run "$at" lsf "target:$base" -R --dirs-only --max-depth 4 --exclude '/**/apps/*/*/**' | sed -nE 's|^(.+)/apps/cell-identity/$|\1|p' | grep -E '^[A-Za-z0-9._/-]+$' | tee "$at/seen"); do
+  for d in "${own[@]}" $(STORAGE_WAIT=180 storage_run "$at" lsf "target:$base" -R --dirs-only --max-depth 5 --exclude '/**/apps/*/*/**' | sed -nE 's|^(.+)/apps/cell-identity/$|\1|p' | grep -E '^[A-Za-z0-9._/-]+$' | tee "$at/seen"); do
     if storage_opens "$at" "${base:+$base/}$d"; then
       echo "$d"
       return
@@ -145,7 +155,7 @@ storage_find() {
 # storage_open <file> signs in at the storage of the settings and writes into
 # the file what the code of an emergency sheet says (recovery_open). It returns
 # 3 when the key opens no cell there, so it is the storage of a new one, and
-# 1 when it could not look: $storage_wrong says why.
+# 1 when it could not look. $storage_wrong says why, or what else is there.
 storage_open() {
   local kind at base="" folder="" conf="" root=""
   storage_wrong=""
@@ -168,7 +178,7 @@ storage_open() {
     : >"$at/known_hosts"
     if [ "$kind" = sftp ]; then
       ssh-keyscan -T 15 -p "${CELL_BACKUP_SFTP_PORT:-22}" "$CELL_BACKUP_SFTP_HOST" 2>/dev/null | grep -v '^#' >"$at/known_hosts" ||
-        { echo "No SSH server answers at $CELL_BACKUP_SFTP_HOST, port ${CELL_BACKUP_SFTP_PORT:-22}. A storage box takes SFTP on port 23."; exit 1; }
+        { echo "No SFTP server answers at $CELL_BACKUP_SFTP_HOST, port ${CELL_BACKUP_SFTP_PORT:-22}. Check the address and the port: some providers have it on 23."; exit 1; }
       if [ -n "${CELL_BACKUP_SFTP_KEY:-}" ]; then
         printf '%s' "$CELL_BACKUP_SFTP_KEY" | base64 -d >"$at/key" 2>/dev/null && ssh-keygen -y -P '' -f "$at/key" >/dev/null 2>&1 ||
           { echo "This is no SSH key the cell can use alone. It needs the private key, and one without a password of its own."; exit 1; }
@@ -181,26 +191,155 @@ storage_open() {
         ! storage_opens "$at" "${base:+$base/}$CELL_BACKUP_PREFIX" || folder=$CELL_BACKUP_PREFIX
       else
         folder=$(storage_find "$at" "$base") || folder=""
-        # A mistyped key would otherwise make an empty cell beside them.
-        if [ -z "$folder" ] && grep -qE "^${CELL_DOMAIN:-.*}(-[0-9a-f]{6})?\$" "$at/seen"; then
-          echo "Backups of ${CELL_DOMAIN:-a cell} are there, but this key does not open them. Copy the backup key again."
-          exit 1
-        fi
+      fi
+      # Whoever wants the lost cell back gets no empty one because of a typing
+      # mistake; a new cell takes a folder of its own beside the others (E-1784).
+      if [ -z "$folder" ] && [ "${CELL_MOVE_IN:-}" = backups ]; then
+        if [ -s "$at/seen" ]; then echo "There are backups, but this key does not open them. Copy the backup key again."
+        else echo "There are no backups of a cell. Check the address and the user name, or look in another storage."; fi
+        exit 1
       fi
     fi
     # Into the file, line by line, as the sheet's code has them.
     b64() { base64 -w0; }
-    root=${folder:-${CELL_BACKUP_PREFIX:-}}
-    [ -n "$root" ] || root=$(own_backup_folder "$CELL_DOMAIN" "$CELL_BACKUP_PASSWORD")
+    # A new cell makes its folder itself, as in S3 (bootstrap.sh).
+    root=$base
+    if [ -n "$folder" ]; then
+      root=${base:+$base/}$folder
+      # The lost cell's folder starts with its domain (own_backup_folder).
+      [ -n "${CELL_DOMAIN:-}" ] || CELL_DOMAIN=$(domain_of "$(sed -E 's|.*/||; s/-[0-9a-f]{6}$//' <<<"$folder")")
+    fi
     mkdir -p "$(dirname "$1")"
     {
       printf 'CELL_DOMAIN=%s\nCELL_BACKUP_PASSWORD=%s\n' "${CELL_DOMAIN:-}" "$CELL_BACKUP_PASSWORD"
       printf 'CELL_TARGET_CONF=%s\n' "$(printf '%s' "$conf" | b64)"
-      printf 'CELL_TARGET_ROOT=%s\n' "$(printf '%s' "${base:+$base/}$root" | b64)"
-      printf 'CELL_TARGET_PREFIX=%s\n' "$(printf '%s' "$root" | b64)"
+      printf 'CELL_TARGET_ROOT=%s\n' "$(printf '%s' "$root" | b64)"
+      printf 'CELL_TARGET_PREFIX=%s\n' "$(printf '%s' "$folder" | b64)"
       printf 'CELL_TARGET_HOST_KEYS=%s\n' "$(b64 <"$at/known_hosts")"
       printf 'CELL_TARGET_KEY=%s\n' "${CELL_BACKUP_SFTP_KEY:-}"
     } >"$1.new" && mv "$1.new" "$1" || { echo "This server's disk takes no file."; exit 1; }
-    [ -n "$folder" ] || exit 3
+    [ -n "$folder" ] || {
+      [ ! -s "$at/seen" ] || echo "There are backups another key locks. This cell gets a folder of its own beside them."
+      exit 3
+    }
   )
+}
+
+# storage_asks <file> asks whoever has no code where the backups are, and for the
+# login and the key, until they open a cell there (storage_open). An answer that
+# was wrong stands there again, to be corrected. It returns 1 when they go back.
+storage_asks() {
+  local file=$1 kind n="" v cols from=${rows:-0} answer domain
+  rows=$from
+  read -r _ cols <<<"$(ui_size)"
+  # row <text> prints a line and counts what it takes on the screen.
+  row() { ui '%s\n' "$1"; rows=$((rows + 1 + ($(ui_width "$1") - 1) / cols)); }
+  # ask <label> <setting> [hidden] [optional] reads one answer into the setting.
+  ask() {
+    local as
+    as="  $(ui_pad "$(told "$1")" 18)$ui_hue> $ui_off"
+    while :; do
+      if [ "${3:-}" = hidden ]; then
+        read -rsp "$as" answer || exit 2
+        # What was typed before stays when they only press Enter.
+        [ -n "$answer" ] || answer=${!2:-}
+        ui '%s\n' "$ui_dim$([ -z "$answer" ] || printf '••••••••')$ui_off"
+        rows=$((rows + 1))
+      else
+        read -rep "$as" -i "${!2:-}" answer || exit 2
+        rows=$((rows + 1 + (${#answer} + 22) / cols))
+      fi
+      answer=${answer#"${answer%%[![:space:]]*}"} answer=${answer%"${answer##*[![:space:]]}"}
+      [ -z "$answer" ] && [ "${*: -1}" != optional ] || break
+    done
+    export "$2=$answer"
+  }
+  kinds() {
+    row ""
+    row "  $ui_bold$(told "Where are the backups?")$ui_off"
+    row "  $ui_dim"1"$ui_off  $(told "Storage box or another SFTP server")"
+    row "  $ui_dim"2"$ui_off  S3"
+    row "  $ui_dim"3"$ui_off  $(told "Nextcloud or another WebDAV storage")"
+    row "  $ui_dim"4"$ui_off  $(told "Network drive (SMB)")"
+    row ""
+  }
+  kinds
+  while :; do
+    kind=""
+    ask Number n optional
+    # Enter goes back to the question about the domain.
+    case $n in 1) kind=sftp ;; 2) kind=s3 ;; 3) kind=webdav ;; 4) kind=smb ;; "") break ;; *) n=""; continue ;; esac
+    for v in "${!CELL_BACKUP_SFTP_@}" "${!CELL_BACKUP_S3_@}" "${!CELL_BACKUP_WEBDAV_@}" "${!CELL_BACKUP_SMB_@}"; do
+      [[ $v == CELL_BACKUP_${kind^^}_* ]] || unset "$v"
+    done
+    case $kind in
+      sftp)
+        storage_at Server CELL_BACKUP_SFTP
+        ask "User name" CELL_BACKUP_SFTP_USER
+        ask Password CELL_BACKUP_SFTP_PASSWORD hidden optional
+        # A key is a file: whoever has one knows where it lies.
+        [ -n "$CELL_BACKUP_SFTP_PASSWORD" ] || ask "SSH key (file)" CELL_BACKUP_SFTP_KEY_FILE ;;
+      s3)
+        ask Address CELL_BACKUP_S3_ENDPOINT
+        [[ $CELL_BACKUP_S3_ENDPOINT == *://* ]] || CELL_BACKUP_S3_ENDPOINT=https://$CELL_BACKUP_S3_ENDPOINT
+        # Plain http works in the own network alone, which storage_ok sees to.
+        [[ $CELL_BACKUP_S3_ENDPOINT != http://* ]] || export CELL_BACKUP_S3_PRIVATE_NETWORK=true
+        ask Region CELL_BACKUP_S3_REGION optional
+        ask Bucket CELL_BACKUP_S3_BUCKET
+        ask "Access key" CELL_BACKUP_S3_ACCESS_KEY
+        ask "Secret key" CELL_BACKUP_S3_SECRET_KEY hidden ;;
+      webdav)
+        ask Address CELL_BACKUP_WEBDAV_URL
+        [[ $CELL_BACKUP_WEBDAV_URL == *://* ]] || CELL_BACKUP_WEBDAV_URL=https://$CELL_BACKUP_WEBDAV_URL
+        ask "User name" CELL_BACKUP_WEBDAV_USER
+        ask Password CELL_BACKUP_WEBDAV_PASSWORD hidden
+        case $CELL_BACKUP_WEBDAV_URL in */remote.php/dav/*) export CELL_BACKUP_WEBDAV_VENDOR=nextcloud ;; esac ;;
+      smb)
+        storage_at Address CELL_BACKUP_SMB
+        ask Share CELL_BACKUP_SMB_SHARE
+        ask "User name" CELL_BACKUP_SMB_USER
+        ask Password CELL_BACKUP_SMB_PASSWORD hidden ;;
+    esac
+    ask "Backup key" CELL_BACKUP_PASSWORD hidden
+    row ""
+    row "  $ui_dim$(told "Looking for backups in the storage.")$ui_off"
+    # What the settings' check refuses is an answer to correct here.
+    storage_wrong=$(refuse() { echo "$1"; exit 9; }; storage_ok "$kind") || :
+    case $storage_wrong in
+      CELL_BACKUP_SMB_HOST*) storage_wrong="A network drive has an address in your own network, such as 192.168.1.20." ;;
+      CELL_*_HOST* | CELL_*_URL* | CELL_*_ENDPOINT*) storage_wrong="This is no address of a storage. Copy it again." ;;
+      CELL_*_USER*) storage_wrong="This is no user name. Copy it again." ;;
+      CELL_*_BUCKET* | CELL_*_SHARE*) storage_wrong="There is no such bucket or share. Copy its name again." ;;
+      CELL_*) storage_wrong="The access key, the secret key or the region is not whole. Copy them again." ;;
+    esac
+    if [ -z "$storage_wrong" ] && CELL_MOVE_IN=backups storage_open "$file"; then
+      # A folder of another name does not tell the domain.
+      while grep -qx CELL_DOMAIN= "$file"; do
+        ask Domain domain
+        v=$(domain_of "$domain")
+        [ -z "$v" ] || sed -i "s/^CELL_DOMAIN=\$/CELL_DOMAIN=$v/" "$file"
+      done
+      break
+    fi
+    row ""
+    while IFS= read -r v; do row "$v"; done <<<"  $(told "$storage_wrong" | ui_wrap)"
+    row ""
+  done
+  if [ -n "$ui_tty" ] && [ "$rows" -lt "$(ui_size | cut -d' ' -f1)" ]; then
+    ui '\033[%sA\r\033[J' "$((rows - from))"
+    rows=$from
+  fi
+  [ -n "$kind" ]
+}
+
+# storage_at <label> <settings> asks for a server, with its port if it has one
+# of its own, and leaves out what a browser or a program puts around it.
+storage_at() {
+  local host=$2_HOST port=$2_PORT at
+  [ -z "${!port:-}" ] || export "$host=${!host}:${!port}"
+  ask "$1" "$host"
+  unset "$port"
+  at=${!host#*://} at=${at#*@} at=${at%%/*}
+  if [[ $at =~ ^([^:]+):([0-9]+)$ ]]; then at=${BASH_REMATCH[1]}; export "$port=${BASH_REMATCH[2]}"; fi
+  export "$host=$at"
 }
