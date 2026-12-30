@@ -212,10 +212,14 @@ def works(site, title):
 
 
 def after(site, _):
-    """Conversations go on after the rest with the page each was at, not with an empty one beside it."""
+    """Conversations go on after the rest with the page each was at, not with an empty one beside it. Three
+    others came after them, and only three pages stay open (E-1665)."""
     talks = {f"talk-{n}-{time.time_ns()}": f"{site}?{n}" for n in ("before", "after")}
     for talk, url in talks.items():
         play([browse(url)], talk=talk)
+    time.sleep(12)
+    for n in range(3):
+        play([browse(f"{site}?other{n}")], talk=f"talk-other{n}-{time.time_ns()}")
     for _ in range(90):
         if not json.loads(ask("GET", "/plugins/cell-desk/screen")[1])["on"]:
             break
