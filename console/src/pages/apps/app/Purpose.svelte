@@ -33,6 +33,8 @@
   let listFailed = $state<unknown>(null);
   let tries = $state(0);
   let q = $state("");
+  // The whole list, for whom the first guess is wrong.
+  let other = $state(false);
   let busy = $state(false);
   let failed = $state<unknown>(null);
 
@@ -70,6 +72,7 @@
   function edit() {
     picked = [...was];
     q = "";
+    other = false;
     failed = null;
     editing = true;
   }
@@ -108,8 +111,10 @@
 {:else}
   <Glance says={changed ? (picked.length ? `${title} is for ${andList(picked.map(titleOf))}.` : `${title} does none of these jobs.`) : was.length ? (purpose.basis === "person" ? `People open ${title} for ${andList(was.map(titleOf))}.` : `I think people open ${title} for ${andList(was.map(titleOf))}.`) : `What do people open ${title} for?`} acts={changed || was.length ? go : undefined}>
     {#if failed}<Failure error={failed} doing="saving what {title} is for" />{/if}
+    {#if other || !was.length || changed}
     <label class="find"><Icon name="search" size={15} /><input type="search" bind:value={q} placeholder="tasks, invoices" aria-label="Find a job" autocomplete="off" /></label>
-    {#if listFailed}
+    {#if !q.trim() && !other && !changed}<button type="button" class="b lots" onclick={() => (other = true)}>All jobs</button>
+    {:else if listFailed}
       <Failure error={listFailed} doing="loading the list of jobs" onretry={() => tries++} />
     {:else}
       <div class="all">
@@ -118,6 +123,7 @@
         {:else}{#if list}<p class="ax-note">No job matches.</p>{/if}{/each}
       </div>
     {/if}
+    {/if}
   </Glance>
 {/if}
 
@@ -125,6 +131,7 @@
   {#if changed}<button class="b p" disabled={busy} onclick={save}>Save</button><button class="b" disabled={busy} onclick={() => (picked = [...was])}>Undo</button>
   {:else if purpose.basis === "person"}<button class="b" disabled={busy} onclick={reset}>Let the agent decide</button>
   {:else}<button class="b p" disabled={busy} onclick={save}>That is right</button>{/if}
+  {#if !changed && !other}<button class="b" onclick={() => (other = true)}>Something else</button>{/if}
 {/snippet}
 
 
@@ -178,6 +185,9 @@
     font: inherit;
     font-size: var(--t-sm);
     color: var(--ink);
+  }
+  .lots {
+    justify-self: start;
   }
   .all {
     display: grid;

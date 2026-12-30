@@ -226,12 +226,6 @@ What a computer tells and does
 A computer tells how safe it is. Never files, websites or messages.
   Ein Computer meldet, wie sicher er ist. Nie Dateien, Websites oder Nachrichten.
 
-What it tells
-  Was er meldet
-
-once a minute
-  einmal pro Minute
-
 What the company can do on it
   Was die Firma darauf tun kann
 

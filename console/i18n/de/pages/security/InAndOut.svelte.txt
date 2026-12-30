@@ -166,9 +166,6 @@ Databases and logins ›
 encrypted
   verschlüsselt
 
-no address of its own
-  keine eigene Adresse
-
 who gets in and what leaves
   den Netzwerkverkehr
 

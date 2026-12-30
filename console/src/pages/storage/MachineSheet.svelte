@@ -194,7 +194,7 @@
         points.length > 1 && { key: "day", icon: "server", name: "The last 24 hours", body: day },
         { key: "runs", icon: "apps", name: "Runs", is: m.apps.length ? plural(m.apps.length, "app") : "no app", body: runs },
         admin && m.planned?.kind !== "window" && { key: "planned", icon: "wrench", name: "Planned work", is: "none planned", body: planned },
-        admin && { key: "place", icon: "map", name: "Where it stands", is: `${m.site || "no site named"}${m.trusted ? ", trusted with sensitive data" : ""}`, body: place },
+        admin && { key: "place", icon: "map", name: "Where it stands", is: m.site || "no site named", body: place },
         admin && m.role !== "server" && !m.leaving && (m.ready || m.gone || canDeclare(m)) && { key: "leave", icon: "out", name: m.ready ? "Let it go" : "Gone for good?", body: leave },
       ]}
     />

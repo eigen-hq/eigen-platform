@@ -157,9 +157,6 @@ Where it stands
 no site named
   kein Standort genannt
 
-, trusted with sensitive data
-  , für sensible Daten freigegeben
-
 Let it go
   Server herausnehmen
 

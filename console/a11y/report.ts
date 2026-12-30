@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { FullResult, Reporter, Suite, TestCase, TestError, TestResult } from "@playwright/test/reporter";
 import { gather, judge, list, SERIOUS, type Finding, type Known, type Problem } from "@cell/ui/a11y";
+import { known as wordy, KNOWN as WORDY, shrunk, tooMuch, type Words } from "./words";
 
 const KNOWN = new URL("known.json", import.meta.url);
 const OUT = new URL("../../.a11y/report.json", import.meta.url);
@@ -14,6 +15,7 @@ const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 export default class Report implements Reporter {
   private found: Finding[] = [];
   private broken: string[] = [];
+  private words: Words[] = [];
   private unsure = new Set<string>();
   private all = 0;
   private done = 0;
@@ -31,6 +33,8 @@ export default class Report implements Reporter {
     if (result.status === "skipped" && test.expectedStatus === "skipped") return;
     const body = result.attachments.find((a) => a.name === "a11y")?.body;
     if (result.status !== "passed" || !body) return void this.broken.push(`${test.title} (${test.parent.project()?.name}): ${result.error?.message ?? result.status}`);
+    const words = result.attachments.find((a) => a.name === "words")?.body;
+    if (words && String(words) !== "null") this.words.push(JSON.parse(String(words)) as Words);
     const { found, unsure } = JSON.parse(String(body)) as { found: Finding[]; unsure: string[] };
     this.found.push(...found);
     for (const x of unsure) this.unsure.add(x);
@@ -44,9 +48,11 @@ export default class Report implements Reporter {
     if (process.env.KNOWN === "write") {
       if (!whole) console.error(`\n${shown} stays as it is: it is written only from a run of everything that works.`);
       else writeFileSync(KNOWN, JSON.stringify(list(problems), null, 2) + "\n");
+      if (whole) writeFileSync(WORDY, JSON.stringify(shrunk(this.words, wordy()), null, 2) + "\n");
     }
     const { fresh, gone } = judge(problems, whole && process.env.KNOWN === "write" ? list(problems) : known);
-    const ok = !fresh.length && !this.broken.length;
+    const walls = tooMuch(this.words, wordy());
+    const ok = !fresh.length && !walls.length && !this.broken.length;
 
     table(problems, fresh);
     console.log(`\n${many(problems.length, "problem")} in ${many(count(problems), "place")}, ${count(fresh)} of them new.`);
@@ -58,6 +64,11 @@ export default class Report implements Reporter {
       console.log(`     such as ${p.example}\n     fix: ${p.fix}`);
     }
     if (fresh.length) console.log(`\nFix what is new. Only if it must wait: make a11y KNOWN=write puts it on the list, ${shown}.`);
+    for (const w of walls) {
+      console.log(`\nTOO MUCH TO READ  ${w.key}: ${w.words} words in sight, at most ${w.most} (E-1834)`);
+      for (const t of w.long) console.log(`     more than a breath: ${t}`);
+      console.log("     fix: a picture, a sentence, what to press; the rest behind Details (docs/ui-rules.md, \"A window says it at a glance\").");
+    }
     if (whole && gone.length) {
       console.log(`\nFixed, thank you. Take ${many(count(gone), "place")} off the list with make a11y KNOWN=write:`);
       for (const k of gone) console.log(`  ${k.page}: ${k.problem} (${k.rule}), ${k.elements.join(", ")}`);
@@ -65,7 +76,7 @@ export default class Report implements Reporter {
     if (this.broken.length) console.log(`\nCould not be checked, so nothing is known about it:\n${this.broken.map((b) => `  ${b.split("\n").slice(0, 6).join("\n  ")}`).join("\n")}`);
     if (ok) console.log("\nNothing new.");
     mkdirSync(new URL(".", OUT), { recursive: true });
-    writeFileSync(OUT, JSON.stringify({ at: new Date().toISOString(), ok, whole, unsure: [...this.unsure].sort(), broken: this.broken, new: fresh, gone: whole ? gone : [], problems }, null, 2) + "\n");
+    writeFileSync(OUT, JSON.stringify({ at: new Date().toISOString(), ok, whole, unsure: [...this.unsure].sort(), broken: this.broken, words: this.words, walls, new: fresh, gone: whole ? gone : [], problems }, null, 2) + "\n");
     console.log(`As JSON: ${fileURLToPath(OUT)}`);
     return { status: ok ? "passed" : "failed" };
   }

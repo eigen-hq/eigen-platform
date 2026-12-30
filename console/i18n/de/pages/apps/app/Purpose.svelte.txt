@@ -34,6 +34,9 @@ tasks, invoices
 Find a job
   Aufgabe suchen
 
+All jobs
+  Alle Aufgaben
+
 loading the list of jobs
   das Laden der Liste
 

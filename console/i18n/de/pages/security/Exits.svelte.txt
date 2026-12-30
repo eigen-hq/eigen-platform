@@ -1,0 +1,23 @@
+Warnings
+  Warnungen
+
+Sign of life
+  Lebenszeichen
+
+Web search
+  Websuche
+
+[label] Sign-in
+  Anmeldung
+
+region ${t.e.region}
+  Region ${t.e.region}
+
+encrypted
+  verschlüsselt
+
+{plural(list.length, 'service')} get only what they need.
+  {plural(list.length, 'Dienst|Dienste')} bekommen nur, was sie brauchen.
+
+[plural] service
+  Dienst|Dienste

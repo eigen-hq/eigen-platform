@@ -309,11 +309,11 @@
       {#snippet pic()}<Anatomy state="good" face parts={PROMISE.map((p) => ({ ...p, story: undefined }))} label="What a computer tells" />{/snippet}
       <Opens
         lines={[
-          { key: "tells", icon: "eye", name: "What it tells", is: "once a minute", body: tells },
           { key: "acts", icon: "wrench", name: "What the company can do on it", is: plural(d.acts.length, "thing"), body: can },
           admin && d.enabled && { key: "off", icon: "x", name: "Switch devices off", body: stop },
         ]}
       />
+      {#snippet more()}{@render tells()}{/snippet}
     </Glance>
   </Sheet>
 {/if}
