@@ -6,7 +6,9 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"regexp"
 	"slices"
+	"strings"
 	"text/tabwriter"
 	"time"
 
@@ -39,7 +41,8 @@ func status(ctx context.Context, c client.Client, w io.Writer) int {
 	}
 	results = byOperator(results, st)
 
-	tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
+	var table strings.Builder
+	tw := tabwriter.NewWriter(&table, 0, 4, 2, ' ', 0)
 	// Writes to the tabwriter are buffered; their errors surface in Flush.
 	_, _ = fmt.Fprintf(tw, "CELL\t%s\t(tls %s, storage %s)\n", cfg.Domain, cfg.TLS, cfg.Storage)
 	code := 0
@@ -50,11 +53,38 @@ func status(ctx context.Context, c client.Client, w io.Writer) int {
 		}
 		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\n", r.ID, state, r.Detail)
 	}
-	if err := tw.Flush(); err != nil {
+	_ = tw.Flush() // into memory
+	out := table.String()
+	if colored(w) {
+		out = colorStates(out)
+	}
+	if _, err := io.WriteString(w, out); err != nil {
 		fmt.Fprintln(os.Stderr, "write status:", err)
 		return 1
 	}
 	return code
+}
+
+// colored tells whether a person reads w in a terminal and wants colors.
+func colored(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	if !ok || os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
+		return false
+	}
+	info, err := f.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
+}
+
+var stateColumn = regexp.MustCompile(`(?m)^(\S+ +)(ok|warn|FAIL)( |$)`)
+
+// colorStates colors the column of states once the table stands, as a color
+// counts as width in it.
+func colorStates(table string) string {
+	color := map[string]string{"ok": "32", "warn": "33", "FAIL": "31"}
+	return stateColumn.ReplaceAllStringFunc(table, func(m string) string {
+		p := stateColumn.FindStringSubmatch(m)
+		return p[1] + "\x1b[" + color[p[2]] + "m" + p[2] + "\x1b[0m" + p[3]
+	})
 }
 
 // byOperator shows a failure that has a grace as a warning until the

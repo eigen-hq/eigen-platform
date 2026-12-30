@@ -556,6 +556,9 @@ remove_ask() {
 
 # remove_main is cell-remove.
 remove_main() {
+  # As the installation shows them (ui.sh), which this program lives without.
+  local yes=✓ no=✗
+  if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then yes=$'\033[32m✓\033[0m' no=$'\033[31m✗\033[0m'; fi
   local ask=1 check='' way='' role left data='' what started word=remove a since key=''
   for a in "$@"; do
     case $a in
@@ -590,7 +593,7 @@ remove_main() {
       printf '\n  The cell was removed on %s and its data (%s) stays here.\n  The installation command brings it back; sudo cell-remove --purge deletes it.\n' "$since" "$data"
     }
     left=$(remove_leftovers)
-    if [ -z "$left$REMOVE_KEEP" ]; then printf '\n  ✓ Nothing of the cell is on this machine\n\n'; return 0; fi
+    if [ -z "$left$REMOVE_KEEP" ]; then printf "\n  $yes "'Nothing of the cell is on this machine\n\n'; return 0; fi
     [ -z "$left" ] || printf '\n  On this machine, of the cell:\n    %s\n' "${left//$'\n'/$'\n    '}"
     printf '\n'
     return 1
@@ -683,7 +686,7 @@ remove_main() {
     exec 8>/run/cell-install.lock
     if ! flock -n 8; then
       remove_told busy
-      printf '\n  ✗ An installation runs on this machine. Nothing was removed.\n\n  Wait until it is done and run this again.\n\n' >&2
+      printf "\n  $no "'An installation runs on this machine. Nothing was removed.\n\n  Wait until it is done and run this again.\n\n' >&2
       systemctl start cell-update.timer cell-address.timer >/dev/null 2>&1
       return 1
     fi
@@ -693,7 +696,7 @@ remove_main() {
     if ! remove_backups; then
       remove_told "$REMOVE_CODE" "$REMOVE_WHY"
       systemctl start cell-update.timer cell-address.timer >/dev/null 2>&1
-      printf '\n  ✗ The backups could not be deleted, so the cell and the data on this machine\n    stay: %s.\n\n  Run it again once that is solved. Or run sudo cell-remove --purge, which\n  leaves the backups alone, and delete them at the storage yourself.\n\n' "$REMOVE_WHY" >&2
+      printf "\n  $no "'The backups could not be deleted, so the cell and the data on this machine\n    stay: %s.\n\n  Run it again once that is solved. Or run sudo cell-remove --purge, which\n  leaves the backups alone, and delete them at the storage yourself.\n\n' "$REMOVE_WHY" >&2
       return 1
     fi
   fi
@@ -703,13 +706,13 @@ remove_main() {
     # longer answers has no order to take back.
     if ! remove_note; then
       rm -f /etc/cell/kept
-      printf '\n  ✗ There is no room to note on the disk what stays. Nothing was removed; make\n    some room and run this again.\n\n' >&2
+      printf "\n  $no "'There is no room to note on the disk what stays. Nothing was removed; make\n    some room and run this again.\n\n' >&2
       systemctl start cell-update.timer cell-address.timer >/dev/null 2>&1
       return 1
     fi
     if [ "$(remove_kube get --raw /readyz 2>/dev/null)" = ok ] && ! remove_told ''; then
       rm -f /etc/cell/kept
-      printf '\n  ✗ Kubernetes does not take changes now. Nothing was removed; run this again.\n\n' >&2
+      printf "\n  $no "'Kubernetes does not take changes now. Nothing was removed; run this again.\n\n' >&2
       systemctl start cell-update.timer cell-address.timer >/dev/null 2>&1
       return 1
     fi
@@ -724,18 +727,18 @@ remove_main() {
   remove_run
   left=$(remove_leftovers)
   if [ -n "$left" ]; then
-    printf '\n  ✗ Not everything went. Still here:\n    %s\n\n  Run sudo cell-remove %s--yes again. What stays after that needs a person:\n  restart the machine and run sudo cell-remove --check.\n\n' "${left//$'\n'/$'\n    '}" "$([ -n "$REMOVE_KEEP" ] || echo '--purge ')" >&2
+    printf "\n  $no "'Not everything went. Still here:\n    %s\n\n  Run sudo cell-remove %s--yes again. What stays after that needs a person:\n  restart the machine and run sudo cell-remove --check.\n\n' "${left//$'\n'/$'\n    '}" "$([ -n "$REMOVE_KEEP" ] || echo '--purge ')" >&2
     return 1
   fi
   remove_last
   if [ -n "$REMOVE_KEEP" ]; then
-    printf '\n  ✓ The cell is off this machine (%ss). Its data is still here.\n\n' "$((SECONDS - started))"
+    printf "\n  $yes "'The cell is off this machine (%ss). Its data is still here.\n\n' "$((SECONDS - started))"
     printf '  Kept        %s of data, the settings and the accounts, in /var/lib/longhorn,\n              /var/lib/rancher, /var/lib/cell, /etc/cell, /etc/rancher and /opt/cell\n' "$data"
     printf '  Bring back  run the installation command again on this machine:\n              curl -fsSL https://get.eigen-platform.com | bash\n'
     printf '  Delete it   sudo cell-remove --purge\n\n'
     return 0
   fi
-  printf '\n  ✓ Nothing of the cell is left on this machine (%ss)\n\n' "$((SECONDS - started))"
+  printf "\n  $yes "'Nothing of the cell is left on this machine (%ss)\n\n' "$((SECONDS - started))"
   printf "  Removed     %s, the cell's services, firewall\n              rules, kernel settings, packages it added and its files\n" "$what"
   printf "  Checked     files, services, firewall, network links, mounts, processes,\n              storage sessions, packages and users: none of the cell's is left\n"
   printf "  Kept        the machine's own packages and users; kernel limits the cell\n              raised and empty firewall chains go at the next restart\n"

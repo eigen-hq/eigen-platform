@@ -16,6 +16,36 @@ It checks memory, disk and system before it starts and says in plain words what 
 
 **A lost cell.** The same command on a new server brings it back: paste the code from the emergency sheet where it asks for the domain ([Restore a lost cell](guide/lost-cell.md)). Without a terminal, set `CELL_RECOVERY_CODE` to the code.
 
+## The command and its options
+
+```bash
+curl -fsSL https://get.eigen-platform.com | bash -s -- --on root@203.0.113.10 --domain cell.example.com
+```
+
+In a terminal it asks for what is missing. Without one, or with `--no-input`, it stops before it changes anything and names what is missing.
+
+| Option | Setting | Meaning |
+|---|---|---|
+| `--on <user@server>` | `CELL_ON` | Install on that server over SSH; without it, on this machine. `root@server:2222` names a port |
+| `--domain <domain>` | `CELL_DOMAIN` | The cell's domain |
+| `--settings <file>` | `CELL_SETTINGS_FILE` | A file with settings, one `KEY=VALUE` per line. With `--on` it is one of your own computer |
+| `--version <v1.2.3>` | `CELL_VERSION` | A certain release |
+| `--no-input` | `CELL_NO_INPUT=1` | Ask nothing |
+| `--port <port>` | `CELL_SSH_PORT` | The port of SSH |
+| `--identity <file>` | `CELL_SSH_KEY` | The SSH key; without it, those SSH finds, or a password |
+| `--fingerprint <SHA256:...>` | `CELL_SSH_FINGERPRINT` | The server's fingerprint. A server this computer does not know needs it when nobody can confirm it |
+| none | `CELL_SSH_PASSWORD` | The password of SSH, only in the file or the environment: on a command line others could read it |
+
+Every other [setting](#settings) goes into the same file or the environment. An option wins over the environment, and that over the file.
+
+| Ends with | |
+|---|---|
+| 0 | The cell is ready |
+| 1 | The same command can work later: no connection, a download that broke |
+| 2 | Something is missing or wrong, and the message says what |
+
+With `--on`, `ssh` of your computer does the work, with its keys, its agent and `~/.ssh/config`. The settings travel in a file only that user can read, which is deleted at the end. A user other than root needs `sudo`; without a terminal, `sudo` without a password. If the connection breaks, the installation goes on, and the command comes back to it by itself. It needs Linux or macOS, or Windows with WSL or Git Bash.
+
 ## Install without a person
 
 For a program that sets up cells: one file with the settings and one command, on a fresh machine of any provider. It asks nothing, says in a form a program reads how it went, and mails the first person their invite. The program around it (renting the machine, DNS, an order) is yours; this section is what you can rely on.

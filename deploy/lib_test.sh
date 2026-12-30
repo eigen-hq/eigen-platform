@@ -2509,4 +2509,23 @@ source "$here/lib.sh"
 check "and only the services that came stopped are noted as applied" "---|kind: Deployment|metadata:|  name: turn" "$(
   printf 'kind: ConfigMap\nmetadata:\n  name: turn\n---\nkind: Deployment\nmetadata:\n  name: mail\n---\nkind: Deployment\nmetadata:\n  name: turn\n' | only_deployments turn speech | paste -sd'|')"
 
+# The command's options (E-1871): each is a setting, and what is missing or
+# unknown ends it with 2 before anything happens.
+options() { # <option>...: what cell_args sets
+  env -i PATH="$PATH" HOME="$tmp" bash -c "set -euo pipefail; on_terminal() { false; }; $(functions "$here/../get.sh" cell_say cell_stop cell_usage cell_args cell_set)
+    cell_args \"\$@\"; compgen -e | grep '^CELL_' | while read -r v; do echo \"\$v=\${!v}\"; done | sort | paste -sd'|'" x "$@" 2>&1 || echo "ends with $?"
+}
+check "every option is a setting" "CELL_DOMAIN=a.example.com|CELL_NO_INPUT=1|CELL_ON=root@192.0.2.1|CELL_SSH_FINGERPRINT=SHA256:x|CELL_SSH_KEY=/k|CELL_SSH_PORT=2222" \
+  "$(options --on root@192.0.2.1 --domain=a.example.com --port 2222 --identity /k --fingerprint SHA256:x --no-input)"
+check "an unknown option ends with 2" "There is no --froce.:ends with 2" "$(options --froce | grep -oE 'There is no --froce\.|ends with 2' | paste -sd:)"
+check "an option without its value ends with 2" "ends with 2" "$(options --on --no-input | tail -n 1)"
+check "--help changes nothing and ends well" "0" "$(options --help | grep -c 'ends with')"
+printf 'CELL_DOMAIN="file.example.com"\nCELL_SSH_PORT=22\n' >"$tmp/options.env"
+check "an option comes before the environment, and that before the file" "option.example.com env.example.com 22" "$(
+  eval "$(functions "$here/../get.sh" cell_args cell_set)"
+  export CELL_DOMAIN=env.example.com CELL_SETTINGS_FILE=$tmp/options.env
+  env=$(cell_set CELL_DOMAIN)
+  cell_args --domain option.example.com
+  echo "$(cell_set CELL_DOMAIN) $env $(cell_set CELL_SSH_PORT)")"
+
 [ "$fails" -eq 0 ]
