@@ -89,7 +89,7 @@
 
   // Where each app runs; one that does not run just now stands where its data lies.
   const servers = $derived.by(() => {
-    const list: { key: string; name: string; size: number; apps: string[]; dead?: boolean; note?: string }[] = nodes.length ? nodes.filter((n) => !n.gone).map((n) => ({ key: `server/${n.name}`, name: machineName(n.name), size: n.memory, apps: [], dead: !n.ready && !n.planned, note: !n.ready && !n.planned ? "does not answer" : sizeOf(n.memory) })) : [{ key: "server/", name: "Your cell", size: 1, apps: [] }];
+    const list: { key: string; name: string; short?: string; size: number; apps: string[]; dead?: boolean; note?: string }[] = nodes.length ? nodes.filter((n) => !n.gone).map((n) => ({ key: `server/${n.name}`, name: `Server ${machineName(n.name)}`, short: machineName(n.name), size: n.memory, apps: [], dead: !n.ready && !n.planned, note: !n.ready && !n.planned ? "does not answer" : sizeOf(n.memory) })) : [{ key: "server/", name: "Your cell", size: 1, apps: [] }];
     for (const a of m?.apps ?? []) {
       const at = nodes.find((n) => n.apps.includes(a.name))?.name ?? a.app.data?.machines?.[0];
       (list.find((x) => x.key === `server/${at}`) ?? list[Math.max(0, nodes.findIndex((n) => n.role === "server"))] ?? list[0]!).apps.push(a.name);
@@ -121,7 +121,7 @@
     if (v) {
       const here = servers.find((x) => x.key === sel)!.apps, dead = !v.ready && !v.planned;
       const fell = fates({ ...v, apps: here }, nodes, m.apps.map((a) => a.app), cap).filter((g) => g.key !== "stay");
-      return { title: machineName(v.name), icon: "server", sub: [plural(here.length, "app"), v.memoryUsed ? `${sizeOf(v.memoryUsed)} of ${sizeOf(v.memory)} of memory` : `${sizeOf(v.memory)} of memory`].join(", "), ends: [], fell: dead ? [] : fell, end: dead || fell.length ? "" : ifFails(v, nodes, m.apps.map((a) => a.app), cap) };
+      return { title: `Server ${machineName(v.name)}`, icon: "server", sub: [plural(here.length, "app"), v.memoryUsed ? `${sizeOf(v.memoryUsed)} of ${sizeOf(v.memory)} of memory` : `${sizeOf(v.memory)} of memory`].join(", "), ends: [], fell: dead ? [] : fell, end: dead || fell.length ? "" : ifFails(v, nodes, m.apps.map((a) => a.app), cap) };
     }
     const a = m.apps.find((x) => x.name === sel);
     if (a)
@@ -244,13 +244,19 @@
             {#each servers as v (v.key)}
               <section>
                 <button type="button" class="nm" onclick={() => (sel = v.key)}><b>{v.name}</b><small>{v.dead ? "does not answer" : v.apps.length ? plural(v.apps.length, "app") : "no app yet"}</small></button>
-                {#if v.apps.length}<div class="ic">{#each v.apps as a (a)}<button type="button" title={title(a)} aria-label={title(a)} onclick={() => (sel = a)}><AppIcon title={title(a)} mark={markOf(a)} state={stateOf(a)} size={34} /></button>{/each}</div>{/if}
+                {#if v.apps.length}<div class="nl">{#each v.apps as a (a)}<button type="button" onclick={() => (sel = a)}><AppIcon title={title(a)} mark={markOf(a)} state={stateOf(a)} size={26} /><span>{title(a)}</span></button>{/each}</div>{/if}
               </section>
             {/each}
             <section>
               <span class="nm"><b>Shared by all</b></span>
-              <div class="ic">{#each m.services as x (x.key)}<button type="button" class="mt neu" title={x.title} aria-label="{x.title}: {x.metric}" onclick={() => (sel = x.key)}><Icon name={ICON[x.key]!} size={17} /></button>{/each}</div>
+              <div class="nl">{#each m.services as x (x.key)}<button type="button" onclick={() => (sel = x.key)}><i class="mt neu"><Icon name={ICON[x.key]!} size={15} /></i><span>{x.title}</span></button>{/each}</div>
             </section>
+            {#if m.world.length}
+              <section>
+                <span class="nm"><b>Outside</b></span>
+                <div class="nl">{#each m.world as x (x.key)}<button type="button" onclick={() => (sel = x.key)}><i class="mt neu"><Icon name={ICON[x.key]!} size={15} /></i><span>{x.title}</span></button>{/each}</div>
+              </section>
+            {/if}
           </div>
         {/if}
       </div>
@@ -333,8 +339,8 @@
   }
   .all {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: var(--s5);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: var(--s5) var(--s6);
     padding: var(--s4) var(--s5) var(--s5);
   }
   .nm {
@@ -371,10 +377,39 @@
     background: none;
     cursor: pointer;
   }
-  .ic .mt {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
+  .nl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 2px 10px;
+  }
+  .nl button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-sm);
+    text-align: left;
+    cursor: pointer;
+  }
+  .nl button:hover {
+    color: var(--link);
+  }
+  .nl button > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nl .mt {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
     background: var(--tint-ink);
   }
   .fell {

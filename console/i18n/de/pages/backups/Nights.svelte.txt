@@ -1,0 +1,17 @@
+not in this copy
+  nicht in dieser Kopie
+
+is still to come
+  steht noch aus
+
+The night before
+  Die Nacht davor
+
+The next night
+  Die nächste Nacht
+
+{plural(kept.length, 'app')} in this copy: {kept.map((a) => a.title).join(', ')}{out.length ? `. Not in it: ${out.map((a) => a.title).join(', ')}` : ''}
+  {plural(kept.length, 'app')} in dieser Kopie: {kept.map((a) => a.title).join(', ')}{out.length ? `. Nicht dabei: ${out.map((a) => a.title).join(', ')}` : ''}
+
+Choose a place
+  Ort wählen

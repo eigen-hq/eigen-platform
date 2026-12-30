@@ -13,6 +13,9 @@ your servers
 how full they are
   wie voll sie sind
 
+Server ${machineName(n.name)}
+  Server ${machineName(n.name)}
+
 does not answer
   antwortet nicht
 
@@ -42,6 +45,9 @@ in 24 hours
 
 in 30 days
   in 30 Tagen
+
+Server ${machineName(v.name)}
+  Server ${machineName(v.name)}
 
 ${sizeOf(v.memoryUsed)} of ${sizeOf(v.memory)} of memory
   ${sizeOf(v.memoryUsed)} von ${sizeOf(v.memory)} Arbeitsspeicher

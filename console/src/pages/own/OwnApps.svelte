@@ -304,6 +304,10 @@
     margin-top: 10px;
   }
   .act .b {
+    max-width: 100%;
+    height: auto;
+    min-height: 32px;
+    white-space: normal;
     gap: 4px;
   }
   .sure {

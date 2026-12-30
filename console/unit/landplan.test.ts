@@ -1,11 +1,11 @@
 // Unit checks of where everything stands on the map (E-1830), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { away, between, fromDoor, land, outward, spot, toShared, way } from "../src/pages/start/landplan.ts";
+import { away, between, fromDoor, land, outward, past, spot, toShared, way } from "../src/pages/start/landplan.ts";
 
 const cell = (servers: [memory: number, apps: number][], more: object = {}) =>
   land({ servers: servers.map(([size, n], i) => ({ key: `s${i}`, size, apps: Array.from({ length: n }, (_, j) => `${i}-${j}`) })), shared: ["db", "files", "mail", "ai"], wide: 1128, ...more });
-const cells = { one: cell([[8, 1]]), usual: cell([[32, 11], [32, 7], [16, 4], [16, 0]]), full: cell([[64, 60]]), many: cell(Array.from({ length: 8 }, (_, i) => [32, i * 3])), crowded: cell([[4, 10], [64, 3]]), phone: cell([[32, 11], [16, 4]], { wide: 356, bare: true }) };
+const cells = { one: cell([[8, 1]]), usual: cell([[32, 11], [32, 7], [16, 4], [16, 0]]), full: cell([[64, 60]]), many: cell(Array.from({ length: 8 }, (_, i) => [32, i * 3])), crowded: cell([[4, 10], [64, 3]]), phone: cell([[32, 11], [16, 4]], { wide: 356, narrow: true, shared: ["db", "files", "mail", "ai", "know"] }) };
 
 test("a server is as wide as its memory, and all stand in the picture", () => {
   const [a, b, c, d] = cells.usual.servers;
@@ -32,8 +32,7 @@ test("every app stands on its own server and touches no other", () => {
 
 test("a way runs beside the apps, never through one, and can always be drawn", () => {
   for (const [name, l] of Object.entries(cells)) {
-    if (!l.wall) continue;
-    const ways = l.apps.flatMap((a) => [...l.shared.map((s, i) => toShared(a, s, l, i)), fromDoor(a, l), ...l.apps.slice(0, 5).filter((b) => b !== a).map((b) => between(a, b, l))]);
+    const ways = l.apps.flatMap((a) => [...l.shared.map((s, i) => toShared(a, s, l, i)), fromDoor(a, l), past(a, l), past(a, l, outward(-60, l, 60).at(-1)), ...l.apps.slice(0, 5).filter((b) => b !== a).map((b) => between(a, b, l))]);
     for (const w of ways)
       w.slice(1).forEach(([x, up, z], i) => {
         const [px, pup, pz] = w[i]!;
@@ -42,4 +41,9 @@ test("a way runs beside the apps, never through one, and can always be drawn", (
       });
     for (const w of [...ways, outward(0, l, 60), away(l.shared[0]!, l, 60)]) assert.match(way(w, l), /^M[-\d.]+ [-\d.]+(?:[LQ][-\d. ]+)+$/);
   }
+});
+
+test("what one app has with another never runs along what all share", () => {
+  for (const l of Object.values(cells))
+    for (const a of l.apps) for (const b of l.apps) if (a !== b) for (const [, , z] of between(a, b, l)) assert.ok(z < Math.max(...l.servers.map((v) => v.z + v.b / 2)));
 });

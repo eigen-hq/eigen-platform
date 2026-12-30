@@ -73,7 +73,7 @@ const named = (apps: App[]) => list(apps.map((a) => a.title || a.name));
 /** What a person wants to know of a night: which apps are backed up, which
  * are not (out) and when the platform tries again. An app that
  * was not there yet, or keeps nothing, is not missing. */
-export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: Gap[] }, now = Date.now()): { said: string; out: App[] } {
+export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: Gap[] }, now = Date.now()): { said: string; out: App[]; /** Its copy of today is still to come. */ soon: App[] } {
   const today = new Date(n.at).toDateString() === new Date(now).toDateString();
   const [is, are] = today ? ["is", "are"] : ["was", "were"];
   const gap = (a: App) => d.gaps?.find((g) => g.app === a.name);
@@ -90,7 +90,7 @@ export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: 
   const fresh = today ? rest.filter((k) => gap(k.app)?.state === "new") : [];
   const out = rest.filter((k) => !due.includes(k) && !fresh.includes(k) && (today ? k.failed || older(k.app) || gap(k.app) : k.app.phase === "Paused" && !k.failed ? false : went(d.backups.filter((b) => b.app === k.app.name), n.at, now) === "out"));
   const total = ok.length + busy.length + due.length + fresh.length + out.length;
-  if (!total) return { said: "No backup ran.", out: [] };
+  if (!total) return { said: "No backup ran.", out: [], soon: [] };
 
   const says: string[] = [];
   const late = ok.filter((k) => k.failed);
@@ -117,7 +117,7 @@ export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: 
     const again = !tries.length ? "" : next <= now + 6e4 ? ", I try again in a moment" : `, I try again at about ${clock(new Date(next).toISOString())}`;
     says.push(`${who} ${out.length === 1 ? is : are} not${safe ? "" : " backed up"}${again}.`);
   }
-  return { said: says.join(" "), out: out.map((k) => k.app) };
+  return { said: says.join(" "), out: out.map((k) => k.app), soon: [...due, ...fresh, ...busy].map((k) => k.app) };
 }
 
 /** What the strip says above itself: every night fine, or which was not. */

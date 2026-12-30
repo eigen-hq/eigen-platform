@@ -50,13 +50,13 @@
   import Tech from "../../ds/page/Tech.svelte";
   import BackupNights from "../../ds/viz/BackupNights.svelte";
   import { phone } from "../../ds/phone.svelte";
-  import NightStack from "../../ds/viz/NightStack.svelte";
-  import BackupMonth from "../../ds/viz/BackupMonth.svelte";
+    import BackupMonth from "../../ds/viz/BackupMonth.svelte";
   import RestoreTests from "../../ds/viz/RestoreTests.svelte";
   import type { PageProps } from "../page";
   import Along from "./Along.svelte";
   import { backedUp, causeOf, checkFailed, copiesLine, gapLine, head, lateOf, nightSays, nightsOf, oneFewer, placeTag, placeTitle, restorable, running, stamp, stripLines, tests, when } from "./backups";
   import BringBack from "./BringBack.svelte";
+  import Nights from "./Nights.svelte";
   import Places, { type Spot } from "./Places.svelte";
   import { parts } from "../../lib/api/parts";
   import Notice from "../../lib/ui/Notice.svelte";
@@ -124,7 +124,7 @@
   // Which apps the picked night's copy holds, as tiles.
   const tile = (a: App) => ({ name: a.name, title: a.title || a.name, mark: logo(a) });
   const inCopy = $derived(night && d ? d.apps.filter((a) => backedUp(a) && !told.out.includes(a) && night.backups.some((b) => b.app === a.name && b.phase === "Completed")).map(tile) : []);
-  const told = $derived(night && d ? nightSays(night, d) : { said: "", out: [] });
+  const told = $derived(night && d ? nightSays(night, d) : { said: "", out: [], soon: [] });
   const full = (t: number) => new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
   // What waits: no target, a target that fails, apps not backed up, places behind (E-570).
@@ -227,10 +227,12 @@
       ...(target.places ?? []).map((p): Spot => {
         const t = placeTag(p);
         const c = p.copy;
-        return { key: p.name, icon: p.local ? "lan" : "cloud", title: placeTitle(p), note: p.local ? "one more, in your own network" : "one more, in another place", tag: t.bad ? "copy failed" : c?.state === "copying" ? "copying" : t.behind ? "behind" : stamp(c?.copied ?? c?.ended ?? p.added), state: t.bad ? "failed" : c?.state === "copying" ? "copying" : t.behind ? "behind" : "ok", onpick: () => openPlace(p.name) };
+        return { key: p.name, icon: p.local ? "lan" : "cloud", title: placeTitle(p), note: p.local ? "one more, in your own network" : "one more, in another place", tag: t.bad ? "copy failed" : c?.state === "copying" ? "copying" : t.behind ? "behind" : stamp(c?.copied ?? c?.ended ?? p.added), state: t.bad ? "failed" : c?.state === "copying" ? "copying" : t.behind ? "behind" : "ok", until: c?.current ? undefined : c?.holds ? Date.parse(c.holds) : 0, onpick: () => openPlace(p.name) };
       }),
     ];
   });
+
+  const adds = $derived(admin ? () => (target?.configured ? openPlace("") : (sheet = "target")) : undefined);
 
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
     if (!d || !admin || !target) return [];
@@ -357,14 +359,14 @@
       {#if nights.length}
         <div class="ds-b"><b>{lines.title}</b></div>
         {#if night && !phone.current}
-          <NightStack {nights} bind:pick={() => pick, (v) => (picked = v)} title="{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ', today' : ''}" said={told.said} kept={inCopy} out={told.out.map(tile)}>
+          <Nights {nights} bind:pick={() => pick, (v) => (picked = v)} title="{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ', today' : ''}" said={told.said} kept={inCopy} out={told.out.map(tile)} soon={told.soon.map(tile)} places={spots} onadd={adds} onapp={admin ? (a) => ((picked = pick), bring(a, "app")) : undefined}>
             {#snippet trail()}{#if admin && inCopy.length}<button class="b" onclick={() => ((picked = pick), bring("", "app"))}><Icon name="undo" size={14} />Restore from this night</button>{/if}{/snippet}
-          </NightStack>
+          </Nights>
         {/if}
         {#if phone.current}<BackupNights {nights} bind:pick={() => pick, (v) => (picked = v)} />{/if}
         {#if night && phone.current}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{told.said}</span></div>{/if}
       {:else}<div class="ds-b"><b>{cop.statement}</b><span>{target && !target.configured ? "Each night shows here once the backups have a place." : d.backups.some(running) ? "The first backup is being made right now." : "The first backup comes as soon as an app runs."}</span></div>{/if}
-      <Places places={spots} stack={!!night} onadd={admin ? () => (target?.configured ? openPlace("") : (sheet = "target")) : undefined} />
+      {#if !night || phone.current}<Places places={spots} onadd={adds} />{/if}
       {#if placeCheck?.state === "checking"}<p class="small pchk" role="status">Checking {placeCheck.target} before it holds a copy …</p>
       {:else if placeCheck}<div class="pchk"><Failure error={checkFailed(placeCheck.target, admin ? placeCheck.message : undefined)} doing="adding a place for the backups" /></div>{/if}
       {#if twice.length}<p class="tw" title={twice.map((a) => a.title || a.name).join(", ")}><Icon name="copy" size={14} />{twice.length === 1 ? `${twice[0]!.title || twice[0]!.name} is also kept on a second machine, so it runs on when one fails.` : twice.length === d.apps.filter(backedUp).length ? "Everything is kept on two machines, so it runs on when one fails." : `${twice.length} of ${d.apps.filter(backedUp).length} apps are also kept on a second machine, so they run on when one fails.`}</p>{/if}

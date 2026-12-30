@@ -110,7 +110,7 @@
       // The cell's own work: a question somebody asks for themselves is none of it (E-892).
       const busy = (admin ? tasks : []).filter((x) => (x.phase === "Pending" && !x.waits) || x.phase === "Running");
       const apps = must(a);
-      settle(apps.filter((x) => !mark(logoKeys(x))).map((x) => x.title || x.name));
+      settle(apps.filter((x) => !mark(logoKeys(x))));
       const down = apps.filter(isDown).length;
       standing = { down, working: busy.length };
       const waits = (...kinds: string[]) => inbox.items.some((i) => kinds.includes(i.kind));

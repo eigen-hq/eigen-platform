@@ -3,6 +3,7 @@
 export const kinds = {
   apps: () => import("./deploy/crates"),
   built: () => import("./apps/app/built"),
+  copies: () => import("./backups/nights"),
   disk: () => import("./storage/drive"),
   drums: () => import("./storage/drums"),
   land: () => import("./start/land"),
