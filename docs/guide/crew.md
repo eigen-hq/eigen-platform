@@ -64,7 +64,7 @@ Result: the agent's next call is refused, also in a running task.
 - **Paused**: its tasks wait. Press **Resume**.
 - An agent takes no task: every kind under **Takes** is unticked. Tick one.
 - An agent says a call is refused (403): the tool is turned off, or outside its task's app. It can ask you for the right; you can also switch the tool on.
-- "changed meanwhile; open it again": another admin saved first. Open the agent again and repeat your change.
+- Saving is refused because the agent changed meanwhile: another admin saved first. Open the agent again and repeat your change.
 
 ## Details
 

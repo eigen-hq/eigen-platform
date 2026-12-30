@@ -1,7 +1,7 @@
 ---
 title: "Festlegen, wo eine App läuft"
 summary: "Halte eine App an einem Ort oder auf Servern, denen du vertraust, verschiebe sie, oder behalte eine zweite Kopie ihrer Daten."
-english: f5a121e1398d
+english: a3155597d3b8
 ---
 
 Die Plattform wählt für jede App einen Server mit Platz, und den meisten Apps reicht das. Wähle selbst, wenn es darauf ankommt, wo eine App läuft und ihre Daten liegen: Daten, die in einem Land oder Büro bleiben müssen, sensible Daten, die nie neben Apps liegen dürfen, die jemand nur ausprobiert, oder eine App, die weiterlaufen soll, wenn ein Server ausfällt.

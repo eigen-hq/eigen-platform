@@ -1,7 +1,7 @@
 ---
 title: "Agenten und Tools von außen verbinden"
 summary: "Lass die Agenten der Plattform Agenten anderer Systeme fragen und deren Tools aufrufen, und lass Agenten von außen die Plattform fragen."
-english: 6d82aa32a4d6
+english: 34af278cd9cc
 ---
 
 Lass die Agenten der Plattform einen Agenten eines anderen Systems fragen, etwa den eines Lieferanten, der Auskunft über den Bestand gibt, oder die Tools eines Wikis oder Ticketsystems aufrufen. Umgekehrt können auch Agenten von außen die Plattform fragen.

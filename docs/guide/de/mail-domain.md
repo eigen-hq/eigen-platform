@@ -1,7 +1,7 @@
 ---
 title: "Deine eigene Mail-Domain nutzen"
 summary: "Bring die Adressen in deinem Team auf die Domain deiner Firma, etwa anna@example.com, und lass Apps von dort senden."
-english: bfc95d695ef9
+english: 8b5ae7e062f7
 ---
 
 Mailadressen auf der Plattform enden auf ihre technische Domain, etwa `jane@{{domain}}`. Zieh mit ihnen auf die Domain deiner Firma um, etwa `jane@example.com`. Apps, die Mails verschicken, ziehen mit.

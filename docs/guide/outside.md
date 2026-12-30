@@ -53,8 +53,8 @@ Note: the outside agent signs in with an admin account of the cell, so it holds 
 ## If it does not work
 
 - 502 or "did not answer": the other system is down, slow or refuses the cell's address. Check its address and token.
-- "is being changed, or its change stopped halfway": try again, or save the server again.
-- "the token of remote agent ... was saved for another URL": enter the token again with the address.
+- It is being changed, or its change stopped halfway: try again, or save the server again.
+- The token was saved for another address: enter the token again with the address.
 - A server "lists more than 20 pages of tools", or speaks no MCP version the cell does: the cell cannot use it.
 - An agent cannot find the agent or server: it is not among those that may use it, or the name is wrong.
 

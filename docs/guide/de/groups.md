@@ -1,7 +1,7 @@
 ---
 title: "Personen in Gruppen ordnen"
 summary: "Ordne Personen in Gruppen, Abteilungen und Teams und entscheide darüber, wer welche Apps bekommt."
-english: 50b470ca32eb
+english: b2e6879315b8
 ---
 
 Eine Gruppe ist eine Liste von Personen. Gruppen entscheiden, wer welche App öffnen darf, und einige geben eine Rolle auf der Plattform (Anleitung: Wer was darf). Bilde Gruppen so, wie deine Firma aufgebaut ist, nicht eine pro Person: Einer einzelnen Person gibst du eine App auch ohne Gruppe (Anleitung: Festlegen, wer eine App öffnen darf). Es gibt drei Arten:

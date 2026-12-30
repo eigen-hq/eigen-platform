@@ -1,7 +1,7 @@
 ---
 title: "Support von außen Zugriff geben"
 summary: "Lass die Person, die deine Firma von außen betreut, für ein paar Stunden auf die Plattform sehen oder eine App reparieren, ohne ihr dauerhaft ein Passwort zu geben."
-english: 2e2e00ece8c0
+english: 46a05f9d920b
 ---
 
 Gehört die Person, die dir hilft, nicht zur Firma, etwa ein IT-Dienstleister oder der Hersteller der Plattform, gib ihr ein Support-Konto statt eines Admin-Kontos. Es bleibt gesperrt, bis du es öffnest: mit einem Grund, einer Stufe und einer Dauer. Danach sperrt es sich von selbst wieder.

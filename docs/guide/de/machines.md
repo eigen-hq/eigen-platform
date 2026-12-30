@@ -1,7 +1,7 @@
 ---
 title: "Einen Server hinzufügen"
 summary: "Gib der Plattform mit einem weiteren Server mehr Platz, und sag, wo er steht."
-english: 8e155aa52898
+english: 025a90e7843d
 ---
 
 Die Plattform läuft auf einem Server oder auf mehreren: deinen eigenen, bei einem Hoster gemieteten, im Büro oder virtuellen. Füge einen hinzu, wenn sie um mehr Platz bittet, oder damit deine Apps den Verlust eines Servers überstehen: Ab zwei Servern behält jede eine zweite Kopie ihrer Daten.
@@ -13,53 +13,19 @@ Die Plattform läuft auf einem Server oder auf mehreren: deinen eigenen, bei ein
 3. **Was, wenn einer ausfällt?** markiert jeden Server, für den die anderen einspringen könnten, mit einem Haken, und einen, für den sie es nicht könnten, mit einer Warnung. Klicke auf einen: Du siehst, welche seiner Apps auf den anderen neu starten, welche aus einem Backup zurückkommen und welche keinen Platz fänden.
 4. **Auslastung** zeigt die Last aller Prozessoren in den letzten 24 Stunden, **Platz für mehr**, wie viel den Apps zugesagt ist, wie viel frei ist und wie viel höchstens gebraucht wurde. Wird der Platz knapp, sagt es der Agent oben und bietet **Server hinzufügen** an.
 
-Von selbst zieht deswegen nichts um: Du fügst einen Server hinzu oder bittest einen Agenten, eine App auf einen mit Platz zu verschieben. Im Hosting mit einem Budget bucht die Plattform den Server von selbst (siehe unten).
+Von selbst zieht deswegen nichts um: Du fügst einen Server hinzu oder bittest einen Agenten, eine App auf einen mit Platz zu verschieben. Im Hosting mit einem Budget bucht die Plattform den Server von selbst (Anleitung: Im Hosting einen Server buchen).
 
 ## Einen Server hinzufügen
 
 Bevor du anfängst: Du brauchst die Rolle Admin und einen Server mit Ubuntu 24.04 LTS oder 26.04 LTS, x86_64 oder arm64, mindestens 2 GB Arbeitsspeicher, 15 GB freier Festplatte und Root-Zugriff. Ubuntu LTS ist das Betriebssystem: Beim Bestellen wählst du es aus einer Liste.
 
 1. Sorge dafür, dass der neue Server den ersten Server der Plattform erreicht. Stehen beide in einem privaten Netz (dem eines Hosters, im LAN oder VPN), ist nichts weiter nötig. Sonst öffne auf jedem Server TCP 6443 und UDP 51820, nur für die Adressen der anderen Server, nie für das ganze Internet.
-2. Klicke auf der Seite Server auf **Server hinzufügen**, den freien Platz neben deinen Servern, und dann auf **Ich habe einen**. Unter **Führ einen Befehl darauf aus** stehen ein Befehl und ein Beitrittsschlüssel, mit **Kopieren** und **Schlüssel kopieren**. Im Hosting buchst du ihn stattdessen (siehe unten).
+2. Klicke auf der Seite Server auf **Server hinzufügen**, den freien Platz neben deinen Servern, und dann auf **Ich habe einen**. Unter **Führ einen Befehl darauf aus** stehen ein Befehl und ein Beitrittsschlüssel, mit **Kopieren** und **Schlüssel kopieren**. Im Hosting buchst du ihn stattdessen (Anleitung: Im Hosting einen Server buchen).
 3. Öffne auf dem neuen Server das Fenster für Befehle, das Terminal, als root (die meisten Hoster haben dafür einen Knopf auf der Seite des Servers, oft heißt er Konsole) oder mit einem Benutzer, der `sudo` verwenden darf. Es muss ein Terminal sein, vor dem du sitzt, kein automatischer Schritt.
 4. Führe `curl -fsSL https://api.{{domain}}/v0/nodes/join.sh | bash` aus.
 5. Fragt er nach dem Beitrittsschlüssel, füge ihn ein. Beim Eingeben ist nichts zu sehen.
 
 Ergebnis: Der Server erscheint innerhalb weniger Minuten auf der Seite Server, und sie sagt es dir. Seine ersten Kurven kommen ein paar Minuten später. Neue Apps kommen eher auf ihn als auf den ersten Server.
-
-## Im Hosting einen buchen
-
-Bevor du anfängst: Du brauchst die Rolle Admin und die Mailadresse einer Person, die für deine Firma bestellen darf.
-
-1. Klicke auf der Seite Server auf **Server hinzufügen**. Dort steht der Server, der zum Bedarf passt, mit seinem Preis im Monat.
-2. Klicke auf **Weiter zu** mit der Adresse deines Hosters. Es kostet nichts, bis du dort bestätigst.
-3. Bestätige auf der Seite deines Hosters und komm zurück.
-
-Ergebnis: Der Server ist als unterwegs zu sehen und kommt etwa 10 Minuten später von selbst dazu. Du kannst inzwischen alles schließen. Hängt es, weiß dein Hoster davon und kümmert sich. Du bezahlst ab dem Moment, in dem er dabei ist. Um ihn zurückzugeben, nimm ihn heraus (Anleitung: Einen Server herausnehmen): Dein Hoster löscht ihn dann, und die Kosten enden.
-
-Nimmt dein Hoster keine Buchungen von der Plattform an, führt **Server hinzufügen** zur Seite deines Tarifs.
-
-## Die Plattform selbst buchen lassen
-
-Du sagst einmal, was weitere Server im Monat kosten dürfen. Fehlt der Plattform eine Stunde lang Platz, oder wartet eine App darauf, bucht sie den passenden Server, und eine Mail sagt es dir.
-
-1. Klicke auf der Seite Server unter **Platz für mehr** auf **Budget festlegen**.
-2. Geh weiter zur Seite deines Hosters, wähle dort einen Betrag und bestätige.
-
-Ergebnis: Die Zeile unter **Platz für mehr** sagt, bis zu welchem Betrag die Plattform bucht. Alle gebuchten Server zusammen kosten nie mehr. Läge der nächste darüber, sagt es die Seite und bietet **Budget erhöhen** an.
-
-Um das zu beenden, klicke auf **Ändern** und dann auf **Nicht mehr selbst buchen**. Was gebucht ist, bleibt, bis du es herausnimmst.
-
-## Was nur läuft, solange Platz ist
-
-Deine Apps bekommen den Arbeitsspeicher zuerst. Drei Dienste der Plattform laufen nur, wo dafür etwas übrig ist: **Prüfung auf Schadsoftware** (Dateien und Mails), **Spracheingabe** (das Mikrofon im Fragefeld) und **Vorlesen** (meine Antworten, gesprochen). Eine neue Plattform startet ohne sie: Die Prüfung kommt mit dem ersten Postfach oder der ersten App, die ihre Dateien prüfen lässt, die anderen beiden, sobald du sie in der Ersteinrichtung wählst, auf **Einschalten** klickst oder eine App installierst, die sie braucht. Auf einem kleinen Server warten dann manche davon. Das ist kein Fehler, alles andere funktioniert.
-
-1. Öffne Server und klicke auf **Läuft, solange Platz ist**. Bei jedem der drei steht, ob er läuft, wartet oder aus ist, und worauf du solange verzichtest.
-2. Ein wartender startet von selbst, sobald ein Server Platz hat und dabei ein Fünftel seines Arbeitsspeichers frei bleibt: wenn du einen Server hinzufügst oder eine App entfernst, die niemand braucht.
-3. Willst du ihn sofort, klicke auf **Trotzdem einschalten**, lies, was es für deine Apps heißt, und klicke noch einmal auf **Trotzdem einschalten**. Das steht nur da, wo ein Server überhaupt so viel Arbeitsspeicher hat.
-4. Um darauf zu verzichten, klicke auf **Ausschalten** (oder auf **Ohne weitermachen**, solange er wartet). **Einschalten** holt ihn zurück.
-
-Ergebnis: Nach ein bis zwei Minuten sagt die Zeile, wie es steht. Was du gewählt hast, bleibt, auch nach einem Update: Nur du änderst es. Was du nicht gewählt hast, entscheidet die Plattform: Brauchen die Apps auf einem Server den Platz, halten Spracheingabe und Vorlesen an und warten wieder.
 
 ## Sagen, wo er steht
 
@@ -72,11 +38,6 @@ Ergebnis: Nach ein bis zwei Minuten sagt die Zeile, wie es steht. Was du gewähl
 Ergebnis: Es zieht nichts um. Die beiden Angaben zählen, wenn du festlegst, wo eine App läuft (Anleitung: Festlegen, wo eine App läuft).
 
 ## Gut zu wissen
-
-- Wird der Arbeitsspeicher knapp, geht die Prüfung auf Schadsoftware der Spracheingabe vor und die Spracheingabe dem Vorlesen. Auf einem einzelnen Server mit 8 GB findet vielleicht keiner der drei Platz, ab 16 GB laufen alle drei neben einer Handvoll Apps.
-- Die Plattform betreibt nur, was genutzt wird. Auch ihr Mailserver, ihr Dateispeicher für Apps und ihr Server für Anrufe starten mit der ersten App oder Person, die sie braucht, und halten wieder an, wenn es niemand mehr tut.
-- Backups, Wiederherstellungen und Updates warten nie auf Arbeitsspeicher: Für die eigene Arbeit der Plattform reicht es auch auf einem vollen Server.
-- Agenten und die Assistenten von Personen lesen das mit `listExtras`. Festlegen tut es ein Admin (`setExtra`, die Prüfung auf Schadsoftware mit `setMalwareScanner`).
 
 - Ein Beitrittsschlüssel ist geheim und gilt für einen Server, eine Stunde lang. Mehrere fügst du nacheinander hinzu, jeden mit einem neuen Schlüssel.
 - Agenten sagen dir, welcher Server fehlt, aber hinzufügen musst du ihn, weil er Geld kostet. Mit einem Budget tut es die Plattform selbst, einen nach dem anderen.
