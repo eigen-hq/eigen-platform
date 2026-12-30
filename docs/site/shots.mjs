@@ -75,7 +75,7 @@ async function target(page, labels) {
 }
 
 async function shoot({ lang, slug, route, labels, fresh, readme }) {
-  const size = !readme ? SIZE : route === "/" ? { width: 1280, height: 800 } : { width: 1280, height: 860 };
+  const size = !readme ? SIZE : route === "/" ? { width: 1440, height: 900 } : { width: 1280, height: 860 };
   const context = await browser.newContext({ viewport: size, deviceScaleFactor: 2, reducedMotion: "reduce", timezoneId: "UTC", locale: lang });
   if (!fresh) await context.addCookies([{ name: "mock-state", value: "calm", url: origin(lang) }]);
   const page = await context.newPage();
