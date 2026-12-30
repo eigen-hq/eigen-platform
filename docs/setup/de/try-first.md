@@ -1,0 +1,44 @@
+---
+title: "Erst ausprobieren"
+summary: "Unter einer Testadresse installieren, dich umsehen oder einen Umzug proben, dann richtig starten. An dem, was heute läuft, ändert sich nichts."
+---
+
+## Eigen ausprobieren
+
+1. [Bereite einen Server vor](server.md). Mail kannst du überspringen.
+2. Leg beim Domain-Anbieter einen Eintrag an: `*.test.example.com` auf die Adresse deines Servers. Alle anderen Einträge bleiben.
+3. [Installiere](install.md) und gib als Domain `test.example.com` ein.
+
+> [!TIP]
+> Die Domain lässt sich später nicht ändern. Nimm einen Namen, den du auch behalten würdest, etwa `cloud.example.com`, dann musst du nie neu anfangen.
+
+## Einen Umzug proben
+
+Eigen läuft bei dir auf einem anderen Server, und du willst vor dem Umzug sehen, ob alles ankommt? Die alte Installation läuft dabei weiter.
+
+1. Öffne auf der alten Backups und klicke auf **Alles exportieren**, dann auf **Jetzt exportieren**. Fang nicht unter **Server wechseln** an: Dort wartet ankommende Mail ab dem Export.
+2. Installiere auf dem neuen Server unter einer Testadresse, wie oben. Klicke auf **Erst mal umsehen** und richte weder Mail noch ein KI-Modell ein.
+3. Verbinde den Speicher und hol alles herein, wie in den [Schritten 5 und 6 des Umzugs](../../guide/de/move-or-leave.md). Klicke **nicht** auf **Einladungen senden**.
+4. Öffne deine Apps mit dem Konto, das du bei der Installation angelegt hast.
+
+Postfächer bleiben bei einer Probe zurück, weil sie nur auf dieselbe Domain mitkommen. Apps bringen ihre Schlüssel mit: Holt eine Bestellungen ab oder schickt etwas woandershin, passiert das jetzt doppelt. Pausiere sie auf ihrer Seite.
+
+Sieht alles gut aus? Leere den neuen Server wie unten, dann [zieh richtig um](../../guide/de/move-or-leave.md).
+
+## Richtig starten
+
+1. Du willst etwas aus dem Test behalten? Exportiere es: Backups, **Alles exportieren**. Dafür brauchst du einen [Speicherort für Backups](../../guide/de/backups.md).
+2. Leere den Server. Das löscht alles darauf, sieh dir also vorher die Adresse an:
+
+   ```bash
+   hostname -I
+   sudo cell-remove --purge
+   ```
+
+3. [Richte deine richtige Domain darauf](domain.md) und [installiere](install.md) noch einmal.
+4. Verbinde denselben Speicher und [hol den Export herein](../../guide/de/move-out.md). Leg das erste Konto mit einer anderen Mailadresse an als im Test, sonst bleibt dein altes zurück.
+5. Lösche den Export aus dem Speicher. Er ist nicht verschlüsselt.
+
+## Wie oft du neu anfangen kannst
+
+Let's Encrypt gibt einer Domain in 7 Tagen 50 neue Zertifikate, alle Unterdomains zusammen, und demselben Namen höchstens 5. Eigen braucht etwa zehn, dazu eines je App. Lass bei vielen Apps also eine Woche zwischen Probe und Umzug. Ist die Grenze erreicht, sagt die Installation, ab wann es wieder geht.

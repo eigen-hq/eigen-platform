@@ -1,7 +1,7 @@
 ---
 title: "Den Speicherort für Backups festlegen"
 summary: "Wähle einen Ort außerhalb der Plattform für die Kopien deiner Apps, damit du ihre Daten wiederherstellen kannst."
-english: 6ad52af3d760
+english: 0df82e61b926
 ---
 
 Die Plattform sichert die Daten jeder App der Firma nach einem Zeitplan, aber erst, wenn du sagst, wohin: in ein Backup-Ziel, einen Ort außerhalb der Plattform. Bis dahin wird keine App gesichert, und Apps mit Daten bekommen keine neuen Versionen, weil die Plattform eine App vor jedem Update sichert. Wer eine App öffnen darf und ihre Einstellungen kannst du trotzdem ändern. Leg das Ziel also fest, bevor das Team Daten in die Apps bringt. Wie die Backups funktionieren, steht in Anleitung: Wie Backups deine Daten schützen.
@@ -26,6 +26,8 @@ Am einfachsten ist Cloud-Speicher bei einem Anbieter: Er steht nicht neben deine
 1. Öffne bei Hetzner die Storage Box und schalte die SSH-Unterstützung ein, und die externe Erreichbarkeit, wenn dein Server woanders steht.
 2. Lege einen Sub-Account mit eigenem Ordner an und notiere den Benutzer, etwa `u123456-sub1`, und das Passwort. Hebe beides auf: Ein neuer Server braucht genau diesen Zugang, um alles hereinzuholen.
 3. Wähle im Formular **Ich habe schon woanders Platz**, dann SFTP und **Hetzner Storage Box**, und trag beides ein.
+
+Liegt dort schon etwas anderes, etwa die Sicherung eines NAS? Dann mach zuerst einen Snapshot der Box und gib der Plattform einen Sub-Account: Er sieht nur seinen eigenen Ordner und kommt an den Rest nicht heran. Ändere das Hauptpasswort nur, wenn du es überall, wo es genutzt wird, gleich neu eintragen kannst.
 
 ## Das Ziel festlegen
 

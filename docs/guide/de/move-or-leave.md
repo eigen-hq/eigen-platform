@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Zuerst der Plan, dann jeder Schritt vom letzten Export bis zum Nachweis, dass auf den alten Servern nichts von der Plattform übrig ist."
-english: 02d756b594b3
+english: c8e645c36ed9
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht (auf einen eigenen, zu einem Hoster oder von dort auf einen eigenen) oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle ungefähr warten, was sie merken, was gefährdet ist und was nicht mitkommt. Dann führt sie dich durch die Schritte.
@@ -16,6 +16,13 @@ Bevor du anfängst: Du brauchst die Rolle Admin und ein Backup-Ziel (siehe Anlei
 
 Du kannst auch im Fragefeld fragen, etwa „Wir wollen auf einen neuen Server, was heißt das für uns?“ Die Agenten lesen denselben Plan (`moveOutPlan`).
 
+## Was zurückbleibt
+
+**Was nicht mitkommt** im Plan zeigt es für deine Plattform. Sieh dir zwei Dinge an, bevor du anfängst:
+
+- Die persönlichen Assistenten im Team: Gespräche und Gedächtnis bleiben vorerst auf der alten Plattform.
+- Apps, die auf der Plattform gebaut wurden, etwa ein eigenes Werkzeug: Weder das Programm noch seine Daten kommen von selbst mit. Die Daten liegen im Export, aber noch spielt sie kein Knopf wieder ein. Behalte mit so einer App die alte Plattform, bis ihre Daten dort sind, wo du sie brauchst.
+
 ## Vor dem Tag des Umzugs
 
 Die ersten beiden Punkte können Tage dauern, fang also früh an. Die laufende Plattform berührt davon nichts.
@@ -23,26 +30,91 @@ Die ersten beiden Punkte können Tage dauern, fang also früh an. Die laufende P
 - Besorg den neuen Server: Ubuntu 24.04 oder 26.04, mindestens so viel Arbeitsspeicher und Festplatte wie jetzt, und die Ports offen. Jeder Schritt steht in der Installationsanleitung: `https://get.eigen-platform.com/docs/de/setup/server/`.
 - Mit eigenem Mailserver: Setze beim Anbieter des neuen Servers den Reverse DNS der neuen Adresse auf `mail.{{domain}}` und lass ausgehende Mail auf Port 25 freigeben. Beides zieht nicht mit um, weil es zur Adresse gehört. So geht es: `https://get.eigen-platform.com/docs/de/setup/mail/`.
 - Halte den Zugang zum Backup-Ziel bereit. Die neue Plattform muss den Ordner lesen, in den die alte schreibt, gib ihr also denselben Zugang. Ein neuer Sub-Account, der nur seinen eigenen Ordner sieht, findet den Export nicht.
+- Mit eigenem Mailserver: Schreib dir die Einträge SPF und DKIM deiner Domain auf, wie sie jetzt sind. Du brauchst sie, falls du zurückgehst.
+- Willst du vorher sehen, ob alles ankommt? Probe es unter einer Testadresse, während die alte Plattform weiterläuft: `https://get.eigen-platform.com/docs/de/setup/try-first/`.
 - Halte das Notfallblatt bereit (Anleitung: Eine verlorene Plattform wiederherstellen), und sag dem Team, wann es losgeht.
 
-## Auf einen neuen Server umziehen
+## Schritt 1: Den letzten Export machen
 
-1. Mach den letzten Export. Klicke im ersten Schritt auf **Jetzt exportieren**. Sag dem Team, dass es aufhören soll zu arbeiten: Was danach geändert wird, bleibt zurück. Ab jetzt warten Mails von außen beim Absender: Der eigene Mailserver antwortet „später noch einmal versuchen“, damit keine Mail hier zurückbleibt. Der Schritt ist fertig, sobald ein höchstens einen Tag alter Export vollständig ist.
-2. Kopiere den Befehl aus dem Schritt „Die Plattform auf dem neuen Server installieren“ an einen Ort außerhalb der Plattform, und dazu, wohin die Backups gehen, wie es unter Backups steht: Mit dem nächsten Schritt ist diese Console weg.
-3. Richte die Adresse auf den neuen Server. Bei einer eigenen Domain setzt du beim DNS-Anbieter den Eintrag `*.{{domain}}` auf dessen Adresse. Einträge einzelner Namen, etwa `mail` oder `console`, gehen dem Stern vor: Ändere auch die, die zum alten Server führen. Bei einem Namen vom Namensdienst klickst du in diesem Schritt stattdessen auf **names.env herunterladen** und legst die Datei auf dem neuen Server als `/etc/cell/names.env` ab (der Schritt zeigt den Befehl), oder gibst ihre Zeilen dem Hoster, der die Plattform für dich installiert: Die Installation übernimmt den Namen, und die alte Plattform lässt ihn ab dann in Ruhe. Wer diese Datei hat, bestimmt, wohin deine Adresse führt, gib sie also niemandem sonst. Sobald die Adresse zum neuen Server führt, ist die alte Console weg.
-4. Installiere die Plattform auf dem neuen Server mit dem Befehl aus dem Schritt, oder lass deinen Hoster eine mit deiner Adresse installieren. Öffne den Link, der am Ende steht, und leg dein Konto an. Nimm dafür eine andere Mailadresse als bisher, auch mit einem anderen Teil vor dem @: Sonst gilt dein altes Konto als schon vorhanden, bleibt zurück, und deine Apps erkennen dich nicht wieder. Nach dem Umzug meldest du dich mit dem alten an und entfernst dieses. Fragt sie, was deine Firma macht, klicke auf **Erst mal umsehen**. Leg dann unter Backups das Backup-Ziel fest: derselbe Speicherort und Zugang wie bisher, aber bei **Ordner** ein neuer Name, etwa `{{domain}}-2`. Bei Cloud-Speicher trägst du unter **Ändern** auch den Bucket der alten Plattform ein, sonst erstellt die neue einen eigenen. Der alte Ordner ist mit dem Backup-Schlüssel der alten Plattform verschlossen, die neue kann dort also nicht weiter sichern. Den Export findet sie trotzdem. Ein Hoster kann die neue Plattform auch schon bei der Installation alles hereinholen lassen (`CELL_MOVE_IN`, siehe die Installationsanleitung): Dann geschieht der nächste Schritt von selbst, alle bekommen ihre Einladung per Mail, und die Admins eine Mail, was kam und was fehlt.
-5. Hol alles herein: Backups, **Etwas wiederherstellen**, **Alles**, **Plattform hierher holen**. Klicke bei deinem Export auf **Hineinsehen**, **Alles hierher holen**, dann **Einladungen senden** (Anleitung: Alles mitnehmen oder zu einer anderen Plattform umziehen). Alle wählen ein neues Passwort und verbinden ihr Handy neu. Wer nur ein Postfach auf dieser Plattform hat, bekommt keine Mail: Für diese Personen zeigt die Liste ein Einmalpasswort zum Weitergeben. Mailprogramme brauchen ein neues Mail-Passwort. Bei jeder App steht am Ende, was kam. Die wartenden Mails kommen von selbst, meist innerhalb von Stunden.
-6. Sieh nach deiner Mail, nur mit eigenem Mailserver. Öffne in der neuen Console Mail: Dort wird jeder Eintrag deiner Domain geprüft. Der für DKIM ist neu, weil dieser Schlüssel eine Plattform nie verlässt, und der für SPF nennt die neue Adresse, falls deiner Adressen aufzählt. Ändere, was nicht **Eingetragen** ist (Anleitung: Den Mailversand einrichten).
-7. Beende die Plattform hier, sobald drüben alles läuft. Führe auf dem alten Server `sudo cell-remove --purge` aus. Das entfernt sie zuerst von den hinzugefügten Servern, dann vom ersten, und endet mit dem Nachweis, dass dort nichts von ihr übrig ist. Die Backups bleiben in ihrem alten Ordner, und nur das alte Notfallblatt öffnet sie: Bewahre es auf, solange du etwas von früher brauchen könntest. Lösche danach den Export aus dem Backup-Ziel: Er ist nicht verschlüsselt.
+1. Sag dem Team, dass es aufhören soll zu arbeiten. Was ab jetzt geändert wird, bleibt zurück.
+2. Klicke im ersten Schritt des Plans auf **Jetzt exportieren**.
+3. Warte, bis der Schritt fertig ist. Mails von außen warten solange beim Absender und kommen später auf der neuen Plattform an.
 
-Ergebnis: Die Plattform läuft auf dem neuen Server unter derselben Adresse, mit jeder App und ihren Daten, allen Konten und Gruppen, den Postfächern, dem Wissen und den Einstellungen. Warten müssen alle etwa so lange, wie der Plan sagt, vom letzten Export, bis die neue Plattform läuft.
+## Schritt 2: Notieren, was du drüben brauchst
+
+Nach Schritt 3 ist die alte Console weg.
+
+1. Kopiere den Befehl aus dem Schritt „Die Plattform auf dem neuen Server installieren“.
+2. Öffne Backups und klicke im Bild auf das Backup-Ziel. Notiere, wo es liegt, und seinen **Ordner**.
+3. Halte den Zugang zu diesem Speicher bereit.
+
+## Schritt 3: Die Adresse auf den neuen Server richten
+
+Deine Plattform hat einen Namen vom Namensdienst statt einer eigenen Domain? Dann gilt „Mit einem Namen vom Namensdienst“ weiter unten.
+
+1. Setze beim DNS-Anbieter den Eintrag `*.{{domain}}` auf die Adresse des neuen Servers.
+2. Such nach Einträgen einzelner Namen, die zum alten Server führen, etwa `mail` oder `console`, und ändere sie auch. Sie gehen dem Stern vor.
+
+## Schritt 4: Die neue Plattform installieren
+
+1. Führe auf dem neuen Server den Befehl aus Schritt 2 aus.
+2. Öffne den Link, der am Ende steht, und leg ein Konto für den Umzug an. Nimm dafür eine andere Mailadresse als bisher, auch mit einem anderen Teil vor dem @. Mit derselben gilt dein altes Konto als schon vorhanden und bleibt zurück, und deine Apps erkennen dich nicht wieder.
+3. Fragt sie, was deine Firma macht, klicke auf **Erst mal umsehen**.
+
+## Schritt 5: Den Backup-Speicher verbinden
+
+Der Ordner ist der Platz im Speicher, an den eine Plattform ihre Backups legt. Der alte ist mit dem Schlüssel der alten Plattform verschlossen, deshalb braucht die neue einen anderen. Den Export findet sie trotzdem, denn er liegt neben den Ordnern.
+
+1. Öffne Backups und klicke auf **Speicherort wählen**, dann auf **Ziel wählen**.
+2. Klicke auf **Ich habe schon woanders Platz** und trag denselben Speicher und denselben Zugang ein wie auf der alten Plattform.
+3. Trag bei **Ordner** einen neuen Namen ein, etwa `{{domain}}-2`. Lass das Feld nicht leer: Sonst nimmt die neue Plattform den Namen deiner Domain, meist also den Ordner der alten.
+4. Nur bei Cloud-Speicher: Klicke auf **Ändern** und trag auch den Bucket der alten Plattform ein. Sonst erstellt die neue einen eigenen und findet den Export nicht.
+5. Klicke auf **Prüfen und verwenden**.
+
+## Schritt 6: Alles hereinholen
+
+1. Klicke unter Backups auf **Etwas wiederherstellen**, dann auf **Alles**, dann auf **Plattform hierher holen**.
+2. Klicke bei deinem Export auf **Hineinsehen**. Du siehst, was mitkommt.
+3. Klicke auf **Alles hierher holen** und warte, bis jede App da ist. Die Seite kannst du schließen.
+4. Klicke auf **Einladungen senden**. Alle wählen ein neues Passwort und verbinden ihr Handy neu. Für alle, die nur ein Postfach auf dieser Plattform haben, zeigt die Liste ein Einmalpasswort: Gib es selbst weiter.
+5. Melde dich mit deinem alten Konto an und entferne das für den Umzug.
+6. Rolle die Apps, die auf der alten Plattform gebaut wurden, neu aus (Anleitung: Eine eigene App installieren). Liegt ihr Quelltext in einem Forgejo auf der Plattform, ist es jetzt da. Ein privates Repository fragt noch einmal nach dem Lesezugriff.
+
+Mehr zu diesem Schritt: Anleitung: Alles mitnehmen oder zu einer anderen Plattform umziehen.
+
+## Schritt 7: Nach der Mail sehen
+
+Nur mit eigenem Mailserver.
+
+1. Öffne in der neuen Console Mail und sieh dir die Einträge deiner Domain an.
+2. Ändere beim DNS-Anbieter jeden, der nicht **Eingetragen** ist. DKIM ist immer neu, weil der Schlüssel eine Plattform nie verlässt. SPF braucht die Adresse des neuen Servers. Verschickt der alte noch Mail, etwa für deine Website, nenne beide.
+3. Erstelle neue Mail-Passwörter für die Mailprogramme im Team (Anleitung: Postfächer einrichten).
+
+Die wartenden Mails kommen von selbst, meist innerhalb von Stunden.
+
+## Schritt 8: Beende die Plattform hier
+
+Warte, bis drüben alles läuft und die Daten deiner eigenen Apps sicher sind. Bis dahin kannst du zurück: siehe „Doch bleiben“.
+
+1. Führe auf dem alten Server `sudo cell-remove --purge` aus. Am Ende steht der Nachweis, dass dort nichts von der Plattform übrig ist.
+2. Bewahre das alte Notfallblatt auf, solange du etwas von früher brauchen könntest. Nur damit lassen sich die alten Backups öffnen.
+3. Lösche den Export aus dem Speicher. Er ist nicht verschlüsselt.
+
+Ergebnis: Die Plattform läuft auf dem neuen Server unter derselben Adresse, mit den Apps und ihren Daten, allen Konten und Gruppen, den Postfächern, dem Wissen und den Einstellungen.
+
+## Mit einem Namen vom Namensdienst
+
+Klicke in Schritt 3 auf **names.env herunterladen** und leg die Datei auf dem neuen Server als `/etc/cell/names.env` ab, bevor du dort installierst. Den Befehl zeigt der Plan. Die Installation übernimmt den Namen, und die alte Plattform lässt ihn ab dann in Ruhe.
+
+Wer diese Datei hat, bestimmt, wohin deine Adresse führt. Gib sie nur dem Hoster, der die Plattform für dich installiert.
 
 ## Wenn jemand die Plattform für dich hostet
 
-Der Plan ist derselbe, mit drei Unterschieden:
+Der Plan ist derselbe, mit diesen Unterschieden:
 
 - Liegen deine Backups im Speicher des Hosters, beginnt der Plan mit einem eigenen Backup-Ziel: Jener Speicher endet mit deinem Vertrag, und der letzte Export darin auch. Klicke auf **Eigenen Speicherort wählen**. Der Schritt verschwindet, sobald die Backups dorthin gehen.
 - Zugriff auf den Server brauchst du nicht. Den Namen der Plattform, falls er vom Namensdienst stammt, lädst du im Plan als Datei herunter.
+- Der Hoster kann die neue Plattform schon bei der Installation alles hereinholen lassen (`CELL_MOVE_IN`). Dann geschehen die Schritte 5 und 6 von selbst, alle bekommen ihre Einladung per Mail, und die Admins eine Mail, was kam und was fehlt.
 - Statt die Plattform selbst zu entfernen, kündigst du im letzten Schritt beim Hoster. Er löscht sie dann mitsamt den Servern. Hast du einen eigenen Server hinzugefügt, führe dort vorher `sudo cell-remove` aus.
 
 Übernimmst du den Server mitsamt der Plattform, und nur der Hoster geht, führt er die Installation noch einmal mit `CELL_HOSTING=none` aus. Sein Vertrag und sein Support-Konto sind dann von der Plattform verschwunden, und am Ende steht, was vielleicht noch ihm gehört: SSH-Schlüssel auf dem Server, das Backup-Ziel und der Zugang zum Mailserver. Ersetze, was nicht dir gehört.
@@ -52,7 +124,8 @@ Der Plan ist derselbe, mit drei Unterschieden:
 Bis du die alte Plattform beendest, kannst du bleiben.
 
 1. Richte die Adresse zurück, falls du sie schon umgestellt hast. Dann geht die alte Console wieder auf. Bei einer eigenen Domain setzt du den Eintrag wieder auf den alten Server. Hat der neue Server einen Namen vom Namensdienst schon übernommen, führe auf dem ersten Server der alten Plattform `sudo k3s kubectl -n cell-system delete configmap cell-names-address` aus: Sie holt sich den Namen innerhalb von zehn Minuten zurück, und der neue Server lässt ihn in Ruhe.
-2. Klicke auf der Seite Mail, in deinem Eingang oder im ersten Schritt des Plans auf **Mails wieder annehmen**. Die wartenden Mails kommen dann hierher.
+2. Mit eigenem Mailserver: Setz SPF und DKIM auf die Einträge zurück, die du dir aufgeschrieben hast. Mails, die inzwischen auf dem neuen Server angekommen sind, bleiben dort. Exportiere sie dort, bevor du ihn leerst.
+3. Klicke auf der Seite Mail, in deinem Eingang oder im ersten Schritt des Plans auf **Mails wieder annehmen**. Die wartenden Mails kommen dann hierher.
 
 ## Endgültig gehen
 
