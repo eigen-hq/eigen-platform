@@ -218,7 +218,7 @@
           const was = policy!.changed!.was, now = policy!;
           policy = await setRules(was);
           load();
-          return { said: moved.said, undo: async () => ((policy = await setRules(now)), load()) };
+          return { said: moved.said, undo: moved.settable ? async () => ((policy = await setRules(now)), load()) : undefined };
         },
       },
       !moved && missing.length > 0 && policy?.secondFactorRequired === false && {

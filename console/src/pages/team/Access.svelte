@@ -110,7 +110,7 @@
           const was = d!.policy!.changed!.was, now = d!.policy!;
           await setRules(was);
           await load();
-          return { said: moved.said, undo: async () => (await setRules(now), await load()) };
+          return { said: moved.said, undo: moved.settable ? async () => (await setRules(now), await load()) : undefined };
         },
       },
       !moved && !!d.policy && !d.policy.secondFactorRequired && bare.length > 0 && {

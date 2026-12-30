@@ -20,7 +20,7 @@ import (
 func (f *fakeIdentity) PolicyChanged(context.Context, keycloak.LoginPolicy, keycloak.LoginPolicy, time.Time) (*keycloak.PolicyChange, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.policyChanged, nil
+	return f.policyChanged, f.eventsFail
 }
 
 func (f *fakeIdentity) Admins(context.Context) (map[string]string, error) {
@@ -38,7 +38,7 @@ func (f *fakeIdentity) Admins(context.Context) (map[string]string, error) {
 func (f *fakeIdentity) AdminMade(_ context.Context, id string) (*keycloak.AdminChange, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.adminMade[id], nil
+	return f.adminMade[id], f.eventsFail
 }
 
 // keptCell is a cell with three admins whose changes past the platform are
@@ -173,9 +173,54 @@ func TestLoginPolicyChangedPastThePlatform(t *testing.T) {
 	k.fake.policy = keycloak.LoginPolicy{PasswordMinLength: 12}
 	k.none("back in the identity", 3)
 	k.fake.policy.PasswordMinLength, k.fake.policyChanged = 8, nil
-	if got := k.told(3); !strings.Contains(got, "by an admin of the identity: passwords of 8 characters, 12 before|") {
+	if got := k.told(3); !strings.Contains(got, "by someone: passwords of 8 characters, 12 before|") || strings.Contains(got, "ask someone") || !strings.Contains(got, "the identity does not say by whom") {
 		t.Fatalf("nobody knows who, the same as before:\n%s", got)
 	}
+	// Others after it, and then those again: news each time.
+	k.fake.policy.PasswordMinLength = 9
+	if got := k.told(3); strings.Count(got, "Did you know?") != 1 {
+		t.Fatalf("others:\n%s", got)
+	}
+	k.fake.policy.PasswordMinLength = 8
+	if got := k.told(3); strings.Count(got, "Did you know?") != 1 {
+		t.Fatalf("those again:\n%s", got)
+	}
+}
+
+// aged is what the API pods share, a day later: whatever ends by itself did.
+type aged struct{ Shared }
+
+func (a aged) PruneShared(ctx context.Context, prefix string, _ time.Duration) error {
+	return a.Shared.PruneShared(ctx, prefix, -time.Hour)
+}
+
+// What was noted stays until something else is, and is this cell's alone.
+func TestNotedSignInStays(t *testing.T) {
+	k := newKeptCell(t)
+	k.server.Shared = aged{&store.Memory{}}
+	k.none("the first look", 1)
+	k.fake.policy.SecondFactorRequired = false
+	k.fake.users["bob"] = keycloak.User{Username: "bob", Name: "Bob Miller", Groups: []string{GroupAdmins}, Active: true}
+	if err := k.server.PruneShared(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := k.told(3); strings.Count(got, "Did you know?") != 2 {
+		t.Fatalf("told:\n%s", got)
+	}
+	if err := k.server.PruneShared(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if k.changed() == nil {
+		t.Fatal("the way back is gone the next morning")
+	}
+	// The database of a lost cell in a new one: both start from what is there.
+	k.server.cellIDs.Store("another cell")
+	if c := k.changed(); c != nil {
+		t.Fatalf("the lost cell's: %v", c)
+	}
+	k.fake.policy.PasswordMinLength = 10
+	k.fake.users["lea"] = keycloak.User{Username: "lea", Name: "Lea Hoffmann", Groups: []string{GroupAdmins}, Active: true}
+	k.none("restored into a new cell", 3)
 }
 
 // A change through the platform that is under way, or fails halfway, is no
@@ -189,13 +234,83 @@ func TestLoginPolicyUnderWay(t *testing.T) {
 	}
 	k.fake.policy.SecondFactorRequired = false // some of it went through
 	k.none("failed halfway", 4)
+
+	// A look that read the rules just before somebody set them.
+	k.fake.policyFails = nil
+	set := func(required bool) int {
+		code, _ := k.do("PUT", "/v0/login-policy", "admin", map[string]any{"secondFactorRequired": required, "passwordMinLength": 12})
+		return code
+	}
+	set(true)
+	k.fake.policy.SecondFactorRequired = false
+	k.none("read before it was set", 1)
+	k.fake.policy.SecondFactorRequired = true
+	k.none("set", 3)
+
+	// Turning it back on fails: they still know, and it still goes back.
+	k.fake.policy.SecondFactorRequired = false
+	if got := k.told(3); strings.Count(got, "Did you know?") != 1 {
+		t.Fatalf("told:\n%s", got)
+	}
+	k.fake.policyFails = errors.New("connection reset")
+	if code := set(true); code < 500 {
+		t.Fatalf("a failed way back: %d", code)
+	}
+	k.none("the way back failed", 3)
+	if k.changed() == nil {
+		t.Fatal("the way back is gone")
+	}
+	k.fake.policyFails = nil
+	if set(true); k.changed() != nil {
+		t.Fatal("it is back, and still changed")
+	}
+
+	// An API pod of an older version sets them during an update: it notes
+	// nothing, but records it. What comes after counts from there.
+	k.fake.policy.SecondFactorRequired = false
+	k.record("setLoginPolicy", "", nil)
+	k.none("set by an older version", 3)
+	k.fake.policy.PasswordMinLength = 8
+	if got := k.told(3); strings.Count(got, "passwords of 8 characters, 12 before") == 0 || strings.Contains(got, "not required") {
+		t.Fatalf("after it:\n%s", got)
+	}
+
+	// The identity answers, but not who it was; then not at all.
+	k.fake.policy.PasswordMinLength = 9
+	k.fake.eventsFail = fmt.Errorf("%w: it starts", keycloak.ErrAway)
+	k.clock = k.clock.Add(time.Minute)
+	_ = k.watch(context.Background())
+	if err := k.watch(context.Background()); !errors.Is(err, keycloak.ErrAway) {
+		t.Fatalf("away: %v", err)
+	}
+	k.fake.eventsFail = errors.New("403 Forbidden")
+	if got := k.told(3); strings.Count(got, "Did you know?") != 1 || !strings.Contains(got, "by someone") {
+		t.Fatalf("no word of who:\n%s", got)
+	}
+}
+
+// record is what Jon did through the platform just now, as an API pod of any
+// version writes it down.
+func (k *keptCell) record(action, detail string, parts []store.Part, targets ...string) {
+	k.t.Helper()
+	end := k.clock.Add(time.Second)
+	if _, err := k.server.Actions.RecordAction(context.Background(), store.Action{Key: fmt.Sprint(action, k.clock), ActorKind: store.ByPerson, Actor: "jon", Action: action, Detail: detail,
+		Targets: targets, Parts: parts, Outcome: store.Succeeded, StartedAt: k.clock.Add(time.Millisecond), EndedAt: &end}); err != nil {
+		k.t.Fatal(err)
+	}
 }
 
 // An account becomes an admin past the platform (E-1783).
 func TestAdminMadePastThePlatform(t *testing.T) {
 	k := newKeptCell(t)
-	k.none("a cell from before E-1783", 3)
 	ctx := context.Background()
+	// Made one while the first look is under way: it read the admins before.
+	if err := k.server.NoteAdmins(ctx, "Kim"); err != nil {
+		t.Fatal(err)
+	}
+	k.none("a cell from before E-1783", 1)
+	k.fake.users["kim"] = keycloak.User{Username: "kim", Name: "Kim Berg", Groups: []string{GroupAdmins}, Active: true}
+	k.none("a cell from before E-1783", 3)
 	join := func(name string) {
 		u := k.fake.users[name]
 		u.Groups = []string{GroupAdmins}
@@ -230,5 +345,37 @@ func TestAdminMadePastThePlatform(t *testing.T) {
 	k.fake.adminMade["id-lea"] = &ch
 	if got := k.told(5); strings.Count(got, "Did you know?") != 1 || !strings.Contains(got, "Lea Hoffmann is a new admin, added by Jon|") {
 		t.Fatalf("from the console:\n%s", got)
+	}
+
+	// Taken away and given again, and the identity has no word of the second
+	// time: the first one is no answer.
+	leave := func(name string) {
+		u := k.fake.users[name]
+		u.Groups = nil
+		k.fake.users[name] = u
+	}
+	k.fake.changes = nil
+	leave("bob")
+	k.none("no admin any more", 15)
+	join("bob")
+	if got := k.told(5); strings.Count(got, "Did you know?") != 1 || !strings.Contains(got, "Bob Miller is a new admin, added by someone|") {
+		t.Fatalf("the second time:\n%s", got)
+	}
+
+	// By an API pod of an older version during an update, which notes nothing:
+	// its own record tells it, with who it was.
+	for name, record := range map[string]func(){
+		"max": func() { k.record("changeGroupMembers", "added max", nil, "group/"+GroupAdmins, "user/max") },
+		"zoe": func() {
+			k.record("runPlan", "", []store.Part{{Action: partJoins, Targets: []string{"user/zoe", "group/" + GroupAdmins}}})
+		},
+	} {
+		k.fake.users[name] = keycloak.User{Username: name, Name: name, Active: true}
+		join(name)
+		record()
+		k.fake.adminMade["id-"+name] = &keycloak.AdminChange{ID: "own-" + name, At: k.clock.Add(300 * time.Millisecond), Kind: keycloak.AdminJoined, User: name, Key: true}
+		if got := k.told(5); strings.Count(got, "Did you know?") != 1 || !strings.Contains(got, name+" is a new admin, added by Jon|") {
+			t.Fatalf("%s, by an older version:\n%s", name, got)
+		}
 	}
 }

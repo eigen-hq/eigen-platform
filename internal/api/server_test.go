@@ -113,6 +113,8 @@ type fakeIdentity struct {
 	policyChanged *keycloak.PolicyChange
 	adminMade     map[string]*keycloak.AdminChange
 	policyFails   error
+	// eventsFail: the identity does not say who did what.
+	eventsFail error
 	// signedIn are the accounts that signed in to each app (E-464).
 	signedIn map[string][]string
 	// signIns are the sign-in events (E-533).

@@ -1631,12 +1631,39 @@ func TestLivePastThePlatform(t *testing.T) {
 	changed("shorter passwords", on, LoginPolicy{SecondFactorRequired: true, PasswordMinLength: 8}, short)
 	set(on)
 	// One way in that asks for no second factor is enough.
-	steps, err := c.factorSteps(ctx, appFlow)
-	must(err)
-	one := time.Now()
-	steps[0]["requirement"] = "REQUIRED"
-	must(c.do(ctx, http.MethodPut, "authentication/flows/"+esc(appFlow)+"/executions", steps[0], nil))
-	changed("one way in", on, off, one)
+	step := func(provider, requirement string) time.Time {
+		t.Helper()
+		steps, err := c.flowSteps(ctx, appFlow)
+		must(err)
+		i := slices.IndexFunc(steps, func(e map[string]any) bool { return e["providerId"] == provider })
+		if provider == "" { // the flow around the code
+			i = around(steps, slices.IndexFunc(steps, func(e map[string]any) bool { return e["providerId"] == "auth-otp-form" }))[0]
+		}
+		at := time.Now()
+		steps[i]["requirement"] = requirement
+		must(c.do(ctx, http.MethodPut, "authentication/flows/"+esc(appFlow)+"/executions", steps[i], nil))
+		return at
+	}
+	changed("one way in", on, off, step(hasFactor, "REQUIRED"))
+	set(on)
+	changed("the code switched off", on, off, step("auth-otp-form", "DISABLED"))
+	set(on)
+	step("", "DISABLED")
+	if got, err := c.LoginPolicy(ctx); err != nil || got != off {
+		t.Fatalf("all of the second factor switched off: %+v, %v", got, err)
+	}
+	set(on)
+	if got, err := c.LoginPolicy(ctx); err != nil || got != on {
+		t.Fatalf("switched on again: %+v, %v", got, err)
+	}
+	// No rule for passwords at all, and back.
+	gone := time.Now()
+	must(c.do(ctx, http.MethodPut, "", map[string]string{"passwordPolicy": ""}, nil))
+	changed("no rule for passwords", on, LoginPolicy{SecondFactorRequired: true}, gone)
+	set(on)
+	if got, err := c.LoginPolicy(ctx); err != nil || got != on {
+		t.Fatalf("the rule is back: %+v, %v", got, err)
+	}
 
 	// An admin, joined and made as one.
 	name := "past-" + strings.ToLower(rand.Text()[:6])

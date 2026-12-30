@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -17,6 +18,10 @@ import (
 // the step "has a second factor" of every sign-in flow (cell-*). That step
 // makes the second factor optional: disabled, everyone but agents must set
 // one up and use it.
+
+// ErrFactorStep: a sign-in flow lost the step that asks for the second
+// factor, so no setting of it can.
+var ErrFactorStep = errors.New("a sign-in flow has no second-factor step")
 
 // ErrWeakPassword is returned for a password shorter than the rules.
 var ErrWeakPassword = errors.New("the password is too short")
@@ -33,9 +38,13 @@ type LoginPolicy struct {
 // hasFactor is the condition "the account has a second factor".
 const hasFactor = "conditional-user-configured"
 
+// codeSteps ask for the code of the second factor.
+var codeSteps = []any{"auth-otp-form", "direct-grant-validate-otp"}
+
 var lengthRule = regexp.MustCompile(`length\((\d+)\)`)
 
-// passwordPolicy returns the realm's password policy and its minimum length.
+// passwordPolicy returns the realm's password policy and its minimum length, 0
+// when somebody took that rule out.
 func (c *Client) passwordPolicy(ctx context.Context) (string, int, error) {
 	var realm struct {
 		PasswordPolicy string `json:"passwordPolicy"`
@@ -43,16 +52,20 @@ func (c *Client) passwordPolicy(ctx context.Context) (string, int, error) {
 	if err := c.do(ctx, http.MethodGet, "", nil, &realm); err != nil {
 		return "", 0, err
 	}
-	m := lengthRule.FindStringSubmatch(realm.PasswordPolicy)
-	if m == nil {
-		return "", 0, fmt.Errorf("keycloak: the password policy %q has no length", realm.PasswordPolicy)
+	return realm.PasswordPolicy, minLength(realm.PasswordPolicy), nil
+}
+
+func minLength(policy string) int {
+	n := 0
+	if m := lengthRule.FindStringSubmatch(policy); m != nil {
+		n, _ = strconv.Atoi(m[1]) // digits
 	}
-	n, err := strconv.Atoi(m[1])
-	return realm.PasswordPolicy, n, err
+	return n
 }
 
 // signInFlows are the platform's top-level sign-in flows: the template
-// ones and every app's copy.
+// ones and every app's copy. The one for a forgotten password is none: it
+// leads back to them.
 func (c *Client) signInFlows(ctx context.Context) ([]string, error) {
 	var fs []struct {
 		Alias string `json:"alias"`
@@ -62,27 +75,52 @@ func (c *Client) signInFlows(ctx context.Context) ([]string, error) {
 	}
 	var out []string
 	for _, f := range fs {
-		if strings.HasPrefix(f.Alias, "cell-") {
+		if strings.HasPrefix(f.Alias, "cell-") && f.Alias != resetFlow {
 			out = append(out, f.Alias)
 		}
 	}
 	return out, nil
 }
 
-// factorSteps are a flow's "has a second factor" steps, whole: an update
-// of a step writes every field of it (its priority among them).
-func (c *Client) factorSteps(ctx context.Context, flow string) ([]map[string]any, error) {
+// flowSteps are a flow's steps from top to bottom, whole: an update of a step
+// writes every field of it (its priority among them).
+func (c *Client) flowSteps(ctx context.Context, flow string) ([]map[string]any, error) {
 	var es []map[string]any
-	if err := c.do(ctx, http.MethodGet, "authentication/flows/"+esc(flow)+"/executions", nil, &es); err != nil {
-		return nil, err
-	}
-	out := es[:0]
-	for _, e := range es {
-		if e["providerId"] == hasFactor {
-			out = append(out, e)
+	err := c.do(ctx, http.MethodGet, "authentication/flows/"+esc(flow)+"/executions", nil, &es)
+	return es, err
+}
+
+// around are the places in es of the flows the step i is in, the closest first.
+func around(es []map[string]any, i int) []int {
+	level := func(i int) float64 { l, _ := es[i]["level"].(float64); return l }
+	var out []int
+	for at, l := i, level(i); at >= 0 && l > 0; at-- {
+		if level(at) < l {
+			out, l = append(out, at), level(at)
 		}
 	}
-	return out, nil
+	return out
+}
+
+// asksFactor tells whether a flow of these steps lets nobody in without the
+// second factor: its code step is required, no flow around it is switched off,
+// and no condition "has a second factor" beside it is on.
+func asksFactor(es []map[string]any) bool {
+	off := func(i int) bool { return es[i]["requirement"] == "DISABLED" }
+	for i, e := range es {
+		in := around(es, i)
+		if !slices.Contains(codeSteps, e["providerId"]) || e["requirement"] != "REQUIRED" || slices.ContainsFunc(in, off) {
+			continue
+		}
+		free := false
+		for j := range es {
+			free = free || es[j]["providerId"] == hasFactor && !off(j) && slices.Equal(around(es, j), in)
+		}
+		if !free {
+			return true
+		}
+	}
+	return false
 }
 
 // LoginPolicy reads the policy back from the realm. A second factor is
@@ -97,21 +135,20 @@ func (c *Client) LoginPolicy(ctx context.Context) (LoginPolicy, error) {
 	if err != nil {
 		return LoginPolicy{}, err
 	}
-	steps, err := each(ctx, flows, func(ctx context.Context, flow string) ([]map[string]any, error) {
-		es, err := c.factorSteps(ctx, flow)
+	asks, err := each(ctx, flows, func(ctx context.Context, flow string) (bool, error) {
+		es, err := c.flowSteps(ctx, flow)
 		if notFound(err) {
-			return nil, nil // its app was removed just now
+			return true, nil // its app was removed just now
 		}
-		return es, err
+		return asksFactor(es), err
 	})
 	if err != nil {
 		return LoginPolicy{}, err
 	}
-	all := slices.Concat(steps...)
-	if len(all) == 0 {
-		return LoginPolicy{}, errors.New("keycloak: no sign-in flow has a second-factor step")
+	if len(asks) == 0 {
+		return LoginPolicy{}, errors.New("keycloak: the realm has no sign-in flow of the platform")
 	}
-	return LoginPolicy{SecondFactorRequired: !slices.ContainsFunc(all, func(e map[string]any) bool { return e["requirement"] != "DISABLED" }), PasswordMinLength: n}, nil
+	return LoginPolicy{SecondFactorRequired: !slices.Contains(asks, false), PasswordMinLength: n}, nil
 }
 
 // PolicyChange is when the policy last became what it is, and who did it.
@@ -132,25 +169,28 @@ func (c *Client) PolicyChanged(ctx context.Context, before, now LoginPolicy, sin
 	if err != nil {
 		return nil, err
 	}
-	holds := map[string]PolicyChange{} // by what was changed: a flow, or the realm
+	holds := map[string]PolicyChange{} // by what was changed: a step of a flow, or the realm
 	for _, e := range slices.Backward(events) {
 		if e.Error != "" {
 			continue
 		}
 		var to struct {
-			Provider       string `json:"providerId"`
-			Requirement    string `json:"requirement"`
-			PasswordPolicy string `json:"passwordPolicy"`
+			Provider       string  `json:"providerId"`
+			Requirement    string  `json:"requirement"`
+			PasswordPolicy *string `json:"passwordPolicy"`
 		}
 		if json.Unmarshal([]byte(e.Representation), &to) != nil {
 			continue // recorded without its details
 		}
-		what, still := e.ResourcePath, false
-		if m := lengthRule.FindStringSubmatch(to.PasswordPolicy); m != nil && before.PasswordMinLength != now.PasswordMinLength {
-			what, still = "password", m[1] == strconv.Itoa(now.PasswordMinLength)
-		} else if to.Provider == hasFactor && before.SecondFactorRequired != now.SecondFactorRequired {
+		what, still, factor := e.ResourcePath+" "+to.Provider, false, before.SecondFactorRequired != now.SecondFactorRequired
+		switch {
+		case to.PasswordPolicy != nil && before.PasswordMinLength != now.PasswordMinLength:
+			what, still = "password", minLength(*to.PasswordPolicy) == now.PasswordMinLength
+		case to.Provider == hasFactor && factor:
 			still = (to.Requirement == "DISABLED") == now.SecondFactorRequired
-		} else {
+		case slices.Contains(codeSteps, any(to.Provider)) && factor:
+			still = (to.Requirement == "REQUIRED") == now.SecondFactorRequired
+		default:
 			continue
 		}
 		if _, ok := holds[what]; !still {
@@ -176,36 +216,72 @@ func (c *Client) SetLoginPolicy(ctx context.Context, p LoginPolicy) (LoginPolicy
 		return LoginPolicy{}, err
 	}
 	defer unlock()
-	req := "REQUIRED"
-	if p.SecondFactorRequired {
-		req = "DISABLED"
+	// The template first: an app installed meanwhile copies it as it is then.
+	if err := c.setFactor(ctx, appFlow, p.SecondFactorRequired); err != nil {
+		return LoginPolicy{}, err
 	}
 	flows, err := c.signInFlows(ctx)
 	if err != nil {
 		return LoginPolicy{}, err
 	}
+	var broken error // the others are set all the same
 	for _, f := range flows {
-		es, err := c.factorSteps(ctx, f)
-		if err != nil {
+		if err := c.setFactor(ctx, f, p.SecondFactorRequired); errors.Is(err, ErrFactorStep) {
+			broken = err
+		} else if err != nil && !notFound(err) {
 			return LoginPolicy{}, err
-		}
-		for _, e := range es {
-			if e["requirement"] == req {
-				continue
-			}
-			e["requirement"] = req
-			if err := c.do(ctx, http.MethodPut, "authentication/flows/"+esc(f)+"/executions", e, nil); err != nil {
-				return LoginPolicy{}, err
-			}
 		}
 	}
 	policy, _, err := c.passwordPolicy(ctx)
 	if err != nil {
 		return LoginPolicy{}, err
 	}
-	policy = lengthRule.ReplaceAllString(policy, fmt.Sprintf("length(%d)", p.PasswordMinLength))
+	switch rule := fmt.Sprintf("length(%d)", p.PasswordMinLength); {
+	case lengthRule.MatchString(policy):
+		policy = lengthRule.ReplaceAllString(policy, rule)
+	case policy == "":
+		policy = rule
+	default:
+		policy += " and " + rule
+	}
 	if err := c.do(ctx, http.MethodPut, "", map[string]string{"passwordPolicy": policy}, nil); err != nil {
 		return LoginPolicy{}, err
 	}
-	return p, nil
+	return p, broken
+}
+
+// setFactor has a flow ask everyone for the second factor, or only those who
+// have one. What somebody switched off in it is switched on again.
+func (c *Client) setFactor(ctx context.Context, flow string, required bool) error {
+	es, err := c.flowSteps(ctx, flow)
+	if err != nil {
+		return err
+	}
+	want := map[int]string{}
+	for i, e := range es {
+		switch {
+		case e["providerId"] == hasFactor:
+			want[i] = map[bool]string{true: "DISABLED", false: "REQUIRED"}[required]
+		case slices.Contains(codeSteps, e["providerId"]):
+			want[i] = "REQUIRED"
+			for _, in := range around(es, i) {
+				if es[in]["requirement"] == "DISABLED" {
+					want[in] = "CONDITIONAL"
+				}
+			}
+		}
+	}
+	for _, i := range slices.Sorted(maps.Keys(want)) {
+		if es[i]["requirement"] == want[i] {
+			continue
+		}
+		es[i]["requirement"] = want[i]
+		if err := c.do(ctx, http.MethodPut, "authentication/flows/"+esc(flow)+"/executions", es[i], nil); err != nil {
+			return err
+		}
+	}
+	if asksFactor(es) != required {
+		return fmt.Errorf("%w: %s", ErrFactorStep, flow)
+	}
+	return nil
 }

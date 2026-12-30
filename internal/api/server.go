@@ -202,6 +202,8 @@ type Server struct {
 	lostSaid atomic.Int64
 	// cellIDs holds this cell's id once read (cellID).
 	cellIDs atomic.Value
+	// policyRead are the sign-in rules read last (loginPolicySoon).
+	policyRead atomic.Pointer[readPolicy]
 	// Exchange trades a person's token at the identity, so the platform
 	// acts in an app as them (E-535); nil: it cannot.
 	Exchange Exchanger

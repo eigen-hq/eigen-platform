@@ -5,7 +5,7 @@
   // long a password has to be, the second is the switch for the second
   // factor; whoever has none yet stands before it.
   import { plural } from "../../lib/text";
-  import { changedSaid, setRules } from "../../lib/signinrule";
+  import { changedSaid, readRules, setRules } from "../../lib/signinrule";
   import { logoKeys, mark } from "../../lib/logos";
   import { firstName, initials, nameOf, type App, type User } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -45,6 +45,24 @@
       busy = false;
     }
   }
+
+  /** Keeps what was changed outside, if it still is what this page says: somebody may have put it back meanwhile. */
+  async function keep() {
+    if (busy) return;
+    busy = true;
+    failed = null;
+    try {
+      const seen = p, now = await readRules();
+      d.policy = now;
+      if (now.changed?.at !== seen.changed?.at || now.secondFactorRequired !== seen.secondFactorRequired || now.passwordMinLength !== seen.passwordMinLength) return;
+    } catch (e) {
+      failed = { error: e, again: keep };
+      return;
+    } finally {
+      busy = false;
+    }
+    await save({}, true);
+  }
 </script>
 
 {#snippet way(open = false)}<span class="way" aria-hidden="true">{#if w}<Thread down={w <= 720} state={open ? "rest" : "works"} dashed={open} />{/if}</span>{/snippet}
@@ -52,7 +70,7 @@
 <Section icon="login" title="Signing in" statement={p.secondFactorRequired ? "Two locks, then every app is open" : "One lock, then every app is open"} wide>
   {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
   {#if moved}
-    <Notice kind="care">{moved.say} {moved.why}{#if admin}{" "}<button type="button" class="lk" disabled={busy} onclick={() => save({ secondFactorRequired: p.secondFactorRequired }, true)}>Keep it like this</button>{/if}</Notice>
+    <Notice kind="care">{moved.say} {moved.why}{#if admin && moved.settable}{" "}<button type="button" class="lk" disabled={busy} onclick={keep}>Keep it like this</button>{/if}</Notice>
   {/if}
   <ol aria-label="How people sign in" class:off={!p.secondFactorRequired} bind:clientWidth={w}>
     <li class="who">

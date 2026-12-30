@@ -106,6 +106,10 @@ removed
   =
 
 // {what}: added  | made an admin | removed  | two-factor sign-in not required | two-factor sign-in required | …
+{~what}, the identity does not say by whom
+  {what}, von wem, sagt der Identitätsdienst nicht
+
+// {what}: added  | made an admin | removed  | two-factor sign-in not required | two-factor sign-in required | …
 {~what}, with the platform's own key, since {@since}
   {what}, mit dem Schlüssel der Plattform, seit dem {since}
 
@@ -120,9 +124,6 @@ removed
 // {what}: added  | made an admin | removed  | two-factor sign-in not required | two-factor sign-in required | …
 {~what}, in the identity's own admin console
   {what}, direkt in der Verwaltung der Anmeldung
-
-in the identity's own admin console
-  direkt in der Verwaltung der Anmeldung
 
 with the platform's own key
   mit dem Schlüssel der Plattform
@@ -160,9 +161,6 @@ not yet everywhere, the cell tries again: {error}
 
 If not, tell the Ops agent right away: it checks what else happened and helps you undo it.
   Wenn nicht, sag es sofort dem Ops-Agenten: Er prüft, was noch passiert ist, und hilft dir, es rückgängig zu machen.
-
-someone
-  jemand
 
 the cell itself
   die Plattform selbst

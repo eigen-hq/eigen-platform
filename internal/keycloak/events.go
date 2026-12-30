@@ -170,20 +170,30 @@ func (c *Client) Admins(ctx context.Context) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	i := slices.IndexFunc(groups, func(g kgroup) bool { return g.Path == "/"+cell.AdminGroup })
-	if i < 0 {
+	out, found := map[string]string{}, false
+	for _, g := range groups {
+		if !ofAdmins(g.Path) {
+			continue
+		}
+		found = true
+		var in []kuser
+		if err := c.do(ctx, http.MethodGet, "groups/"+g.ID+"/members?briefRepresentation=true&max=100000", nil, &in); err != nil {
+			return nil, err
+		}
+		for _, u := range in {
+			out[u.Username] = u.ID
+		}
+	}
+	if !found {
 		return nil, fmt.Errorf("group %q: %w", cell.AdminGroup, ErrNotFound)
-	}
-	var in []kuser
-	if err := c.do(ctx, http.MethodGet, "groups/"+groups[i].ID+"/members?briefRepresentation=true&max=100000", nil, &in); err != nil {
-		return nil, err
-	}
-	out := map[string]string{}
-	for _, u := range in {
-		out[u.Username] = u.ID
 	}
 	return out, nil
 }
+
+// ofAdmins tells whether the members of the group at path are admins of the
+// cell. A token names its groups without where they are, so one of that name
+// below another group counts too (E-1783).
+func ofAdmins(path string) bool { return strings.HasSuffix(path, "/"+cell.AdminGroup) }
 
 // AdminMade is how the account id last became one of the cell's admins,
 // whoever did it; nil when the realm keeps no word of it any more (E-1783).
@@ -224,9 +234,8 @@ func adminChangeOf(e kevent, names, paths map[string]string) (AdminChange, bool)
 		// An id for an account gone since; a new one is named below.
 		ch.User = cmp.Or(names[parts[1]], parts[1])
 	}
-	admins := "/" + cell.AdminGroup
 	switch {
-	case e.ResourceType == "GROUP_MEMBERSHIP" && len(parts) == 4 && parts[2] == "groups" && paths[parts[3]] == admins:
+	case e.ResourceType == "GROUP_MEMBERSHIP" && len(parts) == 4 && parts[2] == "groups" && ofAdmins(paths[parts[3]]):
 		ch.Kind = map[string]string{"CREATE": AdminJoined, "DELETE": AdminLeft}[e.OperationType]
 	case e.ResourceType == "CLIENT_ROLE_MAPPING":
 		var roles []struct {
@@ -247,7 +256,7 @@ func adminChangeOf(e kevent, names, paths map[string]string) (AdminChange, bool)
 			Username string   `json:"username"`
 			Groups   []string `json:"groups"`
 		}
-		if json.Unmarshal([]byte(e.Representation), &u) == nil && slices.Contains(u.Groups, admins) {
+		if json.Unmarshal([]byte(e.Representation), &u) == nil && slices.ContainsFunc(u.Groups, ofAdmins) {
 			ch.Kind, ch.User = AdminCreated, u.Username
 		}
 	case e.OperationType == "DELETE" && len(parts) == 4 && parts[2] == "credentials":

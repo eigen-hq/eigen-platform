@@ -46,6 +46,15 @@ Someone could guess it.
 Take a longer one; three or four words are easy to remember.
   Nimm ein längeres. Drei oder vier Wörter merkt man sich leicht.
 
+One way to sign in cannot ask for the code
+  Eine der Anmeldungen kann nicht nach dem Code fragen
+
+Somebody took that step out of it in the sign-in service. All the others are set.
+  Jemand hat den Schritt dort in der Verwaltung der Anmeldung herausgenommen. Alle anderen sind eingestellt.
+
+Put the step back there, under Apps.
+  Füge den Schritt dort wieder ein, unter Apps.
+
 This name is reserved
   Dieser Name ist reserviert
 

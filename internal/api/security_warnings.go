@@ -260,24 +260,30 @@ func securityEventOf(a store.Action, called func(string) string) string {
 
 // outside marks an action that was made in the identity's own admin
 // console, not through the platform, and withKey one made there with the
-// platform's own key (E-1783). Of both, the identity may not know who it was.
+// platform's own key (E-1783). Of both, the identity may not know who it was;
+// unsaid is what it holds no word of at all.
 const (
 	outside   = "in the identity's own admin console"
 	withKey   = "with the platform's own key"
+	unsaid    = "the identity does not say by whom"
 	someAdmin = "an admin of the identity"
 	someKey   = "somebody with the platform's own key"
+	someone   = "someone"
 	// sinceMark comes before the time of a change that was found later.
 	sinceMark = ", since "
 )
 
 // pastPlatform is what became of something past the platform, as the record
-// says it: with since when, for what was found later.
-func pastPlatform(what string, key bool, at, found time.Time) string {
+// says it, by one of the marks above: with since when, for what was found
+// later.
+func pastPlatform(what, how string, at, found time.Time) string {
 	since := at.UTC().Format(cell.Stamp)
 	switch late := found.Sub(at) >= time.Minute; {
-	case key && late:
+	case how == unsaid:
+		return what + ", " + unsaid
+	case how == withKey && late:
 		return what + ", " + withKey + sinceMark + since
-	case key:
+	case how == withKey:
 		return what + ", " + withKey
 	case late:
 		return what + ", " + outside + sinceMark + since
@@ -288,7 +294,7 @@ func pastPlatform(what string, key bool, at, found time.Time) string {
 // pastMark is how detail says that an action was not made through the
 // platform, "" when it was.
 func pastMark(detail string) string {
-	for _, m := range []string{outside, withKey} {
+	for _, m := range []string{outside, withKey, unsaid} {
 		if strings.Contains(detail, m) {
 			return m
 		}
@@ -319,7 +325,7 @@ func (s *Server) importIdentityChanges(ctx context.Context, since time.Time) err
 		return err
 	}
 	for _, ch := range changes {
-		if err := s.recordIdentityChange(ctx, ch, ch.At); err != nil {
+		if _, err := s.recordIdentityChange(ctx, ch, outside, ch.At); err != nil {
 			return err
 		}
 	}
@@ -327,18 +333,19 @@ func (s *Server) importIdentityChanges(ctx context.Context, since time.Time) err
 }
 
 // recordIdentityChange records ch, which was made past the platform and found
-// at the time found: the admins are told of what is new in the record.
-func (s *Server) recordIdentityChange(ctx context.Context, ch keycloak.AdminChange, found time.Time) error {
+// at the time found, how by one of the marks above: the admins are told of what
+// is new in the record, which it returns.
+func (s *Server) recordIdentityChange(ctx context.Context, ch keycloak.AdminChange, mark string, found time.Time) (bool, error) {
 	by := cmp.Or(ch.By, someAdmin)
-	if ch.Key {
-		by = someKey
+	switch {
+	case mark == unsaid:
+		by = someone
+	case ch.Key:
+		by, mark = someKey, withKey
 	}
-	how := func(what string) string { return pastPlatform(what, ch.Key, ch.At, found) }
+	how := func(what string) string { return pastPlatform(what, mark, ch.At, found) }
 	a := store.Action{Key: "identity/" + ch.ID + "/", ActorKind: store.ByPerson, Actor: by,
-		Targets: []string{"user/" + ch.User}, Detail: outside, Outcome: store.Succeeded, StartedAt: found, EndedAt: &found}
-	if ch.Key {
-		a.Detail = withKey
-	}
+		Targets: []string{"user/" + ch.User}, Detail: mark, Outcome: store.Succeeded, StartedAt: found, EndedAt: &found}
 	if ch.Group != "" {
 		a.Targets = []string{"group/" + ch.Group}
 	}
@@ -366,10 +373,9 @@ func (s *Server) recordIdentityChange(ctx context.Context, ch keycloak.AdminChan
 		a.ActorKind, a.Actor, a.Action, a.Targets = store.ByOperator, operator, "auditOn", []string{"cell"}
 		a.Detail = "the identity recorded no admin changes; switched back on"
 	default:
-		return nil
+		return false, nil
 	}
-	_, err := s.Actions.RecordAction(ctx, a)
-	return err
+	return s.Actions.RecordAction(ctx, a)
 }
 
 // warnKey is the key of the mail that told the admins of action id.
@@ -492,7 +498,7 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 		u, _ := userNamed(users, name)
 		return cmp.Or(u.Name, name)
 	}
-	who, help := cmp.Or(called(a.Actor), "someone"), "If not, tell the Ops agent right away: it checks what else happened and helps you undo it."
+	who, help := cmp.Or(called(a.Actor), someone), "If not, tell the Ops agent right away: it checks what else happened and helps you undo it."
 	switch a.ActorKind {
 	case store.ByAgent:
 		who = cell.Who(a.Actor)
@@ -503,7 +509,7 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 			who, help = "your assistant", "If you did not ask it to, sign it out right away under Your assistant, then tell the Ops agent: it checks what else happened and helps you undo it."
 			break
 		}
-		if who == "someone" || who == someKey || who == someAdmin { // nobody to ask
+		if who == someone || who == someKey || who == someAdmin { // nobody to ask
 			break
 		}
 		help = "If not, ask " + who + ". If they do not know either, tell the Ops agent right away: it checks what else happened and helps you undo it."
