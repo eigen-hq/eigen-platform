@@ -1534,9 +1534,10 @@ spec:
                 if not job or not job.get("enabled", True) or job.get("state") == "paused" or not awake():
                     return False, False
                 theirs = "; ".join(f'{j.get("name")}: {str(j.get("prompt"))[:200]}' for j in jobs if j.get("name") not in SHIPPED and j.get("enabled", True))[:1500]
-                if datetime.now().weekday() > 4 and not theirs:
-                    return False, False
                 was = kept(WATCH, {})
+                # At the weekend only for what they asked for, and for what it said it would come back to.
+                if datetime.now().weekday() > 4 and not theirs and not was.get("due") and not any(w.get("again") and w["again"] <= time.time() for w in pieces()):
+                    return False, False
                 today = f"{datetime.now():%Y-%m-%d}"
                 if was.get("day") != today:
                     was = {"day": today, "wakes": 0, "asks": 0, "seen": was.get("seen", {}), "came": was.get("came", [])}
