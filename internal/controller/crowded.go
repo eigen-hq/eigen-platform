@@ -3,11 +3,14 @@ package controller
 import (
 	"context"
 	"errors"
+	"strings"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -133,12 +136,26 @@ func (h *HealthChecker) restElsewhere(ctx context.Context, nodes []corev1.Node) 
 	if err != nil {
 		return err
 	}
+	said, err := cell.ReadMachines(ctx, h.Reader)
+	if err != nil {
+		return err
+	}
 	for _, p := range here {
 		if !seen[p.Namespace] || busy[p.Namespace] {
 			continue
 		}
+		var app cellv1.App
+		if err := h.Reader.Get(ctx, client.ObjectKey{Name: strings.TrimPrefix(p.Namespace, "app-")}, &app); apierrors.IsNotFound(err) {
+			continue
+		} else if err != nil {
+			return err
+		}
 		for i := range nodes {
 			n := &nodes[i]
+			// Where it may not run it comes back here, and goes again with the next look.
+			if said[n.Name].Leaving != "" || !cell.Allows(&app.Spec, n, said[n.Name]) {
+				continue
+			}
 			if full[n.Name] || !cell.NodeReady(n) || n.Spec.Unschedulable || n.Status.Allocatable.Memory().Value()-asked[n.Name] < cell.PodMemory(p) {
 				continue
 			}
