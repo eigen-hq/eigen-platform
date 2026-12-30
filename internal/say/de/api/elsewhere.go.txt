@@ -20,11 +20,8 @@ Give it to an app.
 This address came with the platform. There is nothing to enter.
   Diese Adresse kam mit der Plattform. Es gibt nichts einzutragen.
 
-Lead {name} to your server
+Connect {name} to your server
   {name} mit deinem Server verbinden
-
-A browser only knows the name. The internet has to tell it which server that is, like a phone book tells a number.
-  Der Browser kennt nur den Namen. Welcher Server dazugehört, schlägt er im Internet nach, wie eine Nummer im Telefonbuch.
 
 The app cannot be opened under this name.
   Unter diesem Namen lässt sich die App nicht öffnen.
@@ -47,11 +44,11 @@ It is there.
 They are all there.
   Alle Einträge sind da.
 
-Not there yet.
-  Noch nicht zu sehen.
+Waiting for the entry.
+  Ich warte auf den Eintrag.
 
-Something else is there.
-  Dort steht etwas anderes.
+Waiting for the entries.
+  Ich warte auf die Einträge.
 
 The internet did not answer. I look again.
   Das Internet hat nicht geantwortet. Ich prüfe es noch einmal.
@@ -89,9 +86,6 @@ IPv6 address
 The name is right now.
   Der Name stimmt jetzt.
 
-Waiting for the entry.
-  Ich warte auf den Eintrag.
-
 Your server still carries its provider's name. That is why Gmail and Outlook often refuse your mail.
   Dein Server trägt noch den Namen des Anbieters. Deshalb lehnen Gmail und Outlook deine Mails oft ab.
 
@@ -107,11 +101,11 @@ Protocol
 I can only try it once someone here has a mail address elsewhere.
   Prüfen kann ich das erst, wenn jemand hier eine Mailadresse bei einem anderen Anbieter hat.
 
-Your server reaches other mail servers.
-  Dein Server erreicht andere Mailserver.
+Port 25 is open.
+  Port 25 ist offen.
 
-I tried another mail server and did not get through. The port is most likely still closed.
-  Ich habe einen anderen Mailserver nicht erreicht. Der Port ist wahrscheinlich noch gesperrt.
+Waiting for port 25.
+  Ich warte auf Port 25.
 
 Every page and the certificates
   Alle Seiten und die Zertifikate

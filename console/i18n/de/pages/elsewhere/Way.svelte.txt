@@ -1,8 +1,20 @@
 Gmail
   Gmail
 
-Who is {address}?
-  Wer ist {address}?
+Port 25 is open
+  Port 25 ist offen
+
+Port 25 is closed
+  Port 25 ist zu
+
+Firewall
+  Firewall
+
+Away from your server
+  Getrennt vom Server
+
+Your mailbox
+  Dein Postfach
 
 Nobody knows
   Weiß niemand

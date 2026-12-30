@@ -114,24 +114,22 @@ var All = []string{Address, MailRecords, ReverseDNS, MailPort, Ports, Storage, F
 // Of is what stays the same of a step, whoever does it; nil for one there is
 // not. What to enter and how it stands comes from the cell.
 func Of(step string) *Step {
-	atHost := "At the company you rent the server from. Not where you bought the domain. If the server stands in your office, at your internet provider."
-	atDomain := "Where you manage your domain. That is mostly where you bought it; the yearly bill for the domain names the company."
 	dnsWords := []string{"DNS", "DNS settings", "DNS records", "Zone", "Name server settings"}
-	dnsLook := "Open your domain there, then its DNS settings. You see a list of entries with a type, a name and a value. Add one, and leave the others as they are."
+	dnsLook := "Open the domain there, then DNS. Add the entry and leave the others as they are. The yearly bill for the domain names the company."
 	dnsTakes := "Mostly a few minutes, at worst a day."
 	dnsRead := &Read{En: "https://en.wikipedia.org/wiki/Domain_Name_System", De: "https://de.wikipedia.org/wiki/Domain_Name_System"}
 	var s Step
 	switch step {
 	case Address:
-		s = Step{Title: "Lead your domain to your server",
-			Why:     "A browser only knows the name. The internet has to tell it which server that is, like a phone book tells a number. One entry with a star does it for every app at once.",
+		s = Step{Title: "Connect your domain to your server",
+			Why:     "This entry leads everyone who types in your address to your server.",
 			Without: "Nobody can open the apps, and there are no certificates.",
-			Where:   atDomain, Called: dnsWords, Look: dnsLook, Takes: dnsTakes, Read: dnsRead}
+			Where:   "Enter this where you manage your domain", Called: dnsWords, Look: dnsLook, Takes: dnsTakes, Read: dnsRead}
 	case MailRecords:
-		s = Step{Title: "Tell the internet who sends your mail",
-			Why:     "Anyone can write your address on a mail. These entries say which server really sends for you, and where mail to you goes.",
+		s = Step{Title: "Set the mail records",
+			Why:     "These entries prove that your mail is really from you, and lead mail to you here.",
 			Without: "Your mail lands in spam, and mail to you does not arrive here.",
-			Where:   atDomain, Called: dnsWords, Look: dnsLook, Takes: dnsTakes,
+			Where:   "Enter this where you manage your domain", Called: dnsWords, Look: dnsLook, Takes: dnsTakes,
 			Read: &Read{En: "https://en.wikipedia.org/wiki/Email_authentication", De: "https://de.wikipedia.org/wiki/Sender_Policy_Framework"}}
 	case ReverseDNS:
 		s = Step{Title: "Set the reverse DNS",
@@ -142,28 +140,28 @@ func Of(step string) *Step {
 			Takes: "Mostly a few minutes, at worst a day.",
 			Read:  &Read{En: "https://en.wikipedia.org/wiki/Reverse_DNS_lookup", De: "https://de.wikipedia.org/wiki/Reverse_DNS"}}
 	case MailPort:
-		s = Step{Title: "Let your server send mail",
-			Why:     "Mail servers hand each other mail on port 25. Many companies keep it closed on new servers, so that nobody sends spam from them.",
+		s = Step{Title: "Open port 25",
+			Why:     "Your server sends mail through port 25. Many providers keep it closed on new servers.",
 			Without: "Mail from your own server does not leave it. Until then the platform can send through a mailbox you have.",
-			Where:   atHost, Called: []string{"Port 25", "Outgoing mail", "SMTP", "Firewall"},
-			Look:  "Look at the server's firewall first: is there a rule that blocks outgoing mail? Remove it. If there is none, write to support and ask them to open port 25. Some do it only after the first paid bill.",
+			Where:   "Have this opened where you rent the server", Called: []string{"Port 25", "Outgoing mail", "SMTP", "Firewall"},
+			Look:  "Remove a firewall rule that blocks outgoing mail. If there is none, ask support to open port 25. Some only do it after the first paid bill.",
 			Takes: "At once with a rule of the firewall, up to a few days with support.",
 			Read:  &Read{En: "https://en.wikipedia.org/wiki/Simple_Mail_Transfer_Protocol", De: "https://de.wikipedia.org/wiki/Simple_Mail_Transfer_Protocol"}}
 	case Ports:
-		s = Step{Title: "Open the way to your server",
-			Why:     "A firewall lets in only what a rule allows. Each service has a number of its own there, the port.",
+		s = Step{Title: "Open the ports",
+			Why:     "The firewall only lets in what a rule allows.",
 			Without: "What comes through a closed port does not arrive.",
-			Where:   atHost, Called: []string{"Firewall", "Security group", "Port forwarding", "Inbound rules"},
-			Look:  "Open your server there, then its firewall. Add a rule for incoming traffic for each line below, from anywhere. In an office, the router forwards the ports to the server.",
+			Where:   "Allow incoming traffic where you rent the server", Called: []string{"Firewall", "Security group", "Port forwarding", "Inbound rules"},
+			Look:  "Open the server there, then its firewall. Add one rule per line, from anywhere. In an office, forward the ports in the router.",
 			Takes: "At once.",
 			Read:  &Read{En: "https://en.wikipedia.org/wiki/Firewall_(computing)", De: "https://de.wikipedia.org/wiki/Firewall"}}
 	case Storage:
 		s = Step{Title: "Get storage for the backups",
-			Why:     "If the server breaks, its backups must not be gone with it. So they go to another place, encrypted before they leave.",
+			Why:     "If the server breaks, the backups must not be gone with it.",
 			Without: "Without a second place there is no way back after a lost server.",
-			Where:   "At any company that offers cloud storage with an S3 interface. Most that rent out servers do. Best is another company or at least another city than your server's.",
+			Where:   "Get these from a company with S3 storage",
 			Called:  []string{"Object storage", "S3", "S3 credentials", "Access keys"},
-			Look:    "Switch object storage on. Then make keys for it, mostly under access keys or S3 credentials. The secret key shows only once, so leave the page open until it is here.",
+			Look:    "Switch object storage on, then make keys, mostly under access keys or S3 credentials. The secret key shows only once. Best take another company or city than your server's.",
 			Bring: []Bring{
 				{Label: "Address (Endpoint)", Like: "looks like https://s3.example.com, without the folder's name"},
 				{Label: "Access key", Like: "like a user name"},
@@ -171,11 +169,11 @@ func Of(step string) *Step {
 			Read: &Read{En: "https://en.wikipedia.org/wiki/Object_storage", De: "https://de.wikipedia.org/wiki/Objektspeicher"}}
 	case FileServer:
 		s = Step{Title: "Get storage for the backups",
-			Why:     "If the server breaks, its backups must not be gone with it. So they go to another place, encrypted before they leave.",
+			Why:     "If the server breaks, the backups must not be gone with it.",
 			Without: "Without a second place there is no way back after a lost server.",
-			Where:   "At the company you rent the storage from, or in the settings of your own storage device.",
+			Where:   "Get these where you rent the storage",
 			Called:  []string{"Storage box", "Backup space", "SFTP", "SSH access"},
-			Look:    "Open the storage there. Its page names the server and the user. Allow access with SFTP or SSH, also from outside. If you can add a second user with a folder of its own, take that one: then the backups see nothing else.",
+			Look:    "Open the storage there. Its page names the server and the user. Allow SFTP or SSH from outside. Best make a second user with a folder of its own: then the backups see nothing else.",
 			Bring: []Bring{
 				{Label: "Host", Like: "looks like backup.example.com"},
 				{Label: "User", Like: "often a letter and numbers"},
@@ -183,12 +181,12 @@ func Of(step string) *Step {
 				{Label: "Port", Like: "22, unless the page names another"}},
 			Read: &Read{En: "https://en.wikipedia.org/wiki/SSH_File_Transfer_Protocol", De: "https://de.wikipedia.org/wiki/SSH_File_Transfer_Protocol"}}
 	case Mailbox:
-		s = Step{Title: "Lend a mailbox to send from",
-			Why:     "Invites, new passwords and warnings go out by mail. The platform sends them through a mailbox you have, like a mail program does.",
+		s = Step{Title: "Send through your mailbox",
+			Why:     "Invites and warnings go out through a mailbox you have.",
 			Without: "You hand over each invite yourself, and warnings stay in the console.",
-			Where:   "Where your mail is today.",
+			Where:   "Get these where your mail is today",
 			Called:  []string{"SMTP", "Outgoing server", "Mail program settings", "App password"},
-			Look:    "Look for the settings for mail programs such as Outlook or Thunderbird. You need those of the outgoing server. If you sign in there with a second step, make an app password and take that instead of your own.",
+			Look:    "Look for the settings for Outlook or Thunderbird and take those of the outgoing server. With a second step at sign-in, make an app password and use that.",
 			Bring: []Bring{
 				{Label: "Server", Like: "looks like smtp.example.com"},
 				{Label: "Port", Like: "465 or 587"},
@@ -197,11 +195,11 @@ func Of(step string) *Step {
 			Read: &Read{En: "https://en.wikipedia.org/wiki/Simple_Mail_Transfer_Protocol", De: "https://de.wikipedia.org/wiki/Simple_Mail_Transfer_Protocol"}}
 	case AIKey:
 		s = Step{Title: "Get a key for the AI",
-			Why:     "The agents think with an AI model of a provider you choose. The key lets them in, and you pay the provider for what they use.",
+			Why:     "The key connects the agents to an AI provider. You pay there for what they use.",
 			Without: "The platform runs, but no agent answers.",
-			Where:   "At the AI provider, in the part for developers. That is mostly another page than the chat, and a chat subscription does not count there.",
+			Where:   "Get it in the AI provider's area for developers",
 			Called:  []string{"API keys", "API", "Developer platform", "Console"},
-			Look:    "Add some credit first, under billing. Then make a key under API keys. It shows only once, so copy it right away.",
+			Look:    "Add credit under billing, then make a key under API keys. It shows only once. A chat subscription does not count here.",
 			Bring:   []Bring{{Label: "Key", Like: "a long row of letters and numbers"}},
 			Read:    &Read{En: "https://en.wikipedia.org/wiki/API_key", De: "https://de.wikipedia.org/wiki/Programmierschnittstelle"}}
 	default:

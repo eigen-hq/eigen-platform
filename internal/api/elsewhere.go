@@ -65,9 +65,7 @@ func (s *Server) addressElsewhere(ctx context.Context, public Resolver, st *else
 		return nil
 	}
 	if name != "" {
-		st.Title, st.Why, st.Without = "Lead "+name+" to your server",
-			"A browser only knows the name. The internet has to tell it which server that is, like a phone book tells a number.",
-			"The app cannot be opened under this name."
+		st.Title, st.Without = "Connect "+name+" to your server", "The app cannot be opened under this name."
 	}
 	recordsElsewhere(ctx, public, st, needed)
 	first := st.Entries[0]
@@ -124,10 +122,11 @@ func recordsElsewhere(ctx context.Context, public Resolver, st *elsewhere.Step, 
 		if len(st.Entries) > 1 {
 			st.Says = "They are all there."
 		}
-	case elsewhere.Missing:
-		st.Says = "Not there yet."
-	case elsewhere.Wrong:
-		st.Says = "Something else is there."
+	case elsewhere.Missing, elsewhere.Wrong:
+		st.Says = "Waiting for the entry."
+		if len(st.Entries) > 1 {
+			st.Says = "Waiting for the entries."
+		}
 	case elsewhere.Unknown:
 		st.Says = "The internet did not answer. I look again."
 	}
@@ -221,9 +220,9 @@ func (s *Server) mailElsewhere(ctx context.Context, public Resolver, st *elsewhe
 			err = s.delivers(try, domains[:min(2, len(domains))])
 			stop()
 			if err == nil {
-				st.State, st.Says = elsewhere.Done, "Your server reaches other mail servers."
+				st.State, st.Says = elsewhere.Done, "Port 25 is open."
 			} else {
-				st.State, st.Says = elsewhere.Missing, "I tried another mail server and did not get through. The port is most likely still closed."
+				st.State, st.Says = elsewhere.Missing, "Waiting for port 25."
 			}
 		}
 		st.Entries[0].State = st.State

@@ -4,12 +4,6 @@ address
 ports
   =
 
-At the company you rent the server from. Not where you bought the domain. If the server stands in your office, at your internet provider.
-  Bei der Firma, bei der du den Server mietest. Nicht dort, wo du die Domain gekauft hast. Steht der Server bei euch im Büro, bei eurem Internetanbieter.
-
-Where you manage your domain. That is mostly where you bought it; the yearly bill for the domain names the company.
-  Dort, wo du deine Domain verwaltest. Meist ist das die Firma, bei der du sie gekauft hast. Ihr Name steht auf der jährlichen Rechnung für die Domain.
-
 DNS settings
   DNS-Einstellungen
 
@@ -19,26 +13,29 @@ Zone
 Name server settings
   Nameserver-Einstellungen
 
-Open your domain there, then its DNS settings. You see a list of entries with a type, a name and a value. Add one, and leave the others as they are.
-  Öffne dort deine Domain und dann ihre DNS-Einstellungen. Du siehst eine Liste von Einträgen mit Typ, Name und Wert. Füge einen hinzu und lass die anderen, wie sie sind.
+Open the domain there, then DNS. Add the entry and leave the others as they are. The yearly bill for the domain names the company.
+  Öffne dort die Domain und dann DNS. Füge den Eintrag hinzu und lass die anderen, wie sie sind. Welche Firma es ist, steht auf der jährlichen Rechnung für die Domain.
 
 Mostly a few minutes, at worst a day.
   Meist ein paar Minuten, höchstens einen Tag.
 
-Lead your domain to your server
+Connect your domain to your server
   Deine Domain mit deinem Server verbinden
 
-A browser only knows the name. The internet has to tell it which server that is, like a phone book tells a number. One entry with a star does it for every app at once.
-  Der Browser kennt nur den Namen. Welcher Server dazugehört, schlägt er im Internet nach, wie eine Nummer im Telefonbuch. Ein Eintrag mit Stern reicht für alle Apps auf einmal.
+This entry leads everyone who types in your address to your server.
+  Dieser Eintrag führt alle, die deine Adresse eingeben, zu deinem Server.
 
 Nobody can open the apps, and there are no certificates.
   Niemand kann die Apps öffnen, und es gibt keine Zertifikate.
 
-Tell the internet who sends your mail
-  Festlegen, wer Mails in deinem Namen verschickt
+Enter this where you manage your domain
+  Trag das dort ein, wo du deine Domain verwaltest
 
-Anyone can write your address on a mail. These entries say which server really sends for you, and where mail to you goes.
-  Jeder kann deine Adresse auf eine Mail schreiben. Diese Einträge sagen, welcher Server wirklich für dich verschickt und wohin Mails an dich gehen.
+Set the mail records
+  DNS-Einträge für Mail setzen
+
+These entries prove that your mail is really from you, and lead mail to you here.
+  Diese Einträge beweisen, dass deine Mails wirklich von dir sind, und bringen Mails an dich hierher.
 
 Your mail lands in spam, and mail to you does not arrive here.
   Deine Mails landen im Spam, und Mails an dich kommen hier nicht an.
@@ -61,14 +58,17 @@ PTR record
 Open the server there, then network or IP addresses. The name stands beside the IPv4 address. If you cannot find it, support sets it for you. For a server in your office, your internet provider does.
   Öffne dort den Server, dann Netzwerk oder IP-Adressen. Der Name steht neben der IPv4-Adresse. Findest du ihn nicht, trägt ihn der Support für dich ein. Bei einem Server im Büro macht das euer Internetanbieter.
 
-Let your server send mail
-  Deinen Server Mails verschicken lassen
+Open port 25
+  Port 25 öffnen
 
-Mail servers hand each other mail on port 25. Many companies keep it closed on new servers, so that nobody sends spam from them.
-  Mailserver übergeben sich Mails über Port 25. Viele Anbieter sperren ihn auf neuen Servern, damit niemand von dort Spam verschickt.
+Your server sends mail through port 25. Many providers keep it closed on new servers.
+  Dein Server verschickt Mails über Port 25. Viele Anbieter sperren ihn bei neuen Servern.
 
 Mail from your own server does not leave it. Until then the platform can send through a mailbox you have.
   Mails verlassen deinen eigenen Server nicht. Bis dahin kann die Plattform über ein Postfach verschicken, das du schon hast.
+
+Have this opened where you rent the server
+  Lass das dort öffnen, wo du den Server mietest
 
 Port 25
   Port 25
@@ -76,20 +76,23 @@ Port 25
 Firewall
   Firewall
 
-Look at the server's firewall first: is there a rule that blocks outgoing mail? Remove it. If there is none, write to support and ask them to open port 25. Some do it only after the first paid bill.
-  Schau zuerst in die Firewall des Servers: Gibt es eine Regel, die ausgehende Mails sperrt? Lösche sie. Wenn nicht, schreib dem Support und bitte darum, Port 25 zu öffnen. Manche tun das erst nach der ersten bezahlten Rechnung.
+Remove a firewall rule that blocks outgoing mail. If there is none, ask support to open port 25. Some only do it after the first paid bill.
+  Entferne eine Firewall-Regel, die ausgehende Mails sperrt. Gibt es keine, bitte den Support, Port 25 zu öffnen. Manche tun das erst nach der ersten bezahlten Rechnung.
 
 At once with a rule of the firewall, up to a few days with support.
   Mit einer Regel in der Firewall sofort, über den Support bis zu ein paar Tage.
 
-Open the way to your server
-  Den Weg zu deinem Server öffnen
+Open the ports
+  Ports öffnen
 
-A firewall lets in only what a rule allows. Each service has a number of its own there, the port.
-  Eine Firewall lässt nur herein, was eine Regel erlaubt. Jeder Dienst hat dort eine eigene Nummer, den Port.
+The firewall only lets in what a rule allows.
+  Die Firewall lässt nur durch, was eine Regel erlaubt.
 
 What comes through a closed port does not arrive.
   Was über einen gesperrten Port kommt, kommt nicht an.
+
+Allow incoming traffic where you rent the server
+  Erlaube eingehende Verbindungen dort, wo du den Server mietest
 
 Security group
   Sicherheitsgruppe
@@ -100,8 +103,8 @@ Port forwarding
 Inbound rules
   Eingehende Regeln
 
-Open your server there, then its firewall. Add a rule for incoming traffic for each line below, from anywhere. In an office, the router forwards the ports to the server.
-  Öffne dort deinen Server und dann seine Firewall. Füge für jede Zeile unten eine Regel für eingehenden Verkehr hinzu, von überall. Im Büro leitet der Router die Ports an den Server weiter.
+Open the server there, then its firewall. Add one rule per line, from anywhere. In an office, forward the ports in the router.
+  Öffne dort den Server und dann seine Firewall. Lege je Zeile eine Regel an, von überall. Im Büro leitest du die Ports im Router weiter.
 
 At once.
   Sofort.
@@ -109,14 +112,14 @@ At once.
 Get storage for the backups
   Speicher für die Backups holen
 
-If the server breaks, its backups must not be gone with it. So they go to another place, encrypted before they leave.
-  Geht der Server kaputt, dürfen die Backups nicht mit weg sein. Deshalb liegen sie woanders, verschlüsselt, bevor sie den Server verlassen.
+If the server breaks, the backups must not be gone with it.
+  Geht der Server kaputt, dürfen die Backups nicht mit weg sein.
 
 Without a second place there is no way back after a lost server.
   Ohne einen zweiten Ort sind die Daten weg, wenn der Server weg ist.
 
-At any company that offers cloud storage with an S3 interface. Most that rent out servers do. Best is another company or at least another city than your server's.
-  Bei jeder Firma, die Cloud-Speicher mit S3-Schnittstelle anbietet. Die meisten Serveranbieter haben ihn. Am besten bei einer anderen Firma oder wenigstens in einer anderen Stadt als dein Server.
+Get these from a company with S3 storage
+  Hol dir das bei einer Firma mit S3-Speicher
 
 Object storage
   Object Storage
@@ -127,8 +130,8 @@ S3 credentials
 Access keys
   Zugriffsschlüssel
 
-Switch object storage on. Then make keys for it, mostly under access keys or S3 credentials. The secret key shows only once, so leave the page open until it is here.
-  Aktiviere dort Object Storage. Erstelle dann Schlüssel dafür, meist unter „Access Keys“ oder „S3-Zugangsdaten“. Der geheime Schlüssel erscheint nur einmal. Lass die Seite offen, bis er hier eingetragen ist.
+Switch object storage on, then make keys, mostly under access keys or S3 credentials. The secret key shows only once. Best take another company or city than your server's.
+  Schalte dort den Objektspeicher ein und lege Schlüssel an, meist unter Zugriffsschlüssel oder S3-Zugangsdaten. Der geheime Schlüssel wird nur einmal gezeigt. Nimm am besten eine andere Firma oder Stadt als die deines Servers.
 
 Address (Endpoint)
   Adresse (Endpoint)
@@ -148,8 +151,8 @@ Secret key
 like a password
   wie ein Passwort
 
-At the company you rent the storage from, or in the settings of your own storage device.
-  Bei der Firma, bei der du den Speicher mietest, oder in den Einstellungen eures eigenen Speichergeräts.
+Get these where you rent the storage
+  Hol dir das dort, wo du den Speicher mietest
 
 Storage box
   Storage Box
@@ -160,8 +163,8 @@ Backup space
 SSH access
   SSH-Zugang
 
-Open the storage there. Its page names the server and the user. Allow access with SFTP or SSH, also from outside. If you can add a second user with a folder of its own, take that one: then the backups see nothing else.
-  Öffne dort den Speicher. Auf seiner Seite stehen Server und Benutzername. Erlaube den Zugriff über SFTP oder SSH, auch von außen. Kannst du einen zweiten Benutzer mit eigenem Ordner hinzufügen, nimm diesen: Dann sehen die Backups sonst nichts.
+Open the storage there. Its page names the server and the user. Allow SFTP or SSH from outside. Best make a second user with a folder of its own: then the backups see nothing else.
+  Öffne dort den Speicher. Auf seiner Seite stehen Server und Benutzer. Erlaube SFTP oder SSH von außen. Lege am besten einen zweiten Benutzer mit eigenem Ordner an, dann sehen die Backups nichts anderes.
 
 Host
   Server
@@ -184,17 +187,17 @@ the one of this user, not of your account there
 22, unless the page names another
   22, wenn dort kein anderer steht
 
-Lend a mailbox to send from
-  Über ein vorhandenes Postfach verschicken
+Send through your mailbox
+  Über dein Postfach verschicken
 
-Invites, new passwords and warnings go out by mail. The platform sends them through a mailbox you have, like a mail program does.
-  Einladungen, neue Passwörter und Warnungen gehen per Mail raus. Die Plattform verschickt sie über ein Postfach, das du schon hast, wie ein Mailprogramm.
+Invites and warnings go out through a mailbox you have.
+  Einladungen und Warnungen gehen über ein Postfach raus, das du schon hast.
 
 You hand over each invite yourself, and warnings stay in the console.
   Du gibst jede Einladung selbst weiter, und Warnungen stehen nur in der Console.
 
-Where your mail is today.
-  Dort, wo deine Mails heute liegen.
+Get these where your mail is today
+  Hol dir das dort, wo deine Mails heute liegen
 
 Outgoing server
   Postausgangsserver
@@ -205,8 +208,8 @@ Mail program settings
 App password
   App-Passwort
 
-Look for the settings for mail programs such as Outlook or Thunderbird. You need those of the outgoing server. If you sign in there with a second step, make an app password and take that instead of your own.
-  Suche nach den Einstellungen für Mailprogramme wie Outlook oder Thunderbird. Du brauchst die des Postausgangsservers. Meldest du dich dort mit einem zweiten Schritt an, erstelle ein App-Passwort und nimm es statt deines eigenen.
+Look for the settings for Outlook or Thunderbird and take those of the outgoing server. With a second step at sign-in, make an app password and use that.
+  Such die Einstellungen für Outlook oder Thunderbird und nimm die für den Postausgang. Meldest du dich dort mit zweitem Faktor an, lege ein App-Passwort an und nimm das.
 
 looks like smtp.example.com
   sieht aus wie smtp.example.com
@@ -226,14 +229,14 @@ of the mailbox, or an app password
 Get a key for the AI
   Einen Schlüssel für die KI holen
 
-The agents think with an AI model of a provider you choose. The key lets them in, and you pay the provider for what they use.
-  Die Agenten denken mit dem KI-Modell eines Anbieters, den du auswählst. Der Schlüssel gibt ihnen Zugang, und du bezahlst dem Anbieter, was sie verbrauchen.
+The key connects the agents to an AI provider. You pay there for what they use.
+  Der Schlüssel verbindet die Agenten mit einem KI-Anbieter. Du zahlst dort, was sie verbrauchen.
 
 The platform runs, but no agent answers.
   Die Plattform läuft, aber kein Agent antwortet.
 
-At the AI provider, in the part for developers. That is mostly another page than the chat, and a chat subscription does not count there.
-  Beim KI-Anbieter, im Bereich für Entwickler. Meist ist das eine andere Seite als der Chat, und ein Abo für den Chat gilt dort nicht.
+Get it in the AI provider's area for developers
+  Hol ihn dir im Entwicklerbereich des KI-Anbieters
 
 API keys
   API-Schlüssel
@@ -244,8 +247,8 @@ Developer platform
 Console
   Console
 
-Add some credit first, under billing. Then make a key under API keys. It shows only once, so copy it right away.
-  Lade zuerst Guthaben auf, unter „Billing“. Erstelle dann einen Schlüssel unter „API Keys“. Er erscheint nur einmal, kopiere ihn also gleich.
+Add credit under billing, then make a key under API keys. It shows only once. A chat subscription does not count here.
+  Lade unter Abrechnung Guthaben auf und lege dann unter API-Schlüssel einen Schlüssel an. Er wird nur einmal gezeigt. Ein Chat-Abo zählt hier nicht.
 
 Key
   Schlüssel

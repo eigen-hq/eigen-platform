@@ -15,7 +15,7 @@
   import { menu as keys } from "@cell/ui/keyboard";
   import Icon from "../../lib/ui/Icon.svelte";
   import Copy from "../guide/Copy.svelte";
-  import Way from "./Way.svelte";
+  import Way, { PICTURED } from "./Way.svelte";
 
   let { step, name = "", onstate, onclose }: { step: StepName; /** The domain it is about, where it is not the platform's own. */ name?: string; onstate?: (s: Step) => void; onclose?: () => void } = $props();
 
@@ -44,6 +44,10 @@
   let shown = $state(false), info = $state(false), more = $state(false);
   let tries = $state(0);
   let copied = $state<"" | "ai" | "other">("");
+  // Of several, one after the other.
+  let pick = $state<number>();
+  const at = $derived(pick ?? Math.max(0, s?.entries?.findIndex((e) => e.state !== "done") ?? 0));
+  $effect(() => (void s?.entries?.filter((e) => e.state === "done").length, (pick = undefined)));
   const wide = (e: Entry) => e.fields.some((f) => f.value.length > 60);
   async function take(what: "ai" | "other") {
     more = false;
@@ -59,7 +63,7 @@
 {#if failed}<Failure error={failed} onretry={page.run} />
 {:else if s}
   <div class="els">
-    {#if step === "reverse-dns" && s.asks}<Way address={s.entries?.[0]?.fields[0]?.value ?? ""} now={s.asks.now?.join(", ") ?? ""} should={s.asks.should} {done} {tries} label={s.says ?? s.why} />{/if}
+    {#if PICTURED.includes(step)}<Way {s} {done} {tries} />{/if}
     {#if !done}<p class="why">{s.why}</p>{/if}
 
     {#if done}<div class="state good"><Notice>{s.says}</Notice>{#if !shown}<button type="button" class="lk" onclick={() => (shown = true)}>Details</button>{/if}{#if onclose}<button type="button" class="b p" onclick={onclose}>Next</button>{/if}</div>{/if}
@@ -70,13 +74,15 @@
           <h3>{s.where}{#if s.keeper}<small>probably {s.keeper}</small>{/if}</h3>
           <button type="button" class="i" class:on={info} aria-expanded={info} aria-label="Where do I find it?" title="Where do I find it?" onclick={() => (info = !info)}><Icon name="help" size={18} /></button>
         </header>
-        {#if s.entries?.length}
-          {#each s.entries as e}
+        {#if s.entries?.length && !s.state}
+          <table><tbody>{#each s.entries as e}<tr><th>{e.for}</th><td>{e.fields[0]?.value}</td><td><Copy value={e.fields[1]?.value ?? ""} /></td></tr>{/each}</tbody></table>
+        {:else if s.entries?.length}
+          {#each s.entries as e, i}
             <div class="ent" class:set={e.state === "done"}>
-              {#if e.for}<h4>{#if e.state === "done"}<Icon name="check" size={14} />{/if}{e.for}</h4>{/if}
-              {#if e.state !== "done" || s.entries.length === 1}
+              {#if s.entries.length > 1}<button type="button" class="nx" aria-expanded={i === at} onclick={() => (pick = i)}><i>{#if e.state === "done"}<Icon name="check" size={13} />{:else}{i + 1}{/if}</i>{e.for}</button>{/if}
+              {#if i === at}
                 <div class="fs" class:wide={wide(e)}>
-                  {#each e.fields as f}<div class="f" class:long={f.value.length > 32}><Copy box brief label={f.label} value={f.value} />{#if f.whole && info}<small>With the domain: <Copy value={f.whole} /></small>{/if}</div>{/each}
+                  {#each e.fields as f}<div class="f" class:mid={f.value.length > 12} class:long={f.value.length > 24}><Copy box brief label={f.label} value={f.value} />{#if f.whole && info}<small>With the domain: <Copy value={f.whole} /></small>{/if}</div>{/each}
                 </div>
                 {#if e.now?.length && !s.asks}<p class="hint">There now: <code>{e.now.join(", ")}</code></p>{/if}
                 {#if e.note}<p class="hint">{e.note}</p>{/if}
@@ -127,7 +133,6 @@
   }
   p,
   h3,
-  h4,
   dl,
   dd {
     margin: 0;
@@ -141,7 +146,7 @@
   }
   .do {
     display: grid;
-    gap: var(--s4);
+    gap: var(--s3);
     padding: var(--s4);
     border-radius: var(--r-lg);
     background: var(--raised);
@@ -239,27 +244,82 @@
     display: grid;
     gap: 8px;
   }
-  h4 {
+  .nx {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mute);
+    font: inherit;
     font-size: var(--t-sm);
+    text-align: left;
+    cursor: pointer;
+  }
+  .nx:hover,
+  .nx[aria-expanded="true"] {
+    color: var(--ink);
+  }
+  .nx[aria-expanded="true"] {
     font-weight: 600;
   }
-  .set h4 {
-    color: var(--mute);
-    font-weight: 500;
+  .nx i {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--ink) 8%, transparent);
+    font-size: var(--t-cap);
+    font-style: normal;
   }
-  .set h4 :global(svg) {
+  .nx[aria-expanded="true"] i {
+    background: var(--ink);
+    color: var(--surface);
+  }
+  .set .nx i {
+    background: color-mix(in oklab, var(--ok) 18%, transparent);
     color: var(--ok);
   }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--t-sm);
+  }
+  th,
+  td {
+    padding: 8px 8px 8px 0;
+    border-top: 1px solid var(--line);
+    text-align: left;
+    vertical-align: middle;
+  }
+  tr:first-child > * {
+    border-top: 0;
+  }
+  th {
+    font-weight: 500;
+  }
+  td {
+    white-space: nowrap;
+  }
+  td:last-child {
+    padding-right: 0;
+    text-align: right;
+  }
   .fs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
+  .f {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+  }
   .long {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
   }
   .f small {
     display: block;
@@ -345,8 +405,8 @@
     min-height: 420px;
   }
   @container els (max-width: 460px) {
-    .fs {
-      grid-template-columns: minmax(0, 1fr);
+    .mid {
+      flex-basis: 100%;
     }
     footer {
       flex-direction: column;

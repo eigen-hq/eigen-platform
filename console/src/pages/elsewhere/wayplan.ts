@@ -4,6 +4,8 @@
 import { seen, spotOf } from "../../ds/viz/view";
 
 export type Way = { k: number; /** The ground of the server; that of who gets it is as wide and deeper: the mail lands there. */ a: number; b: number; deep: number; tile: number; from: number; stop: number; to: number; mid: number; high: number };
+/** What is on its way: a mail, the page somebody opens, or a backup. */
+export const MAIL = 0, PAGE = 1, BOX = 2;
 export const UP = 14, APP = 16, PANE = 62;
 
 export function wayAt(wide: number): Way {

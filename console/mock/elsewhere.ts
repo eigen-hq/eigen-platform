@@ -34,10 +34,10 @@ export function elsewhere(c: Cell, step: string, name: string | null): Step {
   switch (step) {
     case "address": {
       const full = name ?? `*.${domain}`;
-      if (name) Object.assign(s, { title: `Lead ${name} to your server`, why: "A browser only knows the name. The internet has to tell it which server that is, like a phone book tells a number.", without: "The app cannot be opened under this name." });
+      if (name) Object.assign(s, { title: `Connect ${name} to your server`, without: "The app cannot be opened under this name." });
       s.keeper = "nameserver-hosting.com";
       all([entry("A", full, "203.0.113.7", domain)]);
-      s.says = done ? "It is there." : "Not there yet.";
+      s.says = done ? "It is there." : "Waiting for the entry.";
       s.asks = { who: "A browser", question: `Where is ${full.replace("*.", "console.")}?`, should: "203.0.113.7" };
       break;
     }
@@ -51,7 +51,7 @@ export function elsewhere(c: Cell, step: string, name: string | null): Step {
         entry("A", host, at, d, { for: "The address of the mail server", state: "done" }),
         entry("MX", d, `10 ${host}`, d, { for: "Where mail to you goes (MX)", note: "Enter this one last. From then on, mail to you arrives here and no longer at your mail provider." }),
       ]);
-      s.says = done ? "They are all there." : "Something else is there.";
+      s.says = done ? "They are all there." : "Waiting for the entries.";
       break;
     }
     case "reverse-dns": {
@@ -67,7 +67,7 @@ export function elsewhere(c: Cell, step: string, name: string | null): Step {
     case "mail-port":
       s.keeper = "serverhost.net";
       all([{ for: "Outgoing mail", fields: [{ label: "Protocol", value: "TCP" }, { label: "Port", value: "25" }, { label: "Server", value: at }], state: "missing" }]);
-      s.says = done ? "Your server reaches other mail servers." : "I tried another mail server and did not get through. The port is most likely still closed.";
+      s.says = done ? "Port 25 is open." : "Waiting for port 25.";
       break;
     case "ports":
       s.keeper = "serverhost.net";
