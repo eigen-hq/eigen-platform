@@ -159,7 +159,7 @@
 {#snippet raw()}
   <div class="raw">
     {#each s.rules?.lines ?? [] as l}<p>{l.text}</p>{#if l.raw?.length}<pre>{l.raw.join("\n")}</pre>{/if}{/each}
-    <p>{s.rules?.order}</p>
+    <p>A block always wins. After it, the rule for the most exact path decides.</p>
   </div>
 {/snippet}
 
@@ -195,7 +195,7 @@
       lines={[
         { key: "test", icon: "user", name: "Test access", is: "pick who, from where", body: test },
         { key: "in", icon: "login", name: "What it lets through", is: inn.length ? plural(inn.length, "rule") : "No rules of its own", body: lets },
-        { key: "out", icon: "out", name: "Where it goes itself", is: out.length ? plural(out.length, "rule") : s.online ? "To the internet, as it needs" : "Nowhere outside the cell", body: goes },
+        { key: "out", icon: "out", name: "Where it goes itself", is: out.length ? plural(out.length, "rule") : s.online ? "Anywhere" : "Nowhere outside the cell", body: goes },
         web && !s.attack && { key: "much", icon: "shield", name: "If it gets too much", is: "switched off", body: flood },
         { key: "raw", icon: "tools", name: "As the cell holds it", body: raw },
       ]}

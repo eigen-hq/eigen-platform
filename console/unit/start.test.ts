@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { appBadge } from "../src/lib/home.ts";
 import { nights } from "../src/lib/nights.ts";
-import { calmly, downs, inOrder, lasted, sinceWhen, tiles, waits, wishes, type Data } from "../src/pages/start.ts";
+import { atOnce, calmly, downs, inOrder, lasted, sinceWhen, tiles, together, waits, wishes, type Data } from "../src/pages/start.ts";
 
 const DAY = 864e5;
 const now = Date.parse("2026-12-14T12:00:00Z");
@@ -108,6 +108,23 @@ test("what stops the company soon comes before what an app would like to know, a
   const i = (id: string, kind: string, priority?: number) => ({ id, kind, priority }) as never;
   const cards = inOrder([w("cut/wiki"), w("storage", true), w("setup/mail")], [i("urgent", "app", 1), i("change", "change"), i("hr", "app", 5)]);
   assert.deepEqual(cards.map((c) => c.key), ["cut/wiki", "urgent", "change", "storage", "hr", "setup/mail"]);
+});
+
+test("the list has one row for what belongs together, and one press only where its headline says all (E-1835)", () => {
+  const w = (key: string, apps?: string[]) => ({ key, w: { key, apps } }) as never;
+  const alert = (key: string, app: string) => ({ key, i: { id: key, kind: "alert", app } }) as never;
+  const rows = (cards: never[], alone?: (k: { key: string }) => boolean) => together(cards, alone).map((r) => [r.card.key, r.also.map((k) => k.key)]);
+  // What the apps brought leads, whichever came first, and takes the alarms of each of them.
+  assert.deepEqual(rows([alert("a", "habits"), alert("b", "polls"), w("cut", ["habits", "polls"]), alert("c", "habits"), alert("d", "wiki")]), [["cut", ["a", "b", "c"]], ["d", []]]);
+  assert.deepEqual(rows([w("x"), w("y"), alert("a", "wiki"), alert("b", "wiki")]), [["x", []], ["y", []], ["a", ["b"]]]);
+  // An answered one keeps its own row, which says what became of it.
+  assert.deepEqual(rows([w("cut", ["habits"]), alert("a", "habits")], (k) => k.key === "a"), [["cut", []], ["a", []]]);
+
+  const answers = [{ answer: "yes" }, { answer: "no" }, { answer: "malicious" }] as never;
+  const i = (kind: string, more = {}) => ({ kind, ...more }) as never;
+  assert.deepEqual([atOnce(i("change"), answers, true)?.answer, atOnce(i("change"), answers, false), atOnce(i("alert"), answers, false)?.answer, atOnce(i("question"), answers, false)], ["yes", undefined, "malicious", undefined]);
+  // What takes something for good, sends a text or runs several steps is read first.
+  for (const more of [{ means: "Its data goes for good." }, { text: "Dear Ms Berger" }, { with: [{}] }, { does: [{}] }]) assert.equal(atOnce(i("proposal", more), answers, false), undefined);
 });
 
 const outage = (id: string, target: string, startedAt: string, endedAt?: string) => ({ id, action: "noticeOutage", targets: [target], startedAt, endedAt }) as never;

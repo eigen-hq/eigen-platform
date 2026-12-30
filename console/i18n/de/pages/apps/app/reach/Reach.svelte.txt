@@ -70,6 +70,9 @@ Only to some servers
 Never to somewhere
   Nie zu bestimmten Zielen
 
+A block always wins. After it, the rule for the most exact path decides.
+  Ein Verbot gewinnt immer. Danach entscheidet die Regel für den genauesten Pfad.
+
 Access rules
   Zugriffsregeln
 
@@ -136,8 +139,8 @@ No rules of its own
 Where it goes itself
   Wohin sie sich verbindet
 
-To the internet, as it needs
-  Ins Internet, soweit sie es braucht
+Anywhere
+  Überallhin
 
 Nowhere outside the cell
   Nur innerhalb der Plattform

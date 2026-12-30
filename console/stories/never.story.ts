@@ -119,11 +119,22 @@ story("D2", async ({ must, as, browser, undo }) => {
     tasks.push(name);
   }
   for (const t of tasks) await expect.poll(async () => (await ask<{ phase: string }>(page, "GET", `/v0/tasks/${t}`)).phase, { timeout: 40_000 }).toBe("Succeeded");
+  // The list of all that waits says each in a headline: a press on it shows the whole.
+  const listed = async (title: string) => {
+    const list = page.getByRole("dialog"), it = list.getByRole("group", { name: title });
+    for (const group of await list.locator("h3 > button[aria-expanded=false]").all()) await group.click();
+    for (const row of await list.locator("li .open").all()) {
+      if (await it.isVisible()) break;
+      await row.click();
+    }
+    return it;
+  };
   const card = async (title: string) => {
+    if (await page.getByRole("dialog").isVisible()) return listed(title);
     const it = page.locator("main").getByRole("group", { name: title });
     if (!(await it.isVisible())) {
       await page.getByRole("button", { name: /^See all \d+/ }).click();
-      await page.getByRole("dialog").getByRole("button", { name: title }).click();
+      return listed(title);
     }
     return it;
   };

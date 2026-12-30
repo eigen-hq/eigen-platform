@@ -205,6 +205,54 @@ See all {waiting} ›
 {Word(putOff)} {putOff === 1 ? "waits" : "wait"} for later ›
   {putOff === 1 ? "Eine Sache wartet" : `${Word(putOff)} Sachen warten`} auf später ›
 
+And {word(i.does.length - STEPS)} more ›
+  Und {word(i.does.length - STEPS)} weitere ›
+
+Answer
+  Antworten
+
+Connect an AI
+  KI verbinden
+
+Open {i.appTitle}
+  {i.appTitle} öffnen
+
+View
+  Ansehen
+
+Look and decide
+  Ansehen und entscheiden
+
+Decide how it comes back
+  Entscheiden, wie sie zurückkommt
+
+Show me how
+  Zeig mir, wie
+
+Later
+  Später
+
+All right, it waits. I bring it up again tomorrow at eight.
+  Alles klar, es wartet. Morgen um acht komme ich darauf zurück.
+
+Declined. Nothing changes.
+  Abgelehnt. Es bleibt, wie es ist.
+
+${named(c, title(c.app))}: done.
+  ${named(c, title(c.app))}: erledigt.
+
+${named(c, title(c.app))} did not work, so it stays as it was.
+  ${named(c, title(c.app))} hat nicht geklappt. Es bleibt, wie es war.
+
+${named(c, title(c.app))}: on its way.
+  ${named(c, title(c.app))}: läuft.
+
+Done.
+  Erledigt.
+
+Undo
+  Rückgängig
+
 Your answer
   Deine Antwort
 
@@ -232,56 +280,8 @@ Done
 just now
   gerade eben
 
-All right, it waits. I bring it up again tomorrow at eight.
-  Alles klar, es wartet. Morgen um acht komme ich darauf zurück.
-
-Declined. Nothing changes.
-  Abgelehnt. Es bleibt, wie es ist.
-
-${named(c, title(c.app))}: done.
-  ${named(c, title(c.app))}: erledigt.
-
-${named(c, title(c.app))} did not work, so it stays as it was.
-  ${named(c, title(c.app))} hat nicht geklappt. Es bleibt, wie es war.
-
-${named(c, title(c.app))}: on its way.
-  ${named(c, title(c.app))}: läuft.
-
-Done.
-  Erledigt.
-
-Undo
-  Rückgängig
-
 Next
   Weiter
-
-And {word(i.does.length - STEPS)} more ›
-  Und {word(i.does.length - STEPS)} weitere ›
-
-Answer
-  Antworten
-
-Connect an AI
-  KI verbinden
-
-Open {i.appTitle}
-  {i.appTitle} öffnen
-
-View
-  Ansehen
-
-Look and decide
-  Ansehen und entscheiden
-
-Decide how it comes back
-  Entscheiden, wie sie zurückkommt
-
-Show me how
-  Zeig mir, wie
-
-Later
-  Später
 
 What would you like to do?
   Was möchtest du tun?

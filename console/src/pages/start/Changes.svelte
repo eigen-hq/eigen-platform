@@ -168,7 +168,7 @@
       bulk.length > 1 && {
         key: `bulk/${bulk.map((c) => c.name).join()}`,
         say: `${Word(bulk.length)} updates wait for the same approval.`,
-        why: `${new Intl.ListFormat("en").format(bulk.map((c) => title(c.app)))}. Each backs up first and goes back by itself if the app does not come up.`,
+        why: `${new Intl.ListFormat("en").format(bulk.map((c) => title(c.app)))}. If one does not work, its old version comes back.`,
         yes: bulk.length === 2 ? "Approve both" : `Approve all ${word(bulk.length)}`,
         run: async () => {
           const list = [...bulk];

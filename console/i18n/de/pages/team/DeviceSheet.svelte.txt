@@ -10,8 +10,8 @@ Nothing to do. It could not tell everything about itself.
 Company apps are closed on this computer. They open again by themselves within a minute once this is done:
   Firmen-Apps sind auf diesem Computer geschlossen. Sobald das hier erledigt ist, öffnen sie sich innerhalb einer Minute von selbst wieder:
 
-Company apps stay open on it until ${day(d.closes)}. To keep them open after that:
-  Firmen-Apps bleiben darauf bis zum ${day(d.closes)} offen. Damit das danach so bleibt:
+Company apps close on ${day(d.closes)}.
+  Firmen-Apps schließen am ${day(d.closes)}.
 
 All is well: encrypted, up to date and with room left.
   Alles gut: verschlüsselt, aktuell und mit freiem Platz.

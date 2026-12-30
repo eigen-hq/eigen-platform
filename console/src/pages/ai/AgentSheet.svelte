@@ -69,7 +69,7 @@
   const lessons = $derived((learning.offers ?? []).filter((o) => o.agent === agent.name));
 
   const powersOf = $derived(POWERS.map((p) => mode(agent, p)).filter(Boolean));
-  const may = $derived(`${powersOf.filter((m) => m === "alone").length} by itself, ${powersOf.filter((m) => m === "asks").length} ask you`);
+  const may = $derived(`${powersOf.filter((m) => m === "alone").length} by itself, ${powersOf.filter((m) => m === "asks").length} ask`);
 
   let shown = $state("");
 

@@ -1,8 +1,8 @@
 ${cap(agent.name)} agent
   Agent ${cap(agent.name)}
 
-${powersOf.filter((m) => m === "alone").length} by itself, ${powersOf.filter((m) => m === "asks").length} ask you
-  ${powersOf.filter((m) => m === "alone").length} von selbst, ${powersOf.filter((m) => m === "asks").length} mit Nachfrage
+${powersOf.filter((m) => m === "alone").length} by itself, ${powersOf.filter((m) => m === "asks").length} ask
+  ${powersOf.filter((m) => m === "alone").length} von selbst, ${powersOf.filter((m) => m === "asks").length} fragen
 
 ${agent.paused ? "resuming" : "pausing"} the ${title}
   das ${agent.paused ? "Fortsetzen" : "Pausieren"} von ${title}

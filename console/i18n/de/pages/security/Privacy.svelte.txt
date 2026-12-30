@@ -103,8 +103,8 @@ Your record is written, ${Word(questions.length).toLowerCase()} answers are miss
 Your record is complete.
   Dein Verzeichnis ist vollständig.
 
-What your company does with people's data. I keep it up to date.
-  Was deine Firma mit den Daten von Personen macht. Ich halte es aktuell.
+I keep your record up to date.
+  Ich halte dein Verzeichnis aktuell.
 
 Data protection
   Datenschutz
@@ -115,8 +115,8 @@ Only you know this
 {questions.length - 1} more after this
   danach noch {questions.length - 1}
 
-{unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` and ${unknown.length - 5} more` : ""}. I write down what each is for, you change what is wrong.
-  {unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` und ${unknown.length - 5} weitere` : ""}. Ich schreibe auf, wofür jede da ist, du änderst, was nicht stimmt.
+{unknown.slice(0, 3).map(nameOf).join(", ")}{unknown.length > 3 ? ` and ${unknown.length - 3} more` : ""}. I write it down, you correct it.
+  {unknown.slice(0, 3).map(nameOf).join(", ")}{unknown.length > 3 ? ` und ${unknown.length - 3} weitere` : ""}. Ich schreibe es auf, du korrigierst es.
 
 Please find out what these apps are for and whose data they hold, and put it into our record of processing: ${unknown.map(nameOf).join(", ")}.
   Finde bitte heraus, wofür diese Apps da sind und wessen Daten darin liegen, und trage es in unser Verzeichnis der Verarbeitungen ein: ${unknown.map(nameOf).join(", ")}.
