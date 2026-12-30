@@ -12,6 +12,7 @@
   import { ROLES } from "../../lib/team";
   import { edgeToday, first, head, layers, names, signInsSaid, Word, type Key } from "../../lib/layers";
   import { logoKeys, mark } from "../../lib/logos";
+  import AlertSheet from "../malware/Alert.svelte";
   import { MALWARE } from "../../lib/malware";
   import { gaps, settingsOf, was } from "../../lib/protections";
   import { headline as alertLine, needsYou, verdictLine, type Alert } from "../../lib/sensor";
@@ -447,17 +448,7 @@
   </Sheet>
 {/if}
 
-{#if seen}
-  {@const a = seen}
-  <Sheet title="What stood out in {a.title}" icon="eye" onclose={() => (seen = null)}>
-    <p class="says lead">{alertLine(a)}</p>
-    <p class="says"><b>What it did.</b> {a.text.did}</p>
-    <p class="says"><b>Why it matters.</b> {a.text.why}</p>
-    <p class="says"><b>{verdictLine(a)}.</b>{a.reason ? ` ${plain(a.reason)}` : ""}</p>
-    <Tech cells={[["Program", a.program], ["Seen", `${plural(a.count, "time")}, last ${ago(a.lastAt)}`], ...(a.connection ? [["Connection", a.connection] as [string, string]] : []), ...(a.file ? [["File", a.file] as [string, string]] : [])]} />
-    {#if admin}<p class="says"><a class="lk" href="{MALWARE}/{encodeURIComponent(a.name)}" onclick={() => (seen = null)}>Decide in Malware protection ›</a></p>{/if}
-  </Sheet>
-{/if}
+{#if seen}<AlertSheet name={seen.name} allowed={sensor?.allowed.find((x) => x.app === seen!.app)?.rules} {admin} onclose={() => (seen = null)} onchange={() => load()} />{/if}
 
 {#snippet layerPart()}{#if shown}
               {#key shown.key}

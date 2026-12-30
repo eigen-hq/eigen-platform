@@ -4,7 +4,7 @@
   // without the lid it still runs, so it is awake.
   import { critter } from "./critter";
 
-  let { seed, lid = true, tone = "", size = 84 }: { seed: string; lid?: boolean; tone?: "" | "need" | "agent"; size?: number } = $props();
+  let { seed, lid = true, tone = "", size = 84, empty = false }: { seed: string; lid?: boolean; tone?: "" | "need" | "agent"; size?: number; /** Something else is put into it. */ empty?: boolean } = $props();
 
   const X = 50;
   const y = $derived(lid ? 81 : 70);
@@ -12,11 +12,11 @@
 
 <svg class="jar {tone}" class:off={!lid} viewBox="0 0 100 116" width={size} height={size * 1.16} aria-hidden="true">
   <path class="glass" d="M22 22V26C22 33 11 34 11 45V99A12 12 0 0 0 23 111H77A12 12 0 0 0 89 99V45C89 34 78 33 78 26V22" />
-  <g class="who">
+  {#if !empty}<g class="who">
     <path class="body" d={critter(seed, X, y, 21)} />
     {#if lid}<path class="eye" d="M{X - 10} {y}q3.5 4 7 0M{X + 3} {y}q3.5 4 7 0" />
     {:else}<path class="eye open" d="M{X - 6} {y - 3}v6M{X + 6} {y - 3}v6" />{/if}
-  </g>
+  </g>{/if}
   <path class="shine" d="M21 52V82" />
   <rect class="lid" x="18" y="8" width="64" height="13" rx="4" />
 </svg>

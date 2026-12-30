@@ -61,9 +61,6 @@ Within the budget so far
 ${host(x)} refuses us.
   ${host(x)} lehnt uns ab.
 
-Add credit there
-  Dort Guthaben aufladen
-
 Enter a new key
   Neuen Schlüssel eintragen
 

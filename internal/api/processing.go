@@ -303,14 +303,26 @@ func (s *Server) processing(ctx context.Context) (*processingView, error) {
 		own("devices", "Computers", "So the company's data on computers is safe", "Staff with a computer", "Whose computer it is, its system, and whether it is safe", "As long as the computer belongs to the company", backup...)
 	}
 
-	// How it is protected.
+	// How it is protected. What holds says so in its name; what does not is
+	// named after the thing to look at.
+	held := map[string]string{
+		"changes":         "Every change can be traced",
+		"audit":           "Every action is recorded",
+		"backups":         "Backups checked by restoring them",
+		"access":          "Second factor on, no unused accounts",
+		"patches":         "Updates come by themselves",
+		"vulnerabilities": "Known gaps closed where a fix exists",
+	}
 	v.Measures = append(v.Measures,
-		processingMeasure{Title: "On the way", Says: "Pages, apps and mail between servers that can do it are reached over encrypted connections only."},
-		processingMeasure{Title: "Apart from each other", Says: "Each app runs in a space of its own and reaches only what it needs."},
-		processingMeasure{Title: "Outside the cell", Says: "Backups are encrypted before they leave."})
+		processingMeasure{Title: "Encrypted on the way", Says: "Pages, apps and mail between servers that can do it are reached over encrypted connections only."},
+		processingMeasure{Title: "Each app kept apart", Says: "Each app runs in a space of its own and reaches only what it needs."},
+		processingMeasure{Title: "Backups encrypted", Says: "Backups are encrypted before they leave."})
 	if proof != nil {
 		for _, x := range proof.Sections {
 			m := processingMeasure{Title: x.Title, Says: x.Says, Fix: len(x.Gaps)}
+			if t := held[x.Key]; t != "" && len(x.Gaps) == 0 {
+				m.Title = t
+			}
 			if len(x.Gaps) > 0 {
 				m.Page = x.Gaps[0].Page
 			}

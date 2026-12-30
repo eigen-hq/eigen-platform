@@ -72,6 +72,7 @@ If the cell is lost, your emergency sheet restores it from the target. If the ta
 
 - **The new target did not pass**: the cell could not use the target, so nothing changed, and the line under it says why. Usually a wrong key or secret, a folder that does not exist, a key that may not make a folder or may only read, a wrong port (SFTP usually answers on 22, some storage boxes on 23), or a firewall. Fix it and press **Check and use** again.
 - **check failed** on the target in use, and the top of Backups says so, with **Open the target**: the cell can no longer reach it, for example because a key expired, the bucket was deleted or the target is full. The line under it says which of these it is and what to do. Fix it at the target; the cell checks again within 10 minutes.
+- The page says that another cell goes on with these backups: the cell came back on another server from its emergency sheet, and this server was switched on again. It only reads the backups now, so the two never mix. End this cell if nobody needs it any more (Guide: Stop or delete the cell). To go on here instead, switch the other server off, then press **I have room elsewhere** here and enter the same storage again.
 - An SMB address is refused: SMB is not safe over the internet, so the cell takes only an address in your private network.
 
 ## Details

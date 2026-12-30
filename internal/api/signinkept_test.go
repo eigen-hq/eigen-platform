@@ -337,7 +337,7 @@ func TestAdminMadePastThePlatform(t *testing.T) {
 	at := k.clock.Add(-26 * time.Hour)
 	k.fake.adminMade = map[string]*keycloak.AdminChange{"id-bob": {ID: "e1", At: at, Kind: keycloak.AdminJoined, User: "bob", Key: true}}
 	got := k.told(5)
-	if strings.Count(got, "Did you know?") != 1 || !strings.Contains(got, "|Did you know? Bob Miller is a new admin, added by somebody with the platform's own key|") || !strings.Contains(got, at.Format(cell.Stamp)) || strings.Contains(got, "bob@example.org") {
+	if strings.Count(got, "Did you know?") != 1 || !strings.Contains(got, "|Did you know? Bob Miller is a new admin, added by somebody with the platform's own key|") || !strings.Contains(got, at.Format(cell.Stamp)) || strings.Contains(got, "bob@example.org") || !strings.Contains(got, "https://console.example.org/team/bob") {
 		t.Fatalf("told:\n%s", got)
 	}
 

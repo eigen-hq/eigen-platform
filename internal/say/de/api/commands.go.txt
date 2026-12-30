@@ -37,12 +37,6 @@ Name the CLI's own file (it starts with #!), such as /var/www/html/occ.
 Or run the interpreter with the script and its help as a command, which an admin approves.
   =
 
-What it says it does is too long to read at a glance
-  =
-
-A card has room for 120 characters
-  =
-
 Say it shorter, such as "See who has an account".
   =
 

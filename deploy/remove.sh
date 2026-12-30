@@ -392,6 +392,15 @@ remove_wipe() {
     exit 1' _ "$1" "$2"
 }
 
+# remove_holds <folder> says who writes to a folder of the storage whose
+# rclone configuration is on stdin: ours, other, or nothing where it cannot be
+# read (E-1785).
+# shellcheck disable=SC2016 # it runs in the pod
+remove_holds() {
+  remove_kube exec -i deployment/backup-gateway -c rclone --request-timeout=150s -- sh -c '
+    cat >/tmp/held.conf; RCLONE_CONFIG=/tmp/held.conf HOLD_ROOT=$1 sh /proxy/hold' _ "$1" 2>/dev/null
+}
+
 # remove_answers <domain> tells whether a cell answers at its address.
 remove_answers() {
   local _
@@ -469,6 +478,20 @@ for key, value in data.items():
     remove_loud
     return 1
   fi
+  # Or it is off for now: the folder says who writes to it (E-1785).
+  case $(remove_holds "$root" <<<"$conf") in
+    ours) ;;
+    other)
+      REMOVE_CODE=elsewhere REMOVE_WHY="another cell goes on with these backups"
+      remove_loud
+      return 1
+      ;;
+    *)
+      REMOVE_CODE=storage REMOVE_WHY="the storage does not say whether another cell goes on with these backups"
+      remove_loud
+      return 1
+      ;;
+  esac
   REMOVE_CODE=storage
   REMOVE_WHY=$({
     remove_wipe "target:$root/apps" "target:$root" <<<"$conf" || exit 1
@@ -480,6 +503,12 @@ for key, value in data.items():
     done < <(sort -u <<<"$list"$'\n'"$found")
     while read -r name at; do
       [ -n "$name" ] || continue
+      # A cell that came back from this copy goes on in it.
+      case $(remove_secret backup-places "$name.conf" | remove_holds "$at") in
+        ours) ;;
+        other) continue ;;
+        *) echo "the copy $name does not say whether another cell goes on in it" >&2; exit 1 ;;
+      esac
       for folder in "$at/apps" "$at.removed"; do
         remove_secret backup-places "$name.conf" | remove_wipe "target:$folder" "target:$at" || exit 1
       done
@@ -790,6 +819,6 @@ remove_main() {
 remove_script() {
   printf '#!/usr/bin/env bash\n# Takes the cell off this machine (E-615, E-1430), written by node.sh.\nset -uo pipefail\n'
   declare -f remove_processes remove_stop remove_paths remove_kept remove_found remove_lines remove_purgeable remove_mounts remove_orphan_mount remove_leftovers remove_role remove_files \
-    remove_settle remove_run remove_last remove_domain remove_kube remove_secret remove_note remove_where remove_sheet remove_key remove_noted remove_told remove_wipe remove_answers remove_elsewhere remove_exports remove_backups remove_quiet remove_loud remove_resume remove_joined remove_ask remove_json remove_quoted remove_main
+    remove_settle remove_run remove_last remove_domain remove_kube remove_secret remove_note remove_where remove_sheet remove_key remove_noted remove_told remove_wipe remove_holds remove_answers remove_elsewhere remove_exports remove_backups remove_quiet remove_loud remove_resume remove_joined remove_ask remove_json remove_quoted remove_main
   printf 'remove_main "$@"\n'
 }

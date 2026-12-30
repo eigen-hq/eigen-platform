@@ -26,14 +26,14 @@
   import Advice from "./Advice.svelte";
   import With from "./With.svelte";
   import Asked from "./Asked.svelte";
-  import Exactly from "./Exactly.svelte";
   import Blocks from "./Blocks.svelte";
   import AppIcon from "../AppIcon.svelte";
   import Changed from "./Changed.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { onlyOwn, running, type Followed } from "./follow.svelte";
   import ProposedChange from "./ProposedChange.svelte";
-  import { credentialLabel, onlyStep, proposalName, shownValue, stepExactly, stepKind, stepSays, stepText, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
+  import { credentialLabel, onlyStep, proposalName, shownValue, stepExactly, stepSays, stepText, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
+  import Details from "../page/Details.svelte";
   import CallRule from "./CallRule.svelte";
   import type { components } from "../../lib/api/schema";
   import { asks } from "../../shell/nav";
@@ -136,6 +136,17 @@
       learn = {};
     });
   const stepApp = (st: PlanStep) => f.title(st.call?.app ?? st.tool?.app ?? "");
+  // Steps in one app stand under its icon, so none says its name again (E-1833).
+  const summary = $derived(typeof t.proposal?.values.summary === "string" ? t.proposal.values.summary : "");
+  const headOf = (p: Proposal) => (summary && summary.length <= 120 ? summary : proposalName(p));
+  // Whether an admin may still say here what runs without asking from now on.
+  const offers = (p: Proposal) => admin && !closed && !p.sent && !p.ended;
+  // An app that asks by itself says so with its question.
+  const asksEach = (p: Proposal, st: PlanStep) => !!st.offer?.never && offers(p) && !st.tool?.asks;
+  const inOne = $derived.by(() => {
+    const apps = new Set((t.proposal ? planSteps(t.proposal) : []).map((st) => st.call?.app ?? st.tool?.app ?? st.command?.app ?? ""));
+    return apps.size === 1 ? [...apps][0]! : "";
+  });
   // A model the agent proposes to run in the cell: where its copies fit now (E-281).
   let room = $state<{ step: number; room: components["schemas"]["ModelRoom"] } | null>(null);
   $effect(() => {
@@ -203,13 +214,11 @@
 {/snippet}
 
 {#snippet offer(p: Proposal, st: PlanStep, i: number)}
-  {#if st.offer && admin && !closed && !p.sent && !p.ended}
+  <!-- It stays on the card: one who never saw it did not pass it over. -->
+  {#if st.offer && !st.offer.never && offers(p)}
     {@const k = `${p.step}/${i + 1}`}
     {@const first = st.offer.open ?? []}
-    {#if st.offer.never}
-      <!-- An app that asks by itself says so with its question. -->
-      {#if !st.tool?.asks}<small class="pw">Asks you each time: {st.offer.never}.</small>{/if}
-    {:else if st.offer.by}
+    {#if st.offer.by}
       {#if learn[`${p.step}/${st.offer.by}`]?.on}<small class="pw">The rule under step {st.offer.by} covers this one too.</small>{/if}
     {:else}
       <CallRule
@@ -270,28 +279,25 @@
       {#if one.means}<p class="mn">{localTimes(one.means)}</p>{/if}
       <With values={one.with} />
     {:else}
-      <div class="tk-ch"><Icon name={call ? "globe" : p.operation === "setCellModel" ? "spark" : p.operation === "runPlan" ? "team" : "key"} size={15} /><b>{proposalName(p)}</b></div>
+      <div class="tk-ch one">{#if inOne}<AppIcon title={f.title(inOne)} size={22} />{:else}<Icon name={call ? "globe" : p.operation === "setCellModel" ? "spark" : p.operation === "runPlan" ? "team" : "key"} size={15} />{/if}<b>{@render words(headOf(p))}</b></div>
     {/if}
     {#if p.operation === "runPlan"}
-      {#if typeof p.values.summary === "string" && p.values.summary}<p class="why">{@render words(p.values.summary)}</p>{/if}
       {#if one}
-        {#if one.why}<p class="why">{@render words(one.why)}</p>{/if}
+        {#if one.why || summary}<p class="why">{@render words(one.why || summary)}</p>{/if}
         {#if stepText(one)}<Asked text={stepText(one)} />{/if}
-        <Exactly text={stepExactly(one)} />
         {@render offer(p, one, 0)}
       {:else}
+        {#if summary && headOf(p) !== summary}<p class="why">{@render words(summary)}</p>{/if}
         <ol class="tk-plan">
           {#each planSteps(p) as st, i (i)}
             <li>
-              <span>{@render words(stepSays(st))}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.means}<span class="mn">{localTimes(st.means)}</span>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}
+              <span>{@render words(inOne && stepSays(st).startsWith(`${f.title(inOne)}: `) ? stepSays(st).slice(f.title(inOne).length + 2) : stepSays(st))}</span>{#if st.means}<span class="mn">{localTimes(st.means)}</span>{/if}
               {#if stepText(st)}<Asked text={stepText(st)} />{/if}
               <With values={st.with} />
-              <Exactly text={stepExactly(st)} />
               {@render offer(p, st, i)}
             </li>
           {/each}
         </ol>
-        {#if !p.ended}<p class="cap">The steps run in this order, as you, and stop at the first that fails.</p>{/if}
       {/if}
     {:else}
       <dl class="tk-dl">
@@ -339,6 +345,20 @@
       </div>
     {/if}
     {@render failure(key)}
+    {#if p.operation === "runPlan" && planSteps(p).some((st) => stepExactly(st) || asksEach(p, st) || (!one && st.why))}
+      <Details>
+        <ol class="tk-plan deep" class:single={!!one}>
+          {#each planSteps(p) as st, i (i)}
+            <li>
+              {#if !one}<span>{@render words(st.why || stepSays(st))}</span>{/if}
+              {#if stepExactly(st)}<pre>{stepExactly(st)}</pre>{/if}
+              {#if asksEach(p, st)}<small class="pw">Asks you each time: {st.offer!.never}.</small>{/if}
+            </li>
+          {/each}
+        </ol>
+        {#if !p.ended && !one}<p class="cap">The steps run in this order, as you, and stop at the first that fails.</p>{/if}
+      </Details>
+    {/if}
   </div>
 {/if}
 
