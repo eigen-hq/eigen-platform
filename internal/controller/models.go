@@ -450,6 +450,15 @@ const (
 // (E-1664). Every model that is not retired takes this much.
 const answerRoom = 32_000
 
+func longAnswers(models []any) []any {
+	for _, m := range models {
+		if m := m.(map[string]any); m["provider"] == "anthropic" {
+			m["defaults"] = map[string]any{"max_tokens": answerRoom}
+		}
+	}
+	return models
+}
+
 // An OpenAI-compatible server is reached through Chat Completions alone,
 // which every such server has (E-447): the gateway's openAI provider turns
 // the Anthropic Messages API into the Responses API, which llama.cpp
@@ -851,14 +860,9 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, mark 
 		models = append(models, map[string]any{"name": mark, "provider": "openAI", "params": map[string]any{"baseUrl": nowhere},
 			"authorization": map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("apiKey.account == %q", cell.PlatformAccount)}}}})
 	}
-	for _, m := range models {
-		if m := m.(map[string]any); m["provider"] == "anthropic" {
-			m["defaults"] = map[string]any{"max_tokens": answerRoom}
-		}
-	}
 	llm := map[string]any{
 		"port":     3000,
-		"models":   models,
+		"models":   longAnswers(models),
 		"policies": policies,
 	}
 	// The cell's models, failing over in the providers' order; one
