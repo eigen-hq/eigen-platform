@@ -107,7 +107,7 @@ function apps(d: Data, markOf: MarkOf): TileModel {
   const n = (s: AppState) => st.filter((x) => x === s).length;
   const say = calls(d.apps);
   const running = d.apps.filter((a, i) => isUp(a) && !st[i]).length;
-  const parts = [`${running} running`, n("sleep") && `${n("sleep")} paused`, n("upd") && `${n("upd")} updating`, n("new") && `${n("new")} being set up`, n("work") && `${n("work")} being repaired`, n("need") && `${n("need")} ${n("need") === 1 ? "needs" : "need"} you`].filter(Boolean);
+  const parts = [`${running} running`, n("sleep") && `${n("sleep")} paused`, n("upd") && `${n("upd")} updating`, n("new") && `${n("new")} being set up`, n("work") && `${n("work")} being repaired`, n("need") && `${n("need")} ${n("need") === 1 ? "needs" : "need"} a look`].filter(Boolean);
   const working = n("work") || n("new");
   // What wants a look comes first; the rest keeps its order, and a last tile counts what did not fit.
   const lie = d.apps.map((a, i) => ({ a, s: st[i]! })).sort((x, y) => Number(y.s === "need" || y.s === "work") - Number(x.s === "need" || x.s === "work"));

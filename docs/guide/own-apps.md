@@ -32,7 +32,7 @@ Result: the cell installs the app and checks that it answers on its address.
 - When the company already has an app for the same job, the page says so. It is a hint; go on if you want both (Guide: See what your apps do).
 - An app whose Compose file brings a ClamAV uses the cell's malware scanner instead (Guide: Keep malware out of files and mail).
 - Before it builds or installs anything, the cell checks the app's packages against its list of malicious ones. A find stops the deploy, and the agent can replace the package (Guide: Deal with a malicious package).
-- The deploy page shows the install as a journey, with the app at the step it is in now. Press a step to see what went in and what came out. You can cancel a deploy until it is ready. All installs stand on one line at `https://console.{{domain}}/deploys`.
+- The deploy page shows the install as a journey, with the app at the step it is in now. Press a step to see what went in and what came out. You can cancel a deploy until it is ready. All installs are at `https://console.{{domain}}/deploys`: each app on its way is a box that fills as it comes along, and beside it stands what waits for you.
 - A copy of an open-source app with changes of your own keeps them over the project's new versions (Guide: Run your own version of an app).
 - To update the app, run the deploy again or press **Update from source** on the app's page (Guide: Keep apps up to date).
 

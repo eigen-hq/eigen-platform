@@ -452,7 +452,7 @@
     {:else}
       {@const theirs = PAGES[section] && whose(section)}
       {#if theirs}
-        <div class="notice"><Mascot mood="neutral" size={48} /><h1>This page is for {theirs.length === 1 ? "the cell's admins" : "admins and auditors"}.</h1><p>{roles[role]?.not ?? ""} <a class="lk" href="/">Back to the start</a></p></div>
+        <div class="notice"><Mascot mood="neutral" size={48} /><h1>This page is for {theirs.length === 1 ? "the cell's admins" : "admins and auditors"}.</h1><p>{section === "/evidence" && role === "auditor" ? "An admin makes the evidence for you: one file with its proof, for the period you name." : (roles[role]?.not ?? "")} <a class="lk" href="/">Back to the start</a></p></div>
       {:else}
         <div class="notice"><Mascot mood="worry" size={48} /><h1>Nothing lives here.</h1><p>This address leads nowhere I know. <a class="lk" href="/">Back to the start</a></p></div>
       {/if}

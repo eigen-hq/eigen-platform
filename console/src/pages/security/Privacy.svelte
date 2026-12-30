@@ -185,7 +185,7 @@
   <Waiting title="Putting your record together" />
 {:else}
   <Head
-    title={running ? (running === 1 ? "Data may have got out. One case needs you." : `Data may have got out. ${Word(running)} cases need you.`) : questions.length ? (questions.length === 1 ? "Your record is written, one answer is missing." : `Your record is written, ${Word(questions.length).toLowerCase()} answers are missing.`) : "Your record is complete."}
+    title={running ? (!admin ? (running === 1 ? "Data may have got out. One case is open." : `Data may have got out. ${Word(running)} cases are open.`) : running === 1 ? "Data may have got out. One case needs you." : `Data may have got out. ${Word(running)} cases need you.`) : questions.length ? (questions.length === 1 ? "Your record is written, one answer is missing." : `Your record is written, ${Word(questions.length).toLowerCase()} answers are missing.`) : "Your record is complete."}
     sub="What your company does with people's data. I keep it up to date."
     dot={running ? "bad" : questions.length ? "warn" : ""}
     about="Data protection"

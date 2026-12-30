@@ -3,7 +3,7 @@
   // browser. Three choices first (light or dark, how lively, which look),
   // every knob of the look one click deeper. Each change shows at once on
   // the console behind the panel; there is nothing to save.
-  import { LOOKS } from "./look.svelte";
+  import { LEVEL, LOOKS } from "./look.svelte";
   import { backCloses } from "../ds/back";
   import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
@@ -81,7 +81,7 @@
       {#each LEVELS as l (l.level)}
         <button aria-pressed={theme.level === l.level} class:on={theme.level === l.level} onclick={() => theme.setLevel(l.level)}>
           <span class="glow" style="--k:{[0, 0.5, 1][l.level]}" aria-hidden="true"></span>
-          <b>{l.name}</b><small>{l.says}</small>
+          <b>{LEVEL[l.level]}</b><small>{l.says}</small>
         </button>
       {/each}
     </div>

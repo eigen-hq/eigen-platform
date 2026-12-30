@@ -1,4 +1,4 @@
-Name it
+Needs a name
   Braucht einen Namen
 
 Waits for memory
@@ -12,6 +12,21 @@ Install?
 
 Needs a value
   Braucht einen Wert
+
+See what was found
+  Fund ansehen
+
+Name it
+  Benennen
+
+Answer
+  Antworten
+
+Look and install
+  Ansehen und installieren
+
+Enter it
+  Eintragen
 
 Run ${titled(nameOf(out))} for the company?
   ${titled(nameOf(out))} für die ganze Firma?
@@ -70,8 +85,14 @@ What did not work this week?
 Can you run an app we built?
   Kannst du eine App betreiben, die wir gebaut haben?
 
-Where each install is
-  Wo jede Installation steht
+On the way
+  Unterwegs
+
+${titled(nameOf(d))}: ${says(d)}, step ${step(d).n} of ${step(d).of}
+  ${titled(nameOf(d))}: ${says(d)}, Schritt ${step(d).n} von ${step(d).of}
+
+step ${step(d).n} of ${step(d).of}
+  Schritt ${step(d).n} von ${step(d).of}
 
 You say what
   Du sagst, was du brauchst
@@ -106,15 +127,6 @@ I only come to you when something is yours to decide.
 Shall I set something up?
   Soll ich etwas einrichten?
 
-Did not work
-  Fehlgeschlagen
-
-[plural] install
-  Installation|Installationen
-
-{broke.length - 4} more ›
-  {broke.length - 4} weitere ›
-
 Arrived
   Angekommen
 
@@ -123,3 +135,12 @@ app runs
 
 apps run
   Apps laufen
+
+Did not work
+  Fehlgeschlagen
+
+[plural] install
+  Installation|Installationen
+
+{broke.length - 4} more ›
+  {broke.length - 4} weitere ›

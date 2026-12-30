@@ -76,6 +76,12 @@ putting the record together
 Putting your record together
   Ich stelle dein Verzeichnis zusammen
 
+Data may have got out. One case is open.
+  Vielleicht eine Datenpanne. Ein Fall ist offen.
+
+Data may have got out. ${Word(running)} cases are open.
+  Vielleicht Datenpannen. ${Word(running)} Fälle sind offen.
+
 Data may have got out. One case needs you.
   Vielleicht eine Datenpanne. Ein Fall braucht dich.
 

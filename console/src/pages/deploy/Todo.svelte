@@ -100,6 +100,7 @@
   }
   .tq h2 {
     display: block;
+    margin: 0;
     font-size: var(--t-title);
     font-weight: 600;
     letter-spacing: var(--tr-s);
@@ -151,6 +152,7 @@
   @container sec (max-width: 480px) {
     .tq {
       grid-template-columns: 44px minmax(0, 1fr);
+      align-items: start;
     }
     .tm {
       grid-column: 2;

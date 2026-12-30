@@ -218,3 +218,9 @@ Do not send
 
 Do not send it
   Nicht senden
+
+The build of tally failed. Its install step could not find package left-pad-ui 9.0.0 on npm. Fix the version in package.json, push it, then try again.
+  Das Bauen von Tally ist fehlgeschlagen: Das Paket left-pad-ui 9.0.0 gibt es auf npm nicht. Trag in package.json eine Version ein, die es gibt, lade die Änderung hoch und versuch es noch einmal.
+
+Access key of your Unsplash account, for the pictures on the board
+  Zugangsschlüssel deines Unsplash-Kontos, für die Bilder auf dem Board

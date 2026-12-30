@@ -1,10 +1,10 @@
 <script lang="ts">
-  // Every install at once (E-410): one line from where apps come from to
-  // where they run, and each app standing at the station it is at. What
-  // waits for a person carries the red mark. Under it what did not work,
-  // each with its way on, and what arrived lately.
+  // Every install at once (E-410, E-1827): the apps on their way as boxes,
+  // each filled as far as it has come, and beside them what waits for a
+  // person, each with the button that takes it on. Under it what arrived
+  // lately and what did not work.
   import { api, must } from "../../lib/api/client";
-  import { ended, failure, focus, made, outside, PHASES, phases, startable, type Deploy, type PhaseKey } from "../../lib/deploy";
+  import { ended, failure, focus, made, outside, phases, startable, type Deploy } from "../../lib/deploy";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { upToDate } from "../../lib/visit.svelte";
   import { itemPath } from "../../lib/route";
@@ -12,19 +12,24 @@
   import { ago } from "../../lib/time";
   import { lower } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
-  import AppIcon, { type AppState } from "../../ds/AppIcon.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import type { IconName } from "@cell/ui/icons";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import Wires from "../../ds/viz/Wires.svelte";
+  import Diorama from "../../ds/viz/Diorama.svelte";
+  import Lines from "../../ds/viz/Lines.svelte";
+  import { groundOf } from "../../ds/viz/tile";
+  import { seen } from "../../ds/viz/view";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
   import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
+  import Need from "../../ds/page/Need.svelte";
+  import Row from "../../ds/page/Row.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
+  import { PLATE, yard } from "./crateplan";
   import { titled, WORDS } from "./words";
   import Fence from "../../ds/page/Fence.svelte";
 
@@ -46,19 +51,21 @@
   const nameOf = (d: Deploy) => d.start?.name ?? d.proposedName ?? d.name;
   const logoOf = (d: Deploy) => mark([...logoKeys({ name: nameOf(d) }), d.input.kind === "image" && d.input.url ? imageKey(d.input.url) : "", d.input.catalog ?? ""].filter(Boolean));
   const waits = (d: Deploy) => !ended(d) && (!!d.malware?.open || startable(d) || d.stage === "WaitingForYou" || d.stage === "WaitingForApproval");
-  const says = (d: Deploy) => (d.malware?.open ? "Stopped" : startable(d) ? "Name it" : d.waitsFor === "no-room" ? "Waits for memory" : d.asks?.length ? "Asks to reach out" : d.stage === "WaitingForApproval" ? "Install?" : d.stage === "WaitingForYou" ? (d.credentials.some((c) => !c.set && !c.optional) ? "Needs a value" : "Asks you") : (WORDS[d.stage] ?? d.stage));
+  const says = (d: Deploy) => (d.malware?.open ? "Stopped" : startable(d) ? "Needs a name" : d.waitsFor === "no-room" ? "Waits for memory" : d.asks?.length ? "Asks to reach out" : d.stage === "WaitingForApproval" ? "Install?" : d.stage === "WaitingForYou" ? (d.credentials.some((c) => !c.set && !c.optional) ? "Needs a value" : "Asks you") : (WORDS[d.stage] ?? d.stage));
 
-  const STATIONS: { key: PhaseKey; icon: IconName }[] = [
-    { key: "read", icon: "cloud" },
-    { key: "understand", icon: "search" },
-    { key: "prepare", icon: "tools" },
-    { key: "install", icon: "lock" },
-    { key: "check", icon: "eye" },
-  ];
-  const line = $derived(
-    STATIONS.map((st) => ({ ...st, title: PHASES.find((p) => p.key === st.key)!.title, apps: moving.filter((d) => { const k = focus(phases(d)).key; return k === st.key || (k === "try" && st.key === "prepare"); }).sort((a, b) => Number(waits(b)) - Number(waits(a)) || b.createdAt.localeCompare(a.createdAt)) })),
-  );
-  const need = $derived(moving.filter(waits));
+  /** The button that takes one on: what it asks for, as a verb. */
+  const does = (d: Deploy) => (d.malware?.open ? "See what was found" : startable(d) ? "Name it" : d.asks?.length ? "Answer" : d.stage === "WaitingForApproval" ? "Look and install" : d.credentials.some((c) => !c.set && !c.optional) ? "Enter it" : "Answer");
+
+  /** How far it has come: the step it is at, of how many until it runs. */
+  const step = (d: Deploy) => {
+    const all = phases(d).filter((p) => p.key !== "run"), at = Math.max(0, all.findIndex((p) => p.key === focus(phases(d)).key));
+    return { n: at + 1, of: all.length, full: (at + 0.5) / all.length };
+  };
+  const going = $derived(moving.filter((d) => !waits(d)).toSorted((a, b) => step(b).full - step(a).full || a.createdAt.localeCompare(b.createdAt)));
+  let wide = $state(0), hot = $state("");
+  const place = $derived(wide && going.length ? yard(going.map((d) => ({ key: d.name, full: step(d).full })), wide - 34) : undefined);
+  const high = $derived(place ? Math.ceil(seen(place.a, place.b, PLATE + place.crates[0]!.h * 0.8).h) + 44 : 0);
+  const need = $derived(moving.filter(waits).toSorted((a, b) => Number(!!b.malware?.open) - Number(!!a.malware?.open) || b.createdAt.localeCompare(a.createdAt)));
   const broke = $derived((all ?? []).filter((d, i) => d.stage === "Failed" && !(all ?? []).slice(0, i).some((x) => nameOf(x) === nameOf(d))));
   const there = $derived((all ?? []).filter((d, i) => d.stage === "Ready" && (all ?? []).findIndex((x) => x.stage === "Ready" && nameOf(x) === nameOf(d)) === i));
   let more = $state(false);
@@ -93,7 +100,6 @@
     ];
   });
   const head = $derived(need.length ? `${plural(need.length, "install")} ${need.length === 1 ? "needs" : "need"} you.` : moving.length ? `${plural(moving.length, "app is", "apps are")} on the way.` : all && !all.length ? "No app was set up yet." : "Nothing is on its way.");
-  const tile = (d: Deploy): AppState => (waits(d) ? "ask" : "upd");
 </script>
 
 {#if failed && !all}
@@ -105,33 +111,26 @@
   <Head title={head} />
   <Front>
     {#snippet side()}{#if all}
+      {#if need.length}
+        <Need fits={5}>
+          {#each need as d (d.name)}
+            <Row title={titled(nameOf(d))} note={says(d)}>{#snippet lead()}<AppIcon title={titled(nameOf(d))} mark={logoOf(d)} size={32} />{/snippet}{#snippet trail()}<a class="b s" href={itemPath("/deploys", d.name)}>{does(d)}</a>{/snippet}</Row>
+          {/each}
+        </Need>
+      {/if}
       <Offers {offers} about="Installs" />
     {/if}{/snippet}
     {#snippet asks()}{#if all}
       {#if all.length}<AskBand title="Something stuck?" placeholder="Which install?" about="Installs" deeds={[{ icon: "plus", label: "New app", href: "/catalog" }]} suggest={["Why does an install take so long?", "What did not work this week?"]} />
       {:else}<AskBand title="Not sure what you need?" placeholder="What does your company do?" about="Installs" suggest={["We need shared files and calendars", "Can you run an app we built?"]} />{/if}
     {/if}{/snippet}
-    {#if moving.length}
-      <section class="dsec wide" aria-label="Where each install is"><Fence>
-        <div class="pic">
-        <Wires wires={line.map((st, i) => ({ from: st.key, to: line[i + 1]?.key ?? "end", state: line.slice(i + 1).some((x) => x.apps.length) ? "works" : "rest" }))} />
-        <ol class="line">
-          {#each line as st (st.key)}
-            <li class:empty={!st.apps.length}>
-              <ul>
-                {#each st.apps as d (d.name)}
-                  <li class:go={!waits(d)}>
-                    <a href={itemPath("/deploys", d.name)} aria-label="{titled(nameOf(d))}: {says(d)}"><AppIcon title={titled(nameOf(d))} mark={logoOf(d)} state={tile(d)} size={52} /><span><b>{titled(nameOf(d))}</b>{" "}<small class:need={waits(d)}>{says(d)}</small></span></a>
-                  </li>
-                {/each}
-              </ul>
-              <span class="st" data-at={st.key} class:on={st.apps.length} class:live={st.apps.some((d) => !waits(d))}><Icon name={st.icon} size={18} /></span><em>{st.title}</em>
-            </li>
-          {/each}
-          <li class="end"><ul></ul><span class="st" data-at="end"><Icon name="globe" size={18} /></span><em>Running</em></li>
-        </ol>
+    {#if going.length}
+      <Section icon="cloud" title="On the way" statement={plural(going.length, "app")} wide main>
+        <div class="pic" bind:clientWidth={wide}>
+          {#if place}<Diorama label={going.map((d) => `${titled(nameOf(d))}: ${says(d)}, step ${step(d).n} of ${step(d).of}`).join("; ")} {high} data={{ yard: place, tints: going.map((d) => groundOf(titled(nameOf(d)), logoOf(d))) }} load={() => import("./crates")} tops={going.map((d) => ({ key: d.name, size: Math.round(place.crates[0]!.r * 2), mark: logoOf(d), title: titled(nameOf(d)) }))} bind:hot onpick={(k) => onnavigate(itemPath("/deploys", k))} />{/if}
+          <Lines items={going.map((d) => ({ key: d.name, title: titled(nameOf(d)), mark: logoOf(d), note: `step ${step(d).n} of ${step(d).of}`, value: says(d) }))} bind:hot onpick={(k) => onnavigate(itemPath("/deploys", k))} />
         </div>
-      </Fence></section>
+      </Section>
     {:else if !all.length}
       <First
         stops={[
@@ -144,27 +143,27 @@
         title="Which app shall I set up?"
         why="I only come to you when something is yours to decide."
       ><a class="b p" href="/catalog">Find an app</a></First>
-    {:else}
+    {:else if !need.length && !there.length}
       <section class="dsec wide calm"><Fence><Mascot mood="happy" size={64} ring /><b>Shall I set something up?</b><a class="b p" href="/catalog">New app</a></Fence></section>
+    {/if}
+    {#if there.length}
+      <Section icon="check" title="Arrived" statement={plural(there.length, "app runs", "apps run")} wide>
+        <div class="ok">
+          {#each there.slice(0, 12) as d (d.name)}
+            <a href={itemPath("/deploys", d.name)}><AppIcon title={titled(nameOf(d))} mark={logoOf(d)} size={52} /><b>{titled(nameOf(d))}</b><small>{ago(d.history.at(-1)?.at ?? d.createdAt)}</small></a>
+          {/each}
+        </div>
+      </Section>
     {/if}
   </Front>
   <div class="dgrid" class:first={!all.length}>
     {#if broke.length}
-      <Section icon="warn" title="Did not work" statement={plural(broke.length, "install")}>
+      <Section icon="warn" title="Did not work" statement={plural(broke.length, "install")} wide>
         <div class="bad">
           {#each broke.slice(0, more ? undefined : 4) as d (d.name)}
             <a href={itemPath("/deploys", d.name)}><AppIcon title={titled(nameOf(d))} mark={logoOf(d)} size={40} /><span><b>{titled(nameOf(d))}</b><small>{failure(d, phases(d).find((p) => p.state === "failed"))}</small></span><time datetime={d.createdAt}>{ago(d.createdAt)}</time></a>
           {/each}
           {#if broke.length > 4 && !more}<button type="button" class="lk" onclick={() => (more = true)}>{broke.length - 4} more ›</button>{/if}
-        </div>
-      </Section>
-    {/if}
-    {#if there.length}
-      <Section icon="check" title="Arrived" statement={plural(there.length, "app runs", "apps run")} wide={!broke.length}>
-        <div class="ok">
-          {#each there.slice(0, 12) as d (d.name)}
-            <a href={itemPath("/deploys", d.name)}><AppIcon title={titled(nameOf(d))} mark={logoOf(d)} size={52} /><b>{titled(nameOf(d))}</b><small>{ago(d.history.at(-1)?.at ?? d.createdAt)}</small></a>
-          {/each}
         </div>
       </Section>
     {/if}
@@ -177,46 +176,12 @@
     margin-top: var(--s8);
   }
   .pic {
-    position: relative;
-  }
-  .line {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .line > li {
-    position: relative;
-    display: grid;
-    grid-template-rows: 1fr auto auto;
-    justify-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  ul {
-    display: grid;
-    align-content: end;
-    gap: 18px;
-    margin: 0 0 var(--s3);
-    padding: 0;
-    list-style: none;
+    margin-top: var(--s2);
   }
   a {
     color: inherit;
     text-decoration: none;
     outline: 0;
-  }
-  .line a {
-    display: grid;
-    justify-items: center;
-    gap: 8px;
-    min-width: 0;
-    text-align: center;
-    transition: translate var(--d1) var(--ease);
-  }
-  .line a:hover {
-    translate: 0 -3px;
   }
   a:focus-visible {
     outline: 2px solid var(--ink);
@@ -231,45 +196,6 @@
   small {
     display: block;
     font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .line a b {
-    display: block;
-  }
-  small.need {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .go small {
-    font-weight: 600;
-    background: var(--grad-ink);
-    background-clip: text;
-    color: transparent;
-  }
-  .st {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: var(--bg-page);
-    color: var(--mute);
-  }
-  .st.on {
-    background: var(--ink);
-    color: var(--bg-page);
-  }
-  .st.live {
-    border: 2.5px solid transparent;
-    color: var(--ink);
-    background:
-      linear-gradient(var(--bg-page), var(--bg-page)) padding-box,
-      conic-gradient(from var(--ang) in oklch, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1)) border-box;
-  }
-  em {
-    font-style: normal;
-    font-size: var(--t-cap);
-    line-height: 1.4;
     color: var(--mute);
   }
   .calm {
@@ -287,7 +213,8 @@
   }
   .bad {
     display: grid;
-    gap: 4px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 4px var(--s6);
   }
   .bad a {
     display: grid;
@@ -327,50 +254,5 @@
   }
   .ok b {
     margin-top: 4px;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .st.live {
-      animation: ang 2.6s linear infinite;
-    }
-  }
-  /* Narrow: the line runs down the side, the apps stand beside it. */
-  @container sec (max-width: 620px) {
-    .line {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .line > li {
-      grid-template-rows: auto;
-      grid-template-columns: 42px minmax(0, 1fr);
-      justify-items: start;
-      gap: 0 14px;
-      padding-bottom: var(--s5);
-    }
-    .line > .end {
-      padding-bottom: 0;
-    }
-    .line > li > .st {
-      grid-area: 1 / 1;
-    }
-    .line > li > em {
-      grid-area: 1 / 2;
-      align-self: center;
-      font-size: var(--t-sm);
-    }
-    .line > li > ul {
-      grid-area: 2 / 2;
-      width: 100%;
-      margin: 0;
-      gap: 12px;
-    }
-    .line > li > ul:empty {
-      display: none;
-    }
-    .line a {
-      grid-template-columns: 52px minmax(0, 1fr);
-      justify-items: start;
-      align-items: center;
-      gap: 12px;
-      text-align: left;
-    }
   }
 </style>
