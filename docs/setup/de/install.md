@@ -35,12 +35,22 @@ Du wirst nach deiner Domain gefragt. Tippe `cloud.example.com` und drücke Enter
 
 Am Ende steht ein Link. Öffne ihn und [richte alles ein](first-day.md).
 
-Steht das bei dir auf Englisch, ist dein Terminal auf Englisch eingestellt. Der Ablauf ist derselbe.
-
-Fehlt der DNS-Eintrag noch, zeigt ihn der Befehl und wartet bis zu einer Stunde darauf. Mit `?` erklärt er ihn. Manche Anbieter hängen deine Domain selbst an, dann ist der Name nur `*.cloud`.
-
 > [!WARNING]
 > Wer den Link zuerst öffnet, verwaltet deine Installation. Gib ihn nicht weiter. Er gilt 7 Tage.
+
+<details>
+<summary>Der DNS-Eintrag fehlt noch</summary>
+
+Der Befehl zeigt ihn und wartet bis zu einer Stunde darauf. Mit `?` erklärt er ihn. Manche Anbieter hängen deine Domain selbst an, dann ist der Name nur `*.cloud`.
+
+</details>
+
+<details>
+<summary>Bei mir steht alles auf Englisch</summary>
+
+Dein Terminal ist auf Englisch eingestellt. Der Ablauf ist derselbe.
+
+</details>
 
 ## Es ist stehen geblieben
 
