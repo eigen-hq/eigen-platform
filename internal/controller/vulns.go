@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -40,10 +41,12 @@ type VulnChecker struct {
 	Report func(ctx context.Context, tag string) (*vulns.Report, error)
 	SBOM   func(ctx context.Context, tag string) (bool, error)
 
-	reports map[string]*vulns.Report // by digest: what the registry holds
-	sboms   map[string]bool          // by digest, once one is there
-	checked map[string]string        // by app UID: what its status says
-	busy    bool                     // a Job runs
+	// reports are what the registry holds, by digest. Between two passes they
+	// are without the holes, as MalwareChecker.lists.
+	reports map[string]*vulns.Report
+	sboms   map[string]bool   // by digest, once one is there
+	checked map[string]string // by app UID: what its status says
+	busy    bool              // a Job runs
 	// failed holds, by digest, the size of the smallest scan that failed
 	// with the image in it: the next takes half as many, so one image a
 	// scan cannot finish holds back no other.
@@ -226,6 +229,8 @@ func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 		return err
 	}
 	var errs []error
+	seen := map[string]bool{}
+	defer c.letGo(seen)
 	scan := []string{}
 	for i := range apps.Items {
 		app := &apps.Items[i]
@@ -244,6 +249,7 @@ func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 				reports[ref] = vulns.Report{Unread: "the machine does not say which image it runs"}
 				continue
 			}
+			seen[hex] = true
 			rep, need, err := c.state(ctx, hex, st.Database)
 			if err != nil {
 				errs = append(errs, err)
@@ -274,6 +280,10 @@ func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 		if !whole || c.checked[string(app.UID)] == key {
 			continue
 		}
+		if err := c.withHoles(ctx, reports); err != nil {
+			errs = append(errs, err)
+			continue
+		}
 		base := app.DeepCopy()
 		app.Status.Vulnerabilities = vulnCheck(reports, update)
 		if err := c.Client.Status().Patch(ctx, app, client.MergeFrom(base)); err != nil {
@@ -296,6 +306,37 @@ func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 		errs = append(errs, c.startScan(ctx, scan[:end]))
 	}
 	return errors.Join(errs...)
+}
+
+// withHoles reads the reports again that an earlier pass read and let go of.
+func (c *VulnChecker) withHoles(ctx context.Context, reports map[string]vulns.Report) error {
+	for ref, r := range reports {
+		hex := hexOf(ref)
+		if hex == "" || r.Unread != "" || r.Found != nil {
+			continue
+		}
+		rep, err := c.report(ctx, hex)
+		if err != nil {
+			return err
+		}
+		if rep == nil {
+			delete(c.reports, hex)
+			return fmt.Errorf("the vulnerability report of %s is gone", ref)
+		}
+		reports[ref], c.reports[hex] = *rep, rep
+	}
+	return nil
+}
+
+// letGo keeps of the reports of the images seen when they were made, and
+// nothing of the others.
+func (c *VulnChecker) letGo(seen map[string]bool) {
+	maps.DeleteFunc(c.reports, func(hex string, r *vulns.Report) bool {
+		c.reports[hex] = &vulns.Report{Database: r.Database, Scanned: r.Scanned, OS: r.OS, Unread: r.Unread}
+		// Why a scan failed stands nowhere else.
+		return !seen[hex] && r.Unread == ""
+	})
+	maps.DeleteFunc(c.sboms, func(hex string, _ bool) bool { return !seen[hex] })
 }
 
 // state is what the registry holds of the image with digest hex: its

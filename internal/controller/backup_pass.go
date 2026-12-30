@@ -161,6 +161,9 @@ func (p *backupPass) ended(ctx context.Context) (ctrl.Result, error) {
 	if err := p.release(ctx); err != nil {
 		return ctrl.Result{}, err
 	}
+	if err := p.tidy(ctx); err != nil {
+		return ctrl.Result{}, err
+	}
 	owes, err := undoLater(ctx, p, p.Exec, p.b.Spec.App, &p.b.Status.Hooks, p.now(), func() error { return p.Status().Update(ctx, p.b) })
 	if err != nil {
 		return ctrl.Result{}, err
@@ -173,6 +176,22 @@ func (p *backupPass) ended(ctx context.Context) (ctrl.Result, error) {
 		res = lookAgain(res)
 	}
 	return res, err
+}
+
+// tidy removes the Job of a backup that is complete: all it said is in the
+// backup's record, and its log in the log store. A few hundred of them, each
+// with its pod, are read again with every look at the cell's pods (E-1782).
+// A Job that failed stays for whoever looks into it.
+func (p *backupPass) tidy(ctx context.Context) error {
+	if p.b.Status.Phase != cellv1.RunCompleted {
+		return nil
+	}
+	var job batchv1.Job
+	err := p.Get(ctx, client.ObjectKey{Namespace: Namespace(p.b.Spec.App), Name: jobName("backup", p.b.Name)}, &job)
+	if err != nil || job.Labels[labelRun] != string(p.b.UID) || job.Status.CompletionTime == nil || job.DeletionTimestamp != nil {
+		return client.IgnoreNotFound(err)
+	}
+	return client.IgnoreNotFound(p.Delete(ctx, &job, client.PropagationPolicy(metav1.DeletePropagationBackground)))
 }
 
 // load finds the backup's app and target.
