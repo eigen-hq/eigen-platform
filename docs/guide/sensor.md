@@ -15,9 +15,9 @@ An app can be taken over while it runs: through a hole in its code, a stolen pas
 
 The sensor disconnects an app at once when it mines a cryptocurrency, hands a command line to a network connection, or reads the system's password file. A web server that answers its visitors on the app's own port is not one of these. Nobody opens a cut-off app any more, and it reaches nothing outside its own database and files. The cell takes a backup when the app has backups; its data is untouched. You get one mail, and the overview says "<App> is disconnected from the network" with what it did.
 
-1. Open the app and press **See what it did and decide**. You see the command line or the file, the address it connected to, why that matters, and what Ops found.
-2. If Ops found it malicious: **Restore a backup** from before it started, update the app, or remove it. Change the passwords and keys it held.
-3. If it was a false alarm, the mail says so at the top: press **Let it run again**. If the app does this for its work, press **Allow it for good** instead.
+1. Open the app and press **See what it did and decide**. Under **Details** you see the command line or the file, the address it connected to, why that matters, and what Ops found.
+2. If Ops found it malicious: **Restore a backup** from before it started. An app without backups: press **Have it repaired**, and Ops works on it. Or remove the app. Change the passwords and keys it held.
+3. If it was a false alarm, the mail says so at the top: press **Let it run again**. If the app does this for its work, open **Details** and press **Allow it for good** instead.
 
 Result: people open the app again at its address. Who decided and when stays in its changes. A case under data protection, with its 72 hours, opens only when Ops does not find the app harmless, or has not judged it after ten minutes.
 

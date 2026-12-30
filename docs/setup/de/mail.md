@@ -9,7 +9,7 @@ Nur für Postfächer wie `anna@example.com` auf dem eigenen Server. Unsicher? La
 
 <!-- picture: reverse-dns -->
 
-Beim **Server**anbieter, auf der Seite des Servers, bei seiner IPv4-Adresse (heißt auch **rDNS** oder **PTR**):
+Gmail und Outlook lehnen Mails oft ab, wenn der Server nicht den richtigen Namen trägt. Trag ihn dort ein, wo du den **Server** mietest: Öffne dort den Server, dann Netzwerk oder IP-Adressen. Er steht neben der IPv4-Adresse und heißt auch **rDNS** oder **PTR**:
 
 | Adresse | Reverse DNS |
 |---|---|
@@ -29,7 +29,7 @@ DNS führt vom Namen zur Adresse. Das hier geht andersherum, daher Reverse DNS. 
 <details>
 <summary>Ich finde es nicht</summary>
 
-Dann trägt es der Support ein:
+Dann trägt ihn der Support für dich ein. Bei einem Server im Büro macht das euer Internetanbieter.
 
 ```text
 Bitte setzen Sie den Reverse DNS von 203.0.113.10 auf mail.cloud.example.com.
@@ -59,7 +59,7 @@ Unter Windows sind die ersten zwei Zeilen dein eigener Router. Sieh darunter nac
 
 ## 2. Port 25 öffnen
 
-Viele Anbieter sperren ihn für ausgehende Mail, um Spammer fernzuhalten. Prüfe es auf dem Server:
+Dein Server verschickt Mails über Port 25. Viele Anbieter sperren ihn bei neuen Servern. Prüfe es auf dem Server:
 
 ```bash
 timeout 5 bash -c '</dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null && echo open || echo closed
@@ -78,14 +78,14 @@ Installiere solange. Bis er offen ist, kann Eigen über ein Postfach verschicken
 <details>
 <summary>Er sagt, der Port ist offen</summary>
 
-Sieh beim Anbieter in die Firewall deines Servers. Vielleicht sperrt dort eine Regel ausgehende Mail oder Port 25. Lösche sie.
+Entferne in der Firewall deines Servers eine Regel, die ausgehende Mails sperrt.
 
 </details>
 
 <details>
 <summary>Er lehnt ab</summary>
 
-Manche Anbieter öffnen ihn erst, wenn das Konto ein paar Wochen alt oder die erste Rechnung bezahlt ist. Frag, was fehlt.
+Manche öffnen ihn erst nach der ersten bezahlten Rechnung oder wenn das Konto ein paar Wochen alt ist. Frag, was fehlt.
 
 </details>
 

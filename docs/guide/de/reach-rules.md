@@ -1,7 +1,7 @@
 ---
 title: "Festlegen, wer eine App erreicht und womit sie sich verbindet"
 summary: "Regeln in deinen Worten: eine App nur aus euren Büros öffnen, den Server eines Partners an einen Port lassen, eine App auf die wenigen nötigen Dienste begrenzen, ein Land aussperren, einen Pfad nur für bestimmte Orte öffnen."
-english: 1cff92512c64
+english: 09b2354e6757
 ---
 
 Für jede App ist festgelegt, von wo sie sich öffnet (Anleitung: Festlegen, wer eine App öffnen darf), und sie erreicht, was sie braucht. Reicht das nicht, gib der App eine eigene Tür: Wähle, wer hineinkommt, oder sag es in deinen Worten, und ein Agent macht Regeln daraus, an die sich die Plattform hält. Ohne Regeln funktioniert eine App wie bisher.
@@ -31,7 +31,7 @@ Auditoren sehen die Tür und dürfen sie testen, ändern können sie nur Admins.
 
 ## In deinen Worten
 
-Schreib es unter **Was sie durchlässt** und klicke auf **Regeln daraus machen**, oder sag es irgendwo einem Agenten. Einige Beispiele und was dann passiert:
+Schreib es unter das Bild und klicke auf **Regeln daraus machen**, oder sag es irgendwo einem Agenten. Einige Beispiele und was dann passiert:
 
 - „Die Lohn-App öffnet sich nur aus unserem Büro und dem der Steuerberatung.“ Alle anderen werden abgewiesen, bevor die App antwortet.
 - „Der Server unseres Partners erreicht den API-Port des CRM, sonst niemand.“ Der Port nimmt nur Verbindungen von den Adressen des Partners an. Die App läuft dann auf dem ersten Server, denn der sieht, wer sich verbindet.
@@ -54,7 +54,7 @@ Unter **Von wo** stehen bei **Wie viel** zwei Dinge für die App:
 
 ## Wenn es zu viel wird
 
-Kommen viel zu viele Besucher oder Crawler auf einmal, klicke unter **Von wo** ganz unten auf **Alle Besucher prüfen** und wähle, wie lange. Jeder Browser löst dann eine kleine Rechenaufgabe, bevor er hineinkommt, was man kaum bemerkt. Es gilt sofort und endet von selbst, mit **Prüfung beenden** früher. Solange es läuft, steht es auf der Seite der App. Bei einer Flut schaltet die Plattform es selbst ein (Anleitung: Wie sich die Plattform schützt).
+Kommen viel zu viele Besucher oder Crawler auf einmal, öffne unter **Von wo** den Punkt **Wenn es zu viel wird**, wähle, wie lange, und klicke auf **Alle Besucher prüfen**. Jeder Browser löst dann eine kleine Rechenaufgabe, bevor er hineinkommt, was man kaum bemerkt. Es gilt sofort und endet von selbst, mit **Prüfung beenden** früher. Solange es läuft, steht es auf der Seite der App. Bei einer Flut schaltet die Plattform es selbst ein (Anleitung: Wie sich die Plattform schützt).
 
 ## Wie die Regeln entscheiden
 

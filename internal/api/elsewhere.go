@@ -1,8 +1,10 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strings"
 	"time"
@@ -16,7 +18,8 @@ import (
 // getStepElsewhere says what to do at another company's site (E-1880), with
 // this cell's own values and what the internet sees of it now. ?name= is the
 // domain it is about: an app's own for address, the mail domain for
-// mail-records.
+// mail-records. ?server= is the address of another server the same shall lead
+// to, the new one of a move: the values and what the internet sees are its.
 func (s *Server) getStepElsewhere(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	st := elsewhere.Of(r.PathValue("step"))
 	if st == nil {
@@ -29,13 +32,19 @@ func (s *Server) getStepElsewhere(w http.ResponseWriter, r *http.Request, _ *Cal
 		return err
 	}
 	name := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(r.URL.Query().Get("name")), "."))
+	server := r.URL.Query().Get("server")
+	if server != "" {
+		if ip, err := netip.ParseAddr(server); err != nil || !ip.Is4() || !ip.IsGlobalUnicast() || ip.IsPrivate() {
+			return errorf(http.StatusBadRequest, "This is no address of a server on the internet | It needs the IPv4 address the new server is rented with, such as 203.0.113.20. | Copy it from the page of the server.")
+		}
+	}
 	switch st.Step {
 	case elsewhere.Address:
-		err = s.addressElsewhere(ctx, public, st, name)
+		err = s.addressElsewhere(ctx, public, st, name, server)
 	case elsewhere.MailRecords, elsewhere.ReverseDNS, elsewhere.MailPort:
-		err = s.mailElsewhere(ctx, public, st, name)
+		err = s.mailElsewhere(ctx, public, st, name, server)
 	case elsewhere.Ports:
-		err = s.portsElsewhere(ctx, public, st)
+		err = s.portsElsewhere(ctx, public, st, server)
 	}
 	if err != nil {
 		return err
@@ -46,13 +55,13 @@ func (s *Server) getStepElsewhere(w http.ResponseWriter, r *http.Request, _ *Cal
 
 // addressElsewhere is the entry that leads the cell's domain, or an app's own
 // name, to the cell.
-func (s *Server) addressElsewhere(ctx context.Context, public Resolver, st *elsewhere.Step, name string) error {
+func (s *Server) addressElsewhere(ctx context.Context, public Resolver, st *elsewhere.Step, name, server string) error {
 	needed, err := dnszone.Needed(ctx, s.Kube)
 	if err != nil {
 		return err
 	}
 	needed = slices.DeleteFunc(needed, func(r dnszone.Record) bool {
-		if r.Type != "A" && r.Type != "AAAA" {
+		if r.Type != "A" && (r.Type != "AAAA" || server != "") {
 			return true
 		}
 		return r.Name != name && (name != "" || !strings.HasPrefix(r.Name, "*."))
@@ -66,6 +75,9 @@ func (s *Server) addressElsewhere(ctx context.Context, public Resolver, st *else
 	}
 	if name != "" {
 		st.Title, st.Without = "Connect "+name+" to your server", "The app cannot be opened under this name."
+	}
+	for i := range needed {
+		needed[i].Value = cmp.Or(server, needed[i].Value)
 	}
 	recordsElsewhere(ctx, public, st, needed)
 	first := st.Entries[0]
@@ -82,7 +94,7 @@ func recordsElsewhere(ctx context.Context, public Resolver, st *elsewhere.Step, 
 		steps[i] = dnszone.Step{Record: r, State: dnszone.Hand}
 	}
 	dnszone.Look(ctx, public, steps)
-	st.State = elsewhere.Done
+	var file []dnszone.Record
 	for _, d := range steps {
 		if d.State == dnszone.Spare {
 			continue
@@ -109,11 +121,18 @@ func recordsElsewhere(ctx context.Context, public Resolver, st *elsewhere.Step, 
 			e.Note = "There is one already. Change it instead of adding a second one."
 		default:
 			e.State = elsewhere.Missing
+			// Importing only adds, so what replaces something stays by hand, and so does what moves the mail.
+			if d.Type != "MX" {
+				file = append(file, d.Record)
+			}
 		}
 		if d.Type == "MX" && e.State != elsewhere.Done {
 			e.Note = "Enter this one last. From then on, mail to you arrives here and no longer at your mail provider."
 		}
 		st.Entries = append(st.Entries, e)
+	}
+	if len(file) > 1 {
+		st.File = dnszone.File(file)
 	}
 	st.State = worst(st.Entries)
 	switch st.State {
@@ -142,7 +161,7 @@ func worst(entries []elsewhere.Entry) string {
 	return elsewhere.Done
 }
 
-func (s *Server) mailElsewhere(ctx context.Context, public Resolver, st *elsewhere.Step, name string) error {
+func (s *Server) mailElsewhere(ctx context.Context, public Resolver, st *elsewhere.Step, name, server string) error {
 	o, err := s.ownMail(ctx)
 	if err != nil {
 		return err
@@ -150,6 +169,7 @@ func (s *Server) mailElsewhere(ctx context.Context, public Resolver, st *elsewhe
 	if o == nil {
 		return errorf(http.StatusConflict, "This cell has no mail server of its own | Only its own mail server needs this. | An admin can set it up under Mail (getMail)")
 	}
+	o.address = cmp.Or(server, o.address)
 	switch st.Step {
 	case elsewhere.MailRecords:
 		if name != "" && name != o.domain {
@@ -210,6 +230,11 @@ func (s *Server) mailElsewhere(ctx context.Context, public Resolver, st *elsewhe
 	case elsewhere.MailPort:
 		_, st.Keeper = elsewhere.Keeper(ctx, public, elsewhere.Reverse(o.address))
 		st.Entries = []elsewhere.Entry{{For: "Outgoing mail", Fields: []elsewhere.Field{{Label: "Protocol", Value: "TCP"}, {Label: "Port", Value: "25"}, {Label: "Server", Value: o.address}}}}
+		if server != "" {
+			st.State, st.Says = elsewhere.Unknown, "Only the new server can try it, once the platform runs there."
+			st.Entries[0].State = st.State
+			return nil
+		}
 		domains, err := s.outsideDomains(ctx, o)
 		if err != nil {
 			return err
@@ -231,12 +256,12 @@ func (s *Server) mailElsewhere(ctx context.Context, public Resolver, st *elsewhe
 }
 
 // portsElsewhere are the ways in the cell needs, as a firewall asks for them.
-func (s *Server) portsElsewhere(ctx context.Context, public Resolver, st *elsewhere.Step) error {
+func (s *Server) portsElsewhere(ctx context.Context, public Resolver, st *elsewhere.Step, server string) error {
 	cfg, err := cell.LoadConfig(ctx, s.Kube)
 	if err != nil {
 		return err
 	}
-	_, st.Keeper = elsewhere.Keeper(ctx, public, elsewhere.Reverse(cfg.PublicAddress))
+	_, st.Keeper = elsewhere.Keeper(ctx, public, elsewhere.Reverse(cmp.Or(server, cfg.PublicAddress)))
 	add := func(what, protocol, port string) {
 		st.Entries = append(st.Entries, elsewhere.Entry{For: what, Fields: []elsewhere.Field{{Label: "Protocol", Value: protocol}, {Label: "Port", Value: port}}})
 	}

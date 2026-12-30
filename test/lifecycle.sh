@@ -123,14 +123,33 @@ within 20 "the app does not run on what came back" ready
 within 20 "what came back does not get to the next major version" on_major 19
 holds_note || fail "the old backup lost something on its way to the next major version"
 
+log "1. another cell took its backups over, and this one is switched on again: it writes nothing there"
+mine=$work/target/$(backups_at)/apps
+[ -s "$mine/.holder" ] || fail "the folder does not say which cell writes there"
+kc -n cell-system exec deployment/backup-gateway -c rclone -- sh -c 'echo "0000000000000000 2026-12-01T10:00:00Z" | rclone rcat "target:$(cat /target/root)/apps/.holder"' || fail "the folder could not be given to another cell"
+kc -n cell-system delete configmap backup-target-status >/dev/null
+kc -n cell-system rollout restart deployment/backup-gateway deployment/cell-operator >/dev/null
+kc -n cell-system rollout status deployment/backup-gateway --timeout=5m >/dev/null || fail "the gateway does not start again"
+sleep 45 # the one before it is gone
+theirs() { find "$mine" -type f -exec sha256sum {} + | sort -k 2; }
+stay=$(theirs)
+elsewhere() { [[ $(person ask GET /v0/backup-target | field recheck.message) == "Another cell goes on with these backups (since 2026-12-01 10:00 UTC)"* ]]; }
+within 10 "nothing says that another cell goes on with the backups: $(person ask GET /v0/backup-target)" elsewhere
+app_sql "select pg_switch_wal()" >/dev/null
+person ask POST /v0/backups '{"apps":["umami"]}' >/dev/null || echo "no backup is taken on"
+sleep 120
+[ "$(theirs)" = "$stay" ] || fail "it writes to the other cell's backups: $(diff <(echo "$stay") <(theirs) | head -n 20)"
+
 log "2. the removal is killed in the middle"
 timeout -s KILL 25 cell-remove --keep-data --yes || true
 # What it had started ends by itself and holds the lock until then.
 again() { cell-remove --keep-data --yes; }
 within 5 "the removal does not go on where it was killed" again
 off
-log "2. the installation brings it back"
+log "2. the installation brings it back, and with it its backups"
 back
+[[ $(cat "$mine/.holder") != 0000* ]] || fail "the cell that came back over its data does not take its backups on again"
+backup_now >/dev/null
 
 log "3. they start with a second app, and take the final export"
 sealed_new

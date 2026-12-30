@@ -364,6 +364,17 @@ func rr(r Record) (dns.RR, error) {
 	return dns.NewRR(fmt.Sprintf("%s %d IN %s %s", h.Name, ttl, r.Type, r.Value))
 }
 
+// File is records as a zone file (RFC 1035), which many DNS providers import.
+func File(records []Record) string {
+	var b strings.Builder
+	for _, r := range records {
+		if x, err := rr(r); err == nil {
+			b.WriteString(x.String() + "\n")
+		}
+	}
+	return b.String()
+}
+
 // text is a TXT record's text, its strings joined.
 func text(x dns.RR) string {
 	if t, ok := x.(*dns.TXT); ok {

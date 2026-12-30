@@ -6,6 +6,7 @@
   // and say that it is done.
   import { api, must } from "../../lib/api/client";
   import { forAI, forOther, type Entry, type Step, type StepName } from "../../lib/elsewhere";
+  import type { components } from "../../lib/api/schema";
   import { LANG } from "../../lib/languages";
   import { moved, upToDate } from "../../lib/visit.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -14,10 +15,13 @@
   import { ask } from "../../shell/ask.svelte";
   import { menu as keys } from "@cell/ui/keyboard";
   import Icon from "../../lib/ui/Icon.svelte";
+  import { download } from "../../lib/csv";
+  import { applied, signedIn } from "../../lib/api/client";
+  import Row from "../../ds/page/Row.svelte";
   import Copy from "../guide/Copy.svelte";
   import Way, { PICTURED } from "./Way.svelte";
 
-  let { step, name = "", onstate, onclose }: { step: StepName; /** The domain it is about, where it is not the platform's own. */ name?: string; onstate?: (s: Step) => void; onclose?: () => void } = $props();
+  let { step, name = "", server = "", onstate, onkey, onclose }: { step: StepName; /** The domain it is about, where it is not the platform's own. */ name?: string; /** Another server than this one, by its address. */ server?: string; onstate?: (s: Step) => void; /** Opens the form for the key to the domain's DNS. */ onkey?: (zone: string) => void; onclose?: () => void } = $props();
 
   let s = $state<Step>();
   let failed = $state<unknown>();
@@ -25,7 +29,7 @@
     async (from = api) => {
       try {
         const was = s?.state;
-        s = must(await from.GET("/v0/steps-elsewhere/{step}", { params: { path: { step }, query: name ? { name } : {} } }));
+        s = must(await from.GET("/v0/steps-elsewhere/{step}", { params: { path: { step }, query: { name: name || undefined, server: server || undefined } } }));
         failed = undefined;
         tries++;
         onstate?.(s);
@@ -44,11 +48,45 @@
   let shown = $state(false), info = $state(false), more = $state(false);
   let tries = $state(0);
   let copied = $state<"" | "ai" | "other">("");
+  // Several entries at once: the platform sets them with a key to the domain's
+  // DNS, or a file brings in what only adds.
+  const several = $derived((s?.entries?.filter((e) => e.state && e.state !== "done").length ?? 0) > 1 && s?.step === "mail-records" && !server);
+  const filed = $derived(s?.file?.trim().split("\n").length ?? 0);
+  const admin = $derived(signedIn()?.role === "admin");
+  const names = $derived((s?.entries ?? []).filter((e) => e.state !== "done").map((e) => e.fields[1]!.whole ?? e.fields[1]!.value));
+  const zone = $derived(names.reduce((a, b) => (b.length < a.length ? b : a), names[0] ?? ""));
+  let held = $state(false), waits = $state<components["schemas"]["DNSStep"][]>([]), sent = $state(false), setting = $state(false), setFailed = $state<unknown>();
+  $effect(() => {
+    if (several && admin) void look().catch(() => {});
+  });
+  async function look() {
+    const dns = must(await api.GET("/v0/dns"));
+    held = dns.zones.some((z) => zone === z.zone || zone.endsWith(`.${z.zone}`));
+    waits = dns.records.filter((r) => (r.state === "add" || r.state === "change") && names.includes(r.name));
+  }
+  /** The platform holds the key: nobody has to go anywhere, so the entries stay folded. */
+  const keyed = $derived(several && (sent || waits.length > 0));
   // Of several, one after the other.
   let pick = $state<number>();
-  const at = $derived(pick ?? Math.max(0, s?.entries?.findIndex((e) => e.state !== "done") ?? 0));
+  const at = $derived(pick ?? (keyed ? -1 : Math.max(0, s?.entries?.findIndex((e) => e.state !== "done") ?? 0)));
   $effect(() => (void s?.entries?.filter((e) => e.state === "done").length, (pick = undefined)));
   const wide = (e: Entry) => e.fields.some((f) => f.value.length > 60);
+  export async function setAll() {
+    setting = true;
+    setFailed = undefined;
+    try {
+      await look();
+      if (waits.length) applied(await api.POST("/v0/dns/records", { body: { records: waits.map((r) => ({ type: r.type, name: r.name })) } }));
+      waits = [];
+      sent = true;
+      moved();
+      page.run();
+    } catch (e) {
+      setFailed = e;
+    } finally {
+      setting = false;
+    }
+  }
   async function take(what: "ai" | "other") {
     more = false;
     try {
@@ -70,10 +108,21 @@
 
     {#if !done || shown}
       <section class="do">
-        <header>
+        {#if !keyed}<header>
           <h3>{s.where}{#if s.keeper}<small>probably {s.keeper}</small>{/if}</h3>
           <button type="button" class="i" class:on={info} aria-expanded={info} aria-label="Where do I find it?" title="Where do I find it?" onclick={() => (info = !info)}><Icon name="help" size={18} /></button>
-        </header>
+        </header>{/if}
+        {#if several && !shown && (keyed || !held)}
+          <div class="once">
+            {#if sent}<Row icon="check" title="Entered" note={s.takes} />
+            {:else if keyed}<Row icon="key" title="I can enter them all" note={waits.some((r) => r.type === "MX") ? "From then on, mail to you arrives here." : "I note what stood there before."}>{#snippet trail()}<button type="button" class="b p" disabled={setting} onclick={setAll}>{setting ? "Entering …" : "Enter them"}</button>{/snippet}</Row>
+            {:else if !held}
+              {#if s.file}<Row icon="files" title="{filed} at once, as a file" note="if there is an import there">{#snippet trail()}<button type="button" class="b" onclick={() => download(`${zone}.zone.txt`, s!.file!, "text/plain")}>Download</button>{/snippet}</Row>{/if}
+              {#if admin && onkey}<Row icon="key" title="I can enter them all" note="if your DNS provider gives you a key for updates">{#snippet trail()}<button type="button" class="b" onclick={() => onkey?.(zone)}>Connect</button>{/snippet}</Row>{/if}
+            {/if}
+          </div>
+          {#if setFailed}<Failure error={setFailed} onretry={setAll} />{/if}
+        {/if}
         {#if s.entries?.length && !s.state}
           <table><tbody>{#each s.entries as e}<tr><th>{e.for}</th><td>{e.fields[0]?.value}</td><td><Copy value={e.fields[1]?.value ?? ""} /></td></tr>{/each}</tbody></table>
         {:else if s.entries?.length}
@@ -126,6 +175,10 @@
 {:else}<div class="wait" aria-busy="true"></div>{/if}
 
 <style>
+  .once {
+    padding-bottom: var(--s2);
+    border-bottom: 1px solid var(--line);
+  }
   .els {
     display: grid;
     gap: var(--s4);

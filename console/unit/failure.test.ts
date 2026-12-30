@@ -14,13 +14,18 @@ test("a failure with its three answers is said as it came", () => {
   });
 });
 
-test("a step done elsewhere is a button to that page", () => {
+test("what is done at another company is explained right here", () => {
+  const s = said({ error: "Your account at OpenAI has no credit", code: "ai-credit", next: [{ text: "Add credit at OpenAI.", operation: "getStepElsewhere" }] });
+  assert.deepEqual(s.ways[0], { text: "Add credit at OpenAI.", step: "ai-key", label: "Show me how" });
+});
+
+test("a step on another page is a button to it", () => {
   const p = {
-    error: "Your account at OpenAI has no credit", code: "ai-credit", detail: "The key is right.",
-    next: [{ text: "Add credit at OpenAI.", link: "https://platform.openai.com/settings/organization/billing" }, { text: "It can take a few minutes until the credit counts. Then try again." }],
+    error: "Your account there is closed", code: "closed", detail: "The key is right.",
+    next: [{ text: "Open the account.", link: "https://account.example.com/" }, { text: "It can take a few minutes until the credit counts. Then try again." }],
   };
   const s = said(p, "", { retry: true });
-  assert.deepEqual(s.ways[0], { text: "Add credit at OpenAI.", href: "https://platform.openai.com/settings/organization/billing", label: "Add credit at OpenAI", out: true });
+  assert.deepEqual(s.ways[0], { text: "Open the account.", href: "https://account.example.com/", label: "Open the account", out: true });
   assert.equal(s.again, true);
   // No other kind of address becomes a link.
   assert.equal(said({ ...p, next: [{ text: "Look.", link: "javascript:alert(1)" }] }).ways[0]!.href, undefined);

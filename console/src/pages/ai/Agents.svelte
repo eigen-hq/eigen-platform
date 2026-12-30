@@ -340,7 +340,7 @@
 {/if}
 
 {#if edited && d}
-  <AgentSheet agent={edited.a} status={edited.st} {tasks} changes={d.changes ?? []} appTitle={title} onclose={() => (editing = "")} onsaved={put} />
+  <AgentSheet agent={edited.a} status={edited.st} {tasks} asks={waiting.filter((x) => isOf(edited!.a, x))} changes={d.changes ?? []} appTitle={title} onclose={() => (editing = "")} onsaved={put} />
 {/if}
 
 <style>

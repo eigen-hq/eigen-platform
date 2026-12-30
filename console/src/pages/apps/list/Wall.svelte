@@ -231,6 +231,7 @@
   }
 
   .told {
+    container: told / inline-size;
     display: flex;
     align-items: center;
     gap: var(--s5);
@@ -244,6 +245,14 @@
     align-items: baseline;
     gap: 8px;
     min-width: 0;
+  }
+  .tn > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The kind gives way before the name does. */
+  .tn small {
+    flex-shrink: 1000;
   }
   .tn b {
     font-size: var(--t-lead);
@@ -262,6 +271,11 @@
     display: inline-flex;
     align-items: center;
     gap: 10px;
+  }
+  @container told (max-width: 680px) {
+    .tp {
+      display: none;
+    }
   }
   .told .b {
     margin-left: auto;

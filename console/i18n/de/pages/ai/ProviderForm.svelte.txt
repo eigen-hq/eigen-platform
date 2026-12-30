@@ -34,14 +34,14 @@ I do not know its price and count it as expensive. You can set it later.
 Change ${f.name}
   ${f.name} ändern
 
-Create a new key {#if at}<a>at {at.title} ↗</a>{:else}in your account there{/if} and enter it here.
-  Erstelle {#if at}<a>bei {at.title} ↗</a>{:else}dort in deinem Konto{/if} einen neuen Schlüssel und trage ihn hier ein.
+Create a new key in your account there and enter it here.
+  Erstelle in deinem Konto dort einen neuen Schlüssel und trag ihn hier ein.
 
 It does not have {pretty(provider.model)}{provider.fast ? ` or ${pretty(provider.fast)}` : ""} any more. Choose another one below.
   {pretty(provider.model)}{provider.fast ? ` oder ${pretty(provider.fast)}` : ""} gibt es dort nicht mehr. Wähle unten ein anderes Modell.
 
-There is nothing to change here. Add credit {#if at?.credit}<a>at {at.title} ↗</a>{:else}in your account there{/if}, or raise the limit there.
-  Hier gibt es nichts zu ändern. Lade {#if at?.credit}<a>bei {at.title} ↗</a>{:else}dort in deinem Konto{/if} Guthaben auf oder erhöh dort das Limit.
+There is nothing to change here. Add credit in your account there, or raise the limit there.
+  Hier ist nichts zu ändern. Lade in deinem Konto dort Guthaben auf oder erhöhe dort das Limit.
 
 Where do the answers come from?
   Woher kommen die Antworten?
@@ -52,44 +52,17 @@ Another
 Which provider
   Welcher Anbieter
 
-Open {guide.title} and sign in
-  Öffne {guide.title} und melde dich an
-
-Or create an account there, with your mail address. You pay {guide.title} for what I use.
-  Oder erstelle dort mit deiner Mailadresse ein Konto. Was ich verbrauche, bezahlst du bei {guide.title}.
-
-Open {guide.title} <span>↗</span>
-  {guide.title} öffnen <span>↗</span>
-
-I have the key already
-  Ich habe den Schlüssel schon
-
-Press “${guide.press}” and copy the key
-  Klicke auf „${guide.press}“ und kopiere den Schlüssel
-
-Copy a key there
-  Dort einen Schlüssel kopieren
-
-It shows only once.
-  Er ist nur einmal zu sehen.
-
-It lets me think there for you, like a password. I show you what to press once you are there.
-  Damit darf ich die KI dort nutzen, wie mit einem Passwort. Was du drücken musst, zeige ich dir, sobald du dort bist.
-
-Without some credit there I stay silent. <a>Add credit ↗</a>
-  Ohne Guthaben dort bleibe ich stumm. <a>Guthaben aufladen ↗</a>
-
-Stays in the cell. No agent or app sees it.
-  Bleibt auf der Plattform. Kein Agent und keine App sieht ihn.
-
-You get the key <a>at {s.title} ↗</a>
-  Den Schlüssel bekommst du <a>bei {s.title} ↗</a>
-
 Free per question, and nothing leaves. It knows less than a provider's, and without a graphics card I need minutes for an answer.
   Fragen kosten nichts, und keine Daten gehen nach außen. Es weiß weniger als das Modell eines Anbieters, und ohne Grafikkarte brauche ich Minuten für eine Antwort.
 
+Show me how to get a key
+  Zeig mir, wie ich den Schlüssel bekomme
+
 empty keeps the key
   leer lassen, dann bleibt der Schlüssel
+
+Stays in the cell. No agent or app sees it.
+  Bleibt auf der Plattform. Kein Agent und keine App sieht ihn.
 
 Another address than Anthropic's own
   Andere Adresse als die von Anthropic

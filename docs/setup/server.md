@@ -76,7 +76,7 @@ Use that name, such as `ubuntu@203.0.113.10`, and type `sudo -i` once you are in
 
 <!-- picture: ports -->
 
-At your provider, open the firewall of your server (also called **Security group** or **Policies**). There is none? Then everything is open and you are done.
+Open the server where you rent it, then its firewall (also called **Security group** or **Inbound rules**). In an office, forward the ports in the router. There is no firewall? Then everything is open and you are done.
 
 Let these in, from anywhere, IPv4 and IPv6:
 
