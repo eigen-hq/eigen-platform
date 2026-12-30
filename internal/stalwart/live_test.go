@@ -156,6 +156,10 @@ func TestLiveMailDomain(t *testing.T) {
 	if _, _, err := c.AddPassword(ctx, "jane", "test"); !errors.Is(err, ErrFull) {
 		t.Errorf("a sixth password: %v", err)
 	}
+	// The tests after this one need room for theirs.
+	if failed := c.RevokePasswords(ctx, "jane"); len(failed) > 0 {
+		t.Error(failed)
+	}
 	var sys struct{ DefaultHostname string }
 	if err := c.singleton(ctx, "SystemSettings", []string{"defaultHostname"}, &sys); err != nil || sys.DefaultHostname != "mail.cell.test" {
 		t.Errorf("host name %q %v", sys.DefaultHostname, err)
