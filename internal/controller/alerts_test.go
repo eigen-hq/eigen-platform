@@ -115,7 +115,7 @@ func TestAlertReconciler(t *testing.T) {
 		}
 		mistaken, err := r.allHarmless(ctx, &rs)
 		l := alertMail(app("shop"), &rs, nil, cell.Config{Domain: "cell.example.com"}, mistaken)
-		if err != nil || (l.Subject == "Shop is stopped, most likely for no reason") != want || strings.Contains(strings.Join(append(l.Say, l.More...), " "), "run any command") == want {
+		if err != nil || (l.Subject == "Shop is stopped, most likely for no reason") != want || strings.Contains(strings.Join(append(l.Say, l.More...), " "), "run anything in the app") == want {
 			t.Errorf("a false alarm %v: %v %+v", want, err, l)
 		}
 	}
