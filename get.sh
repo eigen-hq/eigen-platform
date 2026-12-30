@@ -352,7 +352,8 @@ update
 on_terminal() {
   local fg
   [ -z "${CELL_NO_INPUT:-}" ] || return 1
-  fg=$(ps -o pgid=,tpgid= -p $$ 2>/dev/null | awk '{print ($1 == $2)}') || fg=0
+  # One -o each: a Mac takes all behind the first "=" for a heading.
+  fg=$(ps -o pgid= -o tpgid= -p $$ 2>/dev/null | awk '{print ($1 == $2)}') || fg=0
   [ "$fg" = 1 ] && { true </dev/tty; } 2>/dev/null
 }
 
@@ -512,6 +513,9 @@ cell_elsewhere() {
 cell_remote() {
   local on=$1 port key print tmp host known name keys prints out rc=0 tries=0 there cmd v run secret=""
   local opts
+  # A Mac's terminal says LC_CTYPE=UTF-8 and ssh passes it on: Linux knows no
+  # such language, and every shell there would complain.
+  [ "${LC_CTYPE:-}" != UTF-8 ] || unset LC_CTYPE
   command -v ssh >/dev/null || cell_stop 2 "ssh is missing on this machine." "Auf diesem Rechner fehlt ssh."
   port=$(cell_set CELL_SSH_PORT) key=$(cell_set CELL_SSH_KEY) print=$(cell_set CELL_SSH_FINGERPRINT)
   # root@server:2222, but not an IPv6 address

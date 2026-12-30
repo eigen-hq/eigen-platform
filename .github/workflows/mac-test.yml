@@ -1,0 +1,46 @@
+# The installation from a Mac (E-1871): get.sh with the Mac's own bash 3.2 and
+# tools. Two minutes, whenever get.sh changes.
+name: mac-test
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [get.sh, test/mac.sh, test/terminal.py, .github/workflows/mac-test.yml]
+permissions:
+  contents: read
+concurrency:
+  group: mac-test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: CELL_TEST_MACHINE=throwaway test/mac.sh "$PWD/terminals"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: terminals-mac
+          path: terminals
+  probe-old:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          curl -fsSL https://get.eigen-platform.com >/tmp/old.sh
+          GET=/tmp/old.sh CELL_TEST_MACHINE=throwaway test/mac.sh "$PWD/terminals"
+  probe-vm:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          sysctl -n hw.memsize hw.ncpu kern.hv_support; df -h / | tail -1
+          brew install lima
+          limactl start --tty=false --name=default --vm-type=vz --cpus=4 --memory=10 --disk=45 template:ubuntu-24.04 || { brew install qemu lima-additional-guestagents; limactl delete -f default; limactl start --tty=false --name=default --vm-type=qemu --cpus=4 --memory=10 --disk=45 template:ubuntu-24.04; }
+          limactl shell default sudo bash -c 'useradd -m -s /bin/bash customer; echo "customer ALL=(ALL) NOPASSWD:ALL" >/etc/sudoers.d/customer; echo customer:Throwaway12 | chpasswd; echo "PasswordAuthentication yes" >/etc/ssh/sshd_config.d/00-test.conf; systemctl restart ssh; locale -a'
+          port=$(limactl list default --format '{{.SSHLocalPort}}')
+          SERVER=customer@127.0.0.1:$port WORD=Throwaway12 CELL_TEST_MACHINE=throwaway test/mac.sh "$PWD/terminals"
+      - if: always()
+        run: limactl shell default sudo tail -n 60 /var/log/cell-install.log || true
