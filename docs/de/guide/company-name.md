@@ -8,7 +8,7 @@ Manche Apps benennen etwas nach der Firma: einen gemeinsamen Bereich, eine Organ
 
 Bevor du anfängst: Du brauchst die Rolle Admin. Auditoren können den Namen lesen.
 
-1. Öffne Team, `https://console.cloud.example.com/team`.
+1. Öffne **Team und Zugriff**, `https://console.cloud.example.com/team`.
 2. Klicke auf **Deine Firma** und dann auf das Schild mit dem Namen.
 3. Gib den Namen so ein, wie man euch kennt, zum Beispiel `Mueller Bau GmbH`, und klicke auf **Speichern**.
 

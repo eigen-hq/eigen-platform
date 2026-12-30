@@ -4,7 +4,7 @@
 
 Wähle, wann sich Apps nachts aktualisieren, halte eine App auf ihrer Version, aktualisiere von Hand und mach ein Update rückgängig.
 
-Apps aus dem Katalog aktualisieren sich nachts von selbst, in einem Zeitfenster, das du wählst. Vor jedem Update gibt es ein Backup, und das Update geht von selbst zurück, wenn die App danach nicht gesund ist oder innerhalb von zehn Minuten abstürzt ([Wie Änderungen ablaufen](https://get.eigen-platform.com/docs/de/guide/how-changes.md)). Die neue Version wird geladen, während die alte noch läuft. Ist sie nicht zu bekommen, ändert sich nichts, die App bleibt an, und in der nächsten Nacht folgt ein neuer Versuch.
+Apps aus dem Katalog aktualisieren sich von selbst, nachts zwischen 1 und 5 Uhr oder in einem Zeitfenster, das du wählst. Vor jedem Update gibt es ein Backup, und das Update geht von selbst zurück, wenn die App danach nicht gesund ist oder innerhalb von zehn Minuten abstürzt ([Wie Änderungen ablaufen](https://get.eigen-platform.com/docs/de/guide/how-changes.md)). Die neue Version wird geladen, während die alte noch läuft. Ist sie nicht zu bekommen, ändert sich nichts, die App bleibt an, und in der nächsten Nacht folgt ein neuer Versuch.
 
 Zu tun hast du nichts. Diese Seite ist dafür da, wenn du nachsehen, die Zeit wählen oder eine App so lassen willst, wie sie ist. Für die Plattform gibt es eine eigene: [Die Updates der Plattform selbst](https://get.eigen-platform.com/docs/de/guide/platform-updates.md).
 

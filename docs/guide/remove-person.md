@@ -12,7 +12,7 @@ They leave on a later day? Go on at "Let someone leave on a set date".
 
 ## Remove a person
 
-1. Open Team, `https://console.cell.example.com/team`, and click the person in the org chart.
+1. Open **Team and access**, `https://console.cell.example.com/team`, and click the person in the org chart.
 2. At the top of their sheet, press the button that says they are leaving, such as "Jonas is leaving". The sheet shows what hangs on them: their apps, their mailbox, their computer and the apps they made for themselves. The end of the month stands under **When**, because most people leave then: tap **Now** to remove them at once.
 3. If they have a mailbox, look at what happens to it. Where it is clear which colleague **reads it on** (the only one who can, or the one who shares the most groups with them), that colleague is chosen already. Tap another one to change it: the mailbox becomes a shared mailbox of the same address, and new mail keeps arriving. **Just keep it** leaves it under Mail, and nobody reads it. **Goes too** deletes the mailbox and its mail with the account.
 4. If they have a computer on Devices, it **Locks itself**: nobody gets into it until you have it back ([Look after everyone's computers](https://get.eigen-platform.com/docs/guide/devices.md)). If it is not the company's, press the button that says it is theirs: it leaves the company's list and stays open.

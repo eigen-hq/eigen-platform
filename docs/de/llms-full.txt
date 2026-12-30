@@ -41,7 +41,7 @@ Leer, mit Ubuntu, und offen für die richtigen Besucher.
 
 ## Server erstellen
 
-Bei einem Anbieter deiner Wahl oder auf einem eigenen Rechner. Er muss leer sein.
+Bei einem Anbieter deiner Wahl, dort heißt er Cloud-Server, VPS oder Root-Server, oder auf einem eigenen Rechner. Er muss leer sein.
 
 | | Empfohlen | Mindestens |
 |---|---|---|
@@ -60,6 +60,10 @@ Eine Datei auf deinem Computer, die den Server statt eines Passworts öffnet. F�
 ssh-keygen -t ed25519
 cat ~/.ssh/id_ed25519.pub
 ```
+
+**Kann er später wachsen?**
+
+Ja. Die meisten Anbieter vergrößern einen Server an Ort und Stelle: Backup machen, herunterfahren, nächste Größe wählen, starten. Adresse und Daten bleiben. Oder du [nimmst einen zweiten Server dazu](https://get.eigen-platform.com/docs/de/guide/machines.md). Ein [Umzug](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md) ist nur für einen anderen Anbieter nötig.
 
 ## Anmelden
 
@@ -99,11 +103,11 @@ Lass das herein, von überall, IPv4 und IPv6:
 | Seiten und Apps | TCP | 80, 443 |
 | Auf dem Server anmelden | TCP | 22 |
 | Anrufe | TCP und UDP | 3478 |
-| Anrufe | UDP | 49152-49407 |
-| Firmennetz für eure Geräte | UDP | 41478 |
+| Anrufe | UDP | 49152 bis 49407 |
+| Geräte, nur mit dem Firmennetz | UDP | 41478 |
 | Mail, nur mit eigenen Postfächern | TCP | 25, 465, 993 |
 
-Ausgehend bleibt alles offen. Öffne 6443 und 51820 nie zum Internet.
+Ausgehend bleibt alles offen. Öffne 6443 und 51820 nie zum Internet: Darüber verwaltet sich die Plattform selbst.
 
 **Ich finde die Firewall nicht**
 
@@ -186,7 +190,7 @@ Eigene Postfächer, jetzt oder später? [Mail vorbereiten](https://get.eigen-pla
 
 Zwei Einstellungen, damit Gmail und Outlook Mails von deinem Server annehmen.
 
-Nur für Postfächer wie `anna@example.com` auf dem eigenen Server. Mail bleibt, wo sie heute ist, oder du bist unsicher? [Installiere](https://get.eigen-platform.com/docs/de/setup/install.md), das hier geht jederzeit.
+Nur für Postfächer wie `anna@example.com` auf dem eigenen Server. Unsicher? Lass eure Mail, wo sie heute ist, und [installiere](https://get.eigen-platform.com/docs/de/setup/install.md). Herüberholen kannst du sie jederzeit.
 
 ## 1. Reverse DNS setzen
 
@@ -352,7 +356,7 @@ Gmail und manche andere wollen ein App-Passwort. Du erstellst es in den Einstell
 
 ## Bevor echte Daten hineinkommen
 
-1. **Leg den Speicherort für Backups fest.** Ohne ihn wird nichts gesichert.
+1. **Leg den Speicherort für Backups fest.** Ohne ihn wird nichts gesichert, und Apps mit Daten bekommen keine Updates.
 2. **Lade das Notfallblatt herunter**: Backups, **Etwas wiederherstellen**, **Alles**, **Herunterladen**. Es holt alles zurück, wenn der Server verloren ist. Bewahre es also woanders auf, etwa ausgedruckt im Safe.
 3. **Probier es einmal aus.** Installiere eine kleine App, [sichere sie](https://get.eigen-platform.com/docs/de/guide/backup-now.md), [stell sie wieder her](https://get.eigen-platform.com/docs/de/guide/restore.md), entferne sie.
 
@@ -364,7 +368,7 @@ Zum Beispiel auf Papier und auf einem USB-Stick. Nicht nur in einer Passwort-App
 
 Nur, wenn du [Mail vorbereitet](https://get.eigen-platform.com/docs/de/setup/mail.md) hast:
 
-1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** beim Domain-Anbieter ein. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
+1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** beim Domain-Anbieter ein: Sie beweisen, dass eure Mail von euch ist. Gibt es schon einen SPF-Eintrag? Ergänze ihn, erstelle nie einen zweiten. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
 2. Klicke auf **Eigenen Server nehmen**.
 3. [Gib allen ein Postfach](https://get.eigen-platform.com/docs/de/guide/mailboxes.md).
 4. **Ersetze** den MX-Eintrag deiner Domain durch den aus der Console. Schreib dir den alten vorher auf.
@@ -387,7 +391,7 @@ MX sagt, wohin Mail an deine Domain geht. Der Name ist `@` oder leer, für die D
 
 ## Dein Team
 
-[Füge alle auf einmal hinzu](https://get.eigen-platform.com/docs/de/guide/people.md): Namen und Adressen aus einer Mail oder Liste einfügen. Mach noch jemanden zum Admin.
+[Füge alle auf einmal hinzu](https://get.eigen-platform.com/docs/de/guide/people.md): Namen und Adressen aus einer Mail oder Liste einfügen. Mach noch jemanden zum Admin: Verlierst du dein Handy, lässt dich ohne den Server nur ein anderer Admin wieder hinein.
 
 ## Ab jetzt
 
@@ -452,7 +456,7 @@ Die Meldung nennt den Dienst und den Grund. Führe den Befehl noch einmal aus. E
 
 **„IPv6 is switched off“**
 
-Schalte es ein, wie die Meldung sagt, oder installiere ohne:
+Schalte es ein, wie die Meldung sagt. Oder installiere ohne, was sich später nicht ändern lässt:
 
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
@@ -471,6 +475,31 @@ Führe die Installation noch einmal aus. Solange noch niemand ein Konto hat, zei
 ```bash
 sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' | base64 -d
 ```
+
+Melde dich als `admin` an und [hilf deinem eigenen Konto](https://get.eigen-platform.com/docs/de/guide/account-help.md).
+
+## Der Server ist verloren
+
+Mit dem Notfallblatt: [Tu, was darauf steht](https://get.eigen-platform.com/docs/de/guide/lost-cell.md).
+
+**Es gibt kein Notfallblatt**
+
+Du brauchst den Backup-Schlüssel und den Zugang zu deinem Cloud-Speicher (S3). Ohne den Schlüssel kann niemand die Backups lesen. Auf dem neuen, leeren Server, mit deinen Werten:
+
+```bash
+(umask 077; cat > /root/cell.env) <<'END'
+CELL_DOMAIN=cloud.example.com
+CELL_BACKUP_PASSWORD=<Backup-Schlüssel>
+CELL_BACKUP_S3_ENDPOINT=https://s3.example.com
+CELL_BACKUP_S3_REGION=eu-1
+CELL_BACKUP_S3_BUCKET=<Bucket>
+CELL_BACKUP_S3_ACCESS_KEY=<Access Key>
+CELL_BACKUP_S3_SECRET_KEY=<Secret Key>
+END
+curl -fsSL https://get.eigen-platform.com | CELL_SETTINGS_FILE=/root/cell.env bash
+```
+
+Danach sind Personen und Einstellungen zurück. [Hol dann die Apps herein](https://get.eigen-platform.com/docs/de/guide/lost-cell.md).
 
 ## Noch einmal von vorn
 

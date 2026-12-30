@@ -30,7 +30,7 @@ Sieht die Apps aus den eigenen Gruppen, das Wissen, in dem alle Anleitungen, Reg
 
 ## Jemandem eine Rolle geben
 
-1. Öffne Team, `https://console.cloud.example.com/team`, und klicke auf die Person.
+1. Öffne **Team und Zugriff**, `https://console.cloud.example.com/team`, und klicke auf die Person.
 2. Unten auf ihrem Blatt steht zu jeder Rolle, was sie darf. Tippe auf Betrachter, Auditor, Manager oder Admin, oder auf **Keine Rolle**, um sie zu entziehen.
 3. Bitte die Person, sich neu anzumelden.
 

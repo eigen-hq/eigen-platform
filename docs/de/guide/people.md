@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Für eine Einladung per Mail mu
 
 ## Eine Person einladen
 
-1. Öffne links in der Leiste Team, `https://console.cloud.example.com/team`.
+1. Öffne links **Team und Zugriff**, `https://console.cloud.example.com/team`.
 2. Klicke im Organigramm auf **Jemanden einladen**.
 3. Gib Namen, Mailadresse oder beides in das eine Feld ein, etwa „Jana Müller jana@example.com“. Der Ausweis füllt sich, alles Weitere wird daraus gelesen. Um etwas zu ändern, klicke auf die Zeile unter den Gruppen: **Name**, **Mailadresse** und **Anmeldename**. Der Anmeldename lässt sich später nicht mehr ändern.
 4. Tippe auf die Gruppen des Teams oder der Abteilung. Welche Apps die Person bekommt, steht auf dem Ausweis ([Personen in Gruppen ordnen](https://get.eigen-platform.com/docs/de/guide/groups.md)).

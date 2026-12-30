@@ -2,7 +2,7 @@
 
 # Restore data from a backup
 
-Put an app's data back to an earlier backup, restore one file or folder, or look into a backup first.
+Get a deleted file or folder back, put an app's data back to an earlier backup, or look into a backup first.
 
 When an app's data is lost or damaged, by a mistake or a bad update, put the app back to a backup from before. How backups work is in [How backups keep your data safe](https://get.eigen-platform.com/docs/guide/how-backups.md).
 

@@ -41,7 +41,7 @@ Empty, with Ubuntu, and open to the right visitors.
 
 ## Create it
 
-Any provider, or a machine of your own. It has to be empty.
+At any provider, where it is called cloud server, VPS or root server, or a machine of your own. It has to be empty.
 
 | | Recommended | At least |
 |---|---|---|
@@ -60,6 +60,10 @@ A file on your computer that opens the server instead of a password. Run this in
 ssh-keygen -t ed25519
 cat ~/.ssh/id_ed25519.pub
 ```
+
+**Can it grow later?**
+
+Yes. Most providers make a server bigger in place: back up, shut it down, pick the next size, start it. Address and data stay. Or [add a second server](https://get.eigen-platform.com/docs/guide/machines.md). A [move](https://get.eigen-platform.com/docs/guide/move-or-leave.md) is only for another provider.
 
 ## Sign in
 
@@ -99,11 +103,11 @@ Let these in, from anywhere, IPv4 and IPv6:
 | Pages and apps | TCP | 80, 443 |
 | Signing in to the server | TCP | 22 |
 | Calls | TCP and UDP | 3478 |
-| Calls | UDP | 49152-49407 |
-| Company network for your devices | UDP | 41478 |
+| Calls | UDP | 49152 to 49407 |
+| Devices, only with the company network | UDP | 41478 |
 | Mail, only with your own mailboxes | TCP | 25, 465, 993 |
 
-Leave outgoing traffic open. Never open 6443 or 51820 to the internet.
+Leave outgoing traffic open. Never open 6443 or 51820 to the internet: the platform manages itself over them.
 
 **I cannot find the firewall**
 
@@ -186,7 +190,7 @@ Mailboxes of your own, now or later? [Prepare mail](https://get.eigen-platform.c
 
 Two settings, so that Gmail and Outlook accept mail from your server.
 
-Only for mailboxes such as `anna@example.com` on your own server. Mail stays where it is today, or you are not sure? [Install](https://get.eigen-platform.com/docs/setup/install.md), you can do this at any time.
+Only for mailboxes such as `anna@example.com` on your own server. Not sure? Keep your mail where it is today and [install](https://get.eigen-platform.com/docs/setup/install.md). You can bring it over at any time.
 
 ## 1. Set reverse DNS
 
@@ -350,7 +354,7 @@ Gmail and some others want an app password. You make it in the settings of your 
 
 ## Before real data goes in
 
-1. **Set the backup place.** Without one, nothing is backed up.
+1. **Set the backup place.** Without one, nothing is backed up and apps with data get no updates.
 2. **Download the emergency sheet**: Backups, **Restore something**, **Everything**, **Download it**. It brings everything back if the server is lost, so keep it somewhere else, such as printed in a safe.
 3. **Try it once.** Install a small app, [back it up](https://get.eigen-platform.com/docs/guide/backup-now.md), [restore it](https://get.eigen-platform.com/docs/guide/restore.md), remove it.
 
@@ -362,7 +366,7 @@ On paper and on a USB stick, for example. Not only in a passwords app on this se
 
 Only if you [prepared mail](https://get.eigen-platform.com/docs/setup/mail.md):
 
-1. In the console, open Mail, then **Address and sending**. Add SPF, DKIM and DMARC from **Records of your domain** at your domain provider. Each turns to **Set** once it works.
+1. In the console, open Mail, then **Address and sending**. Add SPF, DKIM and DMARC from **Records of your domain** at your domain provider: they prove that your mail is yours. There is an SPF record already? Add to it, never make a second one. Each turns to **Set** once it works.
 2. Press **Use the cell's own**.
 3. [Give everyone a mailbox](https://get.eigen-platform.com/docs/guide/mailboxes.md).
 4. **Replace** the MX record of your domain with the one the console shows. Write the old one down first.
@@ -385,7 +389,7 @@ MX says where mail to your domain goes. Its name is `@` or empty for the domain 
 
 ## Your team
 
-[Add everyone at once](https://get.eigen-platform.com/docs/guide/people.md): paste names and addresses from a mail or a list. Make one of them an admin too.
+[Add everyone at once](https://get.eigen-platform.com/docs/guide/people.md): paste names and addresses from a mail or a list. Make one of them an admin too: if you lose your phone, only another admin lets you back in without the server.
 
 ## From now on
 
@@ -450,7 +454,7 @@ The message names the service and the reason. Run the command again; it waits as
 
 **"IPv6 is switched off"**
 
-Switch it on as the message says, or install without it:
+Switch it on as the message says. Or install without it, which cannot be changed later:
 
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
@@ -469,6 +473,31 @@ The account `admin` is the way back in. This shows its one-time password on the 
 ```bash
 sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' | base64 -d
 ```
+
+Sign in as `admin`, then [help your own account](https://get.eigen-platform.com/docs/guide/account-help.md).
+
+## The server is lost
+
+With the emergency sheet: [do what it says](https://get.eigen-platform.com/docs/guide/lost-cell.md).
+
+**There is no emergency sheet**
+
+You need the backup key and the login of your cloud storage (S3). Without the key nobody can read the backups. On the new, empty server, with your values:
+
+```bash
+(umask 077; cat > /root/cell.env) <<'END'
+CELL_DOMAIN=cell.example.com
+CELL_BACKUP_PASSWORD=<backup key>
+CELL_BACKUP_S3_ENDPOINT=https://s3.example.com
+CELL_BACKUP_S3_REGION=eu-1
+CELL_BACKUP_S3_BUCKET=<bucket>
+CELL_BACKUP_S3_ACCESS_KEY=<access key>
+CELL_BACKUP_S3_SECRET_KEY=<secret key>
+END
+curl -fsSL https://get.eigen-platform.com | CELL_SETTINGS_FILE=/root/cell.env bash
+```
+
+People and settings are back when it ends. [Then bring in the apps](https://get.eigen-platform.com/docs/guide/lost-cell.md).
 
 ## Start over
 

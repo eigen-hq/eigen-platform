@@ -30,7 +30,7 @@ Sees the apps their groups give them, Knowledge, where people share how-tos, pol
 
 ## Give someone a role
 
-1. Open Team, `https://console.cell.example.com/team`, and click the person.
+1. Open **Team and access**, `https://console.cell.example.com/team`, and click the person.
 2. At the bottom of their sheet, such as "Anna in this console", each role says what it may do. Tap one: Viewer, Auditor, Manager or Admin, or **No role** to take it away.
 3. Ask them to sign in again.
 

@@ -21,7 +21,7 @@ Or tell an agent or your own assistant: "speak German with me from now on".
 
 Somebody new has no language here yet. Their invite comes in the company's language, which is the first admin's until someone changes it:
 
-1. Open Team, `https://console.cell.example.com/team`.
+1. Open **Team and access**, `https://console.cell.example.com/team`.
 2. Press **Your company**, then **English** or **Deutsch**.
 
 Result: the next invite speaks it. Apps that ask for the company's language, such as Eigen CRM, start in it.

@@ -81,7 +81,7 @@ What an app holds of you, such as your files or your personnel file, is in that 
 
 They cannot sign in any more, so an admin takes it for them, within the 20 days before the account goes.
 
-1. Open Team, `https://console.cell.example.com/team`, and click the person.
+1. Open **Team and access**, `https://console.cell.example.com/team`, and click the person.
 2. At the end of their sheet, press the link that starts with **Download what is kept about**.
 3. Hand the file to them, and to nobody else.
 

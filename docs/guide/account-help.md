@@ -4,9 +4,9 @@
 
 Who forgot their password helps themselves; what you do for a lost phone, a stolen password or a locked account.
 
-Most people get back in by themselves: the sign-in page sends them a new password's link. You help who lost their phone, is locked or gets no mail from the cell. Each fix starts on their sheet: open Team, `https://console.cell.example.com/team`, and click the person in the org chart. Someone who needs help often says so on their tile already.
+Most people get back in by themselves: the sign-in page sends them a new password's link. You help who lost their phone, is locked or gets no mail from the cell. Each fix starts on their sheet: open **Team and access**, `https://console.cell.example.com/team`, and click the person in the org chart. Someone who needs help often says so on their tile already.
 
-Before you start: you need an admin role. For your own account, another admin does it.
+Before you start: you need an admin role. For your own account, another admin does it. You are the only one? See "You are the only admin".
 
 ## Someone forgot their password
 
@@ -37,13 +37,25 @@ With the old phone at hand they need nobody: in their Settings, under **Password
 
 ## Their phone is lost
 
+This also ends their password, app passwords, sessions and mail passwords, because without a device the sign-in would skip the code. Tell them first: they set up mail on each device anew.
+
 1. On their sheet, press **Lost it** under **Two-factor sign-in**.
 2. Press **Block it and send the link** to confirm.
 3. Make sure the new invite reaches them: by mail, or hand over the one-time password the sheet shows.
 
 Result: they choose a new password with the invite. When the cell asks for a code from the phone (a second factor), they connect the new phone at their next sign-in.
 
-Note: this also ends their password, app passwords, sessions and mail passwords, because without a device the sign-in would skip the code. The invite is their only way back in.
+Note: the invite is their only way back in.
+
+## You are the only admin
+
+You cannot sign in yourself, and nobody else has an admin role? The built-in account `admin` lets you in.
+
+1. Sign in to the cell's first machine and run `sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' | base64 -d`. It shows the password of `admin`.
+2. Open the console and sign in as `admin` with it.
+3. Open **Team and access**, click yourself, and do what fits: **Send a link** for a forgotten password, **Lost it** for a lost phone.
+4. Sign out and come back with your own account.
+5. Give a second person the admin role, so that next time they help you ([Who may do what](https://get.eigen-platform.com/docs/guide/roles.md)).
 
 ## Unlock an account
 
@@ -63,7 +75,7 @@ Until then their open page says that the account is locked for now and which adm
 - The invite is refused for a locked account: unlock them, then send the invite.
 - The link in the invite mail does not work: it ran out after 7 days, a newer invite ended it, they chose a password with it already, or their mail address changed since. The page behind the link says which. When it says that somebody else is signed in, they press **Sign out** there and go on: the link opens again by itself. The person's sheet shows **Invitation ran out** with the day; press **Send the link again**. Who sent it and when stands under **Show for technicians**. An invite that waits shows **Invitation waits** the same way, and the person is marked invited on Team until they sign in. To take an invite back, press **Withdraw** there: someone who never signed in has nothing to keep, so the account goes with it, and you can invite them again any time.
 - A right password is refused: ten wrong tries may have blocked the sign-in for a while. Wait.
-- The code from the authenticator app is refused: the phone's clock may be off. Or disconnect the phone as above.
+- The code from the authenticator app is refused: the phone's clock may be off. Or press **Lost it**, as above.
 - The new password is refused: it is shorter than the cell's password length, or equal to the username ([Set the sign-in rules](https://get.eigen-platform.com/docs/guide/sign-in-rules.md)).
 - Signing in loops back to the sign-in page: the person has no account, or it is locked or removed. Check Team.
 - The console says "Something went wrong": press **Sign in again**.

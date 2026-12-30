@@ -100,7 +100,7 @@
 - [Set where backups go](https://get.eigen-platform.com/docs/guide/backups.md): Choose a place outside the cell for the copies of your apps, so you can restore their data.
 - [Check that backups work](https://get.eigen-platform.com/docs/guide/backup-health.md): See at a glance which apps have a working backup, and what to do about one that does not.
 - [Back up now, or keep a backup](https://get.eigen-platform.com/docs/guide/backup-now.md): Take a backup before something risky, and keep one past the usual time.
-- [Restore data from a backup](https://get.eigen-platform.com/docs/guide/restore.md): Put an app's data back to an earlier backup, restore one file or folder, or look into a backup first.
+- [Restore data from a backup](https://get.eigen-platform.com/docs/guide/restore.md): Get a deleted file or folder back, put an app's data back to an earlier backup, or look into a backup first.
 - [Take everything out, or move to another cell](https://get.eigen-platform.com/docs/guide/move-out.md): Export all of the company's data in open formats, keep a copy for safekeeping, or bring it all up on another cell.
 - [Restore a database to a minute](https://get.eigen-platform.com/docs/guide/restore-database.md): Put only an app's database back to the minute before a mistake. Its files stay.
 - [Move the whole cell to a new server, or leave for good](https://get.eigen-platform.com/docs/guide/move-or-leave.md): The plan first, then each step from the final export to the proof that nothing of the cell is left on the old machines.

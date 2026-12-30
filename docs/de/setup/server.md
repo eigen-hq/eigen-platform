@@ -6,7 +6,7 @@ Leer, mit Ubuntu, und offen für die richtigen Besucher.
 
 ## Server erstellen
 
-Bei einem Anbieter deiner Wahl oder auf einem eigenen Rechner. Er muss leer sein.
+Bei einem Anbieter deiner Wahl, dort heißt er Cloud-Server, VPS oder Root-Server, oder auf einem eigenen Rechner. Er muss leer sein.
 
 | | Empfohlen | Mindestens |
 |---|---|---|
@@ -25,6 +25,10 @@ Eine Datei auf deinem Computer, die den Server statt eines Passworts öffnet. F�
 ssh-keygen -t ed25519
 cat ~/.ssh/id_ed25519.pub
 ```
+
+**Kann er später wachsen?**
+
+Ja. Die meisten Anbieter vergrößern einen Server an Ort und Stelle: Backup machen, herunterfahren, nächste Größe wählen, starten. Adresse und Daten bleiben. Oder du [nimmst einen zweiten Server dazu](https://get.eigen-platform.com/docs/de/guide/machines.md). Ein [Umzug](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md) ist nur für einen anderen Anbieter nötig.
 
 ## Anmelden
 
@@ -64,11 +68,11 @@ Lass das herein, von überall, IPv4 und IPv6:
 | Seiten und Apps | TCP | 80, 443 |
 | Auf dem Server anmelden | TCP | 22 |
 | Anrufe | TCP und UDP | 3478 |
-| Anrufe | UDP | 49152-49407 |
-| Firmennetz für eure Geräte | UDP | 41478 |
+| Anrufe | UDP | 49152 bis 49407 |
+| Geräte, nur mit dem Firmennetz | UDP | 41478 |
 | Mail, nur mit eigenen Postfächern | TCP | 25, 465, 993 |
 
-Ausgehend bleibt alles offen. Öffne 6443 und 51820 nie zum Internet.
+Ausgehend bleibt alles offen. Öffne 6443 und 51820 nie zum Internet: Darüber verwaltet sich die Plattform selbst.
 
 **Ich finde die Firewall nicht**
 

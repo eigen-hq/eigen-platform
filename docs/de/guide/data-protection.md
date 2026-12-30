@@ -81,7 +81,7 @@ Was eine App über dich enthält, etwa deine Dateien oder deine Personalakte, li
 
 Die Person kann sich nicht mehr anmelden, deshalb holt ein Admin die Datei für sie, innerhalb der 20 Tage, bevor das Konto gelöscht wird.
 
-1. Öffne Team, `https://console.cloud.example.com/team`, und klicke auf die Person.
+1. Öffne **Team und Zugriff**, `https://console.cloud.example.com/team`, und klicke auf die Person.
 2. Klicke am Ende ihres Blatts auf den Link, der mit **Herunterladen, was über** beginnt.
 3. Gib die Datei ihr und niemandem sonst.
 

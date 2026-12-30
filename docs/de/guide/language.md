@@ -21,7 +21,7 @@ Oder sag es einem Agenten oder deinem eigenen Assistenten: „Sprich ab jetzt De
 
 Wer neu ist, hat hier noch keine Sprache. Die Einladung kommt in der Sprache der Firma. Das ist die des ersten Admins, bis sie jemand ändert:
 
-1. Öffne Team, `https://console.cloud.example.com/team`.
+1. Öffne **Team und Zugriff**, `https://console.cloud.example.com/team`.
 2. Klicke auf **Deine Firma** und dann auf **English** oder **Deutsch**.
 
 Ergebnis: Die nächste Einladung kommt in dieser Sprache. Apps, die nach der Sprache der Firma fragen, zum Beispiel Eigen CRM, starten damit.

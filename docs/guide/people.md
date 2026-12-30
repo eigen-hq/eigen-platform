@@ -10,7 +10,7 @@ Before you start: you need an admin role. For an invite by mail, the cell must s
 
 ## Invite a person
 
-1. Open Team, `https://console.cell.example.com/team`, in the bar on the left.
+1. Open **Team and access**, `https://console.cell.example.com/team`, in the bar on the left.
 2. Press **Invite someone**, in the org chart.
 3. Type their name, their mail address or both in the one field, such as "Jana Mueller jana@example.com". Their badge fills in: the rest is read from what you typed. To change a part, press the line under the groups: **Name**, **Mail address** and **Sign-in name**. The sign-in name cannot change later.
 4. Tap the groups of their team or department. The apps they get show on the badge ([Sort people into groups](https://get.eigen-platform.com/docs/guide/groups.md)).

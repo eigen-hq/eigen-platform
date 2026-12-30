@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin, ihre Mailadresse und eine Platt
 
 ## Einladen
 
-1. Öffne Team, `https://console.cloud.example.com/team`, und klicke auf **Jemanden von außen einladen**.
+1. Öffne **Team und Zugriff**, `https://console.cloud.example.com/team`, und klicke auf **Jemanden von außen einladen**.
 2. Gib Namen und Mailadresse ein, etwa „Carla Neumann carla@neumann-steuer.example“.
    Hast du stattdessen auf **Jemanden einladen** geklickt? Eine Adresse einer anderen Firma gilt von selbst als von außen, und das Blatt sagt es. Arbeitet die Person für euch, klicke unter der Adresse auf den Knopf, der das sagt. Eine private Adresse, etwa bei Gmail oder GMX, verrät darüber nichts. Wähle dann selbst **Arbeitet hier** oder **Von außen**, sobald die Adresse dasteht.
 3. Tippe unter **Zugriff nur auf** auf die nötigen Apps. Unter den Kacheln steht, was die Person in jeder sieht und ob sie dort etwas ändern kann.

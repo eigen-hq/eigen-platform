@@ -2,7 +2,7 @@
 
 # Daten aus einem Backup wiederherstellen
 
-Setz die Daten einer App auf ein früheres Backup zurück, hol eine Datei oder einen Ordner wieder, oder sieh zuerst in ein Backup hinein.
+Hol eine gelöschte Datei oder einen Ordner zurück, setz die Daten einer App auf ein früheres Backup zurück, oder sieh zuerst in ein Backup hinein.
 
 Sind die Daten einer App durch ein Versehen oder ein fehlerhaftes Update weg oder beschädigt, setz die App auf ein Backup von davor zurück. Wie Backups funktionieren, steht in [Wie Backups deine Daten schützen](https://get.eigen-platform.com/docs/de/guide/how-backups.md).
 

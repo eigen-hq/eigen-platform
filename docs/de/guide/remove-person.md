@@ -12,7 +12,7 @@ Sie geht erst später? Dann weiter bei „Jemanden zu einem Termin verabschieden
 
 ## Eine Person entfernen
 
-1. Öffne Team, `https://console.cloud.example.com/team`, und klicke im Organigramm auf die Person.
+1. Öffne **Team und Zugriff**, `https://console.cloud.example.com/team`, und klicke im Organigramm auf die Person.
 2. Klicke oben auf ihrem Blatt auf den Knopf, der sagt, dass sie geht, etwa „Jonas geht“. Das Blatt zeigt, was an ihr hängt: ihre Apps, ihr Postfach, ihr Computer und die Apps, die sie für sich selbst installiert hat. Unter **Wann** steht das Monatsende, weil die meisten dann gehen. Tippe auf **Jetzt**, um sie sofort zu entfernen.
 3. Hat sie ein Postfach, sieh nach, was damit passiert. Ist klar, wer aus dem Team **die Mails weiter** liest (nur eine Person kommt infrage, oder eine hat die meisten Gruppen mit ihr gemeinsam), ist diese Person schon ausgewählt. Tippe auf eine andere, um das zu ändern. Das Postfach wird ein geteiltes mit derselben Adresse, und neue Mails kommen weiter an. **Einfach behalten** lässt es unter Mail stehen, und niemand liest es. **Wird auch gelöscht** löscht das Postfach samt Mails zusammen mit dem Konto.
 4. Hat sie einen Computer unter Geräte, heißt es dort **Sperrt sich**: Niemand kommt hinein, bis du ihn zurückhast ([Die Computer im Team verwalten](https://get.eigen-platform.com/docs/de/guide/devices.md)). Gehört er nicht der Firma, klicke auf den Knopf, der sagt, dass er der Person gehört. Dann verschwindet er von der Liste der Firma und bleibt offen.
