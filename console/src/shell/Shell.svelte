@@ -149,8 +149,8 @@
   <!-- Past the areas and tabs, which stand before every page. -->
   <button type="button" class="skip" onclick={skip}>Skip to the content</button>
   {#if !phone.current}
+  <div class="glow" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>
   <nav class="side" aria-label="Main">
-    <div class="glow" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>
     <a class="brand" href="/" aria-label="Eigen Console, start"><Mark size={24} />Eigen{" "}<span class="sep">Console</span></a>
     <a href="/" class:on={onStart} aria-current={onStart ? "page" : undefined}><Icon name={guest ? "apps" : "home"} size={18} />{guest ? "Your apps" : "Start"}</a>
     {#each shown as p (typeof p === "string" ? p : p.href)}
@@ -245,6 +245,7 @@
     display: grid;
     grid-template-columns: var(--nav-w) minmax(0, 1fr);
     min-height: 100vh;
+    isolation: isolate;
     background: var(--chrome);
   }
   .side {
@@ -328,12 +329,13 @@
   .grow {
     flex: 1;
   }
-  /* A faint shine behind the mark. */
+  /* A faint shine behind the mark. It goes on under the round corner of the page, or black shows there. */
   .glow {
     display: none;
-    position: absolute;
+    position: fixed;
     z-index: -1;
-    inset: 0 0 auto;
+    inset: 0 auto auto 0;
+    width: calc(var(--nav-w) + var(--r-screen));
     height: 380px;
     overflow: hidden;
     pointer-events: none;
@@ -345,20 +347,20 @@
   /* Classes, not style attributes: the CSP refuses static inline styles. */
   .glow .g1 {
     --c: var(--g1);
-    --x: -70%;
+    --x: -0.7;
     --t: 29s;
   }
   .glow .g2 {
     --c: var(--g2);
-    --x: 10%;
+    --x: 0.1;
     --t: 37s;
     --o: 0.9;
   }
   .glow i {
     position: absolute;
-    left: var(--x);
+    left: calc(var(--nav-w) * var(--x));
     top: -210px;
-    width: 150%;
+    width: calc(var(--nav-w) * 1.5);
     height: 420px;
     border-radius: 50%;
     opacity: var(--o, 1);
