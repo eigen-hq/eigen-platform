@@ -34,7 +34,7 @@ Result: the settings change only if the check worked. To edit them later, press 
 
 ## See what comes in and goes out
 
-With the cell's own mail server, Mail shows the last 14 days as one picture, **Two weeks of mail**: above the line what came in and what was caught as spam, below it what went out and what came back. It starts with today; press a day for its numbers. **Spam** says how much the spam filter put into Junk today and in the last 14 days, and **Who sends** shows today's senders against their usual day. A mail in Junk is not lost: its person finds it in their Junk folder. If someone misses a mail, ask in the box on Mail; the agent looks where it went.
+With the cell's own mail server, Mail shows the last 14 days as one picture, **Two weeks of mail**: a pile of letters for each day, what came in on the upper shelf and what went out on the lower one. Gray is what was caught as spam or came back. It starts with today; press a day for its numbers. **Spam** says how much the spam filter put into Junk today and in the last 14 days, and **Who sends** shows today's senders against their usual day. A mail in Junk is not lost: its person finds it in their Junk folder. If someone misses a mail, ask in the box on Mail; the agent looks where it went.
 
 The cell counts only: it never reads a subject, a sender or a word of the mail for this. With another mail server set and no mail server of the cell's own, that server has these numbers, not the cell.
 

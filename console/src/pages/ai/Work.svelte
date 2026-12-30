@@ -8,7 +8,6 @@
   import { inWords } from "../../lib/failure";
   import { needsYou } from "../../lib/rights";
   import { agentName, asksAgent, task as line, taskState, type Task } from "../../lib/task";
-  import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import type { components } from "../../lib/api/schema";
   import Failure from "../../lib/ui/Failure.svelte";

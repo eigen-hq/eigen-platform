@@ -4,7 +4,6 @@
   // package to hand over and what is still open stand beside it.
   import { api, must } from "../../lib/api/client";
   import { downloadEvidence, headOf, ownPeriod, periodWords, sinceDays, SPANS, type Span, type Summary } from "../../lib/evidence";
-  import { Word } from "../../lib/layers";
   import { newest, STALE } from "@cell/ui/newest";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";

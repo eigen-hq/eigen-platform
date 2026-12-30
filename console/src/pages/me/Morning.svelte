@@ -6,7 +6,6 @@
   import type { Preferences } from "../../lib/prefs.svelte";
   import { hh } from "../../lib/soul";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Switch from "../deploy/Switch.svelte";

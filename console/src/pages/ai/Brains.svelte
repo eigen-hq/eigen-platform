@@ -175,7 +175,8 @@
   <div {@attach keepEscape}>
     {#if open && !form}
       {#key open.job}<JobForm job={open} providers={models?.providers ?? []} {offers} {cell} save={setJob} onclose={() => (task = undefined)} onadd={() => ((want = open.job), (form = {}))} />{/key}
-    {:else if form}
+    {:else if form && (models || failed)}
+      <!-- Not before they are here: it starts otherwise for the first one, whose name an existing one may have. -->
       <ProviderForm provider={form.provider} first={!models?.providers.length} {want} {currency} {save} onclose={() => ((form = null), (want = undefined))} />
     {:else if routing}
       {@const f = routing}

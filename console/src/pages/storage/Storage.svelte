@@ -114,8 +114,8 @@
   // One area of the block up close: an app by the address, a part of the page here.
   let opened = $state("");
   const one = $derived(taking.find((u) => u.app === shown));
+  /** The small ones that stand together there, by their keys: apps, what removed ones left, the assistants. */
   let few = $state<string[]>([]);
-  const small = $derived(taking.filter((u) => few.includes(u.app)));
   function open(key: string, of: string[] = []) {
     few = of;
     if (key.startsWith("left:")) return clean(key);
@@ -372,7 +372,21 @@
     {#if one.database}<Row icon="db" title="Database" note={admin ? "its size and growth" : ""} href={admin ? "/databases" : undefined}>{#snippet trail()}<b class="num">{big(one.database)}</b>{/snippet}</Row>{/if}
   </Sheet>
 {:else if opened === "small"}
-  <Sheet title="The small ones" icon="apps" onclose={() => (opened = "")}>{#each small as u (u.app)}{@render line(u)}{/each}</Sheet>
+  <Sheet title="The small ones" icon="apps" onclose={() => (opened = "")}>
+    {#each few as key (key)}
+      {@const u = taking.find((x) => key === `app:${x.app}`)}
+      {@const l = left.find((x) => key === `left:${x.app}`)}
+      {#if u}{@render line(u)}
+      {:else if l}
+        <div class="beside"><Row title={l.app} note={l.backup ? "in a backup" : "in no backup"} off>
+          {#snippet lead()}<AppIcon title={l.app} mark={mark([l.app])} size={32} state="sleep" />{/snippet}
+          {#snippet trail()}<b class="num">{big(l.size)}</b>{#if admin}<button class="b" onclick={() => ((opened = ""), clean(key))}>Delete</button>{/if}{/snippet}
+        </Row></div>
+      {:else if key === "assistants"}
+        <Row icon="ai" title="Personal assistants" href={admin ? "/agents" : undefined}>{#snippet trail()}<b class="num">{big(fills.find((p) => p.key === key)?.bytes ?? 0)}</b>{/snippet}</Row>
+      {/if}
+    {/each}
+  </Sheet>
 {:else if opened === "week" && d && fill}
   <Sheet title="The last week" icon="up" onclose={() => (opened = "")}>
     <Trend label="Used over the last week" points={d.history.map((p) => ({ at: new Date(p.at).toISOString(), v: p.used }))} step={Math.max(60, (d.history.at(-1)!.at - d.history[0]!.at) / 1000 / (d.history.length - 1))} end={d.history.at(-1)!.at} span={7 * 864e5} max={fill.size} limit={fill.size} format={big} />
@@ -411,6 +425,10 @@
   }
   .news {
     margin-top: var(--s5);
+  }
+  /* In line with the rows that are links. */
+  .beside {
+    padding-inline: 12px;
   }
   .num {
     font-size: var(--t-sm);

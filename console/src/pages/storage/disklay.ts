@@ -51,7 +51,7 @@ export function layApps(lies: Lies[], w: number, h: number, LEAST = 26, most = I
       tiles = treemap(drawn, w, h).map((b) => ({
         ...b,
         value: items.find((i) => i.key === b.key)!.value,
-        ...(b.key === "small" ? { of: few.map((l) => l.key.slice(l.key.indexOf(":") + 1)) } : {}),
+        ...(b.key === "small" ? { of: few.map((l) => l.key) } : {}),
       }));
       if (tiles.every((t) => t.w >= LEAST && t.h >= LEAST)) return tiles;
     }

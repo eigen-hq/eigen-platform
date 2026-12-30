@@ -33,6 +33,9 @@ test("the apps up close: as large as what they take, the small ones together", (
   const many = layApps([{ key: "app:a", value: 80 }, ...Array.from({ length: 60 }, (_, i) => ({ key: `app:s${i}`, value: 0.01 }))], 300, 80);
   assert.ok(many.every((t) => t.w >= 26 && t.h >= 26));
   assert.equal(many.length - 1 + by(many, "small").of!.length, 61);
+  // What a removed app left and the assistants stand among them as what they are, or nobody finds them again.
+  const mixed = layApps([{ key: "app:a", value: 80 }, { key: "app:b", value: 0.3 }, { key: "left:old", value: 0.2 }, { key: "assistants", value: 0.1 }], 300, 80, 26, 1);
+  assert.deepEqual(by(mixed, "small").of, ["app:b", "left:old", "assistants"]);
   assert.deepEqual(layApps([], 300, 150), []);
 });
 

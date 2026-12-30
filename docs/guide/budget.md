@@ -28,7 +28,7 @@ Result: the line in the picture moves to the new amount, and the page says wheth
 5. Open **What a model costs** to choose the **Currency**, such as Euro, and to see what each model takes for a million tokens it reads and for a million it writes. The platform fills in the models it knows, so you do not have to enter anything. Where it says "a guess", you may enter the price from your provider's page.
 6. Press **Save**.
 
-Result: **Who may spend how much** shows what each one spent this month next to its amount, as a row of lights.
+Result: **Who may spend how much** shows what each one spent this month next to its amount, as a bar.
 
 ## What happens at the budget
 

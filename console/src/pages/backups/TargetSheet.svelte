@@ -20,7 +20,6 @@
   import Kinds from "../../ds/page/Kinds.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
-  import Step from "../../ds/page/Step.svelte";
   import Tech from "../../ds/page/Tech.svelte";
 
   type Target = components["schemas"]["BackupTarget"];

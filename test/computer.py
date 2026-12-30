@@ -26,7 +26,7 @@ def render(manifest, out):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         # Its rest comes after half a minute instead of ten.
         open(path, "w").write(fill(file["content"]).replace("PAGES, REST, QUIET = 3, 600, 60", "PAGES, REST, QUIET = 3, 30, 5").replace("ROOM = 60", "ROOM = 20").replace("HOLDS = 75", "HOLDS = 4")
-                              .replace("APART = 900, 7200, 20, 6, 40, 1200", "APART = 3600, 3600, 3, 6, 40, 0").replace("weekday() > 4", "weekday() > 6"))
+                              .replace("APART = 900, 7200, 20, 6, 40, 1200", "APART = 3600, 3600, 3, 6, 40, 0").replace("datetime.now().weekday() > 4", 'os.path.exists("/tmp/weekend")'))
     with open(out + "/env", "w") as env:
         for v in image["env"]:
             if v["name"] not in ("CELL_COMPUTER_LOGIN", "CELL_COMPUTER_KNOWN"):
@@ -390,12 +390,15 @@ def alone(*_):
     Model.calls = []
     show = lambda **said: play([["showWork", {"title": "Offer to Weber is out", "state": "done", **said}]])[0]
     vague, past = show(again="2099-01-01T10:00", then="x"), show(again=time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() + 25)))
+    # At the weekend too, when nothing else starts it.
+    open("/tmp/weekend", "w").close()
     show(again=time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() + 25)), then="ask Weber whether the offer fits")
     for _ in range(60):
         time.sleep(1)
         if "You wanted to come back" in Model.asked:
             break
     back = Model.asked
+    os.remove("/tmp/weekend")
     return [
         ("it comes back to what it took on", "within a year" in vague and "needs then" in past and "ask Weber whether the offer fits" in back, (vague, past, back[-1500:])),
         ("mail starts it on the first day too", "Mail came for your person" in blind and len(boxes) == 1 and "Inbox" in boxes[0], (blind, boxes)),
@@ -434,6 +437,7 @@ def asking(*_):
 
     done, went = piece([send("Dorn")])
     more, two = piece([send("Dorn"), send("Weber"), ["showWork", {"state": "done"}]])
+    again, three = piece([send("Dorn"), ["showWork", {"text": "The first is out."}], send("Weber")])
     idle, _ = piece([])
     mail, done_ = ["mcp__cell__callAppTool", {"app": "office", "tool": "send_mail", "input": {"text": "Hello"}}], ["showWork", {"state": "done"}]
     look = ["mcp__cell__readAppTool", {"app": "office", "tool": "read_mail", "input": {}}]
@@ -450,6 +454,7 @@ def asking(*_):
         ("a no closes it", no == (200, {}), no),
         ("their yes to a piece of work sends", "Sent to Dorn" in went[0] and done.get("state") == "done", (went, done)),
         ("but nothing else, and then it is not done", "Sent to Dorn" in two[0] and "Send to Weber?" in two[1] and "not done" in two[2] and more.get("state") == "waits" and more.get("why") == {"asks": "Send to Weber?\nHello"}, (two, more)),
+        ("a new text on the card is no second yes", "Sent to Dorn" in three[0] and "Send to Weber?" in three[2] and again.get("state") == "waits", (three, again)),
         ("a mail is done once it looked after its minute in the outbox", [("Not done yet" in seen[n]) for n in (2, 3)] == [True, True] and '"done"' in seen[5] and left_.get("state") == "done", (seen, left_)),
         ("and it knows later whose mail came back", "Mails that left on their yes: " + left_.get("id", "?") in told, told),
         ("a mail nobody looked after is not done", adrift.get("state") == "waits" and adrift.get("why") == {"how": "unsure"}, adrift),

@@ -153,10 +153,11 @@
     if (!f.name.trim() && URL.canParse(f.baseUrl)) f.name = (new URL(f.baseUrl).hostname.split(".").at(-2) ?? "").replace(/[^a-z0-9-]/g, "");
   }
   function changeKind() {
-    if (choice === "mine") return;
+    if (choice === "mine" || choice === f.provider) return;
     f.provider = choice;
-    if (!known && f.provider !== "anthropic" && f.name === "anthropic") f.name = "";
-    if (asks && f.provider === "anthropic") [f.name, f.baseUrl] = ["anthropic", ""];
+    // With the name of another kind it would replace that provider, and at its address it would hand over the key.
+    if (!known) f.name = first && choice === "anthropic" ? "anthropic" : "";
+    f.baseUrl = provider?.provider === choice ? (provider.baseUrl ?? "") : "";
     f.apiKey = "";
     went = asks && f.provider === "anthropic" && fetching(ANTHROPIC.id);
     reset();

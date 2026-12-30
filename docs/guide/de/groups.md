@@ -1,7 +1,7 @@
 ---
 title: "Personen in Gruppen ordnen"
 summary: "Ordne Personen in Gruppen, Abteilungen und Teams und entscheide darüber, wer welche Apps bekommt."
-english: 3d90e1176b59
+english: 50b470ca32eb
 ---
 
 Eine Gruppe ist eine Liste von Personen. Gruppen entscheiden, wer welche App öffnen darf, und einige geben eine Rolle auf der Plattform (Anleitung: Wer was darf). Bilde Gruppen so, wie deine Firma aufgebaut ist, nicht eine pro Person: Einer einzelnen Person gibst du eine App auch ohne Gruppe (Anleitung: Festlegen, wer eine App öffnen darf). Es gibt drei Arten:
@@ -12,7 +12,7 @@ Eine Gruppe ist eine Liste von Personen. Gruppen entscheiden, wer welche App öf
 
 Apps gehen nur nach unten weiter. Ein Beispiel: die Abteilung Vertrieb mit den Teams Vertrieb Nord und Vertrieb Süd. Eine App für den Vertrieb öffnet sich für beide Teams, eine nur für Vertrieb Nord allein für dieses.
 
-Bevor du anfängst: Du brauchst die Rolle Admin. Gruppen stehen unter Zugriff, `https://console.{{domain}}/access`: **Wer was nutzen darf** zeichnet jede Gruppe als Raum, mit ihren Personen an der Tür und den Apps darin, die nur sie öffnen. Was alle öffnen, steht im Saal darüber.
+Bevor du anfängst: Du brauchst die Rolle Admin. Gruppen stehen unter Zugriff, `https://console.{{domain}}/access`: **Wer was nutzen darf** zeichnet für jede Gruppe eine Tür, davor ihre Personen und dahinter die Apps, zu denen sie führt. Als Erstes kommt die Tür für alle.
 
 ## Eine Gruppe erstellen
 
@@ -21,12 +21,12 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Gruppen stehen unter Zugriff, `
 3. Wähle die Art: **Abteilung**, **Team** oder **Gruppe**. Bei einem Team tippe auch auf seine Abteilung.
 4. Klicke auf **Gruppe erstellen**.
 
-Ergebnis: Die Gruppe ist ein neuer Raum. Ein Team steht im Raum seiner Abteilung.
+Ergebnis: Die Gruppe hat eine eigene Tür. Die Tür eines Teams steht unter der seiner Abteilung.
 
 ## Personen zuordnen
 
-1. Klicke im Raum auf den Namen der Gruppe.
-2. Tippe auf die Personen, die dazugehören. Wer drin ist, steht im Raum, wer dazukommen könnte, darunter. Ein Tippen ordnet eine Person sofort zu.
+1. Klicke an der Tür auf den Namen der Gruppe.
+2. Tippe auf die Personen, die dazugehören. Oben steht, wer dazugehört, darunter, wer dazukommen könnte. Ein Tippen ordnet eine Person sofort zu.
 
 Ergebnis: Es gilt sofort und ohne Genehmigung, und die Seite sagt, welche App die Person bekommt oder verliert. In der App selbst gilt es ab der nächsten Anmeldung dort. Das Blatt einer Person auf der Seite Team zeigt ihre Gruppen auch, und ein Tippen dort tut dasselbe.
 
@@ -62,7 +62,7 @@ Das lässt sich nicht rückgängig machen: Eine neue Gruppe mit demselben Namen 
 ## Gut zu wissen
 
 - Ops macht das auch für dich. Gib ihm die ganze Aufgabe, etwa „Richte Vertrieb, Support und Finanzen als Abteilungen ein“, und es erledigt alles, mit einem einzigen **Rückgängig** (Anleitung: Eine ganze Aufgabe abgeben).
-- Welche Gruppen eine App öffnen dürfen, legst du auf der Seite der App fest (Anleitung: Festlegen, wer eine App öffnen darf). Oder unter Zugriff: Klicke auf die App und dann auf jeden Raum, der sie öffnen darf, oder auf den Saal für alle. Die Leiste unten sagt, wer hineinkommt und wer nicht mehr. Klicke auf **Zugriff geben**, **Zugriff entziehen** oder **Speichern**. Klickst du dort auf ein Gesicht, siehst du, was die Person öffnet. Unter **Einzelne Personen** steht, wer ohne Gruppe eine App bekommen hat, und welche. **Personen auswählen** führt zur App, die du gerade in der Hand hast. Getrennt davon stehen die Apps, die noch **Geschlossen** sind, bis sie eingerichtet sind, und die mit **Keine Anmeldung**. **Als Liste exportieren** lädt alles als Tabelle herunter.
+- Welche Gruppen eine App öffnen dürfen, legst du auf der Seite der App fest (Anleitung: Festlegen, wer eine App öffnen darf). Oder unter Zugriff: Klicke auf die App und dann auf die Tür jeder Gruppe, die sie öffnen darf, oder auf die für alle. Die Leiste unten sagt, wer hineinkommt und wer nicht mehr. Klicke auf **Zugriff geben**, **Zugriff entziehen** oder **Speichern**. Klickst du dort auf ein Gesicht, siehst du, was die Person öffnet. Unter **Einzelne Personen** steht, wer ohne Gruppe eine App bekommen hat, und welche. **Personen auswählen** führt zur App, die du gerade in der Hand hast. Getrennt davon stehen die Apps, die noch **Geschlossen** sind, bis sie eingerichtet sind, und die mit **Keine Anmeldung**. **Als Liste exportieren** lädt alles als Tabelle herunter.
 - Soll eine Abteilungsleitung über Updates, Neustarts und Wiederherstellungen der Apps ihrer Abteilung entscheiden, nimm sie in die Gruppe der Abteilung auf, nicht nur in ein Team davon, und gib ihr die Rolle Manager (Anleitung: Wer was darf).
 - Auf Gruppen tippst du auch, wenn du jemanden einlädst (Anleitung: Eine Person hinzufügen).
 

@@ -44,7 +44,6 @@
   import Last from "../../ds/page/Last.svelte";
   import More from "../../ds/page/More.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
-  import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
@@ -54,7 +53,6 @@
   import NightStack from "../../ds/viz/NightStack.svelte";
   import BackupMonth from "../../ds/viz/BackupMonth.svelte";
   import RestoreTests from "../../ds/viz/RestoreTests.svelte";
-  import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
   import Along from "./Along.svelte";
   import { backedUp, causeOf, checkFailed, copiesLine, gapLine, head, lateOf, nightSays, nightsOf, oneFewer, placeTag, placeTitle, restorable, running, stamp, stripLines, tests, when } from "./backups";

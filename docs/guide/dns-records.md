@@ -37,7 +37,7 @@ The Addresses page shows them at the top under **Waits for you**. **Show for tec
 
 ## Certificates
 
-Every address is encrypted with a certificate that the cell renews by itself, a third of its term before it ends (90 days at Let's Encrypt, so about a month before). On Addresses each address shows until when its certificate is valid, and under **Certificates** a row of lights shows how much is over of the term of the one that ends first. Open an address to see the day it renews.
+Every address is encrypted with a certificate that the cell renews by itself, a third of its term before it ends (90 days at Let's Encrypt, so about a month before). On Addresses each address shows until when its certificate is valid, and under **Certificates** a bar shows how much is over of the term of the one that ends first. Open an address to see the day it renews.
 
 A cell with a name from a naming service has one certificate for all its addresses, the console, the sign-in and the mail server included: **Certificates** says "One certificate", "for every address", and an address says its certificate is shared by every address. A name of your own for an app has its own. A cell on a domain of its own has one per address.
 
