@@ -58,7 +58,7 @@ export function elsewhere(c: Cell, step: string, name: string | null): Step {
       const was = "static.11.113.0.203.clients.serverhost.net";
       s.keeper = "serverhost.net";
       all([{ fields: [{ label: "IPv4 address", value: at }, { label: "Reverse DNS", value: host }], state: "wrong", now: [was] }]);
-      s.says = done ? "Your server's address answers with its name." : "Waiting for the entry.";
+      s.says = done ? "The name is right now." : "Waiting for the entry.";
       s.asks = { who: "Gmail, Outlook and others", question: `Who is ${at}?`, should: host, now: done ? undefined : [was] };
       break;
     }

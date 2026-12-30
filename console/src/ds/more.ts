@@ -12,12 +12,15 @@ export function more(node: HTMLElement, axis: "x" | "y" = "x") {
   const inside = new MutationObserver(look);
   inside.observe(node, { childList: true, subtree: true, characterData: true });
   node.addEventListener("scroll", look, { passive: true });
+  // What moves into its place may stand out below until it is there.
+  node.addEventListener("animationend", look);
   look();
   return {
     destroy() {
       size.disconnect();
       inside.disconnect();
       node.removeEventListener("scroll", look);
+      node.removeEventListener("animationend", look);
     },
   };
 }

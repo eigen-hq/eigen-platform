@@ -22,6 +22,7 @@ COPY internal/capability/capability.go internal/capability/company.go /src/inter
 # (E-1282).
 COPY internal/say/deeds /src/internal/say/deeds
 # The made-up cell in German reads what the platform says from here.
+COPY internal/elsewhere/testdata/steps.json /src/internal/elsewhere/testdata/steps.json
 COPY internal/say/de /src/internal/say/de
 COPY console ./
 RUN npm run build

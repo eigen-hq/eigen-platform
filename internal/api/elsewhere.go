@@ -196,7 +196,7 @@ func (s *Server) mailElsewhere(ctx context.Context, public Resolver, st *elsewhe
 		}
 		switch {
 		case at[0].State == dnszone.Set:
-			st.State, st.Says = elsewhere.Done, "Your server's address answers with its name."
+			st.State, st.Says = elsewhere.Done, "The name is right now."
 		case at[0].State == dnszone.Unknown:
 			st.State, st.Says = elsewhere.Unknown, "The internet did not answer. I look again."
 		case len(e.Now) > 0:
