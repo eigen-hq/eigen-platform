@@ -1569,6 +1569,10 @@
       scroll-padding: 0 var(--s4);
       scrollbar-width: none;
     }
+    /* One alone has nothing to scroll to. */
+    .ctodos:has(> :global(:only-child)) {
+      overflow: visible;
+    }
     .todo {
       flex: none;
       width: calc(100% - 28px);
