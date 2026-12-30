@@ -15,7 +15,7 @@ Pick your apps. Eigen runs them on your own server, and AI agents do the IT work
 
 <br>
 
-<img src="https://get.eigen-platform.com/docs/console/readme/overview.webp" alt="The console of a company: everything is running, nothing waits for you">
+<img src="https://get.eigen-platform.com/docs/console/readme/overview.webp" alt="The console of a company: everything is running, with its apps, backups, protection, storage and AI at a glance">
 
 </div>
 
