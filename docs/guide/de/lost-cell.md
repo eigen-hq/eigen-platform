@@ -1,7 +1,7 @@
 ---
 title: "Eine verlorene Plattform wiederherstellen"
 summary: "Der Server ist kaputt oder weg: Bring alle Personen, jede App und alle Daten auf einem neuen zurück, mit oder ohne Notfallblatt."
-english: 6edd9a171102
+english: 0ddc23749f27
 ---
 
 Ist die ganze Plattform verloren, stellt dein Notfallblatt sie auf einem neuen Server wieder her (Anleitung: Wie Backups deine Daten schützen). Das dauert etwa eine Stunde und braucht kein IT-Wissen.
@@ -41,7 +41,7 @@ Achtung: Nenne das Ziel schon bei der Installation (Schritt 1). Ein später unte
 
 Hinweis: Hatte die verlorene Plattform ihren eigenen Mailserver, wähle ihn unter Mail neu, weil der neue Server vielleicht noch keine Mails verschicken darf. Stell danach die Postfächer wieder her. Programme außerhalb der Plattform, die die Datenbank einer App lesen, bekommen einen neuen Zugang, weil die Adresse eine andere ist.
 
-Hinweis: Persönliche Apps kommen nicht mit, ihre Besitzer installieren sie selbst neu. Ein Backup aus der Zeit, bevor Backups Schlüssel enthielten, geht auch nicht: Nur die verlorene Plattform konnte es öffnen.
+Hinweis: Persönliche Apps kommen nicht mit, ihre Besitzer installieren sie selbst neu. Ihr Assistent kommt mit, samt Gesprächen und Gedächtnis, und ruht, bis sie ihn wieder anmelden. Ein Backup aus der Zeit, bevor Backups Schlüssel enthielten, geht auch nicht: Nur die verlorene Plattform konnte es öffnen.
 
 ## Wenn es nicht klappt
 

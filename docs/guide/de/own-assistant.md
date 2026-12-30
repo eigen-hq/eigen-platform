@@ -1,7 +1,7 @@
 ---
 title: "Deinen Assistenten auf der Plattform einschalten"
 summary: "Dein eigener KI-Assistent: Er bereitet jeden Morgen deinen Tag vor, entwirft deine Antworten, macht dich fit für Termine und erledigt, worum du ihn bittest, in deinen Apps und mit deinen Rechten."
-english: 6f5535c8af9a
+english: 766d3f621dd2
 ---
 
 Alle, die hier arbeiten, können einen eigenen Assistenten einschalten. Er arbeitet in deinem Namen und genau mit deinen Rechten, und du sprichst mit ihm auf deiner Startseite oder per Mail. Von selbst macht er das:
@@ -96,6 +96,8 @@ Unter **Dein Assistent**:
 - Darunter zeigt der Tag deine Ruhezeit. Zieh an den beiden Griffen, beim Loslassen ist es gespeichert.
 - **Jetzt aktualisieren** steht da, wenn es für ihn etwas Neues gibt. Über Nacht installiert es sich ohnehin von selbst. Vorher gibt es ein Backup, er ist ein paar Minuten weg und behält sein Gedächtnis.
 - **Entfernen** fragt noch einmal nach und nennt, was gelöscht wird: was er über dich gelernt hat, seine Termine, sein Postfach und jede Mail darin. **Ja, mit Gedächtnis entfernen** lässt sich nicht rückgängig machen. Du kannst später einen neuen einschalten, der bei null anfängt.
+
+Jede Nacht gibt es von ihm ein verschlüsseltes Backup: Gespräche, Gedächtnis, Gelerntes und Einstellungen. Ein Admin kann ihn auf den Stand einer Nacht zurückholen, aber nicht darin lesen. Zieht die Firma auf einen neuen Server, kommt er mit. Nicht im Backup sind Anmeldungen in seinem Browser, die Tools, die du verbunden hast, und installierte Programme. Nach einem Umzug meldest du ihn wieder an und verbindest die Tools neu.
 
 Er steht auch unter **Mit deinem Konto angemeldet**, mit seinem Namen. Meldest du ihn dort ab, arbeitet er nicht mehr in deinen Apps, bis du auf seiner Karte auf **Wieder anmelden** klickst.
 

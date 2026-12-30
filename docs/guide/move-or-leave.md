@@ -23,7 +23,7 @@ You can also ask in the ask box, for example "we want to move to a new server, w
 
 **What does not move** in the plan lists it for your cell. Look at two things before you start:
 
-- Your people's own assistants: conversations and memory stay on the old cell for now.
+- The sign-ins of people's own assistants: their conversations, memory, what they learned and their settings come along. Each person signs theirs in again over there and connects its tools again. What it signed in to in its browser and programs it installed stay behind.
 - Apps built in the cell, such as a tool of your own: neither the program nor its data comes by itself. The export holds the data, but no button puts it back yet. With such an app, keep the old cell until its data is where you need it.
 
 ## Before the day of the move
@@ -50,6 +50,7 @@ The old console is gone after step 3.
 1. Copy the command of the step "Install the cell on the new server".
 2. Open Backups and press the backup target in the picture. Note where it is, and its **Folder**.
 3. Have the login of that storage at hand.
+4. Copy the backup key from the emergency sheet. The new cell needs it for people's assistants.
 
 ## Step 3: Point the address at the new server
 
@@ -77,7 +78,7 @@ The folder is where a cell puts its backups inside the storage. The old cell's i
 ## Step 6: Bring everything in
 
 1. Under Backups, press **Restore something**, then **Everything**, then **Bring a cell here**.
-2. Press **Look inside** at your export. You see what comes along.
+2. Press **Look inside** at your export. You see what comes along. For the assistants, enter the **Backup key** of the old cell and press **Unlock**.
 3. Press **Bring it all in** and wait until each app is there. You can close the page.
 4. Press **Send the invites**. Everyone chooses a new password and connects their phone again. For who has only a mailbox on this cell, the list shows a one-time password: hand it over yourself.
 5. Sign in with your old account and remove the one for the move.
@@ -101,7 +102,7 @@ Wait until everything runs over there and the data of your own apps is safe. Unt
 
 1. On the old server, run `sudo cell-remove --purge`. It ends with its proof that nothing of the cell is left there.
 2. Keep the old emergency sheet as long as you may want something from before. Only it opens the old backups.
-3. Delete the export from the storage. It is not encrypted.
+3. Delete the export from the storage. Except for the assistants, it is not encrypted.
 
 Result: the cell runs on the new server under the same address, with the apps and their data, the people with their accounts and groups, the mailboxes, the knowledge and the settings.
 
@@ -117,7 +118,7 @@ The plan is the same, with these differences:
 
 - Where your backups lie in the host's storage, the plan starts with a backup target of your own: that storage ends with your plan, and the final export with it. Press **Choose a place of your own**, and the step goes away once the backups go there.
 - You need no access to the server. The cell's name, if it has one from the naming service, is a file you download in the plan.
-- The host can have the new cell bring everything in while it installs (`CELL_MOVE_IN`). Then steps 5 and 6 happen by themselves, everyone gets their invite by mail, and the admins get a mail that says what came and what is missing.
+- The host can have the new cell bring everything in while it installs (`CELL_MOVE_IN`, with the old backup key in `CELL_MOVE_IN_KEY`). Then steps 5 and 6 happen by themselves, everyone gets their invite by mail, and the admins get a mail that says what came and what is missing.
 - Instead of removing the cell yourself, you end the plan at your host in the last step. The host then deletes the cell with its servers. If a machine of your own joined the cell, run `sudo cell-remove` on it before.
 
 If you take over the server with the cell on it and only the host leaves, the host runs the installation once more with `CELL_HOSTING=none`. Its plan and its support account are then gone from the cell, and the run lists what may still belong to the host: SSH keys on the machine, the backup target and the mail server's login. Replace those that are not yours.

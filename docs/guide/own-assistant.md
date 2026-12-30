@@ -100,6 +100,8 @@ On **Your assistant**:
 - **Update now** stands there when there is something new for it. It installs by itself overnight anyway. It is backed up first, is away for a few minutes and keeps its memory.
 - **Remove** asks once more and names what goes: what it learned about you, its schedules, its mailbox and every mail in it. **Yes, remove it and its memory** cannot be undone; you can turn on a new one later, which starts from nothing.
 
+Every night it is backed up, encrypted: its conversations, its memory, what it learned and its settings. An admin can bring it back as it was one night, but not read in it. It also comes along when the company moves to a new server. Not in the backup: what it signed in to in its browser, the tools you connected and programs it installed. After a move you sign it in again and connect the tools again.
+
 It also shows under **Signed in with your account** by its name. Signing it out there stops it from working in your apps until you press **Sign it in again** on its card.
 
 ## Everyone's assistants

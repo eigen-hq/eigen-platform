@@ -44,7 +44,7 @@ Warning: name the target at the install (step 1). A target set later under Backu
 
 Note: choose the cell's own mail server again under Mail if the lost cell used it, since the new machine may not be allowed to send yet; then restore the mailboxes. Programs outside the cell that read an app's database get a new login, as the address is another.
 
-Note: a person's own app does not come; they install it again themselves. A backup made before backups held keys cannot come either: only the lost cell could open it.
+Note: a person's own app does not come; they install it again themselves. Their assistant does come, with its conversations and memory, and rests until they sign it in again. A backup made before backups held keys cannot come either: only the lost cell could open it.
 
 ## If it does not work
 

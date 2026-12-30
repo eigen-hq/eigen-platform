@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Zuerst der Plan, dann jeder Schritt vom letzten Export bis zum Nachweis, dass auf den alten Servern nichts von der Plattform übrig ist."
-english: c8e645c36ed9
+english: 56ded603bf3a
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht (auf einen eigenen, zu einem Hoster oder von dort auf einen eigenen) oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle ungefähr warten, was sie merken, was gefährdet ist und was nicht mitkommt. Dann führt sie dich durch die Schritte.
@@ -20,7 +20,7 @@ Du kannst auch im Fragefeld fragen, etwa „Wir wollen auf einen neuen Server, w
 
 **Was nicht mitkommt** im Plan zeigt es für deine Plattform. Sieh dir zwei Dinge an, bevor du anfängst:
 
-- Die persönlichen Assistenten im Team: Gespräche und Gedächtnis bleiben vorerst auf der alten Plattform.
+- Die Anmeldungen der persönlichen Assistenten: Gespräche, Gedächtnis, Gelerntes und Einstellungen ziehen mit um. Alle melden ihren drüben wieder an und verbinden seine Tools neu. Anmeldungen in seinem Browser und installierte Programme bleiben zurück.
 - Apps, die auf der Plattform gebaut wurden, etwa ein eigenes Werkzeug: Weder das Programm noch seine Daten kommen von selbst mit. Die Daten liegen im Export, aber noch spielt sie kein Knopf wieder ein. Behalte mit so einer App die alte Plattform, bis ihre Daten dort sind, wo du sie brauchst.
 
 ## Vor dem Tag des Umzugs
@@ -47,6 +47,7 @@ Nach Schritt 3 ist die alte Console weg.
 1. Kopiere den Befehl aus dem Schritt „Die Plattform auf dem neuen Server installieren“.
 2. Öffne Backups und klicke im Bild auf das Backup-Ziel. Notiere, wo es liegt, und seinen **Ordner**.
 3. Halte den Zugang zu diesem Speicher bereit.
+4. Kopiere den Backup-Schlüssel vom Notfallblatt. Die neue Plattform braucht ihn für die Assistenten.
 
 ## Schritt 3: Die Adresse auf den neuen Server richten
 
@@ -74,7 +75,7 @@ Der Ordner ist der Platz im Speicher, an den eine Plattform ihre Backups legt. D
 ## Schritt 6: Alles hereinholen
 
 1. Klicke unter Backups auf **Etwas wiederherstellen**, dann auf **Alles**, dann auf **Plattform hierher holen**.
-2. Klicke bei deinem Export auf **Hineinsehen**. Du siehst, was mitkommt.
+2. Klicke bei deinem Export auf **Hineinsehen**. Du siehst, was mitkommt. Für die Assistenten gibst du den **Backup-Schlüssel** der alten Plattform ein und klickst auf **Entsperren**.
 3. Klicke auf **Alles hierher holen** und warte, bis jede App da ist. Die Seite kannst du schließen.
 4. Klicke auf **Einladungen senden**. Alle wählen ein neues Passwort und verbinden ihr Handy neu. Für alle, die nur ein Postfach auf dieser Plattform haben, zeigt die Liste ein Einmalpasswort: Gib es selbst weiter.
 5. Melde dich mit deinem alten Konto an und entferne das für den Umzug.
@@ -98,7 +99,7 @@ Warte, bis drüben alles läuft und die Daten deiner eigenen Apps sicher sind. B
 
 1. Führe auf dem alten Server `sudo cell-remove --purge` aus. Am Ende steht der Nachweis, dass dort nichts von der Plattform übrig ist.
 2. Bewahre das alte Notfallblatt auf, solange du etwas von früher brauchen könntest. Nur damit lassen sich die alten Backups öffnen.
-3. Lösche den Export aus dem Speicher. Er ist nicht verschlüsselt.
+3. Lösche den Export aus dem Speicher. Bis auf die Assistenten ist er nicht verschlüsselt.
 
 Ergebnis: Die Plattform läuft auf dem neuen Server unter derselben Adresse, mit den Apps und ihren Daten, allen Konten und Gruppen, den Postfächern, dem Wissen und den Einstellungen.
 
@@ -114,7 +115,7 @@ Der Plan ist derselbe, mit diesen Unterschieden:
 
 - Liegen deine Backups im Speicher des Hosters, beginnt der Plan mit einem eigenen Backup-Ziel: Jener Speicher endet mit deinem Vertrag, und der letzte Export darin auch. Klicke auf **Eigenen Speicherort wählen**. Der Schritt verschwindet, sobald die Backups dorthin gehen.
 - Zugriff auf den Server brauchst du nicht. Den Namen der Plattform, falls er vom Namensdienst stammt, lädst du im Plan als Datei herunter.
-- Der Hoster kann die neue Plattform schon bei der Installation alles hereinholen lassen (`CELL_MOVE_IN`). Dann geschehen die Schritte 5 und 6 von selbst, alle bekommen ihre Einladung per Mail, und die Admins eine Mail, was kam und was fehlt.
+- Der Hoster kann die neue Plattform schon bei der Installation alles hereinholen lassen (`CELL_MOVE_IN`, mit dem alten Backup-Schlüssel in `CELL_MOVE_IN_KEY`). Dann geschehen die Schritte 5 und 6 von selbst, alle bekommen ihre Einladung per Mail, und die Admins eine Mail, was kam und was fehlt.
 - Statt die Plattform selbst zu entfernen, kündigst du im letzten Schritt beim Hoster. Er löscht sie dann mitsamt den Servern. Hast du einen eigenen Server hinzugefügt, führe dort vorher `sudo cell-remove` aus.
 
 Übernimmst du den Server mitsamt der Plattform, und nur der Hoster geht, führt er die Installation noch einmal mit `CELL_HOSTING=none` aus. Sein Vertrag und sein Support-Konto sind dann von der Plattform verschwunden, und am Ende steht, was vielleicht noch ihm gehört: SSH-Schlüssel auf dem Server, das Backup-Ziel und der Zugang zum Mailserver. Ersetze, was nicht dir gehört.
