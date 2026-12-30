@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
 
 // An app that ran and answers is not down because something it gets from the
@@ -67,6 +69,37 @@ func TestAppRunsOn(t *testing.T) {
 		cancel()
 		if got := p.runsOn(late, c.msg); got != c.want || got && asked != "http://office.app-office.svc.cluster.local:80/ office.cell.example" {
 			t.Errorf("%s: runs on: %v, asked %q", name, got, asked)
+		}
+	}
+	// Whether an assistant rests, the mail server says too: while that is away
+	// it does what it did before.
+	for name, c := range map[string]struct {
+		probe error
+		rests bool
+		want  bool
+	}{
+		"an assistant":                    {want: true},
+		"an assistant that broke with it": {probe: errors.New("refused")},
+		"an assistant that rests":         {probe: errors.New("refused"), rests: true, want: true},
+	} {
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-ada", Generation: 2}, Spec: cellv1.AppSpec{Owner: "ada", Assistant: &cellv1.AssistantSettings{},
+			Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "example/assistant"}},
+			Access: cellv1.Access{Subdomain: "assistant-ada", Port: 80, Auth: cellv1.Auth{Mode: "proxy"}}, Needs: cellv1.Needs{Mail: true},
+		}, Status: cellv1.AppStatus{WellGeneration: 2}}
+		r := &AppReconciler{Mail: &fakeAppMail{err: stalwart.ErrDown}, Probe: func(context.Context, string, string) error { return c.probe },
+			Client: fakeClient(&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: map[string]string{"domain": "cell.example"}})}
+		r.condition(app, condReady, true, "Healthy", "health check passed")
+		if c.rests {
+			r.condition(app, condReady, true, cell.AssistantRests, resting)
+		}
+		p := r.pass(app, nil)
+		p.host, p.data = "assistant-ada.cell.example", map[string]any{}
+		msg, err := p.mail(ctx)
+		if err != nil || !strings.HasPrefix(msg, string(cell.PartMail)) {
+			t.Fatalf("%s: waits for %q %v", name, msg, err)
+		}
+		if got := p.runsOn(ctx, msg); got != c.want {
+			t.Errorf("%s: runs on: %v", name, got)
 		}
 	}
 }

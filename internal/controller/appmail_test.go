@@ -66,7 +66,7 @@ func (f *fakeAppMail) AssistantLogin(ctx context.Context, app string, person []s
 	return f.AppLogin(ctx, app, have)
 }
 
-func (f *fakeAppMail) List(context.Context) ([]stalwart.Mailbox, error) { return f.boxes, nil }
+func (f *fakeAppMail) List(context.Context) ([]stalwart.Mailbox, error) { return f.boxes, f.err }
 
 func (f *fakeAppMail) RemoveApp(_ context.Context, app string) error {
 	f.removed = append(f.removed, app)
