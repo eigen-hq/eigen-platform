@@ -10,7 +10,8 @@
   import { appBadge } from "../../lib/home";
   import { logoKeys, mark } from "../../lib/logos";
   import { Word } from "../../lib/soul";
-  import { plural } from "../../lib/text";
+  import { sizeOf } from "../../lib/room";
+  import { machineName, plural } from "../../lib/text";
   import { upToDate } from "../../lib/visit.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -24,9 +25,10 @@
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import { holds } from "@cell/ui/holds";
   import Waiting from "../../ds/page/Waiting.svelte";
-  import CellMap from "../../ds/viz/CellMap.svelte";
-  import LivingCell, { type CellPerson } from "../../ds/viz/LivingCell.svelte";
+    import LivingCell, { type CellPerson } from "../../ds/viz/LivingCell.svelte";
+  import { fates, ifFails } from "../storage/machines";
   import type { PageProps } from "../page";
+  import Land from "./Land.svelte";
 
   type S = components["schemas"];
   let { onnavigate }: PageProps = $props();
@@ -35,9 +37,11 @@
   let wiring = $state<S["Wiring"]>();
   let boundary = $state<S["Boundary"]>();
   let graph = $state<S["ContextGraph"]>();
+  let nodes = $state<S["Node"][]>([]);
+  let cap = $state<S["Capacity"]>();
   let failed = $state<unknown>(null);
   /** What the map is drawn from besides the apps, as a person names it. */
-  const PARTS = { wiring: "what ran between your apps", boundary: "who gets in and what leaves", graph: "what your apps know" };
+  const PARTS = { wiring: "what ran between your apps", boundary: "who gets in and what leaves", graph: "what your apps know", nodes: "your servers", cap: "how full they are" };
   type Part = keyof typeof PARTS;
   let missed = $state<Part[]>([]);
   let whole = $state(false);
@@ -53,6 +57,8 @@
       wiring: from.GET("/v0/wiring", { params: { query: { range: "24h" } } }).then((r) => void (wiring = must(r))),
       boundary: from.GET("/v0/boundary").then((r) => void (boundary = must(r))),
       graph: from.GET("/v0/context/graph").then((r) => void (graph = must(r))),
+      nodes: from.GET("/v0/nodes").then((r) => void (nodes = must(r))),
+      cap: from.GET("/v0/capacity").then((r) => void (cap = must(r))),
     });
     try {
       apps = must(await from.GET("/v0/apps"));
@@ -81,6 +87,20 @@
   };
   const title = (app: string) => byName.get(app)?.title || app;
 
+  // Where each app runs; one that does not run just now stands where its data lies.
+  const servers = $derived.by(() => {
+    const list: { key: string; name: string; size: number; apps: string[]; dead?: boolean; note?: string }[] = nodes.length ? nodes.filter((n) => !n.gone).map((n) => ({ key: `server/${n.name}`, name: machineName(n.name), size: n.memory, apps: [], dead: !n.ready && !n.planned, note: !n.ready && !n.planned ? "does not answer" : sizeOf(n.memory) })) : [{ key: "server/", name: "Your cell", size: 1, apps: [] }];
+    for (const a of m?.apps ?? []) {
+      const at = nodes.find((n) => n.apps.includes(a.name))?.name ?? a.app.data?.machines?.[0];
+      (list.find((x) => x.key === `server/${at}`) ?? list[Math.max(0, nodes.findIndex((n) => n.role === "server"))] ?? list[0]!).apps.push(a.name);
+    }
+    return list;
+  });
+  const full = $derived.by((): Record<string, number> => {
+    const known = nodes.filter((n) => n.diskUsed !== undefined && n.disk), all = known.reduce((n, x) => n + x.disk, 0);
+    return all ? { files: known.reduce((n, x) => n + x.diskUsed!, 0) / all } : {};
+  });
+
   let mode = $state<"wire" | "flow">("wire");
   let sel = $state("");
   const VIA: Record<S["WiringLink"]["via"], string> = { ownDatabase: "keeps its data in", sharedDatabase: "shares its database with", model: "asks the model", platformApi: "asks the platform for its people", agent: "is worked on by", calls: "calls", tools: "uses the tools of" };
@@ -89,13 +109,20 @@
   type End = { app?: string; icon?: IconName; /** The names its logo may be filed under. */ logo?: string[]; text: string; amount?: string; bad?: boolean };
   const ICON: Record<string, IconName> = { db: "db", files: "files", mail: "mail", ai: "ai", know: "know", tools: "tools", net: "globe", lan: "lan", prov: "prov", mx: "mx", bk: "bk", login: "login" };
   const span = $derived(wiring ? { "1h": "in the last hour", "24h": "in 24 hours", "7d": "in 7 days", "30d": "in 30 days" }[wiring.range] : "");
-  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const first = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   const ran = (app: string, key: string) => {
     const u = m?.measured.get(`${app}|${key}`);
     return u ? amount(u) : undefined;
   };
-  const info = $derived.by((): { title: string; app?: string; icon?: IconName; logo?: string[]; sub: string; ends: End[] } | null => {
+  type Fell = { label: string; apps: string[] };
+  const info = $derived.by((): { title: string; app?: string; icon?: IconName; logo?: string[]; sub: string; ends: End[]; /** What becomes of its apps when it fails. */ fell?: Fell[]; end?: string } | null => {
     if (!m) return null;
+    const v = nodes.find((n) => sel === `server/${n.name}`);
+    if (v) {
+      const here = servers.find((x) => x.key === sel)!.apps, dead = !v.ready && !v.planned;
+      const fell = fates({ ...v, apps: here }, nodes, m.apps.map((a) => a.app), cap).filter((g) => g.key !== "stay");
+      return { title: machineName(v.name), icon: "server", sub: [plural(here.length, "app"), v.memoryUsed ? `${sizeOf(v.memoryUsed)} of ${sizeOf(v.memory)} of memory` : `${sizeOf(v.memory)} of memory`].join(", "), ends: [], fell: dead ? [] : fell, end: dead || fell.length ? "" : ifFails(v, nodes, m.apps.map((a) => a.app), cap) };
+    }
     const a = m.apps.find((x) => x.name === sel);
     if (a)
       return {
@@ -107,7 +134,7 @@
           ...a.uses.map((k): End => ({ icon: ICON[k], text: m.services.find((x) => x.key === k)!.title, amount: ran(a.name, k) })),
           ...m.links
             .filter((l) => l.from === a.name || l.to === a.name)
-            .map((l): End => ({ app: l.from === a.name ? l.to : l.from, text: l.from === a.name ? `${cap(VIA[l.via])} ${title(l.to)}` : `${title(l.from)} ${VIA[l.via]} it`, amount: l.used && amount(l.used) })),
+            .map((l): End => ({ app: l.from === a.name ? l.to : l.from, text: l.from === a.name ? `${first(VIA[l.via])} ${title(l.to)}` : `${title(l.from)} ${VIA[l.via]} it`, amount: l.used && amount(l.used) })),
           ...a.out.map((k): End => ({ icon: ICON[k], text: m.world.find((w) => w.key === k)?.title ?? k })),
         ],
       };
@@ -140,7 +167,7 @@
     login: ["/access", "Access"], db: ["/databases", "Databases"], files: ["/storage", "Storage"], mail: ["/mail", "Mail"], ai: ["/ai", "AI"], know: ["/knowledge", "Knowledge"], tools: ["/agents", "Agents"],
     net: ["/in-and-out", "Network"], lan: ["/in-and-out", "Network"], prov: ["/ai", "AI"], mx: ["/mail", "Mail"], bk: ["/backups", "Backups"],
   };
-  const place = (k: string): [string, string] | undefined => PLACE[k] ?? (byName.has(k) ? [`/apps/${encodeURIComponent(k)}`, title(k)] : undefined);
+  const place = (k: string): [string, string] | undefined => PLACE[k] ?? (k.startsWith("server/") && k !== "server/" ? [`/machines/${k.slice(7)}`, machineName(k.slice(7))] : undefined) ?? (byName.has(k) ? [`/apps/${encodeURIComponent(k)}`, title(k)] : undefined);
   const down = $derived(m ? m.apps.filter((a) => stateOf(a.name) === "need") : []);
   const bare = $derived(m ? m.apps.filter((a) => a.web && !a.signIn) : []);
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
@@ -187,21 +214,43 @@
       <a class="lk jobs" href="/jobs">What your apps do ›</a>
     </div>
     <div class="mapwrap" {@attach holds("map", whole)}>
-      <CellMap {m} {sel} flow={mode === "flow"} {markOf} {stateOf} onpick={(k) => (sel = k)} onopen={(k) => place(k) && onnavigate(place(k)![0])} />
+{#if whole}<Land {m} {servers} {full} {sel} flow={mode === "flow"} icons={ICON} {markOf} {stateOf} onpick={(k) => (sel = k)} onopen={(k) => place(k) && onnavigate(place(k)![0])} />{:else}<div class="room"></div>{/if}
       <div class="say" aria-live="polite">
         {#if info}
           <div class="info">
             <span class="it">{@render end(info)}<b>{info.title}</b>{#if info.sub}<small>{info.sub}</small>{/if}</span>
             {#if info.ends.length}<ul>{#each info.ends as e, i (i)}<li class:bad={e.bad} style:--i={i}>{@render end(e)}{e.text}{#if e.amount}<small>{e.amount}</small>{/if}</li>{/each}</ul>{/if}
+            {#if info.fell?.length || info.end}
+              <div class="fell">
+                <b>If it fails</b>
+                {#each info.fell ?? [] as g (g.label)}<p><span>{g.label}</span><span class="ic">{#each g.apps as a (a)}<button type="button" title={title(a)} aria-label={title(a)} onclick={() => (sel = a)}><AppIcon title={title(a)} mark={markOf(a)} size={26} /></button>{/each}</span></p>{/each}
+                {#if info.end}<p>{info.end}</p>{/if}
+              </div>
+            {/if}
             <div class="ia">
               {#if place(sel)}<a class="b p" href={place(sel)![0]}>Open {place(sel)![1]}</a>{/if}
               {#if ask.can}<button type="button" class="b" onclick={() => ask.open(`What breaks if ${info.title} is gone, and what does it depend on?`, "Map")}>Ask about it</button>{/if}
+              <button type="button" class="b" onclick={() => (sel = "")}>Show all</button>
             </div>
           </div>
         {:else if mode === "flow"}
           <div class="info">
             <span class="it"><b>{busiest.length ? "Busiest" : "Nothing was measured"}</b><small>{span}</small></span>
             {#if busiest.length}<ul>{#each busiest as x, i (i)}<li style:--i={i}>{@render end({ app: x.from })}{title(x.from)}<i class="to" aria-label="to"></i>{@render end(x.to)}{x.to.text}<small>{x.to.amount}</small></li>{/each}</ul>{/if}
+          </div>
+        {:else}
+          <!-- The same as in the picture, to read and for the keyboard. -->
+          <div class="all">
+            {#each servers as v (v.key)}
+              <section>
+                <button type="button" class="nm" onclick={() => (sel = v.key)}><b>{v.name}</b><small>{v.dead ? "does not answer" : v.apps.length ? plural(v.apps.length, "app") : "no app yet"}</small></button>
+                {#if v.apps.length}<div class="ic">{#each v.apps as a (a)}<button type="button" title={title(a)} aria-label={title(a)} onclick={() => (sel = a)}><AppIcon title={title(a)} mark={markOf(a)} state={stateOf(a)} size={34} /></button>{/each}</div>{/if}
+              </section>
+            {/each}
+            <section>
+              <span class="nm"><b>Shared by all</b></span>
+              <div class="ic">{#each m.services as x (x.key)}<button type="button" class="mt neu" title={x.title} aria-label="{x.title}: {x.metric}" onclick={() => (sel = x.key)}><Icon name={ICON[x.key]!} size={17} /></button>{/each}</div>
+            </section>
           </div>
         {/if}
       </div>
@@ -273,6 +322,74 @@
     box-shadow: var(--shadow-sm);
     position: relative;
     overflow: clip;
+  }
+  .room {
+    height: 616px;
+  }
+  @media (max-width: 720px) {
+    .room {
+      height: 340px;
+    }
+  }
+  .all {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--s5);
+    padding: var(--s4) var(--s5) var(--s5);
+  }
+  .nm {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--t-sm);
+  }
+  button.nm {
+    cursor: pointer;
+  }
+  .nm b {
+    font-weight: 600;
+  }
+  .nm small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .ic {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ic button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .ic .mt {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--tint-ink);
+  }
+  .fell {
+    display: grid;
+    gap: var(--s2);
+  }
+  .fell b {
+    font-weight: 600;
+  }
+  .fell p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin: 0;
   }
   .info {
     display: grid;
@@ -350,7 +467,7 @@
   }
   @media (max-width: 720px) {
     /* What was tapped says what it is wired to without leaving the picture. */
-    .say {
+    .say:has(.info) {
       position: sticky;
       bottom: 0;
     }

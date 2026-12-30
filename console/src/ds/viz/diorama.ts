@@ -15,7 +15,7 @@ export type Set = { all: T.Group; parts: Part[]; /** How far to each side the li
 export type Build = (data: never, c: Look) => Set;
 
 /** What the page wants to see next. */
-export type Ask = { /** Says when it has to be built anew. */ key: string; w: number; h: number; dpr: number; /** The time since the last one, in seconds. */ dt: number; /** How far it turns to the pointer. */ lean: number; hot: string; /** How far the one looked at rises. */ lift: number; /** Whether things may move. */ moving: boolean };
+export type Ask = { /** Says when it has to be built anew. */ key: string; w: number; h: number; dpr: number; /** The time since the last one, in seconds. */ dt: number; /** How far it turns to the pointer. */ lean: number; hot: string; /** How far the one looked at rises. */ lift: number; /** What is lit on it is drawn by the page: without a graphics card nothing has to rise as well. */ firm?: boolean; /** Whether things may move. */ moving: boolean };
 export type Seen = { image?: ImageBitmap; /** Where what is written on each part lies, and how much of it shows. */ at: [key: string, matrix: string, shown: number][]; /** Nothing moves any more: the same ask gives the same picture. */ still: boolean };
 
 /** One picture, kept from one ask to the next. */
@@ -24,7 +24,7 @@ export function diorama() {
   let moves: { y: number; v: number; wait: number; base: number }[] = [];
   return {
     see(q: Ask, build: (c: Look) => Set, c: Look): Seen {
-      const live = q.moving && nimble(), lean = live ? q.lean : 0, { w, h, dt } = q;
+      const live = q.moving && nimble(), lean = live ? q.lean : 0, { w, h, dt } = q, up = q.firm && !nimble() ? 0 : q.lift;
       let moved = false;
       if (q.key !== made) {
         const first = !made && live;
@@ -58,7 +58,7 @@ export function diorama() {
       parts.forEach((p, i) => {
         const m = moves[i]!, b = p.body.position, lies = () => lying(turn, b.x, b.y + p.up!, b.z, w / 2, cy);
         if (p.fills) return void at.push([p.key, lies(), level]);
-        const to = q.hot && (q.hot === p.key || p.also?.includes(q.hot)) ? q.lift : 0;
+        const to = q.hot && (q.hot === p.key || p.also?.includes(q.hot)) ? up : 0;
         m.wait -= dt;
         if (!live) m.y = to;
         else if (m.wait > 0) waits = true;
@@ -72,7 +72,7 @@ export function diorama() {
         if (p.up !== undefined) at.push([p.key, lies(), p.body.visible ? Math.min(1, Math.max(0, 1.4 - m.y / 60)) : 0]);
       });
       // Where nothing runs, what one looks at still jumps to its place.
-      const stands = `${live} ${q.hot}`, image = on!.draw(w, h, q.dpr, moved || stands !== stood);
+      const stands = `${live} ${up ? q.hot : ""}`, image = on!.draw(w, h, q.dpr, moved || stands !== stood);
       stood = stands;
       return { image, at, still: !moved && !waits };
     },

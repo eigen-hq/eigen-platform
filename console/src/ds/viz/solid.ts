@@ -34,7 +34,7 @@ function hire(): Worker {
   return w;
 }
 
-export type Shown = { data: unknown; hot: string; lift?: number };
+export type Shown = { data: unknown; hot: string; lift?: number; /** It does not turn to the pointer: something drawn by the page lies on it. */ firm?: boolean };
 /** Shows one in the canvas and keeps it alive. place lays what is written on a part onto it; none is called where this browser cannot draw in 3D. */
 export function solid(el: HTMLCanvasElement, kind: Kind, get: () => Shown, place: (key: string, matrix: string, shown: number) => void, none: () => void) {
   const w = hire(), id = ++count, look = palette(), at = hand(el, el.parentElement!), out = el.getContext("bitmaprenderer")!;
@@ -49,7 +49,7 @@ export function solid(el: HTMLCanvasElement, kind: Kind, get: () => Shown, place
     const text = d.data === from ? data : JSON.stringify(d.data), fresh = text !== data, other = c !== seen;
     from = d.data;
     if (fresh || other) build++;
-    const ask = { key: String(build), w: wide, h, dpr, lean: moving ? Math.round((at.x / wide - 0.5) * at.on * 0.12 * 1e4) / 1e4 : 0, hot: d.hot, lift: d.lift ?? 12, moving }, now = JSON.stringify(ask);
+    const ask = { key: String(build), w: wide, h, dpr, lean: moving && !d.firm ? Math.round((at.x / wide - 0.5) * at.on * 0.12 * 1e4) / 1e4 : 0, hot: d.hot, lift: d.lift ?? 12, firm: d.firm, moving }, now = JSON.stringify(ask);
     if (still && now === was) return;
     const order: Order = { id, kind, ask: { ...ask, dt: time }, ...(fresh ? { data: text } : {}), ...(fresh || other ? { look: { dark: c.dark, ramp: c.ramp, colors: colors(d.data, c) } } : {}) };
     [data, seen, was, waits, time] = [text, c, now, true, 0];
