@@ -43,5 +43,5 @@ The cell cannot delete a registration somebody else made. The page says so at th
 ## If it does not work
 
 - Google says that keys are not allowed: a rule of your company forbids them ("Disable service account key creation"). Someone who manages Google Cloud can lift it for this one project.
-- "One part of Google is still turned off for the key": one of the five is missing, or it was turned on only a minute ago. The cell tries again by itself.
+- One part of Google is still turned off for the key: one of the five is missing, or it was turned on only a minute ago. The cell tries again by itself.
 - "The key does not work any more": the secret ran out or was copied from the wrong column. Make a new one and take its value, not its ID.

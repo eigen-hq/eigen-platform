@@ -263,31 +263,39 @@ function endWays(c: Cell, backups: string, places: string[]): S["EndPlan"]["ways
   const kept: S["EndPart"][] = backups
     ? [{ about: "backups", says: `The backups in ${backups}` }, ...(exports!.length ? [{ about: "exports" as const, says: exports!.length === 1 ? "1 export" : `${exports!.length} exports` }] : []), ...(places.length ? [{ about: "copies" as const, says: `The copies in ${places.join(", ")}` }] : [])]
     : [];
+  const x = exports!.find((e) => e.completed), sheet = c.backupTarget.sheet;
+  const paper = (says: string, needed: boolean): S["EndSave"][] => (backups && sheet ? [{ kind: "sheet", says, ready: !!sheet.current, at: sheet.at, needed }] : []);
   const rent: S["EndPart"] = { about: "rent", says: "Rented servers, storage and domains, until you cancel them" };
   return [
     {
       stays: "data", says: "You are about to stop the cell", final: false, back: "One command on the server restores everything, months later too. Keep the server: the data goes with it.",
       goes: [{ about: "apps", says: `${apps}, and the agents` }, { about: "people", says: "Sign-in for 24 people" }, ...(mail ? [{ about: "mail" as const, says: `Mail for ${mail}` }] : [])],
       remains: [{ about: "data", says: "All data, on the server" }, ...kept],
+      save: paper("The emergency sheet. If this server breaks meanwhile, it restores everything on another.", false),
     },
     ...(backups
       ? [{
           stays: "backups" as const, says: "You are about to delete the cell from its servers", final: true, back: "The emergency sheet restores the cell from the backups, on any server. Without the sheet nobody can open them.",
           goes: [{ about: "data" as const, says: "All data on the servers" }, { about: "since" as const, says: "What people did since the last backup" }],
           remains: [...kept, rent],
+          save: paper("The emergency sheet. It holds the only key to your backups.", true),
         }]
       : []),
     {
       stays: "nothing", says: "You are about to delete everything, for good", final: true, back: "Nobody can restore any of this, and neither can we.",
       goes: [{ about: "apps", says: `${apps}, with every file and entry in them` }, { about: "people", says: "The accounts of 24 people" }, ...(mail ? [{ about: "mail" as const, says: `The mailboxes of ${mail}` }] : []), ...kept],
       remains: [rent],
+      save: backups
+        ? [{ kind: "export", says: "Everything as one download: files, databases, mail and accounts, readable without the platform.", ready: !!x && Date.now() - Date.parse(x.completed!) < DAY, at: x?.completed, needed: false, folder: x?.folder, bytes: x?.bytes, running: exports!.some((e) => e.phase === "Running") }]
+        : [],
     },
   ];
 }
-export function endPlan(c: Cell, domain: string, hosted: boolean, by: string, order?: { stays: "data" | "backups" | "nothing"; domain: string }): S["EndPlan"] {
+export function endPlan(c: Cell, domain: string, hosted: boolean, by: string, order?: { stays: "data" | "backups" | "nothing"; domain: string; withoutSheet?: boolean }): S["EndPlan"] {
   exports ??= seed(domain);
   if (order) {
     if (order.domain.toLowerCase() !== domain) throw new Refused(400, `That is not this cell's address | Typing it makes sure that the right cell ends. | Type ${domain} and try again.`);
+    if (order.stays === "backups" && c.backupTarget.sheet && !c.backupTarget.sheet.current && !order.withoutSheet) throw new Refused(409, "Nobody could open the backups afterwards | Their key goes with the cell, and nobody has the emergency sheet that holds it. | Download the sheet first and keep it outside the cell (createEmergencySheet)");
     ending = { stays: order.stays, by, at: at(0) };
   }
   const failed = ending?.stays === "nothing" && Date.now() - Date.parse(ending.at) > 8000;

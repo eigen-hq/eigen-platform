@@ -1,7 +1,7 @@
 ---
 title: "Point your domain to it"
 summary: "One DNS record brings the console and every app to your server."
-order: 4
+order: 3
 ---
 
 ## Choose the address
@@ -17,7 +17,7 @@ Choose with care: changing it later means moving to a new installation. Mail add
 
 ## Add the record
 
-Sign in where you manage your domain, open its DNS settings and add:
+DNS is the address book of the internet: a record in it says which server a name leads to. You add it where you bought the domain, or where its DNS is managed. Look for **DNS**, **DNS settings**, **Zone** or **Name server records**, then **Add record**:
 
 | Type | Name | Value |
 |---|---|---|
@@ -26,7 +26,8 @@ Sign in where you manage your domain, open its DNS settings and add:
 The star stands for every app you will install.
 
 - Some providers add the domain by themselves. Then the name is only `*.cell`, or `*` for the whole domain.
-- At Cloudflare, set the record to **DNS only** (gray cloud).
+- Is there a switch such as **Proxy** or **CDN** next to the record? Turn it off. The name has to lead straight to your server.
+- A TTL is asked for? Leave what stands there, or take 300 to 3600.
 - Does your server have an IPv6 address? You can add the same name as AAAA. A wrong AAAA record stops the certificates, so leave it out if you are not sure.
 
 > [!WARNING]
@@ -36,8 +37,14 @@ The star stands for every app you will install.
 
 ## Check it
 
+On your computer:
+
 ```bash
 nslookup console.cell.example.com
 ```
 
-It names your server's address, usually within minutes. You need not wait: the installation shows the record again and goes on once it is there.
+It names your server's address, usually within minutes. On Windows, the first two lines are your own router: look below them, at `Name:`. Your domain stands there twice, as in `example.com.example.com`? Then take it out of the record's name. You need not wait: the installation shows the record again and goes on once it is there.
+
+## Next
+
+Should Eigen host your mailboxes, now or later? [Prepare mail](mail.md), since it can take days. Otherwise [install](install.md).

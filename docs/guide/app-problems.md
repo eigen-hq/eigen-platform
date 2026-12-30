@@ -18,12 +18,14 @@ When an app is slow, stops answering or fails an update, its page says what is w
 
 ## An app is down
 
-The rows under **Waits for you** stand in the order that helps most often. None of them loses data.
+The rows under **Waits for you** stand in the order that helps most often. The first two lose nothing.
 
 1. **It ran until the last change**: the app stopped after an update or another change. Press **Undo it** and it goes back to how it ran.
 2. **Start it again**: press **Restart**. It takes a minute or two.
-3. **Go back to a backup**, on a cell without an AI: press **Pick a moment** and choose one when it still worked. What the app holds now stays in a safety backup.
+3. **Go back to a backup**, on a cell without an AI: press **Pick a moment** and choose one when it still worked. What was saved in the app after that moment is then missing in it. It stays in a safety backup, and **Undo** brings it back.
 4. With an AI, **Repair it** lets the ops agent find out why.
+
+The app opens but shows an error since its last update, and its page says it is running? Press **Undo** next to that update under **Version** (Guide: Keep apps up to date). If that does not help, copy the error into the ask box.
 
 ## What your people see meanwhile
 
@@ -48,7 +50,7 @@ Tip: ask in the ask box on the app's page, such as "Why does <app> fail?" or "Is
 
 When you are not sure a fix is safe, try it on a copy of the app first.
 
-1. On Backups, press **Restore something**, choose **A file**, press **Open a copy** on the app's row, then **Open the copy** (admins).
+1. On Backups, press **Restore something**, choose **A file or folder**, press **Open a copy** on the app's row, then **Open the copy** (admins).
 2. The copy `<name>-copy` starts at once and runs at an address of its own.
 3. Let Ops try the fix there. When you are done, remove the copy with **Remove and delete**.
 
@@ -59,7 +61,7 @@ When you are not sure a fix is safe, try it on a copy of the app first.
 - The app "is not ready" after an update: it rolls back by itself within its health window. Read the change on its page.
 - A restart fails: the new containers did not become healthy in time. Read its **Log** and **Events**, or let Ops diagnose it.
 - The app says "Waits for certificate": it runs, and its address opens once its certificate is there, usually within a minute. When the page says "Only time helps here", nothing is wrong with the app or the cell: either Let's Encrypt's weekly limit of new certificates for your domain is used up, or Let's Encrypt has a problem of its own at the moment, which is usually over within minutes. Leave the app installed: the cell asks again at the time the page names, and the app opens by itself once the certificate is there. When it says "What holds it up", follow what it names, often a closed port 80. Then wait: the cell asks again by itself.
-- "No space left on device" in a log: the cell measures how full every app is and gives a company app more room by itself from 85 percent on, at most four times a day. When it still runs full, Start says so, and Ops looks into why: the disks have no room left, or the app writes without end. To give more yourself, under **How it is built** press **Files**, on a phone **Storage**, and under **Give it more room** set bigger sizes in GB. Sizes only grow: no rollback makes them smaller. A personal app gets more room from its owner.
+- `No space left on device` in a log: the cell measures how full every app is and gives a company app more room by itself from 85 percent on, at most four times a day. When it still runs full, Start says so, and Ops looks into why: the disks have no room left, or the app writes without end. To give more yourself, under **How it is built** press **Files**, on a phone **Storage**, and under **Give it more room** set bigger sizes in GB. Sizes only grow: no rollback makes them smaller. A personal app gets more room from its owner.
 - Containers killed for lack of memory: the memory chart sits at its limit. Ask Ops what the app needs.
 - Start says the app **was stopped: its machine ran short**: its machine ran short of memory or disk, and the cell stopped the app that used the most beyond what it asks for, so the sign-in, the console and the other apps kept running. It starts again on a machine with room. Ops has looked into it already: open the row and approve its recommendation, usually that the app asks for what it really uses, or another machine.
 - Its log shows a connection to the internet that times out: the app needs an outbound port. Ask Ops; it proposes the missing one.

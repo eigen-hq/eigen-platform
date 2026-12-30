@@ -144,7 +144,7 @@ The new cell can bring everything in from the old one while it installs (E-650).
 
 | | |
 |---|---|
-| Export | `CELL_MOVE_IN=newest` takes the newest complete export of the same domain, at most a day old; the name of an export's folder takes that one |
+| Export | `CELL_MOVE_IN=newest` takes the newest complete export of the same domain, at most a day old; the name of an export's folder takes that one. Cloud storage (S3) only: with a storage box, WebDAV or SMB leave it out and bring the export in from the console |
 | Backup target | `CELL_BACKUP_S3_*` of the target that holds the export |
 | Address | With a domain of the company: `CELL_DOMAIN`, and its record moves to the new machine after the final export. With a name from the naming service: the four lines of the `names.env` the admin downloaded (`CELL_NAMES_URL`, `CELL_NAMES_LABEL`, `CELL_NAMES_DOMAIN`, `CELL_NAMES_TOKEN`), without `CELL_DOMAIN` and `CELL_NAME`. They are secret: whoever has them points the name |
 | First person | `CELL_ADMIN_EMAIL` with the address they had on the old cell. Their account comes along and keeps everything; not an address on the cell's own mail server, whose mailbox opens only after the first sign-in |
@@ -324,6 +324,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_CONN_LIMIT` | How many connections one address may hold to the cell's web ports at once (E-1081). Raise it when a large office comes in through one address. Kept until set anew | `2048` |
 | `CELL_DNS01_RESOLVERS` | The DNS servers, `<address>:<port>` separated by commas, a cell with a name from the naming service asks when it renews its certificates. For a network that lets DNS out only to its own servers. Kept until set anew | `1.1.1.1:53,9.9.9.9:53` |
 | `CELL_BACKUP_S3_*` | Backup target already at installation (`ENDPOINT`, `REGION`, `BUCKET`, `ACCESS_KEY`, `SECRET_KEY`); on a later run another target goes through the same check and switch as one set in the console, and the run waits for it | none, set it up in the console |
+| `CELL_BACKUP_PREFIX` | The folder in the target. On a new cell name only an empty one, or the one a lost cell with the same backup key used (E-1784) | the domain and a mark of the backup key, such as `cell.example.com-4f2a9c`; kept by later runs |
 | `CELL_BACKUP_S3_PRIVATE_NETWORK` | `true` allows an `http://` endpoint, only with a private IP address as its host (no host name); otherwise the endpoint must be `https://` | `false` |
 | `CELL_BACKUP_PASSWORD` | Backup key; a later run with another one stops, the key encrypts the backups | generated |
 | `CELL_NAME`, `CELL_NAMES_URL`, `CELL_NAMES_KEY` | Instead of `CELL_DOMAIN`, at the first installation: the name the cell asks a naming service for, the service's address and its registration key. `CELL_NAMES_URL` alone also serves a cell on a domain of its own: the naming service then checks from outside which of the cell's ports reach it (E-538); kept by later runs | none |

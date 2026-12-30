@@ -36,8 +36,8 @@ Ask Ops, for example "Why is the wiki empty?". If the app's own tools cannot tel
 ## If it does not work
 
 - "is on none of the app's volumes": the path is part of the app's image, not its data. A restart restores the image as it was.
-- "The text of edit 1 occurs 2 times": the file changed since Ops read it, or the text is not unique. Ask Ops to read it again.
-- "Its pod did not start": the app's volume is held on a machine that is down. See Guide: Add a machine.
+- "the text of edit ... occurs ... times in the file, not once": the file changed since Ops read it, or the text is not unique. Ask Ops to read it again.
+- The pod for reading did not start: the app's volume is held on a machine that is down. See Guide: Add a machine.
 - The backup before a repair failed: nothing changed. Read why under Backups on the app's page.
 - "It would change the database, and a read only reads": Ops sent a change as a read. Nothing changed; Ops sends it again as a repair, which you approve.
 - An app that shares its database with other apps cannot be reached with SQL here: a repair there would take every app on it back. Ask Ops to run it on the database's own app.

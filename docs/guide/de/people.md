@@ -1,7 +1,7 @@
 ---
 title: "Eine Person hinzufügen"
 summary: "Füge jemanden hinzu und schick eine Einladung. Die Person wählt damit ihr Passwort und öffnet die Apps ihrer Gruppen."
-english: c3f4b1d4473b
+english: fd4a3f4acdfc
 ---
 
 Alle, die sich hier anmelden, haben ein Konto. Fängt jemand in deiner Firma an, lade die Person ein: Sie bekommt einen Link, wählt ihr eigenes Passwort und öffnet die Apps ihrer Gruppen. Arbeitet jemand nicht hier und braucht nur ein, zwei Apps, etwa die Steuerberatung oder ein Freelancer, dann lies Anleitung: Jemanden von außen einladen.

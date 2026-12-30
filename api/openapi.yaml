@@ -9290,7 +9290,9 @@ paths:
         machines it runs on, where its backups and exports lie, the command
         that restores it while its data stays on the server, and, after an
         order, that it is under way (`ordered`) or why nothing was removed
-        (`failed`). Reading it changes nothing. Admins only.
+        (`failed`). Each way has in `save` what to put somewhere safe
+        before, because nobody gets at it afterwards: offer the person that
+        first. Reading it changes nothing. Admins only.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -9310,7 +9312,9 @@ paths:
         command restores the cell with everything, a newer release too.
         `backups`: the data on the servers goes for good, the backups and
         exports stay at their storage and restore the cell on any server
-        with the emergency sheet. `nothing`: the backups, exports and copies
+        with the emergency sheet; without a current one it answers 409
+        (`no-emergency-sheet`), unless the person says with `withoutSheet`
+        that nobody has to open them again. `nothing`: the backups, exports and copies
         in other places go first, and only once all of them are gone the data
         on the servers; nobody can restore anything. If the backups cannot
         all be deleted the cell stays, and `failed` says why. To move to
@@ -9327,6 +9331,7 @@ paths:
               properties:
                 stays: {type: string, enum: [data, backups, nothing]}
                 domain: {type: string, description: "The cell's own domain, as the person says or types it, so the right cell ends."}
+                withoutSheet: {type: boolean, description: "Only when the person said that they give up the backups' key: nobody can open the backups afterwards."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -16234,7 +16239,7 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [stays, says, final, goes, remains, back]
+            required: [stays, says, final, goes, remains, back, save]
             properties:
               stays: {type: string, enum: [data, backups, nothing]}
               says: {type: string, description: What the person is about to do.}
@@ -16242,6 +16247,7 @@ components:
               goes: {type: array, items: {$ref: "#/components/schemas/EndPart"}}
               remains: {type: array, items: {$ref: "#/components/schemas/EndPart"}}
               back: {type: string, description: "How the cell comes back, or that nothing restores it."}
+              save: {type: array, items: {$ref: "#/components/schemas/EndSave"}, description: "What to put somewhere safe before: nobody gets at it afterwards."}
         plan:
           type: object
           additionalProperties: false
@@ -16276,6 +16282,19 @@ components:
       properties:
         about: {type: string, enum: [apps, people, mail, data, since, backups, exports, copies, rent]}
         says: {type: string}
+    EndSave:
+      type: object
+      additionalProperties: false
+      required: [kind, says, ready, needed]
+      properties:
+        kind: {type: string, enum: [sheet, export], description: "sheet: createEmergencySheet makes it; export: createExport, then downloadExport."}
+        says: {type: string}
+        ready: {type: boolean, description: There is one that holds what is there now.}
+        at: {type: string, format: date-time, description: "When it was last made, also when it is out of date."}
+        needed: {type: boolean, description: "The cell does not end this way without it, unless withoutSheet says so."}
+        folder: {type: string, description: The export's folder.}
+        bytes: {type: integer, format: int64, x-unit: bytes}
+        running: {type: boolean, description: An export is being written.}
     MoveOutPlan:
       type: object
       additionalProperties: false
@@ -19851,7 +19870,7 @@ components:
         bucket: {type: string, description: "Left out, the cell makes one of its own there; the key must be allowed to."}
         accessKey: {type: string, x-credential: true}
         secretKey: {type: string, x-credential: true, description: "Stays in the cell, no answer holds it."}
-        prefix: {type: string, description: "Path in the bucket; default: the target's (the cell's domain)."}
+        prefix: {type: string, description: "Path in the bucket; default: the target's. Holds it the backups of another cell, the copies go into a folder beside it."}
         privateNetwork: {type: boolean, description: "Allows a plain http endpoint, on purpose: its host must be an IP address of a private network."}
     BackupGap:
       type: object
@@ -19872,7 +19891,7 @@ components:
       description: The last check of a target an admin set; absent before the first.
       properties:
         state: {type: string, enum: [checking, passed, failed]}
-        message: {type: string, description: "Why it failed; while checking, what a passed check waits for (running backups, restores and changes, then the gateway's restart)."}
+        message: {type: string, description: "Why it failed; while checking, what a passed check waits for (running backups, restores and changes, then the gateway's restart); once passed, that the folder held another cell's backups and which one the cell took beside it (E-1784)."}
         target: {type: string, description: The target that was checked.}
         place: {type: string, description: "The name of the place the check is of (E-565); absent for the target."}
         deletes: {type: string, description: "What a rule of the bucket's own does to the backups, read after \"the bucket\", such as: deletes every file 30 days after it was written (E-1064). Absent without such a rule, or when the store does not tell."}
@@ -19897,7 +19916,7 @@ components:
         share: {type: string, description: smb.}
         domain: {type: string, description: "smb, optional; such as WORKGROUP."}
         vendor: {type: string, enum: [nextcloud, owncloud, other], description: "webdav; default: other."}
-        prefix: {type: string, description: "Path in the target (below the bucket or share); default: the current one (the cell's domain)."}
+        prefix: {type: string, description: "Path in the target (below the bucket or share); default: the current one, a folder of the cell's own. Holds it the backups of another cell, such as the one before a move, the cell takes one beside it and leaves them alone; `check` says so."}
         privateNetwork: {type: boolean, description: "Allows a plain http endpoint, on purpose: its host must be an IP address of a private network (10/8, 172.16/12, 192.168/16, loopback, link-local, 100.64/10, fc00::/7), never a host name. Ignored for https."}
     Agent:
       type: object

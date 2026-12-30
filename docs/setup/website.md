@@ -4,7 +4,7 @@ summary: "Which DNS records stay as they are when Eigen runs under the domain yo
 order: 9
 ---
 
-You take a part of your domain, such as `cell.example.com`? Then nothing here concerns you: website and mail stay as they are.
+You take a part of your domain, such as `cell.example.com`? Then website and mail stay as they are. One thing concerns you later: if your mail addresses move to Eigen, read [Two servers send mail](#two-servers-send-mail).
 
 With the whole domain, `*.example.com` leads to Eigen, and so does every name without a record of its own. Look through your DNS settings before you add the star:
 

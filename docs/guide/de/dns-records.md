@@ -1,7 +1,7 @@
 ---
 title: "DNS-Einträge von der Plattform setzen lassen"
 summary: "Gib der Plattform einmal einen Schlüssel für das DNS deiner Domain, dann setzt und pflegt sie die nötigen Einträge: ihre Adresse, die Domains deiner Apps und ihre Mail."
-english: eca30d26b30f
+english: 89907c7b81f5
 ---
 
 Die Plattform braucht Einträge im DNS deiner Domain: ihre Adresse, die eigene Domain jeder App und was ihr Mailserver braucht, sobald du ihn nutzt. Solange welche fehlen, zeigt die Seite Adressen oben eine Karte: Klicke auf **Nachricht kopieren** und schick sie an die Person, die deine Domain betreut, oder klicke auf **Überlass es mir**. Die Plattform setzt sie über den offenen Standard zum Ändern von DNS-Einträgen (dynamische Updates, RFC 2136, mit einem TSIG-Schlüssel), den dein eigener DNS-Server und manche DNS-Anbieter anbieten. Ein Konto oder Token bei einem Anbieter braucht sie nie.

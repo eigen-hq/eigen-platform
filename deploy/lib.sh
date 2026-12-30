@@ -1449,6 +1449,16 @@ s3_env_ok() {
     refuse "CELL_BACKUP_S3_ENDPOINT must be https; plain http only with CELL_BACKUP_S3_PRIVATE_NETWORK=true and an IP address of a private network (10/8, 172.16/12, 192.168/16, loopback, link-local, 100.64/10, fc00::/7) as its host"
 }
 
+# own_backup_folder prints the folder of the cell with the backup key $2: its
+# domain $1 and a mark of the key (E-1784). A new cell never writes among the
+# backups of the one before under the same domain, which another key locks, and
+# a lost cell's key leads back to its own. As cell.BackupFolder makes it; both
+# test internal/cell/testdata/folders.txt.
+own_backup_folder() {
+  KEY=$2 python3 -c 'import hashlib, os, sys
+print(sys.argv[1] + "-" + hashlib.scrypt(os.environb[b"KEY"], salt=b"cell-backup-folder", n=16384, r=8, p=1, dklen=3).hex())' "$1"
+}
+
 # backup_password_kept stops a run whose CELL_BACKUP_PASSWORD differs from
 # the cell's backup key: the key encrypts every backup and never changes.
 backup_password_kept() {
@@ -1478,6 +1488,9 @@ keep_live_backup_target() {
   was_prefix=$(secret_value cell-system backup-target prefix) || return
   # Without a prefix named, the cell's own (the console may have set one).
   if [ -z "${CELL_BACKUP_PREFIX:-}${CELL_BACKUP_S3_PREFIX:-}" ] && [ -n "$was_prefix" ]; then
+    root=${root%"$prefix"}$was_prefix prefix=$was_prefix
+  # Named, but in use by others: the cell's own is beside it (E-1784).
+  elif [ "$was_prefix" = "$(own_backup_folder "$prefix" "$(secret_value cell-system backup-target password)")" ]; then
     root=${root%"$prefix"}$was_prefix prefix=$was_prefix
   fi
   [ "$conf" != "$was_conf" ] || [ "$root" != "$was_root" ] || return 0

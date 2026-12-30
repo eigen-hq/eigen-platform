@@ -1,3 +1,12 @@
+The emergency sheet. It holds the only key to your backups.
+  Das Notfallblatt. Nur darauf steht der Schlüssel zu deinen Backups.
+
+The emergency sheet. If this server breaks meanwhile, it restores everything on another.
+  Das Notfallblatt. Geht dieser Server inzwischen kaputt, stellt es alles auf einem anderen wieder her.
+
+Everything as one download: files, databases, mail and accounts, readable without the platform.
+  Alles als ein Download: Dateien, Datenbanken, Mails und Konten, lesbar ohne die Plattform.
+
 All apps, and the agents
   Alle Apps und die Agenten
 
@@ -100,6 +109,21 @@ This cell has no place for backups, so everything would be gone for good.
 
 Let the data stay on the server, or choose a place for backups first.
   Lass die Daten auf dem Server, oder wähle erst einen Ort für Backups.
+
+Nobody could open the backups afterwards
+  Danach könnte niemand die Backups öffnen
+
+Their key goes with the cell, and nobody has the emergency sheet that holds it.
+  Ihr Schlüssel verschwindet mit der Plattform, und niemand hat das Notfallblatt, auf dem er steht.
+
+Download the sheet first and keep it outside the cell.
+  Lade das Blatt zuerst herunter und bewahre es außerhalb der Plattform auf.
+
+The emergency sheet you have is out of date: the server or the place of the backups changed since.
+  Dein Notfallblatt ist veraltet: Der Server oder der Speicherort der Backups hat sich seitdem geändert.
+
+Download it again and keep it outside the cell.
+  Lade es neu herunter und bewahre es außerhalb der Plattform auf.
 
 It is not clear what should stay
   Es ist nicht klar, was bleiben soll

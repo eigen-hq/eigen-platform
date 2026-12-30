@@ -4,6 +4,15 @@ ending the cell
 creating the emergency sheet
   das Erstellen des Notfallblatts
 
+downloading the export
+  das Herunterladen des Exports
+
+Wait until your browser has all of it. Deleting ends the download.
+  Warte, bis dein Browser alles hat. Löschen bricht den Download ab.
+
+starting the export
+  der Start des Exports
+
 All data
   Alle Daten
 
@@ -67,20 +76,41 @@ Stops for everyone
 Stays
   Bleibt
 
-You have the current sheet. Keep it outside the cell.
-  Das aktuelle Notfallblatt hast du. Bewahre es außerhalb der Plattform auf.
+Save first
+  Vorher speichern
 
-Nobody has the current sheet yet.
-  Das aktuelle Notfallblatt hat noch niemand.
+Being written now. Large ones take hours.
+  Wird gerade geschrieben. Große dauern Stunden.
 
-Download it again
+Made
+  Erstellt
+
+Out of date, made
+  Veraltet, erstellt
+
+Not made yet
+  Noch nicht erstellt
+
+Download again
   Erneut herunterladen
 
-Download the sheet
-  Notfallblatt herunterladen
+Exporting …
+  Export läuft …
+
+Make a new one
+  Neu erstellen
+
+Export everything
+  Alles exportieren
 
 To be sure it is this cell, type its address: {v.domain}
   Damit es die richtige trifft, gib ihre Adresse ein: {v.domain}
+
+The download is finished.
+  Der Download ist fertig.
+
+Without the sheet. Nobody can open the backups then.
+  Ohne das Blatt. Dann kann niemand die Backups öffnen.
 
 Stop the cell
   Plattform anhalten

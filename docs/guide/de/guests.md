@@ -1,7 +1,7 @@
 ---
 title: "Jemanden von außen einladen"
 summary: "Gib Steuerberatung, Freelancern, einer Agentur oder Kunden die ein, zwei Apps, die sie brauchen, so lange sie sie brauchen, und sonst nichts von der Firma."
-english: ceee4e7b2bc9
+english: 62a493f3e938
 ---
 
 Eure Steuerberatung braucht bis Ende Januar die Belege. Eine Freelancerin braucht ein einziges Projektboard. Lade sie von außen ein: Sie bekommen ein Konto, das nur die Apps öffnet, die du auswählst, und es schließt sich am festgelegten Tag von selbst. Was für alle offen ist, die hier arbeiten, bleibt für sie zu.

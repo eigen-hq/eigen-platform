@@ -4,6 +4,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/pem"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -179,4 +180,26 @@ func testPrivateKey(t *testing.T, passphrase []byte) string {
 		t.Fatal(err)
 	}
 	return strings.TrimSpace(string(pem.EncodeToMemory(block)))
+}
+
+// The folder of a cell's own is the same here and in the installer (E-1784).
+func TestBackupFolder(t *testing.T) {
+	raw, err := os.ReadFile("testdata/folders.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for line := range strings.Lines(string(raw)) {
+		f := strings.Split(strings.TrimSuffix(line, "\n"), "\t")
+		if len(f) != 3 {
+			continue // the comment
+		}
+		n++
+		if got, err := BackupFolder(f[0], f[1]); err != nil || got != f[2] {
+			t.Errorf("%s with %q: %q %v, want %s", f[0], f[1], got, err, f[2])
+		}
+	}
+	if n != 4 {
+		t.Errorf("%d folders", n)
+	}
 }

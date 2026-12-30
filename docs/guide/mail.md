@@ -16,7 +16,7 @@ Before you start: you need an admin role. Choose one way to send:
 
 ## Use the cell's own mail server
 
-1. Ask your hosting provider to allow outgoing mail on port 25 for your server. Many, Hetzner among them, block it on new servers. At Hetzner you can ask once the account is a month old and its first invoice is paid. At netcup you delete the rule "netcup Mail block" in the server's firewall yourself.
+1. Ask your hosting provider to allow outgoing mail on port 25 for your server. Many block it on new servers, some until the account is a few weeks old or its first invoice is paid. Look at the server's firewall there first: a rule that blocks mail you delete yourself.
 2. At the hosting provider, set the server's reverse DNS (PTR) to `mail.{{domain}}`.
 3. Open Mail, `https://console.{{domain}}/mail`. Press **Address and sending**: **Records of your domain** lists each DNS record your domain needs, with its exact value. Once the server runs, **Records** under **Delivery** shows them.
 4. Add the records at your domain provider: SPF, DKIM and DMARC. With mailboxes, add MX last, once everyone has theirs: from then on mail to your domain arrives here and no longer at your provider until now. Add to an SPF record that exists, never make a second one. If your website or a newsletter sends mail from your domain too, its server belongs into the SPF record as well; its provider names the value. Each shows **Set** once DNS answers with it. If your DNS takes dynamic updates, the cell sets them itself (Guide: Let the cell set its DNS records).
@@ -51,7 +51,7 @@ Tip: ask the agents "why does our mail land in spam?" They read the records and 
 - "This server may not send mail to others yet": the hosting provider keeps port 25 closed for outgoing mail. Ask them to open it, or use another mail server.
 - "There is no room for the mail server yet": it runs on the cell's first machine only, so another machine does not help. Pause an app nobody needs right now, or use another mail server.
 - Mail from outside does not arrive, or mail apps outside the office cannot connect: ask Ops "why does our mail not arrive?". It checks from outside the cell which ports reach it and says for each port what blocks it: a firewall on the way ("port 25 is blocked before your cell: open it on your firewall or router, or ask your hosting provider"), a router that does not forward the port to the cell's machine, or the mail server itself. The daily check does the same and warns you.
-- "a person needs a real mail address outside the cell's domain": give one person such an address first (Guide: Add a person).
+- It asks for a person with a real mail address outside the cell's domain: give one person such an address first (Guide: Add a person).
 - **Check and save** fails: the message is the server's answer. Check server, port and TLS (587 with the box unticked, 465 with it ticked), the login, and that the sender belongs to the account.
 - The server's address is on a blocklist: find what sent spam (a hacked account, an app with a bad login, an old open relay), then ask the list to remove it. The **Blocklists** station under **Delivery** links the list's lookup page. While the cell is listed, it holds any sender who sends more than usual.
 - "Mail from outside waits at its senders": the final export of a move paused it, so no mail stays behind (Guide: Move the whole cell to a new server, or leave for good). If you stay, press **Take mail again**.
@@ -68,7 +68,7 @@ The records **Records** lists under **Delivery**, each tagged **Set**, **Missing
 - DKIM, TXT at the selector the list shows, then `._domainkey.{{domain}}`: `v=DKIM1; k=rsa; p=<the key>`.
 - DMARC, TXT at `_dmarc.{{domain}}`: `v=DMARC1; p=quarantine`.
 - A at `mail.{{domain}}`, to the server's address. The wildcard record from the installation usually covers it. Mail runs over IPv4 only: other mail servers that try the wildcard's AAAA record first go on over IPv4.
-- PTR, only at the hosting provider (Hetzner Cloud Console: the server, Networking, the edit button next to the IP address). Receivers check that name and address lead to each other.
+- PTR, only at the hosting provider (on the server's page, in the network settings next to the IP address, as Reverse DNS, rDNS or PTR). Receivers check that name and address lead to each other.
 - MX at `{{domain}}`: `10 mail.{{domain}}`. Only for mailboxes, not for sending.
 
 - The port 25 check needs a person with an address outside the cell's domain, at a domain that takes mail. It sends no mail. With your own mail domain the sender is `cell@` that domain.

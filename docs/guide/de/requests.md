@@ -1,7 +1,7 @@
 ---
 title: "Über Anfragen aus dem Team entscheiden"
 summary: "Das Team fragt nach einer App, nach Zugriff auf eine oder will die eigene teilen. Du sagst ja, nein oder fragst zurück. Ein Ja führt bis zur laufenden App."
-english: c901f94a059e
+english: d84d2700ea69
 ---
 
 Dein Team fragt nach Software, wo es arbeitet: in einem Tool der Firma, das es anbietet, oder über den eigenen KI-Assistenten (Anleitung: Deinen eigenen Assistenten verbinden). Jede Anfrage kommt als eine Frage zu dir, auf der Seite Start, oben unter Änderungen, `https://console.{{domain}}/changes`, und oben unter Team. Fragen mehrere nach demselben, ist es eine Anfrage.
