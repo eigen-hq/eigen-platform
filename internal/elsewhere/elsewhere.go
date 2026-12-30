@@ -37,6 +37,8 @@ type Step struct {
 	// Entries are what to enter there, Bring what to bring back from there.
 	Entries []Entry `json:"entries,omitempty"`
 	Bring   []Bring `json:"bring,omitempty"`
+	// File is a zone file with the entries nothing stands in the way of.
+	File string `json:"file,omitempty"`
 	// Asks is the question others ask the internet about it.
 	Asks *Asks `json:"asks,omitempty"`
 	// State is how it stands now; empty: only using it shows.

@@ -82,7 +82,7 @@ func recordsElsewhere(ctx context.Context, public Resolver, st *elsewhere.Step, 
 		steps[i] = dnszone.Step{Record: r, State: dnszone.Hand}
 	}
 	dnszone.Look(ctx, public, steps)
-	st.State = elsewhere.Done
+	var file []dnszone.Record
 	for _, d := range steps {
 		if d.State == dnszone.Spare {
 			continue
@@ -109,11 +109,18 @@ func recordsElsewhere(ctx context.Context, public Resolver, st *elsewhere.Step, 
 			e.Note = "There is one already. Change it instead of adding a second one."
 		default:
 			e.State = elsewhere.Missing
+			// Importing only adds, so what replaces something stays by hand, and so does what moves the mail.
+			if d.Type != "MX" {
+				file = append(file, d.Record)
+			}
 		}
 		if d.Type == "MX" && e.State != elsewhere.Done {
 			e.Note = "Enter this one last. From then on, mail to you arrives here and no longer at your mail provider."
 		}
 		st.Entries = append(st.Entries, e)
+	}
+	if len(file) > 1 {
+		st.File = dnszone.File(file)
 	}
 	st.State = worst(st.Entries)
 	switch st.State {
