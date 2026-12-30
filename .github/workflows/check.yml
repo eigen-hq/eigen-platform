@@ -1,4 +1,4 @@
-# What a pull request must pass before main takes it (E-1903): `make check` for what it changed, the same
+# What a pull request must pass before main takes it (E-1904): `make check` for what it changed, the same
 # as on the computer it was built on. main asks for the job `check` by name, so it runs for every pull
 # request: no paths here, or the ones it leaves out could never be merged.
 name: check
