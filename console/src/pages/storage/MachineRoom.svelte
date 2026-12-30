@@ -32,7 +32,8 @@
   // On a phone the one closest to its limit stands there, the others are lines.
   const near = (n: Node) => (down(n) ? 0 : Math.max(filling.includes(n.name) ? 100 : 0, pct(n.memoryUsed, n.memory) ?? 0, pct(n.diskUsed, n.disk) ?? 0));
   const order = $derived(phone.current ? every.toSorted((a, b) => near(b) - near(a)).slice(0, 1) : every);
-  const others = $derived(every.filter((n) => !order.includes(n)));
+  const others = $derived(every.filter((n) => !order.includes(n)).toSorted((a, b) => Number(down(b)) - Number(down(a)) || near(b) - near(a)));
+  const tight = (n: Node) => (pct(n.memoryUsed, n.memory) ?? 0) >= 85;
   const GAP = 32;
   const MOST = $derived(nodes.length === 1 ? 24 : 7);
   let wide = $state(0), hot = $state<Record<string, string>>({});
@@ -66,6 +67,7 @@
         {:else if down(n)}<span class="cflag bad"><i></i>does not answer</span>
         {:else if n.leaving}<span class="cflag warn"><i></i>leaving</span>
         {:else if filling.includes(n.name)}<span class="cflag warn"><i></i>disk filling up</span>
+        {:else if tight(n)}<span class="cflag warn"><i></i>memory filling up</span>
         {:else if n.planned}<span class="cflag warn"><i></i>{plannedTag(n.planned)}</span>
         {:else}<small>{n.role === "server" ? "the cell itself" : n.calls.length ? "and calls" : ""}</small>{/if}
       </button>
@@ -89,7 +91,7 @@
           {#each n.apps.slice(0, MOST) as a, k (a)}<a href="/apps/{encodeURIComponent(a)}" aria-label={title(a)} title={kept.includes(a) ? `${title(a)} runs only here` : title(a)} style:--k={k}><AppIcon title={title(a)} mark={logo(a)} size={32} /></a>{/each}
           {#if n.apps.length > MOST}<button type="button" class="more" onclick={() => onopen(n.name)}>+{n.apps.length - MOST}</button>{/if}
           {#if !n.apps.length}<span class="empty">{n.gone ? "Its apps run on the others" : down(n) ? "Nothing runs here while it is away" : n.role === "server" ? "Only the cell itself" : "Free for new apps"}</span>{/if}
-          {#if onease && !failing && (pct(n.memoryUsed, n.memory) ?? 0) >= 85}<button type="button" class="b s ease" onclick={() => onease(n.name)}>Free up memory</button>{/if}
+          {#if onease && !failing && tight(n)}<button type="button" class="b s ease" onclick={() => onease(n.name)}>Free up memory</button>{/if}
         </div>
       </div>
     </section>

@@ -30,7 +30,8 @@
   const says = (used: number | undefined, room: number) => (used === undefined ? `${sizeOf(room)} of room` : `${sizeOf(used)} of ${sizeOf(room)}`);
   const barrels = (h: House): Barrel[] => [
     ...alone(h).map((d) => ({ key: d.db.app, room: d.room, used: d.db.size ?? undefined })),
-    ...(rest(h).length ? [{ key: FEW, room: sum(rest(h), (d) => d.room), used: sum(rest(h), (d) => d.db.size ?? 0) }] : []),
+    // One of their middle size stands for the small ones.
+    ...(rest(h).length ? [{ key: FEW, back: true, room: sum(rest(h), (d) => d.room) / rest(h).length, used: sum(rest(h), (d) => d.db.size ?? 0) / rest(h).length }] : []),
   ];
   // Side by side while each has room to be looked at; one alone has its list beside it.
   const cols = $derived(Math.max(1, Math.min(houses.length, 3, Math.floor((wide + GAP) / (290 + GAP)))));

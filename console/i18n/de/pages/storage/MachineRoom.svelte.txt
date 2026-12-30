@@ -28,6 +28,9 @@ leaving
 disk filling up
   Platte wird voll
 
+memory filling up
+  Arbeitsspeicher wird voll
+
 the cell itself
   die Plattform selbst
 

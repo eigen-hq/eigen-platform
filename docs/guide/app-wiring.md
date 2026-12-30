@@ -14,7 +14,7 @@ Before you start: you need an admin role.
 ## See what uses an app
 
 1. Open Apps, `https://console.{{domain}}/apps`, and open the app.
-2. **How it is built** draws the app as it is: who uses it, the machine it runs on, its files and its database, what it talks to, and which ways lead outside. A line that moves says that it runs. On a phone, press **What belongs to it** there. Press **Everything it works with**. **Breaks without** the app lists what needs it: other apps that call it, use its tools for their people or share its database, agents that work on it, and people whose own assistant calls its tools. Below, what the app itself uses: a shared database, a model, the platform.
+2. **How it is built** draws the app as it is: who uses it, the machine it runs on, its files and its database, what it talks to, and which ways lead outside. A line that moves says that it runs. Press **Everything it works with**; on a phone, then **Wiring**. **Breaks without** the app lists what needs it: other apps that call it, use its tools for their people or share its database, agents that work on it, and people whose own assistant calls its tools. Below, what the app itself uses: a shared database, a model, the platform.
 3. Each line says how much in the last 7 days, such as calls, tool calls or busy minutes of the database. **declared** means the app's settings or the agent's name it, so it is there even when it was not used this week.
 
 Result: what you would break by removing the app is the list under **Breaks without** it.
