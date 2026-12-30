@@ -7,7 +7,7 @@
   import type { components } from "../../../lib/api/schema";
   import { appsWith, purposeName, useLine } from "../../../lib/apps";
   import { deployState, given, phases, type Deploy } from "../../../lib/deploy";
-  import { appBadge, appState } from "../../../lib/home";
+  import { appBadge, appState, stuck } from "../../../lib/home";
   import { logoKeys, mark } from "../../../lib/logos";
   import { plural } from "../../../lib/text";
   import { ask } from "../../../shell/ask.svelte";
@@ -67,7 +67,7 @@
     if (b === "upd") return { text: a.phase === "Updating" ? "Gets its update" : a.phase === "Restoring" ? "Comes back" : "Goes one step back", tone: "warn" };
     if (b === "sleep") return { text: "Paused", tone: "" };
     const s = appState(a);
-    return s.tone === "ok" ? null : { text: s.label, tone: s.tone === "bad" ? "bad" : "warn" };
+    return s.tone === "ok" ? null : { text: s.label, tone: stuck(a) ? "back" : s.tone === "bad" ? "bad" : "warn" };
   };
 </script>
 
@@ -79,7 +79,8 @@
       <li style:--i={i}>
         <a class="w" href="/apps/{encodeURIComponent(a.name)}" onpointerenter={() => (over = a.name)} onfocus={() => (over = a.name)}>
           <span class="ic {b}"><AppIcon title={title(a)} mark={mark(logoKeys(a))} state={b === "upd" ? "" : b} size={phone.current ? 60 : 68} />{#if b === "upd" || b === "work" || b === "new"}<span class="halo"></span>{/if}</span>
-          <b>{brief(a)}</b>
+          <!-- What is wrong needs the name the page's head says. -->
+          <b>{s?.tone === "back" || s?.tone === "bad" ? title(a) : brief(a)}</b>
           <small class={s?.tone}>{phone.current && !s ? "" : s ? s.text : a.owner ? `${a.owner}'s own` : below(a, brief(a))}</small>
         </a>
       </li>
@@ -114,7 +115,7 @@
   {@const days = week[at.name]?.use ?? []}
   <div class="told" aria-hidden="true">
     {#key at.name}
-      <span class="tn"><b>{name(at)}</b>{#if below(at, name(at))}<small>{below(at, name(at))}</small>{/if}</span>
+      <span class="tn"><b>{name(at)}</b>{#if below(at, name(at))}{" "}<small>{below(at, name(at))}</small>{/if}</span>{" "}
       <span class="tu">{#if u?.mayOpen && u.signedIn}{u.signedIn} of {plural(u.mayOpen, "person", "people")} in 30 days{:else}{useLine(u) || appState(at).label}{/if}</span>
       {#if days.some(Boolean)}<span class="tp"><small>7 days</small><Pulse {days} label="{title(at)}: requests on each of the last seven days" /></span>{/if}
     {/key}
@@ -207,6 +208,7 @@
   }
   .w small.back {
     color: var(--warn-ink);
+    font-weight: 500;
   }
   .plus {
     width: 68px;

@@ -3,7 +3,7 @@
   import type { components } from "../../../lib/api/schema";
   import { purposeName } from "../../../lib/apps";
   import { mb } from "../../../lib/container";
-  import { appBadge, appState } from "../../../lib/home";
+  import { appBadge, appState, stuck } from "../../../lib/home";
   import { logoKeys, mark } from "../../../lib/logos";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -28,7 +28,7 @@
       <span class="nm"><a class="ov" href="/apps/{encodeURIComponent(a.name)}"><b>{p || title(a)}</b></a><small>{p ? title(a) : (a.named && a.usedFor) || a.name}</small></span>
       {#if badge === "work"}<span class="cflag warn"><i></i><span>The agent is repairing it</span></span>
       {:else if badge === "new"}<span class="cflag warn"><i></i><span>The agent is setting it up</span></span>
-      {:else}<span class="zs {s.tone}"><i></i>{s.label}</span>{/if}
+      {:else}<span class="zs {stuck(a) ? "wait" : s.tone}"><i></i>{s.label}</span>{/if}
       <span class="q1 mu">{host(a.url) || "–"}</span>
       <span class="q2 num">{a.runningVersion || a.version}</span>
       <span class="q3 num">{u?.memory === undefined ? "–" : mb(u.memory)}</span>
@@ -75,6 +75,7 @@
   }
   /* The name is the row's link; it covers the whole row. */
   .ov {
+    min-width: 0;
     color: inherit;
     text-decoration: none;
     outline: 0;
