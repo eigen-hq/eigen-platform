@@ -153,6 +153,7 @@
 - [Agenten in deinen Apps arbeiten lassen](https://get.eigen-platform.com/docs/de/guide/work-in-apps.md): Bitte Ops oder deinen eigenen Assistenten, in einer App etwas zu erstellen, zu ändern oder zu löschen, in deinem Namen und mit deinen Rechten dort.
 - [Den Agenten sagen, wie du es magst](https://get.eigen-platform.com/docs/de/guide/agents-and-you.md): Stell ein, wie lang und technisch die Antworten der Agenten sind, wohin deine Mails gehen, wann die Plattform dich in Ruhe lässt, was dir zugesagt ist und was über dich notiert wird.
 - [Den Brief des Agenten lesen](https://get.eigen-platform.com/docs/de/guide/round.md): Einmal in der Woche sieht der Agent von selbst nach allem und schreibt dir, was er getan hat, was ansteht und was er empfiehlt.
+- [Im Terminal arbeiten](https://get.eigen-platform.com/docs/de/guide/terminal.md): Der Befehl eigen macht im Terminal, was die Console macht: Apps, Backups, Menschen, Maschinen, eigener Code. Auch Skripte und KI-Agenten nutzen ihn.
 
 ## Nachschlagen
 

@@ -153,6 +153,7 @@
 - [Let agents work inside your apps](https://get.eigen-platform.com/docs/guide/work-in-apps.md): Ask Ops or your own assistant to create, change or delete things inside an app, as you and with your rights there.
 - [Tell the agents how you like it](https://get.eigen-platform.com/docs/guide/agents-and-you.md): Set how long and how technical the agents' answers are, where your mail goes, when the platform leaves you alone, what they promised you and what they keep about you.
 - [Read the agent's letter](https://get.eigen-platform.com/docs/guide/round.md): Once a week the agent looks after everything by itself and writes you what it did, what is coming and what it recommends.
+- [Work from the terminal](https://get.eigen-platform.com/docs/guide/terminal.md): The command eigen does in a terminal what the console does: apps, backups, people, machines, your own code. Scripts and AI agents use it too.
 
 ## Reference
 

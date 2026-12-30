@@ -19,7 +19,7 @@ Eigen läuft bei dir auf einem anderen Server, und du willst vor dem Umzug sehen
 
 1. Öffne auf der alten Backups und klicke auf **Alles exportieren**, dann auf **Jetzt exportieren**. Klicke nicht auf **Umzug starten**: Das hält die alte an.
 2. Installiere auf dem neuen Server unter einer Testadresse, wie oben. Klicke auf **Erst mal umsehen** und richte weder Mail noch ein KI-Modell ein.
-3. Verbinde den Speicher und hol alles herein, wie unter [Mit einem Export umziehen](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md). Klicke **nicht** auf **Einladungen senden**.
+3. Verbinde den Speicher und hol alles herein, wie unter [Mit einem Export umziehen](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md#mit-einem-export-umziehen). Klicke **nicht** auf **Einladungen senden**.
 4. Öffne deine Apps mit dem Konto, das du bei der Installation angelegt hast.
 
 > [!WARNING]
