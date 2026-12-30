@@ -33,7 +33,8 @@
 #   CELL_BACKUP_PASSWORD  encrypts the backups (default: the stored one, else
 #                      a new one); keep it outside the cell, a restore into a
 #                      new cell needs it
-#   CELL_BACKUP_PREFIX path in the target (default: CELL_DOMAIN)
+#   CELL_BACKUP_PREFIX path in the target (default: CELL_DOMAIN and a mark of
+#                      the backup key, a folder of this cell's own)
 #   CELL_TLS=names     certificates through the naming service (E-55), with
 #   CELL_NAMES_URL, CELL_NAMES_LABEL, CELL_NAMES_TOKEN  from the cell's
 #                      registration (install.sh does it, CELL_NAME)
@@ -287,16 +288,25 @@ step "Backups"
 s3_vars=(CELL_BACKUP_S3_ENDPOINT CELL_BACKUP_S3_BUCKET CELL_BACKUP_S3_ACCESS_KEY CELL_BACKUP_S3_SECRET_KEY)
 backup_password_kept
 stored_backup_target
+# Without one given, the stored password, else a new one (install.sh shows
+# it once). A new password for an existing repository would lock it.
+[ -n "${CELL_BACKUP_PASSWORD:-}" ] || CELL_BACKUP_PASSWORD=$(secret_value cell-system backup-target password)
+[ -n "$CELL_BACKUP_PASSWORD" ] || CELL_BACKUP_PASSWORD=$(rand)
 s3_set=0
 for v in "${s3_vars[@]}"; do [ -n "${!v:-}" ] && s3_set=$((s3_set + 1)); done
-prefix=${CELL_BACKUP_PREFIX:-${CELL_BACKUP_S3_PREFIX:-$CELL_DOMAIN}}
+prefix=${CELL_BACKUP_PREFIX:-${CELL_BACKUP_S3_PREFIX:-}}
+# The lost cell's folder goes on, also at another place that is named (E-905).
+if [ -z "$prefix" ] && [ -n "${CELL_TARGET_PREFIX:-}" ]; then
+  prefix=$(target_value PREFIX) || refuse "the recovery code does not say where the backups are"
+  prefix=${prefix%x}
+fi
+[ -n "$prefix" ] || prefix=$(own_backup_folder "$CELL_DOMAIN" "$CELL_BACKUP_PASSWORD")
 conf="" root="" where="" login=()
 if [ -n "$stored" ]; then
   where="the stored target"
   conf=$stored
   root=$(secret_value cell-system backup-target root)
   prefix=$(secret_value cell-system backup-target prefix)
-  CELL_BACKUP_PASSWORD=$(secret_value cell-system backup-target password)
 elif [ "$s3_set" -eq "${#s3_vars[@]}" ]; then
   where="$CELL_BACKUP_S3_ENDPOINT/$CELL_BACKUP_S3_BUCKET"
   conf=$(printf '[target]\ntype = s3\nprovider = Other\nendpoint = %s\naccess_key_id = %s\nsecret_access_key = %s\nregion = %s\ndirectory_markers = true\n' \
@@ -319,10 +329,6 @@ keep_live_backup_target
 if [ -n "$conf" ]; then note "target: $where"; else echo "no target yet"; fi
 changed=unchanged
 if [ -z "$backup_kept" ]; then
-  # Without one given, the stored password, else a new one (install.sh shows
-  # it once). A new password for an existing repository would lock it.
-  [ -n "${CELL_BACKUP_PASSWORD:-}" ] || CELL_BACKUP_PASSWORD=$(secret_value cell-system backup-target password)
-  [ -n "$CELL_BACKUP_PASSWORD" ] || CELL_BACKUP_PASSWORD=$(rand)
   # The gateway key derives every app's key: made once, kept.
   key=$(secret_value cell-system backup-target gatewayKey)
   [ -n "$key" ] || key=$(rand)

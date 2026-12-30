@@ -1,7 +1,7 @@
 ---
 title: "Den Speicherort für Backups festlegen"
 summary: "Wähle einen Ort außerhalb der Plattform für die Kopien deiner Apps, damit du ihre Daten wiederherstellen kannst."
-english: f235d96e8102
+english: 0bbfb66f3e52
 ---
 
 Die Plattform sichert die Daten jeder App der Firma nach einem Zeitplan, aber erst, wenn du sagst, wohin: in ein Backup-Ziel, einen Ort außerhalb der Plattform. Bis dahin wird keine App gesichert, und Apps mit Daten bekommen keine neuen Versionen, weil die Plattform eine App vor jedem Update sichert. Wer eine App öffnen darf und ihre Einstellungen kannst du trotzdem ändern. Leg das Ziel also fest, bevor das Team Daten in die Apps bringt. Wie die Backups funktionieren, steht in Anleitung: Wie Backups deine Daten schützen.
@@ -71,7 +71,7 @@ Ist die Plattform verloren, stellt dein Notfallblatt sie aus dem Ziel wieder her
 ## Details
 
 - Was jede Art verlangt: S3 mit **Hetzner Object Storage** oder **Anderer Dienst** (dessen **Adresse (Endpoint)**). **Ändern** öffnet, was für dich entschieden ist: den **Standort** bei Hetzner, sonst eine Region, wenn nötig, und einen Bucket, den du dort schon hast. Ohne ihn erstellt die Plattform einen mit dem Namen ihrer Domain, etwa `mueller-bau-de-backups-x7k2qa`, und das müssen die Schlüssel dürfen. SFTP mit **Hetzner Storage Box** (ein Benutzername wie `u123456`) oder **Anderer SFTP-Server** (Host, Port, Benutzername), mit einem Passwort oder einem privaten Schlüssel ohne Passphrase, dessen öffentlicher Teil schon auf dem Server liegt. WebDAV mit der Art des Servers (**Nextcloud**, **ownCloud** oder **Anderer**). SMB mit **Port** (445) und bei Bedarf einer **Domain** wie `WORKGROUP`.
-- Jede Art nimmt auch einen Ordner. Lässt du ihn leer, heißt er wie die Domain der Plattform, mehrere Plattformen können sich also einen Bucket oder eine Storage Box teilen. Mit demselben Zugang könnte jede aber den Ordner der anderen öffnen: Gib jeder einen eigenen, der nur ihren Ordner sieht, bei einer Storage Box einen Sub-Account.
+- Jede Art nimmt auch einen Ordner. Lässt du ihn leer, heißt er wie die Domain der Plattform mit einem Kennzeichen ihres Backup-Schlüssels, etwa `mueller-bau.de-4f2a9c`. So können sich mehrere Plattformen einen Bucket oder eine Storage Box teilen, und nach einem Umzug schreibt die neue nie zwischen die Backups der alten. Nennst du einen Ordner, der schon benutzt wird, bleibt darin alles, wie es ist: Die Plattform nimmt einen Ordner daneben, mit ihrem Kennzeichen am Ende, und die Seite sagt es. Mit demselben Zugang könnte jede aber den Ordner der anderen öffnen: Gib jeder einen eigenen, der nur ihren Ordner sieht, bei einer Storage Box einen Sub-Account.
 - Einfaches `http` ohne TLS wird abgelehnt, außer du kreuzt an, dass es absichtlich in einem privaten Netz liegt, und auch dann nur zu einer privaten Adresse.
 - Bei SFTP vertraut die Plattform dem Host-Schlüssel, den sie bei der Prüfung liest, und nur diesem (`Trusts host key` auf der Seite). Vergleiche den Fingerabdruck mit dem, den dein Anbieter zeigt.
 - Das genutzte Ziel prüft die Plattform jede Stunde (schreiben, lesen, löschen), nach einem Fehler innerhalb von 10 Minuten erneut. Einen Fehler, der 15 Minuten anhält, meldet sie den Admins per Mail und in den Kanälen für Warnungen (Anleitung: Warnungen per Mail oder Chat bekommen).

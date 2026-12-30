@@ -492,6 +492,20 @@ func TestCheckJob(t *testing.T) {
 	if len(files) != 3 || files["rclone.conf"] != "/target/rclone.conf" || files["knownHosts"] != cell.KnownHostsFile || files["privateKey"] != cell.SSHKeyFile {
 		t.Errorf("files: %v", files)
 	}
+	// Only a check of a new place holds the backup key, which tells another
+	// cell's backups from the cell's (E-1784).
+	lookForOthers(job, false)
+	spec = job.Spec.Template.Spec
+	if own := spec.Volumes[2]; own.Secret.SecretName != cell.BackupTargetSecret || len(own.Secret.Items) != 1 || own.Secret.Items[0].Key != "password" || *own.Secret.DefaultMode != 0o400 ||
+		spec.Containers[0].VolumeMounts[2].MountPath != "/own" || !spec.Containers[0].VolumeMounts[2].ReadOnly {
+		t.Errorf("the key: %+v %+v", spec.Volumes, spec.Containers[0].VolumeMounts)
+	}
+	// A copy takes its folder over whole, so there it looks for anything.
+	place := checkJob(checkJobName, "s", "img", "bkt/x")
+	lookForOthers(place, true)
+	if e := place.Spec.Template.Spec.Containers[0].Env; e[len(e)-1].Name != "COPY" {
+		t.Errorf("a place is looked into as a target: %+v", e)
+	}
 	// A bucket of the cell's own is made first (E-1327), where the store has regions in the one asked for.
 	makeBucket(job, cell.TargetRequest{Bucket: "bkt", Region: "fsn1"})
 	env := map[string]string{}

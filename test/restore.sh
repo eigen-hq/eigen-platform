@@ -38,11 +38,11 @@ if [ "${2:-}" = sftp ]; then
   beside=$(neighbour)
 else
   target_new
-  stored=$work/target/cell-backups/$domain
 fi
 
 log "the first cell"
 cell_install
+[ "${2:-}" = sftp ] || stored=$work/target/$(backups_at)
 
 log "someone works here, with a password and a second factor of their own"
 person_new
