@@ -44,6 +44,7 @@
       return field?.focus(); // the browser wants it pasted by hand
     }
     if (came(address)) bring();
+    else field?.focus(); // the button they pressed goes, and it is theirs to change
   }
   let tenant = $state(""), client = $state(""), secret = $state("");
   let admin = $state("");
