@@ -136,24 +136,9 @@ unset CELL_RECOVERY_CODE
 # Without the sheet, the storage and the key of the backups lead back too
 # (E-1786). A new cell's own storage waits in a file of its own, for a run after
 # one that stopped.
-storage=/etc/cell/backup-storage.env
-if [ ! -f "$recovery" ] && storage_named && { [ "$kind" != s3 ] || [ -n "${CELL_BACKUP_PASSWORD:-}" ]; }; then
-  if [ "$action" = Installing ] && [ -z "$kept" ]; then
-    lines "Looking for backups in the storage."
-    found=0
-    storage_open "$recovery" || found=$?
-    case $found in
-      0) ;;
-      3)
-        [ -z "$storage_wrong" ] || lines "$storage_wrong"
-        # An S3 bucket goes to bootstrap.sh as it was named.
-        if [ "$kind" = s3 ]; then rm -f "$recovery"; else mv "$recovery" "$storage"; fi ;;
-      *) [ -n "$storage_wrong" ] || exit 2; refuse "$storage_wrong" ;;
-    esac
-  elif [ "$kind" != s3 ] && [ ! -f "$storage" ]; then
-    lines "This cell has its storage for backups already. Another one is set in the console, under Backups."
-  fi
-fi
+storage=/etc/cell/backup-storage.env lost=""
+[ ! -f "$recovery" ] || [ -f "$settings" ] || lost=1
+[ -f "$recovery" ] || storage_look
 [ ! -f "$recovery" ] || recovery_load "$recovery"
 [ ! -f "$storage" ] || recovery_load "$storage" new
 # The name a cell brings along from its old server (E-651, E-905).
@@ -219,9 +204,11 @@ ui_start /var/log/cell-install.log
 
 # Never two cells on the same backups: the lost one must really be gone
 # (E-905). It answers where its name still points, or where it last was.
-if [ -f "$recovery" ] && [ ! -f "$settings" ]; then
+if [ -n "$lost" ]; then
   step "The lost cell"
   name=${CELL_NAMES_DOMAIN:-$CELL_DOMAIN}
+  # Its backups may come back under another domain (E-1786).
+  [ -z "${CELL_LOST_DOMAIN:-}" ] || name=$CELL_LOST_DOMAIN
   for at in "${CELL_LOST_ADDRESS:-}" "$(getent ahostsv4 "api.$name" | awk 'NR == 1 {print $1}')"; do
     ! CELL_DOMAIN=$name lost_cell_answers "$at" ||
       die "the cell $name still runs, on the server with the address $at. Two cells on the same backups would ruin them. If it works again, you do not need a new one: open https://console.$name. If you want this server to take its place, switch the old one off first and run this again."

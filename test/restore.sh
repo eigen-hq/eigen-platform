@@ -177,7 +177,7 @@ if [ "${2:-}" = sftp ]; then
       CELL_BACKUP_SFTP_USER=box "CELL_BACKUP_SFTP_KEY=$(base64 -w0 "$work/box-key")" >"$work/cell.env")
     OPERATOR_IMAGE=$image CELL_SETTINGS_FILE=$work/cell.env "$release/deploy/install.sh" </dev/null
   }
-  ! with_key mistyped >"$work/refused" || fail "a wrong backup key made an empty cell"
+  ! with_key mistyped >"$work/refused" 2>&1 || fail "a wrong backup key made an empty cell"
   grep -q "this key does not open them" "$work/refused" || fail "nobody hears that the key is the wrong one: $(cat "$work/refused")"
   [ ! -e /etc/rancher ] || fail "a wrong backup key changed the machine"
   lost=$SECONDS

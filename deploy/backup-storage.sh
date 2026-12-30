@@ -7,6 +7,15 @@
 # code of the sheet would have said. From there on one way leads back.
 # Sourced after lib.sh.
 
+# storage_unset tells whether no storage is set on this machine so far: it is
+# new, or an installation stopped before that.
+storage_unset() {
+  local out
+  [ -f /etc/rancher/k3s/k3s.yaml ] || return 0
+  ! out=$(KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n cell-system get secret backup-target -o name --request-timeout=10s 2>&1) || return 1
+  [[ $out == *NotFound* ]]
+}
+
 # storage_named sets kind to the kind of storage the settings name, or to
 # nothing, and tells whether they name one.
 storage_named() {
@@ -51,12 +60,25 @@ storage_ok() {
       [[ ${CELL_BACKUP_SMB_DOMAIN:-x} =~ ^[A-Za-z0-9._-]{1,64}$ ]] || refuse "CELL_BACKUP_SMB_DOMAIN is the Windows domain. Leave it out if you are not sure." ;;
     s3)
       s3_env_ok
+      [ -n "${CELL_BACKUP_S3_REGION:-}" ] || export CELL_BACKUP_S3_REGION=$(region_of "$CELL_BACKUP_S3_ENDPOINT")
       [[ ${CELL_BACKUP_S3_BUCKET:-} =~ ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$ ]] || refuse "CELL_BACKUP_S3_BUCKET is the name of the bucket, as your provider's page shows it."
       return ;;
   esac
   for v in CELL_BACKUP_SFTP_PORT CELL_BACKUP_SMB_PORT; do
     [[ ${!v:-1} =~ ^[0-9]{1,5}$ ]] && [ "${!v:-1}" -ge 1 ] && [ "${!v:-1}" -le 65535 ] || refuse "$v is a port, 1 to 65535."
   done
+}
+
+# region_of reads the region from an address that names it, as
+# cell.TargetRequest.Check does (regionOf).
+region_of() {
+  local host=${1#*://} l labels
+  host=${host%%/*} host=${host%%:*}
+  IFS=. read -ra labels <<<"$host"
+  for l in "${labels[@]:0:$((${#labels[@]} > 2 ? ${#labels[@]} - 2 : 0))}"; do
+    if [[ $l =~ ^([a-z]{2}(-[a-z]+)+-[0-9]{1,3}|[a-z]{3}[0-9])$ ]]; then echo "$l"; return; fi
+  done
+  echo us-east-1
 }
 
 # storage_conf prints the rclone.conf of a storage of kind $1 as
@@ -96,8 +118,8 @@ storage_tools() {
   type -p python3 >/dev/null || missing+=(python3)
   type -p ssh-keyscan >/dev/null || missing+=(openssh-client)
   if [ "${#missing[@]}" -gt 0 ]; then
-    apt_update
-    DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -yq "${missing[@]}" >/dev/null
+    apt_update >/dev/null 2>&1
+    DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -yq "${missing[@]}" >/dev/null 2>&1
   fi
   fetch "https://github.com/rclone/rclone/releases/download/v$RCLONE_VERSION/rclone-v$RCLONE_VERSION-linux-$arch.zip" "$sum" >"$1/rclone.zip"
   python3 -I -c 'import sys, zipfile
@@ -109,55 +131,74 @@ sys.stdout.buffer.write(z.read(next(n for n in z.namelist() if n.endswith("/rclo
 
 # storage_run runs rclone at the storage; what it complains about is in $1/why.
 storage_run() {
-  local at=$1
+  local at=$1 rc=0
   shift
-  RCLONE_CONFIG=$at/rclone.conf timeout "${STORAGE_WAIT:-60}" rclone "$@" --contimeout 15s --timeout 30s --retries 2 --low-level-retries 2 2>"$at/why"
+  # In the foreground: Ctrl-C ends it at once.
+  RCLONE_CONFIG=$at/rclone.conf timeout --foreground "${STORAGE_WAIT:-60}" rclone "$@" --contimeout 15s --timeout 30s --retries 2 --low-level-retries 2 --use-server-modtime 2>"$at/why" || rc=$?
+  [ "$rc" != 124 ] || echo "timed out" >>"$at/why"
+  return "$rc"
 }
 
-# storage_why says in words why rclone could not look into the storage.
+# storage_why says in words why rclone could not look into the storage. It
+# returns 4 when another try may help.
 storage_why() {
   case $(tr '[:upper:]' '[:lower:]' <"$1/why") in
     *"unable to authenticate"* | *accessdenied* | *invalidaccesskeyid* | *signaturedoesnotmatch* | *"401 "* | *"403 "* | *logon* | *"access is denied"* | *"access_denied"*)
       echo "The storage does not let this login in. Copy the user name and the password or key again." ;;
     *"no such host"*) echo "There is no server with this name. Copy the address of the storage again." ;;
     *"connection refused"* | *timeout* | *"timed out"* | *"no route"* | *unreachable* | *"deadline exceeded"*)
-      echo "The storage does not answer. Check its address and port." ;;
+      echo "The storage does not answer. Check its address and port."
+      return 4 ;;
     *nosuchbucket* | *"bad network name"* | *"directory not found"*) echo "The storage has no such bucket, share or folder. Copy its name again." ;;
-    *) echo "The storage could not be read: $(tail -n 1 "$1/why" | cut -c1-200)" ;;
+    *)
+      echo "The storage could not be read: $(tail -n 1 "$1/why" | cut -c1-200)"
+      return 4 ;;
   esac
 }
 
 # storage_opens tells whether the key of the backups opens those of a cell in
-# folder $2: the names in the archive of its sign-in are sealed with it.
+# folder $2: the names in the archive of its sign-in are sealed with it. It
+# returns 2 when it could not look.
 storage_opens() {
-  local app=cell-identity pass salt
+  local app=cell-identity pass salt names
   pass=$(printf 'crypt:%s:%s' "$app" "$CELL_BACKUP_PASSWORD" | sha256sum | cut -c1-64 | tr -d '\n' | rclone obscure -)
   salt=$(printf 'crypt-salt:%s:%s' "$app" "$CELL_BACKUP_PASSWORD" | sha256sum | cut -c1-64 | tr -d '\n' | rclone obscure -)
-  [ -n "$(RCLONE_CONFIG_SEALED_TYPE=crypt RCLONE_CONFIG_SEALED_REMOTE="target:$2/apps/$app/crypt" RCLONE_CONFIG_SEALED_PASSWORD=$pass RCLONE_CONFIG_SEALED_PASSWORD2=$salt \
-    storage_run "$1" lsf sealed:)" ]
+  names=$(RCLONE_CONFIG_SEALED_TYPE=crypt RCLONE_CONFIG_SEALED_REMOTE="target:$2/apps/$app/crypt" RCLONE_CONFIG_SEALED_PASSWORD=$pass RCLONE_CONFIG_SEALED_PASSWORD2=$salt \
+    storage_run "$1" lsf sealed:) || grep -qi "directory not found" "$1/why" || return 2
+  [ -n "$names" ]
 }
 
-# storage_find prints the folder below $2 the key opens. Those it saw there
-# are in $1/seen.
+# storage_find prints the folder below $2 the key opens: the cell's own, or its
+# domain's. Only who wants a lost cell back is looked for in every folder: a
+# new cell may have the storage and the key of one that runs, and must not take
+# its folder over. Of several the one written to last counts, as a cell whose
+# folder was changed left the old one behind. What it saw is in $1/seen.
 storage_find() {
-  local at=$1 base=$2 d own=()
+  local at=$1 base=$2 d last="" folder="" at_last rc folders=()
   : >"$at/seen"
-  [ -z "${CELL_DOMAIN:-}" ] || own=("$(own_backup_folder "$CELL_DOMAIN" "$CELL_BACKUP_PASSWORD")" "$CELL_DOMAIN")
-  for d in "${own[@]}" $(STORAGE_WAIT=180 storage_run "$at" lsf "target:$base" -R --dirs-only --max-depth 5 --exclude '/**/apps/*/*/**' | sed -nE 's|^(.+)/apps/cell-identity/$|\1|p' | grep -E '^[A-Za-z0-9._/-]+$' | tee "$at/seen"); do
-    if storage_opens "$at" "${base:+$base/}$d"; then
-      echo "$d"
-      return
-    fi
+  [ -z "${CELL_DOMAIN:-}" ] || folders=("$(own_backup_folder "$CELL_DOMAIN" "$CELL_BACKUP_PASSWORD")" "$CELL_DOMAIN")
+  STORAGE_WAIT=180 storage_run "$at" lsf "target:$base" -R --dirs-only --max-depth $([ "${CELL_MOVE_IN:-}" = backups ] && echo 5 || echo 3) --exclude '/**/apps/*/*/**' |
+    sed -nE 's|^(.+)/apps/cell-identity/$|\1|p' | grep -E '^[A-Za-z0-9._/-]+$' >"$at/seen" || true
+  if [ "${CELL_MOVE_IN:-}" = backups ]; then
+    while IFS= read -r d; do [[ " ${folders[*]} " == *" $d "* ]] || folders+=("$d"); done <"$at/seen"
+  fi
+  for d in "${folders[@]}"; do
+    rc=0
+    storage_opens "$at" "${base:+$base/}$d" || rc=$?
+    case $rc in 0) ;; 1) continue ;; *) return "$rc" ;; esac
+    at_last=$(STORAGE_WAIT=180 storage_run "$at" lsf "target:${base:+$base/}$d/apps/cell-identity/crypt" -R --files-only --format t | sort | tail -n 1) || at_last=""
+    if [ -z "$folder" ] || [[ $at_last > $last ]]; then folder=$d last=$at_last; fi
   done
-  return 1
+  [ -n "$folder" ] && echo "$folder"
 }
 
 # storage_open <file> signs in at the storage of the settings and writes into
 # the file what the code of an emergency sheet says (recovery_open). It returns
-# 3 when the key opens no cell there, so it is the storage of a new one, and
-# 1 when it could not look. $storage_wrong says why, or what else is there.
+# 3 when the key opens no cell there, so it is the storage of a new one, 1 when
+# something named is wrong, and 4 when another try may help. $storage_wrong says
+# why, or what else is there.
 storage_open() {
-  local kind at base="" folder="" conf="" root=""
+  local kind at base="" folder="" conf="" root="" theirs="" rc=0
   storage_wrong=""
   storage_named
   storage_ok "$kind"
@@ -169,8 +210,10 @@ storage_open() {
   # In a shell of its own: the program and the login go with it, whatever happens.
   storage_wrong=$(
     umask 077
+    # A terminal that closes is an end too.
+    trap 'exit 129' HUP
     trap 'rm -rf "$at"' EXIT
-    storage_tools "$at" || { echo "The program that reaches the storage could not be downloaded. Run the same command again."; exit 1; }
+    storage_tools "$at" || { echo "The program that reaches the storage could not be downloaded. Run the same command again."; exit 4; }
     PATH=$at:$PATH
     case $kind in s3) base=$CELL_BACKUP_S3_BUCKET ;; smb) base=$CELL_BACKUP_SMB_SHARE ;; esac
     conf=$(storage_conf "$kind") || { echo "The storage could not be prepared: rclone does not run here."; exit 1; }
@@ -178,24 +221,32 @@ storage_open() {
     : >"$at/known_hosts"
     if [ "$kind" = sftp ]; then
       ssh-keyscan -T 15 -p "${CELL_BACKUP_SFTP_PORT:-22}" "$CELL_BACKUP_SFTP_HOST" 2>/dev/null | grep -v '^#' >"$at/known_hosts" ||
-        { echo "No SFTP server answers at $CELL_BACKUP_SFTP_HOST, port ${CELL_BACKUP_SFTP_PORT:-22}. Check the address and the port: some providers have it on 23."; exit 1; }
+        { echo "No SFTP server answers at $CELL_BACKUP_SFTP_HOST, port ${CELL_BACKUP_SFTP_PORT:-22}. Check the address and the port: some providers have it on 23."; exit 4; }
       if [ -n "${CELL_BACKUP_SFTP_KEY:-}" ]; then
         printf '%s' "$CELL_BACKUP_SFTP_KEY" | base64 -d >"$at/key" 2>/dev/null && ssh-keygen -y -P '' -f "$at/key" >/dev/null 2>&1 ||
           { echo "This is no SSH key the cell can use alone. It needs the private key, and one without a password of its own."; exit 1; }
       fi
     fi
-    storage_run "$at" lsf "target:$base" --max-depth 1 >/dev/null || { storage_why "$at"; exit 1; }
+    # A login may reach the named folder alone, and a new one is not there yet.
+    root=${base:+$base/}${CELL_BACKUP_PREFIX:-}
+    storage_run "$at" lsf "target:$root" --max-depth 1 >/dev/null || rc=$?
+    if [ "$rc" != 0 ] && { [ -z "${CELL_BACKUP_PREFIX:-}" ] || ! grep -qi "directory not found" "$at/why"; }; then
+      storage_why "$at" || exit
+      exit 1
+    fi
+    rc=0
     # What comes from an export, or has no key yet, is no lost cell.
     if [ "${CELL_MOVE_IN:-backups}" = backups ]; then
       if [ -n "${CELL_BACKUP_PREFIX:-}" ]; then
-        ! storage_opens "$at" "${base:+$base/}$CELL_BACKUP_PREFIX" || folder=$CELL_BACKUP_PREFIX
+        if storage_opens "$at" "$root"; then folder=$CELL_BACKUP_PREFIX; else rc=$?; fi
       else
-        folder=$(storage_find "$at" "$base") || folder=""
+        folder=$(storage_find "$at" "$base") || rc=$?
       fi
+      [ "$rc" != 2 ] || { storage_why "$at"; exit 4; }
       # Whoever wants the lost cell back gets no empty one because of a typing
       # mistake; a new cell takes a folder of its own beside the others (E-1784).
       if [ -z "$folder" ] && [ "${CELL_MOVE_IN:-}" = backups ]; then
-        if [ -s "$at/seen" ]; then echo "There are backups, but this key does not open them. Copy the backup key again."
+        if [ -s "$at/seen" ] || { [ -n "${CELL_BACKUP_PREFIX:-}" ] && [ -n "$(storage_run "$at" lsf "target:$root/apps/cell-identity" --max-depth 1)" ]; }; then echo "There are backups, but this key does not open them. Copy the backup key again."
         else echo "There are no backups of a cell. Check the address and the user name, or look in another storage."; fi
         exit 1
       fi
@@ -207,11 +258,14 @@ storage_open() {
     if [ -n "$folder" ]; then
       root=${base:+$base/}$folder
       # The lost cell's folder starts with its domain (own_backup_folder).
-      [ -n "${CELL_DOMAIN:-}" ] || CELL_DOMAIN=$(domain_of "$(sed -E 's|.*/||; s/-[0-9a-f]{6}$//' <<<"$folder")")
+      theirs=$(domain_of "$(sed -E 's|.*/||; s/-[0-9a-f]{6}$//' <<<"$folder")")
+      [ -n "${CELL_DOMAIN:-}" ] || CELL_DOMAIN=$theirs
     fi
     mkdir -p "$(dirname "$1")"
     {
       printf 'CELL_DOMAIN=%s\nCELL_BACKUP_PASSWORD=%s\n' "${CELL_DOMAIN:-}" "$CELL_BACKUP_PASSWORD"
+      # Where the installer looks whether it is really lost.
+      [ -z "$theirs" ] || printf 'CELL_LOST_DOMAIN=%s\n' "$theirs"
       printf 'CELL_TARGET_CONF=%s\n' "$(printf '%s' "$conf" | b64)"
       printf 'CELL_TARGET_ROOT=%s\n' "$(printf '%s' "$root" | b64)"
       printf 'CELL_TARGET_PREFIX=%s\n' "$(printf '%s' "$folder" | b64)"
@@ -219,10 +273,41 @@ storage_open() {
       printf 'CELL_TARGET_KEY=%s\n' "${CELL_BACKUP_SFTP_KEY:-}"
     } >"$1.new" && mv "$1.new" "$1" || { echo "This server's disk takes no file."; exit 1; }
     [ -n "$folder" ] || {
-      [ ! -s "$at/seen" ] || echo "There are backups another key locks. This cell gets a folder of its own beside them."
+      [ ! -s "$at/seen" ] || echo "The storage holds backups of another cell. This one gets a folder of its own beside them."
       exit 3
     }
   )
+}
+
+# storage_look looks for a lost cell in the storage the settings name, before
+# anything is installed. It leaves in $recovery what brings the cell back, with
+# lost=1, or in $storage a new cell's own storage.
+storage_look() {
+  local kind found=0
+  storage_named || return 0
+  # An S3 bucket without a key is a new cell's.
+  [ "$kind" != s3 ] || [ -n "${CELL_BACKUP_PASSWORD:-}" ] || [ "${CELL_MOVE_IN:-}" = backups ] || return 0
+  if [ -n "$kept" ] || ! storage_unset; then
+    # S3 goes on to bootstrap.sh, which has the operator change over to it.
+    [ "$kind" = s3 ] || [ -f "$storage" ] || lines "This cell has its storage for backups already. Another one is set in the console, under Backups."
+    return 0
+  fi
+  lines "Looking for backups in the storage."
+  storage_open "$recovery" || found=$?
+  case $found in
+    0) lost=1 ;;
+    3)
+      [ -z "$storage_wrong" ] || lines "$storage_wrong"
+      # An S3 bucket goes to bootstrap.sh as it was named.
+      if [ "$kind" = s3 ]; then rm -f "$recovery"; else mv "$recovery" "$storage"; fi ;;
+    *)
+      [ -n "$storage_wrong" ] || exit 2
+      # A new cell's bucket need not be there yet, nor answer now: the first
+      # backup makes it.
+      [ "$kind" != s3 ] || [ -n "${CELL_MOVE_IN:-}" ] || return 0
+      [ "$found" != 4 ] || die "$storage_wrong"
+      refuse "$storage_wrong" ;;
+  esac
 }
 
 # storage_asks <file> asks whoever has no code where the backups are, and for the
@@ -278,7 +363,8 @@ storage_asks() {
         ask "User name" CELL_BACKUP_SFTP_USER
         ask Password CELL_BACKUP_SFTP_PASSWORD hidden optional
         # A key is a file: whoever has one knows where it lies.
-        [ -n "$CELL_BACKUP_SFTP_PASSWORD" ] || ask "SSH key (file)" CELL_BACKUP_SFTP_KEY_FILE ;;
+        if [ -n "$CELL_BACKUP_SFTP_PASSWORD" ]; then unset CELL_BACKUP_SFTP_KEY_FILE CELL_BACKUP_SFTP_KEY
+        else ask "SSH key (file)" CELL_BACKUP_SFTP_KEY_FILE; fi ;;
       s3)
         ask Address CELL_BACKUP_S3_ENDPOINT
         [[ $CELL_BACKUP_S3_ENDPOINT == *://* ]] || CELL_BACKUP_S3_ENDPOINT=https://$CELL_BACKUP_S3_ENDPOINT
@@ -321,6 +407,8 @@ storage_asks() {
       done
       break
     fi
+    # Enter keeps an answer, but not a password that was refused.
+    case $storage_wrong in *"this login"*) unset CELL_BACKUP_SFTP_PASSWORD CELL_BACKUP_S3_SECRET_KEY CELL_BACKUP_WEBDAV_PASSWORD CELL_BACKUP_SMB_PASSWORD ;; *"this key does not open"*) unset CELL_BACKUP_PASSWORD ;; esac
     row ""
     while IFS= read -r v; do row "$v"; done <<<"  $(told "$storage_wrong" | ui_wrap)"
     row ""
@@ -329,7 +417,11 @@ storage_asks() {
     ui '\033[%sA\r\033[J' "$((rows - from))"
     rows=$from
   fi
-  [ -n "$kind" ]
+  [ -z "$kind" ] || return 0
+  # Whoever goes back answers something else: a code brings a storage and a key
+  # of its own.
+  unset CELL_BACKUP_PASSWORD "${!CELL_BACKUP_SFTP_@}" "${!CELL_BACKUP_S3_@}" "${!CELL_BACKUP_WEBDAV_@}" "${!CELL_BACKUP_SMB_@}"
+  return 1
 }
 
 # storage_at <label> <settings> asks for a server, with its port if it has one

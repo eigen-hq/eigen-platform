@@ -477,8 +477,8 @@ Dort liegen Backups, aber dieser Schlüssel öffnet sie nicht. Kopiere den Backu
 There are no backups of a cell. Check the address and the user name, or look in another storage.
 Dort liegen keine Backups einer Plattform. Prüfe Adresse und Benutzername, oder sieh in einem anderen Speicher nach.
 
-There are backups another key locks. This cell gets a folder of its own beside them.
-Dort liegen Backups mit einem anderen Schlüssel. Diese Plattform bekommt daneben einen eigenen Ordner.
+The storage holds backups of another cell. This one gets a folder of its own beside them.
+Im Speicher liegen Backups einer anderen Plattform. Diese bekommt daneben einen eigenen Ordner.
 
 This cell has its storage for backups already. Another one is set in the console, under Backups.
 Die Plattform hat schon einen Speicher für Backups. Einen anderen stellst du in der Console unter Backups ein.
