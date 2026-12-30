@@ -1,7 +1,7 @@
 ---
 title: "Eine App mit Problemen reparieren"
 summary: "Sieh, was mit einer App nicht stimmt, starte sie neu, lass den Agenten Ops den Grund finden, oder probiere eine Lösung an einer Kopie aus."
-english: 9132ebf9c7ea
+english: fafd27316edc
 ---
 
 Ist eine App langsam, antwortet sie nicht mehr oder klappt ein Update nicht, sagt ihre Seite, was los ist. Vieles repariert die Plattform selbst: Sie startet abgestürzte Container neu, rollt ein gescheitertes Update zurück und gibt dem Agenten Ops eine Aufgabe, wenn eine App Hilfe braucht.

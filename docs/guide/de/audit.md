@@ -1,7 +1,7 @@
 ---
 title: "Das Aktivitätsprotokoll lesen"
 summary: "Sieh, wer wann was auf der Plattform geändert hat, finde, was nicht geklappt oder die Sicherheit berührt hat, und exportiere es."
-english: f2050f94f670
+english: 0a214e21b6bc
 ---
 
 Das Aktivitätsprotokoll beantwortet: Wer war das, und wann? Es hält jede Änderung auf der Plattform fest, durch Personen, Skripte, Agenten und die Plattform selbst. In der Console kann es niemand bearbeiten.

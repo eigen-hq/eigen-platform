@@ -147,6 +147,21 @@ func TestReferences(t *testing.T) {
 			}
 		}
 	}
+	// A problem listed by the message in quotes: the product still says it.
+	// Three dots and <names> stand for what differs.
+	said := strings.ToLower(messages(t))
+	gap := regexp.MustCompile(`\.\.\.|…|<[^>]+>|` + regexp.QuoteMeta(Placeholder))
+	for _, s := range sections {
+		_, problems, _ := strings.Cut(s.Body, "\n## If it does not work\n")
+		for _, m := range regexp.MustCompile(`(?m)^- "([^"\n]+)"`).FindAllStringSubmatch(problems, -1) {
+			for _, part := range gap.Split(m[1], -1) {
+				if part = strings.ToLower(strings.Trim(part, " .,:")); len(part) > 5 && !strings.Contains(said, part) {
+					t.Errorf("%s.md quotes the message %q, which nothing in the product says: quote today's, or describe it without quotes", s.Slug, m[1])
+					break
+				}
+			}
+		}
+	}
 	// Every link of the console into the guide opens a page the guide has.
 	for _, m := range regexp.MustCompile(`href="/guide/([a-z-]+)"`).FindAllStringSubmatch(console.String(), -1) {
 		if !slugs[m[1]] {
@@ -156,6 +171,28 @@ func TestReferences(t *testing.T) {
 	if nOps == 0 || nPages == 0 || nLabels == 0 {
 		t.Errorf("found %d operations, %d pages and %d labels: the patterns no longer match the guide", nOps, nPages, nLabels)
 	}
+}
+
+// messages is all source a person's message may come from.
+func messages(t *testing.T) string {
+	var all strings.Builder
+	for _, root := range []string{"../../console/src", "../../internal", "../../deploy"} {
+		if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || strings.HasSuffix(path, "_test.go") {
+				return err
+			}
+			switch filepath.Ext(path) {
+			case ".go", ".ts", ".svelte", ".sh", ".yaml":
+				data, err := os.ReadFile(path)
+				all.Write(data)
+				return err
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return all.String()
 }
 
 // The pages a page names are its links in the context index (E-466): the

@@ -7,7 +7,7 @@ icon: restart
 page: /backups
 ---
 
-When the whole cell is lost, your emergency sheet restores it on a new machine (Guide: How backups keep your data safe). It takes about an hour and no IT knowledge.
+When the whole cell is lost, your emergency sheet restores it on a new machine (Guide: How backups keep your data safe). It takes about an hour and no IT knowledge; with little data our tests took 9 to 24 minutes.
 
 ## With the emergency sheet
 

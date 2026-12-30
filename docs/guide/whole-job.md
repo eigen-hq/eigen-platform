@@ -50,7 +50,7 @@ What an undo cannot reach is named there before you press, such as a command tha
 ## If it does not work
 
 - A step fails: the plan stops there. The steps before it stay done, the rest did not run, and **Undo** takes back the ones that did. The agent says which step failed and why, and proposes a plan for what is left.
-- "Ben Krause has signed in since", "Office is in use since" or "was changed again since" when you press **Undo**: somebody works with it by now, so the platform changes nothing. The message says what is in the way and what to do instead.
+- "... has signed in since", "... is in use since" or "was changed again since" when you press **Undo**: somebody works with it by now, so the platform changes nothing. The message says what is in the way and what to do instead.
 - There is no **Undo**: only admins have it, and only what was done with people, groups and who opens an app has one here. A change of an app has its own (Guide: Decide what waits for you).
 
 ## Details

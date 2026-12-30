@@ -55,7 +55,7 @@ Result: from then on, agents and your own assistant work in that app as you, wit
 - "... has to say a word before I go on in ...": your last message in this task is more than a week old, or since then you were signed out everywhere, got a new password or signed out the assistant you wrote through. Reply to the task, and Ops goes on.
 - "From here nothing works in ... for ...": an app or somebody else's agent began this task, or it is about an alarm. Ask for it in a conversation of your own.
 - "... does not take the cell's sign-in": the app wants a key of yours (above).
-- "... does not know you yet", with your name: open the app once, then ask again.
+- The app does not know you yet: open the app once, then ask again.
 - "... refused ...'s key": the key was deleted in the app or lacks a right. Make a new one.
 - "... asks first": what the step does reads differently by now, because somebody changed the invoice, for example, or an earlier step of the plan had to come first. Nothing of that step happened. Ops shows you the step again as it is now.
 - The app refuses a step: you have no right for it in that app. Ask the app's owner, or an admin of the app.

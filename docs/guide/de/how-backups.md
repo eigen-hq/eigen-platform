@@ -1,7 +1,7 @@
 ---
 title: "Wie Backups deine Daten schützen"
 summary: "Was die Plattform kopiert, wie oft, wohin die Kopien gehen, wie lange sie bleiben und welcher Schlüssel sie schützt."
-english: bc42b4a0baea
+english: 7949f2e1ddbb
 ---
 
 Ein Backup ist eine Kopie der Daten einer App von einem bestimmten Zeitpunkt, außerhalb der Plattform aufbewahrt. Geht eine App kaputt, löscht jemand aus Versehen Daten oder fällt ein Server aus, stellst du die Daten aus einer Kopie wieder her (Anleitung: Daten aus einem Backup wiederherstellen).
@@ -10,11 +10,20 @@ Ein Backup ist eine Kopie der Daten einer App von einem bestimmten Zeitpunkt, au
 
 - Jede App der Firma, die Daten speichert: ihre Dateien, ihre Datenbank und die Dateien in ihrem eigenen Bucket, zusammen in einem Backup.
 - Die Schlüssel der App, im selben Backup: Passwörter und Geheimnisse, die die Plattform für sie erstellt hat, und was Personen für sie eingetragen haben. Eine App kann ihre Daten mit so einem Schlüssel verschlüsseln. Ohne ihn wäre eine Kopie auf einer neuen Plattform wertlos.
-- Nicht kopiert werden persönliche Apps (Anleitung: Eine App nur für dich nutzen), Kopien von Apps zum Hineinsehen in ein Backup, Apps ohne Daten und Apps, die gerade entfernt werden. Sie stehen unter Backups nie als fehlend.
 - Die Postfächer des eigenen Mailservers bekommen jede Nacht eine eigene Kopie, zu sehen auf derselben Seite.
 - Die Konten: alle, die sich anmelden, mit Passwort, Zwei-Faktor-Anmeldung, Gruppen und Rolle. Sie werden laufend kopiert, jede Änderung innerhalb von Minuten, dazu einmal am Tag vollständig.
 - Die eigenen Aufzeichnungen der Plattform: die Gespräche mit den Agenten, deren Notizen, das Aktivitätsprotokoll, das Wissen, das alle teilen, und was die Modelle kosten. Sie werden genauso kopiert.
 - Was du einstellst: KI-Anbieter und Mailserver mit ihren Zugangsdaten, die Kanäle für Warnungen, was jeder Agent darf, verbundene Tools und Agenten, eigene Schlüssel für Apps, Budgets, Orte, das Zeitfenster für Updates und die Regeln der Plattform. Eine neue Kopie entsteht innerhalb von Minuten nach einer Änderung.
+
+## Was nicht im Backup ist
+
+- Persönliche Apps und ihre Daten (Anleitung: Eine App nur für dich nutzen), auch die Assistenten der Personen.
+- Kopien von Apps zum Hineinsehen in ein Backup, Apps ohne Daten und Apps, die gerade entfernt werden.
+- Was nur auf den Computern und Handys im Team liegt.
+- Was die Plattform bei einer Neuinstallation neu erstellt: Server, Adressen, Zertifikate und die Einrichtung des eigenen Mailservers. Die Mails selbst sind im Backup.
+- Was nach dem letzten Backup dazukam.
+
+Die Seite Backups nennt nichts davon als fehlend.
 
 ## Wann
 

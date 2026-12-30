@@ -1,7 +1,7 @@
 ---
 title: "Dateien oder Datenbank einer App direkt reparieren"
 summary: "Startet eine App nicht oder sind ihre Daten kaputt, lass Ops ihre Dateien und ihre Datenbank direkt lesen und reparieren, Schritt für Schritt und jeden mit deiner Genehmigung."
-english: 91d69fae277e
+english: f09c7b5a54b3
 ---
 
 Normalerweise arbeitet Ops in einer App über die App selbst: ihre eigenen Tools, ihre Kommandozeile und ihre Einstellungen. So tut sie bei einer Änderung, was sie immer tut: Sie prüft sie, sagt den Betroffenen Bescheid und achtet auf ihre eigenen Rechte. Manchmal ist dieser Weg zu. Die App startet nach einem Update nicht, weil eine Konfigurationsdatei kaputt ist, oder ein Update brach mittendrin ab, und einer Tabelle fehlt eine Spalte. Dann darf Ops als letztes Mittel direkt an die Dateien und die Datenbank.

@@ -1,7 +1,7 @@
 ---
 title: "Den Mailversand einrichten"
 summary: "Wähle, wie die Plattform Einladungen und Warnungen verschickt, über ihren eigenen Mailserver oder einen anderen, und halte ihre Mails aus dem Spam."
-english: 39a2c5ebfed8
+english: a474825b9b1f
 ---
 
 Die Plattform verschickt selbst Mails: Einladungen an neue Personen und Warnungen an die Admins. Bis du festlegst, wie, geht nichts kaputt: Einladungen bekommst du als Links zum Weitergeben, und Warnungen stehen in der Console.
