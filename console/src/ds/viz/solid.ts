@@ -62,7 +62,12 @@ export function solid(el: HTMLCanvasElement, kind: Kind, get: () => Shown, place
       stop();
       return none();
     }
-    if (r.image) out.transferFromImageBitmap(r.image);
+    if (r.image) {
+      // Handing it over leaves the canvas at 300 by 150, and the styles would press the picture into that shape.
+      const { width, height } = r.image;
+      if (el.width !== width || el.height !== height) [el.width, el.height] = [width, height];
+      out.transferFromImageBitmap(r.image);
+    }
     for (const p of r.at) place(...p);
     still = r.still;
     if (again) (again = false), run.kick();
