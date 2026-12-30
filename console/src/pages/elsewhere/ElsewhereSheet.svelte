@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The same over a page: what to do at another company's site (E-1870).
+  // The same over a page: what to do at another company's site (E-1880).
   import type { Step, StepName } from "../../lib/elsewhere";
   import Sheet from "../../ds/Sheet.svelte";
   import Elsewhere from "./Elsewhere.svelte";

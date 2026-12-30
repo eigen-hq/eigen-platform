@@ -1,7 +1,7 @@
 // The first day. These open the cell, in this order; every other test starts
 // in the cell they leave: Office is set up, mail goes out through a provider,
 // Jonas runs the cell with Anna, Lea and Mira work in it.
-import { anna, api, app, comeIn, connectPhone, consoleURL, expect, fresh, isIn, jonas, lea, mailsTo, mira, modelHeard, remember, setPassword } from "./people.ts";
+import { anna, api, app, comeIn, connectPhone, consoleURL, expect, fresh, isIn, jonas, lea, mailsTo, mira, modelHeard, modelSays, remember, setPassword } from "./people.ts";
 import { story } from "./story.ts";
 
 const inEnglish = "We are a building company with 15 people. We share plans and files, need a calendar, a place for our passwords and signatures on contracts.";
@@ -76,6 +76,14 @@ story("A4", async ({ must, as, skip }) => {
   // Pending: it has one, and the gateway is just taking it in, as after a restart.
   const has = await ai();
   skip(has.configured || !!has.pending, "the AI has its key already");
+  await modelSays("What is a DNS entry?", { text: "It says where the name of your company leads." });
+  await page.goto("/setup");
+  await page.getByRole("button", { name: "Ask the agent" }).click();
+  const talk = page.getByRole("dialog", { name: "Conversation with the agent" });
+  await talk.getByLabel("Message to the agent").fill("What is a DNS entry?");
+  await page.keyboard.press("Enter");
+  await expect(talk.getByText("I need an AI to answer this.")).toBeVisible();
+  await talk.getByRole("button", { name: "Close the conversation" }).click();
   await page.goto("/setup#models");
   await page.getByText("Another provider", { exact: true }).click();
   await page.getByRole("button", { name: "I have the key already" }).click();
@@ -105,6 +113,12 @@ story("A4", async ({ must, as, skip }) => {
   });
   await must("It gets a spending limit by itself.", async () => {
     await expect(page.locator("main").getByText(/^Thank you\. I can think now.* I spend at most \$50 a month\.$/)).toBeVisible();
+  });
+  await must("What she asked the agent before there was an AI waited, and is answered now.", async () => {
+    const its = async () => ((await (await api(page, "GET", "/v0/tasks")).json()) as { name: string; input: string; phase: string }[]).find((t) => t.input.includes("What is a DNS entry?"));
+    await expect.poll(async () => (await its())?.phase, { timeout: 120_000 }).toBe("Succeeded");
+    await page.goto(`/agents/${(await its())!.name}`);
+    await expect(page.getByText("It says where the name of your company leads.").first()).toBeVisible();
   });
 });
 

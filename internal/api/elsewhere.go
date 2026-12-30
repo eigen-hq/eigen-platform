@@ -13,7 +13,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/mailcheck"
 )
 
-// getStepElsewhere says what to do at another company's site (E-1870), with
+// getStepElsewhere says what to do at another company's site (E-1880), with
 // this cell's own values and what the internet sees of it now. ?name= is the
 // domain it is about: an app's own for address, the mail domain for
 // mail-records.

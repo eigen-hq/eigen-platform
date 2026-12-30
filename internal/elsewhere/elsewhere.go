@@ -1,6 +1,6 @@
 // Package elsewhere says what a person has to do at another company's site:
 // where their domain is kept, where their server is rented, where they have
-// storage, a mailbox or an AI account (E-1870).
+// storage, a mailbox or an AI account (E-1880).
 //
 // It knows no company. Pages, menus and links there change and differ, so
 // what stands here is what stays: what the thing is for, which of their

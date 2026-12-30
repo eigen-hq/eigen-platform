@@ -38,7 +38,7 @@ func TestStepsForTheMock(t *testing.T) {
 }
 
 // Every step says what it is for, where it is done and what to look for, and
-// names no company: their pages change, and nobody here keeps up (E-1870).
+// names no company: their pages change, and nobody here keeps up (E-1880).
 func TestEveryStepLeadsAnyone(t *testing.T) {
 	companies := regexp.MustCompile(`(?i)hetzner|ionos|netcup|strato|cloudflare|godaddy|namecheap|aws|amazon|azure|ovh|digitalocean|openai|anthropic|gandi|backblaze|wasabi`)
 	for _, name := range All {

@@ -1,4 +1,4 @@
-// Something on its way, solid (E-1870): a mail that stops at the glass in
+// Something on its way, solid (E-1880): a mail that stops at the glass in
 // front of who gets it, or a page that stops where the way ends. Once it is
 // put right the glass sinks into the ground, or the way is there, and it
 // arrives.

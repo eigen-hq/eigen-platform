@@ -204,7 +204,7 @@ func TestBackupFolder(t *testing.T) {
 	}
 }
 
-// Nobody has to know what a region is where the address names it (E-1870).
+// Nobody has to know what a region is where the address names it (E-1880).
 func TestRegionOf(t *testing.T) {
 	for endpoint, want := range map[string]string{
 		"https://fsn1.your-objectstorage.com":      "fsn1",

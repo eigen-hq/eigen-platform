@@ -1,4 +1,4 @@
-// Where everything stands on the way of a mail (E-1870): the server it
+// Where everything stands on the way of a mail (E-1880): the server it
 // leaves, the check in front of who gets it, and them. Pure, so the page can
 // write beside it before it is drawn.
 import { seen, spotOf } from "../../ds/viz/view";

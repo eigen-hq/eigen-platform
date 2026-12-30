@@ -137,7 +137,7 @@ func (q *TargetRequest) Check() error {
 var hostRegion = regexp.MustCompile(`^([a-z]{2}(-[a-z]+)+-[0-9]{1,3}|[a-z]{3}[0-9])$`)
 
 // regionOf reads the region out of the address, where most companies have it:
-// who enters it need not know what a region is (E-1870).
+// who enters it need not know what a region is (E-1880).
 func regionOf(endpoint string) string {
 	u, err := url.Parse(endpoint)
 	if err != nil {

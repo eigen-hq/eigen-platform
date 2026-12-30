@@ -1,4 +1,4 @@
-// What to do at another company's site (E-1870): the words come from the
+// What to do at another company's site (E-1880): the words come from the
 // platform's own source, the values are the made-up company's.
 import { readFileSync } from "node:fs";
 import type { components } from "../src/lib/api/schema";

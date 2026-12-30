@@ -1,4 +1,4 @@
-// What to do at another company's site (E-1870), opened from wherever it comes
+// What to do at another company's site (E-1880), opened from wherever it comes
 // up: a missing record, a closed port, a failure. It stands over the page.
 import type { StepName } from "../lib/elsewhere";
 

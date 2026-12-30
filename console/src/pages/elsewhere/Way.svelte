@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  // What one entry at another company changes (E-1870), to be seen instead
+  // What one entry at another company changes (E-1880), to be seen instead
   // of read. Reverse DNS: they ask who is there, and with the wrong name the
   // mail stops at the glass. The domain: the browser asks where it is, and
   // the way ends. Port 25: the mail does not leave.

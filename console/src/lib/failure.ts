@@ -5,7 +5,7 @@ import type { components } from "./api/schema";
 import type { StepName } from "./elsewhere";
 
 export type Problem = components["schemas"]["Error"];
-type Way = { text: string; href?: string; label?: string; /** A page outside the cell, such as their account at a provider. */ out?: boolean; /** What to do at another company, shown right here (E-1870). */ step?: StepName };
+type Way = { text: string; href?: string; label?: string; /** A page outside the cell, such as their account at a provider. */ out?: boolean; /** What to do at another company, shown right here (E-1880). */ step?: StepName };
 export type Said = {
   /** What happened, one line. */
   title: string;
@@ -44,7 +44,7 @@ const PAGES: Record<string, [href: string, label: string]> = {
   createUser: ["/team", "Open Team"],
   setAccess: ["/access", "Choose who opens it"],
   setModelsBudget: ["/ai", "Change the budget"],
-  setModels: ["/ai", "Connect a model"],
+  setModels: ["/ai", "Connect an AI"],
   getModelPrices: ["/ai", "Enter the price"],
   getModels: ["/ai", "Open AI"],
   setMail: ["/mail", "Set up mail"],

@@ -201,7 +201,7 @@
       {:else}<button class="b big" disabled={!!busy} onclick={() => put("later")}>Later</button>{/if}
       {#if words.skip}<button class="lk" disabled={!!busy} onclick={() => put("skipped")}>{words.skip}</button>{/if}
     {/if}
-    {#if thinks && ask.can && isKey(at)}<button class="lk ask" onclick={() => ask.open("", `the setup question "${words.question}"`, false, words.question)}><Icon name="chat" size={14} />Ask me about this</button>{/if}
+    {#if isKey(at) && (thinks || at !== "models")}<button class="lk ask" onclick={() => ask.open("", `the setup question "${words.question}"`, false, words.question)}><Icon name="chat" size={14} />Ask me about this</button>{/if}
   </div>
   {#if step.state !== "done" && !(at === "backups" && checking) && !(at === "mail" && on.mailStarts)}<p class="note">{words.without}</p>{/if}
 {/if}

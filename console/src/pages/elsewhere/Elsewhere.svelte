@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One thing to do at another company's site (E-1870), for who knows it
+  // One thing to do at another company's site (E-1880), for who knows it
   // roughly and forgot the details: what it is for in one sentence, where,
   // the values to copy, and what the internet sees of it now. Everything
   // else is one press away. It looks by itself, so nobody has to come back

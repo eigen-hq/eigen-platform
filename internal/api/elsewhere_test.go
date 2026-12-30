@@ -27,7 +27,7 @@ func (n namedDNS) LookupNS(_ context.Context, name string) ([]*net.NS, error) {
 }
 
 // A step at another company's site comes with the cell's own values and what
-// the internet sees now, and says by itself when it is done (E-1870).
+// the internet sees now, and says by itself when it is done (E-1880).
 func TestStepElsewhere(t *testing.T) {
 	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"},
 		Data: map[string]string{"domain": "cell.example.com", "tls": "acme", "address": "203.0.113.5"}})

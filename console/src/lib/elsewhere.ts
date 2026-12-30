@@ -1,4 +1,4 @@
-// What a person does at another company's site (E-1870): the API says it, with
+// What a person does at another company's site (E-1880): the API says it, with
 // the platform's own values; here it becomes something to send on. No company
 // is named and nothing links to one: their pages change.
 import type { components, operations } from "./api/schema";

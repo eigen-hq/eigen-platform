@@ -2,7 +2,7 @@
   // Cloud storage for the backups (E-1327), the same for the first place and
   // for one more: its address, the two keys to it and nothing else. The folder
   // there is the platform's own work; who has one names it one click deeper.
-  // Where to get the three is the same at every company (E-1870).
+  // Where to get the three is the same at every company (E-1880).
   import { plainHttp, type TargetForm } from "../../lib/backup";
   import { fetches, pasted as inOneGo } from "../../lib/fetching";
   import { provider } from "../../shell/provider.svelte";
