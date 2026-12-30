@@ -57,13 +57,14 @@ for p in json.load(sys.stdin)["items"]:
     kc -n "$ns" logs "$pod" -c "$name" --tail=25 </dev/null || true
   done
 }
-# within <minutes> <what is wrong> <command...> waits for the command.
+# within <minutes> <what is wrong> <command...> waits for the command, which it
+# tries every 5 seconds, or every $every.
 within() {
   local end=$((SECONDS + $1 * 60)) what=$2
   shift 2
   until "$@" >"$work/try.log" 2>&1; do
     [ "$SECONDS" -lt "$end" ] || fail "$what. The last try said: $(tail -c 1500 "$work/try.log")"
-    sleep 5
+    sleep "${every:-5}"
   done
 }
 rand() { openssl rand -hex 16; }
