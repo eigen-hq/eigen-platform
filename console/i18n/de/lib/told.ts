@@ -397,6 +397,7 @@ const DONE: Record<string, string> = {
   aktualisieren: "aktualisiert",
   anhalten: "angehalten",
   öffnen: "geöffnet",
+  ankündigen: "angekündigt",
   anmelden: "angemeldet",
   annehmen: "angenommen",
   anpassen: "angepasst",
