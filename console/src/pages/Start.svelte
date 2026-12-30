@@ -767,7 +767,7 @@
     color: inherit;
   }
   .prow > button.nm:hover {
-    color: var(--g2);
+    color: var(--link);
   }
   .okd {
     display: inline-flex;
