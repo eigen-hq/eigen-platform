@@ -12,7 +12,8 @@
 # newest release is installed there.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-source "$root/test/throwaway.sh"
+# It makes a user and an SSH server (test/throwaway.sh asks for more, on Linux).
+[ "${CELL_TEST_MACHINE:-}" = throwaway ] || { echo "say that this Mac is made for the test: CELL_TEST_MACHINE=throwaway" >&2; exit 1; }
 [ "$(uname)" = Darwin ] || { echo "this is no Mac" >&2; exit 1; }
 work=$(mktemp -d /tmp/cell-mac.XXXXXX)
 chmod 755 "$work"
