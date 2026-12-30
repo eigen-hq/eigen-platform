@@ -18728,7 +18728,7 @@ components:
               app: {type: string}
               files: {type: integer, x-unit: bytes, format: int64, description: "Bytes its volumes take on the disks, every copy counted, and its files in the cell's object storage."}
               database: {type: integer, x-unit: bytes, format: int64, description: "Bytes its database's volumes take, every copy counted."}
-              on:
+              "on":
                 type: array
                 description: "Where it lies: the bytes on each machine that holds some of it, every copy counted where it lies. Absent where the cell cannot say."
                 items: {$ref: "#/components/schemas/DiskOn"}
@@ -18749,7 +18749,7 @@ components:
           additionalProperties: false
           description: "What people's own assistants take, all together; whose takes what is theirs. Absent without one."
           properties:
-            on: {type: array, description: The bytes on each machine that holds some., items: {$ref: "#/components/schemas/DiskOn"}}
+            "on": {type: array, description: The bytes on each machine that holds some., items: {$ref: "#/components/schemas/DiskOn"}}
     DiskOn:
       type: object
       additionalProperties: false
