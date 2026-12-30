@@ -11,7 +11,7 @@ export const joins = () => (joinedAt = Date.now() + 12_000);
 export const machines = (nodes: Node[]): Node[] =>
   !joinedAt || Date.now() < joinedAt
     ? nodes
-    : [...nodes, { ...nodes[0]!, name: "m5", role: "agent", system: false, ready: true, planned: undefined, site: undefined, trusted: undefined, address: "10.0.0.15", address6: undefined, apps: [], calls: [], cpuUsed: 0.2, memoryUsed: 1.1 * 2 ** 30, diskUsed: 6 * 2 ** 30, since: new Date(joinedAt).toISOString(), joined: new Date(joinedAt).toISOString() }];
+    : [...nodes, { ...nodes[0]!, name: "m5", role: "agent", system: false, ready: true, planned: undefined, site: undefined, trusted: undefined, address: "10.0.0.15", address6: undefined, apps: [], parts: [], calls: [], cpuUsed: 0.2, memoryUsed: 1.1 * 2 ** 30, diskUsed: 6 * 2 ** 30, since: new Date(joinedAt).toISOString(), joined: new Date(joinedAt).toISOString() }];
 
 // One more machine from the host (E-660): bought eight seconds after the
 // link was made, then set up, then in the cell.

@@ -1,10 +1,10 @@
 ---
 title: "Sehen, wie deine Apps zusammenhängen"
 summary: "Ein Bild der ganzen Plattform: welche App auf welchem Server läuft, was sie braucht, was von außen hereinkommt, was mit einem Server ausfällt und wie viel über jede Linie ging."
-english: 1264415a2d49
+english: f7cdd78fb474
 ---
 
-Die Karte, `https://console.{{domain}}/map`, zeigt die ganze Plattform, wie sie steht. Hinten ist die Anmeldung, durch die alle kommen. Davor stehen deine Server, jeder so breit wie sein Arbeitsspeicher, mit den Apps, die darauf laufen. Vorn sind die Dienste, die sich die Apps teilen: Datenbanken, Wissen, die Tools für Agenten und Assistenten, Speicher, Mail und KI, soweit eine App sie nutzt. Außerhalb steht, womit die Plattform spricht: das Internet, das Netz deiner Firma, die KI-Anbieter, die Mailwelt und der Ort, an den deine Backups gehen.
+Die Karte, `https://console.{{domain}}/map`, zeigt die ganze Plattform, wie sie steht. Hinten ist die Anmeldung, durch die alle kommen. Davor stehen deine Server, jeder so breit wie sein Arbeitsspeicher, mit den Apps, die darauf laufen, und den Assistenten und eigenen Apps der Menschen als je einer Kachel pro Server. Vorn sind die Dienste, die sich die Apps teilen: Datenbanken, Wissen, die Tools für Agenten und Assistenten, Speicher, Mail und KI, soweit eine App sie nutzt. Außerhalb steht, womit die Plattform spricht: das Internet, das Netz deiner Firma, die KI-Anbieter, die Mailwelt und der Ort, an den deine Backups gehen.
 
 Bevor du anfängst: Du brauchst die Rolle Admin.
 
@@ -19,7 +19,7 @@ Jede Linie ist etwas, das die Plattform weiß: was das Manifest einer App verlan
 
 ## Sehen, was mit einem Server ausfällt
 
-Klicke auf den Namen eines Servers. Seine Apps leuchten auf, und die auf anderen Servern, die eine davon brauchen. **Wenn er ausfällt** sagt, was aus jeder App wird: Sie startet auf einem anderen Server neu, kommt aus dem neuesten Backup zurück oder findet keinen Platz.
+Klicke auf den Namen eines Servers. Seine Apps leuchten auf, und die auf anderen Servern, die eine davon brauchen. **Wenn er ausfällt** sagt, was aus jeder App wird: Sie startet auf einem anderen Server neu, kommt aus dem neuesten Backup zurück oder findet keinen Platz. Eine App steht dort, wo sie selbst läuft; läuft ein Teil von ihr auf diesem Server, etwa ihre Datenbank, fällt sie auch aus. Solange der erste Server weg ist, kann niemand eine App öffnen, denn Anmeldung und Console laufen auf ihm.
 
 ## Sehen, wie viel wohin fließt
 

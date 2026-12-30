@@ -85,8 +85,8 @@ All ${nodes.length} machines run calmly.
 It is the whole cell: if it is lost, a new one restores every app from the backups.
   Auf ihm läuft alles. Geht er verloren, stellt ein neuer jede App aus den Backups wieder her.
 
-It runs the cell itself: while it is away, apps keep running but nothing new starts.
-  Auf ihm läuft die Plattform selbst. Ist er weg, laufen die Apps weiter, aber es startet nichts Neues.
+Nobody can open an app while it is away: the way in, the sign-in and the console run on it.
+  Solange er weg ist, kann niemand eine App öffnen: Zugang, Anmeldung und Console laufen auf ihm.
 
 Declared gone: its apps run on the other machines.
   Als verloren gemeldet. Seine Apps laufen auf den anderen Servern.
@@ -115,8 +115,11 @@ Come back from the backups, on a new machine
 Wait until it is back
   Wartet, bis er zurück ist
 
-Keep running
-  Läuft weiter
+Stop too, a part of them runs here
+  Fällt auch aus, ein Teil läuft hier
+
+Keep running, but nobody can open them
+  Laufen weiter, aber niemand kann sie öffnen
 
 Find no place: ${big(cap?.spare?.short ?? 0)} of memory short
   Findet keinen Platz: Es fehlen ${big(cap?.spare?.short ?? 0)} Arbeitsspeicher
@@ -126,6 +129,9 @@ Come back from the newest backup
 
 Start again on the others
   Startet auf den anderen Servern neu
+
+Keep running
+  Läuft weiter
 
 Every app comes back from the backups, on a new one.
   Dann kommt jede App aus den Backups zurück, auf einem neuen Server.

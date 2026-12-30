@@ -43,7 +43,7 @@ type Ask = { servers: Server[]; shared: string[]; wide: number; /** A narrow scr
 export function land({ servers, shared, wide, narrow, tallest = 540 }: Ask): Land {
   const biggest = servers.reduce((x, y) => (y.size > x.size ? y : x)), most = Math.max(1, ...servers.map((v) => v.apps.length));
   const width = (n: number) => Math.max(LEAST, n * (T + GAP) - GAP + 2 * EDGE + 10);
-  const n = shared.length, across = narrow ? Math.min(3, n) : n, lines = Math.ceil(n / (across || 1)), side = narrow ? 36 : SIDE, GAP = narrow ? 13 : 20, BETWEEN = narrow ? 14 : 26, FRONT = narrow ? 80 : 66, front = n ? DEEP + (lines - 1) * ROW : 0;
+  const n = shared.length, across = narrow ? Math.min(3, n) : n, lines = Math.ceil(n / (across || 1)), side = narrow ? 60 : SIDE, GAP = narrow ? 13 : 20, BETWEEN = narrow ? 14 : 26, FRONT = narrow ? 80 : 66, front = n ? DEEP + (lines - 1) * ROW : 0;
   const put = (per: number, deep: number) => {
     const cols = (v: Server) => Math.max(1, Math.ceil(v.apps.length / deep)), unit = width(cols(biggest)) / (biggest.size || 1);
     // As wide as its memory, and never too narrow for what stands on it.
@@ -134,7 +134,9 @@ export function between(a: Tile, b: Tile, l: Land, lane = 0): P[] {
 /** Past the sign-in to an app that is open to everyone, from where the world stands. */
 export function past(t: Tile, l: Land, from?: P): P[] {
   const v = l.servers[t.on]!, x = beside(t, l.tile / 2, l, 2), back = v.z - v.b / 2, [cx, , cz] = climb(x, back), side = -l.a / 2 - l.round, z = cz - 5 * l.k;
-  return [...(from ? [from] : []), [side, 0, from?.[2] ?? l.wall.z - 40 * l.k], [side, 0, z], [cx, 0, z], [cx, 0, cz], [x, UP, back], [x, UP, t.z], [t.x - l.tile / 2, UP, t.z]];
+  // Close behind the wall, where it is still seen: further back it would leave the picture on the left.
+  const behind = l.wall.z - (WALL * HID * c + 15) * l.k;
+  return [...(from ? ([from, [from[0], 0, behind]] as P[]) : []), [side, 0, behind], [side, 0, z], [cx, 0, z], [cx, 0, cz], [x, UP, back], [x, UP, t.z], [t.x - l.tile / 2, UP, t.z]];
 }
 /** From the sign-in out into the world, and where it ends. */
 export function outward(x: number, l: Land, far: number): P[] {
