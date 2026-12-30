@@ -12,7 +12,8 @@
   import { initials } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
-  import { ApiError } from "../../lib/api/client";
+  import { ApiError, signedIn } from "../../lib/api/client";
+  import { ask } from "../../shell/ask.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import Mark from "../../lib/ui/Mark.svelte";
   import { moment } from "../../shell/moment.svelte";
@@ -85,6 +86,7 @@
     const t = s.title;
     if (s.bad) return `I stopped ${t} in time.`;
     if (d.waitsFor === "no-room") return `${t} waits for free memory.`;
+    if (d.waitsFor === "no-ai") return `${t} waits for an AI.`;
     if (s.prepares) return `I am preparing ${t}.`;
     const n = missing(d).length;
     switch (d.stage) {
@@ -127,6 +129,8 @@
   const by = $derived(d ? (s.users.find((u) => u.username === d.requester.name)?.name ?? d.requester.name) : "");
 </script>
 
+{#snippet connect()}<button class="b p" onclick={() => ask.connect(() => void s.load())}>Connect an AI</button>{/snippet}
+
 {#if !d && s.failed instanceof ApiError && s.failed.problem.code === "not-found"}
   <Head title="This install no longer exists." />
   <div class="dwrap dtop"><a class="b p gone" href="/deploys">All installs</a></div>
@@ -144,7 +148,7 @@
     {#if s.failed}<Failure error={s.failed} doing="reading the deploy again" onretry={() => s.load()} />{/if}
 
     <section class="dsec way" aria-label="The way of {s.title}"><Fence>
-      <Journey title={s.title} logo={s.logo} {tile} phases={s.steps} {from} {parts} waits={d.waitsFor === "no-room"} lasted={s.lasted} onopen={(k) => (opened = k)} />
+      <Journey title={s.title} logo={s.logo} {tile} phases={s.steps} {from} {parts} waits={!!d.waitsFor} lasted={s.lasted} onopen={(k) => (opened = k)} />
       {#if d.stage === "Ready"}
         <div class="yay">
           <Mascot mood="happy" size={52} ring />
@@ -168,6 +172,10 @@
 
     <!-- The one thing that waits for the person. -->
     {#if d.waitsFor === "no-room" && d.room}<Room {d} title={s.title} onfreed={() => s.load()} />{/if}
+    {#if d.waitsFor === "no-ai"}
+      {@const admin = signedIn()?.role === "admin"}
+      <Todo question="I have to find out how {s.title} runs, and I need an AI for that." sub={admin ? "" : "Your admins know about it. As soon as there is one, this goes on by itself."} buttons={admin ? connect : undefined} />
+    {/if}
     {#if d.malware && !ended(d) && (d.malware.open || d.malware.replacement || d.malware.decision)}
       {@const m = d.malware}
       <Stopped {d} title={s.title} logo={s.logo} check={m} busy={s.busy} onreplace={s.replace} onaccept={s.accept} onfile={d.source && inside ? (p) => inside?.showFile(p) : undefined} onwork={() => onnavigate(itemPath("/agents", m.replacement!.task))} oncancel={s.cancel} />

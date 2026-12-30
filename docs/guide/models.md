@@ -7,7 +7,7 @@ icon: bolt
 page: /ai
 ---
 
-The agents need an AI model before they can work for you. You choose the provider behind it: a service such as Anthropic, or an open model the cell runs itself. Until there is one, the places where you ask an agent say so and lead to AI; apps, backups and updates go on without one.
+The agents need an AI model before they can work for you. You choose the provider behind it: a service such as Anthropic, or an open model the cell runs itself. Until there is one, you connect it wherever you ask an agent: write your question, choose where the answers come from right under it, and it is answered as soon as the AI is there. The same **Connect an AI** stands where an install or a page needs one. When a colleague asks, their question waits and the admins get one mail. Apps, backups and updates go on without an AI.
 
 No key, but an assistant you pay for by the month? It can do the agents' work instead (Guide: Let your own assistant do the agents' work).
 

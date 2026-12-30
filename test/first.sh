@@ -11,6 +11,11 @@
 #
 #   sudo CELL_TEST_MACHINE=throwaway test/first.sh <image> [folder for the recordings]
 #
+# With ELSEWHERE=true they sit at a laptop and name the server (E-1871): first
+# with its password, then with their key, and the line between the two breaks in
+# the middle of the installation. The laptop is a network of its own on this
+# machine, with SSH as the only way over.
+#
 # <image> is the platform image of this commit, by digest. With PUBLISHED=true
 # it is the command from the website instead, with the newest release out there,
 # as after publishing one (docs/installation.md). What only a rented
@@ -32,12 +37,38 @@ fi
 useradd -m -s /bin/bash customer
 echo 'customer ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/customer
 
+on="" laptop=() person=customer
+if [ "${ELSEWHERE:-}" = true ]; then
+  person=traveller laptop=(ip netns exec laptop) on="customer@10.99.0.1"
+  useradd -m -s /bin/bash "$person"
+  word=$(rand)
+  echo "customer:$word" | chpasswd
+  mkdir -p /run/sshd /etc/ssh/sshd_config.d
+  echo 'PasswordAuthentication yes' >/etc/ssh/sshd_config.d/00-test.conf
+  systemctl restart ssh
+  ip netns add laptop
+  ip link add cell-laptop type veth peer name line netns laptop
+  ip addr add 10.99.0.1/24 dev cell-laptop
+  ip link set cell-laptop up
+  ip -n laptop addr add 10.99.0.2/24 dev line
+  ip -n laptop link set lo up
+  ip -n laptop link set line up
+  ip -n laptop route add default via 10.99.0.1
+
+  log "a script that says too little changes nothing and says all it needs"
+  rc=0
+  said=$("${laptop[@]}" env -u CELL_TEST_MACHINE runuser -u "$person" -- bash -c "cd; curl -fsSL $command | setsid bash -s -- --no-input --on $on" 2>&1 </dev/null) || rc=$?
+  echo "$said"
+  [ "$rc" = 2 ] || fail "it ends with $rc instead of 2"
+  for want in --fingerprint --domain SHA256:; do grep -qF -- "$want" <<<"$said" || fail "it does not name $want"; done
+fi
+
 # types <recording> <language> [<wait for> <type>]... runs the one command;
 # what the terminal shows at the end is in $screen.
 types() {
   local name=$1 speaks=$2 rc=0
   shift 2
-  screen=$(python3 -I "$root/test/terminal.py" "$records/$name.cast" customer "export LANG=$speaks; curl -fsSL $command | bash" "$@") || rc=$?
+  screen=$("${laptop[@]}" env -u CELL_TEST_MACHINE python3 -I "$root/test/terminal.py" "$records/$name.cast" "$person" "export LANG=$speaks${on:+ CELL_COMPANY_NAME=Weber-Bau}; curl -fsSL $command | bash${on:+ -s -- --on $on}" "$@") || rc=$?
   printf '%s\n' "$screen"
   ! grep -iE 'setlocale|perl: warning|unbound variable|command not found|syntax error' <<<"$screen" || fail "the terminal shows what is nobody's to read"
   [ "$(LC_ALL=C.UTF-8 wc -L <<<"$screen")" -le 80 ] || fail "a line is wider than the terminal"
@@ -47,22 +78,37 @@ shows() { grep -qF -- "$1" <<<"$screen" || fail "the terminal does not show: $1"
 
 log "in German, with a domain whose record is not there yet"
 rc=0
-types record de_DE.UTF-8 "  > " $'cell.example.com\r' "wartet auf den Eintrag" $'\x03' || rc=$?
+in=()
+[ -z "$on" ] || in=("  > " $'j\r' "password:" "$word"$'\r')
+types record de_DE.UTF-8 "${in[@]}" "  > " $'cell.example.com\r' "wartet auf den Eintrag" $'\x03' || rc=$?
 [ "$rc" != 0 ] || fail "a run that was stopped ends as if it were done"
-shows "Unter welcher Domain soll deine Plattform laufen?"
-shows "Trage das bei deinem Domain-Anbieter ein:"
+grep -qE "✓ +Domain +cell.example.com" <<<"$screen" || fail "it does not say which domain it took"
+shows "Trage diesen DNS-Eintrag bei deinem Domain-Anbieter ein:"
 shows "Abgebrochen."
 [ ! -e /etc/rancher/k3s ] && [ ! -e /etc/cell/install.env ] || fail "it began before the domain was right"
 
 log "again, in English, first with a typo"
+if [ -n "$on" ]; then
+  # From here on with their key, so nobody types when the line is back.
+  runuser -u "$person" -- ssh-keygen -q -t ed25519 -N '' -f "/home/$person/.ssh/id_ed25519"
+  install -d -m 700 -o customer -g customer /home/customer/.ssh
+  install -m 600 -o customer -g customer "/home/$person/.ssh/id_ed25519.pub" /home/customer/.ssh/authorized_keys
+  # A cable pulled for longer than SSH puts up with, once Kubernetes comes.
+  (for _ in $(seq 300); do [ ! -e /etc/rancher/k3s ] || break; sleep 1; done
+    ip link set cell-laptop down; sleep 80; ip link set cell-laptop up) &
+fi
 began=$SECONDS
 types install en_US.UTF-8 "  > " $'my company\r' "This is not a domain" $'https://Cell.test/\r' || fail "the cell did not install"
 echo "ready after $(((SECONDS - began) / 60)) minutes and $(((SECONDS - began) % 60)) seconds"
 shows "Your cell is ready"
+if [ -n "$on" ]; then
+  shows "The connection broke."
+  screen=${screen##*The connection broke.}
+fi
 runs=$(cat /opt/cell/VERSION)
 echo "it runs $runs"
 [ "${PUBLISHED:-}" != true ] || [ "$runs" != v99.0.0 ] || fail "this is not the published release"
-[ "$(grep -c '^  ✓ ' <<<"$screen")" -le 9 ] || fail "more steps than somebody follows"
+[ "$(grep -c '^  ✓ ' <<<"$screen")" -le 10 ] || fail "more steps than somebody follows"
 link=$(grep -oE "https://console\.$domain/welcome#[A-Za-z0-9_-]+" <<<"$screen") || fail "no link to the first account"
 [ "$(wc -l <<<"$link")" = 1 ] || fail "more than one link"
 

@@ -122,8 +122,7 @@
     {/if}
 
     <Version {s} />
-    <!-- Without an AI, the way to one already stands above, beside what is wrong. -->
-    {#if ask.brain || !app.trouble}<AskBand title="Something wrong with {t}?" placeholder="What did you notice?" about={t} suggest={[`Who uses ${t}?`, asks, `What did you do with ${t} last night?`]} />{/if}
+    <AskBand title="Something wrong with {t}?" placeholder="What did you notice?" about={t} suggest={[`Who uses ${t}?`, asks, `What did you do with ${t} last night?`]} />
     <!-- Nobody opens a database on its own: its picture says which apps do. -->
     {#if !s.block}<People {s} />{/if}
     <Data {s} />

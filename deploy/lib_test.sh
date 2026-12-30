@@ -92,7 +92,6 @@ check "an address of another machine has no interface" "" "$(node_iface 10.0.0.2
 # An update keeps the server, key and address a machine joined with (E-213),
 # as k3s' install script quotes them.
 # node.sh's preflight (E-354)
-eval "$(functions "$here/node.sh" os_untested mem_short disk_short)"
 meminfo() { printf 'MemTotal: %d kB\nMemFree: 1000 kB\n' "$(($1 * 1024))"; }
 df_line() { printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 83886080 1 %d 1%% /\n' "$(($1 * 1048576))"; }
 check "enough memory prints nothing" "" "$(meminfo 7600 | mem_short 7400)"
@@ -221,20 +220,21 @@ check "a router's address the run names is fine" "" "$(wrong 198.51.100.1 "" 203
 points() ( # <what the names answer, one look a word> [asks]
   answers=($1) asks=${2:-} action=Installing recovery=/none CELL_DOMAIN=cell.example.com CELL_INGRESS_IP=${PRIVATE:-203.0.113.7} CELL_INGRESS_IP6="" CELL_PUBLIC_IP="" n=0
   dns_look() { got=${answers[n]:-${answers[-1]}} got6=""; [ "$got" != - ] || got=""; n=$((n + 1)); }
-  dns_zone() { zone=example.com where="Hetzner: https://console.hetzner.com"; }
-  read() { if [ "$1" = -rst ]; then [ "${ENTER:-}" = 1 ] || return $([ -n "${GONE:-}" ] && echo 1 || echo 142); else builtin read "$@"; fi; }
+  dns_keeper() { zone=example.com keeper=provider.example; }
+  read() { if [ "$1" = -rsn ]; then [ "${ENTER:-}" = 1 ] || return $([ -n "${GONE:-}" ] && echo 1 || echo 142); else builtin read "$@"; fi; }
   sleep() { :; }
   progress() { :; }
+  ui_link_wait() { :; }
   dns_points
 )
 out=$(points "- - 203.0.113.7" 1 2>&1) && rc=0 || rc=$?
-check "the record to set stands there once, as the provider's page asks for it" "0:1:1" "$rc:$(grep -c 'A  *\*\.cell  *203.0.113.7' <<<"$out"):$(grep -c 'managed at Hetzner' <<<"$out")"
+check "the record to set stands there once, as the provider's page asks for it" "0:1:0" "$rc:$(grep -c 'A  *\*\.cell  *203.0.113.7' <<<"$out"):$(grep -c 'provider.example' <<<"$out")"
 out=$(points "198.51.100.1 203.0.113.7" 1 2>&1) && rc=0 || rc=$?
 check "a record to another server is said, and waited for" "0:1:0" "$rc:$(grep -c 'another server (198.51.100.1)' <<<"$out"):$(grep -c CELL_PUBLIC_IP <<<"$out")"
 out=$(ENTER=1 points "198.51.100.1" 1 2>&1) && rc=0 || rc=$?
-check "Enter goes on behind a proxy" "0:1" "$rc:$(grep -c CELL_PUBLIC_IP=198.51.100.1 <<<"$out")"
+check "Enter goes on behind a proxy" "0:1" "$rc:$(grep -c "Ports 80 and 443 have to lead from 198.51.100.1" <<<"$out")"
 out=$(points "- 198.51.100.1" 2>&1) && rc=0 || rc=$?
-check "a run nobody watches waits for a record, whichever it is" "0:1" "$rc:$(grep -c CELL_PUBLIC_IP=198.51.100.1 <<<"$out")"
+check "a run nobody watches waits for a record, whichever it is" "0:1" "$rc:$(grep -c "Ports 80 and 443 have to lead from 198.51.100.1" <<<"$out")"
 out=$(PRIVATE=10.1.0.4 points "- 198.51.100.1" 1 2>&1) && rc=0 || rc=$?
 check "a server behind a router never asks for a record to its private address" "0:1:0" "$rc:$(grep -c 'A  *\*\.cell  *the public address' <<<"$out"):$(grep -c 'A  *\*\.cell  *10' <<<"$out")"
 out=$(points "- 198.51.100.1" 2>&1)
@@ -260,7 +260,7 @@ check "a text in German, with what changes in it" "Backup der Datenbanken|sent z
 check "every German text has its English one in the scripts" "" "$(german_words | perl -00 -e '
   local $/; my $all = ""; for my $f (@ARGV) { open my $h, "<", $f; $all .= <$h>; }
   local $/ = ""; while (<STDIN>) { chomp; my ($en, $de) = split /\n/, $_, 2; print "no German: $en\n" unless $de;
-    my $re = join ".{1,120}?", map quotemeta, split /\{\}/, $en, -1; print "$en\n" unless $all =~ /$re/ }' "$here"/{install,bootstrap,node,lib,ui}.sh)"
+    my $re = join ".{1,120}?", map quotemeta, split /\{\}/, $en, -1; print "$en\n" unless $all =~ /$re/ }' "$here"/{install,bootstrap,node,lib,ui,watch}.sh)"
 printf 'CELL_TLS=selfsigned\nCELL_ACME_EMAIL=\nCELL_DOMAIN=c.example.com\n' >"$tmp/install.env"
 check "a saved setting fills in what the run does not set" "selfsigned c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; load_settings "$tmp/install.env"; echo "$CELL_TLS $CELL_DOMAIN")"
 check "a saved setting comes under its new name" "c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; renamed_settings="CELL_X=CELL_Y CELL_DOMAIN=CELL_HOME"; load_settings "$tmp/install.env"; echo "$CELL_HOME")"
@@ -467,11 +467,11 @@ check "build_image fails on missing sources" "1:" "$rc:$out"
 # The live line never wraps: at most cols - 1 characters, also when narrow.
 for cols in 20 45 70 80 200; do
   for label in "Identity" "Cell address a-rather-long-cell-name from https://names.example.org"; do
-    line=$(ui_cl="" ui_dim="" ui_off="" ui_tick_line "$cols" x "$label" "12m 05s" "Longhorn: 5 of 8 ready, and more" 2>&1)
+    line=$(ui_hue="" ui_dim="" ui_off="" ui_tick_line "$cols" x "$label" "12m 05s" "Longhorn: 5 of 8 ready, and more" 2>&1)
     check "live line fits $cols columns (${label:0:8})" "ok" "$(LC_ALL=C.UTF-8; [ "${#line}" -le $((cols - 1)) ] && echo ok || echo "${#line}: $line")"
   done
 done
-check "live line keeps the detail when it fits" "  x Identity                                 12m 05s  Longhorn: 5 of 8 ready" "$(ui_cl="" ui_dim="" ui_off="" ui_tick_line 120 x Identity "12m 05s" "Longhorn: 5 of 8 ready")"
+check "live line keeps the detail when it fits" "  x  Identity                       12m 05s  Longhorn: 5 of 8 ready" "$(ui_hue="" ui_dim="" ui_off="" ui_tick_line 120 x Identity "12m 05s" "Longhorn: 5 of 8 ready")"
 
 # Certificate failures name the CA's reason and the machine's own drop rules.
 kubectl() { case $* in *orders*) printf '%b' "${FAKE_ORDERS:-}" ;; *) printf '%b' "$FAKE_CHALLENGES" ;; esac; }
@@ -2517,5 +2517,42 @@ source "$here/lib.sh"
 # changed to the next apply, which starts its service again (E-1234).
 check "and only the services that came stopped are noted as applied" "---|kind: Deployment|metadata:|  name: turn" "$(
   printf 'kind: ConfigMap\nmetadata:\n  name: turn\n---\nkind: Deployment\nmetadata:\n  name: mail\n---\nkind: Deployment\nmetadata:\n  name: turn\n' | only_deployments turn speech | paste -sd'|')"
+
+# The command's options (E-1871): each is a setting, and what is missing or
+# unknown ends it with 2 before anything happens.
+options() { # <option>...: what cell_args sets
+  env -i PATH="$PATH" HOME="$tmp" bash -c "set -euo pipefail; on_terminal() { false; }; $(functions "$here/../get.sh" cell_say cell_stop cell_usage cell_args cell_set)
+    cell_args \"\$@\"; compgen -e | grep '^CELL_' | while read -r v; do echo \"\$v=\${!v}\"; done | sort | paste -sd'|'" x "$@" 2>&1 || echo "ends with $?"
+}
+check "every option is a setting" "CELL_DOMAIN=a.example.com|CELL_NO_INPUT=1|CELL_ON=root@192.0.2.1|CELL_SSH_FINGERPRINT=SHA256:x|CELL_SSH_KEY=/k|CELL_SSH_PORT=2222" \
+  "$(options --on root@192.0.2.1 --domain=a.example.com --port 2222 --identity /k --fingerprint SHA256:x --no-input)"
+check "an unknown option ends with 2" "There is no --froce.:ends with 2" "$(options --froce | grep -oE 'There is no --froce\.|ends with 2' | paste -sd:)"
+check "an option without its value ends with 2" "ends with 2" "$(options --on --no-input | tail -n 1)"
+check "--help changes nothing and ends well" "0" "$(options --help | grep -c 'ends with')"
+printf 'CELL_DOMAIN="file.example.com"\nCELL_SSH_PORT=22\n' >"$tmp/options.env"
+check "an option comes before the environment, and that before the file" "option.example.com env.example.com 22" "$(
+  eval "$(functions "$here/../get.sh" cell_args cell_set)"
+  export CELL_DOMAIN=env.example.com CELL_SETTINGS_FILE=$tmp/options.env
+  env=$(cell_set CELL_DOMAIN)
+  cell_args --domain option.example.com
+  echo "$(cell_set CELL_DOMAIN) $env $(cell_set CELL_SSH_PORT)")"
+
+printf "CELL_SSH_PASSWORD=ge'heim\"x\nCELL_VERSION='v1.2.3'\nCELL_NO_INPUT=1\nCELL_DOMAIN=\"file.example.com\"\n" >"$tmp/options.env"
+chmod 600 "$tmp/options.env"
+check "a password keeps its quotes, and the file's own names count" "ge'heim\"x v1.2.3 1" "$(
+  eval "$(functions "$here/../get.sh" cell_set cell_own)"
+  unset "${!CELL_SSH@}" CELL_VERSION CELL_NO_INPUT CELL_ON
+  CELL_SETTINGS_FILE=$tmp/options.env
+  cell_own
+  echo "$CELL_SSH_PASSWORD $CELL_VERSION $CELL_NO_INPUT")"
+check "and the installer lets them pass" "file.example.com" "$(unset CELL_DOMAIN; settings_file "$tmp/options.env" 2>&1; echo "${CELL_DOMAIN:-}")"
+# Another window reads the plan as root (watch.sh): a number is a number.
+check "a plan runs nothing" "" "$(
+  CELL_STEP_FILE=$tmp/evil ui_drawn=$tmp/evil.drawn ui_rows=40 ui_cols=80
+  printf 'x[$(touch %s/ran)]\tA\tA\twhy\n' "$tmp" >"$CELL_STEP_FILE.plan"
+  printf '1\na\nb\nc\n' >"$CELL_STEP_FILE.began"
+  echo A >"$CELL_STEP_FILE.phase"
+  ui_draw >/dev/null 2>&1
+  ls "$tmp/ran" 2>/dev/null)"
 
 [ "$fails" -eq 0 ]

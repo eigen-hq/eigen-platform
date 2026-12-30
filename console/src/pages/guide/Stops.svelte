@@ -5,15 +5,17 @@
 
 <script lang="ts">
   // The start path in the guide's text (E-427): each step another page to
-  // open, ticked when this cell has done it.
+  // open, ticked when this cell has done it. Only the next one says more.
   import type { Snippet } from "svelte";
   import { readState } from "../../lib/guidestate";
   import Icon from "@cell/ui/Icon.svelte";
 
   let { stops, start = 1, line }: { stops: Stop[]; start?: number; /** Draws a piece of the text. */ line: Snippet<[Inline[]]> } = $props();
   let ticks = $state<Record<string, boolean | undefined>>({});
+  let read = $state(false);
+  const next = $derived(read ? stops.find((s) => !ticks[s.slug])?.slug : undefined);
   $effect(() => {
-    for (const { slug } of stops) readState(slug).then((s) => (ticks[slug] = s?.ok));
+    void Promise.all(stops.map(({ slug }) => readState(slug).then((s) => (ticks[slug] = s?.ok)))).finally(() => (read = true));
   });
 </script>
 
@@ -22,7 +24,7 @@
     <li class:done={ticks[s.slug]}>
       <a href="/guide/{s.slug}">
         <span class="n" aria-hidden="true">{#if ticks[s.slug]}<Icon name="check" size={14} />{:else}{start + k}{/if}</span>
-        <span class="pt"><b>{s.title}</b><em title="Done in this cell">{#if ticks[s.slug]}Done{/if}</em>{#if s.rest.length}<small>{@render line(s.rest)}</small>{/if}</span>
+        <span class="pt"><b>{s.title}</b><em title="Done in this cell">{#if ticks[s.slug]}Done{/if}</em>{#if s.slug === next && s.rest.length}<small>{@render line(s.rest)}</small>{/if}</span>
         <Icon name="caret" size={14} />
       </a>
     </li>

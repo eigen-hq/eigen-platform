@@ -1,14 +1,10 @@
 ---
 title: "Die Plattform einrichten"
 summary: "Sag, was deine Firma macht. Die Plattform richtet sich danach ein und fragt nur, was sie nicht selbst herausfindet. Die Anleitung hakt jeden Schritt ab, der hier erledigt ist."
-english: ccaad3ab51ef
+english: 928fc373d272
 ---
 
-Am Ende der Installation steht ein Link. Er fragt, wer du bist, und erstellt ein Konto auf deinen Namen, mit dem du die Plattform betreust. Du wählst ein Passwort und verbindest eine Authenticator-App. Hat dein Hosting die Plattform eingerichtet, führt dich die Einladung in deiner Mail genauso dorthin.
-
-Dann kommt eine einzige Frage: „Was macht deine Firma?“ Antworte in einem Satz, wie du es jemandem im Team erzählen würdest, auf Deutsch oder Englisch. Die Plattform liest daraus, welche Apps du brauchst, zeigt zu jeder, welche Worte dafür sprachen, und richtet alle ein, sobald du zustimmst. Unter den Apps empfiehlt sie, was sie selbst noch übernehmen kann, zum Beispiel Dateien auf Schadsoftware prüfen, mitschreiben, was du sagst, oder in allen Apps zugleich suchen. Jedes davon schaltest du ein oder aus. Anmeldung, Schutz, Updates und Reparaturen sind immer dabei, dafür richtest du nichts ein.
-
-Was sie von selbst herausfindet, steht auf derselben Seite, und du kannst es ändern: den Namen deiner Firma und wo eure Mails heute liegen, beides aus deiner Mailadresse, dazu deine Zeitzone. Eure Postfächer bleiben, wo sie sind, bis du sie hierher holst (Anleitung: Von Microsoft 365 oder Google Workspace umziehen).
+Öffne den Link vom Ende der Installation oder die Einladung in deiner Mail. Erstelle dein Konto und sag in einem Satz, was deine Firma macht. Die Plattform richtet ein, was dazu passt.
 
 1. Anleitung: Den Firmennamen festlegen. Berichtige ihn, wenn er nicht ganz stimmt. Deine Apps tragen ihn.
 2. Anleitung: Eine App installieren. Lass weg, was du nicht willst, oder klicke auf **Noch etwas dazunehmen**. Es dauert ein paar Minuten, warten musst du nicht. Wofür der Platz auf deinem Server nicht reicht, steht dabei, mit **Server hinzufügen** daneben. **Einrichten, was Platz hat** startet den Rest sofort, und was wartet, startet von selbst, sobald Platz ist.
@@ -20,6 +16,14 @@ Was sie von selbst herausfindet, steht auf derselben Seite, und du kannst es än
 Für die Schritte 3 bis 5 braucht es Zugangsdaten, die nur du hast. Worum sich dein Hosting schon gekümmert hat, wirst du nicht gefragt.
 
 Ergebnis: Dein Team meldet sich bei den Apps an, die es braucht, und die Plattform kümmert sich um sich selbst.
+
+## Was dabei passiert
+
+Der Link fragt, wer du bist, und erstellt ein Konto auf deinen Namen, mit dem du die Plattform betreust. Du wählst ein Passwort und verbindest eine Authenticator-App. Hat dein Hosting die Plattform eingerichtet, führt dich die Einladung in deiner Mail genauso dorthin.
+
+Dann kommt eine einzige Frage: „Was macht deine Firma?“ Antworte in einem Satz, wie du es jemandem im Team erzählen würdest, auf Deutsch oder Englisch. Die Plattform liest daraus, welche Apps du brauchst, zeigt zu jeder, welche Worte dafür sprachen, und richtet alle ein, sobald du zustimmst. Unter den Apps empfiehlt sie, was sie selbst noch übernehmen kann, zum Beispiel Dateien auf Schadsoftware prüfen, mitschreiben, was du sagst, oder in allen Apps zugleich suchen. Jedes davon schaltest du ein oder aus. Anmeldung, Schutz, Updates und Reparaturen sind immer dabei, dafür richtest du nichts ein.
+
+Was sie von selbst herausfindet, steht auf derselben Seite, und du kannst es ändern: den Namen deiner Firma und wo eure Mails heute liegen, beides aus deiner Mailadresse, dazu deine Zeitzone. Eure Postfächer bleiben, wo sie sind, bis du sie hierher holst (Anleitung: Von Microsoft 365 oder Google Workspace umziehen).
 
 ## Jetzt nicht
 

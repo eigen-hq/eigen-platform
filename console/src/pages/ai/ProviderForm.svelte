@@ -3,7 +3,7 @@
   // key first, then its two models, read from its own list: the usual one
   // and a fast one for short, simple work. Both come suggested with their
   // prices; saving takes them.
-  import type { ComponentProps, Snippet } from "svelte";
+  import { tick, type ComponentProps, type Snippet } from "svelte";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { cheaper, perMillion } from "../../lib/prices";
@@ -83,7 +83,10 @@
   function go() {
     went = true;
     if (guide) fetches(guide.id);
+    // The field for it is there now, and in sight also in a small place.
+    void tick().then(() => key?.focus());
   }
+  let key = $state<HTMLInputElement>();
 
   /** The way to the provider is still ahead: its words, the field and the limit come once they were there (E-1334). */
   const ahead = $derived(!!guide && !went);
@@ -226,7 +229,7 @@
         {#if guide.credit}<p class="pay">Without some credit there I stay silent. <a class="lk" href={guide.credit} target="_blank" rel="noreferrer">Add credit ↗</a></p>{/if}
       </Step>
       <Step n={3} title="Paste it here" state={pasted ? "now" : "later"} always={went}>
-        <label><span class="vh">Key</span><input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required autocomplete="new-password" /><small>Stays in the cell. No agent or app sees it.</small></label>
+        <label><span class="vh">Key</span><input type="password" bind:this={key} bind:value={f.apiKey} oninput={reset} disabled={!!busy} required autocomplete="new-password" /><small>Stays in the cell. No agent or app sees it.</small></label>
       </Step>
     </ol>
   {:else}

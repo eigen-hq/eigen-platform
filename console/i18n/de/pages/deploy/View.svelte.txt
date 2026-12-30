@@ -13,6 +13,9 @@ I stopped ${t} in time.
 ${t} waits for free memory.
   ${t} wartet auf freien Arbeitsspeicher.
 
+${t} waits for an AI.
+  ${t} wartet auf eine KI.
+
 I am preparing ${t}.
   Ich bereite ${t} vor.
 
@@ -94,6 +97,9 @@ An App manifest
 Source code without a Dockerfile
   Quellcode ohne Dockerfile
 
+Connect an AI
+  KI verbinden
+
 This install no longer exists.
   Diese Installation gibt es nicht mehr.
 
@@ -144,6 +150,12 @@ How they stand ›
 
 Project ›
   Projekt ›
+
+I have to find out how {s.title} runs, and I need an AI for that.
+  Ich muss herausfinden, wie {s.title} läuft, und brauche dafür eine KI.
+
+Your admins know about it. As soon as there is one, this goes on by itself.
+  Deine Admins wissen davon. Sobald eine KI da ist, geht es hier von selbst weiter.
 
 My work on it
   Meine Arbeit daran

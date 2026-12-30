@@ -91,6 +91,9 @@ Ready to install
 Waits for memory
   Wartet auf Arbeitsspeicher
 
+Waits for an AI
+  Wartet auf eine KI
+
 Waits for its image
   Wartet auf das Image
 

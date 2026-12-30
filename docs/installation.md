@@ -16,6 +16,36 @@ It checks memory, disk and system before it starts and says in plain words what 
 
 **A lost cell.** The same command on a new server brings it back: paste the code from the emergency sheet where it asks for the domain ([Restore a lost cell](guide/lost-cell.md)). Without a terminal, set `CELL_RECOVERY_CODE` to the code.
 
+## The command and its options
+
+```bash
+curl -fsSL https://get.eigen-platform.com | bash -s -- --on root@203.0.113.10 --domain cell.example.com
+```
+
+In a terminal it asks for what is missing. Without one, or with `--no-input`, it stops before it changes anything and names what is missing.
+
+| Option | Setting | Meaning |
+|---|---|---|
+| `--on <user@server>` | `CELL_ON` | Install on that server over SSH; without it, on this machine. `root@server:2222` names a port |
+| `--domain <domain>` | `CELL_DOMAIN` | The cell's domain |
+| `--settings <file>` | `CELL_SETTINGS_FILE` | A file with settings, one `KEY=VALUE` per line. With `--on` it is one of your own computer |
+| `--version <v1.2.3>` | `CELL_VERSION` | A certain release |
+| `--no-input` | `CELL_NO_INPUT=1` | Ask nothing |
+| `--port <port>` | `CELL_SSH_PORT` | The port of SSH |
+| `--identity <file>` | `CELL_SSH_KEY` | The SSH key; without it, those SSH finds, or a password |
+| `--fingerprint <SHA256:...>` | `CELL_SSH_FINGERPRINT` | The server's fingerprint. A server this computer does not know needs it when nobody can confirm it |
+| none | `CELL_SSH_PASSWORD` | The password of SSH, only in the file or the environment: on a command line others could read it |
+
+Every other [setting](#settings) goes into the same file or the environment. An option wins over the environment, and that over the file.
+
+| Ends with | |
+|---|---|
+| 0 | The cell is ready |
+| 1 | The same command can work later: no connection, a download that broke |
+| 2 | Something is missing or wrong, and the message says what |
+
+With `--on`, `ssh` of your computer does the work, with its keys, its agent and `~/.ssh/config`. The settings travel in a file only that user can read, which is deleted at the end. A user other than root needs `sudo`; without a terminal, `sudo` without a password. If the connection breaks, the installation goes on, and the command comes back to it by itself. It needs Linux or macOS, or Windows with WSL or Git Bash.
+
 ## Install without a person
 
 For a program that sets up cells: one file with the settings and one command, on a fresh machine of any provider. It asks nothing, says in a form a program reads how it went, and mails the first person their invite. The program around it (renting the machine, DNS, an order) is yours; this section is what you can rely on.
@@ -24,7 +54,7 @@ For a program that sets up cells: one file with the settings and one command, on
 
 | | |
 |---|---|
-| Machine | As under [Requirements](setup/server.md#pick-a-size): a fresh Ubuntu 24.04 LTS with 4 cores, 16 GB of memory (at least 8) and 80 GB of disk, a public IPv4 address of its own, root, and a way to leave one file on it and run one command at the first start (cloud-init, a first-boot script, or SSH once) |
+| Machine | As under [Requirements](setup/server.md#create-it): a fresh Ubuntu 24.04 LTS with 4 cores, 16 GB of memory (at least 8) and 80 GB of disk, a public IPv4 address of its own, root, and a way to leave one file on it and run one command at the first start (cloud-init, a first-boot script, or SSH once) |
 | Network | The inbound ports of the [firewall table](setup/server.md#open-the-ports). Outbound everything, at least DNS, 80, 443 and the port of your mail server. The cell needs no outbound port 25 for this |
 | Address | One of the two ways under [The address](#the-address) |
 | Mail server | Any SMTP server that takes mail for the cell, with TLS and a login: the invite goes out through it, later the warnings to the admins. Use port 587 or 465; many providers block 25 |
@@ -347,7 +377,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_SUPPORT_EMAIL`, `CELL_SUPPORT_NAME` | Hosting profile: the support account the cell makes once, locked until an admin lets it in | none |
 | `CELL_RESULT_URL`, `CELL_RESULT_TOKEN` | Where the installation reports how far it is, and the token it sends with it | none, only the file on the machine |
 | `CELL_SETTINGS_FILE` | A file with these settings, root's alone; deleted once the cell is ready | none |
-| `CELL_LLM_API_KEY` | Anthropic key for the model gateway; set, it replaces the providers on every run with one named `anthropic` (E-280) | without it: an admin sets a provider in the console (Organization, Models); until then agent tasks wait |
+| `CELL_LLM_API_KEY` | Anthropic key for the model gateway; set, it replaces the providers on every run with one named `anthropic` (E-280) | without it: an admin connects an AI in the console, from the first minute of the setup on: under **AI**, or right where they ask an agent; until then questions wait (E-1870) |
 
 A host that names a price writes it into the hosting profile, ConfigMap `cell-hosting` in `cell-system`, next to the plan (E-564): `machinePrice` (what one more machine costs a month, such as `9.00`), `machineCurrency` (ISO 4217, such as `EUR`) and `machineDisk` (the disk it brings, such as `160Gi`), all three or none, and only with `CELL_PLAN_URL`. Written with `kubectl patch`, they stay through later runs of the installer. The console shows that price where it compares the ways to more room; without it, it shows none.
 

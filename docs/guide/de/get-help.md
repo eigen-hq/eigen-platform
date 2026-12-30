@@ -1,12 +1,12 @@
 ---
 title: "Hilfe vom Agenten bekommen"
 summary: "Alle, die hier arbeiten, fragen den Agenten in ihren eigenen Worten: Etwas geht nicht, etwas fehlt, etwas sieht seltsam aus. Er hilft oder holt Hilfe."
-english: c8a25e41c9d0
+english: 5d3196cd6ad9
 ---
 
 Du musst nicht wissen, wen du anrufen sollst. Der Agent unten rechts in der Console ist für alle da, die in der Firma arbeiten, nicht nur für die, die sich um die IT kümmern. Sag, was nicht stimmt oder was du brauchst, wie du es jemandem aus dem Team sagen würdest. Ein ungenauer Satz reicht: Wenn nötig, fragt er einmal zurück.
 
-Bevor du anfängst: Melde dich unter `https://console.{{domain}}` mit deinem gewohnten Konto an. Die Agenten brauchen ein Modell, das ein Admin einmal verbindet (Anleitung: Die KI-Modelle auswählen). Bis dahin ist der Agent nicht da.
+Bevor du anfängst: Melde dich unter `https://console.{{domain}}` mit deinem gewohnten Konto an. Die Agenten brauchen ein Modell, das ein Admin einmal verbindet (Anleitung: Die KI-Modelle auswählen). Bis dahin wartet deine Frage: Die Admins erfahren, dass jemand eine Antwort braucht, und sie kommt von selbst, sobald eines da ist.
 
 ## Fragen
 
@@ -34,7 +34,7 @@ Ergebnis: Wer sich um eure IT kümmert, bekommt eine Mail mit deiner Frage, mit 
 - „Ich bin noch mit dem beschäftigt, was du vorher wolltest“: Der Agent arbeitet schon an drei Dingen für dich. Warte, bis eines fertig ist, oder schreib ihm dort.
 - „Von hier aus erreiche ich noch niemanden“: Wer sich um eure IT kümmert, hat auf der Plattform keine Mailadresse. Sag es ihnen direkt. Sie finden dein Gespräch unter Agenten, außer es gehört nur dir.
 - Er sagt, dass es eine App gibt, sie aber nicht für dich offen ist: Bitte ihn um Zugriff. Er schickt die Frage an einen Admin, und du bekommst die Antwort (Anleitung: Über Anfragen aus dem Team entscheiden).
-- Der Agent ist nicht in der Ecke: Noch ist kein KI-Modell verbunden, oder es antwortet nicht. Sag einem Admin Bescheid.
+- Er sagt, dass noch keine KI verbunden ist: Lass die Frage stehen. Die Admins wissen, dass jemand wartet, und die Antwort kommt im selben Gespräch und per Mail. **Frage zurückziehen** nimmt sie zurück.
 
 ## Details
 

@@ -95,7 +95,8 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 
 ## If it does not work
 
-- **Waiting for an agent**: no model provider works (Guide: Choose the AI models), the agent is paused, or every agent that takes this kind of task is full (**Tasks at once**). See Guide: Control what the agents may do.
+- **Waits for an AI**: none is connected yet. Connect one right there, and it goes on by itself (Guide: Choose the AI models).
+- **Waiting for an agent**: the agent is paused, or every agent that takes this kind of task is full (**Tasks at once**). See Guide: Control what the agents may do.
 - "Waits for the AI provider", with a time: you need to do nothing. The agent tries again then and goes on where it was, for up to a day; **Try now** has it try at once. When it needs a new key, credit or another model, **See what to do** leads there.
 - "Waits for more AI budget", with a day: the budget for AI is used up. An admin raises it with the button right there, and the agent goes on at once; otherwise it goes on by itself that day (Guide: Set budgets for AI).
 - **Could not finish**: the page says why, such as no steps left, a stop, or a provider that did not answer for a day. Reply to go on, or ask again. What the platform asked for by itself, such as why an app is down, the agent looks into again an hour later, at most twice.
