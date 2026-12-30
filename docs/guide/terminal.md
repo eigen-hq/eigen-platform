@@ -46,6 +46,7 @@ Leave a name out and it lets you pick. `--help` after any command shows what it 
 - `--fields name,url` keeps some fields, `--jq` filters.
 - It ends with 0 when done, 1 when it failed, 2 when something is missing or wrong in the call, 3 when somebody has to sign in, 4 when it waits for a person's yes.
 - What is hard to take back needs `--yes`, and the exact name: an account name or a mail address, not "Anna".
+- `eigen apps remove` deletes data for good only with `--delete-data`. Somebody's own app always goes with its data, so there a script needs both.
 - An approval names what was looked at: take `revision` from `eigen changes view <change> --json` and give it to `eigen changes approve` as `--revision`. If the app changed in between, nothing happens.
 - `eigen --help --json` describes every command at once. `eigen api` calls any operation of the platform.
 - A script signs in as an account of its own. Give it `EIGEN_COMPANY`, `EIGEN_ACCOUNT` and `EIGEN_PASSWORD`, which is that account's app password.

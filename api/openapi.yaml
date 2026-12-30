@@ -589,6 +589,34 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/removal:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: getAppRemoval
+      x-asked: what happens when we remove an app; is the data gone when I uninstall it
+      description: >-
+        What removeApp would do with the same deleteData, before anything does: says is what goes, what stays and
+        whether a backup is made first. deletesData is true where data is gone for good, also without being asked for:
+        a person's own app and a copy always go with theirs.
+      parameters:
+        - {name: deleteData, in: query, schema: {type: boolean, default: false}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: What removing it would do.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [says, deletesData]
+                properties:
+                  says: {type: string}
+                  deletesData: {type: boolean}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/apps/{name}/wishes:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:

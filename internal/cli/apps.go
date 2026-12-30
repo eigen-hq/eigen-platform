@@ -50,6 +50,17 @@ func (v *appView) backup() string {
 	return v.LastBackup.At
 }
 
+// openTo is who opens an app no group is named for.
+func openTo(v *appView) string {
+	switch {
+	case v.Owner != "":
+		return say("only %s", safe(v.Owner))
+	case v.Open:
+		return say("anyone, without signing in")
+	}
+	return say("everyone in the company")
+}
+
 func appState(p string) cell {
 	switch p {
 	case "Ready":
@@ -115,10 +126,7 @@ func (a *app) appsCmd() *cobra.Command {
 			a.head(v.title(), a.paint(s.style, s.said))
 			who := strings.Join(v.Groups, ", ")
 			if who == "" {
-				who = say("everyone in the company")
-				if v.Open {
-					who = say("anyone, without signing in")
-				}
+				who = openTo(v)
 			}
 			disk := ""
 			if v.Data != nil {
@@ -528,23 +536,37 @@ func (a *app) pauseCmd(pause bool) *cobra.Command {
 
 func (a *app) removeCmd() *cobra.Command {
 	var data bool
-	cmd := a.waitFlag(a.appCmd("remove [app]", say("Remove an app; its data stays unless you say otherwise"), func(ctx context.Context, c *client, v *appView, _ json.RawMessage) error {
-		means := say("A backup comes first. Its data stays, so installing it again brings everything back.")
-		if data {
-			means = say("A backup comes first and stays. The data on the machines is deleted for good.")
+	cmd := a.waitFlag(a.appCmd("remove [app]", say("Remove an app; it says first what happens to its data"), func(ctx context.Context, c *client, v *appView, _ json.RawMessage) error {
+		// The platform says what goes: a person's own app goes with its data
+		// whatever was asked, and not every app gets a backup first.
+		var does struct {
+			Says        string `json:"says"`
+			DeletesData bool   `json:"deletesData"`
 		}
-		if err := a.sure(say("Remove %s?", v.title()), means); err != nil {
+		asked := ""
+		if data {
+			asked = "true"
+		}
+		if _, err := c.get(ctx, with(at("/v0/apps/{name}/removal", v.Name), "deleteData", asked), &does); err != nil {
 			return err
 		}
-		q := ""
-		if data {
-			q = "true"
+		question := say("Remove %s?", v.title())
+		if does.DeletesData {
+			question = say("Remove %s and delete its data for good?", v.title())
+			// A script says so itself: --yes alone means a removal that can be undone.
+			if !data && a.exact() {
+				return &failure{code: exitUsage, Title: say("%s goes with its data, for good", v.title()), Detail: safe(does.Says), Next: []step{{Text: say("If you mean that:"), Command: Name + " apps remove " + v.Name + " --delete-data --yes"}}}
+			}
+			asked = "true"
 		}
-		return a.changeOf(ctx, c, http.MethodDelete, with(at("/v0/apps/{name}", v.Name), "deleteData", q), nil, "")
+		if err := a.sure(question, safe(does.Says)); err != nil {
+			return err
+		}
+		return a.changeOf(ctx, c, http.MethodDelete, with(at("/v0/apps/{name}", v.Name), "deleteData", asked), nil, "")
 	}))
 	cmd.Aliases = []string{"rm"}
-	cmd.Flags().BoolVar(&data, "delete-data", false, say("Delete its data too"))
-	return ops(cmd, "removeApp", "getApp", "getChange")
+	cmd.Flags().BoolVar(&data, "delete-data", false, say("Delete its data too; a person's own app always goes with its data"))
+	return ops(cmd, "removeApp", "getAppRemoval", "getApp", "getChange")
 }
 
 func (a *app) logsCmd() *cobra.Command {
@@ -640,11 +662,14 @@ func (a *app) accessCmd() *cobra.Command {
 			return a.answer(raw, func() error {
 				who := strings.Join(now.Groups, ", ")
 				if who == "" && len(now.People) == 0 {
-					who = say("everyone in the company")
+					who = openTo(v)
 				}
 				a.facts(say("Groups"), who, say("People"), strings.Join(now.People, ", "))
 				return nil
 			})
+		}
+		if v.Owner != "" {
+			return &failure{Title: say("Only %s opens %s", safe(v.Owner), v.title()), Detail: say("It is their own app. For others it has to become an app of the company.")}
 		}
 		var groups []groupView
 		if _, err := c.get(ctx, "/v0/groups", &groups); err != nil {
