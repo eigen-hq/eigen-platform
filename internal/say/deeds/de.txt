@@ -715,7 +715,7 @@ startMyTalk
 startSwitchover
   Den Umzug vom alten Anbieter beginnen
 stopMoveOut
-  Den Umzug auf einen neuen Server abbrechen
+  Den Umzug auf einen neuen Server stoppen
 stopMyTalk
   Den eigenen Assistenten stoppen
 stopSwitchover
