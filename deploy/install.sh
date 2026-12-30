@@ -485,6 +485,7 @@ phase_end
 # What there is to say comes last, on a screen that stays. The machines have the
 # release by now, so nothing here may send the server back.
 took=$(duration $(($(date +%s) - start)))
+ui_calm
 # says <name> <text> prints a line of what the cell has now.
 says() {
   local text

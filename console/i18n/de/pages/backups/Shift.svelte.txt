@@ -1,0 +1,8 @@
+{says} and {note} go from this server to the new one
+  {says} und {note} ziehen von diesem Server auf den neuen
+
+The new server
+  Der neue Server
+
+This server
+  Dieser Server

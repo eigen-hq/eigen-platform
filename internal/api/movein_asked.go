@@ -75,7 +75,7 @@ func (s *Server) beginAskedMove(ctx context.Context, m *cell.AskedMove) error {
 		// A lost cell (E-905): its people came back with the install, so
 		// nobody has to wait for the apps.
 		m.People = m.Asked
-		if ready, err := s.lostAppsKnown(ctx); err != nil || !ready {
+		if ready, err := s.lostAppsKnown(ctx, m.Asked); err != nil || !ready {
 			return err
 		}
 		if f, err := s.foundBackups(ctx); err != nil {
@@ -116,15 +116,53 @@ func (s *Server) beginAskedMove(ctx context.Context, m *cell.AskedMove) error {
 // lostAppsKnown tells whether the operator has looked into the backups of
 // the lost cell. A look that failed is asked for again: a new cell reaches
 // the place of the backups only once everything stands.
-func (s *Server) lostAppsKnown(ctx context.Context) (bool, error) {
+func (s *Server) lostAppsKnown(ctx context.Context, asked string) (bool, error) {
 	f, err := s.foundBackups(ctx)
 	if err != nil || f.Checked.IsZero() || f.Looking {
 		return false, err
 	}
 	if f.Error == "" {
-		return true, nil
+		return s.programsKnown(ctx, f, asked)
 	}
 	return false, s.patchConfig(ctx, cell.FoundBackupsMap, map[string]string{cell.FoundRequestedKey: s.now().UTC().Format(time.RFC3339Nano)})
+}
+
+// programsWait is how long a move waits for the programs to come over, and
+// programsRetry for one whose copy failed: time for a second try. Then the
+// other apps come without it, and the plan names it.
+const (
+	programsWait  = time.Hour
+	programsRetry = 15 * time.Minute
+)
+
+// programsKnown tells whether the programs of the lost cell's own apps are
+// here, or are nowhere (E-1863): without them these apps would stay out. A
+// copy that failed is tried again by the operator.
+func (s *Server) programsKnown(ctx context.Context, f *cell.FoundBackups, asked string) (bool, error) {
+	var waited time.Duration
+	if at, err := time.Parse(time.RFC3339, asked); err == nil {
+		waited = s.now().Sub(at)
+	}
+	if waited > programsWait {
+		return true, nil
+	}
+	cm, err := s.systemConfig(ctx, cell.ProgramsMap)
+	if err != nil {
+		return false, err
+	}
+	for _, a := range f.Apps {
+		app, _ := s.foundManifest(a)
+		if app == nil || app.Spec.OwnTrial() || app.Spec.CopyOf != nil || len(cell.Programs(app)) == 0 {
+			continue
+		}
+		if cm == nil {
+			return false, nil
+		}
+		if p, looked := cell.ReadProgram(cm.Data, app); !looked || !p.Kept && !p.Missing && waited < programsRetry {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 // newestExport is the folder of this domain's newest complete export. An
@@ -173,6 +211,9 @@ func (s *Server) followAskedMove(ctx context.Context, m *cell.AskedMove) error {
 		return a.What == "bring" && a.Change != "" && a.Phase != string(cellv1.RunSucceeded) && a.Phase != string(cellv1.RunFailed)
 	}) {
 		return nil
+	}
+	if slices.ContainsFunc(v.Run.Steps, moveStep.open) {
+		return nil // the mailboxes, which come beside the apps
 	}
 	return s.endAskedMove(ctx, m, v)
 }
@@ -252,6 +293,17 @@ func movedGaps(v *moveView) []string {
 	return out
 }
 
+// movedOtherwise are the apps that came, but not quite as they were.
+func movedOtherwise(v *moveView) []string {
+	var out []string
+	for _, a := range v.Apps {
+		if a.What == "bring" && a.Why != "" {
+			out = append(out, a.Title+": "+a.Why)
+		}
+	}
+	return out
+}
+
 func movedSubject(v *moveView) string {
 	if v.Run.Folder == cell.MovedInBackups {
 		if len(movedGaps(v)) > 0 {
@@ -292,6 +344,12 @@ func movedLetter(v *moveView, invited int, byHand []string, cfg cell.Config) cel
 		if gaps := movedGaps(v); len(gaps) > 0 {
 			l.Say = append(l.Say, "This did not come back by itself:", "- "+strings.Join(gaps, "\n- "),
 				"Its backups are still there. Backups shows what to do for each.")
+		}
+		if other := movedOtherwise(v); len(other) > 0 {
+			l.Say = append(l.Say, "This is different from before:", "- "+strings.Join(other, "\n- "))
+		}
+		if len(movedGaps(v)) == 0 {
+			l.More = append(l.More, "Do you still have the old server? Look around here first. Then you can cancel it at your provider.")
 		}
 		l.More = append(l.More, "The emergency sheet you used names the old server. Get a new one under Backups and keep it where the old one was.")
 		return l

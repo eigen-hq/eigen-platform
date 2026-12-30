@@ -16,9 +16,6 @@ The cell has to know when they leave.
 Choose a day and a time.
   Wähle einen Tag und eine Uhrzeit.
 
-That time is over
-  Der Zeitpunkt ist schon vorbei
-
 {@utc} lies in the past.
   {utc} liegt in der Vergangenheit.
 

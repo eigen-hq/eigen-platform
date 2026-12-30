@@ -25,7 +25,7 @@ No sheet, or a cell whose host keeps the backups? A host restores it for you: wr
 
 You need the login of the storage that holds the backups, and the backup key (Guide: How backups keep your data safe). Without the key nobody can read the backups, and it lay only in the sheet, in the cell and where you wrote it down.
 
-While the old cell still runs, or when it made an export before it was lost, move instead (Guide: Take everything out, or move to another cell): it brings people, settings and every app with its keys at once.
+While the old cell still runs, move instead (Guide: Move the whole cell to a new server, or leave for good): then nothing of the last minutes is missing.
 
 1. Get a new, empty server, point your address to it, and run `curl -fsSL https://get.eigen-platform.com | bash` there.
 2. Where it asks for the domain, type `backup`. Choose where the backups are (a storage box or another SFTP server, S3, WebDAV or a network drive), and enter its login and the backup key.
@@ -44,7 +44,7 @@ What you had set comes back with them: the model providers with their keys, the 
 
 So do the cell's own records: the conversations with the agents, their notes, the audit log, the knowledge and what the models cost. The old conversations read as they were, but they no longer run: start a new task to go on. Nothing the lost cell finished runs again, and what was still running when it was lost shows as ended.
 
-Note: choose the cell's own mail server again under Mail if the lost cell used it, since the new machine may not be allowed to send yet; then restore the mailboxes. Programs outside the cell that read an app's database get a new login, as the address is another.
+If the lost cell had its own mail server, the mailboxes come back by themselves, and the mail server signs as before. A new server may often not send yet: the start page says so and what to ask its provider for, and the cell begins by itself once it may. Programs outside the cell that read an app's database get a new login, as the address is another.
 
 Note: a person's own app does not come; they install it again themselves. A backup made before backups held keys cannot come either: only the lost cell could open it.
 

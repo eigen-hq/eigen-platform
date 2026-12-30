@@ -6,6 +6,7 @@ import (
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/dnszone"
 )
 
@@ -30,6 +31,10 @@ func (d *DNSRecords) Run(ctx context.Context) error {
 	now := time.Now()
 	if d.Now != nil {
 		now = d.Now()
+	}
+	// They lead to the new server already (E-1862).
+	if at, err := cell.MovingOut(ctx, d.Client); err != nil || !at.IsZero() {
+		return err
 	}
 	zones, err := dnszone.LoadZones(ctx, d.Client)
 	if err != nil || len(zones) == 0 {

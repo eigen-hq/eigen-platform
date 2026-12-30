@@ -26,7 +26,12 @@ func (s *Server) routes() []route {
 		{"GET", cell.BehalfKeysPath, "", s.behalfKeys},
 		{"POST", cell.SignOutsPath, "", s.hearSignOut},
 		{"GET", "/openapi.yaml", "", s.openapi},
+		{"GET", "/openapi.json", "", s.openapiJSON},
 		{"GET", "/v0/login", "", s.getLogin},
+		// The command for the terminal (E-1890).
+		{"GET", CommandCodePath, "", s.showCode},
+		{"GET", "/v0/cli/install.sh", "", s.commandInstallScript},
+		{"GET", "/v0/cli/{os}/{arch}", "", s.getCommand},
 		// Whoever holds the link the installation ended with (E-681).
 		{"GET", "/v0/first-account", "", s.getFirstAccount},
 		{"POST", "/v0/first-account", "", s.makeFirstAccount},
@@ -432,6 +437,10 @@ func (s *Server) routes() []route {
 		{"POST", exportDownload, RoleAdmin, s.startExportDownload},
 		// Moving the whole cell, or leaving for good (E-616).
 		{"GET", "/v0/move-out", RoleAdmin, s.moveOutPlan},
+		{"POST", "/v0/move-out", RoleAdmin, s.startMoveOut},
+		{"DELETE", "/v0/move-out", RoleAdmin, s.stopMoveOut},
+		{"POST", "/v0/move-out/announcement", RoleAdmin, s.announceMove},
+		{"DELETE", "/v0/move-out/announcement", RoleAdmin, s.withdrawMove},
 		{"POST", "/v0/move-out/name", RoleAdmin, s.moveOutName},
 		{"GET", "/v0/end", RoleAdmin, s.endPlan},
 		{"POST", "/v0/end", RoleAdmin, s.endCell},

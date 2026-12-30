@@ -16,6 +16,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -27,7 +28,8 @@ func TestMailBackup(t *testing.T) {
 	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
 		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "rclone.conf": []byte("[target]\n")}}
 	server := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}}
-	c := fakeClient(target, server)
+	c := fakeClient(target, server, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.SettingsBackup},
+		Data: map[string]string{cell.SettingsFrom: cell.SettingsNone}})
 	now := time.Date(2026, 12, 5, 14, 0, 0, 0, time.UTC)
 	m := &MailBackup{Client: c, ResticImage: "restic", Now: func() time.Time { return now }}
 	run := func() {
@@ -77,6 +79,7 @@ func TestMailBackup(t *testing.T) {
 
 	// The first upload starts at once, finds no copy yet and waits for the
 	// next day's.
+	run() // there was no lost cell
 	run()
 	run()
 	if js := jobs(); len(js) != 1 || js[0].Spec.Template.Spec.Volumes[0].PersistentVolumeClaim.ClaimName != "mail-store" {
@@ -251,5 +254,138 @@ func TestMailBackupScript(t *testing.T) {
 		if len(left) != 1 || filepath.Base(left[0]) != "backup-2" || string(out) != c.want {
 			t.Errorf("forget %q, check %q: on the volume %v, message %q", c.forget, c.check, left, out)
 		}
+	}
+}
+
+// A new cell takes a lost one's mailboxes before it uploads a copy of its own,
+// which would be the newest then (E-1861).
+func TestMailComesBack(t *testing.T) {
+	ctx := context.Background()
+	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
+		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "rclone.conf": []byte("[target]\n")}}
+	settings := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.SettingsBackup}}
+	c := fakeClient(target, settings, &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}})
+	folders := []string{"wiki"}
+	m := &MailBackup{Client: c, ResticImage: "restic", Now: func() time.Time { return time.Date(2026, 12, 5, 14, 0, 0, 0, time.UTC) },
+		Folders: func(context.Context, *backupTarget) ([]string, error) { return folders, nil }}
+	run := func() (*cellv1.ChangeRequest, int, string) {
+		t.Helper()
+		if err := m.Run(ctx); err != nil {
+			t.Fatal(err)
+		}
+		var jobs batchv1.JobList
+		if err := c.List(ctx, &jobs); err != nil {
+			t.Fatal(err)
+		}
+		var cm corev1.ConfigMap
+		if err := c.Get(ctx, system(cell.MailBackupStatus), &cm); client.IgnoreNotFound(err) != nil {
+			t.Fatal(err)
+		}
+		cr := &cellv1.ChangeRequest{}
+		if c.Get(ctx, client.ObjectKey{Name: mailBack}, cr) != nil {
+			cr = nil
+		}
+		return cr, len(jobs.Items), cell.ReadMailBackup(cm.Data).Back
+	}
+	if cr, jobs, back := run(); cr != nil || jobs != 0 || back != "" {
+		t.Fatalf("before the settings are decided: %v %d %q", cr, jobs, back)
+	}
+	settings.Data = map[string]string{cell.SettingsFrom: "20261223T020000Z"}
+	folders = append(folders, cell.MailBackupKey)
+	if err := c.Update(ctx, settings); err != nil {
+		t.Fatal(err)
+	}
+	run()
+	cr, jobs, back := run()
+	if cr == nil || cr.Spec.Backup != cell.NewestMailCopy || cr.Spec.Approval.Required || jobs != 0 || back != "" {
+		t.Fatalf("the lost cell's mail: %+v %d %q", cr, jobs, back)
+	}
+	// One that fails is tried again before a copy of its own goes out.
+	at := metav1.NewTime(m.Now())
+	cr.Status.Phase, cr.Status.FinishedAt = cellv1.RunFailed, &at
+	if err := c.Status().Update(ctx, cr); err != nil {
+		t.Fatal(err)
+	}
+	if _, jobs, back := run(); jobs != 0 || back != "" {
+		t.Fatalf("right after it failed: %d %q", jobs, back)
+	}
+	later := at.Add(mailBackAgain)
+	m.Now = func() time.Time { return later }
+	run()
+	if err := c.Get(ctx, client.ObjectKey{Name: mailBack + "-2"}, cr); err != nil {
+		t.Fatalf("no second try: %v", err)
+	}
+	cr.Status.Phase = cellv1.RunSucceeded
+	if err := c.Status().Update(ctx, cr); err != nil {
+		t.Fatal(err)
+	}
+	if _, jobs, back := run(); jobs != 0 || back != mailBack+"-2" {
+		t.Fatalf("once it is back: %d %q", jobs, back)
+	}
+	if _, jobs, _ := run(); jobs != 1 {
+		t.Fatalf("then its own copies go out: %d", jobs)
+	}
+}
+
+// The last copy before a move is the store itself, and the restore puts it in
+// the place of the new server's (E-1862).
+func TestMailStoreMovesAsItLies(t *testing.T) {
+	dir := t.TempDir()
+	const name = "backup-20261230T140000Z"
+	write := func(p, s string) {
+		t.Helper()
+		p = filepath.Join(dir, p)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(s), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run := func(script string, env ...string) {
+		t.Helper()
+		cmd := exec.Command("sh", "-c", strings.NewReplacer("/var/lib/stalwart", dir+"/data", "/usr/local/bin/stalwart", "false", "/data/", dir+"/data/", "/tmp/", dir+"/tmp/", "/dev/termination-log", dir+"/out").Replace(script))
+		cmd.Env = append([]string{"PATH=" + dir + ":/usr/bin:/bin"}, env...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			said, _ := os.ReadFile(filepath.Join(dir, "out"))
+			t.Fatalf("%v: %s %s", err, out, said)
+		}
+	}
+	write("restic", "#!/bin/sh\nexit 0\n")
+	write("tmp/x", "")
+	write("data/db/000012.sst", "mail")
+	write("data/db/CURRENT", "MANIFEST-1")
+	write("data/backup/backup-20261229T023000Z/x", "older")
+	run(mailBackupScript, "STORE="+name, "KEEP_DAYS=30", "KEEP_COPIES=3", "PART=")
+	if err := os.Rename(filepath.Join(dir, "data/backup", name), filepath.Join(dir, "data", "copy")); err != nil {
+		t.Fatal(err)
+	}
+	if left, _ := os.ReadDir(filepath.Join(dir, "data/backup")); len(left) != 0 {
+		t.Errorf("older copies stay on the volume: %v", left)
+	}
+	// The new server has a store of its own by then.
+	if err := os.RemoveAll(filepath.Join(dir, "data/db")); err != nil {
+		t.Fatal(err)
+	}
+	write("data/db/000001.sst", "new")
+	if err := os.MkdirAll(filepath.Join(dir, "data/restore"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(dir, "data/copy"), filepath.Join(dir, "data/restore/newest")); err != nil {
+		t.Fatal(err)
+	}
+	run(mailRestoreScript, "COPY=newest")
+	files := func(d string) (out []string) {
+		found, _ := os.ReadDir(filepath.Join(dir, d))
+		for _, f := range found {
+			out = append(out, f.Name())
+		}
+		return out
+	}
+	if got := files("data/db"); !slices.Equal(got, []string{"000012.sst", "CURRENT"}) {
+		t.Errorf("the store after the move: %v", got)
+	}
+	if got := files("data/db-pre"); !slices.Equal(got, []string{"000001.sst"}) {
+		t.Errorf("the one to go back to: %v", got)
 	}
 }

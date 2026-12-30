@@ -194,7 +194,7 @@ func (p *restorePass) begin(ctx context.Context) (ctrl.Result, error) {
 	if apimeta.FindStatusCondition(p.app.Status.Conditions, condWorkload) == nil {
 		return p.waits(ctx, "waiting for the app to be set up")
 	}
-	if !p.app.HasData() {
+	if !p.app.HasData() && p.rs.Name != fillName(p.app) {
 		return p.fail(ctx, "app "+p.app.Name+" has no data to restore")
 	}
 	// The app writes its backup credentials; a restore that paused it

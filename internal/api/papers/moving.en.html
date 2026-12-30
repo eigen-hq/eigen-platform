@@ -1,0 +1,70 @@
+{{define "title"}}Move to a new server{{if .Company}}: {{.Company}}{{end}}{{end}}
+{{define "words"}}
+  <h1>Your move to a new server</h1>
+  <p class="lead">Everything from the moment the old server stops. It takes about an hour, most of it waiting.</p>
+
+  <div class="keep">
+    <h2>Keep this page like the key to your office</h2>
+    <p>Save the file on your own computer now: the console is away during the move. The code in it opens all your backups, now and later, so send it to nobody. After the move, keep it in your password manager: it is your emergency sheet until you download a new one.</p>
+  </div>
+
+  <ol>
+    <li>
+      <h2>Start the move in the console</h2>
+      <p>Under Backups, open “Move to a new server” and press “Start the move”. Go on here once it says so, or once the console no longer opens.</p>
+    </li>
+    {{if .Entries}}<li>
+      <h2>Change your DNS entries</h2>
+      <p>Sign in where you manage your internet address. In each of these entries, put the new server's address in place of {{range $i, $a := .Olds}}{{if $i}} or {{end}}<b>{{$a}}</b>{{end}}:</p>
+      <div class="table"><table>
+        <thead><tr><th>Type</th><th>Name</th><th>Now</th></tr></thead>
+        <tbody>{{range .Entries}}<tr><td>{{.Type}}</td><td>{{.Name}}</td><td>{{.Now}}</td></tr>{{end}}</tbody>
+      </table></div>
+      <p class="mute">No new address for an entry of the type AAAA? Delete it.{{if .Named}} {{.Domain}} itself moves on its own.{{end}}</p>
+    </li>
+    {{end}}<li>
+      <h2>Start the new server</h2>
+      <p>On your provider's page, open the new server's console, sometimes called terminal. Copy this line into it and press Enter:</p>
+      <div class="copy"><code id="cmd" tabindex="0" role="group" aria-label="The line to copy">{{.Command}}</code><button type="button" data-copy="cmd">Copy the line</button></div>
+      <p>It asks for the code from your emergency sheet. This is the code:</p>
+      <div class="copy"><code id="code" tabindex="0" role="group" aria-label="The code to copy">{{.Code}}</code><button type="button" data-copy="code">Copy the code</button></div>
+      <p>The rest runs by itself. If it stops, it says why. Fix that and run the same line again: it goes on where it was.</p>
+    </li>
+    <li>
+      <h2>Sign in as before</h2>
+      <p>Open <a href="https://{{.Console}}">{{.Console}}</a>. Everyone keeps their password and phone. The apps come one after the other; Backups shows how far they are.</p>
+      <p>Then download a new emergency sheet there.</p>
+    </li>
+    <li>
+      <h2>Delete the old server</h2>
+      <p>Take a few days. As long as it is there, you can go back. Once you are sure, run this on the old server{{if .Address}} ({{.Address}}){{end}}, then cancel it at your provider:</p>
+      <div class="copy"><code id="end" tabindex="0" role="group" aria-label="The line that deletes the old server">sudo cell-remove --purge</code><button type="button" data-copy="end">Copy the line</button></div>
+    </li>
+  </ol>
+
+  <details>
+    <summary>If you want to go back to the old server</summary>
+    <p>Everything is still there as it was when the move began. Switch the new server off, put the old addresses back into the DNS entries, and run this on the old server:</p>
+    <div class="copy"><code id="back" tabindex="0" role="group" aria-label="The line that brings the old server back">{{.Command}}</code><button type="button" data-copy="back">Copy the line</button></div>
+    <p>What people did on the new server, and mail that arrived there, does not come along.</p>
+  </details>
+  <details>
+    <summary>If you get stuck</summary>
+    <p>Does the server's console take no paste? Use the one of your own computer instead: open the program Terminal, type <code>ssh root@</code> and right after it the server's address, press Enter and give the password your provider sent you.</p>
+    <p>An AI assistant can guide you too, but never paste the code or the backup key into it.</p>
+  </details>
+  <details>
+    <summary>For whoever knows servers</summary>
+    <dl>
+      <dt>Domain</dt><dd>{{.Domain}}</dd>
+      <dt>Backups are at</dt><dd>{{.Where}}</dd>
+      <dt>Folder there</dt><dd>{{.Folder}}</dd>
+      <dt>Backup key</dt><dd><code>{{.Key}}</code></dd>
+      {{range .Copies}}<dt>Another copy</dt><dd>{{.}}</dd>{{end}}
+    </dl>
+    <p class="mute">The code is gzipped KEY=VALUE lines in URL-safe base64, for the question of the installer or its setting CELL_RECOVERY_CODE.</p>
+  </details>
+
+  <footer>Made {{.Made}}{{if .By}} by {{.By}}{{end}}.</footer>
+  <p id="said" role="status"></p>
+{{end}}

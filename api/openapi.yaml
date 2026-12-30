@@ -211,21 +211,80 @@ paths:
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         "200": {description: This document., content: {application/yaml: {schema: {type: string}}}}
+  /openapi.json:
+    get:
+      operationId: openapiJSON
+      security: []
+      description: This document as JSON.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: This document., content: {application/json: {schema: {type: object, additionalProperties: true}}}}
   /v0/login:
     get:
       operationId: login
       security: []
       description: |
-        How a first-party client (the console) logs its users in: an OpenID
-        Connect authorization code login with PKCE at the cell's identity.
+        How a first-party client (the console, the command for the terminal)
+        logs its users in: an OpenID Connect authorization code login with
+        PKCE at the cell's identity. With client cli the code may also go to
+        the person's own computer (http://127.0.0.1:<port>/, RFC 8252);
+        redirectUri is then the page that shows it (showSignInCode).
         The client exchanges the code at `tokenEndpoint` itself and calls
         the API with the access token. 503 `sign-in-away` while the identity
         does not answer: try again after Retry-After instead of sending the
         person there.
+      parameters:
+        - {name: client, in: query, schema: {type: string, enum: [cli]}, description: "The command for the terminal; left out, the page whose address was asked."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The login., content: {application/json: {schema: {$ref: "#/components/schemas/Login"}}}}
+  /v0/login/code:
+    get:
+      operationId: showSignInCode
+      security: []
+      description: |
+        The page a sign-in in the terminal ends on where no browser can
+        open on the same computer (E-1891): it shows the code to copy. The
+        code works once, for a minute, and only with the terminal it was
+        started in.
+      parameters:
+        - {name: code, in: query, schema: {type: string}}
+        - {name: state, in: query, schema: {type: string}}
+        - {name: error, in: query, schema: {type: string}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The page with the code., content: {text/html: {schema: {type: string}}}}
+        "400": {description: The page says that the sign-in did not go through., content: {text/html: {schema: {type: string}}}}
+  /v0/cli/install.sh:
+    get:
+      operationId: commandInstallScript
+      security: []
+      description: |
+        What the line for the terminal runs to install the command for the
+        terminal (E-1890), for the person alone. It holds nothing secret.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: A shell script., content: {text/x-shellscript: {schema: {type: string}}}}
+  /v0/cli/{os}/{arch}:
+    get:
+      operationId: getCommand
+      security: []
+      description: |
+        The command for the terminal itself, as it fits this cell. Its ETag
+        is its SHA-256, so it asks with its own whether there is a newer one.
+      parameters:
+        - {name: os, in: path, required: true, schema: {type: string, enum: [darwin, linux]}}
+        - {name: arch, in: path, required: true, schema: {type: string, enum: [amd64, arm64]}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The program., content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+        "304": {description: It is the one who asks has.}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/first-account:
     get:
       operationId: getFirstAccount
@@ -4865,6 +4924,7 @@ paths:
     parameters:
       - {name: step, in: path, required: true, schema: {type: string, enum: [address, mail-records, reverse-dns, mail-port, ports, backup-storage, backup-server, mailbox, ai-key]}, description: "What is to be done there."}
       - {name: name, in: query, schema: {type: string}, description: "The domain it is about: an app's own name for address, the mail domain for mail-records. Absent: the cell's own."}
+      - {name: server, in: query, schema: {type: string, format: ipv4}, description: "The address of another server it is about, such as the new one of a move. Absent: the cell's own."}
     get:
       operationId: getStepElsewhere
       x-asked: >-
@@ -9285,24 +9345,27 @@ paths:
       operationId: moveOutPlan
       x-asked: >-
         leave this hoster; move the whole cell to another server; change the hosting provider; cancel the
-        platform; move to another hoster
+        platform; move to another hoster; a bigger server; our server is too small
       x-agent: true
       x-app: true
       description: |
         The plan for moving the whole cell to a new server, or for leaving
-        for good (E-616), worked out from the cell: what goes along (from
-        the newest complete export), about how long people cannot work,
-        what they notice, what is at risk, what does not move, and the
-        steps from the final export to the end of this cell, each with who
-        does it (`where`) and, outside the cell, what to type. The cell
-        ends with `sudo cell-remove --purge` on its server, which proves that
-        nothing of it is left (E-615, E-1430); a cell somebody hosts ends with its
-        plan, at the host, and where its backup target is part of that plan
-        a target of the company's own comes first (E-651). mailPaused says since when mail from
-        outside waits at its senders, which begins with the final export
-        (E-630). Reading it changes nothing. Admins only.
+        for good (E-616, E-1862), worked out from the cell, and how far the
+        move is. `move`, the one to recommend: the same address on a new
+        server, which starts from the cell's backups with everyone's
+        passwords and every setting. The person rents the server (`needs`),
+        saves the page for it (createEmergencySheet), starts the move
+        (startMoveOut), changes the DNS entries in `entries` once this
+        server has stopped, and runs one command there; the cell does the
+        rest. `export`: by hand from a final export, for another address,
+        and the answer to `move` as well where a host runs the cell.
+        `leave`: for good. Every step says who does it (`where`) and,
+        outside the cell, what to type. `run` is the move under way, or why
+        the last one stopped. mailPaused says since when mail from outside
+        waits at its senders (E-630). Reading it changes nothing. Admins
+        only.
       parameters:
-        - {name: for, in: query, schema: {type: string, enum: [move, leave], default: move}, description: "move: to a new server, the company's own, a host's, or from a host to the company's own; leave: for good."}
+        - {name: for, in: query, schema: {type: string, enum: [move, export, leave], default: move}, description: "move: to a new server under the same address; export: to another address or from a host, by hand; leave: for good."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -9310,6 +9373,57 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: startMoveOut
+      x-asked: >-
+        start the move to the new server; move everything over now; switch to the new server; we have a new server
+      x-needs-yes: "shuts every app for about an hour"
+      description: |
+        Starts the move to a new server (E-1862). The cell backs up every
+        app while people work, shuts the apps, lets mail from outside wait
+        at its senders, saves what changed since with the accounts, the
+        settings and the mailboxes, and stops with all its data kept. If
+        something does not work it goes on as before and `run.failed` says
+        why. 409 without a current page for the new server
+        (`no-emergency-sheet`): only that has the code, and this API is
+        away afterwards. Also 409 without a place for backups, while
+        another move or the end of the cell is under way, or where a host
+        runs the cell.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [domain]
+              properties:
+                domain: {type: string, description: "The cell's own domain, as the person says or types it, so the right cell moves."}
+                address: {type: string, description: "The new server's IPv4 address: the cell then changes the entries that have a `zone` itself."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {description: The move is under way., content: {application/json: {schema: {$ref: "#/components/schemas/MoveOutPlan"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: stopMoveOut
+      x-asked: >-
+        stop the move; we stay on the old server; not now, call it off
+      description: |
+        Calls the move off: the apps open again and mail comes in. Works
+        until the last step, `stops`, where this server already goes down;
+        afterwards the installation command on this server restores it.
+        409: nothing moves, or it is too late here.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Called off., content: {application/json: {schema: {$ref: "#/components/schemas/MoveOutPlan"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/end:
     get:
       operationId: endPlan
@@ -9371,6 +9485,51 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/move-out/announcement:
+    post:
+      operationId: announceMove
+      x-asked: >-
+        tell everyone when we move; let the team know the apps will be down on Friday evening; the move is later, tell them the new time
+      description: |
+        Mails everyone with an account when the apps are away for the move to
+        a new server and for how long, each in their language (E-1864). It
+        starts nothing: startMoveOut does, at that time. Another `at` tells
+        them the new time; the same again sends nothing. 409 while the cell
+        moves, sends no mail, or where a host runs it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [at]
+              properties:
+                at: {type: string, format: date-time, description: "When the move begins, at most 60 days from now."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: They know., content: {application/json: {schema: {$ref: "#/components/schemas/MoveOutPlan"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: withdrawMove
+      x-asked: >-
+        tell everyone the move is off; take back the announcement; the apps stay up on Friday after all
+      description: |
+        Mails everyone who was told of a move that the apps stay up. A move
+        under way goes on: stopMoveOut calls that off. 409: nobody was told,
+        or that time is over.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: They know., content: {application/json: {schema: {$ref: "#/components/schemas/MoveOutPlan"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/move-out/name:
     post:
       operationId: moveOutName
@@ -9415,8 +9574,13 @@ paths:
         has it can read every backup: admins only, on record. Make a new one
         after the backup target changed or the cell came back on another
         machine (its `sheet.current` turns false).
+        `for=move` answers it for a move to a new server (startMoveOut): the
+        same code, with the DNS entries to change, the way back and how the
+        old server ends. It counts as the emergency sheet.
         409: no backup target yet, or a host keeps the backups and brings
         the cell back.
+      parameters:
+        - {name: for, in: query, schema: {type: string, enum: [loss, move], default: loss}, description: "loss: for the day the cell is gone; move: for a move to a new server."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -11391,7 +11555,7 @@ paths:
         the RFB protocol (RFC 6143), as a VNC viewer reads it. The window's side goes to
         typeOnAssistantScreen. A screen that is off comes on.
       parameters:
-        - {name: n, in: query, required: true, schema: {type: string, maxLength: 20}, description: "Which connection of this window it is: a new one for each picture it opens."}
+        - {name: "n", in: query, required: true, schema: {type: string, maxLength: 20}, description: "Which connection of this window it is: a new one for each picture it opens."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -11411,7 +11575,7 @@ paths:
         The viewer's side of the RFB protocol for watchAssistantScreen (E-1617), in the order
         it arises. Keys and pointer count only while the window has the screen in hand.
       parameters:
-        - {name: n, in: query, required: true, schema: {type: string, maxLength: 20}, description: "Which connection of this window it is: a new one for each picture it opens."}
+        - {name: "n", in: query, required: true, schema: {type: string, maxLength: 20}, description: "Which connection of this window it is: a new one for each picture it opens."}
       requestBody:
         required: true
         description: The bytes.
@@ -16327,9 +16491,17 @@ components:
       additionalProperties: false
       required: [for, domain, named, takes, quiet, notice, risks, left, steps]
       properties:
-        for: {type: string, enum: [move, leave]}
+        for: {type: string, enum: [move, export, leave]}
         domain: {type: string}
         named: {type: boolean, description: "The address is a name from the naming service (E-55), which the cell's server holds, not a domain of the company's own."}
+        told:
+          type: object
+          additionalProperties: false
+          description: What the people know about the move (announceMove); absent when nobody was told or that time is over.
+          required: [at, people]
+          properties:
+            at: {type: string, format: date-time}
+            people: {type: integer, description: How many got the mail.}
         mailPaused: {type: string, format: date-time, description: "Since when mail from outside waits at its senders (E-630); absent while the cell takes mail. takeMailAgain ends it."}
         plan:
           type: object
@@ -16362,6 +16534,29 @@ components:
         notice: {type: array, items: {type: string}, description: "What people notice, a sentence each."}
         risks: {type: array, items: {type: string}, description: "What is at risk, a sentence each."}
         left: {type: array, items: {$ref: "#/components/schemas/ExportLeft"}, description: "What does not move, with what to do."}
+        run: {$ref: "#/components/schemas/MoveOutRun"}
+        needs:
+          type: object
+          additionalProperties: false
+          description: "What the new server needs at least, in GB."
+          required: [memory, disk]
+          properties:
+            memory: {type: integer}
+            disk: {type: integer}
+        entries:
+          type: array
+          description: "The DNS entries that lead to this server and have to lead to the new one: put its address in place of `old`."
+          items:
+            type: object
+            additionalProperties: false
+            required: [type, name, now, old, for]
+            properties:
+              type: {type: string}
+              name: {type: string}
+              now: {type: string, description: What it holds.}
+              old: {type: string, description: "The part of `now` that is this server's address."}
+              for: {type: string}
+              zone: {type: string, description: "The connected zone it is in: the cell changes it itself when startMoveOut gets the address."}
         steps:
           type: array
           items:
@@ -16369,14 +16564,30 @@ components:
             additionalProperties: false
             required: [id, title, says, where, state]
             properties:
-              id: {type: string, enum: [target, export, server, address, install, bring, keep, mail, end, plan]}
+              id: {type: string, enum: [target, export, server, sheet, tell, go, address, install, bring, keep, mail, end, plan]}
               title: {type: string}
               says: {type: string}
               where: {type: string, enum: [here, dns, new, machines, host], description: "Who does it: this cell, the company's DNS provider, the new server or cell, each machine of this cell, or where the plan is managed."}
               state: {type: string, enum: [done, next, later]}
               minutes: {type: integer}
               command: {type: string, description: "What to type on a machine, as root."}
+              reverseDns: {type: string, description: "The name the new server's address has to lead back to, on a cell with a mail server of its own. getStepElsewhere with server says where to set it."}
               machines: {type: array, items: {type: string}, description: "The machine the command runs on: the server, which takes the cell off the machines that joined too."}
+    MoveOutRun:
+      type: object
+      additionalProperties: false
+      description: The move under way, or why the last one stopped.
+      required: [done, of]
+      properties:
+        by: {type: string}
+        at: {type: string, format: date-time, description: "When it began; absent when nothing moves."}
+        step: {type: string, enum: [apps, doors, rest, platform, stops], description: "apps: backing up while people work; doors: shutting the apps; rest: what changed since; platform: accounts and settings; stops: this server stops."}
+        quiet: {type: string, format: date-time, description: Since when nobody gets into the apps.}
+        done: {type: integer, description: How many of `of` the step has.}
+        of: {type: integer}
+        stopping: {type: boolean, description: Somebody called it off.}
+        failed: {type: string, description: Why it stopped. The cell goes on as before.}
+        raw: {type: string}
     ExportLeft:
       type: object
       required: [what, why, todo]
@@ -17642,7 +17853,7 @@ components:
     Session:
       type: object
       additionalProperties: false
-      required: [address, started, lastSeen, stays, console, start, apps]
+      required: [address, started, lastSeen, stays, console, start, terminal, apps]
       properties:
         browser: {type: string, description: "The browser, such as Safari; left out while neither the console nor the start page was open there."}
         system: {type: string, description: "What it runs on: iPhone, iPad, Android, Windows, Mac, Chromebook or Linux; left out as browser is."}
@@ -17652,11 +17863,12 @@ components:
         stays: {type: boolean, description: "They ticked to stay signed in on this device: it lasts for 30 days after they last came by, 90 at most, and 7 for who has a role in the platform (E-1141). Without the tick it ends after 12 hours without use, 7 days at most."}
         console: {type: boolean, description: It opened the console.}
         start: {type: boolean, description: "It opened the start page (E-981)."}
+        terminal: {type: boolean, description: "It is the command for the terminal (E-1890)."}
         apps: {type: array, items: {type: string}, description: "The apps it opened, by name."}
     MySession:
       type: object
       additionalProperties: false
-      required: [id, here, address, started, lastSeen, stays, console, start, apps]
+      required: [id, here, address, started, lastSeen, stays, console, start, terminal, apps]
       properties:
         id: {type: string, description: "For endMySession."}
         here: {type: boolean, description: "The one the call comes from."}
@@ -17668,6 +17880,7 @@ components:
         stays: {type: boolean, description: "They ticked to stay signed in on this device: it lasts for 30 days after they last came by, 90 at most, and 7 for who has a role in the platform (E-1141). Without the tick it ends after 12 hours without use, 7 days at most."}
         console: {type: boolean, description: It opened the console.}
         start: {type: boolean, description: "It opened the start page (E-981)."}
+        terminal: {type: boolean, description: "It is the command for the terminal (E-1890)."}
         apps: {type: array, items: {type: string}, description: "The apps it opened, by name."}
     TaskRequest:
       type: object

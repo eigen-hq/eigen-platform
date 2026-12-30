@@ -2,7 +2,12 @@ package controller
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
+	"errors"
 	"maps"
 	"os"
 	"slices"
@@ -245,6 +250,65 @@ func TestSettingsOnAgentsAndOwnMail(t *testing.T) {
 	if err := next.Get(ctx, system(cell.MailSettings), &corev1.Secret{}); !apierrors.IsNotFound(err) {
 		t.Errorf("the own mail server is set without a check: %v", err)
 	}
+	var state corev1.ConfigMap
+	if err := next.Get(ctx, system(cell.SettingsBackup), &state); err != nil || state.Data[cell.SettingsSends] != cell.SettingsOwnMail {
+		t.Errorf("the API does not hear that the lost cell sent its mail itself: %v %v", state.Data, err)
+	}
+}
+
+// The lost cell's mail domain and the key its DNS record names come back, on
+// a machine that may run a mail server alone (E-1861).
+func TestSettingsMailDomain(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	key := func() (string, string) {
+		k, err := rsa.GenerateKey(rand.Reader, 2048)
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw := string(pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(k)}))
+		public, err := publicHalf([]byte(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw, public
+	}
+	own := func(public, domain string) *corev1.ConfigMap {
+		cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail},
+			Data: map[string]string{"domain": "cell.example.com", "address": "192.0.2.7", cell.OwnMailPublic: public}}
+		if domain != "" {
+			cm.Data[cell.OwnMailDomain] = domain
+		}
+		return cm
+	}
+	lost, lostPublic := key()
+	fresh, freshPublic := key()
+	target := memStore{}
+	b := keeper(settingsCell(t, "", secretOf(cell.OwnMailKey, map[string]string{"key": lost}), own(lostPublic, "example.com")), target, &now)
+	for range 2 {
+		if err := b.step(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	next := settingsCell(t, "crypt-20261213t100000", secretOf(cell.OwnMailKey, map[string]string{"key": fresh}), own(freshPublic, ""))
+	if err := keeper(next, target, &now).step(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var cm corev1.ConfigMap
+	var sec corev1.Secret
+	if err := errors.Join(next.Get(ctx, system(cell.OwnMail), &cm), next.Get(ctx, system(cell.OwnMailKey), &sec)); err != nil {
+		t.Fatal(err)
+	}
+	if cm.Data[cell.OwnMailDomain] != "example.com" || cm.Data[cell.OwnMailPublic] != lostPublic || cm.Data["address"] != "192.0.2.7" || string(sec.Data["key"]) != lost {
+		t.Errorf("%v, the lost key: %v", cm.Data, string(sec.Data["key"]) == lost)
+	}
+	without := settingsCell(t, "crypt-20261213t100000")
+	if err := keeper(without, target, &now).step(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := without.Get(ctx, system(cell.OwnMail), &cm); !apierrors.IsNotFound(err) {
+		t.Errorf("a machine without a mail server gets half of one: %v", err)
+	}
 }
 
 // A cell that began on its own takes nothing from a target that holds
@@ -343,8 +407,8 @@ var settingsNotKept = map[string]string{
 	"configmaps/cell-move-in":          "of one installation",
 	"configmaps/cell-bookings":         "the lost cell's machines at its host",
 	"configmaps/cell-machines":         "says where the lost machines stood",
+	"configmaps/cell-move-out":         "the order to move ends with the cell that moved",
 	"configmaps/cell-machines-gone":    "about the lost machines",
-	"configmaps/cell-mail-dns":         "the mail server's address and key, made anew",
 	"configmaps/cell-database-clients": "their passwords never leave the cell; each points at the lost address",
 	"cell.internal/tasks":              "the work of the day",
 	"cell.internal/changerequests":     "the work of the day",

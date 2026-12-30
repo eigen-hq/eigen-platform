@@ -421,7 +421,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		// match the target (backupReady), also those an update added (E-67).
 		if target, err := appTarget(ctx, r, &app, r.now()); err != nil {
 			return ctrl.Result{}, err
-		} else if target != nil && app.HasData() && !app.Spec.OwnTrial() {
+		} else if target != nil && !app.Spec.OwnTrial() {
 			if _, err := r.apply(ctx, backupResources(&app, target)...); err != nil {
 				return ctrl.Result{}, err
 			}

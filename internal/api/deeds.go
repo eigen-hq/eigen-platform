@@ -73,6 +73,8 @@ func (s *Server) noYesHelps(ctx context.Context, c *Caller, op *callable, p plan
 		_ = json.Unmarshal(p.Body["stays"], &in.Stays)
 		_ = json.Unmarshal(p.Body["withoutSheet"], &in.WithoutSheet)
 		return s.backupsStay(ctx, in)
+	case "startMoveOut":
+		return s.noMove(ctx)
 	}
 	return nil
 }
@@ -260,6 +262,8 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		return deed{"Take the machine " + name + " out of the cell", "What runs on it moves to the other machines first. After that nothing of the cell is on it."}
 	case "endCell":
 		return s.endDeed(ctx, p, text("stays"))
+	case "startMoveOut":
+		return deed{"Move the whole cell to the new server", "Every app, the sign-in and the mail are away from the last step on until the new server is up. Nothing is deleted: this server keeps its data, and you can go back to it."}
 	case "declareGone":
 		return deed{"Give up the machine " + name + " for good", "Its apps start again on the other machines. What only it held comes back from the newest backup, and is lost where there is none."}
 	case "removeLeftover":

@@ -30,7 +30,7 @@ func TestPapersSayTheSame(t *testing.T) {
 		slices.Sort(found)
 		return found
 	}
-	for _, name := range []string{"emergency", "evidence"} {
+	for _, name := range []string{"emergency", "moving", "evidence"} {
 		en := of(name + ".en")
 		for _, lang := range say.Languages() {
 			has := of(name + "." + lang)

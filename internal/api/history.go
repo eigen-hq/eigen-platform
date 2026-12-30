@@ -335,7 +335,7 @@ func (s *Server) getSignIns(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	names := map[string]bool{}
-	clients := []string{keycloak.ConsoleClient, keycloak.StartClient}
+	clients := slices.Clone(keycloak.PlatformClients)
 	for _, a := range apps.Items {
 		if !a.Hidden() {
 			names[a.Name] = true

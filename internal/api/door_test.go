@@ -126,7 +126,7 @@ func TestDoor(t *testing.T) {
 			t.Errorf("%s: an answer to HEAD has a body", name)
 		}
 	}
-	for _, state := range []string{appStarting, appUpdating, appRestoring, appRestarting, appDown, appPaused, appResting} {
+	for _, state := range []string{appStarting, appUpdating, appRestoring, appRestarting, appDown, appPaused, appResting, appMoving} {
 		if doorTitle[state] == "" || doorWhy[state] == "" {
 			t.Errorf("no words for %s", state)
 		}

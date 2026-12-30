@@ -1,7 +1,7 @@
 ---
 title: "Eine verlorene Plattform wiederherstellen"
 summary: "Der Server ist kaputt oder weg: Bring alle Personen, jede App und alle Daten auf einem neuen zurück, mit oder ohne Notfallblatt."
-english: 06350aeff714
+english: 8461dc0aa94a
 ---
 
 Ist die ganze Plattform verloren, stellt dein Notfallblatt sie auf einem neuen Server wieder her (Anleitung: Wie Backups deine Daten schützen). Das dauert etwa eine Stunde und braucht kein IT-Wissen. Mit wenig Daten dauerte es in unseren Tests 9 bis 24 Minuten.
@@ -22,7 +22,7 @@ Kein Blatt, oder dein Hoster bewahrt die Backups auf? Ein Hoster stellt sie für
 
 Du brauchst den Zugang zum Speicher mit den Backups und den Backup-Schlüssel (Anleitung: Wie Backups deine Daten schützen). Ohne den Schlüssel kann niemand die Backups lesen, und er lag nur im Notfallblatt, in der Plattform und dort, wo du ihn notiert hast.
 
-Läuft die alte Plattform noch, oder hat sie vor dem Verlust einen Export gemacht, zieh stattdessen um (Anleitung: Alles mitnehmen oder zu einer anderen Plattform umziehen): Das bringt Personen, Einstellungen und jede App mit ihren Schlüsseln auf einmal.
+Läuft die alte Plattform noch, zieh stattdessen um (Anleitung: Den Server wechseln oder ganz aufhören): Dann fehlt nichts aus den letzten Minuten.
 
 1. Besorge einen neuen, leeren Server, richte deine Adresse darauf und führe dort `curl -fsSL https://get.eigen-platform.com | bash` aus.
 2. Tippe bei der Frage nach der Domain `backup`. Wähle, wo die Backups liegen (Storage Box oder anderer SFTP-Server, S3, WebDAV oder Netzlaufwerk), und gib den Zugang und den Backup-Schlüssel ein.
@@ -41,7 +41,7 @@ Mit ihnen kommen deine Einstellungen: die Modellanbieter mit ihren Schlüsseln, 
 
 Auch die eigenen Aufzeichnungen der Plattform kommen zurück: die Gespräche mit den Agenten, ihre Notizen, das Aktivitätsprotokoll, das Wissen und die Kosten der Modelle. Die alten Gespräche lassen sich lesen, aber nicht fortsetzen: Beginne dafür eine neue Aufgabe. Nichts, was die verlorene Plattform abgeschlossen hat, läuft noch einmal, und was beim Verlust noch lief, gilt als beendet.
 
-Hinweis: Hatte die verlorene Plattform ihren eigenen Mailserver, wähle ihn unter Mail neu, weil der neue Server vielleicht noch keine Mails verschicken darf. Stell danach die Postfächer wieder her. Programme außerhalb der Plattform, die die Datenbank einer App lesen, bekommen einen neuen Zugang, weil die Adresse eine andere ist.
+Hatte die verlorene Plattform ihren eigenen Mailserver, kommen die Postfächer von selbst zurück, und er signiert wie bisher. Oft darf ein neuer Server noch keine Mails verschicken: Dann steht auf der Startseite, worum du seinen Anbieter bittest, und die Plattform beginnt von selbst, sobald er darf. Programme außerhalb der Plattform, die die Datenbank einer App lesen, bekommen einen neuen Zugang, weil die Adresse eine andere ist.
 
 Hinweis: Persönliche Apps kommen nicht mit, ihre Besitzer installieren sie selbst neu. Ein Backup aus der Zeit, bevor Backups Schlüssel enthielten, geht auch nicht: Nur die verlorene Plattform konnte es öffnen.
 

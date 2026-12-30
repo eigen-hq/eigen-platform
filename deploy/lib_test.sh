@@ -2175,6 +2175,22 @@ check "a program hears every step at once, and the link with the end" \
       source "$1"; ui_start "$2"; step "First \"one\""; step Second; step_end; ui_json_link=https://console.cell.example.com/welcome#x; report ready' _ "$here/ui.sh" "$tmp/run.log" 2>/dev/null |
       python3 -c 'import json, sys
 for l in sys.stdin: r = json.loads(l); print(r["state"], r.get("link"))' | paste -sd'|')|$(grep -c 'welcome#' "$tmp/result.json" "$tmp/run.log" | awk -F: '{n += $2} END {print n}')"
+# A line that broke (E-1871): the terminal takes nothing any more, and nobody says so.
+check "a terminal that takes nothing holds nothing up" "ended 0" "$(python3 - "$here/ui.sh" "$tmp/stuck.log" <<'EOF'
+import os, pty, sys, time
+pid, _ = pty.fork()
+if pid == 0:
+    os.environ.update(TERM="xterm-256color", CELL_STEP_FILE="", CELL_UI_LOG="", CELL_RESULT_FILE="")
+    os.environ.pop("NO_COLOR", None)
+    os.execvp("bash", ["bash", "-c", 'source "$1"; ui_start "$2"; for i in {1..3000}; do ui "%0100d\\n" "$i"; done; step First; step_end', "_", *sys.argv[1:]])
+for _ in range(300):
+    done, status = os.waitpid(pid, os.WNOHANG)
+    if done: print("ended", os.waitstatus_to_exitcode(status)); break
+    time.sleep(0.1)
+else:
+    os.kill(pid, 9); print("hangs")
+EOF
+)"
 check "the result is root's alone" 600 "$(stat -c %a "$tmp/result.json" 2>/dev/null || stat -f %Lp "$tmp/result.json")"
 
 # company (E-544, E-1130) makes the place for the company's name and language
@@ -2289,6 +2305,9 @@ source "$here/remove.sh"
 # Where people look for their backups once the cell is gone (E-1860).
 check "the place of the backups names the storage and the folder" "https://s3.example/acme/cell" \
   "$(remove_secret() { case $2 in root) printf acme/cell ;; *) printf '[target]\ntype = s3\nendpoint = https://s3.example\n' ;; esac; }; remove_where)"
+# Deleting the old server on the new one by mistake (E-1864).
+check "a cell that came from another server says since when" "2026-12-30" "$(remove_kube() { printf 2026-12-30T17:04:05Z; }; remove_moved)"
+check "a cell that began here says nothing" "" "$(remove_kube() { :; }; remove_moved)"
 r=$tmp/machine
 mkdir -p "$r/etc/cell" "$r/usr/local/sbin" "$r/etc/systemd/system" "$r/var/lib/longhorn/replicas" "$r/etc/iscsi" "$r/usr/local/bin" "$r/etc/apparmor.d/disable"
 touch "$r/etc/cell/install.env" "$r/usr/local/sbin/cell-watchdog" "$r/etc/systemd/system/cell-watchdog.timer" "$r/var/log-not-ours"
@@ -2552,6 +2571,11 @@ check "for a program nothing is asked" "CELL_JSON=1|CELL_NO_INPUT=1" "$(options 
 check "and what is wrong is JSON alone, wherever the option stands" '["error", "retry", "state"] False There is no --fr"oce. All there is: --help' "$(
   options '--fr"oce' --json | sed -n '/^{/p' | python3 -c 'import json, sys; r = json.load(sys.stdin); print(json.dumps(sorted(r)), r["retry"], r["error"])')"
 check "an unknown option ends with 2" "There is no --froce.:ends with 2" "$(options --froce | grep -oE 'There is no --froce\.|ends with 2' | paste -sd:)"
+check "a cell is known by its name, its code or its backups" "no yes yes no yes" "$(
+  eval "$(functions "$here/../get.sh" cell_set cell_known)"
+  unset "${!CELL_@}"
+  printf 'CELL_MOVE_IN="backups"\n' >"$tmp/known.env"
+  for v in A=1 CELL_DOMAIN=a.example.com CELL_RECOVERY_CODE=x CELL_MOVE_IN=newest CELL_SETTINGS_FILE="$tmp/known.env"; do (export "$v"; cell_known && echo yes || echo no); done | paste -sd' ')"
 check "an option without its value ends with 2" "ends with 2" "$(options --on --no-input | tail -n 1)"
 check "--help changes nothing and ends well" "0" "$(options --help | grep -c 'ends with')"
 printf 'CELL_DOMAIN="file.example.com"\nCELL_SSH_PORT=22\n' >"$tmp/options.env"

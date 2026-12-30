@@ -256,7 +256,7 @@ rules:
     verbs: [get, list, watch, create]
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-models, backup-target, backup-target-request, backup-places, mail-backup, names-backup, cell-found-backups, cell-db-backup, identity-db-backup, cell-exports-key]
+    resourceNames: [cell-models, backup-target, backup-target-request, backup-places, mail-backup, names-backup, app-programs, cell-found-backups, cell-db-backup, identity-db-backup, cell-exports-key]
     verbs: [update, delete]
   # The platform's databases, their archives and base backups (E-537, E-871).
   - apiGroups: [postgresql.cnpg.io]
@@ -306,7 +306,7 @@ rules:
   # (E-872): the ones that are there and empty.
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-agent-llm, cell-mail, cell-channels, cell-ping, cell-mcp-servers, cell-remote-agents, cell-app-keys, cell-tool-logins, cell-notices, cell-dns-zones, cell-reputation, cell-devices]
+    resourceNames: [cell-agent-llm, cell-mail, cell-mail-dkim, cell-channels, cell-ping, cell-mcp-servers, cell-remote-agents, cell-app-keys, cell-tool-logins, cell-notices, cell-dns-zones, cell-reputation, cell-devices]
     verbs: [patch]
   # delete: the platform's pods leave a machine an admin removes (E-352).
   # patch: an annotation tells the model gateway's pod of its new

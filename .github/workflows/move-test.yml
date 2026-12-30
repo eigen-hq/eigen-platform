@@ -1,0 +1,66 @@
+# A cell moves to a new server (E-1862): one machine is the old server, another
+# the new one, and what goes from the first to the second is what a company
+# has too: the storage of its backups and the page with the code. All of it is
+# made up for the test. Every Sunday on main, by hand, and when what moves a
+# cell changes: each machine takes about an hour.
+name: move-test
+on:
+  schedule:
+    - cron: '47 1 * * 0'
+  workflow_dispatch:
+  pull_request:
+    paths: [internal/controller/moveout.go, test/move.sh, .github/workflows/move-test.yml]
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: move-test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  old:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    outputs:
+      image: ${{ steps.machine.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The platform image of this commit, on a bare machine
+        id: machine
+        uses: ./.github/actions/cell-machine
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: The old server
+        env:
+          IMAGE: ${{ steps.machine.outputs.image }}
+        run: |
+          sudo CELL_TEST_MACHINE=throwaway test/move.sh "$IMAGE" out "$PWD/moving"
+          sudo tar -cf moving.tar moving
+          sudo chown "$USER" moving.tar
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: moving, path: moving.tar, retention-days: 1}
+      - name: The installer's log
+        if: failure()
+        run: sudo tail -n 200 /var/log/cell-install.log || true
+  new:
+    needs: old
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: A bare machine
+        uses: ./.github/actions/cell-machine
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          image: ${{ needs.old.outputs.image }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: moving}
+      - name: The new server
+        env:
+          IMAGE: ${{ needs.old.outputs.image }}
+        run: |
+          sudo tar -xf moving.tar
+          rm moving.tar
+          sudo CELL_TEST_MACHINE=throwaway test/move.sh "$IMAGE" in "$PWD/moving"
+      - name: The installer's log
+        if: failure()
+        run: sudo tail -n 200 /var/log/cell-install.log || true

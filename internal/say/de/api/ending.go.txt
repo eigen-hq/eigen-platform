@@ -134,29 +134,11 @@ The cell can keep its data on the server, only its backups, or nothing.
 Choose one of the three.
   Wähle eins davon.
 
-{name} runs this cell for you
-  {name} betreibt diese Plattform für dich
-
 The servers are theirs, and the cell ends with your plan.
   Die Server gehören dem Anbieter, und die Plattform endet mit deinem Tarif.
 
 End the plan there: {url}
   Kündige den Tarif dort: {url}
 
-The cell is already ending
-  Die Plattform wird schon beendet
-
-{by} asked for it.
-  {by} hat das ausgelöst.
-
-Wait a few minutes; this page goes away with the cell.
-  Warte ein paar Minuten. Diese Seite verschwindet mit der Plattform.
-
-That is not this cell's address
-  Das ist nicht die Adresse dieser Plattform
-
 Typing it makes sure that the right cell ends.
   Du tippst sie ein, damit die richtige Plattform beendet wird.
-
-Type {domain} and try again.
-  Gib {domain} ein und versuche es erneut.

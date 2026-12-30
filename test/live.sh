@@ -71,4 +71,4 @@ if [ "$(uname)" = Linux ]; then
   docker cp -q cell-live-s3:/usr/local/bin/rclone "$WORK/rclone"
   deploy/backup-storage_test.sh "$WORK/rclone"
 fi
-RCLONE_TEST_CONTAINER=cell-live-s3 go test -count=1 -run '^TestLive' ./internal/controller
+RESTIC_TEST_IMAGE=$(loaded "restic/restic:$(sed -n 's/^RESTIC_VERSION=//p' deploy/versions.env)") RCLONE_TEST_CONTAINER=cell-live-s3 go test -count=1 -run '^TestLive' ./internal/controller

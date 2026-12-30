@@ -303,7 +303,7 @@ func (s *setup) open(ctx, kept context.Context) (err error) {
 	s.identity = &keycloak.Client{BaseURL: s.authURL, ClientSecret: s.secret, HTTP: s.http, ConsoleURL: s.consoleURL, Lock: s.db.Lock}
 	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(s.authURL) + "/protocol/openid-connect/token/introspect", Secret: s.secret, Gateway: os.Getenv("GATEWAY_CLIENT_SECRET"),
 		Issuer: keycloak.Issuer(s.authOrigin), Key: s.platform.BehalfKey,
-		ClientIDs: []string{apiClient, consoleClient, startClient}, HTTP: s.http, Since: s.identity.SignedInSince, TTL: 30 * time.Second}
+		ClientIDs: append([]string{apiClient}, keycloak.PlatformClients...), HTTP: s.http, Since: s.identity.SignedInSince, TTL: 30 * time.Second}
 	s.platform.Authenticate, s.platform.Forget, s.platform.SignInEnded, s.platform.Exchange = tokens.Check, tokens.Forget, tokens.Ended, tokens
 	s.platform.SignOutsKey = cell.SignOutsKey(s.secret)
 	go s.db.Listen(kept, s.platform.Heard, s.platform.Lost)
@@ -492,7 +492,7 @@ func (s *setup) wire(cfg *rest.Config) error {
 	}
 	p.A2A = &cellapi.A2A{URL: "https://" + s.cell.Host("api"), OpenIDConfig: issuer + "/.well-known/openid-configuration"}
 	p.Catalog, p.OpenAPI = catalog.FS, api.OpenAPI
-	p.APIHost, p.DeviceDir = s.cell.Host("api"), os.Getenv("DEVICE_DIR")
+	p.APIHost, p.DeviceDir, p.CommandDir = s.cell.Host("api"), os.Getenv("DEVICE_DIR"), os.Getenv("COMMAND_DIR")
 	p.Promises, p.Notices, p.Breaches, p.Devices, p.Transcripts, p.Notes, p.Usage, p.Actions = s.db, s.db, s.db, s.db, s.db, s.db, s.db, s.db
 	p.Made = s.db
 	p.ContextIndex, p.Attachments, p.Finds, p.Lookups, p.Traffic, p.Traces, p.Figures = s.db, s.db, s.db, s.db, s.db, s.db, s.db
@@ -559,9 +559,14 @@ func (s *setup) gates(ctx context.Context) {
 			s.platform.GuestGate.Store(true)
 		}
 	}()
-	// An assistant is connected with the password each time (E-1142).
+	// An assistant is connected with the password each time (E-1142), and so
+	// is a terminal (E-1891).
 	go func() {
-		_ = cellapi.Retry(ctx, s.log, "the sign-in of assistants", func() error { return s.identity.EnsureAssistantSignIn(ctx) })
+		if cellapi.Retry(ctx, s.log, "the sign-in of assistants", func() error { return s.identity.EnsureAssistantSignIn(ctx) }) == nil {
+			_ = cellapi.Retry(ctx, s.log, "the sign-in of the terminal", func() error {
+				return s.identity.EnsureCommand(ctx, "https://"+s.cell.Host("api")+cellapi.CommandCodePath, cell.SignOutsURL(s.secret))
+			})
+		}
 	}()
 	// Whoever forgot their password gets back in from the sign-in page
 	// (E-933).

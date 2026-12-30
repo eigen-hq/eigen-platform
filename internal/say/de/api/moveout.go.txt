@@ -1,3 +1,87 @@
+Choose a place for your backups
+  Wähle einen Speicherort für deine Backups
+
+Rent the new server
+  Miete den neuen Server
+
+Empty, with Ubuntu 24.04, {#memory} GB of memory and {#disk} GB of disk. Open the same ports as on this one.
+  Leer, mit Ubuntu 24.04, {memory} GB Arbeitsspeicher und {disk} GB Festplatte. Öffne dort dieselben Ports wie auf diesem.
+
+Empty, with Ubuntu 24.04, {#memory} GB of memory and {#disk} GB of disk. Open the same ports as on this one, port 25 for outgoing mail too, and set its reverse DNS to {mailHost}.
+  Leer, mit Ubuntu 24.04, {memory} GB Arbeitsspeicher und {disk} GB Festplatte. Öffne dort dieselben Ports wie auf diesem, auch Port 25 für ausgehende Mail, und trage als Reverse DNS {mailHost} ein.
+
+Change your DNS entries
+  Ändere deine DNS-Einträge
+
+Once this server has stopped, put the new server's address in place of this one's. The page for the new server lists them too.
+  Sobald dieser Server angehalten hat, trage statt seiner Adresse die des neuen ein. Die Einträge stehen auch auf der Seite für den neuen Server.
+
+Your address {domain} moves by itself.
+  Eure Adresse {domain} zieht von selbst um.
+
+These entries of your own do not: once this server has stopped, put the new server's address in them.
+  Diese eigenen Einträge nicht: Sobald dieser Server angehalten hat, trage dort die Adresse des neuen ein.
+
+Save the page for the new server
+  Speichere die Seite für den neuen Server
+
+It has every step from here on, the command and the code. This console is away then. Whoever has the page can read all your backups.
+  Darauf steht jeder weitere Schritt mit Befehl und Code. Diese Console ist dann weg. Wer die Seite hat, kann alle eure Backups lesen.
+
+Tell your people
+  Sag deinem Team Bescheid
+
+They get a mail with the time and how long it takes.
+  Alle bekommen eine Mail mit dem Zeitpunkt und der Dauer.
+
+Start the move
+  Umzug starten
+
+The cell saves everything while people work, then shuts the apps, saves the rest and stops. Nothing is deleted.
+  Die Plattform sichert alles, während alle arbeiten, schließt dann die Apps, sichert den Rest und hält an. Gelöscht wird nichts.
+
+Start the new server
+  Starte den neuen Server
+
+It asks for the code on your page and brings everything back by itself.
+  Er fragt nach dem Code auf deiner Seite und holt alles von selbst zurück.
+
+Delete the old server
+  Lösche den alten Server
+
+Once you are sure of the new one. Until then you can go back; the page says how.
+  Sobald du dir mit dem neuen sicher bist. Bis dahin kannst du zurück; wie, steht auf der Seite.
+
+Apps, sign-in and this console are away for about {@x}.
+  Die Apps, die Anmeldung und diese Console sind etwa {x} lang nicht erreichbar.
+
+Everyone signs in as before, with the same password and phone.
+  Alle melden sich an wie bisher, mit demselben Passwort und Handy.
+
+The address {domain} stays.
+  Die Adresse {domain} bleibt.
+
+Mail to {mail} waits meanwhile and arrives on the new server by itself.
+  Mail an {mail} wartet so lange und kommt von selbst auf dem neuen Server an.
+
+Some senders wait only a day: start the new server within a day.
+  Manche Absender warten nur einen Tag: Starte den neuen Server innerhalb eines Tages.
+
+If you go back to this server later, what people did on the new one stays there.
+  Wenn du später auf diesen Server zurückgehst, bleibt dort, was auf dem neuen gemacht wurde.
+
+Each person installs theirs again on the new server
+  Jede Person installiert ihre auf dem neuen Server neu
+
+Personal assistants: {assistants}
+  Persönliche Assistenten: {assistants}
+
+each belongs to its person
+  jeder gehört seiner Person
+
+Each person sets theirs up again on the new server
+  Jede Person richtet ihren auf dem neuen Server neu ein
+
 Your backups and exports lie in storage of {name}, which ends with your plan. Set one of your own under Backups first: the final export goes there, and the new cell uses it too.
   Deine Backups und Exporte liegen bei {name}. Endet dein Tarif, sind sie weg. Wähle deshalb zuerst unter „Backups“ einen eigenen Ort: Dorthin geht der letzte Export, und auch die neue Plattform nutzt ihn.
 
@@ -104,9 +188,6 @@ Bring everything in
 In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites.
   Öffne in der neuen Console „Backups“ und dort „Plattform hierher holen“, wähle deinen Export und klicke auf „Alles hierher holen“. Klick danach auf „Einladungen senden“.
 
-Apps, sign-in and this console are away for about {@x}.
-  Die Apps, die Anmeldung und diese Console sind etwa {x} lang nicht erreichbar.
-
 Apps, sign-in and this console are away until the new cell runs.
   Die Apps, die Anmeldung und diese Console sind nicht erreichbar, bis die neue Plattform läuft.
 
@@ -119,9 +200,6 @@ Mail to {mail} waits during the move and arrives at the new cell by itself.
 
 The address {domain} stays, when the new server gets this cell's name.
   Die Adresse {domain} bleibt, wenn der neue Server den Namen dieser Plattform bekommt.
-
-The address {domain} stays.
-  Die Adresse {domain} bleibt.
 
 What people change after the final export stays behind.
   Was nach dem letzten Export noch geändert wird, kommt nicht mit.
