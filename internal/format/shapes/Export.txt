@@ -24,6 +24,7 @@ status.apps[].keys integer
 status.apps[].message string
 status.apps[].name string required
 status.apps[].phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Running|Succeeded|WaitingForApproval|WaitingForInput required
+status.apps[].seal string
 status.apps[].title string
 status.apps[].volumes array
 status.apps[].volumes[] string
