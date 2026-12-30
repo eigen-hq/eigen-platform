@@ -110,8 +110,8 @@ Protocol
 Only the new server can try it, once the platform runs there.
   Das kann nur der neue Server ausprobieren, sobald die Plattform dort läuft.
 
-I can only try it once someone here has a mail address elsewhere.
-  Prüfen kann ich das erst, wenn jemand hier eine Mailadresse bei einem anderen Anbieter hat.
+I can only try it once someone here has a working mail address elsewhere.
+  Prüfen kann ich das erst, wenn jemand hier eine funktionierende Mailadresse bei einem anderen Anbieter hat.
 
 Port 25 is open.
   Port 25 ist offen.
