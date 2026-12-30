@@ -25,8 +25,8 @@ the backup gateway restarts with the new target
   das Gateway für die Backups startet mit dem neuen Ziel neu
 
 // {when}: …
-Another cell goes on with these backups (since {@~when}). This one only reads them now, so the two never mix. End this cell if nobody needs it any more. To go on here instead, switch the other one off, stop this one with its data kept, and install it again.
-  Eine andere Plattform führt diese Backups weiter (seit {when}). Diese hier liest sie nur noch, damit sich beide nicht mischen. Wird sie nicht mehr gebraucht, beende sie. Soll es hier weitergehen, schalte die andere aus, stoppe diese mit ihren Daten und installiere sie wieder.
+Another cell goes on with these backups (since {@~when}). This one only reads them now, so the two never mix. End this cell if nobody needs it any more. To go on here instead, switch the other one off and enter this storage here again.
+  Eine andere Plattform führt diese Backups weiter (seit {when}). Diese hier liest sie nur noch, damit sich beide nicht mischen. Wird sie nicht mehr gebraucht, beende sie. Soll es hier weitergehen, schalte die andere aus und gib diesen Speicher hier noch einmal ein.
 
 first backup to the new backup target
   erstes Backup am neuen Speicherort

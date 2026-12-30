@@ -1,7 +1,7 @@
 ---
 title: "Den Speicherort für Backups festlegen"
 summary: "Wähle einen Ort außerhalb der Plattform für die Kopien deiner Apps, damit du ihre Daten wiederherstellen kannst."
-english: e8998b064cf4
+english: f79bc3b8e036
 ---
 
 Die Plattform sichert die Daten jeder App der Firma nach einem Zeitplan, aber erst, wenn du sagst, wohin: in ein Backup-Ziel, einen Ort außerhalb der Plattform. Bis dahin wird keine App gesichert, und Apps mit Daten bekommen keine neuen Versionen, weil die Plattform eine App vor jedem Update sichert. Wer eine App öffnen darf und ihre Einstellungen kannst du trotzdem ändern. Leg das Ziel also fest, bevor das Team Daten in die Apps bringt. Wie die Backups funktionieren, steht in Anleitung: Wie Backups deine Daten schützen.
@@ -63,7 +63,7 @@ Ist die Plattform verloren, stellt dein Notfallblatt sie aus dem Ziel wieder her
 
 - **Das neue Ziel hat die Prüfung nicht bestanden**: Die Plattform konnte es nicht nutzen, deshalb hat sich nichts geändert, und die Zeile darunter sagt, warum. Meist ist es ein falscher Schlüssel, ein Ordner, den es nicht gibt, ein Schlüssel, der keinen Ordner erstellen oder nur lesen darf, ein falscher Port (eine Storage Box antwortet mit eingeschaltetem SSH auf 23, sonst auf 22) oder eine Firewall. Behebe es und klicke noch einmal auf **Prüfen und verwenden**.
 - **Die letzte Prüfung hat nicht geklappt** beim genutzten Ziel, und oben auf der Seite Backups steht es auch, mit **Ziel öffnen**: Die Plattform erreicht es nicht mehr, etwa weil ein Schlüssel abgelaufen, der Bucket gelöscht oder das Ziel voll ist. Die Zeile darunter sagt, was davon es ist und was zu tun ist. Behebe es beim Ziel, die Plattform prüft innerhalb von 10 Minuten erneut.
-- Die Seite sagt, dass eine andere Plattform diese Backups weiterführt: Die Plattform läuft mit dem Notfallblatt schon auf einem anderen Server, und dieser wurde wieder eingeschaltet. Er liest die Backups nur noch, damit sich beide nicht mischen. Wird die Plattform hier nicht mehr gebraucht, beende sie (Anleitung: Die Plattform anhalten oder löschen). Soll es hier weitergehen, schalte den anderen Server aus, führe hier `sudo cell-remove --keep-data` aus und danach wieder den Installationsbefehl.
+- Die Seite sagt, dass eine andere Plattform diese Backups weiterführt: Die Plattform läuft mit dem Notfallblatt schon auf einem anderen Server, und dieser wurde wieder eingeschaltet. Er liest die Backups nur noch, damit sich beide nicht mischen. Wird die Plattform hier nicht mehr gebraucht, beende sie (Anleitung: Die Plattform anhalten oder löschen). Soll es hier weitergehen, schalte den anderen Server aus, wähle hier **Ich habe schon woanders Platz** und gib denselben Speicher noch einmal ein.
 - Eine SMB-Adresse wird abgelehnt: SMB ist über das Internet nicht sicher, deshalb nimmt die Plattform nur eine Adresse in deinem privaten Netz an.
 
 ## Details

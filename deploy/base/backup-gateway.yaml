@@ -116,31 +116,43 @@ data:
     fi
     printf '{"type":"combine","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$(quote "postgres=$crypt:postgres") $(quote "bucket=$crypt:bucket")")" "$secret"
   # Says whether this cell holds its folder of the target: "ours" or "other"
-  # (E-1785). The file "apps/.holder" there names the cell that does, by a mark of
-  # its gateway key, which every installation makes anew and only its kept
+  # (E-1785). The file "apps/.holder" there names the cell that does, by a mark
+  # of its gateway key, which every installation makes anew and only its kept
   # data brings back. Without the file the folder is free. "hold take" makes
   # it this cell's: the installer does, for a new cell and for one brought
-  # back. One look a minute serves all keys, as a storage takes few sessions.
+  # back. One look a minute serves all keys, as a storage takes few sessions;
+  # while the target does not say, what it said last counts. HOLD_ROOT asks
+  # about another folder.
   hold: |
     #!/bin/sh
     set -eu
+    export RCLONE_CONFIG_TARGET_NO_CHECK_BUCKET=true # a key that may make no bucket is enough
     mine=$(printf 'holder:%s' "$(cat /target/gatewayKey)" | sha256sum | cut -c1-16)
-    at="target:$(cat /target/root)/apps/.holder"
-    quick="--contimeout 15s --timeout 30s --retries 1 --low-level-retries 2"
-    exec 9>/tmp/holder.lock
-    flock 9
+    at="target:${HOLD_ROOT:-$(cat /target/root)}/apps/.holder"
+    seen=/tmp/holder
+    [ -z "${HOLD_ROOT:-}" ] || { seen=/tmp/holder-elsewhere; rm -f "$seen"; }
+    look() { timeout 30 rclone "$@" --contimeout 10s --timeout 15s --retries 1 --low-level-retries 2; }
+    exec 9>"$seen.lock"
+    locked=1
+    timeout 40 flock 9 || locked=""
     if [ "${1:-}" = take ]; then
-      printf '%s %s\n' "$mine" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | rclone rcat $quick "$at"
-      rm -f /tmp/holder
+      printf '%s %s\n' "$mine" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | look rcat "$at"
+      rm -f "$seen"
     fi
-    if [ -z "$(find /tmp/holder -mmin -1 2>/dev/null)" ]; then
-      rclone cat $quick "$at" >/tmp/holder.new 2>/tmp/holder.why || case $? in
-        3 | 4) : >/tmp/holder.new ;; # it is not there
-        *) tail -n 1 /tmp/holder.why >&2; exit 1 ;;
-      esac
-      mv /tmp/holder.new /tmp/holder
+    if [ -n "$locked" ] && [ -z "$(find "$seen" -mmin -1 2>/dev/null)" ]; then
+      for try in 1 2 3; do
+        rc=0
+        says=$(look cat "$at" 2>"$seen.why") || rc=$?
+        case $rc in
+          0) echo "$says" >"$seen"; break ;;
+          3 | 4) echo >"$seen"; break ;; # it is not there
+        esac
+        if [ -e "$seen" ]; then touch "$seen"; break; fi
+        [ "$try" = 3 ] || sleep 3
+      done
     fi
-    who=$(cut -d ' ' -f 1 /tmp/holder)
+    [ -e "$seen" ] || { tail -n 1 "$seen.why" >&2 || :; exit 1; }
+    who=$(cut -d ' ' -f 1 "$seen")
     if [ -z "$who" ] || [ "$who" = "$mine" ]; then echo ours; else echo other; fi
   # A signed request through the S3 server, its auth proxy and its file
   # layer, as a backup makes them: what hangs there answers no backup either.

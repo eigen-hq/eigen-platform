@@ -12,6 +12,8 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/yaml"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Another cell's backups in a folder are seen by the real rclone, in what the
@@ -128,8 +130,32 @@ func TestLiveAnotherCellsBackups(t *testing.T) {
 			if hold("gk-new", "take") != "ours" || hold("gk-old", "") != "other" || !strings.HasPrefix(looks("gk-old"), folderHeld+" 20") || looks("gk-new") != "" {
 				t.Error("the folder is not the new cell's")
 			}
-			if looks("gk-old", "TAKE=true") != "" || hold("gk-old", "") != "ours" || hold("gk-new", "") != "other" {
+			if looks("gk-old", "TAKE=true") != folderTook || looks("gk-old", "TAKE=true") != "" || hold("gk-old", "") != "ours" || hold("gk-new", "") != "other" {
 				t.Error("a person cannot give the folder back to the old cell")
+			}
+			// While the storage does not say, what it said last counts; with nothing
+			// said yet, nobody writes.
+			put("/target/away.conf", "[target]\ntype = webdav\nurl = http://127.0.0.1:9\n")
+			in("", "touch -d '2026-01-01 00:00' /tmp/holder")
+			if got := strings.TrimSpace(in("", "sh /proxy/hold", "RCLONE_CONFIG=/target/away.conf")); got != "other" {
+				t.Errorf("a storage that is away for a moment: %q", got)
+			}
+			if got := in("", "rm /tmp/holder; sh /proxy/hold 2>/dev/null || echo unknown", "RCLONE_CONFIG=/target/away.conf"); got != "unknown\n" {
+				t.Errorf("a storage that never said: %q", got)
+			}
+			// A copy leaves out who holds the folder, and ends once a cell goes on in it.
+			put("/place/rclone.conf", "[target]\ntype = alias\nremote = /tmp/place-"+kind+"\n")
+			copies := func() string {
+				t.Helper()
+				return in("", "("+strings.ReplaceAll(placeScript, "/dev/termination-log", "/tmp/says")+") >/tmp/copy.log 2>&1 && echo copied || tail -n 1 /tmp/copy.log",
+					"ROOT="+root, "PLACE_ROOT=there", "REMOVED=there.removed", "DAY=2026-12-30", "CUT=2026-12-01", "MARK=0123456789abcdef")
+			}
+			if got := copies(); got != "copied\n" || in("", "ls -A /tmp/place-"+kind+"/there/apps") != "cell-db\n" {
+				t.Errorf("the copy: %q, it holds %q", got, in("", "ls -A /tmp/place-"+kind+"/there/apps"))
+			}
+			put("/tmp/place-"+kind+"/there/apps/.holder", "fedcba9876543210 2026-12-30T10:00:00Z\n")
+			if got := copies(); !strings.Contains(got, "another cell goes on") || strings.Contains(cell.StorageCause(got), "I cannot place") {
+				t.Errorf("a copy over a cell that goes on there: %q", got)
 			}
 			put("/target/gatewayKey", "gk")
 			in("", `rclone purge "target:$ROOT/beta-4f2a9c"`, "ROOT="+root, "RCLONE_CONFIG=/target/rclone.conf")

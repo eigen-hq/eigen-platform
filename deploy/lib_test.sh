@@ -2272,6 +2272,9 @@ unset -f kubectl
 
 # cell-remove (E-615): what of the cell is still on a machine.
 source "$here/remove.sh"
+# Where people look for their backups once the cell is gone (E-1860).
+check "the place of the backups names the storage and the folder" "https://s3.example/acme/cell" \
+  "$(remove_secret() { case $2 in root) printf acme/cell ;; *) printf '[target]\ntype = s3\nendpoint = https://s3.example\n' ;; esac; }; remove_where)"
 r=$tmp/machine
 mkdir -p "$r/etc/cell" "$r/usr/local/sbin" "$r/etc/systemd/system" "$r/var/lib/longhorn/replicas" "$r/etc/iscsi" "$r/usr/local/bin" "$r/etc/apparmor.d/disable"
 touch "$r/etc/cell/install.env" "$r/usr/local/sbin/cell-watchdog" "$r/etc/systemd/system/cell-watchdog.timer" "$r/var/log-not-ours"
@@ -2361,7 +2364,6 @@ wiped() { # <what the address answers> <folder whose deletion fails> <where the 
     remove_kube() {
       case $* in
         *readyz*) echo ok ;;
-        *"/proxy/hold") echo "${HOLDS:-ours}" ;;
         *cell-names-address*) echo "$taken" ;;
         *cell-config*) echo '{"publicAddress":"192.0.2.1"}' ;;
         *exec*) cat >/dev/null; printf 'example.org-2026-12-01-1200/\nexample.org-1/\nexample.org-shop-2026-12-01-1200/\nmy.example.org-2026-12-01-1200/\nother.org-2026-12-01-1200/\n' ;;
@@ -2370,6 +2372,7 @@ wiped() { # <what the address answers> <folder whose deletion fails> <where the 
       esac
     }
     remove_secret() { case $2 in root) echo cells/example.org ;; "${UNREAD:-}") return 1 ;; *) printf '[target]\ntype = s3\n' ;; esac; }
+    remove_holds() { cat >/dev/null; case $1 in disk/*) echo "${COPY_HOLDS-ours}" ;; *) echo "${HOLDS-ours}" ;; esac; }
     remove_wipe() { cat >/dev/null; echo "$1" >&3; [ "$1" != "$fails_at" ] || { echo "locked" >&2; return 1; }; }
     remove_backups 3>&1 || echo "$REMOVE_CODE"
   ) | xargs
@@ -2380,6 +2383,9 @@ check "a storage that refuses ends it there, and the cell goes on" "target:cells
 check "a cell that runs elsewhere keeps its backups" "restored elsewhere" "$(wiped ok)"
 check "also while that one does not answer" "elsewhere|elsewhere" "$(wiped "" "" 198.51.100.7)|$(wiped "" "" 192.0.2.1 2026-12-26)"
 check "and while that one is off: the folder says whose it is" "restored elsewhere" "$(HOLDS=other wiped "")"
+check "a storage that does not say whose they are deletes nothing" "restored storage" "$(HOLDS='' wiped "")"
+check "a copy another cell came back from stays" "target:cells/exports/example.org-2026-12-01-1200" "$(COPY_HOLDS=other wiped "" | tr ' ' '\n' | tail -n 1)"
+check "and one that does not say so ends it there" "restored storage" "$(COPY_HOLDS='' wiped "" | tr ' ' '\n' | tail -n 2 | xargs)"
 check "behind a proxy it is this cell that answers, until it stands still" "target:cells/example.org/apps" "$(wiped proxy "" 198.51.100.7 | cut -d' ' -f1)"
 check "a target that cannot be read is not one without backups" stuck "$(UNREAD=rclone.conf wiped "")"
 unset -f wiped

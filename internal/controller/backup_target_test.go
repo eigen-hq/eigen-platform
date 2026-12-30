@@ -405,8 +405,9 @@ func TestAnotherCellHoldsTheFolder(t *testing.T) {
 		for _, e := range job.Spec.Template.Spec.Containers[0].Env {
 			env[e.Name] = e.Value
 		}
-		if h := sha256.Sum256([]byte("holder:gk")); env["MARK"] != hex.EncodeToString(h[:])[:16] || env["TAKE"] != "" {
-			t.Fatalf("the hourly look takes the folder, or by another mark than the gateway's: %v", env)
+		h := sha256.Sum256([]byte("holder:gk"))
+		if mark := hex.EncodeToString(h[:])[:16]; env["MARK"] != mark || env["OBJECT"] != "."+recheckJobName+"-"+mark || (env["TAKE"] != "") != (target.Annotations[annotationTakes] != "") {
+			t.Fatalf("the hourly look takes the folder unasked, or by another mark than the gateway's: %v", env)
 		}
 		finishJob(t, c, recheckJobName, true, says)
 		var err error
@@ -417,17 +418,76 @@ func TestAnotherCellHoldsTheFolder(t *testing.T) {
 		if err := c.Get(ctx, system(backupGateway), &gw); err != nil {
 			t.Fatal(err)
 		}
-		return *last, gw.Spec.Template.Annotations[annotationTarget]
+		return *last, gw.Spec.Template.Annotations[annotationFolder]
 	}
 	if ch, gw := look(""); ch.State != cell.CheckPassed || gw != "" {
 		t.Errorf("its own folder: %+v, gateway %q", ch, gw)
 	}
 	ch, other := look("held 2026-12-05T11:30:00Z\n")
-	if ch.State != cell.CheckFailed || !strings.Contains(ch.Message, "since 2026-12-05 11:30 UTC") || other == "" {
+	if ch.State != cell.CheckFailed || !strings.Contains(ch.Message, "since 2026-12-05 11:30 UTC") || !strings.HasPrefix(other, folderOthers) {
 		t.Errorf("another cell's: %+v, gateway %q", ch, other)
 	}
 	if ch, gw := look(""); ch.State != cell.CheckPassed || gw == "" || gw == other {
 		t.Errorf("its own again: %+v, gateway %q, before %q", ch, gw, other)
+	}
+	// Where the installer could not take the folder, the next look does, once.
+	if _, other = look("held 2026-12-05T11:30:00Z\n"); !strings.HasPrefix(other, folderOthers) {
+		t.Fatalf("gateway %q", other)
+	}
+	last.State = cell.CheckPassed
+	target.Annotations = map[string]string{annotationTakes: "true"}
+	if err := c.Update(ctx, target); err != nil {
+		t.Fatal(err)
+	}
+	if ch, gw := look(folderTook + "\n"); ch.State != cell.CheckPassed || strings.HasPrefix(gw, folderOthers) || target.Annotations[annotationTakes] != "" {
+		t.Errorf("taken for the installer: %+v, gateway %q, %v", ch, gw, target.Annotations)
+	}
+}
+
+// Who sets the target again on the cell that only reads takes the folder back:
+// it is in use once the gateway writes again (E-1785).
+func TestTheSameTargetAgainTakesTheFolder(t *testing.T) {
+	ctx := context.Background()
+	q := cell.TargetRequest{Type: "s3", Endpoint: "https://s3.example.com", Region: "eu", Bucket: "bkt", AccessKey: "AKID", SecretKey: "s3cr3t"}
+	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
+		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "prefix": []byte("acme"), "rclone.conf": []byte(q.Conf()), "root": []byte("bkt/acme")}}
+	req := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetRequest, UID: "req-1"},
+		Data: map[string][]byte{"requester": []byte("ann"), "requestedAt": []byte("2026-12-30T10:00:00Z"), "endpoint": []byte(q.Endpoint), "region": []byte(q.Region), "bucket": []byte(q.Bucket), "accessKey": []byte(q.AccessKey), "secretKey": []byte(q.SecretKey)}}
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(target, req,
+		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: backupGateway}}).Build()
+	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return time.Date(2026, 12, 30, 10, 0, 30, 0, time.UTC) }}
+	step := func() *cell.BackupCheck {
+		t.Helper()
+		ch, _, err := r.check(ctx, target, req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ch
+	}
+	step()
+	finishCheck(t, c, true, folderTook+"\n")
+	for range 2 {
+		if ch := step(); ch.State != cell.CheckRunning {
+			t.Fatalf("in use before the gateway writes again: %+v", ch)
+		}
+	}
+	rollOut(t, c)
+	if ch := step(); ch.State != cell.CheckPassed {
+		t.Errorf("after the gateway started anew: %+v", ch)
+	}
+}
+
+// The archive to go on from is the one written to last: a cell that took its
+// folder back goes on with an older one than the cell in between (E-1785).
+func TestLastWrittenArchive(t *testing.T) {
+	at := func(h int) time.Time { return time.Date(2026, 12, 5, h, 0, 0, 0, time.UTC) }
+	old, between := "crypt-20260101t000000", "crypt-20261201t000000"
+	objs := []s3.Object{{Key: old + "/base/1/backup.info", Changed: at(1)}, {Key: between + "/base/2/backup.info", Changed: at(5)}, {Key: old + "/wals/9.gz", Changed: at(9)}}
+	if got := lastWritten([]string{between, old}, objs); got[0] != old {
+		t.Errorf("goes on from %v", got)
+	}
+	if got := lastWritten([]string{old, between}, nil); got[0] != between {
+		t.Errorf("without times, from %v", got)
 	}
 }
 

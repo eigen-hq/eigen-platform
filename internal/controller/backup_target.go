@@ -61,11 +61,21 @@ const (
 	// folderHeld is what it says, with the time since, when another cell took
 	// the folder over (E-1785).
 	folderHeld = "held"
+	// folderTook is what it says when it took the folder from another cell.
+	folderTook = "took"
 )
 
 // annotationTarget on the gateway's pod template restarts it with a new
 // target: rclone reads its configuration only at start.
 var annotationTarget = cellv1.GroupVersion.Group + "/backup-target"
+
+// annotationFolder there restarts it when the folder changed hands: it keeps
+// what it opened before. annotationTakes on the target's Secret asks the
+// hourly check to take the folder, where the installer could not (E-1785).
+var (
+	annotationFolder = cellv1.GroupVersion.Group + "/backup-folder"
+	annotationTakes  = cellv1.GroupVersion.Group + "/takes-folder"
+)
 
 // BackupTargetReconciler sets the target an admin asked for through the
 // API (Secret cell.BackupTargetRequest) once a Job could write to it and
@@ -431,6 +441,15 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	}
 	switched := string(target.Data["rclone.conf"]) == conf && string(target.Data["root"]) == root &&
 		bytes.Equal(target.Data["knownHosts"], known) && bytes.Equal(target.Data["privateKey"], key)
+	if switched && strings.TrimSpace(out) == folderTook {
+		ok, err := r.fence(ctx, "", job)
+		if err != nil {
+			return nil, false, err
+		}
+		if !ok {
+			return waiting("the backup gateway restarts with the new target")
+		}
+	}
 	if l.switching != uid && (!switched || l.switching != "") {
 		live, err := liveUsers(ctx, r.Reader, l)
 		if err != nil {
@@ -494,10 +513,11 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 		if err != nil {
 			return nil, false, err
 		}
-		if ok, err := r.gatewayRolledOut(ctx, sum); err != nil || !ok {
-			if err != nil {
-				return nil, false, err
-			}
+		ok, err := r.gatewayRolledOut(ctx, sum)
+		if err != nil {
+			return nil, false, err
+		}
+		if !ok {
 			return waiting("the backup gateway restarts with the new target")
 		}
 		// The first backups go in before the lock opens; they wait for it.
@@ -524,6 +544,7 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 	if !t.Configured {
 		return nil, 0, r.deleteJob(ctx, recheckJobName)
 	}
+	takes := target.Annotations[annotationTakes] != ""
 	now := r.now().UTC().Truncate(time.Millisecond)
 	every, run := recheckEvery, "first"
 	if last != nil && last.Target == t.Where {
@@ -534,14 +555,14 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 		if last.State == cell.CheckFailed || waits {
 			every = recheckAgain
 		}
-		if wait := every - now.Sub(last.At); wait > 0 {
+		if wait := every - now.Sub(last.At); wait > 0 && (!takes || last.State == cell.CheckFailed) {
 			return last, min(wait, recheckAgain), nil
 		}
 		// One run per check before: a retry finds its Job.
 		run = strconv.FormatInt(last.At.UnixMilli(), 10)
 	}
 	job := checkJob(recheckJobName, cell.BackupTargetSecret, r.RcloneImage, string(target.Data["root"]))
-	holdFolder(job, target, false)
+	holdFolder(job, target, takes)
 	if ok, err := ensureChild(ctx, r, job, run); err != nil || !ok {
 		return last, 5 * time.Second, err
 	}
@@ -553,8 +574,20 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 	says := strings.Fields(out)
 	held := err == nil && len(says) > 1 && says[0] == folderHeld
 	if err == nil {
-		if err := r.fence(ctx, target, held); err != nil {
-			return last, 0, err
+		by := ""
+		if held {
+			by = says[1]
+		}
+		if held || r.fenced(ctx) || slices.Contains(says, folderTook) {
+			if _, err := r.fence(ctx, by, job); err != nil {
+				return last, 0, err
+			}
+		}
+		if takes {
+			delete(target.Annotations, annotationTakes)
+			if err := r.Update(ctx, target); err != nil {
+				return last, 0, err
+			}
 		}
 	}
 	if err != nil {
@@ -574,24 +607,40 @@ func heldBy(since string) string {
 		when = at.UTC().Format(cell.Stamp)
 	}
 	return fmt.Sprintf("Another cell goes on with these backups (since %s). This one only reads them now, so the two never mix. "+
-		"End this cell if nobody needs it any more. To go on here instead, switch the other one off, stop this one with its data kept, and install it again.", when)
+		"End this cell if nobody needs it any more. To go on here instead, switch the other one off and enter this storage here again.", when)
 }
 
-// fence restarts the gateway when the folder changed hands: until then it
-// writes, or only reads, as it found the folder when it opened it.
-func (r *BackupTargetReconciler) fence(ctx context.Context, target *corev1.Secret, held bool) error {
-	free := gatewayFiles(target.Data)
-	other := free + "\n#" // any other text will do: it starts anew once
-	if held {
-		_, err := r.restartGateway(ctx, other)
-		return err
-	}
+// folderOthers is how annotationFolder begins while another cell holds it.
+const folderOthers = "another cell's since "
+
+// fence starts the gateway anew once the folder changed hands: until then it
+// writes, or only reads, as it found the folder when it opened it. since is
+// when another cell took it, empty for this one's own. done: it runs so.
+func (r *BackupTargetReconciler) fence(ctx context.Context, since string, look *batchv1.Job) (done bool, err error) {
 	var gw appsv1.Deployment
-	if err := r.Get(ctx, system(backupGateway), &gw); err != nil || gw.Spec.Template.Annotations[annotationTarget] != targetSum(other) {
-		return client.IgnoreNotFound(err)
+	if err := r.Reader.Get(ctx, system(backupGateway), &gw); err != nil {
+		return false, err
 	}
-	_, err := r.restartGateway(ctx, free)
-	return err
+	// The look's own time: the same one asks once.
+	says := "ours since " + look.CreationTimestamp.UTC().Format(time.RFC3339)
+	if since != "" {
+		says = folderOthers + since
+	}
+	if gw.Spec.Template.Annotations[annotationFolder] == says {
+		return rolledOut(&gw), nil
+	}
+	patch := client.MergeFrom(gw.DeepCopy())
+	if gw.Spec.Template.Annotations == nil {
+		gw.Spec.Template.Annotations = map[string]string{}
+	}
+	gw.Spec.Template.Annotations[annotationFolder] = says
+	return false, r.Patch(ctx, &gw, patch)
+}
+
+// fenced tells whether the gateway started with another cell's folder.
+func (r *BackupTargetReconciler) fenced(ctx context.Context) bool {
+	var gw appsv1.Deployment
+	return r.Get(ctx, system(backupGateway), &gw) == nil && strings.HasPrefix(gw.Spec.Template.Annotations[annotationFolder], folderOthers)
 }
 
 // waitsForTarget tells whether a database paused its archive after the last
@@ -696,11 +745,6 @@ func gatewayFiles(target map[string][]byte) string {
 	return files
 }
 
-func targetSum(files string) string {
-	h := sha256.Sum256([]byte(files))
-	return hex.EncodeToString(h[:])[:16]
-}
-
 // restartGateway rolls the gateway when its target changed and returns
 // the target's hash, which the new pods carry.
 func (r *BackupTargetReconciler) restartGateway(ctx context.Context, target string) (string, error) {
@@ -708,7 +752,8 @@ func (r *BackupTargetReconciler) restartGateway(ctx context.Context, target stri
 	if err := r.Get(ctx, system(backupGateway), &gw); err != nil {
 		return "", err
 	}
-	sum := targetSum(target)
+	h := sha256.Sum256([]byte(target))
+	sum := hex.EncodeToString(h[:])[:16]
 	if gw.Spec.Template.Annotations[annotationTarget] == sum {
 		return sum, nil
 	}
@@ -753,10 +798,11 @@ rclone deletefile "target:$ROOT/$OBJECT"
 # One cell writes to a folder (E-1785): the file "apps/.holder" names it.
 hold() {
   [ -n "${MARK:-}" ] || return 0
-  held=$(rclone cat "target:$ROOT/apps/.holder" 2>/dev/null) || case $? in 3 | 4) held="" ;; *) exit 1 ;; esac
+  held=$(rclone cat "target:$ROOT/apps/.holder") || case $? in 3 | 4) held="" ;; *) exit 1 ;; esac
   if [ "${held%% *}" = "$MARK" ]; then return 0; fi
   if [ -n "$held" ] && [ -z "${TAKE:-}" ]; then echo "` + folderHeld + ` ${held#* }" > /dev/termination-log; exit 0; fi
   echo "$MARK $(date -u +%Y-%m-%dT%H:%M:%SZ)" | rclone rcat "target:$ROOT/apps/.holder"
+  if [ -n "$held" ]; then echo ` + folderTook + ` > /dev/termination-log; fi
 }
 [ -f /own/password ] || { hold; exit 0; }
 taken() { echo ` + folderTaken + ` > /dev/termination-log; exit 0; }
@@ -839,12 +885,25 @@ func lookForOthers(job *batchv1.Job, isCopy bool) {
 // same mark as the gateway's script "hold". take: it takes the folder over, as
 // a person asked for it.
 func holdFolder(job *batchv1.Job, target *corev1.Secret, take bool) {
-	h := sha256.Sum256([]byte("holder:" + string(target.Data["gatewayKey"])))
+	mark := folderMark(target)
 	c := &job.Spec.Template.Spec.Containers[0]
-	c.Env = append(c.Env, corev1.EnvVar{Name: "MARK", Value: hex.EncodeToString(h[:])[:16]})
+	for i := range c.Env {
+		// Two cells may look at the same time: each with an object of its own.
+		if c.Env[i].Name == "OBJECT" {
+			c.Env[i].Value += "-" + mark
+		}
+	}
+	c.Env = append(c.Env, corev1.EnvVar{Name: "MARK", Value: mark})
 	if take {
 		c.Env = append(c.Env, corev1.EnvVar{Name: "TAKE", Value: "true"})
 	}
+}
+
+// folderMark is how a cell names itself in a folder it holds: a mark of its
+// gateway key, as the gateway's script "hold" makes it.
+func folderMark(target *corev1.Secret) string {
+	h := sha256.Sum256([]byte("holder:" + string(target.Data["gatewayKey"])))
+	return hex.EncodeToString(h[:])[:16]
 }
 
 // makeBucket has the check make the bucket the cell named itself (E-1327), in

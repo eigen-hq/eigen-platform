@@ -187,27 +187,6 @@ Take the machine {name} out of the cell
 What runs on it moves to the other machines first. After that nothing of the cell is on it.
   Was darauf läuft, zieht zuerst auf die anderen Server um. Danach liegt darauf nichts mehr von euch.
 
-Stop the whole cell, for everyone
-  Die ganze Plattform anhalten, für alle
-
-Every app, the sign-in and the mail stop. Nothing is lost: the data stays on the server.
-  Alle Apps, die Anmeldung und die Mails hören auf. Verloren geht nichts: Die Daten bleiben auf dem Server.
-
-Delete the whole cell from its servers
-  Die ganze Plattform von ihren Servern löschen
-
-Lost for good: all data on the servers, and what people did since the last backup. The backups stay.
-  Unwiederbringlich weg: alle Daten auf den Servern und alles, was seit dem letzten Backup dazukam. Die Backups bleiben.
-
-Delete the whole cell and everything in it, for good
-  Die ganze Plattform mit allem darin löschen, für immer
-
-Lost for good: every app with its files, all accounts and all mail.
-  Unwiederbringlich weg: jede App mit ihren Dateien, alle Konten und alle Mails.
-
-Lost for good: every app with its files, all accounts, all mail, and every backup and export.
-  Unwiederbringlich weg: jede App mit ihren Dateien, alle Konten, alle Mails und jedes Backup und jeder Export.
-
 Give up the machine {name} for good
   Den Server {name} endgültig aufgeben
 
@@ -361,3 +340,30 @@ Count what AI costs in {currency} instead of {currency2}
 
 The limit of {amount} a month becomes {amount2}.
   Das Limit ist dann {amount2} im Monat statt {amount}.
+
+Stop the whole cell, for everyone
+  Die ganze Plattform anhalten, für alle
+
+Every app, the sign-in and the mail stop. Nothing is lost: the data stays on the server.
+  Alle Apps, die Anmeldung und die Mails hören auf. Verloren geht nichts: Die Daten bleiben auf dem Server.
+
+Delete the whole cell from its servers, without the key to its backups
+  Die ganze Plattform von ihren Servern löschen, ohne den Schlüssel zu ihren Backups
+
+Lost for good: all data on the servers. The backups stay, but nobody can ever open them: nobody has the current emergency sheet, and their key goes with the cell.
+  Endgültig weg: alle Daten auf den Servern. Die Backups bleiben, aber niemand kann sie je wieder öffnen: Niemand hat das aktuelle Notfallblatt, und ihr Schlüssel verschwindet mit der Plattform.
+
+Delete the whole cell from its servers
+  Die ganze Plattform von ihren Servern löschen
+
+Lost for good: all data on the servers, and what people did since the last backup. The backups stay.
+  Unwiederbringlich weg: alle Daten auf den Servern und alles, was seit dem letzten Backup dazukam. Die Backups bleiben.
+
+Delete the whole cell and everything in it, for good
+  Die ganze Plattform mit allem darin löschen, für immer
+
+Lost for good: every app with its files, all accounts and all mail.
+  Unwiederbringlich weg: jede App mit ihren Dateien, alle Konten und alle Mails.
+
+Lost for good: every app with its files, all accounts, all mail, and every backup and export.
+  Unwiederbringlich weg: jede App mit ihren Dateien, alle Konten, alle Mails und jedes Backup und jeder Export.
