@@ -11,10 +11,11 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/format"
 )
 
-// Exported tells whether an export takes app in: the company's apps, not
-// a person's own (E-189), a copy or a restore test's copy (E-318).
+// Exported tells whether an export takes app in: the company's apps and
+// people's assistants, sealed (E-1669), not what a person tries alone (E-189),
+// a copy or a restore test's copy (E-318).
 func Exported(app *cellv1.App) bool {
-	return app.Spec.Owner == "" && app.Spec.CopyOf == nil && app.DeletionTimestamp.IsZero()
+	return !app.Spec.OwnTrial() && app.Spec.CopyOf == nil && app.DeletionTimestamp.IsZero()
 }
 
 // ExportIndex is export.json, the last file an export writes: what it

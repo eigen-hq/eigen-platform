@@ -4,6 +4,7 @@
   // proof that nothing of the cell is left (E-615). What the cell can do
   // it does here (the export); what happens outside it (a DNS record, the
   // new server, a command on each machine) the step names with what to type.
+  import { backedUp } from "./backups";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { bytes as big } from "../../lib/change";
@@ -91,7 +92,7 @@
 
   const hours = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
   const icons: Record<string, IconName> = { here: "out", dns: "globe", new: "server", machines: "server", host: "out" };
-  const shown = $derived(apps.filter((a) => !a.owner && !a.copyOf).map((a) => ({ title: a.title || a.name, mark: mark(logoKeys(a)) })));
+  const shown = $derived(apps.filter(backedUp).map((a) => ({ title: a.title || a.name, mark: mark(logoKeys(a)) })));
 </script>
 
 {#if failed}<Failure error={failed} doing="working out the plan" onretry={load} />{/if}

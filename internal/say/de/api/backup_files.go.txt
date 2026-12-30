@@ -1,3 +1,9 @@
+{name} is {owner}'s own assistant, so nobody looks into its files.
+  {name} ist der persönliche Assistent von {owner}, deshalb sieht niemand in seine Dateien.
+
+Restore all of it instead.
+  Stelle ihn stattdessen ganz wieder her.
+
 So nothing can come back from it.
   Daraus lässt sich also nichts wiederherstellen.
 

@@ -248,6 +248,65 @@ holds_sealed() { [ "$(keeps sealed)" = "$sealed" ] && [ "$(bucket sealed bucket)
 # first signs people in itself, before the second stands the cell's sign-in.
 opens() { person open "insights.$domain/login" umami.auth && person open "sealed.$domain/" open; }
 
+# The person's own assistant (E-1669), for the test an app that only keeps
+# what it was told. Nobody signs it in, so it rests, as one does that just
+# moved: it takes its data all the same.
+own_new() {
+  own=assistant-$(field name <"$work/person.json")
+  own_image=mariadb@$(sed -n 's/.*"12.3.4": //p' "$root/test/sealed.yaml")
+  kc create -f - >/dev/null <<YAML || fail "the assistant could not be made"
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata: {name: $own}
+spec:
+  title: Mika
+  version: "12.3.4"
+  owner: ${own#assistant-}
+  assistant: {}
+  digests: {"12.3.4": "${own_image#*@}"}
+  source: {image: {repository: mariadb, command: [sleep, infinity]}}
+  needs:
+    volumes: [{name: data, size: 1Gi, mountPath: /opt/data}]
+    credentials: [{name: CELL_SIGNIN, description: Its sign-in as its person}]
+  access: {subdomain: $own, port: 8080, auth: {mode: proxy}}
+YAML
+  within 10 "the assistant has no volume" own_files true
+  own_says=told-to-mika-alone-$(rand)
+  own_files "mkdir -p /opt/data/chats && echo $own_says >/opt/data/chats/$own_says.md && chmod 600 /opt/data/chats/$own_says.md" || fail "the assistant could not be told anything"
+}
+# own_files <command> runs it beside the assistant's files.
+own_files() {
+  local claim
+  claim=$(kc -n "app-$own" get pvc -o jsonpath='{.items[0].metadata.name}') && [ -n "$claim" ] || return 1
+  kc -n "app-$own" delete pod look --ignore-not-found --wait >/dev/null 2>&1 || true
+  kc -n "app-$own" create -f - >/dev/null <<YAML || return 1
+apiVersion: v1
+kind: Pod
+metadata: {name: look}
+spec:
+  restartPolicy: Never
+  securityContext: {runAsNonRoot: true, runAsUser: 10000, fsGroup: 10000, seccompProfile: {type: RuntimeDefault}}
+  volumes: [{name: data, persistentVolumeClaim: {claimName: $claim}}]
+  containers:
+    - name: look
+      image: $own_image
+      command: [sh, -c, "$1"]
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      volumeMounts: [{name: data, mountPath: /opt/data}]
+YAML
+  kc -n "app-$own" wait --for=jsonpath='{.status.phase}'=Succeeded pod/look --timeout=120s >/dev/null || return 1
+  kc -n "app-$own" logs look
+  kc -n "app-$own" delete pod look --wait >/dev/null
+}
+# holds_own: the assistant knows what it was told, and nobody else can read it.
+# Its group may: a pod that mounts a volume gives its group each file on it.
+holds_own() {
+  local found
+  found=$(own_files "cat /opt/data/chats/$own_says.md && stat -c %a /opt/data/chats/$own_says.md")
+  echo "its files say: $found"
+  [[ $found == "$own_says"$'\n'6?0 ]]
+}
+
 # A power cut is every program of the cell killed at once and its mounts gone:
 # a machine that went off for real would take the test along.
 power_cut() {

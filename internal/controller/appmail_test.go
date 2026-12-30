@@ -505,3 +505,19 @@ func TestDayCron(t *testing.T) {
 		}
 	}
 }
+
+// A cell without a mail server has assistants too, which mail their person at
+// the address of their account, and nobody where there is none (E-1669).
+func TestPersonWithoutMailServer(t *testing.T) {
+	c := fakeClient(&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ConfigName}, Data: map[string]string{"domain": "cell.example.com"}})
+	r := &AppReconciler{Client: c, calm: &calm{}, People: fakePeople{{Username: "ada", Email: "ada@example.org"}, {Username: "bob"}}}
+	for who, want := range map[string]string{"ada": "ada@example.org", "bob": ""} {
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-" + who}, Spec: cellv1.AppSpec{Owner: who, Assistant: &cellv1.AssistantSettings{}}}
+		if a, err := r.assistantData(t.Context(), app, cell.Config{Domain: "cell.example.com"}); err != nil || a["person"] != want {
+			t.Errorf("%s: %v %v", who, a, err)
+		}
+		if p, err := r.personOf(t.Context(), app, ""); err != nil || p.reads != (want != "") {
+			t.Errorf("%s reads mail: %+v %v", who, p, err)
+		}
+	}
+}

@@ -1134,16 +1134,24 @@ func (s *Server) endExport(ctx context.Context, st *s3.Client, ex *cellv1.Export
 	if err != nil {
 		return err
 	}
-	have := map[string]bool{}
+	have, files := map[string]bool{}, map[string]int64{}
 	for _, o := range objects {
 		have[o.Key] = true
+		if parts := strings.SplitN(o.Key, "/", 4); len(parts) == 4 && parts[2] == "files" {
+			files[parts[1]]++
+		}
 	}
 	var failed []string
 	apps := slices.Clone(ex.Status.Apps)
 	for i, a := range apps {
 		if a.Phase == cellv1.RunCompleted {
+			// The names in a sealed part are encrypted too: it has to hold as
+			// many files as were copied, and each volume's owners beside them.
+			if a.Seal != "" && files[a.Name] < a.Files+int64(len(a.Volumes)) {
+				apps[i].Phase, apps[i].Message = cellv1.RunFailed, "not all of its files are in the backup target"
+			}
 			for _, v := range a.Volumes {
-				if !have["apps/"+a.Name+"/files/"+v+".owners"] {
+				if a.Seal == "" && !have["apps/"+a.Name+"/files/"+v+".owners"] {
 					apps[i].Phase, apps[i].Message = cellv1.RunFailed, "volume "+v+" is not in the backup target"
 				}
 			}
@@ -1188,6 +1196,11 @@ func (s *Server) endExport(ctx context.Context, st *s3.Client, ex *cellv1.Export
 	})
 }
 
+// assistantsLeft is what does not go along of people's assistants, with an
+// export or a move from the backups (E-1669).
+var assistantsLeft = cellv1.ExportLeft{What: "The sign-ins of people's assistants", Why: "each works as its person, and what it signed in to, connected or installed on its computer stays here with that",
+	Todo: "On the new cell, each person signs it in again under Your assistant and connects their tools once more. It still knows every conversation and all it learned"}
+
 // exportLeft is what did not move, with what to do: worked out from the
 // cell, not a fixed list.
 func (s *Server) exportLeft(ctx context.Context) ([]cellv1.ExportLeft, error) {
@@ -1195,16 +1208,19 @@ func (s *Server) exportLeft(ctx context.Context) ([]cellv1.ExportLeft, error) {
 		{What: "Every person's password and connected phone", Why: "nothing that signs in leaves a cell",
 			Todo: "On the new cell, press Send the invites: each person sets a new password and connects their phone again"},
 		{What: "The backup target and the backup key", Why: "they belong to where this cell keeps its backups",
-			Todo: "Install the new cell with the same backup target to bring this export in; its backups then start anew"},
+			Todo: "Keep this cell's emergency sheet: its backup key opens the old backups and people's assistants in this export. Install the new cell with the same backup target to bring this export in; its backups then start anew"},
 	}
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err
 	}
 	var personal, built, domains []string
+	assistants := false
 	for _, a := range apps.Items {
 		switch {
 		case a.Spec.CopyOf != nil || !a.DeletionTimestamp.IsZero():
+		case a.Spec.IsAssistant():
+			assistants = true
 		case a.Spec.Owner != "":
 			personal = append(personal, a.Name+" ("+a.Spec.Owner+")")
 		case builtHere(&a):
@@ -1221,6 +1237,9 @@ func (s *Server) exportLeft(ctx context.Context) ([]cellv1.ExportLeft, error) {
 	if len(personal) > 0 {
 		left = append(left, cellv1.ExportLeft{What: "Personal apps: " + strings.Join(personal, ", "), Why: "each belongs to its person, who tries it alone",
 			Todo: "Each person installs theirs again on the new cell"})
+	}
+	if assistants {
+		left = append(left, assistantsLeft)
 	}
 	if o, err := s.ownMail(ctx); err != nil {
 		return nil, err
@@ -1272,7 +1291,7 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 	p := func(f string, a ...any) { fmt.Fprintf(&b, f, a...) }
 	p("# Everything of %s, taken out on %s\n\n", x.Cell, x.Completed.UTC().Format("January 2, 2006 at 15:04 UTC"))
 	p("This folder holds everything the company had in its cell: each app with its files, its database and its stored objects, the mailboxes, the people and groups, the knowledge and the settings. Every part is in a format that opens without our software.\n\n")
-	p("**This folder is not encrypted.** Whoever can read it reads all your data. Keep it where only you can reach it.\n\n")
+	p("**This folder is not encrypted.** Whoever can read it reads your company's data. Keep it where only you can reach it.\n\n")
 	if !x.Complete {
 		p("**This export is not complete.** Some parts failed; see the end of this file.\n\n")
 	}
@@ -1284,6 +1303,9 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 	p("  - `database/<app>.sql`: the app's database as plain SQL. PostgreSQL loads it with `psql -f`, MariaDB and MySQL with `mysql <`.\n")
 	p("  - `bucket/`: the files the app kept in its object storage.\n")
 	p("  - `keys/<name>/<key>`: the passwords and keys the cell made for the app, such as its database password and the key it encrypts with, and what people entered for it. A new cell puts them back, so the app opens its data there. Whoever has them can open the app's data.\n")
+	if slices.ContainsFunc(x.Apps, func(a cellv1.ExportedApp) bool { return a.Seal != "" }) {
+		p("  - People's assistants are the exception: what they hold is encrypted, with the names of their files, because it is between each person and their assistant. A new cell opens it with the backup key of this one, which is on its emergency sheet.\n")
+	}
 	p("- `people/people.csv` and `people/groups.csv`: everyone with their address, groups and role, and every group with its members. Any spreadsheet opens them. The `.json` files beside them hold the same for programs.\n")
 	p("- `mail/<person>/<folder>.mbox`: each person's mail, one file per folder. Apple Mail opens it with File, Import Mailboxes; Thunderbird with the ImportExportTools NG add-on.\n")
 	p("- `knowledge/`: what people and agents shared, one Markdown file each, with who owns and who reads it on top.\n")
@@ -1324,6 +1346,9 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 	p("\n## Bring it up on another cell\n\n")
 	p("1. Install a cell (`curl -fsSL %s | bash`) and give it the same backup target (`CELL_BACKUP_S3_*`). It finds this folder under `exports/`.\n", cell.InstallerURL)
 	p("2. In its console open Backups, Bring a cell here, and pick `%s`.\n", folder)
+	if slices.ContainsFunc(x.Apps, func(a cellv1.ExportedApp) bool { return a.Seal != "" }) {
+		p("   Enter the backup key of this cell where it asks for it: people's assistants come along with it.\n")
+	}
 	p("3. If you downloaded this folder as a zip, unpack it and put it back under `exports/` of the new cell's backup target first, for example with `rclone copy ./%s <target>:<bucket>/exports/%s`.\n", folder, folder)
 	return b.String()
 }

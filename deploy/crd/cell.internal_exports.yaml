@@ -161,6 +161,11 @@ spec:
                       - RolledBack
                       - Rejected
                       type: string
+                    seal:
+                      description: |-
+                        Seal is set where the part is encrypted, a person's assistant (E-1669):
+                        it tells the key that opens it from a wrong one.
+                      type: string
                     title:
                       type: string
                     volumes:

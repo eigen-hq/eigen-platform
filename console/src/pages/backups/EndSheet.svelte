@@ -4,6 +4,7 @@
   // to do, in the API's words, which an assistant says too: what goes, what
   // stays, what brings it back, and the address typed so that the right cell
   // ends. This console goes away with the cell, so all of it stands here before.
+  import { backedUp } from "./backups";
   import { api, must } from "../../lib/api/client";
   import { upToDate } from "../../lib/visit.svelte";
   import type { components } from "../../lib/api/schema";
@@ -80,7 +81,7 @@
     { v: "nothing" as Stays, title: "Nothing", note: "Everything is deleted. It cannot be restored.", icon: "x" as IconName },
   ]);
   const signs: Record<S["EndPart"]["about"], IconName> = { apps: "apps", people: "team", mail: "mail", data: "server", since: "clock", backups: "backup", exports: "files", copies: "copy", rent: "card" };
-  const shown = $derived(apps.filter((a) => !a.owner && !a.copyOf).map((a) => ({ title: a.title || a.name, mark: mark(logoKeys(a)) })));
+  const shown = $derived(apps.filter(backedUp).map((a) => ({ title: a.title || a.name, mark: mark(logoKeys(a)) })));
   const way = $derived(v?.ways.find((w) => w.stays === picked));
   const missing = $derived(!!way?.save.some((x) => x.needed && !x.ready));
   const same = $derived(!!v && typed.trim().toLowerCase() === v.domain.toLowerCase());

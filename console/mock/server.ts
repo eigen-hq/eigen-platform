@@ -348,7 +348,7 @@ function ownAnswer(method: string, d: string | undefined, body: Record<string, u
     else own = { ...own, state: "starting" };
     // One called Waits finds no room.
     if (ownName === "Waits") own = { ...own, state: "waiting", address: undefined, since: undefined };
-    setTimeout(() => own.state === "starting" && (own = { ...own, state: "running", spent: 0.37, update: "ready" }), 8000);
+    setTimeout(() => own.state === "starting" && (own = { ...own, state: "running", spent: 0.37, update: "ready", backedUp: new Date(Date.now() - 9 * 36e5).toISOString() }), 8000);
     return ownView();
   }
   if (own.state === "off") throw new Refused(404, "you have no assistant");

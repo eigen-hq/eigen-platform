@@ -46,7 +46,7 @@ So do the cell's own records: the conversations with the agents, their notes, th
 
 If the lost cell had its own mail server, the mailboxes come back by themselves, and the mail server signs as before. A new server may often not send yet: the start page says so and what to ask its provider for, and the cell begins by itself once it may. Programs outside the cell that read an app's database get a new login, as the address is another.
 
-Note: a person's own app does not come; they install it again themselves. A backup made before backups held keys cannot come either: only the lost cell could open it.
+Note: a person's own app does not come; they install it again themselves. Their assistant does come, with its conversations and memory, and rests until they sign it in again. A backup made before backups held keys cannot come either: only the lost cell could open it.
 
 ## Bring in the apps alone
 

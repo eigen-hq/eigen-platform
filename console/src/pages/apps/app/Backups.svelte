@@ -30,11 +30,11 @@
 
 <div class="ap-h">
   <div class="ap-s">
-    <span class="ap-z"><span class="zs {s.lastOk ? 'ok' : 'none'}"><i></i>{s.lastOk ? `Backed up ${ago(doneAt(s.lastOk))}` : app.copyOf ? "A copy keeps no backups" : app.owner ? "No backups of a personal app" : "Nothing backed up yet"}</span>
+    <span class="ap-z"><span class="zs {s.lastOk ? 'ok' : 'none'}"><i></i>{s.lastOk ? `Backed up ${ago(doneAt(s.lastOk))}` : app.copyOf ? "A copy keeps no backups" : app.owner && !app.assistant ? "No backups of a personal app" : "Nothing backed up yet"}</span>
       {#if app.restoreTest}<span class="zs {app.restoreTest.passed ? 'ok' : 'bad'}"><i></i>{app.restoreTest.passed ? "Tried for real" : "The last try to restore it failed"}, {ago(app.restoreTest.at)}</span>{/if}
     </span>
   </div>
-  {#if s.admin && !app.copyOf && !s.paused && !app.owner}<span class="ap-a"><button class="b" onclick={s.backupNow}>Back up now</button></span>{/if}
+  {#if s.admin && !app.copyOf && !s.paused && (!app.owner || app.assistant)}<span class="ap-a"><button class="b" onclick={s.backupNow}>Back up now</button></span>{/if}
 </div>
 {#if nights.length > 1 && night}
   <section>
@@ -44,7 +44,7 @@
       {#if s.admin && best}
         <span class="ax-acts">
           <Sure {s} key="restore:{best.name}" label="Restore" primary means="{s.title} as it was that night. What came after is backed up first." run={() => s.restore(best!)} />
-          {#if !incomplete(best)}<Sure {s} key="copy:{best.name}" label="Open as a copy" means="A copy opens next to it. {s.title} itself stays as it is." run={() => s.openCopy(best!)} />{/if}
+          {#if !incomplete(best) && !app.assistant}<Sure {s} key="copy:{best.name}" label="Open as a copy" means="A copy opens next to it. {s.title} itself stays as it is." run={() => s.openCopy(best!)} />{/if}
         </span>
       {/if}
     </div>
@@ -57,12 +57,12 @@
     <Row icon="backup" title={ago(doneAt(b))} note={b.phase === "Failed" && b.message ? b.message.split(" Details: ")[0]! : held(b) ? held(b) : b.reason === "scheduled" ? "" : b.reason || b.message || b.name}>
       {#snippet trail()}
         {#if s.admin && b.phase === "Completed"}
-          {#if !incomplete(b)}<Sure {s} key="copy-row:{b.name}" label="Copy" run={() => s.openCopy(b)} />{/if}
+          {#if !incomplete(b) && !app.assistant}<Sure {s} key="copy-row:{b.name}" label="Copy" run={() => s.openCopy(b)} />{/if}
           <Sure {s} key="restore-row:{b.name}" label="Restore" run={() => s.restore(b)} />
         {:else}<span class="okm">{incomplete(b) ? "Without its keys" : (PHASE[b.phase] ?? b.phase)}</span>{/if}
       {/snippet}
     </Row>
-  {:else}<p class="ax-note none">{app.copyOf ? `It came from a backup of ${app.copyOf.app}.` : app.owner ? "It belongs to one person." : "The first comes tonight."}</p>{/each}
+  {:else}<p class="ax-note none">{app.copyOf ? `It came from a backup of ${app.copyOf.app}.` : app.owner && !app.assistant ? "It belongs to one person." : "The first comes tonight."}</p>{/each}
 </div>
 {/if}
 

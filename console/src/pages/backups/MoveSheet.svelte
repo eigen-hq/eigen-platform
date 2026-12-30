@@ -114,6 +114,7 @@
     if (a.database) bits.push(`its ${a.database === "postgres" ? "PostgreSQL" : a.database === "mysql" ? "MySQL" : "MariaDB"} database as SQL`);
     if (a.bucket) bits.push(plural(a.bucketObjects ?? 0, "stored object"));
     if (a.keys) bits.push(plural(a.keys, "key"));
+    if (a.seal) bits.push("encrypted");
     return upper(bits.length ? bits.join(", ") : (a.message ?? ""));
   }
   // The share of each part in the whole, for the bar on top.
@@ -161,15 +162,20 @@
   // Bringing a cell here: look inside first, then everything at once. A
   // source is an export's folder, or "backups", a lost cell's.
   const BACKUPS = "backups";
-  const source = (folder: string) => (folder === BACKUPS ? { backups: true } : { folder });
+  // The old cell's backup key opens people's assistants (E-1669).
+  let key = $state("");
+  const source = (folder: string) => (folder === BACKUPS ? { backups: true } : { folder, key: key.trim() || undefined });
   let preview = $state<S["MoveInPreview"] | null>(null);
-  const look = (folder: string) => act(`look:${folder}`, async () => void (preview = must(await api.POST("/v0/move-in/check", { body: source(folder) }))));
+  const locked = $derived(preview?.apps.filter((a) => a.sealed) ?? []);
+  const unlock = (e: SubmitEvent) => (e.preventDefault(), act("unlock", async () => void (preview = must(await api.POST("/v0/move-in/check", { body: source(preview!.folder) })))));
+  const look = (folder: string) => ((key = ""), act(`look:${folder}`, async () => void (preview = must(await api.POST("/v0/move-in/check", { body: source(folder) })))));
   const lookAgain = () => act("again", async () => void (found = must(await api.POST("/v0/move-in/backups"))));
   const bring = () =>
     act("bring", async () => {
       if (!preview) return;
       must(await api.POST("/v0/move-in", { body: source(preview.folder) }));
       preview = null;
+      key = "";
       await load();
     });
   const bringAgain = (folder: string) => act("again:move", async () => (must(await api.POST("/v0/move-in", { body: source(folder) })), await load()));
@@ -278,7 +284,7 @@
         <Seg bind:value={() => (list?.every ?? "") as Every, schedule} options={[["", "By hand"], ["month", "Monthly"], ["quarter", "Quarterly"]]} label="How often an export starts" />
         <button class="b p" disabled={doing === "export" || writing} onclick={exportAll}>{writing ? "Writing …" : "Export everything"}</button>
       </div>
-      <p class="hint"><Icon name="lock" size={13} /> {list.every ? "The newest 4 stay. " : ""}Not encrypted: whoever reads the backup target reads it.</p>
+      <p class="hint"><Icon name="lock" size={13} /> {list.every ? "The newest 4 stay. " : ""}Not encrypted, except people's assistants: whoever reads the backup target reads it.</p>
     {/if}
     {@render failure("export", "starting the export")}{@render failure("every", "setting how often an export starts")}
     {#each older as x, i (i)}
@@ -399,7 +405,15 @@
     <section class="blk pv">
       <h3 class="cap2">{lost ? "Restore the lost cell's apps" : `Bring ${p.from} here`}</h3>
       <p class="hint">{lost ? `Each from its newest backup with its keys, the newest from ${ago(p.completed)}.` : `Exported ${ago(p.completed)}.`} Nothing changes until you bring it in.</p>
-      {#each p.apps as a, i (i)}
+      {#if locked.length}
+        <form class="key" onsubmit={unlock}>
+          <span class="mt neu"><Icon name="lock" /></span>
+          <label for="oldkey"><b>{plural(locked.length, "assistant")} locked</b><small>The backup key is on the old cell's emergency sheet.</small></label>
+          <span class="in"><input id="oldkey" type="password" autocomplete="off" placeholder="Backup key" bind:value={key} /><button class="b p" disabled={!key.trim() || doing === "unlock"}>{doing === "unlock" ? "One moment …" : "Unlock"}</button></span>
+        </form>
+        {@render failure("unlock", "unlocking the assistants")}
+      {/if}
+      {#each p.apps.filter((a) => !a.sealed) as a, i (i)}
         <Row title={a.title} note={a.why ? upper(a.why) : `${bytes(a.bytes)}${a.keys ? `, ${plural(a.keys, "key")}` : a.backup ? ", with its keys" : ""}`} off={a.what === "skip"}>
           {#snippet lead()}{@render appLead(a.name, a.title)}{/snippet}
           {#snippet trail()}{#if a.what === "bring"}<Ok text={appState.bring} />{:else}<span class="okm">{appState[a.what]}</span>{/if}{/snippet}
@@ -455,6 +469,37 @@
   }
   .tf {
     padding: 0 0 8px 44px;
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 8px 0;
+  }
+  .key label {
+    flex: 1 1 180px;
+    font-size: var(--t-sm);
+  }
+  .key small {
+    display: block;
+    color: var(--mute);
+    font-size: var(--t-cap);
+  }
+  .key .in {
+    display: flex;
+    flex: 1 1 240px;
+    gap: 8px;
+  }
+  .key input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-md);
+    background: var(--fill);
+    color: var(--ink);
+    font: inherit;
   }
   .ask {
     padding-left: 44px;

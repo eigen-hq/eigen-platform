@@ -60,9 +60,31 @@ func (r *RestoreReconciler) fromExport(ctx context.Context, rs *cellv1.Restore, 
 	case app.Spec.Needs.Database != nil && e.Database != app.Spec.Needs.Database.Engine:
 		return nil, true, fmt.Errorf("export %s holds no %s database of app %s", rs.Spec.Export, app.Spec.Needs.Database.Engine, app.Name)
 	}
+	if app.Spec.IsAssistant() {
+		seal, err := r.seal(ctx, rs.Spec.Export)
+		if err != nil {
+			return nil, false, err
+		}
+		if seal == nil || seal.Mark() != e.Seal {
+			return nil, true, fmt.Errorf("the backup key of the cell it came from is missing, and what %s knows is locked with it", app.Called())
+		}
+	}
 	// Every export of its format holds the app's keys (E-521).
 	return &cellv1.ResolvedBackup{Backup: "export " + rs.Spec.Export, Claims: e.Volumes, ClaimsRecorded: true,
 		Bucket: e.Bucket, Dump: e.Database, Keys: true}, true, nil
+}
+
+// seal is the key to the sealed parts of the export in folder, which the API
+// keeps once an admin gave the old cell's backup key; nil: none.
+func (r *RestoreReconciler) seal(ctx context.Context, folder string) (cell.Seal, error) {
+	var s corev1.Secret
+	if err := apiReader(r.Reader, r).Get(ctx, system(cell.SealSecret), &s); err != nil {
+		return nil, client.IgnoreNotFound(err)
+	}
+	if string(s.Data[cell.SealFolderKey]) != folder {
+		return nil, nil
+	}
+	return s.Data[cell.SealKeyKey], nil
 }
 
 // importKey gives the restore's Job the app's read key to its part.
@@ -70,6 +92,13 @@ func (r *RestoreReconciler) importKey(ctx context.Context, rs *cellv1.Restore, a
 	id := app.Name + ".import." + rs.Spec.Export
 	s := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: Namespace(app.Name), Name: exportSecret, Labels: map[string]string{labelRestore: rs.Name}},
 		StringData: map[string]string{"id": id, "secret": t.appSecret(id)}}
+	if app.Spec.IsAssistant() {
+		seal, err := r.seal(ctx, rs.Spec.Export)
+		if err != nil {
+			return err
+		}
+		s.StringData[sealPassword] = cell.Obscure(seal.Password(app))
+	}
 	err := r.Create(ctx, s)
 	if !apierrors.IsAlreadyExists(err) {
 		return err

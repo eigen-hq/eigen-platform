@@ -27,6 +27,10 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
+// wrongBackupKey is the code of a key that does not open an export's
+// assistants.
+const wrongBackupKey = "wrong-backup-key"
+
 // A move (E-508) brings a complete export into this cell: the groups and
 // people with the ids apps know them by, the settings, the knowledge, the
 // mail, and each app, installed from its manifest and filled by the
@@ -301,6 +305,9 @@ type moveSource struct {
 	// backups name, for a move from a lost cell's backups, the backup of
 	// each app it brings back (E-522).
 	backups map[string]string
+	// seal opens what is sealed in it, people's assistants (E-1669); nil: the
+	// old cell's backup key was not given.
+	seal cell.Seal
 }
 
 // fromBackups tells a move from a lost cell's backups.
@@ -385,7 +392,9 @@ type moveApp struct {
 	Data bool `json:"data"`
 	// Keys is how many of its keys come along; Backup the backup it
 	// comes from, on a move from a lost cell's backups.
-	Keys   int64  `json:"keys,omitempty"`
+	Keys int64 `json:"keys,omitempty"`
+	// Sealed: it waits for the backup key of the old cell.
+	Sealed bool   `json:"sealed,omitempty"`
 	Backup string `json:"backup,omitempty"`
 	// Phase and Message follow the move once it runs; Step is where it is:
 	// install, keys, files, database, start, then open once it runs with
@@ -489,6 +498,8 @@ func (s *Server) movePlan(ctx context.Context, src *moveSource) (*movePreview, e
 			a.What, a.Why = "skip", e.Message
 		case e.Phase != cellv1.RunCompleted:
 			a.What, a.Why = "skip", "its part of the export failed: "+e.Message
+		case e.Seal != "" && src.seal == nil:
+			a.What, a.Sealed, a.Why = "skip", true, "it is locked, because it holds what "+m.Spec.Owner+" told their assistant: enter the backup key of the old cell, from its emergency sheet, and it comes along"
 		case builtHere(m) && !src.fromBackups():
 			a.What, a.Why = "skip", "its program was built in the old cell: deploy it here again from its source; its data stays in the export"
 		case builtHere(m):
@@ -552,6 +563,9 @@ func (s *Server) placeMoved(ctx context.Context, spec *cellv1.AppSpec) (what, wh
 type moveInRequest struct {
 	Folder  string `json:"folder"`
 	Backups bool   `json:"backups"`
+	// Key is the backup key of the cell the export came from, or the recovery
+	// code of its emergency sheet: it opens people's assistants (E-1669).
+	Key string `json:"key"`
 }
 
 func (s *Server) moveSource(ctx context.Context, req moveInRequest) (*moveSource, error) {
@@ -561,7 +575,33 @@ func (s *Server) moveSource(ctx context.Context, req moveInRequest) (*moveSource
 	case req.Backups:
 		return s.readBackupSource(ctx)
 	}
-	return s.readMoveSource(ctx, req.Folder)
+	src, err := s.readMoveSource(ctx, req.Folder)
+	if err != nil {
+		return nil, err
+	}
+	fits := func(k cell.Seal) bool {
+		return !slices.ContainsFunc(src.index.Apps, func(e cellv1.ExportedApp) bool { return e.Seal != "" && e.Seal != k.Mark() })
+	}
+	if req.Key == "" {
+		// Given before, for the same export: nobody types it twice.
+		var kept corev1.Secret
+		if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.SealSecret}, &kept); client.IgnoreNotFound(err) != nil {
+			return nil, err
+		}
+		if k := cell.Seal(kept.Data[cell.SealKeyKey]); len(k) > 0 && string(kept.Data[cell.SealFolderKey]) == src.index.Folder && fits(k) {
+			src.seal = k
+		}
+		return src, nil
+	}
+	if src.seal, err = cell.NewSeal(cell.BackupKeyIn(req.Key), src.index.Folder); err != nil {
+		return nil, err
+	}
+	if !fits(src.seal) {
+		e := errorf(http.StatusBadRequest, "This key does not open the assistants | It is not the backup key of %s, or a character is missing. Nothing was changed. | Copy it from the emergency sheet of the old cell.", src.index.Cell)
+		e.Code = wrongBackupKey
+		return nil, e
+	}
+	return src, nil
 }
 
 func (s *Server) checkMoveIn(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -758,6 +798,12 @@ func (s *Server) beginMove(ctx context.Context, req moveInRequest, c *Caller) (*
 	p, err := s.movePlan(ctx, src)
 	if err != nil {
 		return nil, err
+	}
+	if src.seal != nil {
+		// What the installer was given goes: only what follows from it stays.
+		if err := s.upsertSecret(ctx, cell.SystemNamespace, cell.SealSecret, map[string][]byte{cell.SealFolderKey: []byte(src.folder), cell.SealKeyKey: src.seal, cell.SealGivenKey: nil}); err != nil {
+			return nil, err
+		}
 	}
 	run := &moveRun{Folder: src.folder, From: src.index.Cell, By: c.Username, Started: s.now(), Phase: string(cellv1.RunRunning), Apps: p.Apps}
 	steps := []string{"groups", "people", "settings", "knowledge", "mail", "apps"}
@@ -1237,9 +1283,15 @@ func (s *Server) bringApp(ctx context.Context, src *moveSource, name string, c *
 	if err := nameWorks(name); err != nil {
 		return err
 	}
-	switch {
-	case spec.Owner != "" || spec.CopyOf != nil:
+	if spec.OwnTrial() || spec.CopyOf != nil {
 		return errors.New("a personal app or a copy does not move")
+	}
+	if spec.IsAssistant() {
+		// Its person signs it in again. What the accounts of a lost cell still
+		// say of its old sign-in would have it start without one.
+		if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
+			return identityError(err)
+		}
 	}
 	if err := checkPlatformAPI(&spec); err != nil {
 		return err

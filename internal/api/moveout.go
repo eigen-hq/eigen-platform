@@ -121,8 +121,9 @@ type outFacts struct {
 	disk    int64 // what the disks hold
 	entries []moveEntry
 	trials  []string // people's own trials, which no backup holds
-	// assistants are people's own, which a new server does not bring back yet.
-	assistants []string
+	// assistants tells that people have their own: they come along, their
+	// sign-ins do not (E-1669).
+	assistants bool
 	mailHost   string // the name the server's address has to lead back to
 	domain     string
 	named      bool
@@ -298,7 +299,7 @@ func (s *Server) moveFacts(ctx context.Context, f *outFacts, cfg cell.Config, no
 		case a.Spec.OwnTrial():
 			f.trials = append(f.trials, cmp.Or(a.Spec.Title, a.Name)+" ("+a.Spec.Owner+")")
 		default:
-			f.assistants = append(f.assistants, cmp.Or(a.Spec.Title, a.Name)+" ("+a.Spec.Owner+")")
+			f.assistants = true
 		}
 	}
 	return nil
@@ -363,8 +364,8 @@ func movePlan(f outFacts) moveOutPlan {
 	if len(f.trials) > 0 {
 		p.Left = append(p.Left, cellv1.ExportLeft{What: "Personal apps: " + strings.Join(f.trials, ", "), Why: "each belongs to its person, who tries it alone", Todo: "Each person installs theirs again on the new server"})
 	}
-	if len(f.assistants) > 0 {
-		p.Left = append(p.Left, cellv1.ExportLeft{What: "Personal assistants: " + strings.Join(f.assistants, ", "), Why: "each belongs to its person", Todo: "Each person sets theirs up again on the new server"})
+	if f.assistants {
+		p.Left = append(p.Left, assistantsLeft)
 	}
 	for i := range p.Steps {
 		if p.Steps[i].State == "" {

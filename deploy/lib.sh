@@ -691,7 +691,7 @@ known_settings=" CELL_DOMAIN CELL_APPS_DOMAIN CELL_NAME CELL_NAMES_URL CELL_NAME
   CELL_COMPANY_NAME CELL_LANGUAGE CELL_ADMIN_NAME CELL_ADMIN_EMAIL CELL_MAIL_HOST CELL_MAIL_PORT CELL_MAIL_USERNAME CELL_MAIL_PASSWORD CELL_MAIL_FROM CELL_MAIL_TLS
   CELL_NAMES_ZONE CELL_NAMES_COPIES CELL_NAMES_BLOCKED CELL_NAMES_PORT_CONTROL
   CELL_PLAN_NAME CELL_PLAN_URL CELL_PLAN_BACKUPS CELL_BOOKING_URL CELL_BOOKING_TOKEN CELL_SUPPORT_NAME CELL_SUPPORT_EMAIL CELL_HOSTING CELL_RESULT_URL CELL_RESULT_TOKEN
-  CELL_UPDATES CELL_REPO CELL_CONN_LIMIT CELL_DNS01_RESOLVERS CELL_MOVE_IN CELL_NAMES_LABEL CELL_NAMES_DOMAIN CELL_NAMES_TOKEN CELL_RECOVERY_CODE "
+  CELL_UPDATES CELL_REPO CELL_CONN_LIMIT CELL_DNS01_RESOLVERS CELL_MOVE_IN CELL_MOVE_IN_KEY CELL_NAMES_LABEL CELL_NAMES_DOMAIN CELL_NAMES_TOKEN CELL_RECOVERY_CODE "
 
 # settings_file exports the settings in file $1 that this run does not set
 # itself (E-474): one KEY=VALUE per line, a value as it stands or in one pair
@@ -787,6 +787,7 @@ settings_ok() {
     [ -n "${CELL_BACKUP_S3_ENDPOINT:-}${CELL_BACKUP_SFTP_HOST:-}${CELL_BACKUP_WEBDAV_URL:-}${CELL_BACKUP_SMB_HOST:-}${CELL_RECOVERY_CODE:-}" ] || [ -f /etc/cell/install.env ] ||
       refuse "CELL_MOVE_IN needs the storage that holds it: CELL_BACKUP_S3_*, CELL_BACKUP_SFTP_*, CELL_BACKUP_WEBDAV_* or CELL_BACKUP_SMB_*"
   fi
+  [ -z "${CELL_MOVE_IN_KEY:-}" ] || [ -n "${CELL_MOVE_IN:-}" ] || refuse "CELL_MOVE_IN_KEY opens the assistants in the export CELL_MOVE_IN names: set both"
   [ -z "${CELL_SUPPORT_EMAIL:-}" ] || email_ok "$CELL_SUPPORT_EMAIL" || refuse "CELL_SUPPORT_EMAIL is a plain mail address, such as support@example.com"
   [ -z "${CELL_SUPPORT_NAME:-}" ] || [ -n "${CELL_SUPPORT_EMAIL:-}" ] || refuse "CELL_SUPPORT_NAME needs CELL_SUPPORT_EMAIL, the address that gets the invite"
   if [ -n "${CELL_MAIL_HOST:-}${CELL_MAIL_PORT:-}${CELL_MAIL_USERNAME:-}${CELL_MAIL_PASSWORD:-}${CELL_MAIL_FROM:-}${CELL_MAIL_TLS:-}" ]; then
@@ -945,6 +946,9 @@ move_in() {
   # A later run with the same settings asks for nothing a second time.
   if [ "$(config_value cell-system cell-move-in export)" = "$CELL_MOVE_IN" ] && [ -n "$(config_value cell-system cell-move-in people)" ]; then return 0; fi
   asked=$(date -u +%FT%TZ)
+  # The old cell's backup key opens people's assistants (E-1669). The API takes
+  # it away once the move begins.
+  [ -z "${CELL_MOVE_IN_KEY:-}" ] || secret_manifest cell-system cell-move-in-key Opaque "given=$CELL_MOVE_IN_KEY" | kubectl apply -f - >/dev/null
   config_manifest cell-system cell-move-in export="$CELL_MOVE_IN" asked="$asked" | kubectl apply -f - >/dev/null
   until [ "$(config_value cell-system cell-move-in people)" = "$asked" ]; do
     error=$(config_value cell-system cell-move-in error)

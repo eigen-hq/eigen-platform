@@ -11,7 +11,8 @@
 # would keep, and what the person has in their hands and their head.
 # On the old one the move is called off once, and once somebody stays after
 # all; on the new one everything must be there: accounts, two apps with data,
-# one without that was built in the cell, and a mailbox with its mail.
+# one without that was built in the cell, the person's assistant, and a mailbox
+# with its mail.
 set -euo pipefail
 part=${2:?out or in} over=${3:?the folder that goes along}
 source "$(dirname "$0")/machine.sh"
@@ -64,6 +65,7 @@ all_there() {
   within 15 "the second app has not its note, its key or its bucket" holds_sealed
   within 30 "the app without data, built in the cell, is not there" says_hello
   within 30 "the mail of before is not in the mailbox" mail_client read before
+  within 30 "their assistant does not know what it was told" holds_own
 }
 
 if [ "$part" = in ]; then
@@ -111,6 +113,8 @@ person_new
 log "people work here: two apps with data"
 app_new
 sealed_new
+log "their assistant knows something of theirs"
+own_new
 log "an app without data, built in the cell"
 mkdir "$work/own"
 cat >"$work/own/Dockerfile" <<'OWN'
@@ -181,5 +185,5 @@ target_down
 mkdir -p "$over"
 tar -cf "$over/target.tar" -C "$work/target" .
 cp "$work/person.json" "$work/code" "$work/mail-password" "$rclone" "$over/"
-for v in target_auth note sealed sealed_bucket apps; do printf '%s=%q\n' "$v" "${!v}"; done >"$over/known"
+for v in target_auth note sealed sealed_bucket own own_image own_says apps; do printf '%s=%q\n' "$v" "${!v}"; done >"$over/known"
 log "passed: the old server is done"
