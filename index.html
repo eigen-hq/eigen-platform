@@ -510,8 +510,11 @@ cell_elsewhere() {
 # the same script runs, at this terminal. The connection may break: there it goes
 # on, and this comes back to it.
 cell_remote() {
-  local on=$1 port key print tmp host known name keys prints out rc=0 tries=0 there cmd v run secret=""
+  local on=$1 port key print tmp host known name keys prints out rc=0 tries=0 there cmd v run term secret=""
   local opts
+  # A Mac's terminal says LC_CTYPE=UTF-8 and ssh passes it on: Linux knows no
+  # such language, and what runs there complains (perl, for one).
+  [ "${LC_CTYPE:-}" != UTF-8 ] || unset LC_CTYPE
   command -v ssh >/dev/null || cell_stop 2 "ssh is missing on this machine." "Auf diesem Rechner fehlt ssh."
   port=$(cell_set CELL_SSH_PORT) key=$(cell_set CELL_SSH_KEY) print=$(cell_set CELL_SSH_FINGERPRINT)
   # root@server:2222, but not an IPv6 address
@@ -520,6 +523,10 @@ cell_remote() {
     cell_stop 2 "$on is no server. It looks like root@203.0.113.7." "$on ist kein Server. So sieht er aus: root@203.0.113.7."
   [[ $port =~ ^[0-9]*$ ]] || cell_stop 2 "$port is no port." "$port ist kein Port."
   tmp=$(mktemp -d /tmp/cell-get.XXXXXX)
+  # The terminal by its own name: ssh on a Mac shows what comes through /dev/tty
+  # but never hears what is typed there.
+  term=/dev/$(ps -o tty= -p $$ 2>/dev/null | tr -d '[:space:]') || term=""
+  [ -c "$term" ] && [ -r "$term" ] || term=/dev/tty
   opts=(-o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
   [ -z "$port" ] || opts+=(-p "$port")
   if [ -n "$key" ]; then
@@ -610,7 +617,7 @@ cell_remote() {
         [ "$v" = 1 ] && [ -z "$secret" ] && on_terminal ||
           cell_stop 2 "The server wants a new password first. Sign in once: ssh $on" "Der Server will zuerst ein neues Passwort. Melde dich einmal an: ssh $on"
         printf '\n  %s\n\n' "$(cell_say "The server wants a password of your own first." "Der Server will zuerst ein eigenes Passwort von dir.")"
-        ssh -tt "${opts[@]}" "$on" true </dev/tty || true
+        ssh -tt "${opts[@]}" "$on" true <"$term" || true
         ssh "${opts[@]}" -O exit "$on" >/dev/null 2>&1 || true
         continue ;;
       *"Permission denied"* | *"Too many authentication"*) cell_stop 2 "$host does not let $on in. Check the user and the password, or name your key with --identity." \
@@ -664,7 +671,7 @@ cell_remote() {
       cmd="env $cmd bash $(printf %q "$there/get.sh")"
     fi
     if [ "$rc" != 0 ]; then :
-    elif on_terminal && [ -t 1 ]; then ssh -q -tt "${opts[@]}" "$on" "$cmd" </dev/tty || rc=$?
+    elif on_terminal && [ -t 1 ]; then ssh -q -tt "${opts[@]}" "$on" "$cmd" <"$term" || rc=$?
     else ssh "${opts[@]}" "$on" "$cmd" </dev/null || rc=$?; fi
     # 255 is ssh's own: the connection is gone, and there it goes on.
     [ "$rc" = 255 ] && [ "$tries" -lt 20 ] || break
