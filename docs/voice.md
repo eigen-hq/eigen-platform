@@ -15,6 +15,26 @@ Removing friction is enough for simple tasks. IT work is rarely simple: requests
 
 The test: would the person rather do this with the platform than call someone who knows IT? If not, it is not done.
 
+## Never a wall of text
+
+Nobody has time to read, and who sees a wall of text leaves. So it holds on every surface (E-1901): in seconds it is clear what this is about and what to do, and the rest waits behind one press.
+
+- **Write for who really gets here**: someone who roughly knows the matter and forgot the details. They need the values and the step, not the lesson. Who wants to know more finds it one press away or asks their AI.
+- **Show it, do not describe it.** A picture of the thing itself, a value to copy or a row with its state beats a paragraph. A page of text alone looks loveless, and that puts people off as much as its length.
+- **Layers, not cuts.** What somebody needs before they lose data, money or access stays in front. Everything else moves behind "Details", it does not get lost: agents and IT read all of it.
+- **The test:** look for two seconds, look away. What is it about, and what do I press? No answer: leave out, fold or draw.
+
+| Surface | In front | One step deeper |
+|---|---|---|
+| Console, sign-in pages | A window at most 80 words, a page 150, on a phone 90, a paragraph 25 (`make a11y` counts in the console, E-1834) | `Opens`, `Details` ([ui-rules.md](ui-rules.md)) |
+| Commands, the installation | One screen: the answer, or one question at a time; what is done folds into one line | `view`, `--details`, `?` ([cli-rules.md](cli-rules.md)) |
+| Mails | What happened and what to do: `Say`, about 60 words, and one button | `Facts`, `More`, the page behind the button |
+| Agents' answers | The answer first, mostly within 80 words | Findings, steps, evidence |
+| The guide and the docs | The first task, each step one or two sentences | `## Details`, `<details>` ([guide/README.md](guide/README.md)) |
+| Descriptions in the API | The first sentence says what it does for whom | The rest of the description ([api-rules.md](api-rules.md)) |
+
+The numbers say when to look again. What the person needs decides.
+
 ## Every message is a moment of the product
 
 A message (an error, a warning, a notice, a success, an empty state, a wait, a mail, an agent's answer) reaches a person when they are unsure, stuck or worried. That is when they decide whether they trust us, and we compete for that trust with companies that have thousands of people and billions in funding. One message nobody can understand, or that looks like a default warning box, can cost us a customer. So a message gets the same care as a main screen: it is designed and written, never left over from the code. This holds for every change, from the first commit, and there is no "only an internal error": whatever the API, the operator or an app's part can say, a person or their agent reads at some point.

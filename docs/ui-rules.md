@@ -73,7 +73,7 @@ Every area of the console is laid out the same (E-1610), so people know where to
 - Each part opens its details.
 - Where it gets too much to take in, leave out or put together, but never so far that a part is no longer something people know.
 
-**A window says it at a glance** (E-1833). Someone in a hurry knows in seconds what it is about and what to press. `Glance` lays it out:
+**A window says it at a glance** (E-1833; for every surface: [voice.md](voice.md), "Never a wall of text"). Someone in a hurry knows in seconds what it is about and what to press. `Glance` lays it out:
 
 - A picture of the thing itself, where one explains something. Then one or two short sentences.
 - One main button: what we recommend, never "Open". What is risky or rare stands in Details.
