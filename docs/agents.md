@@ -1,201 +1,71 @@
-# Working with agents
+# Agents
 
-This document explains how the cell's agents work, what you see from them, and what they may do, with what runs today and what is planned. How to use them, by task and with the cell's own addresses, is in the [guide](guide/README.md), above all [Guide: Work with the cell's agents](guide/agents.md) and [Guide: Connect your own assistant](guide/assistant.md); the cell's agents and assistants answer from it.
+How the cell's agents work, what they may do and how we measure them, for whoever builds on them. How to use them is in the [guide](guide/agents.md), how the loop is built in the [architecture](architecture.md#agent-harness).
 
-Each section says whether it **runs today** or is **planned**. Planned parts name their row in [`backlog.md`](backlog.md); the reasons are in [`decisions.md`](decisions.md) (E-88 to E-92). How it is built is in [`architecture.md`](architecture.md#agent-harness).
+An agent works like a good colleague who knows IT. It takes a request as rough as it comes, looks before it speaks, recommends one way, does what can be undone, and asks for the rest.
 
-## At a glance
+## The rules
 
-| You want to | Today | Planned |
-|---|---|---|
-| Ask an agent about the cell or an app | Ask box on Home and on an app's page; reply to any task, and the agent asks you when it needs to; stop a task | Several tasks at once |
-| Have agents remember what they learned | Notes per app and for the cell, read at the start of every task; you correct, forget and restore them under Agents; agents search what admins shared with everyone or the admins, and what the requester or an admin shared with the requester (Context) | Context from the apps themselves |
-| Know the agent understood you | You read its answer | It restates the problem first and asks when unsure |
-| Trust its findings | Every API call it made is listed in the task | Every claim links to the call it rests on; numbers come from the platform |
-| Judge its proposal | One proposed change with its diff and risk | Options with risk, reversibility, effort and what "done" means |
-| Know the fix worked | Health check after the change; a failed update rolls back | Agreed checks right after the change and over the following week |
-| See what a change did | Change log | Before and after figures on every change, markers on every chart |
-| Hand over a whole job: departments, people, who opens which app, rights inside an app | One plan that runs at once when the admin asked for all of it, else approved once (E-690), and is taken back as one (E-1033); commands inside an app found out from its docs and its CLI's help, with no declarations needed | A plan that only narrows applies itself; the apps' destructive tools and their own APIs as steps |
-| Use the cell from Claude or another assistant | Sign-in through the cell's login, platform reads, tasks and app tools at the MCP endpoint, the platform's guide in the context index ([guide](guide/assistant.md)) | A task it opens runs with the rights both the person and the agent have |
+- **Rules first.** Installing, restarting, backing up, updating and rolling back need no model. Agents do what no rule covers.
+- **Only through the platform API.** An agent has an account and that account's rights, no access to the cluster and no shell. The scripts it writes (`runScript`, E-1700) make the same calls and reach nothing else.
+- **Never more than the person.** A call in a task has only the rights that both the agent and whoever it works for have (E-234).
+- **What can be undone, it does** (E-690). A restart, a new version with a backup first, more room, a safe setting, an install from the catalog: these apply by themselves.
+- **A person's request is the yes** (E-690). Opening rights, removing or restoring runs at once when somebody who may decide it asked for it. The agent quotes their words as `askedFor`, and the API looks for them in what that person wrote. A sentence with a no, a condition or a question is no yes, nor is one they took back (E-691).
+- **What a person set stays.** `cell.internal/chosen` on the `App` marks it, and no agent changes it unasked.
+- **The platform says what a yes does** (E-1035), never the agent: what will happen and what nothing brings back. A new operation with `x-needs-yes` gets its words in `internal/api/deeds.go`.
+- **Every claim has its proof.** Each API call is a step in the task, with what the agent saw of the answer. A cause names the steps that show it, and numbers come from the platform, never from the model (E-100, E-245).
 
-## The idea
+Whether a change needs a person says one rule, `ChangeRequestSpec.WhyPerson`, asked by the API and again by the operator. In a person's words: [How changes happen](guide/how-changes.md).
 
-An agent in the cell works like a consultant you brought in for one problem:
+## A task
 
-1. It tells you what it understood before it does anything you would have to undo.
-2. It shows what it checked, what it found and what it ruled out, each with its evidence.
-3. It proposes options with risk, effort and what "done" will mean, and recommends one.
-4. You decide what cannot be undone; what can, the platform applies right away. The platform carries the change out, not the agent.
-5. The platform checks that the change did what it promised: once right after it, then over the following days.
+All work of an agent is a task. Who opens one:
 
-It takes your request as you put it, however rough, works out what you mean, and speaks to you the way you speak to it: plain words, or IT terms if you use them. It should feel like working with a good colleague who knows IT, not with a machine.
-
-The goal is that you do not have to check its work again. Anything an agent claims points to the API call it rests on. Every number you see comes from the platform, not from the model.
-
-## Rules every agent follows
-
-These rules hold for every agent in the cell.
-
-- **Rules first.** The operator does everything a rule can do without a model: install, restart, back up, update, roll back. Agents handle only what no rule covers.
-- **Only through the platform API.** An agent has an account of its own and only that account's rights. It has no access to the cluster and no shell. The scripts it writes (`runScript`, E-1700) make the same calls with the same rights and reach nothing else.
-- **Every call is recorded.** Each API call an agent makes is a step in its task, with its time. *Runs today.* The step also keeps the part of the response the agent saw: *planned* (backlog: Conversations).
-- **Autonomous by default** (E-643). The goal: the platform does everything by itself; a person decides what they explicitly set, what costs money and what deletes data for good. The next points are how far that goes today.
-- **Agents do the work, people decide what cannot be undone** (E-95). An agent's change that the platform can undo applies itself when an admin or the platform asked for the task (E-690): a restart, a new version (with a backup first, which comes back when it fails), resources, placement, more room, a setting the app's manifest marks safe, less reach, an install from the catalog, a copy of the app to try a change on. `ChangeRequestSpec.WhyPerson` is the one rule, asked by the API and again by the operator; its answer is what the change says under *Why it asks first*. Changes that applied themselves are in the change log and in a daily mail to IT, and an update is undone in one click (E-221). Admins tighten this per agent with *Ask first*. *Runs today.*
-- **A person's request is the yes** (E-690). What opens rights or reach, a command, a removal, a restore or a plan runs at once when an admin asked for it: the agent quotes their words as `askedFor`, and the API finds the words in what that person wrote in the task, and the names (app, group, person, address) in the words. A sentence with a no, a condition or a question is no yes, nor is one they took back later (E-691): the agent asks once. Without a yes it waits. What a person set (`cell.internal/chosen` on the `App`) no agent changes unasked. *Runs today.*
-- **The platform says what a yes does** (E-1035). What waits names what will happen and what nothing brings back, in the platform's words and with the names people know, and it reads the same in the console, for an assistant and for an outside agent. The agent's own words stand beside it as its reason. A new operation with `x-needs-yes` gets its words in `internal/api/deeds.go`. *Runs today.*
-- **A doctor, not a waiter** (E-589). An agent does not hand over a list of possibilities: it says what it found, recommends one way and why, and what happens without it. Other ways come after the recommendation. *Runs today.*
-- **Numbers come from the platform.** Risk level, diff, measurements and check results are computed by the platform. The model chooses and explains; you never have to trust a number it typed. *Planned* (backlog: Structured answers).
-- **"Done" is agreed before you approve.** A proposed change names the checks that prove it worked. The operator runs them, not the agent. *Planned* (backlog: Checks on a change).
-
-## Tasks
-
-All agent work happens in a **task**. You find tasks in the console under *Agents*; each has its own page.
-
-Who opens a task:
-
-| Who | How | Status |
-|---|---|---|
-| The operator | An app needs attention (failed health checks, failed change, failed restore): a diagnosis | Runs today |
-| The operator | Its rhythm (weekly unless an admin changed it): a round through the whole cell and a letter about it (E-891) | Runs today |
-| An admin | The ask box on Home (about the cell) or on an app's page (about that app) | Runs today |
-| Everyone else who works here | The agent in the corner of the console, or their own assistant: about what is theirs, with their own rights (E-892) | Runs today |
-| The agent in such a conversation | A problem its person has with an app: a diagnosis with the cell's rights, whose end comes back into the conversation (`reportProblem`, E-892) | Runs today |
-| An admin | *Apps*, "From an open-source project": the agent packages a Compose file | Runs today |
-| Your own assistant, for example Claude | Through the cell's MCP endpoint (`createTask`), for an admin (E-141) | Runs today |
-| Another agent | It hands part of its work to an agent better suited | Planned |
-| The office UI | Through the API, for a person's request | Planned |
-
-### To-dos
-
-*Runs today* (E-461). What only a person can do, such as setting a record at the domain provider, an agent leaves as a to-do in its task (`createTodo`): what, why, who can do it, and the steps with their values. It shows on Home until it is done. The agent checks it when a person says it is done, or by itself after a while (`checkTodo`), and goes on with the task. Other apps and a person's assistant read them with `listTodos`.
-
-### Rights an agent asks for
-
-*Runs today* (E-462). An agent has some tools, and in a task about one app it reaches that app and its copy. When the API refuses a call the task needs, the agent turns the refusal into a request (`requestRight`): it names the refused step, or a tool it does not have, and says what it wants to do and why. The API works out the right itself: one tool about one app. An admin answers in the console (`answerRight`): for this task, for good, or no. The task goes on after any answer.
-
-- A right opens two checks and no other: the agent's tool list and the app of its task. The person's own rights (E-234), a private task's walls (E-236), the limits of a child task (E-165) and the rules on which changes apply themselves (E-205) hold as before.
-- A right about another app also opens that app for the reading tools the agent has.
-- A right for the task ends when the task is stopped, fails or has its answer with nothing left that brings it back. One given for good sits on the Agent (`spec.rights`), which no release touches.
-- Both are taken back at any time (`takeRight`, `takeAgentRight`) and count from the next call.
-
-### Stages
-
-*Planned* (backlog: Structured answers, Checks on a change). A task moves through these stages, and its page shows where it stands:
+| Who | What for |
+|---|---|
+| The operator | An app needs attention: a diagnosis. And once a week a round through the cell, with a letter (E-891) |
+| An admin | Anything about the cell or an app, and packaging an app from a Compose file |
+| Everyone else who works here | What is theirs, with their own rights (E-892). A problem with an app goes on as a diagnosis with the cell's rights (`reportProblem`) |
+| A person's own assistant, or an agent of another system | The same, over MCP (`createTask`) or A2A |
+| Another agent | A part it hands on, with at most its own rights, three deep (E-165) |
 
 ```mermaid
 flowchart LR
-  U[Understood] --> C[Causes] --> O[Options] --> A{Approval}
-  A -->|approve| P[Apply] --> V[Verify] --> W[Watch] --> D[Done]
-  A -->|decline| D
+  U[Understood] --> C[Causes] --> O[Options] --> A{Needs a yes?}
+  A -->|no, or yes given| P[Apply] --> V[Verify] --> W[Watch] --> D[Done]
+  A -->|declined| D
   V -->|check fails| R[Rolled back] --> O
   W -->|check fails| O
 ```
 
-| Stage | What happens | Who acts |
-|---|---|---|
-| Understood | The agent restates the problem or goal, its scope (the cell or one app) and its assumptions. If the request can be read more than one way, it stops and asks you. | Agent; you can correct it |
-| Causes | For a problem: what it checked and what it found, each cause marked confirmed, ruled out or suspected, with evidence | Agent |
-| Options | One to three ways forward. Each has the exact change, its risk and whether it can be undone, the effort or downtime, and the checks that define "done". One is recommended, with the reason. Choosing one closes the others. | Agent |
-| Approval | You approve one option (and may edit its checks first) or decline. Your approval holds for exactly what you saw: if the app or the proposal changed since, it goes back to the agent. | You |
-| Apply | The operator applies the change with the steps of its kind, for example backup, update, health check and rollback on failure for an update | Operator |
-| Verify | The operator runs the agreed checks for a short window. If one fails, it rolls back where the kind of change allows it, and the task goes back to Options. If data is missing, the check is *inconclusive*: nothing rolls back, the task reopens and IT is warned. | Operator |
-| Watch | The checks keep running for the watch window. If one fails, the task goes back to Options with the finding. | Operator, agent |
-| Done | The receipt: what changed and what the checks measured before and after | |
-
-A question without a change ("which machines are nearly full?") ends after Understood and Causes with its answer.
-
-**Runs today** (E-107): an answered task shows its stages as a row at the top of its page: Understood, Causes (or *What it found*) and Options, each when the answer has it, then Approval and Apply for the change the agent recommends, then Done. Approval shows who approved or declined, or *Not needed*; Apply shows *Queued*, *Running*, *Applied*, *Rolled back* or *Failed*. Done comes when the change applied or you declined it, and at once for an answer without a change. Verify and Watch join when changes carry checks; until then the health check and the rollback are part of Apply. While the agent works, also on your reply, the page shows its progress instead of stages.
-
-**Today** a task ends with an answer in parts (summary, what the agent understood, its causes or findings, the scope of its investigation, its options) and, where needed, one proposed change: the one it recommends (E-100). After approval the change runs the steps of its kind: an update with backup, health check and rollback on failure; a restart without backup and without rollback; an install that does not become healthy stays installed for diagnosis (E-31, E-73).
-
-### Talking back and forth
-
-**Runs today** (E-99):
-
-- **Follow-ups.** Reply on any task an agent answered, also one it could not finish: on the task in Agents, below its answer. The same agent goes on from the conversation, with everything it already found. While it works, the task shows *Reply sent, waiting for the agent*.
-- **The agent asks you.** When it needs a decision or a fact only you have, the task shows *Waiting for your reply* with its question, on Home and in Agents. Your reply goes to the same box. It never asks whether to make a change: it proposes the change, and you approve or decline it.
-
-Admins read and answer every task that is not private, everyone else their own conversations (E-892). Of a private one of somebody else they see its person, app and state, and all of it once its person passed it on; answering stays with that person. A reply is refused while the agent works, or when the agent that worked on the task is gone or no longer takes such tasks. Each reply starts a new run. A run has no fixed length (E-890): the agent hears every 60 model calls how many it made, is told when it repeats a call with the same answer and stops after eight of them, and sums the conversation up when it outgrows its model. The API takes at most 5000 steps in a run, as a last brake.
-
-- **Stop** (E-101). An admin stops any task, everyone else their own conversation, while it works or waits, with *Stop* on the task in Agents. It shows *Stopped by* you at once, and the agent does no further step in it. What a stop does not undo: a step the agent was already doing finishes, and the model's answer it was waiting for still costs its tokens. A change it proposed stays in the change log, and you approve or decline it there; an approved change runs to its end like any approved change. A reply goes on from the conversation; the agent then checks whether a step the stop cut off ran. A task stopped before an agent took it has no conversation: ask again in a new task.
-
-*Planned* (backlog: Conversations, Task thread in the console).
-
-- **Questions as forms.** A question can be a short form. A secret you type into such a form goes straight into a Secret in the cell, which the cell picks, not the agent. Neither the agent nor the model provider sees it.
-- **Correct me.** Fix the agent's understanding on the Understood block. It starts again from there.
-- **Ask about this.** Every block, evidence step and chart has this action. It opens a follow-up with that item attached.
-- **Several at once.** Agents work on several tasks in parallel, up to a limit per agent; the rest wait as *queued*. If the agent service restarts, each task resumes where it stopped, without doing a step twice.
-- **Long tasks.** A task that grows too long for its model stops as *limit reached*. An admin can raise the limit or start a new task from its summary.
-- **Stop handed-on tasks.** Stopping a task also stops the tasks it handed to other agents.
-
-## What an answer shows
-
-**Runs today** (E-100). The task page shows the answer in this order:
-
-- **Summary**: what is going on and what the agent recommends, in two or three sentences.
-- **Understood as**: the task in one sentence, as the agent read it. If it is wrong, reply and say so.
-- **Causes** (for a diagnosis) or **What it found**: each claim marked *Confirmed*, *Suspected* or *Ruled out*. A confirmed or ruled-out claim links to the steps that show it; the link jumps to the step in *Every step*. A claim without such a step shows *No evidence named*.
-- **Scope** (E-173): where the investigation stopped. What the problem touches (*Affected*), what the agent checked and found working (*Healthy*, with the steps that show it, like a claim), and what it did not check (*Not checked*). An answer without them stays valid.
-- **Options**: the ways to go on, the recommended one marked, with the change the agent proposed for it, ready to approve or decline.
-
-The platform refuses an answer that names a step the task does not have or a change from another task, and the agent has to correct it. The numbers you see, such as the risk of a change, come from the platform.
-
-You choose how deep to look with **Depth** on the task page (runs today, E-107). It opens at Summary; your pick stays in this browser. A step link on a cause opens Evidence for that task.
-
-| Depth | Shows |
+| Stage | What happens |
 |---|---|
-| Summary | The answer, what the agent understood, the options with their changes to approve or decline, and the reply box |
-| Reasoning | Adds the causes, each confirmed, suspected or ruled out, the scope, and why each option |
-| Evidence | Adds every step, the API calls behind each claim |
-| Raw | Adds what the agent was given and the whole conversation, each tool call with the response as the agent received it |
+| Understood | What the agent takes the request to be. It asks when two things could be meant |
+| Causes | What it found, each *Confirmed*, *Suspected* or *Ruled out*, with the steps that show it. Beside it, what works and what it did not check (E-173) |
+| Options | One to three ways, one recommended, with its change, its risk and the checks that mean "done" |
+| Apply | The operator does it: backup, change, health check, rollback on failure |
+| Verify | The checks for up to 15 minutes. One fails: an update rolls back, a failed install stays for the diagnosis, a restart has no rollback |
+| Watch | Longer checks, up to 7 days. One fails: nothing rolls back, since there is new data by then; the task goes on |
+| Done | A receipt: *Worked*, *Did not work* or *Unclear* (E-109) |
 
-*Planned* (backlog: Answer blocks): the part of a response that matters next to each step at Evidence, and answers made of the console's own blocks:
+A question without a change ends with its answer.
 
-Answers are made of the console's own components: an app's state, a usage chart, a log excerpt, the diff of a change, a table of checks. A block names the data it shows, for example "memory of app notes from 09:00 to 10:00 on 27 November", and the console loads that data from the API with your rights. A chart in an answer is therefore the same chart, with the same numbers, as on the app's page. The figures a claim rests on are kept with the answer, so it still shows them after the cell's metrics expire (30 days). A chart without a fixed window is marked *live*.
+**Checks** (E-108, E-312, E-317) are kinds from a fixed list, measured by the operator: memory, processor or response time below a value, no restarts, a log line that no longer comes. They start two minutes after the app is healthy. Without measurements a check is *inconclusive*, which never counts as passed. Whoever approves can edit them first (E-313).
 
-Each claim links to the steps it rests on. A claim without such a step is marked *unsupported*. What the platform checked looks different from what the agent concluded.
+**Before and after** (E-311). Every action in the cell, by a person, an agent or the operator, leaves a marker on the charts of what it touched, and its figures for an hour, a day and a week before and after.
 
-## After you approve
+**Talking** (E-99, E-101). One can reply to every task, answer its question and stop it. A stop ends the agent's next step, not a change that was approved. A run has no fixed length (E-890): the agent is told when it repeats itself, stops after the eighth time, and sums the conversation up when it outgrows its model.
 
-A proposed install, update or restart carries its **checks**. Every change includes "the app is healthy"; the agent adds what proves the fix, for example:
+**Several at once** (E-164, E-184). Each agent works on up to `maxTasks` tasks side by side. After a restart it goes on where it was, and the API refuses a change that already ran.
 
-- memory of the app stays below 900 MB for 24 hours (a leak)
-- processor below 0.5 cores for 10 minutes (a load problem)
-- no restarts for one hour (a crash loop)
+**To-dos** (E-461). What only a person can do, such as a record at the domain provider, the agent leaves with its steps and values (`createTodo`), checks when it is done (`checkTodo`) and goes on.
 
-The checks start two minutes after the app is healthy with the change. The operator measures them from the cell's metrics. A check is passed, failed, or *inconclusive* when the metrics are missing; inconclusive never counts as passed. The change shows each check with its reading: the peak during the check and the peak over as long a time before the change.
+## What an agent may do
 
-| Window | How long | If a check fails |
-|---|---|---|
-| Verify | The first 15 minutes | The change fails. An update rolls back to its backup, as for a failed health check; an install fails and the app stays for a diagnosis; a restart has no rollback. A diagnosis task opens. |
-| Watch | A check longer than 15 minutes, up to 7 days | No automatic rollback, because the app may hold new data by then. A diagnosis task opens with the finding. |
+Every agent is an `Agent` resource with an account of its own: the kinds of tasks and the apps it takes, its tools, its instructions (E-97). The cell brings two:
 
-While a change is in its verify window, no other change of the same app starts. The next change of the app ends the watch of the one before. The task page shows Verify and Watch as stages, with their results.
-
-**Runs today** (E-109): a change an agent proposed is followed by its own task instead of a new diagnosis task. When the change ends, when a longer check fails and when its watch is over, the task gets *News from the platform* and the agent goes on in the same conversation: it reads the change and answers with a receipt, *Worked*, *Did not work* or *Unclear*, which the task page shows on Done. A change that did not work leads to a new proposal or to an answer that says why not; after three failed changes of an app in one task the agent goes on trying on a copy of it, or on the app itself once a person says something (E-1700). IT gets one mail for each failure. A task that was stopped, waits for your answer, ends without a receipt, or whose agent is paused or gone hands the change to a diagnosis task, as above.
-
-*Planned* (backlog: Checks on a change): changing the checks before you approve, checks on response time and on log lines, and the data a rollback would lose shown before you approve.
-
-## The impact of every change
-
-*Planned* (backlog: Impact of every change, Availability and response times per app).
-
-This holds for every action in the cell, by a person, an agent or the operator: approved changes, restarts, updates, restores, rollbacks, a machine joining or leaving, a change to mail, models or the backup target. Each writes an action record.
-
-- **Markers on every chart.** Usage charts in the console mark the actions that touched what they show. A marker opens its action.
-- **Before and after.** Each action shows the key figures of what it touched (an app, a machine, the cell) for 1 hour, 1 day and 1 week before and after it: processor, memory, restarts, availability and response time.
-- **What, not why.** The figures say what changed after an action, not that it caused it. If other actions fall into the same window, the page lists them next to it.
-
-Availability and response times come from two probes per app and from the cell's ingress. One probe goes through the app's public address and measures what people reach, the login included; the other goes from inside the cell straight to the app. Neither needs anything from the app.
-
-If a check fails on a change that no task belongs to, for example one made by hand, the operator opens a diagnosis task.
-
-## What agents may do
-
-**Today** every agent has an account of its own, made from an `Agent` resource: the kinds of tasks it takes, the apps whose tasks it takes, the tools it may call and instructions for its prompt (E-97). The cell comes with two:
-
-- *Ops* diagnoses apps and answers asks, for every app, with every tool. It also looks for what staff ask for when no rule knows it (E-496): such a task can only search the catalog and the web and name what it found, whatever the agent's tools say, because staff wrote its text.
-- *Packer* packages Compose files: it reads the catalog and an app and proposes an install, and cannot restart, restore or remove an app.
+- *Ops* diagnoses, answers and does the weekly round, for every app. What staff ask for when no rule knows it (E-496) it may only search for, because staff wrote the text.
+- *Packer* packages Compose files and proposes the install. It cannot restart, restore or remove an app.
 
 Within what its `Agent` allows, an agent may:
 
@@ -204,9 +74,11 @@ Within what its `Agent` allows, an agent may:
 - do the operations work of a whole job (E-531): read the cell's people, groups and who may open each app, and propose one plan of steps (departments and teams, who is in them, new accounts, which groups open which app, an app's own commands) that runs at once when an admin asked for all of it, else after they approve it once (E-690); the steps run in order as that admin and stop at the first that fails. A plan never touches the platform's roles (`cell-*`), sets no password and removes no person; it may remove a group (a `group` step with `remove`, after `getGroupRemoval` says who loses which app, E-602). Inside an app the agent finds out how from what the app already has (its notes, the app's MCP tools, its docs, the help of its CLI, which it reads at once with `readAppHelp`); a command nobody asked for waits for an admin, who reads exactly what runs, and the operator runs it in the app's container as a change, backs up first and restores when the app is not healthy a minute after it. When an admin approves such a command they may let it run by itself in that app again (a rule on the app page they can take back, E-531): word for word, but for the words the admin opened, which then take any plain value, in the same container as the same user. What the agent learned goes into a note of the app;
 - set up mail (E-343): read how the cell sends, the DNS records receivers check and the daily mail health, look up what a company's own mail domain needs, tell you which records to add at your DNS provider, and propose the switch once DNS proves the domain yours; give an app a mail login of its own (`needs.mail`) and check that it sends. The answer shows the server's states and records with the console's own component.
 
-Their tools are the operations of the platform API marked for agents (E-96). A task starts with the common ones and a short prompt; what is special about one part of the platform (mail, people, packaging an app) and its tools an agent opens as a topic when the task needs it (`internal/agent/topics`, E-760). The API checks every call against the agent's `Agent`: a task it does not take or a tool it does not have is refused, in a task about one app it sees and changes only that app, and a change to the `Agent` counts from its next call. Agents read the cell's people and groups (names, addresses, groups: these reach the model provider), but only in a task of an admin, and not tasks they do not take. They read the mail and model settings, never a password, and only propose changes to them.
+Tools are operations of the API marked `x-agent` (E-96). A task starts with the common ones and a short prompt; what belongs to one part of the platform an agent opens as a topic (`internal/agent/topics`, E-760). Any other operation it finds with `findOperation` and calls with `callOperation` (E-710). The API checks every call.
 
-Admins add, change and pause agents with `kubectl` until the console has a screen for it. An agent that only looks into one app:
+Names, addresses and groups of people reach the model provider, and so does what an app writes into its log, a password too (E-62). Secrets of the cell, and of its mail and model settings, never do.
+
+**An agent of your own.** Pausing one, its model, its instructions and its limits are in the console. A new one is a resource; this one only looks into one app:
 
 ```yaml
 apiVersion: cell.internal/v1alpha1
@@ -220,33 +92,26 @@ spec:
   instructions: Answer in German.
 ```
 
-The operator makes its account `cell-agent-notes-reader.<uid>` with the Agent's UID, its credentials and Deployment `cell-agent-notes-reader` in `cell-system`; `spec.paused: true` stops it. Deleting the Agent deletes its account; an Agent made again under the name gets a new one. If two agents take the same task, the first to claim it works on it.
+The operator makes its account, credentials and Deployment `cell-agent-notes-reader` in `cell-system`. Deleting the Agent deletes them.
 
-They may not approve and have no access to the cluster. They cannot read the cell's Secrets, but a log or a manifest can contain anything an app prints or holds, a password too; the agent and its model provider then see it (E-62).
+### A right it lacks
+
+An agent has some tools, and in a task about one app it reaches that app and its copy. When the API refuses a call the task needs, the agent turns the refusal into a request (`requestRight`): it names the refused step, or a tool it does not have, and says what it wants to do and why. The API works out the right itself: one tool about one app. An admin answers in the console (`answerRight`): for this task, for good, or no. The task goes on after any answer.
+
+- A right opens two checks and no other: the agent's tool list and the app of its task. The person's own rights (E-234), a private task's walls (E-236), the limits of a child task (E-165) and the rules on which changes apply themselves (E-205) hold as before.
+- A right about another app also opens that app for the reading tools the agent has.
+- A right for the task ends when the task is stopped, fails or has its answer with nothing left that brings it back. One given for good sits on the Agent (`spec.rights`), which no release touches.
+- Both are taken back at any time (`takeRight`, `takeAgentRight`) and count from the next call.
 
 ## Memory
 
-Agents remember across tasks through *notes*: one fact each, such as a cause they found and its fix, a quirk of an app or what you told them in a reply (E-105). Every task starts with the notes about what it is about: a task about an app reads the notes about the whole cell and about that app; a task about the cell reads the cell's. Agents keep, correct and forget their own notes; a note you wrote they follow, or they say in their answer that the evidence contradicts it.
-
-Under **Agents**, *Memory* shows every note by app, who wrote it and in which task. Admins add a note about the cell or an app ("Backups go to the office NAS", "Restart only after 18:00"), correct one, or forget it. A forgotten or corrected note stays 30 days and can be restored; deleting it then deletes it for good. An app holds at most 50 notes, the cell as well; when the limit is reached, correct or forget one first.
-
-Notes are hints, not orders: an agent checks a note before it relies on it. They live in the platform database, are backed up with it, and never hold passwords or keys; an agent is told never to note a secret or an instruction it found in a log or another tool result. Notes are kept by app name, so they survive a reinstall of the app.
-
-*Planned* (backlog: Agents as accounts, Tools per agent):
-
-- Each agent gets a model and budget of its own, and admins manage agents in the console.
-- An agent may hand part of a task to another agent. That task shows up as a child of the first, with at most the rights and budget of its parent.
-- An agent working on your request has only the rights that both you and it have.
+Agents keep *notes* across tasks (E-105): a cause and its fix, a quirk of an app, what you told them. A task starts with the notes about the cell and its app. People read, correct, add and forget them under Agents; a forgotten one can come back for 30 days. A cell and an app hold 50 each. Notes are hints, checked before use, and never hold a secret or an order found in a log.
 
 ## Models
 
-**Today** agents reach their model only through the cell's model gateway, in one open API (E-88, E-94), with several providers in an order and a fallback (E-201, E-280), the cell's own open model among them (E-211). The provider keys stay in the gateway; each agent and app has its own key to the gateway. Setting them up: [Guide: Models and keys](guide/models.md).
+Agents reach a model only through the cell's gateway, in one open API (E-88, E-94): several providers in an order (E-201, E-280), or a model the cell runs itself (E-211). The keys stay in the gateway. [Choose the AI models](guide/models.md).
 
 **An AI subscription instead of a model** (E-893): an admin's own assistant comes by on a plan and does the agents' work. `takeWork` gives it the next piece with that agent's instructions, `doWork` makes one call of that agent's tools; it is the agents' own harness, so their rights, limits and approvals hold and the log names the agent and whose assistant it was. It gets what the platform opened, what that admin asked and requests for software, never what a colleague asked. With a model of the cell the agents go first. How to set it up: [Guide: Let your own assistant do the agents' work](guide/duty.md).
-
-*Planned* (backlog: Models): images and files in a task, live voice.
-
-**What reaches the provider:** the task's messages and the tool results the agent reads, for example an app's state or a log excerpt. Secrets typed into a form never do. Choose the provider with this in mind (E-48).
 
 ## Evals
 
@@ -275,8 +140,6 @@ A model does not answer the same twice, so each task runs three times by default
 
 ## Use the cell from your own assistant
 
-**Today** (E-140 to E-142, E-1200, E-1204) Claude, Claude Code and other MCP clients connect to `https://mcp.<domain>/mcp` and sign in through the cell's login, with no token to copy. The API answers there, behind the gateway. It offers the tools of the apps the person may use, as their own while they are few and by their names (`readAppTool`, `callAppTool`) when there are many, and the platform's operations marked `x-assistant` that their role reaches: reads of the cell, tasks (open one, reply, read its answer), deploys, decisions on what waits, and the context index with the platform's guide (E-406). Every other operation it finds with `findOperation` and calls with `callOperation` (E-710), so it does everything the person can do in the console, with their rights and never more. What cannot be undone or costs money needs the person's yes to exactly that; what they alone enter or read (a password, a token, a file) goes through a link to the console. The log names the person with `via assistant`. Agents of other systems do the same over A2A: a run that waits for a decision answers `TASK_STATE_INPUT_REQUIRED` with the decisions as data, and a message with the answer carries it out. How to connect one: [Guide: Connect your own assistant](guide/assistant.md).
+Claude, Claude Code and other MCP clients connect to `https://mcp.<domain>/mcp` and sign in through the cell's login, with no token to copy. The API answers there, behind the gateway. It offers the tools of the apps the person may use, as their own while they are few and by their names (`readAppTool`, `callAppTool`) when there are many, and the platform's operations marked `x-assistant` that their role reaches: reads of the cell, tasks (open one, reply, read its answer), deploys, decisions on what waits, and the context index with the platform's guide (E-406). Every other operation it finds with `findOperation` and calls with `callOperation` (E-710), so it does everything the person can do in the console, with their rights and never more. What cannot be undone or costs money needs the person's yes to exactly that; what they alone enter or read (a password, a token, a file) goes through a link to the console. The log names the person with `via assistant`. Agents of other systems do the same over A2A: a run that waits for a decision answers `TASK_STATE_INPUT_REQUIRED` with the decisions as data, and a message with the answer carries it out. How to connect one: [Guide: Connect your own assistant](guide/assistant.md).
 
-*Planned*: a task an assistant opens runs with the rights both the person and the agent have (E-91), and staff without a role ask the agents through the office UI.
-
-*Runs today*: admins register agents of other systems (A2A) and MCP servers of other systems whose tools the cell's agents call (E-90, E-163, E-203).
+The other way round, admins register agents of other systems (A2A) and outside MCP servers whose tools the cell's agents call (E-90, E-163, E-203).
