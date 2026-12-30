@@ -5,6 +5,7 @@ export const kinds = {
   built: () => import("./apps/app/built"),
   disk: () => import("./storage/drive"),
   drums: () => import("./storage/drums"),
+  land: () => import("./start/land"),
   machine: () => import("./storage/board"),
   nights: () => import("./apps/app/pile"),
   room: () => import("./own/room"),

@@ -1,0 +1,8 @@
+Your cell: {servers.map((v) => `${v.name} with ${v.apps.length} apps`).join(', ')}
+  Deine Plattform: {servers.map((v) => `${v.name} mit ${v.apps.length} Apps`).join(', ')}
+
+{m.gate.web - m.gate.open} of {m.gate.web} apps
+  {m.gate.web - m.gate.open} von {m.gate.web} Apps
+
+down
+  ausgefallen
