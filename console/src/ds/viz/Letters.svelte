@@ -2,9 +2,8 @@
   // A pile of letters (E-1792): one letter stands for `per` mails, the last
   // one lies on top as an envelope. What was sorted out lies under the rest,
   // gray.
-  let { n, gray = 0, per = 4, width = 30, out = false, draw = true }: { /** How many mails, without the gray ones. */ n: number; gray?: number; per?: number; width?: number; /** Letters that go out: in our blue. */ out?: boolean; /** Let them fall into place. */ draw?: boolean } = $props();
-  // A narrow letter is flat too.
-  const T = $derived(width < 24 ? 4 : 6), FACE = $derived(Math.round(Math.min(15, width * 0.45)));
+  let { n, gray = 0, per = 4, width = 30, thin = width < 24, out = false, draw = true }: { /** How many mails, without the gray ones. */ n: number; gray?: number; per?: number; width?: number; /** Lower letters, where there is little room. */ thin?: boolean; /** Letters that go out: in our blue; those that come in are green. */ out?: boolean; /** Let them fall into place. */ draw?: boolean } = $props();
+  const T = $derived(thin ? 4 : 6), FACE = $derived(Math.round(Math.min(15, width * 0.45)));
   const count = (v: number) => (v > 0 ? Math.max(1, Math.round(v / per)) : 0);
   const all = $derived([...Array.from({ length: count(gray) }, () => true), ...Array.from({ length: count(n) }, () => false)]);
   // Nobody stacks letters straight, and the same pile always lies the same.
@@ -30,7 +29,7 @@
 
 <style>
   svg {
-    --p: oklch(0.93 0.008 85);
+    --p: color-mix(in oklch, var(--g1) 62%, white);
     display: block;
     overflow: visible;
   }
@@ -53,7 +52,7 @@
     stroke-linejoin: round;
   }
   .g {
-    --p: oklch(0.52 0.004 265);
+    --p: oklch(0.6 0.004 265);
   }
   :global(:root[data-tone="paper"]) rect {
     fill: color-mix(in oklch, var(--p) 84%, black);

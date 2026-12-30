@@ -99,6 +99,7 @@
   const newest = (x: Task, y: Task) => when(y).localeCompare(when(x));
   // What an agent is at comes before what waits for the AI provider (E-1055).
   const working = $derived(tasks.filter(busy).sort((x, y) => Number(!!x.waits) - Number(!!y.waits) || newest(x, y)));
+  let allWaiting = $state(false);
   const waiting = $derived(tasks.filter((x) => !busy(x) && waits(x)).sort(newest));
   const finished = $derived(tasks.filter((x) => !busy(x)).sort(newest));
   const doneWeek = $derived(finished.filter((x) => x.phase === "Succeeded" && inWeek(when(x))).length);
@@ -281,16 +282,15 @@
   <Front>
     {#snippet side()}{#if d}
       {#if waiting.length}
-        <Need>
+        <Need more={allWaiting ? 0 : Math.max(0, waiting.length - 5)} onall={() => (allWaiting = true)}>
           <div class="asks">
-          {#each waiting.slice(0, 5) as x (x.name)}
+          {#each (allWaiting ? waiting : waiting.slice(0, 5)) as x (x.name)}
             <Row title={line(x, title(x.app))} note={plain(x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? x.result).split('\n')[0]} href="/agents/{encodeURIComponent(x.name)}">
               {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} size={32} />{:else}<Mascot mood="ask" size={28} />{/if}{/snippet}
               {#snippet trail()}<time class="asks">{x.phase === "WaitingForInput" ? "Asks you" : "Action required"}</time>{/snippet}
             </Row>
           {/each}
           </div>
-          {#if waiting.length > 5}<p class="small more2">{waiting.length - 5} more. <a class="lk" href="/">Answer them all on Start ›</a></p>{/if}
         </Need>
       {/if}
         <Offers {offers} about="Agents" max={1} />
@@ -373,9 +373,6 @@
   time.asks {
     color: var(--ink);
     font-weight: 600;
-  }
-  .more2 {
-    margin-top: var(--s3) !important;
   }
   /* The team side by side. */
   .tm {

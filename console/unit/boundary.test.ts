@@ -59,7 +59,7 @@ test("the head answers the three questions", () => {
   const anthropic = { name: "anthropic", kind: "anthropic" as const, country: "US", inside: false, models: ["claude-x"], input: 1, output: 1, cost: 0, unpriced: [],
     users: [{ kind: "app" as const, name: "wiki", data: "", models: [], input: 1, output: 1, cost: 0 }] };
   assert.deepEqual(summary(cell([payroll, wiki, forms, db], { models: { providers: [anthropic], targets: [] } })), [
-    "2 people reach 3 apps; 1 is open to anyone with the link.",
+    "2 people reach 3 apps.",
     "This month 1 app and the agents sent data to 1 AI provider.",
     "1 app looked up 1 place on the internet in 7 days, 1 of them new.",
   ]);

@@ -70,12 +70,6 @@ ${causeOf(target, target.recheck?.message)} New backups wait until then.
 Open the target
   Ziel öffnen
 
-The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.
-  Die Kopie bei ${placeTitle(p)} ist seit ${when(p.late ?? p.added)} nicht aktuell.
-
-The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.
-  Die Kopie unserer Backups bei ${placeTitle(p)} ist seit ${when(p.late ?? p.added)} nicht aktuell. Schau nach, warum, und behebe es mit dem Agenten.
-
 ${title(flops[0]!.app.name)} did not come back in its restore test.
   ${title(flops[0]!.app.name)} ließ sich im Test nicht wiederherstellen.
 
@@ -87,6 +81,12 @@ Repair it
 
 the app ${flops[0]!.app.name}
   die App ${flops[0]!.app.name}
+
+The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.
+  Die Kopie bei ${placeTitle(p)} ist seit ${when(p.late ?? p.added)} nicht aktuell.
+
+The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.
+  Die Kopie unserer Backups bei ${placeTitle(p)} ist seit ${when(p.late ?? p.added)} nicht aktuell. Schau nach, warum, und behebe es mit dem Agenten.
 
 ${r.path ? `A file of ${title(r.app)}` : title(r.app)} was restored from a backup, ${ago(r.createdAt)}.
   Zuletzt kam ${r.path ? `eine Datei von ${title(r.app)}` : title(r.app)} aus einem Backup zurück (${ago(r.createdAt)}).
@@ -259,12 +259,6 @@ What happens if the server is lost?
 Every backup and setting ›
   Alle Backups und Einstellungen ›
 
-Checking {placeCheck.target} before it holds a copy …
-  Ich prüfe {placeCheck.target}, bevor dort eine Kopie liegt …
-
-adding a place for the backups
-  das Hinzufügen eines Speicherorts für Backups
-
 , today
   , heute
 
@@ -279,6 +273,21 @@ The first backup is being made right now.
 
 The first backup comes as soon as an app runs.
   Das erste Backup kommt, sobald eine App läuft.
+
+Checking {placeCheck.target} before it holds a copy …
+  Ich prüfe {placeCheck.target}, bevor dort eine Kopie liegt …
+
+adding a place for the backups
+  das Hinzufügen eines Speicherorts für Backups
+
+${twice[0]!.title || twice[0]!.name} is also kept on a second machine, so it runs on when one fails.
+  ${twice[0]!.title || twice[0]!.name} liegt auch auf einem zweiten Server und läuft weiter, wenn einer ausfällt.
+
+Everything is kept on two machines, so it runs on when one fails.
+  Alles liegt auf zwei Servern und läuft weiter, wenn einer ausfällt.
+
+${twice.length} of ${d.apps.filter(backedUp).length} apps are also kept on a second machine, so they run on when one fails.
+  ${twice.length} von ${d.apps.filter(backedUp).length} Apps liegen auch auf einem zweiten Server und laufen weiter, wenn einer ausfällt.
 
 a file, an app or everything
   eine Datei, eine App oder alles

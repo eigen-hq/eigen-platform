@@ -7,6 +7,7 @@
 // retention, an export and a move into the cell, and the files sent with a
 // task or a reply are played, in memory.
 // Every other write says so.
+import { german } from "./german.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIPv6 } from "node:net";
 import type { Plugin } from "vite";
@@ -3495,7 +3496,7 @@ export function mock(): Plugin {
           const text = typeof body === "string";
           if (status >= 400 && !text) body = { code: codes[status] ?? "unknown", ...(body as object) };
           res.writeHead(status, { "Content-Type": text ? "text/plain; charset=utf-8" : "application/json" });
-          res.end(text ? body : JSON.stringify(body));
+          res.end(text ? body : JSON.stringify(german(body)));
         };
         const over = ENDS[process.env.MOCK_ENDED ?? ""];
         if (over && path !== "/v0/login" && Date.now() > (opened ||= Date.now()) + 15_000) {

@@ -78,10 +78,10 @@ export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
           ctx.stroke();
         };
         ctx.lineCap = "butt";
-        for (let d = 0; d < RINGS; d++) arc(r - (d + 0.5) * (deep / RINGS), deep / RINGS + 0.4, (c.dark ? 0.1 : 0.12) * more * (1 - d / RINGS) ** 2, inner);
+        for (let d = 0; d < RINGS; d++) arc(r - (d + 0.5) * (deep / RINGS), deep / RINGS + 0.4, (c.dark ? 0.1 : 0.2) * more * (1 - d / RINGS) ** 2, inner);
         ctx.lineCap = "round";
         if (!o.small) arc(r, 9, (c.dark ? 0.09 : 0.1) * more);
-        arc(r, o.small ? 1.6 : 2, (c.dark ? 0.42 : 0.5) * Math.min(1.9, more));
+        arc(r, o.small ? 1.6 : c.dark ? 2 : 3.5, (c.dark ? 0.42 : 0.85) * Math.min(1.9, more));
         ctx.globalAlpha = 1;
       }
     }
@@ -93,7 +93,7 @@ export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
       const a = (((p.a + (way * t * (live ? 5.5 : 0) * (0.7 + (p.seed % 1) * 0.6)) / (s.r * Math.PI)) % 1) + 1) % 1;
       // A light that runs along the shell, and its ends that fade into the ground.
       let alpha = (s.done ? 0.95 : 0.8) * (0.66 + 0.34 * Math.sin(a * 9 * way - t * 1.1 + p.i * 2)) * Math.min(1, Math.min(a, 1 - a) * 22 + 0.25);
-      let r = s.r * k + p.v * o.thick * (s.on ? 1.5 : 1) * (0.8 + 0.4 * Math.sin(a * 14 + t * 0.6 + p.i)), img = lit(all, a * 0.8 + 0.1 + drift(a * 3, p.i, t * 0.3) * 0.1);
+      let r = s.r * k + p.v * o.thick * (c.dark ? 1 : 0.55) * (s.on ? 1.5 : 1) * (0.8 + 0.4 * Math.sin(a * 14 + t * 0.6 + p.i)), img = lit(all, a * 0.8 + 0.1 + drift(a * 3, p.i, t * 0.3) * 0.1);
       if (s.on) alpha = Math.min(1, alpha * 1.5 + 0.15);
       if (!s.done) {
         const d = Math.abs(a - s.at) / s.half;

@@ -188,7 +188,7 @@ export function summary(b: Boundary): string[] {
   const out = [
     !web.length
       ? "No app runs yet, so there is nothing to open."
-      : `${plural(b.people.length, "person reaches", "people reach")} ${plural(web.length, "app")}${open ? `; ${open} ${open === 1 ? "is" : "are"} open to anyone with the link` : ""}.`,
+      : `${plural(b.people.length, "person reaches", "people reach")} ${plural(web.length, "app")}${open > 1 ? `; ${open} are open to anyone with the link` : ""}.`, // a single one is the headline
   ];
   const hosted = b.models.providers.filter(
     (p) => !p.inside && counted(p).length,

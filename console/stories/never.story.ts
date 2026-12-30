@@ -122,7 +122,7 @@ story("D2", async ({ must, as, browser, undo }) => {
   const card = async (title: string) => {
     const it = page.locator("main").getByRole("group", { name: title });
     if (!(await it.isVisible())) {
-      await page.getByRole("button", { name: "in the list" }).click();
+      await page.getByRole("button", { name: /^See all \d+/ }).click();
       await page.getByRole("dialog").getByRole("button", { name: title }).click();
     }
     return it;

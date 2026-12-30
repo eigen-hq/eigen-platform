@@ -196,7 +196,7 @@
     column-gap: 12px;
     row-gap: 0;
     justify-items: start;
-    align-content: center;
+    align-content: start;
     padding: 6px;
     text-align: left;
   }
@@ -278,6 +278,11 @@
   }
   .beam {
     transform-origin: 100px 100px;
+  }
+  @container sec (max-width: 760px) {
+    .row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   @container sheet (max-width: 750px) {
     .lens {

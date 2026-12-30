@@ -95,17 +95,13 @@
         <section class="dsec"><Fence>
           <div class="ch"><span class="ct"><Icon name="out" /><h2>For your auditor</h2></span></div>
           <p class="say">One file with a summary to print and the data for the auditor's tools, {words}.</p>
-          <button type="button" class="b p" disabled={making || !period} onclick={make}>{making ? "Making the package" : "Download the proof"}</button>
+          <div class="acts">
+            <button type="button" class="b p" disabled={making || !period} onclick={make}>{making ? "Making the package" : "Download the proof"}</button>
+            {#if gaps.length && ask.can}<button type="button" class="b" onclick={() => ask.open(`Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evidence over:\n${gaps.map((g) => `- ${g.text}`).join("\n")}`, "Audit evidence")}>Fix what is open first</button>{/if}
+          </div>
           {#if made}<Notice>Saved as <b>{made}</b>.</Notice>{/if}
           {#if makeFailed}<div class="fail"><Failure error={makeFailed} doing="creating the package" onretry={make} /></div>{/if}
         </Fence></section>
-        {#if gaps.length}
-          <section class="dsec"><Fence>
-            <div class="ch"><span class="ct"><Icon name="tools" /><h2>What the auditor may ask about</h2></span></div>
-            <p class="big">{gaps.length === 1 ? "One thing is still open" : `${Word(gaps.length)} things are still open`}</p>
-            {#if ask.can}<button type="button" class="b" onclick={() => ask.open(`Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evidence over:\n${gaps.map((g) => `- ${g.text}`).join("\n")}`, "Audit evidence")}>Fix them with me</button>{/if}
-          </Fence></section>
-        {/if}
       {/if}
     {/snippet}
     {#snippet asks()}
@@ -132,6 +128,11 @@
 {/if}
 
 <style>
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
   .proof .own {
     display: flex;
     flex-wrap: wrap;
@@ -169,11 +170,5 @@
     margin: var(--s3) 0 var(--s4);
     font-size: var(--t-sm);
     color: var(--mute);
-  }
-  .big {
-    margin: var(--s3) 0 var(--s4);
-    font-size: var(--t-title);
-    font-weight: 600;
-    letter-spacing: var(--tr-s);
   }
 </style>

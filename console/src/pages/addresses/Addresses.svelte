@@ -288,7 +288,7 @@
           {#if decide.length}
             <div class="pact in">
               <button class="b p" disabled={doing.busy === "records"} onclick={() => setRecords(decide)}>{decide.length === 1 ? "Change it" : "Change them"}</button>
-              {#if ask.can}<button class="b" onclick={() => ask.open(`About the DNS change of ${decide.map((r) => r.name).join(", ")}: `, "Addresses")}>Ask first</button>{/if}
+              {#if ask.can}<button class="b" onclick={() => ask.open(`About the DNS change of ${decide.map((r) => r.name).join(", ")}: `, "Addresses")}>Ask</button>{/if}
             </div>
             {@render failure("records")}
           {/if}

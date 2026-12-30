@@ -9,7 +9,7 @@
   let { d, title }: { d: Data; title: (app: string) => string } = $props();
 
   const s = $derived(d.spend!);
-  const money = (v: number) => new Intl.NumberFormat([], { style: "currency", currency: s.currency || CURRENCY, maximumFractionDigits: v < 10 ? 2 : 0 }).format(v);
+  const money = (v: number) => new Intl.NumberFormat("en", { style: "currency", currency: s.currency || CURRENCY, maximumFractionDigits: v < 10 ? 2 : 0 }).format(v);
   const budget = $derived(d.budget?.monthly || s.monthly || undefined);
   const m = $derived(month(s));
   const first = $derived(s.thisMonth[0] ? new Date(s.thisMonth[0].day) : new Date());

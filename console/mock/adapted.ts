@@ -118,6 +118,8 @@ export function adapt(c: Cell, now: number, domain: string): Cell {
   });
   c.apps.push(app("vikunja", "Vikunja", "2.7.1-3f2a9c1", "cell-registry.internal/apps/vikunja"), app("umami", "Umami", "3.0.2-c44e1a0", "cell-registry.internal/apps/umami"), app("etherpad", "Etherpad", "3.3.22", "docker.io/etherpad/etherpad"));
 
+  const does: Record<string, string> = { vikunja: "Tasks", umami: "Visitor analytics", etherpad: "Shared text" };
+  for (const a of c.apps) if (does[a.name]) a.usedFor = does[a.name];
   for (const a of ["vikunja", "umami", "etherpad"]) c.backups.push(...c.backups.filter((b) => b.app === "hedgedoc").map((b) => ({ ...b, app: a, name: b.name.replace("hedgedoc", a) })));
 
   const run = (name: string, of: string, url: string, project: string, stage: Deploy["stage"], ago: number, more: Partial<Deploy>): Deploy => ({

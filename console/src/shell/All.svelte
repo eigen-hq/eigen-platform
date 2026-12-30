@@ -5,13 +5,13 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { initials } from "../lib/team";
   import { search } from "./chrome.svelte";
-  import { dots as marks, type Dot } from "./dots.svelte";
+  import type { Dot } from "./dots.svelte";
   import { areaOf, everything, SETTINGS, type Place, type Role } from "./nav";
 
   let { role, name, roleLine, dots = {} }: { role: Role; name: string; roleLine: string; dots?: Record<string, Dot> } = $props();
   const groups = $derived(everything(role));
   // What only its area is known to have shows at the page the area opens with.
-  const dot = (p: Place) => marks.get(p.href) ?? (areaOf(p.href, role)?.href === p.href ? dots[p.href] : undefined);
+  const dot = (p: Place) => (areaOf(p.href, role)?.href === p.href && dots[p.href] !== "warn" ? dots[p.href] : undefined);
 </script>
 
 <h1 class="vh">All</h1>

@@ -1,11 +1,11 @@
 <script lang="ts">
-  // Who may open what, as the company's floor (E-577): a hall where every
-  // app stands that everyone opens, a room per group with its people at the
-  // door and the apps only they open inside, and apart what is closed or
-  // has no sign-in. Who comes from outside stands by the door (E-939): they
-  // open single apps, whatever the rooms say, as do the people an app opens
-  // to one by one (E-1137). Tap an app and the rooms become doors to open or close;
-  // tap a face and what that person opens stays lit.
+  // Who may open what, as the cell's wall with a door for everyone and one
+  // for each group (E-577, E-1799): its people stand in front, the apps it
+  // leads to behind it. Who comes from outside has a door of their own
+  // (E-939), as have the people an app opens to one by one (E-1137). What
+  // is closed stands behind a shut door, what asks nobody to sign in behind
+  // an open one. Tap an app and the doors open or close for it; tap a face
+  // and what that person opens stays lit.
   import { scale } from "svelte/transition";
   import { ownOf } from "../../lib/access";
   import { api, must } from "../../lib/api/client";
@@ -22,6 +22,7 @@
   import { moment } from "../../shell/moment.svelte";
   import { moves } from "../../ds/alive";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import Doorway from "../../ds/viz/Doorway.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { phone } from "../../ds/phone.svelte";
   import Rooms, { type Room } from "./Rooms.svelte";
@@ -63,7 +64,9 @@
   const shut = (a: App) => a.firstSignIn.pending || (doors(a).length > 0 && !doors(a).some((g) => !isRoleGroup(g) && d.groups.some((x) => x.name === g && (!x.app || x.members.length))));
   const hall = $derived(apps.filter((a) => !a.open && !a.firstSignIn.pending && !doors(a).length));
   const closed = $derived(apps.filter((a) => !a.open && shut(a)));
-  const bare = $derived(apps.filter((a) => a.open));
+  const bare = $derived(apps.filter((a) => a.open && a.url));
+  // Without an address nobody can come to it, only other apps.
+  const walled = $derived(apps.filter((a) => a.open && !a.url));
   const inside = (g: Group) => apps.filter((a) => !a.open && !a.firstSignIn.pending && doors(a).includes(g.name));
   const members = (g: Group) => people.filter((u) => u.groups.includes(g.name));
   const aloneIn = (a: App) => { const own = ownOf({ name: a.name, groups: doors(a) }, d.groups); return own ? members(own) : []; };
@@ -158,18 +161,20 @@
   {/if}
 {/snippet}
 
+{#snippet faces(us: User[], most = 5)}
+  <span class="fs">{#each us.slice(0, most) as u (u.username)}{@render face(u)}{/each}{#if us.length > most}<em>+{us.length - most}</em>{/if}</span>
+{/snippet}
+
 {#snippet room(g: Group, sub = false)}
   {@const us = members(g)}
   {@const on = !!hand && "app" in hand && hand.picks.includes(g.name)}
-  <div class="room" class:sub class:go={movable} class:on={movable && on} class:dim={seen && !seen.groups.includes(g.name) && !(seen.guest && inside(g).some((a) => opensOf!.has(a.name)))}>
-    <div class="rh">
-      <button type="button" class="rn" onclick={() => ongroup(g.name)} aria-label="{g.title}: people and kind">{g.title}</button>
-      <span class="fs">{#each us.slice(0, 6) as u (u.username)}{@render face(u)}{/each}{#if us.length > 6}<em>+{us.length - 6}</em>{/if}{#if !us.length}<em>empty</em>{/if}</span>
-    </div>
-    <div class="as">{#each inside(g) as a (a.name)}{@render tile(a)}{/each}</div>
-    {#if !sub && teams(g).length}<div class="subs">{#each teams(g) as t (t.name)}{@render room(t, true)}{/each}</div>{/if}
+  <div class="row" class:sub class:go={movable} class:on={movable && on} class:dim={seen && !seen.groups.includes(g.name) && !(seen.guest && inside(g).some((a) => opensOf!.has(a.name)))}>
+    <div class="who"><button type="button" class="rn" onclick={() => ongroup(g.name)} aria-label="{g.title}: people and kind">{g.title}</button>{#if us.length}{@render faces(us)}{:else}<small>empty</small>{/if}</div>
+    <Doorway icon="team" shut={movable && !on} />
+    <div class="as">{#each inside(g) as a (a.name)}{@render tile(a)}{:else}<small>What everyone opens</small>{/each}</div>
     {@render door(g.name, g.title)}
   </div>
+  {#if !sub}{#each teams(g) as t (t.name)}{@render room(t, true)}{/each}{/if}
 {/snippet}
 
 {#if phone.current}
@@ -182,55 +187,64 @@
       ...(guests.length ? [{ key: "/guests", name: "From outside", icon: "login", people: guests.length, apps: theirs } as Room] : []),
       ...(closed.length ? [{ key: "/closed", name: "Closed", icon: "lock", apps: closed, notes: Object.fromEntries(closed.map((a) => [a.name, whyShut(a)])) } as Room] : []),
       ...(bare.length ? [{ key: "/bare", name: "No sign-in", icon: "globe", apps: bare } as Room] : []),
+      ...(walled.length ? [{ key: "/walled", name: "Only for other apps", icon: "lock", apps: walled } as Room] : []),
     ]}
   />
 {:else}
 <div class="board" role="group" aria-label="Who can use which app">
-  <div class="room hall" class:go={movable} class:on={movable && hand && "app" in hand && !hand.picks.length}>
-    <div class="rh">
-      <b class="rn">Everyone</b>
-      <span class="fs">{#each people.slice(0, 12) as u (u.username)}{@render face(u)}{/each}{#if people.length > 12}<em>+{people.length - 12}</em>{/if}</span>
+  <div class="cell">
+    <div class="floor" aria-hidden="true"></div>
+    <div class="row" class:go={movable} class:on={movable && hand && "app" in hand && !hand.picks.length}>
+      <div class="who"><b class="rn">Everyone</b>{@render faces(people)}</div>
+      <Doorway icon="home" shut={movable && !!hand && "app" in hand && hand.picks.length > 0} />
+      {#if apps.length}<div class="as">{#each hall as a (a.name)}{@render tile(a)}{/each}</div>
+      {:else if admin}<a class="b" href="/catalog"><Icon name="plus" size={14} />Find the first app</a>{/if}
+      {@render door("", "Everyone")}
     </div>
-    {#if apps.length}<div class="as">{#each hall as a (a.name)}{@render tile(a)}{/each}</div>
-    {:else if admin}<a class="b" href="/catalog"><Icon name="plus" size={14} />Find the first app</a>{/if}
-    {@render door("", "Everyone")}
-  </div>
-
-  <div class="rooms">
     {#each rooms as g (g.name)}{@render room(g)}{/each}
-    {#if admin}<button type="button" class="room new" onclick={onnew} disabled={movable}><Icon name="plus" size={20} /><span>New group</span></button>{/if}
+    {#if admin}<div class="row new"><button type="button" class="b" onclick={onnew} disabled={movable}><Icon name="plus" size={14} />New group</button></div>{/if}
+    {#if single.length || movable}
+      <div class="row">
+        <div class="who"><b class="rn">Single people</b>{@render faces(alone)}</div>
+        <Doorway icon="user" shut={!alone.length} />
+        <div class="as">
+          {#if held && !held.open}<p>{alone.length ? `${andList(alone.map(firstName))} ${alone.length > 1 ? "open" : "opens"} ${title(held)} without a group.` : `Nobody opens ${title(held)} without a group.`}{#if admin}{" "}<a class="lk" href="{itemPath('/apps', held.name)}#access">Choose people ›</a>{/if}</p>
+          {:else}{#each single as a (a.name)}{@render tile(a)}{/each}{/if}
+        </div>
+      </div>
+    {/if}
+    {#if guests.length}
+      <div class="row">
+        <div class="who"><b class="rn">From outside</b>{@render faces(guests)}</div>
+        <Doorway icon="key" />
+        <div class="as">
+          {#if held && !held.open}<p>{guests.some(heldOpens) ? `${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "open" : "opens"} ${title(held)}, whatever you set for the groups.` : `Nobody from outside opens ${title(held)}.`}</p>
+          {:else}{#each theirs as a (a.name)}{@render tile(a)}{/each}{/if}
+        </div>
+      </div>
+    {/if}
+    {#if bare.length}
+      <div class="row wide">
+        <div class="who"><b class="rn">No sign-in</b><small>Anyone with the link</small></div>
+        <Doorway icon="globe" open />
+        <div class="as">{#each bare as a (a.name)}{@render tile(a)}{/each}</div>
+      </div>
+    {/if}
+    {#if closed.length}
+      <div class="row">
+        <div class="who"><b class="rn">Closed</b></div>
+        <Doorway icon="lock" shut />
+        <div class="as">{#each closed as a (a.name)}{@render tile(a, whyShut(a))}{/each}</div>
+      </div>
+    {/if}
+    {#if walled.length}
+      <div class="row">
+        <div class="who"><b class="rn">No door</b><small>Only other apps get to it</small></div>
+        <span></span>
+        <div class="as">{#each walled as a (a.name)}{@render tile(a)}{/each}</div>
+      </div>
+    {/if}
   </div>
-
-  {#if closed.length || bare.length || guests.length || single.length || movable}
-    <div class="rooms low">
-      {#if single.length || movable}
-        <div class="room out">
-          <div class="rh"><b class="rn"><Icon name="user" size={14} />Single people</b><span class="fs">{#each alone.slice(0, 8) as u (u.username)}{@render face(u)}{/each}{#if alone.length > 8}<em>+{alone.length - 8}</em>{/if}</span></div>
-          {#if held && !held.open}<p>{alone.length ? `${andList(alone.map(firstName))} ${alone.length > 1 ? "open" : "opens"} ${title(held)} without a group.` : `Nobody opens ${title(held)} without a group.`}{#if admin}{" "}<a class="lk" href="{itemPath('/apps', held.name)}#access">Choose people ›</a>{/if}</p>{/if}
-          <div class="as">{#each single as a (a.name)}{@render tile(a)}{/each}</div>
-        </div>
-      {/if}
-      {#if guests.length}
-        <div class="room out">
-          <div class="rh"><b class="rn"><Icon name="login" size={14} />From outside</b><span class="fs">{#each guests.slice(0, 8) as u (u.username)}{@render face(u)}{/each}{#if guests.length > 8}<em>+{guests.length - 8}</em>{/if}</span></div>
-          {#if held && !held.open}<p>{guests.some(heldOpens) ? `${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "open" : "opens"} ${title(held)}, whatever you set for the groups.` : `Nobody from outside opens ${title(held)}.`}</p>{/if}
-          <div class="as">{#each theirs as a (a.name)}{@render tile(a)}{/each}</div>
-        </div>
-      {/if}
-      {#if closed.length}
-        <div class="room out">
-          <div class="rh"><b class="rn"><Icon name="lock" size={14} />Closed</b></div>
-          <div class="as">{#each closed as a (a.name)}{@render tile(a, whyShut(a))}{/each}</div>
-        </div>
-      {/if}
-      {#if bare.length}
-        <div class="room out">
-          <div class="rh"><b class="rn"><Icon name="globe" size={14} />No sign-in</b></div>
-          <div class="as">{#each bare as a (a.name)}{@render tile(a)}{/each}</div>
-        </div>
-      {/if}
-    </div>
-  {/if}
 
   {#if hand && (held || seen)}
     <div class="bar" role="status">
@@ -274,83 +288,89 @@
     display: grid;
     gap: var(--s3);
   }
-  /* The last row fills up, so none leaves a hole. */
-  .rooms {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s3);
-  }
-  .rooms > :global(*) {
-    flex: 1 1 min(100%, 270px);
-  }
-  .room {
+  .cell {
+    --name: 170px;
+    --door: 46px;
+    --edge: calc(var(--name) + 14px + var(--door) / 2);
     position: relative;
     display: grid;
-    align-content: start;
-    gap: var(--s3);
-    padding: var(--s4);
-    border-radius: var(--r-lg);
-    border: 2px solid transparent;
-    background: var(--bg-page);
-    min-width: 0;
-    transition: opacity var(--d2) var(--ease), border-color var(--d2) var(--ease);
+    gap: 4px;
+    margin-top: var(--s4);
+    padding: 20px 0;
   }
-  .hall > .b {
-    justify-self: center;
-    margin: var(--s4) 0;
+  /* The floor behind the wall, as under Network. */
+  .floor {
+    position: absolute;
+    inset: 0 0 0 var(--edge);
+    border-radius: 24px;
+    background:
+      radial-gradient(120% 90% at 50% 0, color-mix(in oklch, var(--ink) 5%, transparent), transparent 70%),
+      var(--bg-page);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklch, var(--ink) 10%, transparent),
+      inset 0 0 0 1px var(--hl);
+  }
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--name) var(--door) minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: start;
+    min-height: 92px;
+    padding: 6px 12px 6px 0;
+    border-radius: var(--r-md);
+    transition: opacity var(--d2) var(--ease);
+  }
+  .row > :global(.door) {
+    margin-top: 2px;
+  }
+  .row.sub .who {
+    padding-left: var(--s4);
+  }
+  .row.new {
+    min-height: 0;
+  }
+  .row.new .b {
+    justify-self: start;
+    background: var(--quiet, var(--bg-page));
+  }
+  .row > .b {
+    justify-self: start;
+    align-self: center;
     text-decoration: none;
   }
-  /* The hall has no wall: whoever is in the company stands in it. */
-  .hall {
-    background: var(--tint-ink);
-  }
-  .sub {
-    padding: var(--s3);
-    border-width: 1.5px;
-    border-radius: var(--r-md);
-    background: none;
-  }
-  .subs {
+  .who {
     display: grid;
+    align-content: center;
+    justify-items: start;
     gap: 8px;
+    min-width: 0;
+    min-height: 76px;
   }
-  .out {
-    background: color-mix(in oklch, var(--bg-page) 45%, transparent);
+  .row small {
+    font-size: var(--t-cap);
+    line-height: 1.35;
+    color: var(--mute);
   }
-  .out p {
+  .as > small,
+  .as > p {
+    grid-column: 1 / -1;
+    align-self: center;
     margin: 0;
+    padding: 28px 8px 0;
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .new {
-    place-content: center;
-    justify-items: center;
-    gap: 6px;
-    min-height: 72px;
-    background: color-mix(in oklch, var(--ink) 3%, transparent);
-    color: var(--mute);
-    font: inherit;
-    font-size: var(--t-sm);
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .new:hover:not(:disabled),
-  .new:focus-visible {
-    border-color: var(--ink);
-    color: var(--ink);
-    outline: 0;
-  }
-  .new:disabled {
-    opacity: 0.3;
-    cursor: default;
-  }
-  .rh {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 34px;
+  /* The light of the open door. */
+  .row.wide::before {
+    content: "";
+    position: absolute;
+    left: var(--edge);
+    top: 0;
+    bottom: 0;
+    right: 1px;
+    background: linear-gradient(90deg, color-mix(in oklch, var(--warn) 48%, transparent), color-mix(in oklch, var(--warn) 10%, transparent) 55%, transparent 92%);
+    clip-path: polygon(0 16%, 100% 0, 100% 100%, 0 88%);
   }
   .rn {
     display: inline-flex;
@@ -384,8 +404,8 @@
     color: var(--mute);
   }
   .fa {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
     flex: none;
     border: 0;
     border-radius: 50%;
@@ -397,7 +417,7 @@
     font-style: normal;
     font-size: var(--t-mark);
     font-weight: 600;
-    box-shadow: 0 0 0 2px var(--bg-page);
+    box-shadow: 0 0 0 2px var(--surface);
     transition: opacity var(--d2) var(--ease), transform var(--d2) var(--ease);
   }
   button.fa {
@@ -426,7 +446,8 @@
   .as {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
-    gap: var(--s3) 4px;
+    gap: 4px 2px;
+    min-width: 0;
   }
   .ap {
     display: grid;
@@ -471,49 +492,36 @@
   .dim {
     opacity: 0.22;
   }
-  /* With an app in hand every room is one door to tap. */
-  .go {
-    border-color: var(--line);
-    border-style: dashed;
-  }
-  .go.on {
-    border-color: var(--ink);
-    border-style: solid;
+  /* With an app in hand every door is one to open or close for it. */
+  .go:hover {
+    background: var(--tint-ink);
   }
   .hit {
     position: absolute;
-    inset: -2px;
+    inset: 0;
     z-index: 2;
     display: block;
     border: 0;
-    border-radius: var(--r-lg);
+    border-radius: var(--r-md);
     background: none;
     cursor: pointer;
   }
-  .hit:hover,
-  .hit:focus-visible {
-    background: var(--tint-ink);
-    outline: 0;
-  }
   .hit i {
     position: absolute;
-    right: -8px;
-    top: -8px;
+    left: calc(var(--edge) + 8px);
+    top: 0;
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     background: var(--surface);
     color: var(--mute);
-    box-shadow: inset 0 0 0 1.5px var(--line), 0 0 0 4px var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--line), 0 0 0 3px var(--bg-page);
   }
   .hit.on i {
     background: var(--ink);
     color: var(--bg-page);
-  }
-  .sub .hit {
-    z-index: 3;
   }
   .bar {
     position: sticky;
@@ -582,12 +590,6 @@
     }
     .ba :last-child {
       margin-left: auto;
-    }
-    .room {
-      padding: var(--s3);
-    }
-    .new {
-      min-height: 84px;
     }
     /* Clear of the agent's face in the corner. */
     .board .bar {

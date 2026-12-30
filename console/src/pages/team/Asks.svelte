@@ -116,7 +116,8 @@
   }
   .pic {
     display: grid;
-    grid-template-columns: auto 92px auto;
+    grid-template-columns: auto minmax(36px, 92px) auto;
+    max-width: 100%;
     align-items: center;
     gap: 8px;
     margin-bottom: 8px;

@@ -44,8 +44,10 @@
     // The middle of the apps, under the zones' titles, which grow with the reader's letters.
     const down = w < 660, Y = (today.firstElementChild as HTMLElement).offsetHeight + 47, at = (a: number, b: number) => (down ? `M7 ${a}L7 ${b}` : `M${a} ${Y}L${b} ${Y}`);
     const now = down ? today.offsetTop + 17 : today.offsetLeft + today.offsetWidth / 2, end = down ? h - 4 : last ? last.offsetLeft + 12 : w;
+    // It begins at the first app, not before it.
+    const one = host?.querySelector<HTMLElement>(".past .s"), start = one && !down ? one.getBoundingClientRect().left - host!.getBoundingClientRect().left + one.offsetWidth / 2 : 2;
     return [
-      { id: "past", d: at(2, now), flow: 0.55, look: "lit" as const, color: hue(down ? 1 : 0) },
+      { id: "past", d: at(start, now), flow: 0.55, look: "lit" as const, color: hue(down ? 1 : 0) },
       { id: "next", d: at(now, end), flow: 0, dashed: true },
     ];
   });
@@ -96,7 +98,7 @@
   .z {
     position: relative;
     flex: var(--n, 1) 1 0;
-    min-width: 6.5rem;
+    min-width: 7.25rem;
     padding: 12px 8px;
     border-radius: var(--r-lg);
   }

@@ -60,7 +60,8 @@
   const onStart = $derived(guest ? path !== SETTINGS.href : tabs.some((t) => at(t, path)));
   // In an area: the way back to Start, its name and its tabs.
   const area = $derived(areaOf(path, role));
-  const areaDot = (a: Area) => marks.worst(a.tabs.length ? a.tabs.map((t) => t.href) : [a.href]) ?? dots[a.href];
+  // From one source, whatever page is open, and only what needs a person: the agent at work is said on the page.
+  const areaDot = (a: Area) => (dots[a.href] === "warn" ? undefined : dots[a.href]);
   // As everyone else sees them: by their name, not by what they sign in with.
   const name = $derived(fullName() || username);
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -151,7 +152,7 @@
         {@const on = area?.href === p.href}
         {@const d = areaDot(p)}
         <a href={p.href} class:on aria-current={on ? "page" : undefined}>
-          <Icon name={p.icon} size={18} />{p.label}{#if d}<span class="dot {d}" class:agent={d === "warn"} aria-label={d === "warn" ? "the agent is working on it" : "needs you"}></span>{/if}
+          <Icon name={p.icon} size={18} />{p.label}{#if d}<span class="dot {d}" aria-label="needs you"></span>{/if}
         </a>
       {/if}
     {/each}
@@ -178,7 +179,7 @@
             <nav class="ptabs" aria-label={area.label}>
               {#each area.tabs as t (t.href)}
                 {@const d = tabOn(t) ? undefined : marks.get(t.href)}
-                <a href={t.href} class:on={tabOn(t)} aria-current={tabOn(t) ? "page" : undefined}>{t.label}{#if d}<i class="tdot {d}" title="Something waits here"></i>{/if}</a>
+                <a href={t.href} class:on={tabOn(t)} aria-current={tabOn(t) ? "page" : undefined}>{t.label}{#if d && d !== "warn"}<i class="tdot {d}" title="Something waits here"></i>{/if}</a>
               {/each}
             </nav>
           {/if}

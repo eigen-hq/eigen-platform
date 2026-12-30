@@ -28,11 +28,17 @@ may not open it
 empty
   leer
 
+What everyone opens
+  Was alle öffnen
+
 Single people
   Einzelne Personen
 
 No sign-in
   Ohne Anmeldung
+
+Only for other apps
+  Nur für andere Apps
 
 Who can use which app
   Wer welche App nutzen darf
@@ -54,6 +60,15 @@ ${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).l
 
 Nobody from outside opens ${title(held)}.
   Niemand von außen darf ${title(held)} öffnen.
+
+Anyone with the link
+  Alle mit dem Link
+
+No door
+  Ohne Tür
+
+Only other apps get to it
+  Nur für andere Apps
 
 changing who may open it
   das Ändern des Zugriffs

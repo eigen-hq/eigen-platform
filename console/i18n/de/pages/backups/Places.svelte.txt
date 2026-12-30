@@ -1,0 +1,8 @@
+Choose a place
+  Ort wählen
+
+so a lost machine does not take the data with it
+  damit die Daten nicht mit einem Server verloren gehen
+
+An admin chooses one
+  Ein Admin wählt einen aus

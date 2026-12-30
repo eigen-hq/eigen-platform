@@ -7,7 +7,7 @@ icon: lock
 page: /team
 ---
 
-Most people get back in by themselves: the sign-in page sends them a new password's link. You help who lost their phone, is locked or gets no mail from the cell. Each fix starts on their sheet: open Team, `https://console.{{domain}}/team`, and click the person in the org chart or among the cards. Someone who needs help often shows under **Stands out** already.
+Most people get back in by themselves: the sign-in page sends them a new password's link. You help who lost their phone, is locked or gets no mail from the cell. Each fix starts on their sheet: open Team, `https://console.{{domain}}/team`, and click the person in the org chart. Someone who needs help often says so on their tile already.
 
 Before you start: you need an admin role. For your own account, another admin does it.
 
@@ -76,5 +76,5 @@ Until then their open page says that the account is locked for now and which adm
 - You cannot unlock, sign out or disconnect the phone of yourself, a machine account, an agent's account or a superuser: another admin does it.
 - A person with no authenticator device shows "missing" under **Two-factor sign-in**, or "at the next sign-in" when the cell requires one, with no **Lost it**: there is nothing to reset.
 - **Change name or mail address** saves only what you changed, so two admins editing one person do not undo each other. An empty email takes the address away. With a mailbox on the cell, their mail goes there from then on; without one, apps know the person by an address the cell gives them, `firstname.lastname@{{domain}}`, and nobody mails them. Either way, invites then show a one-time password.
-- If the mail server does not answer at that moment, their mail passwords end once it does. Until then Team shows the person under **Stands out** with "mail still open".
+- If the mail server does not answer at that moment, their mail passwords end once it does. Until then Team says on the person's tile "mail still open".
 - Every one of these steps is in the audit log (Guide: Read the audit log). A phone disconnected this way also mails the other admins, and the person themselves: "Your second step to sign in was reset by" and your name.

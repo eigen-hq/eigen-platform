@@ -59,7 +59,7 @@ story("B2", async ({ must, as, undo, browser }) => {
   const page = await as(anna);
   await page.goto("/team");
   const chart = page.getByRole("group", { name: "Org chart" });
-  await expect(chart.getByRole("button", { name: /Lea/ })).toBeVisible();
+  await expect(chart.getByRole("button", { name: /^Lea/ })).toBeVisible();
   undo(() => api(page, "DELETE", "/v0/groups/office-dep"));
   undo(() => api(page, "DELETE", "/v0/users/ben?now=true"));
   const wish = `Ben Krause starts on Monday in the Office department, ${ben.mail}`, said = "Ben Krause is in Office, and his invitation is on its way.";
@@ -89,13 +89,13 @@ story("B2", async ({ must, as, undo, browser }) => {
   await must("Account, group and invite are done without another yes: she named all of it.", async () => {
     await expect(page.getByText(said).first()).toBeVisible({ timeout: 30_000 });
     await expect(did.getByRole("listitem")).toHaveText(["Created Office", "Added Ben Krause", "Invited Ben Krause", "Added Ben Krause to Office"]);
-    await expect(chart.getByRole("button", { name: /Ben/ })).toBeVisible();
+    await expect(chart.getByRole("button", { name: /^Ben/ })).toBeVisible();
     await expect.poll(async () => (await linksTo(ben)).length).toBeGreaterThan(0);
   });
   await must("She can undo it.", async () => {
     await did.getByRole("button", { name: "Undo" }).click();
     await expect(page.getByRole("region", { name: "Undone" }).getByRole("listitem")).toHaveCount(4);
-    await expect(chart.getByRole("button", { name: /Ben/ })).toHaveCount(0);
+    await expect(chart.getByRole("button", { name: /^Ben/ })).toHaveCount(0);
     const his = await (await browser.newContext({ locale: "de-DE" })).newPage();
     await his.goto((await linksTo(ben)).at(-1)!);
     await expect(his.getByRole("heading", { name: "Dieser Link gilt nicht mehr." })).toBeVisible();
@@ -112,7 +112,7 @@ story("B2", async ({ must, as, undo, browser }) => {
     );
     await tell(again);
     await expect(page.getByText(there).first()).toBeVisible({ timeout: 30_000 });
-    await expect(chart.getByRole("button", { name: /Ben/ })).toBeVisible();
+    await expect(chart.getByRole("button", { name: /^Ben/ })).toBeVisible();
     await page.goto("/audit");
     await page.getByRole("link", { name: "added Ben Krause, and 2 more things" }).first().click();
     const entry = page.getByRole("dialog"), whole = entry.getByRole("region", { name: "All that was done in one go" });
@@ -120,8 +120,8 @@ story("B2", async ({ must, as, undo, browser }) => {
     await whole.getByRole("button", { name: "Undo" }).click();
     await expect(entry.getByRole("region", { name: "Undone" }).getByRole("listitem")).toHaveCount(3);
     await page.goto("/team");
-    await expect(chart.getByRole("button", { name: /Lea/ })).toBeVisible();
-    await expect(chart.getByRole("button", { name: /Ben/ })).toHaveCount(0);
+    await expect(chart.getByRole("button", { name: /^Lea/ })).toBeVisible();
+    await expect(chart.getByRole("button", { name: /^Ben/ })).toHaveCount(0);
   });
 });
 

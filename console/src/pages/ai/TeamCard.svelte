@@ -149,24 +149,19 @@
     color: var(--warn-ink);
   }
   ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: grid;
+    gap: 5px;
     align-content: start;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   li {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 6px;
-    height: 28px;
-    padding: 0 11px 0 9px;
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
+    gap: 8px;
     font-size: var(--t-cap);
-    font-weight: 500;
+    color: var(--t2);
   }
   .bars {
     width: 100%;

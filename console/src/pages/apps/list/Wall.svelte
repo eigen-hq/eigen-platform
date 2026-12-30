@@ -89,9 +89,9 @@
         {@const t = d.start?.name ?? d.proposedName ?? d.name}
         <li style:--i={hit.length + i}>
           <a class="w" href="/deploys/{encodeURIComponent(d.name)}" title={given(d)}>
-            <span class="ic way" class:bad={s.tone === "bad"} style:--p={step(d)}><AppIcon title={t} mark={mark(logoKeys({ name: t }))} state={s.tone === "bad" ? "need" : "new"} size={phone.current ? 60 : 68} /></span>
+            <span class="ic way" class:bad={s.tone === "bad"} class:failed={s.tone === "warn"} style:--p={step(d)}><AppIcon title={t} mark={mark(logoKeys({ name: t }))} state={s.tone === "bad" ? "need" : d.stage === "WaitingForYou" || s.tone === "warn" ? "ask" : "new"} size={phone.current ? 60 : 68} /></span>
             <b>{t}</b>
-            <small class={s.tone === "bad" ? "bad" : "warn"}>{s.label}</small>
+            <small class={s.tone === "bad" ? "bad" : s.tone === "warn" ? "back" : "warn"}>{s.label}</small>
           </a>
         </li>
       {/each}
@@ -209,6 +209,12 @@
   }
   .ic.way.bad::before {
     background: conic-gradient(var(--bad) calc(var(--p) * 100%), var(--tint2) 0);
+  }
+  .ic.way.failed::before {
+    background: conic-gradient(var(--warn) calc(var(--p) * 100%), var(--tint2) 0);
+  }
+  .w small.back {
+    color: var(--warn-ink);
   }
   .plus {
     width: 68px;

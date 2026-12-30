@@ -178,8 +178,8 @@ I am repairing it right now. You need not do anything.
 What are you doing? ›
   Was machst du gerade? ›
 
-{plural(waiting - SHOWN, "more waits", "more wait")} in the list ›
-  {plural(waiting - SHOWN, "weitere wartet", "weitere warten")} in der Liste ›
+See all {waiting} ›
+  Alle {waiting} ansehen ›
 
 {Word(putOff)} {putOff === 1 ? "waits" : "wait"} for later ›
   {putOff === 1 ? "Eine Sache wartet" : `${Word(putOff)} Sachen warten`} auf später ›
@@ -193,17 +193,11 @@ Your answer …
 Send
   Senden
 
-Ask back …
-  Rückfrage …
-
 the to-do "${about}" on Start
   die Aufgabe „${about}“ auf der Startseite
 
 Close
   Schließen
-
-Ask back
-  Nachfragen
 
 Put off
   Verschoben

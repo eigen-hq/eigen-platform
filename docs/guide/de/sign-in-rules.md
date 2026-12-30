@@ -1,10 +1,10 @@
 ---
 title: "Regeln für die Anmeldung festlegen"
 summary: "Entscheide, ob alle einen Code vom Handy brauchen und wie lang Passwörter sein müssen, und sieh, wer die Regeln noch nicht erfüllt."
-english: a69e513c3d49
+english: dc39faf7f89a
 ---
 
-Zwei Regeln gelten für jede Anmeldung: ob ein Code vom Handy Pflicht ist (zweiter Faktor) und wie lang ein Passwort sein muss. Wer sie noch nicht erfüllt, steht auf der Seite Team unter **Fällt auf**. Was ein zweiter Faktor ist: Anleitung: Wie die Anmeldung funktioniert.
+Zwei Regeln gelten für jede Anmeldung: ob ein Code vom Handy Pflicht ist (zweiter Faktor) und wie lang ein Passwort sein muss. Wer sie noch nicht erfüllt, bei dem steht es im Organigramm. Was ein zweiter Faktor ist: Anleitung: Wie die Anmeldung funktioniert.
 
 Bevor du anfängst: Du brauchst die Rolle Admin. Auditoren können die Regeln und die Liste lesen.
 
@@ -19,12 +19,12 @@ Ergebnis: Der Abschnitt bestätigt, was sich geändert hat.
 ## Was die Regeln bewirken
 
 - **Pflicht**: Wer noch kein Handy verbunden hat, tut es bei der nächsten Anmeldung, bevor es weitergeht. Bis dahin könnte jemand mit dem Passwort statt der Person ein Handy verbinden. Bitte sie also, sich bald anzumelden. Wer noch keins hat, steht dort mit Gesicht.
-- **Empfohlen**: Jede Person entscheidet selbst über den Code. Wer ein Handy verbunden hat, nutzt es weiter, und **Fällt auf** auf der Seite Team zeigt, wer sich nur mit Passwort anmeldet.
+- **Empfohlen**: Jede Person entscheidet selbst über den Code. Wer ein Handy verbunden hat, nutzt es weiter, und die Kacheln auf der Seite Team zeigen, wer sich nur mit Passwort anmeldet.
 - Die Länge gilt für jedes neue Passwort: bei Einladungen, ersten Passwörtern und Änderungen. Bestehende Passwörter bleiben. Ein Passwort darf nicht gleich dem Anmeldenamen sein.
 
 ## Sehen, wer auffällt
 
-Auf der Seite Team, `https://console.{{domain}}/team`, zeigt **Fällt auf** aus den Daten der Plattform:
+Auf der Seite Team, `https://console.{{domain}}/team`, zeigen die Kacheln im Organigramm aus den Daten der Plattform:
 
 - wer sich nur mit Passwort anmeldet oder das verlangte Handy noch nicht verbunden hat.
 - Konten, mit denen sich 90 Tage lang niemand angemeldet hat. Sperre oder entferne die, die niemand braucht (Anleitung: Eine Person entfernen oder wiederherstellen).

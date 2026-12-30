@@ -157,6 +157,12 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr));
     gap: var(--s2) var(--s4);
   }
+  /* Four stand in one row or two by two, never three and one. */
+  @container lanes (max-width: 1030px) {
+    .rows:has(> :nth-child(4):last-child) {
+      grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 236px), 40%), 1fr));
+    }
+  }
   .rows > :is(a, button) {
     display: grid;
     grid-template-columns: 28px minmax(0, 1fr);
