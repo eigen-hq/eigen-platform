@@ -55,10 +55,9 @@ func ManagerOptions(scheme *runtime.Scheme) ctrl.Options {
 				&corev1.ConfigMap{}: {Namespaces: map[string]cache.Config{cell.SystemNamespace: {}}},
 			},
 			ReaderFailOnMissingInformer: true,
-			// Who set which field fills a sixth of the memory and is read
-			// in one place only, past the cache (scaleWorkloads).
-			DefaultTransform: cache.TransformStripManagedFields(),
+			DefaultTransform:            shorten,
 		},
+		NewClient: newClient,
 		Client: client.Options{Cache: &client.CacheOptions{DisableFor: []client.Object{
 			&corev1.Secret{}, &corev1.ConfigMap{}, &corev1.Pod{}, &corev1.PersistentVolumeClaim{}, &corev1.Namespace{},
 			&appsv1.StatefulSet{}, &batchv1.CronJob{}, &networkingv1.Ingress{}, &cellv1.Task{},

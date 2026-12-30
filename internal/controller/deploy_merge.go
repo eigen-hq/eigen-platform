@@ -19,12 +19,15 @@ import (
 // base is the manifest a revision of d compares with: that of d's latest
 // change still in place, else what the deploy d follows left (from).
 func (r *DeployReconciler) base(ctx context.Context, d *cellv1.Deploy) ([]byte, error) {
-	if cr, _, err := r.inPlace(ctx, d, d.Spec.Start.AppUID); err != nil || cr != nil {
-		return manifestOf(cr), err
+	cr, _, err := r.inPlace(ctx, d, d.Spec.Start.AppUID)
+	if err != nil {
+		return nil, err
+	}
+	if cr != nil {
+		return r.held(ctx, &cellv1.DeployBase{Change: cr.Name})
 	}
 	from := d.Status.From
 	if from == nil {
-		var err error
 		if from, err = r.from(ctx, d); err != nil {
 			return nil, err
 		}
@@ -78,8 +81,9 @@ func (r *DeployReconciler) held(ctx context.Context, b *cellv1.DeployBase) ([]by
 	switch {
 	case b == nil:
 	case b.Change != "":
+		// Past the cache, which holds a change that ended without its long texts.
 		var cr cellv1.ChangeRequest
-		if err := r.Get(ctx, client.ObjectKey{Name: b.Change}, &cr); err != nil {
+		if err := r.Reader.Get(ctx, client.ObjectKey{Name: b.Change}, &cr); err != nil {
 			return nil, client.IgnoreNotFound(err)
 		}
 		return manifestOf(&cr), nil

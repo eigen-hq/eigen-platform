@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/go-logr/logr/funcr"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -55,10 +56,15 @@ func TestStartsInAGrownCell(t *testing.T) {
 	made := func(name string) metav1.ObjectMeta {
 		return metav1.ObjectMeta{Name: name, UID: types.UID("uid-" + name), CreationTimestamp: at}
 	}
+	files := apiextensionsv1.JSON{Raw: []byte(`{"source":{"image":{"files":[{"path":"/skills.md","content":"` + strings.Repeat(says, 40) + `"}]}}}`)}
 	history := map[string]*fcache.FakeControllerSource{"ChangeRequest": fcache.NewFakeControllerSource(), "Task": fcache.NewFakeControllerSource(), "Backup": fcache.NewFakeControllerSource()}
 	for i := range changes {
 		cr := &cellv1.ChangeRequest{ObjectMeta: made(fmt.Sprintf("change-%d", i)), Spec: cellv1.ChangeRequestSpec{App: fmt.Sprintf("app-%d", i/8), Action: []string{"install", "update", "restart", "remove"}[i%4], Reason: says},
 			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, StartedAt: &at, AppliedAt: &at, FinishedAt: &at}}
+		if i%100 == 0 {
+			// The update of a person's assistant.
+			cr.Spec.Patch, cr.Status.PreviousSpec = &files, &files
+		}
 		history["ChangeRequest"].Add(cr)
 	}
 	for i := range tasks {
@@ -141,6 +147,21 @@ func TestStartsInAGrownCell(t *testing.T) {
 		}
 	}
 	t.Logf("%d controllers at work after %s", work, time.Since(start))
+	// It holds what the past was about, not every file an update brought: with
+	// those the test cell's operator ran into its limit (2026-12-30).
+	var held cellv1.ChangeRequestList
+	if err := mgr.GetClient().List(ctx, &held); err != nil {
+		t.Fatal(err)
+	}
+	sum := 0
+	for _, cr := range held.Items {
+		if cr.Spec.Patch != nil {
+			sum += len(cr.Spec.Patch.Raw) + len(cr.Status.PreviousSpec.Raw)
+		}
+	}
+	if len(held.Items) != changes || sum == 0 || sum > changes*len(files.Raw)/1000 {
+		t.Errorf("%d changes hold %d bytes of manifests, each of %d came with %d", len(held.Items), sum, changes/100, 2*len(files.Raw))
+	}
 	cancel()
 	<-ended
 }

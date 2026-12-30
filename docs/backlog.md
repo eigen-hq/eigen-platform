@@ -201,6 +201,8 @@ Each of these is worth it when somebody works at that place anyway, not on its o
 | The watch for new commits skips a deploy whose app is removed: `watchCommits` (`internal/api/commits.go`) never looks whether the app still exists, so once its repository is gone too, the API log gets an ERROR every five minutes for good (seen on the test cell, 2026-12-28) | open | |
 | An update of an assistant that rests is not counted as checked: with its person away nothing of it runs (`Resting`), and the change still ends as "app healthy with the change; 1 of 1 checks passed" (seen on the test cell, 2026-12-28). Say that it was not tried, and check it once it wakes | open | |
 | Two apps from the same commit of the same repository, with the same Dockerfile and settings, are built once (seen on the test cell, E-1259); today one waits for the other and the layers are not shared, so it costs time, not stability | open | |
+| The API holds the past as the operator does since E-1781: the long texts of what is over as hashes, the whole change read where someone opens it. Each of its two copies had 236 MB of 512 on the test cell (2026-12-30) with 1,212 changes | open: half its reads show a change whole, so each needs a look | |
+| Deploys leave the cluster like changes and tasks (E-1057): they stay for as long as the cell runs, 1.5 MB on the test cell after a month | open | |
 | A second copy somebody asked for takes the room of those the platform made by itself (E-1675); today it waits while they fill the disk. `shortOf` in `internal/controller/makeway.go` would count it, on machines the app may be on only | open | |
 
 ### Device management (E-575)

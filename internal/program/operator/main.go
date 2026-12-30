@@ -208,7 +208,7 @@ func reachPods(cfg *rest.Config) (p pods, err error) {
 // setUp adds everything the operator does to its manager: what follows
 // objects of the cell, and what looks at the cell by the clock.
 func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) error {
-	kube, live := mgr.GetClient(), mgr.GetAPIReader()
+	kube, live := mgr.GetClient(), controller.HistoryReader(mgr.GetAPIReader())
 	apps := &controller.AppReconciler{Client: kube, Reader: live, Identity: identity, People: identity, SignIns: identity, Teams: identity,
 		SystemCAs: s.systemCAs, BridgeImage: os.Getenv("BRIDGE_IMAGE"), RcloneImage: s.rclone,
 		// What apps hand their first admin (E-420).
@@ -283,7 +283,7 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		&controller.RestoreTester{Client: kube, Reader: live},
 		&controller.FileRoom{Client: kube, Reader: live},
 		&controller.RoomKeeper{Client: kube, Reader: live, Metrics: metrics},
-		&controller.ImageKeeper{Client: kube, Registry: &oci.Registry{User: oci.Keeper, Password: os.Getenv("REGISTRY_KEEPER_PASSWORD")}},
+		&controller.ImageKeeper{Client: kube, Reader: live, Registry: &oci.Registry{User: oci.Keeper, Password: os.Getenv("REGISTRY_KEEPER_PASSWORD")}},
 		&controller.MailHealth{Client: kube},
 		&controller.MailBackup{Client: kube, ResticImage: s.restic},
 		&controller.NamesBackup{Client: kube, ResticImage: s.restic, KnotImage: s.knot},

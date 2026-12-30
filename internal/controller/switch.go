@@ -52,7 +52,11 @@ func (r *DeployReconciler) switchBase(ctx context.Context, app *cellv1.App, left
 	}
 	for _, cr := range changes.Items {
 		if cr.Spec.Action == actionInstall && cr.Spec.Patch != nil && cr.Status.AppUID == string(app.UID) {
-			return cr.Spec.Patch.Raw, nil
+			whole, err := wholeChange(ctx, r.Reader, &cr)
+			if err != nil {
+				return nil, err
+			}
+			return whole.Spec.Patch.Raw, nil
 		}
 	}
 	return desired, nil
