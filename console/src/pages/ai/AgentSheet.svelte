@@ -17,9 +17,10 @@
   import { oops, thisWeek, week as daysOf } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import Sheet from "../../ds/Sheet.svelte";
+  import Glance from "../../ds/page/Glance.svelte";
+  import Opens from "../../ds/page/Opens.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import WeekGrid from "../../ds/viz/WeekGrid.svelte";
@@ -28,7 +29,7 @@
   import AgentForm from "./AgentForm.svelte";
   import { bare } from "./askers";
   import Powers from "./Powers.svelte";
-  import { failed as missed, inWeek, isOf, job, signs, when } from "./team";
+  import { failed as missed, inWeek, isOf, mode, POWERS, when } from "./team";
   import { cap, keepEscape, pretty } from "./words";
   import Notice from "../../lib/ui/Notice.svelte";
   import { byWhom } from "../../lib/who";
@@ -38,11 +39,12 @@
     agent,
     status,
     tasks,
+    asks,
     changes,
     appTitle,
     onclose,
     onsaved,
-  }: { agent: Agent; status: { word: string; tone: string }; tasks: Task[]; changes: Change[]; appTitle: (app: string) => string; onclose: () => void; onsaved: (a: Agent) => void } = $props();
+  }: { agent: Agent; status: { word: string; tone: string }; tasks: Task[]; /** What it waits for the person with: the one thing to press here. */ asks: Task[]; changes: Change[]; appTitle: (app: string) => string; onclose: () => void; onsaved: (a: Agent) => void } = $props();
   const title = $derived(`${cap(agent.name)} agent`);
 
   // Its week: how many it finished each day; a day narrows the list to it.
@@ -53,7 +55,6 @@
   const clock = $derived(daysOf(mine.map((x) => ({ createdAt: when(x), x }))));
   const onDay = $derived(picked ? mine.filter((x) => new Date(when(x)).toDateString() === picked) : []);
   const slips = $derived(thisWeek(changes.filter((c) => c.requester.kind === "Agent" && c.requester.name === agent.name)).flatMap((c) => { const o = oops(c, changes, tasks, appTitle(c.app)); return o ? [{ c, o }] : []; }));
-  let allSlips = $state(false);
 
   // The cell's usual and fast model (E-485), by what answers each now.
   let models = $state<components["schemas"]["Models"] | null>(null);
@@ -66,6 +67,11 @@
   const model = $derived(agent.model === "fast" ? (models ? fastModel(models) : "") : agent.model || (models?.model ?? ""));
   const toolsOn = $derived(agent.allTools ? agent.allTools.filter((t) => !agent.withoutTools?.includes(t)).length : 0);
   const lessons = $derived((learning.offers ?? []).filter((o) => o.agent === agent.name));
+
+  const powersOf = $derived(POWERS.map((p) => mode(agent, p)).filter(Boolean));
+  const may = $derived(`${powersOf.filter((m) => m === "alone").length} by itself, ${powersOf.filter((m) => m === "asks").length} ask you`);
+
+  let shown = $state("");
 
   let editing = $state(false);
   let saved = $state("");
@@ -100,111 +106,90 @@
 
 {#snippet lead()}<Mascot mood={agent.paused ? "neutral" : "hello"} size={40} />{/snippet}
 
-<Sheet {title} icon="robot" {lead} wide {onclose}>
-  <div {@attach keepEscape}>
-    <div class="ap-h">
-      <div class="ap-s">
-        <ul class="signs" aria-label={job(agent)}>{#each signs(agent) as k}<li><Icon name={k.icon} size={14} />{k.word}</li>{:else}<li>No new work</li>{/each}</ul>
-        <span class="ap-z"><span class="zs {status.tone}"><i></i>{status.word}</span></span>
-      </div>
-      <span class="ap-a"><button class="b" disabled={busy} onclick={pause}>{agent.paused ? "Resume" : "Pause"}</button></span>
+{#snippet powers()}<Powers agents={[agent]} {onsaved} />{/snippet}
+
+{#snippet learned()}<div class="col">{#each lessons as o (o.agent + o.kind)}<Learn offer={o} />{/each}</div>{/snippet}
+
+{#snippet given()}
+  {#each rights as r (`${r.tool}/${r.app}`)}
+    <Row icon="key" title={rightDoes(r, appTitle)} note="By {byWhom(r.by)}, {ago(r.at)}">
+      {#snippet trail()}<button class="b" disabled={busy} onclick={() => takeBack(r)}>Revoke</button>{/snippet}
+    </Row>
+  {/each}
+{/snippet}
+
+{#snippet waiting()}
+  {#each asks as x (x.name)}<a class="slip" href="/agents/{encodeURIComponent(x.name)}"><b>{line(x, appTitle(x.app), false)}</b></a>{/each}
+{/snippet}
+
+{#snippet mistakes()}
+  {#each slips as { c, o } (c.name)}
+    <a class="slip" href={itemPath("/changes", c.name)}><b>{o.says}.</b>{#if o.note}<small>{o.note}</small>{/if}</a>
+  {/each}
+{/snippet}
+
+{#snippet work()}
+  {#if editing}
+    <AgentForm
+      {agent}
+      {models}
+      onclose={() => (editing = false)}
+      onsaved={(a) => {
+        editing = false;
+        saved = "Saved. It counts from my next step on.";
+        onsaved(a);
+      }}
+    />
+  {:else}
+    <div class="how">
+      <div class="md">{#if model}<AppIcon title={pretty(model)} mark={mark(modelLogo(bare(model)))} size={36} />{/if}<span>{agent.model === "fast" ? "Fast model" : agent.model ? "Its own model" : "Usual model"}</span><b>{model ? pretty(model) : "Not set"}</b></div>
+      <div><span>Tasks at once</span><b>{agent.maxTasks ?? 3}</b></div>
+      <div><span>Tools</span><b>{agent.allTools?.length ? `${toolsOn} of ${agent.allTools.length}` : "None"}</b>{#if agent.allTools?.length}<Bar pct={(toolsOn / agent.allTools.length) * 100} label="{toolsOn} of {agent.allTools.length} tools on" />{/if}</div>
+      {#if agent.instructions.trim()}<div class="full"><span>Told in every task</span><b>{agent.instructions.trim()}</b></div>{/if}
     </div>
-    {#if agent.paused}<p class="sh-p">Its tasks wait for another agent.</p>{/if}
-    {#if failed}<Failure error={failed.error} doing={failed.doing} onretry={failed.retry} />{/if}
-    {#if saved}<Notice>{saved}</Notice>{/if}
+    <div class="chg"><button type="button" class="b" onclick={() => ((editing = true), (saved = ""))}>Change</button>{#if !agent.paused}<button type="button" class="b" disabled={busy} onclick={pause}>Pause</button>{/if}</div>
+  {/if}
+{/snippet}
 
-    <section>
-      <h3>{mine.length ? `${Word(done)} done this week${bad ? `, ${bad} not finished` : ""}` : "Nothing finished this week"}</h3>
-      {#if mine.length}<WeekGrid cols={clock} rows={[{ key: "tasks", icon: "check", name: "Tasks", cells: clock.map((d) => ({ n: d.items.length, bad: d.items.filter((i) => missed(i.x)).length })) }]} col={picked} onpick={(_, c) => (picked = c)} label="What it finished, by day" />{/if}
-      {#if picked}
-        <ul class="day">{#each onDay as x (x.name)}<li><a href="/agents/{encodeURIComponent(x.name)}">{line(x, appTitle(x.app))}</a><time class:warn={missed(x)}>{missed(x) ? "Could not finish" : ago(when(x))}</time></li>{:else}<li class="small">Nothing that day.</li>{/each}</ul>
-      {/if}
-      {#each allSlips ? slips : slips.slice(0, 1) as { c, o } (c.name)}
-        <a class="slip" href={itemPath("/changes", c.name)}><Mascot mood="sorry" size={28} /><span><b>{o.says}.</b>{#if o.note}<small>{o.note}</small>{/if}</span></a>
-      {/each}
-      {#if slips.length > 1}<button type="button" class="lk sm" onclick={() => (allSlips = !allSlips)}>{allSlips ? "Show one" : `${plural(slips.length - 1, "more mistake")} ›`}</button>{/if}
-    </section>
-
-    <section>
-      <h3>What I may do</h3>
-      <Powers agents={[agent]} {onsaved} />
-    </section>
-
-    {#if lessons.length}
-      <section>
-        <h3>Learned from you</h3>
-        <div class="col">{#each lessons as o (o.agent + o.kind)}<Learn offer={o} />{/each}</div>
-      </section>
-    {/if}
-
-    {#if rights.length}
-      <section>
-        <h3>Given when it asked</h3>
-        <div class="pcard">
-          {#each rights as r (`${r.tool}/${r.app}`)}
-            <Row icon="key" title={rightDoes(r, appTitle)} note="By {byWhom(r.by)}, {ago(r.at)}">
-              {#snippet trail()}<button class="b" disabled={busy} onclick={() => takeBack(r)}>Revoke</button>{/snippet}
-            </Row>
-          {/each}
-        </div>
-      </section>
-    {/if}
-
-    <section>
-      <h3>How I work</h3>
-      {#if editing}
-        <AgentForm
-          {agent}
-          {models}
-          onclose={() => (editing = false)}
-          onsaved={(a) => {
-            editing = false;
-            saved = "Saved. It counts from my next step on.";
-            onsaved(a);
-          }}
-        />
-      {:else}
-        <div class="how">
-          <div class="md">{#if model}<AppIcon title={pretty(model)} mark={mark(modelLogo(bare(model)))} size={36} />{/if}<span>{agent.model === "fast" ? "Fast model" : agent.model ? "Its own model" : "Usual model"}</span><b>{model ? pretty(model) : "Not set"}</b></div>
-          <div><span>Tasks at once</span><b>{agent.maxTasks ?? 3}</b></div>
-          <div><span>Tools</span><b>{agent.allTools?.length ? `${toolsOn} of ${agent.allTools.length}` : "None"}</b>{#if agent.allTools?.length}<Bar pct={(toolsOn / agent.allTools.length) * 100} label="{toolsOn} of {agent.allTools.length} tools on" />{/if}</div>
-          <div class="full"><span>Told in every task</span><b>{agent.instructions.trim() || "Nothing yet"}</b></div>
-        </div>
-        <button type="button" class="b chg" onclick={() => ((editing = true), (saved = ""))}>Change</button>
-      {/if}
-    </section>
+<Sheet {title} icon="robot" {lead} mid {onclose}>
+  <div {@attach keepEscape}>
+    <Glance says={agent.paused ? "Paused. Its tasks wait for another agent." : `${mine.length ? `${Word(done)} done this week${bad ? `, ${bad} not finished` : ""}` : "Nothing finished this week"}.`}>
+      {#snippet pic()}
+        {#if mine.length}<div class="wk"><WeekGrid cols={clock} rows={[{ key: "tasks", icon: "check", name: "Tasks", cells: clock.map((d) => ({ n: d.items.length, bad: d.items.filter((i) => missed(i.x)).length })) }]} col={picked} onpick={(_, c) => (picked = c)} label="What it finished, by day" /></div>{/if}
+        {#if picked}
+          <ul class="day">{#each onDay as x (x.name)}<li><a href="/agents/{encodeURIComponent(x.name)}">{line(x, appTitle(x.app))}</a><time class:warn={missed(x)}>{missed(x) ? "Could not finish" : ago(when(x))}</time></li>{:else}<li class="small">Nothing that day.</li>{/each}</ul>
+        {/if}
+      {/snippet}
+      {#snippet acts()}
+        {#if agent.paused}<button class="b p" disabled={busy} onclick={pause}>Resume</button>
+        {:else if asks.length === 1}<a class="b p" href="/agents/{encodeURIComponent(asks[0]!.name)}">See its question</a>
+        {:else if asks.length && shown !== "asks"}<button class="b p" onclick={() => (shown = "asks")}>See {asks.length} questions</button>
+        {:else if !asks.length}<span class="zs {status.tone}"><i></i>{status.word}</span>{/if}
+      {/snippet}
+      {#if failed}<Failure error={failed.error} doing={failed.doing} onretry={failed.retry} />{/if}
+      {#if saved}<Notice>{saved}</Notice>{/if}
+      <Opens
+        bind:open={shown}
+        lines={[
+          asks.length > 1 && { key: "asks", icon: "chat", name: "Waits for you", is: plural(asks.length, "question"), body: waiting },
+          { key: "may", icon: "shield", name: "What I may do", is: may, body: powers },
+          !!slips.length && { key: "slips", icon: "undo", name: "What went wrong", is: plural(slips.length, "mistake"), body: mistakes },
+          !!lessons.length && { key: "learned", icon: "spark", name: "Learned from you", is: plural(lessons.length, "suggestion"), body: learned },
+          !!rights.length && { key: "given", icon: "key", name: "Given when it asked", is: plural(rights.length, "right"), body: given },
+          { key: "work", icon: "sliders", name: "How I work", is: model ? pretty(model) : "Model not set", body: work },
+        ]}
+      />
+    </Glance>
   </div>
 </Sheet>
 
 <style>
-  section {
-    padding: var(--s5) 0 0;
+  .wk {
     container: sec / inline-size;
   }
-  h3 {
-    margin: 0 0 var(--s3);
-    font-size: var(--t-lead);
-    font-weight: 600;
-    letter-spacing: var(--tr-s);
-  }
-  .signs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 0 0 6px;
-    padding: 0;
-    list-style: none;
-  }
-  .signs li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 28px;
-    padding: 0 11px 0 9px;
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
-    font-size: var(--t-cap);
-    font-weight: 500;
+  .zs {
+    align-self: center;
+    margin-right: auto;
   }
   .day {
     margin: var(--s3) 0 0;
@@ -236,18 +221,17 @@
     color: var(--warn-ink);
   }
   .slip {
-    display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 12px;
-    margin-top: var(--s3);
-    padding: 12px 16px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
+    display: block;
+    padding: 8px 0;
     font-size: var(--t-sm);
     line-height: 1.4;
   }
-  .slip:hover {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+  .slip + .slip {
+    border-top: 1px solid var(--hl);
+  }
+  .slip:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .slip b {
     display: block;
@@ -256,17 +240,6 @@
   .slip small {
     font-size: var(--t-cap);
     color: var(--mute);
-  }
-  .sm {
-    margin-top: 8px;
-    font-size: var(--t-sm);
-  }
-  section :global(.pw .seg2) {
-    padding: 4px;
-    font-size: var(--t-cap);
-  }
-  section :global(.pw .seg2 button) {
-    padding: 4px 12px;
   }
   .col {
     display: grid;
@@ -308,16 +281,9 @@
     grid-row: 1 / 3;
     align-self: center;
   }
-  .at {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .at i {
-    margin-right: 6px;
-    font-style: normal;
-  }
   .chg {
+    display: flex;
+    gap: 8px;
     margin-top: var(--s3);
   }
   @container sec (max-width: 520px) {

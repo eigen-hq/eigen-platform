@@ -77,7 +77,7 @@ func TestSecurityWarnings(t *testing.T) {
 		"an agent makes an admin": {store.ByAgent, agent, "changeGroupMembers", "added bob", []string{"group/" + GroupAdmins, "user/bob"},
 			[]string{"ann@example.org,jon@example.org|Did you know? Bob Miller is a new admin, added by the People agent|"}, []string{"task people-1", "tell the Ops agent right away"}, []string{"ask the People agent"}},
 		"an admin makes one": {store.ByPerson, "ann", "createUser", "", []string{"user/bob", "group/" + GroupAdmins},
-			[]string{"jon@example.org|Did you know? Bob Miller is a new admin, added by Ann Weber|"}, []string{"ask Ann Weber. If they do not know either, tell the Ops agent", "https://console.example.org/audit"}, []string{"done by"}},
+			[]string{"jon@example.org|Did you know? Bob Miller is a new admin, added by Ann Weber|"}, []string{"ask Ann Weber. If they do not know either, tell the Ops agent", "Change their role", "https://console.example.org/team/bob"}, []string{"done by"}},
 		"an admin's assistant makes one": {store.ByPerson, "ann", "changeGroupMembers", "via assistant: added bob", []string{"group/" + GroupAdmins, "user/bob"},
 			[]string{"ann@example.org|Did you know? Bob Miller is a new admin, added by your assistant|", "jon@example.org|Did you know? Bob Miller is a new admin, added by the assistant of Ann Weber|"},
 			[]string{"sign it out right away under Your assistant", "If not, ask Ann Weber. If they do not know either"}, []string{"ask your assistant", "ask the assistant"}},
@@ -137,7 +137,7 @@ func TestSecurityWarnings(t *testing.T) {
 		t.Fatalf("marks: %v %+v", err, list)
 	}
 	code, body := h.do("GET", "/v0/actions", "admin", nil)
-	if code != 200 || !strings.Contains(fmt.Sprint(body), "security:Bob Miller is a new admin, added by an agent") {
+	if all := fmt.Sprint(body); code != 200 || !strings.Contains(all, "security:Bob Miller is a new admin, added by an agent") || !strings.Contains(all, "was reset for Lea Hoffmann by Ann Weber") || strings.Contains(all, "by a person") {
 		t.Fatalf("audit log: %d %v", code, body)
 	}
 

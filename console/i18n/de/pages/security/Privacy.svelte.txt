@@ -40,6 +40,12 @@ Nobody has said it yet
 The platform knows this by itself
   Das weiß die Plattform von selbst
 
+Fix what is still open in how our data is protected: ${v!.measures.filter((m) => m.fix).map((m) => m.title).join(", ")}. Do what you may do, then tell me what is left for me.
+  Behebe, was beim Schutz unserer Daten noch offen ist: ${v!.measures.filter((m) => m.fix).map((m) => m.title).join(", ")}. Mach, was du darfst, und sag mir dann, was für mich übrig bleibt.
+
+how our data is protected
+  wie unsere Daten geschützt sind
+
 What there is
   Was es gibt
 
@@ -55,14 +61,14 @@ Who works with it for you
 Each needs a contract about it
   Mit jedem braucht es einen Vertrag darüber
 
-How it is protected
-  Wie sie geschützt sind
+${toFix === 1 ? "One thing is" : `${Word(toFix)} things are`} to fix. I start, and ask where I need you.
+  ${toFix === 1 ? "Eine Sache ist" : `${Word(toFix)} Sachen sind`} zu beheben. Ich fange an und frage, wo ich dich brauche.
 
-Protected, with something to fix
-  Geschützt, mit etwas zu beheben
+Everything is in place.
+  Alles ist in Ordnung.
 
-Protected
-  Geschützt
+Have them fixed
+  Beheben lassen
 
 {m.fix} to fix
   {m.fix} zu beheben
@@ -177,6 +183,9 @@ ${plural(owed, "contract")} missing
 
 all under contract
   alle mit Vertrag
+
+How it is protected
+  Wie sie geschützt sind
 
 ${toFix} to fix
   ${toFix} zu beheben

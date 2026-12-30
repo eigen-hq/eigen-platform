@@ -421,6 +421,10 @@ check "render takes the word while the variable is empty" "secret: {secretName: 
 check "render takes the variable once it is set" "secret: {secretName: cell-wildcard}" "$(CELL_SERVICE_TLS=cell-wildcard render w.yaml)"
 check "render fails on an unset variable with a word" "1" "$( (unset CELL_SERVICE_TLS; render w.yaml >/dev/null 2>&1) && echo 0 || echo 1)"
 
+# A script in a manifest writes ${NAME-}, which render leaves alone.
+check "every variable render looks for in the base is set by the installer" "" "$(perl -ne 'print "$1\n" while /\$\{([A-Z][A-Z0-9_]*)(?::-[^}]*)?\}/g' "$here"/base/*.yaml | sort -u |
+  while read -r v; do grep -qE "(^|[^A-Z_\$])$v=|export ([A-Z_0-9]+ )*$v( |\$)" "$here"/{bootstrap,lib,install,address}.sh "$here/versions.env" || echo "$v"; done)"
+
 export RETRY_ATTEMPTS=3 RETRY_DELAY=0
 succeed_on() { echo x >>"$tmp/attempts"; [ "$(wc -l <"$tmp/attempts")" -ge "$1" ]; }
 : >"$tmp/attempts"
@@ -2375,6 +2379,7 @@ wiped() { # <what the address answers> <folder whose deletion fails> <where the 
       esac
     }
     remove_secret() { case $2 in root) echo cells/example.org ;; "${UNREAD:-}") return 1 ;; *) printf '[target]\ntype = s3\n' ;; esac; }
+    remove_holds() { cat >/dev/null; case $1 in disk/*) echo "${COPY_HOLDS-ours}" ;; *) echo "${HOLDS-ours}" ;; esac; }
     remove_wipe() { cat >/dev/null; echo "$1" >&3; [ "$1" != "$fails_at" ] || { echo "locked" >&2; return 1; }; }
     remove_backups 3>&1 || echo "$REMOVE_CODE"
   ) | xargs
@@ -2384,6 +2389,10 @@ check "a cell's backups, exports and copies go, and nothing beside them" \
 check "a storage that refuses ends it there, and the cell goes on" "target:cells/example.org/apps target:cells/exports/example.org-1 restored storage" "$(wiped "" target:cells/exports/example.org-1)"
 check "a cell that runs elsewhere keeps its backups" "restored elsewhere" "$(wiped ok)"
 check "also while that one does not answer" "elsewhere|elsewhere" "$(wiped "" "" 198.51.100.7)|$(wiped "" "" 192.0.2.1 2026-12-26)"
+check "and while that one is off: the folder says whose it is" "restored elsewhere" "$(HOLDS=other wiped "")"
+check "a storage that does not say whose they are deletes nothing" "restored storage" "$(HOLDS='' wiped "")"
+check "a copy another cell came back from stays" "target:cells/exports/example.org-2026-12-01-1200" "$(COPY_HOLDS=other wiped "" | tr ' ' '\n' | tail -n 1)"
+check "and one that does not say so ends it there" "restored storage" "$(COPY_HOLDS='' wiped "" | tr ' ' '\n' | tail -n 2 | xargs)"
 check "behind a proxy it is this cell that answers, until it stands still" "target:cells/example.org/apps" "$(wiped proxy "" 198.51.100.7 | cut -d' ' -f1)"
 check "a target that cannot be read is not one without backups" stuck "$(UNREAD=rclone.conf wiped "")"
 unset -f wiped

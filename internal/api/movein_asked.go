@@ -127,14 +127,23 @@ func (s *Server) lostAppsKnown(ctx context.Context, asked string) (bool, error) 
 	return false, s.patchConfig(ctx, cell.FoundBackupsMap, map[string]string{cell.FoundRequestedKey: s.now().UTC().Format(time.RFC3339Nano)})
 }
 
-// programsWait is how long a move waits for a program whose copy fails.
-const programsWait = time.Hour
+// programsWait is how long a move waits for the programs to come over, and
+// programsRetry for one whose copy failed: time for a second try. Then the
+// other apps come without it, and the plan names it.
+const (
+	programsWait  = time.Hour
+	programsRetry = 15 * time.Minute
+)
 
 // programsKnown tells whether the programs of the lost cell's own apps are
 // here, or are nowhere (E-1863): without them these apps would stay out. A
 // copy that failed is tried again by the operator.
 func (s *Server) programsKnown(ctx context.Context, f *cell.FoundBackups, asked string) (bool, error) {
-	if at, err := time.Parse(time.RFC3339, asked); err == nil && s.now().Sub(at) > programsWait {
+	var waited time.Duration
+	if at, err := time.Parse(time.RFC3339, asked); err == nil {
+		waited = s.now().Sub(at)
+	}
+	if waited > programsWait {
 		return true, nil
 	}
 	cm, err := s.systemConfig(ctx, cell.ProgramsMap)
@@ -149,7 +158,7 @@ func (s *Server) programsKnown(ctx context.Context, f *cell.FoundBackups, asked 
 		if cm == nil {
 			return false, nil
 		}
-		if p, looked := cell.ReadProgram(cm.Data, app); !looked || !p.Kept && !p.Missing {
+		if p, looked := cell.ReadProgram(cm.Data, app); !looked || !p.Kept && !p.Missing && waited < programsRetry {
 			return false, nil
 		}
 	}

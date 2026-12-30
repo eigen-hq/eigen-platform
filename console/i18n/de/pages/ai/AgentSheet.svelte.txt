@@ -1,6 +1,9 @@
 ${cap(agent.name)} agent
   Agent ${cap(agent.name)}
 
+${powersOf.filter((m) => m === "alone").length} by itself, ${powersOf.filter((m) => m === "asks").length} ask you
+  ${powersOf.filter((m) => m === "alone").length} von selbst, ${powersOf.filter((m) => m === "asks").length} mit Nachfrage
+
 ${agent.paused ? "resuming" : "pausing"} the ${title}
   das ${agent.paused ? "Fortsetzen" : "Pausieren"} von ${title}
 
@@ -10,53 +13,11 @@ revoking a right of the ${title}
 Undone: ${rightDoes(r, appTitle)}. Its next call is refused, also in a running task.
   Entzogen: ${rightDoes(r, appTitle)}. Der nächste Versuch wird abgelehnt, auch mitten in einer Aufgabe.
 
-No new work
-  Keine neuen Aufgaben
-
-Resume
-  Fortsetzen
-
-Its tasks wait for another agent.
-  Seine Aufgaben warten auf einen anderen Agenten.
-
-${Word(done)} done this week${bad ? `, ${bad} not finished` : ""}
-  ${done === 1 ? "Eine Aufgabe" : `${Word(done)} Aufgaben`} diese Woche erledigt${bad ? `, ${bad} nicht fertig geworden` : ""}
-
-Nothing finished this week
-  Diese Woche noch nichts erledigt
-
-Tasks
-  Aufgaben
-
-What it finished, by day
-  Was er erledigt hat, nach Tagen
-
-Nothing that day.
-  An dem Tag war nichts.
-
-Show one
-  Nur einen anzeigen
-
-more mistake
-  weiterer Fehler|weitere Fehler
-
-What I may do
-  Was ich darf
-
-Learned from you
-  Von dir gelernt
-
-Given when it asked
-  Auf Nachfrage erlaubt
-
 By {byWhom(r.by)}, {ago(r.at)}
   Von {byWhom(r.by)}, {ago(r.at)}
 
 Revoke
   Widerrufen
-
-How I work
-  Wie ich arbeite
 
 Saved. It counts from my next step on.
   Gespeichert. Es gilt ab meinem nächsten Schritt.
@@ -82,5 +43,59 @@ ${toolsOn} of ${agent.allTools.length}
 Told in every task
   Gilt bei jeder Aufgabe
 
-Nothing yet
-  Noch nichts
+Paused. Its tasks wait for another agent.
+  Pausiert. Seine Aufgaben warten auf einen anderen Agenten.
+
+${Word(done)} done this week${bad ? `, ${bad} not finished` : ""}
+  ${done === 1 ? "Eine Aufgabe" : `${Word(done)} Aufgaben`} diese Woche erledigt${bad ? `, ${bad} nicht fertig geworden` : ""}
+
+Nothing finished this week
+  Diese Woche noch nichts erledigt
+
+Tasks
+  Aufgaben
+
+What it finished, by day
+  Was er erledigt hat, nach Tagen
+
+Nothing that day.
+  An dem Tag war nichts.
+
+Resume
+  Fortsetzen
+
+See its question
+  Frage ansehen
+
+See {asks.length} questions
+  {asks.length} Fragen ansehen
+
+[plural] question
+  Frage|Fragen
+
+What I may do
+  Was ich darf
+
+What went wrong
+  Was schiefging
+
+mistake
+  Fehler|Fehler
+
+Learned from you
+  Von dir gelernt
+
+suggestion
+  Vorschlag|Vorschläge
+
+Given when it asked
+  Auf Nachfrage erlaubt
+
+[plural] right
+  Recht|Rechte
+
+How I work
+  Wie ich arbeite
+
+Model not set
+  Kein Modell gewählt

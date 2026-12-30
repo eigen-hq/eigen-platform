@@ -23,13 +23,21 @@ function settle() {
   history.back();
 }
 
+/** The one on top gets an entry of its own, unless it has one. A step back on its way comes first. */
+function enter() {
+  const me = open.at(-1);
+  if (me && !me.named && !own && at() !== me.id) history[closed(at()) ? "replaceState" : "pushState"]({ over: me.id }, "");
+}
+
 /** For an effect of what lies over the page; gives what to do once it is gone. */
 export function backCloses(close: () => void): () => void {
   const { section, rest } = route(location.pathname);
   const me: Over = { id: ++last, close, named: !open.length && !!rest && OVER.includes(section) };
   open.push(me);
-  // One that takes the place of another takes its entry too: that is known once both are done.
-  if (!me.named) setTimeout(() => open.includes(me) && !own && history[closed(at()) ? "replaceState" : "pushState"]({ over: me.id }, ""));
+  // The first over the page has its entry before anyone can press Back. One that takes the place
+  // of another takes its entry too: that is known once both are done.
+  if (open.length === 1 && !closed(at())) enter();
+  else setTimeout(enter);
   return () => {
     open.splice(open.indexOf(me), 1);
     setTimeout(settle);
@@ -38,7 +46,7 @@ export function backCloses(close: () => void): () => void {
 
 /** A step in the history: true where it only closed something, and the page stays. */
 export function stepped(path: string): boolean {
-  if (own) return (own--, setTimeout(settle), true);
+  if (own) return (own--, setTimeout(() => (settle(), enter())), true);
   const top = open.at(-1);
   if (top && top.id !== at() && location.pathname === path) return (top.close(), setTimeout(settle), true);
   if (closed(at())) return (settle(), true);

@@ -258,7 +258,7 @@ for i in $FOLDERS; do
   fi
   id=$(grep -o '"id":"[0-9a-f]*"' /tmp/snaps | tail -n 1 | cut -d'"' -f4)
   [ -n "$id" ] || exit 0
-  restic restore --no-lock "$id:/work/$i" --target "/work/$i" > /dev/null 2> /tmp/err || fail
+  restic restore --no-lock "$id:/$i" --target "/work/$i" > /dev/null 2> /tmp/err || fail
 done
 touch /work/` + progsource.Whole
 

@@ -639,7 +639,7 @@ func TestMoveInPlaces(t *testing.T) {
 		p    cell.Program
 		ago  time.Duration
 		want bool
-	}{{cell.Program{Error: "timeout"}, time.Minute, false}, {cell.Program{Error: "timeout"}, 2 * programsWait, true}, {cell.Program{Missing: true, Error: "not there"}, time.Minute, true}, {cell.Program{Kept: true}, time.Minute, true}} {
+	}{{cell.Program{Error: "timeout"}, time.Minute, false}, {cell.Program{Error: "timeout"}, 2 * programsRetry, true}, {cell.Program{Missing: true, Error: "not there"}, time.Minute, true}, {cell.Program{Kept: true}, time.Minute, true}} {
 		c.p.Images = cell.Programs(fresh)
 		raw, _ := json.Marshal(c.p)
 		known := maps.Clone(programs)

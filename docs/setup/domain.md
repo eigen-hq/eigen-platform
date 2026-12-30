@@ -26,13 +26,20 @@ It cannot be changed later without moving. Mail addresses can end in `@example.c
 
 ## Add the record
 
-Where you bought the domain, or where its DNS is managed:
+Enter this where you manage your domain. Open the domain there, then DNS, and leave the other entries as they are:
 
 | Type | Name | Value |
 |---|---|---|
 | A | `*.cell.example.com` | `203.0.113.10` |
 
 The star stands for every app you will install.
+
+<details>
+<summary>I cannot find where</summary>
+
+The yearly bill for the domain names the company. There it is called **DNS settings**, **DNS records**, **Zone** or **Name server settings**.
+
+</details>
 
 <details>
 <summary>My form looks different</summary>
@@ -58,7 +65,7 @@ On your computer:
 nslookup console.cell.example.com
 ```
 
-It names your server's address, usually within minutes. You need not wait: the installation goes on once the record is there.
+It names your server's address, mostly within a few minutes, at worst a day. You need not wait: the installation goes on once the record is there.
 
 <details>
 <summary>It shows something else</summary>
