@@ -255,6 +255,9 @@ func owed(msgs []message) bool {
 		if slices.ContainsFunc(m.Calls, func(c toolCall) bool { return c.Name == tellName }) {
 			return false
 		}
+		if m.Sum || m.Name != "" && !m.During {
+			return false // what comes before began an earlier run, or is summed up
+		}
 		if m.During {
 			return !m.Platform && m.Name != platform.OperatorAccount && !strings.HasPrefix(m.Name, platform.AgentPrefix)
 		}
