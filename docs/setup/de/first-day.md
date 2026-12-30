@@ -26,7 +26,7 @@ Danach geht es um drei Zugänge, die nur du hast. Jeden kannst du überspringen 
 ## Bevor echte Daten hineinkommen
 
 1. **Leg den Speicherort für Backups fest.** Ohne ihn wird nichts gesichert.
-2. **Lade das Notfallblatt herunter**: Backups, **Etwas wiederherstellen**, **Alles**, **Herunterladen**. Mit dieser einen Seite holst du alles zurück, wenn der Server verloren ist. Bewahre sie außerhalb des Servers auf, etwa ausgedruckt oder im Passwortmanager.
+2. **Lade das Notfallblatt herunter**: Backups, **Etwas wiederherstellen**, **Alles**, **Herunterladen**. Mit dieser einen Seite holst du alles zurück, wenn der Server verloren ist. Bewahre sie außerhalb des Servers auf, etwa ausgedruckt im Safe und auf einem USB-Stick. Nicht nur in einer Passwort-App auf diesem Server: Die wäre dann auch weg. Du hast den Speicherort gewechselt? Lade ein neues herunter.
 3. **Probier es einmal aus.** Installiere eine kleine App, [sichere sie](../../guide/de/backup-now.md), [stell sie wieder her](../../guide/de/restore.md), entferne sie.
 
 ## Eigenen Mailserver einschalten
@@ -35,11 +35,12 @@ Nur, wenn du [Mail vorbereitet](mail.md) hast:
 
 1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** bei deinem Domain-Anbieter ein. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
 2. Klicke auf **Eigenen Server nehmen**.
-3. [Gib allen ein Postfach](../../guide/de/mailboxes.md). Sollen die Adressen auf eine andere Domain enden als die Installation, etwa `@example.com`? [Stell zuerst diese Domain ein](../../guide/de/mail-domain.md).
-4. Trage den MX-Eintrag zuletzt ein.
+3. [Gib allen ein Postfach](../../guide/de/mailboxes.md).
+4. Sollen die Adressen auf eine andere Domain enden als die Installation, etwa `@example.com`? [Wechsle zu dieser Domain](../../guide/de/mail-domain.md). Sie hat eigene Einträge für SPF, DKIM und DMARC.
+5. Ändere danach MX, den Eintrag, der sagt, wohin Mail an deine Domain geht. Deine Domain hat schon einen, den deines bisherigen Anbieters: Schreib ihn auf und **ersetze** ihn. Steht ein zweiter daneben, verteilt sich eure Mail auf beide. Für die Domain selbst ist der Name `@` oder leer.
 
 > [!WARNING]
-> Ab dem MX-Eintrag kommt alle Mail an deine Domain hier an und nicht mehr beim bisherigen Anbieter. Was dort schon liegt, kommt nicht von selbst mit.
+> Ab dem MX-Eintrag kommt alle Mail an deine Domain hier an und nicht mehr beim bisherigen Anbieter. Was dort schon liegt, kommt nicht von selbst mit. Von Microsoft 365 und Google Workspace [holt Eigen es herüber](../../guide/de/move-your-company.md). Bei jedem anderen Anbieter richten alle beide Postfächer in einem Mailprogramm wie Outlook oder Thunderbird ein und ziehen die alten Ordner hinüber. Kündige die alten Postfächer erst danach.
 
 ## Dein Team
 
@@ -50,3 +51,14 @@ Mails und Dateien liegen bei Microsoft 365 oder Google Workspace? [Mit der Firma
 ## Ab jetzt
 
 Updates, Backups und Reparaturen laufen von selbst. Braucht etwas dich, bekommst du eine Mail. Alles andere fragst du in der Console, oder du [verbindest deinen eigenen Assistenten](../../guide/de/assistant.md).
+
+| Wenn | |
+|---|---|
+| Jemand anfängt | [Person hinzufügen](../../guide/de/people.md) |
+| Jemand geht | [Person entfernen](../../guide/de/remove-person.md) |
+| Jemand sich nicht anmelden kann oder das Handy weg ist | [So hilfst du](../../guide/de/account-help.md) |
+| Eine App nicht funktioniert | [Reparieren](../../guide/de/app-problems.md) |
+| Etwas gelöscht wurde | [Wiederherstellen](../../guide/de/restore.md) |
+| Eine App sich gerade nicht ändern darf | [Auf ihrer Version halten](../../guide/de/updates.md) |
+| Die Console nicht aufgeht | [Was du zuerst tust](../../guide/de/app-problems.md) |
+| Der Server weg ist | [Alles wiederherstellen](../../guide/de/lost-cell.md), mit dem Notfallblatt |

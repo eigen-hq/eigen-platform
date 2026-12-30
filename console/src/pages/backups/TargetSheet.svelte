@@ -13,6 +13,7 @@
   import { STORAGE_PRICE } from "../../lib/keyhelp";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import { mark } from "../../lib/logos";
   import CopyTo from "./CopyTo.svelte";
@@ -95,6 +96,8 @@
   {/if}
 {/if}
 
+{#if asked && check?.state === "passed" && check.target === t.where && check.message}<Notice>{check.message}</Notice>{/if}
+
 {#if check && check.target !== t.where && check.state === "failed"}
   <div class="why"><Failure error={quoted(asks ? "That place did not pass." : "The new target did not pass. Nothing changed: backups go where they went before.", check.message)} doing="moving the backups to a new target" /></div>
 {:else if check && check.target !== t.where}
@@ -105,7 +108,7 @@
   <Tech
     cells={[
       ["Where", t.where ?? ""],
-      ["Folder", t.prefix || "the cell's domain"],
+      ["Folder", t.prefix ?? ""],
       ["Hourly check", recheck ? `${recheck.state}, ${ago(recheck.at)}` : "none yet"],
       ["Last target asked for", check ? `${check.target}: ${check.state}, by ${byWhom(check.by)} ${ago(check.at)}` : "set at the install"],
       ...(t.hostKeys ?? []).map((k): [string, string] => ["Trusted host key", k]),
@@ -179,7 +182,7 @@
         <p class="hint">SMB is not safe over the internet, so I reach a share only at an address of your own network.</p>
       {/if}
       {#if form.protocol !== "s3" && plainHttp(form)}<label class="pick"><input type="checkbox" bind:checked={form.privateNetwork} />Plain http on our own network, on purpose</label>{/if}
-      {#if !asks}<label>{form.protocol === "s3" ? "Folder inside it" : form.protocol === "smb" ? "Folder in the share" : "Folder"}, optional<input bind:value={form.prefix} placeholder={t.prefix || "the cell's domain"} autocomplete="off" spellcheck="false" /></label>{/if}
+      {#if !asks}<label>{form.protocol === "s3" ? "Folder inside it" : form.protocol === "smb" ? "Folder in the share" : "Folder"}, optional<input bind:value={form.prefix} placeholder={t.prefix} autocomplete="off" spellcheck="false" /></label>{/if}
       {#if t.configured}<p class="hint">The backups so far stay where they are. Once the check passed, the next ones go to the new target.</p>{/if}
       {#if failed}<Failure error={failed} doing="setting the backup target" />{/if}
       <div class="pact">

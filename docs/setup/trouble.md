@@ -10,7 +10,7 @@ First run the same command again. It goes on where it stopped, and nothing break
 
 **"leads nowhere yet"**: the DNS record is missing or not active yet. [Check it](domain.md#check-it), wait a few minutes, run again.
 
-**"leads to another server"**: the record holds another address. Change it to your server's. At Cloudflare, switch the record to **DNS only**.
+**"leads to another server"**: the record holds another address. Change it to your server's. Is a proxy or CDN switched on for the record? Turn it off.
 
 **The AAAA record leads elsewhere**: change it to the server's IPv6 address, or delete it.
 
@@ -46,7 +46,7 @@ sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.pa
 
 ## Start over
 
-This removes everything from the server, data included:
+A failed installation does not need this: run the same command again. This removes everything from the server for good, data included. Look first with `hostname -I` whether you are on the right one:
 
 ```bash
 sudo cell-remove --purge

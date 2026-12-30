@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
@@ -16,6 +17,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"golang.org/x/crypto/scrypt"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -267,6 +269,17 @@ func checkPath(p string) error {
 		}
 	}
 	return nil
+}
+
+// BackupFolder is the folder of the cell with this backup key: name, its domain
+// or what a person typed, and a mark of the key (E-1784). A cell that moved has
+// the domain of the one before but another key, which opens nothing of the
+// other's, so each needs a folder; a lost cell's key leads back to its own. The
+// mark costs a guess of the key as much as a file in there does. The installer
+// makes the same one (own_backup_folder); both test testdata/folders.txt.
+func BackupFolder(name, key string) (string, error) {
+	mark, err := scrypt.Key([]byte(key), []byte("cell-backup-folder"), 1<<14, 8, 1, 3)
+	return name + "-" + hex.EncodeToString(mark), err
 }
 
 // Root is where in the target the cell's backups go, below prefix.

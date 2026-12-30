@@ -35,6 +35,7 @@ The first two can take days, so start them early. Nothing here touches the runni
 - Have the backup target's login at hand. The new cell has to read the folder the old one writes to, so give it the same login. A new sub-account that sees only its own folder does not find the export.
 - With the cell's own mail server: write down the SPF and DKIM records of your domain as they are now. You need them if you go back.
 - Want to see first whether everything arrives? Rehearse it under a test address, while the old cell runs on: `https://get.eigen-platform.com/docs/setup/try-first/`.
+- The day before, set the TTL of your domain's records to 300 seconds or "5 minutes". Everyone then finds the new server within minutes.
 - Keep the emergency sheet at hand (Guide: Restore a lost cell), and tell people when it starts.
 
 ## Step 1: Take the final export
@@ -48,8 +49,8 @@ The first two can take days, so start them early. Nothing here touches the runni
 The old console is gone after step 3.
 
 1. Copy the command of the step "Install the cell on the new server".
-2. Open Backups and press the backup target in the picture. Note where it is, and its **Folder**.
-3. Have the login of that storage at hand.
+2. Open Backups and press the backup target in the picture. Note its address, its bucket (cloud storage only) and its **Folder**, or take a picture of the screen.
+3. Have the login of that storage at hand. The keys are lost? Make new ones at the storage's provider that open the same bucket.
 
 ## Step 3: Point the address at the new server
 
@@ -57,11 +58,12 @@ Your cell has a name from the naming service instead of a domain of your own? Th
 
 1. At your DNS provider, set the record `*.{{domain}}` to the new server's address.
 2. Look for records of single names that lead to the old server, such as `mail` or `console`, and change them too. They go before the star.
+3. Is there an AAAA record too? Set it to the new server's IPv6 address, or delete it. An old one stops the certificates.
 
 ## Step 4: Install the new cell
 
-1. On the new server, run the command from step 2.
-2. Open the link it ends with and make an account for the move. Use another mail address than before, also with another part before the @. With the same one, your old account counts as here already and stays behind, and your apps do not know you.
+1. On the new server, run the command from step 2. With a domain of your own it is the usual one: `curl -fsSL https://get.eigen-platform.com | bash`.
+2. Open the link it ends with and make an account for the move. Use another mail address than before, also with another part before the @, such as your private one. With the same one, your old account counts as here already and stays behind, and your apps do not know you.
 3. When it asks what your company does, press **Look around first**.
 
 ## Step 5: Connect the backup storage
@@ -70,13 +72,13 @@ The folder is where a cell puts its backups inside the storage. The old cell's i
 
 1. Open Backups and press **Choose a place**, then **Set a target**.
 2. Press **I have room elsewhere**, and enter the same storage and the same login as in the old cell.
-3. Under **Folder**, enter a new name, such as `{{domain}}-2`. Do not leave it empty: the new cell would take the name of your domain, mostly the old cell's folder.
+3. Under **Folder**, enter a new name, such as `{{domain}}-2`. Do not enter the old cell's.
 4. Only with cloud storage: press **Change** and enter the old cell's bucket too. Otherwise the new cell makes one of its own and does not find the export.
 5. Press **Check and use**.
 
 ## Step 6: Bring everything in
 
-1. Under Backups, press **Restore something**, then **Everything**, then **Bring a cell here**.
+1. Under Backups, press **Restore something**, then **Everything**, then **Move or bring a cell here**, and find **Bring a cell here**.
 2. Press **Look inside** at your export. You see what comes along.
 3. Press **Bring it all in** and wait until each app is there. You can close the page.
 4. Press **Send the invites**. Everyone chooses a new password and connects their phone again. For who has only a mailbox on this cell, the list shows a one-time password: hand it over yourself.
@@ -99,9 +101,22 @@ The mail that waited arrives by itself, mostly within hours.
 
 Wait until everything runs over there and the data of your own apps is safe. Until then you can go back: see "Stay after all".
 
-1. On the old server, run `sudo cell-remove --purge`. It ends with its proof that nothing of the cell is left there.
-2. Keep the old emergency sheet as long as you may want something from before. Only it opens the old backups.
-3. Delete the export from the storage. It is not encrypted.
+Check on the new one:
+
+- You and one colleague can sign in.
+- Each app opens and shows what you last worked on.
+- With the cell's own mail server: a mail to you arrives, and one from you reaches an address outside.
+- Backups says that everything is backed up, and you downloaded the new emergency sheet.
+
+Then switch the old server off and leave it for a week. Something is missing? Switch it on again and it is all there. Only after that, delete:
+
+1. Switch the old server on and sign in to it. Type `hostname -I`. If the new server's address stands there, stop: you are on the wrong one.
+2. Run `sudo cell-remove --purge`. It ends with its proof that nothing of the cell is left there.
+3. Keep the old emergency sheet as long as you may want something from before. Only it opens the old backups.
+4. On the new cell, press **Delete** beside the export, where you brought it in. It is not encrypted.
+5. Cancel the old server at its provider. Until then you keep paying.
+
+Warning: never choose to delete the backups too. The new cell keeps its own in the same storage.
 
 Result: the cell runs on the new server under the same address, with the apps and their data, the people with their accounts and groups, the mailboxes, the knowledge and the settings.
 
@@ -165,6 +180,7 @@ Warning: with `--purge` the whole cell ends for good, and the data on its machin
 
 ## Details
 
+- For an assistant: steps 4 and 8 run over SSH, the others in the console or over the cell's MCP tools (`moveOutPlan`), which need a new sign-in on the new cell. Over SSH without a terminal the last step is `cell-remove --purge --yes`. Being asked to move and shut down the old one is not yet the yes to delete: say what goes for good, wait the week, and ask again.
 - Passwords and second factors never leave a cell: on the new cell each person sets new ones from an invite, and apps know everyone as before.
 - Mail from outside waits at the sender's mail server from the final export on, which tries again for a few days, some for only one, and arrives once the address leads to the new cell. Your people's mail apps still send and read on the old cell; what they send after the export goes out, but its copy stays there. After a day of waiting, the health check mails the admins, so nobody forgets it.
 - In its first week a new cell also answers "try again later" for addresses it does not have, instead of sending such mail back: its people may still be on their way. After that week, mail to an unknown address goes back to its sender as usual.

@@ -1,6 +1,6 @@
 ---
 title: "Mail vorbereiten"
-summary: "Reverse DNS und Port 25: was das ist, ob du es brauchst und wo du es bei deinem Anbieter findest."
+summary: "Reverse DNS und Port 25: was das ist, ob du es brauchst und wie du es bei jedem Anbieter einstellst."
 ---
 
 ## Brauchst du das?
@@ -8,7 +8,7 @@ summary: "Reverse DNS und Port 25: was das ist, ob du es brauchst und wo du es b
 | Was du willst | |
 |---|---|
 | Postfächer wie `anna@example.com` auf dem eigenen Server | Ja, mach beide Schritte |
-| Mail bleibt bei Microsoft, Google oder einem anderen Anbieter | Nein. [Weiter mit der Domain](domain.md) |
+| Mail bleibt bei Microsoft, Google oder einem anderen Anbieter | Nein. [Weiter mit der Installation](install.md) |
 | Noch unklar | Überspring es. Du kannst es jederzeit nachholen |
 
 Alles andere geht auch ohne: Apps, Anmeldung, Zertifikate. Einladungen und Warnungen kann Eigen über ein Postfach verschicken, das du schon hast.
@@ -37,14 +37,10 @@ mail.cloud.example.com
 
 Das ist `mail.` und die Domain, unter der du Eigen installierst. IPv6 braucht keinen.
 
-| Anbieter | Wo |
-|---|---|
-| Hetzner Cloud | Dein Server, **Networking**, die IPv4-Adresse ([Hilfe](https://docs.hetzner.com/de/cloud/servers/cloud-server-rdns)) |
-| netcup | [Server Control Panel](https://www.servercontrolpanel.de), dein Server, **Netzwerk**, **Reverse-DNS** bei der IPv4-Adresse, dann speichern ([Hilfe](https://www.netcup.com/de/helpcenter/dokumentation/server/netzwerk)) |
-| IONOS | Cloud Panel, **Öffentliche IP**, die Adresse, der Stift neben **Reverse DNS** ([Hilfe](https://www.ionos.de/hilfe/server-cloud-infrastructure/ip-adressen/uebersicht-oeffentliche-ip/)) |
-| OVHcloud | **Network**, **Öffentliche IP-Adressen**, die Adresse, **Reverse DNS**. [Verbinde zuerst die Domain](domain.md), OVH prüft sie ([Hilfe](https://docs.ovhcloud.com/de/guides/bare-metal-cloud/virtual-private-servers/configuring-reverse-dns)) |
-| Contabo | Kundenbereich, **Reverse DNS Management**, der Stift neben der Adresse ([Hilfe](https://contabo.freshdesk.com/en/support/solutions/articles/103000336144-dns-and-rdns-managment-with-contabo)) |
-| Andere | Such bei der IP-Adresse nach „Reverse DNS“, „rDNS“ oder „PTR“, oder frag den Support |
+**Wo du es findest.** Öffne beim Anbieter die Seite deines Servers und dort die Netzwerkeinstellungen, bei der IPv4-Adresse. Es heißt **Reverse DNS**, **rDNS**, **PTR** oder **Reverse Lookup**. Oft öffnet es ein Stift oder ein Menü neben der Adresse. Dort steht schon etwas wie `static.10.113.0.203.provider.example`: Ersetze es.
+
+- Nicht zu finden? Der Support trägt es ein: „Bitte setzen Sie den Reverse DNS von 203.0.113.10 auf mail.cloud.example.com.“
+- Abgelehnt, weil der Name nicht zum Server führt? [Verbinde zuerst die Domain](domain.md) und versuch es dann noch einmal.
 
 Prüfe es auf deinem Computer. Bis der neue Name erscheint, kann es etwas dauern:
 
@@ -52,18 +48,11 @@ Prüfe es auf deinem Computer. Bis der neue Name erscheint, kann es etwas dauern
 nslookup 203.0.113.10
 ```
 
-Die Antwort nennt `mail.cloud.example.com`.
+Die Antwort nennt `mail.cloud.example.com`. Unter Windows sind die ersten zwei Zeilen dein eigener Router, sieh darunter nach.
 
 ## 2. Port 25 öffnen
 
 Mailserver sprechen über Port 25 miteinander. Viele Anbieter sperren ihn für ausgehende Mail, bis du fragst. So halten sie Spammer fern.
-
-| Anbieter | Was zu tun ist |
-|---|---|
-| Hetzner Cloud | Gesperrt. Beantragen kannst du ihn nach einem Monat und der ersten bezahlten Rechnung ([Hilfe](https://docs.hetzner.com/cloud/servers/faq/#why-can-i-not-send-any-mails-from-my-server)) |
-| netcup | Server Control Panel, **Firewall**, die Policy **netcup Mail block** löschen, speichern ([Hilfe](https://www.netcup.com/de/helpcenter/dokumentation/server/firewall)) |
-| IONOS | Gesperrt. Ruf den Support an. Er will vorher Reverse DNS und einen SPF-Eintrag sehen ([Hilfe](https://www.ionos.de/hilfe/server-cloud-infrastructure/firewall-richtlinien/port-25-fuer-den-e-mail-versand-freischalten/)) |
-| Andere | Führe die Prüfung unten aus. Steht dort closed, frag den Support |
 
 Prüfe es auf dem Server:
 
@@ -71,8 +60,17 @@ Prüfe es auf dem Server:
 timeout 5 bash -c '</dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null && echo open || echo closed
 ```
 
-Noch gesperrt? Installiere trotzdem. Bis er offen ist, kann Eigen über ein Postfach verschicken, das du schon hast.
+Steht dort `open`, bist du fertig. Steht dort `closed`:
+
+1. Sieh beim Anbieter in die Firewall deines Servers. Vielleicht sperrt dort eine Regel ausgehende Mail oder Port 25. Lösche sie.
+2. Keine solche Regel? Schreib dem Support: „Bitte öffnen Sie den ausgehenden Port 25 für 203.0.113.10. Dort läuft der Mailserver meiner Firma. Reverse DNS ist gesetzt.“ Manche Anbieter öffnen ihn erst, wenn das Konto ein paar Wochen alt oder die erste Rechnung bezahlt ist.
+
+Installiere solange trotzdem. Bis er offen ist, kann Eigen über ein Postfach verschicken, das du schon hast.
 
 ## Später in der Console
 
 SPF, DKIM, DMARC und MX kommen nach der Installation. Die Console zeigt jeden Eintrag mit seinem genauen Wert: [Mailversand einrichten](../../guide/de/mail.md).
+
+## Weiter
+
+[Installieren](install.md).
