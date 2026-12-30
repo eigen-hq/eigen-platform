@@ -199,6 +199,9 @@ the deploy {d.name} of {s.title}
 What does it need from the cell?
   Was braucht sie von der Plattform?
 
+Who can open it?
+  Wer kann sie öffnen?
+
 Who can open it once it runs?
   Wer kann sie öffnen, wenn sie läuft?
 

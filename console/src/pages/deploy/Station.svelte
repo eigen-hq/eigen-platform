@@ -47,12 +47,12 @@
     border-radius: 50%;
     background: var(--mute);
   }
+  .ph .you,
   .ph .done {
     background: var(--ink);
   }
-  .ph .failed,
-  .ph .you {
-    background: var(--bad);
+  .ph .failed {
+    background: var(--warn);
   }
   .ph .live {
     background: var(--grad);

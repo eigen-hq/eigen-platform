@@ -246,14 +246,15 @@ export class Install {
     void this.act(async () => this.go(itemPath("/agents", must(await api.POST("/v0/tasks", { body: { kind: "ask", input } })).name)));
   };
 
-  /** How long a phase ran, from its first entry to the next phase's. */
+  /** How long the work of a phase took: the time it waited for a person is not part of it. */
   lasted = (k: PhaseKey): string => {
     const d = this.d;
     const p = this.steps.find((x) => x.key === k);
-    const first = p?.entries[0]?.at;
-    if (!first || !d || k === "run") return "";
-    const end = p.entries.at(-1)!.at;
-    const after = d.history.find((h) => Date.parse(h.at) > Date.parse(end) && !p.entries.includes(h))?.at;
-    return span((after ? Date.parse(after) : p.state === "live" || p.state === "you" ? Date.now() : Date.parse(end)) - Date.parse(first));
+    if (!d || !p || k === "run") return "";
+    const worked = p.entries.filter((h) => !h.stage.startsWith("Waiting"));
+    if (!worked.length) return "";
+    const now = p.state === "live" || p.state === "you" ? Date.now() : 0;
+    const until = (h: (typeof worked)[number]) => Date.parse(d.history[d.history.indexOf(h) + 1]?.at ?? "") || now || Date.parse(h.at);
+    return span(worked.reduce((sum, h) => sum + until(h) - Date.parse(h.at), 0));
   };
 }

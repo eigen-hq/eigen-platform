@@ -231,7 +231,7 @@
         ]}
       />
     </Fence></section>
-    {#if d.stage !== "Failed"}<AskBand title="Something about {s.title}?" sub="" placeholder="Ask about {s.title} …" about="the deploy {d.name} of {s.title}" suggest={["What does it need from the cell?", "Who can open it once it runs?"]} />{/if}
+    {#if d.stage !== "Failed"}<AskBand title="Something about {s.title}?" sub="" placeholder="Ask about {s.title} …" about="the deploy {d.name} of {s.title}" suggest={["What does it need from the cell?", d.stage === "Ready" ? "Who can open it?" : "Who can open it once it runs?"]} />{/if}
     {#if latest}<Last text="{(s.update && UPDATES[latest.stage]) || WORDS[latest.stage] || latest.stage}, {ago(latest.at)}" href={d.change ? itemPath("/changes", d.change) : "/changes"} label={s.title} />{/if}
   </div>
 {/if}

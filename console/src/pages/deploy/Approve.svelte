@@ -61,13 +61,13 @@
     margin: 0;
     padding: 12px 14px;
     border-radius: var(--r-md);
-    background: color-mix(in oklch, var(--bad) 10%, transparent);
+    background: color-mix(in oklch, var(--warn) 10%, transparent);
     font-size: var(--t-sm);
     font-weight: 500;
     line-height: 1.4;
   }
   .wn :global(svg) {
-    color: var(--bad);
+    color: var(--warn-ink);
   }
   .out {
     display: flex;
