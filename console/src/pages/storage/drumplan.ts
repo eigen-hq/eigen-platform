@@ -3,7 +3,7 @@
 // is what is used, and all servers of a picture share one scale. Pure.
 import { seen } from "../../ds/viz/view.ts";
 
-export type Barrel = { key: string; /** How much room it has, and how much of it is used; undefined where nobody measures it. */ room: number; used?: number };
+export type Barrel = { key: string; /** How much room it has, and how much of it is used; undefined where nobody measures it. */ room: number; used?: number; /** It stands for several small ones: behind, where it hides nothing. */ back?: boolean };
 export type Drum = { key: string; x: number; z: number; r: number; h: number; /** 0 to 1. */ full?: number };
 export type Board = { a: number; b: number; drums: Drum[] };
 /** The edge of the plate, the room between two drums, and how high a drum is for its width. */
@@ -15,7 +15,8 @@ export function boards(servers: Barrel[][], room: number, most = 46): Board[] {
   const top = Math.max(1, ...servers.flatMap((s) => s.map((d) => d.room)));
   const put = (max: number) => {
     const rows = servers.map((s) => {
-      const all = s.toSorted((x, y) => y.room - x.room).map((d) => ({ ...d, r: Math.max(LEAST, max * Math.cbrt(d.room / top)) }));
+      const large = s.filter((d) => !d.back).toSorted((x, y) => y.room - x.room);
+      const all = large.toSpliced(Math.ceil(s.length / 2) - 1, 0, ...s.filter((d) => d.back)).map((d) => ({ ...d, r: Math.max(LEAST, max * Math.cbrt(d.room / top)) }));
       // The large ones stand behind, so that nothing hides another.
       return all.length <= 3 ? [all] : [all.slice(0, Math.ceil(all.length / 2)), all.slice(Math.ceil(all.length / 2))];
     });

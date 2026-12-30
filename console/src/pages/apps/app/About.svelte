@@ -102,7 +102,7 @@
       ["in", "How one gets in", inside],
       ["set", "How it is set up", own],
       ["safe", "Protection", safe],
-      ["look", "How it is built", [...logs, ...look]],
+      ["look", "Everything it works with", [...logs, ...look]],
     ] as [string, string, Line[]][]).filter(([, , lines]) => lines.length),
   );
 </script>

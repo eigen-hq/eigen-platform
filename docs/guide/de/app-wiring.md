@@ -1,7 +1,7 @@
 ---
 title: "Sehen, was eine App nutzt"
 summary: "Finde heraus, welche Apps, Agenten und Assistenten eine App nutzen, was sie selbst nutzt, und was nicht mehr geht, wenn sie weg ist."
-english: bc7803dd4cb3
+english: 9185f8fd9d1a
 ---
 
 Apps hängen voneinander ab: Eine Auswertung liest die Datenbank des Shops, ein Formular schickt Eingaben an ein Wiki, Assistenten rufen die Tools einer App auf. Bevor du eine App oder eine geteilte Datenbank entfernst, oder wenn eine langsam ist, willst du wissen, was mit ihr spricht.
@@ -11,7 +11,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin.
 ## Sehen, was eine App nutzt
 
 1. Öffne Apps, `https://console.{{domain}}/apps`, und dort die App.
-2. **So ist sie aufgebaut** zeichnet die App, wie sie ist: wer sie nutzt, der Server, auf dem sie läuft, ihre Dateien und ihre Datenbank, womit sie arbeitet und welche Wege nach außen führen. Bewegt sich eine Linie, läuft die App. Am Handy klicke dort auf **Was dazugehört**. Klicke auf **Alles, womit sie arbeitet**. Der Abschnitt **Was ohne** die App **nicht geht** führt auf, was sie braucht: andere Apps, die sie aufrufen, ihre Tools für Personen nutzen oder ihre Datenbank teilen, Agenten, die in ihr arbeiten, und Personen, deren Assistent ihre Tools aufruft. Darunter steht, was die App selbst nutzt: eine geteilte Datenbank, ein Modell, die Plattform.
+2. **So ist sie aufgebaut** zeichnet die App, wie sie ist: wer sie nutzt, der Server, auf dem sie läuft, ihre Dateien und ihre Datenbank, womit sie arbeitet und welche Wege nach außen führen. Bewegt sich eine Linie, läuft die App. Klicke auf **Alles, womit sie arbeitet**, am Handy danach auf **Verbindungen**. Der Abschnitt **Was ohne** die App **nicht geht** führt auf, was sie braucht: andere Apps, die sie aufrufen, ihre Tools für Personen nutzen oder ihre Datenbank teilen, Agenten, die in ihr arbeiten, und Personen, deren Assistent ihre Tools aufruft. Darunter steht, was die App selbst nutzt: eine geteilte Datenbank, ein Modell, die Plattform.
 3. Jede Zeile sagt, wie viel in den letzten 7 Tagen, etwa Aufrufe, Tool-Aufrufe oder Arbeitsminuten der Datenbank. **vorgesehen** heißt, dass die Einstellungen der App oder des Agenten es nennen. Es steht also auch da, wenn es diese Woche niemand genutzt hat.
 
 Ergebnis: Du weißt, was nicht mehr ginge, wenn du die App entfernst.
