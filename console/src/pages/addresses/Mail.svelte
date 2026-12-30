@@ -459,7 +459,7 @@
   <AddBoxes people={without} domain={boxes.v?.domain ?? server?.domain ?? ""} onchanged={() => load()} onclose={close} />
 {:else if sheet.of === "records" && server}
   <Sheet title="Mail records" icon="net" onclose={close} wide>
-    <Records records={server.records} />
+    <Records records={server.records} domain={server.domain} />
   </Sheet>
 {:else if sheet.of === "domain" && server}
   <Domain {server} onchanged={() => load()} ondone={(said) => ((sendNote = said), close())} onclose={close} />

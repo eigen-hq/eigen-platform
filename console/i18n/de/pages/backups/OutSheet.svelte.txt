@@ -25,7 +25,7 @@ Where the cell goes
 working out the plan
   das Erstellen des Plans
 
-mailbox
+[plural] mailbox
   Postfach
 
 [plural] mailboxes

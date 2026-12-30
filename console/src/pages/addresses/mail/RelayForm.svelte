@@ -7,6 +7,7 @@
   import { hostLogo } from "../../../lib/boundary";
   import { mark } from "../../../lib/logos";
   import Failure from "../../../lib/ui/Failure.svelte";
+  import { provider } from "../../../shell/provider.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
 
   let { mail, address = "", found, ondone }: { mail: components["schemas"]["Mail"]; /** The mail address a first login most likely has. */ address?: string; /** Where that address has its mail, as its domain says (E-680): the server is filled in then. */ found?: components["schemas"]["Setup"]["steps"][number]["found"]; ondone: () => unknown } = $props();
@@ -38,6 +39,7 @@
     </div>
     <p class="srv">{#if known}<AppIcon title={f.host} mark={known} size={20} />{/if}<span>Your mail is at {found!.at}, so I send through {f.host}. <button type="button" class="lk" onclick={() => (all = true)}>Another server</button></span></p>
   {:else}
+  <button type="button" class="b how" onclick={() => provider.open("mailbox")}>Show me where these are</button>
   <div class="two">
     <label>Server<span class="host"><input bind:value={f.host} required placeholder="smtp.example.com" autocomplete="off" />{#if known}<AppIcon title={f.host} mark={known} size={24} />{/if}</span></label>
     <label>Port<input bind:value={f.port} oninput={() => (f.tls = f.port.trim() === "465")} inputmode="numeric" placeholder={f.tls ? "465" : "587"} autocomplete="off" /></label>
@@ -69,6 +71,9 @@
     font-size: var(--t-sm);
     line-height: 20px;
     color: var(--mute);
+  }
+  .how {
+    justify-self: start;
   }
   .host {
     position: relative;

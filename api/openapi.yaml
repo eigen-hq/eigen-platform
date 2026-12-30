@@ -4861,6 +4861,37 @@ paths:
         "200": {description: The records., content: {application/json: {schema: {$ref: "#/components/schemas/DNS"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/steps-elsewhere/{step}:
+    parameters:
+      - {name: step, in: path, required: true, schema: {type: string, enum: [address, mail-records, reverse-dns, mail-port, ports, backup-storage, backup-server, mailbox, ai-key]}, description: "What is to be done there."}
+      - {name: name, in: query, schema: {type: string}, description: "The domain it is about: an app's own name for address, the mail domain for mail-records. Absent: the cell's own."}
+    get:
+      operationId: getStepElsewhere
+      x-asked: >-
+        what do I have to set at my hosting provider; where do I find reverse dns; how do I open port 25;
+        what is a ptr record; what do I enter at my domain provider and why; where do I get s3 keys;
+        I do not understand this dns entry; what do I order for the backups; where do I get an api key
+      x-agent: true
+      description: |
+        What a person has to do at another company's site (E-1880), whichever
+        company that is: address (the entry that leads the domain here),
+        mail-records (SPF, DKIM, DMARC, MX), reverse-dns (the server
+        address's name), mail-port (outgoing port 25), ports (the firewall
+        in front of the server), backup-storage (S3), backup-server (SFTP),
+        mailbox (one to send from) and ai-key. Each says what it is for, at
+        which of their companies it is done, the names it goes by there,
+        where it mostly stands, exactly what to enter or bring back, and what
+        the internet sees of it right now. Use it to lead someone through:
+        ask which company it is, then go one click at a time.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The step., content: {application/json: {schema: {$ref: "#/components/schemas/StepElsewhere"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/dns/zones/{zone}:
     parameters:
       - {name: zone, in: path, required: true, schema: {type: string}, description: "The zone, such as example.com."}
@@ -19106,6 +19137,70 @@ components:
         now: {type: array, items: {type: string}, description: "What the name holds that a change replaces."}
         managed: {type: boolean, description: "The cell set it before, so it keeps it in line by itself."}
         error: {type: string}
+    StepElsewhere:
+      type: object
+      additionalProperties: false
+      required: [step, title, why, where, called, look]
+      properties:
+        step: {type: string}
+        title: {type: string}
+        why: {type: string, description: "What it is for."}
+        without: {type: string, description: "What happens as long as it is missing."}
+        where: {type: string, description: "At which of their companies it is done."}
+        keeper: {type: string, description: "The domain of the name servers that answer for it, a hint at the company."}
+        called: {type: array, items: {type: string}, description: "The words to look for there."}
+        look: {type: string, description: "Where it mostly stands."}
+        entries:
+          type: array
+          description: What to enter there.
+          items:
+            type: object
+            additionalProperties: false
+            required: [fields]
+            properties:
+              for: {type: string}
+              fields:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [label, value]
+                  properties:
+                    label: {type: string}
+                    value: {type: string}
+                    whole: {type: string, description: "The same with the domain: some forms add it by themselves, some want it."}
+              state: {type: string, enum: [done, missing, wrong, unknown]}
+              note: {type: string, description: "What to mind with this one."}
+              now: {type: array, items: {type: string}, description: "What is there instead."}
+        bring:
+          type: array
+          description: What to copy there and paste here.
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, like]
+            properties:
+              label: {type: string}
+              like: {type: string, description: "How it looks."}
+        asks:
+          type: object
+          additionalProperties: false
+          description: The question others ask the internet about it, with the answer they get now.
+          required: [who, question, should]
+          properties:
+            who: {type: string}
+            question: {type: string}
+            should: {type: string, description: "The answer it should be."}
+            now: {type: array, items: {type: string}, description: "The answer now; absent: none, or already right."}
+        state: {type: string, enum: [done, missing, wrong, unknown], description: "How it stands now; absent: only using it shows."}
+        says: {type: string}
+        takes: {type: string, description: "How long it takes to show."}
+        read:
+          type: object
+          additionalProperties: false
+          description: Where it is explained at length.
+          required: [en, de]
+          properties: {en: {type: string}, de: {type: string}}
     DNSZoneRequest:
       type: object
       additionalProperties: false
