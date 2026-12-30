@@ -266,7 +266,7 @@ spec:
   needs:
     volumes: [{name: data, size: 1Gi, mountPath: /opt/data}]
     credentials: [{name: CELL_SIGNIN, description: Its sign-in as its person}]
-  access: {subdomain: $own, port: 8080, auth: {mode: none}}
+  access: {subdomain: $own, port: 8080, auth: {mode: proxy}}
 YAML
   within 10 "the assistant has no volume" own_files true
   own_says=told-to-mika-alone-$(rand)

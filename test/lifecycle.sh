@@ -54,6 +54,13 @@ log "someone works here"
 person_new
 app_new
 
+log "their assistant forgets everything, and is brought back from its backup"
+own_new
+told=$(backup_now "$own")
+own_files "rm -r /opt/data/chats" || fail "the assistant could not forget"
+person ask POST "/v0/apps/$own/restore" "$(printf '{"backup":"%s","reason":"it forgot"}' "$told")" >/dev/null || fail "the assistant's backup could not be asked for"
+within 15 "the assistant does not remember" holds_own
+
 log "a backup from now, for later"
 old=$(backup_now)
 # pg_upgrade refuses a database that nobody may connect to: the app's stays
@@ -120,13 +127,6 @@ within 5 "the removal does not go on where it was killed" again
 off
 log "2. the installation brings it back"
 back
-
-log "3. their assistant forgets everything, and is brought back from its backup"
-own_new
-told=$(backup_now "$own")
-own_files "rm -r /opt/data/chats" || fail "the assistant could not forget"
-person ask POST "/v0/apps/$own/restore" "$(printf '{"backup":"%s","reason":"it forgot"}' "$told")" >/dev/null || fail "the assistant's backup could not be asked for"
-within 15 "the assistant does not remember" holds_own
 
 log "3. they start with a second app, and take the final export"
 sealed_new
