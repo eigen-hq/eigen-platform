@@ -44,7 +44,7 @@ Du wirst nach deiner Domain gefragt. Tippe `cloud.example.com` und drücke Enter
 
 Steht das bei dir auf Englisch, ist dein Terminal auf Englisch eingestellt. Der Ablauf ist derselbe.
 
-Fehlt der DNS-Eintrag noch, zeigt ihn der Befehl und wartet bis zu einer Stunde darauf.
+Fehlt der DNS-Eintrag noch, zeigt ihn der Befehl und wartet bis zu einer Stunde darauf. Den Namen zeigt er so, wie ihn die meisten Anbieter wollen, ohne deine Domain am Ende: `*.cloud` oder nur `*`.
 
 > [!WARNING]
 > Wer den Link zuerst öffnet, verwaltet deine Installation. Gib ihn nicht weiter. Er gilt 7 Tage.
