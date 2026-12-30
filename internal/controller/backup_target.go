@@ -2,6 +2,7 @@ package controller
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -52,6 +53,11 @@ const (
 	// or while a database waits for it (waitsForTarget).
 	recheckEvery = time.Hour
 	recheckAgain = 10 * time.Minute
+	// besideKey in a request: the folder it names holds another cell's
+	// backups, so this cell takes one of its own beside it (E-1784).
+	besideKey = "beside"
+	// folderTaken is what the check says of such a folder.
+	folderTaken = "taken"
 )
 
 // annotationTarget on the gateway's pod template restarts it with a new
@@ -278,6 +284,28 @@ func (r *BackupTargetReconciler) deleteJob(ctx context.Context, name string) err
 	return client.IgnoreNotFound(r.Delete(ctx, job, client.PropagationPolicy(metav1.DeletePropagationBackground)))
 }
 
+// folderFor is the folder a request is for: the one it names, else the one
+// the cell has, else one of its own. The one to use is another where a first
+// look found another cell's backups in it (E-1784).
+func (r *BackupTargetReconciler) folderFor(ctx context.Context, asked string, target, req *corev1.Secret) (named, use string, err error) {
+	key := string(target.Data["password"])
+	named = cmp.Or(asked, string(target.Data["prefix"]))
+	if named == "" {
+		cfg, err := cell.LoadConfig(ctx, r)
+		if err != nil {
+			return "", "", err
+		}
+		if named, err = cell.BackupFolder(cfg.Domain, key); err != nil {
+			return "", "", err
+		}
+	}
+	if string(req.Data[besideKey]) != "true" {
+		return named, named, nil
+	}
+	use, err = cell.BackupFolder(named, key)
+	return named, use, err
+}
+
 // check runs the check of a request and, once it passed, sets the target
 // (target is updated in place). done: the request is answered.
 func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.Secret) (*cell.BackupCheck, bool, error) {
@@ -285,17 +313,11 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	// The API checked it too; the request is checked here again, whoever
 	// wrote it (the installer does as well).
 	invalid := q.Check()
-	prefix := q.Prefix
-	if prefix == "" {
-		prefix = string(target.Data["prefix"])
+	named, prefix, err := r.folderFor(ctx, q.Prefix, target, req)
+	if err != nil {
+		return nil, false, err
 	}
-	if prefix == "" {
-		cfg, err := cell.LoadConfig(ctx, r)
-		if err != nil {
-			return nil, false, err
-		}
-		prefix = cfg.Domain
-	}
+	beside := prefix != named
 	root := q.Root(prefix)
 	place := string(req.Data[cell.PlaceRequestKey])
 	running := &cell.BackupCheck{State: cell.CheckRunning, Target: q.Where(root), By: string(req.Data["requester"]), Place: place}
@@ -348,7 +370,13 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	if string(req.Data[cell.BucketMakeKey]) == "true" && q.Type == cell.TargetS3 {
 		makeBucket(job, q)
 	}
-	if ok, err := ensureChild(ctx, r, job, string(req.UID)); err != nil || !ok {
+	lookForOthers(job, place != "")
+	uid := string(req.UID)
+	run := uid
+	if beside {
+		run += "-beside" // the folder it names had a run of its own
+	}
+	if ok, err := ensureChild(ctx, r, job, run); err != nil || !ok {
 		return running, false, err
 	}
 	finished, out, err := jobResult(ctx, r, job)
@@ -357,6 +385,18 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	}
 	if err != nil {
 		return ended(cell.CheckFailed, checkMessage(job, out, q.AccessKey, q.SecretKey, q.Password, cell.Obscure(q.Password)))
+	}
+	passed := ""
+	switch taken := strings.TrimSpace(out) == folderTaken; {
+	case taken && beside:
+		return ended(cell.CheckFailed, "This folder is in use already. Choose another one.")
+	case taken:
+		// The folder looked into is kept with it: the target's own is another
+		// one as soon as the switch below wrote it.
+		req.Data[besideKey], req.Data["prefix"] = []byte("true"), []byte(named)
+		return running, false, r.Update(ctx, req)
+	case beside:
+		passed = fmt.Sprintf("The folder %s is in use already. What is in it stays as it is, and this cell uses %s.", named, prefix)
 	}
 	// Backups there would go by themselves, unseen until one is needed.
 	if does := r.rule(ctx, conf, root); does != "" {
@@ -369,7 +409,7 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 		if err := r.savePlace(ctx, p, conf); err != nil {
 			return nil, false, err
 		}
-		return ended(cell.CheckPassed, "")
+		return ended(cell.CheckPassed, passed)
 	}
 
 	waiting := func(msg string) (*cell.BackupCheck, bool, error) {
@@ -379,7 +419,6 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	}
 	// Passed. The target switches only under the gateway's lock (see
 	// gateway_lock.go), and each step below may run again after a crash.
-	uid := string(req.UID)
 	l, err := readLock(ctx, r.Reader)
 	if err != nil {
 		return nil, false, err
@@ -472,7 +511,7 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 		// Switched before a restart: the first backups and the request are left.
 		return nil, false, err
 	}
-	return ended(cell.CheckPassed, "")
+	return ended(cell.CheckPassed, passed)
 }
 
 // recheck checks the target in use as a new one is checked (E-262), so a
@@ -644,6 +683,12 @@ func (r *BackupTargetReconciler) gatewayRolledOut(ctx context.Context, sum strin
 // that fails on a wrong key, a missing bucket and a key that may only read
 // or may not list. With MAKE it makes that bucket first, unless it is there.
 // ROOT, OBJECT and MAKE are env values, never part of the script.
+//
+// With the cell's backup key (lookForOthers) it also says when another cell
+// keeps its backups there (E-1784): the archive of its accounts or its records
+// then holds a folder that this cell's key does not open, named as in the
+// gateway's proxy. A COPY takes over its folder whole, what the target does not
+// hold goes from there: anything but backups in it counts as another's too.
 const checkScript = `set -eu
 want="written by the cell to check its backup target; safe to delete"
 [ -z "${MAKE:-}" ] || RCLONE_CONFIG_TARGET_NO_CHECK_BUCKET=false rclone mkdir "target:$MAKE"
@@ -652,7 +697,21 @@ got=$(rclone cat "target:$ROOT/$OBJECT") || exit 1
 [ "$got" = "$want" ] || { echo "reading the test object back gave other content" >&2; exit 1; }
 list=$(rclone lsf "target:$ROOT") || exit 1
 printf '%s\n' "$list" | grep -qxF "$OBJECT" || { echo "the test object is missing from the listing: the key may not list the bucket" >&2; exit 1; }
-rclone deletefile "target:$ROOT/$OBJECT"`
+rclone deletefile "target:$ROOT/$OBJECT"
+[ -f /own/password ] || exit 0
+taken() { echo ` + folderTaken + ` > /dev/termination-log; exit 0; }
+[ -z "${COPY:-}" ] || ! printf '%s\n' "$list" | grep -qvxF -e "$OBJECT" -e apps/ || taken
+folders() { rclone lsf --dirs-only "$1" || [ $? -eq 3 ]; } # 3: it is not there
+sum() { printf '%s:%s:%s' "$1" "$app" "$(cat /own/password)" | sha256sum | cut -c1-64; }
+for app in cell-identity cell-db; do
+  all=$(folders "target:$ROOT/apps/$app/crypt") || exit 1
+  [ -n "$all" ] || continue
+  at=$(printf %s "$ROOT/apps/$app/crypt" | sed "s/'/''/g")
+  pass=$(rclone obscure "$(sum crypt)")
+  salt=$(rclone obscure "$(sum crypt-salt)")
+  ours=$(folders ":crypt,remote='target:$at',password='$pass',password2='$salt':") || exit 1
+  [ "$(printf '%s\n' "$all" | wc -l)" = "$(printf '%s\n' "$ours" | grep -cxE 'postgres/|bucket/')" ] || taken
+done`
 
 // checkJob checks a target with rclone: the request's (with the
 // rclone.conf the operator wrote into it) or the one in use. It mounts the
@@ -699,6 +758,19 @@ func checkJob(name, secret, image, root string) *batchv1.Job {
 				}}},
 			},
 		},
+	}
+}
+
+// lookForOthers gives a check the cell's backup key, so it says whether
+// another cell keeps its backups in the folder, and for a copy whether
+// anything else is there.
+func lookForOthers(job *batchv1.Job, isCopy bool) {
+	spec := &job.Spec.Template.Spec
+	spec.Volumes = append(spec.Volumes, corev1.Volume{Name: "own", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{
+		SecretName: cell.BackupTargetSecret, DefaultMode: ptr(int32(0o400)), Items: []corev1.KeyToPath{{Key: "password", Path: "password"}}}}})
+	spec.Containers[0].VolumeMounts = append(spec.Containers[0].VolumeMounts, corev1.VolumeMount{Name: "own", MountPath: "/own", ReadOnly: true})
+	if isCopy {
+		spec.Containers[0].Env = append(spec.Containers[0].Env, corev1.EnvVar{Name: "COPY", Value: "true"})
 	}
 }
 

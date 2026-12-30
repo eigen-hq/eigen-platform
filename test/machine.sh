@@ -199,6 +199,8 @@ app_new() {
   umami exec deploy/umami -c app -- sh -c "echo $note >/app/cell-geo/note.txt" || fail "no file could be written"
   app_sql "create table cell_note as select '$note'::text as note" >/dev/null || fail "nothing could be written to the app's database"
 }
+# backups_at: where in the storage the cell keeps its backups, with the bucket.
+backups_at() { kc -n cell-system get secret backup-target -o jsonpath='{.data.root}' | base64 -d; }
 # backup_now [<app>...] backs the app up, or those named, and prints the first
 # backup's name.
 backup_now() {

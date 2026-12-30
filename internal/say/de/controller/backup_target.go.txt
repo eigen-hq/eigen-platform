@@ -7,6 +7,12 @@ switching once what runs is done: {names}
 This check could not start. Try again.
   Diese Prüfung konnte nicht starten. Versuche es erneut.
 
+This folder is in use already. Choose another one.
+  Dieser Ordner wird schon benutzt. Nimm einen anderen.
+
+The folder {named} is in use already. What is in it stays as it is, and this cell uses {prefix}.
+  Der Ordner {named} wird schon benutzt. Was darin liegt, bleibt, wie es ist, diese Plattform nutzt {prefix}.
+
 // {does}: …
 This bucket {~does}, by a rule of its own. A backup needs files older than that, so one day none could be restored. Remove the rule at the provider, who may call it lifecycle or expiration, or choose another bucket. The cell removes old backups by itself.
   Dieser Bucket {does}. Das ist eine eigene Regel von ihm. Ein Backup braucht aber auch ältere Dateien, irgendwann ließe sich also keines mehr wiederherstellen. Entferne die Regel beim Anbieter, dort heißt sie oft Lifecycle oder Ablauf, oder wähle einen anderen Bucket. Alte Backups entfernt die Plattform selbst.

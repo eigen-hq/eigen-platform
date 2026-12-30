@@ -152,6 +152,9 @@ func backupDone(ctx context.Context, s *Server, _ []byte) (string, error) {
 	if t.Check.State == cell.CheckRunning {
 		return "the backup target's check passed; " + strings.TrimPrefix(t.Check.Message, cell.CheckSwitching), nil
 	}
+	if t.Check.Message != "" {
+		return "the backup target is set. " + t.Check.Message, nil
+	}
 	return "the backup target is set: its check passed", nil
 }
 
