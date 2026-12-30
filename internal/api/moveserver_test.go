@@ -112,14 +112,21 @@ func TestMovePlan(t *testing.T) {
 	f := outFacts{domain: "example.org", mail: "example.org", mailHost: "mail.example.org", needs: moveSize{Memory: 16, Disk: 80}, machines: []string{"z-box", "server-1"}, installer: "https://get.example"}
 	for _, c := range []struct {
 		target, sheet, moves bool
+		tell                 int
+		told                 bool
 		want                 string
 	}{
 		{want: "target:next server:later sheet:later go:later address:later install:later end:later"},
 		{target: true, want: "server:next sheet:next go:later address:later install:later end:later"},
+		{target: true, tell: 2, want: "server:next sheet:next tell:next go:later address:later install:later end:later"},
+		{target: true, sheet: true, tell: 2, told: true, want: "server:next sheet:done tell:done go:next address:later install:later end:later"},
 		{target: true, sheet: true, want: "server:next sheet:done go:next address:later install:later end:later"},
 		{target: true, sheet: true, moves: true, want: "server:done sheet:done go:next address:later install:later end:later"},
 	} {
-		f.target, f.sheet, f.run = c.target, c.sheet, nil
+		f.target, f.sheet, f.run, f.tell, f.told = c.target, c.sheet, nil, c.tell, nil
+		if c.told {
+			f.told = &moveTold{}
+		}
 		if c.moves {
 			f.run = readOutRun(map[string]string{cell.MoveAt: "2026-12-30T10:00:00Z"})
 		}

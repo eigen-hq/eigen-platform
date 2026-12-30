@@ -58,6 +58,8 @@ type moveOutPlan struct {
 	// to lead to it. Both only for a move.
 	Needs   *moveSize   `json:"needs,omitempty"`
 	Entries []moveEntry `json:"entries,omitempty"`
+	// Told is what the people know about the move (E-1864).
+	Told *moveTold `json:"told,omitempty"`
 }
 
 type moveOutTakes struct {
@@ -110,6 +112,8 @@ type outFacts struct {
 	target  bool // the cell has a place for backups
 	sheet   bool // and somebody holds the page with the code
 	run     *outRun
+	tell    int // how many a mail about it reaches
+	told    *moveTold
 	needs   moveSize
 	disk    int64 // what the disks hold
 	entries []moveEntry
@@ -191,8 +195,10 @@ func (s *Server) outFacts(ctx context.Context, what string) (outFacts, error) {
 		f.mail, f.paused = o.domain, o.paused
 	}
 	var h cell.Hosting
-	if f.run, err = s.outRun(ctx); err != nil {
+	if cm, err := s.systemConfig(ctx, cell.MoveOut); err != nil {
 		return f, err
+	} else if cm != nil {
+		f.run, f.told = readOutRun(cm.Data), readMoveTold(cm.Data, f.now)
 	}
 	if f.plan, h, err = s.hostPlan(ctx); err != nil {
 		return f, err
@@ -259,6 +265,11 @@ func (s *Server) moveFacts(ctx context.Context, f *outFacts, cfg cell.Config, no
 	} else if sheet != nil {
 		f.sheet = sheet.Current
 	}
+	to, _, err := s.toTell(ctx)
+	if err != nil {
+		return err
+	}
+	f.tell = len(to)
 	machines, err := s.roomNow(ctx)
 	if err != nil {
 		return err
@@ -293,7 +304,7 @@ func (s *Server) moveFacts(ctx context.Context, f *outFacts, cfg cell.Config, no
 // movePlan is outPlan for a move from the backups (E-1862).
 func movePlan(f outFacts) moveOutPlan {
 	bring := 5 + int(max(f.disk-20e9, 0)/copyRate/60)
-	p := moveOutPlan{For: "move", Domain: f.domain, Named: f.named, Left: []cellv1.ExportLeft{}, Run: f.run, Needs: &f.needs, Entries: f.entries,
+	p := moveOutPlan{For: "move", Domain: f.domain, Named: f.named, Left: []cellv1.ExportLeft{}, Run: f.run, Needs: &f.needs, Entries: f.entries, Told: f.told,
 		Takes: moveOutTakes{Apps: f.apps, People: f.people}, Quiet: 10 + installMinutes + bring}
 	moving := f.run != nil && f.run.At != nil
 	done := func(yes bool) string {
@@ -321,7 +332,13 @@ func movePlan(f outFacts) moveOutPlan {
 	}
 	p.Steps = append(p.Steps, server,
 		moveOutStep{ID: "sheet", Title: "Save the page for the new server", Where: "here", State: done(f.sheet),
-			Says: "It has every step from here on, the command and the code. This console is away then. Whoever has the page can read all your backups."},
+			Says: "It has every step from here on, the command and the code. This console is away then. Whoever has the page can read all your backups."})
+	// Whoever is alone here knows already.
+	if f.tell > 1 {
+		p.Steps = append(p.Steps, moveOutStep{ID: "tell", Title: "Tell your people", Where: "here", State: done(f.told != nil || moving),
+			Says: "They get a mail with the time and how long it takes."})
+	}
+	p.Steps = append(p.Steps,
 		moveOutStep{ID: "go", Title: "Start the move", Where: "here", Minutes: 10,
 			Says: "The cell saves everything while people work, then shuts the apps, saves the rest and stops. Nothing is deleted."})
 	if address.State != "done" {
@@ -350,13 +367,15 @@ func movePlan(f outFacts) moveOutPlan {
 			p.Steps[i].State = "later"
 		}
 	}
-	// The server is outside: nobody knows whether it is there yet, and nothing
-	// waits for it before the last step here.
-	if i := slices.IndexFunc(p.Steps, func(s moveOutStep) bool { return s.State != "done" && s.ID != "server" }); i >= 0 {
+	// The server is outside: nobody knows whether it is there yet. Nothing
+	// waits for it before the last step here, nor for the mail to the people.
+	if i := slices.IndexFunc(p.Steps, func(s moveOutStep) bool { return s.State != "done" && s.ID != "server" && s.ID != "tell" }); i >= 0 {
 		p.Steps[i].State = "next"
 	}
-	if f.target && !moving {
-		p.Steps[slices.IndexFunc(p.Steps, func(s moveOutStep) bool { return s.ID == "server" })].State = "next"
+	for i, s := range p.Steps {
+		if f.target && !moving && (s.ID == "server" || s.ID == "tell" && s.State != "done") {
+			p.Steps[i].State = "next"
+		}
 	}
 	return p
 }

@@ -28,6 +28,8 @@ allowDeploy
   Decide what the cell may reach outside
 allowDevice
   Let a computer in although it is not safe
+announceMove
+  Tell everyone when the cell moves
 answerAssistantWork
   Answer what your assistant prepared
 answerMyRequest
@@ -800,5 +802,7 @@ uploadAttachment
 uploadDeploy
   Upload the files of {on}
   Upload the files of the cell
+withdrawMove
+  Tell everyone the move is off
 withdrawMyRequest
   Withdraw your request

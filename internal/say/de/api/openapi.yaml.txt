@@ -805,6 +805,12 @@ Ends the whole cell: every app, the sign-in, the mail and this API stop within a
 ends the whole cell for everyone
   beendet die ganze Plattform für alle
 
+Mails everyone with an account when the apps are away for the move to a new server and for how long, each in their language
+  Schreibt allen mit einem Konto, wann und wie lange die Apps wegen des Umzugs auf einen neuen Server nicht erreichbar sind, jedem in seiner Sprache
+
+Mails everyone who was told of a move that the apps stay up
+  Schreibt allen, denen ein Umzug angekündigt wurde, dass die Apps erreichbar bleiben
+
 The cell's name from the naming service as the file names.env, which the new server needs as /etc/cell/names.env before the cell is installed there, so the address stays
   Der Name der Plattform vom Namensdienst als Datei names.env, die der neue Server als /etc/cell/names.env braucht, bevor die Plattform dort installiert wird, damit die Adresse bleibt
 

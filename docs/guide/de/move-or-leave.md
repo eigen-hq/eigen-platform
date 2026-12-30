@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Alles kommt mit: Apps, Daten, Konten mit Passwort und die Mails. Jeder Schritt steht auf einer Seite."
-english: 5577db968c2b
+english: 3a8a3c8522af
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle warten, was sie merken und was bleibt.
@@ -22,7 +22,7 @@ Die Adresse, alle Apps mit ihren Daten und Schlüsseln, auch die auf der Plattfo
 
 Zwei Dinge bleiben: Apps, die jemand für sich ausprobiert, und der Platz einer App. Lief eine App nur auf Servern an einem Standort oder auf vertrauenswürdigen und hat die neue Plattform keinen davon, läuft sie auf denen, die da sind. Die Mail am Ende nennt sie.
 
-Die Apps sind weg, von dem Moment an, in dem die Plattform sie schließt, bis der neue Server läuft: etwa eine Stunde. Nimm einen Abend und sag deinen Leuten vorher Bescheid.
+Die Apps sind weg, von dem Moment an, in dem die Plattform sie schließt, bis der neue Server läuft: etwa eine Stunde. Nimm einen Abend.
 
 ## Schritt 1: Den neuen Server besorgen
 
@@ -35,6 +35,8 @@ Mit eigenem Mailserver: Setze beim Anbieter den Reverse DNS der neuen Adresse au
 ## Schritt 2: Die Seite für den neuen Server speichern
 
 Klicke auf **Seite herunterladen** und speichere sie auf deinem eigenen Computer. Darauf steht jeder weitere Schritt mit Befehl und Code, denn die Console ist weg, wenn du sie brauchst. Wer die Seite hat, kann alle eure Backups lesen: Schick sie niemandem.
+
+Sag dann deinem Team Bescheid: Wähle im Plan Tag und Uhrzeit und klicke auf **Mail senden**. Alle lesen, wann und wie lange die Apps nicht erreichbar sind. **Anderer Zeitpunkt** und **Absage senden** erreichen dieselben Leute.
 
 ## Schritt 3: Den Umzug starten
 
@@ -155,7 +157,7 @@ Achtung: Mit `--purge` endet die ganze Plattform endgültig, und die Daten auf i
 
 - Mit einem Export verlassen Passwörter und zweite Faktoren die Plattform nie: Auf der neuen legen alle über eine Einladung neue fest, und die Apps kennen sie wie bisher.
 - Mails von außen warten ab dem letzten Schritt des Umzugs oder ab dem letzten Export beim Mailserver des Absenders. Er versucht es ein paar Tage lang, mancher nur einen, und sie kommen an, sobald die Adresse zur neuen Plattform führt. Mit einem Export senden und lesen die Mailprogramme im Team weiter auf der alten. Was sie dann senden, geht hinaus, aber die Kopie davon bleibt dort. Nach einem Tag Warten erinnert eine Mail die Admins, damit es niemand vergisst.
-- Für einen Assistenten: Die Schritte 5 und 6 laufen über SSH, die anderen in der Console oder über die MCP-Werkzeuge der Plattform (`startMoveOut`, `moveOutPlan`), für die er sich auf dem neuen Server neu anmelden muss. Nur der Mensch lädt die Seite herunter und gibt ihren Code ein. Der Auftrag, umzuziehen und den alten Server abzuschalten, ist noch nicht das Ja zum Löschen: Sag, was endgültig weg ist, warte die Woche ab und frag noch einmal.
+- Für einen Assistenten: Die Schritte 5 und 6 laufen über SSH, die anderen in der Console oder über die MCP-Werkzeuge der Plattform (`moveOutPlan`, `announceMove`, `startMoveOut`), für die er sich auf dem neuen Server neu anmelden muss. Nur der Mensch lädt die Seite herunter und gibt ihren Code ein. Der Auftrag, umzuziehen und den alten Server abzuschalten, ist noch nicht das Ja zum Löschen: Sag, was endgültig weg ist, warte die Woche ab und frag noch einmal.
 - Let's Encrypt gibt für dieselben Namen höchstens 5 Zertifikate in einer Woche aus. Ein Umzug braucht eines davon, probier ihn also unter einer anderen Adresse aus.
 - In der ersten Woche antwortet auch eine neue Plattform bei unbekannten Adressen „später noch einmal versuchen“, statt die Mail zurückzuschicken: Vielleicht sind die Personen noch unterwegs. Danach geht Mail an eine unbekannte Adresse wie üblich an den Absender zurück.
 - Das Support-Konto des Hosters zieht nie mit um.

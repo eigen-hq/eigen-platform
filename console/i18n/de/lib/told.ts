@@ -331,6 +331,8 @@ export const TOLD: Record<string, string> = {
   removeMachine: "{on} herausnehmen",
   endCell: "die ganze Plattform beenden",
   startMoveOut: "den Umzug auf einen neuen Server starten",
+  announceMove: "allen den Umzug ankündigen",
+  withdrawMove: "allen den Umzug absagen",
   stopMoveOut: "den Umzug auf einen neuen Server stoppen",
   keepMachine: "{on} behalten",
   declareGone: "{on} als verloren melden",

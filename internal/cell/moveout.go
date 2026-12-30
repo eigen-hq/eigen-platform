@@ -39,6 +39,10 @@ const (
 	// MoveFailed says why the last move stopped: the cell went on then.
 	MoveFailed = "failed"
 	MoveRaw    = "raw"
+	// MoveTold is when the people were told the move begins (RFC 3339), and
+	// MoveToldTo how many got that mail.
+	MoveTold   = "told"
+	MoveToldTo = "told-to"
 )
 
 // The steps of a move, in their order: a backup of every app while everyone

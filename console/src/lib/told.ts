@@ -335,6 +335,8 @@ export const TOLD: Record<string, string> = {
   removeMachine: "take {on} out of the cell",
   endCell: "end the whole cell",
   startMoveOut: "move the cell to a new server",
+  announceMove: "tell everyone when the cell moves",
+  withdrawMove: "tell everyone the move is off",
   stopMoveOut: "call off the move to a new server",
   keepMachine: "keep {on}",
   declareGone: "give up {on} for good",

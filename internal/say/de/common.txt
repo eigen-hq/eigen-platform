@@ -700,6 +700,9 @@ That is not this cell's address
 That is the cell's own network
   Das ist das eigene Netz der Plattform
 
+That time is over
+  Der Zeitpunkt ist schon vorbei
+
 The AI budget for this month is used up
   Das KI-Budget für diesen Monat ist aufgebraucht
 
@@ -732,6 +735,9 @@ The cell has no AI model yet: an admin adds one on the AI page.
 
 The cell is already ending
   Die Plattform wird schon beendet
+
+The cell is already moving
+  Die Plattform zieht schon um
 
 The cell is still starting.
   Die Plattform startet noch.
@@ -1066,6 +1072,9 @@ Waiting
 
 Waits for room.
   Wartet auf Platz.
+
+Watch how far it is.
+  Sieh nach, wie weit sie ist.
 
 What for
   Wofür

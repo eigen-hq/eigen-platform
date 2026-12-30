@@ -8,7 +8,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { takeSheet } from "../../lib/emergency";
-  import { clock24 } from "../../lib/time";
+  import { clock24, fieldTime, whenAt } from "../../lib/time";
   import { personName } from "../../lib/who";
   import CopyValue from "../../lib/ui/CopyValue.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -40,6 +40,15 @@
   const getSheet = () => act("sheet", "creating the page", async () => (await takeSheet("move"), (saved = true), await read()));
   const start = () => act("go", "starting the move", async () => (onplan(must(await api.POST("/v0/move-out", { body: { domain: plan.domain, ...(address.trim() ? { address: address.trim() } : {}) } }))), (sure = false)));
   const stop = () => act("run", "calling off the move", async () => onplan(must(await api.DELETE("/v0/move-out"))));
+
+  // An evening, a full day from now: enough to finish what one is at.
+  const evening = new Date();
+  evening.setDate(evening.getDate() + (evening.getHours() < 17 ? 1 : 2));
+  evening.setHours(18, 0, 0, 0);
+  let when = $state(evening.getTime());
+  let again = $state(false);
+  const tell = () => act("tell", "telling your people", async () => (onplan(must(await api.POST("/v0/move-out/announcement", { body: { at: new Date(when).toISOString() } }))), (again = false)));
+  const untell = () => act("tell", "taking back the announcement", async () => onplan(must(await api.DELETE("/v0/move-out/announcement"))));
 
   const run = $derived(plan.run?.at ? plan.run : undefined);
   const ways = ["apps", "doors", "rest", "platform", "stops"] as const;
@@ -97,10 +106,21 @@
         {:else if s.id === "sheet"}
           <div class="acts"><button class="b" class:p={s.state === "next"} disabled={!!busy} onclick={getSheet}>{busy === "sheet" ? "One moment …" : s.state === "done" ? "Download again" : "Download the page"}</button></div>
           {#if saved}<Notice>Saved. Open it once, to know where it is.</Notice>{/if}
+        {:else if s.id === "tell"}
+          {#if plan.told && !again}
+            <Notice>{plan.told.people} people know: {whenAt(plan.told.at)}</Notice>
+            <div class="acts told"><button class="b" disabled={!!busy} onclick={() => ((when = Date.parse(plan.told!.at)), (again = true))}>Another time</button><button class="b" disabled={!!busy} onclick={untell}>{busy === "tell" ? "One moment …" : "Tell them it is off"}</button></div>
+          {:else}
+            <div class="acts">
+              <input class="in" type="datetime-local" value={fieldTime(untrack(() => when))} min={fieldTime(Date.now())} disabled={!!busy} aria-label="When the move begins" oninput={(e) => (when = Date.parse(e.currentTarget.value))} />
+              <button class="b" disabled={!!busy || !when} onclick={tell}>{busy === "tell" ? "One moment …" : again ? "Send the new time" : "Send the mail"}</button>
+              {#if again}<button class="b" onclick={() => (again = false)}>Not now</button>{/if}
+            </div>
+          {/if}
         {:else if s.id === "go"}
           {#if sure}
             {#if own.length}
-              <label class="adr">The new server's address<input bind:value={address} inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="203.0.113.10" /><small>Then I change your DNS entries in {own[0]?.zone} myself.</small></label>
+              <label class="adr">The new server's address<input class="in" bind:value={address} inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="203.0.113.10" /><small>Then I change your DNS entries in {own[0]?.zone} myself.</small></label>
             {/if}
             <p class="sh-p">Is the new server there, and the page saved? Then everyone is without apps for about {hours(plan.quiet)}.</p>
             <div class="acts"><button class="b p" disabled={!!busy} onclick={start}>{busy === "go" ? "One moment …" : "Start the move now"}</button><button class="b" onclick={() => (sure = false)}>Not yet</button></div>
@@ -173,6 +193,20 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+  .in {
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    box-shadow: inset 0 0 0 1px var(--hl);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-sm);
+  }
+  .told {
+    margin-top: var(--s3);
   }
   .tbl {
     overflow-x: auto;

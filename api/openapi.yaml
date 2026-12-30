@@ -9394,6 +9394,51 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/move-out/announcement:
+    post:
+      operationId: announceMove
+      x-asked: >-
+        tell everyone when we move; let the team know the apps will be down on Friday evening; the move is later, tell them the new time
+      description: |
+        Mails everyone with an account when the apps are away for the move to
+        a new server and for how long, each in their language (E-1864). It
+        starts nothing: startMoveOut does, at that time. Another `at` tells
+        them the new time; the same again sends nothing. 409 while the cell
+        moves, sends no mail, or where a host runs it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [at]
+              properties:
+                at: {type: string, format: date-time, description: "When the move begins, at most 60 days from now."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: They know., content: {application/json: {schema: {$ref: "#/components/schemas/MoveOutPlan"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: withdrawMove
+      x-asked: >-
+        tell everyone the move is off; take back the announcement; the apps stay up on Friday after all
+      description: |
+        Mails everyone who was told of a move that the apps stay up. A move
+        under way goes on: stopMoveOut calls that off. 409: nobody was told,
+        or that time is over.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: They know., content: {application/json: {schema: {$ref: "#/components/schemas/MoveOutPlan"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/move-out/name:
     post:
       operationId: moveOutName
@@ -16357,6 +16402,14 @@ components:
         for: {type: string, enum: [move, export, leave]}
         domain: {type: string}
         named: {type: boolean, description: "The address is a name from the naming service (E-55), which the cell's server holds, not a domain of the company's own."}
+        told:
+          type: object
+          additionalProperties: false
+          description: What the people know about the move (announceMove); absent when nobody was told or that time is over.
+          required: [at, people]
+          properties:
+            at: {type: string, format: date-time}
+            people: {type: integer, description: How many got the mail.}
         mailPaused: {type: string, format: date-time, description: "Since when mail from outside waits at its senders (E-630); absent while the cell takes mail. takeMailAgain ends it."}
         plan:
           type: object
@@ -16419,7 +16472,7 @@ components:
             additionalProperties: false
             required: [id, title, says, where, state]
             properties:
-              id: {type: string, enum: [target, export, server, sheet, go, address, install, bring, keep, mail, end, plan]}
+              id: {type: string, enum: [target, export, server, sheet, tell, go, address, install, bring, keep, mail, end, plan]}
               title: {type: string}
               says: {type: string}
               where: {type: string, enum: [here, dns, new, machines, host], description: "Who does it: this cell, the company's DNS provider, the new server or cell, each machine of this cell, or where the plan is managed."}

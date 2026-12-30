@@ -7,6 +7,12 @@ starting the move
 calling off the move
   das Abbrechen des Umzugs
 
+telling your people
+  das Ankündigen
+
+taking back the announcement
+  das Absagen
+
 Backing up every app
   Alle Apps sichern
 
@@ -96,6 +102,24 @@ Download the page
 
 Saved. Open it once, to know where it is.
   Gespeichert. Öffne sie einmal, damit du weißt, wo sie liegt.
+
+{plan.told.people} people know: {whenAt(plan.told.at)}
+  {plan.told.people} Leute wissen Bescheid: {whenAt(plan.told.at)}
+
+Another time
+  Anderer Zeitpunkt
+
+Tell them it is off
+  Absage senden
+
+When the move begins
+  Wann der Umzug beginnt
+
+Send the new time
+  Neuen Zeitpunkt senden
+
+Send the mail
+  Mail senden
 
 The new server's address
   Adresse des neuen Servers

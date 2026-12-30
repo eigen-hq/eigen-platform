@@ -25,7 +25,7 @@ The address, all apps with their data and keys, also the ones built in the cell,
 
 Two things stay: apps a person tries alone, and an app's place. If an app was kept on machines in one site or on trusted ones and the new cell has none, it runs on the machines there are. The mail at the end names it.
 
-The apps are away from the moment the cell shuts them until the new server is up, about an hour. Choose an evening and tell your people beforehand.
+The apps are away from the moment the cell shuts them until the new server is up, about an hour. Choose an evening.
 
 ## Step 1: Get the new server
 
@@ -38,6 +38,8 @@ With the cell's own mail server, set the reverse DNS of the new address at its p
 ## Step 2: Save the page for the new server
 
 Press **Download the page** and save it on your own computer. It has every further step, the command and the code, and the console is away while you need them. Whoever has the page can read all your backups: send it to nobody.
+
+Then tell your people: pick the day and time in the plan and press **Send the mail**. Everyone reads when the apps are away and for how long. **Another time** and **Tell them it is off** reach the same people.
 
 ## Step 3: Start the move
 
@@ -158,7 +160,7 @@ Warning: with `--purge` the whole cell ends for good, and the data on its machin
 
 - With an export, passwords and second factors never leave a cell: on the new cell each person sets new ones from an invite, and apps know everyone as before.
 - Mail from outside waits at the sender's mail server from the last step of the move or the final export on, which tries again for a few days, some for only one, and arrives once the address leads to the new cell. With an export, your people's mail apps still send and read on the old cell; what they send then goes out, but its copy stays there. After a day of waiting, the health check mails the admins, so nobody forgets it.
-- For an assistant: steps 5 and 6 run over SSH, the others in the console or over the cell's MCP tools (`startMoveOut`, `moveOutPlan`), which need a new sign-in on the new server. Only the person downloads the page and enters its code. Being asked to move and shut down the old server is not yet the yes to delete it: say what goes for good, wait the week, and ask again.
+- For an assistant: steps 5 and 6 run over SSH, the others in the console or over the cell's MCP tools (`moveOutPlan`, `announceMove`, `startMoveOut`), which need a new sign-in on the new server. Only the person downloads the page and enters its code. Being asked to move and shut down the old server is not yet the yes to delete it: say what goes for good, wait the week, and ask again.
 - Let's Encrypt gives the same names at most 5 certificates in a week. A move needs one of them, so try it out under another address.
 - In its first week a new cell also answers "try again later" for addresses it does not have, instead of sending such mail back: its people may still be on their way. After that week, mail to an unknown address goes back to its sender as usual.
 - The host's support account never moves with the cell.

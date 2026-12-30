@@ -49,12 +49,6 @@ The entries have to lead to the new one.
 Copy the address from the page of your new server.
   Kopiere die Adresse von der Seite deines neuen Servers.
 
-The cell is already moving
-  Die Plattform zieht schon um
-
-Watch how far it is.
-  Sieh nach, wie weit sie ist.
-
 Nothing is moving
   Es läuft kein Umzug
 
