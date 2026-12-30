@@ -38,6 +38,7 @@ class Apps(BaseHTTPRequestHandler):
     """The cell's apps: one tool that takes everything."""
     rooms = "/tmp/room.json"  # whether a browser has room
     notes = "/tmp/notes.json"
+    lines = "/tmp/lines.txt"  # what an app says in lines of its own
     mails = "/tmp/mails.json"  # it runs beside the checks, which change what is there
 
     def log_message(self, *_):
@@ -66,7 +67,7 @@ class Apps(BaseHTTPRequestHandler):
         did = {"initialize": {"protocolVersion": asked.get("params", {}).get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}}, "serverInfo": {"name": "cell", "version": "1"}},
                "server/discover": {"supportedVersions": ["2026-07-28"], "capabilities": {"tools": {}}, "ttlMs": 0, "cacheScope": "private", "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "cell", "version": "1"}}},
                "tools/list": {"tools": [{"name": name, "description": "Calls a tool of an app.", "inputSchema": {"type": "object", "properties": {"app": {"type": "string"}, "tool": {"type": "string"}, "input": {"type": "object"}}}} for name in ("callAppTool", "readAppTool", "callOperation")]},
-               "tools/call": {"content": [{"type": "text", "text": open(Apps.rooms).read() if "takeBrowserRoom" in str(asked.get("params")) and os.path.exists(Apps.rooms) else (json.dumps({"mails": json.load(open(Apps.mails))}) + "\n\n[Days: none]" if json.load(open(Apps.mails)) is not None else '{"error":"No mailbox yet."}') if "list_mails" in str(asked.get("params")) else open(Apps.notes).read() if "list_notes" in str(asked.get("params")) else json.dumps({"mailboxes": [{"id": "in", "name": "Inbox", "messages": len(json.load(open(Apps.mails)) or [])}]}) if "list_boxes" in str(asked.get("params")) else '{"declined":true}' if "decline" in str(asked.get("params")) else "Sent."}]}}.get(asked["method"], {})
+               "tools/call": {"content": [{"type": "text", "text": open(Apps.rooms).read() if "takeBrowserRoom" in str(asked.get("params")) and os.path.exists(Apps.rooms) else (json.dumps({"mails": json.load(open(Apps.mails))}) + "\n\n[Days: none]" if json.load(open(Apps.mails)) is not None else '{"error":"No mailbox yet."}') if "list_mails" in str(asked.get("params")) else open(Apps.lines).read() if "list_lines" in str(asked.get("params")) else open(Apps.notes).read() if "list_notes" in str(asked.get("params")) else json.dumps({"mailboxes": [{"id": "in", "name": "Inbox", "messages": len(json.load(open(Apps.mails)) or [])}]}) if "list_boxes" in str(asked.get("params")) else '{"declined":true}' if "decline" in str(asked.get("params")) else "Sent."}]}}.get(asked["method"], {})
         did = {"resultType": "complete", **({"ttlMs": 0, "cacheScope": "private"} if asked["method"] == "tools/list" else {}), **did}
         if "send_asking" in str(asked.get("params")):
             # An app that asks its person first (E-1205).
@@ -333,12 +334,21 @@ def alone(*_):
     # Nobody looks by itself here: the platform says that something came.
     nudge = lambda: ask("POST", "/plugins/cell-desk/news", {})
     there_are(None)
-    json.dump({"notes": [{"id": "n1", "text": "Buy paper"}]}, open(Apps.notes, "w"))
+
+    def notes_are(*notes):
+        # As the platform says a longer list: how many there are stands above it.
+        said = f"[{len(notes)} in notes]\n" + json.dumps({"notes": [{"id": id, "text": text, **more} for id, text, *rest in notes for more in [rest[0] if rest else {}]]})
+        open(Apps.notes + ".new", "w").write(said), os.replace(Apps.notes + ".new", Apps.notes)
+
+    paper, visit = ("n1", "Buy paper"), ("n2", "Weber moved the visit to today")
+    notes_are(paper)
+    lines = lambda unread: open(Apps.lines, "w").write(f"1 conversation:\n- Rent (thread id t1), latest 10:00{unread}: it is due")
+    lines(", 2 unread")
     # Its welcome finds no mail server here and tries again in the middle of all this.
     if "Welcome" in jobs():
         ask("DELETE", f"/api/jobs/{jobs()['Welcome']['id']}")
     # What it read so far tells of the mailbox and not of a mail in it (E-1661).
-    Model.calls = [["mcp__cell__readAppTool", {"app": "office", "tool": "list_boxes", "input": {}}], ["mcp__cell__readAppTool", {"app": "office", "tool": "list_notes", "input": {}}]]
+    Model.calls = [["mcp__cell__readAppTool", {"app": "office", "tool": "list_boxes", "input": {}}], ["mcp__cell__readAppTool", {"app": "office", "tool": "list_notes", "input": {}}], ["mcp__cell__readAppTool", {"app": "office", "tool": "list_lines", "input": {}}]]
     brief = jobs()["Morning brief"]
     ask("POST", f"/api/jobs/{brief['id']}/run", {})
     for _ in range(90):
@@ -367,8 +377,9 @@ def alone(*_):
 
     # The mailbox is not there yet, and something else is worth a start. Then the mail shows, and nobody
     # tells it: it was looking all the time, and that other start does not hold it up (E-1666).
-    json.dump({"notes": [{"id": "n1", "text": "Buy paper"}, {"id": "n2", "text": "Weber moved the visit to today"}]}, open(Apps.notes, "w"))
+    notes_are(paper, visit)
     other = starts("moved the visit")
+    visits = list(Model.news)
     still = json.load(open("/opt/data/.cell-watch.json"))
     mails = [*mails, {"id": "m9", "from": "Weber", "subject": "Which day?"}]
     there_are(mails)
@@ -385,8 +396,15 @@ def alone(*_):
             break
     first = list(Model.news)
     time.sleep(3)
+    # What changes with every look is asked about three times, and then no more (E-1676).
+    Model.news = []
+    for n in range(7):
+        notes_are(paper, visit, ("n3", "Backup tried again", {"at": f"10:0{n}"})), nudge()
+        time.sleep(8)
+    moves = list(Model.news)
     Model.calls, Model.news, Model.asked = [], [], ""
     mails = [{**mails[0], "unread": False}, *mails[1:]]
+    lines("")
     there_are(mails), nudge(), nudge()
     time.sleep(15)
     read = list(Model.news)
@@ -432,6 +450,8 @@ def alone(*_):
         ("a mail stays open while its mailbox is missing and something else starts it", other < 80 and still.get("open") and "woke" in still, (other, still)),
         ("and starts it as soon as it shows", late < 80 and not after.get("open") and after.get("wakes") == 3, (late, after, boxes)),
         ("the first look finds what led to it, and nothing it read before", len(first) == 1 and "First" in first[0] and "Hello" not in first[0], first),
+        ("of a long list only what is new in it is news", any("moved the visit" in x for x in visits) and not any("Buy paper" in x for x in visits), visits),
+        ("what changes all the time is no news in the end", sum("tried again" in x for x in moves) == 4 and "10:06" not in str(moves), moves),
         ("a mail they only read is no news", read == [], read),
         ("news not worth it starts nothing", len(Model.news) >= 1 and "Sale" in Model.news[0] and "just came" not in idle, (Model.news, idle)),
         ("what is worth it starts it, once", "just came" in woke and "Wednesday?" in woke and "Sale" not in woke.split("just came")[1] and asked == 2, (woke, asked)),
