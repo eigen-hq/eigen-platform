@@ -445,15 +445,3 @@ func (c *Client) reload(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 }
-
-// CopyNext has the server write its copy at the given minute, not tonight. It
-// reads that when it starts: whoever asks restarts it. The next Setup puts the
-// night back.
-func (c *Client) CopyNext(ctx context.Context, at time.Time) error {
-	r := copySchedule(at.UTC())
-	var v any
-	if err := json.Unmarshal([]byte(r.value), &v); err != nil {
-		return err
-	}
-	return c.update(ctx, r.typ, map[string]any{r.prop: v})
-}

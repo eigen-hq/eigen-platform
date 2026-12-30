@@ -202,6 +202,9 @@ type MailBackup struct {
 // MailBackNone is MailBackup.Back of a cell that had no mailboxes to take.
 const MailBackNone = "none"
 
+// MailBackFailed is it once every try failed: the copies are still there.
+const MailBackFailed = "failed"
+
 // ReadMailBackup reads MailBackupStatus's data; a missing or garbled
 // time reads as none.
 func ReadMailBackup(data map[string]string) MailBackup {

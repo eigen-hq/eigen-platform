@@ -709,7 +709,7 @@ startExportDownload
 startMoveIn
   Den Einzug beginnen
 startMoveOut
-  Die Plattform auf einen neuen Server umziehen
+  Den Umzug auf einen neuen Server starten
 startMyTalk
   Dem eigenen Assistenten schreiben
 startSwitchover

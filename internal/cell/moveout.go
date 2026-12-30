@@ -25,9 +25,6 @@ const (
 	MoveBy   = "by"
 	MoveAt   = "at"   // when it was ordered (RFC 3339); empty: nothing moves
 	MoveStop = "stop" // when it was called off
-	MoveMail = "mail" // MoveMailWaits once mail from outside waits at its senders, MoveMailNone without a mail server
-	// MovePaused: the move began that, so its end ends it.
-	MovePaused = "paused"
 	// MoveTo is the new server's address, for the records of a DNS zone the
 	// cell keeps itself; MoveNamed tells that they lead there.
 	MoveTo    = "to"
@@ -42,11 +39,6 @@ const (
 	// MoveFailed says why the last move stopped: the cell went on then.
 	MoveFailed = "failed"
 	MoveRaw    = "raw"
-)
-
-const (
-	MoveMailWaits = "waits"
-	MoveMailNone  = "none"
 )
 
 // The steps of a move, in their order: a backup of every app while everyone
@@ -143,6 +135,8 @@ type Program struct {
 	Images []string `json:"images"`
 	// Kept: the target holds them, and this cell too.
 	Kept bool `json:"kept,omitempty"`
+	// Missing: neither does. Any other error may be over with the next try.
+	Missing bool `json:"missing,omitempty"`
 	// Error says why not, At when that was.
 	Error string    `json:"error,omitempty"`
 	At    time.Time `json:"at,omitzero"`

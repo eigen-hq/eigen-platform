@@ -1,8 +1,8 @@
 This server goes on as before
   Dieser Server läuft weiter wie bisher
 
-The mail server still takes mail
-  Der Mailserver nimmt noch Mail an
+The mail server does not stop
+  Der Mailserver hält nicht an
 
 Look at the Mail page, then start the move again
   Sieh auf der Seite Mail nach und starte den Umzug dann noch einmal
@@ -18,6 +18,15 @@ Start the move again in a few minutes
 
 it was built here and lies nowhere else
   es wurde hier gebaut und liegt sonst nirgends
+
+{called} is paused and has no backup
+  {called} ist pausiert und hat kein Backup
+
+Start {called}, or remove it, then start the move again
+  Starte {called} oder entferne sie, dann starte den Umzug noch einmal
+
+its data would not arrive on the new server
+  ihre Daten kämen auf dem neuen Server nicht an
 
 before the move to a new server
   vor dem Umzug auf einen neuen Server
@@ -36,12 +45,6 @@ The mailboxes could not be saved
 
 without them the mail would not arrive on the new server
   ohne sie käme die Mail nicht auf dem neuen Server an
-
-Start the move again
-  Starte den Umzug noch einmal
-
-the mail server wrote no new copy of them
-  der Mailserver hat keine neue Kopie davon geschrieben
 
 The cell has no place for backups any more
   Die Plattform hat keinen Speicherort für Backups mehr

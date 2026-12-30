@@ -192,7 +192,7 @@ func (k *ProgramsKeeper) collect(ctx context.Context, job *batchv1.Job) error {
 	case err != nil:
 		p.Error = err.Error()
 	case strings.TrimSpace(msg) == progsource.NoneKept:
-		p.Error = "the backup target does not hold it"
+		p.Missing, p.Error = true, "the backup target does not hold it"
 	default:
 		p.Kept = true
 	}

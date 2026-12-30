@@ -232,7 +232,14 @@ free=$(df -Pk . | tail -n 1 | tr -s ' ' | cut -d' ' -f4)
 [ "$free" -gt "$need" ] || { echo "nothing changed: the store needs $need KiB beside it while it is restored, the volume has $free KiB free" > /dev/termination-log; exit 1; }
 cp -a db db-pre.part
 mv db-pre.part db-pre
-if ! /usr/local/bin/stalwart --config /etc/stalwart/config.json --restore-backup "$from" --force > /tmp/restore.log 2>&1; then
+if [ -e "$from/` + mailStoreMark + `" ]; then
+  # The store itself, taken before a move.
+  if ! { rm -rf db && cp -a "$from" db && rm "db/` + mailStoreMark + `"; } 2> /tmp/restore.log; then
+    rm -rf db && mv db-pre db
+    { echo "$COPY could not be put in place, the store is as before:"; tail -c 900 /tmp/restore.log; } > /dev/termination-log
+    exit 1
+  fi
+elif ! /usr/local/bin/stalwart --config /etc/stalwart/config.json --restore-backup "$from" --force > /tmp/restore.log 2>&1; then
   rm -rf db && mv db-pre db
   { echo "Stalwart could not restore $COPY, the store is as before:"; tail -c 900 /tmp/restore.log; } > /dev/termination-log
   exit 1

@@ -75,7 +75,7 @@ func (s *Server) beginAskedMove(ctx context.Context, m *cell.AskedMove) error {
 		// A lost cell (E-905): its people came back with the install, so
 		// nobody has to wait for the apps.
 		m.People = m.Asked
-		if ready, err := s.lostAppsKnown(ctx); err != nil || !ready {
+		if ready, err := s.lostAppsKnown(ctx, m.Asked); err != nil || !ready {
 			return err
 		}
 		if f, err := s.foundBackups(ctx); err != nil {
@@ -116,20 +116,27 @@ func (s *Server) beginAskedMove(ctx context.Context, m *cell.AskedMove) error {
 // lostAppsKnown tells whether the operator has looked into the backups of
 // the lost cell. A look that failed is asked for again: a new cell reaches
 // the place of the backups only once everything stands.
-func (s *Server) lostAppsKnown(ctx context.Context) (bool, error) {
+func (s *Server) lostAppsKnown(ctx context.Context, asked string) (bool, error) {
 	f, err := s.foundBackups(ctx)
 	if err != nil || f.Checked.IsZero() || f.Looking {
 		return false, err
 	}
 	if f.Error == "" {
-		return s.programsKnown(ctx, f)
+		return s.programsKnown(ctx, f, asked)
 	}
 	return false, s.patchConfig(ctx, cell.FoundBackupsMap, map[string]string{cell.FoundRequestedKey: s.now().UTC().Format(time.RFC3339Nano)})
 }
 
-// programsKnown tells whether the operator tried to bring the programs of the
-// lost cell's own apps back (E-1863): without them these would stay out.
-func (s *Server) programsKnown(ctx context.Context, f *cell.FoundBackups) (bool, error) {
+// programsWait is how long a move waits for a program whose copy fails.
+const programsWait = time.Hour
+
+// programsKnown tells whether the programs of the lost cell's own apps are
+// here, or are nowhere (E-1863): without them these apps would stay out. A
+// copy that failed is tried again by the operator.
+func (s *Server) programsKnown(ctx context.Context, f *cell.FoundBackups, asked string) (bool, error) {
+	if at, err := time.Parse(time.RFC3339, asked); err == nil && s.now().Sub(at) > programsWait {
+		return true, nil
+	}
 	cm, err := s.systemConfig(ctx, cell.ProgramsMap)
 	if err != nil {
 		return false, err
@@ -142,7 +149,7 @@ func (s *Server) programsKnown(ctx context.Context, f *cell.FoundBackups) (bool,
 		if cm == nil {
 			return false, nil
 		}
-		if _, looked := cell.ReadProgram(cm.Data, app); !looked {
+		if p, looked := cell.ReadProgram(cm.Data, app); !looked || !p.Kept && !p.Missing {
 			return false, nil
 		}
 	}
@@ -195,6 +202,9 @@ func (s *Server) followAskedMove(ctx context.Context, m *cell.AskedMove) error {
 		return a.What == "bring" && a.Change != "" && a.Phase != string(cellv1.RunSucceeded) && a.Phase != string(cellv1.RunFailed)
 	}) {
 		return nil
+	}
+	if slices.ContainsFunc(v.Run.Steps, moveStep.open) {
+		return nil // the mailboxes, which come beside the apps
 	}
 	return s.endAskedMove(ctx, m, v)
 }

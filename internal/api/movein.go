@@ -494,7 +494,7 @@ func (s *Server) movePlan(ctx context.Context, src *moveSource) (*movePreview, e
 		case builtHere(m):
 			switch pr, looked := cell.ReadProgram(programs.Data, m); {
 			case looked && pr.Kept:
-			case !looked:
+			case !looked, !pr.Missing:
 				a.What, a.Why = "skip", "its program is still on its way from the backups: look again in a few minutes"
 			default:
 				a.What, a.Why = "skip", "its program was built in the old cell and is not in the backups: deploy it here again from its source under the same name, then restore its backup on its page"
@@ -652,6 +652,15 @@ func (s *Server) moveView(ctx context.Context) (*moveView, error) {
 			app = &apps.Items[j]
 		}
 		progress(&v.Apps[at], cr, rs, app)
+	}
+	if v.Run != nil && folder == cell.MovedInBackups {
+		st, err := s.mailComesBack(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if st != nil {
+			v.Run.Steps = append(v.Run.Steps, *st)
+		}
 	}
 	if v.Run != nil {
 		users, err := s.Identity.ListUsers(ctx)

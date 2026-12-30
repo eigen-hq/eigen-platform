@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -32,15 +33,12 @@ import (
 // again, and the cell goes on as if nobody had asked.
 
 const (
-	// moveMailWait is how long the mail server has to put mail of others off.
+	// moveMailWait is how long the mail server has to stop.
 	moveMailWait = 5 * time.Minute
 	// moveDrain is how long a request that is under way has once the doors shut.
 	moveDrain = 20 * time.Second
-	// moveCopyIn is when the mail server writes its last copy: it starts once
-	// more before, as it reads the hour then.
-	moveCopyIn = 2 * time.Minute
-	// moveStopWait is how long the server has to stop. A cell that runs later
-	// than that was brought back, or did not stop.
+	// moveStopWait is how long the server has to stop once it took the order. A
+	// cell that runs later than that was brought back.
 	moveStopWait = 10 * time.Minute
 	moveTick     = 5 * time.Second
 	moveBackup   = "move-"
@@ -56,10 +54,6 @@ type MoveOut struct {
 		SaveNow(ctx context.Context) error
 	}
 	Uploads *MailBackup
-	// Mail is the cell's own mail server; nil without one.
-	Mail interface {
-		CopyNext(ctx context.Context, at time.Time) error
-	}
 }
 
 func (m *MoveOut) now() time.Time {
@@ -102,32 +96,40 @@ func (m *MoveOut) step(ctx context.Context) error {
 	if d[cell.MoveStop] != "" && d[cell.MoveStep] != cell.MoveStops {
 		return m.note(ctx, nil) // called off
 	}
+	mail, err := m.mailServer(ctx, rd)
+	if err != nil {
+		return err
+	}
+	if d[cell.MoveQuiet] != "" {
+		if err := mail.stop(ctx, m.Client); err != nil {
+			return err
+		}
+	}
 	since, _ := time.Parse(time.RFC3339, d[cell.MoveSince])
 	next, of, done := "", 0, 0
-	var err error
 	switch d[cell.MoveStep] {
 	case "":
 		next = cell.MoveApps
 	case cell.MoveApps:
-		if of, done, err = m.apps(ctx, rd, d[cell.MoveAt], "a"); err == nil && of == done {
+		if of, done, err = m.apps(ctx, rd, d[cell.MoveAt], "a"); err == nil && of == done && !mail.busy {
 			next = cell.MoveDoors
 		}
 	case cell.MoveDoors:
 		quiet, _ := time.Parse(time.RFC3339, d[cell.MoveQuiet])
 		switch {
-		case d[cell.MoveMail] != "" && m.now().Sub(quiet) >= moveDrain:
+		case !mail.runs && m.now().Sub(quiet) >= moveDrain:
 			next = cell.MoveRest
-		case d[cell.MoveMail] == "" && m.now().Sub(quiet) > moveMailWait:
-			err = stopMove("The mail server still takes mail", "what arrives now would stay behind here", "Look at the Mail page, then start the move again", nil)
+		case mail.runs && m.now().Sub(quiet) > moveMailWait:
+			err = stopMove("The mail server does not stop", "what arrives now would stay behind here", "Look at the Mail page, then start the move again", nil)
 		}
 	case cell.MoveRest:
 		if of, done, err = m.apps(ctx, rd, d[cell.MoveAt], "b"); err != nil {
 			break
 		}
-		if d[cell.MoveMail] == cell.MoveMailWaits {
+		if mail.holds {
 			of++
 			var ok bool
-			if ok, err = m.mail(ctx, rd, d[cell.MoveUpload], since); ok {
+			if ok, err = m.mail(ctx, rd, d[cell.MoveUpload]); ok {
 				done++
 			}
 		}
@@ -152,25 +154,34 @@ func (m *MoveOut) step(ctx context.Context) error {
 	case err != nil:
 		return err
 	case next != "":
-		return m.begin(ctx, next)
+		return m.begin(ctx, next, cm.ResourceVersion)
 	case strconv.Itoa(of) != d[cell.MoveOf] || strconv.Itoa(done) != d[cell.MoveDone]:
 		return m.patch(ctx, map[string]any{cell.MoveOf: strconv.Itoa(of), cell.MoveDone: strconv.Itoa(done)})
 	}
 	return nil
 }
 
-// begin goes on to the next step.
-func (m *MoveOut) begin(ctx context.Context, step string) error {
+// begin goes on to the next step, unless somebody wrote since version: an
+// order to call the move off counts before the next step does.
+func (m *MoveOut) begin(ctx context.Context, step, version string) error {
 	now := m.now().UTC().Format(time.RFC3339)
 	set := map[string]any{cell.MoveStep: step, cell.MoveSince: now, cell.MoveDone: nil, cell.MoveOf: nil, cell.MoveUpload: nil, cell.MoveFailed: nil, cell.MoveRaw: nil}
 	if step == cell.MoveDoors {
 		set[cell.MoveQuiet] = now
 	}
 	ctrl.Log.Info("the move to a new server goes on", "step", step)
-	return m.patch(ctx, set)
+	raw, err := json.Marshal(map[string]any{"metadata": map[string]any{"resourceVersion": version}, "data": set})
+	if err != nil {
+		return err
+	}
+	err = m.Patch(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MoveOut}}, client.RawPatch(types.MergePatchType, raw))
+	if apierrors.IsConflict(err) {
+		return nil // the next pass reads what it was
+	}
+	return err
 }
 
-// note ends the order: the doors open, and the API has mail taken again.
+// note ends the order: the doors open, and the mail server starts again.
 func (m *MoveOut) note(ctx context.Context, why map[string]any) error {
 	set := map[string]any{cell.MoveFailed: nil, cell.MoveRaw: nil}
 	for _, k := range []string{cell.MoveAt, cell.MoveBy, cell.MoveStop, cell.MoveStep, cell.MoveSince, cell.MoveQuiet, cell.MoveDone, cell.MoveOf, cell.MoveUpload, cell.MoveTo, cell.MoveNamed} {
@@ -207,6 +218,7 @@ func (m *MoveOut) apps(ctx context.Context, rd client.Reader, order, round strin
 	if err := rd.List(ctx, &backups, client.MatchingLabels{cellv1.LabelBatch: id}); err != nil {
 		return 0, 0, err
 	}
+	var before cellv1.BackupList // read once an app is paused
 	var programs corev1.ConfigMap
 	if err := rd.Get(ctx, system(cell.ProgramsMap), &programs); client.IgnoreNotFound(err) != nil {
 		return 0, 0, err
@@ -229,7 +241,19 @@ func (m *MoveOut) apps(ctx context.Context, rd client.Reader, order, round strin
 			}
 		}
 		if a.HasData() && a.Spec.Paused {
-			continue // the backup its pause took holds all of its data
+			// The backup its pause took holds all of its data, where there was a
+			// place for it then and that is still the place.
+			if before.Items == nil {
+				if err := rd.List(ctx, &before); err != nil {
+					return 0, 0, err
+				}
+			}
+			if !slices.ContainsFunc(before.Items, func(b cellv1.Backup) bool {
+				return b.Spec.App == a.Name && b.Status.Phase == cellv1.RunCompleted && b.Labels[cellv1.LabelFormerTarget] == ""
+			}) {
+				return of, done, stopMove(a.Called()+" is paused and has no backup", "its data would not arrive on the new server", "Start "+a.Called()+", or remove it, then start the move again", nil)
+			}
+			continue
 		}
 		of++
 		k := slices.IndexFunc(backups.Items, func(b cellv1.Backup) bool { return b.Spec.App == a.Name })
@@ -257,12 +281,62 @@ func (m *MoveOut) apps(ctx context.Context, rd client.Reader, order, round strin
 	return of, done, nil
 }
 
-// mail has the mail server write a copy now and uploads it. It tells whether
-// the target holds it.
-func (m *MoveOut) mail(ctx context.Context, rd client.Reader, upload string, since time.Time) (bool, error) {
-	if m.Mail == nil || m.Uploads == nil {
-		return true, nil
+// moveMail is how the cell's own mail server stands while the cell moves.
+type moveMail struct {
+	server *appsv1.Deployment
+	// holds: it keeps mailboxes, so they have to come along.
+	holds bool
+	// runs: a pod of it is there, busy: somebody else works on its store.
+	runs, busy bool
+}
+
+func (m *MoveOut) mailServer(ctx context.Context, rd client.Reader) (moveMail, error) {
+	var x moveMail
+	var d appsv1.Deployment
+	if err := rd.Get(ctx, system(cell.OwnMailApp), &d); err != nil {
+		return x, client.IgnoreNotFound(err)
 	}
+	x.server = &d
+	var own, status corev1.ConfigMap
+	if err := rd.Get(ctx, system(cell.OwnMail), &own); client.IgnoreNotFound(err) != nil {
+		return x, err
+	}
+	// One that sleeps said itself that it holds no mail (E-797).
+	x.holds = own.Data[cell.OwnMailAsleep] == "" && m.Uploads != nil
+	var pods corev1.PodList
+	if err := rd.List(ctx, &pods, client.InNamespace(cell.SystemNamespace), client.MatchingLabels{"app.kubernetes.io/name": cell.OwnMailApp}); err != nil {
+		return x, err
+	}
+	x.runs = slices.ContainsFunc(pods.Items, func(p corev1.Pod) bool {
+		return p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed
+	})
+	if err := rd.Get(ctx, system(cell.MailBackupStatus), &status); client.IgnoreNotFound(err) != nil {
+		return x, err
+	}
+	st := cell.ReadMailBackup(status.Data)
+	var changes cellv1.ChangeRequestList
+	if err := rd.List(ctx, &changes); err != nil {
+		return x, err
+	}
+	x.busy = st.Done.Before(st.Tried) || slices.ContainsFunc(changes.Items, func(c cellv1.ChangeRequest) bool {
+		return c.Spec.App == cell.MailBackupKey && c.Status.Phase == cellv1.RunRunning
+	})
+	return x, nil
+}
+
+// stop stops the server for as long as the doors are shut. Other servers keep
+// their mail and try again, as with any server that is away, and nobody's mail
+// program writes into a mailbox that is saved already.
+func (x moveMail) stop(ctx context.Context, c client.Client) error {
+	if x.server == nil || x.server.Spec.Replicas != nil && *x.server.Spec.Replicas == 0 {
+		return nil
+	}
+	return patchService(ctx, c, cell.OwnMailApp, `{"spec":{"replicas":0}}`)
+}
+
+// mail uploads the store of the mail server, which has stopped. It tells
+// whether the target holds it.
+func (m *MoveOut) mail(ctx context.Context, rd client.Reader, upload string) (bool, error) {
 	var status corev1.ConfigMap
 	if err := rd.Get(ctx, system(cell.MailBackupStatus), &status); client.IgnoreNotFound(err) != nil {
 		return false, err
@@ -271,15 +345,12 @@ func (m *MoveOut) mail(ctx context.Context, rd client.Reader, upload string, sin
 	ours := upload != "" && st.Tried.UTC().Format(time.RFC3339) == upload
 	switch {
 	case st.Done.Before(st.Tried):
-		return false, nil // it runs, this one or tonight's
-	case ours && st.Error != "":
-		return false, stopMove("The mailboxes could not be saved", "without them the mail would not arrive on the new server", "Look at the Mail page, then start the move again", errors.New(st.Error))
+		return false, nil
+	case ours && st.At.Equal(st.Tried) && st.Copy == st.Tried.UTC().Format(cell.MailCopyName):
+		return true, nil // also where the target lets nobody clear older ones (E-1051)
 	case ours:
-		copied, ok := cell.MailCopyTime(st.Copy)
-		if !ok || copied.Before(since) {
-			return false, stopMove("The mailboxes could not be saved", "the mail server wrote no new copy of them", "Start the move again", fmt.Errorf("newest copy %q, asked for one since %s", st.Copy, since.UTC().Format(time.RFC3339)))
-		}
-		return true, nil
+		return false, stopMove("The mailboxes could not be saved", "without them the mail would not arrive on the new server", "Look at the Mail page, then start the move again",
+			errors.New(cmp.Or(st.Error, "the newest copy is "+cmp.Or(st.Copy, "none"))))
 	}
 	target, err := loadTarget(ctx, rd)
 	if err != nil {
@@ -288,19 +359,11 @@ func (m *MoveOut) mail(ctx context.Context, rd client.Reader, upload string, sin
 	if target == nil {
 		return false, stopMove("The cell has no place for backups any more", "the new server starts from what lies there", "Set one under Backups, then start the move again", nil)
 	}
-	now := m.now()
-	at := now.UTC().Truncate(time.Minute).Add(moveCopyIn + time.Minute)
-	if err := m.Mail.CopyNext(ctx, at); err != nil {
+	now := m.now().UTC().Truncate(time.Second)
+	if err := m.patch(ctx, map[string]any{cell.MoveUpload: now.Format(time.RFC3339)}); err != nil {
 		return false, err
 	}
-	// It reads the hour when it starts.
-	if err := patchService(ctx, m.Client, cell.OwnMailApp, fmt.Sprintf(`{"spec":{"template":{"metadata":{"annotations":{"cell.internal/copy-at":%q}}}}}`, at.Format(time.RFC3339))); err != nil {
-		return false, err
-	}
-	if err := m.patch(ctx, map[string]any{cell.MoveUpload: now.UTC().Format(time.RFC3339)}); err != nil {
-		return false, err
-	}
-	return false, m.Uploads.upload(ctx, target, &status, st, now, at.Format(cell.MailCopyName))
+	return false, m.Uploads.upload(ctx, target, &status, st, now, now.Format(cell.MailCopyName))
 }
 
 // platform writes the settings and then the databases as they are now, and
@@ -363,7 +426,9 @@ func (m *MoveOut) stops(ctx context.Context, rd client.Reader, d map[string]stri
 	if why := end.Data["failed"]; why != "" {
 		return m.note(ctx, map[string]any{cell.MoveFailed: "Everything is saved, but this server did not stop. It runs on, and what people do now stays here. Start the move again.", cell.MoveRaw: why + " " + end.Data["raw"]})
 	}
-	if m.now().Sub(since) < moveStopWait {
+	// While the order stands, the server may still take it. One nobody took
+	// ends as failed after half an hour (endCell).
+	if end.Data["mode"] != "" || m.now().Sub(since) < moveStopWait {
 		return nil
 	}
 	return m.note(ctx, nil)

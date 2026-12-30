@@ -3,6 +3,7 @@ package api
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"math"
 	"net/http"
 	"net/netip"
@@ -13,6 +14,9 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/util/retry"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -311,19 +315,36 @@ func (s *Server) startMoveOut(w http.ResponseWriter, r *http.Request, c *Caller)
 // stopMoveOut calls the move off: the cell goes on as before.
 func (s *Server) stopMoveOut(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	ctx := r.Context()
-	run, err := s.outRun(ctx)
-	switch {
-	case err != nil:
+	err := retry.RetryOnConflict(retry.DefaultRetry, func() error { return s.callOffMove(ctx) })
+	if err != nil {
 		return err
+	}
+	return s.answerMove(ctx, w, http.StatusOK)
+}
+
+// callOffMove counts only if the move is still where it was read: the last
+// step may begin in the same moment.
+func (s *Server) callOffMove(ctx context.Context) error {
+	cm, err := s.systemConfig(ctx, cell.MoveOut)
+	if err != nil {
+		return err
+	}
+	var run *outRun
+	if cm != nil {
+		run = readOutRun(cm.Data)
+	}
+	switch {
 	case run == nil || run.At == nil:
 		return errorf(http.StatusConflict, "Nothing is moving | The cell runs here as always.")
 	case run.Step == cell.MoveStops:
 		return errorf(http.StatusConflict, "It is too late to stop here | Everything is saved and this server stops within minutes. | To stay after all, run the installation command on this server: it comes back with all its data. The page for the new server names it.")
 	}
-	if err := s.patchConfig(ctx, cell.MoveOut, map[string]any{cell.MoveStop: s.now().UTC().Format(time.RFC3339)}); err != nil {
+	patch, err := json.Marshal(map[string]any{"metadata": map[string]any{"resourceVersion": cm.ResourceVersion},
+		"data": map[string]any{cell.MoveStop: s.now().UTC().Format(time.RFC3339)}})
+	if err != nil {
 		return err
 	}
-	return s.answerMove(ctx, w, http.StatusOK)
+	return s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch))
 }
 
 func (s *Server) answerMove(ctx context.Context, w http.ResponseWriter, status int) error {
@@ -345,62 +366,24 @@ func (s *Server) watchMoveOut(quiet *time.Time) func(context.Context) error {
 		if err != nil {
 			return err
 		}
-		if cm == nil || cm.Data[cell.MoveAt] == "" && cm.Data[cell.MoveMail] == "" {
+		if cm == nil || cm.Data[cell.MoveAt] == "" {
 			*quiet = s.now().Add(30 * time.Second)
 			return nil
 		}
-		return s.followMoveOut(ctx)
+		return s.followMoveOut(ctx, cm.Data)
 	}
 }
 
-// followMoveOut does the API's part of a move: mail from outside waits at its
-// senders while the doors are shut and comes in again if the cell stays, and
-// the entries of the company's connected zones lead to the new server.
-func (s *Server) followMoveOut(ctx context.Context) error {
-	cm, err := s.systemConfig(ctx, cell.MoveOut)
-	if err != nil || cm == nil {
+// followMoveOut does the API's part of a move: with the last step the entries
+// of the company's connected zones lead to the new server.
+func (s *Server) followMoveOut(ctx context.Context, d map[string]string) error {
+	if d[cell.MoveStep] != cell.MoveStops || d[cell.MoveTo] == "" || d[cell.MoveNamed] != "" {
+		return nil
+	}
+	if err := s.leadTo(ctx, d[cell.MoveTo]); err != nil {
 		return err
 	}
-	d := cm.Data
-	switch {
-	case d[cell.MoveAt] == "" && d[cell.MoveMail] != "":
-		if d[cell.MovePaused] != "" {
-			unlock, err := s.lock(ctx, lockMail)
-			if err != nil {
-				return err
-			}
-			err = s.endPause(ctx)
-			unlock()
-			if err != nil {
-				return err
-			}
-		}
-		return s.patchConfig(ctx, cell.MoveOut, map[string]any{cell.MoveMail: nil, cell.MovePaused: nil})
-	case d[cell.MoveQuiet] != "" && d[cell.MoveMail] == "":
-		o, err := s.ownMail(ctx)
-		if err != nil {
-			return err
-		}
-		if o == nil || s.Mailboxes == nil || o.asleep > 0 {
-			return s.patchConfig(ctx, cell.MoveOut, map[string]any{cell.MoveMail: cell.MoveMailNone})
-		}
-		// Noted before: a pod that goes in between must not leave the pause.
-		if o.paused.IsZero() {
-			if err := s.patchConfig(ctx, cell.MoveOut, map[string]any{cell.MovePaused: "true"}); err != nil {
-				return err
-			}
-		}
-		if _, err := s.pauseMail(ctx); err != nil {
-			return err
-		}
-		return s.patchConfig(ctx, cell.MoveOut, map[string]any{cell.MoveMail: cell.MoveMailWaits})
-	case d[cell.MoveStep] == cell.MoveStops && d[cell.MoveTo] != "" && d[cell.MoveNamed] == "":
-		if err := s.leadTo(ctx, d[cell.MoveTo]); err != nil {
-			return err
-		}
-		return s.patchConfig(ctx, cell.MoveOut, map[string]any{cell.MoveNamed: "true"})
-	}
-	return nil
+	return s.patchConfig(ctx, cell.MoveOut, map[string]any{cell.MoveNamed: "true"})
 }
 
 // leadTo points what the cell set in the company's connected zones at the

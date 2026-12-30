@@ -1,3 +1,12 @@
+Every mailbox comes back from the backups
+  Alle Postfächer kommen aus den Backups zurück
+
+The mailboxes did not come back. Their backups are kept: restore the newest one on the Mail page
+  Die Postfächer sind nicht zurückgekommen. Ihre Backups bleiben erhalten: Stelle das neueste auf der Seite Mail wieder her
+
+Every mailbox is here
+  Alle Postfächer sind da
+
 The new server sends no mail yet
   Der neue Server verschickt noch keine Mail
 

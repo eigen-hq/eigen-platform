@@ -628,8 +628,26 @@ func TestMoveInPlaces(t *testing.T) {
 			t.Errorf("%s: %v %q, want %v", m["name"], m["what"], why, w)
 		}
 	}
-	if ready, err := h.server.programsKnown(context.Background(), &found); err != nil || ready {
+	asked := func(ago time.Duration) string { return h.server.now().Add(-ago).UTC().Format(time.RFC3339) }
+	if ready, err := h.server.programsKnown(context.Background(), &found, asked(time.Minute)); err != nil || ready {
 		t.Errorf("starts by itself before a program is there: %v %v", ready, err)
+	}
+	// A copy that failed once comes with the next try; nothing waits for good.
+	fresh := installed("fresh", "oidc")
+	fresh.Spec.Source.Image, fresh.Spec.Digests = &cellv1.ImageSource{Repository: cell.AppRegistry + "/apps/fresh"}, map[string]cellv1.Digest{fresh.Spec.Version: cellv1.Digest(digest)}
+	for _, c := range []struct {
+		p    cell.Program
+		ago  time.Duration
+		want bool
+	}{{cell.Program{Error: "timeout"}, time.Minute, false}, {cell.Program{Error: "timeout"}, 2 * programsWait, true}, {cell.Program{Missing: true, Error: "not there"}, time.Minute, true}, {cell.Program{Kept: true}, time.Minute, true}} {
+		c.p.Images = cell.Programs(fresh)
+		raw, _ := json.Marshal(c.p)
+		known := maps.Clone(programs)
+		known["fresh"] = string(raw)
+		h := newHarness(t, config(cell.ProgramsMap, known))
+		if ready, err := h.server.programsKnown(context.Background(), &found, asked(c.ago)); err != nil || ready != c.want {
+			t.Errorf("%+v after %s: ready %v %v", c.p, c.ago, ready, err)
+		}
 	}
 	if code, body := h.do("POST", "/v0/move-in", "admin", map[string]any{"backups": true}); code != 202 {
 		t.Fatalf("move: %d %v", code, body)

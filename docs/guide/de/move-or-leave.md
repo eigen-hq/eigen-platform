@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Alles kommt mit: Apps, Daten, Konten mit Passwort und die Mails. Jeder Schritt steht auf einer Seite."
-english: e3d64007cb88
+english: 0c28e530003b
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle warten, was sie merken und was bleibt.
@@ -22,7 +22,7 @@ Die Adresse, alle Apps mit ihren Daten und Schlüsseln, auch die auf der Plattfo
 
 Zwei Dinge bleiben: Apps, die jemand für sich ausprobiert, und der Platz einer App. Lief eine App nur auf Servern an einem Standort oder auf vertrauenswürdigen und hat die neue Plattform keinen davon, läuft sie auf denen, die da sind. Die Mail am Ende nennt sie.
 
-Die Apps sind weg, von dem Moment an, in dem die Plattform sie schließt, bis der neue Server läuft: etwa eine Stunde. Nimm einen Abend.
+Die Apps sind weg, von dem Moment an, in dem die Plattform sie schließt, bis der neue Server läuft: etwa eine Stunde. Nimm einen Abend und sag deinen Leuten vorher Bescheid.
 
 ## Schritt 1: Den neuen Server besorgen
 

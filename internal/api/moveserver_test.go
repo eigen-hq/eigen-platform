@@ -17,7 +17,7 @@ import (
 )
 
 // An admin starts the move once somebody has the page with the code, watches
-// it and calls it off; mail waits only while the doors are shut (E-1862).
+// it and calls it off (E-1862).
 func TestMoveToNewServer(t *testing.T) {
 	ctx := context.Background()
 	h := newHarness(t, config(cell.MoveOut, nil), config(cell.CellEnd, nil), config(cell.BackupSettings, nil),
@@ -41,17 +41,6 @@ func TestMoveToNewServer(t *testing.T) {
 		if err := h.server.patchConfig(ctx, cell.MoveOut, d); err != nil {
 			t.Fatal(err)
 		}
-	}
-	paused := func() bool {
-		t.Helper()
-		if err := h.server.followMoveOut(ctx); err != nil {
-			t.Fatal(err)
-		}
-		o, err := h.server.ownMail(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return !o.paused.IsZero()
 	}
 	start := map[string]any{"domain": "example.org"}
 	if code, body := h.do("POST", "/v0/move-out", "admin", start); code != 409 || !strings.Contains(fmt.Sprint(body), "no place for backups") {
@@ -101,30 +90,11 @@ func TestMoveToNewServer(t *testing.T) {
 	if code, _ := h.do("POST", "/v0/move-out", "admin", start); code != 409 {
 		t.Errorf("twice: %d", code)
 	}
-	if paused() {
-		t.Error("mail waits while everyone still works")
-	}
 	set(map[string]any{cell.MoveStep: cell.MoveDoors, cell.MoveQuiet: "2026-12-30T10:00:00Z"})
-	if !paused() || data()[cell.MoveMail] != cell.MoveMailWaits {
-		t.Errorf("the doors are shut: %v", data())
-	}
 	if code, _ := h.do("DELETE", "/v0/move-out", "admin", nil); code != 200 || data()[cell.MoveStop] == "" {
 		t.Errorf("called off: %d %v", code, data())
 	}
 	set(map[string]any{cell.MoveAt: nil, cell.MoveStop: nil, cell.MoveStep: nil, cell.MoveQuiet: nil}) // as the operator does
-	if paused() || data()[cell.MoveMail] != "" {
-		t.Errorf("mail comes in again: %v", data())
-	}
-	// Mail an admin had wait before stays so.
-	if _, err := h.server.pauseMail(ctx); err != nil {
-		t.Fatal(err)
-	}
-	set(map[string]any{cell.MoveAt: "2026-12-30T10:00:00Z", cell.MoveStep: cell.MoveDoors, cell.MoveQuiet: "2026-12-30T10:00:00Z"})
-	paused()
-	set(map[string]any{cell.MoveAt: nil, cell.MoveStep: nil, cell.MoveQuiet: nil})
-	if !paused() || data()[cell.MoveMail] != "" {
-		t.Errorf("the pause was not the move's: %v", data())
-	}
 	set(map[string]any{cell.MoveAt: "2026-12-30T10:00:00Z", cell.MoveStep: cell.MoveStops})
 	if code, _ := h.do("DELETE", "/v0/move-out", "admin", nil); code != 409 {
 		t.Errorf("too late to stop: %d", code)

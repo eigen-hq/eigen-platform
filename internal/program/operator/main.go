@@ -223,7 +223,7 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 	// without one has no admin password for it.
 	if pw := os.Getenv("MAIL_ADMIN_PASSWORD"); pw != "" {
 		mail := &stalwart.Client{URL: env("MAIL_URL", "http://mail.cell-system.svc.cluster.local:8080"), Password: pw, HTTP: cell.InsideHTTP(20 * time.Second)}
-		apps.Mail, idle.Mail, moves.Mail = mail, mail, mail
+		apps.Mail, idle.Mail = mail, mail
 	}
 	idle.Mesh = controller.CountMesh("http://cell-mesh."+cell.SystemNamespace+".svc:9090/metrics", cell.InsideHTTP(10*time.Second))
 	to := addresses{kube: kube, live: live, identity: identity}

@@ -71,6 +71,31 @@ func (s *Server) sendAsBefore(ctx context.Context) error {
 	return note(sendsDone)
 }
 
+// mailComesBack is how the mailboxes of the cell this one took the place of
+// come back (E-1861), nil where there were none.
+func (s *Server) mailComesBack(ctx context.Context) (*moveStep, error) {
+	o, err := s.ownMail(ctx)
+	if err != nil || o == nil {
+		return nil, err
+	}
+	b, err := s.mailBackup(ctx)
+	if err != nil {
+		return nil, err
+	}
+	switch b.Back {
+	case cell.MailBackNone:
+		return nil, nil
+	case "":
+		if !b.Tried.IsZero() {
+			return nil, nil // it saves its own already
+		}
+		return &moveStep{Name: "mail", Phase: string(cellv1.RunRunning), Message: "Every mailbox comes back from the backups"}, nil
+	case cell.MailBackFailed:
+		return &moveStep{Name: "mail", Phase: string(cellv1.RunFailed), Message: "The mailboxes did not come back. Their backups are kept: restore the newest one on the Mail page"}, nil
+	}
+	return &moveStep{Name: "mail", Phase: string(cellv1.RunCompleted), Message: "Every mailbox is here"}, nil
+}
+
 // waitingSends says that the cell does not send its mail itself yet.
 func (s *Server) waitingSends(ctx context.Context, add func(inboxItem)) error {
 	move, err := s.systemConfig(ctx, cell.AskedMoveConfig)

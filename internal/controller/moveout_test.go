@@ -21,17 +21,12 @@ type savedNow struct{ n int }
 
 func (s *savedNow) SaveNow(context.Context) error { s.n++; return nil }
 
-type copyNext struct{ at time.Time }
-
-func (c *copyNext) CopyNext(_ context.Context, at time.Time) error { c.at = at; return nil }
-
 type moveCell struct {
 	t        *testing.T
 	c        client.Client
 	m        *MoveOut
 	now      time.Time
 	settings savedNow
-	mail     copyNext
 }
 
 func newMoving(t *testing.T) *moveCell {
@@ -51,7 +46,7 @@ func newMoving(t *testing.T) *moveCell {
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
 			Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "rclone.conf": []byte("[target]\n")}})
 	now := func() time.Time { return x.now }
-	x.m = &MoveOut{Client: x.c, Now: now, Settings: &x.settings, Mail: &x.mail, Uploads: &MailBackup{Client: x.c, ResticImage: "restic", Now: now}}
+	x.m = &MoveOut{Client: x.c, Now: now, Settings: &x.settings, Uploads: &MailBackup{Client: x.c, ResticImage: "restic", Now: now}}
 	return x
 }
 
@@ -90,6 +85,19 @@ func (x *moveCell) set(name, key, value string) {
 	}
 }
 
+// mailRuns is how many mail servers are asked for.
+func (x *moveCell) mailRuns() int32 {
+	x.t.Helper()
+	var d appsv1.Deployment
+	if err := x.c.Get(context.Background(), system(cell.OwnMailApp), &d); err != nil {
+		x.t.Fatal(err)
+	}
+	if d.Spec.Replicas == nil {
+		return 1
+	}
+	return *d.Spec.Replicas
+}
+
 // backups ends those that are open and tells how many there are.
 func (x *moveCell) backups(phase cellv1.RunPhase) int {
 	x.t.Helper()
@@ -123,29 +131,40 @@ func TestMoveOut(t *testing.T) {
 	if d := x.step(2); d[cell.MoveStep] != cell.MoveDoors || d[cell.MoveQuiet] == "" {
 		t.Fatalf("the doors: %v", d)
 	}
+	if n := x.mailRuns(); n != 0 {
+		t.Fatalf("the mail server still runs behind shut doors: %d", n)
+	}
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "mail-0", Labels: map[string]string{"app.kubernetes.io/name": cell.OwnMailApp}}}
+	if err := x.c.Create(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
 	x.now = x.now.Add(time.Minute)
 	if d := x.step(1); d[cell.MoveStep] != cell.MoveDoors {
 		t.Fatalf("goes on while mail still comes in: %v", d)
 	}
-	x.set(cell.MoveOut, cell.MoveMail, cell.MoveMailWaits)
+	if err := x.c.Delete(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
 	if d := x.step(3); d[cell.MoveStep] != cell.MoveRest || d[cell.MoveOf] != "3" {
 		t.Fatalf("what changed since: %v", d)
 	}
 	if n := x.backups(cellv1.RunCompleted); n != 4 {
 		t.Fatalf("%d backups, want a second of each", n)
 	}
-	if x.mail.at.Sub(x.now) < time.Minute || x.mail.at.Second() != 0 {
-		t.Errorf("the mail server writes its copy at %s, now is %s", x.mail.at, x.now)
-	}
 	var jobs batchv1.JobList
 	if err := x.c.List(ctx, &jobs); err != nil || len(jobs.Items) != 1 {
 		t.Fatalf("uploads: %v %v", jobs.Items, err)
+	}
+	if spec := jobs.Items[0].Spec.Template.Spec; spec.Affinity != nil || len(spec.NodeSelector) == 0 {
+		t.Errorf("the upload waits for a mail server that stopped: %+v", spec.Affinity)
 	}
 	if d := x.step(1); d[cell.MoveStep] != cell.MoveRest || d[cell.MoveDone] != "2" {
 		t.Fatalf("the mailboxes are not there yet: %v", d)
 	}
 	x.set(cell.MailBackupStatus, "done", x.now.Format(time.RFC3339))
-	x.set(cell.MailBackupStatus, "copy", x.mail.at.Format(cell.MailCopyName))
+	x.set(cell.MailBackupStatus, "at", x.now.Format(time.RFC3339))
+	x.set(cell.MailBackupStatus, "copy", x.now.Format(cell.MailCopyName))
+	x.set(cell.MailBackupStatus, "error", "cleanup failed") // the target lets nobody delete
 	if d := x.step(2); d[cell.MoveStep] != cell.MovePlatform || x.settings.n == 0 {
 		t.Fatalf("the platform's own: %v, settings written %d times", d, x.settings.n)
 	}
@@ -175,7 +194,7 @@ func TestMoveOut(t *testing.T) {
 		t.Fatalf("ordered twice: %v", d)
 	}
 	x.now = x.now.Add(time.Hour)
-	if d := x.step(1); d[cell.MoveStep] != "" || d[cell.MoveQuiet] != "" || d[cell.MoveAt] != "" || d[cell.MoveMail] != cell.MoveMailWaits {
+	if d := x.step(1); d[cell.MoveStep] != "" || d[cell.MoveQuiet] != "" || d[cell.MoveAt] != "" {
 		t.Fatalf("brought back: %v", d)
 	}
 }
@@ -195,9 +214,55 @@ func TestMoveOutStops(t *testing.T) {
 	x.step(2)
 	x.backups(cellv1.RunCompleted)
 	x.step(1)
+	if err := x.c.Create(context.Background(), &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "mail-0", Labels: map[string]string{"app.kubernetes.io/name": cell.OwnMailApp}}}); err != nil {
+		t.Fatal(err)
+	}
 	x.now = x.now.Add(moveMailWait + time.Second)
-	if d := x.step(1); d[cell.MoveQuiet] != "" || !strings.Contains(d[cell.MoveFailed], "still takes mail") {
-		t.Errorf("mail that is not put off: %v", d)
+	if d := x.step(1); d[cell.MoveQuiet] != "" || !strings.Contains(d[cell.MoveFailed], "does not stop") {
+		t.Errorf("a mail server that does not stop: %v", d)
+	}
+
+	// An app that was paused without a backup would arrive empty.
+	x = newMoving(t)
+	var wiki cellv1.App
+	if err := x.c.Get(context.Background(), client.ObjectKey{Name: "wiki"}, &wiki); err != nil {
+		t.Fatal(err)
+	}
+	wiki.Spec.Paused = true
+	if err := x.c.Update(context.Background(), &wiki); err != nil {
+		t.Fatal(err)
+	}
+	if d := x.step(2); d[cell.MoveAt] != "" || !strings.Contains(d[cell.MoveFailed], "Wiki is paused and has no backup") {
+		t.Errorf("a paused app without a backup: %v", d)
+	}
+
+	// Nobody takes the order: the doors open only once nobody can any more.
+	x = newMoving(t)
+	x.set(cell.MoveOut, cell.MoveQuiet, x.now.Format(time.RFC3339))
+	x.set(cell.MoveOut, cell.MoveStep, cell.MoveStops)
+	x.set(cell.MoveOut, cell.MoveSince, x.now.Format(time.RFC3339))
+	x.step(1)
+	x.now = x.now.Add(moveStopWait + time.Minute)
+	if d := x.step(1); d[cell.MoveQuiet] == "" || x.config(cell.CellEnd)["mode"] != cell.EndKeepData {
+		t.Errorf("the doors open while the server may still take the order: %v", d)
+	}
+	if err := (&HealthChecker{Client: x.c, Reader: x.c}).endCell(context.Background(), x.now.Add(endFor)); err != nil {
+		t.Fatal(err)
+	}
+	if d := x.step(1); d[cell.MoveQuiet] != "" || d[cell.MoveFailed] == "" || x.config(cell.CellEnd)["mode"] != "" {
+		t.Errorf("an order nobody took: %v %v", d, x.config(cell.CellEnd))
+	}
+
+	// Called off in the moment the next step begins: the step does not count.
+	x = newMoving(t)
+	x.step(1)
+	var cm corev1.ConfigMap
+	if err := x.c.Get(context.Background(), system(cell.MoveOut), &cm); err != nil {
+		t.Fatal(err)
+	}
+	x.set(cell.MoveOut, cell.MoveStop, x.now.Format(time.RFC3339))
+	if err := x.m.begin(context.Background(), cell.MoveStops, cm.ResourceVersion); err != nil || x.config(cell.MoveOut)[cell.MoveStep] == cell.MoveStops || x.config(cell.CellEnd)["mode"] != "" {
+		t.Errorf("a step begun after the call: %v %v", err, x.config(cell.MoveOut))
 	}
 
 	x = newMoving(t)

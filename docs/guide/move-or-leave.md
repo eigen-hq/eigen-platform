@@ -25,7 +25,7 @@ The address, all apps with their data and keys, also the ones built in the cell,
 
 Two things stay: apps a person tries alone, and an app's place. If an app was kept on machines in one site or on trusted ones and the new cell has none, it runs on the machines there are. The mail at the end names it.
 
-The apps are away from the moment the cell shuts them until the new server is up, about an hour. Choose an evening.
+The apps are away from the moment the cell shuts them until the new server is up, about an hour. Choose an evening and tell your people beforehand.
 
 ## Step 1: Get the new server
 

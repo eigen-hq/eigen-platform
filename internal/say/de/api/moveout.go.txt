@@ -67,6 +67,15 @@ If you go back to this server later, what people did on the new one stays there.
 Each person installs theirs again on the new server
   Jede Person installiert ihre auf dem neuen Server neu
 
+Personal assistants: {assistants}
+  Persönliche Assistenten: {assistants}
+
+each belongs to its person
+  jeder gehört seiner Person
+
+Each person sets theirs up again on the new server
+  Jede Person richtet ihren auf dem neuen Server neu ein
+
 Your backups and exports lie in storage of {name}, which ends with your plan. Set one of your own under Backups first: the final export goes there, and the new cell uses it too.
   Deine Backups und Exporte liegen bei {name}. Endet dein Tarif, sind sie weg. Wähle deshalb zuerst unter „Backups“ einen eigenen Ort: Dorthin geht der letzte Export, und auch die neue Plattform nutzt ihn.
 

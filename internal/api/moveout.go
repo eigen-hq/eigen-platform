@@ -105,30 +105,32 @@ const (
 
 // outFacts is what the plan is worked out from.
 type outFacts struct {
-	leave     bool
-	byHand    bool // move by hand, from an export
-	target    bool // the cell has a place for backups
-	sheet     bool // and somebody holds the page with the code
-	run       *outRun
-	needs     moveSize
-	disk      int64 // what the disks hold
-	entries   []moveEntry
-	trials    []string // people's own trials, which no backup holds
-	mailHost  string   // the name the server's address has to lead back to
-	domain    string
-	named     bool
-	mail      string    // the own mail server's domain, "" without one
-	paused    time.Time // since when it puts mail off, zero while it takes it
-	plan      *planView
-	hostsTo   bool           // the backup target is part of the plan and ends with it
-	export    *cellv1.Export // the newest complete one
-	failed    []string       // apps the newest export holds no complete copy of
-	apps      int
-	people    int
-	machines  []string // joined first, the server last
-	left      []cellv1.ExportLeft
-	installer string
-	now       time.Time
+	leave   bool
+	byHand  bool // move by hand, from an export
+	target  bool // the cell has a place for backups
+	sheet   bool // and somebody holds the page with the code
+	run     *outRun
+	needs   moveSize
+	disk    int64 // what the disks hold
+	entries []moveEntry
+	trials  []string // people's own trials, which no backup holds
+	// assistants are people's own, which a new server does not bring back yet.
+	assistants []string
+	mailHost   string // the name the server's address has to lead back to
+	domain     string
+	named      bool
+	mail       string    // the own mail server's domain, "" without one
+	paused     time.Time // since when it puts mail off, zero while it takes it
+	plan       *planView
+	hostsTo    bool           // the backup target is part of the plan and ends with it
+	export     *cellv1.Export // the newest complete one
+	failed     []string       // apps the newest export holds no complete copy of
+	apps       int
+	people     int
+	machines   []string // joined first, the server last
+	left       []cellv1.ExportLeft
+	installer  string
+	now        time.Time
 }
 
 func (s *Server) moveOutPlan(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -277,8 +279,12 @@ func (s *Server) moveFacts(ctx context.Context, f *outFacts, cfg cell.Config, no
 		return err
 	}
 	for _, a := range apps.Items {
-		if a.Spec.OwnTrial() && a.Spec.CopyOf == nil && a.DeletionTimestamp.IsZero() {
+		switch {
+		case a.Spec.Owner == "" || a.Spec.CopyOf != nil || !a.DeletionTimestamp.IsZero():
+		case a.Spec.OwnTrial():
 			f.trials = append(f.trials, cmp.Or(a.Spec.Title, a.Name)+" ("+a.Spec.Owner+")")
+		default:
+			f.assistants = append(f.assistants, cmp.Or(a.Spec.Title, a.Name)+" ("+a.Spec.Owner+")")
 		}
 	}
 	return nil
@@ -335,6 +341,9 @@ func movePlan(f outFacts) moveOutPlan {
 	p.Risks = append(p.Risks, "If you go back to this server later, what people did on the new one stays there.")
 	if len(f.trials) > 0 {
 		p.Left = append(p.Left, cellv1.ExportLeft{What: "Personal apps: " + strings.Join(f.trials, ", "), Why: "each belongs to its person, who tries it alone", Todo: "Each person installs theirs again on the new server"})
+	}
+	if len(f.assistants) > 0 {
+		p.Left = append(p.Left, cellv1.ExportLeft{What: "Personal assistants: " + strings.Join(f.assistants, ", "), Why: "each belongs to its person", Todo: "Each person sets theirs up again on the new server"})
 	}
 	for i := range p.Steps {
 		if p.Steps[i].State == "" {
