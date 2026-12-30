@@ -8,9 +8,9 @@
    "route": "/setup",
    "page": "Your company"
   },
-  "analytics": {
-   "route": "/agents",
-   "page": "Agents"
+  "app-domain": {
+   "route": "/apps",
+   "page": "Your apps"
   },
   "agents": {
    "route": "/agents",
@@ -20,11 +20,11 @@
    "route": "/catalog",
    "page": "Catalog"
   },
-  "app-domain": {
-   "route": "/apps",
-   "page": "Your apps"
+  "analytics": {
+   "route": "/agents",
+   "page": "Agents"
   },
-  "app-uses-app": {
+  "app-problems": {
    "route": "/apps",
    "page": "Your apps"
   },
@@ -37,7 +37,7 @@
    "label": "What they do",
    "page": "Your apps"
   },
-  "app-problems": {
+  "app-uses-app": {
    "route": "/apps",
    "page": "Your apps"
   },
@@ -74,34 +74,34 @@
    "route": "/ai",
    "page": "AI"
   },
-  "company-name": {
-   "route": "/team",
-   "label": "Team and access",
-   "page": "Team"
-  },
   "cell-models": {
    "route": "/ai",
    "label": "Change ›",
    "page": "AI"
   },
-  "data-protection": {
-   "route": "/privacy",
-   "label": "Find it out for me",
-   "page": "Data protection"
+  "company-name": {
+   "route": "/team",
+   "label": "Team and access",
+   "page": "Team"
   },
   "databases": {
    "route": "/databases",
    "label": "Give a tool access",
    "page": "Databases"
   },
-  "direct-access": {
-   "route": "/changes",
-   "page": "Changes"
+  "data-protection": {
+   "route": "/privacy",
+   "label": "Find it out for me",
+   "page": "Data protection"
   },
   "devices": {
    "route": "/devices",
    "label": "Lost or stolen",
    "page": "Devices"
+  },
+  "direct-access": {
+   "route": "/changes",
+   "page": "Changes"
   },
   "duty": {
    "route": "/ai",
@@ -140,14 +140,14 @@
    "label": "English",
    "page": "Settings"
   },
-  "machines": {
-   "route": "/machines",
-   "page": "Machines"
-  },
   "lost-cell": {
    "route": "/backups",
    "label": "Restore something",
    "page": "Backups"
+  },
+  "machines": {
+   "route": "/machines",
+   "page": "Machines"
   },
   "mail-domain": {
    "route": "/mail",
@@ -205,13 +205,13 @@
    "label": "Your own app",
    "page": "Your apps"
   },
-  "own-tools": {
-   "route": "/assistant",
-   "page": "Your assistant"
-  },
   "own-assistant": {
    "route": "/assistant",
    "label": "Turn on",
+   "page": "Your assistant"
+  },
+  "own-tools": {
+   "route": "/assistant",
    "page": "Your assistant"
   },
   "people": {
@@ -273,42 +273,42 @@
    "label": "Routine check",
    "page": "Agents"
   },
-  "sign-in-rules": {
-   "route": "/access",
-   "label": "Signing in",
-   "page": "Access"
-  },
   "sign-in": {
    "route": "/me",
    "label": "Password and phone",
    "page": "Settings"
   },
-  "storage": {
-   "route": "/storage",
-   "page": "Storage"
+  "sign-in-rules": {
+   "route": "/access",
+   "label": "Signing in",
+   "page": "Access"
   },
   "sso": {
    "route": "/access",
    "label": "Other services",
    "page": "Access"
   },
-  "updates": {
-   "route": "/updates",
-   "label": "Update window",
-   "page": "Updates"
+  "storage": {
+   "route": "/storage",
+   "page": "Storage"
   },
   "warnings": {
    "route": "/me",
    "label": "Where I reach you",
    "page": "Settings"
   },
-  "work-in-apps": {
-   "route": "/agents",
-   "page": "Agents"
+  "updates": {
+   "route": "/updates",
+   "label": "Update window",
+   "page": "Updates"
   },
   "web-access": {
    "route": "/agents",
    "label": "On the web",
+   "page": "Agents"
+  },
+  "work-in-apps": {
+   "route": "/agents",
    "page": "Agents"
   }
  },
@@ -329,13 +329,13 @@
    "route": "/catalog",
    "page": "Katalog"
   },
-  "app-domain": {
-   "route": "/apps",
-   "page": "Deine Apps"
-  },
   "analytics": {
    "route": "/agents",
    "page": "Agenten"
+  },
+  "app-domain": {
+   "route": "/apps",
+   "page": "Deine Apps"
   },
   "app-map": {
    "route": "/apps",
@@ -374,13 +374,13 @@
    "route": "/backups",
    "page": "Backups"
   },
-  "backups": {
-   "route": "/backups",
-   "page": "Backups"
-  },
   "backup-now": {
    "route": "/backups",
    "label": "Alle Backups und Einstellungen",
+   "page": "Backups"
+  },
+  "backups": {
+   "route": "/backups",
    "page": "Backups"
   },
   "budget": {
@@ -453,27 +453,27 @@
    "label": "English",
    "page": "Einstellungen"
   },
-  "machines": {
-   "route": "/machines",
-   "page": "Server"
-  },
   "lost-cell": {
    "route": "/backups",
    "label": "Etwas wiederherstellen",
    "page": "Backups"
+  },
+  "machines": {
+   "route": "/machines",
+   "page": "Server"
   },
   "mail-domain": {
    "route": "/mail",
    "label": "Adresse und Versand",
    "page": "Mail"
   },
+  "mailboxes": {
+   "route": "/mail",
+   "page": "Mail"
+  },
   "mail": {
    "route": "/mail",
    "label": "Adresse und Versand",
-   "page": "Mail"
-  },
-  "mailboxes": {
-   "route": "/mail",
    "page": "Mail"
   },
   "model-keys": {
@@ -518,13 +518,13 @@
    "label": "Eigene App",
    "page": "Deine Apps"
   },
-  "own-tools": {
-   "route": "/assistant",
-   "page": "Dein Assistent"
-  },
   "own-assistant": {
    "route": "/assistant",
    "label": "Einschalten",
+   "page": "Dein Assistent"
+  },
+  "own-tools": {
+   "route": "/assistant",
    "page": "Dein Assistent"
   },
   "people": {
@@ -544,11 +544,11 @@
    "route": "/apps",
    "page": "Deine Apps"
   },
-  "reach-rules": {
+  "remove-app": {
    "route": "/apps",
    "page": "Deine Apps"
   },
-  "remove-app": {
+  "reach-rules": {
    "route": "/apps",
    "page": "Deine Apps"
   },
@@ -603,23 +603,23 @@
    "label": "System und Programme",
    "page": "Speicher"
   },
-  "updates": {
-   "route": "/updates",
-   "label": "Zeitfenster für Updates",
-   "page": "Updates"
-  },
   "warnings": {
    "route": "/me",
    "label": "Wo ich dich erreiche",
    "page": "Einstellungen"
   },
-  "work-in-apps": {
-   "route": "/agents",
-   "page": "Agenten"
+  "updates": {
+   "route": "/updates",
+   "label": "Zeitfenster für Updates",
+   "page": "Updates"
   },
   "web-access": {
    "route": "/agents",
    "label": "Im Web",
+   "page": "Agenten"
+  },
+  "work-in-apps": {
+   "route": "/agents",
    "page": "Agenten"
   }
  }
