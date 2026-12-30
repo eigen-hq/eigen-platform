@@ -122,11 +122,15 @@ story("D2", async ({ must, as, browser, undo }) => {
   // The list of all that waits says each in a headline: a press on it shows the whole.
   const listed = async (title: string) => {
     const list = page.getByRole("dialog"), it = list.getByRole("group", { name: title });
-    for (const group of await list.locator("h3 > button[aria-expanded=false]").all()) await group.click();
-    for (const row of await list.locator("li .open").all()) {
-      if (await it.isVisible()) break;
-      await row.click();
+    // One opened no longer counts as shut, so it is always the first that is left.
+    const shut = list.locator("h3 > button[aria-expanded=false]");
+    await expect(list.locator("li .open").first()).toBeVisible();
+    for (let left = await shut.count(); left; left--) {
+      await shut.first().click();
+      await expect(shut).toHaveCount(left - 1);
     }
+    const rows = list.locator("li .open");
+    for (let n = 0, all = await rows.count(); n < all && !(await it.isVisible()); n++) await rows.nth(n).click();
     return it;
   };
   const card = async (title: string) => {
