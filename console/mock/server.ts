@@ -3298,7 +3298,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       // Checked for a few seconds, then in use; the mock checks nothing but the folder "old-cell", which holds another cell's backups (E-1784).
       if (c.backupTarget.check?.state === "checking") throw new Refused(409, "a backup target is being checked; wait for its result");
       const q = body as S["BackupTargetRequest"];
-      const message = q.prefix === "old-cell" ? "Another cell keeps its backups in the folder old-cell. They stay as they are, and this cell uses old-cell-4f2a9c." : undefined;
+      const message = q.prefix === "old-cell" ? "The folder old-cell is in use already. What is in it stays as it is, and this cell uses old-cell-4f2a9c." : undefined;
       if (message) q.prefix = "old-cell-4f2a9c";
       const type = q.type ?? "s3";
       const port = q.port ?? (type === "sftp" ? 22 : 445);

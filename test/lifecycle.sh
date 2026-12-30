@@ -157,7 +157,8 @@ moved() { [ "$(person ask GET /v0/move-in | field run.phase)" = Completed ]; }
 within 10 "the move does not end" moved
 
 log "3. the new cell makes backups of its own, and an app comes back from one"
-new=$(backup_now umami sealed)
+new=$(backup_now)
+backup_now sealed >/dev/null
 app_sql "update cell_note set note = 'lost'" >/dev/null
 umami exec deploy/umami -c app -- rm /app/cell-geo/note.txt || fail "the file could not be lost"
 person ask POST /v0/apps/umami/restore "$(printf '{"backup":"%s","reason":"as it was"}' "$new")" >/dev/null || fail "the new cell's backup could not be asked for"

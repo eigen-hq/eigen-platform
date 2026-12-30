@@ -26,6 +26,9 @@ the backup target's check passed; {~message}
 the check passed;
   die Prüfung ist bestanden.
 
+the backup target is set.
+  das Backup-Ziel ist eingerichtet.
+
 the backup target is set: its check passed
   der Speicherort für die Backups ist eingetragen und geprüft
 

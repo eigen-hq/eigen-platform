@@ -23,8 +23,9 @@ import (
 // own beside it, for the target and for a copy elsewhere, and says so.
 func TestBackupsBesideAnotherCells(t *testing.T) {
 	ctx := context.Background()
-	own, err := cell.BackupFolder("old/acme", "pw")
-	if err != nil || own != "old/acme-"+own[len(own)-6:] {
+	const named = "old/acme"
+	own, err := cell.BackupFolder(named, "pw")
+	if err != nil || own != named+"-"+own[len(own)-6:] {
 		t.Fatalf("own folder: %q %v", own, err)
 	}
 	conf := cell.TargetRequest{Type: "s3", Endpoint: "https://fsn1.your-objectstorage.com", Region: "fsn1", Bucket: "bkt", AccessKey: "AKID", SecretKey: "s3cr3t"}.Conf()
@@ -34,6 +35,7 @@ func TestBackupsBesideAnotherCells(t *testing.T) {
 	}{
 		{"object storage", "", map[string]string{"endpoint": "https://hel1.your-objectstorage.com", "region": "hel1", "bucket": "new", "accessKey": "NEW", "secretKey": "n3w"}},
 		{"a storage box", "", map[string]string{"type": "sftp", "host": "box.example", "user": "u1", "password": "b0x", "knownHosts": "box.example ssh-ed25519 AAAA"}},
+		{"set once more after a move, no folder named", "", map[string]string{"endpoint": "https://fsn1.your-objectstorage.com", "region": "fsn1", "bucket": "bkt", "accessKey": "NEW", "secretKey": "n3w", "prefix": ""}},
 		{"a copy elsewhere", "helsinki", map[string]string{"endpoint": "https://hel1.your-objectstorage.com", "region": "hel1", "bucket": "copies", "accessKey": "NEW", "secretKey": "n3w", "place": "helsinki"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -43,6 +45,11 @@ func TestBackupsBesideAnotherCells(t *testing.T) {
 				Data: map[string][]byte{"requester": []byte("ann"), "requestedAt": []byte("2026-12-30T10:00:00Z"), "prefix": []byte("old/acme")}}
 			for k, v := range tc.data {
 				req.Data[k] = []byte(v)
+			}
+			had := "bkt/first"
+			if len(req.Data["prefix"]) == 0 {
+				had = "bkt/" + named
+				target.Data["prefix"], target.Data["root"] = []byte(named), []byte(had)
 			}
 			c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(target, req,
 				&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: backupGateway}}).Build()
@@ -92,16 +99,21 @@ func TestBackupsBesideAnotherCells(t *testing.T) {
 				t.Fatalf("looks then at %q, want %s", got, own)
 			}
 			var kept corev1.Secret
-			if err := c.Get(ctx, system(cell.BackupTargetSecret), &kept); err != nil || string(kept.Data["root"]) != "bkt/first" {
+			if err := c.Get(ctx, system(cell.BackupTargetSecret), &kept); err != nil || string(kept.Data["root"]) != had {
 				t.Fatalf("switched before its own folder passed: %q %v", kept.Data["root"], err)
 			}
 			finishCheck(t, c, true, "")
 			ch := step()
 			if tc.place == "" {
+				for range 3 { // the gateway restarts, once, with the folder that passed
+					if ch = step(); ch.State != cell.CheckRunning || !strings.HasSuffix(ch.Target, own) {
+						t.Fatalf("while the gateway restarts: %+v", ch)
+					}
+				}
 				rollOut(t, c)
 				ch = step()
 			}
-			want := "Another cell keeps its backups in the folder old/acme. They stay as they are, and this cell uses " + own + "."
+			want := "The folder " + named + " is in use already. What is in it stays as it is, and this cell uses " + own + "."
 			if ch.State != cell.CheckPassed || !strings.HasSuffix(ch.Target, own) || ch.Message != want {
 				t.Errorf("done: %+v, want %q", ch, want)
 			}

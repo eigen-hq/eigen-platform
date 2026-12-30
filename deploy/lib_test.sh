@@ -1982,6 +1982,9 @@ check "another bucket alone asks the operator" "1|1|$s3a|bk/c.x|c.x" "$(CELL_BAC
 live_cell "$s3a" bk/from/console from/console
 check "without a prefix named, the cell's prefix counts" "|1|$s3a|bk/from/console|from/console" "$(CELL_BACKUP_S3_ENDPOINT=https://a again "$s3a" bk/c.x c.x)"
 check "a prefix named counts" "1|1|$s3a|bk/from/console|from/console" "$(CELL_BACKUP_S3_ENDPOINT=https://a CELL_BACKUP_PREFIX=c.x again "$s3a" bk/c.x c.x)"
+beside=$(own_backup_folder c.x pw)
+live_cell "$s3a" "bk/$beside" "$beside"
+check "a prefix named that others use keeps the cell's folder beside it" "|1|$s3a|bk/$beside|$beside" "$(CELL_BACKUP_S3_ENDPOINT=https://a CELL_BACKUP_PREFIX=c.x again "$s3a" bk/c.x c.x)"
 live_cell "" "" c.x
 check "a cell without a target asks the operator for its first S3 one" "1|1|||c.x" "$(CELL_BACKUP_S3_ENDPOINT=https://b again "$s3b" bk/c.x c.x)"
 rm -rf "$tmp/bt"

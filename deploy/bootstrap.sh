@@ -295,6 +295,11 @@ stored_backup_target
 s3_set=0
 for v in "${s3_vars[@]}"; do [ -n "${!v:-}" ] && s3_set=$((s3_set + 1)); done
 prefix=${CELL_BACKUP_PREFIX:-${CELL_BACKUP_S3_PREFIX:-}}
+# The lost cell's folder goes on, also at another place that is named (E-905).
+if [ -z "$prefix" ] && [ -n "${CELL_TARGET_PREFIX:-}" ]; then
+  prefix=$(target_value PREFIX) || refuse "the recovery code does not say where the backups are"
+  prefix=${prefix%x}
+fi
 [ -n "$prefix" ] || prefix=$(own_backup_folder "$CELL_DOMAIN" "$CELL_BACKUP_PASSWORD")
 conf="" root="" where="" login=()
 if [ -n "$stored" ]; then

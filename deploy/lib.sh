@@ -1485,6 +1485,9 @@ keep_live_backup_target() {
   # Without a prefix named, the cell's own (the console may have set one).
   if [ -z "${CELL_BACKUP_PREFIX:-}${CELL_BACKUP_S3_PREFIX:-}" ] && [ -n "$was_prefix" ]; then
     root=${root%"$prefix"}$was_prefix prefix=$was_prefix
+  # Named, but in use by others: the cell's own is beside it (E-1784).
+  elif [ "$was_prefix" = "$(own_backup_folder "$prefix" "$(secret_value cell-system backup-target password)")" ]; then
+    root=${root%"$prefix"}$was_prefix prefix=$was_prefix
   fi
   [ "$conf" != "$was_conf" ] || [ "$root" != "$was_root" ] || return 0
   backup_request=1

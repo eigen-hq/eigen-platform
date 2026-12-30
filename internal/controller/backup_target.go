@@ -370,7 +370,7 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	if string(req.Data[cell.BucketMakeKey]) == "true" && q.Type == cell.TargetS3 {
 		makeBucket(job, q)
 	}
-	lookForOthers(job)
+	lookForOthers(job, place != "")
 	uid := string(req.UID)
 	run := uid
 	if beside {
@@ -389,12 +389,14 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	passed := ""
 	switch taken := strings.TrimSpace(out) == folderTaken; {
 	case taken && beside:
-		return ended(cell.CheckFailed, "Another cell keeps its backups in this folder. Choose another one.")
+		return ended(cell.CheckFailed, "This folder is in use already. Choose another one.")
 	case taken:
-		req.Data[besideKey] = []byte("true")
+		// The folder looked into is kept with it: the target's own is another
+		// one as soon as the switch below wrote it.
+		req.Data[besideKey], req.Data["prefix"] = []byte("true"), []byte(named)
 		return running, false, r.Update(ctx, req)
 	case beside:
-		passed = fmt.Sprintf("Another cell keeps its backups in the folder %s. They stay as they are, and this cell uses %s.", named, prefix)
+		passed = fmt.Sprintf("The folder %s is in use already. What is in it stays as it is, and this cell uses %s.", named, prefix)
 	}
 	// Backups there would go by themselves, unseen until one is needed.
 	if does := r.rule(ctx, conf, root); does != "" {
@@ -685,7 +687,8 @@ func (r *BackupTargetReconciler) gatewayRolledOut(ctx context.Context, sum strin
 // With the cell's backup key (lookForOthers) it also says when another cell
 // keeps its backups there (E-1784): the archive of its accounts or its records
 // then holds a folder that this cell's key does not open, named as in the
-// gateway's proxy.
+// gateway's proxy. A COPY takes over its folder whole, what the target does not
+// hold goes from there: anything but backups in it counts as another's too.
 const checkScript = `set -eu
 want="written by the cell to check its backup target; safe to delete"
 [ -z "${MAKE:-}" ] || RCLONE_CONFIG_TARGET_NO_CHECK_BUCKET=false rclone mkdir "target:$MAKE"
@@ -696,6 +699,8 @@ list=$(rclone lsf "target:$ROOT") || exit 1
 printf '%s\n' "$list" | grep -qxF "$OBJECT" || { echo "the test object is missing from the listing: the key may not list the bucket" >&2; exit 1; }
 rclone deletefile "target:$ROOT/$OBJECT"
 [ -f /own/password ] || exit 0
+taken() { echo ` + folderTaken + ` > /dev/termination-log; exit 0; }
+[ -z "${COPY:-}" ] || ! printf '%s\n' "$list" | grep -qvxF -e "$OBJECT" -e apps/ || taken
 folders() { rclone lsf --dirs-only "$1" || [ $? -eq 3 ]; } # 3: it is not there
 sum() { printf '%s:%s:%s' "$1" "$app" "$(cat /own/password)" | sha256sum | cut -c1-64; }
 for app in cell-identity cell-db; do
@@ -705,7 +710,7 @@ for app in cell-identity cell-db; do
   pass=$(rclone obscure "$(sum crypt)")
   salt=$(rclone obscure "$(sum crypt-salt)")
   ours=$(folders ":crypt,remote='target:$at',password='$pass',password2='$salt':") || exit 1
-  [ "$(printf '%s\n' "$all" | wc -l)" = "$(printf '%s\n' "$ours" | grep -cxE 'postgres/|bucket/')" ] || { echo ` + folderTaken + ` > /dev/termination-log; exit 0; }
+  [ "$(printf '%s\n' "$all" | wc -l)" = "$(printf '%s\n' "$ours" | grep -cxE 'postgres/|bucket/')" ] || taken
 done`
 
 // checkJob checks a target with rclone: the request's (with the
@@ -757,12 +762,16 @@ func checkJob(name, secret, image, root string) *batchv1.Job {
 }
 
 // lookForOthers gives a check the cell's backup key, so it says whether
-// another cell keeps its backups in the folder.
-func lookForOthers(job *batchv1.Job) {
+// another cell keeps its backups in the folder, and for a copy whether
+// anything else is there.
+func lookForOthers(job *batchv1.Job, isCopy bool) {
 	spec := &job.Spec.Template.Spec
 	spec.Volumes = append(spec.Volumes, corev1.Volume{Name: "own", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{
 		SecretName: cell.BackupTargetSecret, DefaultMode: ptr(int32(0o400)), Items: []corev1.KeyToPath{{Key: "password", Path: "password"}}}}})
 	spec.Containers[0].VolumeMounts = append(spec.Containers[0].VolumeMounts, corev1.VolumeMount{Name: "own", MountPath: "/own", ReadOnly: true})
+	if isCopy {
+		spec.Containers[0].Env = append(spec.Containers[0].Env, corev1.EnvVar{Name: "COPY", Value: "true"})
+	}
 }
 
 // makeBucket has the check make the bucket the cell named itself (E-1327), in

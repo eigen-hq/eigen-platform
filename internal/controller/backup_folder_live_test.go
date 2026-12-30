@@ -70,11 +70,11 @@ func TestLiveAnotherCellsBackups(t *testing.T) {
 				put("/target/gateway.conf", fmt.Sprintf("[target]\n%s[gw]\ntype = %s\nupstreams = %s\n", conf, gw["type"], gw["upstreams"]))
 				in(key, "rclone rcat gw:postgres/crypt-1/wal", "RCLONE_CONFIG=/target/gateway.conf")
 			}
-			taken := func(key string) bool {
+			taken := func(key string, env ...string) bool {
 				t.Helper()
 				put("/own/password", key)
 				in("", ": >/tmp/says; "+strings.ReplaceAll(checkScript, "/dev/termination-log", "/tmp/says"),
-					"ROOT="+root, "OBJECT=.check", "RCLONE_CONFIG=/target/rclone.conf", "RCLONE_CONFIG_TARGET_NO_CHECK_BUCKET=true", "RCLONE_RETRIES=1")
+					append(env, "ROOT="+root, "OBJECT=.check", "RCLONE_CONFIG=/target/rclone.conf", "RCLONE_CONFIG_TARGET_NO_CHECK_BUCKET=true", "RCLONE_RETRIES=1")...)
 				switch said := in("", "cat /tmp/says"); said {
 				case "":
 					return false
@@ -91,6 +91,13 @@ func TestLiveAnotherCellsBackups(t *testing.T) {
 			writes("old", "cell-db")
 			if taken("old") || !taken("new") {
 				t.Errorf("one cell's records: its own key taken=%v, another taken=%v", taken("old"), taken("new"))
+			}
+			if taken("old", "COPY=true") {
+				t.Error("the cell's own copy counts as another's")
+			}
+			in("theirs", `rclone rcat "target:$ROOT/beta-4f2a9c/apps/umami/config"`, "ROOT="+root, "RCLONE_CONFIG=/target/rclone.conf")
+			if taken("old") || !taken("old", "COPY=true") {
+				t.Error("a copy would take over a folder that holds another cell's further down")
 			}
 			writes("new", "cell-identity")
 			if !taken("old") || !taken("new") {
