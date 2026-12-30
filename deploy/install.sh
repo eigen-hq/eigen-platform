@@ -48,6 +48,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/.." && pwd)
 source "$here/versions.env"
 source "$here/lib.sh"
+source "$here/backup-storage.sh"
 [ "$(id -u)" -eq 0 ] || refuse "run as root (sudo)"
 # One run at a time: a second one would change the cell under the first.
 hold_lock /run/cell-install.lock || die "another installation is running: follow it with sudo tail -f /var/log/cell-install.log, or stop it with sudo pkill -f 'deploy/(install|bootstrap).sh' and run again"
@@ -101,7 +102,7 @@ elif [ "$action" = Installing ] && [ -t 0 ] && [ ! -f "$recovery" ] && [ -z "${C
   # One question, two answers: the domain of a new cell, or the code of a lost one.
   asked=$(printf '\n  %s%s%s\n  %s\n  %s%s%s' "$ui_bold" "$(told "Which domain should your cell have?")" "$ui_off" \
     "$(told "Best a part of a domain you own, such as cell.example.com. Your website and mail stay as they are." | ui_wrap)" \
-    "$ui_dim" "$(told "Moving or restoring? Paste your code." | ui_wrap)" "$ui_off")
+    "$ui_dim" "$(told "Moving or restoring? Paste your code. ? for help" | ui_wrap)" "$ui_off")
   ui '%s\n' "$asked"
   read -r _ cols <<<"$(ui_size)"
   rows=$(($(wc -l <<<"$asked") + 1))
@@ -112,6 +113,16 @@ elif [ "$action" = Installing ] && [ -t 0 ] && [ ! -f "$recovery" ] && [ -z "${C
     CELL_DOMAIN=$(domain_of "$answer")
     if [ -n "$CELL_DOMAIN" ]; then break; fi
     if recovery_open "$answer" "$recovery"; then break; fi
+    case $(tr -d '[:space:]' <<<"$answer" | tr '[:upper:]' '[:lower:]') in
+      '?' | help)
+        help=$(printf '\n  %s\n  %s' "$(ui_row Code "$(told "It is on your emergency sheet.")")" "$(ui_row "$(told "No code")" "$(told "Type backup. The storage's login and the backup key are enough.")")")
+        ui '%s\n' "$help"
+        rows=$((rows + $(wc -l <<<"$help")))
+        continue ;;
+      backup | backups)
+        if storage_asks "$recovery"; then break; fi
+        continue ;;
+    esac
     rows=$((rows + 1))
     if [ -z "${answer//[[:space:]]/}" ]; then ui '  %s\n' "$(told "A domain you own, or a part of it, such as cell.example.com." | ui_wrap)"
     elif [ "${#answer}" -gt 100 ]; then ui '  %s\n' "$(told "This is not the whole code. Copy it again with the button on the sheet." | ui_wrap)"
@@ -124,7 +135,14 @@ elif [ "$action" = Installing ] && [ -t 0 ] && [ ! -f "$recovery" ] && [ -z "${C
   if [ -n "$ui_tty" ] && [ -n "$CELL_DOMAIN" ]; then ui_fact Domain "$CELL_DOMAIN"; fi
 fi
 unset CELL_RECOVERY_CODE
+# Without the sheet, the storage and the key of the backups lead back too
+# (E-1786). A new cell's own storage waits in a file of its own, for a run after
+# one that stopped.
+storage=/etc/cell/backup-storage.env lost=""
+[ ! -f "$recovery" ] || [ -f "$settings" ] || lost=1
+[ -f "$recovery" ] || storage_look
 [ ! -f "$recovery" ] || recovery_load "$recovery"
+[ ! -f "$storage" ] || recovery_load "$storage" new
 # The name a cell brings along from its old server (E-651, E-905).
 names_moved /etc/cell/names.env
 # Saved settings fill in what this run does not set.
@@ -188,9 +206,11 @@ ui_start /var/log/cell-install.log
 
 # Never two cells on the same backups: the lost one must really be gone
 # (E-905). It answers where its name still points, or where it last was.
-if [ -f "$recovery" ] && [ ! -f "$settings" ]; then
+if [ -n "$lost" ]; then
   step "The lost cell"
   name=${CELL_NAMES_DOMAIN:-$CELL_DOMAIN}
+  # Its backups may come back under another domain (E-1786).
+  [ -z "${CELL_LOST_DOMAIN:-}" ] || name=$CELL_LOST_DOMAIN
   for at in "${CELL_LOST_ADDRESS:-}" "$(getent ahostsv4 "api.$name" | awk 'NR == 1 {print $1}')"; do
     ! CELL_DOMAIN=$name lost_cell_answers "$at" ||
       die "the cell $name still runs, on the server with the address $at. Two cells on the same backups would ruin them. If it works again, you do not need a new one: open https://console.$name. If you want this server to take its place, switch the old one off first and run this again."
@@ -526,6 +546,6 @@ fi
 [ "$CELL_TLS" != selfsigned ] || [ "$action" = Updating ] || [ -z "$ui_tty" ] || lines "Your browser warns the first time: no public authority vouches for $CELL_DOMAIN."
 # The secrets this run got are in the cell now: their file goes.
 [ -z "${CELL_SETTINGS_FILE:-}" ] || rm -f "$CELL_SETTINGS_FILE"
-rm -f "$recovery" /etc/cell/kept
+rm -f "$recovery" "$storage" /etc/cell/kept
 report ready
 ui '\n'

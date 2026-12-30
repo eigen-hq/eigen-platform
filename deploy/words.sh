@@ -381,8 +381,107 @@ Dieses Betriebssystem passt nicht, {} fehlt. Erstelle den Server mit Ubuntu 24.0
 ports 80/443 (tcp), 3478 (tcp, udp) or 41478 (udp) on {} are taken by another program ({}). Stop it, or give the cell an address of its own: CELL_INGRESS_IP=<address> (IPv6: CELL_INGRESS_IP6=<address>)
 Ein anderes Programm belegt auf {} Ports, die die Plattform braucht ({}). Beende es, oder gib der Plattform eine eigene Adresse: CELL_INGRESS_IP=<Adresse> (IPv6: CELL_INGRESS_IP6=<Adresse>)
 
-Moving or restoring? Paste your code.
-Umzug oder Wiederherstellung? Füge deinen Code ein.
+Moving or restoring? Paste your code. ? for help
+Umzug oder Wiederherstellung? Füge deinen Code ein. ? für Hilfe
+
+It is on your emergency sheet.
+Er steht auf deinem Notfallblatt.
+
+No code
+Kein Code
+
+Type backup. The storage's login and the backup key are enough.
+Tippe backup. Zugang zum Speicher und Backup-Schlüssel genügen.
+
+Where are the backups?
+Wo liegen die Backups?
+
+Storage box or another SFTP server
+Storage Box oder anderer SFTP-Server
+
+Nextcloud or another WebDAV storage
+Nextcloud oder anderer WebDAV-Speicher
+
+Network drive (SMB)
+Netzlaufwerk (SMB)
+
+Number
+Nummer
+
+User name
+Benutzername
+
+SSH key (file)
+SSH-Key (Datei)
+
+Address
+Adresse
+
+Access key
+Access Key
+
+Secret key
+Secret Key
+
+Share
+Freigabe
+
+Looking for backups in the storage.
+Backups werden im Speicher gesucht.
+
+A network drive has an address in your own network, such as 192.168.1.20.
+Ein Netzlaufwerk hat eine Adresse in deinem eigenen Netz, zum Beispiel 192.168.1.20.
+
+This is no address of a storage. Copy it again.
+Das ist keine Adresse eines Speichers. Kopiere sie noch einmal.
+
+This is no user name. Copy it again.
+Das ist kein Benutzername. Kopiere ihn noch einmal.
+
+There is no such bucket or share. Copy its name again.
+Diesen Bucket oder diese Freigabe gibt es nicht. Kopiere den Namen noch einmal.
+
+The access key, the secret key or the region is not whole. Copy them again.
+Access Key, Secret Key oder Region sind nicht vollständig. Kopiere sie noch einmal.
+
+The storage does not let this login in. Copy the user name and the password or key again.
+Der Speicher lehnt diese Anmeldung ab. Kopiere Benutzername und Passwort oder Key noch einmal.
+
+There is no server with this name. Copy the address of the storage again.
+Einen Server mit diesem Namen gibt es nicht. Kopiere die Adresse des Speichers noch einmal.
+
+The storage does not answer. Check its address and port.
+Der Speicher antwortet nicht. Prüfe Adresse und Port.
+
+The storage has no such bucket, share or folder. Copy its name again.
+Diesen Bucket, diese Freigabe oder diesen Ordner gibt es dort nicht. Kopiere den Namen noch einmal.
+
+The storage could not be read: {}
+Der Speicher ließ sich nicht lesen: {}
+
+No SFTP server answers at {}, port {}. Check the address and the port: some providers have it on 23.
+Unter {}, Port {}, antwortet kein SFTP-Server. Prüfe Adresse und Port: Bei manchen Anbietern ist es 23.
+
+There is no file {} on this server.
+Die Datei {} gibt es auf diesem Server nicht.
+
+This is no SSH key the cell can use alone. It needs the private key, and one without a password of its own.
+Mit diesem SSH-Key kann sich die Plattform nicht allein anmelden. Nimm den privaten Key, und einen ohne eigenes Passwort.
+
+The program that reaches the storage could not be downloaded. Run the same command again.
+Das Programm für den Zugriff auf den Speicher ließ sich nicht laden. Führe denselben Befehl noch einmal aus.
+
+There are backups, but this key does not open them. Copy the backup key again.
+Dort liegen Backups, aber dieser Schlüssel öffnet sie nicht. Kopiere den Backup-Schlüssel noch einmal.
+
+There are no backups of a cell. Check the address and the user name, or look in another storage.
+Dort liegen keine Backups einer Plattform. Prüfe Adresse und Benutzername, oder sieh in einem anderen Speicher nach.
+
+The storage holds backups of another cell. This one gets a folder of its own beside them.
+Im Speicher liegen Backups einer anderen Plattform. Diese bekommt daneben einen eigenen Ordner.
+
+This cell has its storage for backups already. Another one is set in the console, under Backups.
+Die Plattform hat schon einen Speicher für Backups. Einen anderen stellst du in der Console unter Backups ein.
 
 This server
 Dieser Server
