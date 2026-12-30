@@ -76,7 +76,7 @@ What scripts, agents and technical readers need: API operations, limits, timings
 - Steps: one action per numbered step, the console label in bold, this cell's values in backticks. A step that waits says how long.
 - `## If it does not work`: one item per symptom, as the console shows it, with what to do.
 - `## Details` is collapsed in the console and read in full by agents. API operations and numbers nobody needs to act go there.
-- Leave out what does not change what the reader does.
+- Leave out what does not change what the reader does. Never a wall of text ([voice.md](../voice.md)): one or two sentences for a step, a paragraph or an item; more is a sign that something belongs under `## Details`.
 
 ## Marks
 

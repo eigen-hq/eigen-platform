@@ -4,7 +4,7 @@ They hold for every command of ours: `eigen`, the installation, `cell-remove`, `
 
 ## For a person
 
-1. **The answer first, in one screen.** `eigen status` says whether all is well before it lists anything. What was asked for stands at the top, the rest behind `view` or `--details`.
+1. **The answer first, in one screen.** `eigen status` says whether all is well before it lists anything. What was asked for stands at the top, the rest behind `view` or `--details`. Never a wall of text ([voice.md](voice.md)): one question at a time, what is done folds into one line, and `?` explains for whom wants it (E-1872).
 2. **The thing, then the deed**: `apps list`, `people invite`. The same words as in the console and the API. The verbs are `list`, `view`, `create`, `remove` and what people really say (`invite`, `restart`). A new verb only when none of these fits. Only what we alone have stands in front: `ask`, `inbox`, `deploy`.
 3. **Leave something out and it helps**: a name left out becomes a list to pick from, a typo the command that was meant.
 4. **It says what comes next**, as a command to copy: `→ eigen changes view wiki`. One, at most two.
