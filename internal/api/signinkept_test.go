@@ -120,6 +120,10 @@ func TestLoginPolicyChangedPastThePlatform(t *testing.T) {
 	}
 	set(false, 12)
 	k.none("turned off by an admin", 3)
+	reads := k.fake.policyReads // each asks for the sign-in of every app
+	if code, v := k.do("GET", "/v0/login-policy", "admin", nil); code != 200 || fmt.Sprint(v) != "map[passwordMinLength:12 secondFactorRequired:false]" || k.fake.policyReads != reads {
+		t.Errorf("the page: %d %v, asked the identity %d times", code, v, k.fake.policyReads-reads)
+	}
 	set(true, 12)
 	k.none("turned on by an admin", 3)
 

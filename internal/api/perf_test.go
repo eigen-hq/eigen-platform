@@ -96,6 +96,10 @@ func TestPerformance(t *testing.T) {
 		if !Filled(fill, kube) {
 			t.Fatal("the memory never filled")
 		}
+		// A cell looks every minute; the pages read what it noted (signInRules).
+		if err := s.watchPolicy(fill, new(*unlike)); err != nil {
+			t.Fatal(err)
+		}
 		c := perf.NewCell(h.srv.URL, "admin", 7)
 		c.Reset, c.Count = w.reset, w.count
 		return c
@@ -291,6 +295,10 @@ func fakeRealm() http.Handler {
 		groups = append(groups, map[string]any{"id": fmt.Sprint("g", i), "name": fmt.Sprint("team-", i), "subGroupCount": 0})
 	}
 	groups[0]["name"] = GroupAdmins
+	flows := []map[string]any{{"alias": "cell-app"}}
+	for i := range seedApps {
+		flows = append(flows, map[string]any{"alias": fmt.Sprintf("cell-app%02d", i)})
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		path := strings.TrimPrefix(r.URL.Path, "/admin/realms/cell/")
@@ -318,7 +326,13 @@ func fakeRealm() http.Handler {
 		case path == "clients":
 			v = []map[string]any{{"id": "c", "clientId": q.Get("clientId")}}
 		case last == "executions":
-			v = []map[string]any{{"providerId": "conditional-user-configured", "requirement": "DISABLED"}}
+			v = []map[string]any{
+				{"level": 0, "requirement": "CONDITIONAL", "authenticationFlow": true},
+				{"level": 1, "requirement": "DISABLED", "providerId": "conditional-user-configured"},
+				{"level": 1, "requirement": "REQUIRED", "providerId": "auth-otp-form"},
+			}
+		case path == "authentication/flows":
+			v = flows
 		case path == "events" && q.Get("user") != "":
 			v = []map[string]any{{"time": time.Now().UnixMilli(), "type": "LOGIN", "userId": q.Get("user")}}
 		case path == "events":

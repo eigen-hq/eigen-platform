@@ -255,11 +255,11 @@ func (s *Server) security(w http.ResponseWriter, r *http.Request, _ *Caller) err
 }
 
 func (s *Server) getLoginPolicy(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	p, err := s.Identity.LoginPolicy(r.Context())
+	p, err := s.signInRules(r.Context())
 	if err != nil {
 		return identityError(err)
 	}
-	writeJSON(w, http.StatusOK, s.foundChanged(r.Context(), p))
+	writeJSON(w, http.StatusOK, p)
 	return nil
 }
 

@@ -40,7 +40,7 @@
         "/v0/hosting": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 2}, "why": "One setting. It is read around every page."},
         "/v0/inbox": {"max": {"cluster": 5, "identity": 0, "other": 0, "row": 2, "kB": 2}, "why": "The lists come from memory; five settings are read live, at once: whom each item waits for later, the mail guard, the own mail, who checks visitors, the budget. What an admin allowed is read only when an alert waits for somebody (E-1460). It is read around every page."},
         "/v0/learning": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 2}, "why": "What agents learn about, from memory. It is read around every page, and took 0.8 s when it read the change log anew."},
-        "/v0/login-policy": {"max": {"cluster": 0, "identity": 2, "other": 0, "row": 4, "kB": 2}, "why": "The realm and its sign-in flow."},
+        "/v0/login-policy": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 2}, "why": "From the platform's note of them. The cell compares it with the identity every minute, which takes a read for every app's sign-in (E-1783)."},
         "/v0/mail": {"max": {"cluster": 2, "identity": 1, "other": 0, "row": 6, "kB": 2}, "why": "The mail settings; names are looked up in DNS, which is not measured here."},
         "/v0/mail/revoking": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 2}, "why": "One object."},
         "/v0/mailboxes": {"max": {"cluster": 3, "identity": 18, "other": 0, "row": 12, "kB": 2}, "why": "People once, plus who may use which mailbox."},

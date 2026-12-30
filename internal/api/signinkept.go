@@ -98,7 +98,6 @@ func (n noting) SetLoginPolicy(ctx context.Context, p keycloak.LoginPolicy) (key
 		}))
 		return now, err
 	}
-	n.s.policyRead.Store(&readPolicy{now, n.s.now()})
 	return now, nil
 }
 
@@ -412,36 +411,24 @@ type policyWas struct {
 	Was keycloak.LoginPolicy `json:"was"`
 }
 
-// foundChanged adds to the rules as they are what the admins were told of
-// them. Without the note the rules are still an answer.
-func (s *Server) foundChanged(ctx context.Context, now keycloak.LoginPolicy) policyNow {
-	v := policyNow{LoginPolicy: now}
-	set, err := s.policyNoted(ctx)
-	if err != nil {
-		s.log().Warn("whether the sign-in rules changed past the platform is unknown", "error", err)
-	} else if set != nil && set.Changed != nil && set.Changed.LoginPolicy == now {
-		v.Changed = &policyWas{At: set.Changed.At, By: set.Changed.By, Was: set.LoginPolicy}
-	}
-	return v
-}
-
-// readPolicy is what was read of the rules a moment ago.
-type readPolicy struct {
-	keycloak.LoginPolicy
-	at time.Time
-}
-
-// loginPolicySoon are the rules as they were within the last minute, for a page
-// everyone opens: reading them asks the identity for every app's sign-in.
-func (s *Server) loginPolicySoon(ctx context.Context) (keycloak.LoginPolicy, error) {
-	if r := s.policyRead.Load(); r != nil && s.now().Sub(r.at) < time.Minute {
-		return r.LoginPolicy, nil
+// signInRules are the rules for a page: what the platform set, or what the
+// admins were told somebody made of it. watchPolicy compares the note with the
+// identity every minute; a page that did so itself would ask it for the sign-in
+// of every app. Where nobody watches or nothing is noted yet, it does ask.
+func (s *Server) signInRules(ctx context.Context) (policyNow, error) {
+	if s.Actions != nil {
+		set, err := s.policyNoted(ctx)
+		switch {
+		case err != nil:
+			s.log().Warn("the note of the sign-in rules cannot be read", "error", err)
+		case set != nil && set.Changed != nil:
+			return policyNow{set.Changed.LoginPolicy, &policyWas{At: set.Changed.At, By: set.Changed.By, Was: set.LoginPolicy}}, nil
+		case set != nil:
+			return policyNow{LoginPolicy: set.LoginPolicy}, nil
+		}
 	}
 	p, err := s.Identity.LoginPolicy(ctx)
-	if err == nil {
-		s.policyRead.Store(&readPolicy{p, s.now()})
-	}
-	return p, err
+	return policyNow{LoginPolicy: p}, err
 }
 
 // policySays is a change of the rules past the platform for whoever reads of
