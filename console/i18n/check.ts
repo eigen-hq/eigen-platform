@@ -11,7 +11,7 @@ import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } 
 import { dirname } from "node:path";
 import { parse } from "svelte/compiler";
 import { deeds } from "./deeds.ts";
-import { find } from "./find.ts";
+import { find, left } from "./find.ts";
 import { commonFile, enums, LANGUAGES, ownModule, said, source, textFiles, words, wordsFile } from "./files.ts";
 import { write, type Words } from "./words.ts";
 
@@ -45,6 +45,16 @@ function carried(key: string, gone: Words): string | undefined {
   return undefined;
 }
 
+/** The texts without words that people meet. What a module of the language's own says in their place needs none. */
+function unsaid(lang: string, file: string, missing: string[]): string[] {
+  const own = ownModule(lang, file);
+  if (!own || !missing.length) return missing;
+  const code = source(file);
+  const spans = left(code, readFileSync(own, "utf8"));
+  const met = new Set(find(file, code, api).texts.filter((t) => spans.some((s) => s.start <= t.start && t.end <= s.end)).map((t) => t.key));
+  return missing.filter((k) => met.has(k));
+}
+
 let [bad, missing] = [0, 0];
 for (const [path, now] of await deeds()) {
   if (mode === "--write") {
@@ -69,6 +79,7 @@ for (const [lang, { ready }] of Object.entries(LANGUAGES)) {
     const path = wordsFile(lang, file);
     const short = path.slice(path.indexOf("i18n/"));
     const keys = new Set(put.keys);
+    const none = unsaid(lang, file, put.missing);
     for (const k of keys) if (!own.has(k)) used.add(k);
     const gone: Words = new Map([...own].filter(([k]) => !keys.has(k)));
     if (mode === "--write") {
@@ -78,8 +89,7 @@ for (const [lang, { ready }] of Object.entries(LANGUAGES)) {
         const w = own.get(k);
         if (w === undefined && common.has(k)) continue;
         const says = w && w !== "?" ? w : (carried(k, gone) ?? all.get(k));
-        // What a module of the language's own says in its place needs none.
-        if (says || !ownModule(lang, file)) next.set(k, says ?? "?");
+        if (says || none.includes(k)) next.set(k, says ?? "?");
       }
       if (next.size) {
         mkdirSync(dirname(path), { recursive: true });
@@ -87,7 +97,6 @@ for (const [lang, { ready }] of Object.entries(LANGUAGES)) {
       } else rmSync(path, { force: true });
       continue;
     }
-    const none = ownModule(lang, file) ? [] : put.missing;
     if (!ready) missing += none.length;
     const says = [
       ...(ready ? none.map((k) => `has no words: ${k}`) : []),

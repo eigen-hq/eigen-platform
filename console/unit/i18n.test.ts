@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 import { operations } from "../i18n/deeds.ts";
-import { find } from "../i18n/find.ts";
+import { find, left } from "../i18n/find.ts";
 import { put } from "../i18n/put.ts";
 import { read } from "../i18n/words.ts";
 import { ownModule, textFiles } from "../i18n/files.ts";
@@ -19,6 +19,15 @@ test("names of apps, groups and people stay as they are, whatever they are calle
   const de = inGerman("src/x.svelte", code, "Home\n  Start\n\nSettings\n  Einstellungen\n\n{a.title} is back.\n  {a.title} ist wieder da.\n");
   assert.equal(de.code, `<h1>Start</h1>{#each apps as a (a.name)}<b>{a.title}</b><i>{groupName(g)}</i>{/each}<a href="/me" aria-label="Einstellungen">Einstellungen</a><p>{a.title} ist wieder da.</p>`);
   assert.deepEqual([de.missing, de.wrong, de.compared], [[], [], []]);
+});
+
+test("a module of the language's own takes over what it says itself, and nothing beside it", () => {
+  const code = `const soon = () => "in a while";\nconst jobs = { a: "and more" };\nexport function head(n: number) { return n ? \`Nobody gets in\${n}.\` : soon(); }\nexport function purpose() { return jobs.a; }`;
+  const met = (own: string) => find("src/x.ts", code, API).texts.filter((t) => left(code, own).some((s) => s.start <= t.start && t.end <= s.end)).map((t) => t.key);
+  const purpose = `export function purpose() { return "und mehr"; }`;
+  assert.deepEqual(met(`export * from "../src/x.ts";\n${purpose}`), ["in a while", "Nobody gets in${n}."]);
+  assert.deepEqual(met(`import { head } from "../src/x.ts";\n${purpose}`), ["in a while", "Nobody gets in${n}."]);
+  assert.deepEqual(met(`import type { X } from "../src/x.ts";\n${purpose}`), []);
 });
 
 test("what screen readers alone hear is a text like any other", () => {

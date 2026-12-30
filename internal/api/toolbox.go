@@ -301,6 +301,11 @@ func (s *Server) askOffer(ctx context.Context, app *cellv1.App, p whom) (*appToo
 		}
 		params = map[string]any{"cursor": page.NextCursor}
 	}
+	if !modern && s.discover(ctx, app, p, o) {
+		// It only stumbled, as an app does that starts: taken for an older one it
+		// would do for minutes what it asks a person about.
+		return s.askOffer(ctx, app, p)
+	}
 	if !modern {
 		// What it says about itself is good to have, and no reason to fail.
 		if res, err := s.mcpCall(ctx, app, p, "initialize", map[string]any{"protocolVersion": "2025-06-18", "capabilities": map[string]any{}, "clientInfo": mcpClient}, nil); err == nil {

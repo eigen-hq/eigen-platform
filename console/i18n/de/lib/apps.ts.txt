@@ -43,6 +43,12 @@ ${list.length} apps
 ${name(cut)} ${are(cut)} disconnected from the network.
   ${name(cut)} ${cut.length === 1 ? "ist" : "sind"} vom Netz getrennt.
 
+Something malicious came along. The data is untouched${admin ? "" : "; an admin decides"}.
+  Etwas Schädliches war dabei. Die Daten sind unberührt${admin ? "" : ", ein Admin entscheidet"}.
+
+Nobody gets in for now. The data is untouched${admin ? "" : "; an admin decides"}.
+  Vorerst kommt niemand hinein. Die Daten sind unberührt${admin ? "" : ", ein Admin entscheidet"}.
+
 ${name(down)} ${down.length === 1 ? "does" : "do"} not start.
   ${name(down)} ${down.length === 1 ? "startet" : "starten"} nicht.
 

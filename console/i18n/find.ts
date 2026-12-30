@@ -89,6 +89,35 @@ export function names(file: string, code: string): Set<string> {
   return out;
 }
 
+/**
+ * What of a file is still read when a language has a module of its own in its
+ * place: that module takes some of its names over and passes the others on. The
+ * spans of what the passed on names are made of, helpers included.
+ */
+export function left(code: string, own: string): Span[] {
+  const tree = (s: string) => ts.createSourceFile("x.ts", s, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const declared = (s: ts.Statement): string[] =>
+    ts.isVariableStatement(s) ? s.declarationList.declarations.flatMap((d) => (ts.isIdentifier(d.name) ? [d.name.text] : d.name.elements.flatMap((e) => (ts.isBindingElement(e) ? [e.name.getText()] : [])))) : (ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s)) && s.name ? [s.name.text] : [];
+  const theirs = tree(own).statements;
+  const taken = new Set(theirs.flatMap(declared));
+  const uses = new Set<string>();
+  let all = false;
+  for (const s of theirs) {
+    if (ts.isExportDeclaration(s) && !s.isTypeOnly && !s.exportClause) all = true;
+    else if (ts.isImportDeclaration(s) && !s.importClause?.isTypeOnly && s.importClause?.namedBindings && ts.isNamedImports(s.importClause.namedBindings)) for (const e of s.importClause.namedBindings.elements) uses.add((e.propertyName ?? e.name).text);
+  }
+  const ours = tree(code).statements.map((s) => ({ s, names: declared(s), out: ts.canHaveModifiers(s) && !!ts.getModifiers(s)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) }));
+  const read = new Set<ts.Statement>();
+  const follow = (o: (typeof ours)[number]) => {
+    if (read.has(o.s)) return;
+    read.add(o.s);
+    const used = names("x.ts", o.s.getText());
+    ours.filter((x) => x.names.some((n) => used.has(n))).forEach(follow);
+  };
+  ours.filter((o) => o.names.some((n) => uses.has(n) || (all && o.out && !taken.has(n)))).forEach(follow);
+  return [...read].map((s) => ({ start: s.getStart(), end: s.getEnd() }));
+}
+
 const LOCALE = Symbol("locale");
 /** Where a value goes: what takes it, "" when it is shown as it is, "?" when that is not to be seen, null when the code compares or looks it up. */
 type Slot = string | null | typeof LOCALE;
