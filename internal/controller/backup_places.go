@@ -168,7 +168,7 @@ func (r *BackupTargetReconciler) places(ctx context.Context, target *corev1.Secr
 		if err != nil {
 			return nil, 0, err
 		}
-		j := placeJob(p.Name, r.RcloneImage, string(target.Data["root"]), p.Root, now, days)
+		j := placeJob(p.Name, r.RcloneImage, string(target.Data["root"]), p.Root, folderMark(target), now, days)
 		ok, err := ensureChild(ctx, r, j, strconv.FormatInt(now.UnixMilli(), 10))
 		if err != nil {
 			return nil, 0, err
@@ -303,12 +303,16 @@ func (r *BackupTargetReconciler) placeResult(ctx context.Context, job *batchv1.J
 // rclone.conf names its remote "target", as a request's does; here it
 // becomes "place". What the run would delete or overwrite at the place
 // goes into $REMOVED/$DAY, and days before $CUT are purged. Last, what the
-// place holds, as JSON in the termination message. ROOT, PLACE_ROOT,
-// REMOVED, DAY and CUT are env values, never part of the script.
+// place holds, as JSON in the termination message. A cell that came back from
+// this copy goes on in it, and says so in the file a folder's holder has there
+// (E-1785): then nothing is copied over it. ROOT, PLACE_ROOT, MARK, REMOVED,
+// DAY and CUT are env values, never part of the script.
 const placeScript = `set -eu
 { cat /target/rclone.conf; printf '\n'; sed 's/^\[target\]$/[place]/' /place/rclone.conf; } > /tmp/rclone.conf
 export RCLONE_CONFIG=/tmp/rclone.conf
-rclone sync "target:$ROOT" "place:$PLACE_ROOT" --backup-dir "place:$REMOVED/$DAY"
+held=$(rclone cat "place:$PLACE_ROOT/apps/.holder") || case $? in 3 | 4) held="" ;; *) exit 1 ;; esac
+case "$held" in "" | "$MARK "*) ;; *) echo "another cell goes on with the backups in this place" >&2; exit 1 ;; esac
+rclone sync --exclude /apps/.holder "target:$ROOT" "place:$PLACE_ROOT" --backup-dir "place:$REMOVED/$DAY"
 rclone lsf --dirs-only "place:$REMOVED" 2>/dev/null | sed 's:/$::' | awk -v cut="$CUT" '$0 != "" && $0 < cut' | while read -r d; do
   rclone purge "place:$REMOVED/$d"
 done
@@ -316,7 +320,7 @@ rclone size --json "place:$PLACE_ROOT" > /dev/termination-log`
 
 // placeJob mirrors the target's folder root to a place's placeRoot. It
 // mounts the target as the check does and the place's conf alone.
-func placeJob(place, image, root, placeRoot string, now time.Time, keepDays int) *batchv1.Job {
+func placeJob(place, image, root, placeRoot, mark string, now time.Time, keepDays int) *batchv1.Job {
 	secret := func(volume, name string, optional bool, items ...corev1.KeyToPath) corev1.Volume {
 		return corev1.Volume{Name: volume, VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{
 			SecretName: name, DefaultMode: ptr(int32(0o400)), Optional: ptr(optional), Items: items}}}
@@ -341,6 +345,7 @@ func placeJob(place, image, root, placeRoot string, now time.Time, keepDays int)
 					Env: []corev1.EnvVar{
 						{Name: "ROOT", Value: root},
 						{Name: "PLACE_ROOT", Value: placeRoot},
+						{Name: "MARK", Value: mark},
 						{Name: "REMOVED", Value: placeRoot + ".removed"},
 						{Name: "DAY", Value: now.UTC().Format(time.DateOnly)},
 						{Name: "CUT", Value: now.UTC().AddDate(0, 0, -keepDays).Format(time.DateOnly)},

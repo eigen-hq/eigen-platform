@@ -73,6 +73,9 @@ The provider has closed the account there, often because of an unpaid bill. Sign
 It is full. Book more room at the provider, or make some.
   Der Speicher ist voll. Buche beim Anbieter mehr Platz oder schaff dort welchen.
 
+Another cell goes on with the backups there, so nothing is copied over them. Remove this place, or choose another one.
+  Eine andere Plattform führt die Backups dort weiter, deshalb wird nichts darüber kopiert. Entferne diesen Speicherort oder nimm einen anderen.
+
 The key may write there but not list what is there. Give it the right to read, write, list and delete.
   Der Schlüssel darf dort schreiben, aber nicht auflisten, was dort liegt. Gib ihm das Recht, zu lesen, zu schreiben, aufzulisten und zu löschen.
 
