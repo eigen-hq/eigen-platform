@@ -51,7 +51,7 @@
     {@const used = sum(h.dbs, (d) => d.db.size ?? 0)}
     <section class="d" aria-label={nameOf(h)}>
       {#if p && !(phone.current && !h.dbs.length)}
-        <Diorama label="{nameOf(h)}: {plural(h.dbs.length, 'database')}, {sizeOf(used)}" {high} data={{ board: p, colors: p.drums.map((x) => (x.key === FEW ? "var(--app-mono)" : groundOf(named(x.key), logo(x.key)))) }} load={() => import("./drums")} tops={p.drums.map((x) => ({ key: x.key, size: Math.round(x.r * 2), ...(x.key === FEW ? { text: `+${rest(h).length}` } : { mark: logo(x.key), title: named(x.key) }) }))} bind:hot={() => hot[h.machine] ?? "", (k) => (hot[h.machine] = k)} onpick={pick(h)} />
+        <Diorama label="{nameOf(h)}: {plural(h.dbs.length, 'database')}, {sizeOf(used)}" {high} data={{ board: p, colors: p.drums.map((x) => (x.key === FEW ? "var(--app-mono)" : groundOf(named(x.key), logo(x.key)))) }} kind="drums" tops={p.drums.map((x) => ({ key: x.key, size: Math.round(x.r * 2), ...(x.key === FEW ? { text: `+${rest(h).length}` } : { mark: logo(x.key), title: named(x.key) }) }))} bind:hot={() => hot[h.machine] ?? "", (k) => (hot[h.machine] = k)} onpick={pick(h)} />
       {/if}
       <div>
         <svelte:element this={h.machine ? "a" : "div"} class="nm" href={h.machine ? `/machines/${h.machine}` : undefined}><b>{nameOf(h)}</b><small>{h.dbs.length ? `${plural(h.dbs.length, "database")}, ${sizeOf(used)}` : "no database of its own"}</small></svelte:element>

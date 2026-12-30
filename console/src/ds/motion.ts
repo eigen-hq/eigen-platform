@@ -219,9 +219,14 @@ export const lit = (of: HTMLCanvasElement[], k: number) => of[Math.max(0, Math.m
 /** A normal spread around 0, about -1 to 1. */
 export const spread = (r: () => number) => (r() + r() + r() - 1.5) / 1.5;
 
+/** The size of its box in CSS pixels, and how fine the screen is. */
+export function box(el: Element, most = 2): { w: number; h: number; dpr: number } {
+  const [w, h] = sizes?.get(el) ?? [el.clientWidth, el.clientHeight];
+  return { w, h, dpr: Math.min(most, devicePixelRatio || 1) };
+}
 /** Sizes a canvas to its box in device pixels; answers its size in CSS pixels. */
 export function fit(el: HTMLCanvasElement, most = 2): { w: number; h: number; dpr: number } {
-  const dpr = Math.min(most, devicePixelRatio || 1), [w, h] = sizes?.get(el) ?? [el.clientWidth, el.clientHeight];
+  const { w, h, dpr } = box(el, most);
   const [W, H] = [Math.round(w * dpr), Math.round(h * dpr)];
   if (el.width !== W || el.height !== H) [el.width, el.height] = [W, H];
   return { w, h, dpr };

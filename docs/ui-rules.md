@@ -61,7 +61,7 @@ Every area of the console is laid out the same (E-1610), so people know where to
 
 - A thing stands in what it stands in: the app in its machine, its files on that machine's disk. What it talks to stands beside it, joined by a line, with the measured number.
 - Sizes are drawn to one scale and filled as far as they are full (`store` in `ds/viz/parts.ts`). What would be too small to see is drawn at the least size, with its number.
-- Depth is real or left out (E-1770): a solid picture is a `Diorama` (`ds/viz/Diorama.svelte`) from the parts in `ds/viz/parts.ts`, with one view, light and materials; its sizes are worked out in a pure `*plan.ts` beside the page, with a unit test. Never a skewed box or a gradient that pretends to be a side. What is compared is equally high, so that only the area counts, and what a full thing ends at is one straight edge.
+- Depth is real or left out (E-1770): a solid picture is a `Diorama` (`ds/viz/Diorama.svelte`) from the parts in `ds/viz/parts.ts`, with one view, light and materials; its sizes are worked out in a pure `*plan.ts` beside the page, with a unit test. Never a skewed box or a gradient that pretends to be a side. What is compared is equally high, so that only the area counts, and what a full thing ends at is one straight edge. It is drawn beside the page (E-1829): a page never waits for one, and a new material or light also goes into `ds/viz/byhand.ts`, which draws without a graphics card.
 - What nobody measured is its outline in dashes, never a guess.
 - Each part opens its details.
 - Where it gets too much to take in, leave out or put together, but never so far that a part is no longer something people know.

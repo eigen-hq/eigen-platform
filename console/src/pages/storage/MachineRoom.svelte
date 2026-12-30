@@ -81,7 +81,7 @@
     {@const off = failing === n.name}
     {@const kept = apps.filter((a) => n.site && siteOf(a) === n.site).map((a) => a.name)}
     <section class="m" class:off class:leaving={n.leaving} aria-label={machineName(n.name)}>
-      {#if p}<Diorama label="{machineName(n.name)}: {down(n) ? 'does not answer' : parts(n).map((l) => `${l.title} ${l.value}`).join(', ')}" {high} data={{ inside: p, dead: down(n), off }} load={() => import("./board")} tops={[]} bind:hot={() => hot[n.name] ?? "", (k) => (hot[n.name] = k)} />{/if}
+      {#if p}<Diorama label="{machineName(n.name)}: {down(n) ? 'does not answer' : parts(n).map((l) => `${l.title} ${l.value}`).join(', ')}" {high} data={{ inside: p, dead: down(n), off }} kind="machine" tops={[]} bind:hot={() => hot[n.name] ?? "", (k) => (hot[n.name] = k)} />{/if}
       <div class="say">
         {@render name(n)}
         {#if n.leaving}

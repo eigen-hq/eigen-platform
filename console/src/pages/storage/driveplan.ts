@@ -6,6 +6,8 @@ import { seen } from "../../ds/viz/view.ts";
 
 export { lying, RISE, seen, TURN } from "../../ds/viz/view.ts";
 /** The case around the disk, and how high things stand, in pixels. */
+/** The key of what is written on the system's part. */
+export const SYSTEM = "/system";
 export const RIM = 7, CASE = 28, DEEP = 14, BLOCK = 13, PAD = 2, GAP = 1;
 const RATIO = 1.5;
 

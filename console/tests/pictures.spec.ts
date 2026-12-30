@@ -1,22 +1,56 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers";
 
-// Each picture drawn again costs a computer without a graphics card half a second, and the page hangs.
+// The solid pictures are drawn beside the page (E-1829). These tests run
+// without a graphics card, where one of them used to hold the page up for seconds.
+type Seen = { arrived: number; here: string[] };
+const seen = (page: Page) => page.evaluate(() => (window as unknown as { pictures: Seen }).pictures);
+async function watched(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const now: Seen = ((window as unknown as { pictures: Seen }).pictures = { arrived: 0, here: [] }), show = ImageBitmapRenderingContext.prototype.transferFromImageBitmap;
+    ImageBitmapRenderingContext.prototype.transferFromImageBitmap = function (image) {
+      if (image) now.arrived++;
+      show.call(this, image);
+    };
+    for (const of of [HTMLCanvasElement.prototype, OffscreenCanvas.prototype] as { getContext: (kind: string, ...a: unknown[]) => unknown }[]) {
+      const get = of.getContext;
+      of.getContext = function (kind, ...a) {
+        if (kind.startsWith("webgl")) now.here.push(kind);
+        return get.call(this, kind, ...a);
+      };
+    }
+  });
+}
+
+test("no page draws a solid picture itself, and each one arrives", async ({ page }) => {
+  test.setTimeout(120_000);
+  await watched(page);
+  for (const path of ["/apps/nextcloud", "/machines", "/storage", "/databases", "/own", "/deploys"]) {
+    await page.goto(path);
+    await expect.poll(async () => (await seen(page)).arrived, { message: path, timeout: 20_000 }).toBeGreaterThan(0);
+    expect((await seen(page)).here, path).toEqual([]);
+    // Something stands in it, in its colors.
+    await expect.poll(() => page.evaluate(() => Math.max(...[...document.querySelectorAll("canvas")].map((c) => {
+      if (!c.width || !c.height || !c.getContext("bitmaprenderer")) return 0;
+      const x = new OffscreenCanvas(c.width, c.height).getContext("2d")!;
+      x.drawImage(c, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 200 && Math.max(d[i]!, d[i + 1]!, d[i + 2]!) - Math.min(d[i]!, d[i + 1]!, d[i + 2]!) > 40) n++;
+      return n;
+    }))), { message: path }).toBeGreaterThan(100);
+  }
+});
+
 test("a solid picture in which nothing moves is not drawn again", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.addInitScript(() => {
-    const of = window as unknown as { solid: number }, draw = CanvasRenderingContext2D.prototype.drawImage as (...a: unknown[]) => void;
-    of.solid = 0;
-    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
-      if (a.length === 9) of.solid++; // cut out of the one stage they all stand on
-      draw.apply(this, a);
-    };
-  });
+  await watched(page);
   await page.goto("/own");
-  const drawn = () => page.evaluate(() => (window as unknown as { solid: number }).solid);
-  await expect.poll(drawn).toBeGreaterThan(0);
+  const arrived = async () => (await seen(page)).arrived;
+  await expect.poll(arrived).toBeGreaterThan(0);
   await expect(async () => {
-    const before = await drawn();
+    const before = await arrived();
     await page.waitForTimeout(1500);
-    expect(await drawn()).toBe(before);
+    expect(await arrived()).toBe(before);
   }).toPass({ timeout: 25_000 });
 });
