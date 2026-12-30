@@ -7,6 +7,10 @@ package cell
 // What it could not do is in failed, one of the End… reasons, and raw.
 const CellEnd = "cell-end"
 
+// EndBack is the key of CellEnd in which the installer says when it brought a
+// stopped cell back: whoever does that during a move stays (E-1905).
+const EndBack = "back"
+
 // LabelEnd is on the server while its cell-end pod carries out the order.
 const LabelEnd = "node-restriction.kubernetes.io/cell-end"
 

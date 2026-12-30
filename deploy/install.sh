@@ -546,6 +546,9 @@ fi
 [ "$CELL_TLS" != selfsigned ] || [ "$action" = Updating ] || [ -z "$ui_tty" ] || lines "Your browser warns the first time: no public authority vouches for $CELL_DOMAIN."
 # The secrets this run got are in the cell now: their file goes.
 [ -z "${CELL_SETTINGS_FILE:-}" ] || rm -f "$CELL_SETTINGS_FILE"
+# Whoever brings a cell back that stopped for a move stays: its doors open now
+# (cell.EndBack), not once it could no longer be stopping.
+[ -z "$kept" ] || RETRY_ATTEMPTS=10 retry kubectl -n cell-system patch configmap cell-end --type merge -p "{\"data\":{\"back\":\"$(date -u +%FT%TZ)\"}}" >/dev/null || true
 rm -f "$recovery" "$storage" /etc/cell/kept
 report ready
 ui '\n'

@@ -193,10 +193,21 @@ func TestMoveOut(t *testing.T) {
 	if d := x.step(2); d[cell.MoveStep] != cell.MoveStops || x.config(cell.CellEnd)["mode"] != "" {
 		t.Fatalf("ordered twice: %v", d)
 	}
-	x.now = x.now.Add(time.Hour)
-	if d := x.step(1); d[cell.MoveStep] != "" || d[cell.MoveQuiet] != "" || d[cell.MoveAt] != "" {
-		t.Fatalf("brought back: %v", d)
+	stops := x.config(cell.MoveOut)
+	open := func(how string) {
+		t.Helper()
+		if d := x.step(1); d[cell.MoveStep] != "" || d[cell.MoveQuiet] != "" || d[cell.MoveAt] != "" {
+			t.Fatalf("brought back, %s: %v", how, d)
+		}
 	}
+	x.set(cell.CellEnd, cell.EndBack, x.now.Format(time.RFC3339))
+	open("as the installer says")
+	x.set(cell.CellEnd, cell.EndBack, "")
+	for k, v := range stops {
+		x.set(cell.MoveOut, k, v)
+	}
+	x.now = x.now.Add(time.Hour)
+	open("a while ago")
 }
 
 // Whatever goes wrong opens the doors again and says why; an admin calls it
