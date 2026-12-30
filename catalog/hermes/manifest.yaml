@@ -897,22 +897,25 @@ spec:
                 run = browser_use_cli._run_cli_killing_process_group
 
                 # After its rest its page is another one to the browser, and it got an
-                # empty one beside it (E-1660).
+                # empty one beside it (E-1660). Where each is, is known after its every
+                # step: who closes the page, the browser or the line to it, and when,
+                # does not matter (E-1667).
                 def goes_back(cmd, code, env, timeout):
                     who = env.get("BH_OWNER")
-                    if who not in left or "--reload" in cmd:
+                    if not who or "--reload" in cmd:
                         return run(cmd, code, env, timeout)
-                    url, stays = left[who]
-                    moves = "new_tab(" in code or "goto_url(" in code
+                    url = left.get(who)
+                    lost = url and not (where(env) or {}).get("page")
+                    stays = lost and url == used.get("front")
                     # One that only starts the browser may come before the page does.
-                    if not stays and (moves or code == "pass"):
-                        if moves:
-                            left.pop(who, None)
-                        return run(cmd, code, env, timeout)
-                    done = run(cmd, f"{GO_BACK}_go_back({url!r}, {stays})\ndel _go_back\n{code}", env, timeout)
-                    if BACK in done.stdout or code != "pass":
-                        left.pop(who, None)
-                    done.stdout = done.stdout.replace(BACK + "\n", "")
+                    if not lost or not stays and ("new_tab(" in code or "goto_url(" in code or code == "pass"):
+                        done = run(cmd, code, env, timeout)
+                    else:
+                        if stays:
+                            used.pop("front")
+                        done = run(cmd, f"{GO_BACK}_go_back({url!r}, {stays})\ndel _go_back\n{code}", env, timeout)
+                    if code != "pass":
+                        noted(env)
                     return done
 
                 browser_use_cli._run_cli_killing_process_group = goes_back
@@ -931,24 +934,39 @@ spec:
             ROOM = 60  # so many seconds it waits for memory
             used = {"at": time.time(), "on": False}
             talks = {}  # who was in the browser last, and when
-            left = {}  # which page a conversation comes back to after the rest, and whether it stays open
-            BACK = "--it is back at its page--"
-            GO_BACK = f"""def _go_back(url, stays):
+            left = {}  # which page each of them is at
+
+
+            def where(env):
+                """What a conversation is at: its page, or None without an answer."""
+                from tools.browser_harness_dirs import _ask_daemon, harness_owner
+
+                return _ask_daemon(env, {"meta": "connection_status", "owner": harness_owner(env)}, 2)
+
+
+            def noted(env):
+                if at := where(env):
+                    url = (at.get("page") or {}).get("url", "")
+                    if url.startswith("http"):
+                        left[env["BH_OWNER"]] = url
+                    else:
+                        left.pop(env["BH_OWNER"], None)
+
+
+            GO_BACK = """def _go_back(url, stays):
                 import contextlib, io, time
                 for _ in range(20 if stays else 1):
                     try:
                         for t in list_tabs():
-                            if t["owner"] is None and t["url"] == url:
+                            if t["owner"] != "taken" and t["url"] == url:
                                 switch_tab(t)
-                                return print({BACK!r})
+                                return
                     except Exception:
                         pass  # the browser is still on its way
                     time.sleep(0.5)
-                with contextlib.suppress(Exception):
-                    with contextlib.redirect_stdout(io.StringIO()):
-                        new_tab(url)
-                        wait_for_load()
-                    print({BACK!r})
+                with contextlib.suppress(Exception), contextlib.redirect_stdout(io.StringIO()):
+                    new_tab(url)
+                    wait_for_load()
             """
 
 
@@ -1784,26 +1802,19 @@ spec:
                     jobs = {harness_current_target(env) for env, _ in list(talks.values()) if env["BH_OWNER"].startswith("cron:")}
                     busy = lambda p: time.time() - at.get(p["id"], 0) < 2 * QUIET
                     if most == 1:
+                        # Its person may have gone on to another page since its last step.
+                        for env, _ in list(talks.values()):
+                            if (where(env) or {}).get("page"):
+                                noted(env)
+                        for who in left.keys() - set(talks):
+                            left.pop(who, None)
                         # A browser that started early and was not used has an empty page
                         # in front: that one goes before what was open (E-1657).
                         pages.sort(key=lambda p: (empty(p), p["id"] in jobs, -at.get(p["id"], 0)))
-                        # Only one stays, and each finds its own again (E-1660).
-                        at_url = {p["id"]: (p["url"], p is pages[0]) for p in pages if p["url"].startswith("http")}
-                        left.update({who: (url, False) for who, (url, _) in left.items()})
-                        for env, _ in list(talks.values()):
-                            if (now := at_url.get(harness_current_target(env))):
-                                left[env["BH_OWNER"]] = now
-                        for who in left.keys() - {env["BH_OWNER"] for env, _ in list(talks.values())}:
-                            left.pop(who, None)
+                        used["front"] = pages[0]["url"] if pages else None
                     else:
                         pages.sort(key=lambda p: (not busy(p), p["id"] in jobs, -at.get(p["id"], 0), empty(p)))
                         most = max(most, sum(map(busy, pages)))
-                        # Its jobs opened three more, and the page of a conversation
-                        # went without a note of where it was (E-1665).
-                        gone = {p["id"]: p["url"] for p in pages[most:] if p["url"].startswith("http")}
-                        for env, _ in list(talks.values()):
-                            if (url := gone.get(harness_current_target(env))):
-                                left[env["BH_OWNER"]] = url, False
                     for page in pages[most:]:
                         there_run(BROWSER + "close/" + shlex.quote(page["id"]))
                     return {p["id"] for p in pages[most:]}

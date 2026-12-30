@@ -1,7 +1,7 @@
 """The two halves of test/computer.sh that run in the assistant's own image:
 render writes the manifest's files as an app gets them, play is the AI model
 that asks for one tool after the other, and says what each answered."""
-import json, os, re, struct, sys, threading, time, urllib.error, urllib.request
+import json, os, re, struct, subprocess, sys, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY = "key-of-this-test-123"
@@ -214,19 +214,21 @@ def works(site, title):
 
 def after(site, _):
     """Conversations go on after the rest with the page each was at, not with an empty one beside it. Three
-    others came after them, and only three pages stay open (E-1665)."""
+    others came after them, and only three pages stay open (E-1665). And the line to the browser, which knew
+    who was where, had ended before the rest, as it does by itself after some minutes (E-1667)."""
     talks = {f"talk-{n}-{time.time_ns()}": f"{site}?{n}" for n in ("before", "after")}
     for talk, url in talks.items():
         play([browse(url)], talk=talk)
     time.sleep(12)
     for n in range(3):
         play([browse(f"{site}?other{n}")], talk=f"talk-other{n}-{time.time_ns()}")
+    ended = subprocess.run(["pkill", "-f", "browser_harness.daemon"]).returncode == 0
     for _ in range(90):
         if not json.loads(ask("GET", "/plugins/cell-desk/screen")[1])["on"]:
             break
         time.sleep(2)
     got = [play([["browser_exec", {"code": "print('at', page_info()['url'])"}]], talk=talk)[-1] for talk in reversed(talks)]
-    return [("after its rest each conversation is at the page it left", all("at " + url in g for g, url in zip(got, reversed(talks.values()))), got)]
+    return [("after its rest each conversation is at the page it left", ended and all("at " + url in g for g, url in zip(got, reversed(talks.values()))), got)]
 
 
 def watch(site, _):
