@@ -52,8 +52,10 @@ type MoveOut struct {
 	Reader client.Reader
 	Now    func() time.Time
 	// Settings and Uploads write the last copy of what they keep.
-	Settings interface{ SaveNow(ctx context.Context) error }
-	Uploads  *MailBackup
+	Settings interface {
+		SaveNow(ctx context.Context) error
+	}
+	Uploads *MailBackup
 	// Mail is the cell's own mail server; nil without one.
 	Mail interface {
 		CopyNext(ctx context.Context, at time.Time) error
@@ -171,7 +173,7 @@ func (m *MoveOut) begin(ctx context.Context, d map[string]string, step string) e
 // note ends the order: the doors open, and the API has mail taken again.
 func (m *MoveOut) note(ctx context.Context, why map[string]any) error {
 	set := map[string]any{cell.MoveFailed: nil, cell.MoveRaw: nil}
-	for _, k := range []string{cell.MoveAt, cell.MoveBy, cell.MoveStop, cell.MoveStep, cell.MoveSince, cell.MoveQuiet, cell.MoveDone, cell.MoveOf, cell.MoveUpload} {
+	for _, k := range []string{cell.MoveAt, cell.MoveBy, cell.MoveStop, cell.MoveStep, cell.MoveSince, cell.MoveQuiet, cell.MoveDone, cell.MoveOf, cell.MoveUpload, cell.MoveTo, cell.MoveNamed} {
 		set[k] = nil
 	}
 	for k, v := range why {

@@ -1,3 +1,72 @@
+Choose a place for your backups
+  ?
+
+Rent the new server
+  ?
+
+Empty, with Ubuntu 24.04, {#memory} GB of memory and {#disk} GB of disk. Let the ports 80 and 443 in.
+  ?
+
+Empty, with Ubuntu 24.04, {#memory} GB of memory and {#disk} GB of disk. Let the ports 25, 80, 443, 465 and 993 in, and set its reverse DNS to {mailHost}.
+  ?
+
+Change your DNS entries
+  ?
+
+Once this server has stopped, put the new server's address in place of this one's. The page for the new server lists them too.
+  ?
+
+Your address {domain} moves by itself.
+  ?
+
+These entries of your own do not: once this server has stopped, put the new server's address in them.
+  ?
+
+Save the page for the new server
+  ?
+
+It has every step from here on, the command and the code. This console is away then. Whoever has the page can read all your backups.
+  ?
+
+Start the move
+  ?
+
+The cell saves everything while people work, then shuts the apps, saves the rest and stops. Nothing is deleted.
+  ?
+
+Start the new server
+  ?
+
+It asks for the code on your page and brings everything back by itself.
+  ?
+
+Delete the old server
+  ?
+
+Once you are sure of the new one. Until then you can go back; the page says how.
+  ?
+
+Apps, sign-in and this console are away for about {@x}.
+  Die Apps, die Anmeldung und diese Console sind etwa {x} lang nicht erreichbar.
+
+Everyone signs in as before, with the same password and phone.
+  ?
+
+The address {domain} stays.
+  Die Adresse {domain} bleibt.
+
+Mail to {mail} waits meanwhile and arrives on the new server by itself.
+  ?
+
+Some senders wait only a day: start the new server within a day.
+  ?
+
+If you go back to this server later, what people did on the new one stays there.
+  ?
+
+Each person installs theirs again on the new server
+  ?
+
 Your backups and exports lie in storage of {name}, which ends with your plan. Set one of your own under Backups first: the final export goes there, and the new cell uses it too.
   Deine Backups und Exporte liegen bei {name}. Endet dein Tarif, sind sie weg. Wähle deshalb zuerst unter „Backups“ einen eigenen Ort: Dorthin geht der letzte Export, und auch die neue Plattform nutzt ihn.
 
@@ -104,9 +173,6 @@ Bring everything in
 In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites.
   Öffne in der neuen Console „Backups“ und dort „Plattform hierher holen“, wähle deinen Export und klicke auf „Alles hierher holen“. Klick danach auf „Einladungen senden“.
 
-Apps, sign-in and this console are away for about {@x}.
-  Die Apps, die Anmeldung und diese Console sind etwa {x} lang nicht erreichbar.
-
 Apps, sign-in and this console are away until the new cell runs.
   Die Apps, die Anmeldung und diese Console sind nicht erreichbar, bis die neue Plattform läuft.
 
@@ -119,9 +185,6 @@ Mail to {mail} waits during the move and arrives at the new cell by itself.
 
 The address {domain} stays, when the new server gets this cell's name.
   Die Adresse {domain} bleibt, wenn der neue Server den Namen dieser Plattform bekommt.
-
-The address {domain} stays.
-  Die Adresse {domain} bleibt.
 
 What people change after the final export stays behind.
   Was nach dem letzten Export noch geändert wird, kommt nicht mit.

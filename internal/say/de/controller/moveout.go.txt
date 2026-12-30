@@ -1,0 +1,53 @@
+This server goes on as before
+  ?
+
+The mail server still takes mail
+  ?
+
+Look at the Mail page, then start the move again
+  ?
+
+what arrives now would stay behind here
+  ?
+
+before the move to a new server
+  ?
+
+The backup of {broken} did not work
+  ?
+
+without it the data would not arrive on the new server
+  ?
+
+Open its page and set it right, then start the move again
+  ?
+
+The mailboxes could not be saved
+  ?
+
+without them the mail would not arrive on the new server
+  ?
+
+Start the move again
+  ?
+
+the mail server wrote no new copy of them
+  ?
+
+The cell has no place for backups any more
+  ?
+
+Set one under Backups, then start the move again
+  ?
+
+the new server starts from what lies there
+  ?
+
+The accounts and settings could not be saved
+  ?
+
+Start the move again in a few minutes
+  ?
+
+without them nobody could sign in on the new server
+  ?

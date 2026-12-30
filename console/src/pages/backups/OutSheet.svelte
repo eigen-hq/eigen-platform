@@ -18,6 +18,7 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Step from "../../ds/page/Step.svelte";
   import Along from "./Along.svelte";
+  import NewServer from "./NewServer.svelte";
 
   type S = components["schemas"];
   type For = "move" | "leave";
@@ -26,23 +27,32 @@
   let plan = $state<S["MoveOutPlan"] | null>(null);
   let failed = $state<unknown>(null);
   let writing = $state(false);
+  /** They move with an export, by hand: another address, or a host's way. */
+  let byHand = $state(false);
+  /** The cell was moving and no longer answers. */
+  let away = $state(false);
+  const moving = $derived(!!plan?.run?.at);
   async function load() {
     try {
-      const [p, x] = await Promise.all([api.GET("/v0/move-out", { params: { query: { for: what } } }), api.GET("/v0/exports")]);
+      const [p, x] = await Promise.all([api.GET("/v0/move-out", { params: { query: { for: what === "move" && byHand ? "export" : what } } }), api.GET("/v0/exports")]);
       plan = must(p);
+      away = false;
       writing = must(x).exports.some((e) => e.phase === "Pending" || e.phase === "Running");
       failed = null;
     } catch (e) {
-      failed = e;
+      // While it moves, no answer is what one expects towards the end.
+      if (moving && ["rest", "platform", "stops"].includes(plan?.run?.step ?? "")) away = true;
+      else failed = e;
     }
   }
   // A new plan each time the choice changes.
   $effect(() => {
     void what;
+    void byHand;
     load();
   });
   $effect(() => {
-    const t = setInterval(load, writing ? 3000 : 30000);
+    const t = setInterval(load, writing || moving ? 3000 : 30000);
     return () => clearInterval(t);
   });
 
@@ -82,18 +92,21 @@
   const shown = $derived(apps.filter((a) => !a.owner && !a.copyOf).map((a) => ({ title: a.title || a.name, mark: mark(logoKeys(a)) })));
 </script>
 
-<div class="seg"><Seg bind:value={what} options={[["move", "To a new server"], ["leave", "Leave for good"]]} label="Where the cell goes" /></div>
+{#if !moving}<div class="seg"><Seg bind:value={what} options={[["move", "To a new server"], ["leave", "Leave for good"]]} label="Where the cell goes" /></div>{/if}
 
 {#if failed}<Failure error={failed} doing="working out the plan" onretry={load} />{/if}
 
-{#if plan}
+{#if plan?.for === "move"}
+  <NewServer {plan} {away} {ontarget} onplan={(p) => (plan = p)} onhand={() => (byHand = true)} />
+{:else if plan}
+  {#if byHand && what === "move"}<p class="sh-p"><button type="button" class="lk" onclick={() => (byHand = false)}>Keep the address and everyone's passwords instead</button></p>{/if}
   {@const t = plan.takes}
   <Along
     apps={shown}
     says={t.bytes ? big(t.bytes) : plural(t.apps, "app")}
     note={[plural(t.people, "person", "people"), t.mailboxes ? plural(t.mailboxes, "mailbox", "mailboxes") : ""].filter(Boolean).join(", ")}
     ready={!!t.export}
-    to={plan.for === "move" ? { icons: ["server"], label: "A new server" } : undefined}
+    to={plan.for === "export" ? { icons: ["server"], label: "A new server" } : undefined}
   />
 
   <div class="two">

@@ -17,12 +17,18 @@ import (
 // is. It ships empty, and is empty again once nothing moves.
 const MoveOut = "cell-move-out"
 
-// The keys of MoveOut. The API writes the first three, and MoveMail.
+// The keys of MoveOut. The API writes those before MoveStep.
 const (
-	MoveBy    = "by"
-	MoveAt    = "at"    // when it was ordered (RFC 3339); empty: nothing moves
-	MoveStop  = "stop"  // when it was called off
-	MoveMail  = "mail"  // MoveMailWaits once mail from outside waits at its senders, MoveMailNone without a mail server
+	MoveBy   = "by"
+	MoveAt   = "at"   // when it was ordered (RFC 3339); empty: nothing moves
+	MoveStop = "stop" // when it was called off
+	MoveMail = "mail" // MoveMailWaits once mail from outside waits at its senders, MoveMailNone without a mail server
+	// MovePaused: the move began that, so its end ends it.
+	MovePaused = "paused"
+	// MoveTo is the new server's address, for the records of a DNS zone the
+	// cell keeps itself; MoveNamed tells that they lead there.
+	MoveTo    = "to"
+	MoveNamed = "named"
 	MoveStep  = "step"  // one of the steps below
 	MoveSince = "since" // when the step began
 	MoveQuiet = "quiet" // since when nobody gets into the apps

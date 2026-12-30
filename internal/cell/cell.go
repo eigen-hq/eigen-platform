@@ -402,6 +402,10 @@ func (p PublicDNS) LookupHost(ctx context.Context, name string) ([]string, error
 	return askPublic(ctx, p, name, func(ctx context.Context, r *net.Resolver) ([]string, error) { return r.LookupHost(ctx, absolute(name)) })
 }
 
+func (p PublicDNS) LookupCNAME(ctx context.Context, name string) (string, error) {
+	return askPublic(ctx, p, name, func(ctx context.Context, r *net.Resolver) (string, error) { return r.LookupCNAME(ctx, absolute(name)) })
+}
+
 func (p PublicDNS) LookupAddr(ctx context.Context, addr string) ([]string, error) {
 	return askPublic(ctx, p, addr, func(ctx context.Context, r *net.Resolver) ([]string, error) { return r.LookupAddr(ctx, addr) })
 }

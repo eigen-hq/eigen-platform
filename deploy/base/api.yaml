@@ -436,6 +436,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-end]
     verbs: [get, patch]
+  # An admin's order to move the cell to a new server (E-1862).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-move-out]
+    verbs: [get, patch]
   # Web access for agents (E-359): on or off.
   - apiGroups: [""]
     resources: [configmaps]
@@ -812,6 +817,14 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-end
+  namespace: cell-system
+---
+# An admin's order to move the cell to a new server (E-1862); ships without
+# data, so an update keeps it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-move-out
   namespace: cell-system
 ---
 # When people, groups or what someone may open last changed (E-1459); ships

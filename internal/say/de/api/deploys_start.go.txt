@@ -1,9 +1,6 @@
 This is someone else's install
   Diese Installation ist von jemand anderem
 
-{by} started it.
-  {by} hat sie gestartet.
-
 Ask them, or an admin.
   Frag die Person oder einen Admin.
 

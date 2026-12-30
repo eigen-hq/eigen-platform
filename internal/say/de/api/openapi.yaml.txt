@@ -787,8 +787,17 @@ deletes the export for good
 A complete export as one zip, streamed from the backup target: nothing of it is kept on the cell
   Ein vollständiger Export als eine ZIP-Datei, direkt vom Ziel der Backups: Hier bleibt nichts davon liegen
 
-The plan for moving the whole cell to a new server, or for leaving for good, worked out from the cell: what goes along (from the newest complete export), about how long people cannot work, what they notice, what is at risk, what does not move, and the steps from the final export to the end of this cell, each with who does it (`where`) and, outside the cell, what to type
-  Der Plan für den Umzug der ganzen Plattform auf einen neuen Server oder für den Abschied, ausgearbeitet für diese hier: was mitkommt (aus dem neuesten vollständigen Export), wie lange etwa niemand arbeiten kann, was alle davon merken, was schiefgehen kann, was nicht umzieht, und die Schritte vom letzten Export bis zum Ende hier, jeweils damit, wer ihn tut (`where`), und außerhalb der Plattform damit, was einzutippen ist
+The plan for moving the whole cell to a new server, or for leaving for good, worked out from the cell, and how far the move is
+  ?
+
+Starts the move to a new server
+  ?
+
+shuts every app for about an hour
+  ?
+
+Calls the move off: the apps open again and mail comes in
+  ?
 
 Ends the whole cell: every app, the sign-in, the mail and this API stop within a few minutes
   Beendet die ganze Plattform: Alle Apps, die Anmeldung, die Mails und diese Schnittstelle hören in wenigen Minuten auf

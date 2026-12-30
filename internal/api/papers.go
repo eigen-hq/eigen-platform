@@ -20,11 +20,12 @@ import (
 var papersHTML embed.FS
 
 // paper is papers/<name>.html with its words by language, "" for English.
-// Beside funcs its words have say, for what the platform itself wrote.
-func paper(name string, funcs func(lang string) template.FuncMap) map[string]*template.Template {
+// Beside funcs its words have say, for what the platform itself wrote. look is
+// the page it takes its look from.
+func paper(look, name string, funcs func(lang string) template.FuncMap) map[string]*template.Template {
 	in := map[string]*template.Template{}
 	for _, lang := range append(say.Languages(), "") {
-		t := template.New(name + ".html").Funcs(template.FuncMap{
+		t := template.New(look + ".html").Funcs(template.FuncMap{
 			"lang":   func() string { return cmp.Or(lang, "en") },
 			"say":    func(text string) string { return say.In(lang, text) },
 			"copied": func() string { return say.In(lang, "Copied") },
@@ -32,7 +33,7 @@ func paper(name string, funcs func(lang string) template.FuncMap) map[string]*te
 		if funcs != nil {
 			t.Funcs(funcs(lang))
 		}
-		in[lang] = template.Must(t.ParseFS(papersHTML, "papers/"+name+".html", "papers/"+name+"."+cmp.Or(lang, "en")+".html"))
+		in[lang] = template.Must(t.ParseFS(papersHTML, "papers/"+look+".html", "papers/"+name+"."+cmp.Or(lang, "en")+".html"))
 	}
 	return in
 }

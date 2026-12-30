@@ -272,6 +272,18 @@ func (m *Machines) Size() (n int64) {
 	return n
 }
 
+// Takes is what all machines hold now, in memory and on their disks: what one
+// machine that takes their place needs.
+func (m *Machines) Takes() (memory, disk int64) {
+	for _, x := range m.list {
+		memory += max(x.Used, x.Requested)
+	}
+	for _, d := range m.disks {
+		disk += max(d.Size-d.Free, 0)
+	}
+	return memory, disk
+}
+
 // Disk is the most one disk takes; ok is false when nobody measures it.
 func (m *Machines) Disk() (int64, bool) {
 	i := m.roomiest()

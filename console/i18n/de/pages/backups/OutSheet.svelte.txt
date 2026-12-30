@@ -25,6 +25,9 @@ Where the cell goes
 working out the plan
   das Erstellen des Plans
 
+Keep the address and everyone's passwords instead
+  ?
+
 mailbox
   Postfach
 

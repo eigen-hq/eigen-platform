@@ -1,0 +1,71 @@
+the domain itself
+  ?
+
+its own entry beside the one with the star
+  ?
+
+who may send mail for {mail}
+  ?
+
+The servers and their backups are theirs.
+  ?
+
+Take the final export and move with that.
+  ?
+
+The cell has no place for backups yet
+  ?
+
+Choose one first.
+  ?
+
+You do not have the page for the new server yet
+  ?
+
+This console is away from the last step on, and the new server asks for the code on that page.
+  ?
+
+Download it first.
+  ?
+
+Typing it makes sure that the right cell moves.
+  ?
+
+This is no server's address
+  ?
+
+It is four numbers with dots, such as 203.0.113.10.
+  ?
+
+Copy it from the page of your new server.
+  ?
+
+This is the address of the server you have now
+  ?
+
+The entries have to lead to the new one.
+  ?
+
+Copy the address from the page of your new server.
+  ?
+
+The cell is already moving
+  ?
+
+Watch how far it is.
+  ?
+
+Nothing is moving
+  ?
+
+The cell runs here as always.
+  ?
+
+It is too late to stop here
+  ?
+
+Everything is saved and this server stops within minutes.
+  ?
+
+To stay after all, run the installation command on this server: it comes back with all its data. The page for the new server names it.
+  ?

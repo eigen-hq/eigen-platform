@@ -407,6 +407,7 @@ var settingsNotKept = map[string]string{
 	"configmaps/cell-move-in":          "of one installation",
 	"configmaps/cell-bookings":         "the lost cell's machines at its host",
 	"configmaps/cell-machines":         "says where the lost machines stood",
+	"configmaps/cell-move-out":         "the order to move ends with the cell that moved",
 	"configmaps/cell-machines-gone":    "about the lost machines",
 	"configmaps/cell-database-clients": "their passwords never leave the cell; each points at the lost address",
 	"cell.internal/tasks":              "the work of the day",

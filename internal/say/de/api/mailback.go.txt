@@ -1,0 +1,5 @@
+The new server sends no mail yet
+  ?
+
+The cell tries again every few minutes and goes on by itself once it works.
+  ?

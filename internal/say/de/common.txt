@@ -514,6 +514,9 @@ People
 Personal apps get no backups
   Persönliche Apps bekommen keine Backups
 
+Personal apps: {personal}
+  Persönliche Apps: {personal}
+
 Pick a person.
   Wähle eine Person.
 
@@ -691,6 +694,9 @@ That is no country's code
 That is no server's name
   Das ist kein Servername
 
+That is not this cell's address
+  Das ist nicht die Adresse dieser Plattform
+
 That is the cell's own network
   Das ist das eigene Netz der Plattform
 
@@ -723,6 +729,9 @@ The app {name}
 
 The cell has no AI model yet: an admin adds one on the AI page.
   Noch gibt es hier kein KI-Modell. Ein Admin fügt unter „KI“ eins hinzu.
+
+The cell is already ending
+  Die Plattform wird schon beendet
 
 The cell is still starting.
   Die Plattform startet noch.
@@ -769,6 +778,9 @@ The measurements do not answer right now
 
 The name is missing
   Der Name fehlt
+
+The new server starts from what lies there.
+  ?
 
 The one made here is gone, and a new one took its name.
   Die App, die hier entstanden ist, gibt es nicht mehr. Eine neue trägt jetzt ihren Namen.
@@ -1025,6 +1037,9 @@ Type a name.
 Type it again.
   Gib es erneut ein.
 
+Type {domain} and try again.
+  Gib {domain} ein und versuche es erneut.
+
 Understood
   =
 
@@ -1036,6 +1051,9 @@ Username
 
 Voice input
   Spracheingabe
+
+Wait a few minutes; this page goes away with the cell.
+  Warte ein paar Minuten. Diese Seite verschwindet mit der Plattform.
 
 Wait until it has answered or asks you.
   Warte, bis er geantwortet hat oder dich etwas fragt.
@@ -1159,6 +1177,12 @@ database
 
 devices
   Geräte
+
+each belongs to its person, who tries it alone
+  jede gehört einer Person, die sie allein ausprobiert
+
+every address of the cell
+  alle Adressen der Plattform
 
 // {name}: backups
 export {~name}
@@ -1315,10 +1339,10 @@ restart
 restore
   =
 
-// {copyName}: …
-// {copyName}: none
-restoring {~copyName}
-  {copyName} wird wiederhergestellt
+// {called}: …
+// {called}: newest | none | the newest copy of the mail
+restoring {~called}
+  {called} wird wiederhergestellt
 
 rule "{name}" keeps it out
   die Regel „{name}“ verbietet das
@@ -1490,6 +1514,12 @@ your assistant
 {add} is on both lists
   {add} steht auf beiden Listen
 
+{by} asked for it.
+  {by} hat das ausgelöst.
+
+{by} started it.
+  {by} hat sie gestartet.
+
 {names} is from outside
   {names} ist von außen
 
@@ -1540,6 +1570,9 @@ your assistant
 
 {name} of {person}
   {name} von {person}
+
+{name} runs this cell for you
+  {name} betreibt diese Plattform für dich
 
 {name} said no
   {name} hat Nein gesagt

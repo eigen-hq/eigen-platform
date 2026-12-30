@@ -1,0 +1,125 @@
+creating the page
+  das Erstellen der Seite
+
+starting the move
+  der Start des Umzugs
+
+calling off the move
+  ?
+
+Backing up every app
+  ?
+
+Everyone goes on working.
+  ?
+
+Closing the apps
+  ?
+
+Whoever opens one reads that it is moving.
+  ?
+
+Saving what changed since
+  ?
+
+Saving accounts and settings
+  ?
+
+Stopping this server
+  ?
+
+Its data stays on it.
+  ?
+
+${m} min
+  =
+
+${m % 60} min
+  =
+
+Type
+  Typ
+
+Now go on with the page you saved
+  ?
+
+Calling off the move
+  ?
+
+Moving to a new server
+  ?
+
+This server has stopped. The page has your next steps, with the command and the code for the new server.
+  ?
+
+Everything is saved. This server stops within minutes, and this console with it.
+  ?
+
+Nobody gets into the apps since {clock24(run.quiet)}.
+  ?
+
+{personName(run.by)} started it.
+  ?
+
+How far the move is
+  ?
+
+${run.done} of ${run.of}
+  ?
+
+To stay on the old server after all, run the command from the page there. It comes back as it was.
+  ?
+
+Stay here after all
+  ?
+
+Details: ${plan.run.raw}
+  ?
+
+moving to a new server
+  ?
+
+People notice
+  Das merken alle
+
+Steps
+  Schritte
+
+Choose a place
+  Ort wählen
+
+Download again
+  Erneut herunterladen
+
+Download the page
+  ?
+
+Saved. Open it once, to know where it is.
+  ?
+
+The new server's address
+  ?
+
+Then I change your DNS entries in {own[0]?.zone} myself.
+  ?
+
+Is the new server there, and the page saved? Then everyone is without apps for about {hours(plan.quiet)}.
+  ?
+
+Start the move now
+  ?
+
+Start the move
+  ?
+
+the command that deletes the old server
+  ?
+
+About {hours(install.minutes)}
+  ?
+
+Good to know
+  Gut zu wissen
+
+A new address, or a host that brings its own? <button>Move with an export</button>
+  ?
