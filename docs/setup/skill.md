@@ -5,7 +5,7 @@ description: Install Eigen, the open source platform that runs a company's apps,
 
 # Install Eigen on a server
 
-**Moving an existing installation, or ending one?** Stop here and follow https://get.eigen-platform.com/docs/guide/move-or-leave.md instead. Of this page, use only steps 1, 3, 4 and 5 for the new server, and not the text of step 6: with the usual account the old one would stay behind.
+**Moving an existing installation, or ending one?** Stop here and follow https://get.eigen-platform.com/docs/guide/move-or-leave.md instead. Of this page, use only steps 1, 3 and 4 to get the new server ready. DNS and the installation go as the page for the new server says, which the person downloads there.
 
 You work over SSH. The person makes the decisions and does what needs their accounts. In commands, replace `cell.example.com` with their domain and `203.0.113.10` with the server's IPv4 address.
 

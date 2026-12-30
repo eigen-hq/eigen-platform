@@ -125,7 +125,10 @@ d=$(person ask POST '/v0/deploys/upload?file=hello.tar.gz' "@$work/own.tar.gz" |
 stage_is() { [ "$(kc get deploys.cell.internal "$d" -o jsonpath='{.status.stage}')" = "$1" ]; }
 within 10 "the app's files are not understood" stage_is Understood
 person ask POST "/v0/deploys/$d/start" '{"name":"hello","mode":"company"}' >/dev/null || fail "the app cannot be started"
-within 20 "the app is not built" stage_is Ready
+within 20 "the app is not built" stage_is WaitingForApproval
+c=$(kc get deploys.cell.internal "$d" -o jsonpath='{.status.change}')
+person ask POST "/v0/changes/$c/approve" '{"revision":""}' >/dev/null || fail "the app cannot be installed"
+within 10 "the app does not run" stage_is Ready
 log "a mailbox with a mail in it"
 within 10 "the mail server is not there" kc -n cell-system rollout status deployment/mail --timeout=5s
 made() { person ask POST "/v0/users/$(person name)/mailbox"; }

@@ -1,88 +1,107 @@
 ---
 title: "Server vorbereiten"
-summary: "Größe wählen, Ubuntu installieren, einmal anmelden und die Ports öffnen."
+summary: "Leer, mit Ubuntu, und offen für die richtigen Besucher."
 ---
 
-## Größe wählen
+## Server erstellen
+
+Bei einem Anbieter deiner Wahl oder auf einem eigenen Rechner. Er muss leer sein.
 
 | | Empfohlen | Mindestens |
 |---|---|---|
+| System | Ubuntu 26.04 LTS | Ubuntu 24.04 LTS |
 | Arbeitsspeicher | 16 GB | 8 GB |
 | Prozessor | 4 Kerne, x86 | 2 Kerne, x86 |
 | Festplatte | 80 GB | 40 GB |
-| System | Ubuntu 26.04 LTS | Ubuntu 24.04 LTS |
 
-Mit 8 GB bleibt neben der Plattform wenig Platz für Apps. ARM wird noch nicht unterstützt. Der Server muss leer sein, Eigen braucht ihn für sich.
+Er braucht eine öffentliche IPv4-Adresse. Hast du einen SSH-Schlüssel, hinterlege ihn beim Erstellen.
 
-Weitere Server kannst du später hinzufügen.
+<details>
+<summary>Was ist ein SSH-Schlüssel, und wie mache ich einen?</summary>
 
-## Fenster für Befehle öffnen
+Eine Datei auf deinem Computer, die den Server statt eines Passworts öffnet. Führe das im [Fenster für Befehle](#anmelden) aus, drücke bei jeder Frage Enter, und gib deinem Anbieter die Zeile, die der zweite Befehl zeigt:
 
-Manche Schritte sind Befehle: Eine Zeile, die du kopierst, in ein Fenster einfügst und mit Enter bestätigst.
+```bash
+ssh-keygen -t ed25519
+cat ~/.ssh/id_ed25519.pub
+```
+
+</details>
+
+## Anmelden
+
+Auf deinem Computer:
+
+```bash
+ssh root@203.0.113.10
+```
+
+Du bist drin, wenn du eine Zeile wie `root@server:~#` siehst. Was du ab jetzt tippst, läuft auf dem Server. Mit `exit` gehst du wieder hinaus.
+
+<details>
+<summary>Wo tippe ich das?</summary>
 
 - **Windows**: Öffne das Startmenü, tippe `PowerShell` und drücke Enter. Die rechte Maustaste fügt ein.
 - **Mac**: Öffne das Programm Terminal.
 - **Linux**: Öffne das Terminal.
 
-Willst du etwas herauskopieren, markiere es mit der Maus und drücke unter Windows Enter, auf dem Mac Cmd+C.
+Zum Herauskopieren markierst du den Text und drückst unter Windows Enter, auf dem Mac Cmd+C.
 
-## Server erstellen
+</details>
 
-Du hast den Server schon, und eine Mail mit seinem Passwort? Dann geh gleich zu Schritt 3.
+<details>
+<summary>Es fragt etwas</summary>
 
-1. Erstelle beim Anbieter einen Server mit **Ubuntu 26.04** oder **24.04** und öffentlicher IPv4-Adresse.
-2. Hinterlege dabei deinen SSH-Schlüssel. Das ist eine Datei auf deinem Computer, die den Server statt eines Passworts öffnet. Noch keiner da? Führe das auf deinem Computer aus, drücke bei jeder Frage Enter und kopiere die Zeile, die der zweite Befehl zeigt:
+- Ob du dem Server vertraust (auf Englisch): Tippe `yes` und drücke Enter. Das fragt es nur beim ersten Mal.
+- Nach einem Passwort: Es steht in der Mail deines Anbieters. Beim Tippen oder Einfügen siehst du nichts. Drücke einfach Enter.
 
-   ```bash
-   ssh-keygen -t ed25519
-   cat ~/.ssh/id_ed25519.pub
-   ```
+</details>
 
-3. Notiere die IPv4-Adresse. Sie sieht aus wie `203.0.113.10`.
-4. Melde dich an:
+<details>
+<summary>Mein Anbieter nennt ein anderes Konto als root</summary>
 
-   ```bash
-   ssh root@203.0.113.10
-   ```
+Nimm diesen Namen, etwa `ubuntu@203.0.113.10`, und tippe nach dem Anmelden `sudo -i`.
 
-   Beim ersten Mal fragt dein Computer auf Englisch, ob er dem Server vertrauen soll: Tippe `yes` und drücke Enter. Fragt er nach einem Passwort, nimm das aus der Mail deines Anbieters. Beim Tippen oder Einfügen siehst du nichts. Das ist normal, drücke einfach Enter.
-
-Du siehst eine Zeile wie `root@server:~#`. Was du ab jetzt tippst, läuft auf dem Server. Mit `exit` gehst du wieder hinaus.
-
-`root` ist das Hauptkonto des Servers. Nennt die Mail deines Anbieters ein anderes, etwa `ubuntu`? Nimm diesen Namen und tippe nach dem Anmelden `sudo -i`.
-
-> [!NOTE]
-> Im Kundenkonto deines Anbieters fehlen Firewall und Netzwerk? Manche haben dafür eine eigene Verwaltung nur für den Server. Ihre Adresse steht in der Mail, die mit dem Server kam.
+</details>
 
 ## Ports öffnen
 
-Eine Firewall vor dem Server entscheidet, wer durchkommt. Du findest sie beim Anbieter auf der Seite des Servers, als **Firewall**, **Sicherheitsgruppe** oder **Richtlinien**. Gibt es dort keine? Dann ist schon alles offen, und du kannst weitermachen.
+<!-- picture: ports -->
 
-Eingehend, von überall (IPv4 und IPv6):
+Öffne beim Anbieter die Firewall deines Servers (auch **Sicherheitsgruppe** oder **Richtlinien** genannt). Es gibt keine? Dann ist alles offen, und du bist fertig.
 
-| Protokoll | Port | Wofür |
+Lass das herein, von überall, IPv4 und IPv6:
+
+| Wofür | Protokoll | Port |
 |---|---|---|
-| TCP | 80, 443 | Alle Seiten und die Zertifikate |
-| TCP und UDP | 3478 | Anrufe |
-| UDP | 49152-49407 | Anrufe |
-| UDP | 41478 | Eure Geräte im Firmennetz |
-| TCP | 25, 465, 993 | Mail, nur mit eigenen Postfächern |
-
-Eingehend, für dich selbst:
-
-| Protokoll | Port | Wofür |
-|---|---|---|
-| TCP | 22 | SSH, dein Weg auf den Server |
+| Seiten und Apps | TCP | 80, 443 |
+| Auf dem Server anmelden | TCP | 22 |
+| Anrufe | TCP und UDP | 3478 |
+| Anrufe | UDP | 49152-49407 |
+| Firmennetz für eure Geräte | UDP | 41478 |
+| Mail, nur mit eigenen Postfächern | TCP | 25, 465, 993 |
 
 Ausgehend bleibt alles offen. Öffne 6443 und 51820 nie zum Internet.
 
-Lass Port 22 für alle offen, wenn du unsicher bist, und nimm einen Schlüssel oder ein langes Passwort. Hat dein Internetanschluss eine feste Adresse, kannst du ihn nur für diese öffnen. Bei einer wechselnden sperrst du dich damit aus. Auch ein eigener Server mit fester Adresse kann der Weg hinein sein: `ssh -J root@198.51.100.7 root@203.0.113.10`.
+<details>
+<summary>Ich finde die Firewall nicht</summary>
 
-> [!NOTE]
-> Manche Firewalls verwerfen die Antworten auf UDP-Anfragen (oft „stateless“ genannt). Du merkst es, wenn `getent hosts ubuntu.com` auf dem Server nichts anzeigt. Lege dort zwei weitere Regeln für eingehendes UDP an: eine mit **Quellport** 53 (DNS), eine mit **Quellport** 123 (Uhrzeit), beide zu jedem Zielport. Ohne sie findet der Server keinen anderen Server beim Namen, und die Installation bleibt stehen.
+Manche Anbieter haben für Firewall und Netzwerk eine eigene Verwaltung nur für den Server, getrennt vom Kundenkonto. Ihre Adresse steht in der Mail, die mit dem Server kam.
 
-Apps mit eigenen Ports, etwa große Videokonferenzen oder ein Spieleserver, zeigen sie nach der Installation auf ihrer Seite.
+</details>
 
-## Weiter
+<details>
+<summary>Darf ich Port 22 für andere schließen?</summary>
 
-[Domain verbinden](domain.md).
+Nur wenn dein Internetanschluss eine feste Adresse hat: Dann öffne ihn nur für diese. Bei einer wechselnden sperrst du dich aus. Unsicher? Lass ihn offen und nimm einen Schlüssel oder ein langes Passwort.
+
+Auch ein eigener Server mit fester Adresse kann der Weg hinein sein: `ssh -J root@198.51.100.7 root@203.0.113.10`.
+
+</details>
+
+<details>
+<summary>Der Server findet keinen anderen Server beim Namen</summary>
+
+`getent hosts ubuntu.com` zeigt auf dem Server nichts an? Dann verwirft die Firewall die Antworten auf UDP-Anfragen (sie ist „stateless“). Lege zwei Regeln für eingehendes UDP an, beide zu jedem Zielport: eine mit **Quellport** 53 (DNS), eine mit **Quellport** 123 (Uhrzeit).
+
+</details>
