@@ -98,7 +98,7 @@
       <li class={x.at} style:--j={i}>
         <span class="st" data-at={x.v} aria-hidden="true">{#if x.at === "on"}<AppIcon title={s.title} mark={s.mark} state={running ? "upd" : s.paused ? "sleep" : ""} size={44} />{:else}<i></i>{/if}</span>
         <b title={x.v}>{x.v}</b><small>{x.note}</small>
-        {#if x.at === "next" && s.admin && s.newer && !s.updating && !s.paused}<button class="b p" onclick={() => s.change({ version: s.newer }, `version ${s.newer} from the catalog, from the console`)}>Update now</button>
+        {#if x.at === "next" && s.admin && s.newer && !s.updating && !s.paused}<button class="b" onclick={() => s.change({ version: s.newer }, `version ${s.newer} from the catalog, from the console`)}>Update now</button>
         {:else if x.at === "on" && last?.phase === "Succeeded" && versionOf(last) === x.v}
           {#if s.admin && undoable(last) && !goesBack(last)}<button class="b" onclick={() => s.undo(last!)}><Icon name="undo" size={13} />Undo</button>{:else}<a class="lk" href="/changes/{encodeURIComponent(last.name)}">What changed ›</a>{/if}
         {/if}

@@ -10,9 +10,6 @@ ${part(n.memoryUsed, n.memory)} of ${big(n.memory)}
 ${part(n.diskUsed, n.disk)} of ${big(n.disk)}
   ${part(n.diskUsed, n.disk)} von ${big(n.disk)}
 
-does not answer
-  antwortet nicht
-
 trusted with sensitive data
   für sensible Daten freigegeben
 
@@ -21,6 +18,9 @@ failed
 
 gone
   verloren
+
+does not answer
+  antwortet nicht
 
 leaving
   wird geleert
@@ -55,11 +55,5 @@ Only the cell itself
 Free for new apps
   Frei für neue Apps
 
-What if one fails?
-  Was, wenn einer ausfällt?
-
-Let a machine fail, to see what happens
-  Einen Server ausfallen lassen, um zu sehen, was passiert
-
-Nothing new starts while it is away.
-  Solange er weg ist, startet nichts Neues.
+Free up memory
+  Arbeitsspeicher freimachen

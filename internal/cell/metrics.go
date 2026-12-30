@@ -206,7 +206,24 @@ func RecordUnusedImages(ctx context.Context, base string, nodes []corev1.Node, p
 // DiskImages is what UnusedImages last counted on each machine, by machine;
 // empty where nobody counted within ten minutes.
 func DiskImages(ctx context.Context, query func(ctx context.Context, promql string) ([]Series, error)) (map[string]int64, error) {
-	list, err := query(ctx, "max by (node) (last_over_time("+unusedImages+"[10m]))")
+	return byNode(ctx, query, "max by (node) (last_over_time("+unusedImages+"[10m]))")
+}
+
+// diskKept asks for how many bytes of each machine's disk its file system keeps
+// for the system alone, a twentieth by default on ext4 (E-1826). The collector
+// says it of the disk it writes to; where another one holds the most, that says
+// nothing of it.
+const diskKept = "max by (node) (last_over_time(cell_disk_kept_bytes[10m]) and on (node, device) topk by (node) (1, " + FilesystemUsed + "))"
+
+// DiskKept is how many bytes of what Longhorn and the kubelet call free on each
+// machine's disk no program may use, by machine; a machine nobody measured is
+// left out.
+func DiskKept(ctx context.Context, query func(ctx context.Context, promql string) ([]Series, error)) (map[string]int64, error) {
+	return byNode(ctx, query, diskKept)
+}
+
+func byNode(ctx context.Context, query func(ctx context.Context, promql string) ([]Series, error), promql string) (map[string]int64, error) {
+	list, err := query(ctx, promql)
 	out := map[string]int64{}
 	for _, s := range list {
 		if _, v, ok := Sample(s.Value); ok {

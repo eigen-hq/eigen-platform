@@ -433,7 +433,7 @@ func (s *Server) machineUse(ctx context.Context) machineUse {
 		}
 	})
 	wg.Go(func() { u.growth, u.images = s.diskGrowth(ctx) })
-	wg.Go(func() { u.disks, _ = s.disks(ctx) })
+	wg.Go(func() { u.disks, _ = s.usableDisks(ctx) })
 	wg.Go(func() {
 		st, err := health.Load(ctx, s.Kube, time.Now())
 		if err != nil {
@@ -448,14 +448,16 @@ func (s *Server) machineUse(ctx context.Context) machineUse {
 	return u
 }
 
+// instant asks the metrics store for what is now.
+func (s *Server) instant(ctx context.Context, promql string) ([]cell.Series, error) {
+	return s.query(ctx, "/api/v1/query", url.Values{"query": {promql}})
+}
+
 // diskGrowth is how many bytes a day each machine's disk grows (E-266), and
 // how many the images take there that nothing uses.
 func (s *Server) diskGrowth(ctx context.Context) (map[string]float64, map[string]int64) {
-	query := func(ctx context.Context, q string) ([]cell.Series, error) {
-		return s.query(ctx, "/api/v1/query", url.Values{"query": {q}})
-	}
-	growth, err := cell.DiskGrowth(ctx, query)
-	images, imagesErr := cell.DiskImages(ctx, query)
+	growth, err := cell.DiskGrowth(ctx, s.instant)
+	images, imagesErr := cell.DiskImages(ctx, s.instant)
 	if err := errors.Join(err, imagesErr); err != nil {
 		s.log().Warn("no disk growth from the metrics store", "error", err)
 	}

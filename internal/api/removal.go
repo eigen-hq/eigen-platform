@@ -80,6 +80,24 @@ func (s *Server) disks(ctx context.Context) (map[string]disk, bool) {
 	return out, true
 }
 
+// usableDisks are the disks with only what programs may still write as free:
+// what a file system keeps for the system alone counts as used (E-1826).
+func (s *Server) usableDisks(ctx context.Context) (map[string]disk, bool) {
+	disks, ok := s.disks(ctx)
+	if !ok {
+		return nil, false
+	}
+	kept, err := cell.DiskKept(ctx, s.instant)
+	if err != nil {
+		s.log().Warn("no reserve of the disks from the metrics store", "error", err)
+	}
+	for name, d := range disks {
+		d.Free = max(0, d.Free-kept[name])
+		disks[name] = d
+	}
+	return disks, true
+}
+
 // planRemoval works out what removing machine name does. The cell refuses
 // its server, a machine that is not ready (an admin declares it gone
 // instead, E-229), and one whose apps or volumes have nowhere to go: an

@@ -2686,7 +2686,7 @@ export function cell(now: number, domain: string): Cell {
     knowledgeSearch: { by: "", with: "cell", since: 0 },
     actions: [
       // What broke, as the cell noticed it (E-1038): without an end while it lasts.
-      { id: "52", actorKind: "operator", actor: "cell-operator", action: "noticeOutage", targets: ["node/m3"], task: "diagnose-cell-1764756000", detail: "Machine m3 does not answer as it should.", startedAt: at(14 * MIN) },
+      { id: "52", actorKind: "operator", actor: "cell-operator", action: "noticeOutage", targets: ["node/m4"], task: "diagnose-cell-1764756000", detail: "Machine m4 does not answer as it should.", startedAt: at(2 * HOUR) },
       { id: "51", actorKind: "operator", actor: "cell-operator", action: "noticeAttack", targets: ["app/habits"], task: "habits-reverse-shell-6b0d2f1a-1797041520", detail: "Habits handed a command line to a connection. The cell disconnected the app: it reaches nothing, and nobody reaches it.", startedAt: at(47 * MIN) },
       { id: "50", actorKind: "operator", actor: "cell-operator", action: "noticeProblem", targets: ["app/bookstack"], task: "bookstack-diagnose-9b33d1e0", detail: "BookStack restarts again and again.", outcome: "succeeded", startedAt: at(7 * HOUR), endedAt: at(5 * HOUR) },
       // A change made in the identity's own console, imported and mailed (E-264).

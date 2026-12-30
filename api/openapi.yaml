@@ -18585,7 +18585,7 @@ components:
         disk: {type: integer, x-unit: bytes, format: int64, description: "Bytes: Longhorn's disks where there are, else the machine's."}
         cpuUsed: {type: number, description: Cores in use; absent without a measurement.}
         memoryUsed: {type: integer, x-unit: bytes, format: int64, description: Bytes in use; absent without a measurement.}
-        diskUsed: {type: integer, x-unit: bytes, format: int64, description: Bytes of `disk` in use; absent without Longhorn.}
+        diskUsed: {type: integer, x-unit: bytes, format: int64, description: "Bytes of `disk` that apps cannot use any more, what the file system keeps for the system included: the rest is really free (E-1826). Absent without Longhorn."}
         diskGrowth: {type: integer, x-unit: bytes, format: int64, description: "Bytes a day the machine's fullest filesystem grew without the images nothing uses, the lowest of the last 6 hours, the last 24 hours and a usual day of the last week, the middle one of the seven (negative: it shrank); without the usual day where the disk would be full within 2 days as it goes now; absent before 12 hours of history (E-266, E-1253)."}
         diskImages: {type: integer, x-unit: bytes, format: int64, description: "About how many bytes of `diskUsed` images take that no app uses; the machine removes them by itself, so they say nothing of when the disk is full. Absent when there are none."}
         diskShort: {type: boolean, description: "Somebody has to make room on its disk: 85 % of it is in use, or it is full within two weeks at its pace. The warning `disk/<machine>` of the health checks says the same; getStorage says what can go (E-1472)."}

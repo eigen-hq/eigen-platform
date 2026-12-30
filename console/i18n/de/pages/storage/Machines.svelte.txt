@@ -28,6 +28,9 @@ It is being set up
 ${plan?.name ?? "Your host"} has the order
   ${plan?.name ?? "Dein Hosting"} hat die Bestellung
 
+The memory of ${machineName(name)} is nearly full. Move one of its apps to ${machineName(roomy.name)}, the one that helps most and is missed least while it moves.
+  Der Arbeitsspeicher von ${machineName(name)} ist fast voll. Zieh eine der Apps auf ${machineName(roomy.name)} um: die, die am meisten bringt und beim Umzug am wenigsten fehlt.
+
 ${machineName(away.name)} stopped answering ${ago(away.since)}.
   ${machineName(away.name)} antwortet nicht mehr, zuletzt ${ago(away.since)}.
 

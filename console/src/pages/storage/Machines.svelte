@@ -42,11 +42,12 @@
   import BudgetSheet from "./BudgetSheet.svelte";
   import Extras from "./Extras.svelte";
   import MachineRoom from "./MachineRoom.svelte";
+  import WhatIf from "./WhatIf.svelte";
   import MachineSheet from "./MachineSheet.svelte";
   import { roomOn } from "./disks";
   import { busy, canDeclare, diskShort, head, load as loadOf, pct } from "./machines";
   import Fence from "../../ds/page/Fence.svelte";
-  import { phone } from "../../ds/phone.svelte";
+  import { beside, phone } from "../../ds/phone.svelte";
 
   type S = components["schemas"];
   type Node = S["Node"];
@@ -161,6 +162,12 @@
   const show = (name = "") => onnavigate(name ? itemPath("/machines", name) : "/machines");
   const m = $derived(d?.nodes.find((n) => n.name === open));
 
+  let failing = $state("");
+  // A machine whose memory is nearly full, and who has room for some of it: the way out stands right there.
+  const roomy = $derived((d?.nodes ?? []).filter((n) => n.ready && !n.leaving && n.memoryUsed !== undefined && n.memoryUsed / n.memory < 0.75).toSorted((a, b) => b.memory - b.memoryUsed! - (a.memory - a.memoryUsed!))[0]);
+
+  const easing = $derived(admin && ask.can && roomy ? (name: string) => ask.open(`The memory of ${machineName(name)} is nearly full. Move one of its apps to ${machineName(roomy.name)}, the one that helps most and is missed least while it moves.`, "Machines", true) : undefined);
+
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
     if (!d || !admin) return [];
     const away = d.nodes.find((n) => canDeclare(n));
@@ -191,6 +198,11 @@
   {/if}
 {/snippet}
 
+{#snippet ways()}{#if d}
+  {#if admin}<section class="dsec wide"><Fence><div class="slots">{@render one()}</div></Fence></section>{/if}
+  {#if d.nodes.length > 1 && d.nodes.some((n) => n.ready)}<section class="dsec wide"><Fence><WhatIf nodes={d.nodes} apps={d.apps} cap={d.cap} bind:failing /></Fence></section>{/if}
+{/if}{/snippet}
+
 {#snippet extras()}{#if d}<Extras all={d.extras} {admin} {more} onload={() => load()} />{/if}{/snippet}
 
 {#if failed && !d}
@@ -203,7 +215,7 @@
   </Head>
   {#if failed}<Unread what="your machines" error={failed} stale onretry={() => load()} />{/if}
 
-  <Front>
+  <Front row={560}>
     {#snippet side()}
       <Offers {offers} about="Machines" />
     {/snippet}
@@ -217,10 +229,12 @@
         ] : []}
         suggest={["Is there room for more apps?", "Which machine can go?"]}
       />
+      {#if beside.current}{@render ways()}{/if}
     {/snippet}
     <section class="dsec wide"><Fence>
-      <MachineRoom nodes={d.nodes} apps={d.apps} cap={d.cap} filling={disks?.short ? (disks.machine ? [disks.machine.name] : d.nodes.length === 1 ? [d.nodes[0]!.name] : []) : []} onopen={show} add={admin ? one : undefined} />
+      <MachineRoom nodes={d.nodes} apps={d.apps} filling={disks?.short ? (disks.machine ? [disks.machine.name] : d.nodes.length === 1 ? [d.nodes[0]!.name] : []) : []} {failing} onopen={show} onease={easing} />
     </Fence></section>
+    {#if !beside.current}{@render ways()}{/if}
   </Front>
   <div class="dgrid">
 
@@ -307,30 +321,32 @@
     color: var(--link);
   }
   /* The free place beside the others. */
+  .slots {
+    display: grid;
+    gap: var(--s2);
+  }
   .slot {
     display: grid;
-    align-content: center;
-    justify-items: start;
-    gap: 4px;
-    min-height: 120px;
-    padding: var(--s4);
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 12px;
+    margin: calc(-1 * var(--s2));
+    padding: var(--s2);
     border: 0;
-    border-radius: var(--r-lg);
-    background: color-mix(in oklch, var(--ink) 3%, transparent);
+    border-radius: var(--r-md);
+    background: none;
     color: inherit;
     font: inherit;
     text-align: left;
     text-decoration: none;
-    cursor: pointer;
-    transition: background var(--d1) var(--ease);
   }
   .slot:hover {
     background: var(--tint-ink);
   }
   .slot .mt {
+    grid-row: 1 / 3;
     width: 32px;
     height: 32px;
-    margin-bottom: 8px;
   }
   .slot b {
     font-size: var(--t-body);

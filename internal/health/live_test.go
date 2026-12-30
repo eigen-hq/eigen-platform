@@ -57,6 +57,14 @@ func TestLiveDiskGrowth(t *testing.T) {
 				fmt.Fprintf(&b, "container_fs_usage_bytes{id=\"/\",device=%q,node=%q} %d %d\n", d.device, name, int64(d.used*gib), ms)
 				fmt.Fprintf(&b, "container_fs_limit_bytes{id=\"/\",device=%q,node=%q} %d %d\n", d.device, name, int64(d.size*gib), ms)
 			}
+			// The file system keeps 3.75 GiB for the system alone; a collector
+			// that writes to another disk says nothing of this one (E-1826).
+			switch name {
+			case "quiet, and today a burst":
+				fmt.Fprintf(&b, "cell_disk_kept_bytes{device=\"/dev/sda1\",node=%q} %d %d\n", name, int64(3.75*gib), ms)
+			case "3 GiB a day for five days":
+				fmt.Fprintf(&b, "cell_disk_kept_bytes{device=\"/dev/sdb1\",node=%q} %d %d\n", name, int64(3.75*gib), ms)
+			}
 			if strings.Contains(name, "images") {
 				fmt.Fprintf(&b, "cell_disk_unused_images_bytes{node=%q} %d %d\n", name, int64(14*gib), ms)
 			}
@@ -68,6 +76,10 @@ func TestLiveDiskGrowth(t *testing.T) {
 			t.Fatalf("%s: %v %v", step.path, res, err)
 		}
 		_ = res.Body.Close()
+	}
+	kept, err := cell.DiskKept(t.Context(), StoreQuery(base))
+	if err != nil || len(kept) != 1 || kept["quiet, and today a burst"]>>20 != 3840 {
+		t.Errorf("what is kept for the system: %v %v", kept, err)
 	}
 	growth, err := cell.DiskGrowth(t.Context(), StoreQuery(base))
 	if err != nil || len(growth) != len(courses) {

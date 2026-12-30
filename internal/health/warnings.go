@@ -475,8 +475,8 @@ func DiskFinding(machine string) string { return "disk/" + machine }
 // Longhorn's own view of its disks, and says what takes the space. Images are the kubelet's packed
 // sizes, so the rest holds their unpacked layers too. unused is what images
 // take that nothing uses: the machine removes them before the line, so the
-// forecast leaves them out (E-104).
-func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, growth map[string]float64, unused map[string]int64) []Result {
+// forecast leaves them out (E-104). kept is what no program may use (E-1826).
+func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, growth map[string]float64, unused, kept map[string]int64) []Result {
 	list := &unstructured.UnstructuredList{}
 	list.SetGroupVersionKind(schema.GroupVersionKind{Group: "longhorn.io", Version: "v1beta2", Kind: "NodeList"})
 	if err := rd.List(ctx, list, client.InNamespace("longhorn-system")); err != nil {
@@ -491,6 +491,7 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 			size += number(m["storageMaximum"])
 			free += number(m["storageAvailable"])
 		}
+		free = max(0, free-kept[n.GetName()])
 		used := size - free
 		if size <= 0 {
 			continue
@@ -678,6 +679,18 @@ func diskImages(ctx context.Context, metrics Query) map[string]int64 {
 		return nil
 	}
 	m, err := cell.DiskImages(ctx, metrics)
+	if err != nil {
+		return nil
+	}
+	return m
+}
+
+// diskKept is what each machine's file system keeps for the system alone.
+func diskKept(ctx context.Context, metrics Query) map[string]int64 {
+	if metrics == nil {
+		return nil
+	}
+	m, err := cell.DiskKept(ctx, metrics)
 	if err != nil {
 		return nil
 	}

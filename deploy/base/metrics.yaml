@@ -83,6 +83,15 @@ data:
             regex: container_fs_(usage|limit)_bytes;/;/dev/.+
           - action: labeldrop
             regex: container|image|name|namespace|pod
+      # What the machine's file system keeps for the system alone (E-1826):
+      # the container disk below tells it.
+      - job_name: disk-kept
+        scrape_interval: 60s
+        metrics_path: /disk
+        static_configs:
+          - targets: ["127.0.0.1:9101"]
+            labels:
+              node: "%{NODE_NAME}"
       # How full each volume is (E-942): only the kubelet of the machine that
       # has it mounted knows. k3s answers this path with the figures of all its
       # parts, 15 MB on the test cell, so it is asked rarely and only these
@@ -188,6 +197,37 @@ spec:
             runAsNonRoot: true
             runAsUser: 65534
             capabilities: {drop: [ALL]}
+        # A file system keeps a part of the disk for the system alone, which
+        # the kubelet and Longhorn count as free (E-1826). df knows it, and
+        # the queue lies on the machine's disk.
+        - name: disk
+          image: busybox:${BUSYBOX_VERSION}
+          command:
+            - sh
+            - -c
+            - |
+              trap 'exit 0' TERM
+              httpd -p 127.0.0.1:9101 -h /figures
+              while :; do
+                df -Pk /queue | awk 'NR == 2 && $2 >= $3 + $4 {printf "cell_disk_kept_bytes{device=\"%s\"} %.0f\n", $1, ($2 - $3 - $4) * 1024}' >/figures/new
+                mv /figures/new /figures/disk
+                sleep 60 & wait $!
+              done
+          volumeMounts:
+            - name: queue
+              mountPath: /queue
+              readOnly: true
+            - name: figures
+              mountPath: /figures
+          resources:
+            requests: {cpu: 1m, memory: 4Mi}
+            limits: {memory: 16Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65534
+            capabilities: {drop: [ALL]}
       volumes:
         - name: config
           configMap:
@@ -203,6 +243,8 @@ spec:
         - name: queue
           emptyDir:
             sizeLimit: 1Gi
+        - name: figures
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
