@@ -98,12 +98,12 @@ try {
     if (!jobs.some((j) => j.lang === lang && !!j.fresh === fresh)) continue;
     const at = new URL(origin(lang, fresh));
     // detached: a group of its own, so that npx takes vite along when it ends.
-    servers[at.port] = spawn("npx", ["vite", "--mode", "mock", "--port", at.port, "--strictPort", "--logLevel", "error"], {
+    servers[at.port] = spawn("npx", ["vite", "--mode", "mock", "--port", at.port, "--strictPort", "--host", "127.0.0.1", "--logLevel", "error"], {
       cwd: consoleDir, detached: true, stdio: "ignore", env: { ...process.env, CELL_LANG: lang, __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: at.hostname, ...(fresh && { MOCK_NEW: "1" }) },
     });
     let up = false;
     for (let i = 0; i < 60 && !up; i++) {
-      up = await fetch(`http://localhost:${at.port}/`).then((r) => r.ok, () => false);
+      up = await fetch(`http://127.0.0.1:${at.port}/`).then((r) => r.ok, () => false);
       if (!up) await new Promise((r) => setTimeout(r, 1000));
     }
     if (!up) throw new Error(`the console's mock did not start in ${lang}`);
