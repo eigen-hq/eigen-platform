@@ -1560,21 +1560,25 @@ spec:
                     return False, 0
                 today = f"{datetime.now():%Y-%m-%d}"
                 if was.get("day") != today:
-                    was = {"day": today, "wakes": 0, "asks": 0, "seen": was.get("seen", {}), "came": was.get("came", [])}
+                    was = {"day": today, "wakes": 0, "asks": 0, "seen": was.get("seen", {}), "came": was.get("came", []), "open": was.get("open", {}), "took": was.get("took")}
                 # A mail that came stays open until it is found or its time is over,
                 # whatever else happens meanwhile (E-1666).
+                if was.get("open", {}).get("until", 0) < time.time():
+                    was["open"] = {}
                 if told:
-                    was["open"] = {"at": time.time(), "until": time.time() + OPEN}
+                    was["open"] = {"at": time.time(), **was["open"], "until": time.time() + OPEN}
                     keep(WATCH, was)
                 # The brief tells of the night: what comes before it only counts as seen.
                 brief = next((j for j in jobs if j.get("name") == "Morning brief" and j.get("enabled", True) and j.get("state") != "paused"), None)
                 if live_executions([j["id"] for j in jobs if j is brief or j.get("name") == "Welcome"]):
+                    if brief and live_executions([brief["id"]]):
+                        keep(WATCH, {**was, "open": {}})  # it reads the mail itself
                     return False, 3 * SETTLES
                 comes = brief and brief.get("next_run_at")
                 later = bool(comes) and datetime.fromisoformat(comes).astimezone().date() == datetime.now().date()
-                if later or was.get("open", {}).get("until", 0) < time.time():
-                    was.pop("open", None)
-                mail = was.get("open")
+                if later:
+                    was["open"] = {}
+                mail = was["open"]
                 news, seen = [], {}
                 for key, (name, args, read) in reads().items():
                     key = " ".join(key)
@@ -1591,24 +1595,33 @@ spec:
                         before = was["seen"].get(key, {})
                         where = args.get("app") or name.removeprefix("mcp__cell__")
                         news += [f"{where}: {text}" + (f" (before: {before[id][1]})" if id in before else "") for id, (mark, text) in seen[key].items() if before.get(id, [""])[0] != mark and mark not in read.get(id, ())]
-                found = bool(news)
+                found, worth = False, []
                 if news and was["asks"] < ASKS:
                     was["asks"] += 1
+                    if mail:
+                        mail["asks"] = mail.get("asks", 0) + 1
                     # Fails it, the same news are there with the next look.
-                    worth, unseen = judged(news[:25], theirs, bool(mail))
-                    was["came"] = (was["came"] + worth)[-12:]
+                    keep(WATCH, {**kept(WATCH, {}), "asks": was["asks"], "open": mail})
+                    # A mailbox that was missing may bring all its old mails at once.
+                    worth, unseen = judged(news[:100 if mail else 25], theirs, bool(mail))
                     # What the calls are named says nothing: a list of mailboxes is no mail (E-1661).
                     found = not unseen
+                if kept(WATCH, {}).get("took") != was.get("took"):
+                    # A run began while it looked and took along what stood here.
+                    was.update(came=[], due=[], starts=0, took=kept(WATCH, {}).get("took"))
+                was["came"] = (was["came"] + worth)[-12:]
                 blind = False
-                if mail and found:
-                    was.pop("open")
+                if mail and (found or mail.get("asks", 0) > 5):
+                    # Not found among six times of news: from here on as without it.
+                    was["open"] = {}
                     # What it started for since then was something else.
-                    if was.get("woke", 0) > mail["at"]:
+                    if found and was.get("woke", 0) > mail["at"]:
                         was.pop("woke")
                 elif mail:
                     # An app may need a minute. Where the next look does not find it
-                    # either, its jobs may never read there, and it looks itself, once.
-                    blind = bool(mail.get("looked")) and not mail.get("tried") and not was["came"] and was.get("blind", 0) < 2
+                    # either, its jobs may never read there, and it looks itself, once,
+                    # where it did not start since anyway.
+                    blind = bool(mail.get("looked")) and not mail.get("tried") and not was["came"] and was.get("blind", 0) < 2 and was.get("woke", 0) < mail["at"]
                     mail["looked"] = True
                 if blind:
                     mail["tried"], was["blind"] = True, was.get("blind", 0) + 1
@@ -1648,7 +1661,7 @@ spec:
                 if not was.get("came") and not was.get("due"):
                     return ""
                 due = "".join(f"\n\n[{x}]" for x in was.get("due", []))
-                keep(WATCH, {**was, "came": [], "due": [], "starts": 0})
+                keep(WATCH, {**was, "came": [], "due": [], "starts": 0, "took": time.time()})
                 if not was.get("came"):
                     return due
                 return due + "\n\n[This just came in the apps of your person, and it is why you start now; the rest waits for your next look:\n" + "\n".join(was["came"]) + "]"

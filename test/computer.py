@@ -427,8 +427,8 @@ def alone(*_):
     return [
         ("it comes back to what it took on", "within a year" in vague and "needs then" in past and "ask Weber whether the offer fits" in back, (vague, past, back[-1500:])),
         ("mail starts it on the first day too", "Mail came for your person" in blind and state.get("blind") == 1 and "woke" not in state, (blind, state)),
-        ("a mail stays open while its mailbox is missing and something else starts it", other < 80 and "open" in still and "woke" in still, (other, still)),
-        ("and starts it as soon as it shows", late < 80 and "open" not in after and after.get("wakes") == 3, (late, after, boxes)),
+        ("a mail stays open while its mailbox is missing and something else starts it", other < 80 and still.get("open") and "woke" in still, (other, still)),
+        ("and starts it as soon as it shows", late < 80 and not after.get("open") and after.get("wakes") == 3, (late, after, boxes)),
         ("the first look finds what led to it, and nothing it read before", len(first) == 1 and "First" in first[0] and "Hello" not in first[0], first),
         ("a mail they only read is no news", read == [], read),
         ("news not worth it starts nothing", len(Model.news) >= 1 and "Sale" in Model.news[0] and "just came" not in idle, (Model.news, idle)),
