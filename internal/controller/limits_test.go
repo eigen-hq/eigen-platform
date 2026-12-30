@@ -160,6 +160,9 @@ func TestBackupStopsAtTimeLimit(t *testing.T) {
 		if b.Status.Phase != cellv1.RunFailed || b.Status.Message != want {
 			t.Errorf("backup %s: %q\nwant %q", b.Status.Phase, b.Status.Message, want)
 		}
+		if err := c.Get(ctx, client.ObjectKey{Namespace: "app-quill", Name: jobName("backup", b.Name)}, &batchv1.Job{}); err != nil {
+			t.Errorf("the job of a backup that failed is gone, and with it what it said: %v", err)
+		}
 		var a cellv1.App
 		if err := c.Get(ctx, client.ObjectKey{Name: "quill"}, &a); err != nil || a.Annotations[lockKey] != "" {
 			t.Errorf("the app stays held: %q %v", a.Annotations[lockKey], err)

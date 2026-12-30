@@ -84,7 +84,7 @@ func TestVulnScanFailureNarrows(t *testing.T) {
 	if len(tags) != 1 || tags[0] != good {
 		t.Fatalf("after a failure of two, the scan takes %v", tags)
 	}
-	stored[good] = &vulns.Report{Database: db, Scanned: now}
+	stored[good] = &vulns.Report{Database: db, Scanned: now, Found: []vulns.Find{{ID: "CVE-2026-1", Severity: "high", Package: "x", Installed: "1"}}}
 	end(job, true)
 	job, tags = scan()
 	if len(tags) != 1 || tags[0] != bad {
@@ -98,6 +98,25 @@ func TestVulnScanFailureNarrows(t *testing.T) {
 	var a cellv1.App
 	if err := c.Get(ctx, client.ObjectKey{Name: "big"}, &a); err != nil || a.Status.Vulnerabilities == nil || len(a.Status.Vulnerabilities.Images) != 2 {
 		t.Fatalf("the app's check: %v %+v", err, a.Status.Vulnerabilities)
+	}
+	// Between two passes it holds no holes and nothing of an image that is
+	// gone; what is written again is as complete as the first time.
+	for hex, r := range v.reports {
+		if r.Found != nil {
+			t.Errorf("after a pass it holds the holes of %s", hex)
+		}
+	}
+	clear(v.checked)
+	again := a
+	if _, tags = scan(); tags != nil || c.Get(ctx, client.ObjectKey{Name: "big"}, &again) != nil || len(v.checked) != 1 || again.Status.Vulnerabilities.Counts.High != 1 || a.Status.Vulnerabilities.Counts.High != 1 {
+		t.Errorf("written again: %+v, first %+v, scans %v", again.Status.Vulnerabilities, a.Status.Vulnerabilities, tags)
+	}
+	pod.Status.ContainerStatuses = pod.Status.ContainerStatuses[1:]
+	if err := c.Status().Update(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
+	if scan(); v.reports[good] != nil || v.reports[bad] == nil {
+		t.Errorf("with one image gone it holds %v", v.reports)
 	}
 	for _, img := range a.Status.Vulnerabilities.Images {
 		if failed := strings.Contains(img.Image, bad); failed != strings.Contains(img.Unread, "the scan of this image failed") {

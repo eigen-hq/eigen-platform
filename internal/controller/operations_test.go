@@ -64,6 +64,7 @@ func completeJob(t *testing.T, ns, prefix, message string) *batchv1.Job {
 	if err := k8s.Create(ctx, pod); err != nil {
 		t.Fatal(err)
 	}
+	pod.Status.Phase = corev1.PodSucceeded
 	pod.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "restic",
 		State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 0, Message: message}}}}
 	if err := k8s.Status().Update(ctx, pod); err != nil {
@@ -244,15 +245,22 @@ func TestScheduledBackup(t *testing.T) {
 		}
 		return fmt.Errorf("no scheduled backup")
 	})
-	done := completeBackup(t, "app-ledger", b.Name, "20261119T030000", "snap-1")
+	var job batchv1.Job
+	copies := client.ObjectKey{Namespace: "app-ledger", Name: jobName("backup", b.Name)}
+	completeDatabaseBackup(t, "app-ledger", b.Name, "20261119T030000")
+	eventually(t, func() error { return k8s.Get(ctx, copies, &job) })
+	done := completeBackup(t, "app-ledger", b.Name, "", "snap-1")
 	if done.Status.Database == nil || done.Status.Database.BackupID != "20261119T030000" || done.Status.VolumesSnapshot != "snap-1" {
 		t.Errorf("backup status %+v", done.Status)
 	}
+	// Its record says it all, so nothing of the job stays (E-1782).
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, copies, &batchv1.Job{}); !apierrors.IsNotFound(err) {
+			return fmt.Errorf("the job of a complete backup stays: %v", err)
+		}
+		return nil
+	})
 
-	var job batchv1.Job
-	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-ledger", Name: jobName("backup", b.Name)}, &job); err != nil {
-		t.Fatal(err)
-	}
 	c := job.Spec.Template.Spec.Containers[0]
 	env := map[string]string{}
 	for _, e := range c.Env {
