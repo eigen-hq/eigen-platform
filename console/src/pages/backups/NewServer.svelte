@@ -11,6 +11,7 @@
   import type { Mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
   import Along from "./Along.svelte";
+  import { provider } from "../../shell/provider.svelte";
   import { takeSheet } from "../../lib/emergency";
   import { clock24, fieldTime, whenAt } from "../../lib/time";
   import { personName } from "../../lib/who";
@@ -114,7 +115,7 @@
     {#each plan.steps as s, i (s.id)}
       <Step n={i + 1} title={s.title} note={s.says} state={isDone(s) ? "done" : s.id === open ? "now" : "later"} always onopen={s.id === open ? undefined : () => (picked = s.id)}>
         {#if s.id === "target" && ontarget}<div class="acts"><button class="b p" onclick={ontarget}>Choose a place</button></div>
-        {:else if s.id === "server"}<div class="acts"><button class="b p" onclick={() => ((have = true), (picked = ""))}>The server is there</button></div>
+        {:else if s.id === "server"}<div class="acts"><button class="b p" onclick={() => ((have = true), (picked = ""))}>The server is there</button><button class="b" onclick={() => provider.open("ports")}>Which ports?</button></div>
         {:else if s.id === "sheet"}
           <div class="acts"><button class="b" class:p={s.state === "next"} disabled={!!busy} onclick={getSheet}>{busy === "sheet" ? "One moment …" : s.state === "done" ? "Download again" : "Download the page"}</button></div>
           {#if saved}<Notice>Saved. Open it once, to know where it is.</Notice><div class="acts told"><button class="b p" onclick={() => (picked = "")}>Next</button></div>{/if}

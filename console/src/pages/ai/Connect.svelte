@@ -5,8 +5,6 @@
   import { setContext } from "svelte";
   import { api, applied } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { fetched } from "../../lib/fetching";
-  import { AI_SERVICES, ANTHROPIC } from "../../lib/keyhelp";
   import { ask } from "../../shell/ask.svelte";
   import { setup } from "../../shell/setup.svelte";
   import DutySteps from "./DutySteps.svelte";
@@ -21,7 +19,6 @@
   const relist = () => setup.load().catch((e: unknown) => console.error("the setup did not load; the AI is connected all the same", e));
   async function save(body: components["schemas"]["ModelsRequest"]) {
     applied(await api.PUT("/v0/models", { body }));
-    fetched(ANTHROPIC.id, ...AI_SERVICES.map((s) => s.id));
     ask.brain = true;
     await relist();
     onready?.();

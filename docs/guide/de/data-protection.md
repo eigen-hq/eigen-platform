@@ -1,7 +1,7 @@
 ---
 title: "Welche Daten über Personen gespeichert sind und wie lange"
 summary: "Was die Plattform über Personen speichert und wann es von selbst gelöscht wird, wie alle ihre eigenen Daten mitnehmen und wie du ein Gespräch mit den Agenten früher löschst: deine Antwort auf Fragen zum Datenschutz (DSGVO)."
-english: e8a2e3b48d6c
+english: 7e628bd62ccd
 ---
 
 Jemand aus dem Team, der Betriebsrat oder ein Kunde fragt, was ihr über Personen speichert und wie lange. Das Datenschutzrecht (die DSGVO) gibt ihnen ein Recht auf die Antwort und verlangt, nichts länger aufzubewahren als nötig. Um das Zweite kümmert sich die Plattform selbst: Was unten steht, wird gelöscht, wenn seine Zeit um ist, und niemand muss daran denken.
@@ -81,7 +81,7 @@ Was eine App über dich enthält, etwa deine Dateien oder deine Personalakte, li
 
 Die Person kann sich nicht mehr anmelden, deshalb holt ein Admin die Datei für sie, innerhalb der 20 Tage, bevor das Konto gelöscht wird.
 
-1. Öffne Team, `https://console.{{domain}}/team`, und klicke auf die Person.
+1. Öffne **Team und Zugriff**, `https://console.{{domain}}/team`, und klicke auf die Person.
 2. Klicke am Ende ihres Blatts auf den Link, der mit **Herunterladen, was über** beginnt.
 3. Gib die Datei ihr und niemandem sonst.
 

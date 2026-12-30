@@ -38,8 +38,6 @@ test("a question asked before there is an AI connects one right there and is ans
   const talk = await ask(page);
   await expect(talk.getByText("I need an AI to answer this.")).toBeVisible();
   for (const way of [/Anthropic/, /Another provider/, /Your own cell/, /Your own assistant/]) await expect(talk.getByRole("radio", { name: way })).toBeAttached();
-  await talk.getByRole("button", { name: "I have the key already" }).click();
-  await expect(talk.getByLabel("Key")).toBeFocused();
   await talk.getByLabel("Key").fill("sk-ant-1");
   await talk.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(talk.getByText("I need an AI to answer this.")).toHaveCount(0);
@@ -65,7 +63,6 @@ test("what fails for want of an AI connects one and goes on", async ({ page }) =
   await page.goto("/changes");
   await page.getByRole("button", { name: "Connect an AI" }).click();
   const sheet = page.getByRole("dialog");
-  await sheet.getByRole("button", { name: "I have the key already" }).click();
   await sheet.getByLabel("Key").fill("sk-ant-1");
   await sheet.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(sheet).toHaveCount(0);

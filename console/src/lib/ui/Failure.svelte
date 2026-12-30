@@ -10,6 +10,7 @@
   import { parse, said, type Problem } from "../failure";
   import { itemPath } from "../route";
   import { ask as agent } from "../../shell/ask.svelte";
+  import { provider } from "../../shell/provider.svelte";
   import { opens } from "../../shell/nav";
   import { failureAsk } from "../task";
   import Message from "./Message.svelte";
@@ -46,7 +47,7 @@
   });
   const retry = $derived(!!onretry && s.again);
   const first = $derived(s.ways[0]);
-  const go = $derived(s.ways[0]?.href ? s.ways[0] : undefined);
+  const go = $derived(s.ways[0]?.href || s.ways[0]?.step ? s.ways[0] : undefined);
   // The same trouble again after a try: now the agent is the better way.
   const key = $derived(`${doing}/${p.code}/${p.error}`);
   const stuck = $derived(lately.stuck(key));
@@ -129,6 +130,7 @@
       {#if first && !inButton(first)}<p class="do">{first.text}</p>{/if}
       {#if main || retry}
         <div class="acts">
+          {#if go?.step}<button type="button" class="b p" onclick={() => provider.open(go.step!)}>{go.label}</button>{/if}
           {#if noAI}<button type="button" class="b p" onclick={() => agent.connect(() => (onretry ? onretry() : (connected = true)))}>Connect an AI</button>{/if}
           {#each s.ways.filter((w) => w.href) as w}<a class="b" class:p={w === go && !noAI} href={w.href} target={w.out ? "_blank" : undefined} rel={w.out ? "noreferrer" : undefined}>{w.label}{#if w.out}<span aria-hidden="true">↗</span>{/if}</a>{/each}
           {#if retry}<button type="button" class="b" class:p={main === "retry"} disabled={busy} onclick={again}>{trying ? "Trying again …" : "Try again"}</button>{/if}

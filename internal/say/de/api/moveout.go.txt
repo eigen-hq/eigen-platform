@@ -4,11 +4,11 @@ Choose a place for your backups
 Rent the new server
   Miete den neuen Server
 
-Empty, with Ubuntu 24.04, {#memory} GB of memory and {#disk} GB of disk. Let the ports 80 and 443 in.
-  Leer, mit Ubuntu 24.04, {memory} GB Arbeitsspeicher und {disk} GB Festplatte. Öffne die Ports 80 und 443.
+Empty, with Ubuntu 24.04, {#memory} GB of memory and {#disk} GB of disk. Open the same ports as on this one.
+  Leer, mit Ubuntu 24.04, {memory} GB Arbeitsspeicher und {disk} GB Festplatte. Öffne dort dieselben Ports wie auf diesem.
 
-Empty, with Ubuntu 24.04, {#memory} GB of memory and {#disk} GB of disk. Let the ports 25, 80, 443, 465 and 993 in, and set its reverse DNS to {mailHost}.
-  Leer, mit Ubuntu 24.04, {memory} GB Arbeitsspeicher und {disk} GB Festplatte. Öffne die Ports 25, 80, 443, 465 und 993, und trage als Reverse DNS {mailHost} ein.
+Empty, with Ubuntu 24.04, {#memory} GB of memory and {#disk} GB of disk. Open the same ports as on this one, port 25 for outgoing mail too, and set its reverse DNS to {mailHost}.
+  Leer, mit Ubuntu 24.04, {memory} GB Arbeitsspeicher und {disk} GB Festplatte. Öffne dort dieselben Ports wie auf diesem, auch Port 25 für ausgehende Mail, und trage als Reverse DNS {mailHost} ein.
 
 Change your DNS entries
   Ändere deine DNS-Einträge

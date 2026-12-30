@@ -1,26 +1,11 @@
 Anthropic
   =
 
-Create key
-  =
-
 OpenAI
-  =
-
-Create new secret key
   =
 
 Mistral
   =
 
-Create new key
-  =
-
 OpenRouter
   =
-
-Create API Key
-  =
-
-about €6.50
-  rund 6,50 Euro

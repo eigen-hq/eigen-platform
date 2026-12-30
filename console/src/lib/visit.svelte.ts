@@ -21,6 +21,10 @@ type Rhythm = {
   when?: () => boolean;
 };
 
+const open = new Set<() => unknown>();
+/** Something outside the cell moved, which no event tells: every open page reads again. */
+export const moved = () => open.forEach((run) => void run());
+
 /**
  * Keeps what load reads up to date for as long as the component is there; run
  * reads it at once. The first run may answer from memory (visit). What load
@@ -32,8 +36,10 @@ export function upToDate(load: Parameters<typeof visit>[0], { every = 0, on, wai
     if (!when()) return;
     const mine = (page = visit(load));
     void untrack(mine.run);
+    open.add(mine.run);
     const deaf = on && onCell(mine.run, { on: on === true ? undefined : on, wait, tasks });
     return () => {
+      open.delete(mine.run);
       if (deaf) deaf();
       mine.stop();
     };

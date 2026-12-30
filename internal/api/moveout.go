@@ -317,9 +317,9 @@ func movePlan(f outFacts) moveOutPlan {
 		p.Steps = append(p.Steps, moveOutStep{ID: "target", Title: "Choose a place for your backups", Where: "here", Says: "The new server starts from what lies there."})
 	}
 	server := moveOutStep{ID: "server", Title: "Rent the new server", Where: "new", State: done(moving),
-		Says: fmt.Sprintf("Empty, with Ubuntu 24.04, %d GB of memory and %d GB of disk. Let the ports 80 and 443 in.", f.needs.Memory, f.needs.Disk)}
+		Says: fmt.Sprintf("Empty, with Ubuntu 24.04, %d GB of memory and %d GB of disk. Open the same ports as on this one.", f.needs.Memory, f.needs.Disk)}
 	if f.mailHost != "" {
-		server.Says = fmt.Sprintf("Empty, with Ubuntu 24.04, %d GB of memory and %d GB of disk. Let the ports 25, 80, 443, 465 and 993 in, and set its reverse DNS to %s.", f.needs.Memory, f.needs.Disk, f.mailHost)
+		server.Says = fmt.Sprintf("Empty, with Ubuntu 24.04, %d GB of memory and %d GB of disk. Open the same ports as on this one, port 25 for outgoing mail too, and set its reverse DNS to %s.", f.needs.Memory, f.needs.Disk, f.mailHost)
 	}
 	address := moveOutStep{ID: "address", Where: "dns", Title: "Change your DNS entries",
 		Says: "Once this server has stopped, put the new server's address in place of this one's. The page for the new server lists them too."}

@@ -2,7 +2,7 @@
   import type { IconName } from "@cell/ui/icons";
   import type { Mark } from "../../lib/logos";
   /** What stands on top of a part: a logo, a sign or a few letters. */
-  export type Top = { key: string; /** How large the part is, in pixels. */ size: number; mark?: Mark; icon?: IconName; text?: string; title?: string; /** A point at its corner: how it stands. */ dot?: string; /** Something else is looked at. */ dim?: boolean };
+  export type Top = { key: string; /** How large the part is, in pixels. */ size: number; mark?: Mark; icon?: IconName; text?: string; title?: string; /** A point at its corner: how it stands. */ dot?: string; /** Something else is looked at. */ dim?: boolean; /** The color of its sign on a light part. */ ink?: string };
 </script>
 
 <script lang="ts">
@@ -43,7 +43,7 @@
     {#each tops as t (t.key)}
       {@const s = Math.min(t.size, 64)}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <span bind:this={at[t.key]} class="top" class:go={onpick} class:dim={t.dim} style:width="{t.size}px" style:height="{t.size}px" style:margin="{-t.size / 2}px 0 0 {-t.size / 2}px" style:--s="{s}px" onpointerenter={() => (hot = t.key)} onpointerleave={() => (hot = "")} onclick={() => onpick?.(t.key)}>
+      <span bind:this={at[t.key]} class="top" class:go={onpick} class:dim={t.dim} style:color={t.ink} style:width="{t.size}px" style:height="{t.size}px" style:margin="{-t.size / 2}px 0 0 {-t.size / 2}px" style:--s="{s}px" onpointerenter={() => (hot = t.key)} onpointerleave={() => (hot = "")} onclick={() => onpick?.(t.key)}>
         {#if s < 13}<!-- too narrow to write on -->
         {:else if t.icon}<Icon name={t.icon} size={Math.round(s * 0.5)} />
         {:else if t.text}<b data-i={t.text}></b>

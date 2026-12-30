@@ -19,6 +19,7 @@ import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
 import { computers, leaveComputers, returnComputers } from "./devices.ts";
 import { shelf } from "./people.ts";
 import { boundary } from "./boundary.ts";
+import { elsewhere } from "./elsewhere.ts";
 import { wiring } from "./wiring.ts";
 import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
@@ -158,19 +159,15 @@ export class Refused extends Error {
 // credit, "narrow" for too few rights, "closed" for a model, "down", "busy"). Its list comes for the ones without credit too.
 function aiSaysNo(baseUrl = "https://api.anthropic.com", key: string, model = "") {
   const host = new URL(baseUrl).host;
-  const at: Record<string, [name: string, keys: string, credit: string]> = {
-    "api.anthropic.com": ["Anthropic", "https://platform.claude.com/keys/api-keys", "https://platform.claude.com/settings/billing"],
-    "api.openai.com": ["OpenAI", "https://platform.openai.com/api-keys", "https://platform.openai.com/settings/organization/billing"],
-  };
-  const [name = "The AI provider", keys, credit] = at[host] ?? [];
-  const there = (page?: string) => (page ? `${name} (${page})` : "the provider.");
+  const known = ({ "api.anthropic.com": "Anthropic", "api.openai.com": "OpenAI" } as Record<string, string>)[host];
+  const name = known ?? "The AI provider", there = `${known ?? "the provider"} (getStepElsewhere)`;
   const no = (status: number, code: string, says: string) => new Refused(status, says, { code: `ai-${code}` });
-  if (key === "wrong") throw no(400, "key", `${name} does not take this key | Often a part is missing at the start or the end, or the key was deleted there. Nothing was saved. | Make a new key at ${there(keys)} | Or copy the one you have once more, all of it. | raw: ${host} refused the key (401)`);
-  if (key === "narrow") throw no(400, "rights", `This key has too few rights | ${name} knows it, but it may not list the models or ask them. Nothing was saved. | Make a key with all rights at ${there(keys)} | raw: ${host} answered 403 (missing_scope)`);
+  if (key === "wrong") throw no(400, "key", `${name} does not take this key | Often a part is missing at the start or the end, or the key was deleted there. Nothing was saved. | Make a new key at ${there} | Or copy the one you have once more, all of it. | raw: ${host} refused the key (401)`);
+  if (key === "narrow") throw no(400, "rights", `This key has too few rights | ${name} knows it, but it may not list the models or ask them. Nothing was saved. | Make a key with all rights at ${there} | raw: ${host} answered 403 (missing_scope)`);
   if (key === "down") throw no(502, "down", `${name} does not answer right now | The trouble is on their side or on the way there. Your key is not the reason, and nothing was saved. | Try again in a few minutes. | raw: ${host} answered 503`);
   if (key === "busy" && !model) throw no(502, "busy", `${name} has too much to do right now | Your key is not the reason. Nothing was saved. | Try again in a minute. | raw: ${host} answered 429 (rate_limit_exceeded)`);
-  if (key === "empty" && model) throw no(400, "credit", `Your account at ${keys ? name : "the provider"} has no credit | The key is right, but nobody answers there without credit. A spending limit you set there does the same once it is reached. Nothing was saved. | Add credit at ${there(credit)} | It can take a few minutes until the credit counts. Then try again. | raw: ${host} answered 429 (insufficient_quota)`);
-  if (key === "closed" && /opus|sol/.test(model)) throw no(400, "model", `${name} does not answer with ${model} | The key is right. Your account there cannot use this model, or it ended. Nothing was saved. | Choose another model (askOfferedModels)${host === "api.openai.com" ? " | See which ones you have at OpenAI (https://platform.openai.com/settings/organization/limits)" : ""} | raw: ${host} answered 404 (model_not_found)`);
+  if (key === "empty" && model) throw no(400, "credit", `Your account at ${known ?? "the provider"} has no credit | The key is right, but nobody answers there without credit. A spending limit you set there does the same once it is reached. Nothing was saved. | Add credit at ${there} | It can take a few minutes until the credit counts. Then try again. | raw: ${host} answered 429 (insufficient_quota)`);
+  if (key === "closed" && /opus|sol/.test(model)) throw no(400, "model", `${name} does not answer with ${model} | The key is right. Your account there cannot use this model, or it ended. Nothing was saved. | Choose another model (askOfferedModels) | raw: ${host} answered 404 (model_not_found)`);
 }
 
 // nameFree refuses a name an app has, or another install is setting up (internal/api/deploys_start.go, nameTaken and nameInUse).
@@ -2141,6 +2138,9 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (!c.mail.ownServer) throw new Refused(409, "The cell runs no mail server of its own", { code: "mail-none" });
       return sendersOf(c);
     // The DNS the cell needs (E-538); setting the records a person decides is played.
+    // What to do at another company's site (E-1880).
+    case "GET steps-elsewhere/:name":
+      return elsewhere(c, b!, query.get("name"));
     case "GET dns":
       return dnsView(c);
     // The certificates (E-566): the wildcard, the mail server's, each own name's.

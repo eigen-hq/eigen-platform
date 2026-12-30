@@ -22,7 +22,7 @@ working out the plan
 Keep the address and everyone's passwords instead
   Stattdessen Adresse und Passwörter behalten
 
-mailbox
+[plural] mailbox
   Postfach
 
 [plural] mailboxes

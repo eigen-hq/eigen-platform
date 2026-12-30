@@ -97,6 +97,9 @@ Choose a place
 The server is there
   Der Server ist da
 
+Which ports?
+  Welche Ports?
+
 Download again
   Erneut herunterladen
 

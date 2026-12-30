@@ -70,9 +70,6 @@ A mailbox at any provider does the same and needs no room here.
 Then your cell's own mail server sends. It needs no login{room?.wishes[0]?.memory ? ` and takes ${sizeOf(room.wishes[0].memory)} of memory` : ""}. Until your host confirms its name, some of its mail may land in spam.
   Dann verschicke ich die Mails über einen eigenen Mailserver. Er braucht keinen Zugang{room?.wishes[0]?.memory ? `, nur ${sizeOf(room.wishes[0].memory)} Arbeitsspeicher` : ""}. Bis dein Hosting seinen Namen bestätigt hat, landen manche Mails vielleicht im Spam.
 
-Your mail provider shows server and port under SMTP. <a>Show me how ›</a>
-  Server und Port zeigt dir dein Mailanbieter unter „SMTP“. <a>Zeig mir, wie ›</a>
-
 the first setup
   dieser Schritt der Einrichtung
 

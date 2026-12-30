@@ -4,7 +4,7 @@ summary: "Two settings, so that Gmail and Outlook accept mail from your server."
 order: 4
 ---
 
-Only for mailboxes such as `anna@example.com` on your own server. Mail stays where it is today, or you are not sure? [Install](install.md), you can do this at any time.
+Only for mailboxes such as `anna@example.com` on your own server. Not sure? Keep your mail where it is today and [install](install.md). You can bring it over at any time.
 
 ## 1. Set reverse DNS
 

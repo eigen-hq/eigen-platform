@@ -1,7 +1,7 @@
 ---
 title: "Wer was darf"
 summary: "Was Admin, Manager, Auditor, Betrachter und eine Person ohne Rolle sehen und tun dürfen, und wie du jemandem eine Rolle gibst."
-english: 12970c3ab220
+english: e64464338580
 ---
 
 Eine Rolle sagt, was eine Person in der Console und der API tun darf. Welche Apps sie öffnet, kommt dagegen aus ihren Gruppen (Anleitung: Personen in Gruppen ordnen). Die meisten in deinem Team brauchen keine Rolle: Die Console zeigt ihnen ihre Apps. Gib eine den wenigen, die die Plattform betreuen, prüfen oder lesen, und zwar die kleinste, die genügt.
@@ -30,7 +30,7 @@ Sieht die Apps aus den eigenen Gruppen, das Wissen, in dem alle Anleitungen, Reg
 
 ## Jemandem eine Rolle geben
 
-1. Öffne Team, `https://console.{{domain}}/team`, und klicke auf die Person.
+1. Öffne **Team und Zugriff**, `https://console.{{domain}}/team`, und klicke auf die Person.
 2. Unten auf ihrem Blatt steht zu jeder Rolle, was sie darf. Tippe auf Betrachter, Auditor, Manager oder Admin, oder auf **Keine Rolle**, um sie zu entziehen.
 3. Bitte die Person, sich neu anzumelden.
 

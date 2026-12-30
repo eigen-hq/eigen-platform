@@ -14,6 +14,7 @@ function read(file: string) {
   for (const line of readFileSync(file, "utf8").split("\n")) {
     if (!line || line.startsWith("//")) en = "";
     else if (!line.startsWith("  ")) en = line;
+    else if (line.trim() === "=") en = ""; // it stays as it is
     else if (en) {
       const holes = [...en.matchAll(/\{[~#@]?(\w+)\}/g)].map((m) => m[1]!);
       if (!holes.length) exact.set(en, line.trim());

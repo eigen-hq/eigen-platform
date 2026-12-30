@@ -6,10 +6,9 @@
   import { byWhom } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { emptyForm, hetznerRegions, requestOf } from "../../lib/backup";
+  import { addressOf, emptyForm, requestOf } from "../../lib/backup";
   import { bytes } from "../../lib/change";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import CopyTo from "./CopyTo.svelte";
   import Online from "./Online.svelte";
@@ -19,11 +18,8 @@
   type S = components["schemas"];
   let { place, target, admin, onchanged, onclose }: { place?: S["BackupPlace"]; target: S["BackupTarget"]; admin: boolean; onchanged: () => Promise<void>; onclose: () => void } = $props();
 
-  const hostOf = (t: S["BackupTarget"]) => t.host ?? URL.parse(t.endpoint ?? "")?.hostname ?? "";
   // Adding: the form, then the check the operator runs.
-  // At the company that has the first copy a second one would go with the account, so the form starts elsewhere then.
-  // svelte-ignore state_referenced_locally
-  let form = $state({ ...emptyForm(), region: hetznerRegions[2].id as string, provider: /\.your-(objectstorage\.com|storagebox\.de)$/.test(hostOf(target)) ? ("other" as const) : ("hetzner" as const) });
+  let form = $state(emptyForm());
   let busy = $state(false);
   let failed = $state<unknown>(null);
   let asked = $state<S["BackupTarget"] | null>(null);
@@ -42,7 +38,7 @@
     busy = true;
     failed = null;
     const { type: _, ...body } = requestOf(form);
-    const title = form.provider === "hetzner" ? `Hetzner ${hetznerRegions.find((r) => r.id === form.region)?.city}` : URL.parse(form.endpoint.trim())?.hostname.slice(0, 60);
+    const title = URL.parse(addressOf(form.endpoint))?.hostname.slice(0, 60);
     const name = placeName(title ?? "", (target.places ?? []).map((p) => p.name));
     try {
       asked = must(await api.PUT("/v0/backup-places/{name}", { params: { path: { name } }, body: { ...body, endpoint: body.endpoint!, accessKey: body.accessKey!, secretKey: body.secretKey!, title } }));
@@ -132,10 +128,8 @@
     <p class="lead">One copy is safe already. A second one at another company also helps if the first closes or locks your account.</p>
     {#if check?.state === "failed"}<div class="why"><Failure error={checkFailed(check.target, check.message)} doing="adding a place for the backups" /></div>{/if}
     {#if failed}<Failure error={failed} />{/if}
-    <span class="cap2">Where</span>
-    <Seg bind:value={form.provider} options={[["hetzner", "Hetzner Object Storage", "hetzner"], ["other", "Another service"]]} label="Where" />
-    <Online bind:form />
-    <div class="send"><button class="b" class:p={form.provider !== "hetzner" || (!!form.accessKey.trim() && !!form.secretKey.trim())} disabled={busy}>{busy ? "Asking …" : "Check and add"}</button></div>
+    <Online bind:form lead />
+    <div class="send"><button class="b" class:p={!!form.endpoint.trim() && !!form.accessKey.trim() && !!form.secretKey.trim()} disabled={busy}>{busy ? "Asking …" : "Check and add"}</button></div>
   </form>
 {/if}
 

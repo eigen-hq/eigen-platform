@@ -5,6 +5,8 @@
   import { delivery } from "../../../lib/mailview";
   import { ago } from "../../../lib/time";
   import { ask } from "../../../shell/ask.svelte";
+  import { provider } from "../../../shell/provider.svelte";
+  import type { StepName } from "../../../lib/elsewhere";
   import type { IconName } from "@cell/ui/icons";
   import Section from "../../../ds/page/Section.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
@@ -23,6 +25,9 @@
     cert: { label: "Encryption", icon: "lock", inn: true },
   };
   const kind = (key: string) => (key.startsWith("list-") ? "lists" : key);
+  /** What somebody does at their host or where the domain is kept. */
+  const DO: Record<string, StepName> = { name: "reverse-dns", trust: "mail-records", mx: "mail-records" };
+  const todo = (key: string): StepName | undefined => (key.startsWith("port-") ? "ports" : DO[key]);
   const ORDER = Object.keys(STOP);
   const checks = $derived([
     ...del.rows.map((r) => ({ ...r, links: r.links ?? [], ...(STOP[kind(r.key)] ?? { label: r.title, icon: "info" as const }) })).sort((x, y) => ORDER.indexOf(kind(x.key)) - ORDER.indexOf(kind(y.key))),
@@ -42,7 +47,7 @@
         <b>{at.title}</b>
         {#if at.tone !== "ok"}<p>{at.note}</p>{/if}
         {#if at.tone === "warn" || at.links.length}
-          <span class="acts">{#if at.tone === "warn" && ask.can}<button class="b p" onclick={() => ask.open(`${at.title}. Fix this with me: `, "Mail, Delivery")}>Fix with me</button>{/if}{#each at.links as l}<a class="b" href={l.href} target={l.href.startsWith("/") ? undefined : "_blank"} rel="noreferrer">{l.label} ›</a>{/each}</span>
+          <span class="acts">{#if at.tone === "warn" && todo(at.key)}<button class="b p" onclick={() => (provider.open(todo(at.key)!), (station = ""))}>Show me how</button>{:else if at.tone === "warn" && ask.can}<button class="b p" onclick={() => ask.open(`${at.title}. Fix this with me: `, "Mail, Delivery")}>Fix with me</button>{/if}{#each at.links as l}<a class="b" href={l.href} target={l.href.startsWith("/") ? undefined : "_blank"} rel="noreferrer">{l.label} ›</a>{/each}</span>
         {/if}
       </div>
     {/key}

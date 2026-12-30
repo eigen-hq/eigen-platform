@@ -40,7 +40,7 @@ Gmail and some others want an app password. You make it in the settings of your 
 
 ## Before real data goes in
 
-1. **Set the backup place.** Without one, nothing is backed up.
+1. **Set the backup place.** Without one, nothing is backed up and apps with data get no updates.
 2. **Download the emergency sheet**: Backups, **Restore something**, **Everything**, **Download it**. It brings everything back if the server is lost, so keep it somewhere else, such as printed in a safe.
 3. **Try it once.** Install a small app, [back it up](../guide/backup-now.md), [restore it](../guide/restore.md), remove it.
 
@@ -55,7 +55,7 @@ On paper and on a USB stick, for example. Not only in a passwords app on this se
 
 Only if you [prepared mail](mail.md):
 
-1. In the console, open Mail, then **Address and sending**. Add SPF, DKIM and DMARC from **Records of your domain** at your domain provider. Each turns to **Set** once it works.
+1. In the console, open Mail, then **Address and sending**. Add SPF, DKIM and DMARC from **Records of your domain** at your domain provider: they prove that your mail is yours. There is an SPF record already? Add to it, never make a second one. Each turns to **Set** once it works.
 2. Press **Use the cell's own**.
 3. [Give everyone a mailbox](../guide/mailboxes.md).
 4. **Replace** the MX record of your domain with the one the console shows. Write the old one down first.
@@ -87,7 +87,7 @@ MX says where mail to your domain goes. Its name is `@` or empty for the domain 
 
 ## Your team
 
-[Add everyone at once](../guide/people.md): paste names and addresses from a mail or a list. Make one of them an admin too.
+[Add everyone at once](../guide/people.md): paste names and addresses from a mail or a list. Make one of them an admin too: if you lose your phone, only another admin lets you back in without the server.
 
 ## From now on
 
