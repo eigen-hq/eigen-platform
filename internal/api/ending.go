@@ -58,6 +58,26 @@ type endWay struct {
 	Remains []endPart `json:"remains"`
 	// Back is how the cell comes back, or that nothing brings it back.
 	Back string `json:"back" said:"platform"`
+	// Save is what to put somewhere safe before (E-1860).
+	Save []endSave `json:"save"`
+}
+
+// endSave is one thing a person takes along before the cell ends, because
+// nobody can get at it afterwards.
+type endSave struct {
+	Kind string `json:"kind"` // sheet or export
+	Says string `json:"says" said:"platform"`
+	// Ready: there is one that holds what is there now. At is when it was
+	// made, also while it is out of date.
+	Ready bool       `json:"ready"`
+	At    *time.Time `json:"at,omitempty"`
+	// Needed: the cell does not end this way without it, unless the person
+	// says so.
+	Needed bool `json:"needed"`
+	// Folder and Bytes are the export's; Running, one is being written.
+	Folder  string `json:"folder,omitempty"`
+	Bytes   int64  `json:"bytes,omitempty"`
+	Running bool   `json:"running,omitempty"`
 }
 
 type endPart struct {
@@ -70,6 +90,45 @@ type endFacts struct {
 	apps, people, exports int
 	mail, backups         string
 	places                []string
+	// sheet is nil where nobody needs one: without backups, or while a host
+	// keeps them.
+	sheet *cell.EmergencySheet
+	// export is the newest complete one, writing one under way.
+	export  *cellv1.Export
+	writing bool
+	now     time.Time
+}
+
+// saves is what to take along before the cell ends, for each choice.
+func (f endFacts) saves(stays string) []endSave {
+	out := []endSave{}
+	if f.sheet != nil && stays != "nothing" {
+		s := endSave{Kind: "sheet", Says: "The emergency sheet. It holds the only key to your backups.", Ready: f.sheet.Current, At: f.sheet.At, Needed: stays == "backups"}
+		if stays == "data" {
+			s.Says = "The emergency sheet. If this server breaks meanwhile, it restores everything on another."
+		}
+		out = append(out, s)
+	}
+	if stays == "nothing" && f.backups != "" {
+		s := endSave{Kind: "export", Says: "Everything as one download: files, databases, mail and accounts, readable without the platform.", Running: f.writing}
+		if x := f.export; x != nil {
+			at := x.Status.CompletedAt.UTC()
+			s.At, s.Folder, s.Bytes, s.Ready = &at, x.Spec.Folder, exportBytes(x), f.now.Sub(at) < freshExport
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+// exportBytes is how much an export holds.
+func exportBytes(x *cellv1.Export) (n int64) {
+	for _, a := range x.Status.Apps {
+		n += a.Bytes + a.DatabaseBytes + a.BucketBytes
+	}
+	for _, p := range x.Status.Parts {
+		n += p.Bytes
+	}
+	return n
 }
 
 // endingWays works out what each choice means for this cell; it reads
@@ -118,11 +177,15 @@ func endingWays(f endFacts) []endWay {
 			Back:    "The emergency sheet restores the cell from the backups, on any server. Without the sheet nobody can open them.",
 		})
 	}
-	return append(ways, endWay{
+	ways = append(ways, endWay{
 		Stays: "nothing", Says: "You are about to delete everything, for good", Final: true,
 		Goes: append(slices.Clone(lost), kept...), Remains: []endPart{rent},
 		Back: "Nobody can restore any of this, and neither can we.",
 	})
+	for i := range ways {
+		ways[i].Save = f.saves(ways[i].Stays)
+	}
+	return ways
 }
 
 type endOrder struct {
@@ -167,9 +230,16 @@ func (s *Server) ending(ctx context.Context) (endView, error) {
 	if err := s.Kube.List(ctx, &exports); err != nil {
 		return v, err
 	}
+	f := endFacts{now: s.now()}
 	mine := map[string]bool{}
-	for _, e := range exports.Items {
+	for i, e := range exports.Items {
 		mine[e.Spec.Folder] = true
+		switch done := e.Status.CompletedAt; {
+		case done == nil:
+			f.writing = f.writing || e.Status.Phase != cellv1.RunFailed
+		case e.Status.Phase == cellv1.RunCompleted && (f.export == nil || done.After(f.export.Status.CompletedAt.Time)):
+			f.export = &exports.Items[i]
+		}
 	}
 	// Those an earlier installation of this cell left there count, too. A
 	// target that does not answer keeps nobody from reading the rest.
@@ -177,11 +247,15 @@ func (s *Server) ending(ctx context.Context) (endView, error) {
 		look, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
 		if st, err := s.exportsStore(look); err == nil {
-			folders, _ := st.Buckets(look)
-			for _, f := range folders {
-				if cell.ExportOf(f, cfg.Domain) {
-					mine[f] = true
+			folders, err := st.Buckets(look)
+			for _, n := range folders {
+				if cell.ExportOf(n, cfg.Domain) {
+					mine[n] = true
 				}
+			}
+			// One in a place the backups had before cannot be downloaded.
+			if err == nil && f.export != nil && !slices.Contains(folders, f.export.Spec.Folder) {
+				f.export = nil
 			}
 		}
 	}
@@ -194,7 +268,10 @@ func (s *Server) ending(ctx context.Context) (endView, error) {
 	if v.Plan, _, err = s.hostPlan(ctx); err != nil {
 		return v, err
 	}
-	f := endFacts{exports: v.Exports, backups: v.Backups, places: v.Places}
+	f.exports, f.backups, f.places = v.Exports, v.Backups, v.Places
+	if f.sheet, err = s.sheetOf(ctx, t); err != nil {
+		return v, err
+	}
 	if f.apps, err = s.companyApps(ctx); err != nil {
 		return v, err
 	}
@@ -249,15 +326,37 @@ type endRequest struct {
 	// Domain is the cell's, typed by whoever ends it: nobody ends another
 	// cell than the one they mean.
 	Domain string `json:"domain"`
+	// WithoutSheet: the person knows that nobody can open the backups then.
+	WithoutSheet bool `json:"withoutSheet"`
 }
 
-// backupsStay refuses to end the cell for its backups alone where it has no
-// place for any: nothing would stay.
-func backupsStay(stays string, target bool) error {
-	if stays != "backups" || target {
+// backupsStay refuses to end the cell for its backups alone where nothing
+// would stay: it has no place for any, or nobody holds the sheet with the key
+// that opens them (E-1860), which goes with the cell.
+func (s *Server) backupsStay(ctx context.Context, in endRequest) error {
+	if in.Stays != "backups" {
 		return nil
 	}
-	return errorf(http.StatusConflict, "There are no backups that could stay | This cell has no place for backups, so everything would be gone for good. | Let the data stay on the server, or choose a place for backups first (setBackupTarget)")
+	t, err := s.backupTarget(ctx)
+	if err != nil {
+		return err
+	}
+	sheet, err := s.sheetOf(ctx, t)
+	if err != nil {
+		return err
+	}
+	switch {
+	case !t.Configured:
+		return errorf(http.StatusConflict, "There are no backups that could stay | This cell has no place for backups, so everything would be gone for good. | Let the data stay on the server, or choose a place for backups first (setBackupTarget)")
+	case sheet == nil || sheet.Current || in.WithoutSheet:
+		return nil
+	}
+	e := errorf(http.StatusConflict, "Nobody could open the backups afterwards | Their key goes with the cell, and nobody has the emergency sheet that holds it. | Download the sheet first and keep it outside the cell (createEmergencySheet)")
+	if sheet.At != nil {
+		e = errorf(http.StatusConflict, "Nobody could open the backups afterwards | The emergency sheet you have is out of date: the server or the place of the backups changed since. | Download it again and keep it outside the cell (createEmergencySheet)")
+	}
+	e.Code = "no-emergency-sheet"
+	return e
 }
 
 func (s *Server) endCell(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -282,7 +381,7 @@ func (s *Server) endCell(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	case !strings.EqualFold(strings.TrimSpace(in.Domain), v.Domain):
 		return errorf(http.StatusBadRequest, "That is not this cell's address | Typing it makes sure that the right cell ends. | Type %s and try again.", v.Domain)
 	}
-	if err := backupsStay(in.Stays, v.Backups != ""); err != nil {
+	if err := s.backupsStay(ctx, in); err != nil {
 		return err
 	}
 	affects(ctx, "cell/"+v.Domain)

@@ -2265,6 +2265,9 @@ unset -f kubectl
 
 # cell-remove (E-615): what of the cell is still on a machine.
 source "$here/remove.sh"
+# Where people look for their backups once the cell is gone (E-1860).
+check "the place of the backups names the storage and the folder" "https://s3.example/acme/cell" \
+  "$(remove_secret() { case $2 in root) printf acme/cell ;; *) printf '[target]\ntype = s3\nendpoint = https://s3.example\n' ;; esac; }; remove_where)"
 r=$tmp/machine
 mkdir -p "$r/etc/cell" "$r/usr/local/sbin" "$r/etc/systemd/system" "$r/var/lib/longhorn/replicas" "$r/etc/iscsi" "$r/usr/local/bin" "$r/etc/apparmor.d/disable"
 touch "$r/etc/cell/install.env" "$r/usr/local/sbin/cell-watchdog" "$r/etc/systemd/system/cell-watchdog.timer" "$r/var/log-not-ours"

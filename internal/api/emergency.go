@@ -15,6 +15,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/types"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -207,7 +208,9 @@ func (s *Server) sheetOf(ctx context.Context, t cell.BackupTarget) (*cell.Emerge
 			return nil, err
 		}
 		var sec corev1.Secret
-		if err := s.Kube.Get(ctx, types.NamespacedName{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret}, &sec); err != nil {
+		if err := s.Kube.Get(ctx, types.NamespacedName{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret}, &sec); apierrors.IsNotFound(err) {
+			return sheet, nil // it leads to nothing
+		} else if err != nil {
 			return nil, err
 		}
 		sheet.Current = cm.Data[cell.SheetForKey] == sheetFor(cfg, sec.Data)
