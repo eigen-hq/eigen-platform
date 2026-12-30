@@ -1427,11 +1427,11 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const want = asked(q);
       return c.apps
         .filter((a) => !q || c.purposes[a.name]?.capabilities.some((j) => want.includes(j.capability)) || (c.purposes[a.name] && q.toLowerCase().split(/\W+/).includes(a.name)))
-        .map((a) => ({ ...withSetup(a), adapted: adaptedOf(a.name), catalog: catalogOf(c, a), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) }));
+        .map((a) => ({ ...withSetup(a), adapted: adaptedOf(a.name), catalog: catalogOf(c, a), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}), ...(c.malware[a.name]?.open ? { badPackage: true } : {}) }));
     }
     case "GET apps/:name": {
       const a = find(c.apps, b!, "app");
-      return { ...withSetup(a), adapted: adaptedOf(a.name), catalog: catalogOf(c, a), ...(c.malware[a.name] ? { malware: c.malware[a.name] } : {}), ...(c.vulns[a.name] ? { vulnerabilities: c.vulns[a.name]!.check } : {}), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) };
+      return { ...withSetup(a), adapted: adaptedOf(a.name), catalog: catalogOf(c, a), ...(c.malware[a.name] ? { malware: c.malware[a.name], badPackage: !!c.malware[a.name]!.open } : {}), ...(c.vulns[a.name] ? { vulnerabilities: c.vulns[a.name]!.check } : {}), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) };
     }
     // Changed copies of a project, and the private repositories the cell may read (E-497 to E-499).
     case "GET apps/:name/adaptation":

@@ -109,8 +109,8 @@ It stays on for a day. I watch it.
 Done. The agents go on where they were.
   Erledigt. Die Agenten machen da weiter, wo sie waren.
 
-I told ${card.i.appTitle}: ${a.label}.
-  Weitergegeben an ${card.i.appTitle}: ${a.label}.
+${card.i.appTitle} takes it from here.
+  ${card.i.appTitle} kümmert sich darum.
 
 Thanks, I passed it on. You hear when it goes on.
   Danke, ich habe es weitergegeben. Du hörst von mir, wenn es weitergeht.
@@ -204,6 +204,9 @@ See all {waiting} ›
 
 {Word(putOff)} {putOff === 1 ? "waits" : "wait"} for later ›
   {putOff === 1 ? "Eine Sache wartet" : `${Word(putOff)} Sachen warten`} auf später ›
+
+View in {i.appTitle} ›
+  In {i.appTitle} ansehen ›
 
 And {word(i.does.length - STEPS)} more ›
   Und {word(i.does.length - STEPS)} weitere ›

@@ -52,8 +52,14 @@ ${name(cut)} is disconnected from the network.
 ${cut.length} apps are disconnected from the network.
   ${cut.length} Apps sind vom Netz getrennt.
 
-${cut.length === 1 ? "It brought" : "They brought"} a malicious package: see what to change.
-  ${cut.length === 1 ? "Ein schädliches Paket war dabei" : "Schädliche Pakete waren dabei"}. Sieh dir an, was zu ändern ist.
+${one ? "It brought" : "They brought"} a malicious package: see what to change.
+  ${one ? "Ein schädliches Paket war dabei" : "Schädliche Pakete waren dabei"}. Sieh dir an, was zu ändern ist.
+
+Nobody gets in until it is clear how it comes back.
+  Niemand kommt hinein, bis klar ist, wie sie zurückkommt.
+
+Nobody gets in until it is clear how they come back.
+  Niemand kommt hinein, bis klar ist, wie sie zurückkommen.
 
 planned work on ${planned.machine}
   geplante Arbeiten an ${planned.machine}

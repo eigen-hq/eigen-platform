@@ -86,9 +86,11 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
   const fixFor = (a: App) => waiting.some((c) => c.app === a.name);
   const name = (list: App[]) => title(list[0]!.name);
   const cut = apps.filter((a) => a.cutOff);
+  // What cut it off is said only where it is known: a package, not whatever the sensor saw (its alert tells that).
+  const packages = cut.every((a) => a.badPackage), one = cut.length === 1;
   if (cut.length)
     return {
-      lines: [cut.length === 1 ? `${name(cut)} is disconnected from the network.` : `${cut.length} apps are disconnected from the network.`, `${cut.length === 1 ? "It brought" : "They brought"} a malicious package: see what to change.`],
+      lines: [cut.length === 1 ? `${name(cut)} is disconnected from the network.` : `${cut.length} apps are disconnected from the network.`, packages ? `${one ? "It brought" : "They brought"} a malicious package: see what to change.` : one ? "Nobody gets in until it is clear how it comes back." : "Nobody gets in until it is clear how they come back."],
       mood: "you",
     };
   const down = apps.filter(isDown);

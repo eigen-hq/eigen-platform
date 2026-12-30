@@ -213,7 +213,7 @@
   };
 
   // The one answer and what the agent does right now.
-  const others = $derived(d ? waits(d, admin) : []);
+  const others = $derived.by(() => (d ? waits(d, admin, alarmed()) : []));
   const planned = $derived(d?.planned ?? []);
   const told = $derived(
     d && inbox.read ? hero(d.apps, d.changes, (n) => sentence(called.said(n)), d.findings?.problems.length ?? 0, planned[0] && { machine: planned[0].machine, apps: planned[0].apps, line: planned[0].line }, inbox.items.filter((i) => i.kind !== "change").length + others.filter((w) => !w.key.startsWith("cut/")).length, ask.brain) : null,
@@ -263,6 +263,8 @@
   const grow = (node: HTMLElement) => slide(node, { duration: lived && moves() ? 320 : 0 });
   // What was answered is no longer in the inbox: it stays at its place here.
   let held = $state<{ card: Card; at: number }[]>([]);
+  // The apps an alert tells of, one just answered or put off as well.
+  const alarmed = () => [...inbox.items, ...inbox.later, ...held.flatMap((h) => ("i" in h.card ? [h.card.i] : []))].flatMap((i) => (i.kind === "alert" && i.app ? [i.app] : []));
   const cards = $derived.by<Card[]>(() => {
     // All at once: one that comes in late would take the place of the one somebody is about to press.
     if (!settled) return [];
@@ -408,7 +410,7 @@
       // Updates and restores keep a backup from before, so they go back; one file brought back does not (E-221).
       if (c) return { word: a.answer === "yes" ? "yes" : "no", mood: a.answer === "yes" ? "happy" : "neutral", undo: a.answer === "yes" && (c.action === "update" || (c.action === "restore" && !c.path)) };
       if (card.i.kind === "budget") return { word: "yes", note: "Done. The agents go on where they were." };
-      return a.answer === "do" ? { word: "yes", note: `I told ${card.i.appTitle}: ${a.label}.` } : REPLY[a.answer];
+      return a.answer === "do" ? { word: "yes", note: `${card.i.appTitle} takes it from here.` } : REPLY[a.answer];
     });
   // The answer to a question about something the person asked for themselves.
   let words = $state("");
@@ -535,6 +537,8 @@
   {@const x = say(i)}
   {#if x.means}<p class="mn">{x.means}</p>{/if}
   {#if x.why}<small>{#if i.kind === "app"}{x.why}{:else}<Prose inline text={x.why} />{/if}</small>{/if}
+  <!-- What goes out can be seen before the yes. -->
+  {#if i.kind === "app" && i.url && here(i).length}<p class="see"><a class="lk" href={whole(i)} target="_blank" rel="noreferrer">View in {i.appTitle} ›</a></p>{/if}
   {#if i.text}<Asked text={i.text} short />{/if}
   <With values={i.with} />
   {#if i.does}
@@ -917,6 +921,10 @@
     margin: 0;
     font-size: var(--t-sm);
     color: var(--t2);
+  }
+  .see {
+    margin: 0;
+    font-size: var(--t-sm);
   }
   .now:focus {
     outline: none;

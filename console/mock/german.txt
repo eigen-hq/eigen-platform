@@ -60,9 +60,6 @@ Habits handed a command line to a connection. The cell disconnected the app: it 
 The app handed a command line to a connection: a command line reached from outside lets someone run anything in the app
   Die App hat eine Eingabezeile nach außen geöffnet: Darüber kann jemand von außen in der App alles ausführen
 
-That is how someone outside takes over an app: a command line reached from outside lets them run anything in it.
-  So übernimmt jemand von außen eine App: Über eine offene Eingabezeile lässt sich darin alles ausführen.
-
 Lee from Support
   Lee aus dem Support
 
@@ -262,3 +259,150 @@ Who is 203.0.113.11?
 
 Where is console.example.com?
   Wo ist console.example.com?
+
+Huddle: ran a program it did not bring
+  Huddle: hat ein fremdes Programm gestartet
+
+kanboard: started a command line
+  kanboard: hat eine Befehlszeile gestartet
+
+Make Sales a department, and 6 more steps
+  Sales zur Abteilung machen, und noch 6 Schritte
+
+Make Sales a department
+  Sales zur Abteilung machen
+
+Create Support as a department
+  Support als Abteilung erstellen
+
+Create Finance as a department
+  Finance als Abteilung erstellen
+
+Add Anna Weber to Finance
+  Anna Weber zu Finance hinzufügen
+
+Take Anna Weber out of Sales
+  Anna Weber aus Sales herausnehmen
+
+Eigen ERP: Send invoice 2026-0031 to Gasthof Linde for €571.20 (mail to wirt@linde.example)
+  Eigen ERP: Rechnung 2026-0031 über 571,20 € an Gasthof Linde senden (Mail an wirt@linde.example)
+
+Nextcloud: Let Jonas in again, and 2 more steps
+  Nextcloud: Jonas wieder freischalten, und noch 2 Schritte
+
+Create an account for Mia Krüger (mia, mia@example.com) and mail an invite, and 3 more steps
+  Ein Konto für Mia Krüger erstellen (mia, mia@example.com) und eine Einladung mailen, und noch 3 Schritte
+
+Add Mia Krüger to Finance
+  Mia Krüger zu Finance hinzufügen
+
+Let Mia Krüger read the shared mailbox invoices
+  Mia Krüger das geteilte Postfach invoices lesen lassen
+
+Everything is ready for Mia's first day. She gets her invite on Sunday evening.
+  Für Mias ersten Tag ist alles bereit. Ihre Einladung bekommt sie am Sonntagabend.
+
+**eigen Office brings its own mail server, Stalwart.** Shall it keep Stalwart for the company's mailboxes, or use the cell's mail server, which already holds them?
+  **Eigen Office bringt einen eigenen Mailserver mit, Stalwart.** Soll es Stalwart für die Postfächer der Firma behalten oder den Mailserver der Plattform nutzen?
+
+**The Compose file brings its own Valkey.** Shall Plane use the one the platform runs, which is backed up with the cell, or keep its own?
+  **Die Compose-Datei bringt ein eigenes Valkey mit.** Soll Plane das der Plattform nutzen, das mit gesichert wird, oder sein eigenes behalten?
+
+Use the cell's mail server
+  Den der Plattform nutzen
+
+Keep its own Stalwart
+  Stalwart behalten
+
+Use the platform's
+  Das der Plattform nutzen
+
+Keep its own
+  Das eigene behalten
+
+Asking for what it uses keeps it on a machine with room; without it, the next build stops again.
+  Fragt er an, was er braucht, läuft er auf einem Server mit Platz. Sonst hält der nächste Build wieder an.
+
+I propose to replace the rota on the wiki page On call. Approve it and I check the page.
+  Ich schlage vor, den Dienstplan auf der Wiki-Seite On call zu ersetzen. Sag Ja, danach prüfe ich die Seite.
+
+Tom's mailbox is the last thing left. Nobody has opened it since June, and his open invoices are with Lea.
+  Von Tom ist nur noch das Postfach übrig. Seit Juni hat es niemand geöffnet, seine offenen Rechnungen hat Lea.
+
+Opens UDP 5060 (sip), from the console
+  Öffnet UDP 5060 (sip), aus der Console
+
+Update Paperless-ngx to 2.21.1
+  Paperless-ngx auf 2.21.1 aktualisieren
+
+version 2.21.1 from the console
+  Version 2.21.1, aus der Console
+
+Update Vaultwarden to 1.36.1
+  Vaultwarden auf 1.36.1 aktualisieren
+
+Install n8n
+  n8n installieren
+
+Install timesheet
+  timesheet installieren
+
+Install office
+  office installieren
+
+Let Paperless-ngx reach Office file server (192.168.1.20)
+  Paperless-ngx Zugriff auf den Dateiserver im Büro (192.168.1.20) geben
+
+Nobody has opened Memos for two months, and you asked to delete it with its data.
+  Seit zwei Monaten hat niemand Memos geöffnet, und du wolltest es mit seinen Daten löschen lassen.
+
+Without more it keeps stopping while people work. m2 has 9 GB free.
+  Ohne mehr davon hält sie weiter mitten in der Arbeit an. Auf m2 sind 9 GB frei.
+
+Read the logs of Nextcloud
+  Die Logs von Nextcloud lesen
+
+Paperless fetches new scans from Nextcloud and gets no answer since 08:40. Without a look there I can only guess.
+  Paperless holt neue Scans aus Nextcloud und bekommt seit 08:40 keine Antwort. Ohne einen Blick dorthin kann ich nur raten.
+
+The job was finished yesterday. Without a yes it does not go out.
+  Der Auftrag ist seit gestern fertig. Ohne dein Ja geht sie nicht raus.
+
+Access to Letters and receipts (Paperless-ngx)
+  Zugriff auf Briefe und Belege (Paperless-ngx)
+
+The version of Paperless-ngx that runs now could do more if you allow it: it uses Nextcloud in the name of the person who works with it.
+  Die neue Version von Paperless-ngx kann mehr, wenn du es erlaubst: Sie nutzt Nextcloud im Namen der Person, die damit arbeitet.
+
+Memos stops answering when its 128 MB run out while it indexes attachments. This raises the limit to 256 MB; m1 has 10 GB free.
+  Memos antwortet nicht mehr, wenn beim Einlesen von Anhängen seine 128 MB ausgehen. Mit 256 MB passt es, auf m1 sind 10 GB frei.
+
+Set the address of outline.example.com
+  Die Adresse outline.example.com einrichten
+
+Its name leads nowhere, so the certificate cannot renew. On 19 December browsers start to refuse Outline.
+  Der Name führt nirgendwohin, deshalb erneuert sich das Zertifikat nicht. Ab dem 19. Dezember lehnen Browser Outline ab.
+
+Answer Mr Sommer about the scratched counter
+  Herrn Sommer wegen der verkratzten Theke antworten
+
+No answer is written yet.
+  Noch ist keine Antwort geschrieben.
+
+Sign contracts online
+  Verträge online unterschreiben
+
+Vaultwarden 1.36.0 runs OpenSSL 3.5.1, in which a crafted certificate lets an attacker run code during the handshake (CVE-2026-44120, critical), and three serious holes more that newer packages fix.
+  In Vaultwarden 1.36.0 steckt OpenSSL 3.5.1. Darin kann ein Angreifer mit einem präparierten Zertifikat Code ausführen (CVE-2026-44120, kritisch), dazu kommen drei weitere ernste Lücken. Neuere Pakete schließen sie.
+
+Version 1.36.1 is built on newer packages.
+  Version 1.36.1 bringt diese Pakete mit.
+
+The update backs up first and goes back by itself if it fails; tonight's scan shows whether the holes are gone.
+  Vor dem Update kommt ein Backup, und klappt es nicht, geht es von selbst zurück. Die Prüfung heute Nacht zeigt, ob die Lücken zu sind.
+
+Many apps do this for their work, such as to convert a file.
+  Viele Apps tun das bei ihrer Arbeit, etwa um eine Datei umzuwandeln.
+
+Someone who found a hole in the app does it too.
+  Wer eine Lücke in der App gefunden hat, tut es auch.
