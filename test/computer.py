@@ -26,7 +26,7 @@ def render(manifest, out):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         # Its rest comes after half a minute instead of ten.
         open(path, "w").write(fill(file["content"]).replace("PAGES, REST, QUIET = 3, 600, 60", "PAGES, REST, QUIET = 3, 30, 5").replace("ROOM = 60", "ROOM = 20")
-                              .replace("APART = 900, 7200, 20, 6, 40, 1200", "APART = 3600, 3600, 3, 6, 40, 0"))
+                              .replace("APART = 900, 7200, 20, 6, 40, 1200", "APART = 3600, 3600, 3, 6, 40, 0").replace("weekday() > 4", "weekday() > 6"))
     with open(out + "/env", "w") as env:
         for v in image["env"]:
             if v["name"] not in ("CELL_COMPUTER_LOGIN", "CELL_COMPUTER_KNOWN"):
@@ -65,7 +65,7 @@ class Apps(BaseHTTPRequestHandler):
         did = {"initialize": {"protocolVersion": asked.get("params", {}).get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}}, "serverInfo": {"name": "cell", "version": "1"}},
                "server/discover": {"supportedVersions": ["2026-07-28"], "capabilities": {"tools": {}}, "ttlMs": 0, "cacheScope": "private", "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "cell", "version": "1"}}},
                "tools/list": {"tools": [{"name": name, "description": "Calls a tool of an app.", "inputSchema": {"type": "object", "properties": {"app": {"type": "string"}, "tool": {"type": "string"}, "input": {"type": "object"}}}} for name in ("callAppTool", "readAppTool", "callOperation")]},
-               "tools/call": {"content": [{"type": "text", "text": open(Apps.rooms).read() if "takeBrowserRoom" in str(asked.get("params")) and os.path.exists(Apps.rooms) else json.dumps({"mails": json.load(open(Apps.mails))}) + "\n\n[Days: none]" if "list_mails" in str(asked.get("params")) else '{"declined":true}' if "decline" in str(asked.get("params")) else "Sent."}]}}.get(asked["method"], {})
+               "tools/call": {"content": [{"type": "text", "text": open(Apps.rooms).read() if "takeBrowserRoom" in str(asked.get("params")) and os.path.exists(Apps.rooms) else json.dumps({"mails": json.load(open(Apps.mails))}) + "\n\n[Days: none]" if "list_mails" in str(asked.get("params")) else json.dumps({"mailboxes": [{"id": "in", "name": "Inbox", "messages": len(json.load(open(Apps.mails)))}]}) if "list_boxes" in str(asked.get("params")) else '{"declined":true}' if "decline" in str(asked.get("params")) else "Sent."}]}}.get(asked["method"], {})
         did = {"resultType": "complete", **({"ttlMs": 0, "cacheScope": "private"} if asked["method"] == "tools/list" else {}), **did}
         if "send_asking" in str(asked.get("params")):
             # An app that asks its person first (E-1205).
@@ -101,6 +101,8 @@ class Model(BaseHTTPRequestHandler):
             if "This is new in their apps" in str(said):
                 Model.news.append(said[-1]["content"])
                 words["content"] = next((line.split(".")[0] for line in said[-1]["content"].splitlines() if "Weber" in line and line[:1].isdigit()), "none")
+                if "add the word unseen" in said[-1]["content"] and not re.search(r"(?m)^\d+\. .*\bm\d", said[-1]["content"]):
+                    words["content"] = "none, unseen"
             self.wfile.write(json.dumps({"id": "1", "object": "chat.completion", "created": 1, "model": "m", "usage": usage,
                                          "choices": [{"index": 0, "message": words, "finish_reason": "stop"}]}).encode())
             return
@@ -323,16 +325,29 @@ def alone(*_):
 
     # Nobody looks by itself here: the platform says that something came.
     nudge = lambda: ask("POST", "/plugins/cell-desk/news", {})
+    there_are([])
+    # Its welcome finds no mail server here and tries again in the middle of all this.
+    if "Welcome" in jobs():
+        ask("DELETE", f"/api/jobs/{jobs()['Welcome']['id']}")
+    # What it read so far tells of the mailbox and not of a mail in it (E-1661).
+    Model.calls = [["mcp__cell__readAppTool", {"app": "office", "tool": "list_boxes", "input": {}}]]
+    brief = jobs()["Morning brief"]
+    ask("POST", f"/api/jobs/{brief['id']}/run", {})
+    for _ in range(90):
+        time.sleep(1)
+        if jobs()["Morning brief"].get("last_run_at") != brief.get("last_run_at"):
+            break
+    Model.news = []
     there_are(mails)
     Model.calls = [["mcp__cell__readAppTool", {"app": "office", "tool": "list_mails", "input": {"since": time.strftime("%Y-%m-%d")}}]]
     ran = jobs()["Through the day"].get("last_run_at")
-    # On its first day it never read their mail, and looks itself (E-1659).
+    # On its first day it never read their mail, and looks itself a minute later (E-1659).
     nudge()
     for _ in range(120):
         time.sleep(1)
         if jobs()["Through the day"].get("last_run_at") != ran:
             break
-    blind = Model.asked
+    blind, boxes = Model.asked, list(Model.news)
     # The very first look finds the mail that led to it, and not what the job read (E-1656).
     Model.news = []
     mails = [*mails, {"id": "m0", "from": "Bank", "subject": "First"}]
@@ -383,7 +398,7 @@ def alone(*_):
     back = Model.asked
     return [
         ("it comes back to what it took on", "within a year" in vague and "needs then" in past and "ask Weber whether the offer fits" in back, (vague, past, back[-1500:])),
-        ("mail starts it on the first day too", "Mail came for your person" in blind, blind),
+        ("mail starts it on the first day too", "Mail came for your person" in blind and len(boxes) == 1 and "Inbox" in boxes[0], (blind, boxes)),
         ("the first look finds what led to it, and nothing it read before", len(first) == 1 and "First" in first[0] and "Hello" not in first[0], first),
         ("a mail they only read is no news", read == [], read),
         ("news not worth it starts nothing", len(Model.news) >= 1 and "Sale" in Model.news[0] and "just came" not in idle, (Model.news, idle)),
