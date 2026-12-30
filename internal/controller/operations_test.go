@@ -2259,7 +2259,9 @@ func TestResticGetsStopSignal(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "restic"), []byte(stub), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command("sh", "-c", resticPrelude+"restic backup /data\ntouch \"$DIR/went-on\"\n")
+	// The stop may come right after restic began.
+	slow := strings.Replace(resticPrelude, `"$@" & `, `"$@" & sleep 0.2; `, 1)
+	cmd := exec.Command("sh", "-c", slow+"restic backup /data\ntouch \"$DIR/went-on\"\n")
 	cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"), "DIR="+dir)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)

@@ -305,10 +305,10 @@ func jobName(prefix, name string) string {
 // stop request (SIGTERM to the shell, which as PID 1 would not pass it on)
 // reaches restic: it then removes its repository lock instead of being
 // killed with it held. Each restic names its step for the watchdog
-// (E-520).
+// (E-520). The shell knows $! as soon as restic runs; a name of our own for it
+// came a moment later, and a stop in between left restic running.
 const resticPrelude = `set -eu
-child=
-trap '[ -z "$child" ] || { kill -TERM "$child" 2>/dev/null; wait "$child" || :; }; exit 143' TERM
+trap '[ -z "${!:-}" ] || { kill -TERM "$!" 2>/dev/null || :; wait "$!" || :; }; exit 143' TERM
 restic() {
   case $1 in
     backup) printf %s "the copy to the backup target" ;;
@@ -316,7 +316,7 @@ restic() {
     restore) printf %s "the copy back from the backup target" ;;
     *) printf %s "reaching the backup target" ;;
   esac > /tmp/step
-  command restic "$@" & child=$!; wait "$child"
+  command restic "$@" & wait "$!"
 }
 `
 
