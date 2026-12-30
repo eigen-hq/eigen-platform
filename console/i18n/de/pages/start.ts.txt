@@ -310,57 +310,6 @@ Answer it
 For an emergency
   Für den Notfall
 
-I did ${word(mine)} ${mine === 1 ? "thing" : "things"}
-  Ich habe ${mine === 1 ? "eine Sache" : `${word(mine)} Sachen`} erledigt
-
-You changed ${word(people)} ${people === 1 ? "thing" : "things"}
-  Du hast ${people === 1 ? "eine Sache" : `${word(people)} Sachen`} geändert
-
-People made ${word(people)} ${people === 1 ? "change" : "changes"}
-  Im Team gab es ${people === 1 ? "eine Änderung" : `${word(people)} Änderungen`}
-
-I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and you changed ${word(people)}
-  Ich habe ${mine === 1 ? "eine Sache" : `${word(mine)} Sachen`} erledigt, und du hast ${people === 1 ? "eine Sache" : `${word(people)} Sachen`} geändert
-
-I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and people made ${word(people)} ${people === 1 ? "change" : "changes"}
-  Ich habe ${mine === 1 ? "eine Sache" : `${word(mine)} Sachen`} erledigt, im Team gab es ${people === 1 ? "eine Änderung" : `${word(people)} Änderungen`}
-
-${names} and ${done.length - 2} more
-  ${names} und ${done.length - 2} weitere
-
-${Word(needed)} needed a person's approval.
-  ${needed === 1 ? "Eine davon brauchte" : `${Word(needed)} davon brauchten`} die Genehmigung einer Person.
-
-None of it needed you.
-  Nichts davon brauchte dich.
-
-One was my mistake.
-  Eine war mein Fehler.
-
-${Word(wrong)} were my mistakes.
-  ${Word(wrong)} waren meine Fehler.
-
-${wrong === 1 ? "One thing" : `${Word(wrong)} things`} you should know first: ${wrong === 1 ? "it was" : "they were"} my mistake.
-  ${wrong === 1 ? "Eine Sache" : `${Word(wrong)} Sachen`} solltest du zuerst wissen: ${wrong === 1 ? "Das war mein Fehler" : "Das waren meine Fehler"}.
-
-Quiet days.
-  Ruhige Tage.
-
-My mistake: ${undoneBy.get(c.name)} undid it.
-  Mein Fehler: ${undoneBy.get(c.name)} hat es rückgängig gemacht.
-
-My mistake: it did not work${c.phase === "RolledBack" ? ", so I put it back as it was" : ""}.
-  Mein Fehler: Es hat nicht geklappt${c.phase === "RolledBack" ? ", deshalb ist alles wieder, wie es war" : ""}.
-
-My mistakes
-  Meine Fehler
-
-What people changed
-  Was Personen geändert haben
-
-What I did
-  Was ich gemacht habe
-
 the sign-in
   die Anmeldung
 
@@ -372,15 +321,6 @@ the machine ${machineName(id)}
 
 a part of the platform
   ein Teil der Plattform
-
-minute
-  Minute|Minuten
-
-hour
-  Stunde|Stunden
-
-[plural] day
-  Tag|Tage
 
 ${onDay(iso(x.from), now)} from ${clock24(iso(x.from))} to ${clock24(iso(x.to ?? now))}
   ${onDay(iso(x.from), now)} von ${clock24(iso(x.from))} bis ${clock24(iso(x.to ?? now))} Uhr
@@ -405,6 +345,12 @@ Your data has no copy yet.
 
 Choose a place
   Ort wählen
+
+Your move from ${move.title} is under way.
+  Dein Umzug von ${move.title} läuft.
+
+Read my letter
+  Meinen Brief lesen
 
 Nothing waits for you. One thing would protect you better.
   Nichts wartet auf dich. Eine Sache würde euch besser schützen.

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { appBadge, hero } from "../src/lib/home.ts";
 import { nights } from "../src/lib/nights.ts";
-import { atOnce, calmly, downs, inOrder, lasted, sinceWhen, tiles, together, waits, wishes, type Data } from "../src/pages/start.ts";
+import { atOnce, calmly, downs, inOrder, tiles, together, waits, wishes, type Data } from "../src/pages/start.ts";
 
 const DAY = 864e5;
 const now = Date.parse("2026-12-14T12:00:00Z");
@@ -137,7 +137,7 @@ const outage = (id: string, target: string, startedAt: string, endedAt?: string)
 
 test("what was down is said until a day after it is over, before anything that only could be better (E-1321)", () => {
   const d: Data = { apps: [app("wiki", "Ready", true, { title: "Wiki" })], changes: [], broke: { actions: [outage("1", "app/wiki", "2026-12-14T03:12:00Z", "2026-12-14T03:52:00Z"), outage("2", "app/gone", "2026-12-10T03:00:00Z", "2026-12-10T05:00:00Z")] } };
-  assert.deepEqual(downs(d).map((x) => [x.name, lasted(x.to! - x.from)]), [["Wiki", "40 minutes"], ["gone", "2 hours"]]);
+  assert.deepEqual(downs(d).map((x) => [x.name, (x.to! - x.from) / 6e4]), [["Wiki", 40], ["gone", 120]]);
   const said = calmly(d, true, now);
   assert.equal(said.title, "Everything is running again.");
   assert.match(said.line, /^Wiki was down .* from .* to .*\. You need not do anything\.$/);
@@ -154,8 +154,9 @@ test("what was down is said until a day after it is over, before anything that o
   assert.match(calmly({ ...d, broke: { actions: parts.broke.actions.slice(0, 1) } }, true, now).line, /^Everything was down /);
 });
 
+const layer = (key: string, more: object) => ({ key, icon: "key", label: key, note: "", value: "", done: false, tone: "warn", gap: `${key} is open.`, ...more }) as never;
+
 test("Start never says less than the pages behind it: no copy, then a gap a person can close (E-1320, E-1323)", () => {
-  const layer = (key: string, more: object) => ({ key, icon: "key", label: key, note: "", value: "", done: false, tone: "warn", gap: `${key} is open.`, ...more }) as never;
   const setup = { steps: [{ id: "backups", state: "later" }] } as never;
   const d: Data = { apps: [app("wiki")], changes: [], setup, layers: [layer("second", {}), layer("holes", { mine: true })] };
   assert.equal(calmly(d, true, now).href, "/setup#backups");
@@ -164,20 +165,24 @@ test("Start never says less than the pages behind it: no copy, then a gap a pers
   assert.equal(calmly({ ...d, setup: undefined, layers: [layer("holes", { mine: true })] }, true, now).href, undefined);
 });
 
-test("what happened is told since the last visit, at least a day and at most a week back", () => {
-  const at = (days: number) => new Date(now - days * DAY).toISOString();
-  assert.deepEqual([sinceWhen(at(3), now), sinceWhen(at(0.1), now), sinceWhen("", now), sinceWhen(at(30), now)].map((x) => [(now - x.from) / DAY, x.visit]), [[3, true], [1, false], [1, false], [7, true]]);
+test("the line under a calm headline says what goes on: a move by itself, then what the agent recommends in a letter", () => {
+  const d: Data = { apps: [app("wiki")], changes: [], switchover: { move: { title: "Microsoft 365", stage: "copy" } } as never, layers: [layer("second", {})] };
+  const letter = { line: "I looked after everything and recommend two things.", task: "round-1" };
+  assert.deepEqual([calmly(d, true, now, false, letter).href, calmly(d, true, now, false, letter).beside], ["/move", "Your move from Microsoft 365 is under way."]);
+  const own = { ...d, switchover: { move: { title: "Microsoft 365", stage: "copy", next: { say: "x" } } } as never };
+  assert.equal(calmly(own, true, now, false, letter).href, "/agents/round-1");
+  assert.equal(calmly(own, true, now).href, "/security");
 });
 
 test("what people come for leads right there, and an empty cell offers only what makes sense in it", () => {
   assert.deepEqual(wishes(true).map((w) => w.href), ["/team#invite", "/catalog", "/backups#back", "/evidence"]);
-  assert.deepEqual(wishes(true, true).map((w) => w.key), ["app", "invite"]);
+  assert.deepEqual(wishes(true, true).map((w) => w.href), ["/catalog", "/team#invite"]);
   assert.deepEqual(wishes(false), []);
 });
 
 test("the way over from Microsoft or Google stands on Start in the first months, or once the mail is found there, and goes with the move", () => {
   const at = (days: number) => ({ startedAt: new Date(now - days * DAY).toISOString(), steps: [] }) as never;
-  const move = (switchover: unknown, days: number) => wishes(true, false, { switchover: switchover as never, setup: at(days) }, now).find((w) => w.key === "move")?.label;
+  const move = (switchover: unknown, days: number) => wishes(true, false, { switchover: switchover as never, setup: at(days) }, now).find((w) => w.href === "/move")?.label;
   assert.equal(move({ mail: true }, 5), "Move here from Microsoft or Google");
   assert.equal(move({ mail: true, found: "microsoft" }, 400), "Move here from Microsoft 365");
   assert.equal(move({ mail: true }, 400), undefined);

@@ -17,7 +17,7 @@ Before you start: the agents need a model (Guide: Choose the AI models). The fir
 
 ## Read it and answer
 
-1. Open the letter from the mail, from Start (**Read my letter**), or on Agents behind **Routine check**.
+1. Open the letter from the mail, from Start on a day when nothing else waits (**Read my letter**), or on Agents behind **Routine check**.
 2. It starts with how things are. When all is well, that is the whole letter.
 3. What it recommends stands below, with what you gain and what happens without it. Press **Go with this** on what you want. Each one stands for itself: a yes to one does not turn down the others. They keep their button, today and later in the week.
 4. To ask something or say no, write in the box below, for example "why did the wiki stop?" or "leave Ben's account, he is on leave". It reads that before its next round and does not bring it up again.

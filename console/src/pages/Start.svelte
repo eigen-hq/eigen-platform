@@ -1,9 +1,9 @@
 <script lang="ts">
   // Start (E-552, E-1320): who comes here asks one of four things, and the
   // page answers in that order. Do I have to do something? The headline, then
-  // cards answered right there. I need something: the row of wishes. What
-  // happened? The news. Is all well? A tile per area with the detail a click
-  // deeper.
+  // cards answered right there. I need something: say it, or press one of the
+  // ways taken most. Is all well? A tile per area with the detail a click
+  // deeper. What was changed is no question here: that is the page Changes (E-1836).
   import { slide } from "svelte/transition";
   import { type Caller, api, isForbidden, must, signedIn } from "../lib/api/client";
   import { initials } from "../lib/team";
@@ -28,12 +28,11 @@
   import AppIcon from "../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { abreast } from "../ds/abreast";
-  import { more } from "../ds/more";
-  import { oneRow } from "../ds/onerow";
   import { phone } from "../ds/phone.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import Sheet from "../ds/Sheet.svelte";
   import Talk from "../ds/talk/Talk.svelte";
+  import AskBand from "../ds/page/AskBand.svelte";
   import Tap from "../ds/page/Tap.svelte";
   import Tile from "../ds/Tile.svelte";
   import TileWait from "../ds/TileWait.svelte";
@@ -50,9 +49,8 @@
   import Asked from "../ds/talk/Asked.svelte";
   import { stepSays } from "../ds/talk/proposal";
   import { lastRead, unread, type Rounds } from "../lib/rounds";
-  import { atOnce, calmly, inOrder, pressing, OUTLINE, sentence, since, tiles, together, waits, wishes, type Card, type Data, type Row, type TileModel } from "./start";
+  import { atOnce, calmly, inOrder, pressing, OUTLINE, sentence, tiles, together, waits, wishes, type Card, type Data, type Row, type TileModel } from "./start";
   import MiniDrive from "./start/MiniDrive.svelte";
-  import News from "./start/News.svelte";
   import Peek from "./start/Peek.svelte";
   import PeekApps from "./start/peek/Apps.svelte";
   import PeekAi from "./start/peek/Ai.svelte";
@@ -76,17 +74,8 @@
   let tileTop = 200;
   let all = $state(false);
 
-  // Who is here, and when they were here last (E-552, the soul): the last
-  // visit is pinned for the session, since Start remounts and reloads, and
-  // every load marks this one for the next session.
   const user = signedIn()?.username ?? "";
-  const SEEN = `cell.start.seen.${user}`;
-  const before = sessionStorage.getItem(SEEN) ?? localStorage.getItem(SEEN) ?? "";
-  sessionStorage.setItem(SEEN, before);
-  // All that was changed since then, opened from the news.
-  let happened = $state<ReturnType<typeof since>>(null);
-
-  // The letter of the agent's last round (E-891): one line until it is read.
+  // The letter of the agent's last round (E-891), while it recommends something and was not read.
   const letter = $derived(unread((d as { rounds?: Rounds } | null)?.rounds, lastRead(user)));
 
   // What was read, part by part: the page shows each as it comes, and asks for all at once (E-584).
@@ -174,7 +163,6 @@
       await Promise.all([waiting, ...rest]);
       draw();
       settled = true;
-      localStorage.setItem(SEEN, new Date().toISOString());
       missed = lost;
       failed = null;
     } catch (e) {
@@ -283,10 +271,10 @@
   // An agent repairs an app that is down: it says so, and the person need not do anything.
   const fixing = $derived(d ? working.find((t) => d!.apps.some((a) => a.name === t.app && isDown(a))) : undefined);
   // What is worth saying though nothing waits. Not before everything is read: a headline that changes its mind is worse than a late one.
-  /** The wishes and what happened, on a day without a card. */
-  const FIRST_ROOM = 440;
+  /** The box to ask in with the ways under it, on a day without a card. */
+  const FIRST_ROOM = 150;
   const known = roomOf("start/first", 0) > 0;
-  const calm = $derived(d && settled && told?.well ? calmly(d, admin, Date.now(), !!inbox.quiet.length) : null);
+  const calm = $derived(d && settled && told?.well ? calmly(d, admin, Date.now(), !!inbox.quiet.length, letter) : null);
   // The answer: what needs the person, in their words, when nothing is broken.
   const lines = $derived.by((): [string, string] | null => {
     if (!answer) return null;
@@ -677,14 +665,11 @@
   </div>
 {/if}
 
-{#if wants.length}
-  <nav class="wish" class:rounds={phone.current} aria-label="What would you like to do?" use:more use:oneRow={!phone.current}>
-    {#each phone.current ? wants.slice(0, 4) : wants as w (w.key)}<a class="b" href={w.href}><Icon name={w.icon} size={15} />{w.label}</a>{/each}
-    {#if ask.can && !phone.current}<button class="b" onclick={() => ask.open()}><Icon name="chat" size={15} />Something else</button>{/if}
-  </nav>
+{#if settled}
+  <div class="asks">
+    <AskBand title="What would you like to do?" placeholder="What do you need?" about="Start" deeds={phone.current ? wants.slice(0, 4) : wants} />
+  </div>
 {/if}
-
-{#if d && settled && d.apps.length}<News {d} me={me.username} last={before} {letter} {working} {title} {markOf} onall={(h) => (happened = h)} />{/if}
 </div>
 
 <!-- The first time nobody knows yet how much stands above: then the tiles come with it. -->
@@ -692,7 +677,7 @@
   {#if settled || (failed ? d : known)}
     <div class="taplist how">
       {#each grid as { o, t } (o.key)}
-        <Tap icon={o.icon} name={o.title} is={t ? (t.sentence ? t.hero : `${t.hero}${t.unit ? ` ${t.unit}` : ""}, ${t.caption}`) : "…"} tone={t?.state} onpress={t ? () => (t.peek ? (open = { t, at: 0 }) : t.page && go(t.page)) : undefined} />
+        <Tap icon={o.icon} name={o.title} is={t ? (t.sentence ? t.hero : `${t.hero}${t.unit ? ` ${t.unit}` : ""}${t.caption.endsWith(".") ? "." : ","} ${t.caption}`) : "…"} tone={t?.state} onpress={t ? () => (t.peek ? (open = { t, at: 0 }) : t.page && go(t.page)) : undefined} />
       {/each}
     </div>
   {/if}
@@ -761,17 +746,6 @@
       {:else if t.key === "ai"}<PeekAi d={data} title={called.short} />{/if}
     {/snippet}
   </Peek>
-{/if}
-
-{#if happened}
-  {@const h = happened}
-  <Sheet title="What was changed" icon="log" page="/changes" onclose={() => (happened = null)}>
-    <p class="says">{h.says}</p>
-    {#each h.rows as r, i (i)}
-      {#if r.section && r.section !== h.rows[i - 1]?.section}<h3 class="shd">{r.section}</h3>{/if}
-      {@render prow(r, () => (happened = null))}
-    {/each}
-  </Sheet>
 {/if}
 
 {#if all}
@@ -1081,7 +1055,7 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-auto-rows: minmax(calc(var(--s1) * 49), auto);
     grid-auto-flow: row dense;
-    margin-top: var(--s3);
+    margin-top: var(--s5);
   }
   .tail {
     min-height: calc(var(--s8) + 72px);
@@ -1097,21 +1071,22 @@
   .first {
     display: flow-root;
   }
-  /* What people come for, one press away. */
-  .wish {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
+  /* What people come for: said in a sentence, or one press away. */
+  .asks {
+    display: grid;
     padding: 0 var(--pad);
-    margin: var(--s5) 0 var(--s5);
+    margin-top: var(--s5);
   }
-  .wish .b {
-    height: 36px;
-    padding: 0 14px;
-    gap: 8px;
-    font-size: var(--t-sm);
-    font-weight: 500;
-    animation: rise 0.3s var(--ease) both;
+  /* The box stands under the headline by itself, no card around it. */
+  .asks > :global(.dask:not(.open)) {
+    padding: 0;
+    background: none;
+  }
+  .asks :global(.tk-sug a) {
+    background: var(--surface);
+  }
+  .asks :global(.tk-sug a:hover) {
+    background: var(--ink);
   }
   .missed {
     display: flex;
@@ -1487,6 +1462,22 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
+  /* Two cards side by side: asking back takes a round button, so the answers keep one line. */
+  @container sheet (min-width: 612px) and (max-width: 1280px) {
+    .ctodos .ab {
+      width: 32px;
+      padding: 0;
+      justify-content: center;
+      flex: none;
+    }
+    .ctodos .ab span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
   @container sheet (max-width: 751px) and (min-width: 612px) {
     .cgrid,
     .cgrid.three {
@@ -1533,7 +1524,7 @@
   @media (max-width: 720px) {
     .head,
     .ctodos,
-    .wish,
+    .asks,
     .tail,
     .cgrid {
       padding-left: var(--s4);

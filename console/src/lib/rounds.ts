@@ -29,9 +29,9 @@ const KEY = (user: string) => `cell.start.letter.${user}`;
 export const lastRead = (user: string) => localStorage.getItem(KEY(user)) ?? "";
 export const markRead = (user: string, task: string) => localStorage.setItem(KEY(user), task);
 
-/** The line on Start about a letter not read yet, a week at most: then it is no news. */
+/** The line on Start about a letter that recommends something and was not read yet, a week at most: then it is no news. */
 export function unread(r: Rounds | undefined, read: string, now = Date.now()): { line: string; task: string } | null {
   const l = r?.letter;
-  if (!l || l.task === read || now - Date.parse(l.at) > 7 * 864e5) return null;
-  return { line: l.recommends ? `I looked after everything and recommend ${word(l.recommends)} ${l.recommends === 1 ? "thing" : "things"}.` : "I looked after everything, and all is well.", task: l.task };
+  if (!l?.recommends || l.task === read || now - Date.parse(l.at) > 7 * 864e5) return null;
+  return { line: `I looked after everything and recommend ${word(l.recommends)} ${l.recommends === 1 ? "thing" : "things"}.`, task: l.task };
 }
