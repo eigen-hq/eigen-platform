@@ -352,8 +352,7 @@ update
 on_terminal() {
   local fg
   [ -z "${CELL_NO_INPUT:-}" ] || return 1
-  # One -o each: a Mac takes all behind the first "=" for a heading.
-  fg=$(ps -o pgid= -o tpgid= -p $$ 2>/dev/null | awk '{print ($1 == $2)}') || fg=0
+  fg=$(ps -o pgid=,tpgid= -p $$ 2>/dev/null | awk '{print ($1 == $2)}') || fg=0
   [ "$fg" = 1 ] && { true </dev/tty; } 2>/dev/null
 }
 
