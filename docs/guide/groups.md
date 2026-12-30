@@ -15,7 +15,7 @@ A group is a list of people. Groups decide who may open which app, and a few of 
 
 Apps flow downwards only. Example: a department Sales with the teams Sales North and Sales South. An app open to Sales opens for everyone in either team. An app open only to Sales North opens for that team alone.
 
-Before you start: you need an admin role. Groups are on Access, `https://console.{{domain}}/access`: **Who can use what** draws each group as a room, with its people at the door and the apps only they open inside. What everyone opens stands in the hall above.
+Before you start: you need an admin role. Groups are on Access, `https://console.{{domain}}/access`: **Who can use what** draws a door for each group, with its people in front of it and the apps it opens behind it. The door for everyone stands first.
 
 ## Make a group
 
@@ -24,12 +24,12 @@ Before you start: you need an admin role. Groups are on Access, `https://console
 3. Pick the kind: **Department**, **Team** or **Group**. For a team, also tap its department.
 4. Press **Create the group**.
 
-Result: the group is a new room. A team stands inside the room of its department.
+Result: the group has a door of its own. The door of a team stands under the one of its department.
 
 ## Put people in it
 
-1. Press the group's name in its room.
-2. Tap who belongs. Who is in stands inside the room, who could join below it, and a tap moves one person at once.
+1. Press the group's name at its door.
+2. Tap who belongs. Who is in stands above, who could join below, and a tap moves one person at once.
 
 Result: it applies at once, without an approval, and the page says which app the person gains or loses. People get the group's apps the next time they sign in to the app. A person's own sheet on Team shows their groups too, and a tap there does the same.
 
@@ -65,7 +65,7 @@ You cannot undo it: a new group of the same name starts empty and opens nothing.
 ## Good to know
 
 - Ops does this for you too: ask it for the whole job, such as "set up Sales, Support and Finance as departments", and it does all of it, with one **Undo** (Guide: Hand over a whole job).
-- Which groups may open an app is set on the app's page (Guide: Choose who can open an app). Or do it on Access: press the app, then each room that may open it, or the hall for everyone. The bar below says who gets in and who no longer does; press **Give access**, **Take it away** or **Save**. Press a face there to see what that person opens. Under **Single people** stand those who were given an app without a group, and that app; **Choose people** leads to the app in your hand. Apart stand the apps that are still **Closed**, until their setup is done, and those with **No sign-in**. **Export as a list** downloads all of it as a table.
+- Which groups may open an app is set on the app's page (Guide: Choose who can open an app). Or do it on Access: press the app, then the door of each group that may open it, or the one for everyone. The bar below says who gets in and who no longer does; press **Give access**, **Take it away** or **Save**. Press a face there to see what that person opens. Under **Single people** stand those who were given an app without a group, and that app; **Choose people** leads to the app in your hand. Apart stand the apps that are still **Closed**, until their setup is done, and those with **No sign-in**. **Export as a list** downloads all of it as a table.
 - For a department head who should decide on updates, restarts and restores of the department's apps: put them in the department group, not only a team of it, and give them the role Manager (Guide: Who may do what).
 - You can also tap groups when you invite a person (Guide: Add a person).
 

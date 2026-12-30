@@ -1,7 +1,7 @@
 ---
 title: "DNS-Einträge von der Plattform setzen lassen"
 summary: "Gib der Plattform einmal einen Schlüssel für das DNS deiner Domain, dann setzt und pflegt sie die nötigen Einträge: ihre Adresse, die Domains deiner Apps und ihre Mail."
-english: 842bd7fa2cbf
+english: eca30d26b30f
 ---
 
 Die Plattform braucht Einträge im DNS deiner Domain: ihre Adresse, die eigene Domain jeder App und was ihr Mailserver braucht, sobald du ihn nutzt. Solange welche fehlen, zeigt die Seite Adressen oben eine Karte: Klicke auf **Nachricht kopieren** und schick sie an die Person, die deine Domain betreut, oder klicke auf **Überlass es mir**. Die Plattform setzt sie über den offenen Standard zum Ändern von DNS-Einträgen (dynamische Updates, RFC 2136, mit einem TSIG-Schlüssel), den dein eigener DNS-Server und manche DNS-Anbieter anbieten. Ein Konto oder Token bei einem Anbieter braucht sie nie.
@@ -34,7 +34,7 @@ Die Seite Adressen zeigt sie oben unter **Wartet auf dich**. **Technische Detail
 
 ## Zertifikate
 
-Jede Adresse ist mit einem Zertifikat verschlüsselt, das die Plattform von selbst erneuert, wenn noch ein Drittel seiner Laufzeit bleibt (90 Tage bei Let's Encrypt, also etwa einen Monat vorher). Auf der Seite Adressen steht bei jeder, bis wann ihr Zertifikat gilt, und unter **Zertifikate** zeigt eine Reihe Lichter, wie viel von der Laufzeit desjenigen um ist, das als Erstes endet. Öffne eine Adresse, um den Tag der Erneuerung zu sehen.
+Jede Adresse ist mit einem Zertifikat verschlüsselt, das die Plattform von selbst erneuert, wenn noch ein Drittel seiner Laufzeit bleibt (90 Tage bei Let's Encrypt, also etwa einen Monat vorher). Auf der Seite Adressen steht bei jeder, bis wann ihr Zertifikat gilt, und unter **Zertifikate** zeigt ein Balken, wie viel von der Laufzeit desjenigen um ist, das als Erstes endet. Öffne eine Adresse, um den Tag der Erneuerung zu sehen.
 
 Eine Plattform mit einem Namen vom Namensdienst hat ein Zertifikat für alle ihre Adressen, auch für Console, Anmeldung und Mailserver: Unter **Zertifikate** steht „Ein Zertifikat“ und „für alle Adressen“, und bei einer Adresse steht, dass alle es sich teilen. Ein eigener Name für eine App hat sein eigenes. Eine Plattform mit eigener Domain hat eines je Adresse.
 

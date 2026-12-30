@@ -1,7 +1,7 @@
 ---
 title: "Budgets für KI festlegen"
 summary: "Begrenze, was KI im Monat kostet: ein Budget für alles und, wenn du willst, darunter eines für einen Agenten, eine Abteilung, eine App, die eigenen Apps einer Person, einen Schlüssel für außen oder die Suche im Wissen."
-english: f07b1a99bd2a
+english: 867bd0472bca
 ---
 
 Anbieter berechnen jedes Token, das ein Agent, eine App oder ein Programm von außen verbraucht. Ein Budget begrenzt alles zusammen je Kalendermonat, damit dich keine Rechnung überrascht. Der erste Anbieter, den du verbindest, bringt eines mit: 50 $ im Monat, wenn du neben dem Schlüssel nichts anderes einträgst. Ein Modell auf einem eigenen Server ist kostenlos und bringt keines mit. Ohne Budget begrenzt nichts die Kosten. Limits für einen einzelnen Agenten, eine App oder eine Person sind freiwillig und liegen darunter.
@@ -25,7 +25,7 @@ Ergebnis: Die Linie im Bild rückt auf den neuen Betrag, und die Seite sagt, ob 
 5. Öffne **Was ein Modell kostet**, um die **Währung** zu wählen, etwa Euro, und zu sehen, was jedes Modell für eine Million gelesene und eine Million geschriebene Tokens nimmt. Die Modelle, die die Plattform kennt, füllt sie selbst aus, du musst also nichts eintragen. Steht dort „geschätzt“, kannst du den Preis von der Seite deines Anbieters eintragen.
 6. Klicke auf **Speichern**.
 
-Ergebnis: **Wer wie viel ausgeben darf** zeigt neben jedem Betrag als Reihe von Lichtern, was in diesem Monat ausgegeben wurde.
+Ergebnis: **Wer wie viel ausgeben darf** zeigt neben jedem Betrag als Balken, was in diesem Monat ausgegeben wurde.
 
 ## Was passiert, wenn das Budget erreicht ist
 

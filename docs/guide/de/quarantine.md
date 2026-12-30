@@ -1,12 +1,12 @@
 ---
 title: "Schadsoftware aus Dateien und Mails fernhalten"
 summary: "Was die Plattform prüft, bevor jemand im Team eine Datei oder Mail bekommt, was in Quarantäne ist, und wie du einen Fehlalarm freigibst."
-english: 1807a9a61cb7
+english: 1444770c8dec
 ---
 
 Die Plattform prüft Dateien und Mails auf Schadsoftware, bevor sie jemand bekommt: was in eine App mit Dateiprüfung hochgeladen wird, etwa Nextcloud, und jede Mail, die in die Postfächer hier kommt oder sie verlässt. Einrichten musst du nichts. Der Scanner startet mit dem ersten Postfach oder der ersten solchen App von selbst.
 
-**Schutz vor Schadsoftware** zeigt alles auf einer Seite: vier Linsen für das, was überwacht wird (Dateien, Mails, was Apps mitbringen und was sie tun), und darunter ein Regal mit einem Glas für alles, was gestoppt wurde. Klicke auf eine Linse, um zu sehen, was dahintersteht, oder auf ein Glas, um seine Geschichte zu lesen. Ein Glas ohne Deckel läuft noch. Eine Karte unter Apps führt dorthin, und was kürzlich gestoppt wurde, wartet auch in der Übersicht auf dich.
+**Schutz vor Schadsoftware** zeigt alles auf einer Seite: vier Linsen für das, was überwacht wird (Dateien, Mails, was Apps mitbringen und was sie tun), und ein Regal mit einem Glas für alles, was gestoppt wurde. Steht dort etwas, kommt es zuerst. Klicke auf eine Linse, um zu sehen, was dahintersteht, oder auf ein Glas, um seine Geschichte zu lesen. Ein Glas ohne Deckel läuft noch. Eine Karte unter Apps führt dorthin, und was kürzlich gestoppt wurde, wartet auch in der Übersicht auf dich.
 
 ## Eine Datei oder Mail wurde gestoppt
 
