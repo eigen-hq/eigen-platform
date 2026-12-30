@@ -2361,6 +2361,7 @@ wiped() { # <what the address answers> <folder whose deletion fails> <where the 
     remove_kube() {
       case $* in
         *readyz*) echo ok ;;
+        *"/proxy/hold") echo "${HOLDS:-ours}" ;;
         *cell-names-address*) echo "$taken" ;;
         *cell-config*) echo '{"publicAddress":"192.0.2.1"}' ;;
         *exec*) cat >/dev/null; printf 'example.org-2026-12-01-1200/\nexample.org-1/\nexample.org-shop-2026-12-01-1200/\nmy.example.org-2026-12-01-1200/\nother.org-2026-12-01-1200/\n' ;;
@@ -2378,6 +2379,7 @@ check "a cell's backups, exports and copies go, and nothing beside them" \
 check "a storage that refuses ends it there, and the cell goes on" "target:cells/example.org/apps target:cells/exports/example.org-1 restored storage" "$(wiped "" target:cells/exports/example.org-1)"
 check "a cell that runs elsewhere keeps its backups" "restored elsewhere" "$(wiped ok)"
 check "also while that one does not answer" "elsewhere|elsewhere" "$(wiped "" "" 198.51.100.7)|$(wiped "" "" 192.0.2.1 2026-12-26)"
+check "and while that one is off: the folder says whose it is" "restored elsewhere" "$(HOLDS=other wiped "")"
 check "behind a proxy it is this cell that answers, until it stands still" "target:cells/example.org/apps" "$(wiped proxy "" 198.51.100.7 | cut -d' ' -f1)"
 check "a target that cannot be read is not one without backups" stuck "$(UNREAD=rclone.conf wiped "")"
 unset -f wiped

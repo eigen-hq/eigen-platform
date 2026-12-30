@@ -58,6 +58,9 @@ const (
 	besideKey = "beside"
 	// folderTaken is what the check says of such a folder.
 	folderTaken = "taken"
+	// folderHeld is what it says, with the time since, when another cell took
+	// the folder over (E-1785).
+	folderHeld = "held"
 )
 
 // annotationTarget on the gateway's pod template restarts it with a new
@@ -371,6 +374,9 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 		makeBucket(job, q)
 	}
 	lookForOthers(job, place != "")
+	if place == "" {
+		holdFolder(job, target, true)
+	}
 	uid := string(req.UID)
 	run := uid
 	if beside {
@@ -484,12 +490,7 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 				return nil, false, err
 			}
 		}
-		// The SSH files only where there are any: an S3 target keeps its hash.
-		files := conf + "\n" + root
-		if len(known)+len(key) > 0 {
-			files += "\n" + string(known) + "\n" + string(key)
-		}
-		sum, err := r.restartGateway(ctx, files)
+		sum, err := r.restartGateway(ctx, gatewayFiles(target.Data))
 		if err != nil {
 			return nil, false, err
 		}
@@ -540,6 +541,7 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 		run = strconv.FormatInt(last.At.UnixMilli(), 10)
 	}
 	job := checkJob(recheckJobName, cell.BackupTargetSecret, r.RcloneImage, string(target.Data["root"]))
+	holdFolder(job, target, false)
 	if ok, err := ensureChild(ctx, r, job, run); err != nil || !ok {
 		return last, 5 * time.Second, err
 	}
@@ -548,12 +550,48 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 		return last, 5 * time.Second, err
 	}
 	c := &cell.BackupCheck{State: cell.CheckPassed, Target: t.Where, At: now, By: "the cell"}
+	since, held := strings.CutPrefix(strings.TrimSpace(out), folderHeld)
+	held = held && err == nil
+	if err == nil {
+		if err := r.fence(ctx, target, held); err != nil {
+			return last, 0, err
+		}
+	}
 	if err != nil {
 		c.State, c.Message = cell.CheckFailed, checkMessage(job, out, confSecrets(string(target.Data["rclone.conf"]))...)
+	} else if held {
+		c.State, c.Message = cell.CheckFailed, heldBy(strings.TrimSpace(since))
 	} else {
 		c.Deletes = r.rule(ctx, string(target.Data["rclone.conf"]), string(target.Data["root"]))
 	}
 	return c, recheckAgain, r.deleteJob(ctx, recheckJobName)
+}
+
+// heldBy says that another cell writes to the folder since then (E-1785).
+func heldBy(since string) string {
+	when := ""
+	if at, err := time.Parse(time.RFC3339, since); err == nil {
+		when = at.UTC().Format(cell.Stamp)
+	}
+	return fmt.Sprintf("Another cell goes on with these backups (since %s). This one only reads them now, so the two never mix. "+
+		"End this cell if nobody needs it any more. To go on here instead, switch the other one off, stop this one with its data kept, and install it again.", cmp.Or(when, "an unknown time"))
+}
+
+// fence restarts the gateway when the folder changed hands: until then it
+// writes, or only reads, as it found the folder when it opened it.
+func (r *BackupTargetReconciler) fence(ctx context.Context, target *corev1.Secret, held bool) error {
+	free := gatewayFiles(target.Data)
+	other := free + "\n" + folderHeld
+	if held {
+		_, err := r.restartGateway(ctx, other)
+		return err
+	}
+	var gw appsv1.Deployment
+	if err := r.Get(ctx, system(backupGateway), &gw); err != nil || gw.Spec.Template.Annotations[annotationTarget] != targetSum(other) {
+		return client.IgnoreNotFound(err)
+	}
+	_, err := r.restartGateway(ctx, free)
+	return err
 }
 
 // waitsForTarget tells whether a database paused its archive after the last
@@ -648,6 +686,21 @@ func (r *BackupTargetReconciler) backUpAll(ctx context.Context, request string) 
 	return nil
 }
 
+// gatewayFiles is what the gateway reads of the target. The SSH files only
+// where there are any: an S3 target keeps its hash.
+func gatewayFiles(target map[string][]byte) string {
+	files := string(target["rclone.conf"]) + "\n" + string(target["root"])
+	if known, key := target["knownHosts"], target["privateKey"]; len(known)+len(key) > 0 {
+		files += "\n" + string(known) + "\n" + string(key)
+	}
+	return files
+}
+
+func targetSum(files string) string {
+	h := sha256.Sum256([]byte(files))
+	return hex.EncodeToString(h[:])[:16]
+}
+
 // restartGateway rolls the gateway when its target changed and returns
 // the target's hash, which the new pods carry.
 func (r *BackupTargetReconciler) restartGateway(ctx context.Context, target string) (string, error) {
@@ -655,8 +708,7 @@ func (r *BackupTargetReconciler) restartGateway(ctx context.Context, target stri
 	if err := r.Get(ctx, system(backupGateway), &gw); err != nil {
 		return "", err
 	}
-	h := sha256.Sum256([]byte(target))
-	sum := hex.EncodeToString(h[:])[:16]
+	sum := targetSum(target)
 	if gw.Spec.Template.Annotations[annotationTarget] == sum {
 		return sum, nil
 	}
@@ -698,7 +750,15 @@ got=$(rclone cat "target:$ROOT/$OBJECT") || exit 1
 list=$(rclone lsf "target:$ROOT") || exit 1
 printf '%s\n' "$list" | grep -qxF "$OBJECT" || { echo "the test object is missing from the listing: the key may not list the bucket" >&2; exit 1; }
 rclone deletefile "target:$ROOT/$OBJECT"
-[ -f /own/password ] || exit 0
+# One cell writes to a folder (E-1785): the file "apps/.holder" names it.
+hold() {
+  [ -n "${MARK:-}" ] || return 0
+  held=$(rclone cat "target:$ROOT/apps/.holder" 2>/dev/null) || case $? in 3 | 4) held="" ;; *) exit 1 ;; esac
+  if [ "${held%% *}" = "$MARK" ]; then return 0; fi
+  if [ -n "$held" ] && [ -z "${TAKE:-}" ]; then echo "` + folderHeld + ` ${held#* }" > /dev/termination-log; exit 0; fi
+  echo "$MARK $(date -u +%Y-%m-%dT%H:%M:%SZ)" | rclone rcat "target:$ROOT/apps/.holder"
+}
+[ -f /own/password ] || { hold; exit 0; }
 taken() { echo ` + folderTaken + ` > /dev/termination-log; exit 0; }
 [ -z "${COPY:-}" ] || ! printf '%s\n' "$list" | grep -qvxF -e "$OBJECT" -e apps/ || taken
 folders() { rclone lsf --dirs-only "$1" || [ $? -eq 3 ]; } # 3: it is not there
@@ -711,7 +771,8 @@ for app in cell-identity cell-db; do
   salt=$(rclone obscure "$(sum crypt-salt)")
   ours=$(folders ":crypt,remote='target:$at',password='$pass',password2='$salt':") || exit 1
   [ "$(printf '%s\n' "$all" | wc -l)" = "$(printf '%s\n' "$ours" | grep -cxE 'postgres/|bucket/')" ] || taken
-done`
+done
+hold`
 
 // checkJob checks a target with rclone: the request's (with the
 // rclone.conf the operator wrote into it) or the one in use. It mounts the
@@ -771,6 +832,18 @@ func lookForOthers(job *batchv1.Job, isCopy bool) {
 	spec.Containers[0].VolumeMounts = append(spec.Containers[0].VolumeMounts, corev1.VolumeMount{Name: "own", MountPath: "/own", ReadOnly: true})
 	if isCopy {
 		spec.Containers[0].Env = append(spec.Containers[0].Env, corev1.EnvVar{Name: "COPY", Value: "true"})
+	}
+}
+
+// holdFolder has a check see that this cell holds its folder (E-1785), by the
+// same mark as the gateway's script "hold". take: it takes the folder over, as
+// a person asked for it.
+func holdFolder(job *batchv1.Job, target *corev1.Secret, take bool) {
+	h := sha256.Sum256([]byte("holder:" + string(target.Data["gatewayKey"])))
+	c := &job.Spec.Template.Spec.Containers[0]
+	c.Env = append(c.Env, corev1.EnvVar{Name: "MARK", Value: hex.EncodeToString(h[:])[:16]})
+	if take {
+		c.Env = append(c.Env, corev1.EnvVar{Name: "TAKE", Value: "true"})
 	}
 }
 

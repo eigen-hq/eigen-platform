@@ -2,6 +2,8 @@ package controller
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"slices"
@@ -374,6 +376,58 @@ func TestBackupTargetRecheck(t *testing.T) {
 	now = now.Add(20 * time.Minute)
 	if rc, _ = step(); rc.State != cell.CheckPassed || jobs() != 0 {
 		t.Errorf("checked again though it passed since the pause: %+v, %d jobs", rc, jobs())
+	}
+}
+
+// A cell whose folder another one took over makes no more backups there and
+// says why (E-1785); once it holds the folder again, it goes on. Each time the
+// gateway starts anew, as it keeps what it opened before.
+func TestAnotherCellHoldsTheFolder(t *testing.T) {
+	ctx := context.Background()
+	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.BackupTargetSecret},
+		Data: map[string][]byte{"rclone.conf": []byte("[target]\ntype = s3"), "root": []byte("bkt/cell.test"), "gatewayKey": []byte("gk")}}
+	now := time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC)
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(target,
+		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: backupGateway}}).Build()
+	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
+	var last *cell.BackupCheck
+	look := func(says string) (cell.BackupCheck, string) {
+		t.Helper()
+		now = now.Add(2 * time.Hour)
+		if _, _, err := r.recheck(ctx, target, last); err != nil {
+			t.Fatal(err)
+		}
+		var job batchv1.Job
+		if err := c.Get(ctx, system(recheckJobName), &job); err != nil {
+			t.Fatal(err)
+		}
+		env := map[string]string{}
+		for _, e := range job.Spec.Template.Spec.Containers[0].Env {
+			env[e.Name] = e.Value
+		}
+		if h := sha256.Sum256([]byte("holder:gk")); env["MARK"] != hex.EncodeToString(h[:])[:16] || env["TAKE"] != "" {
+			t.Fatalf("the hourly look takes the folder, or by another mark than the gateway's: %v", env)
+		}
+		finishJob(t, c, recheckJobName, true, says)
+		var err error
+		if last, _, err = r.recheck(ctx, target, last); err != nil {
+			t.Fatal(err)
+		}
+		var gw appsv1.Deployment
+		if err := c.Get(ctx, system(backupGateway), &gw); err != nil {
+			t.Fatal(err)
+		}
+		return *last, gw.Spec.Template.Annotations[annotationTarget]
+	}
+	if ch, gw := look(""); ch.State != cell.CheckPassed || gw != "" {
+		t.Errorf("its own folder: %+v, gateway %q", ch, gw)
+	}
+	ch, other := look("held 2026-12-05T11:30:00Z\n")
+	if ch.State != cell.CheckFailed || !strings.Contains(ch.Message, "since 2026-12-05 11:30 UTC") || other == "" {
+		t.Errorf("another cell's: %+v, gateway %q", ch, other)
+	}
+	if ch, gw := look(""); ch.State != cell.CheckPassed || gw == "" || gw == other {
+		t.Errorf("its own again: %+v, gateway %q, before %q", ch, gw, other)
 	}
 }
 

@@ -38,6 +38,8 @@ data:
   # writes nothing: a new cell lists a lost cell's apps (E-522). They stand
   # in a folder "cell-apps" too, which S3 programs take for the bucket: they
   # refuse one under three characters, such as "hr" (E-1195).
+  # One cell writes to a folder (E-1785): where another one holds it (see
+  # hold), every key of an app reads and none writes.
   # "cell-live" opens an empty folder in memory and never the target: the
   # liveness probe asks with it (E-1051).
   proxy: |
@@ -84,7 +86,12 @@ data:
     id=${user%.read}
     app=${id%.db}
     case "$app" in '' | *[!a-z0-9-]* | -* | *-) echo "bad access key id" >&2; exit 1 ;; esac
-    if [ "$id" = "$app" ] && [ "$user" = "$id" ]; then
+    reads=""
+    if [ "$user" != "$id" ]; then reads=1; else
+      holds=$(sh /proxy/hold)
+      [ "$holds" = ours ] || reads=1
+    fi
+    if [ "$id" = "$app" ] && [ -z "$reads" ]; then
       printf '{"type":"alias","remote":"target:%s/apps/%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$root")" "$app" "$secret"
       exit
     fi
@@ -103,11 +110,38 @@ data:
     salt=$(rclone obscure "$salt")
     qroot=$(printf %s "$root" | sed "s/'/''/g")
     crypt=":crypt,remote='target:$qroot/apps/$app/crypt',password='$pass',password2='$salt'"
-    if [ "$user" != "$id" ]; then
+    if [ -n "$reads" ]; then
       printf '{"type":"union","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$(quote "$crypt::ro") :memory::ro")" "$secret"
       exit
     fi
     printf '{"type":"combine","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$(quote "postgres=$crypt:postgres") $(quote "bucket=$crypt:bucket")")" "$secret"
+  # Says whether this cell holds its folder of the target: "ours" or "other"
+  # (E-1785). The file "apps/.holder" there names the cell that does, by a mark of
+  # its gateway key, which every installation makes anew and only its kept
+  # data brings back. Without the file the folder is free. "hold take" makes
+  # it this cell's: the installer does, for a new cell and for one brought
+  # back. One look a minute serves all keys, as a storage takes few sessions.
+  hold: |
+    #!/bin/sh
+    set -eu
+    mine=$(printf 'holder:%s' "$(cat /target/gatewayKey)" | sha256sum | cut -c1-16)
+    at="target:$(cat /target/root)/apps/.holder"
+    quick="--contimeout 15s --timeout 30s --retries 1 --low-level-retries 2"
+    exec 9>/tmp/holder.lock
+    flock 9
+    if [ "${1:-}" = take ]; then
+      printf '%s %s\n' "$mine" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | rclone rcat $quick "$at"
+      rm -f /tmp/holder
+    fi
+    if [ -z "$(find /tmp/holder -mmin -1 2>/dev/null)" ]; then
+      rclone cat $quick "$at" >/tmp/holder.new 2>/tmp/holder.why || case $? in
+        3 | 4) : >/tmp/holder.new ;; # it is not there
+        *) tail -n 1 /tmp/holder.why >&2; exit 1 ;;
+      esac
+      mv /tmp/holder.new /tmp/holder
+    fi
+    who=$(cut -d ' ' -f 1 /tmp/holder)
+    if [ -z "$who" ] || [ "$who" = "$mine" ]; then echo ours; else echo other; fi
   # A signed request through the S3 server, its auth proxy and its file
   # layer, as a backup makes them: what hangs there answers no backup either.
   live: |

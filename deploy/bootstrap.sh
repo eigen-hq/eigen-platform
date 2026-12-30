@@ -348,6 +348,17 @@ target_answers() {
   wait_ready CloudNativePG cnpg-system 10
 }
 if [ -n "$conf" ]; then target_answers; else later target_answers; fi
+# One cell writes to a folder (E-1785): this one now, if it is new or comes
+# back over its kept data. An update takes nothing: the cell may have come
+# back elsewhere meanwhile. What the gateway opened before goes with a restart.
+if [ -n "$conf" ] && { [ -n "$new_cell" ] || [ -e /etc/cell/kept ]; }; then
+  takes_folder() { [ "$(kubectl -n cell-system exec deployment/backup-gateway -c rclone -- sh /proxy/hold take)" = ours ]; }
+  retry takes_folder
+  if [ -z "$new_cell" ]; then
+    kubectl -n cell-system rollout restart deployment/backup-gateway >/dev/null
+    target_answers
+  fi
+fi
 
 step "Ingress"
 [ -n "$new_cell" ] || ingress_settings

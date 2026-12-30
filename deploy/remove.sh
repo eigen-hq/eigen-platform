@@ -456,6 +456,12 @@ for key, value in data.items():
     remove_loud
     return 1
   fi
+  # Or it is off for now: the folder says who writes to it (E-1785).
+  if [ "$(remove_kube exec deployment/backup-gateway -c rclone -- sh /proxy/hold 2>/dev/null)" = other ]; then
+    REMOVE_CODE=elsewhere REMOVE_WHY="another cell goes on with these backups"
+    remove_loud
+    return 1
+  fi
   REMOVE_CODE=storage
   REMOVE_WHY=$({
     remove_wipe "target:$root/apps" "target:$root" <<<"$conf" || exit 1
