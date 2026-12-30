@@ -220,6 +220,11 @@ func TestQuestionInBetween(t *testing.T) {
 	if m := messagesOf(during); !owed(m) || owed(append(m, message{Role: "assistant", Calls: []toolCall{{Name: tellName}}})) || owed([]message{{Role: "user", Name: platform.OperatorAccount, During: true}}) {
 		t.Error("who waits for a word")
 	}
+	// The answer at the end was the word: the next run waits as it likes. So does one after a summary, which leaves out what was told.
+	asked := message{Role: "user", Name: "anna", Text: "And now?", During: true}
+	if owed([]message{asked, {Role: "assistant", Text: "Done, both."}, {Role: "user", Name: "anna", Text: "One more"}, {Role: "user", Text: "It is ten."}}) || owed([]message{asked, {Role: "user", Text: "So far", Sum: true}}) || !owed([]message{asked, {Role: "user", Text: "It is ten."}}) {
+		t.Error("who waits for a word after the run they asked in")
+	}
 	// A refused wait again and again is a circle.
 	var stuck []message
 	for range circles {
