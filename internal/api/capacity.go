@@ -37,7 +37,7 @@ func (s *Server) judge(ctx context.Context) (*health.Capacity, error) {
 		func(ctx context.Context) (err error) { pods, err = s.cellPods(ctx); return },
 		func(ctx context.Context) error { memPeak, cpuPeak = s.peaks(ctx); return nil },
 		func(ctx context.Context) error {
-			if disks, longhorn = s.disks(ctx); longhorn {
+			if disks, longhorn = s.usableDisks(ctx); longhorn {
 				growth, images = s.diskGrowth(ctx)
 			}
 			return nil

@@ -185,7 +185,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 		out = append(out, checkFaults(nodes.Items)...)
 		if cfg.Storage == "longhorn" {
 			growth := diskGrowth(ctx, metrics)
-			disks := checkDisks(ctx, rd, nodes.Items, growth, diskImages(ctx, metrics))
+			disks := checkDisks(ctx, rd, nodes.Items, growth, diskImages(ctx, metrics), diskKept(ctx, metrics))
 			for i := range disks {
 				// How fast it fills nobody can say now: a warning of that stays.
 				if d := &disks[i]; d.Severity == OK && growth == nil && metrics != nil {

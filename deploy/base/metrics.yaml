@@ -83,6 +83,25 @@ data:
             regex: container_fs_(usage|limit)_bytes;/;/dev/.+
           - action: labeldrop
             regex: container|image|name|namespace|pod
+      # What programs may still write to the machine's disk (E-1826): the
+      # collector's own queue lies on it, and it tells what is left there. The
+      # file system keeps a part for the system alone, which the figures of
+      # kubelet-disk and Longhorn count as free.
+      - job_name: disk-usable
+        scrape_interval: 60s
+        static_configs:
+          - targets: ["127.0.0.1:8429"]
+            labels:
+              node: "%{NODE_NAME}"
+        metric_relabel_configs:
+          - action: keep
+            source_labels: [__name__]
+            regex: vm_persistentqueue_free_disk_space_bytes
+          - action: replace
+            target_label: __name__
+            replacement: cell_disk_usable_bytes
+          - action: labeldrop
+            regex: path|name
       # How full each volume is (E-942): only the kubelet of the machine that
       # has it mounted knows. k3s answers this path with the figures of all its
       # parts, 15 MB on the test cell, so it is asked rarely and only these
