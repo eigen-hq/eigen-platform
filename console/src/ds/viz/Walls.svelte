@@ -171,7 +171,7 @@
   .apps {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
     gap: 4px 2px;
     padding: 6px 10px 6px 8px;
   }

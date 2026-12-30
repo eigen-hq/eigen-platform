@@ -198,7 +198,7 @@
     font-variant-numeric: tabular-nums;
   }
   .pks :global(.wf .st.bad b) {
-    color: var(--bad);
+    color: var(--warn-ink);
   }
   .pks :global(.wf .st.warn b) {
     color: var(--warn-ink);
@@ -244,7 +244,7 @@
     color: var(--mute);
   }
   .pks :global(.att .ai.bad) {
-    color: var(--bad);
+    color: var(--warn-ink);
   }
   .pks :global(.lk2) {
     border: 0;

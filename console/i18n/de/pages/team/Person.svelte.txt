@@ -265,6 +265,9 @@ Still signed in
 , stays signed in
   , bleibt angemeldet
 
+stays signed in
+  bleibt angemeldet
+
 loading where {first} is signed in
   das Laden der Anmeldungen von {first}
 

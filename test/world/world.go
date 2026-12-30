@@ -205,7 +205,10 @@ func (w *World) Tell(ctx context.Context) error {
 	for _, name := range strings.Fields(names) {
 		w.keepLog(ctx, name, strings.TrimPrefix(name, label+"-"))
 	}
-	return err
+	// And how everything stood: an app that waits says for what in its status.
+	stood, _ := exec.CommandContext(ctx, "docker", "exec", label+"-k3s", "kubectl", "get", "-A", "-o", "yaml", //nolint:gosec // fixed words
+		"apps.cell.internal,changerequests.cell.internal,deployments,clusters.postgresql.cnpg.io,pods,events").CombinedOutput()
+	return errors.Join(err, os.WriteFile(filepath.Join(w.dir, "logs", "stood.yaml"), stood, 0o600))
 }
 
 // Down ends the world and takes everything of it away that Docker holds.

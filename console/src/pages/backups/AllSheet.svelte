@@ -379,7 +379,7 @@
     align-items: center;
     gap: 6px;
     font-size: var(--t-cap);
-    color: var(--bad);
+    color: var(--warn-ink);
     white-space: nowrap;
   }
   .chips {

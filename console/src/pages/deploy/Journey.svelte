@@ -40,7 +40,7 @@
 
   const ICON: Record<PhaseKey, IconName> = { read: "cloud", understand: "search", prepare: "tools", try: "copy", install: "lock", check: "eye", run: "globe" };
   const WORD: Record<Phase["state"], string> = { done: "", live: "now", you: "waits for you", failed: "failed", stopped: "cancelled", todo: "", skipped: "not needed" };
-  const WIRE: Record<Phase["state"], "works" | "rest" | "cut"> = { done: "works", live: "works", you: "works", failed: "cut", stopped: "cut", todo: "rest", skipped: "rest" };
+  const WIRE: Record<Phase["state"], "works" | "rest" | "cut"> = { done: "works", live: "works", you: "works", failed: "rest", stopped: "rest", todo: "rest", skipped: "rest" };
   const note = (p: Phase) => (waits && p.state === "live" ? "waits" : "") || WORD[p.state] || (p.state === "done" ? lasted(p.key) : "");
   // Where the app stands: the station that works, waits or broke, else the last that is done.
   const at = $derived.by(() => {
@@ -54,7 +54,7 @@
   <ol aria-label="The way of {title}">
     {#each phases as p, i (p.key)}
       <li class={p.state} class:agent={p.state === "live"} class:here={i === at} aria-current={i === at ? "step" : undefined}>
-        {#if i}<span class="ln"><Thread state={WIRE[p.state]} /></span>{/if}
+        {#if i}<span class="ln"><Thread state={WIRE[p.state]} dashed={p.state === "failed" || p.state === "stopped"} color={p.state === "failed" ? "var(--warn)" : undefined} /></span>{/if}
         <button type="button" onclick={() => onopen(p.key)} aria-label="{p.title}: {note(p) || (p.state === 'done' ? 'done' : 'to come')}. Open what happens in it">
           <span class="st">
             {#if p.state === "failed" || p.state === "stopped"}<Icon name="x" size={20} />

@@ -456,7 +456,7 @@
     align-items: center;
     gap: 6px;
     font-size: var(--t-cap);
-    color: var(--bad);
+    color: var(--warn-ink);
     white-space: nowrap;
   }
   /* A light for each part of it, as many as it weighs. */
@@ -561,10 +561,10 @@
     box-shadow: inset 0 0 0 1.5px var(--warn);
   }
   [data-state="fail"] {
-    color: var(--bad);
+    color: var(--warn-ink);
   }
   [data-state="fail"] .dot {
-    background: var(--bad);
+    background: var(--warn);
     box-shadow: none;
     color: var(--surface);
   }

@@ -85,7 +85,7 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 
 On a Linux computer with IPv6, Chromium drops all its connections each time a container starts (`ERR_NETWORK_CHANGED`), and a story fails at a different place each time. The workflows switch IPv6 off before (`sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1`).
 
-To try a build of our own product in it: `WORLD_IMAGES="ghcr.io/eigen-hq/eigen-crm=my-crm:dev" make world`. Go tests take the same with `world.Running` or bring up their own with `world.Up`; the tests of a server (`test/e2e`) run in it with `make e2e-world`, and the apps they install run for real there. One that shows what only a machine or a real model does says so with `notInWorld`. When something does not come up, look into `bin/world/logs`.
+To try a build of our own product in it: `WORLD_IMAGES="ghcr.io/eigen-hq/eigen-crm=my-crm:dev" make world`. Go tests take the same with `world.Running` or bring up their own with `world.Up`; the tests of a server (`test/e2e`) run in it with `make e2e-world`, and the apps they install run for real there. One that shows what only a machine or a real model does says so with `notInWorld`. When something does not come up, look into `bin/world/logs`: what each part said, and in `stood.yaml` how every app, change and pod stood at the end.
 
 ## Write a story
 
