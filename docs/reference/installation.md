@@ -20,6 +20,43 @@ It checks memory, disk and system before it starts and says in plain words what 
 
 **A lost cell.** The same command on a new server brings it back: paste the code from the emergency sheet where it asks for the domain ([Restore a lost cell](https://get.eigen-platform.com/docs/guide/lost-cell.md)). Without a terminal, put `CELL_RECOVERY_CODE=<the code>` into the [settings file](#the-file-and-the-command), alone: the sheet knows the domain. The person writes that file, since the code opens all backups. Without a sheet, the settings are the domain, `CELL_BACKUP_PASSWORD` and `CELL_BACKUP_S3_*`.
 
+## The command and its options
+
+```bash
+curl -fsSL https://get.eigen-platform.com | bash -s -- --on root@203.0.113.10 --domain cell.example.com
+```
+
+In a terminal it asks for what is missing. Without one, or with `--no-input`, it stops before it changes anything and names what is missing.
+
+| Option | Setting | Meaning |
+|---|---|---|
+| `--on <user@server>` | `CELL_ON` | Install on that server over SSH; without it, on this machine. `root@server:2222` names a port |
+| `--domain <domain>` | `CELL_DOMAIN` | The cell's domain |
+| `--settings <file>` | `CELL_SETTINGS_FILE` | A file with settings, one `KEY=VALUE` per line. With `--on` it is one of your own computer |
+| `--version <v1.2.3>` | `CELL_VERSION` | A certain release |
+| `--no-input` | `CELL_NO_INPUT=1` | Ask nothing |
+| `--json` | `CELL_JSON=1` | For scripts and AI agents: every step and the result as JSON. Asks nothing |
+| `--port <port>` | `CELL_SSH_PORT` | The port of SSH |
+| `--identity <file>` | `CELL_SSH_KEY` | The SSH key; without it, those SSH finds, or a password |
+| `--fingerprint <SHA256:...>` | `CELL_SSH_FINGERPRINT` | The server's fingerprint. A server this computer does not know needs it when nobody can confirm it |
+| none | `CELL_SSH_PASSWORD` | The password of SSH, only in the file or the environment: on a command line others could read it |
+
+Every other [setting](#settings) goes into the same file or the environment. An option wins over the environment, and that over the file.
+
+| Ends with | |
+|---|---|
+| 0 | The cell is ready |
+| 1 | The same command can work later: no connection, a download that broke |
+| 2 | Something is missing or wrong, and the message says what |
+
+With `--json`, stdout holds one JSON object per line and nothing else, each with the whole state ([its fields](#the-result)). The last line is the result; what a person reads goes to stderr. When the cell is ready, that line also has `link`, with which the first person creates the admin account. Whoever has it runs the cell, so keep it out of logs.
+
+```bash
+curl -fsSL https://get.eigen-platform.com | bash -s -- --json --domain cell.example.com 2>/dev/null | tail -n 1 | jq -r '.link // .error'
+```
+
+With `--on`, `ssh` of your computer does the work, with its keys, its agent and `~/.ssh/config`. The settings travel in a file only that user can read, which is deleted at the end. A user other than root needs `sudo`; without a terminal, `sudo` without a password. If the connection breaks, the installation goes on, and the command comes back to it by itself. It needs Linux or macOS, or Windows with WSL or Git Bash.
+
 ## Install without a person
 
 For a program that sets up cells: one file with the settings and one command, on a fresh machine of any provider. It asks nothing, says in a form a program reads how it went, and mails the first person their invite. The program around it (renting the machine, DNS, an order) is yours; this section is what you can rely on.
@@ -121,7 +158,9 @@ runcmd:
   "updatedAt": "2026-12-11T10:00:24Z",
   "domain": "cell.example.com",
   "console": "https://console.cell.example.com",
-  "error": {"step": "Mail server smtp.example.com", "message": "the mail server smtp.example.com:587 does not work (CELL_MAIL_*): it refuses the login: 535 authentication failed", "retry": false},
+  "error": "the mail server smtp.example.com:587 does not work (CELL_MAIL_*): it refuses the login: 535 authentication failed",
+  "step": "Mail server smtp.example.com",
+  "retry": false,
   "steps": [{"name": "DNS record", "state": "done", "seconds": 1}, {"name": "Installer tools", "state": "done", "seconds": 19}, {"name": "Mail server smtp.example.com", "state": "failed"}]
 }
 ```
@@ -129,7 +168,9 @@ runcmd:
 | Field | Meaning |
 |---|---|
 | `state` | `installing`, `ready` (the cell answers and the invite went out) or `failed` |
-| `error` | Only with `failed`: the step, the cause in a sentence or two for a person, and `retry`: `true` when the same run can work later (a download, DNS, a certificate), `false` when a setting or the machine has to change first |
+| `error` | Only with `failed`: the cause in a sentence or two for a person |
+| `step` | Only with `failed`: where it stopped |
+| `retry` | Only with `failed`: `true` when the same run can work later (a download, DNS, a certificate), `false` when a setting or the machine has to change first |
 | `invite` | Only with `ready` and `CELL_ADMIN_EMAIL`: `email`, `username` and `expiresAt`. Never the link: it signs in as that person |
 | `moveIn` | Only with `CELL_MOVE_IN`: `folder`, the export the cell brings in. With `ready` its people are here; the apps go on coming in after it |
 | `steps` | The steps so far, with their seconds, the last one `running` or `failed`. Show the names, do not build on them: a release may change them |
@@ -247,7 +288,7 @@ It asks what should go, says what it removes and waits for a typed word:
 | `--purge` | That, the data on every machine of the cell and every file of it | The backups and exports at their storage |
 | `--purge-backups` | That, and the backups, the exports and the copies in other places, which go first | Nothing |
 
-With `--yes` it asks nothing; alone, `--yes` keeps the data. It ends by checking the machine and saying that nothing of the cell is left, or what is. `sudo cell-remove --check` only looks. The console does the same under Backups ([Stop or delete the cell](https://get.eigen-platform.com/docs/guide/end-the-cell.md)).
+With `--yes` it asks nothing; alone, `--yes` keeps the data. It ends by checking the machine and saying that nothing of the cell is left, or what is. `sudo cell-remove --check` only looks. With `--json` it asks nothing and prints one object: `state` is `removed`, `kept` (the data stays) or `failed` with `error` and `retry`, with `--check` it is `clean`, `kept`, `installed` or `left`; `left` lists what is still here. The console does the same under Backups ([Stop or delete the cell](https://get.eigen-platform.com/docs/guide/end-the-cell.md)).
 
 After `--keep-data`, run the installation again on the same machine: it finds the kept data and brings the cell back with it, on the newest release. Without the kept data, delete it first (`sudo cell-remove --purge`).
 

@@ -38,7 +38,7 @@ Take a bigger server. 8 GB of memory and 40 GB of disk are the minimum.
 
 **"another installation is running"**
 
-It goes on from before. Watch it with `sudo tail -f /var/log/cell-install.log`.
+It goes on from before. In a terminal the same command shows it.
 
 **"did not start"**
 
@@ -51,6 +51,20 @@ Switch it on as the message says. Or install without it, which cannot be changed
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
 ```
+
+## From your own computer
+
+**"does not let … in"**
+
+The user or the password is wrong, or the server takes keys only. Name yours with `--identity ~/.ssh/my-key`.
+
+**"has another fingerprint"**
+
+Another machine answers at this address, or the server was set up anew. Compare with what your hoster shows before you go on.
+
+**"does not answer on port 22"**
+
+The address is wrong, the server is off, or a firewall keeps SSH out.
 
 ## Account
 

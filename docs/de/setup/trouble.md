@@ -38,7 +38,7 @@ Nimm einen größeren Server. Mindestens nötig sind 8 GB Arbeitsspeicher und 40
 
 **„Hier läuft schon eine Installation“**
 
-Die von vorhin läuft weiter. Sieh zu mit `sudo tail -f /var/log/cell-install.log`.
+Die von vorhin läuft weiter. Im Terminal zeigt derselbe Befehl sie dir.
 
 **„did not start“**
 
@@ -51,6 +51,20 @@ Schalte es ein, wie die Meldung sagt. Oder installiere ohne, was sich später ni
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
 ```
+
+## Von deinem Computer aus
+
+**„lässt … nicht hinein“**
+
+Benutzer oder Passwort stimmen nicht, oder der Server nimmt nur Schlüssel. Nenne deinen mit `--identity ~/.ssh/mein-key`.
+
+**„hat einen anderen Fingerabdruck“**
+
+Unter dieser Adresse antwortet eine andere Maschine, oder der Server wurde neu aufgesetzt. Vergleiche mit dem, was dein Hoster anzeigt, bevor du weitermachst.
+
+**„antwortet nicht auf Port 22“**
+
+Die Adresse stimmt nicht, der Server ist aus, oder eine Firewall lässt SSH nicht durch.
 
 ## Konto
 
