@@ -3,7 +3,7 @@
 // first steps open a page of the console, that page is taken in the reader's
 // language, with a ring around the first thing the steps tell one to press.
 // Nobody makes or updates them: docs.yml takes all of them anew each time.
-//   node shots.mjs [slug ...]
+//   node shots.mjs [slug ...]     (readme: those of the README on GitHub)
 // The console's packages and a Chromium are needed (npm ci in console).
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -37,6 +37,13 @@ for (const [slug, route] of Object.entries(NEW)) {
   if (!only.length || only.includes(slug)) for (const lang of Object.keys(LANGS)) jobs.push({ lang, slug, route, labels: [], fresh: true });
 }
 
+// What the README on GitHub shows. It links to them here, so they never grow
+// old there either. The first is the whole window, the others the page alone.
+const README = { overview: "/", app: "/apps/nextcloud", backups: "/backups", security: "/security", machines: "/machines" };
+for (const [slug, route] of Object.entries(README)) {
+  if (!only.length || only.includes("readme")) jobs.push({ lang: "en", slug, route, labels: [], readme: true });
+}
+
 const servers = {};
 const browser = await chromium.launch({
   executablePath: existsSync(chromium.executablePath()) ? undefined : "/opt/pw-browsers/chromium",
@@ -67,14 +74,15 @@ async function target(page, labels) {
   }
 }
 
-async function shoot({ lang, slug, route, labels, fresh }) {
-  const context = await browser.newContext({ viewport: SIZE, deviceScaleFactor: 2, reducedMotion: "reduce", timezoneId: "UTC", locale: lang });
+async function shoot({ lang, slug, route, labels, fresh, readme }) {
+  const size = !readme ? SIZE : route === "/" ? { width: 1280, height: 800 } : { width: 1280, height: 860 };
+  const context = await browser.newContext({ viewport: size, deviceScaleFactor: 2, reducedMotion: "reduce", timezoneId: "UTC", locale: lang });
   if (!fresh) await context.addCookies([{ name: "mock-state", value: "calm", url: origin(lang) }]);
   const page = await context.newPage();
   try {
     await page.goto(origin(lang, fresh) + route);
     await page.locator("main h1, h1").first().waitFor({ timeout: 40_000 });
-    await page.waitForTimeout(2500);
+    await page.waitForTimeout(readme ? 5000 : 2500);
     const at = await target(page, labels);
     if (at) {
       await page.evaluate(({ x, y, width, height }) => {
@@ -84,6 +92,14 @@ async function shoot({ lang, slug, route, labels, fresh }) {
       }, at.box);
     }
     const png = await page.screenshot();
+    if (readme) {
+      const main = await page.locator("main").boundingBox();
+      const left = route === "/" ? 0 : Math.round(main.x * 2), width = size.width * 2 - left, height = size.height * 2;
+      const corners = Buffer.from(`<svg width="${width}" height="${height}"><rect width="${width}" height="${height}" rx="36"/></svg>`);
+      mkdirSync(join(out, "readme"), { recursive: true });
+      await sharp(png).extract({ left, top: 0, width, height }).composite([{ input: corners, blend: "dest-in" }]).webp({ quality: 86 }).toFile(join(out, "readme", `${slug}.webp`));
+      return { readme };
+    }
     mkdirSync(join(out, lang), { recursive: true });
     await sharp(png).webp({ quality: 82 }).toFile(join(out, lang, `${slug}.webp`));
     return { lang, slug, route, label: at?.label, page: (await page.title()).split(" · ")[0] };
@@ -112,6 +128,7 @@ try {
   // The first look makes the dev server build the page: alone, then several at once.
   const done = async (job) => {
     const s = await shoot(job).catch(() => shoot(job));
+    if (s.readme) return;
     (shots[s.lang] ??= {})[s.slug] = { route: s.route, label: s.label, page: s.page };
   };
   const rest = [...jobs];
