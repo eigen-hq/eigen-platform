@@ -53,7 +53,11 @@ func TestImageKeeper(t *testing.T) {
 	// runs took the third away; since then it got more room and a few
 	// restarts. The wiki is gone with a backup left, one more a while ago, one
 	// lately, and one left its data.
-	undone := change("shop-u", 3, "shop-c")
+	undone := change("shop-u", 3, "")
+	// Its build stands in a file of the app and nowhere else.
+	file := spec("")
+	file.Source.Image = &cellv1.ImageSource{Files: []cellv1.File{{Path: "/compose.yaml", Content: longer("image: shop@" + digest("shop-c"))}}}
+	undone.Status.PreviousSpec.Raw, _ = json.Marshal(file)
 	undone.Status.AppliedGeneration = 5
 	room := change("shop-room", 2, "shop-b")
 	room.Status.AppliedGeneration = 6
@@ -124,7 +128,8 @@ func TestImageKeeper(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	k := &ImageKeeper{Client: fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(objs...).Build(), Registry: &oci.Registry{URL: srv.URL, User: oci.Keeper, Password: "pw"}}
+	kube := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(objs...).Build()
+	k := &ImageKeeper{Client: cached(kube), Reader: kube, Registry: &oci.Registry{URL: srv.URL, User: oci.Keeper, Password: "pw"}}
 	if err := k.Pass(context.Background(), now); err == nil {
 		t.Error("the registry refused, and no error")
 	}

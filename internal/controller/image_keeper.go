@@ -8,6 +8,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -32,6 +33,9 @@ const (
 // registry frees their room by itself, an hour after nothing names it.
 type ImageKeeper struct {
 	Client client.Client
+	// Reader reads a change with all its texts, which may name an image: the
+	// cache holds it without the long ones.
+	Reader client.Reader
 	// Registry signs in as the keeper, the one account that deletes.
 	Registry *oci.Registry
 }
@@ -127,7 +131,14 @@ func (k *ImageKeeper) old(ctx context.Context, now time.Time) ([]*cellv1.Deploy,
 		if seen[c.Spec.App]++; c.Status.Phase.Ended() && (seen[c.Spec.App] > lastBuilds && replaced[c.Spec.App] != c || !back[c.Spec.App]) {
 			continue
 		}
-		if err := name(c); err != nil {
+		whole, err := wholeChange(ctx, apiReader(k.Reader, k.Client), c)
+		if apierrors.IsNotFound(err) {
+			continue // it left the cluster since
+		}
+		if err != nil {
+			return nil, err
+		}
+		if err := name(whole); err != nil {
 			return nil, err
 		}
 	}

@@ -142,7 +142,7 @@ func TestSwitchSource(t *testing.T) {
 	// What the old source gave.
 	old := cellv1.AppSpec{Title: "Desk", Version: "1.0.0", AutoUpdate: true, Digests: map[string]cellv1.Digest{"1.0.0": testDigest},
 		Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/desk", Env: []corev1.EnvVar{
-			{Name: "MODE", Value: "catalog"}, {Name: "LANG", Value: "en"}, {Name: "GONE", Value: "1"}, {Name: "KEY", ValueFrom: secret("key")}}}},
+			{Name: "MODE", Value: longer("catalog")}, {Name: "LANG", Value: "en"}, {Name: "GONE", Value: "1"}, {Name: "KEY", ValueFrom: secret("key")}}}},
 		Access: cellv1.Access{Subdomain: "desk", Port: 8080, Auth: cellv1.Auth{Mode: "proxy"}},
 		Needs: cellv1.Needs{Secrets: []string{"key"}, Volumes: []cellv1.Volume{{Name: "data", Size: gi("20Gi"), MountPath: "/data"}},
 			Database: &cellv1.Database{Engine: "postgres", Size: gi("5Gi")}}}
@@ -172,7 +172,7 @@ func TestSwitchSource(t *testing.T) {
 			d.Status.From = &cellv1.DeployBase{Change: "before"}
 		}
 		c := fakeClient(append(objs, app.DeepCopy(), d)...)
-		r := &DeployReconciler{Client: c, Reader: c, Now: time.Now, Answer: func(context.Context, string, string) error { return nil }}
+		r := &DeployReconciler{Client: cached(c), Reader: c, Now: time.Now, Answer: func(context.Context, string, string) error { return nil }}
 		if _, err := r.record(ctx, d, 0, rawJSON(t, next).Raw); err != nil {
 			t.Fatal(err)
 		}
