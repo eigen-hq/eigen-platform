@@ -81,6 +81,10 @@ func TestStepElsewhere(t *testing.T) {
 	if !strings.Contains(spf, "include:_spf.other.net") || !strings.Contains(spf, "ip4:192.0.2.1") || mx != "MX|@|mail.example.org|10" {
 		t.Errorf("SPF %q, MX %q", spf, mx)
 	}
+	// The file to import holds only what adds: no second SPF record, and not the MX, which moves the mail.
+	if file, _ := field(body, "file").(string); strings.Count(file, "\n") != 3 || !strings.Contains(file, "mail._domainkey.example.org.\t300\tIN\tTXT\t\"v=DKIM1; k=rsa; p=KEY\"\n") || strings.Contains(file, "spf1") || strings.Contains(file, "MX") {
+		t.Errorf("file %q", file)
+	}
 	h.server.DNS = namedDNS{fakeDNS{"ptr:192.0.2.1": {"mail.example.org."}}, ns}
 	if code, body := get("reverse-dns"); code != 200 || field(body, "state") != "done" || field(body, "asks", "now") != nil {
 		t.Errorf("reverse DNS once it is set: %d %v", code, body)

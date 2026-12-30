@@ -86,7 +86,6 @@ story("A4", async ({ must, as, skip }) => {
   await talk.getByRole("button", { name: "Close the conversation" }).click();
   await page.goto("/setup#models");
   await page.getByText("Another provider", { exact: true }).click();
-  await page.getByRole("button", { name: "I have the key already" }).click();
   const connect = async (key: string) => {
     await page.getByLabel("Key").fill(key);
     await page.getByRole("button", { name: "Connect" }).click();
@@ -94,13 +93,16 @@ story("A4", async ({ must, as, skip }) => {
   await must("The wrong key is refused, with the reason in plain words, and nothing is saved.", async () => {
     await connect("sk-wrong-one");
     await expect(page.locator("main").getByText("OpenAI does not take this key")).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Make a new key at OpenAI/ })).toBeVisible();
     expect((await ai()).providers).toEqual([]);
   });
   await must("A key of an account without credit is refused too, and she reads that credit is missing and where to add it.", async () => {
     await connect("sk-of-an-empty-account");
     await expect(page.locator("main").getByText("Your account at OpenAI has no credit")).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Add credit at OpenAI/ })).toHaveAttribute("href", /^https:\/\/platform\.openai\.com\//);
+    await page.locator("main").getByRole("button", { name: "Show me how", exact: true }).click();
+    const how = page.getByRole("dialog", { name: "Get a key for the AI" });
+    await how.getByRole("button", { name: "Where do I find it?" }).click();
+    await expect(how.getByText(/^Add credit under billing/)).toBeVisible();
+    await how.getByRole("button", { name: "Close" }).click();
     expect((await ai()).providers).toEqual([]);
   });
   await must("The right one is tried with a real question.", async () => {

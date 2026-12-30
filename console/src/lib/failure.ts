@@ -53,7 +53,7 @@ const PAGES: Record<string, [href: string, label: string]> = {
 };
 
 // What a failure asks a person to do at another company.
-const ELSEWHERE: Record<string, StepName> = { "mail-blocked": "mail-port" };
+const ELSEWHERE: Record<string, StepName> = { "mail-blocked": "mail-port", "ai-key": "ai-key", "ai-credit": "ai-key", "ai-rights": "ai-key" };
 
 const BROKE = new Set(["internal", "upstream", "unavailable", "timeout", "unknown"]);
 // Words only a program says. A message made of them is evidence, not an answer.
