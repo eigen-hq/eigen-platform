@@ -77,6 +77,9 @@ The address of the mail server
 Where mail to you goes (MX)
   Wohin Mails an dich gehen (MX)
 
+Enter this one last, once the mail here has moved to this domain. Before that, mail to you would be refused.
+  Trage diesen zuletzt ein, wenn du hier auf diese Domain gewechselt hast. Vorher würden Mails an dich abgelehnt.
+
 IPv4 address
   IPv4-Adresse
 

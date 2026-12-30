@@ -64,14 +64,5 @@ Set the record
 I have the key for {zone}. One moment …
   Den Schlüssel für {zone} habe ich. Einen Moment …
 
-Add this in the DNS settings where you bought the domain.
-  Trage das dort in die DNS-Einstellungen ein, wo du die Domain gekauft hast.
-
-Type
-  Typ
-
-Or send it to whoever looks after your domain. I go on once it is there.
-  Oder schicke es der Person, die sich um deine Domain kümmert. Ich mache weiter, sobald der Eintrag da ist.
-
 Open it ›
   Öffnen ›

@@ -20,7 +20,7 @@ Nimm Cloud-Speicher bei einem Anbieter: Er steht nicht neben deinem Server, und 
 1. Erstelle dort ein Konto und schalte den Object Storage ein.
 2. Erstelle einen Zugriffsschlüssel. Such nach Access Keys, S3 Credentials oder API-Schlüssel. Er muss lesen, schreiben und löschen und einen Bucket erstellen dürfen. Du bekommst zwei: den Access Key und den Secret Key, den die Seite nur einmal zeigt. Lass sie offen, bis beide auf der Plattform sind.
 3. Notiere den Endpoint, die Adresse des Speichers. Sie beginnt mit `https://` und steht meist neben den Schlüsseln oder in der Übersicht des Speichers.
-4. Öffne Backups, `https://console.{{domain}}/backups`, klicke auf **Speicherort wählen**, dann auf **Ziel wählen**. Klicke im Formular auf **Ich habe schon woanders Platz**, denn den hast du jetzt, wähle **Cloud-Speicher** und **Anderer Dienst**, und trag die drei ein. Die Plattform erstellt dort ihren Ordner und legt die Kopien hinein.
+4. Öffne Backups, `https://console.{{domain}}/backups`, klicke auf **Speicherort wählen**, dann auf **Ziel wählen**. Trag die drei ein. **Zeig mir, wie ich das bekomme** nennt dieselben Schritte neben dem Formular. Die Plattform erstellt dort ihren Ordner und legt die Kopien hinein.
 
 Hebe Adresse und Schlüssel auf, etwa beim Notfallblatt. Du brauchst sie wieder, wenn du den Server wechselst.
 
@@ -30,14 +30,14 @@ Eine Storage Box ist gemieteter Speicherplatz, den du über SFTP erreichst.
 
 1. Schalte in ihren Einstellungen SSH oder SFTP ein, und den Zugriff von außen, wenn dein Server woanders steht.
 2. Lege für die Plattform einen eigenen Zugang an, der nur seinen eigenen Ordner sieht. Meist heißt er Sub-Account oder Unterkonto. Notiere Server, Port, Benutzer und Passwort. Hebe sie auf: Ein neuer Server braucht genau diesen Zugang, um alles hereinzuholen.
-3. Wähle im Formular **Ich habe schon woanders Platz**, dann SFTP, und trag sie ein.
+3. Klicke im Formular auf **Ich habe schon woanders Platz**, wähle **Storage Box oder Server** und trag sie ein.
 
 Liegt dort schon etwas anderes, etwa die Sicherung eines NAS? Dann mach zuerst einen Snapshot der Box. Mit eigenem Zugang kommt die Plattform an den Rest nicht heran. Eine Ausnahme: Beim Umzug auf einen neuen Server nimmt der neue den Zugang des alten. Ändere das Hauptpasswort nur, wenn du es überall, wo es genutzt wird, gleich neu eintragen kannst.
 
 ## Das Ziel festlegen
 
 1. Öffne Backups, `https://console.{{domain}}/backups`, und klicke im Bild auf **Speicherort wählen**. Damit öffnet sich **Wohin die Backups gehen**. Klicke dort auf **Ziel wählen**.
-2. Hast du noch keinen Ort, besorge dir zuerst einen, wie oben. Dann klicke auf **Ich habe schon woanders Platz**, beantworte **Wo hast du Platz?** und fülle aus, was das Formular verlangt: bei **Cloud-Speicher** den **Anbieter** und die zwei Schlüssel, bei SFTP den Server und ein **Passwort** oder einen **SSH-Schlüssel**, bei WebDAV die **URL** des Ordners, bei SMB die **Adresse** und die **Freigabe**.
+2. Hast du noch keinen Ort, besorge dir zuerst einen, wie oben. Für Cloud-Speicher trag die Adresse und die zwei Schlüssel ein. Für alles andere klicke auf **Ich habe schon woanders Platz**, beantworte **Wo hast du Platz?** und fülle aus, was das Formular verlangt: bei SFTP den Server und ein **Passwort** oder einen **SSH-Schlüssel**, bei WebDAV die **URL** des Ordners, bei SMB die **Adresse** und die **Freigabe**.
 3. Klicke auf **Prüfen und verwenden**. Die Plattform schreibt eine kleine Testdatei in das Ziel, liest sie zurück und löscht sie. Das dauert ein paar Sekunden, höchstens zwei Minuten.
 
 Ergebnis: Beim Ziel steht **wird genutzt**, und das Bild unter **Kopien** zeigt es als erste Kopie. Ab jetzt wird jede App mit Daten nach ihrem Zeitplan gesichert, täglich, wenn ihr Hersteller nichts anderes vorgesehen hat. Willst du sofort Kopien, siehe Anleitung: Jetzt sichern oder ein Backup behalten.
@@ -57,7 +57,7 @@ Ein Ort außerhalb der Plattform reicht, um einen verlorenen Server zu übersteh
 Bevor du anfängst: Du brauchst Cloud-Speicher (S3) an einem anderen Ort als das Ziel, mit Schlüsseln, die dort lesen, schreiben und löschen dürfen. Ein anderer Anbieter oder Standort geht, auch ein Computer im Büro mit einem S3-Server.
 
 1. Klicke auf der Seite Backups unter **Kopien** auf **Speicherort hinzufügen**.
-2. Wähle **Hetzner Object Storage** oder **Anderer Dienst** und dessen Adresse, und füge die zwei Schlüssel ein. Den Ordner dort erstellt die Plattform selbst, mit **Ändern** nennst du einen, den es schon gibt. Bei einem Computer im Büro, der nur über `http` erreichbar ist, kreuze an, dass er in deinem eigenen Netz steht.
+2. Trag die Adresse und die zwei Schlüssel ein. **Zeig mir, wie ich das bekomme** sagt dir, wo sie stehen. Den Ordner dort erstellt die Plattform selbst, mit **Ändern** nennst du einen, den es schon gibt. Bei einem Computer im Büro, der nur über `http` erreichbar ist, kreuze an, dass er in deinem eigenen Netz steht.
 3. Klicke auf **Prüfen und hinzufügen**. Die Plattform prüft den Ort wie ein Ziel und behält ihn dann. Das Backup-Ziel bleibt, wie es ist.
 
 Ergebnis: Das Bild unter **Kopien** zeigt den Ort neben dem Ziel. Sind die Backups einer Nacht fertig, kopiert die Plattform sie an jeden Ort, und an jedem steht ein Haken mit der Zeit der letzten vollständigen Kopie. Klicke auf einen Ort, um zu sehen, was er enthält, oder auf **Diesen Speicherort entfernen**, um die Kopien zu beenden. Was er enthält, bleibt dort.
@@ -72,7 +72,7 @@ Ist die Plattform verloren, stellt dein Notfallblatt sie aus dem Ziel wieder her
 
 ## Details
 
-- Was jede Art verlangt: S3 mit **Hetzner Object Storage** oder **Anderer Dienst** (dessen **Adresse (Endpoint)**). **Ändern** öffnet, was für dich entschieden ist: den **Standort** bei Hetzner, sonst eine Region, wenn nötig, und einen Bucket, den du dort schon hast. Ohne ihn erstellt die Plattform einen mit dem Namen ihrer Domain, etwa `mueller-bau-de-backups-x7k2qa`, und das müssen die Schlüssel dürfen. SFTP mit **Hetzner Storage Box** (ein Benutzername wie `u123456`) oder **Anderer SFTP-Server** (Host, Port, Benutzername), mit einem Passwort oder einem privaten Schlüssel ohne Passphrase, dessen öffentlicher Teil schon auf dem Server liegt. WebDAV mit der Art des Servers (**Nextcloud**, **ownCloud** oder **Anderer**). SMB mit **Port** (445) und bei Bedarf einer **Domain** wie `WORKGROUP`.
+- Was jede Art verlangt: S3 die **Adresse (Endpoint)** und zwei Schlüssel. **Ändern** öffnet, was für dich entschieden ist: die Region, die die Plattform aus der Adresse liest, wenn sie darin steht, und einen Bucket, den du dort schon hast. Ohne ihn erstellt die Plattform einen mit dem Namen ihrer Domain, etwa `mueller-bau-de-backups-x7k2qa`, und das müssen die Schlüssel dürfen. SFTP Host, Port und Benutzername, mit einem Passwort oder einem privaten Schlüssel ohne Passphrase, dessen öffentlicher Teil schon auf dem Server liegt. WebDAV mit der Art des Servers (**Nextcloud**, **ownCloud** oder **Anderer**). SMB mit **Port** (445) und bei Bedarf einer **Domain** wie `WORKGROUP`.
 - Jede Art nimmt auch einen Ordner. Lässt du ihn leer, heißt er wie die Domain der Plattform mit einem Kennzeichen ihres Backup-Schlüssels, etwa `mueller-bau.de-4f2a9c`. So können sich mehrere Plattformen einen Bucket oder eine Storage Box teilen, und nach einem Umzug schreibt die neue nie zwischen die Backups der alten. Nennst du einen Ordner, der schon benutzt wird, bleibt darin alles, wie es ist: Die Plattform nimmt einen Ordner daneben, mit ihrem Kennzeichen am Ende, und die Seite sagt es. Mit demselben Zugang könnte jede aber den Ordner der anderen öffnen: Gib jeder einen eigenen, der nur ihren Ordner sieht, bei einer Storage Box einen Sub-Account.
 - Einfaches `http` ohne TLS wird abgelehnt, außer du kreuzt an, dass es absichtlich in einem privaten Netz liegt, und auch dann nur zu einer privaten Adresse.
 - Bei SFTP vertraut die Plattform dem Host-Schlüssel, den sie bei der Prüfung liest, und nur diesem (`Trusts host key` auf der Seite). Vergleiche den Fingerabdruck mit dem, den dein Anbieter zeigt.

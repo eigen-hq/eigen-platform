@@ -132,17 +132,14 @@ story("A5", async ({ must, as, skip }) => {
   const place = (await (await api(page, "GET", "/v0/backup-target")).json()) as { configured: boolean };
   skip(place.configured, "the backups have a place already");
   await page.goto("/setup#backups");
-  await must("She reads which place to take, what it costs and where its two keys are.", async () => {
-    await expect(page.getByText("I recommend cloud storage at Hetzner")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open Hetzner" })).toBeVisible();
-    // What to press there, and the names on its page, wait until she is there.
-    await expect(page.getByText("S3 Credentials")).toBeHidden();
-    await page.getByRole("button", { name: "I have the keys already" }).click();
-    await expect(page.getByText("S3 Credentials")).toBeVisible();
-    await expect(page.getByLabel(/^The (upper|lower) one/)).toHaveCount(2);
+  await must("She reads which place to take, and at any company what to look for and what to bring back.", async () => {
+    await expect(page.getByText("I recommend cloud storage")).toBeVisible();
+    await page.getByRole("button", { name: "Show me how to get these" }).click();
+    const how = page.getByRole("dialog", { name: "Get storage for the backups" });
+    await expect(how.getByText("Object storage", { exact: true })).toBeVisible();
+    await expect(how.getByText("Secret key", { exact: true })).toBeVisible();
+    await how.getByRole("button", { name: "Close" }).click();
   });
-  await page.getByRole("button", { name: "I have room elsewhere" }).click();
-  await page.getByText("Another service", { exact: true }).click();
   await page.getByLabel("Endpoint").fill("https://s3.provider.example");
   const use = async (secret: string) => {
     await page.getByLabel("Access key").fill("mueller-bau");

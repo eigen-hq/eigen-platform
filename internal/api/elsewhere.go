@@ -173,6 +173,15 @@ func (s *Server) mailElsewhere(ctx context.Context, public Resolver, st *elsewhe
 			}
 		}
 		recordsElsewhere(ctx, public, st, records)
+		if now, err := s.ownMail(ctx); err != nil {
+			return err
+		} else if now != nil && now.domain != o.domain {
+			for i, e := range st.Entries {
+				if e.Fields[0].Value == "MX" && e.State != elsewhere.Done {
+					st.Entries[i].Note = "Enter this one last, once the mail here has moved to this domain. Before that, mail to you would be refused."
+				}
+			}
+		}
 	case elsewhere.ReverseDNS:
 		r := dnszone.Record{Type: "PTR", Name: o.address, Value: o.host()}
 		_, st.Keeper = elsewhere.Keeper(ctx, public, elsewhere.Reverse(o.address))

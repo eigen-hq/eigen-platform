@@ -74,7 +74,7 @@
         const over = !!setup.view?.startedAt && !setup.view.finishedAt && on.steps.some((s) => s.id === hash && s.state === "done");
         const to = over ? went : (sceneOf(hash) ?? went);
         // Back from the page of a provider: that question first, wherever they come in (E-1520).
-        const back = to === "keys" && !isKey(hash) && fetching("hetzner") && missing(on.steps).includes("backups") ? "backups" : undefined;
+        const back = to === "keys" && !isKey(hash) && fetching("storage") && missing(on.steps).includes("backups") ? "backups" : undefined;
         go(to, "", !over && isKey(hash) ? hash : back);
       }
       failed = null;

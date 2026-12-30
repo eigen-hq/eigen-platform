@@ -2,8 +2,10 @@
 // API or the operator answered. Pure, so it is tested.
 import type { components } from "./api/schema";
 
+import type { StepName } from "./elsewhere";
+
 export type Problem = components["schemas"]["Error"];
-type Way = { text: string; href?: string; label?: string; /** A page outside the cell, such as their account at a provider. */ out?: boolean };
+type Way = { text: string; href?: string; label?: string; /** A page outside the cell, such as their account at a provider. */ out?: boolean; /** What to do at another company, shown right here (E-1870). */ step?: StepName };
 export type Said = {
   /** What happened, one line. */
   title: string;
@@ -49,6 +51,9 @@ const PAGES: Record<string, [href: string, label: string]> = {
   getMail: ["/mail", "Open Mail"],
   listUpdates: ["/updates", "See the updates"],
 };
+
+// What a failure asks a person to do at another company.
+const ELSEWHERE: Record<string, StepName> = { "mail-blocked": "mail-port" };
 
 const BROKE = new Set(["internal", "upstream", "unavailable", "timeout", "unknown"]);
 // Words only a program says. A message made of them is evidence, not an answer.
@@ -109,6 +114,7 @@ export function said(p: Problem, doing = "", can: { retry?: boolean; ask?: boole
       const text = stop(upper(s.text.trim()));
       // What one does on a page elsewhere is what its button says.
       if (s.link && /^https:\/\//.test(s.link)) return { text, href: s.link, label: text.replace(/\.$/, ""), out: true };
+      if (s.operation === "getStepElsewhere" && ELSEWHERE[p.code]) return { text, step: ELSEWHERE[p.code], label: "Show me how" };
       return { text, href: at?.[0], label: at?.[1] };
     });
   // Two ways to the same page are one button.
