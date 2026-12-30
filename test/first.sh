@@ -94,10 +94,11 @@ if [ -n "$on" ]; then
   runuser -u "$person" -- ssh-keygen -q -t ed25519 -N '' -f "/home/$person/.ssh/id_ed25519"
   install -d -m 700 -o customer -g customer /home/customer/.ssh
   install -m 600 -o customer -g customer "/home/$person/.ssh/id_ed25519.pub" /home/customer/.ssh/authorized_keys
-  # Not the runner's rights for new homes, which SSH takes no key from.
-  ls -ld /home /home/customer /home/customer/.ssh /home/customer/.ssh/authorized_keys
-  getfacl -p /home /home/customer 2>/dev/null || true
+  # GitHub's runners give everything new under /home rights of their own, with
+  # which SSH takes no key.
   chmod go-w /home/customer
+  chmod 600 "/home/$person/.ssh/id_ed25519"
+  ls -ld /home/customer /home/customer/.ssh /home/customer/.ssh/authorized_keys "/home/$person/.ssh/id_ed25519"
   fail_more() { journalctl -u ssh --no-pager | tail -n 20; }
   ip netns exec laptop runuser -u "$person" -- ssh -o BatchMode=yes "$on" true || fail "the key does not get in"
   # A cable pulled for longer than SSH puts up with, once Kubernetes comes.
