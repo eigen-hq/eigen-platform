@@ -1,0 +1,34 @@
+# What a pull request must pass before main takes it (E-1904): `make check` for what it changed, the same
+# as on the computer it was built on. main asks for the job `check` by name, so it runs for every pull
+# request: no paths here, or the ones it leaves out could never be merged.
+name: check
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GOFLAGS: -buildvcs=false
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # The pull request as main would have it: the commit before is main, the difference is the pull request.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache: false }
+      # What main's tests built today, so only what changed is built here.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-check-
+          restore-keys: go-check-
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: make check BASE=HEAD^1
