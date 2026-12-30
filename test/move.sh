@@ -6,6 +6,9 @@
 #   sudo CELL_TEST_MACHINE=throwaway test/move.sh <image> out <folder>   the old server
 #   sudo CELL_TEST_MACHINE=throwaway test/move.sh <image> in <folder>    the new one
 #
+# CELL_TEST_SECOND=1: the old cell runs on two machines, with two apps on the
+# one that joined, and moves to one.
+#
 # <image> is the platform image of this commit, by digest. <folder> is what goes
 # from the one to the other: the storage of the backups, which a provider
 # would keep, and what the person has in their hands and their head.
@@ -16,6 +19,8 @@
 set -euo pipefail
 part=${2:?out or in} over=${3:?the folder that goes along}
 source "$(dirname "$0")/machine.sh"
+source "$(dirname "$0")/second.sh"
+two=${CELL_TEST_SECOND:-}
 fail_more() {
   person ask GET /v0/move-out || true
   kc -n cell-system get configmap cell-move-out cell-end cell-move-in cell-programs cell-mail-backup cell-mail-dns -o yaml || true
@@ -110,9 +115,19 @@ log "the old server"
 target_new
 cell_install
 person_new
+if [ -n "$two" ]; then
+  log "a second machine joins, for the two apps with data"
+  ip=$public second_new
+  kc cordon -l node-role.kubernetes.io/control-plane
+fi
 log "people work here: two apps with data"
 app_new
 sealed_new
+if [ -n "$two" ]; then
+  kc uncordon -l node-role.kubernetes.io/control-plane
+  kc get pods -A -o wide --field-selector spec.nodeName="$second"
+  [ -n "$(umami get pods -o name --field-selector spec.nodeName="$second")" ] || fail "the app does not run on the second machine"
+fi
 log "their assistant knows something of theirs"
 own_new
 log "an app without data, built in the cell"
@@ -172,6 +187,7 @@ echo "it stopped after $(((SECONDS - since) / 60)) minutes, the apps were shut f
 log "they stay after all: the installation command on the old server"
 (unset "${!CELL_@}"; OPERATOR_IMAGE=$image "$root/deploy/install.sh" </dev/null) || fail "the old server does not come back"
 authority
+[ -z "$two" ] || within 10 "the second machine does not find back" second_ready
 all_there
 within 3 "the old server still takes itself for one that moves" off
 mail_client send stayed || fail "no mail can be sent once they stay"
@@ -186,4 +202,10 @@ mkdir -p "$over"
 tar -cf "$over/target.tar" -C "$work/target" .
 cp "$work/person.json" "$work/code" "$work/mail-password" "$rclone" "$over/"
 for v in target_auth note sealed sealed_bucket own own_image own_says apps; do printf '%s=%q\n' "$v" "${!v}"; done >"$over/known"
+if [ -n "$two" ]; then
+  log "they delete the old machines, as the page says"
+  grep -q "<b>$second</b>" "$work/sheet.html" || fail "the page does not name the second machine"
+  on_second "cell-remove --purge --yes" || fail "the second machine keeps something of the cell"
+  cell-remove --purge --yes || fail "the old server keeps something of the cell"
+fi
 log "passed: the old server is done"

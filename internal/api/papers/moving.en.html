@@ -39,6 +39,7 @@
       <h2>Delete the old server</h2>
       <p>Take a few days. As long as it is there, you can go back. Once you are sure, run this on the old server{{if .Address}} ({{.Address}}){{end}}, then cancel it at your provider:</p>
       <div class="copy"><code id="end" tabindex="0" role="group" aria-label="The line that deletes the old server">sudo cell-remove --purge</code><button type="button" data-copy="end">Copy the line</button></div>
+      {{if .Joined}}<p>Your cell ran on more than one machine. Do the same on {{range $i, $m := .Joined}}{{if $i}}, {{end}}<b>{{$m}}</b>{{end}}.</p>{{end}}
     </li>
   </ol>
 

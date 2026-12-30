@@ -39,6 +39,7 @@
       <h2>Lösche den alten Server</h2>
       <p>Lass dir ein paar Tage Zeit. Solange es ihn gibt, kannst du zurück. Bist du sicher, gib das auf dem alten Server ein{{if .Address}} ({{.Address}}){{end}} und kündige ihn dann bei deinem Anbieter:</p>
       <div class="copy"><code id="end" tabindex="0" role="group" aria-label="Die Zeile, die den alten Server löscht">sudo cell-remove --purge</code><button type="button" data-copy="end">Zeile kopieren</button></div>
+      {{if .Joined}}<p>Deine Plattform lief auf mehreren Rechnern. Mach dasselbe auf {{range $i, $m := .Joined}}{{if $i}}, {{end}}<b>{{$m}}</b>{{end}}.</p>{{end}}
     </li>
   </ol>
 
