@@ -36,6 +36,10 @@ const mailHealthWait = 15 * time.Minute
 // Status.Restore the rollback Job once one is needed.
 func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeRequest, set setFunc, end endFunc) (ctrl.Result, error) {
 	copyName := cr.Spec.Backup
+	called := copyName
+	if copyName == cell.NewestMailCopy {
+		called = "the newest copy of the mail"
+	}
 	if cr.Status.Phase != cellv1.RunRunning {
 		switch {
 		case cr.Spec.Approval.Decision == "Rejected":
@@ -45,7 +49,7 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 		case cr.Spec.Action != actionRestore:
 			return end(ctx, cellv1.RunFailed, "This does not work with the mail server. Only restoring it from a backup does.")
 		}
-		if _, ok := cell.MailCopyTime(copyName); !ok {
+		if _, ok := cell.MailCopyTime(copyName); !ok && copyName != cell.NewestMailCopy {
 			return end(ctx, cellv1.RunFailed, copyName+" is no copy of the mail server")
 		}
 		var changes cellv1.ChangeRequestList
@@ -151,7 +155,7 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 			return ctrl.Result{}, err
 		}
 		if !done {
-			return set(ctx, cellv1.RunRunning, "restoring "+copyName, 10*time.Second)
+			return set(ctx, cellv1.RunRunning, "restoring "+called, 10*time.Second)
 		}
 		if !worked {
 			// The script put the store back unless it was stopped halfway.
@@ -162,7 +166,7 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 			return ctrl.Result{}, err
 		}
 		cr.Status.AppliedAt = ptr(metav1.NewTime(r.now()))
-		cr.Status.Message = "starting the mail server on " + copyName
+		cr.Status.Message = "starting the mail server on " + called
 		return ctrl.Result{RequeueAfter: 10 * time.Second}, r.Status().Update(ctx, cr)
 	}
 
@@ -174,10 +178,10 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 		if err := r.Create(ctx, cleanup); client.IgnoreAlreadyExists(err) != nil {
 			return ctrl.Result{}, err
 		}
-		return end(ctx, cellv1.RunSucceeded, "the mail server runs on "+copyName+"; it opens to mail apps once the platform revoked again the mail passwords of people who are not active")
+		return end(ctx, cellv1.RunSucceeded, "the mail server runs on "+called+"; it opens to mail apps once the platform revoked again the mail passwords of people who are not active")
 	}
 	if r.now().Sub(cr.Status.AppliedAt.Time) < mailHealthWait {
-		return set(ctx, cellv1.RunRunning, "waiting for the mail server to become ready on "+copyName, 10*time.Second)
+		return set(ctx, cellv1.RunRunning, "waiting for the mail server to become ready on "+called, 10*time.Second)
 	}
 	cr.Status.Restore = cr.Name + "-rollback"
 	return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, cr)
@@ -239,9 +243,11 @@ fi`
 // restore left: a db-pre from before it must never be rolled back to.
 const mailFetchScript = `set -eu
 rm -rf /data/restore /data/db-pre /data/db-pre.part
-id=$(restic snapshots --no-lock --host cell-mail --path "/data/backup/$COPY" --latest 1 --json | grep -o '"id":"[0-9a-f]*"' | head -n 1 | cut -d'"' -f4)
-[ -n "$id" ] || { echo "the backup target holds no $COPY" > /dev/termination-log; exit 1; }
-restic restore --no-lock "$id:/data/backup/$COPY" --target "/data/restore/$COPY" > /dev/null 2> /tmp/restore.err ||
+from=$COPY
+[ "$from" != newest ] || from=$(restic snapshots --no-lock --host cell-mail --json | grep -oE 'backup-[0-9]{8}T[0-9]{6}Z' | sort | tail -n 1)
+id=$(restic snapshots --no-lock --host cell-mail --path "/data/backup/$from" --latest 1 --json | grep -o '"id":"[0-9a-f]*"' | head -n 1 | cut -d'"' -f4)
+[ -n "$id" ] || { echo "the backup target holds no $from" > /dev/termination-log; exit 1; }
+restic restore --no-lock "$id:/data/backup/$from" --target "/data/restore/$COPY" > /dev/null 2> /tmp/restore.err ||
   { tail -c 1000 /tmp/restore.err > /dev/termination-log; exit 1; }`
 
 // mailRollbackScript puts the store from before the restore back, if it

@@ -16,6 +16,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -27,7 +28,8 @@ func TestMailBackup(t *testing.T) {
 	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
 		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "rclone.conf": []byte("[target]\n")}}
 	server := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}}
-	c := fakeClient(target, server)
+	c := fakeClient(target, server, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.SettingsBackup},
+		Data: map[string]string{cell.SettingsFrom: cell.SettingsNone}})
 	now := time.Date(2026, 12, 5, 14, 0, 0, 0, time.UTC)
 	m := &MailBackup{Client: c, ResticImage: "restic", Now: func() time.Time { return now }}
 	run := func() {
@@ -77,6 +79,7 @@ func TestMailBackup(t *testing.T) {
 
 	// The first upload starts at once, finds no copy yet and waits for the
 	// next day's.
+	run() // there was no lost cell
 	run()
 	run()
 	if js := jobs(); len(js) != 1 || js[0].Spec.Template.Spec.Volumes[0].PersistentVolumeClaim.ClaimName != "mail-store" {
@@ -251,5 +254,60 @@ func TestMailBackupScript(t *testing.T) {
 		if len(left) != 1 || filepath.Base(left[0]) != "backup-2" || string(out) != c.want {
 			t.Errorf("forget %q, check %q: on the volume %v, message %q", c.forget, c.check, left, out)
 		}
+	}
+}
+
+// A new cell takes a lost one's mailboxes before it uploads a copy of its own,
+// which would be the newest then (E-1861).
+func TestMailComesBack(t *testing.T) {
+	ctx := context.Background()
+	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
+		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "rclone.conf": []byte("[target]\n")}}
+	settings := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.SettingsBackup}}
+	c := fakeClient(target, settings, &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}})
+	folders := []string{"wiki"}
+	m := &MailBackup{Client: c, ResticImage: "restic", Now: func() time.Time { return time.Date(2026, 12, 5, 14, 0, 0, 0, time.UTC) },
+		Folders: func(context.Context, *backupTarget) ([]string, error) { return folders, nil }}
+	run := func() (*cellv1.ChangeRequest, int, string) {
+		t.Helper()
+		if err := m.Run(ctx); err != nil {
+			t.Fatal(err)
+		}
+		var jobs batchv1.JobList
+		if err := c.List(ctx, &jobs); err != nil {
+			t.Fatal(err)
+		}
+		var cm corev1.ConfigMap
+		if err := c.Get(ctx, system(cell.MailBackupStatus), &cm); client.IgnoreNotFound(err) != nil {
+			t.Fatal(err)
+		}
+		cr := &cellv1.ChangeRequest{}
+		if c.Get(ctx, client.ObjectKey{Name: mailBack}, cr) != nil {
+			cr = nil
+		}
+		return cr, len(jobs.Items), cell.ReadMailBackup(cm.Data).Back
+	}
+	if cr, jobs, back := run(); cr != nil || jobs != 0 || back != "" {
+		t.Fatalf("before the settings are decided: %v %d %q", cr, jobs, back)
+	}
+	settings.Data = map[string]string{cell.SettingsFrom: "20261223T020000Z"}
+	folders = append(folders, cell.MailBackupKey)
+	if err := c.Update(ctx, settings); err != nil {
+		t.Fatal(err)
+	}
+	run()
+	cr, jobs, back := run()
+	if cr == nil || cr.Spec.Backup != cell.NewestMailCopy || cr.Spec.Approval.Required || jobs != 0 || back != "" {
+		t.Fatalf("the lost cell's mail: %+v %d %q", cr, jobs, back)
+	}
+	cr.Status.Phase = cellv1.RunSucceeded
+	if err := c.Status().Update(ctx, cr); err != nil {
+		t.Fatal(err)
+	}
+	if _, jobs, back := run(); jobs != 0 || back != mailBack {
+		t.Fatalf("once it is back: %d %q", jobs, back)
+	}
+	if _, jobs, _ := run(); jobs != 1 {
+		t.Fatalf("then its own copies go out: %d", jobs)
 	}
 }

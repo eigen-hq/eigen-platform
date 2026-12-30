@@ -635,7 +635,7 @@ func TestMoveInFromBackups(t *testing.T) {
 		t.Errorf("left: %v", left)
 	}
 	// Its accounts came back with the install (E-871): nobody is to be added.
-	for settings, want := range map[bool]string{true: "The mailboxes, DNS records", false: "The mailboxes, The cell's settings, DNS records"} {
+	for settings, want := range map[bool]string{true: "DNS records", false: "The cell's settings, DNS records"} {
 		var what []string
 		for _, l := range backupsLeft(true, settings) {
 			what = append(what, l.What)

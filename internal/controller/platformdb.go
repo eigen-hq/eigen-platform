@@ -430,14 +430,19 @@ func (p *PlatformDB) ensureBase(ctx context.Context, rd client.Reader, db platfo
 	if missing, err := archiverMissing(ctx, rd, cell.SystemNamespace, db.name); err != nil || missing {
 		return err
 	}
-	return p.Create(ctx, &unstructured.Unstructured{Object: map[string]any{
+	return p.Create(ctx, db.backup(db.base()))
+}
+
+// backup is a base backup of the database now, called name.
+func (db platformDatabase) backup(name string) *unstructured.Unstructured {
+	return &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "postgresql.cnpg.io/v1", "kind": "Backup",
-		"metadata": map[string]any{"name": db.base(), "namespace": cell.SystemNamespace},
+		"metadata": map[string]any{"name": name, "namespace": cell.SystemNamespace},
 		"spec": map[string]any{
 			"cluster": map[string]any{"name": db.name}, "method": "plugin",
 			"pluginConfiguration": map[string]any{"name": barmanPlugin},
 		},
-	}})
+	}}
 }
 
 // archiverMissing tells whether an instance of database cluster name still
