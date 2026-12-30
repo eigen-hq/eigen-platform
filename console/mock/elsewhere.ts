@@ -45,7 +45,7 @@ export function elsewhere(c: Cell, step: string, name: string | null): Step {
       const d = name ?? domain;
       s.keeper = "nameserver-hosting.com";
       all([
-        entry("TXT", d, `v=spf1 a:${host} include:_spf.google.com -all`, d, { for: "Who may send for you (SPF)", state: "wrong", now: ["v=spf1 include:_spf.google.com -all"], note: "There is one already. Change it instead of adding a second one." }),
+        entry("TXT", d, `v=spf1 ip4:${at} include:_spf.google.com -all`, d, { for: "Who may send for you (SPF)", state: "wrong", now: ["v=spf1 include:_spf.google.com -all"], note: "There is one already. Change it instead of adding a second one." }),
         entry("TXT", `cell._domainkey.${d}`, `v=DKIM1; k=rsa; p=${"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A".repeat(6)}`, d, { for: "The seal on your mail (DKIM)" }),
         entry("TXT", `_dmarc.${d}`, `v=DMARC1; p=quarantine; rua=mailto:postmaster@${d}`, d, { for: "What happens to forged mail (DMARC)" }),
         entry("A", host, at, d, { for: "The address of the mail server", state: "done" }),
@@ -57,8 +57,8 @@ export function elsewhere(c: Cell, step: string, name: string | null): Step {
     case "reverse-dns": {
       const was = "static.11.113.0.203.clients.serverhost.net";
       s.keeper = "serverhost.net";
-      all([{ fields: [{ label: "IPv4 address", value: at }, { label: "Name", value: host }], state: "wrong", now: [was] }]);
-      s.says = done ? "Your server's address answers with its name." : "The address still has the name your host gave it.";
+      all([{ fields: [{ label: "IPv4 address", value: at }, { label: "Reverse DNS", value: host }], state: "wrong", now: [was] }]);
+      s.says = done ? "Your server's address answers with its name." : "Waiting for the entry.";
       s.asks = { who: "Gmail, Outlook and others", question: `Who is ${at}?`, should: host, now: done ? undefined : [was] };
       break;
     }

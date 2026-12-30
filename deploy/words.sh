@@ -386,29 +386,5 @@ Dieses Betriebssystem passt nicht, {} fehlt. Erstelle den Server mit Ubuntu 24.0
 
 ports 80/443 (tcp), 3478 (tcp, udp) or 41478 (udp) on {} are taken by another program ({}). Stop it, or give the cell an address of its own: CELL_INGRESS_IP=<address> (IPv6: CELL_INGRESS_IP6=<address>)
 Ein anderes Programm belegt auf {} Ports, die die Plattform braucht ({}). Beende es, oder gib der Plattform eine eigene Adresse: CELL_INGRESS_IP=<Adresse> (IPv6: CELL_INGRESS_IP6=<Adresse>)
-
-A browser only knows the name. The internet has to tell it which server that is, like a phone book tells a number. One entry with a star does it for every app at once.
-Der Browser kennt nur den Namen. Welcher Server dazugehört, schlägt er im Internet nach, wie eine Nummer im Telefonbuch. Ein Eintrag mit Stern reicht für alle Apps auf einmal.
-
-Where you manage your domain. That is mostly where you bought it; the yearly bill for the domain names the company.
-Dort, wo du deine Domain verwaltest. Meist ist das die Firma, bei der du sie gekauft hast. Ihr Name steht auf der jährlichen Rechnung für die Domain.
-
-Open your domain there, then its DNS settings. You see a list of entries with a type, a name and a value. Add one, and leave the others as they are.
-Öffne dort deine Domain und dann ihre DNS-Einstellungen. Du siehst eine Liste von Einträgen mit Typ, Name und Wert. Füge einen hinzu und lass die anderen, wie sie sind.
-
-If the form does not add {} by itself, enter the whole name: {}
-Hängt das Formular {} nicht selbst an, trage den ganzen Namen ein: {}
-
-The name servers of {} belong to {}.
-Die Nameserver von {} gehören zu {}.
-
-I am installing my company's software on a server of my own and have never changed a DNS entry. My domain is {}.
-Ich installiere die Software meiner Firma auf einem eigenen Server und habe noch nie einen DNS-Eintrag geändert. Meine Domain ist {}.
-
-It needs this entry: type A, name {}, value {}.
-Sie braucht diesen Eintrag: Typ A, Name {}, Wert {}.
-
-First ask me at which company I manage the domain. Then lead me there one click at a time and wait for my answer each time. If something looks different, ask me what I see. Never ask me for a password.
-Frag mich zuerst, bei welcher Firma ich die Domain verwalte. Führe mich dann dort Klick für Klick und warte jedes Mal auf meine Antwort. Sieht etwas anders aus, frag mich, was ich sehe. Frag mich nie nach einem Passwort.
 WORDS
 }

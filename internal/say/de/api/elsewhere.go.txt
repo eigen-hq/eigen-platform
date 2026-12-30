@@ -89,11 +89,8 @@ IPv6 address
 Your server's address answers with its name.
   Zur Adresse deines Servers gehört jetzt der richtige Name.
 
-The address still has the name your host gave it.
-  Dort steht noch der Name, den dein Serveranbieter vergeben hat.
-
-The address has no name yet.
-  Zu der Adresse gehört noch kein Name.
+Waiting for the entry.
+  Ich warte auf den Eintrag.
 
 Gmail, Outlook and others
   Gmail, Outlook und andere

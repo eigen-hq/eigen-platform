@@ -11,8 +11,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
 var update = flag.Bool("update", false, "write testdata/steps.json")
@@ -115,27 +113,6 @@ func TestRecord(t *testing.T) {
 		}
 		if !reflect.DeepEqual(got, strings.Split(c.want, "|")) {
 			t.Errorf("%v: %v", c, got)
-		}
-	}
-}
-
-// The installer says the same words at the terminal, in both languages.
-func TestTheInstallerSaysTheSame(t *testing.T) {
-	lib, err := os.ReadFile("../../deploy/lib.sh")
-	if err != nil {
-		t.Fatal(err)
-	}
-	words, err := os.ReadFile("../../deploy/words.sh")
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := Of(Address)
-	for _, text := range []string{s.Why, s.Where, s.Look} {
-		if !strings.Contains(string(lib), `"`+text+`"`) {
-			t.Errorf("dns_help in deploy/lib.sh does not say: %s", text)
-		}
-		if de := say.In("de", text); de == text || !strings.Contains(string(words), text+"\n"+de+"\n") {
-			t.Errorf("deploy/words.sh has other German for: %s", text)
 		}
 	}
 }

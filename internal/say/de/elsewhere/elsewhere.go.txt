@@ -43,23 +43,23 @@ Anyone can write your address on a mail. These entries say which server really s
 Your mail lands in spam, and mail to you does not arrive here.
   Deine Mails landen im Spam, und Mails an dich kommen hier nicht an.
 
-Give your server's address its name
-  Reverse DNS: deinem Server seinen Namen geben
+Set the reverse DNS
+  Reverse DNS eintragen
 
-Anyone can rent a server and send mail in your name. So before Gmail or Outlook take a mail, they look up which name belongs to the address it comes from. It has to be the name of your mail server.
-  Jeder kann einen Server mieten und in deinem Namen Mails verschicken. Deshalb schlagen Gmail und Outlook vor dem Annehmen nach, welcher Name zu der Adresse gehört, von der die Mail kommt. Dort muss der Name deines Mailservers stehen.
+Gmail and Outlook only take your mail when your server's address carries your mail server's name.
+  Gmail und Outlook nehmen deine Mails nur an, wenn zur Adresse deines Servers der Name deines Mailservers gehört.
 
 Your mail lands in spam or is refused. Everything else works.
   Deine Mails landen im Spam oder werden abgelehnt. Alles andere funktioniert.
 
-Reverse DNS
-  Reverse DNS
+At the company you rent the server from
+  Bei der Firma, bei der du den Server mietest
 
 PTR record
   PTR-Eintrag
 
-Open your server there and find its IPv4 address, mostly under network or IP addresses. The name stands beside it and can be changed. If you find nothing, support sets it for you.
-  Öffne dort deinen Server und suche seine IPv4-Adresse, meist unter „Netzwerk“ oder „IP-Adressen“. Der Name steht daneben und lässt sich ändern. Findest du nichts, trägt ihn der Support für dich ein.
+Open the server there, then network or IP addresses. The name stands beside the IPv4 address. If you cannot find it, support sets it for you. For a server in your office, your internet provider does.
+  Öffne dort den Server, dann Netzwerk oder IP-Adressen. Der Name steht neben der IPv4-Adresse. Findest du ihn nicht, trägt ihn der Support für dich ein. Bei einem Server im Büro macht das euer Internetanbieter.
 
 Let your server send mail
   Deinen Server Mails verschicken lassen

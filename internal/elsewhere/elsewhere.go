@@ -134,11 +134,11 @@ func Of(step string) *Step {
 			Where:   atDomain, Called: dnsWords, Look: dnsLook, Takes: dnsTakes,
 			Read: &Read{En: "https://en.wikipedia.org/wiki/Email_authentication", De: "https://de.wikipedia.org/wiki/Sender_Policy_Framework"}}
 	case ReverseDNS:
-		s = Step{Title: "Give your server's address its name",
-			Why:     "Anyone can rent a server and send mail in your name. So before Gmail or Outlook take a mail, they look up which name belongs to the address it comes from. It has to be the name of your mail server.",
+		s = Step{Title: "Set the reverse DNS",
+			Why:     "Gmail and Outlook only take your mail when your server's address carries your mail server's name.",
 			Without: "Your mail lands in spam or is refused. Everything else works.",
-			Where:   atHost, Called: []string{"Reverse DNS", "rDNS", "PTR", "PTR record"},
-			Look:  "Open your server there and find its IPv4 address, mostly under network or IP addresses. The name stands beside it and can be changed. If you find nothing, support sets it for you.",
+			Where:   "At the company you rent the server from", Called: []string{"Reverse DNS", "rDNS", "PTR", "PTR record"},
+			Look:  "Open the server there, then network or IP addresses. The name stands beside the IPv4 address. If you cannot find it, support sets it for you. For a server in your office, your internet provider does.",
 			Takes: "Mostly a few minutes, at worst a day.",
 			Read:  &Read{En: "https://en.wikipedia.org/wiki/Reverse_DNS_lookup", De: "https://de.wikipedia.org/wiki/Reverse_DNS"}}
 	case MailPort:

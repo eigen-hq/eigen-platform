@@ -78,7 +78,7 @@ func TestStepElsewhere(t *testing.T) {
 		}
 	}
 	// A second SPF record breaks both, so the new sender joins the one there.
-	if !strings.Contains(spf, "include:_spf.other.net") || !strings.Contains(spf, "mail.example.org") || mx != "MX|@|mail.example.org|10" {
+	if !strings.Contains(spf, "include:_spf.other.net") || !strings.Contains(spf, "ip4:192.0.2.1") || mx != "MX|@|mail.example.org|10" {
 		t.Errorf("SPF %q, MX %q", spf, mx)
 	}
 	h.server.DNS = namedDNS{fakeDNS{"ptr:192.0.2.1": {"mail.example.org."}}, ns}

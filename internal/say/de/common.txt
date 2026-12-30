@@ -568,6 +568,9 @@ Rejected
 Reply to let it go on, or ask again
   Antworte, dann macht er weiter, oder frag noch einmal neu
 
+Reverse DNS
+  Reverse DNS
+
 Running
   =
 

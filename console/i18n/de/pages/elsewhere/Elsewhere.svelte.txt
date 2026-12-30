@@ -1,56 +1,44 @@
-Answer now
-  Antwort jetzt
+Where do I find it?
+  Wo finde ich das?
 
-Nobody knows
-  Weiß niemand
+Also called
+  Heißt auch
 
-It should be
-  Richtig wäre
+Most likely
+  Vermutlich
 
-Show the steps
-  Schritte anzeigen
+Takes effect
+  Dauert
 
-Open the right company's site
-  Öffne die Seite der richtigen Firma
-
-The name servers belong to <b>{s.keeper}</b>. That is mostly the company, or one it works with.
-  Die Nameserver gehören zu <b>{s.keeper}</b>. Meist ist das die Firma oder eine, mit der sie arbeitet.
-
-Look for one of these
-  Suche dort nach einem dieser Wörter
-
-Enter this
-  Trage das ein
-
-The form does not add the domain by itself? Then
-  Das Formular hängt die Domain nicht selbst an? Dann
+With the domain:
+  Mit Domain:
 
 There now: <code>{e.now.join(", ")}</code>
   Dort steht jetzt: <code>{e.now.join(", ")}</code>
 
-Bring this back
-  Bring das mit
-
-{s.says} I keep looking and tell you here.{#if s.takes}{" "}{s.takes}{/if}
-  {s.says} Ich prüfe weiter und sage dir hier Bescheid.{#if s.takes}{" "}{s.takes}{/if}
-
 Lead me through this one click at a time: ${s!.title}. Ask me first which company it is.
   Führe mich hier Klick für Klick durch: ${s!.title}. Frag mich zuerst, welche Firma es ist.
 
-Do it with me
-  Mach es mit mir
+Help me with this
+  Hilf mir dabei
 
-Ask another AI
-  Andere KI fragen
+Question for your AI
+  Frage für deine KI
 
-Somebody else does this
-  Das macht jemand anderes
+More help
+  Mehr Hilfe
 
-Read more on Wikipedia ›
-  Mehr bei Wikipedia ›
+Copy the question for another AI
+  Frage für eine andere KI kopieren
 
-Paste this into any AI
-  In jede KI einfügen
+Copy a message for whoever does this
+  Nachricht für jemand anderen kopieren
 
-Send this on
-  Zum Weiterschicken
+Read on Wikipedia
+  Bei Wikipedia lesen
+
+Copied. Paste it into ChatGPT, Claude or any other.
+  Kopiert. Füge sie in ChatGPT, Claude oder eine andere KI ein.
+
+Copied. The values are in it.
+  Kopiert. Die Werte stehen mit drin.

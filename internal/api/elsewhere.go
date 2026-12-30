@@ -187,7 +187,7 @@ func (s *Server) mailElsewhere(ctx context.Context, public Resolver, st *elsewhe
 		_, st.Keeper = elsewhere.Keeper(ctx, public, elsewhere.Reverse(o.address))
 		at := []dnszone.Step{{Record: r, State: dnszone.Hand}}
 		dnszone.Look(ctx, public, at)
-		e := elsewhere.Entry{Fields: []elsewhere.Field{{Label: "IPv4 address", Value: o.address}, {Label: "Name", Value: o.host()}}}
+		e := elsewhere.Entry{Fields: []elsewhere.Field{{Label: "IPv4 address", Value: o.address}, {Label: "Reverse DNS", Value: o.host()}}}
 		if strings.Contains(o.address, ":") {
 			e.Fields[0].Label = "IPv6 address"
 		}
@@ -200,10 +200,9 @@ func (s *Server) mailElsewhere(ctx context.Context, public Resolver, st *elsewhe
 		case at[0].State == dnszone.Unknown:
 			st.State, st.Says = elsewhere.Unknown, "The internet did not answer. I look again."
 		case len(e.Now) > 0:
-			// Nobody did anything wrong: that is how a server comes.
-			st.State, st.Says = elsewhere.Wrong, "The address still has the name your host gave it."
+			st.State, st.Says = elsewhere.Wrong, "Waiting for the entry."
 		default:
-			st.State, st.Says = elsewhere.Missing, "The address has no name yet."
+			st.State, st.Says = elsewhere.Missing, "Waiting for the entry."
 		}
 		e.State = st.State
 		st.Entries = []elsewhere.Entry{e}
