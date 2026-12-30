@@ -1,0 +1,38 @@
+# The architecture guardrails in detail
+
+The short form is in [CLAUDE.md](../CLAUDE.md), with the same numbers. A change here changes it there.
+
+1. Deterministic first. What a rule can solve gets no LLM.
+2. The manifest is the truth. The desired state is declared in Kubernetes resources; nobody changes running systems by hand.
+3. Agents act only through the platform API. No direct cluster or shell access past the operator.
+4. Every change runs the same way: snapshot, change, health check, rollback on failure, entry in the change log.
+5. One cell per customer. No multi-tenant code inside a cluster.
+6. Compose building blocks instead of building new ones. Own code only for the operator, API, agents and console.
+7. Name-neutral. No product name in identifiers, API groups, namespaces, image paths or CLI names; the technical prefix is `cell`. The one exception is what people type every day: `eigen` (E-1890), said only in `internal/cli/name`.
+8. No secrets in the repo. Credentials are created in the cell and live there as Secrets.
+9. Standards, not providers (E-434). Our code reaches every outside service and building block through an open standard (ACME, OIDC, OAuth, MCP, A2A, S3, SMTP, the model API, Kubernetes) and works with every provider that follows it, so no cell and no customer is tied to a provider. Where it makes sense, the cell also runs the building block itself as an option (mail, databases, S3 storage, the model), so a company needs no outside provider at all. Provider names appear only as display data (logos, names, setup steps). One provider's own API is used only where no standard exists, as one adapter in one place, recorded as an E-xx with its trade-off. Replacing a building block changes its settings or that adapter, never its callers.
+10. Run only what is used. A service the cell does not need is switched off, also one a package pulls in (rpcbind with nfs-common, E-256): every listener costs memory and is one more thing reachable from outside.
+11. 100% agnostic, no exceptions. Every feature works the same for every app, every provider and every tool: not 80%, not 90%, all of it. We promise the open source IT operations platform for any software; a platform that slowly fits one app (Eigen Office included) breaks that promise.
+    - No format, contract, schema, field, placeholder, claim, tool name or code path that exists for one app or one tool. Eigen Office is a catalog app like Forgejo or Nextcloud and gets nothing they do not get.
+    - Open standards first (OIDC, SCIM, MCP, CalDAV and iCalendar, JSCalendar, WebDAV, S3, SMTP and IMAP, OpenAPI). Where none fits, the platform gives generic access to each app's own interface as the person, and the consumer (an app, an agent) adapts to that interface. The platform never builds a translation layer for one consumer.
+    - A format of our own only when no standard exists and several unrelated apps need it: defined and documented in this repo, never in an app's repo, and named neutrally (guardrail 7).
+    - The test before building: would an unrelated app (Nextcloud, Odoo, a company's own build) use this exactly as written, and would it still make sense if Eigen Office did not exist? If not, it does not go into the platform.
+12. Free and open source only, safe to run for customers. A major selection criterion, checked before features or fit: every building block the platform ships or pulls (tool, library, image, plugin, rule set, dataset, catalog app) must be one we may run for paying customers inside an AGPL platform, without legal or regulatory risk.
+    - Code under an OSI-approved license, data under an open data license (CC0, CC BY, ODbL), compatible with the AGPL.
+    - Nothing whose terms limit hosting for others, commercial use, field of use or redistribution: no BSL, SSPL, Elastic License, Commons Clause, "sustainable use" or "fair code" licenses, no vendor EULA (MaxMind GeoLite2, for example), no download that needs an account, a key or accepted terms. A free tier of a proprietary product is not open source.
+    - No telemetry or calls home to a third party by default: a cell sends nothing out that its admin did not switch on (data protection).
+    - Check the license of the exact version you pin, since projects relicense; record license and version in the E-xx, and meet its duties (attribution, notices, source offer).
+    - If no candidate passes, say so and ask; never pick one that does not.
+13. Autonomous by default (E-643). Everything the platform can decide, it decides and carries out itself: what runs, where it runs, how much it gets, when it changes. Three things stay with a person: what they explicitly set, what costs money (they set a budget once, and within it the platform books by itself) and what deletes data for good.
+    - Explicitly set means a person chose it: a site or machine for an app, a version to hold, a size, a window, Ask first for an agent. A default is not a choice, and neither is a value the platform or an agent wrote. A setting said to an agent in plain words counts the same as one made on a screen. The platform works around such a choice and never takes it back, least of all unnoticed; when it gets in the way, the platform says so and recommends one change.
+    - Widening rights or reaching outside the cell: a person's request is the yes, without a second approval, for what they asked and may do themselves. An agent that comes up with it itself asks first.
+    - A rule decides what can be known beforehand (guardrail 1); agents decide the rest. One machine or several, small or large: the platform sorts it out, and nobody has to know.
+    - Keep it simple. A new feature starts from "it does this by itself" and adds no approval, question or setting just in case. More guardrails come when use shows they are needed.
+    - One rule says what an agent's change needs a person for: `ChangeRequestSpec.WhyPerson` (E-690). A new kind of change goes in there, with the reason a person reads; no approval of its own beside it.
+
+14. AI first (E-710). We are an AI services company: AI does the whole job of the IT department. Everything a person can do in the platform, an AI must be able to do for them: their own assistant over MCP, the cell's agents, and agents of other systems over A2A. And everything an AI can do, a person can see, steer and undo. This holds for every feature from its first commit; no one should have to ask for it again.
+    - A new operation is open to every AI by default: `findOperation` and `callOperation` reach it without any work. Describe it in words an AI finds it by, and put into `x-asked` how people ask for it in other words (E-1201). Give it a tool of its own (`x-assistant`, `x-agent`) only when it is used often.
+    - The harness guides, it is no prison (E-760). An agent's prompt holds only what it cannot know. What is special about your feature, and its tools, goes into a topic (`internal/agent/topics`), which the agent opens when it needs it; what the API enforces and says is not repeated there.
+    - A screen that does something without an operation of the API behind it is a bug: no AI reaches it.
+    - Close one (`x-closed`, with the reason) only when no person could want an AI to do it, such as an agent's own bookkeeping. "It is delicate" is no reason. Say instead what stays with the person: `x-needs-yes` (cannot be undone, costs money), `x-credential` (only they enter it), `x-for-person` (only they read the answer), `x-opens` (gives rights or reach). `TestEverythingIsOpenToAI` fails on anything else.
+    - A check in a handler never refuses an assistant for being one (`c.Via != ""`). It refuses an app acting for a person (`ViaApp`) where the person must have meant it.

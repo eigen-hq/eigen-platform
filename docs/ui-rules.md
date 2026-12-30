@@ -34,6 +34,13 @@ Each rule says how firm it stands:
 
 What is quoted often and does not carry a rule here: "seven plus or minus two" is about lists held in memory, not about menus. Hick's law (more choices take longer) has known limits: practice, well matched answers and very large sets [13]. It is no reason to hide what people need.
 
+## What every screen carries
+
+- Start from the question the person brings to the screen, then the picture that answers it: a map, a chart, a diagram before text. High level first; logs, diffs and raw data one deliberate click deeper.
+- Overviews, not dumps: a long list becomes a summary that opens to every detail (twelve variables, three secrets, two to enter; one click shows them all). Show what people recognize: the product's logo wherever a known product, tool, framework or service appears (grow the set in `console/src/lib/logos`), a file tree with icons per type instead of a list of paths, file contents with syntax highlighting, steps as connected phases one can open.
+- Every item on a screen leads to an action: open it, fix it, or hand it to an agent from the ask box right there, with that item as context.
+- A failure says what failed, why in plain words, and what to do next (try again, adjust, ask the agent), with the evidence one click deeper. Never a raw error alone, never only "I can't". How it reads and looks: [voice.md](voice.md). The shape is E-519: the API answers `error`, `code`, `detail`, `next`, `evidence` and `raw`; the operator writes messages with `cell.Failure`, `cell.TimedOut` and `cell.Took` (never `5m0s`); the console shows them with `Failure.svelte`.
+
 ## The frame of a page
 
 Every area of the console is laid out the same (E-1610), so people know where to look before they read:
@@ -87,7 +94,7 @@ Something new for a page is first a recommendation or a row. It becomes a sectio
 
 ## Look at it before you show it
 
-`make look RUN=Backups` takes the page and its windows as people see them. How to judge is in [CLAUDE.md](../CLAUDE.md), "Look at your own work"; on a page, ask in this order:
+`make look RUN=Backups` takes the page and its windows as people see them. How to judge it is in [CLAUDE.md](../CLAUDE.md), "Look at your own work"; on a page, ask in this order:
 
 1. **Two seconds.** Look away, look back: what did you see first? It is the answer to the question somebody came with, or the order is wrong.
 2. **Without the words.** Does the picture still say what it is about? Does it show the thing itself?

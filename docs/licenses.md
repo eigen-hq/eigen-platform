@@ -1,6 +1,6 @@
 # Building blocks: licenses, duties, calls out
 
-Every building block a cell installs or pulls, checked against guardrail 12 in `CLAUDE.md`: free and open source, safe to run for paying customers inside an AGPL platform, and nothing sent outside the cell that its admin did not switch on. First audit 2026-12-14 (E-548 to E-551).
+Every building block a cell installs or pulls, checked against guardrail 12 in [guardrails.md](guardrails.md): free and open source, safe to run for paying customers inside an AGPL platform, and nothing sent outside the cell that its admin did not switch on. First audit 2026-12-14 (E-548 to E-551).
 
 **Adding or bumping a block:** add or update its row in the same commit. Read the license at the exact version you pin, from the project's own LICENSE file (`gh api 'repos/<owner>/<repo>/license?ref=<tag>'`, then the file itself when GitHub says NOASSERTION), never from memory. Check its defaults for update checks, usage data, central registration, feeds, blocklists and downloads at start, and switch off what the admin did not ask for. Write down the duties and meet them.
 

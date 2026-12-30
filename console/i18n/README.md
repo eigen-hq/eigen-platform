@@ -18,7 +18,7 @@ Like a colleague who knows IT, takes care of it and tells you about it. Read it 
 
 - **Du**, always. The platform speaks as **ich**, as in English.
 - Say what the sentence means, not its words. Leave out what German does not need. Whole sentences, short ones, with a verb. No "bitte beachten", no "erfolgreich", no "durchführen", no noun where a verb does it ("Ich prüfe das", not "Die Prüfung wird durchgeführt").
-- No sentence without a gain (E-1147, the rule is in `CLAUDE.md`, "Every message is a moment of the product"). It holds in both languages: when the German sounds like filler, the English is too, so delete it there. What one can read but need not is called „Details“, or by what it is („Fehlermeldung“, „Aufgabe“), without a sentence around it.
+- No sentence without a gain (E-1147, the rule is in `docs/voice.md`). It holds in both languages: when the German sounds like filler, the English is too, so delete it there. What one can read but need not is called „Details“, or by what it is („Fehlermeldung“, „Aufgabe“), without a sentence around it.
 - No exclamation marks, no dashes as punctuation (make two sentences). Quotes are „so“. No blame, no "leider", no "ups".
 - "·" stays where the English has it: between two short facts of a line („1,5 GB · 3 Kerne“). A comma there reads like a decimal one. Never in a sentence.
 - Short, where it stands in little room: a button up to about 22 letters, a tab up to 14. One English word is one German word if there is one. German runs longer: cut a filler before you break a layout.

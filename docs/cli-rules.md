@@ -12,7 +12,7 @@ They hold for every command of ours: `eigen`, the installation, `cell-remove`, `
 6. **A table fits 80 columns.** What one types next (the name) and how it stands are never cut; reasons and descriptions are. An empty column goes. A column that repeats what the name says already goes too.
 7. **Color means something or is not there**: green runs, orange wants a look, red is down, blue is under way, gray is beside the point. The sign or the word says it too (`● running`), since color may be missing. Marks: `✓` done, `✗` failed, `→` next, `!` look here.
 8. **Before what cannot be undone it asks**, by the name of the thing, and says what is lost. `--yes` answers beforehand.
-9. **A failure reads like every message of ours** ("Every message is a moment of the product" in [CLAUDE.md](../CLAUDE.md)): what happened, why, the command that solves it. The technical text only with `--debug`.
+9. **A failure reads like every message of ours** ([voice.md](voice.md)): what happened, why, the command that solves it. The technical text only with `--debug`.
 10. **Help is a page of the product.** The most used first, one line each, in people's words, with examples that work as they stand.
 
 ## For a script and an AI
