@@ -31,6 +31,8 @@ The simplest one is cloud storage at a company that offers it: it is away from y
 2. Make a sub-account with a folder of its own, and note its user, such as `u123456-sub1`, and its password. Keep both: a new server needs this same login to bring everything in.
 3. In the form, choose **I have room elsewhere**, then SFTP and **Hetzner Storage Box**, and enter both.
 
+Does something else lie there already, such as the copies of a NAS? Then take a snapshot of the box first, and give the cell a sub-account: it sees only its own folder and cannot touch the rest. Change the main password only if you can enter it at once everywhere it is used.
+
 ## Set the target
 
 1. Open Backups, `https://console.{{domain}}/backups`, and press **Choose a place** in the picture. It opens **Where the backups go**; press **Set a target** there.

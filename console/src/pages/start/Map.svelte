@@ -89,11 +89,11 @@
     const a = byName.get(app);
     return a ? appBadge(a) : "";
   };
-  const OWN: Record<string, { icon: IconName; title: string }> = { assistants: { icon: "robot", title: "Assistants" }, own: { icon: "user", title: "People's own apps" } };
+  const OWN: Record<string, { icon: IconName; title: string; one: string }> = { assistants: { icon: "robot", title: "Assistants", one: "Assistant" }, own: { icon: "user", title: "People's own apps", one: "Own app" } };
   /** People's assistants or own apps on one server, by their key. */
   const ownAt = (k: string) => {
     const [kind, at] = [k.slice(0, k.indexOf("/")), k.slice(k.indexOf("/") + 1)], n = nodes.find((x) => x.name === at), x = kind === "assistants" ? n?.assistants : kind === "own" ? n?.ownApps : undefined;
-    return x && { ...OWN[kind]!, ...x, kind };
+    return x && { ...OWN[kind]!, title: x.count === 1 ? OWN[kind]!.one : OWN[kind]!.title, ...x, kind };
   };
   const twice = $derived(new Set((m?.apps ?? []).map((a) => a.title).filter((t, i, all) => t && all.indexOf(t) !== i)));
   /** Two apps with one title say their name too (E-1496). */

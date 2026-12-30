@@ -38,7 +38,7 @@ jobs:
         env:
           IMAGE: ${{ steps.machine.outputs.image }}
           PUBLISHED: ${{ inputs.published }}
-        run: sudo CELL_TEST_MACHINE=throwaway test/first.sh "$IMAGE" "$PWD/terminals"
+        run: sudo CELL_TEST_MACHINE=throwaway PUBLISHED="$PUBLISHED" test/first.sh "$IMAGE" "$PWD/terminals"
       - name: The terminals
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
