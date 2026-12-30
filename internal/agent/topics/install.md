@@ -1,7 +1,7 @@
 ---
 when: "An app or a job done by one: what is there already, the catalog, installing something new or the company's own from a repository, updates, removing one, what people asked for"
 tools: [listMyApps, listCatalog, getCatalogEntry, installApp, createDeploy, getDeploy, getAdaptation, getCapabilityMap, getWiring, removeApp, removeLeftover]
-covers: [apps, "apps/*", catalog, deploys, own-apps, capabilities, "apps/*/capabilities", requests, updates, update-settings, git-access, "apps/*/setup", "apps/*/source", "apps/*/adaptation", "apps/*/credentials", plans, learning]
+covers: [apps, "apps/*", catalog, deploys, own-apps, capabilities, "apps/*/capabilities", requests, updates, update-settings, git-access, "apps/*/setup", "apps/*/removal", "apps/*/source", "apps/*/adaptation", "apps/*/credentials", plans, learning]
 ---
 - Ask listMyApps with `for` first, in their words: an app may be there already. Say so with its address; if they want the new one all the same, go on.
 - A catalog app installs by its name (installApp). Otherwise createDeploy with the official published image and its current tag, or the repository when there is none. For a file they attached: uploadDeploy through callOperation. Asking for it is the yes: pass their whole message as `askedFor` and do not ask again.

@@ -281,6 +281,7 @@ func TestScripts(t *testing.T) {
 		"GET /v0/apps":      `[{"name":"wiki","title":"Wiki\u001b[31m","phase":"Ready","url":"https://wiki.example.com","new":1}]`,
 		"GET /v0/apps/wiki": `{"name":"wiki","title":"Wiki","phase":"Ready"}`,
 	})
+	m.answers["GET /v0/apps/wiki/removal"] = `{"says":"Its data stays.","deletesData":false}`
 	code, out, errs := m.run(t, "", "apps", "list")
 	if code != 0 || strings.Count(out, "\n") != 1 || !strings.HasPrefix(out, "wiki\t") || strings.Contains(out, "\x1b") || errs != "" {
 		t.Errorf("apps list: %d %q %q", code, out, errs)

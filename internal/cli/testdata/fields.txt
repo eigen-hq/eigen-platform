@@ -818,6 +818,8 @@ getApp.vulnerabilities.update string
 getApp.without[].message string
 getApp.without[].name string
 getApp.without[].need string
+getAppRemoval.deletesData boolean
+getAppRemoval.says string
 getChange.action string
 getChange.after string
 getChange.app string

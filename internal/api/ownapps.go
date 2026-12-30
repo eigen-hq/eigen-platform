@@ -288,7 +288,7 @@ func (s *Server) memberMay(r *http.Request, c *Caller, rt route) bool {
 
 // ownerCalls are what the owner of an own app calls beyond their role.
 var ownerCalls = map[string]bool{
-	"DELETE /v0/apps/{name}": true, "GET /v0/changes/{name}": true, "POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true,
+	"DELETE /v0/apps/{name}": true, "GET /v0/apps/{name}/removal": true, "GET /v0/changes/{name}": true, "POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true,
 }
 
 // ownerMay lets a person remove an own app of theirs, and read and decide on
@@ -304,7 +304,7 @@ func (s *Server) ownerMay(r *http.Request, c *Caller, rt route) bool {
 		return false
 	}
 	name := r.PathValue("name")
-	if call != "DELETE /v0/apps/{name}" {
+	if strings.HasPrefix(rt.path, "/v0/changes/") {
 		cr, err := s.change(r.Context(), name)
 		if err != nil {
 			return false
