@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"net/http"
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -94,6 +95,31 @@ func (s *Server) removal(ctx context.Context, c *Caller, cr *cellv1.ChangeReques
 		}
 	}
 	return removalOf(cr, app, title, newest[cr.Spec.App]), nil
+}
+
+// appRemoval is what removing an app would do, said before anybody does it.
+type appRemoval struct {
+	Says string `json:"says" said:"platform"`
+	// DeletesData: data of the app is gone for good afterwards, also where
+	// nobody asked for that.
+	DeletesData bool `json:"deletesData"`
+}
+
+// getAppRemoval answers for the same call as removeApp what it would do, so
+// that whoever asks a person, or runs unattended, knows it beforehand.
+func (s *Server) getAppRemoval(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	app, err := s.app(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	asked := r.URL.Query().Get("deleteData") == "true"
+	v, err := s.removal(r.Context(), c, &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: app.Name, Action: "remove", DeleteData: asked}}, app)
+	if err != nil {
+		return err
+	}
+	goes := asked || app.Spec.Owner != "" || app.Spec.CopyOf != nil
+	writeJSON(w, http.StatusOK, appRemoval{Says: v.Says, DeletesData: goes && app.HasData()})
+	return nil
 }
 
 // line is the removal as text, with the last backup's time.

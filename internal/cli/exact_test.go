@@ -206,3 +206,33 @@ func TestTableFits(t *testing.T) {
 		}
 	}
 }
+
+// A person's own app goes with its data whatever was asked: a script has to
+// say that it means that, and nobody reads that the company opens it.
+func TestRemoveOwnApp(t *testing.T) {
+	goes := `{"says":"Tool and its files are deleted from the cell for good. No backup holds it, so nothing restores it.","deletesData":true}`
+	m := newCell(t, map[string]string{"GET /v0/apps/tool": `{"name":"tool","title":"Tool","owner":"anna"}`, "GET /v0/apps/tool/removal": goes,
+		"GET /v0/apps/tool/access": `{"groups":[],"people":[]}`, "DELETE /v0/apps/tool": `{"name":"c1","app":"tool","phase":"Succeeded"}`,
+		"GET /v0/apps/wiki": `{"name":"wiki"}`, "GET /v0/apps/wiki/removal": `{"says":"Its data stays.","deletesData":false}`, "DELETE /v0/apps/wiki": `{"name":"c2","app":"wiki","phase":"Succeeded"}`})
+	conf(t, m, "x.example.com", "x.example.com")
+	for _, args := range [][]string{{"--yes"}, {"--yes", "--json"}, {"--no-input"}, {"--delete-data"}} {
+		code, out, errs := m.run(t, "", append([]string{"apps", "remove", "tool"}, args...)...)
+		if code != exitUsage || len(m.calls) > 0 || !strings.Contains(out+errs, "nothing restores it") {
+			t.Errorf("%v: %d %s%s, called %v", args, code, out, errs, m.calls)
+		}
+	}
+	if code, _, errs := m.run(t, "", "apps", "remove", "tool", "--delete-data", "--yes"); code != 0 || len(m.calls) != 1 || !strings.Contains(m.calls[0], "DELETE") {
+		t.Errorf("said so: %d %s %v", code, errs, m.calls)
+	}
+	if code, _, errs := m.run(t, "", "apps", "remove", "wiki", "--yes"); code != 0 || len(m.calls) != 2 {
+		t.Errorf("a company app: %d %s %v", code, errs, m.calls)
+	}
+	for _, args := range [][]string{{"view", "tool"}, {"access", "tool"}} {
+		if _, out, _ := m.run(t, "", append([]string{"apps"}, args...)...); strings.Contains(out, "everyone") || !strings.Contains(out, "only anna") {
+			t.Errorf("%v: %s", args, out)
+		}
+	}
+	if code, _, _ := m.run(t, "", "apps", "access", "tool", "--everyone"); code != exitFailed || len(m.calls) != 2 {
+		t.Errorf("opened: %d %v", code, m.calls)
+	}
+}

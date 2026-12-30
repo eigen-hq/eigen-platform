@@ -68,12 +68,11 @@
   const own = $derived((plan.entries ?? []).filter((e) => e.zone));
   const step = (id: string) => plan.steps.find((s) => s.id === id);
   const install = $derived(step("install"));
-  // Whether the server is there only the person knows; whoever saved its page
-  // got past that.
+  // Whether the server is there only the person knows.
   let have = $state(false);
   let alone = $state(false);
   let picked = $state("");
-  const isDone = (s: Plan["steps"][number]) => s.state === "done" || (s.id === "server" && (have || step("sheet")?.state === "done"));
+  const isDone = (s: Plan["steps"][number]) => s.state === "done" || (s.id === "server" && have);
   const open = $derived(picked || plan.steps.find((s) => !isDone(s) && !(s.id === "tell" && alone))?.id);
   const hours = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
   // The browser keeps what the person needs when the cell stops answering.

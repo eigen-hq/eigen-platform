@@ -39,7 +39,9 @@ The bar is the UX of the best products, for the first slice of every feature, no
 | Console, sign-in pages | [docs/ui-rules.md](docs/ui-rules.md) | `make look RUN=Backups` or `PAGE=/backups` |
 | Commands: `eigen`, the installation, `cellctl` | [docs/cli-rules.md](docs/cli-rules.md) | `make look CLI="apps list"` |
 | API, and the tools an AI gets from it | [docs/api-rules.md](docs/api-rules.md) | `make look CLI="api show createBackup"`, then its whole answer |
-| Every text: messages, mails, agents' answers, the guide | [docs/voice.md](docs/voice.md) | Cause it, read it aloud as someone from HR on a busy day |
+| Every text: messages, mails, agents' answers, the guide, `docs/setup` | [docs/voice.md](docs/voice.md) | Cause it, read it aloud as someone from HR on a busy day |
+
+**Never a wall of text (E-1901), on any surface.** In seconds it is clear what this is about and what to do; everything else waits behind one press. Show the thing instead of describing it. How much stands in front on each surface: [docs/voice.md](docs/voice.md).
 
 The rules start from what is known to work and hold nobody back. A better idea beats a rule: use it, and change the rule in the same pull request.
 

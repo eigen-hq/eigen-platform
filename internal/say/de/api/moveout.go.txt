@@ -28,6 +28,9 @@ Save the page for the new server
 It has every step from here on, the command and the code. This console is away then. Whoever has the page can read all your backups.
   Darauf steht jeder weitere Schritt mit Befehl und Code. Diese Console ist dann weg. Wer die Seite hat, kann alle eure Backups lesen.
 
+The one you saved is out of date: your DNS entries or the place of your backups changed since.
+  Deine gespeicherte Seite ist veraltet: Deine DNS-Einträge oder der Ort deiner Backups haben sich seither geändert.
+
 Tell your people
   Sag deinem Team Bescheid
 
@@ -40,17 +43,20 @@ Start the move
 The cell saves everything while people work, then shuts the apps, saves the rest and stops. Nothing is deleted.
   Die Plattform sichert alles, während alle arbeiten, schließt dann die Apps, sichert den Rest und hält an. Gelöscht wird nichts.
 
-Start the new server
-  Starte den neuen Server
-
-It asks for the code on your page and brings everything back by itself.
-  Er fragt nach dem Code auf deiner Seite und holt alles von selbst zurück.
-
 Delete the old server
   Lösche den alten Server
 
 Once you are sure of the new one. Until then you can go back; the page says how.
   Sobald du dir mit dem neuen sicher bist. Bis dahin kannst du zurück; wie, steht auf der Seite.
+
+Run it on each of your old machines: {machines}.
+  Führe ihn auf jedem deiner alten Rechner aus: {machines}.
+
+Start the new server
+  Starte den neuen Server
+
+It asks for the code on your page and brings everything back by itself.
+  Er fragt nach dem Code auf deiner Seite und holt alles von selbst zurück.
 
 Apps, sign-in and this console are away for about {@x}.
   Die Apps, die Anmeldung und diese Console sind etwa {x} lang nicht erreichbar.

@@ -46,3 +46,12 @@ test("the code at Microsoft: the word that the page waits stays while it asks", 
   await page.waitForTimeout(500);
   await expect(waits).toBeVisible({ timeout: 1000 });
 });
+
+test("port 25 of the new server: asked, not called closed, before anything could try it", async ({ page }) => {
+  await page.goto("/backups");
+  await page.getByRole("button", { name: /^Move to a new server/ }).click();
+  await page.getByRole("textbox", { name: "The new server's address" }).fill("203.0.113.77");
+  await page.getByRole("button", { name: "Open port 25" }).click();
+  await expect(page.getByText("Is port 25 open?")).toBeVisible();
+  await expect(page.getByText("Port 25 is closed")).toHaveCount(0);
+});

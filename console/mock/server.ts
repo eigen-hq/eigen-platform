@@ -27,7 +27,7 @@ import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
-import { endPlan, moves, movePlan, outPlan, startMove, stopMove, tellMove } from "./moveout.ts";
+import { endPlan, moves, movePlan, outPlan, savedPage, startMove, stopMove, tellMove } from "./moveout.ts";
 import { switchover } from "./switchover.ts";
 import { identity, soul } from "./soul.ts";
 import { ai, awayAI, brokeAI, paidAgain } from "./ai.ts";
@@ -3729,6 +3729,7 @@ export function mock(): Plugin {
         if (path === "/v0/emergency-sheet" && req.method === "POST") {
           if (role !== "admin") return send(403, { error: "Only admins take the emergency sheet" });
           state.backupTarget.sheet = { at: new Date().toISOString(), by: "anna", current: true };
+          if (url.searchParams.get("for") === "move") savedPage(state);
           res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": 'attachment; filename="emergency-sheet-acme.example.html"' });
           return void setTimeout(() => res.end("<!doctype html><title>Emergency sheet</title><p>The mock keeps no keys: in a cell this page restores everything."), 600);
         }

@@ -36,7 +36,7 @@
 <div class="pic" bind:clientWidth={wide} style:height="{l?.high ?? 300}px" class:done class:web>
   {#if l && scene}
     <Diorama label={s.says ?? s.why} high={l.high} data={scene} kind="way" {tops} firm lift={0} />
-    {#if port}{#key done}<div class="says ask" class:shut={!done} style={px(at(l, wide, l.to - l.a / 2, UP * l.k, -l.deep / 2))} aria-hidden="true"><span>{#if done}Port 25 is open<Icon name="check" size={13} />{:else}Port 25 is closed{/if}</span></div>{/key}
+    {#if port}{#key done}<div class="says ask" class:shut={!done && s.state !== "unknown"} style={px(at(l, wide, l.to - l.a / 2, UP * l.k, -l.deep / 2))} aria-hidden="true"><span>{#if done}Port 25 is open<Icon name="check" size={13} />{:else if s.state === "unknown"}Is port 25 open?{:else}Port 25 is closed{/if}</span></div>{/key}
     {:else if !s.state}<div class="says ask" style={px(at(l, wide, l.to - l.a / 2, UP * l.k, -l.deep / 2))} aria-hidden="true"><span>{#if wall}Firewall{:else if box}Away from your server{:else}Your mailbox{/if}</span></div>
     {:else if s.asks}
       <div class="says ask" style={px(web ? [at(l, wide, l.from, 0, -l.b / 2)[0], l.high * 0.13] : at(l, wide, l.to - l.a / 2, UP * l.k, -l.deep / 2))} aria-hidden="true"><span>{s.asks.question}</span></div>

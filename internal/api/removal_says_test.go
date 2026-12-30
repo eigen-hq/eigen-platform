@@ -59,6 +59,19 @@ func TestRemovalSays(t *testing.T) {
 	backup := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "notes-1"}, Spec: cellv1.BackupSpec{App: "notes"}, Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, CompletedAt: &done}}
 	h := newHarness(t, app(nil), backup, pendingTask("job"))
 	h.agentTask = agentWork
+	// Asked beforehand, nothing happens and the answer is the same.
+	for q, goes := range map[string]bool{"": false, "?deleteData=true": true} {
+		if code, body := h.do("GET", "/v0/apps/notes/removal"+q, "viewer", nil); code != 200 || field(body, "deletesData") != goes || !strings.Contains(fmt.Sprint(field(body, "says")), "one more backup") {
+			t.Errorf("before %q: %d %v", q, code, body)
+		}
+	}
+	own := app(func(a *cellv1.App) { a.Name, a.Spec.Title, a.Spec.Owner = "tool", "Tool", "ada" })
+	if err := h.kube.Create(context.Background(), own); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("GET", "/v0/apps/tool/removal", "admin", nil); code != 200 || field(body, "deletesData") != true || !strings.Contains(fmt.Sprint(field(body, "says")), "nothing restores it") {
+		t.Errorf("a person's own app, asked to keep its data: %d %v", code, body)
+	}
 	code, body := h.do("DELETE", "/v0/apps/notes?deleteData=true&reason=No+backup+is+needed.", "agent", nil)
 	if code != 202 || field(body, "removal", "lastBackup") == nil || !strings.Contains(fmt.Sprint(field(body, "removal", "says")), "one more backup") {
 		t.Fatalf("the agent hears it: %d %v", code, body)

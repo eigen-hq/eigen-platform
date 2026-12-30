@@ -113,7 +113,8 @@ type outFacts struct {
 	leave   bool
 	byHand  bool // move by hand, from an export
 	target  bool // the cell has a place for backups
-	sheet   bool // and somebody holds the page with the code
+	sheet   bool // and somebody holds the page for the new server
+	stale   bool // they hold one, and what it says changed since
 	run     *outRun
 	tell    int // how many a mail about it reaches
 	told    *moveTold
@@ -264,11 +265,6 @@ func (s *Server) moveFacts(ctx context.Context, f *outFacts, cfg cell.Config, no
 		return err
 	}
 	f.target = t.Configured
-	if sheet, err := s.sheetOf(ctx, t); err != nil {
-		return err
-	} else if sheet != nil {
-		f.sheet = sheet.Current
-	}
 	to, _, err := s.toTell(ctx)
 	if err != nil {
 		return err
@@ -289,6 +285,11 @@ func (s *Server) moveFacts(ctx context.Context, f *outFacts, cfg cell.Config, no
 			return err
 		}
 	}
+	saved, current, err := s.movePageOf(ctx, cfg, f.entries)
+	if err != nil {
+		return err
+	}
+	f.sheet, f.stale = current, saved && !current
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return err
@@ -335,9 +336,12 @@ func movePlan(f outFacts) moveOutPlan {
 			address.Says += " These entries of your own do not: once this server has stopped, put the new server's address in them."
 		}
 	}
-	p.Steps = append(p.Steps, server,
-		moveOutStep{ID: "sheet", Title: "Save the page for the new server", Where: "here", State: done(f.sheet),
-			Says: "It has every step from here on, the command and the code. This console is away then. Whoever has the page can read all your backups."})
+	page := moveOutStep{ID: "sheet", Title: "Save the page for the new server", Where: "here", State: done(f.sheet || moving),
+		Says: "It has every step from here on, the command and the code. This console is away then. Whoever has the page can read all your backups."}
+	if f.stale && !moving {
+		page.Says = "The one you saved is out of date: your DNS entries or the place of your backups changed since."
+	}
+	p.Steps = append(p.Steps, server, page)
 	// Whoever is alone here knows already.
 	if f.tell > 1 {
 		p.Steps = append(p.Steps, moveOutStep{ID: "tell", Title: "Tell your people", Where: "here", State: done(f.told != nil || moving),
@@ -349,11 +353,16 @@ func movePlan(f outFacts) moveOutPlan {
 	if address.State != "done" {
 		p.Steps = append(p.Steps, address)
 	}
+	end := moveOutStep{ID: "end", Where: "machines", Title: "Delete the old server", Command: "sudo cell-remove --purge", Machines: f.machines,
+		Says: "Once you are sure of the new one. Until then you can go back; the page says how."}
+	if len(f.machines) > 1 {
+		// It has stopped by then, so it no longer reaches those that joined.
+		end.Says += fmt.Sprintf(" Run it on each of your old machines: %s.", strings.Join(f.machines, ", "))
+	}
 	p.Steps = append(p.Steps,
 		moveOutStep{ID: "install", Where: "new", Title: "Start the new server", Minutes: installMinutes + bring, Command: "curl -fsSL " + f.installer + " | sudo bash",
 			Says: "It asks for the code on your page and brings everything back by itself."},
-		moveOutStep{ID: "end", Where: "machines", Title: "Delete the old server", Command: "sudo cell-remove --purge", Machines: f.machines[max(len(f.machines)-1, 0):],
-			Says: "Once you are sure of the new one. Until then you can go back; the page says how."})
+		end)
 	p.Notice = append(p.Notice, fmt.Sprintf("Apps, sign-in and this console are away for about %s.", cell.Took(time.Duration(p.Quiet)*time.Minute)),
 		"Everyone signs in as before, with the same password and phone.", "The address "+f.domain+" stays.")
 	if f.mail != "" {

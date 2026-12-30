@@ -31,7 +31,7 @@ var calls = map[string][]string{
 	"apps access":     {"wiki", "wiki --add anna", "wiki --everyone"},
 	"apps pause":      {"wiki"},
 	"apps resume":     {"wiki"},
-	"apps remove":     {"wiki --yes"},
+	"apps remove":     {"wiki --delete-data --yes"},
 	"apps catalog":    {""},
 	"backups list":    {"", "wiki"},
 	"backups create":  {"", "wiki"},
@@ -93,6 +93,9 @@ func TestEveryCommandAnswersPrograms(t *testing.T) {
 			t.Run(name+" "+way, func(t *testing.T) {
 				m := signedIn(t, nil)
 				m.answers = fromContract(t)
+				if name == "apps access" { // nobody's own
+					m.answers["GET /v0/apps/wiki"] = `{"name":"wiki"}`
+				}
 				if name == "backups create" { // what was left out is its own test
 					m.answers["POST /v0/backups"] = `202 {"batch":"b","backups":[{"name":"s1","app":"wiki","phase":"Completed"}],"skipped":[]}`
 				}
@@ -131,6 +134,7 @@ func TestEveryCommandAnswersPrograms(t *testing.T) {
 func TestFailuresAnswerPrograms(t *testing.T) {
 	m := signedIn(t, map[string]string{
 		"GET /v0/apps/wiki":          `{"name":"wiki","title":"Wiki","phase":"Ready"}`,
+		"GET /v0/apps/wiki/removal":  `{"says":"Its data stays.","deletesData":false}`,
 		"POST /v0/apps/wiki/restart": `202 {"name":"c","app":"wiki","action":"restart","phase":"RolledBack","message":"It did not come up."}`,
 	})
 	for want, args := range map[int][]string{

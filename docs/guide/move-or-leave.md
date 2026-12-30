@@ -40,7 +40,7 @@ With the cell's own mail server, set the reverse DNS of the new address at its p
 
 ## Step 2: Save the page for the new server
 
-Press **Download the page** and save it on your own computer. It has every further step, the command and the code, and the console is away while you need them.
+Press **Download the page** and save it on your own computer. It has every further step, the command and the code, and the console is away while you need them. Your emergency sheet does not replace it: it lacks the DNS entries. If those or the place of your backups change afterwards, the plan asks you to save it again.
 
 Warning: whoever has the page can read all your backups. Send it to nobody.
 
@@ -68,7 +68,7 @@ The plan and the page list each entry with what it says now. At your DNS provide
 Take a week, and look first: you and one colleague can sign in, each app shows what you last worked on, a mail arrives and one gets out, and Backups says that everything is backed up. The old server stands still meanwhile and keeps everything.
 
 1. Sign in to the old server and type `hostname -I`. If the new server's address stands there, stop: you are on the wrong one.
-2. Run `sudo cell-remove --purge`. It ends with its proof that nothing of the cell is left there.
+2. Run `sudo cell-remove --purge`. It ends with its proof that nothing of the cell is left there. Did other machines join the old cell? Run it on each of them too; the page names them.
 3. Cancel the old server at its provider. Until then you keep paying.
 
 Warning: never choose to delete the backups too. The new server goes on with them.

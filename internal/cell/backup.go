@@ -80,6 +80,9 @@ const (
 	// SheetForKey tells what the sheet leads to: the cell's address and the
 	// place of the backups with its login. Another of either needs a new sheet.
 	SheetForKey = "sheetFor"
+	// MovePageKey is what the last page for a move leads to, the same way, and
+	// the DNS entries it names, one a line.
+	MovePageKey = "movePage"
 )
 
 // EmergencySheet tells whether the cell has the page that brings it back.

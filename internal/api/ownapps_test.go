@@ -140,7 +140,13 @@ func TestOwnerRemoves(t *testing.T) {
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "my-tool"}, Spec: cellv1.AppSpec{Owner: "none-user"}},
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "their-tool"}, Spec: cellv1.AppSpec{Owner: "viewer-user"}},
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "company"}})
+	if code, body := h.do("GET", "/v0/apps/my-tool/removal", "none", nil); code != http.StatusOK {
+		t.Errorf("the owner asks what goes: %d %v", code, body)
+	}
 	for _, name := range []string{"their-tool", "company"} {
+		if code, body := h.do("GET", "/v0/apps/"+name+"/removal", "none", nil); code != http.StatusForbidden {
+			t.Errorf("a member asks about %s: %d %v", name, code, body)
+		}
 		if code, body := h.do("DELETE", "/v0/apps/"+name, "none", nil); code != http.StatusForbidden {
 			t.Errorf("a member removes %s: %d %v", name, code, body)
 		}
