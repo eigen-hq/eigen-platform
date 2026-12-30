@@ -513,7 +513,7 @@ cell_remote() {
   local on=$1 port key print tmp host known name keys prints out rc=0 tries=0 there cmd v run secret=""
   local opts
   # A Mac's terminal says LC_CTYPE=UTF-8 and ssh passes it on: Linux knows no
-  # such language, and every shell there would complain.
+  # such language, and what runs there complains (perl, for one).
   [ "${LC_CTYPE:-}" != UTF-8 ] || unset LC_CTYPE
   command -v ssh >/dev/null || cell_stop 2 "ssh is missing on this machine." "Auf diesem Rechner fehlt ssh."
   port=$(cell_set CELL_SSH_PORT) key=$(cell_set CELL_SSH_KEY) print=$(cell_set CELL_SSH_FINGERPRINT)
