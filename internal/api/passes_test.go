@@ -34,7 +34,7 @@ func (noUpkeep) Forget(context.Context, time.Time) error { return nil }
 // metrics while nothing happens in the cell. Both only fall, but for what looks
 // at something new: the entrance, twice a minute (E-1258).
 const (
-	quietReads   = 48
+	quietReads   = 50
 	quietQueries = 4
 )
 

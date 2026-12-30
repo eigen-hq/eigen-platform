@@ -216,6 +216,10 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 			return 0, err
 		}
 	}
+	// So does a move to a new server (E-1862).
+	if quiet, err := cell.MovingOut(ctx, r.Reader); err != nil || !quiet.IsZero() {
+		return 15 * time.Second, err
+	}
 	// A restore stops and starts the server itself (E-276).
 	var changes cellv1.ChangeRequestList
 	if err := r.List(ctx, &changes); err != nil {

@@ -1,0 +1,71 @@
+Apps and sign-in are away on {@utc}
+  Apps und Anmeldung sind am {utc} nicht erreichbar
+
+They move to a new server. It takes about {@x}.
+  Sie ziehen auf einen neuen Server um. Das dauert etwa {x}.
+
+Save what you have open before. Afterwards you sign in as always.
+  Speichere vorher, woran du gerade arbeitest. Danach meldest du dich an wie immer.
+
+New time: apps and sign-in are away on {@utc}
+  Neuer Zeitpunkt: Apps und Anmeldung sind am {utc} nicht erreichbar
+
+Apps and sign-in stay up on {@utc}
+  Apps und Anmeldung bleiben am {utc} erreichbar
+
+The move to a new server does not happen then.
+  Der Umzug auf einen neuen Server findet dann nicht statt.
+
+People need to know before the apps are away.
+  Alle müssen es wissen, bevor die Apps nicht mehr erreichbar sind.
+
+Pick a later one.
+  Wähle einen späteren.
+
+That is more than two months away
+  Das ist mehr als zwei Monate hin
+
+Until then everyone has forgotten it.
+  Bis dahin haben es alle vergessen.
+
+Tell them closer to the day.
+  Sag es ihnen, wenn der Tag näher ist.
+
+They move it and know when.
+  Dort wird sie umgezogen, und dort steht der Zeitpunkt fest.
+
+Ask them for the time.
+  Frag dort nach dem Zeitpunkt.
+
+Whoever opens an app now reads that it is moving.
+  Wer jetzt eine App öffnet, liest, dass sie umzieht.
+
+Nobody gets a mail from this cell yet
+  Von dieser Plattform bekommt noch niemand Mails
+
+It has no mail server set, or nobody here has a mail address.
+  Es ist kein Mailserver eingerichtet, oder niemand hier hat eine Mailadresse.
+
+Set up how it sends mail.
+  Richte ein, wie sie Mails verschickt.
+
+Nobody was told of a move
+  Es ist kein Umzug angekündigt
+
+There is nothing to take back.
+  Es gibt nichts abzusagen.
+
+Nobody gets a mail from this cell
+  Von dieser Plattform bekommt niemand Mails
+
+Its mail server is gone.
+  Ihr Mailserver ist nicht mehr eingerichtet.
+
+The mail did not go out
+  Die Mail ging nicht raus
+
+Nobody was told anything.
+  Niemand hat etwas erfahren.
+
+See whether the cell's mail works, then try again.
+  Sieh nach, ob der Mailversand der Plattform funktioniert, und versuche es dann noch einmal.

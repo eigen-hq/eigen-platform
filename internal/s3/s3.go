@@ -218,9 +218,31 @@ func (c *Client) call(ctx context.Context, method, bucket, key string, q url.Val
 	return xml.Unmarshal(raw, out)
 }
 
-// do sends one signed request; an answer of 300 or more is an error with
-// what the server said.
+// waits are how long a request waits before its next try: every S3 server
+// answers 500 or 503 now and then and expects to be asked again.
+var waits = []time.Duration{500 * time.Millisecond, 2 * time.Second, 5 * time.Second}
+
+// do sends one signed request, again when the server had a moment of
+// trouble; an answer of 300 or more is an error with what the server said.
 func (c *Client) do(ctx context.Context, method, bucket, key string, q url.Values, h http.Header, body []byte) (*http.Response, error) {
+	for _, wait := range waits {
+		resp, trouble, err := c.once(ctx, method, bucket, key, q, h, body)
+		if !trouble {
+			return resp, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, err
+		case <-time.After(wait):
+		}
+	}
+	resp, _, err := c.once(ctx, method, bucket, key, q, h, body)
+	return resp, err
+}
+
+// once sends a request one time; trouble says that the server failed, not
+// the request.
+func (c *Client) once(ctx context.Context, method, bucket, key string, q url.Values, h http.Header, body []byte) (*http.Response, bool, error) {
 	path := "/"
 	if bucket != "" {
 		path += bucket
@@ -234,7 +256,7 @@ func (c *Client) do(ctx context.Context, method, bucket, key string, q url.Value
 	}
 	req, err := http.NewRequestWithContext(ctx, method, u, bytes.NewReader(body))
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if body == nil {
 		req.Body, req.ContentLength = http.NoBody, 0
@@ -247,10 +269,10 @@ func (c *Client) do(ctx context.Context, method, bucket, key string, q url.Value
 	}
 	resp, err := hc.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("object storage: %w", err)
+		return nil, false, fmt.Errorf("object storage: %w", err)
 	}
 	if resp.StatusCode < 300 {
-		return resp, nil
+		return resp, false, nil
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
@@ -261,13 +283,13 @@ func (c *Client) do(ctx context.Context, method, bucket, key string, q url.Value
 	_ = xml.Unmarshal(raw, &e)
 	what := strings.TrimPrefix(path, "/")
 	if resp.StatusCode == http.StatusNotFound || e.Code == "NoSuchKey" || e.Code == "NoSuchBucket" {
-		return nil, fmt.Errorf("object storage: %s: %w", what, ErrNotFound)
+		return nil, false, fmt.Errorf("object storage: %s: %w", what, ErrNotFound)
 	}
 	msg := strings.TrimSpace(e.Code + " " + e.Message)
 	if msg == "" {
 		msg = strings.TrimSpace(string(raw))
 	}
-	return nil, fmt.Errorf("object storage: %s %s: %s: %s", method, what, resp.Status, msg)
+	return nil, resp.StatusCode >= 500, fmt.Errorf("object storage: %s %s: %s: %s", method, what, resp.Status, msg)
 }
 
 // Escape encodes a path as Signature Version 4 wants: every byte but the

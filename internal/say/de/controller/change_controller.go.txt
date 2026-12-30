@@ -85,7 +85,7 @@ deleting the app's data
 The app is removed, its data is still here. The cell was not sure it may go, so it kept it. Delete it under Machines and storage.
   Die App ist entfernt, ihre Daten sind noch da. Die Plattform war nicht sicher, ob sie weg dürfen, und hat sie behalten. Lösche sie unter Server und Speicher.
 
-// {backup}: none
+// {backup}: newest | none
 backup {~backup}
   Backup {backup}
 

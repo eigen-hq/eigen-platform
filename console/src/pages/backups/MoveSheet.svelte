@@ -14,6 +14,7 @@
   import { plainOf, plural, quoted, sentenceOf } from "../../lib/text";
   import { SAVING, saveExport } from "../../lib/save";
   import { ago } from "../../lib/time";
+  import { takeSheet } from "../../lib/emergency";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -71,6 +72,10 @@
       doing = "";
     }
   }
+
+  // What the person holds names the server this cell came from.
+  let sheetFile = $state("");
+  const newSheet = () => act("sheet", async () => void (sheetFile = await takeSheet()));
 
   const latest = $derived(list?.exports[0]);
   const older = $derived(list?.exports.slice(1) ?? []);
@@ -196,7 +201,7 @@
     });
   const brought = $derived((move?.apps ?? []).filter((a) => a.what === "bring"));
   const gapsIn = $derived((move?.apps ?? []).some((a) => a.phase === "Failed"));
-  const runName = (r: S["MoveIn"]["run"]) => (r && r.folder === BACKUPS ? "the lost cell's apps" : (r?.from ?? ""));
+  const runName = (r: S["MoveIn"]["run"]) => (r && r.folder === BACKUPS ? "your apps" : (r?.from ?? ""));
   let invites = $state<Invite[] | null>(null);
   const invite = () => act("invite", async () => ((invites = must(await api.POST("/v0/move-in/invites"))), await load()));
 </script>
@@ -315,7 +320,7 @@
         </Row>
       {/each}
       {#each brought as a, i (i)}
-        <Row title={a.title} note={a.phase === "Succeeded" ? upper(receipt(a)) : a.phase === "Failed" ? (a.message ? sentenceOf(plainOf(a.message)) : "stopped; see below") : a.message ? upper(a.message) : "waiting for its turn"}>
+        <Row title={a.title} note={a.phase === "Succeeded" ? upper(a.why ?? receipt(a)) : a.phase === "Failed" ? (a.message ? sentenceOf(plainOf(a.message)) : "stopped; see below") : a.message ? upper(a.message) : "waiting for its turn"}>
           {#snippet lead()}{@render appLead(a.name, a.title)}{/snippet}
           {#snippet trail()}{#if a.phase === "Succeeded" && a.url}<a class="b" href={a.url} target="_blank" rel="noreferrer">Open</a>{:else}{@render tag(a.phase)}{/if}{/snippet}
         </Row>
@@ -333,6 +338,12 @@
           {#snippet trail()}<span class="okm">{appState.skip}</span>{/snippet}
         </Row>
       {/each}
+      {#if run.folder === BACKUPS && run.ended && !moving && run.phase !== "Failed" && !gapsIn && !move.apps.some((x) => x.what === "skip")}
+        <Row icon="check" title="The old server can go" note={sheetFile ? `Keep ${sheetFile} where the old sheet was.` : "Once you have looked around here, cancel it at your provider. The emergency sheet you used names the old server: keep a new one."}>
+          {#snippet trail()}<button class="b" disabled={doing === "sheet"} onclick={newSheet}>Download the new sheet</button>{/snippet}
+        </Row>
+        {@render failure("sheet", "making the emergency sheet")}
+      {/if}
       {#if move.waiting.length || invites}
         <Row icon="team" title={move.waiting.length ? `${plural(move.waiting.length, "person has", "people have")} not signed in yet` : "Everyone has an invite"} note="Passwords never leave a cell: each person sets a new one from an invite.">
           {#snippet trail()}{#if move?.waiting.length}<button class="b p" disabled={doing === "invite"} onclick={invite}>Send the invites</button>{/if}{/snippet}

@@ -430,14 +430,19 @@ func (p *PlatformDB) ensureBase(ctx context.Context, rd client.Reader, db platfo
 	if missing, err := archiverMissing(ctx, rd, cell.SystemNamespace, db.name); err != nil || missing {
 		return err
 	}
-	return p.Create(ctx, &unstructured.Unstructured{Object: map[string]any{
+	return p.Create(ctx, db.backup(db.base()))
+}
+
+// backup is a base backup of the database now, called name.
+func (db platformDatabase) backup(name string) *unstructured.Unstructured {
+	return &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "postgresql.cnpg.io/v1", "kind": "Backup",
-		"metadata": map[string]any{"name": db.base(), "namespace": cell.SystemNamespace},
+		"metadata": map[string]any{"name": name, "namespace": cell.SystemNamespace},
 		"spec": map[string]any{
 			"cluster": map[string]any{"name": db.name}, "method": "plugin",
 			"pluginConfiguration": map[string]any{"name": barmanPlugin},
 		},
-	}})
+	}}
 }
 
 // archiverMissing tells whether an instance of database cluster name still
@@ -691,8 +696,8 @@ func cellMachines(ctx context.Context, rd client.Reader) (int, error) {
 var baseBackupInfo = regexp.MustCompile(`^(` + cryptArchive + `[0-9]{8}t[0-9]{6}(?:-pg[0-9]{2})?)/base/[^/]+/backup\.info$`)
 
 // gatewayArchives lists a platform database's archives in the target
-// that hold a finished base backup, newest first, with the gateway's key
-// that only reads them.
+// that hold a finished base backup, the one written to last first, with the
+// gateway's key that only reads them.
 func gatewayArchives(ctx context.Context, t *backupTarget, db platformDatabase) ([]string, error) {
 	key := db.key() + ".read"
 	st := &s3.Client{URL: gatewayURL, Region: gatewayRegion, KeyID: key, Secret: t.appSecret(key), HTTP: &http.Client{Timeout: 5 * time.Minute}}
@@ -717,8 +722,19 @@ func gatewayArchives(ctx context.Context, t *backupTarget, db platformDatabase) 
 			names = append(names, m[1])
 		}
 	}
-	// Named by their start: the newest sorts last.
-	slices.Sort(names)
-	slices.Reverse(names)
-	return names, nil
+	return lastWritten(names, objs), nil
+}
+
+// lastWritten sorts archives by their last change, the newest first. Their
+// names tell only when each began: a cell that takes its folder back goes on
+// with an archive older than that of the cell in between (E-1785).
+func lastWritten(names []string, objs []s3.Object) []string {
+	last := map[string]time.Time{}
+	for _, o := range objs {
+		if name, _, _ := strings.Cut(o.Key, "/"); o.Changed.After(last[name]) {
+			last[name] = o.Changed
+		}
+	}
+	slices.SortFunc(names, func(a, b string) int { return cmp.Or(last[b].Compare(last[a]), strings.Compare(b, a)) })
+	return names
 }

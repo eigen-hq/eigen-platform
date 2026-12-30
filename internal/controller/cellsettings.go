@@ -3,14 +3,18 @@ package controller
 import (
 	"bytes"
 	"context"
+	"crypto/rsa"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"maps"
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -71,6 +75,10 @@ func (k keptSetting) in() string {
 var keptSettings = []keptSetting{
 	{kind: "Secret", name: cell.ModelSettings},
 	{kind: "Secret", name: cell.MailSettings},
+	// How the own mail server signs: the record at the company's domain names
+	// this key, so mail of the new cell is as good as the lost one's (E-1861).
+	{kind: "Secret", name: cell.OwnMailKey, keys: []string{"key"}},
+	{kind: "ConfigMap", name: cell.OwnMail, keys: []string{cell.OwnMailDomain}},
 	{kind: "Secret", name: notify.Secret},
 	{kind: "Secret", name: notify.PingSecret},
 	{kind: "Secret", name: "cell-mcp-servers"},
@@ -148,9 +156,26 @@ type SettingsBackup struct {
 	// Store opens the target; nil: through the gateway. Tests set it.
 	Store func(t *backupTarget) settingsStore
 
+	// one holds step and SaveNow apart.
+	one    sync.Mutex
 	looked time.Time
 	last   []byte
 	file   string
+}
+
+// SaveNow writes the settings as they are now.
+func (b *SettingsBackup) SaveNow(ctx context.Context) error {
+	b.one.Lock()
+	defer b.one.Unlock()
+	rd := apiReader(b.Reader, b)
+	t, err := loadTarget(ctx, rd)
+	if err != nil {
+		return err
+	}
+	if t == nil {
+		return errors.New("the cell has no place for backups")
+	}
+	return b.save(ctx, rd, t, b.store(t))
 }
 
 func (b *SettingsBackup) now() time.Time {
@@ -177,6 +202,8 @@ func (b *SettingsBackup) Start(ctx context.Context) error {
 func (b *SettingsBackup) NeedLeaderElection() bool { return true }
 
 func (b *SettingsBackup) step(ctx context.Context) error {
+	b.one.Lock()
+	defer b.one.Unlock()
 	rd := apiReader(b.Reader, b)
 	t, err := loadTarget(ctx, rd)
 	if err != nil || t == nil {
@@ -369,8 +396,15 @@ func (b *SettingsBackup) bringBack(ctx context.Context, rd client.Reader, st set
 		return nil, format.Newer{Format: f.Format}
 	}
 	var missing []string
+	sends := ""
 	for _, js := range f.Objects {
 		o, err := format.Stored(js)
+		if err == nil && sendsItself(o) {
+			// Whether a new server's own mail gets out has to be tried first
+			// (E-84): the API does.
+			sends = cell.SettingsOwnMail
+			continue
+		}
 		if err == nil {
 			err = b.take(ctx, rd, o)
 		}
@@ -391,7 +425,15 @@ func (b *SettingsBackup) bringBack(ctx context.Context, rd client.Reader, st set
 		}
 	}
 	ctrl.Log.Info("the lost cell's settings are back", "file", names[0], "settings", len(f.Objects)-len(missing), "missing", missing)
-	return map[string]string{cell.SettingsFrom: strings.TrimSuffix(strings.TrimPrefix(names[0], settingsFolder), ".json"), cell.SettingsMissing: strings.Join(missing, " ")}, nil
+	return map[string]string{cell.SettingsFrom: strings.TrimSuffix(strings.TrimPrefix(names[0], settingsFolder), ".json"), cell.SettingsMissing: strings.Join(missing, " "),
+		cell.SettingsSends: sends}, nil
+}
+
+// sendsItself tells the settings of a cell that sends through its own mail
+// server.
+func sendsItself(o *unstructured.Unstructured) bool {
+	host, _, _ := unstructured.NestedString(o.Object, "data", "host")
+	return o.GetKind() == "Secret" && o.GetName() == cell.MailSettings && host == base64.StdEncoding.EncodeToString([]byte(cell.OwnMailHost))
 }
 
 // take puts one setting of the lost cell into this one, where nothing is
@@ -408,10 +450,8 @@ func (b *SettingsBackup) take(ctx context.Context, rd client.Reader, o *unstruct
 	}
 	k := keptSettings[i]
 	data := k.of(o)
-	if k.name == cell.MailSettings && data["host"] == base64.StdEncoding.EncodeToString([]byte(cell.OwnMailHost)) {
-		// Whether a new server's own mail gets out is checked when an admin
-		// chooses it (E-84).
-		return nil
+	if k.name == cell.OwnMailKey || k.name == cell.OwnMail {
+		return b.takeOwnMail(ctx, rd, k.name, data)
 	}
 	have, err := readSetting(ctx, rd, k)
 	if err != nil || have != nil {
@@ -424,6 +464,65 @@ func (b *SettingsBackup) take(ctx context.Context, rd client.Reader, o *unstruct
 		return err
 	}
 	return b.patch(ctx, o, map[string]any{"data": data}) // it ships empty
+}
+
+// takeOwnMail gives this cell's mail server the lost one's domain and key. The
+// installer made it a key minutes ago that nobody knows yet, so the lost one's,
+// which the company's DNS names, takes its place. A machine that may run no
+// mail server takes neither.
+func (b *SettingsBackup) takeOwnMail(ctx context.Context, rd client.Reader, name string, data map[string]any) error {
+	var own corev1.ConfigMap
+	if err := rd.Get(ctx, system(cell.OwnMail), &own); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	if name == cell.OwnMail {
+		if own.Data[cell.OwnMailDomain] != "" {
+			return nil
+		}
+		return b.patch(ctx, &own, map[string]any{"data": data})
+	}
+	enc, _ := data["key"].(string)
+	raw, err := base64.StdEncoding.DecodeString(enc)
+	if err != nil {
+		return err
+	}
+	public, err := publicHalf(raw)
+	if err != nil {
+		return err
+	}
+	if public == own.Data[cell.OwnMailPublic] {
+		return nil
+	}
+	if err := b.patch(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMailKey}}, map[string]any{"data": data}); err != nil {
+		return err
+	}
+	// Its server, should it run already, signs with the key it started with.
+	restart := fmt.Sprintf(`{"spec":{"template":{"metadata":{"annotations":{"cell.internal/signs-with":%q}}}}}`, public[len(public)-16:])
+	if err := patchService(ctx, b.Client, cell.OwnMailApp, restart); err != nil {
+		return err
+	}
+	return b.patch(ctx, &own, map[string]any{"data": map[string]any{cell.OwnMailPublic: public}})
+}
+
+// publicHalf is the public half of an RSA key in PEM, as a DKIM record has it.
+func publicHalf(raw []byte) (string, error) {
+	block, _ := pem.Decode(raw)
+	if block == nil {
+		return "", errors.New("the mail server's key is no PEM")
+	}
+	var key any
+	key, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		if key, err = x509.ParsePKCS1PrivateKey(block.Bytes); err != nil {
+			return "", err
+		}
+	}
+	rsaKey, ok := key.(*rsa.PrivateKey)
+	if !ok {
+		return "", errors.New("the mail server's key is no RSA key")
+	}
+	der, err := x509.MarshalPKIXPublicKey(&rsaKey.PublicKey)
+	return base64.StdEncoding.EncodeToString(der), err
 }
 
 // takeResource makes a resource of the lost cell. An agent is one every cell

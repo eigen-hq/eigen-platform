@@ -19,6 +19,9 @@
 {name} is resting
   {name} ruht gerade
 
+{name} is moving to a new server
+  {name} zieht auf einen neuen Server um
+
 It is new here, and its first start takes a few minutes.
   Es ist neu hier, und der erste Start dauert ein paar Minuten.
 
@@ -40,6 +43,9 @@ Someone who looks after your IT paused it. What is in it stays.
 It does nothing for now and answers no mail. What it has learned stays.
   Dieser Assistent arbeitet zurzeit nicht und beantwortet keine Mails. Was er gelernt hat, bleibt.
 
+Everything you saved comes along. You sign in there as before.
+  Alles, was du gespeichert hast, kommt mit. Du meldest dich dort an wie bisher.
+
 Signing in works again in a moment
   Die Anmeldung geht gleich wieder
 
@@ -57,6 +63,9 @@ Someone who looks after your IT can start it again.
 
 Its person can start it again on their assistant's page.
   Wem er gehört, der startet ihn auf der Seite seines Assistenten wieder.
+
+Try again in an hour.
+  Versuch es in einer Stunde noch einmal.
 
 This page is not available right now
   Diese Seite ist gerade nicht erreichbar
@@ -87,6 +96,9 @@ If you need it, ask them to start it again. This page then opens it by itself.
 
 Is it yours? Your assistant's page says why it rests and how it goes on.
   Ist es deiner? Auf der Seite deines Assistenten steht, warum er ruht und wie es weitergeht.
+
+That takes about an hour. Open the address again then.
+  Das dauert etwa eine Stunde. Öffne die Adresse dann noch einmal.
 
 If it cannot wait, talk to whoever looks after your IT.
   Wenn es nicht warten kann, sprich mit der Person, die sich um eure IT kümmert.

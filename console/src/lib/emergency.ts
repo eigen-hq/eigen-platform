@@ -2,9 +2,9 @@
 // It is of use only outside the cell, so the person downloads it.
 import { api, must } from "./api/client";
 
-/** Makes the sheet and hands it to the browser to save; answers its file name. */
-export async function takeSheet(): Promise<string> {
-  const r = await api.POST("/v0/emergency-sheet", { parseAs: "blob" });
+/** Makes the sheet, for the day the cell is gone or for a move to a new server (E-1862), and hands it to the browser to save; answers its file name. */
+export async function takeSheet(what: "loss" | "move" = "loss"): Promise<string> {
+  const r = await api.POST("/v0/emergency-sheet", { params: { query: { for: what } }, parseAs: "blob" });
   const blob = must(r) as unknown as Blob;
   const file = /filename="([^"]+)"/.exec(r.response.headers.get("Content-Disposition") ?? "")?.[1] ?? "emergency-sheet.html";
   const a = document.createElement("a");

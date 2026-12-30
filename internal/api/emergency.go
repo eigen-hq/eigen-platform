@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,7 +29,12 @@ import (
 // place of the backups with its login, and the key that opens them. Before,
 // each of these lay somewhere else, most of them only in the lost cell.
 
-var emergencyPage = paper("emergency", nil)
+var (
+	emergencyPage = paper("emergency", "emergency", nil)
+	// movingPage is the same for a move to a new server (E-1862): the steps
+	// from where this cell stops, and the way back.
+	movingPage = paper("emergency", "moving", nil)
+)
 
 type emergencySheet struct {
 	Company, Domain, Console, Address string
@@ -38,6 +44,10 @@ type emergencySheet struct {
 	Where, Folder, Key, Made string
 	By                       string
 	Copies                   []string
+	// Entries and Olds are for a move: the DNS entries to change, and this
+	// server's addresses in them.
+	Entries []moveEntry
+	Olds    []string
 }
 
 // createEmergencySheet answers the sheet as a file. It holds the key to
@@ -89,8 +99,32 @@ func (s *Server) createEmergencySheet(w http.ResponseWriter, r *http.Request, c 
 	for _, p := range target.Places {
 		sheet.Copies = append(sheet.Copies, cmp.Or(p.Title, p.Name)+": "+p.Where)
 	}
+	words, file := emergencyPage, "emergency-sheet-"
+	switch what := r.URL.Query().Get("for"); what {
+	case "", "loss":
+	case "move":
+		words, file = movingPage, "move-"
+		o, err := s.ownMail(ctx)
+		if err != nil {
+			return err
+		}
+		mail := ""
+		if o != nil {
+			mail = o.domain
+		}
+		if sheet.Entries, err = s.moveEntries(ctx, cfg, mail); err != nil {
+			return err
+		}
+		for _, e := range sheet.Entries {
+			if !slices.Contains(sheet.Olds, e.Old) {
+				sheet.Olds = append(sheet.Olds, e.Old)
+			}
+		}
+	default:
+		return errorf(http.StatusBadRequest, "There is no such page | It is for a lost cell or for a move. | Leave out what it is for, or ask for the move. | raw: for is loss or move, not %q", what)
+	}
 	var page bytes.Buffer
-	if err := emergencyPage[lang].Execute(&page, sheet); err != nil {
+	if err := words[lang].Execute(&page, sheet); err != nil {
 		return err
 	}
 	if err := s.patchConfig(ctx, cell.BackupSettings, map[string]string{cell.SheetAtKey: now.Format(time.RFC3339), cell.SheetByKey: c.Username, cell.SheetForKey: sheetFor(cfg, sec.Data)}); err != nil {
@@ -98,7 +132,7 @@ func (s *Server) createEmergencySheet(w http.ResponseWriter, r *http.Request, c 
 	}
 	affects(ctx, "backup-target")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="emergency-sheet-`+cfg.Domain+`.html"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+file+cfg.Domain+`.html"`)
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(page.Bytes())

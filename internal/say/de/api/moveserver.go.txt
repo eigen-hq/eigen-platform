@@ -1,0 +1,65 @@
+the domain itself
+  die Domain selbst
+
+its own entry beside the one with the star
+  ihr eigener Eintrag neben dem mit dem Stern
+
+who may send mail for {mail}
+  wer Mail für {mail} verschicken darf
+
+The servers and their backups are theirs.
+  Die Server und ihre Backups gehören ihm.
+
+Take the final export and move with that.
+  Mach den letzten Export und zieh damit um.
+
+The cell has no place for backups yet
+  Die Plattform hat noch keinen Speicherort für Backups
+
+Choose one first.
+  Wähle zuerst einen.
+
+You do not have the page for the new server yet
+  Du hast die Seite für den neuen Server noch nicht
+
+This console is away from the last step on, and the new server asks for the code on that page.
+  Diese Console ist ab dem letzten Schritt weg, und der neue Server fragt nach dem Code auf dieser Seite.
+
+Download it first.
+  Lade sie zuerst herunter.
+
+Typing it makes sure that the right cell moves.
+  So ist sicher, dass die richtige Plattform umzieht.
+
+This is no server's address
+  Das ist keine Adresse eines Servers
+
+It is four numbers with dots, such as 203.0.113.10.
+  Sie besteht aus vier Zahlen mit Punkten, etwa 203.0.113.10.
+
+Copy it from the page of your new server.
+  Kopiere sie von der Seite deines neuen Servers.
+
+This is the address of the server you have now
+  Das ist die Adresse des Servers, den du jetzt hast
+
+The entries have to lead to the new one.
+  Die Einträge müssen zum neuen führen.
+
+Copy the address from the page of your new server.
+  Kopiere die Adresse von der Seite deines neuen Servers.
+
+Nothing is moving
+  Es läuft kein Umzug
+
+The cell runs here as always.
+  Die Plattform läuft hier wie immer.
+
+It is too late to stop here
+  Zum Abbrechen ist es hier zu spät
+
+Everything is saved and this server stops within minutes.
+  Alles ist gesichert, und dieser Server hält in wenigen Minuten an.
+
+To stay after all, run the installation command on this server: it comes back with all its data. The page for the new server names it.
+  Wenn du doch bleiben willst, gib auf diesem Server den Installationsbefehl ein: Er kommt mit allen Daten zurück. Der Befehl steht auf der Seite für den neuen Server.

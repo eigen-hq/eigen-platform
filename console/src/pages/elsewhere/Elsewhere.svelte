@@ -21,7 +21,7 @@
   import Copy from "../guide/Copy.svelte";
   import Way, { PICTURED } from "./Way.svelte";
 
-  let { step, name = "", onstate, onkey, onclose }: { step: StepName; /** The domain it is about, where it is not the platform's own. */ name?: string; onstate?: (s: Step) => void; /** Opens the form for the key to the domain's DNS. */ onkey?: (zone: string) => void; onclose?: () => void } = $props();
+  let { step, name = "", server = "", onstate, onkey, onclose }: { step: StepName; /** The domain it is about, where it is not the platform's own. */ name?: string; /** Another server than this one, by its address. */ server?: string; onstate?: (s: Step) => void; /** Opens the form for the key to the domain's DNS. */ onkey?: (zone: string) => void; onclose?: () => void } = $props();
 
   let s = $state<Step>();
   let failed = $state<unknown>();
@@ -29,7 +29,7 @@
     async (from = api) => {
       try {
         const was = s?.state;
-        s = must(await from.GET("/v0/steps-elsewhere/{step}", { params: { path: { step }, query: name ? { name } : {} } }));
+        s = must(await from.GET("/v0/steps-elsewhere/{step}", { params: { path: { step }, query: { name: name || undefined, server: server || undefined } } }));
         failed = undefined;
         tries++;
         onstate?.(s);
@@ -50,7 +50,7 @@
   let copied = $state<"" | "ai" | "other">("");
   // Several entries at once: the platform sets them with a key to the domain's
   // DNS, or a file brings in what only adds.
-  const several = $derived((s?.entries?.filter((e) => e.state && e.state !== "done").length ?? 0) > 1 && s?.step === "mail-records");
+  const several = $derived((s?.entries?.filter((e) => e.state && e.state !== "done").length ?? 0) > 1 && s?.step === "mail-records" && !server);
   const filed = $derived(s?.file?.trim().split("\n").length ?? 0);
   const admin = $derived(signedIn()?.role === "admin");
   const names = $derived((s?.entries ?? []).filter((e) => e.state !== "done").map((e) => e.fields[1]!.whole ?? e.fields[1]!.value));

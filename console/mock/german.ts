@@ -16,10 +16,10 @@ function read(file: string) {
     else if (!line.startsWith("  ")) en = line;
     else if (line.trim() === "=") en = ""; // it stays as it is
     else if (en) {
-      const holes = [...en.matchAll(/\{~?(\w+)\}/g)].map((m) => m[1]!);
+      const holes = [...en.matchAll(/\{[~#@]?(\w+)\}/g)].map((m) => m[1]!);
       if (!holes.length) exact.set(en, line.trim());
       // A sentence that is nearly all holes would fit anything.
-      else if (en.replace(/\{~?\w+\}/g, "").trim().length > 11) forms.push({ at: new RegExp(`^${en.split(/\{~?\w+\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)")}$`), holes, to: line.trim() });
+      else if (en.replace(/\{[~#@]?\w+\}/g, "").trim().length > 11) forms.push({ at: new RegExp(`^${en.split(/\{[~#@]?\w+\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)")}$`), holes, to: line.trim() });
       en = "";
     }
   }
@@ -38,7 +38,7 @@ const known = new Map<string, string>();
 /** What names or addresses a thing is never translated, and one word alone only where it is a title. */
 const NAMES = new Set(["name", "id", "key", "kind", "phase", "state", "url", "href", "host", "path", "app", "task", "model", "operation", "username", "email", "ref"]), TITLES = new Set(["title", "text", "label", "usedFor", "word"]);
 function words(s: string): string {
-  const e = exact.get(s) ?? known.get(s);
+  const e = exact.get(s) ?? known.get(s) ?? (/^\d+ (minutes|hours|days)$/.test(s) ? s.replace("minutes", "Minuten").replace("hours", "Stunden").replace("days", "Tage") : undefined);
   if (e !== undefined) return e;
   // "Files (Nextcloud)": what the app is for, then its name.
   const both = /^([^()]+) \(([^()]+)\)$/.exec(s);
@@ -48,7 +48,13 @@ function words(s: string): string {
     const f = forms.find((x) => x.at.test(s));
     if (f) {
       const got = f.at.exec(s)!;
-      out = f.to.replace(/\{~?(\w+)\}/g, (_, k: string) => words(got[f.holes.indexOf(k) + 1] ?? ""));
+      const raw = (k: string) => got[f.holes.indexOf(k) + 1] ?? "";
+      // {people|1 person=Die Person|Jede der {people}}: the value chooses.
+      const chosen = f.to.replace(/\{(\w+)\|((?:[^{}]|\{\w+\})*)\}/g, (_, k: string, ways: string) => {
+        const each = ways.split("|");
+        return each.slice(0, -1).find((w) => w.startsWith(`${raw(k)}=`))?.slice(raw(k).length + 1) ?? each.at(-1)!;
+      });
+      out = f.to === "=" ? s : chosen.replace(/\{[~#@]?(\w+)\}/g, (_, k: string) => words(raw(k)));
     } else {
       // Several sentences: each by itself.
       const parts = s.split(/(?<=[.?!]) (?=[A-Z])/);

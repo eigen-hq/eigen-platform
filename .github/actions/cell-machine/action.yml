@@ -1,4 +1,4 @@
-# What a test of a whole cell needs (update-test, restore-test, lifecycle-test): the platform
+# What a test of a whole cell needs (update-test, restore-test, lifecycle-test, move-test): the platform
 # image of this commit and a machine as bare as a rented one.
 name: cell-machine
 description: The platform image of this commit, and the runner as a bare machine
@@ -6,10 +6,13 @@ inputs:
   token:
     description: The job's token, which may push the image of a branch
     required: true
+  image:
+    description: The image by digest, where another job has made it already
+    default: ''
 outputs:
   image:
     description: The image, by digest
-    value: ${{ steps.image.outputs.ref }}
+    value: ${{ inputs.image || steps.image.outputs.ref }}
 runs:
   using: composite
   steps:
@@ -17,6 +20,7 @@ runs:
     # its image only from here, for this machine's kind alone.
     - name: The platform image of this commit
       id: image
+      if: inputs.image == ''
       shell: bash
       env:
         TOKEN: ${{ inputs.token }}

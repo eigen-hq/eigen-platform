@@ -31,7 +31,7 @@ import (
 
 // builtHere says whether the cell built the image app runs.
 func builtHere(app *cellv1.App) bool {
-	return app.Spec.Source.Image != nil && strings.HasPrefix(app.Spec.Source.Image.Repository, cell.AppRegistry+"/")
+	return cell.BuiltHere(app)
 }
 
 // adaptedOf is the last run of the changed copy app is built from, nil for

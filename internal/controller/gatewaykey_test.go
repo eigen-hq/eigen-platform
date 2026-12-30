@@ -123,7 +123,15 @@ func TestGatewayProxy(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	script := strings.ReplaceAll(cm.Data["proxy"], "/target/", dir+"/")
+	script := strings.ReplaceAll(strings.ReplaceAll(cm.Data["proxy"], "/target/", dir+"/"), "/proxy/", dir+"/")
+	// holds is what the look at the folder's holder says (E-1785).
+	holds := func(sh string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, "hold"), []byte(sh), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	holds("echo ours")
 	// rclone only obscures, and says which key a listing signs with.
 	fakeRclone := `#!/bin/sh
 [ "$1" != obscure ] || echo "obscured-$2"
@@ -203,6 +211,19 @@ func TestGatewayProxy(t *testing.T) {
 	if err != nil || dbRead["type"] != "union" || dbRead["upstreams"] != `"`+crypt+`::ro" :memory::ro` || dbRead["_secret_access_key"] != gk.appSecret("notes.db.read") {
 		t.Errorf("database read key: %v %v", dbRead, err)
 	}
+	// Once another cell writes to the folder, every key only reads (E-1785),
+	// and none is served while nobody can tell.
+	holds("echo other")
+	for id, opens := range map[string]string{"notes": read["upstreams"], "notes.db": dbRead["upstreams"]} {
+		if out, err := proxy(id); err != nil || out["type"] != "union" || out["upstreams"] != opens || out["_secret_access_key"] != gk.appSecret(id) {
+			t.Errorf("key %q of a cell whose folder another one holds: %v %v", id, out, err)
+		}
+	}
+	holds("exit 1")
+	if out, err := proxy("notes"); err == nil {
+		t.Errorf("a key is served though the target does not say who holds it: %v", out)
+	}
+	holds("echo ours")
 	// Exports (E-507) beside the cell's folder: the API's key reads and
 	// writes them all, an app's export key writes its part with its four
 	// folders always there, its import key reads it.
