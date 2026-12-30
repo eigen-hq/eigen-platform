@@ -1292,13 +1292,14 @@ func TestLiveStaying(t *testing.T) {
 	// session, which lasts as long as before and tells the new time.
 	jar, close = closed()
 	first, _ := opens(jar, true, nil)
+	// Keycloak counts the seconds a token lasts as it answers: a slow answer has one less.
+	const slow = 5
 	time.Sleep(2 * time.Second)
 	if _, asked := opens(close(), false, url.Values{"max_age": {"3300"}}); asked {
 		t.Error("asked again after two seconds, where an hour is fine")
 	}
 	once, asked := opens(close(), false, url.Values{"max_age": {"1"}})
-	// Keycloak counts the seconds a token lasts as it answers: a slow answer has one less.
-	if less := first.Lasts - once.Lasts; !asked || signedIn(once.Access) <= signedIn(first.Access) || claimsOf(t, once.Access)["sid"] != claimsOf(t, first.Access)["sid"] || max(less, -less) > 5 {
+	if less := first.Lasts - once.Lasts; !asked || signedIn(once.Access) <= signedIn(first.Access) || claimsOf(t, once.Access)["sid"] != claimsOf(t, first.Access)["sid"] || max(less, -less) > slow {
 		t.Errorf("asked once more %v: %v for %d s, %v for %d s", asked, claimsOf(t, first.Access), first.Lasts, claimsOf(t, once.Access), once.Lasts)
 	}
 	// Another program of the same browser hears of it with its next token.
@@ -1379,7 +1380,7 @@ func TestLiveStaying(t *testing.T) {
 	} {
 		jar, close := closed()
 		k, asked := opens(jar, true, nil)
-		if !asked || k.Lasts != int(StaysUnused.Seconds()) {
+		if less := int(StaysUnused.Seconds()) - k.Lasts; !asked || less < 0 || less > slow {
 			t.Fatalf("%s: asked %v, for %d s", end.what, asked, k.Lasts)
 		}
 		again, asked := opens(close(), false, nil)
