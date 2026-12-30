@@ -30,12 +30,15 @@ function finds(seeks: string): RegExp | undefined {
 const words = (lines: string[]) =>
   lines.filter((l) => !/^\s*(\/\/|\/?\*|<!--)/.test(l)).flatMap((l) => [...l.matchAll(TEXT)].map(([s]) => s.slice(1, -1)).concat(l.split(/[<>]/)).map((s) => s.trim()));
 
+/** A sentence with a number or a name in it: does the story look for what stands between them? */
+const between = (said: string, seeks: string) => said.includes("${") && said.split(/\$\{[^}]*\}/).some((part) => letters(part) > 7 && seeks.includes(part.trim()));
+
 /** The numbers of the stories these lines meet; where a page changed, also of those that open every page. */
 export function met(stories: string[], lines: string[], page: boolean): string[] {
   const said = words(lines);
   return stories
     .flatMap((file) => file.split(/^story\("/m).slice(1))
-    .filter((story) => (page && story.includes("opener(")) || [...story.matchAll(SEEKS)].some(([, seeks]) => said.some((s) => finds(seeks!)?.test(s))))
+    .filter((story) => (page && story.includes("opener(")) || [...story.matchAll(SEEKS)].some(([, seeks]) => said.some((s) => finds(seeks!)?.test(s) || between(s, seeks!))))
     .map((story) => story.slice(0, story.indexOf('"')));
 }
 

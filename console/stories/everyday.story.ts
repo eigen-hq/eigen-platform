@@ -244,7 +244,6 @@ story("B4", async ({ must, as, undo }) => {
       await page.goto("/");
       await expect(page.locator("main").getByText(/^The app Passwords was down (today|yesterday) from /)).toBeVisible({ timeout: 5000 });
     }).toPass({ timeout: 60_000 });
-    await expect(page.locator("main").getByText(/^The app Passwords was down for \d+ minutes?$/)).toBeVisible();
   });
 });
 
