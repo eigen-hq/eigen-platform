@@ -5,39 +5,33 @@
   export type Top = { key: string; /** How large the part is, in pixels. */ size: number; mark?: Mark; icon?: IconName; text?: string; title?: string };
 </script>
 
-<script lang="ts" generics="D">
+<script lang="ts">
   // The frame of a solid picture (E-1770): the canvas and what lies on its
   // parts. Everything it shows stands in a list beside it too, for the
   // keyboard and for who listens; here the mouse has a shortcut.
   import { onMount, type Snippet } from "svelte";
   import { letters } from "../../lib/appcolor";
   import Icon from "@cell/ui/Icon.svelte";
-  import type { Look, Set } from "./diorama";
+  import type { Kind } from "../../pages/solids";
+  import { solid } from "./solid";
 
-  let { label, high, data, load, tops, hot = $bindable(""), lift, onpick, otherwise }: { /** What the picture says, in words. */ label: string; high: number; data: D; /** Brings what builds it: only then is 3D loaded. */ load: () => Promise<{ build: (d: D, c: Look) => Set }>; tops: Top[]; hot?: string; lift?: number; onpick?: (key: string) => void; /** Where this browser cannot draw in 3D. */ otherwise?: Snippet } = $props();
+  let { label, high, data, kind, tops, hot = $bindable(""), lift, onpick, otherwise }: { /** What the picture says, in words. */ label: string; high: number; data: object; /** What builds it. */ kind: Kind; tops: Top[]; hot?: string; lift?: number; onpick?: (key: string) => void; /** Where this browser cannot draw in 3D. */ otherwise?: Snippet } = $props();
 
   let cv = $state<HTMLCanvasElement>(), flat = $state(false);
   const at: Record<string, HTMLElement | undefined> = $state({});
-  const now = $derived({ data, key: JSON.stringify(data), hot, lift });
-  let live: { kick(): void; stop(): void } | undefined;
+  const now = $derived({ data, hot, lift });
+  let live: ReturnType<typeof solid> | undefined;
   $effect(() => (void now, void tops, live?.kick()));
   onMount(() => {
-    let gone = false;
-    void Promise.all([import("./diorama"), load()]).then(
-      ([m, { build }]) => {
-        if (gone) return;
-        try {
-          live = m.diorama(cv!, () => now, build, (key, matrix, shown) => {
-            const el = at[key];
-            if (el) (el.style.transform = matrix), (el.style.opacity = String(shown));
-          });
-        } catch {
-          flat = true;
-        }
-      },
-      () => (flat = true),
-    );
-    return () => ((gone = true), live?.stop());
+    try {
+      live = solid(cv!, kind, () => now, (key, matrix, shown) => {
+        const el = at[key];
+        if (el) (el.style.transform = matrix), (el.style.opacity = String(shown));
+      }, () => (flat = true));
+    } catch {
+      flat = true;
+    }
+    return () => live?.stop();
   });
   const initials = (s: string) => letters(s).split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase();
 </script>
@@ -76,6 +70,8 @@
     inset: 0;
     width: 100%;
     height: 100%;
+    /* Until it is drawn for a new size, the last one keeps its shape. */
+    object-fit: contain;
     mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent);
     pointer-events: none;
   }

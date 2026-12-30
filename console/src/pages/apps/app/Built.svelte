@@ -179,7 +179,7 @@
       <Icon name="server" size={18} /><b>{home ? machineName(home) : s.paused ? "Nowhere, it is paused" : "Your cell"}</b><small>{s.title} {s.paused ? "is paused" : s.runs}</small>
     </svelte:element>
     <div bind:clientWidth={inner}>
-      {#if plan}<Diorama label="{s.title}{kept.length ? `: ${kept.map((k) => `${k.name} ${says(k)}`).join(', ')}` : ''}" high={tall(plan, seenHigh(plan))} data={{ plan, tint: groundOf(s.title, s.mark), rest: !s.up }} load={() => import("./built")} tops={[{ key: "app", size: plan.app!.s, mark: s.mark, title: s.title }, ...kept.map((k) => ({ key: k.key, size: 2 * plan.stores.find((x) => x.key === k.key)!.r, icon: icon(k) }))]} bind:hot onpick={pick} />{/if}
+      {#if plan}<Diorama label="{s.title}{kept.length ? `: ${kept.map((k) => `${k.name} ${says(k)}`).join(', ')}` : ''}" high={tall(plan, seenHigh(plan))} data={{ plan, tint: groundOf(s.title, s.mark), rest: !s.up }} kind="built" tops={[{ key: "app", size: plan.app!.s, mark: s.mark, title: s.title }, ...kept.map((k) => ({ key: k.key, size: 2 * plan.stores.find((x) => x.key === k.key)!.r, icon: icon(k) }))]} bind:hot onpick={pick} />{/if}
     </div>
     <div>
       {#if lines.length}<Lines items={lines} bind:hot onpick={pick} />{/if}
@@ -202,13 +202,13 @@
       {#if s.copyOn}
         <button type="button" class="box two" data-at="two" onclick={() => s.show("store")}>
           <span class="tx"><small>Second copy</small>{" "}<span class="hd"><Icon name="server" size={18} /><b>{second ? machineName(second) : copying ? "being made" : "waits for a machine"}</b></span></span>
-          <span class="mini" aria-hidden="true">{#if kept.length}<Diorama label="" high={tall(copyOf, seenHigh(copyOf))} data={{ plan: copyOf, tint: "", ghost: !second }} load={() => import("./built")} tops={[]} />{/if}</span>
+          <span class="mini" aria-hidden="true">{#if kept.length}<Diorama label="" high={tall(copyOf, seenHigh(copyOf))} data={{ plan: copyOf, tint: "", ghost: !second }} kind="built" tops={[]} />{/if}</span>
         </button>
       {/if}
       {#if nights}
         <button type="button" class="box two" data-at="nights" onclick={() => s.show("backups")}>
           <span class="tx"><small>Backups</small>{" "}<span class="hd"><Icon name="backup" size={18} /><b>{goes}</b></span>{#if s.target}{" "}<small class="at">{s.target}</small>{/if}</span>
-          <span class="mini" aria-hidden="true"><Diorama label="" high={tall({ a: 128, b: 84 }, 80)} data={{ n: nights, a: 128, b: 84 }} load={() => import("./pile")} tops={[]} /></span>
+          <span class="mini" aria-hidden="true"><Diorama label="" high={tall({ a: 128, b: 84 }, 80)} data={{ n: nights, a: 128, b: 84 }} kind="nights" tops={[]} /></span>
         </button>
       {/if}
     </div>

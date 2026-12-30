@@ -156,14 +156,14 @@
   {#snippet solid(name: string, title: string, reaches: string[], rest: boolean, label: string)}
     {#if wide}
       {@const p = plan(reaches)}
-      <Diorama {label} {high} data={{ room: p, tint: groundOf(title, tile(name)), rest }} load={() => import("./room")} tops={[{ key: "app", size: Math.round(p.app), mark: tile(name), title }, ...reaches.map((r, i) => ({ key: String(i), size: Math.round(p.pad), icon: way(r)[1] }))]} bind:hot={() => hot[name] ?? "", (k) => (hot[name] = k)} lift={6} />
+      <Diorama {label} {high} data={{ room: p, tint: groundOf(title, tile(name)), rest }} kind="room" tops={[{ key: "app", size: Math.round(p.app), mark: tile(name), title }, ...reaches.map((r, i) => ({ key: String(i), size: Math.round(p.pad), icon: way(r)[1] }))]} bind:hot={() => hot[name] ?? "", (k) => (hot[name] = k)} lift={6} />
     {/if}
   {/snippet}
   <!-- One that waits stands on its ground, its walls still to come; a free place is a room with nobody in it. -->
   {#snippet other(label: string, name = "")}
     {#if wide}
       {@const p = plan([])}
-      <Diorama {label} {high} data={{ room: p, tint: groundOf(titled(name), tile(name)), rest: true, lacks: name ? "walls" : "app" }} load={() => import("./room")} tops={name ? [{ key: "app", size: Math.round(p.app), mark: tile(name), title: titled(name) }] : []} />
+      <Diorama {label} {high} data={{ room: p, tint: groundOf(titled(name), tile(name)), rest: true, lacks: name ? "walls" : "app" }} kind="room" tops={name ? [{ key: "app", size: Math.round(p.app), mark: tile(name), title: titled(name) }] : []} />
     {/if}
   {/snippet}
 

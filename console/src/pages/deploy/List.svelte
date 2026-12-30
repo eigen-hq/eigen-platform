@@ -131,7 +131,7 @@
     {#if going.length}
       <Section icon="cloud" title="On the way" statement={plural(going.length, "app")} wide main>
         <div class="pic" bind:clientWidth={wide}>
-          {#if place}<Diorama label={going.map((d) => `${called(d)}: ${says(d)}, step ${step(d).n} of ${step(d).of}`).join("; ")} {high} data={{ yard: place, tints: going.map((d) => groundOf(called(d), logoOf(d))) }} load={() => import("./crates")} tops={going.map((d) => ({ key: d.name, size: Math.round(place.crates[0]!.r * 2), mark: logoOf(d), title: called(d) }))} bind:hot onpick={(k) => onnavigate(itemPath("/deploys", k))} />{/if}
+          {#if place}<Diorama label={going.map((d) => `${called(d)}: ${says(d)}, step ${step(d).n} of ${step(d).of}`).join("; ")} {high} data={{ yard: place, tints: going.map((d) => groundOf(called(d), logoOf(d))) }} kind="apps" tops={going.map((d) => ({ key: d.name, size: Math.round(place.crates[0]!.r * 2), mark: logoOf(d), title: called(d) }))} bind:hot onpick={(k) => onnavigate(itemPath("/deploys", k))} />{/if}
           <Lines items={going.map((d) => ({ key: d.name, title: called(d), mark: logoOf(d), note: `step ${step(d).n} of ${step(d).of}`, value: says(d) }))} bind:hot onpick={(k) => onnavigate(itemPath("/deploys", k))} />
         </div>
       </Section>

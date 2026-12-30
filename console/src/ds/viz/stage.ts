@@ -3,12 +3,23 @@
 // one family. One renderer draws them all, each into its own canvas.
 import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import type { Paint } from "../motion";
+import { byHand } from "./byhand";
+import type { Look } from "./diorama";
 
-let gl: T.WebGLRenderer | undefined, room: T.Texture | undefined;
-function renderer(): T.WebGLRenderer {
-  if (gl) return gl;
-  gl = new T.WebGLRenderer({ antialias: true, alpha: true });
+// It runs in a worker of its own (painter.ts), never on the page's thread.
+let gl: T.WebGLRenderer | undefined, room: T.Texture | undefined, soft: boolean | undefined;
+const sheet = new OffscreenCanvas(1, 1);
+let ink: OffscreenCanvasRenderingContext2D;
+/** What draws them; nothing where there is no graphics card, then it is done by hand (byhand.ts). */
+function renderer(): T.WebGLRenderer | undefined {
+  if (soft !== undefined) return gl;
+  const canvas = new OffscreenCanvas(1, 1), context = canvas.getContext("webgl2", { alpha: true, antialias: true, depth: true, stencil: false, failIfMajorPerformanceCaveat: true });
+  // Chrome also gives one that the processor stands in for, and says so only in its name.
+  const named = context?.getExtension("WEBGL_debug_renderer_info"), name = context && String(context.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : context.RENDERER));
+  soft = !context || /swiftshader|llvmpipe|softpipe|basic render/i.test(name!);
+  ink = sheet.getContext("2d", { willReadFrequently: soft })!;
+  if (soft || !context) return void context?.getExtension("WEBGL_lose_context")?.loseContext();
+  gl = new T.WebGLRenderer({ canvas, context });
   gl.toneMapping = T.NeutralToneMapping;
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = T.VSMShadowMap;
@@ -19,20 +30,15 @@ function renderer(): T.WebGLRenderer {
   return gl;
 }
 
-/** Throws where the browser cannot draw in 3D, so that one can leave the picture out. */
-export const ready = () => void renderer();
-
-// A computer without a graphics card takes half a second for one picture, and
-// the page would hang while it moves: there the pictures stand still.
 let slow = 0, drawn = 0;
-/** Whether this computer can move them. */
-export const nimble = () => slow < 3;
+/** Whether this computer can move them: else they stand still. */
+export const nimble = () => !soft && slow < 3;
 
-export type Stage = { scene: T.Scene; key: T.DirectionalLight; /** Draws it into the canvas, if something moved or the canvas has another size. */ draw(out: HTMLCanvasElement, w: number, h: number, dpr: number, moved: boolean): void; dispose(): void };
+export type Stage = { scene: T.Scene; key: T.DirectionalLight; /** Draws it, if something moved or it has another size. */ draw(w: number, h: number, dpr: number, moved: boolean): ImageBitmap | undefined; dispose(): void };
 /** An empty stage with its light. rise is how steeply the camera looks down, reach how far the light has to go. */
 export function stage(rise: number, reach: number, dark: boolean): Stage {
   const r = renderer(), scene = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 6000);
-  scene.environment = room!;
+  scene.environment = room ?? null;
   scene.environmentIntensity = dark ? 0.62 : 0.66;
   cam.position.set(0, Math.sin(rise) * 2500, Math.cos(rise) * 2500);
   cam.lookAt(0, 0, 0);
@@ -52,27 +58,34 @@ export function stage(rise: number, reach: number, dark: boolean): Stage {
   return {
     scene,
     key,
-    draw(out, w, h, dpr, moved) {
+    draw(w, h, dpr, moved) {
       // Drawn larger than it is shown: every edge comes out smooth.
-      const fine = dpr < 2 ? 2 : 1.5, W = Math.round(w * dpr * fine), H = Math.round(h * dpr * fine), size = r.getSize(new T.Vector2());
+      const fine = dpr < 2 ? 2 : 1.5, W = Math.round(w * dpr * fine), H = Math.round(h * dpr * fine);
       if (!W || !H || (!moved && was === `${W} ${H}`)) return;
       was = `${W} ${H}`;
       const began = performance.now();
-      if (size.x < W || size.y < H) r.setSize(Math.max(size.x, W), Math.max(size.y, H), false);
       Object.assign(cam, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 });
       cam.updateProjectionMatrix();
-      r.setViewport(0, 0, W, H);
-      r.setScissor(0, 0, W, H);
-      r.setScissorTest(true);
-      r.shadowMap.needsUpdate = true;
-      r.render(scene, cam);
-      const x = out.getContext("2d")!;
-      x.setTransform(1, 0, 0, 1, 0, 0);
-      x.clearRect(0, 0, out.width, out.height);
-      x.imageSmoothingQuality = "high";
-      x.drawImage(r.domElement, 0, r.domElement.height - H, W, H, 0, 0, out.width, out.height);
+      [sheet.width, sheet.height] = [Math.round(w * dpr), Math.round(h * dpr)];
+      ink.imageSmoothingQuality = "high";
+      if (r) {
+        const size = r.getSize(new T.Vector2());
+        if (size.x < W || size.y < H) r.setSize(Math.max(size.x, W), Math.max(size.y, H), false);
+        r.setViewport(0, 0, W, H);
+        r.setScissor(0, 0, W, H);
+        r.setScissorTest(true);
+        r.shadowMap.needsUpdate = true;
+        r.render(scene, cam);
+        ink.drawImage(r.domElement, 0, r.domElement.height - H, W, H, 0, 0, sheet.width, sheet.height);
+      } else {
+        const large = new OffscreenCanvas(W, H);
+        large.getContext("2d", { willReadFrequently: true })!.putImageData(byHand(scene, cam, key, W, H), 0, 0);
+        ink.drawImage(large, 0, 0, sheet.width, sheet.height);
+      }
+      const out = sheet.transferToImageBitmap();
       // The first ones take long everywhere: the graphics card learns the materials.
       if (++drawn > 2) slow = performance.now() - began > 120 ? slow + 1 : nimble() ? 0 : slow;
+      return out;
     },
     dispose() {
       scene.traverse((o) => {
@@ -123,17 +136,15 @@ export const floor = (dark: boolean) => new T.MeshPhysicalMaterial({ color: dark
 /** What an app is made of: the lacquer of its icon, its sides a little darker, so that a white one keeps its edges. */
 export const lacquer = (color: T.Color, side = 0.8) => [color, color.clone().multiplyScalar(side)].map((c) => new T.MeshPhysicalMaterial({ color: c, roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.22 }));
 /** The colors of the look a picture is made of, from the first one to its blue: the same way in both tones. */
-export function bow(look: Paint, k: number): [number, number, number] {
+export function bow(look: Look, k: number): [number, number, number] {
   const n = look.ramp.length - 1, at = Math.max(0, Math.min(1, k)) * 0.7 * n, i = Math.min(n - 1, Math.floor(at)), a = look.ramp[i]!, b = look.ramp[i + 1]!;
   return [0, 1, 2].map((c) => a[c]! + (b[c]! - a[c]!) * (at - i)) as [number, number, number];
 }
 /** Glass with light in it, colored along the look's gradient from left to right over the whole width. */
-export function glass(g: T.BufferGeometry, from: number, wide: number, look: Paint): T.MeshPhysicalMaterial {
-  const p = g.getAttribute("position"), uv = new Float32Array(p.count * 2), c = document.createElement("canvas"), n = 256;
+export function glass(g: T.BufferGeometry, from: number, wide: number, look: Look): T.MeshPhysicalMaterial {
+  const p = g.getAttribute("position"), uv = new Float32Array(p.count * 2), n = 256, c = new OffscreenCanvas(n, 1);
   for (let i = 0; i < p.count; i++) uv.set([(p.getX(i) - from) / wide, 0.5], i * 2);
   g.setAttribute("uv", new T.BufferAttribute(uv, 2));
-  c.width = n;
-  c.height = 1;
   const x = c.getContext("2d")!;
   for (let i = 0; i < n; i++) ((x.fillStyle = `rgb(${bow(look, i / (n - 1)).map(Math.round).join()})`), x.fillRect(i, 0, 1, 1));
   const map = new T.CanvasTexture(c);
@@ -142,13 +153,13 @@ export function glass(g: T.BufferGeometry, from: number, wide: number, look: Pai
 }
 const tone = (c: [number, number, number]) => new T.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, T.SRGBColorSpace);
 /** The same gradient, point by point, for a line. */
-function graded(g: T.BufferGeometry, from: number, wide: number, look: Paint): void {
+function graded(g: T.BufferGeometry, from: number, wide: number, look: Look): void {
   const p = g.getAttribute("position"), out = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) tone(bow(look, (p.getX(i) - from) / wide)).toArray(out, i * 3);
   g.setAttribute("color", new T.BufferAttribute(out, 3));
 }
 /** A line of light around it: along the gradient, or in one color. */
-export function seam(shape: T.Shape, thick: number, look: Paint, one?: [number, number, number]): T.Mesh {
+export function seam(shape: T.Shape, thick: number, look: Look, one?: [number, number, number]): T.Mesh {
   const at = shape.getPoints(24).map((p) => new T.Vector3(p.x, 0, -p.y)), path = new T.CurvePath<T.Vector3>();
   if (at[0]!.distanceTo(at.at(-1)!) < 0.01) at.pop();
   at.forEach((p, i) => path.add(new T.LineCurve3(p, at[(i + 1) % at.length]!)));
@@ -158,7 +169,7 @@ export function seam(shape: T.Shape, thick: number, look: Paint, one?: [number, 
 }
 /** The soft shadow of something of this ground: where it touches what it stands on, fading out all around. */
 export function shade(w: number, h: number, r: number, soft: number, dark: number): T.Mesh {
-  const pad = soft * 3, c = document.createElement("canvas"), x = ((c.width = w + 2 * pad), (c.height = h + 2 * pad), c.getContext("2d")!);
+  const pad = soft * 3, c = new OffscreenCanvas(w + 2 * pad, h + 2 * pad), x = c.getContext("2d")!;
   x.filter = `blur(${soft}px)`;
   x.beginPath();
   x.roundRect(pad, pad, w, h, r);
@@ -168,8 +179,8 @@ export function shade(w: number, h: number, r: number, soft: number, dark: numbe
   return m;
 }
 /** The light it throws on the table it stands on. */
-export function shine(w: number, h: number, r: number, look: Paint): T.Mesh {
-  const pad = 64, c = document.createElement("canvas"), x = ((c.width = w + 2 * pad), (c.height = h + 2 * pad), c.getContext("2d")!);
+export function shine(w: number, h: number, r: number, look: Look): T.Mesh {
+  const pad = 64, c = new OffscreenCanvas(w + 2 * pad, h + 2 * pad), x = c.getContext("2d")!;
   const g = x.createLinearGradient(pad, 0, pad + w, 0), css = (k: [number, number, number]) => `rgb(${k.map(Math.round).join()})`;
   for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, css(bow(look, i / 8)));
   x.filter = "blur(18px)";

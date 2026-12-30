@@ -8,7 +8,8 @@
   import type { Mark } from "../../lib/logos";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
-  import { CASE, GAP, seen, RIM, type Plan } from "./driveplan";
+  import { solid } from "../../ds/viz/solid";
+  import { CASE, GAP, seen, RIM, SYSTEM, type Plan } from "./driveplan";
 
   export type Face = { title: string; mark?: Mark; /** What is no app of its own. */ icon?: IconName; gone?: boolean };
   let { label, a, b, plan: p, high, dead = false, face, short = false, hot = $bindable(""), onpick, otherwise }: { /** What the picture says, in words. */ label: string; a: number; b: number; plan: Plan; /** How high the picture is, the same for all in a row. */ high: number; /** Nobody knows what is on it. */ dead?: boolean; face: (key: string) => Face; short?: boolean; hot?: string; onpick: (key: string, of?: string[]) => void; /** Where this browser cannot draw in 3D. */ otherwise?: Snippet } = $props();
@@ -29,23 +30,19 @@
   let system = $state<HTMLElement>();
   const lay = (el: HTMLElement | undefined, matrix: string, shown: number) => el && ((el.style.transform = matrix), (el.style.opacity = String(shown)));
   const own = $derived(Math.min(p.own - 6, b - 6));
-  const now = $derived({ a, b, plan: p, colors, short, dead, hot });
-  let live: { kick(): void; stop(): void } | undefined;
+  const data = $derived({ a, b, plan: p, colors, short, dead });
+  const now = $derived({ data, hot, lift: 13 });
+  let live: ReturnType<typeof solid> | undefined;
   $effect(() => (void now, live?.kick()));
   onMount(() => {
-    let gone = false;
-    void import("./drive").then(
-      (m) => {
-        if (gone) return;
-        try {
-          live = m.drive(cv!, () => now, (i, matrix, shown) => lay(i < 0 ? system : tops[i], matrix, shown));
-        } catch {
-          flat = true; // no 3D in this browser: the list under it says it all
-        }
-      },
-      () => (flat = true),
-    );
-    return () => ((gone = true), live?.stop());
+    // No 3D in this browser: the list under it says it all.
+    const none = () => (flat = true);
+    try {
+      live = solid(cv!, "disk", () => now, (key, matrix, shown) => lay(key === SYSTEM ? system : tops[p.tiles.findIndex((t) => t.key === key)], matrix, shown), none);
+    } catch {
+      none();
+    }
+    return () => live?.stop();
   });
 </script>
 
@@ -94,6 +91,8 @@
     inset: 0;
     width: 100%;
     height: 100%;
+    /* Until it is drawn for a new size, the last one keeps its shape. */
+    object-fit: contain;
     pointer-events: none;
   }
   .top {
