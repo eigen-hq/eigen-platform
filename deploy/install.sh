@@ -42,6 +42,8 @@ set -euo pipefail
 export PERL_BADLANG=0
 # cloud-init and systemd start it without one.
 export HOME=${HOME:-/root}
+# Run by itself with CELL_JSON=1: as get.sh does it.
+if [ "${CELL_JSON:-}" = 1 ]; then exec 7>&1 1>&2; export CELL_JSON=7; fi
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/.." && pwd)
 source "$here/versions.env"

@@ -57,9 +57,10 @@ if [ "${ELSEWHERE:-}" = true ]; then
 
   log "a script that says too little changes nothing and says all it needs"
   rc=0
-  said=$("${laptop[@]}" env -u CELL_TEST_MACHINE runuser -u "$person" -- bash -c "cd; curl -fsSL $command | setsid bash -s -- --no-input --on $on" 2>&1 </dev/null) || rc=$?
+  said=$("${laptop[@]}" env -u CELL_TEST_MACHINE runuser -u "$person" -- bash -c "cd; curl -fsSL $command | setsid bash -s -- --json --on $on" </dev/null) || rc=$?
   echo "$said"
   [ "$rc" = 2 ] || fail "it ends with $rc instead of 2"
+  [ "$(field retry <<<"$said")" = False ] || fail "it is not JSON alone, or says that trying again helps"
   for want in --fingerprint --domain SHA256:; do grep -qF -- "$want" <<<"$said" || fail "it does not name $want"; done
 fi
 
@@ -93,6 +94,12 @@ if [ -n "$on" ]; then
   runuser -u "$person" -- ssh-keygen -q -t ed25519 -N '' -f "/home/$person/.ssh/id_ed25519"
   install -d -m 700 -o customer -g customer /home/customer/.ssh
   install -m 600 -o customer -g customer "/home/$person/.ssh/id_ed25519.pub" /home/customer/.ssh/authorized_keys
+  # Not the runner's rights for new homes, which SSH takes no key from.
+  ls -ld /home /home/customer /home/customer/.ssh /home/customer/.ssh/authorized_keys
+  getfacl -p /home /home/customer 2>/dev/null || true
+  chmod go-w /home/customer
+  fail_more() { journalctl -u ssh --no-pager | tail -n 20; }
+  ip netns exec laptop runuser -u "$person" -- ssh -o BatchMode=yes "$on" true || fail "the key does not get in"
   # A cable pulled for longer than SSH puts up with, once Kubernetes comes.
   (for _ in $(seq 300); do [ ! -e /etc/rancher/k3s ] || break; sleep 1; done
     ip link set cell-laptop down; sleep 80; ip link set cell-laptop up) &
@@ -115,6 +122,18 @@ link=$(grep -oE "https://console\.$domain/welcome#[A-Za-z0-9_-]+" <<<"$screen") 
 log "what an agent reads there instead (docs/setup/skill.md)"
 [ "$(field state </var/lib/cell/install.json)" = ready ] || fail "install.json does not say ready: $(cat /var/lib/cell/install.json)"
 [ "$(kc -n cell-system get secret cell-first-link -o jsonpath='{.data.link}' | base64 -d)" = "$link" ] || fail "the link in the cell is another one than on the terminal"
+
+log "and what a program gets that runs the command (--json)"
+rc=0
+said=$("${laptop[@]}" env -u CELL_TEST_MACHINE runuser -u "$person" -- bash -c "cd; curl -fsSL $command | setsid bash -s -- --json${on:+ --on $on}" 2>"$work/beside" </dev/null) || rc=$?
+cat "$work/beside"
+[ "$rc" = 0 ] || fail "it ends with $rc: $(tail -n 1 <<<"$said")"
+python3 -c 'import json, sys
+runs = [json.loads(l) for l in sys.stdin]
+print(len(runs), "lines, the last one:", runs[-1])
+assert len(runs) > 3 and all(r["state"] == "installing" for r in runs[:-1])
+assert runs[-1]["state"] == "ready" and runs[-1]["link"] == sys.argv[1] and "error" not in runs[-1]' "$link" <<<"$said" || fail "a program cannot read it: $said"
+! grep -qF "${link#*#}" "$work/beside" || fail "the link stands beside the JSON too, where it may be kept"
 
 log "their account"
 authority

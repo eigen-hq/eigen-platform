@@ -1837,7 +1837,7 @@ echo v0.5.0 >"$up/opt/cell/VERSION"
 check "the release asked for is installed" "v0.6.0|v0.6.0|updated:" "$(upd8)"
 check "the cell hears how it went" "updated v0.5.0 v0.6.0" "$(python3 -c 'import json, sys; r = json.loads(json.load(open(sys.argv[1]))["data"]["result"]); print(r["state"], r["from"], r["version"])' "$up/told")"
 # It does not come up: get.sh went back.
-failed() { printf 'echo "$CELL_VERSION" >>"$up/runs"; echo '"'"'{"error": {"step": "Sign-in", "message": "did not start"}}'"'"' >"$up/var/lib/cell/install-failed.json"; echo '"'"'{"state": "%s"}'"'"' >"$up/var/lib/cell/install.json"; exit 1\n' "$1" >"$up/get"; }
+failed() { printf 'echo "$CELL_VERSION" >>"$up/runs"; echo '"'"'{"error": "did not start", "step": "Sign-in"}'"'"' >"$up/var/lib/cell/install-failed.json"; echo '"'"'{"state": "%s"}'"'"' >"$up/var/lib/cell/install.json"; exit 1\n' "$1" >"$up/get"; }
 failed ready
 asks v0.7.0
 check "a release that did not come up says why" "v0.7.0|v0.6.0|wentBack:Sign-in: did not start" "$(upd8)"
@@ -2150,7 +2150,7 @@ check "the mail port follows its kind of TLS" "465 true|587 false|465 true" \
 
 # The run for a program: every state is valid JSON and says whether another
 # run helps; 2 means it does not.
-result() { python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); e=r.get("error",{}); print(r["state"], [(s["name"],s["state"]) for s in r["steps"]], e.get("step"), e.get("retry"), e.get("message"))' "$1"; }
+result() { python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["state"], [(s["name"],s["state"]) for s in r["steps"]], r.get("step"), r.get("retry"), r.get("error"))' "$1"; }
 run() { # how the run ends, as bash; prints "<exit> <result>"
   local rc=0
   CELL_STEP_FILE="" CELL_UI_LOG="" CELL_RESULT_FILE=$tmp/result.json CELL_DOMAIN=cell.example.com bash -c 'set -euo pipefail; source "$1"; ui_start "$2"; step "First \"one\""; step Second; '"$1" _ "$here/ui.sh" "$tmp/run.log" >/dev/null 2>&1 || rc=$?
@@ -2161,6 +2161,12 @@ check "a wrong setting ends with 2 and no retry" "2 failed [$done1, ('Second', '
 check "any other failure ends with 1 and a retry" "1 failed [$done1, ('Second', 'failed')] Second True no answer" "$(run 'die "no answer"')"
 check "a failed command names itself and may be tried again" "1 failed [$done1, ('Second', 'failed')] Second True this command failed" "$(run '(exit 2)' | cut -d: -f1 | head -1)"
 check "a finished run is ready" "0 ready [$done1, ('Second', 'done')] None None None" "$(run 'step_end; report ready')"
+check "a program hears every step at once, and the link with the end" \
+  "installing None|installing None|ready https://console.cell.example.com/welcome#x|0" "$(
+    CELL_JSON=7 CELL_STEP_FILE="" CELL_UI_LOG="" CELL_RESULT_FILE=$tmp/result.json CELL_DOMAIN=cell.example.com bash -c 'set -euo pipefail; exec 7>&1 1>&2
+      source "$1"; ui_start "$2"; step "First \"one\""; step Second; step_end; ui_json_link=https://console.cell.example.com/welcome#x; report ready' _ "$here/ui.sh" "$tmp/run.log" 2>/dev/null |
+      python3 -c 'import json, sys
+for l in sys.stdin: r = json.loads(l); print(r["state"], r.get("link"))' | paste -sd'|')|$(grep -c 'welcome#' "$tmp/result.json" "$tmp/run.log" | awk -F: '{n += $2} END {print n}')"
 check "the result is root's alone" 600 "$(stat -c %a "$tmp/result.json" 2>/dev/null || stat -f %Lp "$tmp/result.json")"
 
 # company (E-544, E-1130) makes the place for the company's name and language
@@ -2304,7 +2310,7 @@ check "without keeping it all goes" \
   "/etc/cell /etc/rancher /opt/cell /opt/cell.old /usr/local/sbin/cell-remove /usr/local/sbin/cell-watchdog /var/lib/cell /var/lib/kubelet /var/lib/longhorn /var/lib/rancher /var/log/pods" \
   "$(REMOVE_ROOT=$k remove_leftovers | sed 's/^file //' | sort -u | xargs)"
 # Which way it goes, before anything does: a stand-in says what would run.
-way() { # <role> <since> <arguments>: the way cell-remove takes
+went() { # <role> <since> <arguments>: what cell-remove prints, and how it ends
   (
     was_role=$1 was_since=$2 REMOVE_ROOT=$tmp/way; shift 2
     id() { echo 0; }
@@ -2323,7 +2329,10 @@ way() { # <role> <since> <arguments>: the way cell-remove takes
     findmnt() { echo /; }
     remove_main "$@" </dev/null 2>/dev/null
     echo "=$?"
-  ) | sed 's/.*or cancel them: /still:/' | grep -xE 'joined-too|backups|keep|purge|=[0-9]+|still:.*' | xargs
+  )
+}
+way() { # the same: the way it takes
+  went "$@" | sed 's/.*or cancel them: /still:/' | grep -xE 'joined-too|backups|keep|purge|=[0-9]+|still:.*' | xargs
 }
 check "on a server --yes alone keeps the data" "keep =0" "$(way server "" --yes)"
 check "a purge takes the joined machines along" "joined-too purge =0" "$(way server "" --purge --yes)"
@@ -2349,6 +2358,15 @@ check "a removal that left something can be run again" "cell cell-remove package
 check "one that left nothing takes itself off too" "" "$(last "" server "" --purge --yes)"
 check "with the data kept, only the notes on packages go" "cell cell-remove install.json" "$(last "" server "" --keep-data --yes)"
 check "and stay while a package does" "cell cell-remove install.json packages users" "$(last "package nfs-common" server "" --keep-data --yes)"
+# For a program (E-1871): one object, whatever happens, and nobody is asked.
+check "a removal says to a program how it ended" '{"state": "removed", "left": []}|=0' "$(went server "" --purge --yes --json | paste -sd'|')"
+check "or that the data stays" '{"state": "kept", "left": []}|=0' "$(went none "2027-01-01" --yes --json | paste -sd'|')"
+check "or what is still there" 'failed True package nfs-common|=1' "$(STAYED="package nfs-common" went server "" --purge --yes --json |
+  { read -r line; python3 -c 'import json, sys; r = json.loads(sys.argv[1]); print(r["state"], r["retry"], *r["left"])' "$line"; cat; } | paste -sd'|')"
+check "it asks nothing, and says what it needs" "failed False True" "$(went server "" --json |
+  python3 -c 'import json, sys; r = json.loads(sys.stdin.readline()); print(r["state"], r["retry"], "--keep-data --yes" in r["error"])')"
+check "a look finds what runs here" '{"state": "installed", "left": ["unit k3s.service"]}|=1' "$(STAYED="unit k3s.service" went server "" --check --json | paste -sd'|')"
+unset -f went
 unset -f way last
 # The backups (E-1430): only this cell's folders, and a cell that cannot lose
 # them all stays.
@@ -2512,11 +2530,14 @@ check "and only the services that came stopped are noted as applied" "---|kind: 
 # The command's options (E-1871): each is a setting, and what is missing or
 # unknown ends it with 2 before anything happens.
 options() { # <option>...: what cell_args sets
-  env -i PATH="$PATH" HOME="$tmp" bash -c "set -euo pipefail; on_terminal() { false; }; $(functions "$here/../get.sh" cell_say cell_stop cell_usage cell_args cell_set)
+  env -i PATH="$PATH" HOME="$tmp" bash -c "set -euo pipefail; on_terminal() { false; }; $(functions "$here/../get.sh" cell_say cell_stop cell_json cell_usage cell_args cell_set)
     cell_args \"\$@\"; compgen -e | grep '^CELL_' | while read -r v; do echo \"\$v=\${!v}\"; done | sort | paste -sd'|'" x "$@" 2>&1 || echo "ends with $?"
 }
 check "every option is a setting" "CELL_DOMAIN=a.example.com|CELL_NO_INPUT=1|CELL_ON=root@192.0.2.1|CELL_SSH_FINGERPRINT=SHA256:x|CELL_SSH_KEY=/k|CELL_SSH_PORT=2222" \
   "$(options --on root@192.0.2.1 --domain=a.example.com --port 2222 --identity /k --fingerprint SHA256:x --no-input)"
+check "for a program nothing is asked" "CELL_JSON=1|CELL_NO_INPUT=1" "$(options --json)"
+check "and what is wrong is JSON alone, wherever the option stands" '["error", "retry", "state"] False There is no --fr"oce. All there is: --help' "$(
+  options '--fr"oce' --json | sed -n '/^{/p' | python3 -c 'import json, sys; r = json.load(sys.stdin); print(json.dumps(sorted(r)), r["retry"], r["error"])')"
 check "an unknown option ends with 2" "There is no --froce.:ends with 2" "$(options --froce | grep -oE 'There is no --froce\.|ends with 2' | paste -sd:)"
 check "an option without its value ends with 2" "ends with 2" "$(options --on --no-input | tail -n 1)"
 check "--help changes nothing and ends well" "0" "$(options --help | grep -c 'ends with')"

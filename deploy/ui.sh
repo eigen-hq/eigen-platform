@@ -439,17 +439,27 @@ report() {
   (umask 077 && {
     printf '{\n  "state": "%s",\n  "release": %s,\n  "startedAt": "%s",\n  "updatedAt": "%s",\n' "$1" "$(json "${CELL_RELEASE:-}")" "${CELL_STARTED_AT:-$now}" "$now"
     [ -z "${CELL_DOMAIN:-}" ] || printf '  "domain": %s,\n  "console": %s,\n' "$(json "$CELL_DOMAIN")" "$(json "https://console.$CELL_DOMAIN")"
-    [ "$1" != failed ] || printf '  "error": {"step": %s, "message": %s, "retry": %s},\n' "$(json "$step")" "$(json "$text")" "$([ "$rc" = 2 ] && echo false || echo true)"
+    [ "$1" != failed ] || printf '  "error": %s,\n  "step": %s,\n  "retry": %s,\n' "$(json "$text")" "$(json "$step")" "$([ "$rc" = 2 ] && echo false || echo true)"
     [ -z "${CELL_INVITED:-}" ] || printf '  "invite": %s,\n' "$CELL_INVITED"
     [ -z "${CELL_MOVED:-}" ] || printf '  "moveIn": %s,\n' "$CELL_MOVED"
     printf '  "steps": [%s]\n}\n' "$steps"
   } >"$CELL_RESULT_FILE.new") && mv "$CELL_RESULT_FILE.new" "$CELL_RESULT_FILE" || echo "could not write $CELL_RESULT_FILE"
+  ui_json "$CELL_RESULT_FILE"
   [ -n "${CELL_RESULT_URL:-}" ] || return 0
   [ "$1" = installing ] || again=(--retry 6 --retry-all-errors --retry-max-time 60)
   # The token goes through a pipe, never through the command line.
   curl -fsS -o /dev/null --max-time 10 ${again[@]+"${again[@]}"} -X POST -H 'Content-Type: application/json' \
     -H @<([ -z "${CELL_RESULT_TOKEN:-}" ] || printf 'Authorization: Bearer %s\n' "$CELL_RESULT_TOKEN") --data-binary @"$CELL_RESULT_FILE" "$CELL_RESULT_URL" ||
     echo "CELL_RESULT_URL did not take the report ($1)"
+}
+
+# ui_json <file> says the run in it to a program that asked with --json (get.sh):
+# one line, at the end with the link to the first account, which stands nowhere
+# else that is kept (first_link).
+ui_json_link=""
+ui_json() {
+  [ -n "${CELL_JSON:-}" ] || return 0
+  { printf '{%s' "${ui_json_link:+"\"link\": $(json "$ui_json_link"), "}"; tr -d '\n' <"$1" | sed 's/^{ *//'; echo; } >&"$CELL_JSON" 2>/dev/null || true
 }
 
 ui_log_tail() {

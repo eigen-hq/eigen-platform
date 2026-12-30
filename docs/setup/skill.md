@@ -92,8 +92,8 @@ ssh root@203.0.113.10 'cat /var/lib/cell/install.json'
 |---|---|
 | `installing` | Wait. `steps` says how far it is |
 | `ready` | Go on with step 6 |
-| `failed`, `error.retry` true | Fix what `error.message` names (DNS, a port), then run step 5 again |
-| `failed`, `error.retry` false | A setting or the server has to change first. Tell the person |
+| `failed`, `retry` true | Fix what `error` names (DNS, a port), then run step 5 again |
+| `failed`, `retry` false | A setting or the server has to change first. Tell the person |
 
 More in `/var/log/cell-install.log`. What each message means: https://get.eigen-platform.com/docs/setup/trouble.md
 

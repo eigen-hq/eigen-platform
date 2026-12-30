@@ -66,8 +66,8 @@ ended() {
     result notLoaded "$1" "$2" "$why. It goes on by itself in an hour"
   elif [ "$(runs)" = "$1" ]; then result updated "$1" "$2"
   elif [ -f "$failed" ]; then
-    why=$(field "$failed" error message)
-    why="$(field "$failed" error step)${why:+: $why}"
+    why=$(field "$failed" error)
+    why="$(field "$failed" step)${why:+: $why}"
     if [ "$(field "$kept/install.json" state)" = ready ]; then result wentBack "$1" "$2" "$why"
     else result stuck "$1" "$2" "$why"; fi
   else result notLoaded "$1" "$2" "$(tail -n 5 "$kept/update.log" | sed 's/^ *error: //')"; fi
