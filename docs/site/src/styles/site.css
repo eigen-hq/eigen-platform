@@ -196,3 +196,17 @@ h1, .sl-markdown-content :is(h2, h3, h4), .home :is(h2, h3) { color: var(--sl-co
 .shot { display: block; margin: 0.9rem 0 1.4rem; border: 1px solid var(--sl-color-gray-5); border-radius: 14px; overflow: hidden; }
 .shot img { display: block; width: 100%; height: auto; }
 .shot:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 3px; }
+
+/* A warning is read, not feared: no yellow box, no triangle (E-1850). */
+.starlight-aside--caution {
+  background: var(--sl-color-gray-6);
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 10px;
+  color: var(--sl-color-text);
+}
+.starlight-aside--caution .starlight-aside__title {
+  color: var(--sl-color-white);
+}
+.starlight-aside--caution .starlight-aside__icon {
+  display: none;
+}

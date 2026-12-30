@@ -19,6 +19,7 @@ import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
 import { computers, leaveComputers, returnComputers } from "./devices.ts";
 import { shelf } from "./people.ts";
 import { boundary } from "./boundary.ts";
+import { elsewhere } from "./elsewhere.ts";
 import { wiring } from "./wiring.ts";
 import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
@@ -38,7 +39,7 @@ import { processing, said as saidProcessing } from "./processing.ts";
 import { handoff } from "./finish.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { planOf } from "./plan.ts";
-import { dutyView, endDuty, onDuty, withoutModel } from "./duty.ts";
+import { dutyView, endDuty, onDuty, ready, withoutModel } from "./duty.ts";
 import { memoryOf, stepWaits, ways, weigh, wishOf } from "./room.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
@@ -59,7 +60,7 @@ type S = components["schemas"];
 const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] }, guest: { username: "carla.neumann", groups: ["cell-guests"] } };
 const role = (["viewer", "manager", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? (process.env.MOCK_ROLE === "guest" ? "none" : "admin");
 const guest = process.env.MOCK_ROLE === "guest";
-const me = { ...people[guest ? "guest" : role], role, agentReady: !process.env.MOCK_NEW, ...(process.env.MOCK_NEW === "admin" ? { username: "admin" } : {}) };
+const me = { ...people[guest ? "guest" : role], role, ...(process.env.MOCK_NEW === "admin" ? { username: "admin" } : {}) };
 
 // Who decides a change (the API's mayDecide): an admin each, a manager those of apps open only to
 // their departments, nobody else. Who does not decide one reads no patch of
@@ -860,6 +861,17 @@ function runCellModel(c: Cell, name: string, spec: Pick<S["CellModel"], "file" |
   return m;
 }
 
+// begin has the agent take a question, as soon as there is an AI (E-1870).
+function begin(c: Cell, task: Cell["tasks"][number], text: string): void {
+  if (c.models.configured) return play(task, c.items, tell, text);
+  Object.assign(task, { phase: "Pending", assignee: "", startedAt: null });
+  const t = setInterval(() => {
+    if (!task.stopped && !c.models.configured) return;
+    clearInterval(t);
+    if (!task.stopped) play(task, c.items, tell, text);
+  }, 1000);
+}
+
 // settle shows saved providers pending until the gateway runs them, a few
 // seconds (E-211, E-280).
 function settle(c: Cell, v: S["Models"]): S["Models"] {
@@ -1262,7 +1274,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   switch (key) {
     case "GET whoami":
       if (guest) return { ...me, agentReady: undefined, outside: { company: c.company?.name || "Example GmbH", invitedBy: "Anna Weber", until: c.users.find((u) => u.username === me.username)?.leave?.at } };
-      return role === "admin" ? { ...me, ...onDuty(me.username) } : me;
+      return { ...me, agentReady: ready(c), ...(role === "admin" && !ready(c) && onDuty(me.username)) };
     case "GET me/models": {
       const { ownApps, currency, spent } = c.modelsBudget;
       const closed = ownApps ? {} : { closed: "The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, under Organization, Budget." };
@@ -2121,6 +2133,9 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (!c.mail.ownServer) throw new Refused(409, "The cell runs no mail server of its own", { code: "mail-none" });
       return sendersOf(c);
     // The DNS the cell needs (E-538); setting the records a person decides is played.
+    // What to do at another company's site (E-1880).
+    case "GET steps-elsewhere/:name":
+      return elsewhere(c, b!, query.get("name"));
     case "GET dns":
       return dnsView(c);
     // The certificates (E-566): the wildcard, the mail server's, each own name's.
@@ -3291,7 +3306,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       c.tasks.unshift(task);
       tell({ type: "ADDED", kind: "Task", name: task.name, phase: task.phase });
       // A question is worked on and answered, so the conversation can be walked.
-      if (kind === "ask" || kind === "round") play(task, c.items, tell, task.input);
+      if (kind === "ask" || kind === "round") begin(c, task, task.input);
       return task;
     }
     case "PUT backup-target": {
@@ -3396,7 +3411,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
       // The agent goes on with what the person said; a stopped one too.
       task.stopped = null;
-      if (task.kind === "ask" || task.kind === "round") play(task, c.items, tell, text);
+      if (task.kind === "ask" || task.kind === "round") begin(c, task, text);
       return task;
     }
     case "DELETE tasks/:name": {

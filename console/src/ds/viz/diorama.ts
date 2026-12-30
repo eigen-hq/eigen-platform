@@ -11,7 +11,7 @@ import { lying, RISE, TURN } from "./view";
 export type Look = { dark: boolean; ramp: RGB[]; css: (color: string) => RGB };
 /** One thing that stands there and rises by itself. */
 export type Part = { key: string; body: T.Object3D; /** What is written on it: where its top is, seen from the body. */ up?: number; /** It rises for these too. */ also?: string[]; /** It lies in what fills and comes up with it. */ fills?: boolean };
-export type Set = { all: T.Group; parts: Part[]; /** How far to each side the light has to reach. */ reach: number; /** The height the picture is centered on. */ mid: number; /** Called while it comes up, from 0 to 1: what fills. */ fill?: (k: number) => void; /** How much of it fills in a second. */ pace?: number; /** When the first part drops, and how long after it the next, in seconds. */ drop?: [number, number] };
+export type Set = { all: T.Group; parts: Part[]; /** How far to each side the light has to reach. */ reach: number; /** The height the picture is centered on. */ mid: number; /** Called while it comes up, from 0 to 1: what fills. */ fill?: (k: number) => void; /** How much of it fills in a second. */ pace?: number; /** When the first part drops, and how long after it the next, in seconds. */ drop?: [number, number]; /** With another one it fills anew. */ play?: string };
 export type Build = (data: never, c: Look) => Set;
 
 /** What the page wants to see next. */
@@ -27,7 +27,7 @@ export function diorama() {
       const live = q.moving && nimble(), lean = live ? q.lean : 0, { w, h, dt } = q, up = q.firm && !nimble() ? 0 : q.lift;
       let moved = false;
       if (q.key !== made) {
-        const first = !made && live;
+        const first = !made && live, was = set?.play;
         on?.dispose();
         set = build(c);
         const [from, each] = set.drop ?? [0.15, 0.05];
@@ -36,7 +36,7 @@ export function diorama() {
         moves = set.parts.map((p, i) => ({ y: first ? 60 : 0, v: 0, wait: first ? from + i * each : 0, base: p.body.position.y }));
         made = q.key;
         moved = true;
-        level = first ? 0 : 1;
+        level = first || (live && set.play !== was) ? 0 : 1;
         set.fill?.(level);
       }
       const { all, parts, mid } = set!;

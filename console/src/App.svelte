@@ -25,6 +25,7 @@
   import { ONE_APP } from "./pages/apps/one";
   import { inbox } from "./shell/inbox.svelte";
   import { moment } from "./shell/moment.svelte";
+  import { provider } from "./shell/provider.svelte";
   import { setup } from "./shell/setup.svelte";
   import Starting from "./shell/Starting.svelte";
   import All from "./shell/All.svelte";
@@ -119,7 +120,7 @@
       const worst = (a: Dot, b: Dot) => (RANK.indexOf(a) >= RANK.indexOf(b) ? a : b);
       const next: Record<string, Dot> = {
         "/apps": down ? "bad" : busy.some((x) => x.app) ? "warn" : undefined,
-        "/ai": waits("question", "proposal", "right", "todo", "budget") ? "wait" : busy.length ? "warn" : undefined,
+        "/ai": waits("question", "proposal", "right", "todo", "budget", "ai") ? "wait" : busy.length ? "warn" : undefined,
         "/team": waits("request") ? "wait" : undefined,
         "/backups": g.data?.some((x) => (x.state === "failed" || x.state === "none") && !x.running) ? "wait" : undefined,
         "/security": waits("alert", "attack", "breach") ? "bad" : undefined,
@@ -459,6 +460,7 @@
     {/if}
   </Shell>
 {/if}
+{#if provider.now}{#await import("./pages/elsewhere/ElsewhereSheet.svelte") then { default: AtProvider }}<AtProvider {...provider.now} onclose={provider.close} />{/await}{/if}
 <Starting {...waiting} />
 {#if again.asked}<Again {...again.asked} />{/if}
 

@@ -7,7 +7,7 @@ shut
 [unit] key
   Schlüssel
 
-mailbox
+[unit] mailbox
   Postfach
 
 [title] Databases

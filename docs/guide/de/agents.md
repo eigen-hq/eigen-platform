@@ -1,7 +1,7 @@
 ---
 title: "Die Agenten fragen"
 summary: "Frag die Agenten in deinen eigenen Worten, sieh ihnen bei der Arbeit zu, beantworte ihre Fragen, finde ein früheres Gespräch und stoppe eine Aufgabe."
-english: 63ba4744a8c8
+english: fbc7763481f8
 ---
 
 Die Agenten der Plattform machen die IT-Arbeit, für die es keine Regel gibt: Sie finden heraus, warum eine App ausfällt, beantworten Fragen zur Plattform, richten mit dir Mail, Modelle und Backups ein und installieren Apps. Frag sie in deinen eigenen Worten, wie du es bei jemandem aus dem Team tun würdest. Das Technische musst du nicht beurteilen: Sie gehen Problemen von selbst nach, tun, was sich rückgängig machen lässt, und wo sie deine Genehmigung brauchen, sagen sie dir, was sie empfehlen und warum. Einmal in der Woche sehen sie ungefragt nach allem und schreiben dir einen Brief (Anleitung: Den Brief des Agenten lesen).
@@ -92,7 +92,8 @@ Ergebnis: Die Aufgabe endet sofort. Eine Änderung, die sie vorgeschlagen hat, b
 
 ## Wenn es nicht klappt
 
-- **Wartet auf einen Agenten**: Kein KI-Anbieter funktioniert (Anleitung: Die KI-Modelle auswählen), der Agent ist pausiert, oder alle Agenten für diese Art Aufgabe sind ausgelastet (**Aufgaben gleichzeitig**). Siehe Anleitung: Festlegen, was die Agenten dürfen.
+- **Wartet auf eine KI**: Noch ist keine verbunden. Verbinde sie direkt dort, dann geht es von selbst weiter (Anleitung: Die KI-Modelle auswählen).
+- **Wartet auf einen Agenten**: Der Agent ist pausiert, oder alle Agenten für diese Art Aufgabe sind ausgelastet (**Aufgaben gleichzeitig**). Siehe Anleitung: Festlegen, was die Agenten dürfen.
 - „Wartet auf den KI-Anbieter“, mit einer Uhrzeit: Du musst nichts tun. Der Agent versucht es dann wieder und macht dort weiter, wo er war, bis zu einem Tag lang. Mit **Jetzt versuchen** tut er es sofort. Braucht er einen neuen Schlüssel, Guthaben oder ein anderes Modell, führt **Lösung ansehen** dorthin.
 - „Wartet auf mehr KI-Budget“, mit einem Tag: Das Budget für KI ist aufgebraucht. Ein Admin erhöht es mit dem Knopf direkt dort, und der Agent macht sofort weiter, sonst an diesem Tag von selbst (Anleitung: Budgets für KI festlegen).
 - **Nicht fertig geworden**: Die Seite sagt, warum, etwa weil keine Schritte mehr übrig waren, jemand gestoppt hat oder ein Anbieter einen Tag lang nicht antwortete. Antworte, damit es weitergeht, oder frag noch einmal. Was die Plattform von selbst gefragt hat, etwa warum eine App ausgefallen ist, sieht sich der Agent eine Stunde später noch einmal an, höchstens zweimal.

@@ -17,7 +17,7 @@ Before you start: you need an admin role. Choose one way to send:
 ## Use the cell's own mail server
 
 1. Ask your hosting provider to allow outgoing mail on port 25 for your server. Many block it on new servers, some until the account is a few weeks old or its first invoice is paid. Look at the server's firewall there first: a rule that blocks mail you delete yourself.
-2. At the hosting provider, set the server's reverse DNS (PTR) to `mail.{{domain}}`.
+2. At the hosting provider, set the server's reverse DNS (PTR) to `mail.{{domain}}`. Under **Delivery**, **Show me how** gives the values and says once it is right.
 3. Open Mail, `https://console.{{domain}}/mail`. Press **Address and sending**: **Records of your domain** lists each DNS record your domain needs, with its exact value. Once the server runs, **Records** under **Delivery** shows them.
 4. Add the records at your domain provider: SPF, DKIM and DMARC. With mailboxes, add MX last, once everyone has theirs: from then on mail to your domain arrives here and no longer at your provider until now. Add to an SPF record that exists, never make a second one. If your website or a newsletter sends mail from your domain too, its server belongs into the SPF record as well; its provider names the value. Each shows **Set** once DNS answers with it. If your DNS takes dynamic updates, the cell sets them itself (Guide: Let the cell set its DNS records).
 5. Press **Address and sending**, then **Use the cell's own**. The cell checks that it reaches the mail servers of your people's addresses. If its own server does not run yet, it starts now: the first time that takes up to two minutes, a note on the page says so, and you only keep the page open.

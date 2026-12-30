@@ -6,6 +6,7 @@
   // Without memory to spare the admin is asked once: the cell is picked if its
   // model just fits, else the first provider that has one. A sheet over
   // Knowledge, the ways as the design's options are.
+  import { ask } from "../../shell/ask.svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { bytes } from "../../lib/change";
@@ -48,6 +49,7 @@
   const host = $derived(chosen?.host ?? "");
   const dollars = (v: number) => (v < 0.01 ? "less than one US cent" : `about $${decimal(v, 2, true)}`);
 
+  const again = () => void api.GET("/v0/knowledge-search").then((r) => (search = must(r))).catch((e: unknown) => (failed = e));
   let busy = $state(false);
   let failed = $state<unknown>("");
   async function use(e: SubmitEvent) {
@@ -116,7 +118,7 @@
           {#if able.length}
             <small>The text of every entry goes to {host || "the provider"}, and so does every search. Takes no memory here.</small>
             {#if chosen?.cost != null}<small>Reading everything there is now costs {dollars(chosen.cost)}, with a small model it has for this.</small>{/if}
-          {:else}<small>{unable.length ? `${unable.join(" and ")} ${unable.length > 1 ? "have" : "has"} no model for this.` : "The cell has no model provider."} Many others do: <a class="lk" href="/ai">add one on AI</a>.</small>{/if}
+          {:else}<small>{#if unable.length}{unable.join(" and ")} {unable.length > 1 ? "have" : "has"} no model for this. Many others do: <a class="lk" href="/ai">add one on AI</a>.{:else}There is no AI yet. <button type="button" class="lk" onclick={() => ask.connect(again)}>Connect one</button>{/if}</small>{/if}
         </span>
       </label>
       {#if pick === "provider"}

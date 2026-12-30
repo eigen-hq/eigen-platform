@@ -70,7 +70,7 @@ Die Meldung nennt den Dienst und den Grund. Führe den Befehl noch einmal aus. E
 <details>
 <summary>„IPv6 is switched off“</summary>
 
-Schalte es ein, wie die Meldung sagt, oder installiere ohne:
+Schalte es ein, wie die Meldung sagt. Oder installiere ohne, was sich später nicht ändern lässt:
 
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
@@ -95,6 +95,34 @@ Führe die Installation noch einmal aus. Solange noch niemand ein Konto hat, zei
 ```bash
 sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' | base64 -d
 ```
+
+Melde dich als `admin` an und [hilf deinem eigenen Konto](../../guide/de/account-help.md).
+
+</details>
+
+## Der Server ist verloren
+
+Mit dem Notfallblatt: [Tu, was darauf steht](../../guide/de/lost-cell.md).
+
+<details>
+<summary>Es gibt kein Notfallblatt</summary>
+
+Du brauchst den Backup-Schlüssel und den Zugang zu deinem Cloud-Speicher (S3). Ohne den Schlüssel kann niemand die Backups lesen. Auf dem neuen, leeren Server, mit deinen Werten:
+
+```bash
+(umask 077; cat > /root/cell.env) <<'END'
+CELL_DOMAIN=cloud.example.com
+CELL_BACKUP_PASSWORD=<Backup-Schlüssel>
+CELL_BACKUP_S3_ENDPOINT=https://s3.example.com
+CELL_BACKUP_S3_REGION=eu-1
+CELL_BACKUP_S3_BUCKET=<Bucket>
+CELL_BACKUP_S3_ACCESS_KEY=<Access Key>
+CELL_BACKUP_S3_SECRET_KEY=<Secret Key>
+END
+curl -fsSL https://get.eigen-platform.com | CELL_SETTINGS_FILE=/root/cell.env bash
+```
+
+Danach sind Personen und Einstellungen zurück. [Hol dann die Apps herein](../../guide/de/lost-cell.md).
 
 </details>
 

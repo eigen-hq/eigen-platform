@@ -19,9 +19,6 @@ Give one of the three.
 Mail server
   Mailserver
 
-This cell has no mail server of its own
-  Die Plattform hat keinen eigenen Mailserver
-
 It was installed to send through another one.
   Sie ist so eingerichtet, dass Mails über einen anderen gehen.
 

@@ -79,3 +79,38 @@ func answers(ctx context.Context, public mailcheck.Resolver, r Record) (set, wro
 		return strings.ReplaceAll(v, " ", "") == strings.ReplaceAll(r.Value, " ", "")
 	}), false, err
 }
+
+// Held is what public DNS holds where r belongs: for a person who sets it by
+// hand and has to find the entry that is in the way. TXT records of another
+// kind at the name are no part of it.
+func Held(ctx context.Context, public mailcheck.Resolver, r Record) []string {
+	var out []string
+	switch r.Type {
+	case "A", "AAAA":
+		addrs, _ := public.LookupHost(ctx, strings.Replace(r.Name, "*.", "wildcard-check.", 1))
+		for _, v := range addrs {
+			if a, err := netip.ParseAddr(v); err == nil && a.Unmap().Is4() == (r.Type == "A") {
+				out = append(out, a.Unmap().String())
+			}
+		}
+	case "PTR":
+		names, _ := public.LookupAddr(ctx, r.Name)
+		for _, n := range names {
+			out = append(out, strings.TrimSuffix(n, "."))
+		}
+	case "MX":
+		mxs, _ := public.LookupMX(ctx, r.Name)
+		for _, m := range mxs {
+			out = append(out, strings.TrimSuffix(m.Host, "."))
+		}
+	default:
+		texts, _ := public.LookupTXT(ctx, r.Name)
+		for _, v := range texts {
+			if sameKind(r.Value, v) {
+				out = append(out, v)
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}

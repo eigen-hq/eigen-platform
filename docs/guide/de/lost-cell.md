@@ -1,7 +1,7 @@
 ---
 title: "Eine verlorene Plattform wiederherstellen"
 summary: "Der Server ist kaputt oder weg: Bring alle Personen, jede App und alle Daten auf einem neuen zurück, mit oder ohne Notfallblatt."
-english: e0c44020d272
+english: f3ff606ab44c
 ---
 
 Ist die ganze Plattform verloren, stellt dein Notfallblatt sie auf einem neuen Server wieder her (Anleitung: Wie Backups deine Daten schützen). Das dauert etwa eine Stunde und braucht kein IT-Wissen. Mit wenig Daten dauerte es in unseren Tests 9 bis 24 Minuten.
@@ -10,7 +10,7 @@ Ist die ganze Plattform verloren, stellt dein Notfallblatt sie auf einem neuen S
 
 1. Öffne das gespeicherte Blatt und prüfe zuerst, wie es dort steht, ob die Plattform wirklich weg ist. Oft hilft schon ein Neustart beim Anbieter.
 2. Besorge einen neuen, leeren Server und richte deine Adresse darauf. Das Blatt nennt die Größe und den einen Eintrag, den du änderst.
-3. Führe auf dem neuen Server die eine Zeile vom Blatt aus und füge den Code ein, wenn er danach fragt. Die neue Plattform öffnet die Backups, startet mit allen Konten und deinen Einstellungen und holt dann jede App von selbst herein, mit Daten und Schlüsseln.
+3. Führe auf dem neuen Server die eine Zeile vom Blatt aus, `curl -fsSL https://get.eigen-platform.com | bash`, und füge den Code ein, wenn er danach fragt. Die neue Plattform öffnet die Backups, startet mit allen Konten und deinen Einstellungen und holt dann jede App von selbst herein, mit Daten und Schlüsseln.
 4. Melde dich an wie bisher. Die Seite Backups zeigt, wie weit die Apps sind, und die Admins bekommen eine Mail, wenn alle zurück sind oder eine einen Blick braucht.
 5. Lade ein neues Notfallblatt herunter.
 
@@ -20,11 +20,11 @@ Kein Blatt, oder dein Hoster bewahrt die Backups auf? Ein Hoster stellt sie für
 
 ## Ohne Notfallblatt
 
-Du brauchst das Backup-Ziel, seinen Zugang und den Backup-Schlüssel (Anleitung: Wie Backups deine Daten schützen).
+Du brauchst das Backup-Ziel, das Cloud-Speicher (S3) sein muss, seinen Zugang und den Backup-Schlüssel (Anleitung: Wie Backups deine Daten schützen). Ohne den Schlüssel kann niemand die Backups lesen, und er lag nur im Notfallblatt, in der Plattform und dort, wo du ihn notiert hast.
 
 Läuft die alte Plattform noch, oder hat sie vor dem Verlust einen Export gemacht, zieh stattdessen um (Anleitung: Alles mitnehmen oder zu einer anderen Plattform umziehen): Das bringt Personen, Einstellungen und jede App mit ihren Schlüsseln auf einmal.
 
-1. Installiere die neue Plattform mit dem Backup-Schlüssel der verlorenen (`CELL_BACKUP_PASSWORD`) und ihrem Ziel. Unter derselben Domain findet sie den Ordner der verlorenen am Schlüssel. Ist die Domain eine andere, oder hat der Ordner einen eigenen Namen oder heißt nur wie die Domain, nenne ihn mit `CELL_BACKUP_PREFIX`.
+1. Installiere die neue Plattform mit dem Backup-Schlüssel der verlorenen (`CELL_BACKUP_PASSWORD`) und ihrem Ziel. Den Befehl zum Kopieren hat `https://get.eigen-platform.com/docs/de/setup/trouble/#der-server-ist-verloren`. Die Installation nimmt so nur Cloud-Speicher (S3). Bei Storage Box, Freigabe oder WebDAV kommen Personen und Einstellungen nur mit dem Notfallblatt zurück. Unter derselben Domain findet sie den Ordner der verlorenen am Schlüssel. Ist die Domain eine andere, oder hat der Ordner einen eigenen Namen oder heißt nur wie die Domain, nenne ihn mit `CELL_BACKUP_PREFIX`.
 2. Öffne Backups, `https://console.{{domain}}/backups`, klicke auf **Etwas wiederherstellen**, wähle **Alles**, klicke auf **Umziehen oder hierher holen** und geh zu **Plattform hierher holen**. Innerhalb weniger Minuten nach dem Start stehen dort **Backups von** den Apps, **die hier nicht laufen**, mit dem neuesten Backup und der Größe. **Jedes Backup, nach App** zeigt die Backups jeder App mit Datum und Größe. **Erneut nachsehen** sieht sofort nach.
 3. Klicke auf **Hineinsehen**. Du siehst, welche Apps zurückkommen, jede aus ihrem neuesten Backup mit Schlüsseln, welche nicht und warum, und was Backups nicht enthalten, jeweils mit dem, was zu tun ist. Noch ändert sich nichts.
 4. Klicke auf **Alles hierher holen**. Jede App wird so installiert, wie sie auf der verlorenen Plattform lief, dann kommen Schlüssel, Dateien und Datenbank zurück, und sie startet. Jede zeigt ihre Schritte in einer Zeile. Läuft sie, steht dort, wie viele Daten kamen, und **Öffnen** öffnet sie.

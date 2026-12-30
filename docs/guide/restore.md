@@ -1,6 +1,6 @@
 ---
 title: "Restore data from a backup"
-summary: "Put an app's data back to an earlier backup, restore one file or folder, or look into a backup first."
+summary: "Get a deleted file or folder back, put an app's data back to an earlier backup, or look into a backup first."
 area: Data and backups
 order: 4
 icon: restore

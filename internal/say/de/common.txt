@@ -52,6 +52,9 @@ All fields are empty.
 An admin can set up the cell's own under Mail.
   Ein Admin kann unter „Mail“ einen eigenen Mailserver einrichten.
 
+An admin connects one under AI.
+  Ein Admin verbindet eins unter „KI“.
+
 An admin decides this one
   Das entscheidet ein Admin
 
@@ -191,6 +194,9 @@ Copy it from your provider's page.
 
 Correct what the details name, or let an agent do it.
   Korrigiere, was in den Details steht, oder überlass es einem Agenten.
+
+DNS records
+  DNS-Einträge
 
 Data protection officer
   Datenschutzbeauftragter
@@ -502,6 +508,9 @@ Or ask an admin for a mailbox of your own here.
 Other
   =
 
+Outgoing mail
+  Ausgehende Mails
+
 Paused
   Pausiert
 
@@ -538,6 +547,9 @@ Pick one of these.
 Pick someone from Team.
   Wähle jemanden aus „Team“.
 
+Port
+  Port
+
 Propose it as a step of a plan, with the other changes of the job: {step}
   =
 
@@ -558,6 +570,9 @@ Rejected
 
 Reply to let it go on, or ask again
   Antworte, dann macht er weiter, oder frag noch einmal neu
+
+Reverse DNS
+  Reverse DNS
 
 Running
   =
@@ -606,6 +621,9 @@ Send a smaller one, or a part of it.
 
 Send it again.
   Schicke sie erneut.
+
+Server
+  Server
 
 Set that place again to use it.
   Richte den Ort wieder ein, wenn du es nutzen willst.
@@ -880,6 +898,9 @@ This belongs to one person alone
 
 This cell cannot build apps yet
   Hier lassen sich noch keine Apps bauen
+
+This cell has no mail server of its own
+  Die Plattform hat keinen eigenen Mailserver
 
 This cell runs on one machine only
   Diese Plattform läuft nur auf einem Server
@@ -1242,6 +1263,9 @@ machine
 mail
   =
 
+mailbox
+  =
+
 making a new admin password
   ein neues Admin-Passwort wird erstellt
 
@@ -1386,6 +1410,9 @@ the company
 
 the database
   die Datenbank
+
+the domain {d}
+  die Domain {d}
 
 the first one is being made
   sie wird gerade geholt

@@ -1,6 +1,3 @@
-Hetzner ${hetznerRegions.find((r) => r.id === form.region)?.city}
-  =
-
 {placeTitle(place)} is removed: no copy goes there any more. What it holds stays at {place.where}; delete it there once you no longer need it.
   {placeTitle(place)} ist entfernt: Dorthin geht keine Kopie mehr. Was dort liegt, bleibt unter {place.where}. Lösche es dort, sobald du es nicht mehr brauchst.
 
@@ -66,12 +63,6 @@ One copy is safe already. A second one at another company also helps if the firs
 
 adding a place for the backups
   das Hinzufügen eines Speicherorts für Backups
-
-Hetzner Object Storage
-  =
-
-Another service
-  Anderer Dienst
 
 Asking …
   Einen Moment …

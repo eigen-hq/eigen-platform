@@ -5,9 +5,6 @@ The cell checks no blocklists: none is switched on, as most lists' terms allow o
 {~count} (an admin sees who under Addresses and mail)
   =
 
-the domain {d}
-  die Domain {d}
-
 {email} of {username}, the app {app}'s address
   {email} von {username} (Adresse der App {app})
 
@@ -77,6 +74,9 @@ This server may not send mail to others yet
 
 Most hosts keep that way closed on new servers until you ask them to open port 25 for outgoing mail. Nothing was changed.
   Die meisten Hosting-Anbieter sperren das bei neuen Servern, bis du sie bittest, Port 25 für ausgehende Mails zu öffnen. Geändert hat sich nichts.
+
+See what to ask your host for.
+  Sieh nach, was du bei deinem Serveranbieter anfragen musst.
 
 Until then, send through a mailbox you have.
   Sende bis dahin über ein Postfach, das du schon hast.

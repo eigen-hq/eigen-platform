@@ -15,8 +15,3 @@ export const AI_SERVICES: AiService[] = [
 
 /** The one a provider of the cell is, "Anthropic" or by its address. */
 export const serviceOf = (p: { provider: string; baseUrl?: string }) => (p.provider === "anthropic" && (!p.baseUrl || p.baseUrl === "https://api.anthropic.com") ? ANTHROPIC : AI_SERVICES.find((s) => s.baseUrl === p.baseUrl));
-
-export const HETZNER = "https://console.hetzner.com";
-
-/** What storage there costs up to 1 TB, without VAT, as its price page said in December 2026. */
-export const STORAGE_PRICE = "about €6.50";

@@ -1,6 +1,6 @@
 // A cell without a model of its own (E-893), by MOCK_DUTY: with none nobody's
 // assistant comes by, and a minute later one did; with on one comes every
-// three hours; with late it stays away.
+// three hours; with late it stays away; with never none ever came.
 import type { components } from "../src/lib/api/schema";
 import type { Cell } from "./data";
 
@@ -18,7 +18,10 @@ export function withoutModel(c: Cell): void {
 const on = () => !ended && (mode === "on" || mode === "late" || (mode === "none" && Date.now() - started > MIN));
 
 /** What whoami says of it. */
-export const onDuty = (admin: string) => ({ agentReady: !mode && !process.env.MOCK_NEW, ...(on() && mode !== "late" && { onDuty: admin }) });
+export const onDuty = (admin: string) => (on() && mode !== "late" ? { onDuty: admin } : {});
+
+/** Whether the cell has an AI, or one that starts. */
+export const ready = (c: Cell) => c.models.configured || !!c.models.pending;
 
 export function dutyView(c: Cell, admin: string, yours: boolean): S["Duty"] {
   const ago = (ms: number) => new Date(Date.now() - ms).toISOString();

@@ -10,6 +10,9 @@ Evidence: ${p.evidence}.
 Find the cause and fix it, or tell me what to do.
   =
 
+The AI is connected. Do it once more, and it works.
+  Die KI ist verbunden. Mach es noch einmal, dann klappt es.
+
 I keep looking, and this page goes on by itself once it answers.
   Ich schaue immer wieder nach, und die Seite geht von selbst weiter, sobald sie antwortet.
 
@@ -21,6 +24,9 @@ It is still the same after another try.
 
 Your answer …
   Deine Antwort …
+
+Connect an AI
+  KI verbinden
 
 Trying again …
   Ich versuche es erneut …
