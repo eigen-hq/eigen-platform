@@ -128,10 +128,12 @@ func (p *installPass) install(ctx context.Context) (bool, string, error) {
 // holds its data behind it, which a health check may not ask for. What it waits
 // for is away for the platform, such as the mail server during an update, and
 // nobody who works in the app notices. A certificate has words of its own
-// (E-477).
-func (p *installPass) runsOn(ctx context.Context, msg string) bool {
+// (E-477). An app that a change is under way for has to pass its health check
+// first, unless it rests: nothing of it runs before the change or after.
+func (p *installPass) runsOn(ctx context.Context, msg string, changing bool) bool {
 	app := p.app
-	if app.Block() || p.host == "" || app.Status.WellGeneration != app.Generation ||
+	changing = changing || app.Status.WellGeneration != app.Generation
+	if app.Block() || p.host == "" || changing && !rested(app) ||
 		strings.HasPrefix(msg, string(cell.PartHealth)) || strings.HasPrefix(msg, certPrefix) {
 		return false
 	}
@@ -149,6 +151,9 @@ func (p *installPass) runsOn(ctx context.Context, msg string) bool {
 	if stop {
 		// Nothing of it runs that could answer.
 		return isReady(app)
+	}
+	if changing {
+		return false
 	}
 	needs := map[string][]string{} // services by namespace
 	database := func(ns string, of *cellv1.App) {

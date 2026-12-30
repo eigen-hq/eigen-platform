@@ -511,7 +511,7 @@ func broken(cr *cellv1.ChangeRequest, app *cellv1.App) cell.Failure {
 // for its readiness, so a chart is always the app.
 func unhealthy(cr *cellv1.ChangeRequest, app *cellv1.App, gen int64, timeout time.Duration) cell.Failure {
 	reason := ""
-	if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil {
+	if c := unwell(app); c != nil {
 		reason = c.Message
 	}
 	why, raw := cell.PlainCause(reason)

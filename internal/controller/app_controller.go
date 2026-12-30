@@ -4,6 +4,7 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net"
@@ -473,7 +474,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	if err != nil {
 		msg = err.Error()
 	}
-	act.runsOn = !healthy && act.phase == "" && p.runsOn(ctx, msg)
+	act.runsOn = !healthy && p.runsOn(ctx, msg, act.phase != "")
 	// An install that ran out of time, a step of the platform it waited on
 	// fixed since, is done once the app is healthy with its spec: no
 	// attention, no question to an agent.
@@ -576,12 +577,14 @@ func (r *AppReconciler) setPhase(app *cellv1.App, healthy bool, msg string, act 
 		return
 	}
 	if act.runsOn {
+		// Ready stays as it is, with the generation it was said for: a change
+		// under way is done only once the app passes with its spec.
 		r.condition(app, condParts, false, "Waiting", msg)
 		if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c == nil || c.Status != metav1.ConditionTrue {
 			r.condition(app, condReady, true, "Healthy", "health check passed")
 		}
-		app.Status.Phase = cellv1.PhaseReady
-		if _, long := r.unhealthyTooLong(app); long || act.failedChange != "" {
+		app.Status.Phase = cmp.Or(act.phase, cellv1.PhaseReady)
+		if _, long := r.unhealthyTooLong(app); act.phase == "" && (long || act.failedChange != "") {
 			app.Status.Phase = cellv1.PhaseNeedsAttention
 		}
 		return
