@@ -14,7 +14,7 @@ It checks memory, disk and system before it starts and says in plain words what 
 
 **The sandbox.** Every machine gets gVisor, the sandbox that people's own apps and all image builds run in ([personal apps](guide/personal-apps.md)). The installation downloads it, checks it against its checksum and tries it on the machine; an update brings it to machines already in the cell, without restarting what runs. It needs no setting and no virtual machines. If it does not run on a machine, the installation stops and says so.
 
-**A lost cell.** The same command on a new server brings it back: paste the code from the emergency sheet where it asks for the domain ([Restore a lost cell](guide/lost-cell.md)). Without a terminal, put `CELL_RECOVERY_CODE=<the code>` into the [settings file](#the-file-and-the-command), alone: the sheet knows the domain. The person writes that file, since the code opens all backups. Without a sheet, the settings are the domain, `CELL_BACKUP_PASSWORD` and `CELL_BACKUP_S3_*`.
+**A lost cell.** The same command on a new server brings it back: paste the code from the emergency sheet where it asks for the domain ([Restore a lost cell](guide/lost-cell.md)). Without a terminal, put `CELL_RECOVERY_CODE=<the code>` into the [settings file](#the-file-and-the-command), alone: the sheet knows the domain. The person writes that file, since the code opens all backups. Without a sheet, type `backup` there, or set the domain, `CELL_MOVE_IN=backups`, `CELL_BACKUP_PASSWORD` and the storage ([an example](setup/trouble.md#the-server-is-lost)).
 
 ## The command and its options
 
