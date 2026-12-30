@@ -3,7 +3,8 @@
   // stand in it with their logos on them. Everything it shows stands in the
   // list under it too, for the keyboard and for who listens.
   import { onMount, type Snippet } from "svelte";
-  import { hueOf, letters } from "../../lib/appcolor.svelte";
+  import { letters } from "../../lib/appcolor";
+  import { hueOf } from "../../lib/appcolor.svelte";
   import type { Mark } from "../../lib/logos";
   import Icon from "@cell/ui/Icon.svelte";
   import { CASE, GAP, seen, RIM, type Plan } from "./driveplan";
