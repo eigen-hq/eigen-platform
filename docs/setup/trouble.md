@@ -10,7 +10,7 @@ First run the same command again. It goes on where it stopped, and nothing break
 
 **"leads nowhere yet"**: the DNS record is missing or not active yet. [Check it](domain.md#check-it), wait a few minutes, run again.
 
-**"leads to another server"**: the record holds another address. Change it to your server's. At Cloudflare, switch the record to **DNS only**.
+**"leads to another server"**: the record holds another address. Change it to your server's. Is a proxy or CDN switched on for the record? Turn it off.
 
 **The AAAA record leads elsewhere**: change it to the server's IPv6 address, or delete it.
 

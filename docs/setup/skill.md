@@ -40,7 +40,7 @@ ssh root@203.0.113.10 '. /etc/os-release; echo "$ID $VERSION_ID"; uname -m; npro
 
 ## 2. DNS
 
-The person adds this at their domain provider. On Cloudflare as "DNS only".
+The person adds this at their domain provider. A proxy or CDN on the record must be off.
 
 | Type | Name | Value |
 |---|---|---|
