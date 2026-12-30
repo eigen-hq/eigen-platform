@@ -45,7 +45,7 @@ Anna connects an AI provider, first with a wrong key, then with one of an accoun
 
 Anna says where the copies of the company's data go.
 
-- She reads which place to take, what it costs and where its two keys are.
+- She reads which place to take, and at any company what to look for and what to bring back.
 - A wrong password is named as the cause.
 - With the right one the cell makes its folder there, checks it and says when the first backup comes.
 - The emergency sheet is offered.

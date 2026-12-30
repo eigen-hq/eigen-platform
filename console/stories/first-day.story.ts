@@ -136,8 +136,9 @@ story("A5", async ({ must, as, skip }) => {
     await expect(page.getByText("I recommend cloud storage")).toBeVisible();
     await page.getByRole("button", { name: "Show me how to get these" }).click();
     const how = page.getByRole("dialog", { name: "Get storage for the backups" });
-    await expect(how.getByText("Object storage", { exact: true })).toBeVisible();
     await expect(how.getByText("Secret key", { exact: true })).toBeVisible();
+    await how.getByRole("button", { name: "Where do I find it?" }).click();
+    await expect(how.getByText(/^Object storage, S3/)).toBeVisible();
     await how.getByRole("button", { name: "Close" }).click();
   });
   await page.getByLabel("Endpoint").fill("https://s3.provider.example");
