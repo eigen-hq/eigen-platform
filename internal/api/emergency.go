@@ -49,6 +49,9 @@ type emergencySheet struct {
 	// server's addresses in them.
 	Entries []moveEntry
 	Olds    []string
+	// Joined are the machines that joined this server: its end does not reach
+	// them any more once it stopped.
+	Joined []string
 }
 
 // createEmergencySheet answers the sheet as a file. It holds the key to
@@ -117,6 +120,12 @@ func (s *Server) createEmergencySheet(w http.ResponseWriter, r *http.Request, c 
 		if sheet.Entries, err = s.moveEntries(ctx, cfg, mail); err != nil {
 			return err
 		}
+		var nodes corev1.NodeList
+		if err := s.Kube.List(ctx, &nodes); err != nil {
+			return err
+		}
+		names := serverLast(nodes.Items)
+		sheet.Joined = names[:max(len(names)-1, 0)]
 		keep[cell.MovePageKey] = strings.Join(append([]string{keep[cell.SheetForKey]}, entryLines(sheet.Entries)...), "\n")
 		for _, e := range sheet.Entries {
 			if !slices.Contains(sheet.Olds, e.Old) {

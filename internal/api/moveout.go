@@ -353,11 +353,16 @@ func movePlan(f outFacts) moveOutPlan {
 	if address.State != "done" {
 		p.Steps = append(p.Steps, address)
 	}
+	end := moveOutStep{ID: "end", Where: "machines", Title: "Delete the old server", Command: "sudo cell-remove --purge", Machines: f.machines,
+		Says: "Once you are sure of the new one. Until then you can go back; the page says how."}
+	if len(f.machines) > 1 {
+		// It has stopped by then, so it no longer reaches those that joined.
+		end.Says += fmt.Sprintf(" Run it on each of your old machines: %s.", strings.Join(f.machines, ", "))
+	}
 	p.Steps = append(p.Steps,
 		moveOutStep{ID: "install", Where: "new", Title: "Start the new server", Minutes: installMinutes + bring, Command: "curl -fsSL " + f.installer + " | sudo bash",
 			Says: "It asks for the code on your page and brings everything back by itself."},
-		moveOutStep{ID: "end", Where: "machines", Title: "Delete the old server", Command: "sudo cell-remove --purge", Machines: f.machines[max(len(f.machines)-1, 0):],
-			Says: "Once you are sure of the new one. Until then you can go back; the page says how."})
+		end)
 	p.Notice = append(p.Notice, fmt.Sprintf("Apps, sign-in and this console are away for about %s.", cell.Took(time.Duration(p.Quiet)*time.Minute)),
 		"Everyone signs in as before, with the same password and phone.", "The address "+f.domain+" stays.")
 	if f.mail != "" {

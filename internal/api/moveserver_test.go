@@ -71,6 +71,11 @@ func TestMoveToNewServer(t *testing.T) {
 	if code, body := h.do("POST", "/v0/move-out", "admin", start); code != 409 || field(body, "code") != "no-emergency-sheet" {
 		t.Errorf("with the emergency sheet alone: %d %v", code, body)
 	}
+	for _, n := range []*corev1.Node{{ObjectMeta: metav1.ObjectMeta{Name: "box-1", Labels: map[string]string{"node-role.kubernetes.io/control-plane": "true"}}}, {ObjectMeta: metav1.ObjectMeta{Name: "box-2"}}} {
+		if err := h.kube.Create(ctx, n); err != nil {
+			t.Fatal(err)
+		}
+	}
 	_, sheet := h.do("POST", "/v0/emergency-sheet?for=move", "admin", nil)
 	if pageStep() != "done" {
 		t.Error("the page is saved")
@@ -90,7 +95,7 @@ func TestMoveToNewServer(t *testing.T) {
 	}
 	dns["host:mail.example.org"] = mailHost
 	r, _ := sheet.(string)
-	for _, want := range []string{"Your move to a new server", "mail.example.org", "include:x.example", "sudo cell-remove --purge", "instead"} {
+	for _, want := range []string{"Your move to a new server", "<b>box-2</b>", "mail.example.org", "include:x.example", "sudo cell-remove --purge", "instead"} {
 		if !strings.Contains(r, want) {
 			t.Errorf("the page has no %q", want)
 		}

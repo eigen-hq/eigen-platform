@@ -1,4 +1,4 @@
-# A second machine of the cell for outage.sh: a virtual one beside this
+# A second machine of the cell for outage.sh and move.sh: a virtual one beside this
 # machine (KVM), on a network of its own, that joins with the command the
 # console shows. It can lose its power, and come back or not. Sourced after
 # machine.sh.
