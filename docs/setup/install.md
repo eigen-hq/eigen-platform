@@ -36,10 +36,15 @@ It asks for your domain. Type `cell.example.com` and press Enter.
 
 It ends with a link. Open it and [set everything up](first-day.md).
 
-If the DNS record is not there yet, the command shows it and waits, for up to an hour. Press `?` and it explains the record. Some providers add your domain by themselves: then the name is only `*.cell`.
-
 > [!WARNING]
 > Whoever opens the link first runs your installation. Do not share it. It works for 7 days.
+
+<details>
+<summary>The DNS record is not there yet</summary>
+
+The command shows it and waits, for up to an hour. Press `?` and it explains the record. Some providers add your domain by themselves: then the name is only `*.cell`.
+
+</details>
 
 ## It stopped
 
