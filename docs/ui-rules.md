@@ -85,6 +85,18 @@ Every area of the console is laid out the same (E-1610), so people know where to
 
 Something new for a page is first a recommendation or a row. It becomes a section of its own only when it is the picture.
 
+## Look at it before you show it
+
+`make look RUN=Backups` takes the page and its windows as people see them. How to judge is in [CLAUDE.md](../CLAUDE.md), "Look at your own work"; on a page, ask in this order:
+
+1. **Two seconds.** Look away, look back: what did you see first? It is the answer to the question somebody came with, or the order is wrong.
+2. **Without the words.** Does the picture still say what it is about? Does it show the thing itself?
+3. **Without one part.** Cover each part in turn. What nobody would miss goes.
+4. **The edges.** Same gaps between same things, what belongs together starts on one line, no word alone on the last line, nothing cut off, in German and at 390 px too.
+5. **Beside the best.** Next to the product you started from: what is calmer, clearer or more alive there?
+
+What we hold against it, seen and approved by the user (2026-12-30): the storage and the backups as solid pictures, the machine and app pages, the help for reverse DNS.
+
 ## How a page holds still
 
 A page may fill up bit by bit, and what happens may show while somebody looks. The room for it is there before (E-1360):

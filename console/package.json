@@ -10,6 +10,7 @@
     "build": "npm run check && node i18n/build.ts",
     "mock": "npm run gen && vite --mode mock --port 5210 --strictPort",
     "pages": "npm run gen && playwright test --config tests/playwright.config.ts",
+    "look": "npm run gen && playwright test --config look/playwright.config.ts",
     "a11y": "npm run gen && playwright test --config a11y/playwright.config.ts",
     "steady": "npm run gen && playwright test --config steady/playwright.config.ts"
   },

@@ -44,15 +44,36 @@ The platform is deep technical work, and that makes it easy to ship mechanisms i
 
 ## World-class UX from the first commit
 
-The bar is the UX of the best products (which ones: "Start from the best" below): people enjoy opening the console because it makes their task easy. Easy is the floor, delight is the bar ("Delightful, not just efficient" above). This is a quality bar, not a look to copy, and it holds for the first slice of every feature, not "later, when there is time". A screen that only works is not done.
+The bar is the UX of the best products (which ones: "Start from the best" below): people enjoy opening the console because it makes their task easy. Easy is the floor, delight is the bar ("Delightful, not just efficient" above). This is a quality bar, not a look to copy, and it holds for the first slice of every feature, not "later, when there is time". A screen that only works is not done, and neither is a command or an operation that only works.
+
+### Every surface is designed
+
+People and their AI meet the platform in the console, in a terminal, through the API and in the guide. All of them are designed, with one voice and the same words for the same things. Read the rules of a surface before you change it; its folder loads them or names them.
+
+| Surface | Its rules | Look at your work |
+|---|---|---|
+| Console, sign-in pages | [docs/ui-rules.md](docs/ui-rules.md) | `make look RUN=Backups` or `PAGE=/backups` |
+| Commands: `eigen`, the installation, `cellctl` | [docs/cli-rules.md](docs/cli-rules.md) | `make look CLI="apps list"` |
+| API, and the tools an AI gets from it | [docs/api-rules.md](docs/api-rules.md) | `make look CLI="api show createBackup"`, then its whole answer |
+
+The rules are there to start from what is known to work, not to hold anybody back. A better idea beats a rule: use it, and change the rule in the same pull request. What a program can judge is a test; all else is judgment.
 
 ### Start from the best, then ask whether it can be better
 
-Good design needs judgment and stays partly a matter of taste. So we do not invent the wheel again: whatever a person meets (a page, a form, a setup, a mail, the installer's output in the terminal, an agent's answer) starts from the products that do exactly this best and that people already know.
+Good design needs judgment and stays partly a matter of taste. So we do not invent the wheel again: whatever a person meets (a page, a form, a setup, a mail, a command, an operation of the API, a page of the guide, an agent's answer) starts from the products that do exactly this best and that people already know.
 
-1. **Look first.** Before the first line, name two or three best-in-class products for this very job, not for software in general (Vercel and Render for an app's page, 1Password for people and access, Linear for a list of work, Stripe for money, Tailscale for devices). Look at how they do it today: the order, what they leave out, the words. Take what works and note it as "Learned from".
+1. **Look first.** Before the first line, name two or three best-in-class products for this very job, not for software in general (Vercel and Render for an app's page, 1Password for people and access, Linear for a list of work, Stripe for money and for an API, GitHub's `gh` for a command, Tailscale for devices). Look at how they do it today: the order, what they leave out, the words. Take what works and note it as "Learned from".
 2. **Then add what only we can.** They give people tools; our agents do the work (E-95, guardrail 14). Where their page has a form, a filter or a button, ask what is left of it once the platform has already done the job: the person steers and reviews. That part is ours to invent, the rest is not.
 3. **Then ask again, every time:** can it be simpler, clearer, cleaner, more modern, more agentic, more of a delight? A yes is work to do now, a "different, but not better" is none.
+
+### Look at your own work
+
+You can see. So nobody else is the first to see what you built: take the picture (`make look`, 20 seconds) or the real output, and judge it before you hand it over.
+
+1. **Look at it as the person would**: the usual state, nothing there yet, something wrong; dark, light, on a phone, in German. A guess from the code does not count as having looked.
+2. **Judge it hard, and in words**: what does one see first, and is it what they came for? What would the best product for this job do better? What could go without anybody missing it? Where does a line, a gap or a word sit wrong? Write down the three weakest points. Finding none means looking again, not that there are none.
+3. **Improve these three and look again.** Stop when what is left is taste or no longer worth the time: mostly after two or three rounds, for a small change after one. Going in circles is no quality.
+4. **Show it**: the pull request and the report carry the picture, before and after for a change. Whether it feels right is for the user to say, so they see it early.
 
 ### The main goal: it feels like a great person helping you
 
@@ -87,11 +108,9 @@ A message (an error, a warning, a notice, a success, an empty state, a wait, a m
 
 **Words that never reach a person outside Details:** format numbers, status codes, codes such as `conflict`, file, folder and resource names, field names, API operations, Go or upstream errors, "invalid", "failed to", "unexpected". They go into `raw`, one click deeper, for agents and IT. A chain of clauses with colons is not a sentence. No blame, no "oops", no exclamation marks.
 
-**It looks like our product, not like a framework.** Messages come from the console's one family: `Failure.svelte` for what did not work (the agent's face with the fitting mood, a headline to read at a glance, the way out as the main button, an agent who fixes it with the person right there) and `Notice.svelte` for a line of news (done, under way, good to know). Need more? Extend them. No yellow box with a warning triangle, no second message style beside it, no bare red line of text. Color says how serious it is and nothing else: most messages stay neutral.
-
 **Meaning lives in the API, not in the console** (E-519), because agents and people's own assistants read the same: `error`, `detail` and `next` carry the three answers, `code` is specific (`export-too-old`, not `conflict`), `next` names the `operation` that does the step. In Go it is one line: `errorf(status, "What happened | Why | What to do (operationId) | raw: technical text")`. `TestMessagesReadLikeAPerson` in `make check` refuses internal words and lets the number of old one-sentence texts only fall (E-730). A console that rewrites a bad message hides it from everyone else.
 
-**The test before you hand over:** cause each message you added or touched in `make console-mock`, look at it in both tones, and read it aloud as someone from HR on a busy day. Do they know what happened, why, and what to press? If they would call someone, it is not done.
+**The test before you hand over:** cause each message you added or touched, look at it in both tones, and read it aloud as someone from HR on a busy day. Do they know what happened, why, and what to press? If they would call someone, it is not done.
 
 No feature ships as a mechanism alone. Whatever a person meets (a console screen, an agent's answer, what their own assistant gets) is designed, built and finished together with the logic, in the same piece of work.
 
@@ -102,8 +121,7 @@ No feature ships as a mechanism alone. Whatever a person meets (a console screen
 - Wherever an agent speaks, the person can answer: its text sits in the task conversation with a reply box and answer blocks, never as read-only output.
 - An agent's answer shows what it understood, the causes it checked (confirmed and ruled out, with evidence), its plan, and a receipt that proves the result. Numbers come from the platform, never from the model.
 - A failure says what failed, why in plain words, and what to do next (try again, adjust, ask the agent), with the evidence one click deeper. Never a raw error alone, never only "I can't". How it reads and looks: "Every message is a moment of the product" above. The shape is E-519: the API answers `error`, `code`, `detail`, `next`, `evidence` and `raw`; the operator writes messages with `cell.Failure`, `cell.TimedOut` and `cell.Took` (never `5m0s`); the console shows them with `Failure.svelte`.
-- The visual system is in E-552 and the entries that amend it: alive, not calm (E-584: the map and the knowledge move, motion springs and answers the pointer, nothing linear; E-587: bars and lines are pictures of light); healthy states stay cool, orange and red only for something to do; everything stands still with motion off. Both tones, a phone at 390 px (E-592), keyboard and screen reader basics (`make a11y`, E-594).
-- Done means walked: go through each use case in `make console-mock` (`http://localhost:5210`) as the person would, in both tones and at a narrow width, and fix what is awkward before you hand over. This is design work, not testing, and no speed rule skips it. If the use is still awkward, the report says so instead of calling the feature done.
+- Done means walked: go through each use case in `make console-mock` (`http://localhost:5210`) as the person would, not only from picture to picture, and fix what is awkward before you hand over. This is design work, not testing, and no speed rule skips it. If the use is still awkward, the report says so instead of calling the feature done.
 
 ## Decide without asking
 
@@ -139,6 +157,7 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 | `docs/stories.md` | What the product promises its people, line by line; `make stories` proves it (E-1030) |
 | `docs/testing.md` | Which test belongs where, how to run it, the rules. Read it before you write a test |
 | `docs/ui-rules.md` | How to lay out a page and a form: eighteen rules with their evidence. Read it before you build or change a screen (E-1340) |
+| `docs/cli-rules.md`, `docs/api-rules.md` | How a command and an operation are designed. Read them before you add or change one (E-1900) |
 | `docs/architecture.md` | Components and how they fit |
 | `docs/app-manifest.md` | The app manifest format |
 | `docs/backlog.md` | Features to build, platform vs. office UI |
@@ -162,7 +181,7 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 
 ## Speed: minimal checks, straight to main
 
-- Run only `make check`: format, vet, lint, unit tests and build for the packages the change touched, never their dependents; it must finish within a few minutes. Run it once on the finished work and again only after a fix. No full suite before the merge: `main` runs it by itself after it (E-1440). Helpers when useful: `make test-pkg PKG=... RUN=...` (envtest), `make console-mock` (console look, `http://localhost:5210`).
+- Run only `make check`: format, vet, lint, unit tests and build for the packages the change touched, never their dependents; it must finish within a few minutes. Run it once on the finished work and again only after a fix. No full suite before the merge: `main` runs it by itself after it (E-1440). Helpers when useful: `make test-pkg PKG=... RUN=...` (envtest), `make look` (pictures of a page or a command), `make console-mock` (the console to click through, `http://localhost:5210`).
 - Changed what a person meets? `make check` names the stories that meet it and the command that walks them in a whole cell: run it before the merge, beside your other work (5 minutes, E-1650). It starts Docker by itself, in a cloud session too, where `docker info` finds none running. One that breaks on `main` keeps every deploy waiting. A new promise starts with a line in `docs/stories.md`.
 - When the work is done, commit, open the pull request and merge it into `main` yourself.
 - **`main` tests itself (E-1440):** after every merge the workflow `tests` runs everything a computer can run, each night `nightly` and the runs on real machines (`docs/testing.md`, "When what runs"). Nobody waits for it. Red on `main` comes before anything else: whoever merged repairs it or takes the merge back. Only a green `main` goes to the test cell, so whoever deploys looks first; what only a real machine shows turns up there.
@@ -213,7 +232,6 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 - Commits: Conventional Commits, small and on one topic.
 - Go: current stable version, `gofmt`, `go vet`, `golangci-lint` (all in `make check`).
 - Tests: unit tests next to the code, controllers with envtest, end to end against a local cell.
-- Every command a person can run (the installation, `cell-remove`, `cellctl`, what comes next) works for a person and for a script (E-1871). Each value is an option, a setting in a file or the environment. What has a sensible default is not asked for. What is required is asked for at a terminal; without one, or with `--no-input`, the command stops before it changes anything and names all that is missing, with the option and the key. It ends with 0, 1 (trying again can help) or 2 (something is missing or wrong), and with further codes only where its documentation names them. `--json` is for programs and AI agents: it asks nothing, stdout holds JSON and nothing else, stderr the rest. It is one document; only where the course itself counts (an installation, a log) one object per line, each with the whole state, the last one the result. A failure has `error`, `retry` and what the API gives with it (E-519). Secrets go only into the file, the environment or a hidden prompt, never into an option. Colors and movement only in a terminal, none with `NO_COLOR`.
 - The `Makefile` is the only entry point (`make help` lists the targets).
 - Times: the backend stores, computes and answers in UTC (RFC 3339; in text `cell.Stamp`, "2006-01-02 15:04 UTC"). Only where a person reads it does a time turn into theirs: the console into the browser's zone, mails and warning channels into the cell's zone with UTC beside it (E-426).
 - Never take versions or licenses from memory. When adding a building block, look up its current stable version and its license (guardrail 12), pin it and note both in `docs/decisions.md`. The research notes there show that several building blocks changed a lot recently.
