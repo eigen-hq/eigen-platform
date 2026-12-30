@@ -42,10 +42,21 @@ Before a merge runs only what takes a few minutes. The rest runs by itself, afte
 | Every night on `main`: `update-test`, `restore-test`, `outage-test`, `assistant-test` | an assistant works on its computer (`test/computer.sh`); a real machine: the last release takes `main`, a cell comes back from its backup, and lives through outages | 1 to 2 h | whoever deploys |
 | Every Saturday on `main`: `other-times` | the platform's tests and those of each of our products on the eight days ahead, each at another hour, and half a year on (`test/other-times.sh`, E-1449); by hand with `repo` and `times` | 1 h | whoever deploys |
 | Every Sunday on `main`: `catalog-test`, `first-test`, `footprint`, `lifecycle-test` | the catalog's apps keep what people put into them; the first customer gets from the command to their account (also on a pull request that changes what they meet); what a cell takes of a machine; a cell ends, comes back over its kept data and moves | 3 h | whoever deploys |
-| On the test cell | only what is marked *(real cell)*, and what of `test/e2e` skips on GitHub's machines (below) | | whoever deploys |
+| On a cell where people work, our own included | only what "Beside real people" below allows | | whoever deploys |
 | When it is about that | how well people solve their problems (`make problems`), how good the agents are (`make evals`), what the tests are worth (`make faults`) | | whoever asked |
 
 **What skips itself.** A test that needs something the computer does not have skips itself, and the run is green all the same. So whatever a Go test asks for (`STALWART_TEST_URL`) is set by the Makefile or a script in `test/`; `console/unit/runs.test.ts` fails where it is not. In `test/e2e` only the test cell shows these: `TestMachines` and `TestPlatformDatabaseFailover` (two machines), `TestMailboxes` and `TestOwnAssistant` (a public address, without which a cell has no mail server of its own), `TestAdaptedApp` (public certificates), `TestGuideAnswers`, `TestDeployCompose` and a part of `TestDeployPlacement` (an AI provider).
+
+### Beside real people
+
+Our own cell holds real mail, the website and its waiting list, and we test on it too (E-1840). So:
+
+- **May run there:** a deploy of `main`; the *(real cell)* lines, walked by hand with people and apps made for it; measuring that only reads; of `test/e2e` only `TestGuideAnswers`.
+- **Only on throwaway machines:** everything else of `test/e2e`, `test/outage.sh`, `test/restore.sh`, `test/lifecycle.sh`, `test/update.sh`. They bring apps back from old backups, delete apps by name with their data, switch the second factor off for everybody, put a made-up AI model first, or stop the machine.
+- **They refuse by themselves:** the scripts where a cell is or was (`test/throwaway.sh`); `test/e2e` on every cell whose domain can exist on the internet. Throwaway cells end in `.test`, `.example`, `.invalid` or `.localhost`, which never do. The list of what may run all the same is `besidePeople` in `test/e2e/held`: a test goes on it only when it changes nothing that is not its own.
+- **Not yet:** `TestMailboxes` and `TestOwnAssistant` need a public address, so only such a cell shows them. They go on the list once their people sign in without the cell's sign-in rule changing for everyone.
+- **Mail** goes only to the test's own people. Never many at once and never to strangers: it costs the address its good name.
+- **A new test takes away what it made**, also when it fails (`t.Cleanup`), and names it `e2e-…`.
 
 Only a `main` whose `tests` are green goes to the test cell. Every merge has a run of its own beside the others, so a red one keeps none waiting. Whoever deploys takes the newest green commit instead of waiting for a certain one: `gh api 'repos/eigen-hq/eigen-platform/actions/workflows/tests.yml/runs?branch=main&status=success&per_page=1' --jq '.workflow_runs[0].head_sha'`. Each of our products has a workflow `check` of its own: at every push and pull request its Go tests and pages in one job, its browser tests beside it, and on `main` a new version is released once both are green.
 

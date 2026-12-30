@@ -163,7 +163,7 @@
         {#if !small}<span><b>{c.w.title}</b>{#if (c.w.who?.length ?? 0) > 1}<em>{#each c.w.who!.slice(0, 5) as p, j (j)}<AppIcon title={p.title} mark={mark(p.logo)} size={16} />{/each}</em>{:else}<small>{c.w.sub}</small>{/if}</span>{/if}
       </button>
     {/each}
-    {#each plates as p, i (i)}{#if p}<div class="tag" class:warn={"warn" in p} class:beside={"beside" in p && p.beside} style:left="{p.x}px" style:top="{p.y}px"><b>{p.text}</b>{#if p.more}<small>{p.more}</small>{/if}</div>{/if}{/each}
+    {#each plates as p, i (i)}{#if p}<div class="tag" class:warn={"warn" in p} class:beside={"beside" in p && p.beside} style:left="{p.x}px" style:top="{p.y}px" style:max-width={"beside" in p && p.beside ? `${p.x - 8}px` : undefined}><b>{p.text}</b>{#if p.more}<small>{p.more}</small>{/if}</div>{/if}{/each}
     {#if under}
       <div class="tip" class:left={px > wide / 2} style:translate="{px}px {py}px">{@render end(under.ends[0])}<i></i>{@render end(under.ends[1])}{#if under.used}<b>{amount(under.used)}</b>{:else if under.ends.some((e) => down.has(e))}<b>down</b>{/if}</div>
     {/if}
@@ -288,6 +288,13 @@
     translate: -50% -100%;
   }
   .tag.beside {
+    flex-wrap: wrap;
+    gap: 0 7px;
+    height: auto;
+    min-height: 32px;
+    padding: 5px 12px;
+    border-radius: 16px;
+    white-space: normal;
     translate: -100% -50%;
   }
   .tag.warn small {

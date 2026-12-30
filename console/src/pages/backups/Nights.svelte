@@ -61,9 +61,8 @@
   {#if l && scene}
     <Strands {strands} width={wide} />
     <Diorama label="{plural(kept.length, 'app')} in this copy: {kept.map((a) => a.title).join(', ')}{out.length ? `. Not in it: ${out.map((a) => a.title).join(', ')}` : ''}" high={l.high - NAME} data={scene} kind="copies" {tops} firm lift={8} bind:hot onpick={(k) => kept.some((a) => a.name === k) && onapp?.(k)} />
-    <!-- A short way for the pointer; the arrows above are for everyone. -->
     {#each lying as n, i (n.at)}
-      <span role="presentation" class="day" class:now={from + i === pick} class:warn={n.state === "part" || n.state === "miss"} style={px(on(l, l.x + l.a / 2, i * l.step + l.thick / 2, l.z + l.b / 2))} onclick={() => (pick = from + i)}>{day(n.at)}</span>
+      <span class="day" class:now={from + i === pick} class:warn={n.state === "part" || n.state === "miss"} style={px(on(l, l.x + l.a / 2, i * l.step + l.thick / 2, l.z + l.b / 2))} aria-hidden="true">{day(n.at)}</span>
     {/each}
     {#each places as p, i (p.key)}
       {@const at = l.places[i]!}
@@ -122,7 +121,6 @@
     position: relative;
     margin-top: var(--s3);
   }
-  .day,
   .sp,
   .plus {
     position: absolute;
@@ -135,15 +133,14 @@
     cursor: pointer;
   }
   .day {
+    position: absolute;
+    pointer-events: none;
     translate: 10px -50%;
     font-size: var(--t-cap);
     line-height: 1.2;
     color: var(--t2);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
-  }
-  .day:hover {
-    color: var(--link);
   }
   .day.now {
     color: var(--ink);

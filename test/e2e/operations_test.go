@@ -23,6 +23,7 @@ import (
 // kubectl runs the pinned kubectl against the local cell.
 func kubectl(t *testing.T, args ...string) string {
 	t.Helper()
+	throwaway(t)
 	cmd := exec.Command(filepath.Join(repoRoot(), "bin", "kubectl"), args...)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
