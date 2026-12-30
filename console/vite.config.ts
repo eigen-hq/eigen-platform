@@ -65,7 +65,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   worker: { format: "es" },
-  // Bundled ahead, the shared parts would keep their English words.
-  ...(lang === "en" ? {} : { optimizeDeps: { exclude: ["@cell/ui"] } }),
+  // Bundled ahead, the shared parts would keep their English words. And what only the painter's worker brings in is not found at the start; found later, every open page loads anew.
+  optimizeDeps: { include: ["three", "three/addons/environments/RoomEnvironment.js"], ...(lang === "en" ? {} : { exclude: ["@cell/ui"] }) },
   cacheDir: `node_modules/.vite${lang === "en" ? "" : `-${lang}`}`,
 }));
