@@ -13,7 +13,7 @@
 
 {#snippet way()}<span class="way" aria-hidden="true"><Thread /><i><Icon name="lock" size={14} /></i></span>{/snippet}
 <div class="kept">
-  <span class="end"><i><Icon name="team" size={20} /></i><b>People</b></span>
+  <span class="end"><i><Icon name="team" size={20} /></i><b>Your team</b></span>
   {@render way()}
   <span class="end"><span class="cell" aria-hidden="true">{#each apps as a, i (i)}<span><AppIcon title={a.title} mark={a.mark} size={24} /></span>{/each}</span><b>Your apps</b></span>
   {@render way()}

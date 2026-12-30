@@ -143,7 +143,7 @@ As long as the computer belongs to the company
   Solange der Computer zur Firma gehört
 
 Every change can be traced
-  Jede Änderung ist nachvollziehbar
+  Änderungen nachvollziehbar
 
 Every access is recorded
   Jeder Zugriff wird aufgezeichnet

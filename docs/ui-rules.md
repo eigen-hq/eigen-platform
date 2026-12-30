@@ -66,6 +66,13 @@ Every area of the console is laid out the same (E-1610), so people know where to
 - Each part opens its details.
 - Where it gets too much to take in, leave out or put together, but never so far that a part is no longer something people know.
 
+**A window says it at a glance** (E-1833). Someone in a hurry knows in seconds what it is about and what to press. `Glance` lays it out:
+
+- A picture of the thing itself, where one explains something. Then one or two short sentences.
+- One main button: what we recommend, never "Open". What is risky or rare stands in Details.
+- Lines with a name and how it stands (`Opens`), each opens in place. What is fine is a tick with its name, not a paragraph.
+- Everything else is behind "Details". Aim for 80 words before anyone presses, and no paragraph over 25.
+
 **On a phone** (E-1613) the same frame is an app of its own. Whoever works there wants the most important things and large buttons:
 
 - One sentence, the round signs (`AskBand` with `deeds`), one decision or recommendation at a time, one picture. The agent is the face in the middle of the bar.
