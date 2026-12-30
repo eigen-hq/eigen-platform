@@ -25,6 +25,12 @@ Web search
 Other parts of the cell
   Andere Teile der Plattform
 
+used by everyone
+  genutzt von allen
+
+used by ${e.who.join(", ")}
+  genutzt von ${e.who.join(", ")}
+
 region ${e.region}
   Region ${e.region}
 
@@ -33,9 +39,6 @@ of ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}
 
 let in by ${e.who.join(", ")}
   erlaubt von ${e.who.join(", ")}
-
-used by ${e.who.join(", ")}
-  genutzt von ${e.who.join(", ")}
 
 until ${new Date(e.until).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
   bis ${new Date(e.until).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })} Uhr
@@ -162,6 +165,9 @@ Databases and logins ›
 
 encrypted
   verschlüsselt
+
+no address of its own
+  keine eigene Adresse
 
 who gets in and what leaves
   den Netzwerkverkehr

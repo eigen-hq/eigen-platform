@@ -118,7 +118,7 @@
     const brief = (s: string) => s.split(/(?<=[.!?])\s/)[0]!.replace(/\.$/, "");
     const rest = (n: number) => (n > 1 ? `, and ${plural(n - 1, "more thing", "more things")}` : "");
     const resting = paused.length ? ` ${and(paused.map((p) => cap(p.a.name)))} ${paused.length === 1 ? "is" : "are"} paused.` : "";
-    if (waiting.length) return { title: waiting.length === 1 ? "An agent waits for you." : `${Word(waiting.length)} things wait for you.`, sub: `${brief(line(waiting[0]!, title(waiting[0]!.app)))}${rest(waiting.length)}.`, dot: "wait" as const };
+    if (waiting.length) return { title: waiting.length === 1 ? "An agent waits for you." : `${Word(waiting.length)} things wait for you.`, sub: "", dot: "wait" as const };
     if (!ask.brain && !ask.duty) return { title: "Your team waits for an AI.", sub: "It starts as soon as you connect one.", dot: "warn" as const };
     if (working[0]?.waits) return { title: teamWaits(working[0]), sub: `It goes on by itself where it was: ${brief(line(working[0], title(working[0].app)))}${rest(working.length)}.` };
     if (working.length) return { title: working.length === 1 ? `${cap(agentName(working[0]!) ?? "An agent")} is at work.` : "Your team is at work.", sub: `${brief(line(working[0]!, title(working[0]!.app)))}${rest(working.length)}.`, acting: true };
@@ -284,7 +284,7 @@
         <Need more={allWaiting ? 0 : Math.max(0, waiting.length - 5)} onall={() => (allWaiting = true)}>
           <div class="asks">
           {#each (allWaiting ? waiting : waiting.slice(0, 5)) as x (x.name)}
-            <Row title={line(x, title(x.app))} note={plain(x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? x.result).split('\n')[0]} href="/agents/{encodeURIComponent(x.name)}">
+            <Row title={line(x, title(x.app))} href="/agents/{encodeURIComponent(x.name)}">
               {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} size={32} />{:else}<Mascot mood="ask" size={28} />{/if}{/snippet}
               {#snippet trail()}<time class="asks">{x.phase === "WaitingForInput" ? "Asks you" : "Action required"}</time>{/snippet}
             </Row>
@@ -309,7 +309,7 @@
     <h2 class="vh">Your team</h2>
     <div class="dwrap tm" class:two={team.length === 2 || team.length === 4} class:one={team.length === 1}>
       {#each team as c (c.a.name)}
-        <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} top={Math.max(...team.flatMap((x) => x.week.map((d) => d.done + d.bad)))} pair={team.some((x) => x.asks.length && x.now.length)} {title} logo={appMark} onopen={() => (editing = c.a.name)} />
+        <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} top={Math.max(...team.flatMap((x) => x.week.map((d) => d.done + d.bad)))} {title} logo={appMark} onopen={() => (editing = c.a.name)} />
       {/each}
     </div>
   </Front>

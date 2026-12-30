@@ -82,56 +82,41 @@ Leads to ${p.service}
 Leads into ${title}
   Führt in ${title}
 
-${plural(waits, "name waits", "names wait")} for you
-  ${plural(waits, "Adresse wartet", "Adressen warten")} auf dich
-
-Every name works
-  Alle Adressen funktionieren
-
-${plural(names.length + 1, "name")}, ${count("live") + 1} live
-  ${plural(names.length + 1, "Adresse|Adressen")}, ${count("live") + 1} erreichbar
-
-Your own domain is one step away
-  Deine eigene Domain ist nur einen Schritt entfernt
+Have it fixed
+  Beheben lassen
 
 Open
   Öffnen
 
-Its names
-  Adressen der App
-
-Main address
-  Hauptadresse
-
-Leads to ${hostAddr(n.host)}
-  Führt zu ${hostAddr(n.host)}
-
-Forwards to ${addr}
-  Leitet weiter zu ${addr}
-
 How far {n.name} is
   Wie weit {n.name} ist
 
-Set {records.length > 1 ? "these records" : "this record"} at your domain provider. I go on by myself.
-  Trage das bei deinem Domain-Anbieter ein. Danach mache ich von selbst weiter.
+The main address.
+  Die Hauptadresse.
 
-DNS answers {st?.answers?.length ? st.answers.join(", ") : "nothing yet"}.{st?.message ? ` ${st.message}.` : ""}
-  {st?.answers?.length ? `Im DNS steht gerade: ${st.answers.join(", ")}.` : "Im DNS steht noch nichts."}{st?.message ? ` ${st.message}.` : ""}
+Leads to ${hostAddr(n.host)}.
+  Führt zu ${hostAddr(n.host)}.
 
-DNS points ${n.name} at the cell. Its certificate comes in about a minute.
-  ${n.name} führt schon hierher. Das Zertifikat kommt in etwa einer Minute.
-
-The certificate authority says
-  Meldung der Zertifizierungsstelle
-
-{n.main ? `Links, sign-ins and ${title}'s own settings use ${n.name}.` : n.host ? `Leads to ${hostAddr(n.host)} under its own name.` : `Forwards people to ${addr}, path and query kept.`} Keep the DNS {records.length > 1 ? "records" : "record"} set.
-  {n.main ? `Links, Anmeldungen und die Einstellungen von ${title} nutzen ${n.name}.` : n.host ? `Führt zu ${hostAddr(n.host)} und behält den eigenen Namen.` : `Leitet alle zu ${addr} weiter, der Rest der Adresse bleibt gleich.`} Lass {records.length > 1 ? "die DNS-Einträge" : "den DNS-Eintrag"} bestehen.
+Forwards people to ${addr}.
+  Leitet zu ${addr} weiter.
 
 It leads to ${hostAddr(n.host)} once ${title}'s setup is done.
   Führt zu ${hostAddr(n.host)}, sobald die Einrichtung von ${title} fertig ist.
 
-The cell takes ${n.name} up within a minute.
-  Die Plattform übernimmt ${n.name} innerhalb einer Minute.
+It is taken up within a minute.
+  Sie ist in einer Minute eingetragen.
+
+Its certificate comes in about a minute.
+  Das Zertifikat kommt in etwa einer Minute.
+
+It opens by itself once the record is set.
+  Sie öffnet sich von selbst, sobald der Eintrag gesetzt ist.
+
+I keep trying by myself.
+  Ich versuche es von selbst weiter.
+
+This name cannot work here.
+  Dieser Name kann hier nicht funktionieren.
 
 Yes, remove it
   Ja, entfernen
@@ -142,29 +127,23 @@ Links to it break.{n.main ? ` ${title} goes back to ${cellHost}.` : ""}
 Make it the main address
   Zur Hauptadresse machen
 
-Main address until ${main} is live
-  Hauptadresse, bis ${main} erreichbar ist
+DNS answers
+  DNS antwortet
 
-Always works, whatever happens to your domain
-  Geht immer, egal was mit deiner Domain passiert
+nothing yet
+  noch nichts
 
-Make it the main address ›
-  Zur Hauptadresse machen ›
+What it says
+  Was im Log steht
 
-[state] Live
-  Erreichbar
+The certificate authority says
+  Meldung der Zertifizierungsstelle
 
-Its {h.name}
-  Weitere Adresse: {h.name}
+Always works, whatever happens to your domain.
+  Funktioniert immer, auch wenn mit deiner Domain etwas ist.
 
 A change of its names is on its way.
   Eine Änderung der Adressen ist unterwegs.
-
-Add a domain
-  Domain hinzufügen
-
-Use your own domain
-  Eigene Domain verwenden
 
 More domains of your own
   Weitere eigene Domains
@@ -193,9 +172,6 @@ changing the names of {title}
 Add ${typed.length} domains
   ${typed.length} Domains hinzufügen
 
-On people's devices
-  Auf Computer und Handy
-
 {platforms[d.platform][1]} · from {site(d.url)}
   {platforms[d.platform][1]} · von {site(d.url)}
 
@@ -210,9 +186,6 @@ Sign-in address
 
 ${c.name}, client ID
   ${c.name}, Client-ID
-
-Ports besides the web
-  Weitere Ports
 
 , ${r.targetPort} inside
   , innen ${r.targetPort}
@@ -285,3 +258,42 @@ This {drafted}{portAddress ? ` on ${addr}` : ""}. It applies once you save it.
 
 changing the ports of {title}
   das Ändern der Ports von {title}
+
+Programs reach ${title} by its ports.
+  Programme erreichen ${title} über Ports.
+
+Only other apps reach ${title}.
+  Nur andere Apps erreichen ${title}.
+
+${due.name} waits for its record at your domain provider.
+  ${due.name} wartet auf den Eintrag bei deinem Domain-Anbieter.
+
+${due.name} gets no certificate yet.
+  ${due.name} bekommt noch kein Zertifikat.
+
+${due.name} cannot work here.
+  ${due.name} kann hier nicht funktionieren.
+
+People open ${title} at ${addr}.
+  ${title} öffnet ihr unter ${addr}.
+
+Main address
+  Hauptadresse
+
+[is] Live
+  Erreichbar
+
+Add a domain
+  Domain hinzufügen
+
+Use your own domain
+  Eigene Domain verwenden
+
+On people's devices
+  Auf Computer und Handy
+
+Ports besides the web
+  Weitere Ports
+
+none open
+  keine offen

@@ -1,5 +1,5 @@
-Waits for a colleague
-  Wartet auf einen anderen Agenten
+Waits for another
+  Wartet auf einen anderen
 
 About to start
   Startet gleich
@@ -18,9 +18,6 @@ this week{#if bad}<em>{bad} not finished</em>{/if}
 
 {bad} not finished
   {bad} nicht fertig geworden
-
-No new work
-  Keine neuen Aufgaben
 
 {cap(a.name)}'s week: {plural(done, 'task')} done{bad ? `, ${bad} not finished` : ''}
   Die Woche von {cap(a.name)}: {plural(done, 'Aufgabe|Aufgaben')} erledigt{bad ? `, ${bad} nicht fertig geworden` : ''}

@@ -13,6 +13,8 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Ok from "../../ds/page/Ok.svelte";
+  import Glance from "../../ds/page/Glance.svelte";
+  import Opens from "../../ds/page/Opens.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";
   import DayMark from "../../ds/viz/DayMark.svelte";
@@ -76,14 +78,14 @@
 
   // Back up several apps at once (E-401): every app by default.
   const backable = $derived(apps.filter(backedUp));
-  let choosing = $state(false);
   let chosen = $state<string[]>([]);
   let started = $state<S["BackupBatch"] | null>(null);
   const pick = (name: string) => (chosen = chosen.includes(name) ? chosen.filter((x) => x !== name) : [...chosen, name]);
-  const startBatch = () =>
+  const startBatch = (names: string[]) =>
     act("batch", async () => {
-      started = must(await api.POST("/v0/backups", { body: chosen.length === backable.length ? {} : { apps: chosen } }));
-      choosing = false;
+      started = must(await api.POST("/v0/backups", { body: names.length === backable.length ? {} : { apps: names } }));
+      chosen = [];
+      open = "";
     });
   const again = (app: string) =>
     act(`again:${app}`, async () => {
@@ -129,6 +131,8 @@
   const DAY = { ok: "ok", part: "part", warn: "miss", wait: "none", none: "none" } as const;
   // A new app only waits for its first one: nothing to look at.
   const without = $derived((gaps ?? []).filter((g) => g.state !== "new"));
+  // What a press here can back up right away.
+  const missing = $derived(without.filter((g) => !g.running && backable.some((a) => a.name === g.app)));
   const gapTag = { none: "No copy", failed: "Failed", late: "Late", incomplete: "Incomplete", new: "New" } as const;
   const markOf = (b?: Backup): keyof typeof marks => (!b ? "none" : running(b) ? "wait" : b.phase === "Failed" ? "warn" : incomplete(b) ? "part" : "ok");
   const perApp = $derived(
@@ -139,6 +143,8 @@
         return { app: a, count: own.length, ended: own.find((b) => !running(b)), copy: own.find((b) => b.phase === "Completed"), days: lastDays(own, at, 14).map((d) => ({ day: d.day, mark: markOf(d.items[0]) })) };
       }),
   );
+  let open = $state("");
+  const failedNow = $derived(batchFresh ? tally("bad") : 0);
   let allApps = $state(false);
 
   // Backups kept beyond the retention (E-403).
@@ -160,8 +166,7 @@
 {#snippet appLead(name: string, size = 32)}<AppIcon title={title(name)} mark={logo(name)} {size} />{/snippet}
 {#snippet failure(key: string)}{#if tried[key]}<div class="tf"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
 
-<section class="blk">
-  <h3 class="cap2">How long they stay</h3>
+{#snippet stay()}
   {#if settings}
     <Row icon="backup" title={`${settings.retentionDays} days`} note={`and each app's newest ${plural(settings.keepCopies, "backup")} however old`}>
       {#snippet trail()}{#if admin && !editing}<button class="b" onclick={edit}>Change</button>{/if}{/snippet}
@@ -182,33 +187,33 @@
   {:else}
     <p class="hint">I could not read this just now.</p>
   {/if}
-</section>
+{/snippet}
 
-{#if admin && configured && backable.length}
-  <section class="blk">
-    <h3 class="cap2">Back up now</h3>
-    <Row icon="backup" title={choosing ? `${plural(chosen.length, "app")} picked` : "Every app"} note={choosing ? "The apps keep running." : undefined}>
-      {#snippet trail()}{#if !choosing}<button class="b" onclick={() => ((chosen = backable.map((a) => a.name)), (choosing = true))}>Back up now</button>{/if}{/snippet}
-    </Row>
-    {#if choosing}
-      <div class="chips" role="group" aria-label="Which apps">
-        {#each backable as a, i (i)}
-          <button type="button" class:on={chosen.includes(a.name)} aria-pressed={chosen.includes(a.name)} onclick={() => pick(a.name)}>{@render appLead(a.name, 20)}{a.title || a.name}</button>
-        {/each}
-      </div>
-      <div class="pact">
-        <button class="b p" disabled={doing === "batch" || !chosen.length} onclick={startBatch}>{chosen.length === backable.length ? "Back up every app" : `Back up ${plural(chosen.length, "app")}`}</button>
-        <button class="b" onclick={() => (chosen = chosen.length === backable.length ? [] : backable.map((a) => a.name))}>{chosen.length === backable.length ? "None" : "All"}</button>
-        <button class="b" onclick={() => (choosing = false)}>Cancel</button>
-      </div>
-    {/if}
-    {@render failure("batch")}
-    {#if batchName && batchFresh}
-      {@const live = tally("live")}
-      {@const bad = tally("bad")}
+{#snippet go()}
+  {#if missing.length}<button class="b p" disabled={doing === "batch"} onclick={() => startBatch(missing.map((g) => g.app))}>{missing.length === 1 ? `Back up ${title(missing[0]!.app)} now` : `Back up these ${missing.length} now`}</button>{/if}
+  <button class="b" disabled={doing === "batch"} onclick={() => startBatch(backable.map((a) => a.name))}>Back up every app</button>
+{/snippet}
+
+{#snippet now()}
+  <div class="chips" role="group" aria-label="Which apps">
+    {#each backable as a, i (i)}
+      <button type="button" class:on={chosen.includes(a.name)} aria-pressed={chosen.includes(a.name)} onclick={() => pick(a.name)}>{@render appLead(a.name, 20)}{a.title || a.name}</button>
+    {/each}
+  </div>
+  <div class="pact"><button class="b p" disabled={doing === "batch" || !chosen.length} onclick={() => startBatch(chosen)}>{chosen.length ? `Back up ${plural(chosen.length, "app")}` : "Pick an app"}</button></div>
+{/snippet}
+
+{#snippet ran()}
+  {#if admin && batchName && batchFresh}
+    {@const live = tally("live")}
+    {@const bad = tally("bad")}
       <Notice kind={live ? "wait" : bad ? "care" : "done"}>
         {live ? `Backing up ${plural(batchRows.length, "app")}: ${tally("ok")} done` : bad ? `${bad} of ${batchRows.length} backups failed` : `${plural(batchRows.length, "app")} backed up`}, started {ago(batchRows[0]!.createdAt)}.
       </Notice>
+  {/if}
+{/snippet}
+
+{#snippet stuck()}
       {#each batchRows.filter((b) => b.phase === "Failed") as b (b.name)}
         <Row title={title(b.app)} note={plainOf(b.message) || "failed"}>
           {#snippet lead()}{@render appLead(b.app)}{/snippet}
@@ -226,25 +231,18 @@
           {#snippet lead()}{@render appLead(k.app)}{/snippet}
         </Row>
       {/each}
-    {/if}
-  </section>
-{/if}
+{/snippet}
 
-{#if without.length}
-  <section class="blk">
-    <h3 class="cap2">Without a working backup</h3>
+{#snippet none()}
     {#each without as g (g.app)}
       <Row title={title(g.app)} note={gapLine(g)} href={`/apps/${encodeURIComponent(g.app)}`}>
         {#snippet lead()}{@render appLead(g.app)}{/snippet}
         {#snippet trail()}{#if g.running}<span class="cflag warn"><i></i>Backing up</span>{:else}<span class="bad"><Icon name="warn" size={14} />{gapTag[g.state]}</span>{/if}{/snippet}
       </Row>
     {/each}
-  </section>
-{/if}
+  {/snippet}
 
-{#if mail || mailFailed}
-  <section class="blk">
-    <h3 class="cap2">Mailboxes</h3>
+{#snippet boxes()}
     {#if mailFailed}<Failure error={mailFailed} doing="loading the mail backup" onretry={loadMail} />{/if}
     {#if mail}
       <Row icon="mail" title={mail.at ? `Backed up ${ago(mail.at)}` : "Not backed up yet"} note={mail.error && mail.at === mail.tried ? plainOf(mail.error) : mail.error && mail.tried ? `The last upload failed ${ago(mail.tried)}: ${plainOf(mail.error)}` : mail.copies.length ? `${plural(mail.copies.length, "copy", "copies")}, the oldest from ${taken(mail.copies.at(-1)!.taken)}` : "The first copy goes up the night after the mail server started."}>
@@ -263,11 +261,9 @@
         {@render failure("mail")}
       {/if}
     {/if}
-  </section>
-{/if}
+  {/snippet}
 
-<section class="blk">
-  <h3 class="cap2">By app, the last 14 days</h3>
+{#snippet byApp()}
   {#each allApps ? perApp : perApp.slice(0, 8) as p (p.app.name)}
     {@const rt = p.app.restoreTest}
     <Row
@@ -285,11 +281,9 @@
     </Row>
   {/each}
   {#if perApp.length > 8}<p class="more"><button class="lk" onclick={() => (allApps = !allApps)}>{allApps ? "Fewer" : `All ${perApp.length} apps`} ›</button></p>{/if}
-</section>
+{/snippet}
 
-{#if kept.length}
-  <section class="blk">
-    <h3 class="cap2">Kept beyond the retention</h3>
+{#snippet keeps()}
     {#each kept as b (b.name)}
       <Row title={`${title(b.app)}, ${at(b).slice(0, 10)}`} note={keepNote(b)}>
         {#snippet lead()}{@render appLead(b.app)}{/snippet}
@@ -297,16 +291,14 @@
       </Row>
       {@render failure(`keep:${b.name}`)}
     {/each}
-  </section>
-{/if}
+  {/snippet}
 
-<section class="blk">
-  <h3 class="cap2">History{backups.length > HISTORY ? `, the newest ${HISTORY} of ${backups.length}` : ""}</h3>
+{#snippet days_()}
   {#each history as g (g.key)}
     {@const bad = g.items.filter((b) => b.phase === "Failed").length}
     {@const live = g.items.filter(running).length}
     {@const part = g.items.filter(incomplete).length}
-    <details open={bad + live > 0}>
+    <details>
       <summary class="prow">
         <span class="mt neu"><Icon name="backup" /></span>
         <span class="nm">{g.day}<small>{[`${g.items.length - bad - live - part} backed up`, live && `${live} running`, part && `${part} without keys`, bad && `${bad} failed`].filter(Boolean).join(" · ")}</small></span>
@@ -328,23 +320,27 @@
   {:else}
     <p class="hint">No backup ran yet.</p>
   {/each}
-</section>
+{/snippet}
+
+<Glance says={without.length ? `${without.length === 1 ? `${title(without[0]!.app)} has` : `${without.length} apps have`} no working backup.` : "Every app has a working backup."} acts={admin && configured && backable.length ? go : undefined}>
+  {@render failure("batch")}
+  {@render ran()}
+  <Opens
+    bind:open
+    lines={[
+      admin && batchFresh && batchRows.some((b) => b.phase === "Failed" || held(b)) && { key: "stuck", icon: "warn", name: "What did not work", is: failedNow ? plural(failedNow, "backup") : "waiting", tone: "warn", body: stuck },
+      without.length > 0 && { key: "none", icon: "warn", name: "Without a working backup", is: plural(without.length, "app"), tone: "warn", body: none },
+      { key: "byApp", icon: "apps", name: "By app, the last 14 days", is: plural(perApp.length, "app"), body: byApp },
+      { key: "days", icon: "calendar", name: "Day by day", is: history.length ? plural(history.length, "day") : "none yet", body: days_ },
+      admin && configured && backable.length > 0 && { key: "now", icon: "backup", name: "Back up some apps", is: "you pick them", body: now },
+      (!!mail || !!mailFailed) && { key: "boxes", icon: "mail", name: "Mailboxes", is: mailFailed ? "not read" : mail?.at ? ago(mail.at) : "none yet", tone: mail && !mailOk && mail.at ? "warn" : undefined, body: boxes },
+      { key: "stay", icon: "clock", name: "How long they stay", is: settings ? plural(settings.retentionDays, "day") : "not known", body: stay },
+      kept.length > 0 && { key: "keeps", icon: "lock", name: "Kept beyond the retention", is: plural(kept.length, "backup"), body: keeps },
+    ]}
+  />
+</Glance>
 
 <style>
-  .blk {
-    padding: 12px 16px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-  }
-  .blk + .blk {
-    margin-top: 8px;
-  }
-  h3.cap2 {
-    margin: 0 0 2px;
-    font-size: var(--t-sm);
-    font-weight: 600;
-    color: var(--ink);
-  }
   .hint,
   .more {
     margin: 4px 0;
@@ -386,7 +382,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin: 4px 0 8px 44px;
+    margin: 4px 0 8px;
   }
   .chips button {
     display: inline-flex;

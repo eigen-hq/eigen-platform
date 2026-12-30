@@ -282,7 +282,7 @@
 {/if}
 
 {#if m && d}
-  {#key m.name}<MachineSheet {m} nodes={d.nodes} apps={d.apps} cap={d.cap} health={d.health} usage={d.usage.get(m.name)} {admin} onload={() => load()} booked={booked?.machines.find((x) => x.name === m.name && x.state !== "left")} {plan} onclose={() => show()} />{/key}
+  {#key m.name}<MachineSheet {m} nodes={d.nodes} apps={d.apps} cap={d.cap} health={d.health} usage={d.usage.get(m.name)} {admin} onload={() => load()} booked={booked?.machines.find((x) => x.name === m.name && x.state !== "left")} {plan} onease={easing} onclose={() => show()} />{/key}
 {/if}
 {#if booking && plan}<BookMachine {plan} {booked} failed={bookingFailed} onclose={() => (booking = false)} onshow={(n) => ((booking = false), show(n))} />{/if}
 {#if budgeting && plan}<BudgetSheet {plan} {booked} onclose={() => (budgeting = false)} onchange={look} />{/if}

@@ -4,14 +4,23 @@ I move everything off ${machineName(m.name)} first.
 Its apps start on the other machines now.
   Seine Apps starten jetzt auf den anderen Servern.
 
-Declared gone.
-  Als verloren gemeldet.
+Declared gone. Its apps run on the other machines.
+  Als weg gemeldet. Seine Apps laufen auf den anderen Servern.
 
-It is being emptied.
-  Er wird gerade geleert.
+It is being emptied${m.leaving.data ? `, ${big(m.leaving.data)} still to move` : ""}.
+  Wird gerade geleert${m.leaving.data ? `, ${big(m.leaving.data)} fehlen noch` : ""}.
 
-It stopped answering ${ago(m.since)}.
-  Er antwortet nicht mehr, zuletzt ${ago(m.since)}.
+It stopped answering ${ago(m.since)}. ${booked && plan ? `A restart at ${plan.name} often brings it back.` : "A restart on your provider's page often brings it back."}
+  Antwortet nicht mehr, zuletzt ${ago(m.since)}. ${booked && plan ? `Ein Neustart bei ${plan.name} hilft oft.` : "Ein Neustart auf der Seite deines Anbieters hilft oft."}
+
+Its disk is almost full.
+  Die Platte ist fast voll.
+
+Its memory is almost full.
+  Der Arbeitsspeicher ist fast voll.
+
+An update waits for a restart.
+  Ein Update wartet auf einen Neustart.
 
 Running since ${ago(m.since)}, without a break.
   Läuft ohne Unterbrechung, gestartet ${ago(m.since).replace(/^(?=\d)/, "am ")}.
@@ -25,17 +34,50 @@ ${big(m.memoryUsed)} of ${big(m.memory)}
 ${big(m.diskUsed)} of ${big(m.disk)}
   ${big(m.diskUsed)} von ${big(m.disk)}
 
-Look at it first
-  Sieh zuerst nach
+[$derived] Address
+  Adresse
 
-Restart it at ${plan?.name ?? "your host"}. That often restores it within minutes, and nothing has to move.
-  Starte ihn bei ${plan?.name ?? "deinem Hosting"} neu. Oft ist er dann in ein paar Minuten wieder da, und nichts muss umziehen.
+Kubernetes
+  =
 
-Is it turned on and online? If you rent it, restart it on your provider's page. That often restores it within minutes, and nothing has to move.
-  Ist er eingeschaltet und am Netz? Hast du ihn gemietet, starte ihn auf der Seite des Anbieters neu. Oft ist er dann in ein paar Minuten wieder da, und nichts muss umziehen.
+Architecture
+  Architektur
 
-A check failed
-  Eine Prüfung hat ein Problem gefunden
+Joined
+  Dabei seit
+
+Booked by
+  Gebucht von
+
+the platform, within the budget
+  der Plattform, innerhalb des Budgets
+
+Costs
+  Kosten
+
+${money(booked.price, booked.currency)} a month
+  ${money(booked.price, booked.currency)} im Monat
+
+End now
+  Jetzt beenden
+
+One hour more
+  Eine Stunde länger
+
+See what helps
+  Ansehen, was hilft
+
+Free up memory
+  Arbeitsspeicher freimachen
+
+Pause alarms for the restart
+  Für den Neustart Alarme pausieren
+
+${machineName(m.name)}: ${what(waits)}. Find out why and fix it.
+  ${machineName(m.name)}: ${what(waits)}. Finde heraus, warum, und behebe es.
+
+Have it fixed
+  Beheben lassen
 
 What to show
   Was angezeigt wird
@@ -46,35 +88,14 @@ Cores in use
 Memory in use
   Belegter Arbeitsspeicher
 
-Runs
-  Darauf läuft
-
-Runs no app
-  Darauf läuft keine App
-
 The calls of {m.calls.map(title).join(", ")} run through it.
   Die Anrufe von {m.calls.map(title).join(", ").replace(/, ([^,]*)$/, " und $1")} laufen über diesen Server.
-
-Planned work
-  Geplante Arbeiten
-
-Until {clock24(m.planned.until!)}
-  Bis {clock24(m.planned.until!)} Uhr
 
 No alarm meanwhile.
   In dieser Zeit gibt es keinen Alarm.
 
-One hour more
-  Eine Stunde länger
-
-End now
-  Jetzt beenden
-
 Start
   Starten
-
-Where it stands
-  Wo er steht
 
 A site, such as Germany or Office Berlin
   Ein Standort, etwa Deutschland oder Büro Berlin
@@ -82,17 +103,14 @@ A site, such as Germany or Office Berlin
 Site
   Standort
 
-Not for sensitive data
-  Nicht für sensible Daten
+Its apps start on the other machines. Data that lived only on it comes back from each app's newest backup; what no backup holds starts empty.
+  Seine Apps starten auf den anderen Servern. Daten, die nur auf ihm lagen, kommen aus dem neuesten Backup jeder App zurück. Was in keinem Backup steckt, fängt leer an.
 
-Let it go
-  Server herausnehmen
+Declare gone again
+  Erneut melden
 
-Being emptied
-  Wird geleert
-
-Started ${ago(m.leaving.since)} by ${byWhom(m.leaving.by)}${m.leaving.data ? `; ${big(m.leaving.data)} still to move` : ""}.
-  Gestartet von ${byWhom(m.leaving.by)} (${ago(m.leaving.since)})${m.leaving.data ? `, ${big(m.leaving.data)} müssen noch umziehen` : ""}.
+It is gone for good
+  Er ist endgültig weg
 
 It cannot go yet
   Er kann noch nicht weg
@@ -118,56 +136,38 @@ Note
 Empty it and let it go
   Leeren und herausnehmen
 
-See what happens
-  Ansehen, was passiert
+Looking at what would move.
+  Ich sehe nach, was umzieht.
 
-Its apps start on the other machines. Data that lived only on it comes back from each app's newest backup; what no backup holds starts empty.
-  Seine Apps starten auf den anderen Servern. Daten, die nur auf ihm lagen, kommen aus dem neuesten Backup jeder App zurück. Was in keinem Backup steckt, fängt leer an.
+Runs
+  Darauf läuft
 
-It is gone for good
-  Er ist endgültig weg
+no app
+  keine App
 
-Declared gone
-  Als verloren gemeldet
+Planned work
+  Geplante Arbeiten
 
-Its apps run on the other machines; if it comes back it takes work again. If moving an app failed, declare it again.
-  Seine Apps laufen auf den anderen Servern. Kommt er zurück, übernimmt er wieder Arbeit. Ist eine App nicht umgezogen, gib ihn erneut auf.
+none planned
+  keine geplant
 
-Declare gone again
-  Erneut melden
+Where it stands
+  Wo er steht
+
+no site named
+  kein Standort genannt
+
+, trusted with sensitive data
+  , für sensible Daten freigegeben
+
+Let it go
+  Server herausnehmen
 
 Gone for good?
   Endgültig weg?
 
-It stopped answering ${ago(m.since)}. If it will not come back, say so and I move its apps.
-  Er antwortet nicht mehr, zuletzt ${ago(m.since)}. Kommt er nicht wieder, sag es mir. Dann ziehen seine Apps um.
-
-It is gone
-  Er ist weg
+A check failed
+  Eine Prüfung hat ein Problem gefunden
 
 If it stays away for half an hour, you can say here that it is gone, and I move its apps.
   Bleibt er eine halbe Stunde weg, kannst du ihn hier als verloren melden. Dann ziehen seine Apps um.
-
-Kubernetes
-  =
-
-Architecture
-  Architektur
-
-Joined
-  Dabei seit
-
-Booked by
-  Gebucht von
-
-the platform, within the budget
-  der Plattform, innerhalb des Budgets
-
-Costs
-  Kosten
-
-${money(booked.price, booked.currency)} a month
-  ${money(booked.price, booked.currency)} im Monat
-
-[cells] somebody
-  jemandem

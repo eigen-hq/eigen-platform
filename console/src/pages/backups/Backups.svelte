@@ -417,7 +417,7 @@
 
 {#if sheet === "all" && d}
   {@const all = d}
-  <Sheet title="Every backup and setting" icon="backup" page="/guide/backups" wide onclose={() => (sheet = "")}>
+  <Sheet title="Every backup and setting" icon="backup" page="/guide/backups" mid onclose={() => (sheet = "")}>
     <Part of={ALL} height={220}>{#snippet children(P)}<P apps={all.apps} backups={all.backups} gaps={all.gaps} settings={all.settings} configured={!!target?.configured} {admin} onchanged={() => load()} />{/snippet}</Part>
   </Sheet>
 {:else if sheet === "out"}

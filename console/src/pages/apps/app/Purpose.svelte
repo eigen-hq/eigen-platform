@@ -9,7 +9,7 @@
   import { andList } from "../../../lib/deploy";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import Row from "../../../ds/page/Row.svelte";
+  import Glance from "../../../ds/page/Glance.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
 
   let {
@@ -18,7 +18,6 @@
     title,
     onsaved,
     start = false,
-    oncancel,
   }: {
     purpose: Purpose;
     app: string;
@@ -26,8 +25,6 @@
     onsaved?: (p: Purpose) => void;
     /** Opens right in the picker, as on the page of what all apps do. */
     start?: boolean;
-    /** Cancel leaves instead of showing what it says now. */
-    oncancel?: () => void;
   } = $props();
 
   let editing = $state(false);
@@ -109,47 +106,29 @@
   {/if}
   {#if files.length}<Tech cells={distinct(files)} />{/if}
 {:else}
-  <div class="ap-h">
-    <div class="ap-s">
-      <span class="ap-n">What do people open {title} for? Most apps do one or two jobs.</span>
-      <span class="ap-z"><span class="zs wrap {changed ? 'wait' : 'ok'}"><i></i>{picked.length ? andList(picked.map(titleOf)) : "None of these jobs"}</span>{#if changed}<span>Not saved yet</span>{/if}</span>
-    </div>
-  </div>
-  <label class="ax-fl">Find a job<input type="search" bind:value={q} placeholder="tasks, invoices" autocomplete="off" /></label>
-  {#if listFailed}
-    <Failure error={listFailed} doing="loading the list of jobs" onretry={() => tries++} />
-  {:else if list}
-    {#each shown as g (g.id)}
-      <h3 class="ax-h">{g.title}</h3>
-      <div class="ax-card">
-        {#each g.jobs as c (c.id)}
-          {@const on = picked.includes(c.id)}
-          <Row title={c.title} note={c.says}>
-            {#snippet lead()}<span class="mt neu" class:on><Icon name={on ? "check" : "spark"} /></span>{/snippet}
-            {#snippet trail()}<button class="b" class:p={on} aria-pressed={on} onclick={() => toggle(c.id)}>{on ? "Picked" : "Pick"}</button>{/snippet}
-          </Row>
-        {/each}
-      </div>
-    {:else}
-      <p class="ax-note">No job matches.</p>
-    {/each}
-  {:else}
-    <p class="ax-note">Loading the list …</p>
-  {/if}
-  <div class="foot">
+  <Glance says={changed ? (picked.length ? `${title} is for ${andList(picked.map(titleOf))}.` : `${title} does none of these jobs.`) : was.length ? (purpose.basis === "person" ? `People open ${title} for ${andList(was.map(titleOf))}.` : `I think people open ${title} for ${andList(was.map(titleOf))}.`) : `What do people open ${title} for?`} acts={changed || was.length ? go : undefined}>
     {#if failed}<Failure error={failed} doing="saving what {title} is for" />{/if}
-    <div class="ax-acts">
-      <button class="b p" disabled={busy || !changed} onclick={save}>Save</button>
-      <button class="b" disabled={busy} onclick={() => (oncancel ? oncancel() : (editing = false))}>Cancel</button>
-      {#if purpose.basis === "person"}<button class="b" disabled={busy} onclick={reset}>Back to what was read{purpose.read?.length ? `: ${andList(purpose.read.map((j) => j.title))}` : ""}</button>{/if}
-    </div>
-  </div>
+    <label class="find"><Icon name="search" size={15} /><input type="search" bind:value={q} placeholder="tasks, invoices" aria-label="Find a job" autocomplete="off" /></label>
+    {#if listFailed}
+      <Failure error={listFailed} doing="loading the list of jobs" onretry={() => tries++} />
+    {:else}
+      <div class="all">
+        {#each shown as g (g.id)}
+          <div role="group" aria-label={g.title}><h3>{g.title}</h3><p>{#each g.jobs as c (c.id)}{@const on = picked.includes(c.id)}<button type="button" class:on aria-pressed={on} title={c.says} onclick={() => toggle(c.id)}>{#if on}<Icon name="check" size={13} />{/if}{c.title}</button>{/each}</p></div>
+        {:else}{#if list}<p class="ax-note">No job matches.</p>{/if}{/each}
+      </div>
+    {/if}
+  </Glance>
 {/if}
 
+{#snippet go()}
+  {#if changed}<button class="b p" disabled={busy} onclick={save}>Save</button><button class="b" disabled={busy} onclick={() => (picked = [...was])}>Undo</button>
+  {:else if purpose.basis === "person"}<button class="b" disabled={busy} onclick={reset}>Let the agent decide</button>
+  {:else}<button class="b p" disabled={busy} onclick={save}>That is right</button>{/if}
+{/snippet}
+
+
 <style>
-  .wrap {
-    white-space: normal;
-  }
   .jobs {
     display: flex;
     flex-wrap: wrap;
@@ -176,20 +155,63 @@
     box-shadow: inset 0 0 0 1px var(--hl);
     color: var(--mute);
   }
-  .ax-fl {
-    margin-bottom: var(--s2);
+  .find {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    box-shadow: inset 0 0 0 1px var(--hl);
+    color: var(--mute);
   }
-  .mt.on {
-    color: var(--ok);
+  .find:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
-  /* Save stays in reach while the list scrolls. */
-  .foot {
-    position: sticky;
-    bottom: 0;
+  .find input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--t-sm);
+    color: var(--ink);
+  }
+  .all {
     display: grid;
-    gap: 8px;
-    margin-top: var(--s4);
-    padding: 12px 0;
-    background: var(--surface);
+    gap: var(--s4);
+  }
+  .all h3 {
+    margin: 0 0 8px;
+    font-size: var(--t-cap);
+    font-weight: 400;
+    color: var(--mute);
+  }
+  .all p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+  }
+  .all button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    box-shadow: inset 0 0 0 1px var(--hl);
+    font-size: var(--t-sm);
+    transition: background var(--d1) var(--ease), color var(--d1) var(--ease);
+  }
+  .all button:hover {
+    background: var(--tint2);
+  }
+  .all button.on {
+    background: var(--ink);
+    color: var(--surface);
   }
 </style>

@@ -34,9 +34,6 @@ marking it in the target …
 waiting
   wartet
 
-How long they stay
-  Wie lange sie bleiben
-
 ${settings.retentionDays} days
   ${settings.retentionDays} Tage
 
@@ -64,23 +61,23 @@ Older backups go for good: an app's files with its next backup, its database wit
 I could not read this just now.
   Gerade konnte ich das nicht laden.
 
-${plural(chosen.length, "app")} picked
-  ${plural(chosen.length, "App|Apps")} ausgewählt
+Back up ${title(missing[0]!.app)} now
+  ${title(missing[0]!.app)} jetzt sichern
 
-Every app
-  Alle Apps
-
-The apps keep running.
-  Die Apps laufen dabei weiter.
-
-Which apps
-  Welche Apps
+Back up these ${missing.length} now
+  Diese ${missing.length} jetzt sichern
 
 Back up every app
   Alle Apps sichern
 
+Which apps
+  Welche Apps
+
 Back up ${plural(chosen.length, "app")}
   ${plural(chosen.length, "App|Apps")} sichern
+
+Pick an app
+  Wähle eine App
 
 {live ? `Backing up ${plural(batchRows.length, "app")}: ${tally("ok")} done` : bad ? `${bad} of ${batchRows.length} backups failed` : `${plural(batchRows.length, "app")} backed up`}, started {ago(batchRows[0]!.createdAt)}.
   {live ? `${plural(batchRows.length, "App wird|Apps werden")} gesichert: ${tally("ok")} fertig` : bad ? `${bad} von ${batchRows.length} Backups ${bad === 1 ? "hat" : "haben"} nicht geklappt` : `${plural(batchRows.length, "App|Apps")} gesichert`} (gestartet {ago(batchRows[0]!.createdAt)}).
@@ -90,9 +87,6 @@ Back up ${plural(chosen.length, "app")}
 
 skipped: ${k.reason}
   übersprungen: ${k.reason}
-
-Without a working backup
-  Ohne brauchbares Backup
 
 Backing up
   Wird gesichert
@@ -136,9 +130,6 @@ Every mailbox goes back to this copy; mail that came after it is lost. The mail 
 Restore this copy
   Diese Kopie wiederherstellen
 
-By app, the last 14 days
-  Nach App, die letzten 14 Tage
-
 no backup yet
   noch kein Backup
 
@@ -160,14 +151,8 @@ never
 All ${perApp.length} apps
   Alle ${perApp.length} Apps
 
-Kept beyond the retention
-  Länger behalten
-
 Release
   Nicht mehr behalten
-
-History{backups.length > HISTORY ? `, the newest ${HISTORY} of ${backups.length}` : ""}
-  Verlauf{backups.length > HISTORY ? `, die neuesten ${HISTORY} von ${backups.length}` : ""}
 
 ${g.items.length - bad - live - part} backed up
   ${g.items.length - bad - live - part} gesichert
@@ -204,6 +189,45 @@ the backup of ${title(b.app)}
 
 No backup ran yet.
   Noch lief kein Backup.
+
+${without.length === 1 ? `${title(without[0]!.app)} has` : `${without.length} apps have`} no working backup.
+  ${without.length === 1 ? `${title(without[0]!.app)} hat` : `${without.length} Apps haben`} kein funktionierendes Backup.
+
+Every app has a working backup.
+  Jede App hat ein funktionierendes Backup.
+
+What did not work
+  Was nicht geklappt hat
+
+Without a working backup
+  Ohne brauchbares Backup
+
+By app, the last 14 days
+  Nach App, die letzten 14 Tage
+
+Day by day
+  Tag für Tag
+
+[plural] day
+  Tag|Tage
+
+Back up some apps
+  Einzelne Apps sichern
+
+you pick them
+  du wählst aus
+
+not read
+  nicht gelesen
+
+How long they stay
+  Wie lange sie bleiben
+
+not known
+  nicht bekannt
+
+Kept beyond the retention
+  Länger behalten
 
 [warn] failed
   fehlgeschlagen

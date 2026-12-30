@@ -15,6 +15,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
+  import { sentence } from "../../lib/soul";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -118,8 +119,9 @@
     "cell-search": "Web search",
     cell: "Other parts of the cell",
   };
+  const usedBy = (e: BExit) => (e.who?.length ? (e.who.includes("*") ? "used by everyone" : `used by ${e.who.join(", ")}`) : "");
   const exitNote = (e: BExit) =>
-    [e.data, e.region && `region ${e.region}`, e.who?.length && (e.kind === "assistant" ? `of ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}` : e.kind === "support" ? `let in by ${e.who.join(", ")}` : `used by ${e.who.join(", ")}`), e.until && `until ${new Date(e.until).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`].filter(Boolean).join(" · ");
+    [e.data, e.region && `region ${e.region}`, e.who?.length && (e.kind === "assistant" ? `of ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}` : e.kind === "support" ? `let in by ${e.who.join(", ")}` : usedBy(e)), e.until && `until ${new Date(e.until).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`].filter(Boolean).join(" · ");
   const opened = (a: BApp) => (openToAll(a) ? "no sign-in" : a.kind ? "no web page" : !a.mayOpen.length ? "nobody yet" : a.signedIn ? `${a.signedIn.length} of ${a.mayOpen.length}` : a.owner && b ? `${nameOf(b, a.owner).split(" ")[0]}'s own` : plural(a.mayOpen.length, "person", "people"));
   const toks = $derived(Math.max(1, ...providers.map((p) => p.input + p.output)));
 
@@ -234,11 +236,21 @@
   </div>
 {/snippet}
 
+<!-- What leaves, said once, and under it who gets it. -->
 {#snippet exitSheet(title: string, list: BExit[])}
   <Sheet {title} icon="out" onclose={close}>
-    {#each list as e, i (i)}{@render exitRow(e)}{/each}
-    {@const at = list.filter((e) => e.host).map((e) => [e.name, e.host!] as [string, string])}
-    {#if at.length}<Tech cells={at} />{/if}
+    {#each [...new Set(list.map((e) => e.data ?? ""))] as data (data)}
+      <section class="gets">
+        {#if data}<h3>{sentence(data)}</h3>{/if}
+        <ul>
+          {#each list.filter((e) => (e.data ?? "") === data) as e, i (i)}
+            {@const m = exitMark(e)}
+            <li>{#if m}<AppIcon title={e.name} mark={m} size={36} />{:else}<span class="mt neu"><Icon name={iconOf(exitKinds.find((k) => k.kind === e.kind)?.icon ?? "")} size={17} /></span>{/if}<b>{e.name}</b>{#if e.encrypted}<Ok text="encrypted" />{/if}</li>
+          {/each}
+        </ul>
+      </section>
+    {/each}
+    <Tech cells={list.map((e, i) => [list.findIndex((x) => x.name === e.name) === i ? e.name : `${e.name} (${i + 1})`, [e.host, e.region && `region ${e.region}`, usedBy(e)].filter(Boolean).join(", ") || "no address of its own"] as [string, string])} />
   </Sheet>
 {/snippet}
 
@@ -346,6 +358,51 @@
 {/if}
 
 <style>
+  .gets + .gets {
+    margin-top: 8px;
+  }
+  .gets {
+    padding: 14px 16px 16px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    box-shadow: inset 0 0 0 1px var(--hl);
+  }
+  .gets h3 {
+    margin: 0 0 var(--s3);
+    font-size: var(--t-sm);
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--t2);
+    text-wrap: pretty;
+  }
+  .gets ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gets li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    min-width: 0;
+    font-size: var(--t-sm);
+  }
+  .gets li b {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .gets .mt {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--r-sm);
+  }
+
   .top {
     margin-top: var(--s8);
   }
