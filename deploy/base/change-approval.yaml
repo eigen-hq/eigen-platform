@@ -19,7 +19,8 @@
 # that keeps the data, a restore or a command. Recorded by the API;
 # policy:updates, the operator's update of an app to the catalog's version
 # in the cell's update window (E-380); policy:room, the operator giving an
-# app more room before a volume or its database runs full (E-942);
+# app more room before a volume or its database runs full (E-942); policy:return, the operator bringing a lost cell's mail
+# back into this one, which has none yet (E-1861);
 # policy:source, the operator's update
 # of a company app to a new build of what its deploy follows (E-385);
 # policy:malware, the operator cutting off an app that runs a known malicious
@@ -73,6 +74,8 @@ spec:
           object.spec.action == 'update' && !has(object.spec.replace) && !has(object.spec.manifest)) ||
          (object.spec.approval.by == 'policy:room' && variables.operator && object.spec.requester.kind == 'Operator' &&
           object.spec.action == 'update' && !has(object.spec.replace) && !has(object.spec.manifest)) ||
+         (object.spec.approval.by == 'policy:return' && variables.operator && object.spec.requester.kind == 'Operator' &&
+          object.spec.action == 'restore' && object.spec.app == 'cell-mail' && has(object.spec.backup) && object.spec.backup == 'newest') ||
          (object.spec.approval.by == 'policy:source' && variables.operator && object.spec.action == 'update' &&
           has(object.metadata.labels) && 'cell.internal/deploy' in object.metadata.labels))
   validations:

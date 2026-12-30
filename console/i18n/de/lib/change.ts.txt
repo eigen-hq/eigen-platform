@@ -463,6 +463,9 @@ done by an agent because ${personName(c.requester.name)} asked for it
 ${asked}, a new build that applied by itself (undoable)
   ${asked}, neue Version von selbst übernommen (lässt sich rückgängig machen)
 
+${asked}, applied by itself on the new server
+  ${asked}, auf dem neuen Server von selbst ausgeführt
+
 ${asked}, applied by itself before the room ran out
   ${asked}, von selbst erledigt, bevor der Platz ausging
 

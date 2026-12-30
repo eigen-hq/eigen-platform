@@ -378,6 +378,7 @@ export function people(c: Change): string {
   // A new build from the repository the app follows (E-385).
   if (d === "Approved" && c.approval.by === "policy:source") return `${asked}, a new build that applied by itself (undoable)`;
   // It was running out of room (E-942).
+  if (d === "Approved" && c.approval.by === "policy:return") return `${asked}, applied by itself on the new server`;
   if (d === "Approved" && c.approval.by === "policy:room") return `${asked}, applied by itself before the room ran out`;
   // The nightly check found a malicious package in it, or that this was a
   // false alarm (E-463).

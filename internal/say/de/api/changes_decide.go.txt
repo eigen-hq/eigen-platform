@@ -42,7 +42,7 @@ This change was already decided
 
 // {decision}: Approved | Rejected
 {by} {~decision} it, so your decision changes nothing.
-  {by|policy:personal=Die Plattform|policy:expiry=Die Plattform|policy:autonomy=Die Plattform|policy:updates=Die Plattform|policy:room=Die Plattform|policy:source=Die Plattform|policy:malware=Die Plattform|policy:sensor=Die Plattform|policy:exclusive=Die Plattform|{by}} hat sie schon {decision|approved=genehmigt|rejected=abgelehnt|Approved=genehmigt|Rejected=abgelehnt|{decision}}. Deine Entscheidung ändert daran nichts.
+  {by|policy:personal=Die Plattform|policy:expiry=Die Plattform|policy:autonomy=Die Plattform|policy:updates=Die Plattform|policy:room=Die Plattform|policy:return=Die Plattform|policy:source=Die Plattform|policy:malware=Die Plattform|policy:sensor=Die Plattform|policy:exclusive=Die Plattform|{by}} hat sie schon {decision|approved=genehmigt|rejected=abgelehnt|Approved=genehmigt|Rejected=abgelehnt|{decision}}. Deine Entscheidung ändert daran nichts.
 
 This change already ended
   Diese Änderung ist schon abgeschlossen

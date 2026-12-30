@@ -1027,7 +1027,7 @@ func decider(c evidenceChange) string {
 	words := map[string]string{
 		cellv1.PolicyPersonal: "by rule: the owner's own app", cellv1.PolicyExpiry: "by rule: an unused own app ends after 14 days",
 		cellv1.PolicyAutonomy: "by rule: an agent's change the platform can undo", cellv1.PolicyUpdates: "by rule: the catalog's update in the update window",
-		cellv1.PolicyRoom: "by rule: more room before it ran full", cellv1.PolicySource: "by rule: a new build of the app's own source", cellv1.PolicyMalware: "by rule: malware found",
+		cellv1.PolicyRoom: "by rule: more room before it ran full", cellv1.PolicyReturn: "by rule: the mail of the cell before this one", cellv1.PolicySource: "by rule: a new build of the app's own source", cellv1.PolicyMalware: "by rule: malware found",
 		cellv1.PolicySensor: "by rule: the sensor saw an attack", cellv1.PolicyExclusive: "by rule: another option was approved",
 		cellv1.PolicyRevised: "by rule: a revised change replaced it", cellv1.PolicySettled: "by rule: the problem it was for is gone",
 	}

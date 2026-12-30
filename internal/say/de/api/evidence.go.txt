@@ -355,6 +355,9 @@ by rule: the catalog's update in the update window
 by rule: more room before it ran full
   nach Regel: mehr Platz, bevor es voll wurde
 
+by rule: the mail of the cell before this one
+  nach Regel: die Mail der Plattform davor
+
 by rule: a new build of the app's own source
   nach Regel: neuer Stand aus dem eigenen Code der App
 

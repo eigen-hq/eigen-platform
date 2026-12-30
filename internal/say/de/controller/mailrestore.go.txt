@@ -8,6 +8,9 @@ This does not work with the mail server. Only restoring it from a backup does.
 {~copyName} is no copy of the mail server
   {copyName} ist kein Backup des Mailservers
 
+The mail of this cell is here already.
+  Die Mails dieser Plattform sind schon hier.
+
 stopping the mail server
   der Mailserver wird angehalten
 

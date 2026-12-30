@@ -297,7 +297,7 @@ func TestMailComesBack(t *testing.T) {
 	}
 	run()
 	cr, jobs, back := run()
-	if cr == nil || cr.Spec.Backup != cell.NewestMailCopy || cr.Spec.Approval.Required || jobs != 0 || back != "" {
+	if cr == nil || cr.Spec.Backup != cell.NewestMailCopy || cr.Spec.Approval.By != cellv1.PolicyReturn || jobs != 0 || back != "" {
 		t.Fatalf("the lost cell's mail: %+v %d %q", cr, jobs, back)
 	}
 	// One that fails is tried again before a copy of its own goes out.
