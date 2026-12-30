@@ -59,7 +59,7 @@
 .whom button:hover{background:var(--tint-ink)}.whom button>:first-child{grid-row:span 2}.whom b{font-weight:600}.whom small{color:var(--mute);font-size:var(--t-cap)}
 .dwrap{padding:0 var(--pad) 0 var(--pad)}
 .dsec{background:var(--surface);border-radius:var(--r-lg);padding:var(--s5);min-width:0;position:relative}
-.dsec .ch .lk{font-size:var(--t-sm)}
+.dsec .ch .lk{display:inline-flex;align-items:center;min-height:24px;font-size:var(--t-sm)}
 .ds-b{margin:var(--s4) 0 var(--s3)}
 .ds-b b{display:block;font-size:var(--t-title);font-weight:600;letter-spacing:var(--tr-t);line-height:1.2;text-wrap:balance}
 .ds-b span{display:block;font-size:var(--t-sm);color:var(--mute);margin-top:6px;line-height:1.35;max-width:52ch;text-wrap:pretty}
