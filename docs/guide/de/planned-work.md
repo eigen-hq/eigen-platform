@@ -1,7 +1,7 @@
 ---
 title: "Wartung an einem Server planen"
 summary: "Sag der Plattform Bescheid, bevor du einen Server aktualisierst oder dein Hoster daran arbeitet, damit sie es nicht für einen Ausfall hält."
-english: 9e285a137dd0
+english: ae7cb7c4b711
 ---
 
 Bevor du das System eines Servers aktualisierst (etwa von Ubuntu 24.04 auf 26.04), dein Hoster ihn wartet oder eine Festplatte tauscht, sag es der Plattform, damit sie deine Arbeit nicht für einen Ausfall hält.
@@ -11,7 +11,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin.
 ## Die Wartung planen
 
 1. Öffne Server, `https://console.{{domain}}/machines`, und klicke auf den Server.
-2. Wähle unter **Geplante Arbeiten**, wie lange: 1, 2, 4 oder 8 Stunden.
+2. Klicke auf **Geplante Arbeiten** und wähle, wie lange: 1, 2, 4 oder 8 Stunden.
 3. Klicke auf **Starten**.
 
 Ergebnis: Beim Server steht, bis wann, und dein Name, und das Bild markiert ihn mit **geplante Arbeiten**. Die Seite Start nennt sie in der Überschrift und führt auf, was darauf wartet.

@@ -109,7 +109,7 @@
   {/if}
   {#if files.length}<Tech cells={distinct(files)} />{/if}
 {:else}
-  <Glance says={changed ? (picked.length ? `${title} is for ${andList(picked.map(titleOf))}.` : `${title} does none of these jobs.`) : was.length ? (purpose.basis === "person" ? `People open ${title} for ${andList(was.map(titleOf))}.` : `I think people open ${title} for ${andList(was.map(titleOf))}.`) : `What do people open ${title} for?`} acts={changed || was.length ? go : undefined}>
+  <Glance says={other && !picked.length ? `What do people open ${title} for?` : changed ? (picked.length ? `${title} is for ${andList(picked.map(titleOf))}.` : `${title} does none of these jobs.`) : was.length ? (purpose.basis === "person" ? `People open ${title} for ${andList(was.map(titleOf))}.` : `I think people open ${title} for ${andList(was.map(titleOf))}.`) : `What do people open ${title} for?`} acts={changed || was.length ? go : undefined}>
     {#if failed}<Failure error={failed} doing="saving what {title} is for" />{/if}
     {#if other || !was.length || changed}
     <label class="find"><Icon name="search" size={15} /><input type="search" bind:value={q} placeholder="tasks, invoices" aria-label="Find a job" autocomplete="off" /></label>
@@ -128,10 +128,11 @@
 {/if}
 
 {#snippet go()}
-  {#if changed}<button class="b p" disabled={busy} onclick={save}>Save</button><button class="b" disabled={busy} onclick={() => (picked = [...was])}>Undo</button>
+  {#if other && !picked.length}<button class="b" disabled={busy} onclick={save}>None of these</button>
+  {:else if changed}<button class="b p" disabled={busy} onclick={save}>Save</button><button class="b" disabled={busy} onclick={() => ((picked = [...was]), (other = false))}>Undo</button>
   {:else if purpose.basis === "person"}<button class="b" disabled={busy} onclick={reset}>Let the agent decide</button>
   {:else}<button class="b p" disabled={busy} onclick={save}>That is right</button>{/if}
-  {#if !changed && !other}<button class="b" onclick={() => (other = true)}>Something else</button>{/if}
+  {#if !changed && !other}<button class="b" onclick={() => ((other = true), (picked = []))}>Something else</button>{/if}
 {/snippet}
 
 

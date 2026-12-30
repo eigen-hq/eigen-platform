@@ -47,7 +47,7 @@
 
 <Sheet title="One more machine" icon="server" mid {onclose}>
   <ol class="steps">
-    <Step n={1} title="Take a server" note="Rented or your own. When you order one, take Ubuntu LTS as its operating system: you pick it from a list there. It has to reach your other machines.{needs ? ` At least ${needs}.` : ''}" state={join || joined ? "done" : "now"}>
+    <Step n={1} title="Take a server" note="Rented or your own, with Ubuntu LTS as its operating system. It has to reach your other machines.{needs ? ` At least ${needs}.` : ''}" state={join || joined ? "done" : "now"}>
       {#if !join && !joined}
         <div class="acts">
           <button class="b p" disabled={busy} onclick={begin}>I have one</button>

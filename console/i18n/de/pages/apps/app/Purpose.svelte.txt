@@ -10,6 +10,9 @@ Say what it is for
 No job of the list covers this
   Dafür gibt es in der Liste keine Aufgabe
 
+What do people open ${title} for?
+  Wofür nutzt ihr ${title}?
+
 ${title} is for ${andList(picked.map(titleOf))}.
   ${title} ist für ${andList(picked.map(titleOf))} da.
 
@@ -21,9 +24,6 @@ People open ${title} for ${andList(was.map(titleOf))}.
 
 I think people open ${title} for ${andList(was.map(titleOf))}.
   Ich glaube, ihr nutzt ${title} für ${andList(was.map(titleOf))}.
-
-What do people open ${title} for?
-  Wofür nutzt ihr ${title}?
 
 saving what {title} is for
   das Festlegen des Zwecks von {title}
@@ -42,6 +42,9 @@ loading the list of jobs
 
 No job matches.
   Keine Aufgabe passt.
+
+None of these
+  Nichts davon
 
 Let the agent decide
   Den Agenten entscheiden lassen

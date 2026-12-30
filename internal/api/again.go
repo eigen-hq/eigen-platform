@@ -77,9 +77,9 @@ func (s *Server) recent(ctx context.Context, c *Caller, within time.Duration) er
 	if within == 0 || c.signedInFor(s.now()) <= within || s.sameSession(ctx, c, within) {
 		return nil
 	}
-	e := errorf(http.StatusUnauthorized, "Please confirm that it is you | You signed in over twelve hours ago. Before somebody gets rights, a password goes out or something opens up, I ask once more, in case somebody else sits at your device. | Sign in once more, then it goes on.")
+	e := errorf(http.StatusUnauthorized, "Please confirm that it is you | You signed in over twelve hours ago. This gives somebody rights, hands out a password or opens something up. | Sign in once more, then it goes on.")
 	if within <= lately {
-		e = errorf(http.StatusUnauthorized, "Please confirm that it is you | You signed in over an hour ago. Before something is gone for good, costs money or makes somebody an admin, I ask once more, in case somebody else sits at your device. | Sign in once more, then it goes on.")
+		e = errorf(http.StatusUnauthorized, "Please confirm that it is you | You signed in over an hour ago. This deletes for good, costs money or makes somebody an admin. | Sign in once more, then it goes on.")
 	}
 	if link := s.startLink(againPage); c.Via == ViaApp && link != "" {
 		// They are in an app, which has no sign-in of the platform's to renew.

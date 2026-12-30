@@ -22,7 +22,7 @@ function advise(b: Kept): Case["advice"] {
   if (left <= 0) return { do: "report", title: "Report it today", why: "The 72 hours are over. A late report is still far better than none; the report says why it is late." };
   if (left <= 24 * hour) return { do: "report", title: "Report it now with what you know", why: "Less than a day is left. What you do not know yet can follow later, the law allows that." };
   if (b.gotOut === "yes") return b.sensitive === "yes" ? { do: "report", title: "Report it, then tell the people it is about", why: "With such data people may be harmed. The authority hears it within 72 hours, the people as soon as you can." } : { do: "report", title: "Report it to the authority", why: "People's data got out or is lost. The authority has to hear it within 72 hours of when you noticed. What you do not know yet can follow later." };
-  return { do: "find", title: "Find out whether somebody got at people's data", why: "That decides whether you have to report it. If it is still not clear on the last day, report it with what you know." };
+  return { do: "find", title: "Find out whether somebody got at people's data", why: "It decides whether you have to report it. Unsure on the last day? Report what you know." };
 }
 
 const ASKS: [Case["open"][number]["key"], string][] = [

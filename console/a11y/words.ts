@@ -31,7 +31,7 @@ export async function wordsOf(page: Page, place: Place, phone: boolean): Promise
         const node = walk.currentNode as Text, el = node.parentElement!, range = document.createRange();
         range.selectNode(node);
         const at = range.getBoundingClientRect();
-        if (at.width < 2 || at.height < 2 || at.bottom <= 0 || at.top >= innerHeight || !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+        if (at.width < 2 || at.height < 2 || at.bottom <= 0 || at.top >= innerHeight || at.right <= 0 || at.left >= innerWidth || !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
         words += count(node.data);
         let block = el;
         while (getComputedStyle(block).display.startsWith("inline") && block.parentElement) block = block.parentElement;

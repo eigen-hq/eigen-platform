@@ -1,7 +1,7 @@
 ---
 title: "Prüfen, ob die Backups funktionieren"
 summary: "Sieh auf einen Blick, welche Apps ein brauchbares Backup haben, und was bei einer ohne zu tun ist."
-english: d28b07b8e1ae
+english: 9f56b6dc3257
 ---
 
 Deine Backups musst du nicht im Blick behalten. Die Plattform prüft sie, versucht fehlgeschlagene noch einmal und schreibt dir, wenn sie dich braucht. Diese Seite ist dafür da, wenn du selbst nachsehen willst oder so eine Mail bekommen hast.
@@ -13,7 +13,7 @@ Deine Backups musst du nicht im Blick behalten. Die Plattform prüft sie, versuc
 3. Sieh dir das Bild unter **Kopien** an: links deine Apps, rechts jeder Ort mit einer Kopie. Eine rote Markierung an einer App heißt, dass sie kein brauchbares Backup hat. Klicke auf die App, um ihre neueste Kopie und den Grund zu sehen, sie jetzt zu sichern oder wiederherzustellen.
 4. Sieh dir die letzten 14 Nächte an, rechts ist heute: Ein Haken ist eine Nacht mit Backup, bei einem Ausrufezeichen fehlt eine App, ein Kreuz ist eine Nacht ohne Backup. Klicke auf eine Nacht, um zu sehen, welche Apps darin sind. **Aus dieser Nacht wiederherstellen** geht von ihr aus.
 5. Klicke auf **Wiederherstellungstest**: Einmal in der Woche stellt die Plattform das neueste Backup jeder App als verborgene Kopie wieder her und prüft, ob sie startet. Eine, die nicht zurückkam, steht mit dem Grund da. **Kein Wiederherstellungstest** sagt nichts über das Backup: Es war etwa kein Platz für den Versuch.
-6. Für jede Liste klicke unter **Kopien** auf **Alle Backups und Einstellungen**: **Ohne brauchbares Backup** (**Keine Kopie**, **Fehlgeschlagen**, **Überfällig**, **Unvollständig**), **Nach App** mit einem Zeichen pro Tag, und **Verlauf**, wo sich ein Tag mit einem Fehler oder einem laufenden Backup von selbst öffnet.
+6. Für jede Liste klicke unter **Kopien** auf **Alle Backups und Einstellungen**: **Ohne brauchbares Backup** (**Keine Kopie**, **Fehlgeschlagen**, **Überfällig**, **Unvollständig**), **Nach App, die letzten 14 Tage** mit einem Zeichen pro Tag, und **Tag für Tag**, wo ein Klick auf einen Tag jedes Backup zeigt.
 
 Ergebnis: Du weißt, welche Apps sicher sind, und kennst bei jeder anderen den Grund.
 

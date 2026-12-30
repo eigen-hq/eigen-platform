@@ -115,8 +115,8 @@ Only you know this
 {questions.length - 1} more after this
   danach noch {questions.length - 1}
 
-{unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` and ${unknown.length - 5} more` : ""}. I look at what each is for and write it down. You read it and change what is wrong.
-  {unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` und ${unknown.length - 5} weitere` : ""}. Ich sehe nach, wofür jede da ist, und schreibe es auf. Du liest es und änderst, was nicht stimmt.
+{unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` and ${unknown.length - 5} more` : ""}. I write down what each is for, you change what is wrong.
+  {unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` und ${unknown.length - 5} weitere` : ""}. Ich schreibe auf, wofür jede da ist, du änderst, was nicht stimmt.
 
 Please find out what these apps are for and whose data they hold, and put it into our record of processing: ${unknown.map(nameOf).join(", ")}.
   Finde bitte heraus, wofür diese Apps da sind und wessen Daten darin liegen, und trage es in unser Verzeichnis der Verarbeitungen ein: ${unknown.map(nameOf).join(", ")}.

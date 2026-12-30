@@ -211,7 +211,7 @@
             <Section icon="chat" title="Only you know this" statement={front.text} wide>
               {#snippet link()}{#if questions.length > 1}<span class="left">{questions.length - 1} more after this</span>{/if}{/snippet}
               {#if admin && front.kind === "app" && !front.key}
-                <p class="hint">{unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` and ${unknown.length - 5} more` : ""}. I look at what each is for and write it down. You read it and change what is wrong.</p>
+                <p class="hint">{unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` and ${unknown.length - 5} more` : ""}. I write down what each is for, you change what is wrong.</p>
                 <div class="go">
                   {#if ask.can}<button type="button" class="b p" onclick={() => ask.open(`Please find out what these apps are for and whose data they hold, and put it into our record of processing: ${unknown.map(nameOf).join(", ")}.`, "Data protection", true)}>Find it out for me</button>{/if}
                   <button type="button" class="b" onclick={() => ((open = unknown[0]!.key ?? ""), (changing = true))}>I say it myself</button>

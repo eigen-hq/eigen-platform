@@ -1,24 +1,23 @@
 ---
 title: "Jetzt sichern oder ein Backup behalten"
 summary: "Mach ein Backup, bevor du etwas Riskantes tust, und behalte eines länger als üblich."
-english: e4e34fa67482
+english: 76e6222ecdec
 ---
 
 Mach vor etwas Riskantem ein Backup von Hand: vor einem großen Update, dem Umzug auf einen anderen Server, dem Urlaub. Behalte eines, wenn du es vielleicht noch nach den üblichen 30 Tagen brauchst.
 
 ## Jetzt sichern
 
-1. Öffne Backups, `https://console.{{domain}}/backups`, klicke unter **Kopien** auf **Alle Backups und Einstellungen** und dann auf **Jetzt sichern**.
-2. Nimm die Haken bei den Apps weg, die du nicht brauchst. Am Anfang sind alle ausgewählt.
-3. Starte es. Die Apps werden nacheinander gesichert und laufen dabei weiter.
+1. Öffne Backups, `https://console.{{domain}}/backups`, klicke unter **Kopien** auf **Alle Backups und Einstellungen** und dann auf **Alle Apps sichern**.
+2. Nur einzelne? Klicke stattdessen auf **Einzelne Apps sichern** und wähle sie aus. Haben Apps kein brauchbares Backup, sichert der erste Knopf genau diese.
 
-Ergebnis: Einen Tag lang zeigt die Seite für jede App eine Zeile: wartet, läuft, fertig oder fehlgeschlagen, mit dem Grund.
+Ergebnis: Die Apps werden nacheinander gesichert und laufen dabei weiter. Einen Tag lang steht im Fenster, wie es lief. Was fehlschlug, steht mit dem Grund unter **Was nicht geklappt hat**.
 
 Tipp: Auf der Seite einer App sichert **Jetzt sichern** nur diese App.
 
 ## Ein Backup behalten
 
-1. Such unter **Verlauf** in **Alle Backups und Einstellungen** das Backup, etwa das von kurz vor einem riskanten Update.
+1. Such unter **Tag für Tag** in **Alle Backups und Einstellungen** das Backup, etwa das von kurz vor einem riskanten Update.
 2. Klicke auf **Behalten**.
 
 Ergebnis: Es steht unter **Länger behalten** mit dem Hinweis **Aufbewahrt**, und die Plattform löscht es nicht. Brauchst du es nicht mehr, klicke auf **Nicht mehr behalten**. Ist es älter als die Aufbewahrung, wird es dann mit den nächsten Backups der App gelöscht.

@@ -264,7 +264,7 @@
         </Need>
       {:else if disks?.short && disks.machine && !disks.shut}
         <Need title={admin ? undefined : "Waits for an admin"}>
-          <div class="ds-b first"><b>{biggest ? `I recommend: move ${biggest.title || biggest.name} to another machine` : "I recommend: move an app to another machine"}</b><span>The other machines have room. {biggest ? `Of all apps on ${machineName(disks.machine.name)} it takes the most.` : ""} When a disk is full, the apps on it can save nothing new.</span></div>
+          <div class="ds-b first"><b>{biggest ? `I recommend: move ${biggest.title || biggest.name} to another machine` : "I recommend: move an app to another machine"}</b><span>{biggest ? "It takes the most space here, and the other machines have room." : "The other machines have room."} When the disk is full, apps can save nothing new.</span></div>
           {#if admin}<span class="ac">{#if ask.can && biggest}<button class="b p" onclick={() => ask.open(`The disk of ${machineName(disks!.machine!.name)} is running short. Move ${biggest!.title || biggest!.name} to another machine that has room.`, "Storage", true)}>Move it for me</button>{:else if biggest}<a class="b p" href={itemPath("/apps", biggest.name)}>Open {biggest.title || biggest.name}</a>{/if}<button class="b" onclick={() => (opened = "more")}>Other ways</button></span>{/if}
         </Need>
       {:else if short && fill}
