@@ -1529,7 +1529,7 @@ check "the latest that went wrong is taken back for the one before" "7 false tru
 check "nothing before it: the latest stays" ":1" "$(promoted stop wait):$(grep -c 'no release before it' "$pro/out")"
 
 check "get.sh carries the key of deploy/release-signers" "$(grep -v '^#' "$here/release-signers")" "$(sed -n "s/^signers='\(.*\)'$/\1/p" "$here/../get.sh")"
-eval "$(functions "$here/../get.sh" fail web sha256 release)"
+eval "$(functions "$here/../get.sh" fail cell_json web sha256 release)"
 export repo=test/cell
 # A fake GitHub: URLs below https://github.com/ are files below $rel/srv.
 curl() {
@@ -1630,7 +1630,7 @@ unset -f curl had_curl fail setting older pick picks
 # get.sh's update (E-180), with fake releases in $upd: release <dir> <version>
 # <exit> [command] makes one whose installer notes its run in $upd/runs, runs
 # the command and ends so.
-eval "$(functions "$here/../get.sh" fail setting load ahead say run_install update)"
+eval "$(functions "$here/../get.sh" fail cell_json setting load ahead say run_install update)"
 on_terminal() { false; }
 upd=$(mktemp -d)
 downloads=$upd/downloads
@@ -1659,6 +1659,10 @@ updates() {
 release "$upd/cell" v1 0
 check "a healthy update keeps no release before it" "0:v2:v2:cell" "$(updates v2 0)"
 check "a release is on the disk before it takes its place" "-f cell.X before v1" "$(sed -E "s,$upd/,,; s,cell\..{6},cell.X," "$upd/synced")"
+check "what fails once the cell is ready is no news to a program" "v2:0" "$(
+  load() { fail "could not download it"; }
+  CELL_JSON=1 updates v2 0 | cut -d: -f2 | tr '\n' :
+  grep -c '"failed"' "$upd/out" || true)"
 check "a failed update goes back and installs the release before again" "1:v2:v3,v2:cell" "$(updates v3 1)"
 check "a failed update says where it went" "1:1:1" "$(grep -c 'the update to v3 failed: going back to v2' "$upd/out"):$(grep -c 'the cell runs v2 again' "$upd/out"):$(grep -c 'the cell runs v2 again' "$upd/log")"
 echo '{"state": "failed"}' >"$result"

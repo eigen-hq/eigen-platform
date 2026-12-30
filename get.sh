@@ -235,7 +235,8 @@ update() {
   if [ "$rc" -eq 0 ]; then
     rm -rf "$dir.old"
     # Its programs run now, only what every run applies again stays.
-    (load "$dir" "$dir") 2>/dev/null || true
+    # What fails there is no news to a program: the cell is ready.
+    (unset CELL_JSON; load "$dir" "$dir") 2>/dev/null || true
     exit 0
   fi
   # Stopped by a person (Ctrl-C, or the pkill the lock's error names): no
