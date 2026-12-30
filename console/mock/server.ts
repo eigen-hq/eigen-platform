@@ -3295,9 +3295,11 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return task;
     }
     case "PUT backup-target": {
-      // Checked for a few seconds, then in use; the mock checks nothing.
+      // Checked for a few seconds, then in use; the mock checks nothing but the folder "old-cell", which holds another cell's backups (E-1784).
       if (c.backupTarget.check?.state === "checking") throw new Refused(409, "a backup target is being checked; wait for its result");
       const q = body as S["BackupTargetRequest"];
+      const message = q.prefix === "old-cell" ? "Another cell keeps its backups in the folder old-cell. They stay as they are, and this cell uses old-cell-4f2a9c." : undefined;
+      if (message) q.prefix = "old-cell-4f2a9c";
       const type = q.type ?? "s3";
       const port = q.port ?? (type === "sftp" ? 22 : 445);
       const root = [type === "s3" ? (q.bucket ??= "mueller-bau-backups-x7k2qa") : type === "smb" ? q.share : "", q.prefix || c.backupTarget.prefix].filter(Boolean).join("/");
@@ -3309,7 +3311,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         if (type === "s3") Object.assign(t, { endpoint: q.endpoint, region: q.region ?? "us-east-1", bucket: q.bucket, accessKey: q.accessKey });
         else Object.assign(t, { endpoint: q.endpoint, host: q.host, port: type === "webdav" ? undefined : port, user: q.user, share: q.share, domain: q.domain, vendor: q.vendor });
         if (type === "sftp") t.hostKeys = ["ssh-ed25519 SHA256:pUQ4gk2Hn3mXxL3W8nX5vE0dYp9n1VQ6xqzK2mR7cJo", "ecdsa-sha2-nistp256 SHA256:Bq2m7xW0yJ4Vh1t8LkE3sZ9rN6cU5aP2dG7fQ0iHwXk"];
-        c.backupTarget = { ...t, check: { ...check, state: "passed", at: new Date().toISOString() } };
+        c.backupTarget = { ...t, check: { ...check, state: "passed", message, at: new Date().toISOString() } };
       }, 4000);
       return c.backupTarget;
     }
