@@ -31,6 +31,8 @@ The apps are away from the moment the cell shuts them until the new server is up
 
 This can take days, so start early. The plan says how much memory and disk it needs and which ports. Every step: `https://get.eigen-platform.com/docs/setup/server/`.
 
+The day before, set the TTL of your domain's entries to 300 seconds or "5 minutes": then everyone finds the new server within minutes. Want to see first whether everything arrives? Rehearse it under a test address: `https://get.eigen-platform.com/docs/setup/try-first/`.
+
 With the cell's own mail server, set the reverse DNS of the new address at its provider to `mail.{{domain}}` and have outgoing mail on port 25 opened. Neither moves along, because both belong to the address. How: `https://get.eigen-platform.com/docs/setup/mail/`.
 
 ## Step 2: Save the page for the new server
@@ -56,7 +58,7 @@ The plan and the page list each entry with what it says now. At your DNS provide
 
 ## Step 6: Delete the old server
 
-Take a few days. Then run `sudo cell-remove --purge` on the old server and cancel it at your provider. It ends with its proof that nothing of the cell is left there. The backups stay.
+Take a few days, and look first: you and one colleague can sign in, each app shows what you last worked on, a mail arrives and one gets out, and Backups says that everything is backed up. Then run `sudo cell-remove --purge` on the old server and cancel it at your provider. It ends with its proof that nothing of the cell is left there. The backups stay.
 
 ## Stay after all
 
@@ -83,9 +85,8 @@ Take this way when the cell gets a new address, or when a host installs the new 
 
 1. In the new cell, open Backups and press **Choose a place**, then **Set a target**.
 2. Press **I have room elsewhere**, and enter the same storage and the same login as in the old cell. A new sub-account that sees only its own folder does not find the export.
-3. Under **Folder**, enter a new name, such as `{{domain}}-2`: the old cell's folder is locked with its own key.
-4. Only with cloud storage: press **Change** and enter the old cell's bucket too.
-5. Press **Check and use**.
+3. Only with cloud storage: press **Change** and enter the old cell's bucket too.
+4. Press **Check and use**.
 
 ### Bring everything in
 

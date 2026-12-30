@@ -1,0 +1,5 @@
+# <name><tab><backup key><tab><folder>: BackupFolder in Go, own_backup_folder in the installer (E-1784)
+acme.example	cell-key-one	acme.example-98a6ef
+acme.example	cell-key-two	acme.example-7bba3e
+backups/acme	cell-key-one	backups/acme-98a6ef
+xn--bckerei-5wa.example	Schlüssel mit Ü 🔑	xn--bckerei-5wa.example-731808

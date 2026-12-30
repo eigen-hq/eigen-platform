@@ -50,3 +50,14 @@ Mails und Dateien liegen bei Microsoft 365 oder Google Workspace? [Mit der Firma
 ## Ab jetzt
 
 Updates, Backups und Reparaturen laufen von selbst. Braucht etwas dich, bekommst du eine Mail. Alles andere fragst du in der Console, oder du [verbindest deinen eigenen Assistenten](../../guide/de/assistant.md).
+
+| Wenn | |
+|---|---|
+| Jemand anfängt | [Person hinzufügen](../../guide/de/people.md) |
+| Jemand geht | [Person entfernen](../../guide/de/remove-person.md) |
+| Jemand sich nicht anmelden kann oder das Handy weg ist | [So hilfst du](../../guide/de/account-help.md) |
+| Eine App nicht funktioniert | [Reparieren](../../guide/de/app-problems.md) |
+| Etwas gelöscht wurde | [Wiederherstellen](../../guide/de/restore.md) |
+| Eine App sich gerade nicht ändern darf | [Auf ihrer Version halten](../../guide/de/updates.md) |
+| Die Console nicht aufgeht | [Was du zuerst tust](../../guide/de/app-problems.md) |
+| Der Server weg ist | [Alles wiederherstellen](../../guide/de/lost-cell.md), mit dem Notfallblatt |

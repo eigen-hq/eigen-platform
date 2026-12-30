@@ -27,7 +27,7 @@ You need the target, its login and the backup key (Guide: How backups keep your 
 
 While the old cell still runs, move instead (Guide: Move the whole cell to a new server, or leave for good): then nothing of the last minutes is missing.
 
-1. Install the new cell with the backup key of the lost one (`CELL_BACKUP_PASSWORD`) and its target. The folder in the target is the lost cell's domain, unless it had another.
+1. Install the new cell with the backup key of the lost one (`CELL_BACKUP_PASSWORD`) and its target. Under the same domain it finds the lost cell's folder by the key. If the domain is another, or the folder has a name of its own or only the domain's, name it with `CELL_BACKUP_PREFIX`.
 2. Open Backups, `https://console.{{domain}}/backups`, press **Restore something**, choose **Everything**, press **Move or bring a cell here**, and find **Bring a cell here**. Within a few minutes of its start the cell lists **Backups of** the apps **that do not run here**, with the newest backup and the size. **Every backup, by app** opens each app's backups by date and size. **Look again** looks at once.
 3. Press **Look inside**. You see which apps come back, each from its newest backup that holds its keys, which cannot and why, and what backups do not hold, with what to do for each. Nothing changes yet.
 4. Press **Bring it all in**. Each app is installed as it ran on the lost cell, then its keys, files and database come back and it starts. Each shows its steps as one line; once it runs, its row says how much data came and **Open** opens it.

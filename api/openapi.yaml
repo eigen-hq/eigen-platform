@@ -19960,7 +19960,7 @@ components:
         bucket: {type: string, description: "Left out, the cell makes one of its own there; the key must be allowed to."}
         accessKey: {type: string, x-credential: true}
         secretKey: {type: string, x-credential: true, description: "Stays in the cell, no answer holds it."}
-        prefix: {type: string, description: "Path in the bucket; default: the target's (the cell's domain)."}
+        prefix: {type: string, description: "Path in the bucket; default: the target's. Holds it the backups of another cell, the copies go into a folder beside it."}
         privateNetwork: {type: boolean, description: "Allows a plain http endpoint, on purpose: its host must be an IP address of a private network."}
     BackupGap:
       type: object
@@ -19981,7 +19981,7 @@ components:
       description: The last check of a target an admin set; absent before the first.
       properties:
         state: {type: string, enum: [checking, passed, failed]}
-        message: {type: string, description: "Why it failed; while checking, what a passed check waits for (running backups, restores and changes, then the gateway's restart)."}
+        message: {type: string, description: "Why it failed; while checking, what a passed check waits for (running backups, restores and changes, then the gateway's restart); once passed, that the folder held another cell's backups and which one the cell took beside it (E-1784)."}
         target: {type: string, description: The target that was checked.}
         place: {type: string, description: "The name of the place the check is of (E-565); absent for the target."}
         deletes: {type: string, description: "What a rule of the bucket's own does to the backups, read after \"the bucket\", such as: deletes every file 30 days after it was written (E-1064). Absent without such a rule, or when the store does not tell."}
@@ -20006,7 +20006,7 @@ components:
         share: {type: string, description: smb.}
         domain: {type: string, description: "smb, optional; such as WORKGROUP."}
         vendor: {type: string, enum: [nextcloud, owncloud, other], description: "webdav; default: other."}
-        prefix: {type: string, description: "Path in the target (below the bucket or share); default: the current one (the cell's domain)."}
+        prefix: {type: string, description: "Path in the target (below the bucket or share); default: the current one, a folder of the cell's own. Holds it the backups of another cell, such as the one before a move, the cell takes one beside it and leaves them alone; `check` says so."}
         privateNetwork: {type: boolean, description: "Allows a plain http endpoint, on purpose: its host must be an IP address of a private network (10/8, 172.16/12, 192.168/16, loopback, link-local, 100.64/10, fc00::/7), never a host name. Ignored for https."}
     Agent:
       type: object

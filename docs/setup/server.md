@@ -39,11 +39,11 @@ You can add more servers later.
 You see a prompt such as `root@server:~#`. Type `exit` to leave again.
 
 > [!NOTE]
-> At netcup, the server's settings are in the [Server Control Panel](https://www.servercontrolpanel.de), not in the customer account.
+> Firewall and network settings missing in your provider's customer account? Some keep them in a panel of their own for the server. Its address is in the mail that came with the server.
 
 ## Open the ports
 
-Set this in your provider's firewall. No firewall there? Then everything is open already and you can go on.
+A firewall in front of your server decides who gets through. You find it at your provider on the server's page, as **Firewall**, **Security group** or **Policies**. No firewall there? Then everything is open already and you can go on.
 
 Incoming, from anywhere (IPv4 and IPv6):
 
@@ -66,7 +66,7 @@ Leave outgoing traffic open. Never open 6443 or 51820 to the internet.
 Your own address changes, as at most homes? Then leave port 22 open to everyone and sign in with an SSH key only. Or open it for one machine of yours with a fixed address and go through that one: `ssh -J root@198.51.100.7 root@203.0.113.10`.
 
 > [!NOTE]
-> Some firewalls drop the answers to UDP requests, netcup's among them. There, add two more rules for incoming UDP: one with **source** port 53 (DNS), one with **source** port 123 (time), both to any destination port. Without them the server finds no other server by name, and the installation stops.
+> Some firewalls drop the answers to UDP requests (often called "stateless"). You notice it when `getent hosts ubuntu.com` on the server shows nothing. There, add two more rules for incoming UDP: one with **source** port 53 (DNS), one with **source** port 123 (time), both to any destination port. Without them the server finds no other server by name, and the installation stops.
 
 Apps with ports of their own, such as large video calls or a game server, show them on their page once they are installed.
 

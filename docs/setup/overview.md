@@ -22,7 +22,7 @@ You can also [let your AI do it](with-ai.md), or [try it first](try-first.md) un
 |---|---|
 | Server | 4 cores, 16 GB of memory, 80 GB of disk, x86. Any provider, or a machine of your own |
 | Domain | One you own, with access to its DNS settings |
-| Backup storage | Cloud storage (S3), a Hetzner Storage Box, a NAS or any SFTP server. Can wait until after the installation |
+| Backup storage | Cloud storage (S3), a storage box, a NAS or any SFTP server. Can wait until after the installation |
 | AI model | A key or subscription, for the agents. Can wait too |
 
 ## What it costs

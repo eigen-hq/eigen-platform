@@ -51,3 +51,14 @@ Bringing mail and files from Microsoft 365 or Google Workspace? [Move your compa
 ## From now on
 
 Updates, backups and repairs happen by themselves. When something needs you, you get a mail. For everything else, ask in the console, or [connect your own assistant](../guide/assistant.md).
+
+| When | |
+|---|---|
+| Someone starts | [Add a person](../guide/people.md) |
+| Someone leaves | [Remove a person](../guide/remove-person.md) |
+| Someone cannot sign in, or lost their phone | [Help them](../guide/account-help.md) |
+| An app does not work | [Fix it](../guide/app-problems.md) |
+| Something was deleted | [Restore it](../guide/restore.md) |
+| An app must not change right now | [Hold its version](../guide/updates.md) |
+| The console does not open | [What to do first](../guide/app-problems.md) |
+| The server is gone | [Restore everything](../guide/lost-cell.md) with the emergency sheet |

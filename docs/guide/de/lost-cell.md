@@ -1,7 +1,7 @@
 ---
 title: "Eine verlorene Plattform wiederherstellen"
 summary: "Der Server ist kaputt oder weg: Bring alle Personen, jede App und alle Daten auf einem neuen zurück, mit oder ohne Notfallblatt."
-english: 6a16602cb604
+english: 86a1aa0fe60e
 ---
 
 Ist die ganze Plattform verloren, stellt dein Notfallblatt sie auf einem neuen Server wieder her (Anleitung: Wie Backups deine Daten schützen). Das dauert etwa eine Stunde und braucht kein IT-Wissen.
@@ -24,7 +24,7 @@ Du brauchst das Backup-Ziel, seinen Zugang und den Backup-Schlüssel (Anleitung:
 
 Läuft die alte Plattform noch, zieh stattdessen um (Anleitung: Den Server wechseln oder ganz aufhören): Dann fehlt nichts aus den letzten Minuten.
 
-1. Installiere die neue Plattform mit dem Backup-Schlüssel der verlorenen (`CELL_BACKUP_PASSWORD`) und ihrem Ziel. Der Ordner darin heißt wie die Domain der verlorenen, wenn sie keinen anderen hatte.
+1. Installiere die neue Plattform mit dem Backup-Schlüssel der verlorenen (`CELL_BACKUP_PASSWORD`) und ihrem Ziel. Unter derselben Domain findet sie den Ordner der verlorenen am Schlüssel. Ist die Domain eine andere, oder hat der Ordner einen eigenen Namen oder heißt nur wie die Domain, nenne ihn mit `CELL_BACKUP_PREFIX`.
 2. Öffne Backups, `https://console.{{domain}}/backups`, klicke auf **Etwas wiederherstellen**, wähle **Alles**, klicke auf **Umziehen oder hierher holen** und geh zu **Plattform hierher holen**. Innerhalb weniger Minuten nach dem Start stehen dort **Backups von** den Apps, **die hier nicht laufen**, mit dem neuesten Backup und der Größe. **Jedes Backup, nach App** zeigt die Backups jeder App mit Datum und Größe. **Erneut nachsehen** sieht sofort nach.
 3. Klicke auf **Hineinsehen**. Du siehst, welche Apps zurückkommen, jede aus ihrem neuesten Backup mit Schlüsseln, welche nicht und warum, und was Backups nicht enthalten, jeweils mit dem, was zu tun ist. Noch ändert sich nichts.
 4. Klicke auf **Alles hierher holen**. Jede App wird so installiert, wie sie auf der verlorenen Plattform lief, dann kommen Schlüssel, Dateien und Datenbank zurück, und sie startet. Jede zeigt ihre Schritte in einer Zeile. Läuft sie, steht dort, wie viele Daten kamen, und **Öffnen** öffnet sie.

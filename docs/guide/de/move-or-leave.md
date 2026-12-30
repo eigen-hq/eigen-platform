@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Alles kommt mit: Apps, Daten, Konten mit Passwort und die Mails. Jeder Schritt steht auf einer Seite."
-english: 0c28e530003b
+english: 6da8372acd9f
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle warten, was sie merken und was bleibt.
@@ -28,6 +28,8 @@ Die Apps sind weg, von dem Moment an, in dem die Plattform sie schließt, bis de
 
 Das kann Tage dauern, fang also früh an. Der Plan sagt, wie viel Arbeitsspeicher und Festplatte er braucht und welche Ports. Jeder Schritt: `https://get.eigen-platform.com/docs/de/setup/server/`.
 
+Stell am Tag davor die TTL der Einträge deiner Domain auf 300 Sekunden oder „5 Minuten“: Dann finden alle den neuen Server innerhalb von Minuten. Willst du vorher sehen, ob alles ankommt? Probe es unter einer Testadresse: `https://get.eigen-platform.com/docs/de/setup/try-first/`.
+
 Mit eigenem Mailserver: Setze beim Anbieter den Reverse DNS der neuen Adresse auf `mail.{{domain}}` und lass ausgehende Mail auf Port 25 freigeben. Beides zieht nicht mit um, weil es zur Adresse gehört. So geht es: `https://get.eigen-platform.com/docs/de/setup/mail/`.
 
 ## Schritt 2: Die Seite für den neuen Server speichern
@@ -53,7 +55,7 @@ Der Plan und die Seite zeigen jeden Eintrag und was jetzt darin steht. Trag beim
 
 ## Schritt 6: Den alten Server löschen
 
-Lass dir ein paar Tage Zeit. Führe dann auf dem alten Server `sudo cell-remove --purge` aus und kündige ihn beim Anbieter. Am Ende steht der Nachweis, dass dort nichts von der Plattform übrig ist. Die Backups bleiben.
+Lass dir ein paar Tage Zeit und sieh vorher nach: Du und eine zweite Person könnt euch anmelden, jede App zeigt, woran ihr zuletzt gearbeitet habt, eine Mail kommt an und eine geht raus, und auf der Seite Backups ist alles gesichert. Führe dann auf dem alten Server `sudo cell-remove --purge` aus und kündige ihn beim Anbieter. Am Ende steht der Nachweis, dass dort nichts von der Plattform übrig ist. Die Backups bleiben.
 
 ## Doch bleiben
 
@@ -80,9 +82,8 @@ Nimm diesen Weg, wenn die Plattform eine neue Adresse bekommt oder ein Hoster di
 
 1. Öffne auf der neuen Plattform Backups und klicke auf **Speicherort wählen**, dann auf **Ziel wählen**.
 2. Klicke auf **Ich habe schon woanders Platz** und trag denselben Speicher und denselben Zugang ein wie auf der alten Plattform. Ein neuer Sub-Account, der nur seinen eigenen Ordner sieht, findet den Export nicht.
-3. Trag bei **Ordner** einen neuen Namen ein, etwa `{{domain}}-2`: Der alte ist mit dem Schlüssel der alten Plattform verschlossen.
-4. Nur bei Cloud-Speicher: Klicke auf **Ändern** und trag auch den Bucket der alten Plattform ein.
-5. Klicke auf **Prüfen und verwenden**.
+3. Nur bei Cloud-Speicher: Klicke auf **Ändern** und trag auch den Bucket der alten Plattform ein.
+4. Klicke auf **Prüfen und verwenden**.
 
 ### Alles hereinholen
 

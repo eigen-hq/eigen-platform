@@ -1,43 +1,46 @@
 ---
 title: "Den Speicherort für Backups festlegen"
 summary: "Wähle einen Ort außerhalb der Plattform für die Kopien deiner Apps, damit du ihre Daten wiederherstellen kannst."
-english: 0df82e61b926
+english: 0bbfb66f3e52
 ---
 
 Die Plattform sichert die Daten jeder App der Firma nach einem Zeitplan, aber erst, wenn du sagst, wohin: in ein Backup-Ziel, einen Ort außerhalb der Plattform. Bis dahin wird keine App gesichert, und Apps mit Daten bekommen keine neuen Versionen, weil die Plattform eine App vor jedem Update sichert. Wer eine App öffnen darf und ihre Einstellungen kannst du trotzdem ändern. Leg das Ziel also fest, bevor das Team Daten in die Apps bringt. Wie die Backups funktionieren, steht in Anleitung: Wie Backups deine Daten schützen.
 
 Bevor du anfängst: Du brauchst die Rolle Admin und einen Ort für die Kopien mit eigenem Zugang. Jeder davon geht:
 
-- Cloud-Speicher (S3): ein Ordner bei Hetzner Object Storage, AWS, MinIO oder einem anderen S3-Dienst. Du brauchst von dort nur zwei Schlüssel, die wie Benutzername und Passwort funktionieren: den Access Key und den Secret Key. Ihren eigenen Ordner, dort Bucket genannt, erstellt die Plattform selbst.
-- SFTP oder eine Hetzner Storage Box: ein Server, den du über SSH erreichst, mit Passwort oder SSH-Schlüssel.
+- Cloud-Speicher (S3): ein Ordner bei einem Speicheranbieter oder auf einem eigenen Server, der S3 spricht. Du brauchst seine Adresse und zwei Schlüssel, die wie Benutzername und Passwort funktionieren: den Access Key und den Secret Key. Ihren eigenen Ordner, dort Bucket genannt, erstellt die Plattform selbst.
+- SFTP, etwa eine Storage Box: ein Server, den du über SSH erreichst, mit Passwort oder SSH-Schlüssel.
 - WebDAV: ein Ordner bei Nextcloud, ownCloud oder einem anderen WebDAV-Server, mit Benutzername und Passwort.
 - SMB: eine Freigabe auf einem NAS oder Dateiserver in deinem eigenen Netz.
 
 ## Noch kein Ort
 
-Am einfachsten ist Cloud-Speicher bei einem Anbieter: Er steht nicht neben deinem Server, und niemand muss sich darum kümmern. Die Console empfiehlt Hetzner, eine deutsche Firma. Bis 1 TB kostet es dort etwa 6,50 € im Monat plus Mehrwertsteuer. Es dauert etwa zehn Minuten, und du brauchst von dort weder Namen noch Adresse oder Region, nur zwei Schlüssel:
+Nimm Cloud-Speicher bei einem Anbieter: Er steht nicht neben deinem Server, und niemand muss sich darum kümmern. Er heißt dort Object Storage oder S3-Speicher und kostet monatlich, je nachdem, wie viel darin liegt. Am besten nimmst du einen anderen Anbieter als für den Server, oder einen anderen Standort.
 
-1. Melde dich unter `https://console.hetzner.com` an, oder erstelle ein Konto, und öffne ein Projekt.
-2. Warst du dort, zeigt das Formular, worauf du klickst (hast du die Schlüssel schon, klicke auf **Ich habe die Schlüssel schon**). Öffne Security, dann S3 Credentials, und klicke auf Generate credentials. Du bekommst einen Access Key, den oberen, und einen Secret Key, den unteren. Lass die Seite offen, bis beide auf der Plattform sind: Den geheimen zeigt sie nur einmal.
-3. Füge beide in das Formular ein. Beim ersten Einrichten probiert die Plattform sie sofort aus (hast du sie abgetippt, klicke auf **Diesen Speicherort nehmen**), später klickst du auf **Prüfen und verwenden**. Sie erstellt dort ihren Ordner und legt die Kopien hinein.
+1. Erstelle dort ein Konto und schalte den Object Storage ein.
+2. Erstelle einen Zugriffsschlüssel. Such nach Access Keys, S3 Credentials oder API-Schlüssel. Er muss lesen, schreiben und löschen und einen Bucket erstellen dürfen. Du bekommst zwei: den Access Key und den Secret Key, den die Seite nur einmal zeigt. Lass sie offen, bis beide auf der Plattform sind.
+3. Notiere den Endpoint, die Adresse des Speichers. Sie beginnt mit `https://` und steht meist neben den Schlüsseln oder in der Übersicht des Speichers.
+4. Klicke im Formular auf **Ich habe schon woanders Platz**, wähle **Cloud-Speicher** und **Anderer Dienst**, und trag die drei ein. Die Plattform erstellt dort ihren Ordner und legt die Kopien hinein.
 
-## Mit einer Hetzner Storage Box
+## Mit einer Storage Box
 
-1. Öffne bei Hetzner die Storage Box und schalte die SSH-Unterstützung ein, und die externe Erreichbarkeit, wenn dein Server woanders steht.
-2. Lege einen Sub-Account mit eigenem Ordner an und notiere den Benutzer, etwa `u123456-sub1`, und das Passwort. Hebe beides auf: Ein neuer Server braucht genau diesen Zugang, um alles hereinzuholen.
-3. Wähle im Formular **Ich habe schon woanders Platz**, dann SFTP und **Hetzner Storage Box**, und trag beides ein.
+Eine Storage Box ist gemieteter Speicherplatz, den du über SFTP erreichst.
 
-Liegt dort schon etwas anderes, etwa die Sicherung eines NAS? Dann mach zuerst einen Snapshot der Box und gib der Plattform einen Sub-Account: Er sieht nur seinen eigenen Ordner und kommt an den Rest nicht heran. Ändere das Hauptpasswort nur, wenn du es überall, wo es genutzt wird, gleich neu eintragen kannst.
+1. Schalte in ihren Einstellungen SSH oder SFTP ein, und den Zugriff von außen, wenn dein Server woanders steht.
+2. Lege für die Plattform einen eigenen Zugang an, der nur seinen eigenen Ordner sieht. Meist heißt er Sub-Account oder Unterkonto. Notiere Server, Port, Benutzer und Passwort. Hebe sie auf: Ein neuer Server braucht genau diesen Zugang, um alles hereinzuholen.
+3. Wähle im Formular **Ich habe schon woanders Platz**, dann SFTP, und trag sie ein.
+
+Liegt dort schon etwas anderes, etwa die Sicherung eines NAS? Dann mach zuerst einen Snapshot der Box. Mit eigenem Zugang kommt die Plattform an den Rest nicht heran. Ändere das Hauptpasswort nur, wenn du es überall, wo es genutzt wird, gleich neu eintragen kannst.
 
 ## Das Ziel festlegen
 
 1. Öffne Backups, `https://console.{{domain}}/backups`, und klicke im Bild auf **Speicherort wählen**. Damit öffnet sich **Wohin die Backups gehen**. Klicke dort auf **Ziel wählen**.
-2. Hast du noch keinen Ort, folge den drei Schritten im Formular. Sonst klicke auf **Ich habe schon woanders Platz**, beantworte **Wo hast du Platz?** und fülle aus, was das Formular verlangt: bei **Cloud-Speicher** den **Anbieter** und die zwei Schlüssel, bei SFTP den Server und ein **Passwort** oder einen **SSH-Schlüssel**, bei WebDAV die **URL** des Ordners, bei SMB die **Adresse** und die **Freigabe**.
+2. Hast du noch keinen Ort, besorge dir zuerst einen, wie oben. Dann klicke auf **Ich habe schon woanders Platz**, beantworte **Wo hast du Platz?** und fülle aus, was das Formular verlangt: bei **Cloud-Speicher** den **Anbieter** und die zwei Schlüssel, bei SFTP den Server und ein **Passwort** oder einen **SSH-Schlüssel**, bei WebDAV die **URL** des Ordners, bei SMB die **Adresse** und die **Freigabe**.
 3. Klicke auf **Prüfen und verwenden**. Die Plattform schreibt eine kleine Testdatei in das Ziel, liest sie zurück und löscht sie. Das dauert ein paar Sekunden, höchstens zwei Minuten.
 
 Ergebnis: Beim Ziel steht **wird genutzt**, und das Bild unter **Kopien** zeigt es als erste Kopie. Ab jetzt wird jede App mit Daten nach ihrem Zeitplan gesichert, täglich, wenn ihr Hersteller nichts anderes vorgesehen hat. Willst du sofort Kopien, siehe Anleitung: Jetzt sichern oder ein Backup behalten.
 
-Tipp: Du kannst auch die Agenten im Fragefeld bitten, etwa „Sichere in meinen Bucket bei Hetzner“. Der Agent schlägt das Ziel vor, du genehmigst es und gibst die Schlüssel selbst ein: Agenten sehen nie einen Schlüssel.
+Tipp: Du kannst auch die Agenten im Fragefeld bitten, etwa „Sichere in meinen Bucket“. Der Agent schlägt das Ziel vor, du genehmigst es und gibst die Schlüssel selbst ein: Agenten sehen nie einen Schlüssel.
 
 Danach: Lade dein Notfallblatt herunter, die eine Seite, mit der sich alles wiederherstellen lässt, falls die Plattform einmal weg ist (Anleitung: Wie Backups deine Daten schützen).
 
@@ -61,14 +64,14 @@ Ist die Plattform verloren, stellt dein Notfallblatt sie aus dem Ziel wieder her
 
 ## Wenn es nicht klappt
 
-- **Das neue Ziel hat die Prüfung nicht bestanden**: Die Plattform konnte es nicht nutzen, deshalb hat sich nichts geändert, und die Zeile darunter sagt, warum. Meist ist es ein falscher Schlüssel, ein Ordner, den es nicht gibt, ein Schlüssel, der keinen Ordner erstellen oder nur lesen darf, ein falscher Port (eine Storage Box antwortet mit eingeschaltetem SSH auf 23, sonst auf 22) oder eine Firewall. Behebe es und klicke noch einmal auf **Prüfen und verwenden**.
+- **Das neue Ziel hat die Prüfung nicht bestanden**: Die Plattform konnte es nicht nutzen, deshalb hat sich nichts geändert, und die Zeile darunter sagt, warum. Meist ist es ein falscher Schlüssel, ein Ordner, den es nicht gibt, ein Schlüssel, der keinen Ordner erstellen oder nur lesen darf, ein falscher Port (SFTP antwortet meist auf 22, manche Storage Box auf 23) oder eine Firewall. Behebe es und klicke noch einmal auf **Prüfen und verwenden**.
 - **Die letzte Prüfung hat nicht geklappt** beim genutzten Ziel, und oben auf der Seite Backups steht es auch, mit **Ziel öffnen**: Die Plattform erreicht es nicht mehr, etwa weil ein Schlüssel abgelaufen, der Bucket gelöscht oder das Ziel voll ist. Die Zeile darunter sagt, was davon es ist und was zu tun ist. Behebe es beim Ziel, die Plattform prüft innerhalb von 10 Minuten erneut.
 - Eine SMB-Adresse wird abgelehnt: SMB ist über das Internet nicht sicher, deshalb nimmt die Plattform nur eine Adresse in deinem privaten Netz an.
 
 ## Details
 
 - Was jede Art verlangt: S3 mit **Hetzner Object Storage** oder **Anderer Dienst** (dessen **Adresse (Endpoint)**). **Ändern** öffnet, was für dich entschieden ist: den **Standort** bei Hetzner, sonst eine Region, wenn nötig, und einen Bucket, den du dort schon hast. Ohne ihn erstellt die Plattform einen mit dem Namen ihrer Domain, etwa `mueller-bau-de-backups-x7k2qa`, und das müssen die Schlüssel dürfen. SFTP mit **Hetzner Storage Box** (ein Benutzername wie `u123456`) oder **Anderer SFTP-Server** (Host, Port, Benutzername), mit einem Passwort oder einem privaten Schlüssel ohne Passphrase, dessen öffentlicher Teil schon auf dem Server liegt. WebDAV mit der Art des Servers (**Nextcloud**, **ownCloud** oder **Anderer**). SMB mit **Port** (445) und bei Bedarf einer **Domain** wie `WORKGROUP`.
-- Jede Art nimmt auch einen Ordner. Lässt du ihn leer, heißt er wie die Domain der Plattform, mehrere Plattformen können sich also einen Bucket oder eine Storage Box teilen. Mit demselben Zugang könnte jede aber den Ordner der anderen öffnen: Gib jeder einen eigenen, der nur ihren Ordner sieht, bei einer Storage Box einen Unteraccount (ein Benutzername wie `u123456-sub1`).
+- Jede Art nimmt auch einen Ordner. Lässt du ihn leer, heißt er wie die Domain der Plattform mit einem Kennzeichen ihres Backup-Schlüssels, etwa `mueller-bau.de-4f2a9c`. So können sich mehrere Plattformen einen Bucket oder eine Storage Box teilen, und nach einem Umzug schreibt die neue nie zwischen die Backups der alten. Nennst du einen Ordner, der schon benutzt wird, bleibt darin alles, wie es ist: Die Plattform nimmt einen Ordner daneben, mit ihrem Kennzeichen am Ende, und die Seite sagt es. Mit demselben Zugang könnte jede aber den Ordner der anderen öffnen: Gib jeder einen eigenen, der nur ihren Ordner sieht, bei einer Storage Box einen Sub-Account.
 - Einfaches `http` ohne TLS wird abgelehnt, außer du kreuzt an, dass es absichtlich in einem privaten Netz liegt, und auch dann nur zu einer privaten Adresse.
 - Bei SFTP vertraut die Plattform dem Host-Schlüssel, den sie bei der Prüfung liest, und nur diesem (`Trusts host key` auf der Seite). Vergleiche den Fingerabdruck mit dem, den dein Anbieter zeigt.
 - Das genutzte Ziel prüft die Plattform jede Stunde (schreiben, lesen, löschen), nach einem Fehler innerhalb von 10 Minuten erneut. Einen Fehler, der 15 Minuten anhält, meldet sie den Admins per Mail und in den Kanälen für Warnungen (Anleitung: Warnungen per Mail oder Chat bekommen).

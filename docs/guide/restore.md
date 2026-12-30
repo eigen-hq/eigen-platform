@@ -11,6 +11,18 @@ When an app's data is lost or damaged, by a mistake or a bad update, put the app
 
 Before you start: you need an admin role.
 
+## What happened?
+
+- A file or folder is gone or was overwritten: restore just that. The app runs on.
+- One entry is gone, such as a note, a contact or an order: open a copy of the backup and take it from there.
+- The whole app shows wrong data: restore the app to a moment before.
+- Something went wrong in the database, and you know the minute: restore the database to the minute before.
+- The server is gone: Guide: Restore a lost cell.
+
+Not sure? Open a copy first. It changes nothing.
+
+A restore of an app or a database can be undone: the cell saves today's state first.
+
 ## Restore an app's data
 
 1. Open Backups, `https://console.{{domain}}/backups`, press **Restore something**, choose **An app** and pick it.
@@ -60,7 +72,7 @@ Tip: only admins see this list, since the names of files are what the apps hold.
 
 Open a backup as a second app to see what it holds, for one entry that was deleted, a file the list does not show or an app that keeps its files in a database. The original is untouched.
 
-1. On Backups, press **Restore something**, choose **A file** or **An app**, pick the app and the moment, and press **Open a copy** at the end.
+1. On Backups, press **Restore something**, choose **A file or folder** or **An app**, pick the app and the moment, and press **Open a copy** at the end.
 2. Press **Open the copy**. That is your approval, so it starts at once, like an install. It is ready once the data is in it: a few minutes, longer for an app with much data. Is there no room for it, the page says so instead, with the way to one more machine. **Open it once there is room** lets it wait and start by itself.
 3. Open the copy, `<app>-copy`, at the app's address with `-copy` added.
 4. Export what you need and import it into the original, or restore the whole backup with **Restore**.
@@ -79,13 +91,6 @@ Warning: mail that arrived after the copy is lost, and mail passwords made after
 
 When an admin declares a machine gone for good (Guide: Remove a machine), the cell restores each app whose data lived only there from its newest completed backup, by itself and without a new approval, as a change named `moved-<app>-<time>`. Data without a backup starts empty.
 
-## Choose the right one
-
-- Not sure what you need: **Open a copy** first. It costs a little disk and memory while it lives and risks nothing.
-- Only the database was hit, and you know the minute: restore the database to the minute before. Undo it like any restore.
-- You know the last good time: **Restore** that backup. If it was the wrong one, open the restore under Changes and press **Undo this change**: it restores the safety backup, the state just before the restore (Guide: Decide what waits for you).
-- The cell is lost: open your emergency sheet and follow it (Guide: Restore a lost cell).
-
 ## If it does not work
 
 - **Restore something** is missing: only admins see it, and an app shows there once it has a completed backup. Personal apps and copies keep no backups.
@@ -97,7 +102,6 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 - A minute after which the database wrote nothing more works too: the database comes back as it was then. If a restore to a minute does fail at the database step, the cell gives up after 3 tries, within minutes, and puts the safety backup back, as for any failed restore: choose an earlier minute, or restore a whole backup.
 - The restore waits: a backup, a change or another restore of the same app is running. They run one at a time.
 - The app is broken and cannot be backed up any more: you can restore it all the same. The cell tries the safety backup for a few minutes and goes on without it if it does not work. The change then shows that none was made, so this one restore cannot be undone. Every other backup stays.
-
 - "This backup's database cannot be opened here": the backup comes from a cell with a newer database version. The app is untouched. Update the cell, then restore the backup.
 
 ## Details
