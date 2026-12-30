@@ -307,11 +307,11 @@ func (s *Server) processing(ctx context.Context) (*processingView, error) {
 	// named after the thing to look at.
 	held := map[string]string{
 		"changes":         "Every change can be traced",
-		"audit":           "Every access is recorded",
+		"audit":           "Every action is recorded",
 		"backups":         "Backups checked by restoring them",
-		"access":          "Only those who should get in",
-		"patches":         "Apps up to date",
-		"vulnerabilities": "No serious known gaps",
+		"access":          "Second factor on, no unused accounts",
+		"patches":         "Updates come by themselves",
+		"vulnerabilities": "Known gaps closed where a fix exists",
 	}
 	v.Measures = append(v.Measures,
 		processingMeasure{Title: "Encrypted on the way", Says: "Pages, apps and mail between servers that can do it are reached over encrypted connections only."},

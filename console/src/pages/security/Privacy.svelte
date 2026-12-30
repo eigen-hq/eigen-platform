@@ -165,7 +165,7 @@
   {#if v}
     {@const off = v.measures.filter((m) => m.fix)}
     {@const well = v.measures.filter((m) => !m.fix)}
-    <Glance says={off.length ? `${toFix === 1 ? "One thing is" : `${Word(toFix)} things are`} to fix. I can do that for you.` : "Everything is in place."}>
+    <Glance says={off.length ? `${toFix === 1 ? "One thing is" : `${Word(toFix)} things are`} to fix. I start, and ask where I need you.` : "Everything is in place."}>
       {#snippet pic()}<Kept apps={v!.activities.filter((a) => a.app).map((a) => ({ title: a.title, mark: mark([a.app!, a.title]) }))} />{/snippet}
       {#snippet acts()}{#if off.length && ask.can && ask.brain}<button type="button" class="b p" onclick={fixAll}>Have them fixed</button>{/if}{/snippet}
       <div class="off">

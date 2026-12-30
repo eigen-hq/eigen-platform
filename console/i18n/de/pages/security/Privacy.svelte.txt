@@ -61,8 +61,8 @@ Who works with it for you
 Each needs a contract about it
   Mit jedem braucht es einen Vertrag darüber
 
-${toFix === 1 ? "One thing is" : `${Word(toFix)} things are`} to fix. I can do that for you.
-  ${toFix === 1 ? "Eine Sache ist" : `${Word(toFix)} Sachen sind`} zu beheben. Das kann ich für dich machen.
+${toFix === 1 ? "One thing is" : `${Word(toFix)} things are`} to fix. I start, and ask where I need you.
+  ${toFix === 1 ? "Eine Sache ist" : `${Word(toFix)} Sachen sind`} zu beheben. Ich fange an und frage, wo ich dich brauche.
 
 Everything is in place.
   Alles ist in Ordnung.

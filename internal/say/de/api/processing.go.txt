@@ -145,20 +145,20 @@ As long as the computer belongs to the company
 Every change can be traced
   Änderungen nachvollziehbar
 
-Every access is recorded
-  Jeder Zugriff wird aufgezeichnet
+Every action is recorded
+  Jede Aktion wird aufgezeichnet
 
 Backups checked by restoring them
   Backups durch Wiederherstellen geprüft
 
-Only those who should get in
-  Nur Berechtigte haben Zugriff
+Second factor on, no unused accounts
+  Zwei-Faktor an, keine ungenutzten Konten
 
-Apps up to date
-  Apps auf dem neuesten Stand
+Updates come by themselves
+  Updates kommen von selbst
 
-No serious known gaps
-  Keine ernsten bekannten Lücken
+Known gaps closed where a fix exists
+  Lücken geschlossen, wo es ein Update gibt
 
 Encrypted on the way
   Unterwegs verschlüsselt
