@@ -347,7 +347,7 @@ def alone(*_):
         time.sleep(1)
         if jobs()["Through the day"].get("last_run_at") != ran:
             break
-    blind, boxes = Model.asked, list(Model.news)
+    blind, boxes, state = Model.asked, list(Model.news), json.load(open("/opt/data/.cell-watch.json"))
     # The very first look finds the mail that led to it, and not what the job read (E-1656).
     Model.news = []
     mails = [*mails, {"id": "m0", "from": "Bank", "subject": "First"}]
@@ -402,6 +402,7 @@ def alone(*_):
     return [
         ("it comes back to what it took on", "within a year" in vague and "needs then" in past and "ask Weber whether the offer fits" in back, (vague, past, back[-1500:])),
         ("mail starts it on the first day too", "Mail came for your person" in blind and len(boxes) == 1 and "Inbox" in boxes[0], (blind, boxes)),
+        ("and the mail itself may start it right after that", state.get("blind") == 1 and "woke" not in state, state),
         ("the first look finds what led to it, and nothing it read before", len(first) == 1 and "First" in first[0] and "Hello" not in first[0], first),
         ("a mail they only read is no news", read == [], read),
         ("news not worth it starts nothing", len(Model.news) >= 1 and "Sale" in Model.news[0] and "just came" not in idle, (Model.news, idle)),
