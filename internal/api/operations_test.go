@@ -71,7 +71,7 @@ func TestEverythingIsOpenToAI(t *testing.T) {
 		}
 		seen[op.ID] = true
 		if closed := slices.Contains(closedToAI, op.ID); closed != (op.Closed != "") {
-			t.Errorf("%s: x-closed is %q, on the test's list %v. Everything a person can do, an AI must be able to do (CLAUDE.md, guardrail 14)", op.ID, op.Closed, closed)
+			t.Errorf("%s: x-closed is %q, on the test's list %v. Everything a person can do, an AI must be able to do (docs/guardrails.md, 14)", op.ID, op.Closed, closed)
 		}
 		if op.Closed != "" {
 			continue

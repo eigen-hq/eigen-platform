@@ -98,7 +98,7 @@ func TestMessagesReadLikeAPerson(t *testing.T) {
 		})
 	}
 	if old > oldTexts {
-		t.Errorf("%d texts say everything in one sentence, %d did: write the new one as \"What happened | Why | What to do | raw: technical text\" (CLAUDE.md, Every message is a moment of the product)", old, oldTexts)
+		t.Errorf("%d texts say everything in one sentence, %d did: write the new one as \"What happened | Why | What to do | raw: technical text\" (docs/voice.md)", old, oldTexts)
 	} else if old < oldTexts {
 		t.Errorf("%d texts are left in one sentence: set oldTexts to it", old)
 	}

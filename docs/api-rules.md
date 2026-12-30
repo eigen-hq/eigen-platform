@@ -1,6 +1,6 @@
 # Rules for the API
 
-The API is a product of its own: the console, `eigen`, every agent, people's own assistants and other companies' programs meet the platform there (E-1900). The bar is Stripe's: whoever knows one operation guesses the next. How messages read is in [CLAUDE.md](../CLAUDE.md), what is open to AI in its guardrail 14. Where a rule gets in the way of whoever calls, they win; the pull request says why.
+The API is a product of its own: the console, `eigen`, every agent, people's own assistants and other companies' programs meet the platform there (E-1900). The bar is Stripe's: whoever knows one operation guesses the next. How messages read is in [voice.md](voice.md), what is open to AI in guardrail 14 ([guardrails.md](guardrails.md)). Where a rule gets in the way of whoever calls, they win; the pull request says why.
 
 ## Shape
 
