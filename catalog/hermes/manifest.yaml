@@ -1320,7 +1320,10 @@ spec:
                     w = w or {"id": "w" + secrets.token_hex(5), "asked": its_job() not in SHIPPED}
                     if state == "done" and (no := [q for q, how in w.get("failed", {}).items() if how == "asks"]):
                         return json.dumps({"error": "It is not done: the app asks them first and did nothing yet.", "the app asks": no}, ensure_ascii=False)
-                    w = {**{k: v for k, v in w.items() if k not in ("failed", "did", "used", "why", "looked")}, **{k: v for k, v in said.items() if v}, "state": state if state in ("waits", "done", "gone") else w.get("state", "done"), "at": time.time()}
+                    now = state if state in ("waits", "done", "gone") else w.get("state", "done")
+                    # While it runs, what their yes was used for stays: a new text on the card is no second yes (E-1659).
+                    over = () if now == "running" else ("failed", "did", "used", "why", "looked")
+                    w = {**{k: v for k, v in w.items() if k not in over}, **{k: v for k, v in said.items() if v}, "state": now, "at": time.time()}
                     if again == "never" or w["state"] == "gone":
                         w.pop("again", None)
                     if w.get("again") and not w.get("then"):
