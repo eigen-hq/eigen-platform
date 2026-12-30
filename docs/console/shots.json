@@ -12,10 +12,6 @@
    "route": "/catalog",
    "page": "Catalog"
   },
-  "app-domain": {
-   "route": "/apps",
-   "page": "Your apps"
-  },
   "agents": {
    "route": "/agents",
    "page": "Agents"
@@ -24,16 +20,11 @@
    "route": "/agents",
    "page": "Agents"
   },
-  "app-map": {
+  "app-domain": {
    "route": "/apps",
-   "label": "What they do",
    "page": "Your apps"
   },
   "app-models": {
-   "route": "/apps",
-   "page": "Your apps"
-  },
-  "app-problems": {
    "route": "/apps",
    "page": "Your apps"
   },
@@ -41,17 +32,26 @@
    "route": "/apps",
    "page": "Your apps"
   },
-  "app-wiring": {
+  "app-problems": {
    "route": "/apps",
    "page": "Your apps"
   },
-  "apps-for-people": {
+  "app-map": {
+   "route": "/apps",
+   "label": "What they do",
+   "page": "Your apps"
+  },
+  "app-wiring": {
    "route": "/apps",
    "page": "Your apps"
   },
   "apps": {
    "route": "/catalog",
    "page": "Catalog"
+  },
+  "apps-for-people": {
+   "route": "/apps",
+   "page": "Your apps"
   },
   "audit": {
    "route": "/audit",
@@ -61,28 +61,28 @@
    "route": "/backups",
    "page": "Backups"
   },
+  "backups": {
+   "route": "/backups",
+   "page": "Backups"
+  },
   "backup-now": {
    "route": "/backups",
    "label": "Every backup and setting",
-   "page": "Backups"
-  },
-  "backups": {
-   "route": "/backups",
    "page": "Backups"
   },
   "budget": {
    "route": "/ai",
    "page": "AI"
   },
-  "company-name": {
-   "route": "/team",
-   "label": "Team and access",
-   "page": "Team"
-  },
   "cell-models": {
    "route": "/ai",
    "label": "Change ›",
    "page": "AI"
+  },
+  "company-name": {
+   "route": "/team",
+   "label": "Team and access",
+   "page": "Team"
   },
   "data-protection": {
    "route": "/privacy",
@@ -112,14 +112,14 @@
    "label": "Connect",
    "page": "Addresses"
   },
+  "evidence": {
+   "route": "/evidence",
+   "page": "Evidence"
+  },
   "end-the-cell": {
    "route": "/backups",
    "label": "Leave, stop or delete",
    "page": "Backups"
-  },
-  "evidence": {
-   "route": "/evidence",
-   "page": "Evidence"
   },
   "guests": {
    "route": "/team",
@@ -168,14 +168,14 @@
    "label": "A key for a program",
    "page": "AI"
   },
+  "move-access-by-hand": {
+   "route": "/move",
+   "page": "Bring your company here"
+  },
   "models": {
    "route": "/ai",
    "label": "Change ›",
    "page": "AI"
-  },
-  "move-access-by-hand": {
-   "route": "/move",
-   "page": "Bring your company here"
   },
   "move-or-leave": {
    "route": "/backups",
@@ -205,13 +205,13 @@
    "label": "Your own app",
    "page": "Your apps"
   },
+  "own-tools": {
+   "route": "/assistant",
+   "page": "Your assistant"
+  },
   "own-assistant": {
    "route": "/assistant",
    "label": "Turn on",
-   "page": "Your assistant"
-  },
-  "own-tools": {
-   "route": "/assistant",
    "page": "Your assistant"
   },
   "people": {
@@ -273,15 +273,15 @@
    "label": "Routine check",
    "page": "Agents"
   },
-  "sign-in-rules": {
-   "route": "/access",
-   "label": "Signing in",
-   "page": "Access"
-  },
   "sign-in": {
    "route": "/me",
    "label": "Password and phone",
    "page": "Settings"
+  },
+  "sign-in-rules": {
+   "route": "/access",
+   "label": "Signing in",
+   "page": "Access"
   },
   "sso": {
    "route": "/access",
@@ -374,28 +374,28 @@
    "route": "/backups",
    "page": "Backups"
   },
+  "backups": {
+   "route": "/backups",
+   "page": "Backups"
+  },
   "backup-now": {
    "route": "/backups",
    "label": "Alle Backups und Einstellungen",
-   "page": "Backups"
-  },
-  "backups": {
-   "route": "/backups",
    "page": "Backups"
   },
   "budget": {
    "route": "/ai",
    "page": "KI"
   },
-  "company-name": {
-   "route": "/team",
-   "label": "Deine Firma",
-   "page": "Team"
-  },
   "cell-models": {
    "route": "/ai",
    "label": "Ändern ›",
    "page": "KI"
+  },
+  "company-name": {
+   "route": "/team",
+   "label": "Deine Firma",
+   "page": "Team"
   },
   "data-protection": {
    "route": "/privacy",
@@ -527,22 +527,22 @@
    "route": "/assistant",
    "page": "Dein Assistent"
   },
-  "phones": {
-   "route": "/apps",
-   "page": "Deine Apps"
-  },
   "people": {
    "route": "/team",
    "label": "Jemanden einladen",
    "page": "Team"
   },
-  "planned-work": {
-   "route": "/machines",
-   "page": "Server"
+  "phones": {
+   "route": "/apps",
+   "page": "Deine Apps"
   },
   "ports": {
    "route": "/apps",
    "page": "Deine Apps"
+  },
+  "planned-work": {
+   "route": "/machines",
+   "page": "Server"
   },
   "reach-rules": {
    "route": "/apps",
