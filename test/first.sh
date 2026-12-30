@@ -64,6 +64,10 @@ echo "it runs $(cat /opt/cell/VERSION)"
 link=$(grep -oE "https://console\.$domain/welcome#[A-Za-z0-9_-]+" <<<"$screen") || fail "no link to the first account"
 [ "$(wc -l <<<"$link")" = 1 ] || fail "more than one link"
 
+log "what an agent reads there instead (docs/setup/skill.md)"
+[ "$(field state </var/lib/cell/install.json)" = ready ] || fail "install.json does not say ready: $(cat /var/lib/cell/install.json)"
+[ "$(kc -n cell-system get secret cell-first-link -o jsonpath='{.data.link}' | base64 -d)" = "$link" ] || fail "the link in the cell is another one than on the terminal"
+
 log "their account"
 authority
 first() { curl -sS --max-time 60 --cacert "$work/ca.crt" -o "$work/answer" -w '%{http_code}' -H "Authorization: Bearer $1" -H 'Content-Type: application/json' "https://api.$domain/v0/first-account" "${@:2}"; }
