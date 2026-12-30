@@ -3,6 +3,9 @@
 # keeps the terminal for progress lines; without it (make cell-up), output
 # goes to stdout as is.
 #
+#   plan "Sign-in" 70 "why" ...   what is ahead (E-1870): the parts of the way,
+#                     about how many seconds each takes, and what it is for; a
+#                     terminal then shows all of them with a bar and the time left
 #   phase "Sign-in"   a part of the way a person follows (E-1640): until the next
 #                     one, a terminal shows its name on one line and the steps
 #                     in it only as what goes on right now
@@ -30,10 +33,19 @@ ui_foreground() {
   [ -n "$tpg" ] && [ "$pg" = "$tpg" ]
 }
 if [ -t "$ui_fd" ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ] && ui_foreground; then
-  ui_tty=1 ui_dim=$'\033[2m' ui_bold=$'\033[1m' ui_ok=$'\033[32m' ui_err=$'\033[31m' ui_off=$'\033[0m' ui_cl=$'\r\033[K'
+  ui_tty=1 ui_dim=$'\033[2m' ui_bold=$'\033[1m' ui_ok=$'\033[32m' ui_err=$'\033[31m' ui_off=$'\033[0m'
+  # The console's blue, readable on a dark and a light terminal.
+  case $TERM in *256color* | *-direct | xterm-kitty | xterm-ghostty | alacritty | foot*) ui_hue=$'\033[38;5;69m' ;; *) ui_hue=$'\033[34m' ;; esac
 else
-  ui_tty="" ui_dim="" ui_bold="" ui_ok="" ui_err="" ui_off="" ui_cl=""
+  ui_tty="" ui_dim="" ui_bold="" ui_ok="" ui_err="" ui_off="" ui_hue=""
 fi
+# The screen a hoster shows in the browser is often Linux' own console: its font
+# has neither check marks nor braille.
+ui_yes=✓ ui_no=✗ ui_frames=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏) ui_full=━ ui_rest=━ ui_thin=╌
+[ -z "$ui_tty" ] || [ "$TERM" != linux ] || ui_yes=+ ui_no=x ui_frames=('|' / - '\') ui_full='#' ui_rest=- ui_thin=-
+# A terminal that goes away in the middle takes the lines with it, not what
+# watch.sh shows whoever comes back: the scripts still write that down.
+[ -z "$ui_tty" ] || export CELL_UI_WATCHED=1
 # speaks prints the language of whoever sits at the terminal, "de" or "en":
 # ssh brings the one of their own computer along.
 speaks() { case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in de | de[_.@-]*) echo de ;; *) echo en ;; esac; }
@@ -60,7 +72,7 @@ if [ -n "${CELL_UI_LOG:-}" ]; then
 fi
 # The current step, shared by install.sh and the scripts it runs:
 # "<start> <label>", or "!" once die reported a failure.
-# Its siblings (.notes, .cmd, .progress, .lock, .steps, .error) live with it
+# Its siblings (.notes, .cmd, .plan, .drawn, .lock, .steps, .error and more) live with it
 # in a private directory.
 if [ -z "${CELL_STEP_FILE:-}" ]; then
   CELL_STEP_DIR=$(mktemp -d)
@@ -70,6 +82,8 @@ if [ -z "${CELL_STEP_FILE:-}" ]; then
   export CELL_STEP_DIR CELL_STEP_FILE
 fi
 
+# What this terminal shows now; whoever only watches has one of their own.
+ui_drawn=${ui_drawn:-$CELL_STEP_FILE.drawn}
 # A terminal that went away (SSH dropped) fails no step: the run goes on
 # into the log.
 ui() { printf "$@" >&"$ui_fd" 2>/dev/null || true; }
@@ -85,25 +99,91 @@ duration() {
   if [ "$1" -lt 60 ]; then printf '%ss' "$1"; else printf '%sm %02ds' $(($1 / 60)) $(($1 % 60)); fi
 }
 
+# ui_took says how long something took, and nothing for what was there at once.
+ui_took() { [ "$1" -lt 1 ] || duration "$1"; }
+
 # On a terminal a ticker redraws the current step's line every second
 # (spinner, time, progress); whoever writes that line holds this lock.
 ui_locked() {
   if [ -n "${CELL_UI_TICK:-}" ]; then { flock 9; "$@"; } 9>>"$CELL_STEP_FILE.lock"; else "$@"; fi
 }
 
-# mark <sign> <label> <start> prints the line of a part that is over.
-ui_mark() { ui '%s  %s %s %s%s%s\n' "$ui_cl" "$1" "$(ui_pad "$(told "$2")")" "$ui_dim" "$(duration $(($(date +%s) - $3)))" "$ui_off"; }
+# What moves stands at the bottom, over one or more lines (ui_draw); what is
+# said for good goes above it. ui_said <text> prints such lines: it takes the
+# moving ones away, and puts them back below, in one go, so that nothing flickers.
+ui_say() {
+  if [ -z "$ui_tty" ]; then ui '%s\n' "$1"; return 0; fi
+  local all breaks=${1//[!$'\n']/}
+  ui_spoken=$((${ui_spoken:-0} + ${#breaks} + 1))
+  all=$(ui_away; printf '%s\n.' "$1")
+  : >"$ui_drawn"
+  all=${all%.}$(ui_draw)
+  ui '\033[?2026h%s\033[?2026l' "$all"
+}
+# ui_unsay <lines> <columns> takes back the last lines ui_say printed, when the
+# window still is as wide as it was then.
+ui_unsay() {
+  local rows cols
+  read -r rows cols <<<"$(ui_size)"
+  [ -n "$ui_tty" ] && [ "$cols" = "$2" ] && [ $(($1 + 12)) -lt "$rows" ] || return 0
+  ui '%s\033[%sA\033[J' "$(ui_home)" "$1"
+  : >"$ui_drawn"
+}
+# ui_home prints what leads back to where the moving lines begin, ui_away what
+# takes them off the screen. In a window made narrower since, each may stand on
+# more lines than one.
+ui_home() {
+  local cols=80 n=0 w
+  [ -s "$ui_drawn" ] || { printf '\r'; return 0; }
+  if [ -n "${ui_cols:-}" ]; then cols=$ui_cols; else read -r _ cols <<<"$(ui_size)"; fi
+  while read -r w; do n=$((n + (w > cols ? (w + cols - 1) / cols : 1))); done <"$ui_drawn"
+  [ "$n" -le 1 ] || printf '\033[%sA' $((n - 1))
+  printf '\r'
+}
+ui_away() { ui_home; printf '\033[J'; }
+# ui_size prints the terminal's rows and columns.
+ui_size() {
+  local rows cols
+  read -r rows cols <<<"$({ stty size </dev/tty; } 2>/dev/null || true)"
+  [ "${rows:-0}" -gt 0 ] || rows=24
+  [ "${cols:-0}" -gt 0 ] || cols=80
+  echo "$rows $cols"
+}
+
+# ui_mark <sign> <label> <start> prints the line of a part that is over.
+ui_mark() { ui_say "  $1  $(ui_pad "$(told "$2")") $ui_dim$(ui_took $(($(date +%s) - $3)))$ui_off"; }
+# ui_fact <name> <text> prints what is settled already, in the same columns.
+ui_fact() {
+  local cols room
+  read -r _ cols <<<"$(ui_size)"
+  room=$((cols - 7 - $(ui_width "$2")))
+  ui_say "  $ui_ok$ui_yes$ui_off  $(ui_pad "$(told "$1")" $((room < 30 ? room : 30))) $2"
+}
 # ui_pad <text> [width] fills a label up to the column of what follows, the
 # times when nothing else is said: printf counts bytes where the terminal's
 # language is not set, and an umlaut has two.
-ui_pad() { local n to=${2:-40}; n=$(ui_width "$1"); printf '%s%*s' "$1" "$((n < to ? to - n : 0))" ''; }
+ui_pad() { local n to=${2:-30}; n=$(ui_width "$1"); printf '%s%*s' "$1" "$((n < to ? to - n : 0))" ''; }
 ui_width() { printf '%s' "$1" | LC_ALL=C tr -d '\200-\277' | LC_ALL=C wc -c | tr -d ' '; }
+
+# plan <part> <seconds> <what for> ... The seconds are those of a new cell on a
+# rented server (first-test writes them down); how fast this one is shows on the
+# way. 0 for all: nobody knows, so no time is named. The words are put into the
+# reader's language once.
+plan() {
+  [ -n "$ui_tty" ] || return 0
+  : >"$CELL_STEP_FILE.plan"
+  while [ "$#" -ge 3 ]; do
+    printf '%s\t%s\t%s\t%s\n' "$2" "$1" "$(told "$1")" "$(told "$3")" >>"$CELL_STEP_FILE.plan"
+    shift 3
+  done
+  printf '%s\n' "$(date +%s)" "$(told "about {} min left")" "$(told "almost done")" \
+    "$(told "You can close this window, it goes on. The same command brings you back.")" >"$CELL_STEP_FILE.began"
+}
 
 phase() {
   phase_end
+  [ -z "${CELL_UI_WATCHED:-}" ] || printf '%s\n' "$(told "$*")" >"$CELL_STEP_FILE.part"
   printf '%s %s\n' "$(date +%s)" "$*" >"$CELL_STEP_FILE.phase"
-  # Before its first step it is there already.
-  [ -z "$ui_tty" ] || ui_locked ui '%s  %s·%s %s' "$ui_cl" "$ui_dim" "$ui_off" "$(told "$*")"
 }
 
 phase_end() {
@@ -115,9 +195,11 @@ ui_phase_end() {
   local start label
   read -r start label <"$CELL_STEP_FILE.phase" 2>/dev/null || return 0
   [ -n "$label" ] || return 0
-  [ -z "$ui_tty" ] || ui_mark "$ui_ok✓$ui_off" "$label" "$start"
-  ui_notes
+  # Over before its line is written: what moves below is what comes next.
   : >"$CELL_STEP_FILE.phase"
+  [ -z "${CELL_UI_WATCHED:-}" ] || printf '%s|%s|%s\n' "$label" "$(told "$label")" "$(ui_took $(($(date +%s) - start)))" >>"$CELL_STEP_FILE.over"
+  [ -z "$ui_tty" ] || ui_mark "$ui_ok$ui_yes$ui_off" "$label" "$start"
+  ui_notes
 }
 
 step_end() { ui_locked ui_step_end; }
@@ -127,11 +209,11 @@ ui_step_end() {
   read -r start label 2>/dev/null <"$CELL_STEP_FILE" || return 0
   [ -n "$label" ] || return 0
   # Without a terminal the step's start line stands for it.
-  [ -z "$ui_tty" ] || [ -s "$CELL_STEP_FILE.phase" ] || ui_mark "$ui_ok✓$ui_off" "$label" "$start"
   printf '%s %s\n' $(($(date +%s) - start)) "$label" >>"$CELL_STEP_FILE.steps"
-  [ -n "$ui_tty" ] && [ -s "$CELL_STEP_FILE.phase" ] || ui_notes
   : >"$CELL_STEP_FILE"
-  : >"$CELL_STEP_FILE.progress"
+  : >"$CELL_STEP_FILE.now"
+  [ -z "$ui_tty" ] || [ -s "$CELL_STEP_FILE.phase" ] || ui_mark "$ui_ok$ui_yes$ui_off" "$label" "$start"
+  [ -n "$ui_tty" ] && [ -s "$CELL_STEP_FILE.phase" ] || ui_notes
 }
 
 step() {
@@ -141,17 +223,18 @@ step() {
 }
 
 ui_step() {
+  [ -z "${CELL_UI_WATCHED:-}" ] || printf '%s\n' "$(told "$*")" >"$CELL_STEP_FILE.name"
+  ui_said=""
   printf '%s %s\n' "$(date +%s)" "$*" >"$CELL_STEP_FILE"
   [ -z "${CELL_UI_LOG:-}" ] || printf '\n==> %s\n' "$*"
-  if [ -z "$ui_tty" ]; then ui '  - %s\n' "$*"
-  elif [ ! -s "$CELL_STEP_FILE.phase" ]; then ui '%s  %s·%s %s' "$ui_cl" "$ui_dim" "$ui_off" "$(told "$*")"; fi
+  [ -n "$ui_tty" ] || ui '  - %s\n' "$*"
 }
 
 progress() {
   # Said over and over while something waits, it stands in the log once.
   [ -z "${CELL_UI_LOG:-}" ] || [ "$*" = "${ui_said:-}" ] || printf -- '--> %s\n' "$*"
+  [ -z "${CELL_UI_WATCHED:-}" ] || [ "$*" = "${ui_said:-}" ] || printf '%s\n' "$(told "$*")" >"$CELL_STEP_FILE.now"
   ui_said=$*
-  [ -z "$ui_tty" ] || printf '%s' "$*" >"$CELL_STEP_FILE.progress"
 }
 
 # On a terminal a note waits below the step's line until the step ends.
@@ -162,12 +245,12 @@ note() {
 
 above() {
   [ -z "${CELL_UI_LOG:-}" ] || printf '%s\n' "$*"
-  ui_locked ui '%s  %s\n' "$ui_cl" "$(told "$*" | ui_wrap)"
+  ui_locked ui_say "  $(told "$*" | ui_wrap)"
 }
 
 ui_notes() {
   [ -s "$CELL_STEP_FILE.notes" ] || return 0
-  sed "s/^/    $ui_dim/; s/\$/$ui_off/" "$CELL_STEP_FILE.notes" >&"$ui_fd" 2>/dev/null || true
+  ui_say "$(sed "s/^/     $ui_dim/; s/\$/$ui_off/" "$CELL_STEP_FILE.notes")"
   : >"$CELL_STEP_FILE.notes"
 }
 
@@ -262,8 +345,11 @@ ui_die() {
   # What a person has to do comes in their words; the text that went into the
   # log is there for whoever looks deeper.
   if [ -n "$ui_tty" ]; then ui '\n  %s\n' "$(printf '%s' "$shown" | ui_wrap)"; else ui '\n  error: %s\n' "$shown"; fi
-  # A setting or the machine is wrong: no line of the log says more.
-  [ "$rc" = 2 ] || ui_log_tail
+  # A setting or the machine is wrong: no line of the log says more. A person
+  # has the reason already, and where the rest stands.
+  if [ -n "$ui_tty" ]; then [ -z "${CELL_UI_LOG:-}" ] || ui '\n  %s' "$(ui_row Details "$CELL_UI_LOG")"
+  elif [ "$rc" != 2 ]; then ui_log_tail; fi
+  ui_help
   ui '\n'
   echo "!" >"$CELL_STEP_FILE"
   ui_error "$rc" "$label" "$*"
@@ -274,8 +360,38 @@ ui_die() {
 ui_failed_line() {
   local start part=""
   read -r start part <"$CELL_STEP_FILE.phase" 2>/dev/null || part=""
-  [ -z "$part$1" ] || ui '%s  %s✗%s %s%s\n' "$ui_cl" "$ui_err" "$ui_off" "$(told "${part:-$1}")" "${part:+${1:+$ui_dim  $(told "$1")$ui_off}}"
+  # Nothing moves any more, and what was ahead does not come.
+  rm -f "$CELL_STEP_FILE.plan"
+  : >"$CELL_STEP_FILE"
+  : >"$CELL_STEP_FILE.phase"
+  if [ -n "$part$1" ]; then ui_say "  $ui_err$ui_no$ui_off  $ui_bold$(told "${part:-$1}")$ui_off${part:+${1:+$ui_dim  $(told "$1")$ui_off}}"
+  elif [ -n "$ui_tty" ]; then ui '%s' "$(ui_away)"; fi
   ui_notes
+}
+
+# ui_help names where the messages are explained, in the reader's language.
+ui_help() {
+  [ -n "$ui_tty" ] || return 0
+  ui '\n  %s\n' "$(ui_row Help "$(ui_link "https://get.eigen-platform.com/docs$([ "$CELL_SPEAKS" != de ] || echo /de)/setup/trouble/")")"
+}
+# ui_row <name> <text> is a line of facts, ui_link an address one can click even
+# where it breaks over two lines.
+ui_row() { printf '%s%s%s%s' "$ui_dim" "$(ui_pad "$(told "$1")" 12)" "$ui_off" "$2"; }
+ui_link() {
+  if [ -z "$ui_tty" ] || [ "${TERM:-}" = linux ]; then printf '%s' "$1"
+  else printf '\033]8;;%s\033\%s%s%s\033]8;;\033\' "$1" "$ui_hue" "$1" "$ui_off"; fi
+}
+
+# ui_head <what this run does> <version> opens it: the mark of the console, the
+# name and what happens.
+ui_head() {
+  local mark=("█████   " "▄▄▄▄▄ ██" "▀▀▀▀▀ ██" "  ██████") text=("" "${ui_bold}Eigen$ui_off $ui_dim$2$ui_off" "$1" "") i
+  if [ -z "$ui_tty" ]; then ui '\n  %s  %s\n\n' "$1" "$2"; return; fi
+  # Over SSH the line that says so stands above it (get.sh).
+  [ "$({ stty size </dev/tty | cut -d' ' -f1; } 2>/dev/null || echo 24)" -ge 16 ] || { ui '\n  %s%s  %s%s\n\n' "$ui_bold$1$ui_off" "$ui_dim" "$2" "$ui_off"; return; }
+  ui '\n'
+  for i in 0 1 2 3; do ui '  %s%s%s   %s\n' "$ui_hue" "${mark[i]}" "$ui_off" "${text[i]}"; done
+  ui '\n'
 }
 
 # ui_wrap breaks the lines of a text between words, as far as a person reads
@@ -336,8 +452,8 @@ report() {
 
 ui_log_tail() {
   [ -n "${CELL_UI_LOG:-}" ] && [ -s "$CELL_UI_LOG" ] || return 0
-  ui '\n  %s%s%s\n' "$ui_dim" "$(told "Last lines of $CELL_UI_LOG:")" "$ui_off"
-  tail -n 15 "$CELL_UI_LOG" | sed "s/^/    $ui_dim/; s/\$/$ui_off/" >&"$ui_fd" 2>/dev/null || true
+  ui '\n  %s%s%s\n' "$ui_dim" "$([ -n "$ui_tty" ] && printf 'Details     %s' "$CELL_UI_LOG" || printf 'Last lines of %s:' "$CELL_UI_LOG")" "$ui_off"
+  tail -n "$([ -n "$ui_tty" ] && echo 6 || echo 15)" "$CELL_UI_LOG" | cut -c1-"$(ui_text_width)" | sed "s/^/    $ui_dim/; s/\$/$ui_off/" >&"$ui_fd" 2>/dev/null || true
 }
 
 # ui_start <log>: from here on, command output goes to the log (appended,
@@ -372,64 +488,175 @@ ui_start() {
       ui_tick "$$"
     ) </dev/null &
     ui_ticker=$!
+    ui '\033[?25l'
+    [ "$TERM" = linux ] || ui '\033[22;2t'
   fi
 }
 
-# ui_tick <pid> redraws the current step's line ten times a second while <pid>
-# runs, or the one of the part it belongs to.
+# ui_tick <pid> redraws what moves while <pid> runs.
 ui_tick() {
-  local frames=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏) i=0 cols=80 start label at part detail said="" was="" name="" now
+  local i=0 shown="" pct
   while kill -0 "$1" 2>/dev/null; do
     {
       flock 9
-      if read -r start label 2>/dev/null <"$CELL_STEP_FILE" && [ -n "$label" ] && [ "$start" != "!" ]; then
-        read -r at part 2>/dev/null <"$CELL_STEP_FILE.phase" || part=""
-        read -r detail 2>/dev/null <"$CELL_STEP_FILE.progress" || detail=${detail:-}
-        [ -s "$CELL_STEP_FILE.progress" ] || detail=""
-        if [ -n "$part" ]; then detail=${detail:-$label} label=$part start=$at; fi
-        # Said anew only when it is another one.
-        if [ "$label|$detail" != "$was" ]; then
-          was="$label|$detail" name=$(told "$label") said=${detail:+$(told "$detail")}
-        fi
-        printf -v now '%(%s)T' -1
-        if [ $((i % 20)) = 0 ]; then
-          cols=$({ stty size </dev/tty | awk '{print $2}'; } 2>/dev/null || true)
-          [ "${cols:-0}" -gt 0 ] || cols=80
-        fi
-        ui_tick_line "$cols" "${frames[i % 10]}" "$name" "$(duration $((now - start)))" "$said"
-      fi
+      [ $((i % 8)) != 0 ] || read -r ui_rows ui_cols <<<"$(ui_size)"
+      ui_redraw "$i"
     } 9>>"$CELL_STEP_FILE.lock"
+    # How far it is stands on the tab too, for whoever looks elsewhere meanwhile.
+    pct=""
+    read -r pct 2>/dev/null <"$CELL_STEP_FILE.pct" || true
+    if [ "$pct" != "$shown" ] && [ "$TERM" != linux ]; then ui '\033]2;Eigen %s %%\007' "$pct"; fi
+    shown=$pct
     i=$((i + 1))
-    sleep 0.15
+    sleep 0.12
   done
 }
 
+# ui_link_wait <name> <server> draws the way from a name to the server while it
+# does not lead there yet, ui_link_there closes it for a moment.
+ui_link_wait() { [ -z "$ui_tty" ] || printf '%s\n' "$1" "$2" "$([ -n "${3:-}" ] || told "? for help")" >"$CELL_STEP_FILE.link"; }
+ui_link_there() {
+  [ -n "$ui_tty" ] || return 0
+  echo there >>"$CELL_STEP_FILE.link"
+  [ -z "${CELL_UI_TICK:-}" ] || sleep 0.9
+  rm -f "$CELL_STEP_FILE.link"
+}
+# ui_link_line <frame> <columns> prints it: a light runs along until it is there.
+ui_link_line() {
+  local from to help there="" k line="" n=16 at=$(($1 % 22))
+  { read -r from; read -r to; read -r help; read -r there; } <"$CELL_STEP_FILE.link" || true
+  [ $((${#from} + ${#to} + n + 8)) -lt "$2" ] || n=$(($2 - ${#from} - ${#to} - 8))
+  [ "$n" -ge 4 ] || return 0
+  if [ -n "$there" ]; then
+    for ((k = 0; k < n; k++)); do line+=$ui_full; done
+    printf '  %s%s  %s  %s%s' "$ui_ok" "$from" "$line" "$to" "$ui_off"
+    return
+  fi
+  for ((k = 0; k < n; k++)); do
+    if [ "$k" -le "$at" ] && [ "$k" -gt $((at - 4)) ]; then line+=$ui_hue$ui_full$ui_off; else line+=$ui_dim$ui_thin$ui_off; fi
+  done
+  printf '  %s  %s  %s\n%s\n%s\n' "$from" "$line" "$to" "" "$help"
+}
+
+# ui_redraw <frame> puts what moves where it stood before.
+ui_redraw() {
+  local all had=""
+  [ ! -s "$ui_drawn" ] || had=1
+  all=$(ui_home; ui_draw "$1")
+  [ -z "$had" ] && [ ! -s "$ui_drawn" ] || ui '\033[?2026h%s\033[J\033[?2026l' "$all"
+}
+
+# ui_draw [frame] prints what moves, and notes how wide each line is (ui_home):
+# the part that runs with the step in it, what it is for, the parts ahead, how
+# far it all is. A low or narrow window shows only the first. It runs many
+# times a second, so it reads files and starts no program.
+ui_draw() {
+  local at="" part="" start="" step="" name="" now="" over="" line w en said why="" i=${1:-0} rows=${ui_rows:-} cols=${ui_cols:-} \
+    clock t=0 sum=0 did=0 mine=0 count=0 gone=0 began="" speed=100 want pct left about="" almost="" stay="" text n lines=() ahead=() link=()
+  : >"$ui_drawn"
+  [ -n "$cols" ] || read -r rows cols <<<"$(ui_size)"
+  { read -r at part <"$CELL_STEP_FILE.phase"; } 2>/dev/null || true
+  { read -r start step <"$CELL_STEP_FILE"; } 2>/dev/null || true
+  { read -r name <"$CELL_STEP_FILE.name"; } 2>/dev/null || true
+  { read -r now <"$CELL_STEP_FILE.now"; } 2>/dev/null || true
+  [ "$start" != "!" ] || return 0
+  printf -v clock '%(%s)T' -1
+  if [ -n "$part" ]; then
+    [ -n "$step" ] || name=""
+    now=${now:-$name}
+    { read -r name <"$CELL_STEP_FILE.part"; } 2>/dev/null || name=$part
+  else at=$start; fi
+  if [ -s "$CELL_STEP_FILE.plan" ]; then
+    [ ! -s "$CELL_STEP_FILE.over" ] || while read -r line; do over+="|$line|"; done <"$CELL_STEP_FILE.over"
+    { read -r began; read -r about; read -r almost; read -r stay; } <"$CELL_STEP_FILE.began" || true
+    while IFS=$'\t' read -r w en said line; do
+      count=$((count + 1)) sum=$((sum + w))
+      if [[ $over == *"|$en|"* ]]; then did=$((did + w)) gone=$((gone + 1))
+      elif [ "$en" = "$part" ]; then mine=$w why=$line
+      else ahead+=("$said"); fi
+    done <"$CELL_STEP_FILE.plan"
+    [ -n "$part" ] || [ "${#ahead[@]}" -gt 0 ] || return 0
+  elif [ -z "$part$step" ]; then return 0; fi
+  [ ! -s "$CELL_STEP_FILE.link" ] || mapfile -t link < <(ui_link_line "$i" "$cols")
+  [ "${#link[@]}" = 0 ] || lines+=("${link[0]}" "")
+  if [ -n "$part$step" ]; then
+    t=$((clock - at))
+    lines+=("$(ui_tick_line "$cols" "${ui_frames[i % ${#ui_frames[@]}]}" "$name" "$(duration "$t")" "$now")")
+  fi
+  [ -z "${link[2]:-}" ] || lines+=("" "  $ui_dim${link[2]}$ui_off")
+  if [ "$count" -gt 0 ] && [ "$rows" -ge $((${#ahead[@]} + 9)) ] && [ "$cols" -ge 50 ]; then
+    [ -z "$why" ] || [ "$(ui_plain "$why")" -gt $((cols - 6)) ] || lines+=("     $ui_dim$why$ui_off")
+    for said in "${ahead[@]}"; do lines+=("  $ui_dim·  $said$ui_off"); done
+    # How far: by the seconds each part takes, at the pace of this server.
+    if [ "$sum" -gt 0 ]; then
+      [ "$did" -lt 10 ] || speed=$(((clock - began - t) * 100 / did))
+      speed=$((speed < 50 ? 50 : speed > 500 ? 500 : speed))
+      want=$((mine * speed / 100 + 1))
+      n=$((t * 100 / want < 95 ? t * 100 / want : 95))
+      pct=$(((did * 100 + mine * n) / sum))
+      left=$(((sum - did) * speed / 100 - want * n / 100))
+      if [ "$t" -gt $((want * 2 + 30)) ]; then text="" # slower than anyone could tell
+      elif [ "$left" -ge 60 ]; then text=${about/\{\}/$(((left + 30) / 60))}
+      else text=$almost; fi
+    else pct=$((gone * 100 / count)) text=""; fi
+    printf '%s\n' "$pct" >"$CELL_STEP_FILE.pct"
+    n=$((cols - 34 < 40 ? cols - 34 : 40)) line="" w=0
+    for ((at = 0; at < n; at++)); do
+      if [ $((at * 100)) -lt $((n * pct)) ]; then line+=$ui_full
+      else
+        [ "$w" = 1 ] || line+=$ui_off$ui_dim
+        w=1 line+=$ui_rest
+      fi
+    done
+    lines+=("" "  $ui_hue$line$ui_off  $pct %${text:+  $ui_dim$text$ui_off}")
+    [ -z "$stay" ] || [ "$(ui_plain "$stay")" -gt $((cols - 3)) ] || lines+=("" "  $ui_dim$stay$ui_off")
+  fi
+  for ((n = 0; n < ${#lines[@]}; n++)); do
+    [ "$n" = 0 ] || printf '\n'
+    printf '%s\033[K' "${lines[n]}"
+    ui_plain "${lines[n]}" >>"$ui_drawn"
+  done
+  printf '\033[J'
+}
+# ui_plain prints how many letters a line has, without its colors.
+ui_plain() {
+  { local LC_ALL=C.UTF-8; } 2>/dev/null
+  local s=$1 esc=$'\033['
+  while [[ $s == *"$esc"*m* ]]; do s=${s%%"$esc"*}$(s=${s#*"$esc"}; printf '%s' "${s#*m}"); done
+  echo "${#s}"
+}
+
 # ui_tick_line <cols> <frame> <label> <time> <detail> prints
-# "  <frame> <label, padded to 40> <time>  <detail>" in at most cols - 1
+# "  <frame>  <label, padded to 30> <time>  <detail>" in at most cols - 1
 # characters: a wrapped line could not be redrawn. The detail goes first,
 # then the label's end.
 ui_tick_line() {
   { local LC_ALL=C.UTF-8; } 2>/dev/null # letters, not bytes
   local cols=$1 frame=$2 label=$3 time=$4 detail=$5 width room
-  width=$((${#label} > 40 ? ${#label} : 40))
-  room=$((cols - 1 - 4 - width - 1 - ${#time} - 2))
+  width=$((${#label} > 30 ? ${#label} : 30))
+  room=$((cols - 1 - 5 - width - 1 - ${#time} - 2))
   if [ "$room" -lt 8 ]; then
     detail=""
   elif [ "${#detail}" -gt "$room" ]; then
     detail="${detail:0:room-1}…"
   fi
-  room=$((cols - 1 - 4 - 1 - ${#time}))
+  room=$((cols - 1 - 5 - 1 - ${#time}))
   [ "$room" -ge 1 ] || room=1
   [ "${#label}" -le "$room" ] || label=${label:0:room}
-  width=$((room < 40 ? room : 40))
-  ui '%s  %s%s%s %s%*s %s%s%s%s' "$ui_cl" "$ui_dim" "$frame" "$ui_off" "$label" "$((${#label} < width ? width - ${#label} : 0))" '' "$ui_dim" "$time" "${detail:+  $detail}" "$ui_off"
+  width=$((room < 30 ? room : 30))
+  printf '  %s%s%s  %s%*s %s%s%s%s' "$ui_hue" "$frame" "$ui_off" "$label" "$((${#label} < width ? width - ${#label} : 0))" '' "$ui_dim" "$time" "${detail:+  $detail}" "$ui_off"
 }
 
 ui_exit() {
   local rc=$? start label
   if [ -n "${ui_ticker:-}" ]; then
-    kill "$ui_ticker" 2>/dev/null || true
+    # Not in the middle of a line: it holds the lock while it draws.
+    ui_locked kill "$ui_ticker" 2>/dev/null || true
     wait "$ui_ticker" 2>/dev/null || true
+    # The cursor and the tab's name are theirs again; a bell for who looks elsewhere.
+    ui '\033[?25h'
+    [ "$TERM" = linux ] || ui '\033[23;2t'
+    [ "$rc" = 130 ] || [ "$SECONDS" -lt 30 ] || ui '\a'
   fi
   if [ "$rc" -ne 0 ]; then
     read -r start label 2>/dev/null <"$CELL_STEP_FILE" || label=""
@@ -439,9 +666,12 @@ ui_exit() {
       ui_failed_line "$label"
       # Ctrl-C or a stop, not what the system killed, such as for its memory.
       if [ "$rc" != 130 ] && [ "$rc" != 143 ]; then
-        ui '\n  %s\n    %s\n' "$([ -n "$ui_tty" ] || printf 'error: ')$(told "This command failed (exit $rc):")" "$(cut -c1-160 "$CELL_STEP_FILE.cmd" 2>/dev/null)"
+        # The command that failed is the log's to say; a person needs what to do.
+        [ -n "$ui_tty" ] || ui '\n  error: %s\n    %s\n' "This command failed (exit $rc):" "$(cut -c1-160 "$CELL_STEP_FILE.cmd" 2>/dev/null)"
         ui_log_tail
-        ui '\n  %s\n\n' "$(told "Run the same command again: it goes on where it stopped." | ui_wrap)"
+        ui '\n  %s\n' "$ui_bold$(told "Run the same command again: it goes on where it stopped." | ui_wrap)$ui_off"
+        ui_help
+        ui '\n'
       else
         ui '\n  %s\n\n' "$(told "Stopped. Run the same command again to go on from here." | ui_wrap)"
       fi
@@ -451,4 +681,43 @@ $(grep -v '^failed (exit' "$CELL_UI_LOG" 2>/dev/null | tail -n 3)"
   fi
   if [ -n "${CELL_STEP_DIR:-}" ]; then rm -rf "$CELL_STEP_DIR"; else rm -f "$CELL_STEP_FILE" "$CELL_STEP_FILE".*; fi
   exit "$rc"
+}
+
+# os_untested prints the name of an OS (os-release on stdin) that is not
+# tested; mem_short and disk_short print what a machine has (meminfo, or
+# df -Pk, on stdin) when it is under the given MiB or GB.
+os_untested() {
+  local ID='' VERSION_ID='' PRETTY_NAME=''
+  # shellcheck source=/dev/null
+  . /dev/stdin
+  case "$ID $VERSION_ID" in "ubuntu 24.04" | "ubuntu 26.04") ;; *) printf '%s' "${PRETTY_NAME:-unknown}" ;; esac
+}
+mem_short() { awk -v min="$1" '$1 == "MemTotal:" && $2 / 1024 < min {printf "%.1f GB", $2 / 1048576}'; }
+disk_short() { awk -v min="$1" 'END {if ($4 / 1048576 < min) printf "%.0f GB", $4 / 1048576}'; }
+# What a cell needs: MiB of memory, how a person says it, GB of disk.
+cell_needs=(7400 "8 GB" 30)
+# machine_fits <MiB of memory> <how a person says it> <GB of disk> refuses a
+# machine the cell does not fit on.
+machine_fits() {
+  local tool untested found
+  for tool in apt-get dpkg systemctl; do
+    command -v "$tool" >/dev/null && continue
+    refuse "this machine has no $tool: the cell runs on Ubuntu 24.04 LTS (also tested: 26.04) or Debian. Create the machine again with Ubuntu 24.04"
+  done
+  [ -d /run/systemd/system ] || refuse "this machine does not run systemd: create it again with Ubuntu 24.04 LTS"
+  untested=$(os_untested </etc/os-release)
+  [ -z "$untested" ] || note "$untested is not tested: Ubuntu 24.04 LTS and 26.04 are. It should work on Ubuntu 22.04 and Debian 12 or 13; if the install fails, create the machine with Ubuntu 24.04"
+  found=$(mem_short "$1" </proc/meminfo)
+  [ -z "$found" ] || refuse "this machine has $found of memory, the cell needs at least $2. Choose a bigger one at your hoster, or add memory"
+  found=$(df -Pk /var/lib | disk_short "$3")
+  [ -z "$found" ] || refuse "this machine has $found free on its disk, the cell needs at least $3 GB. Choose one with a bigger disk at your hoster, or free space"
+}
+# machine_is prints what a machine is, for whoever just rented it.
+machine_is() {
+  (
+    # shellcheck source=/dev/null
+    . /etc/os-release
+    awk -v os="${NAME:-Linux} ${VERSION_ID:-}" -v disk="$(df -Pk /var/lib | awk 'END {printf "%.0f", $4 / 1048576}')" \
+      '$1 == "MemTotal:" {printf "%s, %.0f GB RAM, %s GB free", os, $2 / 1048576, disk}' /proc/meminfo
+  )
 }

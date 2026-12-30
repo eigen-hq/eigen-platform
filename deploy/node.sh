@@ -125,35 +125,13 @@ fi
 # against what the cell needs, said up front instead of a failure deep in
 # k3s or Longhorn. Total memory, not free: a running cell uses its own.
 # The limits sit a little under the sizes the docs name, as an "8 GB" machine
-# reports less than 8 GiB. Updates skip it: k3s is installed by then.
-# os_untested prints the name of an OS (os-release on stdin) that is not
-# tested; mem_short and disk_short print what a machine has (meminfo, or
-# df -Pk, on stdin) when it is under the given MiB or GB.
-os_untested() {
-  local ID='' VERSION_ID='' PRETTY_NAME=''
-  # shellcheck source=/dev/null
-  . /dev/stdin
-  case "$ID $VERSION_ID" in "ubuntu 24.04" | "ubuntu 26.04") ;; *) printf '%s' "${PRETTY_NAME:-unknown}" ;; esac
-}
-mem_short() { awk -v min="$1" '$1 == "MemTotal:" && $2 / 1024 < min {printf "%.1f GB", $2 / 1048576}'; }
-disk_short() { awk -v min="$1" 'END {if ($4 / 1048576 < min) printf "%.0f GB", $4 / 1048576}'; }
+# reports less than 8 GiB. Updates skip it: k3s is installed by then, and so does
+# an installation that looked before its first question (CELL_FITS).
 # A cell that comes back to the data it left here had its check, and most of
 # the room it needs is its own already (E-1430).
-if [ ! -e /etc/systemd/system/k3s.service ] && [ ! -e /etc/systemd/system/k3s-agent.service ] && [ ! -e /etc/cell/kept ]; then
+if [ ! -e /etc/systemd/system/k3s.service ] && [ ! -e /etc/systemd/system/k3s-agent.service ] && [ ! -e /etc/cell/kept ] && [ -z "${CELL_FITS:-}" ]; then
   step "Checking the machine"
-  if [ -n "$joining" ]; then min_mem=1800 need_mem="2 GB" min_disk=15
-  else min_mem=7400 need_mem="8 GB" min_disk=30; fi
-  for tool in apt-get dpkg systemctl; do
-    command -v "$tool" >/dev/null && continue
-    refuse "this machine has no $tool: the cell runs on Ubuntu 24.04 LTS (also tested: 26.04) or Debian. Create the machine again with Ubuntu 24.04"
-  done
-  [ -d /run/systemd/system ] || refuse "this machine does not run systemd: create it again with Ubuntu 24.04 LTS"
-  untested=$(os_untested </etc/os-release)
-  [ -z "$untested" ] || note "$untested is not tested: Ubuntu 24.04 LTS and 26.04 are. It should work on Ubuntu 22.04 and Debian 12 or 13; if the install fails, create the machine with Ubuntu 24.04"
-  found=$(mem_short "$min_mem" </proc/meminfo)
-  [ -z "$found" ] || refuse "this machine has $found of memory, the cell needs at least $need_mem. Choose a bigger one at your hoster, or add memory"
-  found=$(df -Pk /var/lib | disk_short "$min_disk")
-  [ -z "$found" ] || refuse "this machine has $found free on its disk, the cell needs at least $min_disk GB. Choose one with a bigger disk at your hoster, or free space"
+  if [ -n "$joining" ]; then machine_fits 1800 "2 GB" 15; else machine_fits "${cell_needs[@]}"; fi
 fi
 
 k3s_current() { [ "$(k3s --version 2>/dev/null | awk 'NR==1{print $3}')" = "$K3S_VERSION" ]; }
@@ -1118,5 +1096,5 @@ done
 rm -f /run/cell-node.updating
 if [ "${joined:-}" = 1 ]; then
   step_end
-  ui '\n  %s%s✓ Joined%s The machine shows up in the console under Machines in a few minutes.\n\n' "$ui_bold" "$ui_ok" "$ui_off"
+  ui '\n  %s%s'"$ui_yes"' Joined%s The machine shows up in the console under Machines in a few minutes.\n\n' "$ui_bold" "$ui_ok" "$ui_off"
 fi

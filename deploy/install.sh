@@ -38,6 +38,8 @@
 # help), and keeps its state for a program in CELL_RESULT_FILE.
 # docs/installation.md has the whole contract.
 set -euo pipefail
+# A language the server does not have is no news to anybody.
+export PERL_BADLANG=0
 # cloud-init and systemd start it without one.
 export HOME=${HOME:-/root}
 here=$(cd "$(dirname "$0")" && pwd)
@@ -66,12 +68,23 @@ saved=(CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CE
 kept=$(sed -n 's/^SINCE=//p' /etc/cell/kept 2>/dev/null) || kept=""
 asks="" lead="Installing the cell"
 [ "$action" = Installing ] || lead="Updating the cell"
-if [ -t 0 ] && ui_shown; then asks=1; fi
+if [ -z "${CELL_NO_INPUT:-}" ] && [ -t 0 ] && ui_shown; then asks=1; fi
 [ -z "$kept" ] || lead="Bringing back the cell"
-ui '\n  %s%s%s  %s%s%s\n\n' "$ui_bold" "$(told "$lead")" "$ui_off" "$ui_dim" "$version" "$ui_off"
+ui_head "$(told "$lead")" "$version"
+# Whoever closed this window comes back with the same command (watch.sh).
+(umask 077 && printf '%s\n' "$CELL_STEP_FILE" >/run/cell-install.view)
 # lines <text> prints a text of its own between the parts of the way.
 lines() { if [ -n "$ui_tty" ]; then ui '  %s\n\n' "$(told "$1" | ui_wrap)"; else ui '  %s\n\n' "$1"; fi; }
 [ -z "$kept" ] || lines "Nothing is lost: the apps, accounts and data that stayed here on $kept come back, and everyone signs in as before. For an empty cell instead, stop here and run sudo cell-remove --purge first."
+
+# Before anything is asked: nobody sets a DNS record for a server that is too
+# small.
+if [ -n "$asks" ] && [ "$action" = Installing ] && [ -z "$kept" ] && [ ! -e /etc/systemd/system/k3s.service ]; then
+  machine_fits "${cell_needs[@]}"
+  ui_fact "This server" "$(told "$(machine_is)")"
+  ui_notes
+  export CELL_FITS=1
+fi
 
 # A lost cell comes back with the code of its emergency sheet (E-905). It
 # stays here until the cell is ready, so a run that stopped goes on with it.
@@ -82,19 +95,27 @@ if [ -n "${CELL_RECOVERY_CODE:-}" ] && [ ! -f "$recovery" ]; then
   recovery_open "$CELL_RECOVERY_CODE" "$recovery" || refuse "CELL_RECOVERY_CODE is not the whole code of an emergency sheet: copy it again, from its first to its last character"
 elif [ "$action" = Installing ] && [ -t 0 ] && [ ! -f "$recovery" ] && [ -z "${CELL_DOMAIN:-}${CELL_NAME:-}${CELL_NAMES_LABEL:-}" ]; then
   # One question, two answers: the domain of a new cell, or the code of a lost one.
-  ui '  %s%s%s\n' "$ui_bold" "$(told "Which domain should your cell have?")" "$ui_off"
-  ui '  %s%s%s\n' "$ui_dim" "$(told "For example cell.example.com. To restore a lost cell, paste the code from its emergency sheet." | ui_wrap)" "$ui_off"
+  asked=$(printf '\n  %s%s%s\n  %s\n  %s%s%s' "$ui_bold" "$(told "Which domain should your cell have?")" "$ui_off" \
+    "$(told "Best a part of a domain you own, such as cell.example.com. Your website and mail stay as they are." | ui_wrap)" \
+    "$ui_dim" "$(told "Moving or restoring? Paste your code." | ui_wrap)" "$ui_off")
+  ui '%s\n' "$asked"
+  read -r _ cols <<<"$(ui_size)"
+  rows=$(($(wc -l <<<"$asked") + 1))
   # With readline: the terminal alone cuts a line off at 4096 characters.
-  while ui '\n' && read -rep "  > " answer; do
+  while ui '\n' && read -rep "$ui_hue  > $ui_off" answer; do
+    rows=$((rows + 1 + (${#answer} + 4) / cols + 1))
     CELL_DOMAIN=$(domain_of "$answer")
     if [ -n "$CELL_DOMAIN" ]; then break; fi
     if recovery_open "$answer" "$recovery"; then break; fi
+    rows=$((rows + 1))
     if [ -z "${answer//[[:space:]]/}" ]; then ui '  %s\n' "$(told "A domain you own, or a part of it, such as cell.example.com." | ui_wrap)"
     elif [ "${#answer}" -gt 100 ]; then ui '  %s\n' "$(told "This is not the whole code. Copy it again with the button on the sheet." | ui_wrap)"
     else ui '  %s\n' "$(told "This is not a domain. It looks like cell.example.com." | ui_wrap)"; fi
   done
   unset answer
-  ui '\n'
+  # The question is answered: only the answer stays.
+  if [ -n "$ui_tty" ] && [ "$rows" -lt "$(ui_size | cut -d' ' -f1)" ]; then ui '\033[%sA\r\033[J' "$((rows - 1))"; else ui '\n'; fi
+  if [ -n "$ui_tty" ] && [ -n "$CELL_DOMAIN" ]; then ui_fact Domain "$CELL_DOMAIN"; fi
 fi
 unset CELL_RECOVERY_CODE
 [ ! -f "$recovery" ] || recovery_load "$recovery"
@@ -102,6 +123,7 @@ unset CELL_RECOVERY_CODE
 names_moved /etc/cell/names.env
 # Saved settings fill in what this run does not set.
 load_settings "$settings"
+[ ! -f "$recovery" ] || [ -z "$ui_tty" ] || ui '\n'
 [ ! -f "$recovery" ] || lines "Restoring ${CELL_NAMES_DOMAIN:-${CELL_DOMAIN:-the lost cell}} from its backups."
 
 : "${CELL_DOMAIN:=}"
@@ -180,12 +202,30 @@ if [ -n "$kept" ] && ! systemctl is-active -q k3s; then
 fi
 
 if [ "$CELL_TLS" = acme ] && [ -n "$CELL_DOMAIN" ]; then
-  phase "Domain"
   step "DNS record"
   dns_points
+  step_end
 fi
 
-phase "Server"
+# What is ahead, for whoever sits there.
+if [ -n "$ui_tty" ]; then
+  if [ "$action" = Installing ] && [ -z "$kept" ]; then
+    parts=(System 25 "Starts your apps, and starts them again when one fails."
+      "Storage and databases" 120 "Your data lives here, on your own server."
+      "Security and sign-in" 120 "One account for all apps, with a second factor."
+      "Apps and agents" 8 "Agents look after updates, backups and repairs."
+      "Starting everything" 20 "")
+    [ -z "${CELL_MOVE_IN:-}" ] || parts+=(Restore 120 "")
+    [ -z "${CELL_ADMIN_EMAIL:-}" ] || parts+=(Invite 10 "")
+    parts+=("Finishing up" 5 "")
+  else
+    parts=(System 0 "" "Storage and databases" 0 "" "Security and sign-in" 0 "" "Apps and agents" 0 "" Check 0 "" "Finishing up" 0 "")
+  fi
+  ui_say ""
+  plan "${parts[@]}"
+fi
+
+phase "System"
 # The image of this release or commit (E-216). Only main and release tags
 # are built by themselves; another commit needs the workflow run by hand.
 if [ -n "${OPERATOR_IMAGE:-}" ]; then
@@ -420,9 +460,19 @@ phase_end
 # release by now, so nothing here may send the server back.
 took=$(duration $(($(date +%s) - start)))
 # says <name> <text> prints a line of what the cell has now.
-says() { ui '  %s%s\n' "$(ui_pad "$(told "$1")" 12)" "$(told "$2")"; }
+says() {
+  local text
+  text=$(told "$2")
+  [[ $2 != https://* ]] || text=$(ui_link "$2")
+  if [ -n "$ui_tty" ]; then ui '  %s\n' "$(ui_row "$1" "$text")"; else ui '  %s%s\n' "$(ui_pad "$1" 12)" "$text"; fi
+}
 if [ -z "$ui_tty" ]; then ui '\n  ✓ Cell ready in %s\n\n' "$took"
-else ui '\n  %s%s✓ %s%s  %s%s%s\n\n' "$ui_bold" "$ui_ok" "$(told "$([ "$action" = Updating ] && echo "Your cell is up to date" || echo "Your cell is ready")")" "$ui_off" "$ui_dim" "$took" "$ui_off"; fi
+else
+  ready="Your cell is ready"
+  [ "$action" = Installing ] || ready="Your cell is up to date"
+  [ ! -f "$recovery" ] && [ -z "$kept" ] || ready="Your cell is back"
+  ui '\n  %s%s%s  %s%s  %s%s%s\n\n' "$ui_ok" "$ui_yes" "$ui_off" "$ui_bold" "$(told "$ready")" "$ui_off$ui_dim" "$took" "$ui_off"
+fi
 # The first person makes an account of their own (E-681): the one thing to do
 # now, so a new cell's terminal shows nothing beside it. A cell from before that
 # link keeps the built-in admin it was given.

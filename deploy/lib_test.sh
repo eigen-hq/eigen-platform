@@ -92,7 +92,6 @@ check "an address of another machine has no interface" "" "$(node_iface 10.0.0.2
 # An update keeps the server, key and address a machine joined with (E-213),
 # as k3s' install script quotes them.
 # node.sh's preflight (E-354)
-eval "$(functions "$here/node.sh" os_untested mem_short disk_short)"
 meminfo() { printf 'MemTotal: %d kB\nMemFree: 1000 kB\n' "$(($1 * 1024))"; }
 df_line() { printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 83886080 1 %d 1%% /\n' "$(($1 * 1048576))"; }
 check "enough memory prints nothing" "" "$(meminfo 7600 | mem_short 7400)"
@@ -221,20 +220,21 @@ check "a router's address the run names is fine" "" "$(wrong 198.51.100.1 "" 203
 points() ( # <what the names answer, one look a word> [asks]
   answers=($1) asks=${2:-} action=Installing recovery=/none CELL_DOMAIN=cell.example.com CELL_INGRESS_IP=${PRIVATE:-203.0.113.7} CELL_INGRESS_IP6="" CELL_PUBLIC_IP="" n=0
   dns_look() { got=${answers[n]:-${answers[-1]}} got6=""; [ "$got" != - ] || got=""; n=$((n + 1)); }
-  dns_zone() { zone=example.com where="Hetzner: https://console.hetzner.com"; }
-  read() { if [ "$1" = -rst ]; then [ "${ENTER:-}" = 1 ] || return $([ -n "${GONE:-}" ] && echo 1 || echo 142); else builtin read "$@"; fi; }
+  dns_keeper() { zone=example.com keeper=provider.example; }
+  read() { if [ "$1" = -rsn ]; then [ "${ENTER:-}" = 1 ] || return $([ -n "${GONE:-}" ] && echo 1 || echo 142); else builtin read "$@"; fi; }
   sleep() { :; }
   progress() { :; }
+  ui_link_wait() { :; }
   dns_points
 )
 out=$(points "- - 203.0.113.7" 1 2>&1) && rc=0 || rc=$?
-check "the record to set stands there once, as the provider's page asks for it" "0:1:1" "$rc:$(grep -c 'A  *\*\.cell  *203.0.113.7' <<<"$out"):$(grep -c 'managed at Hetzner' <<<"$out")"
+check "the record to set stands there once, as the provider's page asks for it" "0:1:0" "$rc:$(grep -c 'A  *\*\.cell  *203.0.113.7' <<<"$out"):$(grep -c 'provider.example' <<<"$out")"
 out=$(points "198.51.100.1 203.0.113.7" 1 2>&1) && rc=0 || rc=$?
 check "a record to another server is said, and waited for" "0:1:0" "$rc:$(grep -c 'another server (198.51.100.1)' <<<"$out"):$(grep -c CELL_PUBLIC_IP <<<"$out")"
 out=$(ENTER=1 points "198.51.100.1" 1 2>&1) && rc=0 || rc=$?
-check "Enter goes on behind a proxy" "0:1" "$rc:$(grep -c CELL_PUBLIC_IP=198.51.100.1 <<<"$out")"
+check "Enter goes on behind a proxy" "0:1" "$rc:$(grep -c "Ports 80 and 443 have to lead from 198.51.100.1" <<<"$out")"
 out=$(points "- 198.51.100.1" 2>&1) && rc=0 || rc=$?
-check "a run nobody watches waits for a record, whichever it is" "0:1" "$rc:$(grep -c CELL_PUBLIC_IP=198.51.100.1 <<<"$out")"
+check "a run nobody watches waits for a record, whichever it is" "0:1" "$rc:$(grep -c "Ports 80 and 443 have to lead from 198.51.100.1" <<<"$out")"
 out=$(PRIVATE=10.1.0.4 points "- 198.51.100.1" 1 2>&1) && rc=0 || rc=$?
 check "a server behind a router never asks for a record to its private address" "0:1:0" "$rc:$(grep -c 'A  *\*\.cell  *the public address' <<<"$out"):$(grep -c 'A  *\*\.cell  *10' <<<"$out")"
 out=$(points "- 198.51.100.1" 2>&1)
@@ -260,7 +260,7 @@ check "a text in German, with what changes in it" "Backup der Datenbanken|sent z
 check "every German text has its English one in the scripts" "" "$(german_words | perl -00 -e '
   local $/; my $all = ""; for my $f (@ARGV) { open my $h, "<", $f; $all .= <$h>; }
   local $/ = ""; while (<STDIN>) { chomp; my ($en, $de) = split /\n/, $_, 2; print "no German: $en\n" unless $de;
-    my $re = join ".{1,120}?", map quotemeta, split /\{\}/, $en, -1; print "$en\n" unless $all =~ /$re/ }' "$here"/{install,bootstrap,node,lib,ui}.sh)"
+    my $re = join ".{1,120}?", map quotemeta, split /\{\}/, $en, -1; print "$en\n" unless $all =~ /$re/ }' "$here"/{install,bootstrap,node,lib,ui,watch}.sh)"
 printf 'CELL_TLS=selfsigned\nCELL_ACME_EMAIL=\nCELL_DOMAIN=c.example.com\n' >"$tmp/install.env"
 check "a saved setting fills in what the run does not set" "selfsigned c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; load_settings "$tmp/install.env"; echo "$CELL_TLS $CELL_DOMAIN")"
 check "a saved setting comes under its new name" "c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; renamed_settings="CELL_X=CELL_Y CELL_DOMAIN=CELL_HOME"; load_settings "$tmp/install.env"; echo "$CELL_HOME")"
@@ -463,11 +463,11 @@ check "build_image fails on missing sources" "1:" "$rc:$out"
 # The live line never wraps: at most cols - 1 characters, also when narrow.
 for cols in 20 45 70 80 200; do
   for label in "Identity" "Cell address a-rather-long-cell-name from https://names.example.org"; do
-    line=$(ui_cl="" ui_dim="" ui_off="" ui_tick_line "$cols" x "$label" "12m 05s" "Longhorn: 5 of 8 ready, and more" 2>&1)
+    line=$(ui_hue="" ui_dim="" ui_off="" ui_tick_line "$cols" x "$label" "12m 05s" "Longhorn: 5 of 8 ready, and more" 2>&1)
     check "live line fits $cols columns (${label:0:8})" "ok" "$(LC_ALL=C.UTF-8; [ "${#line}" -le $((cols - 1)) ] && echo ok || echo "${#line}: $line")"
   done
 done
-check "live line keeps the detail when it fits" "  x Identity                                 12m 05s  Longhorn: 5 of 8 ready" "$(ui_cl="" ui_dim="" ui_off="" ui_tick_line 120 x Identity "12m 05s" "Longhorn: 5 of 8 ready")"
+check "live line keeps the detail when it fits" "  x  Identity                       12m 05s  Longhorn: 5 of 8 ready" "$(ui_hue="" ui_dim="" ui_off="" ui_tick_line 120 x Identity "12m 05s" "Longhorn: 5 of 8 ready")"
 
 # Certificate failures name the CA's reason and the machine's own drop rules.
 kubectl() { case $* in *orders*) printf '%b' "${FAKE_ORDERS:-}" ;; *) printf '%b' "$FAKE_CHALLENGES" ;; esac; }
