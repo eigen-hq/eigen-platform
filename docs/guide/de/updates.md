@@ -1,12 +1,12 @@
 ---
 title: "Apps aktuell halten"
-summary: "Wähle, wann Apps und Plattform nachts aktualisiert werden, halte eine App auf ihrer Version, aktualisiere von Hand, stelle eine App auf ihr Repository um, übernimm neue Versionen deiner eigenen Apps und mach ein Update rückgängig."
-english: 15dc96d63be8
+summary: "Wähle, wann sich Apps nachts aktualisieren, halte eine App auf ihrer Version, aktualisiere von Hand und mach ein Update rückgängig."
+english: bf97017c63f7
 ---
 
 Apps aus dem Katalog aktualisieren sich nachts von selbst, in einem Zeitfenster, das du wählst. Vor jedem Update gibt es ein Backup, und das Update geht von selbst zurück, wenn die App danach nicht gesund ist oder innerhalb von zehn Minuten abstürzt (Anleitung: Wie Änderungen ablaufen). Die neue Version wird geladen, während die alte noch läuft. Ist sie nicht zu bekommen, ändert sich nichts, die App bleibt an, und in der nächsten Nacht folgt ein neuer Versuch.
 
-Zu tun hast du nichts. Diese Seite ist dafür da, wenn du nachsehen, die Zeit wählen oder eine App so lassen willst, wie sie ist.
+Zu tun hast du nichts. Diese Seite ist dafür da, wenn du nachsehen, die Zeit wählen oder eine App so lassen willst, wie sie ist. Für die Plattform gibt es eine eigene: Anleitung: Die Updates der Plattform selbst.
 
 ## Sehen, was diese Woche aktualisiert wird
 
@@ -41,19 +41,6 @@ Ergebnis: Das Update steht in seiner neuen Nacht, mit der Person, die es verscho
 Ergebnis: **Zeitfenster für Updates** zeichnet die Stunden auf eine Uhr, mit dem Ort, an dem sie gelten, und deiner eigenen Zeit daneben, wenn sie abweicht.
 
 In diesem Zeitfenster starten auch deine Server neu, einer nach dem anderen, wenn ein Update ihres Systems das braucht und alles gesund ist. Die Apps darauf sind ein paar Minuten weg. Willst du es selbst tun, wähle unter **Neustarts deiner Server** **Von Hand**.
-
-## Die Updates der Plattform selbst
-
-Auch die Plattform aktualisiert sich selbst, im selben Zeitfenster. **Die Plattform selbst** unter Updates sagt, welche Version läuft, wann die nächste kommt und wie die letzten Updates liefen. Zu tun ist nichts: Eine neue Version lief schon eine Weile anderswo, bevor deine Plattform sie übernimmt, deine Apps laufen weiter, und die Console bleibt offen. Was jemand mittendrin ändert, wartet vielleicht ein paar Sekunden und geht dann von selbst durch, die Console sagt es. Ab und zu ist die Console bei einer Version weniger als eine Minute weg. Kommen Console, Anmeldung oder eine deiner Apps nicht zurück, kehrt die vorige Version von selbst wieder, und nichts geht verloren.
-
-So hältst du sie aus einer schlechten Woche heraus oder bekommst sie früher (nur Admins):
-
-- **Jetzt nicht** verschiebt sie um heute Nacht, drei Zeitfenster oder eine Woche, mit deinem Grund daneben.
-- **Auf dieser Version bleiben** behält die Version, bis du auf **Von selbst aktualisieren** klickst. Mach das nur für kurze Zeit: Auch Sicherheitsupdates kommen so. Nach vielen Monaten braucht sie vielleicht zwei, drei Nächte zum Aufholen, eine Version nach der anderen.
-- **Jetzt aktualisieren** startet sie innerhalb weniger Minuten, zu jeder Tageszeit.
-- **Was ändert sich?** zeigt, was die Version bringt.
-
-Dein Assistent kann das alles für dich tun: „Lass die Plattform bis Januar, wie sie ist.“
 
 ## Welche Apps sich selbst aktualisieren
 
@@ -100,16 +87,10 @@ Ergebnis: Ein neues Update bringt die Einstellungen zurück, die das alte ersetz
 - Ein Update ging zurück: Die App war mit der neuen Version nicht gesund. Die Änderung sagt, warum, und der Agent Ops sieht nach (Anleitung: Eine App mit Problemen reparieren).
 - Rückgängig machen wird abgelehnt: Nimm zuerst die späteren Änderungen der App zurück, die neueste zuerst.
 
-- **Die Plattform selbst** sagt, dass sie auf ihrer Version geblieben ist: Die neue startete hier nicht und ging zurück. Verloren ist nichts, und die nächste kommt wie üblich. **Erneut versuchen** nimmt dieselbe noch einmal.
-- **Die Plattform selbst** sagt, dass das letzte Update hängen blieb: Auch das Zurückgehen hat nicht geklappt. Der erste Server versucht es jede Stunde erneut. `sudo journalctl -u cell-update` sagt dort, warum. Vielleicht behebt es eine neuere Version: Die Plattform übernimmt sie, sobald es sie gibt, und **Jetzt aktualisieren** startet sie sofort.
-- Eine Warnung sagt, dass sich die Plattform nicht aktualisieren kann: Ihr Update hat drei Nächte hintereinander nicht einmal begonnen. Die Warnung nennt den Grund und was zu tun ist: Platz auf dem ersten Server schaffen oder ihm eine größere Festplatte geben, ihn github.com und ghcr.io erreichen lassen oder die Updates wieder einschalten (`sudo systemctl enable --now cell-update.timer`). Solange läuft alles auf der vorigen Version. Sagt sie, dass das Update nicht fertig wurde, hängt es: Der Server bricht es nach sechs Stunden ab und macht von selbst weiter. `sudo tail /var/log/cell-install.log` zeigt, worauf es wartet.
-- Mitten in einem Update der Plattform fiel der Strom aus: Es ist nichts zu tun. Es geht von selbst weiter, wenn der Server wieder da ist, und klappt es nicht, kehrt die vorige Version zurück.
-
 ## Details
 
 - **Was ändert sich?** liest die Versionshinweise erst beim Klick, aus dem Feed des Projekts (die Adresse im Katalog plus `/releases.atom`, so wie GitHub, Forgejo und Gitea ihn anbieten), und zeigt sie, wie sie dort stehen. Gibt es für eine Version keine, sagt es die Seite.
 - Eine App, die nach der Zeitzone der Firma fragt, bekommt sie als Wert ihrer Einstellungen, über den Platzhalter `.cell.timeZone` in ihrem Manifest, zum Beispiel Paperless-ngx für den Tag eines Dokuments. Nach einer Änderung bei **Wo deine Firma ist** übernimmt sie die neue im Update-Fenster.
-- Die Plattform: `GET /v0/platform-update` nennt Version, Zustand, wann die nächste kommt und die letzten Updates. `PUT /v0/platform-update` nimmt `do` (`now`, `later` mit `windows`, `hold`, `auto`) und einen `reason`. `GET /v0/platform-update/notes` liest die Versionshinweise. Jede Plattform übernimmt eine neue Version in einer der drei Nächte nach ihrem Erscheinen, spätestens nach einer Woche, und nie, während ein Backup, eine Wiederherstellung oder eine Änderung läuft. Eine Version, die eine Sicherheitslücke schließt, kommt in der nächsten Nacht.
 - Releases einer App aus dem Katalog sind die Versions-Tags in der Registry ihres Images. Vorabversionen, Varianten und nach Datum benannte Builds zählen nicht, und das Image muss es für jede Art Server geben, die der Katalog nennt. `GET /v0/apps/{name}` nennt unter `catalog.follows` die Regel, die neueste Version und die wartende. Nur die Version ändert sich. Ein Release, das eine neue Einstellung braucht, kommt mit dem Katalog. Eine App, die als Chart kommt, etwa Forgejo, bekommt neue Versionen nur mit dem Katalog.
 - Die Liste unter `GET /v0/updates` enthält jedes wartende Update mit seinem Zustand (window, postponed, holds oder went back) und dem Moment, in dem es beginnen darf. `GET /v0/updates/{name}/notes` liest die Versionshinweise, `PUT` und `DELETE /v0/updates/{name}/postponement` verschieben ein Update und nehmen das zurück. Eine Verschiebung gilt bis zum Ende des letzten ausgelassenen Fensters. Sie hält kein Update auf, das jemand von Hand startet.
 - Zeitfenster: auf einer neuen Plattform ab 1 Uhr für 4 Stunden, möglich sind 1 bis 24 Stunden ab einer vollen Stunde, mit Sommerzeit. Alle 5 Minuten prüft die Plattform, ob eine App dran ist. Ihre Zeitzone kommt vom Browser des ersten Admins. Meldet er UTC, bleibt sie leer, bis ein Admin eine wählt.
@@ -118,4 +99,4 @@ Ergebnis: Ein neues Update bringt die Einstellungen zurück, die das alte ersetz
 - Ein Update von Hand ist auf das Image festgelegt, das die Version in dem Moment hat (Anleitung: Entscheiden, was auf dich wartet). Weitere Container (ein Worker, ein Scheduler) behalten ihres. Bei einer Chart-App ist die Version die des Charts. Manager dürfen ein Update einer App genehmigen, die nur für ihre Abteilungen offen ist.
 - Das Update eines Agenten auf eine neue Version gilt von selbst, mit einem Backup davor. Bei einer App, die auf ihrer Version bleiben soll, wartet es auf dich, außer du bittest darum. Admins können festlegen, dass ein Agent vorher fragt (Anleitung: Festlegen, was die Agenten dürfen).
 - Geht ein Update nach der Update-Regel oder aus einem Repository zurück, spielt die Plattform das Backup ein. Ebenso nach einer neuen Version durch einen Agenten. Hat ein Agent nur Einstellungen geändert, kommen die früheren zurück, und die Daten bleiben.
-- Neustarts, Wiederherstellungen und Installationen lassen sich nicht rückgängig machen. Eine Installation nimmst du zurück, indem du die App entfernst (Anleitung: Eine App entfernen).
+- Neustarts und Installationen lassen sich nicht rückgängig machen. Eine Installation nimmst du zurück, indem du die App entfernst (Anleitung: Eine App entfernen). Bei einer Wiederherstellung geht es (Anleitung: Daten aus einem Backup wiederherstellen).

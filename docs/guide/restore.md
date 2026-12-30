@@ -1,6 +1,6 @@
 ---
 title: "Restore data from a backup"
-summary: "Put an app's data back to an earlier backup, restore one file or folder, restore a database to a minute, look into a backup first, or restore the mailboxes."
+summary: "Put an app's data back to an earlier backup, restore one file or folder, or look into a backup first."
 area: Data and backups
 order: 4
 icon: restore
@@ -16,7 +16,8 @@ Before you start: you need an admin role.
 - A file or folder is gone or was overwritten: restore just that. The app runs on.
 - One entry is gone, such as a note, a contact or an order: open a copy of the backup and take it from there.
 - The whole app shows wrong data: restore the app to a moment before.
-- Something went wrong in the database, and you know the minute: restore the database to the minute before.
+- Something went wrong in the database, and you know the minute: Guide: Restore a database to a minute.
+- Mail is gone: Guide: Restore the mailboxes.
 - The server is gone: Guide: Restore a lost cell.
 
 Not sure? Open a copy first. It changes nothing.
@@ -34,21 +35,6 @@ Result: the page says the app is back, with **Undo** beside it, and the app runs
 
 Tip: or ask the agents, for example "restore the wiki to yesterday". Your request is the yes: it starts at once, with a safety backup first, and an undo restores today's state. A restore the agent suggests itself waits under Changes, `https://console.{{domain}}/changes`.
 
-## Restore a database to a minute
-
-When a mistake hit an app's PostgreSQL database at a known time, such as orders deleted at 14:05, restore only its database to the minute before. The app's files stay as they are.
-
-1. Open Databases, `https://console.{{domain}}/databases`, and pick the app's database under **Restore**, or press it in the picture.
-2. Under **Back to**, drag the line to the minute before the mistake, or press a moment such as **An hour ago**; **A day**, **A week** and **All** say how far back the line reaches, and **The exact minute** takes it typed. A minute the database does not reach is refused, and the page says what it reaches.
-3. Press **Restore**, read what it means, and press **Restore** again. That is your approval, so it starts at once.
-4. Wait. The cell takes a safety backup, stops the app, rebuilds its database from the base backup, replays every change up to that minute and starts the app.
-
-Result: the database is as it was when that minute began. What was written to it after that is gone from the app; the safety backup holds it, and undoing the change restores it.
-
-Tip: or ask Ops in the ask box, for example "someone deleted the orders in the shop at 14:05, restore its database to 14:04". Ops checks that the database reaches that minute and restores it, since you asked for it. The change names the minute and the base backup it starts from.
-
-Note: a database reaches back to the oldest base backup in its archive, which the cell keeps as long as its backups. Each restore starts a new archive, whose first base backup comes with the app's next backup: until then the minutes after the restore cannot be reached, while those before it still can. The same holds after a time when the backup target did not answer and the database stopped collecting changes for it (Guide: How backups keep your data safe). MariaDB and MySQL come back only as a whole backup.
-
 ## Restore one file or folder
 
 When someone deleted or overwrote a file, or deleted a whole folder, restore how it was on a night. Nothing that is there gets overwritten, and the app keeps running.
@@ -60,7 +46,7 @@ When someone deleted or overwrote a file, or deleted a whole folder, restore how
 
 Result: a file that was deleted comes back where it was. A file that is still there stays untouched, and the old version comes back next to it, with the day of the backup in its name, such as `Logo (2026-12-12).png`. The page says under which name. A folder comes back where it was with every file that was deleted from it; files that are still there stay as they are, also those somebody changed.
 
-Tip: a note, a card, an order or a contact is usually no file: the app keeps it in its database. When the page says that no file changed, press **Open a copy** there and take the entry from the copy, or restore the database to a minute.
+Tip: a note, a card, an order or a contact is usually no file: the app keeps it in its database. When the page says that no file changed, press **Open a copy** there and take the entry from the copy, or see Guide: Restore a database to a minute.
 
 Note: the list shows what changed up to the app's newest backup. If the file went after that, it is not there yet, and the page says up to when it looked: press **Back up now** below the list, and a minute later the page compares again by itself. Files added since then are not listed: they did not exist then.
 
@@ -78,14 +64,14 @@ Open a backup as a second app to see what it holds, for one entry that was delet
 4. Export what you need and import it into the original, or restore the whole backup with **Restore**.
 5. Remove the copy from its page, or under **Clean up** on Storage. This deletes only the copy.
 
-## Restore the mailboxes
+## Check that all is there
 
-Only on a cell with its own mail server. All mailboxes go back to one nightly copy together, never one alone.
+- The app opens, for a second person too.
+- What was missing is there. Look for examples somebody on the team knows.
+- What came after the backup is now missing in the app. Somebody needs it? Open the backup from just before as a copy and take it out.
+- Backups soon shows a new one for the app. In a hurry, press **Back up now**.
 
-1. Open Backups, `https://console.{{domain}}/backups`, press **Every backup and setting** under **Copies**, and under **Mailboxes** press **Restore a copy**.
-2. Pick a copy by its date, read the note, and press **Restore this copy**. This approves it at once.
-
-Warning: mail that arrived after the copy is lost, and mail passwords made after it stop working. Do it at a quiet time.
+How long it takes depends on how much data there is. In our tests three small apps were back within 2 minutes.
 
 ## After a machine is gone
 
@@ -98,8 +84,6 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 - The restore failed while it replaced the data: the cell put the safety backup back, so the app is as it was just before. The change's message names the step and the cause, often the target or the disk. Fix it and try again.
 - The data is back, but the app did not start: the cell could not prepare the app for its settings within 15 minutes (or the app's own health window plus 10 minutes) and says why, such as a sign-in it could not set up. Fix that cause; the app starts by itself once the cell can prepare it.
 - The app stays stopped after a failed restore: putting the safety backup back failed too, often because the target went away in the middle. The cell looks at the target every hour, and once it answers, it puts the safety backup back again by itself, up to 3 times. You need not wait for it: read both causes under Changes and restore another backup, and the cell leaves that one alone.
-- A minute is refused for a database: it lies outside what the database reaches, and the answer names what it does reach. Pick a minute inside, or restore a whole backup. Right after a restore, back the app up once to reach the minutes from then on.
-- A minute after which the database wrote nothing more works too: the database comes back as it was then. If a restore to a minute does fail at the database step, the cell gives up after 3 tries, within minutes, and puts the safety backup back, as for any failed restore: choose an earlier minute, or restore a whole backup.
 - The restore waits: a backup, a change or another restore of the same app is running. They run one at a time.
 - The app is broken and cannot be backed up any more: you can restore it all the same. The cell tries the safety backup for a few minutes and goes on without it if it does not work. The change then shows that none was made, so this one restore cannot be undone. Every other backup stays.
 - "This backup's database cannot be opened here": the backup comes from a cell with a newer database version. The app is untouched. Update the cell, then restore the backup.
@@ -110,8 +94,6 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 - An admin starts a restore, asks an agent for it or approves one it suggests; a manager approves one for an app open only to their departments. It is always a high-risk change.
 - In order, a restore looks up the backup in the target, takes the safety backup, stops the app, puts back the app's keys where they differ, and then the files, the files of the app's own bucket if the backup held them, and the database from that time (the cell gives up after 6 hours). It starts the app, runs its after-backup hooks, and writes its sign-in client again, since the data may come from another time. The change shows the steps Back up the current state, Restore the backup, Health check and Done.
 - The keys in a backup are the secrets and passwords the cell made for the app and the values people entered for it. On the cell that made the backup, a value someone entered since then stays; on a new cell and in a copy, the ones in the backup count. A backup made without them says "without its keys" on Backups: it cannot be opened as a copy and restores only on the cell that made it, and elsewhere the restore says so and leaves the app untouched.
-- A restore to a minute runs the same steps, with the database alone: it starts from the newest base backup that ended before the minute and replays the database's archive up to the minute. Agents and scripts use `restoreDatabase` with the minute; `listDatabases` gives, per database, the stretches it reaches.
 - Agents and scripts use `restoreApp`, which names the backup, or takes the newest completed one. It is refused for personal apps and copies. An agent that finds an app stopped after a failed restore tells you the cause and does not try again on its own; the cell itself does, once the target answers.
 - A copy is titled "(copy)", keeps the original's sign-in, so the same people open it, and gets its secrets, passwords and entered values from the backup, because the data may need them. It cannot change the original, has no internet and no mail, so no copied mail or webhook reaches anyone, and leaves out the original's extra addresses, ports, MCP tools, second copy and public bucket. One copy per app at a time. An agent working on the original may update, restart or remove the copy, to try a change there first. The weekly restore test uses hidden copies and never touches yours.
-- During a mail restore the mail server stops for a few minutes; other mail servers hold the mail and deliver it afterwards. Passwords revoked since, or of people locked or removed since, are revoked again. If the server does not start on the copy within 15 minutes, the cell goes back to the mailboxes as they were. `restoreMail` lets an agent propose it; only an admin approves it.
 - The restore after a machine is gone is the same restore, with the same failure handling. Its change says which data had no backup.

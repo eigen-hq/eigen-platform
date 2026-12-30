@@ -1,7 +1,7 @@
 ---
 title: "Eine App nur für dich nutzen"
 summary: "Betreibe eine App, die nur du nutzt, ohne Genehmigung, und mach sie zur App der Firma, sobald auch andere sie brauchen."
-english: 957ac60cb1ab
+english: 01a0b9f785e2
 ---
 
 Eine persönliche App nutzt nur du: dein Feedreader, eine Notiz-App oder ein Tool zum Ausprobieren. Niemand sonst kann sie öffnen, niemand genehmigt sie, und sie verschwindet von selbst, wenn du sie nicht mehr nutzt.

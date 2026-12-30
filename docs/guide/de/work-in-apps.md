@@ -1,7 +1,7 @@
 ---
 title: "Agenten in deinen Apps arbeiten lassen"
 summary: "Bitte Ops oder deinen eigenen Assistenten, in einer App etwas zu erstellen, zu ändern oder zu löschen, in deinem Namen und mit deinen Rechten dort."
-english: dd60a343c5a3
+english: c1adccc19a7c
 ---
 
 Die Agenten arbeiten für dich in den Apps der Plattform: „Leg in Kaneo eine Aufgabe für das Angebot Müller an, fällig Freitag“, „Schließ alle Tickets in Projekt X, die älter als ein Jahr sind“, „Teile den Ordner Angebote mit dem Vertrieb“. Sie arbeiten in deinem Namen, mit deinen Rechten in dieser App: Sie sehen nur, was du dort sehen darfst, und tun nur, was du darfst. Dein eigener Assistent arbeitet genauso.

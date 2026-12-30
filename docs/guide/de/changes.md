@@ -1,7 +1,7 @@
 ---
 title: "Entscheiden, was auf dich wartet"
 summary: "Genehmige oder lehne ab, was Agenten und Personen vorschlagen, genehmige ein Update mit einer anderen Version, lies, was sich diese Woche geändert hat, und mach ein Update oder eine Wiederherstellung rückgängig."
-english: 59db9931842c
+english: b5b9c58cdda9
 ---
 
 Manche Änderungen brauchen eine Person: Ein Agent oder jemand aus dem Team schlägt sie vor, und sie warten, bis jemand mit dem Recht dazu ja sagt. Änderungen, `https://console.{{domain}}/changes`, zeigt sie oben und darunter, was sich diese Woche geändert hat. Warum manche warten und andere von selbst gelten: Anleitung: Wie Änderungen ablaufen. Auch was das Team sich wünscht, wartet dort: Anleitung: Über Anfragen aus dem Team entscheiden.

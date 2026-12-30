@@ -41,7 +41,7 @@ In the request:
 
 - "The last try did not work out": the install failed, and the request came back to you with the reason. Open the app from Apps, or ask Ops what is wrong, then decide again.
 - "Pick what does it": they named something the catalog does not have. Press one of the apps shown, paste where it comes from, or ask back what they need it for.
-- "request ... changed since you looked at it: look at it again": someone else joined, or the plan moved on. Read it again and decide.
+- "This request changed since you looked at it": someone else joined, or the plan moved on. Read it again and decide.
 - "There is no room": add a machine, or remove an app nobody needs (Guide: Add a machine).
 - It stays **Being set up**: the install waits for something only you know, such as a key, or for your approval because it wants more. **How it was set up** on the request leads there, each step with its checks.
 
