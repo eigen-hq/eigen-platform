@@ -50,7 +50,7 @@ test("a tile whose data did not come is left out", () => {
   assert.deepEqual(tiles({ ...d, backups: [], capacity: { enough: true, memory: { size: 8e9, reserved: 4e9 } } as never }, noMark).map((t) => t.key), ["apps", "backup", "store"]);
   const apps = tiles(d, noMark)[0]!;
   assert.equal(apps.state, "bad");
-  assert.equal(apps.caption, "1 running, 1 needs you");
+  assert.equal(apps.caption, "1 running, 1 needs a look");
 });
 
 test("storage says how long it lasts, and asks when it is nearly full", () => {

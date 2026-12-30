@@ -1,7 +1,7 @@
 <script lang="ts">
-  // A person's own apps (E-500): what waits for their answer first, as one
-  // question, then their rooms, one app in each: its walls, the lines it has
-  // through them, and the rooms still free. This page is where they decide,
+  // A person's own apps (E-500, E-1828): each in its closed room, with light
+  // through the glass only to what it may reach, and the rooms still free;
+  // beside them what waits for their answer. This page is where they decide,
   // signed in themselves: the office and their assistant start an own app
   // for them and send them here, as neither may say what it reaches or take
   // its data.
@@ -18,18 +18,24 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import Prose from "../../lib/ui/Prose.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import Diorama from "../../ds/viz/Diorama.svelte";
+  import { groundOf } from "../../ds/viz/tile";
+  import { seen } from "../../ds/viz/view";
   import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
+  import Front from "../../ds/page/Front.svelte";
+  import Need from "../../ds/page/Need.svelte";
+  import Row from "../../ds/page/Row.svelte";
+  import Section from "../../ds/page/Section.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Asks from "../deploy/Asks.svelte";
   import Creds from "../deploy/Creds.svelte";
-  import Todo from "../deploy/Todo.svelte";
   import { titled } from "../deploy/words";
   import type { PageProps } from "../page";
-  import Fence from "../../ds/page/Fence.svelte";
+  import { room } from "./roomplan";
 
   type View = components["schemas"]["MyOwnApps"];
   type OwnApp = View["apps"][number];
@@ -104,12 +110,20 @@
   // Values only the person knows: sent once, never shown again.
   const enter = (st: Start, values: Record<string, string>) => act(async () => void must(await api.PUT("/v0/deploys/{name}/credentials", { ...at(st.deploy), body: { values } })));
   // What goes through a wall, as its picture: the API says each in a sentence.
-  const REACH: [RegExp, IconName, string][] = [[/\bAI\b|models/i, "spark", "AI models"], [/mail/i, "mail", "Mail"], [/network|\blan\b/i, "lan", "Your network"], [/\bport\b/i, "net", "Other servers"], [/./, "globe", "Internet"]];
+  const REACH: [RegExp, IconName, string][] = [[/\b(AI|KI)\b|model/i, "spark", "AI models"], [/mail/i, "mail", "Mail"], [/network|netzwerk|firmennetz|\blan\b/i, "lan", "Your network"], [/\bport\b/i, "net", "Other servers"], [/./, "globe", "Internet"]];
   const way = (says: string) => REACH.find(([re]) => re.test(says)) ?? REACH.at(-1)!;
   const tile = (name: string) => mark(logoKeys({ name }));
   const values = $derived(view?.starting.filter((s) => s.credentials?.length) ?? []);
   const coming = $derived(view?.starting.filter((s) => !s.credentials?.length) ?? []);
+  const asking = $derived([...new Set([...(view?.waiting.filter((w) => !answered.includes(w.deploy)) ?? []), ...values].map((x) => x.app))]);
   const waits = $derived((ask ? 1 : 0) + values.length);
+  // As many beside each other as have room to be looked at.
+  let wide = $state(0), hot = $state<Record<string, string>>({});
+  const GAP = 24;
+  const cols = $derived(Math.max(2, Math.min(3, Math.floor((wide + GAP) / (260 + GAP)))));
+  const each = $derived((wide - GAP * (cols - 1)) / cols);
+  const plan = $derived((reaches: string[]) => room(reaches.map((_, i) => String(i)), each - 20));
+  const high = $derived.by(() => ((p) => Math.ceil(seen(p.a, p.b, 11 + p.glass.h).h) + 20)(plan([])));
   const free = $derived(view ? Math.max(0, view.perPerson - view.apps.length - view.starting.length - view.waiting.length) : 0);
   const head = $derived.by(() => {
     if (!view) return "";
@@ -128,85 +142,90 @@
 {:else}
   <Head title={head} />
 
-  <div class="dwrap dtop stack">
-    {#if failed}<Failure error={failed} doing="loading your own apps again" onretry={() => load()} />{/if}
-    {#if actFailed}<Failure error={actFailed} doing="that step" onretry={retry && !busy ? () => void act(retry!) : undefined} />{/if}
-    {#if ask}
-      {#key ask.deploy}<Asks asks={ask.asks} title={titled(ask.app)} {busy} later="" ondecide={(allow, refuse) => decide(ask.deploy, allow, refuse)} />{/key}
+  {#snippet solid(name: string, title: string, reaches: string[], rest: boolean, label: string)}
+    {#if wide}
+      {@const p = plan(reaches)}
+      <Diorama {label} {high} data={{ room: p, tint: groundOf(title, tile(name)), rest }} load={() => import("./room")} tops={[{ key: "app", size: Math.round(p.app), mark: tile(name), title }, ...reaches.map((r, i) => ({ key: String(i), size: Math.round(p.pad), icon: way(r)[1] }))]} bind:hot={() => hot[name] ?? "", (k) => (hot[name] = k)} lift={6} />
     {/if}
-    {#each values as st (st.deploy)}
-      <Creds keys={st.credentials!} question="{titled(st.app)} needs {st.credentials!.length === 1 ? 'a value' : 'values'} only you know" {busy} when={ago(st.at)} onenter={(v) => enter(st, v)} oncancel={() => void cancel(st)} />
-    {/each}
-    {#each view.failed as f (f.deploy)}
-      <Todo bad when={ago(f.at)} mood="sorry" question="{titled(f.app)} did not start.">
-        <p class="why"><Prose inline text={f.summary || "The start failed."} /></p>
-        {#snippet buttons()}
-          {#if f.again}<button class="b p" disabled={busy} onclick={() => again(f)}>Start it again</button>
-          {:else}<span class="note">Start it again the way you started it, with its files.</span>{/if}
-        {/snippet}
-      </Todo>
-    {/each}
+  {/snippet}
+  {#snippet outline(label: string)}{#if wide}<Diorama {label} {high} data={{ room: plan([]), tint: "var(--app-mono)", free: true }} load={() => import("./room")} tops={[]} />{/if}{/snippet}
 
-    <section class="dsec" aria-label="Running for you"><Fence>
-      <div class="ch"><span class="ct"><Icon name="user" /><h2 tabindex="-1" bind:this={running}>Running for you</h2></span><a class="lk" href="/guide/personal-apps">In the guide ›</a></div>
-      <ul class="rooms">
-        {#each view.apps as a, i (a.name)}
+  <Front>
+    {#snippet side()}{#if view}
+      {#if failed}<Failure error={failed} doing="loading your own apps again" onretry={() => load()} />{/if}
+      {#if actFailed}<Failure error={actFailed} doing="that step" onretry={retry && !busy ? () => void act(retry!) : undefined} />{/if}
+      {#if ask}
+        {#key ask.deploy}<Asks asks={ask.asks} title={titled(ask.app)} {busy} later="" ondecide={(allow, refuse) => decide(ask.deploy, allow, refuse)} />{/key}
+      {/if}
+      {#each values as st (st.deploy)}
+        <Creds keys={st.credentials!} question="{titled(st.app)} needs {st.credentials!.length === 1 ? 'a value' : 'values'} only you know" {busy} when={ago(st.at)} onenter={(v) => enter(st, v)} oncancel={() => void cancel(st)} />
+      {/each}
+      {#if view.failed.length}
+        <Need title="Did not start">
+          {#each view.failed as f (f.deploy)}
+            <Row title={titled(f.app)} note={plain(f.summary || "The start failed.")}>
+              {#snippet lead()}<AppIcon title={titled(f.app)} mark={tile(f.app)} size={32} />{/snippet}
+              {#snippet trail()}{#if f.again}<button class="b s" disabled={busy} onclick={() => again(f)}>Start it again</button>{:else}<span class="note">Start it again the way you started it, with its files.</span>{/if}{/snippet}
+            </Row>
+          {/each}
+        </Need>
+      {/if}
+    {/if}{/snippet}
+    <Section icon="user" title="Running for you" statement={view.apps.length ? plural(view.apps.length, "app") : "Nothing yet"} wide main>
+      {#snippet link()}<a class="lk" href="/guide/personal-apps">In the guide ›</a>{/snippet}
+      <ul class="rooms" tabindex="-1" bind:this={running} aria-label="Running for you" bind:clientWidth={wide} style:--n={cols} style:--gap="{GAP}px">
+        {#each view.apps as a (a.name)}
           {@const going = gone.includes(a.name)}
           {@const down = a.phase === "NeedsAttention"}
-          <li class:going class:down style:--i={i}>
+          <li class:going>
+            {@render solid(a.name, a.title, a.reaches, down || a.phase !== "Ready", `${a.title}: ${a.reaches.join("; ") || "reaches nothing outside"}`)}
+            <div class="nm"><b>{a.title}</b>{#if down}<span class="cflag bad"><i></i>does not run</span>{:else if a.phase !== "Ready"}<small>{appStatus(a.phase as components["schemas"]["App"]["phase"]).label}</small>{/if}</div>
+            <small>{going ? "Goes within a minute" : a.reaches.map((r) => way(r)[2]).join(", ") || "Closed off"}</small>
             {#if removing === a.name && !going}
-              <div class="sure" role="group" aria-label={a.title}>
-                <AppIcon title={a.title} mark={tile(a.name)} size={44} />
-                <b>Its data goes too.</b><small>Own apps have no backup.</small>
-                <button class="b warn" disabled={busy} onclick={() => remove(a)}>Remove with its data</button>
-                <button class="b" disabled={busy} onclick={() => (removing = "")}>Keep it</button>
-              </div>
-            {:else}
-              <div class="room">
-                <AppIcon title={a.title} mark={tile(a.name)} state={down ? "need" : ""} size={72} />
-                <span class="out" role="img" aria-label={a.reaches.join("; ") || "Reaches nothing past its walls"}>{#each a.reaches as r}<i title={r}><Icon name={way(r)[1]} size={15} /></i>{/each}</span>
-              </div>
-              <b>{a.title}</b>
-              <small class:bad={down}>{going ? "Goes within a minute" : down ? "Does not run" : a.phase === "Ready" ? a.reaches.map((r) => way(r)[2]).join(", ") || `since ${ago(a.since)}` : appStatus(a.phase as components["schemas"]["App"]["phase"]).label}</small>
-              {#if !going}
-                <span class="act" role="group" aria-label={a.title}>
-                  {#if a.url && a.phase === "Ready"}<a class="b p" href={a.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={13} /></a>{/if}
-                  <button class="b" onclick={() => (removing = a.name)}>Remove</button>
-                </span>
-              {/if}
+              <p class="sure"><b>Its data goes too.</b> Own apps have no backup.</p>
+              <span class="act" role="group" aria-label={a.title}>
+                <button class="b s warn" disabled={busy} onclick={() => remove(a)}>Remove with its data</button>
+                <button class="b s" disabled={busy} onclick={() => (removing = "")}>Keep it</button>
+              </span>
+            {:else if !going}
+              <span class="act" role="group" aria-label={a.title}>
+                {#if a.url && a.phase === "Ready"}<a class="b s" href={a.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={13} /></a>{/if}
+                <button class="b s" onclick={() => (removing = a.name)}>Remove</button>
+              </span>
             {/if}
           </li>
         {/each}
         {#each coming as st (st.deploy)}
           {@const stuck = st.held || !!st.question}
-          <li class="new" class:stuck>
-            <div class="room"><AppIcon title={titled(st.app)} mark={tile(st.app)} state={stuck ? "need" : "upd"} size={72} /></div>
-            <b>{titled(st.app)}</b>
+          <li>
+            {@render solid(st.app, titled(st.app), [], true, `${titled(st.app)}: ${stuck ? "an admin looks at it" : "on its way"}`)}
+            <div class="nm"><b>{titled(st.app)}</b></div>
             <small title={plain(st.question || st.summary || "")}>{stuck ? "An admin looks at it" : "On its way"}</small>
-            <span class="act"><button class="b" disabled={busy} onclick={() => cancel(st)}>Cancel start</button></span>
+            <span class="act"><button class="b s" disabled={busy} onclick={() => cancel(st)}>Cancel start</button></span>
           </li>
         {/each}
-        {#if view.may}
-          {#each { length: free } as _, i (i)}
-            <li class="free">
-              {#if i === 0}<a class="room" href="/assistant" aria-label="Ask your assistant for a new app"><Icon name="plus" size={26} /></a><b>Want another?</b><small>Ask your assistant</small>{:else}<div class="room"></div>{/if}
-            </li>
-          {/each}
+        {#each asking as app (app)}
+          <li>
+            {@render outline(`${titled(app)}: waits for you`)}
+            <div class="nm"><b>{titled(app)}</b></div>
+            <small>Waits for you</small>
+          </li>
+        {/each}
+        {#if view.may && free}
+          <li>
+            {@render outline("A free place")}
+            <div class="nm"><b>Want another?</b></div>
+            <small>{free === 1 ? "Room for one more" : `Room for ${free} more`}</small>
+            <span class="act"><a class="b s" href="/assistant">Ask your assistant</a></span>
+          </li>
         {/if}
       </ul>
       {#if !view.may && view.why}<p class="why">{view.why}</p>{/if}
-    </Fence></section>
-  </div>
+    </Section>
+  </Front>
 {/if}
 
 <style>
-  .stack {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s3);
-    /* Room under the last card for the agent in the corner. */
-    padding-bottom: calc(var(--s8) + 72px);
-  }
   .why {
     margin: 0;
     max-width: 68ch;
@@ -216,122 +235,55 @@
   }
   .rooms {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-    gap: var(--s5) var(--s4);
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: var(--s6) var(--gap);
     margin: var(--s4) 0 0;
     padding: 0;
     list-style: none;
+    outline: 0;
   }
   .rooms li {
     display: grid;
     align-content: start;
-    justify-items: center;
     gap: 2px;
     min-width: 0;
-    text-align: center;
   }
-  /* Its walls: closed but for the lines the person allowed. */
-  .room {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 136px;
-    margin-bottom: 10px;
-    border-radius: var(--r-lg);
-    border: 2px solid var(--ink);
-    background: var(--bg-page);
-    color: inherit;
-    text-decoration: none;
+  .nm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 10px;
+    margin-top: 6px;
   }
-  .out {
-    position: absolute;
-    right: -15px;
-    top: 50%;
-    display: grid;
-    gap: 6px;
-    translate: 0 -50%;
+  .nm b {
+    font-size: var(--t-body);
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
-  .out i {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: var(--ink);
-    color: var(--bg-page);
-    box-shadow: 0 0 0 4px var(--surface);
-  }
-  .down .room {
-    border-color: var(--bad);
+  small {
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .going {
     opacity: 0.4;
   }
-  .new .room {
-    border-color: transparent;
-    background:
-      linear-gradient(var(--bg-page), var(--bg-page)) padding-box,
-      conic-gradient(from var(--ang) in oklch, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1)) border-box;
-  }
-  .stuck .room {
-    border: 2px dashed var(--bad);
-    background: var(--bg-page);
-  }
-  .free .room {
-    border: 2px dashed var(--line);
-    background: none;
-    color: var(--mute);
-  }
-  .free a.room:hover {
-    border-color: var(--ink);
-    color: var(--ink);
-  }
-  .rooms b {
-    font-size: var(--t-sm);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .rooms small {
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .rooms small.bad {
-    color: var(--bad);
-    font-weight: 600;
-  }
   .act {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: 6px;
     margin-top: 10px;
   }
   .act .b {
-    height: 32px;
-    padding: 0 14px;
     gap: 4px;
   }
   .sure {
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 6px;
-    width: 100%;
-    min-height: 232px;
-    padding: 14px;
-    border-radius: var(--r-lg);
-    background: color-mix(in oklch, var(--bad) 10%, transparent);
-    box-shadow: inset 0 0 0 2px var(--bad);
-  }
-  .sure .b {
-    width: 100%;
-    height: 34px;
-    padding: 0 10px;
-    font-size: var(--t-cap);
+    margin: 8px 0 0;
+    font-size: var(--t-sm);
+    line-height: 1.4;
   }
   .note {
-    font-size: var(--t-sm);
+    font-size: var(--t-cap);
     color: var(--mute);
   }
   .b {
@@ -345,22 +297,5 @@
   .b:disabled {
     opacity: 0.5;
     cursor: default;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .rooms li {
-      animation: pop 0.4s calc(var(--i, 0) * 60ms) var(--ease) backwards;
-    }
-    .new:not(.stuck) .room {
-      animation: ang 2.6s linear infinite;
-    }
-  }
-  @container sec (max-width: 420px) {
-    .rooms {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--s5);
-    }
-    .room {
-      height: 116px;
-    }
   }
 </style>

@@ -12,6 +12,7 @@
   import { initials } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
+  import { ApiError } from "../../lib/api/client";
   import Failure from "../../lib/ui/Failure.svelte";
   import Mark from "../../lib/ui/Mark.svelte";
   import { moment } from "../../shell/moment.svelte";
@@ -125,7 +126,10 @@
   const by = $derived(d ? (s.users.find((u) => u.username === d.requester.name)?.name ?? d.requester.name) : "");
 </script>
 
-{#if !d && s.failed}
+{#if !d && s.failed instanceof ApiError && s.failed.problem.code === "not-found"}
+  <Head title="This install no longer exists." />
+  <div class="dwrap dtop"><a class="b p gone" href="/deploys">All installs</a></div>
+{:else if !d && s.failed}
   <Head title="This deploy did not open." />
   <div class="dwrap dtop"><Failure error={s.failed} doing="loading the deploy {name}" onretry={() => s.load()} /></div>
 {:else if !d}
@@ -227,7 +231,7 @@
         ]}
       />
     </Fence></section>
-    <AskBand title="Something about {s.title}?" sub="" placeholder="Ask about {s.title} …" about="the deploy {d.name} of {s.title}" suggest={d.stage === "Failed" ? ["Why did it fail?", "What can I change to make it run?"] : ["What does it need from the cell?", "Who can open it once it runs?"]} />
+    {#if d.stage !== "Failed"}<AskBand title="Something about {s.title}?" sub="" placeholder="Ask about {s.title} …" about="the deploy {d.name} of {s.title}" suggest={["What does it need from the cell?", "Who can open it once it runs?"]} />{/if}
     {#if latest}<Last text="{(s.update && UPDATES[latest.stage]) || WORDS[latest.stage] || latest.stage}, {ago(latest.at)}" href={d.change ? itemPath("/changes", d.change) : "/changes"} label={s.title} />{/if}
   </div>
 {/if}
@@ -245,6 +249,9 @@
 {/if}
 
 <style>
+  .gone {
+    text-decoration: none;
+  }
   .stack {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

@@ -38,6 +38,8 @@
   // upload takes new files instead).
   const notes = $derived(!!d.start && !d.adapts && (again(d) === "read" || again(d) === "text"));
   const rerun = $derived(again(d) === "read" || again(d) === "text");
+  // One filled button: the way I recommend, else to try again.
+  const picks = $derived(!!oncompany || (misfit && !!d.start?.appUID) || (rerun && notes && (ans?.options ?? []).some((o) => o.recommended)));
   let note = $state("");
   let evidence = $state(false);
   // A private repository (E-499): the first of its sources the cell cannot
@@ -93,7 +95,7 @@
   {/if}
 
   {#snippet buttons()}
-    {#if rerun}<button class="b" disabled={busy} onclick={() => onagain("")}><Icon name="reset" size={14} />Try again</button>{/if}
+    {#if rerun}<button class="b" class:p={!picks} disabled={busy} onclick={() => onagain("")}><Icon name="reset" size={14} />Try again</button>{/if}
     <button class="b" disabled={busy} onclick={onask}>Ask Ops about it</button>
     {#if ans?.summary && onwork}<button class="b" onclick={onwork}>See my work</button>{/if}
     <button class="b q" onclick={() => (evidence = true)}>Show the evidence</button>

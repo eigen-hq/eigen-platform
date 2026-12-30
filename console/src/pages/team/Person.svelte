@@ -356,7 +356,7 @@
             {#if s.console}<AppIcon title="Console" mark={CONSOLE} size={22} />{/if}{#if s.start}<AppIcon title="Start page" mark={CONSOLE} size={22} />{/if}
             {#each s.apps.slice(0, 4) as a (a)}{@const ap = appOf(a)}<AppIcon title={ap?.title || a} mark={mark(ap ? logoKeys(ap) : [a])} size={22} />{/each}
             {#if s.apps.length > 4}<small>+{s.apps.length - 4}</small>{/if}
-            <small>{#if s.system}{s.system}, {/if}{ago(s.lastSeen)}{s.stays ? ", stays signed in" : ""}</small>
+            <small>{[s.system, ago(s.lastSeen), s.stays && "stays signed in"].filter(Boolean).join(", ")}</small>
           </span>
         {/each}
       </div>
@@ -524,6 +524,42 @@
   }
   .ring .b + .b {
     margin-top: 2px;
+  }
+  /* On a phone each is a row: what it is, how it stands, what one can do. */
+  @container sheet (max-width: 520px) {
+    .ring {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    .ring li {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      justify-items: start;
+      gap: 0 var(--s3);
+      padding: 10px 0;
+      text-align: left;
+    }
+    .ring .ki {
+      grid-row: 1 / span 2;
+      margin: 0;
+    }
+    .ring b {
+      align-self: end;
+    }
+    .ring small {
+      grid-column: 2;
+      align-self: start;
+    }
+    .ring .b {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+      margin: 0;
+    }
+    .ring .b + .b {
+      grid-column: 2 / -1;
+      grid-row: auto;
+      margin-left: -14px;
+    }
   }
   .chips {
     display: flex;

@@ -65,7 +65,7 @@
     box-shadow: inset 0 0 0 1px var(--hl);
   }
   .failed .ln i {
-    color: var(--bad);
+    color: var(--warn-ink);
   }
   @media (prefers-reduced-motion: no-preference) {
     .ln i,

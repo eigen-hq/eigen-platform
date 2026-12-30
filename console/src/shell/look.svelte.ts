@@ -3,6 +3,8 @@
 let open = $state(false);
 
 /** What a look is called: the code knows it by its key. */
+/** The kit's names for how lively it is, as words of the console. */
+export const LEVEL = ["Calm", "Lively", "Vivid"];
 export const LOOKS: Record<string, string> = { Eigen: "Eigen", Website: "Website", Quieter: "Quieter", Warm: "Warm", Cool: "Cool", Contrast: "Contrast", Monochrome: "Monochrome" };
 
 export const look = {

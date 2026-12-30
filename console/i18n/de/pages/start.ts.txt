@@ -13,8 +13,8 @@ ${n("new")} being set up
 ${n("work")} being repaired
   ${n("work")} in Reparatur
 
-${n("need")} ${n("need") === 1 ? "needs" : "need"} you
-  ${n("need")} ${n("need") === 1 ? "braucht" : "brauchen"} dich
+${n("need")} ${n("need") === 1 ? "needs" : "need"} a look
+  ${n("need")} ${n("need") === 1 ? "braucht" : "brauchen"} einen Blick
 
 Apps
   Apps

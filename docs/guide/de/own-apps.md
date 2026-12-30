@@ -1,7 +1,7 @@
 ---
 title: "Eine eigene App installieren"
 summary: "Betreibe eine App, die nicht im Katalog steht, aus einem Repository, einem Image, einem Archiv, einer Compose-Datei oder einem Manifest."
-english: 0f2a18e1612a
+english: 8be77bbdb68f
 ---
 
 Auch eine App, die nicht im Katalog steht, kann hier laufen, etwa ein selbst entwickeltes Tool oder eine Open-Source-App: Die Plattform liest sie, bereitet sie vor, zeigt dir, was sie bekommt, und installiert sie, wenn du zustimmst.
@@ -29,7 +29,7 @@ Ergebnis: Die Plattform installiert die App und prüft, ob sie unter ihrer Adres
 - Hat die Firma schon eine App für dieselbe Aufgabe, sagt es die Seite. Das ist nur ein Hinweis: Mach weiter, wenn du beide willst (Anleitung: Sehen, was deine Apps tun).
 - Bringt die Compose-Datei einer App ClamAV mit, nutzt sie stattdessen den Malware-Scanner der Plattform (Anleitung: Schadsoftware aus Dateien und Mails fernhalten).
 - Vor jedem Bau und jeder Installation gleicht die Plattform die Pakete der App mit ihrer Liste schädlicher ab. Ein Fund hält die Installation an, und der Agent kann das Paket ersetzen (Anleitung: Was bei einem schädlichen Paket zu tun ist).
-- Die Seite der Installation zeigt sie als Reise, mit der App an dem Schritt, bei dem sie gerade ist. Klicke auf einen Schritt, um zu sehen, was hineinging und was herauskam. Abbrechen kannst du, bis sie fertig ist. Alle Installationen stehen auf einer Linie unter `https://console.{{domain}}/deploys`.
+- Die Seite der Installation zeigt sie als Reise, mit der App an dem Schritt, bei dem sie gerade ist. Klicke auf einen Schritt, um zu sehen, was hineinging und was herauskam. Abbrechen kannst du, bis sie fertig ist. Alle Installationen stehen unter `https://console.{{domain}}/deploys`: Jede App unterwegs ist ein Kasten, der sich füllt, je weiter sie ist, und daneben steht, was auf dich wartet.
 - Eine Kopie einer Open-Source-App mit eigenen Änderungen behält sie auch bei neuen Versionen des Projekts (Anleitung: Eine App mit eigenen Änderungen betreiben).
 - Zum Aktualisieren starte die Installation noch einmal oder klicke auf der Seite der App auf **Aus der Quelle aktualisieren** (Anleitung: Apps aktuell halten).
 

@@ -2259,13 +2259,13 @@ export function cell(now: number, domain: string): Cell {
   const started = (name: string, ago: number, mode: "company" | "personal" = "company") => ({ by: "anna", at: at(ago), name, mode, ...(mode === "personal" ? { owner: "lea" } : {}) });
   const deploys = [
     // Lea's own app, started from the office: what it reaches waits for her (E-500).
-    deploy("campaign-p4z8", { kind: "git", url: "https://github.com/lea-tools/campaign-board", ref: "main" }, "WaitingForYou", 4 * MIN, [["Reading", 4 * MIN], ["Understood", 3 * MIN], ["Build", 3 * MIN - 10_000], ["WaitingForYou", MIN, "App campaign-board wants to reach the internet and the cell's AI models."]], {
+    deploy("campaign-p4z8", { kind: "git", url: "https://github.com/lea-tools/campaign-board", ref: "main" }, "WaitingForYou", 4 * MIN, [["Reading", 4 * MIN], ["Understood", 3 * MIN], ["Build", 3 * MIN - 10_000], ["WaitingForYou", MIN, "App campaign-board wants to reach the internet and the company's AI models."]], {
       requester: { kind: "Human", name: "lea" },
-      summary: "App campaign-board wants to reach the internet and the cell's AI models.",
-      question: "It wants to reach the internet and the cell's AI models. Allow it?",
+      summary: "App campaign-board wants to reach the internet and the company's AI models.",
+      question: "It wants to reach the internet and the company's AI models. Allow it?",
       asks: [
         { key: "internet", text: "the internet (\"posts the campaign plan to our newsletter tool\")" },
-        { key: "models", text: "the cell's AI models" },
+        { key: "models", text: "the company's AI models" },
       ],
       proposedName: "campaign-board",
       detected: { kind: "language", path: "package.json", port: 3000 },

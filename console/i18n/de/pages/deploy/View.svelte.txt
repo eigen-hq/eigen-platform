@@ -94,6 +94,12 @@ An App manifest
 Source code without a Dockerfile
   Quellcode ohne Dockerfile
 
+This install no longer exists.
+  Diese Installation gibt es nicht mehr.
+
+All installs
+  Alle Installationen
+
 This deploy did not open.
   Diese Installation ließ sich nicht öffnen.
 
@@ -189,12 +195,6 @@ Ask about {s.title} …
 
 the deploy {d.name} of {s.title}
   die Installation {d.name} von {s.title}
-
-Why did it fail?
-  Warum hat es nicht geklappt?
-
-What can I change to make it run?
-  Was kann ich ändern, damit es läuft?
 
 What does it need from the cell?
   Was braucht sie von der Plattform?

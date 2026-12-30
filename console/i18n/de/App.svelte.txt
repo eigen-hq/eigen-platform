@@ -70,6 +70,9 @@ Works with the apps here
 This page is for {theirs.length === 1 ? "the cell's admins" : "admins and auditors"}.
   Diese Seite ist für {theirs.length === 1 ? "Admins" : "Admins und Auditoren"}.
 
+An admin makes the evidence for you: one file with its proof, for the period you name.
+  Die Nachweise erstellt dir ein Admin: eine Datei mit allen Belegen, für den Zeitraum, den du nennst.
+
 Back to the start
   Zurück zum Start
 

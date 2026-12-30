@@ -55,8 +55,8 @@ that step
 {titled(st.app)} needs {st.credentials!.length === 1 ? 'a value' : 'values'} only you know
   {titled(st.app)} braucht {st.credentials!.length === 1 ? 'einen Wert, den' : 'Werte, die'} nur du kennst
 
-{titled(f.app)} did not start.
-  {titled(f.app)} ist nicht gestartet.
+Did not start
+  Nicht gestartet
 
 The start failed.
   Der Start hat nicht geklappt.
@@ -67,38 +67,50 @@ Start it again the way you started it, with its files.
 Running for you
   Läuft für dich
 
-Its data goes too.
-  Ihre Daten werden mit gelöscht.
+Nothing yet
+  Noch nichts
 
-Own apps have no backup.
-  Eigene Apps haben kein Backup.
+reaches nothing outside
+  erreicht nichts außerhalb
 
-Remove with its data
-  Mit Daten entfernen
-
-Reaches nothing past its walls
-  Erreicht nichts außerhalb
+does not run
+  läuft nicht
 
 Goes within a minute
   Ist in einer Minute weg
 
-Does not run
-  Läuft nicht
+Closed off
+  Abgeschirmt
 
-since ${ago(a.since)}
-  gestartet ${ago(a.since)}
+<b>Its data goes too.</b> Own apps have no backup.
+  <b>Die Daten gehen mit.</b> Eigene Apps haben kein Backup.
+
+Remove with its data
+  Mit Daten entfernen
 
 Open
   Öffnen
 
+an admin looks at it
+  ein Admin sieht sie sich an
+
 An admin looks at it
   Ein Admin sieht es sich an
 
-Ask your assistant for a new app
-  Deinen Assistenten um eine neue App bitten
+${titled(app)}: waits for you
+  ${titled(app)}: wartet auf dich
+
+A free place
+  Ein freier Platz
 
 Want another?
   Noch eine?
+
+Room for one more
+  Platz für eine weitere
+
+Room for ${free} more
+  Platz für ${free} weitere
 
 Ask your assistant
   Frag deinen Assistenten
