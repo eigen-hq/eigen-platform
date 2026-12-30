@@ -21,6 +21,8 @@ COPY internal/capability/capability.go internal/capability/company.go /src/inter
 # The check compares what a yes says with the words the platform has for it
 # (E-1282).
 COPY internal/say/deeds /src/internal/say/deeds
+# The made-up cell in German reads what the platform says from here.
+COPY internal/say/de /src/internal/say/de
 COPY console ./
 RUN npm run build
 # The license and notice files of every package the console ships (E-551);
