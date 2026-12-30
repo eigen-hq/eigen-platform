@@ -169,6 +169,13 @@
     const at = () => (sticks = el.scrollHeight - el.scrollTop - el.clientHeight < 60);
     const down = () => {
       const t = followed?.t;
+      // One that waits for an AI shows how to connect one: that reads from the question down (E-1870).
+      if (t?.phase === "Pending" && !ask.brain) {
+        const q = [...el.querySelectorAll<HTMLElement>(".tk-q")].at(-1), bar = el.querySelector("header");
+        // Not under the hands of somebody who fills it in.
+        if (sticks && q && !document.activeElement?.closest(".way")) el.scrollTop += q.getBoundingClientRect().top - (bar?.getBoundingClientRect().bottom ?? 0) - 12;
+        return;
+      }
       if (!task || !t || running(t)) ran = Date.now();
       if (sticks && Date.now() - ran < 1500) el.scrollTo({ top: el.scrollHeight });
     };

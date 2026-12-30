@@ -1249,6 +1249,10 @@ func OpensPorts(app string, before, after Access) bool {
 // CodeNoRoom: an install waits until the machines have room for it.
 const CodeNoRoom = "no-room"
 
+// CodeNoAI: what was asked for needs an AI, and the cell has none that can do
+// it (E-1870).
+const CodeNoAI = "no-ai"
+
 // CodeStepBefore: a change never started, because the one it was to run after
 // did not work or a person stopped the task meanwhile (E-1289).
 const CodeStepBefore = "step-before"

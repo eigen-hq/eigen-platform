@@ -80,7 +80,8 @@ type deployView struct {
 	Adapts *cellv1.DeployAdapts `json:"adapts,omitempty"`
 	Fit    *cellv1.DeployFit    `json:"fit,omitempty"`
 	// WaitsFor: no-room, a step of it waits for memory. Room says how much
-	// is missing and what makes room, on the deploy alone (E-912).
+	// is missing and what makes room, on the deploy alone (E-912). no-ai: an
+	// agent has the next step, and the cell has no AI yet (E-1870).
 	WaitsFor string     `json:"waitsFor,omitempty"`
 	Room     *roomCheck `json:"room,omitempty"`
 	// GoesOn is for the agent of the conversation it was asked for in alone
@@ -113,6 +114,8 @@ func viewDeploy(d *cellv1.Deploy) deployView {
 	}
 	if d.Status.NeedsMemory > 0 {
 		v.WaitsFor = cellv1.CodeNoRoom
+	} else if d.Status.AwaitsAI && !d.Spec.Cancelled {
+		v.WaitsFor = cellv1.CodeNoAI
 	}
 	if d.Spec.Capabilities != nil {
 		v.Purpose = new(deployJobs(d))

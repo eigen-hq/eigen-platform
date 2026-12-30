@@ -1,0 +1,14 @@
+Your agents need an AI to answer
+  Deine Agenten brauchen eine KI, um zu antworten
+
+Once an AI is connected, the agents answer by themselves.
+  Sobald eine KI verbunden ist, antworten die Agenten von selbst.
+
+Connect an AI
+  KI verbinden
+
+{who} waits for an answer of your agents
+  {who} wartet auf eine Antwort deiner Agenten
+
+Your agents have no AI to think with yet. It takes a few minutes to connect one, and then they answer by themselves.
+  Deine Agenten haben noch keine KI, mit der sie denken können. Eine zu verbinden dauert ein paar Minuten, danach antworten sie von selbst.

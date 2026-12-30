@@ -30,12 +30,19 @@
   const p = $derived<Problem>(error instanceof ApiError ? error.problem : parse(error instanceof Error ? error.message : String(error)));
   // Inside a conversation the person just answers.
   const talking = getContext<boolean>("talk") === true;
-  // Without a model nobody would answer.
-  const canAsk = $derived(agent.can && !talking && agent.brain);
+  // No AI is there for it (E-1870): an admin connects one right here, and it goes on.
+  const noAI = $derived(p.code === "no-ai" && signedIn()?.role === "admin");
+  // There is one now, and only the person knows what they were about to do.
+  let connected = $state(false);
+  $effect(() => {
+    void error;
+    connected = false;
+  });
+  const canAsk = $derived(agent.can && !talking && p.code !== "no-ai");
   const s = $derived.by(() => {
     const x = said(p, doing, { retry: !!onretry, ask: canAsk });
     // A way to a page they cannot open is none.
-    return { ...x, ways: x.ways.map((w) => (w.href && !w.out && !opens(w.href, signedIn()?.role ?? "none") ? { text: w.text } : w)) };
+    return { ...x, ways: x.ways.filter((w) => !noAI || w.href !== "/ai").map((w) => (w.href && !w.out && !opens(w.href, signedIn()?.role ?? "none") ? { text: w.text } : w)) };
   });
   const retry = $derived(!!onretry && s.again);
   const first = $derived(s.ways[0]);
@@ -45,7 +52,7 @@
   const stuck = $derived(lately.stuck(key));
   // The button says it all.
   const inButton = (w: (typeof s.ways)[number]) => !!w.label && (w.out || w.text.length < 34);
-  const main = $derived(go ? "go" : retry && !(stuck && canAsk) ? "retry" : canAsk ? "ask" : retry ? "retry" : "");
+  const main = $derived(noAI ? "connect" : go ? "go" : retry && !(stuck && canAsk) ? "retry" : canAsk ? "ask" : retry ? "retry" : "");
 
   let trying = $state(false);
   function again() {
@@ -105,6 +112,8 @@
 {#if isLeft(error)}
 <!-- They would not sign in once more (E-1142): nothing failed. -->
 <Notice kind="note">{p.error}.</Notice>
+{:else if connected}
+<Notice kind="done">The AI is connected. Do it once more, and it works.</Notice>
 {:else}
 <Message title={s.title} {mood} broke={s.broke} {busy} mended={!!help} role="alert">
   {#snippet says()}
@@ -120,7 +129,8 @@
       {#if first && !inButton(first)}<p class="do">{first.text}</p>{/if}
       {#if main || retry}
         <div class="acts">
-          {#each s.ways.filter((w) => w.href) as w}<a class="b" class:p={w === go} href={w.href} target={w.out ? "_blank" : undefined} rel={w.out ? "noreferrer" : undefined}>{w.label}{#if w.out}<span aria-hidden="true">↗</span>{/if}</a>{/each}
+          {#if noAI}<button type="button" class="b p" onclick={() => agent.connect(() => (onretry ? onretry() : (connected = true)))}>Connect an AI</button>{/if}
+          {#each s.ways.filter((w) => w.href) as w}<a class="b" class:p={w === go && !noAI} href={w.href} target={w.out ? "_blank" : undefined} rel={w.out ? "noreferrer" : undefined}>{w.label}{#if w.out}<span aria-hidden="true">↗</span>{/if}</a>{/each}
           {#if retry}<button type="button" class="b" class:p={main === "retry"} disabled={busy} onclick={again}>{trying ? "Trying again …" : "Try again"}</button>{/if}
           {#if canAsk}<button type="button" class="b" class:p={main === "ask"} disabled={busy} onclick={ask}>{asking ? "On my way …" : "Fix with agent"}</button>{/if}
         </div>

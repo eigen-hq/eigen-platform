@@ -49,8 +49,8 @@ Choose who opens it
 Change the budget
   Budget ändern
 
-Connect a model
-  Modell verbinden
+Connect an AI
+  KI verbinden
 
 Enter the price
   Preis eintragen
