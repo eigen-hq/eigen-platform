@@ -2,6 +2,7 @@ package controller
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -283,6 +284,28 @@ func (r *BackupTargetReconciler) deleteJob(ctx context.Context, name string) err
 	return client.IgnoreNotFound(r.Delete(ctx, job, client.PropagationPolicy(metav1.DeletePropagationBackground)))
 }
 
+// folderFor is the folder a request is for: the one it names, else the one
+// the cell has, else one of its own. The one to use is another where a first
+// look found another cell's backups in it (E-1784).
+func (r *BackupTargetReconciler) folderFor(ctx context.Context, asked string, target, req *corev1.Secret) (named, use string, err error) {
+	key := string(target.Data["password"])
+	named = cmp.Or(asked, string(target.Data["prefix"]))
+	if named == "" {
+		cfg, err := cell.LoadConfig(ctx, r)
+		if err != nil {
+			return "", "", err
+		}
+		if named, err = cell.BackupFolder(cfg.Domain, key); err != nil {
+			return "", "", err
+		}
+	}
+	if string(req.Data[besideKey]) != "true" {
+		return named, named, nil
+	}
+	use, err = cell.BackupFolder(named, key)
+	return named, use, err
+}
+
 // check runs the check of a request and, once it passed, sets the target
 // (target is updated in place). done: the request is answered.
 func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.Secret) (*cell.BackupCheck, bool, error) {
@@ -290,26 +313,11 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	// The API checked it too; the request is checked here again, whoever
 	// wrote it (the installer does as well).
 	invalid := q.Check()
-	prefix := q.Prefix
-	if prefix == "" {
-		prefix = string(target.Data["prefix"])
+	named, prefix, err := r.folderFor(ctx, q.Prefix, target, req)
+	if err != nil {
+		return nil, false, err
 	}
-	if prefix == "" {
-		cfg, err := cell.LoadConfig(ctx, r)
-		if err != nil {
-			return nil, false, err
-		}
-		if prefix, err = cell.BackupFolder(cfg.Domain, string(target.Data["password"])); err != nil {
-			return nil, false, err
-		}
-	}
-	named, beside := prefix, string(req.Data[besideKey]) == "true"
-	if beside {
-		var err error
-		if prefix, err = cell.BackupFolder(named, string(target.Data["password"])); err != nil {
-			return nil, false, err
-		}
-	}
+	beside := prefix != named
 	root := q.Root(prefix)
 	place := string(req.Data[cell.PlaceRequestKey])
 	running := &cell.BackupCheck{State: cell.CheckRunning, Target: q.Where(root), By: string(req.Data["requester"]), Place: place}

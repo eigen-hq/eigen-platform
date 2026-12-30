@@ -123,7 +123,7 @@
   {/if}
 {:else if added}
   <Notice>{placeTitle(added)} passed its check and is added. The first copy starts now.</Notice>
-  {#if check?.state === "passed" && check.message}<p class="more">{check.message}</p>{/if}
+  {#if check?.message}<p class="more">{check.message}</p>{/if}
   <p class="more"><button class="lk" onclick={onclose}>Close</button></p>
 {:else if check?.state === "checking"}
   <Notice kind="wait">Checking {check.target} with a small file. This takes two minutes at most.</Notice>

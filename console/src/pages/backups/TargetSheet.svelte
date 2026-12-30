@@ -13,6 +13,7 @@
   import { STORAGE_PRICE } from "../../lib/keyhelp";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import { mark } from "../../lib/logos";
   import CopyTo from "./CopyTo.svelte";
@@ -95,7 +96,7 @@
   {/if}
 {/if}
 
-{#if check?.state === "passed" && check.target === t.where && check.message}<Notice>{check.message}</Notice>{/if}
+{#if asked && check?.state === "passed" && check.target === t.where && check.message}<Notice>{check.message}</Notice>{/if}
 
 {#if check && check.target !== t.where && check.state === "failed"}
   <div class="why"><Failure error={quoted(asks ? "That place did not pass." : "The new target did not pass. Nothing changed: backups go where they went before.", check.message)} doing="moving the backups to a new target" /></div>
