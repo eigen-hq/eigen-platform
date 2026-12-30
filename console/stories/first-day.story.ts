@@ -158,8 +158,8 @@ story("A5", async ({ must, as, skip }) => {
   await page.getByLabel("Endpoint").fill("https://s3.provider.example");
   const use = async (secret: string) => {
     await page.getByLabel("Access key").fill("mueller-bau");
+    // Pasted in one go, the last key is the yes: the cell tries the place right away.
     await page.getByLabel("Secret key").fill(secret);
-    await page.getByRole("button", { name: "Use this place" }).click();
     await expect(page.locator("main").getByText("I am trying that place …")).toBeVisible();
   };
   await must("A wrong password is named as the cause.", async () => {
