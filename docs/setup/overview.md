@@ -7,8 +7,8 @@ order: 1
 You need a server, a domain and one command. The command takes about 5 minutes, everything around it about half an hour.
 
 1. [Get a server ready](server.md): size, Ubuntu, firewall. 15 minutes.
-2. [Prepare mail](mail.md), only if Eigen should host your mailboxes. 5 minutes, but some providers take days to open the mail port. Start this one early.
-3. [Point your domain to it](domain.md): one DNS record. 5 minutes.
+2. [Point your domain to it](domain.md): one DNS record. 5 minutes.
+3. [Prepare mail](mail.md), only if Eigen should host your mailboxes. 5 minutes, but some providers take days to open the mail port. Start this one early.
 4. [Install](install.md): one command. 5 minutes.
 5. [Set it up](first-day.md): your account, apps, backups. 15 minutes.
 
@@ -27,4 +27,4 @@ You can also [let your AI do it](with-ai.md), or [try it first](try-first.md) un
 
 ## What it costs
 
-Eigen itself is free and open source. You pay for the server, the domain and the backup storage, each at the provider you choose.
+Eigen itself is free and open source. You pay for the server, the domain and the backup storage, each at the provider you choose. If you use the agents, you also pay for the AI model by use, $50 a month at most unless you change it.

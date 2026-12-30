@@ -1,7 +1,7 @@
 ---
 title: "Point your domain to it"
 summary: "One DNS record brings the console and every app to your server."
-order: 4
+order: 3
 ---
 
 ## Choose the address
@@ -37,8 +37,14 @@ The star stands for every app you will install.
 
 ## Check it
 
+On your computer:
+
 ```bash
 nslookup console.cell.example.com
 ```
 
-It names your server's address, usually within minutes. You need not wait: the installation shows the record again and goes on once it is there.
+It names your server's address, usually within minutes. On Windows, the first two lines are your own router: look below them, at `Name:`. Your domain stands there twice, as in `example.com.example.com`? Then take it out of the record's name. You need not wait: the installation shows the record again and goes on once it is there.
+
+## Next
+
+Should Eigen host your mailboxes, now or later? [Prepare mail](mail.md), since it can take days. Otherwise [install](install.md).

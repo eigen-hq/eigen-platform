@@ -19,10 +19,10 @@ Before you start: you need an admin role, the cell's own mail server (Guide: Set
 2. Type your domain, such as `example.com`, and press **Check**.
 3. Add each record shown as **Missing** at your domain provider, with the value the console shows: DKIM, SPF and DMARC. Press **Check** again until the console says the domain is proven yours.
 4. Look at the people listed. Give each one under **Mail would land in the wrong mailbox** another address or their own mailbox: the switch waits for them. Add a mailbox for each one under **No mailbox here yet**, or mail to them bounces.
-5. Add the MX record last. Until then, mail to your domain still goes to its current provider. After the switch the cell delivers that mail itself, so without MX it goes missing.
-6. Press **Switch to** `example.com`. The page first says what will happen.
+5. Press **Switch to** `example.com`. The page first says what will happen. Mail from outside still goes to your current provider.
+6. Right after it, replace the MX record of your domain with the one the console shows. Take the old ones away, or mail goes now here, now there. Not before the switch: until then the cell refuses mail to that domain.
 
-Result: within a minute or so, every mailbox, the cell's sender `cell@example.com` and the apps' addresses are on `@example.com`. People sign in to their mail apps with the new address and the same mail password: they change the login and the address in each device, or make a new account. Mail to the old addresses is refused from then on.
+Result: within a minute or so, every mailbox, the cell's sender `cell@example.com` and the apps' addresses are on `@example.com`. People sign in to their mail apps with the new address and the same mail password: they change the login and the address in each device, or make a new account. Mail to the old addresses is refused from then on. For a day or two some mail may still reach the old provider, so look there too before you cancel.
 
 ## Go back
 
@@ -38,7 +38,7 @@ Tip: ask the agents "move our mail to example.com". They tell you which records 
 ## If it does not work
 
 - **Switch to** is disabled: the domain is not proven yet (the DKIM record does not answer, or DNS has not spread: wait and press **Check** again), or mail of someone would land in the wrong mailbox.
-- The switch fails with "add the TXT record ... first": the cell does not see the DKIM record yet.
+- The switch fails because a TXT record is missing: the cell does not see the DKIM record yet.
 - Mail to the domain does not arrive after the switch: MX is not set or still names your old provider, or ports 25, 465 and 993 are closed (Guide: Give people a mailbox).
 - Mail from the cell lands in spam: SPF, DKIM or DMARC for the new domain is not set; **Delivery** says which. An SPF record from before may lack the cell's address.
 - Mail apps cannot sign in after the switch: they still use the old address as login. Change it to the new one.
@@ -48,7 +48,7 @@ Tip: ask the agents "move our mail to example.com". They tell you which records 
 ## Details
 
 - The domain: a name with a dot, in lowercase, not an address. **Not checked** means DNS gave no answer.
-- DKIM: TXT at `<selector>._domainkey.example.com` with the cell's public key. It proves the domain is yours and is the one record the switch waits for. Until it answers, the console says "Add the DKIM record below first".
+- DKIM: TXT at `<selector>._domainkey.example.com` with the cell's public key. It proves the domain is yours and is the one record the switch waits for. Until it answers, the console asks for it first.
 - SPF: TXT at `example.com`, `v=spf1 ip4:<the server's address> -all`. Many domains have one already: add `ip4:<address>` to it, since a second one breaks both.
 - DMARC: TXT at `_dmarc.example.com`, `v=DMARC1; p=quarantine`.
 - MX: at `example.com`, `10 mail.{{domain}}`. Until it is set the console says mail "goes elsewhere until its MX record names mail.{{domain}}".
