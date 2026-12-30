@@ -65,6 +65,9 @@ RUN mkdir /out/programs && cd /out/programs && \
 # The program for people's computers, for both processors in either image:
 # an office's computers need not have the server's (E-830).
 RUN --mount=type=cache,target=/root/.cache/go-build for arch in amd64 arm64; do CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags=-s -o /out/devices/linux-$arch ./cmd/device || exit 1; done
+# The command for the terminal, which the cell hands out for macOS and Linux
+# (E-1890).
+RUN --mount=type=cache,target=/root/.cache/go-build for system in darwin-amd64 darwin-arm64 linux-amd64 linux-arm64; do CGO_ENABLED=0 GOOS=${system%-*} GOARCH=${system#*-} go build -trimpath -ldflags=-s -o /out/commands/$system ./cmd/cli || exit 1; done
 # The license and notice files of every Go module the binaries link
 # (E-551); a module without one stops the build.
 RUN GOOS=$TARGETOS GOARCH=$TARGETARCH go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/... | sort -u | while read -r mod dir; do \
@@ -91,6 +94,7 @@ COPY --from=build /out/light /light
 COPY --from=build /out/computer /computer
 COPY --from=build /out/programs /
 COPY --from=build /out/devices /devices
+COPY --from=build /out/commands /commands
 COPY --from=console /src/console/dist /console
 COPY --from=start /start /start
 COPY --from=build /out/notices /notices

@@ -414,6 +414,8 @@ var notForPeople = func() map[string]bool {
 		"rpcError.Message RuleLine.Raw trouble.Raw DeployFit.Evidence zip().Check updateRequest.Reason booking.Why booked.Why SignInValue.Where",
 		// A letter says itself in the language of each who gets it (cell.Letter).
 		"Letter.Subject Letter.Say Letter.More Letter.See Letter.About Letter.Raw",
+		// The command for the terminal says its own words in its person's language (internal/cli/german.go).
+		"failure.Title failure.Detail failure.Raw step.Text",
 		// What a phone shows is in its person's language already (noticeOf).
 		"notice.Title notice.Body",
 		// Names, addresses, and the screen of a locked computer, which has the company's language already.

@@ -185,9 +185,6 @@ This kind of computer cannot join yet
 Ubuntu, Debian, Fedora and their relatives can, on Intel, AMD and ARM.
   Es geht mit Ubuntu, Debian, Fedora und ihren Verwandten, auf Intel, AMD und ARM.
 
-Take one of those.
-  Nimm einen davon.
-
 This computer's report cannot be read
   Die Meldung dieses Computers ist nicht lesbar
 

@@ -12,7 +12,7 @@ on:
         description: The command from the website with the newest release, instead of this commit
         type: boolean
   pull_request:
-    paths: [get.sh, deploy/install.sh, deploy/ui.sh, deploy/words.sh, test/first.sh, test/terminal.py, test/releases.sh, .github/workflows/first-test.yml]
+    paths: [get.sh, deploy/install.sh, deploy/ui.sh, deploy/watch.sh, deploy/words.sh, test/first.sh, test/terminal.py, test/releases.sh, .github/workflows/first-test.yml]
 permissions:
   contents: read
   packages: write
@@ -25,6 +25,11 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-26.04
     timeout-minutes: 60
+    # At the server's own terminal, and from a laptop over SSH.
+    strategy:
+      fail-fast: false
+      matrix:
+        elsewhere: [false, true]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,12 +43,13 @@ jobs:
         env:
           IMAGE: ${{ steps.machine.outputs.image }}
           PUBLISHED: ${{ inputs.published }}
-        run: sudo CELL_TEST_MACHINE=throwaway PUBLISHED="$PUBLISHED" test/first.sh "$IMAGE" "$PWD/terminals"
+          ELSEWHERE: ${{ matrix.elsewhere }}
+        run: sudo CELL_TEST_MACHINE=throwaway PUBLISHED="$PUBLISHED" ELSEWHERE="$ELSEWHERE" test/first.sh "$IMAGE" "$PWD/terminals"
       - name: The terminals
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: terminals
+          name: ${{ matrix.elsewhere && 'terminals-elsewhere' || 'terminals' }}
           path: terminals
       - name: The installer's log
         if: failure()

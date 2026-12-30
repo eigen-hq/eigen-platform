@@ -124,7 +124,7 @@ log "a wrong setting: the mail server refuses the password"
 first_boot 's|CELL_MAIL_USERNAME=.*|CELL_MAIL_USERNAME=cell-41|'
 result=$(reported 10)
 get 'd["state"], d["error"]' <<<"$result"
-[ "$(get 'd["state"], d["error"]["retry"], "refuses the login" in d["error"]["message"]' <<<"$result")" = "failed False True" ] || fail "not reported as a wrong setting: $result"
+[ "$(get 'd["state"], d["retry"], "refuses the login" in d["error"]' <<<"$result")" = "failed False True" ] || fail "not reported as a wrong setting: $result"
 sleep 5
 on test ! -e /etc/systemd/system/k3s.service || fail "the refused run installed something"
 on test -s /root/cell.env || fail "the settings are gone after a failure: the same command could not go on"

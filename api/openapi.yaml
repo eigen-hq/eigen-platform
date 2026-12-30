@@ -211,21 +211,80 @@ paths:
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         "200": {description: This document., content: {application/yaml: {schema: {type: string}}}}
+  /openapi.json:
+    get:
+      operationId: openapiJSON
+      security: []
+      description: This document as JSON.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: This document., content: {application/json: {schema: {type: object, additionalProperties: true}}}}
   /v0/login:
     get:
       operationId: login
       security: []
       description: |
-        How a first-party client (the console) logs its users in: an OpenID
-        Connect authorization code login with PKCE at the cell's identity.
+        How a first-party client (the console, the command for the terminal)
+        logs its users in: an OpenID Connect authorization code login with
+        PKCE at the cell's identity. With client cli the code may also go to
+        the person's own computer (http://127.0.0.1:<port>/, RFC 8252);
+        redirectUri is then the page that shows it (showSignInCode).
         The client exchanges the code at `tokenEndpoint` itself and calls
         the API with the access token. 503 `sign-in-away` while the identity
         does not answer: try again after Retry-After instead of sending the
         person there.
+      parameters:
+        - {name: client, in: query, schema: {type: string, enum: [cli]}, description: "The command for the terminal; left out, the page whose address was asked."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The login., content: {application/json: {schema: {$ref: "#/components/schemas/Login"}}}}
+  /v0/login/code:
+    get:
+      operationId: showSignInCode
+      security: []
+      description: |
+        The page a sign-in in the terminal ends on where no browser can
+        open on the same computer (E-1891): it shows the code to copy. The
+        code works once, for a minute, and only with the terminal it was
+        started in.
+      parameters:
+        - {name: code, in: query, schema: {type: string}}
+        - {name: state, in: query, schema: {type: string}}
+        - {name: error, in: query, schema: {type: string}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The page with the code., content: {text/html: {schema: {type: string}}}}
+        "400": {description: The page says that the sign-in did not go through., content: {text/html: {schema: {type: string}}}}
+  /v0/cli/install.sh:
+    get:
+      operationId: commandInstallScript
+      security: []
+      description: |
+        What the line for the terminal runs to install the command for the
+        terminal (E-1890), for the person alone. It holds nothing secret.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: A shell script., content: {text/x-shellscript: {schema: {type: string}}}}
+  /v0/cli/{os}/{arch}:
+    get:
+      operationId: getCommand
+      security: []
+      description: |
+        The command for the terminal itself, as it fits this cell. Its ETag
+        is its SHA-256, so it asks with its own whether there is a newer one.
+      parameters:
+        - {name: os, in: path, required: true, schema: {type: string, enum: [darwin, linux]}}
+        - {name: arch, in: path, required: true, schema: {type: string, enum: [amd64, arm64]}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The program., content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+        "304": {description: It is the one who asks has.}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/first-account:
     get:
       operationId: getFirstAccount
@@ -11498,7 +11557,7 @@ paths:
         the RFB protocol (RFC 6143), as a VNC viewer reads it. The window's side goes to
         typeOnAssistantScreen. A screen that is off comes on.
       parameters:
-        - {name: n, in: query, required: true, schema: {type: string, maxLength: 20}, description: "Which connection of this window it is: a new one for each picture it opens."}
+        - {name: "n", in: query, required: true, schema: {type: string, maxLength: 20}, description: "Which connection of this window it is: a new one for each picture it opens."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -11518,7 +11577,7 @@ paths:
         The viewer's side of the RFB protocol for watchAssistantScreen (E-1617), in the order
         it arises. Keys and pointer count only while the window has the screen in hand.
       parameters:
-        - {name: n, in: query, required: true, schema: {type: string, maxLength: 20}, description: "Which connection of this window it is: a new one for each picture it opens."}
+        - {name: "n", in: query, required: true, schema: {type: string, maxLength: 20}, description: "Which connection of this window it is: a new one for each picture it opens."}
       requestBody:
         required: true
         description: The bytes.
@@ -17801,7 +17860,7 @@ components:
     Session:
       type: object
       additionalProperties: false
-      required: [address, started, lastSeen, stays, console, start, apps]
+      required: [address, started, lastSeen, stays, console, start, terminal, apps]
       properties:
         browser: {type: string, description: "The browser, such as Safari; left out while neither the console nor the start page was open there."}
         system: {type: string, description: "What it runs on: iPhone, iPad, Android, Windows, Mac, Chromebook or Linux; left out as browser is."}
@@ -17811,11 +17870,12 @@ components:
         stays: {type: boolean, description: "They ticked to stay signed in on this device: it lasts for 30 days after they last came by, 90 at most, and 7 for who has a role in the platform (E-1141). Without the tick it ends after 12 hours without use, 7 days at most."}
         console: {type: boolean, description: It opened the console.}
         start: {type: boolean, description: "It opened the start page (E-981)."}
+        terminal: {type: boolean, description: "It is the command for the terminal (E-1890)."}
         apps: {type: array, items: {type: string}, description: "The apps it opened, by name."}
     MySession:
       type: object
       additionalProperties: false
-      required: [id, here, address, started, lastSeen, stays, console, start, apps]
+      required: [id, here, address, started, lastSeen, stays, console, start, terminal, apps]
       properties:
         id: {type: string, description: "For endMySession."}
         here: {type: boolean, description: "The one the call comes from."}
@@ -17827,6 +17887,7 @@ components:
         stays: {type: boolean, description: "They ticked to stay signed in on this device: it lasts for 30 days after they last came by, 90 at most, and 7 for who has a role in the platform (E-1141). Without the tick it ends after 12 hours without use, 7 days at most."}
         console: {type: boolean, description: It opened the console.}
         start: {type: boolean, description: "It opened the start page (E-981)."}
+        terminal: {type: boolean, description: "It is the command for the terminal (E-1890)."}
         apps: {type: array, items: {type: string}, description: "The apps it opened, by name."}
     TaskRequest:
       type: object

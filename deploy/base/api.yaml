@@ -1049,6 +1049,8 @@ spec:
             # The program for people's computers, per system (E-830).
             - name: DEVICE_DIR
               value: /devices
+            - name: COMMAND_DIR
+              value: /commands
             # Machines join on this address; empty: the cell takes no more.
             - name: CELL_JOIN_SERVER
               value: "${CELL_JOIN_SERVER}"

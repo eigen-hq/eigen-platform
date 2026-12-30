@@ -4,6 +4,9 @@ Console
 Start page
   Startseite
 
+Terminal
+  =
+
 ${before}The link is on its way to ${u.email}.
   ${before}Der Link ist unterwegs an ${u.email}.
 

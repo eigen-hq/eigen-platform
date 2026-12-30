@@ -15,18 +15,25 @@ ASKED = 3  # minutes until a question that is waited for has to be there
 
 def play(text):
     """The lines a terminal shows after text: what is written over is gone."""
-    lines, at = [""], 0
+    lines, row, at = [""], 0, 0
+    text = re.sub(r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)", "", text)  # titles and links
     for part in re.findall(r"\x1b\[[0-9;?]*[A-Za-z]|\r|\n|[^\x1b\r\n]+|\x1b", text):
+        up = re.fullmatch(r"\x1b\[([0-9]*)A", part)
         if part == "\n":
-            lines.append("")
-            at = 0
+            row, at = row + 1, 0
+            if row == len(lines):
+                lines.append("")
         elif part == "\r":
             at = 0
-        elif part == "\x1b[K":
-            lines[-1] = lines[-1][:at]
+        elif up:
+            row = max(0, row - int(up[1] or 1))
+        elif part in ("\x1b[K", "\x1b[J"):
+            lines[row] = lines[row][:at]
+            if part == "\x1b[J":
+                del lines[row + 1:]
         elif not part.startswith("\x1b"):
-            line = lines[-1].ljust(at)
-            lines[-1] = line[:at] + part + line[at + len(part):]
+            line = lines[row].ljust(at)
+            lines[row] = line[:at] + part + line[at + len(part):]
             at += len(part)
     return "\n".join(line.rstrip() for line in lines)
 
