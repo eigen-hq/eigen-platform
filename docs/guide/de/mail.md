@@ -1,7 +1,7 @@
 ---
 title: "Den Mailversand einrichten"
 summary: "Wähle, wie die Plattform Einladungen und Warnungen verschickt, über ihren eigenen Mailserver oder einen anderen, und halte ihre Mails aus dem Spam."
-english: 2118095a4b42
+english: aafd0ed6f135
 ---
 
 Die Plattform verschickt selbst Mails: Einladungen an neue Personen und Warnungen an die Admins. Bis du festlegst, wie, geht nichts kaputt: Einladungen bekommst du als Links zum Weitergeben, und Warnungen stehen in der Console.
@@ -16,7 +16,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Wähle einen Weg:
 1. Bitte deinen Hoster, für deinen Server ausgehende Mail auf Port 25 zu erlauben. Viele, auch Hetzner, sperren ihn bei neuen Servern. Bei Hetzner kannst du darum bitten, sobald das Konto einen Monat alt und die erste Rechnung bezahlt ist. Bei netcup löschst du die Regel „netcup Mail block“ in der Firewall des Servers selbst.
 2. Setze beim Hoster den Reverse-DNS-Eintrag (PTR) des Servers auf `mail.{{domain}}`.
 3. Öffne Mail, `https://console.{{domain}}/mail`. Klicke auf **Adresse und Versand**. Dort steht bei **Einträge deiner Domain** jeder DNS-Eintrag, den deine Domain braucht, mit seinem genauen Wert. Läuft der Server, zeigt sie **Einträge** unter **Zustellung**.
-4. Trag sie bei deinem Domain-Anbieter ein: SPF, DKIM und DMARC, und MX, wenn dein Team Postfächer bekommt. Ergänze einen vorhandenen SPF-Eintrag, erstelle nie einen zweiten. Bei jedem steht **Eingetragen**, sobald das DNS damit antwortet. Nimmt dein DNS dynamische Updates an, setzt die Plattform sie selbst (Anleitung: DNS-Einträge von der Plattform setzen lassen).
+4. Trag sie bei deinem Domain-Anbieter ein: SPF, DKIM und DMARC. Bekommt dein Team Postfächer, trag MX zuletzt ein, wenn alle eines haben: Ab dann kommt Mail an deine Domain hier an und nicht mehr beim bisherigen Anbieter. Ergänze einen vorhandenen SPF-Eintrag, erstelle nie einen zweiten. Verschickt auch deine Website oder ein Newsletter Mails mit deiner Domain, gehört deren Server ebenfalls in den SPF-Eintrag. Den Wert nennt der Anbieter. Bei jedem steht **Eingetragen**, sobald das DNS damit antwortet. Nimmt dein DNS dynamische Updates an, setzt die Plattform sie selbst (Anleitung: DNS-Einträge von der Plattform setzen lassen).
 5. Klicke auf **Adresse und Versand** und dann auf **Eigenen Server nehmen**. Die Plattform prüft, ob sie die Mailserver der Adressen in deinem Team erreicht. Läuft ihr eigener noch nicht, startet er jetzt: Beim ersten Mal dauert das bis zu zwei Minuten, ein Hinweis auf der Seite sagt es, und du lässt nur die Seite offen.
 
 Ergebnis: Unter **Adresse und Versand** steht, dass der eigene Server die Mails verschickt, von `cell@{{domain}}`. **Zustellung** zeigt den Weg deiner Mails hinaus und herein, mit jeder Prüfung anderer Mailserver als Station.

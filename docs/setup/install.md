@@ -43,7 +43,7 @@ It asks for your domain. Type `cell.example.com` and press Enter.
   https://console.cell.example.com/welcome#…
 ```
 
-If the DNS record is not there yet, the command shows it and waits, for up to an hour.
+If the DNS record is not there yet, the command shows it and waits, for up to an hour. It shows the name the way most providers want it, without your domain at the end: `*.cell` or just `*`.
 
 > [!WARNING]
 > Whoever opens the link first runs your installation. Do not share it. It works for 7 days.

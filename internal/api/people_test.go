@@ -250,6 +250,7 @@ func (f *fakeIdentity) SecondFactors(context.Context) (map[string]bool, error) {
 func (f *fakeIdentity) LoginPolicy(context.Context) (keycloak.LoginPolicy, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.policyReads++
 	return f.policy, nil
 }
 

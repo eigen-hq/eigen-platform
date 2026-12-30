@@ -11,7 +11,7 @@ The cell sends mail on its own: invites to new people and warnings to the admins
 
 Before you start: you need an admin role. Choose one way to send:
 
-- The cell's own mail server: no outside service, and your people's mailboxes need it. The first setup takes a few days, because your hosting provider has to act. A cell without a public address of its own (behind NAT) has none. It takes no memory until it is needed: it starts by itself with the first mailbox, the first app that sends mail, or once the cell sends through it, and stops again when nothing uses it.
+- The cell's own mail server: no outside service, and your people's mailboxes need it. Your hosting provider may have to open a port first, which takes days at some. A cell without a public address of its own (behind NAT) has none. It takes no memory until it is needed: it starts by itself with the first mailbox, the first app that sends mail, or once the cell sends through it, and stops again when nothing uses it.
 - Another mail server: any service with SMTP, such as your company's mail server, Microsoft 365, Google Workspace or a mail delivery service.
 
 ## Use the cell's own mail server
@@ -19,7 +19,7 @@ Before you start: you need an admin role. Choose one way to send:
 1. Ask your hosting provider to allow outgoing mail on port 25 for your server. Many, Hetzner among them, block it on new servers. At Hetzner you can ask once the account is a month old and its first invoice is paid. At netcup you delete the rule "netcup Mail block" in the server's firewall yourself.
 2. At the hosting provider, set the server's reverse DNS (PTR) to `mail.{{domain}}`.
 3. Open Mail, `https://console.{{domain}}/mail`. Press **Address and sending**: **Records of your domain** lists each DNS record your domain needs, with its exact value. Once the server runs, **Records** under **Delivery** shows them.
-4. Add the records at your domain provider: SPF, DKIM and DMARC, and MX if people get mailboxes. Add to an SPF record that exists, never make a second one. Each shows **Set** once DNS answers with it. If your DNS takes dynamic updates, the cell sets them itself (Guide: Let the cell set its DNS records).
+4. Add the records at your domain provider: SPF, DKIM and DMARC. With mailboxes, add MX last, once everyone has theirs: from then on mail to your domain arrives here and no longer at your provider until now. Add to an SPF record that exists, never make a second one. If your website or a newsletter sends mail from your domain too, its server belongs into the SPF record as well; its provider names the value. Each shows **Set** once DNS answers with it. If your DNS takes dynamic updates, the cell sets them itself (Guide: Let the cell set its DNS records).
 5. Press **Address and sending**, then **Use the cell's own**. The cell checks that it reaches the mail servers of your people's addresses. If its own server does not run yet, it starts now: the first time that takes up to two minutes, a note on the page says so, and you only keep the page open.
 
 Result: **Address and sending** says the mail is sent by the cell's own server, from `cell@{{domain}}`. **Delivery** draws the way of your mail out of the cell and into it, with each check other mail servers make as a station on it.
