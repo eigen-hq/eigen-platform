@@ -13,7 +13,7 @@ Eigen puts every app under one domain: `console.cell.example.com`, `files.cell.e
 | **A part of your domain**, such as `cell.example.com` | The safe choice. Your website and mail stay as they are |
 | **The whole domain**, `example.com` | Shorter: `console.example.com`. Good for a domain nothing else uses |
 
-Choose with care: changing it later means moving to a new installation. Mail addresses can end in `@example.com` either way.
+Choose with care: changing it later means moving to a new installation. Mail addresses can end in `@example.com` either way. Not sure yet? [Try it first](try-first.md).
 
 ## Add the record
 
@@ -30,7 +30,7 @@ The star stands for every app you will install.
 - Does your server have an IPv6 address? You can add the same name as AAAA. A wrong AAAA record stops the certificates, so leave it out if you are not sure.
 
 > [!WARNING]
-> Using the whole domain? `*.example.com` also catches every name without a record of its own. If a website or mail already runs there, make sure `www` and the others have their own records first. `example.com` itself is never touched.
+> Using the whole domain? `*.example.com` also catches every name without a record of its own. If a website or mail already runs there, make sure `www` and the others have their own records first. `example.com` itself is never touched. [Every record in detail](website.md).
 >
 > `mail` is special. If Eigen should host your mailboxes, `mail.example.com` has to lead to your new server. Does your mail provider use that name today? Then take `cell.example.com`.
 

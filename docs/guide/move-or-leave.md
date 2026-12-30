@@ -33,6 +33,8 @@ The first two can take days, so start them early. Nothing here touches the runni
 - Get the new server: Ubuntu 24.04 or 26.04, at least as much memory and disk as the cell has now, and the ports open. The installation guide has every step: `https://get.eigen-platform.com/docs/setup/server/`.
 - With the cell's own mail server: at the new server's provider, set the reverse DNS of the new address to `mail.{{domain}}` and have outgoing mail on port 25 opened. Neither moves along, because both belong to the address. How: `https://get.eigen-platform.com/docs/setup/mail/`.
 - Have the backup target's login at hand. The new cell has to read the folder the old one writes to, so give it the same login. A new sub-account that sees only its own folder does not find the export.
+- With the cell's own mail server: write down the SPF and DKIM records of your domain as they are now. You need them if you go back.
+- Want to see first whether everything arrives? Rehearse it under a test address, while the old cell runs on: `https://get.eigen-platform.com/docs/setup/try-first/`.
 - Keep the emergency sheet at hand (Guide: Restore a lost cell), and tell people when it starts.
 
 ## Step 1: Take the final export
@@ -88,7 +90,7 @@ More about this step: Guide: Take everything out, or move to another cell.
 Only with the cell's own mail server.
 
 1. Open Mail in the new console and look at the records of your domain.
-2. Change each one that is not **Set** at your DNS provider. DKIM is always new, because its key never leaves a cell. SPF needs the new server's address.
+2. Change each one that is not **Set** at your DNS provider. DKIM is always new, because its key never leaves a cell. SPF needs the new server's address. If the old one still sends, for example for your website, name both.
 3. Make new mail passwords for people's mail apps (Guide: Give people a mailbox).
 
 The mail that waited arrives by itself, mostly within hours.
@@ -125,7 +127,8 @@ If you take over the server with the cell on it and only the host leaves, the ho
 Until you end the old cell, you can stay.
 
 1. Point the address back, if you changed it already; the old console opens again then. With a domain of your own, set the record to the old server again. With a name from the naming service that the new server already took over, run `sudo k3s kubectl -n cell-system delete configmap cell-names-address` on the old cell's first machine: it takes the name back within ten minutes, and the new server leaves it alone.
-2. Press **Take mail again**, on Mail, in your inbox or in the first step of the plan. The mail that waited comes here.
+2. With the cell's own mail server: set SPF and DKIM back to the records you wrote down. Mail that arrived on the new server meanwhile stays there, so export it there before you remove that one.
+3. Press **Take mail again**, on Mail, in your inbox or in the first step of the plan. The mail that waited comes here.
 
 ## Leave for good
 
