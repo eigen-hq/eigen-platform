@@ -3,7 +3,7 @@ title: "Mail vorbereiten"
 summary: "Zwei Einstellungen, damit Gmail und Outlook Mails von deinem Server annehmen."
 ---
 
-Nur für Postfächer wie `anna@example.com` auf dem eigenen Server. Mail bleibt, wo sie heute ist, oder du bist unsicher? [Installiere](install.md), das hier geht jederzeit.
+Nur für Postfächer wie `anna@example.com` auf dem eigenen Server. Unsicher? Lass eure Mail, wo sie heute ist, und [installiere](install.md). Herüberholen kannst du sie jederzeit.
 
 ## 1. Reverse DNS setzen
 

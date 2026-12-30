@@ -1,12 +1,12 @@
 ---
 title: "Helfen, wenn die Anmeldung nicht klappt"
 summary: "Bei einem vergessenen Passwort hilft man sich selbst. Was du bei einem verlorenen Handy, einem gestohlenen Passwort oder einem gesperrten Konto tust."
-english: 9a230caa975b
+english: be5337198c3b
 ---
 
-Die meisten kommen allein wieder hinein: Die Anmeldeseite schickt ihnen einen Link für ein neues Passwort. Du hilfst, wenn das Handy weg ist, das Konto gesperrt ist oder keine Mail ankommt. Alles beginnt auf dem Blatt der Person: Öffne Team, `https://console.{{domain}}/team`, und klicke im Organigramm auf sie. Wer Hilfe braucht, bei dem steht es oft schon auf der Kachel.
+Die meisten kommen allein wieder hinein: Die Anmeldeseite schickt ihnen einen Link für ein neues Passwort. Du hilfst, wenn das Handy weg ist, das Konto gesperrt ist oder keine Mail ankommt. Alles beginnt auf dem Blatt der Person: Öffne **Team und Zugriff**, `https://console.{{domain}}/team`, und klicke im Organigramm auf sie. Wer Hilfe braucht, bei dem steht es oft schon auf der Kachel.
 
-Bevor du anfängst: Du brauchst die Rolle Admin. Bei deinem eigenen Konto hilft ein anderer Admin.
+Bevor du anfängst: Du brauchst die Rolle Admin. Bei deinem eigenen Konto hilft ein anderer Admin. Du bist der einzige? Siehe „Du bist der einzige Admin“.
 
 ## Jemand hat das Passwort vergessen
 
@@ -37,13 +37,25 @@ Ist das alte noch da, braucht die Person niemanden: In den Einstellungen klickt 
 
 ## Das Handy ist verloren
 
+Das beendet auch Passwort, App-Passwörter, Sitzungen und Mail-Passwörter, denn ohne Handy würde die Anmeldung den Code überspringen. Sag es der Person vorher: Sie richtet Mail auf jedem Gerät neu ein.
+
 1. Klicke auf dem Blatt unter **Zwei-Faktor-Anmeldung** auf **Ging verloren**.
 2. Bestätige mit **Sperren und Link schicken**.
 3. Sorge dafür, dass die neue Einladung ankommt: per Mail, oder gib das Einmalpasswort weiter, das das Blatt zeigt.
 
 Ergebnis: Mit der Einladung wählt die Person ein neues Passwort. Verlangt die Plattform einen Code vom Handy (zweiter Faktor), verbindet sie das neue bei der nächsten Anmeldung.
 
-Hinweis: Das beendet auch Passwort, App-Passwörter, Sitzungen und Mail-Passwörter, denn ohne Handy würde die Anmeldung den Code überspringen. Die Einladung ist der einzige Weg zurück.
+Hinweis: Die Einladung ist der einzige Weg zurück.
+
+## Du bist der einzige Admin
+
+Du kommst selbst nicht mehr hinein, und niemand sonst hat die Rolle Admin? Über das eingebaute Konto `admin` geht es.
+
+1. Melde dich auf dem ersten Server der Plattform an und führe das aus: `sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' | base64 -d`. Es zeigt das Passwort von `admin`.
+2. Öffne die Console und melde dich damit als `admin` an.
+3. Öffne **Team und Zugriff**, klicke auf dich und tu, was passt: **Link senden** bei vergessenem Passwort, **Ging verloren** bei verlorenem Handy.
+4. Melde dich ab und mit deinem eigenen Konto wieder an.
+5. Gib noch jemandem die Rolle Admin, damit dir beim nächsten Mal jemand helfen kann (Anleitung: Wer was darf).
 
 ## Ein Konto entsperren
 

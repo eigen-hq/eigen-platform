@@ -5,7 +5,7 @@
   // with its tick. A console label shows as the control it names, a value
   // with a copy button, a console address as the page it opens. Parsed to
   // tokens and drawn as nodes, never as HTML.
-  import { brief, consolePath, copyable, pageName, parts, problem, refs, untilResult, type Callout, type GuideBlock, type Section } from "../../lib/guide";
+  import { brief, consolePath, docsPage, copyable, pageName, parts, problem, refs, untilResult, type Callout, type GuideBlock, type Section } from "../../lib/guide";
   import { REF } from "../../lib/guidemarks";
   import { readGuide } from "../../lib/guidestate";
   import type { Inline } from "../../lib/prose";
@@ -36,7 +36,7 @@
   // A step whose only value is a long one to copy shows it as a box of its own.
   const only = (it: Inline[]) => {
     const code = it.filter((x) => x.t === "code");
-    return code.length === 1 && copyable(code[0]!.v) && !consolePath(code[0]!.v) && code[0]!.v.length > 24 ? code[0]!.v : null;
+    return code.length === 1 && copyable(code[0]!.v) && !docsPage(code[0]!.v) && !consolePath(code[0]!.v) && code[0]!.v.length > 24 ? code[0]!.v : null;
   };
 
   // A numbered list whose every step opens another page is a path.
@@ -64,7 +64,7 @@
 
 {#snippet line(parts: Inline[], boxed: string | null = null)}
   <!-- one line on purpose: whitespace between the tags would show in the text -->
-  {#each parts as x, i (i)}{#if x.t === "text"}{#each refs(x.v, others) as r, k (k)}{#if r.slug}<a class="ref" href="/guide/{r.slug}">{r.v}</a>{:else}{r.v}{/if}{/each}{:else if x.t === "bold"}<span class="label">{@render line(x.parts)}</span>{:else if x.t === "code" && consolePath(x.v)}{@const p = consolePath(x.v)!}<a class="page" href={p}>{pageName(p)} ›</a>{:else if x.t === "code" && x.v === boxed}{""}{:else if x.t === "code" && copyable(x.v)}<Copy value={x.v} />{:else if x.t === "code"}<code>{x.v}</code>{:else}{x.v}{/if}{/each}{#if boxed}<span class="boxed"><Copy value={boxed} box /></span>{/if}
+  {#each parts as x, i (i)}{#if x.t === "text"}{#each refs(x.v, others) as r, k (k)}{#if r.slug}<a class="ref" href="/guide/{r.slug}">{r.v}</a>{:else}{r.v}{/if}{/each}{:else if x.t === "bold"}<span class="label">{@render line(x.parts)}</span>{:else if x.t === "code" && consolePath(x.v)}{@const p = consolePath(x.v)!}<a class="page" href={p}>{pageName(p)} ›</a>{:else if x.t === "code" && docsPage(x.v)}<a class="ref" href={x.v} target="_blank" rel="noreferrer">{x.v.replace(/^https:\/\/|\/$/g, "")}</a>{:else if x.t === "code" && x.v === boxed}{""}{:else if x.t === "code" && copyable(x.v)}<Copy value={x.v} />{:else if x.t === "code"}<code>{x.v}</code>{:else}{x.v}{/if}{/each}{#if boxed}<span class="boxed"><Copy value={boxed} box /></span>{/if}
 {/snippet}
 
 <!-- What one needs, and the rest to open. -->

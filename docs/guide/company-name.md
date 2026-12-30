@@ -11,7 +11,7 @@ Apps that name something after the company, such as a shared space for everyone,
 
 Before you start: you need an admin role. Auditors read the name too.
 
-1. Open Team, `https://console.{{domain}}/team`.
+1. Open **Team and access**, `https://console.{{domain}}/team`.
 2. Press **Your company**, then the plate with the name.
 3. Type the name as people know it, such as `Mueller Bau GmbH`, and press **Save**.
 

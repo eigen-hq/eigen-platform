@@ -194,6 +194,12 @@ function forPeople(page, pages, lang) {
   const L = LANGS[lang];
   let body = linked({ ...page, body: withShot(page.body, page, lang) }, pages, lang, (path) => `${BASE}${L.at}/${path}/`);
   body = body.replace(PICTURE, (_, name) => draw(name, lang, L.domain)).replace(SHOWN, (_, name) => shown(name, SHOTS[lang]?.[name], lang));
+  // A page of this site by its address, as the console's guide has it: here a link with its title.
+  body = body.replace(/`https:\/\/get\.eigen-platform\.com\/docs\/(?:de\/)?([a-z-]+\/[a-z-]+)\/(#[^`]+)?`/g, (_, path, hash = "") => {
+    const p = pages.find((p) => p.path === path);
+    if (!p) throw new Error(`${lang}/${page.path} names ${path}, which is no page`);
+    return `[${p.title}](${BASE}${L.at}/${path}/${hash})`;
+  });
   body = records(body, L.copy);
   // GitHub's callouts, as docs/setup has them.
   body = body.replace(/^> \[!(NOTE|TIP|WARNING)\]\n((?:>.*\n?)+)/gm, (_, kind, text) =>
@@ -217,7 +223,14 @@ function forPeople(page, pages, lang) {
       const done = p.search(/<p class="said"><strong>(Result|Ergebnis)/);
       const end = done < 0 ? -1 : p.indexOf("\n\n", p.indexOf("\n\n", done) + 2);
       const after = end < 0 ? "" : p.slice(end).trim();
-      if (after.split(/\s+/).length > 45 && !/^(\d+\. |### )/m.test(after)) return `${brief(p.slice(0, end), L.more)}\n\n${fold(L.more, after, "i")}`;
+      if (after.split(/\s+/).length > 45 && !/^(\d+\. |### )/m.test(after)) {
+        // A warning is never behind a fold, and two folds do not stand one below the other.
+        const said = after.split(/\n\n(?!:::$)/), warns = said.filter((b) => b.startsWith(":::caution"));
+        const rest = said.filter((b) => !b.startsWith(":::caution")).join("\n\n");
+        const now = [brief(p.slice(0, end), L.more), ...warns].join("\n\n");
+        const open = "\n\n</details>";
+        return !warns.length && now.endsWith(open) ? `${now.slice(0, -open.length)}\n\n${rest}${open}` : `${now}\n\n${fold(L.more, rest, "i")}`;
+      }
       return brief(p, L.more, !title);
     });
     // A page with several tasks opens on the first; each other one is a line to open. Steps that follow each other stay.
