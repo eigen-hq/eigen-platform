@@ -26,11 +26,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 
 ## Platform and console
 
-### Foundation
-
-| Feature | Status | Depends on |
-|---|---|---|
-
 ### Approvals
 
 | Feature | Status | Depends on |
@@ -127,7 +122,7 @@ They are written outside, with the tools people like; the platform runs them (E-
 
 ### Agents
 
-How people work with agents is in `agents.md`, the design in `architecture.md` (Agent harness), the reasons in E-88 to E-90. Each feature counts as running only with its check: the scripted-model tests (a fake of the model API) for everything around the model, `make e2e` for the flow through the API, Playwright for the console. A change of the prompt, the tools or the model is measured with `make evals` (E-770).
+How agents work is in [agents.md](agents.md), the design in [architecture.md](architecture.md#agent-harness), the reasons in E-88 to E-90. Each feature counts as running only with its check: the scripted-model tests (a fake of the model API) for everything around the model, `make e2e` for the flow through the API, Playwright for the console. A change of the prompt, the tools or the model is measured with `make evals` (E-770).
 
 ### Models
 

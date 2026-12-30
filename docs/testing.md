@@ -161,6 +161,25 @@ The shortest way counts what a sensible person does today, such as a yes for eac
 
 Whoever builds a surface writes its situations and checks, and somebody else measures. Neither problem, target nor check changes to look better.
 
+## Speed and accessibility
+
+Both run on purpose only and need no cell. They end with a table, fail with what is wrong and where to look, and write a report a program can read. Run nothing else heavy beside them.
+
+| | `make perf` | `make a11y` |
+|---|---|---|
+| One part | | `RUN=Team` |
+| What is allowed | `test/perf/limits.json`, each limit with its reason. Who makes something slower on purpose raises it in the same commit | `console/a11y/known.json`. After a fix, `KNOWN=write` takes it off |
+| The report | `.perf/report.json` | `.a11y/report.json`: `new`, `broken` (could not be checked), `gone` (fixed) |
+
+Fonts are drawn differently on each system, so text close to the limit of contrast may pass on one and fail on another.
+
+The same routes on a running cell, with GET alone; address and token are written nowhere:
+
+```
+read -rs CELL_PERF_TOKEN && export CELL_PERF_TOKEN   # an admin's access token
+CELL_PERF_URL=https://api.<domain> make perf-live
+```
+
 ## An app of the catalog
 
 `console/stories/keeps` proves for each app that a company can trust it with its work. People work in the version before, with a file among it; the cell updates the app by itself, backs it up, and removes it with everything; then it brings the app back from the backup alone, and everything is there and can be worked with. The steps are the same for every app and stand in `keeps.spec.ts`. An app brings three things in `apps.ts`:

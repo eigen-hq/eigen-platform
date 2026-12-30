@@ -1,6 +1,6 @@
 # Architecture
 
-Structure of the platform. Building blocks marked "assumption" are proposals and are justified in `decisions.md`.
+The parts of a cell, and what happens when something changes. Why it is built this way stands in [decisions.md](decisions.md), under the numbers in brackets (E-…); versions and licenses in [licenses.md](licenses.md).
 
 ## Guiding principles
 
@@ -15,33 +15,22 @@ Structure of the platform. Building blocks marked "assumption" are proposals and
 
 ```mermaid
 flowchart TB
-  UI["Central interface (other repo)"]
-  subgraph Cell["Cell: one k3s cluster per customer"]
-    KO["Console"]
-    API["Platform API"]
-    GW["MCP gateway"]
-    AG["Ops agents"]
-    OP["App operator"]
-    subgraph Services["Platform services"]
-      ID["Identity"]
-      DB["Postgres"]
-      ST["Storage"]
-      BK["Backup"]
-    end
-    subgraph Apps["Apps"]
-      A1["Office suite"]
-      A2["Catalog apps"]
-      A3["Custom apps"]
-    end
+  People["People: console, start page, own assistant's page"] --> API
+  Term["Terminal, scripts"] --> API
+  Own["Own AI assistants"] --> GW["MCP gateway"]
+  subgraph Cell["Cell: one k3s cluster per company"]
+    GW --> API["Platform API"]
+    GW --> Apps
+    AG["Agents"] --> API
+    API --> OP["Operator"]
+    AG --> MG["Model gateway"]
+    OP --> Services["Platform services<br>sign-in, databases, storage, backups,<br>mail, updates, security"]
+    OP --> Apps["Apps<br>catalog, office suite, own builds"]
+    Apps --> Services
+    Apps --> MG
   end
-  UI --> API
-  UI --> GW
-  KO --> API
-  AG --> API
-  API --> OP
-  OP --> Services
-  OP --> Apps
-  GW --> Apps
+  MG --> AI["AI provider, or a model in the cell"]
+  Services --> Out["Backups outside the cell"]
 ```
 
 ## The cell
@@ -49,42 +38,41 @@ flowchart TB
 A cell is a k3s cluster with everything a customer needs, on one or more machines (E-42). It is complete in itself and knows no other cells.
 
 - The first machine is the server of the cell (`deploy/install.sh`). Every further machine is added through the console (E-44): the admin creates a join command, runs it on the new machine, and the machine downloads everything it needs from the cell itself.
-- All machines of a cell are in one shared network (E-57). Pod traffic runs there encrypted over WireGuard, directly from machine to machine. The machines distribute images among themselves, without a registry.
-
+- All machines of a cell are in one shared network (E-57). Pod traffic runs there encrypted over WireGuard, directly from machine to machine.
 - Customers are separated at the VM level. This matters because custom apps are foreign code.
 - The hosted case and the self-operated case are technically identical.
-- A central service across all cells (fleet, billing) is not built yet and does not change the cell.
+- No central service runs the cells. Each fetches the platform's releases by itself.
 
 ## Building blocks
 
 | Building block | Task | Implementation |
 |---|---|---|
-| Base | Run containers, self-healing, rollouts | k3s (assumption) |
+| Base | Run containers, self-healing, rollouts | k3s |
 | Network between machines | Pods on different machines talk to each other encrypted | WireGuard from k3s (`wireguard-native`, E-42) |
 | Images | Each machine downloads what it runs from where it is published (E-216) and keeps it unpacked only; a platform image that came as an archive goes from machine to machine (E-1115) | containerd from k3s; its mirror (Spegel) only for an archive |
 | Network for people | Access to the cell, connection to the company network | Headscale in the cell (E-43, E-56) |
-| Ingress and TLS | Every app on its own subdomain | Traefik from k3s, cert-manager |
+| Ingress and TLS | Every app on its own subdomain | Traefik, cert-manager |
 | Ports of apps | Ports other than HTTP on the cell's address | Services with `externalIPs` and kube-proxy, a reporter of the machine's own ports (E-214) |
-| App operator | Read the manifest, create and keep the state | Own development, Go with Kubebuilder (assumption) |
+| App operator | Read the manifest, create and keep the state | Own development, Go with Kubebuilder |
 | Identity | One account for all apps, groups, agent accounts, a branded sign-in page | Keycloak, realm `cell`; oauth2-proxy per app for apps without their own login (E-235) |
-| Databases | One Postgres database per app, continuous backup | CloudNativePG (assumption) |
-| Volumes | Files of the apps, snapshots before changes | Longhorn (assumption, checked on a real VM) |
+| Databases | One Postgres database per app, continuous backup; MariaDB or MySQL for apps that need it | CloudNativePG |
+| Volumes | Files of the apps, snapshots before changes | Longhorn |
 | Metrics | Processor and memory of every machine and container, 30 days | VictoriaMetrics: a collector per machine sends to one store (E-87) |
 | Logs | The apps' container logs, 7 days, for the checks on a change | VictoriaLogs: a collector per machine (vlagent) sends to one store (E-317) |
-| Object storage | S3 for apps that need it | Open, only on demand |
-| Backup | Daily backup outside the cell, restore | Volume backups and database archive into an S3 bucket |
+| Object storage | An S3 bucket for each app that needs one, pauses while none does (E-300, E-576) | Garage |
+| Backup | Daily backup outside the cell, restore | restic for files, the databases' own archive, rclone in front of the target: S3, SFTP, WebDAV or SMB (E-121) |
 | Check for malicious packages | Compares what apps bring along with the packages reported as malicious, at every deploy and every night | jobs only: OSV-Scanner reads the packages, an index in the cell made from the OSV database says which are malicious (E-463) |
 | Move from another provider | Copies a company's mail, calendars, contacts and files from Microsoft 365 or Google Workspace | Vandelay and rclone in `cell-mover`, only during a move; the API leads it (E-960) |
 | Malware scanner | Checks files and mail for every app and the cell's mail server before anyone gets them | ClamAV, only while something uses it and only behind a scan-only front of our own in ICAP, clamd's stream protocol and milter; finds in quarantine in the platform database (E-470, E-471) |
 | Platform API | The only door for UI, CLI and agents | Own development, thin layer over the resources |
-| Platform database | Records that are not desired state: task conversations, notes agents keep across tasks (E-105), model usage, the context index (E-147) | CloudNativePG cluster `cell-db`, reached only by the API, except own apps writing to the context index (planned, E-92); today it holds the transcripts of tasks (E-98) |
+| Platform database | Records that are not desired state: task conversations, notes agents keep across tasks (E-105), model usage, the context index (E-147) | CloudNativePG cluster `cell-db`, reached only by the API |
 | MCP gateway | One endpoint for the tools of all apps, with permission check | agentgateway, configuration by the operator (E-36) |
 | Model gateway | One open model API for agents and apps, any provider behind it | agentgateway in standalone mode, `cell-models` (E-80) |
 | Speech model | Writes down what a person says to the ask box, on the CPU and offline | Parakeet TDT 0.6B v3 in `cell-speech` (achetronic/parakeet), reached only by the API, while a machine has room for it (E-162, E-700) |
 | Voice | Reads an agent's answer aloud, on the CPU | Piper in `cell-tts` (rhasspy/wyoming-piper) over Wyoming, reached only by the API, while a machine has room for it (E-210, E-700) |
 | Models | Open models the cell runs itself, on the CPU, for an app, an agent or as its main one: picked from a tried list or by a link (E-1560), as many and with as many copies as wanted, each reached as `cell-<name>` through the model gateway | `Model` resources; the operator runs each as llama.cpp in StatefulSet `cell-model-<name>`, one volume per copy, reached only by the model gateway (E-230); one of them may make vectors for the search of the context index (E-482) |
 | Devices | People's own computers join, tell how they are and get what the company set: apps, updates, settings; a lost one locks or erases itself; Linux today | our one program on the computer (`cmd/device`, `internal/device`), served as a package by `cell-api`, asks it once a minute for the wanted state; what is decided per computer in the platform database, the settings in the ConfigMap and Secret `cell-devices` (E-830); nothing happens until someone adds their computer, an admin can switch it off (E-1671) |
-| Ops agents | Diagnosis, asks, packaging; later more agents | Own development in Go: an own loop on one open model API, Chat Completions (E-88, E-94), see [Agent harness](#agent-harness) |
+| Ops agents | Diagnosis, asks, packaging, a weekly round through the cell | Own development in Go: an own loop on one open model API, Chat Completions (E-88, E-94), see [Agent harness](#agent-harness) |
 
 ## Own resources
 
@@ -117,15 +105,11 @@ Kubernetes restarts the app. If it stays unhealthy beyond a threshold, the opera
 
 **Agent intervention**
 
-Today:
-
-1. Trigger: a `Task`, created by the operator on `NeedsAttention` or by an admin (diagnosis, ask, an app to be packaged).
-2. The agent takes it and reads status, pods, logs and events through the API; every call is a step in the task.
-3. It proposes a `ChangeRequest` with diff and reason, only for the app of its task; the API sets the risk level.
-4. It ends the task with its answer: cause, evidence, proposed change.
-5. The operator runs the change like an update, with backup and rollback: right away when it applies itself (E-690), otherwise after an admin's approval.
-
-Planned (E-89, stages as in `agents.md`): steps 2 to 4 become turns of a conversation that ends in a structured answer (Understood, Causes, Options). The chosen option's `ChangeRequest` carries checks; after the health check the operator runs them in a verify window (rollback on failure) and a watch window (the task reopens on failure), and writes the receipt. The task reopening and the agent's receipt run since E-109.
+1. A `Task` starts it: the operator makes one on `NeedsAttention`, or a person asks.
+2. The agent takes it and reads status, pods, logs and events through the API. Every call is a step in the task. When only the person can say, it asks them.
+3. It answers with what it understood, the causes with their evidence, and its options. The recommended one carries a `ChangeRequest` with the checks that prove it worked; the API sets the risk level.
+4. The operator runs the change like an update, with backup and rollback: right away when it applies itself (E-690), otherwise after a person's yes.
+5. The checks run for up to 15 minutes, in which a failure rolls an update back, and longer ones for up to a week. The task hears how it went, and the agent closes it with a receipt or goes on (E-108, E-109).
 
 **Grant access**
 
@@ -140,13 +124,13 @@ Agents are accounts in the identity service with their own permissions, one per 
 | 0 Read | Status, logs, events, metrics | Always allowed |
 | 1 Reversible | Restart, new version with a backup first, resources, placement, more room, safe settings, less reach, install from the catalog | Applies itself (E-690), except over what a person set |
 | 2 A person's | Restore over the current state, uninstall, a command in an app, another source, anything that reaches out of the cell or widens rights | Applies itself when an admin asked for it, in their own words (`askedFor`, E-690); else waits for one |
-| 3 For good | Delete data or backups, change what runs without anyone deciding, support access, credentials | Always with approval by a person signed in to the console |
+| 3 For good | Delete data or backups, change what runs without anyone deciding, support access, credentials | Always with a person's yes to exactly that: in the console, or through their own assistant (E-710) |
 
-Agents reach their language model only through the cell's model gateway (E-80): one provider an admin sets, with the customer's key, which stays in the gateway; each agent has its own key to the gateway. The provider is replaceable without touching an agent.
+Agents reach their language model only through the cell's model gateway (E-80): the providers an admin sets, in an order, or a model the cell runs itself. The providers' keys stay in the gateway; each agent has its own key to the gateway. A provider is replaceable without touching an agent.
 
 ## Agent harness
 
-Planned (E-88 to E-90). What runs today is the loop of E-32 on our own Chat Completions client (E-94), without a provider SDK, with the transcript in the platform database (E-98) and replies and questions (E-99): an admin's reply sets the task pending for the same agent, which rebuilds the conversation from the transcript and goes on; the model asks with the tool `ask`, and the task waits as `WaitingForInput`. An admin stops a task: it fails at once, the API refuses its agent's later calls in it, and a reply goes on (E-101). Agents remember across tasks with notes in the platform database: the claim hands a task the notes about its app and the cell, and the agent keeps, corrects and forgets them through the API (E-105). The model ends a task with the tool `answer`, in parts the API checks against the task: findings name the task's steps, which every tool result carries, and options the changes of the task (E-100). How people use it is in `agents.md`; the order of the work is in `backlog.md`.
+How people use it is in [agents.md](agents.md). Replies and questions (E-99): an admin's reply sets the task pending for the same agent, which rebuilds the conversation from the transcript and goes on; the model asks with the tool `ask`, and the task waits as `WaitingForInput`. An admin stops a task: it fails at once, the API refuses its agent's later calls in it, and a reply goes on (E-101). Agents remember across tasks with notes in the platform database: the claim hands a task the notes about its app and the cell, and the agent keeps, corrects and forgets them through the API (E-105). The model ends a task with the tool `answer`, in parts the API checks against the task: findings name the task's steps, which every tool result carries, and options the changes of the task (E-100).
 
 ```mermaid
 flowchart LR
@@ -184,11 +168,11 @@ flowchart LR
 
 **Answer blocks.** A block in an answer names a component of the console and a step of its task, never numbers or a query (E-126; A2UI component shape, E-92). The API resolves the step's recorded call to the reading operation and its values and refuses a step that read nothing, read what the component does not show, or read another app. The console reads it again with the viewer's own rights and renders it the same way as on the app's own page. A chart shows the span that ended at the step, with a switch to now; other blocks show the present and are marked *live*. Facts the platform checked (figures, check results, steps) look different from the model's conclusions. An evidence step keeps the part of the response the agent saw; Raw shows every item as the model received it.
 
-**Checks and the watch window.** A `ChangeRequest` of an install, update or restart may carry `spec.checks[]` (E-108): a kind from a fixed catalog, a bound and a span (`memoryBelow` and `cpuBelow` with `max`, `noRestarts`; `for` in whole minutes, from a minute to a week). A kind enters the catalog only together with its data source: processor, memory and restarts (the containers' start times) from the metrics store (E-87), response times and availability with the probes, a log line only once the cell keeps log history. The checks start on the whole minute after the app is healthy with the change and had two minutes to settle. The operator asks the store itself (its NetworkPolicy admits the operator) with a few instant queries per check and pass (peak and minutes measured, by minute over the span so far), and keeps every decided result in the change's status, so it resumes after a restart. A check is *passed*, *failed* or *inconclusive* (store away, too few minutes measured), and inconclusive never counts as passed; it fails as soon as the bound is reached and passes only at the end of its span. A check longer than the verify window is judged there only up to the window's end, and the change ends only on a healthy app; unhealthiness that begins after the window is the app's own case, not the change's. In the verify window, the first 15 minutes, the change holds the app, so no other change of it starts: a failure fails the change, an update rolls back as on a failed health check, a failed install stays installed and a restart has no rollback (E-31, E-73); each opens a diagnosis task, and so does a check still inconclusive at the end. A check longer than the verify window runs on in the watch window after the change succeeded, every five minutes; a failure or an inconclusive end opens a diagnosis task, and the next change of the app ends it. A change an agent proposed in a task is followed by that task instead (E-109): the operator wakes it with the news of the change's end, of a failed check and of the watch's end, the agent answers with a receipt, and IT is warned per failure; a task that cannot go on hands the change to diagnosis tasks. The model only picks kinds and bounds; it never writes a query. Planned: editing the checks before approval, response time and log kinds, and the data a rollback would lose (what came in after the backup) shown before approval.
+**Checks and the watch window.** A `ChangeRequest` of an install, update or restart may carry `spec.checks[]` (E-108): a kind from a fixed catalog, a bound and a span (`memoryBelow`, `cpuBelow` and `responseTimeBelow` with `max`, `noRestarts`, `logLineGone`; `for` in whole minutes, from a minute to a week). A kind enters the catalog only together with its data source: processor, memory and restarts (the containers' start times) from the metrics store (E-87), response times from the probes (E-312), a log line from the log store (E-317). The checks start on the whole minute after the app is healthy with the change and had two minutes to settle. The operator asks the store itself (its NetworkPolicy admits the operator) with a few instant queries per check and pass (peak and minutes measured, by minute over the span so far), and keeps every decided result in the change's status, so it resumes after a restart. A check is *passed*, *failed* or *inconclusive* (store away, too few minutes measured), and inconclusive never counts as passed; it fails as soon as the bound is reached and passes only at the end of its span. A check longer than the verify window is judged there only up to the window's end, and the change ends only on a healthy app; unhealthiness that begins after the window is the app's own case, not the change's. In the verify window, the first 15 minutes, the change holds the app, so no other change of it starts: a failure fails the change, an update rolls back as on a failed health check, a failed install stays installed and a restart has no rollback (E-31, E-73); each opens a diagnosis task, and so does a check still inconclusive at the end. A check longer than the verify window runs on in the watch window after the change succeeded, every five minutes; a failure or an inconclusive end opens a diagnosis task, and the next change of the app ends it. A change an agent proposed in a task is followed by that task instead (E-109): the operator wakes it with the news of the change's end, of a failed check and of the watch's end, the agent answers with a receipt, and IT is warned per failure; a task that cannot go on hands the change to diagnosis tasks. The model only picks kinds and bounds; it never writes a query. Whoever approves may edit the checks first (E-313) and sees what a rollback would lose (E-314).
 
 **Actions and impact.** Every action in the cell writes an action record: approved changes, restores, restarts, automatic rollbacks, machines joining or leaving, and changes to the cell's settings (mail, models, backup target), by a person, an agent or the operator. A record holds the actor, when the action started and ended, its targets and what it affected (the cell, machines, apps), its outcome and its task, if any; the API writes it to the platform database. The impact is computed by the API on read, without a model: for every record, the key figures of what it affected over the same window before and after (1 hour, 1 day, 1 week), and the other records in that window. Markers on charts come from the same records. Availability and response times come from two probes per app: one through its public address, which measures what people reach, the login included, and one from inside the cell straight to the app's service, which measures the app.
 
-**Interop.** Outside assistants use the cell through `cell-mcp`: app tools as today, plus platform tools and task tools, signed in through the identity (E-92). Today the API accepts only tokens of its own client and the console's, and the gateway removes the Authorization header before every backend. So the gateway passes the person's token on to the platform backend only, and the API records both the person and the assistant (E-92). The API serves all of a person's tools itself (`POST /v0/mcp`, E-1200, E-1204): the platform's that their role reaches, marked as reading or changing, and those of the apps they may open, which it calls through the gateway's listener for the API with a token meant for the app alone. Apps that use each other's tools go to `/mcp/apps` of the same host. With such a token it takes every operation the contract does not close (`x-closed`), decisions included (E-710): what cannot be undone or costs money needs `confirmed` after the person's yes to exactly that, and what only they enter or read goes to them as a link to the console.
+**Interop.** Outside assistants use the cell through `cell-mcp`, signed in through the identity (E-92). The gateway passes the person's token on to the platform backend only, and the API records both the person and the assistant (E-92). The API serves all of a person's tools itself (`POST /v0/mcp`, E-1200, E-1204): the platform's that their role reaches, marked as reading or changing, and those of the apps they may open, which it calls through the gateway's listener for the API with a token meant for the app alone. Apps that use each other's tools go to `/mcp/apps` of the same host. With such a token it takes every operation the contract does not close (`x-closed`), decisions included (E-710): what cannot be undone or costs money needs `confirmed` after the person's yes to exactly that, and what only they enter or read goes to them as a link to the console.
 
 Agents in other systems reach the cell's agents over A2A through an adapter in the API, not a gateway backend, because an A2A task that has ended takes no more messages. Each agent has an agent card. A cell `Task` is an A2A context, and each run of the agent in it is an A2A task that ends with the turn (*input-required* when the agent asks). A follow-up is a new A2A task in the same context, and later results (approval, verify, watch) go to the caller as push notifications. Cancelling an A2A task stops the agent's run, not an approved change. Everything ends in the platform API; nothing reaches the cluster past it.
 
@@ -200,15 +184,15 @@ Agents in other systems reach the cell's agents over A2A through an adapter in t
 
 The data of third-party apps stays in the apps. Only what is common to all is held centrally, in three layers:
 
-1. **Identity and organization** (built): accounts, groups and roles for humans and agents.
-2. **Tool directory** (built, minimal): every app names its MCP endpoint in the manifest. The gateway bundles all endpoints and checks the permissions of the calling account on every call.
-3. **Context index** (first cut built, E-147): entries people share with everyone, groups or single people, a text or a link to where the rest lives, searched by words and by meaning (E-482) by people, their assistants and the agents working for them. Apps write their documents, tickets, people and companies themselves (E-239) or through a connector (E-241): for BookStack the operator runs one beside it, `cell-connector` in the app's namespace, from the platform's image (E-479). Entries that belong together are linked across apps by the apps, by rules and by people (E-466): a link is a row beside the entries, made in the transaction that writes them, and the API shows it only to who reads both ends.
+1. **Identity and organization**: accounts, groups and roles for humans and agents.
+2. **Tool directory** (E-36): every app names its MCP endpoint in the manifest. The gateway bundles all endpoints and checks the permissions of the calling account on every call.
+3. **Context index** (E-147): entries people share with everyone, groups or single people, a text or a link to where the rest lives, searched by words and by meaning (E-482) by people, their assistants and the agents working for them. Apps write their documents, tickets, people and companies themselves (E-239) or through a connector (E-241): for an app such as BookStack the operator runs one beside it, `cell-connector` in the app's namespace, from the platform's image (E-479). Entries that belong together are linked across apps by the apps, by rules and by people (E-466): a link is a row beside the entries, made in the transaction that writes them, and the API shows it only to who reads both ends.
 
 What agents learn while they operate the cell is a separate record: the notes of E-105, about the cell or one app, in the platform database and reached only through the API. The context index uses the same scopes (the cell, an app by name), so a task reads both through one rule: what it is about decides what it sees; of the context index, only what an admin shared and every admin may read, since every admin reads the task and an agent must not act on a person's text past that person's rights.
 
 ## Interface to the UI
 
-REST with an OpenAPI description (`api/openapi.yaml`), login through tokens of the identity service. Roles come from groups of the identity service: admins may do everything, agents read and propose changes within their `Agent` (E-97), viewers read the state of the cell only, without people, tasks, pods, events or logs (E-63), all other accounts see nothing (E-46). Every change to an app is created as a `ChangeRequest` without a decision; an admin approves it in a separate call (E-30).
+REST with an OpenAPI description (`api/openapi.yaml`), login through tokens of the identity service. Roles come from groups of the identity service: admin, manager, auditor and viewer ([what each may do](guide/roles.md)); everyone else reaches what is theirs (E-892), and an agent what its `Agent` names (E-97). Every change to an app is a `ChangeRequest`. It runs at once when whoever asked may decide it or the platform can undo it (E-690); otherwise it waits for an approval, a call of its own. The main areas:
 
 | Area | Purpose |
 |---|---|
@@ -221,9 +205,10 @@ REST with an OpenAPI description (`api/openapi.yaml`), login through tokens of t
 | `/users`, `/groups` | Organization structure |
 | `/changes` | Change log, approve and reject |
 | `/apps/{name}/pods`, `/logs`, `/events` | Diagnosis (admins and agents) |
-| `/tasks` | Tasks for agents with their steps (admins and agents; answers can quote logs) |
+| `/tasks` | Tasks for agents with their steps |
 | `/events` | Live events as a stream |
 | `/nodes`, `/nodes/joins` | Machines of the cell, join command for another one (E-44) |
+| `/mcp`, `/agents/{name}/a2a` | The same operations as tools for assistants, and for agents of other systems |
 
 The console of the cell (`https://console.<domain>`, E-39) is a client of this API like any other: its own login client in the identity service (`cell-console`, PKCE, E-40), no logic of its own on the server. `GET /v0/login` tells custom clients where and how to log in.
 
@@ -243,4 +228,4 @@ In addition there is the one MCP endpoint of the gateway for the agents in the U
 
 ## Not built yet
 
-Managing Macs, Windows computers and phones (E-624), a central service for fleet and billing, the agent harness of E-88 to E-90 (conversations, structured answers, checks after a change, impact of changes, MCP and A2A for outside agents).
+Managing Macs, Windows computers and phones (E-624). Everything else that is open: [backlog.md](backlog.md).
