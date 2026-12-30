@@ -85,9 +85,6 @@ Details: ${plan.run.raw}
 moving to a new server
   der Umzug auf einen neuen Server
 
-The new server
-  Der neue Server
-
 Steps
   Schritte
 

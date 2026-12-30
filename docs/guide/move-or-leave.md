@@ -34,7 +34,7 @@ This can take days, so start early. The plan says how much memory and disk it ne
 
 The day before, set the TTL of your domain's entries to 300 seconds or "5 minutes": then everyone finds the new server within minutes. Want to see first whether everything arrives? Rehearse it under a test address: `https://get.eigen-platform.com/docs/setup/try-first/`.
 
-With the cell's own mail server, set the reverse DNS of the new address at its provider to `mail.{{domain}}` and have outgoing mail on port 25 opened. Neither moves along, because both belong to the address. How: `https://get.eigen-platform.com/docs/setup/mail/`.
+With the cell's own mail server, set the reverse DNS of the new address at its provider to `mail.{{domain}}` and have outgoing mail on port 25 opened: enter the address in the plan, then **Set reverse DNS** and **Open port 25** show what to enter where. Neither moves along, because both belong to the address. How: `https://get.eigen-platform.com/docs/setup/mail/`.
 
 ## Step 2: Save the page for the new server
 
