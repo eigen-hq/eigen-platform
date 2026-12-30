@@ -19,6 +19,13 @@ Before you start: you need an admin role and a backup target (see Guide: Set whe
 
 You can also ask in the ask box, for example "we want to move to a new server, what does that mean for us?" The agents read the same plan (`moveOutPlan`).
 
+## What stays behind
+
+**What does not move** in the plan lists it for your cell. Look at two things before you start:
+
+- Your people's own assistants: conversations and memory stay on the old cell for now.
+- Apps built in the cell, such as a tool of your own: neither the program nor its data comes by itself. The export holds the data, but no button puts it back yet. With such an app, keep the old cell until its data is where you need it.
+
 ## Before the day of the move
 
 The first two can take days, so start them early. Nothing here touches the running cell.
@@ -26,26 +33,91 @@ The first two can take days, so start them early. Nothing here touches the runni
 - Get the new server: Ubuntu 24.04 or 26.04, at least as much memory and disk as the cell has now, and the ports open. The installation guide has every step: `https://get.eigen-platform.com/docs/setup/server/`.
 - With the cell's own mail server: at the new server's provider, set the reverse DNS of the new address to `mail.{{domain}}` and have outgoing mail on port 25 opened. Neither moves along, because both belong to the address. How: `https://get.eigen-platform.com/docs/setup/mail/`.
 - Have the backup target's login at hand. The new cell has to read the folder the old one writes to, so give it the same login. A new sub-account that sees only its own folder does not find the export.
+- With the cell's own mail server: write down the SPF and DKIM records of your domain as they are now. You need them if you go back.
+- Want to see first whether everything arrives? Rehearse it under a test address, while the old cell runs on: `https://get.eigen-platform.com/docs/setup/try-first/`.
 - Keep the emergency sheet at hand (Guide: Restore a lost cell), and tell people when it starts.
 
-## Move to a new server
+## Step 1: Take the final export
 
-1. Take the final export. Press **Export now** in the first step. Tell people to stop working: what they change after it stays behind. From this moment on, mail from outside waits at its senders: the cell's own mail server answers them "try again later", so no mail stays behind here. The step is done once an export from the last day is complete.
-2. Copy the command of the step "Install the cell on the new server" to a place outside the cell, and with it where the backups go, as Backups shows it: the next step takes this console away.
-3. Point the address at the new server. With a domain of your own, set the record `*.{{domain}}` to the new server's address at your DNS provider. Records of single names, such as `mail` or `console`, go before the star: change those that lead to the old server too. With a name from the naming service, press **Download names.env** in this step instead and put the file on the new server as `/etc/cell/names.env` (the step shows the command), or give its lines to the host that installs the cell for you: the installation takes the name over, and the old cell leaves it alone from then on. Whoever has this file decides where your address leads, so give it to nobody else. Once the address leads to the new server, the old console is away.
-4. Install the cell on the new server with the command from the step, or let your host install a cell with your address. Open the link it ends with and make your account. Use another mail address than before, also with another part before the @: otherwise your old account counts as here already, stays behind, and your apps do not know you. After the move, sign in with the old one and remove this one. When it asks what your company does, press **Look around first**. Then set the backup target under Backups: the same place and login as before, but under **Folder** a new name, such as `{{domain}}-2`. With cloud storage, also enter the bucket of the old cell under **Change**, or the new cell makes one of its own. The old folder is locked with the old cell's backup key, so the new cell cannot add its backups there. It finds the export all the same. A host can also have the new cell bring everything in while it installs (`CELL_MOVE_IN`, see the installation guide): then the next step happens by itself, everyone gets their invite by mail, and the admins get a mail that says what came and what is missing.
-5. Bring everything in: Backups, **Restore something**, **Everything**, **Bring a cell here**. Press **Look inside** at your export, **Bring it all in**, then **Send the invites** (Guide: Take everything out, or move to another cell). Everyone chooses a new password and connects their phone again. Who has only a mailbox on this cell gets no mail: the list shows a one-time password for them to hand over. Mail apps need a new mail password. Each app ends with its receipt. The mail that waited arrives by itself, mostly within hours.
-6. Look at your mail, only with the cell's own mail server. Open Mail in the new console: it checks each record of your domain. The one for DKIM is new, because that key never leaves a cell, and the one for SPF names the new address if yours lists addresses. Change what is not **Set** (Guide: Set up the cell's mail).
-7. End the cell here, once everything runs over there. On the old server, run `sudo cell-remove --purge`. It takes the cell off the machines that joined first, then off the server, and ends with its proof that nothing of the cell is left there. The backups stay in their old folder, and only the old emergency sheet opens them: keep it as long as you may want something from before. Then delete the export from the backup target: it is not encrypted.
+1. Tell people to stop working. What they change from now on stays behind.
+2. Press **Export now** in the first step of the plan.
+3. Wait until the step is done. Mail from outside waits at its senders meanwhile and arrives later in the new cell.
 
-Result: the cell runs on the new server under the same address, with every app and its data, the people with their accounts and groups, the mailboxes, the knowledge and the settings. People wait about as long as the plan says, from the final export until the new cell runs.
+## Step 2: Note what you need over there
+
+The old console is gone after step 3.
+
+1. Copy the command of the step "Install the cell on the new server".
+2. Open Backups and press the backup target in the picture. Note where it is, and its **Folder**.
+3. Have the login of that storage at hand.
+
+## Step 3: Point the address at the new server
+
+Your cell has a name from the naming service instead of a domain of your own? Then see "With a name from the naming service" below.
+
+1. At your DNS provider, set the record `*.{{domain}}` to the new server's address.
+2. Look for records of single names that lead to the old server, such as `mail` or `console`, and change them too. They go before the star.
+
+## Step 4: Install the new cell
+
+1. On the new server, run the command from step 2.
+2. Open the link it ends with and make an account for the move. Use another mail address than before, also with another part before the @. With the same one, your old account counts as here already and stays behind, and your apps do not know you.
+3. When it asks what your company does, press **Look around first**.
+
+## Step 5: Connect the backup storage
+
+The folder is where a cell puts its backups inside the storage. The old cell's is locked with its own key, so the new cell needs another one. It finds the export all the same, because that lies beside the folders.
+
+1. Open Backups and press **Choose a place**, then **Set a target**.
+2. Press **I have room elsewhere**, and enter the same storage and the same login as in the old cell.
+3. Under **Folder**, enter a new name, such as `{{domain}}-2`. Do not leave it empty: the new cell would take the name of your domain, mostly the old cell's folder.
+4. Only with cloud storage: press **Change** and enter the old cell's bucket too. Otherwise the new cell makes one of its own and does not find the export.
+5. Press **Check and use**.
+
+## Step 6: Bring everything in
+
+1. Under Backups, press **Restore something**, then **Everything**, then **Bring a cell here**.
+2. Press **Look inside** at your export. You see what comes along.
+3. Press **Bring it all in** and wait until each app is there. You can close the page.
+4. Press **Send the invites**. Everyone chooses a new password and connects their phone again. For who has only a mailbox on this cell, the list shows a one-time password: hand it over yourself.
+5. Sign in with your old account and remove the one for the move.
+6. Deploy the apps that were built in the old cell again (Guide: Bring your own app). If their source is in a Forgejo on the cell, it is there now. A private repository asks for read access again.
+
+More about this step: Guide: Take everything out, or move to another cell.
+
+## Step 7: Look at your mail
+
+Only with the cell's own mail server.
+
+1. Open Mail in the new console and look at the records of your domain.
+2. Change each one that is not **Set** at your DNS provider. DKIM is always new, because its key never leaves a cell. SPF needs the new server's address. If the old one still sends, for example for your website, name both.
+3. Make new mail passwords for people's mail apps (Guide: Give people a mailbox).
+
+The mail that waited arrives by itself, mostly within hours.
+
+## Step 8: End the cell here
+
+Wait until everything runs over there and the data of your own apps is safe. Until then you can go back: see "Stay after all".
+
+1. On the old server, run `sudo cell-remove --purge`. It ends with its proof that nothing of the cell is left there.
+2. Keep the old emergency sheet as long as you may want something from before. Only it opens the old backups.
+3. Delete the export from the storage. It is not encrypted.
+
+Result: the cell runs on the new server under the same address, with the apps and their data, the people with their accounts and groups, the mailboxes, the knowledge and the settings.
+
+## With a name from the naming service
+
+In step 3, press **Download names.env** and put the file on the new server as `/etc/cell/names.env`, before you install there. The plan shows the command. The installation takes the name over, and the old cell leaves it alone from then on.
+
+Whoever has this file decides where your address leads, so give it to nobody but the host that installs the cell for you.
 
 ## When somebody hosts the cell for you
 
-The plan is the same, with three differences:
+The plan is the same, with these differences:
 
 - Where your backups lie in the host's storage, the plan starts with a backup target of your own: that storage ends with your plan, and the final export with it. Press **Choose a place of your own**, and the step goes away once the backups go there.
 - You need no access to the server. The cell's name, if it has one from the naming service, is a file you download in the plan.
+- The host can have the new cell bring everything in while it installs (`CELL_MOVE_IN`). Then steps 5 and 6 happen by themselves, everyone gets their invite by mail, and the admins get a mail that says what came and what is missing.
 - Instead of removing the cell yourself, you end the plan at your host in the last step. The host then deletes the cell with its servers. If a machine of your own joined the cell, run `sudo cell-remove` on it before.
 
 If you take over the server with the cell on it and only the host leaves, the host runs the installation once more with `CELL_HOSTING=none`. Its plan and its support account are then gone from the cell, and the run lists what may still belong to the host: SSH keys on the machine, the backup target and the mail server's login. Replace those that are not yours.
@@ -55,7 +127,8 @@ If you take over the server with the cell on it and only the host leaves, the ho
 Until you end the old cell, you can stay.
 
 1. Point the address back, if you changed it already; the old console opens again then. With a domain of your own, set the record to the old server again. With a name from the naming service that the new server already took over, run `sudo k3s kubectl -n cell-system delete configmap cell-names-address` on the old cell's first machine: it takes the name back within ten minutes, and the new server leaves it alone.
-2. Press **Take mail again**, on Mail, in your inbox or in the first step of the plan. The mail that waited comes here.
+2. With the cell's own mail server: set SPF and DKIM back to the records you wrote down. Mail that arrived on the new server meanwhile stays there, so export it there before you remove that one.
+3. Press **Take mail again**, on Mail, in your inbox or in the first step of the plan. The mail that waited comes here.
 
 ## Leave for good
 

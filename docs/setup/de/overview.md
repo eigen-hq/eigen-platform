@@ -13,7 +13,7 @@ Du brauchst einen Server, eine Domain und einen Befehl. Der Befehl läuft etwa 5
 
 Läuft Eigen schon auf einem anderen Server? [Server wechseln](../../guide/de/move-or-leave.md). Kommst du von Microsoft 365 oder Google Workspace? Installiere zuerst, dann [ziehst du mit der Firma um](../../guide/de/move-your-company.md).
 
-Du kannst es auch [deine KI machen lassen](with-ai.md).
+Du kannst es auch [deine KI machen lassen](with-ai.md) oder [erst ausprobieren](try-first.md), unter einer Testadresse.
 
 ## Was du brauchst
 
