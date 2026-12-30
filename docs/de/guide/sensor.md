@@ -12,9 +12,9 @@ Eine App kann im Betrieb übernommen werden: durch eine Lücke in ihrem Code, ei
 
 Der Sensor trennt eine App sofort, wenn sie eine Kryptowährung schürft, eine Kommandozeile an eine Netzwerkverbindung übergibt oder die Passwortdatei des Systems liest. Ein Webserver, der am eigenen Port der App antwortet, zählt nicht dazu. Eine getrennte App kann niemand mehr öffnen, und sie erreicht nichts außer ihrer eigenen Datenbank und ihren Dateien. Hat sie Backups, macht die Plattform eines, die Daten sind unberührt. Du bekommst eine einzige Mail, und die Übersicht sagt, welche App vom Netz getrennt ist und was sie getan hat.
 
-1. Öffne die App und klicke auf **Ansehen und entscheiden**. Du siehst den Befehl oder die Datei, die Adresse, mit der sie sich verbunden hat, warum das wichtig ist und was Ops gefunden hat.
-2. Hält Ops es für einen Angriff: **Backup wiederherstellen** holt einen Stand von davor zurück. Oder aktualisiere die App oder entferne sie. Ändere die Passwörter und Schlüssel, die sie hatte.
-3. War es ein Fehlalarm, sagt es die Mail ganz oben: Klicke auf **Wieder laufen lassen**. Tut die App das für ihre Arbeit, klicke stattdessen auf **Dauerhaft erlauben**.
+1. Öffne die App und klicke auf **Ansehen und entscheiden**. Unter **Details** siehst du den Befehl oder die Datei, die Adresse, mit der sie sich verbunden hat, warum das wichtig ist und was Ops gefunden hat.
+2. Hält Ops es für einen Angriff: **Backup wiederherstellen** holt einen Stand von davor zurück. Hat die App kein Backup, klicke auf **Reparieren lassen**: Ops kümmert sich darum. Oder entferne die App. Ändere die Passwörter und Schlüssel, die sie hatte.
+3. War es ein Fehlalarm, sagt es die Mail ganz oben: Klicke auf **Wieder laufen lassen**. Tut die App das für ihre Arbeit, öffne **Details** und klicke auf **Dauerhaft erlauben**.
 
 Ergebnis: Die App öffnet sich wieder unter ihrer Adresse. Wer wann entschieden hat, steht in ihren Änderungen. Ein Fall unter Datenschutz, mit seinen 72 Stunden, öffnet sich nur, wenn Ops die App nicht für harmlos hält oder nach zehn Minuten noch nicht entschieden hat.
 

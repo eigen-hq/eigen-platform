@@ -14,7 +14,7 @@ Zwei Agenten bringt die Plattform mit. **Ops** findet heraus, warum eine App Auf
 
 Das hilft, wenn ein Agent sich falsch verhält, wenn du kein Geld mehr ausgeben willst oder während du seine Einstellungen änderst.
 
-1. Öffne die Seite des Agenten und klicke auf **Pausieren**.
+1. Öffne die Seite des Agenten und klicke unter **Wie ich arbeite** auf **Pausieren**.
 
 Ergebnis: Auf seiner Karte steht **Pausiert**. Er nimmt keine neue Aufgabe an, und seine laufenden warten. Nichts geht verloren. Mit **Fortsetzen** arbeitet er wieder.
 

@@ -31,7 +31,7 @@ Auditoren sehen die Tür und dürfen sie testen, ändern können sie nur Admins.
 
 ## In deinen Worten
 
-Schreib es unter **Was sie durchlässt** und klicke auf **Regeln daraus machen**, oder sag es irgendwo einem Agenten. Einige Beispiele und was dann passiert:
+Schreib es unter das Bild und klicke auf **Regeln daraus machen**, oder sag es irgendwo einem Agenten. Einige Beispiele und was dann passiert:
 
 - „Die Lohn-App öffnet sich nur aus unserem Büro und dem der Steuerberatung.“ Alle anderen werden abgewiesen, bevor die App antwortet.
 - „Der Server unseres Partners erreicht den API-Port des CRM, sonst niemand.“ Der Port nimmt nur Verbindungen von den Adressen des Partners an. Die App läuft dann auf dem ersten Server, denn der sieht, wer sich verbindet.
@@ -54,7 +54,7 @@ Unter **Von wo** stehen bei **Wie viel** zwei Dinge für die App:
 
 ## Wenn es zu viel wird
 
-Kommen viel zu viele Besucher oder Crawler auf einmal, klicke unter **Von wo** ganz unten auf **Alle Besucher prüfen** und wähle, wie lange. Jeder Browser löst dann eine kleine Rechenaufgabe, bevor er hineinkommt, was man kaum bemerkt. Es gilt sofort und endet von selbst, mit **Prüfung beenden** früher. Solange es läuft, steht es auf der Seite der App. Bei einer Flut schaltet die Plattform es selbst ein ([Wie sich die Plattform schützt](https://get.eigen-platform.com/docs/de/guide/protection.md)).
+Kommen viel zu viele Besucher oder Crawler auf einmal, öffne unter **Von wo** den Punkt **Wenn es zu viel wird**, wähle, wie lange, und klicke auf **Alle Besucher prüfen**. Jeder Browser löst dann eine kleine Rechenaufgabe, bevor er hineinkommt, was man kaum bemerkt. Es gilt sofort und endet von selbst, mit **Prüfung beenden** früher. Solange es läuft, steht es auf der Seite der App. Bei einer Flut schaltet die Plattform es selbst ein ([Wie sich die Plattform schützt](https://get.eigen-platform.com/docs/de/guide/protection.md)).
 
 ## Wie die Regeln entscheiden
 
