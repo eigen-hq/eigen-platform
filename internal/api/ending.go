@@ -65,7 +65,7 @@ type endWay struct {
 // endSave is one thing a person takes along before the cell ends, because
 // nobody can get at it afterwards.
 type endSave struct {
-	What string `json:"what"` // sheet or export
+	Kind string `json:"kind"` // sheet or export
 	Says string `json:"says" said:"platform"`
 	// Ready: there is one that holds what is there now. At is when it was
 	// made, also while it is out of date.
@@ -103,14 +103,14 @@ type endFacts struct {
 func (f endFacts) saves(stays string) []endSave {
 	out := []endSave{}
 	if f.sheet != nil && stays != "nothing" {
-		s := endSave{What: "sheet", Says: "The emergency sheet. It holds the only key to your backups.", Ready: f.sheet.Current, At: f.sheet.At, Needed: stays == "backups"}
+		s := endSave{Kind: "sheet", Says: "The emergency sheet. It holds the only key to your backups.", Ready: f.sheet.Current, At: f.sheet.At, Needed: stays == "backups"}
 		if stays == "data" {
 			s.Says = "The emergency sheet. If this server breaks meanwhile, it restores everything on another."
 		}
 		out = append(out, s)
 	}
 	if stays == "nothing" && f.backups != "" {
-		s := endSave{What: "export", Says: "Everything as one download: files, databases, mail and accounts, readable without the platform.", Running: f.writing}
+		s := endSave{Kind: "export", Says: "Everything as one download: files, databases, mail and accounts, readable without the platform.", Running: f.writing}
 		if x := f.export; x != nil {
 			at := x.Status.CompletedAt.UTC()
 			s.At, s.Folder, s.Bytes, s.Ready = &at, x.Spec.Folder, exportBytes(x), f.now.Sub(at) < freshExport

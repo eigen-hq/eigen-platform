@@ -127,19 +127,19 @@
     {#if way.save.length}
       <section class="save" aria-label="Save first">
         <h4>Save first</h4>
-        {#each way.save as x (x.what)}
+        {#each way.save as x (x.kind)}
           <div class="one">
-            <span class="ic" class:got={x.ready && x.what === "sheet"}><Icon name={x.what === "sheet" ? "key" : "files"} size={17} /></span>
+            <span class="ic" class:got={x.ready && x.kind === "sheet"}><Icon name={x.kind === "sheet" ? "key" : "files"} size={17} /></span>
             <p>{x.says}<small>{x.running ? "Being written now. Large ones take hours." : x.at ? `${x.ready ? "Made" : "Out of date, made"} ${ago(x.at)}${x.bytes ? `, ${big(x.bytes)}` : ""}` : "Not made yet"}</small></p>
             <div class="acts">
-              {#if x.what === "sheet"}<button class="b" class:p={!x.ready} disabled={busy} onclick={getSheet}>{x.ready ? "Download again" : "Download"}</button>
+              {#if x.kind === "sheet"}<button class="b" class:p={!x.ready} disabled={busy} onclick={getSheet}>{x.ready ? "Download again" : "Download"}</button>
               {:else}
                 {#if x.folder}<button class="b" class:p={x.ready} disabled={busy} onclick={() => getExport(x.folder!)}>Download</button>{/if}
                 {#if !x.ready}<button class="b" class:p={!x.folder} disabled={busy || x.running} onclick={makeExport}>{x.running ? "Exporting …" : x.folder ? "Make a new one" : "Export everything"}</button>{/if}
               {/if}
             </div>
           </div>
-          {#if saved[x.what]}<Notice>{saved[x.what]}</Notice>{/if}
+          {#if saved[x.kind]}<Notice>{saved[x.kind]}</Notice>{/if}
         {/each}
       </section>
     {/if}

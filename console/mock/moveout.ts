@@ -262,7 +262,7 @@ function endWays(c: Cell, backups: string, places: string[]): S["EndPlan"]["ways
     ? [{ about: "backups", says: `The backups in ${backups}` }, ...(exports!.length ? [{ about: "exports" as const, says: exports!.length === 1 ? "1 export" : `${exports!.length} exports` }] : []), ...(places.length ? [{ about: "copies" as const, says: `The copies in ${places.join(", ")}` }] : [])]
     : [];
   const x = exports!.find((e) => e.completed), sheet = c.backupTarget.sheet;
-  const paper = (says: string, needed: boolean): S["EndSave"][] => (backups && sheet ? [{ what: "sheet", says, ready: !!sheet.current, at: sheet.at, needed }] : []);
+  const paper = (says: string, needed: boolean): S["EndSave"][] => (backups && sheet ? [{ kind: "sheet", says, ready: !!sheet.current, at: sheet.at, needed }] : []);
   const rent: S["EndPart"] = { about: "rent", says: "Rented servers, storage and domains, until you cancel them" };
   return [
     {
@@ -284,7 +284,7 @@ function endWays(c: Cell, backups: string, places: string[]): S["EndPlan"]["ways
       goes: [{ about: "apps", says: `${apps}, with every file and entry in them` }, { about: "people", says: "The accounts of 24 people" }, ...(mail ? [{ about: "mail" as const, says: `The mailboxes of ${mail}` }] : []), ...kept],
       remains: [rent],
       save: backups
-        ? [{ what: "export", says: "Everything as one download: files, databases, mail and accounts, readable without the platform.", ready: !!x && Date.now() - Date.parse(x.completed!) < DAY, at: x?.completed, needed: false, folder: x?.folder, bytes: x?.bytes, running: exports!.some((e) => e.phase === "Running") }]
+        ? [{ kind: "export", says: "Everything as one download: files, databases, mail and accounts, readable without the platform.", ready: !!x && Date.now() - Date.parse(x.completed!) < DAY, at: x?.completed, needed: false, folder: x?.folder, bytes: x?.bytes, running: exports!.some((e) => e.phase === "Running") }]
         : [],
     },
   ];

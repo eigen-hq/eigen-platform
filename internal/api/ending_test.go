@@ -138,13 +138,13 @@ func TestEndingWays(t *testing.T) {
 	made := metav1.NewTime(now.Add(-48 * time.Hour))
 	f := endFacts{backups: "s3.example", now: now, sheet: &cell.EmergencySheet{Current: true}, export: &cellv1.Export{Spec: cellv1.ExportSpec{Folder: "old"}, Status: cellv1.ExportStatus{CompletedAt: &made}}}
 	ways := endingWays(f)
-	if s := ways[0].Save; len(s) != 1 || s[0].What != "sheet" || s[0].Needed {
+	if s := ways[0].Save; len(s) != 1 || s[0].Kind != "sheet" || s[0].Needed {
 		t.Errorf("stopped: %+v", s)
 	}
-	if s := ways[1].Save; len(s) != 1 || s[0].What != "sheet" || !s[0].Needed || !s[0].Ready {
+	if s := ways[1].Save; len(s) != 1 || s[0].Kind != "sheet" || !s[0].Needed || !s[0].Ready {
 		t.Errorf("only the backups: %+v", s)
 	}
-	if s := ways[2].Save; len(s) != 1 || s[0].What != "export" || s[0].Ready || s[0].Folder != "old" {
+	if s := ways[2].Save; len(s) != 1 || s[0].Kind != "export" || s[0].Ready || s[0].Folder != "old" {
 		t.Errorf("nothing stays, and the export is two days old: %+v", s)
 	}
 

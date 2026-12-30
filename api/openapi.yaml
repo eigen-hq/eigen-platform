@@ -16280,9 +16280,9 @@ components:
     EndSave:
       type: object
       additionalProperties: false
-      required: [what, says, ready, needed]
+      required: [kind, says, ready, needed]
       properties:
-        what: {type: string, enum: [sheet, export], description: "sheet: createEmergencySheet makes it; export: createExport, then downloadExport."}
+        kind: {type: string, enum: [sheet, export], description: "sheet: createEmergencySheet makes it; export: createExport, then downloadExport."}
         says: {type: string}
         ready: {type: boolean, description: There is one that holds what is there now.}
         at: {type: string, format: date-time, description: "When it was last made, also when it is out of date."}
