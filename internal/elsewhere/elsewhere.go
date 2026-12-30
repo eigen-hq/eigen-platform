@@ -135,9 +135,9 @@ func Of(step string) *Step {
 			Read: &Read{En: "https://en.wikipedia.org/wiki/Email_authentication", De: "https://de.wikipedia.org/wiki/Sender_Policy_Framework"}}
 	case ReverseDNS:
 		s = Step{Title: "Set the reverse DNS",
-			Why:     "Gmail and Outlook only take your mail when your server's address carries your mail server's name.",
+			Why:     "Gmail and Outlook often refuse mail from a server without the right name.",
 			Without: "Your mail lands in spam or is refused. Everything else works.",
-			Where:   "At the company you rent the server from", Called: []string{"Reverse DNS", "rDNS", "PTR", "PTR record"},
+			Where:   "Enter this where you rent the server", Called: []string{"Reverse DNS", "rDNS", "PTR", "PTR record"},
 			Look:  "Open the server there, then network or IP addresses. The name stands beside the IPv4 address. If you cannot find it, support sets it for you. For a server in your office, your internet provider does.",
 			Takes: "Mostly a few minutes, at worst a day.",
 			Read:  &Read{En: "https://en.wikipedia.org/wiki/Reverse_DNS_lookup", De: "https://de.wikipedia.org/wiki/Reverse_DNS"}}

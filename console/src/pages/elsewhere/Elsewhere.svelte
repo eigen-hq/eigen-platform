@@ -7,26 +7,30 @@
   import { api, must } from "../../lib/api/client";
   import { forAI, forOther, type Entry, type Step, type StepName } from "../../lib/elsewhere";
   import { LANG } from "../../lib/languages";
-  import { upToDate } from "../../lib/visit.svelte";
+  import { moved, upToDate } from "../../lib/visit.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import { toClipboard } from "../../lib/clipboard";
   import { ask } from "../../shell/ask.svelte";
+  import { menu as keys } from "@cell/ui/keyboard";
   import Icon from "../../lib/ui/Icon.svelte";
   import Copy from "../guide/Copy.svelte";
   import Way from "./Way.svelte";
 
-  let { step, name = "", onstate }: { step: StepName; /** The domain it is about, where it is not the platform's own. */ name?: string; onstate?: (s: Step) => void } = $props();
+  let { step, name = "", onstate, onclose }: { step: StepName; /** The domain it is about, where it is not the platform's own. */ name?: string; onstate?: (s: Step) => void; onclose?: () => void } = $props();
 
   let s = $state<Step>();
   let failed = $state<unknown>();
   const page = upToDate(
     async (from = api) => {
       try {
+        const was = s?.state;
         s = must(await from.GET("/v0/steps-elsewhere/{step}", { params: { path: { step }, query: name ? { name } : {} } }));
         failed = undefined;
         tries++;
         onstate?.(s);
+        // What the page below says about it is over as well.
+        if (was && was !== "done" && s.state === "done") moved();
       } catch (e) {
         // What stands there stays right; the next look may get through.
         if (!s) failed = e;
@@ -58,12 +62,12 @@
     {#if step === "reverse-dns" && s.asks}<Way address={s.entries?.[0]?.fields[0]?.value ?? ""} now={s.asks.now?.join(", ") ?? ""} should={s.asks.should} {done} {tries} label={s.says ?? s.why} />{/if}
     {#if !done}<p class="why">{s.why}</p>{/if}
 
-    {#if done}<div class="state good"><Notice>{s.says}</Notice>{#if !shown}<button type="button" class="lk" onclick={() => (shown = true)}>Details</button>{/if}</div>{/if}
+    {#if done}<div class="state good"><Notice>{s.says}</Notice>{#if !shown}<button type="button" class="lk" onclick={() => (shown = true)}>Details</button>{/if}{#if onclose}<button type="button" class="b p" onclick={onclose}>Next</button>{/if}</div>{/if}
 
     {#if !done || shown}
       <section class="do">
         <header>
-          <h3>{s.where}</h3>
+          <h3>{s.where}{#if s.keeper}<small>probably {s.keeper}</small>{/if}</h3>
           <button type="button" class="i" class:on={info} aria-expanded={info} aria-label="Where do I find it?" title="Where do I find it?" onclick={() => (info = !info)}><Icon name="help" size={18} /></button>
         </header>
         {#if s.entries?.length}
@@ -87,7 +91,6 @@
             <p>{s.look}</p>
             <dl>
               <div><dt>Also called</dt><dd>{s.called.filter((c) => !s!.entries?.some((e) => e.fields.some((f) => f.label === c))).join(", ")}</dd></div>
-              {#if s.keeper}<div><dt>Most likely</dt><dd>{s.keeper}</dd></div>{/if}
               {#if s.takes}<div><dt>Takes effect</dt><dd>{s.takes}</dd></div>{/if}
             </dl>
           </div>
@@ -101,12 +104,12 @@
         <div class="help">
           {#if ask.can && ask.brain}<button type="button" class="b" onclick={() => ask.open(`Lead me through this one click at a time: ${s!.title}. Ask me first which company it is.`, s!.title, true)}><Icon name="spark" size={14} />Help me with this</button>
           {:else}<button type="button" class="b" onclick={() => take("ai")}><Icon name={copied === "ai" ? "check" : "copy"} size={14} />Question for your AI</button>{/if}
-          <button type="button" class="b sq" aria-label="More help" title="More help" aria-expanded={more} onclick={() => (more = !more)}><Icon name="more" size={16} /></button>
+          <button type="button" class="b sq" aria-label="More help" title="More help" aria-haspopup="menu" aria-expanded={more} onclick={() => (more = !more)}><Icon name="more" size={16} /></button>
           {#if more}
-            <div class="menu">
-              {#if ask.can && ask.brain}<button type="button" onclick={() => take("ai")}>Copy the question for another AI</button>{/if}
-              <button type="button" onclick={() => take("other")}>Copy a message for whoever does this</button>
-              {#if s.read}<a href={LANG === "de" ? s.read.de : s.read.en} target="_blank" rel="noreferrer">Read on Wikipedia</a>{/if}
+            <div class="menu" role="menu" use:keys={() => (more = false)}>
+              {#if ask.can && ask.brain}<button type="button" role="menuitem" onclick={() => take("ai")}>Copy the question for another AI</button>{/if}
+              <button type="button" role="menuitem" onclick={() => take("other")}>Copy a message for whoever does this</button>
+              {#if s.read}<a role="menuitem" href={LANG === "de" ? s.read.de : s.read.en} target="_blank" rel="noreferrer">Read on Wikipedia</a>{/if}
             </div>
           {/if}
         </div>
@@ -170,6 +173,13 @@
   h3 {
     font-size: var(--t-sm);
     font-weight: 600;
+  }
+  h3 small {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--t-sm);
+    font-weight: 400;
+    color: var(--mute);
   }
   .i {
     display: grid;
@@ -299,7 +309,8 @@
     bottom: calc(100% + 6px);
     z-index: 2;
     display: grid;
-    min-width: 260px;
+    width: max-content;
+    max-width: calc(100cqi - 16px);
     padding: 6px;
     border-radius: var(--r-lg);
     background: var(--raised);

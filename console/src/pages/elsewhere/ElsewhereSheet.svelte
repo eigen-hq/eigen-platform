@@ -8,4 +8,4 @@
   let s = $state<Step>();
 </script>
 
-<Sheet title={s?.title ?? "At your provider"} icon="globe" mid asks={false} {onclose}><Elsewhere {step} {name} onstate={(x) => (s = x)} /></Sheet>
+<Sheet title={s?.title ?? "At your provider"} icon="globe" mid asks={false} {onclose}><Elsewhere {step} {name} onstate={(x) => (s = x)} {onclose} /></Sheet>

@@ -58,6 +58,8 @@ export function elsewhere(c: Cell, step: string, name: string | null): Step {
       const was = "static.11.113.0.203.clients.serverhost.net";
       s.keeper = "serverhost.net";
       all([{ fields: [{ label: "IPv4 address", value: at }, { label: "Reverse DNS", value: host }], state: "wrong", now: [was] }]);
+      if (!done) s.why = "Your server still carries its provider's name. That is why Gmail and Outlook often refuse your mail.";
+      for (const r of m?.records ?? []) if (done && r.type === "PTR") r.set = true;
       s.says = done ? "The name is right now." : "Waiting for the entry.";
       s.asks = { who: "Gmail, Outlook and others", question: `Who is ${at}?`, should: host, now: done ? undefined : [was] };
       break;

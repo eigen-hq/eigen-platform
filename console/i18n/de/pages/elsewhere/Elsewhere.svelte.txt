@@ -1,20 +1,20 @@
+probably {s.keeper}
+  vermutlich {s.keeper}
+
 Where do I find it?
   Wo finde ich das?
-
-Also called
-  Heißt auch
-
-Most likely
-  Vermutlich
-
-Takes effect
-  Dauert
 
 With the domain:
   Mit Domain:
 
 There now: <code>{e.now.join(", ")}</code>
   Dort steht jetzt: <code>{e.now.join(", ")}</code>
+
+Also called
+  Heißt auch
+
+Takes effect
+  Dauert
 
 Lead me through this one click at a time: ${s!.title}. Ask me first which company it is.
   Führe mich hier Klick für Klick durch: ${s!.title}. Frag mich zuerst, welche Firma es ist.

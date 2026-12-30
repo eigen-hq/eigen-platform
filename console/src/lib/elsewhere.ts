@@ -24,7 +24,7 @@ export function forAI(s: Step): string {
   return [
     `I run my company's software on a server of my own and have never done this: ${s.title}`,
     `What it is for: ${s.why}`,
-    `Where it is done: ${s.where}`,
+    s.where,
     s.keeper ? `The name servers there belong to ${s.keeper}.` : "",
     `What it is called there: ${s.called.join(", ")}`,
     list(s) ? `What I have to enter:\n${list(s)}` : "",

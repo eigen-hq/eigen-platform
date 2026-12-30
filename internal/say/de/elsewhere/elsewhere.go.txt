@@ -46,14 +46,14 @@ Your mail lands in spam, and mail to you does not arrive here.
 Set the reverse DNS
   Reverse DNS eintragen
 
-Gmail and Outlook only take your mail when your server's address carries your mail server's name.
-  Gmail und Outlook nehmen deine Mails nur an, wenn zur Adresse deines Servers der Name deines Mailservers gehört.
+Gmail and Outlook often refuse mail from a server without the right name.
+  Gmail und Outlook lehnen Mails oft ab, wenn der Server nicht den richtigen Namen trägt.
 
 Your mail lands in spam or is refused. Everything else works.
   Deine Mails landen im Spam oder werden abgelehnt. Alles andere funktioniert.
 
-At the company you rent the server from
-  Bei der Firma, bei der du den Server mietest
+Enter this where you rent the server
+  Trag das dort ein, wo du den Server mietest
 
 PTR record
   PTR-Eintrag

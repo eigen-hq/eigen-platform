@@ -208,9 +208,9 @@
   "reverse-dns": {
     "step": "reverse-dns",
     "title": "Set the reverse DNS",
-    "why": "Gmail and Outlook only take your mail when your server's address carries your mail server's name.",
+    "why": "Gmail and Outlook often refuse mail from a server without the right name.",
     "without": "Your mail lands in spam or is refused. Everything else works.",
-    "where": "At the company you rent the server from",
+    "where": "Enter this where you rent the server",
     "called": [
       "Reverse DNS",
       "rDNS",

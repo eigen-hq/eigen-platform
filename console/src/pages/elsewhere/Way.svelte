@@ -13,6 +13,8 @@
   const l = $derived(wide ? wayAt(wide) : undefined);
   const scene = $derived(l && { l, open: done, tints: ["var(--app-mono)", "#ffffff"], tries });
   const tops = $derived(l ? [{ key: "from", size: l.tile, icon: "server" as const }, { key: "to", size: l.tile, mark: mark(["gmail"]), title: "Gmail", ink: "#ea4335" }] : []);
+  // Too long for a phone, it is cut in its middle: its end says whose name it is.
+  const name = $derived(done ? should : now), cut = $derived(name.split(".").slice(-2).join(".").length);
   const px = ([x, y]: [number, number]) => `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px`;
 </script>
 
@@ -20,7 +22,7 @@
   {#if l && scene}
     <Diorama {label} high={l.high} data={scene} kind="way" {tops} firm lift={0} />
     <div class="says ask" style={px(at(l, wide, l.to - l.a / 2, UP * l.k, -l.deep / 2))} aria-hidden="true"><span>Who is {address}?</span></div>
-    {#key done}<div class="says me" style={px(at(l, wide, l.from + l.a * 0.42, 0, l.b / 2))} aria-hidden="true"><span><b>{done ? should : now || "Nobody knows"}</b>{#if done}<Icon name="check" size={13} />{/if}</span></div>{/key}
+    {#key done}<div class="says me" style={px(at(l, wide, l.from + l.a * 0.42, 0, l.b / 2))} aria-hidden="true"><span>{#if name}<b><i>{name.slice(0, -cut)}</i>{name.slice(-cut)}</b>{:else}<b>Nobody knows</b>{/if}{#if done}<Icon name="check" size={13} />{/if}</span></div>{/key}
   {/if}
 </div>
 
@@ -64,8 +66,13 @@
     color: var(--warn-ink);
   }
   .me b {
+    display: flex;
+    min-width: 0;
     font-weight: 600;
+  }
+  .me i {
     overflow: hidden;
+    font-style: normal;
     text-overflow: ellipsis;
   }
   .done .me span {

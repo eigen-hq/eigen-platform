@@ -13,9 +13,6 @@ I run my company's software on a server of my own and have never done this: ${s.
 What it is for: ${s.why}
   Wofür es ist: ${s.why}
 
-Where it is done: ${s.where}
-  Wo man es macht: ${s.where}
-
 The name servers there belong to ${s.keeper}.
   Die Nameserver dort gehören zu ${s.keeper}.
 

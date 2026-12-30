@@ -201,6 +201,7 @@ func (s *Server) mailElsewhere(ctx context.Context, public Resolver, st *elsewhe
 			st.State, st.Says = elsewhere.Unknown, "The internet did not answer. I look again."
 		case len(e.Now) > 0:
 			st.State, st.Says = elsewhere.Wrong, "Waiting for the entry."
+			st.Why = "Your server still carries its provider's name. That is why Gmail and Outlook often refuse your mail."
 		default:
 			st.State, st.Says = elsewhere.Missing, "Waiting for the entry."
 		}

@@ -92,6 +92,9 @@ The name is right now.
 Waiting for the entry.
   Ich warte auf den Eintrag.
 
+Your server still carries its provider's name. That is why Gmail and Outlook often refuse your mail.
+  Dein Server trägt noch den Namen des Anbieters. Deshalb lehnen Gmail und Outlook deine Mails oft ab.
+
 Gmail, Outlook and others
   Gmail, Outlook und andere
 
