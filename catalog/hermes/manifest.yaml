@@ -1435,6 +1435,7 @@ spec:
             # something in it is worth its work now, and only then it starts. A
             # paused look through the day stops all of this.
             SOON, SELDOM, SETTLES, WAKES, ASKS, APART = 900, 7200, 20, 6, 40, 1200
+            OPEN = 1200  # seconds: so long it looks each minute for a mail that came and no app shows yet
             nudge, news_came = threading.Event(), {}
             WATCH, LOOK = Path(os.environ["HERMES_HOME"], ".cell-watch.json"), "Through the day"
             # What changes when somebody only reads.
@@ -1560,12 +1561,20 @@ spec:
                 today = f"{datetime.now():%Y-%m-%d}"
                 if was.get("day") != today:
                     was = {"day": today, "wakes": 0, "asks": 0, "seen": was.get("seen", {}), "came": was.get("came", [])}
+                # A mail that came stays open until it is found or its time is over,
+                # whatever else happens meanwhile (E-1666).
+                if told:
+                    was["open"] = {"at": time.time(), "until": time.time() + OPEN}
+                    keep(WATCH, was)
                 # The brief tells of the night: what comes before it only counts as seen.
                 brief = next((j for j in jobs if j.get("name") == "Morning brief" and j.get("enabled", True) and j.get("state") != "paused"), None)
                 if live_executions([j["id"] for j in jobs if j is brief or j.get("name") == "Welcome"]):
                     return False, 3 * SETTLES
                 comes = brief and brief.get("next_run_at")
                 later = bool(comes) and datetime.fromisoformat(comes).astimezone().date() == datetime.now().date()
+                if later or was.get("open", {}).get("until", 0) < time.time():
+                    was.pop("open", None)
+                mail = was.get("open")
                 news, seen = [], {}
                 for key, (name, args, read) in reads().items():
                     key = " ".join(key)
@@ -1577,31 +1586,33 @@ spec:
                     seen[key] = things(said)
                     # Known is what the last look saw and what its own jobs read, the
                     # brief before all: so the first look of a day finds what came since.
-                    if not later and (key in was["seen"] or read):
+                    # A list that could not be read until now may be where the mail is.
+                    if not later and (key in was["seen"] or read or mail):
                         before = was["seen"].get(key, {})
                         where = args.get("app") or name.removeprefix("mcp__cell__")
                         news += [f"{where}: {text}" + (f" (before: {before[id][1]})" if id in before else "") for id, (mark, text) in seen[key].items() if before.get(id, [""])[0] != mark and mark not in read.get(id, ())]
-                # A mail that came is somewhere. While none of the calls shows it, it
-                # is owed: an app may need a minute, and where the next look does not
-                # find it either, its jobs never read there, and it looks itself. What
-                # the calls are named says nothing: a list of mailboxes is no mail (E-1661).
-                waited, owed = was.pop("mail", False), told and not later
+                found = bool(news)
                 if news and was["asks"] < ASKS:
                     was["asks"] += 1
                     # Fails it, the same news are there with the next look.
-                    if owed or waited:
-                        keep(WATCH, {**kept(WATCH, {}), "mail": True})
-                    worth, unseen = judged(news[:25], theirs, owed or waited)
+                    worth, unseen = judged(news[:25], theirs, bool(mail))
                     was["came"] = (was["came"] + worth)[-12:]
-                    owed, waited = owed and unseen, waited and unseen
-                elif news:
-                    owed = waited = False
-                blind = waited and not later and not was["came"] and was.get("blind", 0) < 2
+                    # What the calls are named says nothing: a list of mailboxes is no mail (E-1661).
+                    found = not unseen
+                blind = False
+                if mail and found:
+                    was.pop("open")
+                    # What it started for since then was something else.
+                    if was.get("woke", 0) > mail["at"]:
+                        was.pop("woke")
+                elif mail:
+                    # An app may need a minute. Where the next look does not find it
+                    # either, its jobs may never read there, and it looks itself, once.
+                    blind = bool(mail.get("looked")) and not mail.get("tried") and not was["came"] and was.get("blind", 0) < 2
+                    mail["looked"] = True
                 if blind:
-                    was["blind"], owed = was.get("blind", 0) + 1, False
+                    mail["tried"], was["blind"] = True, was.get("blind", 0) + 1
                     was["came"] = ["Mail came for your person, and nothing you read so far shows it: look for it in their mailbox."]
-                if owed and not was["came"]:
-                    was["mail"] = True
                 was.update(seen=seen)
                 # What it said it would come back to.
                 due = []
@@ -1619,13 +1630,12 @@ spec:
                 # A start takes up to a minute to begin, and until then what it is for still stands here.
                 go = owes and rests <= 0 and time.time() - was.get("starts", 0) > 600 and not live_executions([job["id"]])
                 if go:
-                    # One that looks for a mail nobody saw yet may not find it. The mail itself then starts
-                    # it at once and not twenty minutes later (E-1663).
+                    # One that looks for a mail nobody saw yet holds up nothing (E-1663).
                     was.update(wakes=was["wakes"] + 1, starts=time.time(), **({} if blind else {"woke": time.time()}))
                 keep(WATCH, was)
                 if go:
                     trigger_job(job["id"])
-                return bool(news) and not was.get("mail"), max(rests, 3 * SETTLES) if owes and not go else 3 * SETTLES if go and blind else 0
+                return bool(news), max(rests, 3 * SETTLES) if owes and not go else 0
 
 
             def came(id):
@@ -1645,7 +1655,7 @@ spec:
 
 
             def watch():
-                gap, then, at, last = SOON, [], time.time() + 60, 0
+                gap, at, last = SOON, time.time() + 60, 0
                 while True:
                     comes = min([at] + [w["again"] for w in pieces() if w.get("again", 0) > last])
                     nudge.wait(max(1, comes - time.time()))
@@ -1660,26 +1670,21 @@ spec:
                             break
                         nudge.clear()
                     news_came.clear()
-                    last = time.time()
+                    last, waits = time.time(), 0
                     try:
                         if not awake():
                             # The brief tells of the night; the first look after it finds what came since.
-                            gap, then = SOON, []
+                            gap = SOON
                             while not awake():
                                 time.sleep(60)
                             at = time.time()
                             continue
                         news, waits = look_around(told)
                         gap = SOON if news or told else min(gap * 2, SELDOM)
-                        if waits:
-                            then = [waits, *then]
-                        elif told and not news:
-                            then = [60, 300]
-                        elif news:
-                            then = []
                     except Exception:
                         log.exception("What is new in the apps is not known")
-                    at = time.time() + (then.pop(0) if then else gap)
+                    waiting = kept(WATCH, {}).get("open", {}).get("until", 0) > time.time()
+                    at = time.time() + (3 * SETTLES if waiting else waits or gap)
 
 
             MAIL = {
