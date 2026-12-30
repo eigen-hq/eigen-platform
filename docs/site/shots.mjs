@@ -91,13 +91,21 @@ async function shoot({ lang, slug, route, labels, fresh, readme }) {
         document.body.append(ring);
       }, at.box);
     }
+    // A solid picture (.dio) is painted late without a graphics card: until then its
+    // canvas has the size every canvas starts with, as in console/look/look.spec.ts.
+    await page.waitForFunction(() => [...document.querySelectorAll(".dio canvas")].every((c) => !c.offsetWidth || c.width !== 300 || c.height !== 150), null, { timeout: 40_000 });
+    if (await page.locator(".dio canvas").count()) await page.waitForTimeout(1500); // It fills up to its level.
+    // A page alone is cut out of the window, and the picture gets round corners of
+    // its own: the sheet's would leave black between the two.
+    if (readme && route !== "/") await page.evaluate(() => { for (const e of document.querySelectorAll(".sheet, .aur")) e.style.borderRadius = "0"; });
     const png = await page.screenshot();
     if (readme) {
       const main = await page.locator("main").boundingBox();
       const left = route === "/" ? 0 : Math.round(main.x * 2), width = size.width * 2 - left, height = size.height * 2;
+      // Near lossless: the soft light behind the headline turns into blocks otherwise.
       const corners = Buffer.from(`<svg width="${width}" height="${height}"><rect width="${width}" height="${height}" rx="36"/></svg>`);
       mkdirSync(join(out, "readme"), { recursive: true });
-      await sharp(png).extract({ left, top: 0, width, height }).composite([{ input: corners, blend: "dest-in" }]).webp({ quality: 86 }).toFile(join(out, "readme", `${slug}.webp`));
+      await sharp(png).extract({ left, top: 0, width, height }).composite([{ input: corners, blend: "dest-in" }]).webp({ nearLossless: true, quality: 60 }).toFile(join(out, "readme", `${slug}.webp`));
       return { readme };
     }
     mkdirSync(join(out, lang), { recursive: true });
