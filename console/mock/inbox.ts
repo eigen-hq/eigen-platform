@@ -112,6 +112,12 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
       by: { kind: "operator", name: "Operator" }, at: broke[0]?.waits?.since ?? new Date(Date.now() - 3 * 3600_000).toISOString(), open: { operation: "getModelsBudget" }, actions: [act("yes", `Raise it to ${more} a month`, "setModelsBudget", {}, { monthly: money.spent.enough })],
     });
   }
+  if (!c.quiet && !c.models.providers.length && c.users.some((u) => u.username === "lea"))
+    out.push({
+      id: "ai:ask-lea", kind: "ai", title: "Your agents need an AI to answer", means: "Lea Vogt waits for an answer. Once an AI is connected, the agents answer by themselves.",
+      by: { kind: "operator", name: "Operator" }, at: new Date(Date.now() - 20 * 60_000).toISOString(), open: { operation: "getModels" },
+      actions: [{ answer: "yes", label: "Connect an AI", operation: "setModels", input: ["provider", "apiKey"] }],
+    });
   const own = c.mail.ownServer;
   if (own?.pausedSince) {
     out.push({

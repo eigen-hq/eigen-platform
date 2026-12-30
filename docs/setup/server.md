@@ -6,7 +6,7 @@ order: 2
 
 ## Create it
 
-Any provider, or a machine of your own. It has to be empty.
+At any provider, where it is called cloud server, VPS or root server, or a machine of your own. It has to be empty.
 
 | | Recommended | At least |
 |---|---|---|
@@ -26,6 +26,13 @@ A file on your computer that opens the server instead of a password. Run this in
 ssh-keygen -t ed25519
 cat ~/.ssh/id_ed25519.pub
 ```
+
+</details>
+
+<details>
+<summary>Can it grow later?</summary>
+
+Yes. Most providers make a server bigger in place: back up, shut it down, pick the next size, start it. Address and data stay. Or [add a second server](../guide/machines.md). A [move](../guide/move-or-leave.md) is only for another provider.
 
 </details>
 
@@ -78,11 +85,11 @@ Let these in, from anywhere, IPv4 and IPv6:
 | Pages and apps | TCP | 80, 443 |
 | Signing in to the server | TCP | 22 |
 | Calls | TCP and UDP | 3478 |
-| Calls | UDP | 49152-49407 |
-| Company network for your devices | UDP | 41478 |
+| Calls | UDP | 49152 to 49407 |
+| Devices, only with the company network | UDP | 41478 |
 | Mail, only with your own mailboxes | TCP | 25, 465, 993 |
 
-Leave outgoing traffic open. Never open 6443 or 51820 to the internet.
+Leave outgoing traffic open. Never open 6443 or 51820 to the internet: the platform manages itself over them.
 
 <details>
 <summary>I cannot find the firewall</summary>

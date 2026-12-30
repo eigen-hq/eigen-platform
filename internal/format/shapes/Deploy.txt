@@ -173,6 +173,7 @@ status.asks array
 status.asks[] object
 status.asks[].key string required
 status.asks[].text string required
+status.awaitsAI boolean
 status.awaitsImage string
 status.buildMemory integer
 status.buildWaits string

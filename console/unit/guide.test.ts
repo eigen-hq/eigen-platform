@@ -2,7 +2,7 @@
 // the start path, prev and next, and the search. Run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { anchor, measure, neighbours, parts, problem, search, startPath, type Guide, type Section } from "../src/lib/guide.ts";
+import { anchor, brief, measure, neighbours, parts, problem, search, startPath, type Guide, type Section } from "../src/lib/guide.ts";
 
 const page = (slug: string, title: string, body: string, area = "Data and backups"): Section => ({ slug, title, summary: `${title}.`, area, order: 1, icon: "backups", body });
 
@@ -25,6 +25,14 @@ test("a problem is its symptom and what to do, and a long text before the colon 
   assert.deepEqual(p?.symptom, [{ t: "bold", parts: [{ t: "text", v: "check failed" }] }, { t: "text", v: " on the target in use" }]);
   assert.deepEqual(p?.fix, [{ t: "text", v: "Fix it there." }]);
   assert.equal(problem(items[1]!), null);
+});
+
+test("a step keeps its first sentences and what one presses, the rest opens", () => {
+  const long = "It takes a few minutes and you can close the page meanwhile, since the cell goes on.";
+  const b = brief([{ t: "text", v: "Open the page of the app you want to have back, and look which of its backups is the right one. Then press " }, { t: "bold", parts: [{ t: "text", v: "Restore" }] }, { t: "text", v: `. ${long}` }], 10);
+  assert.deepEqual(b?.more, [{ t: "text", v: long }]);
+  assert.equal(b?.now.at(-1)?.t, "text");
+  assert.equal(brief([{ t: "text", v: "Press it. Wait." }], 10), null);
 });
 
 const guide: Guide = {

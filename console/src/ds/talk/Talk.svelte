@@ -38,7 +38,9 @@
   import { waiting } from "./proposal";
   import { Followed, running } from "./follow.svelte";
   import { holds } from "@cell/ui/holds";
+  import NoAI from "./NoAI.svelte";
   import Trail from "./Trail.svelte";
+  import Waking from "./Waking.svelte";
 
   type S = components["schemas"];
 
@@ -458,7 +460,7 @@
   const ideas = $derived(sending || closed || pending || parting ? [] : task ? follow : suggest);
 
   $effect(() => {
-    mood = mic ? "listen" : sending || (t && running(t) && !t.waits) ? "think" : sendFailed || (t?.phase === "Failed" && !t.stopped) ? "sorry" : choices.length || waits.length ? "ask" : t?.answer?.receipt?.outcome === "worked" ? "happy" : draft ? "listen" : task ? "neutral" : "hello";
+    mood = mic ? "listen" : sending || (t && running(t) && !t.waits && (t.phase === "Running" || ask.brain)) ? "think" : sendFailed || (t?.phase === "Failed" && !t.stopped) ? "sorry" : choices.length || waits.length ? "ask" : t?.answer?.receipt?.outcome === "worked" ? "happy" : draft ? "listen" : task ? "neutral" : "hello";
   });
 
   /** Listens at once: the microphone of the line at the bottom of a phone. */
@@ -529,7 +531,8 @@
     {#if seen}<p class="tk-n"><Icon name="eye" size={13} /><span>{seen}</span></p>{/if}
     {#if before && !task && !pending}{@render before()}{/if}
     {#if deleted && !task && !pending}<div class="tk-a"><span class="tx">Our conversation is deleted, every word and file of it. What can I do for you now?</span></div>
-    {:else if first && !task && !pending && ask.brain}<div class="tk-a"><span class="tx">{first}</span></div>{/if}
+    {:else if !task && !pending && at === "dock" && !ask.brain && !about}<div class="tk-a"><NoAI /></div>
+    {:else if first && !task && !pending}<div class="tk-a"><span class="tx">{first}</span></div>{/if}
 
     {#if !task && pending}
       {@render q(pending)}
@@ -585,6 +588,12 @@
             {#if need && admin}<a class="b sm p" href="/ai">See what to do</a>{:else if admin && t.waits.reason === "limit"}<a class="b sm p" href="/ai">See the limit</a>{/if}
             {#if !closed}<button type="button" class="b sm" disabled={sending} onclick={() => send("Try again now")}>Try now</button><button type="button" class="b sm" disabled={stopping} onclick={stop}>{stopping ? "Stopping" : "Stop"}</button>{/if}
           </div>
+          {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
+        {:else if t.phase === "Pending" && !ask.brain}
+          <NoAI asked {stopping} onstop={closed ? undefined : stop} />
+          {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
+        {:else if t.phase === "Pending" && admin}
+          <Waking since={t.reply?.at ?? t.createdAt}><Trail trail={path!} since={work[0]?.start ?? t.reply?.at ?? t.createdAt} {stopping} onstop={closed ? undefined : stop} /></Waking>
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
         {:else if running(t)}
           <Trail trail={path!} since={work[0]?.start ?? t.reply?.at ?? t.createdAt} until={t.goesOnUntil} {stopping} onstop={closed ? undefined : stop} />
@@ -677,9 +686,6 @@
     {/if}
   </div>
 
-  {#if !ask.brain && !task && at !== "page"}
-    <div class="tk-off">{#if face || at === "dock"}<Mascot mood="neutral" size={28} />{/if}<p>{!ask.duty ? "I can help here as soon as I have an AI model to think with." : ask.duty === signedIn()?.username ? "Your own assistant does my work here. Ask it in its own window: it sees everything I would." : `The assistant of ${ask.duty} does my work here. To ask me on this page too, I need an AI of my own.`}</p><a class="b p" href={ask.duty && ask.duty === signedIn()?.username ? "/assistant" : "/ai"}>{!ask.duty ? "Give me one" : ask.duty === signedIn()?.username ? "Your assistant" : "Give me one"}</a></div>
-  {:else}
   {#if ideas.length || (lead && !task && !pending)}
     <div class="tk-sug" class:next={!!task} role="group" aria-label={task ? "What you may want next" : "What people often ask here"}>{#if lead && !task && !pending}{@render lead()}{/if}{#each ideas as s, i}<button type="button" style:--i={i} onclick={() => send(s)}>{s}</button>{/each}</div>
   {/if}
@@ -733,6 +739,5 @@
       {#if long}<Notice kind="note">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</Notice>{/if}
       {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="using voice input" />{:else if micFailed}<Notice kind="note">{micFailed}</Notice>{:else if micAway}<p class="tk-n" role="status">{micAway} {#if micOff}<button type="button" class="b" disabled={turning} onclick={voiceOn}>{turning ? "One moment …" : "Turn it on"}</button>{:else if admin}<a class="lk" href="/machines">See Machines ›</a>{/if}</p>{/if}
     </div>
-  {/if}
   {/if}
 </div>

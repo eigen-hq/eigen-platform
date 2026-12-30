@@ -1,7 +1,7 @@
 ---
 title: "Eine Person hinzufügen"
 summary: "Füge jemanden hinzu und schick eine Einladung. Die Person wählt damit ihr Passwort und öffnet die Apps ihrer Gruppen."
-english: fd4a3f4acdfc
+english: 7a03ebfd87ec
 ---
 
 Alle, die sich hier anmelden, haben ein Konto. Fängt jemand in deiner Firma an, lade die Person ein: Sie bekommt einen Link, wählt ihr eigenes Passwort und öffnet die Apps ihrer Gruppen. Arbeitet jemand nicht hier und braucht nur ein, zwei Apps, etwa die Steuerberatung oder ein Freelancer, dann lies Anleitung: Jemanden von außen einladen.
@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Für eine Einladung per Mail mu
 
 ## Eine Person einladen
 
-1. Öffne links in der Leiste Team, `https://console.{{domain}}/team`.
+1. Öffne links **Team und Zugriff**, `https://console.{{domain}}/team`.
 2. Klicke im Organigramm auf **Jemanden einladen**.
 3. Gib Namen, Mailadresse oder beides in das eine Feld ein, etwa „Jana Müller jana@example.com“. Der Ausweis füllt sich, alles Weitere wird daraus gelesen. Um etwas zu ändern, klicke auf die Zeile unter den Gruppen: **Name**, **Mailadresse** und **Anmeldename**. Der Anmeldename lässt sich später nicht mehr ändern.
 4. Tippe auf die Gruppen des Teams oder der Abteilung. Welche Apps die Person bekommt, steht auf dem Ausweis (Anleitung: Personen in Gruppen ordnen).

@@ -58,8 +58,12 @@ func (r *DeployReconciler) start(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		if err != nil {
 			return ctrl.Result{}, err
 		}
-		return r.fail(d, "The agent packages this source, and this cell has no model provider: an admin chooses one under AI. Then start the install again.")
+		// Nothing done so far is lost: it goes on from here (E-1870).
+		d.Status.AwaitsAI = true
+		r.to(d, d.Status.Stage, "An agent finds out how this runs, and it needs an AI for that. As soon as an admin connects one, this goes on by itself.")
+		return ctrl.Result{RequeueAfter: 20 * time.Second}, nil
 	}
+	d.Status.AwaitsAI = false
 	text, found := "", "the source of the scan below: rules found no "+manifestFile+", Compose file, Dockerfile or app the builder knows. Find how the app runs from its files, a published image its README or registry names for example, or answer why it cannot run"
 	if compose(d) {
 		var err error

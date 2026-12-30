@@ -25,7 +25,8 @@
 <style>
   .kinds {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* In pairs, and one below the other where a pair has no room, as beside a conversation. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(210px, 50% - 8px)), 1fr));
     gap: 8px;
   }
   .kinds label {

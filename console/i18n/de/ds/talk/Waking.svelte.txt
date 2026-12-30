@@ -1,0 +1,11 @@
+The AI is connected and starts now. In about a minute I answer.
+  Die KI ist verbunden und startet gerade. In etwa einer Minute antworte ich.
+
+${name} waits for free memory. ${own.room ?? own.waiting}
+  ${name} wartet auf freien Arbeitsspeicher. ${own.room ?? own.waiting}
+
+${name} downloads once. That takes some minutes, then I answer here. You need not wait.
+  ${name} wird einmal heruntergeladen. Das dauert einige Minuten, danach antworte ich hier. Du musst nicht warten.
+
+Choose another one
+  Andere KI wählen

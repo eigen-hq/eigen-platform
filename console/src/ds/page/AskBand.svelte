@@ -67,7 +67,7 @@
   {/each}
 {/snippet}
 
-{#if ask.can && here && (ask.brain || !ways.length)}
+{#if ask.can && here}
   <section class="dsec dask" class:open={!!task} class:lead={!!deeds}><Fence>
     <div class="da-h" class:vh={!!deeds && !task}><h2>{title}</h2>{#if sub}<small>{sub}</small>{/if}</div>
     {#if task && followed?.t}
