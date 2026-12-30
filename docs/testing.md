@@ -28,7 +28,7 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | An attacker is caught or gets nowhere | `test/detection.sh`; `test/edge.sh` asks the real ingress as a stranger; `TestOwnAppAttack` in `test/e2e`; what one person may do to another is a story | `make detection`, `make edge` | 30 s, 90 s |
 | The agents do good work | `test/evals`, with a real model: costs money, so only when asked | `make evals` | minutes |
 
-How a page looks in all its states is looked at, in `make console-mock`. No test of a flow runs on made-up data when a story can walk it for real.
+How a page or a command looks is looked at: `make look` takes the pictures, `make console-mock` is there to click through. No test of a flow runs on made-up data when a story can walk it for real.
 
 ## When what runs
 

@@ -22,6 +22,8 @@ secrets/
 .cell/
 # What make a11y found
 .a11y/
+# Pictures of make look
+.look/
 tmp/
 
 # Performance tests (make perf)

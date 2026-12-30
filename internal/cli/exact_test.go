@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"os"
@@ -186,6 +187,22 @@ func TestEscapes(t *testing.T) {
 			t.Errorf("%v: %q", args, out)
 		} else {
 			t.Logf("%v: %d %q %q", args, code, out, errs)
+		}
+	}
+}
+
+// On a narrow terminal the reasons are cut, never how something stands, and a bar becomes its number.
+func TestTableFits(t *testing.T) {
+	var o bytes.Buffer
+	a := &app{out: &o, pretty: true, color: true, width: 60}
+	a.table([]string{"CHANGE", "STATE", "WHY", "MEMORY"}, [][]cell{{txt("wiki-update-3f8a"), sty(care, "waits for a yes"), txt("A release that closes two holes"), a.bar(9, 10)}})
+	out := escapes.ReplaceAllString(o.String(), "")
+	if !strings.Contains(out, "waits for a yes") || !strings.Contains(out, "…") || !strings.Contains(out, "90%") || strings.ContainsAny(out, "\x1b━") {
+		t.Errorf("%q", out)
+	}
+	for _, l := range strings.Split(out, "\n") {
+		if width(l) > 60 {
+			t.Errorf("too wide: %q", l)
 		}
 	}
 }

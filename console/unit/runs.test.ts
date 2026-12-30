@@ -10,7 +10,7 @@ const read = (path: string) => readFileSync(root + path, "utf8");
 const steps = (path: string) => read(path).replace(/^\s*#.*\n/gm, "");
 
 /** What only a person starts, and why. */
-const byHand: Record<string, string> = { problems: "somebody sits at the problem (make problems)" };
+const byHand: Record<string, string> = { problems: "somebody sits at the problem (make problems)", look: "it takes pictures for whoever builds, and judges nothing (make look)" };
 
 // The image is built from the console's folder alone.
 const alone = !existsSync(root + "Makefile") && "only in the repo";

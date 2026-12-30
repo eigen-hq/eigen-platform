@@ -205,7 +205,8 @@ func (a *app) changesCmd() *cobra.Command {
 			}
 			var rows [][]cell
 			for _, x := range all {
-				rows = append(rows, []cell{txt(x.Name), a.phase(x.Phase), txt(x.title()), {said: safe(cmp.Or(x.Reason, x.Action)), raw: safe(x.Reason)}, txt(cmp.Or(x.Requester.Name, "")), a.when(x.CreatedAt)})
+				// The change is named after its app: on a screen that room goes to the reason.
+				rows = append(rows, []cell{txt(x.Name), a.phase(x.Phase), {raw: safe(x.title())}, {said: safe(cmp.Or(x.Reason, x.Action)), raw: safe(x.Reason)}, txt(cmp.Or(x.Requester.Name, "")), a.when(x.CreatedAt)})
 			}
 			a.table([]string{say("CHANGE"), say("STATE"), say("APP"), say("WHY"), say("BY"), say("WHEN")}, rows)
 			if more > 0 {
