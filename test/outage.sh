@@ -543,7 +543,7 @@ OWN
   within 15 "the app is not built" building
   sleep 15
   # What the scheduler does to it for an app that needs the room.
-  said=$(kc -n cell-build get pods -l app.kubernetes.io/name=cell-build-daemon -o jsonpath='{.items[0].metadata.name}')
+  said=$(kc -n cell-build get pods -l app.kubernetes.io/name=cell-build-daemon -o jsonpath='{.items[0].metadata.name}') || fail "the build ended before it could be stopped: $(kc get deploys.cell.internal "$d" -o jsonpath='{.status}')"
   echo '{"apiVersion":"policy/v1","kind":"Eviction","metadata":{"name":"'"$said"'","namespace":"cell-build"}}' |
     kc create --raw "/api/v1/namespaces/cell-build/pods/$said/eviction" -f - >/dev/null || fail "the build cannot be stopped"
   again() { [ "$(deploy_says cutOff)" = "$1" ] && building; }

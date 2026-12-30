@@ -45,6 +45,8 @@ Before a merge runs only what takes a few minutes. The rest runs by itself, afte
 | On a cell where people work, our own included | only what "Beside real people" below allows | | whoever deploys |
 | When it is about that | how well people solve their problems (`make problems`), how good the agents are (`make evals`), what the tests are worth (`make faults`) | | whoever asked |
 
+**Both systems.** `update-test`, `restore-test` and `first-test` run on Ubuntu 26.04, the other tests on real machines on 24.04, so each night a cell lives on both (E-1841).
+
 **What skips itself.** A test that needs something the computer does not have skips itself, and the run is green all the same. So whatever a Go test asks for (`STALWART_TEST_URL`) is set by the Makefile or a script in `test/`; `console/unit/runs.test.ts` fails where it is not. In `test/e2e` only the test cell shows these: `TestMachines` and `TestPlatformDatabaseFailover` (two machines), `TestMailboxes` and `TestOwnAssistant` (a public address, without which a cell has no mail server of its own), `TestAdaptedApp` (public certificates), `TestGuideAnswers`, `TestDeployCompose` and a part of `TestDeployPlacement` (an AI provider).
 
 ### Beside real people
