@@ -20,6 +20,8 @@ set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 fail_more() {
   person ask GET /v0/end || true
+  kc get restores.cell.internal -o custom-columns=NAME:.metadata.name,APP:.spec.app,PHASE:.status.phase,STEP:.status.step,SAYS:.status.message || true
+  kc get apps.cell.internal -o custom-columns=NAME:.metadata.name,PHASE:.status.phase,HELD:.status.pausedBy,SAYS:'.status.conditions[*].message' || true
   systemctl list-units --all --plain 'cell-*' 'k3s*' || true
   kc -n cell-system get configmap cell-end cell-move-in cell-format -o yaml || true
   kc -n cell-system get pods -l app.kubernetes.io/name=cell-end -o wide || true
@@ -58,9 +60,9 @@ app_new
 
 log "their assistant forgets everything, and is brought back from its backup"
 own_new
-told=$(backup_now "$own")
+kept_at=$(backup_now "$own")
 own_files "rm -r /opt/data/chats" || fail "the assistant could not forget"
-person ask POST "/v0/apps/$own/restore" "$(printf '{"backup":"%s","reason":"it forgot"}' "$told")" >/dev/null || fail "the assistant's backup could not be asked for"
+person ask POST "/v0/apps/$own/restore" "$(printf '{"backup":"%s","reason":"it forgot"}' "$kept_at")" >/dev/null || fail "the assistant's backup could not be asked for"
 within 15 "the assistant does not remember" holds_own
 
 log "a backup from now, for later"

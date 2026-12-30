@@ -299,7 +299,13 @@ YAML
   kc -n "app-$own" delete pod look --wait >/dev/null
 }
 # holds_own: the assistant knows what it was told, and nobody else can read it.
-holds_own() { [ "$(own_files "cat /opt/data/chats/$own_says.md && stat -c %a /opt/data/chats/$own_says.md")" = "$own_says"$'\n'600 ]; }
+# Its group may: a pod that mounts a volume gives its group each file on it.
+holds_own() {
+  local found
+  found=$(own_files "cat /opt/data/chats/$own_says.md && stat -c %a /opt/data/chats/$own_says.md")
+  echo "its files say: $found"
+  [[ $found == "$own_says"$'\n'6?0 ]]
+}
 
 # A power cut is every program of the cell killed at once and its mounts gone:
 # a machine that went off for real would take the test along.
