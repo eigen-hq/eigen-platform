@@ -43,6 +43,9 @@ export const faults = (a: App) => (a.phase === "NeedsAttention" || waitsForCert(
  * alone can also mean a failed change on an app that still runs. */
 export const isDown = (a: App) => a.phase === "NeedsAttention" && !isUp(a) && !waitsForCert(a);
 
+/** Runs, and still needs somebody: a change failed, or a part is missing. */
+export const stuck = (a: App) => a.phase === "NeedsAttention" && !isDown(a) && !waitsForCert(a);
+
 /** Runs, but a part of it is missing for long, such as its mail (E-1258). */
 const lacks = (a: App) => a.conditions.some((c) => c.type === "PartsReady" && c.status === "False");
 
@@ -102,11 +105,11 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
   }
   if (down.length === 1) return { lines: [downSaid(down[0]!, name(down)), fixFor(down[0]!) ? "A fix is waiting for your OK." : agents ? "Ops can find out why." : "Open it to see why."], mood: "you" };
   if (down.length > 1) return { lines: [`${down.length} apps are down.`, "Open them to see why."], mood: "you" };
-  const stuck = apps.filter((a) => a.phase === "NeedsAttention" && !waitsForCert(a));
-  if (stuck.length) {
-    const one = stuck.length === 1;
+  const hung = apps.filter((a) => a.phase === "NeedsAttention" && !waitsForCert(a));
+  if (hung.length) {
+    const one = hung.length === 1;
     return {
-      lines: [one ? `${name(stuck)} needs a look.` : `${stuck.length} apps need a look.`, fixFor(stuck[0]!) ? "A fix is waiting for your OK." : stuck.some(lacks) ? (one ? "A part of it is missing; it still runs." : "They still run.") : one ? "A change did not go through; it still runs." : "Changes did not go through; they still run."],
+      lines: [one ? `${name(hung)} needs a look.` : `${hung.length} apps need a look.`, fixFor(hung[0]!) ? "A fix is waiting for your OK." : hung.some(lacks) ? (one ? "A part of it is missing; it still runs." : "They still run.") : one ? "A change did not go through; it still runs." : "Changes did not go through; they still run."],
       mood: "you",
     };
   }

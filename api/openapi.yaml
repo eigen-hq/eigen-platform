@@ -18591,7 +18591,7 @@ components:
     Node:
       type: object
       additionalProperties: false
-      required: [name, role, ready, since, address, cpu, memory, disk, apps, calls, system, os, version, joined, arch]
+      required: [name, role, ready, since, address, cpu, memory, disk, apps, parts, calls, system, os, version, joined, arch]
       properties:
         name: {type: string}
         role: {type: string, enum: [server, agent], description: "server: runs the cell's control plane; agent: runs apps."}
@@ -18610,6 +18610,9 @@ components:
         diskShort: {type: boolean, description: "Somebody has to make room on its disk: 85 % of it is in use, or it is full within two weeks at its pace. The warning `disk/<machine>` of the health checks says the same; getStorage says what can go (E-1472)."}
         unmeasured: {type: boolean, description: "Ready for minutes, yet without the usage the other machines report: the collector on the machine sends nothing."}
         apps: {type: array, items: {type: string}, description: Apps with a pod on the machine.}
+        parts: {type: array, items: {type: string}, description: "Those of `apps` of which only a part runs on the machine, such as their database: the app itself runs on another one."}
+        assistants: {$ref: "#/components/schemas/OwnOnMachine", description: "People's own assistants on the machine; absent when there are none."}
+        ownApps: {$ref: "#/components/schemas/OwnOnMachine", description: "Apps people run for themselves on the machine; absent when there are none."}
         calls: {type: array, items: {type: string}, description: "Apps whose call server (needs.sfu, E-448) runs on the machine."}
         system: {type: boolean, description: The cell's own services run here.}
         os: {type: string}
@@ -18630,6 +18633,14 @@ components:
             stage: {type: string, enum: [moving, stopping]}
             data: {type: integer, x-unit: bytes, format: int64, description: Bytes the copies of volumes still on it hold.}
         planned: {$ref: "#/components/schemas/PlannedWork"}
+    OwnOnMachine:
+      type: object
+      additionalProperties: false
+      description: What people run for themselves on a machine, counted; whose it is stays out.
+      required: [count, memory]
+      properties:
+        count: {type: integer}
+        memory: {type: integer, x-unit: bytes, format: int64, description: Bytes they reserve.}
     PlannedWork:
       type: object
       additionalProperties: false

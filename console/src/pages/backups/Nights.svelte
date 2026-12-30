@@ -6,6 +6,7 @@
   import type { Snippet } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import type { Mark } from "../../lib/logos";
+  import { phone } from "../../ds/phone.svelte";
   import type { NightState } from "../../lib/nights";
   import { plural } from "../../lib/text";
   import DayMark from "../../ds/viz/DayMark.svelte";
@@ -27,32 +28,36 @@
     soon,
     title,
     said,
-    places,
+    places: all,
     trail,
     onadd,
     onapp,
   }: { nights: { at: number; state: NightState }[]; pick: number; /** The apps in the picked night's copy, and those that are not. */ kept: Kept[]; out: Kept[]; /** Those whose copy is still to come. */ soon: Kept[]; title: string; said: string; places: Spot[]; trail?: Snippet; /** For an admin: one more place. */ onadd?: () => void; /** For an admin: bring this app back. */ onapp?: (app: string) => void } = $props();
 
-  const DEEP = 7;
-  const day = (t: number) => new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  // On a phone the places are lines under the picture.
+  const small = $derived(phone.current);
+  const places = $derived(small ? [] : all);
+  const DEEP = $derived(small ? 5 : 7);
+  const day = (t: number) => new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: small ? undefined : "short" });
   const how = (s: NightState): How => (s === "miss" ? "miss" : "ok");
   let wide = $state(0), hot = $state("");
   const from = $derived(Math.max(0, pick - DEEP + 1));
   const lying = $derived(nights.slice(from, pick + 1));
   const apps = $derived([...kept, ...out, ...soon]);
-  const l = $derived(wide ? nightsAt({ apps: apps.length, tiers: lying.length, places: places.length, free: !!onadd, wide, tallest: Math.min(720, Math.max(520, wide * 0.42)) }) : undefined);
+  const l = $derived(wide ? nightsAt({ apps: apps.length, tiers: lying.length, places: places.length, free: !!onadd && !small, narrow: small, wide, tallest: Math.min(720, Math.max(520, wide * 0.42)) }) : undefined);
   // What a place holds: every night that was over when its last good copy began.
   const last = $derived(nights.slice(-DEEP));
   const held = (p: Spot): How[] => last.map((n) => (p.until !== undefined && n.at > p.until ? "miss" : how(n.state)));
-  const scene = $derived(l && { plan: l, nights: lying.map((n) => how(n.state)), keys: apps.map((a) => a.name), tints: [...kept.map((a) => groundOf(a.title, a.mark)), ...out.map(() => "out"), ...soon.map(() => "soon")], places: [...places.map(held), ...(onadd ? [undefined] : [])] });
+  const scene = $derived(l && { plan: l, nights: lying.map((n) => how(n.state)), keys: apps.map((a) => a.name), tints: [...kept.map((a) => groundOf(a.title, a.mark)), ...out.map(() => "out"), ...soon.map(() => "soon")], places: [...places.map(held), ...(onadd && !small ? [undefined] : [])] });
   const tops = $derived(l ? apps.map((a, i) => ({ key: a.name, size: l.tile, mark: a.mark, title: a.title, dim: i >= kept.length })) : []);
   const strands = $derived(l ? places.map((p, i): Strand => ({ id: p.key, d: sent(l, i), color: p.state === "failed" || p.state === "behind" ? "var(--warn)" : hue(i / Math.max(1, places.length - 1)), flow: p.state === "ok" ? 0.3 : p.state === "copying" ? 1 : 0, look: p.state === "failed" || p.state === "behind" ? "cut" : "lit" })) : []);
   const px = ([x, y]: [number, number]) => `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px`;
   const tag = $derived.by(() => {
-    const i = apps.findIndex((a) => a.name === hot);
+    // At rest the one that is missing says who it is.
+    const rest = !hot && out.length > 0, i = rest ? kept.length : apps.findIndex((a) => a.name === hot);
     if (!l || i < 0) return undefined;
     const p = l.apps[i]!;
-    return { at: px(on(l, p.x, (lying.length - 1) * l.step + l.thick + APP + l.tile * 0.7, p.z)), text: apps[i]!.title, off: i < kept.length ? "" : i < kept.length + out.length ? "not in this copy" : "is still to come" };
+    return { at: px(on(l, p.x, (lying.length - 1) * l.step + l.thick + (rest ? 0 : APP + l.tile * 0.7), p.z + (rest ? l.tile * 0.8 : 0))), text: rest && out.length > 1 ? `${apps[i]!.title} and ${out.length - 1} more` : apps[i]!.title, warn: rest, off: rest ? "" : i < kept.length ? "" : i < kept.length + out.length ? "not in this copy" : "is still to come" };
   });
 </script>
 
@@ -70,12 +75,12 @@
         <b>{p.title}</b><span><Icon name={p.state === "ok" ? "check" : p.state === "copying" ? "up" : "warn"} size={13} />{p.tag}</span>
       </button>
     {/each}
-    {#if onadd}
+    {#if onadd && !small}
       {@const at = l.places[places.length]!}
       <button type="button" class="plus" style={px(on(l, at.x, 0, at.z))} tabindex="-1" aria-hidden="true" onclick={onadd}><Icon name="plus" size={20} /></button>
       <button type="button" class="sp" style={px(on(l, at.x + l.plate / 2 - 4, 0, at.z + l.plate / 2))} onclick={onadd}><b>{places.length ? "Add a place" : "Choose a place"}</b></button>
     {/if}
-    {#if tag}<div class="tag" style={tag.at}><b>{tag.text}</b>{#if tag.off}<small>{tag.off}</small>{/if}</div>{/if}
+    {#if tag}<div class="tag" class:warn={tag.warn} style={tag.at}><b>{tag.text}</b>{#if tag.off}<small>{tag.off}</small>{/if}</div>{/if}
   {/if}
 </div>
 
@@ -113,6 +118,17 @@
   }
   .step button:disabled {
     opacity: 0.35;
+  }
+  @media (max-width: 720px) {
+    .step {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 -40px auto;
+    }
+    .step button {
+      width: 44px;
+      height: 44px;
+    }
   }
   .step .on {
     rotate: 180deg;
@@ -198,6 +214,12 @@
     white-space: nowrap;
     pointer-events: none;
     translate: -50% -100%;
+  }
+  /* Below its outline, where no app stands. */
+  .tag.warn {
+    translate: -50% 0;
+    background: var(--warn);
+    color: #000;
   }
   .tag b {
     font-weight: 600;

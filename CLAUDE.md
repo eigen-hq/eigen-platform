@@ -145,7 +145,8 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 | `docs/decisions.md` | Decisions (E-xx), assumptions (A-xx), open points (O-xx). Large: grep for the entry you need |
 | `docs/licenses.md` | Every building block's license, duties and outside calls (guardrail 12); update its row with every new or bumped block |
 | `docs/guide/` | The guide for the people who run a cell, by task; embedded in the release and answered from by the agents and people's assistants (E-406) |
-| `docs/agents.md`, `docs/installation.md` | Agents; installing a cell |
+| `docs/setup/` | Installing a cell, for customers and their AI: server, reverse DNS, domain, first day. With the guide it is the public site https://get.eigen-platform.com/docs/, built by `docs/site` (E-1850). A change to the installer, its questions or the first sign-in updates it, English and German |
+| `docs/agents.md`, `docs/installation.md` | Agents; every setting, port and special case of an installation |
 
 ## How we work
 

@@ -1,6 +1,6 @@
 # The guide
 
-The guide for the people who run a cell (E-406, E-412, E-427). Each `.md` file here except this one is a page. The release embeds them; the API fills in the cell's domain, serves them at `GET /v0/guide` for the console's Guide, its **How it works** help and the agents' Guide answers, and writes them into the context index, where the cell's agents and people's own assistants find them (`searchContext`). A change to what people do updates its page in the same commit (`CLAUDE.md`).
+The guide for the people who run a cell (E-406, E-412, E-427). Each `.md` file here except this one is a page. The release embeds them; the API fills in the cell's domain, serves them at `GET /v0/guide` for the console's Guide, its **How it works** help and the agents' Guide answers, and writes them into the context index, where the cell's agents and people's own assistants find them (`searchContext`). The public docs show the same pages (`docs/site`, E-1850), with `cell.example.com` for the domain until the reader types theirs. A change to what people do updates its page in the same commit (`CLAUDE.md`).
 
 ## Who reads it
 

@@ -27,6 +27,7 @@ import { ago, localTimes } from "../../../lib/time";
 import { goesBack, isVersion, cameAfter, versionOf } from "../../../lib/updates";
 import type { PageProps } from "../../page";
 import { sentenceEnd } from "../../../lib/text";
+import { runs } from "../../storage/machines";
 import { groupNames } from "../../../lib/groupname";
 import { settle } from "../../../lib/settle";
 import { toClipboard } from "../../../lib/clipboard";
@@ -444,7 +445,7 @@ export class AppPage {
   mine = $derived(!!this.app?.owner && this.app.owner === this.me);
   /** What the button of a change says: whoever may decide it is not asked again (E-692). */
   verb = $derived(this.admin || this.mine ? "Save" : "Propose");
-  machines = $derived(this.nodes.filter((n) => n.apps.includes(this.name)).map((n) => n.name).sort());
+  machines = $derived((this.nodes.some((n) => runs(n).includes(this.name)) ? this.nodes.filter((n) => runs(n).includes(this.name)) : this.nodes.filter((n) => n.apps.includes(this.name))).map((n) => n.name).sort());
   imageApp = $derived(!!obj(obj(this.spec.source).image).repository);
   wantsCalls = $derived(this.needs.sfu !== undefined);
   talks = $derived((Array.isArray(this.needs.models) && this.needs.models.length > 0) || this.needs.speech === true);

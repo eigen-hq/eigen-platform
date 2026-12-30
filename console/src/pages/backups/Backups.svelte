@@ -48,7 +48,6 @@
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import BackupNights from "../../ds/viz/BackupNights.svelte";
   import { phone } from "../../ds/phone.svelte";
     import BackupMonth from "../../ds/viz/BackupMonth.svelte";
   import RestoreTests from "../../ds/viz/RestoreTests.svelte";
@@ -358,13 +357,11 @@
       <div class="ch"><span class="ct"><Icon name="backup" /><h2>Copies</h2></span><button class="lk" onclick={() => (sheet = "all")}>Every backup and setting ›</button></div>
       {#if nights.length}
         <div class="ds-b"><b>{lines.title}</b></div>
-        {#if night && !phone.current}
+        {#if night}
           <Nights {nights} bind:pick={() => pick, (v) => (picked = v)} title="{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ', today' : ''}" said={told.said} kept={inCopy} out={told.out.map(tile)} soon={told.soon.map(tile)} places={spots} onadd={adds} onapp={admin ? (a) => ((picked = pick), bring(a, "app")) : undefined}>
             {#snippet trail()}{#if admin && inCopy.length}<button class="b" onclick={() => ((picked = pick), bring("", "app"))}><Icon name="undo" size={14} />Restore from this night</button>{/if}{/snippet}
           </Nights>
         {/if}
-        {#if phone.current}<BackupNights {nights} bind:pick={() => pick, (v) => (picked = v)} />{/if}
-        {#if night && phone.current}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{told.said}</span></div>{/if}
       {:else}<div class="ds-b"><b>{cop.statement}</b><span>{target && !target.configured ? "Each night shows here once the backups have a place." : d.backups.some(running) ? "The first backup is being made right now." : "The first backup comes as soon as an app runs."}</span></div>{/if}
       {#if !night || phone.current}<Places places={spots} onadd={adds} />{/if}
       {#if placeCheck?.state === "checking"}<p class="small pchk" role="status">Checking {placeCheck.target} before it holds a copy …</p>
@@ -470,21 +467,6 @@
   .tw :global(svg) {
     flex: none;
     margin-top: 1px;
-  }
-  .nsi {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 12px;
-    padding: 12px 16px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    font-size: var(--t-sm);
-    line-height: 1.35;
-    color: var(--mute);
-  }
-  .nsi b {
-    color: var(--ink);
   }
   .ends .lk {
     display: inline-flex;

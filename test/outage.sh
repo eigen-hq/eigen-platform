@@ -75,7 +75,7 @@ back() {
 # internet_away: pods reach only private networks, and the machine none of
 # the image registries. Packets are dropped, as on a dead line. The rest of
 # the machine keeps its own way out, which this test's log takes.
-registries="ghcr.io pkg-containers.githubusercontent.com docker.io registry-1.docker.io auth.docker.io production.cloudflare.docker.com quay.io cdn.quay.io registry.k8s.io gcr.io public.ecr.aws raw.githubusercontent.com"
+registries="ghcr.io pkg-containers.githubusercontent.com docker.io registry-1.docker.io auth.docker.io production.cloudflare.docker.com quay.io cdn.quay.io registry.k8s.io gcr.io mirror.gcr.io public.ecr.aws raw.githubusercontent.com"
 internet_away() {
   iptables -t mangle -N outage
   for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 224.0.0.0/4 100.64.0.0/10; do iptables -t mangle -A outage -d "$net" -j RETURN; done
@@ -520,7 +520,7 @@ build_stops() {
   local d said
   mkdir -p "$work/own"
   cat >"$work/own/Dockerfile" <<'OWN'
-FROM public.ecr.aws/docker/library/busybox:1.37
+FROM mirror.gcr.io/library/busybox:1.37
 RUN sleep 60
 RUN mkdir /www && echo hello >/www/index.html
 USER 1000
@@ -543,7 +543,7 @@ OWN
   within 15 "the app is not built" building
   sleep 15
   # What the scheduler does to it for an app that needs the room.
-  said=$(kc -n cell-build get pods -l app.kubernetes.io/name=cell-build-daemon -o jsonpath='{.items[0].metadata.name}')
+  said=$(kc -n cell-build get pods -l app.kubernetes.io/name=cell-build-daemon -o jsonpath='{.items[0].metadata.name}') || fail "the build ended before it could be stopped: $(kc get deploys.cell.internal "$d" -o jsonpath='{.status}')"
   echo '{"apiVersion":"policy/v1","kind":"Eviction","metadata":{"name":"'"$said"'","namespace":"cell-build"}}' |
     kc create --raw "/api/v1/namespaces/cell-build/pods/$said/eviction" -f - >/dev/null || fail "the build cannot be stopped"
   again() { [ "$(deploy_says cutOff)" = "$1" ] && building; }
@@ -563,7 +563,7 @@ own_app() {
   local d
   mkdir -p "$work/$1"
   cat >"$work/$1/Dockerfile" <<OWN
-FROM public.ecr.aws/docker/library/busybox:1.37
+FROM mirror.gcr.io/library/busybox:1.37
 RUN --mount=type=tmpfs,target=/t dd if=/dev/zero of=/t/$1 bs=1M count=$2 && sleep 60
 RUN mkdir /www && echo hello >/www/index.html
 USER 1000

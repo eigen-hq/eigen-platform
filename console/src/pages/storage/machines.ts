@@ -53,9 +53,12 @@ export function head(nodes: Node[], cap: S["Capacity"] | undefined, found: (n: N
   return { title: one ? "The machine runs calmly." : `All ${nodes.length} machines run calmly.`, sub: `${busy(shares) || "Ready"}.`, dot: "", acting: false };
 }
 
+/** The apps that run on a machine themselves, without those that only have a part there. */
+export const runs = (n: Node) => n.apps.filter((a) => !n.parts.includes(a));
+
 /** What happens if a machine fails, in one sentence from the platform's facts. */
 export function ifFails(n: Node, nodes: Node[], apps: App[], cap?: S["Capacity"]): string {
-  if (n.role === "server") return nodes.length === 1 ? "It is the whole cell: if it is lost, a new one restores every app from the backups." : "It runs the cell itself: while it is away, apps keep running but nothing new starts.";
+  if (n.role === "server") return nodes.length === 1 ? "It is the whole cell: if it is lost, a new one restores every app from the backups." : "Nobody can open an app while it is away: the way in, the sign-in and the console run on it.";
   if (!n.ready) return n.gone ? "Declared gone: its apps run on the other machines." : "While it is away, its apps start on the other machines, unless their data is only there.";
   const title = (a: string) => apps.find((x) => x.name === a)?.title || a;
   if (cap?.spare?.machine === n.name) return `If it fails, ${cap.spare.apps.length ? cap.spare.apps.map(title).join(", ") : "its apps"} would not fit on the others: ${big(cap.spare.short)} of memory short.`;
@@ -68,12 +71,12 @@ export function ifFails(n: Node, nodes: Node[], apps: App[], cap?: S["Capacity"]
 export const siteOf = (a: App) => (obj(obj(a.spec).placement).site as string | undefined) || "";
 
 /** What becomes of the apps when a machine fails, in groups a person can see. */
-export type Fate = { key: "stay" | "move" | "wait" | "backup" | "none"; label: string; apps: string[] };
+export type Fate = { key: "stay" | "move" | "wait" | "part" | "backup" | "none"; label: string; apps: string[] };
 export function fates(n: Node, nodes: Node[], apps: App[], cap?: S["Capacity"]): Fate[] {
   const elsewhere = [...new Set(nodes.filter((o) => o.name !== n.name && o.ready).flatMap((o) => o.apps))].filter((a) => !n.apps.includes(a));
   const groups: Fate[] = [];
   if (nodes.length === 1) groups.push({ key: "backup", label: "Come back from the backups, on a new machine", apps: n.apps });
-  else if (n.role === "server") groups.push({ key: "wait", label: "Wait until it is back", apps: n.apps }, { key: "stay", label: "Keep running", apps: elsewhere });
+  else if (n.role === "server") groups.push({ key: "wait", label: "Wait until it is back", apps: runs(n) }, { key: "part", label: "Stop too, a part of them runs here", apps: n.apps.filter((a) => n.parts.includes(a)) }, { key: "stay", label: "Keep running, but nobody can open them", apps: elsewhere });
   else {
     const none = cap?.spare?.machine === n.name ? cap.spare.apps : [];
     const alone = apps.filter((a) => a.data?.machines?.length === 1 && a.data.machines[0] === n.name && !none.includes(a.name)).map((a) => a.name);

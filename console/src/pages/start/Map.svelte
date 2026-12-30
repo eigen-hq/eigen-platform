@@ -7,14 +7,14 @@
   import { parts } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
   import { amount, cellMap } from "../../lib/cellmap";
-  import { appBadge } from "../../lib/home";
+  import { appBadge, stuck } from "../../lib/home";
   import { logoKeys, mark } from "../../lib/logos";
   import { Word } from "../../lib/soul";
   import { sizeOf } from "../../lib/room";
   import { machineName, plural } from "../../lib/text";
   import { upToDate } from "../../lib/visit.svelte";
   import { ask } from "../../shell/ask.svelte";
-  import AppIcon from "../../ds/AppIcon.svelte";
+  import AppIcon, { STATE_LABEL } from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -26,7 +26,7 @@
   import { holds } from "@cell/ui/holds";
   import Waiting from "../../ds/page/Waiting.svelte";
     import LivingCell, { type CellPerson } from "../../ds/viz/LivingCell.svelte";
-  import { fates, ifFails } from "../storage/machines";
+  import { fates, ifFails, runs } from "../storage/machines";
   import type { PageProps } from "../page";
   import Land from "./Land.svelte";
 
@@ -85,15 +85,25 @@
     const a = byName.get(app);
     return a ? appBadge(a) : "";
   };
-  const title = (app: string) => byName.get(app)?.title || app;
+  const OWN: Record<string, { icon: IconName; title: string }> = { assistants: { icon: "robot", title: "Assistants" }, own: { icon: "user", title: "People's own apps" } };
+  /** People's assistants or own apps on one server, by their key. */
+  const ownAt = (k: string) => {
+    const [kind, at] = [k.slice(0, k.indexOf("/")), k.slice(k.indexOf("/") + 1)], n = nodes.find((x) => x.name === at), x = kind === "assistants" ? n?.assistants : kind === "own" ? n?.ownApps : undefined;
+    return x && { ...OWN[kind]!, ...x, kind };
+  };
+  const twice = $derived(new Set((m?.apps ?? []).map((a) => a.title).filter((t, i, all) => t && all.indexOf(t) !== i)));
+  /** Two apps with one title say their name too (E-1496). */
+  const title = (app: string) => (twice.has(byName.get(app)?.title ?? "") ? `${byName.get(app)!.title} (${app})` : byName.get(app)?.title || ownAt(app)?.title || app);
 
   // Where each app runs; one that does not run just now stands where its data lies.
   const servers = $derived.by(() => {
     const list: { key: string; name: string; short?: string; size: number; apps: string[]; dead?: boolean; note?: string }[] = nodes.length ? nodes.filter((n) => !n.gone).map((n) => ({ key: `server/${n.name}`, name: `Server ${machineName(n.name)}`, short: machineName(n.name), size: n.memory, apps: [], dead: !n.ready && !n.planned, note: !n.ready && !n.planned ? "does not answer" : sizeOf(n.memory) })) : [{ key: "server/", name: "Your cell", size: 1, apps: [] }];
     for (const a of m?.apps ?? []) {
-      const at = nodes.find((n) => n.apps.includes(a.name))?.name ?? a.app.data?.machines?.[0];
+      const at = (nodes.find((n) => runs(n).includes(a.name)) ?? nodes.find((n) => n.apps.includes(a.name)))?.name ?? a.app.data?.machines?.[0];
       (list.find((x) => x.key === `server/${at}`) ?? list[Math.max(0, nodes.findIndex((n) => n.role === "server"))] ?? list[0]!).apps.push(a.name);
     }
+    // What people run for themselves stands there in one: the memory is taken, whose it is stays out.
+    for (const n of nodes) for (const [kind, x] of [["assistants", n.assistants], ["own", n.ownApps]] as const) if (x) list.find((v) => v.key === `server/${n.name}`)?.apps.push(`${kind}/${n.name}`);
     return list;
   });
   const full = $derived.by((): Record<string, number> => {
@@ -119,9 +129,9 @@
     if (!m) return null;
     const v = nodes.find((n) => sel === `server/${n.name}`);
     if (v) {
-      const here = servers.find((x) => x.key === sel)!.apps, dead = !v.ready && !v.planned;
-      const fell = fates({ ...v, apps: here }, nodes, m.apps.map((a) => a.app), cap).filter((g) => g.key !== "stay");
-      return { title: `Server ${machineName(v.name)}`, icon: "server", sub: [plural(here.length, "app"), v.memoryUsed ? `${sizeOf(v.memoryUsed)} of ${sizeOf(v.memory)} of memory` : `${sizeOf(v.memory)} of memory`].join(", "), ends: [], fell: dead ? [] : fell, end: dead || fell.length ? "" : ifFails(v, nodes, m.apps.map((a) => a.app), cap) };
+      const here = servers.find((x) => x.key === sel)!.apps.filter((a) => byName.has(a)), dead = !v.ready && !v.planned;
+      const fell = fates({ ...v, apps: [...new Set([...here, ...v.parts.filter((a) => byName.has(a))])] }, nodes, m.apps.map((a) => a.app), cap).filter((g) => g.key !== "stay");
+      return { title: `Server ${machineName(v.name)}`, icon: "server", sub: [plural(here.length, "app"), v.memoryUsed ? `${sizeOf(v.memoryUsed)} of ${sizeOf(v.memory)} of memory` : `${sizeOf(v.memory)} of memory`].join(", "), ends: [], fell: dead ? [] : fell, end: dead || (fell.length && v.role !== "server") ? "" : ifFails(v, nodes, m.apps.map((a) => a.app), cap) };
     }
     const a = m.apps.find((x) => x.name === sel);
     if (a)
@@ -135,9 +145,12 @@
           ...m.links
             .filter((l) => l.from === a.name || l.to === a.name)
             .map((l): End => ({ app: l.from === a.name ? l.to : l.from, text: l.from === a.name ? `${first(VIA[l.via])} ${title(l.to)}` : `${title(l.from)} ${VIA[l.via]} it`, amount: l.used && amount(l.used) })),
+          ...nodes.filter((n) => n.parts.includes(a.name)).map((n): End => ({ icon: "server", text: `A part of it runs on Server ${machineName(n.name)}` })),
           ...a.out.map((k): End => ({ icon: ICON[k], text: m.world.find((w) => w.key === k)?.title ?? k })),
         ],
       };
+    const o = ownAt(sel);
+    if (o) return { title: o.title, icon: o.icon, sub: `${o.count} on this server, ${sizeOf(o.memory)} of memory`, ends: [] };
     const s = m.services.find((x) => x.key === sel);
     if (s) return { title: s.title, icon: ICON[s.key], sub: s.users.length ? s.metric : "No app uses it yet", ends: s.users.map((u) => ({ app: u, text: title(u), amount: ran(u, s.key) })) };
     const w = m.world.find((x) => x.key === sel);
@@ -162,13 +175,24 @@
     ];
     return all.sort((x, y) => y.u.count - x.u.count).slice(0, 3).map(({ from, u, to }) => ({ from, to: { ...to, amount: amount(u) } }));
   });
+  /** What the list says under a name: only where something is with the app. */
+  const noteOf = (app: string): { is: string; warn: boolean } | undefined => {
+    const s = stateOf(app), a = m?.apps.find((x) => x.name === app);
+    if (s) return { is: STATE_LABEL[s], warn: s === "need" || s === "work" };
+    if (hung.some((x) => x.name === app)) return { is: "needs a look", warn: true };
+    if (a?.web && !a.signIn) return { is: "without sign-in", warn: true };
+    return a && twice.has(a.title) ? { is: a.name, warn: false } : undefined;
+  };
   // Where each part of the map is run.
   const PLACE: Record<string, [string, string]> = {
     login: ["/access", "Access"], db: ["/databases", "Databases"], files: ["/storage", "Storage"], mail: ["/mail", "Mail"], ai: ["/ai", "AI"], know: ["/knowledge", "Knowledge"], tools: ["/agents", "Agents"],
     net: ["/in-and-out", "Network"], lan: ["/in-and-out", "Network"], prov: ["/ai", "AI"], mx: ["/mail", "Mail"], bk: ["/backups", "Backups"],
   };
-  const place = (k: string): [string, string] | undefined => PLACE[k] ?? (k.startsWith("server/") && k !== "server/" ? [`/machines/${k.slice(7)}`, machineName(k.slice(7))] : undefined) ?? (byName.has(k) ? [`/apps/${encodeURIComponent(k)}`, title(k)] : undefined);
+  const place = (k: string): [string, string] | undefined => PLACE[k] ?? (k.startsWith("assistants/") ? PLACE.ai : k.startsWith("own/") ? ["/apps", "Apps"] : undefined) ?? (k.startsWith("server/") && k !== "server/" ? [`/machines/${k.slice(7)}`, machineName(k.slice(7))] : undefined) ?? (byName.has(k) ? [`/apps/${encodeURIComponent(k)}`, title(k)] : undefined);
   const down = $derived(m ? m.apps.filter((a) => stateOf(a.name) === "need") : []);
+  /** They run, and still need somebody. */
+  const hung = $derived(m ? m.apps.filter((a) => stuck(a.app)) : []);
+  const looks = $derived([...down, ...hung]);
   const bare = $derived(m ? m.apps.filter((a) => a.web && !a.signIn) : []);
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
     const o = bare[0];
@@ -187,9 +211,9 @@
     if (!m) return { title: "", sub: "", dot: "" as const };
     const n = m.apps.length, open = m.gate.open;
     return {
-      title: !n ? "No app runs yet." : down.length === 1 ? `${down[0]!.title} needs a look.` : down.length ? `${Word(down.length)} apps need a look.` : "Everything is connected.",
+      title: !n ? "No app runs yet." : looks.length === 1 ? `${looks[0]!.title} needs a look.` : looks.length ? `${Word(looks.length)} apps need a look.` : "Everything is connected.",
       sub: n ? [`${plural(n, "app")}, one sign-in.`, open && `${plural(open, "app")} ${open === 1 ? "opens" : "open"} without the sign-in.`].filter(Boolean).join(" ") : "This is your cell. It is ready for you.",
-      dot: down.length ? ("bad" as const) : open ? ("warn" as const) : ("" as const),
+      dot: down.length ? ("bad" as const) : open || hung.length ? ("warn" as const) : ("" as const),
     };
   });
 </script>
@@ -214,7 +238,7 @@
       <a class="lk jobs" href="/jobs">What your apps do ›</a>
     </div>
     <div class="mapwrap" {@attach holds("map", whole)}>
-{#if whole}<Land {m} {servers} {full} {sel} flow={mode === "flow"} icons={ICON} {markOf} {stateOf} onpick={(k) => (sel = k)} onopen={(k) => place(k) && onnavigate(place(k)![0])} />{:else}<div class="room"></div>{/if}
+{#if whole}<Land {m} {servers} {full} {sel} {ownAt} hung={hung.map((a) => a.name)} flow={mode === "flow"} icons={ICON} {markOf} {stateOf} onpick={(k) => (sel = k)} onopen={(k) => place(k) && onnavigate(place(k)![0])} />{:else}<div class="room"></div>{/if}
       <div class="say" aria-live="polite">
         {#if info}
           <div class="info">
@@ -228,7 +252,7 @@
               </div>
             {/if}
             <div class="ia">
-              {#if place(sel)}<a class="b p" href={place(sel)![0]}>Open {place(sel)![1]}</a>{/if}
+              {#if place(sel)}<a class="b p" href={place(sel)![0]}>{#if place(sel)![0] === "/ai"}Open AI{:else}Open {place(sel)![1]}{/if}</a>{/if}
               {#if ask.can}<button type="button" class="b" onclick={() => ask.open(`What breaks if ${info.title} is gone, and what does it depend on?`, "Map")}>Ask about it</button>{/if}
               <button type="button" class="b" onclick={() => (sel = "")}>Show all</button>
             </div>
@@ -243,8 +267,8 @@
           <div class="all">
             {#each servers as v (v.key)}
               <section>
-                <button type="button" class="nm" onclick={() => (sel = v.key)}><b>{v.name}</b><small>{v.dead ? "does not answer" : v.apps.length ? plural(v.apps.length, "app") : "no app yet"}</small></button>
-                {#if v.apps.length}<div class="nl">{#each v.apps as a (a)}<button type="button" onclick={() => (sel = a)}><AppIcon title={title(a)} mark={markOf(a)} state={stateOf(a)} size={26} /><span>{title(a)}</span></button>{/each}</div>{/if}
+                <button type="button" class="nm" onclick={() => (sel = v.key)}><b>{v.name}</b><small>{v.dead ? "does not answer" : v.apps.some((a) => byName.has(a)) ? plural(v.apps.filter((a) => byName.has(a)).length, "app") : "no app yet"}</small></button>
+                {#if v.apps.length}<div class="nl">{#each v.apps as a (a)}{@const o = ownAt(a)}<button type="button" onclick={() => (sel = a)}>{#if o}<i class="mt neu"><Icon name={o.icon} size={15} /></i><span>{o.count} {o.title}</span>{:else}<AppIcon title={title(a)} mark={markOf(a)} size={26} /><span>{byName.get(a)?.title || title(a)}{#if noteOf(a)}<small class:warn={noteOf(a)!.warn}>{noteOf(a)!.is}</small>{/if}</span>{/if}</button>{/each}</div>{/if}
               </section>
             {/each}
             <section>
@@ -404,6 +428,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .nl small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--t-cap);
+    line-height: 1.25;
+    color: var(--mute);
+  }
+  .nl small.warn {
+    color: var(--warn-ink);
   }
   .nl .mt {
     flex: none;

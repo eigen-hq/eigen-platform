@@ -1,135 +1,20 @@
-# Install a cell
+# Installation in detail
 
-This guide sets up a cell on your own server. Afterwards you can reach the console at `https://console.<your domain>` and install apps.
+To install Eigen yourself, follow [Run Eigen on your own server](setup/overview.md). This page is for what goes beyond it: installing [without a person](#install-without-a-person), running it [as a host](#let-a-cell-book-machines), and every [port](#ports) and [setting](#settings).
 
-Duration: about 15 minutes, of which the installation itself takes about 5.
+## What the installation does with the machine
 
-## Overview
+It checks memory, disk and system before it starts and says in plain words what is missing. The command needs 8 GB of memory and 40 GB of disk, a machine that joins later 2 GB and 15 GB. Ubuntu 24.04 and 26.04 are tested; Ubuntu 22.04 and Debian 12 or 13 should work and get a warning.
 
-1. [Check the requirements](#requirements)
-2. [Prepare the server](#1-prepare-the-server)
-3. [Install the cell](#2-install-the-cell)
-4. [Sign in](#3-sign-in)
-5. [Set up backups](#4-set-up-backups)
+**More than one machine.** Create a private network at your provider and attach the first machine to it **before** you install. The installation finds it by itself.
 
-A program that sets up cells for others needs no person at all: [Install without a person](#install-without-a-person).
-
-Afterwards, the [guide](guide/README.md) takes over: it is for the people who run the cell, by task (your own assistant, people, apps, backups, machines, mail, models, agents), and the cell's agents and assistants answer from it with the cell's own addresses. Devices in the mesh: [below](#connect-devices).
-
-## Requirements
-
-| | Required |
-|---|---|
-| Server | Freshly installed, with root access over SSH |
-| Operating system | Ubuntu 24.04 LTS (recommended) |
-| Processor | x86_64, 4 cores (at least 2) |
-| Memory | 16 GB (at least 8). On 8 GB the platform takes most of it: little room stays for apps, and the malware scan, voice input and reading aloud wait until a second machine brings room. The cell decides that by itself; there is nothing to set |
-| Disk | 80 GB (at least 40) |
-| Domain | A domain or subdomain for which you can set DNS records, for example `cell.example.com` |
-| Backup target | An S3 bucket outside the server, for example Hetzner Object Storage. You set it up in the console after the installation. |
+**Memory.** On 8 GB the platform takes most of it: the malware scan, voice input and reading aloud wait until a second machine brings room. The cell decides that by itself.
 
 **IPv6.** Every cell runs IPv6 from its installation on, also on a server that has no IPv6 address yet. Once a machine gets one, from the provider or the office router, the cell uses it without a new installation: within minutes apps reach the devices in your network at their IPv6 addresses and the internet over IPv6, and with the next update (the same command, see Updates) the cell answers on the server's IPv6 address from outside. The machines still talk to each other over IPv4, so their network needs nothing more. IPv6 must only be switched on in the server's system, which it is by default; the installation says what to change if it is not. `CELL_IPV6=0` installs a cell with IPv4 only, for good.
 
-The installation and the join command check the memory, the free disk and the system before they start and say in plain words what is missing. A joining machine needs at least 2 GB of memory and 15 GB of free disk. A system other than Ubuntu 24.04 or 26.04 gets a warning.
-
 **The sandbox.** Every machine gets gVisor, the sandbox that people's own apps and all image builds run in ([personal apps](guide/personal-apps.md)). The installation downloads it, checks it against its checksum and tries it on the machine; an update brings it to machines already in the cell, without restarting what runs. It needs no setting and no virtual machines. If it does not run on a machine, the installation stops and says so.
 
-> **Other systems:** Ubuntu 22.04 LTS and Debian 12 or 13 should also work, but are not tested yet. Older versions no longer receive security updates and are not supported.
-
-## 1. Prepare the server
-
-The examples show the Hetzner Cloud Console; with other providers the settings have similar names.
-
-1. **Create a server** with Ubuntu 24.04.
-
-   Do you plan to use more than one machine? Create a private network under *Networks* and attach the server to it **before** you install. The installation detects the network by itself.
-
-2. **Create a firewall** (*Firewalls*, *Create Firewall*) and assign it to the server:
-
-   | Direction | Protocol | Port | Source |
-   |---|---|---|---|
-   | Inbound | TCP | 80 | Anywhere |
-   | Inbound | TCP | 443 | Anywhere |
-   | Inbound | UDP | 3478 | Anywhere |
-   | Inbound | TCP | 3478 | Anywhere |
-   | Inbound | UDP | 49152-49407 | Anywhere |
-   | Inbound | UDP | 41478 | Anywhere |
-   | Inbound | TCP | 22 | Only your own IP address |
-
-   Anywhere means any IPv4 and any IPv6 address. Do not add outbound rules: then outbound traffic is allowed, which the cell needs.
-
-   Do you want [mailboxes](guide/mail.md) on your domain? Then also open inbound TCP 25, 465 and 993 from anywhere. You can add them later.
-
-3. **The DNS record.** The installation shows it and waits until it is there, so you can leave this until then. To set it now, at your domain provider:
-
-   | Name | Type | Value |
-   |---|---|---|
-   | `*.cell.example.com` | A | Public IPv4 address of the server |
-   | `*.cell.example.com` | AAAA | Public IPv6 address of the server, if it has one |
-
-   The A record is enough: all services of the cell live under this domain, for example `console.cell.example.com`. The AAAA record lets devices on IPv6 reach the cell directly; the installation names the address. A wrong AAAA record stops the certificates, as Let's Encrypt checks over IPv6 first.
-
-   A whole domain works too: with `example.com` and the record `*.example.com`, the console is `console.example.com` and mail addresses end in `@example.com`. The cell never serves `example.com` itself, so it and `www.example.com` stay free for a website elsewhere; a record for a single name wins over the wildcard.
-
-## 2. Install the cell
-
-Log in to the server over SSH and run:
-
-```bash
-curl -fsSL https://get.eigen-platform.com | bash
-```
-
-It asks one thing: the domain. Then it shows the DNS record to set, waits until it is there, for up to an hour, and goes on by itself. Behind a proxy or a router the record leads to that one's address: press Enter to go on. A terminal set to German gets all of it in German.
-
-```
-  Installing the cell  v0.8.0
-
-  Which domain should your cell have?
-  For example cell.example.com. To restore a lost cell, paste the code from
-  its emergency sheet.
-
-  > cell.example.com
-
-  Add this at your domain provider:
-
-    Type    Name                 Value
-    A       *.cell.example.com   203.0.113.10
-
-  ✓ Domain                                   1m 12s
-  ✓ Server                                   48s
-  ✓ Storage and databases                    31s
-  ✓ Security and sign-in                     40s
-  ✓ Apps and agents                          12s
-  ✓ Starting everything                      55s
-  ✓ Finishing up                             3s
-
-  ✓ Your cell is ready  4m 21s
-
-  Open this link and create your account:
-
-  https://console.cell.example.com/welcome#LPUnRrPeVC4cf7cAy7gBnUEc-0X8x5zY
-
-  It works for 7 days. Whoever opens it first runs the cell.
-```
-
-If it stops, run the same command again: it goes on where it stopped. Everything it does stands in `/var/log/cell-install.log`.
-
-### Bring a lost cell back
-
-Run the same command on a new server and paste the code from the emergency sheet where it asks for the domain. The domain, the place of the backups and the key come from the code; the installation stops if the lost cell still answers, waits up to an hour for the DNS record to point to the new server, and brings accounts, settings and apps back. Without a terminal, set `CELL_RECOVERY_CODE` to the code.
-
-## 3. Sign in
-
-1. Open the link from step 2, on this computer or on any other.
-2. Say who you are: your name and your mail address. The cell makes an account in your name, which runs the cell.
-3. Set up the second factor with an authenticator app on your phone, and choose your password. The sign-in page asks for both this first time.
-4. The console opens with the [setup](guide/start.md): say what your company does, and the cell sets up the apps that fit. Meanwhile it asks for the logins it needs from you (AI, backups, mail), and for your people.
-
-The link is like a key to the empty cell: give it to nobody else. It works until someone has signed in who runs the cell, so a closed tab or a wrong mail address is no harm: open it again. After that it opens nothing. If it ran out or got lost, run the installation again: it shows a new one.
-
-## 4. Set up backups
-
-The setup asks for the backup target. Without one, the cell backs up nothing. Set it up, and save the emergency sheet the console offers then: it holds the backup key, without which no backup comes back into a new cell ([Guide: How backups keep your data safe](guide/how-backups.md)). Do both before you put data into apps: [Guide: Backups and restore](guide/backups.md). From here on, the [guide](guide/README.md) covers running the cell: [system mail and mailboxes](guide/mail.md), [more machines](guide/machines.md), [people](guide/people.md), [models](guide/models.md).
+**A lost cell.** The same command on a new server brings it back: paste the code from the emergency sheet where it asks for the domain ([Restore a lost cell](guide/lost-cell.md)). Without a terminal, set `CELL_RECOVERY_CODE` to the code.
 
 ## Install without a person
 
@@ -139,8 +24,8 @@ For a program that sets up cells: one file with the settings and one command, on
 
 | | |
 |---|---|
-| Machine | As under [Requirements](#requirements): a fresh Ubuntu 24.04 LTS with 4 cores, 16 GB of memory (at least 8) and 80 GB of disk, a public IPv4 address of its own, root, and a way to leave one file on it and run one command at the first start (cloud-init, a first-boot script, or SSH once) |
-| Network | The inbound ports of the [firewall table](#1-prepare-the-server). Outbound everything, at least DNS, 80, 443 and the port of your mail server. The cell needs no outbound port 25 for this |
+| Machine | As under [Requirements](setup/server.md#pick-a-size): a fresh Ubuntu 24.04 LTS with 4 cores, 16 GB of memory (at least 8) and 80 GB of disk, a public IPv4 address of its own, root, and a way to leave one file on it and run one command at the first start (cloud-init, a first-boot script, or SSH once) |
+| Network | The inbound ports of the [firewall table](setup/server.md#open-the-ports). Outbound everything, at least DNS, 80, 443 and the port of your mail server. The cell needs no outbound port 25 for this |
 | Address | One of the two ways under [The address](#the-address) |
 | Mail server | Any SMTP server that takes mail for the cell, with TLS and a login: the invite goes out through it, later the warnings to the admins. Use port 587 or 465; many providers block 25 |
 | Backup target | Optional: an S3 bucket of this cell alone, and the backup key, which you make and keep. Without the key no backup comes back |
@@ -340,7 +225,7 @@ A cell with a host (`CELL_BOOKING_URL`) tells it every hour, and right after an 
 
 ### For whoever publishes releases
 
-Before the tag, `make malware-index` brings the list of malicious packages in the platform's image up to date (E-1228), so a new cell has little to catch up on. `make release VERSION=vX.Y.Z` signs and publishes the tag once its update test passed (workflow `update-test`), as a pre-release: only cells with `CELL_UPDATES=early` take it. The workflow `releases` asks the address in `RELEASE_VERDICT` right after that and every hour, `GET <address>/<version>`, and expects `{"verdict": "go", "why": "..."}`: `go` makes the release the latest, which every cell and every new installation takes, `stop` puts the one before back, `wait` and no answer change nothing. `URGENT="closes a hole in the sign-in" make release ...` lets the cells take it in their next window. Nothing else is done by hand; to give a release to everyone without that address, mark it as the latest on GitHub.
+Before the tag, `make malware-index` brings the list of malicious packages in the platform's image up to date (E-1228), so a new cell has little to catch up on. `make release VERSION=vX.Y.Z` signs and publishes the tag once its update test passed (workflow `update-test`), as a pre-release: only cells with `CELL_UPDATES=early` take it. The workflow `releases` asks the address in `RELEASE_VERDICT` right after that and every hour, `GET <address>/<version>`, and expects `{"verdict": "go", "why": "..."}`: `go` makes the release the latest, which every cell and every new installation takes, `stop` puts the one before back, `wait` and no answer change nothing. `URGENT="closes a hole in the sign-in" make release ...` lets the cells take it in their next window. Nothing else is done by hand; to give a release to everyone without that address, mark it as the latest on GitHub. The last look is the workflow `first-test` with `published`: it types the command from the website into an empty machine.
 
 ## Remove the cell
 
@@ -366,7 +251,7 @@ To leave with everything, take a complete export first ([Guide: Move the whole c
 
 ## Watch the cell from outside
 
-The uptime address for a check from outside is in [Guide: Start here](guide/README.md).
+The uptime address for a check from outside is in [Addresses](guide/addresses.md).
 
 ## If something goes wrong
 
