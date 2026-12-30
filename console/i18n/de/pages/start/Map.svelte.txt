@@ -16,8 +16,14 @@ how full they are
 Assistants
   Assistenten
 
+Assistant
+  Assistent
+
 People's own apps
   Persönliche Apps
+
+Own app
+  App einer Person
 
 Server ${machineName(n.name)}
   Server ${machineName(n.name)}

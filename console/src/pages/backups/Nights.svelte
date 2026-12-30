@@ -121,9 +121,7 @@
   }
   @media (max-width: 720px) {
     .step {
-      position: relative;
-      z-index: 1;
-      margin: 0 0 -40px auto;
+      margin-left: auto;
     }
     .step button {
       width: 44px;
