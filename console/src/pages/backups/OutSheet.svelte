@@ -15,35 +15,47 @@
   import { toClipboard } from "../../lib/clipboard";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
-  import Row from "../../ds/page/Row.svelte";
-  import Seg from "../../ds/page/Seg.svelte";
   import Step from "../../ds/page/Step.svelte";
   import Along from "./Along.svelte";
+  import NewServer from "./NewServer.svelte";
 
   type S = components["schemas"];
   type For = "move" | "leave";
-  let { apps = [], what = $bindable("move"), ontarget, onend }: { apps?: S["App"][]; what?: For; ontarget?: () => void; onend?: () => void } = $props();
+  let { apps = [], what = "move", ontarget, onend }: { apps?: S["App"][]; what?: For; ontarget?: () => void; onend?: () => void } = $props();
 
   let plan = $state<S["MoveOutPlan"] | null>(null);
   let failed = $state<unknown>(null);
   let writing = $state(false);
+  /** They move with an export, by hand: another address, or a host's way. */
+  let byHand = $state(false);
+  /** The cell was moving and no longer answers. */
+  let away = $state(false);
+  const moving = $derived(!!plan?.run?.at);
   async function load() {
     try {
-      const [p, x] = await Promise.all([api.GET("/v0/move-out", { params: { query: { for: what } } }), api.GET("/v0/exports")]);
+      const [p, x] = await Promise.all([api.GET("/v0/move-out", { params: { query: { for: what === "move" && byHand ? "export" : what } } }), api.GET("/v0/exports")]);
       plan = must(p);
+      away = false;
       writing = must(x).exports.some((e) => e.phase === "Pending" || e.phase === "Running");
       failed = null;
     } catch (e) {
-      failed = e;
+      // While it moves, no answer is what one expects towards the end.
+      if (moving && ["rest", "platform", "stops"].includes(plan?.run?.step ?? "")) away = true;
+      else failed = e;
     }
   }
+  // One step at a time: the first that is not done, or the one they opened.
+  let picked = $state("");
+  const open = $derived(picked || plan?.steps.find((s) => s.state !== "done")?.id);
   // A new plan each time the choice changes.
   $effect(() => {
     void what;
+    void byHand;
+    picked = "";
     load();
   });
   $effect(() => {
-    const t = setInterval(load, writing ? 3000 : 30000);
+    const t = setInterval(load, writing || moving ? 3000 : 30000);
     return () => clearInterval(t);
   });
 
@@ -83,28 +95,26 @@
   const shown = $derived(apps.filter(backedUp).map((a) => ({ title: a.title || a.name, mark: mark(logoKeys(a)) })));
 </script>
 
-<div class="seg"><Seg bind:value={what} options={[["move", "To a new server"], ["leave", "Leave for good"]]} label="Where the cell goes" /></div>
-
 {#if failed}<Failure error={failed} doing="working out the plan" onretry={load} />{/if}
 
-{#if plan}
+{#if plan?.for === "move"}
+  <NewServer {plan} {away} apps={shown} {ontarget} onplan={(p) => (plan = p)} onhand={() => (byHand = true)} />
+{:else if plan}
+  {#if byHand && what === "move"}<p class="sh-p"><button type="button" class="lk" onclick={() => (byHand = false)}>Keep the address and everyone's passwords instead</button></p>{/if}
   {@const t = plan.takes}
   <Along
     apps={shown}
     says={t.bytes ? big(t.bytes) : plural(t.apps, "app")}
     note={[plural(t.people, "person", "people"), t.mailboxes ? plural(t.mailboxes, "mailbox", "mailboxes") : ""].filter(Boolean).join(", ")}
     ready={!!t.export}
-    to={plan.for === "move" ? { icons: ["server"], label: "A new server" } : undefined}
+    to={plan.for === "export" ? { icons: ["server"], label: "A new server" } : undefined}
   />
 
-  <div class="two">
-    <section><h3 class="cap2">People notice</h3>{#each plan.notice as n, i (i)}<p><Icon name="team" size={14} />{n}</p>{/each}</section>
-    <section><h3 class="cap2">What can be lost</h3>{#each plan.risks as r, i (i)}<p><Icon name="warn" size={14} />{r}</p>{/each}</section>
-  </div>
+  {#if plan.notice[0]}<p class="lead">{plan.notice[0]}</p>{/if}
 
   <ol class="steps" aria-label="Steps">
     {#each plan.steps as s, i (s.id)}
-      <Step n={i + 1} title={s.title} note={s.says} state={s.state === "next" ? "now" : s.state} always>
+      <Step n={i + 1} title={s.title} note={s.says} state={s.state === "done" ? "done" : s.id === open ? "now" : "later"} always onopen={s.id === open ? undefined : () => (picked = s.id)}>
         <div class="who"><Icon name={icons[s.where] ?? "out"} size={13} />{s.where === "here" ? "This cell" : s.where === "dns" ? "Your DNS provider" : s.where === "new" ? "The new server" : s.where === "host" ? (plan.plan?.name ?? "Your host") : "Each machine"}{#if s.minutes}<span>· about {hours(s.minutes)}</span>{/if}</div>
         {#if s.id === "target" && ontarget}
           <div class="acts"><button class="b" class:p={s.state === "next"} onclick={ontarget}>Choose a place of your own</button></div>
@@ -132,53 +142,37 @@
     {/each}
   </ol>
 
-  {#if plan.left.length}
-    <details>
-      <summary class="prow">
-        <span class="mt neu"><Icon name="info" /></span>
-        <span class="nm">What does not move<small>{plural(plan.left.length, "thing")}, each with what to do</small></span>
-        <span class="tr"><span class="chev"><Icon name="caret" size={14} /></span></span>
-      </summary>
-      {#each plan.left as l, i (i)}<Row title={l.what} note={`${l.why[0]?.toUpperCase()}${l.why.slice(1)}. ${l.todo}.`} />{/each}
-    </details>
-  {/if}
+  <details class="care">
+    <summary>Details</summary>
+    <ul>{#each [...plan.notice.slice(1), ...plan.risks] as r, i (i)}<li>{r}</li>{/each}{#each plan.left as l, i (i)}<li>{l.what}: {l.todo}.</li>{/each}</ul>
+  </details>
 {/if}
 
 <style>
-  .seg {
-    display: flex;
-    justify-content: center;
-    margin-bottom: var(--s3);
+  .lead {
+    margin: 0 0 var(--s5);
+    text-align: center;
+    font-size: var(--t-sm);
+    color: var(--mute);
   }
-  .two {
+  .care {
+    margin-bottom: var(--s4);
+  }
+  .care summary {
+    width: fit-content;
+    margin-bottom: 8px;
+    font-size: var(--t-sm);
+    cursor: pointer;
+  }
+  .care ul {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
-    margin: var(--s4) 0 var(--s5);
-  }
-  .two section {
-    min-width: 0;
-    padding: var(--s4);
-    border-radius: var(--r-lg);
-    background: var(--bg-page);
-  }
-  .two p:last-child {
-    margin-bottom: 0;
-  }
-  .two h3 {
-    margin: 0 0 10px;
-  }
-  .two p {
-    display: grid;
-    grid-template-columns: 16px minmax(0, 1fr);
-    gap: 8px;
-    margin: 0 0 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
     font-size: var(--t-sm);
     line-height: 1.45;
     text-wrap: pretty;
-  }
-  .two :global(svg) {
-    margin-top: 3px;
     color: var(--mute);
   }
   .steps {
@@ -254,15 +248,5 @@
   }
   .tf {
     margin-top: var(--s3);
-  }
-  @container sec (max-width: 640px) {
-    .two {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  @media (max-width: 640px) {
-    .two {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 </style>

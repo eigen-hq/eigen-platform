@@ -5,6 +5,8 @@
 //	source pack <dir> <repo:tag>    a fetched checkout as a source artifact
 //	source pull <repo@digest> <dir> a source artifact into a directory
 //	source push <layout> <repo:tag> a built OCI layout as an image
+//	source keep <dir> <repo@digest>...  images of the registry as OCI layouts, each in a folder of its digest
+//	source put <dir> <repo@digest>...   such layouts back into the registry
 //	source image <ref> <file>       an image's layers as one file, to be read
 //	source packages <scan> <tag>    the package list the scanner made of it
 //	source list <dir> <tag> [path]  the package list the scanner made of a source
@@ -66,7 +68,7 @@ func Main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: source htpasswd|pack|pull|push|image|packages|list|malware|vulndb|vulnfetch|vulns|edit <args>")
+		return errors.New("usage: source htpasswd|pack|pull|push|keep|put|image|packages|list|malware|vulndb|vulnfetch|vulns|edit <args>")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
@@ -79,6 +81,10 @@ func run(args []string) error {
 		return pull(ctx, registry(), args[0], args[1])
 	case cmd == "push" && len(args) == 2:
 		return push(ctx, registry(), args[0], args[1])
+	case cmd == "keep" && len(args) >= 2:
+		return keep(ctx, registry(), args[0], args[1:])
+	case cmd == "put" && len(args) >= 2:
+		return putBack(ctx, registry(), args[0], args[1:])
 	case cmd == "image" && len(args) == 2:
 		return image(ctx, args[0], runtime.GOARCH, args[1])
 	case cmd == "packages" && len(args) == 2:

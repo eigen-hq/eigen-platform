@@ -210,10 +210,11 @@ func backupsLeft(people, settings bool) []cellv1.ExportLeft {
 		left = append(left, cellv1.ExportLeft{What: "People and groups", Why: install + "no accounts in it",
 			Todo: "Install this cell once more and name the backup target and the backup key right away: everyone then signs in as before. If the lost cell made an export into this target, you can bring that in instead. Otherwise add the people under Team: each app sees them as new, and an admin of the app gives them their old data"})
 	}
-	left = append(left, cellv1.ExportLeft{What: "The mailboxes", Why: "their nightly copy is not an app's backup",
-		Todo: "On a cell with its own mail server, restore a copy on the Mail page, under Mail backup"})
 	switch {
 	case !people:
+		// With the people the mailboxes come back by themselves (E-1861).
+		left = append(left, cellv1.ExportLeft{What: "The mailboxes", Why: "their nightly copy is not an app's backup",
+			Todo: "On a cell with its own mail server, restore a copy on the Mail page, under Mail backup"})
 		left = append(left, cellv1.ExportLeft{What: "The knowledge and the cell's settings", Why: "they come back with the people, or with an export",
 			Todo: "Share the knowledge again and set backups, updates and sign-in rules under their pages"})
 	case !settings:

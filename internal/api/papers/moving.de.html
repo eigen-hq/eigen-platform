@@ -1,0 +1,70 @@
+{{define "title"}}Umzug auf einen neuen Server{{if .Company}}: {{.Company}}{{end}}{{end}}
+{{define "words"}}
+  <h1>Euer Umzug auf einen neuen Server</h1>
+  <p class="lead">Alles ab dem Moment, in dem der alte Server anhält. Das dauert etwa eine Stunde, das meiste davon ist Warten.</p>
+
+  <div class="keep">
+    <h2>Bewahre diese Seite auf wie den Schlüssel zum Büro</h2>
+    <p>Speichere die Datei jetzt auf deinem eigenen Computer: Die Console ist während des Umzugs weg. Der Code darin öffnet alle eure Backups, jetzt und später. Schick ihn also niemandem. Leg die Seite nach dem Umzug in deinen Passwort-Manager: Sie ist euer Notfallblatt, bis du ein neues herunterlädst.</p>
+  </div>
+
+  <ol>
+    <li>
+      <h2>Starte den Umzug in der Console</h2>
+      <p>Öffne unter Backups „Server wechseln“ und drück auf „Umzug starten“. Mach hier weiter, sobald es dort steht oder die Console nicht mehr aufgeht.</p>
+    </li>
+    {{if .Entries}}<li>
+      <h2>Ändere eure DNS-Einträge</h2>
+      <p>Melde dich dort an, wo ihr eure Internetadresse verwaltet. Setz in jedem dieser Einträge die Adresse des neuen Servers ein, statt {{range $i, $a := .Olds}}{{if $i}} oder {{end}}<b>{{$a}}</b>{{end}}:</p>
+      <div class="table"><table>
+        <thead><tr><th>Typ</th><th>Name</th><th>Jetzt</th></tr></thead>
+        <tbody>{{range .Entries}}<tr><td>{{.Type}}</td><td>{{.Name}}</td><td>{{.Now}}</td></tr>{{end}}</tbody>
+      </table></div>
+      <p class="mute">Keine neue Adresse für einen Eintrag vom Typ AAAA? Lösche ihn.{{if .Named}} {{.Domain}} selbst zieht von allein um.{{end}}</p>
+    </li>
+    {{end}}<li>
+      <h2>Starte den neuen Server</h2>
+      <p>Öffne auf der Seite deines Anbieters die Konsole des neuen Servers, manchmal heißt sie auch Terminal. Kopiere diese Zeile hinein und drück Enter:</p>
+      <div class="copy"><code id="cmd" tabindex="0" role="group" aria-label="Die Zeile zum Kopieren">{{.Command}}</code><button type="button" data-copy="cmd">Zeile kopieren</button></div>
+      <p>Es fragt auf Englisch nach dem Code aus deinem Notfallblatt („Paste the code from your emergency sheet“). Das ist er:</p>
+      <div class="copy"><code id="code" tabindex="0" role="group" aria-label="Der Code zum Kopieren">{{.Code}}</code><button type="button" data-copy="code">Code kopieren</button></div>
+      <p>Der Rest läuft von selbst. Hält es an, steht dort, warum. Behebe das und gib dieselbe Zeile noch einmal ein: Es macht weiter, wo es war.</p>
+    </li>
+    <li>
+      <h2>Melde dich an wie immer</h2>
+      <p>Öffne <a href="https://{{.Console}}">{{.Console}}</a>. Alle behalten ihr Passwort und ihr Handy. Die Apps kommen eine nach der anderen; wie weit sie sind, steht unter Backups.</p>
+      <p>Lade dort danach ein neues Notfallblatt herunter.</p>
+    </li>
+    <li>
+      <h2>Lösche den alten Server</h2>
+      <p>Lass dir ein paar Tage Zeit. Solange es ihn gibt, kannst du zurück. Bist du sicher, gib das auf dem alten Server ein{{if .Address}} ({{.Address}}){{end}} und kündige ihn dann bei deinem Anbieter:</p>
+      <div class="copy"><code id="end" tabindex="0" role="group" aria-label="Die Zeile, die den alten Server löscht">sudo cell-remove --purge</code><button type="button" data-copy="end">Zeile kopieren</button></div>
+    </li>
+  </ol>
+
+  <details>
+    <summary>Falls du zurück auf den alten Server willst</summary>
+    <p>Dort ist noch alles so wie zu Beginn des Umzugs. Schalte den neuen Server aus, trag in den DNS-Einträgen wieder die alten Adressen ein und gib auf dem alten Server das ein:</p>
+    <div class="copy"><code id="back" tabindex="0" role="group" aria-label="Die Zeile, die den alten Server zurückholt">{{.Command}}</code><button type="button" data-copy="back">Zeile kopieren</button></div>
+    <p>Was ihr auf dem neuen Server gemacht habt, und Mail, die dort ankam, kommt nicht mit zurück.</p>
+  </details>
+  <details>
+    <summary>Falls du nicht weiterkommst</summary>
+    <p>Lässt sich in die Konsole des Servers nichts einfügen? Nimm stattdessen die auf deinem eigenen Computer: Öffne das Programm Terminal, schreib <code>ssh root@</code> und direkt dahinter die Adresse des Servers, drück Enter und gib das Passwort ein, das dir dein Anbieter geschickt hat.</p>
+    <p>Auch ein KI-Assistent kann dich führen, aber gib ihm nie den Code oder den Schlüssel der Backups.</p>
+  </details>
+  <details>
+    <summary>Für alle, die sich mit Servern auskennen</summary>
+    <dl>
+      <dt>Domain</dt><dd>{{.Domain}}</dd>
+      <dt>Ort der Backups</dt><dd>{{.Where}}</dd>
+      <dt>Ordner dort</dt><dd>{{.Folder}}</dd>
+      <dt>Schlüssel der Backups</dt><dd><code>{{.Key}}</code></dd>
+      {{range .Copies}}<dt>Weitere Kopie</dt><dd>{{.}}</dd>{{end}}
+    </dl>
+    <p class="mute">Der Code besteht aus Zeilen der Form KEY=VALUE, mit gzip gepackt und in URL-sicherem Base64, für die Frage des Installers oder seine Einstellung CELL_RECOVERY_CODE.</p>
+  </details>
+
+  <footer>Erstellt am {{.Made}}{{if .By}} von {{.By}}{{end}}.</footer>
+  <p id="said" role="status"></p>
+{{end}}

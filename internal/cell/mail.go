@@ -42,6 +42,14 @@ const OwnMail = "cell-mail-dns"
 // API writes it, the installer only its own keys.
 const OwnMailDomain = "mailDomain"
 
+// OwnMailKey is the Secret in SystemNamespace with the DKIM key the own mail
+// server signs with (key "key", PEM), OwnMailPublic the key of ConfigMap
+// OwnMail with its public half.
+const (
+	OwnMailKey    = "cell-mail-dkim"
+	OwnMailPublic = "dkim"
+)
+
 // OwnMailPaused is the key of ConfigMap OwnMail with the time (RFC 3339)
 // from which the server answers other servers "try again later" (E-630):
 // since the final export of a cell on the move. The API writes it.
@@ -161,6 +169,10 @@ const MailBackupKey = "cell-mail"
 // layout: backup-20261205T023000Z.
 const MailCopyName = "backup-20060102T150405Z"
 
+// NewestMailCopy stands for the newest copy the backup target holds, whatever
+// its name: a new cell takes the lost one's from it (E-1861).
+const NewestMailCopy = "newest"
+
 // MailCopyTime is when the copy of that name was written; false for a name
 // that is no copy's.
 func MailCopyTime(name string) (time.Time, bool) {
@@ -181,7 +193,17 @@ type MailBackup struct {
 	Read            time.Time
 	Part            int
 	Damage          string
+	// Back is how the mailboxes of a lost cell came back to this one
+	// (E-1861): the change that brought them, MailBackNone without any,
+	// empty while that is open.
+	Back string
 }
+
+// MailBackNone is MailBackup.Back of a cell that had no mailboxes to take.
+const MailBackNone = "none"
+
+// MailBackFailed is it once every try failed: the copies are still there.
+const MailBackFailed = "failed"
 
 // ReadMailBackup reads MailBackupStatus's data; a missing or garbled
 // time reads as none.
@@ -192,12 +214,12 @@ func ReadMailBackup(data map[string]string) MailBackup {
 	}
 	part, _ := strconv.Atoi(data["part"])
 	return MailBackup{At: at("at"), Tried: at("tried"), Done: at("done"), Copy: data["copy"], Error: data["error"],
-		Copies: strings.Fields(data["copies"]), Read: at("read"), Part: part, Damage: data["damage"]}
+		Copies: strings.Fields(data["copies"]), Read: at("read"), Part: part, Damage: data["damage"], Back: data["back"]}
 }
 
 // Data is the MailBackup as MailBackupStatus's data.
 func (b MailBackup) Data() map[string]string {
-	out := map[string]string{"copy": b.Copy, "error": b.Error, "copies": strings.Join(b.Copies, "\n"), "part": strconv.Itoa(b.Part), "damage": b.Damage}
+	out := map[string]string{"copy": b.Copy, "error": b.Error, "copies": strings.Join(b.Copies, "\n"), "part": strconv.Itoa(b.Part), "damage": b.Damage, "back": b.Back}
 	for k, t := range map[string]time.Time{"at": b.At, "tried": b.Tried, "done": b.Done, "read": b.Read} {
 		if !t.IsZero() {
 			out[k] = t.UTC().Format(time.RFC3339)

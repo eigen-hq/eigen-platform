@@ -336,6 +336,10 @@ remove_where() {
 # remove_sheet prints when the emergency sheet was last made, nothing when
 # nobody ever did.
 remove_sheet() { remove_kube get configmap backup-settings --ignore-not-found -o 'jsonpath={.data.sheetAt}' 2>/dev/null | cut -c1-10; }
+# remove_moved is the day this cell came here from another server, "" for one
+# that began here. Whoever wants to delete the old server is on the new one then.
+remove_moved() { remove_kube get configmap cell-move-in --ignore-not-found -o 'jsonpath={.data.asked}' 2>/dev/null | cut -c1-10; }
+
 # remove_key shows a person at the terminal what opens the backups: on their
 # screen alone, whatever takes this program's output.
 remove_key() {
@@ -636,6 +640,8 @@ remove_main() {
     server)
       if [ -n "$ask" ]; then
         printf '\n  This machine runs the cell%s. Removing it here ends the whole cell:\n  every app, the sign-in and the mail stop for everyone.\n' "$(remove_domain | sed 's/^/ /')"
+        a=$(remove_moved)
+        [ -z "$a" ] || printf '\n  This is the new server: the cell came here on %s. To delete the old one,\n  run this there.\n' "$a"
         [ -t 0 ] || { printf '\n  Not a terminal: say what should go, and --yes, for example\n  sudo cell-remove --keep-data --yes\n\n' >&2; return 2; }
         [ -n "$way" ] || way=$(remove_ask) || { printf '\n  Nothing removed.\n\n'; return 1; }
       fi
@@ -778,6 +784,6 @@ remove_main() {
 remove_script() {
   printf '#!/usr/bin/env bash\n# Takes the cell off this machine (E-615, E-1430), written by node.sh.\nset -uo pipefail\n'
   declare -f remove_processes remove_stop remove_paths remove_kept remove_found remove_lines remove_purgeable remove_mounts remove_orphan_mount remove_leftovers remove_role remove_files \
-    remove_settle remove_run remove_last remove_domain remove_kube remove_secret remove_note remove_where remove_sheet remove_key remove_noted remove_told remove_wipe remove_holds remove_answers remove_elsewhere remove_exports remove_backups remove_quiet remove_loud remove_resume remove_joined remove_ask remove_main
+    remove_settle remove_run remove_last remove_domain remove_kube remove_secret remove_note remove_where remove_sheet remove_moved remove_key remove_noted remove_told remove_wipe remove_holds remove_answers remove_elsewhere remove_exports remove_backups remove_quiet remove_loud remove_resume remove_joined remove_ask remove_main
   printf 'remove_main "$@"\n'
 }

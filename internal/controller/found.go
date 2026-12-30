@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"regexp"
 	"slices"
 	"strings"
@@ -24,7 +23,6 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/format"
-	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
 // A lost cell's backups (E-522). A new cell set up with the lost one's
@@ -142,9 +140,7 @@ func (f *BackupFinder) look(ctx context.Context, cm *corev1.ConfigMap, found cel
 	if t == nil {
 		return f.write(ctx, cm, cell.FoundBackups{Checked: f.now(), Apps: []cell.FoundApp{}, Error: "the cell has no backup target: set the one the lost cell used"})
 	}
-	st := &s3.Client{URL: gatewayURL, Region: gatewayRegion, KeyID: cell.FoundBackupsKeyID, Secret: t.appSecret(cell.FoundBackupsKeyID),
-		HTTP: &http.Client{Timeout: time.Minute}}
-	folders, err := st.Buckets(ctx)
+	folders, err := targetFolders(ctx, t)
 	if err != nil {
 		return f.write(ctx, cm, cell.FoundBackups{Checked: f.now(), Apps: found.Apps, Error: "the backup target could not be read: " + err.Error()})
 	}

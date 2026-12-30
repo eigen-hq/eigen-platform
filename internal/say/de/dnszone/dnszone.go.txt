@@ -34,9 +34,6 @@ Try again; if it fails again, ask the ops agent.
 {server} did not take the update
   {server} hat die Änderung nicht angenommen
 
-every address of the cell
-  alle Adressen der Plattform
-
 the app {name} at {name2}
   die App {name} unter {name2}
 

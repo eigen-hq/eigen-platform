@@ -359,20 +359,7 @@ func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller
 	out := backupBatchView{Batch: batch, Backups: []backupView{}, Skipped: []skippedView{}}
 	for _, n := range names {
 		a := byName[n]
-		why := ""
-		switch {
-		case !a.DeletionTimestamp.IsZero():
-			why = "it is being removed"
-		case a.Spec.OwnTrial():
-			why = "it is personal: the platform keeps no backups of it"
-		case a.Spec.CopyOf != nil:
-			why = "it is a copy of " + a.Spec.CopyOf.App + " and reads its backups"
-		case !a.HasData():
-			why = "it keeps no data"
-		case a.Spec.Paused:
-			why = "it is paused: the backup its pause took holds all of its data"
-		}
-		if why != "" {
+		if why := cell.NoBackup(a); why != "" {
 			out.Skipped = append(out.Skipped, skippedView{App: n, Reason: why})
 			continue
 		}

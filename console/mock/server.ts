@@ -25,7 +25,7 @@ import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
-import { endPlan, moves, outPlan } from "./moveout.ts";
+import { endPlan, moves, movePlan, outPlan, startMove, stopMove, tellMove } from "./moveout.ts";
 import { switchover } from "./switchover.ts";
 import { identity, soul } from "./soul.ts";
 import { ai, awayAI, brokeAI, paidAgain } from "./ai.ts";
@@ -1164,7 +1164,16 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   }
   if (method === "GET" && a === "move-out") {
     if (role !== "admin") throw new Refused(403, "admins only");
+    if ((query.get("for") ?? "move") === "move" && !process.env.MOCK_HOSTED) return movePlan(c, domain);
     return outPlan(c, domain, query.get("for") === "leave", !!process.env.MOCK_HOSTED);
+  }
+  if ((method === "POST" || method === "DELETE") && a === "move-out" && !b) {
+    if (role !== "admin") throw new Refused(403, "admins only");
+    return method === "POST" ? startMove(c, domain, me.username) : stopMove(c, domain);
+  }
+  if ((method === "POST" || method === "DELETE") && a === "move-out" && b === "announcement") {
+    if (role !== "admin") throw new Refused(403, "admins only");
+    return tellMove(c, domain, method === "POST" ? String((body as { at: string }).at) : undefined);
   }
   if (method === "POST" && a === "move-out" && b === "name") {
     if (role !== "admin") throw new Refused(403, "admins only");

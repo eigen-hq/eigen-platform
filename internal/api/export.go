@@ -1196,6 +1196,11 @@ func (s *Server) endExport(ctx context.Context, st *s3.Client, ex *cellv1.Export
 	})
 }
 
+// assistantsLeft is what does not go along of people's assistants, with an
+// export or a move from the backups (E-1669).
+var assistantsLeft = cellv1.ExportLeft{What: "The sign-ins of people's assistants", Why: "each works as its person, and what it signed in to, connected or installed on its computer stays here with that",
+	Todo: "On the new cell, each person signs it in again under Your assistant and connects their tools once more. It still knows every conversation and all it learned"}
+
 // exportLeft is what did not move, with what to do: worked out from the
 // cell, not a fixed list.
 func (s *Server) exportLeft(ctx context.Context) ([]cellv1.ExportLeft, error) {
@@ -1218,7 +1223,7 @@ func (s *Server) exportLeft(ctx context.Context) ([]cellv1.ExportLeft, error) {
 			assistants = true
 		case a.Spec.Owner != "":
 			personal = append(personal, a.Name+" ("+a.Spec.Owner+")")
-		case a.Spec.Source.Image != nil && strings.HasPrefix(a.Spec.Source.Image.Repository, cell.AppRegistry+"/"):
+		case builtHere(&a):
 			built = append(built, a.Name)
 		}
 		if cell.Exported(&a) {
@@ -1227,15 +1232,14 @@ func (s *Server) exportLeft(ctx context.Context) ([]cellv1.ExportLeft, error) {
 	}
 	if len(built) > 0 {
 		left = append(left, cellv1.ExportLeft{What: "The programs of " + strings.Join(built, ", "), Why: "they were built in this cell; their data and settings are in the export",
-			Todo: "On the new cell, deploy each again from its source under the same name before you bring the export in"})
+			Todo: "On the new cell, deploy each again from its source under the same name. Its data stays in the export"})
 	}
 	if len(personal) > 0 {
 		left = append(left, cellv1.ExportLeft{What: "Personal apps: " + strings.Join(personal, ", "), Why: "each belongs to its person, who tries it alone",
 			Todo: "Each person installs theirs again on the new cell"})
 	}
 	if assistants {
-		left = append(left, cellv1.ExportLeft{What: "The sign-ins of people's assistants", Why: "each works as its person, and what it signed in to, connected or installed on its computer stays here with that",
-			Todo: "On the new cell, each person signs it in again under Your assistant and connects their tools once more. It still knows every conversation and all it learned"})
+		left = append(left, assistantsLeft)
 	}
 	if o, err := s.ownMail(ctx); err != nil {
 		return nil, err

@@ -480,6 +480,13 @@ func (s *Server) movePlan(ctx context.Context, src *moveSource) (*movePreview, e
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err
 	}
+	programs, err := s.systemConfig(ctx, cell.ProgramsMap)
+	if err != nil {
+		return nil, err
+	}
+	if programs == nil {
+		programs = &corev1.ConfigMap{}
+	}
 	for _, e := range src.index.Apps {
 		a := moveApp{Name: e.Name, Title: cmp.Or(e.Title, e.Name), What: "bring", Bytes: e.Bytes + e.DatabaseBytes + e.BucketBytes,
 			Data: len(e.Volumes) > 0 || e.Database != "" || e.Bucket || src.backups[e.Name] != "", Keys: e.Keys, Backup: src.backups[e.Name]}
@@ -493,15 +500,62 @@ func (s *Server) movePlan(ctx context.Context, src *moveSource) (*movePreview, e
 			a.What, a.Why = "skip", "its part of the export failed: "+e.Message
 		case e.Seal != "" && src.seal == nil:
 			a.What, a.Sealed, a.Why = "skip", true, "it is locked, because it holds what "+m.Spec.Owner+" told their assistant: enter the backup key of the old cell, from its emergency sheet, and it comes along"
-		case m.Spec.Source.Image != nil && strings.HasPrefix(m.Spec.Source.Image.Repository, cell.AppRegistry+"/"):
+		case builtHere(m) && !src.fromBackups():
 			a.What, a.Why = "skip", "its program was built in the old cell: deploy it here again from its source; its data stays in the export"
-			if src.fromBackups() {
-				a.Why = "its program was built in the old cell: deploy it here again from its source under the same name, then restore its backup on its page"
+		case builtHere(m):
+			switch pr, looked := cell.ReadProgram(programs.Data, m); {
+			case looked && pr.Kept:
+			case !looked, !pr.Missing:
+				a.What, a.Why = "skip", "its program is still on its way from the backups: look again in a few minutes"
+			default:
+				a.What, a.Why = "skip", "its program was built in the old cell and is not in the backups: deploy it here again from its source under the same name, then restore its backup on its page"
+			}
+		}
+		if a.What == "bring" {
+			if a.What, a.Why, err = s.placeMoved(ctx, m.Spec.DeepCopy()); err != nil {
+				return nil, err
 			}
 		}
 		p.Apps = append(p.Apps, a)
 	}
 	return p, nil
+}
+
+// placeMoved lets an app that may run on no machine of this cell run on any:
+// where the old one stood and which of its machines were trusted is not so
+// here. It says so in why. An image that runs on none of them stays out.
+func (s *Server) placeMoved(ctx context.Context, spec *cellv1.AppSpec) (what, why string, err error) {
+	var nodes corev1.NodeList
+	if err := s.Kube.List(ctx, &nodes); err != nil || len(nodes.Items) == 0 {
+		return "bring", "", err // it waits for a machine, as every app does
+	}
+	was := spec.Placement
+	for _, p := range []cellv1.Placement{was, {Site: was.Site}, {Sensitive: was.Sensitive}, {}} {
+		spec.Placement = p
+		_, fit, err := cell.Places(ctx, s.Kube, spec)
+		if err != nil {
+			return "", "", err
+		}
+		if fit == 0 {
+			continue
+		}
+		var only []string
+		if p.Site != was.Site {
+			only = append(only, "in "+was.Site)
+		}
+		if p.Sensitive != was.Sensitive {
+			only = append(only, "you marked as trusted")
+		}
+		if len(only) == 0 {
+			return "bring", "", nil
+		}
+		return "bring", "it was kept on machines " + strings.Join(only, " and ") + ", and there is none here: it runs on this cell's machines until you choose again on its page", nil
+	}
+	var kinds []string
+	for _, a := range spec.Architectures {
+		kinds = append(kinds, string(a))
+	}
+	return "skip", "its program runs on " + strings.Join(kinds, " or ") + " processors only, and this server has another kind: install it again in a version for this one, then restore its backup on its page", nil
 }
 
 // moveInRequest names what a move brings in: an export's folder, or a lost
@@ -638,6 +692,15 @@ func (s *Server) moveView(ctx context.Context) (*moveView, error) {
 			app = &apps.Items[j]
 		}
 		progress(&v.Apps[at], cr, rs, app)
+	}
+	if v.Run != nil && folder == cell.MovedInBackups {
+		st, err := s.mailComesBack(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if st != nil {
+			v.Run.Steps = append(v.Run.Steps, *st)
+		}
 	}
 	if v.Run != nil {
 		users, err := s.Identity.ListUsers(ctx)
@@ -1243,6 +1306,9 @@ func (s *Server) bringApp(ctx context.Context, src *moveSource, name string, c *
 		return err
 	}
 	if err := s.Kube.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: spec}, client.DryRunAll); err != nil {
+		return err
+	}
+	if _, _, err := s.placeMoved(ctx, &spec); err != nil {
 		return err
 	}
 	raw, err := json.Marshal(spec)

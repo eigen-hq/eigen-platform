@@ -167,6 +167,21 @@ func TestMailServerSleepsUntilUsed(t *testing.T) {
 		t.Fatal(err)
 	}
 	pass("somebody asked for it", 0, 1, "")
+
+	// While the cell moves, its server stays as the move has it (E-1862).
+	move := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MoveOut}, Data: map[string]string{cell.MoveAt: now.Format(time.RFC3339), cell.MoveQuiet: now.Format(time.RFC3339)}}
+	if err := c.Create(ctx, move); err != nil {
+		t.Fatal(err)
+	}
+	d.Spec.Replicas = new(int32)
+	if err := c.Update(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	pass("the cell moves", 0, 0, "")
+	if err := c.Delete(ctx, move); err != nil {
+		t.Fatal(err)
+	}
+	pass("the move is called off", 0, 1, "")
 	if d.Annotations[cell.MailAwake] == "" {
 		t.Error("no note of when it started: its first backup would count as late")
 	}

@@ -335,7 +335,9 @@ func (p *installPass) domains(ctx context.Context) (string, error) {
 // backups gives the app its way to the backup target, or takes it away.
 func (p *installPass) backups(ctx context.Context) (string, error) {
 	switch {
-	case p.target != nil && (p.app.Backed() || p.app.Spec.CopyOf != nil):
+	case p.target != nil && !p.app.Spec.OwnTrial():
+		// Also one without data: a move of the cell takes its settings and
+		// keys along in a backup (E-1862).
 		if _, err := p.apply(ctx, backupResources(p.app, p.target)...); err != nil {
 			return "", err
 		}

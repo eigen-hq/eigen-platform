@@ -141,10 +141,11 @@ if [ -n "${BUCKET:-}" ]; then
 fi
 echo '[]' > /dev/termination-log`
 
-// movedInData tells whether a move brings the app its data.
+// movedInData tells whether a move brings the app its data, or at least the
+// keys and settings a backup of an app without data holds.
 func movedInData(app *cellv1.App) bool {
 	folder, backup := app.Annotations[cellv1.AnnotationMovedIn], app.Annotations[cellv1.AnnotationMovedInBackup]
-	return folder != "" && app.HasData() && (backup != "" || folder != cell.MovedInBackups && cell.ValidExportFolder(folder))
+	return folder != "" && (backup != "" || app.HasData() && folder != cell.MovedInBackups && cell.ValidExportFolder(folder))
 }
 
 // restoreMovedIn starts, once, the restore that fills an app a move

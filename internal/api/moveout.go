@@ -27,7 +27,8 @@ import (
 
 // moveOutPlan is GET /v0/move-out.
 type moveOutPlan struct {
-	// For is move or leave.
+	// For is move (the same address, from the backups), export (by hand from
+	// an export: another address, or from a host) or leave.
 	For    string `json:"for"`
 	Domain string `json:"domain"`
 	// Named: the address is a name from the naming service (E-55), held by
@@ -51,6 +52,14 @@ type moveOutPlan struct {
 	Risks  []string            `json:"risks" said:"platform"`
 	Left   []cellv1.ExportLeft `json:"left"`
 	Steps  []moveOutStep       `json:"steps"`
+	// Run is the move under way, or why the last one stopped (E-1862).
+	Run *outRun `json:"run,omitempty"`
+	// Needs is what the new server needs, Entries the DNS entries that have
+	// to lead to it. Both only for a move.
+	Needs   *moveSize   `json:"needs,omitempty"`
+	Entries []moveEntry `json:"entries,omitempty"`
+	// Told is what the people know about the move (E-1864).
+	Told *moveTold `json:"told,omitempty"`
 }
 
 type moveOutTakes struct {
@@ -85,6 +94,9 @@ type moveOutStep struct {
 	// Machines are this cell's machines in the order the command runs on
 	// them: the joined ones first, the server last.
 	Machines []string `json:"machines,omitempty"`
+	// ReverseDNS is the name the new server's address has to lead back to, on a
+	// cell with a mail server of its own.
+	ReverseDNS string `json:"reverseDns,omitempty"`
 }
 
 const (
@@ -98,21 +110,35 @@ const (
 
 // outFacts is what the plan is worked out from.
 type outFacts struct {
-	leave     bool
-	domain    string
-	named     bool
-	mail      string    // the own mail server's domain, "" without one
-	paused    time.Time // since when it puts mail off, zero while it takes it
-	plan      *planView
-	hostsTo   bool           // the backup target is part of the plan and ends with it
-	export    *cellv1.Export // the newest complete one
-	failed    []string       // apps the newest export holds no complete copy of
-	apps      int
-	people    int
-	machines  []string // joined first, the server last
-	left      []cellv1.ExportLeft
-	installer string
-	now       time.Time
+	leave   bool
+	byHand  bool // move by hand, from an export
+	target  bool // the cell has a place for backups
+	sheet   bool // and somebody holds the page with the code
+	run     *outRun
+	tell    int // how many a mail about it reaches
+	told    *moveTold
+	needs   moveSize
+	disk    int64 // what the disks hold
+	entries []moveEntry
+	trials  []string // people's own trials, which no backup holds
+	// assistants tells that people have their own: they come along, their
+	// sign-ins do not (E-1669).
+	assistants bool
+	mailHost   string // the name the server's address has to lead back to
+	domain     string
+	named      bool
+	mail       string    // the own mail server's domain, "" without one
+	paused     time.Time // since when it puts mail off, zero while it takes it
+	plan       *planView
+	hostsTo    bool           // the backup target is part of the plan and ends with it
+	export     *cellv1.Export // the newest complete one
+	failed     []string       // apps the newest export holds no complete copy of
+	apps       int
+	people     int
+	machines   []string // joined first, the server last
+	left       []cellv1.ExportLeft
+	installer  string
+	now        time.Time
 }
 
 func (s *Server) moveOutPlan(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -155,10 +181,12 @@ func (s *Server) outFacts(ctx context.Context, what string) (outFacts, error) {
 	f := outFacts{installer: cell.InstallerURL, now: s.now()}
 	switch what {
 	case "", "move":
+	case "export":
+		f.byHand = true
 	case "leave":
 		f.leave = true
 	default:
-		return f, errorf(http.StatusBadRequest, "for is move or leave, not %q", what)
+		return f, errorf(http.StatusBadRequest, "for is move, export or leave, not %q", what)
 	}
 	cfg, err := cell.LoadConfig(ctx, s.Kube)
 	if err != nil {
@@ -171,6 +199,11 @@ func (s *Server) outFacts(ctx context.Context, what string) (outFacts, error) {
 		f.mail, f.paused = o.domain, o.paused
 	}
 	var h cell.Hosting
+	if cm, err := s.systemConfig(ctx, cell.MoveOut); err != nil {
+		return f, err
+	} else if cm != nil {
+		f.run, f.told = readOutRun(cm.Data), readMoveTold(cm.Data, f.now)
+	}
 	if f.plan, h, err = s.hostPlan(ctx); err != nil {
 		return f, err
 	} else if f.plan != nil {
@@ -215,10 +248,141 @@ func (s *Server) outFacts(ctx context.Context, what string) (outFacts, error) {
 		return f, err
 	}
 	f.machines = serverLast(nodes.Items)
+	if f.plan == nil && !f.leave && !f.byHand {
+		return f, s.moveFacts(ctx, &f, cfg, nodes.Items)
+	}
 	if f.left, err = s.exportLeft(ctx); err != nil {
 		return f, err
 	}
 	return f, nil
+}
+
+// moveFacts are those of a move from the backups.
+func (s *Server) moveFacts(ctx context.Context, f *outFacts, cfg cell.Config, nodes []corev1.Node) error {
+	t, err := s.backupTarget(ctx)
+	if err != nil {
+		return err
+	}
+	f.target = t.Configured
+	if sheet, err := s.sheetOf(ctx, t); err != nil {
+		return err
+	} else if sheet != nil {
+		f.sheet = sheet.Current
+	}
+	to, _, err := s.toTell(ctx)
+	if err != nil {
+		return err
+	}
+	f.tell = len(to)
+	machines, err := s.roomNow(ctx)
+	if err != nil {
+		return err
+	}
+	memory, disk := machines.Takes()
+	f.needs, f.disk = newServerSize(nodes, memory, disk), disk
+	if f.mail != "" {
+		f.mailHost = cfg.Host("mail")
+	}
+	// While it moves nobody looks at these any more, and the page asks often.
+	if f.run == nil || f.run.At == nil {
+		if f.entries, err = s.moveEntries(ctx, cfg, f.mail); err != nil {
+			return err
+		}
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	for _, a := range apps.Items {
+		switch {
+		case a.Spec.Owner == "" || a.Spec.CopyOf != nil || !a.DeletionTimestamp.IsZero():
+		case a.Spec.OwnTrial():
+			f.trials = append(f.trials, cmp.Or(a.Spec.Title, a.Name)+" ("+a.Spec.Owner+")")
+		default:
+			f.assistants = true
+		}
+	}
+	return nil
+}
+
+// movePlan is outPlan for a move from the backups (E-1862).
+func movePlan(f outFacts) moveOutPlan {
+	bring := 5 + int(max(f.disk-20e9, 0)/copyRate/60)
+	p := moveOutPlan{For: "move", Domain: f.domain, Named: f.named, Left: []cellv1.ExportLeft{}, Run: f.run, Needs: &f.needs, Entries: f.entries, Told: f.told,
+		Takes: moveOutTakes{Apps: f.apps, People: f.people}, Quiet: 10 + installMinutes + bring}
+	moving := f.run != nil && f.run.At != nil
+	done := func(yes bool) string {
+		if yes {
+			return "done"
+		}
+		return ""
+	}
+	if !f.target {
+		p.Steps = append(p.Steps, moveOutStep{ID: "target", Title: "Choose a place for your backups", Where: "here", Says: "The new server starts from what lies there."})
+	}
+	server := moveOutStep{ID: "server", Title: "Rent the new server", Where: "new", State: done(moving),
+		Says: fmt.Sprintf("Empty, with Ubuntu 24.04, %d GB of memory and %d GB of disk. Open the same ports as on this one.", f.needs.Memory, f.needs.Disk)}
+	if f.mailHost != "" {
+		server.Says = fmt.Sprintf("Empty, with Ubuntu 24.04, %d GB of memory and %d GB of disk. Open the same ports as on this one, port 25 for outgoing mail too, and set its reverse DNS to %s.", f.needs.Memory, f.needs.Disk, f.mailHost)
+		server.ReverseDNS = f.mailHost
+	}
+	address := moveOutStep{ID: "address", Where: "dns", Title: "Change your DNS entries",
+		Says: "Once this server has stopped, put the new server's address in place of this one's. The page for the new server lists them too."}
+	if f.named {
+		address.Says = "Your address " + f.domain + " moves by itself."
+		address.State = done(len(f.entries) == 0)
+		if len(f.entries) > 0 {
+			address.Says += " These entries of your own do not: once this server has stopped, put the new server's address in them."
+		}
+	}
+	p.Steps = append(p.Steps, server,
+		moveOutStep{ID: "sheet", Title: "Save the page for the new server", Where: "here", State: done(f.sheet),
+			Says: "It has every step from here on, the command and the code. This console is away then. Whoever has the page can read all your backups."})
+	// Whoever is alone here knows already.
+	if f.tell > 1 {
+		p.Steps = append(p.Steps, moveOutStep{ID: "tell", Title: "Tell your people", Where: "here", State: done(f.told != nil || moving),
+			Says: "They get a mail with the time and how long it takes."})
+	}
+	p.Steps = append(p.Steps,
+		moveOutStep{ID: "go", Title: "Start the move", Where: "here", Minutes: 10,
+			Says: "The cell saves everything while people work, then shuts the apps, saves the rest and stops. Nothing is deleted."})
+	if address.State != "done" {
+		p.Steps = append(p.Steps, address)
+	}
+	p.Steps = append(p.Steps,
+		moveOutStep{ID: "install", Where: "new", Title: "Start the new server", Minutes: installMinutes + bring, Command: "curl -fsSL " + f.installer + " | sudo bash",
+			Says: "It asks for the code on your page and brings everything back by itself."},
+		moveOutStep{ID: "end", Where: "machines", Title: "Delete the old server", Command: "sudo cell-remove --purge", Machines: f.machines[max(len(f.machines)-1, 0):],
+			Says: "Once you are sure of the new one. Until then you can go back; the page says how."})
+	p.Notice = append(p.Notice, fmt.Sprintf("Apps, sign-in and this console are away for about %s.", cell.Took(time.Duration(p.Quiet)*time.Minute)),
+		"Everyone signs in as before, with the same password and phone.", "The address "+f.domain+" stays.")
+	if f.mail != "" {
+		p.Notice = append(p.Notice, "Mail to "+f.mail+" waits meanwhile and arrives on the new server by itself.")
+		p.Risks = append(p.Risks, "Some senders wait only a day: start the new server within a day.")
+	}
+	p.Risks = append(p.Risks, "If you go back to this server later, what people did on the new one stays there.")
+	if len(f.trials) > 0 {
+		p.Left = append(p.Left, cellv1.ExportLeft{What: "Personal apps: " + strings.Join(f.trials, ", "), Why: "each belongs to its person, who tries it alone", Todo: "Each person installs theirs again on the new server"})
+	}
+	if f.assistants {
+		p.Left = append(p.Left, assistantsLeft)
+	}
+	for i := range p.Steps {
+		if p.Steps[i].State == "" {
+			p.Steps[i].State = "later"
+		}
+	}
+	// The server is outside: nobody knows whether it is there yet. Nothing
+	// waits for it before the last step here, nor for the mail to the people.
+	if i := slices.IndexFunc(p.Steps, func(s moveOutStep) bool { return s.State != "done" && s.ID != "server" && s.ID != "tell" }); i >= 0 {
+		p.Steps[i].State = "next"
+	}
+	for i, s := range p.Steps {
+		if f.target && !moving && (s.ID == "server" || s.ID == "tell" && s.State != "done") {
+			p.Steps[i].State = "next"
+		}
+	}
+	return p
 }
 
 // companyApps counts the apps people know: no copies, nobody's personal ones.
@@ -251,7 +415,10 @@ func (s *Server) staff(ctx context.Context) (n int, err error) {
 
 // outPlan works the plan out; it reads nothing, so it is tested alone.
 func outPlan(f outFacts) moveOutPlan {
-	p := moveOutPlan{For: "move", Domain: f.domain, Named: f.named, Plan: f.plan, Left: f.left, Notice: []string{}, Risks: []string{}}
+	if f.plan == nil && !f.leave && !f.byHand {
+		return movePlan(f)
+	}
+	p := moveOutPlan{For: "export", Run: f.run, Domain: f.domain, Named: f.named, Plan: f.plan, Left: f.left, Notice: []string{}, Risks: []string{}}
 	if f.leave {
 		p.For = "leave"
 	}

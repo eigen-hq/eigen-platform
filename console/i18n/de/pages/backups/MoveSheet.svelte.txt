@@ -136,9 +136,6 @@ Remove ${a.title} on its page, then bring the export in again: ${a.title} comes 
 restore ${a.restore}
   =
 
-the lost cell's apps
-  die Apps der verlorenen Plattform
-
 [text] done
   fertig
 
@@ -264,6 +261,21 @@ Steps of {a.title}
 
 bringing ${a.title} into the cell
   das Holen von ${a.title}
+
+The old server can go
+  Der alte Server kann weg
+
+Keep ${sheetFile} where the old sheet was.
+  Leg ${sheetFile} dorthin, wo das alte Blatt lag.
+
+Once you have looked around here, cancel it at your provider. The emergency sheet you used names the old server: keep a new one.
+  Sieh dich hier um und kündige ihn dann bei deinem Anbieter. Dein Notfallblatt nennt noch den alten Server: Bewahre ein neues auf.
+
+Download the new sheet
+  Neues Blatt laden
+
+making the emergency sheet
+  das Erstellen des Notfallblatts
 
 ${plural(move.waiting.length, "person has", "people have")} not signed in yet
   ${plural(move.waiting.length, "Person hat|Personen haben")} sich noch nicht angemeldet

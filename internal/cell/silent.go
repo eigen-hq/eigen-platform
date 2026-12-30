@@ -58,13 +58,19 @@ func Answering(ctx context.Context, c client.Reader, ns string) (map[string]bool
 // and whether its own is one of them. An address behind the cell's sign-in
 // needs the sign-in's proxy too. Those of a paused app count from the moment
 // it is paused: the page stands before the pods go, so nobody meets the
-// ingress alone in between.
+// ingress alone in between. While the cell moves to a new server every address
+// counts.
 func SilentHosts(ctx context.Context, c client.Reader, ns string, app *cellv1.App) (hosts []string, own bool, err error) {
 	var ings networkingv1.IngressList
 	if err := c.List(ctx, &ings, client.InNamespace(ns)); err != nil {
 		return nil, false, err
 	}
 	up, err := Answering(ctx, c, ns)
+	if err != nil {
+		return nil, false, err
+	}
+	// What somebody writes from here on would not move along (E-1862).
+	moving, err := MovingOut(ctx, c)
 	if err != nil {
 		return nil, false, err
 	}
@@ -79,7 +85,7 @@ func SilentHosts(ctx context.Context, c client.Reader, ns string, app *cellv1.Ap
 			}
 			svc := rule.HTTP.Paths[0].Backend.Service.Name
 			// Under attack the check stands before the app, and answers for it.
-			if !app.Spec.Paused && up[svc] && (svc != AttackCheck || up[ing.Annotations[EdgeService]]) {
+			if !app.Spec.Paused && moving.IsZero() && up[svc] && (svc != AttackCheck || up[ing.Annotations[EdgeService]]) {
 				continue
 			}
 			hosts = append(hosts, rule.Host)

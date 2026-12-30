@@ -28,6 +28,8 @@ allowDeploy
   Decide what the cell may reach outside
 allowDevice
   Let a computer in although it is not safe
+announceMove
+  Tell everyone when the cell moves
 answerAssistantWork
   Answer what your assistant prepared
 answerMyRequest
@@ -708,10 +710,14 @@ startExportDownload
   Download an export of everything
 startMoveIn
   Start to move in
+startMoveOut
+  Move the cell to a new server
 startMyTalk
   Write to your assistant
 startSwitchover
   Start the move from the old provider
+stopMoveOut
+  Call off the move to a new server
 stopMyTalk
   Stop your assistant
 stopSwitchover
@@ -796,5 +802,7 @@ uploadAttachment
 uploadDeploy
   Upload the files of {on}
   Upload the files of the cell
+withdrawMove
+  Tell everyone the move is off
 withdrawMyRequest
   Withdraw your request

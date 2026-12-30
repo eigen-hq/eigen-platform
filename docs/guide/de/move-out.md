@@ -1,7 +1,7 @@
 ---
 title: "Alles mitnehmen oder zu einer anderen Plattform umziehen"
 summary: "Exportiere alle Daten der Firma in offenen Formaten, bewahre eine Kopie auf, oder bring alles auf eine andere Plattform."
-english: 98f3328e1e39
+english: c27f7d764956
 ---
 
 Alles, was die Firma auf ihrer Plattform hat, kann sie auch verlassen: jede App mit Dateien, Datenbank und gespeicherten Objekten, jedes Postfach, Personen und Gruppen, das Wissen und die Einstellungen. Es kommt in einen Ordner in deinem Backup-Ziel, in Formaten, die jeder Computer ohne unsere Software öffnet. Nutze es, wenn ihr geht, wenn die Plattform auf eigene Server oder zu einem anderen Hoster umzieht, oder als vollständige Kopie zum Aufbewahren oder für eine Prüfung.
@@ -42,7 +42,7 @@ Wähle unter **Alles exportieren** neben **Jetzt exportieren** **Monatlich** ode
 
 Ein Hoster, oder wer die neue Plattform mit einer Einstellungsdatei installiert, kann die Schritte 2 bis 5 ihr selbst überlassen (`CELL_MOVE_IN`, und `CELL_MOVE_IN_KEY` mit dem alten Backup-Schlüssel für die Assistenten, siehe die Installationsanleitung).
 
-Richte danach deine DNS-Einträge auf die neue Plattform, wie es **Was nicht mitkommt** sagt. Den ganzen Umzug mit Plan, vom letzten Export bis zum Ende der alten Plattform, findest du in Anleitung: Den Server wechseln oder ganz aufhören.
+Richte danach deine DNS-Einträge auf die neue Plattform, wie es **Was nicht mitkommt** sagt. Auf einen neuen Server mit derselben Adresse ziehst du ohne Export um: Dann kommen auch Passwörter, Handys und selbst gebaute Apps mit (Anleitung: Den Server wechseln oder ganz aufhören).
 
 Tipp: Du kannst auch im Fragefeld fragen, etwa „Ist unser letzter Export vollständig?“ Die Agenten lesen die Exporte und sagen dir, was darin ist.
 

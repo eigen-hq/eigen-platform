@@ -584,6 +584,89 @@ func TestPartFailure(t *testing.T) {
 	}
 }
 
+// What the new server lacks does not keep an app out (E-1862, E-1863): a site
+// and trusted machines the lost cell had are let go and said, a program the
+// cell built comes from its copy, and what cannot run here says why.
+func TestMoveInPlaces(t *testing.T) {
+	at := time.Date(2026, 12, 30, 2, 0, 0, 0, time.UTC)
+	digest := "sha256:" + strings.Repeat("a", 64)
+	found := cell.FoundBackups{Checked: at}
+	programs := map[string]string{}
+	for name, set := range map[string]func(*cellv1.AppSpec){
+		"sited": func(s *cellv1.AppSpec) { s.Placement = cellv1.Placement{Site: "berlin", Sensitive: true} },
+		"arm":   func(s *cellv1.AppSpec) { s.Architectures = []cellv1.Architecture{"arm64"} },
+		"built": func(s *cellv1.AppSpec) {
+			s.Source.Image = &cellv1.ImageSource{Repository: cell.AppRegistry + "/apps/built"}
+			s.Digests = map[string]cellv1.Digest{s.Version: cellv1.Digest(digest)}
+			programs["built"] = `{"images":["apps/built@` + digest + `"],"kept":true}`
+		},
+		"fresh": func(s *cellv1.AppSpec) {
+			s.Source.Image = &cellv1.ImageSource{Repository: cell.AppRegistry + "/apps/fresh"}
+			s.Digests = map[string]cellv1.Digest{s.Version: cellv1.Digest(digest)}
+		},
+	} {
+		app := installed(name, "oidc")
+		set(&app.Spec)
+		raw, err := cell.AppManifest(app)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found.Apps = append(found.Apps, cell.FoundApp{Name: name, Manifest: string(raw), Backups: []cell.FoundBackup{{Name: name + "-1", At: at, Keys: true}}})
+	}
+	raw, _ := json.Marshal(found)
+	config := func(name string, data map[string]string) *corev1.ConfigMap {
+		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name}, Data: data}
+	}
+	h := newHarness(t, config(cell.FoundBackupsMap, map[string]string{cell.FoundKey: string(raw)}), config(cell.ProgramsMap, programs),
+		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "one", Labels: map[string]string{corev1.LabelArchStable: "amd64"}}})
+	code, body := h.do("POST", "/v0/move-in/check", "admin", map[string]any{"backups": true})
+	if code != 200 {
+		t.Fatalf("check: %d %v", code, body)
+	}
+	want := map[string][2]string{"sited": {"bring", "in berlin and you marked as trusted"}, "arm": {"skip", "arm64"}, "built": {"bring", ""}, "fresh": {"skip", "on its way"}}
+	for _, a := range field(body, "apps").([]any) {
+		m := a.(map[string]any)
+		why, _ := m["why"].(string)
+		if w := want[m["name"].(string)]; m["what"] != w[0] || !strings.Contains(why, w[1]) || w[1] == "" && why != "" {
+			t.Errorf("%s: %v %q, want %v", m["name"], m["what"], why, w)
+		}
+	}
+	asked := func(ago time.Duration) string { return h.server.now().Add(-ago).UTC().Format(time.RFC3339) }
+	if ready, err := h.server.programsKnown(context.Background(), &found, asked(time.Minute)); err != nil || ready {
+		t.Errorf("starts by itself before a program is there: %v %v", ready, err)
+	}
+	// A copy that failed once comes with the next try; nothing waits for good.
+	fresh := installed("fresh", "oidc")
+	fresh.Spec.Source.Image, fresh.Spec.Digests = &cellv1.ImageSource{Repository: cell.AppRegistry + "/apps/fresh"}, map[string]cellv1.Digest{fresh.Spec.Version: cellv1.Digest(digest)}
+	for _, c := range []struct {
+		p    cell.Program
+		ago  time.Duration
+		want bool
+	}{{cell.Program{Error: "timeout"}, time.Minute, false}, {cell.Program{Error: "timeout"}, 2 * programsRetry, true}, {cell.Program{Missing: true, Error: "not there"}, time.Minute, true}, {cell.Program{Kept: true}, time.Minute, true}} {
+		c.p.Images = cell.Programs(fresh)
+		raw, _ := json.Marshal(c.p)
+		known := maps.Clone(programs)
+		known["fresh"] = string(raw)
+		h := newHarness(t, config(cell.ProgramsMap, known))
+		if ready, err := h.server.programsKnown(context.Background(), &found, asked(c.ago)); err != nil || ready != c.want {
+			t.Errorf("%+v after %s: ready %v %v", c.p, c.ago, ready, err)
+		}
+	}
+	if code, body := h.do("POST", "/v0/move-in", "admin", map[string]any{"backups": true}); code != 202 {
+		t.Fatalf("move: %d %v", code, body)
+	}
+	waitMoved(t, h.server)
+	var changes cellv1.ChangeRequestList
+	if err := h.kube.List(context.Background(), &changes); err != nil || len(changes.Items) != 2 {
+		t.Fatalf("changes %v %v", changes.Items, err)
+	}
+	for _, cr := range changes.Items {
+		if strings.Contains(string(cr.Spec.Patch.Raw), "berlin") {
+			t.Errorf("%s waits for a machine in Berlin: %s", cr.Spec.App, cr.Spec.Patch.Raw)
+		}
+	}
+}
+
 // A new cell set up with a lost cell's backup target lists the apps whose
 // backups lie there by date and size, and brings them back with one move:
 // each installed from the manifest its newest backup holds and restored
@@ -638,7 +721,7 @@ func TestMoveInFromBackups(t *testing.T) {
 		t.Errorf("left: %v", left)
 	}
 	// Its accounts came back with the install (E-871): nobody is to be added.
-	for settings, want := range map[bool]string{true: "The mailboxes, DNS records", false: "The mailboxes, The cell's settings, DNS records"} {
+	for settings, want := range map[bool]string{true: "DNS records", false: "The cell's settings, DNS records"} {
 		var what []string
 		for _, l := range backupsLeft(true, settings) {
 			what = append(what, l.What)

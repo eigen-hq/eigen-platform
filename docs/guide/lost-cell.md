@@ -25,7 +25,7 @@ No sheet, or a cell whose host keeps the backups? A host restores it for you: wr
 
 You need the target, which has to be cloud storage (S3), its login and the backup key (Guide: How backups keep your data safe). Without the key nobody can read the backups, and it lay only in the sheet, in the cell and where you wrote it down.
 
-While the old cell still runs, or when it made an export before it was lost, move instead (Guide: Take everything out, or move to another cell): it brings people, settings and every app with its keys at once.
+While the old cell still runs, move instead (Guide: Move the whole cell to a new server, or leave for good): then nothing of the last minutes is missing.
 
 1. Install the new cell with the backup key of the lost one (`CELL_BACKUP_PASSWORD`) and its target. The command to copy: `https://get.eigen-platform.com/docs/setup/trouble/#the-server-is-lost`. The installation takes only cloud storage (S3) like this; with a storage box, a share or WebDAV people and settings come back only with the emergency sheet. Under the same domain it finds the lost cell's folder by the key. If the domain is another, or the folder has a name of its own or only the domain's, name it with `CELL_BACKUP_PREFIX`.
 2. Open Backups, `https://console.{{domain}}/backups`, press **Restore something**, choose **Everything**, press **Move or bring a cell here**, and find **Bring a cell here**. Within a few minutes of its start the cell lists **Backups of** the apps **that do not run here**, with the newest backup and the size. **Every backup, by app** opens each app's backups by date and size. **Look again** looks at once.
@@ -42,7 +42,7 @@ So do the cell's own records: the conversations with the agents, their notes, th
 
 Warning: name the target at the install (step 1). A target set later under Backups restores the apps, not the people, the settings and these records: install the cell once more with the target, as long as nobody works on it yet.
 
-Note: choose the cell's own mail server again under Mail if the lost cell used it, since the new machine may not be allowed to send yet; then restore the mailboxes. Programs outside the cell that read an app's database get a new login, as the address is another.
+If the lost cell had its own mail server, the mailboxes come back by themselves, and the mail server signs as before. A new server may often not send yet: the start page says so and what to ask its provider for, and the cell begins by itself once it may. Programs outside the cell that read an app's database get a new login, as the address is another.
 
 Note: a person's own app does not come; they install it again themselves. Their assistant does come, with its conversations and memory, and rests until they sign it in again. A backup made before backups held keys cannot come either: only the lost cell could open it.
 

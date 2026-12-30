@@ -90,5 +90,5 @@ func waitsForTurn(b *cellv1.Backup) bool {
 // for its turn. The schedule asks again once the app runs.
 func (p *backupPass) outdated() bool {
 	reason := p.b.Spec.Reason
-	return reason != preChange && p.app.Spec.Paused || (reason == onSchedule || reason == cellv1.BackupRetry) && waitsForTurn(p.b) && !isReady(p.app)
+	return reason != preChange && p.app.Spec.Paused && p.app.HasData() || (reason == onSchedule || reason == cellv1.BackupRetry) && waitsForTurn(p.b) && !isReady(p.app)
 }

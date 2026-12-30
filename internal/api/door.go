@@ -49,6 +49,7 @@ const (
 	appDown       = "down"       // it did not come back by itself
 	appPaused     = "paused"     // an admin switched it off
 	appResting    = "resting"    // a person's assistant that has nothing to do
+	appMoving     = "moving"     // the whole cell goes to a new server (E-1862)
 )
 
 // awayState says how an app is that people cannot use, "" for one that runs.
@@ -81,6 +82,7 @@ var (
 	doorTitle = map[string]string{
 		appStarting: "%s is getting ready", appUpdating: "%s is being updated", appRestoring: "%s is coming back from a backup",
 		appRestarting: "%s is starting again", appDown: "%s is not working right now", appPaused: "%s is switched off", appResting: "%s is resting",
+		appMoving: "%s is moving to a new server",
 	}
 	doorWhy = map[string]string{
 		appStarting:   "It is new here, and its first start takes a few minutes.",
@@ -90,6 +92,7 @@ var (
 		appDown:       "It did not come back by itself. Whoever looks after your IT knows about it, and the platform keeps trying.",
 		appPaused:     "Someone who looks after your IT paused it. What is in it stays.",
 		appResting:    "It does nothing for now and answers no mail. What it has learned stays.",
+		appMoving:     "Everything you saved comes along. You sign in there as before.",
 	}
 )
 
@@ -147,6 +150,9 @@ func (d *Door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if app != nil {
 		// "" is the moment in which it came back.
 		state = cmp.Or(awayState(app), appRestarting)
+		if at, err := cell.MovingOut(ctx, d.Kube); err == nil && !at.IsZero() && state != appPaused && state != appResting {
+			state = appMoving
+		}
 		running, took = d.pace(ctx, app, state)
 		if away := app.Status.Away; away != nil && state == appUpdating {
 			slow = d.Now().Sub(away.Time) > max(10*time.Minute, 2*time.Duration(took)*time.Minute)
@@ -241,6 +247,7 @@ var doorAgain = map[string]string{
 	appDown:    "Try again later.",
 	appPaused:  "Someone who looks after your IT can start it again.",
 	appResting: "Its person can start it again on their assistant's page.",
+	appMoving:  "Try again in an hour.",
 }
 
 // opensPage tells a person who opens an address from a program that asks it.
@@ -311,6 +318,8 @@ func (d *Door) view(app *cellv1.App, state string, slow bool, took int, asked bo
 		v.Text = []string{in("If you need it, ask them to start it again. This page then opens it by itself.")}
 	case appResting:
 		v.Text = []string{in("Is it yours? Your assistant's page says why it rests and how it goes on.")}
+	case appMoving: // The page goes with this server: it opens nothing by itself.
+		v.Text = []string{in("That takes about an hour. Open the address again then.")}
 	case appDown:
 		v.Text = []string{back, in("If it cannot wait, talk to whoever looks after your IT.")}
 	default:

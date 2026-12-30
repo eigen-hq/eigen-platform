@@ -367,7 +367,7 @@ export function outPlan(c: Cell, domain: string, leave: boolean, hosted: boolean
     risks = ["The last step deletes the cell with all its data. Nobody can undo it: your backups and exports are what is left.", "What people change after the final export is lost."];
   } else {
     steps.push(
-      { id: "server", title: "Get the new server ready", where: "new", state: "later", says: "Ubuntu 24.04 with root access, and at least as much memory and disk as this cell has. The installation guide names the ports." },
+      { id: "server", title: "Get the new server ready", where: "new", state: "later", says: "Ubuntu 24.04 or 26.04 with root access, and at least as much memory and disk as this cell has. The installation guide names the ports." },
       hosted
         ? { id: "address", title: "Give the new server this cell's name", where: "new", state: "later", command: "sudo install -D -m 600 names.env /etc/cell/names.env", says: "Download names.env here and put it on the new server before you install there, or give it to your host. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away." }
         : { id: "address", title: `Point ${domain} at the new server`, where: "dns", state: "later", says: `At your DNS provider, set *.${domain} to the new server's address (A, and AAAA if it has one). From then on this console is away.` },
@@ -389,5 +389,79 @@ export function outPlan(c: Cell, domain: string, leave: boolean, hosted: boolean
   if (hosted) risks.unshift(`The export is lost with your plan at ${host} while it lies in its storage.`);
   const next = steps.findIndex((s) => s.state !== "done");
   if (next >= 0) steps[next]!.state = "next";
-  return { for: leave ? "leave" : "move", domain, named: hosted, plan: hosted ? { name: host, url: "https://hosting.example/account" } : undefined, takes, quiet: exportMin ? exportMin + (leave ? 0 : 20 + bring) : 0, mailPaused: paused, notice, risks, left: left(domain), steps };
+  return { for: leave ? "leave" : "export", domain, named: hosted, plan: hosted ? { name: host, url: "https://hosting.example/account" } : undefined, takes, quiet: exportMin ? exportMin + (leave ? 0 : 20 + bring) : 0, mailPaused: paused, notice, risks, left: left(domain), steps };
+}
+
+// The move to a new server (E-1862) in the mock: it goes through its steps
+// in half a minute and stops answering, as a cell does that moved. With
+// MOCK_MOVE=fails a backup does not work.
+let moving: { by: string; at: number; stopping?: number } | undefined;
+let stopped = "";
+let told: S["MoveOutPlan"]["told"];
+const PHASES = [["apps", 10], ["doors", 3], ["rest", 7], ["platform", 4], ["stops", 6]] as const;
+export function movePlan(c: Cell, domain: string): S["MoveOutPlan"] {
+  const mail = c.mail.ownServer?.domain, sheet = !!c.backupTarget.sheet?.current;
+  let run: S["MoveOutRun"] | undefined = stopped ? { done: 0, of: 0, failed: stopped, raw: "paperless-move-1798640000a: restic: no space left on device" } : undefined;
+  if (moving) {
+    let t = (Date.now() - moving.at) / 1000;
+    const base = { by: moving.by, at: at(Date.now() - moving.at) };
+    if (process.env.MOCK_MOVE === "fails" && t > 6) {
+      moving = undefined;
+      stopped = "The backup of Paperless-ngx did not work: without it the data would not arrive on the new server. This server goes on as before. Open its page and set it right, then start the move again.";
+      return movePlan(c, domain);
+    }
+    if (moving.stopping && Date.now() - moving.stopping > 3000) {
+      moving = undefined;
+      return movePlan(c, domain);
+    }
+    for (const [step, long] of PHASES) {
+      if (t < long) {
+        const of = step === "apps" || step === "rest" ? 12 : step === "platform" ? 2 : 0;
+        run = { ...base, step, of, done: Math.floor((of * t) / long), ...(step === "apps" ? {} : { quiet: new Date(moving.at + 10_000).toISOString() }), ...(moving.stopping ? { stopping: true } : {}) };
+        break;
+      }
+      t -= long;
+    }
+    if (!run?.at && t > 30) {
+      moving = undefined; // so that the mock can be used again
+      return movePlan(c, domain);
+    }
+    if (!run?.at) throw new Refused(503, "The server has moved");
+  }
+  const next = (yes: boolean, done = false) => (done ? "done" : yes ? "next" : "later") as "done" | "next" | "later";
+  const here = "203.0.113.10";
+  return {
+    for: "move", domain, named: false, takes: { apps: c.apps.length, people: 24, mailboxes: 0, bytes: 0 }, quiet: 45, run, told, needs: { memory: 32, disk: 160 }, left: [],
+    entries: [
+      { type: "A", name: `*.${domain}`, now: here, old: here, for: "every address of the cell" },
+      { type: "A", name: `mail.${domain}`, now: here, old: here, for: "its own entry beside the one with the star" },
+      ...(mail ? [{ type: "TXT", name: mail, now: `v=spf1 ip4:${here} -all`, old: here, for: `who may send mail for ${mail}` }] : []),
+    ],
+    notice: ["Apps, sign-in and this console are away for about 45 minutes.", "Everyone signs in as before, with the same password and phone.", `The address ${domain} stays.`, ...(mail ? [`Mail to ${mail} waits meanwhile and arrives on the new server by itself.`] : [])],
+    risks: [...(mail ? ["Some senders wait only a day: start the new server within a day."] : []), "If you go back to this server later, what people did on the new one stays there."],
+    steps: [
+      { id: "server", title: "Rent the new server", where: "new", state: next(!run?.at, !!run?.at), says: `Empty, with Ubuntu 24.04, 32 GB of memory and 160 GB of disk. Open the same ports as on this one, port 25 for outgoing mail too, and set its reverse DNS to mail.${domain}.`, reverseDns: `mail.${domain}` },
+      { id: "sheet", title: "Save the page for the new server", where: "here", state: next(true, sheet), says: "It has every step from here on, the command and the code. This console is away then. Whoever has the page can read all your backups." },
+      { id: "tell", title: "Tell your people", where: "here", state: next(true, !!told || !!run?.at), says: "They get a mail with the time and how long it takes." },
+      { id: "go", title: "Start the move", where: "here", minutes: 10, state: next(sheet), says: "The cell saves everything while people work, then shuts the apps, saves the rest and stops. Nothing is deleted." },
+      { id: "address", title: "Change your DNS entries", where: "dns", state: "later", says: "Once this server has stopped, put the new server's address in place of this one's. The page for the new server lists them too." },
+      { id: "install", title: "Start the new server", where: "new", state: "later", minutes: 35, command: "curl -fsSL https://get.eigen-platform.com | sudo bash", says: "It asks for the code on your page and brings everything back by itself." },
+      { id: "end", title: "Delete the old server", where: "machines", state: "later", command: "sudo cell-remove --purge", machines: serverLast(c).slice(-1), says: "Once you are sure of the new one. Until then you can go back; the page says how." },
+    ],
+  };
+}
+export function startMove(c: Cell, domain: string, by: string): S["MoveOutPlan"] {
+  if (!c.backupTarget.sheet?.current) throw new Refused(409, "You do not have the page for the new server yet | This console is away from the last step on, and the new server asks for the code on that page. | Download it first (createEmergencySheet)");
+  stopped = "";
+  moving = { by, at: Date.now() };
+  return movePlan(c, domain);
+}
+export function stopMove(c: Cell, domain: string): S["MoveOutPlan"] {
+  if (moving) moving.stopping = Date.now();
+  return movePlan(c, domain);
+}
+export function tellMove(c: Cell, domain: string, to?: string): S["MoveOutPlan"] {
+  if (to && Date.parse(to) <= Date.now()) throw new Refused(400, "That time is over | People need to know before the apps are away. | Pick a later one.");
+  told = to ? { at: to, people: 24 } : undefined;
+  return movePlan(c, domain);
 }

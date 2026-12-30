@@ -130,6 +130,15 @@ complete
 not complete: {failed} failed; the rest is in the folder
   nicht vollständig: Bei {failed} hat es nicht geklappt. Der Rest liegt im Ordner
 
+The sign-ins of people's assistants
+  Die Anmeldungen der persönlichen Assistenten
+
+each works as its person, and what it signed in to, connected or installed on its computer stays here with that
+  jeder arbeitet im Namen seines Menschen, und was er auf seinem Computer angemeldet, verbunden oder installiert hat, bleibt damit hier
+
+On the new cell, each person signs it in again under Your assistant and connects their tools once more. It still knows every conversation and all it learned
+  Auf der neuen Plattform meldet jeder ihn unter „Dein Assistent“ wieder an und verbindet seine Tools noch einmal. Der Assistent kennt weiterhin alle Gespräche und alles Gelernte
+
 Every person's password and connected phone
   Passwort und verbundenes Handy von allen
 
@@ -154,26 +163,11 @@ The programs of {built}
 they were built in this cell; their data and settings are in the export
   sie wurden hier gebaut. Ihre Daten und Einstellungen sind im Export
 
-On the new cell, deploy each again from its source under the same name before you bring the export in
-  Installiere jede auf der neuen Plattform unter demselben Namen erneut aus ihrer Quelle, bevor du den Export dort importierst
-
-Personal apps: {personal}
-  Persönliche Apps: {personal}
-
-each belongs to its person, who tries it alone
-  jede gehört einer Person, die sie allein ausprobiert
+On the new cell, deploy each again from its source under the same name. Its data stays in the export
+  Starte jede auf der neuen Plattform noch einmal aus ihrer Quelle, unter demselben Namen. Ihre Daten bleiben im Export
 
 Each person installs theirs again on the new cell
   Jede Person installiert ihre auf der neuen Plattform erneut
-
-The sign-ins of people's assistants
-  Die Anmeldungen der persönlichen Assistenten
-
-each works as its person, and what it signed in to, connected or installed on its computer stays here with that
-  jeder arbeitet im Namen seines Menschen, und was er auf seinem Computer angemeldet, verbunden oder installiert hat, bleibt damit hier
-
-On the new cell, each person signs it in again under Your assistant and connects their tools once more. It still knows every conversation and all it learned
-  Auf der neuen Plattform meldet jeder ihn unter „Dein Assistent“ wieder an und verbindet seine Tools noch einmal. Der Assistent kennt weiterhin alle Gespräche und alles Gelernte
 
 App passwords of mail programs
   App-Passwörter für Mailprogramme

@@ -436,6 +436,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-end]
     verbs: [get, patch]
+  # An admin's order to move the cell to a new server (E-1862).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-move-out]
+    verbs: [get, patch]
   # Web access for agents (E-359): on or off.
   - apiGroups: [""]
     resources: [configmaps]
@@ -814,6 +819,14 @@ metadata:
   name: cell-end
   namespace: cell-system
 ---
+# An admin's order to move the cell to a new server (E-1862); ships without
+# data, so an update keeps it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-move-out
+  namespace: cell-system
+---
 # When people, groups or what someone may open last changed (E-1459); ships
 # without data, so an update keeps it.
 apiVersion: v1
@@ -832,7 +845,7 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: [configmaps]
-    resourceNames: [cell-settings-backup, cell-models-status, cell-models-offered, cell-models-room, cell-malware, cell-vulns, cell-scan-status, cell-extras-status, cell-mail-dns, cell-mail-health, cell-mail-backup, cell-budget, cell-mailboxes, cell-shared-mailboxes, cell-health, cell-machines, cell-machines-gone, cell-model-keys, cell-metrics-targets, cell-database-clients, cell-releases, cell-config]
+    resourceNames: [cell-settings-backup, cell-programs, cell-models-status, cell-models-offered, cell-models-room, cell-malware, cell-vulns, cell-scan-status, cell-extras-status, cell-mail-dns, cell-mail-health, cell-mail-backup, cell-budget, cell-mailboxes, cell-shared-mailboxes, cell-health, cell-machines, cell-machines-gone, cell-model-keys, cell-metrics-targets, cell-database-clients, cell-releases, cell-config]
     verbs: [get]
   # Whether an update is at the cell's data: the API writes none of it then (E-1580).
   - apiGroups: [""]
