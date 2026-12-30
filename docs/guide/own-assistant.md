@@ -95,7 +95,7 @@ On **Your assistant**:
 
 - **Rename** gives it a name of your own: it calls itself so in its mails, and the console shows it. Its address stays. You can also tell it by mail, "call yourself Ada", or tell an agent, "call my assistant Ada". The same goes for a pause, your quiet hours and what it may spend.
 - **Pause** stops it: it does nothing and answers no mail, and keeps its memory. **Start it again** brings it back.
-- **At most a month** sets what it may spend on the AI models, up to what an admin allows: press + or −, then **Save**. The row of lights shows what it spent this month. At the limit it gets no answers until next month.
+- **At most a month** sets what it may spend on the AI models, up to what an admin allows: press + or −, then **Save**. The bar shows what it spent this month. At the limit it gets no answers until next month.
 - The day under it shows your quiet hours: pull the two handles. Letting go saves.
 - **Update now** stands there when there is something new for it. It installs by itself overnight anyway. It is backed up first, is away for a few minutes and keeps its memory.
 - **Remove** asks once more and names what goes: what it learned about you, its schedules, its mailbox and every mail in it. **Yes, remove it and its memory** cannot be undone; you can turn on a new one later, which starts from nothing.

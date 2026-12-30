@@ -1,7 +1,7 @@
 ---
 title: "Sehen, was deine Apps tun"
 summary: "Finde heraus, welche Apps dasselbe tun, was weg kann, und ob ihr für etwas schon eine App habt."
-english: da82d10f334f
+english: 397862f984fc
 ---
 
 In Firmen sammeln sich Apps an: zwei Wikis, drei Orte für Notizen. Jede kostet Arbeitsspeicher, Backups und die Frage „Wo haben wir das aufgeschrieben?“. Die Plattform führt eine Liste der Aufgaben, die eine Firma haben kann, etwa Wiki und Handbuch, Projekte und Aufgaben oder Rechnungen, und zeigt, welche App welche übernimmt.
@@ -11,7 +11,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin.
 ## Apps finden, die du nicht doppelt brauchst
 
 1. Öffne Apps, `https://console.{{domain}}/apps`, und klicke unter **Mehr** auf **Was sie tun**.
-2. Sieh dir zuerst **Mehr als eine App für dieselbe Aufgabe** an. Jede Karte nennt die App, die bleiben sollte, und warum. Die Lichter zeigen, wie viele Personen sich in den letzten 30 Tagen bei jeder angemeldet haben.
+2. Sieh dir zuerst **Mehr als eine App für dieselbe Aufgabe** an. Jede Karte nennt die App, die bleiben sollte, und warum. Die Balken zeigen, wie viele Personen sich in den letzten 30 Tagen bei jeder angemeldet haben.
 3. Klicke unter jeder anderen auf **Ops zum Umzug fragen**. Der Agent sieht nach, was darin ist und wer sie nutzt, und nennt dir die Schritte. Er ändert noch nichts.
 4. Sind die Daten umgezogen und wissen alle Bescheid, entferne die App (Anleitung: Eine App entfernen).
 

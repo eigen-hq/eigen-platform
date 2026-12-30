@@ -1,7 +1,7 @@
 ---
 title: "Den Mailversand einrichten"
 summary: "Wähle, wie die Plattform Einladungen und Warnungen verschickt, über ihren eigenen Mailserver oder einen anderen, und halte ihre Mails aus dem Spam."
-english: 754bf0e3f91a
+english: 770471782249
 ---
 
 Die Plattform verschickt selbst Mails: Einladungen an neue Personen und Warnungen an die Admins. Bis du festlegst, wie, geht nichts kaputt: Einladungen bekommst du als Links zum Weitergeben, und Warnungen stehen in der Console.
@@ -31,7 +31,7 @@ Ergebnis: Die Einstellungen ändern sich nur, wenn die Prüfung geklappt hat. Sp
 
 ## Sehen, was kommt und geht
 
-Mit dem eigenen Mailserver zeigt die Seite Mail die letzten 14 Tage als ein Bild, **Mails der letzten zwei Wochen**: über der Linie, was hereinkam und als Spam erkannt wurde, darunter, was hinausging und was zurückkam. Es beginnt mit heute, klicke auf einen Tag für seine Zahlen. **Spam** sagt, wie viel der Filter heute und in den letzten 14 Tagen in den Spam-Ordner gelegt hat, und **Wer sendet** vergleicht die Absender von heute mit ihrem üblichen Tag. Eine Mail dort ist nicht verloren: Die Person findet sie in ihrem Spam-Ordner. Vermisst jemand eine Mail, frag im Feld auf der Seite Mail, dann sieht der Agent nach, wo sie blieb.
+Mit dem eigenen Mailserver zeigt die Seite Mail die letzten 14 Tage als ein Bild, **Mails der letzten zwei Wochen**: für jeden Tag ein Stapel Briefe, auf dem oberen Regal, was hereinkam, auf dem unteren, was hinausging. Grau ist, was als Spam erkannt wurde oder zurückkam. Es beginnt mit heute, klicke auf einen Tag für seine Zahlen. **Spam** sagt, wie viel der Filter heute und in den letzten 14 Tagen in den Spam-Ordner gelegt hat, und **Wer sendet** vergleicht die Absender von heute mit ihrem üblichen Tag. Eine Mail dort ist nicht verloren: Die Person findet sie in ihrem Spam-Ordner. Vermisst jemand eine Mail, frag im Feld auf der Seite Mail, dann sieht der Agent nach, wo sie blieb.
 
 Die Plattform zählt dafür nur: Sie liest nie Betreff, Absender oder ein Wort der Mail. Ist ein anderer Mailserver festgelegt und kein eigener da, hat jener diese Zahlen, nicht die Plattform.
 
