@@ -1,7 +1,7 @@
 ---
 title: "Die KI-Modelle auswählen"
 summary: "Wähle den KI-Anbieter für Agenten und Apps, sein übliches und sein schnelles Modell, und erfahre, was er zu sehen bekommt."
-english: 7a31cdcfcc76
+english: b47af75ebbfc
 ---
 
 Die Agenten brauchen ein KI-Modell, bevor sie für dich arbeiten können. Du wählst den Anbieter dahinter: einen Dienst wie Anthropic oder ein offenes Modell, das die Plattform selbst betreibt. Bis es eines gibt, verbindest du es überall dort, wo du einen Agenten fragst: Schreib deine Frage, wähle direkt darunter, woher die Antworten kommen, und sie wird beantwortet, sobald die KI da ist. Dasselbe **KI verbinden** steht dort, wo eine Installation oder eine Seite eine braucht. Fragt jemand aus dem Team, wartet die Frage, und die Admins bekommen eine Mail. Apps, Backups und Updates laufen ohne KI weiter.
@@ -14,7 +14,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin und für einen Anbieter von auß
 
 Ein Schlüssel ist ein langes Passwort, das ein Anbieter für ein Programm erstellt. Du erstellst ihn einmal in deinem Konto dort, und nur dann wird er gezeigt. Einer reicht: Die Plattform sieht nach, was er kann, und nutzt ihn zum Denken, für schnelle Arbeit, Bilder und Videos. Du bezahlst dem Anbieter, was deine Agenten und Apps verbrauchen, lade also zuerst Guthaben auf das Konto: Ohne lehnt er jede Frage ab.
 
-Melde dich beim Anbieter im Bereich für Entwickler an, lade unter Billing Guthaben auf und erstelle unter API Keys einen Schlüssel. Ein Abo für den Chat zählt dort nicht. **Zeig mir, wie ich einen bekomme** über dem Feld sagt dasselbe in der Console.
+Melde dich beim Anbieter im Bereich für Entwickler an, lade unter Billing Guthaben auf und erstelle unter API Keys einen Schlüssel. Ein Abo für den Chat zählt dort nicht. **Zeig mir, wie ich den Schlüssel bekomme** über dem Feld sagt dasselbe in der Console.
 
 Füge den Schlüssel in der Console ein und klicke auf **Verbinden**: Die Plattform wählt die Modelle selbst, eines zum Nachdenken und eines für schnelle Arbeit, und probiert den Schlüssel mit einer kurzen Frage an jedes aus. So weißt du sofort, ob die Agenten eine Antwort bekommen. **Höchstens im Monat** ist, was alles mit KI ausgeben darf, Agenten und Apps: 50 $, wenn du nichts anderes einträgst, leer heißt ohne Limit (Anleitung: Budgets für KI festlegen). Funktioniert der Schlüssel, nennt die Einrichtung das Limit noch einmal, auch wenn du die KI für später gelassen hast und von der letzten Seite mit **Jetzt erledigen** zurückkommst.
 

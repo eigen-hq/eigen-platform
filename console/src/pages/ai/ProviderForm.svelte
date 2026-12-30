@@ -201,7 +201,7 @@
       <p class="sh-said">Free per question, and nothing leaves. It knows less than a provider's, and without a graphics card I need minutes for an answer.</p>
       <OpenModels bind:picked={open} start={kind === "cell" ? provider?.model.replace(/^cell-/, "") : ""} disabled={!!busy} />
     {:else}
-      {#if fresh}<button type="button" class="b how" onclick={() => elsewhere.open("ai-key")}>Show me how to get one</button>{/if}
+      {#if fresh}<button type="button" class="b how" onclick={() => elsewhere.open("ai-key")}>Show me how to get a key</button>{/if}
       <label>Key<input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required={fresh && f.provider === "anthropic"} autocomplete="new-password" placeholder={fresh ? "" : "empty keeps the key"} /><small>Stays in the cell. No agent or app sees it.</small></label>
       {#if f.provider === "anthropic"}
         <details open={!!f.baseUrl}><summary>Another address than Anthropic's own</summary><label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} disabled={!!busy} placeholder="https://api.anthropic.com" autocomplete="off" /></label></details>

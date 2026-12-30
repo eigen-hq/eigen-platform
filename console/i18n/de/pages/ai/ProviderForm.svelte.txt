@@ -55,8 +55,8 @@ Which provider
 Free per question, and nothing leaves. It knows less than a provider's, and without a graphics card I need minutes for an answer.
   Fragen kosten nichts, und keine Daten gehen nach außen. Es weiß weniger als das Modell eines Anbieters, und ohne Grafikkarte brauche ich Minuten für eine Antwort.
 
-Show me how to get one
-  Zeig mir, wie ich einen bekomme
+Show me how to get a key
+  Zeig mir, wie ich den Schlüssel bekomme
 
 empty keeps the key
   leer lassen, dann bleibt der Schlüssel
