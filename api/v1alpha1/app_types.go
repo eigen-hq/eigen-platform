@@ -343,6 +343,17 @@ func (s *AppSpec) MustHaveMail() bool {
 // IsAssistant tells whether the app is a person's own assistant (E-503).
 func (s *AppSpec) IsAssistant() bool { return s.Owner != "" && s.Assistant != nil }
 
+// Called is what an admin knows the app by: its title, and beside the name of
+// a person's assistant whose it is. Each of them may be called the same, and an
+// alert about "Mika" was read as one about the reader's own (E-1668).
+func (a *App) Called() string {
+	title := cmp.Or(a.Spec.Title, a.Name)
+	if a.Spec.IsAssistant() {
+		title += " (" + a.Spec.Owner + ")"
+	}
+	return title
+}
+
 // OwnTrial tells whether the app is a person's own app other than their
 // assistant: its data is a trial's, with no backups, and it expires
 // (E-189, E-192).

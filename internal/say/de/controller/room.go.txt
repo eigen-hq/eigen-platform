@@ -7,8 +7,8 @@ its files ({claim})
   ihre Dateien ({claim})
 
 // {said}: …
-{title} was running out of room, so it got more: {~said}.
-  {title} ging der Platz aus, deshalb gibt es jetzt mehr: {said}.
+{called} was running out of room, so it got more: {~said}.
+  {called} ging der Platz aus, deshalb gibt es jetzt mehr: {said}.
 
 it is one person's own app
   sie ist eine persönliche App

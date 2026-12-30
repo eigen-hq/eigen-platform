@@ -266,6 +266,11 @@ func TestBreachAfterwards(t *testing.T) {
 		"removed, found harmless":    {cellv1.VerdictHarmless, 11 * time.Minute, func(d *deviceTest, app *cellv1.App) error { return d.kube.Delete(d.t.Context(), app) }, 0},
 		"removed long ago":           {"", 80 * time.Hour, func(d *deviceTest, app *cellv1.App) error { return d.kube.Delete(d.t.Context(), app) }, 0},
 		"back, then found malicious": {cellv1.VerdictMalicious, 5 * time.Minute, func(*deviceTest, *cellv1.App) error { return nil }, 1},
+		// Everybody's assistant may be called the same: the case says whose it is (E-1668).
+		"somebody's assistant": {cellv1.VerdictMalicious, 5 * time.Minute, func(d *deviceTest, app *cellv1.App) error {
+			app.Spec.Title, app.Spec.Owner, app.Spec.Assistant = "Mika", "anna", &cellv1.AssistantSettings{}
+			return d.kube.Update(d.t.Context(), app)
+		}, 1},
 	} {
 		d := newBreachTest(t)
 		var notes cellv1.App
@@ -295,6 +300,8 @@ func TestBreachAfterwards(t *testing.T) {
 		d.look()
 		if cs := d.cases("admin"); len(cs) != c.want || c.want == 1 && !strings.Contains(cs[0].What, "password file") {
 			t.Errorf("%s: %+v, want %d", name, cs, c.want)
+		} else if name == "somebody's assistant" && !strings.HasPrefix(cs[0].What, "Mika (anna) ") {
+			t.Errorf("whose assistant it is: %q", cs[0].What)
 		}
 	}
 }

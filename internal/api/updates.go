@@ -110,7 +110,7 @@ func (s *Server) pendingUpdates(ctx context.Context, now time.Time, only string)
 		if e == nil {
 			continue
 		}
-		u := pendingUpdate{App: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), From: cmp.Or(apps.Items[i].Status.Version, a.Spec.Version), To: e.Spec.Version}
+		u := pendingUpdate{App: a.Name, Title: a.Called(), From: cmp.Or(apps.Items[i].Status.Version, a.Spec.Version), To: e.Spec.Version}
 		switch p, moved := postponed[a.Name]; {
 		case held:
 			u.State = "holds"

@@ -20,8 +20,8 @@ getting the key to the app's backups
 not a rollback of change {change}: that change is not running on {name} or names another restore
   dieses Wiederherstellen gehört nicht zur Änderung {change}. Sie läuft nicht an {name} oder nennt ein anderes
 
-nothing was restored: {title} has its data again already
-  wiederhergestellt wurde nichts: {title} hat die Daten schon wieder
+nothing was restored: {called} has its data again already
+  wiederhergestellt wurde nichts: {called} hat die Daten schon wieder
 
 finding the backup
   das Backup wird gesucht
@@ -44,8 +44,8 @@ nothing of the app was lost with {machine}
 the database was lost with {machine} and no backup has it
   die Datenbank ging mit {machine} verloren, und es gibt kein Backup davon
 
-{title} did not move off {machine}
-  {title} ist nicht von {machine} umgezogen
+{called} did not move off {machine}
+  {called} ist nicht von {machine} umgezogen
 
 its newest backup lies in the place for backups the cell used before, and nothing is read from there any more
   das neueste Backup liegt noch am früheren Ort für Backups, und von dort liest die Plattform nichts mehr
@@ -123,8 +123,8 @@ The app stays stopped until a restore succeeds
 {claims} stay empty and the app stopped until the move is retried: declare {machine} gone again
   Die App bleibt gestoppt, und ihre Daten fehlen ({claims}), bis der Umzug erneut läuft. Melde dafür {machine} erneut als verloren
 
-The restore of {title}
-  Das Wiederherstellen von {title}
+The restore of {called}
+  Das Wiederherstellen von {called}
 
 {gone} were lost with {machine}, which is declared gone; the app moves off it and stays stopped until a restore succeeds
   {machine} ist als verloren gemeldet, und damit auch {gone}. Die App zieht um und bleibt gestoppt, bis das Wiederherstellen klappt

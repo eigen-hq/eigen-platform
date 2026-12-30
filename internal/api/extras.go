@@ -68,7 +68,7 @@ func (s *Server) extras(ctx context.Context) ([]extraView, error) {
 	}
 	scans, speaks := []scannerApp{}, []scannerApp{}
 	for _, a := range apps.Items {
-		x := scannerApp{App: a.Name, Title: cmp.Or(a.Spec.Title, a.Name)}
+		x := scannerApp{App: a.Name, Title: a.Called()}
 		if slices.Contains(scan.Apps, a.Name) {
 			scans = append(scans, x)
 		}

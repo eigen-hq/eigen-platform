@@ -498,7 +498,7 @@ func known(ctx context.Context, rd client.Reader, app string) (title, mark strin
 	if app == "" || rd.Get(ctx, client.ObjectKey{Name: app}, &a) != nil {
 		return app, ""
 	}
-	return cmp.Or(a.Spec.Title, app), cell.MarkOf(&a)
+	return a.Called(), cell.MarkOf(&a)
 }
 
 // since is a time in a cause (cell.Stamp).

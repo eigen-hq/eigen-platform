@@ -1,7 +1,6 @@
 package controller
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -211,7 +210,7 @@ func (r *AlertReconciler) allHarmless(ctx context.Context, a *cellv1.Alert) (boo
 // alertMail is the message; mistaken says that nothing the app was cut off
 // for is an attack.
 func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg cell.Config, mistaken bool) cell.Letter {
-	title := cmp.Or(app.Spec.Title, app.Name)
+	title := app.Called()
 	rule := cell.RuleText(a.Spec.Rule)
 	l := cell.Letter{Feels: cell.Worried, App: cell.MarkOf(app), See: "Look at it and decide", Link: fmt.Sprintf("https://%s/malware/%s", cfg.Host("console"), a.Name), Raw: cell.AlertSeen(a), Domain: cfg.Domain}
 	did := "It still runs."

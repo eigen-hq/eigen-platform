@@ -192,7 +192,7 @@ func (s *Server) incidents(ctx context.Context, now time.Time) (map[string]incid
 		}
 		why, _ := cell.PlainCause(ready.Message)
 		note("app/"+a.Name, ready.LastTransitionTime.Time, isDown(a) || !planned && silent(a, ready, now), store.Action{Action: noticeOutage, Targets: []string{"app/" + a.Name},
-			Detail: fmt.Sprintf("%s is down: %s.", titleOf(a), strings.TrimSuffix(why, "."))})
+			Detail: fmt.Sprintf("%s is down: %s.", a.Called(), strings.TrimSuffix(why, "."))})
 	}
 	isOpen, since, err := s.entranceOpen(ctx)
 	if err != nil {
@@ -211,7 +211,7 @@ func (s *Server) incidents(ctx context.Context, now time.Time) (map[string]incid
 		case r.Layer == health.App:
 			a.Targets = []string{"app/" + r.Component}
 			if app := byName[r.Component]; app != nil {
-				r.Component = titleOf(app)
+				r.Component = app.Called()
 			}
 			if strings.HasPrefix(r.ID, "malware/") {
 				a.Action = noticeAttack
