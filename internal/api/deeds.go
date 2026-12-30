@@ -69,13 +69,10 @@ func (s *Server) noYesHelps(ctx context.Context, c *Caller, op *callable, p plan
 		_, err := s.talkToDelete(ctx, c, p.Path["name"])
 		return err
 	case "endCell":
-		t, err := s.backupTarget(ctx)
-		if err != nil {
-			return err
-		}
-		var stays string
-		_ = json.Unmarshal(p.Body["stays"], &stays)
-		return backupsStay(stays, t.Configured)
+		var in endRequest
+		_ = json.Unmarshal(p.Body["stays"], &in.Stays)
+		_ = json.Unmarshal(p.Body["withoutSheet"], &in.WithoutSheet)
+		return s.backupsStay(ctx, in)
 	}
 	return nil
 }

@@ -9,6 +9,9 @@
   import type { components } from "../../lib/api/schema";
   import { KEEP } from "../../lib/backup";
   import { takeSheet } from "../../lib/emergency";
+  import { saveExport, SAVING } from "../../lib/save";
+  import { bytes as big } from "../../lib/change";
+  import { ago } from "../../lib/time";
   import { machineName } from "../../lib/text";
   import { personName } from "../../lib/who";
   import CopyValue from "../../lib/ui/CopyValue.svelte";
@@ -22,7 +25,7 @@
 
   type S = components["schemas"];
   type Stays = "data" | "backups" | "nothing";
-  let { apps = [], stays = "data", sheet, onmove }: { apps?: S["App"][]; stays?: Stays; /** The emergency sheet, while the company needs one. */ sheet?: S["BackupTarget"]["sheet"]; onmove: () => void } = $props();
+  let { apps = [], stays = "data", onmove }: { apps?: S["App"][]; stays?: Stays; onmove: () => void } = $props();
 
   let v = $state<S["EndPlan"] | null>(null);
   let failed = $state<unknown>(null);
@@ -48,7 +51,10 @@
   let sure = $state(false);
   let typed = $state("");
   let busy = $state(false);
-  let saved = $state(false);
+  /** What the person just saved, and what they read about it. */
+  let saved = $state<Record<string, string>>({});
+  /** They end the cell without what it asks to save first. */
+  let without = $state(false);
   let tried = $state<{ error: unknown; doing: string; again: () => void } | null>(null);
   async function act(doing: string, run: () => Promise<void>) {
     busy = true;
@@ -61,8 +67,10 @@
       busy = false;
     }
   }
-  const end = () => act("ending the cell", async () => void (v = must(await api.POST("/v0/end", { body: { stays: picked, domain: typed.trim() } }))));
-  const getSheet = () => act("creating the emergency sheet", async () => (await takeSheet(), void (saved = true)));
+  const end = () => act("ending the cell", async () => void (v = must(await api.POST("/v0/end", { body: { stays: picked, domain: typed.trim(), ...(missing && without ? { withoutSheet: true } : {}) } }))));
+  const getSheet = () => act("creating the emergency sheet", async () => (await takeSheet(), (saved.sheet = KEEP), await load()));
+  const getExport = (folder: string) => act("downloading the export", async () => (await saveExport(folder), void (saved.export = SAVING)));
+  const makeExport = () => act("starting the export", async () => (must(await api.POST("/v0/exports", { body: {} })), await load()));
 
   const options = $derived([
     { v: "data" as Stays, title: "All data", note: "Recommended. The cell only stops, and comes back whenever you like.", icon: "undo" as IconName },
@@ -72,6 +80,7 @@
   const signs: Record<S["EndPart"]["about"], IconName> = { apps: "apps", people: "team", mail: "mail", data: "server", since: "clock", backups: "backup", exports: "files", copies: "copy", rent: "card" };
   const shown = $derived(apps.filter((a) => !a.owner && !a.copyOf).map((a) => ({ title: a.title || a.name, mark: mark(logoKeys(a)) })));
   const way = $derived(v?.ways.find((w) => w.stays === picked));
+  const missing = $derived(!!way?.save.some((x) => x.needed && !x.ready));
   const same = $derived(!!v && typed.trim().toLowerCase() === v.domain.toLowerCase());
 </script>
 
@@ -96,7 +105,7 @@
     <h3 class="ask">What should stay?</h3>
     <Kinds bind:value={picked} {options} label="What should stay" />
     <div class="acts go">
-      <button class="b p" onclick={() => ((sure = true), (typed = ""), (tried = null))}>Continue</button>
+      <button class="b p" onclick={() => ((sure = true), (typed = ""), (tried = null), (without = false))}>Continue</button>
       <button class="b" onclick={onmove}>Move to a new server instead</button>
     </div>
   {:else}
@@ -115,15 +124,31 @@
     <p class="back" class:never={picked === "nothing"}><Icon name={picked === "nothing" ? "warn" : "undo"} size={16} />{way.back}</p>
     {#if picked === "data"}<div class="cmd"><CopyValue value={v.command} box label="the command that restores the cell" /></div>{/if}
 
-    {#if picked === "backups" && sheet}
-      <div class="acts sheet"><span>{sheet.current || saved ? "You have the current sheet. Keep it outside the cell." : "Nobody has the current sheet yet."}</span><button class="b" class:p={!sheet.current && !saved} disabled={busy} onclick={getSheet}>{sheet.current || saved ? "Download it again" : "Download the sheet"}</button></div>
-      {#if saved}<Notice>{KEEP}</Notice>{/if}
+    {#if way.save.length}
+      <section class="save" aria-label="Save first">
+        <h4>Save first</h4>
+        {#each way.save as x (x.what)}
+          <div class="one">
+            <span class="ic" class:got={x.ready && x.what === "sheet"}><Icon name={x.what === "sheet" ? "key" : "files"} size={17} /></span>
+            <p>{x.says}<small>{x.running ? "Being written now. Large ones take hours." : x.at ? `${x.ready ? "Made" : "Out of date, made"} ${ago(x.at)}${x.bytes ? `, ${big(x.bytes)}` : ""}` : "Not made yet"}</small></p>
+            <div class="acts">
+              {#if x.what === "sheet"}<button class="b" class:p={!x.ready} disabled={busy} onclick={getSheet}>{x.ready ? "Download again" : "Download"}</button>
+              {:else}
+                {#if x.folder}<button class="b" class:p={x.ready} disabled={busy} onclick={() => getExport(x.folder!)}>Download</button>{/if}
+                {#if !x.ready}<button class="b" class:p={!x.folder} disabled={busy || x.running} onclick={makeExport}>{x.running ? "Exporting …" : x.folder ? "Make a new one" : "Export everything"}</button>{/if}
+              {/if}
+            </div>
+          </div>
+          {#if saved[x.what]}<Notice>{saved[x.what]}</Notice>{/if}
+        {/each}
+      </section>
     {/if}
 
-    <form class="frm" onsubmit={(e) => (e.preventDefault(), same && end())}>
+    <form class="frm" onsubmit={(e) => (e.preventDefault(), same && (!missing || without) && end())}>
       <label>To be sure it is this cell, type its address: {v.domain}<input bind:value={typed} autocapitalize="none" autocomplete="off" spellcheck="false" inputmode="url" /></label>
+      {#if missing}<label class="wo"><input type="checkbox" bind:checked={without} />Without the sheet. Nobody can open the backups then.</label>{/if}
       <div class="acts">
-        <button class="b" class:p={!way.final} class:del={way.final} disabled={busy || !same}>{busy ? "One moment …" : picked === "data" ? "Stop the cell" : picked === "backups" ? "Delete it, keep the backups" : "Delete everything for good"}</button>
+        <button class="b" class:p={!way.final} class:del={way.final} disabled={busy || !same || (missing && !without)}>{busy ? "One moment …" : picked === "data" ? "Stop the cell" : picked === "backups" ? "Delete it, keep the backups" : "Delete everything for good"}</button>
         <button type="button" class="b" onclick={() => (sure = false)}>Back</button>
       </div>
     </form>
@@ -218,9 +243,67 @@
   .go {
     margin-top: var(--s4);
   }
-  .sheet {
-    margin-bottom: var(--s3);
+  .save {
+    margin: var(--s4) 0;
+    padding: var(--s4);
+    border-radius: var(--r-lg);
+    background: var(--bg-page);
+  }
+  .save h4 {
+    margin: 0 0 12px;
     font-size: var(--t-sm);
+    font-weight: 600;
+    color: var(--mute);
+  }
+  .one {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+  }
+  .one p {
+    margin: 0;
+    font-size: var(--t-sm);
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  .one small {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .ic {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+  }
+  .got {
+    background: color-mix(in srgb, var(--ok) 14%, transparent);
+    color: var(--ok);
+  }
+  .frm .wo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 400;
+  }
+  .wo input {
+    flex: none;
+    width: auto;
+    margin: 0;
+  }
+  @media (max-width: 520px) {
+    .one {
+      grid-template-columns: 36px minmax(0, 1fr);
+    }
+    .one .acts {
+      grid-column: 2;
+    }
   }
   .frm {
     margin-top: var(--s4);
