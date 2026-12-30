@@ -1,1 +1,58 @@
-{}
+{
+  "An invitation that is over, desktop": {
+    "words": 0,
+    "long": 1
+  },
+  "An invitation that is over, phone": {
+    "words": 0,
+    "long": 1
+  },
+  "An invitation, desktop": {
+    "words": 0,
+    "long": 1
+  },
+  "An invitation, phone": {
+    "words": 0,
+    "long": 1
+  },
+  "Changes, desktop": {
+    "words": 156,
+    "long": 0
+  },
+  "Changes, phone": {
+    "words": 109,
+    "long": 0
+  },
+  "Data protection, desktop": {
+    "words": 159,
+    "long": 0
+  },
+  "Devices, adding one, desktop": {
+    "words": 86,
+    "long": 0
+  },
+  "Devices, adding one, phone": {
+    "words": 86,
+    "long": 0
+  },
+  "Devices, one computer, desktop": {
+    "words": 81,
+    "long": 0
+  },
+  "Setup, the plan, desktop": {
+    "words": 0,
+    "long": 1
+  },
+  "Setup, the plan, phone": {
+    "words": 92,
+    "long": 1
+  },
+  "Start, all that waits, desktop": {
+    "words": 274,
+    "long": 2
+  },
+  "Start, all that waits, phone": {
+    "words": 182,
+    "long": 1
+  }
+}
