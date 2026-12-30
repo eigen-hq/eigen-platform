@@ -26,7 +26,12 @@ func (s *Server) routes() []route {
 		{"GET", cell.BehalfKeysPath, "", s.behalfKeys},
 		{"POST", cell.SignOutsPath, "", s.hearSignOut},
 		{"GET", "/openapi.yaml", "", s.openapi},
+		{"GET", "/openapi.json", "", s.openapiJSON},
 		{"GET", "/v0/login", "", s.getLogin},
+		// The command for the terminal (E-1890).
+		{"GET", CommandCodePath, "", s.showCode},
+		{"GET", "/v0/cli/install.sh", "", s.commandInstallScript},
+		{"GET", "/v0/cli/{os}/{arch}", "", s.getCommand},
 		// Whoever holds the link the installation ended with (E-681).
 		{"GET", "/v0/first-account", "", s.getFirstAccount},
 		{"POST", "/v0/first-account", "", s.makeFirstAccount},

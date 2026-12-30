@@ -75,6 +75,15 @@ func TestWhatIsDoneInGerman(t *testing.T) {
 			t.Errorf("%q, want %q", got, want)
 		}
 	}
+	for quote, want := range map[string]string{
+		"Eintrag 7 entfernen: Alte Rechnung": "In Tafel etwas löschen: Eintrag 7 entfernen: Alte Rechnung",
+		"Remove Anna from the board":         "In Tafel etwas löschen: Remove Anna from the board",
+		`title "Re: Offer"`:                  `In Tafel etwas löschen: title "Re: Offer"`,
+	} {
+		if got := say.In("de", doesAs(cellv1.EffectDelete, "Tafel", quote)); got != want {
+			t.Errorf("%q, want %q", got, want)
+		}
+	}
 }
 
 // Every operation that changes something has its line, in both languages.

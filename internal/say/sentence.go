@@ -351,6 +351,10 @@ func (s *sentence) match(t *round, text string) ([]string, bool) {
 	if !slices.Equal(first, last) {
 		if best, ok := s.best(t, text); ok {
 			first, last = best, best
+		} else if n := len(s.pieces); n > 2 && s.words > 1 && s.pieces[n-1].name != "" && s.pieces[n-1].kind == "" && s.pieces[n-2].text == ": " {
+			// What others wrote stands behind the first colon, whatever colons
+			// it has itself.
+			last = first
 		}
 	}
 	if s.slight && !s.fits(t, first) {

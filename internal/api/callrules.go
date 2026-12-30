@@ -535,12 +535,13 @@ func (c *planCall) deletes() bool {
 // to is whom outside the cell a call goes to that the agent put in words: the
 // one who decides sees it beside them.
 func (c *planCall) to() []callValue {
-	if c.Plain == "" || reads(c.Method) {
-		return nil
-	}
 	out, err := c.appCall().Reaches()
 	if err != nil {
 		return nil
+	}
+	if reads(c.Method) {
+		// An address in a read is what it looks for; a link may carry data out.
+		out = slices.DeleteFunc(out, func(s string) bool { return !strings.Contains(s, "://") })
 	}
 	return goesTo(out)
 }

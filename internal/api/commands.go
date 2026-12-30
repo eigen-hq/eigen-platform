@@ -202,17 +202,18 @@ func doesIn(effect, title string) string {
 }
 
 // doesAs is doesIn with what exactly behind it, one sentence each: German
-// puts the verb between the two.
-func doesAs(effect, title, what string) string {
+// puts the verb between the two. The quote is the agent's or the call's own
+// words and stays as it is.
+func doesAs(effect, title, quote string) string {
 	switch effect {
 	case cellv1.EffectRead:
-		return "Look something up in " + title + ": " + what
+		return "Look something up in " + title + ": " + quote
 	case cellv1.EffectAdd:
-		return "Add something in " + title + ": " + what
+		return "Add something in " + title + ": " + quote
 	case cellv1.EffectDelete:
-		return "Delete something in " + title + ": " + what
+		return "Delete something in " + title + ": " + quote
 	}
-	return "Change something in " + title + ": " + what
+	return "Change something in " + title + ": " + quote
 }
 
 // directTitle is what a card calls a direct access to the data of the app

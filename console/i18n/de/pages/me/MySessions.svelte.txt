@@ -22,8 +22,14 @@ Linux computer
 Android phone
   Android-Handy
 
+Terminal
+  =
+
 A device I do not know
   Ein Gerät, das ich nicht kenne
+
+the terminal
+  das Terminal
 
 the ${name(s)}
   ${name(s)}

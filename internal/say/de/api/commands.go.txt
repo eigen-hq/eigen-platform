@@ -64,21 +64,17 @@ Add something in {title}
 Delete something in {title}
   In {title} etwas löschen
 
-// {what}: empty
-Look something up in {title}: {~what}
-  In {title} etwas nachsehen: {what}
+Look something up in {title}: {quote}
+  In {title} etwas nachsehen: {quote}
 
-// {what}: empty
-Add something in {title}: {~what}
-  In {title} etwas hinzufügen: {what}
+Add something in {title}: {quote}
+  In {title} etwas hinzufügen: {quote}
 
-// {what}: empty
-Delete something in {title}: {~what}
-  In {title} etwas löschen: {what}
+Delete something in {title}: {quote}
+  In {title} etwas löschen: {quote}
 
-// {what}: empty
-Change something in {title}: {~what}
-  In {title} etwas ändern: {what}
+Change something in {title}: {quote}
+  In {title} etwas ändern: {quote}
 
 Reach {title}'s data directly
   Direkt auf die Daten von {title} zugreifen

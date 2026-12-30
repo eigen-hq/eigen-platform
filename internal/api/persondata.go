@@ -333,7 +333,7 @@ func (s *Server) gatherPerson(ctx context.Context, c *Caller, u *keycloak.User) 
 	}
 	for _, in := range signIns {
 		to := cmp.Or(titles[in.Client], in.Client)
-		if in.Client == keycloak.ConsoleClient || in.Client == keycloak.StartClient {
+		if slices.Contains(keycloak.PlatformClients, in.Client) {
 			to = say.In(languageOf(ctx), "the platform's own pages")
 		}
 		d.SignIns = append(d.SignIns, personSignIn{At: in.At, To: to, Address: in.Address, Failed: in.Failed})
