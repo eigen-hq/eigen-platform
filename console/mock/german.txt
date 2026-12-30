@@ -402,7 +402,7 @@ The update backs up first and goes back by itself if it fails; tonight's scan sh
   Vor dem Update kommt ein Backup, und klappt es nicht, geht es von selbst zurück. Die Prüfung heute Nacht zeigt, ob die Lücken zu sind.
 
 Many apps do this for their work, such as to convert a file.
-  Viele Apps tun das bei ihrer Arbeit, zum Beispiel um eine Datei umzuwandeln.
+  Viele Apps tun das bei ihrer Arbeit, etwa um eine Datei umzuwandeln.
 
-Someone who found a hole in the app does it too, to run commands of their own.
-  Wer eine Lücke in der App gefunden hat, tut es auch, um eigene Befehle auszuführen.
+Someone who found a hole in the app does it too.
+  Wer eine Lücke in der App gefunden hat, tut es auch.
