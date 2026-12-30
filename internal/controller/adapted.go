@@ -422,4 +422,5 @@ func adaptedReason(d *cellv1.Deploy) string {
 	}
 	return b.String()
 }
+
 // measuring check, taken back in the next commit
