@@ -39,6 +39,9 @@ const NAMES = new Set(["name", "id", "key", "kind", "phase", "state", "url", "hr
 function words(s: string): string {
   const e = exact.get(s) ?? known.get(s);
   if (e !== undefined) return e;
+  // "Files (Nextcloud)": what the app is for, then its name.
+  const both = /^([^()]+) \(([^()]+)\)$/.exec(s);
+  if (both && exact.has(both[1]!)) return `${exact.get(both[1]!)} (${both[2]})`;
   let out = s;
   if (s.includes(" ") && s.length < 400) {
     const f = forms.find((x) => x.at.test(s));

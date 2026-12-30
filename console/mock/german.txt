@@ -143,3 +143,36 @@ Status checks
 
 Office file server
   Dateiserver im Büro
+
+Notes
+  Notizen
+
+Shared notes
+  Geteilte Notizen
+
+Shared text
+  Gemeinsam schreiben
+
+Tasks
+  Aufgaben
+
+Surveys
+  Umfragen
+
+Shifts
+  Schichtplan
+
+Second provider, Helsinki
+  Zweiter Anbieter, Helsinki
+
+Office NAS
+  NAS im Büro
+
+The place refused the key.
+  Der Speicherort hat den Schlüssel abgelehnt.
+
+The place refused the key
+  Der Speicherort hat den Schlüssel abgelehnt
+
+the place refused the key
+  der Speicherort hat den Schlüssel abgelehnt
