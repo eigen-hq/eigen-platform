@@ -67,7 +67,7 @@ func TestAppRunsOn(t *testing.T) {
 		// A pass that ran out of time is no reason to call the app down.
 		late, cancel := context.WithCancel(ctx)
 		cancel()
-		if got := p.runsOn(late, c.msg); got != c.want || got && asked != "http://office.app-office.svc.cluster.local:80/ office.cell.example" {
+		if got := p.runsOn(late, c.msg, false); got != c.want || got && asked != "http://office.app-office.svc.cluster.local:80/ office.cell.example" {
 			t.Errorf("%s: runs on: %v, asked %q", name, got, asked)
 		}
 	}
@@ -98,8 +98,28 @@ func TestAppRunsOn(t *testing.T) {
 		if err != nil || !strings.HasPrefix(msg, string(cell.PartMail)) {
 			t.Fatalf("%s: waits for %q %v", name, msg, err)
 		}
-		if got := p.runsOn(ctx, msg); got != c.want {
+		if got := p.runsOn(ctx, msg, false); got != c.want {
 			t.Errorf("%s: runs on: %v", name, got)
+		}
+		// An update of the cell replaces the mail server and updates the
+		// assistant at once. Nothing of one that rests is down meanwhile, but
+		// the update has not worked before the assistant passes with it.
+		app.Generation = 3
+		act := activity{phase: cellv1.PhaseUpdating}
+		act.runsOn = p.runsOn(ctx, msg, true)
+		r.setPhase(app, false, msg, act)
+		app.Status.ObservedGeneration = 3
+		if isReady(app) != c.rests || rested(app) != c.rests || app.Status.Phase != cellv1.PhaseUpdating || appReadyAt(app, 3) {
+			t.Errorf("%s: while it is updated: %s %+v", name, app.Status.Phase, app.Status.Conditions)
+		}
+		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "up"}, Spec: cellv1.ChangeRequestSpec{App: app.Name, Action: actionUpdate}}
+		if f := unhealthy(cr, app, 3, time.Minute); !strings.Contains(f.Raw+f.Why, "mail server is starting") {
+			t.Errorf("%s: an update that ran out of time says %+v", name, f)
+		}
+		act = activity{failedChange: "change up: Failed"}
+		act.runsOn = p.runsOn(ctx, msg, false)
+		if r.setPhase(app, false, msg, act); app.Status.Phase != cellv1.PhaseNeedsAttention {
+			t.Errorf("%s: after an update that failed: %s", name, app.Status.Phase)
 		}
 	}
 }
