@@ -4,6 +4,9 @@ Gmail
 Port 25 is open
   Port 25 ist offen
 
+Is port 25 open?
+  Ist Port 25 offen?
+
 Port 25 is closed
   Port 25 ist zu
 
