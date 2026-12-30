@@ -69,6 +69,21 @@ In {title}, {readableName}: {~sent}
 In {title}, {readableName}
   =
 
+Goes to
+  Geht an
+
+Say it shorter, such as "Let Jonas in again".
+  Sag es kürzer, zum Beispiel „Jonas wieder freischalten“.
+
+What it says it does reads like the call itself
+  Die Beschreibung liest sich wie der Aufruf selbst
+
+The person who decides reads these words in place of the call
+  Wer entscheidet, liest diese Worte statt des Aufrufs
+
+Write in says what it does for them, such as "Let Jonas in again".
+  Schreib in says, was es für die Person tut, zum Beispiel „Jonas wieder freischalten“.
+
 In {title}: {name}
   =
 

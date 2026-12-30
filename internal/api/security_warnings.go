@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -44,8 +45,14 @@ func guardWho(a store.Action) string {
 // account goes by where it is read (asRecorded, team.called).
 func securityEvent(a store.Action, called func(string) string) string {
 	who := "a person"
-	if a.ActorKind == store.ByAgent {
+	switch {
+	case a.ActorKind == store.ByAgent:
 		who = "an agent"
+	case a.ActorKind == store.ByPerson && a.Actor != "":
+		who = cmp.Or(called(a.Actor), who)
+		if throughAssistant(a) {
+			who = "the assistant of " + who
+		}
 	}
 	return securityWords(a, who, called)
 }
@@ -540,6 +547,10 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 		if strings.Contains(a.Detail, factorOff) {
 			l.See = "Turn it back on"
 		}
+	}
+	if came := newAdmins(a); len(came) == 1 {
+		// Their page has the roles, so taking it back is one click there.
+		l.See, l.Link = "Change their role", fmt.Sprintf("https://%s/team/%s", cfg.Host("console"), url.PathEscape(came[0]))
 	}
 	if a.Detail != "" {
 		l.Raw += ", " + a.Detail

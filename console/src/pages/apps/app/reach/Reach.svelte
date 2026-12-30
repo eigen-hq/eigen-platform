@@ -9,9 +9,12 @@
   import { waits } from "../../../../lib/decide";
   import { andList } from "../../../../lib/deploy";
   import { ordered } from "../../../../lib/team";
+  import { plural } from "../../../../lib/text";
   import Failure from "../../../../lib/ui/Failure.svelte";
   import type { IconName } from "@cell/ui/icons";
+  import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
+  import Opens from "../../../../ds/page/Opens.svelte";
   import Row from "../../../../ds/page/Row.svelte";
   import Seg from "../../../../ds/page/Seg.svelte";
   import { ask } from "../../../../shell/ask.svelte";
@@ -42,6 +45,8 @@
   let part = $state("");
   let from = $state("world");
   let words = $state("");
+  let box = $state<HTMLInputElement>();
+  let open = $state("");
   const asked = $derived(s.changes.find((c) => isOpen(c) && "rules" in obj(c.patch)));
 
   async function read() {
@@ -129,7 +134,7 @@
   <Row icon={icon(r)} title={ruleWords(r, s.names)} note={r.why ?? ""}>
     {#snippet trail()}
       {#if s.admin}
-        {#if form}<button class="lk" onclick={() => (edit = { at: i, form })}>Change ›</button>{:else if ask.can}<button class="lk" onclick={() => (words = `change "${ruleWords(r, s.names)}" so that `)}>Change in words ›</button>{/if}
+        {#if form}<button class="lk" onclick={() => (edit = { at: i, form })}>Change ›</button>{:else if ask.can}<button class="lk" onclick={() => ((words = `change "${ruleWords(r, s.names)}" so that `), box?.focus())}>Change in words ›</button>{/if}
         <button class="lk" onclick={() => put(i)}>Take away</button>
       {/if}
     {/snippet}
@@ -137,6 +142,25 @@
 {/snippet}
 {#snippet editor()}
   {#if edit}<div class="edit"><Editor start={edit.form} others={rules.filter((_, i) => i !== edit!.at)} names={s.names} {groups} places={places.map((p) => p.name!)} {ports} {web} ondone={(r) => put(edit!.at, r)} oncancel={() => (edit = null)} onplaces={() => (view = "places")} /></div>{/if}
+{/snippet}
+
+{#snippet test()}<Check app={s.name} title={s.title} names={s.names} {spots} {parts} {web} rules={differs && !refused ? rules : undefined} part={shown} onpart={(p) => (part = p)} bind:from />{/snippet}
+{#snippet lets()}
+  {#each inn as x (x.r.name)}{@render row(x.r, x.i)}{/each}
+  {#if edit && edit.form.dir === "in"}{@render editor()}
+  {:else if s.admin}<span class="ax-chips add">{#each starts as [label, form]}<button type="button" onclick={() => (edit = { at: rules.length, form })}>{label}</button>{/each}</span>{/if}
+{/snippet}
+{#snippet goes()}
+  {#each out as x (x.r.name)}{@render row(x.r, x.i)}{:else}<button class="lk" onclick={() => s.show("outside")}>What it reaches ›</button>{/each}
+  {#if edit && edit.form.dir === "out"}{@render editor()}
+  {:else if s.admin}<span class="ax-chips add"><button type="button" onclick={() => (edit = { at: rules.length, form: blank({ dir: "out" }) })}>Only to some servers</button><button type="button" onclick={() => (edit = { at: rules.length, form: blank({ dir: "out", effect: "deny" }) })}>Never to somewhere</button></span>{/if}
+{/snippet}
+{#snippet flood()}<Attack {s} />{/snippet}
+{#snippet raw()}
+  <div class="raw">
+    {#each s.rules?.lines ?? [] as l}<p>{l.text}</p>{#if l.raw?.length}<pre>{l.raw.join("\n")}</pre>{/if}{/each}
+    <p>{s.rules?.order}</p>
+  </div>
 {/snippet}
 
 <div class="rc">
@@ -159,38 +183,23 @@
       <div class="bar" role="status"><span><b>A draft.</b> Nothing changed yet.</span><span class="ax-acts"><button class="b p" disabled={s.asking || !!refused} onclick={save}>{s.verb}</button><button class="b" onclick={() => ((draft = null), (edit = null))}>Cancel</button></span></div>
     {/if}
 
-    <h3 class="ax-h">Test access</h3>
-    <Check app={s.name} title={s.title} names={s.names} {spots} {parts} {web} rules={differs && !refused ? rules : undefined} part={shown} onpart={(p) => (part = p)} bind:from />
-
-    <h3 class="ax-h">What it lets through</h3>
     {#if s.admin && ask.can}
       <form class="say" onsubmit={(e) => (e.preventDefault(), say())}>
         <Mascot mood={words ? "listen" : "neutral"} size={28} ring />
-        <input bind:value={words} autocomplete="off" enterkeyhint="send" placeholder="Say it: only from Germany and our office, the API only for our partner" aria-label="Say who may get in" />
-        <button class="b p" disabled={!words.trim()}>Work it out</button>
+        <input bind:value={words} bind:this={box} autocomplete="off" enterkeyhint="send" placeholder="Only from Germany and our office" aria-label="Say who may get in" />
+        <button class="b p" disabled={!words.trim()} aria-label="Work it out"><span>Work it out</span><Icon name="up" size={16} /></button>
       </form>
     {/if}
-    {#if inn.length}
-      <div class="ax-card">
-        {#each inn as x (x.r.name)}{@render row(x.r, x.i)}{/each}
-      </div>
-    {:else if !edit}<p class="ax-note">No rules of its own</p>{/if}
-    {#if edit && edit.form.dir === "in"}{@render editor()}
-    {:else if s.admin}<span class="ax-chips add">{#each starts as [label, form]}<button type="button" onclick={() => (edit = { at: rules.length, form })}>{label}</button>{/each}</span>{/if}
-
-    <h3 class="ax-h">Where it goes itself</h3>
-    <div class="ax-card">
-      {#each out as x (x.r.name)}{@render row(x.r, x.i)}{:else}<Row icon="out" title={s.online ? "To the internet, as it needs" : "Nowhere outside the cell"} >{#snippet trail()}<button class="lk" onclick={() => s.show("outside")}>What it reaches ›</button>{/snippet}</Row>{/each}
-    </div>
-    {#if edit && edit.form.dir === "out"}{@render editor()}
-    {:else if s.admin}<span class="ax-chips add"><button type="button" onclick={() => (edit = { at: rules.length, form: blank({ dir: "out" }) })}>Only to some servers</button><button type="button" onclick={() => (edit = { at: rules.length, form: blank({ dir: "out", effect: "deny" }) })}>Never to somewhere</button></span>{/if}
-
-    {#if web && !s.attack}<h3 class="ax-h">If it gets too much</h3><Attack {s} />{/if}
-    <details class="raw">
-      <summary>As the cell holds it</summary>
-      {#each s.rules.lines ?? [] as l}<p>{l.text}</p>{#if l.raw?.length}<pre>{l.raw.join("\n")}</pre>{/if}{/each}
-      <p>{s.rules.order}</p>
-    </details>
+    <Opens
+      bind:open
+      lines={[
+        { key: "test", icon: "user", name: "Test access", is: "pick who, from where", body: test },
+        { key: "in", icon: "login", name: "What it lets through", is: inn.length ? plural(inn.length, "rule") : "No rules of its own", body: lets },
+        { key: "out", icon: "out", name: "Where it goes itself", is: out.length ? plural(out.length, "rule") : s.online ? "To the internet, as it needs" : "Nowhere outside the cell", body: goes },
+        web && !s.attack && { key: "much", icon: "shield", name: "If it gets too much", is: "switched off", body: flood },
+        { key: "raw", icon: "tools", name: "As the cell holds it", body: raw },
+      ]}
+    />
   {/if}
 </div>
 
@@ -273,7 +282,7 @@
     align-items: center;
     gap: 8px;
     min-height: 44px;
-    margin-bottom: 8px;
+    margin: var(--s4) 0 var(--s3);
     padding: 4px 6px;
     border-radius: var(--r-pill);
     border: 1.5px solid transparent;
@@ -281,6 +290,22 @@
   }
   .say:focus-within {
     background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, var(--grad) border-box;
+  }
+  .say button :global(svg) {
+    display: none;
+  }
+  @media (max-width: 720px) {
+    .say button {
+      width: 36px;
+      padding: 0;
+      justify-content: center;
+    }
+    .say button span {
+      display: none;
+    }
+    .say button :global(svg) {
+      display: block;
+    }
   }
   .say input {
     flex: 1;
@@ -300,14 +325,9 @@
     margin-top: 8px;
   }
   .raw {
-    margin-top: var(--s5);
     font-size: var(--t-cap);
     color: var(--mute);
     line-height: 1.45;
-  }
-  .raw summary {
-    width: max-content;
-    cursor: pointer;
   }
   .raw p {
     margin: 8px 0 0;

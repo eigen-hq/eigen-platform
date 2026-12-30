@@ -1,10 +1,10 @@
 ---
 title: "DNS-Einträge von der Plattform setzen lassen"
 summary: "Gib der Plattform einmal einen Schlüssel für das DNS deiner Domain, dann setzt und pflegt sie die nötigen Einträge: ihre Adresse, die Domains deiner Apps und ihre Mail."
-english: 1272486dbf75
+english: 5d097491edd4
 ---
 
-Die Plattform braucht Einträge im DNS deiner Domain: ihre Adresse, die eigene Domain jeder App und was ihr Mailserver braucht, sobald du ihn nutzt. Solange welche fehlen, zeigt die Seite Adressen oben eine Karte. **Zeig mir, wie** neben einem Eintrag sagt, wo er hingehört, gibt dir die Werte zum Kopieren und merkt von selbst, wenn er da ist. Betreut jemand anderes deine Domain, öffne dort **Mehr Hilfe** und kopiere die Nachricht für diese Person. Oder klicke auf **Überlass es mir**. Die Plattform setzt sie über den offenen Standard zum Ändern von DNS-Einträgen (dynamische Updates, RFC 2136, mit einem TSIG-Schlüssel), den dein eigener DNS-Server und manche DNS-Anbieter anbieten. Ein Konto oder Token bei einem Anbieter braucht sie nie.
+Die Plattform braucht Einträge im DNS deiner Domain: ihre Adresse, die eigene Domain jeder App und was ihr Mailserver braucht, sobald du ihn nutzt. Solange welche fehlen, zeigt die Seite Adressen oben eine Karte. **Zeig mir, wie** neben einem Eintrag sagt, wo er hingehört, gibt dir die Werte zum Kopieren und merkt von selbst, wenn er da ist. Betreut jemand anderes deine Domain, öffne dort **Mehr Hilfe** und kopiere die Nachricht für diese Person. Oder klicke auf **Überlass es mir**. Hat die Plattform den Schlüssel, setzt **Eintragen** alle Einträge für Mail auf einmal. Die Plattform setzt sie über den offenen Standard zum Ändern von DNS-Einträgen (dynamische Updates, RFC 2136, mit einem TSIG-Schlüssel), den dein eigener DNS-Server und manche DNS-Anbieter anbieten. Ein Konto oder Token bei einem Anbieter braucht sie nie.
 
 Bevor du anfängst: Du brauchst die Rolle Admin und von deinem DNS den Server, der Änderungen für die Zone annimmt (den primären, etwa ns1.example.com), und einen Schlüssel für diese Zone: seinen Namen, seinen Algorithmus (meist hmac-sha256) und sein Geheimnis. Das bekommst du auf der Seite deines DNS oder von seinem Admin. BIND, Knot, PowerDNS und Technitium können solche Schlüssel erstellen.
 
@@ -46,7 +46,7 @@ Ein Zertifikat, das nicht rechtzeitig erneuert wurde und weniger als ein Fünfte
 - Er „nimmt den Schlüssel nicht an“: Kopiere Name, Algorithmus und Geheimnis des Schlüssels noch einmal.
 - Er lässt mit diesem Schlüssel keine Änderungen zu: Erlaube es ihm in deinem DNS (BIND: update-policy; Knot: eine ACL mit der Aktion update).
 - Die Uhr der Plattform geht falsch: Bitte Ops, die Zeit auf den Servern zu prüfen.
-- Dein DNS-Anbieter bietet keine dynamischen Updates: Klicke oben auf der Seite Adressen auf **Zeig mir, wie** und trag die Werte selbst ein, oder kopiere unter **Mehr Hilfe** die Nachricht für die Person, die deine Domain betreut.
+- Dein DNS-Anbieter bietet keine dynamischen Updates: Für Mail gibt es unter **Zeig mir, wie** die neuen Einträge als Datei, die viele Anbieter importieren. Sonst klicke oben auf der Seite Adressen auf **Zeig mir, wie** und trag die Werte selbst ein, oder kopiere unter **Mehr Hilfe** die Nachricht für die Person, die deine Domain betreut.
 - Ein Eintrag ließ sich später nicht setzen: Du bekommst eine Warnung mit dem Eintrag und dem Grund.
 
 ## Details

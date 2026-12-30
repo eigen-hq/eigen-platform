@@ -94,7 +94,9 @@
     const steps = t.stepCount;
     const open = (text: string): Pick<Stop, "text" | "at"> => ({ text, at: "next" });
     // What it took the task for.
-    out.push({ key: "u", title: "Understood", ...(ans?.understood ? { text: plain(ans.understood), at: "done" as const } : live && !steps && !t.waits ? { text: "Reading it now", at: "now" as const } : { text: line(t, title(t.app)), at: "done" as const }) });
+    // What was asked stands above already, so only what it made of it is news.
+    if (ans?.understood) out.push({ key: "u", title: "Understood", text: plain(ans.understood), at: "done" });
+    else if (live && !steps && !t.waits) out.push({ key: "u", title: "Understood", text: "Reading it now", at: "now" });
     // Where it looked, and what that gave.
     const f = ans?.findings ?? [];
     const found = (["confirmed", "suspected", "ruledOut"] as const).flatMap((s) => { const n = f.filter((x) => x.status === s).length; return n ? [`${n} ${FOUND[s]}`] : []; });
@@ -359,7 +361,6 @@
     }
     .side {
       position: static;
-      order: -1;
     }
   }
   @media (max-width: 720px) {

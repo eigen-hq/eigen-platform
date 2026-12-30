@@ -142,20 +142,38 @@ Whose computer it is, its system, and whether it is safe
 As long as the computer belongs to the company
   Solange der Computer zur Firma gehört
 
-On the way
-  Unterwegs
+Every change can be traced
+  Änderungen nachvollziehbar
+
+Every action is recorded
+  Jede Aktion wird aufgezeichnet
+
+Backups checked by restoring them
+  Backups durch Wiederherstellen geprüft
+
+Second factor on, no unused accounts
+  Zwei-Faktor an, keine ungenutzten Konten
+
+Updates come by themselves
+  Updates kommen von selbst
+
+Known gaps closed where a fix exists
+  Lücken geschlossen, wo es ein Update gibt
+
+Encrypted on the way
+  Unterwegs verschlüsselt
 
 Pages, apps and mail between servers that can do it are reached over encrypted connections only.
   Seiten, Apps und Mails zwischen Servern, die es können, laufen nur über verschlüsselte Verbindungen.
 
-Apart from each other
-  Voneinander getrennt
+Each app kept apart
+  Jede App für sich abgeschirmt
 
 Each app runs in a space of its own and reaches only what it needs.
   Jede App läuft in einem eigenen Bereich und erreicht nur, was sie braucht.
 
-Outside the cell
-  Außerhalb der Plattform
+Backups encrypted
+  Backups verschlüsselt
 
 Backups are encrypted before they leave.
   Backups werden verschlüsselt, bevor sie die Plattform verlassen.
