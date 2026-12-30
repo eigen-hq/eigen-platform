@@ -1,4 +1,4 @@
-import { key, own, shareOut } from "./appcolor.ts";
+import { key, own, shareAmong } from "./appcolor.ts";
 
 // Two apps that would share a color take the next free one, as long as there
 // is one. Kept in the browser, so nothing changes its color while a page loads.
@@ -13,8 +13,8 @@ function kept(): Record<string, number> {
 let given = $state.raw<Record<string, number>>(kept());
 
 /** The cell's apps without a logo, as soon as they are known. */
-export function settle(titles: string[]) {
-  const next = shareOut(titles), said = JSON.stringify(next);
+export function settle(apps: { name: string; title?: string }[]) {
+  const next = shareAmong(apps), said = JSON.stringify(next);
   if (said === JSON.stringify(given)) return;
   given = next;
   try {

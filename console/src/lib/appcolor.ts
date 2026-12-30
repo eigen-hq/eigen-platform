@@ -25,6 +25,13 @@ export function shareOut(titles: string[]): Record<string, number> {
   return all;
 }
 
+/** The same for apps that some pages know only by their technical name: both names have one color. */
+export function shareAmong(apps: { name: string; title?: string }[]): Record<string, number> {
+  const all = shareOut(apps.map((a) => a.title || a.name));
+  for (const a of apps) for (const other of [a.name, a.name.replaceAll("-", " ")]) all[key(other)] ??= all[key(a.title || a.name)]!;
+  return all;
+}
+
 /** The words an app's two letters come from: of two words their first ones, of one word its first two. */
 export function letters(title: string): string {
   const words = plain(title).split(/\s+/);
