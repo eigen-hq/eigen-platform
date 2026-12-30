@@ -4,7 +4,7 @@
 
 One picture of the cell: which app runs on which server, what it needs, what reaches the cell from outside, what fails with a server, and how much went over each line.
 
-The Map, `https://console.cell.example.com/map`, shows the whole cell as it stands. At the back is the sign-in everyone comes through. Before it stand your servers, each as wide as its memory, with the apps that run on it. In front are the services the apps share: databases, Knowledge, the tools agents and assistants use, storage, mail and AI, as far as an app uses them. Outside stands what the cell talks to: the internet, your company's network, the AI providers, the mail world and the place your backups go to.
+The Map, `https://console.cell.example.com/map`, shows the whole cell as it stands. At the back is the sign-in everyone comes through. Before it stand your servers, each as wide as its memory, with the apps that run on it, and people's assistants and own apps as one tile per server. In front are the services the apps share: databases, Knowledge, the tools agents and assistants use, storage, mail and AI, as far as an app uses them. Outside stands what the cell talks to: the internet, your company's network, the AI providers, the mail world and the place your backups go to.
 
 Before you start: you need an admin role.
 
@@ -19,7 +19,7 @@ Each line is a fact the platform knows: what an app's manifest asks for, what th
 
 ## See what fails with a server
 
-Press a server's name. Its apps light up, and those elsewhere that need one of them. **If it fails** says what becomes of each app: it starts again on another server, comes back from the newest backup, or finds no place.
+Press a server's name. Its apps light up, and those elsewhere that need one of them. **If it fails** says what becomes of each app: it starts again on another server, comes back from the newest backup, or finds no place. An app stands where it runs itself; if a part of it, such as its database, runs on this server, it stops too. While the first server is away nobody can open an app, because the sign-in and the console run on it.
 
 ## See how much goes where
 
