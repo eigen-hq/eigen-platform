@@ -12,7 +12,7 @@
   import { skip } from "@cell/ui/keyboard";
   import Mark from "@cell/ui/Mark.svelte";
   import { alive } from "../ds/alive";
-  import { strip } from "../ds/more";
+  import { strip, whole } from "../ds/more";
   import { look } from "./look.svelte";
   import Aurora, { type Mood } from "./Aurora.svelte";
   import Connecting from "./Connecting.svelte";
@@ -181,7 +181,7 @@
     {:else}
     <header class="top" bind:this={top}>
       {#if area}
-        <div class="tnav" use:strip={path}>
+        <div class="tnav" use:whole={path} use:strip={path}>
           <div class="crumb"><a class="bk" href="/" aria-label="Back to Start" title="Back to Start"><Icon name="back" size={14} /></a><b>{area.label}</b></div>
           {#if area.tabs.length > 1}
             <nav class="ptabs" aria-label={area.label}>
@@ -429,6 +429,10 @@
     background: var(--ink);
     color: var(--bg-page);
   }
+  /* The sidebar names the area too. */
+  .tnav:global(.bare) .crumb b {
+    display: none;
+  }
   /* Where an area's tabs need the room, search gives its own: first the keys, then its word. */
   .srch {
     container: srch / inline-size;
@@ -477,7 +481,7 @@
     min-width: 0;
   }
 
-  /* Beside the sidebar on a tablet the tabs need the room: search is its sign, the area is named in the sidebar.
+  /* Beside the sidebar on a tablet the tabs need the room: search is its sign.
      In em, since large letters take the room as a narrow window does. */
   @media (max-width: 62.5em) {
     .srch {
@@ -488,8 +492,7 @@
       flex: none;
     }
     .srch .lbl,
-    .srch .kbd,
-    .tnav .crumb b {
+    .srch .kbd {
       display: none;
     }
   }
