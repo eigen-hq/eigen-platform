@@ -20,5 +20,5 @@ console/playwright-report
 console/src/lib/api/schema.d.ts
 **/*_test.go
 **/testdata
-# the words of the steps at other companies, which the mock console reads
+# What the console is built with (E-1880).
 !internal/elsewhere/testdata/steps.json
