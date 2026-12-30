@@ -1,3 +1,6 @@
+[what] move
+  =
+
 starting the export
   der Start des Exports
 
@@ -13,15 +16,6 @@ ${m} min
 ${m % 60} min
   =
 
-To a new server
-  Neuer Server
-
-Leave for good
-  Endgültig gehen
-
-Where the cell goes
-  Wohin die Plattform geht
-
 working out the plan
   das Erstellen des Plans
 
@@ -36,12 +30,6 @@ mailbox
 
 A new server
   Ein neuer Server
-
-People notice
-  Das merken alle
-
-What can be lost
-  Was verloren gehen kann
 
 Steps
   Schritte
@@ -93,6 +81,3 @@ Or do it from here
 
 Open {plan.plan.name}
   {plan.plan.name} öffnen
-
-What does not move<small>{plural(plan.left.length, "thing")}, each with what to do</small>
-  Was nicht mitkommt<small>{plural(plan.left.length, "Sache|Sachen")}, jeweils mit dem, was zu tun ist</small>

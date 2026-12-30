@@ -47,7 +47,13 @@ function words(s: string): string {
     const f = forms.find((x) => x.at.test(s));
     if (f) {
       const got = f.at.exec(s)!;
-      out = f.to === "=" ? s : f.to.replace(/\{[~#@]?(\w+)\}/g, (_, k: string) => words(got[f.holes.indexOf(k) + 1] ?? ""));
+      const raw = (k: string) => got[f.holes.indexOf(k) + 1] ?? "";
+      // {people|1 person=Die Person|Jede der {people}}: the value chooses.
+      const chosen = f.to.replace(/\{(\w+)\|((?:[^{}]|\{\w+\})*)\}/g, (_, k: string, ways: string) => {
+        const each = ways.split("|");
+        return each.slice(0, -1).find((w) => w.startsWith(`${raw(k)}=`))?.slice(raw(k).length + 1) ?? each.at(-1)!;
+      });
+      out = f.to === "=" ? s : chosen.replace(/\{[~#@]?(\w+)\}/g, (_, k: string) => words(raw(k)));
     } else {
       // Several sentences: each by itself.
       const parts = s.split(/(?<=[.?!]) (?=[A-Z])/);

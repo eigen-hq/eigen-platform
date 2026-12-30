@@ -367,11 +367,11 @@ I tried it ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}
 Every backup and setting
   Alle Backups und Einstellungen
 
-Move the cell, or leave
-  Umziehen oder gehen
+leaving the platform for good
+  endgültiger Abschied von der Plattform
 
-moving the whole cell to a new server, or leaving for good
-  Umzug der ganzen Plattform auf einen neuen Server oder endgültiger Abschied
+moving the whole cell to a new server
+  Umzug der ganzen Plattform auf einen neuen Server
 
 Stop or delete the cell
   Plattform anhalten oder löschen

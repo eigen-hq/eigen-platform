@@ -1,24 +1,27 @@
 <script lang="ts">
   // Moving the whole cell to a new server under the same address (E-1862).
-  // Before: what to rent, the page to keep, the one button. Then how far it
-  // is, with the way to call it off. This console goes away with the old
+  // Before: one step at a time, what to rent, the page to keep, the mail to
+  // everyone, the one button; the others are their names, which open them.
+  // Then how far it is, with the way to call it off. This console goes away with the old
   // server, so whoever watches is told in time where to go on: on the page
   // they saved. What stands here stays when the cell no longer answers.
   import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
+  import type { Mark } from "../../lib/logos";
+  import { plural } from "../../lib/text";
+  import Along from "./Along.svelte";
   import { takeSheet } from "../../lib/emergency";
   import { clock24, fieldTime, whenAt } from "../../lib/time";
   import { personName } from "../../lib/who";
   import CopyValue from "../../lib/ui/CopyValue.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
-  import Icon from "@cell/ui/Icon.svelte";
   import Step from "../../ds/page/Step.svelte";
 
   type S = components["schemas"];
   type Plan = S["MoveOutPlan"];
-  let { plan, away = false, onplan, ontarget, onhand }: { plan: Plan; /** The cell no longer answers. */ away?: boolean; onplan: (p: Plan) => void; ontarget?: () => void; onhand: () => void } = $props();
+  let { plan, apps, away = false, onplan, ontarget, onhand }: { plan: Plan; apps: { title: string; mark?: Mark }[]; /** The cell no longer answers. */ away?: boolean; onplan: (p: Plan) => void; ontarget?: () => void; onhand: () => void } = $props();
 
   let tried = $state<{ at: string; error: unknown; doing: string; again: () => void } | null>(null);
   let busy = $state("");
@@ -37,7 +40,7 @@
   let saved = $state(false);
   let address = $state("");
   const read = async () => onplan(must(await api.GET("/v0/move-out", { params: { query: { for: "move" } } })));
-  const getSheet = () => act("sheet", "creating the page", async () => (await takeSheet("move"), (saved = true), await read()));
+  const getSheet = () => act("sheet", "creating the page", async () => (await takeSheet("move"), (saved = true), (picked = "sheet"), await read()));
   const start = () => act("go", "starting the move", async () => (onplan(must(await api.POST("/v0/move-out", { body: { domain: plan.domain, ...(address.trim() ? { address: address.trim() } : {}) } }))), (sure = false)));
   const stop = () => act("run", "calling off the move", async () => onplan(must(await api.DELETE("/v0/move-out"))));
 
@@ -47,7 +50,7 @@
   evening.setHours(18, 0, 0, 0);
   let when = $state(evening.getTime());
   let again = $state(false);
-  const tell = () => act("tell", "telling your people", async () => (onplan(must(await api.POST("/v0/move-out/announcement", { body: { at: new Date(when).toISOString() } }))), (again = false)));
+  const tell = () => act("tell", "telling your people", async () => ((picked = "tell"), onplan(must(await api.POST("/v0/move-out/announcement", { body: { at: new Date(when).toISOString() } }))), (again = false)));
   const untell = () => act("tell", "taking back the announcement", async () => onplan(must(await api.DELETE("/v0/move-out/announcement"))));
 
   const run = $derived(plan.run?.at ? plan.run : undefined);
@@ -63,6 +66,13 @@
   const own = $derived((plan.entries ?? []).filter((e) => e.zone));
   const step = (id: string) => plan.steps.find((s) => s.id === id);
   const install = $derived(step("install"));
+  // Whether the server is there only the person knows; whoever saved its page
+  // got past that.
+  let have = $state(false);
+  let alone = $state(false);
+  let picked = $state("");
+  const isDone = (s: Plan["steps"][number]) => s.state === "done" || (s.id === "server" && (have || step("sheet")?.state === "done"));
+  const open = $derived(picked || plan.steps.find((s) => !isDone(s) && !(s.id === "tell" && alone))?.id);
   const hours = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
   // The browser keeps what the person needs when the cell stops answering.
   let began = $state(false);
@@ -97,24 +107,26 @@
 {:else}
   {#if plan.run?.failed}<div class="tf"><Failure error={`${plan.run.failed}${plan.run.raw ? ` Details: ${plan.run.raw}` : ""}`} doing="moving to a new server" /></div>{/if}
 
-  <ul class="note" aria-label="People notice">{#each plan.notice as n, i (i)}<li><Icon name="check" size={14} />{n}</li>{/each}</ul>
+  <Along {apps} says={plural(plan.takes.apps, "app")} note={plural(plan.takes.people, "person", "people")} ready={!!plan.told || step("sheet")?.state === "done"} to={{ icons: ["server"], label: "The new server" }} />
+  {#if plan.notice[0]}<p class="lead">{plan.notice[0]}</p>{/if}
 
   <ol class="steps" aria-label="Steps">
     {#each plan.steps as s, i (s.id)}
-      <Step n={i + 1} title={s.title} note={s.says} state={s.state === "next" ? "now" : s.state} always>
+      <Step n={i + 1} title={s.title} note={s.says} state={isDone(s) ? "done" : s.id === open ? "now" : "later"} always onopen={s.id === open ? undefined : () => (picked = s.id)}>
         {#if s.id === "target" && ontarget}<div class="acts"><button class="b p" onclick={ontarget}>Choose a place</button></div>
+        {:else if s.id === "server"}<div class="acts"><button class="b p" onclick={() => ((have = true), (picked = ""))}>The server is there</button></div>
         {:else if s.id === "sheet"}
           <div class="acts"><button class="b" class:p={s.state === "next"} disabled={!!busy} onclick={getSheet}>{busy === "sheet" ? "One moment …" : s.state === "done" ? "Download again" : "Download the page"}</button></div>
-          {#if saved}<Notice>Saved. Open it once, to know where it is.</Notice>{/if}
+          {#if saved}<Notice>Saved. Open it once, to know where it is.</Notice><div class="acts told"><button class="b p" onclick={() => (picked = "")}>Next</button></div>{/if}
         {:else if s.id === "tell"}
           {#if plan.told && !again}
             <Notice>{plan.told.people} people know: {whenAt(plan.told.at)}</Notice>
-            <div class="acts told"><button class="b" disabled={!!busy} onclick={() => ((when = Date.parse(plan.told!.at)), (again = true))}>Another time</button><button class="b" disabled={!!busy} onclick={untell}>{busy === "tell" ? "One moment …" : "Tell them it is off"}</button></div>
+            <div class="acts told"><button class="b p" onclick={() => (picked = "")}>Next</button><button class="b" disabled={!!busy} onclick={() => ((when = Date.parse(plan.told!.at)), (again = true))}>Another time</button><button class="b" disabled={!!busy} onclick={untell}>{busy === "tell" ? "One moment …" : "Tell them it is off"}</button></div>
           {:else}
             <div class="acts">
               <input class="in" type="datetime-local" value={fieldTime(untrack(() => when))} min={fieldTime(Date.now())} disabled={!!busy} aria-label="When the move begins" oninput={(e) => (when = Date.parse(e.currentTarget.value))} />
-              <button class="b" disabled={!!busy || !when} onclick={tell}>{busy === "tell" ? "One moment …" : again ? "Send the new time" : "Send the mail"}</button>
-              {#if again}<button class="b" onclick={() => (again = false)}>Not now</button>{/if}
+              <button class="b p" disabled={!!busy || !when} onclick={tell}>{busy === "tell" ? "One moment …" : again ? "Send the new time" : "Send the mail"}</button>
+              {#if again}<button class="b" onclick={() => (again = false)}>Not now</button>{:else}<button class="b" onclick={() => ((alone = true), (picked = ""))}>Skip</button>{/if}
             </div>
           {/if}
         {:else if s.id === "go"}
@@ -122,7 +134,7 @@
             {#if own.length}
               <label class="adr">The new server's address<input class="in" bind:value={address} inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="203.0.113.10" /><small>Then I change your DNS entries in {own[0]?.zone} myself.</small></label>
             {/if}
-            <p class="sh-p">Is the new server there, and the page saved? Then everyone is without apps for about {hours(plan.quiet)}.</p>
+            <p class="sh-p">Is the new server there, and the page saved?</p>
             <div class="acts"><button class="b p" disabled={!!busy} onclick={start}>{busy === "go" ? "One moment …" : "Start the move now"}</button><button class="b" onclick={() => (sure = false)}>Not yet</button></div>
           {:else}
             <div class="acts"><button class="b" class:p={s.state === "next"} disabled={s.state !== "next"} onclick={() => (sure = true)}>Start the move</button></div>
@@ -135,12 +147,10 @@
     {/each}
   </ol>
 
-  {#if plan.risks.length || plan.left.length}
-    <section class="care" aria-label="Good to know">
-      <h3 class="cap2">Good to know</h3>
-      <ul>{#each plan.risks as r, i (i)}<li>{r}</li>{/each}{#each plan.left as l, i (i)}<li>{l.what}: {l.todo}.</li>{/each}</ul>
-    </section>
-  {/if}
+  <details class="care">
+    <summary>Details</summary>
+    <ul>{#each [...plan.notice.slice(1), ...plan.risks] as r, i (i)}<li>{r}</li>{/each}{#each plan.left as l, i (i)}<li>{l.what}: {l.todo}.</li>{/each}</ul>
+  </details>
   <p class="dim">A new address, or a host that brings its own? <button type="button" class="lk" onclick={onhand}>Move with an export</button></p>
 {/if}
 
@@ -155,7 +165,12 @@
     margin: var(--s5) 0;
     padding: 0;
   }
-  .note,
+  .lead {
+    margin: 0;
+    text-align: center;
+    font-size: var(--t-sm);
+    color: var(--mute);
+  }
   .care ul {
     display: grid;
     gap: 8px;
@@ -166,25 +181,14 @@
     line-height: 1.45;
     text-wrap: pretty;
   }
-  .note {
-    padding: var(--s4);
-    border-radius: var(--r-lg);
-    background: var(--bg-page);
-  }
-  .note li {
-    display: grid;
-    grid-template-columns: 16px minmax(0, 1fr);
-    gap: 10px;
-  }
-  .note :global(svg) {
-    margin-top: 3px;
-    color: var(--mute);
-  }
   .care {
     margin-bottom: var(--s4);
   }
-  .care h3 {
-    margin: 0 0 8px;
+  .care summary {
+    width: fit-content;
+    margin-bottom: 8px;
+    font-size: var(--t-sm);
+    cursor: pointer;
   }
   .care ul {
     color: var(--mute);

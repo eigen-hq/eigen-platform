@@ -29,7 +29,7 @@ allowDeploy
 allowDevice
   Einen unsicheren Computer zulassen
 announceMove
-  Allen den Umzug ankündigen
+  Den Umzug allen ankündigen
 answerAssistantWork
   Dem eigenen Assistenten ein Ja oder Nein geben
 answerMyRequest
@@ -803,6 +803,6 @@ uploadDeploy
   Die Dateien von {on} hochladen
   Die Dateien von der Plattform hochladen
 withdrawMove
-  Allen den Umzug absagen
+  Den Umzug bei allen absagen
 withdrawMyRequest
   Die eigene Anfrage zurückziehen

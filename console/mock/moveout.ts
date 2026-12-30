@@ -365,7 +365,7 @@ export function outPlan(c: Cell, domain: string, leave: boolean, hosted: boolean
     risks = ["The last step deletes the cell with all its data. Nobody can undo it: your backups and exports are what is left.", "What people change after the final export is lost."];
   } else {
     steps.push(
-      { id: "server", title: "Get the new server ready", where: "new", state: "later", says: "Ubuntu 24.04 with root access, and at least as much memory and disk as this cell has. The installation guide names the ports." },
+      { id: "server", title: "Get the new server ready", where: "new", state: "later", says: "Ubuntu 24.04 or 26.04 with root access, and at least as much memory and disk as this cell has. The installation guide names the ports." },
       hosted
         ? { id: "address", title: "Give the new server this cell's name", where: "new", state: "later", command: "sudo install -D -m 600 names.env /etc/cell/names.env", says: "Download names.env here and put it on the new server before you install there, or give it to your host. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away." }
         : { id: "address", title: `Point ${domain} at the new server`, where: "dns", state: "later", says: `At your DNS provider, set *.${domain} to the new server's address (A, and AAAA if it has one). From then on this console is away.` },

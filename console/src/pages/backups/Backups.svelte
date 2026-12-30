@@ -431,7 +431,7 @@
     <Part of={ALL} height={220}>{#snippet children(P)}<P apps={all.apps} backups={all.backups} gaps={all.gaps} settings={all.settings} configured={!!target?.configured} {admin} onchanged={() => load()} />{/snippet}</Part>
   </Sheet>
 {:else if sheet === "out"}
-  <Sheet title="Move the cell, or leave" icon="out" page="/guide/move-or-leave" about="moving the whole cell to a new server, or leaving for good" wide onclose={() => ((sheet = ""), load())}><Part of={OUT} height={220}>{#snippet children(P)}<P apps={d?.apps} bind:what={outFor} ontarget={() => (sheet = "target")} onend={() => ((endStays = "backups"), (sheet = "end"))} />{/snippet}</Part></Sheet>
+  <Sheet title={outFor === "leave" ? "Leave for good" : "Move to a new server"} icon="out" page="/guide/move-or-leave" about={outFor === "leave" ? "leaving the platform for good" : "moving the whole cell to a new server"} wide onclose={() => ((sheet = ""), load())}><Part of={OUT} height={220}>{#snippet children(P)}<P apps={d?.apps} what={outFor} ontarget={() => (sheet = "target")} onend={() => ((endStays = "backups"), (sheet = "end"))} />{/snippet}</Part></Sheet>
 {:else if sheet === "end"}
   <Sheet title="Stop or delete the cell" icon="out" page="/guide/end-the-cell" about="stopping the whole cell or deleting it, and what stays" wide onclose={() => ((sheet = ""), load())}><Part of={END} height={220}>{#snippet children(P)}<P apps={d?.apps} stays={endStays} onmove={() => ((outFor = "move"), (sheet = "out"))} />{/snippet}</Part></Sheet>
 {:else if sheet === "arrive"}

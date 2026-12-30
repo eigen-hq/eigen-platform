@@ -85,14 +85,17 @@ Details: ${plan.run.raw}
 moving to a new server
   der Umzug auf einen neuen Server
 
-People notice
-  Das merken alle
+The new server
+  Der neue Server
 
 Steps
   Schritte
 
 Choose a place
   Ort wählen
+
+The server is there
+  Der Server ist da
 
 Download again
   Erneut herunterladen
@@ -121,14 +124,17 @@ Send the new time
 Send the mail
   Mail senden
 
+Skip
+  Überspringen
+
 The new server's address
   Adresse des neuen Servers
 
 Then I change your DNS entries in {own[0]?.zone} myself.
   Dann ändere ich deine DNS-Einträge in {own[0]?.zone} selbst.
 
-Is the new server there, and the page saved? Then everyone is without apps for about {hours(plan.quiet)}.
-  Ist der neue Server da und die Seite gespeichert? Dann sind alle etwa {hours(plan.quiet)} ohne Apps.
+Is the new server there, and the page saved?
+  Ist der neue Server da und die Seite gespeichert?
 
 Start the move now
   Umzug jetzt starten
@@ -141,9 +147,6 @@ the command that deletes the old server
 
 About {hours(install.minutes)}
   Etwa {hours(install.minutes)}
-
-Good to know
-  Gut zu wissen
 
 A new address, or a host that brings its own? <button>Move with an export</button>
   Eine neue Adresse oder ein Hoster mit eigener? <button>Mit einem Export umziehen</button>
