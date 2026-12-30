@@ -41,7 +41,7 @@
     d.state === "quiet" ? `It has not reported since ${ago(d.seen)}. It may be turned off, or no longer in use.` :
     d.state === "unknown" ? "Nothing to do. It could not tell everything about itself." :
     d.state === "closed" ? "Company apps are closed on this computer. They open again by themselves within a minute once this is done:" :
-    d.closes ? `Company apps stay open on it until ${day(d.closes)}. To keep them open after that:` :
+    d.closes ? `Company apps close on ${day(d.closes)}.` :
     d.issues.length || gone ? "" : "All is well: encrypted, up to date and with room left.",
   );
   const facts = $derived(([["Person", who], ["Model", makeOf(d)], ["Serial number", d.serial], ["System", systemOf(d)], ["Last update", d.updated && ago(d.updated)], ["Last heard", d.state === "waiting" ? "" : ago(d.seen)], ["Joined", ago(d.joined)]] as [string, string | undefined][]).filter((f): f is [string, string] => !!f[1]));

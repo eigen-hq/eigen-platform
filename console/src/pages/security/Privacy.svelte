@@ -197,7 +197,7 @@
 {:else}
   <Head
     title={running ? (!admin ? (running === 1 ? "Data may have got out. One case is open." : `Data may have got out. ${Word(running)} cases are open.`) : running === 1 ? "Data may have got out. One case needs you." : `Data may have got out. ${Word(running)} cases need you.`) : questions.length ? (questions.length === 1 ? "Your record is written, one answer is missing." : `Your record is written, ${Word(questions.length).toLowerCase()} answers are missing.`) : "Your record is complete."}
-    sub="What your company does with people's data. I keep it up to date."
+    sub="I keep your record up to date."
     dot={running ? "bad" : questions.length ? "warn" : ""}
     about="Data protection"
   />
@@ -211,7 +211,7 @@
             <Section icon="chat" title="Only you know this" statement={front.text} wide>
               {#snippet link()}{#if questions.length > 1}<span class="left">{questions.length - 1} more after this</span>{/if}{/snippet}
               {#if admin && front.kind === "app" && !front.key}
-                <p class="hint">{unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` and ${unknown.length - 5} more` : ""}. I write down what each is for, you change what is wrong.</p>
+                <p class="hint">{unknown.slice(0, 3).map(nameOf).join(", ")}{unknown.length > 3 ? ` and ${unknown.length - 3} more` : ""}. I write it down, you correct it.</p>
                 <div class="go">
                   {#if ask.can}<button type="button" class="b p" onclick={() => ask.open(`Please find out what these apps are for and whose data they hold, and put it into our record of processing: ${unknown.map(nameOf).join(", ")}.`, "Data protection", true)}>Find it out for me</button>{/if}
                   <button type="button" class="b" onclick={() => ((open = unknown[0]!.key ?? ""), (changing = true))}>I say it myself</button>

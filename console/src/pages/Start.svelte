@@ -322,12 +322,14 @@
   const STEPS = 4;
   const long = (i: Item) => (i.does?.length ?? 0) > STEPS;
   const here = (i: Item) => i.actions.filter((a) => tap(a) && !(a.answer === "yes" && long(i)));
-  // Every card as a row, for the sheet that lists all that waits: the most pressing first, each answered right there.
+  // Every card as a row, for the sheet that lists all that waits: the most pressing first, by its headline. A press shows it whole, so nobody says yes without the reason.
+  // Of what somebody asks at length, the question.
+  const asked = (q: string) => (q.endsWith("?") ? q.split(/(?<=[.!?]) /).at(-1)! : q);
   const listed = $derived(
     cards.map((k): Row & { key: string; card: Card } => {
-      if ("w" in k) return { key: k.key, card: k, lead: k.w.lead, name: k.w.question, note: k.w.sub };
+      if ("w" in k) return { key: k.key, card: k, lead: k.w.lead, name: asked(k.w.question), note: "" };
       const x = say(k.i);
-      return { key: k.key, card: k, lead: x.lead, name: k.i.does ? k.i.title : flat(k.i, x.q), note: plain(x.why), trail: ago(k.i.at) };
+      return { key: k.key, card: k, lead: x.lead, name: asked(k.i.does ? k.i.title : flat(k.i, x.q)), note: "" };
     }),
   );
   const groups = $derived(([["now", "Urgent"], ["asked", "Somebody is waiting"], ["time", "Whenever you like"]] as const).map(([key, name]) => ({ key, name, rows: listed.filter((r) => pressing(r.card) === key) })).filter((g) => g.rows.length));
@@ -571,6 +573,8 @@
         {@const href = whole(i)}
         <div class="todo" class:open={asking === card.key} role="group" aria-label={flat(i, x.q)}>
           <div class="th"><span class="ct"><Icon name="todo" /><span>{kind(i)}</span></span><span class="tm">{i.due ? byWhen(i.due) : ago(i.at)}</span></div>
+          <!-- With the conversation open, the question stands there. -->
+          {#if !(i.kind === "question" && asking === card.key && i.open?.params?.name)}
           <div class="tq">
             {@render face(x.lead, i.by.name)}
             <div>
@@ -587,6 +591,7 @@
               {/if}
             </div>
           </div>
+          {/if}
           {@render back(card, flat(i, x.q))}
           {@render failure(card.key)}
           <div class="btns">
@@ -730,23 +735,7 @@
     {#each groups as g (g.key)}
       <h3 class="shd">{g.name}</h3>
       {#each g.rows as r (r.key)}
-        {@const ok = said[r.key]}
-        {@const c = r.card}
-        <div class="prow">
-          {@render lead(r)}<button type="button" class="nm" onclick={() => pick(r.key)}>{r.name}<small>{r.note}</small></button>
-          <span class="tr">
-            {#if ok}<span class="okd" role="status"><Icon name="check" size={14} />{ok.word === "later" ? "Put off" : ok.word === "no" ? "Declined" : "Done"}</span>
-            {:else if "w" in c}<button type="button" class="b sm" onclick={() => go(c.w.href)}>{c.w.go}</button>
-            {:else}
-              {@const taps = here(c.i)}
-              {#if c.i.kind === "question"}<button type="button" class="b sm" onclick={() => pick(r.key, true)}>Answer</button>
-              {:else if c.i.kind === "ai"}<button type="button" class="b sm" onclick={() => ask.connect(() => void inbox.load())}>Connect an AI</button>
-              {:else if !taps.some((a) => primary(a, c.i))}<a class="b sm" href={whole(c.i)} target={c.i.kind === "app" ? "_blank" : undefined} rel="noreferrer">View</a>{/if}
-              {#if c.i.kind !== "question"}{#each taps.slice(0, 2) as a}<button type="button" class="b sm" class:q={!primary(a, c.i)} disabled={busy === r.key} onclick={() => reply(c, a)}>{labelOf(a, c.i)}</button>{/each}{/if}
-            {/if}
-          </span>
-        </div>
-        {@render failure(r.key)}
+        <button type="button" class="prow sr one" onclick={() => pick(r.key, "i" in r.card && r.card.i.kind === "question")}>{@render lead(r)}<b>{r.name}</b><Icon name="caret" size={14} /></button>
       {/each}
     {/each}
     {#if inbox.later.length}
@@ -763,21 +752,25 @@
 {/if}
 
 <style>
-  .prow > button.nm {
-    padding: 0;
+  .prow.one {
+    grid-template-columns: 32px minmax(0, 1fr) 14px;
+    width: calc(100% + 24px);
+    margin-inline: -12px;
+    min-height: 52px;
+    border: 0;
     background: none;
-    text-align: left;
     color: inherit;
+    font: inherit;
+    font-size: var(--t-sm);
+    text-align: left;
   }
-  .prow > button.nm:hover {
-    color: var(--link);
-  }
-  .okd {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
+  .one b {
     font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .one > :global(svg:last-child) {
+    color: var(--mute);
+    transform: rotate(-90deg);
   }
   .head {
     padding: calc(var(--s8) + var(--s4)) var(--pad) 0;

@@ -66,9 +66,9 @@
   const under = $derived(!!code && (fetched || line));
 
   const DEAL: { icon: IconName; title: string; say: string }[] = [
-    { icon: "wrench", title: "It does for you", say: "Installs the company's apps and the updates, knows the office Wi-Fi" },
-    { icon: "shield", title: "The company may", say: "Close company apps on it while it is not safe. Lock or erase it when it is reported lost" },
-    { icon: "eye", title: "Nobody sees", say: "Your files, websites, messages, own programs, or where you are" },
+    { icon: "wrench", title: "It does for you", say: "Installs apps and updates, knows the office Wi-Fi" },
+    { icon: "shield", title: "The company may", say: "Close company apps while it is not safe, lock or erase it when it is lost" },
+    { icon: "eye", title: "Nobody sees", say: "Files, websites, messages, own programs, where you are" },
   ];
 </script>
 

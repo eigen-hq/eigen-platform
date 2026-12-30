@@ -64,8 +64,8 @@ Every change went well.
 ${Word(bulk.length)} updates wait for the same approval.
   ${Word(bulk.length)} Updates warten auf Genehmigung.
 
-${new Intl.ListFormat("en").format(bulk.map((c) => title(c.app)))}. Each backs up first and goes back by itself if the app does not come up.
-  ${new Intl.ListFormat("de-DE").format(bulk.map((c) => title(c.app)))}. Vor jedem Update wird gesichert. Startet eine App danach nicht, kommt von selbst die alte Version zurück.
+${new Intl.ListFormat("en").format(bulk.map((c) => title(c.app)))}. If one does not work, its old version comes back.
+  ${new Intl.ListFormat("de-DE").format(bulk.map((c) => title(c.app)))}. Klappt eins nicht, kommt die alte Version zurück.
 
 Approve both
   Beide genehmigen
