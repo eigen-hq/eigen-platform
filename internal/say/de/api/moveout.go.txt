@@ -1,5 +1,5 @@
 Choose a place for your backups
-  Wähle einen Ort für deine Backups
+  Wähle einen Speicherort für deine Backups
 
 Rent the new server
   Miete den neuen Server

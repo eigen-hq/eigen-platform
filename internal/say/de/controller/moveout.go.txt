@@ -44,7 +44,7 @@ the mail server wrote no new copy of them
   der Mailserver hat keine neue Kopie davon geschrieben
 
 The cell has no place for backups any more
-  Die Plattform hat keinen Ort für Backups mehr
+  Die Plattform hat keinen Speicherort für Backups mehr
 
 Set one under Backups, then start the move again
   Wähle unter Backups einen und starte den Umzug dann noch einmal

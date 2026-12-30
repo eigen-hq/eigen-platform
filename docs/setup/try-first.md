@@ -17,12 +17,12 @@ order: 10
 
 You have Eigen on another server and want to see whether everything arrives before you move? Your old installation keeps running meanwhile.
 
-1. On the old one, open Backups, press **Export everything**, then **Export now**. Do not start under **Move to a new server**: that one makes incoming mail wait.
+1. On the old one, open Backups, press **Export everything**, then **Export now**. Do not press **Start the move**: that stops the old one.
 2. On the new server, install under a test address as above. Press **Look around first**, and set up neither mail nor an AI model.
-3. Connect the storage and bring everything in, as in [steps 5 and 6 of the move](../guide/move-or-leave.md). Do **not** press **Send the invites**.
+3. Connect the storage and bring everything in, as in [Move with an export](../guide/move-or-leave.md). Do **not** press **Send the invites**.
 4. Open your apps with the account you made during the installation.
 
-Mailboxes stay behind in a rehearsal, because they only come to the same domain. Apps bring their keys: if one collects orders or posts something elsewhere, it now does so twice. Pause it on its page.
+Mailboxes, passwords and apps built in Eigen stay behind in a rehearsal; in the real move they come along. Apps bring their keys: if one collects orders or posts something elsewhere, it now does so twice. Pause it on its page.
 
 Does it all look right? Empty the new server as below, then [move for real](../guide/move-or-leave.md).
 

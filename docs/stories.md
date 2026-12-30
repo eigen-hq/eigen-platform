@@ -306,6 +306,16 @@ Anna works late, and the platform brings itself the newest release.
 - The console and everyone's start page answer the whole time.
 - What she changes just then goes through by itself, and a line says why it takes a moment.
 
+### C13 The company gets a new server
+
+The old server is too small. Anna rents a bigger one.
+
+- One page has every further step, and she saves it before the old server stops. (real cell)
+- One command brings everything over: people with their passwords and phones, mailboxes, settings, apps with their data and the ones built here. (real cell)
+- Mail that comes meanwhile arrives on the new server. (real cell)
+- She can call it off, and the old server is there until she deletes it. (real cell)
+- She reads when everything has arrived and what came differently. (real cell)
+
 ## D. Never
 
 ### D1 Nobody sees what is not theirs

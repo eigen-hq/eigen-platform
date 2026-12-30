@@ -14,7 +14,7 @@ Take the final export and move with that.
   Mach den letzten Export und zieh damit um.
 
 The cell has no place for backups yet
-  Die Plattform hat noch keinen Ort für Backups
+  Die Plattform hat noch keinen Speicherort für Backups
 
 Choose one first.
   Wähle zuerst einen.

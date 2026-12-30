@@ -1,7 +1,7 @@
 ---
 title: "Eine verlorene Plattform wiederherstellen"
 summary: "Der Server ist kaputt oder weg: Bring alle Personen, jede App und alle Daten auf einem neuen zurück, mit oder ohne Notfallblatt."
-english: 6edd9a171102
+english: 6a16602cb604
 ---
 
 Ist die ganze Plattform verloren, stellt dein Notfallblatt sie auf einem neuen Server wieder her (Anleitung: Wie Backups deine Daten schützen). Das dauert etwa eine Stunde und braucht kein IT-Wissen.
@@ -22,7 +22,7 @@ Kein Blatt, oder dein Hoster bewahrt die Backups auf? Ein Hoster stellt sie für
 
 Du brauchst das Backup-Ziel, seinen Zugang und den Backup-Schlüssel (Anleitung: Wie Backups deine Daten schützen).
 
-Läuft die alte Plattform noch, oder hat sie vor dem Verlust einen Export gemacht, zieh stattdessen um (Anleitung: Alles mitnehmen oder zu einer anderen Plattform umziehen): Das bringt Personen, Einstellungen und jede App mit ihren Schlüsseln auf einmal.
+Läuft die alte Plattform noch, zieh stattdessen um (Anleitung: Den Server wechseln oder ganz aufhören): Dann fehlt nichts aus den letzten Minuten.
 
 1. Installiere die neue Plattform mit dem Backup-Schlüssel der verlorenen (`CELL_BACKUP_PASSWORD`) und ihrem Ziel. Der Ordner darin heißt wie die Domain der verlorenen, wenn sie keinen anderen hatte.
 2. Öffne Backups, `https://console.{{domain}}/backups`, klicke auf **Etwas wiederherstellen**, wähle **Alles**, klicke auf **Umziehen oder hierher holen** und geh zu **Plattform hierher holen**. Innerhalb weniger Minuten nach dem Start stehen dort **Backups von** den Apps, **die hier nicht laufen**, mit dem neuesten Backup und der Größe. **Jedes Backup, nach App** zeigt die Backups jeder App mit Datum und Größe. **Erneut nachsehen** sieht sofort nach.
@@ -39,7 +39,7 @@ Auch die eigenen Aufzeichnungen der Plattform kommen zurück: die Gespräche mit
 
 Achtung: Nenne das Ziel schon bei der Installation (Schritt 1). Ein später unter Backups festgelegtes bringt die Apps zurück, nicht die Personen, Einstellungen und Aufzeichnungen: Installiere die Plattform dann noch einmal mit dem Ziel, solange niemand auf ihr arbeitet.
 
-Hinweis: Hatte die verlorene Plattform ihren eigenen Mailserver, wähle ihn unter Mail neu, weil der neue Server vielleicht noch keine Mails verschicken darf. Stell danach die Postfächer wieder her. Programme außerhalb der Plattform, die die Datenbank einer App lesen, bekommen einen neuen Zugang, weil die Adresse eine andere ist.
+Hatte die verlorene Plattform ihren eigenen Mailserver, kommen die Postfächer von selbst zurück, und er signiert wie bisher. Oft darf ein neuer Server noch keine Mails verschicken: Dann steht auf der Startseite, worum du seinen Anbieter bittest, und die Plattform beginnt von selbst, sobald er darf. Programme außerhalb der Plattform, die die Datenbank einer App lesen, bekommen einen neuen Zugang, weil die Adresse eine andere ist.
 
 Hinweis: Persönliche Apps kommen nicht mit, ihre Besitzer installieren sie selbst neu. Ein Backup aus der Zeit, bevor Backups Schlüssel enthielten, geht auch nicht: Nur die verlorene Plattform konnte es öffnen.
 
