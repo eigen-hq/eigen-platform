@@ -131,9 +131,14 @@ With the emergency sheet: [do what it says](../guide/lost-cell.md).
 <details>
 <summary>There is no emergency sheet</summary>
 
-You need the backup key and the login of the storage that holds the backups. Without the key nobody can read them. [Install](install.md) on the new, empty server and type `backup` where it asks for the domain. People, settings and apps come back by themselves.
+You need the backup key and the login of the storage that holds the backups. Without the key nobody can read them. [Install](install.md) on the new, empty server and type `backup` where it asks for the domain. People, settings and apps [come back by themselves](../guide/lost-cell.md).
 
-Without questions, with your values:
+</details>
+
+<details>
+<summary>The same without questions, for scripts and AI</summary>
+
+With your values:
 
 ```bash
 (umask 077; cat > /root/cell.env) <<'END'
@@ -155,8 +160,6 @@ For another storage, replace the three lines with `SFTP`:
 | WebDAV | `CELL_BACKUP_WEBDAV_URL`, `_USER`, `_PASSWORD` |
 | Network drive (SMB) | `CELL_BACKUP_SMB_HOST`, `_SHARE`, `_USER`, `_PASSWORD` |
 | SFTP with an SSH key | `CELL_BACKUP_SFTP_KEY_FILE` instead of `_PASSWORD` |
-
-[What comes back](../guide/lost-cell.md)
 
 </details>
 

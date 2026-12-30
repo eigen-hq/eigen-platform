@@ -130,9 +130,14 @@ Mit dem Notfallblatt: [Tu, was darauf steht](../../guide/de/lost-cell.md).
 <details>
 <summary>Es gibt kein Notfallblatt</summary>
 
-Du brauchst den Backup-Schlüssel und den Zugang zum Speicher mit den Backups. Ohne den Schlüssel kann niemand sie lesen. [Installiere](install.md) auf dem neuen, leeren Server und tippe bei der Frage nach der Domain `backup`. Personen, Einstellungen und Apps kommen von selbst zurück.
+Du brauchst den Backup-Schlüssel und den Zugang zum Speicher mit den Backups. Ohne den Schlüssel kann niemand sie lesen. [Installiere](install.md) auf dem neuen, leeren Server und tippe bei der Frage nach der Domain `backup`. Personen, Einstellungen und Apps [kommen von selbst zurück](../../guide/de/lost-cell.md).
 
-Ohne Fragen, mit deinen Werten:
+</details>
+
+<details>
+<summary>Dasselbe ohne Fragen, für Skripte und KI</summary>
+
+Mit deinen Werten:
 
 ```bash
 (umask 077; cat > /root/cell.env) <<'END'
@@ -154,8 +159,6 @@ Für einen anderen Speicher ersetzt du die drei Zeilen mit `SFTP`:
 | WebDAV | `CELL_BACKUP_WEBDAV_URL`, `_USER`, `_PASSWORD` |
 | Netzlaufwerk (SMB) | `CELL_BACKUP_SMB_HOST`, `_SHARE`, `_USER`, `_PASSWORD` |
 | SFTP mit SSH-Key | `CELL_BACKUP_SFTP_KEY_FILE` statt `_PASSWORD` |
-
-[Was zurückkommt](../../guide/de/lost-cell.md)
 
 </details>
 
