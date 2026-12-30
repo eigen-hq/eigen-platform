@@ -63,7 +63,7 @@ Eingehend, nur von deiner eigenen Adresse:
 
 Ausgehend bleibt alles offen. Öffne 6443 und 51820 nie zum Internet.
 
-Deine eigene Adresse wechselt, wie bei den meisten Anschlüssen zu Hause? Dann lass Port 22 für alle offen und melde dich nur mit SSH-Schlüssel an.
+Deine eigene Adresse wechselt, wie bei den meisten Anschlüssen zu Hause? Dann lass Port 22 für alle offen und melde dich nur mit SSH-Schlüssel an. Oder öffne ihn nur für einen eigenen Server mit fester Adresse und geh über den: `ssh -J root@198.51.100.7 root@203.0.113.10`.
 
 > [!NOTE]
 > Manche Firewalls verwerfen die Antworten auf UDP-Anfragen, auch die von netcup. Lege dort zwei weitere Regeln für eingehendes UDP an: eine mit **Quellport** 53 (DNS), eine mit **Quellport** 123 (Uhrzeit), beide zu jedem Zielport. Ohne sie findet der Server keinen anderen Server beim Namen, und die Installation bleibt stehen.

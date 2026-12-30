@@ -18,6 +18,8 @@
 - [Set it up](https://get.eigen-platform.com/docs/setup/first-day.md): Your account, your apps, backups and mail. Then it runs by itself.
 - [If the installation stops](https://get.eigen-platform.com/docs/setup/trouble.md): What each message means and what to do.
 - [Let your AI do it](https://get.eigen-platform.com/docs/setup/with-ai.md): Give Claude Code, Codex or another assistant one prompt. It prepares, installs and checks; you make the decisions.
+- [Keep your website and mail](https://get.eigen-platform.com/docs/setup/website.md): Which DNS records stay as they are when Eigen runs under the domain your website and mail use.
+- [Try it first](https://get.eigen-platform.com/docs/setup/try-first.md): Install under a test address, look around or rehearse a move, then start for real. Nothing you use today changes.
 
 ## Get started
 

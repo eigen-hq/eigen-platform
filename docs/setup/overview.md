@@ -14,7 +14,7 @@ You need a server, a domain and one command. The command takes about 5 minutes, 
 
 Already have it running elsewhere? [Move to a new server](https://get.eigen-platform.com/docs/guide/move-or-leave.md). Coming from Microsoft 365 or Google Workspace? Install first, then [bring your company over](https://get.eigen-platform.com/docs/guide/move-your-company.md).
 
-You can also [let your AI do it](https://get.eigen-platform.com/docs/setup/with-ai.md).
+You can also [let your AI do it](https://get.eigen-platform.com/docs/setup/with-ai.md), or [try it first](https://get.eigen-platform.com/docs/setup/try-first.md) under a test address.
 
 ## What you need
 

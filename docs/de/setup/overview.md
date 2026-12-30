@@ -14,7 +14,7 @@ Du brauchst einen Server, eine Domain und einen Befehl. Der Befehl läuft etwa 5
 
 Läuft Eigen schon auf einem anderen Server? [Server wechseln](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md). Kommst du von Microsoft 365 oder Google Workspace? Installiere zuerst, dann [ziehst du mit der Firma um](https://get.eigen-platform.com/docs/de/guide/move-your-company.md).
 
-Du kannst es auch [deine KI machen lassen](https://get.eigen-platform.com/docs/de/setup/with-ai.md).
+Du kannst es auch [deine KI machen lassen](https://get.eigen-platform.com/docs/de/setup/with-ai.md) oder [erst ausprobieren](https://get.eigen-platform.com/docs/de/setup/try-first.md), unter einer Testadresse.
 
 ## Was du brauchst
 

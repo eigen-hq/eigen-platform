@@ -16,7 +16,7 @@ You need a server, a domain and one command. The command takes about 5 minutes, 
 
 Already have it running elsewhere? [Move to a new server](https://get.eigen-platform.com/docs/guide/move-or-leave.md). Coming from Microsoft 365 or Google Workspace? Install first, then [bring your company over](https://get.eigen-platform.com/docs/guide/move-your-company.md).
 
-You can also [let your AI do it](https://get.eigen-platform.com/docs/setup/with-ai.md).
+You can also [let your AI do it](https://get.eigen-platform.com/docs/setup/with-ai.md), or [try it first](https://get.eigen-platform.com/docs/setup/try-first.md) under a test address.
 
 ## What you need
 
@@ -96,7 +96,7 @@ Incoming, only from your own address:
 
 Leave outgoing traffic open. Never open 6443 or 51820 to the internet.
 
-Your own address changes, as at most homes? Then leave port 22 open to everyone and sign in with an SSH key only.
+Your own address changes, as at most homes? Then leave port 22 open to everyone and sign in with an SSH key only. Or open it for one machine of yours with a fixed address and go through that one: `ssh -J root@198.51.100.7 root@203.0.113.10`.
 
 > [!NOTE]
 > Some firewalls drop the answers to UDP requests, netcup's among them. There, add two more rules for incoming UDP: one with **source** port 53 (DNS), one with **source** port 123 (time), both to any destination port. Without them the server finds no other server by name, and the installation stops.
@@ -200,7 +200,7 @@ Eigen puts every app under one domain: `console.cell.example.com`, `files.cell.e
 | **A part of your domain**, such as `cell.example.com` | The safe choice. Your website and mail stay as they are |
 | **The whole domain**, `example.com` | Shorter: `console.example.com`. Good for a domain nothing else uses |
 
-Choose with care: changing it later means moving to a new installation. Mail addresses can end in `@example.com` either way.
+Choose with care: changing it later means moving to a new installation. Mail addresses can end in `@example.com` either way. Not sure yet? [Try it first](https://get.eigen-platform.com/docs/setup/try-first.md).
 
 ## Add the record
 
@@ -217,7 +217,7 @@ The star stands for every app you will install.
 - Does your server have an IPv6 address? You can add the same name as AAAA. A wrong AAAA record stops the certificates, so leave it out if you are not sure.
 
 > [!WARNING]
-> Using the whole domain? `*.example.com` also catches every name without a record of its own. If a website or mail already runs there, make sure `www` and the others have their own records first. `example.com` itself is never touched.
+> Using the whole domain? `*.example.com` also catches every name without a record of its own. If a website or mail already runs there, make sure `www` and the others have their own records first. `example.com` itself is never touched. [Every record in detail](https://get.eigen-platform.com/docs/setup/website.md).
 >
 > `mail` is special. If Eigen should host your mailboxes, `mail.example.com` has to lead to your new server. Does your mail provider use that name today? Then take `cell.example.com`.
 
@@ -439,3 +439,87 @@ It checks the server, tells you which DNS record to set, installs and looks whet
 | Any page with `.md` | The page as Markdown, for example [install.md](https://get.eigen-platform.com/docs/setup/install.md) |
 
 **Copy page** at the top of each page copies it for a chat.
+
+---
+
+# Keep your website and mail
+
+Which DNS records stay as they are when Eigen runs under the domain your website and mail use.
+
+You take a part of your domain, such as `cell.example.com`? Then nothing here concerns you: website and mail stay as they are.
+
+With the whole domain, `*.example.com` leads to Eigen, and so does every name without a record of its own. Look through your DNS settings before you add the star:
+
+| Record | What to do |
+|---|---|
+| `example.com` | Leave it. The star does not cover it |
+| `www` | Needs its own record to your website. Add it if it has none |
+| Other names you use, such as `shop` | The same |
+| `mail` | Leave it while your mail stays at your provider. It leads to Eigen only if Eigen hosts your mailboxes |
+| MX | Leave it while your mail stays at your provider |
+
+A record of its own always goes before the star. That also means an old record named `console` or `auth` keeps those pages away from Eigen: delete it, or point it to your server.
+
+## Two servers send mail
+
+Your website sends mail from your domain, and Eigen does too? Then both belong in your SPF record. There is only ever one, so add to it:
+
+```text
+v=spf1 ip4:203.0.113.10 ip4:198.51.100.7 -all
+```
+
+Remove an address once its server no longer sends.
+
+## Move the website to Eigen later
+
+It can stay where it is for as long as you like. To move it:
+
+1. [Install it as an app](https://get.eigen-platform.com/docs/guide/own-apps.md) and look at it under the address Eigen gives it.
+2. [Give the app your domain](https://get.eigen-platform.com/docs/guide/app-domain.md), `example.com` and `www.example.com`. Eigen shows the records to change.
+3. Cancel the old hosting once the new one has run for a few days. Orders or messages may have arrived there in between, so look first.
+
+---
+
+# Try it first
+
+Install under a test address, look around or rehearse a move, then start for real. Nothing you use today changes.
+
+## Try Eigen
+
+1. [Get a server ready](https://get.eigen-platform.com/docs/setup/server.md). You can skip mail.
+2. At your domain provider, add one record: `*.try.example.com` to your server's address. Every other record stays.
+3. [Install](https://get.eigen-platform.com/docs/setup/install.md) and enter `try.example.com` as the domain.
+
+> [!TIP]
+> The domain cannot be changed later. Take a name you would also keep, such as `cell.example.com`, and you never have to start over.
+
+## Rehearse a move
+
+You have Eigen on another server and want to see whether everything arrives before you move? Your old installation keeps running meanwhile.
+
+1. On the old one, open Backups, press **Export everything**, then **Export now**. Do not start under **Move to a new server**: that one makes incoming mail wait.
+2. On the new server, install under a test address as above. Press **Look around first**, and set up neither mail nor an AI model.
+3. Connect the storage and bring everything in, as in [steps 5 and 6 of the move](https://get.eigen-platform.com/docs/guide/move-or-leave.md). Do **not** press **Send the invites**.
+4. Open your apps with the account you made during the installation.
+
+Mailboxes stay behind in a rehearsal, because they only come to the same domain. Apps bring their keys: if one collects orders or posts something elsewhere, it now does so twice. Pause it on its page.
+
+Does it all look right? Empty the new server as below, then [move for real](https://get.eigen-platform.com/docs/guide/move-or-leave.md).
+
+## Start for real
+
+1. Want to keep something from the test? Export it: Backups, **Export everything**. It needs a [backup place](https://get.eigen-platform.com/docs/guide/backups.md).
+2. Empty the server. This deletes everything on it, so check the address first:
+
+   ```bash
+   hostname -I
+   sudo cell-remove --purge
+   ```
+
+3. [Point your real domain to it](https://get.eigen-platform.com/docs/setup/domain.md) and [install](https://get.eigen-platform.com/docs/setup/install.md) again.
+4. Connect the same storage and [bring the export in](https://get.eigen-platform.com/docs/guide/move-out.md). Make the first account with another mail address than in the test, or your old one stays behind.
+5. Delete the export from the storage. It is not encrypted.
+
+## How often you can start over
+
+Let's Encrypt gives a domain 50 new certificates in 7 days, all its subdomains together, and the same name at most 5. Eigen needs about ten, and one more for each app. So with many apps, leave a week between the rehearsal and the move. If you reach the limit, the installation says from when on it works again.

@@ -30,6 +30,8 @@ Die ersten beiden Punkte können Tage dauern, fang also früh an. Die laufende P
 - Besorg den neuen Server: Ubuntu 24.04 oder 26.04, mindestens so viel Arbeitsspeicher und Festplatte wie jetzt, und die Ports offen. Jeder Schritt steht in der Installationsanleitung: `https://get.eigen-platform.com/docs/de/setup/server/`.
 - Mit eigenem Mailserver: Setze beim Anbieter des neuen Servers den Reverse DNS der neuen Adresse auf `mail.cloud.example.com` und lass ausgehende Mail auf Port 25 freigeben. Beides zieht nicht mit um, weil es zur Adresse gehört. So geht es: `https://get.eigen-platform.com/docs/de/setup/mail/`.
 - Halte den Zugang zum Backup-Ziel bereit. Die neue Plattform muss den Ordner lesen, in den die alte schreibt, gib ihr also denselben Zugang. Ein neuer Sub-Account, der nur seinen eigenen Ordner sieht, findet den Export nicht.
+- Mit eigenem Mailserver: Schreib dir die Einträge SPF und DKIM deiner Domain auf, wie sie jetzt sind. Du brauchst sie, falls du zurückgehst.
+- Willst du vorher sehen, ob alles ankommt? Probe es unter einer Testadresse, während die alte Plattform weiterläuft: `https://get.eigen-platform.com/docs/de/setup/try-first/`.
 - Halte das Notfallblatt bereit ([Eine verlorene Plattform wiederherstellen](https://get.eigen-platform.com/docs/de/guide/lost-cell.md)), und sag dem Team, wann es losgeht.
 
 ## Schritt 1: Den letzten Export machen
@@ -85,7 +87,7 @@ Mehr zu diesem Schritt: [Alles mitnehmen oder zu einer anderen Plattform umziehe
 Nur mit eigenem Mailserver.
 
 1. Öffne in der neuen Console Mail und sieh dir die Einträge deiner Domain an.
-2. Ändere beim DNS-Anbieter jeden, der nicht **Eingetragen** ist. DKIM ist immer neu, weil der Schlüssel eine Plattform nie verlässt. SPF braucht die Adresse des neuen Servers.
+2. Ändere beim DNS-Anbieter jeden, der nicht **Eingetragen** ist. DKIM ist immer neu, weil der Schlüssel eine Plattform nie verlässt. SPF braucht die Adresse des neuen Servers. Verschickt der alte noch Mail, etwa für deine Website, nenne beide.
 3. Erstelle neue Mail-Passwörter für die Mailprogramme im Team ([Postfächer einrichten](https://get.eigen-platform.com/docs/de/guide/mailboxes.md)).
 
 Die wartenden Mails kommen von selbst, meist innerhalb von Stunden.
@@ -122,7 +124,8 @@ Der Plan ist derselbe, mit diesen Unterschieden:
 Bis du die alte Plattform beendest, kannst du bleiben.
 
 1. Richte die Adresse zurück, falls du sie schon umgestellt hast. Dann geht die alte Console wieder auf. Bei einer eigenen Domain setzt du den Eintrag wieder auf den alten Server. Hat der neue Server einen Namen vom Namensdienst schon übernommen, führe auf dem ersten Server der alten Plattform `sudo k3s kubectl -n cell-system delete configmap cell-names-address` aus: Sie holt sich den Namen innerhalb von zehn Minuten zurück, und der neue Server lässt ihn in Ruhe.
-2. Klicke auf der Seite Mail, in deinem Eingang oder im ersten Schritt des Plans auf **Mails wieder annehmen**. Die wartenden Mails kommen dann hierher.
+2. Mit eigenem Mailserver: Setz SPF und DKIM auf die Einträge zurück, die du dir aufgeschrieben hast. Mails, die inzwischen auf dem neuen Server angekommen sind, bleiben dort. Exportiere sie dort, bevor du ihn leerst.
+3. Klicke auf der Seite Mail, in deinem Eingang oder im ersten Schritt des Plans auf **Mails wieder annehmen**. Die wartenden Mails kommen dann hierher.
 
 ## Endgültig gehen
 

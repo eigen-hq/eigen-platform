@@ -27,6 +27,8 @@ Am einfachsten ist Cloud-Speicher bei einem Anbieter: Er steht nicht neben deine
 2. Lege einen Sub-Account mit eigenem Ordner an und notiere den Benutzer, etwa `u123456-sub1`, und das Passwort. Hebe beides auf: Ein neuer Server braucht genau diesen Zugang, um alles hereinzuholen.
 3. Wähle im Formular **Ich habe schon woanders Platz**, dann SFTP und **Hetzner Storage Box**, und trag beides ein.
 
+Liegt dort schon etwas anderes, etwa die Sicherung eines NAS? Dann mach zuerst einen Snapshot der Box und gib der Plattform einen Sub-Account: Er sieht nur seinen eigenen Ordner und kommt an den Rest nicht heran. Ändere das Hauptpasswort nur, wenn du es überall, wo es genutzt wird, gleich neu eintragen kannst.
+
 ## Das Ziel festlegen
 
 1. Öffne Backups, `https://console.cloud.example.com/backups`, und klicke im Bild auf **Speicherort wählen**. Damit öffnet sich **Wohin die Backups gehen**. Klicke dort auf **Ziel wählen**.
