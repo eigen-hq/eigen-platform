@@ -20,6 +20,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: make test-go
+      # Once a day what this built is kept for the job check of pull requests, which starts from it. Only kept,
+      # never taken back in here: main's tests run anew each time.
+      - if: always()
+        id: day
+        run: echo "day=$(date -u +%F)" >>"$GITHUB_OUTPUT"
+      - if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-check-${{ steps.day.outputs.day }}
   console:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

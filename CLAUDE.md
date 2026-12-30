@@ -105,7 +105,7 @@ The platform on the test cell holds nothing of value: change it without asking, 
 
 - Run only `make check`: once on the finished work, again only after a fix. It takes the packages you touched. No full suite before the merge. `make help` lists what else there is.
 - Changed what a person meets? `make check` names the stories that meet it: run them before the merge, beside your other work (5 minutes, E-1650). One that breaks on `main` keeps every deploy waiting. A new promise starts with a line in `docs/stories.md`.
-- Then commit, open the pull request and merge it into `main` yourself.
+- Then commit, open the pull request and merge it into `main` yourself once `check` is green there: the same `make check`, on GitHub (E-1903). `main` takes nothing else, and no push.
 - **`main` tests itself (E-1440)** after every merge and each night (`docs/testing.md`, "When what runs"). Nobody waits for it. Red on `main` comes before anything else: whoever merged repairs it or takes the merge back. Only a green `main` goes to the test cell.
 - **What turns up becomes a test (E-1326).** A bug is fixed together with the test that would have caught it, at the lowest place in `docs/testing.md` that can show it; it fails without the fix. No test is possible or worth it: the pull request says why in one sentence.
 - **Who builds does not judge what is risky (E-1326).** `make check` names it: rights and yeses, sign-in, deleting and restoring, the installer and updates, what cells store. Then one agent with a fresh context reads the diff before the merge. It gets the aim and the diff, not your reasoning, and one task: break it, and prove each finding by a failing test or the exact way there. One round; fix what is proven, then merge. Nothing else gets a review (E-701).
