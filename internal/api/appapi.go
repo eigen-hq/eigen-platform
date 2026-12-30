@@ -123,11 +123,6 @@ func (a *apiCall) check() error {
 	return nil
 }
 
-// says is the call in words, whole, for the person who approves it.
-func (a *apiCall) says(app *cellv1.App) string {
-	return callSays(app, a.appCall())
-}
-
 // apiAnswer is what the app answered.
 type apiAnswer struct {
 	Status      int    `json:"status"`

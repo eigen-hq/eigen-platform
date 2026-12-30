@@ -699,7 +699,7 @@ export function cell(now: number, domain: string): Cell {
     change("nextcloud-call-p3v7", "nextcloud", "call", "Succeeded", 26 * HOUR, {
       requester: { kind: "Agent", name: "ops" },
       task: "ask-nextcloud-enable-w2rk",
-      reason: "In Nextcloud, call PUT /ocs/v2.php/cloud/users/mia/enable (an admin let calls like `PUT /ocs/v2.php/cloud/users/<any>/enable` run by themselves)",
+      reason: "Change something in Nextcloud (an admin let calls like `PUT /ocs/v2.php/cloud/users/<any>/enable` run by themselves)",
       risk: "low",
       approval: { required: true, decision: "Approved", by: "policy:autonomy", at: at(26 * HOUR) },
       call: { method: "PUT", path: "/ocs/v2.php/cloud/users/mia/enable", headers: { "OCS-APIRequest": "true" } },
@@ -1275,20 +1275,20 @@ export function cell(now: number, domain: string): Cell {
           steps: [
             {
               call: { app: "nextcloud", method: "PUT", path: "/ocs/v2.php/cloud/users/jonas/enable", headers: { "OCS-APIRequest": "true" } },
-              says: "In Nextcloud, call PUT /ocs/v2.php/cloud/users/jonas/enable",
+              says: "Nextcloud: Let Jonas in again",
               why: "The sync disabled him on Saturday at 02:10",
               // One offer for the plan's alike steps, the part they differ in open (E-614).
               offer: { template: "/ocs/v2.php/cloud/users/{userid}/enable", openable: ["path/4"], open: ["path/4"], covers: [2] },
             },
             {
               call: { app: "nextcloud", method: "PUT", path: "/ocs/v2.php/cloud/users/mia/enable", headers: { "OCS-APIRequest": "true" } },
-              says: "In Nextcloud, call PUT /ocs/v2.php/cloud/users/mia/enable",
+              says: "Nextcloud: Let Mia in again",
               why: "The same sync, the same night",
               offer: { by: 1 },
             },
             {
               call: { app: "nextcloud", method: "DELETE", path: "/ocs/v2.php/apps/notifications/api/v2/notifications/41", headers: { "OCS-APIRequest": "true" } },
-              says: "In Nextcloud, call DELETE /ocs/v2.php/apps/notifications/api/v2/notifications/41",
+              says: "Nextcloud: Delete the warning about their accounts",
               why: "The warning about their disabled accounts",
               offer: { never: "it deletes (DELETE), and a backup restores that only with the whole app" },
             },

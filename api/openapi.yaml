@@ -15044,6 +15044,7 @@ components:
             path: {type: string, maxLength: 2048, description: "The app's own path with its query, such as /api/v1/repos/acme/site/issues/7."}
             headers: {type: object, additionalProperties: {type: string, maxLength: 512}, description: "Headers the app's API asks for (such as OCS-APIRequest: true); never a sign-in."}
             body: {description: "The JSON body; a string is sent as it is, with its Content-Type in headers."}
+            says: {type: string, maxLength: 120, description: "What it does for the person, as the line they say yes to: in their language and words, such as \"Let Jonas in again\". Never the call itself; that stands under Details."}
         says: {type: string, readOnly: true, description: "The step in the platform's words."}
         means: {type: string, readOnly: true, description: "What follows from it that nothing takes back, in the platform's words: only for a step that needs the person's yes to exactly it."}
         with: {type: array, readOnly: true, items: {$ref: "#/components/schemas/CallValue"}, description: "For an operation step the values that says does not name, for the person to see before their yes."}

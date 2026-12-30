@@ -42,6 +42,28 @@ export const dotOf = (a: Alert) => ({ neutral: "off", agent: "warn", warn: "bad"
 /** The alert in one line: what the app did. */
 export const headline = (a: Alert) => `${a.title} ${a.text.short}`;
 
+const FEAR: Record<Rule, (t: string) => string> = {
+  miner: (t) => `Someone may be mining cryptocurrency with ${t}.`,
+  "reverse-shell": (t) => `Someone may be controlling ${t} from outside.`,
+  secrets: (t) => `Someone may be after the passwords in ${t}.`,
+  shell: (t) => `${t} started a command line. An intruder would do that too.`,
+  "new-program": (t) => `${t} ran a program that does not belong to it.`,
+  "fan-out": (t) => `${t} contacted a great many servers at once.`,
+};
+/** The alert as somebody in a hurry reads it: what it may mean, and how it stands. */
+export function atAGlance(a: Alert): string {
+  if (a.state === "harmless" || a.state === "back") return `${a.title} drew attention. It was harmless.`;
+  if (a.state === "allowed") return `${a.title} may do this for good.`;
+  const stands = {
+    cut: "I disconnected it.",
+    sorting: "I am checking it now.",
+    unsure: "I could not tell for sure, so it still runs.",
+    left: "The app is gone, its data is still here.",
+    removed: "The app is gone.",
+  }[a.state];
+  return `${FEAR[a.rule](a.title)} ${stands}`;
+}
+
 /** What Ops, or the admin, said about it, in one line. */
 export function verdictLine(a: Alert): string {
   if (a.state === "allowed") return `${a.title} may ${MAY[a.rule]} for good`;

@@ -256,23 +256,5 @@ Somebody of yours is on the list? <button>Never refuse your office ›</button>
 Known vulnerabilities in {h.title}
   Bekannte Lücken in {h.title}
 
-What stood out in {a.title}
-  Was bei {a.title} aufgefallen ist
-
-What it did.
-  Was passiert ist.
-
-Why it matters.
-  Warum das wichtig ist.
-
-Seen
-  Gesehen
-
-${plural(a.count, "time")}, last ${ago(a.lastAt)}
-  ${a.count === 1 ? "einmal" : `${a.count}-mal`}, zuletzt ${ago(a.lastAt)}
-
-Decide in Malware protection ›
-  Beim Schutz vor Schadsoftware entscheiden ›
-
 [legend] failed
   Fehlversuche

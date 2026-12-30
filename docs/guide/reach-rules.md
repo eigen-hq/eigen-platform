@@ -33,7 +33,7 @@ Auditors see the door and may ask it; only admins change it. A personal app has 
 
 ## Ask in your words
 
-Write it under **What it lets through** and press **Work it out**, or tell an agent anywhere. Some examples, and what happens:
+Write it under the picture and press **Work it out**, or tell an agent anywhere. Some examples, and what happens:
 
 - "The payroll app opens only from our office and the accountant's." Everyone else gets a refusal before the app answers.
 - "Our partner's server reaches the CRM's API port; nobody else does." The port takes connections from the partner's addresses only. The app then runs on the cell's first machine, the one that sees who connects.
@@ -56,7 +56,7 @@ Under **From where**, **How much** holds two things for the app:
 
 ## When it gets too much
 
-When far too many visitors or crawlers come at once, press **Check every visitor** at the foot of **From where** and pick for how long. Each browser then solves a small sum before it gets in, which people hardly notice. It applies at once and ends by itself; **Stop the check** ends it earlier. The app's page says so while it runs. The cell turns it on by itself in a flood (Guide: How the cell protects itself).
+When far too many visitors or crawlers come at once, open **If it gets too much** under **From where**, pick for how long and press **Check every visitor**. Each browser then solves a small sum before it gets in, which people hardly notice. It applies at once and ends by itself; **Stop the check** ends it earlier. The app's page says so while it runs. The cell turns it on by itself in a flood (Guide: How the cell protects itself).
 
 ## How the rules decide
 

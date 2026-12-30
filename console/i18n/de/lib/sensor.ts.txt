@@ -34,6 +34,45 @@ Its data is still here
 App removed
   App entfernt
 
+Someone may be mining cryptocurrency with ${t}.
+  Jemand erzeugt vielleicht Kryptogeld mit ${t}.
+
+Someone may be controlling ${t} from outside.
+  Jemand steuert ${t} vielleicht von außen.
+
+Someone may be after the passwords in ${t}.
+  Jemand hat es vielleicht auf die Passwörter in ${t} abgesehen.
+
+${t} started a command line. An intruder would do that too.
+  ${t} hat eine Eingabezeile gestartet. Das täte auch ein Eindringling.
+
+${t} ran a program that does not belong to it.
+  ${t} hat ein Programm gestartet, das nicht dazugehört.
+
+${t} contacted a great many servers at once.
+  ${t} hat sehr viele Server auf einmal angesprochen.
+
+${a.title} drew attention. It was harmless.
+  ${a.title} ist aufgefallen. Es war harmlos.
+
+${a.title} may do this for good.
+  ${a.title} darf das dauerhaft.
+
+I disconnected it.
+  Ich habe die App vom Netz getrennt.
+
+I am checking it now.
+  Ich prüfe das gerade.
+
+I could not tell for sure, so it still runs.
+  Ich bin nicht sicher, deshalb läuft die App weiter.
+
+The app is gone, its data is still here.
+  Die App ist weg, ihre Daten sind noch da.
+
+The app is gone.
+  Die App ist weg.
+
 ${a.title} may ${MAY[a.rule]} for good
   ${a.title} darf dauerhaft ${MAY[a.rule]}
 

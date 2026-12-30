@@ -22,6 +22,8 @@
   import Front from "../../ds/page/Front.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Row from "../../ds/page/Row.svelte";
+  import Glance from "../../ds/page/Glance.svelte";
+  import Kept from "./Kept.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -131,6 +133,7 @@
   }
 
   const owed = $derived((v?.recipients ?? []).filter((r) => r.contract === "missing").length);
+  const fixAll = () => ask.after(() => (open = ""), `Fix what is still open in how our data is protected: ${v!.measures.filter((m) => m.fix).map((m) => m.title).join(", ")}. Do what you may do, then tell me what is left for me.`, "how our data is protected", true);
   const toFix = $derived((v?.measures ?? []).reduce((n, m) => n + (m.fix ?? 0), 0));
 </script>
 
@@ -160,13 +163,21 @@
 {/snippet}
 {#snippet measures()}
   {#if v}
-    <Section icon="shield" title="How it is protected" statement={v.measures.some((m) => m.fix) ? "Protected, with something to fix" : "Protected"}>
-      {#each v.measures as m}
-        <Row icon={m.fix ? "warn" : "check"} title={m.title} note={m.says}>
-          {#snippet trail()}{#if m.fix && m.page}<a class="b" href={m.page}>{m.fix} to fix</a>{/if}{/snippet}
-        </Row>
-      {/each}
-    </Section>
+    {@const off = v.measures.filter((m) => m.fix)}
+    {@const well = v.measures.filter((m) => !m.fix)}
+    <Glance says={off.length ? `${toFix === 1 ? "One thing is" : `${Word(toFix)} things are`} to fix. I can do that for you.` : "Everything is in place."}>
+      {#snippet pic()}<Kept apps={v!.activities.filter((a) => a.app).map((a) => ({ title: a.title, mark: mark([a.app!, a.title]) }))} />{/snippet}
+      {#snippet acts()}{#if off.length && ask.can && ask.brain}<button type="button" class="b p" onclick={fixAll}>Have them fixed</button>{/if}{/snippet}
+      <div class="off">
+        {#each off as m (m.title)}
+          <Row icon="warn" title={m.title} href={m.page}>
+            {#snippet trail()}<small>{m.fix} to fix</small>{/snippet}
+          </Row>
+        {/each}
+      </div>
+      <ul class="well">{#each well as m (m.title)}<li><Icon name="check" size={14} />{m.title}</li>{/each}</ul>
+      {#snippet more()}<dl>{#each v!.measures as m (m.title)}<dt>{m.title}</dt><dd>{m.says}</dd>{/each}</dl>{/snippet}
+    </Glance>
   {/if}
 {/snippet}
 
@@ -294,6 +305,24 @@
 {/if}
 
 <style>
+  .well {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px 16px;
+    margin: var(--s4) 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-sm);
+  }
+  .well li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .well :global(svg) {
+    flex: none;
+    color: var(--ok);
+  }
   .own {
     display: grid;
     place-items: center;

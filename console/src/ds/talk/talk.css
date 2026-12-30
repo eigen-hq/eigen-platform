@@ -352,6 +352,21 @@
   display: block;
   margin: 0;
 }
+/* What each step runs, one press below it (E-1833). */
+.tk-plan.deep {
+  gap: 12px;
+}
+.tk-plan.single {
+  padding: 0;
+  list-style: none;
+}
+.tk-plan pre {
+  margin: 4px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--t-cap);
+  color: var(--t2);
+}
 /* What nothing takes back, said before the yes. */
 .tk-card .mn {
   margin: 0;

@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -506,6 +507,29 @@ func callSays(app *cellv1.App, c cellv1.AppCall) string {
 	}
 	return doesIn(effect, title)
 }
+
+// says is the step in words: what the agent says it does, or what a call like
+// it does. That it deletes is never left to the agent's words.
+func (c *planCall) says(app *cellv1.App) string {
+	switch {
+	case c.Plain == "":
+		return callSays(app, c.appCall())
+	case c.Method == http.MethodDelete && !saysDelete(c.Plain):
+		return doesIn(cellv1.EffectDelete, titleOf(app)) + ": " + c.Plain
+	}
+	return titleOf(app) + ": " + c.Plain
+}
+
+// saysDelete is whether words name the deleting themselves, in English or in
+// German, and take none of it back.
+func saysDelete(words string) bool {
+	return deleting.MatchString(words) && !denying.MatchString(words)
+}
+
+var (
+	deleting = regexp.MustCompile(`(?i)^(delete|remove) |(löschen|entfernen)\.?$`)
+	denying  = regexp.MustCompile(`(?i)\b(not|nothing|never|no|without|nicht|nichts|nie|ohne|keine?|keinen)\b`)
+)
 
 // toolSays is a call of an app's tool in words for the person who says yes to
 // it: what the app itself asks, else a line with what it is about, and below

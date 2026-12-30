@@ -55,9 +55,6 @@ Too early to tell whether it worked.
 Read on
   Zum Weiterlesen
 
-The steps run in this order, as you, and stop at the first that fails.
-  Die Schritte laufen in dieser Reihenfolge, in deinem Namen, und halten beim ersten an, der nicht klappt.
-
 Where a copy fits now
   Wo gerade Platz für eine Kopie ist
 
@@ -90,6 +87,9 @@ Yes, do it
 
 Decide once I have answered.
   Entscheide, sobald ich geantwortet habe.
+
+The steps run in this order, as you, and stop at the first that fails.
+  Die Schritte laufen in dieser Reihenfolge, in deinem Namen, und halten beim ersten an, der nicht klappt.
 
 May I: {rightDoes(r, f.title)}{r.taskApp !== r.app ? `. This conversation is about ${r.taskApp ? f.title(r.taskApp) : "the whole cell"}.` : ""}
   Darf ich? {rightDoes(r, f.title)}{r.taskApp !== r.app ? `. In diesem Gespräch geht es um ${r.taskApp ? f.title(r.taskApp) : "die ganze Plattform"}.` : ""}

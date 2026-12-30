@@ -57,10 +57,10 @@ export function processing(c: Cell, expected: Parameters<typeof boundary>[2]): V
   return {
     at: new Date().toISOString(), company: "Mueller Bau GmbH", contact: said.contact, officer: said.officer, activities, recipients, open,
     measures: [
-      { title: "On the way", says: "Pages, apps and mail between servers that can do it are reached over encrypted connections only.", fix: 0 },
-      { title: "Apart from each other", says: "Each app runs in a space of its own and reaches only what it needs.", fix: 0 },
-      { title: "Outside the cell", says: "Backups are encrypted before they leave.", fix: 0 },
-      ...evidence(c, new Date(Date.now() - 90 * 86_400_000).toISOString(), null, []).sections.map((x) => ({ title: x.title, says: x.says, fix: x.gaps.length, ...(x.gaps[0] ? { page: x.gaps[0].page } : {}) })),
+      { title: "Encrypted on the way", says: "Pages, apps and mail between servers that can do it are reached over encrypted connections only.", fix: 0 },
+      { title: "Each app kept apart", says: "Each app runs in a space of its own and reaches only what it needs.", fix: 0 },
+      { title: "Backups encrypted", says: "Backups are encrypted before they leave.", fix: 0 },
+      ...evidence(c, new Date(Date.now() - 90 * 86_400_000).toISOString(), null, []).sections.map((x) => ({ title: (!x.gaps.length && { changes: "Every change can be traced", audit: "Every access is recorded", backups: "Backups checked by restoring them", access: "Only those who should get in", patches: "Apps up to date", vulnerabilities: "No serious known gaps" }[x.key as string]) || x.title, says: x.says, fix: x.gaps.length, ...(x.gaps[0] ? { page: x.gaps[0].page } : {}) })),
     ],
   };
 }

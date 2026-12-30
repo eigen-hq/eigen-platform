@@ -120,6 +120,8 @@ type planTool struct {
 type planCall struct {
 	App string `json:"app"`
 	apiCall
+	// Plain is what it does for the person, in the agent's words (E-1289).
+	Plain string `json:"says,omitempty"`
 }
 
 // Outcomes of a step.
@@ -533,6 +535,9 @@ func (s *Server) checkCallStep(ctx context.Context, c *Caller, st *planStep) (st
 	}
 	if c.Role == RoleAgent && !reads(st.Call.Method) {
 		st.Offer = s.offer(ctx, c, app, st.Call.appCall(), toolMark{})
+	}
+	if st.Call.Plain, err = plainWords(st.Call.Plain, []string{st.Call.Method, st.Call.Path}); err != nil {
+		return "", err
 	}
 	return st.Call.says(app), nil
 }

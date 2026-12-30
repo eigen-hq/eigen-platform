@@ -477,6 +477,24 @@ func TestCallsInWords(t *testing.T) {
 			t.Errorf("%+v: %s", c.call, got)
 		}
 	}
+	// The agent's words stand in their place, but never hide that it deletes.
+	for method, want := range map[string]string{"PUT": "Eigen ERP: Publish the page about holidays", "DELETE": "Delete something in Eigen ERP: Publish the page about holidays"} {
+		if got := (&planCall{Plain: "Publish the page about holidays", apiCall: apiCall{Method: method, Path: "/api/pages/7"}}).says(app); got != want {
+			t.Errorf("%s: %s", method, got)
+		}
+	}
+	for words, want := range map[string]string{
+		"Delete the warning about their accounts": "Eigen ERP: Delete the warning about their accounts",
+		"Die Warnung zu ihren Konten löschen":     "Eigen ERP: Die Warnung zu ihren Konten löschen",
+		"Delete nothing, only look":               "Delete something in Eigen ERP: Delete nothing, only look",
+	} {
+		if got := (&planCall{Plain: words, apiCall: apiCall{Method: "DELETE", Path: "/api/pages/7"}}).says(app); got != want {
+			t.Errorf("%s: %s", words, got)
+		}
+	}
+	if _, err := plainWords("PUT /api/pages/7", []string{"PUT", "/api/pages/7"}); err == nil {
+		t.Error("a call is no words for a person")
+	}
 }
 
 // Before a yes to a tool that does not ask by itself stands one line about the

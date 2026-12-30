@@ -229,3 +229,30 @@ Memos and its files are deleted from the cell for good. Right before, the platfo
 
 Office directory
   Verzeichnis im Büro
+
+Let Jonas in again
+  Jonas wieder freischalten
+
+Let Mia in again
+  Mia wieder freischalten
+
+Nextcloud: Let Jonas in again
+  Nextcloud: Jonas wieder freischalten
+
+Nextcloud: Let Mia in again
+  Nextcloud: Mia wieder freischalten
+
+Nextcloud: Delete the warning about their accounts
+  Nextcloud: Die Warnung zu ihren Konten löschen
+
+The sync disabled him on Saturday at 02:10
+  Der Abgleich hat ihn am Samstag um 02:10 gesperrt
+
+The same sync, the same night
+  Derselbe Abgleich, dieselbe Nacht
+
+The warning about their disabled accounts
+  Die Warnung zu ihren gesperrten Konten
+
+The warning about their accounts
+  Die Warnung zu ihren Konten

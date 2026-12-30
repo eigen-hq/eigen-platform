@@ -52,24 +52,6 @@ Update the platform
 Do these ${word(n)} things
   Diese ${word(n)} Dinge erledigen
 
-Group
-  Gruppe
-
-Members
-  Mitglieder
-
-[stepKind] Person
-  =
-
-[stepKind] Access
-  Zugriff
-
-In the app
-  In der App
-
-In the cell
-  Auf der Plattform
-
 body:
   =
 

@@ -80,7 +80,6 @@ export const proposalName = (p: Proposal) => {
 };
 /** What a proposal does, in a line. */
 export const proposalSays = (p: Proposal) => line(onlyStep(p)?.says) || proposalName(p);
-export const stepKind = (st: PlanStep) => (st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command || st.call || st.tool ? "In the app" : st.operation ? "In the cell" : "");
 
 /** What of a task waits for a person, each by its title: a plan by its steps. */
 export const waiting = (t: Task): string[] => [

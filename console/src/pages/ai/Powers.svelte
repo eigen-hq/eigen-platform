@@ -65,7 +65,7 @@
         <div class="r h"><span class="t"><Icon name={icon} size={15} />{what}</span>{#if !one}{#each agents as a (a.name)}<span class="who" class:off={a.paused} aria-hidden="true"><Mascot mood="neutral" size={28} /><small>{cap(a.name)}</small></span>{/each}{/if}</div>
         {#each list as p (p.key)}
           <div class="r">
-            <span class="what"><span class="ic"><Icon name={p.icon} size={17} /></span><span><b>{p.title}</b>{#if one}<small>{p.note}</small>{/if}</span></span>
+            <span class="what"><span class="ic"><Icon name={p.icon} size={17} /></span><span><b>{p.title}</b></span></span>
             {#if one}<span class="sw">{@render sw(one, p)}</span>
             {:else}
               {#each agents as a (a.name)}
@@ -156,14 +156,6 @@
     display: block;
     font-size: var(--t-sm);
     font-weight: 600;
-  }
-  .what small {
-    display: block;
-    max-width: 60ch;
-    font-size: var(--t-cap);
-    line-height: 1.35;
-    color: var(--mute);
-    text-wrap: pretty;
   }
   .c {
     display: grid;
