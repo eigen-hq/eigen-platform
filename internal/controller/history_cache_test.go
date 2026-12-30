@@ -176,6 +176,10 @@ func TestHistoryCache(t *testing.T) {
 	if err := op.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "desk"}, Spec: wrong}); err == nil {
 		t.Error("an app with hashes for its files was saved")
 	}
+	named := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "named"}, Spec: cellv1.ChangeRequestSpec{App: "desk", Reason: "What is cell-long-text:sha256:0000 for?"}}
+	if err := op.Create(ctx, named); err != nil {
+		t.Errorf("one that only asks about it: %v", err)
+	}
 	base := stored()
 	taken := base.DeepCopy()
 	taken.Status.PreviousSpec = small.Status.PreviousSpec

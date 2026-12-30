@@ -3,6 +3,7 @@ package controller
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -31,11 +32,13 @@ const (
 	// longText is the length from which a text in a manifest is held as its
 	// hash. Names, images, versions and most settings are shorter.
 	longText = 256
-	// textHash begins what stands for a long text.
-	textHash = "cell-long-text:sha256:"
 	// pageOfPast is how many of the past come in one answer.
 	pageOfPast = 50
 )
+
+// textHash begins what stands for a long text. It is another one in each run
+// of the operator, as nobody saves it: no text a person writes begins so.
+var textHash = "cell-long-text:" + rand.Text() + ":"
 
 // manifests are the places of cr that hold a manifest or a part of one.
 func manifests(cr *cellv1.ChangeRequest) []**apiextensionsv1.JSON {
