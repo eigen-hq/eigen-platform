@@ -57,6 +57,8 @@
       { key: "disk", title: "Disk", ...line(2), value: n.diskUsed === undefined ? big(n.disk) : `${part(n.diskUsed, n.disk)} of ${big(n.disk)}` },
     ];
   };
+  /** What fills up first there: its memory or its disk. */
+  const fullest = (n: Node) => parts(n).slice(1).reduce((a, b) => ((b.share ?? 0) > (a.share ?? 0) ? b : a));
 </script>
 
 {#snippet name(n: Node)}
@@ -98,7 +100,12 @@
   {/each}
 </div>
 
-{#each others as n (n.name)}<div class="other">{@render name(n)}</div>{/each}
+{#each others as n (n.name)}
+  <div class="other">
+    {@render name(n)}
+    {#if !down(n) && failing !== n.name}<Lines items={[fullest(n)]} onpick={() => onopen(n.name)} />{/if}
+  </div>
+{/each}
 
 <style>
   .room {

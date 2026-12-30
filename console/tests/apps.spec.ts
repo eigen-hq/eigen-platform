@@ -79,3 +79,15 @@ test("why a restore test could not run ends with one full stop", async ({ page }
   await page.goto("/backups#tests");
   await expect(page.getByText("and 909 MB is free. I try again in a day.")).toBeVisible();
 });
+
+test("the installs count the apps there are and call them by their title", async ({ page }) => {
+  const gone = made.deploys.find((d) => d.name === "outline-r5t1")!, moving = made.deploys.find((d) => d.name === "survey-n5c2")!;
+  await answers(page, {
+    "GET /v0/deploys": [{ ...moving, manifest: { title: "Survey Trial" } }, made.deploys.find((d) => d.name === "polls-h2v7")!, gone],
+    "GET /v0/apps": made.apps.filter((a) => a.name !== "outline"),
+  });
+  await page.goto("/deploys");
+  await expect(page.getByText("1 app runs")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Survey Trial/ })).toBeVisible();
+  await expect(page.locator(`a[href="/deploys/${gone.name}"]`)).toHaveCount(0);
+});

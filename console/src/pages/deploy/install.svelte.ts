@@ -11,7 +11,7 @@ import { newest, STALE } from "@cell/ui/newest";
 import { itemPath } from "../../lib/route";
 import { upToDate } from "../../lib/visit.svelte";
 import { failureAsk, type Task } from "../../lib/task";
-import { span, titled } from "./words";
+import { called, span } from "./words";
 
 type S = components["schemas"];
 // Agent first (E-355): a person's own deploy, freshly read, prepares by
@@ -46,7 +46,7 @@ export class Install {
 
   /** Its short name, which is its address too. */
   slug = $derived(this.d ? (this.d.start?.name ?? this.d.proposedName ?? this.d.name) : "");
-  title = $derived(titled(this.slug));
+  title = $derived(this.d ? called(this.d) : "");
   /** Stopped at packages known as malicious (E-463): nothing starts. */
   bad = $derived(this.d && !ended(this.d) ? (this.d.malware?.open ?? 0) : 0);
   prepares = $derived(!!this.d && startable(this.d) && !this.bad && !this.prepareProblem && !this.taken && this.d.requester.name === this.me && PREPARES.has(this.d.input.kind) && Date.now() - Date.parse(this.d.createdAt) < 15 * 60_000);

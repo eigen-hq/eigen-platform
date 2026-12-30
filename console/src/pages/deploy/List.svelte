@@ -30,15 +30,19 @@
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
   import { PLATE, yard } from "./crateplan";
-  import { titled, WORDS } from "./words";
+  import { called, WORDS } from "./words";
   import Fence from "../../ds/page/Fence.svelte";
 
   let { onnavigate }: { onnavigate: (href: string) => void } = $props();
   let all = $state<Deploy[] | null>(null);
+  /** The apps there are: one that was removed since does not run any more. */
+  let here = $state.raw(new Set<string>());
   let failed = $state<unknown>(null);
   async function load(from = api) {
     try {
-      all = must(await from.GET("/v0/deploys"));
+      const [deploys, apps] = await Promise.all([from.GET("/v0/deploys"), from.GET("/v0/apps")]);
+      here = new Set(must(apps).map((a) => a.name));
+      all = must(deploys);
       failed = null;
     } catch (e) {
       failed = e;
@@ -67,7 +71,7 @@
   const high = $derived(place ? Math.ceil(seen(place.a, place.b, PLATE + place.crates[0]!.h * 0.8).h) + 44 : 0);
   const need = $derived(moving.filter(waits).toSorted((a, b) => Number(!!b.malware?.open) - Number(!!a.malware?.open) || b.createdAt.localeCompare(a.createdAt)));
   const broke = $derived((all ?? []).filter((d, i) => d.stage === "Failed" && !(all ?? []).slice(0, i).some((x) => nameOf(x) === nameOf(d))));
-  const there = $derived((all ?? []).filter((d, i) => d.stage === "Ready" && (all ?? []).findIndex((x) => x.stage === "Ready" && nameOf(x) === nameOf(d)) === i));
+  const there = $derived((all ?? []).filter((d, i) => d.stage === "Ready" && here.has(nameOf(d)) && (all ?? []).findIndex((x) => x.stage === "Ready" && nameOf(x) === nameOf(d)) === i));
   let more = $state(false);
 
   const DAY = 864e5;
@@ -77,7 +81,7 @@
     return [
       out && {
         key: `company/${out.name}`,
-        say: `Run ${titled(nameOf(out))} for the company?`,
+        say: `Run ${called(out)} for the company?`,
         why: "The sandbox cannot run it.",
         yes: "Prepare it",
         run: async () => {
@@ -88,7 +92,7 @@
       },
       old && {
         key: `old/${old.name}`,
-        say: `Let ${titled(nameOf(old))} go?`,
+        say: `Let ${called(old)} go?`,
         why: `It still waits; its last step was ${ago(old.history.at(-1)?.at ?? old.createdAt)}.`,
         yes: "Cancel it",
         run: async () => {
@@ -114,7 +118,7 @@
       {#if need.length}
         <Need fits={5}>
           {#each need as d (d.name)}
-            <Row title={titled(nameOf(d))} note={says(d)}>{#snippet lead()}<AppIcon title={titled(nameOf(d))} mark={logoOf(d)} size={32} />{/snippet}{#snippet trail()}<a class="b s" href={itemPath("/deploys", d.name)}>{does(d)}</a>{/snippet}</Row>
+            <Row title={called(d)} note={says(d)}>{#snippet lead()}<AppIcon title={called(d)} mark={logoOf(d)} size={32} />{/snippet}{#snippet trail()}<a class="b s" href={itemPath("/deploys", d.name)}>{does(d)}</a>{/snippet}</Row>
           {/each}
         </Need>
       {/if}
@@ -127,8 +131,8 @@
     {#if going.length}
       <Section icon="cloud" title="On the way" statement={plural(going.length, "app")} wide main>
         <div class="pic" bind:clientWidth={wide}>
-          {#if place}<Diorama label={going.map((d) => `${titled(nameOf(d))}: ${says(d)}, step ${step(d).n} of ${step(d).of}`).join("; ")} {high} data={{ yard: place, tints: going.map((d) => groundOf(titled(nameOf(d)), logoOf(d))) }} load={() => import("./crates")} tops={going.map((d) => ({ key: d.name, size: Math.round(place.crates[0]!.r * 2), mark: logoOf(d), title: titled(nameOf(d)) }))} bind:hot onpick={(k) => onnavigate(itemPath("/deploys", k))} />{/if}
-          <Lines items={going.map((d) => ({ key: d.name, title: titled(nameOf(d)), mark: logoOf(d), note: `step ${step(d).n} of ${step(d).of}`, value: says(d) }))} bind:hot onpick={(k) => onnavigate(itemPath("/deploys", k))} />
+          {#if place}<Diorama label={going.map((d) => `${called(d)}: ${says(d)}, step ${step(d).n} of ${step(d).of}`).join("; ")} {high} data={{ yard: place, tints: going.map((d) => groundOf(called(d), logoOf(d))) }} load={() => import("./crates")} tops={going.map((d) => ({ key: d.name, size: Math.round(place.crates[0]!.r * 2), mark: logoOf(d), title: called(d) }))} bind:hot onpick={(k) => onnavigate(itemPath("/deploys", k))} />{/if}
+          <Lines items={going.map((d) => ({ key: d.name, title: called(d), mark: logoOf(d), note: `step ${step(d).n} of ${step(d).of}`, value: says(d) }))} bind:hot onpick={(k) => onnavigate(itemPath("/deploys", k))} />
         </div>
       </Section>
     {:else if !all.length}
@@ -150,7 +154,7 @@
       <Section icon="check" title="Arrived" statement={plural(there.length, "app runs", "apps run")} wide>
         <div class="ok">
           {#each there.slice(0, 12) as d (d.name)}
-            <a href={itemPath("/deploys", d.name)}><AppIcon title={titled(nameOf(d))} mark={logoOf(d)} size={52} /><b>{titled(nameOf(d))}</b><small>{ago(d.history.at(-1)?.at ?? d.createdAt)}</small></a>
+            <a href={itemPath("/deploys", d.name)}><AppIcon title={called(d)} mark={logoOf(d)} size={52} /><b>{called(d)}</b><small>{ago(d.history.at(-1)?.at ?? d.createdAt)}</small></a>
           {/each}
         </div>
       </Section>
@@ -161,13 +165,13 @@
       <Section icon="warn" title="Did not work" statement={plural(broke.length, "install")} wide>
         <div class="bad">
           {#each broke.slice(0, more ? undefined : 4) as d (d.name)}
-            <a href={itemPath("/deploys", d.name)}><AppIcon title={titled(nameOf(d))} mark={logoOf(d)} size={40} /><span><b>{titled(nameOf(d))}</b><small>{failure(d, phases(d).find((p) => p.state === "failed"))}</small></span><time datetime={d.createdAt}>{ago(d.createdAt)}</time></a>
+            <a href={itemPath("/deploys", d.name)}><AppIcon title={called(d)} mark={logoOf(d)} size={40} /><span><b>{called(d)}</b><small>{failure(d, phases(d).find((p) => p.state === "failed"))}</small></span><time datetime={d.createdAt}>{ago(d.createdAt)}</time></a>
           {/each}
           {#if broke.length > 4 && !more}<button type="button" class="lk" onclick={() => (more = true)}>{broke.length - 4} more ›</button>{/if}
         </div>
       </Section>
     {/if}
-    {#if all[0]}<Last text="{titled(nameOf(all[0]))}: {lower(WORDS[all[0].stage] ?? all[0].stage)}, {ago(all[0].createdAt)}" label="your apps" />{/if}
+    {#if all[0]}<Last text="{called(all[0])}: {lower(WORDS[all[0].stage] ?? all[0].stage)}, {ago(all[0].createdAt)}" label="your apps" />{/if}
   </div>
 {/if}
 
