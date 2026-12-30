@@ -92,7 +92,6 @@ check "an address of another machine has no interface" "" "$(node_iface 10.0.0.2
 # An update keeps the server, key and address a machine joined with (E-213),
 # as k3s' install script quotes them.
 # node.sh's preflight (E-354)
-eval "$(functions "$here/node.sh" os_untested mem_short disk_short)"
 meminfo() { printf 'MemTotal: %d kB\nMemFree: 1000 kB\n' "$(($1 * 1024))"; }
 df_line() { printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 83886080 1 %d 1%% /\n' "$(($1 * 1048576))"; }
 check "enough memory prints nothing" "" "$(meminfo 7600 | mem_short 7400)"
@@ -221,20 +220,21 @@ check "a router's address the run names is fine" "" "$(wrong 198.51.100.1 "" 203
 points() ( # <what the names answer, one look a word> [asks]
   answers=($1) asks=${2:-} action=Installing recovery=/none CELL_DOMAIN=cell.example.com CELL_INGRESS_IP=${PRIVATE:-203.0.113.7} CELL_INGRESS_IP6="" CELL_PUBLIC_IP="" n=0
   dns_look() { got=${answers[n]:-${answers[-1]}} got6=""; [ "$got" != - ] || got=""; n=$((n + 1)); }
-  dns_zone() { zone=example.com where="Hetzner: https://console.hetzner.com"; }
-  read() { if [ "$1" = -rst ]; then [ "${ENTER:-}" = 1 ] || return $([ -n "${GONE:-}" ] && echo 1 || echo 142); else builtin read "$@"; fi; }
+  dns_keeper() { zone=example.com keeper=provider.example; }
+  read() { if [ "$1" = -rsn ]; then [ "${ENTER:-}" = 1 ] || return $([ -n "${GONE:-}" ] && echo 1 || echo 142); else builtin read "$@"; fi; }
   sleep() { :; }
   progress() { :; }
+  ui_link_wait() { :; }
   dns_points
 )
 out=$(points "- - 203.0.113.7" 1 2>&1) && rc=0 || rc=$?
-check "the record to set stands there once, as the provider's page asks for it" "0:1:1" "$rc:$(grep -c 'A  *\*\.cell  *203.0.113.7' <<<"$out"):$(grep -c 'managed at Hetzner' <<<"$out")"
+check "the record to set stands there once, as the provider's page asks for it" "0:1:0" "$rc:$(grep -c 'A  *\*\.cell  *203.0.113.7' <<<"$out"):$(grep -c 'provider.example' <<<"$out")"
 out=$(points "198.51.100.1 203.0.113.7" 1 2>&1) && rc=0 || rc=$?
 check "a record to another server is said, and waited for" "0:1:0" "$rc:$(grep -c 'another server (198.51.100.1)' <<<"$out"):$(grep -c CELL_PUBLIC_IP <<<"$out")"
 out=$(ENTER=1 points "198.51.100.1" 1 2>&1) && rc=0 || rc=$?
-check "Enter goes on behind a proxy" "0:1" "$rc:$(grep -c CELL_PUBLIC_IP=198.51.100.1 <<<"$out")"
+check "Enter goes on behind a proxy" "0:1" "$rc:$(grep -c "Ports 80 and 443 have to lead from 198.51.100.1" <<<"$out")"
 out=$(points "- 198.51.100.1" 2>&1) && rc=0 || rc=$?
-check "a run nobody watches waits for a record, whichever it is" "0:1" "$rc:$(grep -c CELL_PUBLIC_IP=198.51.100.1 <<<"$out")"
+check "a run nobody watches waits for a record, whichever it is" "0:1" "$rc:$(grep -c "Ports 80 and 443 have to lead from 198.51.100.1" <<<"$out")"
 out=$(PRIVATE=10.1.0.4 points "- 198.51.100.1" 1 2>&1) && rc=0 || rc=$?
 check "a server behind a router never asks for a record to its private address" "0:1:0" "$rc:$(grep -c 'A  *\*\.cell  *the public address' <<<"$out"):$(grep -c 'A  *\*\.cell  *10' <<<"$out")"
 out=$(points "- 198.51.100.1" 2>&1)
@@ -260,7 +260,7 @@ check "a text in German, with what changes in it" "Backup der Datenbanken|sent z
 check "every German text has its English one in the scripts" "" "$(german_words | perl -00 -e '
   local $/; my $all = ""; for my $f (@ARGV) { open my $h, "<", $f; $all .= <$h>; }
   local $/ = ""; while (<STDIN>) { chomp; my ($en, $de) = split /\n/, $_, 2; print "no German: $en\n" unless $de;
-    my $re = join ".{1,120}?", map quotemeta, split /\{\}/, $en, -1; print "$en\n" unless $all =~ /$re/ }' "$here"/{install,bootstrap,node,lib,ui}.sh)"
+    my $re = join ".{1,120}?", map quotemeta, split /\{\}/, $en, -1; print "$en\n" unless $all =~ /$re/ }' "$here"/{install,bootstrap,node,lib,ui,watch}.sh)"
 printf 'CELL_TLS=selfsigned\nCELL_ACME_EMAIL=\nCELL_DOMAIN=c.example.com\n' >"$tmp/install.env"
 check "a saved setting fills in what the run does not set" "selfsigned c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; load_settings "$tmp/install.env"; echo "$CELL_TLS $CELL_DOMAIN")"
 check "a saved setting comes under its new name" "c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; renamed_settings="CELL_X=CELL_Y CELL_DOMAIN=CELL_HOME"; load_settings "$tmp/install.env"; echo "$CELL_HOME")"
@@ -467,11 +467,11 @@ check "build_image fails on missing sources" "1:" "$rc:$out"
 # The live line never wraps: at most cols - 1 characters, also when narrow.
 for cols in 20 45 70 80 200; do
   for label in "Identity" "Cell address a-rather-long-cell-name from https://names.example.org"; do
-    line=$(ui_cl="" ui_dim="" ui_off="" ui_tick_line "$cols" x "$label" "12m 05s" "Longhorn: 5 of 8 ready, and more" 2>&1)
+    line=$(ui_hue="" ui_dim="" ui_off="" ui_tick_line "$cols" x "$label" "12m 05s" "Longhorn: 5 of 8 ready, and more" 2>&1)
     check "live line fits $cols columns (${label:0:8})" "ok" "$(LC_ALL=C.UTF-8; [ "${#line}" -le $((cols - 1)) ] && echo ok || echo "${#line}: $line")"
   done
 done
-check "live line keeps the detail when it fits" "  x Identity                                 12m 05s  Longhorn: 5 of 8 ready" "$(ui_cl="" ui_dim="" ui_off="" ui_tick_line 120 x Identity "12m 05s" "Longhorn: 5 of 8 ready")"
+check "live line keeps the detail when it fits" "  x  Identity                       12m 05s  Longhorn: 5 of 8 ready" "$(ui_hue="" ui_dim="" ui_off="" ui_tick_line 120 x Identity "12m 05s" "Longhorn: 5 of 8 ready")"
 
 # Certificate failures name the CA's reason and the machine's own drop rules.
 kubectl() { case $* in *orders*) printf '%b' "${FAKE_ORDERS:-}" ;; *) printf '%b' "$FAKE_CHALLENGES" ;; esac; }
@@ -1533,7 +1533,7 @@ check "the latest that went wrong is taken back for the one before" "7 false tru
 check "nothing before it: the latest stays" ":1" "$(promoted stop wait):$(grep -c 'no release before it' "$pro/out")"
 
 check "get.sh carries the key of deploy/release-signers" "$(grep -v '^#' "$here/release-signers")" "$(sed -n "s/^signers='\(.*\)'$/\1/p" "$here/../get.sh")"
-eval "$(functions "$here/../get.sh" fail web sha256 release)"
+eval "$(functions "$here/../get.sh" fail cell_json web sha256 release)"
 export repo=test/cell
 # A fake GitHub: URLs below https://github.com/ are files below $rel/srv.
 curl() {
@@ -1634,7 +1634,7 @@ unset -f curl had_curl fail setting older pick picks
 # get.sh's update (E-180), with fake releases in $upd: release <dir> <version>
 # <exit> [command] makes one whose installer notes its run in $upd/runs, runs
 # the command and ends so.
-eval "$(functions "$here/../get.sh" fail setting load ahead say run_install update)"
+eval "$(functions "$here/../get.sh" fail cell_json setting load ahead say run_install update)"
 on_terminal() { false; }
 upd=$(mktemp -d)
 downloads=$upd/downloads
@@ -1663,6 +1663,10 @@ updates() {
 release "$upd/cell" v1 0
 check "a healthy update keeps no release before it" "0:v2:v2:cell" "$(updates v2 0)"
 check "a release is on the disk before it takes its place" "-f cell.X before v1" "$(sed -E "s,$upd/,,; s,cell\..{6},cell.X," "$upd/synced")"
+check "what fails once the cell is ready is no news to a program" "v2:0" "$(
+  load() { fail "could not download it"; }
+  CELL_JSON=1 updates v2 0 | cut -d: -f2 | tr '\n' :
+  grep -c '"failed"' "$upd/out" || true)"
 check "a failed update goes back and installs the release before again" "1:v2:v3,v2:cell" "$(updates v3 1)"
 check "a failed update says where it went" "1:1:1" "$(grep -c 'the update to v3 failed: going back to v2' "$upd/out"):$(grep -c 'the cell runs v2 again' "$upd/out"):$(grep -c 'the cell runs v2 again' "$upd/log")"
 echo '{"state": "failed"}' >"$result"
@@ -1841,7 +1845,7 @@ echo v0.5.0 >"$up/opt/cell/VERSION"
 check "the release asked for is installed" "v0.6.0|v0.6.0|updated:" "$(upd8)"
 check "the cell hears how it went" "updated v0.5.0 v0.6.0" "$(python3 -c 'import json, sys; r = json.loads(json.load(open(sys.argv[1]))["data"]["result"]); print(r["state"], r["from"], r["version"])' "$up/told")"
 # It does not come up: get.sh went back.
-failed() { printf 'echo "$CELL_VERSION" >>"$up/runs"; echo '"'"'{"error": {"step": "Sign-in", "message": "did not start"}}'"'"' >"$up/var/lib/cell/install-failed.json"; echo '"'"'{"state": "%s"}'"'"' >"$up/var/lib/cell/install.json"; exit 1\n' "$1" >"$up/get"; }
+failed() { printf 'echo "$CELL_VERSION" >>"$up/runs"; echo '"'"'{"error": "did not start", "step": "Sign-in"}'"'"' >"$up/var/lib/cell/install-failed.json"; echo '"'"'{"state": "%s"}'"'"' >"$up/var/lib/cell/install.json"; exit 1\n' "$1" >"$up/get"; }
 failed ready
 asks v0.7.0
 check "a release that did not come up says why" "v0.7.0|v0.6.0|wentBack:Sign-in: did not start" "$(upd8)"
@@ -2154,7 +2158,7 @@ check "the mail port follows its kind of TLS" "465 true|587 false|465 true" \
 
 # The run for a program: every state is valid JSON and says whether another
 # run helps; 2 means it does not.
-result() { python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); e=r.get("error",{}); print(r["state"], [(s["name"],s["state"]) for s in r["steps"]], e.get("step"), e.get("retry"), e.get("message"))' "$1"; }
+result() { python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["state"], [(s["name"],s["state"]) for s in r["steps"]], r.get("step"), r.get("retry"), r.get("error"))' "$1"; }
 run() { # how the run ends, as bash; prints "<exit> <result>"
   local rc=0
   CELL_STEP_FILE="" CELL_UI_LOG="" CELL_RESULT_FILE=$tmp/result.json CELL_DOMAIN=cell.example.com bash -c 'set -euo pipefail; source "$1"; ui_start "$2"; step "First \"one\""; step Second; '"$1" _ "$here/ui.sh" "$tmp/run.log" >/dev/null 2>&1 || rc=$?
@@ -2165,6 +2169,28 @@ check "a wrong setting ends with 2 and no retry" "2 failed [$done1, ('Second', '
 check "any other failure ends with 1 and a retry" "1 failed [$done1, ('Second', 'failed')] Second True no answer" "$(run 'die "no answer"')"
 check "a failed command names itself and may be tried again" "1 failed [$done1, ('Second', 'failed')] Second True this command failed" "$(run '(exit 2)' | cut -d: -f1 | head -1)"
 check "a finished run is ready" "0 ready [$done1, ('Second', 'done')] None None None" "$(run 'step_end; report ready')"
+check "a program hears every step at once, and the link with the end" \
+  "installing None|installing None|ready https://console.cell.example.com/welcome#x|0" "$(
+    CELL_JSON=7 CELL_STEP_FILE="" CELL_UI_LOG="" CELL_RESULT_FILE=$tmp/result.json CELL_DOMAIN=cell.example.com bash -c 'set -euo pipefail; exec 7>&1 1>&2
+      source "$1"; ui_start "$2"; step "First \"one\""; step Second; step_end; ui_json_link=https://console.cell.example.com/welcome#x; report ready' _ "$here/ui.sh" "$tmp/run.log" 2>/dev/null |
+      python3 -c 'import json, sys
+for l in sys.stdin: r = json.loads(l); print(r["state"], r.get("link"))' | paste -sd'|')|$(grep -c 'welcome#' "$tmp/result.json" "$tmp/run.log" | awk -F: '{n += $2} END {print n}')"
+# A line that broke (E-1871): the terminal takes nothing any more, and nobody says so.
+check "a terminal that takes nothing holds nothing up" "ended 0" "$(python3 - "$here/ui.sh" "$tmp/stuck.log" <<'EOF'
+import os, pty, sys, time
+pid, _ = pty.fork()
+if pid == 0:
+    os.environ.update(TERM="xterm-256color", CELL_STEP_FILE="", CELL_UI_LOG="", CELL_RESULT_FILE="")
+    os.environ.pop("NO_COLOR", None)
+    os.execvp("bash", ["bash", "-c", 'source "$1"; ui_start "$2"; for i in {1..3000}; do ui "%0100d\\n" "$i"; done; step First; step_end', "_", *sys.argv[1:]])
+for _ in range(300):
+    done, status = os.waitpid(pid, os.WNOHANG)
+    if done: print("ended", os.waitstatus_to_exitcode(status)); break
+    time.sleep(0.1)
+else:
+    os.kill(pid, 9); print("hangs")
+EOF
+)"
 check "the result is root's alone" 600 "$(stat -c %a "$tmp/result.json" 2>/dev/null || stat -f %Lp "$tmp/result.json")"
 
 # company (E-544, E-1130) makes the place for the company's name and language
@@ -2311,7 +2337,7 @@ check "without keeping it all goes" \
   "/etc/cell /etc/rancher /opt/cell /opt/cell.old /usr/local/sbin/cell-remove /usr/local/sbin/cell-watchdog /var/lib/cell /var/lib/kubelet /var/lib/longhorn /var/lib/rancher /var/log/pods" \
   "$(REMOVE_ROOT=$k remove_leftovers | sed 's/^file //' | sort -u | xargs)"
 # Which way it goes, before anything does: a stand-in says what would run.
-way() { # <role> <since> <arguments>: the way cell-remove takes
+went() { # <role> <since> <arguments>: what cell-remove prints, and how it ends
   (
     was_role=$1 was_since=$2 REMOVE_ROOT=$tmp/way; shift 2
     id() { echo 0; }
@@ -2330,7 +2356,10 @@ way() { # <role> <since> <arguments>: the way cell-remove takes
     findmnt() { echo /; }
     remove_main "$@" </dev/null 2>/dev/null
     echo "=$?"
-  ) | sed 's/.*or cancel them: /still:/' | grep -xE 'joined-too|backups|keep|purge|=[0-9]+|still:.*' | xargs
+  )
+}
+way() { # the same: the way it takes
+  went "$@" | sed 's/.*or cancel them: /still:/' | grep -xE 'joined-too|backups|keep|purge|=[0-9]+|still:.*' | xargs
 }
 check "on a server --yes alone keeps the data" "keep =0" "$(way server "" --yes)"
 check "a purge takes the joined machines along" "joined-too purge =0" "$(way server "" --purge --yes)"
@@ -2356,6 +2385,15 @@ check "a removal that left something can be run again" "cell cell-remove package
 check "one that left nothing takes itself off too" "" "$(last "" server "" --purge --yes)"
 check "with the data kept, only the notes on packages go" "cell cell-remove install.json" "$(last "" server "" --keep-data --yes)"
 check "and stay while a package does" "cell cell-remove install.json packages users" "$(last "package nfs-common" server "" --keep-data --yes)"
+# For a program (E-1871): one object, whatever happens, and nobody is asked.
+check "a removal says to a program how it ended" '{"state": "removed", "left": []}|=0' "$(went server "" --purge --yes --json | paste -sd'|')"
+check "or that the data stays" '{"state": "kept", "left": []}|=0' "$(went none "2027-01-01" --yes --json | paste -sd'|')"
+check "or what is still there" 'failed True package nfs-common|=1' "$(STAYED="package nfs-common" went server "" --purge --yes --json |
+  { read -r line; python3 -c 'import json, sys; r = json.loads(sys.argv[1]); print(r["state"], r["retry"], *r["left"])' "$line"; cat; } | paste -sd'|')"
+check "it asks nothing, and says what it needs" "failed False True" "$(went server "" --json |
+  python3 -c 'import json, sys; r = json.loads(sys.stdin.readline()); print(r["state"], r["retry"], "--keep-data --yes" in r["error"])')"
+check "a look finds what runs here" '{"state": "installed", "left": ["unit k3s.service"]}|=1' "$(STAYED="unit k3s.service" went server "" --check --json | paste -sd'|')"
+unset -f went
 unset -f way last
 # The backups (E-1430): only this cell's folders, and a cell that cannot lose
 # them all stays.
@@ -2520,5 +2558,45 @@ source "$here/lib.sh"
 # changed to the next apply, which starts its service again (E-1234).
 check "and only the services that came stopped are noted as applied" "---|kind: Deployment|metadata:|  name: turn" "$(
   printf 'kind: ConfigMap\nmetadata:\n  name: turn\n---\nkind: Deployment\nmetadata:\n  name: mail\n---\nkind: Deployment\nmetadata:\n  name: turn\n' | only_deployments turn speech | paste -sd'|')"
+
+# The command's options (E-1871): each is a setting, and what is missing or
+# unknown ends it with 2 before anything happens.
+options() { # <option>...: what cell_args sets
+  env -i PATH="$PATH" HOME="$tmp" bash -c "set -euo pipefail; on_terminal() { false; }; $(functions "$here/../get.sh" cell_say cell_stop cell_json cell_usage cell_args cell_set)
+    cell_args \"\$@\"; compgen -e | grep '^CELL_' | while read -r v; do echo \"\$v=\${!v}\"; done | sort | paste -sd'|'" x "$@" 2>&1 || echo "ends with $?"
+}
+check "every option is a setting" "CELL_DOMAIN=a.example.com|CELL_NO_INPUT=1|CELL_ON=root@192.0.2.1|CELL_SSH_FINGERPRINT=SHA256:x|CELL_SSH_KEY=/k|CELL_SSH_PORT=2222" \
+  "$(options --on root@192.0.2.1 --domain=a.example.com --port 2222 --identity /k --fingerprint SHA256:x --no-input)"
+check "for a program nothing is asked" "CELL_JSON=1|CELL_NO_INPUT=1" "$(options --json)"
+check "and what is wrong is JSON alone, wherever the option stands" '["error", "retry", "state"] False There is no --fr"oce. All there is: --help' "$(
+  options '--fr"oce' --json | sed -n '/^{/p' | python3 -c 'import json, sys; r = json.load(sys.stdin); print(json.dumps(sorted(r)), r["retry"], r["error"])')"
+check "an unknown option ends with 2" "There is no --froce.:ends with 2" "$(options --froce | grep -oE 'There is no --froce\.|ends with 2' | paste -sd:)"
+check "an option without its value ends with 2" "ends with 2" "$(options --on --no-input | tail -n 1)"
+check "--help changes nothing and ends well" "0" "$(options --help | grep -c 'ends with')"
+printf 'CELL_DOMAIN="file.example.com"\nCELL_SSH_PORT=22\n' >"$tmp/options.env"
+check "an option comes before the environment, and that before the file" "option.example.com env.example.com 22" "$(
+  eval "$(functions "$here/../get.sh" cell_args cell_set)"
+  export CELL_DOMAIN=env.example.com CELL_SETTINGS_FILE=$tmp/options.env
+  env=$(cell_set CELL_DOMAIN)
+  cell_args --domain option.example.com
+  echo "$(cell_set CELL_DOMAIN) $env $(cell_set CELL_SSH_PORT)")"
+
+printf "CELL_SSH_PASSWORD=ge'heim\"x\nCELL_VERSION='v1.2.3'\nCELL_NO_INPUT=1\nCELL_DOMAIN=\"file.example.com\"\n" >"$tmp/options.env"
+chmod 600 "$tmp/options.env"
+check "a password keeps its quotes, and the file's own names count" "ge'heim\"x v1.2.3 1" "$(
+  eval "$(functions "$here/../get.sh" cell_set cell_own)"
+  unset "${!CELL_SSH@}" CELL_VERSION CELL_NO_INPUT CELL_ON
+  CELL_SETTINGS_FILE=$tmp/options.env
+  cell_own
+  echo "$CELL_SSH_PASSWORD $CELL_VERSION $CELL_NO_INPUT")"
+check "and the installer lets them pass" "file.example.com" "$(unset CELL_DOMAIN; settings_file "$tmp/options.env" 2>&1; echo "${CELL_DOMAIN:-}")"
+# Another window reads the plan as root (watch.sh): a number is a number.
+check "a plan runs nothing" "" "$(
+  CELL_STEP_FILE=$tmp/evil ui_drawn=$tmp/evil.drawn ui_rows=40 ui_cols=80
+  printf 'x[$(touch %s/ran)]\tA\tA\twhy\n' "$tmp" >"$CELL_STEP_FILE.plan"
+  printf '1\na\nb\nc\n' >"$CELL_STEP_FILE.began"
+  echo A >"$CELL_STEP_FILE.phase"
+  ui_draw >/dev/null 2>&1
+  ls "$tmp/ran" 2>/dev/null)"
 
 [ "$fails" -eq 0 ]
