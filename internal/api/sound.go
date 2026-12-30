@@ -179,7 +179,11 @@ func (s *Server) maySound(ctx context.Context, who payer, micros int64) (booked 
 	if err != nil {
 		return nil, err
 	}
-	if err := mayPay(b, sp, who, micros, others); err != nil {
+	as, err := s.assistantsPay(ctx, b, who)
+	if err != nil {
+		return nil, err
+	}
+	if err := mayPay(b, sp, as, who, micros, others); err != nil {
 		return nil, err
 	}
 	return s.sounds.add(store.Made{Account: who.account, Agent: who.agent, Micros: micros}), nil
