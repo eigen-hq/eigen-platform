@@ -161,9 +161,11 @@ story("D3", async ({ must, as, undo }) => {
       sent = [];
       if (!(await visit(path))) alone.push(`${path} still waits after 15 seconds`);
       if (!(await page.locator("main h1").last().innerText()).trim()) alone.push(`${path} has no headline`);
+      // Read before the answers: one that comes in between would not be known.
+      const shown = await lines(page);
       const theirs = [...new Set((await Promise.all(sent)).flatMap(strings))].sort((a, b) => b.length - a.length);
       expect(await page.locator("html").getAttribute("lang"), path).toBe("de");
-      for (const line of await lines(page)) {
+      for (const line of shown) {
         if (code(line)) alone.push(`${path} shows ${code(line)}: ${line}`);
         if (english(line, theirs)) foreign.push(`${path}: ${line}`);
       }
