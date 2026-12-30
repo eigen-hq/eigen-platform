@@ -29,6 +29,8 @@ test("no page draws a solid picture itself, and each one arrives", async ({ page
     await page.goto(path);
     await expect.poll(async () => (await seen(page)).arrived, { message: path, timeout: 20_000 }).toBeGreaterThan(0);
     expect((await seen(page)).here, path).toEqual([]);
+    // It fills its box in its own shape: what is written on the parts is laid out for that.
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("canvas")].filter((c) => c.clientHeight && c.getContext("bitmaprenderer") && getComputedStyle(c).objectFit !== "fill").map((c) => Math.abs(c.width / c.height / (c.clientWidth / c.clientHeight) - 1)).filter((off) => off > 0.02)), { message: path, timeout: 20_000 }).toEqual([]);
     // Something stands in it, in its colors.
     await expect.poll(() => page.evaluate(() => Math.max(...[...document.querySelectorAll("canvas")].map((c) => {
       if (!c.width || !c.height || !c.getContext("bitmaprenderer")) return 0;
