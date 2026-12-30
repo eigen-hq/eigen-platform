@@ -59,11 +59,11 @@ func TestLiveDiskGrowth(t *testing.T) {
 			}
 			// The file system keeps 3.75 GiB for the system alone; a collector
 			// that writes to another disk says nothing of this one (E-1826).
-			switch left := size - used; name {
+			switch name {
 			case "quiet, and today a burst":
-				fmt.Fprintf(&b, "cell_disk_usable_bytes{node=%q} %d %d\n", name, int64((left-3.75)*gib), ms)
+				fmt.Fprintf(&b, "cell_disk_kept_bytes{device=\"/dev/sda1\",node=%q} %d %d\n", name, int64(3.75*gib), ms)
 			case "3 GiB a day for five days":
-				fmt.Fprintf(&b, "cell_disk_usable_bytes{node=%q} %d %d\n", name, int64((left-15)*gib), ms)
+				fmt.Fprintf(&b, "cell_disk_kept_bytes{device=\"/dev/sdb1\",node=%q} %d %d\n", name, int64(3.75*gib), ms)
 			}
 			if strings.Contains(name, "images") {
 				fmt.Fprintf(&b, "cell_disk_unused_images_bytes{node=%q} %d %d\n", name, int64(14*gib), ms)

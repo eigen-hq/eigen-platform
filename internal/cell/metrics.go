@@ -210,10 +210,10 @@ func DiskImages(ctx context.Context, query func(ctx context.Context, promql stri
 }
 
 // diskKept asks for how many bytes of each machine's disk its file system keeps
-// for the system alone, a twentieth by default on ext4 (E-1826). What is more
-// than a tenth is no such reserve: the collector then writes to another disk.
-const diskKept = "((" + diskFree + " - on (node) max by (node) (last_over_time(cell_disk_usable_bytes[10m]))) > 0)" +
-	" <= on (node) (0.1 * max by (node) (" + FilesystemSize + " and on (node, device) topk by (node) (1, " + FilesystemUsed + ")))"
+// for the system alone, a twentieth by default on ext4 (E-1826). The collector
+// says it of the disk it writes to; where another one holds the most, that says
+// nothing of it.
+const diskKept = "max by (node) (last_over_time(cell_disk_kept_bytes[10m]) and on (node, device) topk by (node) (1, " + FilesystemUsed + "))"
 
 // DiskKept is how many bytes of what Longhorn and the kubelet call free on each
 // machine's disk no program may use, by machine; a machine nobody measured is
