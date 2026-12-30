@@ -50,6 +50,10 @@ func (r *AppReconciler) ensureCredentials(ctx context.Context, app *cellv1.App) 
 		case app.Spec.CopyOf != nil:
 			// Its backup brings what people entered for its original (E-501).
 			data[c.Name] = []byte{}
+		case app.Spec.IsAssistant():
+			// Its person's sign-in, which nothing brings along (E-504): it is
+			// set up without, takes its data, and rests until they sign in.
+			data[c.Name] = []byte{}
 		default:
 			absent = append(absent, c.Name)
 		}

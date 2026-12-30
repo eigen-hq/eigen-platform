@@ -181,6 +181,15 @@ Quiet from ${hh(from)} until ${hh(until)}
 Quiet from 20:00 until 07:00 ›
   Ruhig von 20:00 bis 07:00 Uhr ›
 
+Backed up {ago(mine.backedUp)}
+  Gesichert {ago(mine.backedUp)}
+
+Conversations, memory, what it learned and its settings.
+  Gespräche, Gedächtnis, Gelerntes und Einstellungen.
+
+Not in it: sign-ins in its browser, connected tools, programs it installed.
+  Nicht dabei: Anmeldungen in seinem Browser, verbundene Tools, installierte Programme.
+
 Remove your assistant and its memory?
   Deinen Assistenten und sein Gedächtnis entfernen?
 

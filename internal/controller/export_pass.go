@@ -159,7 +159,8 @@ func (p *exportPass) end(ctx context.Context, phase cellv1.RunPhase, msg string)
 // plain writes how the app runs, in plain Kubernetes (E-617), once, before
 // its data. An app without data is done with it.
 func (p *exportPass) plain(ctx context.Context) (ctrl.Result, error) {
-	if p.e.Phase == cellv1.RunPending {
+	// Nothing runs an assistant without the platform, and its data is sealed.
+	if p.e.Phase == cellv1.RunPending && !p.app.Spec.IsAssistant() {
 		plainYAML, err := plainKubernetes(ctx, p, p.app)
 		if err != nil {
 			return ctrl.Result{}, err
@@ -219,19 +220,33 @@ func (p *exportPass) before(ctx context.Context) (ctrl.Result, error) {
 func (p *exportPass) key(ctx context.Context) (ctrl.Result, error) {
 	ns := Namespace(p.app.Name)
 	id := p.app.Name + ".export." + p.ex.Spec.Folder
-	key := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: exportSecret, Labels: map[string]string{labelExport: p.ex.Name}},
-		StringData: map[string]string{"id": id, "secret": p.target.appSecret(id)}}
-	if err := p.Create(ctx, key); err != nil && !apierrors.IsAlreadyExists(err) {
-		return ctrl.Result{}, err
-	} else if apierrors.IsAlreadyExists(err) {
-		var have corev1.Secret
-		if err := p.Get(ctx, client.ObjectKeyFromObject(key), &have); err != nil {
-			return ctrl.Result{}, err
-		}
+	var have corev1.Secret
+	if err := p.Get(ctx, client.ObjectKey{Namespace: ns, Name: exportSecret}, &have); err == nil {
 		if string(have.Data["id"]) != id {
 			// Left by an export that ended without its cleanup.
 			return exportWait, p.Delete(ctx, &have)
 		}
+		return ctrl.Result{}, errNext
+	} else if !apierrors.IsNotFound(err) {
+		return ctrl.Result{}, err
+	}
+	key := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: exportSecret, Labels: map[string]string{labelExport: p.ex.Name}},
+		StringData: map[string]string{"id": id, "secret": p.target.appSecret(id)}}
+	if p.app.Spec.IsAssistant() {
+		seal, err := cell.NewSeal(p.target.Password, p.ex.Spec.Folder)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		p.e.Seal, key.StringData[sealPassword] = seal.Mark(), cell.Obscure(seal.Password(p.app))
+		// Written down before the copy: what is sealed always says so.
+		if err := p.save(ctx); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+	if err := p.Create(ctx, key); apierrors.IsAlreadyExists(err) {
+		return exportWait, nil // read it at the next look
+	} else if err != nil {
+		return ctrl.Result{}, err
 	}
 	return ctrl.Result{}, errNext
 }
@@ -260,8 +275,12 @@ func (p *exportPass) copy(ctx context.Context) (ctrl.Result, error) {
 			return ctrl.Result{}, err
 		}
 	}
-	if err := withKeys(ctx, apiReader(p.Reader, p), job, p.app, exportMain); err != nil {
-		return ctrl.Result{}, err
+	// An assistant's keys open only what the platform keeps for it, and a new
+	// cell makes them anew. Its person's sign-in never leaves the cell (E-504).
+	if !p.app.Spec.IsAssistant() {
+		if err := withKeys(ctx, apiReader(p.Reader, p), job, p.app, exportMain); err != nil {
+			return ctrl.Result{}, err
+		}
 	}
 	onNode(&job.Spec.Template.Spec, node)
 	limited(job, copyLimit, true, false)

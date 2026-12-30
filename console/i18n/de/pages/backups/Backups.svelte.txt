@@ -166,8 +166,8 @@ ${d.settings.retentionDays} days; each app's newest ${d.settings.keepCopies} lon
 Last check of the target
   Letzte Prüfung des Ziels
 
-${plural(d.apps.filter((a) => backedUp(a) && a.lastBackup).length, "app")}; personal apps and copies keep none
-  ${plural(d.apps.filter((a) => backedUp(a) && a.lastBackup).length, "App|Apps")}, persönliche Apps und Kopien nicht
+${plural(d.apps.filter((a) => backedUp(a) && a.lastBackup).length, "app")}; apps someone tries alone and copies keep none
+  ${plural(d.apps.filter((a) => backedUp(a) && a.lastBackup).length, "app")}; Apps, die jemand allein ausprobiert, und Kopien haben keine
 
 Take it along
   Alles mitnehmen

@@ -9,6 +9,9 @@ import (
 	"strings"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
@@ -99,11 +102,26 @@ func (s *Server) beginAskedMove(ctx context.Context, m *cell.AskedMove) error {
 	}
 	if last == nil || last.Run.Folder != folder || last.Run.Phase == string(cellv1.RunFailed) {
 		if err := s.asOperator(ctx, "startMoveIn", "export/"+folder, "asked for by the installation", func() error {
-			req := moveInRequest{Folder: folder}
+			// The old cell's backup key, where the installer was given it (E-1669).
+			var given corev1.Secret
+			if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.SealSecret}, &given); client.IgnoreNotFound(err) != nil {
+				return err
+			}
+			req := moveInRequest{Folder: folder, Key: string(given.Data[cell.SealGivenKey])}
 			if folder == cell.MovedInBackups {
 				req = moveInRequest{Backups: true}
 			}
 			_, err := s.beginMove(ctx, req, &Caller{Username: byInstallation})
+			var refused *Error
+			if errors.As(err, &refused) && refused.Code == wrongBackupKey {
+				// Nobody is there to type it again: everything else moves, and the
+				// assistants wait for the right one in the console.
+				req.Key = ""
+				if err := s.upsertSecret(ctx, cell.SystemNamespace, cell.SealSecret, map[string][]byte{cell.SealGivenKey: nil}); err != nil {
+					return err
+				}
+				_, err = s.beginMove(ctx, req, &Caller{Username: byInstallation})
+			}
 			return err
 		}); err != nil {
 			return err

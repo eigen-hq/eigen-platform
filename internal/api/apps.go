@@ -51,6 +51,7 @@ type appView struct {
 	Phase          string         `json:"phase"`
 	URL            string         `json:"url,omitempty"`
 	Owner          string         `json:"owner,omitempty"`
+	Assistant      bool           `json:"assistant,omitempty"`
 	CopyOf         *cellv1.CopyOf `json:"copyOf,omitempty"`
 	ExpiresAt      *time.Time     `json:"expiresAt,omitempty"`
 	Groups         []string       `json:"groups"`
@@ -236,7 +237,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 		v.LastBackup = &lastBackup{Name: b.Name, At: b.At.Time}
 	}
 	v.RestoreTest, v.RestoreTestHeld = a.Status.RestoreTest, a.Status.RestoreTestHeld
-	v.Owner = a.Spec.Owner
+	v.Owner, v.Assistant = a.Spec.Owner, a.Spec.IsAssistant()
 	v.Reach, v.Open = reachOf(a), a.Spec.Open()
 	v.CopyOf = a.Spec.CopyOf
 	v.Data = a.Status.Data

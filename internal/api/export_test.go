@@ -198,7 +198,7 @@ func TestExportAndMoveIn(t *testing.T) {
 	notes := installed("notes", "oidc")
 	personal := installed("mine", "oidc")
 	personal.Spec.Owner = "ada"
-	old := exportCell(t, url, notes, personal)
+	old := exportCell(t, url, notes, personal, adasAssistant())
 	id := old.server.Identity.(*fakeIdentity)
 	id.users["ada"] = keycloak.User{UID: "uid-ada", Username: "ada", Name: "Ada L", Email: "ada@example.org", Groups: []string{"sales"}, Active: true}
 	id.users["bob"] = keycloak.User{UID: "uid-bob", Username: "bob", Name: "Bob", Groups: []string{"sales"}}
@@ -274,7 +274,8 @@ func TestExportAndMoveIn(t *testing.T) {
 	}
 
 	// The operator wrote the app's part.
-	ex.Status.Apps = []cellv1.ExportedApp{{Name: "notes", Title: "Notes", Phase: cellv1.RunCompleted, Volumes: []string{"data"}, Files: 3, Bytes: 4096}}
+	mika := cellv1.ExportedApp{Name: "assistant-ada", Title: "Mika", Phase: cellv1.RunCompleted, Volumes: []string{"assistant-ada-data"}, Files: 1, Bytes: 10, Seal: "mark"}
+	ex.Status.Apps = []cellv1.ExportedApp{{Name: "notes", Title: "Notes", Phase: cellv1.RunCompleted, Volumes: []string{"data"}, Files: 3, Bytes: 4096}, mika}
 	ex.Status.AppsDone = true
 	if err := old.kube.Status().Update(ctx, &ex); err != nil {
 		t.Fatal(err)
@@ -287,7 +288,7 @@ func TestExportAndMoveIn(t *testing.T) {
 		t.Errorf("without the app's files in the target: %s %q", ex.Status.Phase, ex.Status.Message)
 	}
 	// The app's row says the same as the summary, and why.
-	if a := ex.Status.Apps; len(a) != 1 || a[0].Phase != cellv1.RunFailed || a[0].Message != "volume data is not in the backup target" {
+	if a := ex.Status.Apps; len(a) != 2 || a[1].Phase != cellv1.RunFailed || a[0].Phase != cellv1.RunFailed || a[0].Message != "volume data is not in the backup target" {
 		t.Errorf("the app's row: %+v", a)
 	}
 
@@ -302,12 +303,14 @@ func TestExportAndMoveIn(t *testing.T) {
 		t.Fatalf("export again: %d %v", code, body)
 	}
 	folder = field(body, "folder").(string)
-	s3.buckets[folder] = map[string][]byte{"apps/notes/files/data.owners": []byte(". 1000 1000 755\n")}
+	s3.buckets[folder] = map[string][]byte{"apps/notes/files/data.owners": []byte(". 1000 1000 755\n"),
+		// Encrypted: the assistant's one file and its volume's owners.
+		"apps/assistant-ada/files/Hx3/9f": []byte("?"), "apps/assistant-ada/files/k2": []byte("?")}
 	if err := old.server.keepExports(ctx); err != nil {
 		t.Fatal(err)
 	}
 	_ = old.kube.Get(ctx, client.ObjectKey{Name: field(body, "name").(string)}, &ex)
-	ex.Status.Apps, ex.Status.AppsDone = []cellv1.ExportedApp{{Name: "notes", Title: "Notes", Phase: cellv1.RunCompleted, Volumes: []string{"data"}, Files: 3, Bytes: 4096}}, true
+	ex.Status.Apps, ex.Status.AppsDone = []cellv1.ExportedApp{{Name: "notes", Title: "Notes", Phase: cellv1.RunCompleted, Volumes: []string{"data"}, Files: 3, Bytes: 4096}, mika}, true
 	if err := old.kube.Status().Update(ctx, &ex); err != nil {
 		t.Fatal(err)
 	}
@@ -319,7 +322,7 @@ func TestExportAndMoveIn(t *testing.T) {
 		t.Fatalf("complete: %s %q", ex.Status.Phase, ex.Status.Message)
 	}
 	readme := s3.get(folder, "README.md")
-	for _, want := range []string{"not encrypted", "| Notes | 3 files, 4 KB |", "mine (ada)", "Bring a cell here", "Every person's password"} {
+	for _, want := range []string{"not encrypted", "| Notes | 3 files, 4 KB |", "mine (ada)", "People's assistants are the exception", "Enter the backup key of this cell", "Bring a cell here", "Every person's password"} {
 		if !strings.Contains(readme, want) {
 			t.Errorf("README lacks %q:\n%s", want, readme)
 		}
@@ -475,7 +478,7 @@ func TestExportAndMoveIn(t *testing.T) {
 		t.Errorf("the leftover stays: %v", l)
 	}
 	code, body = fresh.do("POST", "/v0/move-in/check", "admin", map[string]any{"folder": folder})
-	if code != 200 || field(nth(field(body, "apps"), 0), "what") != "bring" || field(body, "people", "new") != float64(2) || field(body, "mail", "messages") != float64(2) {
+	if code != 200 || field(nth(field(body, "apps"), 0), "what") != "bring" || field(nth(field(body, "apps"), 1), "sealed") != true || field(body, "people", "new") != float64(2) || field(body, "mail", "messages") != float64(2) {
 		t.Fatalf("check: %d %v", code, body)
 	}
 	if code, body := fresh.do("POST", "/v0/move-in", "admin", map[string]any{"folder": folder}); code != 202 {

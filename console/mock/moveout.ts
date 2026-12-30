@@ -130,7 +130,7 @@ function write(c: Cell, domain: string): S["Export"] {
   return x;
 }
 
-function preview(): S["MoveInPreview"] {
+function preview(key = ""): S["MoveInPreview"] {
   return {
     folder: other.folder,
     from: other.cell,
@@ -139,6 +139,7 @@ function preview(): S["MoveInPreview"] {
       { name: "nextcloud", title: "Nextcloud", what: "here", why: "an app of this name runs here already: it stays as it is", bytes: 31.8 * GB },
       { name: "plane", title: "Plane", what: "bring", bytes: 1.2 * GB },
       { name: "mattermost", title: "Mattermost", what: "bring", bytes: 6.4 * GB },
+      ...[["ben", "Mika"], ["carla", "Ada"]].map(([person, title]): S["MoveApp"] => ({ name: `assistant-${person}`, title: title!, bytes: 90 * MB, ...(key ? { what: "bring" } : { what: "skip", sealed: true, why: `it is locked, because it holds what ${person} told their assistant: enter the backup key of the old cell, from its emergency sheet, and it comes along` }) })),
       { name: "invoices", title: "invoices", what: "skip", why: "its program was built in the old cell: deploy it here again from its source; its data stays in the export", bytes: 220 * MB },
     ],
     people: { total: 9, new: 8, here: ["anna"], admins: ["anna", "ben"] },
@@ -226,7 +227,8 @@ export function moves(c: Cell, domain: string, method: string, a: string, b: str
     case "POST move-in/check":
       if (body.backups) return lostPreview(found);
       if (body.folder !== other.folder) throw new Refused(404, `export ${String(body.folder)} is not in the backup target, or did not complete: it has no export.json`);
-      return preview();
+      if (body.key === "wrong") throw new Refused(400, "This key does not open the assistants");
+      return preview(body.key as string);
     case "POST move-in":
       if (run?.phase === "Running" || moved.some((x) => x.phase === "Running" || x.phase === "Pending")) throw new Refused(409, "another move is being brought in; wait until it ends");
       if (body.backups) {

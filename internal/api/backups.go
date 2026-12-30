@@ -259,7 +259,7 @@ func (s *Server) createBackup(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
-	if app.Spec.Owner != "" {
+	if app.Spec.OwnTrial() {
 		return errorf(http.StatusConflict, "Personal apps get no backups | %s belongs to one person, who tries it alone. | Make it a company app if its data matters.", app.Name)
 	}
 	if app.Spec.CopyOf != nil {
@@ -363,7 +363,7 @@ func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller
 		switch {
 		case !a.DeletionTimestamp.IsZero():
 			why = "it is being removed"
-		case a.Spec.Owner != "":
+		case a.Spec.OwnTrial():
 			why = "it is personal: the platform keeps no backups of it"
 		case a.Spec.CopyOf != nil:
 			why = "it is a copy of " + a.Spec.CopyOf.App + " and reads its backups"

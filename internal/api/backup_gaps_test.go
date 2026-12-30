@@ -123,6 +123,7 @@ func TestBackupBatch(t *testing.T) {
 		return a
 	}
 	h := newHarness(t, app("notes", nil), app("wiki", nil), app("mine", func(a *cellv1.App) { a.Spec.Owner = "lea" }),
+		app("assistant-lea", func(a *cellv1.App) { a.Spec.Owner, a.Spec.Assistant = "lea", &cellv1.AssistantSettings{} }),
 		app("plain", func(a *cellv1.App) { a.Spec.Needs.Bucket = false }),
 		app("wiki-copy", func(a *cellv1.App) { a.Spec.CopyOf = &cellv1.CopyOf{App: "wiki", Backup: "wiki-1"} }),
 		app("wiki-rtest", func(a *cellv1.App) {
@@ -146,7 +147,7 @@ func TestBackupBatch(t *testing.T) {
 	batch, _ := field(body, "batch").(string)
 	started, _ := field(body, "backups").([]any)
 	skipped, _ := field(body, "skipped").([]any)
-	if batch == "" || len(started) != 2 || field(started[0], "app") != "notes" || field(started[1], "app") != "wiki" ||
+	if batch == "" || len(started) != 3 || field(started[0], "app") != "assistant-lea" || field(started[1], "app") != "notes" || field(started[2], "app") != "wiki" ||
 		field(started[0], "batch") != batch || field(started[0], "reason") != "manual, by admin-user, all apps at once" {
 		t.Errorf("started: %v", body)
 	}
@@ -154,7 +155,7 @@ func TestBackupBatch(t *testing.T) {
 		field(skipped[1], "reason") != "it keeps no data" {
 		t.Errorf("skipped (the restore test's copy not even named): %v", skipped)
 	}
-	if code, body := h.do("GET", "/v0/backups?batch="+batch, "viewer", nil); code != 200 || len(body.([]any)) != 2 {
+	if code, body := h.do("GET", "/v0/backups?batch="+batch, "viewer", nil); code != 200 || len(body.([]any)) != 3 {
 		t.Errorf("the batch: %d %v", code, body)
 	}
 	if code, body := h.do("GET", "/v0/backups?batch=other", "viewer", nil); code != 200 || len(body.([]any)) != 0 {

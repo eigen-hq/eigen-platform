@@ -324,6 +324,7 @@ var settingsNotKept = map[string]string{
 	"secrets/cell-my-tools-d":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
 	"secrets/cell-my-tools-e":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
 	"secrets/cell-my-tools-f":          "a sign-in is renewed once, so a copy holds none that works: its person signs in again",
+	"secrets/cell-move-in-key":         "it opens one export, which a cell brings in once",
 	"configmaps/cell-mesh-use":         "a device that wants to come in asks again",
 	"configmaps/cell-people":           "the operator looks every minute by itself",
 	"configmaps/cell-behalf":           "each API process says its key again",

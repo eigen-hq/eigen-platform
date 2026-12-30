@@ -112,6 +112,9 @@ the cell keeps no knowledge
 the cell runs no mail server of its own: the mail stays with the mail provider
   hier läuft kein eigener Mailserver, die Mails bleiben beim Mailanbieter
 
+not all of its files are in the backup target
+  nicht alle Dateien liegen im Backup-Ziel
+
 volume {v} is not in the backup target
   das Volume {v} fehlt am Ziel der Backups
 
@@ -142,8 +145,8 @@ The backup target and the backup key
 they belong to where this cell keeps its backups
   sie gehören zu dem Ort, an dem diese Plattform ihre Backups hat
 
-Install the new cell with the same backup target to bring this export in; its backups then start anew
-  Installiere die neue Plattform mit demselben Ziel für Backups, dann kannst du diesen Export dort importieren. Ihre eigenen Backups fangen danach neu an
+Keep this cell's emergency sheet: its backup key opens the old backups and people's assistants in this export. Install the new cell with the same backup target to bring this export in; its backups then start anew
+  Heb das Notfallblatt dieser Plattform auf: Ihr Backup-Schlüssel öffnet die alten Backups und die persönlichen Assistenten in diesem Export. Installiere die neue Plattform mit demselben Ziel für Backups, dann kannst du diesen Export dort importieren. Ihre eigenen Backups fangen danach neu an
 
 The programs of {built}
   Die Programme von {built}
@@ -162,6 +165,15 @@ each belongs to its person, who tries it alone
 
 Each person installs theirs again on the new cell
   Jede Person installiert ihre auf der neuen Plattform erneut
+
+The sign-ins of people's assistants
+  Die Anmeldungen der persönlichen Assistenten
+
+each works as its person, and what it signed in to, connected or installed on its computer stays here with that
+  jeder arbeitet im Namen seines Menschen, und was er auf seinem Computer angemeldet, verbunden oder installiert hat, bleibt damit hier
+
+On the new cell, each person signs it in again under Your assistant and connects their tools once more. It still knows every conversation and all it learned
+  Auf der neuen Plattform meldet jeder ihn unter „Dein Assistent“ wieder an und verbindet seine Tools noch einmal. Der Assistent kennt weiterhin alle Gespräche und alles Gelernte
 
 App passwords of mail programs
   App-Passwörter für Mailprogramme

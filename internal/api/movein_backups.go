@@ -163,7 +163,7 @@ func (s *Server) readBackupSource(ctx context.Context) (*moveSource, error) {
 			e.Phase, e.Message = cellv1.RunFailed, "none of its backups holds its keys: they were made before backups did, so only the lost cell could open them"
 		case app == nil:
 			e.Phase, e.Message = cellv1.RunFailed, why
-		case app.Spec.Owner != "":
+		case app.Spec.OwnTrial():
 			e.Phase, e.Message = cellv1.RunFailed, "it is "+app.Spec.Owner+"'s own app: they install it again themselves"
 		case app.Spec.CopyOf != nil:
 			e.Phase, e.Message = cellv1.RunFailed, "it is a copy of "+app.Spec.CopyOf.App+": restore the original instead"

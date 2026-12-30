@@ -572,8 +572,8 @@ spec:
     - name: api
       expression: "request.userInfo.username == 'system:serviceaccount:cell-system:cell-api'"
   validations:
-    - expression: "object.metadata.name in ['backup-target-request', 'cell-agent-llm', 'cell-mail', 'cell-mail-revoke', 'cell-remote-agents', 'cell-mcp-servers', 'cell-channels', 'cell-warnings', 'cell-ping', 'cell-dns-zones', 'cell-devices', 'cell-tool-logins'] && object.type == 'Opaque' || object.metadata.name.matches('^cell-my-tools-[0-9a-f]$') && object.type == 'Opaque'"
-      message: "in cell-system the platform API only creates the request for a new backup target, the model provider, the mail server, the mail passwords to revoke, the tokens of remote agents and MCP servers, the warning channels and what they missed, the ping address, the keys of the company's DNS zones, the password of its Wi-Fi, the company's registrations with makers of tools and people's access to their own tools"
+    - expression: "object.metadata.name in ['backup-target-request', 'cell-agent-llm', 'cell-mail', 'cell-mail-revoke', 'cell-remote-agents', 'cell-mcp-servers', 'cell-channels', 'cell-warnings', 'cell-ping', 'cell-dns-zones', 'cell-devices', 'cell-tool-logins', 'cell-move-in-key'] && object.type == 'Opaque' || object.metadata.name.matches('^cell-my-tools-[0-9a-f]$') && object.type == 'Opaque'"
+      message: "in cell-system the platform API only creates the request for a new backup target, the model provider, the mail server, the mail passwords to revoke, the tokens of remote agents and MCP servers, the warning channels and what they missed, the ping address, the keys of the company's DNS zones, the password of its Wi-Fi, the company's registrations with makers of tools, the key to the assistants an export brings in and people's access to their own tools"
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
@@ -1344,7 +1344,7 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-remote-agents, cell-mcp-servers, cell-channels, cell-warnings, cell-ping, cell-tool-logins,
+    resourceNames: [cell-remote-agents, cell-mcp-servers, cell-channels, cell-warnings, cell-ping, cell-tool-logins, cell-move-in-key,
       cell-my-tools-0, cell-my-tools-1, cell-my-tools-2, cell-my-tools-3, cell-my-tools-4, cell-my-tools-5, cell-my-tools-6, cell-my-tools-7,
       cell-my-tools-8, cell-my-tools-9, cell-my-tools-a, cell-my-tools-b, cell-my-tools-c, cell-my-tools-d, cell-my-tools-e, cell-my-tools-f]
     verbs: [get, patch]

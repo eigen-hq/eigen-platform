@@ -196,8 +196,8 @@ Writing …
 Export everything
   Alles exportieren
 
-{list.every ? "The newest 4 stay. " : ""}Not encrypted: whoever reads the backup target reads it.
-  {list.every ? "Die neuesten 4 Exporte bleiben. " : ""}Ein Export ist nicht verschlüsselt: Wer ans Ziel der Backups kommt, kann ihn lesen.
+{list.every ? "The newest 4 stay. " : ""}Not encrypted, except people's assistants: whoever reads the backup target reads it.
+  {list.every ? "Die neuesten 4 bleiben. " : ""}Nicht verschlüsselt, außer den persönlichen Assistenten: Wer das Backup-Ziel lesen kann, kann auch den Export lesen.
 
 starting the export
   der Start des Exports
@@ -351,6 +351,18 @@ Bring ${p.from} here
 
 {lost ? `Each from its newest backup with its keys, the newest from ${ago(p.completed)}.` : `Exported ${ago(p.completed)}.`} Nothing changes until you bring it in.
   {lost ? `Jede kommt mit ihren Schlüsseln aus ihrem neuesten Backup (das jüngste ${ago(p.completed)}).` : `Das steckt im Export (${ago(p.completed)}).`} Bis du alles hierher holst, ändert sich nichts.
+
+{plural(locked.length, "assistant")} locked
+  {plural(locked.length, "assistant")} gesperrt
+
+The backup key is on the old cell's emergency sheet.
+  Der Backup-Schlüssel steht auf dem Notfallblatt der alten Plattform.
+
+Backup key
+  Backup-Schlüssel
+
+unlocking the assistants
+  Assistenten entsperren
 
 , with its keys
   , mit ihren Schlüsseln

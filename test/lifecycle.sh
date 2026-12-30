@@ -6,7 +6,8 @@
 #      installation alone, its data as an older release left it;
 #   2. stopped again, with the removal killed in the middle, and brought back;
 #   3. moved: its final export, the machine emptied, and a new cell with a
-#      backup key of its own that brings everything in;
+#      backup key of its own that brings everything in, their assistant too,
+#      which nobody can read on the way;
 #   4. deleted for good, with its backups and every export.
 # The person signs in after each, under the same id, and finds what they wrote.
 #
@@ -120,6 +121,13 @@ off
 log "2. the installation brings it back"
 back
 
+log "3. their assistant forgets everything, and is brought back from its backup"
+own_new
+told=$(backup_now "$own")
+own_files "rm -r /opt/data/chats" || fail "the assistant could not forget"
+person ask POST "/v0/apps/$own/restore" "$(printf '{"backup":"%s","reason":"it forgot"}' "$told")" >/dev/null || fail "the assistant's backup could not be asked for"
+within 15 "the assistant does not remember" holds_own
+
 log "3. they start with a second app, and take the final export"
 sealed_new
 folder=$(person ask POST /v0/exports '{"final":true}' | field folder)
@@ -133,13 +141,17 @@ exported() {
 }
 within 20 "the export does not end" exported
 [ -f "$work/target/cell-backups/exports/$folder/export.json" ] || fail "the export is not in the target: $(ls "$work/target/cell-backups" "$work/target/cell-backups/exports")"
+part=$work/target/cell-backups/exports/$folder/apps/$own
+[ -n "$(find "$part/files" -type f)" ] || fail "the assistant is not in the export"
+! grep -rqF "$own_says" "$part" && [ -z "$(find "$part" -name "*$own_says*")" ] || fail "whoever reads the export reads what the assistant was told"
 log "3. the old cell goes from its machine, the backups stay"
 cell-remove --purge --yes || fail "the cell did not go"
 [ ! -e /etc/cell ] && [ ! -e /var/lib/rancher ] && [ ! -e /var/lib/longhorn ] && [ ! -e /opt/cell ] || fail "something of the old cell is still here"
 [ -n "$(find "$work/target/cell-backups/$domain/apps" -type f | head -n 1)" ] || fail "the backups went with the machine"
 log "3. a new cell brings it all in"
+before=$CELL_BACKUP_PASSWORD
 CELL_BACKUP_PASSWORD=$(rand)
-CELL_MOVE_IN=newest cell_install
+CELL_MOVE_IN=newest CELL_MOVE_IN_KEY=$before cell_install
 pt=$(kc -n cell-system get secret identity-platform -o jsonpath='{.data.token}' | base64 -d)
 CELL_PLATFORM_SECRET=$pt person arrive "http://$(kc -n cell-system get svc keycloak -o jsonpath='{.spec.clusterIP}'):8080" || fail "the person's account did not come along"
 person sign-in || fail "the person cannot sign in on the new cell"
@@ -147,6 +159,8 @@ within 30 "the app does not come along" ready
 within 15 "the app came without its file or its record" holds_note
 within 30 "the second app does not come along" sealed_up
 within 15 "the second app came without its note, its key or its bucket" holds_sealed
+within 30 "their assistant came without what it was told" holds_own
+[ -z "$(kc -n cell-system get secret cell-move-in-key -o jsonpath='{.data.given}')" ] || fail "the old cell's backup key stays in the new one"
 within 10 "the person does not get into the apps that came along" opens
 moved() { [ "$(person ask GET /v0/move-in | field run.phase)" = Completed ]; }
 within 10 "the move does not end" moved

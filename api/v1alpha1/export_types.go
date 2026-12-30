@@ -75,6 +75,9 @@ type ExportedApp struct {
 	// Keys is how many of the app's keys are in keys/<Secret>/<key>: what
 	// the cell made for it and people entered for it (E-501, E-521).
 	Keys int64 `json:"keys,omitempty"`
+	// Seal is set where the part is encrypted, a person's assistant (E-1669):
+	// it tells the key that opens it from a wrong one.
+	Seal string `json:"seal,omitempty"`
 	// Hooks are how the app's backup hooks went around its part (E-402).
 	Hooks []HookResult `json:"hooks,omitempty"`
 }

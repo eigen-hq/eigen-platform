@@ -61,7 +61,7 @@
 
   // The backups each app may come back from, newest first.
   const of = (name: string) => backups.filter((b) => b.app === name && restorable(b) && (kind !== "file" || b.holds?.includes("files"))).sort((x, y) => at(y) - at(x));
-  const offered = $derived(kind === "file" || kind === "app" ? apps.filter((a) => backedUp(a) && of(a.name).length) : []);
+  const offered = $derived(kind === "file" || kind === "app" ? apps.filter((a) => backedUp(a) && !(kind === "file" && a.assistant) && of(a.name).length) : []);
   const app = $derived(offered.find((a) => a.name === chosen));
   const list = $derived(app ? of(app.name) : []);
   let picked = $state(0);
@@ -359,7 +359,7 @@
           {/if}
           {@render failure(key)}
         {/if}
-        {#if app && b && copyable(b)}
+        {#if app && !app.assistant && b && copyable(b)}
           {@const key = `copy:${b.name}`}
           {@const r = runOf(key)}
           {#if r}{@render result(r)}
