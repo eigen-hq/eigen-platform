@@ -247,11 +247,15 @@ func (s *Server) ending(ctx context.Context) (endView, error) {
 		look, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
 		if st, err := s.exportsStore(look); err == nil {
-			folders, _ := st.Buckets(look)
-			for _, f := range folders {
-				if cell.ExportOf(f, cfg.Domain) {
-					mine[f] = true
+			folders, err := st.Buckets(look)
+			for _, n := range folders {
+				if cell.ExportOf(n, cfg.Domain) {
+					mine[n] = true
 				}
+			}
+			// One in a place the backups had before cannot be downloaded.
+			if err == nil && f.export != nil && !slices.Contains(folders, f.export.Spec.Folder) {
+				f.export = nil
 			}
 		}
 	}

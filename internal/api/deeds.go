@@ -272,6 +272,11 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 			case "data":
 				return deed{"Stop the whole cell, for everyone", "Every app, the sign-in and the mail stop. Nothing is lost: the data stays on the server. " + w.Back}
 			case "backups":
+				var in endRequest
+				_ = json.Unmarshal(p.Body["withoutSheet"], &in.WithoutSheet)
+				if in.WithoutSheet && s.backupsStay(ctx, endRequest{Stays: "backups"}) != nil {
+					return deed{"Delete the whole cell from its servers, without the key to its backups", "Lost for good: all data on the servers. The backups stay, but nobody can ever open them: nobody has the current emergency sheet, and their key goes with the cell."}
+				}
 				return deed{"Delete the whole cell from its servers", "Lost for good: all data on the servers, and what people did since the last backup. The backups stay. " + w.Back}
 			}
 			d := deed{"Delete the whole cell and everything in it, for good", "Lost for good: every app with its files, all accounts and all mail. " + w.Back}

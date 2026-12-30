@@ -9,7 +9,7 @@
   import type { components } from "../../lib/api/schema";
   import { KEEP } from "../../lib/backup";
   import { takeSheet } from "../../lib/emergency";
-  import { saveExport, SAVING } from "../../lib/save";
+  import { saveExport } from "../../lib/save";
   import { bytes as big } from "../../lib/change";
   import { ago } from "../../lib/time";
   import { machineName } from "../../lib/text";
@@ -55,6 +55,8 @@
   let saved = $state<Record<string, string>>({});
   /** They end the cell without what it asks to save first. */
   let without = $state(false);
+  /** The export they started to download has arrived. */
+  let got = $state(true);
   let tried = $state<{ error: unknown; doing: string; again: () => void } | null>(null);
   async function act(doing: string, run: () => Promise<void>) {
     busy = true;
@@ -69,7 +71,7 @@
   }
   const end = () => act("ending the cell", async () => void (v = must(await api.POST("/v0/end", { body: { stays: picked, domain: typed.trim(), ...(missing && without ? { withoutSheet: true } : {}) } }))));
   const getSheet = () => act("creating the emergency sheet", async () => (await takeSheet(), (saved.sheet = KEEP), await load()));
-  const getExport = (folder: string) => act("downloading the export", async () => (await saveExport(folder), void (saved.export = SAVING)));
+  const getExport = (folder: string) => act("downloading the export", async () => (await saveExport(folder), void (saved.export = "Wait until your browser has all of it. Deleting ends the download.", got = false)));
   const makeExport = () => act("starting the export", async () => (must(await api.POST("/v0/exports", { body: {} })), await load()));
 
   const options = $derived([
@@ -105,7 +107,7 @@
     <h3 class="ask">What should stay?</h3>
     <Kinds bind:value={picked} {options} label="What should stay" />
     <div class="acts go">
-      <button class="b p" onclick={() => ((sure = true), (typed = ""), (tried = null), (without = false))}>Continue</button>
+      <button class="b p" onclick={() => ((sure = true), (typed = ""), (tried = null), (without = false), (got = true))}>Continue</button>
       <button class="b" onclick={onmove}>Move to a new server instead</button>
     </div>
   {:else}
@@ -135,7 +137,7 @@
               {#if x.kind === "sheet"}<button class="b" class:p={!x.ready} disabled={busy} onclick={getSheet}>{x.ready ? "Download again" : "Download"}</button>
               {:else}
                 {#if x.folder}<button class="b" class:p={x.ready} disabled={busy} onclick={() => getExport(x.folder!)}>Download</button>{/if}
-                {#if !x.ready}<button class="b" class:p={!x.folder} disabled={busy || x.running} onclick={makeExport}>{x.running ? "Exporting …" : x.folder ? "Make a new one" : "Export everything"}</button>{/if}
+                <button class="b" class:p={!x.folder} disabled={busy || x.running} onclick={makeExport}>{x.running ? "Exporting …" : x.folder ? "Make a new one" : "Export everything"}</button>
               {/if}
             </div>
           </div>
@@ -144,11 +146,12 @@
       </section>
     {/if}
 
-    <form class="frm" onsubmit={(e) => (e.preventDefault(), same && (!missing || without) && end())}>
+    <form class="frm" onsubmit={(e) => (e.preventDefault(), same && (!missing || without) && got && end())}>
       <label>To be sure it is this cell, type its address: {v.domain}<input bind:value={typed} autocapitalize="none" autocomplete="off" spellcheck="false" inputmode="url" /></label>
+      {#if saved.export && picked === "nothing"}<label class="wo"><input type="checkbox" bind:checked={got} />The download is finished.</label>{/if}
       {#if missing}<label class="wo"><input type="checkbox" bind:checked={without} />Without the sheet. Nobody can open the backups then.</label>{/if}
       <div class="acts">
-        <button class="b" class:p={!way.final} class:del={way.final} disabled={busy || !same || (missing && !without)}>{busy ? "One moment …" : picked === "data" ? "Stop the cell" : picked === "backups" ? "Delete it, keep the backups" : "Delete everything for good"}</button>
+        <button class="b" class:p={!way.final} class:del={way.final} disabled={busy || !same || (missing && !without) || !got}>{busy ? "One moment …" : picked === "data" ? "Stop the cell" : picked === "backups" ? "Delete it, keep the backups" : "Delete everything for good"}</button>
         <button type="button" class="b" onclick={() => (sure = false)}>Back</button>
       </div>
     </form>

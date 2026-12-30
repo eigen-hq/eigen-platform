@@ -7,6 +7,9 @@ creating the emergency sheet
 downloading the export
   das Herunterladen des Exports
 
+Wait until your browser has all of it. Deleting ends the download.
+  Warte, bis dein Browser alles hat. Löschen bricht den Download ab.
+
 starting the export
   der Start des Exports
 
@@ -102,6 +105,9 @@ Export everything
 
 To be sure it is this cell, type its address: {v.domain}
   Damit es die richtige trifft, gib ihre Adresse ein: {v.domain}
+
+The download is finished.
+  Der Download ist fertig.
 
 Without the sheet. Nobody can open the backups then.
   Ohne das Blatt. Dann kann niemand die Backups öffnen.

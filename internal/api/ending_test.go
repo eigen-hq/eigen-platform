@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -76,6 +77,10 @@ func TestEndCell(t *testing.T) {
 	}
 	if code, body := h.do("POST", "/v0/operations/endCell", "assistant", map[string]any{"body": keep}); code != 409 || field(body, "code") != "no-emergency-sheet" {
 		t.Errorf("an assistant asks for a yes that does not help: %d %v", code, body)
+	}
+	keep["withoutSheet"] = true
+	if code, body := h.do("POST", "/v0/operations/endCell", "assistant", map[string]any{"body": keep}); code != 409 || !strings.Contains(fmt.Sprint(body), "nobody can ever open them") {
+		t.Errorf("the yes to giving up the key does not say so: %d %v", code, body)
 	}
 	if code, body = h.do("POST", "/v0/end", "admin", map[string]any{"stays": "backups", "domain": " " + domain, "withoutSheet": true}); code != 202 || field(field(body, "ordered"), "stays") != "backups" || read()["mode"] != cell.EndPurge {
 		t.Fatalf("the order: %d %v %v", code, body, order.Data)

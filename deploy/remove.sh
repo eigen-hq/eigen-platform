@@ -331,15 +331,18 @@ remove_note() {
 remove_where() {
   local root
   root=$(remove_secret backup-target root 2>/dev/null)
-  [ -z "$root" ] || printf '%s/%s\n' "$(remove_secret backup-target rclone.conf 2>/dev/null | sed -n 's|^\(endpoint\|host\|url\) *= *||p' | head -n 1)" "$root"
+  [ -z "$root" ] || printf '%s/%s\n' "$(remove_secret backup-target rclone.conf 2>/dev/null | sed -nE 's/^(endpoint|host|url) *= *//p' | head -n 1)" "$root"
 }
 # remove_sheet prints when the emergency sheet was last made, nothing when
 # nobody ever did.
 remove_sheet() { remove_kube get configmap backup-settings --ignore-not-found -o 'jsonpath={.data.sheetAt}' 2>/dev/null | cut -c1-10; }
-# remove_key shows a person at the terminal what opens the backups, on their
-# screen alone: in no log and no file.
+# remove_key shows a person at the terminal what opens the backups: on their
+# screen alone, whatever takes this program's output.
 remove_key() {
-  printf '\n  Keep this outside the server. Whoever has it can read every backup.\n\n  Place   %s\n  Key     %s\n\n' "$(remove_where)" "$(remove_secret backup-target password)"
+  local key
+  key=$(remove_secret backup-target password 2>/dev/null)
+  [ -n "$key" ] || { printf '\n  The cell does not tell its key now.\n\n'; return 1; }
+  printf '\n  Keep this outside the server. Whoever has it can read every backup.\n\n  Place   %s\n  Key     %s\n\n' "$(remove_where)" "$key" >/dev/tty
 }
 remove_noted() { sed -n "s/^$1=//p" /etc/cell/kept 2>/dev/null; }
 
@@ -645,11 +648,16 @@ remove_main() {
         printf '  Gone for good all data here (%s), and what people did since\n                the last backup\n' "$data"
         printf '  Stays         the backups, if the cell has any\n'
         printf '  Comes back    from the backups, with the emergency sheet\n'
-        if [ "$role" = server ]; then key=$(remove_where) a=$(remove_sheet); else a=$(remove_noted SHEET); fi
-        if [ -n "$key$(remove_noted BACKUPS)" ]; then
-          if [ -n "$a" ]; then a="Last made on $a."; else a="Nobody has made it yet."; fi
-          printf '  Save first    the emergency sheet: only it opens the backups. %s\n' "$a"
-          if [ -n "$key" ]; then printf '                It is in the console, under Backups. Type key to see the key here\n'
+        a=$(remove_noted SHEET)
+        if [ "$role" = server ]; then key=$(remove_where) a=$(remove_sheet); fi
+        if [ "$role" = server ] && [ "$(remove_kube get --raw /readyz 2>/dev/null)" != ok ]; then
+          key=''
+          printf '  Save first    the emergency sheet, if the cell has backups: their key goes with\n                this server. The cell does not answer, so whether anybody has\n                the sheet cannot be told from here\n'
+        elif [ -n "$key$(remove_noted BACKUPS)" ]; then
+          printf '  Save first    the emergency sheet: only it opens the backups. %s\n' "${a:+Last made $a}"
+          if [ -z "$a" ]; then printf '                As far as this server knows, nobody has it\n'
+          else printf '                One from before the server or the storage changed is of no use\n'; fi
+          if [ -n "$key" ]; then printf '                Get it in the console, under Backups, or type key to see the key here\n'
           else printf '                To get one, bring the cell back first\n'; fi
         fi
       fi
@@ -660,7 +668,7 @@ remove_main() {
     [ -t 0 ] || { printf '  Not a terminal: add --yes to remove without asking.\n\n' >&2; return 2; }
     read -r -p "  Type $word to go on: " left
     if [ -n "$key" ] && [ "$left" = key ]; then
-      remove_key
+      remove_key || { printf '  Nothing removed.\n\n'; return 1; }
       read -r -p "  Type $word to go on: " left
     fi
     [ "$left" = "$word" ] || { printf '\n  Nothing removed.\n\n'; return 1; }
