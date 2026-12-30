@@ -677,7 +677,7 @@
   {#if settled || (failed ? d : known)}
     <div class="taplist how">
       {#each grid as { o, t } (o.key)}
-        <Tap icon={o.icon} name={o.title} is={t ? (t.sentence ? t.hero : `${t.hero}${t.unit ? ` ${t.unit}` : ""}${t.caption.endsWith(".") ? "." : ","} ${t.caption}`) : "…"} tone={t?.state} onpress={t ? () => (t.peek ? (open = { t, at: 0 }) : t.page && go(t.page)) : undefined} />
+        <Tap icon={o.icon} name={o.title} is={t ? (t.sentence ? t.hero : `${t.hero}${t.unit ? ` ${t.unit}` : ""}${t.caption.endsWith(".") ? "." : t.flows ? "" : ","} ${t.caption}`) : "…"} tone={t?.state} onpress={t ? () => (t.peek ? (open = { t, at: 0 }) : t.page && go(t.page)) : undefined} />
       {/each}
     </div>
   {/if}

@@ -79,6 +79,8 @@ export type TileModel = {
   unit?: string;
   sentence?: boolean;
   caption: string;
+  /** The caption goes on from the number: "43 % used", "$62 of $250". */
+  flows?: boolean;
   tone?: "bad" | "agent";
   state?: "warn" | "wait" | "bad";
   flag?: string;
@@ -177,6 +179,7 @@ function storage(d: Data): TileModel | null {
     key: "store", title: "Storage", icon: "server", page: "/storage",
     hero: String(pct), unit: "%",
     caption: disk ? why : problems.length ? `of the memory in use; ${plural(problems.length, "problem")} under the apps` : c.enough ? "of the memory in use" : "too little room for what should run",
+    flows: disk ? why !== lasts : !!problems.length || c.enough,
     state: tight ? "wait" : undefined, flag: tight ? "Action required" : undefined,
     visual: { kind: "bar", pct, bad: pct >= 90, label: `${pct} percent used`, disk: disk && { size: disk.size, used: disk.used, apps: (d.storage?.apps ?? []).map((a) => ({ key: a.app, value: a.files + a.database })).filter((a) => a.value > 0) } },
     peek: { suggest: [...(problems.length ? ["What did the checks find?"] : []), "What takes the most room?", "What would more storage cost?"].slice(0, 2) },
@@ -198,6 +201,7 @@ function ai(d: Data): TileModel | null {
   return {
     key: "ai", title: "AI", icon: "ai", page: "/ai",
     hero: money(sum), caption: refuses ? what(refuses) : spent ? `of ${money(budget!)}: the budget is used up` : budget ? `of ${money(budget)} in ${month}` : `in ${month}, no budget set`,
+    flows: !refuses,
     state: bad ? "wait" : undefined, flag: bad ? "Action required" : undefined,
     visual: { kind: "spark", sofar, days, budget, label: `Spend in ${month}: ${money(sum)} so far${budget ? `, budget ${money(budget)}` : ""}` },
     peek: { wide: true, suggest: ["What does most of it go to?", "Can I change the budget?"] },
