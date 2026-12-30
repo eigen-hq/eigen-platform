@@ -35,7 +35,7 @@ log=/var/log/cell-install.log
 settings=/etc/cell/install.env
 result=/var/lib/cell/install.json
 downloads=/var/lib/cell/downloads
-fail() { printf '\n  error: %s\n\n' "$*" >&2; exit 1; }
+fail() { printf '\n  error: %s\n\n' "$*" >&2; cell_json true "$*"; exit 1; }
 # web asks the internet, with curl's own options. A server that takes the call
 # and then stays silent holds nothing up for good (E-1244): it is over without a
 # connection after 20 seconds, or after a minute with less than 1 KB a second.
@@ -235,7 +235,8 @@ update() {
   if [ "$rc" -eq 0 ]; then
     rm -rf "$dir.old"
     # Its programs run now, only what every run applies again stays.
-    (load "$dir" "$dir") 2>/dev/null || true
+    # What fails there is no news to a program: the cell is ready.
+    (unset CELL_JSON; load "$dir" "$dir") 2>/dev/null || true
     exit 0
   fi
   # Stopped by a person (Ctrl-C, or the pkill the lock's error names): no
@@ -276,6 +277,8 @@ say() {
 
 [ "$(id -u)" -eq 0 ] || fail "run as root"
 cell_own
+# For a program only its JSON is output; what a person reads goes beside it.
+if [ -n "${CELL_JSON:-}" ]; then exec 7>&1 1>&2; export CELL_JSON=7; fi
 [ -z "${CELL_ON:-}" ] || cell_stop 2 "The settings name another server (CELL_ON), but only root can read them. Make the file yours, or name the server with --on." \
   "Die Einstellungen nennen einen anderen Server (CELL_ON), aber nur root kann sie lesen. Mach die Datei zu deiner, oder nenne den Server mit --on."
 for c in curl tar flock; do command -v "$c" >/dev/null || fail "$c is missing (apt-get install $c)"; done
@@ -301,7 +304,7 @@ if ! flock -n 8; then
       ! flock -w 20 8 || [ ! -O "${view%/*}" ] || rm -rf "${view%/*}"
     fi
     flock -w 20 8 || true
-  elif [ -n "${CELL_ATTACH:-}" ]; then exec "$dir/deploy/watch.sh" 8>&- </dev/null; fi
+  elif [ -n "${CELL_ATTACH:-}${CELL_JSON:-}" ]; then exec "$dir/deploy/watch.sh" 8>&- </dev/null; fi
 fi
 # The connection broke, and the run it belonged to came to its end meanwhile:
 # show that, and do not begin anew.
@@ -357,7 +360,14 @@ cell_say() { case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in de | de[_.@-]*) printf
 cell_stop() {
   if [ -t 2 ]; then { echo; cell_say "$2" "$3" | fold -s -w 74 | sed 's/^/  /'; printf '\n\n'; } >&2
   else printf '\n  error: %s\n\n' "$(cell_say "$2" "$3")" >&2; fi
+  cell_json "$([ "$1" = 2 ] && echo false || echo true)" "$(cell_say "$2" "$3")"
   exit "$1"
+}
+# cell_json <retry> <text> says a failure to a program (E-1871), in the form of
+# the installer's own (report in deploy/ui.sh).
+cell_json() {
+  [ -n "${CELL_JSON:-}" ] || return 0
+  printf '{"state": "failed", "error": "%s", "retry": %s}\n' "$(printf '%s' "$2" | tr '\n\t' '  ' | tr -d '\000-\037' | sed 's/["\\]/\\&/g')" "$1" >&"$CELL_JSON"
 }
 
 cell_usage() {
@@ -371,6 +381,8 @@ cell_usage() {
   --settings <file>      a file with settings, one KEY=VALUE per line
   --version <v1.2.3>     a certain release instead of the latest
   --no-input             ask nothing; stop and say what is missing
+  --json                 for programs: every step and the result as JSON, one
+                         object per line, the last one the result; asks nothing
 
   With --on:
   --port <port>          the port of SSH
@@ -378,7 +390,8 @@ cell_usage() {
   --fingerprint <SHA256:...>  the server'"'"'s fingerprint, when nobody can confirm it
 
   Every setting has a name in the file and the environment too: CELL_ON,
-  CELL_DOMAIN, CELL_SSH_PORT, CELL_SSH_KEY, CELL_SSH_FINGERPRINT, CELL_NO_INPUT=1.
+  CELL_DOMAIN, CELL_SSH_PORT, CELL_SSH_KEY, CELL_SSH_FINGERPRINT, CELL_NO_INPUT=1,
+  CELL_JSON=1.
   Passwords go only there (CELL_SSH_PASSWORD), never on the command line.
 
   Ends with 0 when it is ready, 2 when something is missing or wrong, 1 when
@@ -395,6 +408,8 @@ cell_usage() {
   --settings <datei>     eine Datei mit Einstellungen, je Zeile KEY=VALUE
   --version <v1.2.3>     ein bestimmtes Release statt des neuesten
   --no-input             nichts fragen; abbrechen und sagen, was fehlt
+  --json                 für Programme: jeder Schritt und das Ergebnis als JSON,
+                         je Zeile ein Objekt, zuletzt das Ergebnis; fragt nichts
 
   Mit --on:
   --port <port>          der Port von SSH
@@ -402,7 +417,8 @@ cell_usage() {
   --fingerprint <SHA256:...>  der Fingerabdruck des Servers, wenn ihn niemand bestätigen kann
 
   Jede Einstellung geht auch in der Datei und als Umgebungsvariable: CELL_ON,
-  CELL_DOMAIN, CELL_SSH_PORT, CELL_SSH_KEY, CELL_SSH_FINGERPRINT, CELL_NO_INPUT=1.
+  CELL_DOMAIN, CELL_SSH_PORT, CELL_SSH_KEY, CELL_SSH_FINGERPRINT, CELL_NO_INPUT=1,
+  CELL_JSON=1.
   Passwörter stehen nur dort (CELL_SSH_PASSWORD), nie in der Befehlszeile.
 
   Endet mit 0, wenn alles läuft, mit 2, wenn etwas fehlt oder falsch ist, mit 1,
@@ -415,10 +431,14 @@ cell_usage() {
 # cell_args turns what stands behind the command into the settings of the same name.
 cell_args() {
   local key value
+  # Before all others: what is wrong with those is said in it too.
+  case " $* " in *" --json "*) CELL_JSON=1 ;; esac
+  [ -z "${CELL_JSON:-}" ] || export CELL_JSON=1 CELL_NO_INPUT=1
   while [ $# -gt 0 ]; do
     case ${1%%=*} in
       -h | --help) cell_usage; exit 0 ;;
       --no-input) export CELL_NO_INPUT=1; shift; continue ;;
+      --json) shift; continue ;;
       --on) key=CELL_ON ;;
       --domain) key=CELL_DOMAIN ;;
       --settings) key=CELL_SETTINGS_FILE ;;
@@ -452,9 +472,10 @@ cell_set() {
 # cell_own takes the settings that are this script's own from the file.
 cell_own() {
   local v
-  for v in CELL_ON CELL_VERSION CELL_NO_INPUT CELL_SSH_PORT CELL_SSH_KEY CELL_SSH_FINGERPRINT CELL_SSH_PASSWORD; do
+  for v in CELL_ON CELL_VERSION CELL_NO_INPUT CELL_JSON CELL_SSH_PORT CELL_SSH_KEY CELL_SSH_FINGERPRINT CELL_SSH_PASSWORD; do
     [ -n "${!v:-}" ] || [ -z "$(cell_set "$v")" ] || export "$v=$(cell_set "$v")"
   done
+  [ -z "${CELL_JSON:-}" ] || export CELL_JSON=1 CELL_NO_INPUT=1
 }
 
 # cell_ask <text> reads an answer at the terminal into $answer. Without a line
@@ -594,11 +615,11 @@ cell_remote() {
       cell_stop 2 "$on needs a password for sudo, and nobody is here to type it. Use root, or allow sudo without one." \
         "$on braucht für sudo ein Passwort, und niemand ist hier, um es einzugeben. Nimm root, oder erlaube sudo ohne."
   fi
-  if [ -t 1 ]; then printf '\n  \033[32m✓\033[0m  %-30s %s\n' "$(cell_say Connected Verbunden)" "$on"; else printf '  - %s %s\n' "$(cell_say "Connected to" "Verbunden mit")" "$on"; fi
+  if [ -t 1 ]; then printf '\n  \033[32m✓\033[0m  %-30s %s\n' "$(cell_say Connected Verbunden)" "$on"; else printf '  - %s %s\n' "$(cell_say "Connected to" "Verbunden mit")" "$on"; fi >&"$([ -n "${CELL_JSON:-}" ] && echo 2 || echo 1)"
 
   # The settings go along in a file only that user can read, never on a command
   # line. This run's come before the file's.
-  local mine=" CELL_ON CELL_SSH_PORT CELL_SSH_KEY CELL_SSH_FINGERPRINT CELL_SSH_PASSWORD CELL_SSH_ANSWER CELL_SETTINGS_FILE CELL_VERSION CELL_NO_INPUT " has=" "
+  local mine=" CELL_ON CELL_SSH_PORT CELL_SSH_KEY CELL_SSH_FINGERPRINT CELL_SSH_PASSWORD CELL_SSH_ANSWER CELL_SETTINGS_FILE CELL_VERSION CELL_NO_INPUT CELL_JSON " has=" "
   : >"$tmp/settings"
   while IFS= read -r v; do
     if [ -z "$v" ]; then continue; fi
@@ -618,7 +639,7 @@ cell_remote() {
     rc=0
     there=$(ssh "${opts[@]}" "$on" 'umask 077; mkdir -p .cell-get && cd .cell-get && cat >get.sh && pwd' < <(
       printf '#!/usr/bin/env bash\nset -euo pipefail\n'
-      declare -f cell_get on_terminal cell_say cell_stop cell_set cell_own cell_here
+      declare -f cell_get on_terminal cell_say cell_stop cell_json cell_set cell_own cell_here
       printf 'cell_here\n')) || rc=$?
     if [ "$rc" = 0 ]; then
       cmd="CELL_FROM=ssh CELL_ATTACH=1 CELL_RUN=$run"
@@ -627,7 +648,7 @@ cell_remote() {
         ssh "${opts[@]}" "$on" 'umask 077; rm -f .cell-get/settings; cat >.cell-get/settings' <"$tmp/settings" || rc=$?
         cmd="$cmd CELL_SETTINGS_FILE=$(printf %q "$there/settings")"
       fi
-      for v in LANG LC_ALL LC_MESSAGES NO_COLOR CELL_VERSION CELL_NO_INPUT; do
+      for v in LANG LC_ALL LC_MESSAGES NO_COLOR CELL_VERSION CELL_NO_INPUT CELL_JSON; do
         [ -z "${!v:-}" ] || cmd="$cmd $v=$(printf %q "${!v}")"
       done
       [ -z "$(cell_set CELL_VERSION)" ] || cmd="$cmd CELL_VERSION=$(printf %q "$(cell_set CELL_VERSION)")"
@@ -655,11 +676,14 @@ cell_here() {
   local keep run
   [ "$(id -u)" -ne 0 ] || { cell_get; return; }
   command -v sudo >/dev/null || cell_stop 2 "Run this as root: this machine has no sudo." "Führe das als root aus: Auf diesem Rechner fehlt sudo."
+  # Nobody is here to type its password.
+  [ -z "${CELL_NO_INPUT:-}" ] || sudo -n true 2>/dev/null || cell_stop 2 "sudo needs a password here, and nobody is asked for it. Run this as root, or allow sudo without one." \
+    "sudo braucht hier ein Passwort, und niemand wird danach gefragt. Führe das als root aus, oder erlaube sudo ohne."
   # Only root's own file may hold settings (settings_file).
   if [ "${CELL_FROM:-}" = ssh ] && [ -n "${CELL_SETTINGS_FILE:-}" ]; then sudo chown 0:0 "$CELL_SETTINGS_FILE" && sudo chmod 600 "$CELL_SETTINGS_FILE"; fi
   # sudo drops the environment: the settings go along by name.
   keep=$(compgen -e | grep -E '^(CELL_[A-Z0-9_]+|NO_COLOR|LANG|LC_ALL|LC_MESSAGES)$' | paste -sd, -) || keep=
-  run=(sudo -p "$(printf '\n  %s ' "$(cell_say "Password of %u:" "Passwort von %u:")")" ${keep:+--preserve-env=$keep} bash -c "set -euo pipefail; $(declare -f cell_get on_terminal cell_say cell_stop cell_set cell_own); cell_get")
+  run=(sudo -p "$(printf '\n  %s ' "$(cell_say "Password of %u:" "Passwort von %u:")")" ${keep:+--preserve-env=$keep} bash -c "set -euo pipefail; $(declare -f cell_get on_terminal cell_say cell_stop cell_json cell_set cell_own); cell_get")
   # As what it prints to, where that is the terminal: sudo takes /dev/tty for
   # another one and keeps the command in the background (1.9.15, Ubuntu 24.04),
   # so the installer would show no progress and could not ask.

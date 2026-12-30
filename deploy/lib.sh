@@ -708,7 +708,7 @@ settings_file() {
     [[ $line =~ ^[[:space:]]*(#|$) ]] && continue
     key=${line%%=*} value=${line#*=}
     # get.sh's own, which it has read.
-    case $key in CELL_ON | CELL_VERSION | CELL_NO_INPUT | CELL_SSH_PORT | CELL_SSH_KEY | CELL_SSH_FINGERPRINT | CELL_SSH_PASSWORD) continue ;; esac
+    case $key in CELL_ON | CELL_VERSION | CELL_NO_INPUT | CELL_JSON | CELL_SSH_PORT | CELL_SSH_KEY | CELL_SSH_FINGERPRINT | CELL_SSH_PASSWORD) continue ;; esac
     if [[ $line != *=* ]] || [[ $known_settings != *[[:space:]]"$key"[[:space:]]* ]]; then
       # Never the line itself: it can hold a secret.
       [[ $key =~ ^CELL_[A-Z0-9_]+$ ]] || key="the text before ="
@@ -1257,7 +1257,10 @@ first_link() {
     ensure_secret cell-system cell-first-link Opaque token="$token" link="$link$token" ${made:+username="$made"} || return 1
   else token=${old#"$link"}; fi
   touch "$1"
+  # A program asked for it with --json and gets it there, and only there.
+  [ -z "${CELL_JSON:-}" ] || ui_json_link=$link$token
   if ! ui_shown; then
+    [ -z "${CELL_JSON:-}" ] || return 0
     ui '  %-11s %s\n' "Your link" "not shown, as this output may be kept. On this machine: sudo k3s kubectl -n cell-system get secret cell-first-link -o jsonpath='{.data.link}' | base64 -d"
     return 0
   fi

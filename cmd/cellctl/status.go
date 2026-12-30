@@ -22,11 +22,10 @@ import (
 // status checks the cell and returns the exit code: the checks the
 // operator runs (E-212), the login through the public address, and when
 // the operator last checked.
-func status(ctx context.Context, c client.Client, w io.Writer) int {
+func status(ctx context.Context, c client.Client, o output) int {
 	cfg, err := cell.LoadConfig(ctx, c)
 	if err != nil {
-		_, _ = fmt.Fprintln(w, "cell not bootstrapped:", err)
-		return 1
+		return o.fail(1, "cell not bootstrapped: %v", err)
 	}
 	now := time.Now()
 	results := append(health.Run(ctx, c, cfg, now, nil), checkLogin(ctx, c, cfg))
@@ -40,6 +39,13 @@ func status(ctx context.Context, c client.Client, w io.Writer) int {
 		}
 	}
 	results = byOperator(results, st)
+	if o.json {
+		code := 0
+		if slices.ContainsFunc(results, func(r health.Result) bool { return r.Severity == health.Fail }) {
+			code = 1
+		}
+		return o.document(map[string]any{"domain": cfg.Domain, "tls": cfg.TLS, "storage": cfg.Storage, "healthy": code == 0, "checks": results}, code)
+	}
 
 	var table strings.Builder
 	tw := tabwriter.NewWriter(&table, 0, 4, 2, ' ', 0)
@@ -55,10 +61,10 @@ func status(ctx context.Context, c client.Client, w io.Writer) int {
 	}
 	_ = tw.Flush() // into memory
 	out := table.String()
-	if colored(w) {
+	if colored(o.w) {
 		out = colorStates(out)
 	}
-	if _, err := io.WriteString(w, out); err != nil {
+	if _, err := io.WriteString(o.w, out); err != nil {
 		fmt.Fprintln(os.Stderr, "write status:", err)
 		return 1
 	}
