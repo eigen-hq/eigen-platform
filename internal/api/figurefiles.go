@@ -3,6 +3,7 @@ package api
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"image"
@@ -16,6 +17,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
@@ -232,6 +234,22 @@ const (
 	backMagenta = "#E000C8"
 )
 
+// decodes is held by the one picture that is unpacked: a small file can take
+// hundreds of megabytes then, and the API has 512.
+var decodes = make(chan struct{}, 1)
+
+// oneDecodes waits for the turn to unpack a picture; who got it reads decodes
+// once it is done.
+func oneDecodes(ctx context.Context) error {
+	select {
+	case decodes <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+	case <-time.After(20 * time.Second):
+	}
+	return errBusy()
+}
+
 // forModel is a picture as the picture model gets it: upright, not larger than
 // it needs, and without what a phone writes into it, such as the place. back is
 // the colour to stand before.
@@ -243,6 +261,12 @@ func forModel(data []byte) (out []byte, back string, err error) {
 	size := img.Bounds().Size()
 	if long := max(size.X, size.Y); long > sentSide {
 		size = image.Pt(max(1, size.X*sentSide/long), max(1, size.Y*sentSide/long))
+	}
+	// Halved first: the fine scaling holds 32 bytes for each point of a column of the result.
+	for b := img.Bounds(); b.Dx() >= 2*size.X && b.Dy() >= 2*size.Y; b = img.Bounds() {
+		half := image.NewRGBA(image.Rect(0, 0, b.Dx()/2, b.Dy()/2))
+		xdraw.ApproxBiLinear.Scale(half, half.Rect, img, b, xdraw.Src, nil)
+		img = half
 	}
 	small := image.NewRGBA(image.Rectangle{Max: size})
 	draw.Draw(small, small.Rect, image.White, image.Point{}, draw.Src)

@@ -559,7 +559,12 @@ func (s *Server) addMyFigure(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
+	done, err := placeFor(r)
+	if err != nil {
+		return err
+	}
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxFigureFile))
+	done()
 	if errors.As(err, new(*http.MaxBytesError)) {
 		return errorf(http.StatusRequestEntityTooLarge, "This file is too large | %d MB is the most. | Pick a smaller one.", maxFigureFile>>20)
 	}
@@ -589,7 +594,12 @@ func (s *Server) addMyFigure(w http.ResponseWriter, r *http.Request, c *Caller) 
 		}
 		d.Back = backGreen
 		if len(data) > 0 {
-			if b.data, d.Back, err = forModel(data); err != nil {
+			if err := oneDecodes(ctx); err != nil {
+				return err
+			}
+			b.data, d.Back, err = forModel(data)
+			<-decodes
+			if err != nil {
 				return err
 			}
 			b.mediaType, d.Photo = "image/jpeg", true
