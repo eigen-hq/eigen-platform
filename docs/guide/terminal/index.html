@@ -96,6 +96,7 @@
 <li><code dir="auto">--fields name,url</code> keeps some fields, <code dir="auto">--jq</code> filters.</li>
 <li>It ends with 0 when done, 1 when it failed, 2 when something is missing or wrong in the call, 3 when somebody has to sign in, 4 when it waits for a person’s yes.</li>
 <li>What is hard to take back needs <code dir="auto">--yes</code>, and the exact name: an account name or a mail address, not “Anna”.</li>
+<li><code dir="auto">eigen apps remove</code> deletes data for good only with <code dir="auto">--delete-data</code>. Somebody’s own app always goes with its data, so there a script needs both.</li>
 <li>An approval names what was looked at: take <code dir="auto">revision</code> from <code dir="auto">eigen changes view &lt;change&gt; --json</code> and give it to <code dir="auto">eigen changes approve</code> as <code dir="auto">--revision</code>. If the app changed in between, nothing happens.</li>
 <li><code dir="auto">eigen --help --json</code> describes every command at once. <code dir="auto">eigen api</code> calls any operation of the platform.</li>
 <li>A script signs in as an account of its own. Give it <code dir="auto">EIGEN_COMPANY</code>, <code dir="auto">EIGEN_ACCOUNT</code> and <code dir="auto">EIGEN_PASSWORD</code>, which is that account’s app password.</li>

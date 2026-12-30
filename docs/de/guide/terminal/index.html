@@ -96,6 +96,7 @@
 <li><code dir="auto">--fields name,url</code> behält einzelne Felder, <code dir="auto">--jq</code> filtert.</li>
 <li>Der Rückgabewert ist 0, wenn es erledigt ist, 1, wenn es nicht geklappt hat, 2, wenn im Aufruf etwas fehlt oder falsch ist, 3, wenn sich jemand anmelden muss, 4, wenn es auf das Ja eines Menschen wartet.</li>
 <li>Was sich schwer zurücknehmen lässt, braucht <code dir="auto">--yes</code> und den genauen Namen: einen Kontonamen oder eine Mailadresse, nicht “Anna”.</li>
+<li><code dir="auto">eigen apps remove</code> löscht Daten nur mit <code dir="auto">--delete-data</code> endgültig. Die eigene App eines Menschen geht immer samt Daten, dort braucht ein Skript also beides.</li>
 <li>Eine Freigabe nennt, was angesehen wurde: Nimm <code dir="auto">revision</code> aus <code dir="auto">eigen changes view &lt;Änderung&gt; --json</code> und gib sie <code dir="auto">eigen changes approve</code> als <code dir="auto">--revision</code> mit. Hat sich die App inzwischen geändert, passiert nichts.</li>
 <li><code dir="auto">eigen --help --json</code> beschreibt alle Befehle auf einmal. <code dir="auto">eigen api</code> ruft jede Operation der Plattform auf.</li>
 <li>Ein Skript meldet sich mit einem eigenen Konto an. Gib ihm <code dir="auto">EIGEN_COMPANY</code>, <code dir="auto">EIGEN_ACCOUNT</code> und <code dir="auto">EIGEN_PASSWORD</code>, das App-Passwort dieses Kontos.</li>

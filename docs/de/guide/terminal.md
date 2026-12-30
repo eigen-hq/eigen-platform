@@ -44,6 +44,7 @@ Lässt du einen Namen weg, kannst du auswählen. `--help` hinter jedem Befehl ze
 - `--fields name,url` behält einzelne Felder, `--jq` filtert.
 - Der Rückgabewert ist 0, wenn es erledigt ist, 1, wenn es nicht geklappt hat, 2, wenn im Aufruf etwas fehlt oder falsch ist, 3, wenn sich jemand anmelden muss, 4, wenn es auf das Ja eines Menschen wartet.
 - Was sich schwer zurücknehmen lässt, braucht `--yes` und den genauen Namen: einen Kontonamen oder eine Mailadresse, nicht "Anna".
+- `eigen apps remove` löscht Daten nur mit `--delete-data` endgültig. Die eigene App eines Menschen geht immer samt Daten, dort braucht ein Skript also beides.
 - Eine Freigabe nennt, was angesehen wurde: Nimm `revision` aus `eigen changes view <Änderung> --json` und gib sie `eigen changes approve` als `--revision` mit. Hat sich die App inzwischen geändert, passiert nichts.
 - `eigen --help --json` beschreibt alle Befehle auf einmal. `eigen api` ruft jede Operation der Plattform auf.
 - Ein Skript meldet sich mit einem eigenen Konto an. Gib ihm `EIGEN_COMPANY`, `EIGEN_ACCOUNT` und `EIGEN_PASSWORD`, das App-Passwort dieses Kontos.
