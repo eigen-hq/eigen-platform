@@ -37,15 +37,15 @@
 
 <style>
   .shelf {
-    --up: 112px;
+    --up: 122px;
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(7.75rem, 1fr));
-    grid-auto-rows: 190px;
+    grid-auto-rows: 216px;
     /* The board under every row of jars. */
-    background: repeating-linear-gradient(to bottom, transparent 0 var(--up), var(--hl) var(--up) calc(var(--up) + 3px), transparent calc(var(--up) + 3px) 190px);
+    background: repeating-linear-gradient(to bottom, transparent 0 var(--up), var(--hl) var(--up) calc(var(--up) + 3px), transparent calc(var(--up) + 3px) 216px);
   }
   li {
     min-width: 0;
@@ -104,7 +104,13 @@
     overflow-wrap: anywhere;
   }
   small {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
     margin-top: 2px;
+    line-height: 1.3;
     font-size: var(--t-cap);
     color: var(--mute);
   }

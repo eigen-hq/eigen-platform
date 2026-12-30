@@ -44,7 +44,7 @@
     <button class="b p" disabled={s.busy} onclick={s.install}>{d.start?.switch === "Now" ? "Switch" : s.update ? "Update" : "Install"}</button>
     {#if !d.start?.appUID}<button class="b" disabled={s.busy} onclick={() => (s.adjusting = true)}>Adjust</button>{/if}
     <span class="un"><Icon name="undo" size={14} />I undo it if it does not start</span>
-    {#if gets.length && !s.own}<button class="b q" onclick={() => (all = true)}>All it gets ›</button>{:else if ask.can}<button class="b q" onclick={() => ask.open(`About ${s.update ? "updating" : "installing"} ${s.title}: `, s.title)}>Ask first</button>{/if}
+    {#if gets.length && !s.own}<button class="b q" onclick={() => (all = true)}>All it gets ›</button>{:else if ask.can}<button class="b q" onclick={() => ask.open(`About ${s.update ? "updating" : "installing"} ${s.title}: `, s.title)}>Ask</button>{/if}
   {/snippet}
 </Todo>
 

@@ -274,7 +274,7 @@
                 <button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Approve</button>
                 <button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>Decline</button>
                 <button type="button" class="b q" onclick={() => readNotes(c.app, versionOf(c))}><Icon name="log" size={14} />What changes?</button>
-                {#if ask.can}<button type="button" class="b q askq" aria-label="Ask first" onclick={() => ask.open("", `the update of the app ${c.app} that waits, change ${c.name}`, false, `What do you want to know about this update?`)}><Icon name="chat" size={14} /><span>Ask first</span></button>{/if}
+                {#if ask.can}<button type="button" class="b q askq" aria-label="Ask" onclick={() => ask.open("", `the update of the app ${c.app} that waits, change ${c.name}`, false, `What do you want to know about this update?`)}><Icon name="chat" size={14} /><span>Ask</span></button>{/if}
               </div>
             {/if}
           {/each}

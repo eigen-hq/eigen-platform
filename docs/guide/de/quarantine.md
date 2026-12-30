@@ -1,7 +1,7 @@
 ---
 title: "Schadsoftware aus Dateien und Mails fernhalten"
 summary: "Was die Plattform prüft, bevor jemand im Team eine Datei oder Mail bekommt, was in Quarantäne ist, und wie du einen Fehlalarm freigibst."
-english: 0b1f872df898
+english: 1807a9a61cb7
 ---
 
 Die Plattform prüft Dateien und Mails auf Schadsoftware, bevor sie jemand bekommt: was in eine App mit Dateiprüfung hochgeladen wird, etwa Nextcloud, und jede Mail, die in die Postfächer hier kommt oder sie verlässt. Einrichten musst du nichts. Der Scanner startet mit dem ersten Postfach oder der ersten solchen App von selbst.
@@ -16,7 +16,7 @@ Niemand hat sie bekommen. Eine Datei wurde beim Hochladen abgelehnt. Statt einer
 2. Folge **Was du tun kannst**. Hat jemand aus dem Team sie hochgeladen oder verschickt und kennt sie nicht, ist der Computer vielleicht infiziert: Lass ihn prüfen.
 3. Klicke auf **Endgültig löschen**. Bist du nicht sicher, frag zuerst im Feld darunter, Ops weiß, welche Datei du meinst.
 
-Um alles zu löschen, was wartet, klicke auf **Alle löschen**. Was du liegen lässt, wird nach 30 Tagen von selbst gelöscht.
+Um alle wartenden Dateien auf einmal zu löschen, klicke auf die Zeile unter dem Regal, die sagt, wie viele es sind. Was du liegen lässt, wird nach 30 Tagen von selbst gelöscht.
 
 ## Es war ein Fehlalarm
 

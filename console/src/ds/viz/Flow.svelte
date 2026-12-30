@@ -235,7 +235,7 @@
     border-radius: var(--r-md);
   }
   .r .num {
-    min-width: 2.7em;
+    min-width: 3.7em;
   }
   .ld {
     display: flex;

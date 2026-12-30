@@ -4,15 +4,6 @@
 ${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en")} times
   ${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("de")}-mal
 
-Reached from the internet
-  Aus dem Internet erreichbar
-
-Reached from your network only
-  Nur aus deinem Netz erreichbar
-
-Reached from nowhere outside
-  Von außen nicht erreichbar
-
 The model gateway
   Der Zugang zu den KI-Modellen
 

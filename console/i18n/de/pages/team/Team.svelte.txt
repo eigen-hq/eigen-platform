@@ -22,6 +22,9 @@ You are the first one here.
 All ${here.length} are in.
   ${here.length === 2 ? "Beide" : `Alle ${here.length}`} sind da.
 
+${firstName(u)} stays
+  ${firstName(u)} bleibt
+
 In no group yet
   Noch in keiner Gruppe
 
@@ -57,9 +60,6 @@ Link sent
 
 Hand it over
   Gib es weiter
-
-${firstName(u)} stays
-  ${firstName(u)} bleibt
 
 an agent's account
   Konto eines Agenten
@@ -118,18 +118,6 @@ I could not read {lostWords(lost)} just now. <button>Try again</button>
 ${plural(waiting.length - 3, "more waits", "more wait")} for you
   ${plural(waiting.length - 3, "weitere Anfrage wartet", "weitere Anfragen warten")} auf dich
 
-Stands out
-  Fällt auf
-
-${plural(hands, "person", "people")} may need a hand
-  ${hands === 1 ? "Eine Person braucht" : `${hands} Personen brauchen`} vielleicht Hilfe
-
-${firstName(out[0]!.u)} leaves soon
-  ${firstName(out[0]!.u)} geht bald
-
-${out.length} people leave soon
-  ${out.length} Personen gehen bald
-
 Is someone joining or leaving?
   Kommt oder geht jemand?
 
@@ -153,33 +141,6 @@ Someone cannot sign in
 
 [plural] agent
   Agent|Agenten
-
-Org chart
-  Organigramm
-
-Cards
-  Karten
-
-View
-  Ansicht
-
-{nameOf(u)}: open
-  {nameOf(u)}: öffnen
-
-in ${ago(u.lastLogin)}
-  zuletzt ${ago(u.lastLogin)}
-
-all set
-  alles eingerichtet
-
-{a.name}: open
-  {a.name}: öffnen
-
-paused
-  pausiert
-
-works when there is work
-  arbeitet, wenn etwas anliegt
 
 Asked by colleagues
   Anfragen aus dem Team

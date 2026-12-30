@@ -87,7 +87,7 @@
 
   const OWN: Record<string, IconName> = { accounts: "team", agents: "chat", audit: "log", mail: "mail", devices: "laptop" };
   /** The platform's own things by a name that fits under a tile. */
-  const SHORT: Record<string, string> = { accounts: "Accounts", agents: "Agent chats", audit: "Activity", mail: "Mail", devices: "Devices" };
+  const SHORT: Record<string, string> = { accounts: "Accounts", agents: "Agents", audit: "Activity", mail: "Mail", devices: "Devices" };
   const KIND: Record<Recipient["kind"], IconName> = { hosting: "server", model: "spark", backup: "backup", mail: "mail", channel: "bell", agent: "spark", tool: "tools", service: "globe" };
   const activity = (key: string) => v?.activities.find((a) => a.key === key);
   const recipient = (key: string) => v?.recipients.find((r) => r.key === key);
@@ -99,10 +99,10 @@
   const outside = $derived<Outside[]>(
     (v?.recipients ?? [])
       .filter((r) => v!.activities.some((a) => a.to.includes(r.key)))
-      .map((r) => ({ id: r.key, title: r.name, note: r.country ? countryName(r.country) : (r.host ?? ""), group: r.outside ? "Outside Europe" : r.country ? "In Europe" : "Country not known" }))
+      .map((r) => ({ id: r.key, title: r.name, note: r.country ? countryName(r.country) : (r.host ?? ""), group: r.outside ? "Outside Europe" : r.country ? "In Europe" : "Country still open" }))
       .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group)),
   );
-  const GROUPS = ["Outside Europe", "Country not known", "In Europe"];
+  const GROUPS = ["Outside Europe", "Country still open", "In Europe"];
   const inside = $derived((v?.activities ?? []).map((a) => ({ id: a.key, title: a.app ? a.title : (SHORT[a.key] ?? a.title), to: a.to.filter((k) => recipient(k)) })));
   const out = $derived(outside.length);
 
@@ -236,7 +236,7 @@
           {#if made}<div><Notice>{made} is in your downloads. Open it and print it, or send it on.</Notice></div>{/if}
           {#if makeFailed}<div><Failure error={makeFailed} doing="creating the page" onretry={make} /></div>{/if}
         {/snippet}
-        <Section icon="globe" title="Where people's data goes" statement={out === 0 ? "None of it leaves" : out === 1 ? "One company outside gets some of it" : `${Word(out)} companies outside get some of it`} caption="All of it lies on your machines." wide>
+        <Section icon="globe" title="Where people's data goes" statement={out === 0 ? "None of it leaves" : out === 1 ? "One company outside gets some of it" : `${Word(out)} companies outside get some of it`} caption={out ? undefined : "All of it lies on your machines."} wide main>
           <Rooms {inside} {outside} {lead} onopen={(id) => (open = id)} />
         </Section>
       </Front>

@@ -62,7 +62,7 @@ export const OPENED: Place[] = [
   { name: "Start, a tile opened", path: "/", opener: button(/^Backups\b/), scope: DIALOG },
   // On a phone what opens from below (E-1613).
   { name: "A row opened", path: "/storage", opener: button(/^Clean up/, /^Aufräumen/), scope: DIALOG, only: "phone" },
-  { name: "Start, all that waits", path: "/", opener: button(/in the list/, /in der Liste/), scope: DIALOG },
+  { name: "Start, all that waits", path: "/", opener: button(/^See all \d+/, /^Alle \d+ ansehen/), scope: DIALOG },
   { name: "Search", path: "/", opener: button(/^Search$/, /^Suchen$/), scope: DIALOG },
   { name: "Talking to the agent", path: "/", opener: (p) => p.locator(".dock button[aria-expanded]"), scope: DIALOG },
   { name: "Appearance", path: "/me", opener: button(/^Appearance/, /^Aussehen/), scope: DIALOG },

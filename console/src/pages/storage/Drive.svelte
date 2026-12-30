@@ -2,14 +2,15 @@
   // One disk to look into (E-1770): solid, lit, and true to scale. The apps
   // stand in it with their logos on them. Everything it shows stands in the
   // list under it too, for the keyboard and for who listens.
-  import { onMount } from "svelte";
-  import { hueOf, letters } from "../../lib/appcolor";
+  import { onMount, type Snippet } from "svelte";
+  import { letters } from "../../lib/appcolor";
+  import { hueOf } from "../../lib/appcolor.svelte";
   import type { Mark } from "../../lib/logos";
   import Icon from "@cell/ui/Icon.svelte";
   import { CASE, GAP, seen, RIM, type Plan } from "./driveplan";
 
   export type Face = { title: string; mark?: Mark; gone?: boolean };
-  let { label, a, b, plan: p, high, dead = false, face, short = false, hot = $bindable(""), onpick }: { /** What the picture says, in words. */ label: string; a: number; b: number; plan: Plan; /** How high the picture is, the same for all in a row. */ high: number; /** Nobody knows what is on it. */ dead?: boolean; face: (key: string) => Face; short?: boolean; hot?: string; onpick: (key: string, of?: string[]) => void } = $props();
+  let { label, a, b, plan: p, high, dead = false, face, short = false, hot = $bindable(""), onpick, otherwise }: { /** What the picture says, in words. */ label: string; a: number; b: number; plan: Plan; /** How high the picture is, the same for all in a row. */ high: number; /** Nobody knows what is on it. */ dead?: boolean; face: (key: string) => Face; short?: boolean; hot?: string; onpick: (key: string, of?: string[]) => void; /** Where this browser cannot draw in 3D. */ otherwise?: Snippet } = $props();
 
   const wide = $derived(Math.ceil(seen(a + 2 * RIM, b + 2 * RIM, CASE).w) + 90);
   const paint = (key: string, few?: string[]) => {
@@ -72,7 +73,7 @@
       {/each}
     </div>
   </div>
-{/if}
+{:else}{@render otherwise?.()}{/if}
 
 <style>
   .dr {

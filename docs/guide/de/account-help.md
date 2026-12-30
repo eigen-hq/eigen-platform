@@ -1,10 +1,10 @@
 ---
 title: "Helfen, wenn die Anmeldung nicht klappt"
 summary: "Bei einem vergessenen Passwort hilft man sich selbst. Was du bei einem verlorenen Handy, einem gestohlenen Passwort oder einem gesperrten Konto tust."
-english: a168730fb6f4
+english: 9a230caa975b
 ---
 
-Die meisten kommen allein wieder hinein: Die Anmeldeseite schickt ihnen einen Link für ein neues Passwort. Du hilfst, wenn das Handy weg ist, das Konto gesperrt ist oder keine Mail ankommt. Alles beginnt auf dem Blatt der Person: Öffne Team, `https://console.{{domain}}/team`, und klicke im Organigramm oder bei den Karten auf sie. Wer Hilfe braucht, steht oft schon unter **Fällt auf**.
+Die meisten kommen allein wieder hinein: Die Anmeldeseite schickt ihnen einen Link für ein neues Passwort. Du hilfst, wenn das Handy weg ist, das Konto gesperrt ist oder keine Mail ankommt. Alles beginnt auf dem Blatt der Person: Öffne Team, `https://console.{{domain}}/team`, und klicke im Organigramm auf sie. Wer Hilfe braucht, bei dem steht es oft schon auf der Kachel.
 
 Bevor du anfängst: Du brauchst die Rolle Admin. Bei deinem eigenen Konto hilft ein anderer Admin.
 
@@ -73,5 +73,5 @@ Bis dahin sagt ihre offene Seite, dass das Konto vorerst gesperrt ist und welche
 - Dich selbst, das Konto eines Skripts oder Agenten und einen Superuser kannst du nicht entsperren, abmelden oder vom Handy trennen. Das macht ein anderer Admin.
 - Hat eine Person keine Authenticator-App verbunden, steht unter **Zwei-Faktor-Anmeldung**, dass sie fehlt oder bei der nächsten Anmeldung kommt, wenn die Plattform sie verlangt. **Ging verloren** gibt es dann nicht, weil nichts zurückzusetzen ist.
 - **Name oder Mailadresse ändern** speichert nur, was du geändert hast. Bearbeiten zwei Admins dieselbe Person, überschreiben sie einander nicht. Ein leeres Feld entfernt die Mailadresse. Mit einem Postfach auf der Plattform gehen die Mails ab dann dorthin. Ohne eins kennen Apps die Person unter einer Adresse von der Plattform, `firstname.lastname@{{domain}}`, und niemand schreibt ihr. In beiden Fällen zeigen Einladungen ein Einmalpasswort.
-- Antwortet der Mailserver gerade nicht, enden die Mail-Passwörter, sobald er es tut. Bis dahin steht die Person auf der Seite Team unter **Fällt auf**, mit dem Hinweis, dass ihre Mail noch offen ist.
+- Antwortet der Mailserver gerade nicht, enden die Mail-Passwörter, sobald er es tut. Bis dahin steht auf der Seite Team auf der Kachel der Person, dass ihre Mail noch offen ist.
 - Jeder dieser Schritte steht im Aktivitätsprotokoll (Anleitung: Das Aktivitätsprotokoll lesen). Wird ein Handy so getrennt, bekommen auch die anderen Admins eine Mail, und die Person selbst: dass ihr Handy für die Anmeldung getrennt wurde und dass du es warst.

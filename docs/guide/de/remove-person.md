@@ -1,7 +1,7 @@
 ---
 title: "Eine Person entfernen oder wiederherstellen"
 summary: "Sperre jemanden am letzten Tag aus, sofort oder zu einem festen Termin, lösche das Konto später oder stelle es wieder her."
-english: 0240f93b16ac
+english: 13da0a9705b2
 ---
 
 Geht jemand, entferne die Person. Sie ist sofort ausgesperrt, und 20 Tage später wird das Konto gelöscht. Bis dahin kannst du sie wiederherstellen. Ihr Computer sperrt sich von selbst, ihre eigenen Apps und ihr Assistent gehen sofort mit. Weißt du den Tag schon, leg ihn einmal fest, und die Plattform erledigt es dann für dich.
@@ -10,7 +10,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Dich selbst kannst du weder ent
 
 ## Eine Person entfernen
 
-1. Öffne Team, `https://console.{{domain}}/team`, und klicke im Organigramm oder bei den Karten auf die Person.
+1. Öffne Team, `https://console.{{domain}}/team`, und klicke im Organigramm auf die Person.
 2. Klicke oben auf ihrem Blatt auf den Knopf, der sagt, dass sie geht, etwa „Jonas geht“. Das Blatt zeigt, was an ihr hängt: ihre Apps, ihr Postfach, ihr Computer und die Apps, die sie für sich selbst installiert hat. Unter **Wann** steht das Monatsende, weil die meisten dann gehen. Tippe auf **Jetzt**, um sie sofort zu entfernen.
 3. Hat sie ein Postfach, sieh nach, was damit passiert. Ist klar, wer aus dem Team **die Mails weiter** liest (nur eine Person kommt infrage, oder eine hat die meisten Gruppen mit ihr gemeinsam), ist diese Person schon ausgewählt. Tippe auf eine andere, um das zu ändern. Das Postfach wird ein geteiltes mit derselben Adresse, und neue Mails kommen weiter an. **Einfach behalten** lässt es unter Mail stehen, und niemand liest es. **Wird auch gelöscht** löscht das Postfach samt Mails zusammen mit dem Konto.
 4. Hat sie einen Computer unter Geräte, heißt es dort **Sperrt sich**: Niemand kommt hinein, bis du ihn zurückhast (Anleitung: Die Computer im Team verwalten). Gehört er nicht der Firma, klicke auf den Knopf, der sagt, dass er der Person gehört. Dann verschwindet er von der Liste der Firma und bleibt offen.
@@ -31,7 +31,7 @@ Annas letzter Tag ist der 31., oder am Freitag um 18 Uhr soll alles zugehen: Sag
 3. Sieh dir das Übrige an wie beim Entfernen: wer **die Mails weiter** liest und welche ihrer Apps bleiben. Behalte eine App vor dem Termin, danach ist sie weg.
 4. Klicke auf **Termin festlegen**.
 
-Bis dahin ändert sich für Anna nichts, und sie kann teilen, was nur sie öffnen kann. Ihr Blatt sagt, wann sie geht, wer das festgelegt hat und in welcher App danach niemand mehr ihren eigenen Bereich öffnet. Auf der Seite Team steht sie unter **Fällt auf**.
+Bis dahin ändert sich für Anna nichts, und sie kann teilen, was nur sie öffnen kann. Ihr Blatt sagt, wann sie geht, wer das festgelegt hat und in welcher App danach niemand mehr ihren eigenen Bereich öffnet. Auf der Seite Team steht es auf ihrer Kachel.
 
 - Zum Verlegen klicke auf ihrem Blatt auf **Verschieben**, wähle einen anderen Zeitpunkt und klicke wieder auf **Termin festlegen**. **Jetzt** entfernt sie sofort.
 - Bleibt sie doch, klicke auf ihrem Blatt auf den Knopf, der das sagt, etwa „Anna bleibt“. Derselbe Knopf steht auf der Seite Team unter ihrem Bild.
@@ -68,7 +68,7 @@ Achtung: Das lässt sich nicht rückgängig machen. Hast du beim Postfach **Wird
 
 Für jemanden, der vorerst nicht hinein soll oder dem du nicht mehr vertraust:
 
-1. Klicke auf dem Blatt auf **Sperren**. Wer lange weg war, steht auf der Seite Team unter **Fällt auf**, mit **Sperren** gleich dabei.
+1. Klicke auf dem Blatt auf **Sperren**. Wer lange weg war, hat auf der Seite Team **Sperren** gleich auf der Kachel.
 2. Bestätige die Frage mit **Sperren**.
 
 Die Person kann sich nicht mehr anmelden. Ihre Sitzungen, Tokens, die Anmeldungen ihrer Assistenten, ihre offene Einladung, App-Passwörter und Mail-Passwörter enden. Ihre Mails bleiben. **Entsperren** lässt sie wieder hinein (Anleitung: Helfen, wenn die Anmeldung nicht klappt).

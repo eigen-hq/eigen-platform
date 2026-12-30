@@ -2,10 +2,12 @@
 // (api/openapi.yaml, Deploy): start it, answer it, enter its credentials,
 // cancel it or run it again.
 import type { components } from "./api/schema";
-import type { Tone } from "./phase";
+import type { Tone as PhaseTone } from "./phase";
 import { SPOKEN } from "./spoken.ts";
 import type { IconName } from "./ui/icons";
 
+/** An install can fail without anything being down: that is orange, not red. */
+type Tone = PhaseTone | "warn";
 export type Deploy = components["schemas"]["Deploy"];
 
 type Service = NonNullable<components["schemas"]["DeployScan"]["services"]>[number];
@@ -62,14 +64,14 @@ const stages: Record<Deploy["stage"], [string, Tone]> = {
   Queued: ["Queued", "wait"],
   Reading: ["Reading", "wait"],
   Understood: ["Waits for its start", "wait"],
-  WaitingForYou: ["Waits for you", "bad"],
+  WaitingForYou: ["Waits for you", "wait"],
   Build: ["Preparing", "wait"],
   Start: ["Installing", "wait"],
   Try: ["Trying it on a copy", "wait"],
   Check: ["Checking", "wait"],
   Ready: ["Running", "ok"],
   WaitingForApproval: ["Ready to install", "wait"],
-  Failed: ["Failed", "bad"],
+  Failed: ["Failed", "warn"],
   Cancelled: ["Cancelled", "none"],
 };
 

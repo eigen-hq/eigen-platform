@@ -112,7 +112,7 @@
         return `${t} was cancelled.`;
     }
   });
-  const tile = $derived<AppState>(!d || d.stage === "Ready" ? "" : s.bad || s.waits || d.stage === "Failed" ? "need" : d.stage === "Cancelled" ? "sleep" : "upd");
+  const tile = $derived<AppState>(!d || d.stage === "Ready" ? "" : s.bad ? "need" : s.waits || d.stage === "Failed" ? "ask" : d.stage === "Cancelled" ? "sleep" : "upd");
   const from = $derived(d ? sourceMark(d.input.kind, d.input.url) : undefined);
   const source = $derived(!d ? "" : d.input.kind === "git" ? (d.input.url ?? "").replace(/^https?:\/\/[^/]+\//, "").replace(/\.git$/, "") : d.input.kind === "image" ? imageName(d.input.url) : given(d));
   // The logos of what was found in it: its services, else what it is written in.
@@ -209,7 +209,7 @@
         <span class="ln"><Thread state="rest" /></span>
         <span class="fs">{#if from}<Mark mark={from} size={18} />{:else}<Icon name="files" size={18} />{/if}<b>{source}</b></span>
         <span class="fb">
-          {#if s.next}<a class="b p" href={itemPath("/deploys", s.next.name)}>It ran again ›</a>{:else if again(d) !== "none"}<button class="b" disabled={s.busy} onclick={() => (rerun = true)}><Icon name="reset" size={14} />Run again</button>{/if}
+          {#if s.next}<a class="b p" href={itemPath("/deploys", s.next.name)}>It ran again ›</a>{:else if again(d) !== "none" && !(d.stage === "Failed" && ["read", "text"].includes(again(d)))}<button class="b" disabled={s.busy} onclick={() => (rerun = true)}><Icon name="reset" size={14} />Run again</button>{/if}
           {#if d.stage === "WaitingForYou" && d.start && !s.bad}<button class="b" onclick={() => (writing = true)}>Write its manifest yourself</button>{/if}
           {#if !ended(d)}<button class="b" disabled={s.busy} onclick={s.cancel}>Cancel deploy</button>{/if}
         </span>

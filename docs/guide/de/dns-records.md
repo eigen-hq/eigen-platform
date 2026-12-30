@@ -1,7 +1,7 @@
 ---
 title: "DNS-Einträge von der Plattform setzen lassen"
 summary: "Gib der Plattform einmal einen Schlüssel für das DNS deiner Domain, dann setzt und pflegt sie die nötigen Einträge: ihre Adresse, die Domains deiner Apps und ihre Mail."
-english: c562f067d787
+english: 842bd7fa2cbf
 ---
 
 Die Plattform braucht Einträge im DNS deiner Domain: ihre Adresse, die eigene Domain jeder App und was ihr Mailserver braucht, sobald du ihn nutzt. Solange welche fehlen, zeigt die Seite Adressen oben eine Karte: Klicke auf **Nachricht kopieren** und schick sie an die Person, die deine Domain betreut, oder klicke auf **Überlass es mir**. Die Plattform setzt sie über den offenen Standard zum Ändern von DNS-Einträgen (dynamische Updates, RFC 2136, mit einem TSIG-Schlüssel), den dein eigener DNS-Server und manche DNS-Anbieter anbieten. Ein Konto oder Token bei einem Anbieter braucht sie nie.
@@ -30,7 +30,7 @@ Was jemand anderes gesetzt hat, überschreibt die Plattform nie ohne dich. Hat e
 - SPF: Deine Domain nennt schon andere Absender. Die Plattform ergänzt ihre eigene Adresse im Eintrag und behält die anderen.
 - Die Domain einer App, die noch woandershin zeigt, und die neue Domain einer App: Ein neuer Name in deinem DNS braucht einmal deine Genehmigung.
 
-Die Seite Adressen zeigt sie oben unter **Wartet auf dich**. **Technische Details** sagt, was jeder jetzt enthält und was die Plattform schreiben würde. Klicke auf **Ändern** oder auf **Erst fragen**. Schlägt Ops sie vor, kommen sie als eine Änderung zum Genehmigen. **Alle Einträge** unter **Domain** zeigt jeden Eintrag mit seinem Zustand.
+Die Seite Adressen zeigt sie oben unter **Wartet auf dich**. **Technische Details** sagt, was jeder jetzt enthält und was die Plattform schreiben würde. Klicke auf **Ändern** oder auf **Fragen**. Schlägt Ops sie vor, kommen sie als eine Änderung zum Genehmigen. **Alle Einträge** unter **Domain** zeigt jeden Eintrag mit seinem Zustand.
 
 ## Zertifikate
 

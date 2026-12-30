@@ -222,6 +222,27 @@
       background-position: 260% 0;
     }
   }
+  /* On a large screen the things have the room, not the empty floor. */
+  @container sec (min-width: 1000px) {
+    .rooms {
+      grid-template-columns: minmax(0, 1fr) minmax(250px, 30%);
+    }
+    .room {
+      align-content: center;
+      gap: 40px;
+      padding: 32px 28px;
+    }
+    .things {
+      grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+      gap: 20px 8px;
+    }
+    .th .ic {
+      zoom: 1.35;
+    }
+    .nm {
+      font-size: var(--t-sm);
+    }
+  }
   @container sec (max-width: 680px) {
     .rooms {
       grid-template-columns: minmax(0, 1fr);

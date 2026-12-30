@@ -48,7 +48,7 @@
   .dome {
     position: relative;
     width: 100%;
-    max-width: 860px;
+    max-width: 1040px;
     margin: 30px auto 0;
     container: dome / inline-size;
   }

@@ -59,7 +59,7 @@
 .whom button:hover{background:var(--tint-ink)}.whom button>:first-child{grid-row:span 2}.whom b{font-weight:600}.whom small{color:var(--mute);font-size:var(--t-cap)}
 .dwrap{padding:0 var(--pad) 0 var(--pad)}
 .dsec{background:var(--surface);border-radius:var(--r-lg);padding:var(--s5);min-width:0;position:relative}
-.dsec .ch .lk{font-size:var(--t-sm)}
+.dsec .ch .lk{display:inline-flex;align-items:center;min-height:24px;font-size:var(--t-sm)}
 .ds-b{margin:var(--s4) 0 var(--s3)}
 .ds-b b{display:block;font-size:var(--t-title);font-weight:600;letter-spacing:var(--tr-t);line-height:1.2;text-wrap:balance}
 .ds-b span{display:block;font-size:var(--t-sm);color:var(--mute);margin-top:6px;line-height:1.35;max-width:52ch;text-wrap:pretty}
@@ -151,6 +151,7 @@
   .dsec .prow .tr:has(>.b.p,>.b~.b){flex-basis:100%;margin-left:-44px;padding-top:var(--s2)}
   .dsec .prow .tr>.b{flex:0 1 auto;justify-content:center}
   .dsec .prow .tr>.b.p{flex:1 1 auto}
+  .dsec .prow .tr:has(>.b.p):has(>.b.q){flex-wrap:nowrap}.dsec .prow .tr:has(>.b.q)>.b.p{flex:1 1 0}.dsec .prow .tr>.b.q{padding-inline:8px}
   .dgrid{padding-bottom:0}
   .dwrap.dtop,.dgrid.lead{margin-top:var(--s4)}
   .dh{margin-top:var(--s5)}
@@ -203,5 +204,5 @@
    breaks, a choice takes a second row, a button and a link a second line, instead of leaving the page. */
 @media (max-width:21.25em){h1,h2{hyphens:auto;hyphenate-limit-chars:8 4 3;overflow-wrap:anywhere}.seg2{flex-wrap:wrap}.b,.lk{white-space:normal!important}.b{height:auto!important;min-height:var(--h-b);padding-block:4px!important;line-height:1.25;text-align:center}}
 /* Apps without a logo (lib/appcolor.ts): one arc, white letters at 5:1 and more on each. */
-:root{--app-0:#14764a;--app-1:#007373;--app-2:#007098;--app-3:#356abb;--app-4:#655cb8;--app-5:#7f4d9b;--app-6:#984377;--app-7:#8b5a1a}
-.app-0{--app-mono:var(--app-0)}.app-1{--app-mono:var(--app-1)}.app-2{--app-mono:var(--app-2)}.app-3{--app-mono:var(--app-3)}.app-4{--app-mono:var(--app-4)}.app-5{--app-mono:var(--app-5)}.app-6{--app-mono:var(--app-6)}.app-7{--app-mono:var(--app-7)}
+:root{--app-0:#14764a;--app-1:#007373;--app-2:#007098;--app-3:#356abb;--app-4:#655cb8;--app-5:#7f4d9b;--app-6:#984377;--app-7:#8b5a1a;--app-8:#5c6a0f;--app-9:#4a5d73;--app-10:#8d4a58;--app-11:#2f4a9e}
+.app-0{--app-mono:var(--app-0)}.app-1{--app-mono:var(--app-1)}.app-2{--app-mono:var(--app-2)}.app-3{--app-mono:var(--app-3)}.app-4{--app-mono:var(--app-4)}.app-5{--app-mono:var(--app-5)}.app-6{--app-mono:var(--app-6)}.app-7{--app-mono:var(--app-7)}.app-8{--app-mono:var(--app-8)}.app-9{--app-mono:var(--app-9)}.app-10{--app-mono:var(--app-10)}.app-11{--app-mono:var(--app-11)}

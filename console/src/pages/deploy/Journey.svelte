@@ -154,8 +154,8 @@
     color: var(--bg-page);
   }
   .failed .st {
-    background: var(--bad);
-    color: #fff;
+    background: var(--warn);
+    color: #000;
   }
   .stopped .st,
   .skipped .st {
@@ -186,7 +186,7 @@
     right: 1px;
     width: 12px;
     height: 12px;
-    background: var(--bad);
+    background: var(--warn);
   }
   .pts {
     display: grid;
@@ -213,9 +213,12 @@
     font-size: var(--t-cap);
     white-space: nowrap;
   }
-  .you small,
+  .you small {
+    color: var(--ink);
+    font-weight: 600;
+  }
   .failed small {
-    color: var(--bad);
+    color: var(--warn-ink);
     font-weight: 600;
   }
   .agent small {

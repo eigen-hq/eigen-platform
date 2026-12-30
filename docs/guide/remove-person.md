@@ -13,7 +13,7 @@ Before you start: you need an admin role. You cannot remove or lock yourself: an
 
 ## Remove a person
 
-1. Open Team, `https://console.{{domain}}/team`, and click the person in the org chart or among the cards.
+1. Open Team, `https://console.{{domain}}/team`, and click the person in the org chart.
 2. At the top of their sheet, press the button that says they are leaving, such as "Jonas is leaving". The sheet shows what hangs on them: their apps, their mailbox, their computer and the apps they made for themselves. The end of the month stands under **When**, because most people leave then: tap **Now** to remove them at once.
 3. If they have a mailbox, look at what happens to it. Where it is clear which colleague **reads it on** (the only one who can, or the one who shares the most groups with them), that colleague is chosen already. Tap another one to change it: the mailbox becomes a shared mailbox of the same address, and new mail keeps arriving. **Just keep it** leaves it under Mail, and nobody reads it. **Goes too** deletes the mailbox and its mail with the account.
 4. If they have a computer on Devices, it **Locks itself**: nobody gets into it until you have it back (Guide: Look after everyone's computers). If it is not the company's, press the button that says it is theirs: it leaves the company's list and stays open.
@@ -34,7 +34,7 @@ Anna's last day is the 31st, or everything of hers should close on Friday at 18:
 3. Look at the rest as for a removal: who **reads it on**, and which of their apps to keep. Keep an app before the date; on the date it goes with them.
 4. Press **Set the date**.
 
-Until then nothing changes for them, and they can share what only they can open. Their sheet says when they leave, who set it and in which app nobody opens their own part afterwards, and Team shows them under **Stands out**.
+Until then nothing changes for them, and they can share what only they can open. Their sheet says when they leave, who set it and in which app nobody opens their own part afterwards, and their tile on Team says so.
 
 - To move it, press **Move** on their sheet, choose another time and press **Set the date** again. **Now** removes them at once.
 - If they stay after all, press the button that says so on their sheet, such as "Anna stays". The same button is under their face on Team.
@@ -71,7 +71,7 @@ Warning: this cannot be undone. When you chose **Goes too** for their mailbox, i
 
 For someone who should not get in for now, or cannot be trusted:
 
-1. On their sheet, press **Lock**. Someone away for long shows under **Stands out** on Team with **Lock** right there.
+1. On their sheet, press **Lock**. Someone away for long has **Lock** right on their tile on Team.
 2. Press **Lock** in the question to confirm.
 
 They cannot sign in any more. Their sessions, tokens, assistants' sign-ins, open invite, app passwords and mail passwords end. Their mail stays. **Unlock** lets them in again (Guide: Help someone who cannot sign in).

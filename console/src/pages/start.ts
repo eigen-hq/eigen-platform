@@ -71,7 +71,7 @@ type Visual =
   | { kind: "apps"; /** Apps that did not fit. */ more: number; apps: { title: string; mark?: Mark; state: AppState; href: string }[] }
   | { kind: "nights"; nights: { state: NightState; label: string; day: string }[] }
   | { kind: "arcs"; layers: Layer[] }
-  | { kind: "bar"; pct: number; bad: boolean; label: string }
+  | { kind: "bar"; pct: number; bad: boolean; label: string; /** The disks as one, and what each app takes of them. */ disk?: { size: number; used: number; apps: { key: string; value: number }[] } }
   | { kind: "spark"; sofar: number[]; days: number; budget?: number; label: string };
 export type TileModel = {
   key: string;
@@ -181,7 +181,7 @@ function storage(d: Data): TileModel | null {
     hero: String(pct), unit: "%",
     caption: disk ? why : problems.length ? `of the memory in use; ${plural(problems.length, "problem")} under the apps` : c.enough ? "of the memory in use" : "too little room for what should run",
     state: tight ? "wait" : undefined, flag: tight ? "Action required" : undefined,
-    visual: { kind: "bar", pct, bad: pct >= 90, label: `${pct} percent used` },
+    visual: { kind: "bar", pct, bad: pct >= 90, label: `${pct} percent used`, disk: disk && { size: disk.size, used: disk.used, apps: (d.storage?.apps ?? []).map((a) => ({ key: a.app, value: a.files + a.database })).filter((a) => a.value > 0) } },
     peek: { suggest: [...(problems.length ? ["What did the checks find?"] : []), "What takes the most room?", "What would more storage cost?"].slice(0, 2) },
   };
 }
@@ -189,7 +189,7 @@ function storage(d: Data): TileModel | null {
 function ai(d: Data): TileModel | null {
   const s = d.spend;
   if (!s) return null;
-  const money = (v: number) => new Intl.NumberFormat([], { style: "currency", currency: s.currency || CURRENCY, maximumFractionDigits: v < 10 ? 2 : 0 }).format(v);
+  const money = (v: number) => new Intl.NumberFormat("en", { style: "currency", currency: s.currency || CURRENCY, maximumFractionDigits: v < 10 ? 2 : 0 }).format(v);
   const now = new Date(), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const budget = d.budget?.monthly || s.monthly || undefined;
   let sum = 0;
@@ -232,10 +232,13 @@ export type Wait = { key: string; lead: Lead; head: string; question: string; su
  * changes that do not fit, an AI provider that refuses, the malware scanner, the next step of the setup. Each is answered on its page. */
 export function waits(d: Data, admin: boolean): Wait[] {
   const t = calls(d.apps).full;
-  const cut = admin ? d.apps.filter((a) => a.cutOff).map((a): Wait => ({
-    key: `cut/${a.name}`, lead: { icon: "shield" }, head: "Disconnected from the network",
-    question: `${t(a.name)} brought a malicious package.`, sub: "It runs, but reaches nothing until the package is gone.", href: "/malware", go: "See what to do",
-  })) : [];
+  // Several are one thing to do: they are answered on the same page.
+  const off = admin ? d.apps.filter((a) => a.cutOff).map((a) => t(a.name)) : [];
+  const cutOff: Wait[] = off.length ? [{
+    key: `cut/${off.join("+")}`, lead: { icon: "shield" }, head: "Disconnected from the network",
+    question: off.length === 1 ? `${off[0]} brought a malicious package.` : off.length > 3 ? `${off.length} apps brought malicious packages.` : `${names(off)} brought malicious packages.`,
+    sub: off.length === 1 ? "It runs, but reaches nothing until the package is gone." : "They run, but reach nothing until the packages are gone.", href: "/malware", go: "See what to do",
+  }] : [];
   // An AI provider that refuses (E-1055): the agents' work waits for it, and none of them can end that.
   const refuses = admin ? (d.findings?.all ?? []).filter((f) => f.id.startsWith("models/")).map((f): Wait => ({
     key: f.id, lead: { icon: "ai" }, head: "The model of your agents", question: what(f), sub: (f.detail ?? "").split(/ (?:What to do|Das hilft):/)[0]!, href: "/ai", go: "See what to do", soon: true,
@@ -286,7 +289,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
   // The emergency sheet (E-905): only a person can keep it outside the cell. After the setup, so one thing is asked at a time.
   const gap = !next && sheetGap(d.target?.sheet);
   const sheet: Wait[] = admin && gap ? [{ key: `sheet/${d.target!.sheet!.at ?? ""}`, lead: { icon: "backup" }, head: "For an emergency", question: gap.say, sub: gap.why, href: "/backups", go: gap.yes }] : [];
-  return [...cut, ...refuses, ...full, ...scanner, ...fix, ...misfit, ...move, ...set, ...sheet];
+  return [...cutOff, ...refuses, ...full, ...scanner, ...fix, ...misfit, ...move, ...set, ...sheet];
 }
 
 type Item = components["schemas"]["InboxItem"];

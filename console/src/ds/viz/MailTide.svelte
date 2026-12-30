@@ -5,6 +5,7 @@
   // that came back. The numbers beside each shelf are today's, or of the day
   // one points at.
   import Num from "../Num.svelte";
+  import { phone } from "../phone.svelte";
   import Letters from "./Letters.svelte";
 
   type Day = { label: string; received?: number; spam?: number; sent: number; bounced: number };
@@ -18,7 +19,7 @@
   const top = $derived(Math.max(1, ...days.map(inn), ...days.map(out)));
   const per = $derived(Math.max(1, Math.ceil(top / 28)));
   const width = $derived(Math.max(16, Math.min(38, Math.floor(wide / Math.max(1, days.length)) - 10)));
-  const tall = (f: (x: Day) => number) => Math.max(64, ...days.map((x) => Math.round(f(x) / per) * (width < 24 ? 4 : 6) + 34));
+  const tall = (f: (x: Day) => number) => Math.max(64, ...days.map((x) => Math.round(f(x) / per) * (phone.current ? 4 : 6) + 34));
 </script>
 
 <div class="tide" style:--in="{tall(inn)}px" style:--out="{tall(out)}px">
@@ -28,12 +29,12 @@
         <span class="day">{at === last ? "Today" : d.label}</span>
         <b>{#if d.received === undefined}–{:else}<Num text={String(d.received)} />{/if}</b>
         <span>{d.received === undefined ? "not counted that day" : d.received === 1 ? "mail came in" : "mails came in"}</span>
-        {#if d.spam}<small>{d.spam} more caught as spam</small>{/if}
+        {#if d.spam}<small><i></i>{d.spam} more caught as spam</small>{/if}
       </div>
       <div class="n">
         <b><Num text={String(d.sent)} /></b>
         <span>{d.sent === 1 ? "mail went out" : "mails went out"}</span>
-        {#if d.bounced}<small>{d.bounced} came back</small>{/if}
+        {#if d.bounced}<small><i></i>{d.bounced} came back</small>{/if}
       </div>
     </div>
   {/if}
@@ -50,8 +51,8 @@
         onfocus={() => (over = i)}
         onblur={() => (over = -1)}
       >
-        <span class="p in"><Letters n={x.received ?? 0} gray={x.spam} {per} {width} /></span>
-        <span class="p ou"><Letters n={x.sent} gray={x.bounced} {per} {width} out /></span>
+        <span class="p in"><Letters n={x.received ?? 0} gray={x.spam} {per} {width} thin={phone.current} /></span>
+        <span class="p ou"><Letters n={x.sent} gray={x.bounced} {per} {width} thin={phone.current} out /></span>
         <span class="w">{x.label.slice(0, 1)}</span>
       </button>
     {/each}
@@ -91,6 +92,16 @@
   .n small {
     font-size: var(--t-cap);
     color: var(--mute);
+  }
+  /* The gray letters at the bottom of a pile. */
+  .n i {
+    display: inline-block;
+    width: 12px;
+    height: 4px;
+    margin-right: 6px;
+    border-radius: 1.5px;
+    vertical-align: 0.2em;
+    background: oklch(0.6 0.004 265);
   }
   .shelves {
     position: relative;

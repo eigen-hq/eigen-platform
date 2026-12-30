@@ -121,8 +121,6 @@
   const out = $derived(d ? people.map((u) => ({ u, m: marks(u, d!.security, undefined, d!.revoking) })).filter((x) => x.m.length && !(stale.includes(x.u) && !did[x.u.username] && x.m.every((m) => m.kind === "new")) && (did[x.u.username] || !(justInvited(x.u) && x.m.every((m) => m.kind === "new")))) : []);
   // Who let the invitation run out: one press for all of them, so they do not stand below as well.
   const stale = $derived(admin ? here.filter((u) => u.active && u.email && u.invite?.state === "expired" && !u.lastLogin) : []);
-  // A set date is news, not a call for help, unless it did not go through.
-  const hands = $derived(out.filter((x) => x.m.some((m) => m.kind !== "leave" || m.tone === "warn")).length);
   const outside = $derived(here.filter((u) => !u.active || !u.lastLogin));
   const waiting = $derived((d?.requests ?? []).filter((r) => r.waits));
   const asked = $derived((d?.requests ?? []).filter((r) => !r.waits).slice(0, 5));
@@ -141,12 +139,14 @@
     return n ? { title: n > 3 ? `${n} of ${here.length} have not signed in yet.` : `Everyone is in but ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`, dot: "warn" as const } : { title: here.length === 1 ? "You are the first one here." : `All ${here.length} are in.`, dot: "" as const };
   });
 
-  let view = $state<"org" | "cards">("org");
   let allAsks = $state(false);
   const appMark = (a: App) => ({ title: a.title || a.name, mark: mark(logoKeys(a)) });
   const member = (u: User): OrgMember => {
-    const m = loudest(marks(u, d?.security, undefined, d?.revoking));
-    return { key: u.username, name: nameOf(u), initials: initials(nameOf(u)), admin: admins.has(u.username), note: m?.short ?? (u.guest && u.leave ? untilWords(u) : undefined), tone: m?.tone, off: !u.active, fresh: m?.kind === "new" };
+    const all = marks(u, d?.security, undefined, d?.revoking), m = loudest(all), k = all[0]?.kind;
+    // The press that helps stands under who needs it; an invitation that ran out has the agent's card.
+    const may = admin && k && QUICK[k] && out.some((o) => o.u.username === u.username) && !(k === "leave" && (u.leave?.failed || u.username === me.username));
+    const help = may ? { label: doing === u.username ? "…" : quickly(u, k)!, aria: k === "leave" ? `${firstName(u)} stays` : `${quickly(u, k)} ${firstName(u)}`, off: !!doing, go: () => quick(u, k) } : undefined;
+    return { done: did[u.username], help, key: u.username, name: nameOf(u), initials: initials(nameOf(u)), admin: admins.has(u.username), note: m?.short ?? (u.guest && u.leave ? untilWords(u) : undefined), tone: m?.tone, off: !u.active, fresh: m?.kind === "new" };
   };
   // The apps a group opens itself or through its department; what everyone opens shows under Access.
   const groupApps = (name: string) => {
@@ -274,24 +274,7 @@
       {/if}
         <Offers about="Team" {offers} />
         {#if handed.length}<section class="dsec wide"><Fence>{#each handed as h (h.who)}<Secret label={h.label} value={h.value} note={h.note} />{/each}</Fence></section>{/if}
-        {#if out.length && !phone.current}
-          <Section icon="sec" title="Stands out" statement={hands ? `${plural(hands, "person", "people")} may need a hand` : out.length === 1 ? `${firstName(out[0]!.u)} leaves soon` : `${out.length} people leave soon`} wide>
-            <ul class="hands">
-              {#each out as { u, m } (u.username)}
-                {@const k = m[0]!.kind}
-                <li>
-                  <button type="button" class="hp" onclick={() => pick(u.username)} aria-label="{firstName(u)} {loudest(m)!.short}. {nameOf(u)}: {m.map((x) => x.text).join(', ')}">
-                    <span class="fa hf {loudest(m)!.tone}" class:off={!u.active} data-i={initials(nameOf(u))}><i><Icon name={k === "factor" ? "phone" : k === "new" || k === "mail" ? "mail" : k === "away" ? "moon" : k === "removed" ? "out" : k === "leave" ? "clock" : "lock"} size={13} /></i></span>
-                    <b>{firstName(u)}</b>{" "}<small>{loudest(m)!.short}</small>
-                  </button>
-                  {#if did[u.username]}<span class="ok" role="status"><Icon name="check" size={14} />{did[u.username]}</span>
-                  {:else if admin && QUICK[k] && !(k === "leave" && (u.leave?.failed || u.username === me.username))}<button class="b sm" disabled={!!doing} aria-label={k === "leave" ? `${firstName(u)} stays` : `${quickly(u, k)} ${firstName(u)}`} onclick={() => quick(u, k)}>{doing === u.username ? "…" : k === "leave" ? `${firstName(u)} stays` : quickly(u, k)}</button>{/if}
-                </li>
-              {/each}
-            </ul>
-            {#if slipped}<Failure error={slipped.error} onretry={slipped.again} />{/if}
-          </Section>
-        {/if}
+        {#if slipped && !phone.current}<section class="dsec wide"><Failure error={slipped.error} onretry={slipped.again} /></section>{/if}
     {/if}{/snippet}
     {#snippet asks()}
       <AskBand
@@ -312,34 +295,9 @@
     <section class="dsec"><Fence>
     <div class="ch">
       <span class="ct"><Icon name="team" /><h2>{plural(here.length, "person", "people")}{guests.length ? `, ${guests.length} from outside` : ""}{agents.length ? `, ${plural(agents.length, "agent")}` : ""}</h2></span>
-      <Seg bind:value={view} options={[["org", "Org chart"], ["cards", "Cards"]]} label="View" />
     </div>
 
-  {#if view === "org"}
-        <OrgChart root={d.company?.name || "Your company"} sub={plural(here.length, "person", "people")} {boxes} onpick={pick} onbox={(k) => !k.startsWith("/") && onnavigate(`/access/${encodeURIComponent(k)}`)} />
-  {:else}
-    <div class="cgrid">
-      {#each people as u, i (u.username)}
-        {@const m = loudest(marks(u, d.security, undefined, d.revoking))}
-        {@const apps = appsOf(u, d.apps, d.groups)}
-        <button type="button" class="pa" class:off={!u.active} class:fresh={m?.kind === "new"} style:--i={i} onclick={() => pick(u.username)} aria-label="{nameOf(u)}: open">
-          <span class="pa-t"><span class="fa" data-i={initials(nameOf(u))}></span><span class="pa-n"><b>{nameOf(u)}</b><small>{groupsLine(u)}</small></span></span>
-          <span class="pa-b">
-            <span class="zs {m?.tone ?? ''}"><i></i><span>{m?.short ?? (u.lastLogin ? `in ${ago(u.lastLogin)}` : "all set")}</span></span>
-            {#if u.active && apps.length}
-              <span class="pi" title={plural(apps.length, "app")}>{#each apps.slice(0, 3) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={18} />{/each}{#if apps.length > 3}<em>+{apps.length - 3}</em>{/if}</span>
-            {/if}
-          </span>
-        </button>
-      {/each}
-      {#each agents as a, i (a.key)}
-        <button type="button" class="pa" class:off={a.paused} style:--i={people.length + i} onclick={() => pick(`agents/${a.key}`)} aria-label="{a.name}: open">
-          <span class="pa-t"><Mascot mood="neutral" size={44} ring /><span class="pa-n"><b>{a.name}</b><small>{agentOf(a.key)?.kinds.map((k) => DOES[k] ?? k).join(", ") || "an agent's account"}</small></span></span>
-          <span class="pa-b"><span class="zs {a.paused ? 'sleep' : ''}"><i></i><span>{a.paused ? "paused" : "works when there is work"}</span></span></span>
-        </button>
-      {/each}
-    </div>
-  {/if}
+    <OrgChart root={d.company?.name || "Your company"} {boxes} onpick={pick} onbox={(k) => onnavigate(`/access/${encodeURIComponent(k)}`)} />
     </Fence></section>
   {/if}
   </Front>
@@ -425,130 +383,6 @@
   .note {
     margin-top: var(--s3);
   }
-  /* Whom it is about. */
-  /* People as cards. */
-  .cgrid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--s3);
-    margin-top: var(--s5);
-  }
-  .pa {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s4);
-    padding: var(--s4);
-    border: 0;
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    min-width: 0;
-    animation: rise 0.4s var(--ease) both;
-    animation-delay: calc(var(--i, 0) * 35ms);
-    transition: box-shadow var(--d2) var(--ease);
-  }
-  .pa:hover,
-  .pa:focus-visible {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-    outline: 0;
-  }
-  .pa.off {
-    opacity: 0.55;
-  }
-  .pa.fresh .fa {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--line);
-    color: var(--mute);
-  }
-  .pa-t {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-  }
-  .pa .fa {
-    width: 44px;
-    height: 44px;
-  }
-  .pa-n {
-    min-width: 0;
-    flex: 1;
-    display: grid;
-    gap: 1px;
-  }
-  .pa-n b {
-    font-size: var(--t-lead);
-    font-weight: 600;
-    letter-spacing: var(--tr-s);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .pa-n small {
-    font-size: var(--t-cap);
-    color: var(--mute);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .pa-b {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: auto;
-    min-height: 20px;
-  }
-  .zs {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--t-sm);
-    color: var(--mute);
-    min-width: 0;
-    white-space: nowrap;
-  }
-  .zs span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .zs i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--ok);
-    flex: none;
-  }
-  .zs.warn {
-    color: var(--ink);
-  }
-  .zs.warn i {
-    background: var(--warn);
-  }
-  .zs.idle i,
-  .zs.sleep i {
-    background: color-mix(in oklch, var(--ink) 30%, transparent);
-  }
-  .pi {
-    display: flex;
-    align-items: center;
-    flex: none;
-  }
-  .pi :global(.tile) {
-    box-shadow: 0 0 0 1.5px var(--surface);
-  }
-  .pi :global(.tile + .tile) {
-    margin-left: -6px;
-  }
-  .pi em {
-    font-style: normal;
-    font-size: var(--t-cap);
-    color: var(--mute);
-    margin-left: 4px;
-  }
   .fa {
     width: 32px;
     height: 32px;
@@ -562,88 +396,10 @@
     font-weight: 600;
   }
 
-  /* Who may need a hand: the help under their face. */
   ul {
     margin: var(--s4) 0 0;
     padding: 0;
     list-style: none;
-  }
-  .hands {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s3);
-  }
-  .hands li {
-    flex: 1 1 8.25rem;
-    display: grid;
-    justify-items: center;
-    align-content: space-between;
-    gap: 10px;
-    padding: var(--s4) 8px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-  }
-  .hands .b {
-    background: var(--tint2);
-  }
-  .hp {
-    display: grid;
-    justify-items: center;
-    gap: 2px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-  .hp b {
-    font-size: var(--t-sm);
-    font-weight: 600;
-  }
-  .hp small {
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .fa.hf {
-    position: relative;
-    width: 60px;
-    height: 60px;
-    margin-bottom: 8px;
-    font-size: var(--t-lead);
-    background: color-mix(in oklch, var(--ink) 12%, var(--bg-page));
-    transition: transform var(--d1) var(--ease);
-  }
-  .hp:hover .hf,
-  .hp:focus-visible .hf {
-    transform: translateY(-3px);
-  }
-  .hf.off {
-    color: var(--mute);
-    background: color-mix(in oklch, var(--ink) 5%, var(--bg-page));
-  }
-  .hf i {
-    position: absolute;
-    right: -6px;
-    bottom: -2px;
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: var(--surface);
-    color: var(--t2);
-    box-shadow: 0 0 0 3px var(--bg-page);
-  }
-  .hf.warn i {
-    background: var(--warn);
-    color: oklch(0.2 0 0);
-  }
-  .ok {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--t-sm);
   }
   .asked {
     display: grid;
@@ -711,26 +467,5 @@
   .more {
     margin: var(--s3) 0 0;
     font-size: var(--t-sm);
-  }
-
-  @container sheet (max-width: 1001px) {
-    .cgrid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-  @container sheet (max-width: 751px) {
-    .cgrid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @container sheet (max-width: 520px) {
-    .cgrid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  @media (max-width: 720px) {
-    .cgrid {
-      padding: 0 var(--s4);
-    }
   }
 </style>
