@@ -169,14 +169,14 @@
       {#snippet pic()}<Kept apps={v!.activities.filter((a) => a.app).map((a) => ({ title: a.title, mark: mark([a.app!, a.title]) }))} />{/snippet}
       {#snippet acts()}{#if off.length && ask.can && ask.brain}<button type="button" class="b p" onclick={fixAll}>Have them fixed</button>{/if}{/snippet}
       <div class="off">
-        {#each off as m (m.title)}
+        {#each off as m}
           <Row icon="warn" title={m.title} href={m.page}>
             {#snippet trail()}<small>{m.fix} to fix</small>{/snippet}
           </Row>
         {/each}
       </div>
-      <ul class="well">{#each well as m (m.title)}<li><Icon name="check" size={14} />{m.title}</li>{/each}</ul>
-      {#snippet more()}<dl>{#each v!.measures as m (m.title)}<dt>{m.title}</dt><dd>{m.says}</dd>{/each}</dl>{/snippet}
+      <ul class="well">{#each well as m}<li><Icon name="check" size={14} />{m.title}</li>{/each}</ul>
+      {#snippet more()}<dl>{#each v!.measures as m}<dt>{m.title}</dt><dd>{m.says}</dd>{/each}</dl>{/snippet}
     </Glance>
   {/if}
 {/snippet}
