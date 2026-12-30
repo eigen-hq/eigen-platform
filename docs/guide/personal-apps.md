@@ -121,7 +121,7 @@ The switch at the top says who may start own apps. It turns on for everyone only
 - "No machine has room for it": the copy is as large as the company database. Ask an admin to free disk or add one.
 - Its AI answers stop: your own apps used up this month's limit, or no admin has set one. The app's page says which; an admin changes it on AI, `https://console.cell.example.com/ai`, under **Each one's limit ›**.
 - The name is taken: pick another name when you start it.
-- "the most one person runs": you have five own apps. Remove one on **Your own apps** first.
+- "That is one app too many": you have five own apps. Remove one on **Your own apps** first.
 - The app stops and starts again, or its log says it was killed: it took more memory or disk than an own app may. Ask Ops from the app's page, or make it a company app.
 - **Make it a company app** fails: the personal app runs an image by a tag that may have moved. Update it from its image first.
 

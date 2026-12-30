@@ -13,53 +13,19 @@ The cell runs on one machine or several: servers of yours, rented at a hoster, i
 3. **What if one fails?** marks each machine the others could stand in for with a check, and one they could not with a warning. Press one: you see which of its apps start again on the others, which come back from a backup, and which would find no place.
 4. **How busy** shows the load of all processors over the last 24 hours, **Room for more** how much is promised to apps, how much is free, and how busy it got at most. When the room is short, the agent says so on top and offers **Add a machine**.
 
-Nothing moves by itself because of it: you add a machine, or ask an agent to move an app to one with room. On a hosted plan with a budget the cell books the machine by itself (see below).
+Nothing moves by itself because of it: you add a machine, or ask an agent to move an app to one with room. On a hosted plan with a budget the cell books the machine by itself ([Book a machine on a hosted plan](https://get.eigen-platform.com/docs/guide/machine-booking.md)).
 
 ## Add a machine
 
 Before you start: you need an admin role and a machine with Ubuntu 24.04 LTS or 26.04 LTS, x86_64 or arm64, at least 2 GB of memory, 15 GB of free disk and root access. Ubuntu LTS is the machine's operating system: when you order one, you pick it from a list there.
 
 1. Make sure the new machine reaches the cell's first machine, the server. In one private network (a hoster's private network, a LAN or a VPN) nothing more is needed. Without one, open TCP 6443 and UDP 51820 on every machine, only for the addresses of the other machines, never to the whole internet.
-2. Under Machines, press **Add a machine**, the free place beside your machines, then **I have one**. Under **Run one line on it** it shows a command and a join key, with **Copy** and **Copy key**. On a hosted plan you book it instead (see below).
+2. Under Machines, press **Add a machine**, the free place beside your machines, then **I have one**. Under **Run one line on it** it shows a command and a join key, with **Copy** and **Copy key**. On a hosted plan you book it instead ([Book a machine on a hosted plan](https://get.eigen-platform.com/docs/guide/machine-booking.md)).
 3. On the new machine, open its window for commands, the terminal, as root (most hosts have a button for it on the machine's page, often called Console), or as a user who may use `sudo`. It must be a terminal you are looking at, not an automated step.
 4. Run `curl -fsSL https://api.cell.example.com/v0/nodes/join.sh | bash`.
 5. When it asks for the join key, paste it. Nothing shows as you type.
 
 Result: the machine shows up on Machines within a few minutes, and the page says so; its first charts come some minutes later. New apps go to it before the server.
-
-## Book one on a hosted plan
-
-Before you start: you need an admin role, and the mail address of somebody who may order for your company.
-
-1. Under Machines, press **Add a machine**. It shows the machine that fits what the cell needs, with its price a month.
-2. Press **Go on at** with your host's address. It costs nothing until you confirm there.
-3. Confirm on your host's page, and come back.
-
-Result: the machine shows as on its way, and joins by itself some 10 minutes later. You can close everything meanwhile. If it gets stuck, your host knows and looks after it; you pay from when it is in the cell. To give it back, remove it ([Remove a machine](https://get.eigen-platform.com/docs/guide/remove-machine.md)): your host then deletes it and its cost ends.
-
-Where your host takes no bookings from the cell, **Add a machine** leads to your plan's page.
-
-## Let the cell book by itself
-
-You say once how much more machines may cost a month. When the cell is short of room for an hour, or an app you want waits for room, it books the machine that fits, and a mail says so.
-
-1. Under Machines, in **Room for more**, press **Set a budget**.
-2. Go on to your host's page, choose an amount there and confirm.
-
-Result: the line in **Room for more** says up to how much the cell books. All booked machines together never cost more than that. When the next one would be beyond it, the page says so and offers **Raise the budget**.
-
-To end it, press **Change**, then **Stop booking by myself**. What is booked stays until you remove it.
-
-## What runs only while there is room
-
-Your apps get the memory first. Three services of the cell run only where memory is left for them: **Malware scan** (files and mail), **Voice input** (the microphone in the ask box) and **Read aloud** (my answers, spoken). A new cell starts without them: the malware scan comes with the first mailbox or the first app that has its files checked, the other two once you pick them in the first setup, press **Turn on**, or install an app that needs them. On a small server some of them then wait. That is no fault, and everything else works.
-
-1. Open Machines and press **Runs while there is room**. Each of the three says whether it runs, waits or is off, and what you go without meanwhile.
-2. A waiting one starts by itself once a machine has room with a fifth of its memory to spare: after you add a machine, or remove an app nobody needs.
-3. To have it at once, press **Turn on anyway**, read what it means for your apps, and press **Turn it on anyway**. It shows only where a machine has the memory at all.
-4. To do without it, press **Turn off** (or **Go without it** while it waits). **Turn on** brings it back.
-
-Result: within a minute or two the row says how it is. What you chose stays, also after an update: only you change it. What you did not choose the cell decides: when the apps on a machine need the room, voice input and reading aloud stop and wait again.
 
 ## Say where it stands
 
@@ -72,11 +38,6 @@ Result: within a minute or two the row says how it is. What you chose stays, als
 Result: nothing moves. Apps use the two facts when you choose where they run ([Choose where an app runs](https://get.eigen-platform.com/docs/guide/placement.md)).
 
 ## Good to know
-
-- When memory is short, the malware scan goes before voice input, and voice input before reading aloud. On a server of 8 GB alone, none of the three may find room; from 16 GB on, all three run beside a handful of apps.
-- The cell runs only what is used. Its mail server, its file storage for apps and its call server also start with the first app or person that needs them, and stop again when nobody does.
-- Backups, restores and updates never wait for memory: the cell's own work fits also on a machine that is full.
-- Agents and people's assistants read this with `listExtras`. An admin sets it (`setExtra`; the malware scan with `setMalwareScanner`).
 
 - A join key is secret and works for one machine, for one hour. To add several machines, add them one after another, each with a new key.
 - Agents tell you which machine to add, but adding one stays with you, because it costs money. With a budget the cell does it by itself, one machine at a time.

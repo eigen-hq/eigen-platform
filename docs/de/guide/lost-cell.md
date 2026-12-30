@@ -4,7 +4,7 @@
 
 Der Server ist kaputt oder weg: Bring alle Personen, jede App und alle Daten auf einem neuen zurück, mit oder ohne Notfallblatt.
 
-Ist die ganze Plattform verloren, stellt dein Notfallblatt sie auf einem neuen Server wieder her ([Wie Backups deine Daten schützen](https://get.eigen-platform.com/docs/de/guide/how-backups.md)). Das dauert etwa eine Stunde und braucht kein IT-Wissen.
+Ist die ganze Plattform verloren, stellt dein Notfallblatt sie auf einem neuen Server wieder her ([Wie Backups deine Daten schützen](https://get.eigen-platform.com/docs/de/guide/how-backups.md)). Das dauert etwa eine Stunde und braucht kein IT-Wissen. Mit wenig Daten dauerte es in unseren Tests 9 bis 24 Minuten.
 
 ## Mit dem Notfallblatt
 

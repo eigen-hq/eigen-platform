@@ -74,7 +74,7 @@
 - [Say who reaches an app and where it connects](https://get.eigen-platform.com/docs/guide/reach-rules.md): Rules in your own words: open an app only from your offices, let a partner's server reach one port, keep an app to the few services it needs, keep a country out, close a path to everyone but some places.
 - [Use apps on phones and computers](https://get.eigen-platform.com/docs/guide/phones.md): Find the vendor's apps for phones and computers, the address people type in, and how they sign in with their cell account.
 - [Update your own apps](https://get.eigen-platform.com/docs/guide/own-app-updates.md): Bring a new version of an app your team makes into the cell, by hand or by itself, or let a catalog app follow its own repository.
-- [Keep apps up to date](https://get.eigen-platform.com/docs/guide/updates.md): Choose when apps and the platform update at night, hold an app at its version, update by hand, move an app to its repository, take new builds of your own apps, and undo an update.
+- [Keep apps up to date](https://get.eigen-platform.com/docs/guide/updates.md): Choose when apps update at night, hold an app at its version, update by hand, and undo an update.
 - [Fix an app that has a problem](https://get.eigen-platform.com/docs/guide/app-problems.md): See what is wrong with an app, restart it, let the ops agent find out why, or try a fix on a copy.
 - [Open a port for an app](https://get.eigen-platform.com/docs/guide/ports.md): Open a port for an app that speaks more than the web, such as calls, a game server or a Git client, and know whether a firewall in front of the cell has to follow.
 - [Let an app reach a device in your office](https://get.eigen-platform.com/docs/guide/office-devices.md): Let an app talk to a printer, a NAS or another device in your office network, and nothing else there.
@@ -100,8 +100,9 @@
 - [Set where backups go](https://get.eigen-platform.com/docs/guide/backups.md): Choose a place outside the cell for the copies of your apps, so you can restore their data.
 - [Check that backups work](https://get.eigen-platform.com/docs/guide/backup-health.md): See at a glance which apps have a working backup, and what to do about one that does not.
 - [Back up now, or keep a backup](https://get.eigen-platform.com/docs/guide/backup-now.md): Take a backup before something risky, and keep one past the usual time.
-- [Restore data from a backup](https://get.eigen-platform.com/docs/guide/restore.md): Put an app's data back to an earlier backup, restore one file or folder, restore a database to a minute, look into a backup first, or restore the mailboxes.
+- [Restore data from a backup](https://get.eigen-platform.com/docs/guide/restore.md): Put an app's data back to an earlier backup, restore one file or folder, or look into a backup first.
 - [Take everything out, or move to another cell](https://get.eigen-platform.com/docs/guide/move-out.md): Export all of the company's data in open formats, keep a copy for safekeeping, or bring it all up on another cell.
+- [Restore a database to a minute](https://get.eigen-platform.com/docs/guide/restore-database.md): Put only an app's database back to the minute before a mistake. Its files stay.
 - [Move the whole cell to a new server, or leave for good](https://get.eigen-platform.com/docs/guide/move-or-leave.md): The plan first, then each step from the final export to the proof that nothing of the cell is left on the old machines.
 - [Stop or delete the cell](https://get.eigen-platform.com/docs/guide/end-the-cell.md): Stop the whole cell and keep its data for later, empty the server and keep the backups, or delete everything for good. And how it comes back.
 - [Restore a lost cell](https://get.eigen-platform.com/docs/guide/lost-cell.md): The server is dead or gone: bring everyone, every app and all data back on a new one, with the emergency sheet or without it.
@@ -110,10 +111,13 @@
 
 - [Read the health of the cell](https://get.eigen-platform.com/docs/guide/health.md): Read Start from top to bottom, and know what the cell checks and what the agents looked into.
 - [Get warnings by mail or chat](https://get.eigen-platform.com/docs/guide/warnings.md): Choose who hears about problems, and by which channel, and watch the cell from outside.
+- [Book a machine on a hosted plan](https://get.eigen-platform.com/docs/guide/machine-booking.md): Book more room with your plan, or let the cell book by itself up to a budget.
 - [Add a machine](https://get.eigen-platform.com/docs/guide/machines.md): Give the cell more room with another server of yours, and say where it stands.
 - [Plan work on a machine](https://get.eigen-platform.com/docs/guide/planned-work.md): Tell the cell before you upgrade a machine or your hoster works on it, so it does not take the work for a breakdown.
+- [Updates of the platform itself](https://get.eigen-platform.com/docs/guide/platform-updates.md): How the platform updates, how to put that off or have it sooner, and what to do when it does not work.
 - [Remove a machine](https://get.eigen-platform.com/docs/guide/remove-machine.md): Take a machine out of the cell without losing data, or tell the cell one is gone for good.
 - [Choose where an app runs](https://get.eigen-platform.com/docs/guide/placement.md): Keep an app in one place or on machines you trust, move it, or keep a second copy of its data.
+- [What runs only while there is room](https://get.eigen-platform.com/docs/guide/room-services.md): Malware scan, voice input and read aloud: when they run, and how to turn them on or off.
 - [Let the cell set its DNS records](https://get.eigen-platform.com/docs/guide/dns-records.md): Give the cell a key for your domain's DNS once, and it sets and keeps the records it needs: its address, your apps' domains and its mail.
 - [See how full the storage is](https://get.eigen-platform.com/docs/guide/storage.md): See what takes room, what can go, how long the room lasts, and the one thing the cell recommends when it gets tight.
 
@@ -122,6 +126,7 @@
 - [Set up the cell's mail](https://get.eigen-platform.com/docs/guide/mail.md): Choose how the cell sends invites and warnings, through its own mail server or another one, and keep its mail out of spam.
 - [Use your own mail domain](https://get.eigen-platform.com/docs/guide/mail-domain.md): Put your people's addresses on your company's domain, such as anna@example.com, and let apps send from it.
 - [Give people a mailbox](https://get.eigen-platform.com/docs/guide/mailboxes.md): Give a person their own inbox on the cell, share an address such as contact@ among several people, connect their mail apps with a password per device, and know what happens when they leave.
+- [Restore the mailboxes](https://get.eigen-platform.com/docs/guide/restore-mail.md): Put every mailbox back to an earlier night, and what gets lost by it.
 
 ## AI models
 

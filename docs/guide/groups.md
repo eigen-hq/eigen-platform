@@ -69,11 +69,11 @@ You cannot undo it: a new group of the same name starts empty and opens nothing.
 ## If it does not work
 
 - A person does not see an app after joining a group: they must sign in to it again. Check the app's groups on its page.
-- "Make a department first" when you make a team: a team belongs to one.
+- "Create a department first" when you make a team: a team belongs to one.
 - "still has teams": a department waits for its teams. Remove them first.
 - Removing stops at an app, with its reason: the group is still there, and the apps before it are cleaned up. Fix the reason (an app that is paused is started first) and press **Remove** again.
 - A team or department move is refused: a team belongs to one department, a department to none, and a department with teams stays one. Move or change its teams first.
-- "There is a Sales already", or "This name is taken": no two groups are called the same, whatever their kind. Pick another name.
+- "There is a ... already", or "This name is taken": no two groups are called the same, whatever their kind. Pick another name.
 
 ## Details
 

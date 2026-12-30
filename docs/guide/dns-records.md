@@ -42,7 +42,7 @@ A certificate that did not renew in time, with less than a fifth of its term lef
 
 ## If it does not work
 
-- "does not answer on TCP": check the server's name and port (53 by default), and that it lets the cell's address in.
+- The server does not answer over TCP: check the server's name and port (53 by default), and that it lets the cell's address in.
 - "does not accept the key": copy the key's name, algorithm and secret again.
 - "refuses changes": the key may not update this zone. At your DNS, allow it (BIND: update-policy; Knot: an ACL with the update action).
 - "the cell's clock is off": ask Ops to check the time on the cell's machines.

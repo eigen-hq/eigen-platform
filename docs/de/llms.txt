@@ -74,7 +74,7 @@
 - [Festlegen, wer eine App erreicht und womit sie sich verbindet](https://get.eigen-platform.com/docs/de/guide/reach-rules.md): Regeln in deinen Worten: eine App nur aus euren Büros öffnen, den Server eines Partners an einen Port lassen, eine App auf die wenigen nötigen Dienste begrenzen, ein Land aussperren, einen Pfad nur für bestimmte Orte öffnen.
 - [Apps auf Handy und Computer nutzen](https://get.eigen-platform.com/docs/de/guide/phones.md): Finde die Apps des Herstellers für Handy und Computer, die Adresse, die man dort einträgt, und wie die Anmeldung mit dem Firmenkonto geht.
 - [Eigene Apps aktualisieren](https://get.eigen-platform.com/docs/de/guide/own-app-updates.md): Eine neue Version einer App aus deinem Team übernehmen, von Hand oder von selbst, oder eine App aus dem Katalog ihrem eigenen Repository folgen lassen.
-- [Apps aktuell halten](https://get.eigen-platform.com/docs/de/guide/updates.md): Wähle, wann Apps und Plattform nachts aktualisiert werden, halte eine App auf ihrer Version, aktualisiere von Hand, stelle eine App auf ihr Repository um, übernimm neue Versionen deiner eigenen Apps und mach ein Update rückgängig.
+- [Apps aktuell halten](https://get.eigen-platform.com/docs/de/guide/updates.md): Wähle, wann sich Apps nachts aktualisieren, halte eine App auf ihrer Version, aktualisiere von Hand und mach ein Update rückgängig.
 - [Eine App mit Problemen reparieren](https://get.eigen-platform.com/docs/de/guide/app-problems.md): Sieh, was mit einer App nicht stimmt, starte sie neu, lass den Agenten Ops den Grund finden, oder probiere eine Lösung an einer Kopie aus.
 - [Einen Port für eine App öffnen](https://get.eigen-platform.com/docs/de/guide/ports.md): Öffne einen Port für eine App, die mehr als das Web braucht, etwa Anrufe, einen Spieleserver oder einen Git-Client, und sieh, ob auch eine Firewall vor der Plattform angepasst werden muss.
 - [Einer App Zugriff auf ein Gerät im Büro geben](https://get.eigen-platform.com/docs/de/guide/office-devices.md): Lass eine App mit einem Drucker, einem NAS oder einem anderen Gerät im Büronetz sprechen, und mit nichts sonst dort.
@@ -100,8 +100,9 @@
 - [Den Speicherort für Backups festlegen](https://get.eigen-platform.com/docs/de/guide/backups.md): Wähle einen Ort außerhalb der Plattform für die Kopien deiner Apps, damit du ihre Daten wiederherstellen kannst.
 - [Prüfen, ob die Backups funktionieren](https://get.eigen-platform.com/docs/de/guide/backup-health.md): Sieh auf einen Blick, welche Apps ein brauchbares Backup haben, und was bei einer ohne zu tun ist.
 - [Jetzt sichern oder ein Backup behalten](https://get.eigen-platform.com/docs/de/guide/backup-now.md): Mach ein Backup, bevor du etwas Riskantes tust, und behalte eines länger als üblich.
-- [Daten aus einem Backup wiederherstellen](https://get.eigen-platform.com/docs/de/guide/restore.md): Setz die Daten einer App auf ein früheres Backup zurück, hol eine Datei oder einen Ordner wieder, eine Datenbank auf die Minute genau oder die Postfächer, oder sieh zuerst in ein Backup hinein.
+- [Daten aus einem Backup wiederherstellen](https://get.eigen-platform.com/docs/de/guide/restore.md): Setz die Daten einer App auf ein früheres Backup zurück, hol eine Datei oder einen Ordner wieder, oder sieh zuerst in ein Backup hinein.
 - [Alles mitnehmen oder zu einer anderen Plattform umziehen](https://get.eigen-platform.com/docs/de/guide/move-out.md): Exportiere alle Daten der Firma in offenen Formaten, bewahre eine Kopie auf, oder bring alles auf eine andere Plattform.
+- [Eine Datenbank auf die Minute genau wiederherstellen](https://get.eigen-platform.com/docs/de/guide/restore-database.md): Setz nur die Datenbank einer App auf die Minute vor einem Versehen zurück. Die Dateien bleiben.
 - [Den Server wechseln oder ganz aufhören](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md): Zuerst der Plan, dann jeder Schritt vom letzten Export bis zum Nachweis, dass auf den alten Servern nichts von der Plattform übrig ist.
 - [Die Plattform anhalten oder löschen](https://get.eigen-platform.com/docs/de/guide/end-the-cell.md): Halte die ganze Plattform an und behalte ihre Daten für später, leere den Server und behalte die Backups, oder lösche alles endgültig. Und wie sie zurückkommt.
 - [Eine verlorene Plattform wiederherstellen](https://get.eigen-platform.com/docs/de/guide/lost-cell.md): Der Server ist kaputt oder weg: Bring alle Personen, jede App und alle Daten auf einem neuen zurück, mit oder ohne Notfallblatt.
@@ -110,10 +111,13 @@
 
 - [Den Zustand der Plattform verstehen](https://get.eigen-platform.com/docs/de/guide/health.md): Lies die Seite Start von oben nach unten, und erfahre, was die Plattform prüft und wonach die Agenten gesehen haben.
 - [Warnungen per Mail oder Chat bekommen](https://get.eigen-platform.com/docs/de/guide/warnings.md): Leg fest, wer von Problemen erfährt und auf welchem Weg, und lass die Plattform von außen überwachen.
+- [Im Hosting einen Server buchen](https://get.eigen-platform.com/docs/de/guide/machine-booking.md): Buche mit deinem Tarif mehr Platz, oder lass die Plattform bis zu einem Budget selbst buchen.
 - [Einen Server hinzufügen](https://get.eigen-platform.com/docs/de/guide/machines.md): Gib der Plattform mit einem weiteren Server mehr Platz, und sag, wo er steht.
 - [Wartung an einem Server planen](https://get.eigen-platform.com/docs/de/guide/planned-work.md): Sag der Plattform Bescheid, bevor du einen Server aktualisierst oder dein Hoster daran arbeitet, damit sie es nicht für einen Ausfall hält.
+- [Die Updates der Plattform selbst](https://get.eigen-platform.com/docs/de/guide/platform-updates.md): Wie sich die Plattform aktualisiert, wie du das verschiebst oder früher bekommst, und was zu tun ist, wenn es nicht klappt.
 - [Einen Server herausnehmen](https://get.eigen-platform.com/docs/de/guide/remove-machine.md): Nimm einen Server heraus, ohne Daten zu verlieren, oder sag der Plattform, dass einer endgültig weg ist.
 - [Festlegen, wo eine App läuft](https://get.eigen-platform.com/docs/de/guide/placement.md): Halte eine App an einem Ort oder auf Servern, denen du vertraust, verschiebe sie, oder behalte eine zweite Kopie ihrer Daten.
+- [Was nur läuft, solange Platz ist](https://get.eigen-platform.com/docs/de/guide/room-services.md): Prüfung auf Schadsoftware, Spracheingabe und Vorlesen: wann sie laufen, und wie du sie ein- oder ausschaltest.
 - [DNS-Einträge von der Plattform setzen lassen](https://get.eigen-platform.com/docs/de/guide/dns-records.md): Gib der Plattform einmal einen Schlüssel für das DNS deiner Domain, dann setzt und pflegt sie die nötigen Einträge: ihre Adresse, die Domains deiner Apps und ihre Mail.
 - [Sehen, wie voll der Speicher ist](https://get.eigen-platform.com/docs/de/guide/storage.md): Sieh, was Platz braucht, was weg kann, wie lange der Platz reicht, und was die Plattform empfiehlt, wenn es eng wird.
 
@@ -122,6 +126,7 @@
 - [Den Mailversand einrichten](https://get.eigen-platform.com/docs/de/guide/mail.md): Wähle, wie die Plattform Einladungen und Warnungen verschickt, über ihren eigenen Mailserver oder einen anderen, und halte ihre Mails aus dem Spam.
 - [Deine eigene Mail-Domain nutzen](https://get.eigen-platform.com/docs/de/guide/mail-domain.md): Bring die Adressen in deinem Team auf die Domain deiner Firma, etwa anna@example.com, und lass Apps von dort senden.
 - [Postfächer einrichten](https://get.eigen-platform.com/docs/de/guide/mailboxes.md): Gib einer Person ihr eigenes Postfach, teile eine Adresse wie contact@ mit mehreren, verbinde Mailprogramme mit einem Passwort je Gerät, und erfahre, was beim Ausscheiden passiert.
+- [Die Postfächer wiederherstellen](https://get.eigen-platform.com/docs/de/guide/restore-mail.md): Setz alle Postfächer auf eine frühere Nacht zurück, und was dabei verloren geht.
 
 ## KI-Modelle
 

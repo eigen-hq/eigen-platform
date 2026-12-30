@@ -35,7 +35,7 @@ Tip: ask the agents "move our mail to example.com". They tell you which records 
 ## If it does not work
 
 - **Switch to** is disabled: the domain is not proven yet (the DKIM record does not answer, or DNS has not spread: wait and press **Check** again), or mail of someone would land in the wrong mailbox.
-- The switch fails with "add the TXT record ... first": the cell does not see the DKIM record yet.
+- The switch fails because a TXT record is missing: the cell does not see the DKIM record yet.
 - Mail to the domain does not arrive after the switch: MX is not set or still names your old provider, or ports 25, 465 and 993 are closed ([Give people a mailbox](https://get.eigen-platform.com/docs/guide/mailboxes.md)).
 - Mail from the cell lands in spam: SPF, DKIM or DMARC for the new domain is not set; **Delivery** says which. An SPF record from before may lack the cell's address.
 - Mail apps cannot sign in after the switch: they still use the old address as login. Change it to the new one.
@@ -45,7 +45,7 @@ Tip: ask the agents "move our mail to example.com". They tell you which records 
 ## Details
 
 - The domain: a name with a dot, in lowercase, not an address. **Not checked** means DNS gave no answer.
-- DKIM: TXT at `<selector>._domainkey.example.com` with the cell's public key. It proves the domain is yours and is the one record the switch waits for. Until it answers, the console says "Add the DKIM record below first".
+- DKIM: TXT at `<selector>._domainkey.example.com` with the cell's public key. It proves the domain is yours and is the one record the switch waits for. Until it answers, the console asks for it first.
 - SPF: TXT at `example.com`, `v=spf1 ip4:<the server's address> -all`. Many domains have one already: add `ip4:<address>` to it, since a second one breaks both.
 - DMARC: TXT at `_dmarc.example.com`, `v=DMARC1; p=quarantine`.
 - MX: at `example.com`, `10 mail.cell.example.com`. Until it is set the console says mail "goes elsewhere until its MX record names mail.cell.example.com".

@@ -62,7 +62,7 @@ Someone who has an account and was never invited shows in Team's org chart as "n
 - A personal app holds the username: it still owns one, or one is being installed. Remove or cancel it first. Removing a person takes their own apps along; while such a removal runs, the message names that change, and the name is free once it ends.
 - The email is refused: it is the address an app sends mail from, or a shared mailbox several people read.
 - The invite is refused for a locked person: unlock them first ([Help someone who cannot sign in](https://get.eigen-platform.com/docs/guide/account-help.md)).
-- "The invitation did not go out": your mail server refused it, and the message says why, such as a password it no longer takes ([Set up the cell's mail](https://get.eigen-platform.com/docs/guide/mail.md)). Put that right and invite them again; no half-made account is left behind.
+- "The invitation to ... did not go out": your mail server refused it, and the message says why, such as a password it no longer takes ([Set up the cell's mail](https://get.eigen-platform.com/docs/guide/mail.md)). Put that right and invite them again; no half-made account is left behind.
 - The buttons are missing: only admins add and change people. Auditors only read Team.
 
 ## Details

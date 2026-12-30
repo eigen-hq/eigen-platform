@@ -50,7 +50,7 @@ Result: the state shows Copying, then On. The data takes twice the disk, and wri
 ## Details
 
 - On **Where it runs** a filled tile is a machine the app runs on now, a dashed, faded tile one its rules rule out, a lock a trusted machine, and "its data" a machine that holds a copy of its data. A machine without a site stands under "No site named".
-- "A copy of its data is still on machine-3, where it may no longer be: the cell moves it": data follows the app as far as it can, and the cell deletes that copy once a healthy one exists on an allowed machine.
+- "A copy of its data is still on ..., where it may no longer be: the cell moves it": data follows the app as far as it can, and the cell deletes that copy once a healthy one exists on an allowed machine.
 - The cell copies data over the network between the machines, once. The cell prefers machines you joined over the server for apps. A copy of an app made from a backup keeps its original's rules and cannot change them.
 - Before you set a site on an app, make sure a machine there is ready. Before you remove a machine, read its plan ([Remove a machine](https://get.eigen-platform.com/docs/guide/remove-machine.md)): it names the apps that must move.
 - Second copy: only on cells whose storage can do it, and only for apps with data that are not personal. It shows Off, Copying (how many volumes are done), On or Waiting for a machine. With sites, it prefers a machine in another site, so an app survives the loss of a whole site. Placement rules apply to both copies. Dropping it is **Drop the second copy**, confirmed with Yes, and waits for approval too.

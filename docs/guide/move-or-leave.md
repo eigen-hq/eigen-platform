@@ -12,7 +12,7 @@ Before you start: you need an admin role and a backup target (see [Set where bac
 
 1. Open Backups, `https://console.cell.example.com/backups`, and press **Move to a new server**, or **Leave, stop or delete** and there **Leave for good**.
 2. You can switch between moving and leaving at the top.
-3. Read the plan: what goes along, what **People notice**, how long they wait, **What can be lost**, and **What does not move**. Nothing has changed yet.
+3. Read the plan: what goes along, what **People notice**, how long they wait, **What can be lost**, and **What does not move**. Nothing has changed yet. A cell with little data took 37 minutes in our test, from the export to the running new cell; plan an evening or a weekend.
 
 You can also ask in the ask box, for example "we want to move to a new server, what does that mean for us?" The agents read the same plan (`moveOutPlan`).
 

@@ -47,9 +47,9 @@ On their row, **Change** replaces the grant with a new reason, level or time. **
 ## If it does not work
 
 - The identity does not yet keep support to the console (503): the cell is still setting up the sign-in gate after a start. Wait a minute and try again.
-- "<name> is no support account": add them to the group `cell-support`, and check they are in no role group.
+- The account is no support account: add them to the group `cell-support`, and check they are in no role group.
 - "<name> is removed": open them under Team, press **Delete now**, then add them again.
-- "may not let themselves in": another admin must do it.
+- You want to let yourself in: another admin must do it.
 - The reason is refused: say what support should look at.
 
 ## Details

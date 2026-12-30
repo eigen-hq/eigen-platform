@@ -46,7 +46,7 @@ Result: it shows under Apps and in the list, and says "Runs" once it is ready.
 - Databases lists nothing: no company app has a database.
 - A personal app is not in the list: its owner opens its database on the app's page, to their own devices only ([Run an app just for yourself](https://get.eigen-platform.com/docs/guide/personal-apps.md)).
 - "Access denied" (MariaDB), "Authentication requires secure connection" (MySQL) or "SSL required" (PostgreSQL): the tool connected without encryption. Turn on its SSL or encryption, without checking the certificate.
-- "Authentication plugin 'caching_sha2_password' cannot be loaded": the tool's MySQL driver is older than 8.0. Update it.
+- `Authentication plugin 'caching_sha2_password' cannot be loaded`: the tool's MySQL driver is older than 8.0. Update it.
 - The client cannot connect otherwise: check the address and port it was given, that an internet client has "It connects from the internet", and that your provider's firewall passes the port ([Open a port for an app](https://get.eigen-platform.com/docs/guide/ports.md)); on a hosted cell the host lets it through by itself within a few minutes.
 - "Access denied" or "login rejected" for the app's own login or the administrator: the client port takes only client logins. Give a tool access and use its login.
 - The client name is refused for MySQL: it takes at most 24 characters there.

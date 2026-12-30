@@ -54,7 +54,7 @@ An action marked **Security** matters for who can get in, such as a new admin, a
 
 ## If it does not work
 
-- The log is not available (503, "the cell has no platform database"): this cell has no platform database.
+- The log is not available (503): this cell has no platform database.
 - An action record error (503): the database does not answer. Changes are refused until it does, since nothing changes without a record.
 - An action failed with "cut off: the platform restarted while this ran": the cell stopped or updated itself in the middle of it, and nobody knows how far it came. Look at the thing it acted on before you do it again.
 - A row you expect is missing: reads are not recorded. Or check the period and the filter.

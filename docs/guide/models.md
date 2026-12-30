@@ -90,7 +90,7 @@ Tip: you can ask the agents, for example "use Anthropic for the agents". The age
   - "There is no AI at this address": compare the address you typed with the one the provider names. For most it ends in `/v1`.
 - "The AI provider ... refuses the cell" on Start and in a mail: a provider that worked no longer takes the key, has no credit left for you, or no longer has the model. The text says which, and AI leads to what helps: a new key, credit in your account there, or another model. The agents' work waits, or the next provider in the order answers; it goes on by itself once this is solved.
 - A provider cannot be changed or removed, and the message names agents: they run on one of its models. Give them another model first.
-- "the model providers changed meanwhile": someone else saved at the same time. Open the provider again, give the key again and save.
+- The providers changed meanwhile: someone else saved at the same time. Open the provider again, give the key again and save.
 - A task fails at once after a provider was removed: it ran on a model of that provider. Ask again with another model.
 
 ## Details

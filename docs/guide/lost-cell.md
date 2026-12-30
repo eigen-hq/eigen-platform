@@ -4,7 +4,7 @@
 
 The server is dead or gone: bring everyone, every app and all data back on a new one, with the emergency sheet or without it.
 
-When the whole cell is lost, your emergency sheet restores it on a new machine ([How backups keep your data safe](https://get.eigen-platform.com/docs/guide/how-backups.md)). It takes about an hour and no IT knowledge.
+When the whole cell is lost, your emergency sheet restores it on a new machine ([How backups keep your data safe](https://get.eigen-platform.com/docs/guide/how-backups.md)). It takes about an hour and no IT knowledge; with little data our tests took 9 to 24 minutes.
 
 ## With the emergency sheet
 

@@ -47,7 +47,7 @@ Was sich damit nicht zurücknehmen lässt, steht dort schon vor dem Klick, etwa 
 ## Wenn es nicht klappt
 
 - Ein Schritt scheitert: Dort hält der Plan an. Die Schritte davor bleiben, der Rest lief nicht, und **Rückgängig** nimmt die gelaufenen zurück. Der Agent sagt, welcher Schritt warum gescheitert ist, und schlägt einen Plan für den Rest vor.
-- „Ben Krause hat sich inzwischen angemeldet“, „Büro wird inzwischen benutzt“ oder „wurde inzwischen erneut geändert“, wenn du auf **Rückgängig** klickst: Inzwischen arbeitet jemand damit, deshalb ändert die Plattform nichts. Die Meldung sagt, was im Weg ist und was du stattdessen tun kannst.
+- „... hat sich inzwischen angemeldet“, „... wird inzwischen benutzt“ oder „wurde inzwischen erneut geändert“, wenn du auf **Rückgängig** klickst: Inzwischen arbeitet jemand damit, deshalb ändert die Plattform nichts. Die Meldung sagt, was im Weg ist und was du stattdessen tun kannst.
 - **Rückgängig** fehlt: Nur Admins haben es, und hier nur für das, was mit Personen, Gruppen und dem Zugriff auf Apps getan wurde. Eine Änderung einer App hat ihr eigenes ([Entscheiden, was auf dich wartet](https://get.eigen-platform.com/docs/de/guide/changes.md)).
 
 ## Details

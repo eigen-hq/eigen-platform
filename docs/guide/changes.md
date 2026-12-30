@@ -66,7 +66,7 @@ Result: a new change puts back what the first one replaced, with a backup first 
 - **Waiting** for long: nobody with the right has decided. A change that waits does not expire. Approve it, or ask an admin.
 - **Rolled back**: the health check or a check failed, and the platform put the previous settings back. The data stays as it is; the change names the backup taken before, and a person decides whether to restore it ([Restore data from a backup](https://get.eigen-platform.com/docs/guide/restore.md)).
 - Failed: the change did not run to its end; its page says why. A failed install leaves the app so an agent can diagnose it.
-- "Nextcloud changed since you looked at this change": the app moved on since you opened the change. Read the new plan, then decide.
+- "... changed since you looked at this change": the app moved on since you opened the change. Read the new plan, then decide.
 - "undo the later changes first, newest first": the app changed after that update. Undo the later ones first. The same holds for a restore: another update or restore of the app after it is undone first. More room the app got since is in nobody's way: it stays, and the rest goes back.
 - "The backup from before restore ... is gone": the backup a restore took first is no longer kept, so the state before cannot come back. Restore another backup ([Restore data from a backup](https://get.eigen-platform.com/docs/guide/restore.md)).
 - "Only an admin decides on this change as you edited it": as a manager, your edit opens the app to more people, a port, the platform or people's mail. Approve it as proposed, or ask an admin.

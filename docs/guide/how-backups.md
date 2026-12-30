@@ -10,11 +10,20 @@ A backup is a copy of an app's data at one moment, kept outside the cell. If an 
 
 - Every company app that keeps data: its files, its database and the files in its own bucket, together in one backup.
 - The app's keys, in the same backup: the passwords and secrets the cell made for the app and the values people entered for it. An app can lock its data with such a key, so without it a copy would be of no use on a new cell.
-- Not copied: personal apps ([Run an app just for yourself](https://get.eigen-platform.com/docs/guide/personal-apps.md)), copies of apps made for a look into a backup, apps without data, and apps being removed. Backups never lists them as missing.
 - The mailboxes of the cell's own mail server get a nightly copy of their own, shown on the same page.
 - The accounts: everyone who signs in, with their password, second factor, groups and role. They are copied all the time, every change within minutes, beside one full copy a day.
 - The cell's own records: the conversations with the agents, their notes, the audit log, the knowledge people share and what the models cost. They are copied the same way.
 - What you set: the model providers and mail server with their logins, the warning channels, what each agent may do, connected tools and agents, people's own keys for apps, budgets, places, the update window and the rules of the cell. A new copy is made within minutes of a change.
+
+## What is not in a backup
+
+- Personal apps and their data ([Run an app just for yourself](https://get.eigen-platform.com/docs/guide/personal-apps.md)), people's own assistants too.
+- Copies of apps made for a look into a backup, apps without data, and apps being removed.
+- What lies only on the computers and phones of your people.
+- What a new installation makes again: machines, addresses, certificates and the setup of the cell's own mail server. The mail itself is in the backup.
+- What came after the last backup.
+
+Backups lists none of these as missing.
 
 ## When
 
