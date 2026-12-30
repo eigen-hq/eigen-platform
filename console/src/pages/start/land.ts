@@ -34,7 +34,7 @@ export function build({ land: l, tints, also, full }: Scene, c: Look): Set {
     fills.push(o.fill);
     parts.push({ key: a.key, body: o.body, up: o.up, also: also[a.key] });
   }
-  if (l.wall) {
+  {
     // Glass from end to end, light along its top: nobody gets past it.
     const { w, x, z } = l.wall, d = 10 * k, h = WALL * k, g = new T.Group(), shape = (less: number) => plate(-w / 2 + less, -d / 2 + less, w - 2 * less, d - 2 * less, d / 2 - less);
     const foot = solid(shape(0), 4, 1, body), pane = new T.ExtrudeGeometry(shape(1), { depth: h - 7, bevelEnabled: false, curveSegments: 14 }).rotateX(-Math.PI / 2);

@@ -41,7 +41,7 @@ export function nightsAt({ apps, tiers, places: held, free = false, wide, talles
   box(0, z, a, b, pile + APP);
   for (let i = 0; i < places; i++) box(px(i), pz, PLATE, PLATE, FOOT + tiers * 5);
   const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]), left = Math.min(...xs), right = Math.max(Math.max(...xs), spotOf(a / 2, 0, b / 2, 0)[0] + DAY, places ? spotOf(px(places - 1) + PLATE / 2, 0, pz + PLATE / 2, 0)[0] + (free ? FREE : SPOT) : 0), top = Math.min(...ys), bottom = Math.max(...ys);
-  const k = Math.min((wide - 24) / (right - left), (tallest - NAME - 24) / (bottom - top), 1.6), shift = -(left + right) / 2;
+  const k = Math.min((wide - 24) / (right - left), (tallest - NAME - 24) / (bottom - top), 2), shift = -(left + right) / 2;
   const at = (x: number, z: number) => ({ x: (x + shift * c) * k, z: (z + shift * s) * k });
   return {
     k, a: a * k, b: b * k, ...at(0, z), thick: THICK * k, step: STEP * k, tile: T * k,

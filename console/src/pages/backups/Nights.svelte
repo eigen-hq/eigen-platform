@@ -40,7 +40,7 @@
   const from = $derived(Math.max(0, pick - DEEP + 1));
   const lying = $derived(nights.slice(from, pick + 1));
   const apps = $derived([...kept, ...out, ...soon]);
-  const l = $derived(wide ? nightsAt({ apps: apps.length, tiers: lying.length, places: places.length, free: !!onadd, wide }) : undefined);
+  const l = $derived(wide ? nightsAt({ apps: apps.length, tiers: lying.length, places: places.length, free: !!onadd, wide, tallest: Math.min(720, Math.max(520, wide * 0.42)) }) : undefined);
   // What a place holds: every night that was over when its last good copy began.
   const last = $derived(nights.slice(-DEEP));
   const held = (p: Spot): How[] => last.map((n) => (p.until !== undefined && n.at > p.until ? "miss" : how(n.state)));
@@ -61,8 +61,9 @@
   {#if l && scene}
     <Strands {strands} width={wide} />
     <Diorama label="{plural(kept.length, 'app')} in this copy: {kept.map((a) => a.title).join(', ')}{out.length ? `. Not in it: ${out.map((a) => a.title).join(', ')}` : ''}" high={l.high - NAME} data={scene} kind="copies" {tops} firm lift={8} bind:hot onpick={(k) => kept.some((a) => a.name === k) && onapp?.(k)} />
+    <!-- A short way for the pointer; the arrows above are for everyone. -->
     {#each lying as n, i (n.at)}
-      <button type="button" class="day" class:now={from + i === pick} class:warn={n.state === "part" || n.state === "miss"} style={px(on(l, l.x + l.a / 2, i * l.step + l.thick / 2, l.z + l.b / 2))} onclick={() => (pick = from + i)}>{day(n.at)}</button>
+      <span role="presentation" class="day" class:now={from + i === pick} class:warn={n.state === "part" || n.state === "miss"} style={px(on(l, l.x + l.a / 2, i * l.step + l.thick / 2, l.z + l.b / 2))} onclick={() => (pick = from + i)}>{day(n.at)}</span>
     {/each}
     {#each places as p, i (p.key)}
       {@const at = l.places[i]!}
