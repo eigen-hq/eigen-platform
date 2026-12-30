@@ -54,6 +54,9 @@ test("the head says the worst first: disconnected, down, repairing, coming, then
   const fixing = appsHead([app("wiki"), down], [{ app: "vault", phase: "Running" } as never], t);
   assert.equal(fixing.title, "vault does not start.");
   assert.equal(fixing.acting, true);
+  // It runs and still says that it needs somebody: the head says it too.
+  const hung = appsHead([app("wiki"), app("office", "NeedsAttention", true)], [], t);
+  assert.deepEqual([hung.title, hung.sub, hung.dot], ["office needs a look.", "A change did not go through; it still runs.", "warn"]);
   assert.equal(appsHead([app("wiki"), app("crm", "Installing", false)], [], t).title, "crm is on the way.");
   assert.equal(appsHead([app("wiki"), app("files")], [], t).title, "All your apps are running.");
   assert.equal(appsHead([app("wiki"), app("files", "Ready", false)], [], t).title, "files does not answer.");
