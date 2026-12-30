@@ -39,6 +39,14 @@ const GatewayClient = "cell-mcp"
 // ConsoleClient is the console's login client; an invite link ends there.
 const ConsoleClient = "cell-console"
 
+// CommandClient is the login client of the command people use in a terminal
+// (E-1891).
+const CommandClient = "cell-cli"
+
+// PlatformClients are the clients of the platform's own pages and programs,
+// where people sign in as themselves.
+var PlatformClients = []string{ConsoleClient, StartClient, CommandClient}
+
 // StartClient is the login client of the start page (E-981).
 const StartClient = "cell-start"
 

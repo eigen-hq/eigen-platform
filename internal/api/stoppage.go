@@ -14,6 +14,8 @@ type stopped struct {
 	Title string
 	Why   string
 	Text  []string
+	// Code is something to copy (showCode).
+	Code string
 	// Language is the page's, "" for English.
 	Language string
 }
@@ -32,11 +34,13 @@ body{margin:0;min-height:100vh;display:grid;align-content:center;background:radi
 main{width:min(35rem,100vw - 3rem);margin-left:clamp(1.5rem,7.5vw,8rem);padding:3rem 0}
 svg{display:block;width:7.5rem;height:7.5rem;margin:0 0 1.75rem -0.5rem}
 h1{margin:0 0 1.25rem;font-size:clamp(2.25rem,4.4vw,3.75rem);line-height:1.05;letter-spacing:-.035em;text-wrap:balance}
+code{display:block;margin:0 0 1.25rem;padding:1rem 1.125rem;border-radius:.75rem;background:color-mix(in srgb,var(--ink) 8%,transparent);font:500 1rem/1.6 ui-monospace,monospace;overflow-wrap:anywhere;user-select:all}
 p{margin:0 0 0.875rem;color:var(--mute);overflow-wrap:anywhere}.why{color:var(--ink);font-weight:500}
 </style></head><body><main>
 <svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="140" y2="0"><stop stop-color="#4fb0e8"/><stop offset=".45" stop-color="#b68be8"/><stop offset=".75" stop-color="#ee7f9c"/><stop offset="1" stop-color="#f0a03c"/></linearGradient></defs><g fill="url(#g)" transform="rotate(-9 80 80)"><rect x="37" y="40" width="26" height="45" rx="13"/><rect x="93" y="40" width="26" height="45" rx="13"/><path d="M44 140 78 131 112 139" fill="none" stroke="url(#g)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
 <h1>{{.Title}}</h1>
 {{with .Why}}<p class="why">{{.}}</p>{{end}}
+{{with .Code}}<code tabindex="0">{{.}}</code>{{end}}
 {{range .Text}}<p>{{.}}</p>{{end}}
 </main></body></html>
 `))
@@ -52,7 +56,7 @@ func (p stopped) answer(w http.ResponseWriter, r *http.Request, status int) erro
 		if p.Why != "" && !say.Knows(l, p.Why) {
 			text, why = append(text, say.In(l, "For technicians:")+" "+p.Why), ""
 		}
-		p = stopped{Title: say.In(l, p.Title), Why: why, Text: text, Language: l}
+		p = stopped{Title: say.In(l, p.Title), Why: why, Text: text, Code: p.Code, Language: l}
 	}
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")

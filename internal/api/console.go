@@ -71,12 +71,19 @@ type StartPage struct {
 // it says so instead: a browser sent there now would end on an empty page
 // (E-1056).
 func (s *Server) getLogin(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	of := r.URL.Query().Get("client")
+	if of != "" && of != "cli" {
+		return errorf(http.StatusBadRequest, "This kind of program has no sign-in here | Only the command for the terminal names one. | Leave client out, or set it to cli. | raw: client is cli, or left out")
+	}
 	if s.Login == nil {
 		return errorf(http.StatusNotFound, "This cell has no sign-in yet | It was set up without one. | Whoever runs it finds the steps in the installation guide.")
 	}
 	l, err := s.loginFor(r, awayPatience)
 	if err != nil {
 		return signInAway(err)
+	}
+	if of == "cli" {
+		l.ClientID, l.RedirectURI = keycloak.CommandClient, "https://"+s.APIHost+CommandCodePath
 	}
 	writeJSON(w, http.StatusOK, l)
 	return nil

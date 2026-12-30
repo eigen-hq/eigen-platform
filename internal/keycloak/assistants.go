@@ -225,6 +225,30 @@ func (c *Client) EnsureAssistantSignIn(ctx context.Context) error {
 	return nil
 }
 
+// EnsureCommand makes the login client of the command in the terminal: public,
+// code with PKCE (RFC 8252). The code goes back to the person's own computer,
+// whichever port is free there, or to codePage, which shows it to who works
+// on a computer without a browser. It asks for the password each time, as an
+// assistant's does: a program on their computer could otherwise get a sign-in
+// of theirs from an open browser without them noticing. So it comes after
+// EnsureAssistantSignIn, and until then there is none.
+func (c *Client) EnsureCommand(ctx context.Context, codePage, signOuts string) error {
+	flow, err := c.flowID(ctx, assistantFlow)
+	if err != nil {
+		return err
+	}
+	if flow == "" {
+		return fmt.Errorf("sign-in flow %q: %w", assistantFlow, ErrNotFound)
+	}
+	return c.ensureClient(ctx, map[string]any{
+		"clientId": CommandClient, "name": "Terminal", "publicClient": true, "standardFlowEnabled": true, "directAccessGrantsEnabled": false,
+		"implicitFlowEnabled": false, "serviceAccountsEnabled": false, "fullScopeAllowed": false, "frontchannelLogout": false,
+		"redirectUris": []string{"http://127.0.0.1/", codePage}, "webOrigins": []string{},
+		"attributes":                         map[string]string{"pkce.code.challenge.method": "S256", "backchannel.logout.url": signOuts, "backchannel.logout.session.required": "true"},
+		"authenticationFlowBindingOverrides": map[string]string{"browser": flow},
+	}, groupsMapper, audienceMapper("platform audience", PlatformClient))
+}
+
 // ensureScope returns the id of the client scope name, which has attrs. One
 // that has them already stays untouched, as ensureMappers has it.
 func (c *Client) ensureScope(ctx context.Context, name string, attrs map[string]string) (string, error) {
