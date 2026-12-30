@@ -81,13 +81,15 @@ test("why a restore test could not run ends with one full stop", async ({ page }
 });
 
 test("the installs count the apps there are and call them by their title", async ({ page }) => {
-  const gone = made.deploys.find((d) => d.name === "outline-r5t1")!, moving = made.deploys.find((d) => d.name === "survey-n5c2")!;
+  const polls = made.deploys.find((d) => d.name === "polls-h2v7")!, gone = made.deploys.find((d) => d.name === "outline-r5t1")!, moving = made.deploys.find((d) => d.name === "survey-n5c2")!;
   await answers(page, {
-    "GET /v0/deploys": [{ ...moving, manifest: { title: "Survey Trial" } }, made.deploys.find((d) => d.name === "polls-h2v7")!, gone],
-    "GET /v0/apps": made.apps.filter((a) => a.name !== "outline"),
+    "GET /v0/deploys": [{ ...moving, manifest: { title: "Survey Trial" } }, polls, gone],
+    "GET /v0/apps": made.apps.map((a) => (a.name === "outline" ? { ...a, uid: "installed-anew" } : a)),
   });
   await page.goto("/deploys");
-  await expect(page.getByText("1 app runs")).toBeVisible();
+  const arrived = page.locator("section", { has: page.getByRole("heading", { name: "Arrived" }) });
+  await expect(arrived).toContainText("1 app");
+  await expect(arrived.locator(`a[href="/deploys/${polls.name}"]`)).toBeVisible();
   await expect(page.getByRole("button", { name: /Survey Trial/ })).toBeVisible();
   await expect(page.locator(`a[href="/deploys/${gone.name}"]`)).toHaveCount(0);
 });

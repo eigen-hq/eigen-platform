@@ -35,13 +35,13 @@
 
   let { onnavigate }: { onnavigate: (href: string) => void } = $props();
   let all = $state<Deploy[] | null>(null);
-  /** The apps there are: one that was removed since does not run any more. */
+  /** The apps there are, by their uid: one removed since is not here any more, also when a new one took its name. */
   let here = $state.raw(new Set<string>());
   let failed = $state<unknown>(null);
   async function load(from = api) {
     try {
       const [deploys, apps] = await Promise.all([from.GET("/v0/deploys"), from.GET("/v0/apps")]);
-      here = new Set(must(apps).map((a) => a.name));
+      here = new Set(must(apps).map((a) => a.uid));
       all = must(deploys);
       failed = null;
     } catch (e) {
@@ -71,7 +71,7 @@
   const high = $derived(place ? Math.ceil(seen(place.a, place.b, PLATE + place.crates[0]!.h * 0.8).h) + 44 : 0);
   const need = $derived(moving.filter(waits).toSorted((a, b) => Number(!!b.malware?.open) - Number(!!a.malware?.open) || b.createdAt.localeCompare(a.createdAt)));
   const broke = $derived((all ?? []).filter((d, i) => d.stage === "Failed" && !(all ?? []).slice(0, i).some((x) => nameOf(x) === nameOf(d))));
-  const there = $derived((all ?? []).filter((d, i) => d.stage === "Ready" && here.has(nameOf(d)) && (all ?? []).findIndex((x) => x.stage === "Ready" && nameOf(x) === nameOf(d)) === i));
+  const there = $derived((all ?? []).filter((d, i) => d.stage === "Ready" && here.has(d.appUID ?? "") && (all ?? []).findIndex((x) => x.stage === "Ready" && x.appUID === d.appUID) === i));
   let more = $state(false);
 
   const DAY = 864e5;
@@ -151,7 +151,7 @@
       <section class="dsec wide calm"><Fence><Mascot mood="happy" size={64} ring /><b>Shall I set something up?</b><a class="b p" href="/catalog">New app</a></Fence></section>
     {/if}
     {#if there.length}
-      <Section icon="check" title="Arrived" statement={plural(there.length, "app runs", "apps run")} wide>
+      <Section icon="check" title="Arrived" statement={plural(there.length, "app")} wide>
         <div class="ok">
           {#each there.slice(0, 12) as d (d.name)}
             <a href={itemPath("/deploys", d.name)}><AppIcon title={called(d)} mark={logoOf(d)} size={52} /><b>{called(d)}</b><small>{ago(d.history.at(-1)?.at ?? d.createdAt)}</small></a>
