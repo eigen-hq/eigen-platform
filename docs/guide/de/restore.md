@@ -1,12 +1,25 @@
 ---
 title: "Daten aus einem Backup wiederherstellen"
-summary: "Setz die Daten einer App auf ein früheres Backup zurück, hol eine Datei oder einen Ordner wieder, eine Datenbank auf die Minute genau oder die Postfächer, oder sieh zuerst in ein Backup hinein."
-english: 490da488bb53
+summary: "Setz die Daten einer App auf ein früheres Backup zurück, hol eine Datei oder einen Ordner wieder, oder sieh zuerst in ein Backup hinein."
+english: 63f3f1e38c08
 ---
 
 Sind die Daten einer App durch ein Versehen oder ein fehlerhaftes Update weg oder beschädigt, setz die App auf ein Backup von davor zurück. Wie Backups funktionieren, steht in Anleitung: Wie Backups deine Daten schützen.
 
 Bevor du anfängst: Du brauchst die Rolle Admin.
+
+## Was ist passiert?
+
+- Eine Datei oder ein Ordner ist weg oder überschrieben: Hol nur das zurück. Die App läuft weiter.
+- Ein einzelner Eintrag fehlt, etwa eine Notiz, ein Kontakt oder eine Bestellung: Öffne eine Kopie des Backups und hol ihn von dort.
+- Die ganze App zeigt falsche Daten: Setz die App auf einen Zeitpunkt davor zurück.
+- In der Datenbank ging etwas schief, und du kennst die Minute: Anleitung: Eine Datenbank auf die Minute genau wiederherstellen.
+- Mails sind weg: Anleitung: Die Postfächer wiederherstellen.
+- Der Server ist weg: Anleitung: Eine verlorene Plattform wiederherstellen.
+
+Du bist unsicher? Öffne zuerst eine Kopie. Das ändert nichts.
+
+Eine App oder Datenbank wiederherzustellen, lässt sich rückgängig machen: Die Plattform sichert vorher den heutigen Stand.
 
 ## Die Daten einer App wiederherstellen
 
@@ -19,21 +32,6 @@ Ergebnis: Die Seite sagt, dass die App wieder da ist, mit **Rückgängig** daneb
 
 Tipp: Oder bitte die Agenten, etwa „Stell das Wiki von gestern wieder her“. Deine Bitte gilt als Ja: Es startet sofort, mit einem Backup davor, und Rückgängig holt den heutigen Stand zurück. Schlägt der Agent es selbst vor, wartet es unter Änderungen, `https://console.{{domain}}/changes`.
 
-## Eine Datenbank auf die Minute genau wiederherstellen
-
-Traf ein Versehen die PostgreSQL-Datenbank einer App zu einer bekannten Zeit, etwa um 14:05 gelöschte Bestellungen, stell nur ihre Datenbank auf die Minute davor wieder her. Die Dateien der App bleiben, wie sie sind.
-
-1. Öffne Datenbanken, `https://console.{{domain}}/databases`, und wähle unter **Wiederherstellen** die Datenbank der App, oder klicke im Bild darauf.
-2. Zieh unter **Zeitpunkt** die Leiste auf die Minute vor dem Versehen, oder klicke auf einen Moment wie **Vor einer Stunde**. **Ein Tag**, **Eine Woche** und **Alles** legen fest, wie weit die Leiste zurückreicht, unter **Genaue Minute** tippst du sie ein. Eine Minute, die die Datenbank nicht erreicht, wird abgelehnt, und die Seite sagt, was sie erreicht.
-3. Klicke auf **Wiederherstellen**, lies, was es bedeutet, und klicke noch einmal auf **Wiederherstellen**. Das ist deine Genehmigung, es startet also sofort.
-4. Warte. Die Plattform macht ein Backup, hält die App an, baut ihre Datenbank aus dem Basis-Backup neu auf, spielt jede Änderung bis zu dieser Minute ein und startet die App.
-
-Ergebnis: Die Datenbank ist so, wie sie am Anfang dieser Minute war. Was danach hineingeschrieben wurde, ist in der App nicht mehr enthalten. Das Backup von davor hat es, und die Änderung rückgängig zu machen, holt es zurück.
-
-Tipp: Oder bitte Ops im Fragefeld, etwa „Jemand hat um 14:05 die Bestellungen im Shop gelöscht, setz die Datenbank auf 14:04 zurück“. Ops prüft, ob die Datenbank diese Minute erreicht, und stellt sie wieder her, weil du darum gebeten hast. Die Änderung nennt die Minute und das Basis-Backup, von dem sie ausgeht.
-
-Hinweis: Eine Datenbank reicht bis zum ältesten Basis-Backup in ihrem Archiv zurück, und das bleibt so lange wie ihre Backups. Jede Wiederherstellung beginnt ein neues Archiv, dessen erstes Basis-Backup mit dem nächsten Backup der App kommt: Bis dahin sind die Minuten nach der Wiederherstellung nicht erreichbar, die davor schon. Dasselbe gilt, wenn das Ziel länger nicht geantwortet hat und die Datenbank keine Änderungen mehr dafür sammelte (Anleitung: Wie Backups deine Daten schützen). MariaDB und MySQL lassen sich nur als ganzes Backup wiederherstellen.
-
 ## Eine Datei oder einen Ordner wiederherstellen
 
 Hat jemand eine Datei gelöscht oder überschrieben oder einen ganzen Ordner gelöscht, hol den Stand einer Nacht zurück. Was da ist, wird nicht überschrieben, und die App läuft weiter.
@@ -45,7 +43,7 @@ Hat jemand eine Datei gelöscht oder überschrieben oder einen ganzen Ordner gel
 
 Ergebnis: Eine gelöschte Datei kommt dorthin zurück, wo sie war. Eine, die es noch gibt, bleibt unberührt, und die alte Fassung liegt daneben, mit dem Tag des Backups im Namen, etwa `Logo (2026-12-12).png`. Die Seite nennt den Namen. Ein Ordner kommt mit jeder daraus gelöschten Datei an seinen Platz zurück. Dateien, die noch da sind, bleiben, wie sie sind, auch von jemandem geänderte.
 
-Tipp: Eine Notiz, eine Karte, eine Bestellung oder ein Kontakt ist meist keine Datei: Die App speichert sie in ihrer Datenbank. Sagt die Seite, dass sich keine Datei geändert hat, klicke dort auf **Kopie öffnen** und hol den Eintrag aus der Kopie, oder stell die Datenbank auf die Minute genau wieder her.
+Tipp: Eine Notiz, eine Karte, eine Bestellung oder ein Kontakt ist meist keine Datei: Die App speichert sie in ihrer Datenbank. Sagt die Seite, dass sich keine Datei geändert hat, klicke dort auf **Kopie öffnen** und hol den Eintrag aus der Kopie, oder siehe Anleitung: Eine Datenbank auf die Minute genau wiederherstellen.
 
 Hinweis: Die Liste zeigt, was sich bis zum neuesten Backup der App geändert hat. Verschwand die Datei danach, steht sie noch nicht da, und die Seite sagt, bis wann sie nachgesehen hat: Klicke unter der Liste auf **Jetzt sichern**, eine Minute später vergleicht die Seite von selbst noch einmal. Seither hinzugekommene Dateien fehlen in der Liste: Es gab sie damals nicht.
 
@@ -63,25 +61,18 @@ Tipp: Diese Liste sehen nur Admins, weil die Namen von Dateien Inhalte der Apps 
 4. Exportiere, was du brauchst, und importiere es im Original, oder stell mit **Wiederherstellen** das ganze Backup wieder her.
 5. Entferne die Kopie auf ihrer Seite, oder auf der Seite Speicher unter **Aufräumen**. Das löscht nur die Kopie.
 
-## Die Postfächer wiederherstellen
+## Prüfen, ob alles da ist
 
-Nur auf einer Plattform mit eigenem Mailserver. Alle Postfächer gehen zusammen auf eine nächtliche Kopie zurück, nie eines allein.
+- Die App öffnet sich, auch für eine zweite Person.
+- Was gefehlt hat, ist da. Nenne Beispiele, die jemand aus dem Team kennt.
+- Was seit dem Backup dazukam, fehlt jetzt in der App. Braucht es jemand, öffne das Backup von davor als Kopie und hol es heraus.
+- Unter Backups steht für die App bald wieder ein neues. Eilt es, klicke auf **Jetzt sichern**.
 
-1. Öffne Backups, `https://console.{{domain}}/backups`, klicke unter **Kopien** auf **Alle Backups und Einstellungen** und unter **Postfächer** auf **Kopie wiederherstellen**.
-2. Wähle eine Kopie nach ihrem Datum, lies den Hinweis und klicke auf **Diese Kopie wiederherstellen**. Damit ist es sofort genehmigt.
-
-Achtung: Mails, die nach der Kopie ankamen, sind verloren, und danach erstellte Passwörter für Mailprogramme gelten nicht mehr. Mach es zu einer ruhigen Zeit.
+Wie lange es dauert, hängt an der Menge der Daten. In unseren Tests waren drei kleine Apps nach 2 Minuten zurück.
 
 ## Wenn ein Server weg ist
 
 Erklärt ein Admin einen Server für endgültig verloren (Anleitung: Einen Server herausnehmen), stellt die Plattform jede App, deren Daten nur dort lagen, aus ihrem neuesten fertigen Backup wieder her, von selbst und ohne neue Genehmigung, als Änderung mit dem Namen `moved-<app>-<time>`. Daten ohne Backup beginnen leer.
-
-## Das Richtige wählen
-
-- Du weißt nicht genau, was du brauchst: Nimm zuerst **Kopie öffnen**. Das kostet etwas Speicherplatz und Arbeitsspeicher, solange die Kopie da ist, und riskiert nichts.
-- Nur die Datenbank ist betroffen, und du kennst die Minute: Stell die Datenbank auf die Minute davor wieder her. Rückgängig machst du es wie jede Wiederherstellung.
-- Du kennst den letzten guten Zeitpunkt: Klicke bei diesem Backup auf **Wiederherstellen**. War es das falsche, öffne die Wiederherstellung unter Änderungen und klicke auf **Änderung rückgängig machen**: Das holt den Stand von kurz davor zurück (Anleitung: Entscheiden, was auf dich wartet).
-- Die Plattform ist verloren: Nimm dein Notfallblatt und folge ihm (Anleitung: Eine verlorene Plattform wiederherstellen).
 
 ## Wenn es nicht klappt
 
@@ -90,8 +81,6 @@ Erklärt ein Admin einen Server für endgültig verloren (Anleitung: Einen Serve
 - Es scheiterte beim Ersetzen der Daten: Die Plattform hat das Backup von davor wieder eingespielt, die App ist also wie zuvor. Die Änderung nennt den Schritt und die Ursache, oft das Ziel oder der Speicherplatz. Behebe sie und versuche es noch einmal.
 - Die Daten sind zurück, aber die App startete nicht: Die Plattform konnte sie nicht innerhalb von 15 Minuten vorbereiten (oder der eigenen Frist der App plus 10 Minuten) und sagt, warum, etwa eine Anmeldung, die sich nicht einrichten ließ. Behebe die Ursache, dann startet die App von selbst.
 - Die App bleibt danach angehalten: Auch das Backup von davor ließ sich nicht einspielen, oft weil das Ziel mittendrin ausfiel. Die Plattform sieht jede Stunde nach dem Ziel und spielt es von selbst wieder ein, sobald es antwortet, bis zu 3-mal. Du musst nicht darauf warten: Lies beide Ursachen unter Änderungen und stell ein anderes Backup wieder her, dann lässt die Plattform jenes ruhen.
-- Eine Minute wird für eine Datenbank abgelehnt: Sie liegt außerhalb dessen, was sie erreicht, und die Antwort nennt den Bereich. Wähle eine Minute darin, oder stell ein ganzes Backup wieder her. Sichere die App direkt nach einer Wiederherstellung einmal, damit die Minuten ab dann erreichbar sind.
-- Auch eine Minute, nach der die Datenbank nichts mehr geschrieben hat, geht: Sie kommt so zurück, wie sie damals war. Scheitert es doch am Schritt mit der Datenbank, gibt die Plattform nach 3 Versuchen auf, innerhalb von Minuten, und spielt wie immer das Backup von davor ein: Wähle eine frühere Minute oder ein ganzes Backup.
 - Die Wiederherstellung wartet: Ein Backup, eine Änderung oder eine andere Wiederherstellung derselben App läuft. Sie laufen nacheinander.
 - Die App ist kaputt und lässt sich nicht mehr sichern: Wiederherstellen kannst du sie trotzdem. Die Plattform versucht das Backup davor ein paar Minuten lang und macht dann ohne weiter. Die Änderung zeigt, dass es keines gibt, diese eine Wiederherstellung lässt sich also nicht rückgängig machen. Alle anderen Backups bleiben.
 - „Die Datenbank aus diesem Backup lässt sich hier nicht öffnen“: Es stammt von einer Plattform mit einer neueren Datenbankversion. Die App ist unberührt. Aktualisiere die Plattform und stell das Backup dann wieder her.
@@ -102,8 +91,6 @@ Erklärt ein Admin einen Server für endgültig verloren (Anleitung: Einen Serve
 - Ein Admin startet eine Wiederherstellung, bittet einen Agenten darum oder genehmigt eine vorgeschlagene. Ein Manager genehmigt sie für eine App, die nur für die eigenen Abteilungen offen ist. Sie gilt immer als Änderung mit hohem Risiko.
 - Der Reihe nach: das Backup im Ziel finden, den jetzigen Stand sichern, die App anhalten, ihre Schlüssel zurücksetzen, wo sie abweichen, dann die Dateien, die Dateien aus ihrem eigenen Bucket, falls im Backup enthalten, und die Datenbank von damals (nach 6 Stunden gibt die Plattform auf). Dann startet die App, ihre Schritte nach einem Backup laufen, und ihr Zugang zur Anmeldung wird neu geschrieben, weil die Daten aus einer anderen Zeit stammen können. Die Änderung zeigt die Schritte: Jetzigen Stand sichern, Backup wiederherstellen, Prüfung der Gesundheit und Fertig.
 - Die Schlüssel in einem Backup sind die Geheimnisse und Passwörter, die die Plattform für die App erstellt hat, und die Werte, die jemand für sie eingegeben hat. Auf der Plattform, die das Backup gemacht hat, bleibt ein seither eingegebener Wert, auf einer neuen und in einer Kopie gelten die aus dem Backup. Bei einem ohne sie steht auf der Seite Backups „ohne Schlüssel“: Es lässt sich nicht als Kopie öffnen und nur auf der Plattform wiederherstellen, die es gemacht hat. Anderswo sagt die Wiederherstellung das und lässt die App unberührt.
-- Auf die Minute genau laufen dieselben Schritte, nur mit der Datenbank: Die Plattform beginnt mit dem neuesten Basis-Backup vor dieser Minute und spielt das Archiv bis dahin ein. Agenten und Skripte nutzen `restoreDatabase` mit der Minute, `listDatabases` nennt je Datenbank, was sie erreicht.
 - Agenten und Skripte nutzen `restoreApp`, das das Backup nennt oder das neueste fertige nimmt. Für persönliche Apps und Kopien wird es abgelehnt. Findet ein Agent eine App nach einer gescheiterten Wiederherstellung angehalten, nennt er dir die Ursache und versucht es nicht selbst noch einmal. Die Plattform tut es, sobald das Ziel antwortet.
 - Eine Kopie trägt „(copy)“ im Titel, behält die Anmeldung des Originals, dieselben Personen können sie also öffnen, und bekommt Geheimnisse, Passwörter und eingegebene Werte aus dem Backup, weil die Daten sie brauchen können. Das Original kann sie nicht ändern. Sie hat kein Internet und keine Mail, damit keine kopierte Mail und kein Webhook jemanden erreicht, und verzichtet auf weitere Adressen, Ports, MCP-Tools, die zweite Kopie und den öffentlichen Bucket des Originals. Je App gibt es höchstens eine. Ein Agent, der am Original arbeitet, darf sie aktualisieren, neu starten oder entfernen, um eine Änderung dort zuerst auszuprobieren. Der wöchentliche Wiederherstellungstest nutzt verborgene Kopien und rührt deine nie an.
-- Während die Postfächer wiederhergestellt werden, steht der Mailserver ein paar Minuten. Andere Mailserver behalten die Mails und stellen sie danach zu. Seither gesperrte Passwörter und die von gesperrten oder entfernten Personen werden wieder gesperrt. Startet der Server mit der Kopie nicht innerhalb von 15 Minuten, kehrt die Plattform zu den Postfächern von davor zurück. Mit `restoreMail` kann ein Agent es vorschlagen, genehmigen kann es nur ein Admin.
 - Nach dem Verlust eines Servers läuft dieselbe Wiederherstellung, mit demselben Umgang mit Fehlern. Ihre Änderung sagt, welche Daten kein Backup hatten.

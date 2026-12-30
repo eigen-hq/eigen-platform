@@ -1,7 +1,7 @@
 ---
 title: "Antworten der KI ansehen und bewerten"
 summary: "Sieh jede Antwort der Agenten oder deiner eigenen KI Schritt für Schritt, bewerte sie und vergleiche Versionen, mit Langfuse auf deiner Plattform."
-english: b8ce7e5a8af7
+english: 1ab0924e55e9
 ---
 
 Langfuse zeigt, wie eine KI zu einer Antwort kam: jede Frage, was die KI nachgesehen hat, jeden Aufruf eines Modells mit seinen Kosten und was sie gesagt hat. Du bewertest Antworten, sammelst die aufschlussreichen und vergleichst eine neue Version mit der alten. Die Agenten der Plattform sind von Anfang an dabei.

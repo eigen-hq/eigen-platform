@@ -27,7 +27,7 @@ It then asks for three logins only you have. You can skip each one and do it lat
 ## Before you put real data in
 
 1. **Set the backup place.** Without one, nothing is backed up.
-2. **Download the emergency sheet**: Backups, **Restore something**, **Everything**, **Download it**. It is the one page that brings everything back if the server is lost. Keep it outside the server, for example printed or in your password manager.
+2. **Download the emergency sheet**: Backups, **Restore something**, **Everything**, **Download it**. It is the one page that brings everything back if the server is lost. Keep it outside the server, for example printed in a safe and on a USB stick. Not only in a passwords app on this server: that would be gone with it. Changed the backup place? Download a new one.
 3. **Try it once.** Install a small app, [back it up](../guide/backup-now.md), [restore it](../guide/restore.md), remove it.
 
 ## Turn on your own mail server
@@ -36,11 +36,12 @@ Only if you [prepared mail](mail.md):
 
 1. In the console, open Mail, then **Address and sending**. Add SPF, DKIM and DMARC from **Records of your domain** at your domain provider. Each one turns to **Set** once it works.
 2. Press **Use the cell's own**.
-3. [Give everyone a mailbox](../guide/mailboxes.md). Mail should end in another domain than the installation, such as `@example.com`? [Set that domain first](../guide/mail-domain.md).
-4. Add the MX record last.
+3. [Give everyone a mailbox](../guide/mailboxes.md).
+4. Mail should end in another domain than the installation, such as `@example.com`? [Switch to that domain](../guide/mail-domain.md). It has SPF, DKIM and DMARC records of its own.
+5. Then change MX, the record that says where mail to your domain goes. Your domain has one already, your current provider's: write it down and **replace** it. A second one beside it splits your mail between both. For the domain itself the name is `@` or empty.
 
 > [!WARNING]
-> From the MX record on, all mail to your domain arrives here and no longer at your current provider. Mail that lies there does not come along by itself.
+> From the MX record on, all mail to your domain arrives here and no longer at your current provider. Mail that lies there does not come along by itself. From Microsoft 365 and Google Workspace [Eigen brings it over](../guide/move-your-company.md). From any other provider, each person adds both mailboxes to a mail app such as Outlook or Thunderbird and drags the old folders across. Cancel the old mailboxes only after that.
 
 ## Your team
 
@@ -51,3 +52,14 @@ Bringing mail and files from Microsoft 365 or Google Workspace? [Move your compa
 ## From now on
 
 Updates, backups and repairs happen by themselves. When something needs you, you get a mail. For everything else, ask in the console, or [connect your own assistant](../guide/assistant.md).
+
+| When | |
+|---|---|
+| Someone starts | [Add a person](../guide/people.md) |
+| Someone leaves | [Remove a person](../guide/remove-person.md) |
+| Someone cannot sign in, or lost their phone | [Help them](../guide/account-help.md) |
+| An app does not work | [Fix it](../guide/app-problems.md) |
+| Something was deleted | [Restore it](../guide/restore.md) |
+| An app must not change right now | [Hold its version](../guide/updates.md) |
+| The console does not open | [What to do first](../guide/app-problems.md) |
+| The server is gone | [Restore everything](../guide/lost-cell.md) with the emergency sheet |

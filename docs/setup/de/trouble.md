@@ -9,7 +9,7 @@ Führe zuerst denselben Befehl noch einmal aus. Er macht dort weiter, wo er aufg
 
 **„führt noch nirgendwohin“**: Der DNS-Eintrag fehlt oder gilt noch nicht. [Prüfe ihn](domain.md#prüfen), warte ein paar Minuten und führe den Befehl noch einmal aus.
 
-**„führt zu einem anderen Server“**: Im Eintrag steht eine andere Adresse. Ändere sie auf die deines Servers. Stell den Eintrag bei Cloudflare auf **Nur DNS**.
+**„führt zu einem anderen Server“**: Im Eintrag steht eine andere Adresse. Ändere sie auf die deines Servers. Ist beim Eintrag ein Proxy oder CDN eingeschaltet? Schalte es aus.
 
 **Der AAAA-Eintrag führt woandershin**: Ändere ihn auf die IPv6-Adresse des Servers oder lösche ihn.
 
@@ -45,7 +45,7 @@ sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.pa
 
 ## Noch einmal von vorn
 
-Das entfernt alles vom Server, auch die Daten:
+Eine fehlgeschlagene Installation braucht das nicht: Führe denselben Befehl noch einmal aus. Das hier entfernt alles endgültig vom Server, auch die Daten. Sieh vorher mit `hostname -I` nach, ob du auf dem richtigen bist:
 
 ```bash
 sudo cell-remove --purge

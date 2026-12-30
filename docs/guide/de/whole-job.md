@@ -1,7 +1,7 @@
 ---
 title: "Eine ganze Aufgabe abgeben"
 summary: "Jemand fängt an, wechselt oder geht, eine Abteilung entsteht, eine App öffnet sich für ein Team: Sag es in einem Satz, sieh, was geändert wurde, und nimm alles mit einem Klick zurück."
-english: 6330d8ee0c2e
+english: 1b7c0ef3d004
 ---
 
 Jemand fängt am Montag an, eine Abteilung wird geteilt, die Finanzen brauchen die neue App: Sag es in einem Satz, und der Agent Ops macht alles davon in der richtigen Reihenfolge. Du führst keine Liste, und ein Klick nimmt alles zurück.
@@ -47,7 +47,7 @@ Was sich damit nicht zurücknehmen lässt, steht dort schon vor dem Klick, etwa 
 ## Wenn es nicht klappt
 
 - Ein Schritt scheitert: Dort hält der Plan an. Die Schritte davor bleiben, der Rest lief nicht, und **Rückgängig** nimmt die gelaufenen zurück. Der Agent sagt, welcher Schritt warum gescheitert ist, und schlägt einen Plan für den Rest vor.
-- „Ben Krause hat sich inzwischen angemeldet“, „Büro wird inzwischen benutzt“ oder „wurde inzwischen erneut geändert“, wenn du auf **Rückgängig** klickst: Inzwischen arbeitet jemand damit, deshalb ändert die Plattform nichts. Die Meldung sagt, was im Weg ist und was du stattdessen tun kannst.
+- „... hat sich inzwischen angemeldet“, „... wird inzwischen benutzt“ oder „wurde inzwischen erneut geändert“, wenn du auf **Rückgängig** klickst: Inzwischen arbeitet jemand damit, deshalb ändert die Plattform nichts. Die Meldung sagt, was im Weg ist und was du stattdessen tun kannst.
 - **Rückgängig** fehlt: Nur Admins haben es, und hier nur für das, was mit Personen, Gruppen und dem Zugriff auf Apps getan wurde. Eine Änderung einer App hat ihr eigenes (Anleitung: Entscheiden, was auf dich wartet).
 
 ## Details

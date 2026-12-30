@@ -1,7 +1,7 @@
 ---
 title: "Von außen auf die Datenbank einer App zugreifen"
 summary: "Sieh, wie groß jede Datenbank ist und wie schnell sie wächst, gib einem Auswertungsprogramm, einem Laptop oder einem anderen Server einen eigenen Zugang, und betreibe eine Datenbank, die sich mehrere Apps teilen."
-english: 05d9f4c66889
+english: afb1889daa54
 ---
 
 Ein Auswertungsprogramm wie Metabase, Power BI oder Excel, ein Datenbankprogramm auf dem Laptop oder ein anderer Server deiner Firma muss vielleicht die Daten einer App lesen. Gib jedem einen eigenen Zugang. Die Plattform betreibt die Datenbank (PostgreSQL, MariaDB oder MySQL) und hält sie zu, bis ein Admin sie für ein Programm öffnet.

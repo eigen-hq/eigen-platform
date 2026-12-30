@@ -1,10 +1,10 @@
 ---
 title: "Eine verlorene Plattform wiederherstellen"
 summary: "Der Server ist kaputt oder weg: Bring alle Personen, jede App und alle Daten auf einem neuen zurück, mit oder ohne Notfallblatt."
-english: 70f9ef455823
+english: 92efd878f619
 ---
 
-Ist die ganze Plattform verloren, stellt dein Notfallblatt sie auf einem neuen Server wieder her (Anleitung: Wie Backups deine Daten schützen). Das dauert etwa eine Stunde und braucht kein IT-Wissen.
+Ist die ganze Plattform verloren, stellt dein Notfallblatt sie auf einem neuen Server wieder her (Anleitung: Wie Backups deine Daten schützen). Das dauert etwa eine Stunde und braucht kein IT-Wissen. Mit wenig Daten dauerte es in unseren Tests 9 bis 24 Minuten.
 
 ## Mit dem Notfallblatt
 

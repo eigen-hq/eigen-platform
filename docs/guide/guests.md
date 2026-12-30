@@ -62,7 +62,7 @@ The other way round, for someone who left the company and still helps out: press
 ## If it does not work
 
 - The app is not among the tiles: it is still being set up, belongs to one person, or is open to anyone with the link. An open app needs nobody let in: send them its address.
-- "This app is not open to you" on their screen: the app is not among theirs. Tap it on their sheet.
+- Their screen says the app is not open to them: it is not among theirs. Tap it on their sheet.
 - The mail did not arrive: open them on Team and press **Send the link again**.
 
 ## Details

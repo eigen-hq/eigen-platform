@@ -40,7 +40,7 @@ As the model, the tool asks for `default` (the cell's usual model), `fast` (its 
 
 - The tool gets `401`: the key is wrong or removed, or it reached its budget. Its row then says "stopped at its budget: refused until next month or a higher budget".
 - "too many requests": the key used up its **Tokens per hour**. The next hour refills it.
-- "a key exists" when you make a key: the name is taken. Choose another name, or remove the old key first.
+- "There is already a key of this name": the name is taken. Choose another name, or remove the old key first.
 - You lost the key: the cell keeps only a fingerprint of it and cannot show it again. Remove it and make a new one.
 
 ## Details
