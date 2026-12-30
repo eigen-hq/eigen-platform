@@ -164,13 +164,13 @@ look_again
 within 20 "the update to $good does not come by itself" begun "$good"
 if [ "$mode" = power ]; then
   half() { [ -d /opt/cell.old ]; }
-  # Early, while the release is unpacked and k3s may be replaced, and late,
-  # while the platform's parts are.
-  for after in 15 150; do
-    within 15 "the update to $good does not get to its files" half
-    sleep "$after"
-    half || fail "the update was done before the power went a second time: the test cuts too late"
-    log "the power goes, $after seconds in"
+  at_step() { grep -qF -- "  - $1" /var/lib/cell/update.log; }
+  # Early, where k3s may be replaced, and late, while the platform's parts are.
+  # The update's own steps say when: how long they take is the machine's matter.
+  for part in "Kubernetes (k3s" "Platform API"; do
+    every=1 within 15 "the update to $good does not get to $part" at_step "$part"
+    half || fail "the update was done before the power went at $part: the test cuts too late"
+    log "the power goes at $part"
     tail -n 3 /var/lib/cell/update.log
     power_cut
     power_back
