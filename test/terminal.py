@@ -44,6 +44,9 @@ def main():
     pid, terminal = pty.fork()
     if pid == 0:
         os.environ["TERM"] = "xterm-256color"
+        # "-" stands for whoever runs this.
+        if user == "-":
+            os.execvp("bash", ["bash", "-c", command])
         os.execvp("runuser", ["runuser", "-u", user, "--", "bash", "-c", "cd && " + command])
     fcntl.ioctl(terminal, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
     start, decode, everything, new = time.time(), codecs.getincrementaldecoder("utf-8")("replace").decode, "", ""

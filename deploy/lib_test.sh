@@ -260,7 +260,7 @@ check "a text in German, with what changes in it" "Backup der Datenbanken|sent z
 check "every German text has its English one in the scripts" "" "$(german_words | perl -00 -e '
   local $/; my $all = ""; for my $f (@ARGV) { open my $h, "<", $f; $all .= <$h>; }
   local $/ = ""; while (<STDIN>) { chomp; my ($en, $de) = split /\n/, $_, 2; print "no German: $en\n" unless $de;
-    my $re = join ".{1,120}?", map quotemeta, split /\{\}/, $en, -1; print "$en\n" unless $all =~ /$re/ }' "$here"/{install,bootstrap,node,lib,ui,watch}.sh)"
+    my $re = join ".{1,120}?", map quotemeta, split /\{\}/, $en, -1; print "$en\n" unless $all =~ /$re/ }' "$here"/{install,bootstrap,node,lib,backup-storage,ui,watch}.sh)"
 printf 'CELL_TLS=selfsigned\nCELL_ACME_EMAIL=\nCELL_DOMAIN=c.example.com\n' >"$tmp/install.env"
 check "a saved setting fills in what the run does not set" "selfsigned c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; load_settings "$tmp/install.env"; echo "$CELL_TLS $CELL_DOMAIN")"
 check "a saved setting comes under its new name" "c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; renamed_settings="CELL_X=CELL_Y CELL_DOMAIN=CELL_HOME"; load_settings "$tmp/install.env"; echo "$CELL_HOME")"
@@ -2571,6 +2571,11 @@ check "for a program nothing is asked" "CELL_JSON=1|CELL_NO_INPUT=1" "$(options 
 check "and what is wrong is JSON alone, wherever the option stands" '["error", "retry", "state"] False There is no --fr"oce. All there is: --help' "$(
   options '--fr"oce' --json | sed -n '/^{/p' | python3 -c 'import json, sys; r = json.load(sys.stdin); print(json.dumps(sorted(r)), r["retry"], r["error"])')"
 check "an unknown option ends with 2" "There is no --froce.:ends with 2" "$(options --froce | grep -oE 'There is no --froce\.|ends with 2' | paste -sd:)"
+check "a cell is known by its name, its code or its backups" "no yes yes no yes" "$(
+  eval "$(functions "$here/../get.sh" cell_set cell_known)"
+  unset "${!CELL_@}"
+  printf 'CELL_MOVE_IN="backups"\n' >"$tmp/known.env"
+  for v in A=1 CELL_DOMAIN=a.example.com CELL_RECOVERY_CODE=x CELL_MOVE_IN=newest CELL_SETTINGS_FILE="$tmp/known.env"; do (export "$v"; cell_known && echo yes || echo no); done | paste -sd' ')"
 check "an option without its value ends with 2" "ends with 2" "$(options --on --no-input | tail -n 1)"
 check "--help changes nothing and ends well" "0" "$(options --help | grep -c 'ends with')"
 printf 'CELL_DOMAIN="file.example.com"\nCELL_SSH_PORT=22\n' >"$tmp/options.env"

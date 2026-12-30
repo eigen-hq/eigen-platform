@@ -320,8 +320,7 @@ fi
 flock -n 8 || fail "another installation is running: follow it with sudo tail -f /var/log/cell-install.log, or stop it with sudo pkill -f 'deploy/(install|bootstrap).sh' and run again"
 
 # Nobody to ask: what is missing is said before anything is downloaded.
-if ! on_terminal && [ ! -f "$settings" ] && [ ! -f /etc/cell/names.env ] && [ ! -f /etc/cell/recovery.env ] &&
-  [ -z "$(setting CELL_DOMAIN)$(setting CELL_NAME)$(setting CELL_NAMES_LABEL)$(setting CELL_RECOVERY_CODE)" ]; then
+if ! on_terminal && [ ! -f "$settings" ] && [ ! -f /etc/cell/names.env ] && [ ! -f /etc/cell/recovery.env ] && ! cell_known; then
   cell_stop 2 "The domain is missing. Name it with --domain cell.example.com, or as CELL_DOMAIN in the environment or the file of --settings. Nothing was changed." \
     "Die Domain fehlt. Nenne sie mit --domain cloud.example.com, oder als CELL_DOMAIN in der Umgebung oder der Datei von --settings. Es wurde nichts geändert."
 fi
@@ -473,6 +472,11 @@ cell_set() {
   fi
   printf '%s' "$v"
 }
+# cell_known tells whether the settings say which cell to install: by its name,
+# by the code of a lost one, or by its backups, which name it (E-1786).
+cell_known() {
+  [ -n "$(cell_set CELL_DOMAIN)$(cell_set CELL_NAME)$(cell_set CELL_NAMES_LABEL)$(cell_set CELL_RECOVERY_CODE)" ] || [ "$(cell_set CELL_MOVE_IN)" = backups ]
+}
 
 # cell_own takes the settings that are this script's own from the file.
 cell_own() {
@@ -584,7 +588,7 @@ cell_remote() {
     else
       # Everything missing at once, not one per run.
       v=""
-      [ -n "$(cell_set CELL_DOMAIN)$(cell_set CELL_RECOVERY_CODE)" ] ||
+      cell_known ||
         v=$(cell_say " For a new installation the domain is missing too: --domain cell.example.com, or CELL_DOMAIN." " Für eine neue Installation fehlt auch die Domain: --domain cloud.example.com, oder CELL_DOMAIN.")
       cell_stop 2 "$host is new to this machine, and nobody is here to confirm it. Its fingerprint is $prints. If your hoster shows the same, add --fingerprint $prints, or CELL_SSH_FINGERPRINT.$v" \
         "$host ist diesem Rechner neu, und niemand ist hier, um ihn zu bestätigen. Sein Fingerabdruck ist $prints. Zeigt dein Hoster denselben, ergänze --fingerprint $prints, oder CELL_SSH_FINGERPRINT.$v"

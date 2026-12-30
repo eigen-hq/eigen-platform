@@ -683,7 +683,11 @@ save_settings() {
 known_settings=" CELL_DOMAIN CELL_APPS_DOMAIN CELL_NAME CELL_NAMES_URL CELL_NAMES_KEY CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER
   CELL_STORAGE CELL_INGRESS_IP CELL_INGRESS_IP6 CELL_NODE_IP CELL_PUBLIC_IP CELL_IPV6
   CELL_BACKUP_S3_ENDPOINT CELL_BACKUP_S3_REGION CELL_BACKUP_S3_BUCKET CELL_BACKUP_S3_ACCESS_KEY CELL_BACKUP_S3_SECRET_KEY
-  CELL_BACKUP_S3_PRIVATE_NETWORK CELL_BACKUP_PREFIX CELL_BACKUP_PASSWORD CELL_LLM_API_KEY CELL_AGENT_MODEL
+  CELL_BACKUP_S3_PRIVATE_NETWORK CELL_BACKUP_PREFIX CELL_BACKUP_PASSWORD
+  CELL_BACKUP_SFTP_HOST CELL_BACKUP_SFTP_PORT CELL_BACKUP_SFTP_USER CELL_BACKUP_SFTP_PASSWORD CELL_BACKUP_SFTP_KEY CELL_BACKUP_SFTP_KEY_FILE
+  CELL_BACKUP_WEBDAV_URL CELL_BACKUP_WEBDAV_VENDOR CELL_BACKUP_WEBDAV_USER CELL_BACKUP_WEBDAV_PASSWORD
+  CELL_BACKUP_SMB_HOST CELL_BACKUP_SMB_PORT CELL_BACKUP_SMB_SHARE CELL_BACKUP_SMB_USER CELL_BACKUP_SMB_PASSWORD CELL_BACKUP_SMB_DOMAIN
+  CELL_LLM_API_KEY CELL_AGENT_MODEL
   CELL_COMPANY_NAME CELL_LANGUAGE CELL_ADMIN_NAME CELL_ADMIN_EMAIL CELL_MAIL_HOST CELL_MAIL_PORT CELL_MAIL_USERNAME CELL_MAIL_PASSWORD CELL_MAIL_FROM CELL_MAIL_TLS
   CELL_NAMES_ZONE CELL_NAMES_COPIES CELL_NAMES_BLOCKED CELL_NAMES_PORT_CONTROL
   CELL_PLAN_NAME CELL_PLAN_URL CELL_PLAN_BACKUPS CELL_BOOKING_URL CELL_BOOKING_TOKEN CELL_SUPPORT_NAME CELL_SUPPORT_EMAIL CELL_HOSTING CELL_RESULT_URL CELL_RESULT_TOKEN
@@ -779,8 +783,9 @@ settings_ok() {
   esac
   if [ -n "${CELL_MOVE_IN:-}" ]; then
     [[ $CELL_MOVE_IN =~ ^[a-z0-9][a-z0-9.-]{0,120}$ ]] && [[ $CELL_MOVE_IN != *..* ]] ||
-      refuse "CELL_MOVE_IN is newest, for the final export of the same domain, or the name of an export's folder"
-    [ -n "${CELL_BACKUP_S3_ENDPOINT:-}${CELL_RECOVERY_CODE:-}" ] || [ -f /etc/cell/install.env ] || refuse "CELL_MOVE_IN needs CELL_BACKUP_S3_*: the backup target that holds the export"
+      refuse "CELL_MOVE_IN is newest, for the final export of the same domain, the name of an export's folder, or backups, for a lost cell"
+    [ -n "${CELL_BACKUP_S3_ENDPOINT:-}${CELL_BACKUP_SFTP_HOST:-}${CELL_BACKUP_WEBDAV_URL:-}${CELL_BACKUP_SMB_HOST:-}${CELL_RECOVERY_CODE:-}" ] || [ -f /etc/cell/install.env ] ||
+      refuse "CELL_MOVE_IN needs the storage that holds it: CELL_BACKUP_S3_*, CELL_BACKUP_SFTP_*, CELL_BACKUP_WEBDAV_* or CELL_BACKUP_SMB_*"
   fi
   [ -z "${CELL_MOVE_IN_KEY:-}" ] || [ -n "${CELL_MOVE_IN:-}" ] || refuse "CELL_MOVE_IN_KEY opens the assistants in the export CELL_MOVE_IN names: set both"
   [ -z "${CELL_SUPPORT_EMAIL:-}" ] || email_ok "$CELL_SUPPORT_EMAIL" || refuse "CELL_SUPPORT_EMAIL is a plain mail address, such as support@example.com"
@@ -1009,14 +1014,14 @@ recovery_open() {
 }
 
 # recovery_load exports what file $1 (recovery_open) says, unless this run
-# sets it itself, and asks for the lost cell's apps to come in.
+# sets it itself, and asks for the lost cell's apps to come in, unless $2 = new.
 recovery_load() {
   local line key
   while IFS= read -r line; do
     key=${line%%=*}
     [ -n "${!key:-}" ] || export "$key=${line#*=}"
   done <"$1"
-  export CELL_MOVE_IN=${CELL_MOVE_IN:-backups}
+  [ "${2:-}" = new ] || export CELL_MOVE_IN=${CELL_MOVE_IN:-backups}
 }
 
 # lost_cell_answers tells whether the lost cell still answers at address $1:

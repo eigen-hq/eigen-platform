@@ -316,8 +316,15 @@ elif [ "$s3_set" -ne 0 ]; then
   refuse "an S3 backup target needs all of: ${s3_vars[*]}"
 elif [ -n "${CELL_TARGET_CONF:-}" ]; then
   # The lost cell's place, whatever kind it is (E-905).
-  { conf=$(target_value CONF) && root=$(target_value ROOT) && prefix=$(target_value PREFIX); } || refuse "the recovery code does not say where the backups are"
-  conf=${conf%x} root=${root%x} prefix=${prefix%x} where="the lost cell's: $root"
+  { conf=$(target_value CONF) && root=$(target_value ROOT); } || refuse "the recovery code does not say where the backups are"
+  conf=${conf%x} root=${root%x} where="the lost cell's: $root"
+  if [ -n "${CELL_TARGET_PREFIX:-}" ]; then
+    prefix=$(target_value PREFIX) || refuse "the recovery code does not say where the backups are"
+    prefix=${prefix%x}
+  else
+    # A new cell's own storage, named at the install (E-1786).
+    root=${root:+$root/}$prefix where=$root
+  fi
   for kv in knownHosts=HOST_KEYS privateKey=KEY; do
     value=$(target_value "${kv#*=}") || refuse "the recovery code does not say how to sign in where the backups are"
     [ -z "${value%x}" ] || login+=("${kv%%=*}=${value%x}")

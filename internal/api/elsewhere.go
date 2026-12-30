@@ -3,6 +3,7 @@ package api
 import (
 	"cmp"
 	"context"
+	"errors"
 	"net/http"
 	"net/netip"
 	"slices"
@@ -239,20 +240,37 @@ func (s *Server) mailElsewhere(ctx context.Context, public Resolver, st *elsewhe
 		if err != nil {
 			return err
 		}
-		st.State, st.Says = elsewhere.Unknown, "I can only try it once someone here has a mail address elsewhere."
-		if len(domains) > 0 {
-			try, stop := context.WithTimeout(ctx, 6*time.Second)
-			err = s.delivers(try, domains[:min(2, len(domains))])
-			stop()
-			if err == nil {
-				st.State, st.Says = elsewhere.Done, "Port 25 is open."
-			} else {
-				st.State, st.Says = elsewhere.Missing, "Waiting for port 25."
-			}
+		st.State, st.Says = elsewhere.Unknown, "I can only try it once someone here has a working mail address elsewhere."
+		switch open, tried := s.mailPortOpen(ctx, domains); {
+		case open:
+			st.State, st.Says = elsewhere.Done, "Port 25 is open."
+		case tried:
+			st.State, st.Says = elsewhere.Missing, "Waiting for port 25."
 		}
 		st.Entries[0].State = st.State
 	}
 	return nil
+}
+
+// mailPortOpen tries the mail servers of domains at once: one that answers
+// is enough, and a slow one keeps no other from its turn. A domain that
+// takes no mail says nothing about the port; tried is whether any could.
+func (s *Server) mailPortOpen(ctx context.Context, domains []string) (open, tried bool) {
+	ctx, stop := context.WithTimeout(ctx, 6*time.Second)
+	defer stop()
+	domains = domains[:min(10, len(domains))]
+	said := make(chan error, len(domains))
+	for _, d := range domains {
+		go func() { said <- s.delivers(ctx, []string{d}) }()
+	}
+	for range domains {
+		err := <-said
+		if err == nil {
+			return true, true
+		}
+		tried = tried || !errors.Is(err, errNoMailServer)
+	}
+	return false, tried
 }
 
 // portsElsewhere are the ways in the cell needs, as a firewall asks for them.
