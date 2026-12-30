@@ -8,7 +8,7 @@ summary: "Reverse DNS und Port 25: was das ist, ob du es brauchst und wie du es 
 | Was du willst | |
 |---|---|
 | Postfächer wie `anna@example.com` auf dem eigenen Server | Ja, mach beide Schritte |
-| Mail bleibt bei Microsoft, Google oder einem anderen Anbieter | Nein. [Weiter mit der Domain](domain.md) |
+| Mail bleibt bei Microsoft, Google oder einem anderen Anbieter | Nein. [Weiter mit der Installation](install.md) |
 | Noch unklar | Überspring es. Du kannst es jederzeit nachholen |
 
 Alles andere geht auch ohne: Apps, Anmeldung, Zertifikate. Einladungen und Warnungen kann Eigen über ein Postfach verschicken, das du schon hast.
@@ -48,7 +48,7 @@ Prüfe es auf deinem Computer. Bis der neue Name erscheint, kann es etwas dauern
 nslookup 203.0.113.10
 ```
 
-Die Antwort nennt `mail.cloud.example.com`.
+Die Antwort nennt `mail.cloud.example.com`. Unter Windows sind die ersten zwei Zeilen dein eigener Router, sieh darunter nach.
 
 ## 2. Port 25 öffnen
 
@@ -70,3 +70,7 @@ Installiere solange trotzdem. Bis er offen ist, kann Eigen über ein Postfach ve
 ## Später in der Console
 
 SPF, DKIM, DMARC und MX kommen nach der Installation. Die Console zeigt jeden Eintrag mit seinem genauen Wert: [Mailversand einrichten](../../guide/de/mail.md).
+
+## Weiter
+
+[Installieren](install.md).

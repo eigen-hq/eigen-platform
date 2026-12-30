@@ -4,7 +4,7 @@ summary: "One command, one question, about 5 minutes."
 order: 5
 ---
 
-Sign in to the server:
+[Open the window for commands](server.md#open-a-window-for-commands) and sign in to the server:
 
 ```bash
 ssh root@203.0.113.10
@@ -26,7 +26,7 @@ It asks for your domain. Type `cell.example.com` and press Enter.
   Add this at your domain provider:
 
     Type    Name                 Value
-    A       *.cell.example.com   203.0.113.10
+    A       *.cell               203.0.113.10
 
   ✓ Domain
   ✓ Server
@@ -43,7 +43,7 @@ It asks for your domain. Type `cell.example.com` and press Enter.
   https://console.cell.example.com/welcome#…
 ```
 
-If the DNS record is not there yet, the command shows it and waits, for up to an hour. It shows the name the way most providers want it, without your domain at the end: `*.cell` or just `*`.
+If the DNS record is not there yet, the command shows it and waits, for up to an hour. It shows the name the way most providers want it, without your domain at the end. Your provider wants it in full? Then enter `*.cell.example.com`.
 
 > [!WARNING]
 > Whoever opens the link first runs your installation. Do not share it. It works for 7 days.
