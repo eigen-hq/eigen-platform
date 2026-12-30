@@ -8,13 +8,13 @@
    "route": "/setup",
    "page": "Your company"
   },
-  "agents": {
-   "route": "/agents",
-   "page": "Agents"
-  },
   "ai-quality": {
    "route": "/catalog",
    "page": "Catalog"
+  },
+  "agents": {
+   "route": "/agents",
+   "page": "Agents"
   },
   "analytics": {
    "route": "/agents",
@@ -45,13 +45,13 @@
    "route": "/apps",
    "page": "Your apps"
   },
-  "apps-for-people": {
-   "route": "/apps",
-   "page": "Your apps"
-  },
   "apps": {
    "route": "/catalog",
    "page": "Catalog"
+  },
+  "apps-for-people": {
+   "route": "/apps",
+   "page": "Your apps"
   },
   "audit": {
    "route": "/audit",
@@ -79,15 +79,15 @@
    "label": "Change ›",
    "page": "AI"
   },
-  "data-protection": {
-   "route": "/privacy",
-   "label": "Find it out for me",
-   "page": "Data protection"
-  },
   "company-name": {
    "route": "/team",
    "label": "Team and access",
    "page": "Team"
+  },
+  "data-protection": {
+   "route": "/privacy",
+   "label": "Find it out for me",
+   "page": "Data protection"
   },
   "databases": {
    "route": "/databases",
@@ -154,13 +154,13 @@
    "label": "Address and sending",
    "page": "Mail"
   },
-  "mailboxes": {
-   "route": "/mail",
-   "page": "Mail"
-  },
   "mail": {
    "route": "/mail",
    "label": "Address and sending",
+   "page": "Mail"
+  },
+  "mailboxes": {
+   "route": "/mail",
    "page": "Mail"
   },
   "model-keys": {
@@ -182,22 +182,17 @@
    "label": "Move to a new server",
    "page": "Backups"
   },
-  "move-your-company": {
-   "route": "/move",
-   "page": "Bring your company here"
-  },
   "move-out": {
    "route": "/backups",
    "label": "Export everything",
    "page": "Backups"
   },
+  "move-your-company": {
+   "route": "/move",
+   "page": "Bring your company here"
+  },
   "office-devices": {
    "route": "/apps",
-   "page": "Your apps"
-  },
-  "own-apps": {
-   "route": "/apps",
-   "label": "Your own app",
    "page": "Your apps"
   },
   "outside": {
@@ -205,23 +200,28 @@
    "label": "Outside agents",
    "page": "AI"
   },
-  "own-assistant": {
-   "route": "/assistant",
-   "label": "Turn on",
-   "page": "Your assistant"
+  "own-apps": {
+   "route": "/apps",
+   "label": "Your own app",
+   "page": "Your apps"
   },
   "own-tools": {
    "route": "/assistant",
    "page": "Your assistant"
   },
-  "phones": {
-   "route": "/apps",
-   "page": "Your apps"
+  "own-assistant": {
+   "route": "/assistant",
+   "label": "Turn on",
+   "page": "Your assistant"
   },
   "people": {
    "route": "/team",
    "label": "Team and access",
    "page": "Team"
+  },
+  "phones": {
+   "route": "/apps",
+   "page": "Your apps"
   },
   "planned-work": {
    "route": "/machines",
@@ -231,11 +231,11 @@
    "route": "/apps",
    "page": "Your apps"
   },
-  "remove-app": {
+  "reach-rules": {
    "route": "/apps",
    "page": "Your apps"
   },
-  "reach-rules": {
+  "remove-app": {
    "route": "/apps",
    "page": "Your apps"
   },
@@ -278,15 +278,15 @@
    "label": "Signing in",
    "page": "Access"
   },
-  "sso": {
-   "route": "/access",
-   "label": "Other services",
-   "page": "Access"
-  },
   "sign-in": {
    "route": "/me",
    "label": "Password and phone",
    "page": "Settings"
+  },
+  "sso": {
+   "route": "/access",
+   "label": "Other services",
+   "page": "Access"
   },
   "storage": {
    "route": "/storage",
@@ -342,11 +342,11 @@
    "label": "Was sie tun",
    "page": "Deine Apps"
   },
-  "app-problems": {
+  "app-models": {
    "route": "/apps",
    "page": "Deine Apps"
   },
-  "app-models": {
+  "app-problems": {
    "route": "/apps",
    "page": "Deine Apps"
   },
@@ -374,13 +374,13 @@
    "route": "/backups",
    "page": "Backups"
   },
-  "backups": {
-   "route": "/backups",
-   "page": "Backups"
-  },
   "backup-now": {
    "route": "/backups",
    "label": "Alle Backups und Einstellungen",
+   "page": "Backups"
+  },
+  "backups": {
+   "route": "/backups",
    "page": "Backups"
   },
   "budget": {
@@ -518,13 +518,13 @@
    "label": "Eigene App",
    "page": "Deine Apps"
   },
-  "own-tools": {
-   "route": "/assistant",
-   "page": "Dein Assistent"
-  },
   "own-assistant": {
    "route": "/assistant",
    "label": "Einschalten",
+   "page": "Dein Assistent"
+  },
+  "own-tools": {
+   "route": "/assistant",
    "page": "Dein Assistent"
   },
   "people": {
@@ -583,6 +583,11 @@
    "label": "Routinecheck",
    "page": "Agenten"
   },
+  "sso": {
+   "route": "/access",
+   "label": "Andere Dienste",
+   "page": "Zugriff"
+  },
   "sign-in-rules": {
    "route": "/access",
    "label": "Anmeldung",
@@ -592,11 +597,6 @@
    "route": "/me",
    "label": "Passwort und Handy",
    "page": "Einstellungen"
-  },
-  "sso": {
-   "route": "/access",
-   "label": "Andere Dienste",
-   "page": "Zugriff"
   },
   "storage": {
    "route": "/storage",
@@ -613,13 +613,13 @@
    "label": "Wo ich dich erreiche",
    "page": "Einstellungen"
   },
-  "work-in-apps": {
-   "route": "/agents",
-   "page": "Agenten"
-  },
   "web-access": {
    "route": "/agents",
    "label": "Im Web",
+   "page": "Agenten"
+  },
+  "work-in-apps": {
+   "route": "/agents",
    "page": "Agenten"
   }
  }
