@@ -21,7 +21,7 @@ Pick your apps. Eigen runs them on your own server, and AI agents do the IT work
 
 ## What you would ask IT
 
-| | Eigen |
+| You say | Eigen |
 |---|---|
 | **"We need something for our files."** | Installs Nextcloud with sign-in, database, certificate and backup. One click, or one sentence. |
 | **"Ben starts on Monday."** | Makes his account, puts him in his team and sends the invite. |
@@ -33,11 +33,11 @@ Pick your apps. Eigen runs them on your own server, and AI agents do the IT work
 You say what you want. What costs money or deletes data for good stays your decision, and nearly everything else can be undone.
 
 <table>
-<tr>
+<tr valign="top">
 <td width="50%"><img src="https://get.eigen-platform.com/docs/console/readme/app.webp" alt="An app with its files, its database and everything it talks to"><br><b>Every app, as it really is.</b> What it holds, who uses it, whom it talks to.</td>
 <td width="50%"><img src="https://get.eigen-platform.com/docs/console/readme/backups.webp" alt="A stack of nightly backups with copies in three places"><br><b>Backups you can see.</b> Every night, outside your server.</td>
 </tr>
-<tr>
+<tr valign="top">
 <td><img src="https://get.eigen-platform.com/docs/console/readme/security.webp" alt="Seven layers of protection around the company"><br><b>Protected in layers.</b> From the sign-in to the running app.</td>
 <td><img src="https://get.eigen-platform.com/docs/console/readme/machines.webp" alt="Four servers with their processors, memory and disks"><br><b>Starts on one server.</b> Add another when it gets tight.</td>
 </tr>
@@ -59,7 +59,9 @@ It asks for the domain, takes about five minutes and ends with a link to your ne
 **Only want to look?** With Node.js on your computer, this opens the console of a made-up company at `localhost:5210`:
 
 ```bash
-git clone --depth 1 https://github.com/eigen-hq/eigen-platform && cd eigen-platform && make console-mock
+git clone --depth 1 https://github.com/eigen-hq/eigen-platform
+cd eigen-platform
+make console-mock
 ```
 
 ## How it works
