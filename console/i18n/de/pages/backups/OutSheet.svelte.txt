@@ -26,7 +26,7 @@ working out the plan
   das Erstellen des Plans
 
 Keep the address and everyone's passwords instead
-  ?
+  Stattdessen Adresse und Passwörter behalten
 
 mailbox
   Postfach

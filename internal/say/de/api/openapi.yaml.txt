@@ -788,16 +788,16 @@ A complete export as one zip, streamed from the backup target: nothing of it is 
   Ein vollständiger Export als eine ZIP-Datei, direkt vom Ziel der Backups: Hier bleibt nichts davon liegen
 
 The plan for moving the whole cell to a new server, or for leaving for good, worked out from the cell, and how far the move is
-  ?
+  Der Plan für den Umzug der ganzen Plattform auf einen neuen Server oder für den Abschied, und wie weit der Umzug ist
 
 Starts the move to a new server
-  ?
+  Startet den Umzug auf einen neuen Server
 
 shuts every app for about an hour
-  ?
+  schließt alle Apps für etwa eine Stunde
 
 Calls the move off: the apps open again and mail comes in
-  ?
+  Bricht den Umzug ab: Die Apps gehen wieder auf, und Mail kommt an
 
 Ends the whole cell: every app, the sign-in, the mail and this API stop within a few minutes
   Beendet die ganze Plattform: Alle Apps, die Anmeldung, die Mails und diese Schnittstelle hören in wenigen Minuten auf
@@ -995,7 +995,7 @@ deletes the file for good
   löscht die Datei endgültig
 
 Connects a tool outside the cell with the caller's own account there, or signs it in again: by the name it has in the list of tools, or by its MCP address
-  Verbindet ein Tool außerhalb der Zelle mit dem eigenen Konto dort oder meldet es neu an: über seinen Namen aus der Liste oder über seine MCP-Adresse
+  Verbindet ein Tool außerhalb der Plattform mit dem eigenen Konto dort oder meldet es neu an: über seinen Namen aus der Liste oder über seine MCP-Adresse
 
 Disconnects a tool of the caller: their assistants no longer reach it, and its access is given back
   Trennt ein eigenes Tool: Die eigenen Assistenten erreichen es nicht mehr, und der Zugang wird zurückgegeben

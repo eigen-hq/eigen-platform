@@ -780,7 +780,7 @@ The name is missing
   Der Name fehlt
 
 The new server starts from what lies there.
-  ?
+  Der neue Server beginnt mit dem, was dort liegt.
 
 The one made here is gone, and a new one took its name.
   Die App, die hier entstanden ist, gibt es nicht mehr. Eine neue trägt jetzt ihren Namen.
@@ -1214,6 +1214,9 @@ high
 
 in the identity's own admin console
   direkt in der Verwaltung der Anmeldung
+
+in {/~groups}
+  in {groups}
 
 initialize
   =

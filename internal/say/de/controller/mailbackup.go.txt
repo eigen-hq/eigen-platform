@@ -5,7 +5,7 @@ The copy is safe, but older ones past their time could not be cleared from the b
   Die Kopie ist sicher, aber ältere, deren Zeit um ist, ließen sich am Ziel der Backups noch nicht aufräumen. Die Plattform versucht es innerhalb einer Stunde wieder.
 
 newest
-  ?
+  neueste
 
 bring the mailboxes of the lost cell back
-  ?
+  die Postfächer der alten Plattform wiederherstellen

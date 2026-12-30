@@ -5,31 +5,31 @@ starting the move
   der Start des Umzugs
 
 calling off the move
-  ?
+  das Abbrechen des Umzugs
 
 Backing up every app
-  ?
+  Alle Apps sichern
 
 Everyone goes on working.
-  ?
+  Alle arbeiten weiter.
 
 Closing the apps
-  ?
+  Apps schließen
 
 Whoever opens one reads that it is moving.
-  ?
+  Wer eine öffnet, liest, dass sie umzieht.
 
 Saving what changed since
-  ?
+  Sichern, was sich seither geändert hat
 
 Saving accounts and settings
-  ?
+  Konten und Einstellungen sichern
 
 Stopping this server
-  ?
+  Diesen Server anhalten
 
 Its data stays on it.
-  ?
+  Seine Daten bleiben darauf.
 
 ${m} min
   =
@@ -41,43 +41,43 @@ Type
   Typ
 
 Now go on with the page you saved
-  ?
+  Weiter geht es auf der Seite, die du gespeichert hast
 
 Calling off the move
-  ?
+  Der Umzug wird abgebrochen
 
 Moving to a new server
-  ?
+  Umzug auf einen neuen Server
 
 This server has stopped. The page has your next steps, with the command and the code for the new server.
-  ?
+  Dieser Server hat angehalten. Auf der Seite stehen deine nächsten Schritte, mit Befehl und Code für den neuen Server.
 
 Everything is saved. This server stops within minutes, and this console with it.
-  ?
+  Alles ist gesichert. Dieser Server hält in wenigen Minuten an, und mit ihm diese Console.
 
 Nobody gets into the apps since {clock24(run.quiet)}.
-  ?
+  Seit {clock24(run.quiet)} kommt niemand mehr in die Apps.
 
 {personName(run.by)} started it.
-  ?
+  Gestartet von {personName(run.by)}.
 
 How far the move is
-  ?
+  Wie weit der Umzug ist
 
 ${run.done} of ${run.of}
-  ?
+  ${run.done} von ${run.of}
 
 To stay on the old server after all, run the command from the page there. It comes back as it was.
-  ?
+  Wenn du doch auf dem alten Server bleiben willst, gib dort den Befehl von der Seite ein. Er kommt zurück, wie er war.
 
 Stay here after all
-  ?
+  Doch hierbleiben
 
 Details: ${plan.run.raw}
-  ?
+  Details: ${plan.run.raw}
 
 moving to a new server
-  ?
+  der Umzug auf einen neuen Server
 
 People notice
   Das merken alle
@@ -92,34 +92,34 @@ Download again
   Erneut herunterladen
 
 Download the page
-  ?
+  Seite herunterladen
 
 Saved. Open it once, to know where it is.
-  ?
+  Gespeichert. Öffne sie einmal, damit du weißt, wo sie liegt.
 
 The new server's address
-  ?
+  Adresse des neuen Servers
 
 Then I change your DNS entries in {own[0]?.zone} myself.
-  ?
+  Dann ändere ich deine DNS-Einträge in {own[0]?.zone} selbst.
 
 Is the new server there, and the page saved? Then everyone is without apps for about {hours(plan.quiet)}.
-  ?
+  Ist der neue Server da und die Seite gespeichert? Dann sind alle etwa {hours(plan.quiet)} ohne Apps.
 
 Start the move now
-  ?
+  Umzug jetzt starten
 
 Start the move
-  ?
+  Umzug starten
 
 the command that deletes the old server
-  ?
+  der Befehl, der den alten Server löscht
 
 About {hours(install.minutes)}
-  ?
+  Etwa {hours(install.minutes)}
 
 Good to know
   Gut zu wissen
 
 A new address, or a host that brings its own? <button>Move with an export</button>
-  ?
+  Eine neue Adresse oder ein Hoster mit eigener? <button>Mit einem Export umziehen</button>

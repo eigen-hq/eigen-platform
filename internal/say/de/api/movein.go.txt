@@ -45,8 +45,21 @@ its part of the export failed: {~message}
 its program was built in the old cell: deploy it here again from its source; its data stays in the export
   ihr Programm wurde auf der alten Plattform gebaut. Installiere sie hier erneut aus ihrem Quelltext. Ihre Daten bleiben im Export
 
-its program was built in the old cell: deploy it here again from its source under the same name, then restore its backup on its page
-  ihr Programm wurde auf der alten Plattform gebaut. Installiere sie hier unter demselben Namen erneut aus ihrem Quelltext und stelle dann auf ihrer Seite das Backup wieder her
+its program is still on its way from the backups: look again in a few minutes
+  ihr Programm kommt gerade noch aus den Backups: sieh in ein paar Minuten noch einmal nach
+
+its program was built in the old cell and is not in the backups: deploy it here again from its source under the same name, then restore its backup on its page
+  ihr Programm wurde in der alten Plattform gebaut und liegt nicht in den Backups: starte sie hier noch einmal aus ihrer Quelle, unter demselben Namen, und stelle dann auf ihrer Seite das Backup wieder her
+
+you marked as trusted
+  denen du vertraust
+
+// {only}: you marked as trusted | …
+it was kept on machines {~only}, and there is none here: it runs on this cell's machines until you choose again on its page
+  sie lief nur auf Rechnern {only}, und hier gibt es keinen davon: sie läuft auf den Rechnern dieser Plattform, bis du auf ihrer Seite neu wählst
+
+its program runs on {kinds} processors only, and this server has another kind: install it again in a version for this one, then restore its backup on its page
+  ihr Programm läuft nur auf Prozessoren der Art {kinds}, und dieser Server hat einen anderen: installiere sie in einer Version für diesen neu und stelle dann auf ihrer Seite das Backup wieder her
 
 An export
   Ein Export

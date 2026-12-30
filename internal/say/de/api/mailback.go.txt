@@ -1,5 +1,5 @@
 The new server sends no mail yet
-  ?
+  Der neue Server verschickt noch keine Mail
 
 The cell tries again every few minutes and goes on by itself once it works.
-  ?
+  Die Plattform versucht es alle paar Minuten noch einmal und macht von selbst weiter, sobald es geht.

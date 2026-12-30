@@ -1,5 +1,5 @@
 the newest copy of the mail
-  ?
+  die neueste Kopie der Mail
 
 This does not work with the mail server. Only restoring it from a backup does.
   Das geht mit dem Mailserver nicht. Er lässt sich nur aus einem Backup wiederherstellen.

@@ -68,6 +68,12 @@ This did not come back by itself:
 Its backups are still there. Backups shows what to do for each.
   Die Backups davon sind noch da. Unter Backups steht zu jedem, was zu tun ist.
 
+This is different from before:
+  Das ist anders als vorher:
+
+Do you still have the old server? Look around here first. Then you can cancel it at your provider.
+  Hast du den alten Server noch? Sieh dich erst hier um. Dann kannst du ihn bei deinem Anbieter kündigen.
+
 The emergency sheet you used names the old server. Get a new one under Backups and keep it where the old one was.
   Auf dem Notfallblatt, das du benutzt hast, steht der alte Server. Lade unter „Backups“ ein neues herunter und lege es dorthin, wo das alte lag.
 
