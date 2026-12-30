@@ -22,6 +22,9 @@
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Sheet from "../../ds/Sheet.svelte";
+  import { plural } from "../../lib/text";
+  import Glance from "../../ds/page/Glance.svelte";
+  import Opens from "../../ds/page/Opens.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Anatomy from "../../ds/viz/Anatomy.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
@@ -142,13 +145,11 @@
 
   let turning = $state(false);
   let turned = $state<{ error: unknown; on: boolean } | null>(null);
-  let sure = $state(false);
   async function turn(on: boolean) {
     turning = true;
     turned = null;
     try {
       d = must(await api.PUT("/v0/devices/switch", { body: { enabled: on } }));
-      sure = false;
       if (on) moment.show("happy", "Computers can join now.");
       else words = false;
     } catch (error) {
@@ -292,23 +293,28 @@
     </ul>
   </Sheet>
 {/if}
+{#snippet tells()}<dl class="tells">{#each d?.reports ?? [] as r}<div><dt>{r.what}</dt><dd>{r.why}</dd></div>{/each}</dl>{/snippet}
+{#snippet can()}
+  <dl class="tells">{#each d?.acts ?? [] as r}<div><dt>{r.what}</dt><dd>{r.why}</dd></div>{/each}</dl>
+  <p class="small">For this its program runs with full rights on the computer. It does nothing beyond this list.</p>
+{/snippet}
+{#snippet stop()}
+  <p class="small">Nothing comes in any more, and the company's settings go from every computer. Apps stay, and a locked computer stays locked. You can turn it on again at any time.</p>
+  <button class="b warn" disabled={turning} onclick={() => turn(false)}>Turn off</button>
+  {@render missed()}
+{/snippet}
 {#if words && d}
   <Sheet title="What a computer tells and does" icon="eye" mid onclose={() => (words = false)}>
-    <Anatomy state="good" face parts={PROMISE} first="encryption" label="What a computer tells" />
-    <h3 class="sh">What it tells</h3>
-    <dl class="tells">{#each d.reports as r}<div><dt>{r.what}</dt><dd>{r.why}</dd></div>{/each}</dl>
-    <p class="small">Once a minute, this and whether it did what follows. Nothing else.</p>
-    <h3 class="sh">What the company can do on it</h3>
-    <dl class="tells">{#each d.acts as r}<div><dt>{r.what}</dt><dd>{r.why}</dd></div>{/each}</dl>
-    <p class="small">For this its program runs with full rights on the computer. It does nothing beyond this list.</p>
-    {#if admin && d.enabled}
-      <h3 class="sh">Stop it</h3>
-      {#if sure}
-        <p class="small">Nothing comes in any more, and the company's settings go from every computer. Apps stay, and a locked computer stays locked. You can turn it on again at any time.</p>
-        <div class="acts"><button class="b warn" disabled={turning} onclick={() => turn(false)}>Turn off</button><button class="b" onclick={() => (sure = false)}>Keep it on</button></div>
-        {@render missed()}
-      {:else}<button type="button" class="b" onclick={() => (sure = true)}>Switch devices off</button>{/if}
-    {/if}
+    <Glance says="A computer tells how safe it is. Never files, websites or messages.">
+      {#snippet pic()}<Anatomy state="good" face parts={PROMISE.map((p) => ({ ...p, story: undefined }))} label="What a computer tells" />{/snippet}
+      <Opens
+        lines={[
+          { key: "acts", icon: "wrench", name: "What the company can do on it", is: plural(d.acts.length, "thing"), body: can },
+          admin && d.enabled && { key: "off", icon: "x", name: "Switch devices off", body: stop },
+        ]}
+      />
+      {#snippet more()}{@render tells()}{/snippet}
+    </Glance>
   </Sheet>
 {/if}
 

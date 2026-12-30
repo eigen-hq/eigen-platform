@@ -3554,7 +3554,7 @@ export function mock(): Plugin {
         // The cookie mock-who=old: they signed in a while ago, and what they change waits until they did it once more (E-1142).
         if (/(?:^|; )mock-who=old/.test(req.headers.cookie ?? "") && req.method !== "GET" && !path.startsWith("/v0/identity")) {
           res.setHeader("WWW-Authenticate", 'Bearer error="insufficient_user_authentication", max_age="3600"');
-          return send(401, { error: "Please confirm that it is you", code: "sign-in-again", detail: "You signed in over an hour ago. Before something is gone for good, costs money or makes somebody an admin, I ask once more, in case somebody else sits at your device.", next: [{ text: "Sign in once more, then it goes on." }] });
+          return send(401, { error: "Please confirm that it is you", code: "sign-in-again", detail: "You signed in over an hour ago. This deletes for good, costs money or makes somebody an admin.", next: [{ text: "Sign in once more, then it goes on." }] });
         }
         if (path === "/v0/events") {
           res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });

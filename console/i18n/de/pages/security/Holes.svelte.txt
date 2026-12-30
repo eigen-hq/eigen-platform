@@ -1,3 +1,6 @@
+version ${check!.update} closes ${plural(closes, "serious vulnerability", "serious vulnerabilities")}, from the console
+  Version ${check!.update} schließt ${plural(closes, "ernste Lücke", "ernste Lücken")}, aus der Console
+
 and ${plural(others, "more")}
   und ${plural(others, "weiteres|weitere")}
 
@@ -7,26 +10,35 @@ ${name} ${p.installed}, fixed in ${p.fixed}
 ${name} ${p.installed}, no fix yet
   ${name} ${p.installed}, noch keine Lösung
 
-Update to {check?.update}
-  Auf {check?.update} aktualisieren
+Version ${check?.update} is being installed.
+  Version ${check?.update} wird gerade installiert.
 
-Update {title}
-  {title} aktualisieren
+Version ${check?.update} waits for someone's approval.
+  Version ${check?.update} wartet auf eine Freigabe.
+
+Version ${check?.update} comes by itself in the update window.
+  Version ${check?.update} kommt im Zeitfenster für Updates von selbst.
+
+Version ${check?.update} is ready.
+  Version ${check?.update} ist bereit.
+
+closes {closes}
+  schließt {closes}
+
+serious vulnerability
+  ernste Lücke
+
+serious vulnerabilities
+  ernste Lücken
+
+Changes
+  Änderungen
+
+updating {title}
+  das Aktualisieren von {title}
 
 scanning {imageName(i.image)}, an image of {title}
   die Prüfung des Images {imageName(i.image)} von {title}
-
-{countsSaid(check.counts)} known; {countsSaid(check.fixable)} with a fix
-  Bekannt: {countsSaid(check.counts)}. Mit Lösung: {countsSaid(check.fixable)}
-
-a newer package fixes it
-  ein neueres Paket schließt sie
-
-no fix yet
-  noch keine Lösung
-
-critical
-  kritisch
 
 loading the known vulnerabilities of {title}
   das Laden der bekannten Lücken von {title}

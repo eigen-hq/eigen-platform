@@ -14,7 +14,7 @@ Before you start: you need an admin role.
 ## Plan the work
 
 1. Open Machines, `https://console.{{domain}}/machines`, and tap the machine.
-2. Under **Planned work**, pick how long: 1, 2, 4 or 8 hours.
+2. Press **Planned work** and pick how long: 1, 2, 4 or 8 hours.
 3. Press **Start**.
 
 Result: the machine says "Until 14:00, set by" and your name, and the picture marks it **planned work**. Start names the planned work in its headline and lists what waits for it.

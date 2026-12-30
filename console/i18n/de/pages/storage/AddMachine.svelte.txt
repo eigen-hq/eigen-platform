@@ -10,8 +10,8 @@ ${big(cap.add.disk)} of disk
 Take a server
   Nimm einen Server
 
-Rented or your own. When you order one, take Ubuntu LTS as its operating system: you pick it from a list there. It has to reach your other machines.{needs ? ` At least ${needs}.` : ''}
-  Gemietet oder dein eigener. Beim Bestellen wählst du aus einer Liste das Betriebssystem: Nimm „Ubuntu LTS“. Der Server muss deine anderen Server erreichen können.{needs ? ` Er braucht mindestens ${needs}.` : ''}
+Rented or your own, with Ubuntu LTS as its operating system. It has to reach your other machines.{needs ? ` At least ${needs}.` : ''}
+  Gemietet oder dein eigener, mit Ubuntu LTS als Betriebssystem. Er muss deine anderen Server erreichen.{needs ? ` Mindestens ${needs}.` : ''}
 
 I have one
   Ich habe einen

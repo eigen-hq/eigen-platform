@@ -15,6 +15,9 @@
   import { localTimes } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { provider } from "../../../shell/provider.svelte";
+  import Glance from "../../../ds/page/Glance.svelte";
+  import Opens from "../../../ds/page/Opens.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
   import Address from "../../../ds/viz/Address.svelte";
@@ -78,25 +81,26 @@
   const kind = (st?: State) => (!st ? "asked" : st.state === "Live" ? "live" : st.state === "Issuing" ? (st.message ? "failing" : "issuing") : st.record ? "dns" : "blocked");
   const word = { asked: "Asked for", live: "Live", issuing: "Getting a certificate", failing: "Certificate not issued", dns: "Waiting for DNS", blocked: "Not possible here" } as const;
   const tone = { asked: "none", live: "ok", issuing: "wait", failing: "bad", dns: "wait", blocked: "bad" } as const;
-  const count = (k: string) => names.filter((n) => kind(n.st) === k).length;
-  const waits = $derived(count("dns") + count("failing") + count("blocked"));
-
-  // Overview first: a name opens on a click, or by itself while it needs
-  // the admin: its DNS record, or a certificate that failed.
-  let toggled = $state<Record<string, boolean>>({});
-  const isOpen = (n: Name) => toggled[n.name] ?? ["dns", "failing"].includes(kind(n.st));
+  const waiting = (n: Name) => ["dns", "failing", "blocked"].includes(kind(n.st));
+  // The one that needs somebody first: its button stands at the top, the others keep theirs in their line.
+  const due = $derived(names.find((n) => kind(n.st) === "dns") ?? names.find(waiting));
+  // The line that is open: a name, or what else leads in.
+  let line = $state("");
+  $effect(() => {
+    if (line) sure = "";
+  });
   // DNS, certificate, live: how far a name is, as three steps.
   const steps = ["DNS record", "Certificate", "Live"] as const;
   const at = (st?: State) => (!st ? -1 : st.state === "Live" ? 3 : st.state === "Issuing" ? 1 : st.record ? 0 : -1);
 
-  let adding = $state<string | null>(null);
+  let adding = $state("");
   let target = $state("");
   let sure = $state("");
   let busy = $state(false);
   let failed = $state<unknown>(null);
   // Several names at once, by spaces, commas or lines; a pasted link gives its name.
   const clean = (s: string) => s.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/[/?#].*$/, "").replace(/\.$/, "");
-  const typed = $derived([...new Set((adding ?? "").split(/[\s,;]+/).map(clean).filter(Boolean))]);
+  const typed = $derived([...new Set(adding.split(/[\s,;]+/).map(clean).filter(Boolean))]);
   const problem = (n: string) =>
     !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$/.test(n)
       ? `${n} is not a domain name. Type one like shop.example.org.`
@@ -113,7 +117,9 @@
     failed = null;
     try {
       await ask({ access: patch }, reason);
-      adding = null;
+      adding = "";
+      target = "";
+      line = "";
       sure = "";
     } catch (e) {
       failed = e;
@@ -214,91 +220,66 @@
 </script>
 
 {#snippet state(t: string, w: string)}<span class="zs {t}"><i></i>{w}</span>{/snippet}
+{#snippet copier(text: string)}<button class="b" onclick={() => copy(text)}><Icon name={copied === text ? "check" : "copy"} size={13} />{copied === text ? "Copied" : "Copy"}</button>{/snippet}
 
-{#if !block}
-  <div class="ap-h">
-    <div class="ap-s">
-      <span class="ap-z">{@render state(waits ? "wait" : "ok", waits ? `${plural(waits, "name waits", "names wait")} for you` : "Every name works")}<span>{names.length ? `${plural(names.length + 1, "name")}, ${count("live") + 1} live` : "Your own domain is one step away"}</span></span>
-    </div>
-    <span class="ap-a">
-      {#if app.url}<button class="b" onclick={() => copy(app.url!)}><Icon name={copied === app.url ? "check" : "copy"} size={13} />{copied === app.url ? "Copied" : "Copy"}</button>
-        <a class="b p" href={app.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={11} /></a>{/if}
-    </span>
-  </div>
-  <Address first={addr} more={names.length} />
+{#snippet asker(n: Name)}
+  {@const said = asked[n.name]}
+  {#if said?.task}<a class="b" href={itemPath("/agents", said.task)}>Follow Ops ›</a>
+  {:else}<button class="b p" disabled={!!said && !said.bad} onclick={() => askAgent(n)}>{said && !said.bad ? said.text : "Have it fixed"}</button>{#if said?.bad}<span class="ax-note bad">{said.text}</span>{/if}{/if}
+{/snippet}
 
-  <h3 class="ax-h">Its names</h3>
-  <div class="ax-card">
-    {#each names as n (n.name)}
-      {@const k = kind(n.st)}
-      {@const st = n.st}
-      {@const records = [st?.record, st?.record6].filter((r) => !!r)}
-      {@const said = asked[n.name]}
-      <Row icon={n.main ? "globe" : "arrow"} title={n.name} note={n.main ? "Main address" : n.host ? `Leads to ${hostAddr(n.host)}` : `Forwards to ${addr}`}>
-        {#snippet trail()}{@render state(tone[k], word[k])}<button class="lk" aria-expanded={isOpen(n)} onclick={() => (toggled[n.name] = !isOpen(n))}>{isOpen(n) ? "Less" : "More"} ›</button>{/snippet}
-      </Row>
-      {#if isOpen(n)}
-        <div class="ax-open">
-          {#if st}
-            <ol class="stp3" aria-label="How far {n.name} is">
-              {#each steps as s, i (s)}<li class:done={i < at(st) || at(st) === 3} class:now={i === at(st) && at(st) < 3}><i></i>{s}</li>{/each}
-            </ol>
-          {/if}
-          {#if k === "dns"}
-            <p class="ax-note">Set {records.length > 1 ? "these records" : "this record"} at your domain provider. I go on by myself.</p>
-            <div class="recs">
-              {#each records as r}
-                <span class="rt">{r.type}</span>
-                <button class="cv" onclick={() => copy(r.name)} title="Copy">{r.name}<Icon name={copied === r.name ? "check" : "copy"} size={11} /></button>
-                <Icon name="arrow" size={12} />
-                <button class="cv" onclick={() => copy(r.value)} title="Copy">{r.value}<Icon name={copied === r.value ? "check" : "copy"} size={11} /></button>
-              {/each}
-            </div>
-            <p class="ax-note">DNS answers {st?.answers?.length ? st.answers.join(", ") : "nothing yet"}.{st?.message ? ` ${st.message}.` : ""}</p>
-          {:else if k === "issuing" || k === "failing"}
-            <p class="ax-note" class:bad={!!st?.message}>{st?.message ? `${localTimes(st.message)}.` : `DNS points ${n.name} at the cell. Its certificate comes in about a minute.`}</p>
-            {#if st?.detail}<Tech cells={distinct([["The certificate authority says", st.detail]])} />{/if}
-          {:else if k === "live"}
-            <p class="ax-note">{n.main ? `Links, sign-ins and ${title}'s own settings use ${n.name}.` : n.host ? `Leads to ${hostAddr(n.host)} under its own name.` : `Forwards people to ${addr}, path and query kept.`} Keep the DNS {records.length > 1 ? "records" : "record"} set.</p>
-          {:else if k === "blocked"}
-            <p class="ax-note bad">{st?.message}.</p>
-          {:else}
-            <p class="ax-note">{n.host && app.firstSignIn.pending ? `It leads to ${hostAddr(n.host)} once ${title}'s setup is done.` : `The cell takes ${n.name} up within a minute.`}</p>
-          {/if}
-          <div class="ax-acts gap">
-            {#if stuck(st)}
-              {#if said?.task}<a class="lk" href={itemPath("/agents", said.task)}>Follow Ops ›</a>
-              {:else}<button class="b" disabled={!!said && !said.task && !said.bad} onclick={() => askAgent(n)}><Icon name="chat" size={13} />Ask the agent</button>{#if said}<span class="ax-note" class:bad={said.bad}>{said.text}</span>{/if}{/if}
-            {/if}
-            {#if editable && !pending}
-              {#if sure === n.name}
-                <button class="b p" onclick={() => remove(n)}>Yes, remove it</button><button class="b" onclick={() => (sure = "")}>Cancel</button>
-                <span class="ax-note">Links to it break.{n.main ? ` ${title} goes back to ${cellHost}.` : ""}</span>
-              {:else}
-                {#if !n.main && !n.host && k === "live"}<button class="b" onclick={() => makeMain(n.name)}>Make it the main address</button>{/if}
-                <button class="b" onclick={() => (sure = n.name)}>Remove</button>
-              {/if}
-            {/if}
-          </div>
-        </div>
+<!-- The one name that waits, with what settles it; else the address, to pass on. -->
+{#snippet settle()}
+  {#if due && kind(due.st) === "dns"}<button class="b p" onclick={() => provider.open("address", due!.name)}>Show me how</button>
+  {:else if due}{@render asker(due)}
+  {:else if app.url}{@render copier(app.url)}<a class="b" href={app.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={11} /></a>{/if}
+{/snippet}
+
+{#snippet one()}
+  {@const n = names.find((x) => `name/${x.name}` === line)}
+  {#if n}
+    {@const k = kind(n.st)}
+    {@const st = n.st}
+    {@const records = [st?.record, st?.record6].filter((r) => !!r)}
+    {#if st && k !== "live"}
+      <ol class="stp3" aria-label="How far {n.name} is">
+        {#each steps as s, i (s)}<li class:done={i < at(st) || at(st) === 3} class:now={i === at(st) && at(st) < 3}><i></i>{s}</li>{/each}
+      </ol>
+    {/if}
+    <p class="ax-note">{k === "live" ? (n.main ? "The main address." : n.host ? `Leads to ${hostAddr(n.host)}.` : `Forwards people to ${addr}.`) : k === "asked" ? (n.host && app.firstSignIn.pending ? `It leads to ${hostAddr(n.host)} once ${title}'s setup is done.` : "It is taken up within a minute.") : k === "issuing" ? "Its certificate comes in about a minute." : k === "dns" ? "It opens by itself once the record is set." : k === "failing" ? "I keep trying by myself." : "This name cannot work here."}</p>
+    <div class="ax-acts gap">
+      {#if k === "dns"}<button class="b p" onclick={() => provider.open("address", n.name)}>Show me how</button>{/if}
+      {#if stuck(st) && n !== due}{@render asker(n)}{/if}
+      {#if editable && !pending}
+        {#if sure === n.name}
+          <button class="b p" onclick={() => remove(n)}>Yes, remove it</button><button class="b" onclick={() => (sure = "")}>Cancel</button>
+          <span class="ax-note">Links to it break.{n.main ? ` ${title} goes back to ${cellHost}.` : ""}</span>
+        {:else}
+          {#if !n.main && !n.host && k === "live"}<button class="b" onclick={() => makeMain(n.name)}>Make it the main address</button>{/if}
+          <button class="b" onclick={() => (sure = n.name)}>Remove</button>
+        {/if}
       {/if}
-    {/each}
-    <Row icon="cloud" title={cellHost} note={!main ? "Main address" : addr === cellHost ? `Main address until ${main} is live` : "Always works, whatever happens to your domain"}>
-      {#snippet trail()}{#if editable && !pending && main}<button class="lk" onclick={backToCell}>Make it the main address ›</button>{:else}{@render state("ok", "Live")}{/if}{/snippet}
-    </Row>
-    {#each app.hosts as h (h.name)}
-      <Row icon="net" title={h.address.replace(/^https?:\/\//, "")} note="Its {h.name}">
-        {#snippet trail()}<button class="lk" onclick={() => copy(h.address)}>{copied === h.address ? "Copied" : "Copy"}</button>{/snippet}
-      </Row>
-    {/each}
-  </div>
-  {#if editable}
-    {#if pending}<p class="ax-note">A change of its names is on its way.</p>
-    {:else if adding === null}<div class="ax-acts gap"><button class="b" onclick={() => ((adding = ""), (target = ""), (failed = null))}><Icon name="plus" size={13} />{names.length ? "Add a domain" : "Use your own domain"}</button></div>
-    {:else}
-      <form class="ax-form gap" onsubmit={add}>
+    </div>
+    {#if k !== "live" && (records.length || st?.message)}<Tech cells={distinct([...records.map((r) => [r.type, `${r.name} → ${r.value}`] as [string, string]), ...(k === "dns" ? [["DNS answers", st?.answers?.length ? st.answers.join(", ") : "nothing yet"] as [string, string]] : []), ...(st?.message ? [["What it says", localTimes(st.message)] as [string, string]] : []), ...(st?.detail ? [["The certificate authority says", st.detail] as [string, string]] : [])])} />{/if}
+  {/if}
+{/snippet}
+
+{#snippet own()}
+  <p class="ax-note">Always works, whatever happens to your domain.</p>
+  <div class="ax-acts gap">{@render copier(`https://${cellHost}`)}{#if editable && !pending && main}<button class="b" onclick={backToCell}>Make it the main address</button>{/if}</div>
+{/snippet}
+
+{#snippet extra()}
+  {@const h = app.hosts.find((x) => `host/${x.name}` === line)}
+  {#if h}<div class="ax-acts">{@render copier(h.address)}</div>{/if}
+{/snippet}
+
+{#snippet more()}
+  {#if pending}<p class="ax-note">A change of its names is on its way.</p>
+  {:else}
+      <form class="ax-form" onsubmit={add}>
         <label class="ax-fl">{names.length ? "More domains of your own" : "A domain of your own"}
-          <input bind:value={adding} {@attach (el) => el.focus()} placeholder="shop.example.org" autocomplete="off" spellcheck="false" aria-invalid={!!wrong} />
+          <input bind:value={adding} placeholder="shop.example.org" autocomplete="off" spellcheck="false" aria-invalid={!!wrong} />
           <small class:bad={!!wrong}>{wrong || (target ? "It leads to that address once DNS points it at the cell." : !names.length ? `Several with spaces or commas. The first becomes ${title}'s address; the others forward to it.` : `Several with spaces or commas. They forward people to ${addr}.`)}</small>
         </label>
         {#if free.length}
@@ -312,16 +293,12 @@
         {#if failed}<Failure error={failed} doing="changing the names of {title}" />{/if}
         <div class="ax-acts">
           <button class="b p" type="submit" disabled={!typed.length || !!wrong || busy}>{typed.length > 1 ? `Add ${typed.length} domains` : "Add it"}</button>
-          <button class="b" type="button" onclick={() => ((adding = null), (failed = null))}>Cancel</button>
         </div>
       </form>
-    {/if}
-    {#if failed && adding === null}<Failure error={failed} doing="changing the names of {title}" />{/if}
   {/if}
-{/if}
+{/snippet}
 
-{#if app.downloads.length || app.clients.length}
-  <h3 class="ax-h">On people's devices</h3>
+{#snippet devices()}
   <div class="ax-card">
     {#each app.downloads as d}
       <Row icon={platforms[d.platform][0]} title={d.name} note="{platforms[d.platform][1]} · from {site(d.url)}">
@@ -335,10 +312,9 @@
     {/each}
   </div>
   {#if app.clients[0]?.issuer}<Tech cells={distinct([["Sign-in address", app.clients[0].issuer], ...app.clients.map((c) => [`${c.name}, client ID`, c.clientId] as [string, string])])} />{/if}
-{/if}
+{/snippet}
 
-{#if rows.length || (admin && !app.owner)}
-  <h3 class="ax-h">Ports besides the web</h3>
+{#snippet ports()}
   {#if rows.length}
     <div class="ax-card">
       {#each rows as r}
@@ -392,7 +368,30 @@
       </div>
     {/if}
   {/if}
-{/if}
+{/snippet}
+
+{#snippet pic()}<Address first={addr} more={names.length} />{/snippet}
+
+<Glance
+  says={block ? (rows.length ? `Programs reach ${title} by its ports.` : `Only other apps reach ${title}.`) : due ? (kind(due.st) === "dns" ? `${due.name} waits for its record at your domain provider.` : kind(due.st) === "failing" ? `${due.name} gets no certificate yet.` : `${due.name} cannot work here.`) : `People open ${title} at ${addr}.`}
+  pic={block ? undefined : pic}
+  acts={block ? undefined : settle}
+>
+  {#if failed && line !== "add"}<Failure error={failed} doing="changing the names of {title}" />{/if}
+  <Opens
+    bind:open={line}
+    lines={[
+      ...(block ? [] : [
+        ...names.map((n) => ({ key: `name/${n.name}`, icon: n.main ? ("globe" as const) : ("arrow" as const), name: n.name, is: word[kind(n.st)], tone: waiting(n) ? ("warn" as const) : undefined, body: one })),
+        { key: "own", icon: "cloud" as const, name: cellHost, is: addr === cellHost ? "Main address" : "Live", body: own },
+        ...app.hosts.map((h) => ({ key: `host/${h.name}`, icon: "net" as const, name: h.address.replace(/^https?:\/\//, ""), is: h.name, body: extra })),
+        editable && { key: "add", icon: "plus" as const, name: names.length ? "Add a domain" : "Use your own domain", is: pending ? "on its way" : "", body: more },
+      ]),
+      app.downloads.length + app.clients.length > 0 && { key: "devices", icon: "phone", name: "On people's devices", is: plural(app.downloads.length + app.clients.length, "app"), body: devices },
+      (rows.length > 0 || (admin && !app.owner)) && { key: "ports", icon: "net", name: "Ports besides the web", is: rows.length ? plural(rows.length, "port") : "none open", tone: rows.some((r) => r.state === "Blocked") ? "warn" : undefined, body: ports },
+    ]}
+  />
+</Glance>
 
 <style>
   .gap {
@@ -438,37 +437,6 @@
   .stp3 .now i {
     background: var(--warn);
     box-shadow: none;
-  }
-  .recs {
-    display: grid;
-    grid-template-columns: auto minmax(0, auto) auto minmax(0, auto);
-    justify-content: start;
-    align-items: center;
-    gap: 6px 8px;
-    margin: 8px 0 0;
-  }
-  .rt {
-    font-size: var(--t-micro);
-    font-weight: 600;
-    color: var(--mute);
-  }
-  .cv {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    padding: 4px 10px;
-    border: 0;
-    border-radius: var(--r-pill);
-    background: var(--surface);
-    color: var(--ink);
-    font: 500 var(--t-cap) / 1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
-    overflow-wrap: anywhere;
-    text-align: left;
-    cursor: pointer;
-  }
-  .cv:hover {
-    background: var(--tint2);
   }
   a.b {
     text-decoration: none;

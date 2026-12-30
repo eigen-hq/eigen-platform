@@ -16,7 +16,7 @@ You do not have to watch your backups. The cell checks them, tries failed ones a
 3. Look at the picture under **Copies**: your apps on the left, each place that holds a copy on the right. A red mark on an app says it has no working backup; tap the app for its newest copy and why, to back it up now or to restore it.
 4. Look at the last 14 nights, today on the right: a check mark is a night with its backup, an exclamation mark one where an app is missing, a cross one without a backup. Press a night to see which apps it holds. **Restore from this night** starts from it.
 5. Press **Restore test**: once a week the cell restores each app's newest backup as a hidden copy and checks that it starts. An app that did not come back is listed with why; an app listed as **Not tested** says nothing about the backup: the cell had no room for the trial, for example.
-6. For every list, press **Every backup and setting** under **Copies**: **Without a working backup** (**No copy**, **Failed**, **Late**, **Incomplete**), **By app** with one mark per day, and **History**, where a day with a failure or a running backup opens by itself.
+6. For every list, press **Every backup and setting** under **Copies**: **Without a working backup** (**No copy**, **Failed**, **Late**, **Incomplete**), **By app, the last 14 days** with one mark per day, and **Day by day**, where a press on a day shows each backup.
 
 Result: you know which apps are safe, and the reason for each one that is not.
 

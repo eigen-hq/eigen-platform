@@ -37,6 +37,7 @@
   import { waits } from "../../lib/decide";
   import AppEdge from "./AppEdge.svelte";
   import Doors from "./Doors.svelte";
+  import Exits from "./Exits.svelte";
   import Hosts from "./Hosts.svelte";
   import NewPlaces from "./NewPlaces.svelte";
   import Outside from "./Outside.svelte";
@@ -118,8 +119,9 @@
     "cell-search": "Web search",
     cell: "Other parts of the cell",
   };
+  const usedBy = (e: BExit) => (e.who?.length ? (e.who.includes("*") ? "used by everyone" : `used by ${e.who.join(", ")}`) : "");
   const exitNote = (e: BExit) =>
-    [e.data, e.region && `region ${e.region}`, e.who?.length && (e.kind === "assistant" ? `of ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}` : e.kind === "support" ? `let in by ${e.who.join(", ")}` : `used by ${e.who.join(", ")}`), e.until && `until ${new Date(e.until).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`].filter(Boolean).join(" · ");
+    [e.data, e.region && `region ${e.region}`, e.who?.length && (e.kind === "assistant" ? `of ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}` : e.kind === "support" ? `let in by ${e.who.join(", ")}` : usedBy(e)), e.until && `until ${new Date(e.until).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`].filter(Boolean).join(" · ");
   const opened = (a: BApp) => (openToAll(a) ? "no sign-in" : a.kind ? "no web page" : !a.mayOpen.length ? "nobody yet" : a.signedIn ? `${a.signedIn.length} of ${a.mayOpen.length}` : a.owner && b ? `${nameOf(b, a.owner).split(" ")[0]}'s own` : plural(a.mayOpen.length, "person", "people"));
   const toks = $derived(Math.max(1, ...providers.map((p) => p.input + p.output)));
 
@@ -235,11 +237,7 @@
 {/snippet}
 
 {#snippet exitSheet(title: string, list: BExit[])}
-  <Sheet {title} icon="out" onclose={close}>
-    {#each list as e, i (i)}{@render exitRow(e)}{/each}
-    {@const at = list.filter((e) => e.host).map((e) => [e.name, e.host!] as [string, string])}
-    {#if at.length}<Tech cells={at} />{/if}
-  </Sheet>
+  <Sheet {title} icon="out" onclose={close}><Exits {list} markOf={exitMark} {usedBy} /></Sheet>
 {/snippet}
 
 {#if failed && !b}
@@ -346,6 +344,7 @@
 {/if}
 
 <style>
+
   .top {
     margin-top: var(--s8);
   }

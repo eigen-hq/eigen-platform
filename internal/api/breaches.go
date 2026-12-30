@@ -224,7 +224,7 @@ func advise(b store.Breach, locked bool, now time.Time) breachAdvice {
 	case b.GotOut == "yes":
 		return breachAdvice{"report", "Report it to the authority", "People's data got out or is lost. The authority has to hear it within 72 hours of when you noticed. What you do not know yet can follow later."}
 	}
-	return breachAdvice{"find", "Find out whether somebody got at people's data", "That decides whether you have to report it. If it is still not clear on the last day, report it with what you know."}
+	return breachAdvice{"find", "Find out whether somebody got at people's data", "It decides whether you have to report it. Unsure on the last day? Report what you know."}
 }
 
 // authorities are where a report goes, as pages that list them: which one is

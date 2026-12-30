@@ -1,7 +1,7 @@
 <script lang="ts">
-  // One agent of the team (E-577): its face, its jobs as signs, its week as
-  // a bar a day (E-1690), and what it is at right now or did last (the gradient only while
-  // it works). It opens to its room.
+  // One agent of the team (E-577): its face, how much it did, its week as a
+  // bar a day (E-1690), and one task: what it is at right now, waits for or
+  // did last (the gradient only while it works). What it is for and may do is in its room.
   import type { Mark } from "../../lib/logos";
   import { sentence } from "../../lib/soul";
   import { plural } from "../../lib/text";
@@ -13,12 +13,12 @@
   import Num from "../../ds/Num.svelte";
   import DayBars from "../../ds/viz/DayBars.svelte";
   import type { Mood } from "@cell/ui/mascot";
-  import { failed, job, signOf, signs, type Agent, type Day } from "./team";
+  import { failed, job, signOf, type Agent, type Day } from "./team";
   import { cap } from "./words";
   import { phone } from "../../ds/phone.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
-  let { agent: a, tasks, now, asks, last, week, top = 0, pair = false, title, logo, onopen }: {
+  let { agent: a, tasks, now, asks, last, week, top = 0, title, logo, onopen }: {
     agent: Agent;
     /** Every task, for one that waits for another agent. */
     tasks: Task[];
@@ -30,8 +30,6 @@
     week: Day[];
     /** The most any of the team did on one day. */
     top?: number;
-    /** One of the team shows two things: all keep room for two, so their weeks stand on one line. */
-    pair?: boolean;
     title: (app: string) => string;
     logo: (app: string) => Mark | undefined;
     onopen: () => void;
@@ -51,7 +49,7 @@
     {#if x.app}<AppIcon title={title(x.app)} mark={logo(x.app)} size={32} />{:else}<span class="ic"><Icon name={signOf(x.kind)} size={16} /></span>{/if}
     <b class:agentv={kind === "live" && !x.waits}>{of(x)}</b>
     <small>
-      {#if kind === "ask"}Asks you{:else if kind === "live"}{asksAgent(x, tasks) ? "Waits for a colleague" : x.waits ? waitsFor(x).split(", ")[0] : x.phase === "Pending" ? "About to start" : `Step ${x.stepCount}`}{:else if failed(x)}<i class="x">Not finished</i> {ago(x.finishedAt ?? x.createdAt)}{:else}{#if x.phase === "Succeeded"}<Icon name="check" size={12} />{/if}{ago(x.finishedAt ?? x.createdAt)}{/if}{#if more}<em>+{more}</em>{/if}
+      {#if kind === "ask"}Asks you{:else if kind === "live"}{asksAgent(x, tasks) ? "Waits for another" : x.waits ? waitsFor(x).split(", ")[0] : x.phase === "Pending" ? "About to start" : `Step ${x.stepCount}`}{:else if failed(x)}<i class="x">Not finished</i> {ago(x.finishedAt ?? x.createdAt)}{:else}{#if x.phase === "Succeeded"}<Icon name="check" size={12} />{/if}{ago(x.finishedAt ?? x.createdAt)}{/if}{#if more}<em>+{more}</em>{/if}
     </small>
   </a>
 {/snippet}
@@ -64,25 +62,22 @@
       <span class="f"><b><Num text={String(done)} /></b> this week{#if bad}<em title="{bad} not finished">{bad} not finished</em>{/if}</span>
     </div>
   </div>
-  <ul>{#each signs(a) as k}<li><Icon name={k.icon} size={14} />{k.word}</li>{:else}<li>No new work</li>{/each}</ul>
   <button type="button" class="bars" onclick={onopen} aria-label="{cap(a.name)}'s week: {plural(done, 'task')} done{bad ? `, ${bad} not finished` : ''}">
-    <DayBars days={week} {top} />
+    <DayBars days={week} {top} high={128} />
   </button>
-  <div class="ss" style:--two={pair ? 1 : 0}>
+  <div class="ss">
     {#if a.paused}<span class="s rest"><span class="ic"><Icon name="moon" size={16} /></span><b>Paused</b>{#if now.length}<small>{now.length === 1 ? "One task waits" : `${now.length} tasks wait`}</small>{/if}</span>
     {:else}
-      {#if asks[0]}{@render strip(asks[0], "ask", asks.length - 1)}{/if}
-      {#if now[0]}{@render strip(now[0], "live", now.length - 1)}{/if}
-      {#if !asks.length && !now.length}{#if last}{@render strip(last, "last", 0)}{:else}<span class="s rest"><span class="ic"><Icon name="plus" size={16} /></span><b>Nothing done yet</b></span>{/if}{/if}
+      {#if now[0]}{@render strip(now[0], "live", now.length - 1)}{:else if asks[0]}{@render strip(asks[0], "ask", asks.length - 1)}{:else}{#if last}{@render strip(last, "last", 0)}{:else}<span class="s rest"><span class="ic"><Icon name="plus" size={16} /></span><b>Nothing done yet</b></span>{/if}{/if}
     {/if}
   </div>
 </Fence></section>
 
 <style>
-  /* The signs take what is left, so the weeks of the team stand on one line. */
+  /* The week takes what is left, so the weeks of the team stand on one line. */
   .tc {
     display: grid;
-    grid-template-rows: auto 1fr auto auto;
+    grid-template-rows: auto 1fr auto;
     gap: var(--s4);
   }
   button {
@@ -106,7 +101,7 @@
     width: 72px;
     height: 72px;
   }
-  .off :is(.face, .bars, ul) {
+  .off :is(.face, .bars) {
     opacity: 0.45;
   }
   .n {
@@ -148,22 +143,8 @@
     font-style: normal;
     color: var(--warn-ink);
   }
-  ul {
-    display: grid;
-    gap: 5px;
-    align-content: start;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  li {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--t-cap);
-    color: var(--t2);
-  }
   .bars {
+    align-self: end;
     width: 100%;
   }
   /* What it is at, or did last: the app it is for, and what it was. */
@@ -171,7 +152,7 @@
     display: grid;
     align-content: start;
     gap: 8px;
-    min-height: calc(76px + var(--two) * 84px);
+    min-height: 76px;
   }
   .s {
     display: grid;
@@ -244,7 +225,6 @@
       grid-template-rows: auto auto;
       gap: var(--s3);
     }
-    .tc ul,
     .tc .bars {
       display: none;
     }

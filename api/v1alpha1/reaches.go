@@ -141,6 +141,15 @@ func (c *ChangeCommand) Reaches() []string {
 	return outside(append(out, hostsIn(line, toHost)...))
 }
 
+// Names are Reaches and the machines on the internet the command names at any
+// place: what a person reads beside it, who says themselves what is one.
+func (c *ChangeCommand) Names() []string {
+	if c == nil {
+		return nil
+	}
+	return outside(append(c.Reaches(), hostsIn(strings.Join(c.Argv, " "), setHost)...))
+}
+
 // hostsIn are the machines the words of s name, as links; host reads one off
 // a word.
 func hostsIn(s string, host *regexp.Regexp) (out []string) {

@@ -142,8 +142,8 @@ I recommend: move ${biggest.title || biggest.name} to another machine
 I recommend: move an app to another machine
   Ich empfehle: eine App auf einen anderen Server umziehen
 
-The other machines have room. {biggest ? `Of all apps on ${machineName(disks.machine.name)} it takes the most.` : ""} When a disk is full, the apps on it can save nothing new.
-  Auf den anderen Servern ist Platz. {biggest ? `Von allen Apps auf ${machineName(disks.machine.name)} braucht sie am meisten.` : ""} Ist eine Platte voll, können die Apps darauf nichts Neues mehr speichern.
+{biggest ? "It takes the most space here, and the other machines have room." : "The other machines have room."} When the disk is full, apps can save nothing new.
+  {biggest ? "Sie braucht hier am meisten Platz, und die anderen Server haben noch welchen." : "Die anderen Server haben noch Platz."} Ist die Festplatte voll, können Apps nichts Neues speichern.
 
 The disk of ${machineName(disks!.machine!.name)} is running short. Move ${biggest!.title || biggest!.name} to another machine that has room.
   Auf ${machineName(disks!.machine!.name)} wird der Speicherplatz knapp. Zieh ${biggest!.title || biggest!.name} auf einen anderen Server um, der Platz hat.

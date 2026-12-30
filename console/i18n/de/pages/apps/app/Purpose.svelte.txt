@@ -10,35 +10,44 @@ Say what it is for
 No job of the list covers this
   Dafür gibt es in der Liste keine Aufgabe
 
-What do people open {title} for? Most apps do one or two jobs.
-  Wofür nutzt ihr {title}? Die meisten Apps haben eine oder zwei Aufgaben.
+What do people open ${title} for?
+  Wofür nutzt ihr ${title}?
 
-None of these jobs
-  Keine dieser Aufgaben
+${title} is for ${andList(picked.map(titleOf))}.
+  ${title} ist für ${andList(picked.map(titleOf))} da.
 
-Find a job
-  Aufgabe suchen
+${title} does none of these jobs.
+  ${title} macht nichts davon.
 
-tasks, invoices
-  Notizen, Rechnungen
+People open ${title} for ${andList(was.map(titleOf))}.
+  ${title} nutzt ihr für ${andList(was.map(titleOf))}.
 
-loading the list of jobs
-  das Laden der Liste
-
-Picked
-  Gewählt
-
-Pick
-  Wählen
-
-No job matches.
-  Keine Aufgabe passt.
-
-Loading the list …
-  Die Liste wird geladen …
+I think people open ${title} for ${andList(was.map(titleOf))}.
+  Ich glaube, ihr nutzt ${title} für ${andList(was.map(titleOf))}.
 
 saving what {title} is for
   das Festlegen des Zwecks von {title}
 
-Back to what was read{purpose.read?.length ? `: ${andList(purpose.read.map((j) => j.title))}` : ""}
-  Zurück zu meiner Einschätzung{purpose.read?.length ? `: ${andList(purpose.read.map((j) => j.title))}` : ""}
+tasks, invoices
+  Notizen, Rechnungen
+
+Find a job
+  Aufgabe suchen
+
+All jobs
+  Alle Aufgaben
+
+loading the list of jobs
+  das Laden der Liste
+
+No job matches.
+  Keine Aufgabe passt.
+
+None of these
+  Nichts davon
+
+Let the agent decide
+  Den Agenten entscheiden lassen
+
+That is right
+  Stimmt

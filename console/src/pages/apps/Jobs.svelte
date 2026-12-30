@@ -263,7 +263,6 @@
         app={edited.app}
         title={edited.title}
         start
-        oncancel={() => (editing = "")}
         onsaved={() => {
           editing = "";
           load();

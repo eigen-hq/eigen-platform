@@ -1,7 +1,7 @@
 ---
 title: "Wissen mit Team und Agenten teilen"
 summary: "Sieh dich um, was die Firma weiß und was zusammengehört, teile Anleitungen, Richtlinien und Links, und wähle, wer was liest."
-english: 8fd14ea2e929
+english: df0ba670d1a2
 ---
 
 Wissen ist das gemeinsame Notizbuch der Plattform: Anleitungen, Richtlinien, Entscheidungen, Links zu Dokumenten und was deine Firma in Apps wie ihrem Wiki schreibt. Wen du auswählst, findet, was du teilst, ebenso deren eigene Assistenten (siehe Anleitung: Deinen eigenen Assistenten verbinden) und mit Grenzen die Agenten. Auf „Wie stellen wir eine gelöschte Datei wieder her?“ kommt dann die Antwort der Firma und keine Vermutung.
@@ -48,10 +48,10 @@ Ergebnis: Alle, die beide Einträge lesen, sehen die Änderung. Eine entfernte V
 Damit die Suche nach der Bedeutung findet, muss ein kleines KI-Modell jeden Eintrag einmal lesen. Das macht die Plattform von selbst: Sobald Personen oder Apps etwas geteilt haben und ein Server viel freien Arbeitsspeicher hat, läuft das Modell dort, und kein Text verlässt die Plattform. Hat kein Server genug übrig, wird ein Admin auf der Seite Start einmal gefragt: Ein Anbieter, den die Plattform schon nutzt, kann die Texte lesen, oder niemand tut es. Bevor ein Admin zustimmt, geht nichts an einen Anbieter. Ein Admin kann die Wahl jederzeit ansehen und ändern.
 
 1. Klicke unter Wissen auf die kleine Zeile unter dem Suchfeld, etwa **Sucht auch sinngemäß** oder **Sucht nur nach Wörtern**.
-2. Wähle unter **Wer die Texte liest**:
+2. Klicke auf **Wer die Texte liest** und wähle:
    - **Diese Plattform**: ein kleines Modell auf deinem eigenen Server. Es braucht etwa 290 MB Arbeitsspeicher.
    - **Anbieter**: Der Text jedes Eintrags und jede Suche gehen an den dort genannten Anbieter. Hier braucht es keinen Arbeitsspeicher. Die Plattform findet selbst ein kleines, günstiges Modell dieses Anbieters und sagt, was es kostet, alles zu lesen, meist weniger als einen Cent. Mit **Modell selbst nennen** nimmst du ein anderes.
-   - **Niemand, nur nach Wörtern suchen**: Einträge werden nur über die Wörter darin gefunden. Eine Frage findet trotzdem die, in denen ihre wichtigsten Wörter stehen.
+   - **Niemand, nur Wörter finden**: Einträge werden nur über die Wörter darin gefunden. Eine Frage findet trotzdem die, in denen ihre wichtigsten Wörter stehen.
 3. Klicke auf den Knopf darunter. Er sagt, was passiert.
 
 Ergebnis: Die Suche funktioniert weiter, während alles einmal gelesen wird, und die Zeile zeigt, wie weit sie ist. Ein paar Hundert Einträge dauern einige Minuten.

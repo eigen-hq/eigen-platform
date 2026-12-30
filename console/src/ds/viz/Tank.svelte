@@ -44,11 +44,11 @@
       const { w, h, dpr } = fit(el), c = look();
       if (!w) return;
       if (pct <= 0 && (level < 1 || !live)) return (level = 0), ctx.clearRect(0, 0, el.width, el.height);
-      if (of !== c) (of = c), (red = spark(c.bad));
+      if (of !== c) (of = c), (red = spark(c.css("var(--warn)")));
       at.ease(dt);
       const full = Math.min(100, Math.max(0, pct)) / 100, to = full * (h - (round ? 4 : 8)), many = round ? 14 : Math.min(bits.length, Math.max(70, (w * h) / 700));
       level += (to - level) * (live ? 1 - Math.exp(-dt * 2.4) : 1);
-      const all = glow(c), col = (k: number): RGB => (bad ? c.bad : theme.level ? along(c.ramp, k) : c.ink);
+      const all = glow(c), col = (k: number): RGB => (bad ? c.css("var(--warn)") : theme.level ? along(c.ramp, k) : c.ink);
       if (live) {
         // The surface is a row of springs that pull at their neighbors.
         // Deep down the pointer hardly stirs it.
@@ -129,7 +129,7 @@
     box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--ink) 18%, transparent);
   }
   .round.bad {
-    box-shadow: inset 0 0 0 1.5px var(--bad);
+    box-shadow: inset 0 0 0 1.5px var(--warn);
   }
   i {
     position: absolute;

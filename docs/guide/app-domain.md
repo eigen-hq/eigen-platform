@@ -13,9 +13,9 @@ Before you start: you need an admin role, a company app (not a personal app or a
 
 ## Give the app its domains
 
-1. Open the app's page from Apps, `https://console.{{domain}}/apps`, press **Address** under **How one gets in**, and under **Its names** press **Use your own domain** (or **Add a domain** when it has one already).
+1. Open the app's page from Apps, `https://console.{{domain}}/apps`, press **Address** under **How one gets in**, and press **Use your own domain** (or **Add a domain** when it has one already).
 2. Type the name, for example `wiki.example.com`. To add several at once, separate them with spaces or commas. A pasted link gives its name. Press **Add it**.
-3. Each name now opens to the DNS record to set: its type, name and value, each with a copy button, and what DNS answers for the name now. Add the record at your domain provider. Once the cell has an IPv6 address, the page shows an AAAA record too, for devices on IPv6: add both. If the cell holds a key for that domain's DNS, ask Ops to set the records: you approve them once, and the cell sets them and keeps them right (Guide: Let the cell set its DNS records).
+3. The name now waits for its DNS record. Press **Show me how**: it shows the type, name and value to enter at your domain provider, each with a copy button. Once the cell has an IPv6 address, the page shows an AAAA record too, for devices on IPv6: add both. If the cell holds a key for that domain's DNS, ask Ops to set the records: you approve them once, and the cell sets them and keeps them right (Guide: Let the cell set its DNS records).
 4. Wait. The cell checks DNS every half minute and goes on by itself through three steps: DNS record, Certificate, Live.
 
 Result: the name shows "Live". The first name an app gets is its main address: links, sign-ins and the app's own settings use it, and the app restarts once. Every other name forwards people to the main address, with the path and query kept.
@@ -28,7 +28,7 @@ For one name, Addresses (`https://console.{{domain}}/addresses`) leads you throu
 
 ## The overview
 
-The sheet shows how many names the app has and how many are live, waiting for DNS or without a certificate. Each name is a row: the main address first, then the names that forward, then the cell address. Press **More** on a row to see its record and steps. A name that needs you, because DNS does not point at the cell yet or its certificate failed, opens by itself.
+The window says which name needs you, with the button that settles it: **Show me how** for a missing DNS record, **Have it fixed** for a certificate that did not come. Each name is a line with how it stands: the main address first, then the names that forward, then the cell address. Press a line for its steps and what you can do with it.
 
 ## Change the main address, or remove a name
 
@@ -40,13 +40,13 @@ A change starts by itself right after you save it. Until it is through, the shee
 
 ## Give an address of the app a name of your own
 
-Some apps have more addresses than their web address, listed under **Addresses**: a second web name, or a TLS stream on port 443 such as a call relay. Each can have one name of your own, for example `turn.example.com`.
+Some apps have more addresses than their web address, each with a line of its own: a second web name, or a TLS stream on port 443 such as a call relay. Each can have one name of your own, for example `turn.example.com`.
 
-1. Under **Its names** press **Add a domain** and type the name.
+1. Press **Add a domain** and type the name.
 2. Under **Leads to**, choose the address instead of the app. Press **Add it**.
-3. Set the DNS record the row shows, as for any name.
+3. Set its DNS record, as for any name.
 
-Result: the name shows "Live" and "Leads to" that address. Under **Addresses** the app shows your name, and the app's settings use it. The cell's name for the address keeps working. Such a name cannot become the main address; remove it like any name.
+Result: the name shows "Live" and its line says where it leads. The app's settings use it. The cell's name for the address keeps working. Such a name cannot become the main address; remove it like any name.
 
 ## If it does not work
 

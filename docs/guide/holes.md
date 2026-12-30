@@ -18,11 +18,11 @@ Open Security at `https://console.{{domain}}/security` and press **Known vulnera
 - "fix not shipped yet": somebody fixed the package, but no version of the app carries the fix yet.
 - "no fix yet": nobody has published a fix.
 
-Press an app for its list: each hole with its package, the version the app runs and the one that fixes it. Press a hole's name to read about it. A link under the list adds the medium and low ones. On an app's own page, **Security vulnerabilities** under **Protection** opens the same list.
+Press an app: it shows the version that closes the serious holes, and **Update now** takes it right away. **Details** has the list: each hole with its package, the version the app runs and the one that fixes it. Press a hole's name to read about it. A link under the list adds the medium and low ones. On an app's own page, **Security vulnerabilities** under **Protection** opens the same list.
 
 ## Take the update
 
-1. When an update waits, the agent has already looked into it: Start shows "Update <App> to <version>" with the reason. Say yes there, or use the update button above the list of holes.
+1. When an update waits, the agent has already looked into it: Start shows "Update <App> to <version>" with the reason. Say yes there, or press **Update now** at its holes.
 2. The cell backs the app up first, updates it, and goes back by itself if the update fails (Guide: Keep apps up to date).
 
 Result: the next night's scan shows which holes are gone. One that stays is still in the new version; it then reads "fix not shipped yet".

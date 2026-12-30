@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
@@ -58,6 +59,29 @@ func TestCallWords(t *testing.T) {
 			if v.Name == got.With[i].Name && v.Name != "Name" {
 				t.Errorf("%s: %q has no German", c.op, v.Name)
 			}
+		}
+	}
+}
+
+// What exactly stands behind the verb, not in the middle of the sentence.
+func TestWhatIsDoneInGerman(t *testing.T) {
+	for effect, want := range map[string]string{
+		cellv1.EffectDelete: "In E2E Tafel etwas löschen: Eintrag 99999 entfernen",
+		cellv1.EffectAdd:    "In E2E Tafel etwas hinzufügen: Eintrag 99999 entfernen",
+		cellv1.EffectChange: "In E2E Tafel etwas ändern: Eintrag 99999 entfernen",
+		cellv1.EffectRead:   "In E2E Tafel etwas nachsehen: Eintrag 99999 entfernen",
+	} {
+		if got := say.In("de", doesAs(effect, "E2E Tafel", "Eintrag 99999 entfernen")); got != want {
+			t.Errorf("%q, want %q", got, want)
+		}
+	}
+	for quote, want := range map[string]string{
+		"Eintrag 7 entfernen: Alte Rechnung": "In Tafel etwas löschen: Eintrag 7 entfernen: Alte Rechnung",
+		"Remove Anna from the board":         "In Tafel etwas löschen: Remove Anna from the board",
+		`title "Re: Offer"`:                  `In Tafel etwas löschen: title "Re: Offer"`,
+	} {
+		if got := say.In("de", doesAs(cellv1.EffectDelete, "Tafel", quote)); got != want {
+			t.Errorf("%q, want %q", got, want)
 		}
 	}
 }

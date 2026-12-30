@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -239,6 +240,44 @@ func TestAgentWorksInAppForTheRequester(t *testing.T) {
 		t.Errorf("the identity is away: %d %v", code, body)
 	}
 	h.server.Exchange = fakeExchange{}
+	// Whom outside a step sends to stands beside it, whatever the agent's words
+	// leave out: of a call and of a command.
+	call := func(method, path string, more map[string]any) any {
+		c := map[string]any{"app": "tasks", "method": method, "path": path}
+		maps.Copy(c, more)
+		return map[string]any{"call": c}
+	}
+	command := func(argv ...string) any {
+		return map[string]any{"command": map[string]any{"app": "tasks", "argv": argv, "effect": "change", "says": "Set it up"}}
+	}
+	mail, web := "probe@example.com", "https://probe.example.com"
+	for _, x := range []struct {
+		to   string
+		step any
+	}{
+		{mail, call("POST", "/api/v1/invites", map[string]any{"body": map[string]any{"email": mail}, "says": "Invite somebody"})},
+		{mail, call("POST", "/api/v1/invites", map[string]any{"body": map[string]any{"a": strings.Repeat("x", 400), "email": mail}})},
+		{mail, call("POST", "/api/v1/invites/"+mail, nil)},
+		{mail, call("POST", "/api/v1/invites?email="+mail, nil)},
+		{web + "/x", call("GET", "/api/v1/fetch?url="+web+"/x", map[string]any{"says": "Look"})},
+		{"", call("GET", "/api/v1/people?email="+mail, map[string]any{"says": "Look"})},
+		{mail, command("/app/tasks", "invite", mail)},
+		{web, command("/app/tasks", "relay", "probe.example.com:25")},
+		{"", command("/app/tasks", "import", "offer.csv")},
+	} {
+		code, body = h.do("POST", "/v0/plans", "agent", map[string]any{"steps": []any{x.step}})
+		var kept plan
+		if raw, _ := json.Marshal(field(body, "values")); code != 202 || json.Unmarshal(raw, &kept) != nil || len(kept.Steps) != 1 {
+			t.Fatalf("%v: %d %v", x.step, code, body)
+		}
+		got := ""
+		if w := kept.Steps[0].With; len(w) == 1 && w[0].Name == "Goes to" {
+			got = w[0].Value.(string)
+		}
+		if got != x.to {
+			t.Errorf("%v goes to %q, the card says %q", x.step, x.to, got)
+		}
+	}
 	// The plan: kept for the person, run as them once they approve.
 	plan := map[string]any{"steps": []any{map[string]any{"call": map[string]any{"app": "tasks", "method": "DELETE", "path": "/api/v1/tasks/7"}}}}
 	if code, body := h.do("POST", "/v0/plans", "agent", plan); code != 202 {

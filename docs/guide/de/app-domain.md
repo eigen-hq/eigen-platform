@@ -1,7 +1,7 @@
 ---
 title: "Eine App unter deiner eigenen Domain"
 summary: "Öffne eine App unter Adressen deiner Firma, etwa wiki.example.com und shop.example.org, so vielen du willst, und zieh sie später um, ohne dass Links kaputtgehen."
-english: 8bbf09018980
+english: 9c352b8fcdff
 ---
 
 Jede App hat eine Adresse unter der Domain der Plattform, `<name>.{{domain}}`. Gib ihr eigene, etwa `wiki.example.com`, wenn sie unter dem Namen deiner Firma erreichbar sein soll. Es können beliebig viele sein: Eine ist die Hauptadresse, die anderen leiten dorthin weiter. Die Adresse der Plattform funktioniert weiter.
@@ -10,9 +10,9 @@ Bevor du anfängst: Du brauchst die Rolle Admin, eine App der Firma (keine pers�
 
 ## Der App ihre Domains geben
 
-1. Öffne unter Apps, `https://console.{{domain}}/apps`, die Seite der App, klicke unter **So kommt man hinein** auf **Adresse** und unter **Adressen der App** auf **Eigene Domain verwenden** (oder auf **Domain hinzufügen**, wenn sie schon eine hat).
+1. Öffne unter Apps, `https://console.{{domain}}/apps`, die Seite der App, klicke unter **So kommt man hinein** auf **Adresse** und dann auf **Eigene Domain verwenden** (oder auf **Domain hinzufügen**, wenn sie schon eine hat).
 2. Tippe den Namen ein, etwa `wiki.example.com`. Mehrere trennst du mit Leerzeichen oder Kommas. Aus einem eingefügten Link wird der Name übernommen. Klicke auf **Hinzufügen**.
-3. Jeder Name zeigt jetzt den nötigen DNS-Eintrag: Typ, Name und Wert, jeweils mit Knopf zum Kopieren, und was DNS gerade antwortet. Trage ihn bei deinem Domain-Anbieter ein. Hat die Plattform eine IPv6-Adresse, steht auch ein AAAA-Eintrag da, für Geräte mit IPv6: Trage beide ein. Hat die Plattform einen Schlüssel für das DNS dieser Domain, bitte Ops darum: Du genehmigst es einmal, und die Plattform setzt die Einträge und hält sie richtig (Anleitung: DNS-Einträge von der Plattform setzen lassen).
+3. Der Name wartet jetzt auf seinen DNS-Eintrag. Klicke auf **Zeig mir, wie**: Dort stehen Typ, Name und Wert für deinen Domain-Anbieter, jeweils mit Knopf zum Kopieren. Hat die Plattform eine IPv6-Adresse, steht auch ein AAAA-Eintrag da, für Geräte mit IPv6: Trage beide ein. Hat die Plattform einen Schlüssel für das DNS dieser Domain, bitte Ops darum: Du genehmigst es einmal, und die Plattform setzt die Einträge und hält sie richtig (Anleitung: DNS-Einträge von der Plattform setzen lassen).
 4. Warte. Die Plattform prüft DNS jede halbe Minute und geht von selbst durch drei Schritte: DNS-Eintrag, Zertifikat, erreichbar.
 
 Ergebnis: Der Name gilt als erreichbar. Der erste ist die Hauptadresse: Links, Anmeldungen und die Einstellungen der App nutzen ihn, und die App startet einmal neu. Jeder weitere leitet dorthin weiter, Pfad und Parameter bleiben erhalten.
@@ -25,7 +25,7 @@ Für einen einzelnen Namen führt dich Adressen (`https://console.{{domain}}/add
 
 ## Die Übersicht
 
-Das Blatt zeigt, wie viele Namen die App hat und wie viele erreichbar sind, auf DNS warten oder kein Zertifikat haben. Jeder ist eine Zeile: zuerst die Hauptadresse, dann die Namen, die weiterleiten, dann die Adresse der Plattform. Klicke in einer Zeile auf **Mehr**, um Eintrag und Schritte zu sehen. Ein Name, der dich braucht, weil DNS noch nicht hierher zeigt oder das Zertifikat nicht kam, öffnet sich von selbst.
+Das Fenster sagt, welcher Name dich braucht, mit dem Knopf dafür: **Zeig mir, wie** bei einem fehlenden DNS-Eintrag, **Beheben lassen** bei einem Zertifikat, das nicht kam. Jeder Name ist eine Zeile mit seinem Stand: zuerst die Hauptadresse, dann die Namen, die weiterleiten, dann die Adresse der Plattform. Klicke auf eine Zeile für ihre Schritte und was du damit tun kannst.
 
 ## Die Hauptadresse ändern oder einen Namen entfernen
 
@@ -37,13 +37,13 @@ Eine Änderung beginnt direkt nach dem Speichern. Bis sie durch ist, sagt das Bl
 
 ## Einer weiteren Adresse der App einen eigenen Namen geben
 
-Manche Apps haben neben ihrer Webadresse noch andere, aufgeführt unter **Adressen**: einen zweiten Namen im Web oder einen TLS-Stream auf Port 443, etwa ein Relay für Anrufe. Jede kann einen eigenen Namen bekommen, etwa `turn.example.com`.
+Manche Apps haben neben ihrer Webadresse noch andere, jede mit einer eigenen Zeile: einen zweiten Namen im Web oder einen TLS-Stream auf Port 443, etwa ein Relay für Anrufe. Jede kann einen eigenen Namen bekommen, etwa `turn.example.com`.
 
-1. Klicke unter **Adressen der App** auf **Domain hinzufügen** und tippe den Namen ein.
+1. Klicke auf **Domain hinzufügen** und tippe den Namen ein.
 2. Wähle unter **Führt zu** die Adresse statt der App. Klicke auf **Hinzufügen**.
-3. Trage den DNS-Eintrag ein, den die Zeile zeigt, wie bei jedem Namen.
+3. Trage ihren DNS-Eintrag ein, wie bei jedem Namen.
 
-Ergebnis: Der Name ist erreichbar, und die Zeile sagt, wohin er führt. Unter **Adressen** zeigt die App deinen Namen, und ihre Einstellungen nutzen ihn. Der Name der Plattform für diese Adresse funktioniert weiter. So ein Name kann nicht Hauptadresse werden. Entfernen kannst du ihn wie jeden anderen.
+Ergebnis: Der Name ist erreichbar, und die Zeile sagt, wohin er führt. Die Einstellungen der App nutzen ihn. Der Name der Plattform für diese Adresse funktioniert weiter. So ein Name kann nicht Hauptadresse werden. Entfernen kannst du ihn wie jeden anderen.
 
 ## Wenn es nicht klappt
 

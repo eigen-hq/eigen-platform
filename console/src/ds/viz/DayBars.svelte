@@ -1,7 +1,7 @@
 <script lang="ts">
   // What somebody did on each of seven days (E-1690): a bar a day with its
   // number on it, today in bold. What was not finished is the amber foot.
-  let { days, top = 0 }: { /** What a full bar stands for, so several weeks beside each other compare. */ top?: number; days: { key: string; label: string; title: string; today?: boolean; done: number; bad: number }[] } = $props();
+  let { days, top = 0, high = 48 }: { /** A full bar, in pixels. */ high?: number; /** What a full bar stands for, so several weeks beside each other compare. */ top?: number; days: { key: string; label: string; title: string; today?: boolean; done: number; bad: number }[] } = $props();
   const most = $derived(Math.max(1, top, ...days.map((d) => d.done + d.bad)));
 </script>
 
@@ -10,7 +10,7 @@
     {@const n = d.done + d.bad}
     <span class="d" class:now={d.today} class:z={!n} style:--x={i / 6} title="{d.title}: {d.done} done{d.bad ? `, ${d.bad} not finished` : ''}">
       <b>{n || ""}</b>
-      <i style:height="{n ? Math.max(6, Math.round((top ? Math.sqrt(n / most) : n / most) * 48)) : 3}px">{#if d.bad}<em style:height="{Math.max(3, (d.bad / n) * 100)}%"></em>{/if}</i>
+      <i style:height="{n ? Math.max(6, Math.round((top ? Math.sqrt(n / most) : n / most) * high)) : 3}px">{#if d.bad}<em style:height="{Math.max(3, (d.bad / n) * 100)}%"></em>{/if}</i>
       <small>{d.label}</small>
     </span>
   {/each}

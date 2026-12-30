@@ -444,7 +444,7 @@
 {#if holes}
   {@const h = holes}
   <Sheet title="Known vulnerabilities in {h.title}" icon="bug" mid onclose={() => (holes = null)}>
-    <Holes app={h.app} title={h.title} check={h.check} takesUpdates={h.takesUpdates} {admin} />
+    <Holes app={h.app} title={h.title} check={h.check} takesUpdates={h.takesUpdates} {admin} runs={(apps ?? []).filter((a) => a.name === h.app).map((a) => a.runningVersion || a.version)[0]} />
   </Sheet>
 {/if}
 

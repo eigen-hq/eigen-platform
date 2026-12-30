@@ -2,6 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { calm, Found, look, visit } from "@cell/ui/a11y";
 import { LANG, PLACES } from "./places";
+import { wordsOf } from "./words";
 
 for (const place of PLACES)
   test(place.name, async ({ page, context, baseURL }, info) => {
@@ -17,6 +18,7 @@ for (const place of PLACES)
     }
     // Two apps of the made-up cell share a title: no list may break on that (E-1246).
     await expect(page.getByText(/^(I could not draw this|(Diesen Teil|Diese Seite) kann ich nicht zeigen)/)).toHaveCount(0);
+    await info.attach("words", { body: JSON.stringify((await wordsOf(page, place, phone)) ?? null) });
     // On a phone, and zoomed in on a desktop, the places are a bar at the bottom: one page shows how the keyboard passes it.
     const tab = !place.opener && !place.html && (!phone || place.path === "/");
     await look(page, found, { scope: place.scope, phone, lang: place.html ? "en" : LANG, tab, still: !place.opener && !place.html && !phone });

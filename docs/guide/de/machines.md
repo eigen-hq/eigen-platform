@@ -1,7 +1,7 @@
 ---
 title: "Einen Server hinzufügen"
 summary: "Gib der Plattform mit einem weiteren Server mehr Platz, und sag, wo er steht."
-english: 025a90e7843d
+english: 9ebe0ceb4dfb
 ---
 
 Die Plattform läuft auf einem Server oder auf mehreren: deinen eigenen, bei einem Hoster gemieteten, im Büro oder virtuellen. Füge einen hinzu, wenn sie um mehr Platz bittet, oder damit deine Apps den Verlust eines Servers überstehen: Ab zwei Servern behält jede eine zweite Kopie ihrer Daten.
@@ -30,7 +30,7 @@ Ergebnis: Der Server erscheint innerhalb weniger Minuten auf der Seite Server, u
 ## Sagen, wo er steht
 
 1. Klicke auf den Server.
-2. Klicke unter **Wo er steht** auf **Ändern**.
+2. Klicke auf **Wo er steht**.
 3. Trag den Standort ein: einen kurzen Namen für ein Land, eine Stadt, ein Büro oder den Hoster. Server mit demselben Namen gehören zu einem Standort.
 4. Kreuze **Für sensible Daten freigegeben** an, wenn der Server dir gehört oder du dem Hoster sensible Daten anvertraust.
 5. Klicke auf **Speichern**.

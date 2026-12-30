@@ -72,6 +72,6 @@
 {:else if s.peek === "mail"}<Mail {s} />
 {:else if s.peek === "calls"}<Calls {s} />
 {:else if s.peek === "source" && git}<Source {s} url={git} />
-{:else if s.peek === "holes"}<Holes app={s.name} title={t} check={app.vulnerabilities} takesUpdates={obj(app.spec).autoUpdate === true} admin={s.admin} onupdate={() => s.show("update")} />
+{:else if s.peek === "holes"}<Holes app={s.name} title={t} check={app.vulnerabilities} takesUpdates={obj(app.spec).autoUpdate === true} admin={s.admin} runs={s.runs} />
 {:else if s.peek === "change"}<ChangeIt {app} onnavigate={s.onnavigate} onclose={s.close} />
 {:else if s.peek === "container" && inside}<Inside app={s.name} pod={inside.pod} container={inside.c} gone={inside.gone} events={s.events} />{/if}

@@ -16,6 +16,18 @@ Someone said the answer did not help.
 It could not finish.
   Das ist nicht fertig geworden.
 
+{report.helped} of {ended(report)} helped
+  Bei {report.helped} von {ended(report)} hat es geholfen
+
+What did not help
+  Was nicht geholfen hat
+
+${report.missed.length - FEW} more
+  ${report.missed.length - FEW} weitere
+
+Nothing went wrong.
+  Es ging nichts schief.
+
 in {plural(report.days, "day")}{report.spent ? `, about ${money(each)} a task` : ""}
   in {plural(report.days, "Tag|Tagen")}{report.spent ? `, etwa ${money(each)} pro Aufgabe` : ""}
 
@@ -57,12 +69,3 @@ Every answer step by step:
 
 The first ones arrive within a few minutes.
   Die ersten kommen in ein paar Minuten.
-
-What did not help
-  Was nicht geholfen hat
-
-${report.missed.length - FEW} more
-  ${report.missed.length - FEW} weitere
-
-Nothing went wrong.
-  Es ging nichts schief.

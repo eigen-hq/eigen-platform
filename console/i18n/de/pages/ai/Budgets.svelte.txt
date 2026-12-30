@@ -10,9 +10,6 @@ the price list
 nearly used
   fast aufgebraucht
 
-Each agent
-  Jeder Agent
-
 Pauses at its limit
   Pausiert, wenn das Limit erreicht ist
 
@@ -25,8 +22,8 @@ ${cap(n)} agent
 waits until next month
   wartet bis nächsten Monat
 
-The agents' work for a department
-  Arbeit der Agenten für eine Abteilung
+Departments
+  Abteilungen
 
 Its tasks wait at the limit
   Ist das Limit erreicht, warten ihre Aufgaben
@@ -36,9 +33,6 @@ Its tasks wait at the limit
 
 its tasks wait
   ihre Aufgaben warten
-
-Apps that ask by themselves
-  Apps, die selbst fragen
 
 No answers at the limit; the app keeps running
   Ist das Limit erreicht, gibt es keine Antworten mehr, aber die App läuft weiter
@@ -58,8 +52,35 @@ No answers at the limit
 ${n} key
   Schlüssel ${n}
 
+${money(g.lines.reduce((n, l) => n + l.spent, 0))} so far
+  bisher ${money(g.lines.reduce((n, l) => n + l.spent, 0))}
+
 {money(spent)} of {money(cap)}
   {money(spent)} von {money(cap)}
+
+{money(l.spent)} so far{l.flag ? `, ${l.flag}` : ""}
+  bisher {money(l.spent)}{l.flag ? `, ${l.flag}` : ""}
+
+Each person's own apps
+  Eigene Apps, pro Person
+
+, stopped
+  , gestoppt
+
+, nearly
+  , fast am Limit
+
+· ${people.length - 3} more
+  · ${people.length - 3} weitere
+
+Closed until you set a limit
+  Gesperrt, bis du ein Limit setzt
+
+Closed
+  Gesperrt
+
+{s.knowledge > 0 && s.knowledge < 0.01 ? `under ${money(0.01)}` : money(s.knowledge)} so far. {s.knowledgeReached ? "Used up: it finds by words alone." : "Then it finds by words alone."}
+  Bisher {s.knowledge > 0 && s.knowledge < 0.01 ? `unter ${money(0.01)}` : money(s.knowledge)}. {s.knowledgeReached ? "Aufgebraucht. Sie sucht nur noch nach Wörtern." : "Ist das Limit erreicht, sucht sie nur noch nach Wörtern."}
 
 Who may spend how much
   Wer wie viel ausgeben darf
@@ -85,8 +106,8 @@ Used up. Everything that uses AI pauses until next month.
 Nearly used.
   Fast aufgebraucht.
 
-Agents, apps, assistants and keys count toward it. Then their AI pauses; your apps keep running.
-  Agenten, Apps, Assistenten und Schlüssel zählen dazu. Danach pausiert ihre KI, deine Apps laufen weiter.
+Then all AI pauses; your apps keep running.
+  Danach pausiert die KI, deine Apps laufen weiter.
 
 No limit yet.
   Noch kein Limit.
@@ -97,32 +118,11 @@ All AI together
 {money(s.all)} of {money(f.monthly)}
   {money(s.all)} von {money(f.monthly)}
 
-{money(l.spent)} so far{l.flag ? `, ${l.flag}` : ""}
-  bisher {money(l.spent)}{l.flag ? `, ${l.flag}` : ""}
-
 Everyone else
   Alle anderen
 
-Each person's own apps
-  Eigene Apps, pro Person
-
-, stopped
-  , gestoppt
-
-, nearly
-  , fast am Limit
-
-· ${people.length - 3} more
-  · ${people.length - 3} weitere
-
-Closed until you set a limit
-  Gesperrt, bis du ein Limit setzt
-
-Closed
-  Gesperrt
-
-{s.knowledge > 0 && s.knowledge < 0.01 ? `under ${money(0.01)}` : money(s.knowledge)} so far. {s.knowledgeReached ? "Used up: it finds by words alone." : "Then it finds by words alone."}
-  Bisher {s.knowledge > 0 && s.knowledge < 0.01 ? `unter ${money(0.01)}` : money(s.knowledge)}. {s.knowledgeReached ? "Aufgebraucht. Sie sucht nur noch nach Wörtern." : "Ist das Limit erreicht, sucht sie nur noch nach Wörtern."}
+own apps, search
+  eigene Apps, Suche
 
 Counted since
   Gezählt seit
