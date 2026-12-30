@@ -239,6 +239,22 @@ func TestAgentWorksInAppForTheRequester(t *testing.T) {
 		t.Errorf("the identity is away: %d %v", code, body)
 	}
 	h.server.Exchange = fakeExchange{}
+	// Whom outside a step sends to stands beside it, whatever the agent's words
+	// leave out: of a call and of a command.
+	outside := []any{
+		map[string]any{"call": map[string]any{"app": "tasks", "method": "POST", "path": "/api/v1/invites", "body": map[string]any{"email": "probe@example.com"}, "says": "Invite somebody to the board"}},
+		map[string]any{"command": map[string]any{"app": "tasks", "argv": []string{"/app/tasks", "invite", "probe@example.com"}, "effect": "change", "says": "Invite somebody to the board"}},
+	}
+	code, body = h.do("POST", "/v0/plans", "agent", map[string]any{"steps": outside})
+	var kept plan
+	if raw, _ := json.Marshal(field(body, "values")); code != 202 || json.Unmarshal(raw, &kept) != nil || len(kept.Steps) != 2 {
+		t.Fatalf("propose what goes outside: %d %v", code, body)
+	}
+	for i, st := range kept.Steps {
+		if len(st.With) != 1 || st.With[0].Name != "Goes to" || st.With[0].Value != "probe@example.com" {
+			t.Errorf("step %d does not say whom it reaches: %+v", i+1, st.With)
+		}
+	}
 	// The plan: kept for the person, run as them once they approve.
 	plan := map[string]any{"steps": []any{map[string]any{"call": map[string]any{"app": "tasks", "method": "DELETE", "path": "/api/v1/tasks/7"}}}}
 	if code, body := h.do("POST", "/v0/plans", "agent", plan); code != 202 {

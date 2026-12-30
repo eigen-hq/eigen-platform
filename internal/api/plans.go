@@ -50,7 +50,7 @@ type planStep struct {
 	Says  string `json:"says,omitempty" said:"platform"`
 	Means string `json:"means,omitempty" said:"platform"`
 	// With are the values Says does not name: of an operation, and whom outside
-	// the cell a call goes to.
+	// the cell a call or a command goes to.
 	With []callValue `json:"with,omitempty"`
 	// Offer is the rule an admin's yes on a call or tool step of an agent's
 	// plan may make (E-608): the places that may differ, or why calls like
@@ -338,11 +338,15 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, k *plan
 	case st.Tool != nil:
 		return says(s.checkToolStep(ctx, c, st, k.acts[st.Tool.App]))
 	case st.Call != nil:
-		return says(s.checkCallStep(ctx, c, st))
+		does, err := says(s.checkCallStep(ctx, c, st))
+		if err == nil {
+			does.With = st.Call.to()
+		}
+		return does, err
 	case st.Operation != nil:
 		return s.checkOperation(ctx, c, st.Operation)
 	}
-	return says(s.checkCommandStep(ctx, c, st.Command))
+	return s.checkCommandStep(ctx, c, st.Command)
 }
 
 // mayMake tells whether a step may make, change or remove a group so named.
@@ -540,20 +544,19 @@ func (s *Server) checkCallStep(ctx context.Context, c *Caller, st *planStep) (st
 	if st.Call.Plain, err = st.Call.callWords(); err != nil {
 		return "", err
 	}
-	st.With = st.Call.to()
 	return st.Call.says(app), nil
 }
 
-func (s *Server) checkCommandStep(ctx context.Context, c *Caller, cmd *planCommand) (string, error) {
+func (s *Server) checkCommandStep(ctx context.Context, c *Caller, cmd *planCommand) (callWords, error) {
 	app, err := s.planApp(ctx, c, cmd.App)
 	if err != nil {
-		return "", err
+		return callWords{}, err
 	}
 	cc, err := planCommandOf(app, cmd.commandRequest)
 	if err != nil {
-		return "", err
+		return callWords{}, err
 	}
-	return commandTitle(titleOf(app), cc), nil
+	return callWords{deed: deed{Says: commandTitle(titleOf(app), cc)}, With: goesTo(cc.Reaches())}, nil
 }
 
 // planApp is an app a step names. An agent whose task stays with one app

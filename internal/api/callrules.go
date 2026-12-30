@@ -504,7 +504,7 @@ func callSays(app *cellv1.App, c cellv1.AppCall) string {
 		effect = cellv1.EffectDelete
 	}
 	if sent != "" {
-		return doesIn(effect, title) + ": " + sent
+		return doesAs(effect, title, sent)
 	}
 	return doesIn(effect, title)
 }
@@ -516,7 +516,7 @@ func (c *planCall) says(app *cellv1.App) string {
 	case c.Plain == "":
 		return callSays(app, c.appCall())
 	case c.deletes():
-		return doesIn(cellv1.EffectDelete, titleOf(app)) + ": " + c.Plain
+		return doesAs(cellv1.EffectDelete, titleOf(app), c.Plain)
 	}
 	return titleOf(app) + ": " + c.Plain
 }
@@ -539,7 +539,15 @@ func (c *planCall) to() []callValue {
 		return nil
 	}
 	out, err := c.appCall().Reaches()
-	if err != nil || len(out) == 0 {
+	if err != nil {
+		return nil
+	}
+	return goesTo(out)
+}
+
+// goesTo names whom outside a step sends to: never left to the agent's words.
+func goesTo(out []string) []callValue {
+	if len(out) == 0 {
 		return nil
 	}
 	slices.Sort(out)

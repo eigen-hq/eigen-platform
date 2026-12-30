@@ -181,7 +181,7 @@ func commandTitle(title string, c *cellv1.ChangeCommand) string {
 		return "Look something up in the help of " + title
 	case c.Plain != "" && c.Effect == cellv1.EffectDelete:
 		// That it deletes is never left to the agent's words.
-		return doesIn(c.Effect, title) + ": " + c.Plain
+		return doesAs(c.Effect, title, c.Plain)
 	case c.Plain != "":
 		return title + ": " + c.Plain
 	}
@@ -199,6 +199,20 @@ func doesIn(effect, title string) string {
 		return "Delete something in " + title
 	}
 	return "Change something in " + title
+}
+
+// doesAs is doesIn with what exactly behind it, one sentence each: German
+// puts the verb between the two.
+func doesAs(effect, title, what string) string {
+	switch effect {
+	case cellv1.EffectRead:
+		return "Look something up in " + title + ": " + what
+	case cellv1.EffectAdd:
+		return "Add something in " + title + ": " + what
+	case cellv1.EffectDelete:
+		return "Delete something in " + title + ": " + what
+	}
+	return "Change something in " + title + ": " + what
 }
 
 // directTitle is what a card calls a direct access to the data of the app
