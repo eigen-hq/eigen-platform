@@ -142,7 +142,7 @@
       {@const one = c.w.who?.length === 1 ? mark(c.w.who[0]!.logo) : undefined}
       <button type="button" class="chip" class:up={c.up} class:dim={lit && !lit.has(c.w.key)} style={c.up ? `left: max(8px, ${c.x - 80}px)` : `right: max(8px, ${l.width - c.x - 80}px)`} style:top="{c.y}px" {...over(c.w.key)}>
         {#if one}<AppIcon title={c.w.who![0]!.title} mark={one} size={30} />{:else}<i><Icon name={icons[c.w.key]!} size={17} /></i>{/if}
-        <span><b>{c.w.title}</b>{#if (c.w.who?.length ?? 0) > 1}<em>{#each c.w.who!.slice(0, 5) as p (p.title)}<AppIcon title={p.title} mark={mark(p.logo)} size={16} />{/each}</em>{:else}<small>{c.w.sub}</small>{/if}</span>
+        <span><b>{c.w.title}</b>{#if (c.w.who?.length ?? 0) > 1}<em>{#each c.w.who!.slice(0, 5) as p, j (j)}<AppIcon title={p.title} mark={mark(p.logo)} size={16} />{/each}</em>{:else}<small>{c.w.sub}</small>{/if}</span>
       </button>
     {/each}
     {#if named && !bare}<div class="tag" style:left="{named.x}px" style:top="{named.y}px"><b>{named.text}</b>{#if named.more}<small>{named.more}</small>{/if}</div>{/if}

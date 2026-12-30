@@ -114,7 +114,7 @@
     const u = m?.measured.get(`${app}|${key}`);
     return u ? amount(u) : undefined;
   };
-  type Fell = { label: string; apps: string[] };
+  type Fell = { key: string; label: string; apps: string[] };
   const info = $derived.by((): { title: string; app?: string; icon?: IconName; logo?: string[]; sub: string; ends: End[]; /** What becomes of its apps when it fails. */ fell?: Fell[]; end?: string } | null => {
     if (!m) return null;
     const v = nodes.find((n) => sel === `server/${n.name}`);
@@ -223,7 +223,7 @@
             {#if info.fell?.length || info.end}
               <div class="fell">
                 <b>If it fails</b>
-                {#each info.fell ?? [] as g (g.label)}<p><span>{g.label}</span><span class="ic">{#each g.apps as a (a)}<button type="button" title={title(a)} aria-label={title(a)} onclick={() => (sel = a)}><AppIcon title={title(a)} mark={markOf(a)} size={26} /></button>{/each}</span></p>{/each}
+                {#each info.fell ?? [] as g (g.key)}<p><span>{g.label}</span><span class="ic">{#each g.apps as a (a)}<button type="button" title={title(a)} aria-label={title(a)} onclick={() => (sel = a)}><AppIcon title={title(a)} mark={markOf(a)} size={26} /></button>{/each}</span></p>{/each}
                 {#if info.end}<p>{info.end}</p>{/if}
               </div>
             {/if}
