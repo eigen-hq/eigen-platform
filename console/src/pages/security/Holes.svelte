@@ -8,6 +8,7 @@
   import { blind, count, countsSaid, holesSaid, imageName, serious, SEVERITY, total, type Check, type Vuln } from "../../lib/vulns";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import Glance from "../../ds/page/Glance.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import HoleLights from "../../ds/viz/HoleLights.svelte";
 
@@ -18,7 +19,7 @@
   let limits = $state("");
   let failed = $state<unknown>();
   let tries = $state(0);
-  let more = $state(false);
+  let whole = $state(false);
   $effect(() => {
     void tries;
     const min = all ? "low" : "high";
@@ -29,7 +30,7 @@
     );
   });
   const said = $derived(holesSaid(check, takesUpdates, title));
-  const shown = $derived(more ? (list ?? []) : (list ?? []).slice(0, 25));
+  const shown = $derived(whole ? (list ?? []) : (list ?? []).slice(0, 25));
   const minor = $derived(total(check?.counts) - serious(check?.counts));
   const multi = $derived((check?.images ?? []).length > 1);
   const unread = $derived((check?.images ?? []).filter((i) => i.unread));
@@ -43,33 +44,32 @@
 </script>
 
 <div class="ho" class:act={said.act === "update"}>
-  <div class="say" class:warn={said.tone === "warn"}>
-    <b>{said.title}</b>
-    {#if said.text}<p>{said.text}</p>{/if}
-    {#if said.act === "update" && admin}
-      <div class="acts">
+  <Glance says={said.text ? `${said.title}. ${said.text}` : `${said.title}.`}>
+    {#snippet pic()}
+      {#if check && !none}
+        <div class="pic">
+          <HoleLights critical={count(check.counts, "critical")} high={count(check.counts, "high")} fixCritical={count(check.fixable, "critical")} fixHigh={count(check.fixable, "high")} act={said.act === "update"} max={120} label="{countsSaid(check.counts)} known; {countsSaid(check.fixable)} with a fix" />
+          <p class="key"><span><i class="lit"></i>a newer package fixes it</span><span><i></i>no fix yet</span><span><i class="big"></i>critical</span></p>
+        </div>
+      {/if}
+    {/snippet}
+    {#snippet acts()}
+      {#if said.act === "update" && admin}
         {#if onupdate}<button type="button" class="b p" onclick={onupdate}>Update to {check?.update}</button>
         {:else}<a class="b p" href="/apps/{encodeURIComponent(app)}">Update {title}</a>{/if}
-      </div>
-    {/if}
-  </div>
-
-  {#each unread as i (i.image)}
-    <Failure error={i.unread} doing="scanning {imageName(i.image)}, an image of {title}" />
-  {/each}
-
-  {#if check && !none}
-    <HoleLights critical={count(check.counts, "critical")} high={count(check.counts, "high")} fixCritical={count(check.fixable, "critical")} fixHigh={count(check.fixable, "high")} act={said.act === "update"} max={120} label="{countsSaid(check.counts)} known; {countsSaid(check.fixable)} with a fix" />
-    <p class="key"><span><i class="lit"></i>a newer package fixes it</span><span><i></i>no fix yet</span><span><i class="big"></i>critical</span></p>
-  {/if}
-
-  {#if none}
-    <!-- Nothing was scanned: the failures above say why. -->
-  {:else if failed}
-    <Failure error={failed} doing="loading the known vulnerabilities of {title}" onretry={() => tries++} />
-  {:else if !list}
-    <p class="quiet">Loading the vulnerabilities...</p>
-  {:else}
+      {/if}
+    {/snippet}
+    {#each unread as i (i.image)}
+      <Failure error={i.unread} doing="scanning {imageName(i.image)}, an image of {title}" />
+    {/each}
+    {#snippet more()}
+      {#if none}
+        <!-- Nothing was scanned: the failures above say why. -->
+      {:else if failed}
+        <Failure error={failed} doing="loading the known vulnerabilities of {title}" onretry={() => tries++} />
+      {:else if !list}
+        <p class="quiet">Loading the vulnerabilities...</p>
+      {:else}
     {#if list.length}
       <ul>
         {#each shown as v (v.id)}
@@ -83,14 +83,13 @@
           </li>
         {/each}
       </ul>
-      {#if list.length > shown.length}<button type="button" class="lk" onclick={() => (more = true)}>Show all {list.length.toLocaleString("en")} ›</button>{/if}
+      {#if list.length > shown.length}<button type="button" class="lk" onclick={() => (whole = true)}>Show all {list.length.toLocaleString("en")} ›</button>{/if}
     {:else if !all}
       <p class="quiet"><Icon name="check" size={14} />No critical or high vulnerability is known.</p>
     {/if}
-    {#if minor > 0 && !all}<button type="button" class="lk" onclick={() => ((all = true), (more = false))}>Also the {plural(minor, "minor one")} ›</button>{/if}
-  {/if}
-
-  {#if check}
+    {#if minor > 0 && !all}<button type="button" class="lk" onclick={() => ((all = true), (whole = false))}>Also the {plural(minor, "minor one")} ›</button>{/if}
+      {/if}
+      {#if check}
     <Tech
       cells={[
         ["Scanned", ago(check.at)],
@@ -100,8 +99,10 @@
         ...(check.images ?? []).map((i) => [imageName(i.image), i.unread ? "not scanned" : `${i.os ? `${i.os}, ` : ""}${total(i.counts)} known`] as [string, string]),
       ]}
     />
-  {/if}
-  {#if limits}<p class="quiet small">{limits}</p>{/if}
+      {/if}
+      {#if limits}<p class="quiet small">{limits}</p>{/if}
+    {/snippet}
+  </Glance>
 </div>
 
 <style>
@@ -109,24 +110,12 @@
     display: grid;
     gap: var(--s4);
   }
-  .say {
-    padding: 12px 14px;
-    border-radius: var(--r-md);
+  .pic {
+    display: grid;
+    gap: var(--s4);
+    padding: var(--s5) var(--s4) var(--s4);
+    border-radius: var(--r-lg);
     background: var(--bg-page);
-  }
-  .say.warn {
-    box-shadow: inset 3px 0 0 var(--warn);
-  }
-  .say p {
-    margin: 4px 0 0;
-    font-size: var(--t-sm);
-    color: var(--t2);
-    max-width: 60ch;
-  }
-  .acts {
-    display: flex;
-    gap: 6px;
-    margin-top: 10px;
   }
   a.b.p {
     color: var(--on-primary);
@@ -135,7 +124,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px 16px;
-    margin: -8px 0 0;
+    margin: 0;
     font-size: var(--t-cap);
     color: var(--mute);
   }

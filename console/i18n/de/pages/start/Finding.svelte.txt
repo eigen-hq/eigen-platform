@@ -4,68 +4,38 @@ less than one US cent
 about $${decimal(v, 2, true)}
   etwa ${decimal(v, 2, true)} Dollar
 
-How the search finds things
-  Wie die Suche etwas findet
-
-For everyone who searches the knowledge, and for their assistants and the agents.
-  Das gilt für alle, die das Wissen durchsuchen, auch für ihre Assistenten und die Agenten.
-
-sick leave
-  krankmelden
-
-Form for sick leave
-  Formular zum Krankmelden
-
-has the words
-  hat das Wort
-
-Abwesenheit: bis neun Uhr melden
-  =
-
-is not found: it has other words
-  wird nicht gefunden, weil andere Wörter dastehen
-
-means the same, in other words or another language
-  meint dasselbe, mit anderen Wörtern oder in einer anderen Sprache
-
-The search does not find everything right now
-  Die Suche findet gerade nicht alles
-
 It finds words, and by meaning only what it has read so far.
   Die Suche findet genaue Wörter, sinngemäß aber nur, was sie schon gelesen hat.
 
-It tries again by itself. {now === "provider" ? "If it stays like this, look at the provider and the budget on AI, or let the cell read the texts itself." : "If it stays like this, look at the machines: the model needs memory and the internet once, to download."}
-  Sie versucht es von selbst erneut. {now === "provider" ? "Wenn es so bleibt, sieh dir unter KI den Anbieter und das Budget an oder lass die Texte hier auf der Plattform lesen." : "Wenn es so bleibt, sieh dir die Server an: Das Modell braucht Arbeitsspeicher und zum Herunterladen einmal das Internet."}
+It finds by meaning, also in other words or another language.
+  Die Suche findet auch, was anders formuliert oder in einer anderen Sprache steht.
 
-<b>It finds by meaning.</b> It has read everything, and reads what is new or changed within a minute.{#if now === "provider"}{" "}What it costs counts on <a>AI</a>.{/if}
-  <b>Die Suche findet auch, was dasselbe meint.</b> Sie hat alles gelesen. Was neu ist oder sich ändert, liest sie innerhalb einer Minute.{#if now === "provider"}{" "}Was das kostet, steht unter <a>KI</a>.{/if}
+It is learning to find by meaning: ${search.read}% read.
+  Die Suche lernt gerade, sinngemäß zu finden: ${search.read} % gelesen.
 
-<b>It is reading: {search.read}%.</b> What it has not read yet is found by its words.
-  <b>Die Suche liest gerade: {search.read} %.</b> Was sie noch nicht gelesen hat, findet sie über die Wörter.
-
-{search.read}% read
-  {search.read} % gelesen
-
-<b>{now === "cell" ? "Its model is on the way." : "It is getting ready."}</b> {now === "cell" ? (search.room ? `It waits for memory: ${search.room}.` : "The cell downloads it once, about 140 MB.") : ""} Until then the search finds words.
-  <b>{now === "cell" ? "Das Modell ist unterwegs." : "Gleich geht es los."}</b> {now === "cell" ? (search.room ? `Es wartet auf Arbeitsspeicher: ${search.room}.` : "Die Plattform lädt es einmal herunter, etwa 140 MB.") : ""} Bis dahin findet die Suche nur die genauen Wörter.
-
-<b>It finds words only.</b> To find by meaning, something has to read the texts once, and no machine of the cell has the memory to spare. {#if !search.room}So you decide: its model just fits on {search.machine}, {ready ? "a provider reads them, " : ""}or nobody does.{:else if ready}So you decide: a provider reads them, or nobody does.{:else}Two things would turn it on: a machine with {bytes(3 * search.memory)} of memory free, then it starts by itself; or a model provider that can do this{unable.length ? `, which ${unable.join(" and ")} cannot` : ""}.{/if}
-  <b>Die Suche findet nur die genauen Wörter.</b> Damit sie auch findet, was dasselbe meint, muss ein Modell die Texte einmal lesen, und kein Server hat dafür genug Arbeitsspeicher übrig. {#if !search.room}Darum entscheidest du: Das Modell läuft auf {search.machine}, wo es gerade noch Platz hat, {ready ? "ein Anbieter liest die Texte " : ""}oder niemand liest sie.{:else if ready}Darum entscheidest du: Ein Anbieter liest die Texte, oder niemand liest sie.{:else}Zwei Dinge würden helfen: ein Server mit {bytes(3 * search.memory)} freiem Arbeitsspeicher, dann geht es von selbst los, oder ein Anbieter, der das kann{unable.length ? `. ${unable.join(" und ")} ${unable.length > 1 ? "können" : "kann"} es nicht` : ""}.{/if}
+It finds words. Finding by meaning is on its way.
+  Die Suche findet Wörter. Sinngemäß sucht sie in Kürze.
 
 It finds words only.
   Die Suche findet nur die genauen Wörter.
 
-It starts to understand meaning by itself once people or apps have shared something and a machine has plenty of memory free.
-  Sinngemäß sucht sie von selbst, sobald Personen oder Apps etwas geteilt haben und ein Server reichlich Arbeitsspeicher frei hat.
+It finds words only. By meaning is better: the model for it just fits on ${search.machine}.
+  Die Suche findet nur Wörter. Besser ist sinngemäß: Das Modell dafür passt gerade noch auf ${search.machine}.
+
+It finds words only. By meaning is better: a provider can read the texts.
+  Die Suche findet nur Wörter. Besser ist sinngemäß: Ein Anbieter kann die Texte lesen.
+
+It finds words only. By meaning takes a machine with ${bytes(3 * search.memory)} of memory free, or a provider with a model for it.
+  Die Suche findet nur Wörter. Für sinngemäß braucht es ${bytes(3 * search.memory)} freien Arbeitsspeicher auf einem Server oder einen Anbieter mit passendem Modell.
 
 Who reads the texts
   Wer die Texte liest
 
-This cell<small>A small model on your own machine. No text leaves the cell.</small> {#if search.room}<small>No room right now: {search.room}. It would start as soon as there is.</small> {:else}<small>Takes {bytes(search.memory)} of memory{#if search.machine}; {search.machine} has {bytes(search.free)} free{/if}.</small>{/if}
-  Diese Plattform<small>Ein kleines Modell auf deinem eigenen Server. Kein Text verlässt die Plattform.</small> {#if search.room}<small>Gerade ist kein Platz: {search.room}. Es startet, sobald welcher frei wird.</small> {:else}<small>Braucht {bytes(search.memory)} Arbeitsspeicher{#if search.machine}, auf {search.machine} sind {bytes(search.free)} frei{/if}.</small>{/if}
+This cell{#if pick === "cell"}<small>No text leaves the cell.</small> {#if search.room}<small>No room right now: {search.room}. It would start as soon as there is.</small> {:else}<small>Takes {bytes(search.memory)} of memory{#if search.machine}; {search.machine} has {bytes(search.free)} free{/if}.</small>{/if}{/if}
+  Deine Plattform{#if pick === "cell"}<small>Kein Text verlässt die Plattform.</small> {#if search.room}<small>Gerade ist kein Platz: {search.room}. Es startet, sobald er da ist.</small> {:else}<small>Braucht {bytes(search.memory)} Arbeitsspeicher{#if search.machine}; auf {search.machine} sind {bytes(search.free)} frei{/if}.</small>{/if}{/if}
 
-A provider {#if able.length} <small>The text of every entry goes to {host || "the provider"}, and so does every search. Takes no memory here.</small> {#if chosen?.cost != null}<small>Reading everything there is now costs {dollars(chosen.cost)}, with a small model it has for this.</small>{/if} {:else}<small>{#if unable.length}{unable.join(" and ")} {unable.length > 1 ? "have" : "has"} no model for this. Many others do: <a>add one on AI</a>.{:else}There is no AI yet. <button>Connect one</button>{/if}</small>{/if}
-  Ein Anbieter {#if able.length} <small>Der Text jedes Eintrags geht an {host || "den Anbieter"}, jede Suche auch. Hier braucht das keinen Arbeitsspeicher.</small> {#if chosen?.cost != null}<small>Alles zu lesen, was jetzt da ist, kostet {dollars(chosen.cost)} mit dem kleinen Modell, das er dafür hat.</small>{/if} {:else}<small>{#if unable.length}{unable.join(" und ")} {unable.length > 1 ? "haben" : "hat"} kein Modell dafür. Viele andere schon: <a>Füge unter KI einen hinzu</a>.{:else}Noch ist keine KI da. <button>KI verbinden</button>{/if}</small>{/if}
+A provider {#if able.length} {#if pick === "provider"}<small>Every text and every search goes to {host || "the provider"}.</small> {#if chosen?.cost != null}<small>Reading everything there is now costs {dollars(chosen.cost)}.</small>{/if}{/if} {:else}<small>{#if unable.length}{unable.join(" and ")} {unable.length > 1 ? "have" : "has"} no model for this. Many others do: <a>add one on AI</a>.{:else}There is no AI yet. <button>Connect one</button>{/if}</small>{/if}
+  Ein Anbieter {#if able.length} {#if pick === "provider"}<small>Jeder Text und jede Suche geht an {host || "den Anbieter"}.</small> {#if chosen?.cost != null}<small>Alles zu lesen, was jetzt da ist, kostet {dollars(chosen.cost)}.</small>{/if}{/if} {:else}<small>{#if unable.length}{unable.join(" und ")} {unable.length > 1 ? "haben" : "hat"} dafür kein Modell. Viele andere schon: <a>bei KI verbinden</a>.{:else}Es gibt noch keine KI. <button>Jetzt verbinden</button>{/if}</small>{/if}
 
 Its model for embeddings
   Sein Modell für Embeddings
@@ -85,8 +55,8 @@ Its list of models does not say which one does this: its documentation does.
 Name the model yourself
   Modell selbst nennen
 
-Nobody, find words only<small>Finds entries that have the words one types. Nothing runs for it.</small>
-  Niemand, nur nach Wörtern suchen<small>Findet Einträge, in denen die eingetippten Wörter stehen. Dafür läuft nichts.</small>
+Nobody, find words only{#if pick === "off"}<small>Finds entries that have the words one types.</small>{/if}
+  Niemand, nur Wörter finden{#if pick === "off"}<small>Findet Einträge, in denen die eingegebenen Wörter stehen.</small>{/if}
 
 changing how the search finds things
   das Umstellen der Suche
@@ -109,8 +79,38 @@ It stays so until you choose another way.
 It reads everything once; the search keeps working meanwhile.
   Dafür wird alles einmal gelesen. Die Suche geht solange weiter.
 
-What runs
-  Was läuft
+How the search finds things
+  Wie die Suche etwas findet
+
+sick leave
+  krankmelden
+
+Form for sick leave
+  Formular zum Krankmelden
+
+has the words
+  hat das Wort
+
+Abwesenheit: bis neun Uhr melden
+  =
+
+is not found: it has other words
+  wird nicht gefunden, weil andere Wörter dastehen
+
+means the same, in other words or another language
+  meint dasselbe, mit anderen Wörtern oder in einer anderen Sprache
+
+The search does not find everything right now
+  Die Suche findet gerade nicht alles
+
+{search.read}% read
+  {search.read} % gelesen
+
+This cell
+  Diese Plattform
+
+Nobody
+  Niemand
 
 In use
   In Gebrauch

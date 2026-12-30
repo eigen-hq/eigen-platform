@@ -7,15 +7,6 @@ ${name} ${p.installed}, fixed in ${p.fixed}
 ${name} ${p.installed}, no fix yet
   ${name} ${p.installed}, noch keine Lösung
 
-Update to {check?.update}
-  Auf {check?.update} aktualisieren
-
-Update {title}
-  {title} aktualisieren
-
-scanning {imageName(i.image)}, an image of {title}
-  die Prüfung des Images {imageName(i.image)} von {title}
-
 {countsSaid(check.counts)} known; {countsSaid(check.fixable)} with a fix
   Bekannt: {countsSaid(check.counts)}. Mit Lösung: {countsSaid(check.fixable)}
 
@@ -27,6 +18,15 @@ no fix yet
 
 critical
   kritisch
+
+Update to {check?.update}
+  Auf {check?.update} aktualisieren
+
+Update {title}
+  {title} aktualisieren
+
+scanning {imageName(i.image)}, an image of {title}
+  die Prüfung des Images {imageName(i.image)} von {title}
 
 loading the known vulnerabilities of {title}
   das Laden der bekannten Lücken von {title}

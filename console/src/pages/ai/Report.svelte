@@ -9,6 +9,7 @@
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Icon from "@cell/ui/Icon.svelte";
+  import Details from "../../ds/page/Details.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import { missedOf, purpose, signOf } from "./team";
   import { pretty } from "./words";
@@ -37,6 +38,21 @@
   const missed = $derived(every ? report.missed : report.missed.slice(0, FEW));
 </script>
 
+{#if ended(report)}<div class="all"><Bar pct={(report.helped / ended(report)) * 100} label="{report.helped} of {ended(report)} helped" /></div>{/if}
+{#if missed.length}
+  <h3 class="lg-d">What did not help</h3>
+  {#each missed as m (m.task)}
+    <a class="ms" href="/agents/{encodeURIComponent(m.task)}">
+      <span class="tx"><b>{name(m)}</b><small>{said(m)}</small></span>
+      <time datetime={m.at}>{ago(m.at)}</time>
+    </a>
+  {/each}
+  {#if report.missed.length > FEW}<p class="small more"><button type="button" class="lk" onclick={() => (every = !every)}>{every ? "Show fewer" : `${report.missed.length - FEW} more`}</button></p>{/if}
+{:else if missedOf(report) === 0 && ended(report)}
+  <p class="small">Nothing went wrong.</p>
+{/if}
+
+<Details>
 <div class="sums">
   <div><b>{money(report.spent)}</b><span>in {plural(report.days, "day")}{report.spent ? `, about ${money(each)} a task` : ""}</span></div>
   {#if report.seconds}<div><b>{took(report.seconds)}</b><span>for a usual task</span></div>{/if}
@@ -59,22 +75,13 @@
 {#if report.traces.length}
   <p class="small steps">Every answer step by step: {#each report.traces as t, i (t.app)}{i ? ", " : ""}<a class="lk" href="/apps/{encodeURIComponent(t.app)}">{title(t.app)} ›</a>{/each}{report.traces.some((t) => !t.last) ? " The first ones arrive within a few minutes." : ""}</p>
 {/if}
-
-{#if missed.length}
-  <h3 class="lg-d">What did not help</h3>
-  {#each missed as m (m.task)}
-    <a class="ms" href="/agents/{encodeURIComponent(m.task)}">
-      <span class="tx"><b>{name(m)}</b><small>{said(m)}</small></span>
-      <time datetime={m.at}>{ago(m.at)}</time>
-    </a>
-  {/each}
-  {#if report.missed.length > FEW}<p class="small more"><button type="button" class="lk" onclick={() => (every = !every)}>{every ? "Show fewer" : `${report.missed.length - FEW} more`}</button></p>{/if}
-{:else if missedOf(report) === 0 && ended(report)}
-  <p class="small">Nothing went wrong.</p>
-{/if}
+</Details>
 
 <style>
   .steps { margin-top: 12px; }
+  .all {
+    margin: var(--s2) 0 var(--s5);
+  }
   .sums {
     display: flex;
     flex-wrap: wrap;

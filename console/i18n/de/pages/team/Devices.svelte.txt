@@ -214,29 +214,29 @@ What a computer tells and does ›
 Which computer is gone?
   Welcher Computer ist weg?
 
-What a computer tells and does
-  Was ein Computer meldet und tut
-
-What it tells
-  Was er meldet
-
-Once a minute, this and whether it did what follows. Nothing else.
-  Einmal in der Minute meldet er das hier und ob er erledigt hat, was unten steht. Sonst nichts.
-
-What the company can do on it
-  Was die Firma darauf tun kann
-
 For this its program runs with full rights on the computer. It does nothing beyond this list.
   Dafür läuft das Programm der Firma mit vollen Rechten auf dem Computer. Es tut nichts, was nicht in dieser Liste steht.
-
-Stop it
-  Nicht mehr nutzen
 
 Nothing comes in any more, and the company's settings go from every computer. Apps stay, and a locked computer stays locked. You can turn it on again at any time.
   Dann meldet sich kein Computer mehr, und die Einstellungen der Firma verschwinden von allen. Die Apps bleiben, und ein gesperrter Computer bleibt gesperrt. Du kannst es jederzeit wieder einschalten.
 
-Keep it on
-  Eingeschaltet lassen
+What a computer tells and does
+  Was ein Computer meldet und tut
+
+A computer tells how safe it is. Never files, websites or messages.
+  Ein Computer meldet, wie sicher er ist. Nie Dateien, Websites oder Nachrichten.
+
+What it tells
+  Was er meldet
+
+once a minute
+  einmal pro Minute
+
+What the company can do on it
+  Was die Firma darauf tun kann
+
+thing
+  Sache|Sachen
 
 Switch devices off
   Funktion ausschalten

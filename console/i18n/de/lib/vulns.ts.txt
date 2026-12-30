@@ -10,23 +10,23 @@ Could not be scanned
 ${plural(fix, "serious vulnerability", "serious vulnerabilities")} with a fix
   ${plural(fix, "ernste Lücke|ernste Lücken")} mit Lösung
 
-Version ${check.update} waits for your approval. It may carry the fixes; it backs up first and goes back by itself if it fails.
-  Version ${check.update} wartet auf deine Genehmigung und bringt die Lösungen wahrscheinlich mit. Vorher kommt ein Backup. Klappt das Update nicht, geht die App von selbst auf die alte Version zurück.
+Version ${check.update} waits for your approval.
+  Version ${check.update} wartet auf deine Freigabe.
 
-Version ${check.update} comes in the update window by itself. The next scan shows whether they are gone.
-  Version ${check.update} kommt im Zeitfenster für Updates von selbst. Die nächste Prüfung zeigt, ob ${fix === 1 ? "die Lücke weg ist" : "die Lücken weg sind"}.
+Version ${check.update} comes by itself in the update window.
+  Version ${check.update} kommt im Zeitfenster für Updates von selbst.
 
 ${plural(fix, "serious vulnerability", "serious vulnerabilities")}, fix not shipped yet
   ${plural(fix, "ernste Lücke|ernste Lücken")}, Lösung noch nicht in der App
 
-A newer package fixes ${fix === 1 ? "it" : "them"}, but no version of ${title} carries it yet. I scan again every night.
-  Ein neueres Paket schließt sie, aber noch keine Version von ${title} bringt es mit. Ich prüfe jede Nacht neu.
+No version of ${title} carries the fix yet. I look again every night.
+  Noch keine Version von ${title} enthält die Lösung. Ich sehe jede Nacht wieder nach.
 
 ${plural(all, "serious vulnerability", "serious vulnerabilities")}, no fix yet
   ${plural(all, "ernste Lücke|ernste Lücken")}, noch ohne Lösung
 
-Nobody has published a fix. I scan again every night.
-  Bisher hat niemand eine Lösung veröffentlicht. Ich prüfe jede Nacht neu.
+Nobody has published a fix. I look again every night.
+  Es gibt noch keine Lösung. Ich sehe jede Nacht wieder nach.
 
 ${plural(unread, "image")} not scanned
   ${plural(unread, "Image|Images")} nicht geprüft

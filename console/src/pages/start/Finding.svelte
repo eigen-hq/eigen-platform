@@ -17,6 +17,8 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
+  import Glance from "../../ds/page/Glance.svelte";
+  import Opens from "../../ds/page/Opens.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import { decimal } from "../../lib/text";
 
@@ -50,6 +52,20 @@
   const dollars = (v: number) => (v < 0.01 ? "less than one US cent" : `about $${decimal(v, 2, true)}`);
 
   const again = () => void api.GET("/v0/knowledge-search").then((r) => (search = must(r))).catch((e: unknown) => (failed = e));
+  // Open from the start only while somebody has to choose.
+  // svelte-ignore state_referenced_locally
+  let open = $state(search.decide ? "who" : "");
+  const says = $derived.by(() => {
+    if (search.problem) return "It finds words, and by meaning only what it has read so far.";
+    if (search.state === "on") return "It finds by meaning, also in other words or another language.";
+    if (search.state === "reading") return `It is learning to find by meaning: ${search.read}% read.`;
+    if (search.state === "starting") return "It finds words. Finding by meaning is on its way.";
+    if (!search.decide) return "It finds words only.";
+    if (!search.room) return `It finds words only. By meaning is better: the model for it just fits on ${search.machine}.`;
+    if (ready) return "It finds words only. By meaning is better: a provider can read the texts.";
+    return `It finds words only. By meaning takes a machine with ${bytes(3 * search.memory)} of memory free, or a provider with a model for it.`;
+  });
+
   let busy = $state(false);
   let failed = $state<unknown>("");
   async function use(e: SubmitEvent) {
@@ -69,46 +85,16 @@
   }
 </script>
 
-<Sheet title="How the search finds things" icon="search" mid asks={false} {onclose}>
-  <p class="sh-p">For everyone who searches the knowledge, and for their assistants and the agents.</p>
-  <!-- What a search for "sick leave" finds, so nobody has to know how. -->
-  <figure class:words={pick === "off"}>
-    <span class="typed"><Icon name="search" size={14} />sick leave</span>
-    <ul>
-      <li><Icon name="check" size={14} /><span><b>Form for sick leave</b><small>has the words</small></span></li>
-      <li class="meant"><Icon name={pick === "off" ? "x" : "check"} size={14} /><span><b lang="de">Abwesenheit: bis neun Uhr melden</b><small>{pick === "off" ? "is not found: it has other words" : "means the same, in other words or another language"}</small></span></li>
-    </ul>
-  </figure>
-
-  <div class="state" role={search.problem ? undefined : "status"}>
-    {#if search.problem}
-      <Message title="The search does not find everything right now" mood="sorry" broke>
-        {#snippet says()}{#if why}<p>{why}</p>{/if}<p>It finds words, and by meaning only what it has read so far.</p>{/snippet}
-      </Message>
-      <p>It tries again by itself. {now === "provider" ? "If it stays like this, look at the provider and the budget on AI, or let the cell read the texts itself." : "If it stays like this, look at the machines: the model needs memory and the internet once, to download."}</p>
-    {:else if search.state === "on"}
-      <p><b>It finds by meaning.</b> It has read everything, and reads what is new or changed within a minute.{#if now === "provider"}{" "}What it costs counts on <a class="lk" href="/ai">AI</a>.{/if}</p>
-    {:else if search.state === "reading"}
-      <p><b>It is reading: {search.read}%.</b> What it has not read yet is found by its words.</p>
-      <Bar pct={Math.max(1, search.read)} label="{search.read}% read" />
-    {:else if search.state === "starting"}
-      <p><b>{now === "cell" ? "Its model is on the way." : "It is getting ready."}</b> {now === "cell" ? (search.room ? `It waits for memory: ${search.room}.` : "The cell downloads it once, about 140 MB.") : ""} Until then the search finds words.</p>
-    {:else if search.decide}
-      <p><b>It finds words only.</b> To find by meaning, something has to read the texts once, and no machine of the cell has the memory to spare. {#if !search.room}So you decide: its model just fits on {search.machine}, {ready ? "a provider reads them, " : ""}or nobody does.{:else if ready}So you decide: a provider reads them, or nobody does.{:else}Two things would turn it on: a machine with {bytes(3 * search.memory)} of memory free, then it starts by itself; or a model provider that can do this{unable.length ? `, which ${unable.join(" and ")} cannot` : ""}.{/if}</p>
-    {:else}
-      <p><b>It finds words only.</b> {search.by === "" ? "It starts to understand meaning by itself once people or apps have shared something and a machine has plenty of memory free." : ""}</p>
-    {/if}
-  </div>
-
+{#snippet who()}
   <form class="frm" onsubmit={use}>
     <fieldset>
-      <legend>Who reads the texts</legend>
+      <legend class="vh">Who reads the texts</legend>
       <label class="way" class:on={pick === "cell"}>
         <input type="radio" name="way" value="cell" bind:group={pick} />
         <span class="mt neu"><Icon name="server" /></span>
-        <span class="nm">This cell<small>A small model on your own machine. No text leaves the cell.</small>
+        <span class="nm">This cell{#if pick === "cell"}<small>No text leaves the cell.</small>
           {#if search.room}<small class="bad">No room right now: {search.room}. It would start as soon as there is.</small>
-          {:else}<small>Takes {bytes(search.memory)} of memory{#if search.machine}; {search.machine} has {bytes(search.free)} free{/if}.</small>{/if}
+          {:else}<small>Takes {bytes(search.memory)} of memory{#if search.machine}; {search.machine} has {bytes(search.free)} free{/if}.</small>{/if}{/if}
         </span>
       </label>
       <label class="way" class:on={pick === "provider"} class:closed={!able.length}>
@@ -116,8 +102,8 @@
         {#if provider}<AppIcon title={provider} mark={mark([provider])} size={24} />{:else}<span class="mt neu"><Icon name="globe" /></span>{/if}
         <span class="nm">A provider
           {#if able.length}
-            <small>The text of every entry goes to {host || "the provider"}, and so does every search. Takes no memory here.</small>
-            {#if chosen?.cost != null}<small>Reading everything there is now costs {dollars(chosen.cost)}, with a small model it has for this.</small>{/if}
+            {#if pick === "provider"}<small>Every text and every search goes to {host || "the provider"}.</small>
+            {#if chosen?.cost != null}<small>Reading everything there is now costs {dollars(chosen.cost)}.</small>{/if}{/if}
           {:else}<small>{#if unable.length}{unable.join(" and ")} {unable.length > 1 ? "have" : "has"} no model for this. Many others do: <a class="lk" href="/ai">add one on AI</a>.{:else}There is no AI yet. <button type="button" class="lk" onclick={() => ask.connect(again)}>Connect one</button>{/if}</small>{/if}
         </span>
       </label>
@@ -137,7 +123,7 @@
       <label class="way" class:on={pick === "off"}>
         <input type="radio" name="way" value="off" bind:group={pick} />
         <span class="mt neu"><Icon name="search" /></span>
-        <span class="nm">Nobody, find words only<small>Finds entries that have the words one types. Nothing runs for it.</small></span>
+        <span class="nm">Nobody, find words only{#if pick === "off"}<small>Finds entries that have the words one types.</small>{/if}</span>
       </label>
     </fieldset>
     {#if failed}<Failure error={failed} doing="changing how the search finds things" />{/if}
@@ -148,16 +134,34 @@
       </div>
     {/if}
   </form>
+{/snippet}
 
-  <details class="raw">
-    <summary>What runs</summary>
+<Sheet title="How the search finds things" icon="search" mid asks={false} {onclose}>
+  <Glance {says}>
+    {#snippet pic()}
+      <figure class:words={pick === "off"}>
+        <span class="typed"><Icon name="search" size={14} />sick leave</span>
+        <ul>
+          <li><Icon name="check" size={14} /><span><b>Form for sick leave</b><small>has the words</small></span></li>
+          <li class="meant"><Icon name={pick === "off" ? "x" : "check"} size={14} /><span><b lang="de">Abwesenheit: bis neun Uhr melden</b><small>{pick === "off" ? "is not found: it has other words" : "means the same, in other words or another language"}</small></span></li>
+        </ul>
+      </figure>
+    {/snippet}
+    {#if search.problem}
+      <Message title="The search does not find everything right now" mood="sorry" broke>
+        {#snippet says()}{#if why}<p>{why}</p>{/if}<p>It finds words, and by meaning only what it has read so far.</p>{/snippet}
+      </Message>
+    {:else if search.state === "reading"}<Bar pct={Math.max(1, search.read)} label="{search.read}% read" />{/if}
+    <Opens bind:open lines={[{ key: "who", icon: "know", name: "Who reads the texts", is: now === "cell" ? "This cell" : now === "off" ? "Nobody" : search.with.split("/")[0], body: who }]} />
+    {#snippet more()}
     <dl>
       <dt>In use</dt><dd class="mono">{search.with === "cell" ? search.model : search.with === "off" ? "none" : search.with}</dd>
       <dt>Chosen by</dt><dd>{search.by ? "an admin" : "the platform"}</dd>
       <dt>The cell's model</dt><dd><span class="mono">{search.model}</span>, open (MIT), more than 100 languages</dd>
       {#if search.problem && !why}<dt>What it said</dt><dd class="mono">{search.problem}</dd>{/if}
     </dl>
-  </details>
+    {/snippet}
+  </Glance>
 </Sheet>
 
 <style>
@@ -167,7 +171,7 @@
   figure {
     display: grid;
     gap: 2px;
-    margin: var(--s3) 0 var(--s4);
+    margin: 0;
     padding: var(--s3) var(--s4);
     border-radius: var(--r-md);
     background: var(--bg-page);
@@ -219,21 +223,6 @@
   .words .meant b {
     text-decoration: line-through;
   }
-  .state {
-    display: grid;
-    gap: 8px;
-    margin-bottom: var(--s4);
-    font-size: var(--t-sm);
-    color: var(--t2);
-    line-height: 1.45;
-  }
-  .state b {
-    color: var(--ink);
-  }
-  legend {
-    font-weight: 600;
-    color: var(--ink);
-  }
   .frm .way {
     position: relative;
     display: grid;
@@ -284,14 +273,6 @@
   }
   .acts {
     align-items: center;
-  }
-  .raw {
-    margin-top: var(--s4);
-    font-size: var(--t-sm);
-  }
-  .raw summary {
-    cursor: pointer;
-    color: var(--link);
   }
   dl {
     display: grid;

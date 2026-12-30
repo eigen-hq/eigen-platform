@@ -32,10 +32,10 @@ export function holesSaid(check: Check | undefined, takesUpdates: boolean, title
   const unread = (check.images ?? []).filter((i) => i.unread).length;
   if (blind(check)) return { act: "none", tone: "ok", title: "Could not be scanned", text: "" };
   if (fix && check.update && !takesUpdates)
-    return { act: "update", tone: "warn", title: `${plural(fix, "serious vulnerability", "serious vulnerabilities")} with a fix`, text: `Version ${check.update} waits for your approval. It may carry the fixes; it backs up first and goes back by itself if it fails.` };
-  if (fix && check.update) return { act: "window", tone: "ok", title: `${plural(fix, "serious vulnerability", "serious vulnerabilities")} with a fix`, text: `Version ${check.update} comes in the update window by itself. The next scan shows whether they are gone.` };
-  if (fix) return { act: "wait", tone: "ok", title: `${plural(fix, "serious vulnerability", "serious vulnerabilities")}, fix not shipped yet`, text: `A newer package fixes ${fix === 1 ? "it" : "them"}, but no version of ${title} carries it yet. I scan again every night.` };
-  if (all) return { act: "none", tone: "ok", title: `${plural(all, "serious vulnerability", "serious vulnerabilities")}, no fix yet`, text: "Nobody has published a fix. I scan again every night." };
+    return { act: "update", tone: "warn", title: `${plural(fix, "serious vulnerability", "serious vulnerabilities")} with a fix`, text: `Version ${check.update} waits for your approval.` };
+  if (fix && check.update) return { act: "window", tone: "ok", title: `${plural(fix, "serious vulnerability", "serious vulnerabilities")} with a fix`, text: `Version ${check.update} comes by itself in the update window.` };
+  if (fix) return { act: "wait", tone: "ok", title: `${plural(fix, "serious vulnerability", "serious vulnerabilities")}, fix not shipped yet`, text: `No version of ${title} carries the fix yet. I look again every night.` };
+  if (all) return { act: "none", tone: "ok", title: `${plural(all, "serious vulnerability", "serious vulnerabilities")}, no fix yet`, text: "Nobody has published a fix. I look again every night." };
   if (unread) return { act: "none", tone: "ok", title: `${plural(unread, "image")} not scanned`, text: total(check.counts) ? `The others have ${plural(total(check.counts), "minor vulnerability", "minor vulnerabilities")}, none critical or high.` : "The others have no known vulnerability." };
   return { act: "none", tone: "ok", title: "No serious vulnerabilities known", text: total(check.counts) ? `${plural(total(check.counts), "minor one")} known, none critical or high.` : "Nothing known at all." };
 }

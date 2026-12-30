@@ -12,6 +12,7 @@
   import { zoneTime } from "../../lib/zone";
   import { groupName } from "../../lib/groupname";
   import Sheet from "../../ds/Sheet.svelte";
+  import Opens from "../../ds/page/Opens.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import Tank from "../../ds/viz/Tank.svelte";
@@ -120,18 +121,59 @@
     if (!budget || !form) return [];
     const s = budget.spent;
     const all: Group[] = [
-      { key: "agents", title: "Each agent", note: "Pauses at its limit", lines: Object.keys(form.agents).map(line("agent", (n) => `${cap(n)} agent`, s.agents, s.agentsReached, s.agentsNearly, "waits until next month")) },
-      { key: "departments", title: "The agents' work for a department", note: "Its tasks wait at the limit", lines: Object.keys(form.departments).map(line("own", groupName, s.departments, s.departmentsReached, s.departmentsNearly, "its tasks wait")) },
-      { key: "apps", title: "Apps that ask by themselves", note: "No answers at the limit; the app keeps running", lines: Object.keys(form.apps).map(line("app", (n) => apps.find((a) => a.name === n)?.title || n, s.apps, s.appsReached, s.appsNearly, "stopped until next month")) },
+      { key: "agents", title: "Agents", note: "Pauses at its limit", lines: Object.keys(form.agents).map(line("agent", (n) => `${cap(n)} agent`, s.agents, s.agentsReached, s.agentsNearly, "waits until next month")) },
+      { key: "departments", title: "Departments", note: "Its tasks wait at the limit", lines: Object.keys(form.departments).map(line("own", groupName, s.departments, s.departmentsReached, s.departmentsNearly, "its tasks wait")) },
+      { key: "apps", title: "Apps", note: "No answers at the limit; the app keeps running", lines: Object.keys(form.apps).map(line("app", (n) => apps.find((a) => a.name === n)?.title || n, s.apps, s.appsReached, s.appsNearly, "stopped until next month")) },
       { key: "keys", title: "Keys from outside", note: "No answers at the limit", lines: Object.keys(form.keys).map(line("key", (n) => `${n} key`, s.keys, s.keysReached, s.keysNearly, "stopped until next month")) },
     ];
     return all.filter((g) => g.lines.length);
   });
+  const ICONS = { agents: "robot", departments: "team", apps: "apps", keys: "key" } as const;
+  // A group in one line: what it spent, and who in it is at the limit.
+  const stands = (g: Group) => {
+    const worst = g.lines.find((l) => l.tone === "bad") ?? g.lines.find((l) => l.tone);
+    return { is: worst ? `${worst.title} ${worst.flag}` : `${money(g.lines.reduce((n, l) => n + l.spent, 0))} so far`, tone: worst && ("warn" as const) };
+  };
   const people = $derived(budget ? Object.entries(budget.spent.people).sort((a, b) => b[1] - a[1]) : []);
 </script>
 
 {#snippet bar(spent: number, cap: number | null | undefined, tone?: string)}
   {#if cap}<span class="bar"><Bar pct={(spent / cap) * 100} bad={tone === "bad"} warn={tone === "warn"} label="{money(spent)} of {money(cap)}" /></span>{/if}
+{/snippet}
+
+{#snippet rows(key: Group["key"])}
+  {@const g = groups.find((x) => x.key === key)}
+  {#if g && form}
+    {@const f = form}
+    <small>{g.note}.</small>
+    {#each g.lines as l (l.key)}
+      <div class="r">
+        {#if g.key === "departments"}<span class="dep">{l.title.slice(0, 2).toUpperCase()}</span>{:else}<Face who={l.who} title={l.title} {apps} size={32} />{/if}
+        <span class="n"><b>{l.title}</b><small class={l.tone}>{money(l.spent)} so far{l.flag ? `, ${l.flag}` : ""}</small>{@render bar(l.spent, f[g.key][l.key], l.tone)}</span>
+        <Amount bind:value={() => f[g.key][l.key] ?? null, (v) => (f[g.key][l.key] = v)} label={l.title} {sign} />
+      </div>
+    {/each}
+  {/if}
+{/snippet}
+{#snippet agents()}{@render rows("agents")}{/snippet}
+{#snippet departments()}{@render rows("departments")}{/snippet}
+{#snippet callers()}{@render rows("apps")}{/snippet}
+{#snippet keys()}{@render rows("keys")}{/snippet}
+{#snippet others()}
+  {#if form && budget}
+    {@const f = form}
+    {@const s = budget.spent}
+  <div class="r">
+    <Face who={{ kind: "own", name: "" }} title="Own apps" size={32} />
+    <span class="n"><b>Each person's own apps</b><small>{people.length ? people.slice(0, 3).map(([n, v]) => `${n} ${money(v)}${s.peopleReached.includes(n) ? ", stopped" : s.peopleNearly.includes(n) ? ", nearly" : ""}`).join(" · ") + (people.length > 3 ? ` · ${people.length - 3} more` : "") : "Closed until you set a limit"}</small></span>
+    <Amount bind:value={f.ownApps} label="Each person's own apps" {sign} none="Closed" />
+  </div>
+  <div class="r">
+    <Face who={{ kind: "search", name: "" }} title="Knowledge search" size={32} />
+    <span class="n"><b>Knowledge search</b><small class:bad={s.knowledgeReached}>{s.knowledge > 0 && s.knowledge < 0.01 ? `under ${money(0.01)}` : money(s.knowledge)} so far. {s.knowledgeReached ? "Used up: it finds by words alone." : "Then it finds by words alone."}</small>{@render bar(s.knowledge, f.knowledge, s.knowledgeReached ? "bad" : "")}</span>
+    <Amount bind:value={f.knowledge} label="Knowledge search" {sign} />
+  </div>
+  {/if}
 {/snippet}
 
 <Sheet title="Who may spend how much" icon="sliders" wide {onclose}>
@@ -144,37 +186,17 @@
       <form onsubmit={save}>
         {#if missed.length}<p class="sh-said">I could not read {missed.join(", ")} just now, so some may be missing. <button type="button" class="lk" onclick={load}>Try again</button></p>{/if}
         <section class="top">
-          <div><small>All AI together, per month</small><b>{money(s.all)}{f.monthly ? ` of ${money(f.monthly)}` : " so far"}</b><span class:bad={s.reached}>{s.reached ? "Used up. Everything that uses AI pauses until next month." : s.nearly ? "Nearly used." : f.monthly ? "Agents, apps, assistants and keys count toward it. Then their AI pauses; your apps keep running." : "No limit yet."}</span></div>
+          <div><small>All AI together, per month</small><b>{money(s.all)}{f.monthly ? ` of ${money(f.monthly)}` : " so far"}</b><span class:bad={s.reached}>{s.reached ? "Used up. Everything that uses AI pauses until next month." : s.nearly ? "Nearly used." : f.monthly ? "Then all AI pauses; your apps keep running." : "No limit yet."}</span></div>
           <Amount bind:value={f.monthly} label="All AI together" {sign} />
           {#if f.monthly}<div class="tank"><Tank pct={(s.all / f.monthly) * 100} bad={s.reached} height={72} label="{money(s.all)} of {money(f.monthly)}" /></div>{/if}
         </section>
 
-        {#each groups as g (g.key)}
-          <h3>{g.title}<small>{g.note}</small></h3>
-          <div class="rows">
-            {#each g.lines as l (l.key)}
-              <div class="r">
-                {#if g.key === "departments"}<span class="dep">{l.title.slice(0, 2).toUpperCase()}</span>{:else}<Face who={l.who} title={l.title} {apps} size={32} />{/if}
-                <span class="n"><b>{l.title}</b><small class={l.tone}>{money(l.spent)} so far{l.flag ? `, ${l.flag}` : ""}</small>{@render bar(l.spent, f[g.key][l.key], l.tone)}</span>
-                <Amount bind:value={() => f[g.key][l.key] ?? null, (v) => (f[g.key][l.key] = v)} label={l.title} {sign} />
-              </div>
-            {/each}
-          </div>
-        {/each}
-
-        <h3>Everyone else</h3>
-        <div class="rows">
-          <div class="r">
-            <Face who={{ kind: "own", name: "" }} title="Own apps" size={32} />
-            <span class="n"><b>Each person's own apps</b><small>{people.length ? people.slice(0, 3).map(([n, v]) => `${n} ${money(v)}${s.peopleReached.includes(n) ? ", stopped" : s.peopleNearly.includes(n) ? ", nearly" : ""}`).join(" · ") + (people.length > 3 ? ` · ${people.length - 3} more` : "") : "Closed until you set a limit"}</small></span>
-            <Amount bind:value={f.ownApps} label="Each person's own apps" {sign} none="Closed" />
-          </div>
-          <div class="r">
-            <Face who={{ kind: "search", name: "" }} title="Knowledge search" size={32} />
-            <span class="n"><b>Knowledge search</b><small class:bad={s.knowledgeReached}>{s.knowledge > 0 && s.knowledge < 0.01 ? `under ${money(0.01)}` : money(s.knowledge)} so far. {s.knowledgeReached ? "Used up: it finds by words alone." : "Then it finds by words alone."}</small>{@render bar(s.knowledge, f.knowledge, s.knowledgeReached ? "bad" : "")}</span>
-            <Amount bind:value={f.knowledge} label="Knowledge search" {sign} />
-          </div>
-        </div>
+        <Opens
+          lines={[
+            ...groups.map((g) => ({ key: g.key, icon: ICONS[g.key], name: g.title, ...stands(g), body: { agents, departments, apps: callers, keys }[g.key] })),
+            { key: "else", icon: "user", name: "Everyone else", is: "own apps, search", body: others },
+          ]}
+        />
 
         <Prices bind:open={showPrices} bind:currency={f.currency} bind:prices={f.prices} bind:filled first={models.model ? bare(models.model) : ""} {list} guess={s.guess} at={budget.currency} />
 
@@ -209,6 +231,9 @@
     background: var(--bg-page);
     overflow: hidden;
   }
+  .top {
+    margin-bottom: var(--s4);
+  }
   .top > div:first-child {
     display: grid;
     gap: 4px;
@@ -228,21 +253,6 @@
     grid-column: 1 / -1;
     margin: 0 calc(-1 * var(--s5)) calc(-1 * var(--s5));
   }
-  h3 {
-    margin: var(--s6) 0 var(--s2);
-    font-size: var(--t-body);
-    font-weight: 600;
-  }
-  h3 small {
-    display: block;
-    margin-top: 2px;
-    font-weight: 400;
-  }
-  .rows {
-    padding: 4px 16px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-  }
   .r {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr) auto;
@@ -253,7 +263,7 @@
   .r + .r {
     border-top: 1px solid var(--hl);
   }
-  .rows :global(.i),
+  .r :global(.i),
   .dep {
     background: var(--surface);
   }
