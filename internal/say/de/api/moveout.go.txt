@@ -95,8 +95,8 @@ Download names.env here and put it on the new server before you install there, o
 Get the new server ready
   Den neuen Server vorbereiten
 
-Ubuntu 24.04 with root access, and at least as much memory and disk as this cell has. The installation guide names the ports.
-  Er braucht Ubuntu 24.04 mit root-Zugang und mindestens so viel Arbeitsspeicher und Speicherplatz wie diese Plattform. Welche Ports offen sein müssen, steht in der Installationsanleitung.
+Ubuntu 24.04 or 26.04 with root access, and at least as much memory and disk as this cell has. The installation guide names the ports.
+  Er braucht Ubuntu 24.04 oder 26.04 mit root-Zugang und mindestens so viel Arbeitsspeicher und Speicherplatz wie diese Plattform. Welche Ports offen sein müssen, steht in der Installationsanleitung.
 
 Bring everything in
   Alles in die neue Plattform holen

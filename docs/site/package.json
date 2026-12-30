@@ -1,0 +1,19 @@
+{
+  "name": "docs-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "pages": "node pages.mjs",
+    "dev": "node pages.mjs && astro dev",
+    "build": "node pages.mjs && astro build && node check.mjs",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.4",
+    "@fontsource-variable/plus-jakarta-sans": "6.0.1",
+    "astro": "7.5.5"
+  }
+}

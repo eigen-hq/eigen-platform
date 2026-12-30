@@ -1,0 +1,52 @@
+---
+import { Code } from "@astrojs/starlight/components";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import sidebar from "../sidebar.json";
+interface Props { lang: "en" | "de" }
+const { lang } = Astro.props;
+const de = lang === "de";
+const at = import.meta.env.BASE_URL.replace(/\/$/, "") + (de ? "/de" : "");
+type Item = { label: string; translations: { de: string }; link: string };
+const name = (i: { label: string; translations: { de: string } }) => (de ? i.translations.de : i.label);
+const areas = sidebar.slice(1) as { label: string; translations: { de: string }; items: Item[] }[];
+const steps = de
+  ? [["server", "Server vorbereiten", "Größe, Ubuntu, Firewall", "15 min"], ["mail", "Mail vorbereiten", "Nur für eigene Postfächer: Reverse DNS und Port 25", "5 min"], ["domain", "Domain verbinden", "Ein DNS-Eintrag", "5 min"], ["install", "Installieren", "Ein Befehl", "5 min"], ["first-day", "Einrichten", "Konto, Apps, Backups", "15 min"]]
+  : [["server", "Get a server ready", "Size, Ubuntu, firewall", "15 min"], ["mail", "Prepare mail", "Only for your own mailboxes: reverse DNS and port 25", "5 min"], ["domain", "Point your domain to it", "One DNS record", "5 min"], ["install", "Install", "One command", "5 min"], ["first-day", "Set it up", "Account, apps, backups", "15 min"]];
+const say = de
+  ? { title: "Eigen Dokumentation", sum: "Installieren, umziehen, betreiben.", start: "Installation starten", ai: "Deine KI machen lassen", move: "Server wechseln", bring: "Von Microsoft oder Google kommen", path: "Auf dem eigenen Server", use: "Im Alltag", all: "Alle" }
+  : { title: "Eigen documentation", sum: "Install it, move to it, run it.", start: "Start installing", ai: "Let your AI do it", move: "Move to a new server", bring: "Come from Microsoft or Google", path: "On your own server", use: "Day to day", all: "All" };
+---
+
+<StarlightPage frontmatter={{ title: say.title, description: say.sum, template: "doc", tableOfContents: false, editUrl: false, pagefind: false }} isFallback={undefined}>
+  <div class="home not-content">
+    <div>
+      <p class="lead" style="margin: 0 0 1.5rem">{say.sum}</p>
+      <Code code="curl -fsSL https://get.eigen-platform.com | bash" lang="bash" frame="none" />
+      <div class="row" style="margin-top: 1.5rem">
+        <a class="go" href={`${at}/setup/overview/`}>{say.start}</a>
+        <a href={`${at}/setup/with-ai/`}>{say.ai}</a>
+        <a href={`${at}/guide/move-or-leave/`}>{say.move}</a>
+        <a href={`${at}/guide/move-your-company/`}>{say.bring}</a>
+      </div>
+    </div>
+    <section>
+      <h2>{say.path}</h2>
+      <ol class="path">
+        {steps.map(([slug, title, text, time], n) => (
+          <li><a href={`${at}/setup/${slug}/`}><i>{n + 1}</i><b>{title}</b><time>{time}</time><small>{text}</small></a></li>
+        ))}
+      </ol>
+    </section>
+    <section>
+      <h2>{say.use}</h2>
+      <div class="areas">
+        {areas.map((a) => (
+          <div>
+            <h3>{name(a)}</h3>
+            <ul>{a.items.slice(0, 5).map((i) => <li><a href={at + i.link}>{name(i)}</a></li>)}</ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  </div>
+</StarlightPage>
