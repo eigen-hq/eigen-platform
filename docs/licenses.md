@@ -28,7 +28,7 @@ How to read the columns:
 | Longhorn | 1.13.0 | Apache-2.0 (LICENSE) | yes | none | upgrade checker and usage data were on: **off** (E-548, chart values read) |
 | external-snapshotter (snapshot-controller) | v8.7.0 manifests, v8.6.0 image | Apache-2.0 (LICENSE) | yes | none | none known |
 | Flux source-controller, helm-controller | v1.10.1, v1.7.1 (flux 2.10.0) | Apache-2.0 (LICENSE) | yes | none | function: charts an app names |
-| restic, rclone | 0.19.1, 1.76.0 | BSD-2-Clause, MIT (LICENSE, COPYING) | yes | none | function: the backup target; the files at Microsoft or Google during a move (E-960) |
+| restic, rclone | 0.19.1, 1.76.0 | BSD-2-Clause, MIT (LICENSE, COPYING) | yes | none | function: the backup target; the files at Microsoft or Google during a move (E-960). The installer fetches rclone from its GitHub release, for the look into a storage it was given (E-1786), and deletes it |
 | Valkey | 9.2.2-alpine | BSD-3-Clause (COPYING) | yes | none | none known |
 | Knot DNS | v3.6.3 | GPL-2.0-or-later (COPYING) | yes | source offer only if we redistribute; we pull upstream's image | function: DNS answers |
 | Garage | v2.6.0 | AGPL-3.0 (LICENSE) | yes | source offer if modified; we run it unmodified | none known |
