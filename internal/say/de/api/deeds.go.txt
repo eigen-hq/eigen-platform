@@ -193,6 +193,12 @@ Stop the whole cell, for everyone
 Every app, the sign-in and the mail stop. Nothing is lost: the data stays on the server.
   Alle Apps, die Anmeldung und die Mails hören auf. Verloren geht nichts: Die Daten bleiben auf dem Server.
 
+Delete the whole cell from its servers, without the key to its backups
+  Die ganze Plattform von ihren Servern löschen, ohne den Schlüssel zu ihren Backups
+
+Lost for good: all data on the servers. The backups stay, but nobody can ever open them: nobody has the current emergency sheet, and their key goes with the cell.
+  Endgültig weg: alle Daten auf den Servern. Die Backups bleiben, aber niemand kann sie je wieder öffnen: Niemand hat das aktuelle Notfallblatt, und ihr Schlüssel verschwindet mit der Plattform.
+
 Delete the whole cell from its servers
   Die ganze Plattform von ihren Servern löschen
 

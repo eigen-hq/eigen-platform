@@ -69,13 +69,10 @@ func (s *Server) noYesHelps(ctx context.Context, c *Caller, op *callable, p plan
 		_, err := s.talkToDelete(ctx, c, p.Path["name"])
 		return err
 	case "endCell":
-		t, err := s.backupTarget(ctx)
-		if err != nil {
-			return err
-		}
-		var stays string
-		_ = json.Unmarshal(p.Body["stays"], &stays)
-		return backupsStay(stays, t.Configured)
+		var in endRequest
+		_ = json.Unmarshal(p.Body["stays"], &in.Stays)
+		_ = json.Unmarshal(p.Body["withoutSheet"], &in.WithoutSheet)
+		return s.backupsStay(ctx, in)
 	}
 	return nil
 }
@@ -262,28 +259,7 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 	case "removeMachine":
 		return deed{"Take the machine " + name + " out of the cell", "What runs on it moves to the other machines first. After that nothing of the cell is on it."}
 	case "endCell":
-		// The same words the console shows before the yes, what is lost first.
-		var f endFacts
-		if t, err := s.backupTarget(ctx); err != nil || t.Configured {
-			f.backups = "-"
-		}
-		for _, w := range endingWays(f) {
-			if w.Stays != text("stays") {
-				continue
-			}
-			switch w.Stays {
-			case "data":
-				return deed{"Stop the whole cell, for everyone", "Every app, the sign-in and the mail stop. Nothing is lost: the data stays on the server. " + w.Back}
-			case "backups":
-				return deed{"Delete the whole cell from its servers", "Lost for good: all data on the servers, and what people did since the last backup. The backups stay. " + w.Back}
-			}
-			d := deed{"Delete the whole cell and everything in it, for good", "Lost for good: every app with its files, all accounts and all mail. " + w.Back}
-			if f.backups != "" {
-				d.Means = "Lost for good: every app with its files, all accounts, all mail, and every backup and export. " + w.Back
-			}
-			return d
-		}
-		return deed{}
+		return s.endDeed(ctx, p, text("stays"))
 	case "declareGone":
 		return deed{"Give up the machine " + name + " for good", "Its apps start again on the other machines. What only it held comes back from the newest backup, and is lost where there is none."}
 	case "removeLeftover":
@@ -516,4 +492,35 @@ func amount(v float64, currency string) string {
 		whole += "." + cents
 	}
 	return whole + " " + currency
+}
+
+// endDeed says what ending the cell this way takes away.
+func (s *Server) endDeed(ctx context.Context, p planOperation, stays string) deed {
+	// The same words the console shows before the yes, what is lost first.
+	var f endFacts
+	if t, err := s.backupTarget(ctx); err != nil || t.Configured {
+		f.backups = "-"
+	}
+	for _, w := range endingWays(f) {
+		if w.Stays != stays {
+			continue
+		}
+		switch w.Stays {
+		case "data":
+			return deed{"Stop the whole cell, for everyone", "Every app, the sign-in and the mail stop. Nothing is lost: the data stays on the server. " + w.Back}
+		case "backups":
+			var in endRequest
+			_ = json.Unmarshal(p.Body["withoutSheet"], &in.WithoutSheet)
+			if in.WithoutSheet && s.backupsStay(ctx, endRequest{Stays: "backups"}) != nil {
+				return deed{"Delete the whole cell from its servers, without the key to its backups", "Lost for good: all data on the servers. The backups stay, but nobody can ever open them: nobody has the current emergency sheet, and their key goes with the cell."}
+			}
+			return deed{"Delete the whole cell from its servers", "Lost for good: all data on the servers, and what people did since the last backup. The backups stay. " + w.Back}
+		}
+		d := deed{"Delete the whole cell and everything in it, for good", "Lost for good: every app with its files, all accounts and all mail. " + w.Back}
+		if f.backups != "" {
+			d.Means = "Lost for good: every app with its files, all accounts, all mail, and every backup and export. " + w.Back
+		}
+		return d
+	}
+	return deed{}
 }

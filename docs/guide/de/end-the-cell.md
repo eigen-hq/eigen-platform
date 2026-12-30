@@ -1,7 +1,7 @@
 ---
 title: "Die Plattform anhalten oder löschen"
 summary: "Halte die ganze Plattform an und behalte ihre Daten für später, leere den Server und behalte die Backups, oder lösche alles endgültig. Und wie sie zurückkommt."
-english: b01a8b0ebbfb
+english: 3b0397e72369
 ---
 
 Nutze das, wenn die Firma die Plattform eine Weile nicht braucht, den Server neu aufsetzt oder alles weg haben will. Eine Frage entscheidet: Was soll bleiben? Um auf einen anderen Server zu gehen, zieh stattdessen um (Anleitung: Den Server wechseln oder ganz aufhören).
@@ -18,8 +18,9 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Sag zuerst dem Team Bescheid, e
 
 1. Öffne Backups, `https://console.{{domain}}/backups`, klicke auf **Gehen, anhalten oder löschen** und dort auf **Anhalten oder löschen**.
 2. Wähle unter **Was soll bleiben?** und klicke auf **Weiter**. Noch ist nichts passiert.
-3. Lies, was du gleich tust: was **Unwiederbringlich weg** ist oder nur anhält, was **Bleibt**, und wie die Plattform zurückkommt. Bei **Alle Daten** kopiere den Befehl dafür und bewahre ihn auf: Diese Seite verschwindet mit der Plattform. Bei **Nur die Backups** klicke auf **Notfallblatt herunterladen**, falls niemand das aktuelle hat: Ohne es kann niemand die Backups öffnen. **Zurück** ändert deine Wahl.
-4. Tippe die Adresse der Plattform ein und klicke auf **Plattform anhalten**, **Löschen, Backups behalten** oder **Alles endgültig löschen**.
+3. Lies, was du gleich tust: was **Unwiederbringlich weg** ist oder nur anhält, was **Bleibt**, und wie die Plattform zurückkommt. Bei **Alle Daten** kopiere den Befehl dafür und bewahre ihn auf: Diese Seite verschwindet mit der Plattform. **Zurück** ändert deine Wahl.
+4. Nimm mit, was unter **Vorher speichern** steht. Bei **Nur die Backups** ist das das Notfallblatt, nur darauf steht ihr Schlüssel: Ohne ein aktuelles endet die Plattform nicht, außer du hakst an, dass niemand die Backups mehr öffnen muss. Bei **Nichts** ist es eine Kopie von allem als ein Download. Ist die letzte alt, klicke auf **Neu erstellen**.
+5. Tippe die Adresse der Plattform ein und klicke auf **Plattform anhalten**, **Löschen, Backups behalten** oder **Alles endgültig löschen**.
 
 Ergebnis: Innerhalb weniger Minuten sind Anmeldung, alle Apps und die Console weg. Steht dem etwas im Weg, läuft die Plattform weiter, und die Seite sagt, warum.
 
@@ -48,7 +49,7 @@ Die Daten liegen auf deinem Server, du bezahlst also ihn und den Speicher der Ba
 sudo cell-remove
 ```
 
-Es fragt, was weg soll. Ohne Fragen: `sudo cell-remove --keep-data --yes`, `--purge --yes` oder `--purge-backups --yes`. `sudo cell-remove --check` sieht nur nach und ändert nichts. Nach dem Anhalten löscht `sudo cell-remove --purge` die behaltenen Daten.
+Es fragt, was weg soll. Ohne Fragen: `sudo cell-remove --keep-data --yes`, `--purge --yes` oder `--purge-backups --yes`. `sudo cell-remove --check` sieht nur nach und ändert nichts. Nach dem Anhalten löscht `sudo cell-remove --purge` die behaltenen Daten. Bevor es eine laufende Plattform löscht, sagt es, ob jemand das Notfallblatt erstellt hat. Tippe dort `key`, dann siehst du Ort und Schlüssel der Backups auf deinem Bildschirm.
 
 ## Wenn es nicht klappt
 

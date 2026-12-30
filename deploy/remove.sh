@@ -324,14 +324,25 @@ remove_note() {
   # An order to end it from before this moment ended with it: the cell-end pod
   # (base/node-update.yaml) reads this when the cell is back.
   date +%s >"$at/ended" &&
-    printf 'SINCE=%s\nK3S=%s\nBACKUPS=%s\nJOINED=%s\n' "$(date -u '+%F %H:%M UTC')" "$(k3s --version 2>/dev/null | awk 'NR == 1 {print $3}')" "$(remove_where)" "$joined" >"$at/kept.new" &&
+    printf 'SINCE=%s\nK3S=%s\nBACKUPS=%s\nJOINED=%s\nSHEET=%s\n' "$(date -u '+%F %H:%M UTC')" "$(k3s --version 2>/dev/null | awk 'NR == 1 {print $3}')" "$(remove_where)" "$joined" "$(remove_sheet)" >"$at/kept.new" &&
     sync "$at/ended" "$at/kept.new" && mv "$at/kept.new" "$at/kept" && sync "$at" && grep -q '^SINCE=.' "$at/kept"
 }
 # remove_where prints where the cell's backups lie, nothing without any.
 remove_where() {
   local root
   root=$(remove_secret backup-target root 2>/dev/null)
-  [ -z "$root" ] || printf '%s/%s\n' "$(remove_secret backup-target rclone.conf 2>/dev/null | sed -n 's|^\(endpoint\|host\|url\) *= *||p' | head -n 1)" "$root"
+  [ -z "$root" ] || printf '%s/%s\n' "$(remove_secret backup-target rclone.conf 2>/dev/null | sed -nE 's/^(endpoint|host|url) *= *//p' | head -n 1)" "$root"
+}
+# remove_sheet prints when the emergency sheet was last made, nothing when
+# nobody ever did.
+remove_sheet() { remove_kube get configmap backup-settings --ignore-not-found -o 'jsonpath={.data.sheetAt}' 2>/dev/null | cut -c1-10; }
+# remove_key shows a person at the terminal what opens the backups: on their
+# screen alone, whatever takes this program's output.
+remove_key() {
+  local key
+  key=$(remove_secret backup-target password 2>/dev/null)
+  [ -n "$key" ] || { printf '\n  The cell does not tell its key now.\n\n'; return 1; }
+  printf '\n  Keep this outside the server. Whoever has it can read every backup.\n\n  Place   %s\n  Key     %s\n\n' "$(remove_where)" "$key" >/dev/tty
 }
 remove_noted() { sed -n "s/^$1=//p" /etc/cell/kept 2>/dev/null; }
 
@@ -545,7 +556,7 @@ remove_ask() {
 
 # remove_main is cell-remove.
 remove_main() {
-  local ask=1 check='' way='' role left data='' what started word=remove a since
+  local ask=1 check='' way='' role left data='' what started word=remove a since key=''
   for a in "$@"; do
     case $a in
       --yes) ask='' ;;
@@ -637,6 +648,18 @@ remove_main() {
         printf '  Gone for good all data here (%s), and what people did since\n                the last backup\n' "$data"
         printf '  Stays         the backups, if the cell has any\n'
         printf '  Comes back    from the backups, with the emergency sheet\n'
+        a=$(remove_noted SHEET)
+        if [ "$role" = server ]; then key=$(remove_where) a=$(remove_sheet); fi
+        if [ "$role" = server ] && [ "$(remove_kube get --raw /readyz 2>/dev/null)" != ok ]; then
+          key=''
+          printf '  Save first    the emergency sheet, if the cell has backups: their key goes with\n                this server. The cell does not answer, so whether anybody has\n                the sheet cannot be told from here\n'
+        elif [ -n "$key$(remove_noted BACKUPS)" ]; then
+          printf '  Save first    the emergency sheet: only it opens the backups. %s\n' "${a:+Last made $a}"
+          if [ -z "$a" ]; then printf '                As far as this server knows, nobody has it\n'
+          else printf '                One from before the server or the storage changed is of no use\n'; fi
+          if [ -n "$key" ]; then printf '                Get it in the console, under Backups, or type key to see the key here\n'
+          else printf '                To get one, bring the cell back first\n'; fi
+        fi
       fi
     else
       printf '\n  It removes    %s, its services and its settings\n' "$what"
@@ -644,6 +667,10 @@ remove_main() {
     printf '  It takes      a few minutes\n\n'
     [ -t 0 ] || { printf '  Not a terminal: add --yes to remove without asking.\n\n' >&2; return 2; }
     read -r -p "  Type $word to go on: " left
+    if [ -n "$key" ] && [ "$left" = key ]; then
+      remove_key || { printf '  Nothing removed.\n\n'; return 1; }
+      read -r -p "  Type $word to go on: " left
+    fi
     [ "$left" = "$word" ] || { printf '\n  Nothing removed.\n\n'; return 1; }
   fi
   started=$SECONDS
@@ -722,6 +749,6 @@ remove_main() {
 remove_script() {
   printf '#!/usr/bin/env bash\n# Takes the cell off this machine (E-615, E-1430), written by node.sh.\nset -uo pipefail\n'
   declare -f remove_processes remove_stop remove_paths remove_kept remove_found remove_lines remove_purgeable remove_mounts remove_orphan_mount remove_leftovers remove_role remove_files \
-    remove_settle remove_run remove_last remove_domain remove_kube remove_secret remove_note remove_where remove_noted remove_told remove_wipe remove_answers remove_elsewhere remove_exports remove_backups remove_quiet remove_loud remove_resume remove_joined remove_ask remove_main
+    remove_settle remove_run remove_last remove_domain remove_kube remove_secret remove_note remove_where remove_sheet remove_key remove_noted remove_told remove_wipe remove_answers remove_elsewhere remove_exports remove_backups remove_quiet remove_loud remove_resume remove_joined remove_ask remove_main
   printf 'remove_main "$@"\n'
 }

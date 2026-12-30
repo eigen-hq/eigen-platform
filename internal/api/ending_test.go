@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -64,7 +66,23 @@ func TestEndCell(t *testing.T) {
 	if err := h.kube.Create(ctx, config(cell.BackupTargetStatus, map[string]string{cell.BackupTargetStatusKey: `{"configured":true,"where":"s3.example"}`})); err != nil {
 		t.Fatal(err)
 	}
-	if code, body = h.do("POST", "/v0/end", "admin", map[string]any{"stays": "backups", "domain": " " + domain}); code != 202 || field(field(body, "ordered"), "stays") != "backups" || read()["mode"] != cell.EndPurge {
+	// Nobody has the key to the backups yet, and it would go with the cell
+	// (E-1860): their assistant is not asked for a yes to that either.
+	if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret}, Data: map[string][]byte{"password": []byte("k"), "root": []byte("r")}}); err != nil {
+		t.Fatal(err)
+	}
+	keep := map[string]any{"stays": "backups", "domain": domain}
+	if code, body := h.do("POST", "/v0/end", "admin", keep); code != 409 || field(body, "code") != "no-emergency-sheet" || read()["mode"] != "" {
+		t.Errorf("the only key to the backups goes unsaid: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/operations/endCell", "assistant", map[string]any{"body": keep}); code != 409 || field(body, "code") != "no-emergency-sheet" {
+		t.Errorf("an assistant asks for a yes that does not help: %d %v", code, body)
+	}
+	keep["withoutSheet"] = true
+	if code, body := h.do("POST", "/v0/operations/endCell", "assistant", map[string]any{"body": keep}); code != 409 || !strings.Contains(fmt.Sprint(body), "nobody can ever open them") {
+		t.Errorf("the yes to giving up the key does not say so: %d %v", code, body)
+	}
+	if code, body = h.do("POST", "/v0/end", "admin", map[string]any{"stays": "backups", "domain": " " + domain, "withoutSheet": true}); code != 202 || field(field(body, "ordered"), "stays") != "backups" || read()["mode"] != cell.EndPurge {
 		t.Fatalf("the order: %d %v %v", code, body, order.Data)
 	}
 	if code, _ = h.do("POST", "/v0/end", "admin", map[string]any{"stays": "nothing", "domain": domain}); code != 409 || read()["mode"] != cell.EndPurge {
@@ -119,6 +137,22 @@ func TestEndingWays(t *testing.T) {
 	if got := full[2].Goes[0].Says + ". " + full[2].Goes[1].Says; got != "22 apps, with every file and entry in them. The accounts of 1 person" {
 		t.Error(got)
 	}
+	// What nobody gets at afterwards is offered before: the key to what
+	// stays, and a copy of what goes.
+	now := time.Now()
+	made := metav1.NewTime(now.Add(-48 * time.Hour))
+	f := endFacts{backups: "s3.example", now: now, sheet: &cell.EmergencySheet{Current: true}, export: &cellv1.Export{Spec: cellv1.ExportSpec{Folder: "old"}, Status: cellv1.ExportStatus{CompletedAt: &made}}}
+	ways := endingWays(f)
+	if s := ways[0].Save; len(s) != 1 || s[0].Kind != "sheet" || s[0].Needed {
+		t.Errorf("stopped: %+v", s)
+	}
+	if s := ways[1].Save; len(s) != 1 || s[0].Kind != "sheet" || !s[0].Needed || !s[0].Ready {
+		t.Errorf("only the backups: %+v", s)
+	}
+	if s := ways[2].Save; len(s) != 1 || s[0].Kind != "export" || s[0].Ready || s[0].Folder != "old" {
+		t.Errorf("nothing stays, and the export is two days old: %+v", s)
+	}
+
 	bare := endingWays(endFacts{})
 	if len(bare) != 2 || bare[1].Stays != "nothing" || strings.Join(says(bare[1].Goes), " ") != "apps people" {
 		t.Errorf("without backups: %+v", bare)
