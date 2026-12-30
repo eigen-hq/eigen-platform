@@ -47,5 +47,5 @@ export const WORDS: Record<string, string> = { Queued: "Queued", Reading: "Fetch
 /** An app's short name as people read it: campaign-board is Campaign board. */
 export const titled = (name: string) => name.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase());
 
-/** What an install's app is called: the title its manifest gives it, until there is one its short name. */
-export const called = (d: Pick<Deploy, "manifest" | "name" | "start" | "proposedName">) => (typeof d.manifest?.title === "string" && d.manifest.title) || titled(d.start?.name ?? d.proposedName ?? d.name);
+/** What an install's app is called: as everywhere else once it is there, before that the title its manifest gives it, and until there is one its short name. */
+export const called = (d: Pick<Deploy, "title" | "manifest" | "name" | "start" | "proposedName">) => d.title || (typeof d.manifest?.title === "string" && d.manifest.title) || titled(d.start?.name ?? d.proposedName ?? d.name);

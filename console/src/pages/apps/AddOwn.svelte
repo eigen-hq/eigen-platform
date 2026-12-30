@@ -11,6 +11,7 @@
   import { api, must } from "../../lib/api/client";
   import { deployState, ended, given, type Deploy } from "../../lib/deploy";
   import { ago } from "../../lib/time";
+  import { called } from "../deploy/words";
   import Failure from "../../lib/ui/Failure.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -41,7 +42,7 @@
   {#if earlier.length}
     <h3>Earlier tries</h3>
     {#each earlier.slice(0, 5) as d (d.name)}
-      <Row icon="reset" title={d.start?.name ?? d.proposedName ?? d.name} note="{d.stage === 'Ready' ? 'Removed since' : deployState(d).label} · {given(d)} · {ago(d.createdAt)}" href="/deploys/{encodeURIComponent(d.name)}">
+      <Row icon="reset" title={called(d)} note="{d.stage === 'Ready' ? 'Removed since' : deployState(d).label} · {given(d)} · {ago(d.createdAt)}" href="/deploys/{encodeURIComponent(d.name)}">
         {#snippet trail()}<span class="lk">Open ›</span>{/snippet}
       </Row>
     {/each}

@@ -1,5 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { brotliCompressSync } from "node:zlib";
+import { fewerDigits, lighter } from "./paths.ts";
 import { defineConfig, type Plugin } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { inLanguage } from "./i18n/plugin.ts";
@@ -42,13 +44,36 @@ const early: Plugin = {
   },
 };
 
+// What @cell/ui knows of the apps' logos, in two parts: names, colors and files
+// at once, the drawings when the first one is drawn (lib/logos.ts). In one
+// piece they were a fifth of what every page waits for.
+const MARKS = "virtual:app-marks";
+const marks: Plugin = {
+  name: "marks",
+  enforce: "pre",
+  resolveId: (id) => (id === MARKS || id === `${MARKS}/drawn` ? `\0${id}` : undefined),
+  async load(id) {
+    if (/\/simple-icons\/icons\/\w+\.svg\?raw$/.test(id)) return `export default ${JSON.stringify(lighter(readFileSync(id.slice(0, -4), "utf8")))};`;
+    if (!id.startsWith(`\0${MARKS}`)) return;
+    const { brands, files } = await import("@cell/ui/logos"), all = [...brands];
+    if (id.endsWith("/drawn")) return `export const drawn = ${JSON.stringify(all.flatMap(([slug, b]) => ("own" in b ? [] : [[slug, fewerDigits(b.path)]])))};`;
+    const urls = [...files];
+    return [
+      ...urls.map(([, url], i) => `import u${i} from ${JSON.stringify(`${fileURLToPath(url)}?url`)};`),
+      `export const files = [${urls.map(([slug], i) => `[${JSON.stringify(slug)}, u${i}]`).join()}];`,
+      `export const own = ${JSON.stringify(all.filter(([, b]) => "own" in b))};`,
+      `export const others = ${JSON.stringify(Object.fromEntries(all.flatMap(([slug, b]) => ("own" in b ? [] : [[slug, { hex: b.hex, title: b.title }]]))))};`,
+    ].join("\n");
+  },
+};
+
 // CELL_LANG=de builds or shows it in German (i18n/plugin.ts), beside English.
 const lang = process.env.CELL_LANG ?? "en";
 
 // The console is served by the API on a cell (console.<domain>): its login
 // only returns there. `npm run mock` shows it without a cell, on made-up data.
 export default defineConfig(({ mode }) => ({
-  plugins: [...(lang === "en" ? [] : [inLanguage(lang)]), svelte(), early, packed, ...(mode === "mock" ? [mock()] : [])],
+  plugins: [...(lang === "en" ? [] : [inLanguage(lang)]), svelte(), marks, early, packed, ...(mode === "mock" ? [mock()] : [])],
   // No data: URLs: the CSP allows fonts only from the console itself. The pages of all languages lie in one folder, which i18n/build.ts empties.
   build: {
     assetsInlineLimit: 0,
@@ -58,7 +83,7 @@ export default defineConfig(({ mode }) => ({
         codeSplitting: {
           groups: [
             { name: "boot", test: /src\/boot\.ts$/, priority: 2 },
-            { name: "shared", minShareCount: 8, priority: 1 },
+            { name: "shared", minShareCount: 7, priority: 1 },
           ],
         },
       },

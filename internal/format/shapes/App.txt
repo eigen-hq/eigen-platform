@@ -519,6 +519,7 @@ status.data.machines[] string
 status.data.secondCopy string required
 status.data.size any required
 status.data.volumes integer required
+status.databaseOn string
 status.domain object
 status.domain.answers array
 status.domain.answers[] string

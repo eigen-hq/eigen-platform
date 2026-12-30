@@ -70,7 +70,7 @@ func (s *Server) allowDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	affects(r.Context(), "deploy/"+d.Name)
-	writeJSON(w, http.StatusOK, viewDeployFor(c, d))
+	writeJSON(w, http.StatusOK, s.viewDeployFor(r.Context(), c, d))
 	return nil
 }
 

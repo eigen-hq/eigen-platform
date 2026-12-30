@@ -484,6 +484,9 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	if cerr := r.keepCopies(ctx, &app); err == nil {
 		err = cerr
 	}
+	if derr := r.placeDatabase(ctx, &app); err == nil {
+		err = derr
+	}
 	r.setPhase(&app, healthy, msg, act)
 	app.Status.ObservedGeneration = app.Generation
 	// This check started after the restart's new pods rolled out, so it is

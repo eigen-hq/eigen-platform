@@ -115,6 +115,7 @@
       "all": {"why": "", "max": {}},
       "each": {
         "JavaScript": {"max": {"kB": 1100}, "why": "All pages together in one language, which nobody waits for: what a page loads before it shows is under Console, opening a page. Measured 1,053 kB in brotli."},
+        "Solid pictures": {"max": {"kB": 130}, "why": "The painter with three.js, in a worker of its own beside the page, and only on pages with a picture in space (E-1829). Measured 122 kB in brotli, nearly all of it three.js."},
         "Styles": {"max": {"kB": 162}, "why": "All pages together, each loads its own. Measured 155 kB in brotli, 147 before the pages had a layout of their own on a phone (E-1613)."}
       }
     },

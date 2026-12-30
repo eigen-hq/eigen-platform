@@ -104,6 +104,8 @@ export class AppPage {
   wiring = $state<S["Wiring"]>();
   week = $state<{ use: number[]; down: number[]; peak: number; limit: number; busy: boolean }>();
   bound = $state<S["BoundaryApp"]>();
+  /** Whether it was answered who gets in and what goes out, or refused. */
+  boundRead = $state(false);
   names = $state<Record<string, string>>({});
   today = $state<number>();
   cert = $state<S["Certificates"]["certificates"][number]>();
@@ -232,7 +234,7 @@ export class AppPage {
         this.week = { use: perDay(u), down: outage(u, Date.now(), broke.data?.actions), peak: Math.max(0, ...u.points.map((p) => p.memory ?? 0)), limit: u.memoryLimit ?? 0, busy: (u.points.at(-1)?.requests ?? 0) > 0 };
       }],
       ["who gets in", this.sees, async () => {
-        const b = must(await from.GET("/v0/boundary"));
+        const b = must(await from.GET("/v0/boundary").finally(() => (this.boundRead = true)));
         this.bound = b.apps.find((x) => x.name === name);
         this.names = Object.fromEntries(b.people.map((p) => [p.username, p.name || p.username]));
       }],

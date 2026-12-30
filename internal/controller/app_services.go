@@ -24,6 +24,40 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
+// placeDatabase notes the machine the app's own database runs on: that of the
+// instance that writes, where there are several. The API answers it from
+// memory instead of asking for every app's pods. While none runs, the last
+// one stays.
+func (r *AppReconciler) placeDatabase(ctx context.Context, app *cellv1.App) error {
+	if app.Spec.Needs.Database == nil {
+		app.Status.DatabaseOn = ""
+		return nil
+	}
+	var pods corev1.PodList
+	if err := r.List(ctx, &pods, client.InNamespace(Namespace(app.Name))); err != nil {
+		return err
+	}
+	if on := databaseOn(pods.Items); on != "" {
+		app.Status.DatabaseOn = on
+	}
+	return nil
+}
+
+func databaseOn(pods []corev1.Pod) string {
+	on := ""
+	for _, p := range pods {
+		_, pg := p.Labels["cnpg.io/cluster"]
+		_, my := p.Labels[labelDatabase]
+		if !pg && !my || p.Status.Phase != corev1.PodRunning {
+			continue
+		}
+		if on == "" || p.Labels["cnpg.io/instanceRole"] == "primary" {
+			on = p.Spec.NodeName
+		}
+	}
+	return on
+}
+
 // ensureDatabase creates the app's database cluster once. Afterwards only
 // what the platform adds later is patched in: WAL archiving once the cell
 // has a backup target, the managed owner role, and waking it up after the

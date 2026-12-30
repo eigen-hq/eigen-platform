@@ -14,14 +14,13 @@
   import { alive } from "../ds/alive";
   import { strip } from "../ds/more";
   import { look } from "./look.svelte";
-  import Appearance from "./Appearance.svelte";
   import Aurora, { type Mood } from "./Aurora.svelte";
   import Dock from "./Dock.svelte";
   import { dots as marks, type Dot } from "./dots.svelte";
   import { areaOf, AREAS, asks, at, bar, placeOf, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
   import { route } from "../lib/route";
   import { newPage } from "../lib/gloss.svelte";
-  import Search from "./Search.svelte";
+  import { Code, soon } from "./code.svelte";
   import { search } from "./chrome.svelte";
   import TabBar from "./TabBar.svelte";
   import { phone } from "../ds/phone.svelte";
@@ -50,6 +49,14 @@
     guest?: boolean;
     children: Snippet;
   } = $props();
+
+  // Opened with a press: the page does not wait for them.
+  const SEARCH = new Code(() => import("./Search.svelte")), LOOK = new Code(() => import("./Appearance.svelte"));
+  soon(() => mood, SEARCH, LOOK);
+  $effect(() => {
+    if (search.open) void SEARCH.bring();
+    if (look.open) void LOOK.bring();
+  });
 
   let top = $state<HTMLElement>();
 
@@ -209,8 +216,8 @@
 {:else if phone.current && !guest}
   <div class="alone"><TabBar {role} {path} {waits} marked={elsewhere} /></div>
 {/if}
-{#if search.open}<Search {role} onclose={() => (search.open = false)} />{/if}
-{#if look.open}<Appearance onclose={() => (look.open = false)} />{/if}
+{#if search.open && SEARCH.page}<SEARCH.page {role} onclose={() => (search.open = false)} />{/if}
+{#if look.open && LOOK.page}<LOOK.page onclose={() => (look.open = false)} />{/if}
 
 <style>
   .skip {

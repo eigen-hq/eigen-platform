@@ -17,7 +17,6 @@ import bitly from "simple-icons/icons/bitly.svg?raw";
 import blender from "simple-icons/icons/blender.svg?raw";
 import brave from "simple-icons/icons/brave.svg?raw";
 import bun from "simple-icons/icons/bun.svg?raw";
-import caldotcom from "simple-icons/icons/caldotcom.svg?raw";
 import bytedance from "simple-icons/icons/bytedance.svg?raw";
 import calendly from "simple-icons/icons/calendly.svg?raw";
 import celery from "simple-icons/icons/celery.svg?raw";
@@ -34,7 +33,6 @@ import dotnet from "simple-icons/icons/dotnet.svg?raw";
 import drizzle from "simple-icons/icons/drizzle.svg?raw";
 import dropbox from "simple-icons/icons/dropbox.svg?raw";
 import egnyte from "simple-icons/icons/egnyte.svg?raw";
-import element from "simple-icons/icons/element.svg?raw";
 import elixir from "simple-icons/icons/elixir.svg?raw";
 import eslint from "simple-icons/icons/eslint.svg?raw";
 import evernote from "simple-icons/icons/evernote.svg?raw";
@@ -48,7 +46,6 @@ import flutter from "simple-icons/icons/flutter.svg?raw";
 import framer from "simple-icons/icons/framer.svg?raw";
 import gimp from "simple-icons/icons/gimp.svg?raw";
 import githubactions from "simple-icons/icons/githubactions.svg?raw";
-import gitlab from "simple-icons/icons/gitlab.svg?raw";
 import gnubash from "simple-icons/icons/gnubash.svg?raw";
 import go from "simple-icons/icons/go.svg?raw";
 import googlecalendar from "simple-icons/icons/googlecalendar.svg?raw";
@@ -62,7 +59,6 @@ import html5 from "simple-icons/icons/html5.svg?raw";
 import hubspot from "simple-icons/icons/hubspot.svg?raw";
 import inkscape from "simple-icons/icons/inkscape.svg?raw";
 import javascript from "simple-icons/icons/javascript.svg?raw";
-import joplin from "simple-icons/icons/joplin.svg?raw";
 import json from "simple-icons/icons/json.svg?raw";
 import keepassxc from "simple-icons/icons/keepassxc.svg?raw";
 import kotlin from "simple-icons/icons/kotlin.svg?raw";
@@ -126,7 +122,6 @@ import vuedotjs from "simple-icons/icons/vuedotjs.svg?raw";
 import webflow from "simple-icons/icons/webflow.svg?raw";
 import webrtc from "simple-icons/icons/webrtc.svg?raw";
 import wix from "simple-icons/icons/wix.svg?raw";
-import wordpress from "simple-icons/icons/wordpress.svg?raw";
 import yaml from "simple-icons/icons/yaml.svg?raw";
 import yarn from "simple-icons/icons/yarn.svg?raw";
 import zapier from "simple-icons/icons/zapier.svg?raw";
@@ -150,7 +145,6 @@ export const drawn = Object.entries({
   blender,
   brave,
   bun,
-  caldotcom,
   bytedance,
   calendly,
   celery,
@@ -167,7 +161,6 @@ export const drawn = Object.entries({
   drizzle,
   dropbox,
   egnyte,
-  element,
   elixir,
   eslint,
   evernote,
@@ -181,7 +174,6 @@ export const drawn = Object.entries({
   framer,
   gimp,
   githubactions,
-  gitlab,
   gnubash,
   go,
   googlecalendar,
@@ -195,7 +187,6 @@ export const drawn = Object.entries({
   hubspot,
   inkscape,
   javascript,
-  joplin,
   json,
   keepassxc,
   kotlin,
@@ -259,7 +250,6 @@ export const drawn = Object.entries({
   webflow,
   webrtc,
   wix,
-  wordpress,
   yaml,
   yarn,
   zapier,

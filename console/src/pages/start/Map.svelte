@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   // Map (E-530, E-552): how the apps hang together. The world on top, the
   // sign-in everyone comes through, the apps, and the services they share;
   // which app uses which, and in "Data flow" how much the cell measured on
@@ -39,6 +40,8 @@
   let graph = $state<S["ContextGraph"]>();
   let nodes = $state<S["Node"][]>([]);
   let cap = $state<S["Capacity"]>();
+  /** What is picked, by its key. */
+  let sel = $state("");
   let failed = $state<unknown>(null);
   /** What the map is drawn from besides the apps, as a person names it. */
   const PARTS = { wiring: "what ran between your apps", boundary: "who gets in and what leaves", graph: "what your apps know", nodes: "your servers", cap: "how full they are" };
@@ -58,7 +61,8 @@
       boundary: from.GET("/v0/boundary").then((r) => void (boundary = must(r))),
       graph: from.GET("/v0/context/graph").then((r) => void (graph = must(r))),
       nodes: from.GET("/v0/nodes").then((r) => void (nodes = must(r))),
-      cap: from.GET("/v0/capacity").then((r) => void (cap = must(r))),
+      // Read once somebody opens a server: it says what would find room elsewhere.
+      cap: untrack(() => sel).startsWith("server/") ? from.GET("/v0/capacity").then((r) => void (cap = must(r))) : undefined,
     });
     try {
       apps = must(await from.GET("/v0/apps"));
@@ -111,8 +115,11 @@
     return all ? { files: known.reduce((n, x) => n + x.diskUsed!, 0) / all } : {};
   });
 
+  $effect(() => {
+    if (!cap && sel.startsWith("server/")) void api.GET("/v0/capacity").then((r) => (cap = must(r))).catch(() => (missed = [...new Set([...missed, "cap" as const])]));
+  });
+
   let mode = $state<"wire" | "flow">("wire");
-  let sel = $state("");
   const VIA: Record<S["WiringLink"]["via"], string> = { ownDatabase: "keeps its data in", sharedDatabase: "shares its database with", model: "asks the model", platformApi: "asks the platform for its people", agent: "is worked on by", calls: "calls", tools: "uses the tools of" };
 
   // What is picked and what it is wired to: each end as its logo or sign, with what ran between them.

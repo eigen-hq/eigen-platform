@@ -270,7 +270,7 @@ func (s *Server) goesOn(ctx context.Context, d *cellv1.Deploy) (string, error) {
 
 // viewHere is d as c reads it, with how it goes on.
 func (s *Server) viewHere(ctx context.Context, c *Caller, d *cellv1.Deploy) (deployView, error) {
-	v := viewDeployFor(c, d)
+	v := s.viewDeployFor(ctx, c, d)
 	var err error
 	v.GoesOn, err = s.goesOn(ctx, d)
 	return v, err

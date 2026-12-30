@@ -57,11 +57,13 @@ type deployView struct {
 	Found *cellv1.DeploySetup `json:"found,omitempty"`
 	// Services are the services of its Compose file and what the app runs
 	// of them (E-414), once it has a manifest.
-	Services  []deployService      `json:"services,omitempty"`
-	Task      string               `json:"task,omitempty"`
-	Change    string               `json:"change,omitempty"`
-	App       string               `json:"app,omitempty"`
-	AppUID    string               `json:"appUID,omitempty"`
+	Services []deployService `json:"services,omitempty"`
+	Task     string          `json:"task,omitempty"`
+	Change   string          `json:"change,omitempty"`
+	App      string          `json:"app,omitempty"`
+	AppUID   string          `json:"appUID,omitempty"`
+	// Title is what the app is called today, once it is there.
+	Title     string               `json:"title,omitempty"`
 	URL       string               `json:"url,omitempty"`
 	History   []cellv1.DeployEvent `json:"history"`
 	CreatedAt time.Time            `json:"createdAt"`
@@ -624,7 +626,7 @@ func (s *Server) listDeploys(w http.ResponseWriter, r *http.Request, c *Caller) 
 		if c.Role != RoleAdmin && !memberOwns(&list.Items[i], c) {
 			continue
 		}
-		v := viewDeployFor(c, &list.Items[i])
+		v := s.viewDeployFor(r.Context(), c, &list.Items[i])
 		// A list stays light: the scan is on the deploy's own page.
 		if v.Detected != nil && v.Detected.Scan != nil {
 			det := *v.Detected
@@ -644,7 +646,7 @@ func (s *Server) getDeploy(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err != nil {
 		return err
 	}
-	v := viewDeployFor(c, d)
+	v := s.viewDeployFor(r.Context(), c, d)
 	if v.Room, err = s.stepRoom(r.Context(), c, d); err != nil {
 		return err
 	}
@@ -657,8 +659,15 @@ func (s *Server) getDeploy(w http.ResponseWriter, r *http.Request, c *Caller) er
 
 // viewDeployFor is d as c reads it: what an agent reads reaches the model
 // provider, so a secret's value in the text given stays back (E-103).
-func viewDeployFor(c *Caller, d *cellv1.Deploy) deployView {
+func (s *Server) viewDeployFor(ctx context.Context, c *Caller, d *cellv1.Deploy) deployView {
 	v := viewDeploy(d)
+	// Once the app is there it says itself what it is called: people rename it,
+	// and it has one name on every page. Without an answer the console takes
+	// the name from the manifest.
+	var a cellv1.App
+	if d.Status.App != "" && s.Kube.Get(ctx, client.ObjectKey{Name: d.Status.App}, &a) == nil && (d.Status.AppUID == "" || d.Status.AppUID == string(a.UID)) {
+		v.Title = titleOf(&a)
+	}
 	if c.toModel() {
 		v.Input.Text = cell.WithholdText(v.Input.Text)
 		v.Manifest = cell.WithholdJSON(v.Manifest)
@@ -704,6 +713,6 @@ func (s *Server) cancelDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusAccepted, viewDeployFor(c, d))
+	writeJSON(w, http.StatusAccepted, s.viewDeployFor(r.Context(), c, d))
 	return nil
 }
