@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Zuerst der Plan, dann jeder Schritt vom letzten Export bis zum Nachweis, dass auf den alten Servern nichts von der Plattform übrig ist."
-english: 89d7684cced9
+english: 1ba538035914
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht (auf einen eigenen, zu einem Hoster oder von dort auf einen eigenen) oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle ungefähr warten, was sie merken, was gefährdet ist und was nicht mitkommt. Dann führt sie dich durch die Schritte.
@@ -16,14 +16,24 @@ Bevor du anfängst: Du brauchst die Rolle Admin und ein Backup-Ziel (siehe Anlei
 
 Du kannst auch im Fragefeld fragen, etwa „Wir wollen auf einen neuen Server, was heißt das für uns?“ Die Agenten lesen denselben Plan (`moveOutPlan`).
 
+## Vor dem Tag des Umzugs
+
+Die ersten beiden Punkte können Tage dauern, fang also früh an. Die laufende Plattform berührt davon nichts.
+
+- Besorg den neuen Server: Ubuntu 24.04 oder 26.04, mindestens so viel Arbeitsspeicher und Festplatte wie jetzt, und die Ports offen. Jeder Schritt steht in der Installationsanleitung: `https://get.eigen-platform.com/docs/de/setup/server/`.
+- Mit eigenem Mailserver: Setze beim Anbieter des neuen Servers den Reverse DNS der neuen Adresse auf `mail.{{domain}}` und lass ausgehende Mail auf Port 25 freigeben. Beides zieht nicht mit um, weil es zur Adresse gehört. So geht es: `https://get.eigen-platform.com/docs/de/setup/mail/`.
+- Halte den Zugang zum Backup-Ziel bereit. Die neue Plattform muss den Ordner lesen, in den die alte schreibt, gib ihr also denselben Zugang. Ein neuer Sub-Account, der nur seinen eigenen Ordner sieht, findet den Export nicht.
+- Halte das Notfallblatt bereit (Anleitung: Eine verlorene Plattform wiederherstellen), und sag dem Team, wann es losgeht.
+
 ## Auf einen neuen Server umziehen
 
 1. Mach den letzten Export. Klicke im ersten Schritt auf **Jetzt exportieren**. Sag dem Team, dass es aufhören soll zu arbeiten: Was danach geändert wird, bleibt zurück. Ab jetzt warten Mails von außen beim Absender: Der eigene Mailserver antwortet „später noch einmal versuchen“, damit keine Mail hier zurückbleibt. Der Schritt ist fertig, sobald ein höchstens einen Tag alter Export vollständig ist.
-2. Bereite den neuen Server vor, wie bei der ersten Installation (siehe die Installationsanleitung): Ubuntu 24.04, mindestens so viel Arbeitsspeicher und Festplatte wie jetzt, und die Ports offen.
-3. Richte die Adresse auf den neuen Server. Bei einer eigenen Domain setzt du beim DNS-Anbieter den Eintrag `*.<your domain>` auf dessen Adresse. Bei einem Namen vom Namensdienst klickst du in diesem Schritt stattdessen auf **names.env herunterladen** und legst die Datei auf dem neuen Server als `/etc/cell/names.env` ab (der Schritt zeigt den Befehl), oder gibst ihre Zeilen dem Hoster, der die Plattform für dich installiert: Die Installation übernimmt den Namen, und die alte Plattform lässt ihn ab dann in Ruhe. Wer diese Datei hat, bestimmt, wohin deine Adresse führt, gib sie also niemandem sonst. Sobald die Adresse zum neuen Server führt, ist die alte Console weg.
-4. Installiere die Plattform auf dem neuen Server mit dem Befehl aus dem Schritt (**Kopieren**), oder lass deinen Hoster eine mit deiner Adresse installieren. Gib ihr in ihrer Console unter Backups dasselbe Backup-Ziel. Ein Hoster kann die neue Plattform auch schon bei der Installation alles hereinholen lassen (`CELL_MOVE_IN`, siehe die Installationsanleitung): Dann geschieht der nächste Schritt von selbst, alle bekommen ihre Einladung per Mail, und die Admins eine Mail, was kam und was fehlt.
+2. Kopiere den Befehl aus dem Schritt „Die Plattform auf dem neuen Server installieren“ an einen Ort außerhalb der Plattform: Mit dem nächsten Schritt ist diese Console weg.
+3. Richte die Adresse auf den neuen Server. Bei einer eigenen Domain setzt du beim DNS-Anbieter den Eintrag `*.<your domain>` auf dessen Adresse. Einträge einzelner Namen, etwa `mail` oder `console`, gehen dem Stern vor: Ändere auch die, die zum alten Server führen. Bei einem Namen vom Namensdienst klickst du in diesem Schritt stattdessen auf **names.env herunterladen** und legst die Datei auf dem neuen Server als `/etc/cell/names.env` ab (der Schritt zeigt den Befehl), oder gibst ihre Zeilen dem Hoster, der die Plattform für dich installiert: Die Installation übernimmt den Namen, und die alte Plattform lässt ihn ab dann in Ruhe. Wer diese Datei hat, bestimmt, wohin deine Adresse führt, gib sie also niemandem sonst. Sobald die Adresse zum neuen Server führt, ist die alte Console weg.
+4. Installiere die Plattform auf dem neuen Server mit dem Befehl aus dem Schritt, oder lass deinen Hoster eine mit deiner Adresse installieren. Öffne den Link, der am Ende steht, leg dein Konto an und gib ihr in ihrer Console unter Backups dasselbe Backup-Ziel. Ein Hoster kann die neue Plattform auch schon bei der Installation alles hereinholen lassen (`CELL_MOVE_IN`, siehe die Installationsanleitung): Dann geschieht der nächste Schritt von selbst, alle bekommen ihre Einladung per Mail, und die Admins eine Mail, was kam und was fehlt.
 5. Hol in der neuen Console alles herein: Backups, **Plattform hierher holen**, dein Export, **Alles hierher holen**, dann **Einladungen senden** (Anleitung: Alles mitnehmen oder zu einer anderen Plattform umziehen). Bei jeder App steht am Ende, was kam. Die wartenden Mails kommen von selbst, meist innerhalb von Stunden.
-6. Beende die Plattform hier. Führe auf dem alten Server `sudo cell-remove --purge` aus. Das entfernt sie zuerst von den hinzugefügten Servern, dann vom ersten, und endet mit dem Nachweis, dass dort nichts von ihr übrig ist. Die Backups bleiben: Die neue Plattform nutzt sie.
+6. Sieh nach deiner Mail, nur mit eigenem Mailserver. Öffne in der neuen Console Mail: Dort wird jeder Eintrag deiner Domain geprüft. Der für DKIM ist neu, weil dieser Schlüssel eine Plattform nie verlässt, und der für SPF nennt die neue Adresse, falls deiner Adressen aufzählt. Ändere, was nicht **Eingetragen** ist (Anleitung: Den Mailversand einrichten).
+7. Beende die Plattform hier, sobald drüben alles läuft. Führe auf dem alten Server `sudo cell-remove --purge` aus. Das entfernt sie zuerst von den hinzugefügten Servern, dann vom ersten, und endet mit dem Nachweis, dass dort nichts von ihr übrig ist. Die Backups bleiben: Die neue Plattform nutzt sie.
 
 Ergebnis: Die Plattform läuft auf dem neuen Server unter derselben Adresse, mit jeder App und ihren Daten, allen Konten und Gruppen, den Postfächern, dem Wissen und den Einstellungen. Warten müssen alle etwa so lange, wie der Plan sagt, vom letzten Export, bis die neue Plattform läuft.
 

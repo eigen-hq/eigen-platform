@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.astro/
+# Written by pages.mjs from docs/setup and docs/guide
+src/content/docs/
+src/sidebar.json
+public/llms*.txt
+public/skill.md
+public/setup/
+public/guide/
+public/de/
+public/reference/

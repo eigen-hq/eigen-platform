@@ -370,7 +370,7 @@ func outPlan(f outFacts) moveOutPlan {
 		}
 		p.Steps = append(p.Steps,
 			moveOutStep{ID: "server", Where: "new", Title: "Get the new server ready",
-				Says: "Ubuntu 24.04 with root access, and at least as much memory and disk as this cell has. The installation guide names the ports."},
+				Says: "Ubuntu 24.04 or 26.04 with root access, and at least as much memory and disk as this cell has. The installation guide names the ports."},
 			addr, install,
 			moveOutStep{ID: "bring", Where: "new", Title: "Bring everything in", Minutes: bringMin,
 				Says: "In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites."})

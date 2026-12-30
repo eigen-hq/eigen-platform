@@ -1,0 +1,68 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const { id, entry, locale } = Astro.locals.starlightRoute;
+const de = locale === "de";
+const paged = /(^|\/)(setup|guide|reference)\//.test(id);
+const setup = /(^|\/)setup\//.test(id);
+const md = `${base}/${id.replace(/\.md$/, "")}.md`;
+const full = new URL(md, Astro.site).href;
+const say = de
+  ? { copy: "Seite kopieren", copied: "Kopiert", failed: "Nicht kopiert", ask: "In Claude öffnen", gpt: "In ChatGPT öffnen", view: "Markdown", domain: "Deine Domain", address: "Dein Server", why: "Füllt alle Befehle aus. Bleibt in deinem Browser.", prompt: `Lies ${full} und hilf mir dabei.` }
+  : { copy: "Copy page", copied: "Copied", failed: "Not copied", ask: "Open in Claude", gpt: "Open in ChatGPT", view: "Markdown", domain: "Your domain", address: "Your server", why: "Fills in every command. Stays in your browser.", prompt: `Read ${full} and help me with it.` };
+const q = encodeURIComponent(say.prompt);
+---
+
+<h1 id="_top">{entry.data.title}</h1>
+{entry.data.description && paged && <p class="lead">{entry.data.description}</p>}
+{
+  paged && (
+    <div class="tools" data-md={md}>
+      <button type="button" class="copy" data-copied={say.copied} data-failed={say.failed} aria-live="polite">{say.copy}</button>
+      <a href={`https://claude.ai/new?q=${q}`} target="_blank" rel="noopener">{say.ask}</a>
+      <a href={`https://chatgpt.com/?q=${q}`} target="_blank" rel="noopener">{say.gpt}</a>
+      <a href={md}>{say.view}</a>
+    </div>
+  )
+}
+{
+  setup && (
+    <form class="own" onsubmit="return false">
+      <label><span>{say.domain}</span><input data-own="domain" placeholder={de ? "cloud.example.com" : "cell.example.com"} autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" /></label>
+      <label><span>{say.address}</span><input data-own="address" placeholder="203.0.113.10" autocomplete="off" inputmode="decimal" /></label>
+      <p>{say.why}</p>
+    </form>
+  )
+}
+
+<script>
+  import { clean, fill, filled, keep, own, type Own } from "../fill";
+  const tools = document.querySelector<HTMLElement>(".tools");
+  const button = tools?.querySelector<HTMLButtonElement>(".copy");
+  const label = button?.textContent ?? "";
+  button?.addEventListener("click", async () => {
+    try {
+      // Safari wants the copy to begin with the click, not after the page came.
+      const text = fetch(tools!.dataset.md!).then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.text();
+      }).then((t) => new Blob([filled(t, own())], { type: "text/plain" }));
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);
+      button.textContent = button.dataset.copied!;
+    } catch {
+      button.textContent = button.dataset.failed!;
+    }
+    setTimeout(() => (button.textContent = label), 2000);
+  });
+  const is = own();
+  for (const field of document.querySelectorAll<HTMLInputElement>("[data-own]")) {
+    const kind = field.dataset.own as keyof Own;
+    field.value = is[kind];
+    field.addEventListener("input", () => {
+      is[kind] = clean(kind, field.value);
+      field.toggleAttribute("data-ok", !!is[kind]);
+      keep(kind, is[kind]);
+      fill(is);
+    });
+    field.toggleAttribute("data-ok", !!is[kind]);
+  }
+</script>

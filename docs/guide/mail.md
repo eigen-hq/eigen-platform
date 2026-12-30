@@ -16,7 +16,7 @@ Before you start: you need an admin role. Choose one way to send:
 
 ## Use the cell's own mail server
 
-1. Ask your hosting provider to allow outgoing mail on port 25 for your server. Many, Hetzner among them, block it on new servers until you ask.
+1. Ask your hosting provider to allow outgoing mail on port 25 for your server. Many, Hetzner among them, block it on new servers. At Hetzner you can ask once the account is a month old and its first invoice is paid. At netcup you delete the rule "netcup Mail block" in the server's firewall yourself.
 2. At the hosting provider, set the server's reverse DNS (PTR) to `mail.{{domain}}`.
 3. Open Mail, `https://console.{{domain}}/mail`. Press **Address and sending**: **Records of your domain** lists each DNS record your domain needs, with its exact value. Once the server runs, **Records** under **Delivery** shows them.
 4. Add the records at your domain provider: SPF, DKIM and DMARC, and MX if people get mailboxes. Add to an SPF record that exists, never make a second one. Each shows **Set** once DNS answers with it. If your DNS takes dynamic updates, the cell sets them itself (Guide: Let the cell set its DNS records).
