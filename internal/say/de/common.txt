@@ -37,6 +37,9 @@
 100 characters are the most.
   Höchstens 100 Zeichen sind möglich.
 
+A card has room for 120 characters
+  =
+
 A model the cell runs itself starts with cell-, then small letters, digits and dashes.
   Bei den eigenen Modellen der Plattform beginnt der Name mit cell-, danach kommen Kleinbuchstaben, Ziffern und Bindestriche.
 
@@ -1054,6 +1057,9 @@ Waits for room.
 
 What for
   Wofür
+
+What it says it does is too long to read at a glance
+  =
 
 When
   Wann

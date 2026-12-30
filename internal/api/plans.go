@@ -49,7 +49,8 @@ type planStep struct {
 	// and Means what follows from it that nothing takes back (E-1035).
 	Says  string `json:"says,omitempty" said:"platform"`
 	Means string `json:"means,omitempty" said:"platform"`
-	// With are the values of an operation step that Says does not name.
+	// With are the values Says does not name: of an operation, and whom outside
+	// the cell a call goes to.
 	With []callValue `json:"with,omitempty"`
 	// Offer is the rule an admin's yes on a call or tool step of an agent's
 	// plan may make (E-608): the places that may differ, or why calls like
@@ -536,9 +537,10 @@ func (s *Server) checkCallStep(ctx context.Context, c *Caller, st *planStep) (st
 	if c.Role == RoleAgent && !reads(st.Call.Method) {
 		st.Offer = s.offer(ctx, c, app, st.Call.appCall(), toolMark{})
 	}
-	if st.Call.Plain, err = plainWords(st.Call.Plain, []string{st.Call.Method, st.Call.Path}); err != nil {
+	if st.Call.Plain, err = st.Call.callWords(); err != nil {
 		return "", err
 	}
+	st.With = st.Call.to()
 	return st.Call.says(app), nil
 }
 

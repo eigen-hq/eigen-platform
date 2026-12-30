@@ -1288,7 +1288,7 @@ export function cell(now: number, domain: string): Cell {
             },
             {
               call: { app: "nextcloud", method: "DELETE", path: "/ocs/v2.php/apps/notifications/api/v2/notifications/41", headers: { "OCS-APIRequest": "true" } },
-              says: "Nextcloud: Delete the warning about their accounts",
+              says: "Delete something in Nextcloud: The warning about their accounts",
               why: "The warning about their disabled accounts",
               offer: { never: "it deletes (DELETE), and a backup restores that only with the whole app" },
             },

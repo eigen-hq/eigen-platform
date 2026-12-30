@@ -15047,7 +15047,7 @@ components:
             says: {type: string, maxLength: 120, description: "What it does for the person, as the line they say yes to: in their language and words, such as \"Let Jonas in again\". Never the call itself; that stands under Details."}
         says: {type: string, readOnly: true, description: "The step in the platform's words."}
         means: {type: string, readOnly: true, description: "What follows from it that nothing takes back, in the platform's words: only for a step that needs the person's yes to exactly it."}
-        with: {type: array, readOnly: true, items: {$ref: "#/components/schemas/CallValue"}, description: "For an operation step the values that says does not name, for the person to see before their yes."}
+        with: {type: array, readOnly: true, items: {$ref: "#/components/schemas/CallValue"}, description: "What says does not name, for the person to see before their yes: the values of an operation, and whom outside the cell a call goes to."}
         offer:
           type: object
           readOnly: true

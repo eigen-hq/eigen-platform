@@ -139,6 +139,10 @@
   // Steps in one app stand under its icon, so none says its name again (E-1833).
   const summary = $derived(typeof t.proposal?.values.summary === "string" ? t.proposal.values.summary : "");
   const headOf = (p: Proposal) => (summary && summary.length <= 120 ? summary : proposalName(p));
+  // Whether an admin may still say here what runs without asking from now on.
+  const offers = (p: Proposal) => admin && !closed && !p.sent && !p.ended;
+  // An app that asks by itself says so with its question.
+  const asksEach = (p: Proposal, st: PlanStep) => !!st.offer?.never && offers(p) && !st.tool?.asks;
   const inOne = $derived.by(() => {
     const apps = new Set((t.proposal ? planSteps(t.proposal) : []).map((st) => st.call?.app ?? st.tool?.app ?? st.command?.app ?? ""));
     return apps.size === 1 ? [...apps][0]! : "";
@@ -210,13 +214,11 @@
 {/snippet}
 
 {#snippet offer(p: Proposal, st: PlanStep, i: number)}
-  {#if st.offer && admin && !closed && !p.sent && !p.ended}
+  <!-- It stays on the card: one who never saw it did not pass it over. -->
+  {#if st.offer && !st.offer.never && offers(p)}
     {@const k = `${p.step}/${i + 1}`}
     {@const first = st.offer.open ?? []}
-    {#if st.offer.never}
-      <!-- An app that asks by itself says so with its question. -->
-      {#if !st.tool?.asks}<small class="pw">Asks you each time: {st.offer.never}.</small>{/if}
-    {:else if st.offer.by}
+    {#if st.offer.by}
       {#if learn[`${p.step}/${st.offer.by}`]?.on}<small class="pw">The rule under step {st.offer.by} covers this one too.</small>{/if}
     {:else}
       <CallRule
@@ -283,14 +285,16 @@
       {#if one}
         {#if one.why || summary}<p class="why">{@render words(one.why || summary)}</p>{/if}
         {#if stepText(one)}<Asked text={stepText(one)} />{/if}
+        {@render offer(p, one, 0)}
       {:else}
         {#if summary && headOf(p) !== summary}<p class="why">{@render words(summary)}</p>{/if}
         <ol class="tk-plan">
           {#each planSteps(p) as st, i (i)}
             <li>
-              <span>{@render words(inOne ? stepSays(st).replace(`${f.title(inOne)}: `, "") : stepSays(st))}</span>{#if st.means}<span class="mn">{localTimes(st.means)}</span>{/if}
+              <span>{@render words(inOne && stepSays(st).startsWith(`${f.title(inOne)}: `) ? stepSays(st).slice(f.title(inOne).length + 2) : stepSays(st))}</span>{#if st.means}<span class="mn">{localTimes(st.means)}</span>{/if}
               {#if stepText(st)}<Asked text={stepText(st)} />{/if}
               <With values={st.with} />
+              {@render offer(p, st, i)}
             </li>
           {/each}
         </ol>
@@ -341,14 +345,14 @@
       </div>
     {/if}
     {@render failure(key)}
-    {#if p.operation === "runPlan" && planSteps(p).some((st) => stepExactly(st) || st.offer || (!one && st.why))}
+    {#if p.operation === "runPlan" && planSteps(p).some((st) => stepExactly(st) || asksEach(p, st) || (!one && st.why))}
       <Details>
         <ol class="tk-plan deep" class:single={!!one}>
           {#each planSteps(p) as st, i (i)}
             <li>
               {#if !one}<span>{@render words(st.why || stepSays(st))}</span>{/if}
               {#if stepExactly(st)}<pre>{stepExactly(st)}</pre>{/if}
-              {@render offer(p, st, i)}
+              {#if asksEach(p, st)}<small class="pw">Asks you each time: {st.offer!.never}.</small>{/if}
             </li>
           {/each}
         </ol>

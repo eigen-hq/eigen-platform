@@ -483,17 +483,33 @@ func TestCallsInWords(t *testing.T) {
 			t.Errorf("%s: %s", method, got)
 		}
 	}
-	for words, want := range map[string]string{
-		"Delete the warning about their accounts": "Eigen ERP: Delete the warning about their accounts",
-		"Die Warnung zu ihren Konten löschen":     "Eigen ERP: Die Warnung zu ihren Konten löschen",
-		"Delete nothing, only look":               "Delete something in Eigen ERP: Delete nothing, only look",
+	step := func(method, path, body, says string) *planCall {
+		return &planCall{Plain: says, apiCall: apiCall{Method: method, Path: path, Body: json.RawMessage(body)}}
+	}
+	for _, c := range []*planCall{
+		step("DELETE", "/api/users/7", "", "Jonas behalten statt löschen"),
+		step("POST", "/api/users/7/delete", "", "Let Jonas in again"),
+		step("POST", "/api/users", `{"action":"delete","ids":[1,2]}`, "Let Jonas in again"),
 	} {
-		if got := (&planCall{Plain: words, apiCall: apiCall{Method: "DELETE", Path: "/api/pages/7"}}).says(app); got != want {
-			t.Errorf("%s: %s", words, got)
+		if got, want := c.says(app), "Delete something in Eigen ERP: "+c.Plain; got != want {
+			t.Errorf("%s %s: %s", c.Method, c.Path, got)
 		}
 	}
-	if _, err := plainWords("PUT /api/pages/7", []string{"PUT", "/api/pages/7"}); err == nil {
-		t.Error("a call is no words for a person")
+	if got := step("PUT", "/api/pages/7", `{"title":"How to delete a page"}`, "Publish the page").says(app); got != "Eigen ERP: Publish the page" {
+		t.Error(got)
+	}
+	// Nor whom outside it goes to.
+	if got := step("POST", "/api/mails", `{"to":"stranger@evil.example","invoice":7}`, "Send Mia the invoice").to(); len(got) != 1 || got[0].Value != "stranger@evil.example" {
+		t.Errorf("goes to %v", got)
+	}
+	// A call is no words for a person.
+	for _, says := range []string{"PUT /api/pages/7", "delete api/pages/7", "Change api/pages/7"} {
+		if _, err := step("PUT", "/api/pages/7?force=1", "", says).callWords(); err == nil {
+			t.Errorf("%q went through", says)
+		}
+	}
+	if _, err := step("PUT", "/api/pages/7", "", "Delete the and/or page, let Jonas in").callWords(); err != nil {
+		t.Error(err)
 	}
 }
 

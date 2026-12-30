@@ -85,3 +85,22 @@ test("the strip's Back stays in the console after the browser's", async ({ page 
   await page.getByRole("button", { name: /^Back/ }).first().click();
   await expect.poll(() => path(page)).toBe("/all");
 });
+
+test("what opens right after another closed has its own step back", async ({ page }) => {
+  await page.goto("/apps");
+  const search = page.getByRole("button", { name: /^Search/ }).first();
+  await search.click();
+  await expect(page.getByRole("dialog", { name: "Search" })).toBeVisible();
+  // Closed and opened again before the browser took its step back.
+  await search.evaluate(async (open: HTMLElement) => {
+    dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await new Promise((r) => setTimeout(r));
+    open.click();
+  });
+  await expect(page.getByRole("dialog", { name: "Search" })).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.goBack();
+  await expect(page.getByRole("dialog", { name: "Search" })).toHaveCount(0);
+  expect(await path(page)).toBe("/apps");
+});

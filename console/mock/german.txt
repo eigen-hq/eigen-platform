@@ -242,8 +242,8 @@ Nextcloud: Let Jonas in again
 Nextcloud: Let Mia in again
   Nextcloud: Mia wieder freischalten
 
-Nextcloud: Delete the warning about their accounts
-  Nextcloud: Die Warnung zu ihren Konten löschen
+Delete something in Nextcloud: The warning about their accounts
+  In Nextcloud löschen: Die Warnung zu ihren Konten
 
 The sync disabled him on Saturday at 02:10
   Der Abgleich hat ihn am Samstag um 02:10 gesperrt

@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -514,22 +515,53 @@ func (c *planCall) says(app *cellv1.App) string {
 	switch {
 	case c.Plain == "":
 		return callSays(app, c.appCall())
-	case c.Method == http.MethodDelete && !saysDelete(c.Plain):
+	case c.deletes():
 		return doesIn(cellv1.EffectDelete, titleOf(app)) + ": " + c.Plain
 	}
 	return titleOf(app) + ": " + c.Plain
 }
 
-// saysDelete is whether words name the deleting themselves, in English or in
-// German, and take none of it back.
-func saysDelete(words string) bool {
-	return deleting.MatchString(words) && !denying.MatchString(words)
+// Words by which an app's own API names a delete that is not a DELETE.
+var (
+	deletePart  = regexp.MustCompile(`(?i)(^|[/_.-])(delete|remove|destroy|purge|erase|wipe)([/_.?-]|$)`)
+	deleteValue = regexp.MustCompile(`(?i)["=>](delete|remove|destroy|purge|erase|wipe)(["&<]|$)`)
+)
+
+// deletes is whether the call deletes, by its method, its path or what it sends.
+func (c *planCall) deletes() bool {
+	return !reads(c.Method) && (c.Method == http.MethodDelete || deletePart.MatchString(c.Path) || deleteValue.Match(c.Body))
 }
 
-var (
-	deleting = regexp.MustCompile(`(?i)^(delete|remove) |(löschen|entfernen)\.?$`)
-	denying  = regexp.MustCompile(`(?i)\b(not|nothing|never|no|without|nicht|nichts|nie|ohne|keine?|keinen)\b`)
-)
+// to is whom outside the cell a call goes to that the agent put in words: the
+// one who decides sees it beside them.
+func (c *planCall) to() []callValue {
+	if c.Plain == "" || reads(c.Method) {
+		return nil
+	}
+	out, err := c.appCall().Reaches()
+	if err != nil || len(out) == 0 {
+		return nil
+	}
+	slices.Sort(out)
+	return []callValue{{"Goes to", strings.Join(slices.Compact(out), ", ")}}
+}
+
+// callWords checks what the agent says the call does: a person reads it in
+// place of the call, so it may not be one.
+func (c *planCall) callWords() (string, error) {
+	says := strings.TrimRight(strings.Join(strings.Fields(c.Plain), " "), ".")
+	low, at := strings.ToLower(says), strings.ToLower(strings.Trim(strings.SplitN(c.Path, "?", 2)[0], "/"))
+	switch {
+	case len([]rune(says)) > 120:
+		return "", errorf(http.StatusBadRequest, "What it says it does is too long to read at a glance | A card has room for 120 characters | Say it shorter, such as \"Let Jonas in again\" (runPlan)")
+	case strings.ContainsAny(says, "`|{}") || methodPath.MatchString(says) || strings.Contains(at, "/") && strings.Contains(low, at) ||
+		strings.ContainsFunc(says, func(r rune) bool { return !unicode.IsPrint(r) }):
+		return "", errorf(http.StatusBadRequest, "What it says it does reads like the call itself | The person who decides reads these words in place of the call | Write in says what it does for them, such as \"Let Jonas in again\" (runPlan)")
+	}
+	return says, nil
+}
+
+var methodPath = regexp.MustCompile(`(?i)\b(get|put|post|patch|delete|head) +(https?:|\S*/)`)
 
 // toolSays is a call of an app's tool in words for the person who says yes to
 // it: what the app itself asks, else a line with what it is about, and below
