@@ -66,19 +66,10 @@ make console-mock
 
 ## How it works
 
-```mermaid
-flowchart LR
-  P["You, in the console"] --> API
-  T["Terminal and scripts"] --> API
-  A["Your own AI, over MCP"] --> API
-  G["Eigen's agents"] --> API
-  subgraph Cell["Your server"]
-    API["One API<br>same rights, one log"] --> O["Operator<br>backup, change, check,<br>undo if it fails"]
-    O --> Apps["Your apps"]
-    O --> S["Sign-in, databases,<br>storage, mail, AI models"]
-    S --- Apps
-  end
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-dark.svg">
+  <img src="docs/images/how-light.svg" width="100%" alt="You, your scripts, your own AI and Eigen's agents all use one API on your server. Every change is backed up, made, checked, and undone if it fails.">
+</picture>
 
 - **Rules first, AI second.** Installing, updating, backing up and rolling back are plain code. Agents do what no rule covers, through the same API as you.
 - **Any app.** From the [catalog](catalog), from a repository, or one your team built. An app says what it needs in [one file](docs/app-manifest.md).

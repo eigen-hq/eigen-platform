@@ -7,7 +7,7 @@ A bug, a question, an idea: [open an issue](https://github.com/eigen-hq/eigen-pl
 | | You need | |
 |---|---|---|
 | The console on made-up data | Node.js | `make console-mock`, then `http://localhost:5210` |
-| A whole cell, gone again on Ctrl-C | Docker, Go, Node.js | `make world` |
+| A whole cell, gone after Ctrl+C | Docker, Go, Node.js | `make world` |
 | A cell that stays | Docker, Go, Node.js | `make cell-up`, `make status`, `make cell-down` |
 
 `make help` lists everything else.
@@ -39,4 +39,4 @@ We need your yes to our [Contributor License Agreement](CLA.md), once. You keep 
 
 > I have read CLA.md (version 1.0) and agree to it for this and all my future contributions to this project.
 
-If you contribute for your employer or another entity, name it in the same sentence ("... on behalf of <entity>"). We keep a record of who agreed.
+If you contribute for your employer or another entity, name it in the same sentence ("... on behalf of Acme Ltd"). We keep a record of who agreed.
