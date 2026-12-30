@@ -26,6 +26,8 @@ Weitere Server kannst du später hinzufügen.
    cat ~/.ssh/id_ed25519.pub
    ```
 
+   Den Server gibt es schon? Melde dich mit dem root-Passwort aus der Mail deines Anbieters an, oder füge den Schlüssel von deinem Computer aus hinzu: `ssh-copy-id root@203.0.113.10`.
+
 3. Notiere die IPv4-Adresse. Sie sieht aus wie `203.0.113.10`.
 4. Melde dich an:
 
@@ -63,7 +65,7 @@ Ausgehend bleibt alles offen. Öffne 6443 und 51820 nie zum Internet.
 Deine eigene Adresse wechselt, wie bei den meisten Anschlüssen zu Hause? Dann lass Port 22 für alle offen und melde dich nur mit SSH-Schlüssel an.
 
 > [!NOTE]
-> Manche Firewalls verwerfen die Antworten auf UDP-Anfragen, auch die von netcup. Erlaube dort zusätzlich eingehendes UDP mit Quellport 53 (DNS) und 123 (Uhrzeit).
+> Manche Firewalls verwerfen die Antworten auf UDP-Anfragen, auch die von netcup. Lege dort zwei weitere Regeln für eingehendes UDP an: eine mit **Quellport** 53 (DNS), eine mit **Quellport** 123 (Uhrzeit), beide zu jedem Zielport. Ohne sie findet der Server keinen anderen Server beim Namen, und die Installation bleibt stehen.
 
 Apps mit eigenen Ports, etwa große Videokonferenzen oder ein Spieleserver, zeigen sie nach der Installation auf ihrer Seite.
 
