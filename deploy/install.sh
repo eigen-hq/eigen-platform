@@ -71,6 +71,8 @@ asks="" lead="Installing the cell"
 if [ -z "${CELL_NO_INPUT:-}" ] && [ -t 0 ] && ui_shown; then asks=1; fi
 [ -z "$kept" ] || lead="Bringing back the cell"
 ui_head "$(told "$lead")" "$version"
+# Until ui_start has an end of its own.
+trap ui_gone EXIT
 # Whoever closed this window comes back with the same command (watch.sh).
 (umask 077 && printf '%s\n' "$CELL_STEP_FILE" >/run/cell-install.view)
 # lines <text> prints a text of its own between the parts of the way.
@@ -101,6 +103,7 @@ elif [ "$action" = Installing ] && [ -t 0 ] && [ ! -f "$recovery" ] && [ -z "${C
   ui '%s\n' "$asked"
   read -r _ cols <<<"$(ui_size)"
   rows=$(($(wc -l <<<"$asked") + 1))
+  asking
   # With readline: the terminal alone cuts a line off at 4096 characters.
   while ui '\n' && read -rep "$ui_hue  > $ui_off" answer; do
     rows=$((rows + 1 + (${#answer} + 4) / cols + 1))
@@ -112,6 +115,7 @@ elif [ "$action" = Installing ] && [ -t 0 ] && [ ! -f "$recovery" ] && [ -z "${C
     elif [ "${#answer}" -gt 100 ]; then ui '  %s\n' "$(told "This is not the whole code. Copy it again with the button on the sheet." | ui_wrap)"
     else ui '  %s\n' "$(told "This is not a domain. It looks like cell.example.com." | ui_wrap)"; fi
   done
+  asked
   unset answer
   # The question is answered: only the answer stays.
   if [ -n "$ui_tty" ] && [ "$rows" -lt "$(ui_size | cut -d' ' -f1)" ]; then ui '\033[%sA\r\033[J' "$((rows - 1))"; else ui '\n'; fi

@@ -2528,4 +2528,22 @@ check "an option comes before the environment, and that before the file" "option
   cell_args --domain option.example.com
   echo "$(cell_set CELL_DOMAIN) $env $(cell_set CELL_SSH_PORT)")"
 
+printf "CELL_SSH_PASSWORD=ge'heim\"x\nCELL_VERSION='v1.2.3'\nCELL_NO_INPUT=1\nCELL_DOMAIN=\"file.example.com\"\n" >"$tmp/options.env"
+chmod 600 "$tmp/options.env"
+check "a password keeps its quotes, and the file's own names count" "ge'heim\"x v1.2.3 1" "$(
+  eval "$(functions "$here/../get.sh" cell_set cell_own)"
+  unset "${!CELL_SSH@}" CELL_VERSION CELL_NO_INPUT CELL_ON
+  CELL_SETTINGS_FILE=$tmp/options.env
+  cell_own
+  echo "$CELL_SSH_PASSWORD $CELL_VERSION $CELL_NO_INPUT")"
+check "and the installer lets them pass" "file.example.com" "$(unset CELL_DOMAIN; settings_file "$tmp/options.env" 2>&1; echo "${CELL_DOMAIN:-}")"
+# Another window reads the plan as root (watch.sh): a number is a number.
+check "a plan runs nothing" "" "$(
+  CELL_STEP_FILE=$tmp/evil ui_drawn=$tmp/evil.drawn ui_rows=40 ui_cols=80
+  printf 'x[$(touch %s/ran)]\tA\tA\twhy\n' "$tmp" >"$CELL_STEP_FILE.plan"
+  printf '1\na\nb\nc\n' >"$CELL_STEP_FILE.began"
+  echo A >"$CELL_STEP_FILE.phase"
+  ui_draw >/dev/null 2>&1
+  ls "$tmp/ran" 2>/dev/null)"
+
 [ "$fails" -eq 0 ]

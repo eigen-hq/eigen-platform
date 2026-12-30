@@ -75,7 +75,9 @@ fi
 # Its siblings (.notes, .cmd, .plan, .drawn, .lock, .steps, .error and more) live with it
 # in a private directory.
 if [ -z "${CELL_STEP_FILE:-}" ]; then
-  CELL_STEP_DIR=$(mktemp -d)
+  # Root's in /run, where nobody else can make a folder of the same name later:
+  # another window reads it as root (watch.sh).
+  if [ "$(id -u)" = 0 ] && [ -w /run ]; then CELL_STEP_DIR=$(mktemp -d /run/cell-step.XXXXXX); else CELL_STEP_DIR=$(mktemp -d); fi
   CELL_STEP_FILE=$CELL_STEP_DIR/step
   : >"$CELL_STEP_FILE"
   : >"$CELL_STEP_FILE.phase"
@@ -504,7 +506,7 @@ ui_tick() {
     } 9>>"$CELL_STEP_FILE.lock"
     # How far it is stands on the tab too, for whoever looks elsewhere meanwhile.
     pct=""
-    read -r pct 2>/dev/null <"$CELL_STEP_FILE.pct" || true
+    read -r pct 2>/dev/null <"$ui_drawn.pct" || true
     if [ "$pct" != "$shown" ] && [ "$TERM" != linux ]; then ui '\033]2;Eigen %s %%\007' "$pct"; fi
     shown=$pct
     i=$((i + 1))
@@ -570,6 +572,7 @@ ui_draw() {
     [ ! -s "$CELL_STEP_FILE.over" ] || while read -r line; do over+="|$line|"; done <"$CELL_STEP_FILE.over"
     { read -r began; read -r about; read -r almost; read -r stay; } <"$CELL_STEP_FILE.began" || true
     while IFS=$'\t' read -r w en said line; do
+      [[ $w =~ ^[0-9]+$ ]] || continue
       count=$((count + 1)) sum=$((sum + w))
       if [[ $over == *"|$en|"* ]]; then did=$((did + w)) gone=$((gone + 1))
       elif [ "$en" = "$part" ]; then mine=$w why=$line
@@ -599,7 +602,7 @@ ui_draw() {
       elif [ "$left" -ge 60 ]; then text=${about/\{\}/$(((left + 30) / 60))}
       else text=$almost; fi
     else pct=$((gone * 100 / count)) text=""; fi
-    printf '%s\n' "$pct" >"$CELL_STEP_FILE.pct"
+    printf '%s\n' "$pct" >"$ui_drawn.pct"
     n=$((cols - 34 < 40 ? cols - 34 : 40)) line="" w=0
     for ((at = 0; at < n; at++)); do
       if [ $((at * 100)) -lt $((n * pct)) ]; then line+=$ui_full
@@ -647,6 +650,12 @@ ui_tick_line() {
   printf '  %s%s%s  %s%*s %s%s%s%s' "$ui_hue" "$frame" "$ui_off" "$label" "$((${#label} < width ? width - ${#label} : 0))" '' "$ui_dim" "$time" "${detail:+  $detail}" "$ui_off"
 }
 
+# ui_gone takes away what this run said about itself.
+ui_gone() {
+  [ "$(cat /run/cell-install.view 2>/dev/null)" != "$CELL_STEP_FILE" ] || rm -f /run/cell-install.view
+  if [ -n "${CELL_STEP_DIR:-}" ]; then rm -rf "$CELL_STEP_DIR"; else rm -f "$CELL_STEP_FILE" "$CELL_STEP_FILE".*; fi
+}
+
 ui_exit() {
   local rc=$? start label
   if [ -n "${ui_ticker:-}" ]; then
@@ -679,9 +688,17 @@ ui_exit() {
 $(grep -v '^failed (exit' "$CELL_UI_LOG" 2>/dev/null | tail -n 3)"
     fi
   fi
-  if [ -n "${CELL_STEP_DIR:-}" ]; then rm -rf "$CELL_STEP_DIR"; else rm -f "$CELL_STEP_FILE" "$CELL_STEP_FILE".*; fi
+  # The end of this run, for whoever lost the connection to it (get.sh).
+  case $rc in 130 | 143) ;; *) [ -z "${CELL_RUN:-}" ] || [ "$(id -u)" != 0 ] || (umask 077 && printf '%s\n' "$CELL_RUN" >/run/cell-install.ended) || true ;; esac
+  ui_gone
   exit "$rc"
 }
+
+# asking <domain so far> notes that this run waits for a person, and asked that
+# it does no more. Whoever comes back then takes its place (get.sh): the window
+# that asks may be gone without anyone here knowing.
+asking() { printf '%s\n%s\n' "$$" "${1:-}" >"$CELL_STEP_FILE.asks"; }
+asked() { rm -f "$CELL_STEP_FILE.asks"; }
 
 # os_untested prints the name of an OS (os-release on stdin) that is not
 # tested; mem_short and disk_short print what a machine has (meminfo, or

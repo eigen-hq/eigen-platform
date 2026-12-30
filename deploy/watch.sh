@@ -5,8 +5,6 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/.." && pwd)
-# What the run says about itself lies in its own folder (ui.sh).
-run=$(cat /run/cell-install.view 2>/dev/null) || run=""
 unset CELL_STEP_FILE CELL_STEP_DIR CELL_UI_LOG
 source "$here/lib.sh"
 own=$CELL_STEP_DIR
@@ -14,17 +12,26 @@ ui_drawn=$own/drawn
 : >"$ui_drawn"
 trap '[ -z "$ui_tty" ] || ui "\\033[?25h"; rm -rf "$own"' EXIT
 trap 'ui_say ""; exit 130' INT
+# seek finds what the run says about itself (ui.sh): the way it goes, or that it
+# waits for a person. Only from a folder of root's own.
+seek() {
+  local run=""
+  run=$(cat /run/cell-install.view 2>/dev/null) || return 0
+  [[ $run =~ ^/run/cell-step\.[A-Za-z0-9]+/step$ ]] && [ -O "${run%/*}" ] && [ ! -L "${run%/*}" ] || return 0
+  # get.sh takes its place: here nobody could answer.
+  if [ -n "$ui_tty" ] && [ -s "$run.asks" ]; then exit 75; fi
+  if [ -s "$run.plan" ] && [ "$CELL_STEP_FILE" != "$run" ]; then CELL_STEP_FILE=$run said=0; fi
+}
 running() { ! flock -n /run/cell-install.lock true; }
+said=0
+seek
 ui_head "$(told "Watching the installation")" "$(cat "$repo/VERSION" 2>/dev/null || true)"
-if [ -n "$run" ] && [ -s "$run.plan" ]; then CELL_STEP_FILE=$run
-else
-  # One that nobody sat at, such as an update at night, has nothing to show.
-  step "The platform is at work"
-fi
+# One that nobody sat at, such as an update at night, has nothing to show.
+[ "$CELL_STEP_FILE" != "$own/step" ] || ! running || step "The platform is at work"
 [ -z "$ui_tty" ] || ui '\033[?25l'
-i=0 said=0
+i=0
 while :; do
-  [ $((i % 8)) != 0 ] || { read -r ui_rows ui_cols <<<"$(ui_size)"; running || break; }
+  [ $((i % 8)) != 0 ] || { read -r ui_rows ui_cols <<<"$(ui_size)"; running || break; seek; }
   mapfile -t over < <(cat "$CELL_STEP_FILE.over" 2>/dev/null)
   for line in "${over[@]:said}"; do
     IFS='|' read -r _ name took <<<"$line"
@@ -50,6 +57,8 @@ case $(said state) in
     ui '\n  %s\n' "$(told "$(said error.message)" | ui_wrap)"
     ui_help
     ui '\n'
+    # As the run itself ended: 2 where trying again cannot help.
+    ! grep -q '"retry": *false' <<<"$state" || exit 2
     exit 1 ;;
   *) ui '\n  %s\n\n' "$(told "Stopped. Run the same command again to go on from here." | ui_wrap)"; exit 1 ;;
 esac

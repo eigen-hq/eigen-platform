@@ -275,6 +275,9 @@ say() {
 }
 
 [ "$(id -u)" -eq 0 ] || fail "run as root"
+cell_own
+[ -z "${CELL_ON:-}" ] || cell_stop 2 "The settings name another server (CELL_ON), but only root can read them. Make the file yours, or name the server with --on." \
+  "Die Einstellungen nennen einen anderen Server (CELL_ON), aber nur root kann sie lesen. Mach die Datei zu deiner, oder nenne den Server mit --on."
 for c in curl tar flock; do command -v "$c" >/dev/null || fail "$c is missing (apt-get install $c)"; done
 [ ! -d "$dir/.git" ] || fail "$dir is a git clone: run deploy/install.sh there"
 # One run at a time, from before the release in $dir is replaced to the end
@@ -284,8 +287,27 @@ exec 8>/run/cell-install.lock
 # connection, sees it go on.
 if ! flock -n 8; then
   if [ ! -x "$dir/deploy/watch.sh" ]; then [ -z "${CELL_ATTACH:-}" ] || flock -w 900 8 || true
-  elif on_terminal; then exec "$dir/deploy/watch.sh" 8>&- </dev/tty
+  elif on_terminal; then
+    rc=0
+    "$dir/deploy/watch.sh" 8>&- </dev/tty || rc=$?
+    [ "$rc" = 75 ] || exit "$rc"
+    # It waits for an answer, in a window that may be gone: this one takes over,
+    # with the domain that one knew.
+    view=$(cat /run/cell-install.view 2>/dev/null) || view=""
+    if [[ $view =~ ^/run/cell-step\.[A-Za-z0-9]+/step$ ]] && { read -r pid; read -r domain; } 2>/dev/null <"$view.asks"; then
+      [ -z "$domain" ] || [ -n "$(cell_set CELL_DOMAIN)" ] || export CELL_DOMAIN=$domain
+      [[ ! $pid =~ ^[0-9]+$ ]] || ! grep -qz 'deploy/install\.sh' "/proc/$pid/cmdline" 2>/dev/null || kill "$pid" 2>/dev/null || true
+      # Its end came without a chance to tidy up.
+      ! flock -w 20 8 || [ ! -O "${view%/*}" ] || rm -rf "${view%/*}"
+    fi
+    flock -w 20 8 || true
   elif [ -n "${CELL_ATTACH:-}" ]; then exec "$dir/deploy/watch.sh" 8>&- </dev/null; fi
+fi
+# The connection broke, and the run it belonged to came to its end meanwhile:
+# show that, and do not begin anew.
+if [ -n "${CELL_RUN:-}" ] && [ "$(cat /run/cell-install.ended 2>/dev/null)" = "$CELL_RUN" ] && [ -x "$dir/deploy/watch.sh" ] && flock -n 8; then
+  flock -u 8
+  if on_terminal; then exec "$dir/deploy/watch.sh" 8>&- </dev/tty; else exec "$dir/deploy/watch.sh" 8>&- </dev/null; fi
 fi
 flock -n 8 || fail "another installation is running: follow it with sudo tail -f /var/log/cell-install.log, or stop it with sudo pkill -f 'deploy/(install|bootstrap).sh' and run again"
 
@@ -332,7 +354,11 @@ on_terminal() {
 cell_say() { case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in de | de[_.@-]*) printf '%s' "$2" ;; *) printf '%s' "$1" ;; esac; }
 # cell_stop <code> <English> <German> ends it before anything changed: 2 for what
 # fails again until somebody changes it, 1 for what can work later.
-cell_stop() { printf '\n  %s%s\n\n' "$([ -t 2 ] || echo 'error: ')" "$(cell_say "$2" "$3")" >&2; exit "$1"; }
+cell_stop() {
+  if [ -t 2 ]; then { echo; cell_say "$2" "$3" | fold -s -w 74 | sed 's/^/  /'; printf '\n\n'; } >&2
+  else printf '\n  error: %s\n\n' "$(cell_say "$2" "$3")" >&2; fi
+  exit "$1"
+}
 
 cell_usage() {
   cell_say 'Installs Eigen on this machine or on another one, or updates it.
@@ -416,9 +442,19 @@ cell_args() {
 cell_set() {
   local v=${!1:-}
   if [ -z "$v" ] && [ -n "${CELL_SETTINGS_FILE:-}" ] && [ -r "$CELL_SETTINGS_FILE" ]; then
-    v=$(sed -n "s/^$1=//p" "$CELL_SETTINGS_FILE" | tail -n 1 | tr -d "\"'\r")
+    v=$(sed -n "s/^$1=//p" "$CELL_SETTINGS_FILE" | tail -n 1 | tr -d '\r')
+    # One pair of quotes around it, as the installer reads it.
+    case $v in \"*\" | \'*\') v=${v#?} v=${v%?} ;; esac
   fi
   printf '%s' "$v"
+}
+
+# cell_own takes the settings that are this script's own from the file.
+cell_own() {
+  local v
+  for v in CELL_ON CELL_VERSION CELL_NO_INPUT CELL_SSH_PORT CELL_SSH_KEY CELL_SSH_FINGERPRINT CELL_SSH_PASSWORD; do
+    [ -n "${!v:-}" ] || [ -z "$(cell_set "$v")" ] || export "$v=$(cell_set "$v")"
+  done
 }
 
 # cell_ask <text> reads an answer at the terminal into $answer. Without a line
@@ -435,7 +471,8 @@ cell_ask() {
 cell_elsewhere() {
   [ ! -e /etc/cell/install.env ] || return 1
   case $(uname -sr) in Linux*[Mm]icrosoft*) return 0 ;; Linux*) ;; *) return 0 ;; esac
-  [ -z "${SSH_CONNECTION:-}" ] && { [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || [ "$(systemctl get-default 2>/dev/null)" = graphical.target ]; }
+  # Not by systemd's default target: that is the graphical one on servers too.
+  [ -z "${SSH_CONNECTION:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]
 }
 
 # cell_remote <server> installs over SSH (E-1871), with the ssh of this machine:
@@ -443,7 +480,7 @@ cell_elsewhere() {
 # the same script runs, at this terminal. The connection may break: there it goes
 # on, and this comes back to it.
 cell_remote() {
-  local on=$1 port key print tmp host known name keys prints out rc=0 tries=0 there cmd v secret=""
+  local on=$1 port key print tmp host known name keys prints out rc=0 tries=0 there cmd v run secret=""
   local opts
   command -v ssh >/dev/null || cell_stop 2 "ssh is missing on this machine." "Auf diesem Rechner fehlt ssh."
   port=$(cell_set CELL_SSH_PORT) key=$(cell_set CELL_SSH_KEY) print=$(cell_set CELL_SSH_FINGERPRINT)
@@ -482,13 +519,18 @@ cell_remote() {
   # Is it the right server? A known one ssh checks by itself.
   name=$host
   [ "$port" = 22 ] || name="[$host]:$port"
-  known=""
+  known="" keys="" there=""
+  ! awk '$1 == "proxyjump" || $1 == "proxycommand" {found = 1} END {exit !found}' <<<"$out" || there=1
   if [ -z "$print" ]; then
-    if awk '$1 == "proxyjump" || $1 == "proxycommand" {found = 1} END {exit !found}' <<<"$out"; then known=1
-    elif ssh-keygen -F "$name" >/dev/null 2>&1 || ssh-keygen -F "$name" -f /etc/ssh/ssh_known_hosts >/dev/null 2>&1; then known=1; fi
+    if ssh-keygen -F "$name" >/dev/null 2>&1 || ssh-keygen -F "$name" -f /etc/ssh/ssh_known_hosts >/dev/null 2>&1; then known=1; fi
   fi
   if [ -z "$known" ]; then
-    keys=$(ssh-keyscan -T 15 -p "$port" "$host" 2>/dev/null | grep -v '^#') || keys=""
+    if [ -n "$there" ]; then
+      # Only ssh gets through the machine in between: it notes the key it meets.
+      ssh "${opts[@]}" -o ControlMaster=no -o ControlPath=none -o "UserKnownHostsFile=$tmp/met" -o GlobalKnownHostsFile=/dev/null \
+        -o StrictHostKeyChecking=accept-new -o HashKnownHosts=no -o PreferredAuthentications=none "$on" true >/dev/null 2>&1 </dev/null || true
+      keys=$(cat "$tmp/met" 2>/dev/null) || keys=""
+    else keys=$(ssh-keyscan -T 15 -p "$port" "$host" 2>/dev/null | grep -v '^#') || keys=""; fi
     [ -n "$keys" ] || cell_stop 1 "$host does not answer on port $port. Is the address right, and is the server on? A firewall has to let SSH in." \
       "$host antwortet nicht auf Port $port. Stimmt die Adresse, und ist der Server an? Eine Firewall muss SSH durchlassen."
     : >"$tmp/known"
@@ -509,7 +551,10 @@ cell_remote() {
       } >/dev/tty
       cell_ask
       case $answer in [YyJj]*) ;; *) cell_stop 2 "Not connected. Nothing was changed." "Nicht verbunden. Es wurde nichts geändert." ;; esac
-      mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh" && cat "$tmp/known" >>"$HOME/.ssh/known_hosts"
+      mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+      # A last line without an end would swallow the new one.
+      [ ! -s "$HOME/.ssh/known_hosts" ] || [ -z "$(tail -c 1 "$HOME/.ssh/known_hosts")" ] || echo >>"$HOME/.ssh/known_hosts"
+      cat "$tmp/known" >>"$HOME/.ssh/known_hosts"
     else
       # Everything missing at once, not one per run.
       v=""
@@ -526,6 +571,8 @@ cell_remote() {
   for v in 1 2; do
     rc=0
     out=$(ssh "${opts[@]}" "$on" 'uname -s; id -u' 2>&1 </dev/null) || rc=$?
+    # What a server says that lets one in is its own business.
+    [ "$rc" != 0 ] || break
     case $out in
       *"IDENTIFICATION HAS CHANGED"*) cell_stop 2 "$host has another fingerprint than last time. Set up anew? Then run this and try again: ssh-keygen -R '$name'" \
         "$host hat einen anderen Fingerabdruck als beim letzten Mal. Neu aufgesetzt? Dann führe das aus und versuche es noch einmal: ssh-keygen -R '$name'" ;;
@@ -539,8 +586,7 @@ cell_remote() {
       *"Permission denied"* | *"Too many authentication"*) cell_stop 2 "$host does not let $on in. Check the user and the password, or name your key with --identity." \
         "$host lässt $on nicht hinein. Prüfe Benutzer und Passwort, oder nenne deinen Schlüssel mit --identity." ;;
     esac
-    [ "$rc" = 0 ] || cell_stop 1 "No connection to $on: $(tail -n 1 <<<"$out")" "Keine Verbindung zu $on: $(tail -n 1 <<<"$out")"
-    break
+    cell_stop 1 "No connection to $on: $(tail -n 1 <<<"$out")" "Keine Verbindung zu $on: $(tail -n 1 <<<"$out")"
   done
   case $out in *Linux*) ;; *) cell_stop 2 "$host runs no Linux. Eigen needs Ubuntu 24.04." "Auf $host läuft kein Linux. Eigen braucht Ubuntu 24.04." ;; esac
   if ! on_terminal && [ "$(tail -n 1 <<<"$out")" != 0 ]; then
@@ -559,7 +605,7 @@ cell_remote() {
     case $mine in *" $v "*) continue ;; esac
     [ -n "${!v}" ] || continue
     case ${!v} in *$'\n'*) cell_stop 2 "$v has more than one line." "$v hat mehr als eine Zeile." ;; esac
-    printf '%s=%s\n' "$v" "${!v}" >>"$tmp/settings"
+    printf '%s="%s"\n' "$v" "${!v}" >>"$tmp/settings"
     has="$has$v "
   done <<<"$(compgen -e | grep '^CELL_' || true)"
   if [ -n "${CELL_SETTINGS_FILE:-}" ]; then
@@ -567,14 +613,15 @@ cell_remote() {
       case "$mine$has" in *" ${v%%=*} "*) ;; *) printf '%s\n' "$v" >>"$tmp/settings" ;; esac
     done <"$CELL_SETTINGS_FILE"
   fi
+  run=$(date +%s)-$$-$RANDOM
   while :; do
     rc=0
     there=$(ssh "${opts[@]}" "$on" 'umask 077; mkdir -p .cell-get && cd .cell-get && cat >get.sh && pwd' < <(
       printf '#!/usr/bin/env bash\nset -euo pipefail\n'
-      declare -f cell_get on_terminal cell_say cell_stop cell_here
+      declare -f cell_get on_terminal cell_say cell_stop cell_set cell_own cell_here
       printf 'cell_here\n')) || rc=$?
     if [ "$rc" = 0 ]; then
-      cmd="CELL_FROM=ssh CELL_ATTACH=1"
+      cmd="CELL_FROM=ssh CELL_ATTACH=1 CELL_RUN=$run"
       if [ -s "$tmp/settings" ]; then
         # A run before gave its copy to root: a new one takes its place.
         ssh "${opts[@]}" "$on" 'umask 077; rm -f .cell-get/settings; cat >.cell-get/settings' <"$tmp/settings" || rc=$?
@@ -592,7 +639,7 @@ cell_remote() {
     # 255 is ssh's own: the connection is gone, and there it goes on.
     [ "$rc" = 255 ] && [ "$tries" -lt 20 ] || break
     tries=$((tries + 1))
-    [ "$tries" -gt 1 ] || printf '\033[?25h\n\n  %s\n' "$(cell_say "The connection broke. On the server it goes on. Connecting again ..." "Verbindung unterbrochen. Auf dem Server läuft es weiter. Verbindet neu ...")" >&2
+    [ "$tries" -gt 1 ] || printf '%s\n\n  %s\n' "$([ ! -t 2 ] || printf '\033[?25h')" "$(cell_say "The connection broke. On the server it goes on. Connecting again ..." "Verbindung unterbrochen. Auf dem Server läuft es weiter. Verbindet neu ...")" >&2
     ssh "${opts[@]}" -O exit "$on" >/dev/null 2>&1 || true
     sleep $((tries < 6 ? tries * 2 : 15))
   done
@@ -609,10 +656,10 @@ cell_here() {
   [ "$(id -u)" -ne 0 ] || { cell_get; return; }
   command -v sudo >/dev/null || cell_stop 2 "Run this as root: this machine has no sudo." "Führe das als root aus: Auf diesem Rechner fehlt sudo."
   # Only root's own file may hold settings (settings_file).
-  if [ "${CELL_FROM:-}" = ssh ] && [ -n "${CELL_SETTINGS_FILE:-}" ]; then sudo chown 0:0 "$CELL_SETTINGS_FILE"; fi
+  if [ "${CELL_FROM:-}" = ssh ] && [ -n "${CELL_SETTINGS_FILE:-}" ]; then sudo chown 0:0 "$CELL_SETTINGS_FILE" && sudo chmod 600 "$CELL_SETTINGS_FILE"; fi
   # sudo drops the environment: the settings go along by name.
   keep=$(compgen -e | grep -E '^(CELL_[A-Z0-9_]+|NO_COLOR|LANG|LC_ALL|LC_MESSAGES)$' | paste -sd, -) || keep=
-  run=(sudo -p "$(printf '\n  %s ' "$(cell_say "Password of %u:" "Passwort von %u:")")" ${keep:+--preserve-env=$keep} bash -c "set -euo pipefail; $(declare -f cell_get on_terminal cell_say cell_stop); cell_get")
+  run=(sudo -p "$(printf '\n  %s ' "$(cell_say "Password of %u:" "Passwort von %u:")")" ${keep:+--preserve-env=$keep} bash -c "set -euo pipefail; $(declare -f cell_get on_terminal cell_say cell_stop cell_set cell_own); cell_get")
   # As what it prints to, where that is the terminal: sudo takes /dev/tty for
   # another one and keeps the command in the background (1.9.15, Ubuntu 24.04),
   # so the installer would show no progress and could not ask.
@@ -628,7 +675,8 @@ cell_main() {
   if [ -n "${CELL_SETTINGS_FILE:-}" ] && [ ! -r "$CELL_SETTINGS_FILE" ] && [ -n "${CELL_ON:-}" ]; then
     cell_stop 2 "The settings file $CELL_SETTINGS_FILE cannot be read." "Die Datei $CELL_SETTINGS_FILE lässt sich nicht lesen."
   fi
-  on=$(cell_set CELL_ON)
+  cell_own
+  on=${CELL_ON:-}
   if [ -z "$on" ] && on_terminal && cell_elsewhere; then
     {
       printf '\n  \033[1m%s\033[0m\n\n' "$(cell_say "Where should Eigen run?" "Wo soll Eigen laufen?")"

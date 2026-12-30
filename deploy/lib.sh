@@ -703,6 +703,8 @@ settings_file() {
     n=$((n + 1)) line=${line%$'\r'}
     [[ $line =~ ^[[:space:]]*(#|$) ]] && continue
     key=${line%%=*} value=${line#*=}
+    # get.sh's own, which it has read.
+    case $key in CELL_ON | CELL_VERSION | CELL_NO_INPUT | CELL_SSH_PORT | CELL_SSH_KEY | CELL_SSH_FINGERPRINT | CELL_SSH_PASSWORD) continue ;; esac
     if [[ $line != *=* ]] || [[ $known_settings != *[[:space:]]"$key"[[:space:]]* ]]; then
       # Never the line itself: it can hold a secret.
       [[ $key =~ ^CELL_[A-Z0-9_]+$ ]] || key="the text before ="
@@ -1111,6 +1113,7 @@ dns_points() {
     if [ -n "$asks" ] || [ -f "$recovery" ]; then wait=3600; else wait=900; fi
   fi
   end=$((SECONDS + wait))
+  [ -z "$asks" ] || [ -z "$wrong" ] || asking "$CELL_DOMAIN"
   while [ -n "$wrong" ] && [ "$SECONDS" -lt "$end" ]; do
     [ -n "$asks" ] || [ "$wrong" = none ] || [ "$wrong" = old ] || break
     if [ -n "$asks" ] && [ "$wrong $got $got6" != "$shown" ]; then
@@ -1151,6 +1154,7 @@ dns_points() {
     dns_look
     wrong=$(dns_wrong)
   done
+  asked
   if [ -n "$spoken" ] && [ -z "$wrong" ]; then ui_link_there; fi
   progress ""
   # It is there: what to do goes, what is done stays.

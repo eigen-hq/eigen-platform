@@ -57,7 +57,7 @@ if [ "${ELSEWHERE:-}" = true ]; then
 
   log "a script that says too little changes nothing and says all it needs"
   rc=0
-  said=$("${laptop[@]}" runuser -u "$person" -- bash -c "cd; curl -fsSL $command | setsid bash -s -- --no-input --on $on" 2>&1 </dev/null) || rc=$?
+  said=$("${laptop[@]}" env -u CELL_TEST_MACHINE runuser -u "$person" -- bash -c "cd; curl -fsSL $command | setsid bash -s -- --no-input --on $on" 2>&1 </dev/null) || rc=$?
   echo "$said"
   [ "$rc" = 2 ] || fail "it ends with $rc instead of 2"
   for want in --fingerprint --domain SHA256:; do grep -qF -- "$want" <<<"$said" || fail "it does not name $want"; done
@@ -68,7 +68,7 @@ fi
 types() {
   local name=$1 speaks=$2 rc=0
   shift 2
-  screen=$("${laptop[@]}" python3 -I "$root/test/terminal.py" "$records/$name.cast" "$person" "export LANG=$speaks; curl -fsSL $command | bash${on:+ -s -- --on $on}" "$@") || rc=$?
+  screen=$("${laptop[@]}" env -u CELL_TEST_MACHINE python3 -I "$root/test/terminal.py" "$records/$name.cast" "$person" "export LANG=$speaks; curl -fsSL $command | bash${on:+ -s -- --on $on}" "$@") || rc=$?
   printf '%s\n' "$screen"
   ! grep -iE 'setlocale|perl: warning|unbound variable|command not found|syntax error' <<<"$screen" || fail "the terminal shows what is nobody's to read"
   [ "$(LC_ALL=C.UTF-8 wc -L <<<"$screen")" -le 80 ] || fail "a line is wider than the terminal"
