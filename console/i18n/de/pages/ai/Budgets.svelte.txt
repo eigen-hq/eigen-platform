@@ -52,6 +52,12 @@ No answers at the limit
 ${n} key
   Schlüssel ${n}
 
+${g.lines.filter((l) => l.tone === "bad").length} at the limit
+  ${g.lines.filter((l) => l.tone === "bad").length} am Limit
+
+${g.lines.filter((l) => l.tone).length} nearly at the limit
+  ${g.lines.filter((l) => l.tone).length} fast am Limit
+
 ${money(g.lines.reduce((n, l) => n + l.spent, 0))} so far
   bisher ${money(g.lines.reduce((n, l) => n + l.spent, 0))}
 

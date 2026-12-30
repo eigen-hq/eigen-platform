@@ -9,7 +9,7 @@
   import { initials } from "../lib/team";
   import type { components } from "../lib/api/schema";
   import { calls, lastWeek } from "../lib/apps";
-  import { goes, named, safety, type Change } from "../lib/change";
+  import { goes, isUpdate, named, safety, type Change } from "../lib/change";
   import { healthOf, heldBy, isDefaultWarning, plannedLine, type Health } from "../lib/health";
   import { hero, isDown } from "../lib/home";
   import { logoKeys, mark } from "../lib/logos";
@@ -50,7 +50,7 @@
   import Asked from "../ds/talk/Asked.svelte";
   import { stepSays } from "../ds/talk/proposal";
   import { lastRead, unread, type Rounds } from "../lib/rounds";
-  import { calmly, inOrder, pressing, OUTLINE, sentence, since, tiles, waits, wishes, type Card, type Data, type Row, type TileModel } from "./start";
+  import { atOnce, calmly, inOrder, pressing, OUTLINE, sentence, since, tiles, together, waits, wishes, type Card, type Data, type Row, type TileModel } from "./start";
   import MiniDrive from "./start/MiniDrive.svelte";
   import News from "./start/News.svelte";
   import Peek from "./start/Peek.svelte";
@@ -261,15 +261,13 @@
     if (settled) setTimeout(() => (lived = true), 100);
   });
   const grow = (node: HTMLElement) => slide(node, { duration: lived && moves() ? 320 : 0 });
-  // The card picked from the list of all that waits comes first.
-  let front = $state("");
   // What was answered is no longer in the inbox: it stays at its place here.
   let held = $state<{ card: Card; at: number }[]>([]);
   const cards = $derived.by<Card[]>(() => {
     // All at once: one that comes in late would take the place of the one somebody is about to press.
     if (!settled) return [];
     const list = inOrder(others, inbox.items);
-    const open = list.filter((k) => !held.some((h) => h.card.key === k.key)).sort((x, y) => Number(y.key === front) - Number(x.key === front) || place(x.key) - place(y.key));
+    const open = list.filter((k) => !held.some((h) => h.card.key === k.key)).sort((x, y) => place(x.key) - place(y.key));
     for (const h of [...held].sort((x, y) => x.at - y.at)) open.splice(h.at, 0, h.card);
     return open;
   });
@@ -322,28 +320,48 @@
   const STEPS = 4;
   const long = (i: Item) => (i.does?.length ?? 0) > STEPS;
   const here = (i: Item) => i.actions.filter((a) => tap(a) && !(a.answer === "yes" && long(i)));
-  // Every card as a row, for the sheet that lists all that waits: the most pressing first, by its headline. A press shows it whole, so nobody says yes without the reason.
-  // Of what somebody asks at length, the question.
+  // All that waits is a list of headlines, the most pressing first (E-1835). A row opens where it stands with all that belongs to it.
+  // Of what somebody asks at length, the row has the question.
   const asked = (q: string) => (q.endsWith("?") ? q.split(/(?<=[.!?]) /).at(-1)! : q);
+  const titleOf = (k: Card) => ("w" in k ? k.w.question : flat(k.i, say(k.i).q));
+  // While the list is open a row stays where it was, whatever an answer sets off, and the keys stay on it: the next Enter answers nothing.
+  let ranks = $state.raw<string[]>([]);
+  const rank = (keys: string[]) => Math.min(...keys.map((k) => ranks.indexOf(k)).map((n) => (n < 0 ? ranks.length : n)));
   const listed = $derived(
-    cards.map((k): Row & { key: string; card: Card } => {
-      if ("w" in k) return { key: k.key, card: k, lead: k.w.lead, name: asked(k.w.question), note: "" };
-      const x = say(k.i);
-      return { key: k.key, card: k, lead: x.lead, name: asked(k.i.does ? k.i.title : flat(k.i, x.q)), note: "" };
-    }),
+    together(cards, (k) => !!said[k.key]).map(({ card, also }) => {
+      const i = "i" in card ? card.i : undefined, c = i && changeOf(i);
+      return { key: card.key, card, all: [card, ...also], lead: "w" in card ? card.w.lead : say(card.i).lead, name: asked(i?.does ? i.title : titleOf(card)), at: i && !also.length && !(c && c.risk === "high") ? atOnce(i, here(i), !!c && isUpdate(c)) : undefined };
+    }).sort((x, y) => rank(x.all.map((k) => k.key)) - rank(y.all.map((k) => k.key))),
   );
   const groups = $derived(([["now", "Urgent"], ["asked", "Somebody is waiting"], ["time", "Whenever you like"]] as const).map(([key, name]) => ({ key, name, rows: listed.filter((r) => pressing(r.card) === key) })).filter((g) => g.rows.length));
-  /** Shows a card in full on Start, the one to answer in words with its line open. */
-  function pick(key: string, words = false) {
-    done();
-    front = key;
-    held = [];
-    asking = words ? key : "";
-    scrollTo({ top: 0 });
+  let row = $state("");
+  // The first group is open, of the others one sees how much they hold.
+  let unfolded = $state<string[]>([]);
+  const inList = (key: string) => `list/${key}`;
+  function look(r: (typeof listed)[number]) {
+    row = row === r.key ? "" : r.key;
+    const k = r.card;
+    // A question is answered in words: its conversation is what one came for.
+    asking = row && "i" in k && k.i.kind === "question" ? inList(k.key) : "";
+  }
+  // What opens low in the list comes into sight, a conversation too, which grows as it is read.
+  function inSight(node: HTMLElement) {
+    const grown = new ResizeObserver(() => node.parentElement?.scrollIntoView({ block: "nearest" }));
+    grown.observe(node);
+    const end = setTimeout(() => grown.disconnect(), 1500);
+    return () => (clearTimeout(end), grown.disconnect());
+  }
+  function list() {
+    row = asking = "";
+    unfolded = [];
+    ranks = [];
+    ranks = listed.flatMap((r) => r.all.map((k) => k.key));
+    all = true;
   }
   // What was answered in the list is not shown again behind it.
   function done() {
     all = false;
+    asking = "";
     for (const k of Object.keys(said)) forget(k);
   }
 
@@ -355,7 +373,7 @@
       const s = await run();
       if (!held.some((h) => h.card.key === key)) held.push({ card, at });
       said[key] = s;
-      if (asking === key) asking = "";
+      if (asking === key || asking === inList(key)) asking = "";
       if (s.word !== "later") moment.show(s.mood ?? "happy");
       load();
     } catch (e) {
@@ -497,9 +515,9 @@
       <div class="sub">
         {#if cards.length && !waiting}<Mascot mood="wink" size={28} />{:else}<span class="sdot" class:bad class:wait={!bad && waiting > 0}></span>{/if}
         <span class="hst">{lines[1]}
-          {#if waiting > SHOWN}<button class="lk" onclick={() => (all = true)}>See all {waiting} ›</button>
+          {#if waiting > SHOWN}<button class="lk" onclick={list}>See all {waiting} ›</button>
           {:else if calm?.href && !cards.length}<a class="lk" href={calm.href}>{calm.go} ›</a>
-          {:else if putOff && !forward}<button class="lk" onclick={() => (all = true)}>{Word(putOff)} {putOff === 1 ? "waits" : "wait"} for later ›</button>
+          {:else if putOff && !forward}<button class="lk" onclick={list}>{Word(putOff)} {putOff === 1 ? "waits" : "wait"} for later ›</button>
           {:else if forward?.href}<a class="lk" href={forward.href}>{forward.label} ›</a>
           {:else if forward?.tile}<button class="lk" onclick={() => peekOf(forward.tile!)}>{forward.label} ›</button>{/if}
         </span>
@@ -512,8 +530,69 @@
   {#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}
 {/snippet}
 
-{#snippet back(card: Card, about: string)}
-  {#if asking === card.key}
+<!-- What a card says under its headline: all of it, before the yes. -->
+{#snippet matter(i: Item)}
+  {@const x = say(i)}
+  {#if x.means}<p class="mn">{x.means}</p>{/if}
+  {#if x.why}<small>{#if i.kind === "app"}{x.why}{:else}<Prose inline text={x.why} />{/if}</small>{/if}
+  {#if i.text}<Asked text={i.text} short />{/if}
+  <With values={i.with} />
+  {#if i.does}
+    <ol class="does">
+      {#each i.does.slice(0, STEPS) as st, n (n)}<li>{stepSays(st)}{#if st.means}<span>{localTimes(st.means)}</span>{/if}{#if st.text}<Asked text={st.text} short />{/if}<With values={st.with} /></li>{/each}
+    </ol>
+    {#if long(i)}<a class="lk" href={whole(i)}>And {word(i.does.length - STEPS)} more ›</a>{/if}
+  {/if}
+{/snippet}
+
+<!-- Its answers. at: where it stands, on Start or in the list; each has its own line to ask back. -->
+{#snippet answers(card: Card, at: string)}
+  <div class="btns">
+    {#if "i" in card}
+      {@const i = card.i}
+      {@const taps = here(i)}
+      {@const href = whole(i)}
+      {@const t = todoOf(i)}
+      {#if i.kind === "question"}
+        {#if asking !== at}<button class="b p" onclick={() => (asking = at)}>Answer</button>{/if}
+      {:else if i.kind === "ai"}
+        <button class="b p" onclick={() => ask.connect(() => void inbox.load())}>Connect an AI</button>
+      {:else}
+        {#if i.kind === "app" && !taps.length}<a class="b p" {href} target="_blank" rel="noreferrer">Open {i.appTitle} <Icon name="out" size={13} /></a>{/if}
+        {#if i.actions.some((a) => primary(a, i) && !taps.includes(a))}<a class="b p" {href}>{i.kind === "request" ? "View" : "Look and decide"}</a>{/if}
+        {#if parted(i)}<a class="b p" {href}>Decide how it comes back</a>{/if}
+        {#each taps as a}
+          <button class="b" class:p={primary(a, i)} disabled={busy === card.key} onclick={() => reply(card, a)}>{labelOf(a, i)}</button>
+        {/each}
+        {#if t?.page}<button class="b" onclick={() => go(t.page!)}>Show me how</button>{/if}
+      {/if}
+      <button class="b q" disabled={busy === card.key} onclick={() => later(card)}>Later</button>
+      <!-- Without money no agent answers. -->
+      {#if i.kind !== "budget" && i.kind !== "ai" && (i.kind !== "question" || asking === at)}{@render askBtn(at)}{/if}
+    {:else}
+      <button class="b p" onclick={() => go(card.w.href)}>{card.w.go}</button>
+      {@render askBtn(at)}
+    {/if}
+  </div>
+{/snippet}
+
+<!-- What became of it, in a line. -->
+{#snippet outcome(card: Card, s: Said)}
+  {@const c = "i" in card ? changeOf(card.i) : undefined}
+  {#if s.word === "later"}All right, it waits. I bring it up again tomorrow at eight.
+  {:else if s.note}{s.note}
+  {:else if c}{s.word === "no" ? "Declined. Nothing changes." : c.phase === "Succeeded" ? `${named(c, title(c.app))}: done.` : c.phase === "Failed" || c.phase === "RolledBack" ? `${named(c, title(c.app))} did not work, so it stays as it was.` : `${named(c, title(c.app))}: on its way.`}
+  {:else}Done.{/if}
+{/snippet}
+
+{#snippet undoBtn(card: Card, s: Said)}
+  {@const c = "i" in card ? changeOf(card.i) : undefined}
+  {#if s.word === "later"}<button class="b q" disabled={busy === card.key} onclick={() => bring(card.key)}><Icon name="undo" size={14} />Undo</button>
+  {:else if c && s.undo && !s.note && admin && c.phase === "Succeeded"}<button class="b q" disabled={busy === card.key} onclick={() => undo(card, c)}><Icon name="undo" size={14} />Undo</button>{/if}
+{/snippet}
+
+{#snippet back(card: Card, about: string, at: string)}
+  {#if asking === at}
     {@const mine = "i" in card ? answerOf(card.i) : undefined}
     {#if mine}
       <form class="tka mine" onsubmit={(e) => (e.preventDefault(), void send(card, mine))}>
@@ -543,33 +622,24 @@
   <div class="ctodos" {...phone.current && cards.length > 1 ? { role: "region", "aria-label": "Waits for you", tabindex: 0 } : {}} class:one={!!asking} transition:grow {@attach abreast}>
     {#each cards.slice(0, SHOWN) as card (card.key)}
       {@const s = said[card.key]}
-      {@const c = "i" in card ? changeOf(card.i) : undefined}
       {#if s}
         <div class="todo done" use:arrived>
           <div class="th"><span class="ct"><Icon name={s.word === "later" ? "log" : "check"} /><h2>{s.word === "later" ? "Put off" : s.word === "no" ? "Declined" : "Done"}</h2></span><span class="tm">just now</span></div>
           <div class="tq">
             <Mascot mood={s.word === "later" ? "neutral" : (s.mood ?? "happy")} size={28} />
             <div>
-              <b
-                >{#if s.word === "later"}All right, it waits. I bring it up again tomorrow at eight.
-                {:else if s.note}{s.note}
-                {:else if c}{s.word === "no" ? "Declined. Nothing changes." : c.phase === "Succeeded" ? `${named(c, title(c.app))}: done.` : c.phase === "Failed" || c.phase === "RolledBack" ? `${named(c, title(c.app))} did not work, so it stays as it was.` : `${named(c, title(c.app))}: on its way.`}
-                {:else}Done.{/if}</b
-              >
+              <b>{@render outcome(card, s)}</b>
             </div>
           </div>
           {@render failure(card.key)}
           <div class="btns">
-            {#if s.word === "later"}<button class="b q" disabled={busy === card.key} onclick={() => bring(card.key)}><Icon name="undo" size={14} />Undo</button>
-            {:else if c && s.undo && !s.note && admin && c.phase === "Succeeded"}<button class="b q" disabled={busy === card.key} onclick={() => undo(card, c)}><Icon name="undo" size={14} />Undo</button>{/if}
+            {@render undoBtn(card, s)}
             <button class="b q" onclick={() => forget(card.key)}>{waiting > 1 ? "Next" : "Close"}</button>
           </div>
         </div>
       {:else if "i" in card}
         {@const i = card.i}
         {@const x = say(i)}
-        {@const t = todoOf(i)}
-        {@const taps = here(i)}
         {@const href = whole(i)}
         <div class="todo" class:open={asking === card.key} role="group" aria-label={flat(i, x.q)}>
           <div class="th"><span class="ct"><Icon name="todo" /><span>{kind(i)}</span></span><span class="tm">{i.due ? byWhen(i.due) : ago(i.at)}</span></div>
@@ -579,39 +649,13 @@
             {@render face(x.lead, i.by.name)}
             <div>
               <a class="qa" {href} target={i.kind === "app" ? "_blank" : undefined} rel="noreferrer"><b role="heading" aria-level="2">{#if marked(i)}<Prose inline text={x.q} />{:else}{x.q}{/if}</b></a>
-              {#if x.means}<p class="mn">{x.means}</p>{/if}
-              {#if x.why}<small>{#if i.kind === "app"}{x.why}{:else}<Prose inline text={x.why} />{/if}</small>{/if}
-              {#if i.text}<Asked text={i.text} short />{/if}
-              <With values={i.with} />
-              {#if i.does}
-                <ol class="does">
-                  {#each i.does.slice(0, STEPS) as st, n (n)}<li>{stepSays(st)}{#if st.means}<span>{localTimes(st.means)}</span>{/if}{#if st.text}<Asked text={st.text} short />{/if}<With values={st.with} /></li>{/each}
-                </ol>
-                {#if long(i)}<a class="lk" {href}>And {word(i.does.length - STEPS)} more ›</a>{/if}
-              {/if}
+              {@render matter(i)}
             </div>
           </div>
           {/if}
-          {@render back(card, flat(i, x.q))}
+          {@render back(card, flat(i, x.q), card.key)}
           {@render failure(card.key)}
-          <div class="btns">
-            {#if i.kind === "question"}
-              {#if asking !== card.key}<button class="b p" onclick={() => (asking = card.key)}>Answer</button>{/if}
-            {:else if i.kind === "ai"}
-              <button class="b p" onclick={() => ask.connect(() => void inbox.load())}>Connect an AI</button>
-            {:else}
-              {#if i.kind === "app" && !taps.length}<a class="b p" {href} target="_blank" rel="noreferrer">Open {i.appTitle} <Icon name="out" size={13} /></a>{/if}
-              {#if i.actions.some((a) => primary(a, i) && !taps.includes(a))}<a class="b p" {href}>{i.kind === "request" ? "View" : "Look and decide"}</a>{/if}
-              {#if parted(i)}<a class="b p" {href}>Decide how it comes back</a>{/if}
-              {#each taps as a}
-                <button class="b" class:p={primary(a, i)} disabled={busy === card.key} onclick={() => reply(card, a)}>{labelOf(a, i)}</button>
-              {/each}
-              {#if t?.page}<button class="b" onclick={() => go(t.page!)}>Show me how</button>{/if}
-            {/if}
-            <button class="b q" disabled={busy === card.key} onclick={() => later(card)}>Later</button>
-            <!-- Without money no agent answers. -->
-            {#if i.kind !== "budget" && i.kind !== "ai" && (i.kind !== "question" || asking === card.key)}{@render askBtn(card.key)}{/if}
-          </div>
+          {@render answers(card, card.key)}
         </div>
       {:else}
         {@const w = card.w}
@@ -621,11 +665,8 @@
             {@render face(w.lead)}
             <div><b role="heading" aria-level="2">{w.question}</b>{#if w.sub}<small>{w.sub}</small>{/if}</div>
           </div>
-          {@render back(card, w.question)}
-          <div class="btns">
-            <button class="b p" onclick={() => go(w.href)}>{w.go}</button>
-            {@render askBtn(card.key)}
-          </div>
+          {@render back(card, w.question, card.key)}
+          {@render answers(card, card.key)}
         </div>
       {/if}
     {/each}
@@ -732,45 +773,224 @@
 {#if all}
   <Sheet title="What waits for you" icon="todo" wide onclose={done}>
     {#if !listed.length}<p class="says">Nothing waits for you now.</p>{/if}
-    {#each groups as g (g.key)}
-      <h3 class="shd">{g.name}</h3>
-      {#each g.rows as r (r.key)}
-        <button type="button" class="prow sr one" onclick={() => pick(r.key, "i" in r.card && r.card.i.kind === "question")}>{@render lead(r)}<b>{r.name}</b><Icon name="caret" size={14} /></button>
-      {/each}
+    {#each groups as g, n (g.key)}
+      {@const shown = !n || unfolded.includes(g.key)}
+      {#if n}<h3 class="fold"><button type="button" aria-expanded={shown} onclick={() => (unfolded = shown ? unfolded.filter((k) => k !== g.key) : [...unfolded, g.key])}><span>{g.name}</span><span class="n">{g.rows.length}</span><Icon name="caret" size={14} /></button></h3>
+      {:else}<h3 class="shd">{g.name}</h3>{/if}
+      {#if shown}
+        <ul class="rows">
+          {#each g.rows as r (r.key)}
+            {@const over = r.all.every((k) => said[k.key])}
+            {@const on = row === r.key && !over}
+            {@const s = said[r.key]}
+            <li class:on>
+              <div class="line">
+                {#if over && s}
+                  <span class="mk"><Icon name={s.word === "later" ? "log" : "check"} size={16} /></span><span class="now" role="status" tabindex="-1" {@attach (n) => n.focus({ preventScroll: true })}>{#if s.note || s.word === "later" || !("i" in r.card && changeOf(r.card.i))}<b>{r.name}</b>{/if}<span>{@render outcome(r.card, s)}</span></span>{@render undoBtn(r.card, s)}
+                {:else}
+                  <button type="button" class="open" aria-expanded={on} onclick={() => look(r)}>{@render lead({ lead: r.lead, name: r.name, note: "" })}<b>{on && "i" in r.card && asking === inList(r.key) && r.card.i.kind === "question" ? kind(r.card.i) : r.name}</b></button>
+                  {#if on}{:else if "w" in r.card}<button type="button" class="b sm" onclick={() => "w" in r.card && go(r.card.w.href)}>{r.card.w.go}</button>
+                  {:else if r.at}<button type="button" class="b sm" disabled={busy === r.key} onclick={() => "i" in r.card && r.at && reply(r.card, r.at)}>{labelOf(r.at, r.card.i)}</button>{/if}
+                  <button type="button" class="ca2" tabindex="-1" aria-hidden="true" onclick={() => look(r)}><Icon name="caret" size={14} /></button>
+                {/if}
+              </div>
+              {#if on}
+                <div class="in" transition:slide={{ duration: moves() ? 220 : 0 }} {@attach inSight}>
+                  {#each r.all as k (k.key)}
+                    {@const full = titleOf(k)}
+                    {@const s = said[k.key]}
+                    <div role="group" aria-label={full}>
+                      {#if s}<p class="now">{@render outcome(k, s)}</p><div class="btns">{@render undoBtn(k, s)}</div>
+                      {:else}
+                        {#if (r.all.length > 1 && k !== r.card) || (full !== r.name && asking !== inList(k.key))}<p class="full">{#if "i" in k && marked(k.i)}<Prose inline text={say(k.i).q} />{:else}{full}{/if}</p>{/if}
+                        {#if "w" in k}<small>{k.w.sub}</small>{:else if asking !== inList(k.key) || k.i.kind !== "question"}{@render matter(k.i)}{/if}
+                        {@render back(k, full, inList(k.key))}
+                        {@render answers(k, inList(k.key))}
+                      {/if}
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+              {#each r.all as k (k.key)}{@render failure(k.key)}{/each}
+            </li>
+          {/each}
+        </ul>
+      {/if}
     {/each}
     {#if inbox.later.length}
-      <h3 class="shd">Put off</h3>
-      {#each inbox.later as i (i.id)}
-        {@const x = say(i)}
-        <div class="prow">
-          {@render lead({ lead: x.lead, name: x.q, note: "" })}<span class="nm">{flat(i, x.q)}<small>Comes back {i.later ? when(i.later) : "soon"}</small></span><button class="b sm" disabled={busy === i.id} onclick={() => bring(i.id)}>Restore</button>
-        </div>
-      {/each}
+      {@const shown = !groups.length || unfolded.includes("later")}
+      <h3 class="fold"><button type="button" aria-expanded={shown} onclick={() => (unfolded = shown ? unfolded.filter((k) => k !== "later") : [...unfolded, "later"])}><span>Put off</span><span class="n">{inbox.later.length}</span><Icon name="caret" size={14} /></button></h3>
+      {#if shown}
+        {#each inbox.later as i (i.id)}
+          {@const x = say(i)}
+          <div class="prow">
+            {@render lead({ lead: x.lead, name: x.q, note: "" })}<span class="nm">{flat(i, x.q)}<small>Comes back {i.later ? when(i.later) : "soon"}</small></span><button class="b sm" disabled={busy === i.id} onclick={() => bring(i.id)}>Restore</button>
+          </div>
+        {/each}
+      {/if}
       {#if backFailed}<Failure error={backFailed} />{/if}
     {/if}
   </Sheet>
 {/if}
 
 <style>
-  .prow.one {
-    grid-template-columns: 32px minmax(0, 1fr) 14px;
-    width: calc(100% + 24px);
-    margin-inline: -12px;
+  /* All that waits: a headline each, on one grid with what opens under it. */
+  .rows {
+    margin: 0 -12px;
+    padding: 0;
+    list-style: none;
+  }
+  .rows li {
+    border-radius: var(--r-md);
+    transition: background var(--d1) var(--ease);
+  }
+  .rows li:hover {
+    background: var(--tint-ink);
+  }
+  .rows li.on {
+    margin: var(--s2) 0;
+    background: var(--raised);
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     min-height: 52px;
+    padding-right: 12px;
+  }
+  .open {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+    min-height: 52px;
+    padding: 8px 0 8px 12px;
     border: 0;
+    border-radius: var(--r-md);
     background: none;
     color: inherit;
     font: inherit;
     font-size: var(--t-sm);
     text-align: left;
+    cursor: pointer;
   }
-  .one b {
+  .open b {
     font-weight: 600;
+    line-height: 1.35;
     overflow-wrap: anywhere;
+    text-wrap: pretty;
   }
-  .one > :global(svg:last-child) {
+  .on .open b {
+    font-size: var(--t-body);
+  }
+  .ca2 {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--mute);
-    transform: rotate(-90deg);
+    cursor: pointer;
+  }
+  .ca2 :global(svg) {
+    transition: rotate var(--d2) var(--ease);
+  }
+  .on .ca2 :global(svg) {
+    rotate: 180deg;
+  }
+  .mk {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-left: 12px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--bg-page);
+  }
+  .now {
+    flex: 1;
+    margin: 0;
+    font-size: var(--t-sm);
+    color: var(--t2);
+  }
+  .now:focus {
+    outline: none;
+  }
+  .now b {
+    display: block;
+    font-weight: 500;
+  }
+  .in {
+    display: grid;
+    gap: var(--s5);
+    padding: 0 16px 16px 56px;
+    font-size: var(--t-sm);
+  }
+  .in > div + div {
+    padding-top: var(--s4);
+    border-top: 1px solid var(--hl);
+  }
+  .in small {
+    display: block;
+    font-size: var(--t-sm);
+    color: var(--mute);
+    text-wrap: pretty;
+  }
+  .in .full {
+    margin: 0 0 4px;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    text-wrap: pretty;
+  }
+  .in .btns,
+  .in .tka {
+    padding-left: 0;
+  }
+  .in .btns {
+    margin-top: var(--s4);
+  }
+  .fold {
+    margin: 0;
+    font: inherit;
+    border-top: 1px solid var(--hl);
+  }
+  .rows + .fold {
+    margin-top: var(--s2);
+  }
+  .fold button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .fold .n {
+    margin-left: auto;
+    font-weight: 400;
+    color: var(--mute);
+    font-variant-numeric: tabular-nums;
+  }
+  .fold :global(svg) {
+    width: 20px;
+    color: var(--mute);
+    transition: rotate var(--d2) var(--ease);
+  }
+  .fold [aria-expanded="true"] :global(svg) {
+    rotate: 180deg;
   }
   .head {
     padding: calc(var(--s8) + var(--s4)) var(--pad) 0;

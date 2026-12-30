@@ -61,7 +61,7 @@
     animation-play-state: paused !important;
   }
 }
-:root[data-lv] main .dsec {
+:root[data-lv] main .dsec:not(.bare .dsec) {
   background-image: radial-gradient(560px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklch, var(--gp, var(--a2)) calc(var(--plw, 0%) * var(--lit)), transparent), transparent 72%);
   transition: --lit 0.5s var(--ease);
 }

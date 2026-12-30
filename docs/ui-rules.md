@@ -72,6 +72,7 @@ Every area of the console is laid out the same (E-1610), so people know where to
 - One main button: what we recommend, never "Open". What is risky or rare stands in Details.
 - Lines with a name and how it stands (`Opens`), each opens in place. What is fine is a tick with its name, not a paragraph.
 - Everything else is behind "Details". At most 80 words before anyone presses, and no paragraph over 25; a page 150, on a phone 90. `make a11y` counts (E-1834).
+- A long list of things to decide is headlines (E-1835): one line each, with the recommended answer only where the headline says all of it. The rest opens in place, and nothing moves up under the finger after an answer.
 - Where the platform has a guess, it says the guess and asks whether it is right. The list of all choices comes for whom it is wrong.
 
 **On a phone** (E-1613) the same frame is an app of its own. Whoever works there wants the most important things and large buttons:

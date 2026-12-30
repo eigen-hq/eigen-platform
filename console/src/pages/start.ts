@@ -226,7 +226,7 @@ export function tiles(d: Data, markOf: MarkOf): TileModel[] {
 }
 
 /** Something that waits for a person and is answered on its own page. */
-export type Wait = { key: string; lead: Lead; head: string; question: string; sub: string; href: string; go: string; /** It stops the company soon, or lets something in. */ soon?: boolean };
+export type Wait = { key: string; /** The apps it is about, where an alert may tell of the same. */ apps?: string[]; lead: Lead; head: string; question: string; sub: string; href: string; go: string; /** It stops the company soon, or lets something in. */ soon?: boolean };
 
 /** What waits for you and is no item of the inbox: an app cut off, own
  * changes that do not fit, an AI provider that refuses, the malware scanner, the next step of the setup. Each is answered on its page. */
@@ -235,7 +235,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
   // Several are one thing to do: they are answered on the same page.
   const off = admin ? d.apps.filter((a) => a.cutOff).map((a) => t(a.name)) : [];
   const cutOff: Wait[] = off.length ? [{
-    key: `cut/${off.join("+")}`, lead: { icon: "shield" }, head: "Disconnected from the network",
+    key: `cut/${off.join("+")}`, apps: d.apps.filter((a) => a.cutOff).map((a) => a.name), lead: { icon: "shield" }, head: "Disconnected from the network",
     question: off.length === 1 ? `${off[0]} brought a malicious package.` : off.length > 3 ? `${off.length} apps brought malicious packages.` : `${names(off)} brought malicious packages.`,
     sub: off.length === 1 ? "It runs, but reaches nothing until the package is gone." : "They run, but reach nothing until the packages are gone.", href: "/malware", go: "See what to do",
   }] : [];
@@ -301,6 +301,34 @@ export function inOrder(ws: Wait[], items: Item[]): Card[] {
   const cut = (w: Wait) => w.key.startsWith("cut/"), asks = (i: Item) => i.kind === "app" && i.priority !== 1;
   const wait = (w: Wait): Card => ({ key: w.key, w }), item = (i: Item): Card => ({ key: i.id, i });
   return [...ws.filter(cut).map(wait), ...items.filter((i) => !asks(i)).map(item), ...ws.filter((w) => w.soon).map(wait), ...items.filter(asks).map(item), ...ws.filter((w) => !w.soon && !cut(w)).map(wait)];
+}
+
+/** What belongs together is one row of the list: what an app brought and each alarm about that app, whichever came first.
+ * alone: what was just answered keeps a row of its own, which says what became of it. */
+export function together(cards: Card[], alone: (k: Card) => boolean = () => false): { card: Card; also: Card[] }[] {
+  const appsOf = (k: Card) => (alone(k) ? [] : "w" in k ? (k.w.apps ?? []) : k.i.kind === "alert" && k.i.app ? [k.i.app] : []);
+  const rows: { card: Card; also: Card[] }[] = [];
+  for (const card of cards) {
+    const apps = appsOf(card), same = rows.filter((r) => appsOf(r.card).some((a) => apps.includes(a)));
+    const first = same[0];
+    if (!first) rows.push({ card, also: [] });
+    else if ("i" in card) first.also.push(card);
+    else {
+      // What the app brought leads: its alarms go under it, at the place of the first.
+      const under = same.flatMap((r) => [r.card, ...r.also]);
+      rows.splice(rows.indexOf(first), 1, { card, also: under });
+      for (const r of same.slice(1)) rows.splice(rows.indexOf(r), 1);
+    }
+  }
+  return rows;
+}
+
+/** The answer a row of the list gives with one press: the one we recommend, and only where its headline says all of it.
+ * What a yes takes for good, sends, opens or carries out in several steps is read first, so the row opens instead. */
+export function atOnce(i: Item, answers: Item["actions"], update: boolean): Item["actions"][number] | undefined {
+  if (i.means || i.text || i.with?.length || i.does?.length) return;
+  const yes = { change: update ? "yes" : "", proposal: "yes", alert: "malicious", app: answers[0]?.answer }[i.kind as string];
+  return yes ? answers.find((a) => a.answer === yes) : undefined;
 }
 
 /** How pressing a card is, for the list of all that waits (E-1823): what is broken, at risk or soon over; what somebody asked for and waits on; what has time. */

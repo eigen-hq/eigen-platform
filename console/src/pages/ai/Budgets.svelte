@@ -132,7 +132,7 @@
   // A group in one line: what it spent, and who in it is at the limit.
   const stands = (g: Group) => {
     const worst = g.lines.find((l) => l.tone === "bad") ?? g.lines.find((l) => l.tone);
-    return { is: worst ? `${g.lines.filter((l) => l.flag === worst.flag).length} ${worst.flag}` : `${money(g.lines.reduce((n, l) => n + l.spent, 0))} so far`, tone: worst && ("warn" as const) };
+    return { is: worst ? worst.tone === "bad" ? `${g.lines.filter((l) => l.tone === "bad").length} at the limit` : `${g.lines.filter((l) => l.tone).length} nearly at the limit` : `${money(g.lines.reduce((n, l) => n + l.spent, 0))} so far`, tone: worst && ("warn" as const) };
   };
   const people = $derived(budget ? Object.entries(budget.spent.people).sort((a, b) => b[1] - a[1]) : []);
 </script>
