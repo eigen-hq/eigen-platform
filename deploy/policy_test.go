@@ -404,6 +404,12 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		}
 		return cr
 	}
+	// A lost cell's mail comes back, decided by policy:return (E-1861).
+	back := func(app, copyName string) *cellv1.ChangeRequest {
+		cr := change("restore", cellv1.PolicyReturn)
+		cr.Spec.App, cr.Spec.Backup, cr.Spec.Requester = app, copyName, cellv1.Requester{Kind: "Operator", Name: "mail"}
+		return cr
+	}
 	// A direct access to the app's files (E-536).
 	direct := func(by string) *cellv1.ChangeRequest {
 		cr := change("direct", by)
@@ -441,6 +447,10 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		{"room by the operator", operator, room("update"), false},
 		{"room by the API", api, room("update"), true},
 		{"room by a person", person, room("update"), true},
+		{"a lost cell's mail by the operator", operator, back(cell.MailBackupKey, cell.NewestMailCopy), false},
+		{"a lost cell's mail by the API", api, back(cell.MailBackupKey, cell.NewestMailCopy), true},
+		{"an older copy of the mail", operator, back(cell.MailBackupKey, "backup-20261204T023000Z"), true},
+		{"an app's data as if it were the mail", operator, back("notes", cell.NewestMailCopy), true},
 		{"room restarts", operator, room("restart"), true},
 		{"expiry by the API", api, change("remove", cellv1.PolicyExpiry), true},
 		{"autonomy updates", api, auto("update", nil), false},

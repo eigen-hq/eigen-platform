@@ -424,6 +424,9 @@ const (
 	// PolicyRoom gives an app more room before a volume or its database runs
 	// full (E-942).
 	PolicyRoom = "policy:room"
+	// PolicyReturn brings the mailboxes of a lost cell back into a new one
+	// that has none yet (E-1861).
+	PolicyReturn = "policy:return"
 	// PolicySource decides a company app's update from the commits or
 	// releases it follows when it takes only a new build and the app or the
 	// cell lets those apply themselves (E-385).

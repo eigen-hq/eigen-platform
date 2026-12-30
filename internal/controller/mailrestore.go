@@ -52,6 +52,16 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 		if _, ok := cell.MailCopyTime(copyName); !ok && copyName != cell.NewestMailCopy {
 			return end(ctx, cellv1.RunFailed, copyName+" is no copy of the mail server")
 		}
+		if cr.Spec.Approval.By == cellv1.PolicyReturn {
+			// Only while this cell has no mail of its own to lose.
+			var cm corev1.ConfigMap
+			if err := apiReader(r.Reader, r).Get(ctx, system(cell.MailBackupStatus), &cm); client.IgnoreNotFound(err) != nil {
+				return ctrl.Result{}, err
+			}
+			if cell.ReadMailBackup(cm.Data).Back != "" {
+				return end(ctx, cellv1.RunFailed, "The mail of this cell is here already.")
+			}
+		}
 		var changes cellv1.ChangeRequestList
 		if err := r.List(ctx, &changes); err != nil {
 			return ctrl.Result{}, err
