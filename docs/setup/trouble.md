@@ -8,27 +8,45 @@ First run the same command again. It goes on where it stopped, and nothing break
 
 ## Domain
 
-**"leads nowhere yet"**: the DNS record is missing or not active yet. [Check it](https://get.eigen-platform.com/docs/setup/domain.md#check-it), wait a few minutes, run again.
+**"leads nowhere yet"**
 
-**"leads to another server"**: the record holds another address. Change it to your server's. Is a proxy or CDN switched on for the record? Turn it off.
+The DNS record is missing or not active yet. [Check it](https://get.eigen-platform.com/docs/setup/domain.md#check-it), wait a few minutes, run again.
 
-**The AAAA record leads elsewhere**: change it to the server's IPv6 address, or delete it.
+**"leads to another server"**
+
+The record holds another address. Change it to your server's. Is a proxy or CDN switched on for the record? Turn it off.
+
+**The AAAA record leads elsewhere**
+
+Change it to the server's IPv6 address, or delete it.
 
 ## Certificates
 
-**"Let's Encrypt could not check"**: port 80 does not reach your server. Open it at your [provider's firewall](https://get.eigen-platform.com/docs/setup/server.md#open-the-ports), and on the server itself if you use ufw.
+**"Let's Encrypt could not check"**
+
+Port 80 does not reach your server. Open it at your [provider's firewall](https://get.eigen-platform.com/docs/setup/server.md#open-the-ports), and on the server itself if you use ufw.
 
 ## Server
 
-**"ports are taken by another program"**: something else runs on the server, often a web server. Stop it, or take an empty server.
+**"ports are taken by another program"**
 
-**Too little memory or disk**: take a bigger server. 8 GB of memory and 40 GB of disk are the minimum.
+Something else runs on the server, often a web server. Stop it, or take an empty server.
 
-**"another installation is running"**: it goes on from before. Watch it with `sudo tail -f /var/log/cell-install.log`.
+**Too little memory or disk**
 
-**"did not start"**: the message names the service and the reason. Run the command again; it waits as long as services keep coming up.
+Take a bigger server. 8 GB of memory and 40 GB of disk are the minimum.
 
-**"IPv6 is switched off"**: switch it on as the message says, or install without it:
+**"another installation is running"**
+
+It goes on from before. Watch it with `sudo tail -f /var/log/cell-install.log`.
+
+**"did not start"**
+
+The message names the service and the reason. Run the command again; it waits as long as services keep coming up.
+
+**"IPv6 is switched off"**
+
+Switch it on as the message says, or install without it:
 
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
@@ -36,9 +54,13 @@ curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
 
 ## Account
 
-**The link is lost or ran out**: run the installation again. It shows a new one until somebody has an account.
+**The link is lost or ran out**
 
-**Nobody can sign in any more**: the account `admin` is the way back in. This shows its one-time password on the server:
+Run the installation again. It shows a new one until somebody has an account.
+
+**Nobody can sign in any more**
+
+The account `admin` is the way back in. This shows its one-time password on the server:
 
 ```bash
 sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' | base64 -d

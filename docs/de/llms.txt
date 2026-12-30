@@ -11,10 +11,10 @@
 
 ## Installieren
 
-- [Eigen auf dem eigenen Server](https://get.eigen-platform.com/docs/de/setup/overview.md): Vom leeren Server bis zur ersten App: was du brauchst, in welcher Reihenfolge und wie lange es dauert.
-- [Server vorbereiten](https://get.eigen-platform.com/docs/de/setup/server.md): Größe wählen, Ubuntu installieren, einmal anmelden und die Ports öffnen.
-- [Domain verbinden](https://get.eigen-platform.com/docs/de/setup/domain.md): Ein DNS-Eintrag führt die Console und jede App zu deinem Server.
-- [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md): Reverse DNS und Port 25: was das ist, ob du es brauchst und wie du es bei jedem Anbieter einstellst.
+- [Eigen auf dem eigenen Server](https://get.eigen-platform.com/docs/de/setup/overview.md): Ein Server, eine Domain und ein Befehl.
+- [Server vorbereiten](https://get.eigen-platform.com/docs/de/setup/server.md): Leer, mit Ubuntu, und offen für die richtigen Besucher.
+- [Domain verbinden](https://get.eigen-platform.com/docs/de/setup/domain.md): Ein DNS-Eintrag führt jede App zu deinem Server.
+- [Mail vorbereiten](https://get.eigen-platform.com/docs/de/setup/mail.md): Zwei Einstellungen, damit Gmail und Outlook Mails von deinem Server annehmen.
 - [Installieren](https://get.eigen-platform.com/docs/de/setup/install.md): Ein Befehl, eine Frage, etwa 5 Minuten.
 - [Einrichten](https://get.eigen-platform.com/docs/de/setup/first-day.md): Dein Konto, deine Apps, Backups und Mail. Danach läuft es von selbst.
 - [Wenn die Installation stehen bleibt](https://get.eigen-platform.com/docs/de/setup/trouble.md): Was jede Meldung bedeutet und was du tust.

@@ -11,10 +11,10 @@
 
 ## Install
 
-- [Run Eigen on your own server](https://get.eigen-platform.com/docs/setup/overview.md): From an empty server to your first app: what you need, in which order, and how long it takes.
-- [Get a server ready](https://get.eigen-platform.com/docs/setup/server.md): Pick a size, install Ubuntu, sign in once and open the ports.
-- [Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md): One DNS record brings the console and every app to your server.
-- [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md): Reverse DNS and port 25: what they are, whether you need them, and how to set them at any provider.
+- [Run Eigen on your own server](https://get.eigen-platform.com/docs/setup/overview.md): A server, a domain and one command.
+- [Get a server ready](https://get.eigen-platform.com/docs/setup/server.md): Empty, with Ubuntu, and open to the right visitors.
+- [Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md): One DNS record brings every app to your server.
+- [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md): Two settings, so that Gmail and Outlook accept mail from your server.
 - [Install](https://get.eigen-platform.com/docs/setup/install.md): One command, one question, about 5 minutes.
 - [Set it up](https://get.eigen-platform.com/docs/setup/first-day.md): Your account, your apps, backups and mail. Then it runs by itself.
 - [If the installation stops](https://get.eigen-platform.com/docs/setup/trouble.md): What each message means and what to do.

@@ -4,7 +4,7 @@
 
 Ein Befehl, eine Frage, etwa 5 Minuten.
 
-[Öffne das Fenster für Befehle](https://get.eigen-platform.com/docs/de/setup/server.md#fenster-für-befehle-öffnen) und melde dich auf dem Server an:
+[Melde dich auf dem Server an](https://get.eigen-platform.com/docs/de/setup/server.md#anmelden):
 
 ```bash
 ssh root@203.0.113.10

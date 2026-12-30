@@ -22,7 +22,12 @@ Eigen läuft bei dir auf einem anderen Server, und du willst vor dem Umzug sehen
 3. Verbinde den Speicher und hol alles herein, wie in den [Schritten 5 und 6 des Umzugs](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md). Klicke **nicht** auf **Einladungen senden**.
 4. Öffne deine Apps mit dem Konto, das du bei der Installation angelegt hast.
 
-Postfächer bleiben bei einer Probe zurück, weil sie nur auf dieselbe Domain mitkommen. Apps bringen ihre Schlüssel mit: Holt eine Bestellungen ab oder schickt etwas woandershin, passiert das jetzt doppelt. Pausiere sie auf ihrer Seite.
+> [!WARNING]
+> Holt eine App Bestellungen ab oder schickt etwas woandershin, passiert das jetzt doppelt. Pausiere sie auf ihrer Seite.
+
+**Wo sind die Postfächer?**
+
+Sie bleiben bei einer Probe zurück, weil sie nur auf dieselbe Domain mitkommen.
 
 Sieht alles gut aus? Leere den neuen Server wie unten, dann [zieh richtig um](https://get.eigen-platform.com/docs/de/guide/move-or-leave.md).
 
@@ -40,6 +45,7 @@ Sieht alles gut aus? Leere den neuen Server wie unten, dann [zieh richtig um](ht
 4. Verbinde denselben Speicher und [hol den Export herein](https://get.eigen-platform.com/docs/de/guide/move-out.md). Leg das erste Konto mit einer anderen Mailadresse an als im Test, sonst bleibt dein altes zurück.
 5. Lösche den Export aus dem Speicher. Er ist nicht verschlüsselt.
 
-## Wie oft du neu anfangen kannst
+**Wie oft du neu anfangen kannst**
 
 Let's Encrypt gibt einer Domain in 7 Tagen 50 neue Zertifikate, alle Unterdomains zusammen, und demselben Namen höchstens 5. Eigen braucht etwa zehn, dazu eines je App. Lass bei vielen Apps also eine Woche zwischen Probe und Umzug. Ist die Grenze erreicht, sagt die Installation, ab wann es wieder geht.
+

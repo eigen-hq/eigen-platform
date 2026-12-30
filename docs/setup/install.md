@@ -4,7 +4,7 @@
 
 One command, one question, about 5 minutes.
 
-[Open the window for commands](https://get.eigen-platform.com/docs/setup/server.md#open-a-window-for-commands) and sign in to the server:
+[Sign in to the server](https://get.eigen-platform.com/docs/setup/server.md#sign-in):
 
 ```bash
 ssh root@203.0.113.10

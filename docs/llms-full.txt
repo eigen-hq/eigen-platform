@@ -4,143 +4,146 @@
 
 # Run Eigen on your own server
 
-From an empty server to your first app: what you need, in which order, and how long it takes.
+A server, a domain and one command.
 
-You need a server, a domain and one command. The command takes about 5 minutes, everything around it about half an hour.
+1. [Get a server ready](https://get.eigen-platform.com/docs/setup/server.md)
+2. [Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md)
+3. [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md), only for mailboxes of your own. Start early: some providers need days.
+4. [Install](https://get.eigen-platform.com/docs/setup/install.md)
+5. [Set it up](https://get.eigen-platform.com/docs/setup/first-day.md)
 
-1. [Get a server ready](https://get.eigen-platform.com/docs/setup/server.md): size, Ubuntu, firewall. 15 minutes.
-2. [Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md): one DNS record. 5 minutes.
-3. [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md), only if Eigen should host your mailboxes. 5 minutes, but some providers take days to open the mail port. Start this one early.
-4. [Install](https://get.eigen-platform.com/docs/setup/install.md): one command. 5 minutes.
-5. [Set it up](https://get.eigen-platform.com/docs/setup/first-day.md): your account, apps, backups. 15 minutes.
-
-Already have it running elsewhere? [Move to a new server](https://get.eigen-platform.com/docs/guide/move-or-leave.md). Coming from Microsoft 365 or Google Workspace? Install first, then [bring your company over](https://get.eigen-platform.com/docs/guide/move-your-company.md).
-
-You can also [let your AI do it](https://get.eigen-platform.com/docs/setup/with-ai.md), or [try it first](https://get.eigen-platform.com/docs/setup/try-first.md) under a test address.
+You can also [let your AI do it](https://get.eigen-platform.com/docs/setup/with-ai.md) or [try it first](https://get.eigen-platform.com/docs/setup/try-first.md).
 
 ## What you need
 
 | | |
 |---|---|
-| Server | 4 cores, 16 GB of memory, 80 GB of disk, x86. Any provider, or a machine of your own |
-| Domain | One you own, with access to its DNS settings |
-| Backup storage | Cloud storage (S3), a storage box, a NAS or any SFTP server. Can wait until after the installation |
-| AI model | A key or subscription, for the agents. Can wait too |
+| Server | 4 cores, 16 GB of memory, 80 GB of disk, x86 |
+| Domain | With access to its DNS settings |
+| Backup storage | S3, a storage box, a NAS or SFTP. Can wait |
+| AI model | A key or subscription for the agents. Can wait |
 
-## What it costs
+**What it costs**
 
-Eigen itself is free and open source. You pay for the server, the domain and the backup storage, each at the provider you choose. If you use the agents, you also pay for the AI model by use, $50 a month at most unless you change it.
+Eigen is free and open source. You pay for the server, the domain and the backup storage, at providers you choose. The agents pay the AI model by use, $50 a month at most unless you change it.
+
+**You use something else today**
+
+- Eigen on another server: [move to the new one](https://get.eigen-platform.com/docs/guide/move-or-leave.md).
+- Microsoft 365 or Google Workspace: install first, then [bring your company over](https://get.eigen-platform.com/docs/guide/move-your-company.md).
+
 
 ---
 
 # Get a server ready
 
-Pick a size, install Ubuntu, sign in once and open the ports.
+Empty, with Ubuntu, and open to the right visitors.
 
-## Pick a size
+## Create it
+
+Any provider, or a machine of your own. It has to be empty.
 
 | | Recommended | At least |
 |---|---|---|
+| System | Ubuntu 26.04 LTS | Ubuntu 24.04 LTS |
 | Memory | 16 GB | 8 GB |
 | Processor | 4 cores, x86 | 2 cores, x86 |
 | Disk | 80 GB | 40 GB |
-| System | Ubuntu 26.04 LTS | Ubuntu 24.04 LTS |
 
-With 8 GB there is little room for apps beside the platform. ARM is not supported yet. The server must be empty: Eigen needs it for itself.
+It needs a public IPv4 address. Give it your SSH key while you create it, if you have one.
 
-You can add more servers later.
+**What is an SSH key, and how do I make one?**
 
-## Open a window for commands
+A file on your computer that opens the server instead of a password. Run this in the [window for commands](#sign-in), press Enter at each question, and give your provider the line the second command shows:
 
-Some steps are commands: a line you copy, paste into a window and confirm with Enter.
+```bash
+ssh-keygen -t ed25519
+cat ~/.ssh/id_ed25519.pub
+```
+
+## Sign in
+
+On your computer:
+
+```bash
+ssh root@203.0.113.10
+```
+
+You are in when you see a line such as `root@server:~#`. From now on, what you type runs on the server. `exit` leaves it.
+
+**Where do I type this?**
 
 - **Windows**: open the Start menu, type `PowerShell`, press Enter. A right click pastes.
 - **Mac**: open the app Terminal.
 - **Linux**: open the terminal.
 
-To copy something out of it, mark it with the mouse, then press Enter on Windows or Cmd+C on a Mac.
+To copy from the window, mark the text, then press Enter on Windows or Cmd+C on a Mac.
 
-## Create it
+**It asks something**
 
-You have the server already, and a mail with its password? Then go straight to step 3.
+- Whether to trust the server: type `yes` and press Enter. It asks only the first time.
+- For a password: it is in your provider's mail. Nothing shows while you type or paste it. Press Enter.
 
-1. Create the server at your provider with **Ubuntu 26.04** or **24.04** and a public IPv4 address.
-2. Add your SSH key while you create it. It is a file on your computer that opens the server instead of a password. No key yet? Run this on your computer, press Enter at each question, and copy the line the second command shows:
+**My provider names another account than root**
 
-   ```bash
-   ssh-keygen -t ed25519
-   cat ~/.ssh/id_ed25519.pub
-   ```
-
-3. Note the IPv4 address. It looks like `203.0.113.10`.
-4. Sign in:
-
-   ```bash
-   ssh root@203.0.113.10
-   ```
-
-   The first time, your computer asks whether it should trust the server: type `yes` and press Enter. If it asks for a password, take the one from your provider's mail. Nothing shows while you type or paste it. That is normal: press Enter.
-
-You see a line such as `root@server:~#`. From now on, what you type runs on the server. Type `exit` to leave again.
-
-`root` is the server's main account. Your provider's mail names another one, such as `ubuntu`? Use that name, and type `sudo -i` once you are in.
-
-> [!NOTE]
-> Firewall and network settings missing in your provider's customer account? Some keep them in a panel of their own for the server. Its address is in the mail that came with the server.
+Use that name, such as `ubuntu@203.0.113.10`, and type `sudo -i` once you are in.
 
 ## Open the ports
 
-A firewall in front of your server decides who gets through. You find it at your provider on the server's page, as **Firewall**, **Security group** or **Policies**. No firewall there? Then everything is open already and you can go on.
+At your provider, open the firewall of your server (also called **Security group** or **Policies**). There is none? Then everything is open and you are done.
 
-Incoming, from anywhere (IPv4 and IPv6):
+Let these in, from anywhere, IPv4 and IPv6:
 
-| Protocol | Port | For |
+| For | Protocol | Port |
 |---|---|---|
-| TCP | 80, 443 | Every page and the certificates |
-| TCP and UDP | 3478 | Calls |
-| UDP | 49152-49407 | Calls |
-| UDP | 41478 | Your devices in the company network |
-| TCP | 25, 465, 993 | Mail, only with your own mailboxes |
-
-Incoming, for yourself:
-
-| Protocol | Port | For |
-|---|---|---|
-| TCP | 22 | SSH, the way you sign in to the server |
+| Pages and apps | TCP | 80, 443 |
+| Signing in to the server | TCP | 22 |
+| Calls | TCP and UDP | 3478 |
+| Calls | UDP | 49152-49407 |
+| Company network for your devices | UDP | 41478 |
+| Mail, only with your own mailboxes | TCP | 25, 465, 993 |
 
 Leave outgoing traffic open. Never open 6443 or 51820 to the internet.
 
-Leave port 22 open to everyone if you are not sure, and use a key or a long password. If your internet connection has a fixed address, you can open it for that one only. With a changing one you would lock yourself out. A server of yours with a fixed address can be the way in too: `ssh -J root@198.51.100.7 root@203.0.113.10`.
+**I cannot find the firewall**
 
-> [!NOTE]
-> Some firewalls drop the answers to UDP requests (often called "stateless"). You notice it when `getent hosts ubuntu.com` on the server shows nothing. There, add two more rules for incoming UDP: one with **source** port 53 (DNS), one with **source** port 123 (time), both to any destination port. Without them the server finds no other server by name, and the installation stops.
+Some providers keep firewall and network in a panel of their own for the server, apart from your customer account. Its address is in the mail that came with the server.
 
-Apps with ports of their own, such as large video calls or a game server, show them on their page once they are installed.
+**May I close port 22 to others?**
 
-## Next
+Only if your internet connection has a fixed address: then open it for that one. With a changing one you lock yourself out. Not sure? Leave it open, and use a key or a long password.
 
-[Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md).
+A server of yours with a fixed address can be the way in too: `ssh -J root@198.51.100.7 root@203.0.113.10`.
+
+**The server finds no other server by name**
+
+`getent hosts ubuntu.com` on the server shows nothing? Then the firewall drops the answers to UDP requests (it is "stateless"). Add two rules for incoming UDP, both to any destination port: one with **source** port 53 (DNS), one with **source** port 123 (time).
+
 
 ---
 
 # Point your domain to it
 
-One DNS record brings the console and every app to your server.
+One DNS record brings every app to your server.
 
 ## Choose the address
 
-Eigen puts every app under one domain: `console.cell.example.com`, `files.cell.example.com` and so on.
-
 | | |
 |---|---|
-| **A part of your domain**, such as `cell.example.com` | The safe choice. Your website and mail stay as they are |
-| **The whole domain**, `example.com` | Shorter: `console.example.com`. Good for a domain nothing else uses |
+| `cell.example.com` | A part of your domain. Your website and mail stay as they are. The safe choice |
+| `example.com` | The whole domain, for shorter addresses. Good if nothing else uses it |
 
-Choose with care: changing it later means moving to a new installation. Mail addresses can end in `@example.com` either way. Not sure yet? [Try it first](https://get.eigen-platform.com/docs/setup/try-first.md).
+It cannot be changed later without moving. Mail addresses can end in `@example.com` either way.
+
+**I want the whole domain, and a website or mail uses it**
+
+`*.example.com` catches every name without a record of its own. Give `www` and the others their own records first. `example.com` itself is not touched. [Every record in detail](https://get.eigen-platform.com/docs/setup/website.md).
+
+`mail.example.com` has to lead to your new server if Eigen hosts your mailboxes. Does your mail provider use that name today? Then take `cell.example.com`.
 
 ## Add the record
 
-DNS is the address book of the internet: a record in it says which server a name leads to. You add it where you bought the domain, or where its DNS is managed. Look for **DNS**, **DNS settings**, **Zone** or **Name server records**, then **Add record**:
+Where you bought the domain, or where its DNS is managed:
 
 | Type | Name | Value |
 |---|---|---|
@@ -148,15 +151,15 @@ DNS is the address book of the internet: a record in it says which server a name
 
 The star stands for every app you will install.
 
-- Some providers add the domain by themselves. Then the name is only `*.cell`, or `*` for the whole domain.
-- Is there a switch such as **Proxy** or **CDN** next to the record? Turn it off. The name has to lead straight to your server.
-- A TTL is asked for? Leave what stands there, or take 300 to 3600.
-- Does your server have an IPv6 address? You can add the same name as AAAA. A wrong AAAA record stops the certificates, so leave it out if you are not sure.
+**My form looks different**
 
-> [!WARNING]
-> Using the whole domain? `*.example.com` also catches every name without a record of its own. If a website or mail already runs there, make sure `www` and the others have their own records first. `example.com` itself is never touched. [Every record in detail](https://get.eigen-platform.com/docs/setup/website.md).
->
-> `mail` is special. If Eigen should host your mailboxes, `mail.example.com` has to lead to your new server. Does your mail provider use that name today? Then take `cell.example.com`.
+- It adds the domain by itself: enter only `*.cell`, or `*` for the whole domain.
+- It has a switch **Proxy** or **CDN**: turn it off. The name has to lead straight to your server.
+- It asks for a TTL: leave what stands there, or take 300 to 3600.
+
+**My server has an IPv6 address too**
+
+You can add the same name as AAAA. A wrong one stops the certificates, so leave it out if you are not sure.
 
 ## Check it
 
@@ -166,87 +169,90 @@ On your computer:
 nslookup console.cell.example.com
 ```
 
-It names your server's address, usually within minutes. On Windows, the first two lines are your own router: look below them, at `Name:`. Your domain stands there twice, as in `example.com.example.com`? Then take it out of the record's name. You need not wait: the installation shows the record again and goes on once it is there.
+It names your server's address, usually within minutes. You need not wait: the installation goes on once the record is there.
+
+**It shows something else**
+
+- On Windows, the first two lines are your own router. Look below them, at `Name:`.
+- Your domain stands there twice, as in `example.com.example.com`: take it out of the record's name.
 
 ## Next
 
-Should Eigen host your mailboxes, now or later? [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md), since it can take days. Otherwise [install](https://get.eigen-platform.com/docs/setup/install.md).
+Mailboxes of your own, now or later? [Prepare mail](https://get.eigen-platform.com/docs/setup/mail.md). Otherwise [install](https://get.eigen-platform.com/docs/setup/install.md).
 
 ---
 
 # Prepare mail
 
-Reverse DNS and port 25: what they are, whether you need them, and how to set them at any provider.
+Two settings, so that Gmail and Outlook accept mail from your server.
 
-## Do you need this?
-
-| What you want | |
-|---|---|
-| Mailboxes such as `anna@example.com` on your own server | Yes, do both steps |
-| Mail stays at Microsoft, Google or another provider | No. [Go on with the installation](https://get.eigen-platform.com/docs/setup/install.md) |
-| Not sure yet | Skip it. You can do it at any time |
-
-Without it, everything else works: apps, sign-in, certificates. Invites and warnings can go out through a mailbox you already have.
-
-## Why mail needs more than a website
-
-Anyone can rent a server and send mail in your name. So before Gmail or Outlook accept a mail, they check who sends it:
-
-1. Your server connects and says: "I am `mail.cell.example.com`."
-2. The other side looks up the server's address. Which name belongs to `203.0.113.10`?
-3. The names match: the mail is accepted. They do not: spam, or refused.
-
-Normal DNS leads from a name to an address. This lookup goes the other way, from the address to a name. That is why it is called **reverse DNS** (also rDNS or PTR record). It names the mail server because only mail servers get checked this way. Browsers never ask for it.
-
-The address belongs to your server provider, so you set the entry there, **not where you bought the domain**.
+Only for mailboxes such as `anna@example.com` on your own server. Mail stays where it is today, or you are not sure? [Install](https://get.eigen-platform.com/docs/setup/install.md), you can do this at any time.
 
 ## 1. Set reverse DNS
 
-At your server provider, set the reverse DNS of the **IPv4 address** to:
+At your **server** provider, on the page of the server, next to its IPv4 address (also called **rDNS** or **PTR**):
+
+| Address | Reverse DNS |
+|---|---|
+| `203.0.113.10` | `mail.cell.example.com` |
+
+Something like `static.10.113.0.203.provider.example` stands there already. Replace it. IPv6 needs none.
+
+**Why mail needs this**
+
+Anyone can rent a server and send mail in your name. So the other side looks up which name belongs to your server's address. It is the name your server gave: the mail is accepted. It is another: spam, or refused.
+
+DNS leads from a name to an address. This goes the other way, hence reverse DNS. Only mail servers are checked like this, so it holds the name of yours. The address belongs to your server provider. That is why you set it there and not where you bought the domain.
+
+**I cannot find it**
+
+Then the support sets it for you:
 
 ```text
-mail.cell.example.com
+Please set the reverse DNS of 203.0.113.10 to mail.cell.example.com.
 ```
 
-That is `mail.` and the domain you will install Eigen under. IPv6 needs none.
+**It is refused**
 
-**Where it is.** Open the page of your server at the provider and look at the network settings, next to the IPv4 address. It is called **Reverse DNS**, **rDNS**, **PTR** or **reverse lookup**. Often a pencil or a menu beside the address opens it. Something like `static.10.113.0.203.provider.example` stands there already: replace it.
+Most often because the name does not lead to the server yet. [Point your domain to it](https://get.eigen-platform.com/docs/setup/domain.md) first, then try again.
 
-- Not there? The support sets it for you: "Please set the reverse DNS of 203.0.113.10 to mail.cell.example.com."
-- Refused, because the name does not lead to the server? [Set the domain](https://get.eigen-platform.com/docs/setup/domain.md) first, then try again.
+**Check it**
 
-Check it on your computer. It can take a while until the new name shows:
+On your computer. It can take a while until the new name shows:
 
 ```bash
 nslookup 203.0.113.10
 ```
 
-The answer names `mail.cell.example.com`. On Windows, the first two lines are your own router: look below them.
+On Windows, the first two lines are your own router. Look below them.
 
 ## 2. Open port 25
 
-Mail servers talk to each other on port 25. Many providers keep it closed for outgoing mail until you ask, to stop spammers.
-
-Check it on the server:
+Many providers keep it closed for outgoing mail, to stop spammers. Check it on the server:
 
 ```bash
 timeout 5 bash -c '</dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null && echo open || echo closed
 ```
 
-It says `open`? Then you are done. It says `closed`:
+`open`? Then you are done.
 
-1. Look at the firewall of your server at the provider. A rule there may block outgoing mail or port 25. Delete it.
-2. No such rule? Ask the support: "Please open outgoing port 25 for 203.0.113.10. I run the mail server of my company there. Reverse DNS is set." Some providers open it only for accounts that are a few weeks old or have paid their first invoice.
+`closed`? Ask your server provider's support:
 
-Install anyway in the meantime. Until it opens, Eigen can send through a mailbox you already have.
+```text
+Please open outgoing port 25 for 203.0.113.10. I run the mail server of my company there. Reverse DNS is set.
+```
 
-## Later, in the console
+Install meanwhile. Until it opens, Eigen can send through a mailbox you already have.
 
-SPF, DKIM, DMARC and MX come after the installation. The console shows each record with its exact value: [Set up mail](https://get.eigen-platform.com/docs/guide/mail.md).
+**They say it is open**
 
-## Next
+Look at the firewall of your server at the provider. A rule there may block outgoing mail or port 25. Delete it.
 
-[Install](https://get.eigen-platform.com/docs/setup/install.md).
+**They refuse**
+
+Some providers open it only for accounts that are a few weeks old or have paid their first invoice. Ask what is missing.
+
+SPF, DKIM, DMARC and MX come after the installation. The console shows each with its value: [Set up mail](https://get.eigen-platform.com/docs/guide/mail.md).
 
 ---
 
@@ -254,7 +260,7 @@ SPF, DKIM, DMARC and MX come after the installation. The console shows each reco
 
 One command, one question, about 5 minutes.
 
-[Open the window for commands](https://get.eigen-platform.com/docs/setup/server.md#open-a-window-for-commands) and sign in to the server:
+[Sign in to the server](https://get.eigen-platform.com/docs/setup/server.md#sign-in):
 
 ```bash
 ssh root@203.0.113.10
@@ -319,51 +325,71 @@ Your account, your apps, backups and mail. Then it runs by itself.
 ## Your account
 
 1. Open the link from the installation.
-2. Enter your name and a mail address that works today and lies outside this installation, for example at your current provider. Warnings go there.
-3. Link an authenticator app on your phone, such as Google Authenticator or 2FAS, and choose a password.
+2. Enter your name and a mail address that works today, for example at your current provider. Warnings go there.
+3. Link an authenticator app on your phone and choose a password.
 
 ## Your apps
 
-Coming from another server with Eigen? Press **Look around first** and [bring everything in](https://get.eigen-platform.com/docs/guide/move-or-leave.md).
+Say in one sentence what your company does. You get a list of apps that fit. Leave out what you do not want and say yes.
 
-Say in one sentence what your company does, for example "We are a carpentry with 12 people, we write quotes and need a place for files." You get a list of apps that fit. Leave out what you do not want and say yes. They install while you go on.
-
-It then asks for three logins only you have. You can skip each one and do it later.
+It then asks for three logins only you have. Each can wait.
 
 | | |
 |---|---|
-| AI model | The agents need one to look into problems and answer you ([choose one](https://get.eigen-platform.com/docs/guide/models.md)) |
-| Backups | A place outside the server ([which ones work](https://get.eigen-platform.com/docs/guide/backups.md)) |
-| Mail | For invites and warnings. Your mail address and its password are enough; Gmail and some others want an app password, which you make in your mailbox's settings ([mail](https://get.eigen-platform.com/docs/guide/mail.md)). Your own mail server instead? Skip this |
+| AI model | So the agents can look into problems and answer you. [Choose one](https://get.eigen-platform.com/docs/guide/models.md) |
+| Backups | A place outside the server. [Which ones work](https://get.eigen-platform.com/docs/guide/backups.md) |
+| Mail | A mailbox that sends invites and warnings. [Details](https://get.eigen-platform.com/docs/guide/mail.md) |
 
-## Before you put real data in
+**You come from another server with Eigen**
+
+Press **Look around first** and [bring everything in](https://get.eigen-platform.com/docs/guide/move-or-leave.md).
+
+**My mailbox refuses the password**
+
+Gmail and some others want an app password. You make it in the settings of your mailbox. Do you want a mail server of your own instead? Skip this.
+
+## Before real data goes in
 
 1. **Set the backup place.** Without one, nothing is backed up.
-2. **Download the emergency sheet**: Backups, **Restore something**, **Everything**, **Download it**. It is the one page that brings everything back if the server is lost. Keep it outside the server, for example printed in a safe and on a USB stick. Not only in a passwords app on this server: that would be gone with it. Changed the backup place? Download a new one.
+2. **Download the emergency sheet**: Backups, **Restore something**, **Everything**, **Download it**. It brings everything back if the server is lost, so keep it somewhere else, such as printed in a safe.
 3. **Try it once.** Install a small app, [back it up](https://get.eigen-platform.com/docs/guide/backup-now.md), [restore it](https://get.eigen-platform.com/docs/guide/restore.md), remove it.
 
-## Turn on your own mail server
+**Where to keep the sheet, and when to get a new one**
+
+On paper and on a USB stick, for example. Not only in a passwords app on this server: that would be gone with it. Changed the backup place? Download a new sheet.
+
+## Your own mail server
 
 Only if you [prepared mail](https://get.eigen-platform.com/docs/setup/mail.md):
 
-1. In the console, open Mail, then **Address and sending**. Add SPF, DKIM and DMARC from **Records of your domain** at your domain provider. Each one turns to **Set** once it works.
+1. In the console, open Mail, then **Address and sending**. Add SPF, DKIM and DMARC from **Records of your domain** at your domain provider. Each turns to **Set** once it works.
 2. Press **Use the cell's own**.
 3. [Give everyone a mailbox](https://get.eigen-platform.com/docs/guide/mailboxes.md).
-4. Mail should end in another domain than the installation, such as `@example.com`? [Switch to that domain](https://get.eigen-platform.com/docs/guide/mail-domain.md). It has SPF, DKIM and DMARC records of its own.
-5. Then change MX, the record that says where mail to your domain goes. Your domain has one already, your current provider's: write it down and **replace** it. A second one beside it splits your mail between both. For the domain itself the name is `@` or empty.
+4. **Replace** the MX record of your domain with the one the console shows. Write the old one down first.
 
 > [!WARNING]
-> From the MX record on, all mail to your domain arrives here and no longer at your current provider. Mail that lies there does not come along by itself. From Microsoft 365 and Google Workspace [Eigen brings it over](https://get.eigen-platform.com/docs/guide/move-your-company.md). From any other provider, each person adds both mailboxes to a mail app such as Outlook or Thunderbird and drags the old folders across. Cancel the old mailboxes only after that.
+> From the new MX record on, all mail arrives here. Mail at your current provider stays there, so bring it over before you cancel.
+
+**Our addresses end in another domain than the installation**
+
+Such as `@example.com`, while Eigen runs under `cell.example.com`: [switch to that domain](https://get.eigen-platform.com/docs/guide/mail-domain.md) before you change MX. It has SPF, DKIM and DMARC records of its own.
+
+**What to enter for MX**
+
+MX says where mail to your domain goes. Its name is `@` or empty for the domain itself. Your domain has one already: replace it. A second one beside it splits your mail between both.
+
+**How to bring old mail over**
+
+- From Microsoft 365 and Google Workspace, [Eigen does it](https://get.eigen-platform.com/docs/guide/move-your-company.md).
+- From any other provider, each person adds both mailboxes to a mail app such as Outlook or Thunderbird and drags the old folders across.
 
 ## Your team
 
-[Add everyone at once](https://get.eigen-platform.com/docs/guide/people.md): paste names and addresses from a mail or a list. Let one of them be an admin too, so it does not depend on you alone.
-
-Bringing mail and files from Microsoft 365 or Google Workspace? [Move your company over](https://get.eigen-platform.com/docs/guide/move-your-company.md).
+[Add everyone at once](https://get.eigen-platform.com/docs/guide/people.md): paste names and addresses from a mail or a list. Make one of them an admin too.
 
 ## From now on
 
-Updates, backups and repairs happen by themselves. When something needs you, you get a mail. For everything else, ask in the console, or [connect your own assistant](https://get.eigen-platform.com/docs/guide/assistant.md).
+Everything runs by itself. When something needs you, you get a mail. For the rest, ask in the console or [connect your own assistant](https://get.eigen-platform.com/docs/guide/assistant.md).
 
 | When | |
 |---|---|
@@ -386,27 +412,45 @@ First run the same command again. It goes on where it stopped, and nothing break
 
 ## Domain
 
-**"leads nowhere yet"**: the DNS record is missing or not active yet. [Check it](https://get.eigen-platform.com/docs/setup/domain.md#check-it), wait a few minutes, run again.
+**"leads nowhere yet"**
 
-**"leads to another server"**: the record holds another address. Change it to your server's. Is a proxy or CDN switched on for the record? Turn it off.
+The DNS record is missing or not active yet. [Check it](https://get.eigen-platform.com/docs/setup/domain.md#check-it), wait a few minutes, run again.
 
-**The AAAA record leads elsewhere**: change it to the server's IPv6 address, or delete it.
+**"leads to another server"**
+
+The record holds another address. Change it to your server's. Is a proxy or CDN switched on for the record? Turn it off.
+
+**The AAAA record leads elsewhere**
+
+Change it to the server's IPv6 address, or delete it.
 
 ## Certificates
 
-**"Let's Encrypt could not check"**: port 80 does not reach your server. Open it at your [provider's firewall](https://get.eigen-platform.com/docs/setup/server.md#open-the-ports), and on the server itself if you use ufw.
+**"Let's Encrypt could not check"**
+
+Port 80 does not reach your server. Open it at your [provider's firewall](https://get.eigen-platform.com/docs/setup/server.md#open-the-ports), and on the server itself if you use ufw.
 
 ## Server
 
-**"ports are taken by another program"**: something else runs on the server, often a web server. Stop it, or take an empty server.
+**"ports are taken by another program"**
 
-**Too little memory or disk**: take a bigger server. 8 GB of memory and 40 GB of disk are the minimum.
+Something else runs on the server, often a web server. Stop it, or take an empty server.
 
-**"another installation is running"**: it goes on from before. Watch it with `sudo tail -f /var/log/cell-install.log`.
+**Too little memory or disk**
 
-**"did not start"**: the message names the service and the reason. Run the command again; it waits as long as services keep coming up.
+Take a bigger server. 8 GB of memory and 40 GB of disk are the minimum.
 
-**"IPv6 is switched off"**: switch it on as the message says, or install without it:
+**"another installation is running"**
+
+It goes on from before. Watch it with `sudo tail -f /var/log/cell-install.log`.
+
+**"did not start"**
+
+The message names the service and the reason. Run the command again; it waits as long as services keep coming up.
+
+**"IPv6 is switched off"**
+
+Switch it on as the message says, or install without it:
 
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
@@ -414,9 +458,13 @@ curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
 
 ## Account
 
-**The link is lost or ran out**: run the installation again. It shows a new one until somebody has an account.
+**The link is lost or ran out**
 
-**Nobody can sign in any more**: the account `admin` is the way back in. This shows its one-time password on the server:
+Run the installation again. It shows a new one until somebody has an account.
+
+**Nobody can sign in any more**
+
+The account `admin` is the way back in. This shows its one-time password on the server:
 
 ```bash
 sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' | base64 -d
@@ -533,7 +581,12 @@ You have Eigen on another server and want to see whether everything arrives befo
 3. Connect the storage and bring everything in, as in [steps 5 and 6 of the move](https://get.eigen-platform.com/docs/guide/move-or-leave.md). Do **not** press **Send the invites**.
 4. Open your apps with the account you made during the installation.
 
-Mailboxes stay behind in a rehearsal, because they only come to the same domain. Apps bring their keys: if one collects orders or posts something elsewhere, it now does so twice. Pause it on its page.
+> [!WARNING]
+> An app that collects orders or posts something elsewhere now does it twice. Pause it on its page.
+
+**Where are the mailboxes?**
+
+They stay behind in a rehearsal, because they only come to the same domain.
 
 Does it all look right? Empty the new server as below, then [move for real](https://get.eigen-platform.com/docs/guide/move-or-leave.md).
 
@@ -551,6 +604,7 @@ Does it all look right? Empty the new server as below, then [move for real](http
 4. Connect the same storage and [bring the export in](https://get.eigen-platform.com/docs/guide/move-out.md). Make the first account with another mail address than in the test, or your old one stays behind.
 5. Delete the export from the storage. It is not encrypted.
 
-## How often you can start over
+**How often you can start over**
 
 Let's Encrypt gives a domain 50 new certificates in 7 days, all its subdomains together, and the same name at most 5. Eigen needs about ten, and one more for each app. So with many apps, leave a week between the rehearsal and the move. If you reach the limit, the installation says from when on it works again.
+

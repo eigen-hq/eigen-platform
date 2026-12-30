@@ -8,27 +8,45 @@ Führe zuerst denselben Befehl noch einmal aus. Er macht dort weiter, wo er aufg
 
 ## Domain
 
-**„führt noch nirgendwohin“**: Der DNS-Eintrag fehlt oder gilt noch nicht. [Prüfe ihn](https://get.eigen-platform.com/docs/de/setup/domain.md#prüfen), warte ein paar Minuten und führe den Befehl noch einmal aus.
+**„führt noch nirgendwohin“**
 
-**„führt zu einem anderen Server“**: Im Eintrag steht eine andere Adresse. Ändere sie auf die deines Servers. Ist beim Eintrag ein Proxy oder CDN eingeschaltet? Schalte es aus.
+Der DNS-Eintrag fehlt oder gilt noch nicht. [Prüfe ihn](https://get.eigen-platform.com/docs/de/setup/domain.md#prüfen), warte ein paar Minuten und führe den Befehl noch einmal aus.
 
-**Der AAAA-Eintrag führt woandershin**: Ändere ihn auf die IPv6-Adresse des Servers oder lösche ihn.
+**„führt zu einem anderen Server“**
+
+Im Eintrag steht eine andere Adresse. Ändere sie auf die deines Servers. Ist beim Eintrag ein Proxy oder CDN eingeschaltet? Schalte es aus.
+
+**Der AAAA-Eintrag führt woandershin**
+
+Ändere ihn auf die IPv6-Adresse des Servers oder lösche ihn.
 
 ## Zertifikate
 
-**„Let's Encrypt could not check“**: Port 80 kommt nicht bei deinem Server an. Öffne ihn in der [Firewall deines Anbieters](https://get.eigen-platform.com/docs/de/setup/server.md#ports-öffnen), und auf dem Server selbst, falls du ufw nutzt.
+**„Let's Encrypt could not check“**
+
+Port 80 kommt nicht bei deinem Server an. Öffne ihn in der [Firewall deines Anbieters](https://get.eigen-platform.com/docs/de/setup/server.md#ports-öffnen), und auf dem Server selbst, falls du ufw nutzt.
 
 ## Server
 
-**„Ein anderes Programm belegt Ports“**: Auf dem Server läuft noch etwas, oft ein Webserver. Beende es oder nimm einen leeren Server.
+**„Ein anderes Programm belegt Ports“**
 
-**Zu wenig Arbeitsspeicher oder Festplatte**: Nimm einen größeren Server. Mindestens nötig sind 8 GB Arbeitsspeicher und 40 GB Festplatte.
+Auf dem Server läuft noch etwas, oft ein Webserver. Beende es oder nimm einen leeren Server.
 
-**„Hier läuft schon eine Installation“**: Die von vorhin läuft weiter. Sieh zu mit `sudo tail -f /var/log/cell-install.log`.
+**Zu wenig Arbeitsspeicher oder Festplatte**
 
-**„did not start“**: Die Meldung nennt den Dienst und den Grund. Führe den Befehl noch einmal aus. Er wartet, solange weitere Dienste starten.
+Nimm einen größeren Server. Mindestens nötig sind 8 GB Arbeitsspeicher und 40 GB Festplatte.
 
-**„IPv6 is switched off“**: Schalte es ein, wie die Meldung sagt, oder installiere ohne:
+**„Hier läuft schon eine Installation“**
+
+Die von vorhin läuft weiter. Sieh zu mit `sudo tail -f /var/log/cell-install.log`.
+
+**„did not start“**
+
+Die Meldung nennt den Dienst und den Grund. Führe den Befehl noch einmal aus. Er wartet, solange weitere Dienste starten.
+
+**„IPv6 is switched off“**
+
+Schalte es ein, wie die Meldung sagt, oder installiere ohne:
 
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
@@ -36,9 +54,13 @@ curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
 
 ## Konto
 
-**Der Link ist weg oder abgelaufen**: Führe die Installation noch einmal aus. Solange noch niemand ein Konto hat, zeigt sie einen neuen.
+**Der Link ist weg oder abgelaufen**
 
-**Niemand kann sich mehr anmelden**: Über das Konto `admin` kommst du wieder hinein. Das zeigt auf dem Server sein Einmalpasswort:
+Führe die Installation noch einmal aus. Solange noch niemand ein Konto hat, zeigt sie einen neuen.
+
+**Niemand kann sich mehr anmelden**
+
+Über das Konto `admin` kommst du wieder hinein. Das zeigt auf dem Server sein Einmalpasswort:
 
 ```bash
 sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' | base64 -d
