@@ -1,0 +1,26 @@
+# The installation from a Mac (E-1871): get.sh with the Mac's own bash 3.2 and
+# tools. Two minutes, whenever get.sh changes.
+name: mac-test
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [get.sh, test/mac.sh, test/terminal.py, .github/workflows/mac-test.yml]
+permissions:
+  contents: read
+concurrency:
+  group: mac-test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    # Those with an Intel chip are free sooner than the newest.
+    runs-on: macos-15-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: CELL_TEST_MACHINE=throwaway test/mac.sh "$PWD/terminals"
+        timeout-minutes: 4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: terminals-mac
+          path: terminals
