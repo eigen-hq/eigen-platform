@@ -808,7 +808,9 @@ spec:
             # What it uses steadily (test cell, 2026-12-16): the kubelet stops a pod
             # past its request first, whatever its priority (E-601).
             requests: {cpu: 10m, memory: 192Mi}
-            limits: {memory: 256Mi}
+            # At its start it reads all it watches at once: 256 were too few on
+            # the test cell (2026-12-30). A limit takes nothing from the apps.
+            limits: {memory: 512Mi}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
