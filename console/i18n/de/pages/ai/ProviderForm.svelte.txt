@@ -28,9 +28,6 @@ Your own assistant
 The one you already pay for
   Den du schon bezahlst
 
-anthropic
-  =
-
 I do not know its price and count it as expensive. You can set it later.
   Den Preis kenne ich nicht und rechne mit einem hohen. Du kannst ihn später eintragen.
 
