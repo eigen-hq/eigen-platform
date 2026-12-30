@@ -93,6 +93,10 @@ func TestModelsConfigWays(t *testing.T) {
 	if api.Backends[0].Host != cell.MediaHost || strings.Contains(api.Policies.Authorization.Rules[0].Allow, "cell-a") {
 		t.Errorf("to the API: %+v", api)
 	}
+	// An app's key opens pictures and videos there, not what the gateway and the mail server tell the API.
+	if len(api.Matches) != 2 || api.Matches[0].Path.PathPrefix != "/v1/images" || api.Matches[1].Path.PathPrefix != "/v1/videos" {
+		t.Errorf("an app reaches %+v", api.Matches)
+	}
 }
 
 // A model the cell runs answers for its job with no provider beside it.

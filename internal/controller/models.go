@@ -490,7 +490,7 @@ func gatewayProvider(p cell.ModelProvider, routes map[string]map[string]any) (an
 // provider goes there with that provider's key. Only the platform takes the
 // second one: nobody else spends a provider's money past the budget.
 func mediaRoutes(m cell.Models, keys []any) []any {
-	route := func(prefix, rewrite, allow, host string, policies, backend map[string]any) any {
+	route := func(prefixes []string, rewrite, allow, host string, policies, backend map[string]any) any {
 		policies["apiKey"] = map[string]any{"mode": "strict", "keys": keys}
 		policies["authorization"] = map[string]any{"rules": []any{map[string]any{"allow": allow}}}
 		if rewrite != "" {
@@ -501,7 +501,11 @@ func mediaRoutes(m cell.Models, keys []any) []any {
 		if len(backend) > 0 {
 			to["policies"] = backend
 		}
-		return map[string]any{"gateways": []string{"media"}, "matches": []any{map[string]any{"path": map[string]any{"pathPrefix": prefix}}},
+		matches := []any{}
+		for _, p := range prefixes {
+			matches = append(matches, map[string]any{"path": map[string]any{"pathPrefix": p}})
+		}
+		return map[string]any{"gateways": []string{"media"}, "matches": matches,
 			"policies": policies, "backends": []any{to}}
 	}
 	out := []any{}
@@ -517,9 +521,11 @@ func mediaRoutes(m cell.Models, keys []any) []any {
 		if p.APIKey != "" {
 			backend["backendAuth"] = map[string]any{"key": p.APIKey}
 		}
-		out = append(out, route("/to/"+p.Name+"/", strings.TrimSuffix(u.Path, "/")+"/", fmt.Sprintf("apiKey.account == %q", cell.PlatformAccount), net.JoinHostPort(u.Hostname(), port), map[string]any{}, backend))
+		out = append(out, route([]string{"/to/" + p.Name + "/"}, strings.TrimSuffix(u.Path, "/")+"/", fmt.Sprintf("apiKey.account == %q", cell.PlatformAccount), net.JoinHostPort(u.Hostname(), port), map[string]any{}, backend))
 	}
-	return append(out, route("/v1/", "", fmt.Sprintf("apiKey.account.startsWith(%q) || apiKey.account.startsWith(%q)", cell.AppAccountPrefix, cell.ClientPrefix), cell.MediaHost,
+	// Only these: the same port of the API takes traces and the news of mail,
+	// and asks nobody who they are.
+	return append(out, route([]string{"/v1/images", "/v1/videos"}, "", fmt.Sprintf("apiKey.account.startsWith(%q) || apiKey.account.startsWith(%q)", cell.AppAccountPrefix, cell.ClientPrefix), cell.MediaHost,
 		map[string]any{"transformations": map[string]any{"request": map[string]any{"set": map[string]string{cell.AccountHeader: "apiKey.account"}}}}, nil))
 }
 
