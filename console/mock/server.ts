@@ -2131,7 +2131,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     // The DNS the cell needs (E-538); setting the records a person decides is played.
     // What to do at another company's site (E-1880).
     case "GET steps-elsewhere/:name":
-      return elsewhere(c, b!, query.get("name"));
+      return elsewhere(c, b!, query.get("name"), query.get("server"));
     case "GET dns":
       return dnsView(c);
     // The certificates (E-566): the wildcard, the mail server's, each own name's.

@@ -19,14 +19,14 @@ const entry = (type: string, name: string, value: string, zone: string, more: Pa
   return { fields: [{ label: "Type", value: type }, { label: "Name", ...own }, { label: "Value", value: mx?.[2] ?? value }, ...(mx ? [{ label: "Priority", value: mx[1]! }] : [])], state: "missing", ...more };
 };
 
-export function elsewhere(c: Cell, step: string, name: string | null): Step {
+export function elsewhere(c: Cell, step: string, name: string | null, server: string | null = null): Step {
   const base = words[step];
   if (!base) throw new Refused(404, "There is no such step");
   const s: Step = structuredClone(base);
-  const key = `${step} ${name ?? ""}`;
+  const key = `${step} ${name ?? ""} ${server ?? ""}`;
   since.set(key, since.get(key) ?? Date.now());
   const done = c.quiet || Date.now() - since.get(key)! > AFTER;
-  const m = c.mail.ownServer, domain = m?.domain ?? "example.com", host = m?.host ?? "mail.example.com", at = "203.0.113.11";
+  const m = c.mail.ownServer, domain = m?.domain ?? "example.com", host = m?.host ?? "mail.example.com", at = server ?? "203.0.113.11";
   const all = (entries: NonNullable<Step["entries"]>) => {
     s.entries = entries.map((e) => (done ? { ...e, state: "done" as const, now: undefined, note: undefined } : e));
     s.state = done ? "done" : (entries.find((e) => e.state === "wrong") ?? entries.find((e) => e.state !== "done"))?.state;
@@ -36,9 +36,9 @@ export function elsewhere(c: Cell, step: string, name: string | null): Step {
       const full = name ?? `*.${domain}`;
       if (name) Object.assign(s, { title: `Connect ${name} to your server`, without: "The app cannot be opened under this name." });
       s.keeper = "nameserver-hosting.com";
-      all([entry("A", full, "203.0.113.7", domain)]);
+      all([entry("A", full, server ?? "203.0.113.7", domain)]);
       s.says = done ? "It is there." : "Waiting for the entry.";
-      s.asks = { who: "A browser", question: `Where is ${full.replace("*.", "console.")}?`, should: "203.0.113.7" };
+      s.asks = { who: "A browser", question: `Where is ${full.replace("*.", "console.")}?`, should: server ?? "203.0.113.7" };
       break;
     }
     case "mail-records": {
@@ -69,6 +69,7 @@ export function elsewhere(c: Cell, step: string, name: string | null): Step {
       s.keeper = "serverhost.net";
       all([{ for: "Outgoing mail", fields: [{ label: "Protocol", value: "TCP" }, { label: "Port", value: "25" }, { label: "Server", value: at }], state: "missing" }]);
       s.says = done ? "Port 25 is open." : "Waiting for port 25.";
+      if (server) Object.assign(s, { state: "unknown", says: "Only the new server can try it, once the platform runs there." });
       break;
     case "ports":
       s.keeper = "serverhost.net";

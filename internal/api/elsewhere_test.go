@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"strings"
@@ -91,6 +92,16 @@ func TestStepElsewhere(t *testing.T) {
 	}
 	if code, body := get("ports"); code != 200 || len(field(body, "entries").([]any)) < 4 {
 		t.Errorf("ports: %d %v", code, body)
+	}
+	// In a move the same steps are about the new server.
+	for path, want := range map[string]string{"address": "203.0.113.20", "mail-port": "203.0.113.20", "reverse-dns": "203.0.113.20"} {
+		code, body := get(path + "?server=203.0.113.20")
+		if all := fmt.Sprint(field(body, "entries")); code != 200 || field(body, "state") == "done" || !strings.Contains(all, want) || strings.Contains(all, "192.0.2.1") || strings.Contains(all, "203.0.113.5") {
+			t.Errorf("%s of the new server: %d %v", path, code, body)
+		}
+	}
+	if code, _ := get("address?server=10.0.0.1"); code != http.StatusBadRequest {
+		t.Errorf("a private address: %d", code)
 	}
 	if code, body := get("backup-storage"); code != 200 || len(field(body, "bring").([]any)) != 3 {
 		t.Errorf("storage: %d %v", code, body)
