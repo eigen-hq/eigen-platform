@@ -23,6 +23,8 @@ import (
 	"time"
 
 	"golang.org/x/sync/errgroup"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // TestLive runs the adapter against a Keycloak with the cell's realm
@@ -1569,4 +1571,135 @@ func claimsOf(t *testing.T, token string) (out map[string]any) {
 		t.Fatalf("no token: %v", err)
 	}
 	return out
+}
+
+// TestLivePastThePlatform: when the sign-in rules and an admin came about, and
+// whether the platform's own key did it (E-1783). It runs as TestLive does.
+func TestLivePastThePlatform(t *testing.T) {
+	base := os.Getenv("KEYCLOAK_TEST_URL")
+	if base == "" {
+		t.Skip("KEYCLOAK_TEST_URL is not set")
+	}
+	ctx := context.Background()
+	c := &Client{BaseURL: base, ClientSecret: os.Getenv("KEYCLOAK_TEST_SECRET"), HTTP: http.DefaultClient}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := c.adminEventsOn(ctx)
+	must(err)
+	first, err := c.LoginPolicy(ctx)
+	must(err)
+	t.Cleanup(func() { _, _ = c.SetLoginPolicy(ctx, first) })
+	// Keycloak keeps times in milliseconds, and the clocks are the same.
+	changed := func(what string, before, now LoginPolicy, since time.Time) time.Time {
+		t.Helper()
+		got, err := c.LoginPolicy(ctx)
+		must(err)
+		if got != now {
+			t.Fatalf("%s: the policy is %+v, want %+v", what, got, now)
+		}
+		ch, err := c.PolicyChanged(ctx, before, now, since)
+		must(err)
+		if ch == nil || !ch.Key || ch.At.Before(since.Truncate(time.Millisecond)) || ch.At.After(time.Now()) {
+			t.Fatalf("%s: %+v, not since %v with the platform's key", what, ch, since)
+		}
+		return ch.At
+	}
+	on, off := LoginPolicy{SecondFactorRequired: true, PasswordMinLength: 12}, LoginPolicy{PasswordMinLength: 12}
+	set := func(p LoginPolicy) time.Time {
+		t.Helper()
+		at := time.Now()
+		_, err := c.SetLoginPolicy(ctx, p)
+		must(err)
+		return at
+	}
+	start := set(on)
+	if ch, err := c.PolicyChanged(ctx, off, on, time.Now().Add(time.Second)); err != nil || ch != nil {
+		t.Fatalf("a change after the last one: %+v, %v", ch, err)
+	}
+	set(off)
+	set(on)
+	again := set(off)
+	if at := changed("off, on and off again", on, off, start); at.Before(again.Truncate(time.Millisecond)) {
+		t.Fatalf("since %v, before it was turned off for the last time at %v", at, again)
+	}
+	set(on)
+	short := set(LoginPolicy{SecondFactorRequired: true, PasswordMinLength: 8})
+	changed("shorter passwords", on, LoginPolicy{SecondFactorRequired: true, PasswordMinLength: 8}, short)
+	set(on)
+	// One way in that asks for no second factor is enough.
+	steps, err := c.factorSteps(ctx, appFlow)
+	must(err)
+	one := time.Now()
+	steps[0]["requirement"] = "REQUIRED"
+	must(c.do(ctx, http.MethodPut, "authentication/flows/"+esc(appFlow)+"/executions", steps[0], nil))
+	changed("one way in", on, off, one)
+
+	// An admin, joined and made as one.
+	name := "past-" + strings.ToLower(rand.Text()[:6])
+	made := name + "-new"
+	t.Cleanup(func() { _ = c.RemoveUser(ctx, name); _ = c.RemoveUser(ctx, made) })
+	u, err := c.CreateUser(ctx, User{Username: name, Name: "Past"}, "")
+	must(err)
+	if ch, err := c.AdminMade(ctx, u.UID); err != nil || ch != nil {
+		t.Fatalf("no admin: %+v, %v", ch, err)
+	}
+	_, err = c.ChangeGroupMembers(ctx, cell.AdminGroup, []string{name}, nil)
+	must(err)
+	n, err := c.CreateUser(ctx, User{Username: made, Name: "Past New", Groups: []string{cell.AdminGroup}}, "")
+	must(err)
+	admins, err := c.Admins(ctx)
+	must(err)
+	for _, want := range []struct{ id, name, kind string }{{u.UID, name, AdminJoined}, {n.UID, made, AdminCreated}} {
+		ch, err := c.AdminMade(ctx, want.id)
+		must(err)
+		if admins[want.name] != want.id || ch == nil || !ch.Key || ch.Kind != want.kind || ch.User != want.name || time.Since(ch.At) > time.Minute {
+			t.Errorf("%s: %q, %+v", want.name, admins[want.name], ch)
+		}
+	}
+	// What the platform does itself is still no news.
+	news, err := c.AdminChanges(ctx, start)
+	must(err)
+	for _, ch := range news {
+		if ch.User == name || ch.User == made {
+			t.Errorf("the platform's own: %+v", ch)
+		}
+	}
+	// Rights over the identity itself are, whoever gave them; and whoever
+	// holds them changes the rules under their own name.
+	rm, err := c.realmManagement(ctx)
+	must(err)
+	var rights []map[string]any
+	for _, r := range []string{"manage-users", "manage-realm"} {
+		var role map[string]any
+		must(c.do(ctx, http.MethodGet, "clients/"+rm+"/roles/"+r, nil, &role))
+		rights = append(rights, role)
+	}
+	must(c.do(ctx, http.MethodPost, "users/"+u.UID+"/role-mappings/clients/"+rm, rights, nil))
+	news, err = c.AdminChanges(ctx, start)
+	must(err)
+	if !slices.ContainsFunc(news, func(ch AdminChange) bool { return ch.Key && ch.Kind == RightsGranted && ch.User == name }) {
+		t.Errorf("rights given with the platform's key are no news: %+v", news)
+	}
+	set(off)
+	must(c.setPassword(ctx, u.UID, "a long enough password", false))
+	since := time.Now()
+	r, err := http.NewRequestWithContext(ctx, http.MethodPut, base+"/admin/realms/"+Realm, strings.NewReader(`{"passwordPolicy":"length(9)"}`))
+	must(err)
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Authorization", "Bearer "+token(t, base, url.Values{"grant_type": {"password"}, "client_id": {"admin-cli"}, "username": {name}, "password": {"a long enough password"}}))
+	resp, err := http.DefaultClient.Do(r)
+	must(err)
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("a person changes the rules: %s", resp.Status)
+	}
+	ch, err := c.PolicyChanged(ctx, off, LoginPolicy{PasswordMinLength: 9}, since)
+	must(err)
+	if ch == nil || ch.Key || ch.By != name {
+		t.Fatalf("changed by a person: %+v", ch)
+	}
 }

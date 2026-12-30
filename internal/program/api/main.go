@@ -406,6 +406,9 @@ func (s *setup) signIn(ctx context.Context) error {
 			return err
 		}
 	}
+	if err := s.platform.NoteAdmins(ctx, "admin"); err != nil {
+		return err
+	}
 	if err := s.identity.EnsureGroup(ctx, cellapi.GroupAdmins, "admin"); err != nil {
 		return err
 	}
@@ -477,7 +480,7 @@ func (s *setup) wire(cfg *rest.Config) error {
 	if p.Join, err = joining(cfg, s.cell); err != nil {
 		return err
 	}
-	p.Identity = s.identity
+	p.Identity = p.Noting(s.identity)
 	p.Login = &cellapi.Login{
 		Issuer:                issuer,
 		AuthorizationEndpoint: issuer + "/protocol/openid-connect/auth",

@@ -1,4 +1,4 @@
-// {name}: an admin of the identity | the cell's flood rule | the cell's mail guard
+// {name}: an admin of the identity | somebody with the platform's own key | the cell's flood rule | the cell's mail guard
 the {~name}{name2} agent
   Agent {name}{name2}
 

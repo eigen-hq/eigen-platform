@@ -1,3 +1,6 @@
+It stays like this.
+  Das bleibt so.
+
 From the next password on: ${now.passwordMinLength} characters.
   Ab dem nächsten Passwort gilt: mindestens ${now.passwordMinLength} Zeichen.
 
@@ -18,6 +21,9 @@ Two locks, then every app is open
 
 One lock, then every app is open
   Ein Schloss, dann ist jede App offen
+
+Keep it like this
+  So lassen
 
 One account
   Ein Konto

@@ -45,7 +45,7 @@ export type Data = {
   budget?: S["ModelsBudgetView"];
   security?: S["Security"];
   /** How people sign in: whether a second factor is required. */
-  policy?: S["LoginPolicy"];
+  policy?: S["LoginPolicyNow"];
   tasks?: S["Task"][];
   todos?: S["Todo"][];
   quarantine?: S["Quarantine"];

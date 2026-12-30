@@ -45,6 +45,9 @@ type AdminChange struct {
 	User, Group string
 	// Roles are the rights granted or revoked.
 	Roles []string
+	// Key: it was made with the platform's own key (PlatformClient), and so
+	// nobody's name is on it (E-1783).
+	Key bool
 }
 
 // identityRights are the realm-management roles: whoever holds one
@@ -68,9 +71,10 @@ type kevent struct {
 
 // AdminChanges reads the changes to who may do what that were made in the
 // identity since since, leaving out the platform's own (the action record
-// holds those). Each call makes sure the realm records admin events: the
-// first turns them on, a later one that finds them off turns them on again
-// and tells so (AuditOff).
+// holds those). What the platform never does stays in, also with its key:
+// rights to administer the identity itself. Each call makes sure the realm
+// records admin events: the first turns them on, a later one that finds them
+// off turns them on again and tells so (AuditOff).
 func (c *Client) AdminChanges(ctx context.Context, since time.Time) ([]AdminChange, error) {
 	var out []AdminChange
 	if wasOff, err := c.adminEventsOn(ctx); err != nil {
@@ -79,33 +83,26 @@ func (c *Client) AdminChanges(ctx context.Context, since time.Time) ([]AdminChan
 		now := time.Now().UTC()
 		out = append(out, AdminChange{ID: "audit-off-" + strconv.FormatInt(now.UnixMilli(), 10), At: now, Kind: AuditOff})
 	}
-	self, err := c.self(ctx)
+	made, err := c.adminChanges(ctx, since, "", "USER", "GROUP_MEMBERSHIP", "CLIENT_ROLE_MAPPING")
 	if err != nil {
 		return nil, err
 	}
-	var events []kevent
-	for page := 0; ; page += 1000 {
-		q := url.Values{"dateFrom": {strconv.FormatInt(since.UnixMilli(), 10)}, "first": {strconv.Itoa(page)}, "max": {"1000"},
-			"resourceTypes": {"USER", "GROUP_MEMBERSHIP", "CLIENT_ROLE_MAPPING"}}
-		var part []kevent
-		if err := c.do(ctx, http.MethodGet, "admin-events?"+q.Encode(), nil, &part); err != nil {
-			return nil, err
-		}
-		events = append(events, part...)
-		if len(part) < 1000 {
-			break
+	for _, ch := range made {
+		if !ch.Key || ch.Kind == RightsGranted || ch.Kind == RightsRevoked {
+			out = append(out, ch)
 		}
 	}
-	if len(events) == 0 {
-		return out, nil
-	}
-	var users []kuser
-	if err := c.do(ctx, http.MethodGet, "users?briefRepresentation=true&max=100000", nil, &users); err != nil {
+	slices.SortFunc(out, func(a, b AdminChange) int { return a.At.Compare(b.At) })
+	return out, nil
+}
+
+// adminChanges are the changes to who may do what that the realm's events of
+// these kinds hold, whoever made them, newest first; under path only, when one
+// is given.
+func (c *Client) adminChanges(ctx context.Context, since time.Time, path string, kinds ...string) ([]AdminChange, error) {
+	events, names, err := c.adminEvents(ctx, since, path, kinds...)
+	if err != nil || len(events) == 0 {
 		return nil, err
-	}
-	names := map[string]string{}
-	for _, u := range users {
-		names[u.ID] = u.Username
 	}
 	groups, err := c.groups(ctx)
 	if err != nil {
@@ -115,16 +112,92 @@ func (c *Client) AdminChanges(ctx context.Context, since time.Time) ([]AdminChan
 	for _, g := range groups {
 		paths[g.ID] = g.Path
 	}
+	var out []AdminChange
 	for _, e := range events {
-		if e.AuthDetails.UserID == self || e.AuthDetails.ClientID == PlatformClient {
-			continue
-		}
 		if ch, ok := adminChangeOf(e, names, paths); ok {
 			out = append(out, ch)
 		}
 	}
-	slices.SortFunc(out, func(a, b AdminChange) int { return a.At.Compare(b.At) })
 	return out, nil
+}
+
+// adminEvents are the realm's admin events of these kinds since since, newest
+// first, and the accounts' names by id. An event the platform's own key made
+// has PlatformClient as its client.
+func (c *Client) adminEvents(ctx context.Context, since time.Time, path string, kinds ...string) ([]kevent, map[string]string, error) {
+	self, err := c.self(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	var events []kevent
+	for page := 0; ; page += 1000 {
+		q := url.Values{"dateFrom": {strconv.FormatInt(since.UnixMilli(), 10)}, "first": {strconv.Itoa(page)}, "max": {"1000"}, "resourceTypes": kinds}
+		if path != "" {
+			q.Set("resourcePath", path)
+		}
+		var part []kevent
+		if err := c.do(ctx, http.MethodGet, "admin-events?"+q.Encode(), nil, &part); err != nil {
+			return nil, nil, err
+		}
+		events = append(events, part...)
+		if len(part) < 1000 {
+			break
+		}
+	}
+	if len(events) == 0 {
+		return nil, nil, nil
+	}
+	for i := range events {
+		if events[i].AuthDetails.UserID == self {
+			events[i].AuthDetails.ClientID = PlatformClient
+		}
+	}
+	var users []kuser
+	if err := c.do(ctx, http.MethodGet, "users?briefRepresentation=true&max=100000", nil, &users); err != nil {
+		return nil, nil, err
+	}
+	names := map[string]string{}
+	for _, u := range users {
+		names[u.ID] = u.Username
+	}
+	return events, names, nil
+}
+
+// Admins are the ids of the accounts among the cell's admins by username, the
+// ones ListUsers leaves out too: a client's own account can be one (E-1783).
+func (c *Client) Admins(ctx context.Context) (map[string]string, error) {
+	groups, err := c.groups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(groups, func(g kgroup) bool { return g.Path == "/"+cell.AdminGroup })
+	if i < 0 {
+		return nil, fmt.Errorf("group %q: %w", cell.AdminGroup, ErrNotFound)
+	}
+	var in []kuser
+	if err := c.do(ctx, http.MethodGet, "groups/"+groups[i].ID+"/members?briefRepresentation=true&max=100000", nil, &in); err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, u := range in {
+		out[u.Username] = u.ID
+	}
+	return out, nil
+}
+
+// AdminMade is how the account id last became one of the cell's admins,
+// whoever did it; nil when the realm keeps no word of it any more (E-1783).
+func (c *Client) AdminMade(ctx context.Context, id string) (*AdminChange, error) {
+	made, err := c.adminChanges(ctx, time.Unix(0, 0), "users/"+id+"*", "USER", "GROUP_MEMBERSHIP")
+	if err != nil {
+		return nil, err
+	}
+	for _, ch := range made {
+		if ch.Kind == AdminJoined || ch.Kind == AdminCreated {
+			return &ch, nil
+		}
+	}
+	return nil, nil
 }
 
 // adminChangeOf says what an admin event changed of who may do what; false
@@ -137,7 +210,7 @@ func adminChangeOf(e kevent, names, paths map[string]string) (AdminChange, bool)
 	if len(parts) < 2 || parts[0] != "users" && parts[0] != "groups" {
 		return AdminChange{}, false
 	}
-	ch := AdminChange{ID: e.ID, At: time.UnixMilli(e.Time).UTC(), By: names[e.AuthDetails.UserID]}
+	ch := AdminChange{ID: e.ID, At: time.UnixMilli(e.Time).UTC(), By: names[e.AuthDetails.UserID], Key: e.AuthDetails.ClientID == PlatformClient}
 	if ch.ID == "" {
 		ch.ID = fmt.Sprintf("%d-%s-%s", e.Time, e.OperationType, e.ResourcePath)
 	}

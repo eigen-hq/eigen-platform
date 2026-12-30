@@ -140,6 +140,8 @@ func securityWords(a store.Action, who string, called func(string) string) strin
 	case a.Action == "setProtection" && strings.Contains(a.Detail, "now open: "):
 		_, open, _ := strings.Cut(a.Detail, "now open: ")
 		return fmt.Sprintf("The cell is less protected now, changed by %s: %s", who, open)
+	case a.Action == "setLoginPolicy" && pastMark(a.Detail) != "":
+		return policySays(a.Detail, who)
 	case a.Action == "auditOn":
 		return "The record of who changes sign-ins was off, and the cell turned it on again"
 	}
@@ -160,7 +162,10 @@ func accountsOf(a store.Action) []string {
 // adminsMoved are who became an admin and who is none any more, as
 // changeGroupMembers and importIdentityChanges write it down.
 func adminsMoved(a store.Action) (came, went []string) {
-	list, _, _ := strings.Cut(a.Detail, ", "+outside)
+	list := a.Detail
+	if past := pastMark(list); past != "" {
+		list, _, _ = strings.Cut(list, ", "+past)
+	}
 	for _, part := range strings.Split(list, "; ") {
 		// The first follows what via says.
 		if _, l, ok := strings.Cut(part, "added "); ok {
@@ -254,8 +259,55 @@ func securityEventOf(a store.Action, called func(string) string) string {
 }
 
 // outside marks an action that was made in the identity's own admin
-// console, not through the platform.
-const outside = "in the identity's own admin console"
+// console, not through the platform, and withKey one made there with the
+// platform's own key (E-1783). Of both, the identity may not know who it was.
+const (
+	outside   = "in the identity's own admin console"
+	withKey   = "with the platform's own key"
+	someAdmin = "an admin of the identity"
+	someKey   = "somebody with the platform's own key"
+	// sinceMark comes before the time of a change that was found later.
+	sinceMark = ", since "
+)
+
+// pastPlatform is what became of something past the platform, as the record
+// says it: with since when, for what was found later.
+func pastPlatform(what string, key bool, at, found time.Time) string {
+	since := at.UTC().Format(cell.Stamp)
+	switch late := found.Sub(at) >= time.Minute; {
+	case key && late:
+		return what + ", " + withKey + sinceMark + since
+	case key:
+		return what + ", " + withKey
+	case late:
+		return what + ", " + outside + sinceMark + since
+	}
+	return what + ", " + outside
+}
+
+// pastMark is how detail says that an action was not made through the
+// platform, "" when it was.
+func pastMark(detail string) string {
+	for _, m := range []string{outside, withKey} {
+		if strings.Contains(detail, m) {
+			return m
+		}
+	}
+	return ""
+}
+
+// madeAt is when what a tells of happened: a change past the platform may be
+// found later.
+func madeAt(a store.Action) time.Time {
+	if pastMark(a.Detail) != "" {
+		if i := strings.LastIndex(a.Detail, sinceMark); i >= 0 {
+			if t, err := time.Parse(cell.Stamp, a.Detail[i+len(sinceMark):]); err == nil {
+				return t
+			}
+		}
+	}
+	return a.StartedAt.UTC()
+}
 
 // importIdentityChanges records the changes to who may do what that were
 // made in the identity itself (E-264), so the audit log shows them and the
@@ -267,42 +319,57 @@ func (s *Server) importIdentityChanges(ctx context.Context, since time.Time) err
 		return err
 	}
 	for _, ch := range changes {
-		a := store.Action{Key: "identity/" + ch.ID + "/", ActorKind: store.ByPerson, Actor: cmp.Or(ch.By, "an admin of the identity"),
-			Targets: []string{"user/" + ch.User}, Detail: outside, Outcome: store.Succeeded, StartedAt: ch.At, EndedAt: &ch.At}
-		if ch.Group != "" {
-			a.Targets = []string{"group/" + ch.Group}
-		}
-		roles := strings.Join(ch.Roles, ", ")
-		switch ch.Kind {
-		case keycloak.AdminJoined, keycloak.AdminLeft:
-			a.Action, a.Targets = "changeGroupMembers", []string{"group/" + GroupAdmins, "user/" + ch.User}
-			a.Detail = map[string]string{keycloak.AdminJoined: "added ", keycloak.AdminLeft: "removed "}[ch.Kind] + ch.User + ", " + outside
-		case keycloak.AdminCreated:
-			a.Action, a.Targets = "createUser", []string{"user/" + ch.User, "group/" + GroupAdmins}
-		case keycloak.RightsGranted:
-			a.Action, a.Detail = "grantIdentityRights", roles+", "+outside
-		case keycloak.RightsRevoked:
-			a.Action, a.Detail = "revokeIdentityRights", roles+", "+outside
-		case keycloak.SecondFactorRemoved:
-			a.Action = "resetSecondFactor"
-		case keycloak.CredentialRemoved:
-			a.Action = "removeCredential"
-		case keycloak.PasswordSet:
-			a.Action = "setPassword"
-		case keycloak.Impersonated:
-			a.Action = "impersonate"
-		case keycloak.AuditOff:
-			// Who turned it off is in no record the cell reads.
-			a.ActorKind, a.Actor, a.Action, a.Targets = store.ByOperator, operator, "auditOn", []string{"cell"}
-			a.Detail = "the identity recorded no admin changes; switched back on"
-		default:
-			continue
-		}
-		if _, err := s.Actions.RecordAction(ctx, a); err != nil {
+		if err := s.recordIdentityChange(ctx, ch, ch.At); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// recordIdentityChange records ch, which was made past the platform and found
+// at the time found: the admins are told of what is new in the record.
+func (s *Server) recordIdentityChange(ctx context.Context, ch keycloak.AdminChange, found time.Time) error {
+	by := cmp.Or(ch.By, someAdmin)
+	if ch.Key {
+		by = someKey
+	}
+	how := func(what string) string { return pastPlatform(what, ch.Key, ch.At, found) }
+	a := store.Action{Key: "identity/" + ch.ID + "/", ActorKind: store.ByPerson, Actor: by,
+		Targets: []string{"user/" + ch.User}, Detail: outside, Outcome: store.Succeeded, StartedAt: found, EndedAt: &found}
+	if ch.Key {
+		a.Detail = withKey
+	}
+	if ch.Group != "" {
+		a.Targets = []string{"group/" + ch.Group}
+	}
+	roles := strings.Join(ch.Roles, ", ")
+	switch ch.Kind {
+	case keycloak.AdminJoined, keycloak.AdminLeft:
+		a.Action, a.Targets = "changeGroupMembers", []string{"group/" + GroupAdmins, "user/" + ch.User}
+		a.Detail = how(map[string]string{keycloak.AdminJoined: "added ", keycloak.AdminLeft: "removed "}[ch.Kind] + ch.User)
+	case keycloak.AdminCreated:
+		a.Action, a.Targets, a.Detail = "createUser", []string{"user/" + ch.User, "group/" + GroupAdmins}, how("made an admin")
+	case keycloak.RightsGranted:
+		a.Action, a.Detail = "grantIdentityRights", how(roles)
+	case keycloak.RightsRevoked:
+		a.Action, a.Detail = "revokeIdentityRights", how(roles)
+	case keycloak.SecondFactorRemoved:
+		a.Action = "resetSecondFactor"
+	case keycloak.CredentialRemoved:
+		a.Action = "removeCredential"
+	case keycloak.PasswordSet:
+		a.Action = "setPassword"
+	case keycloak.Impersonated:
+		a.Action = "impersonate"
+	case keycloak.AuditOff:
+		// Who turned it off is in no record the cell reads.
+		a.ActorKind, a.Actor, a.Action, a.Targets = store.ByOperator, operator, "auditOn", []string{"cell"}
+		a.Detail = "the identity recorded no admin changes; switched back on"
+	default:
+		return nil
+	}
+	_, err := s.Actions.RecordAction(ctx, a)
+	return err
 }
 
 // warnKey is the key of the mail that told the admins of action id.
@@ -436,7 +503,7 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 			who, help = "your assistant", "If you did not ask it to, sign it out right away under Your assistant, then tell the Ops agent: it checks what else happened and helps you undo it."
 			break
 		}
-		if who == "someone" {
+		if who == "someone" || who == someKey || who == someAdmin { // nobody to ask
 			break
 		}
 		help = "If not, ask " + who + ". If they do not know either, tell the Ops agent right away: it checks what else happened and helps you undo it."
@@ -445,7 +512,7 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 		}
 	}
 	what = securityWords(a, who, called)
-	at := []cell.Fact{{Name: "When", Is: a.StartedAt.UTC().Format(cell.Stamp)}}
+	at := []cell.Fact{{Name: "When", Is: madeAt(a).Format(cell.Stamp)}}
 	if reader != nil && !slices.Contains(reader.Groups, GroupAdmins) {
 		// They run nothing here: whom to ask is all that helps, no page.
 		var admins []string
@@ -461,6 +528,13 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 	l = cell.Letter{Subject: "Did you know? " + what, Feels: cell.Asks, Facts: at, Say: []string{help},
 		See: "See what happened", Link: fmt.Sprintf("https://%s/audit", cfg.Host("console")),
 		Raw: fmt.Sprintf("%s by %s on %s", a.Action, a.Actor, strings.Join(a.Targets, ", ")), Domain: cfg.Domain}
+	if a.Action == "setLoginPolicy" {
+		// The page that says it, with the way back (E-1783).
+		l.See, l.Link = "See the sign-in rules", fmt.Sprintf("https://%s/access", cfg.Host("console"))
+		if strings.Contains(a.Detail, factorOff) {
+			l.See = "Turn it back on"
+		}
+	}
 	if a.Detail != "" {
 		l.Raw += ", " + a.Detail
 	}

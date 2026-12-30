@@ -15,6 +15,7 @@
   import { MALWARE } from "../../lib/malware";
   import { gaps, settingsOf, was } from "../../lib/protections";
   import { headline as alertLine, needsYou, verdictLine, type Alert } from "../../lib/sensor";
+  import { changedSaid, setRules } from "../../lib/signinrule";
   import { plural } from "../../lib/text";
   import { plain } from "../../lib/prose";
   import { ago, clock24, day } from "../../lib/time";
@@ -55,7 +56,7 @@
   // other failure is said where the part would be.
   let security = $state<S["Security"]>();
   let users = $state<S["User"][]>();
-  let policy = $state<S["LoginPolicy"]>();
+  let policy = $state<S["LoginPolicyNow"]>();
   let protection = $state<S["Protection"]>();
   let bans = $state<S["Bans"]>();
   let sensor = $state<S["Sensor"]>();
@@ -169,7 +170,7 @@
       return `${address} gets in again. The detection only counts what it does from now on.`;
     });
   const setPolicy = async (secondFactorRequired: boolean) => {
-    policy = must(await api.PUT("/v0/login-policy", { body: { secondFactorRequired, passwordMinLength: policy?.passwordMinLength ?? 12 } }));
+    policy = await setRules({ secondFactorRequired, passwordMinLength: policy?.passwordMinLength ?? 12 });
     load();
   };
   const requireSecond = () => act("second", async () => (await setPolicy(true), "Done. Whoever signs in with a password alone connects their phone at the next sign-in."));
@@ -198,6 +199,7 @@
     if (!admin) return [];
     const g = open[0];
     const before = g && guards ? was(guards, g) : {};
+    const moved = changedSaid(policy, users);
     const asleep = dormant.find((u) => !admins.includes(u) && users?.some((x) => x.username === u && x.active));
     return [
       !!g && {
@@ -210,7 +212,16 @@
           return { said: "The protection is on.", undo: async () => (protection = applied(await api.PUT("/v0/protection", { body: before }))) };
         },
       },
-      missing.length > 0 && policy?.secondFactorRequired === false && {
+      !!moved && {
+        ...moved,
+        run: async () => {
+          const was = policy!.changed!.was, now = policy!;
+          policy = await setRules(was);
+          load();
+          return { said: moved.said, undo: async () => ((policy = await setRules(now)), load()) };
+        },
+      },
+      !moved && missing.length > 0 && policy?.secondFactorRequired === false && {
         key: `second:${missing.join(",")}`,
         say: `${names(missing.map((n) => first(users, n)))} ${missing.length === 1 ? "signs" : "sign"} in with a password alone.`,
         why: "A stolen password is enough to get in.",

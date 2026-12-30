@@ -42,7 +42,7 @@
     admin: boolean;
     users?: S["User"][];
     security?: S["Security"];
-    policy?: S["LoginPolicy"];
+    policy?: S["LoginPolicyNow"];
     protection?: S["Protection"];
     sensor?: S["Sensor"];
     quarantine?: S["Quarantine"];

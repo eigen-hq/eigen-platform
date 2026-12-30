@@ -2,12 +2,15 @@ package keycloak
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // The login policy lives in the realm: its password policy (length(N)) and
@@ -82,20 +85,87 @@ func (c *Client) factorSteps(ctx context.Context, flow string) ([]map[string]any
 	return out, nil
 }
 
-// LoginPolicy reads the policy back from the realm.
+// LoginPolicy reads the policy back from the realm. A second factor is
+// required only when every way in asks for it: one app's own sign-in that
+// lets people in without is a door beside the others (E-1783).
 func (c *Client) LoginPolicy(ctx context.Context) (LoginPolicy, error) {
 	_, n, err := c.passwordPolicy(ctx)
 	if err != nil {
 		return LoginPolicy{}, err
 	}
-	es, err := c.factorSteps(ctx, "cell-browser")
+	flows, err := c.signInFlows(ctx)
 	if err != nil {
 		return LoginPolicy{}, err
 	}
-	if len(es) == 0 {
-		return LoginPolicy{}, errors.New("keycloak: the flow cell-browser has no second-factor step")
+	steps, err := each(ctx, flows, func(ctx context.Context, flow string) ([]map[string]any, error) {
+		es, err := c.factorSteps(ctx, flow)
+		if notFound(err) {
+			return nil, nil // its app was removed just now
+		}
+		return es, err
+	})
+	if err != nil {
+		return LoginPolicy{}, err
 	}
-	return LoginPolicy{SecondFactorRequired: es[0]["requirement"] == "DISABLED", PasswordMinLength: n}, nil
+	all := slices.Concat(steps...)
+	if len(all) == 0 {
+		return LoginPolicy{}, errors.New("keycloak: no sign-in flow has a second-factor step")
+	}
+	return LoginPolicy{SecondFactorRequired: !slices.ContainsFunc(all, func(e map[string]any) bool { return e["requirement"] != "DISABLED" }), PasswordMinLength: n}, nil
+}
+
+// PolicyChange is when the policy last became what it is, and who did it.
+type PolicyChange struct {
+	At time.Time
+	// By is the account; "" for an admin of another realm, or with Key.
+	By string
+	// Key: it was made with the platform's own key, with nobody's name on it.
+	Key bool
+}
+
+// PolicyChanged looks in the realm's admin events after since for how the
+// policy became now, which was before; nil when they hold no word of it
+// (E-1783). It is the oldest of the changes that still hold: turned off, on
+// and off again, it is off since the last time.
+func (c *Client) PolicyChanged(ctx context.Context, before, now LoginPolicy, since time.Time) (*PolicyChange, error) {
+	events, names, err := c.adminEvents(ctx, since, "", "AUTH_EXECUTION", "REALM")
+	if err != nil {
+		return nil, err
+	}
+	holds := map[string]PolicyChange{} // by what was changed: a flow, or the realm
+	for _, e := range slices.Backward(events) {
+		if e.Error != "" {
+			continue
+		}
+		var to struct {
+			Provider       string `json:"providerId"`
+			Requirement    string `json:"requirement"`
+			PasswordPolicy string `json:"passwordPolicy"`
+		}
+		if json.Unmarshal([]byte(e.Representation), &to) != nil {
+			continue // recorded without its details
+		}
+		what, still := e.ResourcePath, false
+		if m := lengthRule.FindStringSubmatch(to.PasswordPolicy); m != nil && before.PasswordMinLength != now.PasswordMinLength {
+			what, still = "password", m[1] == strconv.Itoa(now.PasswordMinLength)
+		} else if to.Provider == hasFactor && before.SecondFactorRequired != now.SecondFactorRequired {
+			still = (to.Requirement == "DISABLED") == now.SecondFactorRequired
+		} else {
+			continue
+		}
+		if _, ok := holds[what]; !still {
+			delete(holds, what)
+		} else if !ok {
+			holds[what] = PolicyChange{At: time.UnixMilli(e.Time).UTC(), By: names[e.AuthDetails.UserID], Key: e.AuthDetails.ClientID == PlatformClient}
+		}
+	}
+	var first *PolicyChange
+	for _, ch := range holds {
+		if first == nil || ch.At.Before(first.At) {
+			first = &ch
+		}
+	}
+	return first, nil
 }
 
 // SetLoginPolicy changes both.

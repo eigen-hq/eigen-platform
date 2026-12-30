@@ -1,0 +1,21 @@
+two-factor sign-in not required
+  Zwei-Faktor-Anmeldung keine Pflicht
+
+two-factor sign-in required
+  Zwei-Faktor-Anmeldung Pflicht
+
+passwords of {#passwordMinLength} characters, {#passwordMinLength2} before
+  Passwörter mit {passwordMinLength} Zeichen, vorher {passwordMinLength2}
+
+// {who}: a person | an admin of the identity | an agent | somebody with the platform's own key | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
+Two-factor sign-in is not required any more, changed outside the platform by {~who}
+  Die Zwei-Faktor-Anmeldung ist keine Pflicht mehr, außerhalb der Plattform geändert hat das {who|a person=jemand|an agent=ein Agent|{who}}
+
+// {who}: a person | an admin of the identity | an agent | somebody with the platform's own key | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
+Two-factor sign-in is required now, changed outside the platform by {~who}
+  Die Zwei-Faktor-Anmeldung ist jetzt Pflicht, außerhalb der Plattform geändert hat das {who|a person=jemand|an agent=ein Agent|{who}}
+
+// {moved}:  and the bucket | , app healthy | , the database | , with the mailbox | A copy's database archives nowhere. | A limit rule says its limit | A lot is being worked on right now | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | …
+// {who}: a person | an admin of the identity | an agent | somebody with the platform's own key | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
+The sign-in rules were changed outside the platform by {~who}: {~moved}
+  {who|a person=Jemand hat|an agent=Ein Agent hat|{who} hat} außerhalb der Plattform die Regeln zur Anmeldung geändert: {moved}

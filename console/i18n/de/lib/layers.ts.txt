@@ -43,6 +43,9 @@ ${list[0]}, ${list[1]} and ${list[2]}
 ${list.slice(0, 2).join(", ")} and ${list.length - 2} more
   ${list.slice(0, 2).join(", ")} und ${list.length - 2} weitere
 
+turned off outside the platform
+  außerhalb der Plattform ausgeschaltet
+
 missing for ${who}${required ? ", asked at their next sign-in" : ""}
   ${who} ${missing.length === 1 ? "hat" : "haben"} noch keinen${required ? ", eingerichtet wird er bei der nächsten Anmeldung" : ""}
 
@@ -54,6 +57,9 @@ everyone signs in with password and phone
 
 ${people.length - invited - missing.length} of ${people.length - invited}
   ${people.length - invited - missing.length} von ${people.length - invited}
+
+Two-factor sign-in was turned off outside the platform.
+  Die Zwei-Faktor-Anmeldung wurde außerhalb der Plattform ausgeschaltet.
 
 ${who} ${missing.length === 1 ? "signs" : "sign"} in with a password alone.
   ${who} ${missing.length === 1 ? "meldet" : "melden"} sich nur mit dem Passwort an.

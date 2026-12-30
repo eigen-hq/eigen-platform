@@ -1,7 +1,7 @@
 ---
 title: "Regeln für die Anmeldung festlegen"
 summary: "Entscheide, ob alle einen Code vom Handy brauchen und wie lang Passwörter sein müssen, und sieh, wer die Regeln noch nicht erfüllt."
-english: dc39faf7f89a
+english: e92f0c36d509
 ---
 
 Zwei Regeln gelten für jede Anmeldung: ob ein Code vom Handy Pflicht ist (zweiter Faktor) und wie lang ein Passwort sein muss. Wer sie noch nicht erfüllt, bei dem steht es im Organigramm. Was ein zweiter Faktor ist: Anleitung: Wie die Anmeldung funktioniert.
@@ -15,6 +15,15 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Auditoren können die Regeln un
 3. Stelle unter **Passwort**, wo ein Punkt für jedes Zeichen steht, mit Minus und Plus die Länge neuer Passwörter ein, von 8 bis 128 Zeichen. Ab Werk sind es 12. Klicke auf **Speichern**.
 
 Ergebnis: Der Abschnitt bestätigt, was sich geändert hat.
+
+## Die Regeln zurückstellen
+
+Ändern sich die Regeln außerhalb der Plattform, direkt in der Verwaltung des Identitätsdienstes oder durch ein Skript, bekommen die Admins eine Mail: seit wann und durch wen.
+
+1. Öffne Zugriff, `https://console.{{domain}}/access`. Der Link in der Mail führt dorthin.
+2. Klicke auf **Wieder einschalten**, oder auf **Zurückstellen**, wenn es um die Länge der Passwörter geht. **Rückgängig** nimmt das zurück.
+
+War die Änderung gewollt: Klicke auf **Anmeldung**, dann auf **So lassen**.
 
 ## Was die Regeln bewirken
 
@@ -45,4 +54,5 @@ Jedes Gesicht öffnet die Person, und was meistens hilft, steht gleich darunter.
 ## Details
 
 - Ein nie genutztes Konto zählt ab dem Tag, an dem es hinzugefügt wurde. Gesperrte Konten und Konten für Skripte stehen nicht auf der Liste.
-- Skripte lesen die Regeln mit `getLoginPolicy` und setzen sie mit `setLoginPolicy`, das beide Einstellungen braucht.
+- Skripte lesen die Regeln mit `getLoginPolicy` und setzen sie mit `setLoginPolicy`, das beide Einstellungen braucht. `changed` in der Antwort sagt, seit wann sie von dem abweichen, was hier eingestellt wurde, durch wen, und wie sie vorher waren.
+- Die Plattform vergleicht einmal in der Minute. Von selbst stellt sie nichts zurück.

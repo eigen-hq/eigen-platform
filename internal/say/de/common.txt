@@ -1112,6 +1112,9 @@ agent
 agents
   Agenten
 
+an admin of the identity
+  ein Admin der Anmeldung
+
 any
   =
 
@@ -1326,6 +1329,9 @@ settings
 
 since {@~at}
   seit dem {at}
+
+somebody with the platform's own key
+  jemand mit dem Schlüssel der Plattform
 
 start
   =
