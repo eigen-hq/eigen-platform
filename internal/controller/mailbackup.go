@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -15,7 +17,9 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
 const (
@@ -40,10 +44,13 @@ type MailBackup struct {
 	Client      client.Client
 	ResticImage string
 	Now         func() time.Time
+	// Folders lists what the target holds backups of; nil: through the
+	// gateway. Tests set it.
+	Folders func(ctx context.Context, t *backupTarget) ([]string, error)
 }
 
 func (m *MailBackup) Start(ctx context.Context) error {
-	return again(ctx, 10*time.Minute, "mail backup", m.Run)
+	return again(ctx, time.Minute, "mail backup", m.Run)
 }
 
 // Run records the result of the upload that ran and starts the next once
@@ -71,6 +78,12 @@ func (m *MailBackup) Run(ctx context.Context) error {
 	if !st.Tried.IsZero() && st.Done.Before(st.Tried) {
 		return m.follow(ctx, &status, st)
 	}
+	if st.Tried.IsZero() && st.Back == "" {
+		if st.Back, err = m.bringBack(ctx, target); err != nil || st.Back == "" {
+			return err
+		}
+		return m.saveStatus(ctx, &status, st)
+	}
 	if server.Spec.Replicas != nil && *server.Spec.Replicas == 0 {
 		return nil // it holds nothing (E-797), or a restore stopped it
 	}
@@ -82,6 +95,12 @@ func (m *MailBackup) Run(ctx context.Context) error {
 	if !st.Tried.Before(day) && (st.Error == "" || now.Sub(st.Tried) < time.Hour) {
 		return nil
 	}
+	return m.upload(ctx, target, &status, st, now, "")
+}
+
+// upload starts one; with store it is of the stopped server's store, as the
+// copy of that name.
+func (m *MailBackup) upload(ctx context.Context, target *backupTarget, status *corev1.ConfigMap, st cell.MailBackup, now time.Time, store string) error {
 	if err := m.ensureSecret(ctx, target); err != nil {
 		return err
 	}
@@ -92,15 +111,15 @@ func (m *MailBackup) Run(ctx context.Context) error {
 	// Once a week a part of what the target holds is read back, and every
 	// night the one that was damaged, until it is as written again.
 	part := ""
-	if !st.At.IsZero() && (st.Damage != "" || now.Sub(st.Read) >= 7*24*time.Hour) {
+	if store == "" && !st.At.IsZero() && (st.Damage != "" || now.Sub(st.Read) >= 7*24*time.Hour) {
 		part = fmt.Sprintf("%d/%d", st.Part+1, mailParts)
 	}
 	// Noted first: a Job made twice has the same name.
 	st.Tried = now
-	if err := m.saveStatus(ctx, &status, st); err != nil {
+	if err := m.saveStatus(ctx, status, st); err != nil {
 		return err
 	}
-	return client.IgnoreAlreadyExists(m.Client.Create(ctx, mailBackupJob(m.ResticImage, now, days, copies, part, st.Damage != "" || strings.Contains(st.Error, packsMissing))))
+	return client.IgnoreAlreadyExists(m.Client.Create(ctx, mailBackupJob(m.ResticImage, now, days, copies, part, st.Damage != "" || strings.Contains(st.Error, packsMissing), store)))
 }
 
 // follow records the result of the upload that started last, once it
@@ -152,6 +171,88 @@ func (m *MailBackup) follow(ctx context.Context, status *corev1.ConfigMap, st ce
 	return m.saveStatus(ctx, status, st)
 }
 
+// mailBack is the change that brings a lost cell's mailboxes back.
+// A try that failed is made again: storage that is away for a moment must not
+// cost anybody their mail.
+const (
+	mailBack      = "mail-comes-back"
+	mailBackTries = 6
+	mailBackAgain = 5 * time.Minute
+)
+
+// bringBack restores the newest copy a lost cell's mail server left (E-1861)
+// before this one writes its first, which would be the newest then. It tells
+// how that went once it did, for MailBackup.Back; empty until then.
+func (m *MailBackup) bringBack(ctx context.Context, t *backupTarget) (string, error) {
+	now := time.Now()
+	if m.Now != nil {
+		now = m.Now()
+	}
+	name := mailBack
+	for try := 1; ; try++ {
+		if try > 1 {
+			name = mailBack + "-" + strconv.Itoa(try)
+		}
+		var cr cellv1.ChangeRequest
+		err := m.Client.Get(ctx, client.ObjectKey{Name: name}, &cr)
+		if apierrors.IsNotFound(err) {
+			break
+		}
+		switch {
+		case err != nil:
+			return "", err
+		case !finished(cr.Status.Phase):
+			return "", nil
+		case cr.Status.Phase == cellv1.RunSucceeded:
+			return name, nil
+		case try == mailBackTries:
+			// The nights go on then: the old copies stay as long as any do.
+			return cell.MailBackFailed, nil
+		case cr.Status.FinishedAt != nil && now.Sub(cr.Status.FinishedAt.Time) < mailBackAgain:
+			return "", nil
+		}
+	}
+	// The settings are decided right after the accounts: whether there was a
+	// lost cell shows there.
+	var settings corev1.ConfigMap
+	if err := m.Client.Get(ctx, system(cell.SettingsBackup), &settings); client.IgnoreNotFound(err) != nil {
+		return "", err
+	}
+	switch settings.Data[cell.SettingsFrom] {
+	case "":
+		return "", nil
+	case cell.SettingsNone:
+		return cell.MailBackNone, nil
+	}
+	list := m.Folders
+	if list == nil {
+		list = targetFolders
+	}
+	folders, err := list(ctx, t)
+	if err != nil {
+		return "", fmt.Errorf("whether the lost cell had mailboxes: %w", err)
+	}
+	if !slices.Contains(folders, cell.MailBackupKey) {
+		return cell.MailBackNone, nil
+	}
+	if err := m.ensureSecret(ctx, t); err != nil {
+		return "", err
+	}
+	return "", client.IgnoreAlreadyExists(m.Client.Create(ctx, &cellv1.ChangeRequest{
+		ObjectMeta: metav1.ObjectMeta{Name: name},
+		Spec: cellv1.ChangeRequestSpec{App: cell.MailBackupKey, Action: actionRestore, Risk: "low", Backup: cell.NewestMailCopy,
+			Reason:    "bring the mailboxes of the lost cell back",
+			Requester: cellv1.Requester{Kind: "Operator", Name: "mail"}},
+	}))
+}
+
+// targetFolders are what the cell's part of the target holds backups of.
+func targetFolders(ctx context.Context, t *backupTarget) ([]string, error) {
+	st := &s3.Client{URL: gatewayURL, Region: gatewayRegion, KeyID: cell.FoundBackupsKeyID, Secret: t.appSecret(cell.FoundBackupsKeyID),
+		HTTP: &http.Client{Timeout: time.Minute}}
+	return st.Buckets(ctx)
+}
+
 func (m *MailBackup) saveStatus(ctx context.Context, cm *corev1.ConfigMap, st cell.MailBackup) error {
 	data := st.Data()
 	if cm.ResourceVersion == "" {
@@ -183,7 +284,22 @@ func mailBackupJobName(run time.Time) string {
 // itself calls so, twice, not a target that went away meanwhile. A run after
 // a failed forget adds no second snapshot of the copy. One after damage
 // mends it first (E-1064).
+//
+// With STORE it is the last copy before a move (E-1862), of that name: the
+// server has stopped, so its store is taken as it lies. The files RocksDB never
+// changes again are linked, the others copied; STORE marks it for the restore.
 const mailBackupScript = `set -eu
+if [ -n "${STORE:-}" ]; then
+  to=/data/backup/$STORE
+  mkdir -p /data/backup
+  rm -rf "$to" "$to.part"
+  mkdir "$to.part"
+  for f in /data/db/*; do
+    case $f in *.sst | *.blob) ln "$f" "$to.part/" ;; *) cp -a "$f" "$to.part/" ;; esac
+  done
+  touch "$to.part/` + mailStoreMark + `"
+  mv "$to.part" "$to"
+fi
 [ -d /data/backup ] || exit 0
 cd /data/backup
 newest=$(ls -d backup-* 2>/dev/null | sort | tail -n 1)
@@ -206,12 +322,16 @@ elif grep -q 'repository contains errors' /tmp/check.err; then
   printf 'read back: %s\n' "$(head -c 500 /tmp/check.err)" >> /dev/termination-log
 fi`
 
+// mailStoreMark names the file that tells a store taken as it lay from a copy
+// the server wrote.
+const mailStoreMark = "taken-as-it-lay"
+
 // mailParts is in how many parts the copies are read back, one a week: all
 // of them take five months, each a night's traffic of a twentieth.
 const mailParts = 20
 
 // mailBackupJob runs the upload next to the mail server, on its volume.
-func mailBackupJob(image string, run time.Time, days, copies int, part string, damaged bool) *batchv1.Job {
+func mailBackupJob(image string, run time.Time, days, copies int, part string, damaged bool, store string) *batchv1.Job {
 	mend := ""
 	if damaged {
 		mend = "1"
@@ -220,7 +340,7 @@ func mailBackupJob(image string, run time.Time, days, copies int, part string, d
 		return corev1.EnvVar{Name: key, ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
 			LocalObjectReference: corev1.LocalObjectReference{Name: mailBackupSecret}, Key: key}}}
 	}
-	return &batchv1.Job{
+	job := &batchv1.Job{
 		ObjectMeta: metav1.ObjectMeta{Name: mailBackupJobName(run), Namespace: cell.SystemNamespace,
 			Labels: map[string]string{"app.kubernetes.io/name": "mail-backup"}},
 		Spec: batchv1.JobSpec{
@@ -251,6 +371,7 @@ func mailBackupJob(image string, run time.Time, days, copies int, part string, d
 							{Name: "KEEP_DAYS", Value: strconv.Itoa(days)},
 							{Name: "KEEP_COPIES", Value: strconv.Itoa(copies)},
 							{Name: "PART", Value: part},
+							{Name: "STORE", Value: store},
 							{Name: "MEND", Value: mend},
 							{Name: "READ", Value: "--read-data-subset=" + part},
 							secret("RESTIC_PASSWORD"), secret("AWS_ACCESS_KEY_ID"), secret("AWS_SECRET_ACCESS_KEY"), secret("AWS_DEFAULT_REGION"),
@@ -268,6 +389,11 @@ func mailBackupJob(image string, run time.Time, days, copies int, part string, d
 			},
 		},
 	}
+	if store != "" {
+		// Nothing runs that it could be beside.
+		job.Spec.Template.Spec.Affinity, job.Spec.Template.Spec.NodeSelector = nil, map[string]string{"node-role.kubernetes.io/control-plane": "true"}
+	}
+	return job
 }
 
 // lastAt is the last time at or before now that loc's wall clock read at

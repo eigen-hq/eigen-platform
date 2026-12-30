@@ -430,7 +430,7 @@ func TestListSessions(t *testing.T) {
 		}
 	}
 	code, body := h.do("GET", "/v0/users/alice/sessions", "admin", nil)
-	want := `[map[address:203.0.113.7 apps:[wiki] console:true lastSeen:2026-12-20T09:00:00Z start:false started:2026-12-20T08:00:00Z stays:true] map[address:198.51.100.7 apps:[] console:false lastSeen:2026-12-19T09:00:00Z start:true started:2026-12-19T08:00:00Z stays:false]]`
+	want := `[map[address:203.0.113.7 apps:[wiki] console:true lastSeen:2026-12-20T09:00:00Z start:false started:2026-12-20T08:00:00Z stays:true terminal:false] map[address:198.51.100.7 apps:[] console:false lastSeen:2026-12-19T09:00:00Z start:true started:2026-12-19T08:00:00Z stays:false terminal:false]]`
 	if code != 200 || fmt.Sprint(body) != want {
 		t.Errorf("sessions: %d %v, want %s", code, body, want)
 	}

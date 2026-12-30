@@ -226,6 +226,16 @@ The cell looks after its apps by itself. When Anna wants to do something herself
 - She takes it out and keeps its data. Taken in again, everything is there.
 - Jonas reads under Changes what she did.
 
+### B18 Jonas works in his terminal
+
+Jonas likes to type. He gets the command `eigen` from the cell itself and looks after it without opening the console.
+
+- One line installs it, for him alone.
+- His browser asks for his password and his phone, and the terminal says who he is.
+- He starts an app anew, and it is done when the app runs again.
+- His script gets JSON, also when something is wrong.
+- The console shows the terminal among his sign-ins. Once he signs out, it is gone, and the next command says to sign in.
+
 ## C. Months later
 
 ### C1 Tom leaves
@@ -306,6 +316,16 @@ Anna works late, and the platform brings itself the newest release.
 
 - The console and everyone's start page answer the whole time.
 - What she changes just then goes through by itself, and a line says why it takes a moment.
+
+### C13 The company gets a new server
+
+The old server is too small. Anna rents a bigger one.
+
+- One page has every further step, and she saves it before the old server stops. (real cell)
+- One command brings everything over: people with their passwords and phones, mailboxes, settings, apps with their data and the ones built here. (real cell)
+- Mail that comes meanwhile arrives on the new server. (real cell)
+- She can call it off, and the old server is there until she deletes it. (real cell)
+- She reads when everything has arrived and what came differently. (real cell)
 
 ## D. Never
 

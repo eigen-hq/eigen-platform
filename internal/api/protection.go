@@ -851,7 +851,7 @@ func (s *Server) keepEdge(ctx context.Context, p cell.Protection, g *guard) erro
 		if err := s.Kube.List(ctx, &apps); err != nil {
 			return err
 		}
-		clients := []string{keycloak.ConsoleClient, keycloak.StartClient}
+		clients := slices.Clone(keycloak.PlatformClients)
 		for _, a := range apps.Items {
 			if !a.Hidden() {
 				clients = append(clients, a.Name)

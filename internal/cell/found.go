@@ -91,6 +91,10 @@ const (
 	// SettingsMissing are the ones that could not come back, kind/name,
 	// space separated.
 	SettingsMissing = "missing"
+	// SettingsSends is SettingsOwnMail when the lost cell sent its mail
+	// itself: the API has this one do the same once it can (E-1861).
+	SettingsSends   = "sends"
+	SettingsOwnMail = "own"
 	// SettingsSaved is when the newest file was written (RFC 3339).
 	SettingsSaved = "saved"
 )

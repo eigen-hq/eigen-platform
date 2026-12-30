@@ -20,6 +20,9 @@ var OpenAPI []byte
 // each reader wants something else of it.
 var asJSON = sync.OnceValues(func() ([]byte, error) { return yaml.YAMLToJSON(OpenAPI) })
 
+// JSON is the contract as JSON, for programs that read it from the cell.
+func JSON() ([]byte, error) { return asJSON() }
+
 // Contract reads into out what it has fields for: a map holds all of it.
 func Contract(out any) error {
 	doc, err := asJSON()

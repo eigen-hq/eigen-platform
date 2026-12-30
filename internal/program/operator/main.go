@@ -215,6 +215,10 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		Run: in.run, Logs: in.logs}
 	// A service that nobody uses sleeps.
 	idle := &controller.IdleReconciler{Client: kube, Reader: live}
+	settings, uploads := &controller.SettingsBackup{Client: kube, Reader: live}, &controller.MailBackup{Client: kube, ResticImage: s.restic}
+	programs := &controller.ProgramsKeeper{Client: kube, Reader: live, Registry: s.builder.Registry, ResticImage: s.restic, SourceImage: s.builder.Source}
+	// The whole cell to a new server (E-1862).
+	moves := &controller.MoveOut{Client: kube, Reader: live, Settings: settings, Uploads: uploads}
 	// Apps' own mail logins on the cell's mail server (E-341); a cell
 	// without one has no admin password for it.
 	if pw := os.Getenv("MAIL_ADMIN_PASSWORD"); pw != "" {
@@ -267,7 +271,7 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		// The platform database, its backups and its standby (E-537).
 		&controller.PlatformDB{Client: kube, Reader: live},
 		// What people set in the cell, and a lost cell's back (E-872).
-		&controller.SettingsBackup{Client: kube, Reader: live},
+		settings,
 		// A lost cell's backups (E-522).
 		&controller.BackupFinder{Client: kube, Reader: live, ResticImage: s.restic, Logs: in.logs},
 		// The nightly malware check, which cuts an app off on a find (E-463).
@@ -285,7 +289,10 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		&controller.RoomKeeper{Client: kube, Reader: live, Metrics: metrics},
 		&controller.ImageKeeper{Client: kube, Reader: live, Registry: &oci.Registry{User: oci.Keeper, Password: os.Getenv("REGISTRY_KEEPER_PASSWORD")}},
 		&controller.MailHealth{Client: kube},
-		&controller.MailBackup{Client: kube, ResticImage: s.restic},
+		uploads,
+		// The programs the cell built itself, and a lost cell's back (E-1863).
+		programs,
+		moves,
 		&controller.NamesBackup{Client: kube, ResticImage: s.restic, KnotImage: s.knot},
 		&controller.DNSRecords{Client: kube},
 		&controller.ServedHosts{Client: kube, Reader: live},

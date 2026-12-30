@@ -997,7 +997,7 @@ var evidencePlain = map[string]string{
 	"outage": "was down", "attack": "sign of an attack", "warning": "was at risk",
 }
 
-var evidencePage = paper("evidence", func(lang string) template.FuncMap {
+var evidencePage = paper("evidence", "evidence", func(lang string) template.FuncMap {
 	return template.FuncMap{
 		"who":   func(account string) string { return say.In(lang, cell.Who(account)) },
 		"plain": func(word string) string { return say.In(lang, cmp.Or(evidencePlain[word], word)) },

@@ -178,7 +178,7 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 4. Every change runs the same way: snapshot, change, health check, rollback on failure, entry in the change log.
 5. One cell per customer. No multi-tenant code inside a cluster.
 6. Compose building blocks instead of building new ones. Own code only for the operator, API, agents and console.
-7. Name-neutral. No product name in identifiers, API groups, namespaces, image paths or CLI names; the technical prefix is `cell`.
+7. Name-neutral. No product name in identifiers, API groups, namespaces, image paths or CLI names; the technical prefix is `cell`. The one exception is what people type every day: `eigen` (E-1890), said only in `internal/cli/name`.
 8. No secrets in the repo. Credentials are created in the cell and live there as Secrets.
 9. Standards, not providers (E-434). Our code reaches every outside service and building block through an open standard (ACME, OIDC, OAuth, MCP, A2A, S3, SMTP, the model API, Kubernetes) and works with every provider that follows it, so no cell and no customer is tied to a provider. Where it makes sense, the cell also runs the building block itself as an option (mail, databases, S3 storage, the model), so a company needs no outside provider at all. Provider names appear only as display data (logos, names, setup steps). One provider's own API is used only where no standard exists, as one adapter in one place, recorded as an E-xx with its trade-off. Replacing a building block changes its settings or that adapter, never its callers.
 10. Run only what is used. A service the cell does not need is switched off, also one a package pulls in (rpcbind with nfs-common, E-256): every listener costs memory and is one more thing reachable from outside.
@@ -225,7 +225,8 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 | API group of our own resources | `cell.internal` (placeholder, defined in one place) |
 | System namespace | `cell-system` |
 | Namespace per app | `app-<name>` |
-| CLI | `cellctl` |
+| CLI on the server | `cellctl` |
+| CLI for people and programs | `eigen` (`internal/cli`); a new API operation people use every day gets a command, with `--json` |
 
 ## Do not
 

@@ -43,7 +43,7 @@ This did not start, because the step before it did not work. Nothing changed.
 restarting the app
   die App startet neu
 
-// {backup}: none
+// {backup}: newest | none
 restoring a file from backup {~backup}
   eine Datei aus Backup {backup} wird wiederhergestellt
 

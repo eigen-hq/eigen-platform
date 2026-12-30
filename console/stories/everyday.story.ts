@@ -1,6 +1,9 @@
 // Every day. Each story leaves the cell as it found it, or works with an app
 // of its own.
-import { readFileSync, writeFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { connectAssistant, type Assistant } from "./assistant.ts";
 import { anna, api, app, ask, ben, carla, comeIn, confirms, expect, fallsOver, forget, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelHeard, modelSaw, modelSays, modelSaysSlowly, newcomer, phaseOf, remember, removeApp, setPassword, shutOut, signIn, start, withdraw, within, type Person } from "./people.ts";
@@ -715,5 +718,63 @@ story("B17", async ({ must, as, undo }) => {
     await his.goto("/changes");
     for (const what of ["Install Documenso", "Remove Documenso, keep its data", "Start Documenso", "Pause Documenso"])
       await expect(his.getByRole("group", { name: what }).first()).toContainText(anna.name);
+  });
+});
+
+story("B18", async ({ must, as, browser, undo }) => {
+  const page = await as(jonas), home = mkdtempSync(join(tmpdir(), "jonas-")), bin = join(home, ".local/bin"), opened = join(home, "opened");
+  // His computer: a home of its own, and what opens a page there says which.
+  mkdirSync(join(home, "system"));
+  writeFileSync(join(home, "system/xdg-open"), `#!/bin/sh\nprintf %s "$1" >"${opened}"\n`, { mode: 0o755 });
+  const ca = new URL("../../bin/world/ca.crt", import.meta.url).pathname;
+  const env = {
+    HOME: home, PATH: `${bin}:${home}/system:${process.env.PATH}`, LANG: "en_GB.UTF-8", TERM: "xterm", DISPLAY: ":0",
+    https_proxy: process.env.WORLD_OUTSIDE!, SSL_CERT_FILE: ca, CURL_CA_BUNDLE: ca,
+  };
+  const types = (line: string) =>
+    new Promise<{ code: number; out: string; said: string }>((done) => {
+      execFile("sh", ["-c", line], { env, timeout: 110_000 }, (e, out, said) => done({ code: e ? Number(e.code ?? 1) : 0, out, said }));
+    });
+  const domain = process.env.WORLD_DOMAIN!;
+  await must("One line installs it, for him alone.", async () => {
+    const { said } = await types(`curl -fsSL https://api.${domain}/v0/cli/install.sh | sh`);
+    expect(existsSync(join(bin, "eigen")), said).toBe(true);
+    expect((await types("eigen --version")).out).toMatch(/^eigen [0-9a-f]{12}\n$/);
+  });
+  undo(() => types("eigen logout"));
+  await must("His browser asks for his password and his phone, and the terminal says who he is.", async () => {
+    // A terminal somebody sits at.
+    const signsIn = types(`script -qec "eigen login ${domain}" /dev/null`);
+    await expect.poll(() => existsSync(opened) && readFileSync(opened, "utf8"), { timeout: 30_000 }).toMatch(/^https:/);
+    // The sign-in leads back to this computer, which is not in the world.
+    const beside = await (await browser.newContext({ locale: jonas.language, proxy: { server: process.env.WORLD_OUTSIDE!, bypass: "127.0.0.1" } })).newPage();
+    await beside.goto(readFileSync(opened, "utf8"));
+    await signIn(beside, jonas);
+    await beside.waitForURL(/^http:\/\/127\.0\.0\.1/);
+    const { code, out } = await signsIn;
+    expect(code, out).toBe(0);
+    expect(out).toContain("as jonas");
+    expect(JSON.parse((await types("eigen whoami --json")).out)).toMatchObject({ username: "jonas" });
+  });
+  await must("He starts an app anew, and it is done when the app runs again.", async () => {
+    const { code, said } = await types("eigen apps restart office");
+    expect(code, said).toBe(0);
+    await expect.poll(() => phaseOf(page, "office")).toBe("Ready");
+  });
+  await must("His script gets JSON, also when something is wrong.", async () => {
+    const apps = JSON.parse((await types("eigen apps list --json")).out) as { name: string }[];
+    expect(apps.map((a) => a.name)).toContain("office");
+    const { code, out } = await types("eigen apps view nothing-here --json");
+    expect(code).toBe(1);
+    expect(JSON.parse(out)).toHaveProperty("error");
+  });
+  await must("The console shows the terminal among his sign-ins. Once he signs out, it is gone, and the next command says to sign in.", async () => {
+    const terminals = async () => (await ask<{ terminal?: boolean }[]>(page, "GET", "/v0/me/sessions")).filter((s) => s.terminal).length;
+    await page.goto("/me");
+    await page.getByRole("button", { name: "Where you are signed in" }).click();
+    await expect(page.getByText("Terminal").first()).toBeVisible();
+    expect((await types("eigen logout")).code).toBe(0);
+    expect(await terminals()).toBe(0);
+    expect((await types("eigen status")).code).toBe(3);
   });
 });

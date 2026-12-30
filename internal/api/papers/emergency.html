@@ -34,6 +34,11 @@
   dl { margin: 0 0 0.75rem; display: grid; grid-template-columns: minmax(7.5rem, auto) 1fr; gap: 0.375rem 1.25rem; font-size: 0.9375rem; }
   dt { color: var(--mute); }
   dd { margin: 0; overflow-wrap: anywhere; }
+  .table { overflow-x: auto; margin: 0.75rem 0; border: 1px solid var(--line); border-radius: 0.75rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+  th, td { padding: 0.5rem 1rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  th { font-weight: 400; color: var(--mute); }
+  tbody tr { border-top: 1px solid var(--line); }
   footer { border-top: 1px solid var(--line); padding-top: 1rem; color: var(--mute); font-size: 0.875rem; }
   @media (max-width: 30em) { main { padding-top: 2rem; } h1 { font-size: 1.75rem; } li { padding-left: 2.75rem; } .copy { flex-direction: column; } .copy code { width: 100%; } dl { grid-template-columns: 1fr; gap: 0; } dd { margin-bottom: 0.625rem; } }
   @media print { .copy code { max-height: none; } button { display: none; } }

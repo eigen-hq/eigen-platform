@@ -1207,7 +1207,7 @@ func (s *Server) exportLeft(ctx context.Context) ([]cellv1.ExportLeft, error) {
 		case a.Spec.CopyOf != nil || !a.DeletionTimestamp.IsZero():
 		case a.Spec.Owner != "":
 			personal = append(personal, a.Name+" ("+a.Spec.Owner+")")
-		case a.Spec.Source.Image != nil && strings.HasPrefix(a.Spec.Source.Image.Repository, cell.AppRegistry+"/"):
+		case builtHere(&a):
 			built = append(built, a.Name)
 		}
 		if cell.Exported(&a) {
@@ -1216,7 +1216,7 @@ func (s *Server) exportLeft(ctx context.Context) ([]cellv1.ExportLeft, error) {
 	}
 	if len(built) > 0 {
 		left = append(left, cellv1.ExportLeft{What: "The programs of " + strings.Join(built, ", "), Why: "they were built in this cell; their data and settings are in the export",
-			Todo: "On the new cell, deploy each again from its source under the same name before you bring the export in"})
+			Todo: "On the new cell, deploy each again from its source under the same name. Its data stays in the export"})
 	}
 	if len(personal) > 0 {
 		left = append(left, cellv1.ExportLeft{What: "Personal apps: " + strings.Join(personal, ", "), Why: "each belongs to its person, who tries it alone",

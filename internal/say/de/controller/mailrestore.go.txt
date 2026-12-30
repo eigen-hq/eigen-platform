@@ -1,7 +1,10 @@
+the newest copy of the mail
+  die neueste Kopie der Mail
+
 This does not work with the mail server. Only restoring it from a backup does.
   Das geht mit dem Mailserver nicht. Er lässt sich nur aus einem Backup wiederherstellen.
 
-// {copyName}: none
+// {copyName}: newest | none
 {~copyName} is no copy of the mail server
   {copyName} ist kein Backup des Mailservers
 
@@ -26,14 +29,14 @@ The mail did not come back from this copy. The mail server runs as before.
 The mail server did not start with the backup within {@mailHealthWait}. It runs again with the mail it had before.
   Der Mailserver ist mit dem Backup nicht innerhalb von {mailHealthWait} gestartet. Er läuft wieder mit den Mails von vorher.
 
-// {copyName}: none
-starting the mail server on {~copyName}
-  der Mailserver startet mit der Kopie {copyName}
+// {called}: newest | none | the newest copy of the mail
+starting the mail server on {~called}
+  der Mailserver startet mit der Kopie {called}
 
-// {copyName}: none
-the mail server runs on {~copyName}; it opens to mail apps once the platform revoked again the mail passwords of people who are not active
-  der Mailserver läuft mit {copyName}. Mailprogramme kommen wieder hinein, sobald die Plattform die Mail-Passwörter aller ohne aktives Konto erneut gesperrt hat
+// {called}: newest | none | the newest copy of the mail
+the mail server runs on {~called}; it opens to mail apps once the platform revoked again the mail passwords of people who are not active
+  der Mailserver läuft mit {called}. Mailprogramme kommen wieder hinein, sobald die Plattform die Mail-Passwörter aller ohne aktives Konto erneut gesperrt hat
 
-// {copyName}: none
-waiting for the mail server to become ready on {~copyName}
-  wartet, bis der Mailserver mit {copyName} läuft
+// {called}: newest | none | the newest copy of the mail
+waiting for the mail server to become ready on {~called}
+  wartet, bis der Mailserver mit {called} läuft

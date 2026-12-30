@@ -1,0 +1,17 @@
+Start it again in the terminal.
+  Starte sie im Terminal noch einmal.
+
+The sign-in did not go through
+  Die Anmeldung hat nicht geklappt
+
+Copy this code into your terminal
+  Kopiere diesen Code in dein Terminal
+
+Did you not start this yourself? Then close this page and give the code to nobody: it lets them act as you.
+  Nicht selbst gestartet? Dann schließe diese Seite und gib den Code niemandem: Wer ihn hat, kann in deinem Namen handeln.
+
+There is no command for this kind of computer
+  Für diese Art Computer gibt es keinen Befehl
+
+It runs on a Mac and on Linux, with Intel, AMD and ARM.
+  Er läuft auf dem Mac und unter Linux, mit Intel, AMD und ARM.

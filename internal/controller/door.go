@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	discoveryv1 "k8s.io/api/discovery/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -55,6 +56,16 @@ func (r *DoorReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return ok && ok2 && (before.Status.URL != after.Status.URL || before.Status.ObservedGeneration != after.Status.ObservedGeneration ||
 			before.Spec.Paused != after.Spec.Paused)
 	}}
+	// The cell moves to a new server: the page stands in front of every app.
+	moves := predicate.Funcs{
+		CreateFunc: func(e event.CreateEvent) bool { return isMoveOut(e.Object) },
+		DeleteFunc: func(e event.DeleteEvent) bool { return isMoveOut(e.Object) },
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			before, ok := e.ObjectOld.(*corev1.ConfigMap)
+			after, ok2 := e.ObjectNew.(*corev1.ConfigMap)
+			return ok && ok2 && isMoveOut(after) && before.Data[cell.MoveQuiet] != after.Data[cell.MoveQuiet]
+		},
+	}
 	return ctrl.NewControllerManagedBy(mgr).Named("door").
 		For(&cellv1.App{}, builder.WithPredicates(addressed)).
 		Watches(&discoveryv1.EndpointSlice{}, handler.EnqueueRequestsFromMapFunc(func(_ context.Context, o client.Object) []reconcile.Request {
@@ -67,7 +78,24 @@ func (r *DoorReconciler) SetupWithManager(mgr ctrl.Manager) error {
 			}
 			return []reconcile.Request{{NamespacedName: client.ObjectKey{Name: app}}}
 		}), builder.WithPredicates(turned)).
+		Watches(&corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(r.all), builder.WithPredicates(moves)).
 		Complete(r)
+}
+
+func isMoveOut(o client.Object) bool {
+	return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.MoveOut
+}
+
+// all are the doors of every app.
+func (r *DoorReconciler) all(ctx context.Context, _ client.Object) (out []reconcile.Request) {
+	var apps cellv1.AppList
+	if err := r.List(ctx, &apps); err != nil {
+		ctrl.LoggerFrom(ctx).Error(err, "the apps whose doors the move shuts or opens")
+	}
+	for i := range apps.Items {
+		out = append(out, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(&apps.Items[i])})
+	}
+	return out
 }
 
 func (r *DoorReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {

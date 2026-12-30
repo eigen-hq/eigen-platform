@@ -36,7 +36,7 @@ func TestMoveOutPlan(t *testing.T) {
 	}
 
 	// A company with its own domain moves to a new server.
-	p := outPlan(outFacts{domain: "acme.example", mail: "acme.example", paused: began.Time, export: export, apps: 5, people: 3,
+	p := outPlan(outFacts{byHand: true, domain: "acme.example", mail: "acme.example", paused: began.Time, export: export, apps: 5, people: 3,
 		machines: []string{"office-box", "server-1"}, installer: "https://get.example", now: now})
 	if want := []string{"export:done", "server:next", "address:later", "install:later", "bring:later", "end:later"}; !slices.Equal(ids(p), want) {
 		t.Errorf("steps %v, want %v", ids(p), want)
@@ -61,7 +61,7 @@ func TestMoveOutPlan(t *testing.T) {
 		t.Errorf("paused %v, export %q: the plan says that mail waits, and the way back", p.MailPaused, step(p, "export").Says)
 	}
 	// An export from before the pause lacks the mail that came since.
-	p = outPlan(outFacts{domain: "acme.example", mail: "acme.example", export: export, installer: "https://get.example", now: now})
+	p = outPlan(outFacts{byHand: true, domain: "acme.example", mail: "acme.example", export: export, installer: "https://get.example", now: now})
 	if p.Steps[0].State != "next" || p.MailPaused != nil {
 		t.Errorf("export %+v: without the pause it is no final one", p.Steps[0])
 	}
@@ -83,7 +83,7 @@ func TestMoveOutPlan(t *testing.T) {
 		!strings.Contains(p.Risks[0], "lost with your plan at Example Hosting") {
 		t.Errorf("steps %v, want %v, risks %q", ids(p), want, p.Risks)
 	}
-	p = outPlan(outFacts{domain: "acme-x1y2z3.cells.example", named: true, export: export, now: now})
+	p = outPlan(outFacts{byHand: true, domain: "acme-x1y2z3.cells.example", named: true, export: export, now: now})
 	if a := step(p, "address"); !strings.Contains(a.Says, "this one leaves it alone") || slices.ContainsFunc(p.Risks, func(r string) bool { return strings.Contains(r, "points its name back") }) {
 		t.Errorf("address %q, risks %q: the name does not come back", a.Says, p.Risks)
 	}

@@ -5,15 +5,15 @@
   import type { Snippet } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
 
-  let { n, title, note = "", state, always = false, children }: { n: number; title: string; note?: string; state: "done" | "now" | "later"; /** Show what a later step holds too, such as a plan's commands. */ always?: boolean; children?: Snippet } = $props();
+  let { n, title, note = "", state, always = false, onopen, children }: { n: number; title: string; note?: string; state: "done" | "now" | "later"; /** Show what a later step holds too, such as a plan's commands. */ always?: boolean; /** Only its title, which opens it. */ onopen?: () => void; children?: Snippet } = $props();
 </script>
 
 <li class="step {state}" aria-current={state === "now" ? "step" : undefined}>
   <span class="sn" aria-hidden="true">{#if state === "done"}<Icon name="check" size={14} />{:else}{n}{/if}</span>
   <div class="sb">
-    <b>{title}</b>
-    {#if note}<small>{note}</small>{/if}
-    {#if children && (state !== "later" || always)}<div class="sc">{@render children()}</div>{/if}
+    {#if onopen}<b><button type="button" onclick={onopen}>{title}</button></b>{:else}<b>{title}</b>{/if}
+    {#if note && !onopen}<small>{note}</small>{/if}
+    {#if children && !onopen && (state !== "later" || always)}<div class="sc">{@render children()}</div>{/if}
   </div>
 </li>
 
@@ -74,6 +74,19 @@
     font-weight: 600;
     letter-spacing: var(--tr-s);
     line-height: 1.35;
+  }
+  .sb button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .sb button:hover {
+    color: var(--ink);
   }
   .later .sb > b {
     color: var(--mute);
