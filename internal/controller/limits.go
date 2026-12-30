@@ -56,9 +56,8 @@ const (
 // nothing tells idle from busy: it does not watch.
 const watchdogScript = `printf %s "$1" > /tmp/step
 shift
-child=
 trap 'if [ -e /tmp/stalled ]; then cat /tmp/stalled >> /dev/termination-log; exit 124; fi' EXIT
-trap '[ -z "$child" ] || { kill -TERM "$child" 2>/dev/null; wait "$child"; }; exit 143' TERM
+trap '[ -z "${!:-}" ] || { kill -TERM "$!" 2>/dev/null; wait "$!"; }; exit 143' TERM
 net() {
   n=0
   { read -r _; read -r _; while IFS=': ' read -r _ rx _ _ _ _ _ _ _ tx _; do n=$((n + rx + tx)); done; } < /proc/net/dev
@@ -82,8 +81,7 @@ if [ -r /sys/fs/cgroup/cpu.stat ]; then (
   done
 ) & fi
 "$@" &
-child=$!
-wait "$child"`
+wait "$!"`
 
 // copySteps say what each container of a copy does, for a backup or an
 // export (false) and a restore (true), in the words of a failure. A
