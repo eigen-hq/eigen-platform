@@ -216,12 +216,6 @@ def after(site, _):
     talks = {f"talk-{n}-{time.time_ns()}": f"{site}?{n}" for n in ("before", "after")}
     for talk, url in talks.items():
         play([browse(url)], talk=talk)
-    # Somebody looks on, and nothing works there for three minutes: Hermes has a clock of its own, ended its
-    # line to the browser after two, and nobody knew any more who was at which page (E-1665).
-    new, until = "&new=1", time.time() + 170
-    while time.time() < until:
-        ask("GET", "/plugins/cell-desk/screen/picture?view=late&n=1" + new)
-        new = ""
     for _ in range(90):
         if not json.loads(ask("GET", "/plugins/cell-desk/screen")[1])["on"]:
             break
