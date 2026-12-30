@@ -56,7 +56,8 @@ export function fewerDigits(d: string): string {
       if (name === "m") s = "m";
       for (const n of o) {
         const t = String(n).replace(/^(-?)0\./, "$1.");
-        s += (s === name || t.startsWith("-") ? "" : " ") + t;
+        // A second point begins the next number by itself.
+        s += (s === name || t.startsWith("-") || (t.startsWith(".") && /\.\d+$/.test(s || out)) ? "" : " ") + t;
       }
       out += s;
       last = name;
