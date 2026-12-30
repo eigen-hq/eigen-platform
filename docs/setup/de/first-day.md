@@ -11,6 +11,8 @@ summary: "Dein Konto, deine Apps, Backups und Mail. Danach läuft es von selbst.
 
 ## Deine Apps
 
+Du kommst von einem anderen Server mit Eigen? Klicke auf **Wir haben schon eine Plattform** und [hol alles herein](../../guide/de/move-or-leave.md).
+
 Sag in einem Satz, was deine Firma macht, zum Beispiel: „Wir sind eine Tischlerei mit 12 Leuten, schreiben Angebote und brauchen einen Ort für Dateien.“ Du bekommst eine Liste passender Apps. Lass weg, was du nicht willst, und sag Ja. Sie werden installiert, während du weitermachst.
 
 Danach geht es um drei Zugänge, die nur du hast. Jeden kannst du überspringen und später nachholen.
