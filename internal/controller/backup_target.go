@@ -550,8 +550,8 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 		return last, 5 * time.Second, err
 	}
 	c := &cell.BackupCheck{State: cell.CheckPassed, Target: t.Where, At: now, By: "the cell"}
-	since, held := strings.CutPrefix(strings.TrimSpace(out), folderHeld)
-	held = held && err == nil
+	says := strings.Fields(out)
+	held := err == nil && len(says) > 1 && says[0] == folderHeld
 	if err == nil {
 		if err := r.fence(ctx, target, held); err != nil {
 			return last, 0, err
@@ -560,7 +560,7 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 	if err != nil {
 		c.State, c.Message = cell.CheckFailed, checkMessage(job, out, confSecrets(string(target.Data["rclone.conf"]))...)
 	} else if held {
-		c.State, c.Message = cell.CheckFailed, heldBy(strings.TrimSpace(since))
+		c.State, c.Message = cell.CheckFailed, heldBy(says[1])
 	} else {
 		c.Deletes = r.rule(ctx, string(target.Data["rclone.conf"]), string(target.Data["root"]))
 	}
@@ -569,19 +569,19 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 
 // heldBy says that another cell writes to the folder since then (E-1785).
 func heldBy(since string) string {
-	when := ""
+	when := since
 	if at, err := time.Parse(time.RFC3339, since); err == nil {
 		when = at.UTC().Format(cell.Stamp)
 	}
 	return fmt.Sprintf("Another cell goes on with these backups (since %s). This one only reads them now, so the two never mix. "+
-		"End this cell if nobody needs it any more. To go on here instead, switch the other one off, stop this one with its data kept, and install it again.", cmp.Or(when, "an unknown time"))
+		"End this cell if nobody needs it any more. To go on here instead, switch the other one off, stop this one with its data kept, and install it again.", when)
 }
 
 // fence restarts the gateway when the folder changed hands: until then it
 // writes, or only reads, as it found the folder when it opened it.
 func (r *BackupTargetReconciler) fence(ctx context.Context, target *corev1.Secret, held bool) error {
 	free := gatewayFiles(target.Data)
-	other := free + "\n" + folderHeld
+	other := free + "\n#" // any other text will do: it starts anew once
 	if held {
 		_, err := r.restartGateway(ctx, other)
 		return err
