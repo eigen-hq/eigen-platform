@@ -10,7 +10,6 @@
   import { dutySays, type Duty as OnDuty } from "../../lib/duty";
   import { setBudget } from "../../lib/setbudget";
   import { CURRENCY, cover, month, step } from "../../lib/spend";
-  import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -43,7 +42,6 @@
   import { OWN } from "./JobIcon.svelte";
   import type { Job } from "./JobIcon.svelte";
   import Keys from "./Keys.svelte";
-  import Lend from "./Lend.svelte";
   import Money from "./Money.svelte";
   import OutsideAgents from "./OutsideAgents.svelte";
   import OutsideTools from "./OutsideTools.svelte";

@@ -38,10 +38,8 @@
   import Waiting from "../../ds/page/Waiting.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
-  import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import OwnApps from "./list/Own.svelte";
-  import Owners from "./list/Owners.svelte";
   import Table from "./list/Table.svelte";
   import UseCard from "./list/Use.svelte";
   import Wall from "./list/Wall.svelte";

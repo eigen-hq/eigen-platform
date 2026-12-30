@@ -7,15 +7,14 @@
   import { api, must } from "../../lib/api/client";
   import { upToDate } from "../../lib/visit.svelte";
   import type { components } from "../../lib/api/schema";
-  import { appOfUse, audience, counted, countryName, exitKinds, hostLogo, money, nameOf, places, providerLogo, providerTitle, summary, tokens, wayIn, type BApp, type BExit } from "../../lib/boundary";
+  import { audience, counted, countryName, exitKinds, hostLogo, money, nameOf, places, providerLogo, providerTitle, summary, tokens, wayIn, type BApp, type BExit } from "../../lib/boundary";
   import { headline, obj } from "../../lib/change";
-  import { doors, headOf, iconOf, idleOut, open as openToAll, outside, shortHost, skipped } from "../../lib/inout";
+  import { doors, headOf, iconOf, idleOut, open as openToAll, outside, skipped } from "../../lib/inout";
   import { Word } from "../../lib/layers";
   import { doorsOf, waysOf } from "../../lib/walls";
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
-  import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -28,15 +27,13 @@
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
-  import Need from "../../ds/page/Need.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Ok from "../../ds/page/Ok.svelte";
-  import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import Walls from "../../ds/viz/Walls.svelte";
-  import Tiles, { type Tile } from "../../ds/viz/Tiles.svelte";
+  import Tiles from "../../ds/viz/Tiles.svelte";
   import { waits } from "../../lib/decide";
   import AppEdge from "./AppEdge.svelte";
   import Doors from "./Doors.svelte";
@@ -47,7 +44,6 @@
   import Provider from "./Provider.svelte";
   import type { PageProps } from "../page";
   import Fence from "../../ds/page/Fence.svelte";
-  import { phone } from "../../ds/phone.svelte";
 
   let { admin }: PageProps = $props();
 

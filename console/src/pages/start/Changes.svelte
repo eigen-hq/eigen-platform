@@ -28,7 +28,6 @@
   import { word, Word } from "../../lib/soul";
   import { AREAS, areas, atNight, byAgent, lower, oops, thisWeek, undoable, week, type Area } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
-  import { ask } from "../../shell/ask.svelte";
   import { soon } from "../../shell/code.svelte";
   import { dots } from "../../shell/dots.svelte";
   import { inbox, whole } from "../../shell/inbox.svelte";

@@ -17,9 +17,8 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { upToDate } from "../../lib/visit.svelte";
   import { project, standing, type Request } from "../../lib/request";
-  import { AGENTS, appsOf, chart, firstName, guestsOf, initials, justInvited, loudest, marks, nameOf, peopleOf, reach, staffOf, teamsOf, uninvited, untilWords, type App, type Mark, type User } from "../../lib/team";
+  import { AGENTS, chart, firstName, guestsOf, initials, justInvited, loudest, marks, nameOf, peopleOf, reach, staffOf, teamsOf, uninvited, untilWords, type App, type Mark, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
-  import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { soon } from "../../shell/code.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -41,7 +40,6 @@
   import More from "../../ds/page/More.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
-  import Seg from "../../ds/page/Seg.svelte";
   import OrgChart, { type OrgBox, type OrgMember } from "../../ds/viz/OrgChart.svelte";
   import { itemPath } from "../../lib/route";
   import { groupNames } from "../../lib/groupname";
