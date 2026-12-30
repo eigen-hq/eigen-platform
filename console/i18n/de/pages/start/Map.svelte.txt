@@ -7,6 +7,15 @@ who gets in and what leaves
 what your apps know
   was deine Apps wissen
 
+your servers
+  deine Server
+
+how full they are
+  wie voll sie sind
+
+does not answer
+  antwortet nicht
+
 keeps its data in
   speichert ihre Daten in
 
@@ -33,6 +42,12 @@ in 24 hours
 
 in 30 days
   in 30 Tagen
+
+${sizeOf(v.memoryUsed)} of ${sizeOf(v.memory)} of memory
+  ${sizeOf(v.memoryUsed)} von ${sizeOf(v.memory)} Arbeitsspeicher
+
+${sizeOf(v.memory)} of memory
+  ${sizeOf(v.memory)} Arbeitsspeicher
 
 what ran ${span}
   was ${span} lief
@@ -133,6 +148,9 @@ Data flow
 What your apps do ›
   Was sie tun ›
 
+If it fails
+  Wenn er ausfällt
+
 Open {place(sel)![1]}
   {place(sel)![1]} öffnen
 
@@ -142,11 +160,20 @@ What breaks if ${info.title} is gone, and what does it depend on?
 Ask about it
   Dazu fragen
 
+Show all
+  Alle anzeigen
+
 Busiest
   Am meisten los
 
 Nothing was measured
   Nichts gemessen
+
+no app yet
+  noch keine App
+
+Shared by all
+  Gemeinsam genutzt
 
 I could not read everything just now ({gone.join(", ")}). <button>Try again</button>
   Gerade konnte ich nicht alles laden. Es fehlt: {gone.join(", ")}. <button>Erneut versuchen</button>

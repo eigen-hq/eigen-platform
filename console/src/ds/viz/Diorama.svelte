@@ -2,7 +2,7 @@
   import type { IconName } from "@cell/ui/icons";
   import type { Mark } from "../../lib/logos";
   /** What stands on top of a part: a logo, a sign or a few letters. */
-  export type Top = { key: string; /** How large the part is, in pixels. */ size: number; mark?: Mark; icon?: IconName; text?: string; title?: string };
+  export type Top = { key: string; /** How large the part is, in pixels. */ size: number; mark?: Mark; icon?: IconName; text?: string; title?: string; /** A point at its corner: how it stands. */ dot?: string; /** Something else is looked at. */ dim?: boolean };
 </script>
 
 <script lang="ts">
@@ -15,11 +15,11 @@
   import type { Kind } from "../../pages/solids";
   import { solid } from "./solid";
 
-  let { label, high, data, kind, tops, hot = $bindable(""), lift, onpick, otherwise }: { /** What the picture says, in words. */ label: string; high: number; data: object; /** What builds it. */ kind: Kind; tops: Top[]; hot?: string; lift?: number; onpick?: (key: string) => void; /** Where this browser cannot draw in 3D. */ otherwise?: Snippet } = $props();
+  let { label, high, data, kind, tops, hot = $bindable(""), lift, firm, onpick, otherwise }: { /** What the picture says, in words. */ label: string; high: number; data: object; /** What builds it. */ kind: Kind; tops: Top[]; hot?: string; lift?: number; /** It does not turn to the pointer: something drawn by the page lies on it. */ firm?: boolean; onpick?: (key: string) => void; /** Where this browser cannot draw in 3D. */ otherwise?: Snippet } = $props();
 
   let cv = $state<HTMLCanvasElement>(), flat = $state(false);
   const at: Record<string, HTMLElement | undefined> = $state({});
-  const now = $derived({ data, hot, lift });
+  const now = $derived({ data, hot, lift, firm });
   let live: ReturnType<typeof solid> | undefined;
   $effect(() => (void now, void tops, live?.kick()));
   onMount(() => {
@@ -43,13 +43,14 @@
     {#each tops as t (t.key)}
       {@const s = Math.min(t.size, 64)}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <span bind:this={at[t.key]} class="top" class:go={onpick} style:width="{t.size}px" style:height="{t.size}px" style:margin="{-t.size / 2}px 0 0 {-t.size / 2}px" style:--s="{s}px" onpointerenter={() => (hot = t.key)} onpointerleave={() => (hot = "")} onclick={() => onpick?.(t.key)}>
+      <span bind:this={at[t.key]} class="top" class:go={onpick} class:dim={t.dim} style:width="{t.size}px" style:height="{t.size}px" style:margin="{-t.size / 2}px 0 0 {-t.size / 2}px" style:--s="{s}px" onpointerenter={() => (hot = t.key)} onpointerleave={() => (hot = "")} onclick={() => onpick?.(t.key)}>
         {#if s < 13}<!-- too narrow to write on -->
         {:else if t.icon}<Icon name={t.icon} size={Math.round(s * 0.5)} />
         {:else if t.text}<b data-i={t.text}></b>
         {:else if t.mark && "url" in t.mark}<img src={t.mark.url} alt="" draggable="false" />
         {:else if t.mark && "path" in t.mark}<svg viewBox="0 0 24 24"><path d={t.mark.path} /></svg>
         {:else if t.title}<b data-i={initials(t.title)}></b>{/if}
+        {#if t.dot}<i style:background={t.dot}></i>{/if}
       </span>
     {/each}
     </div>
@@ -88,6 +89,21 @@
   }
   .go:hover {
     cursor: pointer;
+  }
+  .top > * {
+    transition: opacity var(--d2) var(--ease);
+  }
+  .dim > * {
+    opacity: 0.28;
+  }
+  .top > i {
+    position: absolute;
+    right: -4%;
+    top: -4%;
+    width: calc(var(--s) * 0.26);
+    height: calc(var(--s) * 0.26);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--surface);
   }
   .top > svg {
     width: calc(var(--s) * 0.5);

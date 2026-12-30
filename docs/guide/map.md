@@ -1,24 +1,28 @@
 ---
 title: "See how your apps fit together"
-summary: "One picture of the cell: what reaches it from outside, the sign-in, your apps, the services they share, which app uses which, and how much went over each line."
+summary: "One picture of the cell: which app runs on which server, what it needs, what reaches the cell from outside, what fails with a server, and how much went over each line."
 area: Apps
 order: 17
 icon: layers
 page: /map
 ---
 
-The Map, `https://console.{{domain}}/map`, shows the whole cell on one page. On top is the world: the internet, your company's network, the AI providers, the mail world and the place your backups go to, as far as the cell uses them. Below it the sign-in everyone comes through, then your apps, and at the bottom the services they share: databases, storage, mail, AI, Knowledge and the tools agents and assistants use.
+The Map, `https://console.{{domain}}/map`, shows the whole cell as it stands. At the back is the sign-in everyone comes through. Before it stand your servers, each as wide as its memory, with the apps that run on it. In front are the services the apps share: databases, Knowledge, the tools agents and assistants use, storage, mail and AI, as far as an app uses them. Outside stands what the cell talks to: the internet, your company's network, the AI providers, the mail world and the place your backups go to.
 
 Before you start: you need an admin role.
 
 ## See what belongs together
 
-1. Open the Map. At rest it shows the things themselves: a red dot is an app that is down.
-2. Point at an app, a service or something of the world, or press it. What it is wired to lights up, the rest steps back, and under the picture a pressed one shows what it is wired to, each with its logo and what ran there: the services it uses, the apps it calls, what it reaches outside.
+1. Open the Map. A red dot is an app that is down, a server in dashes does not answer.
+2. Point at an app, a service or something outside, or press it. Its ways light up, the rest steps back. A pressed one shows under the picture what it is wired to and what ran there: the services it uses, the apps it calls, what it reaches outside.
 3. From there, open its page (the app, or the page of the service: Databases, Storage, AI), or press **Ask about it** to ask an agent what depends on it. A double click in the picture opens the page at once.
-4. Press it again to see all of it.
+4. Press **Show all** to see all of it again. Under the picture then stand the same servers, apps and services to press.
 
-Each line is a fact the platform knows: what an app's manifest asks for, what the cell measured, how people get in. A line says that two things are connected, not how much goes between them: for that, see **Data flow** below. The one under your pointer says what it joins and how much the cell measured on it. An app that is down stands faded, with broken red lines to what it uses. An arc over the apps means one app uses another: it calls it, shares its database, or uses its tools for the person signed in. An app without a line to the sign-in is open without it; the sign-in bar says how many. Under each app stands what it is for, or its name where two apps are for the same.
+Each line is a fact the platform knows: what an app's manifest asks for, what the cell measured, how people get in. A line says that two things are connected, not how much goes between them: for that, see **Data flow** below. The one under your pointer says what it joins and how much the cell measured on it. A line from app to app means one uses the other: it calls it, shares its database, or uses its tools for the person signed in. An app without a line to the sign-in is open without it.
+
+## See what fails with a server
+
+Press a server's name. Its apps light up, and those elsewhere that need one of them. **If it fails** says what becomes of each app: it starts again on another server, comes back from the newest backup, or finds no place.
 
 ## See how much goes where
 

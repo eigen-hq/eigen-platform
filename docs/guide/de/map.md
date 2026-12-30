@@ -1,21 +1,25 @@
 ---
 title: "Sehen, wie deine Apps zusammenhängen"
-summary: "Ein Bild der ganzen Plattform: was sie von außen erreicht, die Anmeldung, deine Apps, die Dienste, die sie sich teilen, welche App welche nutzt und wie viel über jede Linie ging."
-english: 44b8161f9b0c
+summary: "Ein Bild der ganzen Plattform: welche App auf welchem Server läuft, was sie braucht, was von außen hereinkommt, was mit einem Server ausfällt und wie viel über jede Linie ging."
+english: 1264415a2d49
 ---
 
-Die Karte, `https://console.{{domain}}/map`, zeigt die ganze Plattform auf einer Seite. Oben ist die Welt: das Internet, das Netz deiner Firma, die KI-Anbieter, die Mailwelt und der Ort, an den deine Backups gehen, soweit ihr sie nutzt. Darunter die Anmeldung, durch die alle kommen, dann deine Apps, und unten die Dienste, die sie sich teilen: Datenbanken, Speicher, Mail, KI, Wissen und die Tools für Agenten und Assistenten.
+Die Karte, `https://console.{{domain}}/map`, zeigt die ganze Plattform, wie sie steht. Hinten ist die Anmeldung, durch die alle kommen. Davor stehen deine Server, jeder so breit wie sein Arbeitsspeicher, mit den Apps, die darauf laufen. Vorn sind die Dienste, die sich die Apps teilen: Datenbanken, Wissen, die Tools für Agenten und Assistenten, Speicher, Mail und KI, soweit eine App sie nutzt. Außerhalb steht, womit die Plattform spricht: das Internet, das Netz deiner Firma, die KI-Anbieter, die Mailwelt und der Ort, an den deine Backups gehen.
 
 Bevor du anfängst: Du brauchst die Rolle Admin.
 
 ## Sehen, was zusammengehört
 
-1. Öffne die Karte. In Ruhe zeigt sie nur die Dinge selbst: Ein roter Punkt ist eine App, die ausgefallen ist.
-2. Zeig auf eine App, einen Dienst oder etwas aus der Welt, oder klicke darauf. Womit es verbunden ist, leuchtet auf, der Rest tritt zurück. Nach einem Klick steht unter dem Bild, womit, jeweils mit Logo und dem, was dort lief: die Dienste, die eine App nutzt, die Apps, die sie aufruft, was sie außerhalb erreicht.
+1. Öffne die Karte. Ein roter Punkt ist eine App, die ausgefallen ist, ein gestrichelter Server antwortet nicht.
+2. Zeig auf eine App, einen Dienst oder etwas außerhalb, oder klicke darauf. Ihre Wege leuchten auf, der Rest tritt zurück. Nach einem Klick steht unter dem Bild, womit sie verbunden ist und was dort lief: die Dienste, die sie nutzt, die Apps, die sie aufruft, was sie außerhalb erreicht.
 3. Öffne von dort die Seite (die der App oder die des Dienstes: Datenbanken, Speicher, KI), oder klicke auf **Dazu fragen**, um einen Agenten zu fragen, was davon abhängt. Ein Doppelklick im Bild öffnet die Seite sofort.
-4. Klicke noch einmal darauf, um wieder alles zu sehen.
+4. Klicke auf **Alle anzeigen**, um wieder alles zu sehen. Unter dem Bild stehen dann dieselben Server, Apps und Dienste zum Anklicken.
 
-Jede Linie ist etwas, das die Plattform weiß: was das Manifest einer App verlangt, was sie gemessen hat, wie Personen hineinkommen. Sie sagt, dass zwei Dinge verbunden sind, nicht, wie viel fließt. Das zeigt unten **Datenfluss**. Die Linie unter deinem Zeiger sagt, was sie verbindet und wie viel die Plattform dort gemessen hat. Eine ausgefallene App ist blass, mit unterbrochenen roten Linien zu dem, was sie nutzt. Ein Bogen über den Apps heißt, dass eine die andere nutzt: Sie ruft sie auf, teilt ihre Datenbank oder nutzt ihre Tools für die angemeldete Person. Eine App ohne Linie zur Anmeldung ist ohne sie offen, die Leiste der Anmeldung sagt, wie viele es sind. Unter jeder App steht, wofür sie da ist, oder ihr Name, wenn zwei dasselbe tun.
+Jede Linie ist etwas, das die Plattform weiß: was das Manifest einer App verlangt, was sie gemessen hat, wie Personen hineinkommen. Sie sagt, dass zwei Dinge verbunden sind, nicht, wie viel fließt. Das zeigt unten **Datenfluss**. Die Linie unter deinem Zeiger sagt, was sie verbindet und wie viel die Plattform dort gemessen hat. Eine Linie von App zu App heißt, dass eine die andere nutzt: Sie ruft sie auf, teilt ihre Datenbank oder nutzt ihre Tools für die angemeldete Person. Eine App ohne Linie zur Anmeldung ist ohne sie offen.
+
+## Sehen, was mit einem Server ausfällt
+
+Klicke auf den Namen eines Servers. Seine Apps leuchten auf, und die auf anderen Servern, die eine davon brauchen. **Wenn er ausfällt** sagt, was aus jeder App wird: Sie startet auf einem anderen Server neu, kommt aus dem neuesten Backup zurück oder findet keinen Platz.
 
 ## Sehen, wie viel wohin fließt
 
