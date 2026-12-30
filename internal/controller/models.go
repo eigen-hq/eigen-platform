@@ -444,6 +444,21 @@ const (
 	pauseFor  = "1m"
 )
 
+// answerRoom is how long an answer may get, its thinking included, where the
+// caller names no limit. Anthropic wants one with each call, and the gateway
+// puts 4096 there: longer answers of apps were cut off and paid for twice
+// (E-1664). Every model that is not retired takes this much.
+const answerRoom = 32_000
+
+func longAnswers(models []any) []any {
+	for _, m := range models {
+		if m := m.(map[string]any); m["provider"] == "anthropic" {
+			m["defaults"] = map[string]any{"max_tokens": answerRoom}
+		}
+	}
+	return models
+}
+
 // An OpenAI-compatible server is reached through Chat Completions alone,
 // which every such server has (E-447): the gateway's openAI provider turns
 // the Anthropic Messages API into the Responses API, which llama.cpp
@@ -847,7 +862,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, mark 
 	}
 	llm := map[string]any{
 		"port":     3000,
-		"models":   models,
+		"models":   longAnswers(models),
 		"policies": policies,
 	}
 	// The cell's models, failing over in the providers' order; one

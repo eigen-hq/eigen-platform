@@ -636,6 +636,8 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		LLM struct {
 			Models []struct {
 				Name          string            `json:"name"`
+				Provider      any               `json:"provider"`
+				Defaults      map[string]int    `json:"defaults"`
 				Params        map[string]string `json:"params"`
 				Caching       map[string]bool   `json:"promptCaching"`
 				Authorization struct {
@@ -658,6 +660,13 @@ func TestModelsConfigPinsApps(t *testing.T) {
 	}
 	if err := yaml.Unmarshal(raw, &conf); err != nil {
 		t.Fatal(err)
+	}
+	// An answer without a limit of its caller has room at Anthropic, and any
+	// other provider hears of none (E-1664).
+	for _, m := range conf.LLM.Models {
+		if want := map[bool]int{true: answerRoom}[m.Provider == "anthropic"]; m.Defaults["max_tokens"] != want {
+			t.Errorf("%s of %v: room %v, want %d", m.Name, m.Provider, m.Defaults, want)
+		}
 	}
 	// Speech counts no tokens, so an app's calls for it have a limit of
 	// their own (E-447).

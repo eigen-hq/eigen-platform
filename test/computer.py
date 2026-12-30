@@ -440,6 +440,8 @@ def asking(*_):
     more, two = piece([send("Dorn"), send("Weber"), ["showWork", {"state": "done"}]])
     again, three = piece([send("Dorn"), ["showWork", {"text": "The first is out."}], send("Weber")])
     idle, _ = piece([])
+    play([["terminal", {"command": "seq -s ' ' 2000"}]], "Count the zebras of Mrs. Dorn", talk + "z")
+    found = play([["session_search", {"session_id": talk + "z"}]], "What about the zebras?", talk + "y")[0]
     mail, done_ = ["mcp__cell__callAppTool", {"app": "office", "tool": "send_mail", "input": {"text": "Hello"}}], ["showWork", {"state": "done"}]
     look = ["mcp__cell__readAppTool", {"app": "office", "tool": "read_mail", "input": {}}]
     left_, seen = piece([mail, look, done_, done_, look, done_])
@@ -460,6 +462,7 @@ def asking(*_):
         ("and it knows later whose mail came back", "Mails that left on their yes: " + left_.get("id", "?") in told, told),
         ("a mail nobody looked after is not done", adrift.get("state") == "waits" and adrift.get("why") == {"how": "unsure"}, adrift),
         ("one that was refused lies before them again", refused.get("state") == "waits" and refused.get("text") == "The address does not exist.", refused),
+        ("an old conversation it reads has their words, not whole answers", "Count the zebras" in found and "original_content_chars" in found and " 40 41 " in found and " 400 401 " not in found, found),
         ("where nothing was done it says so", idle.get("state") == "waits" and idle.get("why") == {"how": "unsure"}, idle),
     ]
 
