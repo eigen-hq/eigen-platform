@@ -3,7 +3,7 @@ There is no such step
 
 // {all}: address | mailbox | ports
 These are the ones there are: {~all}.
-  Es gibt diese: {~all}.
+  Es gibt diese: {all}.
 
 Take one of them.
   Nimm einen davon.
