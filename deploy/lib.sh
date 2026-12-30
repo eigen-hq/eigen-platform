@@ -683,11 +683,15 @@ save_settings() {
 known_settings=" CELL_DOMAIN CELL_APPS_DOMAIN CELL_NAME CELL_NAMES_URL CELL_NAMES_KEY CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER
   CELL_STORAGE CELL_INGRESS_IP CELL_INGRESS_IP6 CELL_NODE_IP CELL_PUBLIC_IP CELL_IPV6
   CELL_BACKUP_S3_ENDPOINT CELL_BACKUP_S3_REGION CELL_BACKUP_S3_BUCKET CELL_BACKUP_S3_ACCESS_KEY CELL_BACKUP_S3_SECRET_KEY
-  CELL_BACKUP_S3_PRIVATE_NETWORK CELL_BACKUP_PREFIX CELL_BACKUP_PASSWORD CELL_LLM_API_KEY CELL_AGENT_MODEL
+  CELL_BACKUP_S3_PRIVATE_NETWORK CELL_BACKUP_PREFIX CELL_BACKUP_PASSWORD
+  CELL_BACKUP_SFTP_HOST CELL_BACKUP_SFTP_PORT CELL_BACKUP_SFTP_USER CELL_BACKUP_SFTP_PASSWORD CELL_BACKUP_SFTP_KEY CELL_BACKUP_SFTP_KEY_FILE
+  CELL_BACKUP_WEBDAV_URL CELL_BACKUP_WEBDAV_VENDOR CELL_BACKUP_WEBDAV_USER CELL_BACKUP_WEBDAV_PASSWORD
+  CELL_BACKUP_SMB_HOST CELL_BACKUP_SMB_PORT CELL_BACKUP_SMB_SHARE CELL_BACKUP_SMB_USER CELL_BACKUP_SMB_PASSWORD CELL_BACKUP_SMB_DOMAIN
+  CELL_LLM_API_KEY CELL_AGENT_MODEL
   CELL_COMPANY_NAME CELL_LANGUAGE CELL_ADMIN_NAME CELL_ADMIN_EMAIL CELL_MAIL_HOST CELL_MAIL_PORT CELL_MAIL_USERNAME CELL_MAIL_PASSWORD CELL_MAIL_FROM CELL_MAIL_TLS
   CELL_NAMES_ZONE CELL_NAMES_COPIES CELL_NAMES_BLOCKED CELL_NAMES_PORT_CONTROL
   CELL_PLAN_NAME CELL_PLAN_URL CELL_PLAN_BACKUPS CELL_BOOKING_URL CELL_BOOKING_TOKEN CELL_SUPPORT_NAME CELL_SUPPORT_EMAIL CELL_HOSTING CELL_RESULT_URL CELL_RESULT_TOKEN
-  CELL_UPDATES CELL_REPO CELL_CONN_LIMIT CELL_DNS01_RESOLVERS CELL_MOVE_IN CELL_NAMES_LABEL CELL_NAMES_DOMAIN CELL_NAMES_TOKEN CELL_RECOVERY_CODE "
+  CELL_UPDATES CELL_REPO CELL_CONN_LIMIT CELL_DNS01_RESOLVERS CELL_MOVE_IN CELL_MOVE_IN_KEY CELL_NAMES_LABEL CELL_NAMES_DOMAIN CELL_NAMES_TOKEN CELL_RECOVERY_CODE "
 
 # settings_file exports the settings in file $1 that this run does not set
 # itself (E-474): one KEY=VALUE per line, a value as it stands or in one pair
@@ -703,6 +707,8 @@ settings_file() {
     n=$((n + 1)) line=${line%$'\r'}
     [[ $line =~ ^[[:space:]]*(#|$) ]] && continue
     key=${line%%=*} value=${line#*=}
+    # get.sh's own, which it has read.
+    case $key in CELL_ON | CELL_VERSION | CELL_NO_INPUT | CELL_JSON | CELL_SSH_PORT | CELL_SSH_KEY | CELL_SSH_FINGERPRINT | CELL_SSH_PASSWORD) continue ;; esac
     if [[ $line != *=* ]] || [[ $known_settings != *[[:space:]]"$key"[[:space:]]* ]]; then
       # Never the line itself: it can hold a secret.
       [[ $key =~ ^CELL_[A-Z0-9_]+$ ]] || key="the text before ="
@@ -777,9 +783,11 @@ settings_ok() {
   esac
   if [ -n "${CELL_MOVE_IN:-}" ]; then
     [[ $CELL_MOVE_IN =~ ^[a-z0-9][a-z0-9.-]{0,120}$ ]] && [[ $CELL_MOVE_IN != *..* ]] ||
-      refuse "CELL_MOVE_IN is newest, for the final export of the same domain, or the name of an export's folder"
-    [ -n "${CELL_BACKUP_S3_ENDPOINT:-}${CELL_RECOVERY_CODE:-}" ] || [ -f /etc/cell/install.env ] || refuse "CELL_MOVE_IN needs CELL_BACKUP_S3_*: the backup target that holds the export"
+      refuse "CELL_MOVE_IN is newest, for the final export of the same domain, the name of an export's folder, or backups, for a lost cell"
+    [ -n "${CELL_BACKUP_S3_ENDPOINT:-}${CELL_BACKUP_SFTP_HOST:-}${CELL_BACKUP_WEBDAV_URL:-}${CELL_BACKUP_SMB_HOST:-}${CELL_RECOVERY_CODE:-}" ] || [ -f /etc/cell/install.env ] ||
+      refuse "CELL_MOVE_IN needs the storage that holds it: CELL_BACKUP_S3_*, CELL_BACKUP_SFTP_*, CELL_BACKUP_WEBDAV_* or CELL_BACKUP_SMB_*"
   fi
+  [ -z "${CELL_MOVE_IN_KEY:-}" ] || [ -n "${CELL_MOVE_IN:-}" ] || refuse "CELL_MOVE_IN_KEY opens the assistants in the export CELL_MOVE_IN names: set both"
   [ -z "${CELL_SUPPORT_EMAIL:-}" ] || email_ok "$CELL_SUPPORT_EMAIL" || refuse "CELL_SUPPORT_EMAIL is a plain mail address, such as support@example.com"
   [ -z "${CELL_SUPPORT_NAME:-}" ] || [ -n "${CELL_SUPPORT_EMAIL:-}" ] || refuse "CELL_SUPPORT_NAME needs CELL_SUPPORT_EMAIL, the address that gets the invite"
   if [ -n "${CELL_MAIL_HOST:-}${CELL_MAIL_PORT:-}${CELL_MAIL_USERNAME:-}${CELL_MAIL_PASSWORD:-}${CELL_MAIL_FROM:-}${CELL_MAIL_TLS:-}" ]; then
@@ -938,6 +946,9 @@ move_in() {
   # A later run with the same settings asks for nothing a second time.
   if [ "$(config_value cell-system cell-move-in export)" = "$CELL_MOVE_IN" ] && [ -n "$(config_value cell-system cell-move-in people)" ]; then return 0; fi
   asked=$(date -u +%FT%TZ)
+  # The old cell's backup key opens people's assistants (E-1669). The API takes
+  # it away once the move begins.
+  [ -z "${CELL_MOVE_IN_KEY:-}" ] || secret_manifest cell-system cell-move-in-key Opaque "given=$CELL_MOVE_IN_KEY" | kubectl apply -f - >/dev/null
   config_manifest cell-system cell-move-in export="$CELL_MOVE_IN" asked="$asked" | kubectl apply -f - >/dev/null
   until [ "$(config_value cell-system cell-move-in people)" = "$asked" ]; do
     error=$(config_value cell-system cell-move-in error)
@@ -1003,14 +1014,14 @@ recovery_open() {
 }
 
 # recovery_load exports what file $1 (recovery_open) says, unless this run
-# sets it itself, and asks for the lost cell's apps to come in.
+# sets it itself, and asks for the lost cell's apps to come in, unless $2 = new.
 recovery_load() {
   local line key
   while IFS= read -r line; do
     key=${line%%=*}
     [ -n "${!key:-}" ] || export "$key=${line#*=}"
   done <"$1"
-  export CELL_MOVE_IN=${CELL_MOVE_IN:-backups}
+  [ "${2:-}" = new ] || export CELL_MOVE_IN=${CELL_MOVE_IN:-backups}
 }
 
 # lost_cell_answers tells whether the lost cell still answers at address $1:
@@ -1059,35 +1070,21 @@ dns_look() {
   got6=$(awk '$1 ~ /:/ && $1 !~ /^::ffff:/ {print $1}' <<<"$all" | sort -u | head -n 1)
 }
 
-# dns_zone finds out who answers for the domain: zone, the part of it that has
-# servers of its own, and where, the place its owner changes records, when it
-# is one many use. Only names and addresses to show; nothing depends on them.
-dns_zone() {
+# dns_keeper finds the zone the cell's domain lies in and keeper, the domain of
+# the name servers that answer for it: a hint at the company it is kept at,
+# without a list of companies (E-1872). Only to show; nothing depends on it.
+dns_keeper() {
   local d=$CELL_DOMAIN ns=""
-  zone="" where=""
+  zone="" keeper=""
   command -v resolvectl >/dev/null || return 0
   while [[ $d == *.* ]]; do
     ns=$(timeout 5 resolvectl query --legend=no -t NS "$d" 2>/dev/null | awk '$2 == "IN" && $3 == "NS" {print tolower($4); exit}') || ns=""
-    if [ -n "$ns" ]; then zone=$d; break; fi
+    if [ -n "$ns" ]; then break; fi
     d=${d#*.}
   done
-  case ${ns%.} in
-    *.ns.cloudflare.com) where="Cloudflare: https://dash.cloudflare.com" ;;
-    *.ns.hetzner.com | *.ns.hetzner.de) where="Hetzner: https://console.hetzner.com" ;;
-    *.ui-dns.com | *.ui-dns.de | *.ui-dns.org | *.ui-dns.biz) where="IONOS: https://my.ionos.com" ;;
-    *.rzone.de) where="STRATO: https://www.strato.de/apps/CustomerService" ;;
-    *.kasserver.com) where="ALL-INKL: https://kas.all-inkl.com" ;;
-    *.netcup.net) where="netcup: https://www.customercontrolpanel.de" ;;
-    *.inwx.*) where="INWX: https://www.inwx.de" ;;
-    *.domaincontrol.com) where="GoDaddy: https://dcc.godaddy.com" ;;
-    *.registrar-servers.com) where="Namecheap: https://ap.www.namecheap.com" ;;
-    *.gandi.net) where="Gandi: https://admin.gandi.net" ;;
-    *.ovh.net | *.ovh.ca) where="OVHcloud: https://www.ovh.com/manager" ;;
-    *.awsdns-*) where="AWS Route 53: https://console.aws.amazon.com/route53" ;;
-    # One we do not know may ask for the whole name, or be none of theirs: the
-    # servers of co.uk answer for a domain whose own did not.
-    *) zone="" ;;
-  esac
+  # The servers of a whole ending such as co.uk are nobody's company.
+  case ${ns%.} in "" | *.nic.* | *.gtld-servers.net | *.denic.de) return 0 ;; esac
+  zone=$d keeper=$(awk -F. '{n = $NF ~ /^..$/ && $(NF-1) ~ /^(co|com|net|org)$/ ? 3 : 2; k = $NF; for (i = 1; i < n && i < NF; i++) k = $(NF-i) "." k; print k}' <<<"${ns%.}")
 }
 
 # dns_wrong says what about the records keeps the certificates away: none,
@@ -1113,7 +1110,8 @@ dns_wrong() {
 # A proxy or a router in front answers with its own address, so a person may go
 # on with another one; without a person it goes on by itself.
 dns_points() {
-  local got="" got6="" zone="" where="" wrong="" shown="" wait=0 end key sub to
+  local got="" got6="" zone="" keeper="" wrong="" shown="" helped="" wait=0 end key="" sub to spoken="" cols
+  read -r _ cols <<<"$(ui_size)"
   # The address the record needs. Behind a hoster's or an office's router the
   # server does not know its public one; the person does.
   to=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP}
@@ -1124,16 +1122,18 @@ dns_points() {
     if [ -n "$asks" ] || [ -f "$recovery" ]; then wait=3600; else wait=900; fi
   fi
   end=$((SECONDS + wait))
+  [ -z "$asks" ] || [ -z "$wrong" ] || asking "$CELL_DOMAIN"
   while [ -n "$wrong" ] && [ "$SECONDS" -lt "$end" ]; do
     [ -n "$asks" ] || [ "$wrong" = none ] || [ "$wrong" = old ] || break
     if [ -n "$asks" ] && [ "$wrong $got $got6" != "$shown" ]; then
-      if [ -z "$shown" ]; then dns_zone; else above ""; fi
-      shown="$wrong $got $got6"
+      [ -n "$shown" ] || { dns_keeper; spoken=${ui_spoken:-0}; }
+      shown="$wrong $got $got6" helped=""
       # A provider's page asks for the name without the domain it is about.
       sub="*.$CELL_DOMAIN"
       [ -z "$zone" ] || sub=${sub%."$zone"}
+      above ""
       case $wrong in
-        none) above "Add this at your domain provider:" ;;
+        none) above "Add this DNS record at your domain provider:" ;;
         old) above "Your domain still leads to the lost server ($got). Change this at your domain provider:" ;;
         other) above "Your domain leads to another server ($got). Change this at your domain provider:" ;;
         six) if [ -n "$CELL_INGRESS_IP6" ]; then above "The AAAA record leads to another server ($got6). Change this at your domain provider:"
@@ -1141,27 +1141,33 @@ dns_points() {
       esac
       above ""
       ui_locked dns_table "$wrong" "$sub" "${to:-$(told "the public address")}"
-      if [ -z "$to" ] && [ "$wrong" != six ]; then
-        above "This server only knows its private address ($CELL_INGRESS_IP). Your hoster shows the public one. Behind a router, take the router's and forward ports 80 and 443 to this server."
-        above ""
-      fi
-      if [ -n "$where" ]; then above "$zone is managed at $where"; above ""; fi
+      if [ -z "$to" ] && [ "$wrong" != six ]; then above "Your hoster shows the public address. This server only knows its private one ($CELL_INGRESS_IP)."; above ""; fi
       if [ "$wrong" = other ]; then above "A proxy or a router with this address in front of the server? Press Enter to go on."; above ""; fi
+      ui_link_wait "*.$CELL_DOMAIN" "${to:-$(told "This server")}"
     fi
     if [ -n "$asks" ]; then progress "waiting for the record"; fi
     [ -n "$asks" ] || [ -n "$shown" ] || note "waiting for the record: point *.$CELL_DOMAIN (A) to ${to:-the public address of this server} at the domain provider; now: ${got:-none}"
     shown=${shown:-1}
     if [ -n "$asks" ]; then
       local rc=0
-      read -rst 5 key || rc=$?
-      [ "$rc" != 0 ] || [ "$wrong" != other ] || break
+      read -rsn 1 -t 5 key || rc=$?
+      if [ "$rc" = 0 ] && [[ $key == [?hH] ]]; then
+        [ -n "$helped" ] || { ui_link_wait "*.$CELL_DOMAIN" "${to:-$(told "This server")}" helped; dns_help "$to"; }
+        helped=1
+        continue
+      fi
+      [ "$rc" != 0 ] || [ -n "$key" ] || [ "$wrong" != other ] || break
       # Not the 5 seconds: the terminal is gone, and whoever comes back starts anew.
       [ "$rc" = 0 ] || [ "$rc" -gt 128 ] || exit 130
     else sleep 15; fi
     dns_look
     wrong=$(dns_wrong)
   done
+  asked
+  if [ -n "$spoken" ] && [ -z "$wrong" ]; then ui_link_there; fi
   progress ""
+  # It is there: what to do goes, what is done stays.
+  [ -z "$spoken" ] || [ -n "$wrong" ] || ui_locked ui_unsay $((${ui_spoken:-0} - spoken)) "$cols"
   case $wrong in
     none)
       [ -n "$to" ] || die "*.$CELL_DOMAIN leads nowhere yet. Add the record *.$CELL_DOMAIN A with the public address of this server at your domain provider and run this again."
@@ -1174,21 +1180,37 @@ dns_points() {
   # Only a router that forwards the apps' ports too may be the address apps
   # announce (E-214).
   if [ "$got" != "$CELL_INGRESS_IP" ] && [ "$got" != "${CELL_PUBLIC_IP:-}" ]; then
-    note "*.$CELL_DOMAIN leads to $got, which has to forward ports 80 and 443 here. A router that forwards the apps' ports too? Run this again with CELL_PUBLIC_IP=$got"
+    note "Ports 80 and 443 have to lead from $got to this server."
     [ -z "$got6" ] || [ "$got6" = "$CELL_INGRESS_IP6" ] || note "Its AAAA record leads to $got6, which has to do the same."
   fi
+}
+
+# dns_help <address> says more about the record, for whoever presses "?".
+dns_help() {
+  dns_more "What for" "It tells the internet which server your cell runs on. The star stands for all apps."
+  dns_more Where "Where you bought the domain, under DNS or DNS settings."
+  [ -z "$keeper" ] || dns_more "" "Its name servers belong to $keeper."
+  [ -z "$zone" ] || dns_more Name "If the form wants the whole name: *.$CELL_DOMAIN"
+  [ -n "$1" ] || dns_more Router "At home or in an office, take the router's address and forward ports 80 and 443 to this server."
+  dns_more "Ask an AI" "How do I add a DNS record at my domain provider? Type A, name *.$CELL_DOMAIN, value ${1:-$(told "the public address")}${keeper:+, name servers of $keeper}"
+  ui_locked ui_say "  $(ui_row "Read more" "$(ui_link "https://get.eigen-platform.com/docs$([ "$CELL_SPEAKS" != de ] || echo /de)/setup/domain/")")"$'\n'
+}
+dns_more() {
+  local text
+  text=$(told "$2" | fold -s -w $(($(ui_text_width) - 14)) | sed 's/ *$//; 2,$s/^/              /')
+  ui_locked ui_say "  $(ui_row "$1" "$text")"
 }
 
 # dns_table <what is wrong> <name> <address> prints the records as a provider's page has
 # its fields.
 dns_table() {
-  local w=$((${#2} > 6 ? ${#2} + 3 : 9)) type
-  ui '%s    %s%-7s %-*s%s%s\n' "$ui_cl" "$ui_dim" "$(told Type)" "$w" Name "$(told Value)" "$ui_off"
+  local w=$((${#2} > 6 ? ${#2} + 3 : 9)) type rows
+  printf -v rows '    %s%-7s %-*s%s%s\n' "$ui_dim" "$(told Type)" "$w" Name "$(told Value)" "$ui_off"
   for type in A AAAA; do
     case $type in A) [ "$1" != six ] || continue ;; *) [ -n "$CELL_INGRESS_IP6" ] || continue; set -- "$1" "$2" "$CELL_INGRESS_IP6" ;; esac
-    ui '%s    %s%-7s %-*s%s%s\n' "$ui_cl" "$ui_bold" "$type" "$w" "$2" "$3" "$ui_off"
+    printf -v rows '%s    %s%-7s %-*s%s%s\n' "$rows" "$ui_bold" "$type" "$w" "$2" "$3" "$ui_off"
   done
-  ui '%s\n' "$ui_cl"
+  ui_say "$rows"
 }
 
 # ui_shown: what ui prints goes to a terminal, so to a person.
@@ -1223,7 +1245,8 @@ show_once() {
 # (E-1484). A cell that ever had a link says
 # nothing of the built-in admin any more, so $1, the marker of its shown
 # password, is set. Returns 2 if there is no link, 1 if it could not be read.
-# Usage: first_link <marker>
+# Usage: first_link <marker> [keep], with keep for who only watches a run that
+# may have shown one
 first_link() {
   local token made link old born
   token=$(secret_value cell-system cell-first-link token) || return 1
@@ -1232,18 +1255,21 @@ first_link() {
   old=$(secret_value cell-system cell-first-link link) || return 1
   born=$(kubectl -n cell-system get secret cell-first-link -o 'jsonpath={.metadata.creationTimestamp}') || return 1
   link="https://console.$CELL_DOMAIN/welcome#"
-  if ui_shown || [[ $old != "$link"* ]] || link_over "$born"; then
+  if { ui_shown && [ -z "${2:-}" ]; } || [[ $old != "$link"* ]] || link_over "$born"; then
     token=$(link_token)
     kubectl -n cell-system delete secret cell-first-link >/dev/null || return 1
     ensure_secret cell-system cell-first-link Opaque token="$token" link="$link$token" ${made:+username="$made"} || return 1
-  fi
+  else token=${old#"$link"}; fi
   touch "$1"
+  # A program asked for it with --json and gets it there, and only there.
+  [ -z "${CELL_JSON:-}" ] || ui_json_link=$link$token
   if ! ui_shown; then
+    [ -z "${CELL_JSON:-}" ] || return 0
     ui '  %-11s %s\n' "Your link" "not shown, as this output may be kept. On this machine: sudo k3s kubectl -n cell-system get secret cell-first-link -o jsonpath='{.data.link}' | base64 -d"
     return 0
   fi
   # On a line of its own from the edge: it is copied, or clicked, as a whole.
-  ui '  %s\n\n  %s%s%s\n\n' "$(told "Open this link and create your account:")" "$ui_bold" "$link$token" "$ui_off"
+  ui '  %s\n\n  %s%s%s\n\n' "$(told "Open this link and create your account:")" "$ui_bold" "$(ui_link "$link$token")" "$ui_off"
   ui '  %s%s%s\n\n' "$ui_dim" "$(told "It works for 7 days. Whoever opens it first runs the cell.")" "$ui_off"
 }
 

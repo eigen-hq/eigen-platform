@@ -21,6 +21,8 @@
 #                                keeps the data of a server; a joined machine
 #                                is no cell by itself and keeps nothing
 #   cell-remove --check          only says what of the cell is still here
+#   cell-remove --json           for programs, with any of these: asks nothing
+#                                and ends with one line of JSON (remove_json)
 #
 # REMOVE_ROOT moves the files it looks at, for lib_test.sh.
 
@@ -587,8 +589,47 @@ remove_ask() {
   case ${n:-1} in 1) echo keep ;; 2) echo purge ;; 3) echo backups ;; *) return 1 ;; esac
 }
 
+# remove_json is cell-remove for a program (E-1871): the text goes to stderr, and
+# one object to stdout. state is removed, kept (the data stays) or failed, and
+# with --check clean, kept, installed or left; left names what is still here.
+remove_json() {
+  local a rc=0 check='' args=() text state left='' line since
+  for a in "$@"; do
+    [ "$a" != --check ] || check=1
+    [ "$a" = --json ] || args+=("$a")
+  done
+  REMOVE_LEFT=''
+  # Into a file, not a pipe: a reader that goes away stops nothing in the middle.
+  text=$(mktemp) || return 1
+  remove_main ${args[@]+"${args[@]}"} >"$text" 2>&1 </dev/null || rc=$?
+  cat "$text" >&2 2>/dev/null
+  since=$(remove_noted SINCE)
+  while IFS= read -r line; do
+    [ -z "$line" ] || left+="${left:+, }$(remove_quoted "$line")"
+  done <<<"$REMOVE_LEFT"
+  if [ "$rc" = 2 ] || { [ "$rc" != 0 ] && [ -z "$check" ]; }; then
+    printf '{"state": "failed", "error": %s, "retry": %s, "left": [%s]}\n' \
+      "$(remove_quoted "$(sed 's/^ *error: //; s/^ *✗ //' "$text")")" "$([ "$rc" = 2 ] && echo false || echo true)" "$left"
+  else
+    if [ -n "$since" ] && [ "$(remove_role)" = none ]; then state=kept
+    elif [ -z "$check" ]; then state=removed
+    elif [ "$rc" = 0 ]; then state=clean
+    elif [ "$(remove_role)" != none ]; then state=installed
+    else state=left; fi
+    printf '{"state": "%s", "left": [%s]}\n' "$state" "$left"
+  fi
+  rm -f "$text"
+  return "$rc"
+}
+# remove_quoted prints a text as a string of JSON, on one line.
+remove_quoted() { printf '"%s"' "$(printf '%s' "$1" | tr -s '\n\t ' ' ' | tr -d '\000-\037' | sed 's/^ //; s/ $//; s/["\\]/\\&/g')"; }
+
 # remove_main is cell-remove.
 remove_main() {
+  case " $* " in *" --json "*) remove_json "$@"; return ;; esac
+  # As the installation shows them (ui.sh), which this program lives without.
+  local yes=✓ no=✗
+  if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then yes=$'\033[32m✓\033[0m' no=$'\033[31m✗\033[0m'; fi
   local ask=1 check='' way='' role left data='' what started word=remove a since key=''
   for a in "$@"; do
     case $a in
@@ -603,7 +644,7 @@ remove_main() {
   done
   case $way in
     '' | keep | purge | backups) ;;
-    *) printf 'usage: cell-remove [--keep-data | --purge | --purge-backups] [--yes]\n       cell-remove --check\n' >&2; return 2 ;;
+    *) printf 'usage: cell-remove [--keep-data | --purge | --purge-backups] [--yes] [--json]\n       cell-remove --check [--json]\n' >&2; return 2 ;;
   esac
   since=$(remove_noted SINCE)
   # What it needs once the files that say it are gone.
@@ -622,8 +663,8 @@ remove_main() {
       REMOVE_KEEP=1
       printf '\n  The cell was removed on %s and its data (%s) stays here.\n  The installation command brings it back; sudo cell-remove --purge deletes it.\n' "$since" "$data"
     }
-    left=$(remove_leftovers)
-    if [ -z "$left$REMOVE_KEEP" ]; then printf '\n  ✓ Nothing of the cell is on this machine\n\n'; return 0; fi
+    left=$(remove_leftovers) REMOVE_LEFT=$left
+    if [ -z "$left$REMOVE_KEEP" ]; then printf "\n  $yes "'Nothing of the cell is on this machine\n\n'; return 0; fi
     [ -z "$left" ] || printf '\n  On this machine, of the cell:\n    %s\n' "${left//$'\n'/$'\n    '}"
     printf '\n'
     return 1
@@ -718,7 +759,7 @@ remove_main() {
     exec 8>/run/cell-install.lock
     if ! flock -n 8; then
       remove_told busy
-      printf '\n  ✗ An installation runs on this machine. Nothing was removed.\n\n  Wait until it is done and run this again.\n\n' >&2
+      printf "\n  $no "'An installation runs on this machine. Nothing was removed.\n\n  Wait until it is done and run this again.\n\n' >&2
       systemctl start cell-update.timer cell-address.timer >/dev/null 2>&1
       return 1
     fi
@@ -728,7 +769,7 @@ remove_main() {
     if ! remove_backups; then
       remove_told "$REMOVE_CODE" "$REMOVE_WHY"
       systemctl start cell-update.timer cell-address.timer >/dev/null 2>&1
-      printf '\n  ✗ The backups could not be deleted, so the cell and the data on this machine\n    stay: %s.\n\n  Run it again once that is solved. Or run sudo cell-remove --purge, which\n  leaves the backups alone, and delete them at the storage yourself.\n\n' "$REMOVE_WHY" >&2
+      printf "\n  $no "'The backups could not be deleted, so the cell and the data on this machine\n    stay: %s.\n\n  Run it again once that is solved. Or run sudo cell-remove --purge, which\n  leaves the backups alone, and delete them at the storage yourself.\n\n' "$REMOVE_WHY" >&2
       return 1
     fi
   fi
@@ -738,13 +779,13 @@ remove_main() {
     # longer answers has no order to take back.
     if ! remove_note; then
       rm -f /etc/cell/kept
-      printf '\n  ✗ There is no room to note on the disk what stays. Nothing was removed; make\n    some room and run this again.\n\n' >&2
+      printf "\n  $no "'There is no room to note on the disk what stays. Nothing was removed; make\n    some room and run this again.\n\n' >&2
       systemctl start cell-update.timer cell-address.timer >/dev/null 2>&1
       return 1
     fi
     if [ "$(remove_kube get --raw /readyz 2>/dev/null)" = ok ] && ! remove_told ''; then
       rm -f /etc/cell/kept
-      printf '\n  ✗ Kubernetes does not take changes now. Nothing was removed; run this again.\n\n' >&2
+      printf "\n  $no "'Kubernetes does not take changes now. Nothing was removed; run this again.\n\n' >&2
       systemctl start cell-update.timer cell-address.timer >/dev/null 2>&1
       return 1
     fi
@@ -757,20 +798,20 @@ remove_main() {
   [ "$role" != server ] || [ -n "$REMOVE_KEEP" ] || remove_joined
   REMOVE_LAST=1
   remove_run
-  left=$(remove_leftovers)
+  left=$(remove_leftovers) REMOVE_LEFT=$left
   if [ -n "$left" ]; then
-    printf '\n  ✗ Not everything went. Still here:\n    %s\n\n  Run sudo cell-remove %s--yes again. What stays after that needs a person:\n  restart the machine and run sudo cell-remove --check.\n\n' "${left//$'\n'/$'\n    '}" "$([ -n "$REMOVE_KEEP" ] || echo '--purge ')" >&2
+    printf "\n  $no "'Not everything went. Still here:\n    %s\n\n  Run sudo cell-remove %s--yes again. What stays after that needs a person:\n  restart the machine and run sudo cell-remove --check.\n\n' "${left//$'\n'/$'\n    '}" "$([ -n "$REMOVE_KEEP" ] || echo '--purge ')" >&2
     return 1
   fi
   remove_last
   if [ -n "$REMOVE_KEEP" ]; then
-    printf '\n  ✓ The cell is off this machine (%ss). Its data is still here.\n\n' "$((SECONDS - started))"
+    printf "\n  $yes "'The cell is off this machine (%ss). Its data is still here.\n\n' "$((SECONDS - started))"
     printf '  Kept        %s of data, the settings and the accounts, in /var/lib/longhorn,\n              /var/lib/rancher, /var/lib/cell, /etc/cell, /etc/rancher and /opt/cell\n' "$data"
     printf '  Bring back  run the installation command again on this machine:\n              curl -fsSL https://get.eigen-platform.com | bash\n'
     printf '  Delete it   sudo cell-remove --purge\n\n'
     return 0
   fi
-  printf '\n  ✓ Nothing of the cell is left on this machine (%ss)\n\n' "$((SECONDS - started))"
+  printf "\n  $yes "'Nothing of the cell is left on this machine (%ss)\n\n' "$((SECONDS - started))"
   printf "  Removed     %s, the cell's services, firewall\n              rules, kernel settings, packages it added and its files\n" "$what"
   printf "  Checked     files, services, firewall, network links, mounts, processes,\n              storage sessions, packages and users: none of the cell's is left\n"
   printf "  Kept        the machine's own packages and users; kernel limits the cell\n              raised and empty firewall chains go at the next restart\n"
@@ -784,6 +825,6 @@ remove_main() {
 remove_script() {
   printf '#!/usr/bin/env bash\n# Takes the cell off this machine (E-615, E-1430), written by node.sh.\nset -uo pipefail\n'
   declare -f remove_processes remove_stop remove_paths remove_kept remove_found remove_lines remove_purgeable remove_mounts remove_orphan_mount remove_leftovers remove_role remove_files \
-    remove_settle remove_run remove_last remove_domain remove_kube remove_secret remove_note remove_where remove_sheet remove_moved remove_key remove_noted remove_told remove_wipe remove_holds remove_answers remove_elsewhere remove_exports remove_backups remove_quiet remove_loud remove_resume remove_joined remove_ask remove_main
+    remove_settle remove_run remove_last remove_domain remove_kube remove_secret remove_note remove_where remove_sheet remove_moved remove_key remove_noted remove_told remove_wipe remove_holds remove_answers remove_elsewhere remove_exports remove_backups remove_quiet remove_loud remove_resume remove_joined remove_ask remove_json remove_quoted remove_main
   printf 'remove_main "$@"\n'
 }

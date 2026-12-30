@@ -1,7 +1,7 @@
 ---
 title: "Daten aus einem Backup wiederherstellen"
 summary: "Hol eine gelöschte Datei oder einen Ordner zurück, setz die Daten einer App auf ein früheres Backup zurück, oder sieh zuerst in ein Backup hinein."
-english: c0e04c80789a
+english: 8b03b9e2412a
 ---
 
 Sind die Daten einer App durch ein Versehen oder ein fehlerhaftes Update weg oder beschädigt, setz die App auf ein Backup von davor zurück. Wie Backups funktionieren, steht in Anleitung: Wie Backups deine Daten schützen.
@@ -76,7 +76,7 @@ Erklärt ein Admin einen Server für endgültig verloren (Anleitung: Einen Serve
 
 ## Wenn es nicht klappt
 
-- **Etwas wiederherstellen** fehlt: Nur Admins sehen es, und eine App steht dort erst, wenn sie ein fertiges Backup hat. Persönliche Apps und Kopien haben keine Backups.
+- **Etwas wiederherstellen** fehlt: Nur Admins sehen es, und eine App steht dort erst, wenn sie ein fertiges Backup hat. Persönliche Apps und Kopien haben keine Backups. Ein persönlicher Assistent kommt immer ganz zurück: In seine Dateien sieht niemand, einzelne stehen deshalb nicht zur Wahl.
 - Es scheiterte am ersten Schritt: Das Backup ist nicht mehr im Ziel (aufgeräumt, verloren oder das Ziel ist umgezogen). Die App ist unberührt. Wähle ein anderes.
 - Es scheiterte beim Ersetzen der Daten: Die Plattform hat das Backup von davor wieder eingespielt, die App ist also wie zuvor. Die Änderung nennt den Schritt und die Ursache, oft das Ziel oder der Speicherplatz. Behebe sie und versuche es noch einmal.
 - Die Daten sind zurück, aber die App startete nicht: Die Plattform konnte sie nicht innerhalb von 15 Minuten vorbereiten (oder der eigenen Frist der App plus 10 Minuten) und sagt, warum, etwa eine Anmeldung, die sich nicht einrichten ließ. Behebe die Ursache, dann startet die App von selbst.
@@ -91,6 +91,6 @@ Erklärt ein Admin einen Server für endgültig verloren (Anleitung: Einen Serve
 - Ein Admin startet eine Wiederherstellung, bittet einen Agenten darum oder genehmigt eine vorgeschlagene. Ein Manager genehmigt sie für eine App, die nur für die eigenen Abteilungen offen ist. Sie gilt immer als Änderung mit hohem Risiko.
 - Der Reihe nach: das Backup im Ziel finden, den jetzigen Stand sichern, die App anhalten, ihre Schlüssel zurücksetzen, wo sie abweichen, dann die Dateien, die Dateien aus ihrem eigenen Bucket, falls im Backup enthalten, und die Datenbank von damals (nach 6 Stunden gibt die Plattform auf). Dann startet die App, ihre Schritte nach einem Backup laufen, und ihr Zugang zur Anmeldung wird neu geschrieben, weil die Daten aus einer anderen Zeit stammen können. Die Änderung zeigt die Schritte: Jetzigen Stand sichern, Backup wiederherstellen, Prüfung der Gesundheit und Fertig.
 - Die Schlüssel in einem Backup sind die Geheimnisse und Passwörter, die die Plattform für die App erstellt hat, und die Werte, die jemand für sie eingegeben hat. Auf der Plattform, die das Backup gemacht hat, bleibt ein seither eingegebener Wert, auf einer neuen und in einer Kopie gelten die aus dem Backup. Bei einem ohne sie steht auf der Seite Backups „ohne Schlüssel“: Es lässt sich nicht als Kopie öffnen und nur auf der Plattform wiederherstellen, die es gemacht hat. Anderswo sagt die Wiederherstellung das und lässt die App unberührt.
-- Agenten und Skripte nutzen `restoreApp`, das das Backup nennt oder das neueste fertige nimmt. Für persönliche Apps und Kopien wird es abgelehnt. Findet ein Agent eine App nach einer gescheiterten Wiederherstellung angehalten, nennt er dir die Ursache und versucht es nicht selbst noch einmal. Die Plattform tut es, sobald das Ziel antwortet.
+- Agenten und Skripte nutzen `restoreApp`, das das Backup nennt oder das neueste fertige nimmt. Für persönliche Apps, außer Assistenten, und für Kopien wird es abgelehnt. Findet ein Agent eine App nach einer gescheiterten Wiederherstellung angehalten, nennt er dir die Ursache und versucht es nicht selbst noch einmal. Die Plattform tut es, sobald das Ziel antwortet.
 - Eine Kopie trägt „(copy)“ im Titel, behält die Anmeldung des Originals, dieselben Personen können sie also öffnen, und bekommt Geheimnisse, Passwörter und eingegebene Werte aus dem Backup, weil die Daten sie brauchen können. Das Original kann sie nicht ändern. Sie hat kein Internet und keine Mail, damit keine kopierte Mail und kein Webhook jemanden erreicht, und verzichtet auf weitere Adressen, Ports, MCP-Tools, die zweite Kopie und den öffentlichen Bucket des Originals. Je App gibt es höchstens eine. Ein Agent, der am Original arbeitet, darf sie aktualisieren, neu starten oder entfernen, um eine Änderung dort zuerst auszuprobieren. Der wöchentliche Wiederherstellungstest nutzt verborgene Kopien und rührt deine nie an.
 - Nach dem Verlust eines Servers läuft dieselbe Wiederherstellung, mit demselben Umgang mit Fehlern. Ihre Änderung sagt, welche Daten kein Backup hatten.

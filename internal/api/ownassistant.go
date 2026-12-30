@@ -92,6 +92,8 @@ type myAssistant struct {
 	Changing bool `json:"changing"`
 	// Update is how far its next update is, "" while there is none.
 	Update string `json:"update,omitempty"`
+	// BackedUp is when its newest backup was made.
+	BackedUp *time.Time `json:"backedUp,omitempty"`
 	// Page is where its person switches it on and sets it up.
 	Page string `json:"page"`
 	// Desk is the address of its own page (E-1710), "" while the cell serves none.
@@ -211,7 +213,8 @@ func (s *Server) lastInstall(ctx context.Context, username string) (*cellv1.Chan
 	}
 	var last *cellv1.ChangeRequest
 	for i, cr := range crs.Items {
-		if cr.Spec.Action == "install" && cr.Spec.Requester.Name == username && strings.HasPrefix(cr.Spec.App, cell.AssistantAccountPrefix) &&
+		// One a move brings in is asked for by an admin, for somebody else.
+		if cr.Spec.Action == "install" && cr.Labels[cellv1.LabelMovedIn] == "" && cr.Spec.Requester.Name == username && strings.HasPrefix(cr.Spec.App, cell.AssistantAccountPrefix) &&
 			(last == nil || last.CreationTimestamp.Before(&cr.CreationTimestamp)) {
 			last = &crs.Items[i]
 		}
@@ -241,7 +244,7 @@ func (s *Server) letAssistantGo(ctx context.Context, c *Caller, username string)
 				return client.IgnoreNotFound(err)
 			}
 			app = ""
-			if cr.Spec.Action != "install" || cr.Spec.Requester.Name != username || !strings.HasPrefix(cr.Spec.App, cell.AssistantAccountPrefix) ||
+			if cr.Spec.Action != "install" || cr.Labels[cellv1.LabelMovedIn] != "" || cr.Spec.Requester.Name != username || !strings.HasPrefix(cr.Spec.App, cell.AssistantAccountPrefix) ||
 				cr.Spec.Approval.Decision == "Rejected" || cr.Status.Phase != "" && cr.Status.Phase != cellv1.RunPending {
 				return nil
 			}
@@ -392,6 +395,9 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 	out.QuietFrom, out.QuietTo = cmp.Or(a.Spec.Assistant.QuietFrom, set.QuietFrom), cmp.Or(a.Spec.Assistant.QuietTo, set.QuietTo)
 	if a.Status.Mail != nil {
 		out.Address = a.Status.Mail.Address
+	}
+	if b := a.Status.LastBackup; b != nil {
+		out.BackedUp = &b.At.Time
 	}
 	if out.Changing, out.Update, err = s.assistantChanging(ctx, a); err != nil {
 		return out, err

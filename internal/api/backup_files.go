@@ -76,6 +76,10 @@ func (s *Server) fileBackup(ctx context.Context, name string) (*cellv1.Backup, *
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	// The names of its files are what its person talks to it about (E-506).
+	if app.Spec.IsAssistant() {
+		return nil, nil, nil, errorf(http.StatusForbidden, "This belongs to one person alone | %s is %s's own assistant, so nobody looks into its files. | Restore all of it instead (restoreApp)", app.Name, app.Spec.Owner)
+	}
 	var list cellv1.BackupList
 	if err := s.Kube.List(ctx, &list); err != nil {
 		return nil, nil, nil, err

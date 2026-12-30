@@ -5,7 +5,8 @@
 # backup key must let the same person in, with the same password and second
 # factor, in the same role and under the same id, by which apps know them.
 # What someone set on the first cell must be set on the new one (E-872).
-# The new one knows only the emergency sheet (E-905): its code is pasted at the
+# The new one knows only the emergency sheet (E-905), or over the storage box
+# only its login and the backup key (E-1786). The sheet's code is pasted at the
 # installer's question, as a person does it, and the apps they worked in come
 # back by themselves with their files, databases, keys and buckets, and with
 # them what the platform kept: notes, knowledge, conversations, who did what.
@@ -108,6 +109,8 @@ sed -n 's/.*<code id="code"[^>]*>\([^<]*\)<.*/\1/p' "$work/sheet.html" >"$work/c
 [ -s "$work/code" ] || fail "the sheet holds no code"
 echo "its code has $(wc -c <"$work/code") characters"
 
+secret=$(kc -n cell-system get secret backup-target -o jsonpath='{.data.password}' | base64 -d)
+
 log "the database of the sign-in reaches the backup target"
 completed() { kc -n cell-system get backups.postgresql.cnpg.io -o jsonpath='{range .items[*]}{.spec.cluster.name}={.status.phase}{"\n"}{end}' | grep -qx "$1=completed"; }
 within 10 "no base backup of the accounts" completed identity-db
@@ -165,10 +168,26 @@ cell-remove --purge --yes || fail "the cell did not go"
 # Over the bucket it is also months later: the release that is installed then
 # has the next major version of the database (E-1431).
 [ "${2:-}" = sftp ] || later_release
-log "a new cell from the emergency sheet alone, its code pasted into the terminal"
-lost=$SECONDS
 unset "${!CELL_@}"
-OPERATOR_IMAGE=$image python3 "$root/test/paste.py" "$work/code" "$release/deploy/install.sh" || fail "the cell did not install from its sheet"
+if [ "${2:-}" = sftp ]; then
+  log "the sheet is gone too: a new cell from the storage box and the backup key"
+  # with_key <backup key> installs with what they still know, in a file as the guide has it.
+  with_key() {
+    (umask 077 && printf '%s\n' "CELL_DOMAIN=$domain" CELL_TLS=selfsigned CELL_MOVE_IN=backups "CELL_BACKUP_PASSWORD=$1" "CELL_BACKUP_SFTP_HOST=$ip" CELL_BACKUP_SFTP_PORT=8022 \
+      CELL_BACKUP_SFTP_USER=box "CELL_BACKUP_SFTP_KEY=$(base64 -w0 "$work/box-key")" >"$work/cell.env")
+    OPERATOR_IMAGE=$image CELL_SETTINGS_FILE=$work/cell.env "$release/deploy/install.sh" </dev/null
+  }
+  ! with_key mistyped >"$work/refused" 2>&1 || fail "a wrong backup key made an empty cell"
+  grep -q "this key does not open them" "$work/refused" || fail "nobody hears that the key is the wrong one: $(cat "$work/refused")"
+  [ ! -e /etc/rancher ] || fail "a wrong backup key changed the machine"
+  lost=$SECONDS
+  with_key "$secret" || fail "the cell did not install from its storage box"
+  [ ! -e "$work/cell.env" ] || fail "the file with the key is still there"
+else
+  log "a new cell from the emergency sheet alone, its code pasted into the terminal"
+  lost=$SECONDS
+  OPERATOR_IMAGE=$image python3 "$root/test/paste.py" "$work/code" "$release/deploy/install.sh" || fail "the cell did not install from its sheet"
+fi
 echo "the cell is back after $(((SECONDS - lost) / 60)) minutes"
 [ ! -e /etc/cell/recovery.env ] || fail "the code is still on the machine"
 authority

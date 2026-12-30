@@ -18,6 +18,7 @@ apps[].keys integer
 apps[].message string
 apps[].name string
 apps[].phase string
+apps[].seal string
 apps[].title string
 apps[].volumes array
 apps[].volumes[] string

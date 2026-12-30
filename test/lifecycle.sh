@@ -6,8 +6,9 @@
 #      installation alone, its data as an older release left it;
 #   2. stopped again, with the removal killed in the middle, and brought back;
 #   3. moved: its final export, the machine emptied, and a new cell with a
-#      backup key of its own that brings everything in, makes backups of its
-#      own in the same storage and brings an app back from one;
+#      backup key of its own that brings everything in, their assistant too,
+#      which nobody can read on the way, makes backups of its own in the same
+#      storage and brings an app back from one;
 #   4. deleted for good, with its backups and every export. The backups of the
 #      cell before it stay as they were through all of it.
 # The person signs in after each, under the same id, and finds what they wrote.
@@ -19,6 +20,8 @@ set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 fail_more() {
   person ask GET /v0/end || true
+  kc get restores.cell.internal -o custom-columns=NAME:.metadata.name,APP:.spec.app,PHASE:.status.phase,STEP:.status.step,SAYS:.status.message || true
+  kc get apps.cell.internal -o custom-columns=NAME:.metadata.name,PHASE:.status.phase,HELD:.status.pausedBy,SAYS:'.status.conditions[*].message' || true
   systemctl list-units --all --plain 'cell-*' 'k3s*' || true
   kc -n cell-system get configmap cell-end cell-move-in cell-format -o yaml || true
   kc -n cell-system get pods -l app.kubernetes.io/name=cell-end -o wide || true
@@ -54,6 +57,13 @@ cell_install
 log "someone works here"
 person_new
 app_new
+
+log "their assistant forgets everything, and is brought back from its backup"
+own_new
+kept_at=$(backup_now "$own")
+own_files "rm -r /opt/data/chats" || fail "the assistant could not forget"
+person ask POST "/v0/apps/$own/restore" "$(printf '{"backup":"%s","reason":"it forgot"}' "$kept_at")" >/dev/null || fail "the assistant's backup could not be asked for"
+within 15 "the assistant does not remember" holds_own
 
 log "a backup from now, for later"
 old=$(backup_now)
@@ -154,6 +164,9 @@ exported() {
 }
 within 20 "the export does not end" exported
 [ -f "$work/target/cell-backups/exports/$folder/export.json" ] || fail "the export is not in the target: $(ls "$work/target/cell-backups" "$work/target/cell-backups/exports")"
+part=$work/target/cell-backups/exports/$folder/apps/$own
+[ -n "$(find "$part/files" -type f)" ] || fail "the assistant is not in the export"
+! grep -rqF "$own_says" "$part" && [ -z "$(find "$part" -name "*$own_says*")" ] || fail "whoever reads the export reads what the assistant was told"
 log "3. the old cell goes from its machine, the backups stay"
 before=$(backups_at)
 cell-remove --purge --yes || fail "the cell did not go"
@@ -162,8 +175,9 @@ cell-remove --purge --yes || fail "the cell did not go"
 former() { (cd "$work/target" && find "$before" -type f -exec sha256sum {} + | sort -k 2); }
 stay=$(former)
 log "3. a new cell brings it all in"
+old_key=$CELL_BACKUP_PASSWORD
 CELL_BACKUP_PASSWORD=$(rand)
-CELL_MOVE_IN=newest cell_install
+CELL_MOVE_IN=newest CELL_MOVE_IN_KEY=$old_key cell_install
 pt=$(kc -n cell-system get secret identity-platform -o jsonpath='{.data.token}' | base64 -d)
 CELL_PLATFORM_SECRET=$pt person arrive "http://$(kc -n cell-system get svc keycloak -o jsonpath='{.spec.clusterIP}'):8080" || fail "the person's account did not come along"
 person sign-in || fail "the person cannot sign in on the new cell"
@@ -171,6 +185,8 @@ within 30 "the app does not come along" ready
 within 15 "the app came without its file or its record" holds_note
 within 30 "the second app does not come along" sealed_up
 within 15 "the second app came without its note, its key or its bucket" holds_sealed
+within 30 "their assistant came without what it was told" holds_own
+[ -z "$(kc -n cell-system get secret cell-move-in-key -o jsonpath='{.data.given}')" ] || fail "the old cell's backup key stays in the new one"
 within 10 "the person does not get into the apps that came along" opens
 moved() { [ "$(person ask GET /v0/move-in | field run.phase)" = Completed ]; }
 within 10 "the move does not end" moved

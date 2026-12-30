@@ -14,7 +14,44 @@ It checks memory, disk and system before it starts and says in plain words what 
 
 **The sandbox.** Every machine gets gVisor, the sandbox that people's own apps and all image builds run in ([personal apps](guide/personal-apps.md)). The installation downloads it, checks it against its checksum and tries it on the machine; an update brings it to machines already in the cell, without restarting what runs. It needs no setting and no virtual machines. If it does not run on a machine, the installation stops and says so.
 
-**A lost cell.** The same command on a new server brings it back: paste the code from the emergency sheet where it asks for the domain ([Restore a lost cell](guide/lost-cell.md)). Without a terminal, put `CELL_RECOVERY_CODE=<the code>` into the [settings file](#the-file-and-the-command), alone: the sheet knows the domain. The person writes that file, since the code opens all backups. Without a sheet, the settings are the domain, `CELL_BACKUP_PASSWORD` and `CELL_BACKUP_S3_*`.
+**A lost cell.** The same command on a new server brings it back: paste the code from the emergency sheet where it asks for the domain ([Restore a lost cell](guide/lost-cell.md)). Without a terminal, put `CELL_RECOVERY_CODE=<the code>` into the [settings file](#the-file-and-the-command), alone: the sheet knows the domain. The person writes that file, since the code opens all backups. Without a sheet, type `backup` there, or set the domain, `CELL_MOVE_IN=backups`, `CELL_BACKUP_PASSWORD` and the storage ([an example](setup/trouble.md#the-server-is-lost)).
+
+## The command and its options
+
+```bash
+curl -fsSL https://get.eigen-platform.com | bash -s -- --on root@203.0.113.10 --domain cell.example.com
+```
+
+In a terminal it asks for what is missing. Without one, or with `--no-input`, it stops before it changes anything and names what is missing.
+
+| Option | Setting | Meaning |
+|---|---|---|
+| `--on <user@server>` | `CELL_ON` | Install on that server over SSH; without it, on this machine. `root@server:2222` names a port |
+| `--domain <domain>` | `CELL_DOMAIN` | The cell's domain |
+| `--settings <file>` | `CELL_SETTINGS_FILE` | A file with settings, one `KEY=VALUE` per line. With `--on` it is one of your own computer |
+| `--version <v1.2.3>` | `CELL_VERSION` | A certain release |
+| `--no-input` | `CELL_NO_INPUT=1` | Ask nothing |
+| `--json` | `CELL_JSON=1` | For scripts and AI agents: every step and the result as JSON. Asks nothing |
+| `--port <port>` | `CELL_SSH_PORT` | The port of SSH |
+| `--identity <file>` | `CELL_SSH_KEY` | The SSH key; without it, those SSH finds, or a password |
+| `--fingerprint <SHA256:...>` | `CELL_SSH_FINGERPRINT` | The server's fingerprint. A server this computer does not know needs it when nobody can confirm it |
+| none | `CELL_SSH_PASSWORD` | The password of SSH, only in the file or the environment: on a command line others could read it |
+
+Every other [setting](#settings) goes into the same file or the environment. An option wins over the environment, and that over the file.
+
+| Ends with | |
+|---|---|
+| 0 | The cell is ready |
+| 1 | The same command can work later: no connection, a download that broke |
+| 2 | Something is missing or wrong, and the message says what |
+
+With `--json`, stdout holds one JSON object per line and nothing else, each with the whole state ([its fields](#the-result)). The last line is the result; what a person reads goes to stderr. When the cell is ready, that line also has `link`, with which the first person creates the admin account. Whoever has it runs the cell, so keep it out of logs.
+
+```bash
+curl -fsSL https://get.eigen-platform.com | bash -s -- --json --domain cell.example.com 2>/dev/null | tail -n 1 | jq -r '.link // .error'
+```
+
+With `--on`, `ssh` of your computer does the work, with its keys, its agent and `~/.ssh/config`. The settings travel in a file only that user can read, which is deleted at the end. A user other than root needs `sudo`; without a terminal, `sudo` without a password. If the connection breaks, the installation goes on, and the command comes back to it by itself. It needs Linux or macOS, or Windows with WSL or Git Bash.
 
 ## Install without a person
 
@@ -117,7 +154,9 @@ runcmd:
   "updatedAt": "2026-12-11T10:00:24Z",
   "domain": "cell.example.com",
   "console": "https://console.cell.example.com",
-  "error": {"step": "Mail server smtp.example.com", "message": "the mail server smtp.example.com:587 does not work (CELL_MAIL_*): it refuses the login: 535 authentication failed", "retry": false},
+  "error": "the mail server smtp.example.com:587 does not work (CELL_MAIL_*): it refuses the login: 535 authentication failed",
+  "step": "Mail server smtp.example.com",
+  "retry": false,
   "steps": [{"name": "DNS record", "state": "done", "seconds": 1}, {"name": "Installer tools", "state": "done", "seconds": 19}, {"name": "Mail server smtp.example.com", "state": "failed"}]
 }
 ```
@@ -125,7 +164,9 @@ runcmd:
 | Field | Meaning |
 |---|---|
 | `state` | `installing`, `ready` (the cell answers and the invite went out) or `failed` |
-| `error` | Only with `failed`: the step, the cause in a sentence or two for a person, and `retry`: `true` when the same run can work later (a download, DNS, a certificate), `false` when a setting or the machine has to change first |
+| `error` | Only with `failed`: the cause in a sentence or two for a person |
+| `step` | Only with `failed`: where it stopped |
+| `retry` | Only with `failed`: `true` when the same run can work later (a download, DNS, a certificate), `false` when a setting or the machine has to change first |
 | `invite` | Only with `ready` and `CELL_ADMIN_EMAIL`: `email`, `username` and `expiresAt`. Never the link: it signs in as that person |
 | `moveIn` | Only with `CELL_MOVE_IN`: `folder`, the export the cell brings in. With `ready` its people are here; the apps go on coming in after it |
 | `steps` | The steps so far, with their seconds, the last one `running` or `failed`. Show the names, do not build on them: a release may change them |
@@ -243,7 +284,7 @@ It asks what should go, says what it removes and waits for a typed word:
 | `--purge` | That, the data on every machine of the cell and every file of it | The backups and exports at their storage |
 | `--purge-backups` | That, and the backups, the exports and the copies in other places, which go first | Nothing |
 
-With `--yes` it asks nothing; alone, `--yes` keeps the data. It ends by checking the machine and saying that nothing of the cell is left, or what is. `sudo cell-remove --check` only looks. The console does the same under Backups ([Guide: Stop or delete the cell](guide/end-the-cell.md)).
+With `--yes` it asks nothing; alone, `--yes` keeps the data. It ends by checking the machine and saying that nothing of the cell is left, or what is. `sudo cell-remove --check` only looks. With `--json` it asks nothing and prints one object: `state` is `removed`, `kept` (the data stays) or `failed` with `error` and `retry`, with `--check` it is `clean`, `kept`, `installed` or `left`; `left` lists what is still here. The console does the same under Backups ([Guide: Stop or delete the cell](guide/end-the-cell.md)).
 
 After `--keep-data`, run the installation again on the same machine: it finds the kept data and brings the cell back with it, on the newest release. Without the kept data, delete it first (`sudo cell-remove --purge`).
 
@@ -324,13 +365,17 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_CONN_LIMIT` | How many connections one address may hold to the cell's web ports at once (E-1081). Raise it when a large office comes in through one address. Kept until set anew | `2048` |
 | `CELL_DNS01_RESOLVERS` | The DNS servers, `<address>:<port>` separated by commas, a cell with a name from the naming service asks when it renews its certificates. For a network that lets DNS out only to its own servers. Kept until set anew | `1.1.1.1:53,9.9.9.9:53` |
 | `CELL_BACKUP_S3_*` | Backup target already at installation (`ENDPOINT`, `REGION`, `BUCKET`, `ACCESS_KEY`, `SECRET_KEY`); on a later run another target goes through the same check and switch as one set in the console, and the run waits for it | none, set it up in the console |
+| `CELL_BACKUP_SFTP_*` | A storage box or another SFTP server instead (`HOST`, `PORT`, `USER`, and `PASSWORD`, `KEY_FILE` or `KEY`, the key's file in base64), at the first installation only. Before anything is installed it signs in there. If `CELL_BACKUP_PASSWORD` opens backups of the same domain, that cell comes back, with S3 too (E-1786); with `CELL_MOVE_IN=backups` one of any domain | none; port 22 |
+| `CELL_BACKUP_WEBDAV_*` | WebDAV instead: `URL`, `USER`, `PASSWORD`, `VENDOR` (`nextcloud`, `owncloud` or `other`) | none; `other` |
+| `CELL_BACKUP_SMB_*` | A share in the same network instead: `HOST` (its address), `PORT`, `SHARE`, `USER`, `PASSWORD`, `DOMAIN` | none; port 445 |
 | `CELL_BACKUP_PREFIX` | The folder in the target. On a new cell name only an empty one, or the one a lost cell with the same backup key used (E-1784) | the domain and a mark of the backup key, such as `cell.example.com-4f2a9c`; kept by later runs |
 | `CELL_BACKUP_S3_PRIVATE_NETWORK` | `true` allows an `http://` endpoint, only with a private IP address as its host (no host name); otherwise the endpoint must be `https://` | `false` |
 | `CELL_RECOVERY_CODE` | The code of an emergency sheet: brings a lost cell back, first installation only | asked at the terminal |
 | `CELL_BACKUP_PASSWORD` | Backup key; a later run with another one stops, the key encrypts the backups | generated |
 | `CELL_NAME`, `CELL_NAMES_URL`, `CELL_NAMES_KEY` | Instead of `CELL_DOMAIN`, at the first installation: the name the cell asks a naming service for, the service's address and its registration key. `CELL_NAMES_URL` alone also serves a cell on a domain of its own: the naming service then checks from outside which of the cell's ports reach it (E-538); kept by later runs | none |
 | `CELL_NAMES_LABEL`, `CELL_NAMES_DOMAIN`, `CELL_NAMES_TOKEN` | With `CELL_NAMES_URL`, instead of `CELL_DOMAIN` and `CELL_NAME`: the name a cell brings along from its old server, the lines of its `names.env` (E-651). Ignored once the machine has a name | none |
-| `CELL_MOVE_IN` | The export the new cell brings in by itself (E-650): `newest`, or an export's folder in the backup target. A later run with the same value does nothing | none |
+| `CELL_MOVE_IN` | The export the new cell brings in by itself (E-650): `newest`, or an export's folder in the backup target. `backups` stands for a lost cell's backups, and stops the installation when the key opens none. A later run with the same value does nothing | none |
+| `CELL_MOVE_IN_KEY` | Secret. The backup key of the cell the export comes from, or the recovery code of its emergency sheet (E-1669): it opens people's assistants, which lie encrypted in the export. Without it, or with a wrong one, everything else comes in and an admin enters it later under Backups | none |
 | `CELL_NAMES_ZONE` | Only on the cell that runs the naming service for others: the domain it gives names under. Its DNS servers answer on port 53 (see Ports); at the domain's registrar, delegate it to `ns1.<zone>` with the cell's address as the glue record, and to a second DNS server: `ns2.<zone>` on a second machine with a public address, or an outside copy (`CELL_NAMES_COPIES`). Kept by later runs | none |
 | `CELL_NAMES_COPIES` | Only there: outside DNS servers that hold a copy of the zone, their host names and the addresses to tell of a change, separated by spaces. Their transfer key is in the Secret `names-copies` (E-452). Kept until set anew, empty for none | none |
 | `CELL_NAMES_BLOCKED` | Only there: the names (`acme-x1y2z3`, separated by spaces) it takes away from their cells for good (E-453). Kept until set anew, empty for none | none |

@@ -93,6 +93,16 @@ func TestStepElsewhere(t *testing.T) {
 	if code, body := get("ports"); code != 200 || len(field(body, "entries").([]any)) < 4 {
 		t.Errorf("ports: %d %v", code, body)
 	}
+	// Only a mail server that could answer and does not says that the port is closed.
+	h.server.CheckDelivery = func(_ context.Context, d []string) error {
+		return map[string]error{"nobody.example": errNoMailServer, "closed.example": errors.New("no answer")}[d[0]]
+	}
+	for _, c := range [][2]string{{"nobody", "unknown"}, {"closed", "missing"}, {"open", "done"}} {
+		h.do("POST", "/v0/users", "admin", map[string]any{"username": c[0], "name": c[0], "email": "a@" + c[0] + ".example"})
+		if code, body := get("mail-port"); code != 200 || field(body, "state") != c[1] {
+			t.Errorf("port 25 once %s.example is there: %d %v, want %s", c[0], code, body, c[1])
+		}
+	}
 	// In a move the same steps are about the new server.
 	for path, want := range map[string]string{"address": "203.0.113.20", "mail-port": "203.0.113.20", "reverse-dns": "203.0.113.20"} {
 		code, body := get(path + "?server=203.0.113.20")

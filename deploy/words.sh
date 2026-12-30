@@ -42,8 +42,8 @@ Restoring {} from its backups.
 Which domain should your cell have?
 Unter welcher Domain soll deine Plattform laufen?
 
-For example cell.example.com. To restore a lost cell, paste the code from its emergency sheet.
-Zum Beispiel cloud.example.com. Um eine verlorene Plattform wiederherzustellen, füge den Code vom Notfallblatt ein.
+Best a part of a domain you own, such as cell.example.com. Your website and mail stay as they are.
+Am besten ein Teil deiner Domain, zum Beispiel cloud.example.com. Website und E-Mail bleiben, wie sie sind.
 
 A domain you own, or a part of it, such as cell.example.com.
 Eine Domain, die dir gehört, oder ein Teil davon, zum Beispiel cloud.example.com.
@@ -57,8 +57,8 @@ Der Code ist nicht vollständig. Kopiere ihn noch einmal über den Button auf de
 Domain
 Domain
 
-Server
-Server
+System
+System
 
 Storage and databases
 Speicher und Datenbanken
@@ -87,8 +87,8 @@ Prüfung
 DNS record
 DNS-Eintrag
 
-Add this at your domain provider:
-Trage das bei deinem Domain-Anbieter ein:
+Add this DNS record at your domain provider:
+Trage diesen DNS-Eintrag bei deinem Domain-Anbieter ein:
 
 Your domain still leads to the lost server ({}). Change this at your domain provider:
 Deine Domain führt noch zum verlorenen Server ({}). Ändere das bei deinem Domain-Anbieter:
@@ -102,8 +102,8 @@ Der AAAA-Eintrag führt zu einem anderen Server ({}). Ändere das bei deinem Dom
 The AAAA record leads to another server ({}). Delete it at your domain provider.
 Der AAAA-Eintrag führt zu einem anderen Server ({}). Lösche ihn bei deinem Domain-Anbieter.
 
-{} is managed at {}
-{} verwaltest du bei {}
+Its name servers belong to {}.
+Ihre Nameserver gehören zu {}.
 
 A proxy or a router with this address in front of the server? Press Enter to go on.
 Steht ein Proxy oder Router mit dieser Adresse vor dem Server? Dann drücke Enter.
@@ -120,8 +120,8 @@ wartet auf den Eintrag
 the public address
 die öffentliche Adresse
 
-This server only knows its private address ({}). Your hoster shows the public one. Behind a router, take the router's and forward ports 80 and 443 to this server.
-Dieser Server kennt nur seine private Adresse ({}). Die öffentliche zeigt dir dein Hoster. Hinter einem Router nimmst du dessen Adresse und leitest die Ports 80 und 443 an diesen Server weiter.
+Your hoster shows the public address. This server only knows its private one ({}).
+Die öffentliche Adresse zeigt dir dein Hoster. Dieser Server kennt nur seine private ({}).
 
 *.{} leads nowhere yet. Add the record *.{} A with the public address of this server at your domain provider and run this again.
 *.{} führt noch nirgendwohin. Trage *.{} als A mit der öffentlichen Adresse dieses Servers bei deinem Domain-Anbieter ein und führe den Befehl noch einmal aus.
@@ -138,8 +138,8 @@ Dieser Server kennt nur seine private Adresse ({}). Die öffentliche zeigt dir d
 *.{} AAAA leads to {}, not to this server. Delete it at your domain provider and run this again.
 *.{} AAAA führt zu {}, nicht zu diesem Server. Lösche den Eintrag bei deinem Domain-Anbieter und führe den Befehl noch einmal aus.
 
-*.{} leads to {}, which has to forward ports 80 and 443 here. A router that forwards the apps' ports too? Run this again with CELL_PUBLIC_IP={}
-*.{} führt zu {}. Von dort müssen die Ports 80 und 443 hierher weitergeleitet werden. Leitet ein Router auch die Ports der Apps weiter? Dann führe den Befehl noch einmal mit CELL_PUBLIC_IP={} aus.
+Ports 80 and 443 have to lead from {} to this server.
+Die Ports 80 und 443 müssen von {} zu diesem Server führen.
 
 Its AAAA record leads to {}, which has to do the same.
 Der AAAA-Eintrag führt zu {}. Dort gilt dasselbe.
@@ -351,12 +351,6 @@ Backup-Schlüssel
 Shown only now. Nobody can restore a lost cell without it. The emergency sheet holds it too: the console has it under Backups.
 Steht nur jetzt hier. Ohne ihn lässt sich eine verlorene Plattform nicht wiederherstellen. Er steht auch auf dem Notfallblatt in der Console unter Backups.
 
-Last lines of {}:
-Letzte Zeilen von {}:
-
-This command failed (exit {}):
-Dieser Befehl ist fehlgeschlagen (Code {}):
-
 Run the same command again: it goes on where it stopped.
 Führe denselben Befehl noch einmal aus. Er macht dort weiter, wo er aufgehört hat.
 
@@ -386,5 +380,182 @@ Dieses Betriebssystem passt nicht, {} fehlt. Erstelle den Server mit Ubuntu 24.0
 
 ports 80/443 (tcp), 3478 (tcp, udp) or 41478 (udp) on {} are taken by another program ({}). Stop it, or give the cell an address of its own: CELL_INGRESS_IP=<address> (IPv6: CELL_INGRESS_IP6=<address>)
 Ein anderes Programm belegt auf {} Ports, die die Plattform braucht ({}). Beende es, oder gib der Plattform eine eigene Adresse: CELL_INGRESS_IP=<Adresse> (IPv6: CELL_INGRESS_IP6=<Adresse>)
+
+Moving or restoring? Paste your code. ? for help
+Umzug oder Wiederherstellung? Füge deinen Code ein. ? für Hilfe
+
+It is on your emergency sheet.
+Er steht auf deinem Notfallblatt.
+
+No code
+Kein Code
+
+Type backup. The storage's login and the backup key are enough.
+Tippe backup. Zugang zum Speicher und Backup-Schlüssel genügen.
+
+Where are the backups?
+Wo liegen die Backups?
+
+Storage box or another SFTP server
+Storage Box oder anderer SFTP-Server
+
+Nextcloud or another WebDAV storage
+Nextcloud oder anderer WebDAV-Speicher
+
+Network drive (SMB)
+Netzlaufwerk (SMB)
+
+Number
+Nummer
+
+User name
+Benutzername
+
+SSH key (file)
+SSH-Key (Datei)
+
+Address
+Adresse
+
+Access key
+Access Key
+
+Secret key
+Secret Key
+
+Share
+Freigabe
+
+Looking for backups in the storage.
+Backups werden im Speicher gesucht.
+
+A network drive has an address in your own network, such as 192.168.1.20.
+Ein Netzlaufwerk hat eine Adresse in deinem eigenen Netz, zum Beispiel 192.168.1.20.
+
+This is no address of a storage. Copy it again.
+Das ist keine Adresse eines Speichers. Kopiere sie noch einmal.
+
+This is no user name. Copy it again.
+Das ist kein Benutzername. Kopiere ihn noch einmal.
+
+There is no such bucket or share. Copy its name again.
+Diesen Bucket oder diese Freigabe gibt es nicht. Kopiere den Namen noch einmal.
+
+The access key, the secret key or the region is not whole. Copy them again.
+Access Key, Secret Key oder Region sind nicht vollständig. Kopiere sie noch einmal.
+
+The storage does not let this login in. Copy the user name and the password or key again.
+Der Speicher lehnt diese Anmeldung ab. Kopiere Benutzername und Passwort oder Key noch einmal.
+
+There is no server with this name. Copy the address of the storage again.
+Einen Server mit diesem Namen gibt es nicht. Kopiere die Adresse des Speichers noch einmal.
+
+The storage does not answer. Check its address and port.
+Der Speicher antwortet nicht. Prüfe Adresse und Port.
+
+The storage has no such bucket, share or folder. Copy its name again.
+Diesen Bucket, diese Freigabe oder diesen Ordner gibt es dort nicht. Kopiere den Namen noch einmal.
+
+The storage could not be read: {}
+Der Speicher ließ sich nicht lesen: {}
+
+No SFTP server answers at {}, port {}. Check the address and the port: some providers have it on 23.
+Unter {}, Port {}, antwortet kein SFTP-Server. Prüfe Adresse und Port: Bei manchen Anbietern ist es 23.
+
+There is no file {} on this server.
+Die Datei {} gibt es auf diesem Server nicht.
+
+This is no SSH key the cell can use alone. It needs the private key, and one without a password of its own.
+Mit diesem SSH-Key kann sich die Plattform nicht allein anmelden. Nimm den privaten Key, und einen ohne eigenes Passwort.
+
+The program that reaches the storage could not be downloaded. Run the same command again.
+Das Programm für den Zugriff auf den Speicher ließ sich nicht laden. Führe denselben Befehl noch einmal aus.
+
+There are backups, but this key does not open them. Copy the backup key again.
+Dort liegen Backups, aber dieser Schlüssel öffnet sie nicht. Kopiere den Backup-Schlüssel noch einmal.
+
+There are no backups of a cell. Check the address and the user name, or look in another storage.
+Dort liegen keine Backups einer Plattform. Prüfe Adresse und Benutzername, oder sieh in einem anderen Speicher nach.
+
+The storage holds backups of another cell. This one gets a folder of its own beside them.
+Im Speicher liegen Backups einer anderen Plattform. Diese bekommt daneben einen eigenen Ordner.
+
+This cell has its storage for backups already. Another one is set in the console, under Backups.
+Die Plattform hat schon einen Speicher für Backups. Einen anderen stellst du in der Console unter Backups ein.
+
+This server
+Dieser Server
+
+{}, {} GB RAM, {} GB free
+{}, {} GB RAM, {} GB frei
+
+It tells the internet which server your cell runs on. The star stands for all apps.
+Er sagt dem Internet, auf welchem Server deine Plattform läuft. Der Stern steht für alle Apps.
+
+Read more
+Mehr dazu
+
+Help
+Hilfe
+
+Starts your apps, and starts them again when one fails.
+Startet deine Apps und startet sie neu, wenn eine ausfällt.
+
+Your data lives here, on your own server.
+Hier liegen deine Daten, auf deinem eigenen Server.
+
+One account for all apps, with a second factor.
+Ein Konto für alle Apps, mit zweitem Faktor.
+
+Agents look after updates, backups and repairs.
+Agenten kümmern sich um Updates, Backups und Reparaturen.
+
+about {} min left
+noch etwa {} Min.
+
+almost done
+gleich fertig
+
+You can close this window, it goes on. The same command brings you back.
+Du kannst das Fenster schließen. Derselbe Befehl bringt dich zurück.
+
+Your cell is back
+Deine Plattform ist wieder da
+
+Watching the installation
+Die Installation läuft
+
+The platform is at work
+Die Plattform arbeitet
+
+What for
+Wofür
+
+Where
+Wo
+
+Router
+Router
+
+Ask an AI
+KI fragen
+
+? for help
+? für Hilfe
+
+Where you bought the domain, under DNS or DNS settings.
+Dort, wo du die Domain gekauft hast, unter DNS oder DNS-Einstellungen.
+
+If the form wants the whole name: *.{}
+Will das Formular den ganzen Namen: *.{}
+
+At home or in an office, take the router's address and forward ports 80 and 443 to this server.
+Zu Hause oder im Büro nimmst du die Adresse des Routers und leitest die Ports 80 und 443 an diesen Server weiter.
+
+How do I add a DNS record at my domain provider? Type A, name *.{}, value {}, name servers of {}
+Wie lege ich bei meinem Domain-Anbieter einen DNS-Eintrag an? Typ A, Name *.{}, Wert {}, Nameserver von {}
+
+How do I add a DNS record at my domain provider? Type A, name *.{}, value {}
+Wie lege ich bei meinem Domain-Anbieter einen DNS-Eintrag an? Typ A, Name *.{}, Wert {}
 WORDS
 }

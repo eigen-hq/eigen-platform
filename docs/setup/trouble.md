@@ -57,7 +57,7 @@ Take a bigger server. 8 GB of memory and 40 GB of disk are the minimum.
 <details>
 <summary>"another installation is running"</summary>
 
-It goes on from before. Watch it with `sudo tail -f /var/log/cell-install.log`.
+It goes on from before. In a terminal the same command shows it.
 
 </details>
 
@@ -76,6 +76,29 @@ Switch it on as the message says. Or install without it, which cannot be changed
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_IPV6=0 bash
 ```
+
+</details>
+
+## From your own computer
+
+<details>
+<summary>"does not let … in"</summary>
+
+The user or the password is wrong, or the server takes keys only. Name yours with `--identity ~/.ssh/my-key`.
+
+</details>
+
+<details>
+<summary>"has another fingerprint"</summary>
+
+Another machine answers at this address, or the server was set up anew. Compare with what your hoster shows before you go on.
+
+</details>
+
+<details>
+<summary>"does not answer on port 22"</summary>
+
+The address is wrong, the server is off, or a firewall keeps SSH out.
 
 </details>
 
@@ -108,22 +131,35 @@ With the emergency sheet: [do what it says](../guide/lost-cell.md).
 <details>
 <summary>There is no emergency sheet</summary>
 
-You need the backup key and the login of your cloud storage (S3). Without the key nobody can read the backups. On the new, empty server, with your values:
+You need the backup key and the login of the storage that holds the backups. Without the key nobody can read them. [Install](install.md) on the new, empty server and type `backup` where it asks for the domain. People, settings and apps [come back by themselves](../guide/lost-cell.md).
+
+</details>
+
+<details>
+<summary>The same without questions, for scripts and AI</summary>
+
+With your values:
 
 ```bash
 (umask 077; cat > /root/cell.env) <<'END'
 CELL_DOMAIN=cell.example.com
+CELL_MOVE_IN=backups
 CELL_BACKUP_PASSWORD=<backup key>
-CELL_BACKUP_S3_ENDPOINT=https://s3.example.com
-CELL_BACKUP_S3_REGION=eu-1
-CELL_BACKUP_S3_BUCKET=<bucket>
-CELL_BACKUP_S3_ACCESS_KEY=<access key>
-CELL_BACKUP_S3_SECRET_KEY=<secret key>
+CELL_BACKUP_SFTP_HOST=<server>
+CELL_BACKUP_SFTP_USER=<user name>
+CELL_BACKUP_SFTP_PASSWORD=<password>
 END
 curl -fsSL https://get.eigen-platform.com | CELL_SETTINGS_FILE=/root/cell.env bash
 ```
 
-People and settings are back when it ends. [Then bring in the apps](../guide/lost-cell.md).
+For another storage, replace the three lines with `SFTP`:
+
+| Storage | Lines |
+|---|---|
+| S3 | `CELL_BACKUP_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY`, `_SECRET_KEY` |
+| WebDAV | `CELL_BACKUP_WEBDAV_URL`, `_USER`, `_PASSWORD` |
+| Network drive (SMB) | `CELL_BACKUP_SMB_HOST`, `_SHARE`, `_USER`, `_PASSWORD` |
+| SFTP with an SSH key | `CELL_BACKUP_SFTP_KEY_FILE` instead of `_PASSWORD` |
 
 </details>
 

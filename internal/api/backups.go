@@ -259,7 +259,7 @@ func (s *Server) createBackup(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
-	if app.Spec.Owner != "" {
+	if app.Spec.OwnTrial() {
 		return errorf(http.StatusConflict, "Personal apps get no backups | %s belongs to one person, who tries it alone. | Make it a company app if its data matters.", app.Name)
 	}
 	if app.Spec.CopyOf != nil {

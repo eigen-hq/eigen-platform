@@ -11,7 +11,7 @@
 
   let { s }: { s: AppPage } = $props();
   const app = $derived(s.app!);
-  const kept = $derived(!app.owner && !app.copyOf);
+  const kept = $derived((!app.owner || app.assistant) && !app.copyOf);
   const nights = $derived(kept && s.backups ? nightsOf(s.backups) : []);
   const none = $derived(nights.filter((n) => n.state === "miss").length);
   const busy = $derived(s.backups?.some((b) => b.phase === "Running" || b.phase === "Pending"));

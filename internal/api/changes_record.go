@@ -306,6 +306,8 @@ func (s *Server) changeable(ctx context.Context, c *Caller, spec cellv1.ChangeRe
 	} else if err == nil && target.Spec.IsAssistant() {
 		switch {
 		case spec.Action == "restart":
+		case spec.Action == "restore" && spec.Path == "" && (c.Role == RoleAdmin || c.Username == target.Spec.Owner):
+			// All of it, as it was one night: nobody reads in it (E-1669).
 		case onlyTitle(spec) && (c.Username == target.Spec.Owner || c.Role == RoleAgent && taskOf(ctx).Person == target.Spec.Owner):
 			// Its person calls it what they like (E-880).
 		case spec.Action == "remove" && c.Role == RoleAdmin:

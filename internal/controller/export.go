@@ -240,6 +240,26 @@ func gatewayRemote(name, idKey, secretKey string) []corev1.EnvVar {
 	}
 }
 
+// sealPassword is the key of exportSecret with what seals an assistant's part.
+const sealPassword = "seal"
+
+// sealed puts encryption before the gateway gw (E-1669): what the scripts
+// write to and read from remote "gw" lies encrypted in the part's files/, with
+// the names of its files and folders. base64 keeps long names within what
+// object storage takes.
+func sealed(gw []corev1.EnvVar) []corev1.EnvVar {
+	for i := range gw {
+		gw[i].Name = strings.Replace(gw[i].Name, "_GW_", "_RAW_", 1)
+	}
+	return append(gw, []corev1.EnvVar{
+		{Name: "RCLONE_CONFIG_GW_TYPE", Value: "crypt"},
+		{Name: "RCLONE_CONFIG_GW_REMOTE", Value: "raw:files"},
+		{Name: "RCLONE_CONFIG_GW_FILENAME_ENCODING", Value: "base64"},
+		{Name: "RCLONE_CONFIG_GW_PASSWORD", ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
+			LocalObjectReference: corev1.LocalObjectReference{Name: exportSecret}, Key: sealPassword}}},
+	}...)
+}
+
 // exportJob is an export's or a move's Job in the app's namespace: the
 // app's volumes at /data/<claim> (read only for an export), rclone as the
 // main container. Its pod is a backup client's, which reaches the gateway.
@@ -248,12 +268,16 @@ func exportJob(app *cellv1.App, image, name string, claims []string) *batchv1.Jo
 }
 
 func copyJob(app *cellv1.App, image, name, script string, claims []string, readOnly bool) *batchv1.Job {
+	gw := gatewayRemote(exportSecret, "id", "secret")
+	if app.Spec.IsAssistant() {
+		gw = sealed(gw)
+	}
 	c := corev1.Container{
 		Name:      exportMain,
 		Image:     image,
 		Command:   []string{"sh", "-c", script},
 		Resources: ownWork,
-		Env: append(gatewayRemote(exportSecret, "id", "secret"),
+		Env: append(gw,
 			corev1.EnvVar{Name: "APP", Value: app.Name},
 			corev1.EnvVar{Name: "CLAIMS", Value: strings.Join(claims, " ")},
 			corev1.EnvVar{Name: "STAGE", Value: dumpStage}),

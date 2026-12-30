@@ -259,6 +259,13 @@
             <Day small step={0.5} bind:from={() => from, (v) => (moving = { from: v, until })} bind:until={() => until, (v) => (moving = { from, until: v })} now={hourIn(mine.timeZone)} ondone={saveQuiet} />
             {#if from === until}<button type="button" class="lk nights" onclick={() => ((moving = { from: 20, until: 7 }), saveQuiet())}>Quiet from 20:00 until 07:00 ›</button>{/if}
           </div>
+          {#if mine.backedUp}
+            <details class="m">
+              <summary class="h"><span>Backed up {ago(mine.backedUp)}</span><Icon name="caret" size={14} /></summary>
+              <p class="small">Conversations, memory, what it learned and its settings.</p>
+              <p class="small">Not in it: sign-ins in its browser, connected tools, programs it installed.</p>
+            </details>
+          {/if}
         {/if}
       </div>
       {#if mine.state !== "removing"}

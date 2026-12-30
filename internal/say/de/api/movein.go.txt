@@ -42,6 +42,9 @@ an app of this name runs here already: it stays as it is
 its part of the export failed: {~message}
   der Export dieser App hat nicht geklappt: {message}
 
+it is locked, because it holds what {owner} told their assistant: enter the backup key of the old cell, from its emergency sheet, and it comes along
+  gesperrt, weil darin steht, was {owner} dem Assistenten erzählt hat: Gib den Backup-Schlüssel vom Notfallblatt der alten Plattform ein, dann zieht er mit um
+
 its program was built in the old cell: deploy it here again from its source; its data stays in the export
   ihr Programm wurde auf der alten Plattform gebaut. Installiere sie hier erneut aus ihrem Quelltext. Ihre Daten bleiben im Export
 
@@ -60,6 +63,15 @@ it was kept on machines {~only}, and there is none here: it runs on this cell's 
 
 its program runs on {kinds} processors only, and this server has another kind: install it again in a version for this one, then restore its backup on its page
   ihr Programm läuft nur auf Prozessoren der Art {kinds}, und dieser Server hat einen anderen: installiere sie in einer Version für diesen neu und stelle dann auf ihrer Seite das Backup wieder her
+
+This key does not open the assistants
+  Dieser Schlüssel öffnet die Assistenten nicht
+
+It is not the backup key of {cell}, or a character is missing. Nothing was changed.
+  Er ist nicht der Backup-Schlüssel von {cell}, oder es fehlt ein Zeichen. Es wurde nichts geändert.
+
+Copy it from the emergency sheet of the old cell.
+  Kopiere ihn vom Notfallblatt der alten Plattform.
 
 An export
   Ein Export

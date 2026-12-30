@@ -24,7 +24,9 @@ You can also ask in the ask box, for example "we want to move to a new server, w
 
 The address, all apps with their data and keys, also the ones built in the cell, people with their passwords and phones, mailboxes, knowledge, settings and backups. Mail from outside waits meanwhile and arrives on the new server.
 
-Two things stay: apps a person tries alone, and an app's place. If an app was kept on machines in one site or on trusted ones and the new cell has none, it runs on the machines there are. The mail at the end names it.
+People's own assistants come along with their conversations, memory, what they learned and their settings. Each person signs theirs in again on the new server and connects its tools again. What it signed in to in its browser and programs it installed stay behind.
+
+Two more things stay: apps a person tries alone, and an app's place. If an app was kept on machines in one site or on trusted ones and the new cell has none, it runs on the machines there are. The mail at the end names it.
 
 The apps are away from the moment the cell shuts them until the new server is up, about an hour. Choose an evening.
 
@@ -83,7 +85,7 @@ What people did on the new server, and mail that arrived there, stays there.
 
 ## Move with an export
 
-Take this way when the cell gets a new address, or when a host installs the new cell and brings the backup storage. In the plan, press **Move with an export**. People then set new passwords, and apps built in the cell and people's own assistants stay behind.
+Take this way when the cell gets a new address, or when a host installs the new cell and brings the backup storage. In the plan, press **Move with an export**. People then set new passwords, apps built in the cell stay behind, and people's own assistants come along only with the backup key of the old cell, from its emergency sheet.
 
 ### Take the final export
 
@@ -102,13 +104,13 @@ Take this way when the cell gets a new address, or when a host installs the new 
 ### Bring everything in
 
 1. Under Backups, press **Restore something**, then **Everything**, then **Bring a cell here**.
-2. Press **Look inside** at your export. You see what comes along.
+2. Press **Look inside** at your export. You see what comes along. For the assistants, enter the **Backup key** of the old cell and press **Unlock**.
 3. Press **Bring it all in** and wait until each app is there. You can close the page.
 4. Press **Send the invites**. Everyone chooses a new password and connects their phone again. For who has only a mailbox on this cell, the list shows a one-time password: hand it over yourself.
 5. Sign in with your old account and remove the one for the move.
 6. Deploy the apps that were built in the old cell again (Guide: Bring your own app). Keep the old cell until their data is where you need it.
 7. With the cell's own mail server, open Mail and change each record that is not **Set** at your DNS provider. If the old server still sends, for example for your website, name both addresses in SPF. Make new mail passwords for people's mail apps (Guide: Give people a mailbox).
-8. End the old cell with `sudo cell-remove --purge` and delete the export from the storage. It is not encrypted.
+8. End the old cell with `sudo cell-remove --purge` and delete the export from the storage. Except for the assistants, it is not encrypted.
 
 You want to stay on the old cell? Point the address back and press **Take mail again**, on Mail or in the first step of the plan.
 
@@ -118,7 +120,7 @@ You move with an export, with these differences:
 
 - Where your backups lie in the host's storage, the plan starts with a backup target of your own: that storage ends with your plan, and the final export with it. Press **Choose a place of your own**, and the step goes away once the backups go there.
 - You need no access to the server. The cell's name, if it has one from the naming service, is a file you download in the plan with **Download names.env**. Put it on the new server as `/etc/cell/names.env` before you install there. Whoever has it decides where your address leads.
-- The host can have the new cell bring everything in while it installs (`CELL_MOVE_IN`). Then everyone gets their invite by mail, and the admins get a mail that says what came and what is missing.
+- The host can have the new cell bring everything in while it installs (`CELL_MOVE_IN`, with the old backup key in `CELL_MOVE_IN_KEY`). Then everyone gets their invite by mail, and the admins get a mail that says what came and what is missing.
 - Instead of removing the cell yourself, you end the plan at your host in the last step. The host then deletes the cell with its servers. If a machine of your own joined the cell, run `sudo cell-remove` on it before.
 
 If you take over the server with the cell on it and only the host leaves, the host runs the installation once more with `CELL_HOSTING=none`. Its plan and its support account are then gone from the cell, and the run lists what may still belong to the host: SSH keys on the machine, the backup target and the mail server's login. Replace those that are not yours.

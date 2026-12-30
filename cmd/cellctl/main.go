@@ -15,40 +15,40 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
-const usage = `usage: cellctl <command>
+const usage = `usage: cellctl <command> [--json]
 
 commands:
   status                         state of the cell base services
   planned <machine> <for>|end    planned work on a machine for a while (such
                                  as 2h, at most 24h), or end it: its watchdog
                                  and the health checks leave it alone
+
+  --json                         the result as one JSON document, for programs
 `
 
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Fprint(os.Stderr, usage)
-		os.Exit(2)
+	args, asJSON := takeJSON(os.Args[1:])
+	out := output{os.Stdout, asJSON}
+	if len(args) == 0 {
+		os.Exit(out.fail(2, usage))
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	switch os.Args[1] {
+	switch args[0] {
 	case "status":
 		c, err := kubeClient()
 		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
+			os.Exit(out.fail(1, "%v", err))
 		}
-		os.Exit(status(ctx, c, os.Stdout))
+		os.Exit(status(ctx, c, out))
 	case "planned":
 		c, err := kubeClient()
 		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
+			os.Exit(out.fail(1, "%v", err))
 		}
-		os.Exit(planned(ctx, c, os.Args[2:], os.Stdout, time.Now()))
+		os.Exit(planned(ctx, c, args[1:], out, time.Now()))
 	default:
-		fmt.Fprint(os.Stderr, usage)
-		os.Exit(2)
+		os.Exit(out.fail(2, usage))
 	}
 }
 
