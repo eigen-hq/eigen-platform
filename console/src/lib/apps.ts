@@ -107,7 +107,7 @@ export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, 
   const name = (list: App[]) => (list.length === 1 ? title(list[0]!) : `${list.length} apps`);
   const are = (list: App[]) => (list.length === 1 ? "is" : "are");
   const cut = apps.filter((a) => a.cutOff);
-  if (cut.length) return { title: `${name(cut)} ${are(cut)} disconnected from the network.`, sub: `Something malicious came along. The data is untouched${admin ? "" : "; an admin decides"}.`, acting: false, dot: "bad" };
+  if (cut.length) return { title: `${name(cut)} ${are(cut)} disconnected from the network.`, sub: cut.every((a) => a.badPackage) ? `Something malicious came along. The data is untouched${admin ? "" : "; an admin decides"}.` : `Nobody gets in for now. The data is untouched${admin ? "" : "; an admin decides"}.`, acting: false, dot: "bad" };
   const down = apps.filter(isDown);
   const mended = down.filter((a) => workOn(tasks, a.name));
   if (down.length && mended.length === down.length)

@@ -100,8 +100,12 @@ type appView struct {
 	// signed in to it, UsedBy the apps that use its tools so (E-529).
 	AppTools []appToolsUse `json:"appTools"`
 	UsedBy   []appToolsUse `json:"usedBy"`
-	// CutOff: the app is off the network for a malicious package (E-463).
+	// CutOff: the app is off the network, for a malicious package (E-463) or
+	// for what the sensor saw it do (E-516).
 	CutOff bool `json:"cutOff"`
+	// BadPackage: it brings a package known as malicious that no admin let
+	// through. Without it a cut-off has another cause; viewers are not told.
+	BadPackage bool `json:"badPackage,omitempty"`
 	// Malware is the nightly check of its packages; nil before the first,
 	// and for viewers. Only the app alone carries it, not the list.
 	Malware *malwareView `json:"malware,omitempty"`
@@ -464,6 +468,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		}
 		if !forViewer(c) {
 			v.Adapted = s.adaptedSummary(a, deploys.Items)
+			v.BadPackage = badPackage(a, deploys.Items)
 		}
 		v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
 		v.UsedFor, v.Sealed = appWords(entries).usedFor(a, languageOf(r.Context())), appWords(entries).sealed(a)
@@ -517,7 +522,7 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 		v.Adapted = s.adaptedSummary(a, deploys.Items)
 	}
 	if !forViewer(c) && a.Status.Malware != nil {
-		v.Malware = appMalware(a, deploys.Items)
+		v.Malware, v.BadPackage = appMalware(a, deploys.Items), badPackage(a, deploys.Items)
 	}
 	entries, follows, err := s.updatesFrom(r.Context(), time.Now())
 	if err != nil {
