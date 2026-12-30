@@ -83,6 +83,10 @@ type Client struct {
 	asked  singleflight.Group
 	writes atomic.Int64
 
+	// emptied is when this process last had the identity forget what it
+	// remembers (unstick).
+	emptied atomic.Int64
+
 	// known are the sign-ins read so far (signedin.go).
 	knownMu sync.Mutex
 	known   known
@@ -199,6 +203,33 @@ func (c *Client) newToken(ctx context.Context) (string, error) {
 // do calls the realm's admin API at path (relative to /admin/realms/cell/).
 func (c *Client) do(ctx context.Context, method, path string, in, out any) error {
 	_, err := c.send(ctx, method, path, in, out)
+	var e *Error
+	if method != http.MethodGet || !errors.As(err, &e) || e.Status != http.StatusInternalServerError || c.unstick(ctx) != nil {
+		return err
+	}
+	_, err = c.send(ctx, method, path, in, out)
+	return err
+}
+
+// unstickEvery is how long unstick waits before it empties the cache again: an
+// identity that fails for another reason is not slowed down on top.
+const unstickEvery = 10 * time.Second
+
+// unstick has the identity read the realm anew from its database (E-1903). A
+// client deleted while its role is given to a group can stay in its cache as
+// a role without a client: from then on every read of the groups fails, until
+// it restarts or its cache is emptied.
+func (c *Client) unstick(ctx context.Context) error {
+	_, err := cell.Together(ctx, &c.asking, "unstick", func(ctx context.Context) (struct{}, error) {
+		if time.Since(time.UnixMilli(c.emptied.Load())) < unstickEvery {
+			return struct{}{}, nil
+		}
+		_, err := c.send(ctx, http.MethodPost, "clear-realm-cache", nil, nil)
+		if err == nil {
+			c.emptied.Store(time.Now().UnixMilli())
+		}
+		return struct{}{}, err
+	})
 	return err
 }
 

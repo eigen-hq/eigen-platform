@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"html"
 	"io"
 	"maps"
@@ -19,12 +20,12 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
-	"golang.org/x/sync/errgroup"
-
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"golang.org/x/sync/errgroup"
 )
 
 // TestLive runs the adapter against a Keycloak with the cell's realm
@@ -1797,5 +1798,81 @@ func TestLivePastThePlatform(t *testing.T) {
 	must(err)
 	if ch == nil || ch.Key || ch.By != name {
 		t.Fatalf("changed by a person: %+v", ch)
+	}
+}
+
+// TestLiveUnstick: a client deleted in the moment its role is given to a group
+// leaves the identity unable to read any group (Keycloak 26.8); the next read
+// of ours mends it (E-1903). It runs as TestLive does.
+func TestLiveUnstick(t *testing.T) {
+	base := os.Getenv("KEYCLOAK_TEST_URL")
+	if base == "" {
+		t.Skip("KEYCLOAK_TEST_URL is not set")
+	}
+	ctx := context.Background()
+	c := &Client{BaseURL: base, ClientSecret: os.Getenv("KEYCLOAK_TEST_SECRET"), HTTP: http.DefaultClient}
+	group := "unstick-" + strings.ToLower(rand.Text()[:6])
+	gid, err := c.create(ctx, "groups", map[string]any{"name": group})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.do(ctx, http.MethodDelete, "groups/"+gid, nil, nil) })
+	const list = "groups?briefRepresentation=false&max=100000"
+	stuck := func() bool {
+		for range 5 {
+			if _, err := c.send(ctx, http.MethodGet, list, nil, nil); err == nil {
+				return false
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+		return true
+	}
+	done := make(chan struct{})
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			for {
+				select {
+				case <-done:
+					return
+				default:
+					_, _ = c.send(ctx, http.MethodGet, list, nil, nil)
+				}
+			}
+		})
+	}
+	found := false
+	for i := range 300 {
+		slug := fmt.Sprintf("%s-%d", group, i)
+		id, err := c.create(ctx, "clients", map[string]any{"clientId": slug, "enabled": true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var giving sync.WaitGroup
+		giving.Go(func() {
+			_, _ = c.send(ctx, http.MethodPost, "clients/"+id+"/roles", role{Name: "access"}, nil)
+			var r role
+			if _, err := c.send(ctx, http.MethodGet, "clients/"+id+"/roles/access", nil, &r); err == nil {
+				_, _ = c.send(ctx, http.MethodPost, "groups/"+gid+"/role-mappings/clients/"+id, []role{r}, nil)
+			}
+		})
+		time.Sleep(time.Duration(i*7%60) * time.Millisecond)
+		_ = c.deleteGone(ctx, "clients/"+id)
+		giving.Wait()
+		if found = stuck(); found {
+			t.Logf("no group can be read after %d clients", i+1)
+			break
+		}
+	}
+	close(done)
+	wg.Wait()
+	if !found {
+		t.Skip("the identity did not get stuck: once it never does, unstick can go")
+	}
+	if _, err := c.groups(ctx); err != nil {
+		t.Errorf("the groups after it: %v", err)
+	}
+	if stuck() {
+		t.Error("the identity is still stuck")
 	}
 }

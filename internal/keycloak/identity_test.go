@@ -334,3 +334,44 @@ func TestTokenTogether(t *testing.T) {
 		t.Errorf("%d tokens asked for, want 1", n)
 	}
 }
+
+// A read that fails inside the identity has it empty its cache once and is
+// asked again; a change is not, and neither is one that is only away (E-1903).
+func TestUnstick(t *testing.T) {
+	var emptied, reads atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch strings.TrimPrefix(r.URL.Path, "/admin/realms/cell/") {
+		case "clear-realm-cache":
+			emptied.Add(1)
+			w.WriteHeader(http.StatusNoContent)
+		case "groups":
+			reads.Add(1)
+			if r.Method != http.MethodGet || emptied.Load() == 0 {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			_, _ = w.Write([]byte("[]"))
+		case "always":
+			w.WriteHeader(http.StatusInternalServerError)
+		case "away":
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), token: "t", expires: time.Now().Add(time.Hour)}
+	ctx := t.Context()
+	for path, method := range map[string]string{"groups": http.MethodPost, "away": http.MethodGet} {
+		if err := c.do(ctx, method, path, nil, nil); !errors.Is(err, ErrAway) || emptied.Load() != 0 {
+			t.Errorf("%s %s: %v, emptied %d times", method, path, err, emptied.Load())
+		}
+	}
+	reads.Store(0)
+	if _, err := c.groups(ctx); err != nil || emptied.Load() != 1 || reads.Load() != 2 {
+		t.Errorf("the groups: %v after %d reads, emptied %d times", err, reads.Load(), emptied.Load())
+	}
+	for range 3 {
+		if err := c.do(ctx, http.MethodGet, "always", nil, nil); !errors.Is(err, ErrAway) || emptied.Load() != 1 {
+			t.Errorf("one that always fails: %v, emptied %d times", err, emptied.Load())
+		}
+	}
+}

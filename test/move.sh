@@ -6,8 +6,11 @@
 #   sudo CELL_TEST_MACHINE=throwaway test/move.sh <image> out <folder>   the old server
 #   sudo CELL_TEST_MACHINE=throwaway test/move.sh <image> in <folder>    the new one
 #
-# CELL_TEST_SECOND=1: the old cell runs on two machines, with two apps on the
+# CELL_TEST_SECOND=1: the old cell runs on two machines, with an app on the
 # one that joined, and moves to one.
+#
+# CELL_TEST_BRIEF=1: only the two apps with data move, and nothing is called off
+# before: for a mistake in the move itself, without what other runs have shown.
 #
 # <image> is the platform image of this commit, by digest. <folder> is what goes
 # from the one to the other: the storage of the backups, which a provider
@@ -20,7 +23,7 @@ set -euo pipefail
 part=${2:?out or in} over=${3:?the folder that goes along}
 source "$(dirname "$0")/machine.sh"
 source "$(dirname "$0")/second.sh"
-two=${CELL_TEST_SECOND:-}
+two=${CELL_TEST_SECOND:-} brief=${CELL_TEST_BRIEF:-}
 fail_more() {
   person ask GET /v0/move-out || true
   kc -n cell-system get configmap cell-move-out cell-end cell-move-in cell-programs cell-mail-backup cell-mail-dns -o yaml || true
@@ -68,6 +71,7 @@ all_there() {
   within 15 "the app has not its file or its record" holds_note
   within 30 "the second app does not run" sealed_up
   within 15 "the second app has not its note, its key or its bucket" holds_sealed
+  [ -z "$brief" ] || return 0
   within 30 "the app without data, built in the cell, is not there" says_hello
   within 30 "the mail of before is not in the mailbox" mail_client read before
   within 30 "their assistant does not know what it was told" holds_own
@@ -79,7 +83,8 @@ if [ "$part" = in ]; then
   source "$over/known"
   mkdir -p "$work/target"
   tar -xf "$over/target.tar" -C "$work/target"
-  cp "$over/person.json" "$over/code" "$over/mail-password" "$work/"
+  cp "$over/person.json" "$over/code" "$work/"
+  [ -n "$brief" ] || cp "$over/mail-password" "$work/"
   chmod 700 "$over/rclone"
   rclone=$over/rclone target_url=http://$storage:8098
   trap target_down EXIT
@@ -96,9 +101,11 @@ if [ "$part" = in ]; then
   within 20 "the move does not end" arrived
   echo "everything is there after $(((SECONDS - since) / 60)) minutes"
   log "mail comes in, and the backups go on"
-  mail_client send after || fail "no mail can be sent on the new server"
-  within 5 "a new mail does not arrive" mail_client read after
-  mail_client read before || fail "the old mail went when a new one came"
+  if [ -z "$brief" ]; then
+    mail_client send after || fail "no mail can be sent on the new server"
+    within 5 "a new mail does not arrive" mail_client read after
+    mail_client read before || fail "the old mail went when a new one came"
+  fi
   backup_now >/dev/null
   person ask GET /v0/move-out | python3 -c 'import json, sys; sys.exit(bool((json.load(sys.stdin).get("run") or {}).get("at")))' || fail "the new server takes itself for one that moves"
   log "passed: the cell runs on the new server"
@@ -116,45 +123,49 @@ target_new
 cell_install
 person_new
 if [ -n "$two" ]; then
-  log "a second machine joins, for the two apps with data"
+  log "a second machine joins, for the first app"
   ip=$public second_new
   kc cordon -l node-role.kubernetes.io/control-plane
 fi
 log "people work here: two apps with data"
 app_new
-sealed_new
 if [ -n "$two" ]; then
+  # The second app brings the storage for buckets: half a disk, too much for
+  # the small second machine.
   kc uncordon -l node-role.kubernetes.io/control-plane
   kc get pods -A -o wide --field-selector spec.nodeName="$second"
   [ -n "$(umami get pods -o name --field-selector spec.nodeName="$second")" ] || fail "the app does not run on the second machine"
 fi
-log "their assistant knows something of theirs"
-own_new
-log "an app without data, built in the cell"
-mkdir "$work/own"
-cat >"$work/own/Dockerfile" <<'OWN'
+sealed_new
+if [ -z "$brief" ]; then
+  log "their assistant knows something of theirs"
+  own_new
+  log "an app without data, built in the cell"
+  mkdir "$work/own"
+  cat >"$work/own/Dockerfile" <<'OWN'
 FROM mirror.gcr.io/library/busybox:1.37
 RUN mkdir /www && echo hello >/www/index.html
 USER 1000
 EXPOSE 8080
 CMD ["httpd", "-f", "-p", "8080", "-h", "/www"]
 OWN
-tar -czf "$work/own.tar.gz" -C "$work/own" Dockerfile
-d=$(person ask POST '/v0/deploys/upload?file=hello.tar.gz' "@$work/own.tar.gz" | field name) || fail "the app's files are not taken"
-stage_is() { [ "$(kc get deploys.cell.internal "$d" -o jsonpath='{.status.stage}')" = "$1" ]; }
-within 10 "the app's files are not understood" stage_is Understood
-person ask POST "/v0/deploys/$d/start" '{"name":"hello","mode":"company"}' >/dev/null || fail "the app cannot be started"
-within 20 "the app is not built" stage_is WaitingForApproval
-c=$(kc get deploys.cell.internal "$d" -o jsonpath='{.status.change}')
-person ask POST "/v0/changes/$c/approve" '{"revision":""}' >/dev/null || fail "the app cannot be installed"
-within 10 "the app does not run" stage_is Ready
-log "a mailbox with a mail in it"
-within 10 "the mail server is not there" kc -n cell-system rollout status deployment/mail --timeout=5s
-made() { person ask POST "/v0/users/$(person name)/mailbox"; }
-within 10 "the person gets no mailbox" made
-(umask 077; person ask POST "/v0/users/$(person name)/mailbox/passwords" '{"description":"laptop"}' | field secret >"$work/mail-password")
-[ -s "$work/mail-password" ] || fail "no mail password"
-within 5 "no mail can be sent" mail_client send before
+  tar -czf "$work/own.tar.gz" -C "$work/own" Dockerfile
+  d=$(person ask POST '/v0/deploys/upload?file=hello.tar.gz' "@$work/own.tar.gz" | field name) || fail "the app's files are not taken"
+  stage_is() { [ "$(kc get deploys.cell.internal "$d" -o jsonpath='{.status.stage}')" = "$1" ]; }
+  within 10 "the app's files are not understood" stage_is Understood
+  person ask POST "/v0/deploys/$d/start" '{"name":"hello","mode":"company"}' >/dev/null || fail "the app cannot be started"
+  within 20 "the app is not built" stage_is WaitingForApproval
+  c=$(kc get deploys.cell.internal "$d" -o jsonpath='{.status.change}')
+  person ask POST "/v0/changes/$c/approve" '{"revision":""}' >/dev/null || fail "the app cannot be installed"
+  within 10 "the app does not run" stage_is Ready
+  log "a mailbox with a mail in it"
+  within 10 "the mail server is not there" kc -n cell-system rollout status deployment/mail --timeout=5s
+  made() { person ask POST "/v0/users/$(person name)/mailbox"; }
+  within 10 "the person gets no mailbox" made
+  (umask 077; person ask POST "/v0/users/$(person name)/mailbox/passwords" '{"description":"laptop"}' | field secret >"$work/mail-password")
+  [ -s "$work/mail-password" ] || fail "no mail password"
+  within 5 "no mail can be sent" mail_client send before
+fi
 all_there
 apps=$(kc get apps.cell.internal -o name | sed '/-rtest$/d' | sort | xargs)
 
@@ -163,15 +174,17 @@ person ask POST '/v0/emergency-sheet?for=move' >"$work/sheet.html" || fail "ther
 (umask 077; sed -n 's/.*<code id="code"[^>]*>\([^<]*\)<.*/\1/p' "$work/sheet.html" >"$work/code")
 [ -s "$work/code" ] || fail "the page holds no code"
 
-log "they start the move, and call it off"
-start_move
-[ "$(moving step)" = apps ] || fail "the move does not begin with the apps: $(moving step)"
-person ask DELETE /v0/move-out >/dev/null || fail "the move could not be called off"
 off() { [ -z "$(moving at)" ]; }
-within 3 "the move goes on" off
-all_there
+if [ -z "$brief" ]; then
+  log "they start the move, and call it off"
+  start_move
+  [ "$(moving step)" = apps ] || fail "the move does not begin with the apps: $(moving step)"
+  person ask DELETE /v0/move-out >/dev/null || fail "the move could not be called off"
+  within 3 "the move goes on" off
+  all_there
+fi
 
-log "they start it again: the cell backs up, shuts and stops by itself"
+log "they start it: the cell backs up, shuts and stops by itself"
 since=$SECONDS shut=""
 start_move
 until stopped; do
@@ -190,7 +203,7 @@ authority
 [ -z "$two" ] || within 10 "the second machine does not find back" second_ready
 all_there
 within 3 "the old server still takes itself for one that moves" off
-mail_client send stayed || fail "no mail can be sent once they stay"
+[ -n "$brief" ] || mail_client send stayed || fail "no mail can be sent once they stay"
 
 log "they move for good"
 start_move
@@ -200,8 +213,9 @@ log "what goes along: the storage, and what the person knows"
 target_down
 mkdir -p "$over"
 tar -cf "$over/target.tar" -C "$work/target" .
-cp "$work/person.json" "$work/code" "$work/mail-password" "$rclone" "$over/"
-for v in target_auth note sealed sealed_bucket own own_image own_says apps; do printf '%s=%q\n' "$v" "${!v}"; done >"$over/known"
+cp "$work/person.json" "$work/code" "$rclone" "$over/"
+[ -n "$brief" ] || cp "$work/mail-password" "$over/"
+for v in target_auth note sealed sealed_bucket own own_image own_says apps brief; do printf '%s=%q\n' "$v" "${!v:-}"; done >"$over/known"
 if [ -n "$two" ]; then
   log "they delete the old machines, as the page says"
   grep -q "<b>$second</b>" "$work/sheet.html" || fail "the page does not name the second machine"

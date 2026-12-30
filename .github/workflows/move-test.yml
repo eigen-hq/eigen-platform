@@ -2,7 +2,8 @@
 # the new one, and what goes from the first to the second is what a company
 # has too: the storage of its backups and the page with the code. All of it is
 # made up for the test. Every Sunday on main, by hand, and when what moves a
-# cell changes: each machine takes about an hour.
+# cell changes: each machine takes about an hour. A change is tried with the
+# brief one, which leaves out what the others have shown.
 name: move-test
 on:
   schedule:
@@ -14,6 +15,9 @@ on:
       two:
         description: The old cell runs on two machines
         type: boolean
+      brief:
+        description: Only two apps with data move, and the move is not called off before
+        type: boolean
   pull_request:
     paths: [internal/controller/moveout.go, test/move.sh, .github/workflows/move-test.yml]
 permissions:
@@ -21,7 +25,7 @@ permissions:
   contents: read
   packages: write
 concurrency:
-  group: move-test-${{ github.ref }}-${{ inputs.two }}
+  group: move-test-${{ github.ref }}-${{ inputs.two }}-${{ inputs.brief }}
   cancel-in-progress: true
 jobs:
   old:
@@ -41,8 +45,9 @@ jobs:
         env:
           IMAGE: ${{ steps.machine.outputs.image }}
           TWO: ${{ inputs.two && '1' || '' }}
+          BRIEF: ${{ (inputs.brief || github.event_name == 'pull_request') && '1' || '' }}
         run: |
-          sudo CELL_TEST_MACHINE=throwaway CELL_TEST_SECOND="$TWO" test/move.sh "$IMAGE" out "$PWD/moving"
+          sudo CELL_TEST_MACHINE=throwaway CELL_TEST_SECOND="$TWO" CELL_TEST_BRIEF="$BRIEF" test/move.sh "$IMAGE" out "$PWD/moving"
           sudo tar -cf moving.tar moving
           sudo chown "$USER" moving.tar
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
