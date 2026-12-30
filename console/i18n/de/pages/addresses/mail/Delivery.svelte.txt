@@ -13,6 +13,9 @@ Policy
 Encryption
   Zertifikat
 
+[name] reverse-dns
+  =
+
 Port ${p.port} is closed from outside
   Port ${p.port} ist von außen nicht erreichbar
 

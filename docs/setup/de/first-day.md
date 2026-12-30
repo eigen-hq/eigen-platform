@@ -39,7 +39,7 @@ Gmail und manche andere wollen ein App-Passwort. Du erstellst es in den Einstell
 
 ## Bevor echte Daten hineinkommen
 
-1. **Leg den Speicherort für Backups fest.** Ohne ihn wird nichts gesichert.
+1. **Leg den Speicherort für Backups fest.** Ohne ihn wird nichts gesichert, und Apps mit Daten bekommen keine Updates.
 2. **Lade das Notfallblatt herunter**: Backups, **Etwas wiederherstellen**, **Alles**, **Herunterladen**. Es holt alles zurück, wenn der Server verloren ist. Bewahre es also woanders auf, etwa ausgedruckt im Safe.
 3. **Probier es einmal aus.** Installiere eine kleine App, [sichere sie](../../guide/de/backup-now.md), [stell sie wieder her](../../guide/de/restore.md), entferne sie.
 
@@ -54,7 +54,7 @@ Zum Beispiel auf Papier und auf einem USB-Stick. Nicht nur in einer Passwort-App
 
 Nur, wenn du [Mail vorbereitet](mail.md) hast:
 
-1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** beim Domain-Anbieter ein. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
+1. Öffne in der Console Mail, dann **Adresse und Versand**. Trage SPF, DKIM und DMARC aus **Einträge deiner Domain** beim Domain-Anbieter ein: Sie beweisen, dass eure Mail von euch ist. Gibt es schon einen SPF-Eintrag? Ergänze ihn, erstelle nie einen zweiten. Sobald ein Eintrag wirkt, steht dort **Eingetragen**.
 2. Klicke auf **Eigenen Server nehmen**.
 3. [Gib allen ein Postfach](../../guide/de/mailboxes.md).
 4. **Ersetze** den MX-Eintrag deiner Domain durch den aus der Console. Schreib dir den alten vorher auf.
@@ -86,7 +86,7 @@ MX sagt, wohin Mail an deine Domain geht. Der Name ist `@` oder leer, für die D
 
 ## Dein Team
 
-[Füge alle auf einmal hinzu](../../guide/de/people.md): Namen und Adressen aus einer Mail oder Liste einfügen. Mach noch jemanden zum Admin.
+[Füge alle auf einmal hinzu](../../guide/de/people.md): Namen und Adressen aus einer Mail oder Liste einfügen. Mach noch jemanden zum Admin: Verlierst du dein Handy, lässt dich ohne den Server nur ein anderer Admin wieder hinein.
 
 ## Ab jetzt
 

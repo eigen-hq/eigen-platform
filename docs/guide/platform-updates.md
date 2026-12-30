@@ -7,7 +7,7 @@ icon: restart
 page: /updates
 ---
 
-The platform updates itself at night, in the same window as the apps (Guide: Keep apps up to date). **The platform itself** on Updates, `https://console.{{domain}}/updates`, says which version runs, when the next one comes and how the last ones went. There is nothing to do: a new version has run elsewhere for a while before your cell takes it, your apps keep running, and the console stays open. What somebody changes in the middle of it may wait a few seconds and then goes through by itself; the console says so. Now and then a version takes the console away for less than a minute. When the console, the sign-in or one of your apps does not come back, the version before returns by itself and nothing is lost.
+The platform updates itself at night, in the same window as the apps (Guide: Keep apps up to date). **The platform itself** on Updates, `https://console.{{domain}}/updates`, says which version runs, when the next one comes and how the last ones went. Your servers' Ubuntu gets its security updates by itself too. There is nothing to do: a new version has run elsewhere for a while before your cell takes it, your apps keep running, and the console stays open. What somebody changes in the middle of it may wait a few seconds and then goes through by itself; the console says so. Now and then a version takes the console away for less than a minute. When the console, the sign-in or one of your apps does not come back, the version before returns by itself and nothing is lost.
 
 ## Put it off, or have it sooner
 

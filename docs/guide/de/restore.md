@@ -1,7 +1,7 @@
 ---
 title: "Daten aus einem Backup wiederherstellen"
-summary: "Setz die Daten einer App auf ein früheres Backup zurück, hol eine Datei oder einen Ordner wieder, oder sieh zuerst in ein Backup hinein."
-english: 63f3f1e38c08
+summary: "Hol eine gelöschte Datei oder einen Ordner zurück, setz die Daten einer App auf ein früheres Backup zurück, oder sieh zuerst in ein Backup hinein."
+english: c0e04c80789a
 ---
 
 Sind die Daten einer App durch ein Versehen oder ein fehlerhaftes Update weg oder beschädigt, setz die App auf ein Backup von davor zurück. Wie Backups funktionieren, steht in Anleitung: Wie Backups deine Daten schützen.

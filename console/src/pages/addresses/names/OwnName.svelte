@@ -15,7 +15,7 @@
   import { waits } from "../../../lib/decide";
   import Way from "./Way.svelte";
   import Notice from "../../../lib/ui/Notice.svelte";
-  import { toClipboard } from "../../../lib/clipboard";
+  import Elsewhere from "../../elsewhere/Elsewhere.svelte";
 
   type S = components["schemas"];
   let { apps, dns, cell, onchanged, onclose }: { apps: S["App"][]; dns?: S["DNS"]; cell: string; onchanged: () => Promise<unknown>; onclose: () => void } = $props();
@@ -53,14 +53,6 @@
       applied(await api.POST("/v0/dns/records", { body: { records: [{ type: step!.type, name: step!.name }] } }));
       return "Set. The internet knows it in a few minutes.";
     });
-  let copied = $state("");
-  const copy = (v: string) =>
-    doing.act("copy", async () => {
-      await toClipboard(v);
-      copied = v;
-      setTimeout(() => (copied = ""), 1600);
-      return "";
-    });
 
   // While a name is on its way, look again often; say it once when it is live.
   let cheered = false;
@@ -75,8 +67,6 @@
     moment.show("happy", `${asked} is live.`);
   });
 </script>
-
-{#snippet field(k: string, v: string)}<div class="f"><span>{k}</span><code>{v}</code><button type="button" class="lk" onclick={() => copy(v)}>{copied === v ? "Copied" : "Copy"}</button></div>{/snippet}
 
 <Sheet title="A name of your own" icon="globe" mid {onclose}>
   <h3 class="sh-h"><i class="n">1</i>Which app?</h3>
@@ -110,11 +100,7 @@
       {:else if st.state === "Waiting" && zone && !doing.said.record}
         <p class="sh-p">I have the key for {zone}. One moment …</p>
       {:else if st.state === "Waiting" && st.record}
-        <div class="pcard x">
-          <p>Add this in the DNS settings where you bought the domain.</p>
-          {#each [st.record, ...(st.record6 ? [st.record6] : [])] as r}<div class="rec">{@render field("Type", r.type)}{@render field("Name", r.name)}{@render field("Value", r.value)}</div>{/each}
-          <p class="q">Or send it to whoever looks after your domain. I go on once it is there.</p>
-        </div>
+        <Elsewhere step="address" name={asked} />
       {:else if st.state === "Live"}
         <p class="sh-p"><a class="lk" href="https://{asked}" target="_blank" rel="noreferrer">Open it ›</a></p>
       {/if}
@@ -123,7 +109,6 @@
       <div class="dsec in"><Way a={{ ...a, host: asked, own: st, aliases: [] }} small /></div>
     {/if}
     {#if doing.tried.record}<Failure error={doing.tried.record.error} onretry={setIt} />{/if}
-    {#if doing.tried.copy}<Failure error={doing.tried.copy.error} />{/if}
   {/if}
 </Sheet>
 
@@ -188,29 +173,7 @@
     font-size: var(--t-sm);
     color: var(--t2);
   }
-  .rec {
-    display: grid;
-    gap: 6px;
-    margin-bottom: var(--s3);
-  }
-  .f {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    gap: 10px;
-    align-items: center;
-    padding: 8px 12px;
-    border-radius: var(--r-sm);
-    background: var(--surface);
-    font-size: var(--t-sm);
-  }
-  .f > span {
-    color: var(--mute);
-  }
-  .f code {
-    overflow-wrap: anywhere;
-  }
-  .q,
-  .x .q {
+  .q {
     margin: 8px 0 0;
     font-size: var(--t-cap);
     color: var(--mute);

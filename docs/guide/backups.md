@@ -24,7 +24,7 @@ Take cloud storage at a company that offers it: it is away from your server, and
 1. Make an account there and turn on the object storage.
 2. Create an access key. Look for Access keys, S3 credentials or API keys. It must be allowed to read, write and delete, and to make a bucket. You get two: the access key, and the secret key, which shows only once. Leave that page open until both are in the cell.
 3. Note the endpoint, the address of the storage. It starts with `https://` and usually stands beside the keys or in the overview of the storage.
-4. Open Backups, `https://console.{{domain}}/backups`, press **Choose a place**, then **Set a target**. In the form, press **I have room elsewhere**, because now you have it, choose **Cloud storage** and **Another service**, and enter the three. The cell makes its folder there and puts the copies in it.
+4. Open Backups, `https://console.{{domain}}/backups`, press **Choose a place**, then **Set a target**. Enter the three. **Show me how to get these** says the same steps beside the form. The cell makes its folder there and puts the copies in it.
 
 Keep address and keys, next to the emergency sheet for example. You need them again when you move to another server.
 
@@ -34,14 +34,14 @@ A storage box is rented disk space that you reach over SFTP.
 
 1. In its settings, turn on SSH or SFTP, and access from outside when your server stands elsewhere.
 2. Make a login of its own for the cell that sees only a folder of its own, usually called sub-account or sub-user. Note server, port, user and password. Keep them: a new server needs this same login to bring everything in.
-3. In the form, choose **I have room elsewhere**, then SFTP, and enter them.
+3. In the form, press **I have room elsewhere**, choose **Storage Box or server**, and enter them.
 
 Does something else lie there already, such as the copies of a NAS? Then take a snapshot of the box first. With its own login the cell cannot touch the rest. One exception: when you move to a new server, the new one uses the old one's login. Change the main password only if you can enter it at once everywhere it is used.
 
 ## Set the target
 
 1. Open Backups, `https://console.{{domain}}/backups`, and press **Choose a place** in the picture. It opens **Where the backups go**; press **Set a target** there.
-2. Without a place yet, get one first, as above. Then press **I have room elsewhere**, say **Where do you have room?** and fill in what the form asks for: for **Cloud storage** the **Provider** and the two keys; for SFTP the server and a **Password** or an **SSH key**; for WebDAV the folder's **URL**; for SMB the **Address** and **Share**.
+2. Without a place yet, get one first, as above. For cloud storage, enter its address and the two keys. For anything else press **I have room elsewhere**, say **Where do you have room?** and fill in what the form asks for: for SFTP the server and a **Password** or an **SSH key**; for WebDAV the folder's **URL**; for SMB the **Address** and **Share**.
 3. Press **Check and use**. The cell writes a small test file to the target, reads it back and deletes it. This takes a few seconds, at most two minutes.
 
 Result: the target shows **in use**, and the picture under **Copies** shows it as the first copy. From now on each app with data is backed up on its schedule, daily unless its maker set another. To have copies right away, see Guide: Back up now, or keep a backup.
@@ -61,7 +61,7 @@ One place outside the cell is enough to survive a lost machine. A second place a
 Before you start: cloud storage (S3) in another place than the target, with keys that may read, write and delete in it. Another provider or location works, and so does a machine in your office that runs an S3 server.
 
 1. Under **Copies** on Backups, press **Add a place**.
-2. Pick **Hetzner Object Storage**, or **Another service** and its address, and paste the two keys. The cell makes the folder there itself; **Change** lets you name one that exists. For a machine in your office reached over plain `http`, tick that it stands in your own network.
+2. Enter the address and the two keys. **Show me how to get these** says where they are. The cell makes the folder there itself; **Change** lets you name one that exists. For a machine in your office reached over plain `http`, tick that it stands in your own network.
 3. Press **Check and add**. The cell checks the place as it checks a target, then keeps it. The backup target stays as it is.
 
 Result: the picture under **Copies** shows the place next to the target. Once the backups of a night are done, the cell copies them to every place, and each place shows a check with the time of its last complete copy. Press a place to see what it holds, or **Remove this place** to stop the copies; what it holds stays there.
@@ -77,7 +77,7 @@ If the cell is lost, your emergency sheet restores it from the target. If the ta
 
 ## Details
 
-- What each kind asks for: S3 with **Hetzner Object Storage** or **Another service** (its **Endpoint**). **Change** opens what is decided for you: the **Location** at Hetzner, an optional region elsewhere, and a bucket you have there already. Without one the cell makes a bucket named after its domain, such as `mueller-bau-de-backups-x7k2qa`, which the keys must be allowed to; SFTP with **Hetzner Storage Box** (a user such as `u123456`) or **Another SFTP server** (host, port, user), signing in with a password or a private key without a passphrase whose public key is already on the server; WebDAV with the server type (**Nextcloud**, **ownCloud** or **Another**); SMB with **Port** (445) and an optional **Domain** such as `WORKGROUP`.
+- What each kind asks for: S3 with its **Endpoint** and two keys. **Change** opens what is decided for you: the region, which the cell reads out of the address where it stands in it, and a bucket you have there already. Without one the cell makes a bucket named after its domain, such as `mueller-bau-de-backups-x7k2qa`, which the keys must be allowed to; SFTP with host, port and user, signing in with a password or a private key without a passphrase whose public key is already on the server; WebDAV with the server type (**Nextcloud**, **ownCloud** or **Another**); SMB with **Port** (445) and an optional **Domain** such as `WORKGROUP`.
 - Every kind takes an optional folder. Empty means a folder named after the cell's domain and a mark of its backup key, such as `mueller-bau.de-4f2a9c`, so several cells can share one bucket or one storage box, and a cell that moved never writes among the old one's backups. If you name a folder that is in use already, what is in it stays as it is: the cell takes a folder beside it with its mark at the end, and the page says so. With the same login each of them could open the other's folder, though: give each a login of its own that sees only its folder, at a storage box a sub-account.
 - Plain `http` without TLS is refused unless you tick that it is on a private network on purpose, and then only to a private address.
 - SFTP trusts the server's host key it reads at the check, and only that one (`Trusts host key` on the page). Compare its fingerprint with the one your provider shows.

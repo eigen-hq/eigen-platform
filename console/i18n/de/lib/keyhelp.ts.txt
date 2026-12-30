@@ -21,6 +21,3 @@ OpenRouter
 
 Create API Key
   =
-
-about €6.50
-  rund 6,50 Euro

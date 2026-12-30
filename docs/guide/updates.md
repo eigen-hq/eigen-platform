@@ -7,7 +7,7 @@ icon: restart
 page: /updates
 ---
 
-Apps from the catalog update by themselves at night, in a window you choose. Every update takes a backup first and rolls back by itself if the app is not healthy afterwards, or crashes within the ten minutes after (Guide: How changes happen). The new version is downloaded while the old one still runs: if it cannot be had, nothing changes, the app stays up, and the update tries again the next night.
+Apps from the catalog update by themselves at night between 1 and 5, or in a window you choose. Every update takes a backup first and rolls back by itself if the app is not healthy afterwards, or crashes within the ten minutes after (Guide: How changes happen). The new version is downloaded while the old one still runs: if it cannot be had, nothing changes, the app stays up, and the update tries again the next night.
 
 You have nothing to do. This page is for when you want to look, choose the time or keep an app as it is. The platform has a page of its own: Guide: Updates of the platform itself.
 

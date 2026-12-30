@@ -1,50 +1,5 @@
-Open Hetzner
-  Hetzner öffnen
-
-Sign in, or create an account in about ten minutes. Then choose a project.
-  Melde dich an oder erstelle in etwa zehn Minuten ein Konto. Wähle dann ein Projekt.
-
-Open Hetzner <span>↗</span>
-  Hetzner öffnen <span>↗</span>
-
-I have the keys already
-  Ich habe die Schlüssel schon
-
-Get two keys there
-  Dort zwei Schlüssel holen
-
-They let me store there, like a user name and a password. Hetzner shows them only once, so leave that page open until both are here.
-  Damit darf ich dort speichern, wie mit Benutzername und Passwort. Hetzner zeigt sie nur einmal. Lass die Seite offen, bis beide hier stehen.
-
-They let me store there, like a user name and a password. I show you what to press once you are there.
-  Damit darf ich dort speichern, wie mit Benutzername und Passwort. Was du drücken musst, zeige ich dir, sobald du dort bist.
-
-What to press at Hetzner
-  Was du bei Hetzner anklickst
-
-S3 Credentials
-  S3-Zugangsdaten
-
-Generate credentials
-  S3-Zugangsdaten generieren
-
-Paste both here
-  Beide hier einfügen
-
-Once both are here, I try them right away.
-  Sobald beide hier sind, probiere ich sie gleich aus.
-
-The upper one (Access Key)
-  Oberer Schlüssel (Access Key)
-
-The lower one (Secret Key)
-  Unterer Schlüssel (Secret Key)
-
-Bucket, only if you have one there already
-  Bucket, nur wenn du dort schon einen hast
-
-I make the folder there myself, in {city}. <button>Change</button>
-  Den Ordner dort erstelle ich selbst, in {city}. <button>Ändern</button>
+Show me how to get these
+  Zeig mir, wie ich das bekomme
 
 Its address (Endpoint)
   Seine Adresse (Endpoint)
@@ -58,10 +13,13 @@ Secret key (like a password)
 Bucket (the folder there)
   Bucket (der Ordner dort)
 
-Region, optional
-  =
+Bucket, only if you have one there already
+  Bucket, nur wenn du dort schon einen hast
 
-[placeholder] us-east-1
+Region, only if they name one
+  Region, nur wenn dort eine steht
+
+[placeholder] eu-central-1
   =
 
 I make the folder there myself. <button>Change</button>
