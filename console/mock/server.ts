@@ -19,6 +19,7 @@ import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
 import { computers, leaveComputers, returnComputers } from "./devices.ts";
 import { shelf } from "./people.ts";
 import { boundary } from "./boundary.ts";
+import { elsewhere } from "./elsewhere.ts";
 import { wiring } from "./wiring.ts";
 import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
@@ -2132,6 +2133,9 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (!c.mail.ownServer) throw new Refused(409, "The cell runs no mail server of its own", { code: "mail-none" });
       return sendersOf(c);
     // The DNS the cell needs (E-538); setting the records a person decides is played.
+    // What to do at another company's site (E-1880).
+    case "GET steps-elsewhere/:name":
+      return elsewhere(c, b!, query.get("name"));
     case "GET dns":
       return dnsView(c);
     // The certificates (E-566): the wildcard, the mail server's, each own name's.

@@ -1,6 +1,6 @@
 ---
 when: "Who reaches an app and where it connects: the internet, offices, countries, domains, DNS, ports, what talks to what"
-tools: [setReach, getReachRules, setReachRules, checkReach, listPlaces, setPlace, getDNS, setDNSRecords, setDNSZone, listCertificates, checkOutsidePorts, getWiring]
+tools: [setReach, getReachRules, setReachRules, checkReach, listPlaces, setPlace, getDNS, setDNSRecords, setDNSZone, getStepElsewhere, listCertificates, checkOutsidePorts, getWiring]
 covers: ["apps/*/reach", "apps/*/rules", places, dns, ports, certificates, wiring, geo]
 ---
 - Who may sign in to an app is `access.groups` (updateApp); from where it opens is setReach; anything finer is a rule.

@@ -212,6 +212,7 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/login-policy", RoleAdmin, s.setLoginPolicy},
 		{"GET", "/v0/mail", RoleAgent, s.getMail},
 		{"GET", "/v0/dns", RoleAgent, s.getDNS},
+		{"GET", "/v0/steps-elsewhere/{step}", RoleAgent, s.getStepElsewhere},
 		{"GET", "/v0/certificates", RoleAgent, s.listCertificates},
 		{"GET", "/v0/ports/outside", RoleAgent, s.checkOutsidePorts},
 		{"PUT", "/v0/dns/zones/{zone}", RoleAdmin, s.setDNSZone},

@@ -1,0 +1,44 @@
+probably {s.keeper}
+  vermutlich {s.keeper}
+
+Where do I find it?
+  Wo finde ich das?
+
+With the domain:
+  Mit Domain:
+
+There now: <code>{e.now.join(", ")}</code>
+  Dort steht jetzt: <code>{e.now.join(", ")}</code>
+
+Also called
+  Heißt auch
+
+Takes effect
+  Dauert
+
+Lead me through this one click at a time: ${s!.title}. Ask me first which company it is.
+  Führe mich hier Klick für Klick durch: ${s!.title}. Frag mich zuerst, welche Firma es ist.
+
+Help me with this
+  Hilf mir dabei
+
+Question for your AI
+  Frage für deine KI
+
+More help
+  Mehr Hilfe
+
+Copy the question for another AI
+  Frage für eine andere KI kopieren
+
+Copy a message for whoever does this
+  Nachricht für jemand anderen kopieren
+
+Read on Wikipedia
+  Bei Wikipedia lesen
+
+Copied. Paste it into ChatGPT, Claude or any other.
+  Kopiert. Füge sie in ChatGPT, Claude oder eine andere KI ein.
+
+Copied. The values are in it.
+  Kopiert. Die Werte stehen mit drin.

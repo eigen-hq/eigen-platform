@@ -1,17 +1,26 @@
 the address of ${a.what}
   die Adresse von ${a.what}
 
-your apps and your mail
-  deine Apps und deine Postfächer
+${r.name} does not lead here yet
+  ${r.name} führt noch nicht hierher
 
-your mail
-  deine Postfächer
+The address of ${own.a.what}
+  Die Adresse von ${own.a.what}
 
-Please set ${hands.length === 1 ? "this record" : "these records"} for our domain:
-  Bitte ${hands.length === 1 ? "diesen Eintrag" : "diese Einträge"} für unsere Domain setzen:
+Your server's address has the wrong name
+  Die Adresse deines Servers hat den falschen Namen
 
-(at the hosting provider of the server)
-  (beim Hosting-Anbieter des Servers)
+Other mail servers may refuse your mail
+  Andere Mailserver lehnen deine Mails vielleicht ab
+
+Entries for your mail are missing or wrong
+  Einträge für deine Mails fehlen oder sind falsch
+
+Your mail may land in spam
+  Deine Mails landen vielleicht im Spam
+
+People may not find your apps
+  Deine Apps sind vielleicht nicht erreichbar
 
 ${Word(n)} ${n === 1 ? "address leads" : "addresses lead"} to your cell
   ${n === 1 ? "Eine Adresse führt" : `${Word(n)} Adressen führen`} hierher
@@ -250,17 +259,11 @@ ends ${shortDay(c.notAfter)}
 The certificate ${c.name} (${c.names.join(", ")}) did not renew:
   Das Zertifikat ${c.name} (${c.names.join(", ")}) hat sich nicht erneuert:
 
-One entry of your domain is missing or wrong
-  Ein Eintrag deiner Domain fehlt oder ist falsch
+I can enter them myself
+  Ich kann sie selbst eintragen
 
-${Word(hands.length)} entries of your domain are missing or wrong
-  ${Word(hands.length)} Einträge deiner Domain fehlen oder sind falsch
-
-Without {hands.length === 1 ? 'it' : 'them'}, {handsFor} may not be found. Send this message to whoever looks after your domain{admin && !domains.length ? ', or leave it to me' : ''}.
-  Ohne {hands.length === 1 ? 'ihn' : 'sie'} sind {handsFor} vielleicht nicht erreichbar. Schicke diese Nachricht an die Person, die sich um deine Domain kümmert{admin && !domains.length ? ', oder überlass es mir' : ''}.
-
-Copy the message
-  Nachricht kopieren
+if your DNS provider gives you a key for updates
+  wenn dein DNS-Anbieter dir einen Schlüssel für Änderungen gibt
 
 Let me set them
   Überlass es mir

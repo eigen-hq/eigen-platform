@@ -229,3 +229,9 @@ Memos and its files are deleted from the cell for good. Right before, the platfo
 
 Office directory
   Verzeichnis im Büro
+
+Who is 203.0.113.11?
+  Wer ist 203.0.113.11?
+
+Where is console.example.com?
+  Wo ist console.example.com?

@@ -9,13 +9,12 @@
   import { byWhom } from "../../lib/who";
   import { api, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { checking, emptyForm, kindTitle, plainHttp, protocols, requestOf, shown, storageBoxHost } from "../../lib/backup";
-  import { STORAGE_PRICE } from "../../lib/keyhelp";
+  import { checking, emptyForm, kindTitle, plainHttp, protocols, requestOf, shown } from "../../lib/backup";
+  import { provider } from "../../shell/provider.svelte";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
-  import AppIcon from "../../ds/AppIcon.svelte";
-  import { mark } from "../../lib/logos";
+  import Icon from "@cell/ui/Icon.svelte";
   import CopyTo from "./CopyTo.svelte";
   import Online from "./Online.svelte";
   import Kinds from "../../ds/page/Kinds.svelte";
@@ -60,9 +59,8 @@
   // Who has no place yet gets one recommendation and the way there; every other kind stands one click deeper.
   // svelte-ignore state_referenced_locally
   let recommended = $state(!given.configured && !existing);
-  // One button leads: first the way to the keys, then this.
-  const ready = $derived(form.protocol !== "s3" || form.provider !== "hetzner" || existing || (!!form.accessKey.trim() && !!form.secretKey.trim()));
-  let begun = $state(false);
+  // One button leads: first the way to the address and the keys, then this.
+  const ready = $derived(form.protocol !== "s3" || existing || (!!form.endpoint.trim() && !!form.accessKey.trim() && !!form.secretKey.trim()));
   let sending = $state(false);
   let formEl = $state<HTMLFormElement>();
   // In the setup nothing is replaced, so both keys are the yes: the cell tries them before it uses the place.
@@ -125,34 +123,22 @@
     <form bind:this={formEl} class:asks use:arrived onsubmit={submit}>
       {#if recommended}
         <div class="rec">
-          <AppIcon title="Hetzner" mark={mark(["hetzner"])} size={40} />
-          <p><b>I recommend cloud storage at Hetzner</b><small>A German company, away from this server. You pay {STORAGE_PRICE} a month there, which is enough for most.</small></p>
+          <i aria-hidden="true"><Icon name="cloud" size={20} /></i>
+          <p><b>I recommend cloud storage</b><small>It lies away from this server, so a broken server takes no backup with it. You pay the company you choose, by the month.</small></p>
         </div>
       {:else}
         <span class="cap2">Where do you have room?</span>
         <Kinds bind:value={form.protocol} options={protocols.map((p) => ({ v: p.id, title: p.plain, note: p.hint, ...("logo" in p ? { logos: [p.logo] } : { icon: p.icon }) }))} label="Where do you have room?" />
-        {#if form.protocol === "s3"}
-          <span class="cap2">Provider</span>
-          <Seg bind:value={form.provider} options={[["hetzner", "Hetzner Object Storage", "hetzner"], ["other", "Another service"]]} label="Provider" />
-        {/if}
       {/if}
       {#if form.protocol === "s3"}
-        <Online bind:form {existing} bind:begun onpasted={asks && recommended ? onpasted : undefined} />
+        <Online bind:form {existing} lead={recommended} onpasted={asks && recommended ? onpasted : undefined} />
       {:else if form.protocol === "sftp"}
-        <span class="cap2">Server</span>
-        <Seg bind:value={form.server} options={[["storagebox", "Hetzner Storage Box", "hetzner"], ["other", "Another SFTP server"]]} label="Server" />
-        {#if form.server === "storagebox"}
-          <label>Storage Box user<input bind:value={form.user} required pattern={"u[0-9]+(-sub[0-9]+)?"} placeholder="u123456" autocomplete="off" spellcheck="false" /></label>
-          <span class="cap2">Port</span>
-          <Seg bind:value={form.boxPort} options={[["22", "22, as delivered"], ["23", "23, with SSH support on"]]} label="Port" />
-          <p class="hint mono">sftp://{storageBoxHost(form.user.trim() || "u123456")}:{form.boxPort}</p>
-        {:else}
-          <div class="two">
-            <label>Host<input bind:value={form.host} required placeholder="backup.example.com" autocomplete="off" spellcheck="false" /></label>
-            <label>Port<input bind:value={form.port} placeholder="22" inputmode="numeric" pattern={"[0-9]{1,5}"} autocomplete="off" /></label>
-          </div>
-          <label>User<input bind:value={form.user} required autocomplete="off" spellcheck="false" /></label>
-        {/if}
+        <button type="button" class="b how" onclick={() => provider.open("backup-server")}>Show me how to get these</button>
+        <div class="two">
+          <label>Host<input bind:value={form.host} required placeholder="backup.example.com" autocomplete="off" spellcheck="false" /></label>
+          <label>Port<input bind:value={form.port} placeholder="22" inputmode="numeric" pattern={"[0-9]{1,5}"} autocomplete="off" /></label>
+        </div>
+        <label>User<input bind:value={form.user} required autocomplete="off" spellcheck="false" /></label>
         <span class="cap2">Sign in with</span>
         <Seg bind:value={form.auth} options={[["password", "Password"], ["key", "SSH key"]]} label="Sign in with" />
         {#if form.auth === "password"}
@@ -160,7 +146,7 @@
         {:else}
           <label
             >Private key, without a passphrase<textarea bind:value={form.privateKey} required rows="5" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" autocomplete="off" spellcheck="false"></textarea>
-            <small>Its public key must be on the server first{form.server === "storagebox" ? `, in the Storage Box's authorized keys in ${form.boxPort === "22" ? "RFC4716" : "OpenSSH"} format; install-ssh-key writes both` : ""}.</small>
+            <small>Its public key must be on the server first.</small>
           </label>
         {/if}
         <p class="hint">At the check I read the server's host key and from then on trust only that one. Compare its fingerprint with the one your provider shows.</p>
@@ -186,7 +172,7 @@
       {#if t.configured}<p class="hint">The backups so far stay where they are. Once the check passed, the next ones go to the new target.</p>{/if}
       {#if failed}<Failure error={failed} doing="setting the backup target" />{/if}
       <div class="pact">
-        {#if !recommended || begun}<button class="b" class:p={ready} disabled={sending || busy}>{sending ? "Asking …" : asks ? "Use this place" : "Check and use"}</button>{/if}
+        <button class="b" class:p={ready} disabled={sending || busy}>{sending ? "Asking …" : asks ? "Use this place" : "Check and use"}</button>
         {#if !asks}<button type="button" class="b" onclick={() => (editing = false)}>Cancel</button>{/if}
         {#if recommended}<button type="button" class="lk other" onclick={() => (recommended = false)}>I have room elsewhere</button>{/if}
       </div>
@@ -201,6 +187,18 @@
     display: flex;
     align-items: center;
     gap: 14px;
+  }
+  .rec i {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--r-md);
+    background: var(--tint2);
+  }
+  .how {
+    justify-self: start;
   }
   .rec p {
     margin: 0;
@@ -295,9 +293,5 @@
     max-width: 100%;
     border-radius: calc(var(--h-m) / 2);
     background: var(--bg-page);
-  }
-  .mono {
-    font-family: var(--font-mono);
-    font-size: var(--t-cap);
   }
 </style>

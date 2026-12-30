@@ -1,7 +1,7 @@
 ---
 title: "Deine Sprache wählen"
 summary: "Console, Anmeldeseite, Mails und Agenten sprechen Deutsch oder Englisch, mit jeder Person in ihrer Sprache."
-english: 9a9984df5b35
+english: 07a9170b1319
 ---
 
 Die Console, diese Anleitung, die Anmeldeseite, jede Mail, die Agenten und dein Assistent auf der Plattform sprechen Deutsch oder Englisch, mit jeder Person in ihrer Sprache. Einstellen musst du nichts: Beim ersten Besuch übernimmt die Plattform die Sprache des Browsers und merkt sie sich am Konto.
@@ -21,7 +21,7 @@ Oder sag es einem Agenten oder deinem eigenen Assistenten: „Sprich ab jetzt De
 
 Wer neu ist, hat hier noch keine Sprache. Die Einladung kommt in der Sprache der Firma. Das ist die des ersten Admins, bis sie jemand ändert:
 
-1. Öffne Team, `https://console.{{domain}}/team`.
+1. Öffne **Team und Zugriff**, `https://console.{{domain}}/team`.
 2. Klicke auf **Deine Firma** und dann auf **English** oder **Deutsch**.
 
 Ergebnis: Die nächste Einladung kommt in dieser Sprache. Apps, die nach der Sprache der Firma fragen, zum Beispiel Eigen CRM, starten damit.
