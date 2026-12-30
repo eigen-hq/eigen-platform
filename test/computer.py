@@ -434,6 +434,7 @@ def asking(*_):
 
     done, went = piece([send("Dorn")])
     more, two = piece([send("Dorn"), send("Weber"), ["showWork", {"state": "done"}]])
+    again, three = piece([send("Dorn"), ["showWork", {"text": "The first is out."}], send("Weber")])
     idle, _ = piece([])
     mail, done_ = ["mcp__cell__callAppTool", {"app": "office", "tool": "send_mail", "input": {"text": "Hello"}}], ["showWork", {"state": "done"}]
     look = ["mcp__cell__readAppTool", {"app": "office", "tool": "read_mail", "input": {}}]
@@ -450,6 +451,7 @@ def asking(*_):
         ("a no closes it", no == (200, {}), no),
         ("their yes to a piece of work sends", "Sent to Dorn" in went[0] and done.get("state") == "done", (went, done)),
         ("but nothing else, and then it is not done", "Sent to Dorn" in two[0] and "Send to Weber?" in two[1] and "not done" in two[2] and more.get("state") == "waits" and more.get("why") == {"asks": "Send to Weber?\nHello"}, (two, more)),
+        ("a new text on the card is no second yes", "Sent to Dorn" in three[0] and "Send to Weber?" in three[2] and again.get("state") == "waits", (three, again)),
         ("a mail is done once it looked after its minute in the outbox", [("Not done yet" in seen[n]) for n in (2, 3)] == [True, True] and '"done"' in seen[5] and left_.get("state") == "done", (seen, left_)),
         ("and it knows later whose mail came back", "Mails that left on their yes: " + left_.get("id", "?") in told, told),
         ("a mail nobody looked after is not done", adrift.get("state") == "waits" and adrift.get("why") == {"how": "unsure"}, adrift),
