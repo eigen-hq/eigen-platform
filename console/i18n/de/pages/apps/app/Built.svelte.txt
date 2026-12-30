@@ -8,13 +8,16 @@ ${mb(memory.now)} of ${mb(memory.limit)}
   ${mb(memory.now)} von ${mb(memory.limit)}
 
 Its part of the disk
-  Anteil an der Festplatte
+  Anteil an der Platte
 
 ${sizeOf(ours)} of ${sizeOf(disk.all)}
   ${sizeOf(ours)} von ${sizeOf(disk.all)}
 
 Nobody, while it is disconnected
   Niemand, solange sie getrennt ist
+
+${plural(may.length, "person", "people")} and ${plural(guests.length, "guest")}
+  ${plural(may.length, "Person", "Personen")} und ${plural(guests.length, "Gast", "Gäste")}
 
 one request
   eine Anfrage

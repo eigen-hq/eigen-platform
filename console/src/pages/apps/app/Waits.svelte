@@ -24,6 +24,8 @@
   const because = $derived(culprit(s.changes, s.name, trouble?.since));
   const again = $derived(s.changes.find((c) => c.action === "restart" && Date.parse(c.createdAt) > Date.parse(trouble?.since ?? "")));
   const open = $derived(s.changes.some((c) => c.phase === "Running"));
+  // One main button on the first screen: opening the app, where one can.
+  const opens = $derived(!!s.app?.url && !s.app.cutOff && !s.paused);
   const keeps = $derived(!!s.app?.lastBackup && !s.app.owner && !s.app.copyOf);
 </script>
 
@@ -33,7 +35,7 @@
       {@const w = s.wish}
       <Row icon="globe" title="{s.title} wants to reach {w.hosts[0]}{w.hosts.length > 1 ? ` and ${w.hosts.length - 1} more` : ''} on the internet" note="The internet is closed for it. Allow it when you know why it needs it; you close it again under Internet, further down.">
         {#snippet trail()}
-          <button class="b p" disabled={s.asking} onclick={() => s.setOnline(true)}>Allow the internet</button>
+          <button class="b" class:p={!opens} disabled={s.asking} onclick={() => s.setOnline(true)}>Allow the internet</button>
           <button class="b" onclick={() => (s.later = w.hosts[0] ?? "")}>Not now</button>
         {/snippet}
       </Row>
@@ -45,7 +47,7 @@
         {#snippet trail()}
           {#if said?.word}<span class="okm"><Icon name="check" size={14} />{said.word}</span>
           {:else}
-            <button class="b p" disabled={s.deciding === c.name} onclick={() => s.decide(c, true)}>Approve</button>
+            <button class="b" class:p={!opens} disabled={s.deciding === c.name} onclick={() => s.decide(c, true)}>Approve</button>
             <button class="b" disabled={s.deciding === c.name} onclick={() => s.decide(c, false)}>Decline</button>
             <a class="lk" href="/changes/{encodeURIComponent(c.name)}">Details</a>
           {/if}

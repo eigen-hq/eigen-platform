@@ -22,17 +22,20 @@ An app that needs one brings it along.
 Your data goes back to any minute.
   Deine Daten lassen sich auf die Minute wiederherstellen.
 
+${timed.length} of ${dbs.length} databases go back to any minute.
+  ${timed.length} von ${dbs.length} Datenbanken lassen sich auf die Minute wiederherstellen.
+
 The one database
   Die einzige Datenbank
 
 All ${dbs.length} databases
   ${dbs.length === 2 ? "Beide" : `Alle ${dbs.length}`} Datenbanken
 
-${timed.length} of ${dbs.length} databases
-  ${timed.length} von ${dbs.length} Datenbanken
-
 , every minute since ${dayIn(earliest)}
   , jede Minute seit ${dayIn(earliest)}
+
+${earliest ? `Every minute since ${dayIn(earliest)}. ` : ""}The others come back from last night's backup.
+  ${earliest ? `Jede Minute seit ${dayIn(earliest)}. ` : ""}Die anderen kommen aus dem Backup der letzten Nacht zurück.
 
 Your data comes back with its backup.
   Deine Daten kommen mit dem Backup zurück.

@@ -1,7 +1,7 @@
 <script lang="ts" module>
   import type { IconName } from "@cell/ui/icons";
   import type { Mark } from "../../lib/logos";
-  export type Line = { key: string; title: string; mark?: Mark; /** A sign on the look's light instead of a logo. */ icon?: IconName; /** How full it is, 0 to 1: a little gauge instead of a logo. */ share?: number; /** So many small ones together. */ few?: number; note?: string; value: string; warn?: boolean };
+  export type Line = { key: string; title: string; mark?: Mark; /** A sign on the look's light instead of a logo. */ icon?: IconName; /** How full it is, 0 to 1: a little gauge instead of a logo. */ share?: number; /** Nobody measured it: an empty outline. */ unknown?: boolean; /** So many small ones together. */ few?: number; note?: string; value: string; warn?: boolean };
 </script>
 
 <script lang="ts">
@@ -15,7 +15,7 @@
 </script>
 
 {#snippet inside(x: Line)}
-  {#if x.few}<i class="few" data-i="+{x.few}"></i>{:else if x.share !== undefined}<i class="gau" class:warn={x.warn} style:--k={Math.max(0.06, Math.min(1, x.share))}></i>{:else if x.icon}<i class="sys"><Icon name={x.icon} size={14} /></i>{:else}<AppIcon title={x.title} mark={x.mark} size={24} />{/if}
+  {#if x.few}<i class="few" data-i="+{x.few}"></i>{:else if x.unknown}<i class="gau none"></i>{:else if x.share !== undefined}<i class="gau" class:warn={x.warn} style:--k={Math.max(0.06, Math.min(1, x.share))}></i>{:else if x.icon}<i class="sys"><Icon name={x.icon} size={14} /></i>{:else}<AppIcon title={x.title} mark={x.mark} size={24} />{/if}
   <span>{x.title}{#if x.note}<small>{x.note}</small>{/if}</span><b class:warn={x.warn}>{x.value}</b>
 {/snippet}
 
@@ -98,6 +98,13 @@
   }
   .gau.warn::before {
     background: var(--warn);
+  }
+  .gau.none {
+    background: none;
+    border: 1.5px dashed var(--hl3);
+  }
+  .gau.none::before {
+    content: none;
   }
   .sys {
     background: linear-gradient(120deg, var(--g1), var(--g2));

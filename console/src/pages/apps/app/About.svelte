@@ -19,7 +19,6 @@
   import Lines from "../../../ds/page/Lines.svelte";
   import Facts, { type Fact } from "../../../ds/page/Facts.svelte";
   import Dome from "../../../ds/viz/Dome.svelte";
-  import Built from "./Built.svelte";
   import Limits from "./Limits.svelte";
   import WayIn from "./WayIn.svelte";
   import type { AppPage } from "./page.svelte";
@@ -111,10 +110,6 @@
 {#if phone.current}
   {#each groups as [key, name, lines] (key)}<Lines {name} {lines} />{/each}
 {:else}
-  <section class="dsec wide"><Fence>
-    <div class="top"><h2>How it is built</h2>{#if s.sees}<button class="lk" onclick={() => s.show("wiring")}>Everything it works with ›</button>{/if}</div>
-    <Built {s} />
-  </Fence></section>
   {#if inside.length}
     <section class="dsec wide"><Fence>
       <h2>How one gets in</h2>
@@ -144,15 +139,6 @@
     font-size: var(--t-lead);
     font-weight: 600;
     line-height: 1.3;
-  }
-  .top {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--s3);
-  }
-  .top .lk {
-    align-self: start;
-    font-size: var(--t-sm);
   }
   .lim {
     margin-top: var(--s4);

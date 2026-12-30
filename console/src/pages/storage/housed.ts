@@ -20,7 +20,7 @@ const sharing = (name: string, apps: Pick<App, "name" | "spec">[]) => apps.filte
 /** A database that stands by itself has no program that uses it. */
 const alone = (a?: Pick<App, "spec">) => !!a && !Object.keys((a.spec as { source?: object }).source ?? {}).length;
 
-/** Every database on the machine it lies on, the fullest machine first and in it the largest first; `second` are those whose second copy lies there. */
+/** Every database on the machine it lies on, the fullest machine first and in it the one that holds most first; `second` are those whose second copy lies there. */
 export function housed(dbs: Db[], apps: Pick<App, "name" | "spec" | "data">[], clients: Client[], nodes: Pick<S["Node"], "name" | "apps">[] = []): House[] {
   const at = new Map<string, House>();
   const house = (m: string) => at.get(m) ?? at.set(m, { machine: m, second: [], dbs: [] }).get(m)!;
@@ -32,6 +32,6 @@ export function housed(dbs: Db[], apps: Pick<App, "name" | "spec" | "data">[], c
     house(home).dbs.push({ db, room: Math.max(bytes(db.room), db.size ?? 0), users: [...(alone(a) ? [] : [db.app]), ...sharing(db.app, apps)], tools: clients.filter((c) => c.app === db.app) });
     if (a?.data?.secondCopy === "On") for (const m of on.filter((x) => x !== home)) house(m).second.push(db.app);
   }
-  for (const h of at.values()) h.dbs.sort((x, y) => y.room - x.room || (y.db.size ?? 0) - (x.db.size ?? 0));
+  for (const h of at.values()) h.dbs.sort((x, y) => (y.db.size ?? 0) - (x.db.size ?? 0) || y.room - x.room);
   return [...at.values()].sort((x, y) => y.dbs.length - x.dbs.length || x.machine.localeCompare(y.machine));
 }

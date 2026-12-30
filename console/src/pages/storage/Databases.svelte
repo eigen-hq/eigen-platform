@@ -83,7 +83,7 @@
     if (back) return { title: `${named(back)}'s database comes back.`, sub: `I am restoring it to ${when(back.at!)} and check that the app starts.`, acting: true, dot: undefined };
     if (!dbs.length) return { title: "No database to look after yet.", sub: "An app that needs one brings it along.", acting: false, dot: undefined };
     return timed.length
-      ? { title: "Your data goes back to any minute.", sub: `${timed.length === dbs.length ? (dbs.length === 1 ? "The one database" : `All ${dbs.length} databases`) : `${timed.length} of ${dbs.length} databases`}${earliest ? `, every minute since ${dayIn(earliest)}` : ""}.`, acting: false, dot: "" as const }
+      ? { title: timed.length === dbs.length ? "Your data goes back to any minute." : `${timed.length} of ${dbs.length} databases go back to any minute.`, sub: timed.length === dbs.length ? `${dbs.length === 1 ? "The one database" : `All ${dbs.length} databases`}${earliest ? `, every minute since ${dayIn(earliest)}` : ""}.` : `${earliest ? `Every minute since ${dayIn(earliest)}. ` : ""}The others come back from last night's backup.`, acting: false, dot: "" as const }
       : { title: "Your data comes back with its backup.", sub: `${plural(dbs.length, "database")}, each in its app's backup every night.`, acting: false, dot: "" as const };
   });
   $effect(() => dots.set("/databases", back ? "warn" : undefined));

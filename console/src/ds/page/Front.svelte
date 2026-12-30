@@ -7,8 +7,6 @@
 
   // The agent's row stands at the end of the column only where the picture is tall enough for both.
   let sideEl = $state<HTMLElement>(), picEl = $state<HTMLElement>(), under = $state(true);
-  /** About what the agent's row takes in the column. */
-  const ROW = 300;
   $effect(() => {
     const s = sideEl, p = picEl;
     if (!s || !p) return;
@@ -18,7 +16,7 @@
       front.classList.add("bare");
       const [side, pic] = [s.offsetHeight, p.offsetHeight];
       front.classList.remove("bare");
-      under = side + ROW > pic + 60;
+      under = side + row > pic + 60;
     };
     const ro = new ResizeObserver(look);
     const watch = () => {
@@ -33,7 +31,7 @@
     return () => (ro.disconnect(), mo.disconnect());
   });
 
-  let { side, asks, children }: { /** What waits and what the agent proposes: Need, Offers. */ side?: Snippet; /** The agent's row: AskBand. */ asks?: Snippet; /** The picture, as sections. */ children: Snippet } = $props();
+  let { side, asks, row = 300, children }: { /** About how tall the agent's row stands in the column, with what else is in it. */ row?: number; /** What waits and what the agent proposes: Need, Offers. */ side?: Snippet; /** The agent's row: AskBand. */ asks?: Snippet; /** The picture, as sections. */ children: Snippet } = $props();
 </script>
 
 <div class="front" class:under>

@@ -39,6 +39,8 @@
   import Version from "./app/Version.svelte";
   import Waits from "./app/Waits.svelte";
   import Fence from "../../ds/page/Fence.svelte";
+  import { phone } from "../../ds/phone.svelte";
+  import Built from "./app/Built.svelte";
 
   let props: PageProps & { name: string } = $props();
   const s = untrack(() => new AppPage(props));
@@ -106,6 +108,10 @@
 
   <div class="dgrid first" {@attach holdsAll(`app/${s.name}`, s.whole)}>
     <Offers {offers} about={t} />
+    <section class="dsec wide"><Fence>
+      <div class="how"><h2>How it is built</h2>{#if s.sees && !phone.current}<button class="lk" onclick={() => s.show("wiring")}>Everything it works with ›</button>{/if}</div>
+      <Built {s} bare={phone.current} />
+    </Fence></section>
     {#if app.adapted}<Adapted {app} read={s.adaptation} admin={s.admin} me={s.me} onnavigate={s.onnavigate} onchange={s.reload.run} />{/if}
     {#if s.theirs.length || (!s.admin && s.wrong.length) || (s.wish && !s.mine && !s.onlineAsked)}
       <section class="dsec wide slim"><Fence>
@@ -139,6 +145,21 @@
 {/if}
 
 <style>
+  h2 {
+    margin: 0 0 var(--s3);
+    font-size: var(--t-lead);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .how {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+  }
+  .how .lk {
+    align-self: start;
+    font-size: var(--t-sm);
+  }
   .dgrid.first {
     margin-top: var(--s6);
   }

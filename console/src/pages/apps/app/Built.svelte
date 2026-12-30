@@ -24,7 +24,7 @@
   import { built, seenHigh } from "./builtplan";
   import { gib, type AppPage } from "./page.svelte";
 
-  let { s }: { s: AppPage } = $props();
+  let { s, bare = false }: { s: AppPage; /** The app alone, without who uses it and what it talks to: on a phone. */ bare?: boolean } = $props();
   const app = $derived(s.app!);
   const GB = 2 ** 30;
   const list = (x: unknown) => (Array.isArray(x) ? x : []);
@@ -49,7 +49,7 @@
   ]);
   let wide = $state(1080), inner = $state(0), hot = $state("");
   const full = (k: Kept) => (k.used === undefined || !k.room ? undefined : k.used / k.room);
-  const rooms = $derived(kept.map((k) => ({ key: k.key, room: k.room, used: k.used, round: k.round })));
+  const rooms = $derived(kept.map((k) => ({ key: k.key, room: k.room, used: k.used, round: k.round, grows: k.key === "bucket" })));
   const plan = $derived(inner ? built(rooms, inner - 24, 76) : undefined);
   const copyOf = $derived(built(rooms.filter((r) => r.key !== "bucket"), 230, 34, false));
   const tall = (p: { a: number; b: number }, high: number, air = 36) => Math.ceil(seen(p.a, p.b, high).h) + air;
@@ -83,7 +83,7 @@
   const may = $derived(shut ? [] : app.owner ? [app.owner] : [...(s.bound?.mayOpen ?? [])].sort((x, y) => Number(signed.has(y)) - Number(signed.has(x))));
   const guests = $derived(shut || app.owner ? [] : (s.bound?.guests ?? []).map((g) => g.name || g.username));
   const all = $derived([...may.map((u) => s.names[u] ?? u), ...guests]);
-  const people = $derived(app.cutOff ? "Nobody, while it is disconnected" : app.owner || app.open || shut || !all.length ? s.who : plural(all.length, "person", "people"));
+  const people = $derived(app.cutOff ? "Nobody, while it is disconnected" : app.owner || app.open || shut || !all.length ? s.who : guests.length && may.length ? `${plural(may.length, "person", "people")} and ${plural(guests.length, "guest")}` : plural(all.length, "person", "people"));
   type Used = NonNullable<NonNullable<AppPage["wiring"]>["links"][number]["used"]>;
   const short = (n: number) => n.toLocaleString("en", { notation: n >= 1e5 ? "compact" : "standard", maximumFractionDigits: 1 });
   const count = (u?: Used) => {
@@ -151,18 +151,18 @@
     ...(!column && inside.length ? [{ from: "home", to: "inside", state: calm, both: true } satisfies Wire] : []),
     ...(!column && outside.length ? [{ from: "home", to: "outside", state: st, both: true, dashed: true } satisfies Wire] : []),
     ...(!column && s.copyOn ? [{ from: "home", to: "two", state: second && s.up ? "works" : "rest", dashed: !second } satisfies Wire] : []),
-    ...(!column && nights ? [{ from: "home", to: "nights", state: "rest" } satisfies Wire] : []),
+    ...(!column && nights ? [{ from: "home", to: "nights", state: calm } satisfies Wire] : []),
   ]);
 </script>
 
-{#snippet part(p: Part)}
-  <svelte:element this={p.href ? "a" : "button"} href={p.href} type={p.href ? undefined : "button"} role={p.href ? "link" : "button"} tabindex="0" class="n {p.tone ?? ''}" class:off={p.off} onclick={p.go}>
+{#snippet part(p: Part, at?: string)}
+  <svelte:element this={p.href ? "a" : "button"} href={p.href} type={p.href ? undefined : "button"} role={p.href ? "link" : "button"} tabindex="0" data-at={at} class="n {p.tone ?? ''}" class:off={p.off} onclick={p.go}>
     {#if p.face}<Mascot mood={s.working ? "think" : "neutral"} size={24} ring />{:else if p.logo}<AppIcon title={p.title} mark={p.logo} size={24} />{:else}<Icon name={p.icon} size={18} />{/if}
     <span><b>{p.title}</b>{" "}<small>{p.note}</small></span>
   </svelte:element>
 {/snippet}
-<div class="hold" bind:clientWidth={wide}><div class="bt">
-  <Wires {wires} />
+<div class="hold" bind:clientWidth={wide}><div class="bt" class:bare>
+  {#if !bare}<Wires {wires} />
   <div class="side who" data-at="users">
     <small class="cap">Who uses it</small>
     <svelte:element this={s.admin && !app.owner && !s.block ? "button" : "div"} type={s.admin && !app.owner && !s.block ? "button" : undefined} role={s.admin && !app.owner && !s.block ? "button" : "group"} class="p" data-at="who" onclick={s.admin && !app.owner && !s.block ? () => s.show("access") : undefined}>
@@ -173,6 +173,7 @@
     {#if users.length > 4}<button class="lk" onclick={() => s.show("wiring")}>{users.length - 3} more ›</button>{/if}
   </div>
 
+  {/if}
   <div class="box" data-at="home">
     <svelte:element this={many ? "button" : "div"} type={many ? "button" : undefined} role={many ? "button" : "group"} class="hd" onclick={many ? () => s.show("placement") : undefined}>
       <Icon name="server" size={18} /><b>{home ? machineName(home) : s.paused ? "Nowhere, it is paused" : "Your cell"}</b><small>{s.title} {s.paused ? "is paused" : s.runs}</small>
@@ -186,15 +187,16 @@
     </div>
   </div>
 
-  <div class="side" data-at="talks">
-    {#if inside.length}<div class="g" data-at="inside"><small class="cap">In your cell</small>{#each cut(inside, 4) as p (p.key)}{@render part(p)}{/each}{#if inside.length > 5}<button class="lk" onclick={() => s.show("wiring")}>{inside.length - 4} more ›</button>{/if}</div>{/if}
-    <div class="g out" data-at="outside"><small class="cap">Outside</small>
-      {#each cut(outside, 4) as p (p.key)}{@render part(p)}{/each}
+  {#if !bare}<div class="side" data-at="talks">
+    {#if inside.length}<div class="g"><small class="cap">In your cell</small>{#each cut(inside, 4) as p, i (p.key)}{@render part(p, i ? undefined : "inside")}{/each}{#if inside.length > 5}<button class="lk" onclick={() => s.show("wiring")}>{inside.length - 4} more ›</button>{/if}</div>{/if}
+    <div class="g out"><small class="cap">Outside</small>
+      {#each cut(outside, 4) as p, i (p.key)}{@render part(p, i ? undefined : "outside")}{/each}
       {#if outside.length > 5}<button class="lk" onclick={() => s.show("outside")}>{outside.length - 4} more ›</button>
       {:else if !outside.length}<button class="lk" onclick={() => s.show("outside")}>{app.cutOff ? "Disconnected" : app.copyOf || !s.online ? "Nothing" : "Nothing yet"} ›</button>{/if}
     </div>
   </div>
 
+  {/if}
   {#if s.copyOn || nights}
     <div class="again">
       {#if s.copyOn}
@@ -223,7 +225,7 @@
   .bt {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(150px, 0.62fr) minmax(0, 2fr) minmax(190px, 0.84fr);
+    grid-template-columns: minmax(170px, 0.75fr) minmax(0, 2fr) minmax(170px, 0.75fr);
     gap: 40px 48px;
     align-items: center;
     margin: var(--s4) 0 var(--s5);
@@ -373,6 +375,10 @@
     color: var(--mute);
   }
 
+  .bt.bare {
+    margin-bottom: 0;
+    gap: 12px;
+  }
   .again {
     grid-column: 1 / -1;
     display: grid;

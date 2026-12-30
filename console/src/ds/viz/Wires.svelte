@@ -47,10 +47,12 @@
     return () => sized.disconnect();
   });
 
-  // Where two sides face each other: straight across if they do, else from the nearest point to the other's middle.
+  // Where two sides face each other: straight at the middle of the shorter one if it lies there, else straight across if they do, else from the nearest point to the other's middle.
   function face(a0: number, a1: number, b0: number, b1: number): [number, number] {
     if (mid) return [(a0 + a1) / 2, (b0 + b1) / 2];
     const pa = Math.min(16, (a1 - a0) / 2), pb = Math.min(16, (b1 - b0) / 2), lo = Math.max(a0 + pa, b0 + pb), hi = Math.min(a1 - pa, b1 - pb);
+    const c = b1 - b0 <= a1 - a0 ? (b0 + b1) / 2 : (a0 + a1) / 2;
+    if (lo <= c && c <= hi) return [c, c];
     if (lo <= hi) return [(lo + hi) / 2, (lo + hi) / 2];
     const m = (b0 + b1) / 2;
     return [Math.min(a1 - pa, Math.max(a0 + pa, m)), m];

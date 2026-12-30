@@ -7,7 +7,7 @@ export type Barrel = { key: string; /** How much room it has, and how much of it
 export type Drum = { key: string; x: number; z: number; r: number; h: number; /** 0 to 1. */ full?: number };
 export type Board = { a: number; b: number; drums: Drum[] };
 /** The edge of the plate, the room between two drums, and how high a drum is for its width. */
-export const EDGE = 13, BETWEEN = 9, TALL = 2.15, PLATE = 13;
+export const EDGE = 13, BETWEEN = 14, TALL = 2.15, PLATE = 13;
 const LEAST = 12;
 
 /** The drums of each server on their plates; every plate is as large as the fullest one needs, and it is as wide as there is room. */

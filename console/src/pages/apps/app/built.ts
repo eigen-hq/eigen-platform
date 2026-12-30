@@ -23,7 +23,7 @@ export function build({ plan: p, tint, rest, ghost }: Scene, c: Look): Set {
     if (last && !rest) all.add(trace([[x, 0], [last.x, 0]], top + 0.4, c, -p.a / 2, p.a));
   }
   for (const o of p.stores) {
-    const s = store({ ...o, lid: color(c, "var(--app-mono)"), short: (o.full ?? 0) >= 0.9 }, c, o.x, -p.a / 2, p.a);
+    const s = store({ ...o, lid: color(c, "var(--app-mono)"), short: !o.grows && (o.full ?? 0) >= 0.9 }, c, o.x, -p.a / 2, p.a);
     s.body.position.set(o.x, top, 0);
     all.add(s.body);
     fills.push(s.fill);

@@ -1,7 +1,7 @@
 ---
 title: "Eine App installieren"
 summary: "Installiere eine App aus dem Katalog mit einem Klick, oder bitte einen Agenten, eine zu finden und zu installieren."
-english: 21eaac8bd2ab
+english: 705ced4bbaf7
 ---
 
 Eine App ist ein Programm, das ihr nutzt, etwa für gemeinsame Dateien, Aufgaben oder Passwörter. Installiere sie aus dem Katalog, und die Plattform betreibt sie für dich.
@@ -57,7 +57,7 @@ Klicke unter Apps, `https://console.{{domain}}/apps`, auf eine App. Ihre Seite s
 - **Version**: was läuft, der Weg zurück zur vorigen und was mit neuen geschieht. Bei einer App, die hier gebaut wird, steht dort **Neueste aus der Quelle holen**.
 - **Stimmt etwas nicht mit** der App? Beschreib es so, wie es dir aufgefallen ist, und der Agent sieht nach.
 - **Personen** (wer sie nutzt und wer darf) und **Backup und Daten**.
-- Alles, was man ab und zu nachsieht oder einstellt, jedes mit seinem Stand: **So kommt man hinein** zeichnet den Weg von der Person zur App, **Schutz** ihre Schichten und **So ist sie eingerichtet** den Rest. **So ist sie aufgebaut** zeichnet die App, wie sie ist: den Server, ihre Dateien und ihre Datenbank in einem Maßstab und so voll, wie sie sind, ihren Teil der Festplatte, die zweite Kopie und die Backups, wer sie nutzt und womit sie arbeitet. Klicke auf einen Teil, um ihn zu sehen oder zu ändern.
+- Alles, was man ab und zu nachsieht oder einstellt, jedes mit seinem Stand: **So kommt man hinein** zeichnet den Weg von der Person zur App, **Schutz** ihre Schichten und **So ist sie eingerichtet** den Rest. Gleich unter den Knöpfen zeichnet **So ist sie aufgebaut** die App, wie sie ist: den Server, ihre Dateien und ihre Datenbank in einem Maßstab und so voll, wie sie sind, ihren Teil der Festplatte, die zweite Kopie und die Backups, wer sie nutzt und womit sie arbeitet. Klicke auf einen Teil, um ihn zu sehen oder zu ändern.
 - **Wenn du sie nicht mehr brauchst**: pausieren oder entfernen.
 - **Technische Details** am Ende: jeder Container mit Arbeitsspeicher und Log und was die Plattform über die App weiß.
 

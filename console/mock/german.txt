@@ -75,8 +75,8 @@ The cold problem in one page
 Letter to customers, draft
   Brief an Kunden, Entwurf
 
-Machine m3 does not answer as it should.
-  Server m3 antwortet nicht, wie er sollte.
+Machine m4 does not answer as it should.
+  Server m4 antwortet nicht, wie er sollte.
 
 Sent 412 mails in 20 minutes, 30 times the usual day, most to addresses that do not exist
   Hat in 20 Minuten 412 Mails verschickt, 30-mal so viele wie sonst am Tag, die meisten an Adressen, die es nicht gibt
@@ -200,3 +200,21 @@ Send invoice 2026-0031 of 1,240 euros to Berger Carpentry
 
 ran a program it did not bring
   hat ein fremdes Programm gestartet
+
+Its build runner used 1.8 GB while it asked for 256 MB, so the cell stopped it first when m1 ran short.
+  Der Build-Runner brauchte 1,8 GB und hatte nur 256 MB angefragt. Als m1 knapp wurde, hielt die Plattform ihn deshalb zuerst an.
+
+Its program runs, but answers with an error.
+  Das Programm läuft, antwortet aber mit einem Fehler.
+
+Its program runs, but answers with an error
+  Das Programm läuft, antwortet aber mit einem Fehler
+
+Send it
+  Senden
+
+Do not send
+  Nicht senden
+
+Do not send it
+  Nicht senden
