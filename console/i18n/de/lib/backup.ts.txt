@@ -4,8 +4,8 @@ Cloud storage (S3)
 Cloud storage
   Cloud-Speicher
 
-Hetzner Object Storage, AWS, MinIO
-  =
+Object storage with an S3 interface, at any company
+  Object Storage mit S3-Schnittstelle, bei jeder Firma
 
 Storage Box or SFTP
   Storage Box oder SFTP
@@ -13,8 +13,8 @@ Storage Box or SFTP
 Storage Box or server
   Storage Box oder Server
 
-Hetzner Storage Box, any SSH server
-  Hetzner Storage Box, jeder SSH-Server
+Rented space or a server of yours, over SFTP
+  Gemieteter Speicher oder eigener Server, über SFTP
 
 WebDAV folder
   WebDAV-Ordner
@@ -34,23 +34,11 @@ Network drive
 A NAS or Windows share in the office
   Ein NAS oder eine Windows-Freigabe im Büro
 
-Falkenstein
-  =
-
-Nuremberg
-  Nürnberg
-
-Helsinki
-  =
-
 SFTP server
   SFTP-Server
 
 Target set
   Ziel eingerichtet
-
-Hetzner Storage Box
-  =
 
 Your emergency sheet leads to the old backups.
   Dein Notfallblatt führt zu den alten Backups.

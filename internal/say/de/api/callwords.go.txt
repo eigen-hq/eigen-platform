@@ -106,9 +106,6 @@ For whom
 From outside the company
   Von außerhalb der Firma
 
-Server
-  Server
-
 Addresses it connects to
   Verbindet sich mit
 
@@ -192,9 +189,6 @@ Letters of a password at least
 
 Path
   Pfad
-
-Port
-  Port
 
 Product
   Produkt
@@ -306,9 +300,6 @@ Ask the admins for {begin}
 
 Ask the admins for a new app
   Die Admins um eine neue App bitten
-
-mailbox
-  =
 
 File
   Datei

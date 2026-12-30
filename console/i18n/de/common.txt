@@ -841,9 +841,6 @@ Uploads
 By hand
   Von Hand
 
-Location
-  Ort
-
 Provider
   Anbieter
 

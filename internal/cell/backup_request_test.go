@@ -45,7 +45,7 @@ func TestTargetRequestConf(t *testing.T) {
 		// Byte for byte what bootstrap writes.
 		q:      TargetRequest{Endpoint: "https://fsn1.your-objectstorage.com/", Bucket: "bkt", AccessKey: "AKID", SecretKey: "s3cr3t/key+"},
 		prefix: "cell.example",
-		conf:   "[target]\ntype = s3\nprovider = Other\nendpoint = https://fsn1.your-objectstorage.com\naccess_key_id = AKID\nsecret_access_key = s3cr3t/key+\nregion = us-east-1\ndirectory_markers = true",
+		conf:   "[target]\ntype = s3\nprovider = Other\nendpoint = https://fsn1.your-objectstorage.com\naccess_key_id = AKID\nsecret_access_key = s3cr3t/key+\nregion = fsn1\ndirectory_markers = true",
 		root:   "bkt/cell.example", where: "https://fsn1.your-objectstorage.com/bkt/cell.example",
 	}, {
 		q:      TargetRequest{Type: TargetSFTP, Host: "u1.your-storagebox.de", Port: 23, User: "u1", Password: "a b'c\"#;%", PrivateKey: key},
@@ -201,5 +201,22 @@ func TestBackupFolder(t *testing.T) {
 	}
 	if n != 4 {
 		t.Errorf("%d folders", n)
+	}
+}
+
+// Nobody has to know what a region is where the address names it (E-1880).
+func TestRegionOf(t *testing.T) {
+	for endpoint, want := range map[string]string{
+		"https://fsn1.your-objectstorage.com":      "fsn1",
+		"https://s3.eu-central-3.ionoscloud.com":   "eu-central-3",
+		"https://s3.us-west-004.backblazeb2.com":   "us-west-004",
+		"https://s3.example.com":                   DefaultRegion,
+		"https://192.168.1.20:9000":                DefaultRegion,
+		"https://nas1.local":                       DefaultRegion,
+		"https://x.example.com/fsn1.example.com/a": DefaultRegion,
+	} {
+		if got := regionOf(endpoint); got != want {
+			t.Errorf("%s: %s, want %s", endpoint, got, want)
+		}
 	}
 }

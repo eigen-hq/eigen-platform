@@ -4,6 +4,9 @@ Your mail password
 Your mail is at {found!.at}, so I send through {f.host}. <button>Another server</button>
   Deine Mails liegen bei {found!.at}, deshalb sende ich über {f.host}. <button>Anderer Server</button>
 
+Show me where these are
+  Zeig mir, wo ich das finde
+
 empty: keep the one set before
   leer: das bisherige bleibt
 

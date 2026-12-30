@@ -25,6 +25,7 @@
   import { ONE_APP } from "./pages/apps/one";
   import { inbox } from "./shell/inbox.svelte";
   import { moment } from "./shell/moment.svelte";
+  import { provider } from "./shell/provider.svelte";
   import { setup } from "./shell/setup.svelte";
   import Starting from "./shell/Starting.svelte";
   import All from "./shell/All.svelte";
@@ -459,6 +460,7 @@
     {/if}
   </Shell>
 {/if}
+{#if provider.now}{#await import("./pages/elsewhere/ElsewhereSheet.svelte") then { default: AtProvider }}<AtProvider {...provider.now} onclose={provider.close} />{/await}{/if}
 <Starting {...waiting} />
 {#if again.asked}<Again {...again.asked} />{/if}
 

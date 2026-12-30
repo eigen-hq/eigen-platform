@@ -256,3 +256,9 @@ The warning about their disabled accounts
 
 The warning about their accounts
   Die Warnung zu ihren Konten
+
+Who is 203.0.113.11?
+  Wer ist 203.0.113.11?
+
+Where is console.example.com?
+  Wo ist console.example.com?

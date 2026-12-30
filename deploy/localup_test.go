@@ -2,6 +2,7 @@ package deploy
 
 import (
 	"os"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -43,6 +44,43 @@ func TestLocalUpHashesEveryOperatorSource(t *testing.T) {
 		}
 		if s != "cmd" { // the build copies all of cmd; the binaries it builds are checked one by one
 			t.Errorf("the operator image is built from %s, which local-up.sh does not hash", s)
+		}
+	}
+}
+
+// What the image is built from reaches the build: .dockerignore leaves out
+// more than one sees, and only building the image shows it.
+func TestTheImageGetsItsSources(t *testing.T) {
+	docker, err := os.ReadFile("../Dockerfile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ignore, err := os.ReadFile("../.dockerignore")
+	if err != nil {
+		t.Fatal(err)
+	}
+	left := func(file string) bool {
+		out := false
+		for l := range strings.Lines(string(ignore)) {
+			rule, back := strings.CutPrefix(strings.TrimSpace(l), "!")
+			anywhere, deep := strings.CutPrefix(rule, "**/")
+			for at := file; rule != "" && at != "."; at = path.Dir(at) {
+				one := at
+				if deep {
+					one, rule = path.Base(at), anywhere
+				}
+				if hit, _ := path.Match(rule, one); hit {
+					out = !back
+				}
+			}
+		}
+		return out
+	}
+	for _, m := range regexp.MustCompile(`(?m)^COPY ([^-].*) \S+$`).FindAllStringSubmatch(string(docker), -1) {
+		for _, f := range strings.Fields(m[1]) {
+			if left(f) {
+				t.Errorf(".dockerignore keeps %s from the image", f)
+			}
 		}
 	}
 }
