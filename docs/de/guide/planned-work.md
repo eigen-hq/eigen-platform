@@ -11,7 +11,7 @@ Bevor du anfängst: Du brauchst die Rolle Admin.
 ## Die Wartung planen
 
 1. Öffne Server, `https://console.cloud.example.com/machines`, und klicke auf den Server.
-2. Wähle unter **Geplante Arbeiten**, wie lange: 1, 2, 4 oder 8 Stunden.
+2. Klicke auf **Geplante Arbeiten** und wähle, wie lange: 1, 2, 4 oder 8 Stunden.
 3. Klicke auf **Starten**.
 
 Ergebnis: Beim Server steht, bis wann, und dein Name, und das Bild markiert ihn mit **geplante Arbeiten**. Die Seite Start nennt sie in der Überschrift und führt auf, was darauf wartet.

@@ -8,17 +8,16 @@ Take a backup by hand before something risky: a big update, a move to another ma
 
 ## Back up now
 
-1. Open Backups, `https://console.cell.example.com/backups`, press **Every backup and setting** under **Copies**, and press **Back up now**.
-2. Untick the apps you do not need. All of them are ticked at first.
-3. Start it. The apps are copied one after the other and keep running.
+1. Open Backups, `https://console.cell.example.com/backups`, press **Every backup and setting** under **Copies**, and press **Back up every app**.
+2. Only some? Press **Back up some apps** instead and pick them. When apps have no working backup, the first button backs up just those.
 
-Result: the page shows one line per app, waiting, running, done or failed with why, for a day.
+Result: the apps are copied one after the other and keep running. For a day the window says how it went; what failed is under **What did not work**, with why.
 
 Tip: on an app's own page, **Back up now** backs up only that app.
 
 ## Keep a backup
 
-1. Under **History** in **Every backup and setting** on Backups, find the backup, for example the one from just before a risky update.
+1. Under **Day by day** in **Every backup and setting** on Backups, find the backup, for example the one from just before a risky update.
 2. Press **Keep**.
 
 Result: it shows under **Kept beyond the retention** with the tag **Kept**, and the cell does not delete it. When you no longer need it, press **Release**, and it is deleted with the app's next backups once it is older than the retention.

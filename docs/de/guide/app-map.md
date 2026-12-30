@@ -24,9 +24,9 @@ Klicke unter **Alle Aufgaben** auf eine. Du siehst jede App dafür, wie viele Pe
 ## Berichtigen, wofür eine App da ist
 
 1. Klicke auf der Seite der App auf **Meine Notizen** und dann auf **Wofür sie da ist**: Dort stehen ihre Aufgaben und woher das stammt. In dieser Übersicht klicke stattdessen bei der App auf **Stimmt nicht?**.
-2. Klicke auf **Ändern**, wähle, wofür die App geöffnet wird, und klicke auf **Speichern**.
+2. Klicke auf **Ändern**. Liegt die Vermutung richtig, klicke auf **Stimmt**. Wenn nicht, klicke auf **Etwas anderes**, wähle, wofür die App geöffnet wird, und klicke auf **Speichern**.
 
-Ergebnis: Ab jetzt gilt dein Wort, auch nach einem Update der App. **Zurück zu meiner Einschätzung** nimmt es zurück.
+Ergebnis: Ab jetzt gilt dein Wort, auch nach einem Update der App. **Den Agenten entscheiden lassen** nimmt es zurück.
 
 ## Dafür habt ihr schon eine App
 

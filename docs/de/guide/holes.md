@@ -15,11 +15,11 @@ Jede App nutzt Software, die andere geschrieben haben, und jede Woche findet jem
 - „Lösung noch nicht in der App“: Das Paket ist repariert, aber noch keine Version der App enthält es.
 - „Noch ohne Lösung“: Niemand hat bisher eine veröffentlicht.
 
-Klicke auf eine App für ihre Liste: jede Lücke mit dem Paket, der Version, die läuft, und der, die sie schließt. Klicke auf den Namen einer Lücke, um mehr zu lesen. Ein Link unter der Liste zeigt auch die mittleren und niedrigen. Auf der Seite der App öffnet **Sicherheitslücken** unter **Schutz** dieselbe Liste.
+Klicke auf eine App: Sie zeigt die Version, die die ernsten Lücken schließt, und **Jetzt aktualisieren** nimmt sie sofort. Unter **Details** steht die Liste: jede Lücke mit dem Paket, der Version, die läuft, und der, die sie schließt. Klicke auf den Namen einer Lücke, um mehr zu lesen. Ein Link unter der Liste zeigt auch die mittleren und niedrigen. Auf der Seite der App öffnet **Sicherheitslücken** unter **Schutz** dieselbe Liste.
 
 ## Das Update installieren
 
-1. Wartet ein Update, hat der Agent es sich schon angesehen: Auf der Seite Start steht es mit Version und Grund. Stimme dort zu, oder nimm den Knopf über der Liste der Lücken.
+1. Wartet ein Update, hat der Agent es sich schon angesehen: Auf der Seite Start steht es mit Version und Grund. Stimme dort zu, oder klicke bei den Lücken auf **Jetzt aktualisieren**.
 2. Die Plattform sichert die App zuerst, aktualisiert sie und geht von selbst zurück, wenn es nicht klappt ([Apps aktuell halten](https://get.eigen-platform.com/docs/de/guide/updates.md)).
 
 Ergebnis: Die Prüfung in der nächsten Nacht zeigt, welche Lücken weg sind. Eine, die bleibt, steckt noch in der neuen Version. Dann steht dort „Lösung noch nicht in der App“.

@@ -48,7 +48,7 @@ Result: everyone who reads both entries sees the change. A link someone removed 
 To find by meaning, a small AI model has to read every entry once. The cell does this by itself: as soon as people or apps have shared something and a machine has plenty of memory free, it runs the model on that machine, and no text leaves the cell. If no machine has the memory to spare, an admin is asked once, under **Waiting for you** on the overview: a provider the cell already uses can read the texts, or nobody does. Nothing goes to a provider before an admin says so. An admin can look at the choice and change it any time.
 
 1. In Knowledge, press the small line about the search under the search box, for example **Finds by meaning, too** or **Finds words only**.
-2. Under **Who reads the texts**, choose:
+2. Press **Who reads the texts** and choose:
    - **This cell**: a small model on your own machine. It takes about 290 MB of memory.
    - **A provider**: the text of every entry, and every search, goes to the provider named there. It takes no memory here. The platform finds a small, cheap model of that provider by itself and says what reading everything costs, usually less than a cent. **Name the model yourself** takes another one.
    - **Nobody, find words only**: entries are found only by the words in them. A question still finds those that have its most telling words.

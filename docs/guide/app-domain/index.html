@@ -75,14 +75,14 @@
 <div class="sl-heading-wrapper level-h2"><h2 id="give-the-app-its-domains">Give the app its domains</h2><a class="sl-anchor-link" href="#give-the-app-its-domains"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Give the app its domains”</span></a></div>
 <ol>
 <li>
-<p>Open the app’s page from Apps, <code dir="auto">https://console.cell.example.com/apps</code>, press <strong>Address</strong> under <strong>How one gets in</strong>, and under <strong>Its names</strong> press <strong>Use your own domain</strong> (or <strong>Add a domain</strong> when it has one already).</p>
+<p>Open the app’s page from Apps, <code dir="auto">https://console.cell.example.com/apps</code>, press <strong>Address</strong> under <strong>How one gets in</strong>, and press <strong>Use your own domain</strong> (or <strong>Add a domain</strong> when it has one already).</p>
 <p><a class="shot" href="/docs/console/en/app-domain.webp" target="_blank"><img src="/docs/console/en/app-domain.webp" alt="The page Your apps in the console" width="1120" height="720" loading="lazy" /></a></p>
 </li>
 <li>
 <p>Type the name, for example <code dir="auto">wiki.example.com</code>. To add several at once, separate them with spaces or commas. A pasted link gives its name. Press <strong>Add it</strong>.</p>
 </li>
 <li>
-<p>Each name now opens to the DNS record to set: its type, name and value, each with a copy button, and what DNS answers for the name now. Add the record at your domain provider. Once the cell has an IPv6 address, the page shows an AAAA record too, for devices on IPv6: add both. If the cell holds a key for that domain’s DNS, ask Ops to set the records: you approve them once, and the cell sets them and keeps them right (<a href="/docs/guide/dns-records/">Let the cell set its DNS records</a>).</p>
+<p>The name now waits for its DNS record. Press <strong>Show me how</strong>: it shows the type, name and value to enter at your domain provider, each with a copy button. Once the cell has an IPv6 address, the page shows an AAAA record too, for devices on IPv6: add both. If the cell holds a key for that domain’s DNS, ask Ops to set the records: you approve them once, and the cell sets them and keeps them right (<a href="/docs/guide/dns-records/">Let the cell set its DNS records</a>).</p>
 </li>
 <li>
 <p>Wait. The cell checks DNS every half minute and goes on by itself through three steps: DNS record, Certificate, Live.</p>
@@ -105,7 +105,7 @@
 <summary>
 <div class="sl-heading-wrapper level-h2"><h2 id="the-overview">The overview</h2><a class="sl-anchor-link" href="#the-overview"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The overview”</span></a></div>
 </summary>
-<p>The sheet shows how many names the app has and how many are live, waiting for DNS or without a certificate. Each name is a row: the main address first, then the names that forward, then the cell address. Press <strong>More</strong> on a row to see its record and steps. A name that needs you, because DNS does not point at the cell yet or its certificate failed, opens by itself.</p>
+<p>The window says which name needs you, with the button that settles it: <strong>Show me how</strong> for a missing DNS record, <strong>Have it fixed</strong> for a certificate that did not come. Each name is a line with how it stands: the main address first, then the names that forward, then the cell address. Press a line for its steps and what you can do with it.</p>
 </details>
 <details class="task">
 <summary>
@@ -132,14 +132,14 @@
 <summary>
 <div class="sl-heading-wrapper level-h2"><h2 id="give-an-address-of-the-app-a-name-of-your-own">Give an address of the app a name of your own</h2><a class="sl-anchor-link" href="#give-an-address-of-the-app-a-name-of-your-own"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Give an address of the app a name of your own”</span></a></div>
 </summary>
-<p>Some apps have more addresses than their web address, listed under <strong>Addresses</strong>: a second web name, or a TLS stream on port 443 such as a call relay. Each can have one name of your own, for example <code dir="auto">turn.example.com</code>.</p>
+<p>Some apps have more addresses than their web address, each with a line of its own: a second web name, or a TLS stream on port 443 such as a call relay. Each can have one name of your own, for example <code dir="auto">turn.example.com</code>.</p>
 <ol>
-<li>Under <strong>Its names</strong> press <strong>Add a domain</strong> and type the name.</li>
+<li>Press <strong>Add a domain</strong> and type the name.</li>
 <li>Under <strong>Leads to</strong>, choose the address instead of the app. Press <strong>Add it</strong>.</li>
-<li>Set the DNS record the row shows, as for any name.</li>
+<li>Set its DNS record, as for any name.</li>
 </ol>
 <p class="said"><strong>Result</strong></p>
-<p>the name shows “Live” and “Leads to” that address. Under <strong>Addresses</strong> the app shows your name, and the app’s settings use it. The cell’s name for the address keeps working. Such a name cannot become the main address; remove it like any name.</p>
+<p>the name shows “Live” and its line says where it leads. The app’s settings use it. The cell’s name for the address keeps working. Such a name cannot become the main address; remove it like any name.</p>
 </details>
 <div class="sl-heading-wrapper level-h2"><h2 id="if-it-does-not-work">If it does not work</h2><a class="sl-anchor-link" href="#if-it-does-not-work"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “If it does not work”</span></a></div>
 <details>
