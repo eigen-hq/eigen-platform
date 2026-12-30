@@ -84,6 +84,10 @@
   .dsec.dask.lead:not(.open) {
     display: block;
   }
+  /* Nothing was said yet: no gap for it above the box. */
+  .dask :global(.tk-th:empty) {
+    display: none;
+  }
   .dsec.dask.lead :global(.tk-box) {
     order: 1;
   }

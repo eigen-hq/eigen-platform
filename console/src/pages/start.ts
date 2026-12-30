@@ -2,13 +2,11 @@
 // overview, each a title, one statement, one picture and the detail behind
 // it. Pure, so every number is the platform's and the logic is tested.
 import { sheetGap } from "../lib/backup.ts";
-import { Whom, personName } from "../lib/who.ts";
 import type { components } from "../lib/api/schema";
 import type { AppState } from "../ds/AppIcon.svelte";
 import type { IconName } from "@cell/ui/icons";
 import { calls } from "../lib/apps.ts";
-import { ended, named, type Change } from "../lib/change.ts";
-import { initials } from "../lib/team.ts";
+import type { Change } from "../lib/change.ts";
 import { what, type Finding } from "../lib/finding.ts";
 import { appBadge, isUp, lastBackup } from "../lib/home.ts";
 import { nights, type NightState } from "../lib/nights.ts";
@@ -18,11 +16,11 @@ import { heldFrom, heldLately, heldName, MALWARE, scans, turning, are } from "..
 import type { Mark } from "../lib/logos.ts";
 import { lasts as roomLasts, sizeOf } from "../lib/room.ts";
 import { machineName, plural } from "../lib/text.ts";
-import { ago, clock24, onDay } from "../lib/time.ts";
+import { clock24, onDay } from "../lib/time.ts";
 import { roomOn } from "./storage/disks.ts";
 import { cleaning } from "./storage/storage.ts";
 import { CURRENCY } from "../lib/spend.ts";
-import { word, Word } from "../lib/soul.ts";
+import { Word } from "../lib/soul.ts";
 import { nextStep, WORDS } from "../lib/setup.ts";
 import { holesSaid } from "../lib/vulns.ts";
 import { providerOf } from "../lib/switchover.ts";
@@ -81,6 +79,8 @@ export type TileModel = {
   unit?: string;
   sentence?: boolean;
   caption: string;
+  /** The caption goes on from the number: "43 % used", "$62 of $250". */
+  flows?: boolean;
   tone?: "bad" | "agent";
   state?: "warn" | "wait" | "bad";
   flag?: string;
@@ -94,7 +94,6 @@ export type TileModel = {
 
 
 const DAY = 864e5;
-const known = (f: Finding) => !f.since.startsWith("0001-");
 // Names of days and months are in the console's language; numbers and times in the reader's.
 const localDay = (t: number) => new Date(t).toDateString();
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
@@ -180,6 +179,7 @@ function storage(d: Data): TileModel | null {
     key: "store", title: "Storage", icon: "server", page: "/storage",
     hero: String(pct), unit: "%",
     caption: disk ? why : problems.length ? `of the memory in use; ${plural(problems.length, "problem")} under the apps` : c.enough ? "of the memory in use" : "too little room for what should run",
+    flows: disk ? why !== lasts : !!problems.length || c.enough,
     state: tight ? "wait" : undefined, flag: tight ? "Action required" : undefined,
     visual: { kind: "bar", pct, bad: pct >= 90, label: `${pct} percent used`, disk: disk && { size: disk.size, used: disk.used, apps: (d.storage?.apps ?? []).map((a) => ({ key: a.app, value: a.files + a.database })).filter((a) => a.value > 0) } },
     peek: { suggest: [...(problems.length ? ["What did the checks find?"] : []), "What takes the most room?", "What would more storage cost?"].slice(0, 2) },
@@ -195,20 +195,18 @@ function ai(d: Data): TileModel | null {
   let sum = 0;
   const sofar = [0, ...s.thisMonth.map((x) => (sum += x.all))];
   const month = now.toLocaleDateString("en", { month: "long" });
-  const agents = s.thisMonth.reduce((q, x) => q + x.agents, 0);
   // A provider that refuses its key, its account or its model waits for a person (E-1055).
   const refuses = d.findings?.all.find((f) => f.id.startsWith("models/"));
   const spent = !!d.budget?.spent.reached && !!budget, bad = !!refuses || spent;
   return {
     key: "ai", title: "AI", icon: "ai", page: "/ai",
     hero: money(sum), caption: refuses ? what(refuses) : spent ? `of ${money(budget!)}: the budget is used up` : budget ? `of ${money(budget)} in ${month}` : `in ${month}, no budget set`,
+    flows: !refuses,
     state: bad ? "wait" : undefined, flag: bad ? "Action required" : undefined,
     visual: { kind: "spark", sofar, days, budget, label: `Spend in ${month}: ${money(sum)} so far${budget ? `, budget ${money(budget)}` : ""}` },
     peek: { wide: true, suggest: ["What does most of it go to?", "Can I change the budget?"] },
   };
 }
-
-const byAgent = (c: Change) => c.requester.kind !== "Human";
 
 /** The overview before it is read: each tile's name, and the reads it waits for. */
 export const OUTLINE: { key: string; title: string; icon: IconName; kind?: "apps"; admin?: boolean; needs: string[] }[] = [
@@ -348,54 +346,6 @@ export function pressing(k: Card, now = Date.now()): "now" | "asked" | "time" {
   return ["request", "question", "right", "app"].includes(i.kind) || i.by.kind === "person" ? "asked" : "time";
 }
 
-/** What happened since the person was last here (E-552, the soul): the
- * changes that ended since, who made them, whether one needed a person,
- * and the agents' own mistakes (a change of theirs that failed, rolled
- * back or that a person undid) first, in the sorry mood. What the person did
- * themselves is said as theirs (E-1328). Null when nothing ended. */
-export function since(changes: Change[], last: string, title: (app: string) => string, now = Date.now(), me = ""): { did: string; note: string; wrong: boolean; says: string; rows: Row[] } | null {
-  const t = Date.parse(last);
-  const done = changes
-    .filter((c) => c.finishedAt && Date.parse(c.finishedAt) > t && (c.phase === "Succeeded" || c.phase === "RolledBack" || c.phase === "Failed"))
-    .sort((x, y) => y.finishedAt!.localeCompare(x.finishedAt!));
-  if (!Number.isFinite(t) || !done.length) return null;
-  // An undo is a person's change that names the one it takes back (E-557).
-  const undoneBy = new Map(changes.filter((c) => !byAgent(c)).flatMap((c) => (c.undoes ? [[c.undoes, personName(c.requester.name)] as const] : [])));
-  const oops = (c: Change) => byAgent(c) && (c.phase !== "Succeeded" || undoneBy.has(c.name));
-  const mine = done.filter(byAgent).length, people = done.length - mine, wrong = done.filter(oops).length;
-  const own = done.length - mine === done.filter((c) => !byAgent(c) && c.requester.name === me).length;
-  // A person's own change needs no telling that a person agreed to it.
-  const needed = done.filter((c) => byAgent(c) && c.approval.required && c.approval.by && !c.approval.by.startsWith("policy:")).length;
-  const did = !people
-    ? `I did ${word(mine)} ${mine === 1 ? "thing" : "things"}`
-    : !mine
-      ? own ? `You changed ${word(people)} ${people === 1 ? "thing" : "things"}` : `People made ${word(people)} ${people === 1 ? "change" : "changes"}`
-      : own ? `I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and you changed ${word(people)}` : `I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and people made ${word(people)} ${people === 1 ? "change" : "changes"}`;
-  const names = done.slice(0, 2).map((c) => named(c, title(c.app))).join(", ");
-  const note = !mine ? (done.length > 2 ? `${names} and ${done.length - 2} more` : names) : [needed ? `${Word(needed)} needed a person's approval.` : "None of it needed you.", wrong ? (wrong === 1 ? "One was my mistake." : `${Word(wrong)} were my mistakes.`) : ""].filter(Boolean).join(" ");
-  const says = wrong ? `${wrong === 1 ? "One thing" : `${Word(wrong)} things`} you should know first: ${wrong === 1 ? "it was" : "they were"} my mistake.` : "Quiet days.";
-  const who = (c: Change) => Whom(c.requester.name, c.requester.kind);
-  const row = (c: Change, section: string): Row => {
-    const e = ended(c), sorry = oops(c);
-    return {
-      section,
-      lead: byAgent(c) ? { agent: true, sorry } : { face: initials(personName(c.requester.name)) },
-      name: named(c, title(c.app)),
-      note: sorry ? (undoneBy.has(c.name) ? `My mistake: ${undoneBy.get(c.name)} undid it.` : `My mistake: it did not work${c.phase === "RolledBack" ? ", so I put it back as it was" : ""}.`) : `${who(c)}, ${ago(c.finishedAt, now)}`,
-      trail: e.label,
-      tone: e.tone === "ok" ? "ok" : e.tone === "bad" ? "bad" : "mute",
-      href: `/changes/${encodeURIComponent(c.name)}`,
-    };
-  };
-  return {
-    did,
-    note,
-    wrong: wrong > 0,
-    says,
-    rows: [...done.filter(oops).map((c) => row(c, "My mistakes")), ...done.filter((c) => !byAgent(c)).map((c) => row(c, "What people changed")), ...done.filter((c) => byAgent(c) && !oops(c)).map((c) => row(c, "What I did"))],
-  };
-}
-
 /** What nobody could use for a while and can again, or not yet: an app, a machine, a part of the platform, or all of it while the entrance was away. */
 export type Down = { key: string; app?: string; name: string; from: number; to?: number; /** The task of the agent that looked into it. */ task?: string; /** Where one reads on about it. */ href: string };
 /** The parts of the platform people know. */
@@ -412,24 +362,13 @@ export function downs(d: Data): Down[] {
     })
     .sort((x, y) => y.from - x.from);
 }
-/** "40 minutes", "3 hours". */
-export function lasted(ms: number): string {
-  const m = Math.max(1, Math.round(ms / 6e4));
-  return m < 100 ? plural(m, "minute") : m < 2880 ? plural(Math.round(m / 60), "hour") : plural(Math.round(m / 1440), "day");
-}
 /** "today from 04:12 to 04:52", "yesterday from 23:50 to 00:20". */
 export const spanned = (x: Down, now = Date.now()) => `${onDay(iso(x.from), now)} from ${clock24(iso(x.from))} to ${clock24(iso(x.to ?? now))}`;
 const iso = (t: number) => new Date(t).toISOString();
 
-/** Since when Start tells what happened: the last visit, but at least a day and at most a week. */
-export function sinceWhen(last: string, now = Date.now()): { from: number; visit: boolean } {
-  const t = Date.parse(last), visit = Number.isFinite(t) && now - t > DAY;
-  return { from: visit ? Math.max(t, now - 7 * DAY) : now - DAY, visit };
-}
-
 /** The line under a calm headline (E-1320): what was down and runs again comes first, then what is missing though nothing presses, so
  * that Start never says less than the pages behind it. href leads to where it is done. */
-export function calmly(d: Data, admin: boolean, now = Date.now(), /** An app did not say what waits in it. */ unheard = false): { title?: string; line: string; /** The line when something else waits for them. */ beside?: string; href?: string; go?: string } {
+export function calmly(d: Data, admin: boolean, now = Date.now(), /** An app did not say what waits in it. */ unheard = false, letter: { line: string; task: string } | null = null): { title?: string; line: string; /** The line when something else waits for them. */ beside?: string; href?: string; go?: string } {
   const over = downs(d).filter((x) => x.to && now - x.to < DAY), last = over[0];
   if (last)
     return {
@@ -438,6 +377,10 @@ export function calmly(d: Data, admin: boolean, now = Date.now(), /** An app did
       beside: over.length === 1 ? `${sentence(last.name)} was down ${spanned(last, now)} and runs again.` : `${Word(over.length)} times something was down for a while. It all runs again.`,
     };
   if (admin && d.apps.length && d.setup?.steps.some((s) => s.id === "backups" && s.state !== "done")) return { line: "Your data has no copy yet.", href: "/setup#backups", go: "Choose a place" };
+  // The company's move while it goes on by itself (E-1330); where it needs the person it is a card.
+  const move = d.switchover?.move;
+  if (move && !move.next && move.stage !== "done") return { line: `Your move from ${move.title} is under way.`, beside: `Your move from ${move.title} is under way.`, href: "/move", go: "Show me" };
+  if (letter) return { line: letter.line, href: `/agents/${encodeURIComponent(letter.task)}`, go: "Read my letter" };
   const open = d.layers ? gaps(d.layers) : [];
   if (admin && open.length) return { line: open.length === 1 ? "Nothing waits for you. One thing would protect you better." : `Nothing waits for you. ${Word(open.length)} things would protect you better.`, href: "/security", go: "Show me" };
   // Both are one short line, so that nothing below moves when an app is away for a moment (E-1338).
@@ -446,12 +389,12 @@ export function calmly(d: Data, admin: boolean, now = Date.now(), /** An app did
 export const sentence = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 
 /** What people come to Start for when nothing is wrong (E-1320): each leads right to where it is done. */
-export type Wish = { key: string; icon: IconName; label: string; href: string };
+export type Wish = { icon: IconName; label: string; href: string };
 export function wishes(admin: boolean, empty = false, d?: Pick<Data, "switchover" | "setup">, now = Date.now()): Wish[] {
   if (!admin) return [];
   // A company comes over in its first months, or once its mail turns out to be at one of them (E-1334): after that the button would only stand in the way.
   const s = d?.switchover, begun = Date.parse(d?.setup?.startedAt ?? ""), young = !(now - begun > 90 * DAY);
-  const over: Wish[] = s && !s.move && (s.found || young) ? [{ key: "move", icon: "cloud", label: s.found ? `Move here from ${providerOf(s.found).title}` : "Move here from Microsoft or Google", href: "/move" }] : [];
-  const add: Wish = { key: "app", icon: "apps", label: "Add an app", href: "/catalog" }, invite: Wish = { key: "invite", icon: "team", label: "Invite someone", href: "/team#invite" };
-  return empty ? [add, invite, ...over] : [invite, add, ...over, { key: "back", icon: "undo", label: "Restore something", href: "/backups#back" }, { key: "proof", icon: "shield", label: "Proof for an auditor", href: "/evidence" }];
+  const over: Wish[] = s && !s.move && (s.found || young) ? [{ icon: "cloud", label: s.found ? `Move here from ${providerOf(s.found).title}` : "Move here from Microsoft or Google", href: "/move" }] : [];
+  const add: Wish = { icon: "apps", label: "Add an app", href: "/catalog" }, invite: Wish = { icon: "team", label: "Invite someone", href: "/team#invite" };
+  return empty ? [add, invite, ...over] : [invite, add, ...over, { icon: "undo", label: "Restore something", href: "/backups#back" }, { icon: "shield", label: "Proof for an auditor", href: "/evidence" }];
 }

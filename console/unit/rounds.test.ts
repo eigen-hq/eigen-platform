@@ -9,7 +9,7 @@ const r = (x: Partial<Rounds> = {}): Rounds => ({ every: "week", next: "2026-12-
 
 test("a letter is news until it is read, a week at most", () => {
   assert.deepEqual(unread(r(), "", now), { line: "I looked after everything and recommend two things.", task: letter.task });
-  assert.equal(unread(r({ letter: { ...letter, recommends: 0 } }), "", now)!.line, "I looked after everything, and all is well.");
+  assert.equal(unread(r({ letter: { ...letter, recommends: 0 } }), "", now), null);
   assert.equal(unread(r(), letter.task, now), null);
   assert.equal(unread(r(), "", now + 7 * 864e5), null);
   assert.equal(unread(r({ letter: undefined }), "", now), null);

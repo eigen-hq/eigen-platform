@@ -289,6 +289,12 @@ Next
 What would you like to do?
   Was möchtest du tun?
 
+What do you need?
+  Was brauchst du?
+
+[about] Start
+  =
+
 {inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "does" : "do"} not answer right now, so what waits there is missing here.
   {inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "antwortet" : "antworten"} gerade nicht. Was dort wartet, fehlt deshalb hier.
 
@@ -297,9 +303,6 @@ I could not read everything just now. What is missing comes back by itself. <but
 
 Add an app
   App hinzufügen
-
-What was changed
-  Was sich geändert hat
 
 What waits for you
   Was auf dich wartet

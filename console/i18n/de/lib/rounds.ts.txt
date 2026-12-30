@@ -33,6 +33,3 @@ Nothing for you to do.
 
 I looked after everything and recommend ${word(l.recommends)} ${l.recommends === 1 ? "thing" : "things"}.
   Ich habe nach dem Rechten gesehen und empfehle ${l.recommends === 1 ? "eine Sache" : `${word(l.recommends)} Sachen`}.
-
-I looked after everything, and all is well.
-  Ich habe nach dem Rechten gesehen: Alles in Ordnung.
