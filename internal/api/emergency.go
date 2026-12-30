@@ -18,6 +18,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/say"
@@ -100,6 +101,7 @@ func (s *Server) createEmergencySheet(w http.ResponseWriter, r *http.Request, c 
 		sheet.Copies = append(sheet.Copies, cmp.Or(p.Title, p.Name)+": "+p.Where)
 	}
 	words, file := emergencyPage, "emergency-sheet-"
+	keep := map[string]string{cell.SheetAtKey: now.Format(time.RFC3339), cell.SheetByKey: c.Username, cell.SheetForKey: sheetFor(cfg, sec.Data)}
 	switch what := r.URL.Query().Get("for"); what {
 	case "", "loss":
 	case "move":
@@ -115,6 +117,7 @@ func (s *Server) createEmergencySheet(w http.ResponseWriter, r *http.Request, c 
 		if sheet.Entries, err = s.moveEntries(ctx, cfg, mail); err != nil {
 			return err
 		}
+		keep[cell.MovePageKey] = strings.Join(append([]string{keep[cell.SheetForKey]}, entryLines(sheet.Entries)...), "\n")
 		for _, e := range sheet.Entries {
 			if !slices.Contains(sheet.Olds, e.Old) {
 				sheet.Olds = append(sheet.Olds, e.Old)
@@ -127,7 +130,7 @@ func (s *Server) createEmergencySheet(w http.ResponseWriter, r *http.Request, c 
 	if err := words[lang].Execute(&page, sheet); err != nil {
 		return err
 	}
-	if err := s.patchConfig(ctx, cell.BackupSettings, map[string]string{cell.SheetAtKey: now.Format(time.RFC3339), cell.SheetByKey: c.Username, cell.SheetForKey: sheetFor(cfg, sec.Data)}); err != nil {
+	if err := s.patchConfig(ctx, cell.BackupSettings, keep); err != nil {
 		return err
 	}
 	affects(ctx, "backup-target")
@@ -250,4 +253,29 @@ func (s *Server) sheetOf(ctx context.Context, t cell.BackupTarget) (*cell.Emerge
 		sheet.Current = cm.Data[cell.SheetForKey] == sheetFor(cfg, sec.Data)
 	}
 	return sheet, nil
+}
+
+// entryLines name what a page for a move says about each DNS entry.
+func entryLines(entries []moveEntry) (out []string) {
+	for _, e := range entries {
+		out = append(out, e.Type+" "+e.Name+" "+e.Old)
+	}
+	return out
+}
+
+// movePageOf tells whether somebody saved the page for the new server, and
+// whether it still says all it has to: where the backups lie, and every DNS
+// entry there is now. An entry too many does no harm, and one goes missing
+// whenever a name server is slow. An emergency sheet is none (E-1862).
+func (s *Server) movePageOf(ctx context.Context, cfg cell.Config, entries []moveEntry) (saved, current bool, err error) {
+	cm, err := s.systemConfig(ctx, cell.BackupSettings)
+	if err != nil || cm == nil || cm.Data[cell.MovePageKey] == "" {
+		return false, false, err
+	}
+	var sec corev1.Secret
+	if err := s.Kube.Get(ctx, types.NamespacedName{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret}, &sec); err != nil {
+		return true, false, client.IgnoreNotFound(err)
+	}
+	page := strings.Split(cm.Data[cell.MovePageKey], "\n")
+	return true, page[0] == sheetFor(cfg, sec.Data) && !slices.ContainsFunc(entryLines(entries), func(l string) bool { return !slices.Contains(page[1:], l) }), nil
 }

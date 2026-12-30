@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Alles kommt mit: Apps, Daten, Konten mit Passwort und die Mails. Jeder Schritt steht auf einer Seite."
-english: 5e24283ffff8
+english: f37fbde4fabd
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle warten, was sie merken und was bleibt.
@@ -37,7 +37,7 @@ Mit eigenem Mailserver: Setze beim Anbieter den Reverse DNS der neuen Adresse au
 
 ## Schritt 2: Die Seite für den neuen Server speichern
 
-Klicke auf **Seite herunterladen** und speichere sie auf deinem eigenen Computer. Darauf steht jeder weitere Schritt mit Befehl und Code, denn die Console ist weg, wenn du sie brauchst.
+Klicke auf **Seite herunterladen** und speichere sie auf deinem eigenen Computer. Darauf steht jeder weitere Schritt mit Befehl und Code, denn die Console ist weg, wenn du sie brauchst. Dein Notfallblatt ersetzt sie nicht: Darauf fehlen die DNS-Einträge. Ändern sich diese oder der Ort deiner Backups danach noch, bittet dich der Plan, sie neu zu speichern.
 
 Achtung: Wer die Seite hat, kann alle eure Backups lesen. Schick sie niemandem.
 

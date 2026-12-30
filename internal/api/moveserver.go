@@ -254,12 +254,31 @@ func (s *Server) noMove(ctx context.Context) error {
 	if !t.Configured {
 		return errorf(http.StatusConflict, "The cell has no place for backups yet | The new server starts from what lies there. | Choose one first (setBackupTarget)")
 	}
-	sheet, err := s.sheetOf(ctx, t)
+	cfg, err := cell.LoadConfig(ctx, s.Kube)
 	if err != nil {
 		return err
 	}
-	if sheet == nil || !sheet.Current {
+	o, err := s.ownMail(ctx)
+	if err != nil {
+		return err
+	}
+	mail := ""
+	if o != nil {
+		mail = o.domain
+	}
+	entries, err := s.moveEntries(ctx, cfg, mail)
+	if err != nil {
+		return err
+	}
+	saved, current, err := s.movePageOf(ctx, cfg, entries)
+	if err != nil {
+		return err
+	}
+	if !current {
 		e := errorf(http.StatusConflict, "You do not have the page for the new server yet | This console is away from the last step on, and the new server asks for the code on that page. | Download it first (createEmergencySheet)")
+		if saved {
+			e = errorf(http.StatusConflict, "Your page for the new server is out of date | Your DNS entries or the place of your backups changed since you saved it. | Download it again (createEmergencySheet)")
+		}
 		e.Code = "no-emergency-sheet"
 		return e
 	}

@@ -55,7 +55,40 @@ func TestMoveToNewServer(t *testing.T) {
 	if code, body := h.do("POST", "/v0/move-out", "admin", start); code != 409 || field(body, "code") != "no-emergency-sheet" {
 		t.Errorf("without the page: %d %v", code, body)
 	}
+	pageStep := func() string {
+		t.Helper()
+		f, err := h.server.outFacts(ctx, "move")
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := outPlan(f)
+		return p.Steps[slices.IndexFunc(p.Steps, func(s moveOutStep) bool { return s.ID == "sheet" })].State
+	}
+	// The sheet for a lost cell is not the page for a move.
+	if code, _ := h.do("POST", "/v0/emergency-sheet", "admin", nil); code != 200 || pageStep() != "next" {
+		t.Errorf("with the emergency sheet alone: %d, the page is %s", code, pageStep())
+	}
+	if code, body := h.do("POST", "/v0/move-out", "admin", start); code != 409 || field(body, "code") != "no-emergency-sheet" {
+		t.Errorf("with the emergency sheet alone: %d %v", code, body)
+	}
 	_, sheet := h.do("POST", "/v0/emergency-sheet?for=move", "admin", nil)
+	if pageStep() != "done" {
+		t.Error("the page is saved")
+	}
+	// Another DNS entry that leads here is not on it.
+	dns := h.server.DNS.(fakeDNS)
+	dns["host:auth.example.org"] = []string{"192.0.2.1"}
+	if code, body := h.do("POST", "/v0/move-out", "admin", start); code != 409 || !strings.Contains(fmt.Sprint(body), "out of date") || pageStep() != "next" {
+		t.Errorf("with an entry more: %d %v", code, body)
+	}
+	delete(dns, "host:auth.example.org")
+	// One that does not answer just now changes nothing.
+	mailHost := dns["host:mail.example.org"]
+	delete(dns, "host:mail.example.org")
+	if pageStep() != "done" {
+		t.Error("with an entry less the page still does")
+	}
+	dns["host:mail.example.org"] = mailHost
 	r, _ := sheet.(string)
 	for _, want := range []string{"Your move to a new server", "mail.example.org", "include:x.example", "sudo cell-remove --purge", "instead"} {
 		if !strings.Contains(r, want) {
