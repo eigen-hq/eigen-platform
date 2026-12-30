@@ -93,6 +93,7 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Feature | Status | Depends on |
 |---|---|---|
 | Sign-in to a copy of an app that signs in by OIDC: the copy reaches the identity alone (E-318), but a sign-in on it is not proven | open | |
+| Moving in as the first person: who makes the first account over the link with the address or name they had on the old cell counts as "here already" (`movePeople`), so their old account stays behind and their apps take them for somebody else, for good (E-650 names the reason). The new cell should see that it is the same person, whose account did nothing yet but sign in and start the move, and give them the old one; until then the guide says to use another address (found reading the code for our own move, 2026-12-30) | open; small | on the move page, no question |
 
 ### Audit and security
 

@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Zuerst der Plan, dann jeder Schritt vom letzten Export bis zum Nachweis, dass auf den alten Servern nichts von der Plattform übrig ist."
-english: a9b4f5b1cb73
+english: 09022f3d04c4
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht (auf einen eigenen, zu einem Hoster oder von dort auf einen eigenen) oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle ungefähr warten, was sie merken, was gefährdet ist und was nicht mitkommt. Dann führt sie dich durch die Schritte.
@@ -56,7 +56,7 @@ Deine Plattform hat einen Namen vom Namensdienst statt einer eigenen Domain? Dan
 ## Schritt 4: Die neue Plattform installieren
 
 1. Führe auf dem neuen Server den Befehl aus Schritt 2 aus.
-2. Öffne den Link, der am Ende steht, und leg dein Konto an.
+2. Öffne den Link, der am Ende steht, und leg ein Konto für den Umzug an. Nimm dafür eine andere Mailadresse als bisher, auch mit einem anderen Teil vor dem @. Mit derselben gilt dein altes Konto als schon vorhanden und bleibt zurück, und deine Apps erkennen dich nicht wieder.
 3. Fragt sie, was deine Firma macht, klicke auf **Erst mal umsehen**.
 
 ## Schritt 5: Den Backup-Speicher verbinden
@@ -65,7 +65,7 @@ Der Ordner ist der Platz im Speicher, an den eine Plattform ihre Backups legt. D
 
 1. Öffne Backups und klicke auf **Speicherort wählen**, dann auf **Ziel wählen**.
 2. Klicke auf **Ich habe schon woanders Platz** und trag denselben Speicher und denselben Zugang ein wie auf der alten Plattform.
-3. Trag bei **Ordner** einen neuen Namen ein, etwa `{{domain}}-2`.
+3. Trag bei **Ordner** einen neuen Namen ein, etwa `{{domain}}-2`. Lass das Feld nicht leer: Sonst nimmt die neue Plattform den Namen deiner Domain, meist also den Ordner der alten.
 4. Nur bei Cloud-Speicher: Klicke auf **Ändern** und trag auch den Bucket der alten Plattform ein. Sonst erstellt die neue einen eigenen und findet den Export nicht.
 5. Klicke auf **Prüfen und verwenden**.
 
@@ -75,8 +75,8 @@ Der Ordner ist der Platz im Speicher, an den eine Plattform ihre Backups legt. D
 2. Klicke bei deinem Export auf **Hineinsehen**. Du siehst, was mitkommt.
 3. Klicke auf **Alles hierher holen** und warte, bis jede App da ist. Die Seite kannst du schließen.
 4. Klicke auf **Einladungen senden**. Alle wählen ein neues Passwort und verbinden ihr Handy neu. Für alle, die nur ein Postfach auf dieser Plattform haben, zeigt die Liste ein Einmalpasswort: Gib es selbst weiter.
-
-5. Rolle die Apps, die auf der alten Plattform gebaut wurden, neu aus (Anleitung: Eine eigene App installieren). Liegt ihr Quelltext in einem Forgejo auf der Plattform, ist es jetzt da. Ein privates Repository fragt noch einmal nach dem Lesezugriff.
+5. Melde dich mit deinem alten Konto an und entferne das für den Umzug.
+6. Rolle die Apps, die auf der alten Plattform gebaut wurden, neu aus (Anleitung: Eine eigene App installieren). Liegt ihr Quelltext in einem Forgejo auf der Plattform, ist es jetzt da. Ein privates Repository fragt noch einmal nach dem Lesezugriff.
 
 Mehr zu diesem Schritt: Anleitung: Alles mitnehmen oder zu einer anderen Plattform umziehen.
 
@@ -90,7 +90,7 @@ Nur mit eigenem Mailserver.
 
 Die wartenden Mails kommen von selbst, meist innerhalb von Stunden.
 
-## Schritt 8: Die alte Plattform beenden
+## Schritt 8: Beende die Plattform hier
 
 Warte, bis drüben alles läuft und die Daten deiner eigenen Apps sicher sind. Bis dahin kannst du zurück: siehe „Doch bleiben“.
 

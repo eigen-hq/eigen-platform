@@ -59,7 +59,7 @@ Your cell has a name from the naming service instead of a domain of your own? Th
 ## Step 4: Install the new cell
 
 1. On the new server, run the command from step 2.
-2. Open the link it ends with and make your account.
+2. Open the link it ends with and make an account for the move. Use another mail address than before, also with another part before the @. With the same one, your old account counts as here already and stays behind, and your apps do not know you.
 3. When it asks what your company does, press **Look around first**.
 
 ## Step 5: Connect the backup storage
@@ -68,7 +68,7 @@ The folder is where a cell puts its backups inside the storage. The old cell's i
 
 1. Open Backups and press **Choose a place**, then **Set a target**.
 2. Press **I have room elsewhere**, and enter the same storage and the same login as in the old cell.
-3. Under **Folder**, enter a new name, such as `{{domain}}-2`.
+3. Under **Folder**, enter a new name, such as `{{domain}}-2`. Do not leave it empty: the new cell would take the name of your domain, mostly the old cell's folder.
 4. Only with cloud storage: press **Change** and enter the old cell's bucket too. Otherwise the new cell makes one of its own and does not find the export.
 5. Press **Check and use**.
 
@@ -78,8 +78,8 @@ The folder is where a cell puts its backups inside the storage. The old cell's i
 2. Press **Look inside** at your export. You see what comes along.
 3. Press **Bring it all in** and wait until each app is there. You can close the page.
 4. Press **Send the invites**. Everyone chooses a new password and connects their phone again. For who has only a mailbox on this cell, the list shows a one-time password: hand it over yourself.
-
-5. Deploy the apps that were built in the old cell again (Guide: Bring your own app). If their source is in a Forgejo on the cell, it is there now. A private repository asks for read access again.
+5. Sign in with your old account and remove the one for the move.
+6. Deploy the apps that were built in the old cell again (Guide: Bring your own app). If their source is in a Forgejo on the cell, it is there now. A private repository asks for read access again.
 
 More about this step: Guide: Take everything out, or move to another cell.
 
@@ -93,7 +93,7 @@ Only with the cell's own mail server.
 
 The mail that waited arrives by itself, mostly within hours.
 
-## Step 8: End the old cell
+## Step 8: End the cell here
 
 Wait until everything runs over there and the data of your own apps is safe. Until then you can go back: see "Stay after all".
 
