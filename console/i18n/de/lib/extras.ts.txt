@@ -58,8 +58,8 @@ ${off === 1 ? "One is" : `${off} are`} off
 Not everything is up
   Gerade läuft nicht alles
 
-There is room for all of it
-  Für alles ist Platz
+All of them run
+  Alles läuft
 
 Voice input is turned off. Once it is on, you speak and I write it down here.
   Die Spracheingabe ist aus. Ist sie an, sprichst du und ich schreibe hier mit.

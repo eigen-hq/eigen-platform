@@ -15,6 +15,7 @@
   import Gets from "./Gets.svelte";
   import type { Install } from "./install.svelte";
   import { manifestThings } from "./kit";
+  import Here from "./Here.svelte";
   import Limits from "./Limits.svelte";
   import Todo from "./Todo.svelte";
 
@@ -35,10 +36,11 @@
     {#if out.length}
       <button type="button" class="out" onclick={onservices}>
         {#each out.slice(0, 5) as x (x.name)}<span class="gh"><AppIcon title={x.name} mark={mark(serviceKeys(x))} size={28} /></span>{/each}
-        <span><b>Left out</b><small>{out.length === 1 ? out[0]!.name : `${out.length} services`}</small></span><span class="lk">See why ›</span>
+        <span><b>Left out</b><small>{out.length === 1 ? out[0]!.name : `${out.length} services`}</small></span><span class="lk">Why ›</span>
       </button>
     {/if}
   {/if}
+  {#if !s.update && !d.start?.follows}<Here ids={d.purpose?.capabilities.map((j) => j.capability) ?? []} text={d.input.url ?? d.proposedName ?? ""} except={d.start?.name ?? d.app} />{/if}
   <div class="ck">{#if d.malware}<Limits check={d.malware} />{/if}</div>
   {#snippet buttons()}
     <button class="b p" disabled={s.busy} onclick={s.install}>{d.start?.switch === "Now" ? "Switch" : s.update ? "Update" : "Install"}</button>
@@ -102,6 +104,12 @@
     margin-left: auto;
     font-size: var(--t-sm);
     white-space: nowrap;
+  }
+  .out > span:not(.gh, .lk) {
+    min-width: 0;
+  }
+  .gh {
+    flex: none;
   }
   .ck:empty {
     display: none;

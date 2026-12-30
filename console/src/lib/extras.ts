@@ -46,7 +46,7 @@ export function extrasHead(all: Extra[]): string {
   const w = all.filter(waits).map((x) => EXTRAS[x.name].title);
   if (w.length) return `${andList(w.map((t, i) => (i ? t.toLowerCase() : t)))} ${w.length === 1 ? "waits" : "wait"} for more memory`;
   const off = all.filter((x) => x.phase === "off").length;
-  return off ? `${off === 1 ? "One is" : `${off} are`} off` : all.some((x) => x.phase === "starting" || x.phase === "down") ? "Not everything is up" : "There is room for all of it";
+  return off ? `${off === 1 ? "One is" : `${off} are`} off` : all.some((x) => x.phase === "starting" || x.phase === "down") ? "Not everything is up" : "All of them run";
 }
 
 /** Voice input is off: an admin can switch it on right there. */

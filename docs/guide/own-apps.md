@@ -28,8 +28,8 @@ Result: the cell installs the app and checks that it answers on its address.
 
 ## Good to know
 
-- **What is inside** shows what the app brings, each part one press deeper. For a Compose app it says which services run **In the app**, which come **From the cell** and which are **Left out**, with what people go without. **Add it** prepares the app again with that service.
-- When the company already has an app for the same job, the page says so. It is a hint; go on if you want both (Guide: See what your apps do).
+- **Show for technicians** at the bottom of the page of an install opens **What is inside**: what the app brings, each part one press deeper. For a Compose app it says which services run **In the app**, which come **From the cell** and which are **Left out**, with what people go without. **Add it** prepares the app again with that service.
+- When the company already has an app for the same job, the question whether to install it says so. It is a hint; go on if you want both (Guide: See what your apps do).
 - An app whose Compose file brings a ClamAV uses the cell's malware scanner instead (Guide: Keep malware out of files and mail).
 - Before it builds or installs anything, the cell checks the app's packages against its list of malicious ones. A find stops the deploy, and the agent can replace the package (Guide: Deal with a malicious package).
 - The deploy page shows the install as a journey, with the app at the step it is in now. Press a step to see what went in and what came out. You can cancel a deploy until it is ready. All installs are at `https://console.{{domain}}/deploys`: each app on its way is a box that fills as it comes along, and beside it stands what waits for you.

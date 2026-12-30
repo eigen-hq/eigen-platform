@@ -203,7 +203,7 @@ They run, but reach nothing until the packages are gone.
   Sie laufen, erreichen aber nichts, bis die Pakete weg sind.
 
 See what to do
-  Ansehen, was zu tun ist
+  Lösung ansehen
 
 The model of your agents
   Das Modell deiner Agenten

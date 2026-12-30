@@ -4,9 +4,10 @@
   import { prefs } from "../../lib/prefs.svelte";
   import Icon from "@cell/ui/Icon.svelte";
 
-  let { cells }: { cells: [string, string][] } = $props();
+  let { cells, onshow }: { cells: [string, string][]; /** Told when they open and close, for what a page shows beside them. */ onshow?: (shown: boolean) => void } = $props();
   let open = $state<boolean>();
   const shown = $derived(open ?? prefs.tech);
+  $effect(() => onshow?.(shown));
 </script>
 
 <div class="tech" class:shown>

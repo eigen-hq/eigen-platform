@@ -2,8 +2,8 @@
   // One install (E-186, E-410): one sentence on where it stands, the app on
   // its way from station to station, and the one thing that waits for the
   // person as a question with its answers. Under it the packer's
-  // conversation while it prepares, and what is inside, each part one tap
-  // deeper down to every variable and file.
+  // conversation while it prepares; what is inside opens with the technical
+  // details, down to every variable and file.
   import { tick, untrack } from "svelte";
   import { page as projectPage, repo as repoOf } from "../../lib/adapted";
   import { again, ended, failure, given, missing, outside, startable, UPDATES, type PhaseKey } from "../../lib/deploy";
@@ -68,6 +68,7 @@
   let writing = $state(false);
   let yaml = $state("");
   let inside = $state<Inside>();
+  let tech = $state(false);
 
   // It became ready while the person watched: that is worth a smile.
   let seen = "";
@@ -185,7 +186,7 @@
     {:else if s.adjusting && d.start && d.stage === "WaitingForApproval"}
       <Setup {d} {me} logo={s.logo} users={s.users} groups={s.groups} {cell} busy={s.busy} taken={s.taken} current={d.start} oncancel={() => (s.adjusting = false)} onstart={s.adjust} />
     {/if}
-    {#if !ended(d) && !d.start?.follows && !s.update}
+    {#if !s.approval && !ended(d) && !d.start?.follows && !s.update}
       <Here ids={d.purpose?.capabilities.map((j) => j.capability) ?? []} text={d.input.url ?? d.proposedName ?? ""} except={d.start?.name ?? d.app} />
     {/if}
 
@@ -203,9 +204,6 @@
   </div>
 
   <div class="dgrid">
-    {#if hasInside}
-      <Inside bind:this={inside} {d} name={s.slug} entries={s.tree?.files ?? null} truncated={s.tree?.truncated} used={s.used} {domain} onadd={s.adds && !s.busy ? s.addService : undefined} />
-    {/if}
     <section class="dsec wide" aria-label="This install"><Fence>
       <div class="from">
         <span class="fa" data-i={initials(by)}></span>
@@ -229,8 +227,13 @@
           ...(d.start?.follows ? [["Runs again", d.start.follows] as [string, string]] : []),
           ["Deploy", d.name],
         ]}
+        onshow={(on) => (tech = on)}
       />
     </Fence></section>
+    <!-- What it is made of is for technicians: it opens with the facts above it. -->
+    {#if hasInside}
+      <Inside bind:this={inside} {d} shown={tech} name={s.slug} entries={s.tree?.files ?? null} truncated={s.tree?.truncated} used={s.used} {domain} onadd={s.adds && !s.busy ? s.addService : undefined} />
+    {/if}
     {#if d.stage !== "Failed"}<AskBand title="Something about {s.title}?" sub="" placeholder="Ask about {s.title} …" about="the deploy {d.name} of {s.title}" suggest={["What does it need from the cell?", d.stage === "Ready" ? "Who can open it?" : "Who can open it once it runs?"]} />{/if}
     {#if latest}<Last text="{(s.update && UPDATES[latest.stage]) || WORDS[latest.stage] || latest.stage}, {ago(latest.at)}" href={d.change ? itemPath("/changes", d.change) : "/changes"} label={s.title} />{/if}
   </div>

@@ -1,7 +1,7 @@
 ---
 title: "Eine eigene App installieren"
 summary: "Betreibe eine App, die nicht im Katalog steht, aus einem Repository, einem Image, einem Archiv, einer Compose-Datei oder einem Manifest."
-english: 8be77bbdb68f
+english: 26921abab524
 ---
 
 Auch eine App, die nicht im Katalog steht, kann hier laufen, etwa ein selbst entwickeltes Tool oder eine Open-Source-App: Die Plattform liest sie, bereitet sie vor, zeigt dir, was sie bekommt, und installiert sie, wenn du zustimmst.
@@ -25,8 +25,8 @@ Ergebnis: Die Plattform installiert die App und prüft, ob sie unter ihrer Adres
 
 ## Gut zu wissen
 
-- **Was drinsteckt** zeigt, was die App mitbringt, jeden Teil einen Klick tiefer. Bei einer Compose-App steht dort, welche Dienste **In der App** laufen, welche **Von der Plattform** kommen und welche **Weggelassen** sind, mit dem, worauf man dann verzichtet. **Hinzufügen** bereitet die App mit diesem Dienst neu vor.
-- Hat die Firma schon eine App für dieselbe Aufgabe, sagt es die Seite. Das ist nur ein Hinweis: Mach weiter, wenn du beide willst (Anleitung: Sehen, was deine Apps tun).
+- **Technische Details** unten auf der Seite einer Installation öffnet **Was drinsteckt**: was die App mitbringt, jeden Teil einen Klick tiefer. Bei einer Compose-App steht dort, welche Dienste **In der App** laufen, welche **Von der Plattform** kommen und welche **Weggelassen** sind, mit dem, worauf man dann verzichtet. **Hinzufügen** bereitet die App mit diesem Dienst neu vor.
+- Hat die Firma schon eine App für dieselbe Aufgabe, steht das bei der Frage, ob sie installiert werden soll. Das ist nur ein Hinweis: Mach weiter, wenn du beide willst (Anleitung: Sehen, was deine Apps tun).
 - Bringt die Compose-Datei einer App ClamAV mit, nutzt sie stattdessen den Malware-Scanner der Plattform (Anleitung: Schadsoftware aus Dateien und Mails fernhalten).
 - Vor jedem Bau und jeder Installation gleicht die Plattform die Pakete der App mit ihrer Liste schädlicher ab. Ein Fund hält die Installation an, und der Agent kann das Paket ersetzen (Anleitung: Was bei einem schädlichen Paket zu tun ist).
 - Die Seite der Installation zeigt sie als Reise, mit der App an dem Schritt, bei dem sie gerade ist. Klicke auf einen Schritt, um zu sehen, was hineinging und was herauskam. Abbrechen kannst du, bis sie fertig ist. Alle Installationen stehen unter `https://console.{{domain}}/deploys`: Jede App unterwegs ist ein Kasten, der sich füllt, je weiter sie ist, und daneben steht, was auf dich wartet.
