@@ -6,7 +6,7 @@
 
 - **[Architecture](architecture.md)**: the parts of a cell and what happens when something changes
 - **[Agents](agents.md)**: how the agents work, what they may do, and how we measure them
-- **[Guardrails](guardrails.md)**: The 14 rules nothing here breaks
+- **[Guardrails](guardrails.md)**: the 14 rules nothing here breaks
 - **[Licenses](licenses.md)**: every building block, its license and what it calls outside
 
 ## Build on it
