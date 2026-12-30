@@ -1,7 +1,7 @@
 ---
 title: "Postfächer einrichten"
 summary: "Gib einer Person ihr eigenes Postfach, teile eine Adresse wie contact@ mit mehreren, verbinde Mailprogramme mit einem Passwort je Gerät, und erfahre, was beim Ausscheiden passiert."
-english: 678b5b31b2ca
+english: 47687f71fecd
 ---
 
 Ein Postfach ist der eigene Posteingang einer Person auf der Plattform, unter `username@{{domain}}`, oder auf der Domain deiner Firma, sobald ihr damit umgezogen seid (Anleitung: Deine eigene Mail-Domain nutzen). Gelesen wird es in jedem Mailprogramm: Apple Mail, Outlook, Thunderbird oder dem auf dem Handy.
@@ -87,6 +87,7 @@ Achtung: Ein Postfach zu entfernen, löscht jede Mail darin endgültig, und Mail
 - Mails an ein Postfach kommen nicht an: Der MX-Eintrag fehlt, der eingehende Port 25 ist geschlossen, oder das Postfach gibt es nicht. Die Rückmeldung an den Absender sagt, was davon.
 - Ein Mailprogramm meldet einen falschen Zugang: Nimm die vollständige Adresse als Anmeldenamen und ein Mail-Passwort aus dem Postfach, nicht das Passwort des Firmenkontos. Wurde die Person gesperrt oder das Passwort gelöscht, erstelle ein neues.
 - An einem Ort kann sich niemand verbinden, woanders schon: Ein Gerät dort hat immer wieder ein altes Mail-Passwort versucht, deshalb lehnt der Mailserver diese Adresse eine Stunde lang ab. Danach geht es von selbst wieder. Finde das Gerät und gib ihm ein neues Passwort. Ist der Ort dein Büro, trag seine Adresse einmal ein, dann passiert es nicht mehr (Anleitung: Wie sich die Plattform schützt).
+- „In dieses Postfach passt kein weiteres Mail-Passwort“: Es hat schon fünf, mehr gehen nicht. Lösche eines, das niemand mehr nutzt.
 - Ein Mailprogramm kann sich gar nicht verbinden: Port 465 (Senden) oder 993 (Lesen) ist in einer Firewall geschlossen, oder `mail.{{domain}}` zeigt nicht auf den Server. Teste es von einem anderen Computer (Details).
 - Ein Mailprogramm warnt wegen des Zertifikats: `mail.{{domain}}` zeigt noch nicht auf den Server (die Plattform bekommt ihr Zertifikat, sobald das DNS antwortet), oder sie nutzt selbst signierte Zertifikate, die Mailprogramme ablehnen.
 - Andere finden die Mails der Person im Spam: siehe Anleitung: Den Mailversand einrichten.

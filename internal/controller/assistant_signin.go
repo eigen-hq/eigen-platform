@@ -26,8 +26,7 @@ func (r *AppReconciler) signedIn(ctx context.Context, app *cellv1.App, p person)
 	if r.SignIns == nil || p.id == "" {
 		return true, nil
 	}
-	c := apimeta.FindStatusCondition(app.Status.Conditions, condReady)
-	was := c == nil || c.Reason != cell.AssistantRests
+	was := !rested(app)
 	look := func(ctx context.Context) (bool, error) {
 		in, err := r.SignIns.SignedInAssistant(ctx, p.id, keycloak.AssistantPrefix+app.Name, p.signedOut)
 		if errors.Is(err, keycloak.ErrAway) {
@@ -47,6 +46,12 @@ func (r *AppReconciler) signedIn(ctx context.Context, app *cellv1.App, p person)
 		app.Status.SignedOutTold = nil
 	}
 	return in, nil
+}
+
+// rested tells whether the assistant ran nothing when it was last looked at.
+func rested(app *cellv1.App) bool {
+	c := apimeta.FindStatusCondition(app.Status.Conditions, condReady)
+	return c != nil && c.Reason == cell.AssistantRests
 }
 
 // tellSignedOut writes the person of an assistant that rests because it is

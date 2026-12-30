@@ -188,6 +188,9 @@ func (f *fakeMailboxes) AddPassword(_ context.Context, name, description string)
 	if !ok {
 		return stalwart.Password{}, "", stalwart.ErrNotFound
 	}
+	if len(m.Passwords) == 5 {
+		return stalwart.Password{}, "", fmt.Errorf("mail server: AppPassword: %w: overQuota", stalwart.ErrFull)
+	}
 	f.n++
 	p := stalwart.Password{ID: fmt.Sprint(f.n), Description: description, Created: time.Now()}
 	m.Passwords = append(m.Passwords, p)
@@ -321,6 +324,15 @@ func TestMailboxes(t *testing.T) {
 	}
 	if code, _ := h.do("DELETE", "/v0/users/alice/mailbox/passwords/1", "admin", nil); code != 404 {
 		t.Errorf("remove password twice: %d", code)
+	}
+	// The mail server allows only so many: the answer says how many there are
+	// and what makes room.
+	for range 4 {
+		h.do("POST", "/v0/users/alice/mailbox/passwords", "admin", map[string]any{"description": "Tablet"})
+	}
+	code, body = h.do("POST", "/v0/users/alice/mailbox/passwords", "admin", map[string]any{"description": "Watch"})
+	if code != 409 || field(body, "code") != "too-many-mail-passwords" || !strings.Contains(fmt.Sprint(field(body, "detail")), "holds 5") || !strings.Contains(fmt.Sprint(field(body, "next")), "operation:removeMailPassword") {
+		t.Errorf("one password too many: %d %v", code, body)
 	}
 
 	if code, body := h.do("POST", "/v0/users/alice/lock", "admin", nil); code != 200 || len(mail.boxes["alice"].Passwords) != 0 || field(body, "mailRevoking") != nil {

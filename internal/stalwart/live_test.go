@@ -147,6 +147,15 @@ func TestLiveMailDomain(t *testing.T) {
 	if err := login(smtpAddr, "jane@corp.test", secret, "jane@corp.test"); err != nil {
 		t.Errorf("login on the new domain: %v", err)
 	}
+	// The guide says how many one mailbox holds (docs/guide/mailboxes.md).
+	for range 4 {
+		if _, _, err := c.AddPassword(ctx, "jane", "test"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, err := c.AddPassword(ctx, "jane", "test"); !errors.Is(err, ErrFull) {
+		t.Errorf("a sixth password: %v", err)
+	}
 	var sys struct{ DefaultHostname string }
 	if err := c.singleton(ctx, "SystemSettings", []string{"defaultHostname"}, &sys); err != nil || sys.DefaultHostname != "mail.cell.test" {
 		t.Errorf("host name %q %v", sys.DefaultHostname, err)
