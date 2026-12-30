@@ -889,7 +889,7 @@ spec:
                     got = route({**env, "BH_OWNER": str(task or "default")}, session, task, *more)
                     talks.pop(task, None)
                     talks[task] = got[0], time.time()
-                    for old in list(talks)[:-8]:
+                    for old in list(talks)[:-30]:
                         talks.pop(old, None)
                     return got
 
@@ -1762,10 +1762,13 @@ spec:
                     # none loses its page while it is at work (E-1658).
                     at = {harness_current_target(env): when for env, when in list(talks.values())}
                     empty = lambda p: p.get("url") == "about:blank"
+                    # What a job left open goes before what a conversation is at.
+                    jobs = {harness_current_target(env) for env, _ in list(talks.values()) if env["BH_OWNER"].startswith("cron:")}
+                    busy = lambda p: time.time() - at.get(p["id"], 0) < 2 * QUIET
                     if most == 1:
                         # A browser that started early and was not used has an empty page
                         # in front: that one goes before what was open (E-1657).
-                        pages.sort(key=lambda p: (empty(p), -at.get(p["id"], 0)))
+                        pages.sort(key=lambda p: (empty(p), p["id"] in jobs, -at.get(p["id"], 0)))
                         # Only one stays, and each finds its own again (E-1660).
                         at_url = {p["id"]: (p["url"], p is pages[0]) for p in pages if p["url"].startswith("http")}
                         left.update({who: (url, False) for who, (url, _) in left.items()})
@@ -1775,8 +1778,14 @@ spec:
                         for who in left.keys() - {env["BH_OWNER"] for env, _ in list(talks.values())}:
                             left.pop(who, None)
                     else:
-                        pages.sort(key=lambda p: (-at.get(p["id"], 0), empty(p)))
-                        most = max(most, sum(time.time() - at.get(p["id"], 0) < 120 for p in pages))
+                        pages.sort(key=lambda p: (not busy(p), p["id"] in jobs, -at.get(p["id"], 0), empty(p)))
+                        most = max(most, sum(map(busy, pages)))
+                        # Its jobs opened three more, and the page of a conversation
+                        # went without a note of where it was (E-1665).
+                        gone = {p["id"]: p["url"] for p in pages[most:] if p["url"].startswith("http")}
+                        for env, _ in list(talks.values()):
+                            if (url := gone.get(harness_current_target(env))):
+                                left[env["BH_OWNER"]] = url, False
                     for page in pages[most:]:
                         there_run(BROWSER + "close/" + shlex.quote(page["id"]))
                     return {p["id"] for p in pages[most:]}
