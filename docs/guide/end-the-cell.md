@@ -18,8 +18,9 @@ Before you start: you need an admin role. Tell people first, since it ends for e
 
 1. Open Backups, `https://console.cell.example.com/backups`, press **Leave, stop or delete** and there **Stop or delete it**.
 2. Choose under **What should stay?** and press **Continue**. Nothing has happened yet.
-3. Read what you are about to do: what is **Gone for good** or only stops, what **Stays**, and what restores the cell. With **All data**, copy the command that restores it and keep it: this page goes away with the cell. With **Only the backups**, press **Download the sheet** if nobody has the current emergency sheet: without it nobody can open the backups. **Back** changes your choice.
-4. Type the cell's address, then press **Stop the cell**, **Delete it, keep the backups** or **Delete everything for good**.
+3. Read what you are about to do: what is **Gone for good** or only stops, what **Stays**, and what restores the cell. With **All data**, copy the command that restores it and keep it: this page goes away with the cell. **Back** changes your choice.
+4. Take along what stands under **Save first**. With **Only the backups** it is the emergency sheet, which holds the only key to them: without a current one the cell does not end, unless you tick that nobody has to open the backups again. With **Nothing** it is a copy of everything as one download; press **Make a new one** if the last is old.
+5. Type the cell's address, then press **Stop the cell**, **Delete it, keep the backups** or **Delete everything for good**.
 
 Result: within a few minutes sign-in, every app and the console are away. If something keeps the platform from it, the cell goes on and the page says why.
 
@@ -48,7 +49,7 @@ If the console does not open any more, do the same on the server:
 sudo cell-remove
 ```
 
-It asks what should go. Without questions: `sudo cell-remove --keep-data --yes`, `--purge --yes` or `--purge-backups --yes`. `sudo cell-remove --check` only looks and changes nothing. After a stop, `sudo cell-remove --purge` deletes the data that was kept.
+It asks what should go. Without questions: `sudo cell-remove --keep-data --yes`, `--purge --yes` or `--purge-backups --yes`. `sudo cell-remove --check` only looks and changes nothing. After a stop, `sudo cell-remove --purge` deletes the data that was kept. Before it deletes a running cell, it says whether anybody made the emergency sheet; type `key` there to see the place and the key of the backups on your screen.
 
 ## If it does not work
 
