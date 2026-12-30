@@ -36,3 +36,17 @@ export function strip(node: HTMLElement, on: string) {
   if (on) show();
   return { update: show, destroy: m.destroy };
 }
+
+/** The name before a row of tabs stands whole or not at all: "S…" names nothing, and the room it leaves goes to the tabs. */
+export function whole(node: HTMLElement, on: string) {
+  const name = node.querySelector("b");
+  const look = () => {
+    node.classList.remove("bare");
+    node.classList.toggle("bare", !!name && name.scrollWidth > name.clientWidth);
+  };
+  const size = new ResizeObserver(look);
+  for (const el of [node.parentElement, node.querySelector("nav")]) if (el) size.observe(el);
+  look();
+  void on;
+  return { update: look, destroy: () => size.disconnect() };
+}
