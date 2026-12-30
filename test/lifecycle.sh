@@ -6,8 +6,10 @@
 #      installation alone, its data as an older release left it;
 #   2. stopped again, with the removal killed in the middle, and brought back;
 #   3. moved: its final export, the machine emptied, and a new cell with a
-#      backup key of its own that brings everything in;
-#   4. deleted for good, with its backups and every export.
+#      backup key of its own that brings everything in, makes backups of its
+#      own in the same storage and brings an app back from one;
+#   4. deleted for good, with its backups and every export. The backups of the
+#      cell before it stay as they were through all of it.
 # The person signs in after each, under the same id, and finds what they wrote.
 #
 #   sudo CELL_TEST_MACHINE=throwaway test/lifecycle.sh <image>    on a fresh Ubuntu machine it may keep
@@ -134,9 +136,13 @@ exported() {
 within 20 "the export does not end" exported
 [ -f "$work/target/cell-backups/exports/$folder/export.json" ] || fail "the export is not in the target: $(ls "$work/target/cell-backups" "$work/target/cell-backups/exports")"
 log "3. the old cell goes from its machine, the backups stay"
+at() { kc -n cell-system get secret backup-target -o jsonpath='{.data.root}' | base64 -d; }
+before=$(at)
 cell-remove --purge --yes || fail "the cell did not go"
 [ ! -e /etc/cell ] && [ ! -e /var/lib/rancher ] && [ ! -e /var/lib/longhorn ] && [ ! -e /opt/cell ] || fail "something of the old cell is still here"
-[ -n "$(find "$work/target/cell-backups/$domain/apps" -type f | head -n 1)" ] || fail "the backups went with the machine"
+[ -n "$(find "$work/target/$before/apps" -type f | head -n 1)" ] || fail "the backups went with the machine"
+former() { (cd "$work/target" && find "$before" -type f -exec sha256sum {} + | sort -k 2); }
+stay=$(former)
 log "3. a new cell brings it all in"
 CELL_BACKUP_PASSWORD=$(rand)
 CELL_MOVE_IN=newest cell_install
@@ -151,13 +157,23 @@ within 10 "the person does not get into the apps that came along" opens
 moved() { [ "$(person ask GET /v0/move-in | field run.phase)" = Completed ]; }
 within 10 "the move does not end" moved
 
+log "3. the new cell makes backups of its own, and an app comes back from one"
+new=$(backup_now umami sealed)
+app_sql "update cell_note set note = 'lost'" >/dev/null
+umami exec deploy/umami -c app -- rm /app/cell-geo/note.txt || fail "the file could not be lost"
+person ask POST /v0/apps/umami/restore "$(printf '{"backup":"%s","reason":"as it was"}' "$new")" >/dev/null || fail "the new cell's backup could not be asked for"
+within 20 "the new cell's backup does not come back" holds_note
+within 20 "the app does not run on what came back" ready
+[ "$(former)" = "$stay" ] || fail "the new cell changed the backups of the old one: $(diff <(echo "$stay") <(former) | head -n 20)"
+
 log "4. everything goes, the backups and exports too"
 person ask POST /v0/exports '{}' >/dev/null || fail "no second export could be asked for"
 sleep 20
 [ "$(person ask GET /v0/end | field exports)" = 2 ] || fail "the plan does not count both exports: $(person ask GET /v0/end)"
 cell-remove --purge-backups --yes || fail "the cell did not go with its backups"
-left=$(find "$work/target" -type f | head -n 20)
+left=$(cd "$work/target" && find . -path "./$before" -prune -o -type f -print | head -n 20)
 [ -z "$left" ] || fail "the target still holds: $left"
+[ "$(former)" = "$stay" ] || fail "the backups of the cell before it changed: $(diff <(echo "$stay") <(former) | head -n 20)"
 [ ! -e /etc/cell ] && [ ! -e /var/lib/rancher ] && [ ! -e /var/lib/longhorn ] || fail "something of the cell is still here"
 
 log "passed: stopped and brought back twice, moved, and deleted with its backups"
