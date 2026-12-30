@@ -5,6 +5,9 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -120,5 +123,83 @@ func TestSealedExport(t *testing.T) {
 		if password(fresh) != password(c) {
 			t.Error("the new cell opens it with something else")
 		}
+	}
+}
+
+// Through rclone itself: nothing of an assistant can be read in the export,
+// not even a file's name, it comes back with its modes and links, and another
+// key opens nothing.
+func TestSealedScripts(t *testing.T) {
+	if _, err := exec.LookPath("rclone"); err != nil {
+		t.Skip("no rclone here: make test-go brings it")
+	}
+	const said, name = "what-ada-said", "a-long-name-of-a-talk"
+	dir := t.TempDir()
+	data, tmp, raw := filepath.Join(dir, "d"), filepath.Join(dir, "t"), filepath.Join(dir, "raw")
+	file := filepath.Join(data, "own-data", "chats", strings.Repeat(name, 8)+".md")
+	for _, d := range []string{filepath.Dir(file), tmp, raw} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(file, []byte(said), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("chats", filepath.Join(data, "own-data", "latest")); err != nil {
+		t.Fatal(err)
+	}
+	run := func(script, password string) error {
+		script = strings.NewReplacer(`"/data/`, `"`+data+"/", "cd /data", "cd "+data, "/tmp/", tmp+"/", "/dev/termination-log", filepath.Join(dir, "log")).Replace(script)
+		cmd := exec.Command("sh", "-c", script)
+		cmd.Env = append(os.Environ(), "CLAIMS=own-data", "APP=own", "STAGE="+tmp, "RCLONE_CONFIG_RAW_TYPE=alias", "RCLONE_CONFIG_RAW_REMOTE="+raw)
+		for _, e := range sealed(nil) {
+			v := e.Value
+			if e.ValueFrom != nil {
+				v = cell.Obscure(password)
+			}
+			cmd.Env = append(cmd.Env, e.Name+"="+v)
+		}
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			log, _ := os.ReadFile(filepath.Join(dir, "log"))
+			t.Logf("%s %s", out, log)
+		}
+		return err
+	}
+	if err := run(exportScript, "right"); err != nil {
+		t.Fatal(err)
+	}
+	files := 0
+	if err := filepath.WalkDir(raw, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		files++
+		b, err := os.ReadFile(path)
+		if strings.Contains(path, name) || strings.Contains(path, "chats") || strings.Contains(string(b), said) {
+			t.Errorf("%s can be read", path)
+		}
+		return err
+	}); err != nil || files != 3 {
+		t.Fatalf("%d files, want the talk, the link and the owners: %v", files, err)
+	}
+	if err := os.WriteFile(file, []byte("forgot"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(importScript, "right"); err != nil {
+		t.Fatal(err)
+	}
+	fi, err := os.Stat(file)
+	if err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("it came back as %v %v", fi, err)
+	}
+	if b, _ := os.ReadFile(file); string(b) != said {
+		t.Errorf("it came back with %q", b)
+	}
+	if to, _ := os.Readlink(filepath.Join(data, "own-data", "latest")); to != "chats" {
+		t.Errorf("the link came back to %q", to)
+	}
+	if run(importScript, "wrong") == nil {
+		t.Error("a wrong key passes for the right one")
 	}
 }
