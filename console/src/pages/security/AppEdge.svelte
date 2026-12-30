@@ -18,7 +18,6 @@
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";

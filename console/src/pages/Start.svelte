@@ -16,7 +16,7 @@
   import { upToDate } from "../lib/visit.svelte";
   import { layers, type Parts } from "../lib/layers";
   import { behind } from "../lib/updates";
-  import { machineName, plural } from "../lib/text";
+  import { machineName } from "../lib/text";
   import { plain } from "../lib/prose";
   import { ago, localTimes } from "../lib/time";
   import Failure from "../lib/ui/Failure.svelte";
@@ -50,7 +50,7 @@
   import Asked from "../ds/talk/Asked.svelte";
   import { stepSays } from "../ds/talk/proposal";
   import { lastRead, unread, type Rounds } from "../lib/rounds";
-  import { calmly, inOrder, pressing, OUTLINE, sentence, since, tiles, waits, wishes, type Card, type Data, type Row, type TileModel, type Wait } from "./start";
+  import { calmly, inOrder, pressing, OUTLINE, sentence, since, tiles, waits, wishes, type Card, type Data, type Row, type TileModel } from "./start";
   import MiniDrive from "./start/MiniDrive.svelte";
   import News from "./start/News.svelte";
   import Peek from "./start/Peek.svelte";

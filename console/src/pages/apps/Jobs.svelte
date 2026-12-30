@@ -28,7 +28,6 @@
   import Waiting from "../../ds/page/Waiting.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
-  import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import type { PageProps } from "../page";
   import Purpose from "./app/Purpose.svelte";

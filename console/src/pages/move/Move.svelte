@@ -15,7 +15,6 @@
   import Notice from "../../lib/ui/Notice.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { moment } from "../../shell/moment.svelte";
-  import Icon from "@cell/ui/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Section from "../../ds/page/Section.svelte";

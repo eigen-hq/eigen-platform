@@ -1,2 +1,0 @@
-and {items.length - 3} more
-  und {items.length - 3} weitere

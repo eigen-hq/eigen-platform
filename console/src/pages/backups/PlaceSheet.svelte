@@ -9,7 +9,6 @@
   import { emptyForm, hetznerRegions, requestOf } from "../../lib/backup";
   import { bytes } from "../../lib/change";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Ok from "../../ds/page/Ok.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import CopyTo from "./CopyTo.svelte";
