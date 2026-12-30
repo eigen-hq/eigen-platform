@@ -233,7 +233,7 @@ update() {
   trap : PIPE
   # Nor does a broken line, which takes nothing any more (ui_open in ui.sh).
   if [ -t 1 ] && { exec >/proc/self/fd/1; } 2>/dev/null; then
-    perl -MFcntl -e 'fcntl(STDOUT, F_SETFL, O_WRONLY | O_NONBLOCK)' || true
+    LC_ALL=C perl -MFcntl -e 'fcntl(STDOUT, F_SETFL, O_WRONLY | O_NONBLOCK)' || true
     [ ! -t 2 ] || exec 2>&1
   fi
   run_install || rc=$?
