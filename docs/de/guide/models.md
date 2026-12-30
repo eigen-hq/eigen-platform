@@ -14,12 +14,9 @@ Bevor du anfängst: Du brauchst die Rolle Admin und für einen Anbieter von auß
 
 Ein Schlüssel ist ein langes Passwort, das ein Anbieter für ein Programm erstellt. Du erstellst ihn einmal in deinem Konto dort, und nur dann wird er gezeigt. Einer reicht: Die Plattform sieht nach, was er kann, und nutzt ihn zum Denken, für schnelle Arbeit, Bilder und Videos. Du bezahlst dem Anbieter, was deine Agenten und Apps verbrauchen, lade also zuerst Guthaben auf das Konto: Ohne lehnt er jede Frage ab.
 
-- Anthropic: Melde dich unter `https://platform.claude.com/keys/api-keys` an, klicke auf „Create key“, gib ihm einen Namen, etwa den deiner Firma, und kopiere ihn. Guthaben gibt es unter Billing.
-- OpenAI: Melde dich unter `https://platform.openai.com/api-keys` an und klicke auf „Create new secret key“.
-- Mistral: Melde dich unter `https://console.mistral.ai/api-keys` an und klicke auf „Create new key“.
-- OpenRouter: Melde dich unter `https://openrouter.ai/settings/keys` an und klicke auf „Create API Key“.
+Melde dich beim Anbieter im Bereich für Entwickler an, lade unter Billing Guthaben auf und erstelle unter API Keys einen Schlüssel. Ein Abo für den Chat zählt dort nicht. **Zeig mir, wie ich den Schlüssel bekomme** über dem Feld sagt dasselbe in der Console.
 
-Die Ersteinrichtung zeigt dieselben Schritte, mit einem Knopf zu jeder Seite. Füge den Schlüssel dort ein und klicke auf **Verbinden**: Die Plattform wählt die Modelle selbst, eines zum Nachdenken und eines für schnelle Arbeit, und probiert den Schlüssel mit einer kurzen Frage an jedes aus. So weißt du sofort, ob die Agenten eine Antwort bekommen. **Höchstens im Monat** ist, was alles mit KI ausgeben darf, Agenten und Apps: 50 $, wenn du nichts anderes einträgst, leer heißt ohne Limit ([Budgets für KI festlegen](https://get.eigen-platform.com/docs/de/guide/budget.md)). Funktioniert der Schlüssel, nennt die Einrichtung das Limit noch einmal, auch wenn du die KI für später gelassen hast und von der letzten Seite mit **Jetzt erledigen** zurückkommst.
+Füge den Schlüssel in der Console ein und klicke auf **Verbinden**: Die Plattform wählt die Modelle selbst, eines zum Nachdenken und eines für schnelle Arbeit, und probiert den Schlüssel mit einer kurzen Frage an jedes aus. So weißt du sofort, ob die Agenten eine Antwort bekommen. **Höchstens im Monat** ist, was alles mit KI ausgeben darf, Agenten und Apps: 50 $, wenn du nichts anderes einträgst, leer heißt ohne Limit ([Budgets für KI festlegen](https://get.eigen-platform.com/docs/de/guide/budget.md)). Funktioniert der Schlüssel, nennt die Einrichtung das Limit noch einmal, auch wenn du die KI für später gelassen hast und von der letzten Seite mit **Jetzt erledigen** zurückkommst.
 
 ## Einen Anbieter hinzufügen
 

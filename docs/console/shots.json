@@ -8,10 +8,6 @@
    "route": "/setup",
    "page": "Your company"
   },
-  "agents": {
-   "route": "/agents",
-   "page": "Agents"
-  },
   "ai-quality": {
    "route": "/catalog",
    "page": "Catalog"
@@ -24,11 +20,15 @@
    "route": "/apps",
    "page": "Your apps"
   },
-  "app-problems": {
+  "agents": {
+   "route": "/agents",
+   "page": "Agents"
+  },
+  "app-models": {
    "route": "/apps",
    "page": "Your apps"
   },
-  "app-models": {
+  "app-problems": {
    "route": "/apps",
    "page": "Your apps"
   },
@@ -41,33 +41,33 @@
    "route": "/apps",
    "page": "Your apps"
   },
-  "apps-for-people": {
-   "route": "/apps",
-   "page": "Your apps"
-  },
   "app-wiring": {
    "route": "/apps",
    "page": "Your apps"
   },
-  "apps": {
-   "route": "/catalog",
-   "page": "Catalog"
+  "apps-for-people": {
+   "route": "/apps",
+   "page": "Your apps"
   },
   "audit": {
    "route": "/audit",
    "page": "Audit log"
   },
-  "backup-health": {
-   "route": "/backups",
-   "page": "Backups"
+  "apps": {
+   "route": "/catalog",
+   "page": "Catalog"
   },
-  "backups": {
+  "backup-health": {
    "route": "/backups",
    "page": "Backups"
   },
   "backup-now": {
    "route": "/backups",
    "label": "Every backup and setting",
+   "page": "Backups"
+  },
+  "backups": {
+   "route": "/backups",
    "page": "Backups"
   },
   "budget": {
@@ -84,15 +84,15 @@
    "label": "Team and access",
    "page": "Team"
   },
-  "data-protection": {
-   "route": "/privacy",
-   "label": "Find it out for me",
-   "page": "Data protection"
-  },
   "databases": {
    "route": "/databases",
    "label": "Give a tool access",
    "page": "Databases"
+  },
+  "data-protection": {
+   "route": "/privacy",
+   "label": "Find it out for me",
+   "page": "Data protection"
   },
   "devices": {
    "route": "/devices",
@@ -140,14 +140,14 @@
    "label": "English",
    "page": "Settings"
   },
-  "machines": {
-   "route": "/machines",
-   "page": "Machines"
-  },
   "lost-cell": {
    "route": "/backups",
    "label": "Restore something",
    "page": "Backups"
+  },
+  "machines": {
+   "route": "/machines",
+   "page": "Machines"
   },
   "mail-domain": {
    "route": "/mail",
@@ -302,13 +302,13 @@
    "label": "Where I reach you",
    "page": "Settings"
   },
-  "work-in-apps": {
-   "route": "/agents",
-   "page": "Agents"
-  },
   "web-access": {
    "route": "/agents",
    "label": "On the web",
+   "page": "Agents"
+  },
+  "work-in-apps": {
+   "route": "/agents",
    "page": "Agents"
   }
  },
@@ -495,14 +495,14 @@
    "label": "Server wechseln",
    "page": "Backups"
   },
-  "move-your-company": {
-   "route": "/move",
-   "page": "Hol deine Firma hierher"
-  },
   "move-out": {
    "route": "/backups",
    "label": "Alles exportieren",
    "page": "Backups"
+  },
+  "move-your-company": {
+   "route": "/move",
+   "page": "Hol deine Firma hierher"
   },
   "office-devices": {
    "route": "/apps",
@@ -513,15 +513,15 @@
    "label": "Agenten von außen",
    "page": "KI"
   },
-  "own-assistant": {
-   "route": "/assistant",
-   "label": "Einschalten",
-   "page": "Dein Assistent"
-  },
   "own-apps": {
    "route": "/apps",
    "label": "Eigene App",
    "page": "Deine Apps"
+  },
+  "own-assistant": {
+   "route": "/assistant",
+   "label": "Einschalten",
+   "page": "Dein Assistent"
   },
   "own-tools": {
    "route": "/assistant",
@@ -548,13 +548,13 @@
    "route": "/apps",
    "page": "Deine Apps"
   },
-  "remove-machine": {
-   "route": "/machines",
-   "page": "Server"
-  },
   "remove-app": {
    "route": "/apps",
    "page": "Deine Apps"
+  },
+  "remove-machine": {
+   "route": "/machines",
+   "page": "Server"
   },
   "remove-person": {
    "route": "/team",
@@ -563,10 +563,6 @@
   "restore-database": {
    "route": "/databases",
    "page": "Datenbanken"
-  },
-  "roles": {
-   "route": "/team",
-   "page": "Team"
   },
   "restore-mail": {
    "route": "/backups",
@@ -577,6 +573,10 @@
    "route": "/backups",
    "label": "Etwas wiederherstellen",
    "page": "Backups"
+  },
+  "roles": {
+   "route": "/team",
+   "page": "Team"
   },
   "round": {
    "route": "/agents",
@@ -608,19 +608,19 @@
    "label": "Zeitfenster für Updates",
    "page": "Updates"
   },
-  "work-in-apps": {
-   "route": "/agents",
-   "page": "Agenten"
+  "warnings": {
+   "route": "/me",
+   "label": "Wo ich dich erreiche",
+   "page": "Einstellungen"
   },
   "web-access": {
    "route": "/agents",
    "label": "Im Web",
    "page": "Agenten"
   },
-  "warnings": {
-   "route": "/me",
-   "label": "Wo ich dich erreiche",
-   "page": "Einstellungen"
+  "work-in-apps": {
+   "route": "/agents",
+   "page": "Agenten"
   }
  }
 }

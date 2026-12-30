@@ -4,7 +4,7 @@
 
 Give the cell a key for your domain's DNS once, and it sets and keeps the records it needs: its address, your apps' domains and its mail.
 
-The cell needs records at your domain's DNS: its address, each app's own domain, and what its mail server needs once you use it. While entries are missing, Addresses shows one card at the top. **Show me how** beside an entry says where it goes, gives the values to copy and notices by itself once it is there. If somebody else looks after your domain, open **More help** there and copy the message for them. Or press **Let me set them**. The cell sets them through the open standard for changing DNS records (dynamic updates, RFC 2136, with a TSIG key), which your own DNS server and some DNS providers offer. It never needs a provider's own account or token.
+The cell needs records at your domain's DNS: its address, each app's own domain, and what its mail server needs once you use it. While entries are missing, Addresses shows one card at the top. **Show me how** beside an entry says where it goes, gives the values to copy and notices by itself once it is there. If somebody else looks after your domain, open **More help** there and copy the message for them. Or press **Let me set them**. Once the cell holds the key, **Enter them** sets all the mail entries at once. The cell sets them through the open standard for changing DNS records (dynamic updates, RFC 2136, with a TSIG key), which your own DNS server and some DNS providers offer. It never needs a provider's own account or token.
 
 Before you start: you need an admin role, and from your DNS the server that takes updates for the zone (its primary, such as ns1.example.com), and a key for that zone: its name, its algorithm (usually hmac-sha256) and its secret. Your DNS's own page or its admin gives you these. BIND, Knot, PowerDNS and Technitium all make such keys.
 
@@ -46,7 +46,7 @@ A certificate that did not renew in time, with less than a fifth of its term lef
 - "does not accept the key": copy the key's name, algorithm and secret again.
 - "refuses changes": the key may not update this zone. At your DNS, allow it (BIND: update-policy; Knot: an ACL with the update action).
 - "the cell's clock is off": ask Ops to check the time on the cell's machines.
-- Your DNS provider offers no dynamic updates: press **Show me how** at the top of Addresses and enter the values yourself, or copy the message for whoever looks after your domain under **More help**.
+- Your DNS provider offers no dynamic updates: for mail, **Show me how** has the new entries as a file, which many providers import. Otherwise press **Show me how** at the top of Addresses and enter the values yourself, or copy the message for whoever looks after your domain under **More help**.
 - A record the cell could not set later: you get a warning with the record and the reason.
 
 ## Details
