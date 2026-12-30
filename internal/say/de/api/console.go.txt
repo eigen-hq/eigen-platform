@@ -1,3 +1,12 @@
+This kind of program has no sign-in here
+  Für diese Art Programm gibt es hier keine Anmeldung
+
+Only the command for the terminal names one.
+  Nur der Befehl für das Terminal nennt eine.
+
+Leave client out, or set it to cli.
+  Lass client weg oder setze es auf cli.
+
 This cell has no sign-in yet
   Hier gibt es noch keine Anmeldung
 

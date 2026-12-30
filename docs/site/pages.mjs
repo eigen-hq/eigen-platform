@@ -233,10 +233,11 @@ function forPeople(page, pages, lang) {
       }
       return brief(p, L.more, !title);
     });
-    // A page with several tasks opens on the first; each other one is a line to open. Steps that follow each other stay.
+    // A page with several tasks opens on the first; each other one is a line to open. Steps that follow each other stay, what comes after the last one opens.
     const tasks = parts.map((p, i) => (i && /^## /.test(p) && !p.startsWith(`## ${L.problems}`) && !p.startsWith(`## ${L.details}`) ? i : 0)).filter(Boolean);
-    if (tasks.length > 2 && /^\d+\. /m.test(body) && !tasks.some((i) => /^## (Step|Schritt) /.test(parts[i]))) {
-      for (const i of tasks.slice(/^\d+\. /m.test(parts[0]) ? 0 : 1)) {
+    const step = tasks.findLastIndex((i) => /^## (Step|Schritt) /.test(parts[i]));
+    if (tasks.length > 2 && /^\d+\. /m.test(body)) {
+      for (const i of tasks.slice(step >= 0 ? step + 1 : /^\d+\. /m.test(parts[0]) ? 0 : 1)) {
         const [head, ...rest] = parts[i].split("\n");
         parts[i] = `<details class="task">\n<summary>\n\n${head}\n\n</summary>\n\n${rest.join("\n").trim()}\n\n</details>`;
       }

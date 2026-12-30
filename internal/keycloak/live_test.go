@@ -1340,6 +1340,75 @@ func TestLiveStaying(t *testing.T) {
 	if later, asked := opens(close(), false, nil); asked || claimsOf(t, later.Access)["sid"] != claimsOf(t, first.Access)["sid"] {
 		t.Errorf("after that, asked %v, in %v", asked, claimsOf(t, later.Access))
 	}
+	// So is the command in a terminal (E-1891): the code goes to whichever port
+	// is free on the person's own computer, or to the page that shows it, and
+	// to nobody else.
+	const codePage = "https://api.example.test/v0/login/code"
+	for range 2 {
+		must(c.EnsureCommand(ctx, codePage, "https://api.example.test/signed-out"))
+	}
+	t.Cleanup(func() {
+		if id, err := c.clientID(ctx, CommandClient); err == nil && id != "" {
+			_ = c.deleteGone(ctx, "clients/"+id)
+		}
+	})
+	verifier := strings.Repeat("terminal-", 6)
+	sum := sha256.Sum256([]byte(verifier))
+	terminal := func(redirect string) url.Values {
+		return url.Values{"client_id": {CommandClient}, "redirect_uri": {redirect}, "code_challenge_method": {"S256"}, "code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}}
+	}
+	for _, redirect := range []string{"http://127.0.0.1:1/other", "http://127.0.0.1.evil.example.test/", "http://localhost:4711/", "https://evil.example.test/", codePage + "/x"} {
+		if code, page := goes(close(), terminal(redirect)); code != "" || strings.Contains(page, `name="password"`) {
+			t.Errorf("the code of a terminal may go to %s", redirect)
+		}
+	}
+	without := terminal(codePage)
+	without.Del("code_challenge")
+	without.Del("code_challenge_method")
+	if code, page := goes(close(), without); code != "" || strings.Contains(page, `name="password"`) {
+		t.Error("a terminal signs in without PKCE")
+	}
+	for _, redirect := range []string{"http://127.0.0.1:1/", codePage} {
+		code, page := goes(close(), terminal(redirect))
+		m := action.FindStringSubmatch(page)
+		if code != "" || m == nil || !strings.Contains(page, `name="password"`) {
+			t.Fatalf("somebody signed in signs a terminal in with %q, on %.3000s", code, page)
+		}
+		b := browser(jar)
+		b.CheckRedirect = func(r *http.Request, _ []*http.Request) error {
+			if strings.HasPrefix(r.URL.String(), redirect) {
+				return http.ErrUseLastResponse
+			}
+			return nil
+		}
+		code, page = read(b.PostForm(html.UnescapeString(m[1]), url.Values{"username": {name}, "password": {password}}))
+		if code == "" {
+			t.Fatalf("no code at %s: %.3000s", redirect, page)
+		}
+		swap := func(verifier string) (got tokens, status int) {
+			resp, err := http.PostForm(Issuer(base)+"/protocol/openid-connect/token", url.Values{"grant_type": {"authorization_code"}, "client_id": {CommandClient}, "code": {code}, "redirect_uri": {redirect}, "code_verifier": {verifier}})
+			must(err)
+			defer func() { _ = resp.Body.Close() }()
+			_ = json.NewDecoder(resp.Body).Decode(&got)
+			return got, resp.StatusCode
+		}
+		if redirect == codePage { // whoever took the code alone has nothing
+			if got, status := swap(strings.Repeat("somebody-", 6)); got.Access != "" {
+				t.Errorf("the code alone gives a token: %d", status)
+			}
+			continue
+		}
+		got, status := swap(verifier)
+		var is struct {
+			Active   bool
+			Client   string  `json:"client_id"`
+			Username string  `json:"username"`
+			SignedIn float64 `json:"auth_time"`
+		}
+		if ask("token/introspect", url.Values{"token": {got.Access}}, &is); !is.Active || is.Client != CommandClient || is.Username != name || is.SignedIn == 0 || got.Refresh == "" {
+			t.Errorf("the terminal's token: %d %+v", status, is)
+		}
+	}
 	_, err = c.EndSessions(ctx, name)
 	must(err)
 

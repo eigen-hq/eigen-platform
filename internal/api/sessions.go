@@ -25,10 +25,12 @@ type sessionView struct {
 	Started  time.Time `json:"started"`
 	LastSeen time.Time `json:"lastSeen"`
 	// Stays: they ticked to stay signed in on this device (E-1141).
-	Stays   bool     `json:"stays"`
-	Console bool     `json:"console"`
-	Start   bool     `json:"start"`
-	Apps    []string `json:"apps"`
+	Stays   bool `json:"stays"`
+	Console bool `json:"console"`
+	Start   bool `json:"start"`
+	// Terminal: the command for the terminal (E-1890).
+	Terminal bool     `json:"terminal"`
+	Apps     []string `json:"apps"`
 }
 
 type mySession struct {
@@ -106,6 +108,8 @@ func (s *Server) sessionsOf(ctx context.Context, username string) ([]mySession, 
 				v.Console = true
 			case c == keycloak.StartClient:
 				v.Start = true
+			case c == keycloak.CommandClient:
+				v.Terminal = true
 			case slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == c }):
 				v.Apps = append(v.Apps, c)
 			}

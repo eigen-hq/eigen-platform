@@ -294,7 +294,9 @@ func (w *World) build(ctx context.Context) error {
 	var wg sync.WaitGroup
 	errs := make([]error, 3)
 	wg.Go(func() {
-		for _, args := range [][]string{append([]string{"-o", image + "/"}, mains...), {"-o", filepath.Join(w.dir, "inside"), "./test/world/inside"}} {
+		for _, args := range [][]string{append([]string{"-o", image + "/"}, mains...), {"-o", filepath.Join(w.dir, "inside"), "./test/world/inside"},
+			// The command for the terminal, for this computer alone (E-1890).
+			{"-o", filepath.Join(image, "commands", "linux-"+w.arch), "./cmd/cli"}} {
 			// Without the commit in it, a program differs only when its code does (Renew).
 			cmd := exec.CommandContext(ctx, "go", append([]string{"build", "-trimpath", "-buildvcs=false"}, args...)...)
 			cmd.Dir, cmd.Env = w.root, append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+w.arch)
@@ -307,7 +309,7 @@ func (w *World) build(ctx context.Context) error {
 	wg.Go(func() { errs[1] = w.console(ctx) })
 	wg.Go(func() { errs[2] = w.startPage(ctx, string(start[1]), string(start[2])) })
 	wg.Wait()
-	w.own = []string{"-v", filepath.Join(image, "console") + ":/console:ro", "-v", filepath.Join(image, "start") + ":/start:ro"}
+	w.own = []string{"-v", filepath.Join(image, "console") + ":/console:ro", "-v", filepath.Join(image, "start") + ":/start:ro", "-v", filepath.Join(image, "commands") + ":/commands:ro"}
 	for _, main := range mains {
 		name := filepath.Base(main)
 		w.own = append(w.own, "-v", filepath.Join(image, name)+":/"+name+":ro")

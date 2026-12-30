@@ -226,6 +226,16 @@ The cell looks after its apps by itself. When Anna wants to do something herself
 - She takes it out and keeps its data. Taken in again, everything is there.
 - Jonas reads under Changes what she did.
 
+### B18 Jonas works in his terminal
+
+Jonas likes to type. He gets the command `eigen` from the cell itself and looks after it without opening the console.
+
+- One line installs it, for him alone.
+- His browser asks for his password and his phone, and the terminal says who he is.
+- He starts an app anew, and it is done when the app runs again.
+- His script gets JSON, also when something is wrong.
+- The console shows the terminal among his sign-ins. Once he signs out, it is gone, and the next command says to sign in.
+
 ## C. Months later
 
 ### C1 Tom leaves
