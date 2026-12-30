@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Zuerst der Plan, dann jeder Schritt vom letzten Export bis zum Nachweis, dass auf den alten Servern nichts von der Plattform übrig ist."
-english: b02051c75b5e
+english: 6b4a8d23149c
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht (auf einen eigenen, zu einem Hoster oder von dort auf einen eigenen) oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle ungefähr warten, was sie merken, was gefährdet ist und was nicht mitkommt. Dann führt sie dich durch die Schritte.
@@ -46,8 +46,8 @@ Die ersten beiden Punkte können Tage dauern, fang also früh an. Die laufende P
 Nach Schritt 3 ist die alte Console weg.
 
 1. Kopiere den Befehl aus dem Schritt „Die Plattform auf dem neuen Server installieren“.
-2. Öffne Backups und klicke im Bild auf das Backup-Ziel. Notiere, wo es liegt, und seinen **Ordner**.
-3. Halte den Zugang zu diesem Speicher bereit.
+2. Öffne Backups und klicke im Bild auf das Backup-Ziel. Notiere seine Adresse, den Bucket (nur bei Cloud-Speicher) und den **Ordner**, oder fotografiere den Bildschirm.
+3. Halte den Zugang zu diesem Speicher bereit. Die Schlüssel sind weg? Erstelle beim Anbieter des Speichers neue, die denselben Bucket öffnen.
 
 ## Schritt 3: Die Adresse auf den neuen Server richten
 
@@ -55,11 +55,12 @@ Deine Plattform hat einen Namen vom Namensdienst statt einer eigenen Domain? Dan
 
 1. Setze beim DNS-Anbieter den Eintrag `*.{{domain}}` auf die Adresse des neuen Servers.
 2. Such nach Einträgen einzelner Namen, die zum alten Server führen, etwa `mail` oder `console`, und ändere sie auch. Sie gehen dem Stern vor.
+3. Gibt es auch einen AAAA-Eintrag? Setze ihn auf die IPv6-Adresse des neuen Servers oder lösche ihn. Ein alter verhindert die Zertifikate.
 
 ## Schritt 4: Die neue Plattform installieren
 
-1. Führe auf dem neuen Server den Befehl aus Schritt 2 aus.
-2. Öffne den Link, der am Ende steht, und leg ein Konto für den Umzug an. Nimm dafür eine andere Mailadresse als bisher, auch mit einem anderen Teil vor dem @. Mit derselben gilt dein altes Konto als schon vorhanden und bleibt zurück, und deine Apps erkennen dich nicht wieder.
+1. Führe auf dem neuen Server den Befehl aus Schritt 2 aus. Mit eigener Domain ist es der übliche: `curl -fsSL https://get.eigen-platform.com | bash`.
+2. Öffne den Link, der am Ende steht, und leg ein Konto für den Umzug an. Nimm dafür eine andere Mailadresse als bisher, auch mit einem anderen Teil vor dem @, etwa deine private. Mit derselben gilt dein altes Konto als schon vorhanden und bleibt zurück, und deine Apps erkennen dich nicht wieder.
 3. Fragt sie, was deine Firma macht, klicke auf **Erst mal umsehen**.
 
 ## Schritt 5: Den Backup-Speicher verbinden
@@ -68,13 +69,13 @@ Der Ordner ist der Platz im Speicher, an den eine Plattform ihre Backups legt. D
 
 1. Öffne Backups und klicke auf **Speicherort wählen**, dann auf **Ziel wählen**.
 2. Klicke auf **Ich habe schon woanders Platz** und trag denselben Speicher und denselben Zugang ein wie auf der alten Plattform.
-3. Trag bei **Ordner** einen neuen Namen ein, etwa `{{domain}}-2`. Lass das Feld nicht leer: Sonst nimmt die neue Plattform den Namen deiner Domain, meist also den Ordner der alten.
+3. Trag bei **Ordner** einen neuen Namen ein, etwa `{{domain}}-2`. Nimm nicht den der alten Plattform.
 4. Nur bei Cloud-Speicher: Klicke auf **Ändern** und trag auch den Bucket der alten Plattform ein. Sonst erstellt die neue einen eigenen und findet den Export nicht.
 5. Klicke auf **Prüfen und verwenden**.
 
 ## Schritt 6: Alles hereinholen
 
-1. Klicke unter Backups auf **Etwas wiederherstellen**, dann auf **Alles**, dann auf **Plattform hierher holen**.
+1. Klicke unter Backups auf **Etwas wiederherstellen**, dann auf **Alles**, dann auf **Umziehen oder hierher holen**, und geh zu **Plattform hierher holen**.
 2. Klicke bei deinem Export auf **Hineinsehen**. Du siehst, was mitkommt.
 3. Klicke auf **Alles hierher holen** und warte, bis jede App da ist. Die Seite kannst du schließen.
 4. Klicke auf **Einladungen senden**. Alle wählen ein neues Passwort und verbinden ihr Handy neu. Für alle, die nur ein Postfach auf dieser Plattform haben, zeigt die Liste ein Einmalpasswort: Gib es selbst weiter.
@@ -104,11 +105,15 @@ Prüfe auf der neuen:
 - Mit eigenem Mailserver: Eine Mail an dich kommt an, und eine von dir erreicht eine Adresse außerhalb.
 - Auf der Seite Backups ist alles gesichert, und du hast das neue Notfallblatt heruntergeladen.
 
-Im Zweifel schalte den alten Server ein paar Tage aus, bevor du darauf etwas löschst.
+Schalte den alten Server dann aus und lass ihn eine Woche stehen. Fehlt etwas? Schalte ihn wieder ein, es ist alles noch da. Lösche erst danach:
 
-1. Führe auf dem alten Server `sudo cell-remove --purge` aus. Am Ende steht der Nachweis, dass dort nichts von der Plattform übrig ist.
-2. Bewahre das alte Notfallblatt auf, solange du etwas von früher brauchen könntest. Nur damit lassen sich die alten Backups öffnen.
-3. Lösche den Export aus dem Speicher. Er ist nicht verschlüsselt.
+1. Schalte den alten Server ein und melde dich auf ihm an. Tippe `hostname -I`. Steht dort die Adresse des neuen Servers, hör auf: Du bist auf dem falschen.
+2. Führe `sudo cell-remove --purge` aus. Am Ende steht der Nachweis, dass dort nichts von der Plattform übrig ist.
+3. Bewahre das alte Notfallblatt auf, solange du etwas von früher brauchen könntest. Nur damit lassen sich die alten Backups öffnen.
+4. Klicke auf der neuen Plattform dort, wo du den Export hereingeholt hast, neben ihm auf **Löschen**. Er ist nicht verschlüsselt.
+5. Kündige den alten Server bei seinem Anbieter. Bis dahin bezahlst du ihn weiter.
+
+Achtung: Wähle nie, auch die Backups zu löschen. Die neue Plattform hat ihre im selben Speicher.
 
 Ergebnis: Die Plattform läuft auf dem neuen Server unter derselben Adresse, mit den Apps und ihren Daten, allen Konten und Gruppen, den Postfächern, dem Wissen und den Einstellungen.
 
@@ -172,6 +177,7 @@ Achtung: Mit `--purge` endet die ganze Plattform endgültig, und die Daten auf i
 
 ## Details
 
+- Für einen Assistenten: Die Schritte 4 und 8 laufen über SSH, die anderen in der Console oder über die MCP-Werkzeuge der Plattform (`moveOutPlan`), für die er sich auf der neuen Plattform neu anmelden muss. Über SSH ohne Terminal heißt der letzte Schritt `cell-remove --purge --yes`. Der Auftrag, umzuziehen und den alten Server abzuschalten, ist noch nicht das Ja zum Löschen: Sag, was endgültig weg ist, warte die Woche ab und frag noch einmal.
 - Passwörter und zweite Faktoren verlassen eine Plattform nie: Auf der neuen legen alle über eine Einladung neue fest, und die Apps kennen sie wie bisher.
 - Mails von außen warten ab dem letzten Export beim Mailserver des Absenders. Er versucht es ein paar Tage lang, mancher nur einen, und sie kommen an, sobald die Adresse zur neuen Plattform führt. Die Mailprogramme im Team senden und lesen weiter auf der alten. Was sie nach dem Export senden, geht hinaus, aber die Kopie davon bleibt dort. Nach einem Tag Warten erinnert eine Mail die Admins, damit es niemand vergisst.
 - In der ersten Woche antwortet auch eine neue Plattform bei unbekannten Adressen „später noch einmal versuchen“, statt die Mail zurückzuschicken: Vielleicht sind die Personen noch unterwegs. Danach geht Mail an eine unbekannte Adresse wie üblich an den Absender zurück.

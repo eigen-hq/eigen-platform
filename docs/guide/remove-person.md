@@ -9,7 +9,9 @@ page: /team
 
 When someone leaves, remove them. They are locked out at once, and their account is deleted 20 days later. Until then you can restore them. Their computer locks itself, and their own apps and their assistant go with them at once. When you know the day already, set it once and the platform does it for you then.
 
-Before you start: you need an admin role. You cannot remove or lock yourself: another admin does it.
+Before you start: you need an admin role. You cannot remove or lock yourself: another admin does it. Ask the person to share what only they can open, such as passwords and private files, before their last day. Nobody gets to it afterwards.
+
+They leave on a later day? Go on at "Let someone leave on a set date".
 
 ## Remove a person
 

@@ -1,7 +1,7 @@
 ---
 title: "Deine eigene Mail-Domain nutzen"
 summary: "Bring die Adressen in deinem Team auf die Domain deiner Firma, etwa anna@example.com, und lass Apps von dort senden."
-english: ccb65b43c3ba
+english: bfc95d695ef9
 ---
 
 Mailadressen auf der Plattform enden auf ihre technische Domain, etwa `jane@{{domain}}`. Zieh mit ihnen auf die Domain deiner Firma um, etwa `jane@example.com`. Apps, die Mails verschicken, ziehen mit.
@@ -16,10 +16,10 @@ Bevor du anfängst: Du brauchst die Rolle Admin, den eigenen Mailserver der Plat
 2. Gib deine Domain ein, etwa `example.com`, und klicke auf **Prüfen**.
 3. Trag jeden Eintrag, bei dem **Fehlt** steht, mit dem gezeigten Wert bei deinem Domain-Anbieter ein: DKIM, SPF und DMARC. Klicke wieder auf **Prüfen**, bis die Console sagt, dass die Domain nachweislich dir gehört.
 4. Sieh dir die aufgeführten Personen an. Gib allen unter **Mails kämen im falschen Postfach an** eine andere Adresse oder ihr eigenes Postfach: Der Wechsel wartet darauf. Erstelle für alle unter **Noch kein Postfach hier** eines, sonst kommen Mails an sie zurück.
-5. Trag den MX-Eintrag zuletzt ein. Bis dahin geht Mail an deine Domain weiter zum bisherigen Anbieter. Nach dem Wechsel stellt die Plattform diese Mail selbst zu, ohne MX geht sie also verloren.
-6. Klicke auf **Zu … wechseln**. Die Seite sagt zuerst, was passieren wird.
+5. Klicke auf **Zu … wechseln**. Die Seite sagt zuerst, was passieren wird. Mail von außen geht noch zum bisherigen Anbieter.
+6. Ersetze gleich danach den MX-Eintrag deiner Domain durch den, den die Console zeigt. Lösche die alten, sonst kommt Mail mal hier, mal dort an. Nicht vor dem Wechsel: Bis dahin lehnt die Plattform Mail an diese Domain ab.
 
-Ergebnis: Nach etwa einer Minute sind jedes Postfach, der Absender der Plattform `cell@example.com` und die Adressen der Apps auf `@example.com`. Alle melden sich in ihren Mailprogrammen mit der neuen Adresse und demselben Mail-Passwort an: Sie ändern in jedem Gerät Anmeldename und Adresse oder legen ein neues Konto an. Mail an die alten Adressen wird ab dann abgelehnt.
+Ergebnis: Nach etwa einer Minute sind jedes Postfach, der Absender der Plattform `cell@example.com` und die Adressen der Apps auf `@example.com`. Alle melden sich in ihren Mailprogrammen mit der neuen Adresse und demselben Mail-Passwort an: Sie ändern in jedem Gerät Anmeldename und Adresse oder legen ein neues Konto an. Mail an die alten Adressen wird ab dann abgelehnt. Ein, zwei Tage lang kann noch Mail beim bisherigen Anbieter ankommen, sieh also auch dort nach, bevor du kündigst.
 
 ## Zurückgehen
 

@@ -19,10 +19,10 @@ Before you start: you need an admin role, the cell's own mail server (Guide: Set
 2. Type your domain, such as `example.com`, and press **Check**.
 3. Add each record shown as **Missing** at your domain provider, with the value the console shows: DKIM, SPF and DMARC. Press **Check** again until the console says the domain is proven yours.
 4. Look at the people listed. Give each one under **Mail would land in the wrong mailbox** another address or their own mailbox: the switch waits for them. Add a mailbox for each one under **No mailbox here yet**, or mail to them bounces.
-5. Add the MX record last. Until then, mail to your domain still goes to its current provider. After the switch the cell delivers that mail itself, so without MX it goes missing.
-6. Press **Switch to** `example.com`. The page first says what will happen.
+5. Press **Switch to** `example.com`. The page first says what will happen. Mail from outside still goes to your current provider.
+6. Right after it, replace the MX record of your domain with the one the console shows. Take the old ones away, or mail goes now here, now there. Not before the switch: until then the cell refuses mail to that domain.
 
-Result: within a minute or so, every mailbox, the cell's sender `cell@example.com` and the apps' addresses are on `@example.com`. People sign in to their mail apps with the new address and the same mail password: they change the login and the address in each device, or make a new account. Mail to the old addresses is refused from then on.
+Result: within a minute or so, every mailbox, the cell's sender `cell@example.com` and the apps' addresses are on `@example.com`. People sign in to their mail apps with the new address and the same mail password: they change the login and the address in each device, or make a new account. Mail to the old addresses is refused from then on. For a day or two some mail may still reach the old provider, so look there too before you cancel.
 
 ## Go back
 

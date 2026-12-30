@@ -45,7 +45,7 @@ sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.pa
 
 ## Noch einmal von vorn
 
-Das entfernt alles vom Server, auch die Daten:
+Eine fehlgeschlagene Installation braucht das nicht: Führe denselben Befehl noch einmal aus. Das hier entfernt alles endgültig vom Server, auch die Daten. Sieh vorher mit `hostname -I` nach, ob du auf dem richtigen bist:
 
 ```bash
 sudo cell-remove --purge
