@@ -1481,12 +1481,28 @@ spec:
                 """The things in an answer of an app, by their own name: what a list holds, or else its lines."""
                 got = {}
 
-                def walk(v):
-                    if isinstance(v, str) and v.lstrip()[:1] in ("{", "["):
+                def pieces_of(text):
+                    found, at = False, 0
+                    while (at := text.find('{"', at)) >= 0:
                         try:
-                            v = json.JSONDecoder().raw_decode(v.lstrip())[0]
+                            v, at = json.JSONDecoder().raw_decode(text, at)
+                            found = walk([v]) or found
                         except ValueError:
-                            return False
+                            at += 1
+                    return found
+
+                def walk(v):
+                    while isinstance(v, str) and v.lstrip()[:1] in ("{", "["):
+                        v = v.lstrip()
+                        try:
+                            v = json.JSONDecoder().raw_decode(v)[0]
+                        except ValueError:
+                            # The platform says above a long list how many it holds, and
+                            # leaves out the middle of one that is too long (E-1676).
+                            line, _, rest = v.partition("\n")
+                            if not (line[0] == "[" and line.rstrip()[-1] == "]"):
+                                return pieces_of(v)
+                            v = rest
                     if isinstance(v, dict):
                         return any([walk(x) for x in v.values()])
                     if not isinstance(v, list):
@@ -1507,7 +1523,9 @@ spec:
                     except (ValueError, AttributeError):
                         pass
                     for line in str(said).splitlines():
-                        if len(line := " ".join(line.split())) > 7 and not line.startswith("["):
+                        # In a line, too, only who reads changes this: ", 2 unread".
+                        line = re.sub(r"[\s,;|(]*\b(?:\d+ )?(?:(?:un)?(?:read|seen)|(?:un)?gelesen)\b\)?", "", " ".join(line.split()))
+                        if len(line) > 7 and not line.startswith("["):
                             got[line[:200]] = line
                 return {name: [hashlib.sha256(text.encode()).hexdigest()[:16], text[:300]] for name, text in list(got.items())[:300]}
 
@@ -1578,7 +1596,7 @@ spec:
                     return False, 0
                 today = f"{datetime.now():%Y-%m-%d}"
                 if was.get("day") != today:
-                    was = {"day": today, "wakes": 0, "asks": 0, "seen": was.get("seen", {}), "came": was.get("came", []), "open": was.get("open", {}), "took": was.get("took")}
+                    was = {"day": today, "wakes": 0, "asks": 0, "seen": was.get("seen", {}), "came": was.get("came", []), "open": was.get("open", {}), "took": was.get("took"), "finds": was.get("finds", False)}
                 # A mail that came stays open until it is found or its time is over,
                 # whatever else happens meanwhile (E-1666).
                 if was.get("open", {}).get("until", 0) < time.time():
@@ -1597,7 +1615,9 @@ spec:
                 if later:
                     was["open"] = {}
                 mail = was["open"]
-                news, seen = [], {}
+                news, seen, moved = [], {}, {}
+                # What moved three times today and was never worth it moves by itself, such as an hour of the last time.
+                moves = was.setdefault("moves", {})
                 for key, (name, args, read) in reads().items():
                     key = " ".join(key)
                     said = str(registry.dispatch(name, args))
@@ -1612,16 +1632,25 @@ spec:
                     if not later and (key in was["seen"] or read or mail):
                         before = was["seen"].get(key, {})
                         where = args.get("app") or name.removeprefix("mcp__cell__")
-                        news += [f"{where}: {text}" + (f" (before: {before[id][1]})" if id in before else "") for id, (mark, text) in seen[key].items() if before.get(id, [""])[0] != mark and mark not in read.get(id, ())]
+                        for id, (mark, text) in seen[key].items():
+                            if before.get(id, [""])[0] == mark or mark in read.get(id, ()) or id in before and moves.get(f"{key} {id}", 0) > 2:
+                                continue
+                            news.append(f"{where}: {text}" + (f" (before: {before[id][1]})" if id in before else ""))
+                            if id in before:
+                                moved[news[-1]] = f"{key} {id}"
                 found, worth = False, []
-                if news and was["asks"] < ASKS:
+                # A mail that came is asked about also when the questions of the day are used up.
+                if news and (was["asks"] < ASKS or mail and mail.get("asks", 0) < 2):
                     was["asks"] += 1
                     if mail:
                         mail["asks"] = mail.get("asks", 0) + 1
                     # Fails it, the same news are there with the next look.
                     keep(WATCH, {**kept(WATCH, {}), "asks": was["asks"], "open": mail})
                     # A mailbox that was missing may bring all its old mails at once.
-                    worth, unseen = judged(news[:100 if mail else 25], theirs, bool(mail))
+                    news = news[:100 if mail else 25]
+                    worth, unseen = judged(news, theirs, bool(mail))
+                    for text in moved.keys() & set(news):
+                        moves[moved[text]] = 0 if text in worth else moves.get(moved[text], 0) + 1
                     # What the calls are named says nothing: a list of mailboxes is no mail (E-1661).
                     found = not unseen
                 if kept(WATCH, {}).get("took") != was.get("took"):
@@ -1632,6 +1661,8 @@ spec:
                 if mail and (found or mail.get("asks", 0) > 5):
                     # Not found among six times of news: from here on as without it.
                     was["open"] = {}
+                    if found:
+                        was["finds"] = True
                     # What it started for since then was something else.
                     if found and was.get("woke", 0) > mail["at"]:
                         was.pop("woke")
@@ -1640,6 +1671,9 @@ spec:
                     # either, its jobs may never read there, and it looks itself, once,
                     # where it did not start since anyway.
                     blind = bool(mail.get("looked")) and not mail.get("tried") and not was["came"] and was.get("blind", 0) < 2 and was.get("woke", 0) < mail["at"]
+                    # Where they do read there, a run of a moment ago has read this one (E-1676).
+                    if blind and was.get("finds") and any(r[1] > mail["at"] - APART for runs in kept(Path(os.environ["HERMES_HOME"], ".cell-runs.json"), {}).values() for r in runs if r[2:] and r[2] in SHIPPED):
+                        blind = False
                     mail["looked"] = True
                 if blind:
                     mail["tried"], was["blind"] = True, was.get("blind", 0) + 1
