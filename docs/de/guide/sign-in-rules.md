@@ -16,6 +16,15 @@ Bevor du anfängst: Du brauchst die Rolle Admin. Auditoren können die Regeln un
 
 Ergebnis: Der Abschnitt bestätigt, was sich geändert hat.
 
+## Die Regeln zurückstellen
+
+Ändern sich die Regeln außerhalb der Plattform, direkt in der Verwaltung des Identitätsdienstes oder durch ein Skript, bekommen die Admins eine Mail: seit wann und durch wen.
+
+1. Öffne Zugriff, `https://console.cloud.example.com/access`. Der Link in der Mail führt dorthin.
+2. Klicke auf **Wieder einschalten**, oder auf **Zurückstellen**, wenn es um die Länge der Passwörter geht. **Rückgängig** nimmt das zurück.
+
+War die Änderung gewollt: Klicke auf **Anmeldung**, dann auf **So lassen**.
+
 ## Was die Regeln bewirken
 
 - **Pflicht**: Wer noch kein Handy verbunden hat, tut es bei der nächsten Anmeldung, bevor es weitergeht. Bis dahin könnte jemand mit dem Passwort statt der Person ein Handy verbinden. Bitte sie also, sich bald anzumelden. Wer noch keins hat, steht dort mit Gesicht.
@@ -45,4 +54,5 @@ Jedes Gesicht öffnet die Person, und was meistens hilft, steht gleich darunter.
 ## Details
 
 - Ein nie genutztes Konto zählt ab dem Tag, an dem es hinzugefügt wurde. Gesperrte Konten und Konten für Skripte stehen nicht auf der Liste.
-- Skripte lesen die Regeln mit `getLoginPolicy` und setzen sie mit `setLoginPolicy`, das beide Einstellungen braucht.
+- Skripte lesen die Regeln mit `getLoginPolicy` und setzen sie mit `setLoginPolicy`, das beide Einstellungen braucht. `changed` in der Antwort sagt, seit wann sie von dem abweichen, was hier eingestellt wurde, durch wen, und wie sie vorher waren.
+- Die Plattform vergleicht einmal in der Minute. Von selbst stellt sie nichts zurück.

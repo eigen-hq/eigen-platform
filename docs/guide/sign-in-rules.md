@@ -16,6 +16,15 @@ Before you start: you need an admin role. Auditors can read the rules and the li
 
 Result: the section confirms what changed.
 
+## Turn the rules back
+
+When the rules change outside the platform, in the identity's own admin console or by a script, the admins get a mail with since when and by whom.
+
+1. Open Access, `https://console.cell.example.com/access`. The link in the mail leads there.
+2. Press **Turn it back on**, or **Change it back** when it is about the length of passwords. **Undo** takes that back.
+
+You meant the change: press **Signing in**, then **Keep it like this**.
+
 ## What the rules do
 
 - **Required**: whoever has connected no phone does it at their next sign-in, before they get in. Until then, whoever has their password could connect one instead of them, so ask them to sign in soon. Who has none yet stands there as a face.
@@ -45,4 +54,5 @@ Each face opens the person, and the help for most of it is right under it. How m
 ## Details
 
 - Unused accounts are counted from when they were added. Locked accounts and machine accounts are left out of the list.
-- Scripts read the rules with `getLoginPolicy` and set them with `setLoginPolicy`, which needs both settings.
+- Scripts read the rules with `getLoginPolicy` and set them with `setLoginPolicy`, which needs both settings. `changed` in the answer says since when they differ from what was set here, by whom, and what they were.
+- The platform compares once a minute. It does not turn a change back by itself.
