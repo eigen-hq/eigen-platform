@@ -4,7 +4,7 @@
 
 Wähle den KI-Anbieter für Agenten und Apps, sein übliches und sein schnelles Modell, und erfahre, was er zu sehen bekommt.
 
-Die Agenten brauchen ein KI-Modell, bevor sie für dich arbeiten können. Du wählst den Anbieter dahinter: einen Dienst wie Anthropic oder ein offenes Modell, das die Plattform selbst betreibt. Bis es eines gibt, sagen das die Stellen, an denen du einen Agenten fragst, und führen zur Seite KI. Apps, Backups und Updates laufen ohne weiter.
+Die Agenten brauchen ein KI-Modell, bevor sie für dich arbeiten können. Du wählst den Anbieter dahinter: einen Dienst wie Anthropic oder ein offenes Modell, das die Plattform selbst betreibt. Bis es eines gibt, verbindest du es überall dort, wo du einen Agenten fragst: Schreib deine Frage, wähle direkt darunter, woher die Antworten kommen, und sie wird beantwortet, sobald die KI da ist. Dasselbe **KI verbinden** steht dort, wo eine Installation oder eine Seite eine braucht. Fragt jemand aus dem Team, wartet die Frage, und die Admins bekommen eine Mail. Apps, Backups und Updates laufen ohne KI weiter.
 
 Kein Schlüssel, aber ein Assistent im Monatsabo? Dann kann er die Arbeit der Agenten machen ([Deinen Assistenten die Arbeit der Agenten machen lassen](https://get.eigen-platform.com/docs/de/guide/duty.md)).
 
