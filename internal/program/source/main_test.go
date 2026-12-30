@@ -270,6 +270,23 @@ func TestPush(t *testing.T) {
 	if !bytes.Equal(f.manifests["apps/web:d3"], m) || !bytes.Equal(f.blobs["apps/web@"+oci.Digest(layer)], layer) {
 		t.Fatal("image not in the registry")
 	}
+
+	// Kept and put into another cell's registry, it is the same image.
+	kept, ref := t.TempDir(), "apps/web@"+md
+	if err := keep(context.Background(), r, kept, []string{ref}); err != nil {
+		t.Fatal(err)
+	}
+	other, o := setup(t)
+	if err := putBack(context.Background(), other, kept, []string{ref}); err != nil || len(o.manifests) != 0 {
+		t.Fatalf("put before all of it was there: %v", err)
+	}
+	write(t, kept, map[string]string{Whole: ""})
+	if err := putBack(context.Background(), other, kept, []string{ref}); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(o.blobs["apps/web@"+oci.Digest(layer)], layer) || !bytes.Equal(o.manifests["apps/web:kept-"+md[7:19]], m) {
+		t.Fatal("the kept image did not come back")
+	}
 }
 
 // tarOf packs headers as tar+gzip, each regular file holding "x".

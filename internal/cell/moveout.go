@@ -1,7 +1,10 @@
 package cell
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -71,8 +74,9 @@ func MovingOut(ctx context.Context, c client.Reader) (time.Time, error) {
 	return at, nil
 }
 
-// NoBackup says why the platform makes no backup of a, "" when it does.
-func NoBackup(a *cellv1.App) string {
+// StaysBehind says why a does not come along when the cell moves, "" when it
+// does.
+func StaysBehind(a *cellv1.App) string {
 	switch {
 	case !a.DeletionTimestamp.IsZero():
 		return "it is being removed"
@@ -80,6 +84,15 @@ func NoBackup(a *cellv1.App) string {
 		return "it is personal: the platform keeps no backups of it"
 	case a.Spec.CopyOf != nil:
 		return "it is a copy of " + a.Spec.CopyOf.App + " and reads its backups"
+	}
+	return ""
+}
+
+// NoBackup says why the platform makes no backup of a, "" when it does.
+func NoBackup(a *cellv1.App) string {
+	switch why := StaysBehind(a); {
+	case why != "":
+		return why
 	case !a.HasData():
 		return "it keeps no data"
 	case a.Spec.Paused:
@@ -92,4 +105,54 @@ func NoBackup(a *cellv1.App) string {
 // in the cell's own registry and nowhere else.
 func BuiltHere(a *cellv1.App) bool {
 	return a.Spec.Source.Image != nil && strings.HasPrefix(a.Spec.Source.Image.Repository, AppRegistry+"/")
+}
+
+// Programs are the images of a the cell built, as its registry names them
+// (repo@digest), in one order; none for an app from elsewhere.
+func Programs(a *cellv1.App) []string {
+	img := a.Spec.Source.Image
+	if img == nil {
+		return nil
+	}
+	var out []string
+	add := func(repo, digest string) {
+		if repo, ok := strings.CutPrefix(repo, AppRegistry+"/"); ok && digest != "" {
+			out = append(out, repo+"@"+digest)
+		}
+	}
+	add(img.Repository, string(a.Spec.Digests[a.Spec.Version]))
+	for _, c := range img.Containers {
+		add(cmp.Or(c.Repository, img.Repository), strings.TrimPrefix(PinnedTag.FindString(c.Tag), "@"))
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// ProgramsMap is the ConfigMap in SystemNamespace that says of each app with
+// Programs whether the backup target and the registry hold them (E-1863); only
+// the operator writes it. The key is the app's name, the value a Program.
+const (
+	ProgramsMap = "cell-programs"
+	// ProgramsKey is their name at the backup gateway: the copies live at
+	// <root>/apps/cell-programs.
+	ProgramsKey = "cell-programs"
+)
+
+// Program is how the programs of one app stand.
+type Program struct {
+	Images []string `json:"images"`
+	// Kept: the target holds them, and this cell too.
+	Kept bool `json:"kept,omitempty"`
+	// Error says why not, At when that was.
+	Error string    `json:"error,omitempty"`
+	At    time.Time `json:"at,omitzero"`
+}
+
+// ReadProgram reads how the programs of a stand; ok is false until the cell
+// looked at the ones a names.
+func ReadProgram(data map[string]string, a *cellv1.App) (p Program, ok bool) {
+	if json.Unmarshal([]byte(data[a.Name]), &p) != nil {
+		return Program{}, false
+	}
+	return p, slices.Equal(p.Images, Programs(a))
 }

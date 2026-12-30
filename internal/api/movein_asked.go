@@ -122,9 +122,31 @@ func (s *Server) lostAppsKnown(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	if f.Error == "" {
-		return true, nil
+		return s.programsKnown(ctx, f)
 	}
 	return false, s.patchConfig(ctx, cell.FoundBackupsMap, map[string]string{cell.FoundRequestedKey: s.now().UTC().Format(time.RFC3339Nano)})
+}
+
+// programsKnown tells whether the operator tried to bring the programs of the
+// lost cell's own apps back (E-1863): without them these would stay out.
+func (s *Server) programsKnown(ctx context.Context, f *cell.FoundBackups) (bool, error) {
+	cm, err := s.systemConfig(ctx, cell.ProgramsMap)
+	if err != nil {
+		return false, err
+	}
+	for _, a := range f.Apps {
+		app, _ := s.foundManifest(a)
+		if app == nil || app.Spec.OwnTrial() || app.Spec.CopyOf != nil || len(cell.Programs(app)) == 0 {
+			continue
+		}
+		if cm == nil {
+			return false, nil
+		}
+		if _, looked := cell.ReadProgram(cm.Data, app); !looked {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 // newestExport is the folder of this domain's newest complete export. An
@@ -252,6 +274,17 @@ func movedGaps(v *moveView) []string {
 	return out
 }
 
+// movedOtherwise are the apps that came, but not quite as they were.
+func movedOtherwise(v *moveView) []string {
+	var out []string
+	for _, a := range v.Apps {
+		if a.What == "bring" && a.Why != "" {
+			out = append(out, a.Title+": "+a.Why)
+		}
+	}
+	return out
+}
+
 func movedSubject(v *moveView) string {
 	if v.Run.Folder == cell.MovedInBackups {
 		if len(movedGaps(v)) > 0 {
@@ -292,6 +325,12 @@ func movedLetter(v *moveView, invited int, byHand []string, cfg cell.Config) cel
 		if gaps := movedGaps(v); len(gaps) > 0 {
 			l.Say = append(l.Say, "This did not come back by itself:", "- "+strings.Join(gaps, "\n- "),
 				"Its backups are still there. Backups shows what to do for each.")
+		}
+		if other := movedOtherwise(v); len(other) > 0 {
+			l.Say = append(l.Say, "This is different from before:", "- "+strings.Join(other, "\n- "))
+		}
+		if len(movedGaps(v)) == 0 {
+			l.More = append(l.More, "Do you still have the old server? Look around here first. Then you can cancel it at your provider.")
 		}
 		l.More = append(l.More, "The emergency sheet you used names the old server. Get a new one under Backups and keep it where the old one was.")
 		return l

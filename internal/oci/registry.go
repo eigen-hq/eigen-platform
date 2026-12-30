@@ -272,6 +272,19 @@ func (r *Registry) Delete(ctx context.Context, repo, tag string) error {
 
 // Manifest reads the manifest digest names and checks it is that one.
 func (r *Registry) Manifest(ctx context.Context, repo, digest string) (*Manifest, error) {
+	body, err := r.ManifestBody(ctx, repo, digest)
+	if err != nil {
+		return nil, err
+	}
+	var m Manifest
+	if err := json.Unmarshal(body, &m); err != nil {
+		return nil, fmt.Errorf("%w: manifest %s: %v", ErrPermanent, digest, err)
+	}
+	return &m, nil
+}
+
+// ManifestBody is Manifest as the registry holds it.
+func (r *Registry) ManifestBody(ctx context.Context, repo, digest string) ([]byte, error) {
 	if !ValidDigest(digest) {
 		return nil, fmt.Errorf("%w: digest %q", ErrPermanent, digest)
 	}
@@ -290,11 +303,7 @@ func (r *Registry) Manifest(ctx context.Context, repo, digest string) (*Manifest
 	if sum := sha256.Sum256(body); len(body) > maxManifest || "sha256:"+hex.EncodeToString(sum[:]) != digest {
 		return nil, fmt.Errorf("%w: manifest %s does not match its digest", ErrPermanent, digest)
 	}
-	var m Manifest
-	if err := json.Unmarshal(body, &m); err != nil {
-		return nil, fmt.Errorf("%w: manifest %s: %v", ErrPermanent, digest, err)
-	}
-	return &m, nil
+	return body, nil
 }
 
 // Blob streams a blob; reading it to the end fails if the bytes do not

@@ -190,8 +190,9 @@ func (m *MoveOut) patch(ctx context.Context, set map[string]any) error {
 	return m.Patch(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MoveOut}}, client.RawPatch(types.MergePatchType, raw))
 }
 
-// apps backs up every app that has something to back up, and tells how many
-// there are and how many are done. round tells the two of one move apart.
+// apps backs up every app, also one without data: its settings and keys come
+// along with it. It tells how many there are and how many are done. round tells
+// the two of one move apart.
 func (m *MoveOut) apps(ctx context.Context, rd client.Reader, order, round string) (of, done int, err error) {
 	at, err := time.Parse(time.RFC3339, order)
 	if err != nil {
@@ -206,12 +207,29 @@ func (m *MoveOut) apps(ctx context.Context, rd client.Reader, order, round strin
 	if err := rd.List(ctx, &backups, client.MatchingLabels{cellv1.LabelBatch: id}); err != nil {
 		return 0, 0, err
 	}
+	var programs corev1.ConfigMap
+	if err := rd.Get(ctx, system(cell.ProgramsMap), &programs); client.IgnoreNotFound(err) != nil {
+		return 0, 0, err
+	}
 	var broken []string
 	var raw error
 	for i := range apps.Items {
 		a := &apps.Items[i]
-		if a.Labels[cellv1.LabelRestoreTest] != "" || cell.NoBackup(a) != "" {
+		if a.Labels[cellv1.LabelRestoreTest] != "" || cell.StaysBehind(a) != "" {
 			continue
+		}
+		// The programs the cell built itself lie nowhere else.
+		if len(cell.Programs(a)) > 0 {
+			of++
+			switch p, ok := cell.ReadProgram(programs.Data, a); {
+			case ok && p.Kept:
+				done++
+			case ok && p.At.After(at):
+				return of, done, stopMove("The program of "+a.Called()+" could not be saved", "it was built here and lies nowhere else", "Start the move again in a few minutes", errors.New(p.Error))
+			}
+		}
+		if a.HasData() && a.Spec.Paused {
+			continue // the backup its pause took holds all of its data
 		}
 		of++
 		k := slices.IndexFunc(backups.Items, func(b cellv1.Backup) bool { return b.Spec.App == a.Name })

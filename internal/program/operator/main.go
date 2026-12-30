@@ -216,6 +216,7 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 	// A service that nobody uses sleeps.
 	idle := &controller.IdleReconciler{Client: kube, Reader: live}
 	settings, uploads := &controller.SettingsBackup{Client: kube, Reader: live}, &controller.MailBackup{Client: kube, ResticImage: s.restic}
+	programs := &controller.ProgramsKeeper{Client: kube, Reader: live, Registry: s.builder.Registry, ResticImage: s.restic, SourceImage: s.builder.Source}
 	// The whole cell to a new server (E-1862).
 	moves := &controller.MoveOut{Client: kube, Reader: live, Settings: settings, Uploads: uploads}
 	// Apps' own mail logins on the cell's mail server (E-341); a cell
@@ -289,6 +290,8 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		&controller.ImageKeeper{Client: kube, Reader: live, Registry: &oci.Registry{User: oci.Keeper, Password: os.Getenv("REGISTRY_KEEPER_PASSWORD")}},
 		&controller.MailHealth{Client: kube},
 		uploads,
+		// The programs the cell built itself, and a lost cell's back (E-1863).
+		programs,
 		moves,
 		&controller.NamesBackup{Client: kube, ResticImage: s.restic, KnotImage: s.knot},
 		&controller.DNSRecords{Client: kube},

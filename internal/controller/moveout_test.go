@@ -100,7 +100,7 @@ func (x *moveCell) backups(phase cellv1.RunPhase) int {
 	for i := range list.Items {
 		if b := &list.Items[i]; b.Status.Phase == "" {
 			b.Status.Phase, b.Status.Message = phase, "restic: no space"
-			if err := x.c.Status().Update(context.Background(), b); err != nil {
+			if err := x.c.Update(context.Background(), b); err != nil {
 				x.t.Fatal(err)
 			}
 		}
@@ -114,11 +114,11 @@ func (x *moveCell) backups(phase cellv1.RunPhase) int {
 func TestMoveOut(t *testing.T) {
 	ctx := context.Background()
 	x := newMoving(t)
-	if d := x.step(3); d[cell.MoveStep] != cell.MoveApps || d[cell.MoveOf] != "1" || d[cell.MoveDone] != "0" || d[cell.MoveQuiet] != "" {
+	if d := x.step(3); d[cell.MoveStep] != cell.MoveApps || d[cell.MoveOf] != "2" || d[cell.MoveDone] != "0" || d[cell.MoveQuiet] != "" {
 		t.Fatalf("while everyone works: %v", d)
 	}
-	if n := x.backups(cellv1.RunCompleted); n != 1 {
-		t.Fatalf("%d backups, want the wiki's alone", n)
+	if n := x.backups(cellv1.RunCompleted); n != 2 {
+		t.Fatalf("%d backups, want those of the wiki and the page", n)
 	}
 	if d := x.step(2); d[cell.MoveStep] != cell.MoveDoors || d[cell.MoveQuiet] == "" {
 		t.Fatalf("the doors: %v", d)
@@ -128,11 +128,11 @@ func TestMoveOut(t *testing.T) {
 		t.Fatalf("goes on while mail still comes in: %v", d)
 	}
 	x.set(cell.MoveOut, cell.MoveMail, cell.MoveMailWaits)
-	if d := x.step(3); d[cell.MoveStep] != cell.MoveRest || d[cell.MoveOf] != "2" {
+	if d := x.step(3); d[cell.MoveStep] != cell.MoveRest || d[cell.MoveOf] != "3" {
 		t.Fatalf("what changed since: %v", d)
 	}
-	if n := x.backups(cellv1.RunCompleted); n != 2 {
-		t.Fatalf("%d backups, want a second of the wiki", n)
+	if n := x.backups(cellv1.RunCompleted); n != 4 {
+		t.Fatalf("%d backups, want a second of each", n)
 	}
 	if x.mail.at.Sub(x.now) < time.Minute || x.mail.at.Second() != 0 {
 		t.Errorf("the mail server writes its copy at %s, now is %s", x.mail.at, x.now)
@@ -141,7 +141,7 @@ func TestMoveOut(t *testing.T) {
 	if err := x.c.List(ctx, &jobs); err != nil || len(jobs.Items) != 1 {
 		t.Fatalf("uploads: %v %v", jobs.Items, err)
 	}
-	if d := x.step(1); d[cell.MoveStep] != cell.MoveRest || d[cell.MoveDone] != "1" {
+	if d := x.step(1); d[cell.MoveStep] != cell.MoveRest || d[cell.MoveDone] != "2" {
 		t.Fatalf("the mailboxes are not there yet: %v", d)
 	}
 	x.set(cell.MailBackupStatus, "done", x.now.Format(time.RFC3339))
@@ -186,7 +186,7 @@ func TestMoveOutStops(t *testing.T) {
 	x := newMoving(t)
 	x.step(2)
 	x.backups(cellv1.RunFailed)
-	if d := x.step(1); d[cell.MoveAt] != "" || !strings.HasPrefix(d[cell.MoveFailed], "The backup of Wiki did not work") || !strings.Contains(d[cell.MoveFailed], "goes on as before") ||
+	if d := x.step(1); d[cell.MoveAt] != "" || !strings.HasPrefix(d[cell.MoveFailed], "The backup of page, Wiki did not work") || !strings.Contains(d[cell.MoveFailed], "goes on as before") ||
 		strings.Contains(d[cell.MoveFailed], "restic") || !strings.Contains(d[cell.MoveRaw], "restic") {
 		t.Errorf("a backup that failed: %v", d)
 	}
