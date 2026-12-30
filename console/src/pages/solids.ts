@@ -10,6 +10,7 @@ export const kinds = {
   machine: () => import("./storage/board"),
   nights: () => import("./apps/app/pile"),
   room: () => import("./own/room"),
+  shift: () => import("./backups/shift"),
   way: () => import("./elsewhere/way"),
 };
 export type Kind = keyof typeof kinds;

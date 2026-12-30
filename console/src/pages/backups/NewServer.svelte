@@ -10,7 +10,7 @@
   import type { components } from "../../lib/api/schema";
   import type { Mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
-  import Along from "./Along.svelte";
+  import Shift from "./Shift.svelte";
   import { provider } from "../../shell/provider.svelte";
   import { takeSheet } from "../../lib/emergency";
   import { clock24, fieldTime, whenAt } from "../../lib/time";
@@ -92,7 +92,10 @@
   </div>
 {/snippet}
 
+{#snippet picture(part?: number)}<Shift {apps} says={plural(plan.takes.apps, "app")} note={plural(plan.takes.people, "person", "people")} {part} />{/snippet}
+
 {#if run || (away && began)}
+  {@render picture(away || at > 2 ? 1 : at > 0 ? 0.85 : (0.8 * (run?.done ?? 0)) / (run?.of || 1))}
   <h3 class="ask">{away || run?.step === "stops" ? "Now go on with the page you saved" : run?.stopping ? "Calling off the move" : "Moving to a new server"}</h3>
   {#if away}<p class="sh-p">This server has stopped. The page has your next steps, with the command and the code for the new server.</p>
   {:else if run?.step === "stops"}<p class="sh-p">Everything is saved. This server stops within minutes, and this console with it.</p>
@@ -109,7 +112,7 @@
 {:else}
   {#if plan.run?.failed}<div class="tf"><Failure error={`${plan.run.failed}${plan.run.raw ? ` Details: ${plan.run.raw}` : ""}`} doing="moving to a new server" /></div>{/if}
 
-  <Along {apps} says={plural(plan.takes.apps, "app")} note={plural(plan.takes.people, "person", "people")} ready={!!plan.told || step("sheet")?.state === "done"} to={{ icons: ["server"], label: "The new server" }} />
+  {@render picture()}
   {#if plan.notice[0]}<p class="lead">{plan.notice[0]}</p>{/if}
 
   <ol class="steps" aria-label="Steps">
