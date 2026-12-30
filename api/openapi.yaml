@@ -4345,7 +4345,9 @@ paths:
         Makes a password for one mail client of the person's mailbox. The
         answer holds it, once; nothing shows it again. Refused while the
         person is locked, and for a mailbox an earlier person of the same
-        username left (listed as removed): remove that mailbox first.
+        username left (listed as removed): remove that mailbox first. A
+        mailbox holds only so many (too-many-mail-passwords): end one that
+        is no longer used first (removeMailPassword).
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/MailPasswordRequest"}}}

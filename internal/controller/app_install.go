@@ -138,9 +138,17 @@ func (p *installPass) runsOn(ctx context.Context, msg string) bool {
 	// The pass may have ended because its time was up.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
-	if stop, err := p.stopped(ctx, app); err != nil || stop {
+	asked, done := context.WithTimeout(ctx, 5*time.Second)
+	stop, err := p.stopped(asked, app)
+	done()
+	if err != nil {
+		// Whether an assistant rests, the mail server says too: while it is
+		// away the assistant does what it did before.
+		stop = rested(app)
+	}
+	if stop {
 		// Nothing of it runs that could answer.
-		return stop && err == nil && isReady(app)
+		return isReady(app)
 	}
 	needs := map[string][]string{} // services by namespace
 	database := func(ns string, of *cellv1.App) {

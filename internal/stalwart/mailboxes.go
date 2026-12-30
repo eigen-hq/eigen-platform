@@ -226,7 +226,8 @@ func (c *Client) Remove(ctx context.Context, name string) error {
 }
 
 // AddPassword makes an app password for the mailbox and returns its secret,
-// which the server shows only this once.
+// which the server shows only this once. ErrFull when the mailbox holds as
+// many as the server allows.
 func (c *Client) AddPassword(ctx context.Context, name, description string) (Password, string, error) {
 	a, err := c.account(ctx, name)
 	if err != nil {

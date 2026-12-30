@@ -31,6 +31,8 @@ var (
 	ErrNotFound = errors.New("not found")
 	// ErrExists: a mailbox of that name is there already.
 	ErrExists = errors.New("exists already")
+	// ErrFull: the server lets nobody have more of it.
+	ErrFull = errors.New("no more of it")
 	// ErrNotReady: the server is not set up yet (no domain).
 	ErrNotReady = errors.New("the mail server is not set up yet; try again in a minute")
 	// ErrDown: it takes no connection, as while it starts.
@@ -266,6 +268,8 @@ func (e setError) err() error {
 		return ErrNotFound
 	case "primaryKeyViolation":
 		return ErrExists
+	case "overQuota":
+		return fmt.Errorf("%w: %s", ErrFull, e)
 	}
 	return errors.New(e.String())
 }

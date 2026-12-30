@@ -669,7 +669,9 @@ func (s *Server) createMailPassword(w http.ResponseWriter, r *http.Request, _ *C
 	if err != nil {
 		return mailboxError(err)
 	}
+	has := 0
 	if i := slices.IndexFunc(list, func(m stalwart.Mailbox) bool { return m.Name == name }); i >= 0 {
+		has = len(list[i].Passwords)
 		owners, err := s.mailboxOwners(r.Context())
 		if err != nil {
 			return err
@@ -679,6 +681,9 @@ func (s *Server) createMailPassword(w http.ResponseWriter, r *http.Request, _ *C
 		}
 	}
 	p, secret, err := mb.AddPassword(r.Context(), name, req.Description)
+	if errors.Is(err, stalwart.ErrFull) {
+		return coded("too-many-mail-passwords", errorf(http.StatusConflict, "This mailbox has no room for another mail password | It holds %d, the most there can be. | End one that is no longer used, then create this one (removeMailPassword) | raw: %v", has, err))
+	}
 	if err != nil {
 		return mailboxError(err)
 	}

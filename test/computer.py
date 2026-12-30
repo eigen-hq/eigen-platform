@@ -25,7 +25,7 @@ def render(manifest, out):
         path = out + file["path"]
         os.makedirs(os.path.dirname(path), exist_ok=True)
         # Its rest comes after half a minute instead of ten.
-        open(path, "w").write(fill(file["content"]).replace("PAGES, REST, QUIET = 3, 600, 60", "PAGES, REST, QUIET = 3, 30, 5").replace("ROOM = 60", "ROOM = 20")
+        open(path, "w").write(fill(file["content"]).replace("PAGES, REST, QUIET = 3, 600, 60", "PAGES, REST, QUIET = 3, 30, 5").replace("ROOM = 60", "ROOM = 20").replace("HOLDS = 75", "HOLDS = 4")
                               .replace("APART = 900, 7200, 20, 6, 40, 1200", "APART = 3600, 3600, 3, 6, 40, 0").replace("weekday() > 4", "weekday() > 6"))
     with open(out + "/env", "w") as env:
         for v in image["env"]:
@@ -435,6 +435,13 @@ def asking(*_):
     done, went = piece([send("Dorn")])
     more, two = piece([send("Dorn"), send("Weber"), ["showWork", {"state": "done"}]])
     idle, _ = piece([])
+    mail, done_ = ["mcp__cell__callAppTool", {"app": "office", "tool": "send_mail", "input": {"text": "Hello"}}], ["showWork", {"state": "done"}]
+    look = ["mcp__cell__readAppTool", {"app": "office", "tool": "read_mail", "input": {}}]
+    left_, seen = piece([mail, look, done_, done_, look, done_])
+    play([])
+    told = Model.asked
+    adrift, _ = piece([mail, look])
+    refused, _ = piece([mail, done_, look, ["showWork", {"state": "waits", "text": "The address does not exist."}]])
     return [
         ("an app's question ends the call and waits", "Send to Dorn?" in first[0] and "did not say no" in first[0] and asked.get("text") == "Send to Dorn?\nHello", (first, asked)),
         ("and is gone when they say something else", left == {}, left),
@@ -443,6 +450,10 @@ def asking(*_):
         ("a no closes it", no == (200, {}), no),
         ("their yes to a piece of work sends", "Sent to Dorn" in went[0] and done.get("state") == "done", (went, done)),
         ("but nothing else, and then it is not done", "Sent to Dorn" in two[0] and "Send to Weber?" in two[1] and "not done" in two[2] and more.get("state") == "waits" and more.get("why") == {"asks": "Send to Weber?\nHello"}, (two, more)),
+        ("a mail is done once it looked after its minute in the outbox", [("Not done yet" in seen[n]) for n in (2, 3)] == [True, True] and '"done"' in seen[5] and left_.get("state") == "done", (seen, left_)),
+        ("and it knows later whose mail came back", "Mails that left on their yes: " + left_.get("id", "?") in told, told),
+        ("a mail nobody looked after is not done", adrift.get("state") == "waits" and adrift.get("why") == {"how": "unsure"}, adrift),
+        ("one that was refused lies before them again", refused.get("state") == "waits" and refused.get("text") == "The address does not exist.", refused),
         ("where nothing was done it says so", idle.get("state") == "waits" and idle.get("why") == {"how": "unsure"}, idle),
     ]
 
