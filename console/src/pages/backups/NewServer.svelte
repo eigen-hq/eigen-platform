@@ -40,6 +40,7 @@
   let sure = $state(false);
   let saved = $state(false);
   let address = $state("");
+  const isAddress = $derived(/^(\d{1,3}\.){3}\d{1,3}$/.test(address.trim()));
   const read = async () => onplan(must(await api.GET("/v0/move-out", { params: { query: { for: "move" } } })));
   const getSheet = () => act("sheet", "creating the page", async () => (await takeSheet("move"), (saved = true), (picked = "sheet"), await read()));
   const start = () => act("go", "starting the move", async () => (onplan(must(await api.POST("/v0/move-out", { body: { domain: plan.domain, ...(address.trim() ? { address: address.trim() } : {}) } }))), (sure = false)));
@@ -115,7 +116,15 @@
     {#each plan.steps as s, i (s.id)}
       <Step n={i + 1} title={s.title} note={s.says} state={isDone(s) ? "done" : s.id === open ? "now" : "later"} always onopen={s.id === open ? undefined : () => (picked = s.id)}>
         {#if s.id === "target" && ontarget}<div class="acts"><button class="b p" onclick={ontarget}>Choose a place</button></div>
-        {:else if s.id === "server"}<div class="acts"><button class="b p" onclick={() => ((have = true), (picked = ""))}>The server is there</button><button class="b" onclick={() => provider.open("ports")}>Which ports?</button></div>
+        {:else if s.id === "server"}
+          {#if s.reverseDns}
+            <div class="acts adrs">
+              <input class="in" bind:value={address} inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="The new server's address" placeholder="Its address" />
+              <button class="b" disabled={!isAddress} onclick={() => provider.open("reverse-dns", undefined, address.trim())}>Set reverse DNS</button>
+              <button class="b" disabled={!isAddress} onclick={() => provider.open("mail-port", undefined, address.trim())}>Open port 25</button>
+            </div>
+          {/if}
+          <div class="acts"><button class="b p" onclick={() => ((have = true), (picked = ""))}>The server is there</button><button class="b" onclick={() => provider.open("ports")}>Which ports?</button></div>
         {:else if s.id === "sheet"}
           <div class="acts"><button class="b" class:p={s.state === "next"} disabled={!!busy} onclick={getSheet}>{busy === "sheet" ? "One moment …" : s.state === "done" ? "Download again" : "Download the page"}</button></div>
           {#if saved}<Notice>Saved. Open it once, to know where it is.</Notice><div class="acts told"><button class="b p" onclick={() => (picked = "")}>Next</button></div>{/if}
@@ -250,6 +259,12 @@
     max-width: 22rem;
     margin-bottom: var(--s3);
     font-size: var(--t-sm);
+  }
+  .adrs {
+    margin-bottom: var(--s2);
+  }
+  .adrs .in {
+    width: 10.5rem;
   }
   .adr small,
   .dim {

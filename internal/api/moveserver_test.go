@@ -135,7 +135,7 @@ func TestMovePlan(t *testing.T) {
 		}
 	}
 	f.named = true
-	if p := outPlan(f); slices.ContainsFunc(p.Steps, func(s moveOutStep) bool { return s.ID == "address" }) || p.For != "move" || !strings.Contains(p.Steps[0].Says, "reverse DNS to mail.example.org") {
+	if p := outPlan(f); slices.ContainsFunc(p.Steps, func(s moveOutStep) bool { return s.ID == "address" }) || p.For != "move" || !strings.Contains(p.Steps[0].Says, "reverse DNS to mail.example.org") || p.Steps[0].ReverseDNS != "mail.example.org" {
 		t.Errorf("a name of the naming service moves by itself: %+v", p)
 	}
 	node := func(gb string) corev1.Node {

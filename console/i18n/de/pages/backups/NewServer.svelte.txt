@@ -94,6 +94,15 @@ Steps
 Choose a place
   Ort wählen
 
+The new server's address
+  Adresse des neuen Servers
+
+Set reverse DNS
+  Reverse DNS eintragen
+
+Open port 25
+  Port 25 öffnen
+
 The server is there
   Der Server ist da
 
@@ -129,9 +138,6 @@ Send the mail
 
 Skip
   Überspringen
-
-The new server's address
-  Adresse des neuen Servers
 
 Then I change your DNS entries in {own[0]?.zone} myself.
   Dann ändere ich deine DNS-Einträge in {own[0]?.zone} selbst.

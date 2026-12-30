@@ -438,7 +438,7 @@ export function movePlan(c: Cell, domain: string): S["MoveOutPlan"] {
     notice: ["Apps, sign-in and this console are away for about 45 minutes.", "Everyone signs in as before, with the same password and phone.", `The address ${domain} stays.`, ...(mail ? [`Mail to ${mail} waits meanwhile and arrives on the new server by itself.`] : [])],
     risks: [...(mail ? ["Some senders wait only a day: start the new server within a day."] : []), "If you go back to this server later, what people did on the new one stays there."],
     steps: [
-      { id: "server", title: "Rent the new server", where: "new", state: next(!run?.at, !!run?.at), says: `Empty, with Ubuntu 24.04, 32 GB of memory and 160 GB of disk. Open the same ports as on this one, port 25 for outgoing mail too, and set its reverse DNS to mail.${domain}.` },
+      { id: "server", title: "Rent the new server", where: "new", state: next(!run?.at, !!run?.at), says: `Empty, with Ubuntu 24.04, 32 GB of memory and 160 GB of disk. Open the same ports as on this one, port 25 for outgoing mail too, and set its reverse DNS to mail.${domain}.`, reverseDns: `mail.${domain}` },
       { id: "sheet", title: "Save the page for the new server", where: "here", state: next(true, sheet), says: "It has every step from here on, the command and the code. This console is away then. Whoever has the page can read all your backups." },
       { id: "tell", title: "Tell your people", where: "here", state: next(true, !!told || !!run?.at), says: "They get a mail with the time and how long it takes." },
       { id: "go", title: "Start the move", where: "here", minutes: 10, state: next(sheet), says: "The cell saves everything while people work, then shuts the apps, saves the rest and stops. Nothing is deleted." },

@@ -254,7 +254,7 @@ from=$COPY
 [ "$from" != newest ] || from=$(restic snapshots --no-lock --host cell-mail --json | grep -oE 'backup-[0-9]{8}T[0-9]{6}Z' | sort | tail -n 1)
 id=$(restic snapshots --no-lock --host cell-mail --path "/data/backup/$from" --latest 1 --json | grep -o '"id":"[0-9a-f]*"' | head -n 1 | cut -d'"' -f4)
 [ -n "$id" ] || { echo "the backup target holds no $from" > /dev/termination-log; exit 1; }
-restic restore --no-lock "$id:/data/backup/$from" --target "/data/restore/$COPY" > /dev/null 2> /tmp/restore.err ||
+restic restore --no-lock "$id:/$from" --target "/data/restore/$COPY" > /dev/null 2> /tmp/restore.err ||
   { tail -c 1000 /tmp/restore.err > /dev/termination-log; exit 1; }`
 
 // mailRollbackScript puts the store from before the restore back, if it

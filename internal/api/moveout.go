@@ -94,6 +94,9 @@ type moveOutStep struct {
 	// Machines are this cell's machines in the order the command runs on
 	// them: the joined ones first, the server last.
 	Machines []string `json:"machines,omitempty"`
+	// ReverseDNS is the name the new server's address has to lead back to, on a
+	// cell with a mail server of its own.
+	ReverseDNS string `json:"reverseDns,omitempty"`
 }
 
 const (
@@ -320,6 +323,7 @@ func movePlan(f outFacts) moveOutPlan {
 		Says: fmt.Sprintf("Empty, with Ubuntu 24.04, %d GB of memory and %d GB of disk. Open the same ports as on this one.", f.needs.Memory, f.needs.Disk)}
 	if f.mailHost != "" {
 		server.Says = fmt.Sprintf("Empty, with Ubuntu 24.04, %d GB of memory and %d GB of disk. Open the same ports as on this one, port 25 for outgoing mail too, and set its reverse DNS to %s.", f.needs.Memory, f.needs.Disk, f.mailHost)
+		server.ReverseDNS = f.mailHost
 	}
 	address := moveOutStep{ID: "address", Where: "dns", Title: "Change your DNS entries",
 		Says: "Once this server has stopped, put the new server's address in place of this one's. The page for the new server lists them too."}

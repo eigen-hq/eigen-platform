@@ -16512,6 +16512,7 @@ components:
               state: {type: string, enum: [done, next, later]}
               minutes: {type: integer}
               command: {type: string, description: "What to type on a machine, as root."}
+              reverseDns: {type: string, description: "The name the new server's address has to lead back to, on a cell with a mail server of its own. getStepElsewhere with server says where to set it."}
               machines: {type: array, items: {type: string}, description: "The machine the command runs on: the server, which takes the cell off the machines that joined too."}
     MoveOutRun:
       type: object
