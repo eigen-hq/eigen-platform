@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"math"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/media"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -274,6 +276,7 @@ func waitUntil(t *testing.T, ok func() bool) {
 func TestMakeFilm(t *testing.T) {
 	h, gw, _ := mediaHarness(t)
 	gw.film = "in_progress"
+	giveAssistant(t, h, "")
 	ctx, maker := context.Background(), h.server.MediaFor("assistant-none-user")
 	if pictures, films, err := maker.Can(ctx); !pictures || !films || err != nil {
 		t.Fatalf("can: %v %v %v", pictures, films, err)
@@ -450,6 +453,30 @@ func TestNoWayPastTheBudget(t *testing.T) {
 	wg.Wait()
 	if started != 2 {
 		t.Errorf("%d started with money for two", started)
+	}
+}
+
+// giveAssistant makes the one of none-user, with this limit for the month.
+func giveAssistant(t *testing.T, h *harness, limit string) {
+	t.Helper()
+	if err := h.kube.Create(t.Context(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-none-user"}, Spec: cellv1.AppSpec{Owner: "none-user", Assistant: &cellv1.AssistantSettings{Limit: limit}}}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The limit of somebody's assistant holds for each film of its figure, not
+// only when the figure is ordered (E-1720).
+func TestAFilmPastTheAssistantsLimit(t *testing.T) {
+	h, _, _ := mediaHarness(t)
+	giveAssistant(t, h, "5")
+	film := func(id string) error {
+		return h.server.begin(t.Context(), payer{account: "assistant-none-user"}, store.Made{ID: id, Account: "assistant-none-user", Kind: "video", Model: "two/x", Micros: 4e6})
+	}
+	if err := film("a"); err != nil {
+		t.Fatalf("4 of 5: %v", err)
+	}
+	if e, ok := errors.AsType[*Error](film("b")); !ok || e.Status != 402 || !strings.Contains(e.Detail, "your assistant") || e.Next[0].Operation != "updateMyAssistant" {
+		t.Errorf("8 of 5: %v", e)
 	}
 }
 

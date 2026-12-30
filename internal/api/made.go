@@ -631,6 +631,10 @@ func (s *Server) begin(ctx context.Context, who payer, m store.Made) error {
 	if err != nil {
 		return err
 	}
+	as, err := s.assistantsPay(ctx, b, who)
+	if err != nil {
+		return err
+	}
 	err = s.Made.StartMade(ctx, m, func(others []store.Made) error {
 		n := 0
 		for _, o := range others {
@@ -645,7 +649,7 @@ func (s *Server) begin(ctx context.Context, who payer, m store.Made) error {
 				others = append(others, o)
 			}
 		}
-		return mayPay(b, sp, who, m.Micros, others)
+		return mayPay(b, sp, as, who, m.Micros, others)
 	})
 	if e := (*Error)(nil); err != nil && !errors.As(err, &e) {
 		return dbDown(err)
@@ -653,9 +657,17 @@ func (s *Server) begin(ctx context.Context, who payer, m store.Made) error {
 	return err
 }
 
+// assistantsPay is what the assistants may spend and spent, where who is one.
+func (s *Server) assistantsPay(ctx context.Context, b Budget, who payer) (assistantMoney, error) {
+	if _, ok := cutAssistant(who.account); !ok {
+		return assistantMoney{}, nil
+	}
+	return s.assistantSpend(ctx, b)
+}
+
 // mayPay refuses who has no money left for one that costs about micros beside
 // the others under way.
-func mayPay(b Budget, sp Spent, who payer, micros int64, others []store.Made) error {
+func mayPay(b Budget, sp Spent, as assistantMoney, who payer, micros int64, others []store.Made) error {
 	if micros <= 0 {
 		return nil
 	}
@@ -671,6 +683,7 @@ func mayPay(b Budget, sp Spent, who payer, micros int64, others []store.Made) er
 	// Past it, not up to it: the last one of a month may use it up.
 	past := func(spent, more, limit float64) bool { return limit > 0 && spent+more > limit+cent }
 	limit, what := 0.0, ""
+	next := Step{Text: "Raise the limit, or wait for the next month.", Operation: "setModelsBudget"}
 	name := func(prefix string) string { return strings.TrimPrefix(who.account, prefix) }
 	switch {
 	case past(sp.All, coming, b.Monthly):
@@ -691,12 +704,16 @@ func mayPay(b Budget, sp Spent, who payer, micros int64, others []store.Made) er
 		if gone := b.gone(sp, who.agent, who.requester); gone != nil {
 			limit, what = gone.limit, "this department"
 		}
+	case strings.HasPrefix(who.account, cell.AssistantAccountPrefix):
+		if person := name(cell.AssistantAccountPrefix); as.reached(person) || past(as.spent[person], own, as.limit[person]) {
+			limit, what, next.Operation = as.limit[person], "your assistant", "updateMyAssistant"
+		}
 	}
 	if what == "" {
 		return nil
 	}
 	return &Error{Status: http.StatusPaymentRequired, Code: "ai-budget", Msg: "The AI budget does not hold this any more", Detail: "This month's limit for " + what + " is " + amount(limit, b.Currency) + ".",
-		Next: []Step{{Text: "Raise the limit, or wait for the next month.", Operation: "setModelsBudget"}}}
+		Next: []Step{next}}
 }
 
 // MediaDoor is where apps and keys from outside ask for pictures and films, as
