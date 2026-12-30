@@ -3,11 +3,13 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -82,5 +84,42 @@ func (s *Server) waitingSends(ctx context.Context, add func(inboxItem)) error {
 	add(inboxItem{ID: "mail-sends", Kind: "pause", Title: "The new server sends no mail yet", Ours: true,
 		Why: move.Data[sendsKey] + " The cell tries again every few minutes and goes on by itself once it works.",
 		By:  inboxBy{Kind: "operator", Name: "Move"}, At: at, Open: refp("getMail"), Actions: []inboxAction{}})
+	return nil
+}
+
+// waitingArrivals says how much of what a new cell takes over is here, so
+// nobody wonders where an app is (E-1862).
+func (s *Server) waitingArrivals(ctx context.Context, add func(inboxItem)) error {
+	cm, err := s.systemConfig(ctx, cell.AskedMoveConfig)
+	if err != nil || cm == nil {
+		return err
+	}
+	m, err := cell.ReadAskedMove(cm.Data)
+	if err != nil || m.Done || m.Export != cell.MovedInBackups {
+		return err
+	}
+	at, err := time.Parse(time.RFC3339, m.Asked)
+	if err != nil {
+		at = cm.CreationTimestamp.UTC()
+	}
+	why := "The cell looks for them in your backups."
+	if m.Started == m.Asked {
+		v, err := s.moveView(ctx)
+		if err != nil {
+			return err
+		}
+		all, here := 0, 0
+		for _, a := range v.Apps {
+			if a.What == "bring" {
+				all++
+				if a.Phase == string(cellv1.RunSucceeded) {
+					here++
+				}
+			}
+		}
+		why = fmt.Sprintf("%d of %d are here. The admins get a mail once all are.", here, all)
+	}
+	add(inboxItem{ID: "move-arrives", Kind: "pause", Title: "The apps are coming back", Ours: true, Why: why,
+		By: inboxBy{Kind: "operator", Name: "Move"}, At: at, Open: refp("getMoveIn"), Actions: []inboxAction{}})
 	return nil
 }

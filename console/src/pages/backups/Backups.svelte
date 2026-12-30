@@ -64,7 +64,7 @@
   type S = components["schemas"];
   type App = S["App"];
   type Backup = S["Backup"];
-  type Data = { apps: App[]; backups: Backup[]; target?: S["BackupTarget"]; settings?: S["BackupSettings"]; gaps?: S["BackupGap"][]; changes?: Change[]; exports?: S["Exports"] };
+  type Data = { apps: App[]; backups: Backup[]; target?: S["BackupTarget"]; settings?: S["BackupSettings"]; gaps?: S["BackupGap"][]; changes?: Change[]; exports?: S["Exports"]; moved?: S["MoveIn"] };
 
   let { admin, open, onnavigate }: PageProps = $props();
 
@@ -72,7 +72,7 @@
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
   // What did not load, as the line at the end says it.
-  const PART: Record<string, string> = { target: "where they go", settings: "your settings", gaps: "the gaps", changes: "what changed", exports: "your exports" };
+  const PART: Record<string, string> = { target: "where they go", settings: "your settings", gaps: "the gaps", changes: "what changed", exports: "your exports", moved: "what came from the old server" };
 
   async function load(from = api) {
     try {
@@ -83,6 +83,7 @@
         gaps: from.GET("/v0/backup-gaps").then(must),
         changes: from.GET("/v0/changes").then(must),
         exports: admin ? from.GET("/v0/exports").then(must) : undefined,
+        moved: admin ? from.GET("/v0/move-in").then(must) : undefined,
       });
       const [apps, backups] = await Promise.all([from.GET("/v0/apps").then(must), from.GET("/v0/backups").then(must)]);
       const p = await asked;
@@ -94,13 +95,21 @@
     }
   }
 
+  // What comes back from the server before this one (E-1862), and for a week that it did.
+  const arriving = $derived.by(() => {
+    const run = d?.moved?.run;
+    if (run?.folder !== "backups" || (run.ended && Date.now() - Date.parse(run.ended) > 7 * 864e5)) return undefined;
+    const apps = (d?.moved?.apps ?? []).filter((a) => a.what === "bring"), here = apps.filter((a) => a.phase === "Succeeded").length, stuck = apps.filter((a) => a.phase === "Failed").length;
+    return { all: apps.length, here, stuck, left: apps.length - here - stuck || (run.ended ? 0 : 1), skipped: (d?.moved?.apps ?? []).some((a) => a.what === "skip") };
+  });
   // Quick while a backup, a restore or an export runs; every event reloads.
   const busy = $derived(
     !!d &&
       (d.backups.some(running) ||
         !!d.changes?.some((c) => c.action === "restore" && c.phase === "Running") ||
         !!d.exports?.exports.some((x) => x.phase === "Pending" || x.phase === "Running") ||
-        d.target?.placeCheck?.state === "checking"),
+        d.target?.placeCheck?.state === "checking" ||
+        !!arriving?.left),
   );
   upToDate(load, { every: () => (busy ? 5000 : 20000), on: true });
   soon(() => d, ALL, OUT, END, MOVE, TARGET, PLACE);
@@ -206,7 +215,7 @@
       return every ? `An export now starts by itself every ${every}.` : "Exports start only when you ask.";
     });
 
-  let sheet = $state<"" | "all" | "end" | "move" | "out" | "place" | "target">("");
+  let sheet = $state<"" | "all" | "arrive" | "end" | "move" | "out" | "place" | "target">("");
   let outFor = $state<"move" | "leave">("move");
   let endStays = $state<"data" | "backups">("data");
   // A place for a copy (E-565): its name, or "" to add one.
@@ -331,6 +340,7 @@
 {:else}
   <Head title={h.title} sub={h.sub} dot={h.dot} acting={h.acting} about="Backups">
     {#if missed.length}<p class="missed">I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
+    {#if arriving}<Notice kind={arriving.left ? "wait" : arriving.stuck || arriving.skipped ? "care" : "done"}>{arriving.left ? `${arriving.here} of ${plural(arriving.all, "app")} are back from the old server.` : arriving.stuck ? `${plural(arriving.stuck, "app")} did not come back from the old server.` : arriving.skipped ? "Not every app came back from the old server." : "Everything from the old server is here."} <button class="lk" onclick={() => (sheet = "arrive")}>Details</button></Notice>{/if}
   </Head>
   {#if failed}<Unread what="your backups" error={failed} stale onretry={() => load()} />{/if}
 
@@ -424,6 +434,8 @@
   <Sheet title="Move the cell, or leave" icon="out" page="/guide/move-or-leave" about="moving the whole cell to a new server, or leaving for good" wide onclose={() => ((sheet = ""), load())}><Part of={OUT} height={220}>{#snippet children(P)}<P apps={d?.apps} bind:what={outFor} ontarget={() => (sheet = "target")} onend={() => ((endStays = "backups"), (sheet = "end"))} />{/snippet}</Part></Sheet>
 {:else if sheet === "end"}
   <Sheet title="Stop or delete the cell" icon="out" page="/guide/end-the-cell" about="stopping the whole cell or deleting it, and what stays" wide onclose={() => ((sheet = ""), load())}><Part of={END} height={220}>{#snippet children(P)}<P apps={d?.apps} stays={endStays} onmove={() => ((outFor = "move"), (sheet = "out"))} />{/snippet}</Part></Sheet>
+{:else if sheet === "arrive"}
+  <Sheet title="From the old server" icon="server" page="/guide/move-or-leave" wide onclose={() => ((sheet = ""), load())}><Part of={MOVE} height={220}>{#snippet children(P)}<P bring apps={d?.apps} />{/snippet}</Part></Sheet>
 {:else if sheet === "move"}
   <Sheet title="Take it along, or bring a cell here" icon="out" page="/guide/move-out" wide onclose={() => ((sheet = ""), load())}><Part of={MOVE} height={220}>{#snippet children(P)}<P apps={d?.apps} />{/snippet}</Part></Sheet>
 {:else if sheet === "target" && target}

@@ -13,6 +13,9 @@ what changed
 your exports
   die Exporte
 
+what came from the old server
+  was vom alten Server kam
+
 As soon as an admin chooses a place outside the cell, I back up everything every night.
   Sobald ein Admin einen Speicherort außerhalb der Plattform wählt, sichere ich jede Nacht alles.
 
@@ -232,6 +235,18 @@ Looking at your backups
 I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
   Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Erneut versuchen</button>
 
+${arriving.here} of ${plural(arriving.all, "app")} are back from the old server.
+  ${arriving.here} von ${plural(arriving.all, "app")} sind vom alten Server da.
+
+${plural(arriving.stuck, "app")} did not come back from the old server.
+  ${plural(arriving.stuck, "app")}: nicht vom alten Server gekommen.
+
+Not every app came back from the old server.
+  Nicht alle Apps sind vom alten Server gekommen.
+
+Everything from the old server is here.
+  Alles vom alten Server ist da.
+
 Lost something?
   Fehlt etwas?
 
@@ -363,6 +378,9 @@ Stop or delete the cell
 
 stopping the whole cell or deleting it, and what stays
   das Anhalten oder Löschen der ganzen Plattform und was davon bleibt
+
+From the old server
+  Vom alten Server
 
 Take it along, or bring a cell here
   Mitnehmen oder hierher holen

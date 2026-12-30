@@ -708,10 +708,14 @@ startExportDownload
   Einen Export von allem herunterladen
 startMoveIn
   Den Einzug beginnen
+startMoveOut
+  Die Plattform auf einen neuen Server umziehen
 startMyTalk
   Dem eigenen Assistenten schreiben
 startSwitchover
   Den Umzug vom alten Anbieter beginnen
+stopMoveOut
+  Den Umzug auf einen neuen Server abbrechen
 stopMyTalk
   Den eigenen Assistenten stoppen
 stopSwitchover

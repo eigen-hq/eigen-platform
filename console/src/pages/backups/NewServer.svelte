@@ -195,6 +195,9 @@
   td:first-child {
     overflow-wrap: normal;
   }
+  td:nth-child(2) {
+    min-width: 9.5rem;
+  }
   th {
     font-weight: 400;
     color: var(--mute);

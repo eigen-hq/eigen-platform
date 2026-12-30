@@ -67,6 +67,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		metered  = map[string]time.Time{}
 		booked   bookingRounds
 		looked   time.Time
+		quiet    time.Time
 		ended    = map[string]bool{}
 		written  = map[string]string{}
 		adopted  bool
@@ -75,7 +76,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		s.pushes(),
 		{what: "sending the calls rules let run by themselves", every: 3 * time.Second, memory: true, run: s.sendCalls},
 		{what: "the move from the old provider", every: 3 * time.Second, waits: true, run: s.driveSwitch},
-		{what: "the move to a new server", every: 3 * time.Second, waits: true, run: s.followMoveOut},
+		{what: "the move to a new server", every: 3 * time.Second, waits: true, run: s.watchMoveOut(&quiet)},
 		{what: "exports", every: 15 * time.Second, waits: true, run: s.keepExports},
 		{what: "going on with the move that stopped", every: 15 * time.Second, waits: true, run: s.goOnMoving},
 		{what: "the hosting profile or the first invite", every: 15 * time.Second, run: s.keepHosting},

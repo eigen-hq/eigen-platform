@@ -15,10 +15,10 @@ function read(file: string) {
     if (!line || line.startsWith("//")) en = "";
     else if (!line.startsWith("  ")) en = line;
     else if (en) {
-      const holes = [...en.matchAll(/\{~?(\w+)\}/g)].map((m) => m[1]!);
+      const holes = [...en.matchAll(/\{[~#@]?(\w+)\}/g)].map((m) => m[1]!);
       if (!holes.length) exact.set(en, line.trim());
       // A sentence that is nearly all holes would fit anything.
-      else if (en.replace(/\{~?\w+\}/g, "").trim().length > 11) forms.push({ at: new RegExp(`^${en.split(/\{~?\w+\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)")}$`), holes, to: line.trim() });
+      else if (en.replace(/\{[~#@]?\w+\}/g, "").trim().length > 11) forms.push({ at: new RegExp(`^${en.split(/\{[~#@]?\w+\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)")}$`), holes, to: line.trim() });
       en = "";
     }
   }
@@ -47,7 +47,7 @@ function words(s: string): string {
     const f = forms.find((x) => x.at.test(s));
     if (f) {
       const got = f.at.exec(s)!;
-      out = f.to === "=" ? s : f.to.replace(/\{~?(\w+)\}/g, (_, k: string) => words(got[f.holes.indexOf(k) + 1] ?? ""));
+      out = f.to === "=" ? s : f.to.replace(/\{[~#@]?(\w+)\}/g, (_, k: string) => words(got[f.holes.indexOf(k) + 1] ?? ""));
     } else {
       // Several sentences: each by itself.
       const parts = s.split(/(?<=[.?!]) (?=[A-Z])/);

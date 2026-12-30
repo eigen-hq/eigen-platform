@@ -335,6 +335,24 @@ func (s *Server) answerMove(ctx context.Context, w http.ResponseWriter, status i
 	return nil
 }
 
+// watchMoveOut follows a move closely and looks for a new one twice a minute.
+func (s *Server) watchMoveOut(quiet *time.Time) func(context.Context) error {
+	return func(ctx context.Context) error {
+		if s.now().Before(*quiet) {
+			return nil
+		}
+		cm, err := s.systemConfig(ctx, cell.MoveOut)
+		if err != nil {
+			return err
+		}
+		if cm == nil || cm.Data[cell.MoveAt] == "" && cm.Data[cell.MoveMail] == "" {
+			*quiet = s.now().Add(30 * time.Second)
+			return nil
+		}
+		return s.followMoveOut(ctx)
+	}
+}
+
 // followMoveOut does the API's part of a move: mail from outside waits at its
 // senders while the doors are shut and comes in again if the cell stays, and
 // the entries of the company's connected zones lead to the new server.

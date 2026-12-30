@@ -708,10 +708,14 @@ startExportDownload
   Download an export of everything
 startMoveIn
   Start to move in
+startMoveOut
+  Move the cell to a new server
 startMyTalk
   Write to your assistant
 startSwitchover
   Start the move from the old provider
+stopMoveOut
+  Call off the move to a new server
 stopMyTalk
   Stop your assistant
 stopSwitchover

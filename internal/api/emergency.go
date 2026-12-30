@@ -121,7 +121,7 @@ func (s *Server) createEmergencySheet(w http.ResponseWriter, r *http.Request, c 
 			}
 		}
 	default:
-		return errorf(http.StatusBadRequest, "for is loss or move, not %q", what)
+		return errorf(http.StatusBadRequest, "There is no such page | It is for a lost cell or for a move. | Leave out what it is for, or ask for the move. | raw: for is loss or move, not %q", what)
 	}
 	var page bytes.Buffer
 	if err := words[lang].Execute(&page, sheet); err != nil {

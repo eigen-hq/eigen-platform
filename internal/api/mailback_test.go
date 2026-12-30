@@ -33,7 +33,7 @@ func TestSendsAsBefore(t *testing.T) {
 		_, body := h.do("GET", "/v0/inbox", "admin", nil)
 		return fmt.Sprint(body)
 	}
-	if in := step(); !strings.Contains(in, "The new server sends no mail yet") || !strings.Contains(in, "open port 25") || strings.Contains(in, "port 25 blocked") {
+	if in := step(); !strings.Contains(in, "The apps are coming back") || !strings.Contains(in, "The new server sends no mail yet") || !strings.Contains(in, "open port 25") || strings.Contains(in, "port 25 blocked") {
 		t.Errorf("while the host keeps the way closed: %s", in)
 	}
 	h.server.CheckDelivery = func(context.Context, []string) error { return nil }

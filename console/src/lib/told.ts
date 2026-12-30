@@ -334,6 +334,8 @@ export const TOLD: Record<string, string> = {
   endPlanned: "end the planned work on {on}",
   removeMachine: "take {on} out of the cell",
   endCell: "end the whole cell",
+  startMoveOut: "move the cell to a new server",
+  stopMoveOut: "call off the move to a new server",
   keepMachine: "keep {on}",
   declareGone: "give up {on} for good",
   createJoin: "start to add a machine",

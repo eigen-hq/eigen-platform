@@ -3,3 +3,12 @@ The new server sends no mail yet
 
 The cell tries again every few minutes and goes on by itself once it works.
   Die Plattform versucht es alle paar Minuten noch einmal und macht von selbst weiter, sobald es geht.
+
+The cell looks for them in your backups.
+  Die Plattform sucht sie in euren Backups.
+
+{#here} of {#all} are here. The admins get a mail once all are.
+  {here} von {all} sind da. Die Admins bekommen eine Mail, sobald alle da sind.
+
+The apps are coming back
+  Die Apps kommen zurück
