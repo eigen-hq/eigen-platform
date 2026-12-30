@@ -1,7 +1,7 @@
 ---
 title: "Den Server wechseln oder ganz aufhören"
 summary: "Alles kommt mit: Apps, Daten, Konten mit Passwort und die Mails. Jeder Schritt steht auf einer Seite."
-english: a40a21ff41d0
+english: e5188cea9564
 ---
 
 Nutze das, wenn die Firma mit ihrer Plattform auf einen neuen Server zieht oder die Plattform endgültig verlässt. Die Plattform erstellt den Plan aus dem, was sie enthält, bevor sich etwas ändert: was mitkommt, wie lange alle warten, was sie merken und was bleibt.
@@ -144,7 +144,7 @@ Achtung: Mit `--purge` endet die ganze Plattform endgültig, und die Daten auf i
 - Der Umzug hat von selbst aufgehört: Der Plan sagt, warum. Die Plattform läuft weiter wie bisher. Behebe das und starte noch einmal.
 - Die Installation sagt, dass der alte Server noch antwortet: Er hat noch nicht angehalten, oder jemand hat ihn wieder gestartet. Warte ein paar Minuten und führe den Befehl noch einmal aus.
 - Eine App ist nicht zurückgekommen: Backups nennt sie und sagt, was zu tun ist. Ihr Backup ist noch da.
-- Der letzte Export ist gescheitert oder enthält eine App nicht vollständig: Der Plan nennt sie unter **Was verloren gehen kann**. Repariere die App und exportiere noch einmal.
+- Der letzte Export ist gescheitert oder enthält eine App nicht vollständig: Der Plan nennt sie unter **Details**. Repariere die App und exportiere noch einmal.
 - Die neue Plattform sagt „Aktualisiere zuerst diese Plattform und hol den Export dann hierher“: Die alte läuft mit einer neueren Version. Aktualisiere die neue und sieh dann noch einmal hinein. Umgekehrt ist nichts zu tun: Ein Export aus einer älteren Version kommt herein, wie er ist. Zu alt sind nur Exporte aus den ersten Wochen der Plattform, weil ihnen die Schlüssel der Apps fehlen: Mach auf der alten einen neuen.
 - Die neue Plattform bekommt ihre Zertifikate nicht: Der Eintrag deiner Domain zeigt noch nicht auf den neuen Server. Prüfe ihn und starte die Installation noch einmal.
 - Der Mailserver lässt neue Mails nicht warten, deshalb begann der Export nicht: Mails kommen an wie bisher. Sieh auf der Seite Mail nach, `https://console.{{domain}}/mail`, und klicke dann noch einmal auf **Jetzt exportieren**.

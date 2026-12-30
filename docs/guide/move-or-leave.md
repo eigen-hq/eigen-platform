@@ -147,7 +147,7 @@ Warning: with `--purge` the whole cell ends for good, and the data on its machin
 - The move stopped by itself: the plan says why. The cell runs on as before; fix that and start again.
 - The installation says the old server still answers: the move has not stopped it yet, or somebody started it again. Wait a few minutes, then run the command again.
 - An app did not come back: Backups names it and says what to do. Its backup is still there.
-- The final export failed or holds no complete copy of an app: the plan names it under **What can be lost**. Fix that app, then export again.
+- The final export failed or holds no complete copy of an app: the plan names it under **Details**. Fix that app, then export again.
 - The new cell says "Update this cell first, then bring the export in": the old cell runs a newer version of the platform. Update the new cell, then look inside again. The other way round needs nothing: an export of an older version comes in as it is. Only exports from the platform's first weeks are too old, because they do not hold the apps' keys: make a new one on the old cell.
 - The new cell does not get its certificates: the record of your domain does not point at the new server yet. Check it, then run the installation again.
 - The export says the mail server does not put mail off: nothing started, and mail arrives as before. Look at Mail, `https://console.{{domain}}/mail`, then press **Export now** again.

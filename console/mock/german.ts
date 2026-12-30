@@ -37,7 +37,7 @@ const known = new Map<string, string>();
 /** What names or addresses a thing is never translated, and one word alone only where it is a title. */
 const NAMES = new Set(["name", "id", "key", "kind", "phase", "state", "url", "href", "host", "path", "app", "task", "model", "operation", "username", "email", "ref"]), TITLES = new Set(["title", "text", "label", "usedFor", "word"]);
 function words(s: string): string {
-  const e = exact.get(s) ?? known.get(s);
+  const e = exact.get(s) ?? known.get(s) ?? (/^\d+ (minutes|hours|days)$/.test(s) ? s.replace("minutes", "Minuten").replace("hours", "Stunden").replace("days", "Tage") : undefined);
   if (e !== undefined) return e;
   // "Files (Nextcloud)": what the app is for, then its name.
   const both = /^([^()]+) \(([^()]+)\)$/.exec(s);
