@@ -68,7 +68,7 @@ fi
 types() {
   local name=$1 speaks=$2 rc=0
   shift 2
-  screen=$("${laptop[@]}" env -u CELL_TEST_MACHINE python3 -I "$root/test/terminal.py" "$records/$name.cast" "$person" "export LANG=$speaks; curl -fsSL $command | bash${on:+ -s -- --on $on}" "$@") || rc=$?
+  screen=$("${laptop[@]}" env -u CELL_TEST_MACHINE python3 -I "$root/test/terminal.py" "$records/$name.cast" "$person" "export LANG=$speaks${on:+ CELL_COMPANY_NAME=Weber-Bau}; curl -fsSL $command | bash${on:+ -s -- --on $on}" "$@") || rc=$?
   printf '%s\n' "$screen"
   ! grep -iE 'setlocale|perl: warning|unbound variable|command not found|syntax error' <<<"$screen" || fail "the terminal shows what is nobody's to read"
   [ "$(LC_ALL=C.UTF-8 wc -L <<<"$screen")" -le 80 ] || fail "a line is wider than the terminal"
@@ -82,7 +82,7 @@ in=()
 [ -z "$on" ] || in=("  > " $'j\r' "password:" "$word"$'\r')
 types record de_DE.UTF-8 "${in[@]}" "  > " $'cell.example.com\r' "wartet auf den Eintrag" $'\x03' || rc=$?
 [ "$rc" != 0 ] || fail "a run that was stopped ends as if it were done"
-shows "Unter welcher Domain soll deine Plattform laufen?"
+grep -qE "✓ +Domain +cell.example.com" <<<"$screen" || fail "it does not say which domain it took"
 shows "Trage diesen DNS-Eintrag bei deinem Domain-Anbieter ein:"
 shows "Abgebrochen."
 [ ! -e /etc/rancher/k3s ] && [ ! -e /etc/cell/install.env ] || fail "it began before the domain was right"
