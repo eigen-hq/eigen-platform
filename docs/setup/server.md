@@ -1,89 +1,108 @@
 ---
 title: "Get a server ready"
-summary: "Pick a size, install Ubuntu, sign in once and open the ports."
+summary: "Empty, with Ubuntu, and open to the right visitors."
 order: 2
 ---
 
-## Pick a size
+## Create it
+
+Any provider, or a machine of your own. It has to be empty.
 
 | | Recommended | At least |
 |---|---|---|
+| System | Ubuntu 26.04 LTS | Ubuntu 24.04 LTS |
 | Memory | 16 GB | 8 GB |
 | Processor | 4 cores, x86 | 2 cores, x86 |
 | Disk | 80 GB | 40 GB |
-| System | Ubuntu 26.04 LTS | Ubuntu 24.04 LTS |
 
-With 8 GB there is little room for apps beside the platform. ARM is not supported yet. The server must be empty: Eigen needs it for itself.
+It needs a public IPv4 address. Give it your SSH key while you create it, if you have one.
 
-You can add more servers later.
+<details>
+<summary>What is an SSH key, and how do I make one?</summary>
 
-## Open a window for commands
+A file on your computer that opens the server instead of a password. Run this in the [window for commands](#sign-in), press Enter at each question, and give your provider the line the second command shows:
 
-Some steps are commands: a line you copy, paste into a window and confirm with Enter.
+```bash
+ssh-keygen -t ed25519
+cat ~/.ssh/id_ed25519.pub
+```
+
+</details>
+
+## Sign in
+
+On your computer:
+
+```bash
+ssh root@203.0.113.10
+```
+
+You are in when you see a line such as `root@server:~#`. From now on, what you type runs on the server. `exit` leaves it.
+
+<details>
+<summary>Where do I type this?</summary>
 
 - **Windows**: open the Start menu, type `PowerShell`, press Enter. A right click pastes.
 - **Mac**: open the app Terminal.
 - **Linux**: open the terminal.
 
-To copy something out of it, mark it with the mouse, then press Enter on Windows or Cmd+C on a Mac.
+To copy from the window, mark the text, then press Enter on Windows or Cmd+C on a Mac.
 
-## Create it
+</details>
 
-You have the server already, and a mail with its password? Then go straight to step 3.
+<details>
+<summary>It asks something</summary>
 
-1. Create the server at your provider with **Ubuntu 26.04** or **24.04** and a public IPv4 address.
-2. Add your SSH key while you create it. It is a file on your computer that opens the server instead of a password. No key yet? Run this on your computer, press Enter at each question, and copy the line the second command shows:
+- Whether to trust the server: type `yes` and press Enter. It asks only the first time.
+- For a password: it is in your provider's mail. Nothing shows while you type or paste it. Press Enter.
 
-   ```bash
-   ssh-keygen -t ed25519
-   cat ~/.ssh/id_ed25519.pub
-   ```
+</details>
 
-3. Note the IPv4 address. It looks like `203.0.113.10`.
-4. Sign in:
+<details>
+<summary>My provider names another account than root</summary>
 
-   ```bash
-   ssh root@203.0.113.10
-   ```
+Use that name, such as `ubuntu@203.0.113.10`, and type `sudo -i` once you are in.
 
-   The first time, your computer asks whether it should trust the server: type `yes` and press Enter. If it asks for a password, take the one from your provider's mail. Nothing shows while you type or paste it. That is normal: press Enter.
-
-You see a line such as `root@server:~#`. From now on, what you type runs on the server. Type `exit` to leave again.
-
-`root` is the server's main account. Your provider's mail names another one, such as `ubuntu`? Use that name, and type `sudo -i` once you are in.
-
-> [!NOTE]
-> Firewall and network settings missing in your provider's customer account? Some keep them in a panel of their own for the server. Its address is in the mail that came with the server.
+</details>
 
 ## Open the ports
 
-A firewall in front of your server decides who gets through. You find it at your provider on the server's page, as **Firewall**, **Security group** or **Policies**. No firewall there? Then everything is open already and you can go on.
+<!-- picture: ports -->
 
-Incoming, from anywhere (IPv4 and IPv6):
+At your provider, open the firewall of your server (also called **Security group** or **Policies**). There is none? Then everything is open and you are done.
 
-| Protocol | Port | For |
+Let these in, from anywhere, IPv4 and IPv6:
+
+| For | Protocol | Port |
 |---|---|---|
-| TCP | 80, 443 | Every page and the certificates |
-| TCP and UDP | 3478 | Calls |
-| UDP | 49152-49407 | Calls |
-| UDP | 41478 | Your devices in the company network |
-| TCP | 25, 465, 993 | Mail, only with your own mailboxes |
-
-Incoming, for yourself:
-
-| Protocol | Port | For |
-|---|---|---|
-| TCP | 22 | SSH, the way you sign in to the server |
+| Pages and apps | TCP | 80, 443 |
+| Signing in to the server | TCP | 22 |
+| Calls | TCP and UDP | 3478 |
+| Calls | UDP | 49152-49407 |
+| Company network for your devices | UDP | 41478 |
+| Mail, only with your own mailboxes | TCP | 25, 465, 993 |
 
 Leave outgoing traffic open. Never open 6443 or 51820 to the internet.
 
-Leave port 22 open to everyone if you are not sure, and use a key or a long password. If your internet connection has a fixed address, you can open it for that one only. With a changing one you would lock yourself out. A server of yours with a fixed address can be the way in too: `ssh -J root@198.51.100.7 root@203.0.113.10`.
+<details>
+<summary>I cannot find the firewall</summary>
 
-> [!NOTE]
-> Some firewalls drop the answers to UDP requests (often called "stateless"). You notice it when `getent hosts ubuntu.com` on the server shows nothing. There, add two more rules for incoming UDP: one with **source** port 53 (DNS), one with **source** port 123 (time), both to any destination port. Without them the server finds no other server by name, and the installation stops.
+Some providers keep firewall and network in a panel of their own for the server, apart from your customer account. Its address is in the mail that came with the server.
 
-Apps with ports of their own, such as large video calls or a game server, show them on their page once they are installed.
+</details>
 
-## Next
+<details>
+<summary>May I close port 22 to others?</summary>
 
-[Point your domain to it](domain.md).
+Only if your internet connection has a fixed address: then open it for that one. With a changing one you lock yourself out. Not sure? Leave it open, and use a key or a long password.
+
+A server of yours with a fixed address can be the way in too: `ssh -J root@198.51.100.7 root@203.0.113.10`.
+
+</details>
+
+<details>
+<summary>The server finds no other server by name</summary>
+
+`getent hosts ubuntu.com` on the server shows nothing? Then the firewall drops the answers to UDP requests (it is "stateless"). Add two rules for incoming UDP, both to any destination port: one with **source** port 53 (DNS), one with **source** port 123 (time).
+
+</details>
