@@ -1,0 +1,23 @@
+{asked ? "Your own assistant answers this when it next comes by." : "Your own assistant does my work and answers here when it next comes by."} For answers right away I need an AI of my own.
+  {asked ? "Dein eigener Assistent beantwortet das, wenn er das nächste Mal vorbeikommt." : "Dein eigener Assistent macht meine Arbeit und antwortet hier, wenn er das nächste Mal vorbeikommt."} Damit ich sofort antworten kann, brauche ich eine eigene KI.
+
+I need an AI to answer this. As soon as one is connected, I answer here.
+  Dafür brauche ich eine KI. Sobald eine verbunden ist, antworte ich hier.
+
+I need an AI to think with. It takes a few minutes to connect one.
+  Damit ich antworten kann, brauche ich eine KI. Sie ist in ein paar Minuten verbunden.
+
+There is no AI here yet. Your admins know that someone waits. As soon as there is one, I answer here.
+  Noch ist hier keine KI verbunden. Deine Admins wissen, dass jemand wartet. Sobald eine da ist, antworte ich hier.
+
+There is no AI here yet. Ask me anyway: I answer as soon as there is one.
+  Noch ist hier keine KI verbunden. Frag mich trotzdem: Ich antworte, sobald eine da ist.
+
+Connect an AI
+  KI verbinden
+
+Stopping
+  Wird gestoppt
+
+Withdraw the question
+  Frage zurückziehen

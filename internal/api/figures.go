@@ -362,7 +362,7 @@ func (s *Server) mayMake(ctx context.Context, username string) (no *Error, missi
 		return nil, false, err
 	}
 	if st == nil {
-		return errorf(http.StatusConflict, "Pictures cannot come alive here yet | Your company has no AI for pictures and films. | An admin adds one on the AI page."), true, nil
+		return noAI("Pictures cannot come alive here yet | Your company has no AI for pictures and films. | An admin connects one under AI (setModels)"), true, nil
 	}
 	a, err := s.assistantOf(ctx, username)
 	if err != nil {

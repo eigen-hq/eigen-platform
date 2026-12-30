@@ -1538,9 +1538,9 @@ func TestDeployPackerReadsNoToken(t *testing.T) {
 	}
 }
 
-// Without a model provider no packer takes the task: a Compose file
-// fails at once instead of waiting.
-func TestDeployComposeNeedsModels(t *testing.T) {
+// Without an AI no packer takes the task: a Compose file waits for one, says
+// so, and goes on by itself once an admin connected it (E-1870).
+func TestDeployComposeWaitsForAI(t *testing.T) {
 	ctx := context.Background()
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-nomodel"},
 		Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "compose", Text: "services:\n  web:\n    image: nginx\n"},
@@ -1548,8 +1548,17 @@ func TestDeployComposeNeedsModels(t *testing.T) {
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployUnderstood, Detected: &cellv1.DeployDetected{Kind: "compose"}}}
 	cl := fakeClient(d)
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
-	if _, err := r.start(ctx, d); err != nil || d.Status.Stage != cellv1.DeployFailed || d.Status.Task != "" {
-		t.Fatalf("%v %s %s", err, d.Status.Stage, d.Status.Summary)
+	for range 2 {
+		again, err := r.start(ctx, d)
+		if err != nil || d.Status.Stage != cellv1.DeployUnderstood || !d.Status.AwaitsAI || d.Status.Task != "" || again.RequeueAfter == 0 {
+			t.Fatalf("without an AI: %v %s %v %q", err, d.Status.Stage, again, d.Status.Summary)
+		}
+	}
+	if err := cl.Create(ctx, modelsSet()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.start(ctx, d); err != nil || d.Status.AwaitsAI || d.Status.Task == "" {
+		t.Fatalf("with one it goes on: %v %s %q", err, d.Status.Stage, d.Status.Summary)
 	}
 }
 

@@ -20,6 +20,8 @@ function lineOf(i: Item, first: (username: string) => string): string {
       return ended(`A warning: ${i.title}`);
     case "breach":
       return ended(`People's data may have got out. ${i.title}`);
+    case "ai":
+      return ended(i.title);
     default:
       return ended(`Something waits for your approval: ${i.title}`);
   }

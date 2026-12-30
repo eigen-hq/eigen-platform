@@ -15833,7 +15833,7 @@ components:
         adapts: {$ref: "#/components/schemas/DeployAdapts"}
         fit: {$ref: "#/components/schemas/DeployFit"}
         image: {type: string, description: "The built or resolved image, pinned by digest."}
-        waitsFor: {type: string, enum: [no-room], description: "no-room: a step of it, such as the build or the check of an image, waits for memory on the first machine (E-912). It goes on by itself once there is room."}
+        waitsFor: {type: string, enum: [no-room, no-ai], description: "no-room: a step of it, such as the build or the check of an image, waits for memory on the first machine (E-912). no-ai: an agent has the next step, and the cell has no AI yet (E-1870): an admin connects one with `setModels`. Either way it goes on by itself."}
         room: {$ref: "#/components/schemas/RoomCheck", description: "While it waits for room: how much memory the step needs, what the first machine has, and what makes room, the recommended first (the ways for an admin only). On getDeploy alone."}
         awaitsImage: {type: string, description: "The image, repository:tag, that a run of a followed release or commit needs and its registry does not have yet (E-637). While the stage is not Failed the run waits up to an hour for it to be built; on a failed run the platform takes the version again, for a day."}
         manifest: {type: object, nullable: true, additionalProperties: true, description: The App spec that is installed.}
@@ -17302,7 +17302,7 @@ components:
       required: [id, kind, title, by, at, actions]
       properties:
         id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
-        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, breach, pause, app, budget], description: "breach: people's data may have got out, and the time to report it runs. app: it waits inside an app, which says so itself. budget: a budget for AI is used up, and work of the agents waits for it."}
+        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, breach, pause, app, budget, ai], description: "ai: the cell has no AI, and somebody waits for an answer of the agents. breach: people's data may have got out, and the time to report it runs. app: it waits inside an app, which says so itself. budget: a budget for AI is used up, and work of the agents waits for it."}
         title: {type: string, description: "What it is about, in plain words; for kind app in the app's words and language."}
         means: {type: string, description: "What a yes takes for good and what stays, in the platform's words: tell the person before they say it."}
         why: {type: string, description: "Why it was asked, when that is known: words of the day it was asked. An assistant and an agent get them with that date (E-844). For kind app what the app says now."}

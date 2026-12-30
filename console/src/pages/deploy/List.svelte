@@ -55,7 +55,7 @@
   const nameOf = (d: Deploy) => d.start?.name ?? d.proposedName ?? d.name;
   const logoOf = (d: Deploy) => mark([...logoKeys({ name: nameOf(d) }), d.input.kind === "image" && d.input.url ? imageKey(d.input.url) : "", d.input.catalog ?? ""].filter(Boolean));
   const waits = (d: Deploy) => !ended(d) && (!!d.malware?.open || startable(d) || d.stage === "WaitingForYou" || d.stage === "WaitingForApproval");
-  const says = (d: Deploy) => (d.malware?.open ? "Stopped" : startable(d) ? "Needs a name" : d.waitsFor === "no-room" ? "Waits for memory" : d.asks?.length ? "Asks to reach out" : d.stage === "WaitingForApproval" ? "Install?" : d.stage === "WaitingForYou" ? (d.credentials.some((c) => !c.set && !c.optional) ? "Needs a value" : "Asks you") : (WORDS[d.stage] ?? d.stage));
+  const says = (d: Deploy) => (d.malware?.open ? "Stopped" : startable(d) ? "Needs a name" : d.waitsFor === "no-room" ? "Waits for memory" : d.waitsFor === "no-ai" ? "Waits for an AI" : d.asks?.length ? "Asks to reach out" : d.stage === "WaitingForApproval" ? "Install?" : d.stage === "WaitingForYou" ? (d.credentials.some((c) => !c.set && !c.optional) ? "Needs a value" : "Asks you") : (WORDS[d.stage] ?? d.stage));
 
   /** The button that takes one on: what it asks for, as a verb. */
   const does = (d: Deploy) => (d.malware?.open ? "See what was found" : startable(d) ? "Name it" : d.asks?.length ? "Answer" : d.stage === "WaitingForApproval" ? "Look and install" : d.credentials.some((c) => !c.set && !c.optional) ? "Enter it" : "Answer");

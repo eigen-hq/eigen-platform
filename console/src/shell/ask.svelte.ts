@@ -2,6 +2,7 @@
 // a tile, a to-do. The dock in the corner opens with the words and, if
 // given, what they are about. The page it was asked on says which item of
 // the cell that is (E-628).
+import { api } from "../lib/api/client";
 import { boundTo, type Bound } from "../lib/item";
 
 let request = $state<{ text: string; about?: string; item?: Bound; send: boolean; hello?: string; /** Goes on with this one instead of a new one (E-790). */ task?: string; n: number } | null>(null);
@@ -12,20 +13,21 @@ let path = $state(location.pathname);
 let here = $state("");
 let hint = $state("");
 let ways = $state.raw<string[]>([]);
+let wanted = $state.raw<{ then?: () => void } | null>(null);
 let n = 0;
 
 export const ask = {
   get request() {
     return request;
   },
-  /** Whether the person may ask here: everyone who works here (E-892), once an agent can answer; an admin before that too, who gives it a model. */
+  /** Whether the person may ask here: everyone who works here (E-892), also before there is an AI: the question waits for one (E-1870). */
   get can() {
     return can;
   },
   set can(v: boolean) {
     can = v;
   },
-  /** Whether the agents have a model to think with. Without one a question would wait for good, so no box takes one. */
+  /** Whether the agents have a model to think with. Without one a question waits, and an admin connects one right there (E-1870). */
   get brain() {
     return brain;
   },
@@ -38,6 +40,27 @@ export const ask = {
   },
   set duty(v: string) {
     duty = v;
+  },
+  /** Looks whether there is one by now. */
+  async look() {
+    const { data } = await api.GET("/v0/whoami").catch(() => ({ data: undefined }));
+    if (data) [brain, duty] = [!!data.agentReady, data.onDuty ?? ""];
+  },
+  /** What waits for an AI to be connected over the page. */
+  get wanted() {
+    return wanted;
+  },
+  /** Connects an AI over the page an admin is on, then goes on with what needed it. */
+  connect(then?: () => void) {
+    wanted = { then };
+  },
+  leave() {
+    wanted = null;
+  },
+  /** Does what an agent has a part in: with an AI at once, else after one is connected. */
+  thinking(run: () => void) {
+    if (brain || duty) run();
+    else ask.connect(run);
   },
   /** The tasks an agent is at, or gets to by itself: without a model nobody starts one, and one that waits for the provider rests (E-1055), so no page says that it is being repaired. */
   atWork<T extends { phase: string; waits?: unknown }>(tasks: T[]): T[] {
