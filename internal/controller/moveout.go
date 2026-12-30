@@ -38,7 +38,8 @@ const (
 	// moveDrain is how long a request that is under way has once the doors shut.
 	moveDrain = 20 * time.Second
 	// moveStopWait is how long the server has to stop once it took the order. A
-	// cell that runs later than that was brought back.
+	// cell that runs later than that was brought back, also when the installer
+	// could not say so (cell.EndBack).
 	moveStopWait = 10 * time.Minute
 	moveTick     = 5 * time.Second
 	moveBackup   = "move-"
@@ -413,7 +414,7 @@ func (m *MoveOut) stops(ctx context.Context, rd client.Reader, d map[string]stri
 		return err
 	}
 	if d[cell.MoveOf] == "" {
-		raw, err := json.Marshal(map[string]any{"data": map[string]any{"mode": cell.EndKeepData, "by": d[cell.MoveBy], "at": m.now().UTC().Format(time.RFC3339), "due": nil, "failed": nil, "raw": nil}})
+		raw, err := json.Marshal(map[string]any{"data": map[string]any{"mode": cell.EndKeepData, "by": d[cell.MoveBy], "at": m.now().UTC().Format(time.RFC3339), "due": nil, "failed": nil, "raw": nil, cell.EndBack: nil}})
 		if err != nil {
 			return err
 		}
@@ -425,6 +426,9 @@ func (m *MoveOut) stops(ctx context.Context, rd client.Reader, d map[string]stri
 	}
 	if why := end.Data["failed"]; why != "" {
 		return m.note(ctx, map[string]any{cell.MoveFailed: "Everything is saved, but this server did not stop. It runs on, and what people do now stays here. Start the move again.", cell.MoveRaw: why + " " + end.Data["raw"]})
+	}
+	if end.Data[cell.EndBack] != "" {
+		return m.note(ctx, nil)
 	}
 	// While the order stands, the server may still take it. One nobody took
 	// ends as failed after half an hour (endCell).

@@ -201,8 +201,8 @@ log "they stay after all: the installation command on the old server"
 (unset "${!CELL_@}"; OPERATOR_IMAGE=$image "$root/deploy/install.sh" </dev/null) || fail "the old server does not come back"
 authority
 [ -z "$two" ] || within 10 "the second machine does not find back" second_ready
+within 1 "the old server still takes itself for one that moves" off
 all_there
-within 3 "the old server still takes itself for one that moves" off
 [ -n "$brief" ] || mail_client send stayed || fail "no mail can be sent once they stay"
 
 log "they move for good"
