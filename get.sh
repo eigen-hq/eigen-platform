@@ -592,7 +592,7 @@ cell_remote() {
     # 255 is ssh's own: the connection is gone, and there it goes on.
     [ "$rc" = 255 ] && [ "$tries" -lt 20 ] || break
     tries=$((tries + 1))
-    [ "$tries" -gt 1 ] || printf '\033[?25h\n\n  %s\n' "$(cell_say "The connection broke. On the server it goes on. Connecting again ..." "Die Verbindung ist abgebrochen. Auf dem Server läuft es weiter. Verbindet neu ...")" >&2
+    [ "$tries" -gt 1 ] || printf '\033[?25h\n\n  %s\n' "$(cell_say "The connection broke. On the server it goes on. Connecting again ..." "Verbindung unterbrochen. Auf dem Server läuft es weiter. Verbindet neu ...")" >&2
     ssh "${opts[@]}" -O exit "$on" >/dev/null 2>&1 || true
     sleep $((tries < 6 ? tries * 2 : 15))
   done
