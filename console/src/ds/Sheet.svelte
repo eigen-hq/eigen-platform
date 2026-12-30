@@ -59,6 +59,8 @@
   }
 </script>
 
+{#snippet there()}{#if page}<a class="lk" href={page} onclick={onclose}>{page.startsWith("/guide") ? "In the guide" : "Open page"} ›</a>{/if}{/snippet}
+
 <svelte:window onkeydown={(e) => e.key === "Escape" && onTop() && onclose()} />
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -67,12 +69,13 @@
   <div class="hd" {@attach pull(() => self, () => onclose())}>
     <span class="t">{#if lead}{@render lead()}{:else}<Icon name={icon} size={18} />{/if}<h2>{title}</h2></span>
     <span class="r">
-      {#if page}<a class="lk" href={page} onclick={onclose}>{page.startsWith("/guide") ? "In the guide" : "Open page"} ›</a>{/if}
+      {#if !phone.current}{@render there()}{/if}
       {#if phone.current && ask.can && asks}<button type="button" class="x" aria-label="Ask the agent about {title}" onclick={() => ask.after(onclose, "", about ?? title)}><Mascot mood="neutral" size={24} /></button>{/if}
       <button class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
     </span>
   </div>
-  <div class="body" use:more={"y"}><Fence>{@render children()}</Fence></div>
+  <!-- On a phone the title needs the room: where else to read stands at the end. -->
+  <div class="body" use:more={"y"}><Fence>{@render children()}</Fence>{#if page && phone.current}<p class="end">{@render there()}</p>{/if}</div>
   {#if ask.can && asks && !phone.current}<form class="ask" onsubmit={(e) => (e.preventDefault(), send())}>
     <Mascot mood={q ? "listen" : "neutral"} size={28} ring />
     <input bind:value={q} type="text" autocomplete="off" enterkeyhint="send" placeholder="Ask about this …" aria-label="Ask the agent about {title}" />
@@ -134,6 +137,13 @@
     display: flex;
     align-items: center;
     gap: var(--s3);
+  }
+  .end {
+    margin: var(--s4) 0 0;
+  }
+  .end .lk {
+    display: inline-block;
+    padding: 6px 0;
   }
   .r .lk {
     font-size: var(--t-sm);
