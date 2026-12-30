@@ -26,7 +26,7 @@ def render(manifest, out):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         # Its rest comes after half a minute instead of ten.
         open(path, "w").write(fill(file["content"]).replace("PAGES, REST, QUIET = 3, 600, 60", "PAGES, REST, QUIET = 3, 30, 5").replace("ROOM = 60", "ROOM = 20").replace("HOLDS = 75", "HOLDS = 4")
-                              .replace("APART = 900, 7200, 20, 6, 40, 1200", "APART = 3600, 3600, 3, 6, 40, 0").replace("weekday() > 4", "weekday() > 6"))
+                              .replace("APART = 900, 7200, 20, 6, 40, 1200", "APART = 3600, 3600, 3, 6, 40, 0").replace("datetime.now().weekday() > 4", 'os.path.exists("/tmp/weekend")'))
     with open(out + "/env", "w") as env:
         for v in image["env"]:
             if v["name"] not in ("CELL_COMPUTER_LOGIN", "CELL_COMPUTER_KNOWN"):
@@ -390,12 +390,15 @@ def alone(*_):
     Model.calls = []
     show = lambda **said: play([["showWork", {"title": "Offer to Weber is out", "state": "done", **said}]])[0]
     vague, past = show(again="2099-01-01T10:00", then="x"), show(again=time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() + 25)))
+    # At the weekend too, when nothing else starts it.
+    open("/tmp/weekend", "w").close()
     show(again=time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() + 25)), then="ask Weber whether the offer fits")
     for _ in range(60):
         time.sleep(1)
         if "You wanted to come back" in Model.asked:
             break
     back = Model.asked
+    os.remove("/tmp/weekend")
     return [
         ("it comes back to what it took on", "within a year" in vague and "needs then" in past and "ask Weber whether the offer fits" in back, (vague, past, back[-1500:])),
         ("mail starts it on the first day too", "Mail came for your person" in blind and len(boxes) == 1 and "Inbox" in boxes[0], (blind, boxes)),
